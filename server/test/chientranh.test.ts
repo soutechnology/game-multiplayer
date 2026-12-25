@@ -93,7 +93,9 @@ describe("mỏ lớn", () => {
       await sql.query(`insert into server_settings (key, value) values ('ngay_mo_vung', '{"bien_vien":15,"day_can":29,"ron_nuoc":50}')`);
     });
     const an2 = await login("Anh");
-    expect(await an2.command({ t: "march", unitId: a, x: spot.x + 3, y: spot.y })).toMatch(/Biên viễn chưa mở.*ngày thứ 15/);
+    // Bãi trống tùy bản đồ, có khi nằm ở vành trong.
+    const ring = ringAt(spot.x + 3, spot.y)!;
+    expect(await an2.command({ t: "march", unitId: a, x: spot.x + 3, y: spot.y })).toMatch(new RegExp(`${RING[ring].name} chưa mở.*ngày thứ ${{ bien_vien: 15, day_can: 29, ron_nuoc: 50 }[ring]} `));
     an2.send({ t: "view", x0: -3, y0: -3, x1: 3, y1: 3 });
     await an2.until(() => an2.all("cells").length > 0);
     expect([...an2.sites.values()].filter((s) => ringAt(s.x, s.y))).toEqual([]);
