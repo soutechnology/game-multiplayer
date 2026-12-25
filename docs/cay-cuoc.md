@@ -2,11 +2,11 @@
 
 [Về mục lục](README.md)
 
-> **Sắp đổi:** 25 cấp nhà chính trong trang này sẽ được thay bằng năm nghề và Bậc Trại. Số mới ở [Phát triển trại](phat-trien-trai.md). Trang này tả đúng game đang chạy.
+> **Đọc kèm:** trại nay lớn lên theo năm nghề và Bậc Trại, xem [Phát triển trại](phat-trien-trai.md). Chỗ nào trang này ghi “nhà cấp” hay “Nhà chính cấp” thì đổi theo [bảng đổi](phat-trien-trai.md#đổi-từ-cấp-nhà-sang-bậc-trại). Bảng Nhà chính bên dưới vẫn là gốc cho số đạo, sức chứa, mỗi chuyến và sản lượng, nhưng giá xây và thời gian xây thì không dùng nữa. Mười cấp nghiên cứu kinh tế đã bỏ, phần thêm đó nay thuộc nghề Hái lượm.
 
 Ký hiệu: ✅ đã có trong game · 🟡 có một phần · 📝 mới là kế hoạch · ❓ chưa quyết. **[Đoán]** là con số ước đoán, chưa qua chơi thử. Bảng đầy đủ ở [Trạng thái](trang-thai.md).
 
-**Trong game hiện nay:** bốn tài nguyên, thu thập, 14 loại nhà tới cấp 25, luyện lính, nghiên cứu, dân số và lương thực, phút rút ngắn, sức bền. Ngọc Triều lấy được từ mỏ lớn. Tướng đã gom mảnh và rèn được. Đào kho, Ấp, nhiệm vụ ngày và tuần, sự kiện chưa làm. Bảng đua đã có top lực chiến, top liên minh, top tăng trưởng tuần và top thợ săn; top khai quật và top cống hiến chưa làm.
+**Trong game hiện nay:** bốn tài nguyên, thu thập, 14 loại nhà, năm nghề và Bậc Trại, luyện lính, nghiên cứu, dân số và lương thực, phút rút ngắn, sức bền. Ngọc Triều lấy được từ mỏ lớn. Tướng đã gom mảnh và rèn được. Đào kho, Ấp, nhiệm vụ ngày và tuần, sự kiện chưa làm. Bảng đua đã có top lực chiến, top liên minh, top tăng trưởng tuần và top thợ săn; top khai quật và top cống hiến chưa làm.
 
 ## Tóm tắt
 
@@ -565,7 +565,7 @@ Tướng sử thi cần một nửa (200 mảnh), tướng tinh nhuệ cần m�
 
 > Số ở mục này là **[Đoán]**.
 
-Tối đa cấp 50 và không vượt hai lần cấp nhà. Từ cấp n lên n+1 cần 100 × n^1,8 kinh nghiệm, tổng khoảng 1,98 triệu. Mỗi trận quái cho 60 × cấp nhà, hộp ngày cho 400 × cấp nhà.
+Tối đa cấp 50 và không vượt Bậc Trại. Từ cấp n lên n+1 cần 100 × n^1,8 kinh nghiệm, tổng khoảng 1,98 triệu. Mỗi trận quái cho 60 × cấp nhà, hộp ngày cho 400 × cấp nhà.
 
 Đổi tướng chính được trả lại 100% kinh nghiệm và 80% mảnh, mỗi mùa một lần. Người chơi sẽ không mất trắng vì chọn nhầm.
 
@@ -710,7 +710,7 @@ Một bảng tổng lực chiến luôn thuộc về người chơi nhiều nh�
 | Bảng | Xếp theo | Chốt | Ai có cơ hội |
 | --- | --- | --- | --- |
 | Top lực chiến | Tổng lực chiến | Cuối mùa, cập nhật mỗi giờ | Người chơi nhiều |
-| Top tăng trưởng tuần | % lực chiến tăng so với đầu tuần, chia nhóm nhà cấp 8 đến 12, 13 đến 17, 18 đến 22, 23 đến 25 | 22:00 Chủ nhật | Mọi người trong nhóm |
+| Top tăng trưởng tuần | % lực chiến tăng so với đầu tuần, chia nhóm Bậc Trại 14 đến 23, 24 đến 38, 39 đến 53, từ 54 | 22:00 Chủ nhật | Mọi người trong nhóm |
 | Top thợ săn | Cấp quái cao nhất đã hạ, rồi tới thời gian hạ | 22:00 Chủ nhật | Người chơi giỏi |
 | Top khai quật | Số lần dò ít nhất trên 20 kho gần nhất | 22:00 Chủ nhật | Người chơi giỏi |
 | Top liên minh | Tổng lực chiến của 50 người cao nhất | 22:00 Chủ nhật | Liên minh đông và đều |
@@ -788,7 +788,7 @@ Cách chính là làm cho bot và tài khoản phụ ít có lợi, sau đó m�
 | Sức Bền không mua, không tặng | 240 mỗi ngày | Bot đánh quái |
 | Viện trợ có trần nhận | 1 chuyến mỗi ngày, tính từ mọi người gửi | Tài khoản phụ nuôi tài khoản chính |
 | Hao viện trợ dọc đường | 5% | Như trên |
-| Điều kiện gửi viện trợ | Lều Thủ Lĩnh cấp 10 | Tạo hàng loạt tài khoản |
+| Điều kiện gửi viện trợ | Bậc Trại 18 | Tạo hàng loạt tài khoản |
 | Mảnh, rút ngắn, sách khóa vào tài khoản | Không chuyển được | Mua bán vật phẩm |
 | Đánh cùng một người nhiều lần | Lần 3 trong ngày: không cướp được, không tính điểm | Dâng điểm cho tài khoản chính |
 

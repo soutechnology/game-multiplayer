@@ -52,7 +52,7 @@ Không cần thêm công trình. Mười binh chủng chia vào ba trại đã c
 | Trại cung | Cung Búp, Lao Dây, Quăng Lửa |
 | Trại kỵ | Cưỡi Gió, Cưỡi Mai, Kéo Lũy |
 
-- Trại cấp 1 mở binh chủng đầu tiên trong hàng, rồi mở thêm ở cấp 4, 8 và 12. [Đoán]
+- Dựng bãi tập là có binh chủng đầu tiên trong hàng, rồi mở thêm ở Bậc Trại 6, 14 và 22. [Đoán]
 - Mỗi đạo quân mang tối đa ba binh chủng, nên luôn có chỗ yếu để đối phương nhắm vào.
 - Đạo quân đi theo tốc độ của binh chủng chậm nhất.
 
@@ -115,7 +115,7 @@ Quân vùng mạnh hơn quân chung cùng vai 5% khi đánh trên loại đất 
 
 ### Học quân vùng thế nào
 
-1. Từ ngày 8, thành ở một loại đất đủ 3 ngày thì trại cấp 8 mở lớp quân vùng của đất đó.
+1. Từ ngày 8, thành ở một loại đất đủ 3 ngày thì trại từ Bậc Trại 14 mở lớp quân vùng của đất đó.
 2. Không muốn dời thành thì cùng liên minh giữ một tháp ở vùng có loại đất đó. Rốn Nước chỉ mở theo cách này.
 3. Lính chung cùng vai học lên quân vùng chỉ tốn 30% công luyện mới. Ví dụ Cung Búp thành Leo Tán.
 4. Dời đi thì giữ lính đã có, nhưng không luyện thêm được.
@@ -683,7 +683,7 @@ Hủy thành không cho Điểm Triều, lực chiến hay mảnh tướng. Ph�
 
 **Bảo vệ người mới:** thành của người mới không bị đánh trong một số ngày do quản trị viên tự đặt. Trang quản trị có ba ô: tỉ lệ so với số ngày máy chủ đã mở (mặc định 50%), tối thiểu (mặc định 3 ngày) và tối đa (có thể để trống). Ví dụ với mặc định, máy chủ mở 60 ngày thì được bảo vệ 30 ngày. Ai tự đi đánh người khác thì mất bảo vệ. Quân của người mới ra vùng giữa lấy Ngọc Triều vẫn có thể bị đánh. [Đoán]
 
-- Không tuyên chiến được với người có nhà chính thấp hơn mình quá 5 cấp, hoặc còn khiên tân thủ.
+- Không tuyên chiến được với người thấp hơn mình quá 12 Bậc Trại, hoặc còn khiên tân thủ.
 - Một người bị hủy thành tối đa một lần mỗi 14 ngày.
 - Mỗi liên minh mở tối đa ba lời tuyên chiến cho một Khung Giờ Chiến.
 - Ai không đăng nhập 72 giờ thì thành tự rút về đất nhà trước khi bị vây.
@@ -715,8 +715,8 @@ Số lấy từ mục [Xây lại thành bị hủy](thien-nhien.md#xây-lại-t
 
 ### Những ngày sau khi mất thành
 
-1. Ngay lập tức: Thành Mới cấp 1 dựng miễn phí ở đất nhà, tự chọn chỗ. Quân sống sót và tướng về đó.
-2. Ngày đầu: vẫn đánh quái, thu thập, đi trùm và chi viện đồng minh bằng quân cũ. Số đạo và sức chứa tính theo cấp nhà cao nhất từng đạt trong 7 ngày đầu.
+1. Ngay lập tức: trại dời miễn phí về đất nhà, mọi nhà về cỡ nhỏ. Bậc Trại, nghề và bậc lính không mất. Quân sống sót và tướng về đó.
+2. Ngày đầu: vẫn đánh quái, thu thập, đi trùm và chi viện đồng minh bằng quân cũ. Số đạo và sức chứa giữ nguyên vì tính theo Bậc Trại.
 3. Bảy ngày đầu: thành có khiên. Khiên mất nếu tự tuyên chiến, không mất khi đi chi viện.
 4. Tuần sau: mở chuỗi Phục Hưng gồm năm nhiệm vụ, thưởng một khung tên và một lần dời thành.
 5. Bất cứ lúc nào: quay lại Phế Tích của mình để đào kỷ vật, chỉ chủ cũ đào được.
