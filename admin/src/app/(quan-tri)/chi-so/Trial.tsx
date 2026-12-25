@@ -2,27 +2,30 @@
 
 import { useState } from "react";
 import {
-  BEAST, BEASTS, BEAST_LEVELS, BRANCH, BRANCHES, GROUND_NAME, TIERS, battleSeconds, beastSide, countTroops, fight, troopKey,
-  type BattleSide, type Beast, type Branch, type Ground, type Tier, type Tuning,
+  BEAST, BEASTS, BEAST_LEVELS, BRANCH, GENERAL, GENERALS, GROUND_NAME, SKILL_MAX, TROOPS, TIERS, battleSeconds, beastSide, countTroops, fight, troopKey,
+  type BattleSide, isShip, type Beast, type General, type Ground, type LeadSide, type Tier, type Troop as Kind, type Tuning,
 } from "@game/shared";
 import { num } from "../../../lib/format.ts";
 
-interface Troop { kind: Branch; tier: Tier; count: string }
+interface Troop { kind: Kind; tier: Tier; count: string; general: General | "" }
+/** Đánh thử với tướng có mọi kỹ năng cấp 5, chưa chọn loại đất quen, ra lệnh ngay nhịp đầu. */
+const leading = (general: General | ""): { lead?: LeadSide } => (general ? { lead: { chief: { id: general, skills: [SKILL_MAX, SKILL_MAX, SKILL_MAX, SKILL_MAX], ground: null }, beat: 1 } } : {});
 type Foe = { side: "troop" } & Troop | { side: "beast"; kind: Beast; level: number };
 const seconds = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 1 });
 const count = (text: string) => Math.min(1_000_000, Math.max(0, Math.floor(Number(text.replace(/\D/g, "")))));
 
 /** Đánh thử bằng đúng hàm tính trận của máy chủ, chạy ngay trong trình duyệt nên không đụng tới game. */
 export function Trial({ live, draft }: { live: Tuning; draft: Tuning | null }) {
-  const [ours, setOurs] = useState<Troop>({ kind: "vach_da", tier: 1, count: "1.000" });
-  const [foe, setFoe] = useState<Foe>({ side: "troop", kind: "cung_bup", tier: 1, count: "1.000" });
+  const [ours, setOurs] = useState<Troop>({ kind: "vach_da", tier: 1, count: "1.000", general: "" });
+  const [foe, setFoe] = useState<Foe>({ side: "troop", kind: "cung_bup", tier: 1, count: "1.000", general: "" });
   const [ground, setGround] = useState<Ground | "">("");
   const [flag, setFlag] = useState(false);
 
-  const attacker: BattleSide = { troops: { [troopKey(ours.kind, ours.tier)]: count(ours.count) } };
-  const defender: BattleSide = foe.side === "beast" ? beastSide(foe.kind, foe.level) : { troops: { [troopKey(foe.kind, foe.tier)]: count(foe.count) } };
+  const attacker: BattleSide = { troops: { [troopKey(ours.kind, ours.tier)]: count(ours.count) }, ...leading(ours.general) };
+  const defender: BattleSide = foe.side === "beast" ? beastSide(foe.kind, foe.level) : { troops: { [troopKey(foe.kind, foe.tier)]: count(foe.count) }, ...leading(foe.general) };
   const sizes = [countTroops(attacker.troops), countTroops(defender.troops)] as const;
-  const ready = sizes[0] > 0 && sizes[1] > 0;
+  const mixed = foe.side === "beast" ? isShip(ours.kind) : isShip(ours.kind) !== isShip(foe.kind);
+  const ready = sizes[0] > 0 && sizes[1] > 0 && !mixed;
   const outcome = (tuning: Tuning) => {
     const result = fight(attacker, defender, ground || undefined, tuning);
     const time = foe.side === "beast" ? battleSeconds("beast", result.beats, foe.level, tuning) : battleSeconds(flag ? "siege" : "field", result.beats, undefined, tuning);
@@ -41,7 +44,7 @@ export function Trial({ live, draft }: { live: Tuning; draft: Tuning | null }) {
         </fieldset>
         <fieldset>
           <legend>Bên giữ</legend>
-          <label>Loại<select value={foe.side} onChange={(e) => setFoe(e.target.value === "beast" ? { side: "beast", kind: "oc_bun", level: 5 } : { side: "troop", kind: "cung_bup", tier: 1, count: "1.000" })}>
+          <label>Loại<select value={foe.side} onChange={(e) => setFoe(e.target.value === "beast" ? { side: "beast", kind: "oc_bun", level: 5 } : { side: "troop", kind: "cung_bup", tier: 1, count: "1.000", general: "" })}>
             <option value="troop">Quân người chơi</option><option value="beast">Thú</option>
           </select></label>
           {foe.side === "troop" ? <TroopPicker troop={foe} onChange={(t) => setFoe({ side: "troop", ...t })} /> : (
@@ -68,18 +71,19 @@ export function Trial({ live, draft }: { live: Tuning; draft: Tuning | null }) {
             ))}
           </tbody>
         </table>
-      ) : <p className="muted">Nhập số lính cho cả hai bên để xem kết quả.</p>}
+      ) : <p className="muted">{mixed ? "Thuyền chỉ đánh thử được với thuyền." : "Nhập số lính cho cả hai bên để xem kết quả."}</p>}
     </section>
   );
 }
 
 function TroopPicker({ troop, onChange }: { troop: Troop; onChange: (troop: Troop) => void }) {
-  const { kind, tier, count: text } = troop;
+  const { kind, tier, count: text, general } = troop;
   return (
     <>
-      <label>Loại quân<select value={kind} onChange={(e) => onChange({ kind: e.target.value as Branch, tier, count: text })}>{BRANCHES.map((b) => <option key={b} value={b}>{BRANCH[b].name}</option>)}</select></label>
-      <label>Bậc<select value={tier} onChange={(e) => onChange({ kind, tier: Number(e.target.value) as Tier, count: text })}>{TIERS.map((t) => <option key={t} value={t}>{t}</option>)}</select></label>
-      <label>Số lính<input inputMode="numeric" value={text} onChange={(e) => onChange({ kind, tier, count: e.target.value.replace(/\D/g, "") && num(count(e.target.value)) })} /></label>
+      <label>Loại quân<select value={kind} onChange={(e) => onChange({ ...troop, kind: e.target.value as Kind })}>{TROOPS.map((b) => <option key={b} value={b}>{BRANCH[b].name}</option>)}</select></label>
+      <label>Bậc<select value={tier} onChange={(e) => onChange({ ...troop, tier: Number(e.target.value) as Tier })}>{TIERS.map((t) => <option key={t} value={t}>{t}</option>)}</select></label>
+      <label>Số lính<input inputMode="numeric" value={text} onChange={(e) => onChange({ ...troop, count: e.target.value.replace(/\D/g, "") && num(count(e.target.value)) })} /></label>
+      <label>Tướng<select value={general} onChange={(e) => onChange({ ...troop, general: e.target.value as General | "" })}><option value="">Không có</option>{GENERALS.map((g) => <option key={g} value={g}>{GENERAL[g].name}</option>)}</select></label>
     </>
   );
 }

@@ -3,7 +3,7 @@ import type { Player, Viewer, World } from "./world.ts";
 
 /** Lực chiến tính cả quân đang ở ngoài trại. */
 export const powerOf = (player: Player): number =>
-  campPower(player.state, [...player.units.values()].flatMap(({ army }) => (army ? [army.troops, army.wounded] : [])));
+  campPower(player.state, [...player.units.values()].flatMap(({ army }) => (army ? [army.troops, army.wounded, ...(army.cargo ? [army.cargo.troops, army.cargo.wounded] : [])] : [])));
 
 type Unranked = Omit<RankRow, "rank">;
 

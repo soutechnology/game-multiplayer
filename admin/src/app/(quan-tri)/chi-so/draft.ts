@@ -1,6 +1,6 @@
 import {
-  BATTLE_KINDS, BATTLE_KIND_NAME, BEAST, BEASTS, BRANCH, BRANCHES, BATTLE, STAT_KEYS, STAT_NAME, STAT_RANGE, TIERS, TIER_RANGE, TIME_RANGE, TuningBody, fight,
-  type BattleTime, type Tuning,
+  BATTLE_KINDS, BATTLE_KIND_NAME, BEAST, BEASTS, BRANCH, BATTLE, GENERAL, GENERALS, LAND_KEYS, LEAD_KEYS, ORDER_BEATS, SHARE_RANGE, TROOPS, isShip, STAT_KEYS, STAT_NAME, STAT_RANGE, TIERS, TIER_RANGE, TIME_RANGE, TuningBody, fight,
+  type BattleTime, type LandKey, type LeadKey, type Tuning,
 } from "@game/shared";
 
 /** Mỗi ô nhập là một đường dẫn như "branch.vach_da.attack", giữ nguyên chữ đang gõ. */
@@ -9,18 +9,30 @@ export type Draft = Record<string, string>;
 export const TIME_NAME: Record<keyof BattleTime, string> = { beat: "Mỗi nhịp", min: "Ngắn nhất", max: "Dài nhất" };
 export const TIME_KEYS = ["beat", "min", "max"] as const;
 
+export const LEAD_NAME: Record<LeadKey, string> = { own: "Sở trường", land: "Quen đất", pair: "Phần sở trường của phó tướng", cap: "Trần tổng ba kỹ năng" };
+export const LAND_NAME: Record<LandKey, string> = { home: "Trên đất của mình, mạnh thêm", away: "Ở đất khác, yếu đi" };
+
+/** percent: trong game lưu phần đơn vị, ở ô nhập ghi phần trăm. */
+interface Field { name: string; range: readonly [number, number]; percent?: true }
+const share = (name: string): Field => ({ name, range: SHARE_RANGE.map((n) => n * 100) as [number, number], percent: true });
 /** Tên người đọc được và khoảng cho phép của từng ô. */
-export const FIELDS: ReadonlyMap<string, { name: string; range: readonly [number, number] }> = new Map<string, { name: string; range: readonly [number, number] }>([
-  ...BRANCHES.flatMap((b) => STAT_KEYS.map((k) => [`branch.${b}.${k}`, { name: `${BRANCH[b].name}, ${STAT_NAME[k].toLowerCase()}`, range: STAT_RANGE[k] }] as const)),
+export const FIELDS: ReadonlyMap<string, Field> = new Map<string, Field>([
+  ...TROOPS.flatMap((b) => STAT_KEYS.map((k) => [`branch.${b}.${k}`, { name: `${BRANCH[b].name}, ${STAT_NAME[k].toLowerCase()}`, range: STAT_RANGE[k] }] as const)),
   ...BEASTS.flatMap((b) => STAT_KEYS.map((k) => [`beast.${b}.${k}`, { name: `${BEAST[b].name}, ${STAT_NAME[k].toLowerCase()}`, range: STAT_RANGE[k] }] as const)),
   ...TIERS.map((t) => [`tier.${t}`, { name: `Hệ số bậc ${t}`, range: TIER_RANGE }] as const),
   ...BATTLE_KINDS.flatMap((k) => TIME_KEYS.map((t) => [`time.${k}.${t}`, { name: `${BATTLE_KIND_NAME[k]}, ${TIME_NAME[t].toLowerCase()}`, range: TIME_RANGE[t] }] as const)),
+  ...GENERALS.flatMap((g) => [
+    [`leader.${g}.power`, share(`${GENERAL[g].order} của ${GENERAL[g].name}, sức (%)`)],
+    [`leader.${g}.beats`, { name: `${GENERAL[g].order} của ${GENERAL[g].name}, số nhịp`, range: ORDER_BEATS }],
+  ] as [string, Field][]),
+  ...LEAD_KEYS.map((k) => [`lead.${k}`, share(`${LEAD_NAME[k]} (%)`)] as const),
+  ...LAND_KEYS.map((k) => [`land.${k}`, share(`Quân vùng. ${LAND_NAME[k]} (%)`)] as const),
 ]);
 
 const at = (tuning: Tuning, path: string) => path.split(".").reduce<unknown>((o, k) => (o as Record<string, unknown>)[k], tuning) as number;
 /** Làm tròn để số như 14,199999 không hiện ra ô nhập. */
 const tidy = (n: number) => Math.round(n * 1_000) / 1_000;
-export const toDraft = (tuning: Tuning): Draft => Object.fromEntries([...FIELDS.keys()].map((path) => [path, String(tidy(at(tuning, path)))]));
+export const toDraft = (tuning: Tuning): Draft => Object.fromEntries([...FIELDS].map(([path, { percent }]) => [path, String(tidy(at(tuning, path) * (percent ? 100 : 1)))]));
 
 export const isBad = (path: string, text: string) => {
   const [min, max] = FIELDS.get(path)!.range;
@@ -37,7 +49,7 @@ export function fromDraft(draft: Draft): { tuning: Tuning; error: null } | { tun
     const keys = path.split(".");
     const last = keys.pop()!;
     const home = keys.reduce((o, k) => (o[k] ??= {}) as Record<string, unknown>, tuning);
-    home[last] = Number(draft[path]);
+    home[last] = Number(draft[path]) / (FIELDS.get(path)!.percent ? 100 : 1);
   }
   const parsed = TuningBody.safeParse(tuning);
   return parsed.success ? { tuning: parsed.data as Tuning, error: null } : { tuning: null, error: parsed.error.issues[0]!.message };
@@ -49,8 +61,10 @@ export const changesOf = (from: Draft, to: Draft) => [...FIELDS].filter(([path])
 /** Các cặp quân cùng bậc, cùng số lượng mà đánh hết số nhịp vẫn chưa bên nào vỡ. */
 export function stalemates(tuning: Tuning): string[] {
   const found: string[] = [];
-  BRANCHES.forEach((a, i) => {
-    for (const b of BRANCHES.slice(i)) {
+  TROOPS.forEach((a, i) => {
+    for (const b of TROOPS.slice(i)) {
+      // Thuyền chỉ đánh với thuyền.
+      if (isShip(a) !== isShip(b)) continue;
       const { history } = fight({ troops: { [`${a}:1`]: 1_000 } }, { troops: { [`${b}:1`]: 1_000 } }, undefined, tuning);
       const [left, right] = history.at(-1)!;
       if (Math.min(left, right) > 1_000 * BATTLE.breakAt) found.push(a === b ? `${BRANCH[a].name} với chính nó` : `${BRANCH[a].name} với ${BRANCH[b].name}`);

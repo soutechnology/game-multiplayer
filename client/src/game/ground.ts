@@ -81,6 +81,12 @@ vec3 ground(int type, vec2 uv) {
   if (type == 6) return textureLod(uGround6, uv, uLod).rgb;
   if (type == 7) return textureLod(uGround7, uv, uLod).rgb;
   if (type == 8) return textureLod(uGround8, uv, uLod).rgb;
+  if (type == 10) {
+    // Cầu ván: từng thanh gỗ với khe hở tối ở giữa.
+    float plank = uv.x * 512.0 / 11.0;
+    float gap = smoothstep(0.0, 0.14, fract(plank)) * smoothstep(1.0, 0.86, fract(plank));
+    return vec3(0.63, 0.46, 0.29) * (0.82 + 0.3 * hash(vec2(floor(plank), 3.0))) * mix(0.5, 1.0, gap);
+  }
   return textureLod(uGround4, uv, uLod).rgb;
 }
 void main() {

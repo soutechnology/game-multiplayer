@@ -1,11 +1,14 @@
 import { z } from "zod";
-import { BARRACKS, BRANCHES, BUILDINGS, LEADERS, ORIGINS, RESOURCES, type Beast, type Branch, type Leader, type Origin, type Resource } from "./balance.ts";
+import { BATTLE, BUILDINGS, GENERALS, GROUNDS, LEADERS, ORIGINS, REGIONALS, RESOURCES, SKILLS, TROOPS, YARDS, type Beast, type General, type Leader, type Origin, type Rarity, type Resource, type Troop } from "./balance.ts";
 import { ALLY_COLORS, ALLY_LINES, CHAT, type AllyListing, type AllyNews, type AllyState, type ChatGroup, type ChatLine, type FlagView } from "./alliance.ts";
 import { RANK_BOARDS, type RankBoard, type RankRow } from "./rank.ts";
 import { TRADE, type TradeState, type TradeView } from "./trade.ts";
 import { isTroopKey, type CampState, type Troops } from "./camp.ts";
 import { FACTIONS, type Faction, type UnitKind } from "./constants.ts";
+import type { BattleOrder } from "./battle.ts";
+import type { Lead } from "./leaders.ts";
 import type { Tuning } from "./tuning.ts";
+import type { Region } from "./regions.ts";
 import type { March } from "./geometry.ts";
 import { FACES, type Ring, type SiegeView } from "./war.ts";
 
@@ -29,6 +32,8 @@ const label = (min: number, max: number) => z.string().trim().min(min).max(max).
 const channel = z.union([z.literal("the_gioi"), z.literal("lien_minh"), id]);
 /** Đem quân tới một mặt trại đang bị vây. Máy chủ tự biết mình đánh hay giữ, và tự chọn chỗ đứng. */
 const siege = z.object({ id, face: z.number().int().min(0).max(FACES.length - 1) }).optional();
+/** Tướng dẫn quân. beat: nhịp ra lệnh tướng. */
+const leaders = z.object({ chief: z.enum(GENERALS), deputy: z.enum(GENERALS).optional(), beat: z.number().int().min(1).max(BATTLE.maxBeats) }).optional();
 const chunk = z.number().int().min(-128).max(128);
 
 export const ClientMessage = z.discriminatedUnion("t", [
@@ -39,13 +44,22 @@ export const ClientMessage = z.discriminatedUnion("t", [
   z.object({ t: z.literal("march"), id, unitId: id, x: tile, y: tile, raid: id.optional(), siege }),
   z.object({ t: z.literal("stop"), id, unitId: id }),
   /** Cho một đạo quân mới rời trại. Chỗ đến có bầy thú thì đánh, có bãi thì thu thập, có cờ thì giữ hoặc hạ, không có gì thì đóng quân. raid: đánh đạo quân này của người khác. */
-  z.object({ t: z.literal("dispatch"), id, troops, x: tile, y: tile, raid: id.optional(), siege }),
+  z.object({ t: z.literal("dispatch"), id, troops, leaders, x: tile, y: tile, raid: id.optional(), siege }),
   z.object({ t: z.literal("recall"), id, unitId: id }),
+  /** Đạo quân bộ đang đứng cạnh nước lên đoàn thuyền của mình. */
+  z.object({ t: z.literal("board"), id, unitId: id, fleet: id }),
+  /** Đoàn thuyền cho quân bộ đổ xuống một ô đất sát bờ. */
+  z.object({ t: z.literal("land"), id, unitId: id, x: tile, y: tile }),
   z.object({ t: z.literal("upgrade"), id, building: z.enum(BUILDINGS) }),
   z.object({ t: z.literal("build"), id, building: z.enum(BUILDINGS), x: tile, y: tile }),
   z.object({ t: z.literal("finish"), id, jobId: z.uuid() }),
   z.object({ t: z.literal("place"), id, building: z.enum(BUILDINGS), x: tile, y: tile }),
-  z.object({ t: z.literal("train"), id, barracks: z.enum(BARRACKS), branch: z.enum(BRANCHES), tier: z.number().int().min(1).max(5), count }),
+  z.object({ t: z.literal("train"), id, barracks: z.enum(YARDS), branch: z.enum(TROOPS), tier: z.number().int().min(1).max(5), count }),
+  /** Cho lính chung cùng vai học lên quân vùng. */
+  z.object({ t: z.literal("learn"), id, branch: z.enum(REGIONALS), tier: z.number().int().min(1).max(5), count }),
+  z.object({ t: z.literal("leaderUnlock"), id, general: z.enum(GENERALS) }),
+  z.object({ t: z.literal("leaderSkill"), id, general: z.enum(GENERALS), skill: z.number().int().min(0).max(SKILLS.length - 1) }),
+  z.object({ t: z.literal("leaderGround"), id, general: z.enum(GENERALS), ground: z.enum(GROUNDS) }),
   z.object({ t: z.literal("cancel"), id, jobId: id }),
   z.object({ t: z.literal("speedup"), id, jobId: id, minutes: count }),
   /** Cho lính về làm dân. */
@@ -102,9 +116,11 @@ export interface BattleView {
   start: [number, number];
   /** Quân còn đứng sau từng nhịp. */
   history: [number, number][];
+  /** Lệnh tướng của hai bên. side 0 là mình. */
+  orders?: BattleOrder[];
 }
 
-export interface Foe { name: string; tag: string | null; faction: Faction; look: Branch }
+export interface Foe { name: string; tag: string | null; faction: Faction; look: Troop; leader?: General }
 
 /** Việc quay lại làm sau khi thắng một trận. */
 export type Post = { kind: "guard" | "siege"; flag: string } | { kind: "camp"; siege: string; face: number } | { kind: "hold" } | { kind: "return" };
@@ -131,13 +147,19 @@ export interface Army {
   wounded: Troops;
   task: Task;
   /** round: vòng thu thập thứ mấy trong ngày. */
-  load: { resource: Resource; amount: number; round: number; gems?: number } | null;
+  load: { resource: Resource; amount: number; round: number; gems?: number; special?: { region: Region; count: number } } | null;
   /** Thức ăn mang theo, tính từ `fedAt`. */
   food: number;
   fedAt: number;
   /** Đội trong trại tự ra giữ rào khi bị vây. Không điều đi được và không tính vào số đạo. */
   garrison?: true;
+  leaders?: Lead;
+  /** Quân bộ đang ở trên đoàn thuyền này. */
+  cargo?: Cargo;
+  /** Trúng kim Thổi Ống nên đi chậm tới lúc này. */
+  slowUntil?: number;
 }
+export interface Cargo { troops: Troops; wounded: Troops; leaders?: Lead }
 
 export interface OwnUnit {
   id: string;
@@ -148,23 +170,25 @@ export interface OwnUnit {
   army: Army | null;
 }
 
-/** Phần thêm của mỏ lớn ở vùng giữa. opensAt: còn chưa mọc, chỉ báo trước chỗ. */
-export interface MineInfo { teams: number; slots: number; opensAt: number | null }
+/** Phần thêm của mỏ lớn ở vùng giữa. opensAt: còn chưa mọc, chỉ báo trước chỗ. sea: bãi cá, chỉ thuyền tới được. */
+export interface MineInfo { teams: number; slots: number; opensAt: number | null; sea?: true }
 
 /** Một bãi tài nguyên, bầy thú hoặc phế tích trên phần đất đã khám phá. busy: không còn chỗ cho đạo nào nữa. */
 export type Site = { id: string; x: number; y: number; level: number; busy: boolean } & (
   | { kind: "node"; resource: Resource; points: number; max: number; mine?: MineInfo }
   | { kind: "ruin"; name: string; faction: Faction; by: string; at: number }
   | { kind: "beast"; beast: Beast }
+  /** Bến Thuyền chung của một phe. */
+  | { kind: "dock"; name: string; faction: Faction }
 );
 
 /** Của lấy được của đối phương sau trận. */
 export interface Haul { resource: Resource; amount: number; gems: number }
 
 export type Report = { id: string; at: number; x: number; y: number } & (
-  | { kind: "battle"; beast: Beast; level: number; won: boolean; sent: Troops; fallen: Troops; enemy: Troops; history: [number, number][]; reward: Partial<Record<Resource, number>>; minutes: number }
-  | { kind: "duel"; foe: Foe; won: boolean; sent: Troops; fallen: Troops; enemy: number; enemyLeft: number; dead?: number; looted?: Haul; robbed?: Haul }
-  | { kind: "gather"; resource: Resource; amount: number; round: number; gems?: number }
+  | { kind: "battle"; beast: Beast; level: number; won: boolean; sent: Troops; fallen: Troops; enemy: Troops; history: [number, number][]; reward: Partial<Record<Resource, number>>; minutes: number; shards?: Record<Rarity, number>; orders?: BattleOrder[] }
+  | { kind: "duel"; orders?: BattleOrder[]; foe: Foe; won: boolean; sent: Troops; fallen: Troops; enemy: number; enemyLeft: number; dead?: number; looted?: Haul; robbed?: Haul }
+  | { kind: "gather"; resource: Resource; amount: number; round: number; gems?: number; special?: { region: Region; count: number } }
   /** Quà do quản trị viên tặng. */
   | { kind: "gift"; bag: Partial<Record<Resource, number>>; minutes: number; note: string }
   | { kind: "note"; text: string }
@@ -192,7 +216,9 @@ export interface OtherEntity {
   /** Trại này đang mang Dấu Bội Ước. */
   marked?: true;
   /** Binh chủng đông nhất trong đạo, để vẽ đúng hình. */
-  look?: Branch;
+  look?: Troop;
+  /** Tướng dẫn đạo này. */
+  leader?: General;
   x: number;
   y: number;
   vx: number;
@@ -207,7 +233,7 @@ export interface OtherEntity {
 
 /** pace: máy chủ chạy nhanh gấp bao nhiêu lần, chỉ khác 1 khi chơi thử. */
 export type ServerMessage =
-  | { t: "welcome"; now: number; player: PlayerInfo; units: OwnUnit[]; camp: CampState; reports: Report[]; pace: number; tuning: Tuning; rings: Record<Ring, number> }
+  | { t: "welcome"; now: number; player: PlayerInfo; units: OwnUnit[]; camp: CampState; reports: Report[]; pace: number; tuning: Tuning; rings: Record<Ring, number>; regionalsAt: number }
   /** Quản trị viên vừa đổi chỉ số trận. */
   | { t: "tuning"; tuning: Tuning }
   | { t: "unit"; unit: OwnUnit }

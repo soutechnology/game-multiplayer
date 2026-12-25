@@ -1,8 +1,8 @@
 import {
-  BEASTS, FOG_CELL, MINE, RING, RINGS, homeFaction, minePoints, RESOURCES, SITES, START_REVEAL, Tile, cellKey, walkableFrom,
+  BEASTS, FACTIONS, FOG_CELL, MINE, RING, RINGS, homeFaction, minePoints, RESOURCES, SITES, START_REVEAL, Tile, cellKey, walkableFrom,
   type Beast, type Faction, type Resource, type Ring, type Site,
 } from "@game/shared";
-import { hash, type Terrain } from "./terrain.ts";
+import { SEA, hash, type Terrain } from "./terrain.ts";
 
 /** Phần riêng của mỏ lớn. Mỏ có số thứ tự cố định, lấy cạn thì mọc lại ở chỗ khác trong cùng vùng. */
 export interface MineState {
@@ -12,6 +12,8 @@ export interface MineState {
   touchedAt: number | null;
   /** Lần cuối đã báo ra ngoài là mỏ đang ẩn, sắp mọc hay đã mọc. */
   told: Stage;
+  /** Bãi cá trên Biển Sâu hoặc trong lạch. region khi đó là lạch hay khúc vành nước thứ mấy. */
+  sea?: true;
 }
 type Stage = "hidden" | "soon" | "open";
 
@@ -21,7 +23,7 @@ export interface SiteState {
   id: string; x: number; y: number; level: number;
   /** Chỗ gốc tính từ hạt giống, không đổi, là khóa trong cơ sở dữ liệu của mỏ thường. */
   seed: { x: number; y: number };
-  content: { kind: "node"; resource: Resource } | { kind: "beast"; beast: Beast } | { kind: "ruin"; name: string; faction: Faction; by: string; at: number };
+  content: { kind: "node"; resource: Resource } | { kind: "beast"; beast: Beast } | { kind: "ruin"; name: string; faction: Faction; by: string; at: number } | { kind: "dock"; name: string; faction: Faction };
   /** Bãi: số điểm còn lại. Bầy thú: 1 khi còn, 0 khi đã bị đánh bại. */
   points: number;
   max: number;
@@ -39,6 +41,9 @@ const NODE_MIX: Partial<Record<number, readonly number[]>> = {
   [Tile.Stone]: [0.1, 0.1, 0.5, 0.3],
   [Tile.Sand]: [0.3, 0.2, 0.3, 0.2],
 };
+
+/** Số bãi cá mỗi khúc của vành nước và mỗi con lạch. */
+const FISH = { day_can: 12, bien_vien: 10 } as const;
 
 /** Số điểm chưa có đạo nào giữ phần. */
 export const freePoints = (site: SiteState) => site.points - [...site.holders.values()].reduce((a, b) => a + b, 0);
@@ -88,6 +93,8 @@ export class Sites {
       }
     }
     this.plantMines();
+    this.plantFish();
+    for (const { x, y, faction, name } of terrain.docks) this.addFixed(x, y, { kind: "dock", name, faction });
   }
 
   // ---------------------------------------------------------------- Mỏ lớn
@@ -112,6 +119,39 @@ export class Sites {
     }
   }
 
+  /** Bãi cá nối tiếp số thứ tự của mỏ trên cạn, nên mỏ đã lưu từ trước giữ nguyên số. */
+  private plantFish(): void {
+    let slot = RINGS.reduce((n, ring) => n + RING[ring].regions * RING[ring].mines, 0);
+    for (const ring of ["day_can", "bien_vien"] as const) {
+      for (let region = 0; region < FACTIONS.length; region++) {
+        for (let i = 0; i < FISH[ring]; i++, slot++) {
+          for (let attempt = 0; attempt < 30; attempt++) {
+            const [x, y] = this.seaSpot(ring, region, hash(slot, attempt, this.seed + 201), hash(slot, attempt, this.seed + 202));
+            if (!this.openSea(x, y) || this.near(x, y, 6).length) continue;
+            this.addMine({ slot, ring, region, opensAt: 0, touchedAt: null, told: "hidden", sea: true }, x, y);
+            break;
+          }
+        }
+      }
+    }
+  }
+
+  /** Bãi cá của đáy cạn nằm trên vành Biển Sâu, của biên viễn nằm trong lạch. */
+  private seaSpot(ring: Ring, region: number, u: number, v: number): [number, number] {
+    const [from, to] = ring === "day_can" ? SEA.ring : [300, SEA.channel.to];
+    const radius = from + u * (to - from);
+    // Lạch hẹp nên chỉ rải quanh hướng giữa của phe, còn vành nước thì rải cả khúc.
+    const spread = ring === "day_can" ? 1 : 0.12;
+    const angle = ((region + 0.5 + (v - 0.5) * spread) / FACTIONS.length - 1.25) * 2 * Math.PI;
+    return [Math.floor(Math.cos(angle) * radius), Math.floor(Math.sin(angle) * radius)];
+  }
+  private openSea(x: number, y: number): boolean {
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (!this.terrain.onSea(x + dx, y + dy) || this.terrain.passable(x + dx, y + dy)) return false;
+    return true;
+  }
+  /** Chỗ này còn đặt được mỏ loại này không: mỏ trên cạn cần đất, bãi cá cần nước. */
+  private suits = (mine: MineState, x: number, y: number) => (mine.sea ? this.openSea(x, y) : roomy(this.terrain, x, y));
+
   /** Đổi hai số ngẫu nhiên thành một ô trong một vùng của vành. */
   private spotIn(ring: Ring, region: number, u: number, v: number): [number, number] {
     const { outer, regions } = RING[ring];
@@ -127,7 +167,7 @@ export class Sites {
     const max = minePoints(mine.ring, level);
     const site: SiteState = {
       id: siteId(x, y), x, y, seed: { x, y }, level, points: points ?? max, max, backAt: 0, holders: new Map(), mine,
-      content: { kind: "node", resource: pickResource(this.terrain.tile(x, y), hash(x, y, this.seed + 205)) },
+      content: { kind: "node", resource: mine.sea ? "luong" : pickResource(this.terrain.tile(x, y), hash(x, y, this.seed + 205)) },
     };
     this.add(site);
     this.mines.set(mine.slot, site);
@@ -136,7 +176,8 @@ export class Sites {
 
   /** Đặt lại những mỏ đã đổi, theo dữ liệu đã lưu. Bỏ hết chỗ cũ trước rồi mới đặt, vì mỏ này có thể mọc vào chỗ cũ của mỏ kia. */
   restoreMines(rows: readonly { slot: number; x: number; y: number; points: number; opensAt: number; touchedAt: number | null }[]): void {
-    const known = rows.flatMap((row) => { const site = this.mines.get(row.slot); return site ? [{ row, site }] : []; });
+    // Mỏ lưu từ bản chưa có biển mà nay nằm dưới nước thì dùng lại chỗ gốc.
+    const known = rows.flatMap((row) => { const site = this.mines.get(row.slot); return site && this.suits(site.mine!, row.x, row.y) ? [{ row, site }] : []; });
     for (const { site } of known) this.remove(site);
     for (const { row, site } of known) this.addMine({ ...site.mine!, opensAt: row.opensAt, touchedAt: row.touchedAt }, row.x, row.y, row.points);
   }
@@ -172,11 +213,12 @@ export class Sites {
   }
 
   /** Chỗ mọc mới trong cùng vùng. `ok` là điều kiện riêng của thế giới, như không sát trại; `better` là điều kiện nên có. */
-  nextSpot({ ring, region }: MineState, ok: (x: number, y: number) => boolean, better: (x: number, y: number) => boolean): [number, number] | null {
+  nextSpot(mine: MineState, ok: (x: number, y: number) => boolean, better: (x: number, y: number) => boolean): [number, number] | null {
+    const { ring, region } = mine;
     let spare: [number, number] | null = null;
     for (let attempt = 0; attempt < 200; attempt++) {
-      const [x, y] = this.spotIn(ring, region, Math.random(), Math.random());
-      if (!roomy(this.terrain, x, y) || this.near(x, y, 4).length || !ok(x, y)) continue;
+      const [x, y] = mine.sea ? this.seaSpot(ring, region, Math.random(), Math.random()) : this.spotIn(ring, region, Math.random(), Math.random());
+      if (!this.suits(mine, x, y) || this.near(x, y, 4).length || !ok(x, y)) continue;
       if (better(x, y)) return [x, y];
       spare ??= [x, y];
     }
@@ -193,7 +235,10 @@ export class Sites {
     return this.addMine({ ...site.mine!, opensAt, touchedAt: null, told: "hidden" }, x, y);
   }
 
-  addRuin(x: number, y: number, content: Extract<SiteState["content"], { kind: "ruin" }>): SiteState {
+  addRuin = (x: number, y: number, content: Extract<SiteState["content"], { kind: "ruin" }>) => this.addFixed(x, y, content);
+
+  /** Công trình đứng yên: phế tích và bến. */
+  private addFixed(x: number, y: number, content: SiteState["content"]): SiteState {
     const site: SiteState = { id: siteId(x, y), x, y, seed: { x, y }, level: 1, points: 1, max: 1, backAt: 0, holders: new Map(), mine: null, content };
     this.add(site);
     return site;
@@ -229,9 +274,9 @@ export class Sites {
     this.byCell.set(key, this.byCell.get(key)!.filter((s) => s !== site));
   }
 
-  /** Dọn chỗ cho một trại mới, trả về những chỗ bị bỏ đi. Mỏ lớn và phế tích không dọn được, nên trại không được đặt sát chúng. */
+  /** Dọn chỗ cho một trại mới, trả về những chỗ bị bỏ đi. Mỏ lớn, phế tích và bến không dọn được, nên trại không được đặt sát chúng. */
   clearFor(x: number, y: number): SiteState[] {
-    const gone = this.near(x, y, SITES.campClearing).filter((s) => !s.mine && s.content.kind !== "ruin");
+    const gone = this.near(x, y, SITES.campClearing).filter((s) => !s.mine && s.content.kind !== "ruin" && s.content.kind !== "dock");
     for (const site of gone) this.remove(site);
     return gone;
   }
@@ -296,7 +341,7 @@ export function publicSite(site: SiteState, opensAt: number | null): Site {
   const { id, x, y, level, content, points, max, holders, mine } = site;
   const base = { id, x, y, level, busy: isFull(site) };
   if (content.kind !== "node") return { ...base, ...content };
-  return { ...base, ...content, points, max, ...(mine && { mine: { teams: holders.size, slots: slotsOf(site), opensAt } }) };
+  return { ...base, ...content, points, max, ...(mine && { mine: { teams: holders.size, slots: slotsOf(site), opensAt, ...(mine.sea && { sea: true as const }) } }) };
 }
 
 function roomy(terrain: Terrain, x: number, y: number): boolean {

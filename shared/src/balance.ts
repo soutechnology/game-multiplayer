@@ -73,7 +73,7 @@ export const BUILDING: Record<Building, { name: string; opens: number; after?: B
   kho: { name: "Hố Trữ", opens: 7, after: "mo_da", cost: 0.15, size: 3, at: [1, 5], use: "Phần của cải không ai cướp được khi có đánh nhau giữa người chơi." },
   hoc_vien: { name: "Vòng Kể Chuyện", opens: 5, after: "benh_xa", cost: 0.5, size: 3, at: [16, 5], use: "Học bậc lính mới và cách thu thập giỏi hơn." },
   nha_lien_minh: { name: "Lửa Hội", opens: 4, after: "tuong", cost: 0.15, size: 3, at: [4, 16], use: "Nơi gặp gỡ đồng minh. Bấm nút Liên minh ở cuối màn hình để lập hoặc vào liên minh." },
-  dai_tuong: { name: "Đá Khắc Tên", opens: 9, after: "trai_ky", cost: 0.15, size: 3, at: [13, 16], use: "Nơi rèn tướng. Dùng được khi có hệ thống tướng ở bước sau." },
+  dai_tuong: { name: "Đá Khắc Tên", opens: 9, after: "trai_ky", cost: 0.15, size: 3, at: [13, 16], use: "Nơi chiêu mộ tướng và rèn kỹ năng cho họ." },
 };
 /** Nhà phụ mà Lều Thủ Lĩnh cần để lên từng cấp, ngoài Hàng Rào Cọc ở cấp liền trước: [nhà, cấp]. */
 export const MAIN_NEEDS: Partial<Record<number, readonly [Building, number]>> = {
@@ -96,9 +96,25 @@ export const plotSize = (mainLevel: number) => 19 + mainLevel;
 
 export const BRANCHES = ["vach_da", "sao_vot", "loi_bun", "bay_ho", "cung_bup", "lao_day", "quang_lua", "cuoi_gio", "cuoi_mai", "keo_luy"] as const;
 export type Branch = (typeof BRANCHES)[number];
+export const REGIONALS = ["leo_tan", "lan_da", "tha_luoi", "lua_bay", "vui_cat", "thoi_ong", "vo_oc", "goi_trieu"] as const;
+/** Quân chỉ học được ở một loại đất, đánh theo vai của một binh chủng chung. */
+export type Regional = (typeof REGIONALS)[number];
+export const SHIPS = ["thuyen_khoet", "be_lao", "be_huc"] as const;
+export type Ship = (typeof SHIPS)[number];
+/** Vai trong bảng khắc chế. */
+export type Role = Branch | Ship;
+export const TROOPS = [...BRANCHES, ...REGIONALS, ...SHIPS] as const;
+export type Troop = (typeof TROOPS)[number];
+export const isShip = (troop: Troop): troop is Ship => (SHIPS as readonly Troop[]).includes(troop);
+export const isRegional = (troop: Troop): troop is Regional => (REGIONALS as readonly Troop[]).includes(troop);
+
 export type Barracks = "trai_bo" | "trai_cung" | "trai_ky";
 export const BARRACKS: readonly Barracks[] = ["trai_bo", "trai_cung", "trai_ky"];
-export type Ground = "rung" | "doi_nui" | "ven_nuoc" | "dong_co" | "cat" | "dam_bun" | "san_ho" | "ron";
+/** Nơi luyện quân: ba trại, và Bến Thuyền nằm ngoài bản đồ. */
+export const YARDS = [...BARRACKS, "ben"] as const;
+export type Yard = Barracks | "ben";
+export const GROUNDS = ["rung", "doi_nui", "ven_nuoc", "dong_co", "cat", "dam_bun", "san_ho", "ron"] as const;
+export type Ground = (typeof GROUNDS)[number];
 
 /**
  * Chỉ số của một người lính hay một con thú ở bậc 1.
@@ -107,12 +123,12 @@ export type Ground = "rung" | "doi_nui" | "ven_nuoc" | "dong_co" | "cat" | "dam_
 export interface CombatStats { attack: number; rate: number; armor: number; pierce: number; hp: number }
 
 interface BranchInfo extends CombatStats {
-  name: string; at: Barracks; speed: number;
-  beats: readonly Branch[]; strong: readonly Ground[]; weak: readonly Ground[];
+  name: string; at: Yard; speed: number;
+  beats: readonly Role[]; strong: readonly Ground[]; weak: readonly Ground[];
   /** Hợp hay kỵ mùa Xuân. */
   spring: -1 | 0 | 1;
 }
-export const BRANCH: Record<Branch, BranchInfo> = {
+const COMMON: Record<Branch, BranchInfo> = {
   vach_da: { name: "Vách Da", at: "trai_bo", attack: 19, rate: 0.9, armor: 10, pierce: 4, hp: 430, speed: 0.9, beats: ["cung_bup", "cuoi_gio", "sao_vot"], strong: ["doi_nui", "ron"], weak: ["dam_bun", "cat"], spring: 0 },
   sao_vot: { name: "Sào Vót", at: "trai_bo", attack: 20, rate: 1.1, armor: 7, pierce: 4, hp: 380, speed: 1, beats: ["cuoi_gio", "cuoi_mai", "loi_bun"], strong: ["dong_co", "san_ho"], weak: ["rung", "doi_nui"], spring: 0 },
   loi_bun: { name: "Lội Bùn", at: "trai_bo", attack: 21, rate: 1.2, armor: 6, pierce: 5, hp: 330, speed: 1, beats: ["quang_lua", "bay_ho", "keo_luy"], strong: ["dam_bun", "ven_nuoc"], weak: ["cat", "doi_nui"], spring: 1 },
@@ -124,6 +140,50 @@ export const BRANCH: Record<Branch, BranchInfo> = {
   cuoi_mai: { name: "Cưỡi Mai", at: "trai_ky", attack: 32, rate: 0.8, armor: 6, pierce: 4, hp: 320, speed: 1.15, beats: ["cung_bup", "vach_da", "loi_bun"], strong: ["dam_bun", "san_ho"], weak: ["dong_co", "doi_nui"], spring: 1 },
   keo_luy: { name: "Kéo Lũy", at: "trai_ky", attack: 26, rate: 0.7, armor: 8, pierce: 3, hp: 430, speed: 0.85, beats: ["cung_bup", "bay_ho", "cuoi_mai"], strong: ["rung", "ven_nuoc"], weak: ["san_ho", "ron"], spring: 0 },
 };
+
+/** land: loại đất học được quân này và đánh mạnh hơn. trait: tài riêng, luật nằm ở battle.ts và phía máy chủ. */
+export const REGIONAL: Record<Regional, { name: string; role: Branch; land: Ground; who: string; trait: string; spring?: 0 }> = {
+  leo_tan: { name: "Leo Tán", role: "cung_bup", land: "rung", who: "Thợ săn sống trên cây, bắn từ tán lá", trait: "Đứng yên trong rừng thì phe khác không thấy, trừ khi cử trinh sát tới. Leo Tán phải chiếm ít nhất nửa đạo." },
+  lan_da: { name: "Lăn Đá", role: "quang_lua", land: "doi_nui", who: "Người đẩy đá tròn từ sườn dốc", trait: "Mùa Xuân ẩm ướt không làm yếu.", spring: 0 },
+  tha_luoi: { name: "Thả Lưới", role: "lao_day", land: "ven_nuoc", who: "Người quăng lưới đánh cá có buộc đá", trait: "Địch thua trận rút về chậm hơn 20%." },
+  lua_bay: { name: "Lùa Bầy", role: "cuoi_gio", land: "dong_co", who: "Người cưỡi thú, lùa cả bầy lao lên trước", trait: "Nhịp đầu đánh mạnh hơn 10%." },
+  vui_cat: { name: "Vùi Cát", role: "bay_ho", land: "cat", who: "Người nằm vùi dưới cát chờ địch", trait: "Báo động của địch chỉ đếm được một nửa số quân này." },
+  thoi_ong: { name: "Thổi Ống", role: "loi_bun", land: "dam_bun", who: "Người thổi kim tẩm nhựa cây", trait: "Địch đánh với đạo này đi chậm 10% trong 1 giờ." },
+  vo_oc: { name: "Vỏ Ốc", role: "vach_da", land: "san_ho", who: "Người mang giáp ghép từ vỏ ốc lớn", trait: "Nhịp đầu chịu đòn nhẹ hơn 10%." },
+  goi_trieu: { name: "Gọi Triều", role: "keo_luy", land: "ron", who: "Người thổi tù và ốc giữ tinh thần quân", trait: "Đạo mình còn 45% quân mới vỡ trận, thay vì 50%." },
+};
+/** Quân vùng đánh trên đất của mình mạnh hơn, ở đất khác yếu đi chừng này. */
+export const LAND_EDGE = { home: 0.05, away: 0.05 } as const;
+export const TRAIT = {
+   /** Tài riêng của cả đạo chỉ có tác dụng khi loại quân đó chiếm ít nhất chừng này phần đạo. */
+  minShare: 0.1, firstBeat: 0.1, breakAt: 0.45, slowReturn: 0.2, dart: 0.1, dartHours: 1, hideShare: 0.5, buried: 0.5,
+} as const;
+
+/** Thuyền chỉ đánh với thuyền, theo vòng khắc chế riêng. carry: mỗi thủy thủ chở thêm được mấy lính bộ. */
+export const SHIP: Record<Ship, BranchInfo & { carry: number; use: string }> = {
+  thuyen_khoet: { name: "Thuyền Khoét", at: "ben", attack: 23, rate: 1.4, armor: 4, pierce: 5, hp: 300, speed: 1.75, beats: ["be_lao"], strong: [], weak: [], spring: 0, carry: 1, use: "Đi nhanh, nhìn xa hơn 50% và đánh cá được nhiều hơn 25%." },
+  be_lao: { name: "Bè Lao", at: "ben", attack: 36, rate: 0.8, armor: 4, pierce: 6, hp: 310, speed: 1.5, beats: ["be_huc"], strong: [], weak: [], spring: 0, carry: 1, use: "Ném lao được vào quân đứng sát bờ, sức bằng một nửa." },
+  be_huc: { name: "Bè Húc", at: "ben", attack: 30, rate: 0.8, armor: 8, pierce: 4, hp: 375, speed: 1.3, beats: ["thuyen_khoet"], strong: [], weak: [], spring: 0, carry: 4, use: "Chở được nhiều quân bộ nhất, mỗi thủy thủ chở 4 lính." },
+};
+export const NAVY = {
+  /** Cấp Lều Thủ Lĩnh để đóng được thuyền. */
+  level: 8,
+  /** Lên thuyền, đổ bộ và ném lao vào bờ đều phải trong tầm này, tính bằng ô. */
+  reach: 4,
+  shorePower: 0.5, vision: 0.5, fishing: 0.25,
+  /** Thua trận thì quân bộ trên thuyền gục theo tỷ lệ bằng chừng này lần tỷ lệ thuyền mất. */
+  cargoLoss: 0.5,
+} as const;
+
+/** Mọi loại quân. role: vai trong bảng khắc chế, quân vùng mượn vai của quân chung. */
+export type TroopInfo = BranchInfo & { role: Role };
+const infoOf = (troop: Troop): TroopInfo => {
+  if (isShip(troop)) return { ...SHIP[troop], role: troop };
+  if (!isRegional(troop)) return { ...COMMON[troop], role: troop };
+  const { name, role, spring } = REGIONAL[troop];
+  return { ...COMMON[role], name, role, ...(spring !== undefined && { spring }) };
+};
+export const BRANCH = Object.fromEntries(TROOPS.map((t) => [t, infoOf(t)])) as Record<Troop, TroopInfo>;
 /** Cấp trại để mở binh chủng thứ nhất, hai, ba, tư của trại đó. */
 export const BRANCH_UNLOCK = [1, 4, 8, 12] as const;
 
@@ -144,6 +204,8 @@ export const ECONOMY = {
 } as const;
 
 export const TRAINING = { batch: 0.25, queue: 2 } as const;
+/** Học lên quân vùng từ lính chung cùng vai. special: số đặc sản cho mỗi lính, cả khi luyện mới lẫn khi học lên. */
+export const REGIONAL_TRAINING = { level: 8, campDays: 3, learn: 0.3, refund: 0.5, special: 0.1, campPerDay: 20, perTrip: 10 } as const;
 export const HEALING = { cost: 0.1, time: 0.1 } as const;
 
 // ------------------------------------------------------------------ Dân số và lương thực
@@ -245,11 +307,54 @@ export const ORIGIN: Record<Origin, { name: string; perk: string; gather?: Parti
   do_duong: { name: "Người dò đường", perk: "Quân đi thu thập nhanh hơn 3%", speed: 0.03 },
 };
 
+/** Năm tướng chọn được lúc tạo nhân vật. */
 export const LEADERS = ["kieu_thanh_moc", "do_thach_kien", "le_hai_trieu", "ma_phi_van", "sa_nhuoc_lan"] as const;
 export type Leader = (typeof LEADERS)[number];
-export const LEADER_NAME: Record<Leader, string> = {
-  kieu_thanh_moc: "Kiều Thanh Mộc", do_thach_kien: "Đỗ Thạch Kiên", le_hai_trieu: "Lê Hải Triều", ma_phi_van: "Mã Phi Vân", sa_nhuoc_lan: "Sa Nhược Lan",
+export const GENERALS = [...LEADERS, "lam_truc_vi", "ho_ne_sinh", "trinh_bach_lang", "quach_mai", "cat_tham", "vong_trieu"] as const;
+export type General = (typeof GENERALS)[number];
+export type Rarity = "su_thi" | "huyen_thoai";
+export const RARITY_NAME: Record<Rarity, string> = { su_thi: "sử thi", huyen_thoai: "huyền thoại" };
+/**
+ * power, beats: sức của lệnh tướng ở kỹ năng cấp 5 và số nhịp có hiệu lực, chỉnh được trên trang quản trị. beats bằng 0 là lệnh không tính theo nhịp.
+ * order: mô tả lệnh, {p} là phần trăm, {b} là số nhịp. branch null: không chuyên binh chủng nào. seasonal: chỉ có qua sự kiện mùa.
+ */
+export const GENERAL: Record<General, { name: string; faction: Faction | null; branch: Branch | null; rarity: Rarity; order: string; text: string; power: number; beats: number; seasonal?: true }> = {
+  kieu_thanh_moc: { name: "Kiều Thanh Mộc", faction: "lam_uoc", branch: "cung_bup", rarity: "su_thi", order: "Mưa Lá", text: "Quân mình đánh mạnh hơn {p}% trong {b} nhịp.", power: 0.2, beats: 2 },
+  do_thach_kien: { name: "Đỗ Thạch Kiên", faction: "thach_tran", branch: "vach_da", rarity: "su_thi", order: "Dựng Vách", text: "Quân mình chịu đòn nhẹ hơn {p}% trong {b} nhịp.", power: 0.2, beats: 2 },
+  le_hai_trieu: { name: "Lê Hải Triều", faction: "hai_dang", branch: "keo_luy", rarity: "su_thi", order: "Đèn Về", text: "{p}% lính gục hồi lại ngay sau trận.", power: 0.1, beats: 0 },
+  ma_phi_van: { name: "Mã Phi Vân", faction: "ky_nguyen", branch: "cuoi_gio", rarity: "su_thi", order: "Thúc Gió", text: "Rời trại đi nhanh hơn {p}% trong 10 phút đầu.", power: 0.3, beats: 0 },
+  sa_nhuoc_lan: { name: "Sa Nhược Lan", faction: "sa_lu", branch: "quang_lua", rarity: "su_thi", order: "Bầu Lửa", text: "Đánh mạnh hơn {p}% vào binh chủng địch đông nhất trong {b} nhịp, và phá rào nhanh hơn {p}%.", power: 0.3, beats: 2 },
+  lam_truc_vi: { name: "Lam Trúc Vĩ", faction: "lam_uoc", branch: "sao_vot", rarity: "huyen_thoai", order: "Rừng Sào", text: "Cưỡi Gió và Cưỡi Mai của địch đánh yếu đi {p}% trong {b} nhịp.", power: 0.3, beats: 2 },
+  ho_ne_sinh: { name: "Hồ Nê Sinh", faction: "thach_tran", branch: "loi_bun", rarity: "huyen_thoai", order: "Kéo Lún", text: "Địch mất {p}% lợi thế địa hình trong {b} nhịp.", power: 1, beats: 2 },
+  trinh_bach_lang: { name: "Trình Bạch Lãng", faction: "hai_dang", branch: "lao_day", rarity: "huyen_thoai", order: "Thả Neo", text: "Địch không rút được trong {b} nhịp, dù đã vỡ trận.", power: 1, beats: 3 },
+  quach_mai: { name: "Quách Mai", faction: "ky_nguyen", branch: "cuoi_mai", rarity: "huyen_thoai", order: "Húc Đổ", text: "Quân mình đánh mạnh hơn {p}% trong {b} nhịp.", power: 0.4, beats: 1 },
+  cat_tham: { name: "Cát Thâm", faction: "sa_lu", branch: "bay_ho", rarity: "huyen_thoai", order: "Sập Hố", text: "Binh chủng địch đông nhất đánh yếu đi {p}% trong {b} nhịp.", power: 1, beats: 1 },
+  vong_trieu: { name: "Vọng Triều", faction: null, branch: null, rarity: "huyen_thoai", order: "Thuận Mùa", text: "Quân mình bớt {p}% điểm trừ do mùa trong {b} nhịp.", power: 1, beats: 3, seasonal: true },
 };
+export const LEADER_NAME = Object.fromEntries(GENERALS.map((g) => [g, GENERAL[g].name])) as Record<General, string>;
+
+export const SKILLS = ["Lệnh tướng", "Sở trường", "Quen đất", "Phối hợp"] as const;
+export const SKILL_MAX = 5;
+/**
+ * Mức cộng khi kỹ năng đạt cấp 5. pair: phó tướng cho đạo quân chừng này phần sở trường của mình.
+ * cap: trần tổng của sở trường, quen đất và phối hợp. Lệnh tướng chỉ có hiệu lực vài nhịp nên không tính vào trần.
+ */
+export const LEAD = { own: 0.1, land: 0.05, pair: 0.5, cap: 0.2 } as const;
+/** Mảnh cho tướng huyền thoại: mở khóa, rồi từng kỹ năng lên cấp 2, 3, 4, 5. Tướng sử thi cần một nửa. */
+export const SHARDS = {
+  unlock: 40, skills: [[5, 10, 15, 20], [10, 15, 20, 25], [15, 20, 30, 35], [20, 30, 40, 50]],
+  epicShare: 0.5,
+  /** Bao nhiêu trận thắng thú được một mảnh sử thi. */
+  winsPerEpic: 8,
+  /** Quà trận thắng thú đầu tiên mỗi ngày. Tạm thay cho hộp nhiệm vụ ngày và tuần, tới khi hai thứ đó có trong game. */
+  daily: { su_thi: 6, huyen_thoai: 3 } as Record<Rarity, number>,
+} as const;
+export const GENERAL_LEVEL = {
+  max: 50, perMain: 2, base: 100, power: 1.8, perFight: 60, deputyShare: 0.5,
+  /** Kỹ năng lên cấp n cần tướng cấp (n - 1) × 10. */
+  perSkill: 10,
+  restHours: 6, heldHours: 48, rushMinutes: 10,
+} as const;
 
 /** Mọi người bắt đầu với cùng một trại: chỉ có Lều Thủ Lĩnh, ít người cầm vũ khí và nguyên liệu tặng để dựng những nhà đầu tiên. */
 export const START = {

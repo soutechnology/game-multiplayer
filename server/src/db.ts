@@ -1,6 +1,6 @@
 import { Kysely, PostgresDialect, type ColumnType, type Generated, type Selectable } from "kysely";
 import pg from "pg";
-import { peacefulWar, type AllyLevels, type AllyNews, type AllyRank, type AllyLine, type Bag, type CampState, type Faction, type Leader, type March, type Origin, type Report, type Tier, type Tuning, type UnitKind } from "@game/shared";
+import { newLeaders, peacefulWar, type AllyLevels, type AllyNews, type AllyRank, type AllyLine, type Bag, type CampState, type Faction, type Leader, type March, type Origin, type Region, type Report, type Tier, type Tuning, type UnitKind } from "@game/shared";
 import type { StoredSiege } from "./sieges.ts";
 import type { StoredArmy } from "./world.ts";
 
@@ -14,7 +14,7 @@ interface CampRow {
   people: number; away: number; hungry_hours: Generated<number>; stamina: number; speedup_minutes: number; tier: Tier; economy: number;
   buildings: JsonOf<CampState["buildings"]>; troops: JsonOf<CampState["troops"]>; wounded: JsonOf<CampState["wounded"]>;
   jobs: JsonOf<CampState["jobs"]>; stats: JsonOf<CampState["stats"]>; claimed: JsonOf<string[]>; gather: JsonOf<CampState["gather"]>;
-  gems: number; war: JsonOf<Partial<CampState["war"]>>;
+  gems: number; war: JsonOf<Partial<CampState["war"]>>; lore: JsonOf<Partial<CampState["lore"]>>; leaders: JsonOf<Partial<CampState["leaders"]>>;
 }
 
 export interface Database {
@@ -78,16 +78,18 @@ export function campToRow(playerId: string, camp: CampState) {
     people: camp.people, away: camp.away, hungry_hours: camp.hungryHours, stamina: camp.stamina, speedup_minutes: camp.speedupMinutes, tier: camp.tier, economy: camp.economy,
     buildings: JSON.stringify(camp.buildings), troops: JSON.stringify(camp.troops), wounded: JSON.stringify(camp.wounded),
     jobs: JSON.stringify(camp.jobs), stats: JSON.stringify(camp.stats), claimed: JSON.stringify(camp.claimed), gather: JSON.stringify(camp.gather),
-    gems: camp.gems, war: JSON.stringify(camp.war),
+    gems: camp.gems, war: JSON.stringify(camp.war), lore: JSON.stringify(camp.lore), leaders: JSON.stringify(camp.leaders),
   };
 }
 
-export function rowToCamp(row: Selectable<CampRow>): CampState {
+/** before: chỗ ở và tướng của trại lưu từ bản chưa có đặc sản và tướng. */
+export function rowToCamp(row: Selectable<CampRow>, before: { region: Region; since: number; leader: Leader }): CampState {
   return {
     at: row.at.getTime(), seenAt: row.seen_at.getTime(),
     resources: { luong: row.food, go: row.wood, da: row.stone, quang: row.flint },
     people: row.people, away: row.away, hungryHours: row.hungry_hours, stamina: row.stamina, speedupMinutes: row.speedup_minutes, tier: row.tier, economy: row.economy,
     buildings: row.buildings, troops: row.troops, wounded: row.wounded, jobs: row.jobs, stats: row.stats, claimed: row.claimed, gather: row.gather,
     gems: row.gems, war: { ...peacefulWar(), ...row.war },
+    lore: { region: before.region, since: before.since, specials: {}, ...row.lore }, leaders: { ...newLeaders(before.leader), ...row.leaders },
   };
 }

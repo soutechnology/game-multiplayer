@@ -50,9 +50,13 @@ export const Tile = {
   Drained: 7,
   Basin: 8,
   Mountain: 9,
+  /** Cầu ván bắc qua eo nước: quân bộ đi trên, thuyền chui dưới. */
+  Bridge: 10,
 } as const;
 
 export function isPassable(tile: number): boolean {
   return tile !== Tile.Water && tile !== Tile.Mountain;
 }
+/** Thuyền đi được trên nước và dưới cầu. */
+export const isSailable = (tile: number): boolean => tile === Tile.Water || tile === Tile.Bridge;
 export const SCOUTS = 2;

@@ -181,6 +181,8 @@ function run(world: World, playerId: string, command: Command): Promise<void> {
     case "march": return world.march(playerId, command.id, command.unitId, command.x, command.y, command);
     case "stop": return world.halt(playerId, command.id, command.unitId);
     case "recall": return world.recall(playerId, command.id, command.unitId);
+    case "board": return world.board(playerId, command.id, command.unitId, command.fleet);
+    case "land": return world.land(playerId, command.id, command.unitId, command.x, command.y);
     case "dispatch": return world.dispatch(playerId, command.id, command.troops, command.x, command.y, command);
     case "relocate": return world.relocate(playerId, command.id, command.x, command.y);
     case "allyCreate": case "allyJoin": case "allyAnswer": case "allyLeave": case "allyKick": case "allyRank": case "allyOpen":

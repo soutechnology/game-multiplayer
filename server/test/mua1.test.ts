@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { BUILDINGS, SITES, countTroops, levelRow, soldiersTotal, walkableFrom, type Building, type Site } from "@game/shared";
-import { app, boot, Device, reboot, register, sql } from "./device.ts";
+import { app, beyondStart, boot, Device, reboot, register, sql, terrainNow } from "./device.ts";
 
 const FAST = 2_000;
 const whole = { t: "view", x0: -30, y0: -30, x1: 30, y1: 30 };
@@ -140,9 +140,10 @@ describe("ra bản đồ", () => {
     const { device, home } = await newcomer("Mắt Tinh");
     const cells = new Set(device.all("cells").flatMap((m) => m.cells.map(([x, y]) => `${x},${y}`)));
     expect([...device.sites.values()].filter((s) => s.kind === "beast" && s.level === 1).length).toBeGreaterThan(0);
+    const beyond = beyondStart((await terrainNow()).terrain, home, "hai_dang");
     for (const s of device.sites.values()) {
       expect(cells.has(`${Math.floor(s.x / 10)},${Math.floor(s.y / 10)}`)).toBe(true);
-      expect(Math.hypot(s.x - home.x, s.y - home.y)).toBeLessThan(75);
+      expect(beyond(s.x, s.y)).toBeLessThan(0);
     }
     expect(await device.command({ t: "dispatch", troops: { "vach_da:1": 50 }, x: home.x, y: home.y + 90 })).toMatch(/mây che/);
   });

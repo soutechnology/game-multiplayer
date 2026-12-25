@@ -1,23 +1,25 @@
 import {
-  BARRACKS, BRANCH, BRANCHES, BRANCH_UNLOCK, BUILDERS, BUILDING, BUILDINGS, ECONOMY, HEALING, FREE_FINISH_MINUTES, HOME_LAND, LAND_BONUS, MAIN_NEEDS, MAX_LEVEL, NEW_BUILDING,
+  BARRACKS, BRANCH, BRANCHES, GROUND_NAME, NAVY, REGIONAL, REGIONALS, REGIONAL_TRAINING, SHIPS, TROOPS, isRegional, BRANCH_UNLOCK, BUILDERS, BUILDING, BUILDINGS, ECONOMY, HEALING, FREE_FINISH_MINUTES, HOME_LAND, LAND_BONUS, MAIN_NEEDS, MAX_LEVEL, NEW_BUILDING,
   ORIGIN, PEOPLE, POINTS, PRODUCER, RESOURCES, STAMINA, START, TIER, TIERS, TRAINING, levelRow, plotSize,
-  type Bag, type Barracks, type Branch, type Building, type Origin, type Resource, type Tier,
+  type Bag, type Barracks, type Building, type Leader, type Origin, type Regional, type Resource, type Tier, type Troop, type Yard,
 } from "./balance.ts";
 import type { Faction } from "./constants.ts";
+import { leadersPower, newLeaders, type LeaderState } from "./leaders.ts";
+import { REGION, specialsFor, type Region } from "./regions.ts";
 import { SIEGE, peacefulWar, type WarState } from "./war.ts";
 
 const HOUR = 3_600_000;
 
-/** Khóa là "<binh chủng>:<bậc>", giá trị là số lính. */
+/** Khóa là "<loại quân>:<bậc>", giá trị là số lính. */
 export type Troops = Record<string, number>;
-export const troopKey = (branch: Branch, tier: Tier) => `${branch}:${tier}`;
-export function parseTroop(key: string): { branch: Branch; tier: Tier } {
+export const troopKey = (branch: Troop, tier: Tier) => `${branch}:${tier}`;
+export function parseTroop(key: string): { branch: Troop; tier: Tier } {
   const [branch, tier] = key.split(":");
-  return { branch: branch as Branch, tier: Number(tier) as Tier };
+  return { branch: branch as Troop, tier: Number(tier) as Tier };
 }
 export const isTroopKey = (key: string): boolean => {
   const { branch, tier } = parseTroop(key);
-  return BRANCHES.includes(branch) && TIERS.includes(tier) && key === troopKey(branch, tier);
+  return TROOPS.includes(branch) && TIERS.includes(tier) && key === troopKey(branch, tier);
 };
 export const countTroops = (troops: Troops): number => Object.values(troops).reduce((a, b) => a + b, 0);
 export function addTroops(into: Troops, from: Troops, sign: 1 | -1 = 1): void {
@@ -28,10 +30,17 @@ export function addTroops(into: Troops, from: Troops, sign: 1 | -1 = 1): void {
   }
 }
 
+/** Số đặc sản theo vùng. */
+export type Specials = Partial<Record<Region, number>>;
+/** Trại đang ở vùng nào từ lúc nào, và kho đặc sản. */
+export interface Lore { region: Region; since: number; specials: Specials }
+
 export type Study = "bac_linh" | "doi_song";
 export type Job = { id: string; startAt: number; endAt: number; paid: Partial<Bag> } & (
   | { kind: "build"; building: Building }
-  | { kind: "train"; barracks: Barracks; branch: Branch; tier: Tier; count: number }
+  | { kind: "train"; barracks: Yard; branch: Troop; tier: Tier; count: number; specials?: Specials }
+  /** Lính chung cùng vai học lên quân vùng. from: những người đang học. */
+  | { kind: "learn"; barracks: Barracks; branch: Regional; tier: Tier; count: number; from: Troops; specials: Specials }
   | { kind: "heal"; troops: Troops }
   | { kind: "study"; study: Study }
 );
@@ -73,9 +82,11 @@ export interface CampState {
   /** Ngọc Triều, tài nguyên quý chỉ có ở vùng giữa. */
   gems: number;
   war: WarState;
+  lore: Lore;
+  leaders: LeaderState;
 }
 
-export function newCamp(now: number): CampState {
+export function newCamp(now: number, region: Region = "moc_khe", leader?: Leader): CampState {
   const troops = { ...START.troops } as Troops;
   return {
     at: now, seenAt: now, resources: { ...START.resources }, people: housing(1) - countTroops(troops), away: 0, hungryHours: 0,
@@ -84,6 +95,7 @@ export function newCamp(now: number): CampState {
     troops, wounded: {}, jobs: [], tier: 1, economy: 0,
     stats: { trained: 0, trainedTier2: 0, healed: 0, wins: 0, bestBeast: 0, trips: 0, scouted: 0, armiesOut: 0, web: 0, mobile: 0 },
     claimed: [], gather: { day: 0, count: 0 }, gems: 0, war: peacefulWar(),
+    lore: { region, since: now, specials: {} }, leaders: newLeaders(leader),
   };
 }
 
@@ -95,7 +107,9 @@ export function housing(level: number): number {
   return PEOPLE.housing * armies * capacity;
 }
 export const jobTroops = (camp: CampState) => camp.jobs.reduce((n, j) => n + (j.kind === "heal" ? countTroops(j.troops) : 0), 0);
-export const soldiersHome = (camp: CampState) => countTroops(camp.troops) + countTroops(camp.wounded) + jobTroops(camp);
+/** Lính đang học lên quân vùng: vẫn ăn, nhưng chưa ra trận được. */
+export const learners = (camp: CampState) => camp.jobs.reduce((n, j) => n + (j.kind === "learn" ? j.count : 0), 0);
+export const soldiersHome = (camp: CampState) => countTroops(camp.troops) + countTroops(camp.wounded) + jobTroops(camp) + learners(camp);
 export const soldiersTotal = (camp: CampState) => soldiersHome(camp) + camp.away;
 export const inTraining = (camp: CampState) => camp.jobs.reduce((n, j) => n + (j.kind === "train" ? j.count : 0), 0);
 
@@ -167,6 +181,7 @@ export function settle(camp: CampState, now: number, online: boolean, pace = 1):
     const free = room - camp.people - soldiersTotal(camp);
     if (free > 0) camp.people += Math.min(free, room * PEOPLE.growthPerDay * (hours / 24) * pace);
     camp.stamina = Math.min(STAMINA.max, camp.stamina + STAMINA.perHour * hours * pace);
+    addSpecial(camp, camp.lore.region, (REGIONAL_TRAINING.campPerDay * hours * pace) / 24);
     camp.at = next;
     if (hungry) camp.hungryHours += hours * pace;
     if (camp.hungryHours >= PEOPLE.demobHours) {
@@ -194,6 +209,7 @@ function finishJobs(camp: CampState): void {
         camp.stats.trained += job.count;
         if (job.tier >= 2) camp.stats.trainedTier2 += job.count;
         break;
+      case "learn": addTroops(camp.troops, { [troopKey(job.branch, job.tier)]: job.count }); break;
       case "heal":
         addTroops(camp.troops, job.troops);
         camp.stats.healed += countTroops(job.troops);
@@ -258,20 +274,71 @@ export const buildJobs = (camp: CampState) => camp.jobs.filter((j) => j.kind ===
 export const freeBuilders = (camp: CampState) => BUILDERS - buildJobs(camp).length;
 export const atMaxLevel = (camp: CampState, building: Building) => camp.buildings[building].level >= MAX_LEVEL;
 
-/** Các binh chủng của một trại, kèm cấp trại cần có. */
-export function branchesOf(barracks: Barracks): { branch: Branch; level: number }[] {
+/** Các loại quân chung của một trại, hoặc các loại thuyền của Bến Thuyền, kèm cấp cần có. */
+export function branchesOf(barracks: Yard): { branch: Troop; level: number }[] {
+  if (barracks === "ben") return SHIPS.map((branch) => ({ branch, level: NAVY.level }));
   return BRANCHES.filter((b) => BRANCH[b].at === barracks).map((branch, i) => ({ branch, level: BRANCH_UNLOCK[i]! }));
 }
-export const branchUnlocked = (camp: CampState, branch: Branch) => {
+export const regionalsOf = (barracks: Yard): Regional[] => REGIONALS.filter((r) => BRANCH[r].at === barracks);
+/** Bến Thuyền không phải một nhà trong trại nên tính theo cấp Lều Thủ Lĩnh. */
+export const yardLevel = (camp: CampState, yard: Yard) => (yard === "ben" ? mainLevel(camp) : camp.buildings[yard].level);
+export const branchUnlocked = (camp: CampState, branch: Troop) => {
   const { at } = BRANCH[branch];
-  return camp.buildings[at].level >= branchesOf(at).find((b) => b.branch === branch)!.level;
+  if (isRegional(branch)) return yardLevel(camp, at) >= REGIONAL_TRAINING.level;
+  return yardLevel(camp, at) >= branchesOf(at).find((b) => b.branch === branch)!.level;
 };
 export const trainPrice = (tier: Tier, count: number): Price => ({
   cost: { luong: TIER[tier].food * count, go: TIER[tier].food * count, quang: TIER[tier].flint * count },
   seconds: TIER[tier].seconds * count,
 });
-export const batchLimit = (camp: CampState, barracks: Barracks) =>
-  camp.buildings[barracks].level === 0 ? 0 : Math.floor(levelRow(camp.buildings[barracks].level).capacity * TRAINING.batch);
+export const batchLimit = (camp: CampState, barracks: Yard) =>
+  yardLevel(camp, barracks) === 0 ? 0 : Math.floor(levelRow(yardLevel(camp, barracks)).capacity * TRAINING.batch);
+
+// ------------------------------------------------------------------ Quân vùng
+
+export function addSpecial(camp: CampState, region: Region, count: number): void {
+  if (REGION[region].special) camp.lore.specials[region] = (camp.lore.specials[region] ?? 0) + count;
+}
+/** Trả lại số đặc sản đã dùng, cả phần hoặc một phần. */
+export function returnSpecials(camp: CampState, specials: Specials, share = 1): void {
+  for (const [region, count] of Object.entries(specials) as [Region, number][]) addSpecial(camp, region, Math.floor(count * share));
+}
+export const specialsNeeded = (count: number) => Math.ceil(count * REGIONAL_TRAINING.special);
+/** Số đặc sản đang có dùng được cho loại quân này. */
+export const specialsHeld = (camp: CampState, troop: Regional) =>
+  specialsFor(troop, REGIONAL[troop].land).reduce((n, r) => n + Math.floor(camp.lore.specials[r] ?? 0), 0);
+/** Lấy đặc sản ra dùng, vùng có nhiều lấy trước. Phải kiểm đủ trước khi gọi. */
+export function takeSpecials(camp: CampState, troop: Regional, count: number): Specials {
+  const used: Specials = {};
+  let left = count;
+  const held = (r: Region) => Math.floor(camp.lore.specials[r] ?? 0);
+  for (const region of specialsFor(troop, REGIONAL[troop].land).sort((a, b) => held(b) - held(a))) {
+    const n = Math.min(left, held(region));
+    if (n <= 0) continue;
+    camp.lore.specials[region]! -= n;
+    used[region] = n;
+    left -= n;
+  }
+  return used;
+}
+
+/** opensAt: lúc máy chủ cho học quân vùng. flags: những vùng đang có cờ sống của liên minh mình. */
+export interface LearnRules { now: number; pace: number; opensAt: number; flags: readonly Region[] }
+/** Vì sao chưa luyện hay học được loại quân vùng này, null là được. Chưa xét tới tài nguyên và đặc sản. */
+export function regionalBlocked(camp: CampState, troop: Regional, { now, pace, opensAt, flags }: LearnRules): string | null {
+  const { land } = REGIONAL[troop];
+  if (!branchUnlocked(camp, troop)) return `Cần ${BUILDING[BRANCH[troop].at as Barracks].name} cấp ${REGIONAL_TRAINING.level}.`;
+  if (opensAt > now) return "Máy chủ chưa tới ngày học quân vùng.";
+  if (flags.some((r) => REGION[r].land === land)) return null;
+  const { region, since } = camp.lore;
+  if (REGION[region].land !== land) return `Cần đặt trại hoặc cắm cờ liên minh ở vùng ${GROUND_NAME[land].toLowerCase()}.`;
+  const left = since + (REGIONAL_TRAINING.campDays * 24 * HOUR) / pace - now;
+  return left > 0 ? `Trại cần ở ${REGION[region].name} đủ ${REGIONAL_TRAINING.campDays} ngày.` : null;
+}
+export function learnPrice(tier: Tier, count: number): Price {
+  const { cost, seconds } = trainPrice(tier, count);
+  return { cost: Object.fromEntries(RESOURCES.filter((r) => cost[r]).map((r) => [r, Math.ceil(cost[r]! * REGIONAL_TRAINING.learn)])), seconds: seconds * REGIONAL_TRAINING.learn };
+}
 /** Lính không được nhiều hơn dân, tính cả mẻ đang luyện. */
 export const recruitLimit = (camp: CampState) =>
   Math.max(0, Math.floor((camp.people - soldiersTotal(camp)) / 2 - inTraining(camp)));
@@ -363,8 +430,8 @@ export function tripsToBag(camp: CampState, trips: number, share: Partial<Bag> =
 
 export function campPower(camp: CampState, outside: readonly Troops[]): number {
   const all: Troops = {};
-  for (const troops of [camp.troops, camp.wounded, ...outside, ...camp.jobs.flatMap((j) => (j.kind === "heal" ? [j.troops] : []))]) addTroops(all, troops);
-  let power = camp.economy * 600 + [0, 0, 1_000, 5_000, 17_000, 47_000][camp.tier]!;
+  for (const troops of [camp.troops, camp.wounded, ...outside, ...camp.jobs.flatMap((j) => (j.kind === "heal" ? [j.troops] : j.kind === "learn" ? [j.from] : []))]) addTroops(all, troops);
+  let power = leadersPower(camp) + camp.economy * 600 + [0, 0, 1_000, 5_000, 17_000, 47_000][camp.tier]!;
   for (const [key, count] of Object.entries(all)) power += TIER[parseTroop(key).tier].power * count;
   for (const b of BUILDINGS) power += 40 * camp.buildings[b].level ** 2 * BUILDING[b].cost;
   return Math.round(power);

@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
 import { ExploredMap, marchAt } from "@game/shared";
 import { createApp } from "../src/app.ts";
-import { app, boot, databaseUrl, Device, post, reboot, register, sql } from "./device.ts";
+import { app, boot, databaseUrl, Device, post, beyondStart, reboot, register, sql, terrainNow } from "./device.ts";
 
 describe("tài khoản", () => {
   it("đăng nhập được, không phân biệt hoa thường, sai mật khẩu thì từ chối", async () => {
@@ -131,9 +131,8 @@ describe("mây xám", () => {
     const cells = () => device.all("cells").flatMap((m) => m.cells);
     const near = cells();
     expect(near.length).toBeGreaterThan(20);
-    for (const [cx, cy] of near) {
-      expect(Math.hypot(cx * 10 + 5 - camp.x, cy * 10 + 5 - camp.y)).toBeLessThan(60 + 15);
-    }
+    const beyond = beyondStart((await terrainNow()).terrain, camp, "hai_dang");
+    for (const [cx, cy] of near) expect(beyond(cx * 10 + 5, cy * 10 + 5)).toBeLessThan(0);
     // Đặt trinh sát sát mép mây để không phải chờ nó đi hết phần đã mở sẵn.
     const { id } = device.unit("scout");
     await reboot(() => sql.query("update units set x = $1, y = $2 where id = $3", [camp.x + 0.5, camp.y + 58.5, id]));

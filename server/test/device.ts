@@ -134,6 +134,12 @@ export async function terrainNow(): Promise<{ terrain: Terrain; seed: number; ra
   return { terrain, seed: rows[0].seed, radius: rows[0].outer_radius };
 }
 
+/** Lúc mới vào chỉ thấy quanh trại và quanh các Bến Thuyền của phe mình. Trả về khoảng cách vượt ra ngoài hai vùng đó, tính bằng ô. */
+export function beyondStart(terrain: Terrain, camp: { x: number; y: number }, faction: string): (x: number, y: number) => number {
+  const known = [{ ...camp, radius: 75 }, ...terrain.docks.filter((d) => d.faction === faction).map((d) => ({ x: d.berth[0], y: d.berth[1], radius: 22 }))];
+  return (x, y) => Math.min(...known.map((k) => Math.hypot(x - k.x, y - k.y) - k.radius));
+}
+
 /** Một bãi trống rộng ở vùng giữa, đủ chỗ cho cờ, trại và vài đạo quân. */
 export async function openGround(): Promise<{ x: number; y: number }> {
   const { terrain } = await terrainNow();
