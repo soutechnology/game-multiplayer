@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { RANKS, rankWeek, weekStart, type RankBoard, type RankRow, type TradeState, type TradeView } from "@game/shared";
-import { app, Device, reboot, register, sql } from "./device.ts";
+import { app, Device, openGround, reboot, register, sql } from "./device.ts";
 
 const RICH = "update camps set food = 5000000, wood = 5000000, stone = 5000000, flint = 100000, people = 0, buildings = jsonb_set(buildings, '{nha_chinh,level}', '10')";
 const state = (d: Device): TradeState => d.all("trade").at(-1)!.state;
@@ -115,6 +115,45 @@ describe("đổi hàng một lần", () => {
     expect(back.camp.resources.go).toBeGreaterThanOrEqual(start.go);
     expect((await sql.query("select 1 from trades")).rowCount).toBe(0);
   });
+});
+
+describe("cướp đoàn hàng", () => {
+  it("quân phe thứ ba đứng chờ ở vùng giữa lấy một nửa rồi mang về, đúng một lần; người đang được bảo vệ thì không cướp", async () => {
+    const [an, binh] = await crowd(1, "Anh", "Bình") as [Device, Device];
+    await register("Địch", "hai_dang");
+    await register("Yên", "ky_nguyen");
+    expect(await an.command({ t: "tradeOffer", give: { go: 3_000 }, want: { da: 2_000 }, days: 1, route: "vong", to: "Bình" })).toBeNull();
+    await binh.until(() => state(binh).offers.length === 1);
+    expect(state(binh).offers[0]!.route).toBe("vong");
+    expect(await binh.command({ t: "tradeAccept", trade: state(binh).offers[0]!.id })).toBeNull();
+
+    const spot = await openGround();
+    const id = async (name: string) => (await sql.query("select id from accounts where name = $1", [name])).rows[0].id as string;
+    const army = randomUUID();
+    await reboot(async () => {
+      await sql.query(RICH);
+      await sql.query("update camps set war = war || '{\"newbieUntil\": 0}' where player_id = $1", [await id("Địch")]);
+      for (const [unit, owner, dy] of [[randomUUID(), await id("Yên"), 0], [army, await id("Địch"), 2]] as const) {
+        await sql.query("insert into units (id, player_id, kind, x, y, march, army) values ($1, $2, 'army', $3, $4, null, $5)",
+          [unit, owner, spot.x + 0.5, spot.y + dy + 0.5, JSON.stringify({ troops: { "sao_vot:1": 5_000 }, wounded: {}, task: { kind: "hold" }, load: null, food: 1e6, fedAt: Date.now() })]);
+        await sql.query("update camps set away = away + 5000 where player_id = $1", [owner]);
+      }
+      const departAt = Date.now() + 4_000;
+      const march = { path: [[spot.x - 40, spot.y], [spot.x + 400, spot.y]], speed: 10, departAt, arriveAt: departAt + 44_000 };
+      await sql.query("update convoys set march = null where to_id = $1", [await id("Anh")]);
+      await sql.query("update convoys set march = $1, arrive_at = $2", [JSON.stringify(march), new Date(march.arriveAt)]);
+    });
+    const [dich, yen, binh2, an2] = await Promise.all(["Địch", "Yên", "Bình", "Anh"].map(login)) as [Device, Device, Device, Device];
+    await dich.until(() => dich.all("others").some((m) => m.show.some((o) => o.kind === "convoy" && o.name === "Anh" && o.vx > 0)), 15_000);
+    await dich.until(() => dich.units.get(army)?.army?.load?.resource === "go", 15_000);
+    expect(dich.units.get(army)!.army).toMatchObject({ load: { amount: 1_425 }, task: { kind: "return" } });
+    await binh2.until(() => notes(binh2).some((t) => t.includes("bị quân của Địch cướp mất 1.425 gỗ")));
+    await an2.until(() => notes(an2).some((t) => t.includes("bị quân của Địch cướp mất")));
+    expect(state(binh2).incoming).toMatchObject([{ bag: { go: 1_425 } }]);
+    expect([...yen.units.values()].find((u) => u.army)!.army!.load).toBeNull();
+    expect(yen.camp.war.newbieUntil).toBeGreaterThan(Date.now());
+    expect((await sql.query("select robbed, bag from convoys where to_id = $1", [await id("Bình")])).rows).toEqual([{ robbed: true, bag: { go: 1_425 } }]);
+  }, 60_000);
 });
 
 describe("hiệp định giao thương", () => {

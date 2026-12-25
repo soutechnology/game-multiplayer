@@ -720,7 +720,7 @@ Số lấy từ mục [Xây lại thành bị hủy](thien-nhien.md#xây-lại-t
 
 ## Hiệp định
 
-> 🟡 Đã có hiệp định giao thương giữa hai người: mỗi ngày tự đổi một lần theo giá đã chốt, cọc 1 chuyến, thiếu hàng thì có 6 giờ để gom. Ký được ngay vì game chưa chạy lịch mùa. Hàng tự đi và chưa bị cướp được.
+> 🟡 Đã có hiệp định giao thương giữa hai người: mỗi ngày tự đổi một lần theo giá đã chốt, cọc 1 chuyến, thiếu hàng thì có 6 giờ để gom. Ký được ngay vì game chưa chạy lịch mùa. Hàng đi thành đoàn trên bản đồ, người đặt đổi hàng chọn đi thẳng hoặc đi vòng theo vùng rìa. Quân của phe thứ ba đang đứng chờ ở vùng giữa, cách đường đi không quá 4 ô, tự lấy tối đa một nửa rồi mang về. Mỗi đoàn chỉ bị cướp một lần. Người còn được bảo vệ thì quân không tự đi cướp. Đoàn hàng chưa đi theo Đường Cổ.
 >
 > Đã có hiệp định đầu hàng của một trại bị chiếm. Chủ trại xin trước Giờ Chiến, chủ liên minh hoặc phó bên chiếm trả lời. Mỗi cách chỉ bị từ chối một lần. Không trả lời tới hết Giờ Chiến thì coi như đồng ý, kể cả khi đã ra lệnh hủy. Cống chia đều cho những người đã đánh trận đó, chỉ lấy phần nằm ngoài Hố Trữ và phần bên kia còn nhận được trong ngày. Hiệp định do máy chủ giữ, không bên nào phá ngang được.
 >

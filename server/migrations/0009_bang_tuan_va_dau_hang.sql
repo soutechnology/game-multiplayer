@@ -31,6 +31,12 @@ CREATE TABLE tributes (
   next_at timestamptz NOT NULL
 );
 
+-- Đường đi của đoàn hàng, để hiện trên bản đồ và để phe thứ ba chặn được. NULL là đoàn đã lên đường từ trước bản này.
+ALTER TABLE convoys ADD COLUMN march jsonb, ADD COLUMN robbed boolean NOT NULL DEFAULT false;
+ALTER TABLE trades ADD COLUMN route text NOT NULL DEFAULT 'thang';
+
 -- Down Migration
+ALTER TABLE trades DROP COLUMN route;
+ALTER TABLE convoys DROP COLUMN march, DROP COLUMN robbed;
 DROP TABLE tributes;
 DROP TABLE rank_winners, rank_weeks;

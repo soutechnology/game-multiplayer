@@ -1,6 +1,6 @@
 import { Kysely, PostgresDialect, type ColumnType, type Generated, type Selectable } from "kysely";
 import pg from "pg";
-import { peacefulWar, type AllyLevels, type AllyNews, type AllyRank, type AllyLine, type Bag, type CampState, type Faction, type Leader, type March, type Origin, type Report, type Tier, type Tuning, type UnitKind, type WeekBoard } from "@game/shared";
+import { peacefulWar, type AllyLevels, type AllyNews, type AllyRank, type AllyLine, type Bag, type CampState, type Faction, type Leader, type March, type Origin, type Report, type Route, type Tier, type Tuning, type UnitKind, type WeekBoard } from "@game/shared";
 import type { StoredSiege } from "./sieges.ts";
 import type { StoredArmy } from "./world.ts";
 
@@ -39,9 +39,9 @@ export interface Database {
   aid: { id: string; from_id: string; to_id: string; bag: JsonOf<Partial<Bag>>; points: number; day: number; arrive_at: Date; delivered: Generated<boolean> };
   trades: {
     id: string; from_id: string; to_id: string | null; give: JsonOf<Partial<Bag>>; want: JsonOf<Partial<Bag>>; days: number; deposit: JsonOf<Partial<Bag>>;
-    stage: "offer" | "pact" | "done"; sent: number; day: number; next_at: Date; ends_at: Date | null; late_at: Date | null;
+    stage: "offer" | "pact" | "done"; sent: number; day: number; next_at: Date; ends_at: Date | null; late_at: Date | null; route: Generated<Route>;
   };
-  convoys: { id: string; from_id: string; to_id: string; bag: JsonOf<Partial<Bag>>; arrive_at: Date };
+  convoys: { id: string; from_id: string; to_id: string; bag: JsonOf<Partial<Bag>>; arrive_at: Date; march: Json<March>; robbed: Generated<boolean> };
   trade_marks: { player_id: string; until: Date };
   rank_weeks: { player_id: string; week: number; base: number; peak: number; bracket: number | null };
   rank_winners: { week: number; board: WeekBoard; bracket: number; place: number; player_id: string; score: number };

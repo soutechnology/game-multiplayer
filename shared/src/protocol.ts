@@ -2,7 +2,7 @@ import { z } from "zod";
 import { BARRACKS, BRANCHES, BUILDINGS, LEADERS, ORIGINS, RESOURCES, type Beast, type Branch, type Leader, type Origin, type Resource } from "./balance.ts";
 import { ALLY_COLORS, ALLY_LINES, CHAT, type AllyListing, type AllyNews, type AllyState, type ChatGroup, type ChatLine, type FlagView } from "./alliance.ts";
 import { RANKS, RANK_BOARDS, type RankBoard, type RankRow } from "./rank.ts";
-import { TRADE, type TradeState, type TradeView } from "./trade.ts";
+import { ROUTES, TRADE, type TradeState, type TradeView } from "./trade.ts";
 import { isTroopKey, type CampState, type Troops } from "./camp.ts";
 import { FACTIONS, type Faction, type UnitKind } from "./constants.ts";
 import type { Tuning } from "./tuning.ts";
@@ -76,7 +76,7 @@ export const ClientMessage = z.discriminatedUnion("t", [
   z.object({ t: z.literal("siegePlea"), id, how: z.enum(PLEAS) }),
   z.object({ t: z.literal("siegeAnswer"), id, siege: id, yes: z.boolean() }),
   /** Đổi hàng. days từ 2 trở lên là hiệp định, mỗi ngày đổi một lần. to: tên người nhận, bỏ trống là treo ở chợ. */
-  z.object({ t: z.literal("tradeOffer"), id, give: bag, want: bag, days: z.number().int().min(1).max(TRADE.maxDays), to: z.string().trim().min(1).max(20).optional() }),
+  z.object({ t: z.literal("tradeOffer"), id, give: bag, want: bag, days: z.number().int().min(1).max(TRADE.maxDays), route: z.enum(ROUTES).optional(), to: z.string().trim().min(1).max(20).optional() }),
   z.object({ t: z.literal("tradeAccept"), id, trade: id }),
   /** Rút lời đề nghị của mình hoặc từ chối lời gửi cho mình. */
   z.object({ t: z.literal("tradeDrop"), id, trade: id }),
@@ -188,7 +188,8 @@ export interface PlayerInfo {
  */
 export interface OtherEntity {
   id: string;
-  kind: UnitKind | "camp";
+  /** convoy: đoàn hàng của người này gửi đi. */
+  kind: UnitKind | "camp" | "convoy";
   name: string;
   faction: Faction;
   tag: string | null;

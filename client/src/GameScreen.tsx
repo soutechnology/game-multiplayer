@@ -378,7 +378,7 @@ function TargetCard({ target, site, flag, client, camp, units, ally, player, now
     const name = other.tag ? `[${other.tag}] ${other.name}` : other.name;
     return (
       <div className={`target ${siege ? "war" : ""}`}>
-        <header><h2>{other.kind === "camp" ? "Trại" : "Quân"} của {name}</h2><button className="close" onClick={onClose} aria-label="Đóng">✕</button></header>
+        <header><h2>{other.kind === "camp" ? "Trại" : other.kind === "convoy" ? "Đoàn hàng" : "Quân"} của {name}</h2><button className="close" onClick={onClose} aria-label="Đóng">✕</button></header>
         <OtherInfo other={other} ally={ally} camp={camp} player={player} run={run} />
         {battle ?? <DeclareCard tribute={tributes.find((t) => `camp:${t.payer.id}` === other.id || (t.payer.id === player.id && t.to.tag === other.tag)) ?? null} other={other} ally={ally} camp={camp} player={player} now={now} pace={pace} run={run} />}
         {other.kind === "camp" && <button onClick={() => onTrade(other.name)}>Đề nghị đổi hàng</button>}

@@ -3,7 +3,7 @@ import {
   ExploredMap, addTroops, battleSeconds, beastSeconds, beastSide, beastTroops, carryPoints, cellKey, countTroops, createMarch, fight, gameDay, gatherBonus, homeFaction, isHungry, levelRow, mainLevel, marchAt, marchPace, newCamp, parseTroop, pay,
   RELOCATE, FLAG, LOOT, MINE, RING, RINGS, commandRow, dropShield, facePoint, newbieDays, ringAt, safeUntil, takeGems, takeLoot, DEFAULT_TUNING, applyTuning, readTuning, tuning, canPay, isWarLand, settle, tripMinutes, tripsToBag, wardCapacity, jobTroops,
   type Army, type BattleResult, type Branch, type CampState, type Cell, type Faction, type FogBlock, type Leader, type March, type Origin, type OtherEntity, type OwnUnit, type PlayerInfo, type Point,
-  type Foe, type Haul, type Tuning, type Report, type ServerMessage, type Troops, type UnitKind,
+  type Foe, type Haul, type Tuning, type Report, type Resource, type ServerMessage, type Troops, type UnitKind,
 } from "@game/shared";
 import { randomInt, randomUUID } from "node:crypto";
 import { sql, type Transaction } from "kysely";
@@ -21,10 +21,10 @@ import { Sieges, pickGuard } from "./sieges.ts";
 import { freePoints, isFull, landOwner, publicSite, siteId, Sites, type SiteState } from "./sites.ts";
 import { Terrain } from "./terrain.ts";
 
-const TICK_MS = 250;
+export const TICK_MS = 250;
 const SAVE_EXPLORED_MS = 5_000;
 /** Vật của người khác chỉ được báo trước hướng đi trong khoảng này. */
-const PREDICT_MS = 3_000;
+export const PREDICT_MS = 3_000;
 const MAX_MARCH_TILES = 600;
 const CAMP_SPACING = 14;
 const CELLS_PER_MESSAGE = 300;
@@ -822,6 +822,21 @@ export class World {
     }
   }
 
+  /** Đạo đang đứng chờ lấy phần hàng này rồi mang về, trong sức chở và mức mỗi ngày được nhận. tell nhận bản nháp của người cướp, rồi của others. */
+  async ambush(player: Player, unitId: string, { resource, amount }: { resource: Resource; amount: number }, others: readonly Player[], tell: (drafts: Draft[], taken: Haul) => void, write: (tx: Transaction<Database>) => Promise<void>): Promise<void> {
+    const all = [player, ...others];
+    await this.holding(all, () => this.changeMany(all, (drafts) => {
+      const draft = drafts[0]!;
+      const unit = this.draftUnit(draft, player, unitId);
+      const army = unit.army!;
+      const room = Math.floor(carryPoints(draft.camp, countTroops(army.troops)) / POINTS[resource]);
+      const taken = this.grab(draft, army, { resource, amount: Math.min(amount, room), gems: 0 });
+      if (!taken) throw new CommandError("Không còn nhận thêm được hàng hôm nay.");
+      this.goHome(player, unit, draft.now);
+      tell(drafts, taken);
+    }, { write }));
+  }
+
   sendHome(player: Player, unit: Unit, text: string): Promise<void> {
     const { army } = unit;
     return this.enqueue(player, async () => {
@@ -1391,6 +1406,8 @@ export class World {
         place(x, y, { id: unit.id, owner: player.id, version: unit.version, entity: () => this.describe(unit, player, now) });
       }
     }
+
+    for (const { x, y, ...convoy } of this.trades.onRoad(now)) place(x, y, { ...convoy, owner: "", version: 0 });
 
     for (const session of this.sessions.values()) {
       const { player, seen } = session;

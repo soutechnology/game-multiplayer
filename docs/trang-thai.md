@@ -24,6 +24,7 @@
 | Liên minh | Lập, duyệt người, chức vụ, kho chung, viện trợ, nghiên cứu, cắm cờ mở đất, báo động |
 | Chat | Kênh thế giới, liên minh, nhóm riêng; chặn và báo cáo |
 | Giao thương | Chợ đổi hàng, gửi lời đề nghị riêng, hiệp định giao thương 2 đến 7 ngày có đặt cọc và Dấu Bội Ước |
+| Cướp đoàn hàng | Đoàn hàng hiện trên bản đồ, đi thẳng hoặc đi vòng. Quân đứng chờ ở vùng giữa lấy tối đa một nửa |
 | Hiệp định đầu hàng | Trại bị chiếm xin rút về, hoặc xin ở lại nộp cống 7 ngày và hai bên không đánh nhau |
 | Bảng đua | Top lực chiến người chơi và liên minh, top tăng trưởng tuần và top thợ săn tuần, danh hiệu cho người đứng đầu, lọc theo phe |
 | Dời trại | Về đất liên minh trong vùng nhà |
@@ -40,7 +41,7 @@
 | Biển, 3 loại thuyền, thủy chiến | [Bản đồ](ban-do.md#biển-bến-thuyền-và-đánh-nhau-trên-nước) |
 | Thiên tai, bệnh tật, đàn thú di cư, Sức Đất, trần thiệt hại mỗi tuần | [Thiên nhiên](thien-nhien.md) |
 | 8 quân vùng và đặc sản | [Binh chủng](binh-chung-chien-tranh.md#quân-riêng-từng-vùng-và-hải-quân) |
-| Cướp đoàn hàng, đầu hàng cấp liên minh, đình chiến, mượn đường | [Binh chủng](binh-chung-chien-tranh.md#chiếm-đóng-và-hủy-thành) |
+| Đầu hàng cấp liên minh, đình chiến, mượn đường | [Binh chủng](binh-chung-chien-tranh.md#chiếm-đóng-và-hủy-thành) |
 | Tướng ra trận, mảnh tướng, kỹ năng | [Binh chủng](binh-chung-chien-tranh.md#tướng), [Cày cuốc](cay-cuoc.md#tướng) |
 | Đào kho báu, Trại Con, nhiệm vụ ngày và tuần, bảng đua khai quật và cống hiến | [Cày cuốc](cay-cuoc.md) |
 | Ô chỉnh bảo vệ người mới và ngày mở vùng trong trang quản trị | [Tân thủ](tan-thu.md#bảo-vệ-người-mới) |
