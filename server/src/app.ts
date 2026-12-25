@@ -179,6 +179,7 @@ export async function createApp({ databaseUrl, appOrigins = [], logger = false, 
 function run(world: World, playerId: string, command: Command): Promise<void> {
   switch (command.t) {
     case "march": return world.march(playerId, command.id, command.unitId, command.x, command.y, command);
+    case "explore": return world.explore(playerId, command.id, command.unitId);
     case "stop": return world.halt(playerId, command.id, command.unitId);
     case "recall": return world.recall(playerId, command.id, command.unitId);
     case "board": return world.board(playerId, command.id, command.unitId, command.fleet);
@@ -192,6 +193,7 @@ function run(world: World, playerId: string, command: Command): Promise<void> {
       return world.sieges.run(playerId, command);
     case "tradeOffer": case "tradeAccept": case "tradeDrop": case "tradeEnd":
       return world.trades.run(playerId, command);
+    case "aid": case "band": return world.spiral.run(playerId, command);
     case "say": case "groupCreate": case "groupAdd": case "groupRemove": case "block": case "reportLine":
       return world.chat.run(playerId, command);
     default: return world.order(playerId, command);

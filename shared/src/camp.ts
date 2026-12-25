@@ -122,6 +122,37 @@ export const soldiersHome = (camp: CampState) => countTroops(camp.troops) + coun
 export const soldiersTotal = (camp: CampState) => soldiersHome(camp) + camp.away;
 export const inTraining = (camp: CampState) => camp.jobs.reduce((n, j) => n + (j.kind === "train" ? j.count : 0), 0);
 
+/** Ăn dè: thức ăn bền gấp đôi, quân yếu đi, xây và luyện chậm hơn. Dưới hours giờ thức ăn thì trại phải chọn, đủ gấp đôi thì thôi. */
+export const THRIFT = { eats: 0.5, power: 0.95, slow: 0.2, hours: 24 } as const;
+export const isThrifty = ({ nature }: Pick<CampState, "nature">): boolean => nature.meal === "de";
+/** Xây và luyện chỉ còn làm được chừng này phần khi ăn dè. */
+export const thriftPace = (camp: Pick<CampState, "nature">): number => (isThrifty(camp) ? 1 - THRIFT.slow : 1);
+/** Nếu ăn no thì thức ăn còn đủ bao nhiêu giờ. */
+export function fullMealHours(camp: CampState): number {
+  const { income, eaten } = ratesPerHour(camp);
+  const full = eaten / (isThrifty(camp) ? THRIFT.eats : 1);
+  return full <= income.luong ? Infinity : camp.resources.luong / (full - income.luong);
+}
+/** Thức ăn còn chưa đủ một ngày. */
+export const isShort = (camp: CampState): boolean => fullMealHours(camp) < THRIFT.hours;
+/** Hết thiếu thì về ăn no. Người vắng mặt mà trại sắp hết thức ăn thì trại tự ăn dè. */
+function chooseMeal(camp: CampState): void {
+  const { nature } = camp;
+  if (nature.meal && fullMealHours(camp) >= 2 * THRIFT.hours) nature.meal = null;
+  if (!nature.meal && camp.at - camp.seenAt >= THRIFT_AFTER && isShort(camp)) nature.meal = "de";
+}
+const THRIFT_AFTER = HOUR;
+/** Còn bao nhiêu mili giây nữa thì trại đổi cách ăn, để settle dừng đúng lúc đó. */
+function mealTurn(camp: CampState): number {
+  const { income, eaten } = ratesPerHour(camp);
+  const full = eaten / (isThrifty(camp) ? THRIFT.eats : 1);
+  const gain = income.luong - eaten;
+  const target = (camp.nature.meal ? 2 : 1) * THRIFT.hours * (full - income.luong);
+  const hours = gain === 0 ? Infinity : (target - camp.resources.luong) / gain;
+  const waits = camp.seenAt + THRIFT_AFTER - camp.at;
+  return Math.min(hours > 0 ? hours * HOUR : Infinity, waits > 0 ? waits : Infinity);
+}
+
 /** Mức tăng giảm mỗi giờ của từng loại tài nguyên, tính bằng đơn vị tài nguyên. */
 export function ratesPerHour(camp: CampState, at = camp.at): { income: Bag; eaten: number } {
   const absent = at - camp.seenAt;
@@ -135,7 +166,7 @@ export function ratesPerHour(camp: CampState, at = camp.at): { income: Bag; eate
     }
   }
   const soldiersEat = soldiersHome(camp) * PEOPLE.soldierEatsPerDay * (absent >= PEOPLE.awayHours * HOUR ? PEOPLE.awayEats : 1);
-  return { income, eaten: (camp.people * PEOPLE.eatPerDay + soldiersEat) / 24 };
+  return { income, eaten: ((camp.people * PEOPLE.eatPerDay + soldiersEat) / 24) * (isThrifty(camp) ? THRIFT.eats : 1) };
 }
 
 /** Còn bao nhiêu giờ thì hết thức ăn. Infinity khi thu nhiều hơn ăn. */
@@ -173,12 +204,13 @@ export function settle(camp: CampState, now: number, online: boolean, pace = 1):
   finishJobs(camp, pace);
   settleNature(camp, pace);
   while (camp.at < now) {
+    chooseMeal(camp);
     const hungry = isHungry(camp);
     if (!hungry) camp.hungryHours = 0;
     // Dừng đúng lúc hết thức ăn và đúng lúc lính về làm dân, để tính một lần hay nhiều lần đều ra như nhau.
     const turn = hungry ? (PEOPLE.demobHours - camp.hungryHours) / pace : foodHoursLeft(camp);
     const next = Math.min(
-      now, camp.at + HOUR, camp.at + Math.max(1, Math.ceil(turn * HOUR)),
+      now, camp.at + HOUR, camp.at + Math.max(1, Math.ceil(turn * HOUR)), camp.at + Math.max(1, Math.ceil(mealTurn(camp))),
       ...camp.jobs.map((j) => j.endAt), natureDue(camp),
       ...[PEOPLE.awayHours, PEOPLE.producerStoresHours].map((h) => camp.seenAt + h * HOUR).filter((t) => t > camp.at),
     );
@@ -267,7 +299,7 @@ export function upgradePrice(camp: CampState, building: Building, origin: Origin
   const time = BUILDING[building].cost * (again ? SIEGE.rebuildTime : 1);
   return {
     cost: { luong: Math.round(food * cost), go: Math.round(food * cost), da: Math.round(stone * cost) },
-    seconds: Math.max(5, Math.round((seconds * time * (1 - (ORIGIN[origin].build ?? 0))) / craftSpeed(camp))),
+    seconds: Math.max(5, Math.round((seconds * time * (1 - (ORIGIN[origin].build ?? 0))) / craftSpeed(camp) / thriftPace(camp))),
   };
 }
 

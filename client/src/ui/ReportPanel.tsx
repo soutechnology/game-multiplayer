@@ -1,4 +1,4 @@
-import { BEAST, GENERAL, REGION, RESOURCES, RESOURCE_NAME, countTroops, type BattleOrder, type Haul, type Report } from "@game/shared";
+import { BEAST, GENERAL, REGION, RESOURCES, RESOURCE_NAME, countTroops, type BattleOrder, type Beast, type Haul, type Report } from "@game/shared";
 import { listTroops } from "./BuildingPanel.tsx";
 import { giftText } from "./GiftNotice.tsx";
 import { natureHeadline, natureText } from "./NaturePanel.tsx";
@@ -38,10 +38,12 @@ function Orders({ orders = [] }: { orders?: BattleOrder[] | undefined }) {
   return orders.map((o) => <p key={o.side} className="muted">Nhịp {o.beat}, {GENERAL[o.general].name} {o.side ? "bên kia" : "của bạn"} ra lệnh {GENERAL[o.general].order}.</p>);
 }
 
+/** Bầy thú, hoặc Đám Cướp Đói. */
+export const foeName = ({ beast, bandit }: { beast: Beast; bandit?: true }): string => (bandit ? "Đám Cướp Đói" : BEAST[beast].name);
 const haulText = ({ resource, amount, gems }: Haul) => `${num(amount)} ${RESOURCE_NAME[resource].toLowerCase()}${gems ? ` và ${gems} Ngọc Triều` : ""}`;
 
 function headline(r: Report): string {
-  if (r.kind === "battle") return `${r.won ? "Thắng" : "Thua"} ${BEAST[r.beast].name} cấp ${r.level}`;
+  if (r.kind === "battle") return `${r.won ? "Thắng" : "Thua"} ${foeName(r)} cấp ${r.level}`;
   if (r.kind === "duel") return `${r.won ? "Thắng" : "Thua"} quân của ${r.foe.tag ? `[${r.foe.tag}] ` : ""}${r.foe.name}`;
   if (r.kind === "gather") return `Mang về ${num(r.amount)} ${RESOURCE_NAME[r.resource].toLowerCase()}${r.gems ? ` và ${r.gems} Ngọc Triều` : ""}${r.special ? `, thêm ${r.special.count} ${REGION[r.special.region].special!.toLowerCase()}` : ""}${r.round > 3 ? " (đã quá ba vòng hôm nay nên được ít hơn)" : ""}`;
   if (r.kind === "gift") return `Ban quản trị tặng ${giftText(r)}`;
@@ -63,7 +65,7 @@ function BattleReport({ report: r }: { report: Extract<Report, { kind: "battle" 
           </div>
         ))}
       </div>
-      <p><b className="ours-text">Quân bạn</b> {num(start[0])}, bị thương {num(countTroops(r.fallen))}. <b className="theirs-text">{BEAST[r.beast].name}</b> {num(start[1])}, {r.won ? "bỏ chạy" : "còn"} {num(r.history.at(-1)![1])}.</p>
+      <p><b className="ours-text">Quân bạn</b> {num(start[0])}, bị thương {num(countTroops(r.fallen))}. <b className="theirs-text">{foeName(r)}</b> {num(start[1])}, {r.won ? "bỏ chạy" : "còn"} {num(r.history.at(-1)![1])}.</p>
       <Orders orders={r.orders} />
       {countTroops(r.fallen) > 0 && <p className="muted">Bị thương: {listTroops(r.fallen)}.</p>}
       {r.won && <p>Được {RESOURCES.filter((k) => r.reward[k]).map((k) => `${num(r.reward[k]!)} ${RESOURCE_NAME[k].toLowerCase()}`).join(", ")} và {r.minutes} phút rút ngắn.</p>}

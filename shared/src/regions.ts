@@ -29,9 +29,9 @@ export type Region = keyof typeof REGION;
 export const REGIONS = Object.keys(REGION) as Region[];
 
 /** Thứ tự theo FACTIONS. Biên viễn: nửa trái rồi nửa phải của mỗi phe. Đáy cạn nằm giữa một phe và phe kế bên phải. */
-const HOME: readonly Region[] = ["moc_khe", "thach_ban", "vinh_hai_dang", "gio_ngua", "gio_kho"];
-const FRONTIER: readonly Region[] = ["co_thu", "suong_lam", "bua_roi", "co_dong", "song_muoi", "tau_dam", "vo_da", "co_rach", "oc_dao_cam", "cat_lun"];
-const DRAINED: readonly Region[] = ["rung_san_ho", "guong_sot", "dong_vo_oc", "gio_man", "pho_chim"];
+export const HOME: readonly Region[] = ["moc_khe", "thach_ban", "vinh_hai_dang", "gio_ngua", "gio_kho"];
+export const FRONTIER: readonly Region[] = ["co_thu", "suong_lam", "bua_roi", "co_dong", "song_muoi", "tau_dam", "vo_da", "co_rach", "oc_dao_cam", "cat_lun"];
+export const DRAINED: readonly Region[] = ["rung_san_ho", "guong_sot", "dong_vo_oc", "gio_man", "pho_chim"];
 
 /** Bán kính ngoài của Rốn Nước và của Đáy cạn. */
 export const CORE_RADIUS = 120;

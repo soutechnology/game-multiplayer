@@ -1,13 +1,13 @@
 import { randomUUID } from "node:crypto";
 import {
-  BRANCH, GENERAL, GROUND_NAME, NAVY, REGIONAL, REGIONAL_TRAINING, TIER, TRAINING, addTroops, batchLimit, batchPart, branchUnlocked, canFinishFree, canPay, canPlace, carve, carveBlocked, chooseQuirk, countTroops, craftSpeed, cureBlocked, guardBlocked, guardPrice, prepareCamp, repairBlocked, startCure, startRepair, doneToday, earn, freeBuilders,
+  BRANCH, GENERAL, GROUND_NAME, NAVY, REGIONAL, REGIONAL_TRAINING, TIER, TRAINING, addTroops, batchLimit, batchPart, branchUnlocked, canFinishFree, canPay, canPlace, carve, carveBlocked, chooseQuirk, countTroops, craftSpeed, isShort, thriftPace, cureBlocked, guardBlocked, guardPrice, prepareCamp, repairBlocked, startCure, startRepair, doneToday, earn, freeBuilders,
   healPrice, isRegional, isShip, isStanding, learnPrice, raiseSkill, regionalBlocked, returnSpecials, skillBlocked, specialsHeld, specialsNeeded, takeSpecials, troopKey, unlockBlocked, unlockLeader, openChapters, CHAPTERS, pay, questDone, questReward, quirkBlocked, recruitLimit, resplitBlocked, studyPrice, trainPrice, upgradeBlocked, upgradePrice, PRODUCER, BUILDINGS,
   type Barracks, type Branch, type CampState, type Command, type Job, type LearnRules, type NatureEvent, type Zone, type Origin, type Price, type Regional, type Specials, type Tier, type Troops, type Yard,
 } from "@game/shared";
 import { CommandError } from "./errors.ts";
 
 /** Lệnh chỉ đụng tới trại, không đụng tới bản đồ. */
-export type CampOrder = Extract<Command, { t: "build" | "upgrade" | "finish" | "place" | "train" | "cancel" | "speedup" | "dismiss" | "heal" | "guard" | "repair" | "cure" | "study" | "carve" | "quirk" | "tidy" | "resplit" | "claim" | "learn" | "leaderUnlock" | "leaderSkill" | "leaderGround" }>;
+export type CampOrder = Extract<Command, { t: "build" | "upgrade" | "finish" | "place" | "train" | "cancel" | "speedup" | "dismiss" | "heal" | "meal" | "guard" | "repair" | "cure" | "study" | "carve" | "quirk" | "tidy" | "resplit" | "claim" | "learn" | "leaderUnlock" | "leaderSkill" | "leaderGround" }>;
 
 /** Phần nhanh thêm nhờ nghiên cứu liên minh, 0,1 nghĩa là nhanh hơn 10%. */
 export interface Boost { study: number; train: number }
@@ -27,7 +27,7 @@ export function applyOrder(camp: CampState, order: CampOrder, origin: Origin, bo
     return { id: randomUUID(), startAt: from, endAt: from + Math.ceil((price.seconds * 1000) / pace / (1 + faster)), paid: price.cost };
   };
 
-  const trainBoost = (1 + boost.train) * craftSpeed(camp) - 1;
+  const trainBoost = (1 + boost.train) * craftSpeed(camp) * thriftPace(camp) - 1;
 
   if (camp.war.occupied && (order.t === "build" || order.t === "upgrade" || order.t === "train" || order.t === "learn")) throw new CommandError("Trại đang bị chiếm nên không xây và luyện được. Hãy giải vây trước.");
   switch (order.t) {
@@ -148,6 +148,11 @@ export function applyOrder(camp: CampState, order: CampOrder, origin: Origin, bo
       camp.jobs.push(job);
       return;
     }
+    case "meal": {
+      if (!isShort(camp)) throw new CommandError("Thức ăn còn đủ hơn một ngày, chưa cần ăn dè.");
+      camp.nature.meal = order.meal;
+      return;
+    }
     case "guard": {
       const { event, zone, severity, exemptDays } = rules;
       if (event && event.strikeAt !== order.at) throw new CommandError("Lịch thiên tai vừa đổi. Hãy xem lại rồi phòng.");
@@ -155,6 +160,7 @@ export function applyOrder(camp: CampState, order: CampOrder, origin: Origin, bo
       if (blocked) throw new CommandError(blocked);
       if (!canPay(camp, guardPrice(camp, event!, zone, severity))) throw new CommandError("Chưa đủ vật liệu để phòng.");
       prepareCamp(camp, event!, zone, severity);
+      if (event!.kind !== "dien_tap") earn(camp, "phong_chung", pace, { once: "phong" });
       return;
     }
     case "repair": {

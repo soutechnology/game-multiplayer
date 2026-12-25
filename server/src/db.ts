@@ -2,6 +2,7 @@ import { Kysely, PostgresDialect, type ColumnType, type Generated, type Selectab
 import pg from "pg";
 import { calmNature, newLeaders, peacefulWar, type AllyLevels, type AllyNews, type AllyRank, type AllyLine, type Bag, type CampState, type Faction, type Leader, type March, type NatureEvent, type Origin, type Region, type Report, type Route, type Tier, type Tuning, type UnitKind, type WeekBoard } from "@game/shared";
 import type { StoredSiege } from "./sieges.ts";
+import type { StoredRegion, StoredWanderer } from "./spiral.ts";
 import type { StoredArmy } from "./world.ts";
 
 type Json<T> = ColumnType<T, string | null, string | null>;
@@ -59,6 +60,8 @@ export interface Database {
   server_settings: { key: string; value: JsonOf<unknown>; updated_at: Date };
   setting_changes: { key: string; version: number; admin_id: string | null; admin_name: string; note: string; before: JsonOf<unknown>; after: JsonOf<unknown>; at: Date };
   disasters: { strike_at: Date; called: number | null; body: JsonOf<NatureEvent> };
+  regions: { region: Region; body: JsonOf<StoredRegion> };
+  wanderers: { id: string; body: JsonOf<StoredWanderer> };
   mines: { slot: number; x: number; y: number; points: number; opens_at: Date; touched_at: Date | null };
   sieges: { id: string; owner_id: string; alliance_id: string; body: JsonOf<StoredSiege> };
   tributes: { id: string; player_id: string; alliance_id: string; takers: JsonOf<string[]>; paid: number; next_at: Date };

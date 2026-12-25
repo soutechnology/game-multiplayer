@@ -33,7 +33,7 @@ export class Device {
   readonly log: ServerMessage[] = [];
   readonly units = new Map<string, OwnUnit>();
   readonly sites = new Map<string, Site>();
-  private readonly cells = new Map<string, Buffer>();
+  readonly cells = new Map<string, Buffer>();
   camp!: CampState;
   closeCode = 0;
   private readonly waiting = new Set<() => void>();
@@ -194,7 +194,7 @@ beforeAll(async () => {
 beforeEach(async () => {
   for (const device of open.splice(0)) device.socket.terminate();
   await app?.close();
-  await sql.query("truncate accounts, lands, sites, alliances, tunings, disasters, server_settings, setting_changes, mines, ruins cascade");
+  await sql.query("truncate accounts, lands, sites, alliances, tunings, disasters, server_settings, setting_changes, mines, ruins, regions, wanderers cascade");
   await boot();
 });
 afterAll(async () => {

@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import {
-  ALLIANCE, RESOURCE_NAME, TRADE, addBags, afterFee, canPay, convoyPath, createMarch, gameDay, gapTo, isWarLand, lootRoom, marksOf, marchAt, marchPace, pay, robbable, safeUntil, earn, tradeFault, tradeFee, tradeLimit, tradeValue, tripsToBag,
+  ALLIANCE, BAND, RESOURCE_NAME, TRADE, addBags, afterFee, canPay, convoyPath, createMarch, gameDay, gapTo, isWarLand, lootRoom, marksOf, marchAt, marchPace, pay, robbable, safeUntil, earn, tradeFault, tradeFee, tradeLimit, tradeValue, tripsToBag,
   type Bag, type Command, type March, type OtherEntity, type Point, type Route, type Trader, type TradeView,
 } from "@game/shared";
 import type { Transaction } from "kysely";
@@ -241,6 +241,7 @@ export class Trades {
     const due: (() => Promise<void>)[] = [];
     for (const convoy of this.convoys.values()) if (convoy.arriveAt <= now) due.push(() => this.deliver(convoy));
     for (const { convoy, player, unit } of this.ambushes(now)) due.push(() => this.rob(convoy, player, unit));
+    for (const convoy of this.holdups(now)) due.push(() => this.holdUp(convoy));
     for (const trade of this.all.values()) {
       if (trade.stage === "offer" && trade.nextAt <= now) due.push(() => this.refund(trade, this.world.players.get(trade.from)!, "Lời đề nghị đổi hàng đã hết hạn mà chưa ai nhận. Hàng của bạn đã về trại."));
       else if (trade.stage === "pact" && trade.nextAt <= now && (this.retryAt.get(trade.id) ?? 0) <= now) due.push(() => this.exchange(trade));
@@ -304,6 +305,32 @@ export class Trades {
       .catch((error: unknown) => { if (!(error instanceof CommandError)) throw error; next = convoy; });
     if (next === convoy) return;
     this.convoys.set(next.id, next);
+    this.tellPlayer(to.id);
+  }
+
+  /** Những đoàn hàng vừa đi ngang một Đám Cướp Đói. */
+  private holdups(now: number): Convoy[] {
+    const bandits = this.world.spiral.bandits();
+    if (!bandits.length) return [];
+    return [...this.convoys.values()].filter(({ march, robbed, arriveAt }) => {
+      if (!march || robbed || arriveAt <= now) return false;
+      const [was, is] = [now - TICK_MS, now].map((at) => { const { x, y } = marchAt(march, at); return [x, y] as Point; }) as [Point, Point];
+      return bandits.some((b) => gapTo(b, was, is) <= BAND.reach);
+    });
+  }
+
+  private async holdUp({ id }: Convoy): Promise<void> {
+    const convoy = this.convoys.get(id);
+    if (!convoy || convoy.robbed) return;
+    const { resource, amount } = robbable(convoy.bag, BAND.share);
+    const next: Convoy = { ...convoy, robbed: true, bag: { ...convoy.bag, [resource]: (convoy.bag[resource] ?? 0) - amount } };
+    const [from, to] = [convoy.from, convoy.to].map((p) => this.world.players.get(p)!) as [Player, Player];
+    const goods = `${amount.toLocaleString("vi-VN")} ${RESOURCE_NAME[resource].toLowerCase()}`;
+    await this.change([from, to], ([sender, receiver]) => {
+      this.note(sender!, from, `Đám Cướp Đói chặn đoàn hàng bạn gửi ${to.name}, lấy mất ${goods}. Phần còn lại vẫn đi tiếp.`);
+      this.note(receiver!, to, `Đám Cướp Đói chặn đoàn hàng ${from.name} gửi bạn, lấy mất ${goods}. Phần còn lại vẫn đi tiếp.`);
+    }, undefined, (tx) => tx.updateTable("convoys").set({ bag: JSON.stringify(next.bag), robbed: true }).where("id", "=", id).execute());
+    this.convoys.set(id, next);
     this.tellPlayer(to.id);
   }
 

@@ -1,25 +1,37 @@
 import { useMemo, type ReactNode } from "react";
 import {
   BUILDING, DISASTER, HOME_LAND, ILLNESS, NATURE, RESOURCES, RESOURCE_NAME, RING, SEASON_WEEKS, ZONES, ZONE_NAME,
-  canPay, countTroops, curePrice, cureBlocked, eventName, exempt, guardBlocked, guardPrice, moveLocked, repairBlocked, ringAt, sickCount, soldiersTotal, sufferedThisWeek, zoneOf,
-  type Bag, type CampState, type Disaster, type NatureEvent, type NatureView, type PlayerInfo, type Report, type Ring, type Zone,
+  canPay, countTroops, curePrice, cureBlocked, eventName, exempt, guardBlocked, guardPrice, localEvent, moveLocked, regionAt, repairBlocked, sicknessName, ringAt, sickCount, soldiersTotal, sufferedThisWeek, zoneOf,
+  type Bag, type BandView, type CampState, type NatureEvent, type NatureView, type PlayerInfo, type Region, type RegionView, type Report, type Ring, type SpiralView, type Zone,
 } from "@game/shared";
+import { RegionToday } from "./SpiralCards.tsx";
+import { hitsText } from "./regionText.ts";
 import { Cost, Icon, Lack, Progress, Sheet, duration, num, type Run } from "./common.tsx";
 
 const clock = new Intl.DateTimeFormat("vi-VN", { weekday: "long", hour: "2-digit", minute: "2-digit" });
 const day = new Intl.DateTimeFormat("vi-VN", { weekday: "short", day: "2-digit", month: "2-digit" });
 export const natureIcon = (event?: Pick<NatureEvent, "kind">) => (!event || event.kind === "dien_tap" ? "mua_xuan" : `tt_${event.kind}`);
 export const zoneOfPlayer = ({ camp }: PlayerInfo): Zone => zoneOf(ringAt(camp.x, camp.y));
+/** Lịch nhìn từ vùng đang đặt trại: đúng loại và cấp mà trại này chịu. */
+export const natureHere = (nature: NatureView, { camp }: PlayerInfo): NatureView => ({ ...nature, events: nature.events.map((e) => localEvent(e, regionAt(camp.x, camp.y))) });
 /** Biển rút được báo trước một ngày. */
 const TIDE_NOTICE_MS = 24 * 3_600_000;
 
 const listBag = (bag: Partial<Bag>) => RESOURCES.filter((r) => bag[r]).map((r) => `${num(bag[r]!)} ${RESOURCE_NAME[r].toLowerCase()}`).join(", ");
-/** Nơi bị, gộp những khu cùng cấp: "Biên viễn, Đáy cạn cấp 2". */
-function placesOf({ kind, levels, storm }: NatureEvent): string {
+/** Nơi bị. Mỗi vùng một loại thì gọi tên từng vùng, còn không thì gộp những khu cùng cấp: "Biên viễn, Đáy cạn cấp 2". */
+function placesOf({ kind, levels, storm, regions }: NatureEvent): string {
+  if (regions) return `${hitsText({ regions }).join(". ")}${storm ? ". Kèm bão biển" : ""}`;
   if (kind === "dien_tap") return storm ? "Chỉ có bão biển" : "Không gây hại";
   const byLevel = [1, 2, 3].map((level) => [level, ZONES.filter((z) => levels[z] === level)] as const).filter(([, zones]) => zones.length);
   const text = byLevel.map(([level, zones]) => `${zones.length === ZONES.length ? "cả bản đồ" : zones.map((z) => ZONE_NAME[z]).join(", ")} cấp ${level}`).join("; ");
   return `${text.charAt(0).toUpperCase()}${text.slice(1)}${storm ? ", kèm bão biển" : ""}`;
+}
+
+/** Bản ngắn cho thẻ của đợt này, còn lịch phía dưới mới kể tên từng vùng. */
+function placesHere(event: NatureEvent, mine: RegionView | undefined): string {
+  if (!event.regions) return placesOf(event);
+  const others = Object.keys(event.regions).filter((r) => r !== mine?.region).length;
+  return `Cùng đợt có ${others} vùng khác bị${event.storm ? ", kèm bão biển" : ""}. Xem tên ở lịch bên dưới.`;
 }
 
 /** Đợt cần để ý nhất lúc này: đang diễn ra, hoặc đã có còi báo. */
@@ -29,9 +41,10 @@ const nextTide = ({ drowned }: NatureView, rings: Record<Ring, number>, now: num
   drowned.filter((r) => rings[r] > now && rings[r] - now <= TIDE_NOTICE_MS / pace).sort((a, b) => rings[a] - rings[b])[0];
 
 /** Dải báo ở đầu màn hình: còi báo, thiên tai đang diễn ra, việc cần làm ngay trong trại, và biển sắp rút. */
-export function NatureBanner({ nature, rings, camp, player, now, pace, run, onOpen }: {
+export function NatureBanner({ nature: whole, rings, camp, player, now, pace, run, onOpen }: {
   nature: NatureView; rings: Record<Ring, number>; camp: CampState; player: PlayerInfo; now: number; pace: number; run: Run; onOpen: () => void;
 }) {
+  const nature = natureHere(whole, player);
   const event = currentEvent(nature, now);
   const zone = zoneOfPlayer(player);
   const tide = nextTide(nature, rings, now, pace);
@@ -74,10 +87,12 @@ function sirenText(event: NatureEvent, level: number, guarded: boolean, spared: 
   return `Còi báo: ${name} cấp ${level} ập tới sau ${inTime}. ${guarded ? "Trại bạn đã phòng xong." : "Trại bạn chưa phòng."}`;
 }
 
-export function NaturePanel({ nature, rings, camp, player, now, pace, run, onCured, onClose }: {
-  nature: NatureView; rings: Record<Ring, number>; camp: CampState; player: PlayerInfo; now: number; pace: number; run: Run; onCured: () => void; onClose: () => void;
+export function NaturePanel({ nature: whole, spiral, rings, camp, player, now, pace, run, onCured, onRegion, onShow, onClose }: {
+  nature: NatureView; spiral: SpiralView; onRegion: (region: Region) => void; onShow: (band: BandView) => void; rings: Record<Ring, number>; camp: CampState; player: PlayerInfo; now: number; pace: number; run: Run; onCured: () => void; onClose: () => void;
 }) {
   const zone = zoneOfPlayer(player);
+  const nature = natureHere(whole, player);
+  const mine = spiral.regions.find((r) => r.region === regionAt(player.camp.x, player.camp.y));
   const { name, strong, weak } = HOME_LAND[player.faction];
   const active = nature.events.find((e) => e.strikeAt <= now);
   const next = nature.events.find((e) => e.strikeAt > now);
@@ -89,8 +104,10 @@ export function NaturePanel({ nature, rings, camp, player, now, pace, run, onCur
       <p><b>Lợi:</b> {name} thu thập {RESOURCE_NAME[strong].toLowerCase()} +30%.{boon && boon.until > now && ` Sau thiên tai, ${RESOURCE_NAME[boon.resource].toLowerCase()} được thêm ${NATURE.boon.share * 100}% trong ${duration((boon.until - now) / 1000)} nữa.`}</p>
       <p><b>Hại:</b> {RESOURCE_NAME[weak].toLowerCase()} −20%.{nature.on ? " Mỗi thứ Tư có thể có thiên tai." : ""}</p>
 
-      {active && <EventCard event={active} zone={zone} title={`${eventName(active)} đang diễn ra`}><p className="muted">Qua lúc {clock.format(active.endAt)}.{moveLocked(active, [zone], now) && " Từ giờ tới lúc đó chưa dời trại được."}</p></EventCard>}
-      {next ? <NextEvent event={next} zone={zone} nature={nature} camp={camp} now={now} pace={pace} run={run} /> : <p className="muted">{nature.on ? "Lịch chưa có thiên tai nào sắp tới." : "Máy chủ này đang tắt thiên tai theo lịch."}</p>}
+      {active && <EventCard event={active} zone={zone} places={placesHere(whole.events[nature.events.indexOf(active)]!, mine)} title={`${eventName(active)} đang diễn ra`}><p className="muted">Qua lúc {clock.format(active.endAt)}.{moveLocked(active, [zone], now) && " Từ giờ tới lúc đó chưa dời trại được."}</p></EventCard>}
+      {next ? <NextEvent event={next} places={placesHere(whole.events[nature.events.indexOf(next)]!, mine)} mine={mine} zone={zone} nature={nature} camp={camp} now={now} pace={pace} run={run} /> : <p className="muted">{nature.on ? "Lịch chưa có thiên tai nào sắp tới." : "Máy chủ này đang tắt thiên tai theo lịch."}</p>}
+
+      {spiral.on && <RegionToday spiral={spiral} camp={camp} player={player} now={now} pace={pace} run={run} onOpen={onRegion} onShow={onShow} />}
 
       <Damage camp={camp} now={now} run={run} />
       <Sick camp={camp} now={now} pace={pace} run={run} onCured={onCured} />
@@ -105,10 +122,10 @@ export function NaturePanel({ nature, rings, camp, player, now, pace, run, onCur
       {nature.events.length > 0 && <>
         <h3>Lịch thiên tai</h3>
         <ul className="forecast">
-          {nature.events.map((e) => (
+          {nature.events.map((e, i) => (
             <li key={e.strikeAt} className={e.levels[zone] ? "here" : ""}>
               <Icon name={natureIcon(e)} size={30} />
-              <div><b>{eventName(e)}</b><small>{placesOf(e)}</small></div>
+              <div><b>{!whole.events[i]!.regions ? eventName(e) : e.levels[zone] ? `Vùng bạn: ${eventName(e)} cấp ${e.levels[zone]}` : "Vùng bạn yên"}</b><small>{placesOf(whole.events[i]!)}</small></div>
               <time>{day.format(e.strikeAt)}</time>
             </li>
           ))}
@@ -123,13 +140,13 @@ export function NaturePanel({ nature, rings, camp, player, now, pace, run, onCur
   );
 }
 
-function EventCard({ event, zone, title, children }: { event: NatureEvent; zone: Zone; title: string; children: ReactNode }) {
+function EventCard({ event, places, zone, title, children }: { event: NatureEvent; places: string; zone: Zone; title: string; children: ReactNode }) {
   const level = event.levels[zone];
   const info = event.kind === "dien_tap" ? null : DISASTER[event.kind];
   return (
     <section className={`disaster ${level ? "here" : ""}`}>
-      <header><Icon name={natureIcon(event)} size={56} /><div><h3>{title}</h3><small>{placesOf(event)}</small></div></header>
-      {info ? <>
+      <header><Icon name={natureIcon(event)} size={56} /><div><h3>{title}</h3><small>{places}</small></div></header>
+      {!level && info ? <p>Đợt này không chạm tới vùng của bạn. Vùng khác bị nặng thì có người chạy đói sang đây, nên giúp họ sớm.</p> : info ? <>
         <p><b>Gây hại:</b> {info.harm}{info.illness && ` Sau đó dễ có bệnh ${ILLNESS[info.illness].name}.`}</p>
         <p><b>Nên làm:</b> {info.prepare}</p>
         <p><b>Cơ hội:</b> {info.gain}, thu thập {RESOURCE_NAME[info.boon].toLowerCase()} +{NATURE.boon.share * 100}% trong một ngày.</p>
@@ -140,13 +157,14 @@ function EventCard({ event, zone, title, children }: { event: NatureEvent; zone:
   );
 }
 
-function NextEvent({ event, zone, nature, camp, now, pace, run }: { event: NatureEvent; zone: Zone; nature: NatureView; camp: CampState; now: number; pace: number; run: Run }) {
+function NextEvent({ event, places, mine, zone, nature, camp, now, pace, run }: { event: NatureEvent; places: string; mine: RegionView | undefined; zone: Zone; nature: NatureView; camp: CampState; now: number; pace: number; run: Run }) {
   const cost = useMemo(() => guardPrice(camp, event, zone, nature.severity), [camp, event, zone, nature.severity]);
   const blocked = guardBlocked(camp, event, zone, nature.exemptDays, now, pace);
   const ready = camp.nature.ready?.at === event.strikeAt;
   return (
-    <EventCard event={event} zone={zone} title={`Sắp tới: ${eventName(event)}${event.levels[zone] ? ` cấp ${event.levels[zone]}` : ""}`}>
+    <EventCard event={event} places={places} zone={zone} title={`Sắp tới: ${eventName(event)}${event.levels[zone] ? ` cấp ${event.levels[zone]}` : ""}`}>
       <p className="gain"><span>Ập tới</span><span>{clock.format(event.strikeAt)}, còn {duration((event.strikeAt - now) / 1000)}</span></p>
+      {mine && mine.camps > 0 && event.levels[zone] > 0 && <p className="gain"><span>Cả vùng cùng phòng thì vùng đỡ mất mùa</span><span>{mine.guarded} trên {mine.camps} trại đã phòng</span></p>}
       {ready ? <p className="ready-mark"><Icon name="phong_thu" size={22} />Trại bạn đã phòng xong cho đợt này.</p>
         : blocked ? <p className="muted">{blocked}</p>
           : <>
@@ -185,7 +203,7 @@ function Sick({ camp, now, pace, run, onCured }: { camp: CampState; now: number;
   return (
     <section>
       <h3>Lính ốm</h3>
-      {sick.map((s, i) => <p key={i} className="gain"><span>{num(countTroops(s.troops))} lính, {illnessName(s.name)}{s.cured && ", đang được chữa"}</span><span>còn {duration((s.until - now) / 1000)}</span></p>)}
+      {sick.map((s, i) => <p key={i} className="gain"><span>{num(countTroops(s.troops))} lính, {sicknessName(s.name)}{s.cured && ", đang được chữa"}</span><span>còn {duration((s.until - now) / 1000)}</span></p>)}
       {waiting && <>
         <p className="muted">Lính ốm chưa ra trận được. Để tự khỏi thì cứ mười người có hai người chết. Chữa thì ai cũng sống và khỏi sau {duration((NATURE.cureHours * 3600) / pace)}.</p>
         <Cost cost={cost} camp={camp} />
@@ -195,7 +213,6 @@ function Sick({ camp, now, pace, run, onCured }: { camp: CampState; now: number;
     </section>
   );
 }
-const illnessName = (name: CampState["nature"]["sick"][number]["name"]) => (name in ILLNESS ? `bệnh ${ILLNESS[name as keyof typeof ILLNESS].name}` : `ốm sau ${DISASTER[name as Disaster].name}`);
 
 // ------------------------------------------------------------------ Nhật ký
 
@@ -228,11 +245,11 @@ export function natureText(r: NatureReport): string {
 /** Lớp mưa gió phủ lên màn hình khi thiên tai đang ở ngay trại mình, và viền đỏ khi có còi báo. */
 /** Đang có mưa gió ở chỗ trại mình, để phát tiếng mưa. */
 export function stormNow(nature: NatureView, player: PlayerInfo, now: number): boolean {
-  const event = currentEvent(nature, now);
+  const event = currentEvent(natureHere(nature, player), now);
   return Boolean(event && event.strikeAt <= now && ["giong_set", "mua_dam", "lu_tuyet_tan"].includes(event.kind) && event.levels[zoneOfPlayer(player)]);
 }
-export function Weather({ nature, player, now }: { nature: NatureView; player: PlayerInfo; now: number }) {
-  const event = currentEvent(nature, now);
+export function Weather({ nature: whole, player, now }: { nature: NatureView; player: PlayerInfo; now: number }) {
+  const event = currentEvent(natureHere(whole, player), now);
   if (!event || event.kind === "dien_tap" || !event.levels[zoneOfPlayer(player)]) return null;
   return <div className={`weather ${event.strikeAt > now ? "siren" : event.kind}`} aria-hidden="true"><i /><i /></div>;
 }

@@ -53,10 +53,10 @@ export function convoyPath(from: { x: number; y: number }, to: { x: number; y: n
   return [a, ...arc, b];
 }
 
-/** Phần bị cướp: tối đa một nửa thứ đáng giá nhất trong đoàn. */
-export function robbable(bag: Partial<Bag>): { resource: Resource; amount: number } {
+/** Phần bị cướp: tối đa share số hàng của thứ đáng giá nhất trong đoàn. */
+export function robbable(bag: Partial<Bag>, share: number = TRADE.robShare): { resource: Resource; amount: number } {
   const resource = RESOURCES.reduce((best, r) => ((bag[r] ?? 0) * POINTS[r] > (bag[best] ?? 0) * POINTS[best] ? r : best));
-  return { resource, amount: Math.floor((bag[resource] ?? 0) * TRADE.robShare) };
+  return { resource, amount: Math.floor((bag[resource] ?? 0) * share) };
 }
 
 export const bagPoints = (bag: Partial<Bag>): number => RESOURCES.reduce((n, r) => n + (bag[r] ?? 0) * POINTS[r], 0);
