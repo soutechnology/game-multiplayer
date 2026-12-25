@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
   BEAST, BEAST_LEVELS, BRANCH, BRANCHES, FACTION_NAME, HOME_LAND, PEOPLE, POINTS, RESOURCES, RESOURCE_NAME, STAMINA,
-  NEW_BUILDING, campPower, canPay, countTroops, currentQuest, foodHoursLeft, freeBuilders, homeFaction, isStanding, levelRow, mainLevel, questDone, questProgress, ratesPerHour, upgradeNeeds,
+  NEW_BUILDING, campPower, canPay, countTroops, currentQuest, foodHoursLeft, freeBuilders, homeFaction, isStanding, levelRow, mainLevel, questDone, questProgress, ratesPerHour, statsOf, upgradeNeeds,
   type Building, type CampState, type OwnUnit, type PlayerInfo, type Quest, type Site,
 } from "@game/shared";
 import { battleAt } from "./game/battleClock.ts";
@@ -9,7 +9,7 @@ import { MapView } from "./game/MapView.ts";
 import { GameClient, logout } from "./net.ts";
 import { BuildMenu, BuildingPanel } from "./ui/BuildingPanel.tsx";
 import { CampScreen } from "./ui/CampScreen.tsx";
-import { FactionContext, Icon, brief, duration, num, useNow, type Run } from "./ui/common.tsx";
+import { FactionContext, Icon, StatRow, brief, duration, num, useNow, type Run } from "./ui/common.tsx";
 import { DispatchPanel } from "./ui/DispatchPanel.tsx";
 import { QuestPanel } from "./ui/QuestPanel.tsx";
 import { ReportPanel } from "./ui/ReportPanel.tsx";
@@ -254,6 +254,7 @@ function TargetCard({ target, site, client, camp, units, onClose, onDispatch, on
       <div className="target">
         <header><img src={`/svg/${site.beast}.svg`} alt="" /><h2>{name} cấp {site.level}</h2><button className="close" onClick={onClose} aria-label="Đóng">✕</button></header>
         <p>{num(count)} con, sức ngang lính bậc {tier}. Sợ {BRANCHES.filter((b) => BRANCH[b].beats.includes(like)).map((b) => BRANCH[b].name).join(", ")}.</p>
+        <StatRow stats={statsOf(BEAST[site.beast], tier)} />
         {site.busy ? <p className="warn">Đang có người đánh.</p> : go ?? <button className="primary" onClick={onDispatch}>Chọn quân đi đánh</button>}
         {!site.busy && others}
       </div>

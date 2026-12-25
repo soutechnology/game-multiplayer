@@ -1,6 +1,6 @@
 import {
   BATTLE, BEAST_REWARD, BRANCH, CAMP_VISION, CHUNK, FACTIONS, FOG_CELL, GATHER, GROUND_OF, MAX_LEVEL, ORIGIN, PEOPLE, POINTS, SCOUTS, SITES, STAMINA, START_RADIUS, START_REVEAL, UNIT_STATS,
-  ExploredMap, addTroops, beastSeconds, beastTroops, carryPoints, cellKey, countTroops, createMarch, fight, gatherBonus, homeFaction, isHungry, levelRow, mainLevel, marchAt, marchPace, newCamp, parseTroop, pay,
+  ExploredMap, addTroops, beastSeconds, beastSide, beastTroops, carryPoints, cellKey, countTroops, createMarch, fight, fightSeconds, gatherBonus, homeFaction, isHungry, levelRow, mainLevel, marchAt, marchPace, newCamp, parseTroop, pay,
   settle, tripMinutes, tripsToBag, wardCapacity, jobTroops,
   type Army, type BattleResult, type Branch, type CampState, type Cell, type Faction, type FogBlock, type Leader, type March, type Origin, type OtherEntity, type OwnUnit, type PlayerInfo, type Point,
   type Report, type ServerMessage, type Troops, type UnitKind,
@@ -137,7 +137,7 @@ export class World {
       const unit = world.addUnit(world.players.get(row.player_id)!, row);
       const task = unit.army?.task;
       // Trận đánh dở từ bản cũ còn mang giờ kết thúc cũ: rút lại theo thời lượng hiện tại.
-      if (task?.kind === "fight" && task.until !== null) task.until = Math.min(task.until, task.since! + beastSeconds(task.level) * 1_000);
+      if (task?.kind === "fight" && task.until !== null) task.until = Math.min(task.until, task.since! + fightSeconds(task.level, task.battle?.history.length ?? BATTLE.maxBeats) * 1_000);
       if (task && "site" in task && task.until !== null) {
         const site = world.sites.get(task.site);
         if (site) {
@@ -517,11 +517,11 @@ export class World {
     }
     camp.stamina -= STAMINA.perFight;
     const ground = GROUND_OF[this.terrain.tile(Math.floor(unit.x), Math.floor(unit.y))];
-    const enemy = beastTroops(task.beast, task.level);
-    army.battle = fight({ troops: army.troops, hungry: isHungry(camp) || army.food < 0 }, { troops: enemy }, ground);
-    task.battle = { start: [countTroops(army.troops), countTroops(enemy)], history: army.battle.history };
+    const enemy = beastSide(task.beast, task.level);
+    army.battle = fight({ troops: army.troops, hungry: isHungry(camp) || army.food < 0 }, enemy, ground);
+    task.battle = { start: [countTroops(army.troops), countTroops(enemy.troops)], history: army.battle.history };
     task.since = now;
-    task.until = now + Math.round(beastSeconds(task.level) * 1_000);
+    task.until = now + Math.round(fightSeconds(task.level, army.battle.beats) * 1_000);
     return true;
   }
 

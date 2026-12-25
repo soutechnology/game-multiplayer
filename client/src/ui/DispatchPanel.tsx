@@ -1,7 +1,7 @@
 import { useState } from "react";
 import {
   BATTLE, BEAST, BRANCH, GATHER, tripMinutes, GROUND_NAME, GROUND_OF, POINTS, RESOURCE_NAME, STAMINA,
-  beastTroops, carryPoints, countTroops, fight, gatherBonus, groundFactor, homeFaction, isHungry, levelRow, mainLevel, marchPace, parseTroop, UNIT_STATS,
+  beastSide, carryPoints, countTroops, fight, gatherBonus, homeFaction, isHungry, levelRow, mainLevel, marchPace, matchup, parseTroop, UNIT_STATS,
   type CampState, type PlayerInfo, type Site, type Troops,
 } from "@game/shared";
 import { BranchIcon, troopName } from "./BuildingPanel.tsx";
@@ -13,13 +13,9 @@ const branches = (troops: Troops) => new Set(Object.entries(troops).filter(([, n
 
 /** Đội hình gợi ý: binh chủng hợp nhất với đối thủ và địa hình đi trước, tối đa ba loại. */
 function suggest(camp: CampState, site: Site | null, tile: number | undefined): Troops {
-  const foe = site?.kind === "beast" ? BEAST[site.beast].like : null;
+  const foe = site?.kind === "beast" ? beastSide(site.beast, site.level) : null;
   const ground = tile === undefined ? undefined : GROUND_OF[tile];
-  const score = (key: string) => {
-    const { branch, tier } = parseTroop(key);
-    const counter = foe ? (BRANCH[branch].beats.includes(foe) ? 1.3 : BRANCH[foe].beats.includes(branch) ? 0.75 : 1) : 1;
-    return tier * 10 + counter * groundFactor(branch, ground);
-  };
+  const score = (key: string) => (foe ? matchup(key, foe, ground) : parseTroop(key).tier);
   let room = levelRow(mainLevel(camp)).capacity;
   const out: Troops = {};
   for (const key of Object.keys(camp.troops).sort((a, b) => score(b) - score(a))) {
@@ -46,7 +42,7 @@ export function DispatchPanel({ camp, player, x, y, site, tile, pace, run, onClo
   const title = site?.kind === "beast" ? `Đánh ${BEAST[site.beast].name} cấp ${site.level}` : site ? `Thu thập ${RESOURCE_NAME[site.resource].toLowerCase()}` : "Đóng quân";
   let outlook: { text: string; tone: string } | null = null;
   if (site?.kind === "beast" && count) {
-    const result = fight({ troops: picked, hungry: isHungry(camp) }, { troops: beastTroops(site.beast, site.level) }, ground);
+    const result = fight({ troops: picked, hungry: isHungry(camp) }, beastSide(site.beast, site.level), ground);
     outlook = !result.won ? { text: "Quá sức, đạo này sẽ vỡ trận.", tone: "bad" }
       : result.left / count > 0.8 ? { text: "Nắm chắc phần thắng.", tone: "good" } : { text: "Thắng được nhưng nhiều người bị thương.", tone: "mid" };
   }

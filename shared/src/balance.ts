@@ -99,36 +99,42 @@ export type Barracks = "trai_bo" | "trai_cung" | "trai_ky";
 export const BARRACKS: readonly Barracks[] = ["trai_bo", "trai_cung", "trai_ky"];
 export type Ground = "rung" | "doi_nui" | "ven_nuoc" | "dong_co" | "cat" | "dam_bun" | "san_ho" | "ron";
 
-interface BranchInfo {
-  name: string; at: Barracks; attack: number; defense: number; speed: number;
+/**
+ * Chỉ số của một người lính hay một con thú ở bậc 1.
+ * attack: tấn công mỗi đòn; rate: số đòn mỗi nhịp; armor: giáp; pierce: xuyên giáp, trừ thẳng vào giáp của đối thủ; hp: máu.
+ */
+export interface CombatStats { attack: number; rate: number; armor: number; pierce: number; hp: number }
+
+interface BranchInfo extends CombatStats {
+  name: string; at: Barracks; speed: number;
   beats: readonly Branch[]; strong: readonly Ground[]; weak: readonly Ground[];
   /** Hợp hay kỵ mùa Xuân. */
   spring: -1 | 0 | 1;
 }
 export const BRANCH: Record<Branch, BranchInfo> = {
-  vach_da: { name: "Vách Da", at: "trai_bo", attack: 80, defense: 125, speed: 0.9, beats: ["cung_bup", "cuoi_gio", "sao_vot"], strong: ["doi_nui", "ron"], weak: ["dam_bun", "cat"], spring: 0 },
-  sao_vot: { name: "Sào Vót", at: "trai_bo", attack: 100, defense: 100, speed: 1, beats: ["cuoi_gio", "cuoi_mai", "loi_bun"], strong: ["dong_co", "san_ho"], weak: ["rung", "doi_nui"], spring: 0 },
-  loi_bun: { name: "Lội Bùn", at: "trai_bo", attack: 105, defense: 95, speed: 1, beats: ["quang_lua", "bay_ho", "keo_luy"], strong: ["dam_bun", "ven_nuoc"], weak: ["cat", "doi_nui"], spring: 1 },
-  bay_ho: { name: "Bẫy Hố", at: "trai_bo", attack: 110, defense: 91, speed: 0.9, beats: ["quang_lua", "cuoi_gio", "lao_day"], strong: ["cat", "dong_co"], weak: ["ven_nuoc", "ron"], spring: 0 },
-  cung_bup: { name: "Cung Búp", at: "trai_cung", attack: 120, defense: 83, speed: 1.05, beats: ["sao_vot", "loi_bun", "bay_ho"], strong: ["rung", "san_ho"], weak: ["dong_co", "ron"], spring: 1 },
-  lao_day: { name: "Lao Dây", at: "trai_cung", attack: 125, defense: 80, speed: 0.95, beats: ["vach_da", "cuoi_mai", "keo_luy"], strong: ["ven_nuoc", "ron"], weak: ["rung", "cat"], spring: 0 },
-  quang_lua: { name: "Quăng Lửa", at: "trai_cung", attack: 130, defense: 77, speed: 0.7, beats: ["vach_da", "sao_vot", "lao_day"], strong: ["doi_nui", "cat"], weak: ["dam_bun", "ven_nuoc"], spring: -1 },
-  cuoi_gio: { name: "Cưỡi Gió", at: "trai_ky", attack: 105, defense: 95, speed: 1.4, beats: ["quang_lua", "lao_day", "keo_luy"], strong: ["dong_co", "cat"], weak: ["dam_bun", "san_ho"], spring: -1 },
-  cuoi_mai: { name: "Cưỡi Mai", at: "trai_ky", attack: 115, defense: 87, speed: 1.15, beats: ["cung_bup", "vach_da", "loi_bun"], strong: ["dam_bun", "san_ho"], weak: ["dong_co", "doi_nui"], spring: 1 },
-  keo_luy: { name: "Kéo Lũy", at: "trai_ky", attack: 75, defense: 133, speed: 0.85, beats: ["cung_bup", "bay_ho", "cuoi_mai"], strong: ["rung", "ven_nuoc"], weak: ["san_ho", "ron"], spring: 0 },
+  vach_da: { name: "Vách Da", at: "trai_bo", attack: 19, rate: 0.9, armor: 10, pierce: 4, hp: 430, speed: 0.9, beats: ["cung_bup", "cuoi_gio", "sao_vot"], strong: ["doi_nui", "ron"], weak: ["dam_bun", "cat"], spring: 0 },
+  sao_vot: { name: "Sào Vót", at: "trai_bo", attack: 20, rate: 1.1, armor: 7, pierce: 4, hp: 380, speed: 1, beats: ["cuoi_gio", "cuoi_mai", "loi_bun"], strong: ["dong_co", "san_ho"], weak: ["rung", "doi_nui"], spring: 0 },
+  loi_bun: { name: "Lội Bùn", at: "trai_bo", attack: 21, rate: 1.2, armor: 6, pierce: 5, hp: 330, speed: 1, beats: ["quang_lua", "bay_ho", "keo_luy"], strong: ["dam_bun", "ven_nuoc"], weak: ["cat", "doi_nui"], spring: 1 },
+  bay_ho: { name: "Bẫy Hố", at: "trai_bo", attack: 35, rate: 0.8, armor: 5, pierce: 5, hp: 300, speed: 0.9, beats: ["quang_lua", "cuoi_gio", "lao_day"], strong: ["cat", "dong_co"], weak: ["ven_nuoc", "ron"], spring: 0 },
+  cung_bup: { name: "Cung Búp", at: "trai_cung", attack: 25, rate: 1.5, armor: 2, pierce: 4, hp: 230, speed: 1.05, beats: ["sao_vot", "loi_bun", "bay_ho"], strong: ["rung", "san_ho"], weak: ["dong_co", "ron"], spring: 1 },
+  lao_day: { name: "Lao Dây", at: "trai_cung", attack: 36, rate: 0.8, armor: 1, pierce: 6, hp: 290, speed: 0.95, beats: ["vach_da", "cuoi_mai", "keo_luy"], strong: ["ven_nuoc", "ron"], weak: ["rung", "cat"], spring: 0 },
+  quang_lua: { name: "Quăng Lửa", at: "trai_cung", attack: 59, rate: 0.5, armor: 0, pierce: 8, hp: 280, speed: 0.7, beats: ["vach_da", "sao_vot", "lao_day"], strong: ["doi_nui", "cat"], weak: ["dam_bun", "ven_nuoc"], spring: -1 },
+  cuoi_gio: { name: "Cưỡi Gió", at: "trai_ky", attack: 22, rate: 1.4, armor: 5, pierce: 5, hp: 270, speed: 1.4, beats: ["quang_lua", "lao_day", "keo_luy"], strong: ["dong_co", "cat"], weak: ["dam_bun", "san_ho"], spring: -1 },
+  cuoi_mai: { name: "Cưỡi Mai", at: "trai_ky", attack: 32, rate: 0.8, armor: 6, pierce: 4, hp: 320, speed: 1.15, beats: ["cung_bup", "vach_da", "loi_bun"], strong: ["dam_bun", "san_ho"], weak: ["dong_co", "doi_nui"], spring: 1 },
+  keo_luy: { name: "Kéo Lũy", at: "trai_ky", attack: 26, rate: 0.7, armor: 8, pierce: 3, hp: 430, speed: 0.85, beats: ["cung_bup", "bay_ho", "cuoi_mai"], strong: ["rung", "ven_nuoc"], weak: ["san_ho", "ron"], spring: 0 },
 };
 /** Cấp trại để mở binh chủng thứ nhất, hai, ba, tư của trại đó. */
 export const BRANCH_UNLOCK = [1, 4, 8, 12] as const;
 
 export const TIERS = [1, 2, 3, 4, 5] as const;
 export type Tier = (typeof TIERS)[number];
-/** Chi phí luyện một lính theo bậc. food cũng là số gỗ. academy: cấp Vòng Kể Chuyện để học bậc này; study, studyTime: hệ số chi phí và thời gian so với nhà chính cùng cấp đó. */
-export const TIER: Record<Tier, { food: number; flint: number; seconds: number; power: number; main: number; academy: number; study: number; studyTime: number; name: string }> = {
-  1: { food: 50, flint: 0, seconds: 2, power: 1, main: 1, academy: 0, study: 0, studyTime: 0, name: "" },
-  2: { food: 90, flint: 0, seconds: 4, power: 2, main: 6, academy: 5, study: 1, studyTime: 1, name: "Ghè đá" },
-  3: { food: 150, flint: 10, seconds: 8, power: 3, main: 12, academy: 11, study: 1.5, studyTime: 1, name: "Gắn cán" },
-  4: { food: 240, flint: 25, seconds: 12, power: 5, main: 17, academy: 16, study: 2, studyTime: 1.25, name: "Keo nhựa cây" },
-  5: { food: 360, flint: 60, seconds: 16, power: 7, main: 22, academy: 21, study: 2.5, studyTime: 1.5, name: "Mài đá" },
+/** Chi phí luyện một lính theo bậc. stat: hệ số nhân tấn công, giáp, xuyên giáp và máu, không nhân tốc độ đánh; power: điểm lực chiến. food cũng là số gỗ. academy: cấp Vòng Kể Chuyện để học bậc này; study, studyTime: hệ số chi phí và thời gian so với nhà chính cùng cấp đó. */
+export const TIER: Record<Tier, { food: number; flint: number; seconds: number; power: number; stat: number; main: number; academy: number; study: number; studyTime: number; name: string }> = {
+  1: { food: 50, flint: 0, seconds: 2, power: 1, stat: 1, main: 1, academy: 0, study: 0, studyTime: 0, name: "" },
+  2: { food: 90, flint: 0, seconds: 4, power: 2, stat: 1.3, main: 6, academy: 5, study: 1, studyTime: 1, name: "Ghè đá" },
+  3: { food: 150, flint: 10, seconds: 8, power: 3, stat: 1.6, main: 12, academy: 11, study: 1.5, studyTime: 1, name: "Gắn cán" },
+  4: { food: 240, flint: 25, seconds: 12, power: 5, stat: 1.95, main: 17, academy: 16, study: 2, studyTime: 1.25, name: "Keo nhựa cây" },
+  5: { food: 360, flint: 60, seconds: 16, power: 7, stat: 2.3, main: 22, academy: 21, study: 2.5, studyTime: 1.5, name: "Mài đá" },
 };
 /** Mười bậc nghiên cứu đời sống. Bậc n cần Vòng Kể Chuyện cấp 2n. */
 export const ECONOMY = {
@@ -154,14 +160,15 @@ export const STAMINA = { max: 240, perHour: 10, perFight: 10 } as const;
 // ------------------------------------------------------------------ Trận đánh
 
 /**
- * beatSeconds: số giây mỗi nhịp khi gặp nhau ngoài đồng, đánh thành hay cửa ải. Trận dài nhất maxBeats nhịp.
- * Đánh thú thì thời lượng theo cấp của bầy, xem beastSeconds, để bầy yếu luôn xong nhanh dù mang ít lính.
- * Chỉ đổi trận dài hay ngắn, không đổi thắng thua hay số lính mất.
+ * beatSeconds: số giây mỗi nhịp khi đánh thú, gặp nhau ngoài đồng, đánh thành hay cửa ải. Trận dài nhất maxBeats nhịp.
+ * Một đòn gây attack² / (attack + giáp còn lại sau khi trừ xuyên giáp). counter, ground, season cộng thêm vào sức đánh.
  */
-export const BATTLE = { beatSeconds: { field: 3, siege: 5 }, maxBeats: 10, damage: 0.06, breakAt: 0.5, counter: 0.3, ground: 0.15, season: 0.05, branches: 3, wagonHeals: 0.1 } as const;
+export const BATTLE = { beatSeconds: { beast: 1.5, field: 3, siege: 5 }, maxBeats: 10, breakAt: 0.5, counter: 0.3, ground: 0.15, season: 0.05, branches: 3, wagonHeals: 0.1 } as const;
 
-/** Cả trận đánh thú dài bao nhiêu giây: cấp 1 là 3 giây, cấp 15 là 14,2 giây. */
+/** Trận đánh thú dài nhất bao nhiêu giây: cấp 1 là 3 giây, cấp 15 là 14,2 giây. Bầy yếu luôn xong nhanh dù mang ít lính. */
 export const beastSeconds = (level: number) => 2.2 + 0.8 * level;
+/** Quân mạnh hạ bầy thú trong ít nhịp thì trận ngắn lại. Chỉ đổi thời lượng, không đổi thắng thua hay số lính mất. */
+export const fightSeconds = (level: number, beats: number) => Math.min(beastSeconds(level), beats * BATTLE.beatSeconds.beast);
 
 export const GROUND_NAME: Record<Ground, string> = {
   rung: "rừng", doi_nui: "đồi núi", ven_nuoc: "ven nước", dong_co: "đồng cỏ", cat: "cát", dam_bun: "đầm bùn", san_ho: "san hô", ron: "Rốn Nước",
@@ -174,11 +181,11 @@ export const GROUND_OF: Partial<Record<number, Ground>> = {
 /** Mỗi loài thú đánh theo lối của một binh chủng, nên khắc chế học ở đây dùng được khi đánh người. */
 export const BEASTS = ["oc_bun", "quan_reu", "cua_dat", "thu_gio"] as const;
 export type Beast = (typeof BEASTS)[number];
-export const BEAST: Record<Beast, { name: string; like: Branch; sprite: string }> = {
-  oc_bun: { name: "Ốc bùn", like: "vach_da", sprite: "trai_oc" },
-  quan_reu: { name: "Quân rêu", like: "sao_vot", sprite: "trai_reu" },
-  cua_dat: { name: "Cua đất", like: "cuoi_mai", sprite: "cua_dat" },
-  thu_gio: { name: "Thú gió", like: "cuoi_gio", sprite: "thu_gio" },
+export const BEAST: Record<Beast, CombatStats & { name: string; like: Branch; sprite: string }> = {
+  oc_bun: { name: "Ốc bùn", like: "vach_da", sprite: "trai_oc", attack: 30, rate: 0.5, armor: 14, pierce: 2, hp: 400 },
+  quan_reu: { name: "Quân rêu", like: "sao_vot", sprite: "trai_reu", attack: 20, rate: 1.2, armor: 2, pierce: 4, hp: 400 },
+  cua_dat: { name: "Cua đất", like: "cuoi_mai", sprite: "cua_dat", attack: 44, rate: 0.5, armor: 10, pierce: 8, hp: 300 },
+  thu_gio: { name: "Thú gió", like: "cuoi_gio", sprite: "thu_gio", attack: 17, rate: 2, armor: 0, pierce: 3, hp: 300 },
 };
 /** Số con và bậc của bầy thú cấp 1 đến 15. */
 export const BEAST_LEVELS: readonly (readonly [count: number, tier: Tier])[] = [

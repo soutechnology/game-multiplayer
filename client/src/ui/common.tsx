@@ -1,5 +1,5 @@
 import { createContext, useEffect, useState, type ReactNode } from "react";
-import { RESOURCES, RESOURCE_NAME, type Bag, type CampState, type Faction, type Resource } from "@game/shared";
+import { RESOURCES, RESOURCE_NAME, type Bag, type CampState, type Faction, type Resource, type CombatStats } from "@game/shared";
 import type { GameClient, Order } from "../net.ts";
 
 /** Gửi lệnh, có lỗi thì hiện cho người chơi. Trả về true khi lệnh thành công. */
@@ -90,4 +90,10 @@ export function Slider({ value, max, onChange, label }: { value: number; max: nu
       <button onClick={() => set(max)} disabled={max === 0}>Tối đa</button>
     </div>
   );
+}
+
+/** Năm chỉ số chiến đấu của một người lính hay một con thú. */
+export function StatRow({ stats }: { stats: CombatStats }) {
+  const cells = [["Tấn công", stats.attack], ["Tốc độ đánh", stats.rate], ["Giáp", stats.armor], ["Xuyên giáp", stats.pierce], ["Máu", stats.hp]] as const;
+  return <dl className="stats">{cells.map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{short.format(value)}</dd></div>)}</dl>;
 }

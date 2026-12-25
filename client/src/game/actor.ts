@@ -15,9 +15,12 @@ const ALONE: readonly (readonly [number, number])[] = [[0, 0]];
 const FRAME_DIRECTIONS = [["d", 1], ["dn", 1], ["n", 1], ["dn", -1], ["d", -1], ["db", -1], ["b", 1], ["db", 1]] as const;
 export const FACE_RIGHT = 0;
 export const FACE_LEFT = 4;
-type Action = "di" | "dung" | "danh";
-const FRAMES: Record<Action, number> = { di: 8, dung: 4, danh: 8 };
-const FPS: Record<Action, number> = { di: 12, dung: 5, danh: 12 };
+type Action = "di" | "dung" | "danh" | "guc";
+const FRAMES: Record<Action, number> = { di: 8, dung: 4, danh: 8, guc: 6 };
+const FPS: Record<Action, number> = { di: 12, dung: 5, danh: 12, guc: 12 };
+/** Gục xong nằm lại một chút rồi mờ đi, tính bằng giây. */
+const LIE = 0.7;
+const FADE = 0.4;
 /** Chiều cao người lính trên bản đồ. Hình nào cũng co về cỡ này nên thay hình mới không phải sửa số. */
 const FLAT_SCALE = 0.62;
 const MODEL_SCALE = 0.95;
@@ -40,7 +43,7 @@ function loadModel(code: string): Promise<Model> | null {
   return model;
 }
 
-interface Member { root: Container; body: Sprite; tint: Sprite; baseX: number; baseY: number; phase: number }
+interface Member { root: Container; body: Sprite; tint: Sprite; baseX: number; baseY: number; phase: number; up: boolean; fellAt: number }
 
 export interface ActorLook {
   /** Mã hình: một binh chủng hoặc một loài thú. */
@@ -83,7 +86,7 @@ export class Actor extends Container {
       if (look.faction) tint.tint = FACTION_COLOR[look.faction];
       root.addChild(body, tint);
       root.position.set(x, y);
-      return { root, body, tint, baseX: x, baseY: y, phase: (((x * 7 + y * 13) % 6) + 6) % 6 };
+      return { root, body, tint, baseX: x, baseY: y, phase: (((x * 7 + y * 13) % 6) + 6) % 6, up: false, fellAt: -Infinity };
     });
     this.members.push(...men);
     this.addChild(...[...men].sort((a, b) => a.baseY - b.baseY).map((m) => m.root), this.hits, this.bar);
@@ -133,21 +136,25 @@ export class Actor extends Container {
     const flinch = Math.max(0, 1 - sinceHit / 0.35);
     const { code } = this.look;
     this.members.forEach((m, i) => {
-      // Người gục mờ dần chứ không biến mất đột ngột.
-      const alive = Math.max(0, Math.min(1, this.strength * this.members.length - i));
-      m.root.visible = alive > 0;
+      const up = this.strength * this.members.length > i;
+      // Chỉ người vừa đứng trong trận mới ngã. Mở game giữa chừng thì người đã gục không ngã lại.
+      if (m.up && !up && this.action === "danh") m.fellAt = seconds;
+      m.up = up;
+      const down = seconds - m.fellAt;
+      const falling = !up && this.action === "danh" && down < LIE + FADE;
+      m.root.visible = up || falling;
       if (!m.root.visible) return;
-      m.root.alpha = alive;
-      const t = seconds + m.phase / 6;
-      const index = String(Math.floor(t * FPS[this.action]) % FRAMES[this.action]).padStart(2, "0");
-      const frame = `${code}_${this.action}_${side}_${index}`;
+      m.root.alpha = falling ? Math.min(1, (LIE + FADE - down) / FADE) : 1;
+      const action = falling ? "guc" : this.action;
+      const step = falling ? Math.min(FRAMES.guc - 1, Math.floor(down * FPS.guc)) : Math.floor((seconds + m.phase / 6) * FPS[action]) % FRAMES[action];
+      const frame = `${code}_${action}_${side}_${String(step).padStart(2, "0")}`;
       const body = this.model?.body[frame];
       const facing = body ? flip : this.direction >= 3 && this.direction <= 5 ? -1 : 1;
       const size = (body ? MODEL_SCALE : FLAT_SCALE) * (this.look.squad ? 1 : 1.3);
       m.body.texture = body ?? this.flat ?? m.body.texture;
       pin(m.body);
       m.body.scale.set(size * facing, size);
-      m.body.tint = flinch > 0 ? mix(0xffffff, 0xff8a70, flinch) : 0xffffff;
+      m.body.tint = up && flinch > 0 ? mix(0xffffff, 0xff8a70, flinch) : 0xffffff;
       const overlay = body && this.model?.tint[`${frame}_mau`];
       m.tint.visible = Boolean(overlay && this.look.faction);
       if (overlay) {
@@ -155,17 +162,21 @@ export class Actor extends Container {
         pin(m.tint);
         m.tint.scale.copyFrom(m.body.scale);
       }
-      m.root.x = m.baseX * (this.members.length > 1 ? facing : 1) - flinch * 4 * facing;
+      m.root.x = m.baseX * (this.members.length > 1 ? facing : 1) - (up ? flinch : 0) * 4 * facing;
       m.root.y = m.baseY;
       m.root.rotation = 0;
       if (body) return;
       // Hình phẳng chưa có hoạt cảnh thì nhún khi đi và chồm tới khi đánh.
-      const step = seconds * (this.action === "danh" ? 11 : 7) + m.phase;
+      if (falling) {
+        m.root.rotation = -Math.min(1, down / 0.35) * 1.4 * facing;
+        return;
+      }
+      const sway = seconds * (this.action === "danh" ? 11 : 7) + m.phase;
       if (this.action === "di") {
-        m.root.y -= Math.abs(Math.sin(step)) * 5;
-        m.root.rotation = Math.sin(step) * 0.05;
+        m.root.y -= Math.abs(Math.sin(sway)) * 5;
+        m.root.rotation = Math.sin(sway) * 0.05;
       } else if (this.action === "danh") {
-        m.root.x += Math.max(0, Math.sin(step)) * 7 * facing;
+        m.root.x += Math.max(0, Math.sin(sway)) * 7 * facing;
       }
     });
   }

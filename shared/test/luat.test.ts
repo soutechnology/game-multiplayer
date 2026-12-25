@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-  BEAST_LEVELS, BRANCH, BRANCHES, BUILDINGS, BUILDING, CHAPTERS, PEOPLE, QUESTS, MAX_LEVEL, beastSeconds, canPay, canPlace, countTroops, currentQuest, fight, foodHoursLeft, healPrice, housing, isStanding, levelRow, mainLevel, newCamp,
-  pay, plotSize, questDone, questReward, ratesPerHour, recruitLimit, settle, soldiersTotal, studyPrice, trainPrice, upgradeNeeds, upgradePrice,
+  BEASTS, BEAST_LEVELS, GROUND_OF, BRANCH, BRANCHES, BUILDINGS, BUILDING, CHAPTERS, PEOPLE, QUESTS, MAX_LEVEL, beastSeconds, beastSide, canPay, canPlace, countTroops, currentQuest, fight, fightSeconds, foodHoursLeft, healPrice, hit, housing, isStanding, levelRow, mainLevel, newCamp,
+  pay, plotSize, questDone, questReward, ratesPerHour, recruitLimit, settle, soldiersTotal, studyPrice, trainPrice, statsOf, upgradeNeeds, upgradePrice,
   type Building, type CampState,
 } from "../src/index.ts";
 
@@ -132,8 +132,30 @@ describe("trận đánh", () => {
   });
 
   it("đội quân lúc đầu thắng bầy thú cấp 1 nhưng thua bầy cấp 3", () => {
-    expect(fight({ troops: { "vach_da:1": 50 } }, { troops: { "sao_vot:1": 20 } }, "dong_co").won).toBe(true);
-    expect(fight({ troops: { "vach_da:1": 50 } }, { troops: { "sao_vot:1": 90 } }, "dong_co").won).toBe(false);
+    for (const beast of BEASTS) for (const ground of [...new Set(Object.values(GROUND_OF))]) {
+      const start = { troops: { "vach_da:1": 50 } };
+      expect(fight(start, beastSide(beast, 1), ground).won, `${beast} trên ${ground}`).toBe(true);
+      expect(fight(start, beastSide(beast, 3), ground).won, `${beast} trên ${ground}`).toBe(false);
+    }
+  });
+
+  it("ra đúng các số mẫu của bản thiết kế chiến tranh", () => {
+    const run = (key: string, count: number, foe: Parameters<typeof fight>[1]) => {
+      const r = fight({ troops: { [key]: count } }, foe, undefined);
+      return [r.won, r.beats, Math.floor((r.left / count) * 100)];
+    };
+    expect(run("vach_da:1", 50, beastSide("oc_bun", 1))).toEqual([true, 8, 94]);
+    expect(run("cung_bup:1", 50, beastSide("thu_gio", 1))).toEqual([true, 2, 92]);
+    expect(run("cung_bup:5", 1000, { troops: { "vach_da:1": 1000 } })).toEqual([true, 3, 90]);
+  });
+
+  it("giáp cản đòn, xuyên giáp và vũ khí tốt đánh đau hơn", () => {
+    const [gun, wall] = [BRANCH.quang_lua, BRANCH.vach_da];
+    const thick = { ...wall, armor: 80 };
+    expect(hit(gun, thick)).toBeLessThan(hit(gun, wall));
+    expect(hit({ ...gun, pierce: 40 }, thick)).toBeGreaterThan(hit(gun, thick));
+    expect(hit({ ...gun, pierce: 500 }, thick)).toBe(gun.attack);
+    expect(hit(statsOf(gun, 4), thick)).toBeGreaterThan(hit(gun, thick) * 1.95);
   });
 
   it("đói thì đánh yếu đi", () => {
@@ -146,6 +168,12 @@ describe("thời lượng đánh thú", () => {
   it("bầy cấp 1 xong trong 3 giây, bầy lớn nhất không quá 15 giây", () => {
     expect(beastSeconds(1)).toBeCloseTo(3);
     expect(beastSeconds(BEAST_LEVELS.length)).toBeLessThanOrEqual(15);
+    expect(fightSeconds(1, 10)).toBeCloseTo(3);
+  });
+
+  it("quân mạnh hạ cùng một bầy nhanh hơn quân yếu", () => {
+    const seconds = (tier: number) => fightSeconds(10, fight({ troops: { [`vach_da:${tier}`]: 1500 } }, beastSide("cua_dat", 10), undefined).beats);
+    expect(seconds(3)).toBeLessThan(seconds(1));
   });
 });
 

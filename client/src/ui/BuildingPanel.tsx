@@ -2,10 +2,10 @@ import { useContext, useState } from "react";
 import {
   BRANCH, BUILDING, BUILDINGS, GROUND_NAME, MAIN_NEEDS, MAX_LEVEL, NEW_BUILDING, PEOPLE, PRODUCER, POINTS, RESOURCE_NAME, TIER, TIERS, TRAINING,
   atMaxLevel, batchLimit, branchesOf, branchUnlocked, buildJobs, canPay, countTroops, freeBuilders, healPrice, housing, inTraining, isBarracks, isStanding, jobTroops, levelRow, marchPace, parseTroop,
-  recruitLimit, soldiersTotal, studyPrice, trainPrice, upgradeNeeds, upgradePrice, wardCapacity,
+  recruitLimit, soldiersTotal, statsOf, studyPrice, trainPrice, upgradeNeeds, upgradePrice, wardCapacity,
   type Barracks, type Branch, type Building, type CampState, type Need, type Origin, type Study, type Tier, type Troops,
 } from "@game/shared";
-import { Cost, FactionContext, Sheet, Slider, missing, num, type Run } from "./common.tsx";
+import { Cost, FactionContext, Sheet, Slider, StatRow, missing, num, type Run } from "./common.tsx";
 import { JobLine } from "./JobLine.tsx";
 
 interface Props { building: Building; camp: CampState; origin: Origin; now: number; pace: number; run: Run; onOpen: (building: Building) => void; onPlace: (building: Building) => void; onClose: () => void }
@@ -176,8 +176,9 @@ function Training({ barracks, camp, now, pace, run }: Props & { barracks: Barrac
           </button>
         ))}
       </div>
+      <StatRow stats={statsOf(info, tier)} />
       <p className="muted">
-        Công {info.attack}, thủ {info.defense}, đi {(info.speed * marchPace(pace)).toLocaleString("vi-VN", { maximumFractionDigits: 1 })} ô mỗi giây. Khắc {info.beats.map((b) => BRANCH[b].name).join(", ")}. Mạnh ở {info.strong.map((g) => GROUND_NAME[g]).join(", ")}.
+        Đi {(info.speed * marchPace(pace)).toLocaleString("vi-VN", { maximumFractionDigits: 1 })} ô mỗi giây. Khắc {info.beats.map((b) => BRANCH[b].name).join(", ")}. Mạnh ở {info.strong.map((g) => GROUND_NAME[g]).join(", ")}.
       </p>
       {camp.tier > 1 && (
         <div className="tabs">{TIERS.filter((t) => t <= camp.tier).map((t) => <button key={t} className={t === tier ? "on" : ""} onClick={() => setTier(t)}>Bậc {t}</button>)}</div>
