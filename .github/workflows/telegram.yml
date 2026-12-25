@@ -1,0 +1,46 @@
+name: Báo bản mới qua Telegram
+
+# Chỉ chạy khi có bản mới vào main.
+# Không thêm pull_request: mã từ PR không được chạm tới token.
+on:
+  push:
+    branches: [main]
+
+permissions: {}
+
+jobs:
+  gui:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+    steps:
+      - name: Gửi tin
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          # Chưa cài đặt xong thì không làm đỏ các lần đẩy mã vào main.
+          if [ -z "$TOKEN" ] || [ -z "$CHAT_ID" ]; then
+            echo "::notice::Chưa có secret TELEGRAM_BOT_TOKEN hoặc TELEGRAM_CHAT_ID nên bỏ qua thông báo."
+            exit 0
+          fi
+
+          # Bỏ các commit gộp nhánh, chỉ giữ dòng đầu của tối đa 10 thay đổi mới nhất.
+          tin=$(jq -r '
+            ([.commits[].message | split("\n")[0] | select(startswith("Merge ") | not)]) as $ds
+            | "Game có bản mới trên nhánh main (\($ds | length) thay đổi):\n"
+              + ($ds[-10:] | map("• " + .[0:200]) | join("\n"))
+              + "\n\nXem chi tiết: " + .compare' "$GITHUB_EVENT_PATH")
+
+          # Địa chỉ có token được đưa qua stdin để không nằm trong tham số lệnh.
+          tra_loi=$(printf 'url = "https://api.telegram.org/bot%s/sendMessage"\n' "$TOKEN" |
+            curl --silent --show-error --max-time 30 --config - \
+              --data-urlencode "chat_id=$CHAT_ID" \
+              --data-urlencode "text=$tin")
+          if ! jq -e '.ok == true' <<<"$tra_loi" >/dev/null; then
+            echo "::error::Telegram từ chối: $(jq -r '.description // "không rõ lý do"' <<<"$tra_loi")"
+            exit 1
+          fi
+          echo "::notice::Đã gửi, mã tin: $(jq -r .result.message_id <<<"$tra_loi")"
