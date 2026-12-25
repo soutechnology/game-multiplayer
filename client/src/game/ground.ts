@@ -130,10 +130,10 @@ void main() {
   }
   color = total > 0.0 ? color / total : vec3(0.0);
   green = total > 0.0 ? green / total : 0.0;
-  // Trăng sáng nên màu đất vẫn tươi, không ngả xám.
-  color = max(vec3(0.0), mix(vec3(dot(color, vec3(0.3, 0.59, 0.11))), color, 1.28)) * 1.16;
-  // Cỏ và rừng là nền của năm vùng nhà: xanh hơn để trại và lửa nổi lên.
-  color = mix(color, color * vec3(1.0, 1.12, 0.94), green);
+  // Trăng sáng nên màu đất vẫn rõ, cùng tông với nền trong trại.
+  color = max(vec3(0.0), mix(vec3(dot(color, vec3(0.3, 0.59, 0.11))), color, 1.08)) * 1.06;
+  // Cỏ và rừng là nền của năm vùng nhà: hơi trầm để trại và lửa nổi lên.
+  color = mix(color, color * vec3(0.94, 1.0, 0.98), green);
   // Vệt sóng sáng sát bờ.
   float shore = total > 0.0 ? water / total : 0.0;
   // Bọt vỗ bờ gồm một viền sát mép và một vệt chạy ra chạy vào, mép răng cưa nhờ nhiễu.
