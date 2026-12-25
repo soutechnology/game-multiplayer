@@ -1,6 +1,6 @@
 import {
   ALLY_LINE, CHAT, CHUNK, DEFAULT_TUNING, FLAG, FOG_CELL, applyTuning, marchAt, settle,
-  type AllyLine, type AllyListing, type AllyNews, type AllyState, type AuthResult, type ChatGroup, type ChatLine, type CampState, type ClientMessage, type Command, type Faction, type FlagView, type Leader, type Origin, type OtherEntity, type OwnUnit, type PlayerInfo, type RankBoard, type Report, type ServerMessage, type Ring, type SiegeView, type TributeView, type Site, type TradeState, type TradeView, type Tuning,
+  type AllyLine, type AllyListing, type AllyNews, type AllyState, type AuthResult, type ChatGroup, type ChatLine, type CampState, type ClientMessage, type Command, type Faction, type FlagView, type Leader, type Origin, type OtherEntity, type OwnUnit, type PlayerInfo, type RankBoard, type Report, type ServerMessage, type NatureView, type Ring, type SiegeView, type TributeView, type Site, type TradeState, type TradeView, type Tuning,
 } from "@game/shared";
 
 /** App đóng gói đặt VITE_SERVER_URL; bản web dùng chính địa chỉ đang mở. */
@@ -70,6 +70,10 @@ export interface Snapshot {
   tributes: readonly TributeView[];
   /** Giờ mở của từng vành đất ở vùng giữa. */
   rings: Record<Ring, number>;
+  /** Lịch thiên tai và những vành đất còn dưới nước. */
+  nature: NatureView;
+  /** Biển vừa rút hoặc vừa dâng lúc đang chơi. */
+  tide: { ring: Ring; out: boolean; at: number } | null;
   /** Giờ bắt đầu học được quân vùng. */
   regionalsAt: number;
   /** Các Bến Thuyền của phe mình. */
@@ -101,6 +105,7 @@ export class GameClient {
   private snapshot: Snapshot = {
     status: "connecting", player: null, units: [], camp: null, reports: [], pace: 1, tuning: DEFAULT_TUNING, devices: 1,
     ally: null, allies: null, flags: new Map(), news: [], chat: [], groups: [], blocked: [], sieges: [], tributes: [], rings: { bien_vien: 0, day_can: 0, ron_nuoc: 0 }, regionalsAt: 0, docks: [],
+    nature: { on: false, week: 1, events: [], severity: 1, capTrips: 0, capDead: 0, exemptDays: 0, drowned: [] }, tide: null,
     trade: { offers: [], pacts: [], incoming: [], used: 0, markUntil: null }, market: null, ranks: null,
   };
   private readonly listeners = new Set<() => void>();
@@ -257,12 +262,18 @@ export class GameClient {
         this.sites.clear();
         if (this.bestRoundTrip === Infinity) this.clockOffset = message.now - Date.now();
         applyTuning(message.tuning);
-        this.update({ flags: new Map(), sieges: [], tributes: [], rings: message.rings, regionalsAt: message.regionalsAt, docks: message.docks, chat: [], status: "online", player: message.player, units: message.units, camp: message.camp, reports: message.reports, pace: message.pace, tuning: message.tuning });
+        this.update({ flags: new Map(), sieges: [], tributes: [], rings: message.rings, regionalsAt: message.regionalsAt, nature: message.nature, docks: message.docks, chat: [], status: "online", player: message.player, units: message.units, camp: message.camp, reports: message.reports, pace: message.pace, tuning: message.tuning });
         if (this.view) this.send(this.view);
         for (const { message: waiting } of this.pending.values()) this.send(waiting);
         break;
       case "opening":
         this.update({ rings: { ...message.rings }, regionalsAt: message.regionalsAt });
+        break;
+      case "nature":
+        this.update({ nature: message.nature });
+        break;
+      case "tide":
+        this.update({ tide: { ring: message.ring, out: message.out, at: this.now() } });
         break;
       case "tuning":
         applyTuning(message.tuning);

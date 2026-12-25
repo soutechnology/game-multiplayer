@@ -29,9 +29,11 @@ function channelSpot(terrain: Terrain, faction: string): { water: [number, numbe
 
 describe("biển và bến", () => {
   it("hạt giống nào cũng có đủ mười bến thông ra biển, và quân bộ vẫn đi được khắp nơi qua cầu", () => {
-    for (const seed of [1, 42, 777, 2_024, 31_337]) {
+    for (const seed of [1, 13, 42, 777, 2_024, 31_337]) {
       const terrain = new Land([{ id: 0, seed, innerRadius: 0, outerRadius: 680 }]);
       expect(terrain.docks).toHaveLength(10);
+      // Số âm 0 qua mạng thành 0, máy chủ và máy người chơi sẽ lệch nhau.
+      for (const { x, y, berth } of terrain.docks) expect([x, y, ...berth].some((n) => Object.is(n, -0)), `${seed}: ${x},${y}`).toBe(false);
       for (const { x, y, berth } of terrain.docks) expect(terrain.onMainland(x, y) && terrain.onSea(...berth), `${seed}: ${x},${y}`).toBe(true);
       let [inside, joined] = [0, 0];
       for (let y = -100; y <= 100; y += 4) for (let x = -100; x <= 100; x += 4) if (Math.hypot(x, y) < 100 && terrain.passable(x, y)) { inside++; joined += Number(terrain.onMainland(x, y)); }

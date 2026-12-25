@@ -3,6 +3,8 @@ import type { ServerSettings } from "@game/shared";
 import { load } from "../../../lib/api.ts";
 import { when } from "../../../lib/format.ts";
 import { AidForm } from "./AidForm.tsx";
+import { CallForm } from "./CallForm.tsx";
+import { NatureForm } from "./NatureForm.tsx";
 import { NewbieForm } from "./NewbieForm.tsx";
 import { RegionalForm } from "./RegionalForm.tsx";
 import { RingForm } from "./RingForm.tsx";
@@ -13,7 +15,7 @@ export const metadata: Metadata = { title: "Máy chủ" };
 export default async function Page() {
   const { data, error } = await load<ServerSettings>("/settings");
   if (!data) return <><h1>Máy chủ</h1><p className="error" role="alert">{error}</p></>;
-  const { age, live, changes } = data;
+  const { age, week, live, changes } = data;
   return (
     <>
       <h1>Máy chủ</h1>
@@ -23,6 +25,8 @@ export default async function Page() {
       <RingForm key={`r${live.ngay_mo_vung.version}`} age={age} {...live.ngay_mo_vung} />
       <RegionalForm key={`q${live.ngay_quan_vung.version}`} age={age} {...live.ngay_quan_vung} />
       <AidForm key={`v${live.vien_tro.version}`} {...live.vien_tro} />
+      <NatureForm key={`t${live.thien_tai.version}`} week={week} {...live.thien_tai} />
+      <CallForm key={`g${live.goi_thien_tai.version}`} version={live.goi_thien_tai.version} />
 
       <h2>Các lần đổi gần nhất</h2>
       {changes.length === 0 ? <p className="empty">Chưa ai đổi gì, máy chủ đang dùng số mặc định.</p> : (

@@ -4,7 +4,7 @@
 
 Ký hiệu: ✅ đã có trong game · 🟡 có một phần · 📝 mới là kế hoạch · ❓ chưa quyết. **[Đoán]** là con số ước đoán, chưa qua chơi thử. Bảng đầy đủ ở [Trạng thái](trang-thai.md).
 
-**Trong game hiện nay:** 5 phe, tướng khởi đầu, vùng nhà, tên gọi và thông báo mùa Xuân. Lịch 10 tuần, truyện, trùm, sự kiện, Điểm Triều và phần thưởng mùa đều chưa làm.
+**Trong game hiện nay:** 5 phe, tướng khởi đầu, vùng nhà, tên gọi, thông báo mùa Xuân và lịch thiên tai 10 tuần. Truyện, trùm, sự kiện, Điểm Triều và phần thưởng mùa đều chưa làm.
 
 Đọc cùng: [Bản đồ](ban-do.md) và [Thiên nhiên](thien-nhien.md).
 
@@ -319,7 +319,7 @@ Số lính gọi về mỗi tuần, thời gian chuyển và cây tiến hóa n�
 
 ## Thông báo của hệ thống
 
-> 🟡 Game mới có thông báo vào mùa. Các thông báo khác là kế hoạch.
+> 🟡 Đã có thông báo vào mùa, còi báo, bệnh, tổng kết thiên tai và biển rút. Thay cho bản tin tuần, bảng Mùa cho xem lịch các tuần tới. Chưa có thông báo đẩy và thông báo sắp hết mùa.
 
 Game luôn cho người chơi biết đang là mùa nào, lợi gì, hại gì, có thể xảy ra gì và nên chuẩn bị gì.
 

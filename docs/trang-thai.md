@@ -2,7 +2,7 @@
 
 [Về mục lục](README.md)
 
-Đối chiếu với mã của bản 0.7.0 trên nhánh `main`, ngày 25/12/2026. Mọi con số trong game vẫn là ước đoán, chưa chỉnh theo người chơi thật.
+Đối chiếu với mã của bản 0.17.0, ngày 25/12/2026. Mọi con số trong game vẫn là ước đoán, chưa chỉnh theo người chơi thật.
 
 ## ✅ Đã có trong game
 
@@ -31,7 +31,9 @@
 | Quân vùng | 8 loại, học ở trại cấp 8 khi trại ở đủ 3 ngày trong vùng hoặc liên minh có cờ ở đó; đặc sản 21 vùng; mỗi loại một tài riêng và mạnh hơn trên đất của mình |
 | Hải quân | Biển Sâu và 5 con lạch, 10 Bến Thuyền, 3 loại thuyền, thủy chiến, đánh cá, chở quân và đổ bộ, Bè Lao ném lao vào bờ |
 | Tướng | 11 tướng dẫn quân, có chủ tướng và phó tướng, lệnh tướng theo nhịp đặt trước, 4 kỹ năng, cấp tướng, mảnh từ đánh thú, bị thương và bị bắt |
-| Trang quản trị | Đăng nhập hai lớp, tìm người chơi, tặng quà, nhật ký tặng, chỉnh chỉ số trận, bảo vệ người mới và ngày mở vùng |
+| Thiên tai | 5 loại theo lịch 10 tuần, còi báo trước 10 giờ, một nút phòng, nhà hư phải sửa, lính ốm phải chữa, cứu trợ và cơ hội sau thiên tai, trần thiệt hại mỗi tuần; bão biển đánh thuyền ở ngoài bến |
+| Biển rút | Đáy cạn và Rốn Nước nằm dưới nước tới ngày mở, báo trước 24 giờ rồi đất lộ ra; Biển Sâu và 5 lạch không bao giờ cạn |
+| Trang quản trị | Đăng nhập hai lớp, tìm người chơi, tặng quà, nhật ký tặng, chỉnh chỉ số trận, bảo vệ người mới, ngày mở vùng, lịch và mức độ thiên tai, gọi thử một đợt |
 | Chơi thử | Một lệnh Docker, chỉnh được tốc độ nhanh gấp nhiều lần |
 
 ## 📝 Mới là kế hoạch
@@ -41,8 +43,8 @@
 | Lịch mùa 10 tuần, năm chương truyện, 5 trùm, 12 sự kiện, Điểm Triều | [Kịch bản mùa 1](kich-ban-mua-1.md) |
 | Cửa ải, Tháp Triều, Đường Cổ | [Bản đồ](ban-do.md) |
 | Bản đồ lớn thêm theo số người, sự kiện “vùng đất mới” | [Bản đồ](ban-do.md#vùng-đất-mới-bản-đồ-lớn-theo-số-người-chơi) |
-| Biển thay đổi theo lịch, Đỉnh Tháp, Xác Thuyền Cổ, bão, đua thuyền, Biển Ngoài | [Bản đồ](ban-do.md#biển-bến-thuyền-và-đánh-nhau-trên-nước) |
-| Thiên tai, bệnh tật, đàn thú di cư, Sức Đất, trần thiệt hại mỗi tuần | [Thiên nhiên](thien-nhien.md) |
+| Đỉnh Tháp, Xác Thuyền Cổ, đua thuyền, Biển Ngoài | [Bản đồ](ban-do.md#biển-bến-thuyền-và-đánh-nhau-trên-nước) |
+| Đàn thú di cư, Sức Đất, đất ngập làm hành quân chậm | [Thiên nhiên](thien-nhien.md) |
 | Đầu hàng cấp liên minh, đình chiến, mượn đường | [Binh chủng](binh-chung-chien-tranh.md#chiếm-đóng-và-hủy-thành) |
 | Bấm lệnh tướng bằng tay giữa trận, mảnh tướng từ nhiệm vụ ngày, tuần, trùm và truyện; đổi tướng chính lấy lại mảnh | [Binh chủng](binh-chung-chien-tranh.md#tướng), [Cày cuốc](cay-cuoc.md#tướng) |
 | Đào kho báu, Trại Con, nhiệm vụ ngày và tuần, bảng đua khai quật và cống hiến | [Cày cuốc](cay-cuoc.md) |
@@ -67,7 +69,9 @@ Khi làm tiếp thì sửa game theo thiết kế, trừ dòng ghi khác.
 | Mở vùng giữa | Ngày 15, 29, 50 | Vào được ngay từ đầu để chơi thử, đổi được bằng cấu hình `ngay_mo_vung` |
 | Quân vùng | Học từ ngày 8 | Học được ngay để chơi thử, đổi được trong trang quản trị, mục Máy chủ |
 | Mảnh tướng | Từ nhiệm vụ ngày, tuần, trùm, truyện | Trận thắng thú đầu tiên mỗi ngày cho 6 mảnh sử thi và 3 mảnh huyền thoại, tạm thay các nguồn chưa có |
-| Mặt biển | Rộng rồi rút dần theo lịch | Biển Sâu và 5 con lạch cố định từ đầu |
+| Mặt biển | Rộng rồi rút dần vào ngày 29 và 50 lúc 20:00 | Rút đúng lúc vành mở. Mặc định mọi vành mở ngay để chơi thử, nên muốn thấy biển rút thì đặt ngày mở trong mục Máy chủ |
+| Miễn thiên tai | Trại từ cấp 8 trở xuống và 9 ngày đầu | Chỉ 9 ngày đầu, vì cấp nhà chính sắp được thay |
+| Hết mùa | Sang mùa mới | Chưa có mùa mới nên lịch thiên tai chạy lại từ tuần 2 |
 | Dời trại | Mất 2 giờ đường, tới được cả biên viễn và đáy cạn | Tới ngay, chỉ trong đất liên minh ở vùng nhà |
 | Khóa phe đông | Hơn phe ít nhất quá 5% | Hơn quá 5% hoặc quá 10 người, lấy số lớn hơn |
 | Nhiệm vụ tân thủ | Chuỗi bảy ngày | 4 chương, vì tướng, trùm và sự kiện chưa có |
