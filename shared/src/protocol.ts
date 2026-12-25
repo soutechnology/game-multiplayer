@@ -46,8 +46,8 @@ export const ClientMessage = z.discriminatedUnion("t", [
   /** id do client tạo: gửi lại cùng id thì máy chủ trả kết quả cũ, không chạy lệnh lần hai. */
   z.object({ t: z.literal("march"), id, unitId: id, x: tile, y: tile, raid: id.optional(), siege }),
   z.object({ t: z.literal("stop"), id, unitId: id }),
-  /** Cho một đạo quân mới rời trại. Chỗ đến có bầy thú thì đánh, có bãi thì thu thập, có cờ thì giữ hoặc hạ, không có gì thì đóng quân. raid: đánh đạo quân này của người khác. */
-  z.object({ t: z.literal("dispatch"), id, troops, leaders, x: tile, y: tile, raid: id.optional(), siege }),
+  /** Cho một đạo quân mới rời trại. Chỗ đến có bầy thú thì đánh, có bãi thì thu thập, có cờ thì giữ hoặc hạ, không có gì thì đóng quân. raid: đánh đạo quân này của người khác. chore: giao việc, đạo tự đi tiếp tới khi hết phần có ích của ngày. */
+  z.object({ t: z.literal("dispatch"), id, troops, leaders, x: tile, y: tile, raid: id.optional(), siege, chore: z.boolean().optional() }),
   z.object({ t: z.literal("recall"), id, unitId: id }),
   /** Đạo quân bộ đang đứng cạnh nước lên đoàn thuyền của mình. */
   z.object({ t: z.literal("board"), id, unitId: id, fleet: id }),
@@ -166,6 +166,9 @@ export type Task =
   | { kind: "hold" }
   | { kind: "return" };
 
+/** Việc giao được: lấy một loại tài nguyên, hoặc săn quanh trại. */
+export type Chore = Resource | "san";
+
 /** Phần riêng của đạo quân. Trinh sát không có. */
 export interface Army {
   troops: Troops;
@@ -179,6 +182,8 @@ export interface Army {
   /** Đội trong trại tự ra giữ rào khi bị vây. Không điều đi được và không tính vào số đạo. */
   garrison?: true;
   leaders?: Lead;
+  /** Đang làm việc được giao: về tới trại thì tự đi chuyến nữa. troops: đội hình lúc giao. */
+  chore?: { what: Chore; troops: Troops };
   /** Quân bộ đang ở trên đoàn thuyền này. */
   cargo?: Cargo;
   /** Trúng kim Thổi Ống nên đi chậm tới lúc này. */
