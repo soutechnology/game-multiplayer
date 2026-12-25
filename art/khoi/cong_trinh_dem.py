@@ -11,7 +11,7 @@ DIEM.setdefault('co', [])
 soi_goc = canh.soi
 def soi(ds, mau, loai, cha=None, p=(0, 0, 0), tron=2): return soi_goc(ds, 'phe' if mau == PHE else mau, loai, cha, p, tron)
 mt.soi = do_vat.soi = soi
-def ngon_lua(cha, p, k, lech=0): DIEM['lua'].append((cha, p, k * .9)); DIEM['khoi'].append((cha, (p[0], p[1], p[2] + .8 * k), k * .6)); sang(cha, (p[0], p[1], p[2] + .50 * k), k * k * 420, (1, .48, .16), .12)
+def ngon_lua(cha, p, k, lech=0): DIEM['lua'].append((cha, p, k * .9)); DIEM['khoi'].append((cha, (p[0], p[1], p[2] + .8 * k), k * .6)); sang(cha, (p[0], p[1], p[2] + .50 * k), k * k * 380, (1, .48, .16), .12)
 def la_co(g, p, cao, rong, dai, s, lech=0, mau=PHE):
     khoi_go(g, p, (p[0], p[1], p[2] + cao), .065, 4); coc(g, (p[0] - s * .12, p[1], p[2] + cao - .1), (p[0] + s * (rong + .12), p[1], p[2] + cao - .06), .045, M['go'][1]); dung(g, cau([p[0], p[1], p[2] + cao + .1], [.10, .10, .13], M['nga']), [p[0] - .2, p[1] - .2, p[2] + cao - .1], [p[0] + .2, p[1] + .2, p[2] + cao + .3], .025, 'xuong')
     DIEM['co'].append((g, (p[0] + s * rong / 2, p[1] - .05, p[2] + cao - .08), rong))
@@ -122,7 +122,7 @@ def nha_lien_minh(g, c):
 def dai_tuong(g, c):
     san_dat(g, 1.45, 131); [da(g, (math.cos(a) * 1.0, .15 + math.sin(a) * .78, .10), .26, i + 50) for i, a in enumerate(np.linspace(0, 6.283, 14)[:-1])]; dung(g, lambda P: (np.maximum((np.hypot(P[:, 0], (P[:, 1] - .15) / .8) - 1.0), np.abs(P[:, 2] - .12) - .12) * .8, np.broadcast_to(hx(M['da'][1]), P.shape)), [-1.15, -.8, -.05], [1.15, 1.1, .32], .04, 'da_tang')
     def f(P): x, y, z = P.T; w = .56 - .025 * z; dinh = 2.12 - .75 * (x / .56) ** 2; d = np.maximum.reduce([np.abs(x) - w, np.abs(y) - .18, (z - dinh) * .7, -z]) - .03; r = np.hypot(x, z - 1.58); a = np.arctan2(z - 1.58, x); xo = (np.abs(((r / .085 - a / 6.283) % 1) - .5) < .17) & (r < .27); va = (np.abs(((z - .32) / .26) % 1 - .5) < .11) & (z > .34) & (z < 1.25) & (np.abs(x) < .36 - .08 * np.sin(np.floor((z - .32) / .26) * 5)); k = ((xo | va) & (y < 0)) * 1.; return d + .022 * k, hx(M['da'][0]) * (1 + .10 * nhieu(P, 4, 3))[:, None] * (1 - k[:, None]) + hx('#5cf0dc') * k[:, None]
-    dung(khop('bia', g, (0, .30, .22)), f, [-.70, -.28, -.05], [.70, .28, 2.2], .018, 'khac'); DIEM['sang'].append((g, (0, .1, 1.8), .8)); sang(g, (0, -.55, 1.4), 90, (.25, 1, .88), .2); [nga(g, (s * .92, -.05, .2), 1.5, -.35, .13, .05, s) for s in (-1, 1)]; [duoc(g, s * 1.18, -.72, .40, .62) for s in (-1, 1)]; hoa(g, [(-.35, -.78), (-.12, -.86), (.12, -.82), (.35, -.76), (.0, -1.0)], ('#ff9fc4', '#ffd45a', '#fff3dc'), .22, .10)
+    dung(khop('bia', g, (0, .30, .22)), f, [-.70, -.28, -.05], [.70, .28, 2.2], .018, 'khac'); DIEM['sang'].append((g, (0, .1, 1.8), .8)); sang(g, (0, -.55, 1.4), 30, (.25, 1, .88), .2); [nga(g, (s * .92, -.05, .2), 1.5, -.35, .13, .05, s) for s in (-1, 1)]; [duoc(g, s * 1.18, -.72, .40, .62) for s in (-1, 1)]; hoa(g, [(-.35, -.78), (-.12, -.86), (.12, -.82), (.35, -.76), (.0, -1.0)], ('#ff9fc4', '#ffd45a', '#fff3dc'), .22, .10)
 canh.LOAI['khac'] = (.7, .4, 14, 1, 0)
 NHA = {k: globals()[k] for k in ('nha_chinh', 'tuong', 'ruong', 'xuong_go', 'mo_da', 'mo_quang', 'trai_bo', 'trai_cung', 'trai_ky', 'benh_xa', 'kho', 'hoc_vien', 'nha_lien_minh', 'dai_tuong')}
 MOT_CO = {'nha_lien_minh', 'dai_tuong'}

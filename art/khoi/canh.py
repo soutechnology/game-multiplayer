@@ -27,6 +27,10 @@ def may(cao_do, tam, khung, xa=20):
 def nang(k=1.):
     """Bộ đèn chung cho mọi nhân vật: nắng ấm từ trên bên trái, viền sáng lạnh từ sau bên phải. Bóng ngắn và mềm."""
     den((-1, -.8, 2.35), 4.3 * k, (1, .88, .70), 14); den((1.25, 1, .7), 2.6 * k, (.55, .78, 1), 10).data.use_shadow = False
+def dem(k=1.):
+    """Đèn đêm cho quân, thú và tướng: trăng lạnh từ sau bên phải viền sáng dáng người, lửa ấm hắt từ trước bên trái. Bóng đổ cùng phía với bóng nhà."""
+    b = bpy.context.scene.world.node_tree.nodes['Background']; b.inputs[0].default_value = (.20, .32, .66, 1); b.inputs[1].default_value = .75
+    den((1.15, .30, 1.25), 4.8 * k, (.50, .70, 1), 3); den((-1, -1.25, .95), 3.3 * k, (1, .70, .42), 18).data.use_shadow = False
 def mat_nuoc(o=12):
     """Mặt nước vô hình: che phần chìm bên dưới, không nhận bóng."""
     bpy.ops.mesh.primitive_plane_add(size=o); p = bpy.context.object; m = bpy.data.materials.new('nuoc'); m.use_nodes = True; h = m.node_tree.nodes.new('ShaderNodeHoldout'); m.node_tree.links.new(h.outputs[0], m.node_tree.nodes['Material Output'].inputs[0]); p.data.materials.append(m); return p
@@ -34,7 +38,7 @@ def san(o=6):
     bpy.ops.mesh.primitive_plane_add(size=o); p = bpy.context.object; p.is_shadow_catcher = True; return p
 LOAI = {  # nhám, độ gồ, cỡ vân, kéo dài theo trục z, tán xạ dưới da
     'da': (.55, .06, 55, 1, .12), 'vai': (.9, .35, 70, 1, 0), 'dathu': (.78, .45, 26, 1, 0), 'go': (.7, .5, 30, .12, 0),
-    'xuong': (.42, .16, 18, .5, .06), 'vo': (.33, .14, 16, 1, .05), 'da_tang': (.82, .7, 14, 1, 0), 'mai': (.38, .3, 20, 1, 0), 'long': (.8, .1, 30, 1, 0), 'mat': (.12, 0, 1, 1, 0), 'lua': (.6, 0, 1, 1, 0)}
+    'xuong': (.42, .16, 18, .5, .06), 'vo': (.33, .14, 16, 1, .05), 'da_tang': (.82, .7, 14, 1, 0), 'mai': (.38, .3, 20, 1, 0), 'long': (.8, .1, 30, 1, 0), 'mat': (.12, 0, 1, 1, 0), 'lua': (.6, 0, 1, 1, 0), 'mat_lua': (.5, 0, 1, 1, 0)}
 def vat_lieu(loai, mau=None, anh=None):
     k = (loai, mau, anh and anh[0])
     if k in VL: return VL[k]
@@ -60,7 +64,7 @@ def vat_lieu(loai, mau=None, anh=None):
         rp = N('ShaderNodeMapRange'); rp.inputs[1].default_value = .3; rp.inputs[2].default_value = .7; rp.inputs[3].default_value = 1 - .32 * min(1, go * 1.6); rp.inputs[4].default_value = 1.08; Lk(nz.outputs[0], rp.inputs[0])
         ml = N('ShaderNodeMix'); ml.data_type = 'RGBA'; ml.blend_type = 'MULTIPLY'; ml.inputs[0].default_value = 1; Lk(goc, ml.inputs[6]); Lk(rp.outputs[0], ml.inputs[7]); goc = ml.outputs[2]
     Lk(goc, b.inputs['Base Color'])
-    if loai == 'lua': Lk(goc, b.inputs['Emission Color']); b.inputs['Emission Strength'].default_value = 1.1
+    if loai in ('lua', 'mat_lua'): Lk(goc, b.inputs['Emission Color']); b.inputs['Emission Strength'].default_value = 1.1 if loai == 'lua' else 3.
     aov = N('ShaderNodeOutputAOV'); aov.aov_name = 'phe'; Lk(mn, aov.inputs['Value'])  # mặt nạ màu phe, xuất cùng lượt với hình
     VL[k] = m; return m
 def khop(ten, cha=None, p=(0, 0, 0)):

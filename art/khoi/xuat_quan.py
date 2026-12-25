@@ -6,7 +6,7 @@ import canh
 from danh_sach import TAT_CA
 HUONG = {'n': 0, 'dn': 45, 'd': 90, 'db': 135, 'b': 180}; DONG_TAC = {'dung': 4, 'di': 8, 'danh': 8, 'guc': 6}; CAO_DO, SO_MAU = 38, 28
 def main(ma, ra, huong, boi=1.5, chi=None):
-    L = TAT_CA[ma]; o = int(L.o * boi); canh.moi(o, o, SO_MAU); q = L(); canh.nang(1.1); (canh.mat_nuoc if getattr(L, 'duoi_nuoc', False) else canh.san)(9); canh.may(CAO_DO, (0, 0, L.tam), L.khung); canh.bat_mat_na(); os.makedirs(ra, exist_ok=True)
+    L = TAT_CA[ma]; o = int(L.o * boi); canh.moi(o, o, SO_MAU); q = L(); canh.dem(); (canh.mat_nuoc if getattr(L, 'duoi_nuoc', False) else canh.san)(9); canh.may(CAO_DO, (0, 0, L.tam), L.khung); canh.bat_mat_na(); os.makedirs(ra, exist_ok=True)
     for h in huong:
         q.goc.rotation_euler = (0, 0, math.radians(HUONG[h]))
         for dt, n in DONG_TAC.items():
