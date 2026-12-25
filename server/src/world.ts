@@ -1,6 +1,6 @@
 import {
   BATTLE, BEAST_REWARD, CAMP_VISION, CHUNK, FACTIONS, FOG_CELL, GATHER, GENERAL_LEVEL, MAX_LEVEL, NAVY, ORIGIN, PEOPLE, POINTS, SCOUTS, SITES, STAMINA, START_RADIUS, START_REVEAL, TRAIT, Tile, UNIT_STATS,
-  ExploredMap, addSpecial, addTroops, armyVision, bestLeader, cargoCount, cargoRoom, groundAt, hasTrait, isFleet, leadSide, leaderBusy, orderOf, pathLength, regionAt, restLeaders, rewardWin, seenSoldiers, shareOf, shoreFleet, slowest, squadProblem, REGIONAL_TRAINING, REGION, battleSeconds, beastSeconds, beastSide, beastTroops, carryPoints, cellKey, countTroops, createMarch, fight, gameDay, gatherBonus, homeFaction, isHungry, marchAt, marchPace, newCamp, parseTroop, pay,
+  ExploredMap, addSpecial, addTroops, armyVision, bestLeader, cargoCount, cargoRoom, groundAt, hasTrait, isFleet, leadSide, leaderBusy, orderOf, pathLength, regionAt, restLeaders, rewardWin, seenSoldiers, shareOf, shoreFleet, slowest, squadProblem, REGIONAL_TRAINING, REGION, battleSeconds, beastSeconds, beastSide, beastTroops, carryPoints, cellKey, countTroops, createMarch, fight, gameDay, gatherBonus, homeFaction, isHungry, marchAt, marchPace, nearestFog, newCamp, parseTroop, pay,
   RELOCATE, FLAG, LOOT, MINE, RING, RINGS, DEED_LIMIT, applyCraftRules, campForce, campRow, campScale, craftRules, doneToday, earn, findRegion, marchBoost, marksOf, quirk, worldDay, dropShield, facePoint, newbieDays, ringAt, safeUntil, takeGems, takeLoot, DEFAULT_TUNING, applyTuning, readTuning, tuning, canPay, isWarLand, settle, tripMinutes, tripsToBag, wardCapacity, jobTroops,
   type Army, type BattleResult, type Chore, type CampState, type Cell, type Faction, type FogBlock, type General, type Lead, type Leader, type March, type Origin, type OtherEntity, type OwnUnit, type PlayerInfo, type Point,
   localEvent, natureDue, zoneOf,
@@ -38,6 +38,8 @@ const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
 const KEEP_REPORTS = 30;
 const DOCK_REVEAL = 14;
+/** Dò tiếp: đi sâu thêm deeper ô vào mây, và cách chỗ trinh sát khác đang tới ít nhất apart ô. */
+const EXPLORE = { deeper: 50, apart: 60 } as const;
 /** Giao việc: tìm chỗ trong reach ô quanh trại, chỉ đánh bầy thú mà còn đứng được từ stand phần quân, và nghỉ khi đạo còn dưới leastCrew phần lúc đầu. */
 const CHORE = { reach: 90, stand: 0.8, leastCrew: 0.5, tries: 6 } as const;
 
@@ -504,6 +506,24 @@ export class World {
         this.requireRange(at, x, y);
         unit.march = createMarch([at, [x + 0.5, y + 0.5]], UNIT_STATS.scout.speed * marchPace(this.pace), draft.now);
       }
+    });
+  }
+
+  /** Bay tới phần mây gần nhất rồi đi sâu thêm một đoạn, để mỗi lần bấm mở được một vệt dài. Chỗ trinh sát khác đang tới thì để trinh sát đó dò. */
+  explore(playerId: string, commandId: string, unitId: string): Promise<void> {
+    return this.command(playerId, commandId, (draft, player) => {
+      const unit = this.draftUnit(draft, player, unitId);
+      if (unit.army) throw new CommandError("Chỉ trinh sát mới đi dò mây được.");
+      const at: Point = [unit.x, unit.y];
+      const taken = [...player.units.values()].flatMap((u) => (u.id !== unitId && u.kind === "scout" && u.march ? [u.march.path.at(-1)!] : []));
+      const known = (cx: number, cy: number) => player.explored.hasCell(cx, cy) || taken.some(([x, y]) => Math.hypot((cx + 0.5) * FOG_CELL - x, (cy + 0.5) * FOG_CELL - y) < EXPLORE.apart);
+      const near = nearestFog(at, START_RADIUS, known);
+      if (!near) throw new CommandError("Không còn chỗ mây nào để dò.");
+      const share = 1 + EXPLORE.deeper / Math.max(1, Math.hypot(near[0] - at[0], near[1] - at[1]));
+      const deep: Point = [at[0] + (near[0] - at[0]) * share, at[1] + (near[1] - at[1]) * share];
+      const goal = Math.hypot(...deep) < START_RADIUS && !known(Math.floor(deep[0] / FOG_CELL), Math.floor(deep[1] / FOG_CELL)) ? deep : near;
+      this.requireRange(at, ...goal);
+      unit.march = createMarch([at, goal], UNIT_STATS.scout.speed * marchPace(this.pace), draft.now);
     });
   }
 

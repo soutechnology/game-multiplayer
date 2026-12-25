@@ -31,7 +31,7 @@ export class Device {
   readonly log: ServerMessage[] = [];
   readonly units = new Map<string, OwnUnit>();
   readonly sites = new Map<string, Site>();
-  private readonly cells = new Map<string, Buffer>();
+  readonly cells = new Map<string, Buffer>();
   camp!: CampState;
   closeCode = 0;
   private readonly waiting = new Set<() => void>();

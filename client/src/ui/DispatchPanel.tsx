@@ -6,10 +6,11 @@ import {
   type CampState, type General, type Ground, type Lead, type PlayerInfo, type Site, type Troops,
 } from "@game/shared";
 import { BranchIcon, troopName } from "./BuildingPanel.tsx";
+import { foeName } from "./ReportPanel.tsx";
 import { LeadPicker } from "./LeadersPanel.tsx";
 import { BoostContext, Icon, Sheet, Slider, duration, num, type Run } from "./common.tsx";
 
-interface Props { camp: CampState; player: PlayerInfo; x: number; y: number; site: Site | null; title: string | null; raid: string | null; siege: { id: string; face: number } | null; warning: string | null; tile: number | undefined; fleet: boolean; dock: { x: number; y: number } | null; busy: readonly General[]; now: number; pace: number; run: Run; onClose: () => void; onTrain: () => void }
+interface Props { camp: CampState; player: PlayerInfo; x: number; y: number; site: Site | null; foodCut: number; title: string | null; raid: string | null; siege: { id: string; face: number } | null; warning: string | null; tile: number | undefined; fleet: boolean; dock: { x: number; y: number } | null; busy: readonly General[]; now: number; pace: number; run: Run; onClose: () => void; onTrain: () => void }
 
 /** Đội hình gợi ý: loại quân hợp nhất với đối thủ và địa hình đi trước, tối đa ba loại. */
 function suggest(camp: CampState, site: Site | null, ground: Ground | undefined, fits: (key: string) => boolean): Troops {
@@ -26,7 +27,7 @@ function suggest(camp: CampState, site: Site | null, ground: Ground | undefined,
   return out;
 }
 
-export function DispatchPanel({ camp, player, x, y, site, title: mission, raid, siege, warning, tile, fleet, dock, busy: away, now, pace, run, onClose, onTrain }: Props) {
+export function DispatchPanel({ camp, player, x, y, site, foodCut, title: mission, raid, siege, warning, tile, fleet, dock, busy: away, now, pace, run, onClose, onTrain }: Props) {
   const ground = groundAt(tile, x, y);
   /** Ném lao vào bờ thì chỉ Bè Lao có ích. */
   const shelling = fleet && raid !== null && tile !== Tile.Water;
@@ -49,7 +50,14 @@ export function DispatchPanel({ camp, player, x, y, site, title: mission, raid, 
   const tired = site?.kind === "beast" && camp.stamina < STAMINA.perFight;
 
   const boost = useContext(BoostContext);
-  const title = mission ?? (site?.kind === "beast" ? `Đánh ${BEAST[site.beast].name} cấp ${site.level}` : site?.kind === "node" && site.mine?.sea ? "Đánh cá" : site?.kind === "node" ? `Thu thập ${RESOURCE_NAME[site.resource].toLowerCase()}` : fleet ? "Cho thuyền ra khơi" : "Đóng quân");
+  const title = mission ?? (site?.kind === "beast" ? `Đánh ${foeName(site)} cấp ${site.level}` : site?.kind === "node" && site.mine?.sea ? "Đánh cá" : site?.kind === "node" ? `Thu thập ${RESOURCE_NAME[site.resource].toLowerCase()}` : fleet ? "Cho thuyền ra khơi" : "Đóng quân");
+  /** Bãi và bầy thú thường ở vùng nhà thì giao việc được, đạo tự đi tiếp tới hết phần có ích của ngày. */
+  const canChore = (site?.kind === "node" ? !site.mine : site?.kind === "beast" && !site.bandit) && !isWarLand(x, y) && homeFaction(x, y) === player.faction;
+  const send = async (chore: boolean) => {
+    setBusy(true);
+    if (await run({ t: "dispatch", troops: picked, x, y, ...(raid && { raid }), ...(siege && { siege }), ...(leaders && { leaders }), ...(chore && { chore }) })) onClose();
+    else setBusy(false);
+  };
   let outlook: { text: string; tone: string } | null = null;
   if (site?.kind === "beast" && count) {
     const result = fight({ troops: picked, hungry: isHungry(camp), ...campForce(camp), ...(lead && { lead }) }, beastSide(site.beast, site.level), ground);
@@ -65,7 +73,7 @@ export function DispatchPanel({ camp, player, x, y, site, title: mission, raid, 
     const ring = site.mine ? ringAt(x, y) : null;
     haul = {
       gems: ring ? Math.floor(RING[ring].gems * (points / trip) * share + 1e-6) : 0,
-      amount: (points * share * gatherBonus(camp, player.origin, ring ? null : homeFaction(x, y), site.resource) * (ring ? RING[ring].trip : 1) * (site.mine?.sea ? 1 + NAVY.fishing * shareOf(picked, "thuyen_khoet") : 1)) / POINTS[site.resource],
+      amount: (points * share * gatherBonus(camp, player.origin, ring ? null : homeFaction(x, y), site.resource) * (site.resource === "luong" ? 1 - foodCut : 1) * (ring ? RING[ring].trip : 1) * (site.mine?.sea ? 1 + NAVY.fishing * shareOf(picked, "thuyen_khoet") : 1)) / POINTS[site.resource],
       seconds: ((points / trip) * tripMinutes(campScale(camp)) * 60) / pace / (1 + boost("khai_thac", site)) };
   }
 
@@ -89,16 +97,17 @@ export function DispatchPanel({ camp, player, x, y, site, title: mission, raid, 
           <p className="gain"><span>Đi tới nơi</span><span>khoảng {duration(travel)}</span></p>
           {ground && <p className="gain"><span>Đất ở đây</span><span>{GROUND_NAME[ground]}</span></p>}
           {haul && <p className="gain"><span>Mang về</span><span>{num(haul.amount)} {RESOURCE_NAME[site!.kind === "node" ? site!.resource : "go"].toLowerCase()}{haul.gems > 0 && ` và ${haul.gems} Ngọc Triều`}, nhặt trong {duration(haul.seconds)}</span></p>}
+          {haul && foodCut > 0 && site?.kind === "node" && site.resource === "luong" && <p className="warn">Vùng này đang thiếu lương nên hái được ít hơn {Math.round(foodCut * 100)}%.</p>}
           {site?.kind === "beast" && <p className="gain"><span>Sức bền</span><span>tốn {STAMINA.perFight}, đang có {num(camp.stamina)}</span></p>}
           {outlook && <p className={`outlook ${outlook.tone}`}>{outlook.text}</p>}
           {warning && <p className="warn">{warning}</p>}
           {problem && <p className="warn">{problem}</p>}
           {tired && <p className="warn">Chưa đủ sức bền. Sức bền tự hồi {num(STAMINA.perHour * pace)} mỗi giờ.</p>}
-          <button className="primary" disabled={count === 0 || problem !== null || tired || busy} onClick={async () => {
-            setBusy(true);
-            if (await run({ t: "dispatch", troops: picked, x, y, ...(raid && { raid }), ...(siege && { siege }), ...(leaders && { leaders }) })) onClose();
-            else setBusy(false);
-          }}><Icon name="hanh_quan" />Xuất phát</button>
+          <button className="primary" disabled={count === 0 || problem !== null || tired || busy} onClick={() => void send(false)}><Icon name="hanh_quan" />{canChore ? "Đi một chuyến" : "Xuất phát"}</button>
+          {canChore && <>
+            <button disabled={count === 0 || problem !== null || tired || busy} onClick={() => void send(true)}><Icon name="thoi_gian" />Giao việc cả ngày</button>
+            <p className="muted">{site?.kind === "beast" ? "Đạo tự săn hết bầy này tới bầy khác vừa sức quanh trại, tới khi hết sức bền." : `Đạo tự đi lấy ${RESOURCE_NAME[site!.kind === "node" ? site!.resource : "go"].toLowerCase()} hết chuyến này tới chuyến khác, tới khi đủ phần có ích của hôm nay.`} Xong thì tự về nghỉ.</p>
+          </>}
         </>
       )}
     </Sheet>

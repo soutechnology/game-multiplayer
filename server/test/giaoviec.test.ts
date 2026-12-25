@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { STAMINA, gameDay, campRow, walkableFrom, type Report, type Site } from "@game/shared";
+import { FOG_CELL, STAMINA, gameDay, campRow, walkableFrom, type Report, type Site } from "@game/shared";
 import { Device, clearFog, crowd, login, openGround, reboot, sql } from "./device.ts";
 
 const PACE = 400;
@@ -63,5 +63,19 @@ describe("giao việc", () => {
     const again = await login("Thôi Việc");
     const { x, y } = await openGround();
     expect(await again.command({ t: "dispatch", troops: TROOPS, x, y, chore: true })).toMatch(/vùng nhà/);
+  }, 60_000);
+});
+
+describe("dò tiếp", () => {
+  it("trinh sát tự bay tới phần mây gần nhất, hai trinh sát không dò trùng chỗ", async () => {
+    const device = await ready("Dò Mây");
+    const scouts = [...device.units.values()].filter((u) => u.kind === "scout");
+    for (const { id } of scouts) expect(await device.command({ t: "explore", unitId: id })).toBeNull();
+    const goals = scouts.map(({ id }) => device.units.get(id)!.march!.path.at(-1)!);
+    for (const [x, y] of goals) expect(device.cells.has(`${Math.floor(x / FOG_CELL)},${Math.floor(y / FOG_CELL)}`)).toBe(false);
+    expect(Math.hypot(goals[0]![0] - goals[1]![0], goals[0]![1] - goals[1]![1])).toBeGreaterThan(20);
+    const site = nearest(device, (s) => s.kind === "node");
+    await device.command({ t: "dispatch", troops: TROOPS, x: site.x, y: site.y });
+    expect(await device.command({ t: "explore", unitId: army(device)!.id })).toBe("Chỉ trinh sát mới đi dò mây được.");
   }, 60_000);
 });

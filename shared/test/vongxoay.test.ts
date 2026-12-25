@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { FOG_CELL, nearestFog } from "../src/index.ts";
 import {
   DEED, FACTIONS, HOME_SCHEDULE, NEIGHBORS, REGIONS, SETTINGS, SPIRAL_REGIONS, SPRING, aidBlocked, aidPrice, bandBlocked, demobOffer, eventOf, foodCut, gaugeHit, herdAt, housing, isShort, localEvent,
   newCamp, plague, ratesPerHour, regionAt, regionCenter, settle, sickCount, toneOf, turnDay, upgradePrice, welcomeBand,
@@ -212,4 +213,18 @@ describe("giúp vùng và đoàn chạy đói", () => {
     expect(DEED.bao_tin).toMatchObject({ craft: "do_duong", points: 10 });
   });
 
+});
+
+describe("đi tới chỗ mây", () => {
+  it("tìm mây gần chỗ đứng nhất", () => {
+    const known = (cx: number, cy: number) => Math.abs(cx) <= 2 && cy >= -3 && cy <= 9;
+    const spot = nearestFog([5, 5], 700, known)!;
+    expect(known(Math.floor(spot[0] / FOG_CELL), Math.floor(spot[1] / FOG_CELL))).toBe(false);
+    expect(Math.hypot(spot[0] - 5, spot[1] - 5)).toBeLessThanOrEqual(3 * FOG_CELL);
+  });
+  it("mở hết mây rồi thì thôi", () => expect(nearestFog([0, 0], 700, () => true)).toBeNull());
+  it("không đi ra ngoài bản đồ", () => {
+    const [x, y] = nearestFog([0, -695], 700, (_, cy) => cy > -70)!;
+    expect(Math.hypot(x, y)).toBeLessThan(700);
+  });
 });

@@ -46,6 +46,8 @@ export const ClientMessage = z.discriminatedUnion("t", [
   /** id do client tạo: gửi lại cùng id thì máy chủ trả kết quả cũ, không chạy lệnh lần hai. */
   z.object({ t: z.literal("march"), id, unitId: id, x: tile, y: tile, raid: id.optional(), siege }),
   z.object({ t: z.literal("stop"), id, unitId: id }),
+  /** Trinh sát tự bay tới phần mây gần nhất. */
+  z.object({ t: z.literal("explore"), id, unitId: id }),
   /** Cho một đạo quân mới rời trại. Chỗ đến có bầy thú thì đánh, có bãi thì thu thập, có cờ thì giữ hoặc hạ, không có gì thì đóng quân. raid: đánh đạo quân này của người khác. chore: giao việc, đạo tự đi tiếp tới khi hết phần có ích của ngày. */
   z.object({ t: z.literal("dispatch"), id, troops, leaders, x: tile, y: tile, raid: id.optional(), siege, chore: z.boolean().optional() }),
   z.object({ t: z.literal("recall"), id, unitId: id }),
