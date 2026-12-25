@@ -27,8 +27,20 @@ function clearOfClouds(tileAt: TileAt, x: number, y: number): boolean {
   return [[3, 0], [-3, 0], [0, 3], [0, -3], [3, -3], [-3, -3]].every(([dx, dy]) => tileAt(x + dx!, y + dy!) !== undefined);
 }
 
-export function createDecor(cx: number, cy: number, tileAt: TileAt, textures: Record<string, Texture>, isBlocked: (x: number, y: number) => boolean): Sprite[] {
-  const sprites: Sprite[] = [];
+/** Những thứ đung đưa theo gió, và biên độ. Đá và núi thì đứng yên. */
+const SWAY: readonly (readonly [prefix: string, amount: number])[] = [["cay_", 0.03], ["bui_", 0.022], ["co_", 0.09], ["ben_1", 0.07], ["ron_1", 0.03], ["ron_3", 0.03], ["day_1", 0.03]];
+
+export interface Decor {
+  sprites: Sprite[];
+  /** Ánh sáng của san hô và tinh thể, vẽ cộng thêm lên trên. */
+  lights: { sprite: Sprite; phase: number }[];
+  swaying: { sprite: Sprite; phase: number; amount: number }[];
+}
+export const noDecor = (): Decor => ({ sprites: [], lights: [], swaying: [] });
+
+/** textures: hình ban đêm. glows: riêng phần tự phát sáng của các hình đó, cùng tên. */
+export function createDecor(cx: number, cy: number, tileAt: TileAt, textures: Record<string, Texture>, glows: Record<string, Texture>, isBlocked: (x: number, y: number) => boolean): Decor {
+  const { sprites, lights, swaying } = noDecor();
   const add = (name: string, x: number, y: number, scale: number) => {
     const sprite = new Sprite(textures[name]);
     sprite.position.set(x * TILE_W, y * TILE_H);
@@ -36,6 +48,15 @@ export function createDecor(cx: number, cy: number, tileAt: TileAt, textures: Re
     sprite.scale.set(random(Math.floor(x), Math.floor(y), 11) > 0.5 ? -scale : scale, scale);
     sprite.zIndex = sprite.y;
     sprites.push(sprite);
+    // Gió thổi từ trái sang, nên cây bên phải nghiêng muộn hơn cây bên trái một chút.
+    const phase = -x * 0.22 + y * 0.09 + random(Math.floor(x), Math.floor(y), 12) * 1.2;
+    const sway = SWAY.find(([prefix]) => name.startsWith(prefix));
+    if (sway) swaying.push({ sprite, phase, amount: sway[1] });
+    const glow = glows[name];
+    if (!glow) return;
+    const light = new Sprite({ texture: glow, blendMode: "add", x: sprite.x, y: sprite.y });
+    light.scale.copyFrom(sprite.scale);
+    lights.push({ sprite: light, phase });
   };
   for (let y = cy * CHUNK; y < (cy + 1) * CHUNK; y++) {
     for (let x = cx * CHUNK; x < (cx + 1) * CHUNK; x++) {
@@ -46,8 +67,8 @@ export function createDecor(cx: number, cy: number, tileAt: TileAt, textures: Re
         const row = Math.floor(y / 4);
         if (y % 4 === 0 && (x + (row % 2) * 3) % 6 === 0 && clearOfClouds(tileAt, x, y)) {
           const inner = [[4, 0], [-4, 0], [0, 4], [0, -4]].every(([dx, dy]) => tileAt(x + dx!, y + dy!) === Tile.Mountain);
-          const size = (inner ? 1.25 : 0.85) + random(x, y, 9) * 0.45;
-          add(random(Math.floor(x / 40), Math.floor(y / 40), 8) > 0.5 ? "nui_da" : "nui_dat", x + random(x, y, 6) * 3, y + 0.5 + random(x, y, 7) * 2, size);
+          const size = (inner ? 1.05 : 0.72) + random(x, y, 9) * 0.36;
+          add(`${random(Math.floor(x / 40), Math.floor(y / 40), 8) > 0.5 ? "nui_da" : "nui_dat"}${random(x, y, 10) > 0.5 ? "_2" : ""}`, x + random(x, y, 6) * 3, y + 0.5 + random(x, y, 7) * 2, size);
         }
         continue;
       }
@@ -59,7 +80,13 @@ export function createDecor(cx: number, cy: number, tileAt: TileAt, textures: Re
       }
     }
   }
-  return sprites;
+  return { sprites, lights, swaying };
+}
+
+/** Gió: một nhịp chậm cả rừng cùng nghiêng và một nhịp nhanh nhỏ riêng từng cây. */
+export function swayDecor({ swaying, lights }: Decor, seconds: number): void {
+  for (const { sprite, phase, amount } of swaying) sprite.skew.x = (Math.sin(seconds * 0.9 + phase) + Math.sin(seconds * 2.3 + phase * 3.1) * 0.35) * amount;
+  for (const { sprite, phase } of lights) sprite.alpha = 0.75 + Math.sin(seconds * 1.1 + phase * 2) * 0.25;
 }
 
 export function destroyAll(layer: Container, sprites: readonly Sprite[]): void {

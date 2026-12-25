@@ -218,6 +218,12 @@ export class Actor extends Container {
     });
   }
 
+  /** Cả đội, không phải một trinh sát đi lẻ. */
+  get squad(): boolean { return this.look.squad; }
+
+  /** Chữ đi theo quân, bản đồ vẽ lên trên cây và ánh lửa. */
+  get captions(): Container[] { return [this.text, this.loss, this.cry]; }
+
   /** Đang bước đi, để bản đồ thả bụi dưới chân. */
   get marching(): boolean { return this.action === "di"; }
 

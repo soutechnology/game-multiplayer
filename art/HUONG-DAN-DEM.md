@@ -35,6 +35,9 @@ Chỗ nhuộm màu phe tô bằng màu `'phe'`: máy xuất riêng `<tên>_mau.p
 | `binh_chung.py`, `quan_vung.py`, `thuyen.py` | từng loại quân và động tác |
 | `tuong_dem.py` | mẫu tướng: lông thật, mặt nạ, áo choàng, rìu, nền đêm |
 | `cong_trinh_dem.py`, `xuat_dem.py` | công trình và cảnh vật ban đêm, chụp ba lớp |
+| `nen_dem.py` | nền đất đêm lát liền mạch và mặt sóng: `assets/nen/nen_dem_*`, `song_dem` |
+| `ban_do_dem.py` | núi, mỏ, bến, cá, trại `thanh_<phe>_1` và thành `thanh_<phe>_2` của bản đồ đêm |
+| `goi_ban_do.py` | gói bản đồ đêm: hình, lớp ánh lửa, chỗ có lửa khói cờ |
 | `goi_dem.py` | gói nhà, cảnh trại, cảnh bản đồ vào `assets` |
 | `xem_thu.py` | ghép hình nháp lên nền đất đêm để soi |
 
@@ -54,7 +57,8 @@ Chỗ nhuộm màu phe tô bằng màu `'phe'`: máy xuất riêng `<tên>_mau.p
     python xuat_quan.py sao_vot /tmp/q n,dn,d,db,b              # chụp thật
     python dong_goi.py /tmp/q ../../assets/quan_khoi sao_vot   # gói vào game
     MAU=12 python xuat_dem.py /tmp/c nui_da nha_chinh:2         # cảnh vật, nhà
-    python goi_dem.py ban_do /tmp/c ../../assets /tmp/nha       # gói cảnh bản đồ
+    python nen_dem.py ../../assets/nen                          # nền đất bản đồ
+    python goi_ban_do.py /tmp/c ../../assets                    # gói cảnh bản đồ (thay cho goi_dem.py ban_do)
     python bieu_tuong.py /tmp/i luong go                        # biểu tượng
     python xem_thu.py /tmp/xem.png 360 '/tmp/q/*'
 

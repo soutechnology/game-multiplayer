@@ -26,8 +26,11 @@ def chan_dung(ra, ma): L = bo(ma)[0]; g, c = canh_(L, 640, 32); g.dat(R=b.quay(z
 def goi(vao, ra, cac_ma):
     from PIL import Image
     import danh_sach, dong_goi; danh_sach.TAT_CA.update({**QUAI, **TRUM, **NHOM})
-    for L in NHOM.values(): L.co_mau = False
-    for L in TRUM.values(): L.co_mau = False
+    for L in (*QUAI.values(), *TRUM.values(), *NHOM.values()): L.co_mau = False
+    bong = dong_goi.lam_bong
+    def gon_bong(a):  # bỏ rìa bóng gần như trong suốt cho tấm hình gọn
+        a = bong(a); a.putalpha(a.getchannel('A').point(lambda v: v if v > 12 else 0)); return a
+    dong_goi.lam_bong = gon_bong
     for ma in cac_ma:
         dong_goi.HUONG, dong_goi.DONG_TAC = bo(ma)[1:3]; dong_goi.goi(vao, f'{ra}/quan_khoi', ma); f = f'{vao}/{ma}_chan_dung.png'
         if os.path.exists(f): a = Image.open(f); m = a.getchannel('A').point(lambda v: 255 * (v > 190)).getbbox(); a = a.crop(m); a.thumbnail((400, 400), 3); a.save(f'{ra}/hinh/{ma}.webp', quality=90, method=6)

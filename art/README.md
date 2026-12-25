@@ -4,6 +4,8 @@ Hình ảnh tự vẽ hoàn toàn bằng mã cho game chiến thuật nhiều ng
 
 Mọi đường dẫn dưới đây tính từ thư mục gốc của kho.
 
+Phong cách hiện nay là đêm lửa trại, nhân vật vạm vỡ. Cách vẽ, bảng màu, góc máy và lệnh chụp hình: [HUONG-DAN-DEM.md](HUONG-DAN-DEM.md).
+
 ## Dùng trong game
 
 | Thư mục | Nội dung |
@@ -12,10 +14,12 @@ Mọi đường dẫn dưới đây tính từ thư mục gốc của kho.
 | `assets/quan_khoi/` | Quân có chiều sâu, kèm hoạt cảnh. Mỗi binh chủng một gói, xem mục riêng bên dưới |
 | `assets/nen/` | 10 nền 512px, lặp liền mạch |
 | `assets/tuong/` | Chân dung 11 tướng, 512px. Ghép từ `tuong_khoi/` bằng `ghep_tuong.py` |
+| `assets/cong_trinh/` | Công trình trong trại, mỗi nhà ba lớp: hình, `_mau` để nhuộm phe, `_den` là ánh lửa cộng thêm. `cong_trinh.json` ghi chỗ có lửa, khói, cờ |
+| `assets/canh/` | `trai@2x` cây cỏ và cờ bay trong trại, `ban_do@2x` cảnh vật bản đồ |
 | `assets/tuong_khoi/` | Chân dung tướng dựng khối, nền trong suốt |
-| `assets/ui/` | Khung, nút, thanh tiến trình dạng `@2x.webp`. Độ rộng viền 9 mảnh ghi trong `danh-muc.json`, cắt trên ảnh 2x thì nhân đôi |
-| `assets/hieu_ung/` | 4 hiệu ứng `trieu`, `chem`, `hoi_phuc`, `nang_cap`: 12 khung 192px, 12 khung mỗi giây |
-| `assets/am_thanh/` | 8 âm thanh MP3 |
+| `assets/ui/` | Khung, nút, thanh tiến trình dạng `@2x.webp`, dựng bằng `art/khoi/khung_dem.py`. Độ rộng viền 9 mảnh ghi trong `danh-muc.json`, cắt trên ảnh 2x thì nhân đôi |
+| `assets/hieu_ung/` | 5 hiệu ứng `trieu`, `chem`, `hoi_phuc`, `nang_cap`, `no`: 12 khung, 12 khung mỗi giây. `hat@2x`: lửa, khói và các hạt nhỏ. Lửa, khói, cú nổ là khối khí dựng bằng `lua_that.py`, gói bằng `hat.py` |
+| `assets/am_thanh/` | Âm thanh và nhạc MP3, tổng hợp bằng `art/am_thanh/lam_nhac.py` |
 | `assets/svg/` | Bản vector của từng hình phẳng |
 | `assets/danh-muc.json` | Mã, tên tiếng Việt, nhóm, gói và kích thước của mọi hình phẳng |
 
