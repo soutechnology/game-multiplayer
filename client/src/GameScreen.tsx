@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
   BEAST, BEAST_LEVELS, BRANCH, BRANCHES, FACTION_NAME, HOME_LAND, PEOPLE, POINTS, RESOURCES, RESOURCE_NAME, STAMINA,
-  NEW_BUILDING, BUILDINGS, atMaxSize, campPower, canPay, countTroops, currentQuest, foodHoursLeft, freeBuilders, helpsLeft, homeFaction, isPassable, isStanding, nextDemob, questDone, questProgress, ratesPerHour, statsOf, tuning, upgradeBlocked, walkableFrom, worldDay,
+  NEW_BUILDING, BUILDINGS, atMaxSize, campPower, canPay, countTroops, currentQuest, foodHoursLeft, freeBuilders, helpsLeft, homeFaction, isPassable, marksOf, isStanding, nextDemob, questDone, questProgress, ratesPerHour, statsOf, tuning, upgradeBlocked, walkableFrom, worldDay,
   NAVY, RING, SHIPS, Tile, cargoCount, cargoRoom, isFleet, isShip, parseTroop, regionAt, campRow, facePoint, isWarLand, ringAt, safeUntil,
   type AllyState, type BattleView, type Building, type CampState, type Channel, type FlagView, type General, type OtherEntity, type OwnUnit, type PlayerInfo, type Quest, type Resource, type SiegeView, type Site, type TributeView,
 } from "@game/shared";
@@ -20,7 +20,7 @@ import { BoostContext, FactionContext, CloseButton, GatherContext, Icon, LoreCon
 import { DispatchPanel } from "./ui/DispatchPanel.tsx";
 import { DockPanel } from "./ui/DockPanel.tsx";
 import { LeadersPanel } from "./ui/LeadersPanel.tsx";
-import { NatureBanner, NaturePanel, Weather, natureHeadline, natureIcon, natureText } from "./ui/NaturePanel.tsx";
+import { NatureBanner, NaturePanel, Weather, stormNow, natureHeadline, natureIcon, natureText } from "./ui/NaturePanel.tsx";
 import { QuestPanel } from "./ui/QuestPanel.tsx";
 import { RankPanel } from "./ui/RankPanel.tsx";
 import { TradePanel, tradeCalls } from "./ui/TradePanel.tsx";
@@ -74,6 +74,8 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
   const { unread, markRead } = useRead(player.id, chat);
   const host = useRef<HTMLDivElement>(null);
   const map = useRef<MapView | null>(null);
+  /** Cùng một bản đồ, giữ thêm ở đây để màn trại vẽ lại ngay khi bản đồ dựng xong. */
+  const [stage, setStage] = useState<MapView | null>(null);
   const screen = useRef<HTMLDivElement>(null);
   const overlay = useRef<EffectOverlay | null>(null);
   const events = useRef(new GameEvents());
@@ -90,6 +92,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
       onMove: () => {},
     });
     map.current = next;
+    setStage(next);
     next.mount(host.current!).catch((error) => { console.error(error); setMapError(true); });
     return () => { map.current = null; next.destroy(); };
   }, [client]);
@@ -100,6 +103,18 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
     return () => { overlay.current = null; next.destroy(); };
   }, []);
   useEffect(() => map.current?.setActive(view === "map"), [view, client]);
+  const fighting = view === "map" && units.some(({ army }) => (army?.task.kind === "fight" || army?.task.kind === "duel") && army.task.battle && army.task.until !== null && army.task.until > now);
+  const raining = stormNow(nature, player, now);
+  useEffect(() => {
+    audio.scene([fighting ? "nhac_tran" : view === "map" ? "nhac_ban_do" : "nhac_trai", raining ? "mt_mua" : view === "map" ? "mt_bien" : "mt_rung"]);
+  }, [view, fighting, raining]);
+  useEffect(() => () => audio.scene([]), []);
+  const panelKind = opened?.kind;
+  const hadPanel = useRef(false);
+  useEffect(() => {
+    if (panelKind || hadPanel.current) audio.play(panelKind ? "mo" : "dong");
+    hadPanel.current = panelKind !== undefined;
+  }, [panelKind]);
   /** Ở trại thì phát ngay trên ngôi nhà, ở bản đồ thì phát trên trại của mình. Đang mở cửa sổ khác che nhà thì chỉ có tiếng. */
   const showEffect = (name: Effect, building: Building) => {
     if (view === "map") return map.current?.playAtCamp(name);
@@ -150,6 +165,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
   const latest = reports[0];
   useEffect(() => {
     if (!latest || latest.id === seenReport || client.now() - latest.at > 10_000) return;
+    if (latest.kind === "battle" || latest.kind === "duel") audio.play(latest.won ? "thang" : "thua");
     if (latest.kind === "battle") setNotice(`${latest.won ? "Thắng" : "Thua"} ${BEAST[latest.beast].name} cấp ${latest.level}. ${num(countTroops(latest.fallen))} lính bị thương.`);
     else if (latest.kind === "gather") setNotice(`Đạo quân mang về ${num(latest.amount)} ${RESOURCE_NAME[latest.resource].toLowerCase()}${latest.gems ? ` và ${latest.gems} Ngọc Triều` : ""}.`);
     else if (latest.kind === "duel") setNotice(`${latest.won ? "Thắng" : "Thua"} quân của ${latest.foe.name}. ${num(countTroops(latest.fallen))} lính bị thương.`);
@@ -161,9 +177,19 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
   const told = news[0];
   useEffect(() => { if (told && told.kind !== "alarm" && told.kind !== "burning") setNotice(newsText(told)); }, [told]);
 
+  const attacked = sieges.some((s) => s.owner.id === player.id);
+  useEffect(() => { if (attacked) audio.play("coi"); }, [attacked]);
+  const heard = useRef(chat.at(-1)?.id);
+  useEffect(() => {
+    const said = chat.at(-1);
+    if (said && said.id !== heard.current && said.from !== player.id && client.now() - said.at < 10_000) audio.play("tin_nhan");
+    heard.current = said?.id;
+  }, [chat, player.id, client]);
   const run = useCallback<Run>(async (order) => {
     const error = await client.order(order);
-    if (error) setNotice(error);
+    if (error) { audio.play("loi"); setNotice(error); }
+    else if (order.t === "march") audio.play(client.getSnapshot().units.find((u) => u.id === order.unitId)?.army ? "len_duong" : "tham_do");
+    else if (order.t === "dispatch") audio.play("len_duong");
     return error === null;
   }, [client]);
   const closePanel = useCallback(() => setPanel(null), []);
@@ -267,35 +293,35 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
     <div ref={screen} className="game">
       <div ref={host} className="map" />
       {mapError && view === "map" && <div className="loading">Máy này không vẽ được bản đồ. Bạn thử cập nhật trình duyệt nhé.</div>}
-      {view === "camp" && <CampScreen camp={camp} faction={player.faction} origin={player.origin} now={now} day={day} run={run} placing={placing} onPlaced={() => setPlacing(null)} onBuildMenu={() => setPanel({ kind: "buildMenu" })} onOpen={(building) => setPanel({ kind: "building", building })} />}
+      {view === "camp" && <CampScreen camp={camp} faction={player.faction} origin={player.origin} now={now} day={day} run={run} placing={placing} onPlaced={() => setPlacing(null)} onBuildMenu={() => setPanel({ kind: "buildMenu" })} onOpen={(building) => setPanel({ kind: "building", building })} stage={stage} flat={mapError} />}
 
       <Weather nature={nature} player={player} now={now} />
 
       <header className="top">
         <div className="top-row">
-          <div className={`who ${player.faction}`}>
-            <img src={`/tuong/${player.leader}.png`} alt="" />
-            <div><strong>{player.name}</strong><span>{FACTION_NAME[player.faction]} · lực chiến {num(power)}</span></div>
-          </div>
-          <div className={`link-state ${status}`} role="status">
-            {status === "online" ? `${devices > 1 ? `${devices} thiết bị` : "Đã kết nối"} · bản ${__VERSION__}` : "Đang nối lại"}
-          </div>
-          <button className="gear" onClick={() => setPanel({ kind: "settings" })} aria-label="Cài đặt"><Icon name="cai_dat" size={34} /></button>
+          <button className={`who ${player.faction}`} onClick={() => setPanel({ kind: "building", building: "nha_chinh" })} aria-label={`${player.name}, phe ${FACTION_NAME[player.faction]}, Bậc Trại ${marksOf(camp)}, lực chiến ${num(power)}`}>
+            <span className="face"><img src={`/tuong/${player.leader}.png`} alt="" /><b>{marksOf(camp)}</b></span>
+            <span className="about"><strong>{player.name}</strong><span><Icon name="tan_cong" size={18} />{num(power)}</span></span>
+          </button>
+          <ul className="resources">
+            {RESOURCES.map((r) => {
+              const rate = income[r] - (r === "luong" ? eaten : 0);
+              return (
+                <li key={r} className="main">
+                  <button className="res" onClick={() => setNotice(`${RESOURCE_NAME[r]}: đang có ${num(camp.resources[r])}, mỗi giờ ${rate < 0 ? "hụt" : "thêm"} ${num(Math.abs(rate))}.`)} aria-label={`${RESOURCE_NAME[r]} ${num(camp.resources[r])}`}>
+                    <Icon key={reward?.bag[r] ? reward.id : 0} name={r} size={32} /><b className={rate < 0 ? "minus" : ""}>{brief(camp.resources[r])}</b>
+                  </button>
+                  <Gained reward={reward} amount={reward?.bag[r]} />
+                </li>
+              );
+            })}
+            <li><button className="res" onClick={() => setNotice(`Sức bền ${num(camp.stamina)} trên ${STAMINA.max}, dùng để đánh thú.`)} aria-label="Sức bền"><Icon name="suc_ben" size={32} /><b>{num(camp.stamina)}</b></button></li>
+            <li><button className="res" onClick={() => setNotice(`Có ${num(camp.speedupMinutes)} phút rút ngắn, dùng khi dựng nhà, luyện lính hoặc chữa thương.`)} aria-label="Phút rút ngắn"><Icon key={reward?.minutes ? reward.id : 0} name="toc_do" size={32} /><b>{num(camp.speedupMinutes)}</b><small>phút</small></button><Gained reward={reward} amount={reward?.minutes} /></li>
+            {(camp.gems > 0 || camp.war.gemGot > 0) && <li><button className="res" onClick={() => setNotice(`Có ${num(camp.gems)} Ngọc Triều, lấy ở mỏ lớn vùng giữa.`)} aria-label="Ngọc Triều"><Icon name="diem_trieu" size={32} /><b>{num(camp.gems)}</b></button></li>}
+            {shield > now && <li className="long"><button className="res" onClick={() => setNotice("Chưa ai đánh được trại bạn. Tự đi đánh người khác thì mất bảo vệ.")} aria-label="Đang được bảo vệ"><Icon name="phong_thu" size={32} /><b>{duration((shield - now) / 1000).split(" ").slice(0, 2).join(" ")}</b></button></li>}
+          </ul>
+          <button className="gear" onClick={() => setPanel({ kind: "settings" })} aria-label="Cài đặt"><Icon name="cai_dat" size={42} /></button>
         </div>
-        <ul className="resources">
-          {RESOURCES.map((r) => {
-            const rate = income[r] - (r === "luong" ? eaten : 0);
-            return (
-              <li key={r} title={`${RESOURCE_NAME[r]}: ${num(camp.resources[r])}`}>
-                <Icon key={reward?.bag[r] ? reward.id : 0} name={r} size={26} /><Gained reward={reward} amount={reward?.bag[r]} /><b>{brief(camp.resources[r])}</b><small className={rate < 0 ? "minus" : ""}>{rate < 0 ? "-" : "+"}{num(Math.abs(rate))}/giờ</small>
-              </li>
-            );
-          })}
-          <li title="Sức bền, dùng để đánh thú"><Icon name="suc_ben" size={26} /><b>{num(camp.stamina)}</b><small>/{STAMINA.max}</small></li>
-          <li title="Phút rút ngắn"><Icon key={reward?.minutes ? reward.id : 0} name="toc_do" size={26} /><Gained reward={reward} amount={reward?.minutes} /><b>{num(camp.speedupMinutes)}</b><small>phút</small></li>
-          {(camp.gems > 0 || camp.war.gemGot > 0) && <li title="Ngọc Triều, lấy ở mỏ lớn vùng giữa"><Icon name="diem_trieu" size={26} /><b>{num(camp.gems)}</b><small>ngọc</small></li>}
-          {shield > now && <li title="Chưa ai đánh được trại bạn. Tự đi đánh người khác thì mất."><Icon name="phong_thu" size={26} /><b>{duration((shield - now) / 1000)}</b><small>bảo vệ</small></li>}
-        </ul>
         {besieged && <SiegeBanner siege={besieged} now={now} onShow={() => lookAtSiege(besieged)} />}
         {ally && ally.rank !== "thanh_vien" && sieges.filter((s) => s.mine === "by" && s.plea).map((s) => (
           <div key={s.id} className="alarm" role="status"><span>{s.owner.name} xin đầu hàng, đang chờ bạn trả lời.</span><button onClick={() => lookAtSiege(s)}>Trả lời</button></div>
@@ -312,12 +338,13 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
         {quest && <QuestChip camp={camp} quest={quest} onOpen={() => setPanel({ kind: "quests" })} onGo={() => goTo(quest)} onClaim={() => run({ t: "claim", quest: quest.id })} />}
       </header>
 
+      {status !== "online" && <div className="lost-link" role="status">Mất kết nối, đang nối lại</div>}
       {!placing && <nav className="side" aria-label="Mùa, tướng, thuyền, buôn bán và xếp hạng">
-        <button onClick={() => setPanel({ kind: "nature" })}><Icon name={natureIcon(nature.events[0])} size={28} />Mùa</button>
-        <button onClick={() => setPanel({ kind: "leaders" })}><Icon name="kinh_nghiem" size={28} />Tướng</button>
-        <button onClick={() => setPanel({ kind: "dock" })}><img className="icon" src={`/svg/thuyen_khoet_${player.faction}.svg`} alt="" width={28} height={28} />Bến</button>
-        <button onClick={() => setPanel({ kind: "ranks" })}><Icon name="diem_trieu" size={28} />Bảng đua</button>
-        <button onClick={() => setPanel({ kind: "trade" })}><Icon name="giao_thuong" size={28} />Chợ{tradeCalls(trade, player.id) && <i className="dot" />}</button>
+        <button onClick={() => setPanel({ kind: "nature" })}><Icon name={nature.events[0] ? natureIcon(nature.events[0]) : "mua"} size={52} />Mùa</button>
+        <button onClick={() => setPanel({ kind: "leaders" })}><Icon name="tuong" size={52} />Tướng</button>
+        <button onClick={() => setPanel({ kind: "dock" })}><Icon name="ben" size={52} />Bến</button>
+        <button onClick={() => setPanel({ kind: "ranks" })}><Icon name="bang_dua" size={52} />Đua</button>
+        <button onClick={() => setPanel({ kind: "trade" })}><Icon name="giao_thuong" size={52} />Chợ{tradeCalls(trade, player.id) && <i className="dot" />}</button>
       </nav>}
 
       <div className="bottom">
@@ -355,12 +382,12 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
           </button>
         )}
         <nav className="menu" aria-label="Màn hình chính">
-          <button className={view === "camp" ? "on" : ""} onClick={() => { setView("camp"); setTarget(null); }}><Icon name="xay_dung" size={28} />Trại</button>
-          <button className={view === "map" ? "on" : ""} onClick={() => { if (view === "map") map.current?.focus(player.camp.x, player.camp.y); setView("map"); }}><Icon name="ban_do" size={28} />Bản đồ</button>
-          <button onClick={() => setPanel({ kind: "quests" })}><Icon name="nhiem_vu" size={28} />Nhiệm vụ{quest && questDone(camp, quest) && <i className="dot" />}</button>
-          <button onClick={() => { setSeenReport(latest?.id); setPanel({ kind: "reports" }); }}><Icon name="kham_pha" size={28} />Nhật ký{latest && latest.id !== seenReport && <i className="dot" />}</button>
-          <button onClick={() => setPanel({ kind: "alliance" })}><Icon name="lien_minh" size={28} />Liên minh{ally && (ally.requests.length > 0 || (ally.toHelp > 0 && helpsLeft(camp, pace) > 0)) && <i className="dot" />}</button>
-          <button onClick={() => openChat()}><Icon name="thu" size={28} />Chat{Object.keys(unread).length > 0 && <i className="dot" />}</button>
+          <button className={view === "camp" ? "on" : ""} onClick={() => { setView("camp"); setTarget(null); }}><Icon name="trai" size={50} />Trại</button>
+          <button className={view === "map" ? "on" : ""} onClick={() => { if (view === "map") map.current?.focus(player.camp.x, player.camp.y); setView("map"); }}><Icon name="ban_do" size={50} />Bản đồ</button>
+          <button onClick={() => setPanel({ kind: "quests" })}><Icon name="nhiem_vu" size={50} />Nhiệm vụ{quest && questDone(camp, quest) && <i className="dot" />}</button>
+          <button onClick={() => { setSeenReport(latest?.id); setPanel({ kind: "reports" }); }}><Icon name="kham_pha" size={50} />Nhật ký{latest && latest.id !== seenReport && <i className="dot" />}</button>
+          <button onClick={() => setPanel({ kind: "alliance" })}><Icon name="lien_minh" size={50} />Liên minh{ally && (ally.requests.length > 0 || (ally.toHelp > 0 && helpsLeft(camp, pace) > 0)) && <i className="dot" />}</button>
+          <button onClick={() => openChat()}><Icon name="thu" size={50} />Chat{Object.keys(unread).length > 0 && <i className="dot" />}</button>
         </nav>
       </div>
 
@@ -392,7 +419,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
           run={run} onShow={lookAt} onAlliance={() => setPanel({ kind: "alliance" })} onDone={setNotice} onClose={closePanel}
         />
       )}
-      {panel?.kind === "settings" && <SettingsPanel onLeave={onLeave} onClose={closePanel} />}
+      {panel?.kind === "settings" && <SettingsPanel devices={devices} onLeave={onLeave} onClose={closePanel} />}
       {panel?.kind === "ranks" && <RankPanel ranks={ranks} now={now} onAsk={client.askRanks} onClose={closePanel} />}
       {panel?.kind === "trade" && (
         <TradePanel tributes={tributes} trade={trade} market={market} camp={camp} player={player} now={now} pace={pace} to={panel.to} run={run} onVisit={client.visitMarket} onClose={closePanel} />
@@ -413,6 +440,7 @@ function QuestChip({ camp, quest, onOpen, onGo, onClaim }: { camp: CampState; qu
   const done = questDone(camp, quest);
   return (
     <div className={`quest-chip ${done ? "ready" : ""}`}>
+      <Icon name={done ? "kho_do" : "nhiem_vu"} size={36} />
       <button className="quest-text" onClick={onOpen}><strong>{quest.title}</strong><span>{done ? "Đã xong, nhận thưởng nhé" : quest.why}</span></button>
       {done ? <button className="primary" onClick={onClaim}><Icon name="kho_do" />Nhận</button> : quest.goal.kind === "bothDevices" ? <span>{have}/{need}</span> : <button onClick={onGo}>Đi tới<small>{num(have)}/{num(need)}</small></button>}
     </div>
@@ -448,7 +476,7 @@ function TargetCard({ target, site, flag, client, camp, units, ally, player, now
     const { can, why } = flagStance(flag, ally, player);
     return (
       <div className="target">
-        <header><img src={`/svg/co_${flag.ally.faction}.svg`} alt="" /><h2>{flag.first ? "Cột cờ gốc" : "Cột cờ liên minh"}</h2><small>{flag.x}, {flag.y}</small><CloseButton onClick={onClose} /></header>
+        <header><img src={`/hinh/co_${flag.ally.faction}.webp`} alt="" /><h2>{flag.first ? "Cột cờ gốc" : "Cột cờ liên minh"}</h2><small>{flag.x}, {flag.y}</small><CloseButton onClick={onClose} /></header>
         <FlagInfo flag={flag} now={now} why={why} />
         {can && (go ?? <button className="primary" onClick={() => onDispatch({ title: can === "guard" ? "Giữ cờ liên minh" : `Hạ cờ của ${flag.ally.name}`, attacking: can === "siege" })}><Icon name={can === "guard" ? "phong_thu" : "tan_cong"} />{can === "guard" ? "Đưa quân tới giữ cờ" : "Đem quân đi hạ cờ"}</button>)}
         {can && others}
@@ -504,7 +532,7 @@ function TargetCard({ target, site, flag, client, camp, units, ally, player, now
     const { name, like } = BEAST[site.beast];
     return (
       <div className="target">
-        <header><img src={`/svg/${site.beast}.svg`} alt="" /><h2>{name} cấp {site.level}</h2><CloseButton onClick={onClose} /></header>
+        <header><img src={`/hinh/${site.beast}.webp`} alt="" /><h2>{name} cấp {site.level}</h2><CloseButton onClick={onClose} /></header>
         <p>{num(count)} con, sức ngang lính bậc {tier}. Sợ {BRANCHES.filter((b) => BRANCH[b].beats.includes(like)).map((b) => BRANCH[b].name).join(", ")}.</p>
         <StatRow stats={statsOf(tuning().beast[site.beast], tier)} />
         {site.busy ? <p className="warn">Đang có người đánh.</p> : go ?? <button className="primary" onClick={() => onDispatch(plain)}><Icon name="tan_cong" />Chọn quân đi đánh</button>}
@@ -525,7 +553,7 @@ function TargetCard({ target, site, flag, client, camp, units, ally, player, now
     const own = site.faction === player.faction;
     return (
       <div className="target">
-        <header><img src={`/svg/thuyen_khoet_${site.faction}.svg`} alt="" /><h2>{site.name}</h2><small>{site.x}, {site.y}</small><CloseButton onClick={onClose} /></header>
+        <header><img src={`/hinh/thuyen_khoet_${site.faction}.webp`} alt="" /><h2>{site.name}</h2><small>{site.x}, {site.y}</small><CloseButton onClick={onClose} /></header>
         <p>Bến Thuyền chung của phe {FACTION_NAME[site.faction]}. {own ? `Bạn đang có ${num(SHIPS.reduce((n, s) => n + [1, 2, 3, 4, 5].reduce((m, t) => m + (camp.troops[`${s}:${t}`] ?? 0), 0), 0))} thủy thủ ở bến.` : "Chỉ người phe đó đóng thuyền ở đây được."}</p>
         {own && <button className="primary" onClick={onDock}>Đóng thuyền</button>}
         {go ?? <button onClick={() => onDispatch({ title: null })}>Đưa quân tới đóng ở đây</button>}
@@ -538,7 +566,7 @@ function TargetCard({ target, site, flag, client, camp, units, ally, player, now
     const { name, trip, gems } = RING[ringAt(site.x, site.y) ?? "bien_vien"];
     return (
       <div className="target">
-        <header><img src={`/svg/mo_${site.resource}.svg`} alt="" /><h2>{site.mine.sea ? "Bãi cá" : `Mỏ lớn ${RESOURCE_NAME[site.resource].toLowerCase()}`} cấp {site.level}</h2><CloseButton onClick={onClose} /></header>
+        <header><img src={`/hinh/${site.mine.sea ? "bai_ca" : `mo_${site.resource}`}.webp`} alt="" /><h2>{site.mine.sea ? "Bãi cá" : `Mỏ lớn ${RESOURCE_NAME[site.resource].toLowerCase()}`} cấp {site.level}</h2><CloseButton onClick={onClose} /></header>
         <p>{name}. Mỗi chuyến được nhiều hơn mỏ thường {num(trip * 100 - 100)}%{gems > 0 && ` và ${gems} Ngọc Triều`}.{site.mine.sea && " Chỉ thuyền tới được, Thuyền Khoét đánh được nhiều cá hơn."}</p>
         {opensAt && opensAt > now ? <p className="warn">Mỏ đang mọc, còn {duration((opensAt - now) / 1000)} nữa thì lấy được.</p> : (
           <>
@@ -555,7 +583,7 @@ function TargetCard({ target, site, flag, client, camp, units, ally, player, now
     const effect = site.resource === HOME_LAND[land].strong ? " Vùng này mạnh về loại đó, được +30%." : site.resource === HOME_LAND[land].weak ? " Vùng này yếu loại đó, chỉ được 80%." : "";
     return (
       <div className="target">
-        <header><img src={`/svg/mo_${site.resource}.svg`} alt="" /><h2>{RESOURCE_NAME[site.resource]} cấp {site.level}</h2><CloseButton onClick={onClose} /></header>
+        <header><img src={`/hinh/mo_${site.resource}.webp`} alt="" /><h2>{RESOURCE_NAME[site.resource]} cấp {site.level}</h2><CloseButton onClick={onClose} /></header>
         <p>Còn {num(site.points / POINTS[site.resource])} / {num(site.max / POINTS[site.resource])}.{effect}</p>
         {site.busy ? <p className="warn">Đang có đạo quân thu thập ở đây.</p> : go ?? <button className="primary" onClick={() => onDispatch(plain)}><Icon name="hanh_quan" />Chọn quân đi lấy</button>}
         {!site.busy && others}

@@ -85,7 +85,7 @@ export function NaturePanel({ nature, rings, camp, player, now, pace, run, onCur
   const suffered = sufferedThisWeek(camp, now, pace);
   const deadMax = Math.floor(soldiersTotal(camp) * nature.capDead);
   return (
-    <Sheet title={`Mùa Xuân, tuần ${nature.week}/${SEASON_WEEKS}`} icon={<img className="sheet-icon" src="/svg/icon_mua_xuan.svg" alt="" />} onClose={onClose} wide>
+    <Sheet title={`Mùa Xuân, tuần ${nature.week}/${SEASON_WEEKS}`} icon={<Icon name="mua_xuan" size={52} />} onClose={onClose} wide>
       <p><b>Lợi:</b> {name} thu thập {RESOURCE_NAME[strong].toLowerCase()} +30%.{boon && boon.until > now && ` Sau thiên tai, ${RESOURCE_NAME[boon.resource].toLowerCase()} được thêm ${NATURE.boon.share * 100}% trong ${duration((boon.until - now) / 1000)} nữa.`}</p>
       <p><b>Hại:</b> {RESOURCE_NAME[weak].toLowerCase()} −20%.{nature.on ? " Mỗi thứ Tư có thể có thiên tai." : ""}</p>
 
@@ -226,6 +226,11 @@ export function natureText(r: NatureReport): string {
 }
 
 /** Lớp mưa gió phủ lên màn hình khi thiên tai đang ở ngay trại mình, và viền đỏ khi có còi báo. */
+/** Đang có mưa gió ở chỗ trại mình, để phát tiếng mưa. */
+export function stormNow(nature: NatureView, player: PlayerInfo, now: number): boolean {
+  const event = currentEvent(nature, now);
+  return Boolean(event && event.strikeAt <= now && ["giong_set", "mua_dam", "lu_tuyet_tan"].includes(event.kind) && event.levels[zoneOfPlayer(player)]);
+}
 export function Weather({ nature, player, now }: { nature: NatureView; player: PlayerInfo; now: number }) {
   const event = currentEvent(nature, now);
   if (!event || event.kind === "dien_tap" || !event.levels[zoneOfPlayer(player)]) return null;

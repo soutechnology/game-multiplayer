@@ -2,13 +2,13 @@ import { BEAST, GENERAL, REGION, RESOURCES, RESOURCE_NAME, countTroops, type Bat
 import { listTroops } from "./BuildingPanel.tsx";
 import { giftText } from "./GiftNotice.tsx";
 import { natureHeadline, natureText } from "./NaturePanel.tsx";
-import { Sheet, num } from "./common.tsx";
+import { Icon, Sheet, num } from "./common.tsx";
 
 const time = new Intl.DateTimeFormat("vi-VN", { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit" });
 
 export function ReportPanel({ reports, onShow, onClose }: { reports: readonly Report[]; onShow: (x: number, y: number) => void; onClose: () => void }) {
   return (
-    <Sheet title="Nhật ký" icon={<img className="sheet-icon" src="/svg/icon_kham_pha.svg" alt="" />} onClose={onClose} wide>
+    <Sheet title="Nhật ký" icon={<Icon name="kham_pha" size={52} />} onClose={onClose} wide>
       {reports.length === 0 && <p className="muted">Chưa có gì. Trận đánh và chuyến thu thập sẽ được ghi lại ở đây.</p>}
       {reports.map((r) => (
         <article key={r.id} className={`report ${r.kind === "battle" || r.kind === "duel" ? (r.won ? "won" : "lost") : ""}`}>

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { HOME_LAND, RESOURCE_NAME, type Faction } from "@game/shared";
+import { iconSrc } from "./common.tsx";
 
 const KEY = "trieu-rut.mua-1";
 
@@ -11,7 +12,7 @@ export function SeasonNotice({ playerId, faction }: { playerId: string; faction:
   return (
     <div className="season" role="dialog" aria-label="Mùa Xuân">
       <div>
-        <img src="/svg/icon_mua_xuan.svg" alt="" width={72} height={72} />
+        <img className="season-mark" src={iconSrc("mua")} alt="" width={120} height={120} />
         <h1>Mùa Xuân: thời săn bắt hái lượm</h1>
         <p>Ba trăm năm trước, nước dâng lên trong một đêm và nhấn chìm mọi thành phố. Mùa này nước bắt đầu rút, thú rừng trở lại, và người của bạn đi xuống từ vành đất cao.</p>
         <p><b>Lợi:</b> {name} thu thập {RESOURCE_NAME[strong].toLowerCase()} +30%.</p>

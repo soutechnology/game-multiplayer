@@ -10,6 +10,7 @@ from cong_trinh import NHA
 from dong_goi import lam_bong
 try: from canh_vat import VAT
 except ImportError: VAT = {}
+else: import canh_ban_do
 CAO_DO, XOAY, BOI = 38, -12, 1.5
 KHUNG = {'nha_chinh': (5.4, 1.05, 640), 'tuong': (5.0, .75, 576)}
 def nang_vat():

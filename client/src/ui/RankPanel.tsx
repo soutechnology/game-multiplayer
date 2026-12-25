@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { FACTIONS, FACTION_NAME, RANKS, isWeekBoard, type Faction, type RankBoard, type RankRow, type ServerMessage } from "@game/shared";
-import { Sheet, duration, num } from "./common.tsx";
+import { Icon, Sheet, duration, num } from "./common.tsx";
 
 const BOARDS: Record<RankBoard, string> = { nguoi: "Người chơi", lien_minh: "Liên minh", tang_truong: "Tăng trưởng tuần", tho_san: "Thợ săn tuần" };
 const percent = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 1 });
@@ -27,7 +27,7 @@ export function RankPanel({ ranks, now, onAsk, onClose }: {
   const shown = ranks?.board === board && ranks.faction === faction && (bracket === null || board !== "tang_truong" || ranks.bracket === bracket) ? ranks : null;
   const mine = shown?.mine;
   return (
-    <Sheet title="Bảng đua lực chiến" icon={<img className="sheet-icon" src="/svg/icon_diem_trieu.svg" alt="" />} onClose={onClose} wide>
+    <Sheet title="Bảng đua lực chiến" icon={<Icon name="diem_trieu" size={52} />} onClose={onClose} wide>
       <div className="tabs" role="tablist">
         {(Object.keys(BOARDS) as RankBoard[]).map((b) => <button key={b} role="tab" aria-selected={b === board} className={b === board ? "on" : ""} onClick={() => setBoard(b)}>{BOARDS[b]}</button>)}
       </div>

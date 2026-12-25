@@ -17,7 +17,7 @@ export function LeadersPanel({ camp, busy, now, run, onBuild, onClose }: { camp:
   const mine = GENERALS.filter((g) => owned[g]);
   const others = GENERALS.filter((g) => !owned[g]);
   return (
-    <Sheet title="Tướng" icon={<img className="sheet-icon" src="/svg/ct_dai_tuong.svg" alt="" />} onClose={onClose} wide>
+    <Sheet title="Tướng" icon={<img className="sheet-icon" src="/cong_trinh/icon_dai_tuong.webp" alt="" />} onClose={onClose} wide>
       <p className="gain"><span>Mảnh tướng sử thi</span><b>{num(shards.su_thi)}</b></p>
       <p className="gain"><span>Mảnh tướng huyền thoại</span><b>{num(shards.huyen_thoai)}</b></p>
       <p className="muted">Trận thắng thú đầu tiên mỗi ngày được {SHARDS.daily.su_thi} mảnh sử thi và {SHARDS.daily.huyen_thoai} mảnh huyền thoại. Cứ {SHARDS.winsPerEpic} trận thắng thú lại được thêm một mảnh sử thi.</p>

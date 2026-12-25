@@ -14,7 +14,7 @@ const FLEET: readonly (readonly [number, number])[] = [[4, 14], [-34, -6], [36, 
 const ALONE: readonly (readonly [number, number])[] = [[0, 0]];
 
 /** Hướng nhìn trên màn hình: 8 hướng, đánh số theo chiều kim đồng hồ từ hướng phải. */
-const FRAME_DIRECTIONS = [["d", 1], ["dn", 1], ["n", 1], ["dn", -1], ["d", -1], ["db", -1], ["b", 1], ["db", 1]] as const;
+export const FRAME_DIRECTIONS = [["d", 1], ["dn", 1], ["n", 1], ["dn", -1], ["d", -1], ["db", -1], ["b", 1], ["db", 1]] as const;
 export const FACE_RIGHT = 0;
 export const FACE_LEFT = 4;
 type Action = "di" | "dung" | "danh" | "guc";
@@ -28,11 +28,11 @@ const FLAT_SCALE = 0.62;
 const MODEL_SCALE = 0.95;
 const LEADER_HEIGHT = 74;
 
-interface Model { body: Record<string, Texture>; tint: Record<string, Texture> }
+export interface Model { body: Record<string, Texture>; tint: Record<string, Texture> }
 const models = new Map<string, Promise<Model>>();
 
 /** Gói hình khối nặng vài MB, nên chỉ tải khi loại quân đó xuất hiện lần đầu. */
-function loadModel(code: string): Promise<Model> | null {
+export function loadModel(code: string): Promise<Model> | null {
   if (!__MODELLED__.includes(code)) return null;
   let model = models.get(code);
   if (!model) {
