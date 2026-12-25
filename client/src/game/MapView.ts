@@ -211,10 +211,13 @@ export class MapView {
     if (clash) audio.play("va_cham");
     if (!slash) return;
     const at = performance.now() / 1000;
-    for (let i = 0; i < 5; i++) this.motes?.emit("bui", px + (Math.random() - 0.5) * 70 * boost, py + 10 * boost, 70 * boost, at, 0xd9c39a);
-    for (let i = 0; i < 7; i++) this.motes?.emit("tia", px + (Math.random() - 0.5) * 40 * boost, py - 20 * boost, 90 * boost, at);
     const left = strike % 2 === 0;
+    const hit = px + (left ? 1 : -1) * FIGHT_GAP * 0.4 * boost;
+    this.motes?.emit("loe", hit, py - 22 * boost, 60 * boost, at, 0xffb35c);
+    for (let i = 0; i < 4; i++) this.motes?.emit("bui", px + (Math.random() - 0.5) * 70 * boost, py + 10 * boost, 70 * boost, at, 0x9c8a72);
+    for (let i = 0; i < 16; i++) this.motes?.emit("tan", hit, py - 22 * boost, 90 * boost, at, i % 3 ? 0xffa53a : 0xfff0b0);
     audio.play("chem");
+    this.effects?.play("no", hit, py, { size: 130 * boost });
     this.effects?.play("chem", px + (left ? -1 : 1) * FIGHT_GAP * boost, py - 20 * boost, { size: 170 * boost, flip: left });
   }
 
