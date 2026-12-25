@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import { RESOURCES, RESOURCE_NAME, type AllyLine, type Bag, type CampState, type Faction, type Resource, type CombatStats } from "@game/shared";
+import { RESOURCES, RESOURCE_NAME, type AllyLine, type Bag, type CampState, type Faction, type Resource, type CombatStats, type LearnRules } from "@game/shared";
 import { reducedMotion } from "../fx/motion.ts";
 import type { GameClient, Order } from "../net.ts";
 
@@ -8,6 +8,9 @@ export type Run = (order: Order) => Promise<boolean>;
 
 /** Phe của người chơi, để hình lính trong bảng mặc đúng màu phe. */
 export const FactionContext = createContext<Faction>("lam_uoc");
+
+/** Điều kiện học quân vùng lúc này: giờ mở, và những vùng có cờ liên minh mình. seaOpensAt: giờ tới được các Bến Thuyền. */
+export const LoreContext = createContext<Omit<LearnRules, "now" | "pace"> & { seaOpensAt: number }>({ opensAt: 0, flags: [], seaOpensAt: 0 });
 
 /** Phần nhanh thêm nhờ liên minh tại một chỗ, không nêu chỗ thì tính ở trại. */
 export const BoostContext = createContext<(line: AllyLine, at?: { x: number; y: number }) => number>(() => 0);

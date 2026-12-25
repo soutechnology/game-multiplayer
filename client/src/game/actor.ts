@@ -1,5 +1,5 @@
 import { Assets, Container, Graphics, Sprite, Text, type Spritesheet, type Texture } from "pixi.js";
-import type { Faction } from "@game/shared";
+import { isShip, type Faction, type General, type Troop } from "@game/shared";
 import { fightLeft } from "./battleClock.ts";
 import { TILE_H, TILE_W } from "./ground.ts";
 
@@ -9,6 +9,8 @@ export const FACTION_COLOR: Record<Faction, number> = {
 
 /** Hàng trước đứng đầu danh sách, nên khi quân thưa đi thì người ở rìa và phía sau biến mất trước. */
 const SQUAD: readonly (readonly [number, number])[] = [[5, 14], [-7, 0], [16, 1], [-19, 13], [28, 12], [2, -15], [-30, 0], [24, -12], [-20, -13]];
+/** Thuyền to nên mỗi đoàn chỉ vẽ ba chiếc, đứng thưa. */
+const FLEET: readonly (readonly [number, number])[] = [[4, 14], [-34, -6], [36, -10]];
 const ALONE: readonly (readonly [number, number])[] = [[0, 0]];
 
 /** Hướng nhìn trên màn hình: 8 hướng, đánh số theo chiều kim đồng hồ từ hướng phải. */
@@ -24,6 +26,7 @@ const FADE = 0.4;
 /** Chiều cao người lính trên bản đồ. Hình nào cũng co về cỡ này nên thay hình mới không phải sửa số. */
 const FLAT_SCALE = 0.62;
 const MODEL_SCALE = 0.95;
+const LEADER_HEIGHT = 74;
 
 interface Model { body: Record<string, Texture>; tint: Record<string, Texture> }
 const models = new Map<string, Promise<Model>>();
@@ -53,6 +56,8 @@ export interface ActorLook {
   squad: boolean;
   label: string;
   own: boolean;
+  /** Tướng dẫn đạo, đứng ở hàng đầu. */
+  leader?: General | undefined;
 }
 
 /** Một đội trên bản đồ: vài nhân vật đứng thành khối để có chiều sâu, kèm vòng chọn, tên và thanh máu. */
@@ -69,6 +74,8 @@ export class Actor extends Container {
   private strength = 1;
   private readonly look: ActorLook;
   private readonly flat: Texture | undefined;
+  private readonly chief = new Sprite();
+  private readonly cry: Text;
 
   constructor(look: ActorLook, textures: Record<string, Texture>) {
     super();
@@ -79,7 +86,7 @@ export class Actor extends Container {
     this.ring.ellipse(0, 2, reach, reach * 0.55).fill({ color, alpha: 0.18 }).stroke({ color: look.own ? 0xffffff : color, width: 2.5, alpha: 0.95 });
     this.ring.visible = false;
     this.addChild(this.ring);
-    const men = (look.squad ? SQUAD : ALONE).map(([x, y]): Member => {
+    const men = (look.squad ? (isShip(look.code as Troop) ? FLEET : SQUAD) : ALONE).map(([x, y]): Member => {
       const root = new Container();
       const body = new Sprite(this.flat);
       const tint = new Sprite();
@@ -98,7 +105,21 @@ export class Actor extends Container {
     this.loss = label("", 17, 0x7c1f16);
     this.loss.anchor.set(0.5, 1);
     this.loss.visible = false;
-    this.addChild(this.text, this.loss);
+    this.cry = label("", 20, 0x8a3a12);
+    this.cry.style.fill = 0xffe08a;
+    this.cry.anchor.set(0.5, 1);
+    this.cry.visible = false;
+    this.chief.visible = false;
+    this.addChild(this.chief, this.text, this.loss, this.cry);
+    if (look.leader) {
+      void Assets.load<Texture>(`/tuong_khoi/${look.leader}.png`).then((texture) => {
+        if (this.destroyed) return;
+        this.chief.texture = texture;
+        this.chief.anchor.set(0.5, 0.93);
+        this.chief.scale.set(LEADER_HEIGHT / texture.height);
+        this.chief.visible = true;
+      }, () => undefined);
+    }
     loadModel(look.code)?.then((model) => { if (!this.destroyed) this.model = model; }, () => undefined);
   }
 
@@ -114,7 +135,7 @@ export class Actor extends Container {
     const moving = vx !== 0 || vy !== 0;
     if (moving) this.direction = (Math.round((Math.atan2(vy * TILE_H, vx * TILE_W) / Math.PI) * 4) + 8) % 8;
     this.action = moving ? "di" : "dung";
-    this.bar.visible = this.loss.visible = this.hits.visible = false;
+    this.bar.visible = this.loss.visible = this.hits.visible = this.cry.visible = false;
     this.draw(seconds);
   }
 
@@ -132,10 +153,22 @@ export class Actor extends Container {
     this.drawHits(now);
   }
 
+  /** Tên lệnh tướng hiện trên đầu quân trong nhịp ra lệnh. */
+  shout(order: string | null): void {
+    this.cry.visible = order !== null;
+    if (order === null) return;
+    if (this.cry.text !== `${order}!`) this.cry.text = `${order}!`;
+    this.cry.position.set(0, this.top - 26);
+  }
+
   private draw(seconds: number, sinceHit = Infinity): void {
     const [side, flip] = FRAME_DIRECTIONS[this.direction]!;
     const flinch = Math.max(0, 1 - sinceHit / 0.35);
     const { code } = this.look;
+    // Khi đi, tướng đứng trước quân. Khi đánh thì lùi ra phía ngoài, để tướng hai bên không che nhau. Hình tướng chưa có hoạt cảnh nên nhún nhẹ theo nhịp bước.
+    const ahead = this.direction >= 3 && this.direction <= 5 ? -1 : 1;
+    this.chief.position.set((this.bar.visible ? -46 : isShip(code as Troop) ? 4 : 40) * ahead, (isShip(code as Troop) ? 6 : 18) - (this.action === "dung" ? 0 : Math.abs(Math.sin(seconds * 7)) * 4));
+    this.chief.scale.x = Math.abs(this.chief.scale.y) * ahead;
     this.members.forEach((m, i) => {
       const up = this.strength * this.members.length > i;
       // Chỉ người vừa đứng trong trận mới ngã. Mở game giữa chừng thì người đã gục không ngã lại.

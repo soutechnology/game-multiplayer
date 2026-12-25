@@ -9,7 +9,7 @@ const DAY = 86_400_000;
 
 /** Lực chiến tính cả quân đang ở ngoài trại. */
 export const powerOf = (player: Player): number =>
-  campPower(player.state, [...player.units.values()].flatMap(({ army }) => (army ? [army.troops, army.wounded] : [])));
+  campPower(player.state, [...player.units.values()].flatMap(({ army }) => (army ? [army.troops, army.wounded, ...(army.cargo ? [army.cargo.troops, army.cargo.wounded] : [])] : [])));
 
 type Unranked = Omit<RankRow, "rank">;
 interface Mark { week: number; base: number; peak: number; bracket: number | null }

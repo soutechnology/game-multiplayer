@@ -19,7 +19,7 @@ Hình tự làm hoàn toàn, không lấy hình, font hay mẫu của game khác
 | 10 quân chung, 4 loài thú | ✅ Có hoạt cảnh, đã dùng trong game |
 | Cột cờ liên minh | ✅ Đã dùng trong game |
 | Chân dung 5 tướng khởi đầu | ✅ Đã dùng trong game |
-| 6 tướng chiêu mộ, 8 quân vùng, 3 thuyền | 🟡 Đã có hình, chưa dùng trong game vì lối chơi của chúng chưa có |
+| 6 tướng chiêu mộ, 8 quân vùng, 3 thuyền | ✅ Đã dùng trong game. Quân và thuyền có hoạt cảnh, tướng là hình đứng yên. Bến Thuyền, cầu và bãi cá còn vẽ tạm bằng mã |
 | 52 biểu tượng, khung, nút, thanh tiến trình | ✅ Đã dùng trong game. Biểu tượng thời tiết, ba mùa sau, muối cổ, trùm và trò chơi chờ lối chơi |
 | Hiệu ứng sóng triều, chém, hồi phục, nâng cấp | ✅ Đã dùng trong game |
 | Công trình, bản đồ, trùm | Mới có hình phẳng |

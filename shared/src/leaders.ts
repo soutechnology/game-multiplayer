@@ -1,0 +1,210 @@
+import { BRANCH, GENERAL, GENERALS, GENERAL_LEVEL, SHARDS, SKILLS, SKILL_MAX, gameDay, type Branch, type General, type Ground, type Leader, type Rarity, type Role } from "./balance.ts";
+import type { CampState, Troops } from "./camp.ts";
+import { countTroops, mainLevel, parseTroop } from "./camp.ts";
+import { tuning, type Tuning } from "./tuning.ts";
+
+export interface OwnedLeader {
+  level: number;
+  /** Kinh nghiệm đang có ở cấp hiện tại. */
+  exp: number;
+  /** Cấp của bốn kỹ năng, theo thứ tự SKILLS. */
+  skills: [number, number, number, number];
+  /** Loại đất quen đánh, đổi được. */
+  ground: Ground | null;
+  /** Bại trận thì nghỉ tới lúc này. */
+  restUntil: number;
+  /** Bị bắt khi mất trại, được thả muộn nhất lúc này. */
+  heldUntil: number;
+}
+export interface LeaderState {
+  owned: Partial<Record<General, OwnedLeader>>;
+  shards: Record<Rarity, number>;
+  /** Số trận thắng thú để tính mảnh, và ngày đã nhận quà trận thắng đầu tiên. */
+  wins: number;
+  day: number;
+}
+
+/** Tướng dẫn một đạo quân. beat: nhịp mà chủ tướng ra lệnh, đặt sẵn trước khi đi. */
+export interface Lead { chief: General; deputy?: General; beat: number }
+/** Bản chụp của tướng lúc vào trận, đủ để tính trận mà không cần biết gì thêm về trại. */
+export interface LeadSide {
+  chief: { id: General; skills: OwnedLeader["skills"]; ground: Ground | null };
+  deputy?: { id: General; skills: OwnedLeader["skills"] };
+  beat: number;
+}
+
+export const freshLeader = (): OwnedLeader => ({ level: 1, exp: 0, skills: [1, 1, 1, 1], ground: null, restUntil: 0, heldUntil: 0 });
+export const newLeaders = (first?: Leader): LeaderState => ({
+  owned: first ? { [first]: freshLeader() } : {}, shards: { su_thi: 0, huyen_thoai: 0 }, wins: 0, day: 0,
+});
+export const ownedLeaders = (camp: CampState) => GENERALS.filter((g) => camp.leaders.owned[g]);
+
+// ------------------------------------------------------------------ Chiêu mộ và rèn
+
+const shardCost = (general: General, legend: number) => Math.ceil(legend * (GENERAL[general].rarity === "su_thi" ? SHARDS.epicShare : 1));
+export const unlockCost = (general: General) => shardCost(general, SHARDS.unlock);
+/** Số mảnh để kỹ năng này lên cấp kế. null là đã cao nhất. */
+export function skillCost(general: General, skill: number, level: number): number | null {
+  const legend = SHARDS.skills[skill]?.[level - 1];
+  return legend === undefined ? null : shardCost(general, legend);
+}
+/** Cấp tướng cần có để một kỹ năng lên cấp này. */
+export const levelForSkill = (level: number) => (level - 1) * GENERAL_LEVEL.perSkill;
+export const leaderCap = (camp: CampState) => Math.min(GENERAL_LEVEL.max, mainLevel(camp) * GENERAL_LEVEL.perMain);
+export const expToNext = (level: number) => Math.round(GENERAL_LEVEL.base * level ** GENERAL_LEVEL.power);
+
+export function unlockBlocked(camp: CampState, general: General): string | null {
+  const { seasonal, rarity, name } = GENERAL[general];
+  if (camp.leaders.owned[general]) return `${name} đã ở trong trại.`;
+  if (seasonal) return `${name} chỉ tới qua sự kiện cuối mùa.`;
+  if (camp.buildings.dai_tuong.level < 1) return "Cần dựng Đá Khắc Tên trước.";
+  return camp.leaders.shards[rarity] < unlockCost(general) ? "Chưa đủ mảnh tướng." : null;
+}
+export function skillBlocked(camp: CampState, general: General, skill: number): string | null {
+  const own = camp.leaders.owned[general];
+  if (!own) return "Bạn chưa có tướng này.";
+  const level = own.skills[skill];
+  const cost = level === undefined ? null : skillCost(general, skill, level);
+  if (cost === null) return "Kỹ năng này đã cao nhất.";
+  if (camp.buildings.dai_tuong.level < 1) return "Cần dựng Đá Khắc Tên trước.";
+  if (own.level < levelForSkill(level! + 1)) return `Cần tướng cấp ${levelForSkill(level! + 1)}.`;
+  return camp.leaders.shards[GENERAL[general].rarity] < cost ? "Chưa đủ mảnh tướng." : null;
+}
+export function unlockLeader(camp: CampState, general: General): void {
+  camp.leaders.shards[GENERAL[general].rarity] -= unlockCost(general);
+  camp.leaders.owned[general] = freshLeader();
+}
+export function raiseSkill(camp: CampState, general: General, skill: number): void {
+  const own = camp.leaders.owned[general]!;
+  camp.leaders.shards[GENERAL[general].rarity] -= skillCost(general, skill, own.skills[skill]!)!;
+  own.skills[skill]!++;
+}
+
+/** Cộng kinh nghiệm. Chạm mức cấp cao nhất hiện được phép thì phần dư không giữ lại. */
+export function giveExp(camp: CampState, general: General, exp: number): void {
+  const own = camp.leaders.owned[general];
+  if (!own) return;
+  const cap = leaderCap(camp);
+  own.exp += exp;
+  while (own.level < cap && own.exp >= expToNext(own.level)) own.exp -= expToNext(own.level++);
+  if (own.level >= cap) own.exp = Math.min(own.exp, expToNext(own.level) - 1);
+}
+/** Thưởng sau một trận thắng thú: kinh nghiệm cho tướng dẫn quân, và mảnh tướng. Trả về số mảnh vừa nhận. */
+export function rewardWin(camp: CampState, command: Lead | undefined, now: number, pace: number): Record<Rarity, number> {
+  const exp = GENERAL_LEVEL.perFight * mainLevel(camp);
+  if (command) {
+    giveExp(camp, command.chief, exp);
+    if (command.deputy) giveExp(camp, command.deputy, exp * GENERAL_LEVEL.deputyShare);
+  }
+  const { leaders } = camp;
+  const got: Record<Rarity, number> = { su_thi: 0, huyen_thoai: 0 };
+  if (++leaders.wins % SHARDS.winsPerEpic === 0) got.su_thi++;
+  const today = gameDay(now, pace);
+  if (leaders.day !== today) {
+    leaders.day = today;
+    got.su_thi += SHARDS.daily.su_thi;
+    got.huyen_thoai += SHARDS.daily.huyen_thoai;
+  }
+  leaders.shards.su_thi += got.su_thi;
+  leaders.shards.huyen_thoai += got.huyen_thoai;
+  return got;
+}
+
+export function leadersPower(camp: CampState): number {
+  let power = 0;
+  for (const g of ownedLeaders(camp)) {
+    const own = camp.leaders.owned[g]!;
+    const spent = own.skills.reduce((sum, level, skill) => {
+      for (let l = 1; l < level; l++) sum += skillCost(g, skill, l)!;
+      return sum;
+    }, 0);
+    power += 10 * own.level ** 2 + spent * (GENERAL[g].rarity === "huyen_thoai" ? 40 : 20);
+  }
+  return power;
+}
+
+// ------------------------------------------------------------------ Dẫn quân
+
+/** Vì sao tướng này chưa đi được, null là đi được. busy: những tướng đang ở ngoài trại. */
+export function leaderBusy(camp: CampState, general: General, busy: readonly General[], now: number): string | null {
+  const own = camp.leaders.owned[general];
+  const { name } = GENERAL[general];
+  if (!own) return "Bạn chưa có tướng này.";
+  if (busy.includes(general)) return `${name} đang dẫn đạo khác.`;
+  if (own.heldUntil > now) return `${name} đang bị bắt.`;
+  return own.restUntil > now ? `${name} đang nghỉ sau trận thua.` : null;
+}
+/** Kinh nghiệm nhiều thì đứng trước, bằng nhau thì theo thứ tự trong GENERALS. */
+export const bestLeader = (camp: CampState, busy: readonly General[], now: number): General | undefined =>
+  ownedLeaders(camp).filter((g) => !leaderBusy(camp, g, busy, now)).sort((a, b) => camp.leaders.owned[b]!.level - camp.leaders.owned[a]!.level)[0];
+
+export function leadSide(camp: CampState, command: Lead | undefined): LeadSide | undefined {
+  const chief = command && camp.leaders.owned[command.chief];
+  if (!chief) return undefined;
+  const deputy = command.deputy && camp.leaders.owned[command.deputy];
+  return {
+    chief: { id: command.chief, skills: [...chief.skills], ground: chief.ground },
+    ...(deputy && { deputy: { id: command.deputy!, skills: [...deputy.skills] } }), beat: command.beat,
+  };
+}
+
+/** Lệnh tướng ở kỹ năng cấp 1 mạnh bằng một nửa cấp 5, mỗi cấp thêm một phần tám. */
+export const orderPower = (lead: LeadSide, t: Tuning = tuning()) => t.leader[lead.chief.id].power * (0.5 + ((lead.chief.skills[0] - 1) * 0.5) / (SKILL_MAX - 1));
+/** Sức của lệnh nếu chủ tướng đúng là người này, không thì 0. */
+export const orderOf = (lead: LeadSide | undefined, general: General, t: Tuning = tuning()) => (lead?.chief.id === general ? orderPower(lead, t) : 0);
+
+/** Phần sức đánh được cộng cho một vai quân: sở trường, quen đất và phối hợp, có trần. */
+export function leadBonus(lead: LeadSide | undefined, role: Role, ground: Ground | undefined, t: Tuning = tuning()): number {
+  if (!lead) return 0;
+  const { own, land, pair, cap } = t.lead;
+  const expert = ({ id, skills }: { id: General; skills: OwnedLeader["skills"] }) => (GENERAL[id].branch === role ? (own * skills[1]) / SKILL_MAX : 0);
+  const { chief, deputy } = lead;
+  return Math.min(cap, expert(chief)
+    + (ground !== undefined && chief.ground === ground ? (land * chief.skills[2]) / SKILL_MAX : 0)
+    + (deputy ? (expert(deputy) * pair * chief.skills[3]) / SKILL_MAX : 0));
+}
+
+/** Tướng nào hợp với đội hình này nhất, để gợi ý. */
+export function leaderFor(camp: CampState, troops: Troops, busy: readonly General[], now: number): General | undefined {
+  const all = Math.max(1, countTroops(troops));
+  const fit = (g: General) => {
+    const branch: Branch | null = GENERAL[g].branch;
+    const share = Object.entries(troops).reduce((n, [key, count]) => n + (BRANCH[parseTroop(key).branch].role === branch ? count : 0), 0) / all;
+    return share * 20 + camp.leaders.owned[g]!.level;
+  };
+  return ownedLeaders(camp).filter((g) => !leaderBusy(camp, g, busy, now)).sort((a, b) => fit(b) - fit(a))[0];
+}
+export const orderText = (general: General, scale: number, t: Tuning = tuning()) => {
+  const { power, beats } = t.leader[general];
+  return GENERAL[general].text.replaceAll("{p}", String(Math.round(power * scale * 1000) / 10).replace(".", ",")).replaceAll("{b}", String(beats));
+};
+export const skillText = (general: General, skill: number, level: number, t: Tuning = tuning()): string => {
+  const pct = (n: number) => `${String(Math.round(n * 1000) / 10).replace(".", ",")}%`;
+  const share = level / SKILL_MAX;
+  const { branch } = GENERAL[general];
+  switch (SKILLS[skill]) {
+    case "Lệnh tướng": return `${GENERAL[general].order}. ${orderText(general, 0.5 + ((level - 1) * 0.5) / (SKILL_MAX - 1), t)}`;
+    case "Sở trường": return branch ? `${BRANCH[branch].name} đánh mạnh hơn ${pct(t.lead.own * share)}, kể cả quân vùng cùng vai.` : "Tướng này không chuyên binh chủng nào.";
+    case "Quen đất": return `Cả đạo đánh mạnh hơn ${pct(t.lead.land * share)} trên loại đất đã chọn.`;
+    default: return `Khi làm chủ tướng, nhận thêm ${pct(t.lead.pair * share)} sở trường của phó tướng.`;
+  }
+};
+
+// ------------------------------------------------------------------ Thua trận và bị bắt
+
+const HOUR = 3_600_000;
+export function restLeaders(camp: CampState, lead: Lead | undefined, now: number, pace: number): void {
+  for (const g of lead ? [lead.chief, lead.deputy] : []) {
+    const own = g && camp.leaders.owned[g];
+    if (own) own.restUntil = now + (GENERAL_LEVEL.restHours * HOUR) / pace;
+  }
+}
+/** Mất trại thì một tướng đang ở nhà bị bắt. Trả về người bị bắt. */
+export function captureLeader(camp: CampState, busy: readonly General[], now: number, pace: number): General | undefined {
+  const caught = bestLeader(camp, busy, now);
+  if (caught) camp.leaders.owned[caught]!.heldUntil = now + (GENERAL_LEVEL.heldHours * HOUR) / pace;
+  return caught;
+}
+export function freeLeaders(camp: CampState): void {
+  for (const g of ownedLeaders(camp)) camp.leaders.owned[g]!.heldUntil = 0;
+}

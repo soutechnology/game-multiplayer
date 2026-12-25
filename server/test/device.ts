@@ -135,14 +135,21 @@ export async function terrainNow(): Promise<{ terrain: Terrain; seed: number; ra
   return { terrain, seed: rows[0].seed, radius: rows[0].outer_radius };
 }
 
+/** Lúc mới vào chỉ thấy quanh trại và quanh các Bến Thuyền của phe mình. Trả về khoảng cách vượt ra ngoài hai vùng đó, tính bằng ô. */
+export function beyondStart(terrain: Terrain, camp: { x: number; y: number }, faction: string): (x: number, y: number) => number {
+  const known = [{ ...camp, radius: 75 }, ...terrain.docks.filter((d) => d.faction === faction).map((d) => ({ x: d.berth[0], y: d.berth[1], radius: 29 }))];
+  return (x, y) => Math.min(...known.map((k) => Math.hypot(x - k.x, y - k.y) - k.radius));
+}
+
 /** Một bãi trống rộng ở vùng giữa, đủ chỗ cho cờ, trại và vài đạo quân, không sát mỏ lớn nào. */
 export async function openGround(): Promise<{ x: number; y: number }> {
   const { terrain, seed, radius } = await terrainNow();
   const sites = new Sites(terrain, seed, radius, 1);
-  for (let x = 380; x > 0; x -= 7) {
-    let free = isWarLand(x, 20) && sites.near(x, 20, 5).length === 0;
-    for (let dy = -7; dy <= 7 && free; dy++) for (let dx = -7; dx <= 9 && free; dx++) free = terrain.onMainland(x + dx, 20 + dy);
-    if (free) return { x, y: 20 };
+  // Chỉ tìm trong biên viễn. Hàng y = 20 có thể vướng lạch nước nên thử lần lượt các hàng khác.
+  for (const y of [20, 50, -50, 80, -80, 110, -110, 140, -140]) for (let x = 380; x > 300; x -= 7) {
+    let free = isWarLand(x, y) && sites.near(x, y, 5).length === 0;
+    for (let dy = -7; dy <= 7 && free; dy++) for (let dx = -7; dx <= 9 && free; dx++) free = terrain.onMainland(x + dx, y + dy);
+    if (free) return { x, y };
   }
   throw new Error("Không có bãi trống");
 }

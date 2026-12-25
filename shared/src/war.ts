@@ -1,8 +1,9 @@
 import { z } from "zod";
-import { BUILDING, BUILDINGS, PEOPLE, POINTS, RESOURCES, SITES, gameDay, levelRow, type Bag, type Building, type Resource } from "./balance.ts";
+import { BRANCH, BUILDING, BUILDINGS, PEOPLE, POINTS, RESOURCES, SITES, gameDay, levelRow, type Bag, type Building, type Resource } from "./balance.ts";
 import { bagPoints } from "./trade.ts";
 import { addTroops, mainLevel, parseTroop, ratesPerHour, type CampState, type Troops } from "./camp.ts";
 import type { AllyBrief } from "./alliance.ts";
+import { orderOf, type LeadSide } from "./leaders.ts";
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
@@ -49,6 +50,8 @@ export const SETTINGS = {
   bao_ve_nguoi_moi: z.object({ share: z.number(SHARE_RULE).min(0, SHARE_RULE).max(1, SHARE_RULE), minDays: span, maxDays: span.nullable() })
     .refine((s) => s.maxDays === null || s.maxDays >= s.minDays, "Mức trần không được thấp hơn mức tối thiểu.")
     .default({ share: 0.5, minDays: 3, maxDays: null }),
+  /** Ngày thứ mấy của máy chủ thì bắt đầu học được quân vùng. Kịch bản mùa 1 là ngày 8. Đang để mở ngay để chơi thử. */
+  ngay_quan_vung: z.object({ ngay: day }).default({ ngay: 1 }),
   /** Ngày thứ mấy của máy chủ thì từng vành mở. Kịch bản mùa 1 là 15, 29, 50. Đang để mở ngay để chơi thử. */
   ngay_mo_vung: z.object({ bien_vien: day, day_can: day, ron_nuoc: day })
     .refine((s) => s.bien_vien <= s.day_can && s.day_can <= s.ron_nuoc, "Vùng phía trong không được mở trước vùng phía ngoài.")
@@ -165,8 +168,8 @@ export function nextWindow(after: number, pace = 1): { opensAt: number; closesAt
 
 const RAM: Partial<Record<string, number>> = { quang_lua: 3, bay_ho: 2 };
 /** Số giây để đạo này phá xong phần rào còn lại (left từ 1 về 0). */
-export function breachSeconds(troops: Troops, wallLevel: number, left: number): number {
-  const force = Object.entries(troops).reduce((n, [key, count]) => n + count * (RAM[parseTroop(key).branch] ?? 1), 0);
+export function breachSeconds(troops: Troops, wallLevel: number, left: number, lead?: LeadSide): number {
+  const force = Object.entries(troops).reduce((n, [key, count]) => n + count * (RAM[BRANCH[parseTroop(key).branch].role] ?? 1), 0) * (1 + orderOf(lead, "sa_nhuoc_lan"));
   return Math.max(1, (left * SIEGE.wallBeats * levelRow(wallLevel).capacity) / Math.max(1, force)) * SIEGE.beatSeconds;
 }
 
@@ -235,7 +238,10 @@ export function razeCamp(camp: CampState, now: number, pace: number): Partial<Ba
     if (level > 0) war.best[b] = Math.max(war.best[b] ?? 0, level);
     camp.buildings[b] = { level: b === "nha_chinh" ? 1 : 0, x: BUILDING[b].at[0], y: BUILDING[b].at[1] };
   }
-  for (const job of camp.jobs) if (job.kind === "heal") addTroops(camp.wounded, job.troops);
+  for (const job of camp.jobs) {
+    if (job.kind === "heal") addTroops(camp.wounded, job.troops);
+    if (job.kind === "learn") addTroops(camp.troops, job.from);
+  }
   camp.jobs = camp.jobs.filter((j) => j.kind === "study");
   Object.assign(war, {
     occupied: false, razedAt: now, shieldUntil: now + (SIEGE.razedShieldDays * DAY) / pace,

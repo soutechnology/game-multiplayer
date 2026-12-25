@@ -1,13 +1,13 @@
 import { randomUUID } from "node:crypto";
 import {
-  FACES, LOOT, RESOURCES, RESOURCE_NAME, SIEGE, SURRENDER, addTroops, breachSeconds, commandRow, countTroops, dropShield, isWarLand, mainLevel, nextWindow, parseTroop, pay, razeCamp, safeUntil, takeLoot, wallLeft,
-  type Bag, type CampState, type Command, type FaceView, type Plea, type SiegeView, type Troops,
+  FACES, GENERAL_LEVEL, LEADER_NAME, LOOT, RESOURCES, RESOURCE_NAME, SIEGE, SURRENDER, addTroops, breachSeconds, captureLeader, commandRow, freeLeaders, isRegional, isShip, leadSide, countTroops, dropShield, isWarLand, mainLevel, nextWindow, parseTroop, pay, razeCamp, safeUntil, takeLoot, wallLeft,
+  type Bag, type CampState, type Command, type FaceView, type Plea, type SiegeView, type Troop, type Troops,
 } from "@game/shared";
 import type { Transaction } from "kysely";
 import type { Database } from "./db.ts";
 import { CommandError } from "./errors.ts";
 import type { Alliance } from "./alliances.ts";
-import type { Draft, Player, Unit, World } from "./world.ts";
+import { leadersOut, type Draft, type Player, type Unit, type World } from "./world.ts";
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
@@ -288,7 +288,7 @@ export class Sieges {
       const [player, unit] = attack;
       if (siege.front[i] !== unit.id || face.since === null) {
         const left = wallLeft(face, now);
-        Object.assign(face, { left, since: now, until: now + breachSeconds(unit.army!.troops, owner.state.buildings.tuong.level, left) * 1_000 });
+        Object.assign(face, { left, since: now, until: now + breachSeconds(unit.army!.troops, owner.state.buildings.tuong.level, left, leadSide(player.state, unit.army!.leaders)) * 1_000 });
         siege.front[i] = unit.id;
         if (holder === "owner") this.credit(siege, player);
         await this.save(siege);
@@ -322,7 +322,12 @@ export class Sieges {
     const owner = this.owner(siege);
     if (siege.stage === "occupied") return this.spare(siege, `Đã giải vây được ${name(owner)}.`);
     const next: Siege = { ...siege, ...nextWindow(siege.closesAt, world.pace), stage: "occupied", begun: false, guards: 0, faces: freshFaces(), front: FACES.map(() => null) };
-    await world.holding([owner], () => world.changeMany([owner], ([draft]) => { draft!.camp.war.occupied = true; }, { write: (tx) => this.write(tx, next) }));
+    await world.holding([owner], () => world.changeMany([owner], ([draft]) => {
+      const { camp, now, reports } = draft!;
+      camp.war.occupied = true;
+      const caught = captureLeader(camp, leadersOut(owner), now, world.pace);
+      if (caught) reports.push(note(draft!, owner.camp, `${LEADER_NAME[caught]} bị bắt khi trại mất. Giải vây được hoặc dời trại đi thì tướng về ngay, muộn nhất là sau ${GENERAL_LEVEL.heldHours} giờ.`));
+    }, { write: (tx) => this.write(tx, next) }));
     Object.assign(siege, next);
     owner.version++;
     for (const face of FACES.keys()) {
@@ -341,6 +346,7 @@ export class Sieges {
     await world.holding([owner], () => world.changeMany([owner], ([draft]) => {
       const { camp: { war }, now } = draft!;
       war.occupied = false;
+      freeLeaders(draft!.camp);
       war.shieldUntil = Math.max(war.shieldUntil, now + (SIEGE.shieldHours * HOUR) / world.pace);
       war.truces = { ...Object.fromEntries(Object.entries(war.truces).filter(([, until]) => until > now)), [siege.ally]: now + (SIEGE.truceDays * DAY) / world.pace };
     }, { write: (tx) => this.erase(tx, siege, write) }));
@@ -354,6 +360,7 @@ export class Sieges {
     await world.sendCampHome(this.owner(siege), [], ([draft]) => {
       const { camp: { war }, now } = draft!;
       war.occupied = false;
+      freeLeaders(draft!.camp);
       war.exileUntil = now + exile / world.pace;
     }, (tx) => this.erase(tx, siege, write));
     await this.finish(siege, text);
@@ -368,6 +375,7 @@ export class Sieges {
     const fighters = siege.fighters.flatMap((id) => (ally.members.has(id) && id !== owner.id ? [world.players.get(id)!] : []));
     await world.sendCampHome(owner, fighters, ([lost, ...winners]) => {
       const bag = razeCamp(lost!.camp, lost!.now, world.pace);
+      freeLeaders(lost!.camp);
       lost!.reports.push(note(lost!, at, `Trại của bạn đã bị ${ally.name} hủy. Bạn mất ${list(bag)}. Quân, nghiên cứu và Ngọc Triều còn nguyên. Trại mới dựng ở vùng nhà, xây lại tới cấp cũ rẻ và nhanh hơn nhiều.`));
       const share = Object.fromEntries(RESOURCES.map((r) => [r, Math.floor((bag[r] ?? 0) / Math.max(1, winners.length))])) as Bag;
       for (const draft of winners) {
@@ -457,14 +465,14 @@ export class Sieges {
   }
 }
 
-/** Chọn lính trong trại ra giữ rào: bậc cao trước, đông trước, không quá sức chứa một đạo và ba binh chủng. */
+/** Chọn lính trong trại ra giữ rào: bậc cao trước, đông trước, không quá sức chứa một đạo, ba binh chủng và một loại quân vùng. */
 export function pickGuard(camp: CampState, branches: number): Troops {
-  const keys = Object.keys(camp.troops).sort((a, b) => parseTroop(b).tier - parseTroop(a).tier || camp.troops[b]! - camp.troops[a]!);
-  const chosen = new Set<string>();
+  const keys = Object.keys(camp.troops).filter((key) => !isShip(parseTroop(key).branch)).sort((a, b) => parseTroop(b).tier - parseTroop(a).tier || camp.troops[b]! - camp.troops[a]!);
+  const chosen = new Set<Troop>();
   const troops: Troops = {};
   for (const key of keys) {
     const { branch } = parseTroop(key);
-    if (!chosen.has(branch) && chosen.size >= branches) continue;
+    if (!chosen.has(branch) && (chosen.size >= branches || (isRegional(branch) && [...chosen].some(isRegional)))) continue;
     const take = Math.min(camp.troops[key]!, commandRow(camp).capacity - countTroops(troops));
     if (take <= 0) break;
     chosen.add(branch);

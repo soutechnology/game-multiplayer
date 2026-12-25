@@ -70,6 +70,10 @@ export interface Snapshot {
   tributes: readonly TributeView[];
   /** Giờ mở của từng vành đất ở vùng giữa. */
   rings: Record<Ring, number>;
+  /** Giờ bắt đầu học được quân vùng. */
+  regionalsAt: number;
+  /** Các Bến Thuyền của phe mình. */
+  docks: readonly { x: number; y: number }[];
   trade: TradeState;
   /** Lời đề nghị đang treo ở chợ, null khi chưa tải. */
   market: readonly TradeView[] | null;
@@ -96,7 +100,7 @@ export class GameClient {
 
   private snapshot: Snapshot = {
     status: "connecting", player: null, units: [], camp: null, reports: [], pace: 1, tuning: DEFAULT_TUNING, devices: 1,
-    ally: null, allies: null, flags: new Map(), news: [], chat: [], groups: [], blocked: [], sieges: [], tributes: [], rings: { bien_vien: 0, day_can: 0, ron_nuoc: 0 },
+    ally: null, allies: null, flags: new Map(), news: [], chat: [], groups: [], blocked: [], sieges: [], tributes: [], rings: { bien_vien: 0, day_can: 0, ron_nuoc: 0 }, regionalsAt: 0, docks: [],
     trade: { offers: [], pacts: [], incoming: [], used: 0, markUntil: null }, market: null, ranks: null,
   };
   private readonly listeners = new Set<() => void>();
@@ -253,7 +257,7 @@ export class GameClient {
         this.sites.clear();
         if (this.bestRoundTrip === Infinity) this.clockOffset = message.now - Date.now();
         applyTuning(message.tuning);
-        this.update({ flags: new Map(), sieges: [], tributes: [], rings: message.rings, chat: [], status: "online", player: message.player, units: message.units, camp: message.camp, reports: message.reports, pace: message.pace, tuning: message.tuning });
+        this.update({ flags: new Map(), sieges: [], tributes: [], rings: message.rings, regionalsAt: message.regionalsAt, docks: message.docks, chat: [], status: "online", player: message.player, units: message.units, camp: message.camp, reports: message.reports, pace: message.pace, tuning: message.tuning });
         if (this.view) this.send(this.view);
         for (const { message: waiting } of this.pending.values()) this.send(waiting);
         break;

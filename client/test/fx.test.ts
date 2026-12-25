@@ -32,6 +32,16 @@ describe("Nhận biết chuyện vừa xảy ra", () => {
     expect(events.next(moment(done))).toEqual([]);
   });
 
+  it("rèn kỹ năng hay chiêu mộ tướng chỉ báo một lần", () => {
+    const events = new GameEvents();
+    const start = newCamp(NOW, "moc_khe", "kieu_thanh_moc");
+    const forged = change(start, (c) => { c.leaders.owned.kieu_thanh_moc!.skills[0] = 2; });
+    events.next(moment(start));
+    expect(events.next(moment(forged))).toEqual([{ kind: "forged" }]);
+    expect(events.next(moment(start))).toEqual([]);
+    expect(events.next(moment(forged))).toEqual([]);
+  });
+
   it("chữa xong mới báo, hủy mẻ luyện thì không", () => {
     const events = new GameEvents();
     events.next(moment(change(idle, (c) => { c.jobs = [job("h", { kind: "heal", troops: {} }), job("t", { kind: "train" })]; })));

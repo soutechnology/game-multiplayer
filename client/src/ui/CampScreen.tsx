@@ -92,7 +92,7 @@ export function CampScreen({ camp, faction, origin, now, run, placing, onPlaced,
           const fresh = id === placing;
           const { x, y } = held ? drag : fresh && plan ? plan : camp.buildings[id];
           const { size, name } = BUILDING[id];
-          const job = camp.jobs.find((j) => (j.kind === "build" && j.building === id) || (j.kind === "train" && j.barracks === id && j.startAt <= now) || (j.kind === "heal" && id === "benh_xa") || (j.kind === "study" && id === "hoc_vien"));
+          const job = camp.jobs.find((j) => (j.kind === "build" && j.building === id) || ((j.kind === "train" || j.kind === "learn") && j.barracks === id && j.startAt <= now) || (j.kind === "heal" && id === "benh_xa") || (j.kind === "study" && id === "hoc_vien"));
           const building = camp.jobs.some((j) => j.kind === "build" && j.building === id);
           const raising = building && level === 0 && job ? Math.max(0.12, Math.min(1, (now - job.startAt) / (job.endAt - job.startAt))) : null;
           const ready = !fresh && !building && !atMaxLevel(camp, id) && upgradeNeeds(camp, id).length === 0 && freeBuilders(camp) > 0 && canPay(camp, upgradePrice(camp, id, origin).cost);

@@ -4,7 +4,7 @@
 
 Ký hiệu: ✅ đã có trong game · 🟡 có một phần · 📝 mới là kế hoạch · ❓ chưa quyết. **[Đoán]** là con số ước đoán, chưa qua chơi thử. Bảng đầy đủ ở [Trạng thái](trang-thai.md).
 
-**Trong game hiện nay:** 10 quân chung đủ 5 bậc, khắc chế, địa hình, đánh bốn loài thú, đánh đạo quân, hạ cột cờ, vây, chiếm và hủy trại ở vùng giữa. 8 quân vùng và 3 thuyền mới có thiết kế. Tướng ra trận, Bàn Trận và thủy chiến chưa làm.
+**Trong game hiện nay:** 10 quân chung đủ 5 bậc, khắc chế, địa hình, đánh bốn loài thú, đánh đạo quân, hạ cột cờ, vây, chiếm và hủy trại ở vùng giữa. 8 quân vùng, 3 thuyền và 11 tướng ra trận. Bàn Trận chưa làm.
 
 ## Tóm tắt
 
@@ -77,7 +77,15 @@ Mỗi binh chủng khắc đúng ba loại, bị đúng ba loại khắc và nga
 
 ## Quân riêng từng vùng và hải quân
 
-> 📝 Mới là kế hoạch, chưa luyện được. Thuyền chưa có chỉ số chiến đấu.
+> ✅ Đã có trong game. Chỉ số quân vùng lúc đầu bằng quân chung cùng vai, khác nhau ở tài riêng và ở đất: trên đất của mình mạnh thêm 5%, ở đất khác yếu đi 5%. Tài riêng của cả đạo cần quân đó chiếm ít nhất 10%, riêng Leo Tán ẩn mình cần một nửa.
+>
+> Chỉ số thuyền bậc 1 [Đoán]:
+>
+> | Thuyền | Tấn công | Tốc độ đánh | Giáp | Xuyên giáp | Máu | Khắc | Chở mỗi người chèo |
+> | --- | --- | --- | --- | --- | --- | --- | --- |
+> | Thuyền Khoét | 23 | 1,4 | 4 | 5 | 300 | Bè Lao | 1 |
+> | Bè Lao | 36 | 0,8 | 4 | 6 | 310 | Bè Húc | 1 |
+> | Bè Húc | 30 | 0,8 | 8 | 4 | 375 | Thuyền Khoét | 4 |
 
 Mùa 1 có 21 loại quân: 10 loại chung ai cũng luyện được, 8 loại chỉ học được ở từng loại đất, và 3 loại thuyền. Mỗi mùa sau trong cùng thời đại thêm ba quân mùa, tối đa 30. Nhiều hơn nữa thì người chơi khó nhớ.
 
@@ -448,7 +456,7 @@ Nhờ bước 2, giáp dày cản đòn nhỏ rất tốt nhưng cản đòn n�
 | Thú: Cua đất | 44 | 0,5 | 10 | 8 | 300 |
 | Thú: Thú gió | 17 | 2,0 | 0 | 3 | 300 |
 
-Quân vùng và quân mùa dùng chỉ số của vai mình. Bậc cao có vũ khí và giáp tốt hơn: tấn công, giáp, xuyên giáp và máu nhân 1 / 1,3 / 1,6 / 1,95 / 2,3 cho bậc 1 đến 5. Tốc độ đánh giữ nguyên. Thuyền chưa có chỉ số riêng.
+Quân vùng và quân mùa dùng chỉ số của vai mình. Bậc cao có vũ khí và giáp tốt hơn: tấn công, giáp, xuyên giáp và máu nhân 1 / 1,3 / 1,6 / 1,95 / 2,3 cho bậc 1 đến 5. Tốc độ đánh giữ nguyên. Thuyền có chỉ số riêng, xem [Quân riêng từng vùng và hải quân](#quân-riêng-từng-vùng-và-hải-quân).
 
 ### Ví dụ tính sẵn
 
@@ -475,7 +483,7 @@ Các ví dụ trên chưa tính địa hình và mùa.
 
 ### Chỉnh trong trang quản trị
 
-> 📝 Đã chốt là phải có, chưa làm. Hiện sửa số trong mã.
+> ✅ Đã có ở trang Chỉ số trận, gồm cả quân vùng, thuyền và tướng. Mức khắc chế và số nhịp tối đa vẫn sửa trong mã.
 
 - **Chỉnh được hết:** năm chỉ số của từng loại quân và thú, mức nhân theo bậc, mức khắc chế, số nhịp tối đa và số giây mỗi nhịp.
 - **Thử trước khi lưu:** chọn hai đạo quân, trang quản trị hiện ngay thời gian trận và số quân còn lại, đặt cạnh kết quả của số cũ.
@@ -535,7 +543,7 @@ Mô phỏng chưa gồm tướng, rào thành và quân chi viện. Cần chơi 
 
 ## Tướng
 
-> 📝 Mới là kế hoạch. Năm tướng khởi đầu đã có chân dung.
+> 🟡 Đã có 11 tướng dẫn quân bộ và thuyền, bốn kỹ năng, bị thương 6 giờ, bị bắt tối đa 48 giờ. Lệnh tướng đặt trước nhịp lúc xuất quân, chưa bấm tay giữa trận được. Vọng Triều chưa có cách nhận vì sự kiện chưa làm.
 
 Có mười tướng, mỗi tướng chuyên một binh chủng, mỗi phe hai tướng. Ai cũng gom được mảnh của mọi tướng, không khóa theo phe.
 

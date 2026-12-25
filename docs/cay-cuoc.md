@@ -4,7 +4,7 @@
 
 Ký hiệu: ✅ đã có trong game · 🟡 có một phần · 📝 mới là kế hoạch · ❓ chưa quyết. **[Đoán]** là con số ước đoán, chưa qua chơi thử. Bảng đầy đủ ở [Trạng thái](trang-thai.md).
 
-**Trong game hiện nay:** bốn tài nguyên, thu thập, 14 loại nhà tới cấp 25, luyện lính, nghiên cứu, dân số và lương thực, phút rút ngắn, sức bền. Ngọc Triều lấy được từ mỏ lớn. Đào kho, Ấp, tướng, nhiệm vụ ngày và tuần, sự kiện chưa làm. Bảng đua đã có top lực chiến, top liên minh, top tăng trưởng tuần và top thợ săn; top khai quật và top cống hiến chưa làm.
+**Trong game hiện nay:** bốn tài nguyên, thu thập, 14 loại nhà tới cấp 25, luyện lính, nghiên cứu, dân số và lương thực, phút rút ngắn, sức bền. Ngọc Triều lấy được từ mỏ lớn. Tướng đã gom mảnh và rèn được. Đào kho, Ấp, nhiệm vụ ngày và tuần, sự kiện chưa làm. Bảng đua đã có top lực chiến, top liên minh, top tăng trưởng tuần và top thợ săn; top khai quật và top cống hiến chưa làm.
 
 ## Tóm tắt
 
@@ -518,7 +518,7 @@ Vũ khí và lính cụ thể nằm ở [Binh chủng và chiến tranh](binh-ch
 
 ## Tướng
 
-> 📝 Mới là kế hoạch.
+> 🟡 Đã có mở tướng, bốn kỹ năng, cấp tướng. Mảnh hiện chỉ đến từ đánh thú: trận thắng đầu tiên mỗi ngày cho 6 mảnh sử thi và 3 mảnh huyền thoại, cứ 8 trận thắng thêm 1 mảnh sử thi. Chưa có đổi tướng chính.
 
 Không có quay ngẫu nhiên. Người chơi chọn tướng muốn theo, gom đúng số mảnh rồi mở. Trong mùa 10 tuần, người chơi 1 giờ mở một tướng huyền thoại với hai kỹ năng tối đa. Người chơi 3 giờ có ba kỹ năng tối đa và gần xong kỹ năng cuối.
 

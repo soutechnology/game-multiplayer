@@ -1,6 +1,6 @@
 import { Application, Assets, Container, Graphics, Sprite, Text, UniformGroup, type Spritesheet, Texture } from "pixi.js";
 import { Viewport } from "pixi-viewport";
-import { ALLY_COLORS, BEAST, CHUNK, FACTIONS, FLAG, FOG_CELL, RING, RINGS, SIEGE, countTroops, facePoint, wallLeft, parseTroop, type FlagView, type OtherEntity, type OwnUnit, type Site, type Troops } from "@game/shared";
+import { ALLY_COLORS, BEAST, CHUNK, FACTIONS, FLAG, FOG_CELL, GENERAL, RING, RINGS, SIEGE, countTroops, facePoint, wallLeft, parseTroop, type BattleView, type FlagView, type OtherEntity, type OwnUnit, type Site, type Troops } from "@game/shared";
 import { audio } from "../fx/audio.ts";
 import { EffectPlayer, type Effect } from "../fx/effects.ts";
 import { BattleCues } from "../fx/events.ts";
@@ -346,9 +346,23 @@ export class MapView {
 
   private createSite(site: Site): SiteView {
     const root = new Container();
-    const name = site.kind === "node" ? `mo_${site.resource}` : site.kind === "ruin" ? `thanh_${site.faction}_1` : BEAST[site.beast].sprite;
+    const name = site.kind === "node" ? `mo_${site.resource}` : site.kind === "ruin" ? `thanh_${site.faction}_1` : site.kind === "dock" ? "" : BEAST[site.beast].sprite;
     const sprite = new Sprite(this.textures[name]);
     const big = site.kind === "node" && site.mine !== undefined;
+    if (site.kind === "node" && site.mine?.sea) {
+      sprite.visible = false;
+      root.addChild(drawShoal());
+    }
+    if (site.kind === "dock") {
+      root.addChild(drawPier());
+      // Thuyền đậu ở bến không nằm trong tập hình của bản đồ, nên tải riêng.
+      void Assets.load<Texture>(`/svg/thuyen_khoet_${site.faction}.svg`).then((texture) => {
+        if (sprite.destroyed) return;
+        sprite.texture = texture;
+        sprite.anchor.set(0.5, 0.8);
+        sprite.scale.set(72 / texture.width);
+      }, () => {});
+    }
     sprite.scale.set((big ? 104 : site.kind === "node" ? 62 : site.kind === "ruin" ? 84 : 68) / Math.max(sprite.width, 1));
     if (site.kind === "ruin") {
       // Phế tích: vẫn hình trại cũ, cháy đen và nghiêng.
@@ -357,7 +371,7 @@ export class MapView {
     }
     const label = new Text({
       text: labelOf(site),
-      style: { fontFamily: "Be Vietnam Pro", fontWeight: "700", fontSize: 12, fill: 0xffffff, stroke: { color: big ? 0x8a5a10 : site.kind === "node" ? 0x2f6b4a : site.kind === "ruin" ? 0x4a4540 : 0x8c2f1f, width: 5, join: "round" } },
+      style: { fontFamily: "Be Vietnam Pro", fontWeight: "700", fontSize: 12, fill: 0xffffff, stroke: { color: big ? 0x8a5a10 : site.kind === "node" ? 0x2f6b4a : site.kind === "ruin" ? 0x4a4540 : site.kind === "dock" ? FACTION_COLOR[site.faction] : 0x8c2f1f, width: 5, join: "round" } },
       resolution: 2,
     });
     label.anchor.set(0.5, 0);
@@ -447,7 +461,7 @@ export class MapView {
     for (const unit of units) {
       present.add(unit.id);
       const { army } = unit;
-      const actor = this.actor(unit.id, { code: army ? mainBranch(army.troops, army.wounded) : "cuoi_gio", faction: player!.faction, squad: army !== null, label: "Trinh sát", own: true });
+      const actor = this.actor(unit.id, { code: army ? mainBranch(army.troops, army.wounded) : "cuoi_gio", faction: player!.faction, squad: army !== null, label: "Trinh sát", own: true, leader: army?.leaders?.chief });
       const at = this.client.unitPosition(unit);
       actor.selected = unit.id === this.selectedId;
       actor.scale.set(boost);
@@ -458,12 +472,15 @@ export class MapView {
         const [ours, theirs] = task.battle.start;
         actor.fight(at.x, at.y, -FIGHT_GAP * boost, seconds, { count: counts[0], start: ours, lost: lost[0], sinceStrike, strike });
         actor.caption = `${counts[0]} lính`;
+        const shouts = shoutsAt(task.battle, task.since, task.until, now);
+        actor.shout(shouts[0]);
         const id = `foe:${unit.id}`;
         present.add(id);
-        const foe = this.actor(id, { code: enemy.code, faction: enemy.faction, squad: true, label: "", own: false });
+        const foe = this.actor(id, { code: enemy.code, faction: enemy.faction, squad: true, label: "", own: false, leader: task.kind === "duel" ? task.foe.leader : undefined });
         foe.scale.set(boost);
         foe.fight(at.x, at.y, FIGHT_GAP * boost, seconds, { count: counts[1], start: theirs, lost: lost[1], sinceStrike, strike });
         foe.caption = `${enemy.name} ${counts[1]}`;
+        foe.shout(shouts[1]);
         const battle = `${unit.id}:${task.since}`;
         battles.add(battle);
         this.battleEffects(battle, task.since, now, strike, at.x, at.y, boost);
@@ -484,7 +501,7 @@ export class MapView {
       if (other.duel && own.has(other.duel.foeId)) continue;
       present.add(other.id);
       const at = predict(other, now);
-      const actor = this.actor(other.id, { code: other.kind === "convoy" ? "doan_hang" : other.look ?? "cuoi_gio", faction: other.faction, squad: other.kind === "army", label: titled(other.tag, other.name), own: false });
+      const actor = this.actor(other.id, { code: other.kind === "convoy" ? "doan_hang" : other.look ?? "cuoi_gio", faction: other.faction, squad: other.kind === "army", label: titled(other.tag, other.name), own: false, leader: other.leader });
       actor.scale.set(boost);
       if (other.duel) {
         // Trận của hai người khác: người đứng xem cũng thấy thanh máu và quân thưa dần của cả hai bên.
@@ -494,6 +511,7 @@ export class MapView {
         const spot = this.client.others.get(near!) ?? this.client.others.get(far!) ?? other;
         actor.fight(spot.x, spot.y, (other.id === near ? -1 : 1) * FIGHT_GAP * boost, seconds, { count: counts[0], start: battle.start[0], lost: lost[0], sinceStrike, strike });
         actor.caption = `${other.tag ? `[${other.tag}]` : other.name} ${counts[0]}`;
+        actor.shout(shoutsAt(battle, since, until, now)[0]);
         // Hai đạo của cùng một trận dùng chung một mã, nên chỉ phát một lần.
         const key = `${near}:${since}`;
         if (!battles.has(key)) this.battleEffects(key, since, now, strike, spot.x, spot.y, boost);
@@ -603,8 +621,31 @@ export class MapView {
 /** Bãi ghi cấp, mỏ lớn ghi thêm số đội đang lấy. */
 function labelOf(site: Site): string {
   if (site.kind === "ruin") return "Phế tích";
+  if (site.kind === "dock") return site.name;
   const mine = site.kind === "node" ? site.mine : undefined;
-  return !mine ? String(site.level) : mine.opensAt ? `Mỏ lớn ${site.level} · sắp mọc` : `Mỏ lớn ${site.level} · ${mine.teams}/${mine.slots}`;
+  const name = mine?.sea ? "Bãi cá" : "Mỏ lớn";
+  return !mine ? String(site.level) : mine.opensAt ? `${name} ${site.level} · sắp mọc` : `${name} ${site.level} · ${mine.teams}/${mine.slots}`;
+}
+
+/** Cầu gỗ của Bến Thuyền, vẽ tạm cho tới khi có hình riêng. */
+function drawPier(): Graphics {
+  const g = new Graphics();
+  for (const x of [-44, -16, 14, 42]) g.roundRect(x - 3, -6, 6, 20, 2).fill(0x5d4128);
+  g.roundRect(-54, -14, 108, 20, 4).fill(0x8a6238);
+  for (let x = -52; x < 52; x += 13) g.roundRect(x, -13, 11, 16, 2).fill(0xb98a55);
+  return g;
+}
+
+/** Bãi cá: đàn cá quẫy giữa những vòng sóng, vẽ tạm cho tới khi có hình riêng. */
+function drawShoal(): Graphics {
+  const g = new Graphics();
+  for (const r of [40, 27, 14]) g.ellipse(0, 0, r, r * 0.5).stroke({ color: 0xffffff, width: 2, alpha: 0.25 + (40 - r) / 90 });
+  for (const [x, y, flip] of [[-20, -7, 1], [9, -13, -1], [22, 3, 1], [-6, 5, -1], [-28, 8, -1], [6, 14, 1]] as const) {
+    g.ellipse(x, y, 8, 3.6).fill({ color: 0xdfeaf2, alpha: 0.95 });
+    g.poly([x - 7 * flip, y, x - 13 * flip, y - 4, x - 13 * flip, y + 4]).fill({ color: 0xaac6d8, alpha: 0.95 });
+    g.circle(x + 4.5 * flip, y - 0.8, 0.9).fill(0x26303d);
+  }
+  return g;
 }
 
 /** Ranh giới các vành ở vùng giữa. Vành ngoài cùng vẽ đậm vì bước qua là hết an toàn. */
@@ -620,6 +661,16 @@ function drawRings(g: Graphics, width: number): void {
     const edge = ring === "bien_vien";
     g.stroke({ color: edge ? 0xb3261e : 0xe0a01f, width: width * (edge ? 2 : 1), alpha: edge ? 0.75 : 0.55, join: "round" });
   }
+}
+
+/** Tên lệnh tướng hai bên đang hô lúc này, null khi không có. */
+function shoutsAt(battle: BattleView, since: number, until: number, now: number): [string | null, string | null] {
+  const beat = ((now - since) / Math.max(1, until - since)) * battle.history.length + 1;
+  const of = (side: 0 | 1) => {
+    const order = battle.orders?.find((o) => o.side === side && beat >= o.beat && beat < o.beat + 1.2);
+    return order ? GENERAL[order.general].order : null;
+  };
+  return [of(0), of(1)];
 }
 
 const titled = (tag: string | null | undefined, name: string) => (tag ? `[${tag}] ${name}` : name);

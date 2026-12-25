@@ -1,7 +1,7 @@
 import { canFinishFree, type CampState, type Job } from "@game/shared";
 import { Icon, Progress, duration, type Run } from "./common.tsx";
 
-const JOB_ICON: Record<Job["kind"], string> = { build: "tho_xay", train: "toc_do", heal: "benh", study: "kinh_nghiem" };
+const JOB_ICON: Record<Job["kind"], string> = { build: "tho_xay", train: "toc_do", learn: "kinh_nghiem", heal: "benh", study: "kinh_nghiem" };
 
 /** Một việc đang chạy, kèm nút rút ngắn cày được từ nhiệm vụ và săn thú. */
 export function JobLine({ job, title, camp, now, run }: { job: Job; title: string; camp: CampState; now: number; run: Run }) {
@@ -21,6 +21,7 @@ export function JobLine({ job, title, camp, now, run }: { job: Job; title: strin
             {minutes < 1 ? "Hết phút rút ngắn" : `Rút ngắn ${minutes} phút`}
           </button>
         )}
+        {job.kind === "learn" && <button onClick={() => run({ t: "cancel", jobId: job.id })}>Hủy, trả lại một nửa</button>}
         {job.kind === "train" && <button onClick={() => run({ t: "cancel", jobId: job.id })}>Hủy, trả lại đủ</button>}
       </div>
     </div>

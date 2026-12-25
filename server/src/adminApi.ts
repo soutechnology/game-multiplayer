@@ -119,13 +119,13 @@ export async function createAdminApi(db: Db, world: World, logger: boolean): Pro
 
   app.get("/settings", async (): Promise<ServerSettings> => {
     const live = async <K extends SettingKey>(key: K) => ({ version: await settingVersion(db, key), value: world.settings.get(key) });
-    const [newbie, rings, rows] = await Promise.all([
-      live("bao_ve_nguoi_moi"), live("ngay_mo_vung"),
+    const [newbie, rings, regionals, rows] = await Promise.all([
+      live("bao_ve_nguoi_moi"), live("ngay_mo_vung"), live("ngay_quan_vung"),
       db.selectFrom("setting_changes").selectAll().orderBy("at", "desc").limit(KEEP_VERSIONS).execute(),
     ]);
     return {
       age: world.ageDays(Date.now()),
-      live: { bao_ve_nguoi_moi: newbie, ngay_mo_vung: rings },
+      live: { bao_ve_nguoi_moi: newbie, ngay_mo_vung: rings, ngay_quan_vung: regionals },
       changes: rows.map((r) => ({ key: r.key, version: r.version, admin: r.admin_name, note: r.note, before: r.before, after: r.after, at: r.at.getTime() }) as SettingLine),
     };
   });

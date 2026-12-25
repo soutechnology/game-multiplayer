@@ -1,4 +1,4 @@
-import { homeFaction, isPassable, Tile, type Faction } from "@game/shared";
+import { FACTIONS, homeFaction, isPassable, isSailable, Tile, type Faction } from "@game/shared";
 
 export interface Land {
   id: number;
@@ -42,7 +42,7 @@ const HOME_GROUND: Record<Faction, (wet: number) => number> = {
   sa_lu: (n) => (n > 0.66 ? Tile.Grass : n > 0.28 ? Tile.Sand : Tile.Stone),
 };
 
-function groundAt(x: number, y: number, land: Land): number {
+function tileOf(x: number, y: number, land: Land): number {
   const radius = Math.hypot(x, y);
   // Bờ biển lấy từ nhiễu tự sinh, không dựa vào bản đồ có thật nào.
   const coast = land.outerRadius * (0.93 + 0.14 * fbm(x / 130, y / 130, land.seed));
@@ -63,13 +63,36 @@ function groundAt(x: number, y: number, land: Land): number {
   return HOME_GROUND[homeFaction(x + 40 * (wet - 0.5), y)](wet);
 }
 
+/**
+ * Biển Sâu là một vành nước quanh Rốn Nước, và mỗi phe có một con lạch chạy từ đó ra tới sát vùng nhà của mình.
+ * ring: hai bán kính của vành nước. channel: lạch dài từ đâu tới đâu, nửa bề rộng, và uốn lượn bao nhiêu ô.
+ * ringBridges, channelBridges: cầu cho quân bộ, tính bằng khoảng cách tới tâm. dock: bến nằm cách tâm chừng này, ở cả hai bờ lạch.
+ */
+export const SEA = {
+  ring: [120, 170], channel: { from: 160, to: 445, half: 10, sway: 12 }, channelBridges: [232, 380], bridgeHalf: 2, dock: 430,
+} as const;
+const DOCK_NAME: Record<Faction, readonly [string, string]> = {
+  lam_uoc: ["Bến Rễ Mắm", "Bến Lá Dừa"], thach_tran: ["Bến Đá Kê", "Bến Vách Xám"], hai_dang: ["Bến Đèn Đôi", "Bến Mái Chèo"],
+  ky_nguyen: ["Bến Cỏ Lau", "Bến Vó Ướt"], sa_lu: ["Bến Cát Vàng", "Bến Muối Trắng"],
+};
+/** Bến Thuyền chung của một phe. berth: ô nước để thuyền đậu. */
+export interface Dock { x: number; y: number; faction: Faction; name: string; berth: readonly [number, number] }
+
+/** Hướng từ tâm ra giữa vùng nhà của phe thứ i, và hướng ranh giới bên trái của nó. */
+const directionOf = (i: number, share: number) => ((i + share) / FACTIONS.length - 1.25) * 2 * Math.PI;
+
 export class Terrain {
+  readonly docks: Dock[] = [];
+  /** Những ô nước thông với bến, thuyền tới được. */
+  private readonly sea = new Uint8Array(SIZE * SIZE);
   private readonly tiles = new Uint8Array(SIZE * SIZE);
   private readonly component = new Uint16Array(SIZE * SIZE);
   private mainland = 0;
 
   constructor(lands: readonly Land[]) {
-    for (const land of [...lands].sort((a, b) => a.id - b.id)) this.fill(land);
+    const inOrder = [...lands].sort((a, b) => a.id - b.id);
+    for (const land of inOrder) this.fill(land);
+    if (inOrder[0]) this.carveSea(inOrder[0].seed);
     this.labelComponents();
   }
 
@@ -87,7 +110,100 @@ export class Terrain {
       for (let x = -r; x <= r; x++) {
         const radius = Math.hypot(x, y);
         if (radius < land.innerRadius || radius > land.outerRadius) continue;
-        this.tiles[this.index(x, y)] = groundAt(x, y, land);
+        this.tiles[this.index(x, y)] = tileOf(x, y, land);
+      }
+    }
+  }
+
+  private set(x: number, y: number, tile: number): void {
+    if (this.inside(x, y)) this.tiles[this.index(x, y)] = tile;
+  }
+
+  /** Đào biển, bắc cầu và dựng bến. Mọi thứ tính từ hạt giống nên lần nào khởi động cũng ra như nhau. */
+  private carveSea(seed: number): void {
+    const { ring, channel, channelBridges, bridgeHalf, dock } = SEA;
+    const [inner, outer] = ring;
+    const reach = channel.to + 40;
+    const lanes = FACTIONS.map((_, i) => {
+      const angle = directionOf(i, 0.5);
+      return { cos: Math.cos(angle), sin: Math.sin(angle), phase: hash(i, 1, seed + 301) * 2 * Math.PI };
+    });
+    /** Vị trí một ô so với con lạch: cách tâm bao xa dọc theo lạch, và lệch bao nhiêu khỏi giữa dòng. */
+    const onLane = ({ cos, sin, phase }: (typeof lanes)[number], x: number, y: number) => {
+      const along = x * cos + y * sin;
+      return { along, off: y * cos - x * sin - this.sway(along, phase) };
+    };
+    const tileAt = ({ cos, sin, phase }: (typeof lanes)[number], along: number, off: number): [number, number] => {
+      const across = off + this.sway(along, phase);
+      return [Math.round(along * cos - across * sin), Math.round(along * sin + across * cos)];
+    };
+    const { half } = channel;
+    const spokes = FACTIONS.map((_, i) => ({ cos: Math.cos(directionOf(i, 0)), sin: Math.sin(directionOf(i, 0)) }));
+
+    for (let y = -reach; y <= reach; y++) {
+      for (let x = -reach; x <= reach; x++) {
+        const radius = Math.hypot(x, y);
+        if (radius > reach || radius < inner - 20) continue;
+        const rough = 5 * (noise(x / 14, y / 14, seed + 302) - 0.5);
+        // Số ô còn cách mép nước, âm là đang ở dưới nước.
+        let shore = Math.abs(radius - (inner + outer) / 2) - (outer - inner) / 2 + rough;
+        let bridge = false;
+        let pad = false;
+        for (const { cos, sin } of spokes) {
+          const along = x * cos + y * sin;
+          const off = Math.abs(y * cos - x * sin);
+          if (along < inner - 14 || along > outer + 14) continue;
+          bridge ||= off <= bridgeHalf;
+          pad ||= off <= bridgeHalf + 2;
+        }
+        for (const lane of lanes) {
+          const { along, off } = onLane(lane, x, y);
+          if (along < channel.from) continue;
+          const side = Math.abs(off);
+          const past = Math.max(0, along - (channel.to - half));
+          shore = Math.min(shore, Math.hypot(side, past) - half + rough / 2);
+          if (side > half + 14) continue;
+          for (const at of channelBridges) {
+            bridge ||= Math.abs(along - at) <= bridgeHalf;
+            pad ||= Math.abs(along - at) <= bridgeHalf + 2;
+          }
+          pad ||= Math.abs(along - dock) <= 5 && side > half;
+        }
+        if (shore <= 0) this.set(x, y, bridge ? Tile.Bridge : Tile.Water);
+        else if (shore <= 3 || (pad && !isPassable(this.tile(x, y)))) this.set(x, y, Tile.Shore);
+      }
+    }
+
+    this.floodSea((inner + outer) / 2);
+    for (const [i, faction] of FACTIONS.entries()) {
+      for (const [side, name] of DOCK_NAME[faction].entries()) {
+        // Đi từ giữa dòng ra bờ: ô nước cuối cùng là chỗ thuyền đậu, qua dải đất hai ô là bến.
+        let berth: [number, number] | null = null;
+        for (let off = 0; off < half + 12; off++) {
+          const [x, y] = tileAt(lanes[i]!, dock, side ? off : -off);
+          if (this.onSea(x, y)) berth = [x, y];
+          else if (berth && Math.hypot(x - berth[0], y - berth[1]) >= 2.5) {
+            this.docks.push({ x, y, faction, name, berth });
+            break;
+          }
+        }
+      }
+    }
+  }
+
+  private sway = (along: number, phase: number) => SEA.channel.sway * Math.sin(along / 45 + phase) * Math.min(1, Math.max(0, along - SEA.channel.from) / 60);
+
+  /** Loang từ Biển Sâu ra mọi ô nước thông với nó. */
+  private floodSea(radius: number): void {
+    const angle = directionOf(0, 0.25);
+    const stack = [this.index(Math.round(Math.cos(angle) * radius), Math.round(Math.sin(angle) * radius))];
+    this.sea[stack[0]!] = 1;
+    while (stack.length) {
+      const i = stack.pop()!;
+      for (const j of [i - 1, i + 1, i - SIZE, i + SIZE]) {
+        if (j < 0 || j >= this.tiles.length || this.sea[j] || !isSailable(this.tiles[j]!)) continue;
+        this.sea[j] = 1;
+        stack.push(j);
       }
     }
   }
@@ -129,7 +245,26 @@ export class Terrain {
   }
 
   onMainland(x: number, y: number): boolean {
-    return this.inside(x, y) && this.component[this.index(x, y)] === this.mainland;
+    return this.inside(x, y) && this.component[this.index(x, y)] === this.mainland && this.tile(x, y) !== Tile.Bridge;
+  }
+
+  /** Ô nước thuyền tới được, kể cả dưới cầu. */
+  onSea(x: number, y: number): boolean {
+    return this.inside(x, y) && this.sea[this.index(x, y)] === 1;
+  }
+
+  /** Chỗ gần nhất mà `ok` chấp nhận, tìm theo vòng rộng dần. */
+  nearest(x: number, y: number, ok: (x: number, y: number) => boolean, limit = 80): [number, number] | null {
+    for (let r = 0; r <= limit; r++) {
+      let best: [number, number] | null = null;
+      for (let dy = -r; dy <= r; dy++) {
+        for (let dx = -r; dx <= r; dx += Math.abs(dy) === r ? 1 : 2 * r) {
+          if (ok(x + dx, y + dy) && (!best || Math.hypot(dx, dy) < Math.hypot(best[0] - x, best[1] - y))) best = [x + dx, y + dy];
+        }
+      }
+      if (best) return best;
+    }
+    return null;
   }
 
   landTiles(): number {

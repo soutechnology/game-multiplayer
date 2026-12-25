@@ -5,6 +5,8 @@ export type GameEvent =
   | { kind: "buildStarted"; building: Building }
   | { kind: "leveled"; building: Building; level: number }
   | { kind: "studied" }
+  /** Chiêu mộ thêm tướng hoặc rèn xong một kỹ năng. */
+  | { kind: "forged" }
   | { kind: "healed" }
   | { kind: "received"; bag: Partial<Bag>; minutes: number };
 
@@ -61,6 +63,8 @@ export class GameEvents {
         if ((camp.tier > before.tier || camp.economy > before.economy) && this.once(`done:${job.id}`)) events.push({ kind: "studied" });
       }
     }
+    const forged = ({ leaders }: CampState) => Object.values(leaders.owned).reduce((n, { skills }) => n + skills.reduce((a, b) => a + b, 0), 0);
+    if (forged(camp) > forged(before) && this.once(`forged:${forged(camp)}`)) events.push({ kind: "forged" });
     return events;
   }
 

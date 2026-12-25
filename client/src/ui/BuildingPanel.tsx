@@ -2,13 +2,14 @@ import { useContext, useState } from "react";
 import {
   BRANCH, BUILDING, BUILDINGS, GROUND_NAME, MAIN_NEEDS, MAX_LEVEL, NEW_BUILDING, PEOPLE, PRODUCER, POINTS, RESOURCE_NAME, TIER, TIERS, TRAINING,
   atMaxLevel, batchLimit, branchesOf, branchUnlocked, buildJobs, canPay, countTroops, freeBuilders, healPrice, housing, inTraining, isBarracks, isStanding, jobTroops, levelRow, marchPace, parseTroop,
+  NAVY, REGION, REGIONAL, REGIONAL_TRAINING, SHIP, TRAIT, isRegional, isShip, learnPrice, regionalBlocked, regionalsOf, specialsFor, specialsHeld, specialsNeeded, troopKey,
   recruitLimit, soldiersTotal, statsOf, studyPrice, trainPrice, tuning, upgradeNeeds, upgradePrice, wardCapacity,
-  type Barracks, type Branch, type Building, type CampState, type Need, type Origin, type Study, type Tier, type Troops,
+  type Branch, type Building, type CampState, type Need, type Origin, type Study, type Tier, type Troop, type Troops, type Yard,
 } from "@game/shared";
-import { BoostContext, Cost, FactionContext, Icon, Lack, Sheet, Slider, StatRow, num, type Run } from "./common.tsx";
+import { BoostContext, Cost, FactionContext, Icon, Lack, LoreContext, Sheet, Slider, StatRow, num, type Run } from "./common.tsx";
 import { JobLine } from "./JobLine.tsx";
 
-interface Props { building: Building; camp: CampState; origin: Origin; now: number; pace: number; run: Run; onOpen: (building: Building) => void; onPlace: (building: Building) => void; onClose: () => void }
+interface Props { building: Building; camp: CampState; origin: Origin; now: number; pace: number; run: Run; onOpen: (building: Building) => void; onPlace: (building: Building) => void; onLeaders: () => void; onClose: () => void }
 
 /** Con số một nhà mang lại ở một cấp. */
 function benefits(building: Building, level: number): [string, string][] {
@@ -51,9 +52,10 @@ export function BuildingPanel(props: Props) {
   return (
     <Sheet title={`${info.name} · cấp ${level}`} icon={<img className="sheet-icon" src={`/svg/ct_${building}.svg`} alt="" />} onClose={onClose}>
       <p className="muted">{info.use}</p>
-      {isBarracks(building) && <Training {...props} barracks={building} />}
+      {isBarracks(building) && <Training camp={camp} now={now} pace={props.pace} run={run} barracks={building} />}
       {building === "benh_xa" && <Ward {...props} />}
       {building === "hoc_vien" && <Academy {...props} />}
+      {building === "dai_tuong" && <button className="primary" onClick={props.onLeaders}>Xem và rèn tướng</button>}
       {building === "nha_chinh" && <People camp={camp} run={run} />}
       <Upgrade {...props} now={now} />
     </Sheet>
@@ -150,62 +152,90 @@ function Upgrade({ building, camp, origin, now, pace, run, onOpen }: Props) {
   );
 }
 
-function Training({ barracks, camp, now, pace, run }: Props & { barracks: Barracks }) {
+/** Luyện quân ở một trại hoặc đóng thuyền ở bến, và học lên quân vùng. */
+export function Training({ barracks, camp, now, pace, run }: Pick<Props, "camp" | "now" | "pace" | "run"> & { barracks: Yard }) {
   const faster = 1 + useContext(BoostContext)("luyen_binh");
-  const options = branchesOf(barracks);
-  const [branch, setBranch] = useState<Branch>(options[0]!.branch);
+  const lore = useContext(LoreContext);
+  const options = [...branchesOf(barracks), ...regionalsOf(barracks).map((branch) => ({ branch, level: REGIONAL_TRAINING.level }))];
+  const [branch, setBranch] = useState<Troop>(options[0]!.branch);
+  const [learning, setLearning] = useState(true);
   const [tier, setTier] = useState<Tier>(camp.tier);
-  const jobs = camp.jobs.filter((j) => j.kind === "train" && j.barracks === barracks).sort((a, b) => a.startAt - b.startAt);
-  const one = trainPrice(tier, 1).cost;
+  const jobs = camp.jobs.filter((j) => (j.kind === "train" || j.kind === "learn") && j.barracks === barracks).sort((a, b) => a.startAt - b.startAt);
+  const regional = isRegional(branch) ? branch : null;
+  const blocked = regional ? regionalBlocked(camp, regional, { ...lore, now, pace })
+    : isShip(branch) && !branchUnlocked(camp, branch) ? `Cần Lều Thủ Lĩnh cấp ${NAVY.level} để đóng thuyền.`
+    : isShip(branch) && lore.seaOpensAt > now ? "Biên viễn chưa mở nên chưa tới được Bến Thuyền." : null;
+  /** Học lên từ lính chung cùng vai, rẻ hơn luyện mới. */
+  const teach = regional !== null && learning;
+  const role = BRANCH[branch].role as Branch;
+  const priceOf = (n: number) => (teach ? learnPrice(tier, n) : trainPrice(tier, n));
+  const one = priceOf(1).cost;
   const affordable = Math.min(...(["luong", "go", "quang"] as const).filter((r) => one[r]).map((r) => Math.floor(camp.resources[r] / one[r]!)));
-  const max = Math.max(0, Math.min(batchLimit(camp, barracks), recruitLimit(camp), affordable));
+  const special = regional ? specialsHeld(camp, regional) : Infinity;
+  const students = camp.troops[troopKey(role, tier)] ?? 0;
+  const max = Math.max(0, Math.min(batchLimit(camp, barracks), teach ? students : recruitLimit(camp), affordable, Math.floor(special / REGIONAL_TRAINING.special)));
   const [wanted, setCount] = useState(20);
   const count = Math.min(wanted, max);
-  const price = trainPrice(tier, count);
+  const price = priceOf(count);
   const info = BRANCH[branch];
   return (
     <div className="block">
-      {jobs.map((job) => job.kind === "train" && (
-        <JobLine key={job.id} job={job} title={`${job.count} ${BRANCH[job.branch].name} bậc ${job.tier}`} camp={camp} now={now} run={run} />
+      {jobs.map((job) => (job.kind === "train" || job.kind === "learn") && (
+        <JobLine key={job.id} job={job} title={`${job.count} ${BRANCH[job.branch].name} bậc ${job.tier}${job.kind === "learn" ? " đang học" : ""}`} camp={camp} now={now} run={run} />
       ))}
-      <h3>Luyện lính</h3>
+      <h3>{barracks === "ben" ? "Đóng thuyền" : "Luyện lính"}</h3>
       <div className="choices">
         {options.map(({ branch: b, level }) => (
-          <button key={b} className={b === branch ? "on" : ""} disabled={!branchUnlocked(camp, b)} onClick={() => setBranch(b)}>
-            <BranchIcon branch={b} /><span>{BRANCH[b].name}</span>{!branchUnlocked(camp, b) && <small className="with-icon"><Icon name="khoa" size={16} />Trại cấp {level}</small>}
+          <button key={b} className={b === branch ? "on" : ""} disabled={!isRegional(b) && !isShip(b) && !branchUnlocked(camp, b)} onClick={() => setBranch(b)}>
+            <BranchIcon branch={b} /><span>{BRANCH[b].name}</span>{!branchUnlocked(camp, b) ? <small className="with-icon"><Icon name="khoa" size={16} />{isShip(b) ? "Lều" : "Trại"} cấp {level}</small> : isRegional(b) && <small>Quân vùng</small>}
           </button>
         ))}
       </div>
       <StatRow stats={statsOf(tuning().branch[branch], tier)} />
       <p className="muted">
-        Đi {(info.speed * marchPace(pace)).toLocaleString("vi-VN", { maximumFractionDigits: 1 })} ô mỗi giây. Khắc {info.beats.map((b) => BRANCH[b].name).join(", ")}. Mạnh ở {info.strong.map((g) => GROUND_NAME[g]).join(", ")}.
+        Đi {(info.speed * marchPace(pace)).toLocaleString("vi-VN", { maximumFractionDigits: 1 })} ô mỗi giây. Khắc {info.beats.map((b) => BRANCH[b].name).join(", ")}.{info.strong.length > 0 && ` Mạnh ở ${info.strong.map((g) => GROUND_NAME[g]).join(", ")}.`}
       </p>
+      {isShip(branch) && <p className="muted">{SHIP[branch].use} Thuyền chỉ đánh với thuyền, đi trên Biển Sâu và các con lạch.</p>}
+      {regional && (
+        <>
+          <p>{REGIONAL[regional].who}. {REGIONAL[regional].trait}</p>
+          <p className="muted">
+            Cùng vai với {BRANCH[role].name}. Đánh trên đất {GROUND_NAME[REGIONAL[regional].land]} mạnh hơn {num(tuning().land.home * 100)}%, ở nơi khác yếu đi {num(tuning().land.away * 100)}%. Tài riêng của cả đạo cần quân này chiếm ít nhất {num(TRAIT.minShare * 100)}%. Mỗi đạo chỉ mang được một loại quân vùng.
+          </p>
+          {blocked === null && <div className="tabs">
+            <button className={learning ? "on" : ""} onClick={() => setLearning(true)}>Cho {BRANCH[role].name} học lên</button>
+            <button className={learning ? "" : "on"} onClick={() => setLearning(false)}>Luyện từ đầu</button>
+          </div>}
+        </>
+      )}
       {camp.tier > 1 && (
         <div className="tabs">{TIERS.filter((t) => t <= camp.tier).map((t) => <button key={t} className={t === tier ? "on" : ""} onClick={() => setTier(t)}>Bậc {t}</button>)}</div>
       )}
-      {jobs.length >= TRAINING.queue ? <p className="warn">Đã có một mẻ đang luyện và một mẻ chờ.</p> : (
+      {blocked ? <p className="warn">{blocked}</p> : jobs.length >= TRAINING.queue ? <p className="warn">Đã có một mẻ đang luyện và một mẻ chờ.</p> : (
         <>
           <Slider value={count} max={max} onChange={setCount} label="Số lính muốn luyện" />
           <Cost cost={price.cost} camp={camp} seconds={price.seconds / pace / faster} />
+          {regional && <p className="gain"><span>Đặc sản cần, 10 lính một phần</span><b>{num(specialsNeeded(count))} / {num(special)}</b></p>}
+          {regional && special < 1 && <p className="warn">Đặc sản có thêm khi trại nằm trong vùng, hoặc khi thu thập ở {specialsFor(regional, REGIONAL[regional].land).map((r) => REGION[r].name).join(", ")}.</p>}
           <p className="muted">
-            {recruitLimit(camp) === 0
+            {teach ? `Có ${num(students)} ${BRANCH[role].name} bậc ${tier} ở trong trại. Đang học thì chưa ra trận được, hủy giữa chừng lấy lại được một nửa chi phí.` : recruitLimit(camp) === 0
               ? "Lính đã bằng số dân. Hãy nâng Lều Thủ Lĩnh để có thêm dân."
               : `Lấy ${count} người từ dân, còn ${num(camp.people - inTraining(camp) - count)} dân. Ăn thêm ${num(count * PEOPLE.soldierEatsPerDay)} thức ăn mỗi ngày.`}
           </p>
           <Lack camp={camp} cost={one} />
-          <button className="primary" disabled={count < 1} onClick={() => run({ t: "train", barracks, branch, tier, count })}>
-            {max < 1 ? "Chưa đủ tài nguyên" : `Luyện ${count} lính`}
+          <button className="primary" disabled={count < 1} onClick={() => run(teach ? { t: "learn", branch: regional, tier, count } : { t: "train", barracks, branch, tier, count })}>
+            {max < 1 ? (teach && !students ? `Chưa có ${BRANCH[role].name} bậc ${tier}` : special < 1 ? "Chưa đủ đặc sản" : "Chưa đủ tài nguyên") : `${teach ? "Cho học" : barracks === "ben" ? "Đóng thuyền cho" : "Luyện"} ${count} lính`}
           </button>
         </>
       )}
     </div>
   );
 }
-export function BranchIcon({ branch }: { branch: Branch }) {
+export function BranchIcon({ branch }: { branch: Troop }) {
   return (
     <span className="branch">
       <img src={`/svg/${branch}_${useContext(FactionContext)}.svg`} alt="" height={44} />
-      <Icon name={`vai_${branch}`} size={22} />
+      {!isShip(branch) && <Icon name={`vai_${BRANCH[branch].role}`} size={22} />}
     </span>
   );
 }

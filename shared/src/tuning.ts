@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { BATTLE, BEAST, BEASTS, BEAST_LEVELS, BRANCH, BRANCHES, TIER, TIERS, type Beast, type Branch, type CombatStats, type Tier } from "./balance.ts";
+import { BATTLE, BEAST, BEASTS, BEAST_LEVELS, BRANCH, GENERAL, GENERALS, LAND_EDGE, LEAD, TIER, TIERS, TROOPS, type Beast, type CombatStats, type General, type Tier, type Troop } from "./balance.ts";
 
 export const STAT_KEYS = ["attack", "rate", "armor", "pierce", "hp"] as const;
 export type StatKey = (typeof STAT_KEYS)[number];
@@ -15,22 +15,38 @@ export const BATTLE_KIND_NAME: Record<BattleKind, string> = { beast: "Đánh th�
 export interface BattleTime { beat: number; min: number; max: number }
 export const TIME_RANGE: Record<keyof BattleTime, readonly [number, number]> = { beat: [0.2, 60], min: [0, 600], max: [1, 600] };
 
+export const LEAD_KEYS = ["own", "land", "pair", "cap"] as const;
+export type LeadKey = (typeof LEAD_KEYS)[number];
+export const LAND_KEYS = ["home", "away"] as const;
+export type LandKey = (typeof LAND_KEYS)[number];
+/** Các mức phần trăm ghi dạng phần đơn vị: 0,2 là 20%. */
+export const SHARE_RANGE = [0, 1] as const;
+export const ORDER_BEATS = [0, BATTLE.maxBeats] as const;
+
 /** Mọi con số của trận đánh mà quản trị viên chỉnh được khi game đang chạy. */
 export interface Tuning {
-  branch: Record<Branch, CombatStats>;
+  branch: Record<Troop, CombatStats>;
   beast: Record<Beast, CombatStats>;
   /** Hệ số nhân tấn công, giáp, xuyên giáp và máu theo bậc. */
   tier: Record<Tier, number>;
   time: Record<BattleKind, BattleTime>;
+  /** Lệnh của từng tướng khi kỹ năng đạt cấp 5. */
+  leader: Record<General, { power: number; beats: number }>;
+  /** Mức cộng của ba kỹ năng còn lại khi đạt cấp 5, và trần tổng. */
+  lead: Record<LeadKey, number>;
+  /** Quân vùng được cộng trên đất của mình và bị trừ ở đất khác. */
+  land: Record<LandKey, number>;
 }
 
 const between = ([min, max]: readonly [number, number]) => z.number().min(min).max(max);
 const each = <K extends PropertyKey, V extends z.ZodType>(keys: readonly K[], value: V) => z.strictObject(Object.fromEntries(keys.map((k) => [k, value])) as Record<K, V>);
 const stats = z.strictObject(Object.fromEntries(STAT_KEYS.map((k) => [k, between(STAT_RANGE[k])])) as Record<StatKey, z.ZodNumber>);
 export const TuningBody = z.strictObject({
-  branch: each(BRANCHES, stats), beast: each(BEASTS, stats), tier: each(TIERS, between(TIER_RANGE)),
+  branch: each(TROOPS, stats), beast: each(BEASTS, stats), tier: each(TIERS, between(TIER_RANGE)),
   time: each(BATTLE_KINDS, z.strictObject({ beat: between(TIME_RANGE.beat), min: between(TIME_RANGE.min), max: between(TIME_RANGE.max) })
     .refine((t) => t.min <= t.max, "Thời gian ngắn nhất không được lớn hơn thời gian dài nhất.")),
+  leader: each(GENERALS, z.strictObject({ power: between(SHARE_RANGE), beats: between(ORDER_BEATS).int() })),
+  lead: each(LEAD_KEYS, between(SHARE_RANGE)), land: each(LAND_KEYS, between(SHARE_RANGE)),
 });
 
 const pick = ({ attack, rate, armor, pierce, hp }: CombatStats): CombatStats => ({ attack, rate, armor, pierce, hp });
@@ -38,13 +54,15 @@ const table = <K extends PropertyKey, V>(keys: readonly K[], value: (key: K) => 
 const beastSpan = (level: number) => 2.2 + 0.8 * level;
 /** Bộ số trong balance.ts, dùng khi chưa ai chỉnh gì. */
 export const DEFAULT_TUNING: Tuning = {
-  branch: table(BRANCHES, (b) => pick(BRANCH[b])),
+  branch: table(TROOPS, (b) => pick(BRANCH[b])),
   beast: table(BEASTS, (b) => pick(BEAST[b])),
   tier: table(TIERS, (t) => TIER[t].stat),
   time: table(BATTLE_KINDS, (k) => ({
     beat: BATTLE.beatSeconds[k], min: BATTLE.beatSeconds[k],
     max: k === "beast" ? beastSpan(BEAST_LEVELS.length) : BATTLE.beatSeconds[k] * BATTLE.maxBeats,
   })),
+  leader: table(GENERALS, (g) => ({ power: GENERAL[g].power, beats: GENERAL[g].beats })),
+  lead: { ...LEAD }, land: { ...LAND_EDGE },
 };
 
 /** Đọc bản đã lưu. Loại quân hay ô mới thêm sau khi lưu thì lấy số mặc định. */

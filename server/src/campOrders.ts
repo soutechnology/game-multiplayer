@@ -1,26 +1,29 @@
 import { randomUUID } from "node:crypto";
 import {
-  BUILDING, TIER, TRAINING, addTroops, atMaxLevel, batchLimit, branchUnlocked, canFinishFree, canPay, canPlace, countTroops, freeBuilders,
-  healPrice, isStanding, openChapters, CHAPTERS, pay, questDone, questReward, recruitLimit, studyPrice, trainPrice, upgradeNeeds, upgradePrice,
-  type CampState, type Command, type Job, type Origin, type Price, type Tier, type Troops,
+  BRANCH, BUILDING, GENERAL, GROUND_NAME, NAVY, REGIONAL, REGIONAL_TRAINING, TIER, TRAINING, addTroops, atMaxLevel, batchLimit, branchUnlocked, canFinishFree, canPay, canPlace, countTroops, freeBuilders,
+  healPrice, isRegional, isShip, isStanding, learnPrice, raiseSkill, regionalBlocked, returnSpecials, skillBlocked, specialsHeld, specialsNeeded, takeSpecials, troopKey, unlockBlocked, unlockLeader, openChapters, CHAPTERS, pay, questDone, questReward, recruitLimit, studyPrice, trainPrice, upgradeNeeds, upgradePrice,
+  type Barracks, type Branch, type CampState, type Command, type Job, type LearnRules, type Origin, type Price, type Regional, type Specials, type Tier, type Troops, type Yard,
 } from "@game/shared";
 import { CommandError } from "./errors.ts";
 
 /** Lệnh chỉ đụng tới trại, không đụng tới bản đồ. */
-export type CampOrder = Extract<Command, { t: "build" | "upgrade" | "finish" | "place" | "train" | "cancel" | "speedup" | "dismiss" | "heal" | "study" | "claim" }>;
+export type CampOrder = Extract<Command, { t: "build" | "upgrade" | "finish" | "place" | "train" | "cancel" | "speedup" | "dismiss" | "heal" | "study" | "claim" | "learn" | "leaderUnlock" | "leaderSkill" | "leaderGround" }>;
 
 /** Phần nhanh thêm nhờ nghiên cứu liên minh, 0,1 nghĩa là nhanh hơn 10%. */
 export interface Boost { study: number; train: number }
+/** seaOpensAt: lúc mở biên viễn, nơi có các Bến Thuyền. */
+export interface Rules extends LearnRules { seaOpensAt: number }
 
 /** Thực hiện lệnh trên bản sao của trại. Báo lỗi thì bản sao bị bỏ, trại không đổi gì. */
-export function applyOrder(camp: CampState, order: CampOrder, origin: Origin, now: number, pace: number, boost: Boost): void {
+export function applyOrder(camp: CampState, order: CampOrder, origin: Origin, boost: Boost, rules: Rules): void {
+  const { now, pace } = rules;
   const start = (price: Price, from = now, faster = 0) => {
     if (!canPay(camp, price.cost)) throw new CommandError("Chưa đủ tài nguyên.");
     pay(camp, price.cost);
     return { id: randomUUID(), startAt: from, endAt: from + Math.ceil((price.seconds * 1000) / pace / (1 + faster)), paid: price.cost };
   };
 
-  if (camp.war.occupied && (order.t === "build" || order.t === "upgrade" || order.t === "train")) throw new CommandError("Trại đang bị chiếm nên không xây và luyện được. Hãy giải vây trước.");
+  if (camp.war.occupied && (order.t === "build" || order.t === "upgrade" || order.t === "train" || order.t === "learn")) throw new CommandError("Trại đang bị chiếm nên không xây và luyện được. Hãy giải vây trước.");
   switch (order.t) {
     case "build":
     case "upgrade": {
@@ -57,18 +60,59 @@ export function applyOrder(camp: CampState, order: CampOrder, origin: Origin, no
       const { barracks, branch, count } = order;
       const tier = order.tier as Tier;
       const queue = trainingQueue(camp, barracks);
-      if (!branchUnlocked(camp, branch)) throw new CommandError("Trại chưa đủ cấp để luyện binh chủng này.");
-      if (tier > camp.tier) throw new CommandError(`Cần học ${TIER[tier].name} ở Vòng Kể Chuyện trước.`);
-      if (queue.length >= TRAINING.queue) throw new CommandError("Trại này đã có một mẻ đang luyện và một mẻ chờ.");
-      if (count > batchLimit(camp, barracks)) throw new CommandError(`Mỗi mẻ tối đa ${batchLimit(camp, barracks)} lính.`);
+      if (BRANCH[branch].at !== barracks) throw new CommandError("Trại này không luyện loại quân đó.");
+      if (isShip(branch)) {
+        if (!branchUnlocked(camp, branch)) throw new CommandError(`Cần Lều Thủ Lĩnh cấp ${NAVY.level} để đóng thuyền.`);
+        if (rules.seaOpensAt > now) throw new CommandError("Biên viễn chưa mở nên chưa tới được Bến Thuyền.");
+      } else if (!isRegional(branch) && !branchUnlocked(camp, branch)) throw new CommandError("Trại chưa đủ cấp để luyện binh chủng này.");
+      requireBatch(camp, barracks, tier, count);
       if (count > recruitLimit(camp)) throw new CommandError("Lính không được nhiều hơn dân. Hãy nâng Lều Thủ Lĩnh để có thêm dân.");
-      camp.jobs.push({ kind: "train", barracks, branch, tier, count, ...start(trainPrice(tier, count), queue.at(-1)?.endAt, boost.train) });
+      if (isRegional(branch)) requireLore(camp, branch, count, rules);
+      const job = start(trainPrice(tier, count), queue.at(-1)?.endAt, boost.train);
+      const specials: Specials | null = isRegional(branch) ? takeSpecials(camp, branch, specialsNeeded(count)) : null;
+      camp.jobs.push({ kind: "train", barracks, branch, tier, count, ...(specials && { specials }), ...job });
+      return;
+    }
+    case "learn": {
+      const { branch, count } = order;
+      const tier = order.tier as Tier;
+      const { role, at } = BRANCH[branch];
+      const barracks = at as Barracks;
+      requireBatch(camp, barracks, tier, count);
+      const from = { [troopKey(role as Branch, tier)]: count };
+      requireTroops(camp, from);
+      requireLore(camp, branch, count, rules);
+      const job = start(learnPrice(tier, count), trainingQueue(camp, barracks).at(-1)?.endAt, boost.train);
+      addTroops(camp.troops, from, -1);
+      camp.jobs.push({ kind: "learn", barracks, branch, tier, count, from, specials: takeSpecials(camp, branch, specialsNeeded(count)), ...job });
+      return;
+    }
+    case "leaderUnlock": {
+      const blocked = unlockBlocked(camp, order.general);
+      if (blocked) throw new CommandError(blocked);
+      unlockLeader(camp, order.general);
+      return;
+    }
+    case "leaderSkill": {
+      const blocked = skillBlocked(camp, order.general, order.skill);
+      if (blocked) throw new CommandError(blocked);
+      raiseSkill(camp, order.general, order.skill);
+      return;
+    }
+    case "leaderGround": {
+      const own = camp.leaders.owned[order.general];
+      if (!own) throw new CommandError(`Bạn chưa có ${GENERAL[order.general].name}.`);
+      own.ground = order.ground;
       return;
     }
     case "cancel": {
       const job = camp.jobs.find((j) => j.id === order.jobId);
-      if (job?.kind !== "train") throw new CommandError("Mẻ luyện này đã xong hoặc không còn.");
-      pay(camp, job.paid, 1);
+      if (job?.kind !== "train" && job?.kind !== "learn") throw new CommandError("Mẻ luyện này đã xong hoặc không còn.");
+      // Bỏ học giữa chừng thì lính về lại như cũ, nhưng chỉ lấy lại được một phần chi phí.
+      const share = job.kind === "learn" ? REGIONAL_TRAINING.refund : 1;
+      pay(camp, Object.fromEntries(Object.entries(job.paid).map(([r, n]) => [r, Math.floor(n * share)])), 1);
+      returnSpecials(camp, job.specials ?? {}, share);
+      if (job.kind === "learn") addTroops(camp.troops, job.from);
       shiftQueue(camp, job, Math.max(now, job.startAt) - job.endAt);
       camp.jobs.splice(camp.jobs.indexOf(job), 1);
       return;
@@ -130,12 +174,25 @@ export function requireTroops(camp: CampState, troops: Troops): void {
   }
 }
 
-const trainingQueue = (camp: CampState, barracks: string) =>
-  camp.jobs.filter((j) => j.kind === "train" && j.barracks === barracks).sort((a, b) => a.startAt - b.startAt);
+function requireBatch(camp: CampState, barracks: Yard, tier: Tier, count: number): void {
+  if (tier > camp.tier) throw new CommandError(`Cần học ${TIER[tier].name} ở Vòng Kể Chuyện trước.`);
+  if (trainingQueue(camp, barracks).length >= TRAINING.queue) throw new CommandError("Trại này đã có một mẻ đang luyện và một mẻ chờ.");
+  if (count > batchLimit(camp, barracks)) throw new CommandError(`Mỗi mẻ tối đa ${batchLimit(camp, barracks)} lính.`);
+}
+/** Đủ điều kiện học quân vùng và đủ đặc sản. */
+function requireLore(camp: CampState, troop: Regional, count: number, rules: LearnRules): void {
+  const blocked = regionalBlocked(camp, troop, rules);
+  if (blocked) throw new CommandError(blocked);
+  const need = specialsNeeded(count);
+  if (specialsHeld(camp, troop) < need) throw new CommandError(`Cần ${need} đặc sản vùng ${GROUND_NAME[REGIONAL[troop].land]}.`);
+}
+
+const trainingQueue = (camp: CampState, barracks: Yard) =>
+  camp.jobs.filter((j) => (j.kind === "train" || j.kind === "learn") && j.barracks === barracks).sort((a, b) => a.startAt - b.startAt);
 
 /** Mẻ đang chờ sau `job` trong cùng trại được kéo sớm lên. */
 function shiftQueue(camp: CampState, job: Job, by: number): void {
-  if (job.kind !== "train") return;
+  if (job.kind !== "train" && job.kind !== "learn") return;
   for (const next of trainingQueue(camp, job.barracks)) {
     if (next.startAt < job.endAt || next === job) continue;
     next.startAt += by;

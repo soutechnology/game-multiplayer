@@ -1,6 +1,6 @@
 import { RING, RINGS, type Setting, type SettingKey } from "@game/shared";
 
-export const SETTING_NAME: Record<SettingKey, string> = { bao_ve_nguoi_moi: "Bảo vệ người mới", ngay_mo_vung: "Ngày mở vùng" };
+export const SETTING_NAME: Record<SettingKey, string> = { bao_ve_nguoi_moi: "Bảo vệ người mới", ngay_mo_vung: "Ngày mở vùng", ngay_quan_vung: "Ngày học quân vùng" };
 
 const number = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 1 });
 export const days = (n: number) => `${number.format(n)} ngày`;
@@ -11,6 +11,7 @@ export const fixedDays = ({ minDays, maxDays }: Setting<"bao_ve_nguoi_moi">) => 
 const SAY: { [K in SettingKey]: (value: Setting<K>) => string } = {
   bao_ve_nguoi_moi: (s) => fixedDays(s) !== null ? `Luôn ${days(s.minDays)}`
     : `${number.format(s.share * 100)}% tuổi máy chủ, tối thiểu ${days(s.minDays)}, ${s.maxDays === null ? "không có trần" : `tối đa ${days(s.maxDays)}`}`,
+  ngay_quan_vung: (s) => `Từ ngày ${s.ngay}`,
   ngay_mo_vung: (s) => RINGS.map((r) => `${RING[r].name} ngày ${s[r]}`).join(", "),
 };
 export const said = <K extends SettingKey>(key: K, value: Setting<NoInfer<K>>) => SAY[key](value);
