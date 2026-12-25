@@ -192,6 +192,7 @@ function run(world: World, playerId: string, command: Command): Promise<void> {
       return world.sieges.run(playerId, command);
     case "tradeOffer": case "tradeAccept": case "tradeDrop": case "tradeEnd":
       return world.trades.run(playerId, command);
+    case "aid": case "band": return world.spiral.run(playerId, command);
     case "say": case "groupCreate": case "groupAdd": case "groupRemove": case "block": case "reportLine":
       return world.chat.run(playerId, command);
     default: return world.order(playerId, command);

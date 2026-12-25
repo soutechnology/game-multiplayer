@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import {
-  DISASTER, FLAG, NATURE, RING, RINGS, closeEvent, countTroops, eventName, exempt, forecast, isFleet, moveLocked, pay, ringAt, safeStock, seasonWeek, serverWeek, strikeCamp, zoneOf,
+  DISASTER, FLAG, NATURE, RING, SEASON_WEEKS, RINGS, closeEvent, countTroops, eventName, exempt, forecast, isFleet, localEvent, moveLocked, pay, regionAt, ringAt, safeStock, seasonWeek, serverWeek, strikeCamp, zoneOf,
   type Army, type NatureEvent, type NatureView, type Report, type Ring, type Troops, type Zone,
 } from "@game/shared";
 import { CommandError } from "./errors.ts";
@@ -45,15 +45,17 @@ export class Nature {
   /** Đợt đang diễn ra và các đợt sắp tới. Đợt đã báo động thì giữ đúng như lúc báo. */
   events(now: number): NatureEvent[] {
     const { bat, lich } = this.setting;
+    const vong = this.world.settings.get("vong_xoay");
     const { pace, openedAt } = this.world;
     const live = this.announced.filter((e) => e.endAt > now && (bat || e.week === 0));
     // Máy chủ tắt suốt lúc phải báo động thì bỏ đợt đó, vì chưa ai được báo trước.
-    const planned = !bat ? [] : forecast(now, openedAt, pace, lich).filter((e) => !this.known(e.strikeAt) && this.inTime(e, now));
+    const planned = !bat ? [] : forecast(now, openedAt, pace, lich, SEASON_WEEKS, vong.bat ? vong.lich_nha : undefined).filter((e) => !this.known(e.strikeAt) && this.inTime(e, now));
     return [...live, ...planned].sort((a, b) => a.strikeAt - b.strikeAt);
   }
   private known = (strikeAt: number) => this.announced.some((e) => e.strikeAt === strikeAt);
   private inTime = ({ sirenAt, strikeAt }: NatureEvent, now: number) => strikeAt - now >= (strikeAt - sirenAt) / 2;
-  private active = (now: number) => this.events(now).find((e) => e.strikeAt <= now);
+  /** Đợt đang diễn ra. */
+  current = (now: number) => this.events(now).find((e) => e.strikeAt <= now);
   /** Đợt gần nhất chưa ập tới. */
   next = (now: number) => this.events(now).find((e) => e.strikeAt > now);
 
@@ -76,7 +78,10 @@ export class Nature {
   /** Từ 4 giờ sáng tới lúc thiên tai qua thì không dời trại ra hay vào vùng bị thiên tai. */
   requireCalm(player: Player, x: number, y: number, now: number): void {
     const event = this.events(now).find((e) => e.lockAt <= now);
-    if (moveLocked(event, [zoneAt(player), zoneOf(ringAt(x, y))], now)) throw new CommandError(`${eventName(event!)} đang tới, chưa dời trại được. Hãy chờ thiên tai qua.`);
+    for (const [ax, ay] of [[player.camp.x, player.camp.y], [x, y]] as const) {
+      const here = event && localEvent(event, regionAt(ax, ay));
+      if (moveLocked(here, [zoneOf(ringAt(ax, ay))], now)) throw new CommandError(`${eventName(here!)} đang tới, chưa dời trại được. Hãy chờ thiên tai qua.`);
+    }
   }
 
   // ---------------------------------------------------------------- Từng nhịp
@@ -92,7 +97,7 @@ export class Nature {
     await this.announce(now);
     await this.turnTide(now);
     this.publish(now);
-    const active = this.active(now);
+    const active = this.current(now);
     const due = new Set(this.events(now).map((e) => e.strikeAt));
     const work: Promise<void>[] = [];
     for (const player of this.world.players.values()) {
@@ -132,7 +137,8 @@ export class Nature {
     return this.world.enqueue(player, async () => { if (still()) await this.world.change(player, plan); });
   }
 
-  private strike(player: Player, event: NatureEvent): Promise<void> {
+  private strike(player: Player, whole: NatureEvent): Promise<void> {
+    const event = localEvent(whole, regionAt(player.camp.x, player.camp.y));
     return this.act(player, () => player.state.nature.struck < event.strikeAt, (draft) => {
       const { camp } = draft;
       const { muc, mien_ngay } = this.setting;
@@ -150,13 +156,11 @@ export class Nature {
       }
       const blow = strikeCamp(camp, event, zone, this.setting, this.world.pace, (r) => safeStock(camp, r));
       let outside = 0;
-      const type = DISASTER[event.kind];
-      if (type.outside) {
-        for (const unit of player.units.values()) {
-          const hit = event.levels[zoneOf(ringAt(unit.x, unit.y))];
-          if (!hit || !exposed(unit) || isFleet(unit.army.troops)) continue;
-          outside += hurt(this.world.draftUnit(draft, player, unit.id).army!, type.sick[1] * NATURE.levels[hit]! * muc);
-        }
+      for (const unit of player.units.values()) {
+        const there = localEvent(whole, regionAt(unit.x, unit.y));
+        const hit = there.levels[zoneOf(ringAt(unit.x, unit.y))];
+        if (!hit || there.kind === "dien_tap" || !DISASTER[there.kind].outside || !exposed(unit) || isFleet(unit.army.troops)) continue;
+        outside += hurt(this.world.draftUnit(draft, player, unit.id).army!, DISASTER[there.kind].sick[1] * NATURE.levels[hit]! * muc);
       }
       // Không ở vùng bị và không có đội nào trúng thì đợt này coi như đã xong với người đó.
       if (!level) camp.nature.closed = event.strikeAt;
@@ -164,7 +168,8 @@ export class Nature {
     });
   }
 
-  private close(player: Player, event: NatureEvent): Promise<void> {
+  private close(player: Player, whole: NatureEvent): Promise<void> {
+    const event = localEvent(whole, regionAt(player.camp.x, player.camp.y));
     return this.act(player, () => player.state.nature.closed < event.strikeAt, (draft) => {
       const after = closeEvent(draft.camp, event, zoneAt(player), this.setting, this.world.pace);
       if (after.boon || after.minutes) draft.reports.push({ id: randomUUID(), at: draft.now, ...player.camp, kind: "aftermath", event, after });

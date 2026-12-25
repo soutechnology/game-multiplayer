@@ -20,7 +20,7 @@ export const CRAFT: Record<Craft, { name: string; step: number; gain: string; ho
 export const RANK_MAX = 20;
 
 /** Việc cho điểm nghề. points là số mặc định, quản trị viên chỉnh được. */
-export const DEEDS = ["thu_thap", "don_bai", "thang_thu", "thang_nguoi", "giu_co", "luyen_me", "dung_nha", "hoc_xong", "mo_may", "vung_moi", "giup_dong_minh", "doi_hang"] as const;
+export const DEEDS = ["thu_thap", "don_bai", "thang_thu", "thang_nguoi", "giu_co", "luyen_me", "dung_nha", "hoc_xong", "mo_may", "vung_moi", "giup_dong_minh", "doi_hang", "cho_luong", "dua_thuoc", "giup_doan", "phong_chung", "dep_cuop", "bao_tin"] as const;
 export type Deed = (typeof DEEDS)[number];
 export const DEED: Record<Deed, { craft: Craft; name: string; points: number }> = {
   thu_thap: { craft: "hai_luom", name: "Một vòng thu thập, tính cho mọi đạo", points: 15 },
@@ -35,6 +35,12 @@ export const DEED: Record<Deed, { craft: Craft; name: string; points: number }> 
   vung_moi: { craft: "do_duong", name: "Lần đầu tới một vùng đất", points: 20 },
   giup_dong_minh: { craft: "quay_quan", name: "Giúp một việc của đồng minh, tối đa 10 việc mỗi ngày", points: 2 },
   doi_hang: { craft: "quay_quan", name: "Nhận một chuyến đổi hàng, mỗi người mỗi ngày một lần", points: 10 },
+  cho_luong: { craft: "quay_quan", name: "Chở lương cho một vùng đang thiếu", points: 10 },
+  dua_thuoc: { craft: "quay_quan", name: "Đưa thuốc cho một vùng đang có bệnh", points: 10 },
+  giup_doan: { craft: "quay_quan", name: "Đón hoặc cho một Đoàn Chạy Đói ăn", points: 10 },
+  phong_chung: { craft: "che_tac", name: "Phòng một đợt thiên tai", points: 10 },
+  dep_cuop: { craft: "san_danh", name: "Dẹp một Đám Cướp Đói", points: 10 },
+  bao_tin: { craft: "do_duong", name: "Cử trinh sát báo tin một vùng đang đói hoặc có dịch, mỗi vùng mỗi ngày một lần", points: 10 },
 };
 
 export const DEED_LIMIT = {
@@ -244,7 +250,7 @@ export function chooseQuirk(camp: CampState, id: Quirk): void {
 /** Quân đi nhanh thêm bao nhiêu. war: đang ở vùng tranh chấp. */
 export const marchBoost = (camp: Crafted, war: boolean): number => craftGain(camp, "do_duong") + quirk(camp, "chan_nhanh") + (war ? quirk(camp, "sao_dan") : 0);
 /** Phần của trại trong một trận: sức đánh, nhịp đầu và lúc vỡ trận. */
-export const campForce = (camp: Crafted) => ({ power: 1 + craftGain(camp, "san_danh"), first: quirk(camp, "danh_up"), hold: quirk(camp, "loi_the") });
+export const campForce = (camp: Pick<CampState, "craft" | "nature">) => ({ power: (1 + craftGain(camp, "san_danh")) * (camp.nature.meal === "de" ? 0.95 : 1), first: quirk(camp, "danh_up"), hold: quirk(camp, "loi_the") });
 
 // ------------------------------------------------------------------ Ba cỡ nhà
 
