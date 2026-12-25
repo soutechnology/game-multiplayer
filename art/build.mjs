@@ -42,7 +42,7 @@ for (const [goi, nhom] of Object.entries(GOI)) {
     const f = goi + (k === 2 ? '@2x' : '');
     luu(`atlas/${f}.png`, await pg.evaluate(a => gop(...a), [it, W, H, k]));
     const frames = {}; for (const i of it) frames[i.ma] = { frame: { x: i.x * k, y: i.y * k, w: i.w * k, h: i.h * k }, rotated: false, trimmed: false, spriteSourceSize: { x: 0, y: 0, w: i.w * k, h: i.h * k }, sourceSize: { w: i.w * k, h: i.h * k }, anchor: { x: i.ax, y: i.ay } };
-    writeFileSync(`${OUT}atlas/${f}.json`, JSON.stringify({ frames, meta: { image: f + '.png', format: 'RGBA8888', size: { w: W * k, h: H * k }, scale: String(k) } }));
+    writeFileSync(`${OUT}atlas/${f}.json`, JSON.stringify({ frames, ...(goi === 'may' && { animations: { may_tan: [1, 2, 3, 4, 5, 6].map(i => 'may_tan_' + i) } }), meta: { image: f + '.png', format: 'RGBA8888', size: { w: W * k, h: H * k }, scale: String(k) } }));
   }
   console.log(goi, it.length, `${W}x${H}`);
 }

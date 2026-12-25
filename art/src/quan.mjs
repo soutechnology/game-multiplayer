@@ -1,10 +1,10 @@
 import { P, L, E, at, form, dome, cyl, cone, door, hole, giot, vach, glow, shadow, dk, lt, mix, rock, rng, pts, THAN, DAT, MUOI, NUOC, NUOC2, DEN, DEN2, GO, DA } from './kit.mjs';
 import { PHE, dau } from './phe.mjs';
-const CUI = '#4a3a50';
+export const CUI = '#4a3a50';
 // Người Vỏ: áo choàng hình chuông có vạch muối ở gấu, mũ vỏ ốc xoắn. Đọc được ở cỡ 32px.
 export const vo = (c, m = NUOC) => form('M-14 -27C-20 -43 -9 -57 4 -56C16 -55 20 -43 13 -28Q0 -22 -14 -27Z', c, 32) + L('M-15 -39C-10 -52 4 -56 9 -47C12 -40 3 -37 1 -43', dk(c, .32), 2.3) + P('M-9 -29C-9 -39 11 -41 13 -30Q2 -24 -9 -29Z', CUI) + glow(3, -32, 12, m, .7) + E(-1.5, -32, 2, 2.5, lt(m, .75)) + E(7, -32.4, 2, 2.5, lt(m, .75));
-const nguoi = (c, m = DEN, v = '#f0dcc6') => form('M-15 0Q-17 -22 -8 -31H8Q17 -22 15 0Q8 5 0 2Q-8 5 -15 0Z', c, 32) + L('M-15 -6Q-8 -1 0 -4T15 -6', '#fff6e4', 2.2) + vo(v, m);
-const giay = P('M-9 0Q-9 5 -2 5V0ZM3 0Q3 6 11 5V0Z', dk(CUI, .3));
+export const nguoi = (c, m = DEN, v = '#f0dcc6') => form('M-15 0Q-17 -22 -8 -31H8Q17 -22 15 0Q8 5 0 2Q-8 5 -15 0Z', c, 32) + L('M-15 -6Q-8 -1 0 -4T15 -6', '#fff6e4', 2.2) + vo(v, m);
+export const giay = P('M-9 0Q-9 5 -2 5V0ZM3 0Q3 6 11 5V0Z', dk(CUI, .3));
 const nguaD = 'M-27 -22C-31 -36 -18 -41 -4 -38C6 -37 10 -42 14 -52L18 -61L22 -56C32 -54 38 -45 39 -40C37 -35 31 -36 27 -39C26 -30 24 -22 19 -19L21 -1H14L10 -16C2 -13 -8 -13 -14 -16L-17 0H-24L-22 -16C-25 -18 -26 -20 -27 -22Z';
 export const quan = {
   bo_binh: (c, k) => shadow(0, 1, 18) + giay + L('M15 -8L24 -40', GO, 4) + form('M15 -39L20 -52L35 -46L31 -34Z', DA, 20) + nguoi(c) + at(-9, -14, form('M-15 0A15 17 0 1 1 15 0A15 17 0 1 1 -15 0Z', dk(c, .1), 30) + L('M-11 0A11 13 0 1 1 11 0A11 13 0 1 1 -11 0', lt(c, .5), 2) + (k ? at(0, 0, dau[k]('#fff6e4'), .36) : '')),
@@ -14,7 +14,7 @@ export const quan = {
   hau_can: (c, k) => shadow(0, 2, 32, 10) + form('M-30 -9L-33 -27H23L20 -9Z', GO, 56) + [[-22, -27], [-6, -28], [10, -27]].map(([x, y], i) => at(x, y, form('M-9 0Q-13 -16 -4 -18L-6 -23H6L4 -18Q13 -16 9 0Z', i === 1 ? c : '#dcc39b', 20))).join('') + L('M20 -14L40 -20', GO, 4) + L('M-31 -27V-54', dk(GO, .3), 3) + glow(-31, -52, 18, DEN, .7) + form('M-37 -48Q-38 -60 -31 -61Q-24 -60 -25 -48Z', DEN2, 12) + P('M-39 -59L-31 -68L-23 -59Z', c) + [-17, 9].map(x => at(x, -5, E(1, 1, 11, 11, dk(GO, .6)) + L('M-9 0A9 9 0 1 1 9 0A9 9 0 1 1 -9 0M0 -8V8M-8 0H8', lt(GO, .15), 3))).join(''),
 };
 const REU = '#5f8f4e', RUOI = '#3c6b52', BUN = '#75635f';
-const rong = (a, c = REU) => a.map(([x, y, h, q = 4]) => P(`M${x - 3.4} ${y}Q${x - 3 + q} ${y + h * .5} ${x} ${y + h}Q${x + 5 + q} ${y + h * .5} ${x + 3.4} ${y}Z`, c)).join('');
+export const rong = (a, c = REU) => a.map(([x, y, h, q = 4]) => P(`M${x - 3.4} ${y}Q${x - 3 + q} ${y + h * .5} ${x} ${y + h}Q${x + 5 + q} ${y + h * .5} ${x + 3.4} ${y}Z`, c)).join('');
 const nut = d => L(d, NUOC, 3.4) + L(d, NUOC2, 1.4);
 export const dich = {
   // Quân rêu: Người Vỏ bị bỏ lại dưới nước, rong mọc thay áo
@@ -23,7 +23,7 @@ export const dich = {
   oc_bun: () => shadow(0, 1, 32, 9) + form('M-34 2Q-30 -10 -10 -11L22 -13Q27 -29 34 -31Q44 -29 41 -14Q37 1 18 3Z', BUN, 74) + L('M33 -30L30 -42M38 -29L42 -40', BUN, 3) + E(30, -43, 3, 3, NUOC2) + E(42, -41, 3, 3, NUOC2) + form('M-28 -8C-37 -33 -18 -54 4 -50C27 -46 29 -21 17 -9Q-5 0 -28 -8Z', '#c98f86', 56, { inner: vach(-15) }) + L('M-24 -26C-19 -45 7 -49 13 -33C16 -20 -4 -14 -7 -26C-8 -33 2 -34 3 -28', dk('#c98f86', .4), 3) + P('M-22 -42L-31 -52L-15 -48ZM-7 -50L-7 -64L3 -51ZM12 -46L22 -57L21 -40Z', '#f2dcc8'),
 };
 const THAP = (x, y, w, h, c) => at(x, y, form(`M${-w / 2} 0V${-h}H${w / 2}V0Q0 ${w * .16} ${-w / 2} 0Z`, '#d8c6b8', w) + form(`M${-w * .66} ${-h + 2}Q${-w * .3} ${-h - 6} ${-w * .12} ${-h - w * .5}Q${w * .4} ${-h - w * .35} ${w * .68} ${-h + 2}Q0 ${-h + 8} ${-w * .66} ${-h + 2}Z`, c, w * 1.3) + door(0, 0, w * .3, h * .55));
-const chan = (x1, y1, x2, y2, x3, y3, w, c) => form(pts([[x1 - w * .5, y1], [x2, y2 - w * .7], [x3, y3], [x2 - Math.sign(x3 - x1) * w * .5, y2 + w * .5], [x1 + w * .5, y1 + w]]), c, w * 2.4);
+export const chan = (x1, y1, x2, y2, x3, y3, w, c) => form(pts([[x1 - w * .5, y1], [x2, y2 - w * .7], [x3, y3], [x2 - Math.sign(x3 - x1) * w * .5, y2 + w * .5], [x1 + w * .5, y1 + w]]), c, w * 2.4);
 const buntuong = (g, c) => shadow(0, 2, 34) + form('M-30 4Q-35 -14 -26 -44Q-20 -68 0 -70Q21 -68 27 -44Q36 -14 31 4Q22 -4 14 5Q5 -5 -4 6Q-14 -4 -30 4Z', BUN, 64, { inner: P('M-34 -10Q-10 -20 34 -12V20H-34Z', '#5d4b4d') }) + form('M-34 -60Q-32 -76 -14 -74L-9 -50Q-25 -44 -34 -60ZM34 -60Q32 -76 14 -74L9 -50Q25 -44 34 -60Z', c, 68) + form('M-17 -66C-22 -88 -9 -103 4 -101C20 -98 22 -82 16 -67Q0 -59 -17 -66Z', BUN, 36) + form('M-19 -80Q-17 -106 4 -106Q22 -104 21 -80L12 -84L1 -79L-9 -84Z', c, 40) + glow(1, -76, 16, NUOC, .8) + E(-5, -76, 3, 3.4, NUOC2) + E(8, -76, 3, 3.4, NUOC2) + nut('M-9 -52L2 -42L-5 -30L7 -20') + at(g * 34, 0, L('M0 -4V-92', dk(GO, .3), 5) + (g < 0 ? form('M-15 -84Q-24 -110 0 -122Q24 -110 15 -84Q0 -94 -15 -84Z', '#cdbfb8', 34) : form('M-20 -92H20L15 -112H-15Z', '#cdbfb8', 36)));
 export const trum = {
   tuong_canh_nut: () => shadow(0, 3, 62) + form('M-42 4L-38 -40H-8L-10 6ZM10 6L8 -40H38L44 4Z', '#8a8296', 86, { inner: vach(-14) }) + form('M-56 -112L-32 -128H33L58 -110L44 -36H-41Z', '#a9a1b2', 114, { inner: vach(-56) + P('M12 -128L58 -112L50 -72L22 -90Z', '#857c93', 'opacity=".6"') }) + nut('M-10 -126L6 -104L-9 -86L12 -66L2 -40M6 -104L30 -94M-9 -86L-34 -74') + form('M-58 -114L-84 -92L-88 -38L-70 -28L-62 -64L-44 -92Z', '#948b9f', 50, { inner: vach(-56) }) + form('M58 -112L82 -94L90 -44L72 -34L62 -66L44 -92Z', '#948b9f', 50, { inner: vach(-56) }) + form('M-28 -124L-30 -156Q-22 -176 2 -176Q18 -176 20 -164L31 -158L28 -124Z', '#a9a1b2', 60) + nut('M8 -174L2 -160L12 -150') + E(0, -147, 17, 13, dk(DA, .6)) + glow(0, -147, 34, NUOC, .9) + E(0, -147, 8, 8, NUOC2) + P('M-57 -112Q-46 -132 -22 -127Q-20 -112 -34 -108Q-44 -98 -57 -112Z', REU) + rong([[-50, -110, 26], [-40, -109, 18], [-29, -110, 24]]) + at(80, 0, L('M0 6V-120', dk(DA, .45), 9) + form('M-18 -112L-22 -146L0 -180L22 -146L18 -112L0 -100Z', '#b8afc0', 44) + nut('M0 -166L-5 -146L5 -128')),

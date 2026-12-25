@@ -11,7 +11,7 @@ export const dau = {
   lam_uoc: c => P('M0 24C-17 19 -19 1 0 -8C19 1 17 19 0 24Z', c) + L('M0 -4V-22', c, 5) + P('M0 -14C-4 -26 -15 -27 -21 -23C-18 -13 -8 -10 0 -14ZM0 -19C3 -29 12 -31 18 -28C16 -19 8 -15 0 -19Z', c),
   thach_tran: c => P('M-23 22L-20 10H22L24 22ZM-14 7L-17 -5L15 -7L18 7ZM-9 -9L-6 -22L10 -20L8 -10Z', c),
   hai_dang: c => P('M-10 4V-13C-10 -28 10 -28 10 -13V4Z', c) + L('M-24 13Q-16 5 -8 13T8 13T24 13M-16 23Q-8 15 0 23T16 23', c, 5),
-  ky_nguyen: c => L('M13 -15A19 19 0 1 0 19 5', c, 6) + L('M0 0L-13 -12M0 0L-7 17M0 0L17 -4', c, 5) + P('M10 -24L27 -20L16 -8Z', c),
+  ky_nguyen: c => L('M-22 14C-8 22 20 16 20 -4C20 -22 -8 -24 -10 -7C-10 4 7 6 8 -4', c, 6) + L('M-24 2H-15M-26 24H4', c, 5) + P('M12 -21L28 -26L22 -10Z', c),
   sa_lu: c => P('M-22 8V-20H22V8L12 3L4 10L-6 4L-13 11ZM-11 -10V-1H11V-10Z', c, 'fill-rule="evenodd"') + L('M-23 21H-8M0 21H23', c, 5),
 };
 export const huyHieu = k => { const f = PHE[k]; return E(0, 0, 46, 46, dk(f.mau, .55)) + form('M-42 0A42 42 0 1 1 42 0A42 42 0 1 1 -42 0Z', f.mau, 84, { s: .06, h: .95 }) + L('M-14 31A34 34 0 1 1 14 31', lt(f.mau, .55), 3) + giot(0, 41, .42) + at(0, -2, dau[k]('#fff6e4'), .84); };
@@ -37,14 +37,27 @@ export const tru = {
 // Bát nước giữa thành: mỗi thành giữ lại một bát của biển cũ
 export const bat = (k = 1) => at(0, 0, E(0, 0, 21, 10, dk(MUOI, .45)) + E(0, -3, 21, 10, MUOI) + E(0, -2, 16, 7, NUOC) + E(-3, -1, 9, 3.4, NUOC2, 'opacity=".8"'), k);
 const VACH = { lam_uoc: (f, h) => cone(8, h, f.chat, { bend: 2 }), thach_tran: (f, h) => cyl(13, h * .8, f.chat, .85), hai_dang: (f, h) => cyl(6, h, f.chat) + E(0, -h - 2, 4, 3.4, f.mau), ky_nguyen: (f, h) => L(`M-5 0L5 ${-h}M5 0L-5 ${-h}`, f.chat, 3.4) + P(`M-6 ${-h * .7}H7V${-h * .35}H-6Z`, f.mau), sa_lu: (f, h) => cyl(15, h * .55, f.chat, .7) };
-export function thanh(k, cap) {
+// ---- Bản đồ đá: Hải Đăng bỏ kính và gạch, Kỵ Nguyên thay bánh xe bằng đòn trượt xương
+const XG = '#f3e6cf', DT = '#c99768';
+const truot = (w, y) => L(`M${-w} ${y}H${w - 4}Q${w + 6} ${y} ${w + 6} ${y - 9}`, XG, 4.4) + L(`M${-w * .7} ${y}V${y - 8}M0 ${y}V${y - 8}M${w * .7} ${y}V${y - 8}`, GO, 3.4);
+const leuDa = (w, h, c, m) => [-7, 0, 8].map(x => L(`M${x * .5} ${-h + 6}Q${x} ${-h} ${x * 1.2 + 1} ${-h - 7}`, XG, 2.6)).join('') + form(`M${-w / 2} 0C${-w * .54} ${-h * .45} ${-w * .34} ${-h * .88} ${-w * .04} ${-h}C${w * .2} ${-h * 1.05} ${w * .3} ${-h * .9} ${w * .2} ${-h * .8}C${w * .44} ${-h * .66} ${w * .54} ${-h * .36} ${w / 2} 0Q0 ${w * .14} ${-w / 2} 0Z`, c, w, { inner: P(`M${-w} ${-h * .66}Q0 ${-h * .52} ${w} ${-h * .66}V${-h * .4}Q0 ${-h * .26} ${-w} ${-h * .4}Z`, m) + L(`M${w * .2} ${-h * .8}C${w * .06} ${-h * .72} ${-w * .04} ${-h * .82} ${w * .06} ${-h * .9}`, dk(c, .35), 2) });
+const denVo = (x, y, k = 1) => at(x, y, glow(0, -5, 19, DEN, .6) + P('M0 -2C-6 -3 -6 -9 -2 -15C1 -11 6 -8 0 -2Z', DEN2) + form('M-7 -3Q0 0 7 -3Q6 4 0 5Q-6 4 -7 -3Z', '#f0dcc6', 14), k);
+const nhaDa = { ...nha,
+  hai_dang: f => shadow(0, 0, 21) + L('M-15 1V-14M15 1V-14', GO, 4) + form('M-25 -7Q-24 -34 5 -37Q24 -34 26 -9Q14 -2 0 -3Q-14 -2 -25 -7Z', '#a9714f', 50, { inner: L('M-10 0Q-10 -24 4 -37M11 0Q13 -24 4 -37', '#6d4638', 2) + P('M-30 -22Q0 -14 30 -24V-15Q0 -5 -30 -13Z', f.mau) }) + door(0, 3, 9, 13) + L('M21 0V-38', dk(GO, .3), 2.8) + denVo(21, -40),
+  ky_nguyen: f => shadow(0, 2, 23) + truot(20, 1) + form('M-20 -6V-11H20V-6Q0 -2 -20 -6Z', GO, 40) + at(0, -10, leuDa(36, 32, '#efe0c4', f.mau) + door(0, 2, 9, 13)) + P('M0 -53Q9 -57 14 -51T27 -51Q18 -44 12 -47T0 -46Z', f.mau) };
+const truDa = { ...tru,
+  hai_dang: f => shadow(0, 0, 40) + form('M-52 -4Q-46 -42 -8 -48H14Q48 -40 54 -5Q20 6 0 5Q-28 6 -52 -4Z', '#a9714f', 104, { inner: L('M-24 6Q-22 -28 2 -48M26 6Q28 -28 2 -48', '#6d4638', 3) + P('M-60 -26Q0 -14 60 -28V-14Q0 0 -60 -13Z', f.mau) }) + L('M-20 -38L-9 -104M22 -38L11 -104M-19 -50L18 -66M-15 -70L14 -88M19 -50L-15 -68M14 -72L-12 -88', dk(GO, .05), 5) + P('M-19 -90H21V-83H-19Z', f.mau) + L('M-21 -104H23', '#9b6748', 7) + glow(1, -122, 54, DEN, .85) + at(1, -112, P('M0 0C-19 -2 -18 -20 -9 -31C-8 -24 -4 -22 -3 -27C-3 -37 4 -42 6 -50C12 -38 20 -26 15 -11C12 -3 6 0 0 0Z', '#ff8f3f') + P('M0 0C-12 -1 -11 -12 -5 -19C-3 -14 0 -15 1 -21C2 -26 4 -28 6 -33C10 -24 13 -16 9 -7C7 -2 4 0 0 0Z', DEN2)) + form('M-26 -118Q0 -108 28 -118Q24 -98 1 -97Q-22 -98 -26 -118Z', '#f0dcc6', 54, { inner: L('M-12 -112L-6 -98M1 -112V-97M14 -112L8 -98', dk('#f0dcc6', .3), 2) }) + door(0, 7, 17, 25),
+  ky_nguyen: f => shadow(0, 4, 50, 17) + truot(46, 5) + form('M-46 -4V-14H46V-4Q0 4 -46 -4Z', GO, 92) + L('M-46 -9Q0 -1 46 -9', f.mau, 4) + at(-27, -12, leuDa(40, 50, '#e0c79f', f.mau)) + at(28, -12, leuDa(40, 48, '#e0c79f', f.mau)) + at(0, -10, leuDa(62, 84, '#efe0c4', f.mau) + door(0, 5, 17, 26)) + [-1, 1].map(g => form(`M${g * 44} -6C${g * 66} -26 ${g * 62} -58 ${g * 42} -66C${g * 54} -50 ${g * 54} -28 ${g * 36} -8Z`, XG, 26)).join('') + form('M0 -106Q18 -116 28 -104T56 -106Q42 -90 28 -92T0 -88Z', f.mau, 50) };
+const vachDa = (k, f, h) => k === 'ky_nguyen' ? L(`M-5 0L5 ${-h}M5 0L-5 ${-h}`, GO, 3.6) + L(`M0 ${-h * .5}L4 ${-h - 5}`, XG, 3) : k === 'hai_dang' ? cyl(7, h, '#a9714f', .8) + P(`M-4 ${-h * .8}H4V${-h * .5}H-4Z`, f.mau) : VACH[k](f, h);
+export function thanh(k, cap, da) {
+  const nha_ = da ? nhaDa : nha, tru_ = da ? truDa : tru;
   const f = PHE[k], R = [0, 56, 84, 112][cap], ry = .46, r = rng(cap * 7 + k.length), N = [0, 4, 6, 9][cap];
   let s = shadow(-R * .1, 5, R * .95, R * .45) + disc(R, 11, f.nen, lt(f.nen, .12), ry) + at(0, -9, E(0, 0, R * .84, R * .84 * ry, dk(f.nen, .12), 'opacity=".55"') + E(0, 0, R * .5, R * .5 * ry, lt(f.nen, .3), 'opacity=".7"'));
   const it = [], wall = cap > 1 ? Math.round(R / 4.4) : 0;
-  for (let i = 0; i < wall; i++) { const t = i / wall * Math.PI * 2; if (Math.abs(t - Math.PI / 2) < .24) continue; it.push([Math.cos(t) * R * .93, -9 + Math.sin(t) * R * .93 * ry, VACH[k](f, cap === 3 ? 20 : 15)]); }
-  if (cap === 3) for (const sx of [-1, 1]) it.push([sx * 28, -7 + R * .9 * ry, cyl(13, 32, f.chat, .8) + at(0, -34, hole(0, 0, 5))]);
-  for (let i = 0; i < N; i++) { const t = (i + .5) / N * Math.PI * 2 + .12; if (cap > 1 && Math.abs(t - Math.PI / 2) < .2) continue; const q = cap === 1 ? .63 : .68; it.push([Math.cos(t) * R * q, -7 + Math.sin(t) * R * q * ry, nha[k](f), [0, .8, .82, .9][cap] * (.92 + r() * .16)]); }
-  it.push([0, -9, cap === 1 ? bat() + giot(0, -4, .7) : tru[k](f), cap === 3 ? 1 : cap === 2 ? .74 : 1]);
+  for (let i = 0; i < wall; i++) { const t = i / wall * Math.PI * 2; if (Math.abs(t - Math.PI / 2) < .24) continue; it.push([Math.cos(t) * R * .93, -9 + Math.sin(t) * R * .93 * ry, da ? vachDa(k, f, cap === 3 ? 20 : 15) : VACH[k](f, cap === 3 ? 20 : 15)]); }
+  if (cap === 3) for (const sx of [-1, 1]) it.push([sx * 28, -7 + R * .9 * ry, cyl(13, 32, da && k === 'hai_dang' ? '#a9714f' : f.chat, .8) + at(0, -34, hole(0, 0, 5))]);
+  for (let i = 0; i < N; i++) { const t = (i + .5) / N * Math.PI * 2 + .12; if (cap > 1 && Math.abs(t - Math.PI / 2) < .2) continue; const q = cap === 1 ? .63 : .68; it.push([Math.cos(t) * R * q, -7 + Math.sin(t) * R * q * ry, nha_[k](f), [0, .8, .82, .9][cap] * (.92 + r() * .16)]); }
+  it.push([0, -9, cap === 1 ? bat() + giot(0, -4, .7) : tru_[k](f), cap === 3 ? 1 : cap === 2 ? .74 : 1]);
   if (cap === 3) it.push([-62, 10, co(k, 58), .9], [66, 8, co(k, 58), .9]);
   return s + sortY(it);
 }
