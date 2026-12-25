@@ -68,7 +68,8 @@ describe("đổi hàng một lần", () => {
     await again.until(() => notes(again).some((n) => /đổi với Anh đã tới/.test(n)));
     expect(again.camp.resources.go).toBeGreaterThan(5_002_800);
     expect(again.camp.resources.go).toBeLessThan(5_002_900);
-    expect((await sql.query("select 1 from convoys")).rowCount).toBe(0);
+    // Mỗi đoàn hàng giao riêng, nên đoàn của Anh có thể tới sau đoàn của Bình một chút.
+    await expect.poll(async () => (await sql.query("select 1 from convoys")).rowCount).toBe(0);
   });
 
   it("chặn giá quá lệch, quá mức trong ngày, trại còn nhỏ và người đã chặn mình", async () => {
