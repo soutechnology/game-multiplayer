@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { FastifyInstance } from "fastify";
 import pg from "pg";
+import { Sites } from "../src/sites.ts";
 import { afterAll, beforeAll, beforeEach, expect } from "vitest";
 import WebSocket from "ws";
 import { FOG_CELL, isPassable, isWarLand, type CampState, type Command, type OwnUnit, type ServerMessage, type Site } from "@game/shared";
@@ -136,9 +137,11 @@ export async function terrainNow(): Promise<{ terrain: Terrain; seed: number; ra
 
 /** Một bãi trống rộng ở vùng giữa, đủ chỗ cho cờ, trại và vài đạo quân. */
 export async function openGround(): Promise<{ x: number; y: number }> {
-  const { terrain } = await terrainNow();
+  const { terrain, seed, radius } = await terrainNow();
+  const sites = new Sites(terrain, seed, radius, 1);
   for (let x = 380; x > 0; x -= 7) {
-    let free = isWarLand(x, 20);
+    // Bãi tài nguyên sát bên thì không dựng cờ được.
+    let free = isWarLand(x, 20) && [...sites.near(x, 20, 3)].length === 0;
     for (let dy = -7; dy <= 7 && free; dy++) for (let dx = -7; dx <= 9 && free; dx++) free = terrain.onMainland(x + dx, 20 + dy);
     if (free) return { x, y: 20 };
   }
