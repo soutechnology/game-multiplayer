@@ -1,19 +1,21 @@
 # Bộ hình Triều Rút
 
-Mọi đường dẫn dưới đây tính từ thư mục gốc của kho.
-
 Hình ảnh tự vẽ hoàn toàn bằng mã cho game chiến thuật nhiều người chơi, theo kịch bản mùa 1 "Triều Rút". Không dùng hình, font hay mẫu của game khác.
+
+Mọi đường dẫn dưới đây tính từ thư mục gốc của kho.
 
 ## Dùng trong game
 
 | Thư mục | Nội dung |
 |---|---|
-| `assets/atlas/` | 5 gói: `ban_do`, `quan`, `trum`, `trong_thanh`, `icon`. Mỗi gói có bản 1x và `@2x` |
-| `assets/nen/` | 9 nền đất 512px, lặp liền mạch |
-| `assets/tuong/` | Chân dung 5 tướng khởi đầu, 512px |
+| `assets/atlas/` | 8 gói: `ban_do`, `quan`, `quan_vung` (tám quân riêng từng vùng và ba thuyền), `trum`, `trong_thanh`, `icon`, `may` (mây che vùng chưa khám phá, có hoạt cảnh tan `may_tan`) và `thoi_dai_sau` (hình cho các mùa sau, mã có tiền tố `sau_`). Mỗi gói có bản 1x và `@2x` |
+| `assets/quan_khoi/` | Quân có chiều sâu, kèm hoạt cảnh. Mỗi binh chủng một gói, xem mục riêng bên dưới |
+| `assets/nen/` | 10 nền 512px, lặp liền mạch |
+| `assets/tuong/` | Chân dung 11 tướng, 512px |
+| `assets/tuong_khoi/` | Chân dung tướng dựng khối, nền trong suốt |
 | `assets/ui/` | Khung, nút, thanh tiến trình. Độ rộng viền 9 mảnh ghi trong `danh-muc.json` |
-| `assets/svg/` | Bản vector của từng hình |
-| `assets/danh-muc.json` | Mã, tên tiếng Việt, nhóm, gói và kích thước của mọi hình |
+| `assets/svg/` | Bản vector của từng hình phẳng |
+| `assets/danh-muc.json` | Mã, tên tiếng Việt, nhóm, gói và kích thước của mọi hình phẳng |
 
 Atlas đúng định dạng spritesheet của PixiJS 8 (đã thử với 8.24.0). Điểm neo có sẵn, nằm ở chỗ vật chạm đất, nên chỉ cần đặt `position` và xếp lớp theo `y`:
 
@@ -23,15 +25,27 @@ const thanh = new Sprite(textures.thanh_hai_dang_3);
 thanh.position.set(x, y);
 ```
 
-Mã hình: `thanh_<phe>_<1..3>`, `<loại quân>_<phe>`, `thap_trieu_<phe|trong>`, `trum_<tên>`, `ct_<công trình>`, `icon_<tên>`. Mã phe: `lam_uoc`, `thach_tran`, `hai_dang`, `ky_nguyen`, `sa_lu`.
+Mã hình: `thanh_<phe>_<1..3>`, `<loại quân>_<phe>`, `thap_trieu_<phe|trong>`, `trum_<tên>`, `ct_<công trình>`, `icon_<tên>`, `icon_vai_<binh chủng>` cho mười vai quân. Mã phe: `lam_uoc`, `thach_tran`, `hai_dang`, `ky_nguyen`, `sa_lu`.
+
+## Quân có chiều sâu
+
+Nhân vật được dựng khối 3D trong `art/khoi/` rồi chụp thành hình 2D. Hiện là **bản mẫu**: `vach_da` (ô 128px) và `cuoi_mai` (ô 192px), cỡ ghi theo bản `@2x`.
+
+- Tên khung: `<mã>_<động tác>_<hướng>_<số>`, ví dụ `vach_da_di_dn_03`.
+- Động tác: `dung` 4 khung, `di` 8, `danh` 8, chạy 12 khung mỗi giây.
+- Hướng: `b` lên, `db` lên phải, `d` phải, `dn` xuống phải, `n` xuống. Ba hướng bên trái thì lật `scale.x = -1`.
+- Màu phe: đặt khung cùng tên thêm hậu tố `_mau` (gói `<mã>_mau@2x.json`) chồng lên trên rồi đổi `tint`.
+- Bóng đổ đã nằm sẵn trong hình. Điểm neo ở giữa hai chân.
 
 ## Luật vẽ
 
 1. **Vạch nước.** Vật từng chìm mang một đường muối trắng, phần dưới đường đó ngả xanh.
 2. **Hai thứ ánh sáng.** Vàng ấm là nơi có người ở. Xanh ngọc là nước cổ.
-3. **Phe đọc được bằng hình.** Lâm Ước: quả và búp cây. Thạch Trấn: phiến đá xếp. Hải Đăng: thuyền úp và đèn. Kỵ Nguyên: nhà trên bánh xe. Sa Lữ: nhà đào quanh giếng.
+3. **Phe đọc được bằng hình.** Lâm Ước: quả và búp cây. Thạch Trấn: phiến đá xếp. Hải Đăng: thuyền úp và đèn. Kỵ Nguyên: lều vỏ ốc và vòng xoáy gió. Sa Lữ: nhà đào quanh giếng.
 4. **Khối ba sắc độ**, trái sáng, phải tối, không viền đen.
 5. Không dùng quốc kỳ, biểu tượng tôn giáo, dấu chữ thập y tế hay hình bản đồ có thật.
+
+6. **Mùa 1 là thời đồ đá**: chỉ có đá, gỗ, xương, da, vỏ, lá và thú đã thuần. Không kim loại, bánh xe, kính.
 
 ## Sửa hoặc thêm hình
 
@@ -42,3 +56,12 @@ cd art && npm install && npx playwright install chromium && npm run build
 ```
 
 `assets/` được tạo lại toàn bộ mỗi lần chạy, đừng sửa tay trong đó.
+
+`assets/quan_khoi/` và `assets/tuong_khoi/` làm riêng, cần Python 3.13:
+
+```sh
+cd art/khoi && pip install bpy numpy scipy scikit-image pillow
+python xuat_quan.py vach_da khung b,db,d,dn,n     # vài phút mỗi binh chủng, có thể chia hướng ra nhiều tiến trình
+python dong_goi.py khung ../../assets/quan_khoi vach_da
+python xuat_tuong.py ../../assets/tuong_khoi/do_thach_kien.png
+```

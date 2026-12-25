@@ -7,7 +7,7 @@ import { nen } from './src/nen.mjs';
 import { tuong } from './src/tuong.mjs';
 import { ui } from './src/giao-dien.mjs';
 const OUT = new URL('../assets/', import.meta.url).pathname;
-rmSync(OUT, { recursive: true, force: true });
+for (const d of ['atlas', 'nen', 'svg', 'tuong', 'ui', 'danh-muc.json']) rmSync(`${OUT}/${d}`, { recursive: true, force: true }); // quan_khoi, tuong_khoi do art/khoi tạo, không xoá
 for (const d of ['atlas', 'nen', 'tuong', 'ui', 'svg']) mkdirSync(OUT + d, { recursive: true });
 const svg = (vb, w, h, s) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb.join(' ')}" width="${w}" height="${h}">${s}</svg>`;
 const luu = (f, url) => writeFileSync(OUT + f, Buffer.from(url.split(',')[1], 'base64'));
