@@ -3,9 +3,10 @@ import type { FastifyInstance } from "fastify";
 import pg from "pg";
 import { afterAll, beforeAll, beforeEach, expect } from "vitest";
 import WebSocket from "ws";
-import { FOG_CELL, isPassable, type CampState, type Command, type OwnUnit, type ServerMessage, type Site } from "@game/shared";
+import { FOG_CELL, isPassable, isWarLand, type CampState, type Command, type OwnUnit, type ServerMessage, type Site } from "@game/shared";
 import { createApp } from "../src/app.ts";
 import { migrate } from "../src/migrate.ts";
+import { Terrain } from "../src/terrain.ts";
 
 export const databaseUrl = process.env.TEST_DATABASE_URL ?? "postgres://game:game@localhost:5432/game_test";
 export const sql = new pg.Client({ connectionString: databaseUrl });
@@ -105,6 +106,43 @@ export async function register(name: string, faction = "hai_dang"): Promise<stri
   const response = await post("/api/register", { name, password: "mat-khau-dai", faction });
   expect(response.statusCode, response.body).toBe(200);
   return response.json().token;
+}
+
+/** Cấp 10 và đủ tài nguyên để thử mọi thứ. */
+const RICH = "update camps set food = 5000000, wood = 5000000, stone = 5000000, flint = 100000, buildings = jsonb_set(jsonb_set(buildings, '{nha_chinh,level}', '10'), '{trai_bo,level}', '1')";
+
+/** Tạo người chơi giàu có, cấp 10, rồi bật lại máy chủ ở tốc độ mong muốn. */
+export async function crowd(pace: number, ...people: [name: string, faction: string][]): Promise<Device[]> {
+  const tokens: string[] = [];
+  for (const [name, faction] of people) tokens.push(await register(name, faction));
+  await reboot(() => sql.query(RICH), pace);
+  return Promise.all(tokens.map((t) => Device.join(t)));
+}
+
+/** Mở hết mây cho mọi người, vì các bài đánh nhau không thử phần dò đường. */
+export const clearFog = () => sql.query(`insert into explored select p.id, bx, by, decode(repeat('ff', 128), 'hex')
+  from players p, generate_series(-4, 3) bx, generate_series(-4, 3) by on conflict (player_id, bx, by) do update set bits = excluded.bits`);
+
+export async function login(name: string): Promise<Device> {
+  const response = await app.inject({ method: "POST", url: "/api/login", payload: { name, password: "mat-khau-dai" }, remoteAddress: `10.1.${Math.floor(Math.random() * 255)}.${Math.floor(Math.random() * 255)}` });
+  return Device.join(response.json().token);
+}
+
+export async function terrainNow(): Promise<{ terrain: Terrain; seed: number; radius: number }> {
+  const { rows } = await sql.query("select * from lands order by id");
+  const terrain = new Terrain(rows.map((l) => ({ id: l.id, seed: l.seed, innerRadius: l.inner_radius, outerRadius: l.outer_radius })));
+  return { terrain, seed: rows[0].seed, radius: rows[0].outer_radius };
+}
+
+/** Một bãi trống rộng ở vùng giữa, đủ chỗ cho cờ, trại và vài đạo quân. */
+export async function openGround(): Promise<{ x: number; y: number }> {
+  const { terrain } = await terrainNow();
+  for (let x = 380; x > 0; x -= 7) {
+    let free = isWarLand(x, 20);
+    for (let dy = -7; dy <= 7 && free; dy++) for (let dx = -7; dx <= 9 && free; dx++) free = terrain.onMainland(x + dx, 20 + dy);
+    if (free) return { x, y: 20 };
+  }
+  throw new Error("Không có bãi trống");
 }
 
 beforeAll(async () => {

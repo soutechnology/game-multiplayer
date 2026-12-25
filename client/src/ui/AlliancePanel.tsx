@@ -14,7 +14,9 @@ const listBag = (bag: Partial<Bag>) => RESOURCES.filter((r) => bag[r]).map((r) =
 
 export function newsText(n: AllyNews): string {
   switch (n.kind) {
-    case "alarm": return n.target === "co" ? `${n.attacker} đang đem ${num(n.soldiers)} lính tới hạ cờ của liên minh.` : `${n.attacker} đang đem ${num(n.soldiers)} lính tới đánh quân của ${n.victim}.`;
+    case "alarm":
+      if (n.target === "trai") return `${n.attacker} đang đem ${num(n.soldiers)} lính tới trại của ${n.victim}.`;
+      return n.target === "co" ? `${n.attacker} đang đem ${num(n.soldiers)} lính tới hạ cờ của liên minh.` : `${n.attacker} đang đem ${num(n.soldiers)} lính tới đánh quân của ${n.victim}.`;
     case "burning": return `${n.attacker} đang đốt cờ của liên minh. Đưa quân tới giữ cờ để dập lửa.`;
     case "lost": return `Mất một cột cờ vào tay ${n.other}.`;
     case "taken": return `Đã hạ được cờ của ${n.other}. Chỗ này để dành cho liên minh mình dựng cờ.`;
@@ -125,7 +127,7 @@ function News({ ally, player, now, onShow }: PageProps) {
       {ally.news.map((n) => (
         <article key={n.id} className={`report ${n.kind === "alarm" || n.kind === "burning" || n.kind === "lost" ? "lost" : n.kind === "text" ? "" : "won"}`}>
           <header><span>{newsText(n)}</span><time>{time.format(n.at)}</time></header>
-          {"x" in n && <button className="link" onClick={() => onShow(n.x, n.y)}>Xem trên bản đồ</button>}
+          {"x" in n && n.x !== undefined && n.y !== undefined && <button className="link" onClick={() => onShow(n.x!, n.y!)}>Xem trên bản đồ</button>}
         </article>
       ))}
     </div>

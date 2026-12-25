@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import {
-  FACES, LOOT, RESOURCES, RESOURCE_NAME, SIEGE, addTroops, breachSeconds, commandRow, countTroops, dropShield, isWarLand, mainLevel, nextWindow, parseTroop, pay, razeCamp, safeUntil, takeLoot,
+  FACES, LOOT, RESOURCES, RESOURCE_NAME, SIEGE, addTroops, breachSeconds, commandRow, countTroops, dropShield, isWarLand, mainLevel, nextWindow, parseTroop, pay, razeCamp, safeUntil, takeLoot, wallLeft,
   type Bag, type CampState, type Command, type FaceView, type SiegeView, type Troops,
 } from "@game/shared";
 import type { Transaction } from "kysely";
@@ -40,10 +40,6 @@ export interface Siege extends StoredSiege {
 }
 
 const freshFaces = (): Face[] => FACES.map(() => ({ left: 1, since: null, until: null }));
-/** Phần rào còn lại lúc này. */
-function wallLeft({ left, since, until }: Face, now: number): number {
-  return since === null || until === null ? left : Math.max(0.001, left * (1 - (now - since) / (until - since)));
-}
 const name = (player: Player) => `trại của ${player.name}`;
 
 /**

@@ -161,6 +161,11 @@ export function breachSeconds(troops: Troops, wallLevel: number, left: number): 
   return Math.max(1, (left * SIEGE.wallBeats * levelRow(wallLevel).capacity) / Math.max(1, force)) * SIEGE.beatSeconds;
 }
 
+/** Phần rào còn lại lúc này. */
+export function wallLeft({ left, since, until }: Pick<FaceView, "left" | "since" | "until">, now: number): number {
+  return since === null || until === null ? left : Math.max(0.001, left * (1 - (now - since) / (until - since)));
+}
+
 export interface FaceView {
   /** Phần rào còn lại, từ 1 về 0. Đang bị phá thì hết ở giờ `until`. */
   left: number; since: number | null; until: number | null;
