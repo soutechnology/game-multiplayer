@@ -92,6 +92,9 @@ function drawBand(bandit: boolean): Graphics {
   return g;
 }
 
+/** Hướng con thú canh ổ quay mặt. Không lật hình để bóng đổ luôn về một phía. */
+const LAIR_SIDES = ["dn", "n", "d"] as const;
+
 export class MapView {
   private readonly app = new Application();
   private viewport!: Viewport;
@@ -157,9 +160,11 @@ export class MapView {
       resolution: Math.min(devicePixelRatio, 2),
     });
     const ground = (name: string) => Assets.load<Texture>({ src: `/nen/${name}.webp`, data: { autoGenerateMipmaps: true, addressMode: "repeat", scaleMode: "linear" } });
-    const [map, glows, spots, bits, grounds, wave, flagArt, food, health] = await Promise.all([
+    const [map, glows, lairs, lairGlows, spots, bits, grounds, wave, flagArt, food, health] = await Promise.all([
       Assets.load<Spritesheet>("/canh/ban_do@2x.json"),
       Assets.load<Spritesheet>({ src: "/canh/ban_do_den@2x.json", data: { cachePrefix: "den:" } }),
+      Assets.load<Spritesheet>("/canh/o_thu@2x.json"),
+      Assets.load<Spritesheet>({ src: "/canh/o_thu_den@2x.json", data: { cachePrefix: "den:" } }),
       fetch("/canh/ban_do_diem.json").then((res) => res.json() as Promise<Record<string, Spots>>),
       Assets.load<Spritesheet>({ src: "/hieu_ung/hat@2x.json", data: { cachePrefix: "hat:" } }),
       Promise.all(GROUND_TEXTURES.map(ground)),
@@ -172,8 +177,8 @@ export class MapView {
       document.fonts.load("800 13px 'Nunito'", "Đội quân"),
     ]);
     if (this.destroyed) return this.app.destroy(true);
-    this.textures = map.textures;
-    this.art = { textures: map.textures, glows: glows.textures, spots, bits: bits.textures };
+    this.textures = { ...map.textures, ...lairs.textures };
+    this.art = { textures: this.textures, glows: { ...glows.textures, ...lairGlows.textures }, spots, bits: bits.textures };
     this.grounds = grounds;
     this.wave = wave;
     this.flagArt = flagArt && { body: flagArt[0].textures, tint: flagArt[1].textures };
@@ -521,7 +526,7 @@ export class MapView {
         }
       }, () => undefined);
     }
-    const size = { node: site.kind === "node" && site.mine?.sea ? 1.15 : big ? 0.95 : 1, ruin: 0.62, dock: 0.8, beast: name === "cua_dat" || name === "thu_gio" ? 1.25 : 0.95 }[site.kind];
+    const size = { node: site.kind === "node" && site.mine?.sea ? 1.15 : big ? 0.95 : 1, ruin: 0.62, dock: 0.8, beast: 1 }[site.kind];
     sprite.scale.set(size);
     if (site.kind === "ruin") {
       // Phế tích: vẫn hình trại cũ, cháy đen và nghiêng.
@@ -551,15 +556,20 @@ export class MapView {
     }
     if (bandits) view.play = (seconds) => bandits.play(seconds, 0, 0);
     else if (site.kind === "beast") {
-      void loadModel(name)?.then(({ body }) => {
+      // Hình bãi là ổ trống, con thú cử động đứng ngay trước cửa ổ.
+      const { beast } = site;
+      void loadModel(beast)?.then(({ body }) => {
         if (root.destroyed) return;
         const shift = (site.x * 7 + site.y * 13) % 4;
-        sprite.scale.set((site.x + site.y) % 2 ? 1.15 : -1.15, 1.15);
+        const side = LAIR_SIDES[(site.x + site.y) % LAIR_SIDES.length]!;
+        const guard = new Sprite();
+        guard.position.set(0, 6);
+        root.addChildAt(guard, root.getChildIndex(label));
         view.play = (seconds) => {
-          const texture = body[`${name}_dung_dn_0${(Math.floor(seconds * 5) + shift) % 4}`];
-          if (!texture || sprite.texture === texture) return;
-          sprite.texture = texture;
-          sprite.anchor.copyFrom(texture.defaultAnchor ?? { x: 0.5, y: 0.8 });
+          const texture = body[`${beast}_dung_${side}_0${(Math.floor(seconds * 5) + shift) % 4}`];
+          if (!texture || guard.texture === texture) return;
+          guard.texture = texture;
+          guard.anchor.copyFrom(texture.defaultAnchor ?? { x: 0.5, y: 0.8 });
         };
         view.play(0);
       }, () => undefined);

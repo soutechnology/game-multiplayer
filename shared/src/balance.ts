@@ -229,10 +229,10 @@ export const GROUND_OF: Partial<Record<number, Ground>> = {
 export const BEASTS = ["oc_bun", "quan_reu", "cua_dat", "thu_gio"] as const;
 export type Beast = (typeof BEASTS)[number];
 export const BEAST: Record<Beast, CombatStats & { name: string; like: Branch; sprite: string }> = {
-  oc_bun: { name: "Ốc bùn", like: "vach_da", sprite: "trai_oc", attack: 30, rate: 0.5, armor: 14, pierce: 2, hp: 400 },
-  quan_reu: { name: "Quân rêu", like: "sao_vot", sprite: "trai_reu", attack: 20, rate: 1.2, armor: 2, pierce: 4, hp: 400 },
-  cua_dat: { name: "Cua đất", like: "cuoi_mai", sprite: "cua_dat", attack: 44, rate: 0.5, armor: 10, pierce: 8, hp: 300 },
-  thu_gio: { name: "Thú gió", like: "cuoi_gio", sprite: "thu_gio", attack: 17, rate: 2, armor: 0, pierce: 3, hp: 300 },
+  oc_bun: { name: "Ốc bùn", like: "vach_da", sprite: "o_oc_bun", attack: 30, rate: 0.5, armor: 14, pierce: 2, hp: 400 },
+  quan_reu: { name: "Quân rêu", like: "sao_vot", sprite: "o_quan_reu", attack: 20, rate: 1.2, armor: 2, pierce: 4, hp: 400 },
+  cua_dat: { name: "Cua đất", like: "cuoi_mai", sprite: "o_cua_dat", attack: 44, rate: 0.5, armor: 10, pierce: 8, hp: 300 },
+  thu_gio: { name: "Thú gió", like: "cuoi_gio", sprite: "o_thu_gio", attack: 17, rate: 2, armor: 0, pierce: 3, hp: 300 },
 };
 /** Số con và bậc của bầy thú cấp 1 đến 15. */
 export const BEAST_LEVELS: readonly (readonly [count: number, tier: Tier])[] = [
