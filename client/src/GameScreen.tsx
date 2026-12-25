@@ -16,6 +16,8 @@ import { ChatPanel, speaker, useRead } from "./ui/ChatPanel.tsx";
 import { BoostContext, FactionContext, GatherContext, Icon, StatRow, brief, duration, num, useNow, type Run } from "./ui/common.tsx";
 import { DispatchPanel } from "./ui/DispatchPanel.tsx";
 import { QuestPanel } from "./ui/QuestPanel.tsx";
+import { RankPanel } from "./ui/RankPanel.tsx";
+import { TradePanel, tradeCalls } from "./ui/TradePanel.tsx";
 import { ReportPanel } from "./ui/ReportPanel.tsx";
 import { SeasonNotice } from "./ui/SeasonNotice.tsx";
 import { AlarmBanner, FlagInfo, LandActions, OtherInfo, activeAlarms, canPlant, flagStance } from "./ui/WarCards.tsx";
@@ -23,7 +25,7 @@ import { AlarmBanner, FlagInfo, LandActions, OtherInfo, activeAlarms, canPlant, 
 interface Target { x: number; y: number; siteId: string | null; flagId?: string; otherId?: string }
 /** Nơi đạo quân sắp đi tới. raid: đánh đạo quân này của người khác. */
 interface Mission { title: string | null; raid: string | null }
-type Panel = { kind: "building"; building: Building } | { kind: "dispatch"; target: Target; mission: Mission } | { kind: "quests" } | { kind: "reports" } | { kind: "alliance" } | { kind: "chat" } | { kind: "buildMenu" };
+type Panel = { kind: "building"; building: Building } | { kind: "dispatch"; target: Target; mission: Mission } | { kind: "quests" } | { kind: "reports" } | { kind: "alliance" } | { kind: "chat" } | { kind: "buildMenu" } | { kind: "ranks" } | { kind: "trade"; to?: string };
 
 export function GameScreen({ token, onSignedOut }: { token: string; onSignedOut: () => void }) {
   const [client, setClient] = useState<GameClient | null>(null);
@@ -43,7 +45,7 @@ function Connected({ client, token, onSignedOut }: { client: GameClient; token: 
 }
 
 function Playing({ client, player, onLeave }: { client: GameClient; player: PlayerInfo; onLeave: () => void }) {
-  const { status, units, devices, reports, pace, camp: saved, ally, allies, flags, news, chat, groups, blocked } = useSyncExternalStore(client.subscribe, client.getSnapshot);
+  const { status, units, devices, reports, pace, camp: saved, ally, allies, flags, news, chat, groups, blocked, trade, market, ranks } = useSyncExternalStore(client.subscribe, client.getSnapshot);
   const now = useNow(client);
   // Tính lại mỗi giây và ngay khi máy chủ gửi trạng thái mới.
   const camp = useMemo(() => client.campNow()!, [client, saved, now]);
@@ -216,12 +218,18 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
         {quest && <QuestChip camp={camp} quest={quest} onOpen={() => setPanel({ kind: "quests" })} onGo={() => goTo(quest)} onClaim={() => run({ t: "claim", quest: quest.id })} />}
       </header>
 
+      {!placing && <nav className="side" aria-label="Buôn bán và xếp hạng">
+        <button onClick={() => setPanel({ kind: "ranks" })}><Icon name="diem_trieu" size={28} />Bảng đua</button>
+        <button onClick={() => setPanel({ kind: "trade" })}><Icon name="giao_thuong" size={28} />Chợ{tradeCalls(trade, player.id) && <i className="dot" />}</button>
+      </nav>}
+
       <div className="bottom">
         {notice && <div className="notice" role="alert">{notice}</div>}
         {view === "map" && target && (
           <TargetCard
             target={target} site={site} flag={target.flagId ? flags.get(target.flagId) ?? null : null} client={client} camp={camp} units={units} ally={ally} player={player} now={now} run={run}
             onClose={() => setTarget(null)}
+            onTrade={(to) => { setPanel({ kind: "trade", to }); setTarget(null); }}
             onDispatch={(mission) => { setPanel({ kind: "dispatch", target, mission }); setTarget(null); }}
             onMarch={async (unitId, raid) => { setTarget(null); await run({ t: "march", unitId, x: target.x, y: target.y, ...(raid && { raid }) }); }}
           />
@@ -281,6 +289,10 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
           run={run} onShow={lookAt} onAlliance={() => setPanel({ kind: "alliance" })} onDone={setNotice} onClose={closePanel}
         />
       )}
+      {panel?.kind === "ranks" && <RankPanel ranks={ranks} onAsk={client.askRanks} onClose={closePanel} />}
+      {panel?.kind === "trade" && (
+        <TradePanel trade={trade} market={market} camp={camp} player={player} now={now} pace={pace} to={panel.to} run={run} onVisit={client.visitMarket} onClose={closePanel} />
+      )}
       <SeasonNotice playerId={player.id} faction={player.faction} />
     </div>
     </GatherContext>
@@ -300,10 +312,10 @@ function QuestChip({ camp, quest, onOpen, onGo, onClaim }: { camp: CampState; qu
   );
 }
 
-function TargetCard({ target, site, flag, client, camp, units, ally, player, now, run, onClose, onDispatch, onMarch }: {
+function TargetCard({ target, site, flag, client, camp, units, ally, player, now, run, onClose, onTrade, onDispatch, onMarch }: {
   target: Target; site: Site | null; flag: FlagView | null; client: GameClient; camp: CampState; units: readonly OwnUnit[];
   ally: AllyState | null; player: PlayerInfo; now: number; run: Run;
-  onClose: () => void; onDispatch: (mission: Mission) => void; onMarch: (unitId: string, raid?: string) => void;
+  onClose: () => void; onTrade: (to: string) => void; onDispatch: (mission: Mission) => void; onMarch: (unitId: string, raid?: string) => void;
 }) {
   const hidden = client.tile(target.x, target.y) === undefined;
   const limit = levelRow(mainLevel(camp)).armies;
@@ -337,6 +349,8 @@ function TargetCard({ target, site, flag, client, camp, units, ally, player, now
       <div className="target">
         <header><h2>{other.kind === "camp" ? "Trại" : "Quân"} của {name}</h2><button className="close" onClick={onClose} aria-label="Đóng">✕</button></header>
         <OtherInfo other={other} ally={ally} camp={camp} player={player} run={run} />
+        {other.kind === "camp" && <button onClick={() => onTrade(other.name)}>Đề nghị đổi hàng</button>}
+        {other.marked && <p className="warn">Người này đang mang Dấu Bội Ước vì đã phá một hiệp định.</p>}
         {enemy && !still && <p className="warn">Đạo này đang đi. Chờ nó đứng lại thì mới đánh được.</p>}
         {enemy && still && (go ?? <button className="primary" onClick={() => onDispatch({ title: `Đánh quân của ${name}`, raid: other.id })}>Chọn quân đi đánh</button>)}
         {enemy && still && move(other.id)}

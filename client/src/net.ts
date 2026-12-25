@@ -1,6 +1,6 @@
 import {
   ALLY_LINE, CHAT, CHUNK, DEFAULT_TUNING, FLAG, FOG_CELL, applyTuning, marchAt, settle,
-  type AllyLine, type AllyListing, type AllyNews, type AllyState, type AuthResult, type ChatGroup, type ChatLine, type CampState, type ClientMessage, type Command, type Faction, type FlagView, type Leader, type Origin, type OtherEntity, type OwnUnit, type PlayerInfo, type Report, type ServerMessage, type Site, type Tuning,
+  type AllyLine, type AllyListing, type AllyNews, type AllyState, type AuthResult, type ChatGroup, type ChatLine, type CampState, type ClientMessage, type Command, type Faction, type FlagView, type Leader, type Origin, type OtherEntity, type OwnUnit, type PlayerInfo, type RankBoard, type Report, type ServerMessage, type Site, type TradeState, type TradeView, type Tuning,
 } from "@game/shared";
 
 /** App đóng gói đặt VITE_SERVER_URL; bản web dùng chính địa chỉ đang mở. */
@@ -65,6 +65,11 @@ export interface Snapshot {
   chat: readonly ChatLine[];
   groups: readonly ChatGroup[];
   blocked: readonly { id: string; name: string }[];
+  trade: TradeState;
+  /** Lời đề nghị đang treo ở chợ, null khi chưa tải. */
+  market: readonly TradeView[] | null;
+  /** Bảng đua xem gần nhất, null khi chưa tải. */
+  ranks: Extract<ServerMessage, { t: "ranks" }> | null;
 }
 
 /** Bỏ mã lệnh khỏi từng loại lệnh, vì mã do GameClient tự đặt. */
@@ -87,6 +92,7 @@ export class GameClient {
   private snapshot: Snapshot = {
     status: "connecting", player: null, units: [], camp: null, reports: [], pace: 1, tuning: DEFAULT_TUNING, devices: 1,
     ally: null, allies: null, flags: new Map(), news: [], chat: [], groups: [], blocked: [],
+    trade: { offers: [], pacts: [], incoming: [], used: 0, markUntil: null }, market: null, ranks: null,
   };
   private readonly listeners = new Set<() => void>();
   private readonly pending = new Map<string, Pending>();
@@ -156,6 +162,10 @@ export class GameClient {
   browse(): void {
     this.send({ t: "browse" });
   }
+
+  /** Xin các lời đề nghị đang treo ở chợ. */
+  visitMarket = (): void => this.send({ t: "market" });
+  askRanks = (board: RankBoard, faction: Faction | null): void => this.send({ t: "ranks", board, faction });
 
   inAllyLand(x: number, y: number): boolean {
     const { ally, flags } = this.snapshot;
@@ -307,6 +317,15 @@ export class GameClient {
         this.update({ groups: message.groups, blocked: message.blocked, chat: this.snapshot.chat.filter((l) => open.has(l.channel) && !blocked.has(l.from)) });
         break;
       }
+      case "trade":
+        this.update({ trade: message.state });
+        break;
+      case "market":
+        this.update({ market: message.list });
+        break;
+      case "ranks":
+        this.update({ ranks: message });
+        break;
       case "result":
         this.pending.get(message.id)?.resolve(message.error);
         this.pending.delete(message.id);

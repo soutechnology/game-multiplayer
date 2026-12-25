@@ -4,7 +4,7 @@
 
 Ký hiệu: ✅ đã có trong game · 🟡 có một phần · 📝 mới là kế hoạch · ❓ chưa quyết. **[Đoán]** là con số ước đoán, chưa qua chơi thử. Bảng đầy đủ ở [Trạng thái](trang-thai.md).
 
-**Trong game hiện nay:** bốn tài nguyên, thu thập, 14 loại nhà tới cấp 25, luyện lính, nghiên cứu, dân số và lương thực, phút rút ngắn, sức bền. Đào kho, Ngọc Triều, Ấp, tướng, nhiệm vụ ngày và tuần, sự kiện, bảng đua chưa làm.
+**Trong game hiện nay:** bốn tài nguyên, thu thập, 14 loại nhà tới cấp 25, luyện lính, nghiên cứu, dân số và lương thực, phút rút ngắn, sức bền. Đào kho, Ngọc Triều, Ấp, tướng, nhiệm vụ ngày và tuần, sự kiện chưa làm. Bảng đua mới có top lực chiến và top liên minh.
 
 ## Tóm tắt
 
@@ -671,7 +671,7 @@ Mỗi trận quái rơi 1 Muối Cổ, gấp đôi trong sự kiện nhân đôi
 
 ## Lực chiến và bảng đua top
 
-> 🟡 Game đã tính lực chiến của trại. Bảng đua chưa có.
+> 🟡 Đã có top lực chiến và top liên minh, cập nhật liên tục, lọc được theo phe. Ai từng được ban quản trị tặng quà thì có dấu “quà” cạnh tên (chủ dự án đã chọn). Các bảng tuần, chốt bảng và danh hiệu chưa làm.
 
 Lực chiến là tổng của bốn phần: quân, công trình, nghiên cứu và tướng. Không phần nào mua được, nên bảng đua phản ánh công cày và cách chơi.
 

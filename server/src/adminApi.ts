@@ -4,12 +4,13 @@ import Fastify, { type FastifyInstance, type FastifyRequest } from "fastify";
 import type { Selectable } from "kysely";
 import { z } from "zod";
 import {
-  AdminLoginBody, DEFAULT_TUNING, GiftBody, RESOURCES, TuningChange, campPower, mainLevel, pay, readTuning, settle, soldiersTotal,
+  AdminLoginBody, DEFAULT_TUNING, GiftBody, RESOURCES, TuningChange, mainLevel, pay, readTuning, settle, soldiersTotal,
   type GiftLine, type PlayerDetail, type PlayerList, type PlayerRow, type TuningList,
 } from "@game/shared";
 import { adminLogin, adminLogout, findAdmin, type Admin } from "./adminAuth.ts";
 import type { Database, Db } from "./db.ts";
 import { CommandError } from "./errors.ts";
+import { powerOf } from "./ranks.ts";
 import type { Player, World } from "./world.ts";
 
 const MAX_ROWS = 50;
@@ -142,6 +143,7 @@ function give(db: Db, world: World, admin: Admin, player: Player, { id, bag, min
         }).execute();
       },
     });
+    world.ranks.gifted.add(player.id);
   });
 }
 
@@ -158,10 +160,9 @@ const plain = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toL
 
 function rowOf(world: World, player: Player): PlayerRow {
   const online = world.isOnline(player);
-  const outside = [...player.units.values()].flatMap(({ army }) => (army ? [army.troops, army.wounded] : []));
   return {
     id: player.id, name: player.name, faction: player.faction, tag: world.alliances.of(player.id)?.tag ?? null,
-    level: mainLevel(player.state), power: campPower(player.state, outside), online, seenAt: online ? Date.now() : player.state.seenAt,
+    level: mainLevel(player.state), power: powerOf(player), online, seenAt: online ? Date.now() : player.state.seenAt,
   };
 }
 

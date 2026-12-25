@@ -12,6 +12,8 @@ import { Chat } from "./chat.ts";
 import { applyOrder, requireTroops, type CampOrder } from "./campOrders.ts";
 import { campToRow, rowToCamp, type Database, type Db } from "./db.ts";
 import { CommandError } from "./errors.ts";
+import { Ranks } from "./ranks.ts";
+import { Trades } from "./trades.ts";
 import { findPath } from "./pathfind.ts";
 import { landOwner, publicSite, siteId, Sites, type SiteState } from "./sites.ts";
 import { Terrain } from "./terrain.ts";
@@ -105,6 +107,8 @@ export class World {
   readonly db: Db;
   readonly alliances: Alliances;
   readonly chat: Chat;
+  readonly trades: Trades;
+  readonly ranks: Ranks;
   /** Việc đụng tới nhiều người chạy lần lượt ở đây, nên không bao giờ có hai việc khóa chéo nhau. */
   private council: Promise<unknown> = Promise.resolve();
   private warring = false;
@@ -122,6 +126,8 @@ export class World {
     this.pace = pace;
     this.alliances = new Alliances(this);
     this.chat = new Chat(this);
+    this.trades = new Trades(this);
+    this.ranks = new Ranks(this);
   }
 
   static async load(db: Db, pace = 1): Promise<World> {
@@ -183,6 +189,8 @@ export class World {
     }
     await world.alliances.load();
     await world.chat.load();
+    await world.trades.load();
+    await world.ranks.load();
     return world;
   }
 
@@ -1011,6 +1019,7 @@ export class World {
       }
     }
     this.alliances.tick(now);
+    this.trades.tick(now);
     if (!this.warring && this.hasWar()) {
       this.warring = true;
       this.inCouncil(() => this.warStep()).catch(logError).finally(() => { this.warring = false; });
@@ -1069,6 +1078,7 @@ export class World {
       });
       this.sendDevices(player);
       this.alliances.greet(viewer);
+      this.trades.greet(viewer);
       this.alliances.tell(this.alliances.of(player.id));
       await this.chat.greet(viewer);
     });
@@ -1146,7 +1156,7 @@ export class World {
       const { camp, faction, name } = player;
       place(camp.x + 0.5, camp.y + 0.5, {
         id: `camp:${player.id}`, owner: player.id, version: player.version,
-        entity: () => ({ id: `camp:${player.id}`, kind: "camp", name, faction, tag: this.alliances.of(player.id)?.tag ?? null, x: camp.x + 0.5, y: camp.y + 0.5, vx: 0, vy: 0, at: now, until: now }),
+        entity: () => ({ id: `camp:${player.id}`, kind: "camp", name, faction, tag: this.alliances.of(player.id)?.tag ?? null, x: camp.x + 0.5, y: camp.y + 0.5, vx: 0, vy: 0, at: now, until: now, ...(this.trades.isMarked(player.id) && { marked: true }) }),
       });
       for (const unit of player.units.values()) {
         const [x, y] = this.position(unit, now);

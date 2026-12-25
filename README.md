@@ -2,7 +2,7 @@
 
 Game chiến thuật nhiều người chơi trên bản đồ lớn, chạy trên web và điện thoại với cùng một tài khoản.
 
-Bản hiện tại là **phần chơi được đầu tiên của mùa 1**: tạo nhân vật, dựng trại từ một túp lều theo nhiệm vụ tân thủ, hái lượm, luyện lính, quân ăn thức ăn, đánh thú trên bản đồ, lập liên minh, cắm cờ mở đất và trò chuyện. Ở vùng giữa đánh được quân và hạ được cờ của phe khác. Chưa có đánh trại của nhau, hải quân, và hiệp ước.
+Bản hiện tại là **phần chơi được đầu tiên của mùa 1**: tạo nhân vật, dựng trại từ một túp lều theo nhiệm vụ tân thủ, hái lượm, luyện lính, quân ăn thức ăn, đánh thú trên bản đồ, lập liên minh, cắm cờ mở đất, trò chuyện, đổi hàng ở chợ, ký hiệp định giao thương và đua lực chiến. Ở vùng giữa đánh được quân và hạ được cờ của phe khác. Chưa có đánh trại của nhau, hải quân, và hiệp định đầu hàng.
 
 Toàn bộ kế hoạch, kịch bản và nội dung game nằm trong [docs](docs/README.md).
 
@@ -61,7 +61,7 @@ Kiểm thử xóa sạch dữ liệu của cơ sở dữ liệu nó dùng, nên 
 
 | Thư mục | Nội dung |
 | --- | --- |
-| `shared` | Luật chung cho máy chủ và client. Mọi con số cân bằng nằm ở `shared/src/balance.ts`, riêng chỉ số trận đang dùng thì đọc qua `tuning()` trong `shared/src/tuning.ts`, của liên minh và chat ở `shared/src/alliance.ts` |
+| `shared` | Luật chung cho máy chủ và client. Mọi con số cân bằng nằm ở `shared/src/balance.ts`, riêng chỉ số trận đang dùng thì đọc qua `tuning()` trong `shared/src/tuning.ts`, của liên minh và chat ở `shared/src/alliance.ts`, của giao thương ở `shared/src/trade.ts` |
 | `server` | Máy chủ giữ toàn bộ trạng thái: tài khoản, địa hình, tìm đường, thế giới |
 | `client` | Giao diện React và bản đồ PixiJS |
 | `admin` | Trang quản trị Next.js |
