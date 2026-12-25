@@ -1,7 +1,7 @@
 import { Application, Assets, Container, Sprite, type Spritesheet, type Texture } from "pixi.js";
 import { reducedMotion } from "./motion.ts";
 
-export const EFFECTS = ["trieu", "chem", "hoi_phuc", "nang_cap"] as const;
+export const EFFECTS = ["trieu", "chem", "hoi_phuc", "nang_cap", "no"] as const;
 export type Effect = (typeof EFFECTS)[number];
 
 export const FRAMES = 12;
@@ -13,7 +13,7 @@ const STILL_MS = 700;
 const MAX_ACTIVE = 16;
 
 let sheets: Promise<Record<Effect, Texture[]>> | null = null;
-/** Bốn tấm hình chỉ tải một lần, bản đồ và trại dùng chung. */
+/** Các tấm hình chỉ tải một lần, bản đồ và trại dùng chung. */
 export function loadEffects(): Promise<Record<Effect, Texture[]>> {
   sheets ??= Promise.all(EFFECTS.map(async (name) => {
     const sheet = await Assets.load<Spritesheet>(`/hieu_ung/${name}@2x.json`);

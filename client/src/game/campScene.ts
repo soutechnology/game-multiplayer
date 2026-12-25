@@ -238,7 +238,7 @@ export class CampScene {
     const inner: Container = new Container({ children: [ghost, body, tint] });
     const banners = (shot.co ?? []).map(([x, y, width], i) => {
       const right = x > shot.x;
-      const [cloth, dye] = [new Sprite(), new Sprite()];
+      const [cloth, dye] = [new Sprite({ scale: 2 }), new Sprite({ scale: 2 })];
       dye.tint = FACTION_COLOR[faction];
       const size = width / 117 / BANNER.width;
       const pole = new Container({ x: x - (right ? 1 : -1) * BANNER.x * size, y: y - BANNER.y * size, scale: size, children: [cloth, dye] });
@@ -256,7 +256,7 @@ export class CampScene {
     const flames = (shot.lua ?? []).map(([x, y, size], i) => {
       const sprite = new Sprite({ texture: this.bits.lua_00!, x, y });
       sprite.anchor.copyFrom(this.bits.lua_00!.defaultAnchor ?? { x: 0.5, y: 1 });
-      sprite.scale.set((size * 1.15) / this.bits.lua_00!.orig.height);
+      sprite.scale.set((size * 1.5) / this.bits.lua_00!.orig.height);
       inner.addChild(sprite);
       return { sprite, phase: i * 5 + view.y };
     });
@@ -305,7 +305,7 @@ export class CampScene {
       cloth.anchor.copyFrom(body.defaultAnchor!);
       tint.anchor.copyFrom(dye.defaultAnchor!);
     }
-    for (const { sprite, phase } of flames) sprite.texture = this.bits[`lua_${String(still ? 4 : Math.floor(now * 15 + phase) % 16).padStart(2, "0")}`]!;
+    for (const { sprite, phase } of flames) sprite.texture = this.bits[`lua_${String(still ? 4 : Math.floor(now * 18 + phase) % 20).padStart(2, "0")}`]!;
     for (const { sprite, phase, size } of glows) {
       const k = still ? 1 : 1 + Math.sin(now * 9 + phase) * 0.05 + Math.sin(now * 23 + phase * 3) * 0.04;
       sprite.scale.set((size * k) / sprite.texture.orig.width);
