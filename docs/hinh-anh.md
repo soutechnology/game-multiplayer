@@ -20,10 +20,10 @@ Hình tự làm hoàn toàn, không lấy hình, font hay mẫu của game khác
 | Cột cờ liên minh | ✅ Đã dùng trong game |
 | Chân dung 5 tướng khởi đầu | ✅ Đã dùng trong game |
 | 6 tướng chiêu mộ, 8 quân vùng, 3 thuyền | 🟡 Đã có hình, chưa dùng trong game vì lối chơi của chúng chưa có |
-| Công trình, bản đồ, trùm, biểu tượng | Mới có hình phẳng |
+| 52 biểu tượng, khung, nút, thanh tiến trình | ✅ Đã dùng trong game. Biểu tượng thời tiết, ba mùa sau, muối cổ, trùm và trò chơi chờ lối chơi |
+| Hiệu ứng sóng triều, chém, hồi phục, nâng cấp | ✅ Đã dùng trong game |
+| Công trình, bản đồ, trùm | Mới có hình phẳng |
 
 ## 📝 Đợt làm đẹp sau
 
-- Nút, khung và biểu tượng làm bằng Blender. Chữ để riêng, không vẽ vào hình, để đổi chữ không phải làm lại hình.
-- HTML chỉ là lớp nhận bấm bên dưới, để web và điện thoại dùng chung.
 - Đề xuất: chuyển công trình, bản đồ và trùm sang có khối cho hợp với quân.

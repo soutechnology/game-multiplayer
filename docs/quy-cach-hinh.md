@@ -282,7 +282,7 @@ Bốn hình cùng cỡ 1024x1024, nền trong suốt, chân cột cùng một ch
 
 ### Nút và khung (`giao_dien/`)
 
-Nền trong suốt ngoài viền. Góc và viền vẽ đậm chi tiết, **phần giữa phẳng và trơn** để kéo dài được. Không vẽ chữ. Mỗi nút chỉ cần một hình, lúc bấm game tự làm tối đi.
+Nền trong suốt ngoài viền. Góc và viền vẽ đậm chi tiết, **phần giữa phẳng và trơn** để kéo dài được. Không vẽ chữ. Mỗi nút chỉ cần một hình, lúc rê chuột và lúc bấm game tự đổi sáng tối. Công cụ tự đổi sang `.webp` cho nhẹ.
 
 | Tên tệp | Cỡ | Là gì |
 |---|---|---|

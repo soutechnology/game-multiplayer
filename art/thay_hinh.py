@@ -31,6 +31,7 @@ def can_trong_suot(im):
     if a.min() > 250: raise Loi('nền chưa trong suốt (nền trắng hoặc ô caro vẽ sẵn không dùng được, phải tách nền)')
     if not khung_bao(im): raise Loi('hình trống')
     if (vien > 200).mean() > .5: raise Loi('nền chưa tách sạch, viền hình vẫn đục')
+def webp_b(im): b = io.BytesIO(); im.save(b, 'WEBP', quality=92, method=6); return b.getvalue()
 def png_b(im): b = io.BytesIO(); im.save(b, 'PNG', optimize=True); return b.getvalue()
 def tach_mau_phe(im):
     """Chỗ tô hồng cánh sen (#FF00FF, đậm nhạt tùy ý) thành lớp nhuộm màu phe. Trả về (thân, lớp nhuộm)."""
@@ -190,13 +191,13 @@ class May:
         s.xem_them('co_lm', s.lay_khung('quan_khoi', 'co_lien_minh@2x', 'co_lm'), hinh['co_lm'].crop(b))
         for hau, ds in lop.items(): s.dong_quan(f'co_lien_minh{hau}@2x', hau, ds, k, goc, None)
     # ---- Phần chờ nối vào game: giao diện, hiệu ứng, tướng cử động
-    def giao_dien(s, p): im = mo(p); s.xem_them(p.stem, None, im); s.ghi(s.ra / 'ui' / f'{p.stem}@2x.png', png_b(im))
+    def giao_dien(s, p): im = mo(p); s.xem_them(p.stem, None, im); s.ghi(s.ra / 'ui' / f'{p.stem}@2x.webp', webp_b(im))
     def hieu_ung(s, p):
         im = mo(p); can_trong_suot(im); n, du = divmod(im.width, im.height)
         if du or n < 2: raise Loi('phải là dải ngang gồm các khung vuông')
         im = im.resize((n * HIEU_UNG_O, HIEU_UNG_O), Image.LANCZOS); cot = min(n, 8); A = Image.new('RGBA', (cot * HIEU_UNG_O, -(-n // cot) * HIEU_UNG_O)); f = {}
         for i in range(n): x, y = i % cot * HIEU_UNG_O, i // cot * HIEU_UNG_O; A.paste(im.crop((i * HIEU_UNG_O, 0, (i + 1) * HIEU_UNG_O, HIEU_UNG_O)), (x, y)); f[f'{p.stem}_{i:02d}'] = {'frame': {'x': x, 'y': y, 'w': HIEU_UNG_O, 'h': HIEU_UNG_O}, 'rotated': False, 'trimmed': False, 'spriteSourceSize': {'x': 0, 'y': 0, 'w': HIEU_UNG_O, 'h': HIEU_UNG_O}, 'sourceSize': {'w': HIEU_UNG_O, 'h': HIEU_UNG_O}, 'anchor': {'x': .5, 'y': .5}}
-        s.xem_them(p.stem, None, A); s.ghi(s.ra / 'hieu_ung' / f'{p.stem}@2x.png', png_b(A)); s.ghi(s.ra / 'hieu_ung' / f'{p.stem}@2x.json', json.dumps({'frames': f, 'animations': {p.stem: list(f)}, 'meta': {'image': f'{p.stem}@2x.png', 'format': 'RGBA8888', 'size': {'w': A.width, 'h': A.height}, 'scale': '2'}}))
+        s.xem_them(p.stem, None, A); s.ghi(s.ra / 'hieu_ung' / f'{p.stem}@2x.webp', webp_b(A)); s.ghi(s.ra / 'hieu_ung' / f'{p.stem}@2x.json', json.dumps({'frames': f, 'animations': {p.stem: list(f)}, 'meta': {'image': f'{p.stem}@2x.webp', 'format': 'RGBA8888', 'size': {'w': A.width, 'h': A.height}, 'scale': '2'}}))
     def tuong_dong(s, p):
         im = mo(p); c, h = TUONG_DONG
         if im.width * h != im.height * c: raise Loi(f'phải là lưới {c} cột x {h} hàng, mỗi ô vuông')
