@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import {
-  FACES, LOOT, RESOURCES, RESOURCE_NAME, SIEGE, addTroops, breachSeconds, commandRow, countTroops, dropShield, isWarLand, mainLevel, nextWindow, parseTroop, pay, razeCamp, safeUntil, takeLoot, wallLeft,
-  type Bag, type CampState, type Command, type FaceView, type SiegeView, type Troops,
+  FACES, LOOT, RESOURCES, RESOURCE_NAME, SIEGE, SURRENDER, addTroops, breachSeconds, commandRow, countTroops, dropShield, isWarLand, mainLevel, nextWindow, parseTroop, pay, razeCamp, safeUntil, takeLoot, wallLeft,
+  type Bag, type CampState, type Command, type FaceView, type Plea, type SiegeView, type Troops,
 } from "@game/shared";
 import type { Transaction } from "kysely";
 import type { Database } from "./db.ts";
@@ -30,6 +30,8 @@ export interface StoredSiege {
   /** Những người bên tuyên chiến đã góp quân, để chia của. */
   fighters: string[];
   faces: Face[];
+  plea: Plea | null;
+  refused: Plea[];
 }
 export interface Siege extends StoredSiege {
   id: string;
@@ -56,7 +58,7 @@ export class Sieges {
 
   async load(): Promise<void> {
     for (const { id, owner_id, alliance_id, body } of await this.world.db.selectFrom("sieges").selectAll().execute()) {
-      this.all.set(id, { ...body, id, owner: owner_id, ally: alliance_id, front: FACES.map(() => null) });
+      this.all.set(id, { ...body, plea: body.plea ?? null, refused: body.refused ?? [], id, owner: owner_id, ally: alliance_id, front: FACES.map(() => null) });
     }
   }
 
@@ -83,6 +85,8 @@ export class Sieges {
     if (!siege) throw new CommandError("Cuộc vây này đã kết thúc.");
     const side = this.side(player, siege);
     if (!side) throw new CommandError("Chỉ chủ trại, liên minh của họ và liên minh tuyên chiến mới đưa quân tới được.");
+    const { treaties } = this.world;
+    if (side === "owner" ? treaties.bound(player.id, siege.ally) : treaties.peace(player, this.owner(siege))) throw new CommandError("Bạn đang có hiệp định đầu hàng với bên kia, chưa đánh họ được.");
     if (siege.faces[face]!.left <= 0) throw new CommandError("Mặt này đã vỡ rồi. Hãy chọn mặt khác.");
     if (this.at(siege, face, side).length >= SIEGE.queue) throw new CommandError(`Mỗi bên chỉ đưa được ${SIEGE.queue} đạo tới một mặt.`);
     return { siege, side };
@@ -111,6 +115,8 @@ export class Sieges {
         case "siegeLeave": return this.leave(player, command.id);
         case "siegeRaze": return this.order(player, command.siege, command.on, command.id);
         case "siegeRelease": return this.release(player, command.siege, command.id);
+        case "siegePlea": return this.plead(player, command.how, command.id);
+        case "siegeAnswer": return this.answer(player, command.siege, command.yes, command.id);
       }
     });
   }
@@ -144,7 +150,7 @@ export class Sieges {
 
     const siege: Siege = {
       id: randomUUID(), owner: targetId, ally: ally.id, stage: "declared", leaveUntil: now + (SIEGE.leaveHours * HOUR) / pace, ...window,
-      raze: false, begun: false, guards: 0, fighters: [], faces: freshFaces(), front: FACES.map(() => null),
+      raze: false, begun: false, guards: 0, fighters: [], faces: freshFaces(), plea: null, refused: [], front: FACES.map(() => null),
     };
     await this.world.holding([player], () => this.world.changeMany([player], ([draft]) => dropShield(draft!.camp.war, draft!.now), {
       commandId, write: (tx) => this.write(tx, siege),
@@ -171,10 +177,7 @@ export class Sieges {
 
   private async order(player: Player, siegeId: string, on: boolean, commandId: string): Promise<void> {
     const siege = this.occupying(player, siegeId);
-    await this.world.db.transaction().execute(async (tx) => {
-      await this.log(tx, player, commandId);
-      await this.write(tx, { ...siege, raze: on });
-    });
+    await this.record({ ...siege, raze: on }, player, commandId);
     if (siege.raze === on) return;
     siege.raze = on;
     await this.tell(siege, on ? `${player.name} ra lệnh hủy ${name(this.owner(siege))}. Hết Giờ Chiến tới mà không ai giải vây thì trại bị hủy.` : `${player.name} đã bỏ lệnh hủy ${name(this.owner(siege))}.`);
@@ -185,11 +188,45 @@ export class Sieges {
     await this.withdraw(siege, `${player.name} đã thả ${name(this.owner(siege))} về vùng nhà.`, (tx) => this.log(tx, player, commandId));
   }
 
-  /** Kết thúc theo thỏa thuận: "rut" dời trại về vùng nhà, "o_lai" thả ra và trại ở nguyên chỗ. Phải gọi từ trong inCouncil. */
-  surrender(siege: Siege, how: "rut" | "o_lai", write?: (tx: Transaction<Database>) => Promise<void>): Promise<void> {
+  /** Xin trước Giờ Chiến để bên kia có đủ thời gian trả lời. Mỗi cách chỉ bị từ chối một lần. */
+  private async plead(player: Player, how: Plea, commandId: string): Promise<void> {
+    const siege = this.of(player.id);
+    if (!siege || siege.stage !== "occupied") throw new CommandError("Trại của bạn không bị chiếm.");
+    if (Date.now() >= siege.opensAt) throw new CommandError("Đã vào Giờ Chiến, không xin đầu hàng được nữa.");
+    if (siege.refused.includes(how)) throw new CommandError("Bên kia đã từ chối lời xin này.");
+    if (siege.plea === how) return this.record(siege, player, commandId);
+    await this.record({ ...siege, plea: how }, player, commandId);
+    siege.plea = how;
+    await this.tell(siege, `${player.name} xin đầu hàng, ${how === "rut" ? "dời về vùng nhà" : `ở lại và nộp cống ${SURRENDER.days} ngày`}. Chủ liên minh hoặc phó bên chiếm trại trả lời được. Hết Giờ Chiến mà không trả lời thì coi như đồng ý.`);
+  }
+
+  private async answer(player: Player, siegeId: string, yes: boolean, commandId: string): Promise<void> {
+    const siege = this.occupying(player, siegeId);
+    const { plea } = siege;
+    if (!plea) throw new CommandError("Không có lời xin đầu hàng nào đang chờ.");
+    if (yes) return this.surrender(siege, plea, (tx) => this.log(tx, player, commandId));
+    const next = { plea: null, refused: [...siege.refused, plea] };
+    await this.record({ ...siege, ...next }, player, commandId);
+    Object.assign(siege, next);
+    await this.tell(siege, `${player.name} đã từ chối cho ${name(this.owner(siege))} ${plea === "rut" ? "đầu hàng và rút đi" : "đầu hàng và ở lại"}.`);
+  }
+
+  private record(siege: Siege, player: Player, commandId: string): Promise<void> {
+    return this.world.db.transaction().execute(async (tx) => {
+      await this.log(tx, player, commandId);
+      await this.write(tx, siege);
+    });
+  }
+
+  private async surrender(siege: Siege, how: Plea, write?: (tx: Transaction<Database>) => Promise<void>): Promise<void> {
+    const { treaties } = this.world;
     const owner = this.owner(siege);
-    return how === "rut" ? this.withdraw(siege, `${capital(name(owner))} đã đầu hàng và dời về vùng nhà.`, write)
-      : this.spare(siege, `${capital(name(owner))} đã đầu hàng và được ở lại.`, write);
+    if (how === "rut") return this.withdraw(siege, `${capital(name(owner))} đã đầu hàng và dời về vùng nhà.`, write, SURRENDER.exileDays * DAY);
+    const tribute = treaties.draft(owner.id, siege.ally, siege.fighters);
+    await this.spare(siege, `${capital(name(owner))} đã đầu hàng và được ở lại. Chủ trại nộp cống ${SURRENDER.days} ngày, trong lúc đó hai bên không đánh nhau.`, async (tx) => {
+      await treaties.insert(tx, tribute);
+      await write?.(tx);
+    }, () => treaties.add(tribute));
   }
 
   // ---------------------------------------------------------------- Nhịp, World.warStep gọi khi đang ở sẵn trong inCouncil
@@ -204,6 +241,7 @@ export class Sieges {
   private async close(siege: Siege): Promise<void> {
     const owner = this.owner(siege);
     if (siege.stage === "declared") return this.spare(siege, `Hết Giờ Chiến, ${name(owner)} vẫn đứng vững.`);
+    if (siege.plea) return this.surrender(siege, siege.plea);
     if (siege.raze) return this.raze(siege);
     return this.withdraw(siege, `Hết thời gian chiếm đóng, ${name(owner)} dời về vùng nhà.`);
   }
@@ -297,7 +335,7 @@ export class Sieges {
   }
 
   /** Trại được yên: có khiên, và liên minh vừa đánh phải chờ mấy ngày mới tuyên chiến lại được. */
-  private async spare(siege: Siege, text: string, write?: (tx: Transaction<Database>) => Promise<void>): Promise<void> {
+  private async spare(siege: Siege, text: string, write?: (tx: Transaction<Database>) => Promise<void>, written?: () => void): Promise<void> {
     const { world } = this;
     const owner = this.owner(siege);
     await world.holding([owner], () => world.changeMany([owner], ([draft]) => {
@@ -306,16 +344,17 @@ export class Sieges {
       war.shieldUntil = Math.max(war.shieldUntil, now + (SIEGE.shieldHours * HOUR) / world.pace);
       war.truces = { ...Object.fromEntries(Object.entries(war.truces).filter(([, until]) => until > now)), [siege.ally]: now + (SIEGE.truceDays * DAY) / world.pace };
     }, { write: (tx) => this.erase(tx, siege, write) }));
+    written?.();
     await this.finish(siege, text);
   }
 
   /** Dời cả trại về vùng nhà. Nhà cửa, quân và của cải còn nguyên. */
-  private async withdraw(siege: Siege, text: string, write?: (tx: Transaction<Database>) => Promise<void>): Promise<void> {
+  private async withdraw(siege: Siege, text: string, write?: (tx: Transaction<Database>) => Promise<void>, exile = SIEGE.exileHours * HOUR): Promise<void> {
     const { world } = this;
     await world.sendCampHome(this.owner(siege), [], ([draft]) => {
       const { camp: { war }, now } = draft!;
       war.occupied = false;
-      war.exileUntil = now + (SIEGE.exileHours * HOUR) / world.pace;
+      war.exileUntil = now + exile / world.pace;
     }, (tx) => this.erase(tx, siege, write));
     await this.finish(siege, text);
   }
@@ -393,10 +432,11 @@ export class Sieges {
         const mine = this.side(session.player, siege);
         return mine ? [this.view(siege, faces, mine)] : [];
       });
-      const text = JSON.stringify(views);
+      const tributes = this.world.treaties.of(session.player.id);
+      const text = JSON.stringify([views, tributes]);
       if (text === session.sieges) continue;
       session.sieges = text;
-      session.viewer.send({ t: "sieges", sieges: views });
+      session.viewer.send({ t: "sieges", sieges: views, tributes });
     }
   }
 
@@ -407,11 +447,11 @@ export class Sieges {
   }
 
   private view(siege: Siege, faces: FaceView[], mine: Side): SiegeView {
-    const { id, stage, leaveUntil, opensAt, closesAt, raze } = siege;
+    const { id, stage, leaveUntil, opensAt, closesAt, raze, plea, refused } = siege;
     const owner = this.owner(siege);
     const ally = this.world.alliances.byId(siege.ally)!;
     return {
-      id, ...owner.camp, stage, mine, leaveUntil, opensAt, closesAt, raze, faces, owner: { id: owner.id, name: owner.name },
+      id, ...owner.camp, stage, mine, leaveUntil, opensAt, closesAt, raze, plea, refused, faces, owner: { id: owner.id, name: owner.name },
       by: { id: ally.id, name: ally.name, tag: ally.tag, color: ally.color, faction: ally.faction },
     };
   }
@@ -433,7 +473,7 @@ export function pickGuard(camp: CampState, branches: number): Troops {
   return troops;
 }
 
-const note = (draft: Draft, { x, y }: { x: number; y: number }, text: string) => ({ id: randomUUID(), at: draft.now, x, y, kind: "note" as const, text });
+export const note = (draft: Draft, { x, y }: { x: number; y: number }, text: string) => ({ id: randomUUID(), at: draft.now, x, y, kind: "note" as const, text });
 const capital = (text: string) => text[0]!.toUpperCase() + text.slice(1);
-const list = (bag: Partial<Bag>) =>
+export const list = (bag: Partial<Bag>) =>
   RESOURCES.filter((r) => bag[r]).map((r) => `${bag[r]!.toLocaleString("vi-VN")} ${RESOURCE_NAME[r].toLowerCase()}`).join(", ") || "không có gì";

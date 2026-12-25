@@ -151,7 +151,7 @@ export async function createApp({ databaseUrl, appOrigins = [], logger = false, 
       if (!viewer) return socket.close(4401, "hello");
       if (message.t === "view") return world.setView(viewer, message);
       if (message.t === "market") return world.trades.market(viewer);
-      if (message.t === "ranks") return world.ranks.show(viewer, message.board, message.faction);
+      if (message.t === "ranks") return world.ranks.show(viewer, message.board, message.faction, message.bracket);
       if (message.t === "browse") return world.alliances.browse(viewer);
 
       let error: string | null = null;
@@ -186,7 +186,7 @@ function run(world: World, playerId: string, command: Command): Promise<void> {
     case "allyCreate": case "allyJoin": case "allyAnswer": case "allyLeave": case "allyKick": case "allyRank": case "allyOpen":
     case "allyGive": case "allyAid": case "allyStudy": case "flagBuild":
       return world.alliances.run(playerId, command);
-    case "siegeDeclare": case "siegeLeave": case "siegeRaze": case "siegeRelease":
+    case "siegeDeclare": case "siegeLeave": case "siegeRaze": case "siegeRelease": case "siegePlea": case "siegeAnswer":
       return world.sieges.run(playerId, command);
     case "tradeOffer": case "tradeAccept": case "tradeDrop": case "tradeEnd":
       return world.trades.run(playerId, command);

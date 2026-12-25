@@ -166,6 +166,25 @@ export function wallLeft({ left, since, until }: Pick<FaceView, "left" | "since"
   return since === null || until === null ? left : Math.max(0.001, left * (1 - (now - since) / (until - since)));
 }
 
+/** Đầu hàng. rut: dời về vùng nhà. o_lai: ở nguyên chỗ, nộp cống và hai bên không đánh nhau trong chừng này ngày. */
+export const SURRENDER = { days: 7, tributeTrips: 0.4, exileDays: 7 } as const;
+export const PLEAS = ["rut", "o_lai"] as const;
+export type Plea = (typeof PLEAS)[number];
+
+/** Cống một ngày, chia đều theo của cải nằm ngoài phần Hố Trữ giữ. Trại ít của thì nộp ít. */
+export function tributeBag(camp: CampState): Partial<Bag> {
+  const open = Object.fromEntries(RESOURCES.map((r) => [r, Math.max(0, camp.resources[r] - safeStock(camp, r))])) as Bag;
+  const k = Math.min(1, (levelRow(mainLevel(camp)).trip * SURRENDER.tributeTrips) / Math.max(1, bagPoints(open)));
+  return Object.fromEntries(RESOURCES.map((r) => [r, Math.floor(open[r] * k)]));
+}
+
+export interface TributeView {
+  id: string; payer: { id: string; name: string }; to: AllyBrief;
+  /** Mình có phần trong số cống này. */
+  taking: boolean;
+  paid: number; nextAt: number; until: number;
+}
+
 export interface FaceView {
   /** Phần rào còn lại, từ 1 về 0. Đang bị phá thì hết ở giờ `until`. */
   left: number; since: number | null; until: number | null;
@@ -181,6 +200,8 @@ export interface SiegeView {
   mine: "owner" | "by";
   leaveUntil: number; opensAt: number; closesAt: number;
   raze: boolean; faces: FaceView[];
+  /** Lời xin đầu hàng đang chờ trả lời, và những lời đã bị từ chối. */
+  plea: Plea | null; refused: Plea[];
 }
 
 /** Số đạo và sức chứa đang được dùng, tính cả phần còn giữ sau khi mất trại. */

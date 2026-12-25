@@ -3,7 +3,7 @@ import {
   ExploredMap, addTroops, battleSeconds, beastSeconds, beastSide, beastTroops, carryPoints, cellKey, countTroops, createMarch, fight, gameDay, gatherBonus, homeFaction, isHungry, levelRow, mainLevel, marchAt, marchPace, newCamp, parseTroop, pay,
   RELOCATE, FLAG, LOOT, MINE, RING, RINGS, commandRow, dropShield, facePoint, newbieDays, ringAt, safeUntil, takeGems, takeLoot, DEFAULT_TUNING, applyTuning, readTuning, tuning, canPay, isWarLand, settle, tripMinutes, tripsToBag, wardCapacity, jobTroops,
   type Army, type BattleResult, type Branch, type CampState, type Cell, type Faction, type FogBlock, type Leader, type March, type Origin, type OtherEntity, type OwnUnit, type PlayerInfo, type Point,
-  type Foe, type Haul, type Tuning, type Report, type ServerMessage, type Troops, type UnitKind,
+  type Foe, type Haul, type Tuning, type Report, type Resource, type ServerMessage, type Troops, type UnitKind,
 } from "@game/shared";
 import { randomInt, randomUUID } from "node:crypto";
 import { sql, type Transaction } from "kysely";
@@ -14,16 +14,17 @@ import { campToRow, rowToCamp, type Database, type Db } from "./db.ts";
 import { CommandError } from "./errors.ts";
 import { Ranks } from "./ranks.ts";
 import { Trades } from "./trades.ts";
+import { Treaties } from "./treaties.ts";
 import { findPath } from "./pathfind.ts";
 import { Settings } from "./settings.ts";
 import { Sieges, pickGuard } from "./sieges.ts";
 import { freePoints, isFull, landOwner, publicSite, siteId, Sites, type SiteState } from "./sites.ts";
 import { Terrain } from "./terrain.ts";
 
-const TICK_MS = 250;
+export const TICK_MS = 250;
 const SAVE_EXPLORED_MS = 5_000;
 /** Vật của người khác chỉ được báo trước hướng đi trong khoảng này. */
-const PREDICT_MS = 3_000;
+export const PREDICT_MS = 3_000;
 const MAX_MARCH_TILES = 600;
 const CAMP_SPACING = 14;
 const CELLS_PER_MESSAGE = 300;
@@ -118,6 +119,7 @@ export class World {
   readonly sieges: Sieges;
   readonly settings: Settings;
   readonly trades: Trades;
+  readonly treaties: Treaties;
   readonly ranks: Ranks;
   /** Việc đụng tới nhiều người chạy lần lượt ở đây, nên không bao giờ có hai việc khóa chéo nhau. */
   private council: Promise<unknown> = Promise.resolve();
@@ -145,6 +147,7 @@ export class World {
     this.openRings();
     settings.onChange(() => this.openRings());
     this.trades = new Trades(this);
+    this.treaties = new Treaties(this);
     this.ranks = new Ranks(this);
   }
 
@@ -230,12 +233,14 @@ export class World {
     world.sites.changedMines(Date.now());
     await world.chat.load();
     await world.trades.load();
+    await world.treaties.load();
     await world.ranks.load();
     return world;
   }
 
   start(): void {
     this.timers.push(setInterval(() => this.tick(), TICK_MS));
+    this.timers.push(this.ranks.start());
     this.timers.push(setInterval(() => void this.saveExplored().catch(logError), SAVE_EXPLORED_MS));
     this.timers.push(setInterval(() => void this.regrow().catch(logError), REGROW_MS));
     this.timers.push(setInterval(() => void this.chat.prune().catch(logError), HOUR));
@@ -522,6 +527,7 @@ export class World {
     for (const report of draft.reports) {
       player.reports = [report, ...player.reports].slice(0, KEEP_REPORTS);
       this.sendTo(player.id, { t: "report", report });
+      if (report.kind === "battle" && report.won) this.ranks.hunted(player.id, report.level, report.at);
     }
     this.sendTo(player.id, { t: "camp", camp: player.state });
     for (const alarm of draft.alarms) this.alliances.alarm(alarm).catch(logError);
@@ -598,7 +604,8 @@ export class World {
 
   /** Chỗ duy nhất quyết định người này có được đánh người kia không: null là được, không thì là lý do. */
   refusal(player: Player, target: Player): string | null {
-    return player.faction === target.faction ? "Không đánh được người cùng phe." : null;
+    if (player.faction === target.faction) return "Không đánh được người cùng phe.";
+    return this.treaties.peace(player, target) ? "Hai bên đang có hiệp định đầu hàng, chưa đánh nhau được." : null;
   }
 
   private ownerOf(unitId: string): { player: Player; unit: Unit } | null {
@@ -813,6 +820,21 @@ export class World {
       else if (!state.burn && siege.length) await this.alliances.setFire(state, siege[0]![0]);
       else if (state.burn && state.burn.until <= now) await this.alliances.raze(state);
     }
+  }
+
+  /** Đạo đang đứng chờ lấy phần hàng này rồi mang về, trong sức chở và mức mỗi ngày được nhận. tell nhận bản nháp của người cướp, rồi của others. */
+  async ambush(player: Player, unitId: string, { resource, amount }: { resource: Resource; amount: number }, others: readonly Player[], tell: (drafts: Draft[], taken: Haul) => void, write: (tx: Transaction<Database>) => Promise<void>): Promise<void> {
+    const all = [player, ...others];
+    await this.holding(all, () => this.changeMany(all, (drafts) => {
+      const draft = drafts[0]!;
+      const unit = this.draftUnit(draft, player, unitId);
+      const army = unit.army!;
+      const room = Math.floor(carryPoints(draft.camp, countTroops(army.troops)) / POINTS[resource]);
+      const taken = this.grab(draft, army, { resource, amount: Math.min(amount, room), gems: 0 });
+      if (!taken) throw new CommandError("Không còn nhận thêm được hàng hôm nay.");
+      this.goHome(player, unit, draft.now);
+      tell(drafts, taken);
+    }, { write }));
   }
 
   sendHome(player: Player, unit: Unit, text: string): Promise<void> {
@@ -1230,6 +1252,7 @@ export class World {
     }
     this.alliances.tick(now);
     this.trades.tick(now);
+    this.treaties.tick(now);
     if (!this.warring && this.hasWar()) {
       this.warring = true;
       this.inCouncil(() => this.warStep()).catch(logError).finally(() => { this.warring = false; });
@@ -1289,7 +1312,7 @@ export class World {
         camp.stats[viewer.device]++;
       });
       if (!viewer.isOpen()) return;
-      this.sessions.set(viewer, { viewer, player, view: null, sentCells: new Set(), seen: new Map(), flags: new Map(), sieges: "[]" });
+      this.sessions.set(viewer, { viewer, player, view: null, sentCells: new Set(), seen: new Map(), flags: new Map(), sieges: "[[],[]]" });
       const { id, name, faction, origin, leader, camp } = player;
       viewer.send({
         t: "welcome", now: Date.now(), pace: this.pace,
@@ -1383,6 +1406,8 @@ export class World {
         place(x, y, { id: unit.id, owner: player.id, version: unit.version, entity: () => this.describe(unit, player, now) });
       }
     }
+
+    for (const { x, y, ...convoy } of this.trades.onRoad(now)) place(x, y, { ...convoy, owner: "", version: 0 });
 
     for (const session of this.sessions.values()) {
       const { player, seen } = session;

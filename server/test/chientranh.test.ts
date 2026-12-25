@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { MINE, RING, ringAt, type SiegeView, type Site } from "@game/shared";
+import { MINE, RING, SURRENDER, ringAt, type SiegeView, type Site } from "@game/shared";
 import { Sites } from "../src/sites.ts";
 import { Device, clearFog, crowd, login, openGround, reboot, register, sql, terrainNow } from "./device.ts";
 
@@ -252,4 +252,69 @@ describe("vây trại", () => {
     expect(campOf(an)).toEqual(spot);
     expect(an.camp.war.shieldUntil).toBeGreaterThan(Date.now());
   }, 120_000);
+
+  /** Trại của Anh đã bị chiếm, còn lâu mới tới Giờ Chiến sau. */
+  const occupied = async (pace: number, dichId: string, anId: string) => {
+    await reboot(async () => {
+      await sql.query("update sieges set body = body || jsonb_build_object('stage', 'occupied', 'opensAt', $1::float8, 'closesAt', $2::float8, 'fighters', $3::jsonb)",
+        [Date.now() + 600_000, Date.now() + 900_000, JSON.stringify([dichId])]);
+      await sql.query("update camps set war = war || '{\"occupied\": true}' where player_id = $1", [anId]);
+    }, pace);
+    const both = await Promise.all(["Anh", "Địch"].map(login)) as [Device, Device];
+    for (const d of both) await d.until(() => siegeOf(d) !== undefined);
+    return both;
+  };
+
+  it("xin đầu hàng ở lại: được đồng ý thì trại ở nguyên chỗ, hai bên không đánh nhau, nộp cống đủ ngày rồi hết hạn", async () => {
+    const { spot, anId, dichId } = await besieged(1, 0, []);
+    const [an, dich] = await occupied(1, dichId, anId);
+    const { id } = siegeOf(dich)!;
+    expect(await dich.command({ t: "siegeAnswer", siege: id, yes: true })).toMatch(/Không có lời xin/);
+    expect(await dich.command({ t: "siegePlea", how: "rut" })).toMatch(/không bị chiếm/);
+    const plea = { t: "siegePlea" as const, id: randomUUID(), how: "o_lai" as const };
+    expect(await an.command(plea)).toBeNull();
+    expect(await an.command(plea)).toBeNull();
+    await dich.until(() => siegeOf(dich)?.plea === "o_lai");
+    expect(await an.command({ t: "siegeAnswer", siege: id, yes: true })).toMatch(/không chiếm trại này/);
+    expect(await dich.command({ t: "siegeAnswer", siege: id, yes: true })).toBeNull();
+    await an.until(() => siegeOf(an) === undefined && an.all("sieges").at(-1)!.tributes.length === 1);
+    expect(an.all("sieges").at(-1)!.tributes[0]).toMatchObject({ payer: { name: "Anh" }, to: { tag: "RUNG" }, taking: false, paid: 0 });
+    expect(campOf(an)).toEqual(spot);
+    expect(an.camp.war.occupied).toBe(false);
+
+    // Hết khiên và hết hạn chờ thì vẫn còn hiệp định giữ yên.
+    await reboot(async () => {
+      await sql.query("update camps set war = war || '{\"shieldUntil\": 0, \"truces\": {}}'");
+      await sql.query("update tributes set paid = $1, next_at = now() + interval '6 seconds'", [SURRENDER.days - 1]);
+    });
+    const [an2, dich2] = await Promise.all(["Anh", "Địch"].map(login)) as [Device, Device];
+    expect(await dich2.command({ t: "siegeDeclare", player: anId })).toMatch(/hiệp định đầu hàng/);
+    const [before, mine] = [an2.camp.resources.go, dich2.camp.resources.go];
+    await dich2.until(() => notes(dich2).some((t) => t.startsWith("Anh nộp cống ngày 7 trên 7")), 15_000);
+    await an2.until(() => notes(an2).some((t) => t.includes("đã hết hạn")));
+    expect(dich2.camp.war.lootPoints).toBeGreaterThan(0);
+    expect(an2.camp.resources.go).toBeLessThan(before);
+    expect(dich2.camp.resources.go).toBeGreaterThan(mine);
+    expect((await sql.query("select 1 from tributes")).rowCount).toBe(0);
+    expect(await dich2.command({ t: "siegeDeclare", player: anId })).toBeNull();
+  }, 90_000);
+
+  it("lời xin bị từ chối thì không xin lại được; xin rút mà không ai trả lời thì hết giờ được rút, dù đã có lệnh hủy", async () => {
+    const { anId, dichId } = await besieged(1, 0, []);
+    const [an, dich] = await occupied(1, dichId, anId);
+    const { id } = siegeOf(dich)!;
+    expect(await dich.command({ t: "siegeRaze", siege: id, on: true })).toBeNull();
+    expect(await an.command({ t: "siegePlea", how: "o_lai" })).toBeNull();
+    expect(await dich.command({ t: "siegeAnswer", siege: id, yes: false })).toBeNull();
+    await an.until(() => siegeOf(an)!.refused.includes("o_lai"));
+    expect(await an.command({ t: "siegePlea", how: "o_lai" })).toMatch(/đã từ chối/);
+    expect(await an.command({ t: "siegePlea", how: "rut" })).toBeNull();
+    await openWindow(1, 4);
+    const an2 = await login("Anh");
+    expect(await an2.command({ t: "siegePlea", how: "rut" })).toMatch(/Đã vào Giờ Chiến/);
+    await an2.until(() => Math.hypot(campOf(an2).x, campOf(an2).y) > 470, 15_000);
+    expect(an2.camp.buildings.nha_chinh.level).toBe(10);
+    expect(an2.camp.war.exileUntil - Date.now()).toBeGreaterThan(6.9 * 86_400_000);
+    expect((await sql.query("select 1 from ruins union all select 1 from tributes")).rowCount).toBe(0);
+  }, 90_000);
 });
