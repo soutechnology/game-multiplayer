@@ -313,7 +313,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
   const others: { name: string; icon: Parameters<typeof Icon>[0]["name"]; dot?: boolean; open: () => void }[] = [
     { name: "Nhiệm vụ", icon: "nhiem_vu", dot: Boolean(quest && questDone(camp, quest)), open: () => setPanel({ kind: "quests" }) },
     { name: "Nhật ký", icon: "kham_pha", dot: Boolean(latest && latest.id !== seenReport), open: () => { setSeenReport(latest?.id); setPanel({ kind: "reports" }); } },
-    { name: "Chat", icon: "thu", dot: Object.keys(unread).length > 0, open: () => openChat() },
+    { name: "Chat", icon: "chat", dot: Object.keys(unread).length > 0, open: () => openChat() },
     { name: "Mùa", icon: natureHere(nature, player).events[0] ? natureIcon(natureHere(nature, player).events[0]) : "mua", open: () => setPanel({ kind: "nature" }) },
     { name: "Bến", icon: "ben", open: () => setPanel({ kind: "dock" }) },
     { name: "Chợ", icon: "giao_thuong", dot: Boolean(tradeCalls(trade, player.id)), open: () => setPanel({ kind: "trade" }) },
