@@ -60,3 +60,19 @@ export function marchAt(march: March, now: number): MarchState {
   }
   return { x: last[0], y: last[1], vx: 0, vy: 0, segment: path.length - 1, segmentEndsAt: arriveAt };
 }
+
+/** Mọi ô đi bộ tới được từ một ô, khóa "x,y". Đi bốn hướng là đủ: đường chéo chỉ qua được khi hai ô kề cũng trống. */
+export function walkableFrom(x: number, y: number, canWalk: (x: number, y: number) => boolean): Set<string> {
+  const seen = new Set<string>([`${x},${y}`]);
+  const queue: (readonly [number, number])[] = [[x, y]];
+  for (let i = 0; i < queue.length; i++) {
+    const [cx, cy] = queue[i]!;
+    for (const [nx, ny] of [[cx + 1, cy], [cx - 1, cy], [cx, cy + 1], [cx, cy - 1]] as const) {
+      const key = `${nx},${ny}`;
+      if (seen.has(key) || !canWalk(nx, ny)) continue;
+      seen.add(key);
+      queue.push([nx, ny]);
+    }
+  }
+  return seen;
+}

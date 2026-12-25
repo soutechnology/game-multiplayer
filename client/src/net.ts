@@ -1,4 +1,7 @@
-import { CHUNK, FOG_CELL, marchAt, type AuthResult, type ClientMessage, type Faction, type OtherEntity, type OwnUnit, type PlayerInfo, type ServerMessage } from "@game/shared";
+import {
+  ALLY_LINE, CHAT, CHUNK, FLAG, FOG_CELL, marchAt, settle,
+  type AllyLine, type AllyListing, type AllyNews, type AllyState, type AuthResult, type ChatGroup, type ChatLine, type CampState, type ClientMessage, type Command, type Faction, type FlagView, type Leader, type Origin, type OtherEntity, type OwnUnit, type PlayerInfo, type Report, type ServerMessage, type Site,
+} from "@game/shared";
 
 /** App đóng gói đặt VITE_SERVER_URL; bản web dùng chính địa chỉ đang mở. */
 const SERVER = (import.meta.env.VITE_SERVER_URL as string | undefined) ?? location.origin;
@@ -33,7 +36,8 @@ async function post(path: string, body: object): Promise<AuthResult> {
   return result;
 }
 
-export const register = (name: string, password: string, faction: Faction) => post("register", { name, password, faction });
+export interface Character { faction: Faction; origin: Origin; leader: Leader }
+export const register = (name: string, password: string, character: Character) => post("register", { name, password, ...character });
 export const login = (name: string, password: string) => post("login", { name, password });
 export const logout = (token: string) =>
   fetch(`${SERVER}/api/logout`, { method: "POST", headers: { authorization: `Bearer ${token}` } }).catch(() => undefined);
@@ -44,21 +48,44 @@ export interface Snapshot {
   status: Status;
   player: PlayerInfo | null;
   units: readonly OwnUnit[];
+  /** Trại đúng tại thời điểm máy chủ gửi. Muốn số đang chạy thì gọi campNow. */
+  camp: CampState | null;
+  reports: readonly Report[];
+  pace: number;
   devices: number;
+  ally: AllyState | null;
+  /** Danh sách liên minh của phe mình, null khi chưa tải. */
+  allies: readonly AllyListing[] | null;
+  flags: ReadonlyMap<string, FlagView>;
+  /** Tin liên minh nhận được từ lúc mở game, mới nhất đứng đầu. */
+  news: readonly AllyNews[];
+  /** Mọi kênh chung một danh sách, cũ trước mới sau. */
+  chat: readonly ChatLine[];
+  groups: readonly ChatGroup[];
+  blocked: readonly { id: string; name: string }[];
 }
 
+/** Bỏ mã lệnh khỏi từng loại lệnh, vì mã do GameClient tự đặt. */
+type WithoutId<T> = T extends unknown ? Omit<T, "id"> : never;
+export type Order = WithoutId<Command>;
+
 interface Pending {
-  message: Extract<ClientMessage, { id: string }>;
+  message: Command;
   resolve: (error: string | null) => void;
 }
 
 /** Bản sao trạng thái máy chủ gửi về. Client chỉ hiển thị, không tự tính kết quả. */
 export class GameClient {
   readonly others = new Map<string, OtherEntity>();
+  readonly sites = new Map<string, Site>();
   readonly cells = new Map<string, Uint8Array>();
   onCells: (cells: [number, number][]) => void = () => {};
+  onSites: (sites: readonly Site[]) => void = () => {};
 
-  private snapshot: Snapshot = { status: "connecting", player: null, units: [], devices: 1 };
+  private snapshot: Snapshot = {
+    status: "connecting", player: null, units: [], camp: null, reports: [], pace: 1, devices: 1,
+    ally: null, allies: null, flags: new Map(), news: [], chat: [], groups: [], blocked: [],
+  };
   private readonly listeners = new Set<() => void>();
   private readonly pending = new Map<string, Pending>();
   private socket: WebSocket | null = null;
@@ -105,13 +132,39 @@ export class GameClient {
     if (this.snapshot.status === "online") this.send(this.view);
   }
 
-  march(unitId: string, x: number, y: number): Promise<string | null> {
-    return this.command({ t: "march", id: newId(), unitId, x, y });
+  /** Trại tính tới lúc này, bằng đúng hàm máy chủ dùng. */
+  campNow(): CampState | null {
+    const { camp } = this.snapshot;
+    if (!camp) return null;
+    const live = structuredClone(camp);
+    settle(live, this.now(), true, this.snapshot.pace);
+    return live;
   }
 
-  halt(unitId: string): Promise<string | null> {
-    return this.command({ t: "stop", id: newId(), unitId });
+  /** Lệnh chưa có trả lời được gửi lại sau khi nối lại, cùng mã nên không chạy hai lần. Trả về lỗi, hoặc null khi xong. */
+  order(order: Order): Promise<string | null> {
+    const message = { ...order, id: newId() } as Command;
+    return new Promise((resolve) => {
+      this.pending.set(message.id, { message, resolve });
+      if (this.snapshot.status === "online") this.send(message);
+    });
   }
+
+  /** Xin danh sách liên minh mới nhất. */
+  browse(): void {
+    this.send({ t: "browse" });
+  }
+
+  inAllyLand(x: number, y: number): boolean {
+    const { ally, flags } = this.snapshot;
+    return ally !== null && [...flags.values()].some((f) => f.ally.id === ally.id && (f.state === "live" || f.state === "burning") && Math.hypot(f.x - x, f.y - y) <= FLAG.radius);
+  }
+
+  /** Phần nhanh thêm nhờ liên minh tại một chỗ, cùng cách tính với máy chủ. */
+  allyBoost = (line: AllyLine, at: { x: number; y: number } = this.snapshot.player!.camp): number => {
+    const { ally } = this.snapshot;
+    return ally && this.inAllyLand(at.x, at.y) ? ally.levels[line] * ALLY_LINE[line].step : 0;
+  };
 
   close(): void {
     this.closed = true;
@@ -121,14 +174,6 @@ export class GameClient {
     document.removeEventListener("visibilitychange", this.reconnectNow);
     this.socket?.close();
     for (const { resolve } of this.pending.values()) resolve(null);
-  }
-
-  /** Lệnh chưa có trả lời được gửi lại sau khi nối lại, cùng mã nên không chạy hai lần. */
-  private command(message: Pending["message"]): Promise<string | null> {
-    return new Promise((resolve) => {
-      this.pending.set(message.id, { message, resolve });
-      if (this.snapshot.status === "online") this.send(message);
-    });
   }
 
   private send(message: ClientMessage): void {
@@ -160,7 +205,7 @@ export class GameClient {
     socket.onopen = () => {
       this.lastHeard = Date.now();
       this.bestRoundTrip = Infinity;
-      this.send({ t: "hello", token: this.token });
+      this.send({ t: "hello", token: this.token, device: matchMedia("(pointer: coarse)").matches ? "mobile" : "web" });
       this.ping();
       this.pingTimer = window.setInterval(() => {
         if (Date.now() - this.lastHeard > 12_000) return socket.close();
@@ -186,14 +231,34 @@ export class GameClient {
     switch (message.t) {
       case "welcome":
         this.retry = 0;
+        if (this.snapshot.player) void reloadIfOutdated();
         this.others.clear();
+        this.sites.clear();
         if (this.bestRoundTrip === Infinity) this.clockOffset = message.now - Date.now();
-        this.update({ status: "online", player: message.player, units: message.units });
+        this.update({ flags: new Map(), chat: [], status: "online", player: message.player, units: message.units, camp: message.camp, reports: message.reports, pace: message.pace });
         if (this.view) this.send(this.view);
         for (const { message: waiting } of this.pending.values()) this.send(waiting);
         break;
       case "unit":
-        this.update({ units: this.snapshot.units.map((u) => (u.id === message.unit.id ? message.unit : u)) });
+        this.update({
+          units: this.snapshot.units.some((u) => u.id === message.unit.id)
+            ? this.snapshot.units.map((u) => (u.id === message.unit.id ? message.unit : u))
+            : [...this.snapshot.units, message.unit],
+        });
+        break;
+      case "unitGone":
+        this.update({ units: this.snapshot.units.filter((u) => u.id !== message.id) });
+        break;
+      case "camp":
+        this.update({ camp: message.camp });
+        break;
+      case "report":
+        this.update({ reports: [message.report, ...this.snapshot.reports].slice(0, 30) });
+        break;
+      case "sites":
+        for (const id of message.hide) this.sites.delete(id);
+        for (const site of message.show) this.sites.set(site.id, site);
+        this.onSites(message.show);
         break;
       case "cells":
         for (const [cx, cy, data] of message.cells) {
@@ -205,6 +270,36 @@ export class GameClient {
         for (const id of message.hide) this.others.delete(id);
         for (const entity of message.show) this.others.set(entity.id, entity);
         break;
+      case "moved":
+        this.update({ player: { ...this.snapshot.player!, camp: message.camp } });
+        break;
+      case "alliance": {
+        const left = this.snapshot.ally?.id !== message.state?.id;
+        this.update({ ally: message.state, ...(left && !message.state && { chat: this.snapshot.chat.filter((l) => l.channel !== "lien_minh") }) });
+        break;
+      }
+      case "alliances":
+        this.update({ allies: message.list });
+        break;
+      case "news":
+        this.update({ news: [message.news, ...this.snapshot.news].slice(0, 50) });
+        break;
+      case "flags": {
+        const flags = new Map(this.snapshot.flags);
+        for (const id of message.hide) flags.delete(id);
+        for (const flag of message.show) flags.set(flag.id, flag);
+        this.update({ flags });
+        break;
+      }
+      case "chat":
+        this.update({ chat: this.merge(message.lines) });
+        break;
+      case "groups": {
+        const blocked = new Set(message.blocked.map((b) => b.id));
+        const open = new Set(["the_gioi", "lien_minh", ...message.groups.map((g) => g.id)]);
+        this.update({ groups: message.groups, blocked: message.blocked, chat: this.snapshot.chat.filter((l) => open.has(l.channel) && !blocked.has(l.from)) });
+        break;
+      }
       case "result":
         this.pending.get(message.id)?.resolve(message.error);
         this.pending.delete(message.id);
@@ -223,5 +318,29 @@ export class GameClient {
         break;
       }
     }
+  }
+
+  /** Gộp dòng mới, bỏ dòng trùng, mỗi kênh chỉ giữ các dòng gần nhất. */
+  private merge(lines: readonly ChatLine[]): ChatLine[] {
+    const all = new Map([...this.snapshot.chat, ...lines].map((l) => [l.id, l]));
+    const kept = new Map<string, number>();
+    return [...all.values()].sort((a, b) => b.seq - a.seq).filter((l) => {
+      const n = (kept.get(l.channel) ?? 0) + 1;
+      kept.set(l.channel, n);
+      return n <= CHAT.history * 2;
+    }).reverse();
+  }
+}
+
+/** Máy chủ vừa bật lại bản mới thì trang đang mở phải nạp lại, nếu không sẽ chơi tiếp bằng mã cũ. */
+async function reloadIfOutdated(): Promise<void> {
+  if (SERVER !== location.origin) return;
+  const running = document.querySelector<HTMLScriptElement>('script[type="module"][src^="/app/"]')?.getAttribute("src");
+  if (!running) return;
+  try {
+    const page = await fetch("/", { cache: "no-store" });
+    if (page.ok && !(await page.text()).includes(running)) location.reload();
+  } catch {
+    // Mạng lại rớt: lần nối sau sẽ kiểm tra tiếp.
   }
 }

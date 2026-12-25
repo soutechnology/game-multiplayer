@@ -1,5 +1,6 @@
 {
   "name": "trieu-rut",
+  "version": "0.7.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -8,15 +9,19 @@
   "workspaces": [
     "shared",
     "server",
-    "client"
+    "client",
+    "admin"
   ],
   "scripts": {
     "dev:server": "npm run dev -w server",
     "dev:client": "npm run dev -w client",
-    "build": "npm run build -w client",
+    "dev:admin": "npm run dev -w admin",
+    "build": "npm run build -w client && npm run build -w admin",
     "start": "npm run start -w server",
+    "start:admin": "npm run start -w admin",
+    "tao-quan-tri": "npm run tao-quan-tri -w server --",
     "migrate": "npm run migrate -w server",
-    "typecheck": "tsc -p shared && tsc -p server && tsc -p client",
+    "typecheck": "tsc -p shared && tsc -p server && tsc -p client && npm run typecheck -w admin",
     "test": "vitest run"
   },
   "devDependencies": {

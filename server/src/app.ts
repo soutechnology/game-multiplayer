@@ -5,10 +5,12 @@ import fastifyStatic from "@fastify/static";
 import websocket from "@fastify/websocket";
 import Fastify, { type FastifyInstance, type FastifyRequest } from "fastify";
 import { sql } from "kysely";
-import { ClientMessage, LoginBody, RegisterBody, type AuthResult, type ServerMessage } from "@game/shared";
+import { ClientMessage, LoginBody, RegisterBody, type AuthResult, type Command, type ServerMessage } from "@game/shared";
 import { createSession, deleteSession, findSession, hashPassword, login } from "./auth.ts";
+import { createAdminApi } from "./adminApi.ts";
 import { connect } from "./db.ts";
-import { CommandError, World, type Viewer } from "./world.ts";
+import { CommandError } from "./errors.ts";
+import { World, type Viewer } from "./world.ts";
 
 const CLIENT_DIR = fileURLToPath(new URL("../../client/dist", import.meta.url));
 const HELLO_TIMEOUT_MS = 10_000;
@@ -18,19 +20,31 @@ const MAX_BUFFERED = 8 * 1024 * 1024;
 const MAX_MESSAGES_PER_SECOND = 30;
 const WORLD_LOCK = 7_260_001;
 
+declare module "fastify" {
+  /** Cổng riêng cho trang quản trị, dùng chung thế giới đang chạy với game. */
+  interface FastifyInstance { admin: FastifyInstance }
+}
+
 export interface AppOptions {
   databaseUrl: string;
   appOrigins?: string[];
   logger?: boolean;
+  /** Chạy nhanh gấp bao nhiêu lần, chỉ dùng để chơi thử và kiểm thử. */
+  pace?: number;
 }
 
-export async function createApp({ databaseUrl, appOrigins = [], logger = false }: AppOptions): Promise<FastifyInstance> {
+export async function createApp({ databaseUrl, appOrigins = [], logger = false, pace = 1 }: AppOptions): Promise<FastifyInstance> {
   const db = connect(databaseUrl);
   const lock = await holdWorldLock(databaseUrl);
-  const world = await World.load(db);
+  const world = await World.load(db, pace).catch(async (error: unknown) => {
+    await lock.release();
+    await db.destroy();
+    throw error;
+  });
   world.start();
 
   const app = Fastify({ logger, bodyLimit: 16 * 1024 });
+  app.decorate("admin", await createAdminApi(db, world, logger));
   const originAllowed = (request: FastifyRequest): boolean => {
     const { origin, host } = request.headers;
     if (!origin) return true;
@@ -64,7 +78,7 @@ export async function createApp({ databaseUrl, appOrigins = [], logger = false }
   app.post("/api/register", authLimit, async (request, reply): Promise<AuthResult> => {
     const body = RegisterBody.safeParse(request.body);
     if (!body.success) return reply.code(400).send({ error: body.error.issues[0]!.message });
-    const id = await world.register(body.data.name, await hashPassword(body.data.password), body.data.faction);
+    const id = await world.register(body.data.name, await hashPassword(body.data.password), body.data.faction, body.data.origin, body.data.leader);
     return { token: await createSession(db, id) };
   });
 
@@ -131,16 +145,16 @@ export async function createApp({ databaseUrl, appOrigins = [], logger = false }
         const playerId = await findSession(db, message.token);
         if (!playerId) return socket.close(4401, "token");
         if (socket.readyState !== socket.OPEN) return;
-        viewer = { playerId, send };
+        viewer = { playerId, device: message.device ?? "web", send, isOpen: () => socket.readyState === socket.OPEN };
         return world.attach(viewer);
       }
       if (!viewer) return socket.close(4401, "hello");
       if (message.t === "view") return world.setView(viewer, message);
+      if (message.t === "browse") return world.alliances.browse(viewer);
 
       let error: string | null = null;
       try {
-        if (message.t === "march") await world.march(viewer.playerId, message.id, message.unitId, message.x, message.y);
-        else await world.halt(viewer.playerId, message.id, message.unitId);
+        await run(world, viewer.playerId, message);
       } catch (cause) {
         if (!(cause instanceof CommandError)) app.log.error(cause);
         error = cause instanceof CommandError ? cause.message : "Máy chủ chưa lưu được lệnh. Bạn thử lại nhé.";
@@ -152,11 +166,28 @@ export async function createApp({ databaseUrl, appOrigins = [], logger = false }
   if (existsSync(CLIENT_DIR)) await app.register(fastifyStatic, { root: CLIENT_DIR });
 
   app.addHook("onClose", async () => {
+    await app.admin.close();
     await world.stop();
     await db.destroy();
     await lock.release();
   });
   return app;
+}
+
+function run(world: World, playerId: string, command: Command): Promise<void> {
+  switch (command.t) {
+    case "march": return world.march(playerId, command.id, command.unitId, command.x, command.y, command.raid);
+    case "stop": return world.halt(playerId, command.id, command.unitId);
+    case "recall": return world.recall(playerId, command.id, command.unitId);
+    case "dispatch": return world.dispatch(playerId, command.id, command.troops, command.x, command.y, command.raid);
+    case "relocate": return world.relocate(playerId, command.id, command.x, command.y);
+    case "allyCreate": case "allyJoin": case "allyAnswer": case "allyLeave": case "allyKick": case "allyRank": case "allyOpen":
+    case "allyGive": case "allyAid": case "allyStudy": case "flagBuild":
+      return world.alliances.run(playerId, command);
+    case "say": case "groupCreate": case "groupAdd": case "groupRemove": case "block": case "reportLine":
+      return world.chat.run(playerId, command);
+    default: return world.order(playerId, command);
+  }
 }
 
 function parse(text: string): ClientMessage | null {

@@ -15,13 +15,13 @@ export async function hashPassword(password: string): Promise<string> {
   return `${salt.toString("base64")}.${(await derive(password, salt)).toString("base64")}`;
 }
 
-async function verifyPassword(password: string, stored: string): Promise<boolean> {
+export async function verifyPassword(password: string, stored: string): Promise<boolean> {
   const [salt, key] = stored.split(".");
   return timingSafeEqual(await derive(password, Buffer.from(salt!, "base64")), Buffer.from(key!, "base64"));
 }
 
-const hashToken = (token: string) => createHash("sha256").update(token).digest();
-const decoy = hashPassword(randomBytes(16).toString("hex"));
+export const hashToken = (token: string) => createHash("sha256").update(token).digest();
+export const decoy = hashPassword(randomBytes(16).toString("hex"));
 
 export async function createSession(db: Db, accountId: string): Promise<string> {
   const token = randomBytes(32).toString("base64url");

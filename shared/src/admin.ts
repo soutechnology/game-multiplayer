@@ -1,0 +1,38 @@
+import { z } from "zod";
+import { RESOURCES, type Bag, type Origin } from "./balance.ts";
+import type { Faction } from "./constants.ts";
+
+/** Trần của một lần tặng, để gõ thừa số không cũng không làm hỏng máy chủ. */
+export const GIFT = { maxResource: 10_000_000, maxMinutes: 100_000, noteLength: 200 } as const;
+
+export const AdminLoginBody = z.object({
+  name: z.string().trim().min(1).max(40), password: z.string().min(1).max(200),
+  /** Mã 6 số trong ứng dụng xác thực. */
+  code: z.string().trim().regex(/^\d{6}$/),
+});
+
+export const GiftBody = z.object({
+  /** Gửi lại cùng id thì chỉ cộng một lần. */
+  id: z.uuid(),
+  bag: z.partialRecord(z.enum(RESOURCES), z.number().int().min(1).max(GIFT.maxResource, "Mỗi loại tài nguyên tặng tối đa 10 triệu một lần.")),
+  minutes: z.number().int().min(0).max(GIFT.maxMinutes, "Tặng tối đa 100.000 phút rút ngắn một lần."),
+  note: z.string().trim().max(GIFT.noteLength, "Lời nhắn dài tối đa 200 ký tự."),
+  reason: z.string().trim().min(3, "Hãy ghi lý do tặng, ít nhất 3 ký tự.").max(GIFT.noteLength, "Lý do dài tối đa 200 ký tự."),
+}).refine((g) => g.minutes > 0 || Object.keys(g.bag).length > 0, "Hãy nhập ít nhất một thứ để tặng.");
+export type GiftBody = z.infer<typeof GiftBody>;
+
+export interface GiftLine {
+  id: string; at: number; admin: string;
+  /** null khi tài khoản người chơi đã bị xóa. */
+  playerId: string | null; player: string;
+  bag: Partial<Bag>; minutes: number; note: string; reason: string;
+}
+
+export interface PlayerRow {
+  id: string; name: string; tag: string | null; faction: Faction; level: number; power: number;
+  online: boolean; seenAt: number;
+}
+export interface PlayerDetail extends PlayerRow {
+  origin: Origin; resources: Bag; minutes: number; soldiers: number; people: number; gifts: GiftLine[];
+}
+export interface PlayerList { total: number; online: number; players: PlayerRow[] }

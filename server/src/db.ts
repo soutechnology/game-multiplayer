@@ -1,16 +1,51 @@
-import { Kysely, PostgresDialect, type ColumnType, type Generated } from "kysely";
+import { Kysely, PostgresDialect, type ColumnType, type Generated, type Selectable } from "kysely";
 import pg from "pg";
-import type { Faction, March, UnitKind } from "@game/shared";
+import type { AllyLevels, AllyNews, AllyRank, AllyLine, Bag, CampState, Faction, Leader, March, Origin, Report, Tier, UnitKind } from "@game/shared";
+import type { StoredArmy } from "./world.ts";
 
 type Json<T> = ColumnType<T, string | null, string | null>;
+
+type JsonOf<T> = ColumnType<T, string, string>;
+
+interface CampRow {
+  player_id: string; at: Date; seen_at: Date;
+  food: number; wood: number; stone: number; flint: number;
+  people: number; away: number; stamina: number; speedup_minutes: number; tier: Tier; economy: number;
+  buildings: JsonOf<CampState["buildings"]>; troops: JsonOf<CampState["troops"]>; wounded: JsonOf<CampState["wounded"]>;
+  jobs: JsonOf<CampState["jobs"]>; stats: JsonOf<CampState["stats"]>; claimed: JsonOf<string[]>; gather: JsonOf<CampState["gather"]>;
+}
 
 export interface Database {
   accounts: { id: Generated<string>; name: string; password_hash: string; created_at: Generated<Date> };
   sessions: { token_hash: Buffer; account_id: string; expires_at: Date };
   lands: { id: number; seed: number; inner_radius: number; outer_radius: number; opened_at: Generated<Date> };
-  players: { id: string; faction: Faction; camp_x: number; camp_y: number };
-  units: { id: Generated<string>; player_id: string; kind: UnitKind; x: number; y: number; march: Json<March | null> };
+  players: { id: string; faction: Faction; camp_x: number; camp_y: number; origin: Origin; leader: Leader; moved_at: Generated<Date | null> };
+  units: { id: Generated<string>; player_id: string; kind: UnitKind; x: number; y: number; march: Json<March | null>; army: Json<StoredArmy | null> };
+  camps: CampRow;
+  sites: { x: number; y: number; points: number; back_at: Date };
+  reports: { id: string; player_id: string; created_at: Date; body: ColumnType<Report, string, string> };
   explored: { player_id: string; bx: number; by: number; bits: Buffer };
+  alliances: {
+    id: string; name: string; tag: string; color: number; faction: Faction; open: boolean;
+    treasury: JsonOf<Bag>; levels: JsonOf<AllyLevels>; study: Json<{ line: AllyLine; startAt: number; endAt: number } | null>; created_at: Generated<Date>;
+  };
+  alliance_members: { player_id: string; alliance_id: string; rank: AllyRank; given: number; day: number; given_today: number; joined_at: Generated<Date> };
+  alliance_requests: { alliance_id: string; player_id: string };
+  flags: { id: string; alliance_id: string; x: number; y: number; first: boolean; anchor: boolean; ready_at: Date; burn: Json<{ by: string; until: number } | null> };
+  flag_ruins: { x: number; y: number; alliance_id: string; until: Date };
+  alliance_news: { id: string; alliance_id: string; at: Date; body: JsonOf<AllyNews> };
+  aid: { id: string; from_id: string; to_id: string; bag: JsonOf<Partial<Bag>>; points: number; day: number; arrive_at: Date; delivered: Generated<boolean> };
+  chat_groups: { id: string; name: string; owner_id: string };
+  chat_group_members: { group_id: string; player_id: string; joined_at: Generated<Date> };
+  chat_lines: { id: string; seq: Generated<string>; scope: string; player_id: string; tag: string | null; at: Date; text: string };
+  chat_blocks: { player_id: string; blocked_id: string };
+  chat_reports: { line_id: string; reporter_id: string; player_id: string; text: string; at: Generated<Date> };
+  admins: { id: Generated<string>; name: string; password_hash: string; totp_secret: Buffer; totp_step: Generated<string>; created_at: Generated<Date> };
+  admin_sessions: { token_hash: Buffer; admin_id: string; expires_at: Date };
+  gifts: {
+    id: string; admin_id: string | null; admin_name: string; player_id: string | null; player_name: string;
+    bag: JsonOf<Partial<Bag>>; minutes: number; note: string; reason: string; at: Date;
+  };
   commands: { player_id: string; id: string; created_at: Generated<Date> };
 }
 
@@ -21,4 +56,23 @@ export function connect(databaseUrl: string): Db {
   // Mất kết nối lúc rảnh: pool tự nối lại, chỉ cần không để tiến trình chết vì lỗi không ai bắt.
   pool.on("error", (error) => console.error("Mất kết nối PostgreSQL:", error.message));
   return new Kysely<Database>({ dialect: new PostgresDialect({ pool }) });
+}
+
+export function campToRow(playerId: string, camp: CampState) {
+  return {
+    player_id: playerId, at: new Date(camp.at), seen_at: new Date(camp.seenAt),
+    food: camp.resources.luong, wood: camp.resources.go, stone: camp.resources.da, flint: camp.resources.quang,
+    people: camp.people, away: camp.away, stamina: camp.stamina, speedup_minutes: camp.speedupMinutes, tier: camp.tier, economy: camp.economy,
+    buildings: JSON.stringify(camp.buildings), troops: JSON.stringify(camp.troops), wounded: JSON.stringify(camp.wounded),
+    jobs: JSON.stringify(camp.jobs), stats: JSON.stringify(camp.stats), claimed: JSON.stringify(camp.claimed), gather: JSON.stringify(camp.gather),
+  };
+}
+
+export function rowToCamp(row: Selectable<CampRow>): CampState {
+  return {
+    at: row.at.getTime(), seenAt: row.seen_at.getTime(),
+    resources: { luong: row.food, go: row.wood, da: row.stone, quang: row.flint },
+    people: row.people, away: row.away, stamina: row.stamina, speedupMinutes: row.speedup_minutes, tier: row.tier, economy: row.economy,
+    buildings: row.buildings, troops: row.troops, wounded: row.wounded, jobs: row.jobs, stats: row.stats, claimed: row.claimed, gather: row.gather,
+  };
 }

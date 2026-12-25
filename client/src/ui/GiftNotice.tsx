@@ -1,0 +1,35 @@
+import { useState } from "react";
+import { RESOURCES, RESOURCE_NAME, type Report } from "@game/shared";
+import { Icon, num } from "./common.tsx";
+
+export type Gift = Extract<Report, { kind: "gift" }>;
+
+export const giftText = ({ bag, minutes }: Gift): string =>
+  [...RESOURCES.filter((r) => bag[r]).map((r) => `${num(bag[r]!)} ${RESOURCE_NAME[r].toLowerCase()}`), ...(minutes ? [`${num(minutes)} phút rút ngắn`] : [])].join(", ");
+
+/** Quà của ban quản trị. Nằm lại tới khi người chơi bấm, nên người vắng mặt lúc được tặng vẫn thấy khi quay lại. */
+export function GiftNotice({ reports, playerId }: { reports: readonly Report[]; playerId: string }) {
+  const key = `trieu-rut.qua.${playerId}`;
+  const [seen, setSeen] = useState(() => Number(localStorage.getItem(key)));
+  const gifts = reports.filter((r): r is Gift => r.kind === "gift" && r.at > seen);
+  const [newest] = gifts;
+  if (!newest) return null;
+  return (
+    <div className="gift-notice" role="dialog" aria-label="Quà từ ban quản trị">
+      <div>
+        <h1>Bạn được tặng quà</h1>
+        {gifts.map((gift) => (
+          <section key={gift.id}>
+            <p>{gift.note}</p>
+            <ul>
+              {RESOURCES.filter((r) => gift.bag[r]).map((r) => <li key={r}><Icon name={r} size={32} /><b>{num(gift.bag[r]!)}</b> {RESOURCE_NAME[r].toLowerCase()}</li>)}
+              {gift.minutes > 0 && <li><Icon name="thoi_gian" size={32} /><b>{num(gift.minutes)}</b> phút rút ngắn</li>}
+            </ul>
+          </section>
+        ))}
+        <p className="muted">Quà đã nằm trong trại của bạn.</p>
+        <button className="primary" autoFocus onClick={() => { localStorage.setItem(key, String(newest.at)); setSeen(newest.at); }}>Cảm ơn</button>
+      </div>
+    </div>
+  );
+}

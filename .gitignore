@@ -3,3 +3,6 @@ dist/
 .env
 *.log
 __pycache__
+.next/
+next-env.d.ts
+*.tsbuildinfo

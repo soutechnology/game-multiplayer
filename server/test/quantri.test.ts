@@ -1,0 +1,142 @@
+import { randomUUID } from "node:crypto";
+import { beforeEach, describe, expect, it } from "vitest";
+import { issueAdmin } from "../src/adminAuth.ts";
+import { connect } from "../src/db.ts";
+import { base32, codeAt, matchStep, stepAt } from "../src/totp.ts";
+import { app, databaseUrl, Device, reboot, register, sql } from "./device.ts";
+
+const secretOf = async (name: string): Promise<Buffer> => (await sql.query("select totp_secret from admins where name = $1", [name])).rows[0].totp_secret;
+
+async function newAdmin(name = "chu-game"): Promise<{ name: string; password: string; secret: Buffer }> {
+  const db = connect(databaseUrl);
+  const { password } = await issueAdmin(db, name);
+  await db.destroy();
+  return { name, password, secret: await secretOf(name) };
+}
+const call = (method: "GET" | "POST", url: string, token?: string, payload?: object) =>
+  app.admin.inject({ method, url, ...(payload && { payload }), ...(token && { headers: { authorization: `Bearer ${token}` } }) });
+async function signIn(): Promise<string> {
+  const { name, password, secret } = await newAdmin();
+  const response = await call("POST", "/login", undefined, { name, password, code: codeAt(secret, stepAt(Date.now())) });
+  expect(response.statusCode, response.body).toBe(200);
+  return response.json().token;
+}
+const gift = (over: object = {}) => ({ id: randomUUID(), bag: { luong: 5_000, da: 200 }, minutes: 60, note: "Cảm ơn bạn!", reason: "Đăng video", ...over });
+
+beforeEach(async () => { await sql.query("truncate admins, gifts cascade"); });
+
+describe("mã 6 số", () => {
+  it("khớp bộ số mẫu của RFC 6238", () => {
+    const secret = Buffer.from("12345678901234567890");
+    expect(codeAt(secret, stepAt(59_000))).toBe("287082");
+    expect(codeAt(secret, stepAt(1_111_111_109_000))).toBe("081804");
+    expect(codeAt(secret, stepAt(20_000_000_000_000))).toBe("353130");
+    expect(base32(secret)).toBe("GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ");
+    expect(matchStep(secret, "287082", 59_000 + 30_000)).toBe(1);
+    expect(matchStep(secret, "287082", 59_000 + 90_000)).toBeNull();
+  });
+});
+
+describe("đăng nhập quản trị", () => {
+  it("cần đúng cả mật khẩu lẫn mã, và mỗi mã chỉ dùng một lần", async () => {
+    const { name, password, secret } = await newAdmin();
+    const code = codeAt(secret, stepAt(Date.now()));
+    const wrong = code === "000000" ? "000001" : "000000";
+    expect((await call("POST", "/login", undefined, { name, password: "sai", code })).statusCode).toBe(401);
+    expect((await call("POST", "/login", undefined, { name, password, code: wrong })).statusCode).toBe(401);
+    expect((await call("POST", "/login", undefined, { name, password })).statusCode).toBe(401);
+    expect((await call("POST", "/login", undefined, { name, password, code })).statusCode).toBe(200);
+    expect((await call("POST", "/login", undefined, { name, password, code })).statusCode).toBe(401);
+  });
+
+  it("thử quá nhiều lần thì bị chặn", async () => {
+    const codes = [];
+    for (let i = 0; i < 11; i++) codes.push((await call("POST", "/login", undefined, { name: "x" })).statusCode);
+    expect(codes.at(-1)).toBe(429);
+  });
+
+  it("người chơi không vào được cổng quản trị, và cổng game không có đường quản trị", async () => {
+    const player = await register("Tò Mò");
+    for (const token of [undefined, player, "gia-mao"]) {
+      for (const url of ["/players", "/gifts", "/me", `/players/${randomUUID()}`]) expect((await call("GET", url, token)).statusCode, url).toBe(401);
+      expect((await call("POST", `/players/${randomUUID()}/gifts`, token, gift())).statusCode).toBe(401);
+    }
+    const admin = await signIn();
+    expect((await app.inject({ method: "GET", url: "/players", headers: { authorization: `Bearer ${admin}` } })).statusCode).toBe(404);
+  });
+
+  it("đăng xuất hoặc cấp lại mật khẩu thì phiên cũ hết hiệu lực", async () => {
+    const first = await signIn();
+    expect((await call("GET", "/me", first)).json()).toEqual({ name: "chu-game" });
+    const second = await signIn();
+    expect((await call("GET", "/me", first)).statusCode).toBe(401);
+    expect((await call("POST", "/logout", second)).statusCode).toBe(204);
+    expect((await call("GET", "/me", second)).statusCode).toBe(401);
+  });
+});
+
+describe("tặng quà", () => {
+  it("cộng ngay cho người đang chơi, báo trong game và ghi nhật ký", async () => {
+    const admin = await signIn();
+    const device = await Device.join(await register("Đặng Quảng Cáo"));
+    const { resources, speedupMinutes } = device.camp;
+    const list = (await call("GET", "/players?q=dang%20quang", admin)).json();
+    expect(list).toMatchObject({ total: 1, online: 1, players: [{ name: "Đặng Quảng Cáo", online: true, level: 1 }] });
+    const { id } = list.players[0];
+
+    expect((await call("POST", `/players/${id}/gifts`, admin, gift())).statusCode).toBe(200);
+    await device.until(() => device.all("report").length === 1 && device.camp.speedupMinutes === speedupMinutes + 60);
+    expect(device.all("report")[0]!.report).toMatchObject({ kind: "gift", bag: { luong: 5_000, da: 200 }, minutes: 60, note: "Cảm ơn bạn!" });
+    expect(JSON.stringify(device.log)).not.toContain("Đăng video");
+    expect(device.camp.resources.da - resources.da).toBeCloseTo(200, 0);
+    expect(device.camp.resources.luong - resources.luong).toBeGreaterThan(4_990);
+
+    expect((await call("GET", "/gifts", admin)).json()).toMatchObject([{ admin: "chu-game", playerId: id, player: "Đặng Quảng Cáo", minutes: 60, reason: "Đăng video" }]);
+    expect((await call("GET", `/players/${id}`, admin)).json()).toMatchObject({ minutes: speedupMinutes + 60, gifts: [{ reason: "Đăng video" }] });
+  });
+
+  it("gửi trùng chỉ cộng một lần, kể cả khi gửi cùng lúc; cùng mã mà khác số thì từ chối", async () => {
+    const admin = await signIn();
+    await register("Bấm Đúp");
+    const { id } = (await call("GET", "/players", admin)).json().players[0];
+    const before = (await call("GET", `/players/${id}`, admin)).json().minutes;
+    const one = gift();
+    const answers = await Promise.all([1, 2, 3].map(() => call("POST", `/players/${id}/gifts`, admin, one)));
+    expect(answers.map((a) => a.statusCode)).toEqual([200, 200, 200]);
+    expect((await call("POST", `/players/${id}/gifts`, admin, { ...one, minutes: 61 })).statusCode).toBe(409);
+    const after = (await call("GET", `/players/${id}`, admin)).json();
+    expect(after.minutes).toBe(before + 60);
+    expect(after.gifts).toHaveLength(1);
+  });
+
+  it("người vắng mặt vẫn nhận, và quà còn nguyên sau khi máy chủ khởi động lại", async () => {
+    const admin = await signIn();
+    const token = await register("Đi Vắng");
+    const { id } = (await call("GET", "/players", admin)).json().players[0];
+    expect((await call("POST", `/players/${id}/gifts`, admin, gift({ note: "" }))).statusCode).toBe(200);
+    await reboot(async () => {});
+    const device = await Device.join(token);
+    expect(device.all("welcome")[0]!.reports).toMatchObject([{ kind: "gift", minutes: 60, note: expect.stringContaining("Quà từ ban quản trị") }]);
+    expect(device.camp.resources.luong).toBeGreaterThan(5_000);
+  });
+
+  it("từ chối số âm, số lẻ, số quá lớn, quà rỗng, thiếu lý do và người không có thật", async () => {
+    const admin = await signIn();
+    await register("Người Thử");
+    const { id } = (await call("GET", "/players", admin)).json().players[0];
+    for (const bad of [{ bag: { luong: -5 } }, { bag: { luong: 1.5 } }, { bag: { luong: 10_000_001 } }, { bag: { vang: 5 } }, { minutes: -1 }, { bag: {}, minutes: 0 }, { reason: " " }]) {
+      expect((await call("POST", `/players/${id}/gifts`, admin, gift(bad))).statusCode, JSON.stringify(bad)).toBe(400);
+    }
+    expect((await call("POST", `/players/${randomUUID()}/gifts`, admin, gift())).statusCode).toBe(409);
+    expect((await call("GET", "/gifts", admin)).json()).toEqual([]);
+  });
+
+  it("xóa tài khoản người chơi thì dòng nhật ký vẫn còn", async () => {
+    const admin = await signIn();
+    await register("Sắp Xóa");
+    const { id } = (await call("GET", "/players", admin)).json().players[0];
+    await call("POST", `/players/${id}/gifts`, admin, gift());
+    await reboot(() => sql.query("delete from accounts where id = $1", [id]));
+    expect((await call("GET", "/gifts", admin)).json()).toMatchObject([{ playerId: null, player: "Sắp Xóa" }]);
+  });
+});
