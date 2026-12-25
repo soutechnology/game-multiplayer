@@ -4,7 +4,7 @@ import {
   NEW_BUILDING, BUILDINGS, atMaxSize, campPower, canPay, countTroops, currentQuest, foodHoursLeft, freeBuilders, helpsLeft, homeFaction, isPassable, isStanding, nextDemob, questDone, questProgress, ratesPerHour, statsOf, tuning, upgradeBlocked, walkableFrom, worldDay,
   exempt, foodCut, fullMealHours, isShort, isThrifty, regionCenter,
   NAVY, RING, SHIPS, Tile, cargoCount, cargoRoom, isFleet, isShip, parseTroop, regionAt, campRow, facePoint, isWarLand, ringAt, safeUntil,
-  type AllyState, type BattleView, type Building, type CampState, type Channel, type FlagView, type General, type OtherEntity, type OwnUnit, type PlayerInfo, type Quest, type Region, type Resource, type SiegeView, type Site, type SpiralView, type TributeView,
+  type AllyState, type BandView, type BattleView, type Building, type CampState, type Channel, type FlagView, type General, type OtherEntity, type OwnUnit, type PlayerInfo, type Quest, type Region, type Resource, type SiegeView, type Site, type SpiralView, type TributeView,
 } from "@game/shared";
 import { audio } from "./fx/audio.ts";
 import { EffectOverlay, type Effect } from "./fx/effects.ts";
@@ -209,6 +209,13 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
 
   const openRegion = (region: Region) => { const [x, y] = regionCenter(region); showOnMap(x, y); setTarget({ x, y, siteId: null, region }); };
 
+  /** Đoàn đang thấy thì mở luôn thẻ của nó, chưa thấy thì chỉ đưa tới chỗ đó. */
+  const showBand = ({ id, x, y, bandit }: BandView) => {
+    showOnMap(x, y);
+    const site = bandit ? [...client.sites.values()].find((s) => s.kind === "beast" && s.bandit && Math.hypot(s.x - x, s.y - y) < 4) : undefined;
+    setTarget(site ? { x: site.x, y: site.y, siteId: site.id } : client.others.has(id) ? { x, y, siteId: null, otherId: id } : null);
+  };
+
   function goTo({ goal }: Quest) {
     setPanel(null);
     if (goal.kind === "building") {
@@ -322,7 +329,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
         {isThrifty(camp) && hoursLeft > PEOPLE.warnHours[0] && <div className="food-warning" role="status"><span>Trại đang ăn dè: quân yếu hơn, xây và luyện chậm hơn.</span><button onClick={() => void run({ t: "meal", meal: "no" })}>Ăn no lại</button></div>}
         {!asksMeal && hoursLeft <= PEOPLE.warnHours[0] && (
           <div className={`food-warning ${hoursLeft <= PEOPLE.warnHours[1] ? "urgent" : ""}`} role="alert">
-            <span>{hoursLeft <= 0 ? "Hết thức ăn. Toàn quân đánh yếu đi 10%." : `Thức ăn chỉ còn đủ ${duration(hoursLeft * 3600)}.`}{leaving && ` Lính đang nhiều hơn dân. Cứ ${duration((PEOPLE.demobHours * 3600) / pace)} hết thức ăn thì một số lính về làm dân, lần tới là ${leaving}.`}</span>
+            <span>{hoursLeft <= 0 ? "Hết thức ăn. Toàn quân đánh yếu đi 10%." : `Thức ăn chỉ còn đủ ${duration(hoursLeft * 3600)}.`}{leaving && ` Hết sạch thì cứ ${duration((PEOPLE.demobHours * 3600) / pace)} lại có lính về làm dân, lần tới là ${leaving}.`}</span>
             <button onClick={() => gather("luong")}>Đi hái lượm</button>
             {!isThrifty(camp) && <button onClick={() => void run({ t: "meal", meal: "de" })}>Ăn dè</button>}
             <button onClick={() => setPanel({ kind: "building", building: "nha_chinh" })}>Cho lính về làm dân</button>
@@ -394,7 +401,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
         <BuildingPanel key={panel.building} building={panel.building} camp={camp} origin={player.origin} now={now} pace={pace} day={day} run={run} onOpen={(building) => setPanel({ kind: "building", building })} onPlace={place} onLeaders={() => setPanel({ kind: "leaders" })} onClose={closePanel} />
       )}
       {panel?.kind === "leaders" && <LeadersPanel camp={camp} busy={leading} now={now} run={run} onBuild={() => setPanel({ kind: "building", building: "dai_tuong" })} onClose={closePanel} />}
-      {panel?.kind === "nature" && <NaturePanel nature={nature} spiral={spiral} onRegion={openRegion} onShow={showOnMap} rings={rings} camp={camp} player={player} now={now} pace={pace} run={run} onCured={() => audio.play("hoi_phuc")} onClose={closePanel} />}
+      {panel?.kind === "nature" && <NaturePanel nature={nature} spiral={spiral} onRegion={openRegion} onShow={showBand} rings={rings} camp={camp} player={player} now={now} pace={pace} run={run} onCured={() => audio.play("hoi_phuc")} onClose={closePanel} />}
       {panel?.kind === "dock" && <DockPanel camp={camp} faction={player.faction} now={now} pace={pace} run={run} onShow={() => { const dock = dockNear(player.camp.x, player.camp.y); if (!dock) return; showOnMap(dock.x, dock.y); setTarget({ ...dock, siteId: `${dock.x},${dock.y}` }); }} onClose={closePanel} />}
       {panel?.kind === "buildMenu" && <BuildMenu camp={camp} onOpen={(building) => setPanel({ kind: "building", building })} onPlace={place} onClose={closePanel} />}
       {panel?.kind === "dispatch" && (

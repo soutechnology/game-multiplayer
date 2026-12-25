@@ -2,7 +2,7 @@ import { useMemo, type ReactNode } from "react";
 import {
   BUILDING, DISASTER, HOME_LAND, ILLNESS, NATURE, RESOURCES, RESOURCE_NAME, RING, SEASON_WEEKS, ZONES, ZONE_NAME,
   canPay, countTroops, curePrice, cureBlocked, eventName, exempt, guardBlocked, guardPrice, localEvent, moveLocked, regionAt, repairBlocked, sicknessName, ringAt, sickCount, soldiersTotal, sufferedThisWeek, zoneOf,
-  type Bag, type CampState, type NatureEvent, type NatureView, type PlayerInfo, type Region, type RegionView, type Report, type Ring, type SpiralView, type Zone,
+  type Bag, type BandView, type CampState, type NatureEvent, type NatureView, type PlayerInfo, type Region, type RegionView, type Report, type Ring, type SpiralView, type Zone,
 } from "@game/shared";
 import { RegionToday } from "./SpiralCards.tsx";
 import { hitsText } from "./regionText.ts";
@@ -25,6 +25,13 @@ function placesOf({ kind, levels, storm, regions }: NatureEvent): string {
   const byLevel = [1, 2, 3].map((level) => [level, ZONES.filter((z) => levels[z] === level)] as const).filter(([, zones]) => zones.length);
   const text = byLevel.map(([level, zones]) => `${zones.length === ZONES.length ? "cả bản đồ" : zones.map((z) => ZONE_NAME[z]).join(", ")} cấp ${level}`).join("; ");
   return `${text.charAt(0).toUpperCase()}${text.slice(1)}${storm ? ", kèm bão biển" : ""}`;
+}
+
+/** Bản ngắn cho thẻ của đợt này, còn lịch phía dưới mới kể tên từng vùng. */
+function placesHere(event: NatureEvent, mine: RegionView | undefined): string {
+  if (!event.regions) return placesOf(event);
+  const others = Object.keys(event.regions).filter((r) => r !== mine?.region).length;
+  return `Cùng đợt có ${others} vùng khác bị${event.storm ? ", kèm bão biển" : ""}. Xem tên ở lịch bên dưới.`;
 }
 
 /** Đợt cần để ý nhất lúc này: đang diễn ra, hoặc đã có còi báo. */
@@ -81,7 +88,7 @@ function sirenText(event: NatureEvent, level: number, guarded: boolean, spared: 
 }
 
 export function NaturePanel({ nature: whole, spiral, rings, camp, player, now, pace, run, onCured, onRegion, onShow, onClose }: {
-  nature: NatureView; spiral: SpiralView; onRegion: (region: Region) => void; onShow: (x: number, y: number) => void; rings: Record<Ring, number>; camp: CampState; player: PlayerInfo; now: number; pace: number; run: Run; onCured: () => void; onClose: () => void;
+  nature: NatureView; spiral: SpiralView; onRegion: (region: Region) => void; onShow: (band: BandView) => void; rings: Record<Ring, number>; camp: CampState; player: PlayerInfo; now: number; pace: number; run: Run; onCured: () => void; onClose: () => void;
 }) {
   const zone = zoneOfPlayer(player);
   const nature = natureHere(whole, player);
@@ -97,8 +104,8 @@ export function NaturePanel({ nature: whole, spiral, rings, camp, player, now, p
       <p><b>Lợi:</b> {name} thu thập {RESOURCE_NAME[strong].toLowerCase()} +30%.{boon && boon.until > now && ` Sau thiên tai, ${RESOURCE_NAME[boon.resource].toLowerCase()} được thêm ${NATURE.boon.share * 100}% trong ${duration((boon.until - now) / 1000)} nữa.`}</p>
       <p><b>Hại:</b> {RESOURCE_NAME[weak].toLowerCase()} −20%.{nature.on ? " Mỗi thứ Tư có thể có thiên tai." : ""}</p>
 
-      {active && <EventCard event={active} zone={zone} places={placesOf(whole.events[nature.events.indexOf(active)]!)} title={`${eventName(active)} đang diễn ra`}><p className="muted">Qua lúc {clock.format(active.endAt)}.{moveLocked(active, [zone], now) && " Từ giờ tới lúc đó chưa dời trại được."}</p></EventCard>}
-      {next ? <NextEvent event={next} places={placesOf(whole.events[nature.events.indexOf(next)]!)} mine={mine} zone={zone} nature={nature} camp={camp} now={now} pace={pace} run={run} /> : <p className="muted">{nature.on ? "Lịch chưa có thiên tai nào sắp tới." : "Máy chủ này đang tắt thiên tai theo lịch."}</p>}
+      {active && <EventCard event={active} zone={zone} places={placesHere(whole.events[nature.events.indexOf(active)]!, mine)} title={`${eventName(active)} đang diễn ra`}><p className="muted">Qua lúc {clock.format(active.endAt)}.{moveLocked(active, [zone], now) && " Từ giờ tới lúc đó chưa dời trại được."}</p></EventCard>}
+      {next ? <NextEvent event={next} places={placesHere(whole.events[nature.events.indexOf(next)]!, mine)} mine={mine} zone={zone} nature={nature} camp={camp} now={now} pace={pace} run={run} /> : <p className="muted">{nature.on ? "Lịch chưa có thiên tai nào sắp tới." : "Máy chủ này đang tắt thiên tai theo lịch."}</p>}
 
       {spiral.on && <RegionToday spiral={spiral} camp={camp} player={player} now={now} pace={pace} run={run} onOpen={onRegion} onShow={onShow} />}
 

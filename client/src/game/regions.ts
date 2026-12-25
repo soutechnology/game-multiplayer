@@ -71,7 +71,7 @@ export class RegionLayer {
   }
 
   /** bounds: phần bản đồ đang thấy, tính bằng điểm ảnh của bản đồ. */
-  update(spiral: SpiralView, scale: number, bounds: { x: number; y: number; width: number; height: number }): void {
+  update(spiral: SpiralView, scale: number, bounds: { x: number; y: number; width: number; height: number }, camp: { x: number; y: number }): void {
     const shown = spiral.on && scale < REGION_ZOOM;
     this.tint.visible = this.names.visible = shown;
     if (!shown) return;
@@ -82,7 +82,9 @@ export class RegionLayer {
       const spot = spots.get(region);
       root.visible = spot !== undefined;
       if (!spot) continue;
-      root.position.set(spot[0] * TILE_W, spot[1] * TILE_H);
+      // Tên vùng nhích lên khi trúng ngay trại của mình.
+      const near = Math.hypot((spot[0] - camp.x) * TILE_W, (spot[1] - camp.y) * TILE_H) * scale < 90;
+      root.position.set(spot[0] * TILE_W, spot[1] * TILE_H - (near ? 110 / scale : 0));
       root.scale.set(1 / scale);
     }
   }
@@ -92,7 +94,7 @@ export class RegionLayer {
     this.tint.clear();
     for (const view of spiral.regions) {
       const color = TONE_COLOR[worseTone(view)];
-      this.tint.poly(outline(SECTOR[view.region]).flatMap(([x, y]) => [x * TILE_W, y * TILE_H])).fill({ color, alpha: 0.2 }).stroke({ color: 0xffffff, width: 14, alpha: 0.6 });
+      this.tint.poly(outline(SECTOR[view.region]).flatMap(([x, y]) => [x * TILE_W, y * TILE_H])).fill({ color, alpha: 0.42 }).stroke({ color: 0xffffff, width: 16, alpha: 0.75 });
       const label = this.labels.get(view.region) ?? this.label(view.region);
       label.text.style.stroke = { color, width: 5, join: "round" };
       label.food.visible = toneOf(view.luong) !== "xanh";

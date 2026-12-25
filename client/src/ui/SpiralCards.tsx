@@ -1,7 +1,7 @@
 import {
   AID, AIDS, BAND, CAUSE_NAME, FACTION_NAME, HOME, REGION, REGIONS, THRIFT, TONE_NAME,
   aidBlocked, aidPrice, aidToday, bandBlocked, bandPeople, bandPrice, countTroops, demobOffer, gameDay, regionAt, regionCenter, toneOf,
-  type CampState, type Gauge, type OtherEntity, type PlayerInfo, type Region, type RegionView, type Ring, type SpiralView, type Tone,
+  type BandView, type CampState, type Gauge, type OtherEntity, type PlayerInfo, type Region, type RegionView, type Ring, type SpiralView, type Tone,
 } from "@game/shared";
 import { SECTOR, WORLD_RADIUS, isRegionOpen, outline, worseTone } from "../game/regions.ts";
 import { listTroops } from "./BuildingPanel.tsx";
@@ -58,7 +58,7 @@ function AidButtons({ view, camp, now, pace, run }: { view: RegionView } & Omit<
     return (
       <div key={aid} className="aid-row">
         <button className="primary" disabled={blocked !== null} onClick={() => void run({ t: "aid", region: view.region, aid })}><Icon name={GAUGE_ICON[AID[aid].gauge]} />{AID[aid].name}</button>
-        {blocked ? <small>{blocked}</small> : <><Cost cost={aidPrice(camp, aid)} camp={camp} /><small>hôm nay còn {AID[aid].perDay - aidToday(camp, day)[aid]} chuyến</small></>}
+        {blocked ? <small>{blocked}</small> : <><Cost cost={aidPrice(camp, aid)} camp={camp} /><small>Hôm nay còn {AID[aid].perDay - aidToday(camp, day)[aid]} chuyến</small></>}
       </div>
     );
   });
@@ -77,11 +77,11 @@ export function BandCard({ other, spiral, camp, now, pace, run, onClose }: Commo
       <p>Họ bỏ {REGION[from].name} vì đói.{until && until > now && ` Còn ${duration((until - now) / 1000)} để giúp, quá giờ thì họ có thể thành cướp.`}</p>
       <div className="aid-row">
         <button className="primary" disabled={welcome !== null} onClick={() => void act("don")}>Đón về trại</button>
-        {welcome ? <small>{welcome}</small> : <><Cost cost={bandPrice(camp, "don")} camp={camp} /><small>thêm {num(bandPeople(camp))} dân{sick && `, nhưng khoảng ${BAND.sick * 100}% lính sẽ ốm`}</small></>}
+        {welcome ? <small>{welcome}</small> : <><Cost cost={bandPrice(camp, "don")} camp={camp} /><small>Thêm {num(bandPeople(camp))} dân{sick && `, nhưng khoảng ${BAND.sick * 100}% lính sẽ ốm`}</small></>}
       </div>
       <div className="aid-row">
         <button disabled={feed !== null} onClick={() => void act("tien")}>Cho ăn rồi tiễn</button>
-        {feed ? <small>{feed}</small> : <><Cost cost={bandPrice(camp, "tien")} camp={camp} /><small>họ về nhà, vùng cũ đỡ đói</small></>}
+        {feed ? <small>{feed}</small> : <><Cost cost={bandPrice(camp, "tien")} camp={camp} /><small>Họ về nhà, vùng cũ đỡ đói</small></>}
       </div>
       <button onClick={onClose}>Để họ đi</button>
     </div>
@@ -103,7 +103,7 @@ export function MealQuestion({ camp, hours, onDone, run }: { camp: CampState; ho
     <div className="food-warning meal" role="alert">
       <span>Thức ăn chỉ đủ {hours > 0 ? duration(hours * 3600) : "vài phút"}. Trại nên làm gì?</span>
       <div className="choices">
-        <button className="primary" onClick={() => void eat("de")}>Ăn dè<small>Bền gấp đôi. Quân yếu {Math.round((1 - THRIFT.power) * 100)}%, xây và luyện chậm {THRIFT.slow * 100}%</small></button>
+        <button className="primary" onClick={() => void eat("de")}>Ăn dè<small>Bền gấp đôi, quân yếu {Math.round((1 - THRIFT.power) * 100)}%, xây chậm {THRIFT.slow * 100}%</small></button>
         <button onClick={() => void eat("no")}>Ăn no<small>Như thường, nhưng hết sớm</small></button>
         {countTroops(leaving) > 0 && <button onClick={async () => { if (await run({ t: "dismiss", troops: leaving })) onDone(`Đã cho ${listTroops(leaving)} về làm dân.`); }}>Cho lính về làm dân<small>{num(countTroops(leaving))} lính, bớt miệng ăn ngay</small></button>}
       </div>
@@ -119,13 +119,23 @@ export function WorldRegions({ spiral, player, onOpen }: { spiral: SpiralView; p
       {REGIONS.map((region) => {
         const view = spiral.regions.find((r) => r.region === region);
         const tone = view ? worseTone(view) : null;
-        const [x, y] = regionCenter(region);
-        const bad = view ? GAUGES.filter((g) => toneOf(view[g]) !== "xanh") : [];
         return (
           <g key={region} className={tone ?? "none"} {...(view && { role: "button", tabIndex: 0, onClick: () => onOpen(region), onKeyDown: (e) => { if (e.key === "Enter") onOpen(region); } })} aria-label={view ? `${REGION[region].name}: ${GAUGES.map((g) => TONE_NAME[g][toneOf(view[g])]).join(", ")}` : REGION[region].name}>
             <path d={`M${outline(SECTOR[region]).map(([a, b]) => `${a.toFixed(0)},${b.toFixed(0)}`).join("L")}Z`} />
-            {HOME.includes(region) && <text x={x} y={y - (bad.length ? 30 : 0)}>{REGION[region].name.split(" ").slice(-2).join(" ")}</text>}
-            {bad.map((g, i) => <image key={g} href={`/svg/icon_${GAUGE_ICON[g]}.svg`} width={80} height={80} x={x - 40 + (i - (bad.length - 1) / 2) * 76} y={HOME.includes(region) ? y - 12 : y - 40} />)}
+          </g>
+        );
+      })}
+      {/* Chữ và biểu tượng vẽ sau cùng để vùng bên cạnh không che mất. */}
+      {spiral.regions.map((view) => {
+        const home = HOME.includes(view.region);
+        const { from, to } = SECTOR[view.region];
+        const angle = ((from + to) / 2 - 0.25) * 2 * Math.PI;
+        const [x, y] = home ? [Math.cos(angle) * 605, Math.sin(angle) * 605] : regionCenter(view.region);
+        const bad = GAUGES.filter((g) => toneOf(view[g]) !== "xanh");
+        return (
+          <g key={view.region} className="mark" aria-hidden="true">
+            {home && <text x={x} y={y + (bad.length ? -22 : 16)}>{REGION[view.region].name.split(" ").slice(-2).join(" ")}</text>}
+            {bad.map((g, i) => <image key={g} href={`/svg/icon_${GAUGE_ICON[g]}.svg`} width={80} height={80} x={x - 40 + (i - (bad.length - 1) / 2) * 76} y={home ? y - 6 : y - 40} />)}
           </g>
         );
       })}
@@ -135,7 +145,7 @@ export function WorldRegions({ spiral, player, onOpen }: { spiral: SpiralView; p
 }
 
 /** Phần vòng xoáy trong bảng Mùa: vùng của mình hôm nay, bản đồ các vùng, và những đoàn đang đi. */
-export function RegionToday({ spiral, camp, player, now, pace, run, onOpen, onShow }: Common & { player: PlayerInfo; onOpen: (region: Region) => void; onShow: (x: number, y: number) => void }) {
+export function RegionToday({ spiral, camp, player, now, pace, run, onOpen, onShow }: Common & { player: PlayerInfo; onOpen: (region: Region) => void; onShow: (band: BandView) => void }) {
   const mine = spiral.regions.find((r) => r.region === regionAt(player.camp.x, player.camp.y));
   return (
     <section className="region-today">
@@ -153,7 +163,7 @@ export function RegionToday({ spiral, camp, player, now, pace, run, onOpen, onSh
         {spiral.bands.map((b) => (
           <div key={b.id} className="quest">
             <div><b>{b.bandit ? "Đám Cướp Đói" : "Đoàn Chạy Đói"}{b.sick && !b.bandit && ", mang bệnh"}</b><small>Từ {REGION[b.from].name}, đang ở {REGION[b.at].name}</small></div>
-            <button onClick={() => onShow(b.x, b.y)}>Xem</button>
+            <button onClick={() => onShow(b)}>Xem</button>
           </div>
         ))}
       </>}

@@ -265,7 +265,7 @@ export class MapView {
     this.uniforms.uniforms.uTime = seconds;
     this.uniforms.uniforms.uLod = Math.max(0, -Math.log2(pixels));
     this.updateChunks(scale);
-    this.regions?.update(this.client.getSnapshot().spiral, scale, this.viewport.getVisibleBounds());
+    this.regions?.update(this.client.getSnapshot().spiral, scale, this.viewport.getVisibleBounds(), this.client.getSnapshot().player!.camp);
     this.updateLand(scale);
     this.updateSites(scale);
     this.updateActors(seconds, scale);
@@ -583,7 +583,8 @@ export class MapView {
     const { x, y } = predict(other, now);
     root.position.set(x * TILE_W, y * TILE_H);
     root.scale.set(boost);
-    root.zIndex = root.y;
+    // Người đi đường nổi trước bãi và bầy thú đứng sát bên, để bấm trúng.
+    root.zIndex = root.y + TILE_H * 3;
     root.getChildAt(0).y = other.vx || other.vy ? -Math.abs(Math.sin(seconds * 6)) * 3 : 0;
   }
 

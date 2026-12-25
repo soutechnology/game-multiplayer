@@ -105,7 +105,7 @@ export function DispatchPanel({ camp, player, x, y, site, foodCut, title: missio
           {tired && <p className="warn">Chưa đủ sức bền. Sức bền tự hồi {num(STAMINA.perHour * pace)} mỗi giờ.</p>}
           <button className="primary" disabled={count === 0 || problem !== null || tired || busy} onClick={() => void send(false)}><Icon name="hanh_quan" />{canChore ? "Đi một chuyến" : "Xuất phát"}</button>
           {canChore && <>
-            <button disabled={count === 0 || problem !== null || tired || busy} onClick={() => void send(true)}><Icon name="thoi_gian" />Giao việc cả ngày</button>
+            <button disabled={count === 0 || problem !== null || tired || busy || outlook?.tone === "bad"} onClick={() => void send(true)}><Icon name="thoi_gian" />Giao việc cả ngày</button>
             <p className="muted">{site?.kind === "beast" ? "Đạo tự săn hết bầy này tới bầy khác vừa sức quanh trại, tới khi hết sức bền." : `Đạo tự đi lấy ${RESOURCE_NAME[site!.kind === "node" ? site!.resource : "go"].toLowerCase()} hết chuyến này tới chuyến khác, tới khi đủ phần có ích của hôm nay.`} Xong thì tự về nghỉ.</p>
           </>}
         </>

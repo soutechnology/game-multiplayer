@@ -403,12 +403,13 @@ li:has(> .gained) > .icon { animation: bump 0.5s cubic-bezier(0.34, 1.8, 0.64, 1
 .tones { display: flex; flex-wrap: wrap; gap: 6px; }
 .tone { display: inline-flex; align-items: center; gap: 4px; padding: 2px 10px 2px 6px; border-radius: 99px; font-size: 13px; white-space: nowrap; color: #fff; background: #3c7a48; }
 .tone.vang { background: #f0c35a; color: #3a2a05; } .tone.do { background: #a3271c; }
+.target header .tone img { width: 18px; height: 18px; } .target.region header { flex-wrap: wrap; } .target.region header .tones { order: 3; flex: 1 0 100%; }
 .aid-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; } .aid-row small { flex: 1 1 120px; color: var(--muted); }
-.food-warning.meal > span { flex: 1 1 100%; } .food-warning.meal .choices { flex: 1; } .meal .choices small { font-size: 12px; }
+.food-warning.meal > span { flex: 1 1 100%; } .food-warning.meal .choices { flex: 1; } .meal .choices small { font-size: 12px; } .meal .choices button { align-content: start; padding: 6px 4px; }
 .region-today { display: grid; gap: 8px; } .region-today small { display: block; color: var(--muted); }
 .world-regions { width: 100%; max-width: 380px; justify-self: center; border-radius: 50%; background: #7fb0bd; }
 .world-regions path { stroke: #fffdf8; stroke-width: 7; fill: #a9c4cc; }
-.world-regions .xanh path { fill: #7fb383; } .world-regions .vang path { fill: #f0c35a; } .world-regions .do path { fill: #cc4a3c; }
+.world-regions .mark { pointer-events: none; } .world-regions .xanh path { fill: #7fb383; } .world-regions .vang path { fill: #f0c35a; } .world-regions .do path { fill: #cc4a3c; }
 .world-regions [role="button"] { cursor: pointer; } .world-regions [role="button"]:hover path, .world-regions [role="button"]:focus-visible path { stroke: var(--ink); }
 .world-regions text { font-size: 50px; font-weight: 700; text-anchor: middle; fill: var(--ink); paint-order: stroke; stroke: rgb(255 253 248 / 0.85); stroke-width: 10px; pointer-events: none; }
 .world-regions image { pointer-events: none; } .world-regions .me { fill: #fff; stroke: var(--ink); stroke-width: 8; pointer-events: none; }

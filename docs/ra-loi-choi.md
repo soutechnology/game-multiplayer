@@ -6,6 +6,8 @@ Rà kịch bản và chơi thử ngày 25/12/2026. Mọi con số đề xuất l
 
 **Chủ dự án đã chọn:** không có vai theo mùa, chỉ thêm vòng xoáy. Luật nằm ở [Vòng xoáy](vong-xoay.md).
 
+**Đã sửa trong bản 0.19.0:** nhiệm vụ 16 và 29 thành việc phụ, năm phe bị thiên tai khác tuần, có Giao việc và Dò tiếp, có vòng xoáy. Phần còn lại của trang này chưa làm.
+
 ## Điều tìm thấy khi rà
 
 Chơi thử một trại mới trên màn hình 390 × 844, tốc độ nhanh gấp 10. Đã đi hết chương 1 và ba việc đầu chương 2, dừng ở việc dò mây. Phần sau đó đọc từ mã và tài liệu, chưa chơi tới.

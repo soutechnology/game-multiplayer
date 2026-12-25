@@ -59,7 +59,7 @@ Mọi chỗ cách tâm bản đồ dưới 470 ô là vùng giữa, trên bản 
 
 `GAME_PACE` rút ngắn cả các mốc giờ này, trừ thời gian của từng trận.
 
-Bảy cấu hình riêng của từng máy chủ nằm trong bảng `server_settings`, chưa có dòng nào thì dùng mặc định. Đọc và ghi qua `world.settings`, sửa thẳng trong bảng thì phải khởi động lại máy chủ:
+Tám cấu hình riêng của từng máy chủ nằm trong bảng `server_settings`, chưa có dòng nào thì dùng mặc định. Đọc và ghi qua `world.settings`, sửa thẳng trong bảng thì phải khởi động lại máy chủ:
 
 | Khóa | Mặc định | Ý nghĩa |
 | --- | --- | --- |
@@ -69,6 +69,7 @@ Bảy cấu hình riêng của từng máy chủ nằm trong bảng `server_sett
 | `vien_tro` | `{"trips": 1, "fee": 0.05, "marks": 18}` | Mỗi ngày nhận viện trợ tối đa mấy chuyến, hao bao nhiêu dọc đường, từ Bậc Trại mấy mới gửi được. `trips` bằng 0 là tắt |
 | `nghe` | `{"points": {…}, "daily": 100, "markPoints": 1, "markCost": 1}` | Điểm từng việc của năm nghề, số điểm mỗi nghề được tính đủ mỗi ngày, và hệ số nhân vào giá Bậc Trại |
 | `thien_tai` | bật, mức 100%, trần 15 chuyến và 5% lính mỗi tuần, miễn 9 ngày đầu, lịch 10 tuần mùa Xuân | Lịch, mức độ và trần thiệt hại của thiên tai. Mặc định đầy đủ là `SPRING` trong `shared/src/nature.ts` |
+| `vong_xoay` | bật, hồi 3 lương và 4 sức khỏe mỗi ngày, 2 đoàn chạy đói mỗi vùng đói mỗi ngày, 40% thành cướp, lịch thiên tai riêng của năm vùng nhà | Vòng xoáy đói, dịch, loạn. Mặc định đầy đủ là `SpiralSetting` trong `shared/src/spiral.ts`, luật ở [docs/vong-xoay.md](docs/vong-xoay.md) |
 | `goi_thien_tai` | `null` | Đợt quản trị viên gọi thử gần nhất, ập tới sau 10 phút thật |
 
 ## Kiểm tra
