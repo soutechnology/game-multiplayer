@@ -7,6 +7,7 @@ import Fastify, { type FastifyInstance, type FastifyRequest } from "fastify";
 import { sql } from "kysely";
 import { ClientMessage, LoginBody, RegisterBody, type AuthResult, type Command, type ServerMessage } from "@game/shared";
 import { createSession, deleteSession, findSession, hashPassword, login } from "./auth.ts";
+import { createAdminApi } from "./adminApi.ts";
 import { connect } from "./db.ts";
 import { CommandError } from "./errors.ts";
 import { World, type Viewer } from "./world.ts";
@@ -18,6 +19,11 @@ const MAX_BUFFERED = 8 * 1024 * 1024;
 /** Số tin tối đa một kết nối được gửi trong một giây. */
 const MAX_MESSAGES_PER_SECOND = 30;
 const WORLD_LOCK = 7_260_001;
+
+declare module "fastify" {
+  /** Cổng riêng cho trang quản trị, dùng chung thế giới đang chạy với game. */
+  interface FastifyInstance { admin: FastifyInstance }
+}
 
 export interface AppOptions {
   databaseUrl: string;
@@ -38,6 +44,7 @@ export async function createApp({ databaseUrl, appOrigins = [], logger = false, 
   world.start();
 
   const app = Fastify({ logger, bodyLimit: 16 * 1024 });
+  app.decorate("admin", await createAdminApi(db, world, logger));
   const originAllowed = (request: FastifyRequest): boolean => {
     const { origin, host } = request.headers;
     if (!origin) return true;
@@ -159,6 +166,7 @@ export async function createApp({ databaseUrl, appOrigins = [], logger = false, 
   if (existsSync(CLIENT_DIR)) await app.register(fastifyStatic, { root: CLIENT_DIR });
 
   app.addHook("onClose", async () => {
+    await app.admin.close();
     await world.stop();
     await db.destroy();
     await lock.release();

@@ -40,6 +40,12 @@ export interface Database {
   chat_lines: { id: string; seq: Generated<string>; scope: string; player_id: string; tag: string | null; at: Date; text: string };
   chat_blocks: { player_id: string; blocked_id: string };
   chat_reports: { line_id: string; reporter_id: string; player_id: string; text: string; at: Generated<Date> };
+  admins: { id: Generated<string>; name: string; password_hash: string; totp_secret: Buffer; totp_step: Generated<string>; created_at: Generated<Date> };
+  admin_sessions: { token_hash: Buffer; admin_id: string; expires_at: Date };
+  gifts: {
+    id: string; admin_id: string | null; admin_name: string; player_id: string | null; player_name: string;
+    bag: JsonOf<Partial<Bag>>; minutes: number; note: string; reason: string; at: Date;
+  };
   commands: { player_id: string; id: string; created_at: Generated<Date> };
 }
 

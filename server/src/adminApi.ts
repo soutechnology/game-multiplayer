@@ -1,0 +1,141 @@
+import { randomUUID } from "node:crypto";
+import rateLimit from "@fastify/rate-limit";
+import Fastify, { type FastifyInstance, type FastifyRequest } from "fastify";
+import type { Selectable } from "kysely";
+import { z } from "zod";
+import {
+  AdminLoginBody, GiftBody, RESOURCES, campPower, mainLevel, pay, settle, soldiersTotal,
+  type GiftLine, type PlayerDetail, type PlayerList, type PlayerRow,
+} from "@game/shared";
+import { adminLogin, adminLogout, findAdmin, type Admin } from "./adminAuth.ts";
+import type { Database, Db } from "./db.ts";
+import { CommandError } from "./errors.ts";
+import type { Player, World } from "./world.ts";
+
+const MAX_ROWS = 50;
+const DEFAULT_NOTE = "Quà từ ban quản trị. Chúc bạn chơi vui!";
+
+declare module "fastify" {
+  interface FastifyRequest { admin: Admin | null }
+  interface FastifyContextConfig { open?: boolean }
+}
+
+/**
+ * Cổng riêng cho trang quản trị, không bao giờ mở ra internet: chỉ máy chủ Next.js gọi vào đây.
+ * Mọi đường dẫn đều phải có phiên quản trị, trừ đường dẫn tự khai `open`.
+ */
+export async function createAdminApi(db: Db, world: World, logger: boolean): Promise<FastifyInstance> {
+  const app = Fastify({ logger, bodyLimit: 16 * 1024 });
+  app.decorateRequest("admin", null);
+  await app.register(rateLimit, { global: false });
+
+  app.addHook("onRequest", async (request, reply) => {
+    if (request.routeOptions.config?.open) return;
+    const token = bearer(request);
+    request.admin = token ? await findAdmin(db, token) : null;
+    if (!request.admin) return reply.code(401).send({ error: "Phiên quản trị đã hết. Hãy đăng nhập lại." });
+  });
+  app.setErrorHandler((error: Error & { statusCode?: number }, request, reply) => {
+    if (error instanceof CommandError) return reply.code(409).send({ error: error.message });
+    if (error instanceof z.ZodError) return reply.code(400).send({ error: error.issues[0]!.message });
+    if (error.statusCode === 429) return reply.code(429).send({ error: "Đăng nhập sai quá nhiều lần. Đợi một phút rồi thử lại." });
+    if (error.statusCode && error.statusCode < 500) return reply.code(error.statusCode).send({ error: "Yêu cầu không hợp lệ." });
+    request.log.error(error);
+    return reply.code(500).send({ error: "Máy chủ game gặp lỗi. Thử lại sau ít phút." });
+  });
+
+  // Mọi yêu cầu đều đến từ máy chủ Next.js, nên đếm chung một chỗ thay vì đếm theo địa chỉ mạng.
+  const loginLimit = { open: true, rateLimit: { max: 10, timeWindow: "1 minute", keyGenerator: () => "login" } };
+  app.post("/login", { config: loginLimit }, async (request, reply) => {
+    const body = AdminLoginBody.safeParse(request.body);
+    const session = body.success ? await adminLogin(db, body.data.name, body.data.password, body.data.code) : null;
+    return session ?? reply.code(401).send({ error: "Tên, mật khẩu hoặc mã 6 số chưa đúng. Mỗi mã chỉ dùng được một lần." });
+  });
+  app.get("/health", { config: { open: true } }, async () => ({ ok: true }));
+  app.post("/logout", async (request, reply) => {
+    await adminLogout(db, bearer(request)!);
+    return reply.code(204).send();
+  });
+  app.get("/me", async (request) => ({ name: request.admin!.name }));
+
+  app.get("/players", async (request): Promise<PlayerList> => {
+    const { q } = z.object({ q: z.string().max(40).default("") }).parse(request.query);
+    const wanted = plain(q);
+    const all = [...world.players.values()];
+    const players = all.filter((p) => plain(p.name).includes(wanted)).map((p) => rowOf(world, p))
+      .sort((a, b) => Number(b.online) - Number(a.online) || b.seenAt - a.seenAt).slice(0, MAX_ROWS);
+    return { total: all.length, online: all.filter(world.isOnline).length, players };
+  });
+
+  app.get("/players/:id", async (request): Promise<PlayerDetail> => {
+    const player = playerOf(world, request);
+    const camp = structuredClone(player.state);
+    settle(camp, Date.now(), world.isOnline(player), world.pace);
+    const gifts = await db.selectFrom("gifts").selectAll().where("player_id", "=", player.id).orderBy("at", "desc").limit(20).execute();
+    return {
+      ...rowOf(world, player), origin: player.origin, resources: camp.resources, minutes: camp.speedupMinutes,
+      soldiers: soldiersTotal(camp), people: camp.people, gifts: gifts.map(lineOf),
+    };
+  });
+
+  app.post("/players/:id/gifts", async (request): Promise<{ ok: true }> => {
+    await give(db, world, request.admin!, playerOf(world, request), GiftBody.parse(request.body));
+    return { ok: true };
+  });
+
+  app.get("/gifts", async (): Promise<GiftLine[]> =>
+    (await db.selectFrom("gifts").selectAll().orderBy("at", "desc").limit(200).execute()).map(lineOf));
+
+  return app;
+}
+
+/** Cộng quà, ghi nhật ký và báo cho người chơi trong một giao dịch: hoặc có đủ cả ba, hoặc không có gì. */
+function give(db: Db, world: World, admin: Admin, player: Player, { id, bag, minutes, note, reason }: GiftBody): Promise<void> {
+  return world.enqueue(player, async () => {
+    const before = await db.selectFrom("gifts").selectAll().where("id", "=", id).executeTakeFirst();
+    if (before) {
+      const same = before.player_id === player.id && before.minutes === minutes && RESOURCES.every((r) => before.bag[r] === bag[r]);
+      if (same) return;
+      throw new CommandError("Lần bấm trước đã tặng xong với số khác. Hãy tải lại trang và xem lịch sử tặng.");
+    }
+    const at = new Date();
+    const said = note || DEFAULT_NOTE;
+    await world.changeMany([player], ([draft]) => {
+      pay(draft!.camp, bag, 1);
+      draft!.camp.speedupMinutes += minutes;
+      draft!.reports.push({ id: randomUUID(), at: at.getTime(), ...player.camp, kind: "gift", bag, minutes, note: said });
+    }, {
+      write: async (tx) => {
+        await tx.insertInto("gifts").values({
+          id, admin_id: admin.id, admin_name: admin.name, player_id: player.id, player_name: player.name,
+          bag: JSON.stringify(bag), minutes, note: said, reason, at,
+        }).execute();
+      },
+    });
+  });
+}
+
+const bearer = (request: FastifyRequest) => request.headers.authorization?.replace(/^Bearer /, "");
+
+function playerOf(world: World, request: FastifyRequest): Player {
+  const player = world.players.get((request.params as { id: string }).id);
+  if (!player) throw new CommandError("Không tìm thấy người chơi này.");
+  return player;
+}
+
+/** Gõ không dấu vẫn tìm được tên có dấu. */
+const plain = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replaceAll("đ", "d").trim();
+
+function rowOf(world: World, player: Player): PlayerRow {
+  const online = world.isOnline(player);
+  const outside = [...player.units.values()].flatMap(({ army }) => (army ? [army.troops, army.wounded] : []));
+  return {
+    id: player.id, name: player.name, faction: player.faction, tag: world.alliances.of(player.id)?.tag ?? null,
+    level: mainLevel(player.state), power: campPower(player.state, outside), online, seenAt: online ? Date.now() : player.state.seenAt,
+  };
+}
+
+const lineOf = (row: Selectable<Database["gifts"]>): GiftLine => ({
+  id: row.id, at: row.at.getTime(), admin: row.admin_name, playerId: row.player_id, player: row.player_name,
+  bag: row.bag, minutes: row.minutes, note: row.note, reason: row.reason,
+});

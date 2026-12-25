@@ -2,7 +2,7 @@
 
 Game chiến thuật nhiều người chơi trên bản đồ lớn, chạy trên web và điện thoại với cùng một tài khoản.
 
-Bản hiện tại là **phần chơi được đầu tiên của mùa 1**: tạo nhân vật, dựng trại từ một túp lều theo nhiệm vụ tân thủ, hái lượm, luyện lính, quân ăn thức ăn, đánh thú trên bản đồ, lập liên minh, cắm cờ mở đất và trò chuyện. Ở vùng giữa đánh được quân và hạ được cờ của phe khác. Chưa có đánh trại của nhau, hải quân, hiệp ước và trang quản trị.
+Bản hiện tại là **phần chơi được đầu tiên của mùa 1**: tạo nhân vật, dựng trại từ một túp lều theo nhiệm vụ tân thủ, hái lượm, luyện lính, quân ăn thức ăn, đánh thú trên bản đồ, lập liên minh, cắm cờ mở đất và trò chuyện. Ở vùng giữa đánh được quân và hạ được cờ của phe khác. Chưa có đánh trại của nhau, hải quân, và hiệp ước.
 
 ## Chơi thử
 
@@ -12,6 +12,7 @@ Chỉ cần Docker. Một lệnh bật cả cơ sở dữ liệu, máy chủ và
 bash chay-game.sh        # tốc độ thật
 bash chay-game.sh 10     # xây, luyện, thu thập nhanh gấp 10 lần, đi đường nhanh gấp 2
 bash chay-game.sh tat    # tắt, giữ nguyên dữ liệu
+bash chay-game.sh quan-tri   # mở trang quản trị, game phải đang chạy
 ```
 
 Người không rành lập trình xem [hướng dẫn từng bước trên máy Mac](HUONG-DAN-MAC.md).
@@ -32,6 +33,17 @@ Mở http://localhost:8080. Lần chạy đầu tự tạo bảng trong cơ sở
 
 Khi sửa mã, chạy `npm run dev:server` và `npm run dev:client` ở hai cửa sổ, rồi mở địa chỉ mà Vite in ra.
 
+## Trang quản trị
+
+Tìm người chơi, tặng tài nguyên hoặc phút rút ngắn, xem nhật ký tặng. Trang viết bằng Next.js trong `admin`, không đụng thẳng vào cơ sở dữ liệu mà gọi cổng quản trị (8090) của máy chủ game, vì thế giới đang chạy nằm trong bộ nhớ của máy chủ đó.
+
+```sh
+npm run tao-quan-tri -- ten-quan-tri   # in mật khẩu và mã QR một lần; chạy lại là cấp mới
+npm run dev:admin                      # http://localhost:3000, máy chủ game phải đang chạy
+```
+
+Đăng nhập cần mật khẩu và mã 6 số từ ứng dụng xác thực. Phiên dài 12 giờ. Biến `GAME_ADMIN_URL` là địa chỉ cổng quản trị nếu hai bên chạy khác máy.
+
 ## Kiểm tra
 
 ```sh
@@ -50,6 +62,7 @@ Kiểm thử xóa sạch dữ liệu của cơ sở dữ liệu nó dùng, nên 
 | `shared` | Luật chung cho máy chủ và client. Mọi con số cân bằng nằm ở `shared/src/balance.ts`, của liên minh và chat ở `shared/src/alliance.ts` |
 | `server` | Máy chủ giữ toàn bộ trạng thái: tài khoản, địa hình, tìm đường, thế giới |
 | `client` | Giao diện React và bản đồ PixiJS |
+| `admin` | Trang quản trị Next.js |
 | `assets` | Bộ hình đã xuất, tạo bằng mã trong `art` |
 | `art` | Mã vẽ bộ hình, xem [hướng dẫn](art/README.md) |
 
@@ -62,4 +75,5 @@ Game đọc hình thẳng từ `assets`. Thêm gói hình khối vào `assets/qu
 - Ghi vào PostgreSQL trước, rồi mới đổi bộ nhớ và báo cho người chơi.
 - Mỗi lệnh có mã riêng, gửi lại bao nhiêu lần cũng chỉ tính một lần.
 - Tọa độ đã phát hành không bao giờ đổi. Mở rộng bản đồ là nối thêm vành đất ở mép ngoài.
+- Cổng quản trị 8090 chỉ dành cho máy chủ Next.js, không bao giờ mở ra ngoài. Trang quản trị cần HTTPS, tên miền riêng và chỉ cho địa chỉ mạng đã duyệt. Nginx phải gửi `X-Forwarded-Proto`.
 - Khi chạy thật, đặt sau nginx có HTTPS và không mở cổng PostgreSQL ra internet.
