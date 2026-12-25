@@ -59,6 +59,7 @@ export interface Database {
   server_settings: { key: string; value: JsonOf<unknown>; updated_at: Date };
   mines: { slot: number; x: number; y: number; points: number; opens_at: Date; touched_at: Date | null };
   sieges: { id: string; owner_id: string; alliance_id: string; body: JsonOf<StoredSiege> };
+  tributes: { id: string; player_id: string; alliance_id: string; takers: JsonOf<string[]>; paid: number; next_at: Date };
   ruins: { x: number; y: number; name: string; faction: Faction; by_name: string; at: Date };
   tunings: { id: number; admin_id: string | null; admin_name: string; note: string; body: JsonOf<Tuning>; at: Date };
   commands: { player_id: string; id: string; created_at: Generated<Date> };

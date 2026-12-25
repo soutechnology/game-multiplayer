@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import {
-  FACTION_NAME, POINTS, RESOURCES, RESOURCE_NAME, TRADE,
+  FACTION_NAME, POINTS, RESOURCES, RESOURCE_NAME, SURRENDER, TRADE,
   addBags, afterFee, canPay, mainLevel, tradeLimit, tradeValue, tripsToBag,
-  type Bag, type CampState, type PlayerInfo, type Resource, type TradeState, type TradeView, type Trader,
+  type Bag, type CampState, type PlayerInfo, type Resource, type TradeState, type TradeView, type Trader, type TributeView,
 } from "@game/shared";
 import { Confirm, listBag } from "./AlliancePanel.tsx";
 import { Cost, Icon, Sheet, Slider, duration, num, type Run } from "./common.tsx";
@@ -15,7 +15,7 @@ type Tab = "cho" | "dat" | "cua_toi";
 const TABS: Record<Tab, string> = { cho: "Chợ", dat: "Đặt đổi hàng", cua_toi: "Của tôi" };
 
 interface Props {
-  trade: TradeState; market: readonly TradeView[] | null; camp: CampState; player: PlayerInfo; now: number; pace: number;
+  trade: TradeState; tributes: readonly TributeView[]; market: readonly TradeView[] | null; camp: CampState; player: PlayerInfo; now: number; pace: number;
   /** Mở sẵn chỗ đặt hàng gửi cho người này. */
   to: string | undefined;
   run: Run; onVisit: () => void; onClose: () => void;
@@ -158,13 +158,25 @@ function OfferForm({ trade, camp, pace, to, run, onDone }: Props & { onDone: () 
 // ------------------------------------------------------------------ Của tôi
 
 function Mine(props: Props) {
-  const { trade, player, now, run, pace } = props;
+  const { trade, tributes, player, now, run, pace } = props;
   const [asked, own] = [trade.offers.filter((o) => o.from.id !== player.id), trade.offers.filter((o) => o.from.id === player.id)];
-  if (!trade.offers.length && !trade.pacts.length && !trade.incoming.length) return <p className="muted">Bạn chưa đổi hàng với ai.</p>;
+  if (!trade.offers.length && !trade.pacts.length && !trade.incoming.length && !tributes.length) return <p className="muted">Bạn chưa đổi hàng với ai.</p>;
   return (
     <>
       {asked.length > 0 && <div className="block"><h3>Gửi riêng cho bạn</h3>{asked.map((o) => <Offer key={o.id} {...props} offer={o} />)}</div>}
       {trade.pacts.length > 0 && <div className="block"><h3>Hiệp định đang chạy</h3>{trade.pacts.map((p) => <Pact key={p.id} pact={p} me={player.id} marked={trade.markUntil !== null} now={now} pace={pace} run={run} />)}</div>}
+      {tributes.length > 0 && (
+        <div className="block">
+          <h3>Hiệp định đầu hàng</h3>
+          {tributes.map((t) => (
+            <article key={t.id} className="deal">
+              <header><strong>{t.payer.id === player.id ? `Bạn nộp cống cho [${t.to.tag}] ${t.to.name}` : `${t.payer.name} nộp cống cho liên minh bạn`}</strong><small>đã nộp {t.paid}/{SURRENDER.days} ngày</small></header>
+              <p>Lần kế sau {duration((t.nextAt - now) / 1000)}. {t.payer.id === player.id ? `Mỗi lần tối đa ${SURRENDER.tributeTrips.toLocaleString("vi-VN")} chuyến, tự trừ ở trại.` : t.taking ? "Bạn có phần vì đã đánh trận đó." : "Chỉ những người đã đánh trận đó được chia."}</p>
+              <p className="muted">Hai bên không đánh nhau được trong {duration((t.until - now) / 1000)} nữa.</p>
+            </article>
+          ))}
+        </div>
+      )}
       {trade.incoming.length > 0 && (
         <div className="block">
           <h3>Hàng đang tới</h3>

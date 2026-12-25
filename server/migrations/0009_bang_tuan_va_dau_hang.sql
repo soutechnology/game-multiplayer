@@ -21,5 +21,16 @@ CREATE TABLE rank_winners (
   PRIMARY KEY (week, board, bracket, place)
 );
 
+-- Hiệp định đầu hàng của người được ở lại: mỗi ngày nộp cống cho những người đã đánh, hai bên không đánh nhau tới lúc hết hạn.
+CREATE TABLE tributes (
+  id uuid PRIMARY KEY,
+  player_id uuid NOT NULL REFERENCES players ON DELETE CASCADE,
+  alliance_id uuid NOT NULL REFERENCES alliances ON DELETE CASCADE,
+  takers jsonb NOT NULL,
+  paid integer NOT NULL DEFAULT 0,
+  next_at timestamptz NOT NULL
+);
+
 -- Down Migration
+DROP TABLE tributes;
 DROP TABLE rank_winners, rank_weeks;

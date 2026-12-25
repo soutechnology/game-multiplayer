@@ -4,7 +4,7 @@
 
 Ký hiệu: ✅ đã có trong game · 🟡 có một phần · 📝 mới là kế hoạch · ❓ chưa quyết. **[Đoán]** là con số ước đoán, chưa qua chơi thử. Bảng đầy đủ ở [Trạng thái](trang-thai.md).
 
-**Trong game hiện nay:** 10 quân chung đủ 5 bậc, khắc chế, địa hình, đánh bốn loài thú, đánh đạo quân, hạ cột cờ, vây, chiếm và hủy trại ở vùng giữa. 8 quân vùng và 3 thuyền mới có thiết kế. Tướng ra trận, Bàn Trận, hiệp định đầu hàng và thủy chiến chưa làm.
+**Trong game hiện nay:** 10 quân chung đủ 5 bậc, khắc chế, địa hình, đánh bốn loài thú, đánh đạo quân, hạ cột cờ, vây, chiếm và hủy trại ở vùng giữa. 8 quân vùng và 3 thuyền mới có thiết kế. Tướng ra trận, Bàn Trận và thủy chiến chưa làm.
 
 ## Tóm tắt
 
@@ -639,7 +639,7 @@ Hai giới hạn để không ai bị bỏ đói vô lý: kho luôn giữ riêng
 
 ## Chiếm đóng và hủy thành
 
-> 📝 Mới là kế hoạch.
+> ✅ Đã có trong game, kể cả đầu hàng. Xem thêm mục [Hiệp định](#hiệp-định).
 
 Thành thua cuộc bị xóa hẳn khỏi bản đồ, mọi công trình mất. Trước đó chủ thành luôn có ít nhất hai buổi tối để chống trả, gọi đồng minh hoặc đầu hàng.
 
@@ -720,7 +720,11 @@ Số lấy từ mục [Xây lại thành bị hủy](thien-nhien.md#xây-lại-t
 
 ## Hiệp định
 
-> 🟡 Đã có hiệp định giao thương giữa hai người: mỗi ngày tự đổi một lần theo giá đã chốt, cọc 1 chuyến, thiếu hàng thì có 6 giờ để gom. Ký được ngay vì game chưa chạy lịch mùa. Hàng tự đi và chưa bị cướp được. Các hiệp định khác mới là kế hoạch.
+> 🟡 Đã có hiệp định giao thương giữa hai người: mỗi ngày tự đổi một lần theo giá đã chốt, cọc 1 chuyến, thiếu hàng thì có 6 giờ để gom. Ký được ngay vì game chưa chạy lịch mùa. Hàng tự đi và chưa bị cướp được.
+>
+> Đã có hiệp định đầu hàng của một trại bị chiếm. Chủ trại xin trước Giờ Chiến, chủ liên minh hoặc phó bên chiếm trả lời. Mỗi cách chỉ bị từ chối một lần. Không trả lời tới hết Giờ Chiến thì coi như đồng ý, kể cả khi đã ra lệnh hủy. Cống chia đều cho những người đã đánh trận đó, chỉ lấy phần nằm ngoài Hố Trữ và phần bên kia còn nhận được trong ngày. Hiệp định do máy chủ giữ, không bên nào phá ngang được.
+>
+> Các hiệp định khác mới là kế hoạch.
 
 Mọi hiệp định do hệ thống giữ và thi hành, người chơi không phải tin lời hứa trong chat. Hai bên soạn điều khoản, xem trước hậu quả rồi cùng ký.
 

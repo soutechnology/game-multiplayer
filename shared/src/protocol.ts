@@ -7,7 +7,7 @@ import { isTroopKey, type CampState, type Troops } from "./camp.ts";
 import { FACTIONS, type Faction, type UnitKind } from "./constants.ts";
 import type { Tuning } from "./tuning.ts";
 import type { March } from "./geometry.ts";
-import { FACES, type Ring, type SiegeView } from "./war.ts";
+import { FACES, PLEAS, type Ring, type SiegeView, type TributeView } from "./war.ts";
 
 export const RegisterBody = z.object({
   name: z.string().trim().min(3, "Tên cần ít nhất 3 ký tự.").max(20, "Tên dài tối đa 20 ký tự.")
@@ -72,6 +72,9 @@ export const ClientMessage = z.discriminatedUnion("t", [
   /** Bên chiếm được trại: ra lệnh hủy hoặc bỏ lệnh hủy, và cho chủ trại rút về ngay. */
   z.object({ t: z.literal("siegeRaze"), id, siege: id, on: z.boolean() }),
   z.object({ t: z.literal("siegeRelease"), id, siege: id }),
+  /** Chủ trại bị chiếm xin đầu hàng, và bên chiếm trả lời. Không trả lời tới hết Giờ Chiến thì coi như đồng ý. */
+  z.object({ t: z.literal("siegePlea"), id, how: z.enum(PLEAS) }),
+  z.object({ t: z.literal("siegeAnswer"), id, siege: id, yes: z.boolean() }),
   /** Đổi hàng. days từ 2 trở lên là hiệp định, mỗi ngày đổi một lần. to: tên người nhận, bỏ trống là treo ở chợ. */
   z.object({ t: z.literal("tradeOffer"), id, give: bag, want: bag, days: z.number().int().min(1).max(TRADE.maxDays), to: z.string().trim().min(1).max(20).optional() }),
   z.object({ t: z.literal("tradeAccept"), id, trade: id }),
@@ -225,7 +228,7 @@ export type ServerMessage =
   /** Chuyện vừa xảy ra với liên minh, để hiện ngay. */
   | { t: "news"; news: AllyNews }
   /** Toàn bộ các cuộc vây có mặt mình hoặc liên minh mình. */
-  | { t: "sieges"; sieges: SiegeView[] }
+  | { t: "sieges"; sieges: SiegeView[]; tributes: TributeView[] }
   | { t: "flags"; show: FlagView[]; hide: string[] }
   /** Toàn bộ các dòng gần nhất khi mới vào hoặc vừa có thêm kênh. */
   | { t: "chat"; lines: ChatLine[] }

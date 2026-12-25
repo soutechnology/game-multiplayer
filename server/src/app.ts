@@ -186,7 +186,7 @@ function run(world: World, playerId: string, command: Command): Promise<void> {
     case "allyCreate": case "allyJoin": case "allyAnswer": case "allyLeave": case "allyKick": case "allyRank": case "allyOpen":
     case "allyGive": case "allyAid": case "allyStudy": case "flagBuild":
       return world.alliances.run(playerId, command);
-    case "siegeDeclare": case "siegeLeave": case "siegeRaze": case "siegeRelease":
+    case "siegeDeclare": case "siegeLeave": case "siegeRaze": case "siegeRelease": case "siegePlea": case "siegeAnswer":
       return world.sieges.run(playerId, command);
     case "tradeOffer": case "tradeAccept": case "tradeDrop": case "tradeEnd":
       return world.trades.run(playerId, command);

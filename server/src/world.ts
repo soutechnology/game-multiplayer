@@ -14,6 +14,7 @@ import { campToRow, rowToCamp, type Database, type Db } from "./db.ts";
 import { CommandError } from "./errors.ts";
 import { Ranks } from "./ranks.ts";
 import { Trades } from "./trades.ts";
+import { Treaties } from "./treaties.ts";
 import { findPath } from "./pathfind.ts";
 import { Settings } from "./settings.ts";
 import { Sieges, pickGuard } from "./sieges.ts";
@@ -118,6 +119,7 @@ export class World {
   readonly sieges: Sieges;
   readonly settings: Settings;
   readonly trades: Trades;
+  readonly treaties: Treaties;
   readonly ranks: Ranks;
   /** Việc đụng tới nhiều người chạy lần lượt ở đây, nên không bao giờ có hai việc khóa chéo nhau. */
   private council: Promise<unknown> = Promise.resolve();
@@ -145,6 +147,7 @@ export class World {
     this.openRings();
     settings.onChange(() => this.openRings());
     this.trades = new Trades(this);
+    this.treaties = new Treaties(this);
     this.ranks = new Ranks(this);
   }
 
@@ -230,6 +233,7 @@ export class World {
     world.sites.changedMines(Date.now());
     await world.chat.load();
     await world.trades.load();
+    await world.treaties.load();
     await world.ranks.load();
     return world;
   }
@@ -600,7 +604,8 @@ export class World {
 
   /** Chỗ duy nhất quyết định người này có được đánh người kia không: null là được, không thì là lý do. */
   refusal(player: Player, target: Player): string | null {
-    return player.faction === target.faction ? "Không đánh được người cùng phe." : null;
+    if (player.faction === target.faction) return "Không đánh được người cùng phe.";
+    return this.treaties.peace(player, target) ? "Hai bên đang có hiệp định đầu hàng, chưa đánh nhau được." : null;
   }
 
   private ownerOf(unitId: string): { player: Player; unit: Unit } | null {
@@ -1232,6 +1237,7 @@ export class World {
     }
     this.alliances.tick(now);
     this.trades.tick(now);
+    this.treaties.tick(now);
     if (!this.warring && this.hasWar()) {
       this.warring = true;
       this.inCouncil(() => this.warStep()).catch(logError).finally(() => { this.warring = false; });
@@ -1291,7 +1297,7 @@ export class World {
         camp.stats[viewer.device]++;
       });
       if (!viewer.isOpen()) return;
-      this.sessions.set(viewer, { viewer, player, view: null, sentCells: new Set(), seen: new Map(), flags: new Map(), sieges: "[]" });
+      this.sessions.set(viewer, { viewer, player, view: null, sentCells: new Set(), seen: new Map(), flags: new Map(), sieges: "[[],[]]" });
       const { id, name, faction, origin, leader, camp } = player;
       viewer.send({
         t: "welcome", now: Date.now(), pace: this.pace,
