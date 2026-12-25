@@ -59,12 +59,13 @@ Mọi chỗ cách tâm bản đồ dưới 470 ô là vùng giữa, trên bản 
 
 `GAME_PACE` rút ngắn cả các mốc giờ này, trừ thời gian của từng trận.
 
-Hai cấu hình riêng của từng máy chủ nằm trong bảng `server_settings`, chưa có dòng nào thì dùng mặc định. Đọc và ghi qua `world.settings`, sửa thẳng trong bảng thì phải khởi động lại máy chủ:
+Ba cấu hình riêng của từng máy chủ nằm trong bảng `server_settings`, chưa có dòng nào thì dùng mặc định. Đọc và ghi qua `world.settings`, sửa thẳng trong bảng thì phải khởi động lại máy chủ:
 
 | Khóa | Mặc định | Ý nghĩa |
 | --- | --- | --- |
 | `bao_ve_nguoi_moi` | `{"share": 0.5, "minDays": 3, "maxDays": null}` | Bảo vệ người mới bằng một nửa số ngày máy chủ đã mở lúc họ vào, ít nhất 3 ngày. Tự đi đánh người khác thì mất |
 | `ngay_mo_vung` | `{"bien_vien": 1, "day_can": 1, "ron_nuoc": 1}` | Từng vành mở vào ngày thứ mấy của máy chủ. Theo kịch bản mùa 1 là 15, 29, 50 |
+| `ngay_quan_vung` | `{"ngay": 1}` | Ngày thứ mấy của máy chủ thì bắt đầu học được quân vùng. Theo thiết kế là ngày 8 |
 
 ## Kiểm tra
 

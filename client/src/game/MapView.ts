@@ -300,14 +300,24 @@ export class MapView {
 
   private createSite(site: Site): SiteView {
     const root = new Container();
-    const name = site.kind === "node" ? `mo_${site.resource}` : site.kind === "ruin" ? `thanh_${site.faction}_1` : site.kind === "dock" ? "ben_1" : BEAST[site.beast].sprite;
+    const name = site.kind === "node" ? `mo_${site.resource}` : site.kind === "ruin" ? `thanh_${site.faction}_1` : site.kind === "dock" ? "" : BEAST[site.beast].sprite;
     const sprite = new Sprite(this.textures[name]);
     const big = site.kind === "node" && site.mine !== undefined;
     if (site.kind === "node" && site.mine?.sea) {
       sprite.visible = false;
       root.addChild(drawShoal());
     }
-    sprite.scale.set((big || site.kind === "dock" ? 104 : site.kind === "node" ? 62 : site.kind === "ruin" ? 84 : 68) / Math.max(sprite.width, 1));
+    if (site.kind === "dock") {
+      root.addChild(drawPier());
+      // Thuyền đậu ở bến không nằm trong tập hình của bản đồ, nên tải riêng.
+      void Assets.load<Texture>(`/svg/thuyen_khoet_${site.faction}.svg`).then((texture) => {
+        if (sprite.destroyed) return;
+        sprite.texture = texture;
+        sprite.anchor.set(0.5, 0.8);
+        sprite.scale.set(72 / texture.width);
+      }, () => {});
+    }
+    sprite.scale.set((big ? 104 : site.kind === "node" ? 62 : site.kind === "ruin" ? 84 : 68) / Math.max(sprite.width, 1));
     if (site.kind === "ruin") {
       // Phế tích: vẫn hình trại cũ, cháy đen và nghiêng.
       sprite.tint = 0x5a5550;
@@ -550,7 +560,16 @@ function labelOf(site: Site): string {
   return !mine ? String(site.level) : mine.opensAt ? `${name} ${site.level} · sắp mọc` : `${name} ${site.level} · ${mine.teams}/${mine.slots}`;
 }
 
-/** Bãi cá: đàn cá quẫy giữa những vòng sóng. */
+/** Cầu gỗ của Bến Thuyền, vẽ tạm cho tới khi có hình riêng. */
+function drawPier(): Graphics {
+  const g = new Graphics();
+  for (const x of [-44, -16, 14, 42]) g.roundRect(x - 3, -6, 6, 20, 2).fill(0x5d4128);
+  g.roundRect(-54, -14, 108, 20, 4).fill(0x8a6238);
+  for (let x = -52; x < 52; x += 13) g.roundRect(x, -13, 11, 16, 2).fill(0xb98a55);
+  return g;
+}
+
+/** Bãi cá: đàn cá quẫy giữa những vòng sóng, vẽ tạm cho tới khi có hình riêng. */
 function drawShoal(): Graphics {
   const g = new Graphics();
   for (const r of [40, 27, 14]) g.ellipse(0, 0, r, r * 0.5).stroke({ color: 0xffffff, width: 2, alpha: 0.25 + (40 - r) / 90 });

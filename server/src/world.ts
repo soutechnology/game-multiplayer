@@ -1475,6 +1475,7 @@ export class World {
         t: "welcome", now: Date.now(), pace: this.pace,
         player: { id, name, faction, origin, leader, camp },
         units: [...player.units.values()].map(ownUnit), camp: player.state, reports: player.reports, tuning: tuning(), rings: this.sites.ringOpensAt, regionalsAt: this.regionalsAt,
+        docks: this.terrain.docks.filter((d) => d.faction === faction).map(({ x, y }) => ({ x, y })),
       });
       this.sendDevices(player);
       this.alliances.greet(viewer);

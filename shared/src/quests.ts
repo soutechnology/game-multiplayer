@@ -69,7 +69,7 @@ export const CHAPTERS: readonly Chapter[] = [
   { name: "Trại lớn", trips: 3, quests: [
     build("trai_ky", 1, "Dựng Bãi Thuần Thú", "Đi bộ mãi thì chậm. Thuần được thú là có người cưỡi."),
     build("nha_chinh", 9, "Nâng Lều Thủ Lĩnh lên cấp 9", "Cấp 9 cho bạn đạo quân thứ ba."),
-    build("dai_tuong", 1, "Dựng Đá Khắc Tên", "Người giỏi cần chỗ để lại tên mình. Đây là nơi sau này rèn tướng."),
+    build("dai_tuong", 1, "Dựng Đá Khắc Tên", "Người giỏi cần chỗ để lại tên mình. Đây là nơi chiêu mộ và rèn tướng."),
     build("nha_chinh", 10, "Nâng Lều Thủ Lĩnh lên cấp 10", "Trại đã thành một nơi đông đúc."),
     build("mo_quang", 1, "Dựng Hố Đá Lửa", "Vũ khí bậc 3 cần đá lửa để gắn cán."),
   ] },

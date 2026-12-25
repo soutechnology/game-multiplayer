@@ -48,7 +48,7 @@ function Connected({ client, token, onSignedOut }: { client: GameClient; token: 
 }
 
 function Playing({ client, player, onLeave }: { client: GameClient; player: PlayerInfo; onLeave: () => void }) {
-  const { status, units, devices, reports, pace, camp: saved, ally, allies, flags, news, chat, groups, blocked, sieges, trade, market, ranks, rings, regionalsAt } = useSyncExternalStore(client.subscribe, client.getSnapshot);
+  const { status, units, devices, reports, pace, camp: saved, ally, allies, flags, news, chat, groups, blocked, sieges, trade, market, ranks, rings, regionalsAt, docks } = useSyncExternalStore(client.subscribe, client.getSnapshot);
   const now = useNow(client);
   // Tính lại mỗi giây và ngay khi máy chủ gửi trạng thái mới.
   const camp = useMemo(() => client.campNow()!, [client, saved, now]);
@@ -179,8 +179,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
     opensAt: regionalsAt, seaOpensAt: rings.bien_vien,
     flags: [...flags.values()].filter((f) => f.ally.id === ally?.id && (f.state === "live" || f.state === "burning")).map((f) => regionAt(f.x, f.y)),
   }), [regionalsAt, rings, flags, ally]);
-  const docks = [...client.sites.values()].filter((s) => s.kind === "dock" && s.faction === player.faction);
-  const dockNear = (x: number, y: number) => docks.sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0] ?? null;
+  const dockNear = (x: number, y: number) => docks.toSorted((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0] ?? null;
   const site = target?.siteId ? client.sites.get(target.siteId) ?? null : null;
   const alarms = activeAlarms([...news, ...(ally?.news ?? [])], flags, now).filter((a) => !hidden.includes(a.id));
   const lastLine = chat.at(-1);
@@ -238,7 +237,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
 
       {!placing && <nav className="side" aria-label="Tướng, thuyền, buôn bán và xếp hạng">
         <button onClick={() => setPanel({ kind: "leaders" })}><Icon name="kinh_nghiem" size={28} />Tướng</button>
-        <button onClick={() => setPanel({ kind: "dock" })}><img className="icon" src="/svg/ben_1.svg" alt="" width={28} height={28} />Bến</button>
+        <button onClick={() => setPanel({ kind: "dock" })}><img className="icon" src={`/svg/thuyen_khoet_${player.faction}.svg`} alt="" width={28} height={28} />Bến</button>
         <button onClick={() => setPanel({ kind: "ranks" })}><Icon name="diem_trieu" size={28} />Bảng đua</button>
         <button onClick={() => setPanel({ kind: "trade" })}><Icon name="giao_thuong" size={28} />Chợ{tradeCalls(trade, player.id) && <i className="dot" />}</button>
       </nav>}
@@ -291,7 +290,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
         <BuildingPanel key={panel.building} building={panel.building} camp={camp} origin={player.origin} now={now} pace={pace} run={run} onOpen={(building) => setPanel({ kind: "building", building })} onPlace={place} onLeaders={() => setPanel({ kind: "leaders" })} onClose={closePanel} />
       )}
       {panel?.kind === "leaders" && <LeadersPanel camp={camp} busy={leading} now={now} run={run} onBuild={() => setPanel({ kind: "building", building: "dai_tuong" })} onClose={closePanel} />}
-      {panel?.kind === "dock" && <DockPanel camp={camp} now={now} pace={pace} run={run} onShow={() => { const dock = dockNear(player.camp.x, player.camp.y); if (dock) lookAt(dock.x, dock.y); }} onClose={closePanel} />}
+      {panel?.kind === "dock" && <DockPanel camp={camp} faction={player.faction} now={now} pace={pace} run={run} onShow={() => { const dock = dockNear(player.camp.x, player.camp.y); if (!dock) return; showOnMap(dock.x, dock.y); setTarget({ ...dock, siteId: `${dock.x},${dock.y}` }); }} onClose={closePanel} />}
       {panel?.kind === "buildMenu" && <BuildMenu camp={camp} onOpen={(building) => setPanel({ kind: "building", building })} onPlace={place} onClose={closePanel} />}
       {panel?.kind === "dispatch" && (
         <DispatchPanel
@@ -444,7 +443,7 @@ function TargetCard({ target, site, flag, client, camp, units, ally, player, now
     const own = site.faction === player.faction;
     return (
       <div className="target">
-        <header><img src="/svg/ben_1.svg" alt="" /><h2>{site.name}</h2><small>{site.x}, {site.y}</small><button className="close" onClick={onClose} aria-label="Đóng">✕</button></header>
+        <header><img src={`/svg/thuyen_khoet_${site.faction}.svg`} alt="" /><h2>{site.name}</h2><small>{site.x}, {site.y}</small><button className="close" onClick={onClose} aria-label="Đóng">✕</button></header>
         <p>Bến Thuyền chung của phe {FACTION_NAME[site.faction]}. {own ? `Bạn đang có ${num(SHIPS.reduce((n, s) => n + [1, 2, 3, 4, 5].reduce((m, t) => m + (camp.troops[`${s}:${t}`] ?? 0), 0), 0))} thủy thủ ở bến.` : "Chỉ người phe đó đóng thuyền ở đây được."}</p>
         {own && <button className="primary" onClick={onDock}>Đóng thuyền</button>}
         {go ?? <button onClick={() => onDispatch({ title: null })}>Đưa quân tới đóng ở đây</button>}

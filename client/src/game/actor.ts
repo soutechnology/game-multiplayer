@@ -165,9 +165,9 @@ export class Actor extends Container {
     const [side, flip] = FRAME_DIRECTIONS[this.direction]!;
     const flinch = Math.max(0, 1 - sinceHit / 0.35);
     const { code } = this.look;
-    // Tướng đứng trước quân, phía sẽ đối mặt với địch. Hình tướng chưa có hoạt cảnh nên nhún nhẹ theo nhịp bước.
+    // Khi đi, tướng đứng trước quân. Khi đánh thì lùi ra phía ngoài, để tướng hai bên không che nhau. Hình tướng chưa có hoạt cảnh nên nhún nhẹ theo nhịp bước.
     const ahead = this.direction >= 3 && this.direction <= 5 ? -1 : 1;
-    this.chief.position.set((isShip(code as Troop) ? 4 : 40) * ahead, (isShip(code as Troop) ? 6 : 18) - (this.action === "dung" ? 0 : Math.abs(Math.sin(seconds * 7)) * 4));
+    this.chief.position.set((this.bar.visible ? -46 : isShip(code as Troop) ? 4 : 40) * ahead, (isShip(code as Troop) ? 6 : 18) - (this.action === "dung" ? 0 : Math.abs(Math.sin(seconds * 7)) * 4));
     this.chief.scale.x = Math.abs(this.chief.scale.y) * ahead;
     this.members.forEach((m, i) => {
       const up = this.strength * this.members.length > i;

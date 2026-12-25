@@ -26,6 +26,9 @@
 | Giao thương | Chợ đổi hàng, gửi lời đề nghị riêng, hiệp định giao thương 2 đến 7 ngày có đặt cọc và Dấu Bội Ước |
 | Bảng đua | Top lực chiến người chơi và liên minh, lọc theo phe |
 | Dời trại | Về đất liên minh trong vùng nhà |
+| Quân vùng | 8 loại, học ở trại cấp 8 khi trại ở đủ 3 ngày trong vùng hoặc liên minh có cờ ở đó; đặc sản 21 vùng; mỗi loại một tài riêng và mạnh hơn trên đất của mình |
+| Hải quân | Biển Sâu và 5 con lạch, 10 Bến Thuyền, 3 loại thuyền, thủy chiến, đánh cá, chở quân và đổ bộ, Bè Lao ném lao vào bờ |
+| Tướng | 11 tướng dẫn quân, có chủ tướng và phó tướng, lệnh tướng theo nhịp đặt trước, 4 kỹ năng, cấp tướng, mảnh từ đánh thú, bị thương và bị bắt |
 | Trang quản trị | Đăng nhập hai lớp, tìm người chơi, tặng quà, nhật ký tặng |
 | Chơi thử | Một lệnh Docker, chỉnh được tốc độ nhanh gấp nhiều lần |
 
@@ -36,11 +39,10 @@
 | Lịch mùa 10 tuần, năm chương truyện, 5 trùm, 12 sự kiện, Điểm Triều | [Kịch bản mùa 1](kich-ban-mua-1.md) |
 | Cửa ải, Tháp Triều, Đường Cổ | [Bản đồ](ban-do.md) |
 | Bản đồ lớn thêm theo số người, sự kiện “vùng đất mới” | [Bản đồ](ban-do.md#vùng-đất-mới-bản-đồ-lớn-theo-số-người-chơi) |
-| Biển, 3 loại thuyền, thủy chiến | [Bản đồ](ban-do.md#biển-bến-thuyền-và-đánh-nhau-trên-nước) |
+| Biển thay đổi theo lịch, Đỉnh Tháp, Xác Thuyền Cổ, bão, đua thuyền, Biển Ngoài | [Bản đồ](ban-do.md#biển-bến-thuyền-và-đánh-nhau-trên-nước) |
 | Thiên tai, bệnh tật, đàn thú di cư, Sức Đất, trần thiệt hại mỗi tuần | [Thiên nhiên](thien-nhien.md) |
-| 8 quân vùng và đặc sản | [Binh chủng](binh-chung-chien-tranh.md#quân-riêng-từng-vùng-và-hải-quân) |
 | Hiệp định đầu hàng, cướp đoàn hàng | [Binh chủng](binh-chung-chien-tranh.md#chiếm-đóng-và-hủy-thành) |
-| Tướng ra trận, mảnh tướng, kỹ năng | [Binh chủng](binh-chung-chien-tranh.md#tướng), [Cày cuốc](cay-cuoc.md#tướng) |
+| Bấm lệnh tướng bằng tay giữa trận, mảnh tướng từ nhiệm vụ ngày, tuần, trùm và truyện; đổi tướng chính lấy lại mảnh | [Binh chủng](binh-chung-chien-tranh.md#tướng), [Cày cuốc](cay-cuoc.md#tướng) |
 | Đào kho báu, Trại Con, nhiệm vụ ngày và tuần, các bảng đua tuần và danh hiệu | [Cày cuốc](cay-cuoc.md) |
 | Ô chỉnh bảo vệ người mới và ngày mở vùng trong trang quản trị | [Tân thủ](tan-thu.md#bảo-vệ-người-mới) |
 | Chỉnh chỉ số quân, lên lịch sự kiện, mở đất mới trong trang quản trị | [Trang quản trị](quan-tri.md) |
@@ -51,7 +53,6 @@
 
 - Mùa Thu: chưa có khí hậu từng vùng, kiểu nhà, thiên tai. Ba quân mùa Thu mới có tên.
 - Từ mùa 5 trở đi: mới có hướng và tên quân tạm.
-- Chỉ số chiến đấu của ba loại thuyền.
 - Tên năm vùng đất mới đợt 4.
 - Hệ thống rèn đồ và “vật liệu rèn”.
 - Các câu hỏi chờ chủ dự án nằm ở [Quyết định](quyet-dinh.md#còn-chờ-chốt).
@@ -64,6 +65,9 @@ Khi làm tiếp thì sửa game theo thiết kế, trừ dòng ghi khác.
 | --- | --- | --- |
 | Mở vùng giữa | Ngày 15, 29, 50 | Vào được ngay từ đầu để chơi thử, đổi được bằng cấu hình `ngay_mo_vung` |
 | Trần nhận viện trợ | 2 chuyến mỗi ngày, phí 20%, nhà cấp 10 và đủ 14 ngày mới gửi được | 1 chuyến mỗi ngày, phí 5%, không có điều kiện gửi. **Cần chọn một bộ số** |
+| Quân vùng | Học từ ngày 8 | Học được ngay để chơi thử, đổi được bằng cấu hình `ngay_quan_vung` |
+| Mảnh tướng | Từ nhiệm vụ ngày, tuần, trùm, truyện | Trận thắng thú đầu tiên mỗi ngày cho 6 mảnh sử thi và 3 mảnh huyền thoại, tạm thay các nguồn chưa có |
+| Mặt biển | Rộng rồi rút dần theo lịch | Biển Sâu và 5 con lạch cố định từ đầu |
 | Dời trại | Mất 2 giờ đường, tới được cả biên viễn và đáy cạn | Tới ngay, chỉ trong đất liên minh ở vùng nhà |
 | Khóa phe đông | Hơn phe ít nhất quá 5% | Hơn quá 5% hoặc quá 10 người, lấy số lớn hơn |
 | Nhiệm vụ tân thủ | Chuỗi bảy ngày | 4 chương, vì tướng, trùm và sự kiện chưa có |

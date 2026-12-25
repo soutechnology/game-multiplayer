@@ -62,6 +62,7 @@ describe("thuyền", () => {
     await device.until(() => device.camp.troops["thuyen_khoet:1"] === 40);
     const { terrain, seed, radius } = await terrainNow();
     const docks = terrain.docks.filter((d) => d.faction === "hai_dang");
+    expect(device.all("welcome")[0]!.docks).toEqual(docks.map(({ x, y }) => ({ x, y })));
     const near = (x: number, y: number) => Math.min(...docks.map((d) => Math.hypot(d.x - x, d.y - y)));
     const [fish] = new Sites(terrain, seed, radius, 1).near(0, 0, 460).filter((s) => s.mine?.sea && ringAt(s.x, s.y) === "bien_vien").sort((a, b) => near(a.x, a.y) - near(b.x, b.y));
     expect(await device.command({ t: "dispatch", troops: { "thuyen_khoet:1": 40, "vach_da:1": 5 }, x: fish!.x, y: fish!.y })).toMatch(/hai đạo riêng/);

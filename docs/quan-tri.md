@@ -14,13 +14,14 @@ Ký hiệu: ✅ đã có trong game · 🟡 có một phần · 📝 mới là k
 | Tìm người chơi | Theo tên, xem đang chơi hay không, cấp trại, lực chiến |
 | Xem một người chơi | Tài nguyên, phút rút ngắn, số lính, số dân và quà đã nhận |
 | Tặng quà | Thức ăn, gỗ, đá, đá lửa và phút rút ngắn, kèm lời nhắn. Phải ghi lý do |
+| Chỉ số trận | Sửa chỉ số quân chung, quân vùng, thuyền, thú, sức và số nhịp của lệnh từng tướng, rồi đánh thử trước khi áp dụng |
 | Nhật ký tặng | Ai tặng, cho ai, bao nhiêu, vì sao, lúc nào |
 
 - Mỗi lần tặng tối đa 10 triệu mỗi loại tài nguyên và 100.000 phút rút ngắn, để gõ nhầm số không làm hỏng máy chủ.
 - Bấm hai lần hay mất mạng giữa chừng cũng chỉ cộng một lần.
 - Quà dùng để tặng người chơi được chọn, ví dụ người giới thiệu game. Không bao giờ bán.
 - Mở trang bằng `bash chay-game.sh quan-tri`, xem [README](../README.md#trang-quản-trị).
-- Chưa có: phân quyền, người thứ hai duyệt, thu hồi quà và mọi mục ở bảng dưới ngoài phần tặng quà.
+- Chưa có: phân quyền, người thứ hai duyệt, thu hồi quà và mọi mục ở bảng dưới ngoài phần tặng quà và chỉ số trận.
 
 ## Thiết kế đầy đủ
 

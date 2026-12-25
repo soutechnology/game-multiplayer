@@ -274,6 +274,8 @@ button.sure { background: #a3271c; border-color: #a3271c; color: #fff; }
   .arrange-hint { top: calc(188px + env(safe-area-inset-top)); }
   .sheet-back { place-items: end center; padding: 40px 0 0; }
   .sheet { border-radius: 16px 16px 0 0; padding-bottom: env(safe-area-inset-bottom); }
+  .side { top: 34%; gap: 6px; right: calc(6px + env(safe-area-inset-right)); }
+  .side button { min-width: 58px; min-height: 48px; padding: 4px 2px; font-size: 11px; } .side .icon { width: 24px; height: 24px; }
   .leaders { grid-template-columns: repeat(3, 1fr); }
   .tag > span { display: none; } .tag { padding-right: 3px; }
 }
