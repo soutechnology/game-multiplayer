@@ -2,7 +2,7 @@
 
 [Về mục lục](README.md)
 
-Đối chiếu với mã của bản 0.19.0, ngày 25/12/2026. Mọi con số trong game vẫn là ước đoán, chưa chỉnh theo người chơi thật.
+Đối chiếu với mã của bản 0.20.0, ngày 25/12/2026. Mọi con số trong game vẫn là ước đoán, chưa chỉnh theo người chơi thật.
 
 ## ✅ Đã có trong game
 
@@ -37,6 +37,7 @@
 | Ít chạm hơn | Giao việc cho đạo tự hái hoặc tự săn ở vùng nhà, trinh sát tự bay tới phần mây gần nhất |
 | Biển rút | Đáy cạn và Rốn Nước nằm dưới nước tới ngày mở, báo trước 24 giờ rồi đất lộ ra; Biển Sâu và 5 lạch không bao giờ cạn |
 | Trang quản trị | Đăng nhập hai lớp, tìm người chơi, tặng quà, nhật ký tặng, chỉnh chỉ số trận, bảo vệ người mới, ngày mở vùng, viện trợ, điểm nghề và giá Bậc Trại, lịch và mức độ thiên tai, gọi thử một đợt |
+| Hình và tiếng | Trại, bản đồ, quân, thú và tướng dựng 3D trong Blender theo phong cách đêm lửa trại, có bóng đổ, lửa bập bùng, cờ bay và người đi lại, xem [Hình ảnh](hinh-anh.md) |
 | Chơi thử | Một lệnh Docker, chỉnh được tốc độ nhanh gấp nhiều lần |
 
 ## 📝 Mới là kế hoạch

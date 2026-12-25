@@ -1,4 +1,4 @@
-Vùng nào cũng dư thứ này và thiếu thứ kia, nên đổi hàng với phe khác thường có lợi cho cả hai. Mở nút **Chợ**, cần Bậc Trại 4.
+Vùng nào cũng dư thứ này và thiếu thứ kia, nên đổi hàng với phe khác thường có lợi cho cả hai. Bấm **Thêm** rồi chọn **Chợ**, cần Bậc Trại 4.
 
 | Luật | Con số |
 | --- | --- |
