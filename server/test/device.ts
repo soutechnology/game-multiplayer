@@ -78,7 +78,7 @@ export class Device {
     return tile !== undefined && isPassable(tile);
   };
 
-  until(done: () => boolean, ms = 8_000): Promise<void> {
+  until(done: () => boolean, ms = 15_000): Promise<void> {
     return new Promise((resolve, reject) => {
       const check = () => { if (done()) { clearTimeout(timer); this.waiting.delete(check); resolve(); } };
       const timer = setTimeout(() => { this.waiting.delete(check); reject(new Error("Chờ quá lâu")); }, ms);

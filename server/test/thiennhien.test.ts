@@ -38,8 +38,8 @@ describe("thiên tai", () => {
     expect(blow.buildings).toHaveLength(3);
     await device.until(() => reports(device, "aftermath").length === 1);
     expect(reports(device, "aftermath")[0]!.after).toMatchObject({ minutes: 15, boon: "go", illness: null });
-    const { rows } = await sql.query("select a.name, body->>'kind' as kind from reports r join accounts a on a.id = r.player_id where body->>'kind' in ('strike', 'aftermath') order by 1, 2");
-    expect(rows).toHaveLength(4);
+    // Người vắng mặt được ghi sau, nên có thể còn thiếu lúc người đang chơi vừa nhận tin.
+    await expect.poll(async () => (await sql.query("select a.name, body->>'kind' as kind from reports r join accounts a on a.id = r.player_id where body->>'kind' in ('strike', 'aftermath') order by 1, 2")).rows, { timeout: 15_000 }).toHaveLength(4);
   });
 
   it("đã phòng thì nhẹ hơn, sửa nhà và chữa bệnh chạy đúng", async () => {

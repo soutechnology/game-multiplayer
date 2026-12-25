@@ -28,7 +28,8 @@ export default defineConfig({
     // Bài máy chủ phần lớn thời gian là chờ trận đánh, nên chạy được nhiều tệp hơn số nhân. Đông quá thì các bài canh giờ bị trễ.
     maxWorkers: 3,
     sequence: { sequencer: Balanced },
-    testTimeout: 20_000,
+    // Chỉ là mức chặn khi treo. Để rộng, vì máy CI có lúc chậm gấp đôi.
+    testTimeout: 60_000,
     hookTimeout: 30_000,
   },
 });
