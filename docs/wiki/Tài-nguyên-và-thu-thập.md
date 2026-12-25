@@ -1,0 +1,53 @@
+Có bốn loại tài nguyên. Game quy đổi ra **điểm** để so giá trị.
+
+| Tài nguyên | Một đơn vị bằng | Dùng nhiều để |
+| --- | --- | --- |
+| Thức ăn | 1 điểm | Nuôi dân và lính, luyện, xây |
+| Gỗ | 1 điểm | Luyện, xây |
+| Đá | 1,5 điểm | Bậc Trại từ 7 trở lên, nới nhà, cắm cờ |
+| Đá lửa | 2 điểm | Luyện lính bậc 3 trở lên |
+
+**Một chuyến** là lượng một đạo đầy mang về, lớn dần theo Bậc Trại. Nhiều khoản thưởng và giá trong game tính bằng chuyến, nên luôn vừa cỡ trại của bạn. Bảng số nằm ở [Nghề và Bậc Trại](Ngh%E1%BB%81-v%C3%A0-B%E1%BA%ADc-Tr%E1%BA%A1i).
+
+## Ba nguồn tài nguyên
+
+1. **Bãi sản xuất trong trại** ra đều mỗi giờ. Vắng mặt quá 48 giờ thì bãi ngừng.
+2. **Cho quân đi lấy** ở các bãi trên bản đồ. Đây là nguồn lớn nhất.
+3. **Đánh thú**, xem [Đánh thú](%C4%90%C3%A1nh-th%C3%BA).
+
+## Đi lấy tài nguyên
+
+Phần nhận được giảm dần theo số vòng đi trong ngày, làm mới lúc 5 giờ sáng. Một vòng là mọi đạo cùng đi một lượt.
+
+| Vòng trong ngày | Nhận được |
+| --- | --- |
+| 1 đến 3 | 100% |
+| 4 đến 6 | 60% |
+| Từ 7 | 20% |
+
+Thời gian nhặt một chuyến đầy, chưa tính đi đường:
+
+| Bậc Trại | Thời gian |
+| --- | --- |
+| 0 đến 9 | 10 phút |
+| 10 đến 19 | 20 phút |
+| 20 đến 32 | 40 phút |
+| 33 đến 47 | 60 phút |
+| Từ 48 | 90 phút |
+
+- **Giao việc cả ngày:** đạo tự đi hết chuyến này tới chuyến khác cho đủ ba vòng rồi về nghỉ. Chỉ dùng được ở vùng nhà của phe mình.
+- **Bãi cạn** thì biến mất, 1 đến 3 giờ sau một bãi cùng loại mọc ở chỗ khác trong cùng vùng. Bãi lấy dở mà 24 giờ không ai tới cũng dời đi.
+- **Bãi thức ăn bị hái quá 80%** thì mọc lại chậm gấp 3 lần.
+- **Vùng đang thiếu lương** thì hái được ít thức ăn hơn. Xem [Đói dịch và cướp](%C4%90%C3%B3i-d%E1%BB%8Bch-v%C3%A0-c%C6%B0%E1%BB%9Bp).
+
+| Cấp bãi | Trữ lượng, tính bằng điểm |
+| --- | --- |
+| 1 | 3.000 |
+| 2 | 8.000 |
+| 3 | 20.000 |
+| 4 | 45.000 |
+| 5 | 90.000 |
+
+## Hố Trữ giữ của
+
+Hố Trữ giữ tối đa 2 chuyến mỗi loại ở cỡ lớn, cỡ vừa 75% và cỡ nhỏ 50% của số đó. Phần được giữ không bị cướp và không bị thiên tai làm hỏng. Dù chưa có hố, trại vẫn luôn giữ được thức ăn đủ dùng 12 giờ.

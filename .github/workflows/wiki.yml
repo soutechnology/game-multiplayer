@@ -1,0 +1,40 @@
+name: Đăng wiki
+
+# Wiki trên GitHub là bản sao của docs/wiki. Sửa trang ở docs/wiki, đừng sửa thẳng trên wiki, vì lần đăng sau sẽ ghi đè.
+# Không thêm pull_request: chỉ bản đã gộp vào main mới được lên wiki.
+on:
+  push:
+    branches: [main]
+    paths: ["docs/wiki/**", ".github/workflows/wiki.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: dang-wiki
+
+jobs:
+  dang:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ github.repository }}.wiki
+          path: wiki
+      - run: |
+          git -C wiki rm -rq .
+          cp docs/wiki/*.md wiki/
+          cd wiki
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Wiki đã đúng bản mới nhất."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Cập nhật theo ${GITHUB_SHA::7}"
+          git push
