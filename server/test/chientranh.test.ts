@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
 import { MINE, RING, SURRENDER, ringAt, type SiegeView, type Site } from "@game/shared";
 import { Sites } from "../src/sites.ts";
+import { Terrain } from "../src/terrain.ts";
 import { Device, clearFog, crowd, login, openGround, reboot, register, sql, terrainNow } from "./device.ts";
 
 const idOf = (d: Device) => d.all("welcome")[0]!.player.id;
@@ -96,6 +97,15 @@ describe("mỏ lớn", () => {
         if (spot) expect(ringAt(...spot), `${ring} ${spot}`).toBe(ring);
       }
     } finally { random.mockRestore(); }
+  });
+
+  it("mỏ rải lúc mở thế giới đều nằm đúng vành của nó", () => {
+    for (const seed of [1, 4, 11]) {
+      const terrain = new Terrain([{ id: 0, seed, innerRadius: 0, outerRadius: 680 }]);
+      const mines = new Sites(terrain, seed, 680, 1).near(0, 0, 480).filter((s) => s.mine && !s.mine.sea);
+      expect(mines.length).toBeGreaterThan(6_000);
+      expect(mines.filter((s) => ringAt(s.x, s.y) !== s.mine!.ring).map((s) => s.id), `${seed}`).toEqual([]);
+    }
   });
 
   it("vành chưa tới ngày mở thì không thấy mỏ, không đưa quân vào được", async () => {

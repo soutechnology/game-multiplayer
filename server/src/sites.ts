@@ -109,7 +109,7 @@ export class Sites {
           for (let attempt = 0; attempt < 12; attempt++) {
             const [x, y] = this.spotIn(ring, region, hash(slot, attempt, this.seed + 201), hash(slot, attempt, this.seed + 202));
             const spot = `${Math.floor(x / 4)},${Math.floor(y / 4)}`;
-            if (spaced.has(spot) || !roomy(this.terrain, x, y)) continue;
+            if (ringAt(x, y) !== ring || spaced.has(spot) || !roomy(this.terrain, x, y)) continue;
             spaced.add(spot);
             this.addMine({ slot, ring, region, opensAt: 0, touchedAt: null, told: "hidden" }, x, y);
             break;
@@ -152,7 +152,7 @@ export class Sites {
   /** Chỗ này còn đặt được mỏ loại này không: mỏ trên cạn cần đất, bãi cá cần nước. */
   private suits = (mine: MineState, x: number, y: number) => (mine.sea ? this.openSea(x, y) : roomy(this.terrain, x, y));
 
-  /** Đổi hai số ngẫu nhiên thành một ô trong một vùng của vành. */
+  /** Đổi hai số ngẫu nhiên thành một ô trong một vùng của vành. Làm tròn xuống ô có thể đẩy chỗ sát mép sang vành kế bên, nên nơi gọi phải xét lại vành. */
   private spotIn(ring: Ring, region: number, u: number, v: number): [number, number] {
     const { outer, regions } = RING[ring];
     const inner = RING[RINGS[RINGS.indexOf(ring) + 1]!]?.outer ?? 0;
@@ -218,7 +218,7 @@ export class Sites {
     let spare: [number, number] | null = null;
     for (let attempt = 0; attempt < 200; attempt++) {
       const [x, y] = mine.sea ? this.seaSpot(ring, region, Math.random(), Math.random()) : this.spotIn(ring, region, Math.random(), Math.random());
-      // Làm tròn xuống ô có thể đẩy chỗ sát mép sang vành kế bên. Bãi cá nằm theo biển nên không xét.
+      // Bãi cá nằm theo biển nên không xét vành.
       if (!mine.sea && ringAt(x, y) !== ring) continue;
       if (!this.suits(mine, x, y) || this.near(x, y, 4).length || !ok(x, y)) continue;
       if (better(x, y)) return [x, y];
