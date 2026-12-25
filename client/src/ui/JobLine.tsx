@@ -1,4 +1,4 @@
-import type { CampState, Job } from "@game/shared";
+import { canFinishFree, type CampState, type Job } from "@game/shared";
 import { Progress, duration, type Run } from "./common.tsx";
 
 /** Một việc đang chạy, kèm nút rút ngắn cày được từ nhiệm vụ và săn thú. */
@@ -12,7 +12,9 @@ export function JobLine({ job, title, camp, now, run }: { job: Job; title: strin
       <div className="job-head"><strong>{title}</strong><span>{waiting ? "Đang chờ" : `Còn ${duration(left)}`}</span></div>
       <Progress share={waiting ? 0 : 1 - (job.endAt - now) / (job.endAt - job.startAt)} />
       <div className="row">
-        {!waiting && (
+        {canFinishFree(camp, job, now) ? (
+          <button className="primary" onClick={() => run({ t: "finish", jobId: job.id })}>Xong ngay, miễn phí</button>
+        ) : !waiting && (
           <button disabled={minutes < 1} onClick={() => run({ t: "speedup", jobId: job.id, minutes })}>
             {minutes < 1 ? "Hết phút rút ngắn" : `Rút ngắn ${minutes} phút`}
           </button>

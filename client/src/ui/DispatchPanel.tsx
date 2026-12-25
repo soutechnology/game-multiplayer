@@ -1,6 +1,6 @@
 import { useState } from "react";
 import {
-  BATTLE, BEAST, BRANCH, GATHER, GROUND_NAME, GROUND_OF, POINTS, RESOURCE_NAME, STAMINA,
+  BATTLE, BEAST, BRANCH, GATHER, tripMinutes, GROUND_NAME, GROUND_OF, POINTS, RESOURCE_NAME, STAMINA,
   beastTroops, carryPoints, countTroops, fight, gatherBonus, groundFactor, homeFaction, isHungry, levelRow, mainLevel, marchPace, parseTroop, UNIT_STATS,
   type CampState, type PlayerInfo, type Site, type Troops,
 } from "@game/shared";
@@ -56,7 +56,7 @@ export function DispatchPanel({ camp, player, x, y, site, tile, pace, run, onClo
     const day = Math.floor((camp.at + (7 - GATHER.resetHourVietnam) * 3_600_000) / 86_400_000);
     const round = Math.floor((camp.gather.day === day ? camp.gather.count : 0) / armies) + 1;
     const share = GATHER.rounds.find(([last]) => round <= last)![1];
-    haul = { amount: (points * share * gatherBonus(camp, player.origin, homeFaction(x, y), site.resource)) / POINTS[site.resource], seconds: ((points / trip) * GATHER.hours * 3_600) / pace };
+    haul = { amount: (points * share * gatherBonus(camp, player.origin, homeFaction(x, y), site.resource)) / POINTS[site.resource], seconds: ((points / trip) * tripMinutes(mainLevel(camp)) * 60) / pace };
   }
 
   return (

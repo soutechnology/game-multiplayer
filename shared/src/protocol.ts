@@ -31,6 +31,8 @@ export const ClientMessage = z.discriminatedUnion("t", [
   z.object({ t: z.literal("dispatch"), id, troops, x: tile, y: tile }),
   z.object({ t: z.literal("recall"), id, unitId: id }),
   z.object({ t: z.literal("upgrade"), id, building: z.enum(BUILDINGS) }),
+  z.object({ t: z.literal("build"), id, building: z.enum(BUILDINGS), x: tile, y: tile }),
+  z.object({ t: z.literal("finish"), id, jobId: z.uuid() }),
   z.object({ t: z.literal("place"), id, building: z.enum(BUILDINGS), x: tile, y: tile }),
   z.object({ t: z.literal("train"), id, barracks: z.enum(BARRACKS), branch: z.enum(BRANCHES), tier: z.number().int().min(1).max(5), count }),
   z.object({ t: z.literal("cancel"), id, jobId: id }),

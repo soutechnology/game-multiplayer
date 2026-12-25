@@ -2,7 +2,7 @@
 
 Game chiến thuật nhiều người chơi trên bản đồ lớn, chạy trên web và điện thoại với cùng một tài khoản.
 
-Bản hiện tại là **phần chơi được đầu tiên của mùa 1**: tạo nhân vật, dựng trại theo nhiệm vụ tân thủ, hái lượm, luyện lính, quân ăn thức ăn, đánh thú trên bản đồ. Chưa có đánh nhau giữa người chơi, hải quân, hiệp ước và trang quản trị.
+Bản hiện tại là **phần chơi được đầu tiên của mùa 1**: tạo nhân vật, dựng trại từ một túp lều theo nhiệm vụ tân thủ, hái lượm, luyện lính, quân ăn thức ăn, đánh thú trên bản đồ. Chưa có đánh nhau giữa người chơi, hải quân, hiệp ước và trang quản trị.
 
 ## Chơi thử
 

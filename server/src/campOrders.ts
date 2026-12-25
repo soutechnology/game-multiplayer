@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import {
-  BUILDING, TIER, TRAINING, addTroops, atMaxLevel, batchLimit, branchUnlocked, canPay, canPlace, countTroops, freeBuilders,
-  healPrice, openChapters, CHAPTERS, pay, questDone, questReward, recruitLimit, studyPrice, trainPrice, tripsToBag, upgradeNeeds, upgradePrice,
+  BUILDING, TIER, TRAINING, addTroops, atMaxLevel, batchLimit, branchUnlocked, canFinishFree, canPay, canPlace, countTroops, freeBuilders,
+  healPrice, isStanding, openChapters, CHAPTERS, pay, questDone, questReward, recruitLimit, studyPrice, trainPrice, upgradeNeeds, upgradePrice,
   type CampState, type Command, type Job, type Origin, type Price, type Tier, type Troops,
 } from "@game/shared";
 import { CommandError } from "./errors.ts";
@@ -18,17 +18,33 @@ export function applyOrder(camp: CampState, order: CampOrder, origin: Origin, no
   };
 
   switch (order.t) {
+    case "build":
     case "upgrade": {
       const { building } = order;
-      if (camp.jobs.some((j) => j.kind === "build" && j.building === building)) throw new CommandError("Nhà này đang được nâng cấp.");
+      const fresh = camp.buildings[building].level === 0;
+      if (order.t === "build" && !fresh) throw new CommandError("Nhà này đã có rồi.");
+      if (order.t === "upgrade" && fresh) throw new CommandError("Nhà này chưa dựng. Hãy chọn chỗ dựng trước.");
+      if (camp.jobs.some((j) => j.kind === "build" && j.building === building)) throw new CommandError("Nhà này đang được xây.");
       if (atMaxLevel(camp, building)) throw new CommandError("Nhà này đã ở cấp cao nhất.");
       const [need] = upgradeNeeds(camp, building);
       if (need) throw new CommandError(`Cần ${BUILDING[need.building].name} cấp ${need.level} trước.`);
       if (freeBuilders(camp) <= 0) throw new CommandError("Cả hai đội xây đều đang bận.");
+      if (order.t === "build") {
+        if (!canPlace(camp, building, order.x, order.y)) throw new CommandError("Chỗ này không đặt vừa.");
+        Object.assign(camp.buildings[building], { x: order.x, y: order.y });
+      }
       camp.jobs.push({ kind: "build", building, ...start(upgradePrice(camp, building, origin)) });
       return;
     }
+    case "finish": {
+      const job = camp.jobs.find((j) => j.id === order.jobId);
+      if (!job) throw new CommandError("Việc này đã xong.");
+      if (!canFinishFree(camp, job, now)) throw new CommandError("Việc này chưa xong ngay được. Hãy dùng phút rút ngắn.");
+      job.endAt = now;
+      return;
+    }
     case "place": {
+      if (!isStanding(camp, order.building)) throw new CommandError("Nhà này chưa dựng.");
       if (!canPlace(camp, order.building, order.x, order.y)) throw new CommandError("Chỗ này không đặt vừa.");
       Object.assign(camp.buildings[order.building], { x: order.x, y: order.y });
       return;
@@ -73,6 +89,7 @@ export function applyOrder(camp: CampState, order: CampOrder, origin: Origin, no
     }
     case "heal": {
       if (camp.jobs.some((j) => j.kind === "heal")) throw new CommandError("Thầy lá đang chữa một nhóm rồi.");
+      if (camp.buildings.benh_xa.level === 0) throw new CommandError("Cần dựng Lều Lá Thuốc trước.");
       if (countTroops(camp.wounded) === 0) throw new CommandError("Không có ai bị thương.");
       const troops = camp.wounded;
       const job: Job = { kind: "heal", troops, ...start(healPrice(camp, troops, origin)) };
@@ -94,8 +111,8 @@ export function applyOrder(camp: CampState, order: CampOrder, origin: Origin, no
       if (!quest) throw new CommandError("Nhiệm vụ này chưa mở.");
       if (camp.claimed.includes(quest.id)) throw new CommandError("Bạn đã nhận thưởng nhiệm vụ này rồi.");
       if (!questDone(camp, quest)) throw new CommandError("Nhiệm vụ này chưa xong.");
-      const { trips, minutes } = questReward(quest.id);
-      pay(camp, tripsToBag(camp, trips), 1);
+      const { bag, minutes } = questReward(camp, quest.id);
+      pay(camp, bag, 1);
       camp.speedupMinutes += minutes;
       camp.claimed.push(quest.id);
       return;

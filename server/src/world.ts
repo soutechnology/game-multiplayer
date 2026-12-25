@@ -1,7 +1,7 @@
 import {
-  BATTLE, BEAST_REWARD, BRANCH, CAMP_VISION, CHUNK, FACTIONS, FOG_CELL, GATHER, GROUND_OF, ORIGIN, PEOPLE, POINTS, SCOUTS, SITES, STAMINA, START_RADIUS, START_REVEAL, UNIT_STATS,
+  BATTLE, BEAST_REWARD, BRANCH, CAMP_VISION, CHUNK, FACTIONS, FOG_CELL, GATHER, GROUND_OF, MAX_LEVEL, ORIGIN, PEOPLE, POINTS, SCOUTS, SITES, STAMINA, START_RADIUS, START_REVEAL, UNIT_STATS,
   ExploredMap, addTroops, beastSeconds, beastTroops, carryPoints, cellKey, countTroops, createMarch, fight, gatherBonus, homeFaction, isHungry, levelRow, mainLevel, marchAt, marchPace, newCamp, parseTroop, pay,
-  settle, tripsToBag, wardCapacity, jobTroops,
+  settle, tripMinutes, tripsToBag, wardCapacity, jobTroops,
   type Army, type BattleResult, type Branch, type CampState, type Cell, type Faction, type FogBlock, type Leader, type March, type Origin, type OtherEntity, type OwnUnit, type PlayerInfo, type Point,
   type Report, type ServerMessage, type Troops, type UnitKind,
 } from "@game/shared";
@@ -447,7 +447,7 @@ export class World {
 
   private rationHours({ task }: StoredArmy, march: March): number {
     const walk = (march.arriveAt - march.departAt) / HOUR;
-    const work = task.kind === "gather" ? GATHER.hours / this.pace : task.kind === "fight" ? beastSeconds(task.level) / 3_600 : PEOPLE.holdHours;
+    const work = task.kind === "gather" ? tripMinutes(MAX_LEVEL) / 60 / this.pace : task.kind === "fight" ? beastSeconds(task.level) / 3_600 : PEOPLE.holdHours;
     return Math.min(PEOPLE.rationHours, walk * 2 + work);
   }
 
@@ -506,7 +506,7 @@ export class World {
     const bonus = gatherBonus(camp, player.origin, homeFaction(site.x, site.y), task.resource);
     army.harvest = { points, amount: (points * share * bonus) / POINTS[task.resource], round };
     task.since = now;
-    task.until = now + Math.max(1_000, Math.ceil(((points / trip) * GATHER.hours * HOUR) / this.pace));
+    task.until = now + Math.max(1_000, Math.ceil(((points / trip) * tripMinutes(mainLevel(camp)) * 60_000) / this.pace));
   }
 
   private startFight(draft: Draft, unit: UnitChange, army: StoredArmy, task: Extract<Army["task"], { kind: "fight" }>): boolean {

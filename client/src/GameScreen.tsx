@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
   BEAST, BEAST_LEVELS, BRANCH, BRANCHES, FACTION_NAME, HOME_LAND, PEOPLE, POINTS, RESOURCES, RESOURCE_NAME, STAMINA,
-  campPower, countTroops, currentQuest, foodHoursLeft, homeFaction, levelRow, mainLevel, questDone, questProgress, ratesPerHour,
+  NEW_BUILDING, campPower, canPay, countTroops, currentQuest, foodHoursLeft, freeBuilders, homeFaction, isStanding, levelRow, mainLevel, questDone, questProgress, ratesPerHour, upgradeNeeds,
   type Building, type CampState, type OwnUnit, type PlayerInfo, type Quest, type Site,
 } from "@game/shared";
 import { battleAt } from "./game/battleClock.ts";
 import { MapView } from "./game/MapView.ts";
 import { GameClient, logout } from "./net.ts";
-import { BuildingPanel } from "./ui/BuildingPanel.tsx";
+import { BuildMenu, BuildingPanel } from "./ui/BuildingPanel.tsx";
 import { CampScreen } from "./ui/CampScreen.tsx";
 import { FactionContext, Icon, brief, duration, num, useNow, type Run } from "./ui/common.tsx";
 import { DispatchPanel } from "./ui/DispatchPanel.tsx";
@@ -16,7 +16,7 @@ import { ReportPanel } from "./ui/ReportPanel.tsx";
 import { SeasonNotice } from "./ui/SeasonNotice.tsx";
 
 interface Target { x: number; y: number; siteId: string | null }
-type Panel = { kind: "building"; building: Building } | { kind: "dispatch"; target: Target } | { kind: "quests" } | { kind: "reports" };
+type Panel = { kind: "building"; building: Building } | { kind: "dispatch"; target: Target } | { kind: "quests" } | { kind: "reports" } | { kind: "buildMenu" };
 
 export function GameScreen({ token, onSignedOut }: { token: string; onSignedOut: () => void }) {
   const [client, setClient] = useState<GameClient | null>(null);
@@ -42,6 +42,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
   const camp = useMemo(() => client.campNow()!, [client, saved, now]);
   const [view, setView] = useState<"map" | "camp">("camp");
   const [panel, setPanel] = useState<Panel | null>(null);
+  const [placing, setPlacing] = useState<Building | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [target, setTarget] = useState<Target | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -85,6 +86,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
   }, [client]);
   const closePanel = useCallback(() => setPanel(null), []);
 
+  const place = (building: Building) => { setPanel(null); setTarget(null); setView("camp"); setPlacing(building); };
   const showOnMap = (x: number, y: number) => { setPanel(null); setView("map"); map.current?.focus(x, y); };
   const nearestSite = (ok: (s: Site) => boolean) =>
     [...client.sites.values()].filter((s) => ok(s) && !s.busy).sort((a, b) => Math.hypot(a.x - player.camp.x, a.y - player.camp.y) - Math.hypot(b.x - player.camp.x, b.y - player.camp.y))[0];
@@ -98,7 +100,10 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
 
   function goTo({ goal }: Quest) {
     setPanel(null);
-    if (goal.kind === "building") return setPanel({ kind: "building", building: goal.building });
+    if (goal.kind === "building") {
+      const fresh = !isStanding(camp, goal.building) && upgradeNeeds(camp, goal.building).length === 0 && freeBuilders(camp) > 0 && canPay(camp, NEW_BUILDING.cost);
+      return fresh ? place(goal.building) : setPanel({ kind: "building", building: goal.building });
+    }
     if (goal.kind === "tier") return setPanel({ kind: "building", building: "hoc_vien" });
     if (goal.kind === "bothDevices") return;
     switch (goal.stat) {
@@ -130,7 +135,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
     <div className="game">
       <div ref={host} className="map" />
       {mapError && view === "map" && <div className="loading">Máy này không vẽ được bản đồ. Bạn thử cập nhật trình duyệt nhé.</div>}
-      {view === "camp" && <CampScreen camp={camp} faction={player.faction} origin={player.origin} now={now} run={run} onOpen={(building) => setPanel({ kind: "building", building })} />}
+      {view === "camp" && <CampScreen camp={camp} faction={player.faction} origin={player.origin} now={now} run={run} placing={placing} onPlaced={() => setPlacing(null)} onBuildMenu={() => setPanel({ kind: "buildMenu" })} onOpen={(building) => setPanel({ kind: "building", building })} />}
 
       <header className="top">
         <div className="top-row">
@@ -200,8 +205,9 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
       </div>
 
       {panel?.kind === "building" && (
-        <BuildingPanel key={panel.building} building={panel.building} camp={camp} origin={player.origin} now={now} pace={pace} run={run} onOpen={(building) => setPanel({ kind: "building", building })} onClose={closePanel} />
+        <BuildingPanel key={panel.building} building={panel.building} camp={camp} origin={player.origin} now={now} pace={pace} run={run} onOpen={(building) => setPanel({ kind: "building", building })} onPlace={place} onClose={closePanel} />
       )}
+      {panel?.kind === "buildMenu" && <BuildMenu camp={camp} onOpen={(building) => setPanel({ kind: "building", building })} onPlace={place} onClose={closePanel} />}
       {panel?.kind === "dispatch" && (
         <DispatchPanel
           camp={camp} player={player} x={panel.target.x} y={panel.target.y} site={panel.target.siteId ? client.sites.get(panel.target.siteId) ?? null : null}

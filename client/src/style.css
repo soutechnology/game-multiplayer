@@ -184,7 +184,16 @@ summary { min-height: 44px; display: flex; align-items: center; cursor: pointer;
 .timer { position: absolute; left: 50%; top: -6px; transform: translateX(-50%); width: max(84px, 80%); height: 18px; border-radius: 9px; background: var(--ink); overflow: hidden; }
 .timer i { position: absolute; inset: 0 auto 0 0; background: var(--tide); }
 .timer em { position: relative; display: block; color: #fff; font-style: normal; font-size: 12px; line-height: 18px; text-align: center; white-space: nowrap; }
-.arrange { position: fixed; right: 12px; bottom: calc(96px + env(safe-area-inset-bottom)); z-index: 600; }
+.camp-actions { position: fixed; right: 12px; bottom: calc(96px + env(safe-area-inset-bottom)); z-index: 600; display: flex; gap: 8px; }
+.spot.raising { background: repeating-linear-gradient(45deg, rgb(107 74 53 / 0.35) 0 8px, rgb(107 74 53 / 0.15) 8px 16px); outline: 2px dashed #6b4a35; outline-offset: -2px; }
+.spot > img.hammer { left: 50%; bottom: 30%; width: 34px; height: 34px; margin-left: -17px; transform-origin: 80% 85%; animation: hammer 0.55s ease-in-out infinite alternate; }
+@keyframes hammer { from { transform: rotate(18deg); } to { transform: rotate(-28deg); } }
+@media (prefers-reduced-motion: reduce) { .spot > img.hammer { animation: none; } }
+.plan { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 10px; background: #fff; }
+.plan > img { width: 56px; height: 56px; object-fit: contain; flex: none; }
+.plan > div { flex: 1; min-width: 0; }
+.plan > button { flex: none; }
+.plan.locked { background: none; } .plan.locked > img { filter: grayscale(1); opacity: 0.45; } .plan.locked strong { color: var(--muted); }
 .arrange-hint { position: fixed; z-index: 600; pointer-events: none; left: 50%; top: calc(130px + env(safe-area-inset-top)); transform: translateX(-50%); width: max-content; max-width: calc(100% - 20px); padding: 6px 14px; border-radius: 8px; background: var(--ink); color: #fff; }
 
 .season { position: fixed; z-index: 40; inset: 0; display: grid; place-items: center; padding: 20px; overflow: auto; background: linear-gradient(rgb(58 84 74 / 0.94), rgb(38 48 61 / 0.96)); color: #fff; }
