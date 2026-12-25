@@ -4,7 +4,7 @@
 
 Ký hiệu: ✅ đã có trong game · 🟡 có một phần · 📝 mới là kế hoạch · ❓ chưa quyết. **[Đoán]** là con số ước đoán, chưa qua chơi thử. Bảng đầy đủ ở [Trạng thái](trang-thai.md).
 
-**Trong game hiện nay:** 10 quân chung đủ 5 bậc, khắc chế, địa hình, đánh bốn loài thú, đánh đạo quân và hạ cột cờ ở vùng giữa. 8 quân vùng và 3 thuyền mới có thiết kế. Đánh trại, vây thành, tướng ra trận, Bàn Trận, hiệp định và thủy chiến chưa làm.
+**Trong game hiện nay:** 10 quân chung đủ 5 bậc, khắc chế, địa hình, đánh bốn loài thú, đánh đạo quân và hạ cột cờ ở vùng giữa. 8 quân vùng và 3 thuyền mới có thiết kế. Đánh trại, vây thành, tướng ra trận, Bàn Trận, hiệp định đầu hàng và thủy chiến chưa làm.
 
 ## Tóm tắt
 
@@ -720,7 +720,7 @@ Số lấy từ mục [Xây lại thành bị hủy](thien-nhien.md#xây-lại-t
 
 ## Hiệp định
 
-> 📝 Mới là kế hoạch.
+> 🟡 Đã có hiệp định giao thương giữa hai người: mỗi ngày tự đổi một lần theo giá đã chốt, cọc 1 chuyến, thiếu hàng thì có 6 giờ để gom. Ký được ngay vì game chưa chạy lịch mùa. Hàng tự đi và chưa bị cướp được. Các hiệp định khác mới là kế hoạch.
 
 Mọi hiệp định do hệ thống giữ và thi hành, người chơi không phải tin lời hứa trong chat. Hai bên soạn điều khoản, xem trước hậu quả rồi cùng ký.
 

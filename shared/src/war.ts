@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { BUILDING, BUILDINGS, PEOPLE, POINTS, RESOURCES, SITES, gameDay, levelRow, type Bag, type Building, type Resource } from "./balance.ts";
+import { bagPoints } from "./trade.ts";
 import { addTroops, mainLevel, parseTroop, ratesPerHour, type CampState, type Troops } from "./camp.ts";
 import type { AllyBrief } from "./alliance.ts";
 
@@ -105,15 +106,14 @@ export const lootRoom = (camp: CampState, day: number) =>
 /** Nhận của cướp được trong mức trần ngày, trả về phần thật sự nhận. */
 export function takeLoot(camp: CampState, bag: Partial<Bag>, now: number, pace: number): Partial<Bag> {
   const day = gameDay(now, pace);
-  const points = pointsOf(bag);
+  const points = bagPoints(bag);
   if (points <= 0) return {};
   const k = Math.min(1, lootRoom(camp, day) / points);
   const got = Object.fromEntries(RESOURCES.map((r) => [r, Math.floor((bag[r] ?? 0) * k)] as const).filter(([, n]) => n > 0)) as Partial<Bag>;
-  camp.war.lootPoints = (camp.war.lootDay === day ? camp.war.lootPoints : 0) + pointsOf(got);
+  camp.war.lootPoints = (camp.war.lootDay === day ? camp.war.lootPoints : 0) + bagPoints(got);
   camp.war.lootDay = day;
   return got;
 }
-export const pointsOf = (bag: Partial<Bag>) => RESOURCES.reduce((n, r) => n + (bag[r] ?? 0) * POINTS[r], 0);
 
 export const VAULT = { trips: 2, foodHours: 12 } as const;
 /** Phần của cải không ai lấy được: Hố Trữ giữ, cộng thức ăn đủ dùng 12 giờ. */
@@ -195,7 +195,7 @@ export function commandRow(camp: CampState) {
  */
 export function razeCamp(camp: CampState, now: number, pace: number): Partial<Bag> {
   const open = Object.fromEntries(RESOURCES.map((r) => [r, Math.max(0, camp.resources[r] - safeStock(camp, r))])) as Bag;
-  const k = Math.min(1, (levelRow(mainLevel(camp)).trip * LOOT.razeTrips) / Math.max(1, pointsOf(open)));
+  const k = Math.min(1, (levelRow(mainLevel(camp)).trip * LOOT.razeTrips) / Math.max(1, bagPoints(open)));
   const lost = Object.fromEntries(RESOURCES.map((r) => [r, Math.floor(open[r] * k)])) as Bag;
   for (const r of RESOURCES) camp.resources[r] -= lost[r];
 

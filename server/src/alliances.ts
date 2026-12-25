@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import {
   ALLIANCE, ALLY_LINE, ALLY_MAX_LEVEL, FLAG, RESOURCES,
-  allyPrice, canPay, gameDay, inLand, isWarLand, levelRow, liveFlags, mainLevel, marchPace, maxFlags, pay, pointsOf,
+  allyPrice, canPay, gameDay, inLand, isWarLand, levelRow, liveFlags, mainLevel, marchPace, maxFlags, pay, bagPoints,
   type AllyBrief, type AllyLevels, type AllyLine, type AllyNews, type AllyRank, type Bag, type CampState, type Command, type Faction, type FlagView,
 } from "@game/shared";
 import type { Transaction } from "kysely";
@@ -317,7 +317,7 @@ export class Alliances {
 
   private async give(player: Player, bag: Partial<Bag>, commandId: string): Promise<void> {
     const ally = this.mine(player);
-    const points = pointsOf(bag);
+    const points = bagPoints(bag);
     const today = gameDay(Date.now());
     const before = ally.members.get(player.id)!;
     const givenToday = (before.day === today ? before.givenToday : 0) + points;
@@ -349,7 +349,7 @@ export class Alliances {
     if (!target || targetId === player.id || !ally.members.has(targetId)) throw new CommandError("Chỉ gửi được cho người trong liên minh.");
     const now = Date.now();
     const arriving = Object.fromEntries(Object.entries(bag).map(([r, n]) => [r, Math.floor(n * (1 - ALLIANCE.aidFee))])) as Partial<Bag>;
-    const points = pointsOf(arriving);
+    const points = bagPoints(arriving);
     const today = gameDay(now);
     const room = tripOf(target.state) * ALLIANCE.aidTrips - this.receivedToday(targetId, today);
     if (points > room) throw new CommandError(`Hôm nay ${target.name} chỉ nhận thêm được ${Math.max(0, Math.floor(room))} điểm tài nguyên.`);
