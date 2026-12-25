@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { CHAT, mainLevel, type AllyState, type CampState, type Channel, type ChatGroup, type ChatLine, type PlayerInfo } from "@game/shared";
+import { CHAT, marksOf, type AllyState, type CampState, type Channel, type ChatGroup, type ChatLine, type PlayerInfo } from "@game/shared";
 import { Confirm } from "./AlliancePanel.tsx";
 import { Sheet, type Run } from "./common.tsx";
 
@@ -75,7 +75,7 @@ function Room({ channel, group, chat, ally, player, camp, run, onShow, onAllianc
   useLayoutEffect(() => { if (atEnd.current && box.current) box.current.scrollTop = box.current.scrollHeight; }, [last]);
 
   if (channel === "lien_minh" && !ally) return <div className="block"><p>Bạn chưa vào liên minh nào.</p><button className="primary" onClick={onAlliance}>Tìm liên minh</button></div>;
-  const locked = channel === "the_gioi" && mainLevel(camp) < CHAT.worldLevel;
+  const locked = channel === "the_gioi" && marksOf(camp) < CHAT.worldMarks;
   return (
     <div className="room">
       {group && <GroupBar group={group} player={player} run={run} />}
@@ -95,7 +95,7 @@ function Room({ channel, group, chat, ally, player, camp, run, onShow, onAllianc
           </div>
         ))}
       </div>
-      {locked ? <p className="warn">Nâng Lều Thủ Lĩnh lên cấp {CHAT.worldLevel} để nói ở kênh thế giới.</p> : (
+      {locked ? <p className="warn">Cần Bậc Trại {CHAT.worldMarks} để nói ở kênh thế giới.</p> : (
         <form className="say" onSubmit={async (e) => {
           e.preventDefault();
           if (!text.trim() || busy) return;

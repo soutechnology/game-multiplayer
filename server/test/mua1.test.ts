@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { BUILDINGS, SITES, countTroops, levelRow, soldiersTotal, walkableFrom, type Building, type Site } from "@game/shared";
+import { landOwner } from "../src/sites.ts";
 import { app, beyondStart, boot, Device, reboot, register, sql, terrainNow } from "./device.ts";
 
 const FAST = 2_000;
@@ -19,10 +20,10 @@ async function newcomer(name: string, faction = "hai_dang"): Promise<{ device: D
   return { device, token, home: device.all("welcome")[0]!.player.camp };
 }
 
-/** Người đã dựng đủ mọi nhà ở cấp 1, để thử những việc cần nhà. */
+/** Người đã dựng đủ mọi nhà cỡ nhỏ, riêng Bãi Tập Giáo cỡ lớn, và Hái lượm cấp 3, để thử những việc cần nhà. */
 async function settled(name: string, pace = 1) {
   const { token, home } = await newcomer(name);
-  await reboot(() => sql.query("update camps set food = 9000, wood = 9000, buildings = (select jsonb_object_agg(key, value || '{\"level\": 1}') from jsonb_each(buildings))"), pace);
+  await reboot(() => sql.query("update camps set food = 9000, wood = 9000, stone = 9000, craft = jsonb_set(craft, '{ranks,hai_luom}', '3'), buildings = jsonb_set((select jsonb_object_agg(key, value || '{\"level\": 1}') from jsonb_each(buildings)), '{trai_bo,level}', '3')"), pace);
   const device = await Device.join(token);
   device.send(whole);
   await device.until(() => device.sites.size > 0 && device.all("cells").length > 0);
@@ -46,7 +47,7 @@ async function attackNearest(device: Device, home: { x: number; y: number }): Pr
 }
 
 describe("xây trại", () => {
-  it("bắt đầu chỉ có Lều Thủ Lĩnh, tự dựng từng nhà theo thứ tự, thưởng nhận một lần, cả hai máy cùng thấy", async () => {
+  it("bắt đầu chỉ có Lều Thủ Lĩnh, tự dựng từng nhà, thưởng nhận một lần, cả hai máy cùng thấy", async () => {
     await fastBoot();
     const { device: web, token } = await newcomer("Thợ Dựng");
     const phone = await Device.join(token, "mobile");
@@ -55,7 +56,7 @@ describe("xây trại", () => {
 
     expect(await web.command({ t: "claim", quest: "ruong_1" })).toMatch(/chưa xong/);
     expect(await web.command({ t: "upgrade", building: "ruong" })).toMatch(/chọn chỗ dựng/);
-    expect(await web.command({ t: "build", building: "trai_bo", x: 1, y: 12 })).toMatch(/Cần Bãi Hái Lượm cấp 1/);
+    expect(await web.command({ t: "build", building: "mo_quang", x: 16, y: 1 })).toMatch(/Cần Bậc Trại 18/);
     expect(await web.command({ t: "build", building: "ruong", x: 8, y: 7 })).toMatch(/không đặt vừa/);
     const wood = web.camp.resources.go;
     expect(await web.command({ t: "build", building: "ruong", x: 3, y: 2 })).toBeNull();
@@ -71,11 +72,12 @@ describe("xây trại", () => {
     expect(await web.command({ t: "claim", quest: "ruong_1" })).toMatch(/đã nhận/);
     expect(web.camp.resources.go - before).toBeGreaterThanOrEqual(150);
     expect(web.camp.resources.go - before).toBeLessThan(160);
-    expect(await web.command({ t: "claim", quest: "tuong_2" })).toMatch(/chưa mở/);
-    expect(await web.command({ t: "upgrade", building: "nha_chinh" })).toMatch(/Hàng Rào Cọc cấp 1/);
+    expect(await web.command({ t: "claim", quest: "tidied_1" })).toMatch(/chưa mở/);
+    expect(await web.command({ t: "upgrade", building: "ruong" })).toMatch(/Hái lượm cấp 3 hoặc Bậc Trại 15/);
+    expect(await web.command({ t: "upgrade", building: "nha_chinh" })).not.toBeNull();
   });
 
-  it("nhà mới phải đợi dựng xong, còn nâng cấp dưới 5 phút thì chạm là xong", async () => {
+  it("nhà mới phải đợi dựng xong, còn nới nhà dưới 5 phút thì chạm là xong", async () => {
     const { device } = await newcomer("Vội Dựng");
     expect(await device.command({ t: "build", building: "ruong", x: 1, y: 1 })).toBeNull();
     const [job] = device.camp.jobs;
@@ -83,9 +85,9 @@ describe("xây trại", () => {
     expect(await device.command({ t: "finish", jobId: job!.id })).toMatch(/chưa xong ngay/);
     const { device: builder } = await settled("Nâng Nhanh");
     const minutes = builder.camp.speedupMinutes;
-    expect(await builder.command({ t: "upgrade", building: "nha_chinh" })).toBeNull();
+    expect(await builder.command({ t: "upgrade", building: "ruong" })).toBeNull();
     expect(await builder.command({ t: "finish", jobId: builder.camp.jobs[0]!.id })).toBeNull();
-    await builder.until(() => builder.camp.buildings.nha_chinh.level === 2);
+    await builder.until(() => builder.camp.buildings.ruong.level === 2);
     expect(builder.camp.speedupMinutes).toBe(minutes);
   }, 30_000);
 
@@ -104,8 +106,8 @@ describe("luyện lính", () => {
     const { device } = await settled("Huấn Luyện");
     const train = (count: number) => device.command({ t: "train", barracks: "trai_bo", branch: "vach_da", tier: 1, count });
     const food = device.camp.resources.luong;
-    expect(await train(500)).toMatch(/tối đa 75/);
-    expect(await device.command({ t: "train", barracks: "trai_bo", branch: "sao_vot", tier: 1, count: 5 })).toMatch(/chưa đủ cấp/);
+    expect(await train(500)).toMatch(/tối đa 100/);
+    expect(await device.command({ t: "train", barracks: "trai_bo", branch: "sao_vot", tier: 1, count: 5 })).toMatch(/Bậc Trại chưa đủ/);
     expect(await train(60)).toBeNull();
     expect(await train(6)).toBeNull();
     expect(await train(6)).toMatch(/một mẻ chờ/);
@@ -190,7 +192,8 @@ describe("ra bản đồ", () => {
   it("thu thập: tắt máy chủ giữa chừng vẫn mang đủ về, bãi vơi đi đúng phần đã lấy", async () => {
     await fastBoot(2_000);
     const { device, token, home } = await newcomer("Tiều Phu");
-    const node = nearest(device, home, (s) => s.kind === "node" && s.resource === "go");
+    // Trại có khi ở sát ranh giới, bãi gần nhất lại thuộc đất phe khác nên không được cộng phần của Hải Đăng.
+    const node = nearest(device, home, (s) => s.kind === "node" && s.resource === "go" && landOwner(s.x, s.y) === "hai_dang");
     if (node.kind !== "node") throw new Error("Không có bãi gỗ");
     expect(await device.command({ t: "dispatch", troops: { "vach_da:1": 50 }, x: node.x, y: node.y })).toBeNull();
     const unit = army(device)!;
@@ -209,7 +212,7 @@ describe("ra bản đồ", () => {
     expect(left && left.kind === "node" && left.points).toBe(node.points - 500);
   }, 120_000);
 
-  it("gọi về giữa chừng thì được phần đã nhặt, và số đạo bị giới hạn theo cấp lều", async () => {
+  it("gọi về giữa chừng thì được phần đã nhặt, và số đạo bị giới hạn theo Bậc Trại", async () => {
     // 30 lính nhặt đầy trong một phút, chia 10 còn 6 giây: đủ dài để gọi về giữa chừng cả trên máy chậm.
     await fastBoot(10);
     const { device, home } = await newcomer("Vội Vàng");

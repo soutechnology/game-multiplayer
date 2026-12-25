@@ -18,7 +18,7 @@ async function plan(kind: Disaster, over: Partial<NatureEvent> = {}, inMs = 1_50
   await sql.query("insert into disasters (strike_at, body) values ($1, $2)", [new Date(strikeAt), JSON.stringify(event)]);
   return event;
 }
-const TROOPS = "update camps set troops = '{\"vach_da:1\": 2000}', people = 9000, buildings = jsonb_set(jsonb_set(jsonb_set(buildings, '{ruong,level}', '5'), '{xuong_go,level}', '5'), '{benh_xa,level}', '5')";
+const TROOPS = "update camps set troops = '{\"vach_da:1\": 2000}', people = 9000, buildings = jsonb_set(jsonb_set(jsonb_set(buildings, '{ruong,level}', '3'), '{xuong_go,level}', '3'), '{benh_xa,level}', '3')";
 const reports = <K extends Report["kind"]>(device: Device, kind: K) =>
   [...device.all("welcome").flatMap((w) => w.reports), ...device.all("report").map((r) => r.report)].filter((r): r is Extract<Report, { kind: K }> => r.kind === kind);
 

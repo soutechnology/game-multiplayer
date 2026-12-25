@@ -27,7 +27,6 @@ export function QuestPanel({ camp, run, onGo, onClose }: { camp: CampState; run:
           })}
         </section>
       ))}
-      <p className="muted">Các nhiệm vụ về liên minh, tướng và trùm sẽ có khi những phần đó ra mắt.</p>
     </Sheet>
   );
 }

@@ -1,10 +1,12 @@
-import { questReward, type Bag, type Building, type CampState, type Report } from "@game/shared";
+import { marksOf, questReward, type Bag, type Building, type CampState, type Report } from "@game/shared";
 
 /** Chuyện vừa xảy ra, đủ để chọn hiệu ứng và âm thanh. */
 export type GameEvent =
   | { kind: "buildStarted"; building: Building }
   | { kind: "leveled"; building: Building; level: number }
   | { kind: "studied" }
+  /** Vừa lên một Bậc Trại. */
+  | { kind: "marked"; marks: number }
   /** Chiêu mộ thêm tướng hoặc rèn xong một kỹ năng. */
   | { kind: "forged" }
   | { kind: "healed" }
@@ -60,9 +62,11 @@ export class GameEvents {
       } else if (job.kind === "heal") {
         if (camp.stats.healed > before.stats.healed && this.once(`done:${job.id}`)) events.push({ kind: "healed" });
       } else if (job.kind === "study") {
-        if ((camp.tier > before.tier || camp.economy > before.economy) && this.once(`done:${job.id}`)) events.push({ kind: "studied" });
+        if (camp.tier > before.tier && this.once(`done:${job.id}`)) events.push({ kind: "studied" });
       }
     }
+    const marks = marksOf(camp);
+    if (marks > marksOf(before) && this.once(`marks:${marks}`)) events.push({ kind: "marked", marks });
     const forged = ({ leaders }: CampState) => Object.values(leaders.owned).reduce((n, { skills }) => n + skills.reduce((a, b) => a + b, 0), 0);
     if (forged(camp) > forged(before) && this.once(`forged:${forged(camp)}`)) events.push({ kind: "forged" });
     return events;

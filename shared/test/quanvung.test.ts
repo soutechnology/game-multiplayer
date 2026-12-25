@@ -57,9 +57,11 @@ describe("quân vùng", () => {
   it("học được khi trại ở đủ ba ngày trong vùng, hoặc liên minh có cờ ở vùng đó", () => {
     const camp = newCamp(T0, "moc_khe");
     const rules = { now: T0 + 73 * HOUR, pace: 1, opensAt: 0, flags: [] };
-    expect(regionalBlocked(camp, "leo_tan", rules)).toMatch(/cấp 8/);
-    camp.buildings.trai_cung.level = 8;
-    camp.buildings.trai_bo.level = 8;
+    expect(regionalBlocked(camp, "leo_tan", rules)).toMatch(/dựng Bãi Tập Ném/);
+    camp.buildings.trai_cung.level = 1;
+    camp.buildings.trai_bo.level = 1;
+    expect(regionalBlocked(camp, "leo_tan", rules)).toMatch(/Bậc Trại 14/);
+    camp.craft.ranks.hai_luom = 14;
     expect(regionalBlocked(camp, "leo_tan", rules)).toBeNull();
     expect(regionalBlocked(camp, "leo_tan", { ...rules, now: T0 + 71 * HOUR })).toMatch(/đủ 3 ngày/);
     expect(regionalBlocked(camp, "leo_tan", { ...rules, now: T0 + 8 * HOUR, pace: 10 })).toBeNull();
@@ -155,7 +157,7 @@ describe("tướng trong trận", () => {
   it("Đèn Về cứu bớt lính gục, Bầu Lửa phá rào nhanh hơn", () => {
     const count = (t: Troops) => Object.values(t).reduce((a, b) => a + b, 0);
     expect(count(fight(army(same, lead("le_hai_trieu")), army(same), "dong_co").fallen)).toBeLessThan(count(base.fallen));
-    expect(breachSeconds({ "vach_da:1": 500 }, 10, 1, lead("sa_nhuoc_lan"))).toBeCloseTo(breachSeconds({ "vach_da:1": 500 }, 10, 1) / 1.3);
+    expect(breachSeconds({ "vach_da:1": 500 }, 2_000, 1, lead("sa_nhuoc_lan"))).toBeCloseTo(breachSeconds({ "vach_da:1": 500 }, 2_000, 1) / 1.3);
   });
 
   it("kỹ năng cấp 1 mạnh bằng một nửa cấp 5, và ba kỹ năng còn lại không vượt trần", () => {
@@ -181,8 +183,9 @@ describe("chiêu mộ và rèn tướng", () => {
     expect(rewardWin(camp, undefined, T0 + 8, 1).su_thi).toBe(1);
   });
 
-  it("cấp tướng không vượt hai lần cấp Lều Thủ Lĩnh", () => {
+  it("cấp tướng không vượt Bậc Trại", () => {
     const camp = newCamp(T0, "moc_khe", "ma_phi_van");
+    camp.craft.ranks.do_duong = 2;
     giveExp(camp, "ma_phi_van", 1e9);
     const own = camp.leaders.owned.ma_phi_van!;
     expect(own.level).toBe(2);

@@ -6,5 +6,5 @@ it("tuần đua chốt lúc 22 giờ tối Chủ nhật giờ Việt Nam", () =>
   expect(rankWeek(close) - rankWeek(close - 1)).toBe(1);
   expect(weekStart(rankWeek(close))).toBe(close);
   expect(rankWeek(weekStart(5_000, 10), 10)).toBe(5_000);
-  expect([7, 8, 12, 13, 25].map(bracketOf)).toEqual([null, 0, 0, 1, 3]);
+  expect([13, 14, 23, 24, 60].map(bracketOf)).toEqual([null, 0, 0, 1, 3]);
 });

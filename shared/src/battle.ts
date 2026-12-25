@@ -6,8 +6,8 @@ import { countTroops, parseTroop, troopKey, type Troops } from "./camp.ts";
 /** Một loại quân trong trận, chỉ số đã nhân theo bậc. land, season: phần cộng trừ do địa hình và do mùa. bonus: phần sức đánh nhờ tướng. */
 interface Line extends CombatStats { key: string; branch: Troop; role: Role; count: number; land: number; season: number; bonus: number }
 
-/** beast: bên này là bầy thú, dùng chỉ số của loài đó thay cho chỉ số lính. power: nhân vào sức đánh, bỏ trống là 1. */
-export interface BattleSide { troops: Troops; hungry?: boolean; beast?: Beast; lead?: LeadSide; power?: number }
+/** beast: bên này là bầy thú, dùng chỉ số của loài đó thay cho chỉ số lính. power: nhân vào sức đánh, bỏ trống là 1. first: nhịp đầu mạnh thêm. hold: vỡ trận muộn hơn. */
+export interface BattleSide { troops: Troops; hungry?: boolean; beast?: Beast; lead?: LeadSide; power?: number; first?: number; hold?: number }
 export interface BattleResult {
   won: boolean;
   beats: number;
@@ -73,7 +73,7 @@ export function fight(attacker: BattleSide, defender: BattleSide, ground: Ground
   const armies = [attacker, defender] as const;
   const sides = armies.map((s) => Object.entries(s.troops).map(([key, count]) => line(key, count, s.beast, ground, t, s.lead)));
   const start = sides.map(total);
-  const breakAt = armies.map((s) => (hasTrait(s.troops, "goi_trieu") ? TRAIT.breakAt : BATTLE.breakAt));
+  const breakAt = armies.map((s) => (hasTrait(s.troops, "goi_trieu") ? TRAIT.breakAt : BATTLE.breakAt) - (s.hold ?? 0));
   const history: [number, number][] = [];
   const share = (s: number) => total(sides[s]!) / start[s]!;
   /** Sức của lệnh này ở nhịp đang đánh, 0 nếu bên đó không có hoặc lệnh không còn hiệu lực. */
@@ -85,7 +85,7 @@ export function fight(attacker: BattleSide, defender: BattleSide, ground: Ground
   const broken = (s: number) => share(s) <= 0 || (share(s) <= breakAt[s]! && !order(1 - s, "trinh_bach_lang"));
   while (history.length < BATTLE.maxBeats) {
     const hits = [0, 1].map((s) => strike(sides[s]!, sides[1 - s]!, {
-      power: ((armies[s]!.hungry ? 1 - PEOPLE.hungryWeakness : 1) * (armies[s]!.power ?? 1)
+      power: ((armies[s]!.hungry ? 1 - PEOPLE.hungryWeakness : 1) * (armies[s]!.power ?? 1) * (history.length === 0 ? 1 + (armies[s]!.first ?? 0) : 1)
         * (1 + order(s, "kieu_thanh_moc") + order(s, "quach_mai")) * (1 - order(1 - s, "do_thach_kien"))),
       first: history.length === 0,
       biggest: order(s, "sa_nhuoc_lan"), riders: order(1 - s, "lam_truc_vi"), stunned: order(1 - s, "cat_tham"),
