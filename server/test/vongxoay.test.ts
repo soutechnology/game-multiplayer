@@ -191,12 +191,14 @@ describe("đoàn chạy đói", () => {
       const path = [[from.camp_x, from.camp_y], [to.camp_x, to.camp_y]];
       const long = Math.hypot(path[1]![0] - path[0]![0], path[1]![1] - path[0]![1]);
       const now = Date.now();
+      // Đoàn hàng tới chỗ cướp sau 10 giây, đủ lâu để máy chủ bật xong dù máy đang bận.
+      const ambush = [0, 1].map((axis) => Math.round(path[0]![axis]! + ((path[1]![axis]! - path[0]![axis]!) * 12) / 62)) as [number, number];
       await sql.query("insert into convoys (id, from_id, to_id, bag, arrive_at, march) values ($1, $2, $3, $4, $5, $6)",
         [randomUUID(), from.id, to.id, JSON.stringify({ go: 1_000 }), new Date(now + 60_000), JSON.stringify({ path, speed: long / 62, departAt: now - 2_000, arriveAt: now + 60_000 })]);
-      await band("Người Gửi", { until: now + 86_400_000, site: { x: from.camp_x + 5, y: from.camp_y + 5, level: 2 } });
+      await band("Người Gửi", { until: now + 86_400_000, site: { x: ambush[0], y: ambush[1], level: 2 } });
     });
     const device = await login("Người Nhận");
-    await device.until(() => notes(device).some((t) => t.includes("Đám Cướp Đói")), 15_000);
+    await device.until(() => notes(device).some((t) => t.includes("Đám Cướp Đói")), 30_000);
     expect((await sql.query("select bag, robbed from convoys")).rows).toEqual([{ bag: { go: 750 }, robbed: true }]);
   });
 
