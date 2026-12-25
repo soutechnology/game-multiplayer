@@ -31,6 +31,37 @@ describe("trại theo thời gian", () => {
     expect(countTroops(camp.troops)).toBe(700);
   });
 
+  it("hết thức ăn mà lính nhiều hơn dân thì cứ 6 giờ có 5% về làm dân, bậc thấp đi trước, tới khi bằng dân", () => {
+    const start = () => {
+      const camp = newCamp(T0);
+      camp.troops = { "vach_da:1": 30, "vach_da:2": 970 };
+      camp.people = 700;
+      camp.resources.luong = 100;
+      return camp;
+    };
+    const camp = start();
+    const empty = foodHoursLeft(camp);
+    expect(settle(camp, T0 + (empty + 5.9) * HOUR, true)).toEqual({});
+    expect(settle(camp, T0 + (empty + 6.1) * HOUR, true)).toEqual({ "vach_da:1": 30, "vach_da:2": 20 });
+    expect(camp.troops).toEqual({ "vach_da:2": 950 });
+    settle(camp, T0 + 200 * HOUR, true);
+    expect(countTroops(camp.troops)).toBeGreaterThanOrEqual(Math.floor(camp.people) - 1);
+    expect(countTroops(camp.troops)).toBeLessThanOrEqual(Math.ceil(camp.people));
+
+    const often = start();
+    for (let m = 7; m < 200 * 60; m += 7) settle(often, T0 + m * 60_000, true);
+    settle(often, T0 + 200 * HOUR, true);
+    expect(often.troops).toEqual(camp.troops);
+
+    // Có thức ăn trở lại thì thôi, và lần sau đếm lại từ đầu.
+    const fed = start();
+    settle(fed, T0 + (empty + 5) * HOUR, true);
+    fed.resources.luong = 5_000;
+    settle(fed, T0 + (empty + 7) * HOUR, true);
+    expect(countTroops(fed.troops)).toBe(1_000);
+    expect(fed.hungryHours).toBe(0);
+  });
+
   it("vắng mặt trên 24 giờ thì lính ăn một nửa, trên 48 giờ thì bãi ngừng", () => {
     const camp = newCamp(T0);
     camp.troops = { "vach_da:1": 240 };

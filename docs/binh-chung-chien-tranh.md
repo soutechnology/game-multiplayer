@@ -611,7 +611,7 @@ Cách này buộc bên đông phải chia quân và xoay mặt, không thể d�
 
 ## Dân số và lương thực trong chiến tranh
 
-> 🟡 Lương mang theo, yếu khi đói và tự rút sau 12 giờ hết lương đã có. Tự chuyển lính thành dân, cắt lương và vây chưa.
+> 🟡 Lương mang theo, yếu khi đói, tự rút sau 12 giờ hết lương và tự chuyển lính thành dân đã có. Cắt lương và vây chưa.
 
 Quân lấy từ dân và ăn lương thực của thành, nên thành ít dân không nuôi nổi quân đông. Số dân, trần lính, mức ăn và giá đổi lính với dân nằm trong [Cày cuốc](cay-cuoc.md). Phần này chỉ nói chuyện xảy ra ngoài chiến trường. Mọi con số là [Đoán].
 

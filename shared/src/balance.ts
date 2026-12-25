@@ -152,7 +152,10 @@ export const PEOPLE = {
   housing: 5, growthPerDay: 0.04, workPerDay: 3, eatPerDay: 0.4, soldierEatsPerDay: 10,
   /** Vắng mặt quá 24 giờ thì lính trong trại ăn một nửa; quá 48 giờ thì bãi sản xuất ngừng. */
   awayHours: 24, awayEats: 0.5, producerStoresHours: 48,
-  hungryWeakness: 0.1, warnHours: [24, 12],
+  hungryWeakness: 0.1,
+  /** Hết thức ăn mà lính nhiều hơn dân: cứ demobHours giờ có demobShare số lính trong trại về làm dân, bậc thấp đi trước. */
+  demobHours: 6, demobShare: 0.05,
+  warnHours: [24, 12],
   rationHours: 48, holdHours: 12, starvedRetreatHours: 12,
 } as const;
 
@@ -201,9 +204,14 @@ export const SITES = {
   /** Điểm chứa trong bãi tài nguyên cấp 1 đến 5. */
   nodePoints: [3_000, 8_000, 20_000, 45_000, 90_000],
   beastBackHours: 2,
-  nodeBackHours: 24,
-  /** Hái quá mức này thì bãi thức ăn mọc lại chậm. */
-  overpickShare: 0.8, overpickHours: 72,
+/** Mỏ cạn thì sau chừng này giờ, ngẫu nhiên trong khoảng, một mỏ cùng loại cùng cấp mọc ở chỗ khác trong cùng vùng. */
+  nodeBackHours: [1, 3],
+  /** Mỏ lấy dở mà chừng này giờ không ai tới thì cũng biến mất rồi mọc chỗ khác. */
+  idleHours: 24,
+  /** Bãi thức ăn bị hái quá mức này thì mọc lại chậm gấp overpickSlow lần. */
+  overpickShare: 0.8, overpickSlow: 3,
+  /** Mỏ mới cách mỏ khác, bầy thú khác và cột cờ ít nhất chừng này ô, và cách chỗ cũ ít nhất moveFar ô. */
+  gap: 4, moveFar: 15,
 } as const;
 
 /** minutes: số phút để một đạo đầy nhặt đủ một chuyến, theo cấp Lều Thủ Lĩnh. Vòng thứ 1 đến 3 trong ngày được đủ, 4 đến 6 được 60%, sau đó 20%. */

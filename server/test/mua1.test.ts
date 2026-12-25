@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { BUILDINGS, countTroops, levelRow, soldiersTotal, walkableFrom, type Building, type Site } from "@game/shared";
+import { BUILDINGS, SITES, countTroops, levelRow, soldiersTotal, walkableFrom, type Building, type Site } from "@game/shared";
 import { app, boot, Device, reboot, register, sql } from "./device.ts";
 
 const FAST = 2_000;
@@ -229,6 +229,45 @@ describe("ra bản đồ", () => {
     expect(load!.amount).toBeLessThan(390);
     await device.until(() => !device.sites.get(node.id)!.busy);
   }, 90_000);
+});
+
+describe("mỏ cạn", () => {
+  const isNode = (s: Site) => s.kind === "node" && s.resource === "go";
+  const kindOf = (s: Site) => (s.kind === "node" ? { resource: s.resource, level: s.level } : null);
+
+  it("nhặt hết thì mọc lại đầy ở chỗ khác, khởi động lại vẫn nằm chỗ mới", async () => {
+    const { device: before, token, home } = await newcomer("Dời Mỏ");
+    const node = nearest(before, home, isNode);
+    await reboot(() => sql.query("insert into sites (x, y, points, back_at) values ($1, $2, 300, now() + interval '1 day')", [node.x, node.y]), FAST);
+    const device = await Device.join(token);
+    device.send(whole);
+    await device.until(() => device.sites.has(node.id));
+    const old = new Set(device.sites.keys());
+    expect(await device.command({ t: "dispatch", troops: { "vach_da:1": 50 }, x: node.x, y: node.y })).toBeNull();
+    await device.until(() => !device.sites.has(node.id), 60_000);
+    const moved = async () => (await sql.query("select at_x, at_y, points from sites where x = $1 and y = $2", [node.x, node.y])).rows[0];
+    await expect.poll(async () => (await moved()).at_x, { timeout: 30_000 }).not.toBeNull();
+    const { at_x: x, at_y: y } = await moved();
+    const fresh = () => [...device.sites.values()].find((s) => s.x === x && s.y === y);
+    await device.until(() => !!fresh(), 10_000);
+    expect(old.has(fresh()!.id)).toBe(false);
+    expect(kindOf(fresh()!)).toEqual(kindOf(node));
+    expect(Math.hypot(x - node.x, y - node.y)).toBeGreaterThanOrEqual(SITES.moveFar);
+    expect(Math.hypot(x - home.x, y - home.y)).toBeGreaterThan(SITES.campClearing);
+
+    await reboot(async () => {}, 1);
+    const again = await Device.join(token);
+    again.send(whole);
+    await again.until(() => [...again.sites.values()].some((s) => s.x === x && s.y === y));
+    expect(again.sites.has(node.id)).toBe(false);
+  }, 150_000);
+
+  it("lấy dở mà để lâu không ai tới thì cũng dời đi", async () => {
+    const { device: before, home } = await newcomer("Bỏ Dở");
+    const node = nearest(before, home, isNode);
+    await reboot(() => sql.query("insert into sites (x, y, points, back_at) values ($1, $2, 300, now())", [node.x, node.y]), FAST);
+    await expect.poll(async () => (await sql.query("select at_x from sites where x = $1 and y = $2", [node.x, node.y])).rows[0].at_x, { timeout: 30_000 }).not.toBeNull();
+  }, 60_000);
 });
 
 describe("dữ liệu cũ và luật sức bền", () => {
