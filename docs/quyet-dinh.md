@@ -61,10 +61,8 @@ Phần đầu là điều chủ dự án đã chốt. Tài liệu nào nói khá
 - Mỗi người một nhân vật trên mỗi máy chủ, tự do chỉnh ngoại hình.
 - Viện trợ: mỗi ngày nhận tối đa 1 chuyến, hao 5%, nhà cấp 10 mới gửi được. Cả ba số chỉnh được trong trang quản trị.
 - Mùa Thu là mùa gom hạt và trữ đồ cho mùa Đông: ẩm, mưa lũ, kho dễ mốc, phải hun khói và lợp mái. Chi tiết ở [Các mùa sau](cac-mua-sau.md#mùa-3-mùa-thu).
-- **Bỏ** kiểu lên cấp giống ROK, tức nâng một nhà chính từ cấp 1 tới 25. Cần hướng mở hơn.
+- **Bỏ** kiểu lên cấp giống ROK, tức nâng một nhà chính từ cấp 1 tới 25. Thay bằng **“Làm gì giỏi nấy”**: năm nghề và Dấu Ấn, xem [Phát triển trại](phat-trien-trai.md).
 
 ## Còn chờ chốt
 
-| Câu hỏi | Đang làm tạm theo | Khuyên |
-| --- | --- | --- |
-| Trại phát triển theo kiểu nào? | Game vẫn chạy 25 cấp nhà chính cho tới khi chọn xong | Hướng “Làm gì giỏi nấy”, một trong ba hướng ở [Phát triển trại](phat-trien-trai.md) |
+Hiện không có câu nào đang chờ. Các con số còn ghi **[Đoán]** sẽ chỉnh sau khi chơi thử.

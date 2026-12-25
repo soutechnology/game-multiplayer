@@ -2,6 +2,8 @@
 
 [Về mục lục](README.md)
 
+> **Sắp đổi:** 25 cấp nhà chính trong trang này sẽ được thay bằng năm nghề và Dấu Ấn. Số mới ở [Phát triển trại](phat-trien-trai.md). Trang này tả đúng game đang chạy.
+
 Ký hiệu: ✅ đã có trong game · 🟡 có một phần · 📝 mới là kế hoạch · ❓ chưa quyết. **[Đoán]** là con số ước đoán, chưa qua chơi thử. Bảng đầy đủ ở [Trạng thái](trang-thai.md).
 
 **Trong game hiện nay:** tạo nhân vật, xây trại tự do từ một túp lều, quà nguyên liệu và 4 chương nhiệm vụ, bảo vệ người mới.
