@@ -63,6 +63,12 @@ Phần đầu là điều chủ dự án đã chốt. Tài liệu nào nói khá
 - Mùa Thu là mùa gom hạt và trữ đồ cho mùa Đông: ẩm, mưa lũ, kho dễ mốc, phải hun khói và lợp mái. Chi tiết ở [Các mùa sau](cac-mua-sau.md#mùa-3-mùa-thu).
 - **Bỏ** kiểu lên cấp giống ROK, tức nâng một nhà chính từ cấp 1 tới 25. Thay bằng **“Làm gì giỏi nấy”**: năm nghề và Bậc Trại, xem [Phát triển trại](phat-trien-trai.md).
 
+- **Vòng xoáy:** thiên tai kéo theo đói, dịch và loạn. **Không có vai theo mùa**, ai cũng làm được mọi việc. Xem [Vòng xoáy](vong-xoay.md).
+- Năm phe bị thiên tai khác tuần, tổng cả mùa vẫn bằng nhau.
+- Thao tác phải đơn giản, đừng phức tạp quá.
+
 ## Còn chờ chốt
 
-Hiện không có câu nào đang chờ. Các con số còn ghi **[Đoán]** sẽ chỉnh sau khi chơi thử.
+- Cách tính thắng mùa, phiếu cuối mùa và sự kiện theo tình hình. Xem [Rà lối chơi](ra-loi-choi.md#còn-chờ-chốt).
+
+Các con số còn ghi **[Đoán]** sẽ chỉnh sau khi chơi thử.

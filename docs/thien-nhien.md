@@ -4,7 +4,7 @@
 
 Ký hiệu: ✅ đã có trong game · 🟡 có một phần · 📝 mới là kế hoạch · ❓ chưa quyết. **[Đoán]** là con số ước đoán, chưa qua chơi thử. Bảng đầy đủ ở [Trạng thái](trang-thai.md).
 
-**Trong game hiện nay:** thế mạnh và điểm yếu của năm vùng nhà (+30% và −20%), dời trại trong đất liên minh. Thiên tai, bệnh, còi báo, phòng, sửa, chữa và trần thiệt hại mỗi tuần. Đàn thú di cư và Sức Đất chưa làm.
+**Trong game hiện nay:** thế mạnh và điểm yếu của năm vùng nhà (+30% và −20%), dời trại trong đất liên minh. Thiên tai, bệnh, còi báo, phòng, sửa, chữa và trần thiệt hại mỗi tuần. Đàn thú di cư chưa làm. Lương và sức khỏe của vùng theo [Vòng xoáy](vong-xoay.md), chưa làm.
 
 ## Đàn thú di cư
 
@@ -113,7 +113,7 @@ Thiên tai ập tới từ 06:00 đến 18:00 thứ Tư.
 | 9 | Lũ Tuyết Tan | Đáy cạn, Rốn Nước | 3 | Không |
 | 10 | Giông Sét | Cả bản đồ, vùng nhà chỉ cấp 1 | 3 | Không |
 
-- Năm phe luôn bị cùng loại, cùng cấp, cùng lúc.
+- 🟡 Game hiện cho năm phe bị cùng lúc. Theo [Vòng xoáy](vong-xoay.md#1-thiên-tai) thì năm phe sẽ bị khác tuần, tổng cả mùa bằng nhau.
 - Phòng đủ thì tránh được phần lớn thiệt hại. Mức thiệt hại từng cấp nằm ở [mục Thiệt hại mỗi đợt](#thiệt-hại-mỗi-đợt).
 - Thiên tai làm hư công trình và phải sửa, nhưng không làm tụt cấp.
 - 9 ngày đầu của mỗi người chơi được miễn. Bản thiết kế miễn cả trại từ Bậc Trại 14 trở xuống, game chưa làm.
@@ -153,7 +153,7 @@ Mỗi tuần, người chơi tự quyết ở lại, theo đàn thú hay chạy 
 
 ### Sức Đất: đông quá thì đất kiệt
 
-> 📝 Mới là kế hoạch.
+> 📝 Thay bằng thước Lương ở [Vòng xoáy](vong-xoay.md). Phần dưới là bản cũ.
 
 Mỗi vùng nuôi được một số trại: vùng nhà 1.000, biên viễn 160, đáy cạn 200. Vượt số này thì thế mạnh giảm một nửa cho tới khi bớt người. Vùng quá tải suốt cả tuần thì thiên tai kế tiếp ở đó nặng thêm một cấp, tối đa cấp 3.
 
@@ -217,7 +217,7 @@ Lũ Tuyết Tan và Sạt Lở chưa có trong mô phỏng, vì mô phỏng ch�
 - **Tính theo Bậc Trại:** một chuyến lớn nhỏ theo [Bậc Trại](phat-trien-trai.md) của người bị. Nhà hư chỉ làm được một nửa công suất của cỡ nhà đó cho tới khi sửa xong.
 - **Chia ra sao trong game:** có phòng thì 40% chi phí là vật liệu phòng, 30% là hàng hỏng, 30% là tiền sửa và hư 1 nhà. Không phòng thì một nửa là hàng hỏng, một nửa là tiền sửa và hư 3 nhà. Phần nằm trong Hố Trữ không mất. Không sửa thì nhà tự lành sau 24 giờ.
 - **Chạy thử trên luật của game:** trại ở vùng nhà, đủ 10 tuần. Lần nào cũng phòng và chữa thì tốn 25 chuyến và không mất lính. Không làm gì thì mất 61 chuyến và còn 87% quân.
-- **Miễn trừ:** thành từ cấp 8 trở xuống và 9 ngày đầu của mỗi người không bị thiên tai.
+- **Miễn trừ:** trại từ Bậc Trại 14 trở xuống và 9 ngày đầu của mỗi người không bị thiên tai.
 - **Cứu trợ:** mỗi đợt, ai bị thiệt hại cũng nhận 1 chuyến và 15 phút rút ngắn, kể cả người không đăng nhập.
 
 Mô phỏng có 7 đợt: 5 đợt thiên tai ở vùng nhà và 2 đợt bệnh. Phòng đủ giúp tiết kiệm tài nguyên và quân, còn cấp nhà gần như không đổi.
