@@ -270,7 +270,7 @@ button.sure { filter: saturate(1.9) brightness(1.05); animation: nudge 0.3s; }
 /* Cảnh trại vẽ ở lớp dưới. Lớp này chỉ có nút bấm trong suốt, tên nhà và đồng hồ, cùng trượt và phóng theo --t. */
 .camp { position: absolute; inset: 0; isolation: isolate; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
 .camp:active { cursor: grabbing; }
-.camp::after { content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none; background: linear-gradient(rgb(8 26 34 / 0.5), transparent 120px calc(100% - 170px), rgb(8 26 34 / 0.55)), radial-gradient(ellipse at 50% 45%, transparent 55%, rgb(8 30 30 / 0.38)); }
+.camp::after { content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none; background: linear-gradient(rgb(6 10 24 / 0.55), transparent 130px calc(100% - 180px), rgb(6 10 24 / 0.6)), radial-gradient(ellipse at 50% 48%, transparent 48%, rgb(6 10 26 / 0.5)); }
 .camp.flat { background: #55773c url("/nen/nen_co.webp") center / 512px; }
 .plot { position: absolute; left: 0; top: 0; z-index: 1; transform-origin: 0 0; }
 .spot { position: absolute; min-height: 0; padding: 0; border-radius: 14px; }

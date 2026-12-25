@@ -89,6 +89,11 @@ vec3 ground(int type, vec2 uv) {
   }
   return textureLod(uGround4, uv, uLod).rgb;
 }
+// Đêm trăng: bớt màu, ngả lam, chỗ sáng vẫn giữ được màu riêng của từng loại đất.
+vec3 night(vec3 c) {
+  float l = dot(c, vec3(0.3, 0.59, 0.11));
+  return mix(vec3(l), c, 0.86) * vec3(0.47, 0.60, 0.70) + vec3(0.004, 0.014, 0.045);
+}
 void main() {
   vec2 world = uOrigin + vTile;
   // Uốn ranh giới giữa các loại đất để không lộ hình ô vuông.
@@ -130,6 +135,9 @@ void main() {
   float shade = noise(world * 0.052 + vec2(uTime * 0.021, uTime * 0.009)) * 0.66 + noise(world * 0.13 + vec2(uTime * 0.04, 0.0)) * 0.34;
   color *= 1.0 - 0.17 * smoothstep(0.52, 0.70, shade);
   color *= 0.93 + 0.14 * noise(world * 0.09 + 71.0);
+  color = night(color);
+  // Vệt trăng loang trên mặt nước.
+  color += vec3(0.10, 0.15, 0.20) * smoothstep(0.42, 0.62, glint) * smoothstep(0.7, 1.0, shore);
 
   if (known < 0.999) {
     vec2 drift = vec2(uTime * 0.01, 0.0);
@@ -139,7 +147,7 @@ void main() {
     // Chỗ chưa có đất để vẽ thì luôn là mây.
     cloud = max(cloud, 1.0 - smoothstep(0.35, 0.6, total));
     float lit = big.x * 0.62 + small.x * 0.16 + noise(world * 0.03 + drift * 0.3) * 0.34 - 0.05;
-    vec3 grey = mix(vec3(0.42, 0.56, 0.68), vec3(0.97, 0.96, 0.92), smoothstep(0.12, 0.86, lit));
+    vec3 grey = mix(vec3(0.085, 0.13, 0.23), vec3(0.44, 0.54, 0.70), smoothstep(0.12, 0.86, lit));
     // Mây đổ bóng xuống phần đất sát mép.
     color *= 1.0 - 0.42 * smoothstep(0.98, 0.5, known);
     color = mix(color, grey, cloud);

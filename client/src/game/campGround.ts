@@ -37,6 +37,11 @@ float noise(vec2 p) {
   return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
 }
 float cloud(vec2 p) { return noise(p) * 0.55 + noise(p * 2.1 + 7.0) * 0.3 + noise(p * 4.3 + 19.0) * 0.15; }
+// Đêm trăng: bớt màu, ngả lam, chỗ sáng vẫn giữ được màu riêng của từng loại đất.
+vec3 night(vec3 c) {
+  float l = dot(c, vec3(0.3, 0.59, 0.11));
+  return mix(vec3(l), c, 0.86) * vec3(0.40, 0.52, 0.60) + vec3(0.004, 0.014, 0.045);
+}
 void main() {
   vec2 tile = (vScreen - uCamera.xy) / uCamera.z / vec2(1.0, ${CAMP_FLAT});
   vec2 uv = tile / 11.0 * vec2(1.0, ${CAMP_FLAT});
@@ -57,6 +62,9 @@ void main() {
   color *= 1.0 - 0.34 * m.b;
   float shade = smoothstep(0.52, 0.72, cloud(tile * 0.1 + vec2(uTime * 0.022, uTime * 0.009)));
   color *= mix(vec3(1.0), vec3(0.78, 0.83, 0.93), shade * 0.75);
+  // Sương mỏng trôi sát đất, dày hơn ở rìa rừng.
+  float mist = smoothstep(0.45, 0.85, cloud(tile * vec2(0.13, 0.22) + vec2(uTime * 0.05, 0.0)));
+  color = mix(night(color), vec3(0.16, 0.25, 0.36), mist * (0.10 + 0.22 * m.g));
   finalColor = vec4(color, 1.0);
 }`;
 
