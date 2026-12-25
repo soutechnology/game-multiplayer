@@ -155,6 +155,7 @@ export class World {
     this.openRings();
     settings.onChange(() => {
       this.openRings();
+      this.alliances.tellAll();
       for (const { viewer } of this.sessions.values()) viewer.send({ t: "opening", rings: this.sites.ringOpensAt, regionalsAt: this.regionalsAt });
     });
     this.trades = new Trades(this);

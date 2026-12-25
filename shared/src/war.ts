@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { BRANCH, BUILDING, BUILDINGS, PEOPLE, POINTS, RESOURCES, SITES, gameDay, levelRow, type Bag, type Building, type Resource } from "./balance.ts";
+import { BRANCH, BUILDING, BUILDINGS, MAX_LEVEL, PEOPLE, POINTS, RESOURCES, SITES, gameDay, levelRow, type Bag, type Building, type Resource } from "./balance.ts";
 import { bagPoints } from "./trade.ts";
 import { addTroops, mainLevel, parseTroop, ratesPerHour, type CampState, type Troops } from "./camp.ts";
 import type { AllyBrief } from "./alliance.ts";
@@ -45,6 +45,11 @@ const day = z.number(DAY_RULE).int(DAY_RULE).min(1, DAY_RULE).max(MAX_SETTING_DA
 const SPAN_RULE = `Số ngày bảo vệ phải từ 0 đến ${MAX_SETTING_DAYS}.`;
 const span = z.number(SPAN_RULE).min(0, SPAN_RULE).max(MAX_SETTING_DAYS, SPAN_RULE);
 const SHARE_RULE = "Tỷ lệ phải từ 0 đến 100%.";
+export const MAX_AID_TRIPS = 20;
+export const MAX_AID_FEE = 0.9;
+const AID_TRIPS_RULE = `Số chuyến viện trợ phải từ 0 đến ${MAX_AID_TRIPS}.`;
+const AID_FEE_RULE = `Phần hao dọc đường phải từ 0 đến ${MAX_AID_FEE * 100}%.`;
+const AID_LEVEL_RULE = `Cấp nhà phải là số nguyên từ 1 đến ${MAX_LEVEL}.`;
 export const SETTINGS = {
   /** Người mới được bảo vệ share × số ngày máy chủ đã mở lúc họ vào, không dưới minDays, không quá maxDays (null là không có trần). */
   bao_ve_nguoi_moi: z.object({ share: z.number(SHARE_RULE).min(0, SHARE_RULE).max(1, SHARE_RULE), minDays: span, maxDays: span.nullable() })
@@ -56,6 +61,12 @@ export const SETTINGS = {
   ngay_mo_vung: z.object({ bien_vien: day, day_can: day, ron_nuoc: day })
     .refine((s) => s.bien_vien <= s.day_can && s.day_can <= s.ron_nuoc, "Vùng phía trong không được mở trước vùng phía ngoài.")
     .default({ bien_vien: 1, day_can: 1, ron_nuoc: 1 }),
+  /** Viện trợ đồng minh: mỗi ngày nhận tối đa trips chuyến (0 là tắt), hao fee dọc đường, Lều Thủ Lĩnh từ cấp level mới gửi được. */
+  vien_tro: z.object({
+    trips: z.number(AID_TRIPS_RULE).min(0, AID_TRIPS_RULE).max(MAX_AID_TRIPS, AID_TRIPS_RULE),
+    fee: z.number(AID_FEE_RULE).min(0, AID_FEE_RULE).max(MAX_AID_FEE, AID_FEE_RULE),
+    level: z.number(AID_LEVEL_RULE).int(AID_LEVEL_RULE).min(1, AID_LEVEL_RULE).max(MAX_LEVEL, AID_LEVEL_RULE),
+  }).default({ trips: 1, fee: 0.05, level: 10 }),
 } as const;
 export type SettingKey = keyof typeof SETTINGS;
 export type Setting<K extends SettingKey> = z.infer<(typeof SETTINGS)[K]>;

@@ -3,11 +3,9 @@
 import { useState } from "react";
 import { MAX_SETTING_DAYS, SETTINGS, newbieDays, type Setting } from "@game/shared";
 import { SaveBar } from "./SaveBar.tsx";
-import { days, fixedDays } from "./words.ts";
+import { days, fixedDays, typed } from "./words.ts";
 
 const SAMPLE_AGES = [0, 7, 30, 60, 120];
-/** Ô trống là chưa nhập, không phải số 0. */
-const typed = (text: string) => (text.trim() === "" ? NaN : Number(text));
 
 export function NewbieForm({ age, version, value }: { age: number; version: number; value: Setting<"bao_ve_nguoi_moi"> }) {
   const fixed = fixedDays(value);

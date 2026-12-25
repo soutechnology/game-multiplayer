@@ -772,7 +772,7 @@ Vào muộn 6 tuần thì cấp nhà theo kịp nhưng quân thì chưa. Đề x
 
 ## Hạn chế bot và nhiều tài khoản
 
-> 🟡 Đã có luật Đủ sức, sức bền và trần viện trợ (số khác, xem [Liên minh](lien-minh-chat.md)). Phần phát hiện bot chưa làm.
+> 🟡 Đã có luật Đủ sức, sức bền và luật viện trợ (quản trị viên đổi được số). Phần phát hiện bot chưa làm.
 
 Cách chính là làm cho bot và tài khoản phụ ít có lợi, sau đó mới tới phát hiện và khóa. Trong mô phỏng, bot chạy 24 giờ chỉ thu bằng 85% người thật chơi 3 giờ sau 10 tuần. Giả định ở đây là bot không đào kho, không đánh trùm và không phòng thiên tai.
 
@@ -784,9 +784,9 @@ Cách chính là làm cho bot và tài khoản phụ ít có lợi, sau đó m�
 | --- | --- | --- |
 | Đủ sức | Từ vòng 7 chỉ còn 20% | Bot thu thập suốt ngày |
 | Sức Bền không mua, không tặng | 240 mỗi ngày | Bot đánh quái |
-| Viện trợ có trần nhận | 2 chuyến mỗi ngày, tính từ mọi người gửi | Tài khoản phụ nuôi tài khoản chính |
-| Phí viện trợ | 20% | Như trên |
-| Điều kiện gửi | Nhà cấp 10 và tài khoản đủ 14 ngày | Tạo hàng loạt tài khoản |
+| Viện trợ có trần nhận | 1 chuyến mỗi ngày, tính từ mọi người gửi | Tài khoản phụ nuôi tài khoản chính |
+| Hao viện trợ dọc đường | 5% | Như trên |
+| Điều kiện gửi viện trợ | Lều Thủ Lĩnh cấp 10 | Tạo hàng loạt tài khoản |
 | Mảnh, rút ngắn, sách khóa vào tài khoản | Không chuyển được | Mua bán vật phẩm |
 | Đánh cùng một người nhiều lần | Lần 3 trong ngày: không cướp được, không tính điểm | Dâng điểm cho tài khoản chính |
 
@@ -900,7 +900,7 @@ ROK kéo dài tiến trình bằng thời gian chờ rất lớn ở các cấp 
 | Mua điểm VIP | [1 gem đổi 1 điểm](https://heaven-guardian.com/rise-of-kingdoms-vip-guide-level-up-fast-get-rewards/) | Không có VIP |
 | Tướng huyền thoại đủ kỹ năng | [690 mảnh](https://riseofkingdomsguides.com/rise-of-kingdoms-sculptures-guide/) | 400 mảnh, tính cả mở khóa |
 | Đánh một trại quái | [50 điểm hành động](https://riseofkingdoms.fandom.com/wiki/Barbarians?oldid=9546) | 10 Sức Bền |
-| Gửi tài nguyên cho đồng minh | [Phí 35% ở cấp 1, còn 8% ở cấp 25](https://riseofkingdoms.fandom.com/wiki/Buildings/Trading_Post) | Phí 20%, có trần nhận mỗi ngày |
+| Gửi tài nguyên cho đồng minh | [Phí 35% ở cấp 1, còn 8% ở cấp 25](https://riseofkingdoms.fandom.com/wiki/Buildings/Trading_Post) | Hao 5%, có trần nhận mỗi ngày |
 | Tài khoản phụ | [Hai nhân vật mỗi vương quốc](https://riseofkingdoms.fandom.com/wiki/Frequently_Asked_Questions), hay dùng để [nuôi tài khoản chính](https://riseofkingdomsguides.com/rise-of-kingdoms-farm-account/) | Một nhân vật mỗi thế giới |
 
 Các nguồn trên là wiki và trang hướng dẫn do người chơi viết, không phải tài liệu chính thức. Một số trang đã cũ, nên số trong game hiện tại có thể khác. Ví dụ, wiki ghi đội xây thứ hai ở VIP 6, còn [BlueStacks](https://www.bluestacks.com:443/blog/game-guides/rise-of-kingdoms/rok-free-to-play-guide-en.html) ghi VIP 7.
