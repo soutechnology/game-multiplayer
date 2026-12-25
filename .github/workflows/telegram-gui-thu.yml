@@ -1,0 +1,88 @@
+name: Gửi thử Telegram
+
+on:
+  push:
+    branches: [claude/telegram-gui-thu]
+
+permissions: {}
+
+jobs:
+  telegram:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      VIEC: tim-chat-id
+      NOI_DUNG: "Tin thử từ dự án game. Thông báo Telegram đã chạy được."
+    steps:
+      - name: Gọi Telegram
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          thieu() {
+            # Chưa cài đặt xong thì không làm đỏ các lần đẩy mã vào main.
+            if false; then
+              echo "::notice::Chưa có secret $1 nên bỏ qua thông báo."
+              exit 0
+            fi
+            echo "::error::Chưa có secret $1."
+            exit 1
+          }
+
+          # Địa chỉ có token được đưa qua stdin để không nằm trong tham số lệnh.
+          goi() {
+            local method=$1
+            shift
+            printf 'url = "https://api.telegram.org/bot%s/%s"\n' "$TOKEN" "$method" |
+              curl --silent --show-error --max-time 30 --config - "$@"
+          }
+
+          kiem_tra() {
+            if ! jq -e '.ok == true' <<<"$1" >/dev/null; then
+              echo "::error::Telegram từ chối: $(jq -r '.description // "không rõ lý do"' <<<"$1")"
+              exit 1
+            fi
+          }
+
+          [ -n "$TOKEN" ] || thieu TELEGRAM_BOT_TOKEN
+
+          if [ "$VIEC" = tim-chat-id ]; then
+            tra_loi=$(goi getUpdates)
+            kiem_tra "$tra_loi"
+            ds=$(jq -r '[.result[].message.chat // empty | select(.type == "private")]
+              | unique_by(.id)[] | "chat id: \(.id)  tên: \(.first_name // "" | gsub("[\r\n]"; " "))"' <<<"$tra_loi")
+            if [ -z "$ds" ]; then
+              echo "::error::Bot chưa nhận tin nào trong 24 giờ qua. Hãy nhắn cho bot một tin rồi chạy lại."
+              exit 1
+            fi
+            while IFS= read -r dong; do echo "::notice::$dong"; done <<<"$ds"
+            if [ "$(wc -l <<<"$ds")" != 1 ]; then
+              echo "::error::Có nhiều người đã nhắn cho bot nên chưa gửi."
+              exit 1
+            fi
+            CHAT_ID=$(sed -E 's/^chat id: (-?[0-9]+) .*/\1/' <<<"$ds")
+            tra_loi=$(goi sendMessage --data-urlencode "chat_id=$CHAT_ID" --data-urlencode "text=$NOI_DUNG")
+            kiem_tra "$tra_loi"
+            echo "::notice::Đã gửi, mã tin: $(jq -r .result.message_id <<<"$tra_loi")"
+            exit 0
+          fi
+
+          [ -n "$CHAT_ID" ] || thieu TELEGRAM_CHAT_ID
+
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            tin=$(jq -r '
+              (.commits | length) as $n
+              | "Game có bản mới vào main (\($n) thay đổi):\n"
+                + ([.commits[-10:][].message | split("\n")[0] | "• " + .[0:200]] | join("\n"))
+                + "\n\n" + .compare' "$GITHUB_EVENT_PATH")
+          else
+            tin=$NOI_DUNG
+          fi
+
+          tra_loi=$(goi sendMessage \
+            --data-urlencode "chat_id=$CHAT_ID" \
+            --data-urlencode "text=$tin")
+          kiem_tra "$tra_loi"
+          echo "Đã gửi, mã tin: $(jq -r .result.message_id <<<"$tra_loi")"
