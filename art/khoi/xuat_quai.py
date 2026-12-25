@@ -1,18 +1,46 @@
-"""Chụp và gói thú, địch ban đêm: python xuat_quai.py chup <thư mục khung> <mã> [hướng,hướng]   |   python xuat_quai.py goi <thư mục khung> <thư mục assets> <mã>…
-Khung đã có thì bỏ qua, nên dừng giữa chừng rồi chạy tiếp được. Tên khung giữ đúng như game đang đọc."""
-import sys, os
+"""Chụp và gói thú, trùm, nhóm người đi đường ban đêm.
+python xuat_quai.py chup <thư mục khung> <mã> [hướng,hướng]     khung đã có thì bỏ qua, dừng giữa chừng rồi chạy tiếp được
+python xuat_quai.py chan_dung <thư mục khung> <mã>…             hình lớn cho bảng thông tin
+python xuat_quai.py goi <thư mục khung> <thư mục assets> <mã>…  gói vào assets/quan_khoi, kèm assets/hinh và atlas trùm nếu có
+Tên khung giữ đúng như game đang đọc: <mã>_<động tác>_<hướng>_<số>."""
+import sys, os, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import quai_bo as b
 from quai_dem import QUAI
+from trum_dem import TRUM
+from nhom_dem import NHOM
 from xuat_quan import CAO_DO, HUONG, DONG_TAC
-BOI, MAU = 1.25, 20
-def chup(ra, ma, huong):
-    L = QUAI[ma]; w = int(L.o * BOI); viec = [(h, d, i, n) for h in huong for d, n in DONG_TAC.items() for i in range(n) if not os.path.exists(f'{ra}/{ma}_{d}_{h}_{i:02d}.png')]
+MAU = 12
+def bo(ma):
+    """Lớp dựng hình, bảng góc xoay từng hướng, số khung từng động tác, độ phóng khi chụp."""
+    if ma in TRUM: return TRUM[ma], {'dn': 25}, {'dung': 8, 'danh': 8}, 1.
+    if ma in NHOM: return NHOM[ma], HUONG, {'dung': 4, 'di': 8}, 1.25
+    return QUAI[ma], HUONG, DONG_TAC, 1.25
+def canh_(L, w, mau): b.moi(w, w, mau); b.dem(); b.san(); b.may(CAO_DO, (0, 0, L.tam), L.khung); g = b.K(); return g, L(g)
+def chup(ra, ma, huong=None):
+    L, H, D, boi = bo(ma); viec = [(h, d, i, n) for h in huong or H for d, n in D.items() for i in range(n) if not os.path.exists(f'{ra}/{ma}_{d}_{h}_{i:02d}.png')]
     if not viec: return
-    os.makedirs(ra, exist_ok=True); b.moi(w, w, MAU); b.dem(); b.san(); b.may(CAO_DO, (0, 0, L.tam), L.khung); g = b.K(); c = L(g)
-    for h, d, i, n in viec: g.dat(R=b.quay(z=HUONG[h])); c.dat(d, i / (n - 1) if d == 'guc' else i / n); b.xuat(f'{ra}/{ma}_{d}_{h}_{i:02d}')
+    os.makedirs(ra, exist_ok=True); g, c = canh_(L, int(L.o * boi), MAU)
+    for h, d, i, n in viec: g.dat(R=b.quay(z=H[h])); c.dat(d, i / (n - 1) if d == 'guc' else i / n); b.xuat(f'{ra}/{ma}_{d}_{h}_{i:02d}')
+def chan_dung(ra, ma): L = bo(ma)[0]; g, c = canh_(L, 640, 32); g.dat(R=b.quay(z=30)); c.dat('dung', 0); b.xuat(f'{ra}/{ma}_chan_dung')
+def goi(vao, ra, cac_ma):
+    from PIL import Image
+    import danh_sach, dong_goi; danh_sach.TAT_CA.update({**QUAI, **TRUM, **NHOM})
+    for L in NHOM.values(): L.co_mau = False
+    for L in TRUM.values(): L.co_mau = False
+    for ma in cac_ma:
+        dong_goi.HUONG, dong_goi.DONG_TAC = bo(ma)[1:3]; dong_goi.goi(vao, f'{ra}/quan_khoi', ma); f = f'{vao}/{ma}_chan_dung.png'
+        if os.path.exists(f): a = Image.open(f); m = a.getchannel('A').point(lambda v: 255 * (v > 190)).getbbox(); a = a.crop(m); a.thumbnail((400, 400), 3); a.save(f'{ra}/hinh/{ma}.webp', quality=90, method=6)
+    if set(TRUM) <= set(cac_ma):  # tấm hình đứng yên của năm trùm, giữ tên cũ
+        from xep import xep, be_rong
+        for ti, hau in ((1., '@2x'), (.5, '')):
+            hinh, neo = {}, {}
+            for ma, L in TRUM.items(): a = dong_goi.lam_bong(Image.open(f'{vao}/{ma}_dung_dn_00.png').convert('RGBA')); m = a.getchannel('A').point(lambda v: 255 * (v > 3)).getbbox(); w = a.width; c = a.crop(m); s = (max(1, round(c.width * ti)), max(1, round(c.height * ti))); hinh[ma] = c.resize(s, 3); neo[ma] = ((w / 2 - m[0]) / c.width, (w * dong_goi.neo(L) - m[1]) / c.height)
+            cd = {k: v.size for k, v in hinh.items()}; W = be_rong(cd, 2048); vt, H = xep(cd, W); A = Image.new('RGBA', (W, H)); F = {}
+            for k, v in hinh.items(): A.paste(v, vt[k]); w, h = v.size; F[k] = {'frame': {'x': vt[k][0], 'y': vt[k][1], 'w': w, 'h': h}, 'rotated': False, 'trimmed': False, 'spriteSourceSize': {'x': 0, 'y': 0, 'w': w, 'h': h}, 'sourceSize': {'w': w, 'h': h}, 'anchor': {'x': round(neo[k][0], 4), 'y': round(neo[k][1], 4)}}
+            A.save(f'{ra}/atlas/trum{hau}.png', optimize=True); json.dump({'frames': F, 'meta': {'app': 'trieu-rut', 'image': f'trum{hau}.png', 'format': 'RGBA8888', 'size': {'w': W, 'h': H}, 'scale': '2' if hau else '1'}}, open(f'{ra}/atlas/trum{hau}.json', 'w'), separators=(',', ':'))
 if __name__ == '__main__':
-    if sys.argv[1] == 'chup': chup(sys.argv[2], sys.argv[3], (sys.argv[4] if len(sys.argv) > 4 else ','.join(HUONG)).split(','))
-    else:
-        import danh_sach; danh_sach.TAT_CA.update(QUAI)
-        import dong_goi; [dong_goi.goi(sys.argv[2], sys.argv[3], m) for m in sys.argv[4:]]
+    viec, vao = sys.argv[1:3]
+    if viec == 'chup': chup(vao, sys.argv[3], sys.argv[4].split(',') if len(sys.argv) > 4 else None)
+    elif viec == 'chan_dung': [chan_dung(vao, m) for m in sys.argv[3:]]
+    else: goi(vao, sys.argv[3], sys.argv[4:])

@@ -14,7 +14,7 @@ def S(m, k=1.): return hx(m) * 20 * k
 VL = {}
 CHAT = {  # nhám, tán xạ dưới da, (cỡ vân, độ gồ, kéo dài z), sáng ở gờ, tối ở khe, lớp bóng
     'da': (.50, .06, (30, .22, 1), .55, .75, .12), 'nhot': (.24, .10, (18, .30, 1), .35, .8, .7), 'mai': (.36, 0, (20, .30, 1), 1.1, .85, .35), 'xuong': (.45, .05, (22, .28, .5), .5, .9, .1),
-    'da_tang': (.78, 0, (15, .50, 1), .9, .85, 0), 'go': (.68, 0, (24, .5, .14), .6, .85, 0), 'vai': (.85, 0, (90, .3, 1), .3, .7, 0), 'nuoc': (.08, 0, (7, .25, 1), .8, .4, 1), 'dat': (.92, 0, (12, .5, 1), .3, .7, 0)}
+    'da_tang': (.78, 0, (15, .50, 1), .9, .85, 0), 'go': (.68, 0, (24, .5, .14), .6, .85, 0), 'vai': (.85, 0, (90, .3, 1), .3, .7, 0), 'nuoc': (.08, 0, (7, .25, 1), .8, .4, 1), 'bun': (.42, .04, (9, .55, 1), .35, .85, .12), 'dat': (.92, 0, (12, .5, 1), .3, .7, 0)}
 
 def moi(w, h, mau=32):
     bpy.ops.wm.read_factory_settings(use_empty=True); VL.clear(); s = bpy.context.scene; s.render.engine = 'CYCLES'; c = s.cycles; c.device = 'CPU'; c.samples = mau; c.use_denoising = True; c.use_adaptive_sampling = True; c.adaptive_threshold = .03
