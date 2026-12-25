@@ -216,7 +216,7 @@ export function Training({ barracks, camp, now, pace, run }: Pick<Props, "camp" 
 export function BranchIcon({ branch }: { branch: Troop }) {
   return (
     <span className="branch">
-      <img src={`/hinh/${branch}_${useContext(FactionContext)}.webp`} alt="" height={44} />
+      <img src={`/hinh/${branch}_${useContext(FactionContext)}.webp`} alt="" height={68} />
       {!isShip(branch) && <Icon name={`vai_${BRANCH[branch].role}`} size={22} />}
     </span>
   );
