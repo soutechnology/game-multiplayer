@@ -160,9 +160,11 @@ export class MapView {
       resolution: Math.min(devicePixelRatio, 2),
     });
     const ground = (name: string) => Assets.load<Texture>({ src: `/nen/${name}.webp`, data: { autoGenerateMipmaps: true, addressMode: "repeat", scaleMode: "linear" } });
-    const [map, glows, spots, bits, units, grounds, wave, flagArt, food, health] = await Promise.all([
+    const [map, glows, lairs, lairGlows, spots, bits, units, grounds, wave, flagArt, food, health] = await Promise.all([
       Assets.load<Spritesheet>("/canh/ban_do@2x.json"),
       Assets.load<Spritesheet>({ src: "/canh/ban_do_den@2x.json", data: { cachePrefix: "den:" } }),
+      Assets.load<Spritesheet>("/canh/o_thu@2x.json"),
+      Assets.load<Spritesheet>({ src: "/canh/o_thu_den@2x.json", data: { cachePrefix: "den:" } }),
       fetch("/canh/ban_do_diem.json").then((res) => res.json() as Promise<Record<string, Spots>>),
       Assets.load<Spritesheet>({ src: "/hieu_ung/hat@2x.json", data: { cachePrefix: "hat:" } }),
       Assets.load<Spritesheet>("/atlas/quan@2x.json"),
@@ -176,8 +178,8 @@ export class MapView {
       document.fonts.load("800 13px 'Nunito'", "Đội quân"),
     ]);
     if (this.destroyed) return this.app.destroy(true);
-    this.textures = { ...map.textures, ...units.textures };
-    this.art = { textures: map.textures, glows: glows.textures, spots, bits: bits.textures };
+    this.textures = { ...map.textures, ...lairs.textures, ...units.textures };
+    this.art = { textures: map.textures, glows: { ...glows.textures, ...lairGlows.textures }, spots, bits: bits.textures };
     this.grounds = grounds;
     this.wave = wave;
     this.flagArt = flagArt && { body: flagArt[0].textures, tint: flagArt[1].textures };

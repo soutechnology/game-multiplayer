@@ -2,6 +2,7 @@
 python xuat_quai.py chup <thư mục khung> <mã> [hướng,hướng]     khung đã có thì bỏ qua, dừng giữa chừng rồi chạy tiếp được
 python xuat_quai.py chan_dung <thư mục khung> <mã>…             hình lớn cho bảng thông tin
 python xuat_quai.py goi <thư mục khung> <thư mục assets> <mã>…  gói vào assets/quan_khoi, kèm assets/hinh và atlas trùm nếu có
+python xuat_quai.py goi_o <thư mục hình> <thư mục assets>       gói ổ thú do xuat_dem.py chụp (o_oc_bun o_quan_reu o_cua_dat o_thu_gio)
 Tên khung giữ đúng như game đang đọc: <mã>_<động tác>_<hướng>_<số>."""
 import sys, os, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -42,8 +43,16 @@ def goi(vao, ra, cac_ma):
             cd = {k: v.size for k, v in hinh.items()}; W = be_rong(cd, 2048); vt, H = xep(cd, W); A = Image.new('RGBA', (W, H)); F = {}
             for k, v in hinh.items(): A.paste(v, vt[k]); w, h = v.size; F[k] = {'frame': {'x': vt[k][0], 'y': vt[k][1], 'w': w, 'h': h}, 'rotated': False, 'trimmed': False, 'spriteSourceSize': {'x': 0, 'y': 0, 'w': w, 'h': h}, 'sourceSize': {'w': w, 'h': h}, 'anchor': {'x': round(neo[k][0], 4), 'y': round(neo[k][1], 4)}}
             A.save(f'{ra}/atlas/trum{hau}.png', optimize=True); json.dump({'frames': F, 'meta': {'app': 'trieu-rut', 'image': f'trum{hau}.png', 'format': 'RGBA8888', 'size': {'w': W, 'h': H}, 'scale': '2' if hau else '1'}}, open(f'{ra}/atlas/trum{hau}.json', 'w'), separators=(',', ':'))
+def goi_o(vao, ra):
+    from PIL import Image
+    from goi_vat import mep
+    from goi_ban_do import PX, tam
+    hinh, den = {}, {}
+    for ma in QUAI: k = f'o_{ma}'; t = json.load(open(f'{vao}/{k}.json')); w = round(t['khung'] * PX / 4) * 4; hinh[k] = (mep(Image.open(f'{vao}/{k}.png').convert('RGBA'), .12).resize((w, w), 3), t['neo']); den[k] = (Image.open(f'{vao}/{k}_den.png').convert('RGB').resize((w // 2, w // 2), 3), t['neo'])
+    tam('o_thu', hinh, f'{ra}/canh', 'RGBA', 90, 2); tam('o_thu_den', den, f'{ra}/canh', 'RGB', 82, 1)
 if __name__ == '__main__':
     viec, vao = sys.argv[1:3]
     if viec == 'chup': chup(vao, sys.argv[3], sys.argv[4].split(',') if len(sys.argv) > 4 else None)
     elif viec == 'chan_dung': [chan_dung(vao, m) for m in sys.argv[3:]]
+    elif viec == 'goi_o': goi_o(vao, sys.argv[3])
     else: goi(vao, sys.argv[3], sys.argv[4:])
