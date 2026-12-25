@@ -120,7 +120,7 @@ export class Sites {
 
   /** Cấp và loại tài nguyên tính từ chỗ mọc, nên chỉ cần nhớ chỗ. */
   private addMine(mine: MineState, x: number, y: number, points?: number): SiteState {
-    const level = 1 + Math.floor(hash(x, y, this.seed + 203) * hash(x, y, this.seed + 204) ** (mine.ring === "bien_vien" ? 1 : 0.4) * 5);
+    const level = this.mineLevel(mine.ring, x, y);
     const max = minePoints(mine.ring, level);
     const site: SiteState = {
       id: siteId(x, y), x, y, level, points: points ?? max, max, backAt: 0, holders: new Map(), mine,
@@ -179,6 +179,11 @@ export class Sites {
     }
     return spare;
   }
+
+  /** Số điểm của mỏ này khi mọc ở chỗ đó. */
+  fullPoints = ({ ring }: MineState, x: number, y: number) => minePoints(ring, this.mineLevel(ring, x, y));
+  private mineLevel = (ring: Ring, x: number, y: number) =>
+    1 + Math.floor(hash(x, y, this.seed + 203) * hash(x, y, this.seed + 204) ** (ring === "bien_vien" ? 1 : 0.4) * 5);
 
   moveMine(site: SiteState, x: number, y: number, opensAt: number): SiteState {
     this.remove(site);

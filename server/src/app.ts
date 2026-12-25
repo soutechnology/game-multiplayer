@@ -176,14 +176,16 @@ export async function createApp({ databaseUrl, appOrigins = [], logger = false, 
 
 function run(world: World, playerId: string, command: Command): Promise<void> {
   switch (command.t) {
-    case "march": return world.march(playerId, command.id, command.unitId, command.x, command.y, command.raid);
+    case "march": return world.march(playerId, command.id, command.unitId, command.x, command.y, command);
     case "stop": return world.halt(playerId, command.id, command.unitId);
     case "recall": return world.recall(playerId, command.id, command.unitId);
-    case "dispatch": return world.dispatch(playerId, command.id, command.troops, command.x, command.y, command.raid);
+    case "dispatch": return world.dispatch(playerId, command.id, command.troops, command.x, command.y, command);
     case "relocate": return world.relocate(playerId, command.id, command.x, command.y);
     case "allyCreate": case "allyJoin": case "allyAnswer": case "allyLeave": case "allyKick": case "allyRank": case "allyOpen":
     case "allyGive": case "allyAid": case "allyStudy": case "flagBuild":
       return world.alliances.run(playerId, command);
+    case "siegeDeclare": case "siegeLeave": case "siegeRaze": case "siegeRelease":
+      return world.sieges.run(playerId, command);
     case "say": case "groupCreate": case "groupAdd": case "groupRemove": case "block": case "reportLine":
       return world.chat.run(playerId, command);
     default: return world.order(playerId, command);

@@ -33,7 +33,7 @@ export const MINE = {
   idleHours: 24,
   campGap: 5,
 } as const;
-export const minePoints = (ring: Ring, level: number) => RING[ring].slots * MINE.tripsPerSlot * levelRow(level * 5).trip;
+export const minePoints = (ring: Ring, level: number) => Math.round(RING[ring].slots * MINE.tripsPerSlot * levelRow(level * 5).trip);
 
 // ------------------------------------------------------------------ Cấu hình riêng từng máy chủ, sửa được trong trang quản trị
 

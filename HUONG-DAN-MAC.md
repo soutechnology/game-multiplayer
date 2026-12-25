@@ -45,6 +45,8 @@ Game phải đang chạy. Làm như bước 3 nhưng thêm một dấu cách và
 3. Trình duyệt tự mở trang quản trị. Gõ tên, mật khẩu và mã 6 số đang hiện trong ứng dụng.
 4. Tìm tên người chơi, bấm vào tên, nhập số muốn tặng rồi xem lại và bấm tặng.
 
+Mục **Chỉ số trận** để chỉnh sức quân, sức thú và thời gian trận. Sửa số, xem ô **Đánh thử** ở dưới, ưng rồi mới bấm áp dụng. Đổi sai thì chọn một bản cũ ở cuối trang.
+
 Quên mật khẩu hoặc đổi điện thoại thì thêm chữ `mat-khau-quan-tri` thay cho `quan-tri` để lấy mật khẩu và mã QR mới. Trang này chỉ mở được trên chính máy Mac.
 
 ## Khi có trục trặc

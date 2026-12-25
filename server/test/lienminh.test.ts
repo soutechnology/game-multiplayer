@@ -231,10 +231,17 @@ describe("cột cờ và đất liên minh", () => {
     expect(await ban2.command({ t: "march", unitId: b, ...spot, raid: a })).toMatch(/cùng phe/);
     expect(await dich2.command({ t: "march", unitId: d, ...spot, raid: a })).toBeNull();
     await an2.until(() => an2.all("news").some(({ news }) => news.kind === "alarm" && news.target === "quan" && news.victim === "Anh"));
-    await dich2.until(() => (dich2.units.get(d)?.army?.load?.amount ?? 0) === 777, 40_000);
+    await dich2.until(() => (dich2.units.get(d)?.army?.load?.amount ?? 0) === 388, 40_000);
     expect(dich2.units.get(d)!.army!.task.kind).toBe("return");
-    await an2.until(() => an2.units.get(a)!.army!.load === null);
-    expect(Object.values(an2.units.get(a)!.army!.wounded)[0]).toBeGreaterThan(40);
+    // Thua thì mất một nửa hàng, và một phần quân gục là chết hẳn.
+    await an2.until(() => an2.units.get(a)!.army!.load?.amount === 389);
+    const report = an2.all("report").map(({ report }) => report).find((r) => r.kind === "duel");
+    if (report?.kind !== "duel") throw new Error("Chưa có báo cáo trận");
+    const fallen = Object.values(report.fallen)[0]!;
+    expect(fallen).toBeGreaterThan(40);
+    expect(report.dead).toBeGreaterThan(0);
+    expect(Object.values(an2.units.get(a)!.army!.wounded)[0]).toBe(fallen - report.dead!);
+    expect(an2.camp.away).toBe(1000 - report.dead!);
   }, 60_000);
 });
 

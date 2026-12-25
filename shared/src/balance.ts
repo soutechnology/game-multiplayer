@@ -1,5 +1,6 @@
 /**
- * Mọi con số cân bằng của mùa 1 nằm ở tệp này. Tất cả là ước đoán từ bản thiết kế, sửa ở đây rồi khởi động lại máy chủ.
+ * Mọi con số cân bằng của mùa 1 nằm ở tệp này. Riêng chỉ số quân, thú và thời gian trận chỉnh được trên trang quản trị,
+ * số ở đây là mặc định (xem tuning.ts). Tất cả là ước đoán từ bản thiết kế, sửa ở đây rồi khởi động lại máy chủ.
  * Nguồn: thiet-ke-cay-cuoc/balance.json và thiet-ke-chien-tranh/chien-tranh.json trong tệp dự án.
  */
 import { Tile, type Faction } from "./constants.ts";
@@ -164,11 +165,6 @@ export const STAMINA = { max: 240, perHour: 10, perFight: 10 } as const;
  * Một đòn gây attack² / (attack + giáp còn lại sau khi trừ xuyên giáp). counter, ground, season cộng thêm vào sức đánh.
  */
 export const BATTLE = { beatSeconds: { beast: 1.5, field: 3, siege: 5 }, maxBeats: 10, breakAt: 0.5, counter: 0.3, ground: 0.15, season: 0.05, branches: 3, wagonHeals: 0.1 } as const;
-
-/** Trận đánh thú dài nhất bao nhiêu giây: cấp 1 là 3 giây, cấp 15 là 14,2 giây. Bầy yếu luôn xong nhanh dù mang ít lính. */
-export const beastSeconds = (level: number) => 2.2 + 0.8 * level;
-/** Quân mạnh hạ bầy thú trong ít nhịp thì trận ngắn lại. Chỉ đổi thời lượng, không đổi thắng thua hay số lính mất. */
-export const fightSeconds = (level: number, beats: number) => Math.min(beastSeconds(level), beats * BATTLE.beatSeconds.beast);
 
 export const GROUND_NAME: Record<Ground, string> = {
   rung: "rừng", doi_nui: "đồi núi", ven_nuoc: "ven nước", dong_co: "đồng cỏ", cat: "cát", dam_bun: "đầm bùn", san_ho: "san hô", ron: "Rốn Nước",

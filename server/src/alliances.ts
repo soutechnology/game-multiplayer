@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import {
-  ALLIANCE, ALLY_LINE, ALLY_MAX_LEVEL, FLAG, POINTS, RESOURCES,
-  allyPrice, canPay, gameDay, inLand, isWarLand, levelRow, liveFlags, mainLevel, marchPace, maxFlags, pay,
+  ALLIANCE, ALLY_LINE, ALLY_MAX_LEVEL, FLAG, RESOURCES,
+  allyPrice, canPay, gameDay, inLand, isWarLand, levelRow, liveFlags, mainLevel, marchPace, maxFlags, pay, pointsOf,
   type AllyBrief, type AllyLevels, type AllyLine, type AllyNews, type AllyRank, type Bag, type CampState, type Command, type Faction, type FlagView,
 } from "@game/shared";
 import type { Transaction } from "kysely";
@@ -30,11 +30,12 @@ export interface Alliance extends AllyBrief {
   news: AllyNews[];
 }
 
-export type Alarm = { by: Player; soldiers: number; x: number; y: number; arriveAt: number } & ({ victim: Player } | { flag: string });
+export type Alarm = { by: Player; soldiers: number; x: number; y: number; arriveAt: number } & ({ victim: Player } | { flag: string }
+  /** Quân tới trại đang bị vây. to: liên minh được báo, không có thì báo riêng chủ trại. */
+  | { camp: Player; to: string | undefined });
 
 type NewsBody = AllyNews extends infer N ? N extends AllyNews ? Omit<N, "id" | "at"> : never : never;
 
-const pointsOf = (bag: Partial<Bag>) => RESOURCES.reduce((n, r) => n + (bag[r] ?? 0) * POINTS[r], 0);
 /** Ngày của game, sang ngày mới lúc 5 giờ sáng giờ Việt Nam. */
 const tripOf = (camp: CampState) => levelRow(mainLevel(camp)).trip;
 
@@ -90,6 +91,7 @@ export class Alliances {
 
   // ---------------------------------------------------------------- Tra cứu
 
+  byId(id: string): Alliance | undefined { return this.all.get(id); }
   of(playerId: string): Alliance | undefined { return this.byPlayer.get(playerId); }
   flag(id: string): Flag | undefined { return this.flags.get(id); }
   flagAt(x: number, y: number): Flag | undefined { return [...this.flags.values()].find((f) => f.x === x && f.y === y); }
@@ -280,6 +282,7 @@ export class Alliances {
   }
 
   private async disband(player: Player, ally: Alliance, commandId: string): Promise<void> {
+    await this.world.sieges.allyGone(ally);
     await this.save(player, commandId, (tx) => tx.deleteFrom("alliances").where("id", "=", ally.id).execute());
     this.all.delete(ally.id);
     for (const flag of this.flagsOf(ally.id)) this.removeFlag(flag);
@@ -421,6 +424,7 @@ export class Alliances {
     if (!player.explored.hasTile(x, y)) throw new CommandError("Chỗ này còn mây che.");
     const owner = landOwner(x, y);
     if (owner && owner !== ally.faction) throw new CommandError("Đây là vùng nhà của phe khác.");
+    if (!owner) this.world.requireOpen(x, y, now);
     if (own.length === 0 && !owner) throw new CommandError("Cột cờ đầu tiên phải cắm ở vùng an toàn của phe mình.");
     for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (!terrain.onMainland(x + dx, y + dy)) throw new CommandError("Chỗ này vướng nước hoặc núi.");
     if (sites.near(x, y, 2.5).length) throw new CommandError("Chỗ này sát bãi tài nguyên hoặc bầy thú quá.");
@@ -524,15 +528,23 @@ export class Alliances {
   /** Có quân đang kéo tới: báo cho cả liên minh. Người không có liên minh thì tự mình nhận. */
   async alarm(alarm: Alarm): Promise<void> {
     const flag = "flag" in alarm ? this.flags.get(alarm.flag) : undefined;
-    const ally = flag ? this.all.get(flag.ally) : "victim" in alarm ? this.of(alarm.victim.id) : undefined;
+    const victim = "victim" in alarm ? alarm.victim : "camp" in alarm ? alarm.camp : undefined;
+    const ally = flag ? this.all.get(flag.ally) : "camp" in alarm ? this.all.get(alarm.to ?? "") : victim && this.of(victim.id);
     const news = make({
-      kind: "alarm", target: flag ? "co" : "quan", victim: "victim" in alarm ? alarm.victim.name : ally?.name ?? "",
+      kind: "alarm", target: flag ? "co" : "camp" in alarm ? "trai" : "quan", victim: victim?.name ?? ally?.name ?? "",
       attacker: this.titled(alarm.by), soldiers: alarm.soldiers, x: alarm.x, y: alarm.y, arriveAt: alarm.arriveAt,
     });
     if (ally) {
       this.publish(ally, news);
       await writeNews(this.world.db, ally.id, news);
-    } else if ("victim" in alarm) this.world.sendTo(alarm.victim.id, { t: "news", news });
+    } else if (victim) this.world.sendTo(victim.id, { t: "news", news });
+  }
+
+  /** Đăng một tin lên bảng tin liên minh. */
+  async announce(ally: Alliance, text: string, { x, y }: { x: number; y: number }): Promise<void> {
+    const news = make({ kind: "text", text, x, y });
+    await writeNews(this.world.db, ally.id, news);
+    this.publish(ally, news);
   }
 
   private titled(player: Player): string {
