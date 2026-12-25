@@ -4,7 +4,7 @@
 
 Ký hiệu: ✅ đã có trong game · 🟡 có một phần · 📝 mới là kế hoạch · ❓ chưa quyết. **[Đoán]** là con số ước đoán, chưa qua chơi thử. Bảng đầy đủ ở [Trạng thái](trang-thai.md).
 
-**Trong game hiện nay:** tạo nhân vật, xây trại tự do từ một túp lều, quà nguyên liệu và 4 chương nhiệm vụ. Bảo vệ người mới chưa làm; hiện cũng chưa ai đánh được trại của ai.
+**Trong game hiện nay:** tạo nhân vật, xây trại tự do từ một túp lều, quà nguyên liệu và 4 chương nhiệm vụ, bảo vệ người mới.
 
 ## Đang chạy trong game: 4 chương
 
@@ -235,7 +235,7 @@ Ngày tính theo nhân vật, không theo thế giới. Làm nhanh được mở
 
 ## Bảo vệ người mới
 
-> 📝 Đã chốt: mặc định 50% tuổi máy chủ, chỉnh được trong trang quản trị. Chưa làm.
+> 📝 Đã chốt: mặc định 50% tuổi máy chủ, chỉnh được theo từng máy chủ. Đã có trong game, ô chỉnh ở trang quản trị thì chưa.
 
 Số ngày bảo vệ bằng một nửa số ngày server đã mở lúc người đó vào. Quản trị viên tự đặt các ô dưới đây cho từng server.
 

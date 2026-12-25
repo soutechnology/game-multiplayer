@@ -1,13 +1,13 @@
 import { useContext, useState } from "react";
 import {
   BATTLE, BEAST, BRANCH, GATHER, tripMinutes, GROUND_NAME, GROUND_OF, POINTS, RESOURCE_NAME, STAMINA,
-  beastSide, carryPoints, countTroops, fight, gameDay, gatherBonus, homeFaction, isHungry, levelRow, mainLevel, marchPace, matchup, parseTroop, UNIT_STATS,
+  beastSide, carryPoints, countTroops, RING, commandRow, fight, gameDay, gatherBonus, homeFaction, ringAt, isHungry, levelRow, mainLevel, marchPace, matchup, parseTroop, UNIT_STATS,
   type CampState, type PlayerInfo, type Site, type Troops,
 } from "@game/shared";
 import { BranchIcon, troopName } from "./BuildingPanel.tsx";
 import { BoostContext, Sheet, Slider, duration, num, type Run } from "./common.tsx";
 
-interface Props { camp: CampState; player: PlayerInfo; x: number; y: number; site: Site | null; title: string | null; raid: string | null; tile: number | undefined; pace: number; run: Run; onClose: () => void; onTrain: () => void }
+interface Props { camp: CampState; player: PlayerInfo; x: number; y: number; site: Site | null; title: string | null; raid: string | null; siege: { id: string; face: number } | null; warning: string | null; tile: number | undefined; pace: number; run: Run; onClose: () => void; onTrain: () => void }
 
 const branches = (troops: Troops) => new Set(Object.entries(troops).filter(([, n]) => n > 0).map(([k]) => parseTroop(k).branch));
 
@@ -16,7 +16,7 @@ function suggest(camp: CampState, site: Site | null, tile: number | undefined): 
   const foe = site?.kind === "beast" ? beastSide(site.beast, site.level) : null;
   const ground = tile === undefined ? undefined : GROUND_OF[tile];
   const score = (key: string) => (foe ? matchup(key, foe, ground) : parseTroop(key).tier);
-  let room = levelRow(mainLevel(camp)).capacity;
+  let room = commandRow(camp).capacity;
   const out: Troops = {};
   for (const key of Object.keys(camp.troops).sort((a, b) => score(b) - score(a))) {
     if (room <= 0) break;
@@ -27,10 +27,11 @@ function suggest(camp: CampState, site: Site | null, tile: number | undefined): 
   return out;
 }
 
-export function DispatchPanel({ camp, player, x, y, site, title: mission, raid, tile, pace, run, onClose, onTrain }: Props) {
+export function DispatchPanel({ camp, player, x, y, site, title: mission, raid, siege, warning, tile, pace, run, onClose, onTrain }: Props) {
   const [troops, setTroops] = useState<Troops>(() => suggest(camp, site, tile));
   const [busy, setBusy] = useState(false);
-  const { capacity, armies, trip } = levelRow(mainLevel(camp));
+  const { trip } = levelRow(mainLevel(camp));
+  const { capacity, armies } = commandRow(camp);
   const picked = Object.fromEntries(Object.entries(troops).map(([k, n]) => [k, Math.min(n, camp.troops[k] ?? 0)] as const).filter(([, n]) => n > 0));
   const count = countTroops(picked);
   const speed = count ? Math.min(...[...branches(picked)].map((b) => BRANCH[b].speed)) : UNIT_STATS.army.speed;
@@ -40,20 +41,24 @@ export function DispatchPanel({ camp, player, x, y, site, title: mission, raid, 
   const tired = site?.kind === "beast" && camp.stamina < STAMINA.perFight;
 
   const boost = useContext(BoostContext);
-  const title = mission ?? (site?.kind === "beast" ? `Đánh ${BEAST[site.beast].name} cấp ${site.level}` : site ? `Thu thập ${RESOURCE_NAME[site.resource].toLowerCase()}` : "Đóng quân");
+  const title = mission ?? (site?.kind === "beast" ? `Đánh ${BEAST[site.beast].name} cấp ${site.level}` : site?.kind === "node" ? `Thu thập ${RESOURCE_NAME[site.resource].toLowerCase()}` : "Đóng quân");
   let outlook: { text: string; tone: string } | null = null;
   if (site?.kind === "beast" && count) {
     const result = fight({ troops: picked, hungry: isHungry(camp) }, beastSide(site.beast, site.level), ground);
     outlook = !result.won ? { text: "Quá sức, đạo này sẽ vỡ trận.", tone: "bad" }
       : result.left / count > 0.8 ? { text: "Nắm chắc phần thắng.", tone: "good" } : { text: "Thắng được nhưng nhiều người bị thương.", tone: "mid" };
   }
-  let haul: { amount: number; seconds: number } | null = null;
+  let haul: { amount: number; seconds: number; gems: number } | null = null;
   if (site?.kind === "node" && count) {
     const points = Math.min(carryPoints(camp, count), site.points);
     const day = gameDay(camp.at, pace);
     const round = Math.floor((camp.gather.day === day ? camp.gather.count : 0) / armies) + 1;
     const share = GATHER.rounds.find(([last]) => round <= last)![1];
-    haul = { amount: (points * share * gatherBonus(camp, player.origin, homeFaction(x, y), site.resource)) / POINTS[site.resource], seconds: ((points / trip) * tripMinutes(mainLevel(camp)) * 60) / pace / (1 + boost("khai_thac", site)) };
+    const ring = site.mine ? ringAt(x, y) : null;
+    haul = {
+      gems: ring ? Math.floor(RING[ring].gems * (points / trip) * share + 1e-6) : 0,
+      amount: (points * share * gatherBonus(camp, player.origin, ring ? null : homeFaction(x, y), site.resource) * (ring ? RING[ring].trip : 1)) / POINTS[site.resource],
+      seconds: ((points / trip) * tripMinutes(mainLevel(camp)) * 60) / pace / (1 + boost("khai_thac", site)) };
   }
 
   return (
@@ -74,14 +79,15 @@ export function DispatchPanel({ camp, player, x, y, site, title: mission, raid, 
           <p className="gain"><span>Lính trong đạo</span><span>{num(count)} / {num(capacity)}</span></p>
           <p className="gain"><span>Đi tới nơi</span><span>khoảng {duration(travel)}</span></p>
           {ground && <p className="gain"><span>Đất ở đây</span><span>{GROUND_NAME[ground]}</span></p>}
-          {haul && <p className="gain"><span>Mang về</span><span>{num(haul.amount)} {RESOURCE_NAME[site!.kind === "node" ? site!.resource : "go"].toLowerCase()}, nhặt trong {duration(haul.seconds)}</span></p>}
+          {haul && <p className="gain"><span>Mang về</span><span>{num(haul.amount)} {RESOURCE_NAME[site!.kind === "node" ? site!.resource : "go"].toLowerCase()}{haul.gems > 0 && ` và ${haul.gems} Ngọc Triều`}, nhặt trong {duration(haul.seconds)}</span></p>}
           {site?.kind === "beast" && <p className="gain"><span>Sức bền</span><span>tốn {STAMINA.perFight}, đang có {num(camp.stamina)}</span></p>}
           {outlook && <p className={`outlook ${outlook.tone}`}>{outlook.text}</p>}
+          {warning && <p className="warn">{warning}</p>}
           {tooMany && <p className="warn">Mỗi đạo mang tối đa {BATTLE.branches} binh chủng.</p>}
           {tired && <p className="warn">Chưa đủ sức bền. Sức bền tự hồi {num(STAMINA.perHour * pace)} mỗi giờ.</p>}
           <button className="primary" disabled={count === 0 || tooMany || tired || busy} onClick={async () => {
             setBusy(true);
-            if (await run({ t: "dispatch", troops: picked, x, y, ...(raid && { raid }) })) onClose();
+            if (await run({ t: "dispatch", troops: picked, x, y, ...(raid && { raid }), ...(siege && { siege }) })) onClose();
             else setBusy(false);
           }}>Xuất phát</button>
         </>

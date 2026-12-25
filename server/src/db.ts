@@ -1,6 +1,7 @@
 import { Kysely, PostgresDialect, type ColumnType, type Generated, type Selectable } from "kysely";
 import pg from "pg";
-import type { AllyLevels, AllyNews, AllyRank, AllyLine, Bag, CampState, Faction, Leader, March, Origin, Report, Tier, Tuning, UnitKind, WeekBoard } from "@game/shared";
+import { peacefulWar, type AllyLevels, type AllyNews, type AllyRank, type AllyLine, type Bag, type CampState, type Faction, type Leader, type March, type Origin, type Report, type Tier, type Tuning, type UnitKind, type WeekBoard } from "@game/shared";
+import type { StoredSiege } from "./sieges.ts";
 import type { StoredArmy } from "./world.ts";
 
 type Json<T> = ColumnType<T, string | null, string | null>;
@@ -10,9 +11,10 @@ type JsonOf<T> = ColumnType<T, string, string>;
 interface CampRow {
   player_id: string; at: Date; seen_at: Date;
   food: number; wood: number; stone: number; flint: number;
-  people: number; away: number; stamina: number; speedup_minutes: number; tier: Tier; economy: number;
+  people: number; away: number; hungry_hours: Generated<number>; stamina: number; speedup_minutes: number; tier: Tier; economy: number;
   buildings: JsonOf<CampState["buildings"]>; troops: JsonOf<CampState["troops"]>; wounded: JsonOf<CampState["wounded"]>;
   jobs: JsonOf<CampState["jobs"]>; stats: JsonOf<CampState["stats"]>; claimed: JsonOf<string[]>; gather: JsonOf<CampState["gather"]>;
+  gems: number; war: JsonOf<Partial<CampState["war"]>>;
 }
 
 export interface Database {
@@ -22,7 +24,7 @@ export interface Database {
   players: { id: string; faction: Faction; camp_x: number; camp_y: number; origin: Origin; leader: Leader; moved_at: Generated<Date | null> };
   units: { id: Generated<string>; player_id: string; kind: UnitKind; x: number; y: number; march: Json<March | null>; army: Json<StoredArmy | null> };
   camps: CampRow;
-  sites: { x: number; y: number; points: number; back_at: Date };
+  sites: { x: number; y: number; points: number; back_at: Date; at_x: number | null; at_y: number | null };
   reports: { id: string; player_id: string; created_at: Date; body: ColumnType<Report, string, string> };
   explored: { player_id: string; bx: number; by: number; bits: Buffer };
   alliances: {
@@ -54,6 +56,10 @@ export interface Database {
     id: string; admin_id: string | null; admin_name: string; player_id: string | null; player_name: string;
     bag: JsonOf<Partial<Bag>>; minutes: number; note: string; reason: string; at: Date;
   };
+  server_settings: { key: string; value: JsonOf<unknown>; updated_at: Date };
+  mines: { slot: number; x: number; y: number; points: number; opens_at: Date; touched_at: Date | null };
+  sieges: { id: string; owner_id: string; alliance_id: string; body: JsonOf<StoredSiege> };
+  ruins: { x: number; y: number; name: string; faction: Faction; by_name: string; at: Date };
   tunings: { id: number; admin_id: string | null; admin_name: string; note: string; body: JsonOf<Tuning>; at: Date };
   commands: { player_id: string; id: string; created_at: Generated<Date> };
 }
@@ -71,9 +77,10 @@ export function campToRow(playerId: string, camp: CampState) {
   return {
     player_id: playerId, at: new Date(camp.at), seen_at: new Date(camp.seenAt),
     food: camp.resources.luong, wood: camp.resources.go, stone: camp.resources.da, flint: camp.resources.quang,
-    people: camp.people, away: camp.away, stamina: camp.stamina, speedup_minutes: camp.speedupMinutes, tier: camp.tier, economy: camp.economy,
+    people: camp.people, away: camp.away, hungry_hours: camp.hungryHours, stamina: camp.stamina, speedup_minutes: camp.speedupMinutes, tier: camp.tier, economy: camp.economy,
     buildings: JSON.stringify(camp.buildings), troops: JSON.stringify(camp.troops), wounded: JSON.stringify(camp.wounded),
     jobs: JSON.stringify(camp.jobs), stats: JSON.stringify(camp.stats), claimed: JSON.stringify(camp.claimed), gather: JSON.stringify(camp.gather),
+    gems: camp.gems, war: JSON.stringify(camp.war),
   };
 }
 
@@ -81,7 +88,8 @@ export function rowToCamp(row: Selectable<CampRow>): CampState {
   return {
     at: row.at.getTime(), seenAt: row.seen_at.getTime(),
     resources: { luong: row.food, go: row.wood, da: row.stone, quang: row.flint },
-    people: row.people, away: row.away, stamina: row.stamina, speedupMinutes: row.speedup_minutes, tier: row.tier, economy: row.economy,
+    people: row.people, away: row.away, hungryHours: row.hungry_hours, stamina: row.stamina, speedupMinutes: row.speedup_minutes, tier: row.tier, economy: row.economy,
     buildings: row.buildings, troops: row.troops, wounded: row.wounded, jobs: row.jobs, stats: row.stats, claimed: row.claimed, gather: row.gather,
+    gems: row.gems, war: { ...peacefulWar(), ...row.war },
   };
 }

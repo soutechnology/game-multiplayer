@@ -7,6 +7,7 @@ import { isTroopKey, type CampState, type Troops } from "./camp.ts";
 import { FACTIONS, type Faction, type UnitKind } from "./constants.ts";
 import type { Tuning } from "./tuning.ts";
 import type { March } from "./geometry.ts";
+import { FACES, type Ring, type SiegeView } from "./war.ts";
 
 export const RegisterBody = z.object({
   name: z.string().trim().min(3, "Tên cần ít nhất 3 ký tự.").max(20, "Tên dài tối đa 20 ký tự.")
@@ -26,6 +27,8 @@ const troops = z.record(z.string().refine(isTroopKey), count).refine((t) => Obje
 const bag = z.partialRecord(z.enum(RESOURCES), count).refine((b) => Object.keys(b).length > 0);
 const label = (min: number, max: number) => z.string().trim().min(min).max(max).regex(/^[\p{L}\p{M}\p{N}_ ]+$/u);
 const channel = z.union([z.literal("the_gioi"), z.literal("lien_minh"), id]);
+/** Đem quân tới một mặt trại đang bị vây. Máy chủ tự biết mình đánh hay giữ, và tự chọn chỗ đứng. */
+const siege = z.object({ id, face: z.number().int().min(0).max(FACES.length - 1) }).optional();
 const chunk = z.number().int().min(-128).max(128);
 
 export const ClientMessage = z.discriminatedUnion("t", [
@@ -33,10 +36,10 @@ export const ClientMessage = z.discriminatedUnion("t", [
   /** Khung nhìn hiện tại, tính bằng mảnh bản đồ. */
   z.object({ t: z.literal("view"), x0: chunk, y0: chunk, x1: chunk, y1: chunk }),
   /** id do client tạo: gửi lại cùng id thì máy chủ trả kết quả cũ, không chạy lệnh lần hai. */
-  z.object({ t: z.literal("march"), id, unitId: id, x: tile, y: tile, raid: id.optional() }),
+  z.object({ t: z.literal("march"), id, unitId: id, x: tile, y: tile, raid: id.optional(), siege }),
   z.object({ t: z.literal("stop"), id, unitId: id }),
   /** Cho một đạo quân mới rời trại. Chỗ đến có bầy thú thì đánh, có bãi thì thu thập, có cờ thì giữ hoặc hạ, không có gì thì đóng quân. raid: đánh đạo quân này của người khác. */
-  z.object({ t: z.literal("dispatch"), id, troops, x: tile, y: tile, raid: id.optional() }),
+  z.object({ t: z.literal("dispatch"), id, troops, x: tile, y: tile, raid: id.optional(), siege }),
   z.object({ t: z.literal("recall"), id, unitId: id }),
   z.object({ t: z.literal("upgrade"), id, building: z.enum(BUILDINGS) }),
   z.object({ t: z.literal("build"), id, building: z.enum(BUILDINGS), x: tile, y: tile }),
@@ -62,6 +65,13 @@ export const ClientMessage = z.discriminatedUnion("t", [
   z.object({ t: z.literal("allyStudy"), id, line: z.enum(ALLY_LINES) }),
   z.object({ t: z.literal("flagBuild"), id, x: tile, y: tile }),
   z.object({ t: z.literal("relocate"), id, x: tile, y: tile }),
+  /** Tuyên chiến với trại của một người ở vùng giữa. */
+  z.object({ t: z.literal("siegeDeclare"), id, player: id }),
+  /** Chủ trại bỏ chỗ, dời cả trại về vùng nhà trong những giờ đầu sau khi bị tuyên chiến. */
+  z.object({ t: z.literal("siegeLeave"), id }),
+  /** Bên chiếm được trại: ra lệnh hủy hoặc bỏ lệnh hủy, và cho chủ trại rút về ngay. */
+  z.object({ t: z.literal("siegeRaze"), id, siege: id, on: z.boolean() }),
+  z.object({ t: z.literal("siegeRelease"), id, siege: id }),
   /** Đổi hàng. days từ 2 trở lên là hiệp định, mỗi ngày đổi một lần. to: tên người nhận, bỏ trống là treo ở chợ. */
   z.object({ t: z.literal("tradeOffer"), id, give: bag, want: bag, days: z.number().int().min(1).max(TRADE.maxDays), to: z.string().trim().min(1).max(20).optional() }),
   z.object({ t: z.literal("tradeAccept"), id, trade: id }),
@@ -96,6 +106,9 @@ export interface BattleView {
 
 export interface Foe { name: string; tag: string | null; faction: Faction; look: Branch }
 
+/** Việc quay lại làm sau khi thắng một trận. */
+export type Post = { kind: "guard" | "siege"; flag: string } | { kind: "camp"; siege: string; face: number } | { kind: "hold" } | { kind: "return" };
+
 export type Task =
   /** Đang đi tới để làm việc, hoặc đang làm khi `until` khác null. */
   | { kind: "gather"; site: string; resource: Resource; since: number | null; until: number | null }
@@ -106,7 +119,9 @@ export type Task =
   /** Tới đánh đạo quân của người khác. */
   | { kind: "raid"; unit: string }
   /** Đang đánh với quân của người chơi khác. after: thắng thì làm gì tiếp. */
-  | { kind: "duel"; foe: Foe; since: number; until: number; battle: BattleView; after: "guard" | "siege" | "hold" | "return"; flag: string | null }
+  | { kind: "duel"; foe: Foe; since: number; until: number; battle: BattleView; after: Post }
+  /** Ở một mặt trại đang bị vây, để đánh hoặc để giữ tùy mình thuộc bên nào. */
+  | { kind: "camp"; siege: string; face: number }
   | { kind: "hold" }
   | { kind: "return" };
 
@@ -116,10 +131,12 @@ export interface Army {
   wounded: Troops;
   task: Task;
   /** round: vòng thu thập thứ mấy trong ngày. */
-  load: { resource: Resource; amount: number; round: number } | null;
+  load: { resource: Resource; amount: number; round: number; gems?: number } | null;
   /** Thức ăn mang theo, tính từ `fedAt`. */
   food: number;
   fedAt: number;
+  /** Đội trong trại tự ra giữ rào khi bị vây. Không điều đi được và không tính vào số đạo. */
+  garrison?: true;
 }
 
 export interface OwnUnit {
@@ -131,16 +148,23 @@ export interface OwnUnit {
   army: Army | null;
 }
 
-/** Một bãi tài nguyên hoặc bầy thú trên phần đất đã khám phá. */
+/** Phần thêm của mỏ lớn ở vùng giữa. opensAt: còn chưa mọc, chỉ báo trước chỗ. */
+export interface MineInfo { teams: number; slots: number; opensAt: number | null }
+
+/** Một bãi tài nguyên, bầy thú hoặc phế tích trên phần đất đã khám phá. busy: không còn chỗ cho đạo nào nữa. */
 export type Site = { id: string; x: number; y: number; level: number; busy: boolean } & (
-  | { kind: "node"; resource: Resource; points: number; max: number }
+  | { kind: "node"; resource: Resource; points: number; max: number; mine?: MineInfo }
+  | { kind: "ruin"; name: string; faction: Faction; by: string; at: number }
   | { kind: "beast"; beast: Beast }
 );
 
+/** Của lấy được của đối phương sau trận. */
+export interface Haul { resource: Resource; amount: number; gems: number }
+
 export type Report = { id: string; at: number; x: number; y: number } & (
   | { kind: "battle"; beast: Beast; level: number; won: boolean; sent: Troops; fallen: Troops; enemy: Troops; history: [number, number][]; reward: Partial<Record<Resource, number>>; minutes: number }
-  | { kind: "duel"; foe: Foe; won: boolean; sent: Troops; fallen: Troops; enemy: number; enemyLeft: number }
-  | { kind: "gather"; resource: Resource; amount: number; round: number }
+  | { kind: "duel"; foe: Foe; won: boolean; sent: Troops; fallen: Troops; enemy: number; enemyLeft: number; dead?: number; looted?: Haul; robbed?: Haul }
+  | { kind: "gather"; resource: Resource; amount: number; round: number; gems?: number }
   /** Quà do quản trị viên tặng. */
   | { kind: "gift"; bag: Partial<Record<Resource, number>>; minutes: number; note: string }
   | { kind: "note"; text: string }
@@ -175,11 +199,15 @@ export interface OtherEntity {
   vy: number;
   at: number;
   until: number;
+  /** Trận đang đánh, để người đứng xem cũng thấy hai bên và số quân. foeId: đạo bên kia. */
+  duel?: { foeId: string; foe: Foe; since: number; until: number; battle: BattleView };
+  /** Chỉ có ở trại: cấp Lều Thủ Lĩnh, giờ hết được che chở, và trại có đang bị vây hay bị chiếm. */
+  camp?: { level: number; safeUntil: number; siege: SiegeView["stage"] | null };
 }
 
 /** pace: máy chủ chạy nhanh gấp bao nhiêu lần, chỉ khác 1 khi chơi thử. */
 export type ServerMessage =
-  | { t: "welcome"; now: number; player: PlayerInfo; units: OwnUnit[]; camp: CampState; reports: Report[]; pace: number; tuning: Tuning }
+  | { t: "welcome"; now: number; player: PlayerInfo; units: OwnUnit[]; camp: CampState; reports: Report[]; pace: number; tuning: Tuning; rings: Record<Ring, number> }
   /** Quản trị viên vừa đổi chỉ số trận. */
   | { t: "tuning"; tuning: Tuning }
   | { t: "unit"; unit: OwnUnit }
@@ -196,6 +224,8 @@ export type ServerMessage =
   | { t: "alliances"; list: AllyListing[] }
   /** Chuyện vừa xảy ra với liên minh, để hiện ngay. */
   | { t: "news"; news: AllyNews }
+  /** Toàn bộ các cuộc vây có mặt mình hoặc liên minh mình. */
+  | { t: "sieges"; sieges: SiegeView[] }
   | { t: "flags"; show: FlagView[]; hide: string[] }
   /** Toàn bộ các dòng gần nhất khi mới vào hoặc vừa có thêm kênh. */
   | { t: "chat"; lines: ChatLine[] }
