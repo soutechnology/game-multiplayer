@@ -114,7 +114,7 @@ export class Alliances {
   }
 
   canSiege(player: Player, flag: Flag): boolean {
-    return this.of(player.id) !== undefined && player.faction !== this.all.get(flag.ally)!.faction && !flag.first && isWarLand(flag.x, flag.y);
+    return this.of(player.id) !== undefined && player.faction !== this.all.get(flag.ally)!.faction && !flag.first && isWarLand(flag.x, flag.y) && !this.world.treaties.bound(player.id, flag.ally);
   }
 
   /** Quân tới chỗ có cờ thì giữ cờ hay hạ cờ. */
@@ -124,6 +124,7 @@ export class Alliances {
     if (!isWarLand(flag.x, flag.y)) throw new CommandError("Cờ này ở vùng an toàn, không ai hạ được.");
     if (this.all.get(flag.ally)!.faction === player.faction) throw new CommandError("Không hạ được cờ của liên minh cùng phe.");
     if (!ally) throw new CommandError("Phải vào một liên minh mới đi hạ cờ được.");
+    if (this.world.treaties.bound(player.id, flag.ally)) throw new CommandError("Bạn đang có hiệp định đầu hàng với liên minh này, chưa hạ cờ của họ được.");
     return "siege";
   }
 
@@ -285,6 +286,7 @@ export class Alliances {
     await this.world.sieges.allyGone(ally);
     await this.save(player, commandId, (tx) => tx.deleteFrom("alliances").where("id", "=", ally.id).execute());
     this.all.delete(ally.id);
+    this.world.treaties.allyGone(ally);
     for (const flag of this.flagsOf(ally.id)) this.removeFlag(flag);
     for (const flag of this.flags.values()) if (flag.burn?.by === ally.id) flag.burn = null;
     this.ruins = this.ruins.filter((r) => r.ally !== ally.id);

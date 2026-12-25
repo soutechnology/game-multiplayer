@@ -1,6 +1,7 @@
-import { POINTS, RESOURCES, levelRow, type Bag } from "./balance.ts";
+import { POINTS, RESOURCES, SITES, levelRow, type Bag, type Resource } from "./balance.ts";
 import { mainLevel, type CampState } from "./camp.ts";
 import type { Faction } from "./constants.ts";
+import type { Point } from "./geometry.ts";
 
 /** Mọi con số của giao thương. Tất cả là ước đoán từ bản thiết kế, chờ chơi thử để chỉnh. */
 export const TRADE = {
@@ -18,7 +19,44 @@ export const TRADE = {
   /** Tới giờ mà thiếu hàng thì có chừng này giờ để gom cho đủ. */
   graceHours: 6,
   noticeHours: 12, markDays: 7,
+  /** Đạo quân đứng chờ ở vùng giữa, cách đường đi không quá reach ô, thì chặn được và lấy tối đa share số hàng. */
+  robReach: 4, robShare: 0.5,
+  /** Đường vòng đi ngoài vùng giữa, cách ranh giới chừng này ô. */
+  detourGap: 15,
 } as const;
+
+/** thang: đi thẳng, có thể qua vùng giữa. vong: đi vòng theo vùng rìa, lâu hơn mà yên. */
+export const ROUTES = ["thang", "vong"] as const;
+export type Route = (typeof ROUTES)[number];
+
+/** Khoảng cách từ p tới đoạn thẳng nối a với b. */
+export function gapTo([px, py]: Point, [ax, ay]: Point, [bx, by]: Point): number {
+  const [dx, dy] = [bx - ax, by - ay];
+  const k = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / Math.max(1e-9, dx * dx + dy * dy)));
+  return Math.hypot(ax + dx * k - px, ay + dy * k - py);
+}
+
+export function convoyPath(from: { x: number; y: number }, to: { x: number; y: number }, route: Route): Point[] {
+  const [a, b]: [Point, Point] = [[from.x + 0.5, from.y + 0.5], [to.x + 0.5, to.y + 0.5]];
+  if (route === "thang" || gapTo([0, 0], a, b) >= SITES.homeRadius) return [a, b];
+  const edge = SITES.homeRadius + TRADE.detourGap;
+  const [ra, rb] = [a, b].map(([x, y]) => Math.max(edge, Math.hypot(x, y))) as [number, number];
+  const start = Math.atan2(a[1], a[0]);
+  let turn = Math.atan2(b[1], b[0]) - start;
+  if (Math.abs(turn) > Math.PI) turn -= Math.sign(turn) * 2 * Math.PI;
+  const steps = Math.max(1, Math.ceil(Math.abs(turn) / (Math.PI / 18)));
+  const arc = Array.from({ length: steps + 1 }, (_, i): Point => {
+    const [angle, radius] = [start + (turn * i) / steps, ra + ((rb - ra) * i) / steps];
+    return [Math.cos(angle) * radius, Math.sin(angle) * radius];
+  });
+  return [a, ...arc, b];
+}
+
+/** Phần bị cướp: tối đa một nửa thứ đáng giá nhất trong đoàn. */
+export function robbable(bag: Partial<Bag>): { resource: Resource; amount: number } {
+  const resource = RESOURCES.reduce((best, r) => ((bag[r] ?? 0) * POINTS[r] > (bag[best] ?? 0) * POINTS[best] ? r : best));
+  return { resource, amount: Math.floor((bag[resource] ?? 0) * TRADE.robShare) };
+}
 
 export const bagPoints = (bag: Partial<Bag>): number => RESOURCES.reduce((n, r) => n + (bag[r] ?? 0) * POINTS[r], 0);
 export const addBags = (...bags: Partial<Bag>[]): Partial<Bag> =>
@@ -51,6 +89,7 @@ export interface TradeView {
   days: number;
   /** Mỗi bên đặt cọc chừng này. Rỗng khi chỉ đổi một lần. */
   deposit: Partial<Bag>;
+  route: Route;
   signed: boolean;
   /** Đã đổi mấy lần. */
   sent: number;

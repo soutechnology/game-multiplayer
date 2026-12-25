@@ -1,6 +1,6 @@
 import { Kysely, PostgresDialect, type ColumnType, type Generated, type Selectable } from "kysely";
 import pg from "pg";
-import { newLeaders, peacefulWar, type AllyLevels, type AllyNews, type AllyRank, type AllyLine, type Bag, type CampState, type Faction, type Leader, type March, type Origin, type Region, type Report, type Tier, type Tuning, type UnitKind } from "@game/shared";
+import { newLeaders, peacefulWar, type AllyLevels, type AllyNews, type AllyRank, type AllyLine, type Bag, type CampState, type Faction, type Leader, type March, type Origin, type Region, type Report, type Route, type Tier, type Tuning, type UnitKind, type WeekBoard } from "@game/shared";
 import type { StoredSiege } from "./sieges.ts";
 import type { StoredArmy } from "./world.ts";
 
@@ -39,10 +39,12 @@ export interface Database {
   aid: { id: string; from_id: string; to_id: string; bag: JsonOf<Partial<Bag>>; points: number; day: number; arrive_at: Date; delivered: Generated<boolean> };
   trades: {
     id: string; from_id: string; to_id: string | null; give: JsonOf<Partial<Bag>>; want: JsonOf<Partial<Bag>>; days: number; deposit: JsonOf<Partial<Bag>>;
-    stage: "offer" | "pact" | "done"; sent: number; day: number; next_at: Date; ends_at: Date | null; late_at: Date | null;
+    stage: "offer" | "pact" | "done"; sent: number; day: number; next_at: Date; ends_at: Date | null; late_at: Date | null; route: Generated<Route>;
   };
-  convoys: { id: string; from_id: string; to_id: string; bag: JsonOf<Partial<Bag>>; arrive_at: Date };
+  convoys: { id: string; from_id: string; to_id: string; bag: JsonOf<Partial<Bag>>; arrive_at: Date; march: Json<March>; robbed: Generated<boolean> };
   trade_marks: { player_id: string; until: Date };
+  rank_weeks: { player_id: string; week: number; base: number; peak: number; bracket: number | null };
+  rank_winners: { week: number; board: WeekBoard; bracket: number; place: number; player_id: string; score: number };
   chat_groups: { id: string; name: string; owner_id: string };
   chat_group_members: { group_id: string; player_id: string; joined_at: Generated<Date> };
   chat_lines: { id: string; seq: Generated<string>; scope: string; player_id: string; tag: string | null; at: Date; text: string };
@@ -57,6 +59,7 @@ export interface Database {
   server_settings: { key: string; value: JsonOf<unknown>; updated_at: Date };
   mines: { slot: number; x: number; y: number; points: number; opens_at: Date; touched_at: Date | null };
   sieges: { id: string; owner_id: string; alliance_id: string; body: JsonOf<StoredSiege> };
+  tributes: { id: string; player_id: string; alliance_id: string; takers: JsonOf<string[]>; paid: number; next_at: Date };
   ruins: { x: number; y: number; name: string; faction: Faction; by_name: string; at: Date };
   tunings: { id: number; admin_id: string | null; admin_name: string; note: string; body: JsonOf<Tuning>; at: Date };
   commands: { player_id: string; id: string; created_at: Generated<Date> };

@@ -1,8 +1,8 @@
 import { z } from "zod";
 import { BATTLE, BUILDINGS, GENERALS, GROUNDS, LEADERS, ORIGINS, REGIONALS, RESOURCES, SKILLS, TROOPS, YARDS, type Beast, type General, type Leader, type Origin, type Rarity, type Resource, type Troop } from "./balance.ts";
 import { ALLY_COLORS, ALLY_LINES, CHAT, type AllyListing, type AllyNews, type AllyState, type ChatGroup, type ChatLine, type FlagView } from "./alliance.ts";
-import { RANK_BOARDS, type RankBoard, type RankRow } from "./rank.ts";
-import { TRADE, type TradeState, type TradeView } from "./trade.ts";
+import { RANKS, RANK_BOARDS, type RankBoard, type RankRow } from "./rank.ts";
+import { ROUTES, TRADE, type TradeState, type TradeView } from "./trade.ts";
 import { isTroopKey, type CampState, type Troops } from "./camp.ts";
 import { FACTIONS, type Faction, type UnitKind } from "./constants.ts";
 import type { BattleOrder } from "./battle.ts";
@@ -10,7 +10,7 @@ import type { Lead } from "./leaders.ts";
 import type { Tuning } from "./tuning.ts";
 import type { Region } from "./regions.ts";
 import type { March } from "./geometry.ts";
-import { FACES, type Ring, type SiegeView } from "./war.ts";
+import { FACES, PLEAS, type Ring, type SiegeView, type TributeView } from "./war.ts";
 
 export const RegisterBody = z.object({
   name: z.string().trim().min(3, "Tên cần ít nhất 3 ký tự.").max(20, "Tên dài tối đa 20 ký tự.")
@@ -86,8 +86,11 @@ export const ClientMessage = z.discriminatedUnion("t", [
   /** Bên chiếm được trại: ra lệnh hủy hoặc bỏ lệnh hủy, và cho chủ trại rút về ngay. */
   z.object({ t: z.literal("siegeRaze"), id, siege: id, on: z.boolean() }),
   z.object({ t: z.literal("siegeRelease"), id, siege: id }),
+  /** Chủ trại bị chiếm xin đầu hàng, và bên chiếm trả lời. Không trả lời tới hết Giờ Chiến thì coi như đồng ý. */
+  z.object({ t: z.literal("siegePlea"), id, how: z.enum(PLEAS) }),
+  z.object({ t: z.literal("siegeAnswer"), id, siege: id, yes: z.boolean() }),
   /** Đổi hàng. days từ 2 trở lên là hiệp định, mỗi ngày đổi một lần. to: tên người nhận, bỏ trống là treo ở chợ. */
-  z.object({ t: z.literal("tradeOffer"), id, give: bag, want: bag, days: z.number().int().min(1).max(TRADE.maxDays), to: z.string().trim().min(1).max(20).optional() }),
+  z.object({ t: z.literal("tradeOffer"), id, give: bag, want: bag, days: z.number().int().min(1).max(TRADE.maxDays), route: z.enum(ROUTES).optional(), to: z.string().trim().min(1).max(20).optional() }),
   z.object({ t: z.literal("tradeAccept"), id, trade: id }),
   /** Rút lời đề nghị của mình hoặc từ chối lời gửi cho mình. */
   z.object({ t: z.literal("tradeDrop"), id, trade: id }),
@@ -103,7 +106,7 @@ export const ClientMessage = z.discriminatedUnion("t", [
   z.object({ t: z.literal("browse") }),
   /** Xem chợ. */
   z.object({ t: z.literal("market") }),
-  z.object({ t: z.literal("ranks"), board: z.enum(RANK_BOARDS), faction: z.enum(FACTIONS).nullable() }),
+  z.object({ t: z.literal("ranks"), board: z.enum(RANK_BOARDS), faction: z.enum(FACTIONS).nullable(), bracket: z.number().int().min(0).max(RANKS.brackets.length - 1).nullable().default(null) }),
   z.object({ t: z.literal("ping"), c: z.number() }),
 ]);
 export type ClientMessage = z.infer<typeof ClientMessage>;
@@ -209,7 +212,8 @@ export interface PlayerInfo {
  */
 export interface OtherEntity {
   id: string;
-  kind: UnitKind | "camp";
+  /** convoy: đoàn hàng của người này gửi đi. */
+  kind: UnitKind | "camp" | "convoy";
   name: string;
   faction: Faction;
   tag: string | null;
@@ -251,7 +255,7 @@ export type ServerMessage =
   /** Chuyện vừa xảy ra với liên minh, để hiện ngay. */
   | { t: "news"; news: AllyNews }
   /** Toàn bộ các cuộc vây có mặt mình hoặc liên minh mình. */
-  | { t: "sieges"; sieges: SiegeView[] }
+  | { t: "sieges"; sieges: SiegeView[]; tributes: TributeView[] }
   | { t: "flags"; show: FlagView[]; hide: string[] }
   /** Toàn bộ các dòng gần nhất khi mới vào hoặc vừa có thêm kênh. */
   | { t: "chat"; lines: ChatLine[] }
@@ -259,7 +263,9 @@ export type ServerMessage =
   | { t: "trade"; state: TradeState }
   | { t: "market"; list: TradeView[] }
   /** mine: dòng của mình, kể cả khi nằm ngoài các dòng đầu. total: số người hoặc số liên minh được xếp hạng. */
-  | { t: "ranks"; board: RankBoard; faction: Faction | null; rows: RankRow[]; mine: RankRow | null; total: number }
+  | { t: "ranks"; board: RankBoard; faction: Faction | null; bracket: number; own: number | null; rows: RankRow[]; mine: RankRow | null; total: number;
+      /** Chỉ có ở bảng tuần: lúc chốt, và ba người đứng đầu tuần vừa rồi. own ở trên là nhóm của mình trong bảng tăng trưởng. */
+      closesAt?: number; last?: { place: number; name: string; score: number }[] }
   | { t: "result"; id: string; error: string | null }
   | { t: "devices"; count: number }
   | { t: "pong"; c: number; now: number };

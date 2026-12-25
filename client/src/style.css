@@ -258,7 +258,8 @@ button.sure { background: #a3271c; border-color: #a3271c; color: #fff; }
 .rank > .top3:first-child { padding: 4px 0; border-radius: 8px; background: var(--accent); color: #fff; }
 .rank .power { font-variant-numeric: tabular-nums; } .rank strong { overflow-wrap: anywhere; }
 .rank.me { box-shadow: inset 0 0 0 2px var(--tide); }
-.gifted { margin-left: 6px; padding: 1px 7px; border-radius: 8px; background: #f3d9a4; font-size: 12px; font-weight: 600; }
+.gifted.title { background: #dcebe3; }
+.gifted { display: inline-block; white-space: nowrap; margin-left: 6px; padding: 1px 7px; border-radius: 8px; background: #f3d9a4; font-size: 12px; font-weight: 600; }
 
 @media (max-width: 600px) {
   .menu button { padding: 6px 0; font-size: 12px; white-space: nowrap; }
