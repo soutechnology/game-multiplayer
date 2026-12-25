@@ -5,6 +5,7 @@ import {
 } from "./balance.ts";
 import type { Faction } from "./constants.ts";
 import { leadersPower, newLeaders, type LeaderState } from "./leaders.ts";
+import { boonShare, calmNature, natureDue, settleNature, sickCount, working, type NatureState } from "./nature.ts";
 import { REGION, specialsFor, type Region } from "./regions.ts";
 import { SIEGE, peacefulWar, type WarState } from "./war.ts";
 
@@ -84,6 +85,7 @@ export interface CampState {
   war: WarState;
   lore: Lore;
   leaders: LeaderState;
+  nature: NatureState;
 }
 
 export function newCamp(now: number, region: Region = "moc_khe", leader?: Leader): CampState {
@@ -95,7 +97,7 @@ export function newCamp(now: number, region: Region = "moc_khe", leader?: Leader
     troops, wounded: {}, jobs: [], tier: 1, economy: 0,
     stats: { trained: 0, trainedTier2: 0, healed: 0, wins: 0, bestBeast: 0, trips: 0, scouted: 0, armiesOut: 0, web: 0, mobile: 0 },
     claimed: [], gather: { day: 0, count: 0 }, gems: 0, war: peacefulWar(),
-    lore: { region, since: now, specials: {} }, leaders: newLeaders(leader),
+    lore: { region, since: now, specials: {} }, leaders: newLeaders(leader), nature: calmNature(now),
   };
 }
 
@@ -109,7 +111,7 @@ export function housing(level: number): number {
 export const jobTroops = (camp: CampState) => camp.jobs.reduce((n, j) => n + (j.kind === "heal" ? countTroops(j.troops) : 0), 0);
 /** Lính đang học lên quân vùng: vẫn ăn, nhưng chưa ra trận được. */
 export const learners = (camp: CampState) => camp.jobs.reduce((n, j) => n + (j.kind === "learn" ? j.count : 0), 0);
-export const soldiersHome = (camp: CampState) => countTroops(camp.troops) + countTroops(camp.wounded) + jobTroops(camp) + learners(camp);
+export const soldiersHome = (camp: CampState) => countTroops(camp.troops) + countTroops(camp.wounded) + jobTroops(camp) + learners(camp) + sickCount(camp);
 export const soldiersTotal = (camp: CampState) => soldiersHome(camp) + camp.away;
 export const inTraining = (camp: CampState) => camp.jobs.reduce((n, j) => n + (j.kind === "train" ? j.count : 0), 0);
 
@@ -123,7 +125,7 @@ export function ratesPerHour(camp: CampState, at = camp.at): { income: Bag; eate
   if (absent < PEOPLE.producerStoresHours * HOUR) {
     for (const [building, resource] of Object.entries(PRODUCER) as [Building, Resource][]) {
       const { level } = camp.buildings[building];
-      if (level > 0) income[resource] += (levelRow(level).output / POINTS[resource]) * (camp.war.occupied ? 0.5 : 1);
+      if (level > 0) income[resource] += (levelRow(level).output / POINTS[resource]) * (camp.war.occupied ? 0.5 : 1) * working(camp, building);
     }
   }
   const soldiersEat = soldiersHome(camp) * PEOPLE.soldierEatsPerDay * (absent >= PEOPLE.awayHours * HOUR ? PEOPLE.awayEats : 1);
@@ -163,6 +165,7 @@ export function settle(camp: CampState, now: number, online: boolean, pace = 1):
   const gone: Troops = {};
   if (online) camp.seenAt = Math.max(camp.seenAt, now);
   finishJobs(camp);
+  settleNature(camp, pace);
   while (camp.at < now) {
     const hungry = isHungry(camp);
     if (!hungry) camp.hungryHours = 0;
@@ -170,7 +173,7 @@ export function settle(camp: CampState, now: number, online: boolean, pace = 1):
     const turn = hungry ? (PEOPLE.demobHours - camp.hungryHours) / pace : foodHoursLeft(camp);
     const next = Math.min(
       now, camp.at + HOUR, camp.at + Math.max(1, Math.ceil(turn * HOUR)),
-      ...camp.jobs.map((j) => j.endAt),
+      ...camp.jobs.map((j) => j.endAt), natureDue(camp),
       ...[PEOPLE.awayHours, PEOPLE.producerStoresHours].map((h) => camp.seenAt + h * HOUR).filter((t) => t > camp.at),
     );
     const hours = (next - camp.at) / HOUR;
@@ -192,6 +195,7 @@ export function settle(camp: CampState, now: number, online: boolean, pace = 1):
       camp.people += countTroops(leaving);
     }
     finishJobs(camp);
+    settleNature(camp, pace);
   }
   return gone;
 }
@@ -292,7 +296,7 @@ export const trainPrice = (tier: Tier, count: number): Price => ({
   seconds: TIER[tier].seconds * count,
 });
 export const batchLimit = (camp: CampState, barracks: Yard) =>
-  yardLevel(camp, barracks) === 0 ? 0 : Math.floor(levelRow(yardLevel(camp, barracks)).capacity * TRAINING.batch);
+  yardLevel(camp, barracks) === 0 ? 0 : Math.floor(levelRow(yardLevel(camp, barracks)).capacity * TRAINING.batch * (barracks === "ben" ? 1 : working(camp, barracks)));
 
 // ------------------------------------------------------------------ Quân vùng
 
@@ -365,7 +369,7 @@ export function studyPrice(camp: CampState, study: Study): (Price & { academy: n
 }
 
 /** Chưa dựng Lều Lá Thuốc thì người bị thương vẫn có chỗ nằm chờ, chỉ là chưa ai chữa. */
-export const wardCapacity = (camp: CampState) => levelRow(camp.buildings.benh_xa.level).capacity;
+export const wardCapacity = (camp: CampState) => Math.floor(levelRow(camp.buildings.benh_xa.level).capacity * working(camp, "benh_xa"));
 export function healPrice(camp: CampState, troops: Troops, origin: Origin): Price {
   const cost: Partial<Bag> = { luong: 0, go: 0, quang: 0 };
   let seconds = 0;
@@ -413,7 +417,7 @@ export const canFinishFree = (camp: CampState, job: Job, now: number): boolean =
 export function gatherBonus(camp: CampState, origin: Origin, land: Faction | null, resource: Resource): number {
   const { strong, weak } = land ? HOME_LAND[land] : { strong: null, weak: null };
   const region = resource === strong ? LAND_BONUS.strong : resource === weak ? LAND_BONUS.weak : 0;
-  return 1 + region + (ORIGIN[origin].gather?.[resource] ?? 0) + camp.economy * ECONOMY.gather;
+  return 1 + region + (ORIGIN[origin].gather?.[resource] ?? 0) + camp.economy * ECONOMY.gather + boonShare(camp, resource);
 }
 /** Số điểm một nhóm lính mang nổi. Đủ sức chứa thì mang đủ một chuyến. */
 export function carryPoints(camp: CampState, soldiers: number): number {
@@ -430,7 +434,7 @@ export function tripsToBag(camp: CampState, trips: number, share: Partial<Bag> =
 
 export function campPower(camp: CampState, outside: readonly Troops[]): number {
   const all: Troops = {};
-  for (const troops of [camp.troops, camp.wounded, ...outside, ...camp.jobs.flatMap((j) => (j.kind === "heal" ? [j.troops] : j.kind === "learn" ? [j.from] : []))]) addTroops(all, troops);
+  for (const troops of [camp.troops, camp.wounded, ...camp.nature.sick.map((s) => s.troops), ...outside, ...camp.jobs.flatMap((j) => (j.kind === "heal" ? [j.troops] : j.kind === "learn" ? [j.from] : []))]) addTroops(all, troops);
   let power = leadersPower(camp) + camp.economy * 600 + [0, 0, 1_000, 5_000, 17_000, 47_000][camp.tier]!;
   for (const [key, count] of Object.entries(all)) power += TIER[parseTroop(key).tier].power * count;
   for (const b of BUILDINGS) power += 40 * camp.buildings[b].level ** 2 * BUILDING[b].cost;

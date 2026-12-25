@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from "react";
-import { BUILDING, BUILDINGS, NEW_BUILDING, canPay, canPlace, countTroops, freeBuilders, freeSpot, isStanding, mainLevel, plotSize, upgradeNeeds, upgradePrice, atMaxLevel, type Building, type CampState, type Faction, type Origin } from "@game/shared";
+import { BUILDING, BUILDINGS, NEW_BUILDING, canPay, canPlace, countTroops, freeBuilders, freeSpot, isStanding, mainLevel, plotSize, sickCount, upgradeNeeds, upgradePrice, atMaxLevel, type Building, type CampState, type Faction, type Origin } from "@game/shared";
 import { Icon, duration, type Run } from "./common.tsx";
 
 interface Props { camp: CampState; faction: Faction; origin: Origin; now: number; run: Run; placing: Building | null; onPlaced: () => void; onBuildMenu: () => void; onOpen: (building: Building) => void }
@@ -96,7 +96,8 @@ export function CampScreen({ camp, faction, origin, now, run, placing, onPlaced,
           const building = camp.jobs.some((j) => j.kind === "build" && j.building === id);
           const raising = building && level === 0 && job ? Math.max(0.12, Math.min(1, (now - job.startAt) / (job.endAt - job.startAt))) : null;
           const ready = !fresh && !building && !atMaxLevel(camp, id) && upgradeNeeds(camp, id).length === 0 && freeBuilders(camp) > 0 && canPay(camp, upgradePrice(camp, id, origin).cost);
-          const hurt = id === "benh_xa" && !job && countTroops(camp.wounded) > 0;
+          const hurt = id === "benh_xa" && !job && countTroops(camp.wounded) + sickCount(camp) > 0;
+          const broken = camp.nature.damaged.includes(id);
           const box = { left: x * tile, top: y * tile * FLAT, width: size * tile, height: size * tile * FLAT };
           return (
             <Fragment key={id}>
@@ -107,11 +108,11 @@ export function CampScreen({ camp, faction, origin, now, run, placing, onPlaced,
               onClick={() => { if (!arranging && !placing) onOpen(id); }}
               aria-label={raising !== null ? `${name} đang dựng` : `${name} cấp ${level}`}
             >
-              <img src={`/svg/ct_${id}.svg`} alt="" draggable={false} className={building ? "building" : ""} style={raising !== null ? { clipPath: `inset(${(1 - raising) * 100}% 0 0 0)` } : undefined} />
+              <img src={`/svg/ct_${id}.svg`} alt="" draggable={false} className={building ? "building" : broken ? "broken" : ""} style={raising !== null ? { clipPath: `inset(${(1 - raising) * 100}% 0 0 0)` } : undefined} />
               {building && <img className="hammer" src="/svg/icon_xay_dung.svg" alt="" draggable={false} />}
             </button>
             <div className="spot-label" style={box} aria-hidden="true">
-              <span className="tag">{level > 0 && <b>{level}</b>}<span>{name}</span>{ready && !arranging && !placing && <i className="up" title="Nâng cấp được"><Icon name="nang_cap" size={18} /></i>}{hurt && <i className="hurt" title="Có lính cần chữa"><Icon name="benh" size={18} /></i>}</span>
+              <span className="tag">{level > 0 && <b>{level}</b>}<span>{name}</span>{ready && !arranging && !placing && <i className="up" title="Nâng cấp được"><Icon name="nang_cap" size={18} /></i>}{broken && <i className="broken-mark" title="Đang hư, chỉ làm được một nửa">hư</i>}{hurt && <i className="hurt" title="Có lính cần chữa"><Icon name="benh" size={18} /></i>}</span>
               {job && <span className="timer"><i style={{ width: `${Math.min(1, 1 - (job.endAt - now) / (job.endAt - job.startAt)) * 100}%` }} /><em>{duration((job.endAt - now) / 1000)}</em></span>}
             </div>
             </Fragment>
