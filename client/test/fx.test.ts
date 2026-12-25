@@ -101,7 +101,7 @@ describe("AudioManager", () => {
     context.currentTime = 2;
     expect(audio.play("chem")).toBe(false);
     const others = (Object.keys(SOUNDS) as Sound[]).filter((n) => n !== "chem").map((n) => audio.play(n));
-    expect(others.filter(Boolean)).toHaveLength(3);
+    expect(others.filter(Boolean)).toHaveLength(5);
     for (const source of started) source.onended?.();
     context.currentTime = 10;
     expect(audio.play("chem")).toBe(true);

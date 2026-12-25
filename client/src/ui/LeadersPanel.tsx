@@ -4,6 +4,7 @@ import {
   expToNext, leaderBusy, leaderCap, levelForSkill, orderText, ownedLeaders, skillBlocked, skillCost, skillText, unlockBlocked, unlockCost,
   type CampState, type General, type Ground, type Lead,
 } from "@game/shared";
+import { leaderLine } from "../fx/lines.ts";
 import { Icon, Progress, Sheet, duration, num, type Run } from "./common.tsx";
 
 const portrait = (general: General) => `/tuong/${general}.webp`;
@@ -48,6 +49,7 @@ function LeaderCard({ general, camp, busy, now, run }: { general: General; camp:
   const own = camp.leaders.owned[general];
   const blocked = own ? null : unlockBlocked(camp, general);
   const away = own && leaderBusy(camp, general, busy, now);
+  const [greeting] = useState(() => leaderLine(general, "chon"));
   const until = own ? Math.max(own.restUntil, own.heldUntil) : 0;
   return (
     <div className="block leader-card">
@@ -55,6 +57,7 @@ function LeaderCard({ general, camp, busy, now, run }: { general: General; camp:
       <div className="hero">
         <div><h2>{name}</h2><p>Tướng {RARITY_NAME[rarity]}{faction && ` phe ${FACTION_NAME[faction]}`}{branch && `, giỏi dẫn ${BRANCH[branch].name}`}.</p></div>
       </div>
+      <blockquote className="quote">{greeting.text}</blockquote>
       {away && <p className="warn">{away}{until > now && ` Còn ${duration((until - now) / 1000)}.`}</p>}
       {own ? (
         <>

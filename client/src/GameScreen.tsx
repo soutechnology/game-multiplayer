@@ -6,9 +6,10 @@ import {
   NAVY, RING, SHIPS, Tile, cargoCount, cargoRoom, isFleet, isShip, parseTroop, regionAt, campRow, facePoint, isWarLand, ringAt, safeUntil,
   type AllyState, type BandView, type BattleView, type Building, type CampState, type Channel, type FlagView, type General, type OtherEntity, type OwnUnit, type PlayerInfo, type Quest, type Region, type Resource, type SiegeView, type Site, type SpiralView, type TributeView,
 } from "@game/shared";
-import { audio } from "./fx/audio.ts";
+import { audio, roarOf } from "./fx/audio.ts";
 import { EffectOverlay, type Effect } from "./fx/effects.ts";
 import { GameEvents } from "./fx/events.ts";
+import { leaderLine, type Line } from "./fx/lines.ts";
 import { battleAt } from "./game/battleClock.ts";
 import { MapView } from "./game/MapView.ts";
 import { GameClient, logout } from "./net.ts";
@@ -29,6 +30,7 @@ import { ReportPanel, foeName } from "./ui/ReportPanel.tsx";
 import { Gained, type Reward } from "./ui/Rewards.tsx";
 import { SeasonNotice } from "./ui/SeasonNotice.tsx";
 import { SettingsPanel } from "./ui/SettingsPanel.tsx";
+import { Speech } from "./ui/Speech.tsx";
 import { BandCard, CartCard, MealQuestion, RegionCard } from "./ui/SpiralCards.tsx";
 import { DeclareCard, LeaveButton, SiegeBanner, SiegePanel, holding, middleWarning } from "./ui/SiegeCards.tsx";
 import { AlarmBanner, FlagInfo, LandActions, OtherInfo, activeAlarms, canPlant, flagStance } from "./ui/WarCards.tsx";
@@ -81,17 +83,30 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
   const screen = useRef<HTMLDivElement>(null);
   const overlay = useRef<EffectOverlay | null>(null);
   const events = useRef(new GameEvents());
+  /** Lời đang nói. foe: lời của trùm. */
+  const [speech, setSpeech] = useState<{ line: Line; foe?: boolean } | null>(null);
   const [reward, setReward] = useState<Reward | null>(null);
 
   useEffect(() => {
     const next = new MapView(client, {
-      onUnit: (id) => { setSelectedId(id); setTarget(null); },
-      onSite: (id) => { const site = client.sites.get(id); if (site) setTarget({ x: site.x, y: site.y, siteId: id }); },
+      onUnit: (id) => {
+        setSelectedId(id);
+        setTarget(null);
+        const chief = client.getSnapshot().units.find((u) => u.id === id)?.army?.leaders?.chief;
+        if (chief) setSpeech({ line: leaderLine(chief, "chon") });
+      },
+      onSite: (id) => {
+        const site = client.sites.get(id);
+        if (!site) return;
+        setTarget({ x: site.x, y: site.y, siteId: id });
+        if (site.kind === "beast") audio.play(roarOf(site));
+      },
       onFlag: (id) => { const flag = client.getSnapshot().flags.get(id); if (flag) setTarget({ x: flag.x, y: flag.y, siteId: null, flagId: id }); },
       onOther: (id) => { const other = client.others.get(id); if (other) setTarget({ x: Math.floor(other.x), y: Math.floor(other.y), siteId: null, otherId: id }); },
       onCamp: () => setView("camp"),
       onGround: (x, y) => setTarget((open) => (open ? null : { x, y, siteId: null })),
       onRegion: (x, y) => setTarget((open) => (open ? null : { x, y, siteId: null, region: regionAt(x, y) })),
+      onOrder: (chief) => setSpeech({ line: leaderLine(chief, "ra_lenh") }),
       onMove: () => {},
     });
     map.current = next;
@@ -157,6 +172,11 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
     const timer = setTimeout(() => setNotice(null), 5_000);
     return () => clearTimeout(timer);
   }, [notice]);
+  useEffect(() => {
+    if (!speech) return;
+    const timer = setTimeout(() => setSpeech(null), 4_500);
+    return () => clearTimeout(timer);
+  }, [speech]);
   /** Sóng lớn quét qua màn hình: khi biển rút hoặc dâng, và khi lũ ập tới trại. */
   const surge = () => { audio.play("trieu"); overlay.current?.play("trieu", innerWidth / 2, innerHeight / 2, { size: Math.min(900, Math.max(innerWidth, innerHeight)) }); };
   useEffect(() => {
@@ -168,7 +188,11 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
   const latest = reports[0];
   useEffect(() => {
     if (!latest || latest.id === seenReport || client.now() - latest.at > 10_000) return;
-    if (latest.kind === "battle" || latest.kind === "duel") audio.play(latest.won ? "thang" : "thua");
+    if (latest.kind === "battle" || latest.kind === "duel") {
+      audio.play(latest.won ? "thang" : "thua");
+      if (latest.won) audio.play("ho_thang", 0.5);
+      if (latest.chief) setSpeech({ line: leaderLine(latest.chief, latest.won ? "thang" : "thua") });
+    }
     else if (latest.kind === "gather") audio.play(latest.gems ? "ngoc" : latest.resource === "go" ? "chat_cay" : "nhan_do");
     else audio.play("bao");
     if (latest.kind === "battle") setNotice(`${latest.won ? "Thắng" : "Thua"} ${foeName(latest)} cấp ${latest.level}. ${num(countTroops(latest.fallen))} lính bị thương.`);
@@ -193,8 +217,14 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
   const run = useCallback<Run>(async (order) => {
     const error = await client.order(order);
     if (error) { audio.play("loi"); setNotice(error); }
-    else if (order.t === "march") audio.play(client.getSnapshot().units.find((u) => u.id === order.unitId)?.army ? "len_duong" : "tham_do");
-    else if (order.t === "dispatch") audio.play("len_duong");
+    else if (order.t === "march") {
+      const army = client.getSnapshot().units.find((u) => u.id === order.unitId)?.army;
+      audio.play(army ? "len_duong" : "tham_do");
+      if (army?.leaders) setSpeech({ line: leaderLine(army.leaders.chief, "xuat_quan") });
+    } else if (order.t === "dispatch") {
+      audio.play("len_duong");
+      if (order.leaders) setSpeech({ line: leaderLine(order.leaders.chief, "xuat_quan") });
+    }
     else if (order.t === "tidy") audio.play("chat_cay");
     return error === null;
   }, [client]);
@@ -382,6 +412,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
       {status !== "online" && <div className="lost-link" role="status">Mất kết nối, đang nối lại</div>}
 
       <div className="bottom">
+        {speech && <Speech {...speech} />}
         {notice && <div className="notice" role="alert">{notice}</div>}
         {view === "map" && target?.region && (
           <RegionCard
