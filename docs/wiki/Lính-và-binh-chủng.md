@@ -1,0 +1,83 @@
+Có 10 binh chủng chung, luyện ở ba bãi tập. Mỗi bãi mở lần lượt từng loại theo Bậc Trại. Ngoài ra còn 8 loại [quân vùng](Qu%C3%A2n-v%C3%B9ng) và 3 loại [thuyền](Thuy%E1%BB%81n-v%C3%A0-bi%E1%BB%83n).
+
+## Khắc chế
+
+Đánh loại mình khắc thì mạnh hơn **30%**. Đây là thứ đáng nhớ nhất khi chọn quân.
+
+| Binh chủng | Bãi tập | Bậc Trại | Khắc | Bị khắc bởi |
+| --- | --- | --- | --- | --- |
+| **Vách Da** | Bãi Tập Giáo | 0 | Cung Búp, Cưỡi Gió, Sào Vót | Lao Dây, Quăng Lửa, Cưỡi Mai |
+| **Sào Vót** | Bãi Tập Giáo | 6 | Cưỡi Gió, Cưỡi Mai, Lội Bùn | Vách Da, Cung Búp, Quăng Lửa |
+| **Lội Bùn** | Bãi Tập Giáo | 14 | Quăng Lửa, Bẫy Hố, Kéo Lũy | Sào Vót, Cung Búp, Cưỡi Mai |
+| **Bẫy Hố** | Bãi Tập Giáo | 22 | Quăng Lửa, Cưỡi Gió, Lao Dây | Lội Bùn, Cung Búp, Kéo Lũy |
+| **Cung Búp** | Bãi Tập Ném | 0 | Sào Vót, Lội Bùn, Bẫy Hố | Vách Da, Cưỡi Mai, Kéo Lũy |
+| **Lao Dây** | Bãi Tập Ném | 6 | Vách Da, Cưỡi Mai, Kéo Lũy | Bẫy Hố, Quăng Lửa, Cưỡi Gió |
+| **Quăng Lửa** | Bãi Tập Ném | 14 | Vách Da, Sào Vót, Lao Dây | Lội Bùn, Bẫy Hố, Cưỡi Gió |
+| **Cưỡi Gió** | Bãi Thuần Thú | 0 | Quăng Lửa, Lao Dây, Kéo Lũy | Vách Da, Sào Vót, Bẫy Hố |
+| **Cưỡi Mai** | Bãi Thuần Thú | 6 | Cung Búp, Vách Da, Lội Bùn | Sào Vót, Lao Dây, Kéo Lũy |
+| **Kéo Lũy** | Bãi Thuần Thú | 14 | Cung Búp, Bẫy Hố, Cưỡi Mai | Lội Bùn, Lao Dây, Cưỡi Gió |
+
+## Địa hình và mùa
+
+Đất hợp thì mạnh thêm 15%, đất kỵ thì yếu đi 15%. Mùa Xuân cộng hoặc trừ thêm 5%.
+
+| Binh chủng | Mạnh ở | Yếu ở | Mùa Xuân |
+| --- | --- | --- | --- |
+| Vách Da | đồi núi, Rốn Nước | đầm bùn, cát | — |
+| Sào Vót | đồng cỏ, san hô | rừng, đồi núi | — |
+| Lội Bùn | đầm bùn, ven nước | cát, đồi núi | Mạnh |
+| Bẫy Hố | cát, đồng cỏ | ven nước, Rốn Nước | — |
+| Cung Búp | rừng, san hô | đồng cỏ, Rốn Nước | Mạnh |
+| Lao Dây | ven nước, Rốn Nước | rừng, cát | — |
+| Quăng Lửa | đồi núi, cát | đầm bùn, ven nước | Yếu |
+| Cưỡi Gió | đồng cỏ, cát | đầm bùn, san hô | Yếu |
+| Cưỡi Mai | đầm bùn, san hô | đồng cỏ, đồi núi | Mạnh |
+| Kéo Lũy | rừng, ven nước | san hô, Rốn Nước | — |
+
+Riêng Kéo Lũy đi cùng thì 10% lính gục của đạo hồi lại ngay sau trận.
+
+## Chỉ số bậc 1
+
+| Binh chủng | Tấn công | Tốc độ đánh | Giáp | Xuyên giáp | Máu | Đi, ô mỗi giây |
+| --- | --- | --- | --- | --- | --- | --- |
+| Vách Da | 19 | 0,9 | 10 | 4 | 430 | 2,7 |
+| Sào Vót | 20 | 1,1 | 7 | 4 | 380 | 3 |
+| Lội Bùn | 21 | 1,2 | 6 | 5 | 330 | 3 |
+| Bẫy Hố | 35 | 0,8 | 5 | 5 | 300 | 2,7 |
+| Cung Búp | 25 | 1,5 | 2 | 4 | 230 | 3,15 |
+| Lao Dây | 36 | 0,8 | 1 | 6 | 290 | 2,85 |
+| Quăng Lửa | 59 | 0,5 | 0 | 8 | 280 | 2,1 |
+| Cưỡi Gió | 22 | 1,4 | 5 | 5 | 270 | 4,2 |
+| Cưỡi Mai | 32 | 0,8 | 6 | 4 | 320 | 3,45 |
+| Kéo Lũy | 26 | 0,7 | 8 | 3 | 430 | 2,55 |
+
+Đạo đi chậm theo loại lính chậm nhất.
+
+## Bậc lính
+
+Bậc cao thì tấn công, giáp, xuyên giáp và máu đều nhân lên. Tốc độ đánh giữ nguyên. Muốn lên bậc thì học ở **Vòng Kể Chuyện**.
+
+| Bậc | Bài học | Cần | Chỉ số nhân | Giá một lính | Thời gian một lính |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Có sẵn | — | 1 | 50 thức ăn, 50 gỗ | 2 giây |
+| 2 | Ghè đá | Bậc Trại 10 | 1,3 | 90 thức ăn, 90 gỗ | 4 giây |
+| 3 | Gắn cán | Bậc Trại 22 | 1,6 | 150 thức ăn, 150 gỗ, 10 đá lửa | 8 giây |
+| 4 | Keo nhựa cây | Bậc Trại 36, và Săn đánh hoặc Chế tác cấp 7 | 1,95 | 240 thức ăn, 240 gỗ, 25 đá lửa | 12 giây |
+| 5 | Mài đá | Bậc Trại 51, và Săn đánh hoặc Chế tác cấp 10 | 2,3 | 360 thức ăn, 360 gỗ, 60 đá lửa | 16 giây |
+
+Giá học mỗi bài:
+
+| Bài học | Thức ăn | Gỗ | Đá | Thời gian khi Vòng Kể Chuyện cỡ lớn |
+| --- | --- | --- | --- | --- |
+| Ghè đá | 3.400 | 3.400 | 1.700 | 5 phút |
+| Gắn cán | 99.000 | 99.000 | 49.500 | 2 giờ |
+| Keo nhựa cây | 1.200.000 | 1.200.000 | 600.000 | 8,8 giờ |
+| Mài đá | 6.250.000 | 6.250.000 | 3.250.000 | 24 giờ |
+
+Vòng Kể Chuyện cỡ nhỏ thì học lâu gấp đôi.
+
+## Luyện và chữa
+
+- Mỗi mẻ tối đa 25% số lính một đạo khi bãi tập cỡ lớn, cỡ nhỏ chỉ bằng nửa số đó.
+- Mỗi bãi có một mẻ đang luyện và một mẻ chờ. Hủy mẻ thì được trả lại đủ.
+- Chữa lính bị thương ở **Lều Lá Thuốc** tốn 10% giá và 10% thời gian so với luyện mới. Luôn đáng làm.
