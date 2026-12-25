@@ -106,7 +106,8 @@ export class World {
     await db.insertInto("lands")
       .values({ id: 0, seed: randomInt(1, 2 ** 31 - 1), inner_radius: 0, outer_radius: START_RADIUS })
       .onConflict((oc) => oc.column("id").doNothing()).execute();
-    const lands = await db.selectFrom("lands").selectAll().where("opened_at", "<=", new Date()).execute();
+    // So bằng giờ của cơ sở dữ liệu, vì chính nó đóng dấu giờ mở đất. Đồng hồ hai máy có thể lệch nhau.
+    const lands = await db.selectFrom("lands").selectAll().where("opened_at", "<=", sql<Date>`now()`).execute();
     const terrain = new Terrain(lands.map((l) => ({
       id: l.id, seed: l.seed, innerRadius: l.inner_radius, outerRadius: l.outer_radius,
     })));

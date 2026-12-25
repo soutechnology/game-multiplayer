@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { ExploredMap, marchAt } from "@game/shared";
 import { createApp } from "../src/app.ts";
 import { app, boot, databaseUrl, Device, post, reboot, register, sql } from "./device.ts";
@@ -81,6 +81,16 @@ describe("đồng bộ web và điện thoại", () => {
 });
 
 describe("tắt máy chủ giữa chừng", () => {
+  it("bật lần đầu được cả khi đồng hồ máy chủ chậm hơn cơ sở dữ liệu", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.now() - 5_000 });
+    try {
+      await reboot(() => sql.query("truncate accounts, lands, sites cascade"));
+    } finally {
+      vi.useRealTimers();
+    }
+    expect((await post("/api/register", { name: "Người đầu tiên", password: "mat-khau-dai", faction: "sa_lu" })).statusCode).toBe(200);
+  });
+
   it("bật lại thì chuyến đi tiếp tục và phần đã khám phá còn nguyên", async () => {
     const token = await register("Bền Bỉ");
     const before = await Device.join(token);

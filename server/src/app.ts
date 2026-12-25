@@ -30,7 +30,11 @@ export interface AppOptions {
 export async function createApp({ databaseUrl, appOrigins = [], logger = false, pace = 1 }: AppOptions): Promise<FastifyInstance> {
   const db = connect(databaseUrl);
   const lock = await holdWorldLock(databaseUrl);
-  const world = await World.load(db, pace);
+  const world = await World.load(db, pace).catch(async (error: unknown) => {
+    await lock.release();
+    await db.destroy();
+    throw error;
+  });
   world.start();
 
   const app = Fastify({ logger, bodyLimit: 16 * 1024 });
