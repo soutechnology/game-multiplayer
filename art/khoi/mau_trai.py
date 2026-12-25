@@ -8,12 +8,17 @@ from PIL import Image, ImageFilter
 from scipy.ndimage import gaussian_filter, maximum_filter, median_filter
 from scipy.sparse import coo_matrix
 N = 24  # số khung của một vòng lặp
-KIEU = sys.argv[1] if len(sys.argv) > 1 else 'map'
+KIEU = os.environ.get('KIEU') or (sys.argv[1] if len(sys.argv) > 1 else 'map')
 PHE = '#2f8fdc'
 # ---------- Tô kiểu vẽ tay: sáng ở gờ, tối ở khe, chân vật sậm hơn đỉnh ----------
 SON = {'map': (.85, .22), 'net': (.55, .10), 'dem': (1.0, .18)}[KIEU]
 _goc = canh.luoi
+NHUOM = [False]  # True: chỗ mang màu PHE thành vùng nhuộm, để game tô màu từng phe
+def la_phe(m): q = np.asarray(m, float) / hx(PHE); tb = q.mean(1, keepdims=True); return (np.abs(q - tb).max(1) < .03 * tb[:, 0] + 1e-6) & (tb[:, 0] > .2)
 def luoi(v, t, mau, loai, cha=None, p=(0, 0, 0), anh=None):
+    if NHUOM[0]:
+        if isinstance(mau, str): mau = 'phe' if mau == PHE else mau
+        else: mau = np.array(mau, float); mau[la_phe(mau)] = do_vat.mau_phe()
     if not isinstance(mau, str) and len(v) > 60 and loai not in ('lua', 'mat', 'nuoc'):
         v = np.asarray(v, float); t = np.asarray(t); n = len(v); e = np.r_[t[:, :2], t[:, 1:], t[:, ::2]]; A = coo_matrix((np.ones(len(e) * 2), (np.r_[e[:, 0], e[:, 1]], np.r_[e[:, 1], e[:, 0]])), (n, n)).tocsr(); A.data[:] = 1; bac = np.maximum(np.asarray(A.sum(1)), 1)
         f = np.cross(v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]]); nm = np.zeros((n, 3)); [np.add.at(nm, t[:, i], f) for i in range(3)]; nm /= np.linalg.norm(nm, axis=1, keepdims=True) + 1e-12
