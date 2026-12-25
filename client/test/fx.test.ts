@@ -114,7 +114,7 @@ describe("AudioManager", () => {
     audio.set({ on: false });
     expect(audio.play("nut")).toBe(false);
     expect(master.gain.value).toBe(0);
-    expect(JSON.parse(store.get("trieu-rut.am-thanh")!)).toEqual({ on: false, volume: 0.5 });
+    expect(JSON.parse(store.get("trieu-rut.am-thanh")!)).toEqual({ on: false, volume: 0.5, music: 0.5 });
   });
 
   it("dữ liệu lưu bị hỏng thì dùng mặc định", async () => {
