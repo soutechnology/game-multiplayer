@@ -10,7 +10,7 @@ export const cssColor = (index: number) => `#${ALLY_COLORS[index]!.toString(16).
 export const AllyTag = ({ ally }: { ally: Pick<AllyBrief, "tag" | "color"> }) => <b className="ally-tag" style={{ background: cssColor(ally.color) }}>{ally.tag}</b>;
 
 const time = new Intl.DateTimeFormat("vi-VN", { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit" });
-const listBag = (bag: Partial<Bag>) => RESOURCES.filter((r) => bag[r]).map((r) => `${num(bag[r]!)} ${RESOURCE_NAME[r].toLowerCase()}`).join(", ");
+export const listBag = (bag: Partial<Bag>) => RESOURCES.filter((r) => bag[r]).map((r) => `${num(bag[r]!)} ${RESOURCE_NAME[r].toLowerCase()}`).join(", ");
 
 export function newsText(n: AllyNews): string {
   switch (n.kind) {

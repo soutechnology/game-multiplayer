@@ -35,6 +35,12 @@ export interface Database {
   flag_ruins: { x: number; y: number; alliance_id: string; until: Date };
   alliance_news: { id: string; alliance_id: string; at: Date; body: JsonOf<AllyNews> };
   aid: { id: string; from_id: string; to_id: string; bag: JsonOf<Partial<Bag>>; points: number; day: number; arrive_at: Date; delivered: Generated<boolean> };
+  trades: {
+    id: string; from_id: string; to_id: string | null; give: JsonOf<Partial<Bag>>; want: JsonOf<Partial<Bag>>; days: number; deposit: JsonOf<Partial<Bag>>;
+    stage: "offer" | "pact" | "done"; sent: number; day: number; next_at: Date; ends_at: Date | null; late_at: Date | null;
+  };
+  convoys: { id: string; from_id: string; to_id: string; bag: JsonOf<Partial<Bag>>; arrive_at: Date };
+  trade_marks: { player_id: string; until: Date };
   chat_groups: { id: string; name: string; owner_id: string };
   chat_group_members: { group_id: string; player_id: string; joined_at: Generated<Date> };
   chat_lines: { id: string; seq: Generated<string>; scope: string; player_id: string; tag: string | null; at: Date; text: string };

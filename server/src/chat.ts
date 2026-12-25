@@ -188,6 +188,8 @@ export class Chat {
 
   // ---------------------------------------------------------------- Chặn và báo cáo
 
+  hasBlocked = (playerId: string, otherId: string): boolean => this.blocks.get(playerId)?.has(otherId) ?? false;
+
   private blockedBy(playerId: string): Set<string> {
     let set = this.blocks.get(playerId);
     if (!set) this.blocks.set(playerId, (set = new Set()));
