@@ -54,7 +54,7 @@
 
 ## ❓ Chưa quyết
 
-- Cách phát triển trại: có ba hướng đề xuất ở [Phát triển trại](phat-trien-trai.md). Game đang chạy kiểu cũ, 25 cấp nhà chính.
+- Phát triển trại: đã chốt [“Làm gì giỏi nấy”](phat-trien-trai.md), game chưa sửa. Hiện vẫn chạy 25 cấp nhà chính.
 - Từ mùa 5 trở đi: mới có hướng và tên quân tạm.
 - Tên năm vùng đất mới đợt 4.
 - Hệ thống rèn đồ và “vật liệu rèn”.

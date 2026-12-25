@@ -2,6 +2,8 @@
 
 [Về mục lục](README.md)
 
+> **Sắp đổi:** 25 cấp nhà chính trong trang này sẽ được thay bằng năm nghề và Bậc Trại. Số mới ở [Phát triển trại](phat-trien-trai.md). Trang này tả đúng game đang chạy.
+
 Ký hiệu: ✅ đã có trong game · 🟡 có một phần · 📝 mới là kế hoạch · ❓ chưa quyết. **[Đoán]** là con số ước đoán, chưa qua chơi thử. Bảng đầy đủ ở [Trạng thái](trang-thai.md).
 
 **Trong game hiện nay:** bốn tài nguyên, thu thập, 14 loại nhà tới cấp 25, luyện lính, nghiên cứu, dân số và lương thực, phút rút ngắn, sức bền. Ngọc Triều lấy được từ mỏ lớn. Tướng đã gom mảnh và rèn được. Đào kho, Ấp, nhiệm vụ ngày và tuần, sự kiện chưa làm. Bảng đua đã có top lực chiến, top liên minh, top tăng trưởng tuần và top thợ săn; top khai quật và top cống hiến chưa làm.
