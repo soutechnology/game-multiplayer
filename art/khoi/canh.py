@@ -3,10 +3,9 @@ import bpy, math, numpy as np
 from mathutils import Vector
 from hinh_khoi import hx, PHE_SO
 MAU_THU = [None]  # None: tô trắng xám để mã game nhuộm; hoặc mã màu để xem thử
-NUT = []
 VL = {}
 def moi(rong, cao, mau=32):
-    bpy.ops.wm.read_factory_settings(use_empty=True); VL.clear(); NUT.clear()
+    bpy.ops.wm.read_factory_settings(use_empty=True); VL.clear()
     s = bpy.context.scene; s.render.engine = 'CYCLES'; c = s.cycles
     c.device = 'CPU'; c.samples = mau; c.use_denoising = True; c.use_adaptive_sampling = True; c.adaptive_threshold = .04
     c.max_bounces = 4; c.diffuse_bounces = 2; c.glossy_bounces = 2; c.transmission_bounces = 0
@@ -32,7 +31,7 @@ def san(o=6):
     bpy.ops.mesh.primitive_plane_add(size=o); p = bpy.context.object; p.is_shadow_catcher = True; return p
 LOAI = {  # nhám, độ gồ, cỡ vân, kéo dài theo trục z, tán xạ dưới da
     'da': (.55, .06, 55, 1, .12), 'vai': (.9, .35, 70, 1, 0), 'dathu': (.78, .45, 26, 1, 0), 'go': (.7, .5, 30, .12, 0),
-    'xuong': (.42, .16, 18, .5, .06), 'vo': (.33, .14, 16, 1, .05), 'da_tang': (.82, .7, 14, 1, 0), 'mai': (.38, .3, 20, 1, 0), 'long': (.8, .1, 30, 1, 0), 'mat': (.12, 0, 1, 1, 0)}
+    'xuong': (.42, .16, 18, .5, .06), 'vo': (.33, .14, 16, 1, .05), 'da_tang': (.82, .7, 14, 1, 0), 'mai': (.38, .3, 20, 1, 0), 'long': (.8, .1, 30, 1, 0), 'mat': (.12, 0, 1, 1, 0), 'lua': (.6, 0, 1, 1, 0)}
 def vat_lieu(loai, mau=None, anh=None):
     k = (loai, mau, anh and anh[0])
     if k in VL: return VL[k]
@@ -58,8 +57,8 @@ def vat_lieu(loai, mau=None, anh=None):
         rp = N('ShaderNodeMapRange'); rp.inputs[1].default_value = .3; rp.inputs[2].default_value = .7; rp.inputs[3].default_value = 1 - .32 * min(1, go * 1.6); rp.inputs[4].default_value = 1.08; Lk(nz.outputs[0], rp.inputs[0])
         ml = N('ShaderNodeMix'); ml.data_type = 'RGBA'; ml.blend_type = 'MULTIPLY'; ml.inputs[0].default_value = 1; Lk(goc, ml.inputs[6]); Lk(rp.outputs[0], ml.inputs[7]); goc = ml.outputs[2]
     Lk(goc, b.inputs['Base Color'])
-    # Lượt hai: phát sáng theo mặt nạ màu phe
-    em = N('ShaderNodeEmission'); Lk(mn, em.inputs[0]); ms = N('ShaderNodeMixShader'); ms.inputs[0].default_value = 0; Lk(b.outputs[0], ms.inputs[1]); Lk(em.outputs[0], ms.inputs[2]); Lk(ms.outputs[0], t.nodes['Material Output'].inputs[0]); NUT.append(ms)
+    if loai == 'lua': Lk(goc, b.inputs['Emission Color']); b.inputs['Emission Strength'].default_value = 1.1
+    aov = N('ShaderNodeOutputAOV'); aov.aov_name = 'phe'; Lk(mn, aov.inputs['Value'])  # mặt nạ màu phe, xuất cùng lượt với hình
     VL[k] = m; return m
 def khop(ten, cha=None, p=(0, 0, 0)):
     o = bpy.data.objects.new(ten, None); bpy.context.collection.objects.link(o); o.parent = cha; o.location = p; return o
@@ -76,8 +75,16 @@ def soi(ds, mau, loai, cha=None, p=(0, 0, 0), tron=2):
         s = c.splines.new('NURBS'); s.points.add(len(q) - 1); s.use_endpoint_u = True; s.order_u = min(4, len(q)); s.resolution_u = 4
         s.points.foreach_set('co', np.c_[q, np.ones(len(q))].ravel()); s.points.foreach_set('radius', np.asarray(r, float))
     c.materials.append(vat_lieu(loai, mau)); o = bpy.data.objects.new('s', c); bpy.context.collection.objects.link(o); o.parent = cha; o.location = p; return o
-def che_do_mat_na(bat, mau, san_):
-    s = bpy.context.scene
-    for n in NUT: n.inputs[0].default_value = float(bat)
-    s.view_settings.view_transform = 'Raw' if bat else 'Standard'; s.cycles.samples = 6 if bat else mau; s.cycles.use_denoising = not bat; san_.hide_render = bool(bat)
 def xuat(f): bpy.context.scene.render.filepath = f; bpy.ops.render.render(write_still=True)
+def bat_mat_na():
+    s = bpy.context.scene; v = bpy.context.view_layer.aovs.add(); v.name = 'phe'; v.type = 'VALUE'; i = s.render.image_settings
+    if hasattr(i, 'media_type'): i.media_type = 'MULTI_LAYER_IMAGE'
+    i.file_format = 'OPEN_EXR_MULTILAYER'; i.color_depth = '16'
+def xuat_hai_lop(f, co_mau=True):
+    """Một lượt dựng ra hai tệp: f.png và f_mau.png (xám, chỗ sáng là chỗ nhuộm màu phe)."""
+    import OpenEXR, os
+    from PIL import Image
+    xuat(f + '.exr'); c = {k: v for q in OpenEXR.File(f + '.exr', separate_channels=True).parts for k, v in q.channels.items()}; os.remove(f + '.exr'); g = {'.'.join(k.split('.')[-2:]): v.pixels.astype('f4') for k, v in c.items()}
+    a = np.clip(g['Combined.A'], 0, 1); q = np.maximum(a, 1e-4); m = np.stack([g['Combined.' + k] / q for k in 'RGB'], -1).clip(0, 1); m = np.where(m <= .0031308, m * 12.92, 1.055 * m ** (1 / 2.4) - .055)
+    Image.fromarray((np.dstack([m * (a > 0)[..., None], a]) * 255 + .5).astype('u1')).save(f + '.png', compress_level=2)
+    if co_mau: p = next((v for k, v in g.items() if 'phe' in k), None); assert p is not None, list(c); Image.fromarray((np.clip(p / q, 0, 1) * 255 + .5).astype('u1')).save(f + '_mau.png', compress_level=2)

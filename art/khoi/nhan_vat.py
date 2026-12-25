@@ -109,7 +109,7 @@ def vach_da(cha, anh, mau, step=.012):
     soi(tua(np.array([0, -.02, .5]), .3, .02, 60, .1, .015, 3, .25), LONG, 'long', cha)
     for x, c in ((-.3, mau), (.3, mau)): soi([(np.array([[x, -.04, .5], [x * 1.06, -.06, .42], [x * 1.1, -.05, .33]]), [.012, .028, .004])], c, 'vai', cha)
 
-def cua_dat(cha, step=.02):
+def cua_dat(cha, step=.02, yen_da=True):
     """Cua đất: mai nhiều gờ, sáu chân, hai càng, mắt cuống. Trả về khớp."""
     J = {}; V, S = '#7d5578', '#d9b7a8'; than = J['than'] = khop('cua', cha, (0, 0, .6))
     def mai(P):
@@ -135,6 +135,7 @@ def cua_dat(cha, step=.02):
             f = gop([.05, .04], cau([0, -.02, 0], [.17, .2, .19], C2), ong([g * .07, -.15, -.02], [-g * .04, -.46, .02], .1, .018, '#e8c6b2'), cau([g * .1, .02, .08], [.08, .1, .09], '#c78f98')); return f(P)
         luoi(*duc(gon(cong, .007, 14, 6, .15), [-.3, -.6, -.28], [.3, .28, .3], .018), 'mai', k)
         n = J['ngon_' + ('p' if g < 0 else 't')] = khop('ngon', k, (-g * .1, -.13, 0)); luoi(*duc(gop(.03, ong([0, 0, 0], [-g * .05, -.18, .02], .075, .055, C2), ong([-g * .05, -.18, .02], [g * .03, -.33, .03], .05, .012, '#e8c6b2')), [-.22, -.42, -.12], [.22, .12, .14], .015), 'mai', n)
+    if not yen_da: return J
     # Yên da, vải phe, dây chằng
     def yen(P):
         x, y, z = P.T; e, _ = cau([0, .02, 0], [.97, .74, .455], V)(P); mep = np.maximum(np.abs(x) - (.47 + .03 * np.sin(y * 24)), np.abs(y - .04) - .34 - .02 * np.sin(x * 21)); d = np.maximum(np.maximum(np.abs(e - .012) - .02, mep), -z + .1)

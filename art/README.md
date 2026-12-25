@@ -29,12 +29,15 @@ Mã hình: `thanh_<phe>_<1..3>`, `<loại quân>_<phe>`, `thap_trieu_<phe|trong>
 
 ## Quân có chiều sâu
 
-Nhân vật được dựng khối 3D trong `art/khoi/` rồi chụp thành hình 2D. Hiện là **bản mẫu**: `vach_da` (ô 128px) và `cuoi_mai` (ô 192px), cỡ ghi theo bản `@2x`.
+Nhân vật được dựng khối 3D trong `art/khoi/` rồi chụp thành hình 2D. Mỗi loại một gói `assets/quan_khoi/<mã>@2x.json`; loại nào chưa có gói thì dùng tạm hình phẳng cùng mã.
 
 - Tên khung: `<mã>_<động tác>_<hướng>_<số>`, ví dụ `vach_da_di_dn_03`.
-- Động tác: `dung` 4 khung, `di` 8, `danh` 8, chạy 12 khung mỗi giây.
+- Động tác: `dung` 4 khung, `di` 8, `danh` 8, `guc` 6 (ngã xuống, chạy một lần rồi dừng ở khung cuối). Tốc độ 12 khung mỗi giây.
 - Hướng: `b` lên, `db` lên phải, `d` phải, `dn` xuống phải, `n` xuống. Ba hướng bên trái thì lật `scale.x = -1`.
 - Màu phe: đặt khung cùng tên thêm hậu tố `_mau` (gói `<mã>_mau@2x.json`) chồng lên trên rồi đổi `tint`.
+- Thú hoang và địch (`oc_bun`, `quan_reu`, `cua_dat`, `thu_gio`) không có lớp `_mau`.
+- Khung đã cắt viền thừa (`trimmed`), PixiJS tự bù lại đúng chỗ.
+- `co_lien_minh`: `co_lm`, `co_lm_goc` (cờ đầu tiên, có lửa hội), `co_lm_dung` (đang dựng), `co_lm_tan` (bị hạ), kèm lớp `_mau` để nhuộm màu liên minh. Mỗi mã một hình đứng yên.
 - Bóng đổ đã nằm sẵn trong hình. Điểm neo ở giữa hai chân.
 
 ## Luật vẽ
@@ -60,8 +63,9 @@ cd art && npm install && npx playwright install chromium && npm run build
 `assets/quan_khoi/` và `assets/tuong_khoi/` làm riêng, cần Python 3.13:
 
 ```sh
-cd art/khoi && pip install bpy numpy scipy scikit-image pillow
+cd art/khoi && pip install bpy numpy scipy scikit-image pillow OpenEXR
 python xuat_quan.py vach_da khung b,db,d,dn,n     # vài phút mỗi binh chủng, có thể chia hướng ra nhiều tiến trình
 python dong_goi.py khung ../../assets/quan_khoi vach_da
+python vat_tinh.py khung ../../assets/quan_khoi            # cột cờ liên minh
 python xuat_tuong.py ../../assets/tuong_khoi/do_thach_kien.png
 ```
