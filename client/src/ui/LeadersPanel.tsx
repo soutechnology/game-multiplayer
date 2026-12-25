@@ -33,7 +33,7 @@ export function LeadersPanel({ camp, busy, now, run, onBuild, onClose }: { camp:
       {camp.buildings.dai_tuong.level < 1 && <><p className="warn">Dựng Đá Khắc Tên thì mới chiêu mộ và rèn kỹ năng được. Tướng đang có vẫn dẫn quân bình thường.</p><button onClick={onBuild}>Xem Đá Khắc Tên</button></>}
       <div className="choices leaders">
         {[...mine, ...others].map((g) => (
-          <button key={g} className={`${g === open ? "on" : ""} ${owned[g] ? "" : "locked"} ${GENERAL[g].rarity}`} onClick={() => setOpen(g)}>
+          <button key={g} className={`${g === open ? "on" : ""} ${owned[g] ? "" : "locked"} ${GENERAL[g].rarity}`} onClick={() => { setOpen(g); requestAnimationFrame(() => document.querySelector(".leader-card")?.scrollIntoView({ block: "start" })); }}>
             <Portrait general={g} size={96} /><span>{GENERAL[g].name}</span><small>{owned[g] ? `Cấp ${owned[g].level}` : "Chưa có"}</small>
           </button>
         ))}
@@ -50,7 +50,7 @@ function LeaderCard({ general, camp, busy, now, run }: { general: General; camp:
   const away = own && leaderBusy(camp, general, busy, now);
   const until = own ? Math.max(own.restUntil, own.heldUntil) : 0;
   return (
-    <div className="block">
+    <div className="block leader-card">
       <Showcase general={general} />
       <div className="hero">
         <div><h2>{name}</h2><p>Tướng {RARITY_NAME[rarity]}{faction && ` phe ${FACTION_NAME[faction]}`}{branch && `, giỏi dẫn ${BRANCH[branch].name}`}.</p></div>
