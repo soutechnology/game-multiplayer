@@ -192,7 +192,7 @@ Lối mở rồi thì đất bên trong vẫn còn mây, mỗi người tự dò
 
 ### Biển, bến thuyền và đánh nhau trên nước
 
-> 🟡 Đã có Biển Sâu, 5 con lạch, 10 Bến Thuyền, bãi cá, 3 loại thuyền, đánh nhau trên nước, chở quân và đổ bộ. Cầu bắc qua lạch để quân bộ vẫn đi được. Chưa có lịch nước rút, Đỉnh Tháp, Xác Thuyền, Cầu Phao, bão và đua thuyền.
+> 🟡 Đã có Biển Sâu, 5 con lạch, 10 Bến Thuyền, bãi cá, 3 loại thuyền, đánh nhau trên nước, chở quân và đổ bộ, biển rút khi từng vành mở và bão biển. Cầu bắc qua lạch để quân bộ vẫn đi được. Chưa có Đỉnh Tháp, Xác Thuyền, Cầu Phao và đua thuyền.
 
 Bản đồ có hai vùng biển. **Biển Sót** nằm giữa lục địa, là phần nước lụt chưa rút hết và thu nhỏ dần trong mùa, chỉ phần Biển Sâu là không bao giờ cạn. **Biển Ngoài** nằm sau Mây Xám, lộ ra khi mở đất mới đợt 3. Mọi con số trong phần này là **[Đoán]**.
 
@@ -225,7 +225,7 @@ Cả 10 vùng biên viễn đều giáp Biển Sót. Mỗi vùng có một Bến
 - **Đổ bộ:** từ nước lên được bờ biên viễn và đáy cạn đã mở. Phe bị khóa cửa ải vì vậy vẫn còn đường nước.
 - **Vùng nhà:** thuyền không vào được, nên thành ở đất nhà vẫn luôn an toàn.
 - **Cửa ải cấp 4:** là cầu đá bắc qua lạch nước. Thuyền chui qua được, quân giữ cầu ném xuống được.
-- **Bão biển:** thứ Tư của tuần 3, 5 và 9, thuyền còn ở ngoài bến từ 06:00 đến 18:00 sẽ bị hư.
+- **Bão biển:** thứ Tư của tuần 3, 5 và 9, thuyền còn ở ngoài bến từ 06:00 đến 18:00 sẽ bị hư. Trong game mỗi đoàn trúng một lần mỗi trận bão, 15% số thuyền hư và phải chữa.
 - **Hội Đua Thuyền:** thứ Bảy tuần 5 và 9, chung ngày với Hội Đèn. Không đánh nhau, về đích là có thưởng.
 
 #### Biển Ngoài và các đảo

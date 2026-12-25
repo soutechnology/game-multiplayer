@@ -72,3 +72,6 @@ input[type="radio"] { width: 20px; min-height: 20px; height: 20px; accent-color:
   .bar { padding: 8px 16px; } .page { padding: 20px 16px 48px; } .card { padding: 18px 16px; }
   .amounts { grid-template-columns: 1fr 1fr; }
 }
+.check { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 400; }
+input[type="checkbox"] { width: 20px; min-height: 20px; height: 20px; accent-color: var(--accent); }
+.season-table { min-width: 860px; } .season-table td { padding: 5px 10px 5px 0; vertical-align: middle; } .season-table tr.now td:first-child { font-weight: 700; }

@@ -16,7 +16,7 @@ Ký hiệu: ✅ đã có trong game · 🟡 có một phần · 📝 mới là k
 | Tặng quà | Thức ăn, gỗ, đá, đá lửa và phút rút ngắn, kèm lời nhắn. Phải ghi lý do |
 | Nhật ký tặng | Ai tặng, cho ai, bao nhiêu, vì sao, lúc nào |
 | Chỉ số trận | Chỉnh quân, quân vùng, thuyền, thú, lệnh của từng tướng, hệ số bậc và thời gian trận, đánh thử, quay lại bản cũ |
-| Máy chủ | Thời gian bảo vệ người mới và ngày mở từng vành của vùng giữa, ngày học quân vùng và giới hạn viện trợ, kèm nhật ký trước và sau |
+| Máy chủ | Thời gian bảo vệ người mới và ngày mở từng vành của vùng giữa, ngày học quân vùng, giới hạn viện trợ, lịch và mức độ thiên tai, gọi thử một đợt, kèm nhật ký trước và sau |
 
 - Mỗi lần tặng tối đa 10 triệu mỗi loại tài nguyên và 100.000 phút rút ngắn, để gõ nhầm số không làm hỏng máy chủ.
 - Bấm hai lần hay mất mạng giữa chừng cũng chỉ cộng một lần.
@@ -64,7 +64,7 @@ Các mức gợi ý lấy từ [Tân thủ](tan-thu.md#bảo-vệ-người-mới
 
 > ✅ Đã có trong game, ở mục Máy chủ.
 
-Đặt ngày thứ mấy của máy chủ thì Biên viễn, Đáy cạn và Rốn Nước mở. Mặc định là ngày 1, tức là mở ngay để chơi thử; kịch bản mùa 1 là 15, 29 và 50. Vùng trong không được mở trước vùng ngoài. Dời ngày của vùng đang mở thì vùng đó đóng lại, và trang cảnh báo trước khi lưu. Người đang chơi thấy ngày mới ngay.
+Đặt ngày thứ mấy của máy chủ thì Biên viễn, Đáy cạn và Rốn Nước mở. Mặc định là ngày 1, tức là mở ngay để chơi thử; kịch bản mùa 1 là 15, 29 và 50. Vùng trong không được mở trước vùng ngoài. Dời ngày của vùng đang mở thì vùng đó đóng lại, và trang cảnh báo trước khi lưu. Đáy cạn và Rốn Nước nằm dưới biển cho tới ngày mở, trừ khi trong đó đã có trại hay cờ. Người đang chơi thấy ngày mới ngay.
 
 Cùng chỗ đó có ô đặt ngày bắt đầu học được quân vùng, mặc định ngày 1, theo kịch bản là ngày 8.
 
@@ -90,6 +90,21 @@ Cùng chỗ đó có ô đặt ngày bắt đầu học được quân vùng, m�
 | Điểm của từng việc | Theo [Phát triển trại](phat-trien-trai.md#năm-nghề) | 12 việc, chỉnh riêng từng việc |
 
 Đổi số không làm mất cấp nghề hay điểm ai đang có.
+
+### Thiên tai
+
+> ✅ Đã có trong game, ở mục Máy chủ.
+
+| Ô cấu hình | Mặc định | Ý nghĩa |
+| --- | --- | --- |
+| Bật thiên tai theo lịch | Bật | Tắt thì đợt đang chờ cũng thôi |
+| Mức độ | 100% | Từ 0 đến 200%, nhân vào hàng hỏng, tiền sửa và lính ốm |
+| Mất tối đa mỗi tuần | 15 chuyến | Trần chung cho một trại |
+| Lính chết tối đa mỗi tuần | 5% | Tính trên toàn quân của một người |
+| Miễn cho người mới | 9 ngày | Tính từ lúc lập trại |
+| Lịch 10 tuần | Theo kịch bản mùa 1 | Mỗi tuần một loại, cấp riêng cho từng vùng, có bão biển hay không |
+
+Còi đã kêu thì đợt đó giữ nguyên, đổi lịch chỉ có tác dụng từ đợt sau. **Gọi thử một đợt** làm còi kêu ngay và thiên tai ập tới sau 10 phút trên cả bản đồ. Đây là thiên tai thật, kể cả với người mới, nên phải đánh dấu xác nhận.
 
 ### Chỉnh chỉ số quân, quái và thời gian trận
 

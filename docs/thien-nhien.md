@@ -4,7 +4,7 @@
 
 Ký hiệu: ✅ đã có trong game · 🟡 có một phần · 📝 mới là kế hoạch · ❓ chưa quyết. **[Đoán]** là con số ước đoán, chưa qua chơi thử. Bảng đầy đủ ở [Trạng thái](trang-thai.md).
 
-**Trong game hiện nay:** thế mạnh và điểm yếu của năm vùng nhà (+30% và −20%), dời trại trong đất liên minh. Thiên tai, bệnh và đàn thú di cư chưa làm.
+**Trong game hiện nay:** thế mạnh và điểm yếu của năm vùng nhà (+30% và −20%), dời trại trong đất liên minh. Thiên tai, bệnh, còi báo, phòng, sửa, chữa và trần thiệt hại mỗi tuần. Đàn thú di cư và Sức Đất chưa làm.
 
 ## Đàn thú di cư
 
@@ -77,7 +77,7 @@ Thế mạnh của mỗi vùng giữ nguyên suốt mùa 1 và sẽ đổi khi s
 
 ### Thiên tai
 
-> 📝 Mới là kế hoạch.
+> 🟡 Đã có cả năm loại. Phòng là một nút cho mỗi đợt, tốn vật liệu. Cơ hội là thu thập thêm 25% một loại tài nguyên trong 24 giờ: gỗ, thức ăn, thức ăn, đá, thức ăn theo thứ tự trong bảng. Chưa có Đường Cổ nên Sạt Lở chưa chặn đường.
 
 | Thiên tai | Gây hại | Cách phòng | Để lại cơ hội |
 | --- | --- | --- | --- |
@@ -89,7 +89,7 @@ Thế mạnh của mỗi vùng giữ nguyên suốt mùa 1 và sẽ đổi khi s
 
 ### Bệnh tật
 
-> 📝 Mới là kế hoạch.
+> ✅ Đã có. Lính ốm ngay khi thiên tai ập tới, còn bệnh trong bảng bùng phát lúc thiên tai qua. Chữa ở Lều Lá Thuốc mất 1 giờ, giá bằng chữa vết thương, và không ai chết. Phần khai thác chậm chưa làm.
 
 | Bệnh | Bắt đầu | Tác động | Kết thúc |
 | --- | --- | --- | --- |
@@ -116,11 +116,11 @@ Thiên tai ập tới từ 06:00 đến 18:00 thứ Tư.
 - Năm phe luôn bị cùng loại, cùng cấp, cùng lúc.
 - Phòng đủ thì tránh được phần lớn thiệt hại. Mức thiệt hại từng cấp nằm ở [mục Thiệt hại mỗi đợt](#thiệt-hại-mỗi-đợt).
 - Thiên tai làm hư công trình và phải sửa, nhưng không làm tụt cấp.
-- Trại từ cấp 8 trở xuống và 9 ngày đầu của mỗi người chơi được miễn.
+- 9 ngày đầu của mỗi người chơi được miễn. Bản thiết kế miễn cả trại từ Bậc Trại 14 trở xuống, game chưa làm.
 
 ### Trần thiệt hại mỗi tuần
 
-> 📝 Đã chốt là phải có trần. Chưa làm. Mức trần là [Đoán].
+> 🟡 Đã có trần tài nguyên và lính chết cho thiên tai và bệnh, đổi được trong mục Máy chủ. Mức trần là [Đoán]. Trần yếu 30% chưa cần, vì hiện chỉ có đói làm yếu 10%.
 
 Đói, bệnh, thiên tai và lạnh cộng chung vào một trần mỗi tuần, tính riêng cho từng người chơi. Chạm trần thì các tai họa sau trong tuần chỉ còn hiệu ứng nhìn thấy, không gây thêm thiệt hại.
 
@@ -169,7 +169,7 @@ Người thiếu đá, người mới chơi và người có quân mạnh sẽ c
 
 ## Mức thiệt hại, hồi phục và giao thương
 
-> 📝 Mới là kế hoạch.
+> 🟡 Phần thiên tai đã có trong game.
 
 Thế mạnh từng vùng và lịch thiên tai nằm ở các mục trên. Phần này chỉ định sản lượng, thiệt hại và chi phí.
 
@@ -214,6 +214,8 @@ Lũ Tuyết Tan và Sạt Lở chưa có trong mô phỏng, vì mô phỏng ch�
 - **Không tụt cấp:** công trình bị hư, không mất cấp. Công trình hư cho một nửa sản lượng tới khi sửa xong.
 - **Đội sửa riêng:** sửa không chiếm hai đội xây. Có phòng thì sửa xong trong 30 phút, không phòng thì 2 giờ.
 - **Lính ốm:** không ra trận được và nằm ở Bệnh xá. 80% khỏi sau 8 giờ, 20% chết.
+- **Chia ra sao trong game:** có phòng thì 40% chi phí là vật liệu phòng, 30% là hàng hỏng, 30% là tiền sửa và hư 1 nhà. Không phòng thì một nửa là hàng hỏng, một nửa là tiền sửa và hư 3 nhà. Phần nằm trong Hố Trữ không mất. Không sửa thì nhà tự lành sau 24 giờ.
+- **Chạy thử trên luật của game:** trại ở vùng nhà, đủ 10 tuần. Lần nào cũng phòng và chữa thì tốn 25 chuyến và không mất lính. Không làm gì thì mất 61 chuyến và còn 87% quân.
 - **Miễn trừ:** thành từ cấp 8 trở xuống và 9 ngày đầu của mỗi người không bị thiên tai.
 - **Cứu trợ:** mỗi đợt, ai bị thiệt hại cũng nhận 1 chuyến và 15 phút rút ngắn, kể cả người không đăng nhập.
 
