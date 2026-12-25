@@ -35,7 +35,7 @@ export function RankPanel({ ranks, onAsk, onClose }: {
           <ol className="ranks">{shown.rows.map((r) => <li key={r.id}><Row row={r} board={board} mine={r.id === mine?.id} /></li>)}</ol>
           <p className="muted">
             {shown.total > shown.rows.length && `Hiện ${shown.rows.length} trên ${num(shown.total)}. `}
-            Lực chiến tính từ lính, nhà và nghiên cứu.{shown.rows.some((r) => r.gifted) && ` Dấu quà: ${board === "nguoi" ? "người này" : "có thành viên"} từng được ban quản trị tặng quà.`}
+            {board === "nguoi" ? "Lực chiến tính từ lính, nhà và nghiên cứu." : `Cộng lực chiến của ${RANKS.allyTop} người cao nhất trong liên minh.`}{shown.rows.some((r) => r.gifted) && ` Dấu quà: ${board === "nguoi" ? "người này" : "có thành viên"} từng được ban quản trị tặng quà.`}
           </p>
         </>
       )}

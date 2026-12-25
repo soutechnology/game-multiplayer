@@ -34,20 +34,21 @@ export class Ranks {
     const now = performance.now();
     if (now - this.countedAt < RANKS.seconds * 1_000) return;
     this.countedAt = now;
-    const allies = new Map<string, Unranked>();
-    const people = [...this.world.players.values()].map((player): Unranked => {
-      const { id, name, faction } = player;
-      const ally = this.world.alliances.of(id);
-      const power = powerOf(player);
-      const gifted = this.gifted.has(id);
-      if (ally) {
-        const row = allies.get(ally.id) ?? { id: ally.id, name: ally.name, tag: ally.tag, faction: ally.faction, power: 0, size: 0, gifted: false };
-        allies.set(ally.id, { ...row, power: row.power + power, size: row.size + 1, gifted: row.gifted || gifted });
-      }
-      return { id, name, tag: ally?.tag ?? null, faction, power, size: mainLevel(player.state), gifted };
-    });
     // Bằng lực chiến thì xếp theo mã, để thứ tự không nhảy qua nhảy lại.
     const order = (a: Unranked, b: Unranked) => b.power - a.power || (a.id < b.id ? -1 : 1);
-    this.boards = { nguoi: people.sort(order), lien_minh: [...allies.values()].sort(order) };
+    const people = [...this.world.players.values()].map((player): Unranked => {
+      const { id, name, faction } = player;
+      return { id, name, tag: this.world.alliances.of(id)?.tag ?? null, faction, power: powerOf(player), size: mainLevel(player.state), gifted: this.gifted.has(id) };
+    }).sort(order);
+    const allies = new Map<string, Unranked>();
+    for (const { id, power, gifted } of people) {
+      const ally = this.world.alliances.of(id);
+      if (!ally) continue;
+      const row = allies.get(ally.id) ?? { id: ally.id, name: ally.name, tag: ally.tag, faction: ally.faction, power: 0, size: 0, gifted: false };
+      // Người chơi đã xếp từ cao xuống thấp, nên những người đầu tiên là những người cao nhất.
+      const counted = row.size < RANKS.allyTop;
+      allies.set(ally.id, { ...row, size: row.size + 1, power: row.power + (counted ? power : 0), gifted: row.gifted || (counted && gifted) });
+    }
+    this.boards = { nguoi: people, lien_minh: [...allies.values()].sort(order) };
   }
 }
