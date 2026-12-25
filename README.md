@@ -2,21 +2,33 @@
 
 Game chiến thuật nhiều người chơi trên bản đồ lớn, chạy trên web và điện thoại với cùng một tài khoản.
 
-Bản hiện tại là **bước 1**: đăng nhập, một trại, một đội quân và một trinh sát trên bản đồ khoảng 1,45 triệu ô phủ mây xám. Web và điện thoại cùng thấy một đội quân di chuyển. Chưa có thu thập, đánh nhau, nhiệm vụ, hải quân, trang quản trị và app trên cửa hàng.
+Bản hiện tại là **phần chơi được đầu tiên của mùa 1**: tạo nhân vật, dựng trại theo nhiệm vụ tân thủ, hái lượm, luyện lính, quân ăn thức ăn, đánh thú trên bản đồ. Chưa có đánh nhau giữa người chơi, hải quân, hiệp ước và trang quản trị.
 
-## Chạy thử trên máy
+## Chơi thử
+
+Chỉ cần Docker. Một lệnh bật cả cơ sở dữ liệu, máy chủ và trang web, rồi in địa chỉ để mở trên điện thoại:
+
+```sh
+bash chay-game.sh        # tốc độ thật
+bash chay-game.sh 10     # xây, luyện, thu thập và đánh nhanh gấp 10 lần
+bash chay-game.sh tat    # tắt, giữ nguyên dữ liệu
+```
+
+Người không rành lập trình xem [hướng dẫn từng bước trên máy Mac](HUONG-DAN-MAC.md).
+
+## Lập trình
 
 Cần Node.js 26.15.1 trở lên (nhánh 26) và Docker, hoặc PostgreSQL 19 cài sẵn.
 
 ```sh
 cp .env.example .env
-docker compose up -d --wait
+docker compose -f compose.yaml -f compose.dev.yaml up -d --wait db
 npm ci
 npm run build
 npm start
 ```
 
-Mở http://localhost:8080. Để thử trên điện thoại, nối cùng wifi rồi mở `http://<địa chỉ IP của máy tính>:8080` và đăng nhập cùng tài khoản. Lần chạy đầu tự tạo bảng trong cơ sở dữ liệu.
+Mở http://localhost:8080. Lần chạy đầu tự tạo bảng trong cơ sở dữ liệu. Biến `GAME_PACE` trong `.env` là tốc độ chơi thử, để 1 khi chạy thật.
 
 Khi sửa mã, chạy `npm run dev:server` và `npm run dev:client` ở hai cửa sổ, rồi mở địa chỉ mà Vite in ra.
 
@@ -35,13 +47,13 @@ Kiểm thử xóa sạch dữ liệu của cơ sở dữ liệu nó dùng, nên 
 
 | Thư mục | Nội dung |
 | --- | --- |
-| `shared` | Luật chung cho máy chủ và client: gói tin, tính vị trí đội quân, bản đồ mây |
+| `shared` | Luật chung cho máy chủ và client. Mọi con số cân bằng nằm ở `shared/src/balance.ts` |
 | `server` | Máy chủ giữ toàn bộ trạng thái: tài khoản, địa hình, tìm đường, thế giới |
 | `client` | Giao diện React và bản đồ PixiJS |
 | `assets` | Bộ hình đã xuất, tạo bằng mã trong `art` |
 | `art` | Mã vẽ bộ hình, xem [hướng dẫn](art/README.md) |
 
-Bản chạy vẫn dùng bộ hình tạm đầu tiên, chép sẵn ở `client/public/assets`. Bộ hình mới trong `assets` đổi tên các loại quân nên chưa nối vào game.
+Game đọc hình thẳng từ `assets`. Thêm gói hình khối vào `assets/quan_khoi` rồi đóng gói lại là game tự dùng, quân nào chưa có thì dùng hình phẳng.
 
 ## Quy tắc phải giữ
 
