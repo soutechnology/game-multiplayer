@@ -2,6 +2,7 @@ import { z } from "zod";
 import { BRANCH, BUILDING, BUILDINGS, MAX_LEVEL, PEOPLE, POINTS, RESOURCES, SITES, gameDay, levelRow, type Bag, type Building, type Resource } from "./balance.ts";
 import { bagPoints } from "./trade.ts";
 import { addTroops, mainLevel, parseTroop, ratesPerHour, type CampState, type Troops } from "./camp.ts";
+import { CallSetting, NatureSetting, working } from "./nature.ts";
 import type { AllyBrief } from "./alliance.ts";
 import { orderOf, type LeadSide } from "./leaders.ts";
 
@@ -67,6 +68,10 @@ export const SETTINGS = {
     fee: z.number(AID_FEE_RULE).min(0, AID_FEE_RULE).max(MAX_AID_FEE, AID_FEE_RULE),
     level: z.number(AID_LEVEL_RULE).int(AID_LEVEL_RULE).min(1, AID_LEVEL_RULE).max(MAX_LEVEL, AID_LEVEL_RULE),
   }).default({ trips: 1, fee: 0.05, level: 10 }),
+  /** Lịch, mức độ và trần thiệt hại của thiên tai. */
+  thien_tai: NatureSetting,
+  /** Đợt thiên tai quản trị viên gọi thử. */
+  goi_thien_tai: CallSetting,
 } as const;
 export type SettingKey = keyof typeof SETTINGS;
 export type Setting<K extends SettingKey> = z.infer<(typeof SETTINGS)[K]>;
@@ -142,7 +147,7 @@ export const VAULT = { trips: 2, foodHours: 12 } as const;
 /** Phần của cải không ai lấy được: Hố Trữ giữ, cộng thức ăn đủ dùng 12 giờ. */
 export function safeStock(camp: CampState, resource: Resource): number {
   const { level } = camp.buildings.kho;
-  const held = level > 0 ? (levelRow(level).trip * VAULT.trips) / POINTS[resource] : 0;
+  const held = level > 0 ? (levelRow(level).trip * VAULT.trips * working(camp, "kho")) / POINTS[resource] : 0;
   return resource === "luong" ? Math.max(held, ratesPerHour(camp).eaten * VAULT.foodHours) : held;
 }
 
@@ -254,6 +259,7 @@ export function razeCamp(camp: CampState, now: number, pace: number): Partial<Ba
     if (job.kind === "learn") addTroops(camp.troops, job.from);
   }
   camp.jobs = camp.jobs.filter((j) => j.kind === "study");
+  Object.assign(camp.nature, { damaged: [], repair: {}, repairUntil: null });
   Object.assign(war, {
     occupied: false, razedAt: now, shieldUntil: now + (SIEGE.razedShieldDays * DAY) / pace,
     command: { level: Math.max(war.best.nha_chinh!, war.command?.level ?? 1), until: now + (SIEGE.commandDays * DAY) / pace },

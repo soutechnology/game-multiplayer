@@ -1,6 +1,7 @@
 import { BEAST, GENERAL, REGION, RESOURCES, RESOURCE_NAME, countTroops, type BattleOrder, type Haul, type Report } from "@game/shared";
 import { listTroops } from "./BuildingPanel.tsx";
 import { giftText } from "./GiftNotice.tsx";
+import { natureHeadline, natureText } from "./NaturePanel.tsx";
 import { Sheet, num } from "./common.tsx";
 
 const time = new Intl.DateTimeFormat("vi-VN", { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit" });
@@ -24,6 +25,7 @@ export function ReportPanel({ reports, onShow, onClose }: { reports: readonly Re
             {r.robbed && <p>Bị lấy mất {haulText(r.robbed)}.</p>}
             </>
           )}
+          {(r.kind === "strike" || r.kind === "aftermath") && <p>{natureText(r)}</p>}
           {r.kind === "gift" ? <p>{r.note}</p> : <button className="link" onClick={() => onShow(r.x, r.y)}>Xem trên bản đồ</button>}
         </article>
       ))}
@@ -43,6 +45,7 @@ function headline(r: Report): string {
   if (r.kind === "duel") return `${r.won ? "Thắng" : "Thua"} quân của ${r.foe.tag ? `[${r.foe.tag}] ` : ""}${r.foe.name}`;
   if (r.kind === "gather") return `Mang về ${num(r.amount)} ${RESOURCE_NAME[r.resource].toLowerCase()}${r.gems ? ` và ${r.gems} Ngọc Triều` : ""}${r.special ? `, thêm ${r.special.count} ${REGION[r.special.region].special!.toLowerCase()}` : ""}${r.round > 3 ? " (đã quá ba vòng hôm nay nên được ít hơn)" : ""}`;
   if (r.kind === "gift") return `Ban quản trị tặng ${giftText(r)}`;
+  if (r.kind === "strike" || r.kind === "aftermath") return natureHeadline(r);
   return r.text;
 }
 

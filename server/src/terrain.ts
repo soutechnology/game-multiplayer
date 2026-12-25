@@ -1,4 +1,4 @@
-import { FACTIONS, homeFaction, isPassable, isSailable, Tile, type Faction } from "@game/shared";
+import { FACTIONS, RING, homeFaction, isPassable, isSailable, ringAt, Tile, type Faction, type Ring } from "@game/shared";
 
 export interface Land {
   id: number;
@@ -86,6 +86,8 @@ export class Terrain {
   /** Những ô nước thông với bến, thuyền tới được. */
   private readonly sea = new Uint8Array(SIZE * SIZE);
   private readonly tiles = new Uint8Array(SIZE * SIZE);
+  /** Địa hình lúc biển đã rút hết, để vành nào lộ ra thì lấy lại đất ở đây. */
+  private readonly dry: Uint8Array;
   private readonly component = new Uint16Array(SIZE * SIZE);
   private mainland = 0;
 
@@ -93,6 +95,23 @@ export class Terrain {
     const inOrder = [...lands].sort((a, b) => a.id - b.id);
     for (const land of inOrder) this.fill(land);
     if (inOrder[0]) this.carveSea(inOrder[0].seed);
+    this.labelComponents();
+    this.dry = this.tiles.slice();
+  }
+
+  /** Cho nước phủ lên những vành này, các chỗ khác trở lại như lúc biển đã rút. */
+  drown(rings: readonly Ring[]): void {
+    const r = RING.day_can.outer;
+    for (let y = -r; y <= r; y++) {
+      for (let x = -r; x <= r; x++) {
+        const ring = ringAt(x, y);
+        const i = this.index(x, y);
+        this.tiles[i] = ring && rings.includes(ring) ? Tile.Water : this.dry[i]!;
+      }
+    }
+    this.sea.fill(0);
+    this.component.fill(0);
+    this.floodSea((SEA.ring[0] + SEA.ring[1]) / 2);
     this.labelComponents();
   }
 

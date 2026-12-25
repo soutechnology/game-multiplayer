@@ -65,6 +65,8 @@ export type SettingLine = { [K in SettingKey]: SettingLineOf<K> }[SettingKey];
 export interface ServerSettings {
   /** Số ngày máy chủ đã mở, tính theo tốc độ chơi thử. Ngày đầu tiên là 0. */
   age: number;
+  /** Tuần của mùa, theo lịch thiên tai. */
+  week: number;
   live: { [K in SettingKey]: { version: number; value: Setting<K> } };
   /** Mới nhất đứng đầu. */
   changes: SettingLine[];
