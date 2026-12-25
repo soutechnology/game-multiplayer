@@ -28,7 +28,7 @@
 | Hiệp định đầu hàng | Trại bị chiếm xin rút về, hoặc xin ở lại nộp cống 7 ngày và hai bên không đánh nhau |
 | Bảng đua | Top lực chiến người chơi và liên minh, top tăng trưởng tuần và top thợ săn tuần, danh hiệu cho người đứng đầu, lọc theo phe |
 | Dời trại | Về đất liên minh trong vùng nhà |
-| Trang quản trị | Đăng nhập hai lớp, tìm người chơi, tặng quà, nhật ký tặng |
+| Trang quản trị | Đăng nhập hai lớp, tìm người chơi, tặng quà, nhật ký tặng, chỉnh chỉ số trận, bảo vệ người mới và ngày mở vùng |
 | Chơi thử | Một lệnh Docker, chỉnh được tốc độ nhanh gấp nhiều lần |
 
 ## 📝 Mới là kế hoạch
@@ -44,8 +44,7 @@
 | Đầu hàng cấp liên minh, đình chiến, mượn đường | [Binh chủng](binh-chung-chien-tranh.md#chiếm-đóng-và-hủy-thành) |
 | Tướng ra trận, mảnh tướng, kỹ năng | [Binh chủng](binh-chung-chien-tranh.md#tướng), [Cày cuốc](cay-cuoc.md#tướng) |
 | Đào kho báu, Trại Con, nhiệm vụ ngày và tuần, bảng đua khai quật và cống hiến | [Cày cuốc](cay-cuoc.md) |
-| Ô chỉnh bảo vệ người mới và ngày mở vùng trong trang quản trị | [Tân thủ](tan-thu.md#bảo-vệ-người-mới) |
-| Chỉnh chỉ số quân, lên lịch sự kiện, mở đất mới trong trang quản trị | [Trang quản trị](quan-tri.md) |
+| Lên lịch sự kiện, mở đất mới trong trang quản trị | [Trang quản trị](quan-tri.md) |
 | Ứng dụng iOS và Android, thông báo đẩy | [Công nghệ](cong-nghe.md) |
 | Mùa Hạ, mùa Đông, cải tổ thành, lính lên đời | [Các mùa sau](cac-mua-sau.md) |
 

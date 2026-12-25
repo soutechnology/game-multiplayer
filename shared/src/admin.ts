@@ -2,6 +2,7 @@ import { z } from "zod";
 import { RESOURCES, type Bag, type Origin } from "./balance.ts";
 import { TuningBody, type Tuning } from "./tuning.ts";
 import type { Faction } from "./constants.ts";
+import { SETTINGS, type Setting, type SettingKey } from "./war.ts";
 
 /** Trần của một lần tặng, để gõ thừa số không cũng không làm hỏng máy chủ. */
 export const GIFT = { maxResource: 10_000_000, maxMinutes: 100_000, noteLength: 200 } as const;
@@ -49,3 +50,22 @@ export interface TuningChange { base: number; tuning: Tuning; note: string }
 export interface TuningVersion { version: number; tuning: Tuning; note: string; admin: string; at: number }
 /** Mới nhất đứng đầu, phần tử đầu là bản đang dùng. */
 export interface TuningList { live: number; versions: TuningVersion[] }
+
+export const SettingChange = z.object({
+  key: z.enum(Object.keys(SETTINGS) as [SettingKey, ...SettingKey[]]),
+  /** Số bản của khóa này mà người sửa đang nhìn, 0 là chưa ai đổi. */
+  base: z.number().int().min(0),
+  /** Kiểm tra tiếp bằng SETTINGS[key]. */
+  value: z.unknown(),
+  note: z.string().trim().max(GIFT.noteLength, "Ghi chú dài tối đa 200 ký tự."),
+});
+export interface SettingChange<K extends SettingKey = SettingKey> { key: K; base: number; value: Setting<K>; note: string }
+type SettingLineOf<K extends SettingKey> = { key: K; version: number; admin: string; note: string; before: Setting<K>; after: Setting<K>; at: number };
+export type SettingLine = { [K in SettingKey]: SettingLineOf<K> }[SettingKey];
+export interface ServerSettings {
+  /** Số ngày máy chủ đã mở, tính theo tốc độ chơi thử. Ngày đầu tiên là 0. */
+  age: number;
+  live: { [K in SettingKey]: { version: number; value: Setting<K> } };
+  /** Mới nhất đứng đầu. */
+  changes: SettingLine[];
+}

@@ -4,7 +4,7 @@
 
 Ký hiệu: ✅ đã có trong game · 🟡 có một phần · 📝 mới là kế hoạch · ❓ chưa quyết. **[Đoán]** là con số ước đoán, chưa qua chơi thử. Bảng đầy đủ ở [Trạng thái](trang-thai.md).
 
-**Trong game hiện nay:** đăng nhập hai lớp, tìm người chơi, tặng quà và nhật ký tặng. Các phần khác là kế hoạch.
+**Trong game hiện nay:** đăng nhập hai lớp, tìm người chơi, tặng quà, nhật ký tặng, chỉnh chỉ số trận, đặt thời gian bảo vệ người mới và ngày mở vùng giữa. Các phần khác là kế hoạch.
 
 ## Đang có trong game
 
@@ -15,12 +15,14 @@ Ký hiệu: ✅ đã có trong game · 🟡 có một phần · 📝 mới là k
 | Xem một người chơi | Tài nguyên, phút rút ngắn, số lính, số dân và quà đã nhận |
 | Tặng quà | Thức ăn, gỗ, đá, đá lửa và phút rút ngắn, kèm lời nhắn. Phải ghi lý do |
 | Nhật ký tặng | Ai tặng, cho ai, bao nhiêu, vì sao, lúc nào |
+| Chỉ số trận | Chỉnh quân, thú, hệ số bậc và thời gian trận, đánh thử, quay lại bản cũ |
+| Máy chủ | Thời gian bảo vệ người mới và ngày mở từng vành của vùng giữa, kèm nhật ký trước và sau |
 
 - Mỗi lần tặng tối đa 10 triệu mỗi loại tài nguyên và 100.000 phút rút ngắn, để gõ nhầm số không làm hỏng máy chủ.
 - Bấm hai lần hay mất mạng giữa chừng cũng chỉ cộng một lần.
 - Quà dùng để tặng người chơi được chọn, ví dụ người giới thiệu game. Không bao giờ bán.
 - Mở trang bằng `bash chay-game.sh quan-tri`, xem [README](../README.md#trang-quản-trị).
-- Chưa có: phân quyền, người thứ hai duyệt, thu hồi quà và mọi mục ở bảng dưới ngoài phần tặng quà.
+- Chưa có: phân quyền, người thứ hai duyệt, thu hồi quà và các mục khác ở bảng dưới.
 
 ## Thiết kế đầy đủ
 
@@ -39,7 +41,7 @@ Trang quản trị viết bằng Next.js 16 và không sửa thẳng dữ liệu
 
 ### Cấu hình bảo vệ người mới
 
-> 📝 Mới là kế hoạch.
+> ✅ Đã có trong game, ở mục Máy chủ.
 
 Quản trị viên tự đặt số ngày bảo vệ cho từng server, theo một trong hai cách: tính theo tuổi server hoặc nhập thẳng số ngày.
 
@@ -47,7 +49,7 @@ Quản trị viên tự đặt số ngày bảo vệ cho từng server, theo m�
 | --- | --- | --- |
 | Cách tính | Theo tuổi server | Chọn tính theo tỷ lệ, hoặc nhập thẳng một con số |
 | Tỷ lệ | 50% | Server đã mở 60 ngày thì người mới được bảo vệ 30 ngày |
-| Số ngày tối thiểu | Bằng khiên tân thủ | Dùng khi server mới mở, vì 50% của vài ngày là quá ít |
+| Số ngày tối thiểu | 3 ngày | Dùng khi server mới mở, vì 50% của vài ngày là quá ít |
 | Mức trần | Gợi ý 42 ngày, để trống là không giới hạn | Tránh thời gian bảo vệ quá dài ở server lâu năm |
 | Số ngày nhập thẳng | Trống | Khi dùng cách này thì bỏ qua ba ô tỷ lệ, tối thiểu và trần |
 
@@ -58,9 +60,15 @@ Quản trị viên tự đặt số ngày bảo vệ cho từng server, theo m�
 
 Các mức gợi ý lấy từ [Tân thủ](tan-thu.md#bảo-vệ-người-mới).
 
+### Ngày mở vùng giữa
+
+> ✅ Đã có trong game, ở mục Máy chủ.
+
+Đặt ngày thứ mấy của máy chủ thì Biên viễn, Đáy cạn và Rốn Nước mở. Mặc định là ngày 1, tức là mở ngay để chơi thử; kịch bản mùa 1 là 15, 29 và 50. Vùng trong không được mở trước vùng ngoài. Dời ngày của vùng đang mở thì vùng đó đóng lại, và trang cảnh báo trước khi lưu.
+
 ### Chỉnh chỉ số quân, quái và thời gian trận
 
-> 📝 Mới là kế hoạch.
+> ✅ Đã có trong game, ở mục Chỉ số trận.
 
 Trận nhanh hay chậm là do chỉ số hai bên: quân súng xịn, giáp xịn đánh quân không giáp thì thắng nhanh, hai bên ngang nhau thì đánh lâu hơn. Quản trị viên chỉnh các chỉ số này theo từng loại quân, từng bậc và từng loại quái.
 
