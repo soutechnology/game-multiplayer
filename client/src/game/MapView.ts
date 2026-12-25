@@ -108,7 +108,7 @@ export class MapView {
 
   async mount(host: HTMLElement): Promise<void> {
     await this.app.init({
-      preference: "webgl", resizeTo: host, background: 0x9aa0a8, antialias: false, autoDensity: true,
+      preference: "webgl", resizeTo: host, background: 0x1a2740, antialias: false, autoDensity: true,
       // Điện thoại mật độ 3x vẽ ở 2x là đủ nét và nhẹ hơn gấp đôi.
       resolution: Math.min(devicePixelRatio, 2),
     });
