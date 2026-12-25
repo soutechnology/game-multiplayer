@@ -27,6 +27,9 @@ def may(cao_do, tam, khung, xa=20):
 def nang(k=1.):
     """Bộ đèn chung cho mọi nhân vật: nắng ấm từ trên bên trái, viền sáng lạnh từ sau bên phải. Bóng ngắn và mềm."""
     den((-1, -.8, 2.35), 4.3 * k, (1, .88, .70), 14); den((1.25, 1, .7), 2.6 * k, (.55, .78, 1), 10).data.use_shadow = False
+def mat_nuoc(o=12):
+    """Mặt nước vô hình: che phần chìm bên dưới, không nhận bóng."""
+    bpy.ops.mesh.primitive_plane_add(size=o); p = bpy.context.object; m = bpy.data.materials.new('nuoc'); m.use_nodes = True; h = m.node_tree.nodes.new('ShaderNodeHoldout'); m.node_tree.links.new(h.outputs[0], m.node_tree.nodes['Material Output'].inputs[0]); p.data.materials.append(m); return p
 def san(o=6):
     bpy.ops.mesh.primitive_plane_add(size=o); p = bpy.context.object; p.is_shadow_catcher = True; return p
 LOAI = {  # nhám, độ gồ, cỡ vân, kéo dài theo trục z, tán xạ dưới da
