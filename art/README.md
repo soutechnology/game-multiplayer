@@ -4,6 +4,8 @@ Hình ảnh tự vẽ hoàn toàn bằng mã cho game chiến thuật nhiều ng
 
 Mọi đường dẫn dưới đây tính từ thư mục gốc của kho.
 
+Phong cách hiện nay là đêm lửa trại, nhân vật vạm vỡ. Cách vẽ, bảng màu, góc máy và lệnh chụp hình: [HUONG-DAN-DEM.md](HUONG-DAN-DEM.md).
+
 ## Dùng trong game
 
 | Thư mục | Nội dung |
@@ -11,11 +13,13 @@ Mọi đường dẫn dưới đây tính từ thư mục gốc của kho.
 | `assets/atlas/` | 8 gói: `ban_do`, `quan`, `quan_vung` (tám quân riêng từng vùng và ba thuyền), `trum`, `trong_thanh`, `icon`, `may` (mây che vùng chưa khám phá, có hoạt cảnh tan `may_tan`) và `thoi_dai_sau` (hình cho các mùa sau, mã có tiền tố `sau_`). Mỗi gói có bản 1x và `@2x` |
 | `assets/quan_khoi/` | Quân có chiều sâu, kèm hoạt cảnh. Mỗi binh chủng một gói, xem mục riêng bên dưới |
 | `assets/nen/` | 10 nền 512px, lặp liền mạch |
-| `assets/tuong/` | Chân dung 11 tướng, 512px. Đều là bản dựng khối, chép từ `tuong_khoi/chan_dung/` |
+| `assets/tuong/` | Chân dung 11 tướng, 512px. Ghép từ `tuong_khoi/` bằng `ghep_tuong.py` |
+| `assets/cong_trinh/` | Công trình trong trại, mỗi nhà ba lớp: hình, `_mau` để nhuộm phe, `_den` là ánh lửa cộng thêm. `cong_trinh.json` ghi chỗ có lửa, khói, cờ |
+| `assets/canh/` | `trai@2x` cây cỏ và cờ bay trong trại, `ban_do@2x` cảnh vật bản đồ |
 | `assets/tuong_khoi/` | Chân dung tướng dựng khối, nền trong suốt |
-| `assets/ui/` | Khung, nút, thanh tiến trình dạng `@2x.webp`. Độ rộng viền 9 mảnh ghi trong `danh-muc.json`, cắt trên ảnh 2x thì nhân đôi |
-| `assets/hieu_ung/` | 4 hiệu ứng `trieu`, `chem`, `hoi_phuc`, `nang_cap`: 12 khung 192px, 12 khung mỗi giây |
-| `assets/am_thanh/` | 8 âm thanh MP3 |
+| `assets/ui/` | Khung, nút, thanh tiến trình dạng `@2x.webp`, dựng bằng `art/khoi/khung_dem.py`. Độ rộng viền 9 mảnh ghi trong `danh-muc.json`, cắt trên ảnh 2x thì nhân đôi |
+| `assets/hieu_ung/` | 5 hiệu ứng `trieu`, `chem`, `hoi_phuc`, `nang_cap`, `no`: 12 khung, 12 khung mỗi giây. `hat@2x`: lửa, khói và các hạt nhỏ. Lửa, khói, cú nổ là khối khí dựng bằng `lua_that.py`, gói bằng `hat.py` |
+| `assets/am_thanh/` | Âm thanh và nhạc MP3, tổng hợp bằng `art/am_thanh/lam_nhac.py` |
 | `assets/svg/` | Bản vector của từng hình phẳng |
 | `assets/danh-muc.json` | Mã, tên tiếng Việt, nhóm, gói và kích thước của mọi hình phẳng |
 
@@ -87,7 +91,7 @@ python xuat_quan.py vach_da khung b,db,d,dn,n     # vài phút mỗi binh chủn
 python dong_goi.py khung ../../assets/quan_khoi vach_da
 python vat_tinh.py khung ../../assets/quan_khoi            # cột cờ liên minh
 for m in do_thach_kien kieu_thanh_moc le_hai_trieu ma_phi_van sa_nhuoc_lan lam_truc_vi ho_ne_sinh trinh_bach_lang quach_mai cat_tham vong_trieu; do python xuat_tuong.py $m ../../assets/tuong_khoi/$m.png 1024 48; done
-python ghep_tuong.py ../../assets/tuong_khoi ../../assets/tuong_khoi/chan_dung   # đặt lên nền màu phe, 512px
+python ghep_tuong.py ../../assets/tuong_khoi ../../assets/tuong   # trau chuốt rồi đặt lên nền màu phe, 512px
 ```
 
 ## Thay hình bằng hình vẽ ở nơi khác

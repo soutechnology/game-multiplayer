@@ -6,8 +6,18 @@ import {
 } from "@game/shared";
 import { Icon, Progress, Sheet, duration, num, type Run } from "./common.tsx";
 
-const portrait = (general: General) => `/tuong_khoi/chan_dung/${general}.png`;
+const portrait = (general: General) => `/tuong/${general}.webp`;
 export const Portrait = ({ general, size = 56 }: { general: General; size?: number }) => <img className="portrait" src={portrait(general)} alt="" width={size} height={size} loading="lazy" />;
+/** Tranh lớn trong thẻ tướng: chân dung cử động và hình cả người. Máy tắt chuyển động thì hiện ảnh đứng yên. */
+const Showcase = ({ general }: { general: General }) => (
+  <div className="showcase">
+    <picture>
+      <source media="(prefers-reduced-motion: reduce)" srcSet={portrait(general)} />
+      <img src={`/tuong_dong/${general}.webp`} alt="" width={512} height={512} />
+    </picture>
+    <img src={`/tuong_toan_than/${general}.webp`} alt="" width={720} height={953} />
+  </div>
+);
 /** Lệnh tướng ở cấp kỹ năng đang có. */
 const orderScale = (level: number) => 0.5 + (level - 1) / 8;
 
@@ -17,15 +27,14 @@ export function LeadersPanel({ camp, busy, now, run, onBuild, onClose }: { camp:
   const mine = GENERALS.filter((g) => owned[g]);
   const others = GENERALS.filter((g) => !owned[g]);
   return (
-    <Sheet title="Tướng" icon={<img className="sheet-icon" src="/svg/ct_dai_tuong.svg" alt="" />} onClose={onClose} wide>
-      <p className="gain"><span>Mảnh tướng sử thi</span><b>{num(shards.su_thi)}</b></p>
-      <p className="gain"><span>Mảnh tướng huyền thoại</span><b>{num(shards.huyen_thoai)}</b></p>
+    <Sheet title="Tướng" icon={<img className="sheet-icon" src="/cong_trinh/icon_dai_tuong.webp" alt="" />} onClose={onClose} wide>
+      <ul className="shards"><li>Mảnh sử thi <b>{num(shards.su_thi)}</b></li><li className="gold">Mảnh huyền thoại <b>{num(shards.huyen_thoai)}</b></li></ul>
       <p className="muted">Trận thắng thú đầu tiên mỗi ngày được {SHARDS.daily.su_thi} mảnh sử thi và {SHARDS.daily.huyen_thoai} mảnh huyền thoại. Cứ {SHARDS.winsPerEpic} trận thắng thú lại được thêm một mảnh sử thi.</p>
       {camp.buildings.dai_tuong.level < 1 && <><p className="warn">Dựng Đá Khắc Tên thì mới chiêu mộ và rèn kỹ năng được. Tướng đang có vẫn dẫn quân bình thường.</p><button onClick={onBuild}>Xem Đá Khắc Tên</button></>}
       <div className="choices leaders">
         {[...mine, ...others].map((g) => (
-          <button key={g} className={`${g === open ? "on" : ""} ${owned[g] ? "" : "locked"}`} onClick={() => setOpen(g)}>
-            <Portrait general={g} /><span>{GENERAL[g].name}</span><small>{owned[g] ? `Cấp ${owned[g].level}` : "Chưa có"}</small>
+          <button key={g} className={`${g === open ? "on" : ""} ${owned[g] ? "" : "locked"} ${GENERAL[g].rarity}`} onClick={() => { setOpen(g); requestAnimationFrame(() => document.querySelector(".leader-card")?.scrollIntoView({ block: "start" })); }}>
+            <Portrait general={g} size={96} /><span>{GENERAL[g].name}</span><small>{owned[g] ? `Cấp ${owned[g].level}` : "Chưa có"}</small>
           </button>
         ))}
       </div>
@@ -41,9 +50,11 @@ function LeaderCard({ general, camp, busy, now, run }: { general: General; camp:
   const away = own && leaderBusy(camp, general, busy, now);
   const until = own ? Math.max(own.restUntil, own.heldUntil) : 0;
   return (
-    <div className="block">
-      <h3>{name}</h3>
-      <p>Tướng {RARITY_NAME[rarity]}{faction && ` phe ${FACTION_NAME[faction]}`}{branch && `, giỏi dẫn ${BRANCH[branch].name}`}.</p>
+    <div className="block leader-card">
+      <Showcase general={general} />
+      <div className="hero">
+        <div><h2>{name}</h2><p>Tướng {RARITY_NAME[rarity]}{faction && ` phe ${FACTION_NAME[faction]}`}{branch && `, giỏi dẫn ${BRANCH[branch].name}`}.</p></div>
+      </div>
       {away && <p className="warn">{away}{until > now && ` Còn ${duration((until - now) / 1000)}.`}</p>}
       {own ? (
         <>

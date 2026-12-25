@@ -9,6 +9,8 @@ import { TILE_H, TILE_W } from "./ground.ts";
 export const WORLD_RADIUS = 740;
 /** Thu nhỏ quá mức này thì bản đồ tô màu và ghi tên từng vùng, bấm vào đất là mở thẻ vùng. */
 export const REGION_ZOOM = 0.3;
+/** Màu tô trên bản đồ đêm, sáng hơn màu trong bảng để vẫn rõ trên nền tối. */
+const NIGHT_TONE: Record<Tone, number> = { xanh: 0x35e07a, vang: 0xffc21f, do: 0xff3b2e };
 export const TONE_COLOR: Record<Tone, number> = { xanh: 0x4f9d5b, vang: 0xe0a01f, do: 0xc4362a };
 
 /** Mảnh vòng tròn của mỗi vùng: từ và tới phần nào của vòng, bán kính trong và ngoài. Khớp với regionAt. */
@@ -94,7 +96,7 @@ export class RegionLayer {
     this.tint.clear();
     for (const view of spiral.regions) {
       const color = TONE_COLOR[worseTone(view)];
-      this.tint.poly(outline(SECTOR[view.region]).flatMap(([x, y]) => [x * TILE_W, y * TILE_H])).fill({ color, alpha: 0.42 }).stroke({ color: 0xffffff, width: 16, alpha: 0.75 });
+      this.tint.poly(outline(SECTOR[view.region]).flatMap(([x, y]) => [x * TILE_W, y * TILE_H])).fill({ color: NIGHT_TONE[worseTone(view)], alpha: 0.2 }).stroke({ color: 0xdfeaff, width: 14, alpha: 0.5 });
       const label = this.labels.get(view.region) ?? this.label(view.region);
       label.text.style.stroke = { color, width: 5, join: "round" };
       label.food.visible = toneOf(view.luong) !== "xanh";
@@ -105,7 +107,7 @@ export class RegionLayer {
   }
 
   private label(region: Region) {
-    const text = new Text({ text: REGION[region].name, style: { fontFamily: "Be Vietnam Pro", fontWeight: "700", fontSize: 15, fill: 0xffffff }, resolution: 2 });
+    const text = new Text({ text: REGION[region].name, style: { fontFamily: "Nunito", fontWeight: "800", fontSize: 15, fill: 0xffffff }, resolution: 2 });
     text.anchor.set(0.5, 0.5);
     const icon = (texture: Texture) => { const s = new Sprite(texture); s.anchor.set(0.5); s.scale.set(28 / texture.width); return s; };
     const label = { root: new Container(), text, food: icon(this.icons.food), health: icon(this.icons.health) };

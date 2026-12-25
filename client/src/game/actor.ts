@@ -8,13 +8,16 @@ export const FACTION_COLOR: Record<Faction, number> = {
 };
 
 /** Hàng trước đứng đầu danh sách, nên khi quân thưa đi thì người ở rìa và phía sau biến mất trước. */
-const SQUAD: readonly (readonly [number, number])[] = [[5, 14], [-7, 0], [16, 1], [-19, 13], [28, 12], [2, -15], [-30, 0], [24, -12], [-20, -13]];
+const SQUAD: readonly (readonly [number, number])[] = [[12, 17], [-4, 0], [-24, 17], [30, 0], [-38, 0], [14, -17], [-20, -17]];
 /** Thuyền to nên mỗi đoàn chỉ vẽ ba chiếc, đứng thưa. */
-const FLEET: readonly (readonly [number, number])[] = [[4, 14], [-34, -6], [36, -10]];
+const FLEET: readonly (readonly [number, number])[] = [[8, 20], [-46, -8], [50, -14]];
+/** Quân cưỡi thú và quân kéo luỹ chiếm nhiều chỗ, nên bốn hình là đủ một đội. */
+const HERD: readonly (readonly [number, number])[] = [[-20, 18], [26, 4], [-34, -10], [10, -20]];
+const WIDE: ReadonlySet<string> = new Set(["cuoi_mai", "cuoi_gio", "lua_bay", "keo_luy"]);
 const ALONE: readonly (readonly [number, number])[] = [[0, 0]];
 
 /** Hướng nhìn trên màn hình: 8 hướng, đánh số theo chiều kim đồng hồ từ hướng phải. */
-const FRAME_DIRECTIONS = [["d", 1], ["dn", 1], ["n", 1], ["dn", -1], ["d", -1], ["db", -1], ["b", 1], ["db", 1]] as const;
+export const FRAME_DIRECTIONS = [["d", 1], ["dn", 1], ["n", 1], ["dn", -1], ["d", -1], ["db", -1], ["b", 1], ["db", 1]] as const;
 export const FACE_RIGHT = 0;
 export const FACE_LEFT = 4;
 type Action = "di" | "dung" | "danh" | "guc";
@@ -26,13 +29,14 @@ const FADE = 0.4;
 /** Chiều cao người lính trên bản đồ. Hình nào cũng co về cỡ này nên thay hình mới không phải sửa số. */
 const FLAT_SCALE = 0.62;
 const MODEL_SCALE = 0.95;
-const LEADER_HEIGHT = 74;
+/** Bán kính huy hiệu mang mặt tướng, nổi phía trên đạo quân. */
+const BADGE = 21;
 
-interface Model { body: Record<string, Texture>; tint: Record<string, Texture> }
+export interface Model { body: Record<string, Texture>; tint: Record<string, Texture> }
 const models = new Map<string, Promise<Model>>();
 
 /** Gói hình khối nặng vài MB, nên chỉ tải khi loại quân đó xuất hiện lần đầu. */
-function loadModel(code: string): Promise<Model> | null {
+export function loadModel(code: string): Promise<Model> | null {
   if (!__MODELLED__.includes(code)) return null;
   let model = models.get(code);
   if (!model) {
@@ -65,16 +69,15 @@ export class Actor extends Container {
   private readonly members: Member[] = [];
   private readonly ring = new Graphics();
   private readonly bar = new Graphics();
-  private readonly hits = new Graphics();
   private readonly text: Text;
   private readonly loss: Text;
-  private direction = FACE_LEFT + 1;
+  private direction = FACE_LEFT - 1;
   private action: Action = "dung";
   private model: Model | null = null;
   private strength = 1;
   private readonly look: ActorLook;
   private readonly flat: Texture | undefined;
-  private readonly chief = new Sprite();
+  private readonly chief = new Container();
   private readonly cry: Text;
 
   constructor(look: ActorLook, textures: Record<string, Texture>) {
@@ -86,7 +89,7 @@ export class Actor extends Container {
     this.ring.ellipse(0, 2, reach, reach * 0.55).fill({ color, alpha: 0.18 }).stroke({ color: look.own ? 0xffffff : color, width: 2.5, alpha: 0.95 });
     this.ring.visible = false;
     this.addChild(this.ring);
-    const men = (look.squad ? (isShip(look.code as Troop) ? FLEET : SQUAD) : ALONE).map(([x, y]): Member => {
+    const men = (look.squad ? (isShip(look.code as Troop) ? FLEET : WIDE.has(look.code) ? HERD : SQUAD) : ALONE).map(([x, y]): Member => {
       const root = new Container();
       const body = new Sprite(this.flat);
       const tint = new Sprite();
@@ -97,7 +100,7 @@ export class Actor extends Container {
       return { root, body, tint, baseX: x, baseY: y, phase: (((x * 7 + y * 13) % 6) + 6) % 6, up: false, fellAt: -Infinity };
     });
     this.members.push(...men);
-    this.addChild(...[...men].sort((a, b) => a.baseY - b.baseY).map((m) => m.root), this.hits, this.bar);
+    this.addChild(...[...men].sort((a, b) => a.baseY - b.baseY).map((m) => m.root), this.bar);
 
     this.text = label(look.label, 13, 0x26303d);
     this.text.anchor.set(0.5, 0);
@@ -112,11 +115,16 @@ export class Actor extends Container {
     this.chief.visible = false;
     this.addChild(this.chief, this.text, this.loss, this.cry);
     if (look.leader) {
-      void Assets.load<Texture>(`/tuong_khoi/${look.leader}.png`).then((texture) => {
+      void Assets.load<Texture>(`/tuong/${look.leader}.webp`).then((texture) => {
         if (this.destroyed) return;
-        this.chief.texture = texture;
-        this.chief.anchor.set(0.5, 0.93);
-        this.chief.scale.set(LEADER_HEIGHT / texture.height);
+        const face = new Sprite(texture);
+        face.anchor.set(0.5, 0.46);
+        face.scale.set((BADGE * 2.5) / texture.height);
+        const hole = new Graphics().circle(0, 0, BADGE).fill(0xffffff);
+        face.mask = hole;
+        const back = new Graphics().ellipse(0, BADGE + 11, 9, 3).fill({ color: 0x0b2129, alpha: 0.28 })
+          .poly([-7, BADGE, 7, BADGE, 0, BADGE + 10]).fill(0x3b2413).circle(0, 0, BADGE + 4.5).fill(0x3b2413).circle(0, 0, BADGE + 2.8).fill(0xf3dca6).circle(0, 0, BADGE).fill(color);
+        this.chief.addChild(back, face, hole);
         this.chief.visible = true;
       }, () => undefined);
     }
@@ -135,7 +143,7 @@ export class Actor extends Container {
     const moving = vx !== 0 || vy !== 0;
     if (moving) this.direction = (Math.round((Math.atan2(vy * TILE_H, vx * TILE_W) / Math.PI) * 4) + 8) % 8;
     this.action = moving ? "di" : "dung";
-    this.bar.visible = this.loss.visible = this.hits.visible = this.cry.visible = false;
+    this.bar.visible = this.loss.visible = this.cry.visible = false;
     this.draw(seconds);
   }
 
@@ -150,7 +158,7 @@ export class Actor extends Container {
     this.setStrength(left);
     this.draw(seconds, now.lost > 0 ? now.sinceStrike : Infinity);
     this.drawBar(left);
-    this.drawHits(now);
+    this.drawLoss(now);
   }
 
   /** Tên lệnh tướng hiện trên đầu quân trong nhịp ra lệnh. */
@@ -158,17 +166,14 @@ export class Actor extends Container {
     this.cry.visible = order !== null;
     if (order === null) return;
     if (this.cry.text !== `${order}!`) this.cry.text = `${order}!`;
-    this.cry.position.set(0, this.top - 26);
+    this.cry.position.set(0, this.top - 84);
   }
 
   private draw(seconds: number, sinceHit = Infinity): void {
     const [side, flip] = FRAME_DIRECTIONS[this.direction]!;
     const flinch = Math.max(0, 1 - sinceHit / 0.35);
     const { code } = this.look;
-    // Khi đi, tướng đứng trước quân. Khi đánh thì lùi ra phía ngoài, để tướng hai bên không che nhau. Hình tướng chưa có hoạt cảnh nên nhún nhẹ theo nhịp bước.
-    const ahead = this.direction >= 3 && this.direction <= 5 ? -1 : 1;
-    this.chief.position.set((this.bar.visible ? -46 : isShip(code as Troop) ? 4 : 40) * ahead, (isShip(code as Troop) ? 6 : 18) - (this.action === "dung" ? 0 : Math.abs(Math.sin(seconds * 7)) * 4));
-    this.chief.scale.x = Math.abs(this.chief.scale.y) * ahead;
+    this.chief.position.set(0, this.top - (this.bar.visible ? 40 : 30) + Math.sin(seconds * 2.2) * 2);
     this.members.forEach((m, i) => {
       const up = this.strength * this.members.length > i;
       // Chỉ người vừa đứng trong trận mới ngã. Mở game giữa chừng thì người đã gục không ngã lại.
@@ -215,7 +220,16 @@ export class Actor extends Container {
     });
   }
 
-  private get top(): number { return this.look.squad ? -64 : -52; }
+  /** Cả đội, không phải một trinh sát đi lẻ. */
+  get squad(): boolean { return this.look.squad; }
+
+  /** Chữ đi theo quân, bản đồ vẽ lên trên cây và ánh lửa. */
+  get captions(): Container[] { return [this.text, this.loss, this.cry]; }
+
+  /** Đang bước đi, để bản đồ thả bụi dưới chân. */
+  get marching(): boolean { return this.action === "di"; }
+
+  private get top(): number { return !this.look.squad ? -52 : WIDE.has(this.look.code) ? -88 : -76; }
 
   private drawBar(share: number): void {
     const width = 76;
@@ -225,22 +239,7 @@ export class Actor extends Container {
     this.bar.visible = true;
   }
 
-  private drawHits({ lost, sinceStrike, strike }: { lost: number; sinceStrike: number; strike: number }): void {
-    this.hits.clear();
-    this.hits.visible = strike > 0 && sinceStrike < 0.45;
-    if (this.hits.visible) {
-      const k = sinceStrike / 0.45;
-      for (let i = 0; i < 3; i++) {
-        const m = this.members[(strike * 2 + i * 3) % Math.max(1, Math.ceil(this.strength * this.members.length))]!;
-        for (let ray = 0; ray < 6; ray++) {
-          const angle = (ray / 6) * Math.PI * 2 + i;
-          const [cx, cy] = [m.root.x, m.root.y - 22];
-          this.hits.moveTo(cx + Math.cos(angle) * (3 + 8 * k), cy + Math.sin(angle) * (3 + 8 * k))
-            .lineTo(cx + Math.cos(angle) * (7 + 13 * k), cy + Math.sin(angle) * (7 + 13 * k));
-        }
-      }
-      this.hits.stroke({ color: 0xffe2b8, width: 2.5, alpha: 1 - k, cap: "round" });
-    }
+  private drawLoss({ lost, sinceStrike }: { lost: number; sinceStrike: number }): void {
     this.loss.visible = lost > 0 && sinceStrike < 1.3;
     if (this.loss.visible) {
       this.loss.text = `-${lost}`;
@@ -258,7 +257,7 @@ function pin(sprite: Sprite): void {
 function label(text: string, size: number, stroke: number): Text {
   return new Text({
     text,
-    style: { fontFamily: "Be Vietnam Pro", fontWeight: "600", fontSize: size, fill: 0xffffff, stroke: { color: stroke, width: 4, join: "round" } },
+    style: { fontFamily: "Nunito", fontWeight: "800", fontSize: size, fill: 0xffffff, stroke: { color: stroke, width: 4, join: "round" } },
     resolution: 2,
   });
 }

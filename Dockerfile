@@ -8,7 +8,7 @@ COPY server/package.json server/
 COPY client/package.json client/
 COPY admin/package.json admin/
 RUN npm ci -w admin -w shared --include-workspace-root
-COPY assets/svg assets/svg
+COPY assets/bieu_tuong assets/bieu_tuong
 COPY shared shared
 COPY admin admin
 RUN npm run build -w admin
