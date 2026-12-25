@@ -165,7 +165,7 @@ export class GameClient {
 
   /** Xin các lời đề nghị đang treo ở chợ. */
   visitMarket = (): void => this.send({ t: "market" });
-  askRanks = (board: RankBoard, faction: Faction | null): void => this.send({ t: "ranks", board, faction });
+  askRanks = (board: RankBoard, faction: Faction | null, bracket: number | null): void => this.send({ t: "ranks", board, faction, bracket });
 
   inAllyLand(x: number, y: number): boolean {
     const { ally, flags } = this.snapshot;

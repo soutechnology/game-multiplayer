@@ -151,7 +151,7 @@ export async function createApp({ databaseUrl, appOrigins = [], logger = false, 
       if (!viewer) return socket.close(4401, "hello");
       if (message.t === "view") return world.setView(viewer, message);
       if (message.t === "market") return world.trades.market(viewer);
-      if (message.t === "ranks") return world.ranks.show(viewer, message.board, message.faction);
+      if (message.t === "ranks") return world.ranks.show(viewer, message.board, message.faction, message.bracket);
       if (message.t === "browse") return world.alliances.browse(viewer);
 
       let error: string | null = null;

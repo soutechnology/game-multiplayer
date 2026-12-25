@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { RANKS, type RankBoard, type RankRow, type TradeState, type TradeView } from "@game/shared";
+import { RANKS, rankWeek, weekStart, type RankBoard, type RankRow, type TradeState, type TradeView } from "@game/shared";
 import { app, Device, reboot, register, sql } from "./device.ts";
 
 const RICH = "update camps set food = 5000000, wood = 5000000, stone = 5000000, flint = 100000, people = 0, buildings = jsonb_set(buildings, '{nha_chinh,level}', '10')";
@@ -216,7 +216,55 @@ describe("bảng đua lực chiến", () => {
     expect((await ranks(an, "nguoi", "lam_uoc"))).toMatchObject({ rows: [{ rank: 1, name: "Bình" }], mine: null });
     const allies = await ranks(an, "lien_minh");
     expect(allies.rows).toHaveLength(1);
-    expect(allies.mine).toMatchObject({ rank: 1, size: 2, gifted: false, power: all.rows[0]!.power + all.rows[2]!.power });
+    expect(allies.mine).toMatchObject({ rank: 1, size: 2, gifted: false, score: all.rows[0]!.score + all.rows[2]!.score });
     expect(RANKS.rows).toBeGreaterThan(all.rows.length);
   });
+
+  it("bảng tuần: tăng trưởng so với đầu tuần, thợ săn theo cấp thú, chốt rồi trao danh hiệu đúng một lần", async () => {
+    for (const name of ["Anh", "Bình", "Chi"]) await register(name, "sa_lu");
+    const id = async (name: string) => (await sql.query("select id from accounts where name = $1", [name])).rows[0].id as string;
+    const [anh, binh, chi] = [await id("Anh"), await id("Bình"), await id("Chi")];
+    const week = rankWeek(Date.now());
+    const [start, before] = [new Date(weekStart(week)), new Date(weekStart(week) - 60_000)];
+    const hunt = (player: string, level: number, at: Date, won = true) => sql.query(
+      "insert into reports (id, player_id, created_at, body) values (gen_random_uuid(), $1, $2, $3)", [player, at, JSON.stringify({ id: randomUUID(), kind: "battle", won, level, at: at.getTime() })]);
+    const mark = (player: string, base: number, bracket: number | null) =>
+      sql.query("insert into rank_weeks values ($1, $2, $3, $3, $4) on conflict (player_id) do update set week = $2, base = $3, peak = $3, bracket = $4", [player, week - 1, base, bracket]);
+    // Máy chủ tắt đúng lúc sang tuần. Tuần trước: Bình tăng nhiều nhất, Anh hạ cấp 7 trước Bình, Chi chưa đủ ngày tuổi.
+    await reboot(async () => {
+      await sql.query(RICH);
+      await sql.query("update accounts set created_at = now() - interval '30 days' where name <> 'Chi'");
+      await mark(anh, 3_000, 0);
+      await mark(binh, 1_000, 0);
+      await mark(chi, 100, null);
+      await hunt(anh, 7, before);
+      await hunt(binh, 7, new Date(before.getTime() + 1_000));
+      await hunt(binh, 9, before, false);
+      await hunt(chi, 3, start);
+    });
+    const d = await login("Anh");
+    await expect.poll(async () => (await sql.query("select count(*)::int as n from rank_weeks where week = $1", [week])).rows[0].n, { timeout: 15_000 }).toBe(3);
+    const { rows } = await sql.query("select board, place, player_id from rank_winners where week = $1 order by board, place", [week - 1]);
+    expect(rows).toEqual([
+      { board: "tang_truong", place: 1, player_id: binh }, { board: "tang_truong", place: 2, player_id: anh },
+      { board: "tho_san", place: 1, player_id: anh }, { board: "tho_san", place: 2, player_id: binh },
+    ]);
+    expect((await ranks(d, "tho_san")).rows).toMatchObject([{ name: "Chi", score: 3 }]);
+    expect(d.all("ranks").at(-1)).toMatchObject({ closesAt: weekStart(week + 1), last: [{ place: 1, name: "Anh", score: 7 }, { place: 2, name: "Bình" }] });
+    expect((await ranks(d, "tang_truong")).rows).toEqual([]);
+    expect(d.all("ranks").at(-1)).toMatchObject({ own: 0, bracket: 0 });
+    expect((await ranks(d, "nguoi")).rows.find((r) => r.name === "Anh")!.titles).toEqual(["Thợ Săn Của Tuần"]);
+
+    // Khởi động lại trong tuần không chốt thêm lần nữa, và mốc đầu tuần vẫn còn.
+    await reboot(() => sql.query("update camps set troops = '{\"vach_da:1\": 9000}' where player_id = $1", [binh]));
+    const again = await login("Bình");
+    const grown = await ranks(again, "tang_truong");
+    expect(grown.mine).toMatchObject({ rank: 1, titles: ["Người Vươn Lên"] });
+    expect(grown.mine!.score).toBeGreaterThan(50);
+    expect((await sql.query("select 1 from rank_winners")).rowCount).toBe(4);
+
+    // Mốc tuần ở tương lai (do đổi tốc độ chơi thử) không làm hỏng lúc khởi động.
+    await reboot(() => sql.query("update rank_weeks set week = 90000000"));
+    await expect.poll(async () => (await sql.query("select count(*)::int as n from rank_weeks where week = $1", [week])).rows[0].n, { timeout: 15_000 }).toBe(3);
+  }, 30_000);
 });

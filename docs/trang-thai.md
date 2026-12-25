@@ -22,7 +22,7 @@
 | Liên minh | Lập, duyệt người, chức vụ, kho chung, viện trợ, nghiên cứu, cắm cờ mở đất, báo động |
 | Chat | Kênh thế giới, liên minh, nhóm riêng; chặn và báo cáo |
 | Giao thương | Chợ đổi hàng, gửi lời đề nghị riêng, hiệp định giao thương 2 đến 7 ngày có đặt cọc và Dấu Bội Ước |
-| Bảng đua | Top lực chiến người chơi và liên minh, lọc theo phe |
+| Bảng đua | Top lực chiến người chơi và liên minh, top tăng trưởng tuần và top thợ săn tuần, danh hiệu cho người đứng đầu, lọc theo phe |
 | Dời trại | Về đất liên minh trong vùng nhà |
 | Trang quản trị | Đăng nhập hai lớp, tìm người chơi, tặng quà, nhật ký tặng |
 | Chơi thử | Một lệnh Docker, chỉnh được tốc độ nhanh gấp nhiều lần |
@@ -39,7 +39,7 @@
 | 8 quân vùng và đặc sản | [Binh chủng](binh-chung-chien-tranh.md#quân-riêng-từng-vùng-và-hải-quân) |
 | Đánh trại, vây, chiếm đóng, hủy thành, đầu hàng, cướp đoàn hàng | [Binh chủng](binh-chung-chien-tranh.md#chiếm-đóng-và-hủy-thành) |
 | Tướng ra trận, mảnh tướng, kỹ năng | [Binh chủng](binh-chung-chien-tranh.md#tướng), [Cày cuốc](cay-cuoc.md#tướng) |
-| Đào kho báu, Trại Con, nhiệm vụ ngày và tuần, các bảng đua tuần và danh hiệu | [Cày cuốc](cay-cuoc.md) |
+| Đào kho báu, Trại Con, nhiệm vụ ngày và tuần, bảng đua khai quật và cống hiến | [Cày cuốc](cay-cuoc.md) |
 | Bảo vệ người mới và cấu hình 50% | [Tân thủ](tan-thu.md#bảo-vệ-người-mới) |
 | Chỉnh chỉ số quân, lên lịch sự kiện, mở đất mới trong trang quản trị | [Trang quản trị](quan-tri.md) |
 | Ứng dụng iOS và Android, thông báo đẩy | [Công nghệ](cong-nghe.md) |

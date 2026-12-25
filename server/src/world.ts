@@ -194,6 +194,7 @@ export class World {
 
   start(): void {
     this.timers.push(setInterval(() => this.tick(), TICK_MS));
+    this.timers.push(this.ranks.start());
     this.timers.push(setInterval(() => void this.saveExplored().catch(logError), SAVE_EXPLORED_MS));
     this.timers.push(setInterval(() => void this.regrow().catch(logError), REGROW_MS));
     this.timers.push(setInterval(() => void this.chat.prune().catch(logError), HOUR));
@@ -456,6 +457,7 @@ export class World {
     for (const report of draft.reports) {
       player.reports = [report, ...player.reports].slice(0, KEEP_REPORTS);
       this.sendTo(player.id, { t: "report", report });
+      if (report.kind === "battle" && report.won) this.ranks.hunted(player.id, report.level, report.at);
     }
     this.sendTo(player.id, { t: "camp", camp: player.state });
     for (const alarm of draft.alarms) this.alliances.alarm(alarm).catch(logError);
