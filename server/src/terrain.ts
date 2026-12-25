@@ -154,7 +154,8 @@ export class Terrain {
     };
     const tileAt = ({ cos, sin, phase }: (typeof lanes)[number], along: number, off: number): [number, number] => {
       const across = off + this.sway(along, phase);
-      return [Math.round(along * cos - across * sin), Math.round(along * sin + across * cos)];
+      // Cộng 0 để -0 thành 0, vì qua mạng thì -0 cũng thành 0.
+      return [Math.round(along * cos - across * sin) + 0, Math.round(along * sin + across * cos) + 0];
     };
     const { half } = channel;
     const spokes = FACTIONS.map((_, i) => ({ cos: Math.cos(directionOf(i, 0)), sin: Math.sin(directionOf(i, 0)) }));
