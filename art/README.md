@@ -11,7 +11,7 @@ Mọi đường dẫn dưới đây tính từ thư mục gốc của kho.
 | `assets/atlas/` | 8 gói: `ban_do`, `quan`, `quan_vung` (tám quân riêng từng vùng và ba thuyền), `trum`, `trong_thanh`, `icon`, `may` (mây che vùng chưa khám phá, có hoạt cảnh tan `may_tan`) và `thoi_dai_sau` (hình cho các mùa sau, mã có tiền tố `sau_`). Mỗi gói có bản 1x và `@2x` |
 | `assets/quan_khoi/` | Quân có chiều sâu, kèm hoạt cảnh. Mỗi binh chủng một gói, xem mục riêng bên dưới |
 | `assets/nen/` | 10 nền 512px, lặp liền mạch |
-| `assets/tuong/` | Chân dung 11 tướng, 512px. Năm tướng khởi đầu là bản dựng khối, chép từ `tuong_khoi/chan_dung/` |
+| `assets/tuong/` | Chân dung 11 tướng, 512px. Đều là bản dựng khối, chép từ `tuong_khoi/chan_dung/` |
 | `assets/tuong_khoi/` | Chân dung tướng dựng khối, nền trong suốt |
 | `assets/ui/` | Khung, nút, thanh tiến trình. Độ rộng viền 9 mảnh ghi trong `danh-muc.json` |
 | `assets/svg/` | Bản vector của từng hình phẳng |
@@ -67,6 +67,15 @@ cd art/khoi && pip install bpy numpy scipy scikit-image pillow OpenEXR
 python xuat_quan.py vach_da khung b,db,d,dn,n     # vài phút mỗi binh chủng, có thể chia hướng ra nhiều tiến trình
 python dong_goi.py khung ../../assets/quan_khoi vach_da
 python vat_tinh.py khung ../../assets/quan_khoi            # cột cờ liên minh
-for m in do_thach_kien kieu_thanh_moc le_hai_trieu ma_phi_van sa_nhuoc_lan; do python xuat_tuong.py $m ../../assets/tuong_khoi/$m.png 1024 48; done
+for m in do_thach_kien kieu_thanh_moc le_hai_trieu ma_phi_van sa_nhuoc_lan lam_truc_vi ho_ne_sinh trinh_bach_lang quach_mai cat_tham vong_trieu; do python xuat_tuong.py $m ../../assets/tuong_khoi/$m.png 1024 48; done
 python ghep_tuong.py ../../assets/tuong_khoi ../../assets/tuong_khoi/chan_dung   # đặt lên nền màu phe, 512px
 ```
+
+## Đợt làm đẹp sau (chưa làm)
+
+Người dùng đã chốt, chờ sau khi chơi thử gameplay:
+
+- Tướng cử động tự nhiên bằng hoạt ảnh dựng sẵn từ Blender: thở, chớp mắt, tóc và vải bay, động tác riêng từng tướng. Không cần xoay nhân vật.
+- Hiệu ứng (đánh trúng, lửa, bụi, nước) đẹp hơn.
+- Nút và khung giao diện là hình làm từ Blender, không dùng khung HTML, để lên mobile dùng chung. Chữ để riêng, không vẽ vào hình.
+- Đề xuất thêm: chuyển công trình, bản đồ, trùm và biểu tượng sang có khối cho hợp với quân.
