@@ -1,13 +1,13 @@
-import { useState } from "react";
+import { useContext, useState } from "react";
 import {
   BATTLE, BEAST, BRANCH, GATHER, tripMinutes, GROUND_NAME, GROUND_OF, POINTS, RESOURCE_NAME, STAMINA,
   beastSide, carryPoints, countTroops, fight, gatherBonus, homeFaction, isHungry, levelRow, mainLevel, marchPace, matchup, parseTroop, UNIT_STATS,
   type CampState, type PlayerInfo, type Site, type Troops,
 } from "@game/shared";
 import { BranchIcon, troopName } from "./BuildingPanel.tsx";
-import { Sheet, Slider, duration, num, type Run } from "./common.tsx";
+import { BoostContext, Sheet, Slider, duration, num, type Run } from "./common.tsx";
 
-interface Props { camp: CampState; player: PlayerInfo; x: number; y: number; site: Site | null; tile: number | undefined; pace: number; run: Run; onClose: () => void; onTrain: () => void }
+interface Props { camp: CampState; player: PlayerInfo; x: number; y: number; site: Site | null; title: string | null; raid: string | null; tile: number | undefined; pace: number; run: Run; onClose: () => void; onTrain: () => void }
 
 const branches = (troops: Troops) => new Set(Object.entries(troops).filter(([, n]) => n > 0).map(([k]) => parseTroop(k).branch));
 
@@ -27,7 +27,7 @@ function suggest(camp: CampState, site: Site | null, tile: number | undefined): 
   return out;
 }
 
-export function DispatchPanel({ camp, player, x, y, site, tile, pace, run, onClose, onTrain }: Props) {
+export function DispatchPanel({ camp, player, x, y, site, title: mission, raid, tile, pace, run, onClose, onTrain }: Props) {
   const [troops, setTroops] = useState<Troops>(() => suggest(camp, site, tile));
   const [busy, setBusy] = useState(false);
   const { capacity, armies, trip } = levelRow(mainLevel(camp));
@@ -39,7 +39,8 @@ export function DispatchPanel({ camp, player, x, y, site, tile, pace, run, onClo
   const tooMany = branches(picked).size > BATTLE.branches;
   const tired = site?.kind === "beast" && camp.stamina < STAMINA.perFight;
 
-  const title = site?.kind === "beast" ? `Đánh ${BEAST[site.beast].name} cấp ${site.level}` : site ? `Thu thập ${RESOURCE_NAME[site.resource].toLowerCase()}` : "Đóng quân";
+  const boost = useContext(BoostContext);
+  const title = mission ?? (site?.kind === "beast" ? `Đánh ${BEAST[site.beast].name} cấp ${site.level}` : site ? `Thu thập ${RESOURCE_NAME[site.resource].toLowerCase()}` : "Đóng quân");
   let outlook: { text: string; tone: string } | null = null;
   if (site?.kind === "beast" && count) {
     const result = fight({ troops: picked, hungry: isHungry(camp) }, beastSide(site.beast, site.level), ground);
@@ -52,7 +53,7 @@ export function DispatchPanel({ camp, player, x, y, site, tile, pace, run, onClo
     const day = Math.floor((camp.at + (7 - GATHER.resetHourVietnam) * 3_600_000) / 86_400_000);
     const round = Math.floor((camp.gather.day === day ? camp.gather.count : 0) / armies) + 1;
     const share = GATHER.rounds.find(([last]) => round <= last)![1];
-    haul = { amount: (points * share * gatherBonus(camp, player.origin, homeFaction(x, y), site.resource)) / POINTS[site.resource], seconds: ((points / trip) * tripMinutes(mainLevel(camp)) * 60) / pace };
+    haul = { amount: (points * share * gatherBonus(camp, player.origin, homeFaction(x, y), site.resource)) / POINTS[site.resource], seconds: ((points / trip) * tripMinutes(mainLevel(camp)) * 60) / pace / (1 + boost("khai_thac", site)) };
   }
 
   return (
@@ -80,7 +81,7 @@ export function DispatchPanel({ camp, player, x, y, site, tile, pace, run, onClo
           {tired && <p className="warn">Chưa đủ sức bền. Sức bền tự hồi {STAMINA.perHour} mỗi giờ.</p>}
           <button className="primary" disabled={count === 0 || tooMany || tired || busy} onClick={async () => {
             setBusy(true);
-            if (await run({ t: "dispatch", troops: picked, x, y })) onClose();
+            if (await run({ t: "dispatch", troops: picked, x, y, ...(raid && { raid }) })) onClose();
             else setBusy(false);
           }}>Xuất phát</button>
         </>

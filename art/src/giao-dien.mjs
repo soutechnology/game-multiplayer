@@ -18,6 +18,7 @@ export const icon = {
   hanh_quan: () => L('M-20 22Q-24 6 -8 4T8 -10', V, 5, 'stroke-dasharray="1 9"') + form('M4 -28H8Q22 -32 26 -22Q16 -20 22 -10Q12 -14 8 -8V8H4Z', H, 24),
   ban_do: () => form('M-26 -16L-9 -22V16L-26 22Z', '#f3dfb4', 60) + P('M-9 -22L9 -16V22L-9 16Z', '#d8bd88') + form('M9 -16L26 -22V16L9 22Z', '#f3dfb4', 60) + L('M-19 8Q-8 -8 2 4T19 -8', H, 3.4, 'stroke-dasharray="5 5"'),
   lien_minh: () => [[-12, X], [12, B], [0, H]].map(([x, c], i) => at(x, i === 2 ? 6 : -2, form('M-14 20Q-14 2 0 2Q14 2 14 20Z', c, 28) + at(0, -8, tron(9, '#f0dcc6')))).join(''),
+  chat: () => form('M-4 -10H28V12H18L20 22L8 12H-4Z', B, 34) + form('M-28 -24H14V4H-8L-20 16L-18 4H-28Z', W, 44) + L('M-20 -14H6M-20 -6H-2', dk('#f3dfb4', .4), 3.4),
   nhiem_vu: () => form('M-18 -22H16V20Q16 26 8 26H-12Q-18 26 -18 18Z', '#f3dfb4', 36) + form('M-22 -26H20V-18H-22Z', GO, 40) + L('M-10 -6L-7 -3L-2 -9M-10 9L-7 12L-2 6', X, 3.4) + L('M4 -5H10M4 10H10', GO, 3.4),
   thu: () => form('M-26 -16H26V18H-26Z', '#f3dfb4', 52) + L('M-26 -16L0 6L26 -16', dk('#f3dfb4', .4), 3.4) + at(0, 5, tron(7, H)),
   cai_dat: () => [0, 45, 90, 135].map(a => at(0, 0, `<rect x="-5.5" y="-27" width="11" height="54" rx="3" fill="${dk(DA, .1)}"/>`, 1, a)).join('') + tron(19, DA) + E(0, 0, 8, 8, THAN),

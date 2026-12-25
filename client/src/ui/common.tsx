@@ -1,5 +1,5 @@
-import { createContext, useEffect, useState, type ReactNode } from "react";
-import { RESOURCES, RESOURCE_NAME, type Bag, type CampState, type Faction, type Resource, type CombatStats } from "@game/shared";
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { RESOURCES, RESOURCE_NAME, type AllyLine, type Bag, type CampState, type Faction, type Resource, type CombatStats } from "@game/shared";
 import type { GameClient, Order } from "../net.ts";
 
 /** Gửi lệnh, có lỗi thì hiện cho người chơi. Trả về true khi lệnh thành công. */
@@ -7,6 +7,9 @@ export type Run = (order: Order) => Promise<boolean>;
 
 /** Phe của người chơi, để hình lính trong bảng mặc đúng màu phe. */
 export const FactionContext = createContext<Faction>("lam_uoc");
+
+/** Phần nhanh thêm nhờ liên minh tại một chỗ, không nêu chỗ thì tính ở trại. */
+export const BoostContext = createContext<(line: AllyLine, at?: { x: number; y: number }) => number>(() => 0);
 
 const whole = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 0 });
 const short = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 1 });
@@ -52,6 +55,24 @@ export function Cost({ cost, camp, seconds }: { cost: Partial<Bag>; camp: CampSt
       ))}
       {seconds !== undefined && <li><Icon name="thoi_gian" size={20} />{duration(seconds)}</li>}
     </ul>
+  );
+}
+
+/** Mở bản đồ tới bãi gần nhất có loại tài nguyên này. */
+export const GatherContext = createContext<(resource: Resource) => void>(() => {});
+
+/** Còn thiếu gì, kèm nút dẫn tới bãi để đi lấy. */
+export function Lack({ camp, cost }: { camp: CampState; cost: Partial<Bag> }) {
+  const gather = useContext(GatherContext);
+  const text = missing(camp, cost);
+  if (!text) return null;
+  return (
+    <>
+      <p className="warn">{text}.</p>
+      <div className="row">
+        {RESOURCES.filter((r) => camp.resources[r] < (cost[r] ?? 0)).map((r) => <button key={r} onClick={() => gather(r)}>Đi lấy {RESOURCE_NAME[r].toLowerCase()}</button>)}
+      </div>
+    </>
   );
 }
 

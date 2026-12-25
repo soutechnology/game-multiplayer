@@ -1,0 +1,101 @@
+import { useState } from "react";
+import {
+  FACTION_NAME, FLAG, RANK_NAME, RELOCATE, RESOURCES, RESOURCE_NAME, homeFaction, isWarLand, maxFlags,
+  type AllyNews, type AllyState, type CampState, type FlagView, type OtherEntity, type PlayerInfo,
+} from "@game/shared";
+import type { GameClient } from "../net.ts";
+import { AllyTag, BagForm, Confirm, FLAG_STATE, flagPrice, newsText } from "./AlliancePanel.tsx";
+import { duration, num, type Run } from "./common.tsx";
+
+/** Báo động còn hiệu lực: quân địch chưa tới, hoặc cờ còn đang cháy. */
+export function activeAlarms(news: readonly AllyNews[], flags: ReadonlyMap<string, FlagView>, now: number): (AllyNews & { kind: "alarm" | "burning" })[] {
+  const seen = new Set<string>();
+  return news.filter((n): n is AllyNews & { kind: "alarm" | "burning" } => {
+    if (seen.has(n.id)) return false;
+    seen.add(n.id);
+    if (n.kind === "alarm") return n.arriveAt > now;
+    return n.kind === "burning" && n.until > now && [...flags.values()].some((f) => f.x === n.x && f.y === n.y && f.state === "burning");
+  });
+}
+
+export function AlarmBanner({ alarms, now, onShow, onHide }: { alarms: ReturnType<typeof activeAlarms>; now: number; onShow: (x: number, y: number) => void; onHide: (id: string) => void }) {
+  const [alarm] = alarms;
+  if (!alarm) return null;
+  return (
+    <div className="alarm" role="alert">
+      <span>{newsText(alarm)} <b>Còn {duration(((alarm.kind === "alarm" ? alarm.arriveAt : alarm.until) - now) / 1000)}.</b>{alarms.length > 1 && ` Và ${alarms.length - 1} báo động khác.`}</span>
+      <button onClick={() => onShow(alarm.x, alarm.y)}>Tới xem</button>
+      <button className="close" onClick={() => onHide(alarm.id)} aria-label="Ẩn báo động">✕</button>
+    </div>
+  );
+}
+
+/** Phần thông tin về một cột cờ và việc làm được với nó. */
+export function flagStance(flag: FlagView, ally: AllyState | null, player: PlayerInfo): { can: "guard" | "siege" | null; why: string } {
+  if (flag.ally.id === ally?.id) return { can: "guard", why: "Đưa quân tới đứng giữ thì không ai đốt được cờ khi quân bạn còn ở đó." };
+  if (!isWarLand(flag.x, flag.y)) return { can: null, why: "Cờ này ở vùng an toàn, không ai hạ được." };
+  if (flag.ally.faction === player.faction) return { can: null, why: "Cờ của liên minh cùng phe, không hạ được." };
+  if (!ally) return { can: null, why: "Vào một liên minh thì mới đi hạ cờ được." };
+  return { can: "siege", why: "Hạ cờ này rồi thì chỗ đó dành cho liên minh bạn dựng cờ." };
+}
+
+export function FlagInfo({ flag, now, why }: { flag: FlagView; now: number; why: string }) {
+  return (
+    <>
+      <p><AllyTag ally={flag.ally} /> {flag.ally.name}, phe {FACTION_NAME[flag.ally.faction]}</p>
+      <p>Cột cờ {FLAG_STATE[flag.state]}{flag.until && `, còn ${duration((flag.until - now) / 1000)}`}.</p>
+      <p className="muted">{why}</p>
+    </>
+  );
+}
+
+/** Cắm cờ và dời trại, hiện khi bấm vào đất trống. */
+export function LandActions({ x, y, client, ally, player, run, onDone }: { x: number; y: number; client: GameClient; ally: AllyState; player: PlayerInfo; run: Run; onDone: () => void }) {
+  const flags = [...client.getSnapshot().flags.values()].filter((f) => f.ally.id === ally.id);
+  const price = flagPrice(flags.length);
+  const plant = canPlant(x, y, flags, ally, player);
+  const relocate = client.inAllyLand(x, y) && !isWarLand(x, y) && homeFaction(x, y) === player.faction;
+  return (
+    <>
+      {plant && (
+        <>
+          <button className="primary" onClick={async () => { if (await run({ t: "flagBuild", x, y })) onDone(); }}>Cắm cờ liên minh</button>
+          <p className="muted">{flags.length === 0 ? "Cột đầu tiên miễn phí và không ai hạ được." : `Kho chung trả ${RESOURCES.filter((r) => price[r]).map((r) => `${num(price[r]!)} ${RESOURCE_NAME[r].toLowerCase()}`).join(", ")}.`}</p>
+        </>
+      )}
+      {relocate && (
+        <>
+          <Confirm text="Dời trại tới đây" onYes={async () => { if (await run({ t: "relocate", x, y })) onDone(); }} />
+          <p className="muted">Miễn phí {RELOCATE.freeDays} ngày một lần. Dời sớm hơn thì tốn {RELOCATE.trips} chuyến tài nguyên.</p>
+        </>
+      )}
+    </>
+  );
+}
+
+/** Chỉ đoán trước để hiện nút, máy chủ vẫn kiểm tra lại đầy đủ. */
+export function canPlant(x: number, y: number, own: readonly FlagView[], ally: AllyState, player: PlayerInfo): boolean {
+  if (ally.rank === "thanh_vien" || own.length >= maxFlags(ally.levels)) return false;
+  if (own.length === 0) return !isWarLand(x, y) && homeFaction(x, y) === player.faction;
+  if (ally.ruins.some((r) => r.x === x && r.y === y)) return true;
+  const gaps = own.map((f) => ({ gap: Math.hypot(f.x - x, f.y - y), holds: f.state === "live" || f.state === "burning" }));
+  return gaps.every((g) => g.gap >= FLAG.ownGap) && gaps.some((g) => g.holds && g.gap <= FLAG.link);
+}
+
+/** Trại hoặc đạo quân của người khác. */
+export function OtherInfo({ other, ally, camp, player, run }: { other: OtherEntity; ally: AllyState | null; camp: CampState; player: PlayerInfo; run: Run }) {
+  const [giving, setGiving] = useState(false);
+  const member = other.kind === "camp" ? ally?.members.find((m) => `camp:${m.id}` === other.id) : undefined;
+  if (member && giving) {
+    return <BagForm camp={camp} limit={Infinity} title={`Gửi cho ${member.name}`} hint="Mỗi người chỉ nhận được một chuyến mỗi ngày." action="Gửi đi" onSend={(bag) => run({ t: "allyAid", player: member.id, bag })} onBack={() => setGiving(false)} />;
+  }
+  return (
+    <>
+      <p>Phe {FACTION_NAME[other.faction]}{member && `, ${RANK_NAME[member.rank].toLowerCase()} của liên minh bạn`}.</p>
+      {member && <button className="primary" onClick={() => setGiving(true)}>Gửi tài nguyên</button>}
+      {other.kind === "camp" && other.faction !== player.faction && <p className="muted">Trại ở vùng rìa được an toàn, không ai đánh được.</p>}
+      {other.kind === "army" && other.faction !== player.faction && !isWarLand(other.x, other.y) && <p className="muted">Đây là vùng an toàn, không ai đánh nhau được.</p>}
+      {other.kind === "army" && other.faction === player.faction && <p className="muted">Quân cùng phe, không đánh được.</p>}
+    </>
+  );
+}

@@ -7,14 +7,17 @@ import {
 import { CommandError } from "./errors.ts";
 
 /** Lệnh chỉ đụng tới trại, không đụng tới bản đồ. */
-export type CampOrder = Exclude<Command, { t: "march" | "stop" | "dispatch" | "recall" }>;
+export type CampOrder = Extract<Command, { t: "build" | "upgrade" | "finish" | "place" | "train" | "cancel" | "speedup" | "dismiss" | "heal" | "study" | "claim" }>;
+
+/** Phần nhanh thêm nhờ nghiên cứu liên minh, 0,1 nghĩa là nhanh hơn 10%. */
+export interface Boost { study: number; train: number }
 
 /** Thực hiện lệnh trên bản sao của trại. Báo lỗi thì bản sao bị bỏ, trại không đổi gì. */
-export function applyOrder(camp: CampState, order: CampOrder, origin: Origin, now: number, pace: number): void {
-  const start = (price: Price, from = now) => {
+export function applyOrder(camp: CampState, order: CampOrder, origin: Origin, now: number, pace: number, boost: Boost): void {
+  const start = (price: Price, from = now, faster = 0) => {
     if (!canPay(camp, price.cost)) throw new CommandError("Chưa đủ tài nguyên.");
     pay(camp, price.cost);
-    return { id: randomUUID(), startAt: from, endAt: from + Math.ceil((price.seconds * 1000) / pace), paid: price.cost };
+    return { id: randomUUID(), startAt: from, endAt: from + Math.ceil((price.seconds * 1000) / pace / (1 + faster)), paid: price.cost };
   };
 
   switch (order.t) {
@@ -58,7 +61,7 @@ export function applyOrder(camp: CampState, order: CampOrder, origin: Origin, no
       if (queue.length >= TRAINING.queue) throw new CommandError("Trại này đã có một mẻ đang luyện và một mẻ chờ.");
       if (count > batchLimit(camp, barracks)) throw new CommandError(`Mỗi mẻ tối đa ${batchLimit(camp, barracks)} lính.`);
       if (count > recruitLimit(camp)) throw new CommandError("Lính không được nhiều hơn dân. Hãy nâng Lều Thủ Lĩnh để có thêm dân.");
-      camp.jobs.push({ kind: "train", barracks, branch, tier, count, ...start(trainPrice(tier, count), queue.at(-1)?.endAt) });
+      camp.jobs.push({ kind: "train", barracks, branch, tier, count, ...start(trainPrice(tier, count), queue.at(-1)?.endAt, boost.train) });
       return;
     }
     case "cancel": {
@@ -103,7 +106,7 @@ export function applyOrder(camp: CampState, order: CampOrder, origin: Origin, no
       if (!price) throw new CommandError("Nhánh này đã học hết.");
       if (camp.buildings.hoc_vien.level < price.academy) throw new CommandError(`Cần Vòng Kể Chuyện cấp ${price.academy}.`);
       if (camp.buildings.nha_chinh.level < price.main) throw new CommandError(`Cần Lều Thủ Lĩnh cấp ${price.main}.`);
-      camp.jobs.push({ kind: "study", study: order.study, ...start(price) });
+      camp.jobs.push({ kind: "study", study: order.study, ...start(price, now, boost.study) });
       return;
     }
     case "claim": {

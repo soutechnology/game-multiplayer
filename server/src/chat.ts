@@ -1,0 +1,214 @@
+import { CHAT, mainLevel, type Channel, type ChatLine, type Command } from "@game/shared";
+import { CommandError } from "./errors.ts";
+import type { Player, Viewer, World } from "./world.ts";
+
+export type ChatCommand = Extract<Command, { t: "say" | "groupCreate" | "groupAdd" | "groupRemove" | "block" | "reportLine" }>;
+
+interface Group { id: string; name: string; owner: string; members: Set<string> }
+
+const WORLD = "the_gioi";
+const DAY = 86_400_000;
+
+export class Chat {
+  private readonly groups = new Map<string, Group>();
+  private readonly blocks = new Map<string, Set<string>>();
+  /** Giờ gửi các dòng gần đây của từng người, để chặn gửi dồn dập. */
+  private readonly recent = new Map<string, number[]>();
+  private readonly world: World;
+
+  constructor(world: World) {
+    this.world = world;
+  }
+
+  async load(): Promise<void> {
+    const { db } = this.world;
+    for (const row of await db.selectFrom("chat_groups").selectAll().execute()) {
+      this.groups.set(row.id, { id: row.id, name: row.name, owner: row.owner_id, members: new Set() });
+    }
+    for (const row of await db.selectFrom("chat_group_members").selectAll().orderBy("joined_at").execute()) this.groups.get(row.group_id)!.members.add(row.player_id);
+    for (const row of await db.selectFrom("chat_blocks").selectAll().execute()) this.blockedBy(row.player_id).add(row.blocked_id);
+  }
+
+  async prune(): Promise<void> {
+    await this.world.db.deleteFrom("chat_lines").where("at", "<", new Date(Date.now() - CHAT.keepDays * DAY)).execute();
+    this.recent.clear();
+  }
+
+  run(playerId: string, command: ChatCommand): Promise<void> {
+    const player = this.world.players.get(playerId)!;
+    // Lệnh của một người chạy lần lượt, nên hai dòng gửi liền nhau không đổi thứ tự.
+    return this.world.enqueue(player, () => {
+      switch (command.t) {
+        case "say": return this.say(player, command.id, command.channel, command.text);
+        case "groupCreate": return this.create(player, command.id, command.name);
+        case "groupAdd": return this.add(player, command.group, command.name);
+        case "groupRemove": return this.remove(player, command.group, command.player);
+        case "block": return this.block(player, command.player, command.on);
+        case "reportLine": return this.report(player, command.line);
+      }
+    });
+  }
+
+  // ---------------------------------------------------------------- Gửi và nhận
+
+  private async say(player: Player, id: string, channel: Channel, raw: string): Promise<void> {
+    const text = raw.replace(/[\p{Cc}\p{Zl}\p{Zp}\u202a-\u202e\u2066-\u2069]+/gu, " ").replace(/\s+/g, " ").trim();
+    if (!text) throw new CommandError("Bạn chưa viết gì.");
+    if (text.length > CHAT.maxLength) throw new CommandError(`Mỗi dòng dài tối đa ${CHAT.maxLength} ký tự.`);
+    const scope = this.scopeOf(player, channel);
+    if (channel === WORLD && mainLevel(player.state) < CHAT.worldLevel) throw new CommandError(`Nâng Lều Thủ Lĩnh lên cấp ${CHAT.worldLevel} để nói ở kênh thế giới.`);
+    const { db } = this.world;
+    // Gửi lại sau khi rớt mạng: dòng này đã có rồi.
+    if (await db.selectFrom("chat_lines").select("id").where("id", "=", id).executeTakeFirst()) return;
+    const now = Date.now();
+    const recent = (this.recent.get(player.id) ?? []).filter((t) => t > now - 60_000);
+    if (recent.length >= CHAT.perMinute || now - (recent.at(-1) ?? 0) < CHAT.gapMs) throw new CommandError("Bạn gửi nhanh quá. Đợi một chút nhé.");
+    this.recent.set(player.id, [...recent, now]);
+
+    const tag = this.world.alliances.of(player.id)?.tag ?? null;
+    const { seq } = await db.insertInto("chat_lines").values({ id, scope, player_id: player.id, tag, at: new Date(now), text }).returning("seq").executeTakeFirstOrThrow();
+    const line: Omit<ChatLine, "channel"> = { id, seq: Number(seq), from: player.id, name: player.name, tag, faction: player.faction, at: now, text };
+    for (const { player: reader, viewer } of this.world.sessions.values()) {
+      if (this.canRead(reader, scope) && !this.blocks.get(reader.id)?.has(player.id)) viewer.send({ t: "chat", lines: [{ ...line, channel }] });
+    }
+  }
+
+  private scopeOf(player: Player, channel: Channel): string {
+    if (channel === WORLD) return WORLD;
+    if (channel === "lien_minh") {
+      const ally = this.world.alliances.of(player.id);
+      if (!ally) throw new CommandError("Bạn chưa vào liên minh nào.");
+      return `lm:${ally.id}`;
+    }
+    return `nhom:${this.groupOf(player, channel).id}`;
+  }
+
+  private canRead(player: Player, scope: string): boolean {
+    if (scope === WORLD) return true;
+    if (scope.startsWith("lm:")) return this.world.alliances.of(player.id)?.id === scope.slice(3);
+    return this.groups.get(scope.slice(5))?.members.has(player.id) ?? false;
+  }
+
+  private channelsOf(player: Player): [string, Channel][] {
+    const ally = this.world.alliances.of(player.id);
+    return [[WORLD, WORLD], ...(ally ? [[`lm:${ally.id}`, "lien_minh"] as [string, Channel]] : []), ...this.groupsOf(player.id).map((g): [string, Channel] => [`nhom:${g.id}`, g.id])];
+  }
+
+  async greet(viewer: Viewer): Promise<void> {
+    const player = this.world.players.get(viewer.playerId)!;
+    this.sendGroups(player.id);
+    const lines = (await Promise.all(this.channelsOf(player).map(([scope, channel]) => this.history(player, scope, channel)))).flat();
+    viewer.send({ t: "chat", lines });
+  }
+
+  private async history(reader: Player, scope: string, channel: Channel): Promise<ChatLine[]> {
+    const rows = await this.world.db.selectFrom("chat_lines").selectAll().where("scope", "=", scope).orderBy("seq", "desc").limit(CHAT.history).execute();
+    return rows.reverse().filter((r) => !this.blocks.get(reader.id)?.has(r.player_id)).map((r) => {
+      const from = this.world.players.get(r.player_id)!;
+      return { id: r.id, seq: Number(r.seq), channel, from: from.id, name: from.name, tag: r.tag, faction: from.faction, at: r.at.getTime(), text: r.text };
+    });
+  }
+
+  private async sendHistory(player: Player, scope: string, channel: Channel): Promise<void> {
+    const lines = await this.history(player, scope, channel);
+    if (lines.length && this.canRead(player, scope)) this.world.sendTo(player.id, { t: "chat", lines });
+  }
+
+  /** Vừa vào liên minh thì tải các dòng cũ. Rời đi thì client tự xóa kênh. */
+  allyChanged(playerId: string): void {
+    const ally = this.world.alliances.of(playerId);
+    if (ally) this.sendHistory(this.world.players.get(playerId)!, `lm:${ally.id}`, "lien_minh").catch((error) => console.error(error));
+  }
+
+  // ---------------------------------------------------------------- Nhóm
+
+  private groupsOf = (playerId: string) => [...this.groups.values()].filter((g) => g.members.has(playerId));
+
+  private groupOf(player: Player, id: string): Group {
+    const group = this.groups.get(id);
+    if (!group?.members.has(player.id)) throw new CommandError("Bạn không ở trong nhóm này.");
+    return group;
+  }
+
+  private async create(player: Player, id: string, name: string): Promise<void> {
+    if (this.groups.has(id)) return;
+    if (this.groupsOf(player.id).length >= CHAT.maxGroups) throw new CommandError(`Mỗi người ở tối đa ${CHAT.maxGroups} nhóm.`);
+    await this.world.db.transaction().execute(async (tx) => {
+      await tx.insertInto("chat_groups").values({ id, name, owner_id: player.id }).execute();
+      await tx.insertInto("chat_group_members").values({ group_id: id, player_id: player.id }).execute();
+    });
+    this.groups.set(id, { id, name, owner: player.id, members: new Set([player.id]) });
+    this.sendGroups(player.id);
+  }
+
+  private async add(player: Player, groupId: string, name: string): Promise<void> {
+    const group = this.groupOf(player, groupId);
+    const wanted = name.normalize("NFC").toLowerCase();
+    const target = [...this.world.players.values()].find((p) => p.name.normalize("NFC").toLowerCase() === wanted);
+    if (!target) throw new CommandError("Không có người chơi nào tên như vậy.");
+    if (group.members.has(target.id)) throw new CommandError(`${target.name} đã ở trong nhóm.`);
+    if (this.blocks.get(target.id)?.has(player.id)) throw new CommandError(`${target.name} không nhận lời mời của bạn.`);
+    if (group.members.size >= CHAT.groupSize) throw new CommandError(`Nhóm đã đủ ${CHAT.groupSize} người.`);
+    if (this.groupsOf(target.id).length >= CHAT.maxGroups) throw new CommandError(`${target.name} đang ở quá nhiều nhóm.`);
+    await this.world.db.insertInto("chat_group_members").values({ group_id: groupId, player_id: target.id }).onConflict((oc) => oc.doNothing()).execute();
+    group.members.add(target.id);
+    for (const id of group.members) this.sendGroups(id);
+    await this.sendHistory(target, `nhom:${groupId}`, groupId);
+  }
+
+  /** Tự rời nhóm, hoặc người lập nhóm mời ai đó ra. Người lập rời đi thì người vào sớm nhất thay. */
+  private async remove(player: Player, groupId: string, targetId: string): Promise<void> {
+    const group = this.groupOf(player, groupId);
+    if (!group.members.has(targetId)) return;
+    if (targetId !== player.id && group.owner !== player.id) throw new CommandError("Chỉ người lập nhóm mới mời người khác ra được.");
+    const owner = group.owner === targetId ? [...group.members].find((id) => id !== targetId) : group.owner;
+    await this.world.db.transaction().execute(async (tx) => {
+      if (owner) {
+        await tx.updateTable("chat_groups").set({ owner_id: owner }).where("id", "=", groupId).execute();
+        await tx.deleteFrom("chat_group_members").where("group_id", "=", groupId).where("player_id", "=", targetId).execute();
+        return;
+      }
+      await tx.deleteFrom("chat_groups").where("id", "=", groupId).execute();
+      await tx.deleteFrom("chat_lines").where("scope", "=", `nhom:${groupId}`).execute();
+    });
+    group.members.delete(targetId);
+    if (owner) group.owner = owner;
+    else this.groups.delete(groupId);
+    for (const id of [targetId, ...group.members]) this.sendGroups(id);
+  }
+
+  private sendGroups(playerId: string): void {
+    const name = (id: string) => this.world.players.get(id)!.name;
+    this.world.sendTo(playerId, {
+      t: "groups",
+      groups: this.groupsOf(playerId).map((g) => ({ id: g.id, name: g.name, owner: g.owner, members: [...g.members].map((id) => ({ id, name: name(id) })) })),
+      blocked: [...(this.blocks.get(playerId) ?? [])].map((id) => ({ id, name: name(id) })),
+    });
+  }
+
+  // ---------------------------------------------------------------- Chặn và báo cáo
+
+  private blockedBy(playerId: string): Set<string> {
+    let set = this.blocks.get(playerId);
+    if (!set) this.blocks.set(playerId, (set = new Set()));
+    return set;
+  }
+
+  private async block(player: Player, targetId: string, on: boolean): Promise<void> {
+    if (targetId === player.id || !this.world.players.has(targetId)) throw new CommandError("Không chặn được người này.");
+    const { db } = this.world;
+    if (on) await db.insertInto("chat_blocks").values({ player_id: player.id, blocked_id: targetId }).onConflict((oc) => oc.doNothing()).execute();
+    else await db.deleteFrom("chat_blocks").where("player_id", "=", player.id).where("blocked_id", "=", targetId).execute();
+    if (on) this.blockedBy(player.id).add(targetId);
+    else this.blockedBy(player.id).delete(targetId);
+    this.sendGroups(player.id);
+  }
+
+  private async report(player: Player, lineId: string): Promise<void> {
+    const { db } = this.world;
+    const line = await db.selectFrom("chat_lines").selectAll().where("id", "=", lineId).executeTakeFirst();
+    if (!line || !this.canRead(player, line.scope)) throw new CommandError("Dòng này không còn nữa.");
+    await db.insertInto("chat_reports").values({ line_id: lineId, reporter_id: player.id, player_id: line.player_id, text: line.text })
+      .onConflict((oc) => oc.doNothing()).execute();
+  }
+}

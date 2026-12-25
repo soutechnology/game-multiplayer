@@ -5,7 +5,7 @@ import {
   recruitLimit, soldiersTotal, statsOf, studyPrice, trainPrice, upgradeNeeds, upgradePrice, wardCapacity,
   type Barracks, type Branch, type Building, type CampState, type Need, type Origin, type Study, type Tier, type Troops,
 } from "@game/shared";
-import { Cost, FactionContext, Sheet, Slider, StatRow, missing, num, type Run } from "./common.tsx";
+import { BoostContext, Cost, FactionContext, Lack, Sheet, Slider, StatRow, num, type Run } from "./common.tsx";
 import { JobLine } from "./JobLine.tsx";
 
 interface Props { building: Building; camp: CampState; origin: Origin; now: number; pace: number; run: Run; onOpen: (building: Building) => void; onPlace: (building: Building) => void; onClose: () => void }
@@ -66,7 +66,7 @@ function NewBuilding({ building, camp, origin, now, pace, run, onOpen, onPlace, 
   const job = buildJobs(camp).find((j) => j.kind === "build" && j.building === building);
   const price = upgradePrice(camp, building, origin);
   const [need] = upgradeNeeds(camp, building);
-  const lack = freeBuilders(camp) <= 0 ? "Cả hai đội xây đều đang bận" : missing(camp, price.cost);
+  const busy = freeBuilders(camp) <= 0;
   return (
     <Sheet title={name} icon={<img className="sheet-icon" src={`/svg/ct_${building}.svg`} alt="" />} onClose={onClose}>
       <p className="muted">{use}</p>
@@ -81,8 +81,8 @@ function NewBuilding({ building, camp, origin, now, pace, run, onOpen, onPlace, 
             </>
           ) : (
             <>
-              {lack && <p className="warn">{lack}.</p>}
-              <button className="primary" disabled={lack !== null} onClick={() => onPlace(building)}>Chọn chỗ dựng</button>
+              {busy ? <p className="warn">Cả hai đội xây đều đang bận.</p> : <Lack camp={camp} cost={price.cost} />}
+              <button className="primary" disabled={busy || !canPay(camp, price.cost)} onClick={() => onPlace(building)}>Chọn chỗ dựng</button>
             </>
           )}
         </div>
@@ -126,7 +126,6 @@ function Upgrade({ building, camp, origin, now, pace, run, onOpen }: Props) {
   const [need] = upgradeNeeds(camp, building);
   const next = benefits(building, level + 1);
   const opens = unlocks(building, level + 1);
-  const lack = missing(camp, price.cost);
   const busy = freeBuilders(camp) <= 0;
   return (
     <div className="block">
@@ -143,8 +142,8 @@ function Upgrade({ building, camp, origin, now, pace, run, onOpen }: Props) {
         </>
       ) : (
         <>
-          {(busy || lack) && <p className="warn">{busy ? "Cả hai đội xây đều đang bận." : `${lack}.`}</p>}
-          <button className="primary" disabled={busy || lack !== null} onClick={() => run({ t: "upgrade", building })}>Nâng cấp</button>
+          {busy ? <p className="warn">Cả hai đội xây đều đang bận.</p> : <Lack camp={camp} cost={price.cost} />}
+          <button className="primary" disabled={busy || !canPay(camp, price.cost)} onClick={() => run({ t: "upgrade", building })}>Nâng cấp</button>
         </>
       )}
     </div>
@@ -152,6 +151,7 @@ function Upgrade({ building, camp, origin, now, pace, run, onOpen }: Props) {
 }
 
 function Training({ barracks, camp, now, pace, run }: Props & { barracks: Barracks }) {
+  const faster = 1 + useContext(BoostContext)("luyen_binh");
   const options = branchesOf(barracks);
   const [branch, setBranch] = useState<Branch>(options[0]!.branch);
   const [tier, setTier] = useState<Tier>(camp.tier);
@@ -186,12 +186,13 @@ function Training({ barracks, camp, now, pace, run }: Props & { barracks: Barrac
       {jobs.length >= TRAINING.queue ? <p className="warn">Đã có một mẻ đang luyện và một mẻ chờ.</p> : (
         <>
           <Slider value={count} max={max} onChange={setCount} label="Số lính muốn luyện" />
-          <Cost cost={price.cost} camp={camp} seconds={price.seconds / pace} />
+          <Cost cost={price.cost} camp={camp} seconds={price.seconds / pace / faster} />
           <p className="muted">
             {recruitLimit(camp) === 0
               ? "Lính đã bằng số dân. Hãy nâng Lều Thủ Lĩnh để có thêm dân."
               : `Lấy ${count} người từ dân, còn ${num(camp.people - inTraining(camp) - count)} dân. Ăn thêm ${num(count * PEOPLE.soldierEatsPerDay)} thức ăn mỗi ngày.`}
           </p>
+          <Lack camp={camp} cost={one} />
           <button className="primary" disabled={count < 1} onClick={() => run({ t: "train", barracks, branch, tier, count })}>
             {max < 1 ? "Chưa đủ tài nguyên" : `Luyện ${count} lính`}
           </button>
@@ -222,6 +223,7 @@ function Ward({ camp, origin, now, pace, run }: Props) {
         <>
           <p>{listTroops(camp.wounded)} đang chờ chữa.</p>
           <Cost cost={price.cost} camp={camp} seconds={price.seconds / pace} />
+          <Lack camp={camp} cost={price.cost} />
           <button className="primary" disabled={Boolean(job) || !canPay(camp, price.cost)} onClick={() => run({ t: "heal" })}>
             {job ? "Đang chữa nhóm trước" : canPay(camp, price.cost) ? "Chữa hết" : "Chưa đủ tài nguyên"}
           </button>
@@ -232,19 +234,20 @@ function Ward({ camp, origin, now, pace, run }: Props) {
 }
 
 function Academy({ camp, now, pace, run }: Props) {
+  const faster = 1 + useContext(BoostContext)("nghien_cuu");
   const job = camp.jobs.find((j) => j.kind === "study");
   const row = (study: Study, heading: string) => {
     const price = studyPrice(camp, study);
     if (!price) return <div className="study"><h3>{heading}</h3><p className="muted">Đã học hết.</p></div>;
     const need = camp.buildings.hoc_vien.level < price.academy ? `Cần Vòng Kể Chuyện cấp ${price.academy}.`
-      : camp.buildings.nha_chinh.level < price.main ? `Cần Lều Thủ Lĩnh cấp ${price.main}.` : missing(camp, price.cost);
+      : camp.buildings.nha_chinh.level < price.main ? `Cần Lều Thủ Lĩnh cấp ${price.main}.` : null;
     return (
       <div className="study">
         <h3>{heading}</h3>
         <p>{price.name}</p>
-        <Cost cost={price.cost} camp={camp} seconds={price.seconds / pace} />
-        {need && <p className="warn">{need}</p>}
-        <button className="primary" disabled={Boolean(need) || Boolean(job)} onClick={() => run({ t: "study", study })}>{job ? "Đang học thứ khác" : "Học"}</button>
+        <Cost cost={price.cost} camp={camp} seconds={price.seconds / pace / faster} />
+        {need ? <p className="warn">{need}</p> : <Lack camp={camp} cost={price.cost} />}
+        <button className="primary" disabled={Boolean(need) || !canPay(camp, price.cost) || Boolean(job)} onClick={() => run({ t: "study", study })}>{job ? "Đang học thứ khác" : "Học"}</button>
       </div>
     );
   };
