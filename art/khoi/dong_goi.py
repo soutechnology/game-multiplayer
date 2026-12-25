@@ -4,6 +4,7 @@ import sys, json, math, os
 import numpy as np
 from PIL import Image, ImageChops
 from danh_sach import TAT_CA
+from xep import xep, be_rong
 from xuat_quan import CAO_DO, HUONG, DONG_TAC
 def neo(L): return .5 + L.tam * math.cos(math.radians(CAO_DO)) / L.khung  # gốc toạ độ của nhân vật chiếu lên ô
 def lam_bong(a):
@@ -13,14 +14,6 @@ def lam_bong(a):
 def lop_mau(a, m):
     """Lớp nhuộm: phần hình nằm trong mặt nạ m; chỗ trong suốt đưa về 0 cho tệp nhẹ."""
     b = a.copy(); b.putalpha(ImageChops.multiply(m.convert('L'), a.getchannel('A'))); v = np.asarray(b).copy(); v[v[..., 3] == 0] = 0; return Image.fromarray(v)
-def xep(cd, W):
-    """Xếp các hình đã cắt viền theo tầng, đệm 2px. Trả về vị trí và chiều cao."""
-    vt, x, y, t = {}, 1, 1, 0
-    for k in sorted(cd, key=lambda k: -cd[k][1]):
-        w, h = cd[k]
-        if x + w + 1 > W: x = 1; y += t + 2; t = 0
-        vt[k] = (x, y); x += w + 2; t = max(t, h)
-    return vt, y + t + 1
 def goi(vao, ra, ma, phong=1., toi_da=2048):
     L = TAT_CA[ma]; o = round(L.o * phong); os.makedirs(ra, exist_ok=True); ten = [f'{ma}_{d}_{h}_{i:02d}' for d, n in DONG_TAC.items() for h in HUONG for i in range(n)]; lop = {'': {}, '_mau': {}}
     for t in ten:
@@ -29,7 +22,7 @@ def goi(vao, ra, ma, phong=1., toi_da=2048):
     for hau, hinh in lop.items():
         if not hinh: continue
         khung = {t: i.getchannel('A').point(lambda v: 255 * (v > 3)).getbbox() or (0, 0, 1, 1) for t, i in hinh.items()}; cd = {t: (b[2] - b[0], b[3] - b[1]) for t, b in khung.items()}
-        W = min((w for w in range(512, toi_da + 1, 64)), key=lambda w: (xep(cd, w)[1] > toi_da, max(w, xep(cd, w)[1]))); vt, H = xep(cd, W)
+        W = be_rong(cd, toi_da); vt, H = xep(cd, W)
         if H > toi_da: raise SystemExit(f'{ma}{hau}: tấm quá {toi_da}px')
         A = Image.new('RGBA', (W, H)); f = {}
         for t, i in hinh.items():
