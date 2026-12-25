@@ -1,4 +1,5 @@
 import { Application, Assets, Container, Sprite, type Spritesheet, type Texture } from "pixi.js";
+import { reducedMotion } from "./motion.ts";
 
 export const EFFECTS = ["trieu", "chem", "hoi_phuc", "nang_cap"] as const;
 export type Effect = (typeof EFFECTS)[number];
@@ -10,8 +11,6 @@ const STILL_FRAME = 6;
 const STILL_MS = 700;
 /** Nhiều hơn chừng này thì bỏ bớt cái cũ nhất, để trận đông không kéo tụt tốc độ khung hình. */
 const MAX_ACTIVE = 16;
-
-export const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 let sheets: Promise<Record<Effect, Texture[]>> | null = null;
 /** Bốn tấm hình chỉ tải một lần, bản đồ và trại dùng chung. */

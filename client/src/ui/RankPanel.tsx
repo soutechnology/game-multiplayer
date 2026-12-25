@@ -29,7 +29,7 @@ export function RankPanel({ ranks, onAsk, onClose }: {
         </select>
       </label>
       {!shown ? <p className="muted">Đang tải…</p> : (
-        <>
+        <div key={`${board}:${faction}`} className="tab-page">
           <div className="mine">{mine ? <Row row={mine} board={board} mine /> : <p className="muted">{board === "lien_minh" ? "Liên minh của bạn không có trong bảng này." : "Bạn thuộc phe khác nên không có trong bảng này."}</p>}</div>
           {shown.rows.length === 0 && <p className="muted">Chưa có {board === "nguoi" ? "ai" : "liên minh nào"} trong bảng này.</p>}
           <ol className="ranks">{shown.rows.map((r) => <li key={r.id}><Row row={r} board={board} mine={r.id === mine?.id} /></li>)}</ol>
@@ -37,7 +37,7 @@ export function RankPanel({ ranks, onAsk, onClose }: {
             {shown.total > shown.rows.length && `Hiện ${shown.rows.length} trên ${num(shown.total)}. `}
             {board === "nguoi" ? "Lực chiến tính từ lính, nhà và nghiên cứu." : `Cộng lực chiến của ${RANKS.allyTop} người cao nhất trong liên minh.`}{shown.rows.some((r) => r.gifted) && ` Dấu quà: ${board === "nguoi" ? "người này" : "có thành viên"} từng được ban quản trị tặng quà.`}
           </p>
-        </>
+        </div>
       )}
     </Sheet>
   );

@@ -16,6 +16,8 @@ from thay_hinh import GOC, May, khung_bao
 
 NGUON, ASSETS = GOC / 'art/trieu_blender', GOC / 'assets'
 HIEU_UNG = ['trieu', 'chem', 'hoi_phuc', 'nang_cap']
+# Hai hình này bị đặt tên ngược trong bộ nguồn: tấm bản đồ mang tên lien_minh, còn khiên và giáo mang tên ban_do.
+DOI_TEN = {'icon_ban_do': 'icon_lien_minh', 'icon_lien_minh': 'icon_ban_do'}
 COT, HANG, O, FPS = 4, 3, 192, 12
 
 
@@ -31,7 +33,7 @@ def bieu_tuong():
         for p in sorted((NGUON / 'out').glob('icon_*.png')):
             # Hình gốc chừa lề rộng cho bóng đổ, cắt sát để biểu tượng nhỏ vẫn đọc được.
             im = Image.open(p).convert('RGBA')
-            im.crop(khung_bao(im)).save(vao / 'hinh' / p.name)
+            im.crop(khung_bao(im)).save(vao / 'hinh' / f'{DOI_TEN.get(p.stem, p.stem)}.png')
         if not May(vao, ASSETS, thay=True, tam=False).chay():
             raise SystemExit('Có biểu tượng không đạt, xem lỗi ở trên.')
 

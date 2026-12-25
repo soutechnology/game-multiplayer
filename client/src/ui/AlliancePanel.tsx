@@ -103,7 +103,7 @@ function Inside(props: Props & { ally: AllyState }) {
           </button>
         ))}
       </div>
-      <Page {...props} />
+      <div key={tab} className="tab-page"><Page {...props} /></div>
     </>
   );
 }

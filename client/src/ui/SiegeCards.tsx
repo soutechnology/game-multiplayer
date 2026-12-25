@@ -3,7 +3,7 @@ import {
   type AllyState, type CampState, type OtherEntity, type PlayerInfo, type SiegeView,
 } from "@game/shared";
 import { Confirm } from "./AlliancePanel.tsx";
-import { Progress, duration, num, type Run } from "./common.tsx";
+import { Icon, Progress, duration, num, type Run } from "./common.tsx";
 
 const clock = new Intl.DateTimeFormat("vi-VN", { weekday: "long", hour: "2-digit", minute: "2-digit" });
 const left = (until: number, now: number) => duration((until - now) / 1000);
@@ -48,7 +48,7 @@ export function SiegePanel({ siege, ally, now, run, armies, onSend, onMove }: {
             <li key={name} className={face.left <= 0 ? "broken" : face.until ? "hot" : ""}>
               <div className="face">
                 <div><p><strong>{name}</strong> <small>{state}</small></p><Progress share={face.left <= 0 ? 0 : wall} /><small>Phá: {num(face.attackers)} đạo · Giữ: {num(face.defenders)} đạo</small></div>
-                {face.left > 0 && broken < SIEGE.facesToBreak && <button className="primary" onClick={() => onSend(i)}>{keep ? "Đưa quân giữ" : "Đưa quân đánh"}</button>}
+                {face.left > 0 && broken < SIEGE.facesToBreak && <button className="primary" onClick={() => onSend(i)}><Icon name={keep ? "phong_thu" : "tan_cong"} />{keep ? "Đưa quân giữ" : "Đưa quân đánh"}</button>}
               </div>
               {face.left > 0 && broken < SIEGE.facesToBreak && armies.length > 0 && <div className="row">{armies.map((a) => <button key={a.id} onClick={() => onMove(a.id, i)}>Điều {a.name.toLowerCase()}</button>)}</div>}
             </li>
@@ -72,7 +72,7 @@ export function LeaveButton({ siege, now, pace, run }: { siege: SiegeView; now: 
   if (siege.stage !== "declared" || siege.leaveUntil <= now) return null;
   return (
     <>
-      <Confirm text="Bỏ chỗ này, dời về vùng nhà" onYes={() => run({ t: "siegeLeave" })} />
+      <Confirm text={<><Icon name="dau_hang" />Bỏ chỗ này, dời về vùng nhà</>} onYes={() => run({ t: "siegeLeave" })} />
       <p className="muted">Còn {left(siege.leaveUntil, now)} để rút. Trại giữ nguyên mọi thứ, sau {duration((SIEGE.exileHours * 3600) / pace)} mới quay lại vùng giữa được.</p>
     </>
   );

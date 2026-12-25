@@ -5,7 +5,7 @@ import {
 } from "@game/shared";
 import type { GameClient } from "../net.ts";
 import { AllyTag, BagForm, Confirm, FLAG_STATE, flagPrice, newsText } from "./AlliancePanel.tsx";
-import { duration, num, type Run } from "./common.tsx";
+import { CloseButton, duration, num, type Run } from "./common.tsx";
 
 /** Báo động còn hiệu lực: quân địch chưa tới, hoặc cờ còn đang cháy. */
 export function activeAlarms(news: readonly AllyNews[], flags: ReadonlyMap<string, FlagView>, now: number): (AllyNews & { kind: "alarm" | "burning" })[] {
@@ -25,7 +25,7 @@ export function AlarmBanner({ alarms, now, onShow, onHide }: { alarms: ReturnTyp
     <div className="alarm" role="alert">
       <span>{newsText(alarm)} <b>Còn {duration(((alarm.kind === "alarm" ? alarm.arriveAt : alarm.until) - now) / 1000)}.</b>{alarms.length > 1 && ` Và ${alarms.length - 1} báo động khác.`}</span>
       <button onClick={() => onShow(alarm.x, alarm.y)}>Tới xem</button>
-      <button className="close" onClick={() => onHide(alarm.id)} aria-label="Ẩn báo động">✕</button>
+      <CloseButton onClick={() => onHide(alarm.id)} label="Ẩn báo động" />
     </div>
   );
 }
