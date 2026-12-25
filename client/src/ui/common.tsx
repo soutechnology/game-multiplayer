@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import { RESOURCES, RESOURCE_NAME, type AllyLine, type Bag, type CampState, type Faction, type Resource, type CombatStats, type LearnRules } from "@game/shared";
+import { BUILDING, RESOURCES, RESOURCE_NAME, marksOf, type AllyLine, type Bag, type Building, type CampState, type Faction, type Resource, type CombatStats, type LearnRules } from "@game/shared";
 import { reducedMotion } from "../fx/motion.ts";
 import type { GameClient, Order } from "../net.ts";
 
@@ -45,9 +45,18 @@ export function useNow(client: GameClient, every = 1_000): number {
   return now;
 }
 
+/** Biểu tượng đã có bản khối mới, xem assets/bieu_tuong. */
+const DRAWN = new Set(__ICONS__);
+export const iconSrc = (name: string) => (DRAWN.has(name) ? `/bieu_tuong/${name}.webp` : `/svg/icon_${name}.svg`);
 export const Icon = ({ name, size = 22 }: { name: string; size?: number }) => (
-  <img className="icon" src={`/svg/icon_${name}.svg`} alt="" width={size} height={size} />
+  <img className="icon" src={iconSrc(name)} alt="" width={size} height={size} draggable={false} />
 );
+
+/** Cỡ hình của một ngôi nhà trong trại. Lều chính đổi dáng theo Bậc Trại, nhà khác theo cỡ. */
+export function buildingLook(camp: CampState, id: Building): 1 | 2 | 3 {
+  if (id === "nha_chinh") return marksOf(camp) >= 18 ? 3 : marksOf(camp) >= 9 ? 2 : 1;
+  return BUILDING[id].single ? 1 : Math.max(1, Math.min(3, camp.buildings[id].level)) as 1 | 2 | 3;
+}
 
 export const CloseButton = ({ onClick, label = "Đóng" }: { onClick: () => void; label?: string }) => (
   <button className="close" onClick={onClick} aria-label={label}><Icon name="dong" /></button>

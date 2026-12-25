@@ -1,19 +1,22 @@
 import { useSyncExternalStore } from "react";
 import { audio } from "../fx/audio.ts";
-import { Sheet } from "./common.tsx";
+import { Icon, Sheet } from "./common.tsx";
 
-export function SettingsPanel({ onLeave, onClose }: { onLeave: () => void; onClose: () => void }) {
-  const { on, volume } = useSyncExternalStore(audio.subscribe, audio.getSettings);
+export function SettingsPanel({ devices, onLeave, onClose }: { devices: number; onLeave: () => void; onClose: () => void }) {
+  const { on, volume, music } = useSyncExternalStore(audio.subscribe, audio.getSettings);
   const percent = Math.round(volume * 100);
   return (
-    <Sheet title="Cài đặt" icon={<img className="sheet-icon" src="/svg/icon_cai_dat.svg" alt="" />} onClose={onClose}>
+    <Sheet title="Cài đặt" icon={<Icon name="cai_dat" size={52} />} onClose={onClose}>
       <div className="block">
         <h3>Âm thanh</h3>
         <label className="switch">
           <span>Bật âm thanh</span>
           <input type="checkbox" role="switch" checked={on} onChange={(e) => { audio.set({ on: e.target.checked }); audio.play("nut"); }} />
         </label>
-        <label className="field">Âm lượng {percent}%
+        <label className="field">Nhạc nền {Math.round(music * 100)}%
+          <input type="range" min={0} max={100} value={Math.round(music * 100)} disabled={!on} onChange={(e) => audio.set({ music: Number(e.target.value) / 100 })} />
+        </label>
+        <label className="field">Tiếng động {percent}%
           <input
             type="range" min={0} max={100} value={percent} disabled={!on}
             onChange={(e) => audio.set({ volume: Number(e.target.value) / 100 })} onPointerUp={() => audio.play("nhan_do")} onKeyUp={() => audio.play("nhan_do")}
@@ -28,6 +31,7 @@ export function SettingsPanel({ onLeave, onClose }: { onLeave: () => void; onClo
       <div className="block">
         <h3>Tài khoản</h3>
         <button onClick={onLeave}>Đăng xuất</button>
+        <p className="muted">{devices > 1 ? `Đang mở trên ${devices} thiết bị. ` : ""}Triều Rút bản {__VERSION__}</p>
       </div>
     </Sheet>
   );

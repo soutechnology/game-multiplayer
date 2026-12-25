@@ -1,0 +1,71 @@
+# Bộ dùng chung: đêm lửa trại, chiến binh vạm vỡ
+
+Đọc trang này trước khi vẽ. Mọi hình dựng bằng Blender (gói `bpy`), nặn trong `art/khoi`.
+
+## Phong cách đã chốt
+- **Cảnh:** đêm lửa trại. Trăng lạnh từ sau bên phải, lửa ấm từ trước bên trái, bóng đổ dài về bên trái.
+- **Nhân vật:** kiểu 2, vạm vỡ phóng đại. Vai, tay, vũ khí to quá cỡ, chân ngắn, mặt nạ sọ thú, mắt cháy vàng, nanh, sừng, lông thú dày.
+- Mẫu gốc tướng: `python tuong_dem.py dam ra.jpg 900 1192 24` (khoảng 2 phút; thêm biến `THO=2` để ra nháp).
+- Thời đồ đá: chỉ đá, gỗ, xương, da, vỏ sò, lá. Không kim loại, bánh xe, thuỷ tinh, quốc kỳ, biểu tượng tôn giáo, chữ thập y tế. Không dùng hình tải về.
+- Không đổi luật chơi, mã quân, tên khung hình hay tên tệp mà game đang đọc.
+
+## Cài đặt
+    python3.13 -m venv /opt/bl && /opt/bl/bin/pip install bpy==5.3.1 numpy scipy scikit-image pillow OpenEXR
+Chạy các lệnh dưới đây trong `art/khoi` bằng `/opt/bl/bin/python`. Không cần card đồ hoạ. Chụp nháp ít mẫu trước, ưng rồi mới chụp thật.
+
+## Màu
+| Dùng cho | Mã |
+|---|---|
+| Da người | `#b9774f`, khuất `#94573a` |
+| Da thú | `#7d5236`, sẫm `#4b2f22` |
+| Lông | `#5d3e2a` `#8a6241` `#3b261b` |
+| Sọ, nanh, sừng | `#d8c49a` |
+| Khe tối, tóc | `#241712` |
+| Mắt cháy | người `#ffb52e`, thú `#ff8a24`, chất liệu `mat_lua` |
+| Phe | Lam Ước `3fa065`, Thạch Trấn `7d5fc7`, Hải Đăng `2b8fd0`, Kỷ Nguyên `dd4668`, Sa Lũ `e0a01f` |
+
+Chỗ nhuộm màu phe tô bằng màu `'phe'`: máy xuất riêng `<tên>_mau.png`, game tự nhuộm. Đừng tô sẵn màu phe vào quân.
+
+## Tệp chung
+| Tệp | Việc |
+|---|---|
+| `hinh_khoi.py` | khối nặn (`cau`, `ong`, `hop`, `gop`, `khoet`, `gon`, `duc`) |
+| `canh.py` | chất liệu `LOAI`, máy quay `may`, đèn đêm `dem()`, hứng bóng `san`, xuất hai lớp `xuat_hai_lop` |
+| `nguoi_dam.py` | thân chiến binh có khớp, sừng `bo cuu gac nga mao trum`, `cong_ong` nặn ngà vuốt |
+| `binh_chung.py`, `quan_vung.py`, `thuyen.py` | từng loại quân và động tác |
+| `tuong_dem.py` | mẫu tướng: lông thật, mặt nạ, áo choàng, rìu, nền đêm |
+| `cong_trinh_dem.py`, `xuat_dem.py` | công trình và cảnh vật ban đêm, chụp ba lớp |
+| `goi_dem.py` | gói nhà, cảnh trại, cảnh bản đồ vào `assets` |
+| `xem_thu.py` | ghép hình nháp lên nền đất đêm để soi |
+
+## Góc máy và cỡ hình
+- Trong cảnh: máy thẳng góc, cao 38 độ. Vật trên đất xoay -12 độ.
+- Quân: cỡ ô `o` và bề rộng `khung` khai trong từng lớp. Khoảng 60 điểm ảnh một đơn vị. 5 hướng `n dn d db b`, động tác `dung` 4 khung, `di` 8, `danh` 8, `guc` 6.
+- Công trình: khoảng 117 điểm ảnh một đơn vị.
+- Ảnh tướng 512x512. Biểu tượng 120x120, nền trong.
+
+## Tên tệp
+- Quân: `<mã>_<động tác>_<hướng>_<số>.png` và `_mau.png`, gói thành `assets/quan_khoi/<mã>@2x`, `<mã>_mau@2x`.
+- Cảnh vật và nhà: `<mã>.png`, `_mau.png`, `_den.png` (riêng ánh lửa, game cộng thêm và cho bập bùng), `.json` (điểm neo, chỗ có `lua khoi sang co`).
+- Biểu tượng `assets/bieu_tuong/<mã>.webp`, tướng `assets/tuong/<mã>.webp`, hình quân trong cửa sổ `assets/hinh/<mã>_<phe>.webp`.
+
+## Lệnh
+    python xuat_quan.py sao_vot /tmp/q dn 1 dung_0,danh_3      # nháp một quân
+    python xuat_quan.py sao_vot /tmp/q n,dn,d,db,b              # chụp thật
+    python dong_goi.py /tmp/q ../../assets/quan_khoi sao_vot   # gói vào game
+    MAU=12 python xuat_dem.py /tmp/c nui_da nha_chinh:2         # cảnh vật, nhà
+    python goi_dem.py ban_do /tmp/c ../../assets /tmp/nha       # gói cảnh bản đồ
+    python bieu_tuong.py /tmp/i luong go                        # biểu tượng
+    python xem_thu.py /tmp/xem.png 360 '/tmp/q/*'
+
+## Chia việc và cách giao
+| Phần | Tệp được sửa |
+|---|---|
+| Tướng | `tuong_dem.py`, tệp tướng mới, `assets/tuong` |
+| Lính, thuyền | `nguoi_dam.py`, `binh_chung.py` (lớp quân), `quan_vung.py`, `thuyen.py`, `assets/quan_khoi`, `assets/hinh` |
+| Quái vật | hàm `thu_gio`, `cua_dat` và lớp `ThuGio CuaDat OcBun QuanReu` |
+| Vật phẩm, biểu tượng | `bieu_tuong.py`, `do_vat.py` (chỉ thêm), `assets/bieu_tuong` |
+| Bản đồ đêm | `canh_ban_do.py`, `canh_vat.py` (cảnh bản đồ), `ground.ts`, `decor.ts`, `MapView.ts`, `assets/canh/ban_do*` |
+| Trại, giao diện, trận đánh, ghép chung | phần còn lại |
+
+Tách nhánh từ `claude/project-thread-eu46qw`, đẩy lên nhánh riêng của mình, không mở bản cập nhật riêng: nhánh gốc sẽ ghép tất cả thành một bản. `canh.py`, `hinh_khoi.py` chỉ thêm, không đổi cái đang có.

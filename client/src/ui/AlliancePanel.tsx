@@ -39,7 +39,7 @@ interface Props {
 export function AlliancePanel(props: Props) {
   const { ally, onClose } = props;
   return (
-    <Sheet title={ally ? ally.name : "Liên minh"} icon={ally ? <AllyTag ally={ally} /> : <img className="sheet-icon" src="/svg/icon_lien_minh.svg" alt="" />} onClose={onClose} wide>
+    <Sheet title={ally ? ally.name : "Liên minh"} icon={ally ? <AllyTag ally={ally} /> : <Icon name="lien_minh" size={52} />} onClose={onClose} wide>
       {ally ? <Inside {...props} ally={ally} /> : <Outside {...props} />}
     </Sheet>
   );

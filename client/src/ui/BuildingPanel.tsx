@@ -34,7 +34,7 @@ export function BuildingPanel(props: Props) {
   const { level } = camp.buildings[building];
   if (level === 0) return <NewBuilding {...props} />;
   return (
-    <Sheet title={building === "nha_chinh" ? `${info.name} · Bậc Trại ${marksOf(camp)}` : info.single ? info.name : `${info.name} · cỡ ${SIZE_NAME[level as 1]}`} icon={<img className="sheet-icon" src={`/svg/ct_${building}.svg`} alt="" />} onClose={onClose}>
+    <Sheet title={building === "nha_chinh" ? `${info.name} · Bậc Trại ${marksOf(camp)}` : info.single ? info.name : `${info.name} · cỡ ${SIZE_NAME[level as 1]}`} icon={<img className="sheet-icon" src={`/cong_trinh/icon_${building}.webp`} alt="" />} onClose={onClose}>
       <p className="muted">{info.use}</p>
       {isBarracks(building) && <Training camp={camp} now={now} pace={props.pace} run={run} barracks={building} />}
       {building === "benh_xa" && <Ward {...props} />}
@@ -55,7 +55,7 @@ function NewBuilding({ building, camp, origin, now, pace, run, onOpen, onPlace, 
   const blocked = upgradeBlocked(camp, building);
   const busy = freeBuilders(camp) <= 0;
   return (
-    <Sheet title={name} icon={<img className="sheet-icon" src={`/svg/ct_${building}.svg`} alt="" />} onClose={onClose}>
+    <Sheet title={name} icon={<img className="sheet-icon" src={`/cong_trinh/icon_${building}.webp`} alt="" />} onClose={onClose}>
       <p className="muted">{use}</p>
       {job ? <JobLine job={job} title="Đang dựng" camp={camp} now={now} run={run} /> : (
         <div className="block">
@@ -83,14 +83,14 @@ export function BuildMenu({ camp, onOpen, onPlace, onClose }: Pick<Props, "camp"
   const waiting = BUILDINGS.filter((b) => !isStanding(camp, b)).sort((a, b) => Number(upgradeBlocked(camp, a) !== null) - Number(upgradeBlocked(camp, b) !== null));
   const ready = freeBuilders(camp) > 0 && canPay(camp, NEW_BUILDING.cost);
   return (
-    <Sheet title="Dựng nhà" icon={<img className="sheet-icon" src="/svg/icon_xay_dung.svg" alt="" />} onClose={onClose} wide>
+    <Sheet title="Dựng nhà" icon={<Icon name="xay_dung" size={52} />} onClose={onClose} wide>
       {waiting.length > 0 && <Cost cost={NEW_BUILDING.cost} camp={camp} />}
       {freeBuilders(camp) <= 0 && <p className="warn">Cả hai đội xây đều đang bận.</p>}
       {waiting.map((b) => {
         const need = upgradeBlocked(camp, b);
         return (
           <article key={b} className={`plan ${need ? "locked" : ""}`}>
-            <span className="plan-pic"><img src={`/svg/ct_${b}.svg`} alt="" />{need && <Icon name="khoa" size={24} />}</span>
+            <span className="plan-pic"><img src={`/cong_trinh/icon_${b}.webp`} alt="" />{need && <Icon name="khoa" size={24} />}</span>
             <div><strong>{BUILDING[b].name}</strong><p className="muted">{BUILDING[b].use}</p>{need && <p className="warn">{need}</p>}</div>
             {need ? <button onClick={() => onOpen("nha_chinh")}>Xem</button> : <button className="primary" disabled={!ready} onClick={() => onPlace(b)}>Dựng</button>}
           </article>
@@ -216,7 +216,7 @@ export function Training({ barracks, camp, now, pace, run }: Pick<Props, "camp" 
 export function BranchIcon({ branch }: { branch: Troop }) {
   return (
     <span className="branch">
-      <img src={`/svg/${branch}_${useContext(FactionContext)}.svg`} alt="" height={44} />
+      <img src={`/hinh/${branch}_${useContext(FactionContext)}.webp`} alt="" height={44} />
       {!isShip(branch) && <Icon name={`vai_${BRANCH[branch].role}`} size={22} />}
     </span>
   );
