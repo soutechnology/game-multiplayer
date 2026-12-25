@@ -21,7 +21,7 @@
    "mua_manh": "dong",
    "mua_yeu": "ha",
    "chiu_lanh": "chiu",
-   "chiu_nong": "so",
+   "chiu_nong": "so", "chiu_am": "thuong",
    "tan_cong": 19,
    "toc_do_danh": 0.9,
    "giap": 10,
@@ -48,7 +48,7 @@
    "mua_manh": "thu",
    "mua_yeu": "ha",
    "chiu_lanh": "thuong",
-   "chiu_nong": "so",
+   "chiu_nong": "so", "chiu_am": "chiu",
    "tan_cong": 20,
    "toc_do_danh": 1.1,
    "giap": 7,
@@ -75,7 +75,7 @@
    "mua_manh": "xuan",
    "mua_yeu": "dong",
    "chiu_lanh": "so",
-   "chiu_nong": "thuong",
+   "chiu_nong": "thuong", "chiu_am": "chiu",
    "tan_cong": 21,
    "toc_do_danh": 1.2,
    "giap": 6,
@@ -102,7 +102,7 @@
    "mua_manh": "ha",
    "mua_yeu": "dong",
    "chiu_lanh": "so",
-   "chiu_nong": "chiu",
+   "chiu_nong": "chiu", "chiu_am": "thuong",
    "tan_cong": 35,
    "toc_do_danh": 0.8,
    "giap": 5,
@@ -129,7 +129,7 @@
    "mua_manh": "xuan",
    "mua_yeu": "thu",
    "chiu_lanh": "thuong",
-   "chiu_nong": "thuong",
+   "chiu_nong": "thuong", "chiu_am": "so",
    "tan_cong": 25,
    "toc_do_danh": 1.5,
    "giap": 2,
@@ -156,7 +156,7 @@
    "mua_manh": "thu",
    "mua_yeu": "ha",
    "chiu_lanh": "thuong",
-   "chiu_nong": "so",
+   "chiu_nong": "so", "chiu_am": "chiu",
    "tan_cong": 36,
    "toc_do_danh": 0.8,
    "giap": 1,
@@ -183,7 +183,7 @@
    "mua_manh": "dong",
    "mua_yeu": "xuan",
    "chiu_lanh": "chiu",
-   "chiu_nong": "thuong",
+   "chiu_nong": "thuong", "chiu_am": "thuong",
    "tan_cong": 59,
    "toc_do_danh": 0.5,
    "giap": 0,
@@ -210,7 +210,7 @@
    "mua_manh": "ha",
    "mua_yeu": "xuan",
    "chiu_lanh": "thuong",
-   "chiu_nong": "chiu",
+   "chiu_nong": "chiu", "chiu_am": "so",
    "tan_cong": 22,
    "toc_do_danh": 1.4,
    "giap": 5,
@@ -237,7 +237,7 @@
    "mua_manh": "xuan",
    "mua_yeu": "dong",
    "chiu_lanh": "so",
-   "chiu_nong": "thuong",
+   "chiu_nong": "thuong", "chiu_am": "thuong",
    "tan_cong": 32,
    "toc_do_danh": 0.8,
    "giap": 6,
@@ -264,7 +264,7 @@
    "mua_manh": "dong",
    "mua_yeu": "thu",
    "chiu_lanh": "chiu",
-   "chiu_nong": "thuong",
+   "chiu_nong": "thuong", "chiu_am": "so",
    "tan_cong": 26,
    "toc_do_danh": 0.7,
    "giap": 8,
@@ -430,9 +430,9 @@
    "nong": "Nóng",
    "gat": "Nóng gắt",
    "lanh": "Lạnh",
-   "buot": "Buốt (Lạnh cấp 2)"
+   "buot": "Buốt (Lạnh cấp 2)", "am": "Ẩm", "am_dac": "Ẩm đặc"
   },
-  "cong_cho_linh_chiu": {
+  "cong_cho_linh_chiu": {"am": 0.05, "am_dac": 0.05, 
    "nong": 0.05,
    "gat": 0.05,
    "lanh": 0.05,
@@ -480,6 +480,7 @@
     "Phố Chìm": "dam_bun"
    }
   },
+  "vung_mua_3_thu": {"on_hoa": {"Đầm Cổ Thụ": "dam_bun", "Hẻm Búa Rơi": "doi_nui", "Cửa Sông Muối": "ven_nuoc", "Thung Vó Đá": "dong_co", "Ốc Đảo Câm": "cat"}, "am": {"Đồi Sương Lam": "rung", "Mỏ Cổ Đồng": "doi_nui", "Bến Tàu Đắm": "ven_nuoc", "Đồi Cờ Rách": "dong_co", "Lũy Cát Lún": "cat"}, "am_dac": {"Rừng San Hô": "san_ho", "Hồ Gương Sót": "ven_nuoc", "Đồng Vỏ Ốc": "san_ho", "Vực Gió Mặn": "doi_nui", "Phố Chìm": "dam_bun", "Rốn Nước": "ron"}},
   "vung_mua_2_ha": {
    "on_hoa": {
     "Đồi Sương Lam": "rung",
@@ -504,7 +505,7 @@
     "Phố Chìm": "dam_bun"
    }
   },
-  "trang_thai_vung": "theo Kich ban mua 1. Vung nha: mua 2 Nong, mua 4 Lanh. Mua 3 (On hoa, Am) chua chia vung",
+  "trang_thai_vung": "theo Kich ban mua 1. Vung nha: mua 2 Nong, mua 4 Lanh. Mua 3 vung nha Am, thiet ke 25/12, cho choi thu",
   "bac_chiu": "so, thuong, chiu. Muc hai: nong hoac lanh chi hai linh so; gat hoac buot hai linh so nang gap doi va linh thuong nhu linh so o vung nong hoac lanh; linh chiu khong bi hai",
   "do_che_than": {
    "giam_muc_hai": 1,
@@ -512,7 +513,7 @@
    "gia_so_voi_luyen_moi": 0.05,
    "ten": {
     "ha": "Nón Lá",
-    "dong": "Áo Ấm"
+    "thu": "Áo Tơi", "dong": "Áo Ấm"
    }
   },
   "tuan_dau_mua_2_va_4": {

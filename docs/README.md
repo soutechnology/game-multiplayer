@@ -29,6 +29,7 @@ Triều Rút là game chiến thuật nhiều người chơi trên một thế g
 | [Thiên nhiên](thien-nhien.md) | Thế mạnh từng vùng, đàn thú, thiên tai, bệnh, dời trại |
 | [Các mùa sau](cac-mua-sau.md) | Mùa Hạ, Thu, Đông, cải tổ thành, năm thời đại |
 | [Tân thủ](tan-thu.md) | Tạo nhân vật, xây trại từ một túp lều, nhiệm vụ, bảo vệ người mới |
+| [Phát triển trại](phat-trien-trai.md) | ❓ Ba hướng thay cho kiểu lên cấp giống ROK, đang chờ chọn |
 | [Cày cuốc](cay-cuoc.md) | Tài nguyên, giá xây, dân số, tướng, nhiệm vụ, sự kiện, bảng đua |
 | [Binh chủng và chiến tranh](binh-chung-chien-tranh.md) | 21 loại quân, cách tính trận, tướng, vây thành, hiệp định |
 | [Liên minh và chat](lien-minh-chat.md) | Lập liên minh, cờ, viện trợ, nghiên cứu, báo động, chat |

@@ -8,7 +8,7 @@ Ký hiệu: ✅ đã có trong game · 🟡 có một phần · 📝 mới là k
 
 **Đã chốt:** thứ tự Xuân, Hạ, Thu, Đông; mỗi mùa 10 tuần cộng 7 ngày Tuần Giao Mùa; mỗi thời đại bốn mùa; năm thời đại Đồ Đá, Đồ Đồng, Đồ Sắt, Cơ Khí, Hiện Đại; giữ thành và lính sang mùa sau; phải cải tổ thành và chữa hoặc huấn luyện lại lính không hợp khí hậu.
 
-**❓ Chưa quyết:** mùa 3 (mùa Thu) mới có khí hậu Ẩm, ý lối chơi và tên ba quân mùa là Cung Sương, Cưỡi Lặng, Kéo Vụ. Chưa có bảng khí hậu từng vùng, kiểu nhà, thiên tai và mức hại của mùa Thu. Từ mùa 5 trở đi chỉ là hướng.
+Mùa Thu đã có thiết kế chi tiết bên dưới. **❓ Chưa quyết:** từ mùa 5 trở đi chỉ là hướng.
 
 ## Hướng các mùa sau
 
@@ -34,7 +34,7 @@ Một mùa kéo dài 11 tuần, tính cả Tuần Giao Mùa. Vì vậy một th�
 | --- | --- | --- | --- |
 | 1 | Xuân | Ôn hòa cả bản đồ | Theo đàn thú, săn bắt hái lượm |
 | 2 | Hạ | Ôn hòa, Nóng, Nóng gắt | Tranh nguồn nước, thuần thú, chống cháy rừng |
-| 3 | Thu, **chưa quyết** | Ôn hòa, Ẩm | Gom hạt giống, đổi hàng, chống mốc và lũ |
+| 3 | Thu | Ôn hòa, Ẩm, Ẩm đặc | Gom hạt, hun khói, trữ đồ cho mùa Đông, chống mốc và lũ |
 | 4 | Đông | Ôn hòa, Lạnh, Buốt | Trữ đồ ăn, giữ ấm, chuẩn bị sang Đồ Đồng |
 
 Các thời đại sau lặp lại đủ bốn mùa này với nhà, quân và sự kiện mới.
@@ -100,7 +100,7 @@ Mỗi phe có đủ ba loại trong tầm tay: vùng nhà Nóng, biên viễn b�
 
 Áp dụng mỗi khi sang mùa mới hoặc dời sang vùng khác khí hậu:
 
-1. **Giữ cấp, đổi kiểu:** nhà không mất cấp. Người chơi cải tổ từng nhà sang kiểu hợp khí hậu. Mùa Hạ là chòi cao thoáng gió, mái lá dày. Mùa Đông là nhà dài vách đất.
+1. **Giữ cấp, đổi kiểu:** nhà không mất cấp. Người chơi cải tổ từng nhà sang kiểu hợp khí hậu. Mùa Hạ là chòi cao thoáng gió, mái lá dày. Mùa Thu là nhà sàn mái dốc. Mùa Đông là nhà dài vách đất.
 2. **Thứ tự nên làm:** nhà chính, lều thuốc, kho thức ăn, rồi tới nhà lính và bãi khai thác.
 3. **Mức nặng dùng được cho mức nhẹ:** nhà hợp Nóng gắt dùng được ở vùng Nóng và Ôn hòa, nhưng tốn vật liệu hơn. Mùa Đông cũng vậy với nhà hợp Buốt.
 4. **Lính ra ngoài:** lính chưa quen khí hậu sẽ yếu và dễ bệnh. Không chữa thì có thể chết. Cách xử lý là chữa bệnh, mang đồ hợp mùa, đổi loại lính hợp vùng hoặc dời về vùng Ôn hòa.
@@ -131,6 +131,151 @@ Các mùa sau lặp lại đúng lịch này.
 > **Nên chuẩn bị:** đào giếng, trữ lá lợp mái và cây thuốc, nâng lều thuốc, chọn ở lại cải tổ hay dời về vùng Ôn hòa. Lính sợ nóng nên cho học Vách Cói, Sào Sậy hoặc Lao Bầu.
 
 > **Ngày 1 mùa 2:** Mùa Hạ đã tới. Đã cải tổ {x}/{y} nhà. Còn 7 ngày trước khi cái nóng tác dụng đầy đủ.
+
+### Mùa 3: mùa Thu
+
+> 📝 Đã chốt hướng: mùa gom hạt và trữ đồ cho mùa Đông, ẩm, nhiều mưa lũ, kho dễ mốc. Mọi con số là **[Đoán]**.
+
+| Mục | Nội dung |
+| --- | --- |
+| Lối chơi | Quả chín rộ một lần rồi hết. Người chơi gom hạt, hun khói thịt, lợp lại mái và lấp đầy kho trước khi trời lạnh |
+| Mục tiêu tranh chấp | Năm **Kho Hạt Cổ** ở đáy cạn. Phe giữ kho thì đồ trong trại của cả phe mốc chậm đi một nửa |
+| Mặt đất | Đầm bùn và ven nước ngập lại, đi chậm 20%, trừ Lội Bùn và Cưỡi Mai. Sáng sớm có sương, nhìn gần hơn |
+| Sự kiện | Hội Hạt Giống, Đêm Hun Khói, Chợ Đổi Mùa, Lần Theo Tiếng Trong Sương |
+| Thiên tai | Mưa Dầm, Lũ Cuối Mùa, Sương Đặc, Gió Lốc |
+| Bệnh | Sốt Mốc ở trại ăn đồ mốc, Nước Ăn Chân ở quân đứng lâu trong bùn |
+
+> **Mùa Thu đã tới: thời gom hạt.** Quả chín khắp rừng, sương xuống dày, mưa kéo về.
+>
+> **Lợi:** hạt và quả nhiều gấp rưỡi trong sáu tuần đầu, {vùng} mạnh về {tài nguyên}.
+>
+> **Hại:** thức ăn để lâu bị mốc, nhà và lính chưa hợp vùng ẩm thì yếu đi.
+>
+> **Có thể xảy ra:** mưa dầm, lũ, sương đặc, Sốt Mốc. Nên chuẩn bị: gỗ hun khói, lá lợp mái, sàn kê cao.
+
+#### Khí hậu từng vùng ở mùa 3
+
+Cách cải tổ thành và lịch chuyển mùa giống mùa 2, chỉ đổi nóng thành ẩm. Càng vào giữa càng ẩm, vì hơi nước bốc lên từ Biển Sâu.
+
+| Khí hậu | Nhà chưa cải tổ | Lính chưa quen ẩm | Điểm đáng chú ý |
+| --- | --- | --- | --- |
+| Ôn hòa | Chạy bình thường | Khỏe | Không phải cải tổ, nhưng ở vùng đánh nhau, ít chỗ |
+| Ẩm | Sản xuất chậm | Yếu hơn, dễ sốt | An toàn nếu là vùng nhà |
+| Ẩm đặc (Ẩm cấp 2) | Sản xuất rất chậm | Yếu nhiều, ốm nặng | Tài nguyên mạnh +45% thay vì +30% |
+
+Phe nào cũng như nhau: vùng nhà Ẩm, biên viễn bên trái Ôn hòa vì suối nước nóng hong khô đất, biên viễn bên phải Ẩm, đáy cạn Ẩm đặc. Khác với mùa Hạ và mùa Đông, lần này chỗ khắc nghiệt nhất nằm ở đáy cạn.
+
+| Vùng | Khí hậu mùa 3 | Mạnh mùa 1 | Mạnh mùa 3 | Yếu mùa 3 |
+| --- | --- | --- | --- | --- |
+| Rừng Mộc Khê | Ẩm | Thức ăn | Đá | Đá lửa |
+| Cao nguyên Thạch Bàn | Ẩm | Đá lửa | Gỗ | Đá |
+| Vịnh Hải Đăng | Ẩm | Gỗ | Đá lửa | Thức ăn |
+| Đồng cỏ Gió Ngựa | Ẩm | Thức ăn | Gỗ | Đá |
+| Sa mạc Gió Khô | Ẩm | Đá | Thức ăn | Gỗ |
+| Đầm Cổ Thụ | Ôn hòa | Thức ăn | Đá lửa | Gỗ |
+| Hẻm Búa Rơi | Ôn hòa | Đá | Gỗ | Đá |
+| Cửa Sông Muối | Ôn hòa | Thức ăn | Đá lửa | Thức ăn |
+| Thung Vó Đá | Ôn hòa | Thức ăn | Gỗ | Đá lửa |
+| Ốc Đảo Câm | Ôn hòa | Thức ăn | Đá lửa | Thức ăn |
+| Đồi Sương Lam | Ẩm | Gỗ | Đá | Gỗ |
+| Mỏ Cổ Đồng | Ẩm | Đá lửa | Thức ăn | Đá lửa |
+| Bến Tàu Đắm | Ẩm | Gỗ | Đá | Thức ăn |
+| Đồi Cờ Rách | Ẩm | Đá lửa | Gỗ | Đá |
+| Lũy Cát Lún | Ẩm | Đá | Thức ăn | Đá |
+| Rừng San Hô | Ẩm đặc | Đá | Gỗ | Đá |
+| Hồ Gương Sót | Ẩm đặc | Thức ăn | Đá lửa | Gỗ |
+| Đồng Vỏ Ốc | Ẩm đặc | Đá | Gỗ | Đá lửa |
+| Vực Gió Mặn | Ẩm đặc | Đá lửa | Thức ăn | Đá lửa |
+| Phố Chìm | Ẩm đặc | Gỗ | Thức ăn | Gỗ |
+| Rốn Nước | Ẩm đặc | Không có | Không có | Không cho đặt trại |
+
+Đất mới đợt 1 là Ôn hòa, đợt 2 là Ẩm, các đảo là Ẩm đặc.
+
+#### Mốc và hun khói
+
+Đây là luật riêng của mùa Thu, để việc trữ đồ có tính toán chứ không chỉ là gom cho nhiều.
+
+- **Mốc:** thức ăn trong kho vượt phần Hố Trữ bảo vệ thì mỗi ngày hỏng 3%. Gỗ, đá và đá lửa không mốc.
+- **Hun khói:** tốn 1 gỗ cho 10 thức ăn. Đồ đã hun không mốc tới hết mùa Đông.
+- **Hố Trữ đã cải tổ:** mốc chậm đi một nửa. Cộng với Kho Hạt Cổ thì còn một phần tư.
+- **Có trần:** phần mốc tính vào trần thiệt hại mỗi tuần, chung với bệnh và thiên tai.
+- **Mang sang mùa Đông:** tối đa 10 chuyến đồ hun khói vào **Kho Đông**, ăn trước khi trừ kho thường. Có trần để người chăm không bỏ xa người mới.
+
+Ví dụ kho có 100.000 thức ăn, Hố Trữ giữ được 28.000. Phần 72.000 còn lại mỗi ngày mốc 2.160. Tốn 7.200 gỗ thì hun hết, không mất gì nữa.
+
+#### Nhà kiểu mùa Thu
+
+| Nhà | Kiểu mùa Thu |
+| --- | --- |
+| Lều Thủ Lĩnh, nhà lính | Sàn kê cao khỏi đất, mái dốc lợp lá dày, rãnh nước quanh nhà |
+| Hố Trữ | Chuyển lên giàn cao, có bếp hun khói bên dưới |
+| Lều Lá Thuốc | Vách thoáng gió, giàn phơi lá |
+| Bãi Hái Lượm | Sân phơi hạt có mái che |
+
+Nhà hợp Ẩm đặc dùng được ở vùng Ẩm và Ôn hòa nhưng tốn vật liệu gấp rưỡi, như hai mùa kia. Chi phí theo bảng cải tổ ở phần dưới.
+
+#### Quân ở mùa Thu
+
+Ba quân mùa là Cung Sương, Cưỡi Lặng và Kéo Vụ. Đồ che thân là **Áo Tơi** bện bằng lá. Bảng từng binh chủng nằm ở [Binh chủng và chiến tranh](binh-chung-chien-tranh.md#khí-hậu-từng-vùng-từ-mùa-2).
+
+- **Cung Sương**, từ Cung Búp: dây cung tẩm nhựa nên không chùng khi ẩm. Vẫn nhìn xa bình thường trong sương.
+- **Cưỡi Lặng**, từ Cưỡi Gió: bọc móng thú. Đi trong sương thì địch chỉ thấy khi đã tới gần.
+- **Kéo Vụ**, từ Kéo Lũy: xe trượt đáy rộng, không lún. Chở thêm 10% khi đi lấy thức ăn.
+- **Hợp sẵn với mùa ẩm:** Sào Vót, Lội Bùn và Lao Dây, không cần học lại.
+
+#### Lịch thiên tai mùa Thu
+
+Báo trước từ 20:00 thứ Ba, ập tới 06:00 đến 18:00 thứ Tư, như mùa Xuân. Năm phe luôn bị cùng loại, cùng cấp, cùng lúc.
+
+| Tuần | Thiên tai | Nơi bị | Cấp | Bệnh |
+| --- | --- | --- | --- | --- |
+| 1 | Không, chỉ diễn tập hun khói | Vùng nhà | 0 | Không |
+| 2 | Mưa Dầm | Vùng nhà | 1 | Không |
+| 3 | Sương Đặc | Biên viễn, đáy cạn | 1 | Không |
+| 4 | Lũ Cuối Mùa | Biên viễn | 1 | Nước Ăn Chân |
+| 5 | Mưa Dầm | Vùng nhà, đáy cạn | 2 | Sốt Mốc |
+| 6 | Gió Lốc | Vùng nhà | 1 | Không |
+| 7 | Lũ Cuối Mùa | Biên viễn, đáy cạn | 2 | Nước Ăn Chân |
+| 8 | Sương Đặc | Cả bản đồ | 2 | Không |
+| 9 | Mưa Dầm | Đáy cạn, Rốn Nước | 3 | Sốt Mốc |
+| 10 | Gió Lốc | Cả bản đồ, vùng nhà chỉ cấp 1 | 2 | Không |
+
+| Thiên tai | Gây hại | Cách phòng | Để lại cơ hội |
+| --- | --- | --- | --- |
+| Mưa Dầm | Đồ chưa hun mốc nhanh gấp đôi trong ngày đó | Hun khói, lợp mái | Nấm và cây thuốc mọc gấp đôi |
+| Lũ Cuối Mùa | Kho và bãi ở đất thấp | Kê sàn, dời lên cao | Hạt trôi dạt thành đống, nhặt rất nhanh |
+| Sương Đặc | Tầm nhìn còn một nửa, đội ngoài dễ bị đánh úp | Gọi đội về, đốt đuốc ở cột cờ | Đánh úp và trinh sát lén dễ hơn |
+| Gió Lốc | Mái nhà, giàn phơi | Chằng dây, hạ giàn | Quả rụng đầy đất, nhặt không cần hái |
+
+| Bệnh | Bắt đầu | Tác động | Kết thúc |
+| --- | --- | --- | --- |
+| Sốt Mốc | Trại còn thức ăn đang mốc khi Mưa Dầm tới | Lính ốm, không ra trận được | Bỏ hoặc hun phần mốc rồi chữa, hoặc sau 8 giờ |
+| Nước Ăn Chân | Quân đóng ở đầm bùn hoặc ven nước quá 12 giờ trong tuần có lũ | Đạo đi chậm 20% | Về trại chữa, hoặc sau 8 giờ. Lội Bùn không bị |
+
+Mức thiệt hại dùng chung [bảng của mùa Xuân](thien-nhien.md#thiệt-hại-mỗi-đợt): Mưa Dầm như Mưa Dầm, Lũ Cuối Mùa như Lũ Tuyết Tan, Gió Lốc như Giông Sét. Sương Đặc không gây hư nhà.
+
+#### Mười tuần của mùa Thu
+
+| Tuần | Việc chính |
+| --- | --- |
+| 1 và 2 | Mùa chín rộ. Gom hạt, cải tổ nhà, tập hun khói |
+| 3 và 4 | Mở biên viễn. Chợ Đổi Mùa để đổi thứ vùng mình dư lấy thứ thiếu |
+| 5 và 6 | Mở đáy cạn, tranh năm Kho Hạt Cổ |
+| 7 và 8 | Quả hết dần, thức ăn trên bản đồ giảm một phần tư. Kho ai đầy thì yên tâm |
+| 9 và 10 | Chốt Kho Đông, tranh Rốn Nước, trận cuối mùa |
+
+| Sự kiện | Chơi thế nào | Kết quả |
+| --- | --- | --- |
+| Hội Hạt Giống | Mỗi người tìm 8 loại hạt ở 8 loại đất | Đủ bộ thì được một luống cây trang trí trong trại, giữ mãi |
+| Đêm Hun Khói | Liên minh cùng góp gỗ giữ lửa suốt 2 giờ | Cả liên minh hun khói không tốn gỗ trong 24 giờ |
+| Chợ Đổi Mùa | Đổi hàng giữa các phe, phí giao thương bằng 0 trong ngày đó | Vẫn theo trần 3 chuyến mỗi ngày |
+| Lần Theo Tiếng Trong Sương | Trinh sát nghe tiếng gõ để tìm người lạc, không đánh nhau | Mỗi người lạc đưa về được thưởng 0,5 chuyến |
+
+#### Thông báo chuẩn bị sang mùa Thu
+
+> **Ngày 56 mùa 2:** Những cơn mưa đầu tiên đã về. Còn 14 ngày là hết mùa Hạ, mùa Thu sắp tới. Thành, lính và tướng của bạn được giữ.
+
+> **Nên chuẩn bị:** trữ gỗ để hun khói và lá lợp mái, nâng Hố Trữ, chọn ở lại cải tổ hay dời về vùng Ôn hòa. Cung Búp, Cưỡi Gió và Kéo Lũy sợ ẩm, sang mùa 3 nên cho học Cung Sương, Cưỡi Lặng và Kéo Vụ.
 
 ### Mùa 4: mùa Đông
 
@@ -206,7 +351,7 @@ Mỗi mùa dùng chung hai mức trái khí hậu, chỉ đổi tên:
 | Mùa | Mức 1 | Mức 2 | Cải tổ nhà theo hướng |
 | --- | --- | --- | --- |
 | Hạ, mùa 2 | Nóng, gồm cả năm vùng nhà | Nóng gắt | Chòi cao thoáng gió, mái lá dày, giếng nước, kho mát |
-| Thu, mùa 3 | Ẩm | Chưa có | Chưa thiết kế |
+| Thu, mùa 3 | Ẩm, gồm cả năm vùng nhà | Ẩm đặc | Sàn kê cao, mái dốc, giàn hun khói |
 | Đông, mùa 4 | Lạnh | Buốt | Vách dày, bếp sưởi, kho khô |
 
 **Cải tổ thành và nhà.** Nhà giữ nguyên cấp, chỉ đổi kiểu cho hợp khí hậu. Mỗi nhà cải tổ qua 5 bậc.

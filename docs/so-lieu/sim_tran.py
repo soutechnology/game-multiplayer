@@ -9,16 +9,16 @@ K = C['khi_hau']
 
 def muc_hai(u, kh):
     """0 = khong hai, 1 = hai, 2 = hai nang."""
-    n, k = {'lanh': (1, 'chiu_lanh'), 'buot': (2, 'chiu_lanh'), 'nong': (1, 'chiu_nong'), 'gat': (2, 'chiu_nong')}.get(kh, (0, 'chiu_lanh'))
+    n, k = {'lanh': (1, 'chiu_lanh'), 'buot': (2, 'chiu_lanh'), 'nong': (1, 'chiu_nong'), 'gat': (2, 'chiu_nong'), 'am': (1, 'chiu_am'), 'am_dac': (2, 'chiu_am')}.get(kh, (0, 'chiu_lanh'))
     return max(0, n - {'so': 0, 'thuong': 1, 'chiu': 2}[B[u][k]])
 
 
 def dat(u, vung, kh, ngay=0):
-    """He so dia hinh va mua hoac khi hau, cong don. kh = ten mua (mua 1) hoac on_hoa, nong, gat (mua 2), lanh, buot (mua 4). ngay = so ngay da o lien tuc."""
+    """He so dia hinh va mua hoac khi hau, cong don. kh = ten mua (mua 1) hoac on_hoa, nong, gat (mua 2), am, am_dac (mua 3), lanh, buot (mua 4). ngay = so ngay da o lien tuc."""
     b = B[u]
     if kh in C['dong_bang']['khi_hau'] and vung in C['dong_bang']['vung']: vung = None
     k = H['mua'] * ((kh == b['mua_manh']) - (kh == b['mua_yeu']))
-    if b['chiu_nong' if kh in ('nong', 'gat') else 'chiu_lanh'] == 'chiu': k += K['cong_cho_linh_chiu'].get(kh, 0)
+    if b['chiu_nong' if kh in ('nong', 'gat') else 'chiu_am' if kh in ('am', 'am_dac') else 'chiu_lanh'] == 'chiu': k += K['cong_cho_linh_chiu'].get(kh, 0)
     m = muc_hai(u, kh)
     if m: h = K['hai'][f'muc_{m}']; k -= min(h['yeu_toi_da'], h['yeu_ngay_dau'] + h['yeu_them_moi_ngay'] * ngay)
     return 1 + H['vung'] * ((vung in b['vung_manh']) - (vung in b['vung_yeu'])) + k
@@ -111,7 +111,7 @@ if __name__ == '__main__':
     print('\n1.000 linh bi hai, khong chua (khoe, om, chet)')
     for m in (1, 2):
         for d in (3, 7, 14): print('muc', m, 'ngay', d, [round(x) for x in o_lau(d, m)], 'co Keo Luy', [round(x) for x in o_lau(d, m, giam=K['keo_luy_giam_om'])])
-    for mua, khoa, quan, cot in (('2 Ha', 'vung_mua_2_ha', 'ha', 'chiu_nong'), ('4 Dong', 'vung_mua_4_dong', 'dong', 'chiu_lanh')):
+    for mua, khoa, quan, cot in (('2 Ha', 'vung_mua_2_ha', 'ha', 'chiu_nong'), ('3 Thu', 'vung_mua_3_thu', 'thu', 'chiu_am'), ('4 Dong', 'vung_mua_4_dong', 'dong', 'chiu_lanh')):
         print(f'\nmua {mua}, tung vung, ngay dau: doi hinh dung dau')
         vung = [(tv, v, kh) for kh, vs in K[khoa].items() for tv, v in vs.items()]
         for tv, v, kh in vung:

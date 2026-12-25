@@ -28,4 +28,4 @@ Các ngưỡng “đạt khi” là mục tiêu đề xuất, chưa đo.
 7. **Thuyền, hiệp định, đất mới.**
 8. **Ứng dụng điện thoại, thử tải, giấy phép,** trước khi mở cho đông người. Xem [Pháp lý](phap-ly-rui-ro.md).
 
-Trước khi mùa 1 chạy thật thì cần thiết kế xong mùa Hạ. Trước khi mùa 2 kết thúc thì cần xong mùa Thu.
+Trước khi mùa 1 chạy thật thì cần chốt [cách phát triển trại](phat-trien-trai.md), vì sửa sau khi đã có người chơi sẽ khó hơn nhiều.

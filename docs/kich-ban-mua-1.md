@@ -300,7 +300,7 @@ Tổng 50 mảnh cả mùa, đúng mức 5 mảnh mỗi tuần mà tài liệu C
 | Giữ | Làm lại |
 | --- | --- |
 | Thành và cấp của mọi nhà | Vị trí trại ở biên viễn và đáy cạn, đưa về vùng nhà |
-| Lính, tướng, cấp tướng và mảnh tướng **[Đoán]** | Tháp, cửa ải và Điểm Triều |
+| Lính, tướng, cấp tướng và mảnh tướng | Tháp, cửa ải và Điểm Triều |
 | Công nghệ đã mở, tài nguyên trong kho **[Đoán]** | Điểm Hành Trình và các bảng xếp hạng |
 | Danh hiệu, đồ trang trí, nhật ký truyện | Thế mạnh và khí hậu của mọi vùng |
 | Liên minh, bạn bè và vùng đất mới đã mở | Thiên tai, sự kiện và lối chơi |

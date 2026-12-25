@@ -48,11 +48,11 @@
 | Đào kho báu, Trại Con, nhiệm vụ ngày và tuần, bảng đua khai quật và cống hiến | [Cày cuốc](cay-cuoc.md) |
 | Lên lịch sự kiện, mở đất mới trong trang quản trị | [Trang quản trị](quan-tri.md) |
 | Ứng dụng iOS và Android, thông báo đẩy | [Công nghệ](cong-nghe.md) |
-| Mùa Hạ, mùa Đông, cải tổ thành, lính lên đời | [Các mùa sau](cac-mua-sau.md) |
+| Mùa Hạ, mùa Thu, mùa Đông, cải tổ thành, lính lên đời | [Các mùa sau](cac-mua-sau.md) |
 
 ## ❓ Chưa quyết
 
-- Mùa Thu: chưa có khí hậu từng vùng, kiểu nhà, thiên tai. Ba quân mùa Thu mới có tên.
+- Cách phát triển trại: có ba hướng đề xuất ở [Phát triển trại](phat-trien-trai.md). Game đang chạy kiểu cũ, 25 cấp nhà chính.
 - Từ mùa 5 trở đi: mới có hướng và tên quân tạm.
 - Tên năm vùng đất mới đợt 4.
 - Hệ thống rèn đồ và “vật liệu rèn”.
