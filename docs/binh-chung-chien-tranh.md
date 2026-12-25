@@ -4,7 +4,7 @@
 
 Ký hiệu: ✅ đã có trong game · 🟡 có một phần · 📝 mới là kế hoạch · ❓ chưa quyết. **[Đoán]** là con số ước đoán, chưa qua chơi thử. Bảng đầy đủ ở [Trạng thái](trang-thai.md).
 
-**Trong game hiện nay:** 10 quân chung đủ 5 bậc, khắc chế, địa hình, đánh bốn loài thú, đánh đạo quân và hạ cột cờ ở vùng giữa. 8 quân vùng và 3 thuyền mới có thiết kế. Đánh trại, vây thành, tướng ra trận, Bàn Trận, hiệp định đầu hàng và thủy chiến chưa làm.
+**Trong game hiện nay:** 10 quân chung đủ 5 bậc, khắc chế, địa hình, đánh bốn loài thú, đánh đạo quân, hạ cột cờ, vây, chiếm và hủy trại ở vùng giữa. 8 quân vùng và 3 thuyền mới có thiết kế. Tướng ra trận, Bàn Trận, hiệp định đầu hàng và thủy chiến chưa làm.
 
 ## Tóm tắt
 

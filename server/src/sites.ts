@@ -1,22 +1,34 @@
 import {
-  BEASTS, FOG_CELL, homeFaction, RESOURCES, SITES, START_REVEAL, Tile, cellKey, walkableFrom,
-  type Beast, type Resource, type Site,
+  BEASTS, FOG_CELL, MINE, RING, RINGS, homeFaction, minePoints, RESOURCES, SITES, START_REVEAL, Tile, cellKey, walkableFrom,
+  type Beast, type Faction, type Resource, type Ring, type Site,
 } from "@game/shared";
 import { hash, type Terrain } from "./terrain.ts";
 
-/** Bãi tài nguyên hoặc bầy thú, kèm tình trạng hiện tại. */
+/** Phần riêng của mỏ lớn. Mỏ có số thứ tự cố định, lấy cạn thì mọc lại ở chỗ khác trong cùng vùng. */
+export interface MineState {
+  slot: number; ring: Ring; region: number;
+  opensAt: number;
+  /** Lần cuối có người lấy, null khi còn nguyên. */
+  touchedAt: number | null;
+  /** Lần cuối đã báo ra ngoài là mỏ đang ẩn, sắp mọc hay đã mọc. */
+  told: Stage;
+}
+type Stage = "hidden" | "soon" | "open";
+
+/** Bãi tài nguyên, bầy thú, mỏ lớn hoặc phế tích, kèm tình trạng hiện tại. */
 export interface SiteState {
   /** Mã theo chỗ đang nằm, nên đổi khi mỏ mọc ở chỗ khác. */
   id: string; x: number; y: number; level: number;
-  /** Chỗ gốc tính từ hạt giống, không đổi, là khóa trong cơ sở dữ liệu. */
+  /** Chỗ gốc tính từ hạt giống, không đổi, là khóa trong cơ sở dữ liệu của mỏ thường. */
   seed: { x: number; y: number };
-  content: { kind: "node"; resource: Resource } | { kind: "beast"; beast: Beast };
+  content: { kind: "node"; resource: Resource } | { kind: "beast"; beast: Beast } | { kind: "ruin"; name: string; faction: Faction; by: string; at: number };
   /** Bãi: số điểm còn lại. Bầy thú: 1 khi còn, 0 khi đã bị đánh bại. */
   points: number;
   max: number;
   backAt: number;
-  /** Đạo quân đang làm việc ở đây. */
-  holder: string | null;
+  /** Những đạo đang làm việc ở đây, kèm số điểm mỗi đạo đã giữ phần. Chỗ thường chỉ nhận một đạo. */
+  holders: Map<string, number>;
+  mine: MineState | null;
 }
 
 /** Tỷ lệ bốn loại bãi theo loại đất, thứ tự như RESOURCES. */
@@ -28,16 +40,31 @@ const NODE_MIX: Partial<Record<number, readonly number[]>> = {
   [Tile.Sand]: [0.3, 0.2, 0.3, 0.2],
 };
 
+/** Số điểm chưa có đạo nào giữ phần. */
+export const freePoints = (site: SiteState) => site.points - [...site.holders.values()].reduce((a, b) => a + b, 0);
+export const slotsOf = ({ mine }: SiteState) => (mine ? RING[mine.ring].slots : 1);
+/** Không còn chỗ cho đạo nào nữa. */
+export const isFull = (site: SiteState) => site.holders.size >= slotsOf(site) || freePoints(site) <= 0;
+
 export const siteId = (x: number, y: number) => `${x},${y}`;
 
-/** Mọi bãi và bầy thú ở vùng nhà. Chỗ gốc tính từ hạt giống, mỏ đã dời thì đọc thêm từ cơ sở dữ liệu. */
+/** Mọi bãi, bầy thú ở vùng nhà và mỏ lớn ở vùng giữa. Chỗ gốc tính từ hạt giống, mỏ đã dời thì đọc thêm từ cơ sở dữ liệu. */
 export class Sites {
   private readonly all = new Map<string, SiteState>();
   private readonly byCell = new Map<string, SiteState[]>();
   /** Những chỗ đang chờ mọc lại. */
   private readonly waiting = new Set<SiteState>();
+  private readonly mines = new Map<number, SiteState>();
+  /** Giờ từng vành bắt đầu mở. Trước giờ đó mỏ trong vành chưa hiện ra. */
+  ringOpensAt: Record<Ring, number> = { bien_vien: 0, day_can: 0, ron_nuoc: 0 };
+  private readonly terrain: Terrain;
+  private readonly seed: number;
+  private readonly pace: number;
 
-  constructor(terrain: Terrain, seed: number, outerRadius: number) {
+  constructor(terrain: Terrain, seed: number, outerRadius: number, pace: number) {
+    this.terrain = terrain;
+    this.seed = seed;
+    this.pace = pace;
     const spaced = new Set<string>();
     for (let y = -outerRadius; y <= outerRadius; y++) {
       for (let x = -outerRadius; x <= outerRadius; x++) {
@@ -55,12 +82,124 @@ export class Sites {
         const level = 1 + Math.floor(rank * (isNode ? SITES.nodePoints.length : 15));
         const max = isNode ? SITES.nodePoints[level - 1]! : 1;
         this.add({
-          id: siteId(x, y), x, y, seed: { x, y }, level, points: max, max, backAt: 0, holder: null,
+          id: siteId(x, y), x, y, seed: { x, y }, level, points: max, max, backAt: 0, holders: new Map(), mine: null,
           content: isNode ? { kind: "node", resource: pickResource(terrain.tile(x, y), pick) } : { kind: "beast", beast: BEASTS[Math.floor(pick * BEASTS.length)]! },
         });
       }
     }
+    this.plantMines();
   }
+
+  // ---------------------------------------------------------------- Mỏ lớn
+
+  private plantMines(): void {
+    const spaced = new Set<string>();
+    let slot = 0;
+    for (const ring of RINGS) {
+      for (let region = 0; region < RING[ring].regions; region++) {
+        for (let i = 0; i < RING[ring].mines; i++, slot++) {
+          // Thử vài chỗ, vướng nước hay sát mỏ khác hết thì vùng này ít đi một mỏ.
+          for (let attempt = 0; attempt < 12; attempt++) {
+            const [x, y] = this.spotIn(ring, region, hash(slot, attempt, this.seed + 201), hash(slot, attempt, this.seed + 202));
+            const spot = `${Math.floor(x / 4)},${Math.floor(y / 4)}`;
+            if (spaced.has(spot) || !roomy(this.terrain, x, y)) continue;
+            spaced.add(spot);
+            this.addMine({ slot, ring, region, opensAt: 0, touchedAt: null, told: "hidden" }, x, y);
+            break;
+          }
+        }
+      }
+    }
+  }
+
+  /** Đổi hai số ngẫu nhiên thành một ô trong một vùng của vành. */
+  private spotIn(ring: Ring, region: number, u: number, v: number): [number, number] {
+    const { outer, regions } = RING[ring];
+    const inner = RING[RINGS[RINGS.indexOf(ring) + 1]!]?.outer ?? 0;
+    const radius = Math.sqrt(inner ** 2 + u * (outer ** 2 - inner ** 2));
+    const angle = ((region + v) / regions) * 2 * Math.PI;
+    return [Math.floor(Math.cos(angle) * radius), Math.floor(Math.sin(angle) * radius)];
+  }
+
+  /** Cấp và loại tài nguyên tính từ chỗ mọc, nên chỉ cần nhớ chỗ. */
+  private addMine(mine: MineState, x: number, y: number, points?: number): SiteState {
+    const level = this.mineLevel(mine.ring, x, y);
+    const max = minePoints(mine.ring, level);
+    const site: SiteState = {
+      id: siteId(x, y), x, y, seed: { x, y }, level, points: points ?? max, max, backAt: 0, holders: new Map(), mine,
+      content: { kind: "node", resource: pickResource(this.terrain.tile(x, y), hash(x, y, this.seed + 205)) },
+    };
+    this.add(site);
+    this.mines.set(mine.slot, site);
+    return site;
+  }
+
+  /** Đặt lại những mỏ đã đổi, theo dữ liệu đã lưu. Bỏ hết chỗ cũ trước rồi mới đặt, vì mỏ này có thể mọc vào chỗ cũ của mỏ kia. */
+  restoreMines(rows: readonly { slot: number; x: number; y: number; points: number; opensAt: number; touchedAt: number | null }[]): void {
+    const known = rows.flatMap((row) => { const site = this.mines.get(row.slot); return site ? [{ row, site }] : []; });
+    for (const { site } of known) this.remove(site);
+    for (const { row, site } of known) this.addMine({ ...site.mine!, opensAt: row.opensAt, touchedAt: row.touchedAt }, row.x, row.y, row.points);
+  }
+
+  /** Giờ mỏ này lấy được, null khi đã lấy được rồi. */
+  opensAt({ mine }: SiteState, now: number): number | null {
+    const at = mine ? Math.max(mine.opensAt, this.ringOpensAt[mine.ring]) : 0;
+    return at > now ? at : null;
+  }
+
+  private stage(site: SiteState, now: number): Stage {
+    const at = this.opensAt(site, now);
+    if (site.points <= 0) return "hidden";
+    if (at === null) return "open";
+    return now >= at - (RING[site.mine!.ring].noticeMinutes * 60_000) / this.pace ? "soon" : "hidden";
+  }
+
+  /** Người chơi được biết chỗ này: còn đồ để lấy, và mỏ lớn thì đã mọc hoặc sắp mọc. */
+  isShown = (site: SiteState, now: number) => (site.mine ? this.stage(site, now) !== "hidden" : site.points > 0);
+
+  /** Những mỏ vừa hiện ra, vừa mọc hoặc vừa cạn mà chưa báo. */
+  changedMines(now: number): SiteState[] {
+    return [...this.mines.values()].filter((site) => {
+      const stage = this.stage(site, now);
+      return stage !== site.mine!.told && ((site.mine!.told = stage), true);
+    });
+  }
+
+  /** Mỏ đã cạn, hoặc lấy dở rồi bỏ đó quá lâu. */
+  spentMines(now: number): SiteState[] {
+    return [...this.mines.values()].filter(({ points, holders, mine }) =>
+      holders.size === 0 && (points <= 0 || (mine!.touchedAt !== null && mine!.touchedAt + (MINE.idleHours * 3_600_000) / this.pace <= now)));
+  }
+
+  /** Chỗ mọc mới trong cùng vùng. `ok` là điều kiện riêng của thế giới, như không sát trại; `better` là điều kiện nên có. */
+  nextSpot({ ring, region }: MineState, ok: (x: number, y: number) => boolean, better: (x: number, y: number) => boolean): [number, number] | null {
+    let spare: [number, number] | null = null;
+    for (let attempt = 0; attempt < 200; attempt++) {
+      const [x, y] = this.spotIn(ring, region, Math.random(), Math.random());
+      if (!roomy(this.terrain, x, y) || this.near(x, y, 4).length || !ok(x, y)) continue;
+      if (better(x, y)) return [x, y];
+      spare ??= [x, y];
+    }
+    return spare;
+  }
+
+  /** Số điểm của mỏ này khi mọc ở chỗ đó. */
+  fullPoints = ({ ring }: MineState, x: number, y: number) => minePoints(ring, this.mineLevel(ring, x, y));
+  private mineLevel = (ring: Ring, x: number, y: number) =>
+    1 + Math.floor(hash(x, y, this.seed + 203) * hash(x, y, this.seed + 204) ** (ring === "bien_vien" ? 1 : 0.4) * 5);
+
+  moveMine(site: SiteState, x: number, y: number, opensAt: number): SiteState {
+    this.remove(site);
+    return this.addMine({ ...site.mine!, opensAt, touchedAt: null, told: "hidden" }, x, y);
+  }
+
+  addRuin(x: number, y: number, content: Extract<SiteState["content"], { kind: "ruin" }>): SiteState {
+    const site: SiteState = { id: siteId(x, y), x, y, seed: { x, y }, level: 1, points: 1, max: 1, backAt: 0, holders: new Map(), mine: null, content };
+    this.add(site);
+    return site;
+  }
+
+  // ---------------------------------------------------------------- Tra cứu
 
   private add(site: SiteState): void {
     this.all.set(site.id, site);
@@ -83,18 +222,18 @@ export class Sites {
     return found;
   }
 
-  /** Dọn chỗ cho một trại mới, trả về những chỗ bị bỏ đi. */
-  clearFor(x: number, y: number): SiteState[] {
-    const gone = this.near(x, y, SITES.campClearing);
-    for (const site of gone) this.remove(site);
-    return gone;
-  }
-
   private remove(site: SiteState): void {
     this.all.delete(site.id);
     this.waiting.delete(site);
     const key = cellKey(Math.floor(site.x / FOG_CELL), Math.floor(site.y / FOG_CELL));
     this.byCell.set(key, this.byCell.get(key)!.filter((s) => s !== site));
+  }
+
+  /** Dọn chỗ cho một trại mới, trả về những chỗ bị bỏ đi. Mỏ lớn và phế tích không dọn được, nên trại không được đặt sát chúng. */
+  clearFor(x: number, y: number): SiteState[] {
+    const gone = this.near(x, y, SITES.campClearing).filter((s) => !s.mine && s.content.kind !== "ruin");
+    for (const site of gone) this.remove(site);
+    return gone;
   }
 
   /** Dời các mỏ sang chỗ mới. Bỏ hết ra trước rồi mới đặt vào, vì mỏ này có thể tới đúng chỗ mỏ kia vừa rời. */
@@ -103,15 +242,29 @@ export class Sites {
     for (const { site, x, y } of moves) this.add(Object.assign(site, { id: siteId(x, y), x, y }));
   }
 
+  /** Lấy bớt một phần. Mỏ lớn có nhiều đội cùng lấy nên trừ dần thay vì ghi đè. */
+  take(site: SiteState, points: number, backAt: number, now: number): void {
+    site.points = Math.max(0, site.points - points);
+    if (site.mine) {
+      site.mine.touchedAt = now;
+      return;
+    }
+    this.wait(site, backAt);
+  }
+
   deplete(site: SiteState, points: number, backAt: number): void {
     site.points = points;
+    this.wait(site, backAt);
+  }
+
+  private wait(site: SiteState, backAt: number): void {
     site.backAt = backAt;
     this.waiting.add(site);
   }
 
   /** Những chỗ tới giờ đổi trạng thái mà không có ai đang ở đó. */
   due(now: number): SiteState[] {
-    return [...this.waiting].filter((s) => s.backAt <= now && !s.holder);
+    return [...this.waiting].filter((s) => s.backAt <= now && s.holders.size === 0);
   }
 
   refill(site: SiteState): void {
@@ -138,9 +291,12 @@ export class Sites {
   }
 }
 
-export function publicSite({ id, x, y, level, content, points, max, holder }: SiteState): Site {
-  const base = { id, x, y, level, busy: holder !== null };
-  return content.kind === "node" ? { ...base, ...content, points, max } : { ...base, ...content };
+/** opensAt: giờ mỏ mọc xong, null khi lấy được rồi. */
+export function publicSite(site: SiteState, opensAt: number | null): Site {
+  const { id, x, y, level, content, points, max, holders, mine } = site;
+  const base = { id, x, y, level, busy: isFull(site) };
+  if (content.kind !== "node") return { ...base, ...content };
+  return { ...base, ...content, points, max, ...(mine && { mine: { teams: holders.size, slots: slotsOf(site), opensAt } }) };
 }
 
 function roomy(terrain: Terrain, x: number, y: number): boolean {

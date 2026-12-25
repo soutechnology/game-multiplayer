@@ -20,6 +20,7 @@ export function applyOrder(camp: CampState, order: CampOrder, origin: Origin, no
     return { id: randomUUID(), startAt: from, endAt: from + Math.ceil((price.seconds * 1000) / pace / (1 + faster)), paid: price.cost };
   };
 
+  if (camp.war.occupied && (order.t === "build" || order.t === "upgrade" || order.t === "train")) throw new CommandError("Trại đang bị chiếm nên không xây và luyện được. Hãy giải vây trước.");
   switch (order.t) {
     case "build":
     case "upgrade": {

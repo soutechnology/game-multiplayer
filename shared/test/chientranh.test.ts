@@ -1,0 +1,119 @@
+import { describe, expect, it } from "vitest";
+import {
+  BUILDINGS, GEMS, LOOT, SETTINGS, SIEGE, breachSeconds, commandRow, dropShield, gatherBonus, levelRow, minePoints, newCamp, newbieDays, nextWindow, bagPoints, ratesPerHour, razeCamp, ringAt, safeStock, safeUntil, takeGems, takeLoot, upgradeNeeds, upgradePrice,
+} from "../src/index.ts";
+
+const HOUR = 3_600_000;
+const DAY = 24 * HOUR;
+const T0 = 1_800_000_000_000;
+function bigCamp() {
+  const camp = newCamp(T0);
+  for (const b of BUILDINGS) camp.buildings[b].level = 12;
+  camp.resources = { luong: 900_000, go: 900_000, da: 900_000, quang: 90_000 };
+  return camp;
+}
+
+describe("vùng giữa", () => {
+  it("chia ba vành, càng vào sâu mỏ càng nhiều", () => {
+    expect([[480, 0], [469, 0], [294, 0], [0, 119]].map(([x, y]) => ringAt(x!, y!))).toEqual([null, "bien_vien", "day_can", "ron_nuoc"]);
+    expect(minePoints("bien_vien", 3)).toBeLessThan(minePoints("day_can", 3));
+    expect(minePoints("day_can", 3)).toBeLessThan(minePoints("ron_nuoc", 3));
+  });
+
+  it("vùng giữa không có loại tài nguyên mạnh hay yếu riêng", () => {
+    const camp = newCamp(T0);
+    expect(gatherBonus(camp, "hai_luom", null, "da")).toBe(gatherBonus(camp, "hai_luom", null, "quang"));
+  });
+
+  it("Ngọc Triều có mức trần mỗi tuần", () => {
+    const camp = newCamp(T0);
+    expect(takeGems(camp, GEMS.perWeek - 1, T0, 1)).toBe(GEMS.perWeek - 1);
+    expect(takeGems(camp, 5, T0, 1)).toBe(1);
+    expect(takeGems(camp, 5, T0 + 7 * DAY, 1)).toBe(5);
+    expect(camp.gems).toBe(GEMS.perWeek + 5);
+  });
+});
+
+describe("bảo vệ người mới", () => {
+  it("một nửa tuổi máy chủ, có mức thấp nhất và cao nhất tùy cấu hình", () => {
+    const usual = SETTINGS.bao_ve_nguoi_moi.parse(undefined);
+    expect([0, 4, 10, 100].map((d) => newbieDays(d, usual))).toEqual([3, 3, 5, 50]);
+    expect(newbieDays(100, { share: 0.5, minDays: 3, maxDays: 14 })).toBe(14);
+    expect(newbieDays(100, { share: 0, minDays: 0, maxDays: null })).toBe(0);
+  });
+
+  it("tự đi đánh thì mất cả bảo vệ người mới lẫn khiên", () => {
+    const { war } = newCamp(T0);
+    Object.assign(war, { newbieUntil: T0 + DAY, shieldUntil: T0 + HOUR });
+    dropShield(war, T0);
+    expect(safeUntil(war)).toBe(T0);
+  });
+});
+
+describe("vây trại", () => {
+  it("Giờ Chiến là 19 đến 22 giờ Việt Nam, thứ Ba, thứ Năm và Chủ nhật", () => {
+    let at = T0;
+    const days = [];
+    for (let i = 0; i < 3; i++) {
+      const { opensAt, closesAt } = nextWindow(at);
+      const local = new Date(opensAt + 7 * HOUR);
+      expect(local.getUTCHours()).toBe(19);
+      expect(closesAt - opensAt).toBe(3 * HOUR);
+      days.push(local.getUTCDay());
+      at = closesAt;
+    }
+    expect(days.sort()).toEqual([0, 2, 4]);
+    // Chơi thử nhanh thì khung tới sớm và ngắn theo cùng tỷ lệ.
+    const fast = nextWindow(T0, 60);
+    expect(fast.opensAt - T0).toBeLessThan((3 * DAY) / 60);
+    expect((fast.closesAt - fast.opensAt) / HOUR).toBeCloseTo(3 / 60, 3);
+  });
+
+  it("một đạo đầy phá rào cùng cấp trong hai phút rưỡi, quân ít thì lâu hơn", () => {
+    const { capacity } = levelRow(10);
+    expect(breachSeconds({ "vach_da:1": capacity }, 10, 1)).toBeCloseTo(SIEGE.wallBeats * SIEGE.beatSeconds);
+    expect(breachSeconds({ "vach_da:1": capacity / 2 }, 10, 0.5)).toBeCloseTo(SIEGE.wallBeats * SIEGE.beatSeconds);
+    expect(breachSeconds({ "quang_lua:1": capacity }, 10, 1)).toBeLessThan(breachSeconds({ "vach_da:1": capacity }, 10, 1));
+  });
+
+  it("bị chiếm thì bãi sản xuất còn một nửa", () => {
+    const camp = bigCamp();
+    const before = ratesPerHour(camp).income.quang;
+    camp.war.occupied = true;
+    camp.people = 0;
+    const half = ratesPerHour(camp).income.quang;
+    camp.war.occupied = false;
+    expect(half * 2).toBeCloseTo(ratesPerHour(camp).income.quang);
+    expect(before).toBeGreaterThan(half);
+  });
+
+  it("hủy trại: mất nhà và tối đa ba chuyến, giữ quân, nghiên cứu, phần trong Hố Trữ; xây lại rẻ và nhanh hơn", () => {
+    const camp = bigCamp();
+    camp.tier = 3;
+    camp.gems = 9;
+    const [troops, kept, before] = [{ ...camp.troops }, safeStock(camp, "da"), structuredClone(camp)];
+    const lost = razeCamp(camp, T0, 1);
+    expect(bagPoints(lost)).toBeLessThanOrEqual(levelRow(12).trip * LOOT.razeTrips);
+    expect(bagPoints(lost)).toBeGreaterThan(levelRow(12).trip * (LOOT.razeTrips - 0.1));
+    expect(camp.resources.da).toBeGreaterThanOrEqual(kept);
+    expect(camp).toMatchObject({ troops, tier: 3, gems: 9 });
+    expect(camp.buildings.nha_chinh.level).toBe(1);
+    expect(camp.buildings.trai_bo.level).toBe(0);
+    expect(commandRow(camp)).toEqual(levelRow(12));
+
+    expect(upgradeNeeds(camp, "trai_ky")).toEqual([]);
+    camp.buildings.ruong.level = 5;
+    before.buildings.ruong.level = 5;
+    const [cheap, full] = [upgradePrice(camp, "ruong", "hai_luom"), upgradePrice(before, "ruong", "hai_luom")];
+    expect(cheap.cost.go! / full.cost.go!).toBeCloseTo(SIEGE.rebuildCost, 2);
+    expect(cheap.seconds / full.seconds).toBeCloseTo(SIEGE.rebuildTime, 1);
+  });
+
+  it("của cướp được có mức trần mỗi ngày", () => {
+    const camp = bigCamp();
+    const { trip } = levelRow(12);
+    expect(bagPoints(takeLoot(camp, { luong: trip * 5 }, T0, 1))).toBeCloseTo(trip, -1);
+    expect(bagPoints(takeLoot(camp, { luong: trip }, T0, 1))).toBeLessThanOrEqual(1);
+    expect(bagPoints(takeLoot(camp, { luong: trip }, T0 + DAY, 1))).toBeCloseTo(trip, -1);
+  });
+});

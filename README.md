@@ -2,7 +2,7 @@
 
 Game chiến thuật nhiều người chơi trên bản đồ lớn, chạy trên web và điện thoại với cùng một tài khoản.
 
-Bản hiện tại là **phần chơi được đầu tiên của mùa 1**: tạo nhân vật, dựng trại từ một túp lều theo nhiệm vụ tân thủ, hái lượm, luyện lính, quân ăn thức ăn, đánh thú trên bản đồ, lập liên minh, cắm cờ mở đất, trò chuyện, đổi hàng ở chợ, ký hiệp định giao thương và đua lực chiến. Ở vùng giữa đánh được quân và hạ được cờ của phe khác. Chưa có đánh trại của nhau, hải quân, và hiệp định đầu hàng.
+Bản hiện tại là **phần chơi được đầu tiên của mùa 1**: tạo nhân vật, dựng trại từ một túp lều theo nhiệm vụ tân thủ, hái lượm, luyện lính, quân ăn thức ăn, đánh thú trên bản đồ, lập liên minh, cắm cờ mở đất, trò chuyện, đổi hàng ở chợ, ký hiệp định giao thương và đua lực chiến. Vùng giữa có mỏ lớn, đánh được quân, hạ được cờ, vây, chiếm và hủy được trại của phe khác. Vùng rìa an toàn. Chưa có hải quân và hiệp định đầu hàng.
 
 Toàn bộ kế hoạch, kịch bản và nội dung game nằm trong [docs](docs/README.md).
 
@@ -46,6 +46,26 @@ npm run dev:admin                      # http://localhost:3000, máy chủ game 
 
 Đăng nhập cần mật khẩu và mã 6 số từ ứng dụng xác thực. Phiên dài 12 giờ. Biến `GAME_ADMIN_URL` là địa chỉ cổng quản trị nếu hai bên chạy khác máy.
 
+## Vùng giữa
+
+Mọi chỗ cách tâm bản đồ dưới 470 ô là vùng giữa, trên bản đồ có vòng đỏ đậm.
+
+| Việc | Luật |
+| --- | --- |
+| Mỏ lớn | Nhiều đội cùng lấy. Biên viễn 3 đội, Đáy cạn 6 đội và 2 Ngọc Triều mỗi chuyến, Rốn Nước 10 đội và 4 Ngọc Triều. Lấy cạn thì mọc lại chỗ khác trong cùng vùng sau 4, 8 hoặc 12 giờ, báo trước 30, 60 hoặc 120 phút |
+| Vây trại | Chủ liên minh hoặc phó tuyên chiến, sau ít nhất 24 giờ mới tới Giờ Chiến (19 đến 22 giờ thứ Ba, thứ Năm, Chủ nhật). Vỡ hai trong ba mặt là mất trại |
+| Bị chiếm | Bãi sản xuất còn một nửa, không xây và luyện được, tới hết Giờ Chiến sau. Giải vây được thì thôi, không thì trại dời về vùng nhà, hoặc bị hủy nếu bên chiếm ra lệnh |
+| Bị hủy | Mất nhà và tối đa 3 chuyến của cải. Giữ quân, nghiên cứu, Ngọc Triều. Xây lại tới cấp cũ tốn 30% giá và 20% thời gian |
+
+`GAME_PACE` rút ngắn cả các mốc giờ này, trừ thời gian của từng trận.
+
+Hai cấu hình riêng của từng máy chủ nằm trong bảng `server_settings`, chưa có dòng nào thì dùng mặc định. Đọc và ghi qua `world.settings`, sửa thẳng trong bảng thì phải khởi động lại máy chủ:
+
+| Khóa | Mặc định | Ý nghĩa |
+| --- | --- | --- |
+| `bao_ve_nguoi_moi` | `{"share": 0.5, "minDays": 3, "maxDays": null}` | Bảo vệ người mới bằng một nửa số ngày máy chủ đã mở lúc họ vào, ít nhất 3 ngày. Tự đi đánh người khác thì mất |
+| `ngay_mo_vung` | `{"bien_vien": 1, "day_can": 1, "ron_nuoc": 1}` | Từng vành mở vào ngày thứ mấy của máy chủ. Theo kịch bản mùa 1 là 15, 29, 50 |
+
 ## Kiểm tra
 
 ```sh
@@ -61,7 +81,7 @@ Kiểm thử xóa sạch dữ liệu của cơ sở dữ liệu nó dùng, nên 
 
 | Thư mục | Nội dung |
 | --- | --- |
-| `shared` | Luật chung cho máy chủ và client. Mọi con số cân bằng nằm ở `shared/src/balance.ts`, riêng chỉ số trận đang dùng thì đọc qua `tuning()` trong `shared/src/tuning.ts`, của liên minh và chat ở `shared/src/alliance.ts`, của giao thương ở `shared/src/trade.ts` |
+| `shared` | Luật chung cho máy chủ và client. Mọi con số cân bằng nằm ở `shared/src/balance.ts`, riêng chỉ số trận đang dùng thì đọc qua `tuning()` trong `shared/src/tuning.ts`, của liên minh và chat ở `shared/src/alliance.ts`, của giao thương ở `shared/src/trade.ts`, của vùng giữa ở `shared/src/war.ts` |
 | `server` | Máy chủ giữ toàn bộ trạng thái: tài khoản, địa hình, tìm đường, thế giới |
 | `client` | Giao diện React và bản đồ PixiJS |
 | `admin` | Trang quản trị Next.js |

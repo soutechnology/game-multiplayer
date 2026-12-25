@@ -4,7 +4,7 @@
 
 Ký hiệu: ✅ đã có trong game · 🟡 có một phần · 📝 mới là kế hoạch · ❓ chưa quyết. **[Đoán]** là con số ước đoán, chưa qua chơi thử. Bảng đầy đủ ở [Trạng thái](trang-thai.md).
 
-**Trong game hiện nay:** bốn tài nguyên, thu thập, 14 loại nhà tới cấp 25, luyện lính, nghiên cứu, dân số và lương thực, phút rút ngắn, sức bền. Đào kho, Ngọc Triều, Ấp, tướng, nhiệm vụ ngày và tuần, sự kiện chưa làm. Bảng đua mới có top lực chiến và top liên minh.
+**Trong game hiện nay:** bốn tài nguyên, thu thập, 14 loại nhà tới cấp 25, luyện lính, nghiên cứu, dân số và lương thực, phút rút ngắn, sức bền. Ngọc Triều lấy được từ mỏ lớn. Đào kho, Ấp, tướng, nhiệm vụ ngày và tuần, sự kiện chưa làm. Bảng đua mới có top lực chiến và top liên minh.
 
 ## Tóm tắt
 

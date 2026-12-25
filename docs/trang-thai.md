@@ -18,7 +18,9 @@
 | Nghiên cứu | 4 bậc quân và 10 cấp thu thập |
 | Bản đồ | Lục địa bán kính 680 ô, mây xám, 2 đội trinh sát, tự tìm đường |
 | Đánh thú | 4 loài, cấp 1 đến 15, trận 3 đến 15 giây, thấy máu và quân thưa dần |
-| Đánh người | Đánh đạo quân và hạ cột cờ phe khác trong vùng giữa; vùng rìa an toàn |
+| Vùng giữa | Mỏ lớn nhiều đội cùng lấy, Ngọc Triều, mọc lại chỗ khác sau 4, 8, 12 giờ và có báo trước |
+| Đánh người | Đánh đạo quân, hạ cột cờ, tuyên chiến và vây trại phe khác trong vùng giữa; chiếm đóng, giải vây, hủy thành; vùng rìa an toàn |
+| Bảo vệ người mới | 50% tuổi máy chủ, ít nhất 3 ngày, đổi được theo từng máy chủ; đi đánh người khác thì mất |
 | Liên minh | Lập, duyệt người, chức vụ, kho chung, viện trợ, nghiên cứu, cắm cờ mở đất, báo động |
 | Chat | Kênh thế giới, liên minh, nhóm riêng; chặn và báo cáo |
 | Giao thương | Chợ đổi hàng, gửi lời đề nghị riêng, hiệp định giao thương 2 đến 7 ngày có đặt cọc và Dấu Bội Ước |
@@ -32,15 +34,15 @@
 | Phần | Thiết kế nằm ở |
 | --- | --- |
 | Lịch mùa 10 tuần, năm chương truyện, 5 trùm, 12 sự kiện, Điểm Triều | [Kịch bản mùa 1](kich-ban-mua-1.md) |
-| Mỏ lớn, Ngọc Triều, cửa ải, Tháp Triều, Đường Cổ, mở vùng theo ngày | [Bản đồ](ban-do.md) |
+| Cửa ải, Tháp Triều, Đường Cổ | [Bản đồ](ban-do.md) |
 | Bản đồ lớn thêm theo số người, sự kiện “vùng đất mới” | [Bản đồ](ban-do.md#vùng-đất-mới-bản-đồ-lớn-theo-số-người-chơi) |
 | Biển, 3 loại thuyền, thủy chiến | [Bản đồ](ban-do.md#biển-bến-thuyền-và-đánh-nhau-trên-nước) |
 | Thiên tai, bệnh tật, đàn thú di cư, Sức Đất, trần thiệt hại mỗi tuần | [Thiên nhiên](thien-nhien.md) |
 | 8 quân vùng và đặc sản | [Binh chủng](binh-chung-chien-tranh.md#quân-riêng-từng-vùng-và-hải-quân) |
-| Đánh trại, vây, chiếm đóng, hủy thành, đầu hàng, cướp đoàn hàng | [Binh chủng](binh-chung-chien-tranh.md#chiếm-đóng-và-hủy-thành) |
+| Hiệp định đầu hàng, cướp đoàn hàng | [Binh chủng](binh-chung-chien-tranh.md#chiếm-đóng-và-hủy-thành) |
 | Tướng ra trận, mảnh tướng, kỹ năng | [Binh chủng](binh-chung-chien-tranh.md#tướng), [Cày cuốc](cay-cuoc.md#tướng) |
 | Đào kho báu, Trại Con, nhiệm vụ ngày và tuần, các bảng đua tuần và danh hiệu | [Cày cuốc](cay-cuoc.md) |
-| Bảo vệ người mới và cấu hình 50% | [Tân thủ](tan-thu.md#bảo-vệ-người-mới) |
+| Ô chỉnh bảo vệ người mới và ngày mở vùng trong trang quản trị | [Tân thủ](tan-thu.md#bảo-vệ-người-mới) |
 | Chỉnh chỉ số quân, lên lịch sự kiện, mở đất mới trong trang quản trị | [Trang quản trị](quan-tri.md) |
 | Ứng dụng iOS và Android, thông báo đẩy | [Công nghệ](cong-nghe.md) |
 | Mùa Hạ, mùa Đông, cải tổ thành, lính lên đời | [Các mùa sau](cac-mua-sau.md) |
@@ -60,9 +62,7 @@ Khi làm tiếp thì sửa game theo thiết kế, trừ dòng ghi khác.
 
 | Chỗ khác | Thiết kế | Game đang chạy |
 | --- | --- | --- |
-| Hàng bị cướp | Tối đa một nửa số đang chở, người cướp nhận tối đa 1 chuyến mỗi ngày | Bên thắng lấy hết, không có trần |
-| Lính chết | Biên viễn 10%, đáy cạn 20%, Rốn Nước 30% số lính gục | Không ai chết; hết chỗ chữa thì về làm dân |
-| Mở vùng giữa | Ngày 15, 29, 50 | Vào được ngay từ đầu |
+| Mở vùng giữa | Ngày 15, 29, 50 | Vào được ngay từ đầu để chơi thử, đổi được bằng cấu hình `ngay_mo_vung` |
 | Trần nhận viện trợ | 2 chuyến mỗi ngày, phí 20%, nhà cấp 10 và đủ 14 ngày mới gửi được | 1 chuyến mỗi ngày, phí 5%, không có điều kiện gửi. **Cần chọn một bộ số** |
 | Dời trại | Mất 2 giờ đường, tới được cả biên viễn và đáy cạn | Tới ngay, chỉ trong đất liên minh ở vùng nhà |
 | Khóa phe đông | Hơn phe ít nhất quá 5% | Hơn quá 5% hoặc quá 10 người, lấy số lớn hơn |
