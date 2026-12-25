@@ -261,6 +261,9 @@ export class GameClient {
         if (this.view) this.send(this.view);
         for (const { message: waiting } of this.pending.values()) this.send(waiting);
         break;
+      case "opening":
+        this.update({ rings: { ...message.rings }, regionalsAt: message.regionalsAt });
+        break;
       case "tuning":
         applyTuning(message.tuning);
         this.update({ tuning: message.tuning });

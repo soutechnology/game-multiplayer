@@ -3,6 +3,7 @@ import type { ServerSettings } from "@game/shared";
 import { load } from "../../../lib/api.ts";
 import { when } from "../../../lib/format.ts";
 import { NewbieForm } from "./NewbieForm.tsx";
+import { RegionalForm } from "./RegionalForm.tsx";
 import { RingForm } from "./RingForm.tsx";
 import { SETTING_NAME, said } from "./words.ts";
 
@@ -19,6 +20,7 @@ export default async function Page() {
       {/* Có bản mới thì dựng lại từ đầu, để ô nhập luôn bắt đầu từ số đang dùng. */}
       <NewbieForm key={`n${live.bao_ve_nguoi_moi.version}`} age={age} {...live.bao_ve_nguoi_moi} />
       <RingForm key={`r${live.ngay_mo_vung.version}`} age={age} {...live.ngay_mo_vung} />
+      <RegionalForm key={`q${live.ngay_quan_vung.version}`} age={age} {...live.ngay_quan_vung} />
 
       <h2>Các lần đổi gần nhất</h2>
       {changes.length === 0 ? <p className="empty">Chưa ai đổi gì, máy chủ đang dùng số mặc định.</p> : (

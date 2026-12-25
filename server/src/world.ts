@@ -153,7 +153,10 @@ export class World {
     this.settings = settings;
     this.openedAt = openedAt;
     this.openRings();
-    settings.onChange(() => this.openRings());
+    settings.onChange(() => {
+      this.openRings();
+      for (const { viewer } of this.sessions.values()) viewer.send({ t: "opening", rings: this.sites.ringOpensAt, regionalsAt: this.regionalsAt });
+    });
     this.trades = new Trades(this);
     this.treaties = new Treaties(this);
     this.ranks = new Ranks(this);

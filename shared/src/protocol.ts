@@ -240,6 +240,8 @@ export type ServerMessage =
   | { t: "welcome"; now: number; player: PlayerInfo; units: OwnUnit[]; camp: CampState; reports: Report[]; pace: number; tuning: Tuning; rings: Record<Ring, number>; regionalsAt: number; /** Các Bến Thuyền của phe mình. */ docks: { x: number; y: number }[] }
   /** Quản trị viên vừa đổi chỉ số trận. */
   | { t: "tuning"; tuning: Tuning }
+  /** Quản trị viên vừa đổi cấu hình: giờ mở từng vành và giờ học được quân vùng. */
+  | { t: "opening"; rings: Record<Ring, number>; regionalsAt: number }
   | { t: "unit"; unit: OwnUnit }
   | { t: "unitGone"; id: string }
   | { t: "camp"; camp: CampState }

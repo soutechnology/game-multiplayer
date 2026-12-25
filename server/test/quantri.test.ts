@@ -218,6 +218,15 @@ describe("cấu hình máy chủ", () => {
     expect(await opensIn() / 86_400_000).toBeCloseTo(14, 1);
   });
 
+  it("đổi ngày học quân vùng thì người đang chơi được báo ngay", async () => {
+    const admin = await signIn();
+    const device = await Device.join(await register("Đang Xem"));
+    expect((await call("POST", "/settings", admin, change({ key: "ngay_quan_vung", value: { ngay: 8 } }))).json()).toEqual({ version: 1 });
+    await device.until(() => device.all("opening").length === 1);
+    expect((device.all("opening")[0]!.regionalsAt - Date.now()) / 86_400_000).toBeCloseTo(7, 1);
+    expect((await call("GET", "/settings", admin)).json()).toMatchObject({ live: { ngay_quan_vung: { version: 1, value: { ngay: 8 } } } });
+  });
+
   it("hai người cùng đổi thì chỉ một người được, và mỗi mục đếm bản riêng", async () => {
     const admin = await signIn();
     const answers = await Promise.all([7, 9].map((maxDays) => call("POST", "/settings", admin, change({ value: { share: 0.5, minDays: 3, maxDays } }))));

@@ -16,7 +16,7 @@ Ký hiệu: ✅ đã có trong game · 🟡 có một phần · 📝 mới là k
 | Tặng quà | Thức ăn, gỗ, đá, đá lửa và phút rút ngắn, kèm lời nhắn. Phải ghi lý do |
 | Nhật ký tặng | Ai tặng, cho ai, bao nhiêu, vì sao, lúc nào |
 | Chỉ số trận | Chỉnh quân, quân vùng, thuyền, thú, lệnh của từng tướng, hệ số bậc và thời gian trận, đánh thử, quay lại bản cũ |
-| Máy chủ | Thời gian bảo vệ người mới và ngày mở từng vành của vùng giữa, kèm nhật ký trước và sau |
+| Máy chủ | Thời gian bảo vệ người mới và ngày mở từng vành của vùng giữa và ngày học quân vùng, kèm nhật ký trước và sau |
 
 - Mỗi lần tặng tối đa 10 triệu mỗi loại tài nguyên và 100.000 phút rút ngắn, để gõ nhầm số không làm hỏng máy chủ.
 - Bấm hai lần hay mất mạng giữa chừng cũng chỉ cộng một lần.
@@ -64,7 +64,9 @@ Các mức gợi ý lấy từ [Tân thủ](tan-thu.md#bảo-vệ-người-mới
 
 > ✅ Đã có trong game, ở mục Máy chủ.
 
-Đặt ngày thứ mấy của máy chủ thì Biên viễn, Đáy cạn và Rốn Nước mở. Mặc định là ngày 1, tức là mở ngay để chơi thử; kịch bản mùa 1 là 15, 29 và 50. Vùng trong không được mở trước vùng ngoài. Dời ngày của vùng đang mở thì vùng đó đóng lại, và trang cảnh báo trước khi lưu.
+Đặt ngày thứ mấy của máy chủ thì Biên viễn, Đáy cạn và Rốn Nước mở. Mặc định là ngày 1, tức là mở ngay để chơi thử; kịch bản mùa 1 là 15, 29 và 50. Vùng trong không được mở trước vùng ngoài. Dời ngày của vùng đang mở thì vùng đó đóng lại, và trang cảnh báo trước khi lưu. Người đang chơi thấy ngày mới ngay.
+
+Cùng chỗ đó có ô đặt ngày bắt đầu học được quân vùng, mặc định ngày 1, theo kịch bản là ngày 8.
 
 ### Chỉnh chỉ số quân, quái và thời gian trận
 
