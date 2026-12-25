@@ -1,65 +1,53 @@
-# Bộ hình Triều Rút
+# Triều Rút
 
-Hình ảnh tự vẽ hoàn toàn bằng mã cho game chiến thuật nhiều người chơi, theo kịch bản mùa 1 "Triều Rút". Không dùng hình, font hay mẫu của game khác.
+Game chiến thuật nhiều người chơi trên bản đồ lớn, chạy trên web và điện thoại với cùng một tài khoản.
 
-## Dùng trong game
+Bản hiện tại là **bước 1**: đăng nhập, một trại, một đội quân và một trinh sát trên bản đồ khoảng 1,45 triệu ô phủ mây xám. Web và điện thoại cùng thấy một đội quân di chuyển. Chưa có thu thập, đánh nhau, nhiệm vụ, hải quân, trang quản trị và app trên cửa hàng.
+
+## Chạy thử trên máy
+
+Cần Node.js 26.15.1 trở lên (nhánh 26) và Docker, hoặc PostgreSQL 19 cài sẵn.
+
+```sh
+cp .env.example .env
+docker compose up -d --wait
+npm ci
+npm run build
+npm start
+```
+
+Mở http://localhost:8080. Để thử trên điện thoại, nối cùng wifi rồi mở `http://<địa chỉ IP của máy tính>:8080` và đăng nhập cùng tài khoản. Lần chạy đầu tự tạo bảng trong cơ sở dữ liệu.
+
+Khi sửa mã, chạy `npm run dev:server` và `npm run dev:client` ở hai cửa sổ, rồi mở địa chỉ mà Vite in ra.
+
+## Kiểm tra
+
+```sh
+docker compose exec db createdb -U game game_test   # chỉ cần một lần
+npm run typecheck
+npm test
+npm audit
+```
+
+Kiểm thử xóa sạch dữ liệu của cơ sở dữ liệu nó dùng, nên chỉ chịu chạy khi tên kết thúc bằng `_test`. Đổi địa chỉ bằng biến `TEST_DATABASE_URL`.
+
+## Cấu trúc
 
 | Thư mục | Nội dung |
-|---|---|
-| `assets/atlas/` | 7 gói: `ban_do`, `quan`, `trum`, `trong_thanh`, `icon`, `may` (mây che vùng chưa khám phá, có hoạt cảnh tan `may_tan`) và `thoi_dai_sau` (hình cho các mùa sau, mã có tiền tố `sau_`). Mỗi gói có bản 1x và `@2x` |
-| `assets/quan_khoi/` | Quân có chiều sâu, kèm hoạt cảnh. Mỗi binh chủng một gói, xem mục riêng bên dưới |
-| `assets/nen/` | 10 nền 512px, lặp liền mạch |
-| `assets/tuong/` | Chân dung 11 tướng, 512px |
-| `assets/tuong_khoi/` | Chân dung tướng dựng khối, nền trong suốt |
-| `assets/ui/` | Khung, nút, thanh tiến trình. Độ rộng viền 9 mảnh ghi trong `danh-muc.json` |
-| `assets/svg/` | Bản vector của từng hình phẳng |
-| `assets/danh-muc.json` | Mã, tên tiếng Việt, nhóm, gói và kích thước của mọi hình phẳng |
+| --- | --- |
+| `shared` | Luật chung cho máy chủ và client: gói tin, tính vị trí đội quân, bản đồ mây |
+| `server` | Máy chủ giữ toàn bộ trạng thái: tài khoản, địa hình, tìm đường, thế giới |
+| `client` | Giao diện React và bản đồ PixiJS |
+| `assets` | Bộ hình đã xuất, tạo bằng mã trong `art` |
+| `art` | Mã vẽ bộ hình, xem [hướng dẫn](art/README.md) |
 
-Atlas đúng định dạng spritesheet của PixiJS 8 (đã thử với 8.24.0). Điểm neo có sẵn, nằm ở chỗ vật chạm đất, nên chỉ cần đặt `position` và xếp lớp theo `y`:
+Bản chạy vẫn dùng bộ hình tạm đầu tiên, chép sẵn ở `client/public/assets`. Bộ hình mới trong `assets` đổi tên các loại quân nên chưa nối vào game.
 
-```js
-const { textures } = await Assets.load('assets/atlas/ban_do@2x.json');
-const thanh = new Sprite(textures.thanh_hai_dang_3);
-thanh.position.set(x, y);
-```
+## Quy tắc phải giữ
 
-Mã hình: `thanh_<phe>_<1..3>`, `<loại quân>_<phe>`, `thap_trieu_<phe|trong>`, `trum_<tên>`, `ct_<công trình>`, `icon_<tên>`. Mã phe: `lam_uoc`, `thach_tran`, `hai_dang`, `ky_nguyen`, `sa_lu`.
-
-## Quân có chiều sâu
-
-Nhân vật được dựng khối 3D trong `art/khoi/` rồi chụp thành hình 2D. Hiện là **bản mẫu**: `vach_da` (ô 128px) và `cuoi_mai` (ô 192px), cỡ ghi theo bản `@2x`.
-
-- Tên khung: `<mã>_<động tác>_<hướng>_<số>`, ví dụ `vach_da_di_dn_03`.
-- Động tác: `dung` 4 khung, `di` 8, `danh` 8, chạy 12 khung mỗi giây.
-- Hướng: `b` lên, `db` lên phải, `d` phải, `dn` xuống phải, `n` xuống. Ba hướng bên trái thì lật `scale.x = -1`.
-- Màu phe: đặt khung cùng tên thêm hậu tố `_mau` (gói `<mã>_mau@2x.json`) chồng lên trên rồi đổi `tint`.
-- Bóng đổ đã nằm sẵn trong hình. Điểm neo ở giữa hai chân.
-
-## Luật vẽ
-
-1. **Vạch nước.** Vật từng chìm mang một đường muối trắng, phần dưới đường đó ngả xanh.
-2. **Hai thứ ánh sáng.** Vàng ấm là nơi có người ở. Xanh ngọc là nước cổ.
-3. **Phe đọc được bằng hình.** Lâm Ước: quả và búp cây. Thạch Trấn: phiến đá xếp. Hải Đăng: thuyền úp và đèn. Kỵ Nguyên: lều vỏ ốc và vòng xoáy gió. Sa Lữ: nhà đào quanh giếng.
-4. **Khối ba sắc độ**, trái sáng, phải tối, không viền đen.
-5. Không dùng quốc kỳ, biểu tượng tôn giáo, dấu chữ thập y tế hay hình bản đồ có thật.
-
-6. **Mùa 1 là thời đồ đá**: chỉ có đá, gỗ, xương, da, vỏ, lá và thú đã thuần. Không kim loại, bánh xe, kính.
-
-## Sửa hoặc thêm hình
-
-Mã vẽ nằm trong `art/src/`. Thêm hàm vẽ, khai báo tên ở `danh-muc.mjs`, rồi chạy:
-
-```sh
-cd art && npm install && npx playwright install chromium && npm run build
-```
-
-`assets/` được tạo lại toàn bộ mỗi lần chạy, đừng sửa tay trong đó.
-
-`assets/quan_khoi/` và `assets/tuong_khoi/` làm riêng, cần Python 3.13:
-
-```sh
-cd art/khoi && pip install bpy numpy scipy scikit-image pillow
-python xuat_quan.py vach_da khung b,db,d,dn,n     # vài phút mỗi binh chủng, có thể chia hướng ra nhiều tiến trình
-python dong_goi.py khung ../../assets/quan_khoi vach_da
-python xuat_tuong.py ../../assets/tuong_khoi/do_thach_kien.png
-```
+- Máy chủ quyết định mọi thứ. Client chỉ gửi lệnh và vẽ lại.
+- Địa hình dưới mây không bao giờ rời khỏi máy chủ.
+- Ghi vào PostgreSQL trước, rồi mới đổi bộ nhớ và báo cho người chơi.
+- Mỗi lệnh có mã riêng, gửi lại bao nhiêu lần cũng chỉ tính một lần.
+- Tọa độ đã phát hành không bao giờ đổi. Mở rộng bản đồ là nối thêm vành đất ở mép ngoài.
+- Khi chạy thật, đặt sau nginx có HTTPS và không mở cổng PostgreSQL ra internet.
