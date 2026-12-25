@@ -37,6 +37,10 @@ Chỗ nhuộm màu phe tô bằng màu `'phe'`: máy xuất riêng `<tên>_mau.p
 | `cong_trinh_dem.py`, `xuat_dem.py` | công trình và cảnh vật ban đêm, chụp ba lớp |
 | `nen_dem.py` | nền đất đêm lát liền mạch và mặt sóng: `assets/nen/nen_dem_*`, `song_dem` |
 | `ban_do_dem.py` | núi, mỏ, bến, cá, trại `thanh_<phe>_1` và thành `thanh_<phe>_2` của bản đồ đêm |
+| `quai_bo.py` | nặn quái vật liền khối: da, vảy, lông, rêu, khớp xương, chân tự co |
+| `quai_dem.py`, `trum_dem.py`, `nhom_dem.py` | bốn loài thú, năm trùm, nhóm chạy đói và cướp đói |
+| `o_thu.py` | bốn ổ thú để trống, game đặt con thú cử động lên trước cửa ổ |
+| `xuat_quai.py` | chụp và gói quái vật, trùm, ổ thú |
 | `goi_ban_do.py` | gói bản đồ đêm: hình, lớp ánh lửa, chỗ có lửa khói cờ |
 | `goi_dem.py` | gói nhà, cảnh trại, cảnh bản đồ vào `assets` |
 | `xem_thu.py` | ghép hình nháp lên nền đất đêm để soi |
@@ -59,6 +63,10 @@ Chỗ nhuộm màu phe tô bằng màu `'phe'`: máy xuất riêng `<tên>_mau.p
     MAU=12 python xuat_dem.py /tmp/c nui_da nha_chinh:2         # cảnh vật, nhà
     python nen_dem.py ../../assets/nen                          # nền đất bản đồ
     python goi_ban_do.py /tmp/c ../../assets                    # gói cảnh bản đồ (thay cho goi_dem.py ban_do)
+    python xuat_quai.py chup /tmp/q cua_dat                     # thú, trùm, nhóm (bỏ qua khung đã có)
+    python xuat_quai.py chan_dung /tmp/q cua_dat                # hình lớn trong cửa sổ
+    python xuat_quai.py goi /tmp/q ../../assets cua_dat         # gói vào game
+    python xuat_quai.py goi_o /tmp/c ../../assets               # gói ổ thú, sau khi chụp bằng xuat_dem.py
     python bieu_tuong.py /tmp/i luong go                        # biểu tượng
     python xem_thu.py /tmp/xem.png 360 '/tmp/q/*'
 
@@ -67,7 +75,7 @@ Chỗ nhuộm màu phe tô bằng màu `'phe'`: máy xuất riêng `<tên>_mau.p
 |---|---|
 | Tướng | `tuong_dem.py`, tệp tướng mới, `assets/tuong` |
 | Lính, thuyền | `nguoi_dam.py`, `binh_chung.py` (lớp quân), `quan_vung.py`, `thuyen.py`, `assets/quan_khoi`, `assets/hinh` |
-| Quái vật | hàm `thu_gio`, `cua_dat` và lớp `ThuGio CuaDat OcBun QuanReu` |
+| Quái vật | `quai_bo.py`, `quai_dem.py`, `trum_dem.py`, `nhom_dem.py`, `o_thu.py`, `xuat_quai.py` (không chụp bốn loài thú bằng `xuat_quan.py` nữa) |
 | Vật phẩm, biểu tượng | `bieu_tuong.py`, `do_vat.py` (chỉ thêm), `assets/bieu_tuong` |
 | Bản đồ đêm | `canh_ban_do.py`, `canh_vat.py` (cảnh bản đồ), `ground.ts`, `decor.ts`, `MapView.ts`, `assets/canh/ban_do*` |
 | Trại, giao diện, trận đánh, ghép chung | phần còn lại |
