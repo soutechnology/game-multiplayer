@@ -1,21 +1,30 @@
 import { useEffect, useState } from "react";
-import { FACTIONS, FACTION_NAME, RANKS, type Faction, type RankBoard, type RankRow, type ServerMessage } from "@game/shared";
-import { Sheet, num } from "./common.tsx";
+import { FACTIONS, FACTION_NAME, RANKS, isWeekBoard, type Faction, type RankBoard, type RankRow, type ServerMessage } from "@game/shared";
+import { Sheet, duration, num } from "./common.tsx";
 
-const BOARDS: Record<RankBoard, string> = { nguoi: "Người chơi", lien_minh: "Liên minh" };
+const BOARDS: Record<RankBoard, string> = { nguoi: "Người chơi", lien_minh: "Liên minh", tang_truong: "Tăng trưởng tuần", tho_san: "Thợ săn tuần" };
+const percent = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 1 });
+const scoreText = (board: RankBoard, score: number) => (board === "tang_truong" ? `+${percent.format(score)}%` : board === "tho_san" ? `Cấp ${score}` : num(score));
+const NOTE: Record<RankBoard, string> = {
+  nguoi: "Lực chiến tính từ lính, nhà và nghiên cứu.",
+  lien_minh: `Cộng lực chiến của ${RANKS.allyTop} người cao nhất trong liên minh.`,
+  tang_truong: "Tính phần trăm lực chiến tăng thêm so với mức cao nhất từng đạt tới đầu tuần. Nhóm cố định từ đầu tuần.",
+  tho_san: "Xếp theo bầy thú cấp cao nhất đã hạ trong tuần. Bằng nhau thì ai hạ trước đứng trên.",
+};
 
-export function RankPanel({ ranks, onAsk, onClose }: {
-  ranks: Extract<ServerMessage, { t: "ranks" }> | null; onAsk: (board: RankBoard, faction: Faction | null) => void; onClose: () => void;
+export function RankPanel({ ranks, now, onAsk, onClose }: {
+  ranks: Extract<ServerMessage, { t: "ranks" }> | null; now: number; onAsk: (board: RankBoard, faction: Faction | null, bracket: number | null) => void; onClose: () => void;
 }) {
   const [board, setBoard] = useState<RankBoard>("nguoi");
   const [faction, setFaction] = useState<Faction | null>(null);
+  const [bracket, setBracket] = useState<number | null>(null);
   useEffect(() => {
-    onAsk(board, faction);
-    const timer = setInterval(() => onAsk(board, faction), RANKS.seconds * 1_000);
+    onAsk(board, faction, bracket);
+    const timer = setInterval(() => onAsk(board, faction, bracket), RANKS.seconds * 1_000);
     return () => clearInterval(timer);
-  }, [board, faction, onAsk]);
+  }, [board, faction, bracket, onAsk]);
   // Bảng vừa đổi mà máy chủ chưa trả lời thì chưa hiện số của bảng cũ.
-  const shown = ranks?.board === board && ranks.faction === faction ? ranks : null;
+  const shown = ranks?.board === board && ranks.faction === faction && (bracket === null || board !== "tang_truong" || ranks.bracket === bracket) ? ranks : null;
   const mine = shown?.mine;
   return (
     <Sheet title="Bảng đua lực chiến" icon={<img className="sheet-icon" src="/svg/icon_diem_trieu.svg" alt="" />} onClose={onClose} wide>
@@ -28,14 +37,23 @@ export function RankPanel({ ranks, onAsk, onClose }: {
           {FACTIONS.map((f) => <option key={f} value={f}>{FACTION_NAME[f]}</option>)}
         </select>
       </label>
+      {board === "tang_truong" && (
+        <label className="field">Nhóm cấp lều
+          <select value={bracket ?? shown?.bracket ?? 0} onChange={(e) => setBracket(Number(e.target.value))}>
+            {RANKS.brackets.map(([from, to], i) => <option key={from} value={i}>Cấp {from} đến {to}{shown?.own === i && ", nhóm của bạn"}</option>)}
+          </select>
+        </label>
+      )}
       {!shown ? <p className="muted">Đang tải…</p> : (
-        <div key={`${board}:${faction}`} className="tab-page">
-          <div className="mine">{mine ? <Row row={mine} board={board} mine /> : <p className="muted">{board === "lien_minh" ? "Liên minh của bạn không có trong bảng này." : "Bạn thuộc phe khác nên không có trong bảng này."}</p>}</div>
-          {shown.rows.length === 0 && <p className="muted">Chưa có {board === "nguoi" ? "ai" : "liên minh nào"} trong bảng này.</p>}
+        <div key={`${board}:${faction}:${shown.bracket}`} className="tab-page">
+          <div className="mine">{mine ? <Row row={mine} board={board} mine /> : <p className="muted">{absence(board, shown.own, shown.bracket)}</p>}</div>
+          {shown.closesAt && <p>Chốt sau {duration((shown.closesAt - now) / 1000)}. Người đứng đầu mang danh hiệu “{isWeekBoard(board) && RANKS.title[board]}” trong tuần kế tiếp.</p>}
+          {shown.last && shown.last.length > 0 && <p className="muted">Tuần trước: {shown.last.map((w) => `${w.place}. ${w.name} (${scoreText(board, w.score)})`).join(", ")}.</p>}
+          {shown.rows.length === 0 && <p className="muted">Chưa có {board === "lien_minh" ? "liên minh nào" : "ai"} trong bảng này.</p>}
           <ol className="ranks">{shown.rows.map((r) => <li key={r.id}><Row row={r} board={board} mine={r.id === mine?.id} /></li>)}</ol>
           <p className="muted">
             {shown.total > shown.rows.length && `Hiện ${shown.rows.length} trên ${num(shown.total)}. `}
-            {board === "nguoi" ? "Lực chiến tính từ lính, nhà và nghiên cứu." : `Cộng lực chiến của ${RANKS.allyTop} người cao nhất trong liên minh.`}{shown.rows.some((r) => r.gifted) && ` Dấu quà: ${board === "nguoi" ? "người này" : "có thành viên"} từng được ban quản trị tặng quà.`}
+            {NOTE[board]}{shown.rows.some((r) => r.gifted) && ` Dấu quà: ${board === "lien_minh" ? "có thành viên" : "người này"} từng được ban quản trị tặng quà.`}
           </p>
         </div>
       )}
@@ -43,15 +61,24 @@ export function RankPanel({ ranks, onAsk, onClose }: {
   );
 }
 
+/** Vì sao mình không có tên trong bảng đang xem. */
+function absence(board: RankBoard, own: number | null, bracket: number): string {
+  if (board === "lien_minh") return "Liên minh của bạn không có trong bảng này.";
+  if (board === "tho_san") return "Bạn chưa có tên trong bảng này. Hạ một bầy thú trong tuần để vào bảng.";
+  if (board === "nguoi") return "Bạn thuộc phe khác nên không có trong bảng này.";
+  if (own === null) return `Bạn chưa vào bảng này. Đầu tuần cần có lều từ cấp ${RANKS.brackets[0][0]} và đã chơi ít nhất ${RANKS.minDays} ngày.`;
+  return own === bracket ? "Bạn chưa có tên trong bảng này. Lực chiến cần vượt mức cao nhất tới đầu tuần." : "Bạn ở nhóm khác.";
+}
+
 function Row({ row, board, mine }: { row: RankRow; board: RankBoard; mine: boolean }) {
   return (
     <div className={`line rank ${mine ? "me" : ""}`}>
       <b className={row.rank <= 3 ? "top3" : ""}>{num(row.rank)}</b>
       <div>
-        <strong>{row.tag && `[${row.tag}] `}{row.name}{row.gifted && <span className="gifted" title="Từng được ban quản trị tặng quà">quà</span>}</strong>
-        <small><span className={`name ${row.faction}`}>{FACTION_NAME[row.faction]}</span>, {board === "nguoi" ? `lều cấp ${row.size}` : `${row.size} người`}</small>
+        <strong>{row.tag && `[${row.tag}] `}{row.name}{row.gifted && <span className="gifted" title="Từng được ban quản trị tặng quà">quà</span>}{row.titles.map((t) => <span key={t} className="gifted title">{t}</span>)}</strong>
+        <small><span className={`name ${row.faction}`}>{FACTION_NAME[row.faction]}</span>, {board === "lien_minh" ? `${row.size} người` : `lều cấp ${row.size}`}</small>
       </div>
-      <b className="power">{num(row.power)}</b>
+      <b className="power">{scoreText(board, row.score)}</b>
     </div>
   );
 }

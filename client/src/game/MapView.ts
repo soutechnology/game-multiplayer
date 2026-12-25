@@ -1,6 +1,6 @@
-import { Application, Assets, Container, Graphics, Sprite, Text, UniformGroup, type Spritesheet, type Texture } from "pixi.js";
+import { Application, Assets, Container, Graphics, Sprite, Text, UniformGroup, type Spritesheet, Texture } from "pixi.js";
 import { Viewport } from "pixi-viewport";
-import { ALLY_COLORS, BEAST, CHUNK, FLAG, FOG_CELL, RING, RINGS, SIEGE, countTroops, facePoint, wallLeft, parseTroop, type FlagView, type OtherEntity, type OwnUnit, type Site, type Troops } from "@game/shared";
+import { ALLY_COLORS, BEAST, CHUNK, FACTIONS, FLAG, FOG_CELL, RING, RINGS, SIEGE, countTroops, facePoint, wallLeft, parseTroop, type FlagView, type OtherEntity, type OwnUnit, type Site, type Troops } from "@game/shared";
 import { audio } from "../fx/audio.ts";
 import { EffectPlayer, type Effect } from "../fx/effects.ts";
 import { BattleCues } from "../fx/events.ts";
@@ -37,6 +37,14 @@ export interface MapEvents {
   onOther(id: string): void;
   onCamp(): void;
   onMove(): void;
+}
+
+/** Xe hàng của từng phe. Chỉ có bản vẽ phẳng, không nằm trong tập hình quân. */
+async function loadCarts(): Promise<Record<string, Texture>> {
+  return Object.fromEntries(await Promise.all(FACTIONS.map(async (faction) => {
+    const cart = await Assets.load<Texture>({ src: `/svg/sau_hau_can_${faction}.svg`, data: { resolution: 2 } });
+    return [`doan_hang_${faction}`, new Texture({ source: cart.source, defaultAnchor: { x: 0.5, y: 0.8 } })] as const;
+  })));
 }
 
 export class MapView {
@@ -85,7 +93,7 @@ export class MapView {
       // Điện thoại mật độ 3x vẽ ở 2x là đủ nét và nhẹ hơn gấp đôi.
       resolution: Math.min(devicePixelRatio, 2),
     });
-    const [map, units, grounds, flagArt] = await Promise.all([
+    const [map, units, grounds, flagArt, carts] = await Promise.all([
       Assets.load<Spritesheet>("/atlas/ban_do@2x.json"),
       Assets.load<Spritesheet>("/atlas/quan@2x.json"),
       Promise.all(GROUND_TEXTURES.map((name) => Assets.load<Texture>({
@@ -94,10 +102,11 @@ export class MapView {
       __MODELLED__.includes("co_lien_minh") ? Promise.all([
         Assets.load<Spritesheet>("/quan_khoi/co_lien_minh@2x.json"), Assets.load<Spritesheet>("/quan_khoi/co_lien_minh_mau@2x.json"),
       ]).catch(() => null) : null,
+      loadCarts(),
       document.fonts.load("600 13px 'Be Vietnam Pro'", "Đội quân"),
     ]);
     if (this.destroyed) return this.app.destroy(true);
-    this.textures = { ...map.textures, ...units.textures };
+    this.textures = { ...map.textures, ...units.textures, ...carts };
     this.grounds = grounds;
     this.flagArt = flagArt && { body: flagArt[0].textures, tint: flagArt[1].textures };
 
@@ -475,7 +484,7 @@ export class MapView {
       if (other.duel && own.has(other.duel.foeId)) continue;
       present.add(other.id);
       const at = predict(other, now);
-      const actor = this.actor(other.id, { code: other.look ?? "cuoi_gio", faction: other.faction, squad: other.kind === "army", label: titled(other.tag, other.name), own: false });
+      const actor = this.actor(other.id, { code: other.kind === "convoy" ? "doan_hang" : other.look ?? "cuoi_gio", faction: other.faction, squad: other.kind === "army", label: titled(other.tag, other.name), own: false });
       actor.scale.set(boost);
       if (other.duel) {
         // Trận của hai người khác: người đứng xem cũng thấy thanh máu và quân thưa dần của cả hai bên.
@@ -492,7 +501,7 @@ export class MapView {
         continue;
       }
       actor.place(at.x, at.y, other.vx, other.vy, seconds);
-      actor.caption = titled(other.tag, other.name);
+      actor.caption = other.kind === "convoy" ? `Hàng của ${other.name}` : titled(other.tag, other.name);
     }
     this.cues.keep(battles);
     for (const map of [this.actors, this.camps] as Map<string, Container>[]) {

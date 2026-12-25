@@ -1,12 +1,12 @@
 import { randomUUID } from "node:crypto";
 import {
-  ALLIANCE, TRADE, addBags, afterFee, canPay, gameDay, mainLevel, marchPace, pay, tradeFault, tradeLimit, tradeValue, tripsToBag,
-  type Bag, type Command, type Trader, type TradeView,
+  ALLIANCE, RESOURCE_NAME, TRADE, addBags, afterFee, canPay, convoyPath, createMarch, gameDay, gapTo, isWarLand, lootRoom, mainLevel, marchAt, marchPace, pay, robbable, safeUntil, tradeFault, tradeLimit, tradeValue, tripsToBag,
+  type Bag, type Command, type March, type OtherEntity, type Point, type Route, type Trader, type TradeView,
 } from "@game/shared";
 import type { Transaction } from "kysely";
 import type { Database } from "./db.ts";
 import { CommandError } from "./errors.ts";
-import { logError, type Draft, type Player, type Viewer, type World } from "./world.ts";
+import { PREDICT_MS, TICK_MS, logError, type Draft, type Player, type Unit, type Viewer, type World } from "./world.ts";
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
@@ -18,12 +18,12 @@ export type TradeCommand = Extract<Command, { t: `trade${string}` }>;
 
 interface Trade {
   id: string; from: string; to: string | null;
-  give: Partial<Bag>; want: Partial<Bag>; days: number; deposit: Partial<Bag>;
+  give: Partial<Bag>; want: Partial<Bag>; days: number; deposit: Partial<Bag>; route: Route;
   /** done: đã đổi xong, chỉ giữ lại tới hết ngày để tính mức đổi trong ngày. */
   stage: "offer" | "pact" | "done";
   sent: number; day: number; nextAt: number; endsAt: number | null; lateAt: number | null;
 }
-interface Convoy { id: string; from: string; to: string; bag: Partial<Bag>; arriveAt: number }
+interface Convoy { id: string; from: string; to: string; bag: Partial<Bag>; arriveAt: number; march: March | null; robbed: boolean }
 
 /** Tới giờ đổi mà có bên thiếu hàng. */
 class ShortError extends Error {
@@ -51,11 +51,11 @@ export class Trades {
     const { db } = this.world;
     for (const r of await db.selectFrom("trades").selectAll().execute()) {
       this.all.set(r.id, {
-        id: r.id, from: r.from_id, to: r.to_id, give: r.give, want: r.want, days: r.days, deposit: r.deposit, stage: r.stage,
+        id: r.id, from: r.from_id, to: r.to_id, give: r.give, want: r.want, days: r.days, deposit: r.deposit, route: r.route, stage: r.stage,
         sent: r.sent, day: r.day, nextAt: r.next_at.getTime(), endsAt: r.ends_at?.getTime() ?? null, lateAt: r.late_at?.getTime() ?? null,
       });
     }
-    for (const r of await db.selectFrom("convoys").selectAll().execute()) this.convoys.set(r.id, { id: r.id, from: r.from_id, to: r.to_id, bag: r.bag, arriveAt: r.arrive_at.getTime() });
+    for (const r of await db.selectFrom("convoys").selectAll().execute()) this.convoys.set(r.id, { id: r.id, from: r.from_id, to: r.to_id, bag: r.bag, arriveAt: r.arrive_at.getTime(), march: r.march, robbed: r.robbed });
     for (const r of await db.selectFrom("trade_marks").selectAll().execute()) this.marks.set(r.player_id, r.until.getTime());
   }
 
@@ -75,7 +75,7 @@ export class Trades {
     });
   }
 
-  private async offer(player: Player, { id: commandId, give, want, days, to }: Extract<TradeCommand, { t: "tradeOffer" }>): Promise<void> {
+  private async offer(player: Player, { id: commandId, give, want, days, route = "thang", to }: Extract<TradeCommand, { t: "tradeOffer" }>): Promise<void> {
     const fault = tradeFault(give, want);
     if (fault) throw new CommandError(fault);
     const target = to === undefined ? null : [...this.world.players.values()].find((p) => p.name.toLowerCase() === to.toLowerCase());
@@ -86,7 +86,7 @@ export class Trades {
     this.requireReady(player, days);
     this.requireRoom(player, tradeValue({ give, want }));
     const trade: Trade = {
-      id: randomUUID(), from: player.id, to: target?.id ?? null, give, want, days, deposit: days > 1 ? tripsToBag(player.state, TRADE.depositTrips) : {},
+      id: randomUUID(), from: player.id, to: target?.id ?? null, give, want, days, route, deposit: days > 1 ? tripsToBag(player.state, TRADE.depositTrips) : {},
       stage: "offer", sent: 0, day: 0, nextAt: Date.now() + this.span(TRADE.offerHours * HOUR), endsAt: null, lateAt: null,
     };
     await this.change([player], ([draft]) => this.take(draft!, addBags(give, trade.deposit)), commandId, (tx) => tx.insertInto("trades").values(rowOf(trade)).execute());
@@ -201,8 +201,8 @@ export class Trades {
     pay(draft.camp, bag);
   }
 
-  private note(draft: Draft, { camp }: Player, text: string): void {
-    draft.reports.push({ id: randomUUID(), at: draft.now, ...camp, kind: "note", text });
+  private note(draft: Draft, { camp: { x, y } }: { camp: { x: number; y: number } }, text: string): void {
+    draft.reports.push({ id: randomUUID(), at: draft.now, x, y, kind: "note", text });
   }
 
   // ---------------------------------------------------------------- Ghi và áp dụng
@@ -214,7 +214,7 @@ export class Trades {
   private async write(tx: Transaction<Database>, trade: Trade, convoys: readonly Convoy[] = []): Promise<void> {
     const { id, ...row } = rowOf(trade);
     await tx.updateTable("trades").set(row).where("id", "=", id).execute();
-    if (convoys.length) await tx.insertInto("convoys").values(convoys.map((c) => ({ id: c.id, from_id: c.from, to_id: c.to, bag: JSON.stringify(c.bag), arrive_at: new Date(c.arriveAt) }))).execute();
+    if (convoys.length) await tx.insertInto("convoys").values(convoys.map((c) => ({ id: c.id, from_id: c.from, to_id: c.to, bag: JSON.stringify(c.bag), arrive_at: new Date(c.arriveAt), march: JSON.stringify(c.march) }))).execute();
   }
 
   private apply(trade: Trade, convoys: readonly Convoy[] = []): void {
@@ -226,8 +226,11 @@ export class Trades {
   /** Hai đoàn hàng của một lần đổi, đi cùng lúc và cùng quãng đường. */
   private dispatch(trade: Trade, now: number): Convoy[] {
     const [a, b] = [trade.from, trade.to!].map((id) => this.world.players.get(id)!.camp) as [Player["camp"], Player["camp"]];
-    const arriveAt = now + Math.ceil((Math.hypot(a.x - b.x, a.y - b.y) / (ALLIANCE.aidSpeed * marchPace(this.world.pace))) * 1_000);
-    const convoy = (from: string, to: string, bag: Partial<Bag>): Convoy => ({ id: randomUUID(), from, to, bag: afterFee(bag, this.isMarked(to)), arriveAt });
+    const path = convoyPath(a, b, trade.route);
+    const convoy = (from: string, to: string, bag: Partial<Bag>): Convoy => {
+      const march = createMarch(from === trade.from ? path : [...path].reverse(), ALLIANCE.aidSpeed * marchPace(this.world.pace), now);
+      return { id: randomUUID(), from, to, bag: afterFee(bag, this.isMarked(to)), arriveAt: march.arriveAt, march, robbed: false };
+    };
     return [convoy(trade.from, trade.to!, trade.give), convoy(trade.to!, trade.from, trade.want)];
   }
 
@@ -237,6 +240,7 @@ export class Trades {
     if (this.ticking) return;
     const due: (() => Promise<void>)[] = [];
     for (const convoy of this.convoys.values()) if (convoy.arriveAt <= now) due.push(() => this.deliver(convoy));
+    for (const { convoy, player, unit } of this.ambushes(now)) due.push(() => this.rob(convoy, player, unit));
     for (const trade of this.all.values()) {
       if (trade.stage === "offer" && trade.nextAt <= now) due.push(() => this.refund(trade, this.world.players.get(trade.from)!, "Lời đề nghị đổi hàng đã hết hạn mà chưa ai nhận. Hàng của bạn đã về trại."));
       else if (trade.stage === "pact" && trade.nextAt <= now && (this.retryAt.get(trade.id) ?? 0) <= now) due.push(() => this.exchange(trade));
@@ -257,7 +261,66 @@ export class Trades {
     }).finally(() => { this.ticking = false; });
   }
 
-  private async deliver(convoy: Convoy): Promise<void> {
+  // ---------------------------------------------------------------- Đoàn hàng trên đường
+
+  /** Những đoàn hàng vừa đi ngang chỗ một đạo của phe thứ ba đang đứng chờ ở vùng giữa. Mỗi đoàn chỉ bị cướp một lần. */
+  private ambushes(now: number): { convoy: Convoy; player: Player; unit: Unit }[] {
+    const passing = [...this.convoys.values()].flatMap((convoy) => {
+      if (!convoy.march || convoy.robbed || convoy.arriveAt <= now) return [];
+      const [was, is] = [now - TICK_MS, now].map((at) => { const { x, y } = marchAt(convoy.march!, at); return [x, y] as Point; }) as [Point, Point];
+      return isWarLand(...is) ? [{ convoy, was, is }] : [];
+    });
+    if (!passing.length) return [];
+    const { world } = this;
+    const found: { convoy: Convoy; player: Player; unit: Unit }[] = [];
+    for (const player of world.players.values()) {
+      for (const unit of player.units.values()) {
+        const spot = passing.findIndex(({ convoy, was, is }) => gapTo([unit.x, unit.y], was, is) <= TRADE.robReach && this.canRob(player, unit, convoy, now));
+        if (spot >= 0) found.push({ convoy: passing.splice(spot, 1)[0]!.convoy, player, unit });
+      }
+    }
+    return found;
+  }
+
+  /** Người còn được bảo vệ thì quân không tự đi cướp, để họ không mất bảo vệ ngoài ý muốn. */
+  private canRob(player: Player, { army, march, busy, x, y }: Unit, { from, to }: Convoy, now: number): boolean {
+    if (march || busy || army?.task.kind !== "hold" || army.load || !isWarLand(x, y)) return false;
+    if (safeUntil(player.state.war) > now || lootRoom(player.state, this.today(now)) <= 0) return false;
+    return [from, to].every((id) => this.world.refusal(player, this.world.players.get(id)!) === null);
+  }
+
+  private async rob(convoy: Convoy, player: Player, unit: Unit): Promise<void> {
+    if (this.convoys.get(convoy.id) !== convoy || !this.canRob(player, unit, convoy, Date.now())) return;
+    const [from, to] = [convoy.from, convoy.to].map((id) => this.world.players.get(id)!) as [Player, Player];
+    let next = convoy;
+    await this.world.ambush(player, unit.id, robbable(convoy.bag), [from, to], ([thief, sender, receiver], { resource, amount }) => {
+      next = { ...convoy, robbed: true, bag: { ...convoy.bag, [resource]: convoy.bag[resource]! - amount } };
+      const goods = `${amount.toLocaleString("vi-VN")} ${RESOURCE_NAME[resource].toLowerCase()}`;
+      this.note(thief!, { camp: unit }, `Đã chặn đoàn hàng ${from.name} gửi ${to.name}, lấy được ${goods}. Quân đang mang hàng về.`);
+      this.note(sender!, { camp: unit }, `Đoàn hàng bạn gửi ${to.name} bị quân của ${player.name} cướp mất ${goods}. Phần còn lại vẫn đi tiếp.`);
+      this.note(receiver!, { camp: unit }, `Đoàn hàng ${from.name} gửi bạn bị quân của ${player.name} cướp mất ${goods}. Phần còn lại vẫn đi tiếp.`);
+    }, async (tx) => { await tx.updateTable("convoys").set({ bag: JSON.stringify(next.bag), robbed: true }).where("id", "=", convoy.id).execute(); })
+      // Vừa hết mức được nhận trong ngày thì đoàn hàng đi qua yên ổn.
+      .catch((error: unknown) => { if (!(error instanceof CommandError)) throw error; next = convoy; });
+    if (next === convoy) return;
+    this.convoys.set(next.id, next);
+    this.tellPlayer(to.id);
+  }
+
+  /** Những đoàn hàng đang đi, để vẽ lên bản đồ của ai nhìn thấy. */
+  onRoad(now: number): { id: string; x: number; y: number; entity: () => OtherEntity }[] {
+    return [...this.convoys.values()].flatMap(({ id, from, march }) => {
+      if (!march || march.arriveAt <= now) return [];
+      const { x, y, vx, vy, segmentEndsAt } = marchAt(march, now);
+      const { name, faction } = this.world.players.get(from)!;
+      return [{ id, x, y, entity: () => ({ id, kind: "convoy" as const, name, faction, tag: this.world.alliances.of(from)?.tag ?? null, x, y, vx, vy, at: now, until: Math.min(segmentEndsAt, now + PREDICT_MS) }) }];
+    });
+  }
+
+  private async deliver({ id }: Convoy): Promise<void> {
+    // Có thể vừa bị cướp trong lúc chờ tới lượt, nên đọc lại số hàng.
+    const convoy = this.convoys.get(id);
+    if (!convoy) return;
     const player = this.world.players.get(convoy.to)!;
     await this.change([player], ([draft]) => {
       pay(draft!.camp, convoy.bag, 1);
@@ -368,13 +431,13 @@ export class Trades {
 
   private view(t: Trade): TradeView {
     return {
-      id: t.id, from: this.trader(t.from), to: t.to === null ? null : this.trader(t.to), give: t.give, want: t.want, days: t.days, deposit: t.deposit,
+      id: t.id, from: this.trader(t.from), to: t.to === null ? null : this.trader(t.to), give: t.give, want: t.want, days: t.days, deposit: t.deposit, route: t.route,
       signed: t.stage === "pact", sent: t.sent, nextAt: t.nextAt, endsAt: t.endsAt, lateUntil: t.lateAt && t.lateAt + this.span(TRADE.graceHours * HOUR),
     };
   }
 }
 
 const rowOf = (t: Trade) => ({
-  id: t.id, from_id: t.from, to_id: t.to, give: JSON.stringify(t.give), want: JSON.stringify(t.want), days: t.days, deposit: JSON.stringify(t.deposit),
+  id: t.id, from_id: t.from, to_id: t.to, give: JSON.stringify(t.give), want: JSON.stringify(t.want), days: t.days, route: t.route, deposit: JSON.stringify(t.deposit),
   stage: t.stage, sent: t.sent, day: t.day, next_at: new Date(t.nextAt), ends_at: t.endsAt === null ? null : new Date(t.endsAt), late_at: t.lateAt === null ? null : new Date(t.lateAt),
 });

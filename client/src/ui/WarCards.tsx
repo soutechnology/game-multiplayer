@@ -1,6 +1,6 @@
 import { useState } from "react";
 import {
-  FACTION_NAME, FLAG, RANK_NAME, RELOCATE, RESOURCES, RESOURCE_NAME, homeFaction, isWarLand, maxFlags, ringAt,
+  FACTION_NAME, FLAG, RANK_NAME, RELOCATE, RESOURCES, RESOURCE_NAME, TRADE, homeFaction, isWarLand, maxFlags, ringAt, safeUntil,
   type AllyNews, type AllyState, type CampState, type FlagView, type OtherEntity, type PlayerInfo,
 } from "@game/shared";
 import type { GameClient } from "../net.ts";
@@ -95,6 +95,9 @@ export function OtherInfo({ other, ally, camp, player, run }: { other: OtherEnti
       <p>Phe {FACTION_NAME[other.faction]}{other.camp && `, Lều Thủ Lĩnh cấp ${other.camp.level}`}{member && `, ${RANK_NAME[member.rank].toLowerCase()} của liên minh bạn`}.</p>
       {member && <button className="primary" onClick={() => setGiving(true)}>Gửi tài nguyên</button>}
       {other.kind === "army" && other.faction !== player.faction && !isWarLand(other.x, other.y) && <p className="muted">Đây là vùng an toàn, không ai đánh nhau được.</p>}
+      {other.kind === "convoy" && other.faction !== player.faction && (
+        <p className="muted">Muốn cướp thì cho quân đứng chờ ở vùng giữa, cách đường đi không quá {TRADE.robReach} ô. Quân tự lấy tối đa một nửa số hàng rồi mang về. Mỗi đoàn chỉ bị cướp một lần, và bạn không được cùng phe với bên gửi hay bên nhận.{safeUntil(camp.war) > Date.now() && " Bạn đang được bảo vệ nên quân chưa đi cướp."}</p>
+      )}
       {other.kind === "army" && other.faction === player.faction && <p className="muted">Quân cùng phe, không đánh được.</p>}
     </>
   );

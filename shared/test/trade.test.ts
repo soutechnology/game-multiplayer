@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addBags, afterFee, bagPoints, tradeFault } from "../src/index.ts";
+import { SITES, addBags, afterFee, bagPoints, convoyPath, gapTo, tradeFault } from "../src/index.ts";
 
 describe("giá đổi hàng", () => {
   it("cho lệch tối đa 20% theo cả hai chiều, và phải là hai thứ khác nhau", () => {
@@ -14,5 +14,15 @@ describe("giá đổi hàng", () => {
     expect(afterFee({ go: 1_000, da: 11 }, false)).toEqual({ go: 950, da: 10 });
     expect(afterFee({ go: 1_000 }, true)).toEqual({ go: 900 });
     expect(addBags({ go: 1 }, { go: 2, da: 3 })).toEqual({ go: 3, da: 3 });
+  });
+
+  it("đường vòng không lúc nào vào vùng giữa, đường thẳng thì có; hai trại sát nhau thì hai đường như nhau", () => {
+    const [west, east] = [{ x: -600, y: 30 }, { x: 620, y: -40 }];
+    const nearest = (route: "thang" | "vong") => { const path = convoyPath(west, east, route); return Math.min(...path.slice(1).map((p, i) => gapTo([0, 0], path[i]!, p))); };
+    expect(nearest("thang")).toBeLessThan(50);
+    expect(nearest("vong")).toBeGreaterThan(SITES.homeRadius);
+    expect(convoyPath(west, east, "vong").at(-1)).toEqual([620.5, -39.5]);
+    const near = { x: -600, y: 80 };
+    expect(convoyPath(west, near, "vong")).toEqual(convoyPath(west, near, "thang"));
   });
 });
