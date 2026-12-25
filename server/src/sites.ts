@@ -1,5 +1,5 @@
 import {
-  BEASTS, FOG_CELL, homeFaction, RESOURCES, SITES, Tile, cellKey,
+  BEASTS, FOG_CELL, homeFaction, RESOURCES, SITES, START_REVEAL, Tile, cellKey, walkableFrom,
   type Beast, type Resource, type Site,
 } from "@game/shared";
 import { hash, type Terrain } from "./terrain.ts";
@@ -108,9 +108,15 @@ export class Sites {
     return back;
   }
 
-  /** Người mới cần có sẵn việc để làm quanh trại: bầy thú cấp 1 và ba loại bãi thường dùng. */
-  suitsNewcomer(x: number, y: number): boolean {
-    const around = this.near(x, y, 40);
+  /** Người mới cần có sẵn việc để làm quanh trại và đi bộ tới được trong phần đã mở mây: bầy thú cấp 1 và ba loại bãi thường dùng. */
+  suitsNewcomer(x: number, y: number, terrain: Terrain): boolean {
+    const near = this.near(x, y, 40);
+    if (!this.enough(near)) return false;
+    const reach = walkableFrom(x, y + 2, (tx, ty) => Math.hypot(tx - x, ty - y) < START_REVEAL - 2 && terrain.passable(tx, ty));
+    return this.enough(near.filter((s) => reach.has(s.id)));
+  }
+
+  private enough(around: readonly SiteState[]): boolean {
     return around.some((s) => s.content.kind === "beast" && s.level === 1)
       && (["luong", "go", "da"] as const).every((r) => around.some((s) => s.content.kind === "node" && s.content.resource === r));
   }

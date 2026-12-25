@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
   BEAST, BEAST_LEVELS, BRANCH, BRANCHES, FACTION_NAME, HOME_LAND, PEOPLE, POINTS, RESOURCES, RESOURCE_NAME, STAMINA,
-  NEW_BUILDING, campPower, canPay, countTroops, currentQuest, foodHoursLeft, freeBuilders, homeFaction, isStanding, levelRow, mainLevel, questDone, questProgress, ratesPerHour, statsOf, upgradeNeeds,
+  NEW_BUILDING, campPower, canPay, countTroops, currentQuest, foodHoursLeft, freeBuilders, homeFaction, isPassable, isStanding, levelRow, mainLevel, questDone, questProgress, ratesPerHour, statsOf, upgradeNeeds, walkableFrom,
   type Building, type CampState, type OwnUnit, type PlayerInfo, type Quest, type Site,
 } from "@game/shared";
 import { battleAt } from "./game/battleClock.ts";
@@ -88,8 +88,12 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
 
   const place = (building: Building) => { setPanel(null); setTarget(null); setView("camp"); setPlacing(building); };
   const showOnMap = (x: number, y: number) => { setPanel(null); setView("map"); map.current?.focus(x, y); };
-  const nearestSite = (ok: (s: Site) => boolean) =>
-    [...client.sites.values()].filter((s) => ok(s) && !s.busy).sort((a, b) => Math.hypot(a.x - player.camp.x, a.y - player.camp.y) - Math.hypot(b.x - player.camp.x, b.y - player.camp.y))[0];
+  /** Chỗ gần nhất mà quân đi bộ tới được qua phần đất đã khám phá. */
+  const nearestSite = (ok: (s: Site) => boolean) => {
+    const reach = walkableFrom(player.camp.x, player.camp.y + 2, (x, y) => { const tile = client.tile(x, y); return tile !== undefined && isPassable(tile); });
+    const near = [...client.sites.values()].filter((s) => ok(s) && !s.busy).sort((a, b) => Math.hypot(a.x - player.camp.x, a.y - player.camp.y) - Math.hypot(b.x - player.camp.x, b.y - player.camp.y));
+    return near.find((s) => reach.has(`${s.x},${s.y}`)) ?? near[0];
+  };
   const goToSite = (ok: (s: Site) => boolean, otherwise: string) => {
     const site = nearestSite(ok);
     if (!site) return setNotice(otherwise);

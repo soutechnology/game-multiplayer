@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { BUILDINGS, countTroops, levelRow, soldiersTotal, type Building, type Site } from "@game/shared";
+import { BUILDINGS, countTroops, levelRow, soldiersTotal, walkableFrom, type Building, type Site } from "@game/shared";
 import { app, boot, Device, reboot, register, sql } from "./device.ts";
 
 const FAST = 2_000;
@@ -15,7 +15,7 @@ async function newcomer(name: string, faction = "hai_dang"): Promise<{ device: D
   const token = await register(name, faction);
   const device = await Device.join(token);
   device.send(whole);
-  await device.until(() => device.sites.size > 0);
+  await device.until(() => device.sites.size > 0 && device.all("cells").length > 0);
   return { device, token, home: device.all("welcome")[0]!.player.camp };
 }
 
@@ -25,28 +25,24 @@ async function settled(name: string, pace = 1) {
   await reboot(() => sql.query("update camps set food = 9000, wood = 9000, buildings = (select jsonb_object_agg(key, value || '{\"level\": 1}') from jsonb_each(buildings))"), pace);
   const device = await Device.join(token);
   device.send(whole);
-  await device.until(() => device.sites.size > 0);
+  await device.until(() => device.sites.size > 0 && device.all("cells").length > 0);
   return { device, token, home };
 }
 
 /** Chỗ gần trại nhất thỏa điều kiện. */
-const nearest = (d: Device, home: { x: number; y: number }, ok: (s: Site) => boolean) =>
-  [...d.sites.values()].filter(ok).sort((a, b) => Math.hypot(a.x - home.x, a.y - home.y) - Math.hypot(b.x - home.x, b.y - home.y))[0]!;
+/** Chỗ gần nhất mà quân đi bộ tới được. Bản đồ ngẫu nhiên nên chỗ gần nhất theo đường chim bay có khi bị núi vây. */
+const nearest = (d: Device, home: { x: number; y: number }, ok: (s: Site) => boolean) => {
+  const reach = walkableFrom(home.x, home.y + 2, d.canWalk);
+  return [...d.sites.values()].filter((s) => ok(s) && reach.has(`${s.x},${s.y}`)).sort((a, b) => Math.hypot(a.x - home.x, a.y - home.y) - Math.hypot(b.x - home.x, b.y - home.y))[0]!;
+};
 
 const army = (d: Device) => [...d.units.values()].find((u) => u.army);
 
-/** Đem 50 lính đánh bầy cấp 1 gần nhất mà có đường tới. Bản đồ ngẫu nhiên nên bầy gần nhất có khi bị núi vây. */
+/** Đem 50 lính đánh bầy cấp 1 gần nhất. */
 async function attackNearest(device: Device, home: { x: number; y: number }): Promise<Site> {
-  const unreachable = new Set<string>();
-  for (;;) {
-    const beast = nearest(device, home, (s) => s.kind === "beast" && s.level === 1 && !unreachable.has(s.id));
-    const error = await device.command({ t: "dispatch", troops: { "vach_da:1": 50 }, x: beast.x, y: beast.y });
-    if (!error?.includes("đường đi")) {
-      expect(error).toBeNull();
-      return beast;
-    }
-    unreachable.add(beast.id);
-  }
+  const beast = nearest(device, home, (s) => s.kind === "beast" && s.level === 1);
+  expect(await device.command({ t: "dispatch", troops: { "vach_da:1": 50 }, x: beast.x, y: beast.y })).toBeNull();
+  return beast;
 }
 
 describe("xây trại", () => {
@@ -263,7 +259,7 @@ describe("dữ liệu cũ và luật sức bền", () => {
     await reboot(() => sql.query("update camps set stamina = 3, troops = '{\"vach_da:1\": 700}'"));
     const device = await Device.join(token);
     device.send(whole);
-    await device.until(() => device.sites.size > 0);
+    await device.until(() => device.sites.size > 0 && device.all("cells").length > 0);
     const beast = nearest(device, home, (s) => s.kind === "beast");
     const go = (count: number) => device.command({ t: "dispatch", troops: { "vach_da:1": count }, x: beast.x, y: beast.y });
     expect(await go(301)).toMatch(new RegExp(`${levelRow(1).capacity} lính`));

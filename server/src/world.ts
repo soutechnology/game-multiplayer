@@ -250,7 +250,7 @@ export class World {
       const y = Math.round(Math.sin(angle) * radius);
       if (homeFaction(x, y) !== faction || !this.hasRoomForCamp(x, y)) continue;
       if (camps.some((c) => Math.hypot(c.x - x, c.y - y) < CAMP_SPACING)) continue;
-      if (attempt < 4_000 && !this.sites.suitsNewcomer(x, y)) continue;
+      if (attempt < 4_000 && !this.sites.suitsNewcomer(x, y, this.terrain)) continue;
       return [x, y];
     }
     throw new CommandError("Vùng nhà của phe này đã hết chỗ dựng trại.");
