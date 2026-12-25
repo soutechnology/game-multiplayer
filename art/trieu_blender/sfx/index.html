@@ -1,0 +1,30 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Triều Rút · Thử hiệu ứng</title>
+<style>
+*{box-sizing:border-box}body{margin:5vh auto;padding:16px;max-width:900px;background:#0b202a;color:#fbebcd;font:16px system-ui}
+h1{font: bold 40px Georgia;margin:12px 0}p{color:#a9ccc8}main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(178px,100%),1fr));gap:14px}
+button{font:600 16px system-ui;color:inherit;background:radial-gradient(ellipse at 50% 30%,#245064,#102e39);border:1px solid #41707a;border-radius:16px;padding:10px 0 18px;overflow:hidden;transition:transform .16s}
+button:hover,button:focus-visible{border-color:#ffcc85;cursor:pointer}button:active{transform:scale(.96)}
+i{display:block;width:144px;height:144px;margin:auto;background:no-repeat center / 68%}
+</style>
+<h1>Triều Rút</h1><p>Chọn một ô để nghe thử. Điều chỉnh âm lượng <input aria-label="Âm lượng" id="volume" type="range" min="0" max="1" value=".55" step=".01"></p><main></main>
+<script>
+const effects=[['nut','Bấm nút','cai_dat'],['nhan_do','Nhận vật phẩm','kho_do'],['xay_dung','Xây dựng','xay_dung'],['va_cham','Va chạm','phong_thu'],['trieu','Sóng triều'],['chem','Chém'],['hoi_phuc','Hồi phục'],['nang_cap','Nâng cấp']];
+let active;
+for(const [key,label,icon] of effects){
+ const b=document.createElement('button'),i=document.createElement('i'),a=new Audio(key+'.mp3');
+ b.append(i,label);document.querySelector('main').append(b);
+ i.style.backgroundImage=icon?'url(../out/icon_'+icon+'.png)':'url(../'+key+'.png)';
+ const frame=n=>i.style.backgroundPosition=(-144*(n%4))+'px '+(-144*Math.floor(n/4))+'px';
+ if(!icon){i.style.backgroundSize='400% 300%';frame(6)}
+ let raf;
+ b.onclick=()=>{
+ active?.pause();active=a;a.currentTime=0;a.volume=+document.querySelector('input').value;a.play();
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ if(icon){i.animate([{transform:'scale(.86)'},{transform:'scale(1.08)'},{transform:'scale(1)'}],240);return}
+ cancelAnimationFrame(raf);const start=performance.now();
+ function tick(now){const n=Math.floor((now-start)*.012);frame(n>=12?6:n);if(n<12)raf=requestAnimationFrame(tick)}
+ tick(start)
+ };
+}
+</script></html>
