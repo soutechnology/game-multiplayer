@@ -155,7 +155,7 @@ beforeAll(async () => {
 beforeEach(async () => {
   for (const device of open.splice(0)) device.socket.terminate();
   await app?.close();
-  await sql.query("truncate accounts, lands, sites, alliances, tunings, server_settings, mines, ruins cascade");
+  await sql.query("truncate accounts, lands, sites, alliances, tunings, server_settings, setting_changes, mines, ruins cascade");
   await boot();
 });
 afterAll(async () => {

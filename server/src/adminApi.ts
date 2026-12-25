@@ -4,8 +4,8 @@ import Fastify, { type FastifyInstance, type FastifyRequest } from "fastify";
 import type { Selectable } from "kysely";
 import { z } from "zod";
 import {
-  AdminLoginBody, DEFAULT_TUNING, GiftBody, RESOURCES, TuningChange, mainLevel, pay, readTuning, settle, soldiersTotal,
-  type GiftLine, type PlayerDetail, type PlayerList, type PlayerRow, type TuningList,
+  AdminLoginBody, DEFAULT_TUNING, GiftBody, RESOURCES, SETTINGS, SettingChange, TuningChange, mainLevel, pay, readTuning, settle, soldiersTotal,
+  type GiftLine, type PlayerDetail, type PlayerList, type PlayerRow, type ServerSettings, type SettingKey, type SettingLine, type TuningList,
 } from "@game/shared";
 import { adminLogin, adminLogout, findAdmin, type Admin } from "./adminAuth.ts";
 import type { Database, Db } from "./db.ts";
@@ -117,6 +117,38 @@ export async function createAdminApi(db: Db, world: World, logger: boolean): Pro
     return { version: base + 1 };
   });
 
+  app.get("/settings", async (): Promise<ServerSettings> => {
+    const live = async <K extends SettingKey>(key: K) => ({ version: await settingVersion(db, key), value: world.settings.get(key) });
+    const [newbie, rings, rows] = await Promise.all([
+      live("bao_ve_nguoi_moi"), live("ngay_mo_vung"),
+      db.selectFrom("setting_changes").selectAll().orderBy("at", "desc").limit(KEEP_VERSIONS).execute(),
+    ]);
+    return {
+      age: world.ageDays(Date.now()),
+      live: { bao_ve_nguoi_moi: newbie, ngay_mo_vung: rings },
+      changes: rows.map((r) => ({ key: r.key, version: r.version, admin: r.admin_name, note: r.note, before: r.before, after: r.after, at: r.at.getTime() }) as SettingLine),
+    };
+  });
+
+  app.post("/settings", async (request): Promise<{ version: number }> => {
+    const { key, base, value, note } = SettingChange.parse(request.body);
+    const after = SETTINGS[key].parse(value);
+    const taken = new CommandError("Vừa có người đổi mục này. Hãy tải lại trang rồi sửa trên số mới.");
+    if (base !== await settingVersion(db, key)) throw taken;
+    try {
+      await world.settings.set(key, after, async (tx) => {
+        await tx.insertInto("setting_changes").values({
+          key, version: base + 1, admin_id: request.admin!.id, admin_name: request.admin!.name, note,
+          before: JSON.stringify(world.settings.get(key)), after: JSON.stringify(after), at: new Date(),
+        }).execute();
+      });
+    } catch (error) {
+      if ((error as { constraint?: string }).constraint === "setting_changes_pkey") throw taken;
+      throw error;
+    }
+    return { version: base + 1 };
+  });
+
   return app;
 }
 
@@ -145,6 +177,11 @@ function give(db: Db, world: World, admin: Admin, player: Player, { id, bag, min
     });
     world.ranks.gifted.add(player.id);
   });
+}
+
+async function settingVersion(db: Db, key: SettingKey): Promise<number> {
+  const row = await db.selectFrom("setting_changes").select("version").where("key", "=", key).orderBy("version", "desc").limit(1).executeTakeFirst();
+  return row?.version ?? 0;
 }
 
 const bearer = (request: FastifyRequest) => request.headers.authorization?.replace(/^Bearer /, "");

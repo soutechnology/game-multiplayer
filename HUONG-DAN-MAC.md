@@ -47,6 +47,8 @@ Game phải đang chạy. Làm như bước 3 nhưng thêm một dấu cách và
 
 Mục **Chỉ số trận** để chỉnh sức quân, sức thú và thời gian trận. Sửa số, xem ô **Đánh thử** ở dưới, ưng rồi mới bấm áp dụng. Đổi sai thì chọn một bản cũ ở cuối trang.
 
+Mục **Máy chủ** để đặt người mới được bảo vệ bao nhiêu ngày và vùng giữa mở vào ngày thứ mấy.
+
 Quên mật khẩu hoặc đổi điện thoại thì thêm chữ `mat-khau-quan-tri` thay cho `quan-tri` để lấy mật khẩu và mã QR mới. Trang này chỉ mở được trên chính máy Mac.
 
 ## Khi có trục trặc
