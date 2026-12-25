@@ -20,6 +20,7 @@ import { BoostContext, FactionContext, CloseButton, GatherContext, Icon, LoreCon
 import { DispatchPanel } from "./ui/DispatchPanel.tsx";
 import { DockPanel } from "./ui/DockPanel.tsx";
 import { LeadersPanel } from "./ui/LeadersPanel.tsx";
+import { NatureBanner, NaturePanel, Weather, natureHeadline, natureIcon, natureText } from "./ui/NaturePanel.tsx";
 import { QuestPanel } from "./ui/QuestPanel.tsx";
 import { RankPanel } from "./ui/RankPanel.tsx";
 import { TradePanel, tradeCalls } from "./ui/TradePanel.tsx";
@@ -33,7 +34,7 @@ import { AlarmBanner, FlagInfo, LandActions, OtherInfo, activeAlarms, canPlant, 
 interface Target { x: number; y: number; siteId: string | null; flagId?: string; otherId?: string; siegeId?: string }
 /** Nơi đạo quân sắp đi tới. fleet: đi bằng thuyền. raid: đánh đạo quân này của người khác. */
 interface Mission { title: string | null; fleet?: boolean; raid?: string; siege?: { id: string; face: number }; attacking?: boolean }
-type Panel = { kind: "building"; building: Building } | { kind: "dispatch"; target: Target; mission: Mission } | { kind: "quests" } | { kind: "reports" } | { kind: "alliance" } | { kind: "chat" } | { kind: "buildMenu" } | { kind: "leaders" } | { kind: "dock" } | { kind: "ranks" } | { kind: "settings" } | { kind: "trade"; to?: string };
+type Panel = { kind: "building"; building: Building } | { kind: "dispatch"; target: Target; mission: Mission } | { kind: "quests" } | { kind: "reports" } | { kind: "alliance" } | { kind: "chat" } | { kind: "buildMenu" } | { kind: "leaders" } | { kind: "dock" } | { kind: "ranks" } | { kind: "nature" } | { kind: "settings" } | { kind: "trade"; to?: string };
 
 export function GameScreen({ token, onSignedOut }: { token: string; onSignedOut: () => void }) {
   const [client, setClient] = useState<GameClient | null>(null);
@@ -53,7 +54,7 @@ function Connected({ client, token, onSignedOut }: { client: GameClient; token: 
 }
 
 function Playing({ client, player, onLeave }: { client: GameClient; player: PlayerInfo; onLeave: () => void }) {
-  const { status, units, devices, reports, pace, camp: saved, ally, allies, flags, news, chat, groups, blocked, sieges, tributes, trade, market, ranks, rings, regionalsAt, openedAt, docks } = useSyncExternalStore(client.subscribe, client.getSnapshot);
+  const { status, units, devices, reports, pace, camp: saved, ally, allies, flags, news, chat, groups, blocked, sieges, tributes, trade, market, ranks, rings, regionalsAt, openedAt, docks, nature, tide } = useSyncExternalStore(client.subscribe, client.getSnapshot);
   const now = useNow(client);
   const day = worldDay(now, openedAt, pace);
   // Tính lại mỗi giây và ngay khi máy chủ gửi trạng thái mới.
@@ -138,6 +139,13 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
     const timer = setTimeout(() => setNotice(null), 5_000);
     return () => clearTimeout(timer);
   }, [notice]);
+  /** Sóng lớn quét qua màn hình: khi biển rút hoặc dâng, và khi lũ ập tới trại. */
+  const surge = () => { audio.play("trieu"); overlay.current?.play("trieu", innerWidth / 2, innerHeight / 2, { size: Math.min(900, Math.max(innerWidth, innerHeight)) }); };
+  useEffect(() => {
+    if (!tide || client.now() - tide.at > 10_000) return;
+    surge();
+    setNotice(tide.out ? `Biển đã rút khỏi ${RING[tide.ring].name}. Đất mới vừa lộ ra.` : `Nước đã dâng lại, phủ kín ${RING[tide.ring].name}.`);
+  }, [tide, client]);
   // Chuyện vừa xảy ra ngoài bản đồ thì báo ngay, không bắt mở nhật ký.
   const latest = reports[0];
   useEffect(() => {
@@ -145,7 +153,10 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
     if (latest.kind === "battle") setNotice(`${latest.won ? "Thắng" : "Thua"} ${BEAST[latest.beast].name} cấp ${latest.level}. ${num(countTroops(latest.fallen))} lính bị thương.`);
     else if (latest.kind === "gather") setNotice(`Đạo quân mang về ${num(latest.amount)} ${RESOURCE_NAME[latest.resource].toLowerCase()}${latest.gems ? ` và ${latest.gems} Ngọc Triều` : ""}.`);
     else if (latest.kind === "duel") setNotice(`${latest.won ? "Thắng" : "Thua"} quân của ${latest.foe.name}. ${num(countTroops(latest.fallen))} lính bị thương.`);
-    else if (latest.kind === "note") setNotice(latest.text);
+    else if (latest.kind === "strike" || latest.kind === "aftermath") {
+      setNotice(`${natureHeadline(latest)}. ${natureText(latest)}`);
+      if (latest.kind === "strike" && latest.event.kind === "lu_tuyet_tan" && latest.level > 0) surge();
+    } else if (latest.kind === "note") setNotice(latest.text);
   }, [latest, seenReport, client]);
   const told = news[0];
   useEffect(() => { if (told && told.kind !== "alarm" && told.kind !== "burning") setNotice(newsText(told)); }, [told]);
@@ -258,6 +269,8 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
       {mapError && view === "map" && <div className="loading">Máy này không vẽ được bản đồ. Bạn thử cập nhật trình duyệt nhé.</div>}
       {view === "camp" && <CampScreen camp={camp} faction={player.faction} origin={player.origin} now={now} day={day} run={run} placing={placing} onPlaced={() => setPlacing(null)} onBuildMenu={() => setPanel({ kind: "buildMenu" })} onOpen={(building) => setPanel({ kind: "building", building })} />}
 
+      <Weather nature={nature} player={player} now={now} />
+
       <header className="top">
         <div className="top-row">
           <div className={`who ${player.faction}`}>
@@ -288,6 +301,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
           <div key={s.id} className="alarm" role="status"><span>{s.owner.name} xin đầu hàng, đang chờ bạn trả lời.</span><button onClick={() => lookAtSiege(s)}>Trả lời</button></div>
         ))}
         <AlarmBanner alarms={alarms} now={now} onShow={lookAt} onHide={(id) => setHidden([...hidden, id])} />
+        <NatureBanner nature={nature} rings={rings} camp={camp} player={player} now={now} pace={pace} run={run} onOpen={() => setPanel({ kind: "nature" })} />
         {hoursLeft <= PEOPLE.warnHours[0] && (
           <div className={`food-warning ${hoursLeft <= PEOPLE.warnHours[1] ? "urgent" : ""}`} role="alert">
             <span>{hoursLeft <= 0 ? "Hết thức ăn. Toàn quân đánh yếu đi 10%." : `Thức ăn chỉ còn đủ ${duration(hoursLeft * 3600)}.`}{leaving && ` Lính đang nhiều hơn dân. Cứ ${duration((PEOPLE.demobHours * 3600) / pace)} hết thức ăn thì một số lính về làm dân, lần tới là ${leaving}.`}</span>
@@ -298,7 +312,8 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
         {quest && <QuestChip camp={camp} quest={quest} onOpen={() => setPanel({ kind: "quests" })} onGo={() => goTo(quest)} onClaim={() => run({ t: "claim", quest: quest.id })} />}
       </header>
 
-      {!placing && <nav className="side" aria-label="Tướng, thuyền, buôn bán và xếp hạng">
+      {!placing && <nav className="side" aria-label="Mùa, tướng, thuyền, buôn bán và xếp hạng">
+        <button onClick={() => setPanel({ kind: "nature" })}><Icon name={natureIcon(nature.events[0])} size={28} />Mùa</button>
         <button onClick={() => setPanel({ kind: "leaders" })}><Icon name="kinh_nghiem" size={28} />Tướng</button>
         <button onClick={() => setPanel({ kind: "dock" })}><img className="icon" src={`/svg/thuyen_khoet_${player.faction}.svg`} alt="" width={28} height={28} />Bến</button>
         <button onClick={() => setPanel({ kind: "ranks" })}><Icon name="diem_trieu" size={28} />Bảng đua</button>
@@ -354,6 +369,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
         <BuildingPanel key={panel.building} building={panel.building} camp={camp} origin={player.origin} now={now} pace={pace} day={day} run={run} onOpen={(building) => setPanel({ kind: "building", building })} onPlace={place} onLeaders={() => setPanel({ kind: "leaders" })} onClose={closePanel} />
       )}
       {panel?.kind === "leaders" && <LeadersPanel camp={camp} busy={leading} now={now} run={run} onBuild={() => setPanel({ kind: "building", building: "dai_tuong" })} onClose={closePanel} />}
+      {panel?.kind === "nature" && <NaturePanel nature={nature} rings={rings} camp={camp} player={player} now={now} pace={pace} run={run} onCured={() => audio.play("hoi_phuc")} onClose={closePanel} />}
       {panel?.kind === "dock" && <DockPanel camp={camp} faction={player.faction} now={now} pace={pace} run={run} onShow={() => { const dock = dockNear(player.camp.x, player.camp.y); if (!dock) return; showOnMap(dock.x, dock.y); setTarget({ ...dock, siteId: `${dock.x},${dock.y}` }); }} onClose={closePanel} />}
       {panel?.kind === "buildMenu" && <BuildMenu camp={camp} onOpen={(building) => setPanel({ kind: "building", building })} onPlace={place} onClose={closePanel} />}
       {panel?.kind === "dispatch" && (
@@ -383,10 +399,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
       )}
       </SheetPhaseContext>
       <GiftNotice reports={reports} playerId={player.id} />
-      <SeasonNotice
-        playerId={player.id} faction={player.faction}
-        onStart={() => { audio.play("trieu"); overlay.current?.play("trieu", innerWidth / 2, innerHeight / 2, { size: Math.min(900, Math.max(innerWidth, innerHeight)) }); }}
-      />
+      <SeasonNotice playerId={player.id} faction={player.faction} />
     </div>
     </LoreContext>
     </GatherContext>

@@ -35,7 +35,7 @@ async function old(name: string, main: number, levels: Partial<Record<Building, 
 }
 async function load(id: string): Promise<CampState> {
   const { rows: [row] } = await db.query("select * from camps where player_id = $1", [id]);
-  return rowToCamp(row, { region: "moc_khe", since: 0, leader: "le_hai_trieu" });
+  return rowToCamp(row, { region: "moc_khe", since: 0, leader: "le_hai_trieu", bornAt: 0 });
 }
 const job = (kind: string, more: object) => ({ id: randomUUID(), kind, startAt: NOW, endAt: NOW + 3_600_000, paid: {}, ...more });
 

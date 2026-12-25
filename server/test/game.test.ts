@@ -103,8 +103,10 @@ describe("tắt máy chủ giữa chừng", () => {
     await new Promise((resolve) => setTimeout(resolve, Math.max(0, march.arriveAt - Date.now() + 200)));
     await boot();
     const after = await Device.join(token);
-    await after.until(() => after.unit("scout").march === null);
-    expect(after.unit("scout").x).toBeCloseTo(march.path.at(-1)![0]);
+    // Mỗi người có hai trinh sát và thứ tự gửi về không cố định, nên tìm theo mã.
+    const back = () => after.units.get(scout.id)!;
+    await after.until(() => back().march === null);
+    expect(back().x).toBeCloseTo(march.path.at(-1)![0]);
 
     const stored = new ExploredMap();
     for (const row of (await sql.query("select bx, by, bits from explored")).rows) stored.load({ ...row, bits: new Uint8Array(row.bits) });

@@ -4,7 +4,9 @@ import pg from "pg";
 import { afterAll, beforeAll, beforeEach, expect } from "vitest";
 import WebSocket from "ws";
 import { FOG_CELL, isPassable, isWarLand, type CampState, type Command, type OwnUnit, type ServerMessage, type Site } from "@game/shared";
+import { issueAdmin } from "../src/adminAuth.ts";
 import { createApp } from "../src/app.ts";
+import { connect } from "../src/db.ts";
 import { migrate } from "../src/migrate.ts";
 import { Sites } from "../src/sites.ts";
 import { Terrain } from "../src/terrain.ts";
@@ -109,6 +111,15 @@ export async function register(name: string, faction = "hai_dang"): Promise<stri
   return response.json().token;
 }
 
+export const secretOf = async (name: string): Promise<Buffer> => (await sql.query("select totp_secret from admins where name = $1", [name])).rows[0].totp_secret;
+/** Tạo một quản trị viên mới. */
+export async function newAdmin(name = "chu-game"): Promise<{ name: string; password: string; secret: Buffer }> {
+  const db = connect(databaseUrl);
+  const { password } = await issueAdmin(db, name);
+  await db.destroy();
+  return { name, password, secret: await secretOf(name) };
+}
+
 /** Bậc Trại 18 và đủ tài nguyên để thử mọi thứ. */
 const RICH = "update camps set food = 5000000, wood = 5000000, stone = 5000000, flint = 100000, buildings = jsonb_set(buildings, '{trai_bo,level}', '3'), craft = jsonb_set(craft, '{ranks,quay_quan}', '18')";
 
@@ -162,7 +173,7 @@ beforeAll(async () => {
 beforeEach(async () => {
   for (const device of open.splice(0)) device.socket.terminate();
   await app?.close();
-  await sql.query("truncate accounts, lands, sites, alliances, tunings, server_settings, setting_changes, mines, ruins cascade");
+  await sql.query("truncate accounts, lands, sites, alliances, tunings, disasters, server_settings, setting_changes, mines, ruins cascade");
   await boot();
 });
 afterAll(async () => {

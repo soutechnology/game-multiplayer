@@ -11,6 +11,7 @@ import type { Lead } from "./leaders.ts";
 import type { Tuning } from "./tuning.ts";
 import type { Region } from "./regions.ts";
 import type { March } from "./geometry.ts";
+import type { Blow, Aftermath, NatureEvent, NatureView } from "./nature.ts";
 import { FACES, PLEAS, type Ring, type SiegeView, type TributeView } from "./war.ts";
 
 export const RegisterBody = z.object({
@@ -66,6 +67,10 @@ export const ClientMessage = z.discriminatedUnion("t", [
   /** Cho lính về làm dân. */
   z.object({ t: z.literal("dismiss"), id, troops }),
   z.object({ t: z.literal("heal"), id }),
+  /** Phòng đợt thiên tai sắp tới, sửa mọi nhà bị hư, và chữa mọi lính bị ốm. at: đợt mà người chơi đang nhìn. */
+  z.object({ t: z.literal("guard"), id, at: z.number() }),
+  z.object({ t: z.literal("repair"), id }),
+  z.object({ t: z.literal("cure"), id }),
   z.object({ t: z.literal("study"), id }),
   /** Nâng nghề này một cấp, trại cũng lên một Bậc Trại. */
   z.object({ t: z.literal("carve"), id, craft: z.enum(CRAFTS) }),
@@ -205,6 +210,9 @@ export type Report = { id: string; at: number; x: number; y: number } & (
   /** Quà do quản trị viên tặng. */
   | { kind: "gift"; bag: Partial<Record<Resource, number>>; minutes: number; note: string }
   | { kind: "note"; text: string }
+  /** Thiên tai vừa ập tới trại, và tổng kết khi nó qua. outside: lính bị thương ở ngoài trại. */
+  | { kind: "strike"; event: NatureEvent; level: number; blow: Blow; outside: number; exempt?: string }
+  | { kind: "aftermath"; event: NatureEvent; after: Aftermath }
 );
 
 export interface PlayerInfo {
@@ -247,11 +255,15 @@ export interface OtherEntity {
 
 /** pace: máy chủ chạy nhanh gấp bao nhiêu lần, chỉ khác 1 khi chơi thử. */
 export type ServerMessage =
-  | { t: "welcome"; now: number; player: PlayerInfo; units: OwnUnit[]; camp: CampState; reports: Report[]; pace: number; tuning: Tuning; crafts: CraftRules; /** Lúc máy chủ mở, để tính ngày thứ mấy của thế giới. */ openedAt: number; rings: Record<Ring, number>; regionalsAt: number; /** Các Bến Thuyền của phe mình. */ docks: { x: number; y: number }[] }
+  | { t: "welcome"; now: number; player: PlayerInfo; units: OwnUnit[]; camp: CampState; reports: Report[]; pace: number; tuning: Tuning; crafts: CraftRules; /** Lúc máy chủ mở, để tính ngày thứ mấy của thế giới. */ openedAt: number; rings: Record<Ring, number>; regionalsAt: number; nature: NatureView; /** Các Bến Thuyền của phe mình. */ docks: { x: number; y: number }[] }
   /** Quản trị viên vừa đổi chỉ số trận. */
   | { t: "tuning"; tuning: Tuning }
   /** Quản trị viên vừa đổi cấu hình: giờ mở từng vành, giờ học được quân vùng và luật điểm nghề. */
   | { t: "opening"; rings: Record<Ring, number>; regionalsAt: number; crafts: CraftRules }
+  /** Lịch thiên tai và tình trạng biển, gửi lại mỗi khi có gì đổi. */
+  | { t: "nature"; nature: NatureView }
+  /** Biển vừa rút khỏi một vành đất, hoặc vừa dâng lại. */
+  | { t: "tide"; ring: Ring; out: boolean }
   | { t: "unit"; unit: OwnUnit }
   | { t: "unitGone"; id: string }
   | { t: "camp"; camp: CampState }

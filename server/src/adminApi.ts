@@ -124,7 +124,7 @@ export async function createAdminApi(db: Db, world: World, logger: boolean): Pro
       db.selectFrom("setting_changes").selectAll().orderBy("at", "desc").limit(KEEP_VERSIONS).execute(),
     ]);
     return {
-      age: world.ageDays(Date.now()),
+      age: world.ageDays(Date.now()), week: world.nature.view().week,
       live: Object.fromEntries(live) as ServerSettings["live"],
       changes: rows.map((r) => ({ key: r.key, version: r.version, admin: r.admin_name, note: r.note, before: r.before, after: r.after, at: r.at.getTime() }) as SettingLine),
     };

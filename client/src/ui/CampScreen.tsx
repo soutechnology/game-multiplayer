@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from "react";
-import { BUILDING, BUILDINGS, NEW_BUILDING, canPay, canPlace, countTroops, freeBuilders, freeSpot, isStanding, campScale, marksOf, plotSize, upgradeBlocked, upgradePrice, atMaxSize, carveBlocked, openQuirks, CRAFTS, SIZE_NAME, type Building, type CampState, type Faction, type Origin } from "@game/shared";
+import { BUILDING, BUILDINGS, NEW_BUILDING, canPay, canPlace, countTroops, freeBuilders, freeSpot, isStanding, campScale, marksOf, plotSize, upgradeBlocked, upgradePrice, atMaxSize, carveBlocked, openQuirks, CRAFTS, SIZE_NAME, sickCount, type Building, type CampState, type Faction, type Origin } from "@game/shared";
 import { Icon, duration, type Run } from "./common.tsx";
 
 interface Props { camp: CampState; faction: Faction; origin: Origin; now: number; /** Ngày thứ mấy của thế giới. */ day: number; run: Run; placing: Building | null; onPlaced: () => void; onBuildMenu: () => void; onOpen: (building: Building) => void }
@@ -97,7 +97,8 @@ export function CampScreen({ camp, faction, origin, now, day, run, placing, onPl
           const building = camp.jobs.some((j) => j.kind === "build" && j.building === id);
           const raising = building && level === 0 && job ? Math.max(0.12, Math.min(1, (now - job.startAt) / (job.endAt - job.startAt))) : null;
           const ready = id === "nha_chinh" ? growing : !fresh && !building && !atMaxSize(camp, id) && upgradeBlocked(camp, id) === null && freeBuilders(camp) > 0 && canPay(camp, upgradePrice(camp, id, origin).cost);
-          const hurt = id === "benh_xa" && !job && countTroops(camp.wounded) > 0;
+          const hurt = id === "benh_xa" && !job && countTroops(camp.wounded) + sickCount(camp) > 0;
+          const broken = camp.nature.damaged.includes(id);
           const box = { left: x * tile, top: y * tile * FLAT, width: size * tile, height: size * tile * FLAT };
           return (
             <Fragment key={id}>
@@ -108,11 +109,11 @@ export function CampScreen({ camp, faction, origin, now, day, run, placing, onPl
               onClick={() => { if (!arranging && !placing) onOpen(id); }}
               aria-label={raising !== null ? `${name} đang dựng` : id === "nha_chinh" ? `${name}, Bậc Trại ${marksOf(camp)}` : single ? name : `${name} cỡ ${SIZE_NAME[level as 1]}`}
             >
-              <img src={`/svg/ct_${id}.svg`} alt="" draggable={false} className={building ? "building" : ""} style={raising !== null ? { clipPath: `inset(${(1 - raising) * 100}% 0 0 0)` } : undefined} />
+              <img src={`/svg/ct_${id}.svg`} alt="" draggable={false} className={building ? "building" : broken ? "broken" : ""} style={raising !== null ? { clipPath: `inset(${(1 - raising) * 100}% 0 0 0)` } : undefined} />
               {building && <img className="hammer" src="/svg/icon_xay_dung.svg" alt="" draggable={false} />}
             </button>
             <div className="spot-label" style={box} aria-hidden="true">
-              <span className="tag">{id === "nha_chinh" ? <b>{marksOf(camp)}</b> : level > 0 && !single && <span className="pips">{[1, 2, 3].map((n) => <s key={n} className={n <= level ? "on" : ""} />)}</span>}<span>{name}</span>{ready && !arranging && !placing && <i className="up" title={id === "nha_chinh" ? "Lên Bậc Trại hoặc chọn nét riêng được" : "Nới nhà được"}><Icon name="nang_cap" size={18} /></i>}{hurt && <i className="hurt" title="Có lính cần chữa"><Icon name="benh" size={18} /></i>}</span>
+              <span className="tag">{id === "nha_chinh" ? <b>{marksOf(camp)}</b> : level > 0 && !single && <span className="pips">{[1, 2, 3].map((n) => <s key={n} className={n <= level ? "on" : ""} />)}</span>}<span>{name}</span>{ready && !arranging && !placing && <i className="up" title={id === "nha_chinh" ? "Lên Bậc Trại hoặc chọn nét riêng được" : "Nới nhà được"}><Icon name="nang_cap" size={18} /></i>}{broken && <i className="broken-mark" title="Đang hư, chỉ làm được một nửa">hư</i>}{hurt && <i className="hurt" title="Có lính cần chữa"><Icon name="benh" size={18} /></i>}</span>
               {job && <span className="timer"><i style={{ width: `${Math.min(1, 1 - (job.endAt - now) / (job.endAt - job.startAt)) * 100}%` }} /><em>{duration((job.endAt - now) / 1000)}</em></span>}
             </div>
             </Fragment>

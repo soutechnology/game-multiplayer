@@ -1,18 +1,22 @@
 import { randomUUID } from "node:crypto";
 import {
-  BRANCH, GENERAL, GROUND_NAME, NAVY, REGIONAL, REGIONAL_TRAINING, TIER, TRAINING, addTroops, batchLimit, batchPart, branchUnlocked, canFinishFree, canPay, canPlace, carve, carveBlocked, chooseQuirk, countTroops, craftSpeed, doneToday, earn, freeBuilders,
+  BRANCH, GENERAL, GROUND_NAME, NAVY, REGIONAL, REGIONAL_TRAINING, TIER, TRAINING, addTroops, batchLimit, batchPart, branchUnlocked, canFinishFree, canPay, canPlace, carve, carveBlocked, chooseQuirk, countTroops, craftSpeed, cureBlocked, guardBlocked, guardPrice, prepareCamp, repairBlocked, startCure, startRepair, doneToday, earn, freeBuilders,
   healPrice, isRegional, isShip, isStanding, learnPrice, raiseSkill, regionalBlocked, returnSpecials, skillBlocked, specialsHeld, specialsNeeded, takeSpecials, troopKey, unlockBlocked, unlockLeader, openChapters, CHAPTERS, pay, questDone, questReward, quirkBlocked, recruitLimit, resplitBlocked, studyPrice, trainPrice, upgradeBlocked, upgradePrice, PRODUCER, BUILDINGS,
-  type Barracks, type Branch, type CampState, type Command, type Job, type LearnRules, type Origin, type Price, type Regional, type Specials, type Tier, type Troops, type Yard,
+  type Barracks, type Branch, type CampState, type Command, type Job, type LearnRules, type NatureEvent, type Zone, type Origin, type Price, type Regional, type Specials, type Tier, type Troops, type Yard,
 } from "@game/shared";
 import { CommandError } from "./errors.ts";
 
 /** Lệnh chỉ đụng tới trại, không đụng tới bản đồ. */
-export type CampOrder = Extract<Command, { t: "build" | "upgrade" | "finish" | "place" | "train" | "cancel" | "speedup" | "dismiss" | "heal" | "study" | "carve" | "quirk" | "tidy" | "resplit" | "claim" | "learn" | "leaderUnlock" | "leaderSkill" | "leaderGround" }>;
+export type CampOrder = Extract<Command, { t: "build" | "upgrade" | "finish" | "place" | "train" | "cancel" | "speedup" | "dismiss" | "heal" | "guard" | "repair" | "cure" | "study" | "carve" | "quirk" | "tidy" | "resplit" | "claim" | "learn" | "leaderUnlock" | "leaderSkill" | "leaderGround" }>;
 
 /** Phần nhanh thêm nhờ nghiên cứu liên minh, 0,1 nghĩa là nhanh hơn 10%. */
 export interface Boost { study: number; train: number }
 /** seaOpensAt: lúc mở biên viễn, nơi có các Bến Thuyền. worldDay: ngày thứ mấy của thế giới, để tính Đuổi Kịp. */
-export interface Rules extends LearnRules { seaOpensAt: number; worldDay: number }
+export interface Rules extends LearnRules {
+  seaOpensAt: number; worldDay: number;
+  /** Đợt thiên tai sắp tới, trại đang ở khu nào, mức độ và số ngày miễn cho người mới. */
+  event: NatureEvent | undefined; zone: Zone; severity: number; exemptDays: number;
+}
 
 /** Thực hiện lệnh trên bản sao của trại. Báo lỗi thì bản sao bị bỏ, trại không đổi gì. */
 export function applyOrder(camp: CampState, order: CampOrder, origin: Origin, boost: Boost, rules: Rules): void {
@@ -142,6 +146,27 @@ export function applyOrder(camp: CampState, order: CampOrder, origin: Origin, bo
       const job: Job = { kind: "heal", troops, ...start(healPrice(camp, troops, origin)) };
       camp.wounded = {};
       camp.jobs.push(job);
+      return;
+    }
+    case "guard": {
+      const { event, zone, severity, exemptDays } = rules;
+      if (event && event.strikeAt !== order.at) throw new CommandError("Lịch thiên tai vừa đổi. Hãy xem lại rồi phòng.");
+      const blocked = guardBlocked(camp, event, zone, exemptDays, now, pace);
+      if (blocked) throw new CommandError(blocked);
+      if (!canPay(camp, guardPrice(camp, event!, zone, severity))) throw new CommandError("Chưa đủ vật liệu để phòng.");
+      prepareCamp(camp, event!, zone, severity);
+      return;
+    }
+    case "repair": {
+      const blocked = repairBlocked(camp);
+      if (blocked) throw new CommandError(blocked);
+      startRepair(camp, now, pace);
+      return;
+    }
+    case "cure": {
+      const blocked = cureBlocked(camp);
+      if (blocked) throw new CommandError(blocked);
+      startCure(camp, now, pace);
       return;
     }
     case "study": {

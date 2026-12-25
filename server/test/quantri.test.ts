@@ -1,19 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { beforeEach, describe, expect, it } from "vitest";
-import { issueAdmin } from "../src/adminAuth.ts";
-import { connect } from "../src/db.ts";
 import { base32, codeAt, matchStep, stepAt } from "../src/totp.ts";
 import { DEFAULT_TUNING, fight, tuning, type ServerMessage } from "@game/shared";
-import { app, crowd, databaseUrl, Device, reboot, register, sql } from "./device.ts";
+import { app, crowd, Device, newAdmin, reboot, register, sql } from "./device.ts";
 
-const secretOf = async (name: string): Promise<Buffer> => (await sql.query("select totp_secret from admins where name = $1", [name])).rows[0].totp_secret;
 
-async function newAdmin(name = "chu-game"): Promise<{ name: string; password: string; secret: Buffer }> {
-  const db = connect(databaseUrl);
-  const { password } = await issueAdmin(db, name);
-  await db.destroy();
-  return { name, password, secret: await secretOf(name) };
-}
 const call = (method: "GET" | "POST", url: string, token?: string, payload?: object) =>
   app.admin.inject({ method, url, ...(payload && { payload }), ...(token && { headers: { authorization: `Bearer ${token}` } }) });
 async function signIn(): Promise<string> {

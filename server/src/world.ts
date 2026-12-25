@@ -3,6 +3,7 @@ import {
   ExploredMap, addSpecial, addTroops, armyVision, bestLeader, cargoCount, cargoRoom, groundAt, hasTrait, isFleet, leadSide, leaderBusy, orderOf, pathLength, regionAt, restLeaders, rewardWin, seenSoldiers, shareOf, shoreFleet, slowest, squadProblem, REGIONAL_TRAINING, REGION, battleSeconds, beastSeconds, beastSide, beastTroops, carryPoints, cellKey, countTroops, createMarch, fight, gameDay, gatherBonus, homeFaction, isHungry, marchAt, marchPace, newCamp, parseTroop, pay,
   RELOCATE, FLAG, LOOT, MINE, RING, RINGS, DEED_LIMIT, applyCraftRules, campForce, campRow, campScale, craftRules, doneToday, earn, findRegion, marchBoost, marksOf, quirk, worldDay, dropShield, facePoint, newbieDays, ringAt, safeUntil, takeGems, takeLoot, DEFAULT_TUNING, applyTuning, readTuning, tuning, canPay, isWarLand, settle, tripMinutes, tripsToBag, wardCapacity, jobTroops,
   type Army, type BattleResult, type CampState, type Cell, type Faction, type FogBlock, type General, type Lead, type Leader, type March, type Origin, type OtherEntity, type OwnUnit, type PlayerInfo, type Point,
+  natureDue, zoneOf,
   type Foe, type Haul, type Tuning, type Report, type Resource, type ServerMessage, type Troop, type Troops, type UnitKind,
 } from "@game/shared";
 import { randomInt, randomUUID } from "node:crypto";
@@ -12,6 +13,7 @@ import { Chat } from "./chat.ts";
 import { applyOrder, requireTroops, type CampOrder } from "./campOrders.ts";
 import { campToRow, rowToCamp, type Database, type Db } from "./db.ts";
 import { CommandError } from "./errors.ts";
+import { Nature } from "./nature.ts";
 import { Ranks } from "./ranks.ts";
 import { Trades } from "./trades.ts";
 import { Treaties } from "./treaties.ts";
@@ -137,6 +139,7 @@ export class World {
   readonly trades: Trades;
   readonly treaties: Treaties;
   readonly ranks: Ranks;
+  readonly nature: Nature;
   /** Việc đụng tới nhiều người chạy lần lượt ở đây, nên không bao giờ có hai việc khóa chéo nhau. */
   private council: Promise<unknown> = Promise.resolve();
   private warring = false;
@@ -148,7 +151,7 @@ export class World {
   readonly terrain: Terrain;
 
   /** Giờ mở máy chủ, để tính tuổi máy chủ. */
-  private readonly openedAt: number;
+  readonly openedAt: number;
 
   private constructor(db: Db, terrain: Terrain, sites: Sites, settings: Settings, openedAt: number, pace: number) {
     this.db = db;
@@ -163,14 +166,17 @@ export class World {
     this.openRings();
     applyCraftRules(settings.get("nghe"));
     settings.onChange(() => {
+      const before = JSON.stringify(this.sites.ringOpensAt);
       this.openRings();
       applyCraftRules(settings.get("nghe"));
+      if (JSON.stringify(this.sites.ringOpensAt) !== before) this.nature.retime();
       this.alliances.tellAll();
       for (const { viewer } of this.sessions.values()) viewer.send({ t: "opening", rings: this.sites.ringOpensAt, regionalsAt: this.regionalsAt, crafts: craftRules() });
     });
     this.trades = new Trades(this);
     this.treaties = new Treaties(this);
     this.ranks = new Ranks(this);
+    this.nature = new Nature(this);
   }
 
   static async load(db: Db, pace = 1): Promise<World> {
@@ -217,7 +223,7 @@ export class World {
       }
       const saved = camps.get(row.id);
       const region = regionAt(row.camp_x, row.camp_y);
-      let state = saved && rowToCamp(saved, { region, since: (row.moved_at ?? row.created_at).getTime(), leader: row.leader });
+      let state = saved && rowToCamp(saved, { region, since: (row.moved_at ?? row.created_at).getTime(), leader: row.leader, bornAt: row.created_at.getTime() });
       if (!state) {
         // Tài khoản có từ trước khi có hệ thống trại: cho một trại mới như người mới.
         state = newCamp(Date.now(), region, row.leader, pace);
@@ -273,6 +279,7 @@ export class World {
     await world.trades.load();
     await world.treaties.load();
     await world.ranks.load();
+    await world.nature.load();
     return world;
   }
 
@@ -334,8 +341,10 @@ export class World {
     return this.openedAt + ((this.settings.get("ngay_quan_vung").ngay - 1) * DAY) / this.pace;
   }
 
-  requireOpen(x: number, y: number, now: number): void {
-    const ring = ringAt(x, y);
+  /** fleet: thuyền đi được trên cả vùng biển ngay khi biên viễn mở, vì các vành trong khi đó còn là nước. */
+  requireOpen(x: number, y: number, now: number, fleet = false): void {
+    const at = ringAt(x, y);
+    const ring = at && fleet && this.nature.isDrowned(at) ? "bien_vien" : at;
     if (ring && this.sites.ringOpensAt[ring] > now) throw new CommandError(`${RING[ring].name} chưa mở. Vùng này mở vào ngày thứ ${this.settings.get("ngay_mo_vung")[ring]} của máy chủ.`);
   }
 
@@ -428,6 +437,8 @@ export class World {
       study: this.alliances.boost(playerId, "nghien_cuu", player.camp), train: this.alliances.boost(playerId, "luyen_binh", player.camp),
     }, {
       now: draft.now, pace: this.pace, opensAt: this.regionalsAt, seaOpensAt: this.sites.ringOpensAt.bien_vien, worldDay: worldDay(draft.now, this.openedAt, this.pace),
+      event: this.nature.next(draft.now), zone: zoneOf(ringAt(player.camp.x, player.camp.y)),
+      severity: this.settings.get("thien_tai").muc, exemptDays: this.settings.get("thien_tai").mien_ngay,
       flags: this.alliances.liveOf(playerId, draft.now).map((f) => regionAt(f.x, f.y)),
     }));
     // Có việc mới thì đồng minh thấy để giúp.
@@ -586,7 +597,7 @@ export class World {
     return first ? this.enqueue(first, () => this.holding(rest, work)) : work();
   }
 
-  private change(player: Player, plan: (draft: Draft, player: Player) => void, options?: ChangeOptions): Promise<void> {
+  change(player: Player, plan: (draft: Draft, player: Player) => void, options?: ChangeOptions): Promise<void> {
     return this.changeMany([player], ([draft]) => plan(draft!, player), options);
   }
 
@@ -597,6 +608,9 @@ export class World {
       const draft: Draft = { now, camp: structuredClone(player.state), units: new Map(), removed: new Set(), sites: [], reports: [], alarms: [] };
       const gone = countTroops(settle(draft.camp, now, this.isOnline(player), this.pace));
       if (gone) draft.reports.push({ id: randomUUID(), at: now, ...player.camp, kind: "note", text: `Hết thức ăn mà lính nhiều hơn dân, nên ${gone} lính đã về làm dân.` });
+      const { week, dead } = player.state.nature;
+      const died = draft.camp.nature.dead - (draft.camp.nature.week === week ? dead : 0);
+      if (died > 0) draft.reports.push({ id: randomUUID(), at: now, ...player.camp, kind: "note", text: `${died} lính ốm không qua khỏi. Những người còn lại đã khỏe và quay về đội.` });
       return draft;
     });
     plan(drafts);
@@ -651,7 +665,7 @@ export class World {
   }
 
   /** Bản nháp của một đội, đứng ở vị trí hiện tại và đã trừ phần lương ăn dọc đường. */
-  private draftUnit(draft: Draft, player: Player, unitId: string): UnitChange {
+  draftUnit(draft: Draft, player: Player, unitId: string): UnitChange {
     const unit = player.units.get(unitId);
     if (!unit) throw new CommandError("Không tìm thấy đội quân này.");
     this.revealAlong(player, unit, draft.now);
@@ -660,6 +674,72 @@ export class World {
     if (change.army) this.eatRations(draft, change.army, player, x, y);
     draft.units.set(unit.id, change);
     return change;
+  }
+
+  // ---------------------------------------------------------------- Biển rút
+
+  /** Đoàn thuyền này đang đậu ở bến của phe mình. */
+  atBerth(player: Player, { x, y, march }: Unit): boolean {
+    const [bx, by] = this.nearestBerth(player, [x, y]);
+    return !march && Math.hypot(bx + 0.5 - x, by + 0.5 - y) <= 3;
+  }
+
+  /** Gửi lại địa hình vùng giữa cho những ai đã khám phá nó, sau khi nước rút hoặc dâng. */
+  redrawMiddle(): void {
+    const reach = RING.day_can.outer / FOG_CELL + 1;
+    for (const session of this.sessions.values()) {
+      const cells = [...session.sentCells].map((key): Cell => { const [cx, cy] = key.split(","); return [Number(cx), Number(cy)]; })
+        .filter(([cx, cy]) => Math.hypot(cx, cy) <= reach);
+      for (const [cx, cy] of cells) session.sentCells.delete(`${cx},${cy}`);
+      this.sendCells(session, cells);
+    }
+  }
+
+  /** Nước vừa đổi chỗ: thuyền mắc cạn được đẩy ra nước, quân bộ dưới nước lên bờ gần nhất. Không ai mất gì. */
+  async clearWater(): Promise<void> {
+    for (const player of this.players.values()) {
+      for (const { id } of [...player.units.values()]) {
+        await this.enqueue(player, async () => {
+          const unit = player.units.get(id);
+          if (!unit?.army || unit.army.task.kind === "duel" || !this.isStranded(unit, Date.now())) return;
+          await this.change(player, (draft) => {
+            const change = this.draftUnit(draft, player, id);
+            const army = change.army!;
+            const { task } = army;
+            const fleet = isFleet({ ...army.troops, ...army.wounded });
+            if (!this.stands(fleet, change.x, change.y)) {
+              const spot = this.terrain.nearest(Math.floor(change.x), Math.floor(change.y), (x, y) => this.stands(fleet, x, y), RING.day_can.outer)
+                ?? (fleet ? this.nearestBerth(player, [change.x, change.y]) : [player.camp.x, player.camp.y + 2] as const);
+              Object.assign(change, { x: spot[0] + 0.5, y: spot[1] + 0.5 });
+            }
+            if (task.kind === "gather" && task.until !== null) this.harvest(draft, army);
+            draft.reports.push(this.note(draft, change, fleet ? "Nước rút, đoàn thuyền đã lùi ra chỗ còn sâu và đang quay về bến." : "Nước dâng, đạo quân đã lên bờ và đang quay về trại."));
+            this.goHome(player, change, draft.now);
+          });
+        }).catch(logError);
+      }
+    }
+  }
+  private stands = (fleet: boolean, x: number, y: number) => {
+    const [tx, ty] = [Math.floor(x), Math.floor(y)];
+    return fleet ? this.terrain.onSea(tx, ty) : this.terrain.passable(tx, ty);
+  };
+  /** Đang đứng sai chỗ, hoặc đoạn đường còn lại có chỗ không đi được nữa. */
+  private isStranded(unit: Unit, now: number): boolean {
+    const { troops, wounded } = unit.army!;
+    const fleet = isFleet({ ...troops, ...wounded });
+    if (!this.stands(fleet, ...this.position(unit, now))) return true;
+    if (!unit.march) return false;
+    const { departAt, arriveAt } = unit.march;
+    const steps = 200;
+    for (let i = 0; i <= steps; i++) {
+      const at = departAt + ((arriveAt - departAt) * i) / steps;
+      if (at <= now) continue;
+      const { x, y } = marchAt(unit.march, at);
+      // Đường men theo mép nước được phép lệch một ô.
+      if (this.terrain.nearest(Math.floor(x), Math.floor(y), (tx, ty) => this.stands(fleet, tx, ty), 1) === null) return true;
+    }
+    return false;
   }
 
   // ---------------------------------------------------------------- Đạo quân
@@ -693,8 +773,8 @@ export class World {
     const aim = raid && this.aimAt(player, army, raid, x, y, now);
     if (fleet && aim && !this.terrain.onSea(x, y)) [x, y] = this.shoreSpot(player, x, y);
     if (fleet && !this.terrain.onSea(x, y)) throw new CommandError("Thuyền chỉ đi được trên Biển Sâu và các con lạch.");
+    this.requireOpen(x, y, now, fleet);
     if (!fleet && !this.terrain.passable(x, y)) throw new CommandError("Quân không đứng được ở đây.");
-    this.requireOpen(x, y, now);
     const site = this.sites.get(siteId(x, y));
     const flag = this.alliances.flagAt(x, y);
     army.task = { kind: "hold" };
@@ -1153,6 +1233,7 @@ export class World {
       if (since * this.pace < RELOCATE.gapHours * HOUR) throw new CommandError(`Hai lần dời trại phải cách nhau ${RELOCATE.gapHours} giờ.`);
       if ([...player.units.values()].some((u) => u.army)) throw new CommandError("Hãy gọi hết các đạo quân về trước khi dời trại.");
       if (this.sieges.of(playerId)) throw new CommandError("Trại đang bị vây, không dời đi chỗ khác được.");
+      this.nature.requireCalm(player, x, y, now);
       const land = landOwner(x, y);
       if (land && land !== player.faction) throw new CommandError("Đây là vùng nhà của phe khác.");
       if (!land) {
@@ -1280,7 +1361,7 @@ export class World {
   }
 
   private place = (draft: Draft, { x, y }: UnitChange) => ({ id: randomUUID(), at: draft.now, x: Math.floor(x), y: Math.floor(y) });
-  private note = (draft: Draft, unit: UnitChange, text: string): Report => ({ ...this.place(draft, unit), kind: "note", text });
+  note = (draft: Draft, unit: UnitChange, text: string): Report => ({ ...this.place(draft, unit), kind: "note", text });
 
   enqueue<T>(player: Player, work: () => Promise<T>): Promise<T> {
     const result = player.queue.then(work);
@@ -1461,7 +1542,7 @@ export class World {
           this.milestone(player, unit);
         }
       }
-      if (!player.settling && player.state.jobs.some((j) => j.endAt <= now)) {
+      if (!player.settling && (natureDue(player.state) <= now || player.state.jobs.some((j) => j.endAt <= now))) {
         player.settling = true;
         this.enqueue(player, () => this.change(player, () => {})).catch(logError).finally(() => { player.settling = false; });
       }
@@ -1469,6 +1550,7 @@ export class World {
     this.alliances.tick(now);
     this.trades.tick(now);
     this.treaties.tick(now);
+    this.nature.tick(now);
     if (!this.warring && this.hasWar()) {
       this.warring = true;
       this.inCouncil(() => this.warStep()).catch(logError).finally(() => { this.warring = false; });
@@ -1536,7 +1618,7 @@ export class World {
       viewer.send({
         t: "welcome", now: Date.now(), pace: this.pace,
         player: { id, name, faction, origin, leader, camp },
-        units: [...player.units.values()].map(ownUnit), camp: player.state, reports: player.reports, tuning: tuning(), crafts: craftRules(), openedAt: this.openedAt, rings: this.sites.ringOpensAt, regionalsAt: this.regionalsAt,
+        units: [...player.units.values()].map(ownUnit), camp: player.state, reports: player.reports, tuning: tuning(), crafts: craftRules(), openedAt: this.openedAt, rings: this.sites.ringOpensAt, regionalsAt: this.regionalsAt, nature: this.nature.view(),
         docks: this.terrain.docks.filter((d) => d.faction === faction).map(({ x, y }) => ({ x, y })),
       });
       this.sendDevices(player);

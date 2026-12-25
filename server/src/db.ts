@@ -1,6 +1,6 @@
 import { Kysely, PostgresDialect, type ColumnType, type Generated, type Selectable } from "kysely";
 import pg from "pg";
-import { newLeaders, peacefulWar, type AllyLevels, type AllyNews, type AllyRank, type AllyLine, type Bag, type CampState, type Faction, type Leader, type March, type Origin, type Region, type Report, type Route, type Tier, type Tuning, type UnitKind, type WeekBoard } from "@game/shared";
+import { calmNature, newLeaders, peacefulWar, type AllyLevels, type AllyNews, type AllyRank, type AllyLine, type Bag, type CampState, type Faction, type Leader, type March, type NatureEvent, type Origin, type Region, type Report, type Route, type Tier, type Tuning, type UnitKind, type WeekBoard } from "@game/shared";
 import type { StoredSiege } from "./sieges.ts";
 import type { StoredArmy } from "./world.ts";
 
@@ -14,7 +14,7 @@ interface CampRow {
   people: number; away: number; hungry_hours: Generated<number>; stamina: number; speedup_minutes: number; tier: Tier;
   buildings: JsonOf<CampState["buildings"]>; troops: JsonOf<CampState["troops"]>; wounded: JsonOf<CampState["wounded"]>;
   jobs: JsonOf<CampState["jobs"]>; stats: JsonOf<CampState["stats"]>; claimed: JsonOf<string[]>; gather: JsonOf<CampState["gather"]>;
-  gems: number; war: JsonOf<Partial<CampState["war"]>>; lore: JsonOf<Partial<CampState["lore"]>>; leaders: JsonOf<Partial<CampState["leaders"]>>; craft: JsonOf<CampState["craft"]>;
+  gems: number; war: JsonOf<Partial<CampState["war"]>>; lore: JsonOf<Partial<CampState["lore"]>>; leaders: JsonOf<Partial<CampState["leaders"]>>; craft: JsonOf<CampState["craft"]>; nature: JsonOf<Partial<CampState["nature"]>>;
 }
 
 export interface Database {
@@ -58,6 +58,7 @@ export interface Database {
   };
   server_settings: { key: string; value: JsonOf<unknown>; updated_at: Date };
   setting_changes: { key: string; version: number; admin_id: string | null; admin_name: string; note: string; before: JsonOf<unknown>; after: JsonOf<unknown>; at: Date };
+  disasters: { strike_at: Date; called: number | null; body: JsonOf<NatureEvent> };
   mines: { slot: number; x: number; y: number; points: number; opens_at: Date; touched_at: Date | null };
   sieges: { id: string; owner_id: string; alliance_id: string; body: JsonOf<StoredSiege> };
   tributes: { id: string; player_id: string; alliance_id: string; takers: JsonOf<string[]>; paid: number; next_at: Date };
@@ -82,12 +83,12 @@ export function campToRow(playerId: string, camp: CampState) {
     people: camp.people, away: camp.away, hungry_hours: camp.hungryHours, stamina: camp.stamina, speedup_minutes: camp.speedupMinutes, tier: camp.tier,
     buildings: JSON.stringify(camp.buildings), troops: JSON.stringify(camp.troops), wounded: JSON.stringify(camp.wounded),
     jobs: JSON.stringify(camp.jobs), stats: JSON.stringify(camp.stats), claimed: JSON.stringify(camp.claimed), gather: JSON.stringify(camp.gather),
-    gems: camp.gems, war: JSON.stringify(camp.war), lore: JSON.stringify(camp.lore), leaders: JSON.stringify(camp.leaders), craft: JSON.stringify(camp.craft),
+    gems: camp.gems, war: JSON.stringify(camp.war), lore: JSON.stringify(camp.lore), leaders: JSON.stringify(camp.leaders), craft: JSON.stringify(camp.craft), nature: JSON.stringify(camp.nature),
   };
 }
 
-/** before: chỗ ở và tướng của trại lưu từ bản chưa có đặc sản và tướng. */
-export function rowToCamp(row: Selectable<CampRow>, before: { region: Region; since: number; leader: Leader }): CampState {
+/** before: chỗ ở, tướng và ngày lập của trại lưu từ bản chưa có đặc sản, tướng và thiên tai. */
+export function rowToCamp(row: Selectable<CampRow>, before: { region: Region; since: number; leader: Leader; bornAt: number }): CampState {
   return {
     at: row.at.getTime(), seenAt: row.seen_at.getTime(),
     resources: { luong: row.food, go: row.wood, da: row.stone, quang: row.flint },
@@ -95,5 +96,6 @@ export function rowToCamp(row: Selectable<CampRow>, before: { region: Region; si
     buildings: row.buildings, troops: row.troops, wounded: row.wounded, jobs: row.jobs, stats: row.stats, claimed: row.claimed, gather: row.gather,
     gems: row.gems, war: { ...peacefulWar(), ...row.war },
     lore: { region: before.region, since: before.since, specials: {}, ...row.lore }, leaders: { ...newLeaders(before.leader), ...row.leaders }, craft: row.craft,
+    nature: { ...calmNature(before.bornAt), ...row.nature },
   };
 }

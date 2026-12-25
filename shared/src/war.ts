@@ -3,6 +3,7 @@ import { BRANCH, BUILDINGS, PEOPLE, POINTS, RESOURCES, SITES, gameDay, levelRow,
 import { bagPoints } from "./trade.ts";
 import { CRAFTS, CraftRules, DEFAULT_CRAFT_RULES, RANK_MAX, buildingShare, campRow, quirk } from "./craft.ts";
 import { addTroops, parseTroop, ratesPerHour, type CampState, type Troops } from "./camp.ts";
+import { CallSetting, NatureSetting, working } from "./nature.ts";
 import type { AllyBrief } from "./alliance.ts";
 import { orderOf, type LeadSide } from "./leaders.ts";
 
@@ -71,6 +72,10 @@ export const SETTINGS = {
   }).default({ trips: 1, fee: 0.05, marks: 18 }),
   /** Điểm từng việc của năm nghề, mức tính đủ mỗi ngày và giá Bậc Trại. */
   nghe: CraftRules.default(DEFAULT_CRAFT_RULES),
+  /** Lịch, mức độ và trần thiệt hại của thiên tai. */
+  thien_tai: NatureSetting,
+  /** Đợt thiên tai quản trị viên gọi thử. */
+  goi_thien_tai: CallSetting,
 } as const;
 export type SettingKey = keyof typeof SETTINGS;
 export type Setting<K extends SettingKey> = z.infer<(typeof SETTINGS)[K]>;
@@ -143,7 +148,7 @@ export function takeLoot(camp: CampState, bag: Partial<Bag>, now: number, pace: 
 export const VAULT = { trips: 2, foodHours: 12 } as const;
 /** Phần của cải không ai lấy được: Hố Trữ giữ, cộng thức ăn đủ dùng 12 giờ. */
 export function safeStock(camp: CampState, resource: Resource): number {
-  const held = (campRow(camp).trip * buildingShare(camp, "kho") * VAULT.trips * (1 + quirk(camp, "ho_sau") + quirk(camp, "kho_hai_tang"))) / POINTS[resource];
+  const held = (campRow(camp).trip * buildingShare(camp, "kho") * working(camp, "kho") * VAULT.trips * (1 + quirk(camp, "ho_sau") + quirk(camp, "kho_hai_tang"))) / POINTS[resource];
   return resource === "luong" ? Math.max(held, ratesPerHour(camp).eaten * VAULT.foodHours) : held;
 }
 
@@ -253,6 +258,7 @@ export function razeCamp(camp: CampState, now: number, pace: number): Partial<Ba
     if (job.kind === "learn") addTroops(camp.troops, job.from);
   }
   camp.jobs = camp.jobs.filter((j) => j.kind === "study");
+  Object.assign(camp.nature, { damaged: [], repair: {}, repairUntil: null });
   Object.assign(war, {
     occupied: false, razedAt: now, shieldUntil: now + (SIEGE.razedShieldDays * DAY) / pace,
   });
