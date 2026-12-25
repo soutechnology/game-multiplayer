@@ -63,16 +63,17 @@ class ThuGio:
 
 class CuaDat:
     """Cua đất: mai tím xoáy đầy gai, một càng nghiền khổng lồ, mắt cháy dưới gờ mai."""
-    ma, khung, tam, o = 'cua_dat', 3.60, .55, 212
-    def __init__(s, goc):
-        V1, V2, X, D = '#3d1f5c', '#6a3a8c', '#cfa877', '#170a20'; T = s.than = K(goc, (0, .05, .66))
+    ma, khung, tam, o = 'cua_dat', 3.60, .55, 198
+    MAU = ('#3d1f5c', '#6a3a8c', '#cfa877', '#170a20', '#ff5a18')
+    def __init__(s, goc, gai_lung=True):
+        V1, V2, X, D, ch_ = s.MAU; T = s.than = K(goc, (0, .05, .66))
         def mai(P):
-            x, y, z = P.T; rx, ry = 1.0, .78; rr = np.hypot(x / rx, y / ry); a = np.arctan2(y / ry, x / rx); e1 = cau([0, 0, 0], [rx, ry, .56], V1)(P)[0]; e2 = cau([0, 0, 0], [rx, ry, .27], V1)(P)[0]; d = np.where(z > 0, e1, e2); xo = np.sin(rr * 15 - a * 2); w = np.clip(z * 6 + .2, 0, 1); d = d - .045 * np.clip(xo, 0, 1) * w * np.clip(rr * 3, 0, 1); c = hx(D) * (1 - w[:, None]) + (hx(V1) * (1 - np.clip(xo, 0, 1)[:, None]) + hx(V2) * 1.1 * np.clip(xo, 0, 1)[:, None]) * w[:, None]; k = (np.clip((-xo - .72) * 5, 0, 1) * w * (rr > .15))[:, None]; return d, np.where((k > .55) & (nhieu(P, 9, 3) > -.45)[:, None], S('#ff5a18', .42), c * (1 - k) + hx(D) * k)
+            x, y, z = P.T; rx, ry = 1.0, .78; rr = np.hypot(x / rx, y / ry); a = np.arctan2(y / ry, x / rx); e1 = cau([0, 0, 0], [rx, ry, .56], V1)(P)[0]; e2 = cau([0, 0, 0], [rx, ry, .27], V1)(P)[0]; d = np.where(z > 0, e1, e2); xo = np.sin(rr * 15 - a * 2); w = np.clip(z * 6 + .2, 0, 1); d = d - .045 * np.clip(xo, 0, 1) * w * np.clip(rr * 3, 0, 1); c = hx(D) * (1 - w[:, None]) + (hx(V1) * (1 - np.clip(xo, 0, 1)[:, None]) + hx(V2) * 1.1 * np.clip(xo, 0, 1)[:, None]) * w[:, None]; k = (np.clip((-xo - .72) * 5, 0, 1) * w * (rr > .15))[:, None]; return d, np.where((k > .55) & (nhieu(P, 9, 3) > -.45)[:, None], S(ch_, .42), c * (1 - k) + hx(D) * k)
         gai = []; g = RS(3)
         for a in np.radians([-32, -14, 4, 22, 40, 58, 122, 140, 158, 176, 194, 212]): gai.append(ong([math.cos(a) * .88, math.sin(a) * .68, .05], [math.cos(a) * 1.0, math.sin(a) * .78, .09], .11, .07, V1))
         f = gop([.06] * 12 + [.05, .05, .05], mai, *gai, ong([-.36, -.66, .13], [-.02, -.74, .05], .085, .06, V2), ong([.36, -.66, .13], [.02, -.74, .05], .085, .06, V2), cau([0, -.62, -.08], [.34, .20, .13], D)); nan(T, nut(go_(f, .014, 12, 2), 4.2, .02, S('#ff5a1c', .6), 11, .030, lambda P: P[:, 2] > .08), [-1.2, -.98, -.36], [1.2, .98, .70], .0165, 'mai')
         for a in np.radians([-32, -14, 4, 22, 40, 58, 122, 140, 158, 176, 194, 212]): l = .26 + .10 * abs(math.cos(a)); vuot(T, (math.cos(a) * .98, math.sin(a) * .77, .085), (math.cos(a), math.sin(a), .35), l, .062, (0, .1, .25), X, V1)
-        for x, y, z, l in ((0, .10, .52, .40), (-.34, .16, .47, .32), (.34, .16, .47, .32), (0, .46, .40, .32), (-.20, -.26, .47, .25), (.20, -.26, .47, .25), (-.62, .02, .37, .25), (.62, .02, .37, .25)): vuot(T, (x, y, z), (x * .9, y * .5 + .25, 1), l, .080, (0, .28, 0), X, V1)
+        for x, y, z, l in ((0, .10, .52, .40), (-.34, .16, .47, .32), (.34, .16, .47, .32), (0, .46, .40, .32), (-.20, -.26, .47, .25), (.20, -.26, .47, .25), (-.62, .02, .37, .25), (.62, .02, .37, .25)) if gai_lung else (): vuot(T, (x, y, z), (x * .9, y * .5 + .25, 1), l, .080, (0, .28, 0), X, V1)
         for i in range(9): a, r = g.uniform(0, 6.3), g.uniform(.35, .85); x, y = math.cos(a) * r, math.sin(a) * r * .78; z = .55 * math.sqrt(max(0, 1 - r * r)); q = g.uniform(.035, .06); nan(T, tang([x, y, z], q * 1.3, '#8d8478', i, 12), [x - .12, y - .12, z - .08], [x + .12, y + .12, z + .18], .012, 'xuong')
         for q in (-1, 1):  # hốc mắt, mắt cháy, hàm
             nan(T, khoet(.02, gop(.04, ong([q * .21, -.70, .10], [q * .24, -.80, .24], .075, .07, V1), cau([q * .245, -.80, .255], [.135, .12, .10], V2)), cau([q * .245, -.90, .235], [.098, .09, .056], D), '#0f0614'), [q * .24 - .2, -1.0, 0], [q * .24 + .2, -.6, .42], .011, 'mai'); nan(T, cau([q * .245, -.845, .232], [.080, .050, .040], S('#ff9a14')), [q * .245 - .1, -.92, .17], [q * .245 + .1, -.78, .29], .008, 'mai')

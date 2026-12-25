@@ -169,6 +169,8 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
   useEffect(() => {
     if (!latest || latest.id === seenReport || client.now() - latest.at > 10_000) return;
     if (latest.kind === "battle" || latest.kind === "duel") audio.play(latest.won ? "thang" : "thua");
+    else if (latest.kind === "gather") audio.play(latest.gems ? "ngoc" : latest.resource === "go" ? "chat_cay" : "nhan_do");
+    else audio.play("bao");
     if (latest.kind === "battle") setNotice(`${latest.won ? "Thắng" : "Thua"} ${foeName(latest)} cấp ${latest.level}. ${num(countTroops(latest.fallen))} lính bị thương.`);
     else if (latest.kind === "gather") setNotice(`Đạo quân mang về ${num(latest.amount)} ${RESOURCE_NAME[latest.resource].toLowerCase()}${latest.gems ? ` và ${latest.gems} Ngọc Triều` : ""}.`);
     else if (latest.kind === "duel") setNotice(`${latest.won ? "Thắng" : "Thua"} quân của ${latest.foe.name}. ${num(countTroops(latest.fallen))} lính bị thương.`);
@@ -193,9 +195,11 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
     if (error) { audio.play("loi"); setNotice(error); }
     else if (order.t === "march") audio.play(client.getSnapshot().units.find((u) => u.id === order.unitId)?.army ? "len_duong" : "tham_do");
     else if (order.t === "dispatch") audio.play("len_duong");
+    else if (order.t === "tidy") audio.play("chat_cay");
     return error === null;
   }, [client]);
   const closePanel = useCallback(() => setPanel(null), []);
+  const [more, setMore] = useState(false);
 
   const place = (building: Building) => { setPanel(null); setTarget(null); setView("camp"); setPlacing(building); };
   const showOnMap = (x: number, y: number) => { setPanel(null); setView("map"); map.current?.focus(x, y); };
@@ -308,6 +312,18 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
   const mission = panel?.kind === "dispatch" ? panel.mission : null;
   const [toX, toY] = mission?.siege ? facePoint(sieges.find((s) => s.id === mission.siege!.id) ?? player.camp, mission.siege.face) : panel?.kind === "dispatch" ? [panel.target.x, panel.target.y] : [0, 0];
 
+  /** Các mục ít bấm hơn, mở từ nút Thêm để thanh dưới chỉ còn năm nút. */
+  const others: { name: string; icon: Parameters<typeof Icon>[0]["name"]; dot?: boolean; open: () => void }[] = [
+    { name: "Nhiệm vụ", icon: "nhiem_vu", dot: Boolean(quest && questDone(camp, quest)), open: () => setPanel({ kind: "quests" }) },
+    { name: "Nhật ký", icon: "kham_pha", dot: Boolean(latest && latest.id !== seenReport), open: () => { setSeenReport(latest?.id); setPanel({ kind: "reports" }); } },
+    { name: "Chat", icon: "chat", dot: Object.keys(unread).length > 0, open: () => openChat() },
+    { name: "Mùa", icon: natureHere(nature, player).events[0] ? natureIcon(natureHere(nature, player).events[0]) : "mua", open: () => setPanel({ kind: "nature" }) },
+    { name: "Bến", icon: "ben", open: () => setPanel({ kind: "dock" }) },
+    { name: "Chợ", icon: "giao_thuong", dot: Boolean(tradeCalls(trade, player.id)), open: () => setPanel({ kind: "trade" }) },
+    { name: "Bảng đua", icon: "bang_dua", open: () => setPanel({ kind: "ranks" }) },
+    { name: "Cài đặt", icon: "cai_dat", open: () => setPanel({ kind: "settings" }) },
+  ];
+
   return (
     <FactionContext value={player.faction}>
     <BoostContext value={client.allyBoost}>
@@ -343,7 +359,6 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
             {(camp.gems > 0 || camp.war.gemGot > 0) && <li><button className="res" onClick={() => setNotice(`Có ${num(camp.gems)} Ngọc Triều, lấy ở mỏ lớn vùng giữa.`)} aria-label="Ngọc Triều"><Icon name="diem_trieu" size={32} /><b>{num(camp.gems)}</b></button></li>}
             {shield > now && <li className="long"><button className="res" onClick={() => setNotice("Chưa ai đánh được trại bạn. Tự đi đánh người khác thì mất bảo vệ.")} aria-label="Đang được bảo vệ"><Icon name="phong_thu" size={32} /><b>{duration((shield - now) / 1000).split(" ").slice(0, 2).join(" ")}</b></button></li>}
           </ul>
-          <button className="gear" onClick={() => setPanel({ kind: "settings" })} aria-label="Cài đặt"><Icon name="cai_dat" size={42} /></button>
         </div>
         {besieged && <SiegeBanner siege={besieged} now={now} onShow={() => lookAtSiege(besieged)} />}
         {ally && ally.rank !== "thanh_vien" && sieges.filter((s) => s.mine === "by" && s.plea).map((s) => (
@@ -365,13 +380,6 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
       </header>
 
       {status !== "online" && <div className="lost-link" role="status">Mất kết nối, đang nối lại</div>}
-      {!placing && <nav className="side" aria-label="Mùa, tướng, thuyền, buôn bán và xếp hạng">
-        <button onClick={() => setPanel({ kind: "nature" })}><Icon name={natureHere(nature, player).events[0] ? natureIcon(natureHere(nature, player).events[0]) : "mua"} size={52} />Mùa</button>
-        <button onClick={() => setPanel({ kind: "leaders" })}><Icon name="tuong" size={52} />Tướng</button>
-        <button onClick={() => setPanel({ kind: "dock" })}><Icon name="ben" size={52} />Bến</button>
-        <button onClick={() => setPanel({ kind: "ranks" })}><Icon name="bang_dua" size={52} />Bảng đua</button>
-        <button onClick={() => setPanel({ kind: "trade" })}><Icon name="giao_thuong" size={52} />Chợ{tradeCalls(trade, player.id) && <i className="dot" />}</button>
-      </nav>}
 
       <div className="bottom">
         {notice && <div className="notice" role="alert">{notice}</div>}
@@ -413,13 +421,18 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
             <span><b>{speaker(lastLine)}:</b> {lastLine.text}</span>
           </button>
         )}
-        <nav className="menu" aria-label="Màn hình chính">
+        {more && <button className="more-back" aria-label="Đóng" onClick={() => setMore(false)} />}
+        {more && (
+          <nav className="more" aria-label="Các mục khác" onClick={() => setMore(false)}>
+            {others.map(({ name, icon, dot, open }) => <button key={name} onClick={open}><Icon name={icon} size={52} />{name}{dot && <i className="dot" />}</button>)}
+          </nav>
+        )}
+        <nav className="menu" aria-label="Màn hình chính" onClick={() => setMore(false)}>
           <button className={view === "camp" ? "on" : ""} onClick={() => { setView("camp"); setTarget(null); }}><Icon name="trai" size={50} />Trại</button>
           <button className={view === "map" ? "on" : ""} onClick={() => { if (view === "map") map.current?.focus(player.camp.x, player.camp.y); setView("map"); }}><Icon name="ban_do" size={50} />Bản đồ</button>
-          <button onClick={() => setPanel({ kind: "quests" })}><Icon name="nhiem_vu" size={50} />Nhiệm vụ{quest && questDone(camp, quest) && <i className="dot" />}</button>
-          <button onClick={() => { setSeenReport(latest?.id); setPanel({ kind: "reports" }); }}><Icon name="kham_pha" size={50} />Nhật ký{latest && latest.id !== seenReport && <i className="dot" />}</button>
+          <button onClick={() => setPanel({ kind: "leaders" })}><Icon name="tuong" size={50} />Tướng</button>
           <button onClick={() => setPanel({ kind: "alliance" })}><Icon name="lien_minh" size={50} />Liên minh{ally && (ally.requests.length > 0 || (ally.toHelp > 0 && helpsLeft(camp, pace) > 0)) && <i className="dot" />}</button>
-          <button onClick={() => openChat()}><Icon name="thu" size={50} />Chat{Object.keys(unread).length > 0 && <i className="dot" />}</button>
+          <button aria-expanded={more} onClick={(e) => { e.stopPropagation(); setMore(!more); }}><Icon name="kho_do" size={50} />Thêm{others.some((o) => o.dot) && <i className="dot" />}</button>
         </nav>
       </div>
 

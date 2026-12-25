@@ -8,7 +8,7 @@ import { Cost, Icon, Lack, Progress, duration, num, type Run } from "./common.ts
 
 interface Props { camp: CampState; now: number; pace: number; /** Ngày thứ mấy của thế giới. */ day: number; run: Run }
 
-const CRAFT_ICON: Record<Craft, string> = { hai_luom: "hanh_quan", san_danh: "tan_cong", che_tac: "tho_xay", do_duong: "do_tham", quay_quan: "lien_minh" };
+const CRAFT_ICON: Record<Craft, string> = { hai_luom: "nghe_hai_luom", san_danh: "nghe_san_danh", che_tac: "nghe_che_tac", do_duong: "nghe_do_duong", quay_quan: "nghe_quay_quan" };
 const share = (n: number) => `${(n * 100).toLocaleString("vi-VN", { maximumFractionDigits: 1 })}%`;
 
 /** Những thứ mở ra ở từng Bậc Trại, xếp từ thấp tới cao. */

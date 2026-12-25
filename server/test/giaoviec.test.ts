@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { FOG_CELL, STAMINA, gameDay, campRow, walkableFrom, type Report, type Site } from "@game/shared";
+import { landOwner } from "../src/sites.ts";
 import { Device, clearFog, crowd, login, openGround, reboot, sql } from "./device.ts";
 
 const PACE = 400;
@@ -16,17 +17,25 @@ async function ready(name: string, edit = ""): Promise<Device> {
   await device.until(() => device.sites.size > 0);
   return device;
 }
-/** Chỗ gần trại nhất đi bộ tới được. */
+/** Chỗ gần trại nhất đi bộ tới được. Trại có thể nằm sát ranh giới, nên chỉ tính chỗ trong vùng nhà, nơi giao việc được. */
 function nearest(device: Device, ok: (s: Site) => boolean): Site {
   const { camp } = device.all("welcome")[0]!.player;
   const reach = walkableFrom(camp.x, camp.y + 2, (x, y) => device.canWalk(x, y));
-  return [...device.sites.values()].filter((s) => ok(s) && !s.busy && reach.has(s.id)).sort((a, b) => Math.hypot(a.x - camp.x, a.y - camp.y) - Math.hypot(b.x - camp.x, b.y - camp.y))[0]!;
+  return [...device.sites.values()].filter((s) => ok(s) && !s.busy && landOwner(s.x, s.y) === "sa_lu" && reach.has(s.id)).sort((a, b) => Math.hypot(a.x - camp.x, a.y - camp.y) - Math.hypot(b.x - camp.x, b.y - camp.y))[0]!;
+}
+
+/** Ở nhịp này một ngày trong game chỉ dài 216 giây, mà sang ngày mới thì số vòng đếm lại từ đầu. Ngày sắp hết thì đợi sang ngày sau. */
+async function freshDay(): Promise<void> {
+  const today = gameDay(Date.now(), PACE);
+  if (gameDay(Date.now() + 60_000, PACE) === today) return;
+  while (gameDay(Date.now(), PACE) === today) await new Promise((done) => setTimeout(done, 200));
 }
 
 describe("giao việc", () => {
   it("đạo tự đi lấy tiếp tới khi hết phần có ích của ngày, rồi ở lại trại", async () => {
     const device = await ready("Lấy Gỗ", `, gather = '{"day": ${gameDay(Date.now(), PACE)}, "count": 0}'`);
     const { armies } = campRow(device.camp);
+    await freshDay();
     await reboot(() => sql.query("update camps set gather = $1", [JSON.stringify({ day: gameDay(Date.now(), PACE), count: 3 * armies - 2 })]), PACE);
     const back = await login("Lấy Gỗ");
     back.send({ t: "view", x0: -20, y0: -20, x1: 20, y1: 20 });
@@ -38,7 +47,7 @@ describe("giao việc", () => {
     expect(of(back, "gather").map((r) => r.resource)).toEqual(["go", "go"]);
     expect(army(back)).toBeUndefined();
     expect(back.camp.gather.count).toBe(3 * armies);
-  }, 90_000);
+  }, 150_000);
 
   it("săn quanh trại tới khi hết sức bền", async () => {
     const device = await ready("Săn Thú", `, stamina = ${STAMINA.perFight * 1.5}`);

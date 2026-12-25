@@ -36,6 +36,10 @@ Triều Rút là game chiến thuật nhiều người chơi trên một thế g
 | [Binh chủng và chiến tranh](binh-chung-chien-tranh.md) | 21 loại quân, cách tính trận, tướng, vây thành, hiệp định |
 | [Liên minh và chat](lien-minh-chat.md) | Lập liên minh, cờ, viện trợ, nghiên cứu, báo động, chat |
 
+## Wiki cho người chơi
+
+Các trang trong [wiki](wiki/) được đăng tự động lên [wiki của kho](https://github.com/soutechnology/game-multiplayer/wiki) mỗi khi thay đổi vào `main`. Muốn sửa wiki thì sửa ở đây, vì sửa thẳng trên GitHub sẽ bị ghi đè ở lần đăng sau. Đổi số trong game thì nhớ sửa trang wiki tương ứng.
+
 ## Kỹ thuật và vận hành
 
 | Tài liệu | Nội dung |
