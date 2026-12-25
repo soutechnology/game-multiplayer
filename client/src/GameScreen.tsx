@@ -49,7 +49,7 @@ export function GameScreen({ token, onSignedOut }: { token: string; onSignedOut:
 function Connected({ client, token, onSignedOut }: { client: GameClient; token: string; onSignedOut: () => void }) {
   const { status, player, camp } = useSyncExternalStore(client.subscribe, client.getSnapshot);
   useEffect(() => { if (status === "signed-out") onSignedOut(); }, [status, onSignedOut]);
-  if (!player || !camp) return <div className="loading">{status === "offline" ? "Chưa nối được máy chủ. Đang thử lại…" : "Đang vào thế giới…"}</div>;
+  if (!player || !camp) return <div className="loading first" role="status"><h1>Triều Rút</h1><p>{status === "offline" ? "Chưa nối được máy chủ. Đang thử lại…" : "Đang vào thế giới…"}</p><i /></div>;
   return <Playing client={client} player={player} onLeave={() => { void logout(token); onSignedOut(); }} />;
 }
 
@@ -300,7 +300,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
       <header className="top">
         <div className="top-row">
           <button className={`who ${player.faction}`} onClick={() => setPanel({ kind: "building", building: "nha_chinh" })} aria-label={`${player.name}, phe ${FACTION_NAME[player.faction]}, Bậc Trại ${marksOf(camp)}, lực chiến ${num(power)}`}>
-            <span className="face"><img src={`/tuong/${player.leader}.png`} alt="" /><b>{marksOf(camp)}</b></span>
+            <span className="face"><img src={`/tuong/${player.leader}.webp`} alt="" /><b>{marksOf(camp)}</b></span>
             <span className="about"><strong>{player.name}</strong><span><Icon name="tan_cong" size={18} />{num(power)}</span></span>
           </button>
           <ul className="resources">

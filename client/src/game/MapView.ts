@@ -2,6 +2,8 @@ import { Application, Assets, Container, Graphics, Sprite, Text, UniformGroup, t
 import { Viewport } from "pixi-viewport";
 import { ALLY_COLORS, BEAST, CHUNK, FLAG, FOG_CELL, GENERAL, RING, RINGS, SIEGE, countTroops, facePoint, wallLeft, parseTroop, type BattleView, type Building, type FlagView, type OtherEntity, type OwnUnit, type Site, type Troops } from "@game/shared";
 import { audio } from "../fx/audio.ts";
+import { reducedMotion } from "../fx/motion.ts";
+import { Particles } from "../fx/particles.ts";
 import { EffectPlayer, type Effect } from "../fx/effects.ts";
 import { BattleCues } from "../fx/events.ts";
 import type { GameClient } from "../net.ts";
@@ -18,12 +20,12 @@ const MAX_ZOOM = 1.8;
 const DECOR_ZOOM = 0.34;
 const CAMP_CLEARING = 3.6;
 /** Thu nhỏ quá mức này thì bỏ số cấp trên bãi và bầy thú cho đỡ rối. */
-const SITE_LABEL_ZOOM = 0.45;
+const SITE_LABEL_ZOOM = 0.62;
 const SITE_ZOOM = 0.22;
 /** Hai bên đứng cách tâm chừng này khi đánh. */
 const FIGHT_GAP = 46;
 
-interface SiteView { root: Container; label: Text }
+interface SiteView { root: Container; label: Text; /** Thú có hoạt cảnh đứng thở. */ play?: (seconds: number) => void }
 
 interface FlagSprite { root: Container; view: FlagView }
 
@@ -57,6 +59,8 @@ export class MapView {
   private campLook: CampLook | null = null;
   private campAim: [number, number, number] = [0, 0, 40];
   private lastQuiet = 0;
+  private motes: Particles | null = null;
+  private lastMote = 0;
   private readonly marker = new Graphics();
   private readonly uniforms = new UniformGroup({ uTime: { value: 0, type: "f32" }, uLod: { value: 0, type: "f32" } });
   private readonly geometry = createChunkGeometry();
@@ -99,7 +103,7 @@ export class MapView {
       __MODELLED__.includes("co_lien_minh") ? Promise.all([
         Assets.load<Spritesheet>("/quan_khoi/co_lien_minh@2x.json"), Assets.load<Spritesheet>("/quan_khoi/co_lien_minh_mau@2x.json"),
       ]).catch(() => null) : null,
-      document.fonts.load("600 13px 'Be Vietnam Pro'", "Đội quân"),
+      document.fonts.load("800 13px 'Nunito'", "Đội quân"),
     ]);
     if (this.destroyed) return this.app.destroy(true);
     this.textures = { ...map.textures, ...units.textures };
@@ -111,6 +115,11 @@ export class MapView {
     this.viewport.drag().pinch().wheel({ smooth: 4 }).decelerate({ friction: 0.93 }).clampZoom({ minScale: MIN_ZOOM, maxScale: MAX_ZOOM });
     this.viewport.addChild(this.groundLayer, this.landLayer, this.pathLayer, this.marker, this.objectLayer, this.wallLayer);
     this.effects = new EffectPlayer();
+    void Assets.load<Spritesheet>({ src: "/hieu_ung/hat@2x.json", data: { cachePrefix: "hat:" } }).then(({ textures }) => {
+      if (this.destroyed) return;
+      this.motes = new Particles(textures);
+      this.viewport.addChild(this.motes.layer, this.motes.glow);
+    }, () => undefined);
     this.viewport.addChild(this.effects.layer);
     this.setActive(this.active);
     this.app.stage.addChild(this.viewport);
@@ -180,6 +189,9 @@ export class MapView {
     if (!this.active || (!clash && !slash) || !this.viewport.getVisibleBounds().contains(px, py)) return;
     if (clash) audio.play("va_cham");
     if (!slash) return;
+    const at = performance.now() / 1000;
+    for (let i = 0; i < 5; i++) this.motes?.emit("bui", px + (Math.random() - 0.5) * 70 * boost, py + 10 * boost, 70 * boost, at, 0xd9c39a);
+    for (let i = 0; i < 7; i++) this.motes?.emit("tia", px + (Math.random() - 0.5) * 40 * boost, py - 20 * boost, 90 * boost, at);
     const left = strike % 2 === 0;
     audio.play("chem");
     this.effects?.play("chem", px + (left ? -1 : 1) * FIGHT_GAP * boost, py - 20 * boost, { size: 170 * boost, flip: left });
@@ -272,14 +284,37 @@ export class MapView {
     this.uniforms.uniforms.uLod = Math.max(0, -Math.log2(pixels));
     this.updateChunks(scale);
     this.updateLand(scale);
-    this.updateSites(scale);
+    this.updateSites(scale, seconds);
     this.updateActors(seconds, scale);
     this.drawWalls(scale);
     this.effects?.update();
+    this.updateMotes(seconds, scale);
+  }
+
+  /** Bụi dưới chân quân, khói bếp các trại, lửa ở cờ cháy và lá bay qua khung nhìn. */
+  private updateMotes(seconds: number, scale: number): void {
+    const { motes } = this;
+    if (!motes) return;
+    const dt = Math.min(0.1, seconds - this.lastMote);
+    this.lastMote = seconds;
+    motes.update(seconds, dt);
+    if (scale < DECOR_ZOOM || reducedMotion()) return;
+    const view = this.viewport.getVisibleBounds();
+    const often = (perSecond: number) => Math.random() < perSecond * dt;
+    for (const actor of this.actors.values()) {
+      if (actor.marching && often(7) && view.contains(actor.x, actor.y)) motes.emit("bui", actor.x + (Math.random() - 0.5) * 60, actor.y + 14, 60, seconds, 0xd9c39a);
+    }
+    for (const camp of this.camps.values()) if (often(1.6) && view.contains(camp.x, camp.y)) motes.emit("khoi", camp.x + 6, camp.y - 62, 80, seconds);
+    for (const { root, view: flag } of this.flags.values()) {
+      if (flag.state !== "burning" || !view.contains(root.x, root.y)) continue;
+      if (often(5)) motes.emit("khoi", root.x, root.y - 40, 110, seconds, 0x6b625c);
+      if (often(12)) motes.emit("tia", root.x + (Math.random() - 0.5) * 30, root.y - 16, 100, seconds);
+    }
+    if (often(0.7)) motes.emit("la", view.x + Math.random() * view.width, view.y + Math.random() * view.height * 0.7, 110 / Math.max(scale, 0.5), seconds);
   }
 
   /** Chỉ dựng hình cho bãi và bầy thú trong khung nhìn. */
-  private updateSites(scale: number): void {
+  private updateSites(scale: number, seconds: number): void {
     const bounds = this.viewport.getVisibleBounds();
     const inView = ({ x, y }: Site) =>
       x * TILE_W > bounds.x - 80 && x * TILE_W < bounds.x + bounds.width + 80 && y * TILE_H > bounds.y - 80 && y * TILE_H < bounds.y + bounds.height + 120;
@@ -303,6 +338,7 @@ export class MapView {
       view.root.scale.set(boost);
       const mine = site.kind === "node" ? site.mine : undefined;
       view.root.alpha = mine?.opensAt ? 0.5 : site.busy ? 0.75 : 1;
+      view.play?.(seconds);
       view.label.visible = scale >= SITE_LABEL_ZOOM;
       const text = labelOf(site);
       if (view.label.text !== text) view.label.text = text;
@@ -358,7 +394,7 @@ export class MapView {
     }
     const label = new Text({
       text: flag.ally.tag,
-      style: { fontFamily: "Be Vietnam Pro", fontWeight: "700", fontSize: 13, fill: 0xffffff, stroke: { color, width: 5, join: "round" } },
+      style: { fontFamily: "Nunito", fontWeight: "800", fontSize: 13, fill: 0xffffff, stroke: { color, width: 5, join: "round" } },
       resolution: 2,
     });
     // Ký hiệu đặt trên đầu cột, vì tên đạo quân nằm phía dưới.
@@ -399,7 +435,7 @@ export class MapView {
     }
     const label = new Text({
       text: labelOf(site),
-      style: { fontFamily: "Be Vietnam Pro", fontWeight: "700", fontSize: 12, fill: 0xffffff, stroke: { color: big ? 0x8a5a10 : site.kind === "node" ? 0x2f6b4a : site.kind === "ruin" ? 0x4a4540 : site.kind === "dock" ? FACTION_COLOR[site.faction] : 0x8c2f1f, width: 5, join: "round" } },
+      style: { fontFamily: "Nunito", fontWeight: "800", fontSize: 12, fill: 0xffffff, stroke: { color: big ? 0x8a5a10 : site.kind === "node" ? 0x2f6b4a : site.kind === "ruin" ? 0x4a4540 : site.kind === "dock" ? FACTION_COLOR[site.faction] : 0x8c2f1f, width: 5, join: "round" } },
       resolution: 2,
     });
     label.anchor.set(0.5, 0);
@@ -408,7 +444,22 @@ export class MapView {
     root.position.set((site.x + 0.5) * TILE_W, (site.y + 0.5) * TILE_H);
     root.zIndex = root.y;
     this.objectLayer.addChild(root);
-    return { root, label };
+    const view: SiteView = { root, label };
+    if (site.kind === "beast") {
+      void loadModel(name)?.then(({ body }) => {
+        if (root.destroyed) return;
+        const shift = (site.x * 7 + site.y * 13) % 4;
+        sprite.scale.set((site.x + site.y) % 2 ? 1.15 : -1.15, 1.15);
+        view.play = (seconds) => {
+          const texture = body[`${name}_dung_dn_0${(Math.floor(seconds * 5) + shift) % 4}`];
+          if (!texture || sprite.texture === texture) return;
+          sprite.texture = texture;
+          sprite.anchor.copyFrom(texture.defaultAnchor ?? { x: 0.5, y: 0.8 });
+        };
+        view.play(0);
+      }, () => undefined);
+    }
+    return view;
   }
 
   private updateChunks(scale: number): void {
@@ -586,7 +637,7 @@ export class MapView {
     sprite.scale.set(0.95);
     const label = new Text({
       text: name,
-      style: { fontFamily: "Be Vietnam Pro", fontWeight: "700", fontSize: 15, fill: 0xffffff, stroke: { color: FACTION_COLOR[faction], width: 5, join: "round" } },
+      style: { fontFamily: "Nunito", fontWeight: "800", fontSize: 15, fill: 0xffffff, stroke: { color: FACTION_COLOR[faction], width: 5, join: "round" } },
       resolution: 2,
     });
     // Đặt tên phía trên trại, vì quân luôn đứng ở phía dưới.
@@ -651,22 +702,27 @@ function labelOf(site: Site): string {
   if (site.kind === "ruin") return "Phế tích";
   if (site.kind === "dock") return site.name;
   const mine = site.kind === "node" ? site.mine : undefined;
-  const name = mine?.sea ? "Bãi cá" : "Mỏ lớn";
-  return !mine ? String(site.level) : mine.opensAt ? `${name} ${site.level} · sắp mọc` : `${name} ${site.level} · ${mine.teams}/${mine.slots}`;
+  return !mine ? String(site.level) : mine.opensAt ? `Cấp ${site.level}, sắp mọc` : `Cấp ${site.level} (${mine.teams}/${mine.slots})`;
 }
 
 /** Ranh giới các vành ở vùng giữa. Vành ngoài cùng vẽ đậm vì bước qua là hết an toàn. */
 function drawRings(g: Graphics, width: number): void {
   for (const ring of RINGS) {
     const { outer } = RING[ring];
-    for (let i = 0; i <= 720; i++) {
-      const angle = (i / 720) * 2 * Math.PI;
-      const [x, y] = [Math.cos(angle) * outer * TILE_W, Math.sin(angle) * outer * TILE_H];
-      if (i === 0) g.moveTo(x, y);
-      else g.lineTo(x, y);
-    }
     const edge = ring === "bien_vien";
-    g.stroke({ color: edge ? 0xb3261e : 0xe0a01f, width: width * (edge ? 2 : 1), alpha: edge ? 0.75 : 0.55, join: "round" });
+    // Nét đứt dài chừng ba ô, vòng nào cũng cùng độ dài nét.
+    const dashes = Math.round((2 * Math.PI * outer) / 5);
+    for (const [grow, color, alpha] of [[2.2, 0x2a1710, 0.22], [1, edge ? 0xe8583c : 0xffcf6b, 0.85]] as const) {
+      for (let i = 0; i < dashes; i++) {
+        for (const [k, first] of [[0, true], [0.3, false], [0.6, false]] as const) {
+          const angle = ((i + k) / dashes) * 2 * Math.PI;
+          const [x, y] = [Math.cos(angle) * outer * TILE_W, Math.sin(angle) * outer * TILE_H];
+          if (first) g.moveTo(x, y);
+          else g.lineTo(x, y);
+        }
+      }
+      g.stroke({ color, width: width * grow * (edge ? 1.6 : 1), alpha, cap: "round", join: "round" });
+    }
   }
 }
 

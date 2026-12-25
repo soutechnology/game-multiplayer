@@ -117,7 +117,19 @@ void main() {
   color = total > 0.0 ? color / total : vec3(0.0);
   // Vệt sóng sáng sát bờ.
   float shore = total > 0.0 ? water / total : 0.0;
-  color += vec3(0.16) * smoothstep(0.3, 0.5, shore) * smoothstep(0.75, 0.5, shore) * (0.6 + 0.4 * sin(uTime * 1.4 + world.x * 0.7 + world.y));
+  // Bọt vỗ bờ gồm một viền sát mép và một vệt chạy ra chạy vào, mép răng cưa nhờ nhiễu.
+  float rag = noise(world * 2.6 + uTime * 0.25) * 0.16;
+  float reach = 0.52 + 0.13 * sin(uTime * 1.1 + world.x * 0.35 + world.y * 0.5);
+  color += vec3(0.34, 0.36, 0.35) * smoothstep(0.30, 0.42, shore + rag) * smoothstep(0.60, 0.46, shore + rag);
+  color += vec3(0.20, 0.23, 0.23) * smoothstep(reach - 0.05, reach, shore + rag) * smoothstep(reach + 0.09, reach, shore + rag) * step(0.3, shore);
+  // Nước sâu tối và xanh hơn, nắng lấp lánh trên mặt.
+  color = mix(color, color * vec3(0.70, 0.88, 1.0), smoothstep(0.75, 1.0, shore) * 0.55);
+  float glint = noise(world * vec2(3.2, 6.4) + vec2(uTime * 0.5, uTime * 0.21)) * noise(world * vec2(4.1, 7.3) - vec2(uTime * 0.37, uTime * 0.3));
+  color += vec3(0.55, 0.62, 0.55) * smoothstep(0.50, 0.68, glint) * smoothstep(0.7, 1.0, shore);
+  // Bóng mây trôi chậm trên mặt đất, và mảng sáng tối lớn để nền đỡ lặp.
+  float shade = noise(world * 0.052 + vec2(uTime * 0.021, uTime * 0.009)) * 0.66 + noise(world * 0.13 + vec2(uTime * 0.04, 0.0)) * 0.34;
+  color *= 1.0 - 0.17 * smoothstep(0.52, 0.70, shade);
+  color *= 0.93 + 0.14 * noise(world * 0.09 + 71.0);
 
   if (known < 0.999) {
     vec2 drift = vec2(uTime * 0.01, 0.0);
@@ -127,7 +139,7 @@ void main() {
     // Chỗ chưa có đất để vẽ thì luôn là mây.
     cloud = max(cloud, 1.0 - smoothstep(0.35, 0.6, total));
     float lit = big.x * 0.62 + small.x * 0.16 + noise(world * 0.03 + drift * 0.3) * 0.34 - 0.05;
-    vec3 grey = mix(vec3(0.47, 0.50, 0.56), vec3(0.83, 0.85, 0.88), smoothstep(0.15, 0.85, lit));
+    vec3 grey = mix(vec3(0.42, 0.56, 0.68), vec3(0.97, 0.96, 0.92), smoothstep(0.12, 0.86, lit));
     // Mây đổ bóng xuống phần đất sát mép.
     color *= 1.0 - 0.42 * smoothstep(0.98, 0.5, known);
     color = mix(color, grey, cloud);

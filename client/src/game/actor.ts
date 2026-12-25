@@ -26,7 +26,8 @@ const FADE = 0.4;
 /** Chiều cao người lính trên bản đồ. Hình nào cũng co về cỡ này nên thay hình mới không phải sửa số. */
 const FLAT_SCALE = 0.62;
 const MODEL_SCALE = 0.95;
-const LEADER_HEIGHT = 74;
+/** Bán kính huy hiệu mang mặt tướng, nổi phía trên đạo quân. */
+const BADGE = 21;
 
 export interface Model { body: Record<string, Texture>; tint: Record<string, Texture> }
 const models = new Map<string, Promise<Model>>();
@@ -74,7 +75,7 @@ export class Actor extends Container {
   private strength = 1;
   private readonly look: ActorLook;
   private readonly flat: Texture | undefined;
-  private readonly chief = new Sprite();
+  private readonly chief = new Container();
   private readonly cry: Text;
 
   constructor(look: ActorLook, textures: Record<string, Texture>) {
@@ -112,11 +113,16 @@ export class Actor extends Container {
     this.chief.visible = false;
     this.addChild(this.chief, this.text, this.loss, this.cry);
     if (look.leader) {
-      void Assets.load<Texture>(`/tuong_khoi/${look.leader}.png`).then((texture) => {
+      void Assets.load<Texture>(`/tuong/${look.leader}.webp`).then((texture) => {
         if (this.destroyed) return;
-        this.chief.texture = texture;
-        this.chief.anchor.set(0.5, 0.93);
-        this.chief.scale.set(LEADER_HEIGHT / texture.height);
+        const face = new Sprite(texture);
+        face.anchor.set(0.5, 0.46);
+        face.scale.set((BADGE * 2.5) / texture.height);
+        const hole = new Graphics().circle(0, 0, BADGE).fill(0xffffff);
+        face.mask = hole;
+        const back = new Graphics().ellipse(0, BADGE + 11, 9, 3).fill({ color: 0x0b2129, alpha: 0.28 })
+          .poly([-7, BADGE, 7, BADGE, 0, BADGE + 10]).fill(0x3b2413).circle(0, 0, BADGE + 4.5).fill(0x3b2413).circle(0, 0, BADGE + 2.8).fill(0xf3dca6).circle(0, 0, BADGE).fill(color);
+        this.chief.addChild(back, face, hole);
         this.chief.visible = true;
       }, () => undefined);
     }
@@ -158,17 +164,14 @@ export class Actor extends Container {
     this.cry.visible = order !== null;
     if (order === null) return;
     if (this.cry.text !== `${order}!`) this.cry.text = `${order}!`;
-    this.cry.position.set(0, this.top - 26);
+    this.cry.position.set(0, this.top - 84);
   }
 
   private draw(seconds: number, sinceHit = Infinity): void {
     const [side, flip] = FRAME_DIRECTIONS[this.direction]!;
     const flinch = Math.max(0, 1 - sinceHit / 0.35);
     const { code } = this.look;
-    // Khi đi, tướng đứng trước quân. Khi đánh thì lùi ra phía ngoài, để tướng hai bên không che nhau. Hình tướng chưa có hoạt cảnh nên nhún nhẹ theo nhịp bước.
-    const ahead = this.direction >= 3 && this.direction <= 5 ? -1 : 1;
-    this.chief.position.set((this.bar.visible ? -46 : isShip(code as Troop) ? 4 : 40) * ahead, (isShip(code as Troop) ? 6 : 18) - (this.action === "dung" ? 0 : Math.abs(Math.sin(seconds * 7)) * 4));
-    this.chief.scale.x = Math.abs(this.chief.scale.y) * ahead;
+    this.chief.position.set(0, (this.bar.visible ? -112 : -92) + Math.sin(seconds * 2.2) * 2);
     this.members.forEach((m, i) => {
       const up = this.strength * this.members.length > i;
       // Chỉ người vừa đứng trong trận mới ngã. Mở game giữa chừng thì người đã gục không ngã lại.
@@ -215,6 +218,9 @@ export class Actor extends Container {
     });
   }
 
+  /** Đang bước đi, để bản đồ thả bụi dưới chân. */
+  get marching(): boolean { return this.action === "di"; }
+
   private get top(): number { return this.look.squad ? -64 : -52; }
 
   private drawBar(share: number): void {
@@ -258,7 +264,7 @@ function pin(sprite: Sprite): void {
 function label(text: string, size: number, stroke: number): Text {
   return new Text({
     text,
-    style: { fontFamily: "Be Vietnam Pro", fontWeight: "600", fontSize: size, fill: 0xffffff, stroke: { color: stroke, width: 4, join: "round" } },
+    style: { fontFamily: "Nunito", fontWeight: "800", fontSize: size, fill: 0xffffff, stroke: { color: stroke, width: 4, join: "round" } },
     resolution: 2,
   });
 }

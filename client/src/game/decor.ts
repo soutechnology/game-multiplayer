@@ -42,9 +42,12 @@ export function createDecor(cx: number, cy: number, tileAt: TileAt, textures: Re
       const tile = tileAt(x, y);
       if (tile === undefined || isBlocked(x, y)) continue;
       if (tile === Tile.Mountain) {
-        if (x % 3 === 0 && y % 3 === 0 && clearOfClouds(tileAt, x, y)) {
-          const size = 0.62 + random(x, y, 9) * 0.4;
-          add(random(x, y, 8) > 0.5 ? "nui_da" : "nui_dat", x + 0.5 + random(x, y, 6), y + 0.8 + random(x, y, 7), size);
+        // Hàng so le và lệch ngẫu nhiên, để dãy núi không thẳng hàng. Mỗi vùng rộng một loại núi.
+        const row = Math.floor(y / 4);
+        if (y % 4 === 0 && (x + (row % 2) * 3) % 6 === 0 && clearOfClouds(tileAt, x, y)) {
+          const inner = [[4, 0], [-4, 0], [0, 4], [0, -4]].every(([dx, dy]) => tileAt(x + dx!, y + dy!) === Tile.Mountain);
+          const size = (inner ? 1.25 : 0.85) + random(x, y, 9) * 0.45;
+          add(random(Math.floor(x / 40), Math.floor(y / 40), 8) > 0.5 ? "nui_da" : "nui_dat", x + random(x, y, 6) * 3, y + 0.5 + random(x, y, 7) * 2, size);
         }
         continue;
       }
