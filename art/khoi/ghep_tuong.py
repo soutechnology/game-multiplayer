@@ -2,21 +2,24 @@
 import sys, math, os
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageEnhance
-PHE = {'do_thach_kien': '#7d63c9', 'kieu_thanh_moc': '#3fa06a', 'le_hai_trieu': '#2592c9', 'ma_phi_van': '#dc4a70', 'sa_nhuoc_lan': '#e3a21f'}
+PHE = {'do_thach_kien': '#7d63c9', 'kieu_thanh_moc': '#3fa06a', 'le_hai_trieu': '#2592c9', 'ma_phi_van': '#dc4a70', 'sa_nhuoc_lan': '#e3a21f',
+       'lam_truc_vi': '#3fa06a', 'ho_ne_sinh': '#7d63c9', 'trinh_bach_lang': '#2592c9', 'quach_mai': '#dc4a70', 'cat_tham': '#e3a21f', 'vong_trieu': '#2a9d9a'}
+CANH = {'lam_truc_vi': 'kieu_thanh_moc', 'ho_ne_sinh': 'do_thach_kien', 'trinh_bach_lang': 'song', 'quach_mai': 'ma_phi_van', 'cat_tham': 'sa_nhuoc_lan', 'vong_trieu': 'song'} # nền theo phe
 S = 1024
 def rgb(h): return np.array([int(h[i:i + 2], 16) for i in (1, 3, 5)], float)
 def la_(d, x, y, w, h, a, c):
     t = np.linspace(0, 1, 40); q = np.r_[np.c_[w * np.sin(np.pi * t ** .8), -h * t], np.c_[-w * np.sin(np.pi * t[::-1] ** .8), -h * t[::-1]]]; k = math.radians(a); q = q @ np.array([[math.cos(k), math.sin(k)], [-math.sin(k), math.cos(k)]]) + [x, y]; d.polygon([tuple(p) for p in q], fill=c)
 def canh_vat(ma, d, lop, c):
     """Hình bóng phía sau, lop 0 xa, lop 1 gần."""
+    ma = CANH.get(ma, ma)
     if ma == 'kieu_thanh_moc':
         for x, a, h in (((120, -18, 560), (330, -6, 640), (760, 8, 660), (930, 20, 560)) if lop == 0 else ((-10, -30, 620), (60, 12, 470), (990, -14, 480), (1040, 26, 640))): la_(d, x, 1060, h * .21, h, a, c)
     elif ma == 'do_thach_kien':
         for x, w, h in (((250, 150, 620), (430, 120, 760), (800, 150, 700)) if lop == 0 else ((40, 170, 560), (180, 110, 380), (900, 130, 430), (1010, 170, 640))): d.polygon([(x - w / 2, 1024), (x - w * .42, 1024 - h), (x + w * .3, 1024 - h - 30), (x + w / 2, 1024)], fill=c)
-    elif ma == 'le_hai_trieu':
+    elif ma in ('le_hai_trieu', 'song'):
         if lop == 0:
             for i, y in enumerate((610, 700, 800)): d.polygon([(0, 1024)] + [(x, y - 34 * abs(math.sin(x / 95 + i * 1.3)) ** .7) for x in range(0, 1030, 8)] + [(1024, 1024)], fill=c if i % 2 == 0 else tuple(int(v * .93) for v in c[:3]) + (255,))
-        else: d.polygon([(862, 1024), (884, 330), (916, 330), (940, 1024)], fill=c); d.polygon([(840, 338), (960, 338), (930, 300), (870, 300)], fill=c)
+        elif ma == 'le_hai_trieu': d.polygon([(862, 1024), (884, 330), (916, 330), (940, 1024)], fill=c); d.polygon([(840, 338), (960, 338), (930, 300), (870, 300)], fill=c)
     elif ma == 'ma_phi_van':
         r = np.random.RandomState(3 + lop)
         for i in range(70): x = r.uniform(-60, 1024); h = r.uniform(180, 420) * (1.25 if lop == 0 else .9); t = np.linspace(0, 1, 14); q = [(x + h * .75 * k ** 1.9, 1040 - h * k + h * .22 * k ** 3) for k in t]; d.line(q, fill=c, width=10 if lop else 7, joint='curve')
@@ -38,4 +41,5 @@ def ghep(vao, ra, ma, co=512):
     im = ImageEnhance.Color(Image.fromarray(q.clip(0, 255).astype('u1'))).enhance(1.06).resize((co, co), Image.LANCZOS); im.save(f'{ra}/{ma}.png', optimize=True)
 if __name__ == '__main__':
     os.makedirs(sys.argv[2], exist_ok=True)
-    for ma in PHE: ghep(sys.argv[1], sys.argv[2], ma, int(sys.argv[3]) if len(sys.argv) > 3 else 512)
+    for ma in PHE:
+        if os.path.exists(f'{sys.argv[1]}/{ma}.png'): ghep(sys.argv[1], sys.argv[2], ma, int(sys.argv[3]) if len(sys.argv) > 3 else 512)

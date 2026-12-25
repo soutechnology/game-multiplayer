@@ -238,6 +238,7 @@ button.sure { background: #a3271c; border-color: #a3271c; color: #fff; }
 .field input[type="range"] { padding: 0; border: 0; background: none; accent-color: var(--accent); }
 .deal { display: grid; gap: 8px; padding: 10px 12px; border-radius: 10px; background: #fff; }
 .deal header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; } .deal small { color: var(--muted); font-size: 13px; }
+.choices.goods { grid-template-columns: repeat(4, 1fr); }
 .swap { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; } .swap > div { min-width: 0; } .swap small { color: var(--muted); font-size: 13px; }
 .ranks { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
 .rank > b:first-child { flex: none; min-width: 34px; text-align: center; color: var(--muted); font-variant-numeric: tabular-nums; }

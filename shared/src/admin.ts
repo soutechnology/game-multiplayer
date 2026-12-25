@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { RESOURCES, type Bag, type Origin } from "./balance.ts";
+import { TuningBody, type Tuning } from "./tuning.ts";
 import type { Faction } from "./constants.ts";
 
 /** Trần của một lần tặng, để gõ thừa số không cũng không làm hỏng máy chủ. */
@@ -36,3 +37,15 @@ export interface PlayerDetail extends PlayerRow {
   origin: Origin; resources: Bag; minutes: number; soldiers: number; people: number; gifts: GiftLine[];
 }
 export interface PlayerList { total: number; online: number; players: PlayerRow[] }
+
+export const TuningChange = z.object({
+  /** Bản mà người sửa đang nhìn. Ai đó đã áp dụng bản khác trong lúc đó thì lần này bị từ chối. */
+  base: z.number().int().min(0),
+  tuning: TuningBody,
+  note: z.string().trim().max(GIFT.noteLength, "Ghi chú dài tối đa 200 ký tự."),
+});
+export interface TuningChange { base: number; tuning: Tuning; note: string }
+/** version 0 là bộ số mặc định của game. */
+export interface TuningVersion { version: number; tuning: Tuning; note: string; admin: string; at: number }
+/** Mới nhất đứng đầu, phần tử đầu là bản đang dùng. */
+export interface TuningList { live: number; versions: TuningVersion[] }

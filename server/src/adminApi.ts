@@ -4,8 +4,8 @@ import Fastify, { type FastifyInstance, type FastifyRequest } from "fastify";
 import type { Selectable } from "kysely";
 import { z } from "zod";
 import {
-  AdminLoginBody, GiftBody, RESOURCES, mainLevel, pay, settle, soldiersTotal,
-  type GiftLine, type PlayerDetail, type PlayerList, type PlayerRow,
+  AdminLoginBody, DEFAULT_TUNING, GiftBody, RESOURCES, TuningChange, mainLevel, pay, readTuning, settle, soldiersTotal,
+  type GiftLine, type PlayerDetail, type PlayerList, type PlayerRow, type TuningList,
 } from "@game/shared";
 import { adminLogin, adminLogout, findAdmin, type Admin } from "./adminAuth.ts";
 import type { Database, Db } from "./db.ts";
@@ -14,6 +14,7 @@ import { powerOf } from "./ranks.ts";
 import type { Player, World } from "./world.ts";
 
 const MAX_ROWS = 50;
+const KEEP_VERSIONS = 30;
 const DEFAULT_NOTE = "Quà từ ban quản trị. Chúc bạn chơi vui!";
 
 declare module "fastify" {
@@ -86,6 +87,35 @@ export async function createAdminApi(db: Db, world: World, logger: boolean): Pro
 
   app.get("/gifts", async (): Promise<GiftLine[]> =>
     (await db.selectFrom("gifts").selectAll().orderBy("at", "desc").limit(200).execute()).map(lineOf));
+
+  app.get("/tuning", async (): Promise<TuningList> => {
+    const rows = await db.selectFrom("tunings").selectAll().orderBy("id", "desc").limit(KEEP_VERSIONS).execute();
+    return {
+      live: rows[0]?.id ?? 0,
+      versions: [
+        ...rows.map((r) => ({ version: r.id, tuning: readTuning(r.body), note: r.note, admin: r.admin_name, at: r.at.getTime() })),
+        { version: 0, tuning: DEFAULT_TUNING, note: "Bộ số có sẵn của game", admin: "", at: 0 },
+      ],
+    };
+  });
+
+  app.post("/tuning", async (request): Promise<{ version: number }> => {
+    const { base, tuning, note } = TuningChange.parse(request.body);
+    const live = (await db.selectFrom("tunings").select("id").orderBy("id", "desc").limit(1).executeTakeFirst())?.id ?? 0;
+    const taken = new CommandError("Vừa có người áp dụng một bản khác. Hãy tải lại trang rồi sửa trên bản mới.");
+    if (base !== live) throw taken;
+    try {
+      await db.insertInto("tunings").values({
+        id: base + 1, admin_id: request.admin!.id, admin_name: request.admin!.name, note, body: JSON.stringify(tuning), at: new Date(),
+      }).execute();
+    } catch (error) {
+      // Hai người bấm cùng lúc: khóa chính chỉ cho một người ghi được số bản này.
+      if ((error as { constraint?: string }).constraint === "tunings_pkey") throw taken;
+      throw error;
+    }
+    world.retune(tuning);
+    return { version: base + 1 };
+  });
 
   return app;
 }

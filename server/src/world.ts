@@ -1,9 +1,9 @@
 import {
   BATTLE, BEAST_REWARD, BRANCH, CAMP_VISION, CHUNK, FACTIONS, FOG_CELL, GATHER, GROUND_OF, MAX_LEVEL, ORIGIN, PEOPLE, POINTS, SCOUTS, SITES, STAMINA, START_RADIUS, START_REVEAL, UNIT_STATS,
-  ExploredMap, addTroops, beastSeconds, beastSide, beastTroops, carryPoints, cellKey, countTroops, createMarch, fight, fightSeconds, gameDay, gatherBonus, homeFaction, isHungry, levelRow, mainLevel, marchAt, marchPace, newCamp, parseTroop, pay,
-  RELOCATE, FLAG, canPay, isWarLand, settle, tripMinutes, tripsToBag, wardCapacity, jobTroops,
+  ExploredMap, addTroops, battleSeconds, beastSeconds, beastSide, beastTroops, carryPoints, cellKey, countTroops, createMarch, fight, gameDay, gatherBonus, homeFaction, isHungry, levelRow, mainLevel, marchAt, marchPace, newCamp, parseTroop, pay,
+  RELOCATE, FLAG, DEFAULT_TUNING, applyTuning, readTuning, tuning, canPay, isWarLand, settle, tripMinutes, tripsToBag, wardCapacity, jobTroops,
   type Army, type BattleResult, type Branch, type CampState, type Cell, type Faction, type FogBlock, type Leader, type March, type Origin, type OtherEntity, type OwnUnit, type PlayerInfo, type Point,
-  type Foe, type Report, type ServerMessage, type Troops, type UnitKind,
+  type Foe, type Tuning, type Report, type ServerMessage, type Troops, type UnitKind,
 } from "@game/shared";
 import { randomInt, randomUUID } from "node:crypto";
 import { sql, type Transaction } from "kysely";
@@ -140,6 +140,9 @@ export class World {
       id: l.id, seed: l.seed, innerRadius: l.inner_radius, outerRadius: l.outer_radius,
     })));
 
+    const tuned = await db.selectFrom("tunings").select("body").orderBy("id", "desc").limit(1).executeTakeFirst();
+    applyTuning(tuned ? readTuning(tuned.body) : DEFAULT_TUNING);
+
     const first = lands.find((l) => l.id === 0)!;
     const world = new World(db, terrain, new Sites(terrain, first.seed, first.outer_radius), pace);
     for (const row of await db.selectFrom("sites").selectAll().execute()) {
@@ -165,7 +168,7 @@ export class World {
       const unit = world.addUnit(world.players.get(row.player_id)!, row);
       const task = unit.army?.task;
       // Trận đánh dở từ bản cũ còn mang giờ kết thúc cũ: rút lại theo thời lượng hiện tại.
-      if (task?.kind === "fight" && task.until !== null) task.until = Math.min(task.until, task.since! + fightSeconds(task.level, task.battle?.history.length ?? BATTLE.maxBeats) * 1_000);
+      if (task?.kind === "fight" && task.until !== null) task.until = Math.min(task.until, task.since! + battleSeconds("beast", task.battle?.history.length ?? BATTLE.maxBeats, task.level) * 1_000);
       if (task && "site" in task && task.until !== null) {
         const site = world.sites.get(task.site);
         if (site) {
@@ -626,7 +629,7 @@ export class World {
     army.battle = fight({ troops: army.troops, hungry: isHungry(camp) || army.food < 0 }, enemy, ground);
     task.battle = { start: [countTroops(army.troops), countTroops(enemy.troops)], history: army.battle.history };
     task.since = now;
-    task.until = now + Math.round(fightSeconds(task.level, army.battle.beats) * 1_000);
+    task.until = now + Math.round(battleSeconds("beast", army.battle.beats, task.level) * 1_000);
     return true;
   }
 
@@ -749,7 +752,7 @@ export class World {
         const now = drafts[0]!.now;
         // Đánh giành cờ thì đánh lâu hơn gặp nhau ngoài đồng, để đồng minh kịp tới.
         const atFlag = mine.task.kind === "siege";
-        const until = now + attack.beats * BATTLE.beatSeconds[atFlag ? "siege" : "field"] * 1_000;
+        const until = now + Math.round(battleSeconds(atFlag ? "siege" : "field", attack.beats) * 1_000);
         [mine, theirs].forEach((army, i) => {
           const foe = [theirs, mine][i]!;
           const result = [attack, defend][i]!;
@@ -1026,7 +1029,7 @@ export class World {
       viewer.send({
         t: "welcome", now: Date.now(), pace: this.pace,
         player: { id, name, faction, origin, leader, camp },
-        units: [...player.units.values()].map(ownUnit), camp: player.state, reports: player.reports,
+        units: [...player.units.values()].map(ownUnit), camp: player.state, reports: player.reports, tuning: tuning(),
       });
       this.sendDevices(player);
       this.alliances.greet(viewer);
@@ -1034,6 +1037,12 @@ export class World {
       this.alliances.tell(this.alliances.of(player.id));
       await this.chat.greet(viewer);
     });
+  }
+
+  /** Đổi chỉ số trận cho mọi người. Trận đang đánh đã tính xong từ lúc bắt đầu nên giữ kết quả cũ. */
+  retune(next: Tuning): void {
+    applyTuning(next);
+    for (const { viewer } of this.sessions.values()) viewer.send({ t: "tuning", tuning: next });
   }
 
   detach(viewer: Viewer): void {

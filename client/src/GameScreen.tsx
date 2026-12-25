@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
   BEAST, BEAST_LEVELS, BRANCH, BRANCHES, FACTION_NAME, HOME_LAND, PEOPLE, POINTS, RESOURCES, RESOURCE_NAME, STAMINA,
-  NEW_BUILDING, campPower, canPay, countTroops, currentQuest, foodHoursLeft, freeBuilders, homeFaction, isPassable, isStanding, levelRow, mainLevel, questDone, questProgress, ratesPerHour, statsOf, upgradeNeeds, walkableFrom,
+  NEW_BUILDING, campPower, canPay, countTroops, currentQuest, foodHoursLeft, freeBuilders, homeFaction, isPassable, isStanding, levelRow, mainLevel, questDone, questProgress, ratesPerHour, statsOf, tuning, upgradeNeeds, walkableFrom,
   isWarLand,
   type AllyState, type BattleView, type Building, type CampState, type Channel, type FlagView, type OtherEntity, type OwnUnit, type PlayerInfo, type Quest, type Resource, type Site,
 } from "@game/shared";
@@ -216,10 +216,10 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
         {quest && <QuestChip camp={camp} quest={quest} onOpen={() => setPanel({ kind: "quests" })} onGo={() => goTo(quest)} onClaim={() => run({ t: "claim", quest: quest.id })} />}
       </header>
 
-      <nav className="side" aria-label="Buôn bán và xếp hạng">
+      {!placing && <nav className="side" aria-label="Buôn bán và xếp hạng">
         <button onClick={() => setPanel({ kind: "ranks" })}><Icon name="diem_trieu" size={28} />Bảng đua</button>
         <button onClick={() => setPanel({ kind: "trade" })}><Icon name="giao_thuong" size={28} />Chợ{tradeCalls(trade, player.id) && <i className="dot" />}</button>
-      </nav>
+      </nav>}
 
       <div className="bottom">
         {notice && <div className="notice" role="alert">{notice}</div>}
@@ -363,7 +363,7 @@ function TargetCard({ target, site, flag, client, camp, units, ally, player, now
       <div className="target">
         <header><img src={`/svg/${site.beast}.svg`} alt="" /><h2>{name} cấp {site.level}</h2><button className="close" onClick={onClose} aria-label="Đóng">✕</button></header>
         <p>{num(count)} con, sức ngang lính bậc {tier}. Sợ {BRANCHES.filter((b) => BRANCH[b].beats.includes(like)).map((b) => BRANCH[b].name).join(", ")}.</p>
-        <StatRow stats={statsOf(BEAST[site.beast], tier)} />
+        <StatRow stats={statsOf(tuning().beast[site.beast], tier)} />
         {site.busy ? <p className="warn">Đang có người đánh.</p> : go ?? <button className="primary" onClick={() => onDispatch(plain)}>Chọn quân đi đánh</button>}
         {!site.busy && others}
       </div>

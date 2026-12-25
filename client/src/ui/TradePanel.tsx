@@ -115,7 +115,7 @@ function OfferForm({ trade, camp, pace, to, run, onDone }: Props & { onDone: () 
     : !canPay(camp, addBags(bags.give, deposit)) ? "Chưa đủ hàng"
     : paid === 0 || got === 0 ? "Hãy chọn số lượng" : null;
   const pick = (label: string, value: Resource, other: Resource, set: (r: Resource) => void, swap: (r: Resource) => void) => (
-    <fieldset className="choices" aria-label={label}>
+    <fieldset className="choices goods" aria-label={label}>
       {RESOURCES.map((r) => <button key={r} type="button" aria-pressed={r === value} className={r === value ? "on" : ""} onClick={() => { if (r === other) swap(value); set(r); }}><Icon name={r} size={32} />{RESOURCE_NAME[r]}</button>)}
     </fieldset>
   );
