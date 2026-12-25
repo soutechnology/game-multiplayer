@@ -1,27 +1,41 @@
 name: Gửi tin Telegram
 
-# Tự báo khi có bản mới vào main, hoặc chạy tay để gửi nội dung tự nhập.
+# Chỉ gửi hai loại tin:
+# - Tự động: bản mới của game đã vào main và đã qua kiểm thử.
+# - Chạy tay: có việc cần chủ dự án làm hoặc quyết. Không dùng để gửi tin thử.
 # Không thêm pull_request: mã từ PR không được chạm tới token.
 on:
-  push:
+  workflow_run:
+    workflows: ["Kiểm tra"]
+    types: [completed]
     branches: [main]
   workflow_dispatch:
     inputs:
       noi_dung:
-        description: Nội dung tin nhắn
+        description: Việc cần chủ dự án làm hoặc quyết
         type: string
         required: true
 
-permissions: {}
+permissions:
+  actions: read
+  contents: read
 
 jobs:
   gui:
+    # Điều kiện event == push loại các PR từ kho khác có nhánh trùng tên main.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
       TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
       CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
       NOI_DUNG: ${{ inputs.noi_dung }}
+      GH_TOKEN: ${{ github.token }}
+      SHA: ${{ github.event.workflow_run.head_sha }}
+      SO_LAN: ${{ github.event.workflow_run.run_number }}
     steps:
       - name: Gửi tin
         shell: bash
@@ -29,24 +43,37 @@ jobs:
           set -euo pipefail
 
           if [ -z "$TOKEN" ] || [ -z "$CHAT_ID" ]; then
-            if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
-              echo "::error::Chưa có secret TELEGRAM_BOT_TOKEN hoặc TELEGRAM_CHAT_ID."
-              exit 1
-            fi
-            # Chưa cài đặt xong thì không làm đỏ các lần đẩy mã vào main.
-            echo "::notice::Chưa có secret TELEGRAM_BOT_TOKEN hoặc TELEGRAM_CHAT_ID nên bỏ qua thông báo."
-            exit 0
+            echo "::error::Chưa có secret TELEGRAM_BOT_TOKEN hoặc TELEGRAM_CHAT_ID."
+            exit 1
           fi
 
           if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
             tin=$NOI_DUNG
           else
-            # Bỏ các commit gộp nhánh, chỉ giữ dòng đầu của tối đa 10 thay đổi mới nhất.
+            dat=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?branch=main&event=push&status=success&per_page=50")
+            if jq -e --argjson n "$SO_LAN" 'any(.workflow_runs[]; .run_number > $n)' <<<"$dat" >/dev/null; then
+              echo "::notice::Bản mới hơn đã qua kiểm thử và đã gồm bản này, không gửi."
+              exit 0
+            fi
+
+            # Kể từ bản đạt kiểm thử liền trước, để không sót bản nào từng bị đỏ.
+            truoc=$(jq -r --argjson n "$SO_LAN" '[.workflow_runs[] | select(.run_number < $n)] | max_by(.run_number).head_sha // empty' <<<"$dat")
+            so_sanh=$(gh api "repos/$GITHUB_REPOSITORY/compare/${truoc:-$SHA^}...$SHA")
+
+            if ! jq -e 'any(.files[]?.filename; test("^(\\.github|docs)/|\\.md$") | not)' <<<"$so_sanh" >/dev/null; then
+              echo "::notice::Chỉ đổi tài liệu hoặc cấu hình kho, không gửi."
+              exit 0
+            fi
+
+            # Mỗi PR đã gộp là một dòng, lấy theo tên PR. Không có PR thì lấy tên commit.
             tin=$(jq -r '
-              ([.commits[].message | split("\n")[0] | select(startswith("Merge ") | not)]) as $ds
-              | "Game có bản mới trên nhánh main (\($ds | length) thay đổi):\n"
+              [.commits[].commit.message | split("\n")] as $cs
+              | ([$cs[] | select(.[0] | startswith("Merge pull request ")) | .[2] // empty]) as $pr
+              | (if ($pr | length) > 0 then $pr
+                 else [$cs[][0] | select(startswith("Merge ") | not)] end) as $ds
+              | "Game có bản mới, đã qua kiểm thử:\n"
                 + ($ds[-10:] | map("• " + .[0:200]) | join("\n"))
-                + "\n\nXem chi tiết: " + .compare' "$GITHUB_EVENT_PATH")
+                + "\n\nXem chi tiết: " + .html_url' <<<"$so_sanh")
           fi
 
           # Địa chỉ có token được đưa qua stdin để không nằm trong tham số lệnh.
