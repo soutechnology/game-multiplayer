@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from "react";
 import { BUILDING, BUILDINGS, NEW_BUILDING, canPay, canPlace, countTroops, freeBuilders, freeSpot, isStanding, mainLevel, plotSize, upgradeNeeds, upgradePrice, atMaxLevel, type Building, type CampState, type Faction, type Origin } from "@game/shared";
-import { duration, type Run } from "./common.tsx";
+import { Icon, duration, type Run } from "./common.tsx";
 
 interface Props { camp: CampState; faction: Faction; origin: Origin; now: number; run: Run; placing: Building | null; onPlaced: () => void; onBuildMenu: () => void; onOpen: (building: Building) => void }
 interface Drag { building: Building; x: number; y: number; offsetX: number; offsetY: number }
@@ -101,7 +101,7 @@ export function CampScreen({ camp, faction, origin, now, run, placing, onPlaced,
           return (
             <Fragment key={id}>
             <button
-              className={`spot ${raising !== null ? "raising" : ""} ${held || fresh ? (canPlace(camp, id, x, y) ? "fits" : "blocked") : ""}`}
+              data-building={id} className={`spot ${raising !== null ? "raising" : ""} ${held || fresh ? (canPlace(camp, id, x, y) ? "fits" : "blocked") : ""}`}
               style={{ ...box, zIndex: held || fresh ? 400 : y + size }}
               onPointerDown={(e) => down(e, id)} onPointerMove={move} onPointerUp={drop} onPointerCancel={() => setDrag(null)}
               onClick={() => { if (!arranging && !placing) onOpen(id); }}
@@ -111,7 +111,7 @@ export function CampScreen({ camp, faction, origin, now, run, placing, onPlaced,
               {building && <img className="hammer" src="/svg/icon_xay_dung.svg" alt="" draggable={false} />}
             </button>
             <div className="spot-label" style={box} aria-hidden="true">
-              <span className="tag">{level > 0 && <b>{level}</b>}<span>{name}</span>{ready && !arranging && !placing && <i className="up" title="Nâng cấp được">▲</i>}{hurt && <i className="hurt" title="Có lính cần chữa">!</i>}</span>
+              <span className="tag">{level > 0 && <b>{level}</b>}<span>{name}</span>{ready && !arranging && !placing && <i className="up" title="Nâng cấp được"><Icon name="nang_cap" size={18} /></i>}{hurt && <i className="hurt" title="Có lính cần chữa"><Icon name="benh" size={18} /></i>}</span>
               {job && <span className="timer"><i style={{ width: `${Math.min(1, 1 - (job.endAt - now) / (job.endAt - job.startAt)) * 100}%` }} /><em>{duration((job.endAt - now) / 1000)}</em></span>}
             </div>
             </Fragment>

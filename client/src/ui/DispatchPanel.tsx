@@ -5,7 +5,7 @@ import {
   type CampState, type PlayerInfo, type Site, type Troops,
 } from "@game/shared";
 import { BranchIcon, troopName } from "./BuildingPanel.tsx";
-import { BoostContext, Sheet, Slider, duration, num, type Run } from "./common.tsx";
+import { BoostContext, Icon, Sheet, Slider, duration, num, type Run } from "./common.tsx";
 
 interface Props { camp: CampState; player: PlayerInfo; x: number; y: number; site: Site | null; title: string | null; raid: string | null; siege: { id: string; face: number } | null; warning: string | null; tile: number | undefined; pace: number; run: Run; onClose: () => void; onTrain: () => void }
 
@@ -89,7 +89,7 @@ export function DispatchPanel({ camp, player, x, y, site, title: mission, raid, 
             setBusy(true);
             if (await run({ t: "dispatch", troops: picked, x, y, ...(raid && { raid }), ...(siege && { siege }) })) onClose();
             else setBusy(false);
-          }}>Xuất phát</button>
+          }}><Icon name="hanh_quan" />Xuất phát</button>
         </>
       )}
     </Sheet>

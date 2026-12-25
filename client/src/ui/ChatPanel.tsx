@@ -48,12 +48,12 @@ export function ChatPanel(props: Props) {
     </button>
   );
   return (
-    <Sheet title="Trò chuyện" icon={<img className="sheet-icon" src="/svg/icon_chat.svg" alt="" />} onClose={onClose} wide>
+    <Sheet title="Trò chuyện" icon={<img className="sheet-icon" src="/svg/icon_thu.svg" alt="" />} onClose={onClose} wide>
       <div className="tabs" role="tablist">
         {tab("the_gioi", "Thế giới")}{tab("lien_minh", "Liên minh")}{groups.map((g) => tab(g.id, g.name))}
         {groups.length < CHAT.maxGroups && <button className={creating ? "on" : ""} onClick={() => setCreating(true)}>+ Nhóm</button>}
       </div>
-      {creating ? <NewGroup run={run} onBack={() => setCreating(false)} /> : <Room key={channel} {...props} channel={channel} group={group} />}
+      <div key={creating ? "moi" : channel} className="tab-page">{creating ? <NewGroup run={run} onBack={() => setCreating(false)} /> : <Room {...props} channel={channel} group={group} />}</div>
       {blocked.length > 0 && !creating && (
         <details>
           <summary>Đang chặn {blocked.length} người</summary>
