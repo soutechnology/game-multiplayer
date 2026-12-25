@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import {
-  ALLIANCE, ALLY_COLORS, ALLY_LINE, ALLY_LINES, ALLY_MAX_LEVEL, FLAG, POINTS, RANK_NAME, RESOURCES, RESOURCE_NAME,
-  allyPrice, canPay, isWarLand, mainLevel, maxFlags,
+  ALLIANCE, ALLY_COLORS, ALLY_LINE, ALLY_LINES, ALLY_MAX_LEVEL, BRANCH, FLAG, HELP, POINTS, RANK_NAME, RESOURCES, RESOURCE_NAME,
+  allyPrice, canPay, helpsLeft, isWarLand, marksOf, maxFlags,
   type AllyBrief, type AllyListing, type AllyMember, type AllyNews, type AllyState, type Bag, type CampState, type FlagView, type PlayerInfo,
 } from "@game/shared";
 import { Cost, Icon, Progress, Sheet, Slider, duration, num, type Run } from "./common.tsx";
@@ -14,9 +14,11 @@ export const listBag = (bag: Partial<Bag>) => RESOURCES.filter((r) => bag[r]).ma
 
 export function newsText(n: AllyNews): string {
   switch (n.kind) {
-    case "alarm":
-      if (n.target === "trai") return `${n.attacker} đang đem ${num(n.soldiers)} lính tới trại của ${n.victim}.`;
-      return n.target === "co" ? `${n.attacker} đang đem ${num(n.soldiers)} lính tới hạ cờ của liên minh.` : `${n.attacker} đang đem ${num(n.soldiers)} lính tới đánh quân của ${n.victim}.`;
+    case "alarm": {
+      const force = `${n.about ? "chừng " : ""}${num(n.soldiers)} lính${n.troops ? ` (${n.troops.map((b) => BRANCH[b].name).join(", ")})` : ""}`;
+      if (n.target === "trai") return `${n.attacker} đang đem ${force} tới trại của ${n.victim}.`;
+      return n.target === "co" ? `${n.attacker} đang đem ${force} tới hạ cờ của liên minh.` : `${n.attacker} đang đem ${force} tới đánh quân của ${n.victim}.`;
+    }
     case "burning": return `${n.attacker} đang đốt cờ của liên minh. Đưa quân tới giữ cờ để dập lửa.`;
     case "lost": return `Mất một cột cờ vào tay ${n.other}.`;
     case "taken": return `Đã hạ được cờ của ${n.other}. Chỗ này để dành cho liên minh mình dựng cờ.`;
@@ -72,8 +74,8 @@ function Create({ camp, run, onBack }: { camp: CampState; run: Run; onBack: () =
   const [name, setName] = useState("");
   const [tag, setTag] = useState("");
   const [color, setColor] = useState(0);
-  const { level, cost } = ALLIANCE.create;
-  const block = mainLevel(camp) < level ? `Cần Lều Thủ Lĩnh cấp ${level}.` : canPay(camp, cost) ? null : "Chưa đủ tài nguyên.";
+  const { marks, cost } = ALLIANCE.create;
+  const block = marksOf(camp) < marks ? `Cần Bậc Trại ${marks}.` : canPay(camp, cost) ? null : "Chưa đủ tài nguyên.";
   return (
     <form className="block" onSubmit={(e) => { e.preventDefault(); void run({ t: "allyCreate", name: name.trim(), tag: tag.trim(), color }); }}>
       <label className="field">Tên liên minh<input value={name} onChange={(e) => setName(e.target.value)} minLength={3} maxLength={24} required pattern="[\p{L}\p{M}\p{N}_ ]+" title="Chỉ gồm chữ, số, dấu cách" /></label>
@@ -110,7 +112,7 @@ function Inside(props: Props & { ally: AllyState }) {
 
 type PageProps = Props & { ally: AllyState };
 
-function News({ ally, player, now, onShow }: PageProps) {
+function News({ ally, player, camp, now, pace, run, onShow }: PageProps) {
   const me = ally.members.find((m) => m.id === player.id);
   const boosts = ALLY_LINES.filter((l) => l !== "cam_co" && ally.levels[l]);
   return (
@@ -120,6 +122,13 @@ function News({ ally, player, now, onShow }: PageProps) {
           ? boosts.length ? `Trại bạn nằm trong đất liên minh: ${boosts.map((l) => `${{ khai_thac: "thu thập", nghien_cuu: "học", luyen_binh: "luyện lính" }[l as "khai_thac"]} nhanh hơn ${percent(ally.levels[l] * ALLY_LINE[l].step)}`).join(", ")}.` : "Trại bạn nằm trong đất liên minh. Chủ liên minh nâng nghiên cứu thì bạn được làm nhanh hơn."
           : "Trại bạn đang ở ngoài đất liên minh nên chưa được làm nhanh hơn. Hãy bấm vào một chỗ trống trong đất liên minh trên bản đồ để dời trại tới."}
       </p>
+      {ally.toHelp > 0 && (
+        <div className="job">
+          <div className="job-head"><strong>Đồng minh đang có {ally.toHelp} việc cần giúp</strong><span>Còn được điểm {Math.max(0, helpsLeft(camp, pace))} việc hôm nay</span></div>
+          <p className="muted">Mỗi việc nhanh thêm {percent(HELP.share)}, ít nhất {HELP.leastSeconds} giây. Bạn được điểm nghề Quây quần.</p>
+          <button className="primary" onClick={() => run({ t: "allyHelp" })}><Icon name="lien_minh" />Giúp hết</button>
+        </div>
+      )}
       {ally.incoming.map((a) => (
         <div key={a.id} className="job"><div className="job-head"><strong>{a.from} gửi {listBag(a.bag)}</strong><span>Còn {duration((a.arriveAt - now) / 1000)}</span></div></div>
       ))}
@@ -146,7 +155,7 @@ function Members({ ally, player, camp, run, onShow }: PageProps) {
     <div className="block">
       {officer && ally.requests.map((r) => (
         <div key={r.id} className="line">
-          <div><strong>{r.name}</strong><small>Lều cấp {r.level}, xin vào</small></div>
+          <div><strong>{r.name}</strong><small>Bậc Trại {r.marks}, xin vào</small></div>
           <button className="primary" onClick={() => run({ t: "allyAnswer", player: r.id, accept: true })}>Nhận</button>
           <button onClick={() => run({ t: "allyAnswer", player: r.id, accept: false })}>Từ chối</button>
         </div>
@@ -157,7 +166,7 @@ function Members({ ally, player, camp, run, onShow }: PageProps) {
         <div key={m.id} className="member">
           <button className="line" aria-expanded={opened === m.id} onClick={() => setOpened(opened === m.id ? null : m.id)}>
             <i className={m.online ? "online" : "away"} title={m.online ? "Đang chơi" : "Không trực tuyến"} />
-            <span><strong>{m.name}</strong><small>{RANK_NAME[m.rank]}, lều cấp {m.level}, {m.inLand ? "trong đất liên minh" : "ngoài đất liên minh"}</small></span>
+            <span><strong>{m.name}</strong><small>{RANK_NAME[m.rank]}, Bậc Trại {m.marks}, {m.inLand ? "trong đất liên minh" : "ngoài đất liên minh"}</small></span>
             <small>góp {num(m.given)}</small>
           </button>
           {opened === m.id && (
@@ -284,8 +293,8 @@ export function Confirm({ text, onYes }: { text: ReactNode; onYes: () => void })
 }
 
 /** Gửi tài nguyên cho đồng minh, hoặc nói rõ vì sao chưa gửi được. */
-export function AidForm({ ally: { aidRules: { trips, fee, level } }, camp, to, run, onBack }: { ally: AllyState; camp: CampState; to: AllyMember; run: Run; onBack: () => void }) {
-  const blocked = trips === 0 ? "Máy chủ này đang tắt viện trợ." : mainLevel(camp) < level ? `Lều Thủ Lĩnh cấp ${level} mới gửi viện trợ được. Lều của bạn đang ở cấp ${mainLevel(camp)}.` : null;
+export function AidForm({ ally: { aidRules: { trips, fee, marks } }, camp, to, run, onBack }: { ally: AllyState; camp: CampState; to: AllyMember; run: Run; onBack: () => void }) {
+  const blocked = trips === 0 ? "Máy chủ này đang tắt viện trợ." : marksOf(camp) < marks ? `Từ Bậc Trại ${marks} mới gửi viện trợ được. Bạn đang ở Bậc Trại ${marksOf(camp)}.` : null;
   if (blocked) return <div className="block"><p className="warn">{blocked}</p><button onClick={onBack}>Quay lại</button></div>;
   return (
     <BagForm

@@ -38,9 +38,9 @@ export function RankPanel({ ranks, now, onAsk, onClose }: {
         </select>
       </label>
       {board === "tang_truong" && (
-        <label className="field">Nhóm cấp lều
+        <label className="field">Nhóm Bậc Trại
           <select value={bracket ?? shown?.bracket ?? 0} onChange={(e) => setBracket(Number(e.target.value))}>
-            {RANKS.brackets.map(([from, to], i) => <option key={from} value={i}>Cấp {from} đến {to}{shown?.own === i && ", nhóm của bạn"}</option>)}
+            {RANKS.brackets.map(([from, to], i) => <option key={from} value={i}>Bậc Trại {from} đến {to}{shown?.own === i && ", nhóm của bạn"}</option>)}
           </select>
         </label>
       )}
@@ -66,7 +66,7 @@ function absence(board: RankBoard, own: number | null, bracket: number): string 
   if (board === "lien_minh") return "Liên minh của bạn không có trong bảng này.";
   if (board === "tho_san") return "Bạn chưa có tên trong bảng này. Hạ một bầy thú trong tuần để vào bảng.";
   if (board === "nguoi") return "Bạn thuộc phe khác nên không có trong bảng này.";
-  if (own === null) return `Bạn chưa vào bảng này. Đầu tuần cần có lều từ cấp ${RANKS.brackets[0][0]} và đã chơi ít nhất ${RANKS.minDays} ngày.`;
+  if (own === null) return `Bạn chưa vào bảng này. Đầu tuần cần từ Bậc Trại ${RANKS.brackets[0][0]} và đã chơi ít nhất ${RANKS.minDays} ngày.`;
   return own === bracket ? "Bạn chưa có tên trong bảng này. Lực chiến cần vượt mức cao nhất tới đầu tuần." : "Bạn ở nhóm khác.";
 }
 
@@ -76,7 +76,7 @@ function Row({ row, board, mine }: { row: RankRow; board: RankBoard; mine: boole
       <b className={row.rank <= 3 ? "top3" : ""}>{num(row.rank)}</b>
       <div>
         <strong>{row.tag && `[${row.tag}] `}{row.name}{row.gifted && <span className="gifted" title="Từng được ban quản trị tặng quà">quà</span>}{row.titles.map((t) => <span key={t} className="gifted title">{t}</span>)}</strong>
-        <small><span className={`name ${row.faction}`}>{FACTION_NAME[row.faction]}</span>, {board === "lien_minh" ? `${row.size} người` : `lều cấp ${row.size}`}</small>
+        <small><span className={`name ${row.faction}`}>{FACTION_NAME[row.faction]}</span>, {board === "lien_minh" ? `${row.size} người` : `Bậc Trại ${row.size}`}</small>
       </div>
       <b className="power">{scoreText(board, row.score)}</b>
     </div>

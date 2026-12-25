@@ -1,5 +1,5 @@
 import {
-  FACES, PLEAS, RING, SIEGE, SURRENDER, isWarLand, mainLevel, nextWindow, ringAt, safeUntil, wallLeft,
+  FACES, PLEAS, RING, SIEGE, SURRENDER, isWarLand, marksOf, nextWindow, ringAt, safeUntil, wallLeft,
   type AllyState, type CampState, type OtherEntity, type Plea, type PlayerInfo, type SiegeView, type TributeView,
 } from "@game/shared";
 import { Confirm } from "./AlliancePanel.tsx";
@@ -114,11 +114,11 @@ export function DeclareCard({ other, tribute, ally, camp, player, now, pace, run
   if (other.kind !== "camp" || !other.camp || other.faction === player.faction) return null;
   if (!isWarLand(other.x, other.y)) return <p className="muted">Trại ở vùng rìa được an toàn, không ai đánh được.</p>;
   if (tribute) return <p className="muted">Hai bên đang có hiệp định đầu hàng, còn {left(tribute.until, now)} mới đánh nhau được.</p>;
-  const { level, safeUntil: safe, siege } = other.camp;
+  const { marks, safeUntil: safe, siege } = other.camp;
   if (siege) return <p className="muted">{siege === "occupied" ? "Trại này đang bị một liên minh chiếm." : "Trại này đang bị một liên minh tuyên chiến."}</p>;
   if (safe > now) return <p className="muted">Trại này còn được bảo vệ {left(safe, now)}, chưa đánh được.</p>;
   if (!ally || ally.rank === "thanh_vien") return <p className="muted">Chủ liên minh hoặc phó mới tuyên chiến được với trại này.</p>;
-  if (mainLevel(camp) - level > SIEGE.levelGap) return <p className="muted">Trại này thấp hơn bạn quá {SIEGE.levelGap} cấp nên không tuyên chiến được.</p>;
+  if (marksOf(camp) - marks > SIEGE.marksGap) return <p className="muted">Trại này kém bạn quá {SIEGE.marksGap} Bậc Trại nên không tuyên chiến được.</p>;
   const { opensAt } = nextWindow(now + (SIEGE.noticeHours * 3_600_000) / pace, pace);
   return (
     <>

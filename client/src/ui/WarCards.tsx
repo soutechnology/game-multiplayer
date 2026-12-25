@@ -90,7 +90,7 @@ export function OtherInfo({ other, ally, camp, player, run }: { other: OtherEnti
   if (ally && member && giving) return <AidForm ally={ally} camp={camp} to={member} run={run} onBack={() => setGiving(false)} />;
   return (
     <>
-      <p>Phe {FACTION_NAME[other.faction]}{other.camp && `, Lều Thủ Lĩnh cấp ${other.camp.level}`}{member && `, ${RANK_NAME[member.rank].toLowerCase()} của liên minh bạn`}.</p>
+      <p>Phe {FACTION_NAME[other.faction]}{other.camp && `, Bậc Trại ${other.camp.marks}`}{member && `, ${RANK_NAME[member.rank].toLowerCase()} của liên minh bạn`}.</p>
       {member && <button className="primary" onClick={() => setGiving(true)}>Gửi tài nguyên</button>}
       {other.kind === "army" && other.faction !== player.faction && !isWarLand(other.x, other.y) && <p className="muted">Đây là vùng an toàn, không ai đánh nhau được.</p>}
       {other.kind === "convoy" && other.faction !== player.faction && (

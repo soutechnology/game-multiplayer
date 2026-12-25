@@ -1,16 +1,16 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from "react";
-import { BUILDING, BUILDINGS, NEW_BUILDING, canPay, canPlace, countTroops, freeBuilders, freeSpot, isStanding, mainLevel, plotSize, upgradeNeeds, upgradePrice, atMaxLevel, type Building, type CampState, type Faction, type Origin } from "@game/shared";
+import { BUILDING, BUILDINGS, NEW_BUILDING, canPay, canPlace, countTroops, freeBuilders, freeSpot, isStanding, campScale, marksOf, plotSize, upgradeBlocked, upgradePrice, atMaxSize, carveBlocked, openQuirks, CRAFTS, SIZE_NAME, type Building, type CampState, type Faction, type Origin } from "@game/shared";
 import { Icon, duration, type Run } from "./common.tsx";
 
-interface Props { camp: CampState; faction: Faction; origin: Origin; now: number; run: Run; placing: Building | null; onPlaced: () => void; onBuildMenu: () => void; onOpen: (building: Building) => void }
+interface Props { camp: CampState; faction: Faction; origin: Origin; now: number; /** Ngày thứ mấy của thế giới. */ day: number; run: Run; placing: Building | null; onPlaced: () => void; onBuildMenu: () => void; onOpen: (building: Building) => void }
 interface Drag { building: Building; x: number; y: number; offsetX: number; offsetY: number }
 
 /** Một ô trong trại thấp hơn bề rộng, cùng góc nhìn với bản đồ. */
 const FLAT = 0.68;
 
 /** Khu trại: nhà đặt ở đâu cũng được, vị trí chỉ đổi hình ảnh chứ không đổi sức mạnh. */
-export function CampScreen({ camp, faction, origin, now, run, placing, onPlaced, onBuildMenu, onOpen }: Props) {
-  const plot = plotSize(mainLevel(camp));
+export function CampScreen({ camp, faction, origin, now, day, run, placing, onPlaced, onBuildMenu, onOpen }: Props) {
+  const plot = plotSize(campScale(camp));
   const scroller = useRef<HTMLDivElement>(null);
   const ground = useRef<HTMLDivElement>(null);
   const [tile, setTile] = useState(28);
@@ -81,7 +81,8 @@ export function CampScreen({ camp, faction, origin, now, run, placing, onPlaced,
     setPlan({ x: clamp(at.x), y: clamp(at.y) });
   };
   const unbuilt = BUILDINGS.filter((b) => !isStanding(camp, b));
-  const buildable = freeBuilders(camp) > 0 && canPay(camp, NEW_BUILDING.cost) && unbuilt.some((b) => upgradeNeeds(camp, b).length === 0);
+  const growing = openQuirks(camp).length > 0 || CRAFTS.some((c) => carveBlocked(camp, c, day) === null);
+  const buildable = freeBuilders(camp) > 0 && canPay(camp, NEW_BUILDING.cost) && unbuilt.some((b) => upgradeBlocked(camp, b) === null);
 
   return (
     <div ref={scroller} className={`camp ${arranging || placing ? "arranging" : ""}`}>
@@ -91,11 +92,11 @@ export function CampScreen({ camp, faction, origin, now, run, placing, onPlaced,
           const { level } = camp.buildings[id];
           const fresh = id === placing;
           const { x, y } = held ? drag : fresh && plan ? plan : camp.buildings[id];
-          const { size, name } = BUILDING[id];
+          const { size, name, single } = BUILDING[id];
           const job = camp.jobs.find((j) => (j.kind === "build" && j.building === id) || ((j.kind === "train" || j.kind === "learn") && j.barracks === id && j.startAt <= now) || (j.kind === "heal" && id === "benh_xa") || (j.kind === "study" && id === "hoc_vien"));
           const building = camp.jobs.some((j) => j.kind === "build" && j.building === id);
           const raising = building && level === 0 && job ? Math.max(0.12, Math.min(1, (now - job.startAt) / (job.endAt - job.startAt))) : null;
-          const ready = !fresh && !building && !atMaxLevel(camp, id) && upgradeNeeds(camp, id).length === 0 && freeBuilders(camp) > 0 && canPay(camp, upgradePrice(camp, id, origin).cost);
+          const ready = id === "nha_chinh" ? growing : !fresh && !building && !atMaxSize(camp, id) && upgradeBlocked(camp, id) === null && freeBuilders(camp) > 0 && canPay(camp, upgradePrice(camp, id, origin).cost);
           const hurt = id === "benh_xa" && !job && countTroops(camp.wounded) > 0;
           const box = { left: x * tile, top: y * tile * FLAT, width: size * tile, height: size * tile * FLAT };
           return (
@@ -105,13 +106,13 @@ export function CampScreen({ camp, faction, origin, now, run, placing, onPlaced,
               style={{ ...box, zIndex: held || fresh ? 400 : y + size }}
               onPointerDown={(e) => down(e, id)} onPointerMove={move} onPointerUp={drop} onPointerCancel={() => setDrag(null)}
               onClick={() => { if (!arranging && !placing) onOpen(id); }}
-              aria-label={raising !== null ? `${name} đang dựng` : `${name} cấp ${level}`}
+              aria-label={raising !== null ? `${name} đang dựng` : id === "nha_chinh" ? `${name}, Bậc Trại ${marksOf(camp)}` : single ? name : `${name} cỡ ${SIZE_NAME[level as 1]}`}
             >
               <img src={`/svg/ct_${id}.svg`} alt="" draggable={false} className={building ? "building" : ""} style={raising !== null ? { clipPath: `inset(${(1 - raising) * 100}% 0 0 0)` } : undefined} />
               {building && <img className="hammer" src="/svg/icon_xay_dung.svg" alt="" draggable={false} />}
             </button>
             <div className="spot-label" style={box} aria-hidden="true">
-              <span className="tag">{level > 0 && <b>{level}</b>}<span>{name}</span>{ready && !arranging && !placing && <i className="up" title="Nâng cấp được"><Icon name="nang_cap" size={18} /></i>}{hurt && <i className="hurt" title="Có lính cần chữa"><Icon name="benh" size={18} /></i>}</span>
+              <span className="tag">{id === "nha_chinh" ? <b>{marksOf(camp)}</b> : level > 0 && !single && <span className="pips">{[1, 2, 3].map((n) => <s key={n} className={n <= level ? "on" : ""} />)}</span>}<span>{name}</span>{ready && !arranging && !placing && <i className="up" title={id === "nha_chinh" ? "Lên Bậc Trại hoặc chọn nét riêng được" : "Nới nhà được"}><Icon name="nang_cap" size={18} /></i>}{hurt && <i className="hurt" title="Có lính cần chữa"><Icon name="benh" size={18} /></i>}</span>
               {job && <span className="timer"><i style={{ width: `${Math.min(1, 1 - (job.endAt - now) / (job.endAt - job.startAt)) * 100}%` }} /><em>{duration((job.endAt - now) / 1000)}</em></span>}
             </div>
             </Fragment>

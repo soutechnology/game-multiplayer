@@ -22,13 +22,13 @@ export default async function Page({ searchParams }: PageProps<"/">) {
           {data.players.length === 0 ? <p className="empty">{query ? `Không có ai tên giống “${query}”.` : "Chưa có người chơi nào."}</p> : (
             <div className="scroll">
               <table>
-                <thead><tr><th>Tên</th><th>Phe</th><th className="n">Cấp trại</th><th className="n">Lực chiến</th><th>Lần cuối chơi</th></tr></thead>
+                <thead><tr><th>Tên</th><th>Phe</th><th className="n">Bậc Trại</th><th className="n">Lực chiến</th><th>Lần cuối chơi</th></tr></thead>
                 <tbody>
                   {data.players.map((p) => (
                     <tr key={p.id}>
                       <td><Link href={`/nguoi-choi/${p.id}`}>{p.tag && `[${p.tag}] `}{p.name}</Link></td>
                       <td>{FACTION_NAME[p.faction]}</td>
-                      <td className="n">{p.level}</td>
+                      <td className="n">{p.marks}</td>
                       <td className="n">{num(p.power)}</td>
                       <td>{p.online ? <span className="online">Đang chơi</span> : when(p.seenAt)}</td>
                     </tr>

@@ -1,7 +1,7 @@
 import { useContext, useState } from "react";
 import {
   BEAST, GATHER, NAVY, Tile, tripMinutes, GROUND_NAME, POINTS, RESOURCE_NAME, STAMINA,
-  beastSide, carryPoints, countTroops, RING, commandRow, fight, gameDay, gatherBonus, homeFaction, ringAt, isHungry, levelRow, mainLevel, marchPace, matchup, parseTroop, UNIT_STATS,
+  beastSide, carryPoints, countTroops, RING, campForce, campRow, campScale, fight, gameDay, gatherBonus, homeFaction, ringAt, isHungry, marchBoost, isWarLand, marchPace, matchup, parseTroop, UNIT_STATS,
   groundAt, isShip, leadSide, leaderFor, orderOf, shareOf, slowest, squadProblem,
   type CampState, type General, type Ground, type Lead, type PlayerInfo, type Site, type Troops,
 } from "@game/shared";
@@ -15,7 +15,7 @@ interface Props { camp: CampState; player: PlayerInfo; x: number; y: number; sit
 function suggest(camp: CampState, site: Site | null, ground: Ground | undefined, fits: (key: string) => boolean): Troops {
   const foe = site?.kind === "beast" ? beastSide(site.beast, site.level) : null;
   const score = (key: string) => (foe ? matchup(key, foe, ground) : parseTroop(key).tier);
-  let room = commandRow(camp).capacity;
+  let room = campRow(camp).capacity;
   const out: Troops = {};
   for (const key of Object.keys(camp.troops).filter(fits).sort((a, b) => score(b) - score(a))) {
     if (room <= 0) break;
@@ -38,12 +38,11 @@ export function DispatchPanel({ camp, player, x, y, site, title: mission, raid, 
     return chief ? { chief, beat: 1 } : null;
   });
   const [busy, setBusy] = useState(false);
-  const { trip } = levelRow(mainLevel(camp));
-  const { capacity, armies } = commandRow(camp);
+  const { trip, capacity, armies } = campRow(camp);
   const picked = Object.fromEntries(Object.entries(troops).map(([k, n]) => [k, Math.min(n, camp.troops[k] ?? 0)] as const).filter(([, n]) => n > 0));
   const count = countTroops(picked);
   const lead = leadSide(camp, leaders ?? undefined);
-  const speed = (count ? slowest(picked) : UNIT_STATS.army.speed) * (1 + orderOf(lead, "ma_phi_van"));
+  const speed = (count ? slowest(picked) : UNIT_STATS.army.speed) * (1 + orderOf(lead, "ma_phi_van")) * (1 + marchBoost(camp, isWarLand(x, y)));
   const from = dock ?? { x: player.camp.x, y: player.camp.y + 2 };
   const travel = Math.hypot(x - from.x, y - from.y) / (speed * marchPace(pace));
   const problem = squadProblem(picked);
@@ -53,7 +52,7 @@ export function DispatchPanel({ camp, player, x, y, site, title: mission, raid, 
   const title = mission ?? (site?.kind === "beast" ? `Đánh ${BEAST[site.beast].name} cấp ${site.level}` : site?.kind === "node" && site.mine?.sea ? "Đánh cá" : site?.kind === "node" ? `Thu thập ${RESOURCE_NAME[site.resource].toLowerCase()}` : fleet ? "Cho thuyền ra khơi" : "Đóng quân");
   let outlook: { text: string; tone: string } | null = null;
   if (site?.kind === "beast" && count) {
-    const result = fight({ troops: picked, hungry: isHungry(camp), ...(lead && { lead }) }, beastSide(site.beast, site.level), ground);
+    const result = fight({ troops: picked, hungry: isHungry(camp), ...campForce(camp), ...(lead && { lead }) }, beastSide(site.beast, site.level), ground);
     outlook = !result.won ? { text: "Quá sức, đạo này sẽ vỡ trận.", tone: "bad" }
       : result.left / count > 0.8 ? { text: "Nắm chắc phần thắng.", tone: "good" } : { text: "Thắng được nhưng nhiều người bị thương.", tone: "mid" };
   }
@@ -67,7 +66,7 @@ export function DispatchPanel({ camp, player, x, y, site, title: mission, raid, 
     haul = {
       gems: ring ? Math.floor(RING[ring].gems * (points / trip) * share + 1e-6) : 0,
       amount: (points * share * gatherBonus(camp, player.origin, ring ? null : homeFaction(x, y), site.resource) * (ring ? RING[ring].trip : 1) * (site.mine?.sea ? 1 + NAVY.fishing * shareOf(picked, "thuyen_khoet") : 1)) / POINTS[site.resource],
-      seconds: ((points / trip) * tripMinutes(mainLevel(camp)) * 60) / pace / (1 + boost("khai_thac", site)) };
+      seconds: ((points / trip) * tripMinutes(campScale(camp)) * 60) / pace / (1 + boost("khai_thac", site)) };
   }
 
   return (

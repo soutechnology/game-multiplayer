@@ -12,6 +12,7 @@ export function JobLine({ job, title, camp, now, run }: { job: Job; title: strin
   return (
     <div className="job">
       <div className="job-head"><strong className="with-icon"><Icon name={JOB_ICON[job.kind]} size={24} />{title}</strong><span>{waiting ? "Đang chờ" : `Còn ${duration(left)}`}</span></div>
+      {job.helpers && <small className="muted">{job.helpers.length} đồng minh đã giúp</small>}
       <Progress share={waiting ? 0 : 1 - (job.endAt - now) / (job.endAt - job.startAt)} />
       <div className="row">
         {canFinishFree(camp, job, now) ? (
