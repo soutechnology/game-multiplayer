@@ -95,6 +95,7 @@ const CLASH_MS = 1_500;
 /** Nhớ từng trận đã phát tới đâu. Gọi mỗi khung hình, trả về việc cần phát ngay lúc này. */
 export class BattleCues {
   private readonly battles = new Map<string, { strike: number; slashAt: number }>();
+  private readonly orders = new Set<string>();
 
   cue(key: string, since: number, now: number, strike: number): { clash: boolean; slash: boolean } {
     const battle = this.battles.get(key);
@@ -108,8 +109,16 @@ export class BattleCues {
     return { clash: false, slash };
   }
 
+  /** Vừa tới lúc tướng ra lệnh. Mỗi trận chỉ báo một lần, mở game sau lúc đó thì thôi. */
+  called(key: string, at: number | null, now: number): boolean {
+    if (at === null || now < at || now - at > CLASH_MS || this.orders.has(key)) return false;
+    this.orders.add(key);
+    return true;
+  }
+
   /** Bỏ các trận đã xong. */
   keep(present: ReadonlySet<string>): void {
     for (const key of this.battles.keys()) if (!present.has(key)) this.battles.delete(key);
+    for (const key of this.orders) if (!present.has(key)) this.orders.delete(key);
   }
 }
