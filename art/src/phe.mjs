@@ -1,0 +1,50 @@
+import { P, L, E, at, form, dome, cyl, cone, disc, door, hole, giot, glow, shadow, dk, lt, mix, rock, rng, sortY, pts, THAN, DAT, MUOI, NUOC, NUOC2, DEN, DEN2, GO, vach, domeD } from './kit.mjs';
+export const PHE = {
+  lam_uoc: { ten: 'Lâm Ước', mau: '#3fa06a', chat: '#8b6046', nen: '#7d8f56' },
+  thach_tran: { ten: 'Thạch Trấn', mau: '#7d63c9', chat: '#b3aabd', nen: '#9a90a8' },
+  hai_dang: { ten: 'Hải Đăng', mau: '#2592c9', chat: '#e6d8c3', nen: '#8fb3a4' },
+  ky_nguyen: { ten: 'Kỵ Nguyên', mau: '#dc4a70', chat: '#b87a4e', nen: '#b6ac58' },
+  sa_lu: { ten: 'Sa Lữ', mau: '#e3a21f', chat: '#d99a66', nen: '#e0b377' },
+};
+// ---- Dấu hiệu phe: đọc được bằng hình, không chỉ bằng màu
+export const dau = {
+  lam_uoc: c => P('M0 24C-17 19 -19 1 0 -8C19 1 17 19 0 24Z', c) + L('M0 -4V-22', c, 5) + P('M0 -14C-4 -26 -15 -27 -21 -23C-18 -13 -8 -10 0 -14ZM0 -19C3 -29 12 -31 18 -28C16 -19 8 -15 0 -19Z', c),
+  thach_tran: c => P('M-23 22L-20 10H22L24 22ZM-14 7L-17 -5L15 -7L18 7ZM-9 -9L-6 -22L10 -20L8 -10Z', c),
+  hai_dang: c => P('M-10 4V-13C-10 -28 10 -28 10 -13V4Z', c) + L('M-24 13Q-16 5 -8 13T8 13T24 13M-16 23Q-8 15 0 23T16 23', c, 5),
+  ky_nguyen: c => L('M13 -15A19 19 0 1 0 19 5', c, 6) + L('M0 0L-13 -12M0 0L-7 17M0 0L17 -4', c, 5) + P('M10 -24L27 -20L16 -8Z', c),
+  sa_lu: c => P('M-22 8V-20H22V8L12 3L4 10L-6 4L-13 11ZM-11 -10V-1H11V-10Z', c, 'fill-rule="evenodd"') + L('M-23 21H-8M0 21H23', c, 5),
+};
+export const huyHieu = k => { const f = PHE[k]; return E(0, 0, 46, 46, dk(f.mau, .55)) + form('M-42 0A42 42 0 1 1 42 0A42 42 0 1 1 -42 0Z', f.mau, 84, { s: .06, h: .95 }) + L('M-14 31A34 34 0 1 1 14 31', lt(f.mau, .55), 3) + giot(0, 41, .42) + at(0, -2, dau[k]('#fff6e4'), .84); };
+export const co = (k, h = 60) => { const f = PHE[k]; return shadow(0, 0, 9) + L(`M0 0V${-h}`, dk(GO, .3), 4) + form(`M1 ${-h}C14 ${-h - 7} 22 ${-h + 5} 38 ${-h}L31 ${-h + 13}L38 ${-h + 28}C24 ${-h + 33} 14 ${-h + 21} 1 ${-h + 28}Z`, f.mau, 38, { h: .9 }) + at(15, -h + 14, dau[k]('#fff6e4'), .36) + hole(0, -h - 5, 4); };
+// ---- Nhà ở của từng phe. b = nhà nhỏ, tru = công trình giữa
+const pod = (w, h, c, leaf) => { const d = `M0 ${-h}C${w * .12} ${-h * .8} ${w / 2} ${-h * .62} ${w / 2} ${-h * .28}C${w / 2} ${h * .06} ${-w / 2} ${h * .06} ${-w / 2} ${-h * .28}C${-w / 2} ${-h * .62} ${-w * .12} ${-h * .8} 0 ${-h}Z`; const e = h * .44; return form(d, c, w, { inner: '' }) + form(`M0 ${-h * 1.06}C${w * .14} ${-h * .82} ${w * .58} ${-h * .66} ${w * .57} ${-e}Q${w * .44} ${-e - h * .1} ${w * .38} ${-e + h * .07}Q${w * .24} ${-e - h * .08} ${w * .14} ${-e + h * .1}Q0 ${-e - h * .07} ${-w * .14} ${-e + h * .1}Q${-w * .24} ${-e - h * .08} ${-w * .38} ${-e + h * .07}Q${-w * .44} ${-e - h * .1} ${-w * .57} ${-e}C${-w * .58} ${-h * .66} ${-w * .14} ${-h * .82} 0 ${-h * 1.06}Z`, leaf, w); };
+const xep = (r, c, band, layers) => { let y = 0, s = ''; layers.forEach(([w, h], i) => { const j = (r() - .5) * w * .1, a = w / 2; if (i) s += P(`M${-layers[i - 1][0] * .33} ${y + 1}h${layers[i - 1][0] * .66}v-5h${-layers[i - 1][0] * .66}Z`, DEN2) + glow(0, y - 2, w * .5, DEN, .28); y -= i ? 4 : 0; s += at(j, y, form(`M${-a} ${-h * .25}L${-a * .9} ${-h}Q0 ${-h - a * .22} ${a * .93} ${-h * .95}L${a} ${-h * .2}Q${a * .5} ${a * .2} 0 ${a * .2}T${-a} ${-h * .25}Z`, i % 3 === 1 ? band : c, w) + P(`M${-a * .88} ${-h}Q0 ${-h - a * .22} ${a * .92} ${-h * .95}Q0 ${-h + a * .2} ${-a * .88} ${-h}Z`, lt(i % 3 === 1 ? band : c, .4))); y -= h; }); return s; };
+const banhXe = (x, y, r, c) => at(x, y, E(2, 1, r, r, dk(c, .6)) + L(`M${-r + 2} 0A${r - 2} ${r - 2} 0 1 1 ${r - 2} 0A${r - 2} ${r - 2} 0 1 1 ${-r + 2} 0`, c, 4) + L(`M0 ${-r + 3}V${r - 3}M${-r + 3} 0H${r - 3}M${-r * .6} ${-r * .6}L${r * .6} ${r * .6}M${r * .6} ${-r * .6}L${-r * .6} ${r * .6}`, lt(c, .1), 2.4) + E(0, 0, r * .24, r * .24, lt(c, .5)));
+export const nha = {
+  lam_uoc: f => shadow(0, 0, 19) + L('M-11 -4Q-17 0 -21 3M11 -4Q17 0 20 4M0 0Q-2 4 -5 6', dk(f.chat, .25), 5) + pod(33, 44, f.chat, f.mau) + door(0, -4, 10, 16),
+  thach_tran: f => shadow(0, 0, 21) + xep(rng(4), f.chat, f.mau, [[38, 13], [31, 9], [21, 9]]) + door(-2, 1, 9, 13),
+  hai_dang: f => shadow(0, 0, 21) + form('M-19 0V-12H19V0Q0 7 -19 0Z', f.chat, 38) + form('M-25 -9Q-24 -34 5 -37Q24 -34 26 -11Q18 -17 9 -10Q0 -17 -8 -9Q-17 -16 -25 -9Z', f.mau, 50) + L('M-8 -10Q-9 -26 4 -36M9 -11Q12 -26 4 -36', dk(f.mau, .35), 2) + door(0, 2, 9, 13) + L('M20 0V-42', dk(GO, .4), 2.6) + glow(20, -46, 17, DEN, .5) + E(20, -46, 5.5, 6.5, DEN2),
+  ky_nguyen: f => shadow(0, 2, 23) + form('M-21 -8V-20H21V-8Q0 -2 -21 -8Z', dk(f.chat, .15), 42) + form('M-18 -18Q-23 -34 -12 -38Q0 -48 14 -38Q23 -33 18 -18Q0 -12 -18 -18Z', '#efe0c4', 40) + form('M-20 -31Q0 -52 21 -31Q0 -24 -20 -31Z', f.mau, 40) + door(0, -15, 9, 13) + banhXe(-14, -3, 9, f.chat) + banhXe(15, -2, 9, f.chat) + L('M0 -42V-54', dk(GO, .4), 2.4) + P('M0 -54Q9 -58 14 -52T27 -52Q18 -45 12 -48T0 -47Z', f.mau),
+  sa_lu: f => E(0, 0, 27, 12, lt(f.chat, .3)) + E(1, 1, 21, 8.6, dk(f.chat, .55)) + E(1, 3, 15, 5.4, NUOC) + E(1, 4, 9, 3, NUOC2) + glow(0, 0, 25, NUOC, .45) + L('M-19 0V-19M18 0V-23', dk(GO, .3), 3) + form('M-25 -17Q-2 -24 22 -30L26 -18Q4 -8 -19 -7Z', f.mau, 48) + L('M-17 -11Q4 -14 24 -22', lt(f.mau, .55), 2.6),
+};
+export const tru = {
+  lam_uoc: f => { let c = ''; for (const [x, y, w, h] of [[-30, -88, 58, 36], [34, -94, 56, 36], [2, -112, 78, 48]]) c += at(x, y, dome(w, h, mix(f.mau, '#7fbf52', x === 2 ? .3 : .1))); return shadow(0, 0, 40) + L('M-20 -5Q-34 2 -42 6M18 -5Q32 0 41 8M4 0Q4 8 -4 12', dk(f.chat, .2), 10) + form('M-23 2C-13 -30 -19 -55 -38 -84L-24 -90Q-8 -72 0 -78Q12 -72 28 -96L40 -88C20 -58 14 -30 24 2Q0 12 -23 2Z', f.chat, 60) + c + door(0, 4, 18, 32) + hole(-5, -52, 5) + at(-38, -58, pod(17, 25, f.chat, f.mau) + hole(0, -8, 3.4)) + at(38, -58, pod(18, 27, f.chat, f.mau) + hole(0, -9, 3.6)); },
+  thach_tran: f => shadow(0, 0, 44) + at(-34, 0, xep(rng(8), f.chat, f.mau, [[26, 18], [22, 13], [20, 14], [15, 9]])) + at(36, 2, xep(rng(2), f.chat, f.mau, [[26, 14], [23, 15], [17, 9]])) + xep(rng(5), f.chat, f.mau, [[66, 25], [58, 15], [54, 22], [42, 13], [37, 20], [25, 11]]) + door(0, 6, 18, 27) + giot(1, -124, .55),
+  hai_dang: f => shadow(0, 0, 40) + form('M-42 0V-14H42V0Q0 14 -42 0Z', f.chat, 84) + form('M-50 -10Q-45 -40 -10 -46H14Q46 -38 52 -11Q36 -22 20 -10Q0 -22 -18 -9Q-34 -21 -50 -10Z', f.mau, 100) + form('M-19 -38Q-12 -72 -13 -98H13Q13 -72 19 -38Q0 -30 -19 -38Z', f.chat, 38, { inner: P('M-24 -48L24 -60V-49L-24 -37ZM-24 -76L24 -88V-77L-24 -65Z', f.mau) }) + glow(0, -114, 52, DEN, .75) + at(0, -97, form(domeD(33, 34), DEN2, 33, { s: .1 }) + L('M-9 1Q-12 -18 0 -33Q12 -18 9 1', dk(DAT, .4), 2.4)) + form('M-21 -95H21L16 -100H-16Z', dk(f.mau, .3), 42) + cone(12, 14, f.mau).replace(/^/, '<g transform="translate(0 -128)">') + '</g>' + door(0, 5, 17, 25),
+  ky_nguyen: f => shadow(0, 4, 50, 17) + form('M-46 -14V-34H46V-14Q0 -4 -46 -14Z', f.chat, 92) + L('M-46 -25Q0 -15 46 -25', f.mau, 5) + form('M-36 -30Q-41 -60 -25 -66Q0 -78 26 -66Q41 -59 36 -30Q0 -20 -36 -30Z', '#efe0c4', 76) + form('M-42 -57Q0 -96 42 -57Q30 -52 21 -58Q10 -48 0 -55Q-10 -48 -21 -57Q-32 -51 -42 -57Z', f.mau, 84) + form('M-15 -76V-90H15V-76Q0 -70 -15 -76Z', '#efe0c4', 30) + form('M-21 -88Q0 -112 21 -88Q0 -80 -21 -88Z', f.mau, 42) + door(0, -26, 17, 26) + hole(0, -83, 3.5) + [-32, 0, 34].map((x, i) => banhXe(x, -6 + (i === 1 ? 6 : 0), 15, f.chat)).join('') + L('M0 -98V-128', dk(GO, .4), 3.4) + form('M0 -128Q18 -138 28 -126T56 -128Q42 -112 28 -114T0 -110Z', f.mau, 50) + L('M-34 -62V-84M34 -62V-82', dk(GO, .4), 2.6) + P('M-34 -84Q-44 -88 -50 -81T-62 -80Q-52 -72 -47 -74T-34 -76ZM34 -82Q44 -86 50 -79T62 -78Q52 -70 47 -72T34 -74Z', f.mau),
+  sa_lu: f => { let s = E(0, 0, 60, 27, lt(f.chat, .32)); for (let i = 0; i < 4; i++) s += E(0, i * 2, 52 - i * 11, 22.5 - i * 4.8, i % 2 ? mix(f.chat, f.mau, .5) : dk(f.chat, .25 + i * .1)); return s + E(0, 7, 13, 5, NUOC2) + glow(0, 2, 56, NUOC, .8) + form('M-46 -4L-40 -72Q-34 -96 -4 -98Q28 -98 34 -74L43 -2L22 2L18 -56Q12 -74 -3 -74Q-20 -74 -23 -56L-26 1Z', f.chat, 88) + P('M-34 -62L-31 -72L-25 -70L-28 -58ZM-37 -36L-36 -46L-28 -44L-28 -34ZM20 -58L26 -72L31 -64L32 -54ZM22 -34L34 -40L36 -28L23 -22Z', f.mau) + at(-3, -85, dau.sa_lu(NUOC2), .3) + giot(-1, 4, .9) + at(48, 12, rock(rng(6), 20, 15, f.chat)); },
+};
+// Bát nước giữa thành: mỗi thành giữ lại một bát của biển cũ
+export const bat = (k = 1) => at(0, 0, E(0, 0, 21, 10, dk(MUOI, .45)) + E(0, -3, 21, 10, MUOI) + E(0, -2, 16, 7, NUOC) + E(-3, -1, 9, 3.4, NUOC2, 'opacity=".8"'), k);
+const VACH = { lam_uoc: (f, h) => cone(8, h, f.chat, { bend: 2 }), thach_tran: (f, h) => cyl(13, h * .8, f.chat, .85), hai_dang: (f, h) => cyl(6, h, f.chat) + E(0, -h - 2, 4, 3.4, f.mau), ky_nguyen: (f, h) => L(`M-5 0L5 ${-h}M5 0L-5 ${-h}`, f.chat, 3.4) + P(`M-6 ${-h * .7}H7V${-h * .35}H-6Z`, f.mau), sa_lu: (f, h) => cyl(15, h * .55, f.chat, .7) };
+export function thanh(k, cap) {
+  const f = PHE[k], R = [0, 56, 84, 112][cap], ry = .46, r = rng(cap * 7 + k.length), N = [0, 4, 6, 9][cap];
+  let s = shadow(-R * .1, 5, R * .95, R * .45) + disc(R, 11, f.nen, lt(f.nen, .12), ry) + at(0, -9, E(0, 0, R * .84, R * .84 * ry, dk(f.nen, .12), 'opacity=".55"') + E(0, 0, R * .5, R * .5 * ry, lt(f.nen, .3), 'opacity=".7"'));
+  const it = [], wall = cap > 1 ? Math.round(R / 4.4) : 0;
+  for (let i = 0; i < wall; i++) { const t = i / wall * Math.PI * 2; if (Math.abs(t - Math.PI / 2) < .24) continue; it.push([Math.cos(t) * R * .93, -9 + Math.sin(t) * R * .93 * ry, VACH[k](f, cap === 3 ? 20 : 15)]); }
+  if (cap === 3) for (const sx of [-1, 1]) it.push([sx * 28, -7 + R * .9 * ry, cyl(13, 32, f.chat, .8) + at(0, -34, hole(0, 0, 5))]);
+  for (let i = 0; i < N; i++) { const t = (i + .5) / N * Math.PI * 2 + .12; if (cap > 1 && Math.abs(t - Math.PI / 2) < .2) continue; const q = cap === 1 ? .63 : .68; it.push([Math.cos(t) * R * q, -7 + Math.sin(t) * R * q * ry, nha[k](f), [0, .8, .82, .9][cap] * (.92 + r() * .16)]); }
+  it.push([0, -9, cap === 1 ? bat() + giot(0, -4, .7) : tru[k](f), cap === 3 ? 1 : cap === 2 ? .74 : 1]);
+  if (cap === 3) it.push([-62, 10, co(k, 58), .9], [66, 8, co(k, 58), .9]);
+  return s + sortY(it);
+}
