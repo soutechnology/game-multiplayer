@@ -58,7 +58,7 @@ class TuongCanhNut:
 
 class CoMuoi:
     """Cò Muối: chim khổng lồ, lông là tinh thể muối, mỏ như mũi giáo, mắt đỏ rực."""
-    ma, khung, tam, o = 'trum_co_muoi', 6.3, 1.95, 480
+    ma, khung, tam, o = 'trum_co_muoi', 7.4, 2.15, 560
     def __init__(s, goc):
         W, W2, D, M = '#77708f', '#cfccdc', '#221b30', '#9c3f1c'; T = s.than = K(goc, (0, .10, 1.72)); f = gop([.14, .10, .12, .1], cau([0, -.12, .06], [.40, .52, .42], W), cau([0, .34, .02], [.30, .50, .28], W), cau([0, -.42, .10], [.32, .28, .36], W2), ong([0, -.55, .26], [0, -.74, .52], .22, .17, W), ong([0, .6, .04], [0, .95, .0], .2, .1, D)); v, t = nan(T, go_(f, .012, 13, 2), [-.52, -.98, -.45], [.52, 1.1, .75], .017, 'da')
         p, h = rai(v, t, 12000, 1, lambda P, N: 1. * (P[:, 1] < .7)); long(T, p, h * .35 + V(0, .75, -.35), .17, .0065, (W, W2, '#8f8aa6'), 2, .85, 330, .2); p, h = rai(v, t, 6000, 3, lambda P, N: (P[:, 1] < -.35) * (N[:, 1] < .2) * 1.); long(T, p, h * .5 + V(0, .1, -.8), .36, .007, (W2, W, '#8f8aa6'), 4, .85, 90, .3)
@@ -117,7 +117,7 @@ class CuaGanhCho(CuaDat):
 
 class SongTuongBun:
     """Song Tướng Bùn: hai tướng đắp bùn chảy, một đội sọ trâu cầm rìu, một đội vỏ ốc gai cầm chùy."""
-    ma, khung, tam, o = 'trum_song_tuong_bun', 5.3, .95, 456
+    ma, khung, tam, o = 'trum_song_tuong_bun', 6.3, .95, 540
     def __init__(s, goc): s.hai = [s.mot(goc, V(-1.02, .10, 0), 0), s.mot(goc, V(1.02, -.02, 0), 1)]
     def mot(s, goc, p0, loai):
         B1, B2, X = ('#4a3524', '#33402a')[loai], ('#7a5a3a', '#5c6b3e')[loai], '#d9c08e'; L = S((NGOC, '#a8f03c')[loai], .8); g0 = K(goc, p0, quay(z=(8, -8)[loai])); T = K(g0, (0, 0, .70))
