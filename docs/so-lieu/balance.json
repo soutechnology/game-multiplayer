@@ -1,0 +1,1431 @@
+{
+ "ghi_chu": "So lieu ban dau, tat ca la tu doan cua ban thiet ke, can chinh sau choi thu. Nhip dat cho mua 10 tuan (lua chon tam)",
+ "he_so_chi_phi": 1,
+ "he_so_thoi_gian": 1,
+ "quy_doi_diem_tai_nguyen": {
+  "luong": 1,
+  "go": 1,
+  "da": 1.5,
+  "quang": 2
+ },
+ "nha_chinh": [
+  {
+   "cap": 1,
+   "luong": 0,
+   "go": 0,
+   "da": 0,
+   "gio": 0,
+   "suc_chua_dao": 300,
+   "so_dao": 1,
+   "tai_moi_chuyen": 3000,
+   "sx_moi_gio_moi_loai": 150
+  },
+  {
+   "cap": 2,
+   "luong": 280,
+   "go": 280,
+   "da": 0,
+   "gio": 0.002777777777777778,
+   "suc_chua_dao": 400,
+   "so_dao": 1,
+   "tai_moi_chuyen": 3600,
+   "sx_moi_gio_moi_loai": 180
+  },
+  {
+   "cap": 3,
+   "luong": 560,
+   "go": 560,
+   "da": 0,
+   "gio": 0.005555555555555556,
+   "suc_chua_dao": 500,
+   "so_dao": 1,
+   "tai_moi_chuyen": 4200,
+   "sx_moi_gio_moi_loai": 210
+  },
+  {
+   "cap": 4,
+   "luong": 1100,
+   "go": 1100,
+   "da": 0,
+   "gio": 0.016666666666666666,
+   "suc_chua_dao": 650,
+   "so_dao": 2,
+   "tai_moi_chuyen": 5000,
+   "sx_moi_gio_moi_loai": 250
+  },
+  {
+   "cap": 5,
+   "luong": 2000,
+   "go": 2000,
+   "da": 980,
+   "gio": 0.03333333333333333,
+   "suc_chua_dao": 800,
+   "so_dao": 2,
+   "tai_moi_chuyen": 5900,
+   "sx_moi_gio_moi_loai": 290
+  },
+  {
+   "cap": 6,
+   "luong": 3400,
+   "go": 3400,
+   "da": 1700,
+   "gio": 0.08333333333333333,
+   "suc_chua_dao": 1000,
+   "so_dao": 2,
+   "tai_moi_chuyen": 7000,
+   "sx_moi_gio_moi_loai": 340
+  },
+  {
+   "cap": 7,
+   "luong": 5600,
+   "go": 5600,
+   "da": 2800,
+   "gio": 0.16666666666666666,
+   "suc_chua_dao": 1200,
+   "so_dao": 2,
+   "tai_moi_chuyen": 8300,
+   "sx_moi_gio_moi_loai": 400
+  },
+  {
+   "cap": 8,
+   "luong": 9100,
+   "go": 9100,
+   "da": 4600,
+   "gio": 0.3333333333333333,
+   "suc_chua_dao": 1450,
+   "so_dao": 2,
+   "tai_moi_chuyen": 9800,
+   "sx_moi_gio_moi_loai": 480
+  },
+  {
+   "cap": 9,
+   "luong": 22000,
+   "go": 22000,
+   "da": 11000,
+   "gio": 0.5833333333333334,
+   "suc_chua_dao": 1700,
+   "so_dao": 3,
+   "tai_moi_chuyen": 12000,
+   "sx_moi_gio_moi_loai": 560
+  },
+  {
+   "cap": 10,
+   "luong": 33000,
+   "go": 33000,
+   "da": 16000,
+   "gio": 1.0,
+   "suc_chua_dao": 2000,
+   "so_dao": 3,
+   "tai_moi_chuyen": 14000,
+   "sx_moi_gio_moi_loai": 670
+  },
+  {
+   "cap": 11,
+   "luong": 48000,
+   "go": 48000,
+   "da": 24000,
+   "gio": 1.5,
+   "suc_chua_dao": 2300,
+   "so_dao": 3,
+   "tai_moi_chuyen": 16000,
+   "sx_moi_gio_moi_loai": 790
+  },
+  {
+   "cap": 12,
+   "luong": 66000,
+   "go": 66000,
+   "da": 33000,
+   "gio": 2,
+   "suc_chua_dao": 2650,
+   "so_dao": 3,
+   "tai_moi_chuyen": 19000,
+   "sx_moi_gio_moi_loai": 930
+  },
+  {
+   "cap": 13,
+   "luong": 140000,
+   "go": 140000,
+   "da": 68000,
+   "gio": 3,
+   "suc_chua_dao": 3000,
+   "so_dao": 3,
+   "tai_moi_chuyen": 23000,
+   "sx_moi_gio_moi_loai": 1100
+  },
+  {
+   "cap": 14,
+   "luong": 180000,
+   "go": 180000,
+   "da": 96000,
+   "gio": 4,
+   "suc_chua_dao": 3400,
+   "so_dao": 4,
+   "tai_moi_chuyen": 27000,
+   "sx_moi_gio_moi_loai": 1300
+  },
+  {
+   "cap": 15,
+   "luong": 310000,
+   "go": 310000,
+   "da": 160000,
+   "gio": 5,
+   "suc_chua_dao": 3800,
+   "so_dao": 4,
+   "tai_moi_chuyen": 32000,
+   "sx_moi_gio_moi_loai": 1500
+  },
+  {
+   "cap": 16,
+   "luong": 400000,
+   "go": 400000,
+   "da": 200000,
+   "gio": 6,
+   "suc_chua_dao": 4300,
+   "so_dao": 4,
+   "tai_moi_chuyen": 38000,
+   "sx_moi_gio_moi_loai": 1800
+  },
+  {
+   "cap": 17,
+   "luong": 600000,
+   "go": 600000,
+   "da": 300000,
+   "gio": 7,
+   "suc_chua_dao": 4800,
+   "so_dao": 4,
+   "tai_moi_chuyen": 45000,
+   "sx_moi_gio_moi_loai": 2100
+  },
+  {
+   "cap": 18,
+   "luong": 770000,
+   "go": 770000,
+   "da": 390000,
+   "gio": 8,
+   "suc_chua_dao": 5300,
+   "so_dao": 4,
+   "tai_moi_chuyen": 54000,
+   "sx_moi_gio_moi_loai": 2500
+  },
+  {
+   "cap": 19,
+   "luong": 1100000,
+   "go": 1100000,
+   "da": 560000,
+   "gio": 10,
+   "suc_chua_dao": 5900,
+   "so_dao": 4,
+   "tai_moi_chuyen": 64000,
+   "sx_moi_gio_moi_loai": 3000
+  },
+  {
+   "cap": 20,
+   "luong": 1400000,
+   "go": 1400000,
+   "da": 720000,
+   "gio": 12,
+   "suc_chua_dao": 6500,
+   "so_dao": 5,
+   "tai_moi_chuyen": 75000,
+   "sx_moi_gio_moi_loai": 3500
+  },
+  {
+   "cap": 21,
+   "luong": 2000000,
+   "go": 2000000,
+   "da": 980000,
+   "gio": 14,
+   "suc_chua_dao": 7200,
+   "so_dao": 5,
+   "tai_moi_chuyen": 89000,
+   "sx_moi_gio_moi_loai": 4100
+  },
+  {
+   "cap": 22,
+   "luong": 2500000,
+   "go": 2500000,
+   "da": 1300000,
+   "gio": 16,
+   "suc_chua_dao": 7900,
+   "so_dao": 5,
+   "tai_moi_chuyen": 110000,
+   "sx_moi_gio_moi_loai": 4800
+  },
+  {
+   "cap": 23,
+   "luong": 3700000,
+   "go": 3700000,
+   "da": 1900000,
+   "gio": 18,
+   "suc_chua_dao": 8600,
+   "so_dao": 5,
+   "tai_moi_chuyen": 130000,
+   "sx_moi_gio_moi_loai": 5700
+  },
+  {
+   "cap": 24,
+   "luong": 4600000,
+   "go": 4600000,
+   "da": 2200000,
+   "gio": 21,
+   "suc_chua_dao": 9300,
+   "so_dao": 5,
+   "tai_moi_chuyen": 150000,
+   "sx_moi_gio_moi_loai": 6800
+  },
+  {
+   "cap": 25,
+   "luong": 5800000,
+   "go": 5800000,
+   "da": 2900000,
+   "gio": 24,
+   "suc_chua_dao": 10000,
+   "so_dao": 5,
+   "tai_moi_chuyen": 180000,
+   "sx_moi_gio_moi_loai": 8000
+  }
+ ],
+ "cong_trinh": {
+  "tuong": 0.4,
+  "hoc_vien": 0.5,
+  "trai_bo": 0.25,
+  "trai_cung": 0.25,
+  "trai_ky": 0.25,
+  "benh_xa": 0.2,
+  "kho": 0.15,
+  "nha_lien_minh": 0.15,
+  "dai_tuong": 0.15,
+  "ruong": 0.1,
+  "xuong_go": 0.1,
+  "mo_da": 0.1,
+  "mo_quang": 0.1
+ },
+ "yeu_cau_phu": {
+  "2": "ruong",
+  "3": "trai_bo",
+  "4": "benh_xa",
+  "5": "nha_lien_minh",
+  "6": "hoc_vien",
+  "7": "trai_cung",
+  "8": "kho",
+  "9": "trai_ky",
+  "10": "dai_tuong",
+  "11": "benh_xa",
+  "12": "hoc_vien",
+  "13": "trai_bo",
+  "14": "kho",
+  "15": "trai_cung",
+  "16": "nha_lien_minh",
+  "17": "hoc_vien",
+  "18": "trai_ky",
+  "19": "benh_xa",
+  "20": "dai_tuong",
+  "21": "trai_bo",
+  "22": "hoc_vien",
+  "23": "trai_cung",
+  "24": "kho",
+  "25": "trai_ky"
+ },
+ "kho_ngoai_tuyen_gio": 48,
+ "so_tho_xay": 2,
+ "giam_thoi_gian_lien_minh": 0.1,
+ "quan": [
+  {
+   "bac": 1,
+   "mo": 1,
+   "luong": 50,
+   "go": 50,
+   "quang": 0,
+   "giay": 2,
+   "suc_manh": 1
+  },
+  {
+   "bac": 2,
+   "mo": 6,
+   "hoc_vien": 5,
+   "luong": 90,
+   "go": 90,
+   "quang": 0,
+   "giay": 4,
+   "suc_manh": 2
+  },
+  {
+   "bac": 3,
+   "mo": 12,
+   "hoc_vien": 11,
+   "luong": 150,
+   "go": 150,
+   "quang": 10,
+   "giay": 8,
+   "suc_manh": 3
+  },
+  {
+   "bac": 4,
+   "mo": 17,
+   "hoc_vien": 16,
+   "luong": 240,
+   "go": 240,
+   "quang": 25,
+   "giay": 12,
+   "suc_manh": 5
+  },
+  {
+   "bac": 5,
+   "mo": 22,
+   "hoc_vien": 21,
+   "luong": 360,
+   "go": 360,
+   "quang": 60,
+   "giay": 16,
+   "suc_manh": 7
+  }
+ ],
+ "nghien_cuu_bac_quan": {
+  "2": 1,
+  "3": 1.5,
+  "4": 2,
+  "5": 2.5
+ },
+ "nghien_cuu_kinh_te": {
+  "so_cap": 10,
+  "he_so": 0.6,
+  "tang_thu_thap_moi_cap": 0.03
+ },
+ "thu_thap": {
+  "moc_day_suc": 3,
+  "moc_giam": 6,
+  "he_so": [
+   1,
+   0.6,
+   0.2
+  ]
+ },
+ "suc_ben": {
+  "toi_da": 240,
+  "hoi_moi_gio": 10,
+  "moi_tran": 10
+ },
+ "san_quai": {
+  "tai_nguyen": 0.12,
+  "phut_rut_ngan": 2
+ },
+ "nhiem_vu_ngay": {
+  "tai_nguyen": 3,
+  "phut_rut_ngan": 60
+ },
+ "nhiem_vu_tuan": {
+  "moi_viec_tai_nguyen": 1.5,
+  "moi_viec_phut": 40,
+  "so_viec": 10
+ },
+ "trum_lien_minh": {
+  "tai_nguyen": 0.8,
+  "phut_rut_ngan": 20,
+  "luot_ngay": 3
+ },
+ "duoi_kip": [
+  {
+   "ngay": 12,
+   "cap": 10
+  },
+  {
+   "ngay": 24,
+   "cap": 14
+  },
+  {
+   "ngay": 35,
+   "cap": 16
+  },
+  {
+   "ngay": 46,
+   "cap": 18
+  },
+  {
+   "ngay": 58,
+   "cap": 20
+  }
+ ],
+ "giam_duoi_kip": {
+  "duoi_moc": 0.6,
+  "moc_cong_2": 0.3
+ },
+ "ho_so": {
+  "gio1": {
+   "vong_thu_thap": 3,
+   "tran_quai": 16,
+   "trum": 1,
+   "trum_tuan_hieu_luc": 0,
+   "viec_tuan": 6,
+   "phien": [
+    7,
+    12,
+    20
+   ],
+   "dao": 3,
+   "moc_su_kien": 4,
+   "phong_thien_tai": 4
+  },
+  "gio3": {
+   "vong_thu_thap": 6,
+   "tran_quai": 24,
+   "trum": 3,
+   "trum_tuan_hieu_luc": 6,
+   "viec_tuan": 10,
+   "phien": [
+    7,
+    10,
+    12,
+    16,
+    20,
+    22
+   ],
+   "dao": 5,
+   "moc_su_kien": 6,
+   "phong_thien_tai": 6
+  },
+  "bot24": {
+   "vong_thu_thap": 9,
+   "tran_quai": 24,
+   "trum": 0,
+   "trum_tuan_hieu_luc": 0,
+   "viec_tuan": 6,
+   "phien": [
+    0,
+    3,
+    6,
+    9,
+    12,
+    15,
+    18,
+    21
+   ],
+   "dao": 0,
+   "moc_su_kien": 2,
+   "phong_thien_tai": 0
+  }
+ },
+ "tuong": {
+  "mo_khoa": 40,
+  "ky_nang": [
+   [
+    5,
+    10,
+    15,
+    20
+   ],
+   [
+    10,
+    15,
+    20,
+    25
+   ],
+   [
+    15,
+    20,
+    30,
+    35
+   ],
+   [
+    20,
+    30,
+    40,
+    50
+   ]
+  ],
+  "he_so_su_thi": 0.5,
+  "he_so_tinh_nhue": 0.25,
+  "cap_toi_da": 50,
+  "exp_len_cap": "100*n^1.8",
+  "exp_moi_tran": "60*cap_nha",
+  "exp_hop_ngay": "400*cap_nha",
+  "su_thi": {
+   "hop_ngay": 3,
+   "moi_trum": 2,
+   "quai_moi_manh": 8,
+   "moi_viec_tuan": 2
+  },
+  "huyen_thoai": {
+   "hop_ngay": 1,
+   "tuan_6_viec": 10,
+   "tuan_10_viec": 18,
+   "moi_trum_dau_tuan": 1,
+   "toi_da_trum_tuan": 6,
+   "truyen_mua_tuan": 5
+  }
+ },
+ "vien_tro": {
+  "nhan_toi_da_chuyen_ngay": 2,
+  "phi": 0.2,
+  "tuoi_tai_khoan_gui_ngay": 14,
+  "cap_gui": 10
+ },
+ "ngan_sach": {
+  "xay": 0.6,
+  "nghien_cuu": 0.12,
+  "quan": 0.28,
+  "ty_le_hoi_quan": 0.25
+ },
+ "nhiem_vu_ngay_ds": [
+  {
+   "viec": "Danh 10 tran quai",
+   "diem": 25,
+   "phut": 10
+  },
+  {
+   "viec": "Gui thu thap 6 dao quan",
+   "diem": 20,
+   "phut": 6
+  },
+  {
+   "viec": "Nang 1 cong trinh",
+   "diem": 15,
+   "phut": 1
+  },
+  {
+   "viec": "Luyen 200 linh",
+   "diem": 15,
+   "phut": 1
+  },
+  {
+   "viec": "Giup dong minh 10 lan",
+   "diem": 10,
+   "phut": 1
+  },
+  {
+   "viec": "Do tham hoac dao 3 diem",
+   "diem": 15,
+   "phut": 5
+  },
+  {
+   "viec": "Tham gia 1 luot trum lien minh",
+   "diem": 20,
+   "phut": 8
+  },
+  {
+   "viec": "Bat dau 1 nghien cuu",
+   "diem": 10,
+   "phut": 1
+  },
+  {
+   "viec": "Lam 1 buoc truyen",
+   "diem": 20,
+   "phut": 10
+  }
+ ],
+ "luc_chien": {
+  "quan": "suc_manh x so linh con song",
+  "nha_chinh_he_so": 40,
+  "cong_thuc_cong_trinh": "40 x cap^2 x he_so",
+  "nghien_cuu_quan": {
+   "2": 1000,
+   "3": 4000,
+   "4": 12000,
+   "5": 30000
+  },
+  "nghien_cuu_kinh_te_moi_cap": 600,
+  "tuong_cap": "10 x cap^2",
+  "manh_huyen_thoai": 40,
+  "manh_su_thi": 20
+ },
+ "dao_kho": {
+  "luot_ngay": 5,
+  "tich_toi_da": 10,
+  "tui_10": {
+   "tai_nguyen": {
+    "so": 6,
+    "chuyen": 0.5
+   },
+   "rut_ngan": {
+    "so": 3,
+    "phut": 15
+   },
+   "co_vat": {
+    "so": 1
+   }
+  }
+ },
+ "tan_thu": {
+  "ngay": 7,
+  "chuyen_moi_ngay": 3,
+  "phut_moi_ngay": 30,
+  "tai_nguyen_tu_ngay": 2
+ },
+ "su_kien": {
+  "tuan_1_moc": {
+   "chuyen": 2,
+   "phut": 30
+  },
+  "so_moc": 3,
+  "su_kien_moi_tuan": 2
+ },
+ "mua_vung": {
+  "ghi_chu": "mua 1, mua Xuan, co dinh ca mua choi",
+  "manh": 0.3,
+  "yeu": -0.2,
+  "vung_nha": {
+   "lam_uoc": {
+    "manh": "luong",
+    "yeu": "da"
+   },
+   "thach_tran": {
+    "manh": "quang",
+    "yeu": "go"
+   },
+   "hai_dang": {
+    "manh": "go",
+    "yeu": "quang"
+   },
+   "ky_nguyen": {
+    "manh": "luong",
+    "yeu": "quang"
+   },
+   "sa_lu": {
+    "manh": "da",
+    "yeu": "luong"
+   }
+  }
+ },
+ "suoi_am_mua_dong_chuyen_ngay": 0,
+ "thien_tai": {
+  "bao_truoc_gio": 10,
+  "mien_cap_nha": 8,
+  "mien_ngay_dau": 9,
+  "lich_mo_phong": [
+   [
+    10,
+    "giong_set",
+    1
+   ],
+   [
+    24,
+    "ret_muon",
+    1
+   ],
+   [
+    26,
+    "benh",
+    1
+   ],
+   [
+    38,
+    "giong_set",
+    2
+   ],
+   [
+    52,
+    "mua_dam",
+    2
+   ],
+   [
+    54,
+    "benh",
+    2
+   ],
+   [
+    66,
+    "giong_set",
+    1
+   ]
+  ],
+  "loai": {
+   "giong_set": {
+    "phong": 5,
+    "khong": 18,
+    "om": 0.02,
+    "om_khong": 0.1
+   },
+   "lu_tuyet_tan": {
+    "phong": 6,
+    "khong": 22,
+    "om": 0.03,
+    "om_khong": 0.12
+   },
+   "ret_muon": {
+    "phong": 5,
+    "khong": 18,
+    "om": 0.04,
+    "om_khong": 0.15
+   },
+   "sat_lo": {
+    "phong": 4,
+    "khong": 15,
+    "om": 0.02,
+    "om_khong": 0.08
+   },
+   "mua_dam": {
+    "phong": 4,
+    "khong": 14,
+    "om": 0.03,
+    "om_khong": 0.1
+   },
+   "benh": {
+    "phong": 3,
+    "khong": 10,
+    "om": 0.06,
+    "om_khong": 0.25
+   }
+  },
+  "tu_vong_trong_so_om": 0.2,
+  "cuu_tro_chuyen": 1,
+  "cuu_tro_phut": 15,
+  "he_so_cap": [
+   0.6,
+   1,
+   1.5
+  ]
+ },
+ "ap": {
+  "mo_o_cap_nha": [
+   10,
+   13,
+   16,
+   19,
+   22,
+   25
+  ],
+  "cap_toi_da": 5,
+  "chi_phi_chuyen_moi_cap": 1,
+  "san_luong_chuyen_ngay_moi_cap": 0.15,
+  "ngay_moi_cap": 3
+ },
+ "xay_lai": {
+  "giam_chi_phi": 0.7,
+  "giam_thoi_gian": 0.8
+ },
+ "giao_thuong": {
+  "toi_da_chuyen_ngay": 3,
+  "lech_gia": 0.2,
+  "phi": 0.05
+ },
+ "tiet": [
+  {
+   "ten": "Xuan",
+   "he_so": 1.0,
+   "tuan": 1,
+   "tu": 1,
+   "den": 7
+  },
+  {
+   "ten": "Xuan",
+   "he_so": 1.0,
+   "tuan": 2,
+   "tu": 8,
+   "den": 14
+  },
+  {
+   "ten": "Xuan",
+   "he_so": 1.0,
+   "tuan": 3,
+   "tu": 15,
+   "den": 21
+  },
+  {
+   "ten": "Xuan",
+   "he_so": 1.0,
+   "tuan": 4,
+   "tu": 22,
+   "den": 28
+  },
+  {
+   "ten": "Xuan",
+   "he_so": 1.0,
+   "tuan": 5,
+   "tu": 29,
+   "den": 35
+  },
+  {
+   "ten": "Xuan",
+   "he_so": 1.0,
+   "tuan": 6,
+   "tu": 36,
+   "den": 42
+  },
+  {
+   "ten": "Xuan",
+   "he_so": 1.0,
+   "tuan": 7,
+   "tu": 43,
+   "den": 49
+  },
+  {
+   "ten": "Xuan",
+   "he_so": 1.0,
+   "tuan": 8,
+   "tu": 50,
+   "den": 56
+  },
+  {
+   "ten": "Xuan",
+   "he_so": 1.0,
+   "tuan": 9,
+   "tu": 57,
+   "den": 63
+  },
+  {
+   "ten": "Xuan",
+   "he_so": 1.0,
+   "tuan": 10,
+   "tu": 64,
+   "den": 70
+  },
+  {
+   "ten": "Xuan",
+   "he_so": 1.0,
+   "tuan": 11,
+   "tu": 71,
+   "den": 77
+  },
+  {
+   "ten": "Xuan",
+   "he_so": 1.0,
+   "tuan": 12,
+   "tu": 78,
+   "den": 84
+  }
+ ],
+ "thoi_dai": {
+  "ghi_chu": "moi thoi dai keo dai bon mua choi; nha moi mo o mua dau va mua thu ba cua thoi dai, cong don",
+  "so_mua": 4,
+  "ngay_moi_mua": 77,
+  "ds": [
+   {
+    "mua": 1,
+    "ten": "do_da",
+    "nha_moi": {}
+   },
+   {
+    "mua": 5,
+    "ten": "do_dong",
+    "nha_moi": {
+     "y_quan": 0.15
+    }
+   },
+   {
+    "mua": 7,
+    "ten": "do_dong",
+    "nha_moi": {
+     "san_hoi": 0.15
+    }
+   },
+   {
+    "mua": 9,
+    "ten": "do_sat",
+    "nha_moi": {
+     "xuong_ren": 0.15
+    }
+   },
+   {
+    "mua": 11,
+    "ten": "do_sat",
+    "nha_moi": {
+     "thu_vien": 0.15
+    }
+   },
+   {
+    "mua": 13,
+    "ten": "co_khi",
+    "nha_moi": {
+     "nha_may": 0.15
+    }
+   },
+   {
+    "mua": 15,
+    "ten": "co_khi",
+    "nha_moi": {
+     "tram_khi_tuong": 0.15
+    }
+   },
+   {
+    "mua": 17,
+    "ten": "hien_dai",
+    "nha_moi": {
+     "trung_tam_y_khoa": 0.15
+    }
+   },
+   {
+    "mua": 19,
+    "ten": "hien_dai",
+    "nha_moi": {
+     "nha_may_dien": 0.15
+    }
+   }
+  ]
+ },
+ "dan_thu": {
+  "cong_luong": 0.3
+ },
+ "doi_trai": {
+  "mien_phi_moi_tuan": 1,
+  "lan_sau_chuyen": 2
+ },
+ "ten_mua_1": {
+  "nha_chinh": "Lều Thủ Lĩnh",
+  "tuong": "Hàng Rào Cọc",
+  "ruong": "Bãi Hái Lượm",
+  "xuong_go": "Bãi Đốn Gỗ",
+  "mo_da": "Bãi Đá",
+  "mo_quang": "Hố Đá Lửa",
+  "trai_bo": "Bãi Tập Giáo",
+  "trai_cung": "Bãi Tập Ném",
+  "trai_ky": "Bãi Thuần Thú",
+  "benh_xa": "Lều Lá Thuốc",
+  "kho": "Hố Trữ",
+  "nha_lien_minh": "Lửa Hội",
+  "dai_tuong": "Đá Khắc Tên",
+  "hoc_vien": "Vòng Kể Chuyện",
+  "ap": "Trại Con",
+  "luong": "Thức ăn",
+  "go": "Gỗ",
+  "da": "Đá",
+  "quang": "Đá lửa"
+ },
+ "do_tham": {
+  "so_doi": 2,
+  "o_moi_giay": 6,
+  "o_mo_moi_ben": 10,
+  "phut_moi_luot": 3.5,
+  "chuyen_moi_luot": 0.1,
+  "dau_vet_moi_phe": 3,
+  "vung_moi": {
+   "tu_lo_sau_ngay": 5,
+   "nguoi_dau": 3,
+   "lien_minh_dau": 1,
+   "tram_nguoi_dau": 1,
+   "vao_trong_7_ngay": 1
+  }
+ },
+ "ban_do": {
+  "o_ban_dau": 1450000,
+  "cho_ban_dau": 4000,
+  "vung_ban_dau": 21,
+  "vung_moi_dot": 5,
+  "o_moi_vung_moi": 72000,
+  "cho_moi_dot": 1000,
+  "dot_toi_da": 4,
+  "nguoi_hoat_dong_trong_ngay": 7,
+  "them_vung_khi_day": 0.85,
+  "day_lien_tuc_ngay": 3,
+  "quan_tri_bam_mo": true,
+  "mo_moi_nguoi": 4,
+  "trai_thu_moi_nguoi": 2,
+  "trai_hoi_gio": 2,
+  "san_mo_toi_thieu": 0.5
+ },
+ "linh_cu": {
+  "nguoi_moi_linh_dau_mua": 1000,
+  "nguoi_cu_giu": "toan bo linh, van la nguoi trong thanh, tinh vao dan so va luong thuc",
+  "ty_le_gia_doi_loai": {
+   "cung_goc": 0.3,
+   "cung_trai": 0.6,
+   "khac_trai": 0.9
+  },
+  "tinh_nguyen": {
+   "phan_dao_moi_tuan": 1,
+   "ty_le_gia": 0.3,
+   "dung_khi": "sau tuan 6 hoac khi tong suc manh quan bang trung vi the gioi"
+  }
+ },
+ "mua_sau": {
+  "bac_cai_to": 5,
+  "gia_cai_to": [
+   0.13,
+   0.19,
+   0.26,
+   0.32,
+   0.39
+  ],
+  "nha_chua_cai_to": 0.5,
+  "chuyen_chua_cai_to": 0.6,
+  "linh_chua_hop_suc_manh": 0.8,
+  "linh_chua_hop_om_tuan": 0.3,
+  "suc_o_chua_cai_to": 0.7,
+  "tuan_giao_mua_ngay": 7,
+  "tuan_giao_mua_thoi_gian": 0.5,
+  "chua_om_ty_le_gia": 0.1,
+  "chet_co_chua": 0,
+  "chet_khong_chua": 0.2,
+  "khi_hau": {
+   "on_hoa": {
+    "san_luong": 1,
+    "chuyen": 1,
+    "suc_o": 1
+   },
+   "muc_1": {
+    "san_luong": 0.5,
+    "chuyen": 0.6,
+    "suc_o": 0.7
+   },
+   "muc_2": {
+    "san_luong": 0.35,
+    "chuyen": 0.45,
+    "suc_o": 0.5
+   }
+  },
+  "gia_kieu_muc_2": 1.5,
+  "nguoi_moi": {
+   "cap_giam_sau": 20,
+   "giam": 0.9,
+   "hai_cap_tiep": 0.6
+  },
+  "do_chong_nong_hoac_ao_am_gia": 0.05,
+  "linh": "yeu va benh theo khi_hau trong chien-tranh.json; mo phong dung muc yeu toi da 20% va 30% om moi tuan",
+  "phan_linh_phai_doi_loai": 0.3
+ },
+ "dan_so": {
+  "suc_o_theo_suc_chua": 5,
+  "dan_lam_ngay": 3,
+  "dan_an_ngay": 0.4,
+  "linh_an_ngay": 10,
+  "hoi_dan_ngay": 0.04,
+  "linh_toi_da_phan_dan": 1,
+  "canh_bao_gio": [
+   24,
+   12
+  ],
+  "chuyen_moi_6_gio": 0.05,
+  "san_linh_phan_dan": 0.25,
+  "het_luong_yeu": 0.1,
+  "vang_mat_sau_gio": 24,
+  "vang_mat_an": 0.5,
+  "goi_lai_chi_phi": 0.1,
+  "goi_lai_thoi_gian": 0.3,
+  "kho_giu_rieng_thuc_an_gio": 12,
+  "dao_mang_luong_gio": 48,
+  "dao_mang_luong": "du an cho chuyen di, toi da 48 gio, tru kho luc roi thanh, du thi tra kho",
+  "dao_ngoai_thanh_an_kho_thanh": false
+ },
+ "luyen_linh": {
+  "trai": [
+   "trai_bo",
+   "trai_cung",
+   "trai_ky"
+  ],
+  "me_phan_suc_chua_dao": 0.25,
+  "hang_dang_luyen_moi_trai": 1,
+  "hang_cho_moi_trai": 1,
+  "huy_hoan_tai_nguyen": 1,
+  "dung_rut_ngan": true,
+  "nang_bac": {
+   "tai_nguyen": "phan chenh giua hai bac",
+   "thoi_gian": "bang luyen moi o bac cao"
+  }
+ },
+ "bao_ve_nguoi_moi": {
+  "ghi_chu": "quan tri vien doi duoc tung server; so ngay = max(toi_thieu, ty_le*so ngay server da mo luc vao), cat o tran_ngay neu co; chot luc vao, doi cau hinh khong rut ngan bao ve dang co",
+  "ty_le": 0.5,
+  "toi_thieu_ngay": 3,
+  "tran_ngay": null,
+  "tran_goi_y": 42,
+  "mat_khi": "tu danh nguoi choi khac"
+ },
+ "len_doi": {
+  "ghi_chu": "doi thoi dai: cai to nhu mua_sau nhung gia va thoi gian nhan he so nay, da gom doi khi hau",
+  "he_so": 1.5,
+  "cap_toi_da": 25
+ },
+ "cong_nghe_mua": {
+  "so_bac": 20,
+  "bac_dau": 2440000,
+  "tang_moi_bac": 0.15,
+  "gio_moi_bac": 24,
+  "tu_mua": 2,
+  "ngoc_trieu_bac_16_20": [
+   10,
+   12,
+   14,
+   16,
+   18
+  ],
+  "tang_suc_quan_bac_16_20": 0.01,
+  "hieu_luc": "chi trong mua choi do"
+ },
+ "ngoc_trieu": {
+  "ten": "Ngoc Trieu",
+  "vung": [
+   "day_can",
+   "bien_sau",
+   "ron_nuoc",
+   "dinh_thap"
+  ],
+  "moi_chuyen": {
+   "dinh_thap": 1,
+   "day_can": 2,
+   "bien_sau": 2,
+   "ron_nuoc": 4
+  },
+  "mo_tu_ngay": {
+   "dinh_thap": 15,
+   "day_can": 29,
+   "bien_sau": 29,
+   "ron_nuoc": 50
+  },
+  "tran_moi_tuan": 20,
+  "doi_qua_giao_thuong": {
+   "toi_da_moi_tuan": 5,
+   "gia_chuyen": 3,
+   "tinh_vao_tran": true
+  },
+  "mang_sang_mua_sau": 20
+ },
+ "tran_thiet_hai_tuan": {
+  "tai_nguyen_chuyen": 15,
+  "linh_chet": 0.05,
+  "yeu_toi_da": 0.3,
+  "gom": [
+   "doi",
+   "benh",
+   "thien_tai",
+   "nong",
+   "lanh"
+  ],
+  "khong_gom": "chien tranh; giam san luong vi chua cai to; linh ve lam dan",
+  "thanh_vua_bi_huy_mien_ngay": 7
+ },
+ "thu_tu_mua": {
+  "vong": [
+   "xuan",
+   "ha",
+   "thu",
+   "dong"
+  ],
+  "mua_1": "xuan",
+  "ten_muc": {
+   "ha": [
+    "Nong",
+    "Nong gat"
+   ],
+   "thu": [
+    "Am uot",
+    null
+   ],
+   "dong": [
+    "Lanh",
+    "Buot"
+   ]
+  }
+ },
+ "mo_vung_giua": {
+  "ghi_chu": "mo o ria: he so 1, mot doi; he so chuyen cong them vao tai nguyen mot dao mang ve, van theo luat Du suc",
+  "ban_kinh_pvp_o": 470,
+  "vung": {
+   "bien_vien": {
+    "mo_ngay": 15,
+    "he_so_chuyen": 1.25,
+    "so_doi_cung_luc": 3
+   },
+   "day_can": {
+    "mo_ngay": 29,
+    "he_so_chuyen": 1.5,
+    "so_doi_cung_luc": 6
+   },
+   "ron_nuoc": {
+    "mo_ngay": 50,
+    "he_so_chuyen": 2.0,
+    "so_doi_cung_luc": 10
+   }
+  },
+  "mat_hang_khi_bi_danh": 0.5
+ },
+ "nghien_cuu_bac_quan_gio": {
+  "2": 1,
+  "3": 1,
+  "4": 1.25,
+  "5": 1.5
+ },
+ "hang_doi_xay_moi_doi": 2,
+ "nhip_cho": {
+  "ghi_chu": "moi thoi gian cho; phut mien phi: con duoi nguong nay thi cham la xong, chi cho xay va nghien cuu",
+  "phut_xong_ngay": 5,
+  "thu_thap_phut_moi_chuyen": [
+   {
+    "den_cap": 5,
+    "phut": 10
+   },
+   {
+    "den_cap": 10,
+    "phut": 20
+   },
+   {
+    "den_cap": 15,
+    "phut": 40
+   },
+   {
+    "den_cap": 20,
+    "phut": 60
+   },
+   {
+    "den_cap": 25,
+    "phut": 90
+   }
+  ],
+  "hanh_quan_o_moi_giay": 3,
+  "trinh_sat_o_moi_giay": 6,
+  "dao_kho_phut": 3,
+  "dao_kho_trat_phut": 10,
+  "chua_thuong_phan_thoi_gian_luyen": 0.1,
+  "linh_om_khoi_gio": 8,
+  "sua_nha_gio": {
+   "co_phong": 0.5,
+   "khong_phong": 2
+  }
+ },
+ "mo_can": {
+  "ghi_chu": "mo can hoac bo do thi bien mat, mo moi cung loai cung cap moc o cho khac trong cung vung; tong so mo moi vung giu on dinh",
+  "mo_thuong": {
+   "tru_luong_chuyen": 3,
+   "moc_lai_gio": [
+    1,
+    3
+   ],
+   "bo_do_bien_mat_gio": 24,
+   "cach_thanh_o": 5,
+   "cap_mo_theo_cap_nha": [
+    5,
+    10,
+    15,
+    20,
+    25
+   ]
+  },
+  "mo_lon": {
+   "tru_luong_chuyen_moi_doi": 4,
+   "moc_lai_gio": {
+    "bien_vien": 4,
+    "day_can": 8,
+    "ron_nuoc": 12
+   },
+   "bao_truoc_phut": {
+    "bien_vien": 30,
+    "day_can": 60,
+    "ron_nuoc": 120
+   }
+  },
+  "hai_qua_80_phan_tram": "bai thuc an moc lai cham gap ba"
+ },
+ "dung_nha": {
+  "ghi_chu": "luc dau chi co nha_chinh cap 1; nha khac phai tu dung, mo khoa theo cap nha chinh va nha can truoc; gia dung cap 1 nhu nhau",
+  "co_san": [
+   "nha_chinh"
+  ],
+  "luong": 50,
+  "go": 150,
+  "diem": 200,
+  "giay": 10,
+  "mo_o_cap_nha_chinh": {
+   "ruong": 1,
+   "xuong_go": 1,
+   "tuong": 1,
+   "trai_bo": 2,
+   "mo_da": 3,
+   "benh_xa": 3,
+   "nha_lien_minh": 4,
+   "hoc_vien": 5,
+   "trai_cung": 6,
+   "kho": 7,
+   "trai_ky": 8,
+   "dai_tuong": 9,
+   "mo_quang": 10
+  },
+  "can_nha_truoc": {
+   "xuong_go": "ruong",
+   "tuong": "xuong_go",
+   "trai_bo": "ruong",
+   "mo_da": "xuong_go",
+   "benh_xa": "trai_bo",
+   "nha_lien_minh": "tuong",
+   "hoc_vien": "benh_xa",
+   "trai_cung": "trai_bo",
+   "kho": "mo_da",
+   "trai_ky": "trai_cung",
+   "dai_tuong": "trai_ky",
+   "mo_quang": "hoc_vien"
+  },
+  "cap_can_lan_dau": {
+   "2": 1,
+   "3": 2,
+   "4": 3,
+   "5": 3,
+   "6": 5,
+   "7": 3,
+   "8": 3,
+   "9": 3,
+   "10": 3
+  },
+  "thanh_bi_huy": "dung lai duoc ngay moi loai nha da tung co, khong phai mo khoa lai"
+ },
+ "qua_tan_thu": {
+  "ghi_chu": "tui_dau nhan luc tao trai; khi_dat_cap nhan ngay khi Leu dat cap do, de len cap ke tiep; thay phan tai nguyen cua ngay 1 trong chuoi tan thu",
+  "tui_dau": {
+   "luong": 3000,
+   "go": 3000,
+   "da": 500,
+   "quang": 200
+  },
+  "khi_dat_cap": {
+   "2": {
+    "luong": 2000,
+    "go": 2000,
+    "da": 0,
+    "quang": 0
+   },
+   "3": {
+    "luong": 2000,
+    "go": 2200,
+    "da": 0,
+    "quang": 0
+   },
+   "4": {
+    "luong": 3200,
+    "go": 3300,
+    "da": 1200,
+    "quang": 0
+   },
+   "5": {
+    "luong": 7500,
+    "go": 7500,
+    "da": 3100,
+    "quang": 0
+   },
+   "6": {
+    "luong": 8700,
+    "go": 8800,
+    "da": 4200,
+    "quang": 0
+   },
+   "7": {
+    "luong": 5800,
+    "go": 5800,
+    "da": 2900,
+    "quang": 0
+   },
+   "8": {
+    "luong": 6500,
+    "go": 6500,
+    "da": 3200,
+    "quang": 0
+   },
+   "9": {
+    "luong": 10500,
+    "go": 10500,
+    "da": 5100,
+    "quang": 0
+   }
+  },
+  "phan_du_cho_buoc_ke": {
+   "2": 1.2,
+   "3": 1.2,
+   "4": 1.2,
+   "5": 1.2,
+   "6": 1.2,
+   "7": 0.5,
+   "8": 0.25,
+   "9": 0.25
+  },
+  "hoan_gia_dung_nha_moi": true,
+  "ngung_tu_cap": 10,
+  "xin_bu": {
+   "truoc_cap": 7,
+   "moi_buoc": 1
+  }
+ }
+}
