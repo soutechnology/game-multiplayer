@@ -38,6 +38,10 @@ Kiểm thử xóa sạch dữ liệu của cơ sở dữ liệu nó dùng, nên 
 | `shared` | Luật chung cho máy chủ và client: gói tin, tính vị trí đội quân, bản đồ mây |
 | `server` | Máy chủ giữ toàn bộ trạng thái: tài khoản, địa hình, tìm đường, thế giới |
 | `client` | Giao diện React và bản đồ PixiJS |
+| `assets` | Bộ hình đã xuất, tạo bằng mã trong `art` |
+| `art` | Mã vẽ bộ hình, xem [hướng dẫn](art/README.md) |
+
+Bản chạy vẫn dùng bộ hình tạm đầu tiên, chép sẵn ở `client/public/assets`. Bộ hình mới trong `assets` đổi tên các loại quân nên chưa nối vào game.
 
 ## Quy tắc phải giữ
 
