@@ -5,7 +5,8 @@ export const EFFECTS = ["trieu", "chem", "hoi_phuc", "nang_cap", "no"] as const;
 export type Effect = (typeof EFFECTS)[number];
 
 export const FRAMES = 12;
-export const FPS = 12;
+/** Đòn đánh phải nhanh và gọn, còn lên cấp, hồi phục và triều dâng thì thong thả. */
+export const FPS: Record<Effect, number> = { chem: 26, no: 20, nang_cap: 13, hoi_phuc: 13, trieu: 13 };
 /** Giảm chuyển động: chỉ hiện một khung rồi mờ đi. */
 const STILL_FRAME = 6;
 const STILL_MS = 700;
@@ -24,14 +25,14 @@ export function loadEffects(): Promise<Record<Effect, Texture[]>> {
 }
 
 /** Khung hình và độ rõ ở một thời điểm, null là đã hết. Hai khung cuối mờ dần như ghi chú của bộ hình. */
-export function frameAt(elapsed: number, still: boolean): { frame: number; alpha: number } | null {
+export function frameAt(elapsed: number, still: boolean, fps: number): { frame: number; alpha: number } | null {
   if (still) return elapsed >= STILL_MS ? null : { frame: STILL_FRAME, alpha: Math.min(1, (2 * (STILL_MS - elapsed)) / STILL_MS) };
-  const at = (Math.max(0, elapsed) * FPS) / 1_000;
+  const at = (Math.max(0, elapsed) * fps) / 1_000;
   if (at >= FRAMES) return null;
   return { frame: Math.floor(at), alpha: Math.min(1, 0.4 + at, (FRAMES - at) / 2) };
 }
 
-interface Playing { sprite: Sprite; frames: Texture[]; start: number; still: boolean }
+interface Playing { sprite: Sprite; frames: Texture[]; start: number; still: boolean; fps: number }
 export interface PlayOptions { /** Bề rộng ô hình. */ size?: number; /** Lật ngang. */ flip?: boolean }
 
 /** Phát hiệu ứng một lần trong một lớp PixiJS rồi tự hủy. Hình gốc nằm trong bộ nhớ đệm nên không bị hủy theo. */
@@ -54,13 +55,13 @@ export class EffectPlayer {
     const scale = size / frames[0]!.width;
     sprite.scale.set(flip ? -scale : scale, scale);
     this.layer.addChild(sprite);
-    this.playing.add({ sprite, frames, start: performance.now(), still: reducedMotion() });
+    this.playing.add({ sprite, frames, start: performance.now(), still: reducedMotion(), fps: FPS[name] });
     return true;
   }
 
   update(now = performance.now()): void {
     for (const item of this.playing) {
-      const at = frameAt(now - item.start, item.still);
+      const at = frameAt(now - item.start, item.still, item.fps);
       if (!at) {
         this.remove(item);
         continue;

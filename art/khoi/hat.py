@@ -1,11 +1,10 @@
-"""Hạt hiệu ứng: lửa 20 khung, khói, bụi, tia, quầng sáng, lá, giọt nước, vệt chém. python hat.py <thư mục ra> <thư mục hình của lua_that.py>. Ra hat@2x và no@2x."""
+"""Hạt hiệu ứng: lửa 20 khung, khói, bụi, tia, quầng sáng, lá, giọt nước, vệt chém. python hat.py <thư mục ra> <thư mục hình của lua_that.py>. Ra hat@2x. Hiệu ứng phát một lần nằm ở don.py."""
 import sys, json
 import numpy as np
 from PIL import Image
 from scipy.ndimage import gaussian_filter
 def luoi_(w, h): y, x = np.mgrid[:h, :w]; return (x + .5) / w * 2 - 1, (y + .5) / h * 2 - 1
 def that(d, ten, i): return Image.open(f'{d}/{ten}_{i:02d}.png').convert('RGBA')  # hình dựng bằng lua_that.py
-def tan_mep(im): v = np.asarray(im).astype(float).copy(); h, w = v.shape[:2]; x, y = luoi_(w, h); v[..., 3] *= np.clip((1 - np.hypot(x, y)) * 4, 0, 1); return Image.fromarray(v.astype('u1'))  # mờ dần ra mép ô
 def nhieu_lap(w, h, co, seed): v = gaussian_filter(np.random.RandomState(seed).normal(size=(h, w)), co, mode='wrap'); return v / v.std()
 def anh(rgb, a): return Image.fromarray((np.dstack([np.broadcast_to(rgb, (*a.shape, 3)), a]).clip(0, 1) * 255 + .5).astype('u1'), 'RGBA')
 def bac(v, moc): x = [m[0] for m in moc]; return np.stack([np.interp(v, x, [m[1][i] for m in moc]) for i in range(3)], -1)
@@ -21,8 +20,6 @@ def main(ra, d):
     a2 = (np.arctan2(y, x) + np.pi * .5) / np.pi; k = np.clip(1 - np.abs(a2 - .5) * 2, 0, 1); ngoai, trong = .92, .92 - .42 * k; H['chem'] = g(np.clip((r - trong) / .10, 0, 1) * np.clip((ngoai - r) / .035, 0, 1) * k ** .5 * np.clip(.35 + 1.1 * (r - trong) / (ngoai - trong + 1e-3), 0, 1))
     for i, (c1, c2) in enumerate((((.45, .68, .28), (.70, .84, .38)), ((.85, .55, .20), (.95, .75, .35)), ((.95, .60, .70), (1, .84, .88)))): x, y = luoi_(40, 24); w = .8 * np.sqrt(np.clip(1 - x * x, 0, 1)) * (1 - .3 * x); k = np.clip((w - np.abs(y)) * 8, 0, 1); H[f'la_{i}'] = (anh(np.where((y < 0)[..., None], np.array(c2), np.array(c1)) * (1 - .3 * (np.abs(y) < .09))[..., None], k), (.5, .5))
     x, y = luoi_(24, 40); H['giot'] = g(np.clip((.72 - np.hypot(x * (1.15 + .9 * np.clip(-y, 0, 1)), np.where(y > 0, y * 1.25, y * .78))) * 7, 0, 1) * .9, (.78, .95, 1))
-    A = Image.new('RGBA', (648, 486)); [A.paste(tan_mep(that(d, 'no', i)), (i % 4 * 162 + 1, i // 4 * 162 + 1)) for i in range(12)]; A.save(f'{ra}/no@2x.webp', quality=88, method=6)
-    json.dump({'frames': {f'no_{i:02d}': {'frame': {'x': i % 4 * 162 + 1, 'y': i // 4 * 162 + 1, 'w': 160, 'h': 160}, 'sourceSize': {'w': 160, 'h': 160}, 'spriteSourceSize': {'x': 0, 'y': 0, 'w': 160, 'h': 160}} for i in range(12)}, 'animations': {'no': [f'no_{i:02d}' for i in range(12)]}, 'meta': {'image': 'no@2x.webp', 'scale': '2', 'size': {'w': 648, 'h': 486}}}, open(f'{ra}/no@2x.json', 'w'), separators=(',', ':'))
     W = 1024; X = Y = cao = 0; vt = {}
     for k, (im, _) in sorted(H.items(), key=lambda q: -q[1][0].height):
         if X + im.width + 4 > W: X, Y, cao = 0, Y + cao, 0

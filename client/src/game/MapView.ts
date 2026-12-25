@@ -263,8 +263,8 @@ export class MapView {
     for (let i = 0; i < 4; i++) this.motes?.emit("bui", px + (Math.random() - 0.5) * 70 * boost, py + 10 * boost, 70 * boost, at, 0x9c8a72);
     for (let i = 0; i < 16; i++) this.motes?.emit("tan", hit, py - 22 * boost, 90 * boost, at, i % 3 ? 0xffa53a : 0xfff0b0);
     audio.play("chem");
-    this.effects?.play("no", hit, py, { size: 130 * boost });
-    this.effects?.play("chem", px + (left ? -1 : 1) * FIGHT_GAP * boost, py - 20 * boost, { size: 170 * boost, flip: left });
+    this.effects?.play("no", hit, py, { size: 150 * boost });
+    this.effects?.play("chem", px + (left ? 1 : -1) * FIGHT_GAP * 0.5 * boost, py - 34 * boost, { size: 150 * boost, flip: left });
   }
 
   focus(x: number, y: number): void {
