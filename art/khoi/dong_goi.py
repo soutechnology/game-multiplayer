@@ -23,11 +23,11 @@ def goi(vao, ra, ma, phong=1., toi_da=2048):
         if not hinh: continue
         khung = {t: i.getchannel('A').point(lambda v: 255 * (v > 3)).getbbox() or (0, 0, 1, 1) for t, i in hinh.items()}; cd = {t: (b[2] - b[0], b[3] - b[1]) for t, b in khung.items()}
         W = be_rong(cd, toi_da); vt, H = xep(cd, W)
-        if H > toi_da: raise SystemExit(f'{ma}{hau}: tấm quá {toi_da}px')
+        if H > toi_da: return goi(vao, ra, ma, phong * .97, toi_da)  # tấm quá cỡ: thu điểm ảnh lại, ghi tỉ lệ vào meta.scale nên cỡ trong game không đổi
         A = Image.new('RGBA', (W, H)); f = {}
         for t, i in hinh.items():
             (x, y), b, (w, h) = vt[t], khung[t], cd[t]; A.paste(i.crop(b), (x, y)); f[t + hau] = {'frame': {'x': x, 'y': y, 'w': w, 'h': h}, 'rotated': False, 'trimmed': True, 'spriteSourceSize': {'x': b[0], 'y': b[1], 'w': w, 'h': h}, 'sourceSize': {'w': o, 'h': o}, 'anchor': {'x': .5, 'y': round(neo(L), 4)}}
         n = f'{ma}{hau}@2x'; A.save(f'{ra}/{n}.webp', quality=90, alpha_quality=95, method=5); an = {f'{ma}_{d}_{h}{hau}': [f'{ma}_{d}_{h}_{i:02d}{hau}' for i in range(c)] for d, c in dong_tac(L).items() for h in HUONG}
-        json.dump({'frames': f, 'animations': an, 'meta': {'app': 'trieu-rut', 'image': n + '.webp', 'format': 'RGBA8888', 'size': {'w': W, 'h': H}, 'scale': '2'}}, open(f'{ra}/{n}.json', 'w'), separators=(',', ':')); print(n, W, H)
+        json.dump({'frames': f, 'animations': an, 'meta': {'app': 'trieu-rut', 'image': n + '.webp', 'format': 'RGBA8888', 'size': {'w': W, 'h': H}, 'scale': f'{2 * o / L.o:g}'}}, open(f'{ra}/{n}.json', 'w'), separators=(',', ':')); print(n, W, H, f'{o / L.o:.2f}')
 if __name__ == '__main__':
     for m in sys.argv[3:]: goi(sys.argv[1], sys.argv[2], m)

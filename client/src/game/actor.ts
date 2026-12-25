@@ -11,6 +11,9 @@ export const FACTION_COLOR: Record<Faction, number> = {
 const SQUAD: readonly (readonly [number, number])[] = [[12, 17], [-4, 0], [-24, 17], [30, 0], [-38, 0], [14, -17], [-20, -17]];
 /** Thuyền to nên mỗi đoàn chỉ vẽ ba chiếc, đứng thưa. */
 const FLEET: readonly (readonly [number, number])[] = [[8, 20], [-46, -8], [50, -14]];
+/** Quân cưỡi thú và quân kéo luỹ chiếm nhiều chỗ, nên bốn hình là đủ một đội. */
+const HERD: readonly (readonly [number, number])[] = [[-20, 18], [26, 4], [-34, -10], [10, -20]];
+const WIDE: ReadonlySet<string> = new Set(["cuoi_mai", "cuoi_gio", "lua_bay", "keo_luy"]);
 const ALONE: readonly (readonly [number, number])[] = [[0, 0]];
 
 /** Hướng nhìn trên màn hình: 8 hướng, đánh số theo chiều kim đồng hồ từ hướng phải. */
@@ -68,7 +71,7 @@ export class Actor extends Container {
   private readonly bar = new Graphics();
   private readonly text: Text;
   private readonly loss: Text;
-  private direction = FACE_LEFT + 1;
+  private direction = FACE_LEFT - 1;
   private action: Action = "dung";
   private model: Model | null = null;
   private strength = 1;
@@ -86,7 +89,7 @@ export class Actor extends Container {
     this.ring.ellipse(0, 2, reach, reach * 0.55).fill({ color, alpha: 0.18 }).stroke({ color: look.own ? 0xffffff : color, width: 2.5, alpha: 0.95 });
     this.ring.visible = false;
     this.addChild(this.ring);
-    const men = (look.squad ? (isShip(look.code as Troop) ? FLEET : SQUAD) : ALONE).map(([x, y]): Member => {
+    const men = (look.squad ? (isShip(look.code as Troop) ? FLEET : WIDE.has(look.code) ? HERD : SQUAD) : ALONE).map(([x, y]): Member => {
       const root = new Container();
       const body = new Sprite(this.flat);
       const tint = new Sprite();
@@ -170,7 +173,7 @@ export class Actor extends Container {
     const [side, flip] = FRAME_DIRECTIONS[this.direction]!;
     const flinch = Math.max(0, 1 - sinceHit / 0.35);
     const { code } = this.look;
-    this.chief.position.set(0, (this.bar.visible ? -112 : -92) + Math.sin(seconds * 2.2) * 2);
+    this.chief.position.set(0, this.top - (this.bar.visible ? 40 : 30) + Math.sin(seconds * 2.2) * 2);
     this.members.forEach((m, i) => {
       const up = this.strength * this.members.length > i;
       // Chỉ người vừa đứng trong trận mới ngã. Mở game giữa chừng thì người đã gục không ngã lại.
@@ -226,7 +229,7 @@ export class Actor extends Container {
   /** Đang bước đi, để bản đồ thả bụi dưới chân. */
   get marching(): boolean { return this.action === "di"; }
 
-  private get top(): number { return this.look.squad ? -64 : -52; }
+  private get top(): number { return !this.look.squad ? -52 : WIDE.has(this.look.code) ? -88 : -76; }
 
   private drawBar(share: number): void {
     const width = 76;
