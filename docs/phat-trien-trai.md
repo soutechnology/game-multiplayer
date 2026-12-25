@@ -2,7 +2,7 @@
 
 [Về mục lục](README.md)
 
-✅ **Đã chốt hướng ngày 25/12/2026.** 📝 Game chưa sửa theo, vẫn chạy 25 cấp nhà chính. Mọi con số là **[Đoán]**, đã qua mô phỏng nhưng chưa qua chơi thử.
+✅ **Đã có trong game** từ bản 0.18.0, trừ những chỗ ghi 📝. Mọi con số là **[Đoán]**, đã qua mô phỏng nhưng chưa qua chơi thử. Luật nằm ở `shared/src/craft.ts`.
 
 ## Tóm tắt
 
@@ -18,15 +18,19 @@ Bốn điều vẫn giữ: không bán sức mạnh, người chơi 1 giờ mỗ
 
 | Nghề | Việc cho điểm | Mỗi cấp nghề được thêm | Ở cấp 20 |
 | --- | --- | --- | --- |
-| Hái lượm | Một vòng thu thập 15 điểm, dọn bãi sản xuất 5 điểm mỗi bãi mỗi ngày | Mang về thêm 1,5% | +30% |
-| Săn đánh | Thắng một bầy thú 4 điểm, thắng người chơi ở vùng tranh chấp 15 điểm, giữ cờ 10 điểm mỗi ngày | Sức đánh thêm 0,5% | +10% |
-| Chế tác | Luyện một mẻ lính 10 điểm, dựng hoặc nới một nhà 20 điểm, xong một bài học 20 điểm | Xây, luyện, học nhanh hơn 1,5% | +30% |
-| Dò đường | Một lượt trinh sát mở được mây 10 điểm, một lượt đào 5 điểm, tìm ra địa danh mới 20 điểm | Quân đi nhanh hơn 1% | +20% |
-| Quây quần | Giúp một đồng minh 2 điểm, tối đa 10 lần một ngày; một lượt trùm liên minh 10 điểm; một chuyến đổi hàng 10 điểm | Chỗ ở cho dân và lính thêm 1% | +20% |
+| Hái lượm | Một vòng thu thập 15 điểm; dọn bãi sản xuất 5 điểm mỗi bãi mỗi ngày | Mang về thêm 1,5% | +30% |
+| Săn đánh | Thắng một bầy thú 4 điểm; thắng một người chơi ở vùng tranh chấp 15 điểm; giữ cờ 10 điểm mỗi ngày | Sức đánh thêm 0,5% | +10% |
+| Chế tác | Luyện xong một mẻ lính 10 điểm; dựng hoặc nới xong một nhà 20 điểm; học xong một bài 20 điểm | Xây, luyện, học nhanh hơn 1,5% | +30% |
+| Dò đường | Một lượt trinh sát mở được mây 10 điểm; lần đầu tới một vùng đất 20 điểm | Quân đi nhanh hơn 1% | +20% |
+| Quây quần | Giúp một việc của đồng minh 2 điểm, tối đa 10 việc một ngày; nhận một chuyến đổi hàng 10 điểm | Chỗ ở cho dân và lính thêm 1% | +20% |
 
+- **Một vòng thu thập** là mọi đạo quân cùng đi một lượt. Trại có ba đạo mà chỉ gửi một đạo thì được một phần ba số điểm.
+- **Dọn bãi:** mỗi ngày bấm một nút là dọn hết các bãi sản xuất đang có.
+- **Giúp đồng minh:** mỗi lần giúp bớt 1% thời gian của việc đó, ít nhất 30 giây. Một việc nhận tối đa 10 lần giúp.
+- 📝 Đào kho và trùm liên minh sẽ cho điểm khi hai phần đó có trong game: đào kho 5 điểm cho Dò đường, trùm 10 điểm cho Quây quần.
 - Mỗi nghề có 20 cấp.
 - **Đủ sức:** mỗi ngày, 100 điểm đầu của một nghề tính đủ, 100 điểm tiếp theo tính một nửa, sau đó không tính nữa. Làm mới lúc 5 giờ sáng.
-- **Không ăn gian được:** đánh nhau với bạn để lấy điểm thì mỗi đối thủ chỉ tính một lần một ngày. Đổi hàng với cùng một người cũng vậy. Luyện lính rồi hủy thì trừ lại điểm.
+- **Không ăn gian được:** mỗi đối thủ hay mỗi người đổi hàng chỉ tính một lần một ngày. Mẻ lính dưới nửa mẻ lớn nhất, hoặc đạo thu thập dưới một phần tư sức chứa, thì điểm giảm theo. Một lượt trinh sát phải mở ít nhất 5 khối mây.
 - **Không mất điểm:** điểm dư để dành cho cấp sau.
 
 ## Bậc Trại
@@ -61,26 +65,33 @@ Từ Bậc Trại 61 thì không thêm quân nữa, chỉ được phần thêm 
 | Bậc Trại | Nét 1 | Nét 2 | Nét 3 |
 | --- | --- | --- | --- |
 | 5 | Bếp lửa lớn: chỗ ở +5% | Hố sâu: phần kho được giữ +10% | Tay khéo: nới nhà rẻ hơn 10% |
-| 15 | Chân nhanh: quân đi nhanh hơn 5% | Mắt cú: nhìn xa hơn 15% | Trại trong sương: địch trinh sát chỉ thấy số quân ước chừng |
+| 15 | Chân nhanh: quân đi nhanh hơn 5% | Mắt cú: nhìn xa hơn 15% | Trại trong sương: báo động của địch chỉ thấy số quân ước chừng |
 | 25 | Lưng dẻo: mỗi chuyến +5% | Bạn của thú: sức bền hồi nhanh hơn 15% | Tay thầy lá: chữa lính rẻ hơn 20% |
 | 35 | Rào gai: rào bền hơn 10% | Đánh úp: nhịp đầu mạnh hơn 3% | Quen đường về: quân về trại nhanh hơn 20% |
-| 45 | Chợ nhỏ: phí đổi hàng còn 3% | Bãi rộng: mỗi mẻ luyện +10% | Người gác đêm: báo động sớm hơn 5 phút |
+| 45 | Chợ nhỏ: hàng đổi về chỉ hao 3% | Bãi rộng: mỗi mẻ luyện +10% | Người gác đêm: báo động cho biết địch mang những loại quân nào |
 | 55 | Sao dẫn lối: đi nhanh hơn 5% ở vùng tranh chấp | Kho hai tầng: phần kho được giữ +10% | Lời thề: quân vỡ trận muộn hơn 2% |
 
 ## Nhà trong trại
 
 - Dựng nhà nào trước cũng được. Riêng Hố Đá Lửa cần Bậc Trại 18 vì trước đó chưa dùng tới.
-- Mỗi nhà có ba cỡ: nhỏ, vừa, lớn. Nhà nhỏ làm được 50%, nhà vừa 75%, nhà lớn 100% công suất theo Bậc Trại.
+- Mỗi nhà có ba cỡ: nhỏ, vừa, lớn. Nhà nhỏ làm được 50%, nhà vừa 75%, nhà lớn 100% công suất theo Bậc Trại. Lều Thủ Lĩnh, Lửa Hội và Đá Khắc Tên chỉ có một cỡ.
 - **Cỡ vừa** mở khi nghề liên quan tới cấp 3, hoặc trại tới Bậc Trại 15. **Cỡ lớn** mở khi nghề đó tới cấp 7, hoặc trại tới Bậc Trại 36. Có hai đường nên không ai bị kẹt.
+- Vòng Kể Chuyện cỡ nhỏ thì học lâu gấp đôi, cỡ vừa lâu gấp 1,33 lần cỡ lớn.
 - Hàng Rào Cọc không còn là điều kiện để trại lớn lên.
+
+Giá nới bằng giá dưới đây nhân hệ số của từng nhà ở [Cày cuốc](cay-cuoc.md#hệ-số-công-trình-khác):
+
+| Nới lên | Thức ăn | Gỗ | Đá | Thời gian |
+| --- | --- | --- | --- | --- |
+| Cỡ vừa | 9.100 | 9.100 | 4.600 | 20 phút |
+| Cỡ lớn | 140.000 | 140.000 | 68.000 | 3 giờ |
 
 | Nghề | Nhà liên quan |
 | --- | --- |
 | Hái lượm | Bãi Hái Lượm, Bãi Đốn Gỗ, Bãi Đá, Hố Đá Lửa, Hố Trữ |
 | Săn đánh | Bãi Tập Giáo, Bãi Tập Ném, Bãi Thuần Thú, Hàng Rào Cọc |
 | Chế tác | Vòng Kể Chuyện |
-| Dò đường | Đá Khắc Tên |
-| Quây quần | Lều Lá Thuốc, Lửa Hội |
+| Quây quần | Lều Lá Thuốc |
 
 ## Lính
 
@@ -91,13 +102,15 @@ Từ Bậc Trại 61 thì không thêm quân nữa, chỉ được phần thêm 
 | 4 | Bậc Trại 36, và Săn đánh hoặc Chế tác cấp 7 |
 | 5 | Bậc Trại 51, và Săn đánh hoặc Chế tác cấp 10 |
 
-Vẫn phải học ở Vòng Kể Chuyện như cũ. Người không thích đánh nhau đi đường Chế tác: vũ khí tốt do tay nghề, không do số trận. Mười bậc nghiên cứu đời sống bỏ đi, vì phần thêm của nghề Hái lượm đã thay.
+Mỗi bãi tập có ba hoặc bốn loại quân, mở lần lượt ở Bậc Trại 0, 6, 14 và 22. Quân vùng và thuyền cần Bậc Trại 14.
+
+Muốn lên bậc lính thì vẫn phải học ở Vòng Kể Chuyện như cũ. Người không thích đánh nhau đi đường Chế tác: vũ khí tốt do tay nghề, không do số trận. Mười bậc nghiên cứu đời sống bỏ đi, vì phần thêm của nghề Hái lượm đã thay.
 
 ## Ba cách chơi khác nhau
 
 - **Người hái lượm:** cho quân đi lấy đồ ba vòng, dọn bãi, đổi hàng với phe bên, giúp đồng minh. Không đánh trận nào mà trại vẫn đủ lính để giữ cờ khi liên minh gọi.
 - **Thợ săn:** dồn sức bền đánh thú, tối ra vùng tranh chấp. Nghề Săn đánh lên rất nhanh lúc đầu rồi chạm cấp 20, muốn trại lớn tiếp thì phải làm thêm nghề khác.
-- **Người dò đường:** mở mây, tìm địa danh, đào kho. Quân đi nhanh nhất vùng nên hay được giao việc cứu viện.
+- **Người dò đường:** mở mây, đi tới vùng đất mới. Quân đi nhanh nhất vùng nên hay được giao việc cứu viện.
 
 ## Kết quả mô phỏng
 
@@ -123,20 +136,20 @@ Người 1 giờ mỗi ngày vào muộn:
 
 Mô phỏng chưa tính thiên tai, Ấp, nét riêng, chi phí nới nhà và phần thêm của bốn nghề ngoài Hái lượm. Chi phí nới nhà nhỏ so với giá lên Bậc Trại. Chạy lại bằng `python3 docs/so-lieu/sim_nghe.py`, số nằm ở [nghe.json](so-lieu/nghe.json).
 
-## Tân thủ viết lại
+## Tân thủ
 
-Bốn chương vẫn giữ cách dẫn “gặp vấn đề, thử, giải quyết”, đổi mục tiêu nâng lều thành việc thật.
+Bốn chương vẫn dẫn theo cách “gặp vấn đề, thử, giải quyết”, nhưng mục tiêu là việc thật thay cho nâng lều. Danh sách 36 nhiệm vụ nằm ở [Tân thủ](tan-thu.md#đang-chạy-trong-game-4-chương).
 
-| Chương | Người chơi làm | Xong thì có |
-| --- | --- | --- |
-| 1. Dựng trại | Dựng Bãi Hái Lượm, Bãi Đốn Gỗ, Bãi Tập Giáo; luyện 20 lính; thắng một bầy thú; đưa một chuyến về. **Lên Bậc Trại đầu tiên** | Bậc Trại 2, hiểu “làm gì giỏi nấy” |
-| 2. Mỗi người một tay | Thử đủ năm nghề mỗi nghề một việc; mở mây; chữa lính; vào liên minh hoặc giúp một người. **Chọn nét riêng đầu tiên** | Bậc Trại 6, đạo quân thứ hai |
-| 3. Quân mạnh hơn | Dựng Vòng Kể Chuyện, học Ghè đá, luyện lính bậc 2, thắng bầy cấp 5 | Bậc Trại 10, lính bậc 2 |
-| 4. Chọn lối của mình | Đưa một nghề tự chọn lên cấp 5, nới một nhà lên cỡ vừa, chiêu mộ tướng | Bậc Trại 16, đạo quân thứ ba, nét riêng thứ hai |
+| Chương | Xong thì có |
+| --- | --- |
+| 1. Dựng trại | Bậc Trại 2, hiểu “làm gì giỏi nấy” |
+| 2. Mỗi người một tay | Bậc Trại 6, đạo quân thứ hai, nét riêng đầu tiên |
+| 3. Quân mạnh hơn | Bậc Trại 10, lính bậc 2 |
+| 4. Chọn lối của mình | Bậc Trại 16, đạo quân thứ ba, nét riêng thứ hai, một nghề cấp 5 |
 
 ## Đổi từ cấp nhà sang Bậc Trại
 
-Mọi chỗ đang đòi cấp Lều Thủ Lĩnh đổi theo bảng này. Trại đang có cũng đổi như vậy, không ai yếu đi.
+Mọi chỗ trước đây đòi cấp Lều Thủ Lĩnh đã đổi theo bảng này. Trại cũ cũng đổi như vậy, và mỗi nhà nhận cỡ nhỏ nhất không thua cấp cũ. Thử trên 300 trại thì sản lượng, chỗ ở, sức chứa và phòng thủ đều bằng hoặc hơn trước. Riêng con số lực chiến giảm ở khoảng 114 trại, vì không còn cộng điểm cho nghiên cứu đời sống.
 
 | Cấp nhà cũ | 2 | 3 | 5 | 8 | 10 | 13 | 15 | 18 | 20 | 22 | 25 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -145,8 +158,8 @@ Mọi chỗ đang đòi cấp Lều Thủ Lĩnh đổi theo bảng này. Trại 
 | Chỗ dùng | Trước | Sau |
 | --- | --- | --- |
 | Nói ở kênh thế giới | Cấp 2 | Bậc Trại 2 |
-| Lập liên minh | Cấp 3 | Bậc Trại 4 |
-| Đóng thuyền | Cấp 8 | Bậc Trại 14 |
+| Lập liên minh, đổi hàng | Cấp 3 | Bậc Trại 4 |
+| Đóng thuyền, học quân vùng | Cấp 8 | Bậc Trại 14 |
 | Gửi viện trợ | Cấp 10, quản trị chỉnh được | Bậc Trại 18, quản trị chỉnh được |
 | Tuyên chiến | Không đánh trại thấp hơn quá 5 cấp | Không đánh trại thấp hơn quá 12 bậc |
 | Cấp tướng tối đa | Gấp đôi cấp nhà | Bằng Bậc Trại, không quá 50 |
@@ -156,15 +169,11 @@ Mọi chỗ đang đòi cấp Lều Thủ Lĩnh đổi theo bảng này. Trại 
 
 Bậc của trại cũ chia đều thành cấp của năm nghề, và người chơi được chia lại một lần.
 
-**Sang mùa mới:** giữ hết nghề, Bậc Trại và nét riêng. Cải tổ nhà theo khí hậu vẫn như ở [Các mùa sau](cac-mua-sau.md), tính trên cỡ nhà.
+📝 **Sang mùa mới:** giữ hết nghề, Bậc Trại và nét riêng. Cải tổ nhà theo khí hậu vẫn như ở [Các mùa sau](cac-mua-sau.md), tính trên cỡ nhà.
 
-## Việc phải làm trong game
+## Quản trị viên chỉnh được
 
-1. Luật chung: điểm nghề, lên Bậc Trại, ba cỡ nhà, nét riêng, kèm kiểm thử.
-2. Cơ sở dữ liệu: thêm nghề và Bậc Trại, đổi trại đang có.
-3. Máy chủ: cộng điểm ở từng việc, thay mọi điều kiện cấp nhà.
-4. Giao diện: màn hình nghề, nút Lên Bậc Trại, chọn nét, sửa màn hình trại. Tân thủ mới.
-5. Trang quản trị: chỉnh điểm từng việc, mức tối đa mỗi ngày, giá Bậc Trại.
+Ở mục Máy chủ của [trang quản trị](quan-tri.md#nghề-và-bậc-trại): điểm của từng việc, số điểm tính đủ mỗi ngày, và giá Bậc Trại.
 
 ## Hai hướng đã cân nhắc
 

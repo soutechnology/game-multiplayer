@@ -8,14 +8,15 @@ Ký hiệu: ✅ đã có trong game · 🟡 có một phần · 📝 mới là k
 
 ## ✅ Lập và quản lý liên minh
 
-- Cần Lều Thủ Lĩnh cấp 3, tốn 2.000 thức ăn và 2.000 gỗ. Chọn tên, ký hiệu 2 đến 4 chữ và một trong 8 màu.
+- Cần Bậc Trại 4, tốn 2.000 thức ăn và 2.000 gỗ. Chọn tên, ký hiệu 2 đến 4 chữ và một trong 8 màu.
 - Chỉ nhận người cùng phe, tối đa 80 người. Chủ liên minh chọn cho vào tự do hoặc phải duyệt.
 - Có ba chức: Chủ liên minh, Phó và Thành viên. Chủ muốn rời đi thì phải giao quyền trước.
 
 ## ✅ Kho chung và viện trợ
 
 - Mỗi người góp vào kho chung tối đa 3 chuyến tài nguyên một ngày. Kho dùng để nghiên cứu và cắm cờ.
-- Mỗi người nhận viện trợ tối đa 1 chuyến một ngày, hao 5%. Lều Thủ Lĩnh từ cấp 10 mới gửi được, để chặn nick phụ. Quản trị viên đổi được cả ba số trong [trang quản trị](quan-tri.md), mục Máy chủ. Hàng tới sau một lúc tùy quãng đường, nhanh gấp đôi quân thường.
+- Mỗi người nhận viện trợ tối đa 1 chuyến một ngày, hao 5%. Từ Bậc Trại 18 mới gửi được, để chặn nick phụ. Quản trị viên đổi được cả ba số trong [trang quản trị](quan-tri.md), mục Máy chủ. Hàng tới sau một lúc tùy quãng đường, nhanh gấp đôi quân thường.
+- **Giúp đồng minh:** bấm một nút là giúp mọi việc đang chạy của cả liên minh. Mỗi lần giúp bớt 1% thời gian, ít nhất 30 giây, một việc nhận tối đa 10 lần. Người giúp được điểm nghề Quây quần.
 
 ## ✅ Cột cờ và lãnh thổ
 
@@ -71,7 +72,7 @@ Khi có quân kéo tới đánh cờ hoặc đánh đạo quân của thành vi�
 | Luật | Con số |
 | --- | --- |
 | Kênh | Thế giới, liên minh, nhóm riêng |
-| Nói ở kênh thế giới | Cần Lều Thủ Lĩnh cấp 2 |
+| Nói ở kênh thế giới | Cần Bậc Trại 2 |
 | Độ dài một câu | 200 ký tự |
 | Tốc độ gửi | Tối đa 12 câu mỗi phút |
 | Nhóm riêng | Mỗi người tối đa 10 nhóm, mỗi nhóm 50 người |
