@@ -71,6 +71,10 @@ for m in do_thach_kien kieu_thanh_moc le_hai_trieu ma_phi_van sa_nhuoc_lan lam_t
 python ghep_tuong.py ../../assets/tuong_khoi ../../assets/tuong_khoi/chan_dung   # đặt lên nền màu phe, 512px
 ```
 
+## Thay hình bằng hình vẽ ở nơi khác
+
+Xem [quy cách hình](../docs/quy-cach-hinh.md). `art/thay_hinh.py` kiểm tra hình trong `hinh_moi/` rồi ghi vào `assets/`, không phải sửa mã.
+
 ## Đợt làm đẹp sau (chưa làm)
 
 Người dùng đã chốt, chờ sau khi chơi thử gameplay:
