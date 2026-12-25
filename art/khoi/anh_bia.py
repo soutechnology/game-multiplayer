@@ -11,7 +11,7 @@ from scipy.ndimage import gaussian_filter
 from xuat_vat import len_mau
 HAT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../assets/hieu_ung/hat@2x')
 def dat_lien(x, y):  # cao độ: đất cao bên trái, thoải dần xuống biển bên phải và phía sau
-    q = np.c_[x, y, 0 * x]; b = -.62 * (x - 2.2) - .16 * (y - 2) + .55 * nhieu(q, .35, 4) + .18 * nhieu(q, 1.1, 5); return np.where(b > 0, .16 * b ** .8, .10 * b).clip(-.6, 1.4) - .04
+    q = np.c_[x, y, 0 * x]; b = -.62 * (x - 2.2) - .16 * (y - 2) + .55 * nhieu(q, .35, 4) + .18 * nhieu(q, 1.1, 5); return np.where(b > 0, .16 * np.maximum(b, 0) ** .8, .10 * b).clip(-.6, 1.4) - .04
 def nen_canh():
     n = 420; X, Y = np.meshgrid(np.linspace(-16, 14, n), np.linspace(-9, 26, n), indexing='ij'); x, y = X.ravel(), Y.ravel(); h = dat_lien(x, y); q = np.c_[x, y, 0 * x]; v = nhieu(q, 2.2, 7)[:, None]; v2 = nhieu(q, 9, 8)[:, None]
     co_, cat, uot = hx('#8fb052') * (1 + .16 * v + .10 * v2), hx('#e6c88f') * (1 + .07 * v + .06 * v2), hx('#b08d62') * (1 + .08 * v); t = (h[:, None] + .05 * v); k1 = np.clip((t - .30) * 7, 0, 1); k2 = np.clip((t - .05) * 14, 0, 1); C = (uot * (1 - k2) + cat * k2) * (1 - k1) + co_ * k1; r = np.hypot(x + 1.2, (y - 1.2))[:, None]; m = np.clip(1.25 - r / 3.4 + .10 * v, 0, 1); C = C * (1 - m) + hx('#c39f6c') * (1 + .12 * v2) * m

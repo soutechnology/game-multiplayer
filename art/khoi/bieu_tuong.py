@@ -167,6 +167,6 @@ def main(ra, ds):
     os.makedirs(ra, exist_ok=True)
     for k in ds or B:
         try:
-            f, khung, tam, cao, xoay = B[k]; canh.moi(320, 320, int(os.environ.get('MAU', 32))); do_vat.CO_LUA[0] = True; g = canh.khop('goc'); f(g); g.rotation_euler = (0, 0, rad(xoay)); canh.den((-1, -1.1, 1.7), 3.9, (1, .92, .78), 14); canh.den((1.2, .8, .9), 3.0, (.55, .85, 1), 10).data.use_shadow = False; canh.may(cao, (0, 0, tam), khung); canh.xuat(f'{ra}/{k}.png'); len_mau(Image.open(f'{ra}/{k}.png')).save(f'{ra}/{k}.png')
+            f, khung, tam, cao, xoay = B[k]; canh.moi(320, 320, int(os.environ.get('MAU', 32))); do_vat.CO_LUA[0] = True; g = canh.khop('goc'); f(g); g.rotation_euler = (0, 0, rad(xoay)); canh.den((-1, -1.1, 1.7), 3.9, (1, .92, .78), 14); canh.den((1.2, .8, .9), 3.0, (.55, .85, 1), 10).data.use_shadow = False; canh.may(cao, (0, 0, tam), khung * {'hanh_quan': 1.22, 'do_tham': 1.14, 'hoi_quan': 1.08}.get(k, 1)); canh.xuat(f'{ra}/{k}.png'); len_mau(Image.open(f'{ra}/{k}.png')).save(f'{ra}/{k}.png')
         except Exception: import traceback; print('LOI', k); traceback.print_exc()
 if __name__ == '__main__': main(sys.argv[1], sys.argv[2:])

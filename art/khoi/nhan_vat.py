@@ -4,7 +4,7 @@ from hinh_khoi import *
 from canh import luoi, soi, khop
 R = np.random.RandomState
 PHEMAU = 'phe'  # chỗ này để mã game nhuộm màu phe
-DA, DATHU, DATHU2, GO, XUONG, VO, DAY, LONG = '#c98a62', '#b07a4c', '#7c4f35', '#7a4b35', '#eadbbd', '#ecd3b8', '#d9bd8c', '#e2cda6'
+DA, DATHU, DATHU2, GO, XUONG, VO, DAY, LONG = '#dc9a6c', '#b07a4c', '#7c4f35', '#7a4b35', '#eadbbd', '#ecd3b8', '#d9bd8c', '#e2cda6'
 def mau_phe(): return hx(PHEMAU)
 def tua(tam, rx, ry, n, dai, r, seed=0, xoe=.5, day=.35):
     """Vòng lông thú quanh cổ, cổ tay, ống chân."""
@@ -40,21 +40,23 @@ def mu_vo(cha, step, seed=0):
     # Vành miệng vỏ quấn da thú
     soi([(np.array([[.20 * math.sin(a), -.115 + .02 * math.cos(a), .02 + .175 * math.cos(a)] for a in np.linspace(-2.1, 2.1, 24)]), [.022] * 24)], '#e9cfa8', 'xuong', cha)
 def dau_nguoi(cha, step, mat='#ffd27a'):
-    d = gop([.05, .03, .03, .03, .02, .02], cau([0, .01, .0], [.165, .175, .19], DA), cau([0, -.085, -.085], [.105, .09, .075], DA), cau([-.075, -.115, -.035], [.055, .045, .04], DA), cau([.075, -.115, -.035], [.055, .045, .04], DA), ong([0, -.155, .035], [0, -.2, -.03], .018, .03, '#b9744f'), ong([-.112, -.142, .068], [-.022, -.18, .046], .021, .024, '#3a2420'), ong([.112, -.142, .068], [.022, -.18, .046], .021, .024, '#3a2420'))
-    d = khoet(.02, d, gop(.01, cau([-.06, -.185, .022], [.034, .03, .02], DA), cau([.06, -.185, .022], [.034, .03, .02], DA)), '#5e3426')
+    d = gop([.05, .03, .03, .03, .02, .02], cau([0, .01, .0], [.165, .175, .19], DA), cau([0, -.085, -.085], [.105, .09, .075], DA), cau([-.075, -.115, -.035], [.055, .045, .04], DA), cau([.075, -.115, -.035], [.055, .045, .04], DA), ong([0, -.155, .035], [0, -.2, -.03], .018, .03, '#b9744f'), ong([-.125, -.138, .092], [-.030, -.178, .082], .015, .019, '#3a2420'), ong([.125, -.138, .092], [.030, -.178, .082], .015, .019, '#3a2420'))
+    d = khoet(.02, d, gop(.01, cau([-.068, -.185, .012], [.050, .036, .054], DA), cau([.068, -.185, .012], [.050, .036, .054], DA)), '#5e3426')
     d = khoet(.012, d, ong([-.035, -.178, -.093], [.035, -.178, -.093], .007, .007, DA), '#6b3529')
     d = to(d, lambda P: (((np.abs(np.abs(P[:, 0]) - .09) < .042) & (np.abs(P[:, 2] + .035 + .25 * (np.abs(P[:, 0]) - .09)) < .012) & (P[:, 1] < 0)) * 1., PHEMAU))
     luoi(*duc(d, [-.24, -.27, -.24], [.24, .24, .24], step * .62), 'da', cha)
-    for x in (-.06, .06):
-        luoi(*duc(to(cau([x, -.148, .02], .031, '#f7efe2'), lambda P, x=x: ((np.hypot(P[:, 0] - x * .97, P[:, 2] - .018) < .017) * 1., '#2a1a14')), [x - .05, -.2, -.03], [x + .05, -.1, .07], .005), 'mat', cha)
+    for x in (-.068, .068): # mắt to, lòng đen lớn và một đốm sáng, nhìn từ xa vẫn ra mặt
+        def m(P, x=x):
+            q, c = cau([x, -.136, .012], [.050, .052, .058], '#fffaf0')(P); a = np.hypot(P[:, 0] - x * .95, (P[:, 2] - .008) * .88); c = np.where((a < .034)[:, None], hx('#2a1712'), c); return q, np.where((np.hypot(P[:, 0] - x * .95 + .012, P[:, 2] - .026) < .0115)[:, None], hx('#ffffff'), c)
+        luoi(*duc(m, [x - .07, -.22, -.07], [x + .07, -.06, .09], .005), 'mat', cha)
 def nguoi(cha, mau, step=.012, cao=1., mu=True, seed=0):
     """Trả về các khớp. Mặt nhìn về -y, tay phải ở -x."""
-    J = {}; hong = J['hong'] = khop('hong', cha, (0, 0, .62)); toi = mau
+    J = {}; hong = J['hong'] = khop('hong', cha, (0, 0, .62)); hong.scale = [1.1, 1.1, 1.]; toi = mau
     than = J['than'] = khop('than', hong, (0, 0, .04))
     v = np.array
     # Thân: áo da thú vạt chéo, dải vải màu phe, đai dây
     ao = gop([.07, .06, .06, .05], cau([0, 0, .12], [.2, .15, .17], DATHU), cau([0, .005, .34], [.235, .165, .17], DATHU), cau([-.2, 0, .43], [.1, .1, .09], DATHU), cau([.2, 0, .43], [.1, .1, .09], DATHU), ong([0, 0, .45], [0, -.01, .58], .085, .075, DA))
-    ao = to(gon(ao, .006, 16, seed, .10), lambda P: (((np.abs(P[:, 0] * .75 + (P[:, 2] - .3) * .8) < .075) & (P[:, 2] < .5)) * 1., toi))
+    ao = to(gon(ao, .006, 16, seed, .10), lambda P: (((np.abs(P[:, 0] * .75 + (P[:, 2] - .3) * .8) < .115) & (P[:, 2] < .5)) * 1., toi))
     luoi(*duc(ao, [-.36, -.24, -.08], [.36, .24, .62], step), 'dathu', than)
     # Vạt váy
     vay = khoet(.02, gop(.03, ong([0, 0, .1], [0, 0, -.13], .195, .25, toi)), cau([0, 0, -.32], [.24, .2, .24], toi), '#3a2a2a')
@@ -66,13 +68,13 @@ def nguoi(cha, mau, step=.012, cao=1., mu=True, seed=0):
     soi(tua(v([0, .005, .47]), .17, .14, 260, .11, .0125, seed + 1, .75), LONG, 'long', than); soi(tua(v([0, .005, .46]), .19, .155, 150, .1, .0115, seed + 2, .8), '#a98558', 'long', than)
     # Vòng cổ nanh
     soi([(v([[x, -.155 - .02 * (1 - abs(x) * 6), .40 + abs(x) * .5], [x * 1.02, -.185, .37 + abs(x) * .5], [x * 1.04, -.19, .33 + abs(x) * .5]]), [.014, .012, .003]) for x in (-.1, -.06, -.02, .02, .06, .1)], XUONG, 'xuong', than)
-    co = J['co'] = khop('co', than, (0, -.01, .56)); dau = J['dau'] = khop('dau', co, (0, -.01, .19)); dau_nguoi(dau, step)
+    co = J['co'] = khop('co', than, (0, -.01, .56)); co.rotation_euler.x = math.radians(-9); dau = J['dau'] = khop('dau', co, (0, -.01, .235)); dau.scale = [1.36] * 3; dau_nguoi(dau, step)
     g = R(seed + 11); toc = []  # tóc sẫm che gáy
     for i in range(230):
         t = g.uniform(-1.9, 1.9); z = g.uniform(-.05, .1); a = v([math.sin(t) * .165, .01 + math.cos(t) * .172, z]); h = v([math.sin(t) * .3, math.cos(t) * .35, 0]); l = g.uniform(.2, .29)
         toc.append((np.array([a, a + h * l * .5 - [0, 0, l * .45], a + h * l * .45 - [g.normal() * .02, 0, l]]), [.013, .014, .003]))
     soi(toc, '#4a2c26', 'long', dau)
-    if mu: q = khop('mu', dau, (0, .015, .07)); q.scale = [.9] * 3; q.rotation_euler = (math.radians(-17), 0, 0); mu_vo(q, step)
+    if mu: q = khop('mu', dau, (0, .045, .088)); q.scale = [.84] * 3; q.rotation_euler = (math.radians(-25), 0, 0); mu_vo(q, step)
     for ten, g in (('p', -1), ('t', 1)):
         vai = J['vai_' + ten] = khop('vai', than, (g * .235, 0, .43)); luoi(*duc(gop(.03, cau([0, 0, 0], .078, DATHU), ong([0, 0, -.02], [0, 0, -.2], .062, .05, DA)), [-.12] * 2 + [-.28], [.12] * 2 + [.12], step * .9), 'da', vai)
         kh = J['khuyu_' + ten] = khop('khuyu', vai, (0, 0, -.21))
