@@ -918,6 +918,391 @@
    "rong": 122,
    "cao": 73
   },
+  "leo_tan_lam_uoc": {
+   "ten": "Leo Tán, Lâm Ước",
+   "nhom": "quan_vung",
+   "goi": "quan_vung",
+   "rong": 126,
+   "cao": 125
+  },
+  "lan_da_lam_uoc": {
+   "ten": "Lăn Đá, Lâm Ước",
+   "nhom": "quan_vung",
+   "goi": "quan_vung",
+   "rong": 120,
+   "cao": 74
+  },
+  "tha_luoi_lam_uoc": {
+   "ten": "Thả Lưới, Lâm Ước",
+   "nhom": "quan_vung",
+   "goi": "quan_vung",
+   "rong": 83,
+   "cao": 103
+  },
+  "lua_bay_lam_uoc": {
+   "ten": "Lùa Bầy, Lâm Ước",
+   "nhom": "quan_vung",
+   "goi": "quan_vung",
+   "rong": 153,
+   "cao": 118
+  },
+  "vui_cat_lam_uoc": {
+   "ten": "Vùi Cát, Lâm Ước",
+   "nhom": "quan_vung",
+   "goi": "quan_vung",
+   "rong": 102,
+   "cao": 72
+  },
+  "thoi_ong_lam_uoc": {
+   "ten": "Thổi Ống, Lâm Ước",
+   "nhom": "quan_vung",
+   "goi": "quan_vung",
+   "rong": 113,
+   "cao": 76
+  },
+  "vo_oc_lam_uoc": {
+   "ten": "Vỏ Ốc, Lâm Ước",
+   "nhom": "quan_vung",
+   "goi": "quan_vung",
+   "rong": 95,
+   "cao": 91
+  },
+  "goi_trieu_lam_uoc": {
+   "ten": "Gọi Triều, Lâm Ước",
+   "nhom": "quan_vung",
+   "goi": "quan_vung",
+   "rong": 105,
+   "cao": 98
+  },
+  "leo_tan_thach_tran": {
+   "ten": "Leo Tán, Thạch Trấn",
+   "nhom": "quan_vung",
+   "goi": "quan_vung",
+   "rong": 126,
+   "cao": 125
+  },
+  "lan_da_thach_tran": {
+   "ten": "Lăn Đá, Thạch Trấn",
+   "nhom": "quan_vung",
+   "goi": "quan_vung",
+   "rong": 120,
+   "cao": 74
+  },
+  "tha_luoi_thach_tran": {
+   "ten": "Thả Lưới, Thạch Trấn",
+   "nhom": "quan_vung",
+   "goi": "quan_vung",
+   "rong": 83,
+   "cao": 103
+  },
+  "lua_bay_thach_tran": {
+   "ten": "Lùa Bầy, Thạch Trấn",
+   "nhom": "quan_vung",
+   "goi": "quan_vung",
+   "rong": 153,
+   "cao": 118
+  },
+  "vui_cat_thach_tran": {
+   "ten": "Vùi Cát, Thạch Trấn",
+   "nhom": "quan_vung",
+   "goi": "quan_vung",
+   "rong": 102,
+   "cao": 72
+  },
+  "thoi_ong_thach_tran": {
+   "ten": "Thổi Ống, Thạch Trấn",
+   "nhom": "quan_vung",
+   "goi": "quan_vung",
+   "rong": 113,
+   "cao": 76
+  },
+  "vo_oc_thach_tran": {
+   "ten": "Vỏ Ốc, Thạch Trấn",
+   "nhom": "quan_vung",
+   "goi": "quan_vung",
+   "rong": 95,
+   "cao": 91
+  },
+  "goi_trieu_thach_tran": {
+   "ten": "Gọi Triều, Thạch Trấn",
+   "nhom": "quan_vung",
+   "goi": "quan_vung",
+   "rong": 105,
+   "cao": 98
+  },
+  "leo_tan_hai_dang": {
+   "ten": "Leo Tán, Hải Đăng",
+   "nhom": "quan_vung",
+   "goi": "quan_vung",
+   "rong": 126,
+   "cao": 125
+  },
+  "lan_da_hai_dang": {
+   "ten": "Lăn Đá, Hải Đăng",
+   "nhom": "quan_vung",
+   "goi": "quan_vung",
+   "rong": 120,
+   "cao": 74
+  },
+  "tha_luoi_hai_dang": {
+   "ten": "Thả Lưới, Hải Đăng",
+   "nhom": "quan_vung",
+   "goi": "quan_vung",
+   "rong": 83,
+   "cao": 103
+  },
+  "lua_bay_hai_dang": {
+   "ten": "Lùa Bầy, Hải Đăng",
+   "nhom": "quan_vung",
+   "goi": "quan_vung",
+   "rong": 153,
+   "cao": 118
+  },
+  "vui_cat_hai_dang": {
+   "ten": "Vùi Cát, Hải Đăng",
+   "nhom": "quan_vung",
+   "goi": "quan_vung",
+   "rong": 102,
+   "cao": 72
+  },
+  "thoi_ong_hai_dang": {
+   "ten": "Thổi Ống, Hải Đăng",
+   "nhom": "quan_vung",
+   "goi": "quan_vung",
+   "rong": 113,
+   "cao": 76
+  },
+  "vo_oc_hai_dang": {
+   "ten": "Vỏ Ốc, Hải Đăng",
+   "nhom": "quan_vung",
+   "goi": "quan_vung",
+   "rong": 95,
+   "cao": 91
+  },
+  "goi_trieu_hai_dang": {
+   "ten": "Gọi Triều, Hải Đăng",
+   "nhom": "quan_vung",
+   "goi": "quan_vung",
+   "rong": 105,
+   "cao": 98
+  },
+  "leo_tan_ky_nguyen": {
+   "ten": "Leo Tán, Kỵ Nguyên",
+   "nhom": "quan_vung",
+   "goi": "quan_vung",
+   "rong": 126,
+   "cao": 125
+  },
+  "lan_da_ky_nguyen": {
+   "ten": "Lăn Đá, Kỵ Nguyên",
+   "nhom": "quan_vung",
+   "goi": "quan_vung",
+   "rong": 120,
+   "cao": 74
+  },
+  "tha_luoi_ky_nguyen": {
+   "ten": "Thả Lưới, Kỵ Nguyên",
+   "nhom": "quan_vung",
+   "goi": "quan_vung",
+   "rong": 83,
+   "cao": 103
+  },
+  "lua_bay_ky_nguyen": {
+   "ten": "Lùa Bầy, Kỵ Nguyên",
+   "nhom": "quan_vung",
+   "goi": "quan_vung",
+   "rong": 153,
+   "cao": 118
+  },
+  "vui_cat_ky_nguyen": {
+   "ten": "Vùi Cát, Kỵ Nguyên",
+   "nhom": "quan_vung",
+   "goi": "quan_vung",
+   "rong": 102,
+   "cao": 72
+  },
+  "thoi_ong_ky_nguyen": {
+   "ten": "Thổi Ống, Kỵ Nguyên",
+   "nhom": "quan_vung",
+   "goi": "quan_vung",
+   "rong": 113,
+   "cao": 76
+  },
+  "vo_oc_ky_nguyen": {
+   "ten": "Vỏ Ốc, Kỵ Nguyên",
+   "nhom": "quan_vung",
+   "goi": "quan_vung",
+   "rong": 95,
+   "cao": 91
+  },
+  "goi_trieu_ky_nguyen": {
+   "ten": "Gọi Triều, Kỵ Nguyên",
+   "nhom": "quan_vung",
+   "goi": "quan_vung",
+   "rong": 105,
+   "cao": 98
+  },
+  "leo_tan_sa_lu": {
+   "ten": "Leo Tán, Sa Lữ",
+   "nhom": "quan_vung",
+   "goi": "quan_vung",
+   "rong": 126,
+   "cao": 125
+  },
+  "lan_da_sa_lu": {
+   "ten": "Lăn Đá, Sa Lữ",
+   "nhom": "quan_vung",
+   "goi": "quan_vung",
+   "rong": 120,
+   "cao": 74
+  },
+  "tha_luoi_sa_lu": {
+   "ten": "Thả Lưới, Sa Lữ",
+   "nhom": "quan_vung",
+   "goi": "quan_vung",
+   "rong": 83,
+   "cao": 103
+  },
+  "lua_bay_sa_lu": {
+   "ten": "Lùa Bầy, Sa Lữ",
+   "nhom": "quan_vung",
+   "goi": "quan_vung",
+   "rong": 153,
+   "cao": 118
+  },
+  "vui_cat_sa_lu": {
+   "ten": "Vùi Cát, Sa Lữ",
+   "nhom": "quan_vung",
+   "goi": "quan_vung",
+   "rong": 102,
+   "cao": 72
+  },
+  "thoi_ong_sa_lu": {
+   "ten": "Thổi Ống, Sa Lữ",
+   "nhom": "quan_vung",
+   "goi": "quan_vung",
+   "rong": 113,
+   "cao": 76
+  },
+  "vo_oc_sa_lu": {
+   "ten": "Vỏ Ốc, Sa Lữ",
+   "nhom": "quan_vung",
+   "goi": "quan_vung",
+   "rong": 95,
+   "cao": 91
+  },
+  "goi_trieu_sa_lu": {
+   "ten": "Gọi Triều, Sa Lữ",
+   "nhom": "quan_vung",
+   "goi": "quan_vung",
+   "rong": 105,
+   "cao": 98
+  },
+  "thuyen_khoet_lam_uoc": {
+   "ten": "Thuyền Khoét, Lâm Ước",
+   "nhom": "thuyen",
+   "goi": "quan_vung",
+   "rong": 135,
+   "cao": 78
+  },
+  "be_lao_lam_uoc": {
+   "ten": "Bè Lao, Lâm Ước",
+   "nhom": "thuyen",
+   "goi": "quan_vung",
+   "rong": 133,
+   "cao": 107
+  },
+  "be_huc_lam_uoc": {
+   "ten": "Bè Húc, Lâm Ước",
+   "nhom": "thuyen",
+   "goi": "quan_vung",
+   "rong": 161,
+   "cao": 98
+  },
+  "thuyen_khoet_thach_tran": {
+   "ten": "Thuyền Khoét, Thạch Trấn",
+   "nhom": "thuyen",
+   "goi": "quan_vung",
+   "rong": 135,
+   "cao": 78
+  },
+  "be_lao_thach_tran": {
+   "ten": "Bè Lao, Thạch Trấn",
+   "nhom": "thuyen",
+   "goi": "quan_vung",
+   "rong": 133,
+   "cao": 107
+  },
+  "be_huc_thach_tran": {
+   "ten": "Bè Húc, Thạch Trấn",
+   "nhom": "thuyen",
+   "goi": "quan_vung",
+   "rong": 161,
+   "cao": 98
+  },
+  "thuyen_khoet_hai_dang": {
+   "ten": "Thuyền Khoét, Hải Đăng",
+   "nhom": "thuyen",
+   "goi": "quan_vung",
+   "rong": 135,
+   "cao": 78
+  },
+  "be_lao_hai_dang": {
+   "ten": "Bè Lao, Hải Đăng",
+   "nhom": "thuyen",
+   "goi": "quan_vung",
+   "rong": 133,
+   "cao": 107
+  },
+  "be_huc_hai_dang": {
+   "ten": "Bè Húc, Hải Đăng",
+   "nhom": "thuyen",
+   "goi": "quan_vung",
+   "rong": 161,
+   "cao": 98
+  },
+  "thuyen_khoet_ky_nguyen": {
+   "ten": "Thuyền Khoét, Kỵ Nguyên",
+   "nhom": "thuyen",
+   "goi": "quan_vung",
+   "rong": 135,
+   "cao": 78
+  },
+  "be_lao_ky_nguyen": {
+   "ten": "Bè Lao, Kỵ Nguyên",
+   "nhom": "thuyen",
+   "goi": "quan_vung",
+   "rong": 133,
+   "cao": 107
+  },
+  "be_huc_ky_nguyen": {
+   "ten": "Bè Húc, Kỵ Nguyên",
+   "nhom": "thuyen",
+   "goi": "quan_vung",
+   "rong": 161,
+   "cao": 98
+  },
+  "thuyen_khoet_sa_lu": {
+   "ten": "Thuyền Khoét, Sa Lữ",
+   "nhom": "thuyen",
+   "goi": "quan_vung",
+   "rong": 135,
+   "cao": 78
+  },
+  "be_lao_sa_lu": {
+   "ten": "Bè Lao, Sa Lữ",
+   "nhom": "thuyen",
+   "goi": "quan_vung",
+   "rong": 133,
+   "cao": 107
+  },
+  "be_huc_sa_lu": {
+   "ten": "Bè Húc, Sa Lữ",
+   "nhom": "thuyen",
+   "goi": "quan_vung",
+   "rong": 161,
+   "cao": 98
+  },
   "may_1": {
    "ten": "Mây che, kiểu 1",
    "nhom": "may",
@@ -1421,6 +1806,76 @@
    "goi": "icon",
    "rong": 45,
    "cao": 61
+  },
+  "icon_vai_vach_da": {
+   "ten": "Vai Vách Da",
+   "nhom": "icon",
+   "goi": "icon",
+   "rong": 56,
+   "cao": 57
+  },
+  "icon_vai_sao_vot": {
+   "ten": "Vai Sào Vót",
+   "nhom": "icon",
+   "goi": "icon",
+   "rong": 56,
+   "cao": 57
+  },
+  "icon_vai_loi_bun": {
+   "ten": "Vai Lội Bùn",
+   "nhom": "icon",
+   "goi": "icon",
+   "rong": 56,
+   "cao": 57
+  },
+  "icon_vai_bay_ho": {
+   "ten": "Vai Bẫy Hố",
+   "nhom": "icon",
+   "goi": "icon",
+   "rong": 56,
+   "cao": 57
+  },
+  "icon_vai_cung_bup": {
+   "ten": "Vai Cung Búp",
+   "nhom": "icon",
+   "goi": "icon",
+   "rong": 56,
+   "cao": 57
+  },
+  "icon_vai_lao_day": {
+   "ten": "Vai Lao Dây",
+   "nhom": "icon",
+   "goi": "icon",
+   "rong": 56,
+   "cao": 57
+  },
+  "icon_vai_quang_lua": {
+   "ten": "Vai Quăng Lửa",
+   "nhom": "icon",
+   "goi": "icon",
+   "rong": 56,
+   "cao": 57
+  },
+  "icon_vai_cuoi_gio": {
+   "ten": "Vai Cưỡi Gió",
+   "nhom": "icon",
+   "goi": "icon",
+   "rong": 56,
+   "cao": 57
+  },
+  "icon_vai_cuoi_mai": {
+   "ten": "Vai Cưỡi Mai",
+   "nhom": "icon",
+   "goi": "icon",
+   "rong": 56,
+   "cao": 57
+  },
+  "icon_vai_keo_luy": {
+   "ten": "Vai Kéo Lũy",
+   "nhom": "icon",
+   "goi": "icon",
+   "rong": 56,
+   "cao": 57
   },
   "sau_thanh_hai_dang_1": {
    "ten": "Hải Đăng, trại",

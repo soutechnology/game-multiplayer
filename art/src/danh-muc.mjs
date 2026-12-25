@@ -6,6 +6,7 @@ import { congTrinh } from './cong-trinh.mjs';
 import { icon } from './giao-dien.mjs';
 import { quanDa, congTrinhDa, moDa, danThu } from './do-da.mjs';
 import { iconDa } from './bieu-tuong-da.mjs';
+import { quanVung, thuyen, iconVai, TEN_VUNG } from './quan-vung.mjs';
 import { may } from './may.mjs';
 const K = Object.keys(PHE), bac = ['', 'trại', 'trấn', 'thành lớn'];
 const TEN = {
@@ -30,12 +31,12 @@ const linh = (o, tien, T) => Object.fromEntries(K.flatMap(k => Object.entries(o)
 const thanhCua = (ks, tien, da) => Object.fromEntries(ks.flatMap(k => [1, 2, 3].map(c => [`${tien}thanh_${k}_${c}`, [`${PHE[k].ten}, ${bac[c]}`, () => thanh(k, c, da)]])));
 export const DANH_MUC = {
   // ---- Mùa 1, thời đồ đá
-  thanh: thanhCua(K, '', true), quan: linh(quanDa, '', TEN_DA), thu: g(danThu, '', TEN_DA), may: g(may, '', TEN_DA),
+  thanh: thanhCua(K, '', true), quan: linh(quanDa, '', TEN_DA), quan_vung: linh(quanVung, '', TEN_VUNG), thuyen: linh(thuyen, '', TEN_VUNG), thu: g(danThu, '', TEN_DA), may: g(may, '', TEN_DA),
   dich: g(dich), trum: g(trum, 'trum_'), moc: g(moc), mo: g({ ...mo, ...moDa }, '', TEN_DA), trai: g(traiQuai), canh: g(canh),
-  cong_trinh: g(congTrinhDa, 'ct_', TEN_DA), icon: g({ ...icon, ...iconDa }, 'icon_', TEN_DA),
+  cong_trinh: g(congTrinhDa, 'ct_', TEN_DA), icon: g({ ...icon, ...iconDa, ...iconVai }, 'icon_', { ...TEN_DA, ...TEN_VUNG }),
   phe: Object.fromEntries(K.flatMap(k => [[`huy_hieu_${k}`, [`Huy hiệu ${PHE[k].ten}`, () => huyHieu(k)]], [`co_${k}`, [`Cờ ${PHE[k].ten}`, () => co(k)]]])),
   // ---- Để dành cho các thời đại sau
   sau_thanh: thanhCua(['hai_dang', 'ky_nguyen'], 'sau_', false), sau_quan: linh(quan, 'sau_', TEN), sau_cong_trinh: g(congTrinh, 'sau_ct_'), sau_mo: g(chi(mo, Object.keys(moDa)), 'sau_'), sau_icon: g(chi(icon, Object.keys(iconDa)), 'sau_icon_'),
 };
 // Mỗi gói là một tấm atlas nạp riêng. thoi_dai_sau không cần nạp trong mùa 1.
-export const GOI = { ban_do: ['thanh', 'moc', 'mo', 'trai', 'canh', 'phe'], quan: ['quan', 'dich', 'thu'], may: ['may'], trum: ['trum'], trong_thanh: ['cong_trinh'], icon: ['icon'], thoi_dai_sau: ['sau_thanh', 'sau_quan', 'sau_cong_trinh', 'sau_mo', 'sau_icon'] };
+export const GOI = { ban_do: ['thanh', 'moc', 'mo', 'trai', 'canh', 'phe'], quan: ['quan', 'dich', 'thu'], quan_vung: ['quan_vung', 'thuyen'], may: ['may'], trum: ['trum'], trong_thanh: ['cong_trinh'], icon: ['icon'], thoi_dai_sau: ['sau_thanh', 'sau_quan', 'sau_cong_trinh', 'sau_mo', 'sau_icon'] };
