@@ -1,0 +1,215 @@
+import { z } from "zod";
+import { BUILDING, BUILDINGS, PEOPLE, POINTS, RESOURCES, SITES, gameDay, levelRow, type Bag, type Building, type Resource } from "./balance.ts";
+import { bagPoints } from "./trade.ts";
+import { addTroops, mainLevel, parseTroop, ratesPerHour, type CampState, type Troops } from "./camp.ts";
+import type { AllyBrief } from "./alliance.ts";
+
+const HOUR = 3_600_000;
+const DAY = 24 * HOUR;
+
+// ------------------------------------------------------------------ Các vành đất ở vùng giữa
+
+export const RINGS = ["bien_vien", "day_can", "ron_nuoc"] as const;
+export type Ring = (typeof RINGS)[number];
+
+/**
+ * outer: bán kính ngoài. Mỏ lớn: slots đội cùng lấy một lúc, trip là hệ số mỗi chuyến so với mỏ thường, gems là số Ngọc Triều mỗi chuyến đầy,
+ * backHours mọc lại, noticeMinutes báo trước chỗ mới, regions số vùng của vành, mines số mỏ mỗi vùng. dead: phần quân gục chết hẳn.
+ */
+export const RING: Record<Ring, { name: string; outer: number; slots: number; trip: number; gems: number; backHours: number; noticeMinutes: number; regions: number; mines: number; dead: number }> = {
+  bien_vien: { name: "Biên viễn", outer: SITES.homeRadius, slots: 3, trip: 1.25, gems: 0, backHours: 4, noticeMinutes: 30, regions: 10, mines: 400, dead: 0.1 },
+  day_can: { name: "Đáy cạn", outer: 295, slots: 6, trip: 1.5, gems: 2, backHours: 8, noticeMinutes: 60, regions: 5, mines: 500, dead: 0.2 },
+  ron_nuoc: { name: "Rốn Nước", outer: 120, slots: 10, trip: 2, gems: 4, backHours: 12, noticeMinutes: 120, regions: 1, mines: 300, dead: 0.3 },
+};
+/** Vành chứa điểm này, null nếu ở vùng rìa an toàn. */
+export function ringAt(x: number, y: number): Ring | null {
+  const radius = Math.hypot(x, y);
+  return radius < RING.ron_nuoc.outer ? "ron_nuoc" : radius < RING.day_can.outer ? "day_can" : radius < RING.bien_vien.outer ? "bien_vien" : null;
+}
+
+export const MINE = {
+  /** Mỗi đội lấy được chừng này chuyến của người có Lều Thủ Lĩnh hợp với cấp mỏ. */
+  tripsPerSlot: 4,
+  /** Đang lấy dở mà không ai tới chừng này giờ thì mỏ biến mất và mọc chỗ khác. */
+  idleHours: 24,
+  campGap: 5,
+} as const;
+export const minePoints = (ring: Ring, level: number) => Math.round(RING[ring].slots * MINE.tripsPerSlot * levelRow(level * 5).trip);
+
+// ------------------------------------------------------------------ Cấu hình riêng từng máy chủ, sửa được trong trang quản trị
+
+const day = z.number().int().min(1).max(365);
+export const SETTINGS = {
+  /** Người mới được bảo vệ share × số ngày máy chủ đã mở lúc họ vào, không dưới minDays, không quá maxDays (null là không có trần). */
+  bao_ve_nguoi_moi: z.object({ share: z.number().min(0).max(1), minDays: z.number().min(0).max(365), maxDays: z.number().min(0).max(365).nullable() }).default({ share: 0.5, minDays: 3, maxDays: null }),
+  /** Ngày thứ mấy của máy chủ thì từng vành mở. Kịch bản mùa 1 là 15, 29, 50. Đang để mở ngay để chơi thử. */
+  ngay_mo_vung: z.object({ bien_vien: day, day_can: day, ron_nuoc: day }).default({ bien_vien: 1, day_can: 1, ron_nuoc: 1 }),
+} as const;
+export type SettingKey = keyof typeof SETTINGS;
+export type Setting<K extends SettingKey> = z.infer<(typeof SETTINGS)[K]>;
+
+export function newbieDays(serverDays: number, { share, minDays, maxDays }: Setting<"bao_ve_nguoi_moi">): number {
+  return Math.min(maxDays ?? Infinity, Math.max(minDays, serverDays * share));
+}
+
+// ------------------------------------------------------------------ Phần chiến tranh trong trại
+
+export interface WarState {
+  /** Chưa ai đánh được trại này: bảo vệ người mới, và khiên sau khi giữ được trại hoặc vừa mất trại. */
+  newbieUntil: number;
+  shieldUntil: number;
+  razedAt: number | null;
+  /** Chưa được đặt trại lại ở vùng giữa trước lúc này. */
+  exileUntil: number;
+  /** Liên minh nào chưa được tuyên chiến lại, và tới lúc nào. */
+  truces: Record<string, number>;
+  /** Đang bị chiếm đóng: bãi sản xuất một nửa, không xây, không luyện. */
+  occupied: boolean;
+  /** Cấp cao nhất từng đạt trước khi trại bị hủy. Xây lại tới cấp đó thì rẻ và nhanh hơn. */
+  best: Partial<Record<Building, number>>;
+  /** Sau khi mất trại, số đạo và sức chứa vẫn theo cấp cũ một thời gian. */
+  command: { level: number; until: number } | null;
+  gemWeek: number; gemGot: number;
+  lootDay: number; lootPoints: number;
+}
+export const peacefulWar = (): WarState => ({
+  newbieUntil: 0, shieldUntil: 0, razedAt: null, exileUntil: 0, truces: {}, occupied: false, best: {}, command: null, gemWeek: 0, gemGot: 0, lootDay: 0, lootPoints: 0,
+});
+
+/** Trại chưa bị đánh được tới lúc nào, 0 nếu không có gì che chở. */
+export const safeUntil = ({ newbieUntil, shieldUntil }: WarState) => Math.max(newbieUntil, shieldUntil);
+/** Tự đi đánh người khác thì mất hết che chở. */
+export function dropShield(war: WarState, now: number): void {
+  war.newbieUntil = Math.min(war.newbieUntil, now);
+  war.shieldUntil = Math.min(war.shieldUntil, now);
+}
+
+// ------------------------------------------------------------------ Ngọc Triều và của cướp được
+
+export const GEMS = { perWeek: 20 } as const;
+/** Tuần của game, sang tuần mới lúc 5 giờ sáng thứ Hai giờ Việt Nam. */
+export const gameWeek = (now: number, pace = 1) => Math.floor((gameDay(now, pace) + 3) / 7);
+/** Cất Ngọc Triều vào trại, trả về số thật sự nhận được trong mức trần tuần. */
+export function takeGems(camp: CampState, gems: number, now: number, pace: number): number {
+  const week = gameWeek(now, pace);
+  if (camp.war.gemWeek !== week) Object.assign(camp.war, { gemWeek: week, gemGot: 0 });
+  const got = Math.max(0, Math.min(gems, GEMS.perWeek - camp.war.gemGot));
+  camp.war.gemGot += got;
+  camp.gems += got;
+  return got;
+}
+
+export const LOOT = { share: 0.5, tripsPerDay: 1, razeTrips: 3 } as const;
+/** Hôm nay còn nhận được bao nhiêu điểm từ cướp và cống nạp. */
+export const lootRoom = (camp: CampState, day: number) =>
+  Math.max(0, levelRow(mainLevel(camp)).trip * LOOT.tripsPerDay - (camp.war.lootDay === day ? camp.war.lootPoints : 0));
+/** Nhận của cướp được trong mức trần ngày, trả về phần thật sự nhận. */
+export function takeLoot(camp: CampState, bag: Partial<Bag>, now: number, pace: number): Partial<Bag> {
+  const day = gameDay(now, pace);
+  const points = bagPoints(bag);
+  if (points <= 0) return {};
+  const k = Math.min(1, lootRoom(camp, day) / points);
+  const got = Object.fromEntries(RESOURCES.map((r) => [r, Math.floor((bag[r] ?? 0) * k)] as const).filter(([, n]) => n > 0)) as Partial<Bag>;
+  camp.war.lootPoints = (camp.war.lootDay === day ? camp.war.lootPoints : 0) + bagPoints(got);
+  camp.war.lootDay = day;
+  return got;
+}
+
+export const VAULT = { trips: 2, foodHours: 12 } as const;
+/** Phần của cải không ai lấy được: Hố Trữ giữ, cộng thức ăn đủ dùng 12 giờ. */
+export function safeStock(camp: CampState, resource: Resource): number {
+  const { level } = camp.buildings.kho;
+  const held = level > 0 ? (levelRow(level).trip * VAULT.trips) / POINTS[resource] : 0;
+  return resource === "luong" ? Math.max(held, ratesPerHour(camp).eaten * VAULT.foodHours) : held;
+}
+
+// ------------------------------------------------------------------ Vây trại
+
+export const SIEGE = {
+  /** Khung Giờ Chiến: thứ Ba, thứ Năm, Chủ nhật, 19 giờ tới 22 giờ, giờ Việt Nam. */
+  weekdays: [0, 2, 4] as readonly number[], fromHour: 19, toHour: 22,
+  noticeHours: 24, leaveHours: 12, perWindow: 3, levelGap: 5,
+  shieldHours: 48, truceDays: 3, exileHours: 72, razeGapDays: 14, absentHours: 72,
+  facesToBreak: 2, queue: 10,
+  /** Một đạo lính thường đầy sức chứa cùng cấp phá một mặt rào trong chừng này nhịp. */
+  wallBeats: 30, beatSeconds: 5,
+  /** Trại tự cử ra tối đa số đội giữ rào bằng chừng này lần số đạo, tính cho mỗi khung. */
+  guardsPerArmy: 2,
+  razedShieldDays: 7, commandDays: 7,
+  rebuildCost: 0.3, rebuildTime: 0.2,
+} as const;
+
+export const FACES = [{ name: "Mặt tây", at: [-4, 0] }, { name: "Mặt nam", at: [0, 4] }, { name: "Mặt đông", at: [4, 0] }] as const;
+export const facePoint = (camp: { x: number; y: number }, face: number): [number, number] => [camp.x + FACES[face]!.at[0], camp.y + FACES[face]!.at[1]];
+
+/** Khung Giờ Chiến đầu tiên mở từ `after` trở đi. Chơi thử nhanh thì ngày của game ngắn lại, nên khung cũng tới sớm và ngắn theo. */
+export function nextWindow(after: number, pace = 1): { opensAt: number; closesAt: number } {
+  const real = (game: number) => Math.ceil(game / pace - 7 * HOUR);
+  const game = (after + 7 * HOUR) * pace;
+  for (let d = Math.floor(game / DAY); ; d++) {
+    // Ngày 0 của lịch máy tính là thứ Năm.
+    if (!SIEGE.weekdays.includes((d + 4) % 7)) continue;
+    const opensAt = real(d * DAY + SIEGE.fromHour * HOUR);
+    if (opensAt >= after) return { opensAt, closesAt: real(d * DAY + SIEGE.toHour * HOUR) };
+  }
+}
+
+const RAM: Partial<Record<string, number>> = { quang_lua: 3, bay_ho: 2 };
+/** Số giây để đạo này phá xong phần rào còn lại (left từ 1 về 0). */
+export function breachSeconds(troops: Troops, wallLevel: number, left: number): number {
+  const force = Object.entries(troops).reduce((n, [key, count]) => n + count * (RAM[parseTroop(key).branch] ?? 1), 0);
+  return Math.max(1, (left * SIEGE.wallBeats * levelRow(wallLevel).capacity) / Math.max(1, force)) * SIEGE.beatSeconds;
+}
+
+/** Phần rào còn lại lúc này. */
+export function wallLeft({ left, since, until }: Pick<FaceView, "left" | "since" | "until">, now: number): number {
+  return since === null || until === null ? left : Math.max(0.001, left * (1 - (now - since) / (until - since)));
+}
+
+export interface FaceView {
+  /** Phần rào còn lại, từ 1 về 0. Đang bị phá thì hết ở giờ `until`. */
+  left: number; since: number | null; until: number | null;
+  attackers: number; defenders: number;
+}
+/** Một cuộc vây, chỉ gửi cho hai bên trong cuộc. */
+export interface SiegeView {
+  id: string; x: number; y: number;
+  /** occupied: trại đã bị chiếm, giờ bên tuyên chiến giữ và bên chủ trại đánh để giải vây. */
+  stage: "declared" | "occupied";
+  owner: { id: string; name: string }; by: AllyBrief;
+  /** Mình đứng về phía nào. */
+  mine: "owner" | "by";
+  leaveUntil: number; opensAt: number; closesAt: number;
+  raze: boolean; faces: FaceView[];
+}
+
+/** Số đạo và sức chứa đang được dùng, tính cả phần còn giữ sau khi mất trại. */
+export function commandRow(camp: CampState) {
+  const { command } = camp.war;
+  return levelRow(command && command.until > camp.at ? Math.max(command.level, mainLevel(camp)) : mainLevel(camp));
+}
+
+/**
+ * Trại bị hủy: mất mọi nhà và tối đa 3 chuyến của cải nằm ngoài phần được giữ. Trả về phần bị lấy.
+ * Quân, người bị thương, nghiên cứu, Ngọc Triều và phút rút ngắn còn nguyên.
+ */
+export function razeCamp(camp: CampState, now: number, pace: number): Partial<Bag> {
+  const open = Object.fromEntries(RESOURCES.map((r) => [r, Math.max(0, camp.resources[r] - safeStock(camp, r))])) as Bag;
+  const k = Math.min(1, (levelRow(mainLevel(camp)).trip * LOOT.razeTrips) / Math.max(1, bagPoints(open)));
+  const lost = Object.fromEntries(RESOURCES.map((r) => [r, Math.floor(open[r] * k)])) as Bag;
+  for (const r of RESOURCES) camp.resources[r] -= lost[r];
+
+  const { war } = camp;
+  for (const b of BUILDINGS) {
+    const { level } = camp.buildings[b];
+    if (level > 0) war.best[b] = Math.max(war.best[b] ?? 0, level);
+    camp.buildings[b] = { level: b === "nha_chinh" ? 1 : 0, x: BUILDING[b].at[0], y: BUILDING[b].at[1] };
+  }
+  for (const job of camp.jobs) if (job.kind === "heal") addTroops(camp.wounded, job.troops);
+  camp.jobs = camp.jobs.filter((j) => j.kind === "study");
+  Object.assign(war, {
+    occupied: false, razedAt: now, shieldUntil: now + (SIEGE.razedShieldDays * DAY) / pace,
+    command: { level: Math.max(war.best.nha_chinh!, war.command?.level ?? 1), until: now + (SIEGE.commandDays * DAY) / pace },
+  });
+  return lost;
+}

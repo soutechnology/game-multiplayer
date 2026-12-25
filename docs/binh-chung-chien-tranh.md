@@ -4,7 +4,7 @@
 
 Ký hiệu: ✅ đã có trong game · 🟡 có một phần · 📝 mới là kế hoạch · ❓ chưa quyết. **[Đoán]** là con số ước đoán, chưa qua chơi thử. Bảng đầy đủ ở [Trạng thái](trang-thai.md).
 
-**Trong game hiện nay:** 10 quân chung đủ 5 bậc, khắc chế, địa hình, đánh bốn loài thú, đánh đạo quân và hạ cột cờ ở vùng giữa. 8 quân vùng và 3 thuyền mới có thiết kế. Đánh trại, vây thành, tướng ra trận, Bàn Trận, hiệp định đầu hàng và thủy chiến chưa làm.
+**Trong game hiện nay:** 10 quân chung đủ 5 bậc, khắc chế, địa hình, đánh bốn loài thú, đánh đạo quân, hạ cột cờ, vây, chiếm và hủy trại ở vùng giữa. 8 quân vùng và 3 thuyền mới có thiết kế. Tướng ra trận, Bàn Trận, hiệp định đầu hàng và thủy chiến chưa làm.
 
 ## Tóm tắt
 
@@ -611,7 +611,7 @@ Cách này buộc bên đông phải chia quân và xoay mặt, không thể d�
 
 ## Dân số và lương thực trong chiến tranh
 
-> 🟡 Lương mang theo, yếu khi đói và tự rút sau 12 giờ hết lương đã có. Tự chuyển lính thành dân, cắt lương và vây chưa.
+> 🟡 Lương mang theo, yếu khi đói, tự rút sau 12 giờ hết lương và tự chuyển lính thành dân đã có. Cắt lương và vây chưa.
 
 Quân lấy từ dân và ăn lương thực của thành, nên thành ít dân không nuôi nổi quân đông. Số dân, trần lính, mức ăn và giá đổi lính với dân nằm trong [Cày cuốc](cay-cuoc.md). Phần này chỉ nói chuyện xảy ra ngoài chiến trường. Mọi con số là [Đoán].
 

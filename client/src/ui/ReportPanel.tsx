@@ -1,4 +1,4 @@
-import { BEAST, RESOURCES, RESOURCE_NAME, countTroops, type Report } from "@game/shared";
+import { BEAST, RESOURCES, RESOURCE_NAME, countTroops, type Haul, type Report } from "@game/shared";
 import { listTroops } from "./BuildingPanel.tsx";
 import { giftText } from "./GiftNotice.tsx";
 import { Sheet, num } from "./common.tsx";
@@ -14,9 +14,14 @@ export function ReportPanel({ reports, onShow, onClose }: { reports: readonly Re
           <header><strong>{headline(r)}</strong><time>{time.format(r.at)}</time></header>
           {r.kind === "battle" && <BattleReport report={r} />}
           {r.kind === "duel" && (
+            <>
             <p>
               <b className="ours-text">Quân bạn</b> {num(countTroops(r.sent))}, bị thương {num(countTroops(r.fallen))}{countTroops(r.fallen) > 0 && ` (${listTroops(r.fallen)})`}. <b className="theirs-text">Bên kia</b> {num(r.enemy)}, còn {num(r.enemyLeft)}.
             </p>
+            {Boolean(r.dead) && <p className="muted">Trong số đó {num(r.dead!)} người chết hẳn, vì trận ở vùng giữa.</p>}
+            {r.looted && <p>Lấy được {haulText(r.looted)}.</p>}
+            {r.robbed && <p>Bị lấy mất {haulText(r.robbed)}.</p>}
+            </>
           )}
           {r.kind === "gift" ? <p>{r.note}</p> : <button className="link" onClick={() => onShow(r.x, r.y)}>Xem trên bản đồ</button>}
         </article>
@@ -25,10 +30,12 @@ export function ReportPanel({ reports, onShow, onClose }: { reports: readonly Re
   );
 }
 
+const haulText = ({ resource, amount, gems }: Haul) => `${num(amount)} ${RESOURCE_NAME[resource].toLowerCase()}${gems ? ` và ${gems} Ngọc Triều` : ""}`;
+
 function headline(r: Report): string {
   if (r.kind === "battle") return `${r.won ? "Thắng" : "Thua"} ${BEAST[r.beast].name} cấp ${r.level}`;
   if (r.kind === "duel") return `${r.won ? "Thắng" : "Thua"} quân của ${r.foe.tag ? `[${r.foe.tag}] ` : ""}${r.foe.name}`;
-  if (r.kind === "gather") return `Mang về ${num(r.amount)} ${RESOURCE_NAME[r.resource].toLowerCase()}${r.round > 3 ? " (đã quá ba vòng hôm nay nên được ít hơn)" : ""}`;
+  if (r.kind === "gather") return `Mang về ${num(r.amount)} ${RESOURCE_NAME[r.resource].toLowerCase()}${r.gems ? ` và ${r.gems} Ngọc Triều` : ""}${r.round > 3 ? " (đã quá ba vòng hôm nay nên được ít hơn)" : ""}`;
   if (r.kind === "gift") return `Ban quản trị tặng ${giftText(r)}`;
   return r.text;
 }

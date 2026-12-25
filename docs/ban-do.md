@@ -67,7 +67,7 @@ Bản đồ có một ranh giới duy nhất là đường tròn bán kính 470 
 
 #### Mỏ cạn rồi mọc lại ở chỗ khác
 
-> 📝 Đã chốt nhưng chưa làm. Game đang cho mỏ mọc lại **đúng chỗ cũ sau 24 giờ**.
+> 🟡 Mỏ thường đã có trong game từ bản 0.10.0. Mỏ lớn thì chưa.
 
 Mỏ bị lấy hết thì biến mất, rồi một mỏ cùng loại mọc ở chỗ ngẫu nhiên khác trong cùng vùng. Vì vậy người chơi luôn có lý do đi dò tiếp. Các số này là **[Đoán]**, theo tài liệu Cày cuốc.
 

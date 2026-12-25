@@ -1,6 +1,6 @@
 import { useState } from "react";
 import {
-  FACTION_NAME, FLAG, RANK_NAME, RELOCATE, RESOURCES, RESOURCE_NAME, homeFaction, isWarLand, maxFlags,
+  FACTION_NAME, FLAG, RANK_NAME, RELOCATE, RESOURCES, RESOURCE_NAME, homeFaction, isWarLand, maxFlags, ringAt,
   type AllyNews, type AllyState, type CampState, type FlagView, type OtherEntity, type PlayerInfo,
 } from "@game/shared";
 import type { GameClient } from "../net.ts";
@@ -54,7 +54,7 @@ export function LandActions({ x, y, client, ally, player, run, onDone }: { x: nu
   const flags = [...client.getSnapshot().flags.values()].filter((f) => f.ally.id === ally.id);
   const price = flagPrice(flags.length);
   const plant = canPlant(x, y, flags, ally, player);
-  const relocate = client.inAllyLand(x, y) && !isWarLand(x, y) && homeFaction(x, y) === player.faction;
+  const relocate = client.inAllyLand(x, y) && (isWarLand(x, y) ? ringAt(x, y) !== "ron_nuoc" : homeFaction(x, y) === player.faction);
   return (
     <>
       {plant && (
@@ -65,6 +65,7 @@ export function LandActions({ x, y, client, ally, player, run, onDone }: { x: nu
       )}
       {relocate && (
         <>
+          {isWarLand(x, y) && <p className="warn">Đây là vùng giữa: trại đặt ở đây có thể bị tuyên chiến, bị chiếm, thua nữa thì bị hủy.</p>}
           <Confirm text="Dời trại tới đây" onYes={async () => { if (await run({ t: "relocate", x, y })) onDone(); }} />
           <p className="muted">Miễn phí {RELOCATE.freeDays} ngày một lần. Dời sớm hơn thì tốn {RELOCATE.trips} chuyến tài nguyên.</p>
         </>
@@ -91,9 +92,8 @@ export function OtherInfo({ other, ally, camp, player, run }: { other: OtherEnti
   }
   return (
     <>
-      <p>Phe {FACTION_NAME[other.faction]}{member && `, ${RANK_NAME[member.rank].toLowerCase()} của liên minh bạn`}.</p>
+      <p>Phe {FACTION_NAME[other.faction]}{other.camp && `, Lều Thủ Lĩnh cấp ${other.camp.level}`}{member && `, ${RANK_NAME[member.rank].toLowerCase()} của liên minh bạn`}.</p>
       {member && <button className="primary" onClick={() => setGiving(true)}>Gửi tài nguyên</button>}
-      {other.kind === "camp" && other.faction !== player.faction && <p className="muted">Trại ở vùng rìa được an toàn, không ai đánh được.</p>}
       {other.kind === "army" && other.faction !== player.faction && !isWarLand(other.x, other.y) && <p className="muted">Đây là vùng an toàn, không ai đánh nhau được.</p>}
       {other.kind === "army" && other.faction === player.faction && <p className="muted">Quân cùng phe, không đánh được.</p>}
     </>

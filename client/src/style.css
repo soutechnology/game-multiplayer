@@ -172,6 +172,13 @@ summary { min-height: 44px; display: flex; align-items: center; cursor: pointer;
 .alarm { display: flex; align-items: center; gap: 8px; max-width: 520px; padding: 8px 6px 8px 12px; border-radius: 10px; background: #a3271c; color: #fff; font-weight: 600; box-shadow: 0 3px 14px rgb(38 48 61 / 0.4); }
 .alarm span { flex: 1; min-width: 0; }
 .alarm button { flex: none; color: var(--ink); } .alarm .close { color: #fff; min-width: 40px; }
+.faces { list-style: none; display: grid; gap: 6px; }
+.faces li { display: grid; gap: 6px; padding: 6px 8px; border-radius: 10px; background: #fff; }
+.face { display: flex; align-items: center; gap: 10px; } .face > div { flex: 1; min-width: 0; display: grid; gap: 3px; } .face > button { flex: none; }
+.faces small { color: var(--muted); font-size: 13px; }
+.faces .hot { box-shadow: 0 0 0 2px var(--accent); } .faces .broken { opacity: 0.65; }
+.target.war { max-height: calc(100dvh - 250px); overflow-y: auto; }
+@media (min-width: 900px) { .target.war { position: fixed; right: 10px; bottom: 80px; max-height: calc(100dvh - 160px); } }
 .last-line { display: flex; align-items: center; gap: 8px; width: 100%; max-width: 560px; min-height: 36px; padding: 0 12px; border: 0; background: rgb(38 48 61 / 0.86); color: #fff; font-weight: 400; font-size: 14px; text-align: left; }
 .last-line small { flex: none; color: #c9d2dc; } .last-line span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ally-tag { display: inline-block; flex: none; padding: 2px 8px; border-radius: 6px; color: #fff; text-shadow: 0 1px 2px rgb(0 0 0 / 0.55); }

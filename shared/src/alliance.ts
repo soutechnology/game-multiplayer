@@ -78,11 +78,11 @@ export interface FlagView {
 }
 
 export type AllyNews = { id: string; at: number } & (
-  | { kind: "alarm"; target: "co" | "quan"; victim: string; attacker: string; soldiers: number; x: number; y: number; arriveAt: number }
+  | { kind: "alarm"; target: "co" | "quan" | "trai"; victim: string; attacker: string; soldiers: number; x: number; y: number; arriveAt: number }
   | { kind: "burning"; attacker: string; x: number; y: number; until: number }
   | { kind: "lost" | "taken"; other: string; x: number; y: number }
   | { kind: "saved"; x: number; y: number }
-  | { kind: "text"; text: string }
+  | { kind: "text"; text: string; x?: number; y?: number }
 );
 
 export interface AllyMember { id: string; name: string; rank: AllyRank; level: number; given: number; online: boolean; camp: { x: number; y: number }; inLand: boolean }
