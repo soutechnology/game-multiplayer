@@ -6,24 +6,37 @@ Hình tự làm hoàn toàn, không lấy hình, font hay mẫu của game khác
 
 ## Phong cách đã chốt
 
-- **2D nhưng có khối.** Dựng 3D trong Blender, đổ sáng, rồi chụp thành hình 2D để điện thoại chạy nhẹ.
-- **Nhân vật cử động.** Đứng, đi, đánh và gục là hoạt cảnh dựng sẵn. Không cần cho người chơi xoay nhân vật.
+- **Đêm lửa trại.** Trăng lạnh từ sau bên phải, lửa ấm từ trước bên trái, vật nào cũng đổ bóng dài xuống đất.
+- **Dựng 3D rồi chụp thành hình 2D.** Mọi thứ nặn và đổ sáng trong Blender, nhờ vậy điện thoại vẫn chạy nhẹ mà bóng đổ là bóng thật.
+- **Nhân vật vạm vỡ phóng đại.** Vai, tay và vũ khí to quá cỡ, mặt nạ sọ thú, mắt cháy vàng, lông thú dày.
+- **Cảnh nào cũng cử động.** Lửa bập bùng và hắt sáng lên nhà, khói bay, cờ phất, cây đung đưa, đom đóm, sương trôi. Quân và thú có hoạt cảnh đứng, đi, đánh, gục.
 - **Đúng thời đại.** Mùa 1 chỉ có đá, gỗ, xương, da, vỏ, lá và thú đã thuần. Không kim loại, bánh xe hay kính.
 - **Hư cấu.** Không quốc kỳ, biểu tượng tôn giáo hay hình bản đồ có thật.
-- **Dấu của thế giới này:** vật từng chìm có đường muối trắng; ánh vàng ấm là nơi có người ở, ánh xanh ngọc là nước cổ.
 
-## Hình có khối đang có trên nhánh `main`
+Màu, góc máy, cỡ hình và lệnh dựng nằm ở [Hướng dẫn đêm lửa trại](../art/HUONG-DAN-DEM.md).
+
+## Ba lớp của mỗi hình cảnh vật
+
+| Lớp | Có gì | Game làm gì |
+| --- | --- | --- |
+| Hình chính | Ánh trăng và bóng đổ | Vẽ bình thường |
+| `_mau` | Chỗ nhuộm màu phe | Nhuộm theo phe của trại |
+| `_den` | Riêng ánh lửa | Cộng thêm lên trên và cho bập bùng |
+
+## Đang có trong game
 
 | Nhóm | Trạng thái |
 | --- | --- |
-| 10 quân chung, 4 loài thú | ✅ Có hoạt cảnh, đã dùng trong game |
-| Cột cờ liên minh | ✅ Đã dùng trong game |
-| Chân dung 5 tướng khởi đầu | ✅ Đã dùng trong game |
-| 6 tướng chiêu mộ, 8 quân vùng, 3 thuyền | ✅ Đã dùng trong game. Quân và thuyền có hoạt cảnh, tướng là hình đứng yên. Bến Thuyền, cầu và bãi cá còn vẽ tạm bằng mã |
-| 52 biểu tượng, khung, nút, thanh tiến trình | ✅ Đã dùng trong game. Biểu tượng thời tiết, ba mùa sau, muối cổ, trùm và trò chơi chờ lối chơi |
-| Hiệu ứng sóng triều, chém, hồi phục, nâng cấp | ✅ Đã dùng trong game |
-| Công trình, bản đồ, trùm | Mới có hình phẳng |
+| Nhà trong trại | ✅ 38 hình, theo từng cỡ nhà |
+| Bản đồ | ✅ Nền đất, biển, núi, cây, mỏ, bến, cá, trại và thành của năm phe |
+| Quân, thú, trùm, tướng | ✅ Kiểu vạm vỡ, có hoạt cảnh; tướng là chân dung đứng yên |
+| Biểu tượng và khung giao diện | ✅ 63 biểu tượng, khung và nút dựng bằng Blender |
+| Hiệu ứng | ✅ Chém, trúng đòn, lên cấp, hồi phục, triều dâng, lửa, khói, tàn lửa |
+| Tranh bìa | ✅ Đoàn chiến binh trước lều lớn |
+
+Trùm đã có hình nhưng chưa có lối chơi, xem [Trạng thái](trang-thai.md).
 
 ## 📝 Đợt làm đẹp sau
 
-- Đề xuất: chuyển công trình, bản đồ và trùm sang có khối cho hợp với quân.
+- Tướng cử động trong màn chiêu mộ.
+- Ba mùa Hạ, Thu, Đông cần nền đất và ánh sáng riêng.

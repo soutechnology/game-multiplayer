@@ -169,6 +169,8 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
   useEffect(() => {
     if (!latest || latest.id === seenReport || client.now() - latest.at > 10_000) return;
     if (latest.kind === "battle" || latest.kind === "duel") audio.play(latest.won ? "thang" : "thua");
+    else if (latest.kind === "gather") audio.play(latest.gems ? "ngoc" : latest.resource === "go" ? "chat_cay" : "nhan_do");
+    else audio.play("bao");
     if (latest.kind === "battle") setNotice(`${latest.won ? "Thắng" : "Thua"} ${foeName(latest)} cấp ${latest.level}. ${num(countTroops(latest.fallen))} lính bị thương.`);
     else if (latest.kind === "gather") setNotice(`Đạo quân mang về ${num(latest.amount)} ${RESOURCE_NAME[latest.resource].toLowerCase()}${latest.gems ? ` và ${latest.gems} Ngọc Triều` : ""}.`);
     else if (latest.kind === "duel") setNotice(`${latest.won ? "Thắng" : "Thua"} quân của ${latest.foe.name}. ${num(countTroops(latest.fallen))} lính bị thương.`);
@@ -193,6 +195,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
     if (error) { audio.play("loi"); setNotice(error); }
     else if (order.t === "march") audio.play(client.getSnapshot().units.find((u) => u.id === order.unitId)?.army ? "len_duong" : "tham_do");
     else if (order.t === "dispatch") audio.play("len_duong");
+    else if (order.t === "tidy") audio.play("chat_cay");
     return error === null;
   }, [client]);
   const closePanel = useCallback(() => setPanel(null), []);
@@ -313,7 +316,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
   const others: { name: string; icon: Parameters<typeof Icon>[0]["name"]; dot?: boolean; open: () => void }[] = [
     { name: "Nhiệm vụ", icon: "nhiem_vu", dot: Boolean(quest && questDone(camp, quest)), open: () => setPanel({ kind: "quests" }) },
     { name: "Nhật ký", icon: "kham_pha", dot: Boolean(latest && latest.id !== seenReport), open: () => { setSeenReport(latest?.id); setPanel({ kind: "reports" }); } },
-    { name: "Chat", icon: "thu", dot: Object.keys(unread).length > 0, open: () => openChat() },
+    { name: "Chat", icon: "chat", dot: Object.keys(unread).length > 0, open: () => openChat() },
     { name: "Mùa", icon: natureHere(nature, player).events[0] ? natureIcon(natureHere(nature, player).events[0]) : "mua", open: () => setPanel({ kind: "nature" }) },
     { name: "Bến", icon: "ben", open: () => setPanel({ kind: "dock" }) },
     { name: "Chợ", icon: "giao_thuong", dot: Boolean(tradeCalls(trade, player.id)), open: () => setPanel({ kind: "trade" }) },

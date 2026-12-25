@@ -45,6 +45,17 @@ Chỗ nhuộm màu phe tô bằng màu `'phe'`: máy xuất riêng `<tên>_mau.p
 | `goi_dem.py` | gói nhà, cảnh trại, cảnh bản đồ vào `assets` |
 | `xem_thu.py` | ghép hình nháp lên nền đất đêm để soi |
 
+## Mười một tướng
+`tuong_than.py` nặn thân, dáng, đồ mặc và cho cử động; `tuong_dau.py` nặn mặt, sọ thú, tóc, mũ; `tuong_bo.py` là từng tướng (mỗi tướng một hàm); `xuat_tuong_dem.py` chụp; `goi_tuong.py` gói.
+
+    THO=1.8 python xuat_tuong_dem.py quach_mai /tmp/n chan_dung 400 8        # nháp
+    python xuat_tuong_dem.py quach_mai /tmp/cd chan_dung 640 32              # chân dung thật
+    python xuat_tuong_dem.py quach_mai /tmp/tt toan_than 720 24              # cả người, có bóng đổ trên đất
+    python xuat_tuong_dem.py quach_mai /tmp/dong chan_dung 512 12 20         # 20 khung cử động, lặp liền
+    python goi_tuong.py /tmp/cd /tmp/tt /tmp/dong ../../assets
+
+Game đọc `assets/tuong` (đứng yên, 512), `assets/tuong_dong` (WebP cử động, 512) và `assets/tuong_toan_than` (720x953).
+
 ## Góc máy và cỡ hình
 - Trong cảnh: máy thẳng góc, cao 38 độ. Vật trên đất xoay -12 độ.
 - Quân: cỡ ô `o` và bề rộng `khung` khai trong từng lớp. Khoảng 60 điểm ảnh một đơn vị. 5 hướng `n dn d db b`, động tác `dung` 4 khung, `di` 8, `danh` 8, `guc` 6.
@@ -61,13 +72,13 @@ Chỗ nhuộm màu phe tô bằng màu `'phe'`: máy xuất riêng `<tên>_mau.p
     python xuat_quan.py sao_vot /tmp/q n,dn,d,db,b              # chụp thật
     python dong_goi.py /tmp/q ../../assets/quan_khoi sao_vot   # gói vào game
     MAU=12 python xuat_dem.py /tmp/c nui_da nha_chinh:2         # cảnh vật, nhà
+    python ../vat_pham/bieu_tuong.py /tmp/i luong go           # biểu tượng, vật phẩm (THO=1 ra nháp), rồi: python ../vat_pham/goi.py /tmp/i
     python nen_dem.py ../../assets/nen                          # nền đất bản đồ
     python goi_ban_do.py /tmp/c ../../assets                    # gói cảnh bản đồ (thay cho goi_dem.py ban_do)
     python xuat_quai.py chup /tmp/q cua_dat                     # thú, trùm, nhóm (bỏ qua khung đã có)
     python xuat_quai.py chan_dung /tmp/q cua_dat                # hình lớn trong cửa sổ
     python xuat_quai.py goi /tmp/q ../../assets cua_dat         # gói vào game
     python xuat_quai.py goi_o /tmp/c ../../assets               # gói ổ thú, sau khi chụp bằng xuat_dem.py
-    python bieu_tuong.py /tmp/i luong go                        # biểu tượng
     python xem_thu.py /tmp/xem.png 360 '/tmp/q/*'
 
 ## Chia việc và cách giao
@@ -76,7 +87,7 @@ Chỗ nhuộm màu phe tô bằng màu `'phe'`: máy xuất riêng `<tên>_mau.p
 | Tướng | `tuong_dem.py`, tệp tướng mới, `assets/tuong` |
 | Lính, thuyền | `nguoi_dam.py`, `binh_chung.py` (lớp quân), `quan_vung.py`, `thuyen.py`, `assets/quan_khoi`, `assets/hinh` |
 | Quái vật | `quai_bo.py`, `quai_dem.py`, `trum_dem.py`, `nhom_dem.py`, `o_thu.py`, `xuat_quai.py` (không chụp bốn loài thú bằng `xuat_quan.py` nữa) |
-| Vật phẩm, biểu tượng | `bieu_tuong.py`, `do_vat.py` (chỉ thêm), `assets/bieu_tuong` |
+| Vật phẩm, biểu tượng | `art/vat_pham`, `assets/bieu_tuong` (`art/khoi/bieu_tuong.py` là bộ cũ, chỉ còn ảnh bìa dùng) |
 | Bản đồ đêm | `canh_ban_do.py`, `canh_vat.py` (cảnh bản đồ), `ground.ts`, `decor.ts`, `MapView.ts`, `assets/canh/ban_do*` |
 | Trại, giao diện, trận đánh, ghép chung | phần còn lại |
 

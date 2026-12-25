@@ -96,7 +96,7 @@ export class RegionLayer {
     this.tint.clear();
     for (const view of spiral.regions) {
       const color = TONE_COLOR[worseTone(view)];
-      this.tint.poly(outline(SECTOR[view.region]).flatMap(([x, y]) => [x * TILE_W, y * TILE_H])).fill({ color: NIGHT_TONE[worseTone(view)], alpha: 0.4 }).stroke({ color: 0xdfeaff, width: 16, alpha: 0.7 });
+      this.tint.poly(outline(SECTOR[view.region]).flatMap(([x, y]) => [x * TILE_W, y * TILE_H])).fill({ color: NIGHT_TONE[worseTone(view)], alpha: 0.2 }).stroke({ color: 0xdfeaff, width: 14, alpha: 0.5 });
       const label = this.labels.get(view.region) ?? this.label(view.region);
       label.text.style.stroke = { color, width: 5, join: "round" };
       label.food.visible = toneOf(view.luong) !== "xanh";

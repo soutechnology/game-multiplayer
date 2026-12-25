@@ -66,7 +66,6 @@ export class Actor extends Container {
   private readonly members: Member[] = [];
   private readonly ring = new Graphics();
   private readonly bar = new Graphics();
-  private readonly hits = new Graphics();
   private readonly text: Text;
   private readonly loss: Text;
   private direction = FACE_LEFT + 1;
@@ -98,7 +97,7 @@ export class Actor extends Container {
       return { root, body, tint, baseX: x, baseY: y, phase: (((x * 7 + y * 13) % 6) + 6) % 6, up: false, fellAt: -Infinity };
     });
     this.members.push(...men);
-    this.addChild(...[...men].sort((a, b) => a.baseY - b.baseY).map((m) => m.root), this.hits, this.bar);
+    this.addChild(...[...men].sort((a, b) => a.baseY - b.baseY).map((m) => m.root), this.bar);
 
     this.text = label(look.label, 13, 0x26303d);
     this.text.anchor.set(0.5, 0);
@@ -141,7 +140,7 @@ export class Actor extends Container {
     const moving = vx !== 0 || vy !== 0;
     if (moving) this.direction = (Math.round((Math.atan2(vy * TILE_H, vx * TILE_W) / Math.PI) * 4) + 8) % 8;
     this.action = moving ? "di" : "dung";
-    this.bar.visible = this.loss.visible = this.hits.visible = this.cry.visible = false;
+    this.bar.visible = this.loss.visible = this.cry.visible = false;
     this.draw(seconds);
   }
 
@@ -156,7 +155,7 @@ export class Actor extends Container {
     this.setStrength(left);
     this.draw(seconds, now.lost > 0 ? now.sinceStrike : Infinity);
     this.drawBar(left);
-    this.drawHits(now);
+    this.drawLoss(now);
   }
 
   /** Tên lệnh tướng hiện trên đầu quân trong nhịp ra lệnh. */
@@ -237,22 +236,7 @@ export class Actor extends Container {
     this.bar.visible = true;
   }
 
-  private drawHits({ lost, sinceStrike, strike }: { lost: number; sinceStrike: number; strike: number }): void {
-    this.hits.clear();
-    this.hits.visible = strike > 0 && sinceStrike < 0.45;
-    if (this.hits.visible) {
-      const k = sinceStrike / 0.45;
-      for (let i = 0; i < 3; i++) {
-        const m = this.members[(strike * 2 + i * 3) % Math.max(1, Math.ceil(this.strength * this.members.length))]!;
-        for (let ray = 0; ray < 6; ray++) {
-          const angle = (ray / 6) * Math.PI * 2 + i;
-          const [cx, cy] = [m.root.x, m.root.y - 22];
-          this.hits.moveTo(cx + Math.cos(angle) * (3 + 8 * k), cy + Math.sin(angle) * (3 + 8 * k))
-            .lineTo(cx + Math.cos(angle) * (7 + 13 * k), cy + Math.sin(angle) * (7 + 13 * k));
-        }
-      }
-      this.hits.stroke({ color: 0xffe2b8, width: 2.5, alpha: 1 - k, cap: "round" });
-    }
+  private drawLoss({ lost, sinceStrike }: { lost: number; sinceStrike: number }): void {
     this.loss.visible = lost > 0 && sinceStrike < 1.3;
     if (this.loss.visible) {
       this.loss.text = `-${lost}`;

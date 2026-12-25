@@ -45,9 +45,7 @@ export function useNow(client: GameClient, every = 1_000): number {
   return now;
 }
 
-/** Biểu tượng đã có bản khối mới, xem assets/bieu_tuong. */
-const DRAWN = new Set(__ICONS__);
-export const iconSrc = (name: string) => (DRAWN.has(name) ? `/bieu_tuong/${name}.webp` : `/svg/icon_${name}.svg`);
+export const iconSrc = (name: string) => `/bieu_tuong/${name}.webp`;
 export const Icon = ({ name, size = 22 }: { name: string; size?: number }) => (
   <img className="icon" src={iconSrc(name)} alt="" width={size} height={size} draggable={false} />
 );

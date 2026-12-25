@@ -95,3 +95,42 @@ def xuat_hai_lop(f, co_mau=True):
     a = np.clip(g['Combined.A'], 0, 1); q = np.maximum(a, 1e-4); m = np.stack([g['Combined.' + k] / q for k in 'RGB'], -1).clip(0, 1); m = np.where(m <= .0031308, m * 12.92, 1.055 * m ** (1 / 2.4) - .055)
     Image.fromarray((np.dstack([m * (a > 0)[..., None], a]) * 255 + .5).astype('u1')).save(f + '.png', compress_level=2)
     if co_mau: p = next((v for k, v in g.items() if 'phe' in k), None); assert p is not None, list(c); Image.fromarray((np.clip(p / q, 0, 1) * 255 + .5).astype('u1')).save(f + '_mau.png', compress_level=2)
+def nhanh(mau=24):
+    """Cấu hình chụp quân cỡ nhỏ: bỏ tán xạ dưới da và ánh sáng dội nhiều lần, ở cỡ này mắt không thấy khác."""
+    s = bpy.context.scene; c = s.cycles; c.samples = mau; c.max_bounces = c.diffuse_bounces = c.glossy_bounces = 1; c.adaptive_threshold = .06; c.adaptive_min_samples = 8; s.render.threads_mode = 'FIXED'; s.render.threads = 1
+    for m in bpy.data.materials:
+        for n in (m.node_tree.nodes if m.node_tree else ()):
+            if n.type == 'BSDF_PRINCIPLED': n.inputs['Subsurface Weight'].default_value = 0
+def che_do_bong(san_, bat):
+    """bat: chỉ chụp bóng đổ lên mặt đất trắng, dưới một mình ánh trăng, nửa cỡ. Tắt: chụp hình không có mặt đất."""
+    s = bpy.context.scene; r = s.render; nen = s.world.node_tree.nodes['Background'].inputs[1]
+    if bat: s['giu'] = [nen.default_value, s.cycles.samples]; nen.default_value = 0; s.cycles.samples = 12; r.resolution_percentage = 50; s.cycles.use_denoising = False
+    else:
+        if 'giu' in s: nen.default_value, s.cycles.samples = s['giu'][0], int(s['giu'][1])
+        r.resolution_percentage = 100; s.cycles.use_denoising = True
+    san_.hide_render = not bat
+    for o in s.objects:
+        if o.type == 'LIGHT': o.hide_render = bat and not o.data.use_shadow
+        elif o.type in ('MESH', 'CURVE', 'CURVES') and o is not san_: o.visible_camera = not bat; o.hide_render = bat and o.name.startswith('nuoc')
+def san_bong(o=14):
+    bpy.ops.mesh.primitive_plane_add(size=o); p = bpy.context.object; m = bpy.data.materials.new('san_bong'); m.use_nodes = True; b = m.node_tree.nodes['Principled BSDF']; b.inputs['Roughness'].default_value = 1; b.inputs['Specular IOR Level'].default_value = 0; b.inputs['Base Color'].default_value = (.2, .2, .2, 1); p.data.materials.append(m); return p
+def lot_bong(f, dam=.85):
+    """Đọc lượt bóng f_b.exr rồi lót dưới hình f.png."""
+    import OpenEXR, os
+    from PIL import Image, ImageFilter
+    c = {k: v for q in OpenEXR.File(f + '_b.exr', separate_channels=True).parts for k, v in q.channels.items()}; os.remove(f + '_b.exr'); g = next(v.pixels.astype('f4') for k, v in c.items() if k.endswith('Combined.G')); b = 1 - np.clip(g / max(np.percentile(g, 98), 1e-4), 0, 1); b = np.clip((b - .18) / .76, 0, 1)
+    h = Image.open(f + '.png').convert('RGBA'); l = Image.new('RGBA', h.size, (0, 0, 0, 0)); l.putalpha(Image.fromarray((b * 255 * dam).astype('u1')).resize(h.size, Image.BICUBIC).filter(ImageFilter.GaussianBlur(h.width / 260))); l.alpha_composite(h); l.save(f + '.png', compress_level=2)
+def gop_vat():
+    """Gộp mọi lưới và sợi cùng một khớp thành một vật để chụp nhiều khung nhanh hơn. Vật có tên trong GIU (dây đổi hình theo khung) để nguyên."""
+    s = bpy.context.scene; dg = bpy.context.evaluated_depsgraph_get(); nhom = {}
+    for o in list(s.objects):
+        if o.parent is None or o.name in GIU or o.type not in ('MESH', 'CURVE'): continue
+        nhom.setdefault(o.parent, []).append(o)
+    for cha, ds in nhom.items():
+        moi_ = []
+        for o in ds:
+            if o.type == 'CURVE': m = bpy.data.meshes.new_from_object(o.evaluated_get(dg)); n = bpy.data.objects.new('v', m); bpy.context.collection.objects.link(n); n.parent = cha; n.matrix_basis = o.matrix_basis.copy(); bpy.data.objects.remove(o); o = n
+            moi_.append(o)
+        if len(moi_) > 1:
+            with bpy.context.temp_override(active_object=moi_[0], object=moi_[0], selected_objects=moi_, selected_editable_objects=moi_): bpy.ops.object.join()
+GIU = set()
