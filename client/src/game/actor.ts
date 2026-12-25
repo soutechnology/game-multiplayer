@@ -1,88 +1,223 @@
-import { Container, Graphics, Sprite, Text, type Texture } from "pixi.js";
-import type { Faction, UnitKind } from "@game/shared";
+import { Assets, Container, Graphics, Sprite, Text, type Spritesheet, type Texture } from "pixi.js";
+import type { Faction } from "@game/shared";
 import { TILE_H, TILE_W } from "./ground.ts";
 
 export const FACTION_COLOR: Record<Faction, number> = {
   lam_uoc: 0x3fa065, thach_tran: 0x7d5fc7, hai_dang: 0x2b8fd0, ky_nguyen: 0xdd4668, sa_lu: 0xe0a01f,
 };
 
-/** Tạm dùng bộ hình đầu cho tới khi có binh chủng thời đồ đá. */
-const SPRITE_NAME: Record<UnitKind, string> = { army: "bo_binh", scout: "ky_binh" };
-const FORMATION: Record<UnitKind, readonly (readonly [number, number])[]> = {
-  army: [[-20, -13], [2, -15], [24, -12], [-30, 0], [-7, 0], [16, 1], [-19, 13], [5, 14], [28, 12]],
-  scout: [[0, 0]],
-};
+/** Hàng trước đứng đầu danh sách, nên khi quân thưa đi thì người ở rìa và phía sau biến mất trước. */
+const SQUAD: readonly (readonly [number, number])[] = [[5, 14], [-7, 0], [16, 1], [-19, 13], [28, 12], [2, -15], [-30, 0], [24, -12], [-20, -13]];
+const ALONE: readonly (readonly [number, number])[] = [[0, 0]];
 
 /** Hướng nhìn trên màn hình: 8 hướng, đánh số theo chiều kim đồng hồ từ hướng phải. */
 const FRAME_DIRECTIONS = [["d", 1], ["dn", 1], ["n", 1], ["dn", -1], ["d", -1], ["db", -1], ["b", 1], ["db", 1]] as const;
-const FRAMES = { di: 8, dung: 4 } as const;
-const FPS = 12;
+export const FACE_RIGHT = 0;
+export const FACE_LEFT = 4;
+type Action = "di" | "dung" | "danh";
+const FRAMES: Record<Action, number> = { di: 8, dung: 4, danh: 8 };
+const FPS: Record<Action, number> = { di: 12, dung: 5, danh: 12 };
+/** Chiều cao người lính trên bản đồ. Hình nào cũng co về cỡ này nên thay hình mới không phải sửa số. */
+const FLAT_SCALE = 0.62;
+const MODEL_SCALE = 0.95;
 
-/**
- * Chọn khung hình cho một nhân vật. Gói hình mới đặt tên <mã>_<động tác>_<hướng>_<số khung>;
- * hình tĩnh cũ chỉ có một khung quay sang phải thì lật trái và nhún theo bước chân.
- */
-function pickFrame(textures: Record<string, Texture>, name: string, moving: boolean, direction: number, seconds: number) {
-  const action = moving ? "di" : "dung";
-  const [side, flip] = FRAME_DIRECTIONS[direction]!;
-  const index = Math.floor(seconds * FPS) % FRAMES[action];
-  const animated = textures[`${name}_${action}_${side}_${String(index).padStart(2, "0")}`];
-  if (animated) return { texture: animated, flip, still: false };
-  return { texture: textures[name]!, flip: direction >= 3 && direction <= 5 ? -1 : 1, still: true };
+interface Model { body: Record<string, Texture>; tint: Record<string, Texture> }
+const models = new Map<string, Promise<Model>>();
+
+/** Gói hình khối nặng vài MB, nên chỉ tải khi loại quân đó xuất hiện lần đầu. */
+function loadModel(code: string): Promise<Model> | null {
+  if (!__MODELLED__.includes(code)) return null;
+  let model = models.get(code);
+  if (!model) {
+    model = Promise.all([
+      Assets.load<Spritesheet>(`/quan_khoi/${code}@2x.json`),
+      Assets.load<Spritesheet | undefined>(`/quan_khoi/${code}_mau@2x.json`).catch(() => undefined),
+    ]).then(([body, tint]) => ({ body: body.textures, tint: tint?.textures ?? {} }));
+    model.catch(() => models.delete(code));
+    models.set(code, model);
+  }
+  return model;
 }
 
-/** Một đội trên bản đồ: vài nhân vật đứng thành khối để có chiều sâu, kèm cờ và tên. */
+interface Member { root: Container; body: Sprite; tint: Sprite; baseX: number; baseY: number; phase: number }
+
+export interface ActorLook {
+  /** Mã hình: một binh chủng hoặc một loài thú. */
+  code: string;
+  faction: Faction | null;
+  squad: boolean;
+  label: string;
+  own: boolean;
+}
+
+/** Một đội trên bản đồ: vài nhân vật đứng thành khối để có chiều sâu, kèm vòng chọn, tên và thanh máu. */
 export class Actor extends Container {
-  private readonly members: { sprite: Sprite; baseX: number; phase: number }[] = [];
+  private readonly members: Member[] = [];
   private readonly ring = new Graphics();
-  private readonly spriteName: string;
-  private direction = 0;
+  private readonly bar = new Graphics();
+  private readonly hits = new Graphics();
+  private readonly text: Text;
+  private readonly loss: Text;
+  private direction = FACE_LEFT + 1;
+  private action: Action = "dung";
+  private model: Model | null = null;
+  private strength = 1;
+  private readonly look: ActorLook;
+  private readonly flat: Texture | undefined;
 
-  private readonly textures: Record<string, Texture>;
-
-  constructor(kind: UnitKind, faction: Faction, label: string, own: boolean, textures: Record<string, Texture>) {
+  constructor(look: ActorLook, textures: Record<string, Texture>) {
     super();
-    this.textures = textures;
-    this.spriteName = `${SPRITE_NAME[kind]}_${faction}`;
-    const reach = kind === "army" ? 46 : 28;
-    this.ring.ellipse(0, 2, reach, reach * 0.55).fill({ color: FACTION_COLOR[faction], alpha: 0.18 })
-      .stroke({ color: own ? 0xffffff : FACTION_COLOR[faction], width: 2.5, alpha: 0.95 });
+    this.look = look;
+    this.flat = textures[look.faction ? `${look.code}_${look.faction}` : look.code] ?? textures[look.code];
+    const color = look.faction ? FACTION_COLOR[look.faction] : 0xb5532a;
+    const reach = look.squad ? 46 : 28;
+    this.ring.ellipse(0, 2, reach, reach * 0.55).fill({ color, alpha: 0.18 }).stroke({ color: look.own ? 0xffffff : color, width: 2.5, alpha: 0.95 });
     this.ring.visible = false;
     this.addChild(this.ring);
-    for (const [x, y] of FORMATION[kind]) {
-      const sprite = new Sprite(textures[this.spriteName]);
-      sprite.position.set(x, y);
-      sprite.scale.set(kind === "army" ? 0.62 : 0.8);
-      this.members.push({ sprite, baseX: x, phase: (x * 7 + y * 13) % 6 });
-      this.addChild(sprite);
-    }
-    const text = new Text({
-      text: label,
-      style: { fontFamily: "Be Vietnam Pro", fontWeight: "600", fontSize: 13, fill: 0xffffff, stroke: { color: 0x26303d, width: 4, join: "round" } },
-      resolution: 2,
+    const men = (look.squad ? SQUAD : ALONE).map(([x, y]): Member => {
+      const root = new Container();
+      const body = new Sprite(this.flat);
+      const tint = new Sprite();
+      tint.visible = false;
+      if (look.faction) tint.tint = FACTION_COLOR[look.faction];
+      root.addChild(body, tint);
+      root.position.set(x, y);
+      return { root, body, tint, baseX: x, baseY: y, phase: (((x * 7 + y * 13) % 6) + 6) % 6 };
     });
-    text.anchor.set(0.5, 0);
-    text.position.set(0, kind === "army" ? 24 : 12);
-    this.addChild(text);
+    this.members.push(...men);
+    this.addChild(...[...men].sort((a, b) => a.baseY - b.baseY).map((m) => m.root), this.hits, this.bar);
+
+    this.text = label(look.label, 13, 0x26303d);
+    this.text.anchor.set(0.5, 0);
+    this.text.position.set(0, look.squad ? 24 : 12);
+    this.loss = label("", 17, 0x7c1f16);
+    this.loss.anchor.set(0.5, 1);
+    this.loss.visible = false;
+    this.addChild(this.text, this.loss);
+    loadModel(look.code)?.then((model) => { if (!this.destroyed) this.model = model; }, () => undefined);
   }
 
   set selected(value: boolean) { this.ring.visible = value; }
+  set caption(value: string) { if (this.text.text !== value) this.text.text = value; }
+
+  /** Phần quân còn đứng được, từ 0 đến 1. Số hình trong đội thưa đi theo. */
+  setStrength(share: number): void { this.strength = Math.max(0, Math.min(1, share)); }
 
   place(x: number, y: number, vx: number, vy: number, seconds: number): void {
     this.position.set(x * TILE_W, y * TILE_H);
     this.zIndex = this.y;
     const moving = vx !== 0 || vy !== 0;
     if (moving) this.direction = (Math.round((Math.atan2(vy * TILE_H, vx * TILE_W) / Math.PI) * 4) + 8) % 8;
-    for (const { sprite, baseX, phase } of this.members) {
-      const frame = pickFrame(this.textures, this.spriteName, moving, this.direction, seconds + phase);
-      const size = Math.abs(sprite.scale.y);
-      sprite.texture = frame.texture;
-      sprite.scale.x = size * frame.flip;
-      sprite.x = baseX * (this.members.length > 1 ? frame.flip : 1);
-      // Chỉ hình tĩnh mới cần nhún, gói hoạt cảnh đã có bước chân thật.
-      const step = seconds * 7 + phase;
-      sprite.pivot.y = frame.still && moving ? Math.abs(Math.sin(step)) * 7 : 0;
-      sprite.rotation = frame.still && moving ? Math.sin(step) * 0.05 : 0;
+    this.action = moving ? "di" : "dung";
+    this.bar.visible = this.loss.visible = this.hits.visible = false;
+    this.draw(seconds);
+  }
+
+  /** Đang đánh: quay mặt vào nhau, thanh máu tụt, số lính mất bay lên, người trúng đòn khựng lại. */
+  fight(x: number, y: number, offset: number, seconds: number, now: { count: number; start: number; lost: number; sinceStrike: number; strike: number }): void {
+    this.position.set(x * TILE_W + offset, y * TILE_H);
+    this.zIndex = this.y;
+    this.direction = offset < 0 ? FACE_RIGHT : FACE_LEFT;
+    this.action = "danh";
+    this.setStrength(now.count / now.start);
+    this.draw(seconds, now.lost > 0 ? now.sinceStrike : Infinity);
+    this.drawBar(now.count / now.start);
+    this.drawHits(now);
+  }
+
+  private draw(seconds: number, sinceHit = Infinity): void {
+    const [side, flip] = FRAME_DIRECTIONS[this.direction]!;
+    const flinch = Math.max(0, 1 - sinceHit / 0.35);
+    const { code } = this.look;
+    this.members.forEach((m, i) => {
+      // Người gục mờ dần chứ không biến mất đột ngột.
+      const alive = Math.max(0, Math.min(1, this.strength * this.members.length - i));
+      m.root.visible = alive > 0;
+      if (!m.root.visible) return;
+      m.root.alpha = alive;
+      const t = seconds + m.phase / 6;
+      const index = String(Math.floor(t * FPS[this.action]) % FRAMES[this.action]).padStart(2, "0");
+      const frame = `${code}_${this.action}_${side}_${index}`;
+      const body = this.model?.body[frame];
+      const facing = body ? flip : this.direction >= 3 && this.direction <= 5 ? -1 : 1;
+      const size = (body ? MODEL_SCALE : FLAT_SCALE) * (this.look.squad ? 1 : 1.3);
+      m.body.texture = body ?? this.flat ?? m.body.texture;
+      pin(m.body);
+      m.body.scale.set(size * facing, size);
+      m.body.tint = flinch > 0 ? mix(0xffffff, 0xff8a70, flinch) : 0xffffff;
+      const overlay = body && this.model?.tint[`${frame}_mau`];
+      m.tint.visible = Boolean(overlay && this.look.faction);
+      if (overlay) {
+        m.tint.texture = overlay;
+        pin(m.tint);
+        m.tint.scale.copyFrom(m.body.scale);
+      }
+      m.root.x = m.baseX * (this.members.length > 1 ? facing : 1) - flinch * 4 * facing;
+      m.root.y = m.baseY;
+      m.root.rotation = 0;
+      if (body) return;
+      // Hình phẳng chưa có hoạt cảnh thì nhún khi đi và chồm tới khi đánh.
+      const step = seconds * 7 + m.phase;
+      if (this.action === "di") {
+        m.root.y -= Math.abs(Math.sin(step)) * 5;
+        m.root.rotation = Math.sin(step) * 0.05;
+      } else if (this.action === "danh") {
+        m.root.x += Math.max(0, Math.sin(step)) * 7 * facing;
+      }
+    });
+  }
+
+  private get top(): number { return this.look.squad ? -64 : -52; }
+
+  private drawBar(share: number): void {
+    const width = 76;
+    const color = share > 0.75 ? 0x4fa35a : share > 0.6 ? 0xe0a01f : 0xc9402c;
+    this.bar.clear().roundRect(-width / 2 - 2, this.top - 2, width + 4, 11, 5).fill({ color: 0x26303d, alpha: 0.9 });
+    if (share > 0) this.bar.roundRect(-width / 2, this.top, Math.max(4, width * share), 7, 3).fill(color);
+    // Vạch giữa: tụt tới đây là vỡ trận.
+    this.bar.rect(-1, this.top - 2, 2, 11).fill({ color: 0xffffff, alpha: 0.75 });
+    this.bar.visible = true;
+  }
+
+  private drawHits({ lost, sinceStrike, strike }: { lost: number; sinceStrike: number; strike: number }): void {
+    this.hits.clear();
+    this.hits.visible = lost > 0 && sinceStrike < 0.45;
+    if (this.hits.visible) {
+      const k = sinceStrike / 0.45;
+      for (let i = 0; i < 3; i++) {
+        const m = this.members[(strike * 2 + i * 3) % Math.max(1, Math.ceil(this.strength * this.members.length))]!;
+        for (let ray = 0; ray < 6; ray++) {
+          const angle = (ray / 6) * Math.PI * 2 + i;
+          const [cx, cy] = [m.root.x, m.root.y - 22];
+          this.hits.moveTo(cx + Math.cos(angle) * (3 + 8 * k), cy + Math.sin(angle) * (3 + 8 * k))
+            .lineTo(cx + Math.cos(angle) * (7 + 13 * k), cy + Math.sin(angle) * (7 + 13 * k));
+        }
+      }
+      this.hits.stroke({ color: 0xffe2b8, width: 2.5, alpha: 1 - k, cap: "round" });
+    }
+    this.loss.visible = lost > 0 && sinceStrike < 1.3;
+    if (this.loss.visible) {
+      this.loss.text = `-${lost}`;
+      this.loss.position.set(0, this.top - 6 - sinceStrike * 16);
+      this.loss.alpha = Math.min(1, (1.3 - sinceStrike) * 2);
     }
   }
+}
+
+/** Đổi hình không tự đổi điểm đặt chân, nên phải đặt lại theo hình mới. */
+function pin(sprite: Sprite): void {
+  sprite.anchor.copyFrom(sprite.texture.defaultAnchor ?? { x: 0.5, y: 1 });
+}
+
+function label(text: string, size: number, stroke: number): Text {
+  return new Text({
+    text,
+    style: { fontFamily: "Be Vietnam Pro", fontWeight: "600", fontSize: size, fill: 0xffffff, stroke: { color: stroke, width: 4, join: "round" } },
+    resolution: 2,
+  });
+}
+
+function mix(a: number, b: number, k: number): number {
+  const channel = (shift: number) => Math.round(((a >> shift) & 255) + (((b >> shift) & 255) - ((a >> shift) & 255)) * k) << shift;
+  return channel(16) | channel(8) | channel(0);
 }

@@ -1,0 +1,41 @@
+import type { BattleView } from "@game/shared";
+
+/** Khoảng cách giữa hai đòn trên màn hình, tính bằng mili giây. */
+const STRIKE_MS = 1_800;
+
+export interface BattleMoment {
+  /** Quân còn đứng của hai bên lúc này. */
+  counts: [number, number];
+  /** Số gục ở đòn vừa rồi. */
+  lost: [number, number];
+  /** Đòn vừa rồi đánh cách đây bao nhiêu giây. */
+  sinceStrike: number;
+  strike: number;
+}
+
+/**
+ * Chia mỗi nhịp máy chủ tính thành nhiều đòn nhỏ để lính mất dần thay vì mất một cục.
+ * Chỉ phụ thuộc vào số liệu trận và giờ máy chủ, nên web và điện thoại hiện đúng cùng một con số ở cùng một lúc.
+ */
+export function battleAt(battle: BattleView, since: number, until: number, now: number): BattleMoment {
+  const total = Math.max(1, until - since);
+  const strikes = Math.max(battle.history.length, Math.round(total / STRIKE_MS));
+  const every = total / strikes;
+  const strike = Math.min(strikes, Math.floor(Math.max(0, now - since) / every));
+  const counts = standing(battle, strike / strikes);
+  const before = standing(battle, Math.max(0, strike - 1) / strikes);
+  return {
+    counts, strike,
+    lost: strike ? [before[0] - counts[0], before[1] - counts[1]] : [0, 0],
+    sinceStrike: Math.max(0, now - since - strike * every) / 1000,
+  };
+}
+
+function standing({ start, history }: BattleView, progress: number): [number, number] {
+  const at = progress * history.length;
+  const beat = Math.min(history.length, Math.floor(at));
+  const from = beat === 0 ? start : history[beat - 1]!;
+  const to = history[beat] ?? from;
+  const k = at - beat;
+  return [0, 1].map((side) => Math.round(from[side]! + (to[side]! - from[side]!) * k)) as [number, number];
+}

@@ -146,6 +146,9 @@ export const STAMINA = { max: 240, perHour: 10, perFight: 10 } as const;
 
 export const BATTLE = { beatSeconds: 30, maxBeats: 10, damage: 0.06, breakAt: 0.5, counter: 0.3, ground: 0.15, season: 0.05, branches: 3, wagonHeals: 0.1 } as const;
 
+export const GROUND_NAME: Record<Ground, string> = {
+  rung: "rừng", doi_nui: "đồi núi", ven_nuoc: "ven nước", dong_co: "đồng cỏ", cat: "cát", dam_bun: "đầm bùn", san_ho: "san hô", ron: "Rốn Nước",
+};
 export const GROUND_OF: Partial<Record<number, Ground>> = {
   [Tile.Forest]: "rung", [Tile.Stone]: "doi_nui", [Tile.Shore]: "ven_nuoc", [Tile.Grass]: "dong_co", [Tile.Sand]: "cat",
   [Tile.Drained]: "dam_bun", [Tile.Basin]: "ron",
