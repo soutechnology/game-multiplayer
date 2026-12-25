@@ -32,7 +32,6 @@ jobs:
     env:
       TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
       CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-      NOI_DUNG: ${{ inputs.noi_dung }}
       GH_TOKEN: ${{ github.token }}
       SHA: ${{ github.event.workflow_run.head_sha }}
       SO_LAN: ${{ github.event.workflow_run.run_number }}
@@ -48,7 +47,8 @@ jobs:
           fi
 
           if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
-            tin=$NOI_DUNG
+            # Kho công khai: đọc từ tệp sự kiện, vì đặt trong env thì nội dung hiện ra nhật ký.
+            tin=$(jq -r .inputs.noi_dung "$GITHUB_EVENT_PATH")
           else
             dat=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?branch=main&event=push&status=success&per_page=50")
             if jq -e --argjson n "$SO_LAN" 'any(.workflow_runs[]; .run_number > $n)' <<<"$dat" >/dev/null; then
