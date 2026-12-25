@@ -1,6 +1,6 @@
 import {
-  ALLY_LINE, CHAT, CHUNK, FLAG, FOG_CELL, marchAt, settle,
-  type AllyLine, type AllyListing, type AllyNews, type AllyState, type AuthResult, type ChatGroup, type ChatLine, type CampState, type ClientMessage, type Command, type Faction, type FlagView, type Leader, type Origin, type OtherEntity, type OwnUnit, type PlayerInfo, type Report, type ServerMessage, type Site,
+  ALLY_LINE, CHAT, CHUNK, DEFAULT_TUNING, FLAG, FOG_CELL, applyTuning, marchAt, settle,
+  type AllyLine, type AllyListing, type AllyNews, type AllyState, type AuthResult, type ChatGroup, type ChatLine, type CampState, type ClientMessage, type Command, type Faction, type FlagView, type Leader, type Origin, type OtherEntity, type OwnUnit, type PlayerInfo, type Report, type ServerMessage, type Site, type Tuning,
 } from "@game/shared";
 
 /** App đóng gói đặt VITE_SERVER_URL; bản web dùng chính địa chỉ đang mở. */
@@ -52,6 +52,8 @@ export interface Snapshot {
   camp: CampState | null;
   reports: readonly Report[];
   pace: number;
+  /** Chỉ số trận đang dùng. Hàm tính trận tự đọc bản này, giữ ở đây để màn hình vẽ lại khi nó đổi. */
+  tuning: Tuning;
   devices: number;
   ally: AllyState | null;
   /** Danh sách liên minh của phe mình, null khi chưa tải. */
@@ -83,7 +85,7 @@ export class GameClient {
   onSites: (sites: readonly Site[]) => void = () => {};
 
   private snapshot: Snapshot = {
-    status: "connecting", player: null, units: [], camp: null, reports: [], pace: 1, devices: 1,
+    status: "connecting", player: null, units: [], camp: null, reports: [], pace: 1, tuning: DEFAULT_TUNING, devices: 1,
     ally: null, allies: null, flags: new Map(), news: [], chat: [], groups: [], blocked: [],
   };
   private readonly listeners = new Set<() => void>();
@@ -235,9 +237,14 @@ export class GameClient {
         this.others.clear();
         this.sites.clear();
         if (this.bestRoundTrip === Infinity) this.clockOffset = message.now - Date.now();
-        this.update({ flags: new Map(), chat: [], status: "online", player: message.player, units: message.units, camp: message.camp, reports: message.reports, pace: message.pace });
+        applyTuning(message.tuning);
+        this.update({ flags: new Map(), chat: [], status: "online", player: message.player, units: message.units, camp: message.camp, reports: message.reports, pace: message.pace, tuning: message.tuning });
         if (this.view) this.send(this.view);
         for (const { message: waiting } of this.pending.values()) this.send(waiting);
+        break;
+      case "tuning":
+        applyTuning(message.tuning);
+        this.update({ tuning: message.tuning });
         break;
       case "unit":
         this.update({

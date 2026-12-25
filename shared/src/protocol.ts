@@ -3,6 +3,7 @@ import { BARRACKS, BRANCHES, BUILDINGS, LEADERS, ORIGINS, RESOURCES, type Beast,
 import { ALLY_COLORS, ALLY_LINES, CHAT, type AllyListing, type AllyNews, type AllyState, type ChatGroup, type ChatLine, type FlagView } from "./alliance.ts";
 import { isTroopKey, type CampState, type Troops } from "./camp.ts";
 import { FACTIONS, type Faction, type UnitKind } from "./constants.ts";
+import type { Tuning } from "./tuning.ts";
 import type { March } from "./geometry.ts";
 
 export const RegisterBody = z.object({
@@ -164,7 +165,9 @@ export interface OtherEntity {
 
 /** pace: máy chủ chạy nhanh gấp bao nhiêu lần, chỉ khác 1 khi chơi thử. */
 export type ServerMessage =
-  | { t: "welcome"; now: number; player: PlayerInfo; units: OwnUnit[]; camp: CampState; reports: Report[]; pace: number }
+  | { t: "welcome"; now: number; player: PlayerInfo; units: OwnUnit[]; camp: CampState; reports: Report[]; pace: number; tuning: Tuning }
+  /** Quản trị viên vừa đổi chỉ số trận. */
+  | { t: "tuning"; tuning: Tuning }
   | { t: "unit"; unit: OwnUnit }
   | { t: "unitGone"; id: string }
   | { t: "camp"; camp: CampState }

@@ -1,6 +1,6 @@
 import { Kysely, PostgresDialect, type ColumnType, type Generated, type Selectable } from "kysely";
 import pg from "pg";
-import type { AllyLevels, AllyNews, AllyRank, AllyLine, Bag, CampState, Faction, Leader, March, Origin, Report, Tier, UnitKind } from "@game/shared";
+import type { AllyLevels, AllyNews, AllyRank, AllyLine, Bag, CampState, Faction, Leader, March, Origin, Report, Tier, Tuning, UnitKind } from "@game/shared";
 import type { StoredArmy } from "./world.ts";
 
 type Json<T> = ColumnType<T, string | null, string | null>;
@@ -46,6 +46,7 @@ export interface Database {
     id: string; admin_id: string | null; admin_name: string; player_id: string | null; player_name: string;
     bag: JsonOf<Partial<Bag>>; minutes: number; note: string; reason: string; at: Date;
   };
+  tunings: { id: number; admin_id: string | null; admin_name: string; note: string; body: JsonOf<Tuning>; at: Date };
   commands: { player_id: string; id: string; created_at: Generated<Date> };
 }
 
