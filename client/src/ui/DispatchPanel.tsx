@@ -1,7 +1,7 @@
 import { useContext, useState } from "react";
 import {
   BATTLE, BEAST, BRANCH, GATHER, tripMinutes, GROUND_NAME, GROUND_OF, POINTS, RESOURCE_NAME, STAMINA,
-  beastSide, carryPoints, countTroops, fight, gatherBonus, homeFaction, isHungry, levelRow, mainLevel, marchPace, matchup, parseTroop, UNIT_STATS,
+  beastSide, carryPoints, countTroops, fight, gameDay, gatherBonus, homeFaction, isHungry, levelRow, mainLevel, marchPace, matchup, parseTroop, UNIT_STATS,
   type CampState, type PlayerInfo, type Site, type Troops,
 } from "@game/shared";
 import { BranchIcon, troopName } from "./BuildingPanel.tsx";
@@ -50,7 +50,7 @@ export function DispatchPanel({ camp, player, x, y, site, title: mission, raid, 
   let haul: { amount: number; seconds: number } | null = null;
   if (site?.kind === "node" && count) {
     const points = Math.min(carryPoints(camp, count), site.points);
-    const day = Math.floor((camp.at + (7 - GATHER.resetHourVietnam) * 3_600_000) / 86_400_000);
+    const day = gameDay(camp.at, pace);
     const round = Math.floor((camp.gather.day === day ? camp.gather.count : 0) / armies) + 1;
     const share = GATHER.rounds.find(([last]) => round <= last)![1];
     haul = { amount: (points * share * gatherBonus(camp, player.origin, homeFaction(x, y), site.resource)) / POINTS[site.resource], seconds: ((points / trip) * tripMinutes(mainLevel(camp)) * 60) / pace / (1 + boost("khai_thac", site)) };
@@ -78,7 +78,7 @@ export function DispatchPanel({ camp, player, x, y, site, title: mission, raid, 
           {site?.kind === "beast" && <p className="gain"><span>Sức bền</span><span>tốn {STAMINA.perFight}, đang có {num(camp.stamina)}</span></p>}
           {outlook && <p className={`outlook ${outlook.tone}`}>{outlook.text}</p>}
           {tooMany && <p className="warn">Mỗi đạo mang tối đa {BATTLE.branches} binh chủng.</p>}
-          {tired && <p className="warn">Chưa đủ sức bền. Sức bền tự hồi {STAMINA.perHour} mỗi giờ.</p>}
+          {tired && <p className="warn">Chưa đủ sức bền. Sức bền tự hồi {num(STAMINA.perHour * pace)} mỗi giờ.</p>}
           <button className="primary" disabled={count === 0 || tooMany || tired || busy} onClick={async () => {
             setBusy(true);
             if (await run({ t: "dispatch", troops: picked, x, y, ...(raid && { raid }) })) onClose();

@@ -1,6 +1,6 @@
 import {
   BATTLE, BEAST_REWARD, BRANCH, CAMP_VISION, CHUNK, FACTIONS, FOG_CELL, GATHER, GROUND_OF, MAX_LEVEL, ORIGIN, PEOPLE, POINTS, SCOUTS, SITES, STAMINA, START_RADIUS, START_REVEAL, UNIT_STATS,
-  ExploredMap, addTroops, beastSeconds, beastSide, beastTroops, carryPoints, cellKey, countTroops, createMarch, fight, fightSeconds, gatherBonus, homeFaction, isHungry, levelRow, mainLevel, marchAt, marchPace, newCamp, parseTroop, pay,
+  ExploredMap, addTroops, beastSeconds, beastSide, beastTroops, carryPoints, cellKey, countTroops, createMarch, fight, fightSeconds, gameDay, gatherBonus, homeFaction, isHungry, levelRow, mainLevel, marchAt, marchPace, newCamp, parseTroop, pay,
   RELOCATE, FLAG, canPay, isWarLand, settle, tripMinutes, tripsToBag, wardCapacity, jobTroops,
   type Army, type BattleResult, type Branch, type CampState, type Cell, type Faction, type FogBlock, type Leader, type March, type Origin, type OtherEntity, type OwnUnit, type PlayerInfo, type Point,
   type Foe, type Report, type ServerMessage, type Troops, type UnitKind,
@@ -399,7 +399,7 @@ export class World {
     const now = Date.now();
     const drafts = players.map((player): Draft => {
       const draft: Draft = { now, camp: structuredClone(player.state), units: new Map(), removed: new Set(), sites: [], reports: [], alarms: [] };
-      settle(draft.camp, now, this.isOnline(player));
+      settle(draft.camp, now, this.isOnline(player), this.pace);
       return draft;
     });
     plan(drafts);
@@ -592,7 +592,7 @@ export class World {
   }
 
   private startGather({ camp, now }: Draft, player: Player, army: StoredArmy, task: Extract<Army["task"], { kind: "gather" }>, site: SiteState): void {
-    const day = Math.floor((now + (7 - GATHER.resetHourVietnam) * HOUR) / DAY);
+    const day = gameDay(now, this.pace);
     if (camp.gather.day !== day) camp.gather = { day, count: 0 };
     const { armies, trip } = levelRow(mainLevel(camp));
     const round = Math.floor(camp.gather.count / armies) + 1;

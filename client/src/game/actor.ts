@@ -35,7 +35,8 @@ function loadModel(code: string): Promise<Model> | null {
   if (!model) {
     model = Promise.all([
       Assets.load<Spritesheet>(`/quan_khoi/${code}@2x.json`),
-      Assets.load<Spritesheet | undefined>(`/quan_khoi/${code}_mau@2x.json`).catch(() => undefined),
+      // Thú không theo phe nào nên không có lớp màu.
+      __MODELLED__.includes(`${code}_mau`) ? Assets.load<Spritesheet>(`/quan_khoi/${code}_mau@2x.json`).catch(() => undefined) : undefined,
     ]).then(([body, tint]) => ({ body: body.textures, tint: tint?.textures ?? {} }));
     model.catch(() => models.delete(code));
     models.set(code, model);

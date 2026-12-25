@@ -137,7 +137,7 @@ export class GameClient {
     const { camp } = this.snapshot;
     if (!camp) return null;
     const live = structuredClone(camp);
-    settle(live, this.now(), true);
+    settle(live, this.now(), true, this.snapshot.pace);
     return live;
   }
 

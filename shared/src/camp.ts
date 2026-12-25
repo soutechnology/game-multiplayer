@@ -121,7 +121,8 @@ export const isHungry = (camp: CampState) => camp.resources.luong <= 0 && foodHo
  * Đưa trại tới thời điểm `now`: cộng tài nguyên, trừ thức ăn, dân sinh thêm, việc nào xong thì hoàn thành đúng giờ của nó.
  * Máy chủ và client cùng chạy hàm này, nên con số trên màn hình khớp với máy chủ mà không cần gửi liên tục.
  */
-export function settle(camp: CampState, now: number, online: boolean): void {
+/** pace: tốc độ chơi thử, làm sức bền hồi và dân tăng nhanh theo. */
+export function settle(camp: CampState, now: number, online: boolean, pace = 1): void {
   if (online) camp.seenAt = Math.max(camp.seenAt, now);
   finishJobs(camp);
   while (camp.at < now) {
@@ -136,8 +137,8 @@ export function settle(camp: CampState, now: number, online: boolean): void {
     camp.resources.luong = Math.max(0, camp.resources.luong - eaten * hours);
     const room = housing(mainLevel(camp));
     const free = room - camp.people - soldiersTotal(camp);
-    if (free > 0) camp.people += Math.min(free, room * PEOPLE.growthPerDay * (hours / 24));
-    camp.stamina = Math.min(STAMINA.max, camp.stamina + STAMINA.perHour * hours);
+    if (free > 0) camp.people += Math.min(free, room * PEOPLE.growthPerDay * (hours / 24) * pace);
+    camp.stamina = Math.min(STAMINA.max, camp.stamina + STAMINA.perHour * hours * pace);
     camp.at = next;
     finishJobs(camp);
   }

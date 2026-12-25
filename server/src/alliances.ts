@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import {
-  ALLIANCE, ALLY_LINE, ALLY_MAX_LEVEL, FLAG, GATHER, POINTS, RESOURCES,
-  allyPrice, canPay, inLand, isWarLand, levelRow, liveFlags, mainLevel, marchPace, maxFlags, pay,
+  ALLIANCE, ALLY_LINE, ALLY_MAX_LEVEL, FLAG, POINTS, RESOURCES,
+  allyPrice, canPay, gameDay, inLand, isWarLand, levelRow, liveFlags, mainLevel, marchPace, maxFlags, pay,
   type AllyBrief, type AllyLevels, type AllyLine, type AllyNews, type AllyRank, type Bag, type CampState, type Command, type Faction, type FlagView,
 } from "@game/shared";
 import type { Transaction } from "kysely";
@@ -11,7 +11,6 @@ import { landOwner } from "./sites.ts";
 import { logError, type Player, type Session, type Viewer, type World } from "./world.ts";
 
 const HOUR = 3_600_000;
-const DAY = 24 * HOUR;
 const MAX_REQUESTS = 50;
 
 export type AllyCommand = Extract<Command, { t: `ally${string}` | "flagBuild" }>;
@@ -37,7 +36,6 @@ type NewsBody = AllyNews extends infer N ? N extends AllyNews ? Omit<N, "id" | "
 
 const pointsOf = (bag: Partial<Bag>) => RESOURCES.reduce((n, r) => n + (bag[r] ?? 0) * POINTS[r], 0);
 /** Ngày của game, sang ngày mới lúc 5 giờ sáng giờ Việt Nam. */
-const dayOf = (now: number) => Math.floor((now + (7 - GATHER.resetHourVietnam) * HOUR) / DAY);
 const tripOf = (camp: CampState) => levelRow(mainLevel(camp)).trip;
 
 /**
@@ -317,7 +315,7 @@ export class Alliances {
   private async give(player: Player, bag: Partial<Bag>, commandId: string): Promise<void> {
     const ally = this.mine(player);
     const points = pointsOf(bag);
-    const today = dayOf(Date.now());
+    const today = gameDay(Date.now());
     const before = ally.members.get(player.id)!;
     const givenToday = (before.day === today ? before.givenToday : 0) + points;
     const member: Member = { ...before, day: today, givenToday, given: before.given + points };
@@ -349,7 +347,7 @@ export class Alliances {
     const now = Date.now();
     const arriving = Object.fromEntries(Object.entries(bag).map(([r, n]) => [r, Math.floor(n * (1 - ALLIANCE.aidFee))])) as Partial<Bag>;
     const points = pointsOf(arriving);
-    const today = dayOf(now);
+    const today = gameDay(now);
     const room = tripOf(target.state) * ALLIANCE.aidTrips - this.receivedToday(targetId, today);
     if (points > room) throw new CommandError(`Hôm nay ${target.name} chỉ nhận thêm được ${Math.max(0, Math.floor(room))} điểm tài nguyên.`);
     const distance = Math.hypot(target.camp.x - player.camp.x, target.camp.y - player.camp.y);
@@ -568,7 +566,7 @@ export class Alliances {
     this.world.inCouncil(async () => {
       for (const ally of studies) if (this.all.has(ally.id)) await this.finishStudy(ally);
       for (const aid of arrived) await this.deliver(aid);
-      const today = dayOf(now);
+      const today = gameDay(now);
       if (this.aid.some((a) => a.delivered && a.day < today)) {
         await this.world.db.deleteFrom("aid").where("delivered", "=", true).where("day", "<", today).execute();
         this.aid = this.aid.filter((a) => !a.delivered || a.day >= today);
@@ -604,7 +602,7 @@ export class Alliances {
     if (!ally) return this.world.sendTo(playerId, { t: "alliance", state: null });
     const { players } = this.world;
     const now = Date.now();
-    const today = dayOf(now);
+    const today = gameDay(now);
     const me = ally.members.get(playerId)!;
     const live = this.live.get(ally.id) ?? [];
     const trip = tripOf(players.get(playerId)!.state);

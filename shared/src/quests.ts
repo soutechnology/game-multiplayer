@@ -46,7 +46,7 @@ export const CHAPTERS: readonly Chapter[] = [
     stat("scouted", 60, "Cử trinh sát mở 60 khối mây", "Quanh trại vẫn là mây xám. Muốn thấy đất mới thì phải tự cử người đi."),
     build("benh_xa", 3, "Nâng Lều Lá Thuốc lên cấp 3", "Đánh thú lớn hơn thì cần nhiều chỗ nằm hơn."),
     build("nha_chinh", 4, "Nâng Lều Thủ Lĩnh lên cấp 4", "Cấp 4 cho bạn đạo quân thứ hai."),
-    stat("armiesOut", 2, "Cho hai đạo quân ở ngoài trại cùng lúc", "Một đạo hái quả, một đạo đánh thú thì nhanh gấp đôi."),
+    stat("armiesOut", 2, "Cho hai đạo quân ở ngoài trại cùng lúc", "Khi chọn quân, chỉ gửi một nửa đi hái quả, nửa còn lại đi đánh thú."),
     build("nha_lien_minh", 1, "Dựng Lửa Hội", "Làm một mình quá chậm. Đây là nơi sau này đón đồng minh."),
     stat("wins", 5, "Đánh thắng 5 bầy thú", "Đường đi lấy của vẫn còn thú rình."),
     build("nha_lien_minh", 3, "Nâng Lửa Hội lên cấp 3", "Lửa cao thì người ở xa mới thấy mà tìm tới."),
