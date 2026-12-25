@@ -1,4 +1,4 @@
-import { Application, Assets, Container, Graphics, RenderLayer, Sprite, Text, UniformGroup, type Spritesheet, Texture } from "pixi.js";
+import { AnimatedSprite, Application, Assets, Container, Graphics, RenderLayer, Sprite, Text, UniformGroup, type Spritesheet, Texture } from "pixi.js";
 import { Viewport } from "pixi-viewport";
 import { ALLY_COLORS, BEAST, CHUNK, FLAG, FOG_CELL, GENERAL, RING, RINGS, SIEGE, countTroops, facePoint, ringAt, wallLeft, parseTroop, type BattleView, type Building, type FlagView, type OtherEntity, type OwnUnit, type Site, type Troops } from "@game/shared";
 import { audio } from "../fx/audio.ts";
@@ -37,7 +37,7 @@ interface SiteView { root: Container; label: Text; /** Thú có hoạt cảnh đ
 
 interface CampView { root: Container; sprite: Sprite; label: Text; livery: Livery; look: string }
 
-interface FlagSprite { root: Container; view: FlagView }
+interface FlagSprite { view: FlagView; root: Container; livery: Livery }
 
 interface Chunk { ground: GroundChunk; decor: Decor; dirty: boolean; decorDirty: boolean }
 
@@ -134,7 +134,6 @@ export class MapView {
   private readonly sites = new Map<string, SiteView>();
   private readonly flags = new Map<string, FlagSprite>();
   /** Hình cột cờ có khối, chỉ có khi gói hình đã nằm trong assets. */
-  private flagArt: { body: Record<string, Texture>; tint: Record<string, Texture> } | null = null;
   private drawnFlags: ReadonlyMap<string, FlagView> = new Map();
   private drawnLand: { flags: ReadonlyMap<string, FlagView>; width: number } | null = null;
   /** Chỗ có bãi hay bầy thú, để cây cỏ trang trí không mọc đè lên. */
@@ -160,28 +159,27 @@ export class MapView {
       resolution: Math.min(devicePixelRatio, 2),
     });
     const ground = (name: string) => Assets.load<Texture>({ src: `/nen/${name}.webp`, data: { autoGenerateMipmaps: true, addressMode: "repeat", scaleMode: "linear" } });
-    const [map, glows, lairs, lairGlows, spots, bits, grounds, wave, flagArt, food, health] = await Promise.all([
+    const [map, glows, lairs, lairGlows, poles, poleGlows, spots, poleSpots, bits, grounds, wave, food, health] = await Promise.all([
       Assets.load<Spritesheet>("/canh/ban_do@2x.json"),
       Assets.load<Spritesheet>({ src: "/canh/ban_do_den@2x.json", data: { cachePrefix: "den:" } }),
       Assets.load<Spritesheet>("/canh/o_thu@2x.json"),
       Assets.load<Spritesheet>({ src: "/canh/o_thu_den@2x.json", data: { cachePrefix: "den:" } }),
+      Assets.load<Spritesheet>("/canh/co_lm@2x.json"),
+      Assets.load<Spritesheet>({ src: "/canh/co_lm_den@2x.json", data: { cachePrefix: "den:" } }),
       fetch("/canh/ban_do_diem.json").then((res) => res.json() as Promise<Record<string, Spots>>),
+      fetch("/canh/co_lm_diem.json").then((res) => res.json() as Promise<Record<string, Spots>>),
       Assets.load<Spritesheet>({ src: "/hieu_ung/hat@2x.json", data: { cachePrefix: "hat:" } }),
       Promise.all(GROUND_TEXTURES.map(ground)),
       ground(WAVE_TEXTURE),
-      __MODELLED__.includes("co_lien_minh") ? Promise.all([
-        Assets.load<Spritesheet>("/quan_khoi/co_lien_minh@2x.json"), Assets.load<Spritesheet>("/quan_khoi/co_lien_minh_mau@2x.json"),
-      ]).catch(() => null) : null,
       Assets.load<Texture>("/bieu_tuong/luong.webp"),
       Assets.load<Texture>("/bieu_tuong/benh.webp"),
       document.fonts.load("800 13px 'Nunito'", "Đội quân"),
     ]);
     if (this.destroyed) return this.app.destroy(true);
-    this.textures = { ...map.textures, ...lairs.textures };
-    this.art = { textures: this.textures, glows: { ...glows.textures, ...lairGlows.textures }, spots, bits: bits.textures };
+    this.textures = { ...map.textures, ...lairs.textures, ...poles.textures };
+    this.art = { textures: this.textures, glows: { ...glows.textures, ...lairGlows.textures, ...poleGlows.textures }, spots: { ...spots, ...poleSpots }, bits: bits.textures };
     this.grounds = grounds;
     this.wave = wave;
-    this.flagArt = flagArt && { body: flagArt[0].textures, tint: flagArt[1].textures };
 
     host.appendChild(this.app.canvas);
     this.viewport = new Viewport({ screenWidth: host.clientWidth, screenHeight: host.clientHeight, events: this.app.renderer.events });
@@ -360,7 +358,7 @@ export class MapView {
     this.updateChunks(scale);
     this.updateWind(seconds, scale);
     this.regions?.update(this.client.getSnapshot().spiral, scale, this.viewport.getVisibleBounds(), this.client.getSnapshot().player!.camp);
-    this.updateLand(scale);
+    this.updateLand(scale, seconds);
     this.updateSites(scale, seconds);
     this.updateActors(seconds, scale);
     this.drawWalls(scale);
@@ -439,7 +437,7 @@ export class MapView {
   }
 
   /** Đất liên minh và cột cờ. Chỉ vẽ lại khi cờ thay đổi hoặc phóng to thu nhỏ nhiều. */
-  private updateLand(scale: number): void {
+  private updateLand(scale: number, seconds: number): void {
     const { flags } = this.client.getSnapshot();
     const width = 2 ** Math.round(Math.log2(3 / Math.max(scale, 0.2)));
     if (this.drawnLand?.flags !== flags || this.drawnLand.width !== width) {
@@ -453,37 +451,39 @@ export class MapView {
       this.landLayer.clear();
       drawRings(this.landLayer, width);
       for (const group of byAlly.values()) drawTerritory(this.landLayer, group, ALLY_COLORS[group[0]!.ally.color]!, width);
-      for (const [id, { root, view }] of this.flags) {
+      for (const [id, { root, view, livery }] of this.flags) {
         if (flags.get(id) === view) continue;
+        livery.destroy();
         root.destroy({ children: true });
         this.flags.delete(id);
       }
-      for (const view of flags.values()) if (!this.flags.has(view.id)) this.flags.set(view.id, { view, root: this.createFlag(view) });
+      for (const view of flags.values()) if (!this.flags.has(view.id)) this.flags.set(view.id, this.createFlag(view));
     }
     const size = Math.max(1, 0.5 / scale);
-    for (const { root } of this.flags.values()) root.scale.set(size);
+    for (const { root, livery } of this.flags.values()) {
+      root.scale.set(size);
+      livery.update(root.x, root.y, size, root.alpha, seconds, 230 * size);
+      livery.root.scale.set(1);
+    }
   }
 
-  private createFlag(flag: FlagView): Container {
+  private createFlag(flag: FlagView): FlagSprite {
     const root = new Container();
     const name = flag.state === "building" ? "co_lm_dung" : flag.first ? "co_lm_goc" : "co_lm";
     const color = ALLY_COLORS[flag.ally.color]!;
-    const body = new Sprite(this.flagArt?.body[name] ?? this.textures[`co_${flag.ally.faction}`]);
-    root.addChild(body);
-    const overlay = this.flagArt?.tint[`${name}_mau`];
-    if (overlay) {
-      const tint = new Sprite(overlay);
-      tint.tint = color;
-      root.addChild(tint);
-    }
-    if (flag.state === "building" || flag.state === "cut") body.alpha = 0.6;
+    const body = new Sprite(this.textures[name]);
+    const livery = new Livery(name, this.art, this.lights, color, (flag.x * 7 + flag.y * 13) % 31);
+    root.addChild(body, livery.root);
+    if (flag.state === "cut") body.alpha = livery.root.alpha = 0.6;
     if (flag.state === "burning") {
-      const fire = new Graphics().ellipse(0, -6, 26, 14).fill({ color: 0xff8a2a, alpha: 0.35 });
-      for (const [x, h] of [[-13, 24], [0, 36], [13, 26]] as const) {
-        fire.moveTo(x - 8, 0).quadraticCurveTo(x - 9, -h * 0.5, x, -h).quadraticCurveTo(x + 9, -h * 0.5, x + 8, 0).fill({ color: 0xff7a1f, alpha: 0.9 });
-        fire.moveTo(x - 4, 0).quadraticCurveTo(x - 4, -h * 0.35, x, -h * 0.6).quadraticCurveTo(x + 4, -h * 0.35, x + 4, 0).fill({ color: 0xffd45a, alpha: 0.95 });
+      const frames = Array.from({ length: 20 }, (_, i) => this.art.bits[`lua_${String(i).padStart(2, "0")}`]).filter((t) => t !== undefined);
+      if (frames.length) for (const [x, height] of [[-13, 40], [13, 44], [0, 62]] as const) {
+        const fire = new AnimatedSprite({ textures: frames, animationSpeed: 0.3, autoPlay: true, position: { x, y: 4 } });
+        fire.gotoAndPlay((x + 13) % frames.length);
+        fire.anchor.set(0.5, 0.955);
+        fire.scale.set(height / frames[0]!.orig.height);
+        root.addChild(fire);
       }
-      root.addChild(fire);
     }
     const label = new Text({
       text: flag.ally.tag,
@@ -498,7 +498,7 @@ export class MapView {
     // Quân đứng ngay chân cột: cho cột nổi lên trước để không bị che mất.
     root.zIndex = root.y + 1;
     this.objectLayer.addChild(root);
-    return root;
+    return { view: flag, root, livery };
   }
 
   private createSite(site: Site): SiteView {
@@ -909,7 +909,7 @@ function drawRings(g: Graphics, width: number): void {
     const edge = ring === "bien_vien";
     // Nét đứt dài chừng ba ô, vòng nào cũng cùng độ dài nét.
     const dashes = Math.round((2 * Math.PI * outer) / 5);
-    for (const [grow, color, alpha] of [[2.2, 0x2a1710, 0.22], [1, edge ? 0xe8583c : 0xffcf6b, 0.85]] as const) {
+    for (const [grow, color, alpha] of [[2.2, 0x2a1710, 0.22], [1, edge ? 0xd9553c : 0xe8bd68, 0.62]] as const) {
       for (let i = 0; i < dashes; i++) {
         for (const [k, first] of [[0, true], [0.3, false], [0.6, false]] as const) {
           const angle = ((i + k) / dashes) * 2 * Math.PI;
@@ -918,7 +918,7 @@ function drawRings(g: Graphics, width: number): void {
           else g.lineTo(x, y);
         }
       }
-      g.stroke({ color, width: width * grow * (edge ? 1.6 : 1), alpha, cap: "round", join: "round" });
+      g.stroke({ color, width: width * grow * (edge ? 1.25 : 0.9), alpha, cap: "round", join: "round" });
     }
   }
 }
