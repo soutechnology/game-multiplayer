@@ -8,6 +8,16 @@ import { Icon, Progress, Sheet, duration, num, type Run } from "./common.tsx";
 
 const portrait = (general: General) => `/tuong/${general}.webp`;
 export const Portrait = ({ general, size = 56 }: { general: General; size?: number }) => <img className="portrait" src={portrait(general)} alt="" width={size} height={size} loading="lazy" />;
+/** Tranh lớn trong thẻ tướng: chân dung cử động và hình cả người. Máy tắt chuyển động thì hiện ảnh đứng yên. */
+const Showcase = ({ general }: { general: General }) => (
+  <div className="showcase">
+    <picture>
+      <source media="(prefers-reduced-motion: reduce)" srcSet={portrait(general)} />
+      <img src={`/tuong_dong/${general}.webp`} alt="" width={512} height={512} />
+    </picture>
+    <img src={`/tuong_toan_than/${general}.webp`} alt="" width={720} height={953} />
+  </div>
+);
 /** Lệnh tướng ở cấp kỹ năng đang có. */
 const orderScale = (level: number) => 0.5 + (level - 1) / 8;
 
@@ -41,8 +51,8 @@ function LeaderCard({ general, camp, busy, now, run }: { general: General; camp:
   const until = own ? Math.max(own.restUntil, own.heldUntil) : 0;
   return (
     <div className="block">
+      <Showcase general={general} />
       <div className="hero">
-        <img src={portrait(general)} alt="" />
         <div><h2>{name}</h2><p>Tướng {RARITY_NAME[rarity]}{faction && ` phe ${FACTION_NAME[faction]}`}{branch && `, giỏi dẫn ${BRANCH[branch].name}`}.</p></div>
       </div>
       {away && <p className="warn">{away}{until > now && ` Còn ${duration((until - now) / 1000)}.`}</p>}

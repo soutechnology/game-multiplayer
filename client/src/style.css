@@ -171,6 +171,10 @@ legend { padding: 0; margin-bottom: 6px; font-weight: 600; }
 .sheet-body > *, .block > * { min-width: 0; }
 .block, .study { display: grid; gap: 10px; }
 .portrait { object-fit: cover; border-radius: 10px; background: #e3dccb; box-shadow: 0 0 0 2px #c89a55; }
+/* Hai tranh cao bằng nhau: bề ngang chia theo tỉ lệ 1:1 và 720:953. */
+.showcase { display: flex; gap: 6px; margin-bottom: 10px; max-width: 620px; }
+.showcase picture { flex: 1 1 0; min-width: 0; } .showcase > img { flex: 0.7555 1 0; min-width: 0; }
+.showcase img { display: block; width: 100%; height: auto; border-radius: 10px; }
 .choices.leaders button { padding: 6px 6px 8px; gap: 3px; }
 .choices.leaders .portrait { width: 100%; height: auto; aspect-ratio: 1; }
 .choices.leaders .huyen_thoai .portrait { box-shadow: 0 0 0 2px #e58f1b, 0 0 10px rgb(240 160 44 / 0.8); }

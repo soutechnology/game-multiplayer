@@ -231,7 +231,7 @@ def vong_trieu(nua):
     N = PHE[None]; dang(the='dang', buoc=(.75, .75), vai=.40, co=1.38, dau=1.12, phe=N, da='#5f8c92', da2='#3f666e', nam_p=(-.56, -.40, 1.16), nghieng=(4, 0, 5)); than(nua, lambda P: (np.broadcast_to(hx('#8ff5ea'), P.shape), .75 * ((np.abs(nhieu(P, 11, 9)) < .035) & (P[:, 1] < .0) & (P[:, 2] > 1.0)).astype(float))); ao_choang('#12525a', '#e9d9c8', lech=.15, rach=.30, van=lambda u, w: np.abs(((w * 6 + .22 * np.sin(u * 8)) % 1) - .5) < .07)
     # Vỏ xoắn lớn sau đầu
     u = np.linspace(0, 1, 320); a = u * 6.283 * 2.35 + 2.7; r = .018 + .175 * u ** 1.25; t = .006 + .070 * u ** 1.2; P = np.c_[np.cos(a) * r * 1.0, .150 + .02 * (1 - u), .075 + np.sin(a) * r]; soc = np.abs(np.sin(u ** .8 * 95)); c = hx('#f0dfcc') * (.75 + .35 * soc)[:, None]; c = np.where((soc < .42)[:, None], hx('#b5654a'), c); don(P, t * (1 + .05 * soc), c, 'xuong', 26)
-    for i in range(12): a = -.45 + i * (math.pi + .90) / 11; e = V(math.cos(a), 0, math.sin(a)); dnga(V(0, .13, .075) + e * .225, e, .085 + .035 * (i % 2), .017, (0, 0, .0), '#f0dfcc')
+    for i in range(12): a = -.45 + i * (math.pi + .90) / 11; e = V(math.cos(a), 0, math.sin(a)); dnga(V(0, .15, .075) + e * .13, e, .185 + .035 * (i % 2), .021, (0, 0, .0), '#f0dfcc')
     # Mặt nạ ngọc trai, khe mắt sáng, vằn nước
     K = '#d9e8e2'; f0 = gop(.018, cau([0, -.028, -.005], [.094, .102, .128], K), ong([0, -.122, .055], [0, -.140, -.030], .010, .016, K)); f0 = khoet(.010, f0, cau([0, .02, -.01], [.082, .100, .130], K), '#10292e')
     for s in (-1, 1): f0 = khoet(.005, f0, cau([s * .043, -.125, .018], [.030, .050, .0110], K, quay(y=-s * 18)), TOI)
