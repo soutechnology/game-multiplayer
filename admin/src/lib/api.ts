@@ -1,0 +1,31 @@
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+
+const SERVER = process.env.GAME_ADMIN_URL ?? "http://127.0.0.1:8090";
+export const COOKIE = "quan-tri";
+
+export interface Answer<T> { status: number; data: T | null; error: string | null }
+
+/** Gọi thẳng cổng quản trị của máy chủ game. Chỉ chạy trên máy chủ, nên mã phiên không bao giờ tới mã chạy trong trình duyệt. */
+export async function call<T>(path: string, body?: unknown, method = body === undefined ? "GET" : "POST"): Promise<Answer<T>> {
+  const token = (await cookies()).get(COOKIE)?.value;
+  let response: Response;
+  try {
+    response = await fetch(SERVER + path, {
+      method, cache: "no-store", signal: AbortSignal.timeout(10_000),
+      headers: { ...(token && { authorization: `Bearer ${token}` }), ...(body !== undefined && { "content-type": "application/json" }) },
+      ...(body !== undefined && { body: JSON.stringify(body) }),
+    });
+  } catch {
+    return { status: 0, data: null, error: "Không nối được tới máy chủ game. Kiểm tra game đang bật rồi thử lại." };
+  }
+  const data = response.status === 204 ? null : await response.json().catch(() => null);
+  return response.ok ? { status: response.status, data, error: null } : { status: response.status, data: null, error: data?.error ?? "Máy chủ game trả lời lạ. Thử lại sau." };
+}
+
+/** Đọc dữ liệu cho một trang. Hết phiên thì về trang đăng nhập. */
+export async function load<T>(path: string): Promise<Answer<T>> {
+  const answer = await call<T>(path);
+  if (answer.status === 401) redirect("/dang-nhap");
+  return answer;
+}

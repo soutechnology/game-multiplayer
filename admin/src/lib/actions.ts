@@ -1,0 +1,39 @@
+"use server";
+
+import { randomUUID } from "node:crypto";
+import { revalidatePath } from "next/cache";
+import { cookies, headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { AdminLoginBody, GiftBody } from "@game/shared";
+import { COOKIE, call } from "./api.ts";
+
+export async function login(_: string | null, form: FormData): Promise<string | null> {
+  const body = AdminLoginBody.safeParse({ name: form.get("name"), password: form.get("password"), code: String(form.get("code") ?? "").replace(/\s/g, "") });
+  if (!body.success) return "Hãy nhập đủ tên, mật khẩu và mã 6 số.";
+  const { data, error } = await call<{ token: string }>("/login", body.data);
+  if (!data) return error;
+  (await cookies()).set(COOKIE, data.token, {
+    httpOnly: true, sameSite: "strict", path: "/", maxAge: 12 * 3_600,
+    // Safari bỏ cookie `secure` trên http://localhost, nên chỉ bật khi trang thật sự chạy qua HTTPS.
+    secure: (await headers()).get("x-forwarded-proto") === "https",
+  });
+  redirect("/");
+}
+
+export async function logout(): Promise<void> {
+  await call("/logout", undefined, "POST");
+  (await cookies()).delete(COOKIE);
+  redirect("/dang-nhap");
+}
+
+/** Máy chủ game tự kiểm tra phiên và nội dung ở mỗi lần gọi, nên ở đây không cần tin vào trình duyệt. */
+export async function give(playerId: string, gift: GiftBody): Promise<{ error: string } | { nextId: string }> {
+  const body = GiftBody.safeParse(gift);
+  if (!body.success) return { error: body.error.issues[0]!.message };
+  const { status, error } = await call(`/players/${encodeURIComponent(playerId)}/gifts`, body.data);
+  if (status === 401) redirect("/dang-nhap");
+  if (status === 0) return { error: `${error} Bấm tặng lại với cùng nội dung thì cũng chỉ cộng một lần.` };
+  if (error) return { error };
+  revalidatePath("/", "layout");
+  return { nextId: randomUUID() };
+}

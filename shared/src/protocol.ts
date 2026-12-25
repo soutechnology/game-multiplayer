@@ -128,6 +128,8 @@ export type Report = { id: string; at: number; x: number; y: number } & (
   | { kind: "battle"; beast: Beast; level: number; won: boolean; sent: Troops; fallen: Troops; enemy: Troops; history: [number, number][]; reward: Partial<Record<Resource, number>>; minutes: number }
   | { kind: "duel"; foe: Foe; won: boolean; sent: Troops; fallen: Troops; enemy: number; enemyLeft: number }
   | { kind: "gather"; resource: Resource; amount: number; round: number }
+  /** Quà do quản trị viên tặng. */
+  | { kind: "gift"; bag: Partial<Record<Resource, number>>; minutes: number; note: string }
   | { kind: "note"; text: string }
 );
 

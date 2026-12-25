@@ -36,6 +36,17 @@ Muốn xây, luyện, thu thập nhanh hơn để thử cho lẹ, thêm một d�
 
 Làm như bước 3 nhưng thêm một dấu cách và chữ `tat` vào cuối dòng. Nhân vật và trại vẫn còn cho lần sau.
 
+## 6. Mở trang quản trị để tặng quà
+
+Game phải đang chạy. Làm như bước 3 nhưng thêm một dấu cách và chữ `quan-tri` vào cuối dòng.
+
+1. Lần đầu, Terminal hiện tên, mật khẩu và một mã QR. **Lưu mật khẩu lại ngay**, nó chỉ hiện một lần.
+2. Trên điện thoại, cài **Google Authenticator**, bấm dấu cộng rồi quét mã QR đó.
+3. Trình duyệt tự mở trang quản trị. Gõ tên, mật khẩu và mã 6 số đang hiện trong ứng dụng.
+4. Tìm tên người chơi, bấm vào tên, nhập số muốn tặng rồi xem lại và bấm tặng.
+
+Quên mật khẩu hoặc đổi điện thoại thì thêm chữ `mat-khau-quan-tri` thay cho `quan-tri` để lấy mật khẩu và mã QR mới. Trang này chỉ mở được trên chính máy Mac.
+
 ## Khi có trục trặc
 
 | Bạn thấy | Cách xử lý |

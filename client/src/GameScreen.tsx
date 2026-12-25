@@ -8,6 +8,7 @@ import {
 import { battleAt } from "./game/battleClock.ts";
 import { MapView } from "./game/MapView.ts";
 import { GameClient, logout } from "./net.ts";
+import { GiftNotice } from "./ui/GiftNotice.tsx";
 import { AlliancePanel, newsText } from "./ui/AlliancePanel.tsx";
 import { BuildMenu, BuildingPanel } from "./ui/BuildingPanel.tsx";
 import { CampScreen } from "./ui/CampScreen.tsx";
@@ -92,7 +93,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
     if (latest.kind === "battle") setNotice(`${latest.won ? "Thắng" : "Thua"} ${BEAST[latest.beast].name} cấp ${latest.level}. ${num(countTroops(latest.fallen))} lính bị thương.`);
     else if (latest.kind === "gather") setNotice(`Đạo quân mang về ${num(latest.amount)} ${RESOURCE_NAME[latest.resource].toLowerCase()}.`);
     else if (latest.kind === "duel") setNotice(`${latest.won ? "Thắng" : "Thua"} quân của ${latest.foe.name}. ${num(countTroops(latest.fallen))} lính bị thương.`);
-    else setNotice(latest.text);
+    else if (latest.kind === "note") setNotice(latest.text);
   }, [latest, seenReport, client]);
   const told = news[0];
   useEffect(() => { if (told && told.kind !== "alarm" && told.kind !== "burning") setNotice(newsText(told)); }, [told]);
@@ -267,6 +268,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
         />
       )}
       {panel?.kind === "quests" && <QuestPanel camp={camp} run={run} onGo={goTo} onClose={closePanel} />}
+      <GiftNotice reports={reports} playerId={player.id} />
       {panel?.kind === "reports" && <ReportPanel reports={reports} onShow={showOnMap} onClose={closePanel} />}
       {panel?.kind === "alliance" && (
         <AlliancePanel ally={ally} allies={allies} flags={flags} camp={camp} player={player} now={now} pace={pace} run={run} onBrowse={browse} onShow={lookAt} onPlant={plant} onClose={closePanel} />

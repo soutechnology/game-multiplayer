@@ -17,7 +17,9 @@ services:
       timeout: 5s
       retries: 60
   game:
-    build: .
+    build:
+      context: .
+      target: game
     init: true
     depends_on:
       db:
@@ -25,10 +27,28 @@ services:
     environment:
       DATABASE_URL: postgres://game:game@db:5432/game
       GAME_PACE: ${GAME_PACE:-1}
+      # Cổng 8090 cho trang quản trị, chỉ mở trong mạng nội bộ của Docker. Đừng thêm nó vào ports.
+      ADMIN_HOST: 0.0.0.0
     ports:
       - "${GAME_PORT:-8080}:8080"
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 3s
+      timeout: 5s
+      retries: 40
+  # Trang quản trị, chỉ bật khi được gọi và chỉ mở được trên chính máy này.
+  admin:
+    profiles: [quan-tri]
+    build:
+      context: .
+      target: admin
+    init: true
+    environment:
+      GAME_ADMIN_URL: http://game:8090
+    ports:
+      - "127.0.0.1:${ADMIN_WEB_PORT:-3000}:3000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/dang-nhap').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
       interval: 3s
       timeout: 5s
       retries: 40

@@ -226,6 +226,11 @@ button.sure { background: #a3271c; border-color: #a3271c; color: #fff; }
 .season { position: fixed; z-index: 40; inset: 0; display: grid; place-items: center; padding: 20px; overflow: auto; background: linear-gradient(rgb(58 84 74 / 0.94), rgb(38 48 61 / 0.96)); color: #fff; }
 .season > div { max-width: 520px; display: grid; gap: 12px; }
 .season h1 { font-size: 28px; line-height: 1.2; }
+.gift-notice { position: fixed; z-index: 30; inset: 0; display: grid; place-items: center; padding: 20px; overflow: auto; background: rgb(38 48 61 / 0.7); }
+.gift-notice > div { width: 100%; max-width: 400px; display: grid; gap: 14px; padding: 24px; border-radius: 14px; background: var(--panel); overflow-wrap: anywhere; }
+.gift-notice h1 { font-size: 24px; line-height: 1.2; }
+.gift-notice ul { display: grid; gap: 4px; padding: 0; margin-top: 8px; list-style: none; }
+.gift-notice li { display: flex; align-items: center; gap: 6px; } .gift-notice li b { font-size: 18px; font-variant-numeric: tabular-nums; }
 
 @media (max-width: 600px) {
   .menu button { padding: 6px 0; font-size: 12px; white-space: nowrap; }
