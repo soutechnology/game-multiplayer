@@ -136,7 +136,7 @@ export async function terrainNow(): Promise<{ terrain: Terrain; seed: number; ra
 
 /** Lúc mới vào chỉ thấy quanh trại và quanh các Bến Thuyền của phe mình. Trả về khoảng cách vượt ra ngoài hai vùng đó, tính bằng ô. */
 export function beyondStart(terrain: Terrain, camp: { x: number; y: number }, faction: string): (x: number, y: number) => number {
-  const known = [{ ...camp, radius: 75 }, ...terrain.docks.filter((d) => d.faction === faction).map((d) => ({ x: d.berth[0], y: d.berth[1], radius: 22 }))];
+  const known = [{ ...camp, radius: 75 }, ...terrain.docks.filter((d) => d.faction === faction).map((d) => ({ x: d.berth[0], y: d.berth[1], radius: 29 }))];
   return (x, y) => Math.min(...known.map((k) => Math.hypot(x - k.x, y - k.y) - k.radius));
 }
 

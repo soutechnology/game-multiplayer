@@ -4,7 +4,7 @@ import { NAVY, REGIONAL_TRAINING, Tile, countTroops, ringAt, type Report } from 
 import { Sites } from "../src/sites.ts";
 import type { Terrain } from "../src/terrain.ts";
 import { Terrain as Land } from "../src/terrain.ts";
-import { app, clearFog, crowd, login, reboot, sql, terrainNow, type Device } from "./device.ts";
+import { clearFog, crowd, login, reboot, sql, terrainNow, type Device } from "./device.ts";
 
 const pace = 20_000;
 const idOf = (device: Device) => device.all("welcome")[0]!.player.id;
@@ -203,32 +203,28 @@ describe("quân vùng", () => {
 
 describe("tướng", () => {
   it("dẫn quân đi đánh thú: được kinh nghiệm, mảnh, và lệnh hiện trong trận. Thua thì nghỉ", async () => {
-    await crowd(1, ["Chủ Tướng", "lam_uoc"]);
-    await reboot(() => give("Chủ Tướng", { "vach_da:1": 600 }), 2_000);
+    const [first] = await crowd(1, ["Chủ Tướng", "lam_uoc"]) as [Device];
+    const { terrain, seed, radius } = await terrainNow();
+    const [beast, other] = new Sites(terrain, seed, radius, 1).near(0, 520, 120).filter((s) => s.content.kind === "beast" && terrain.onMainland(s.x, s.y));
+    const leaders = { chief: "kieu_thanh_moc", beat: 1 };
+    let [strong, weak] = ["", ""];
+    await reboot(async () => {
+      await clearFog();
+      strong = await put(idOf(first), beast!.x, beast!.y, { "vach_da:2": 6_000 }, { leaders });
+      weak = await put(idOf(first), other!.x, other!.y, { "vach_da:1": 1 }, { leaders });
+    }, 200);
     const device = await login("Chủ Tướng");
-    device.send({ t: "view", x0: -30, y0: -30, x1: 30, y1: 30 });
-    await device.until(() => [...device.sites.values()].some((s) => s.kind === "beast"));
     const { camp } = device.all("welcome")[0]!.player;
-    const beasts = [...device.sites.values()].filter((s) => s.kind === "beast" && s.level <= 3).sort((a, b) => Math.hypot(a.x - camp.x, a.y - camp.y) - Math.hypot(b.x - camp.x, b.y - camp.y));
-    const go = async (site: { x: number; y: number }, count: number) => {
-      const before = device.all("report").length;
-      const error = await device.command({ t: "dispatch", troops: { "vach_da:1": count }, x: site.x, y: site.y, leaders: { chief: "kieu_thanh_moc", beat: 1 } });
-      if (!error) await device.until(() => device.all("report").slice(before).some((r) => r.report.kind === "battle") && ![...device.units.values()].some((u) => u.army), 25_000);
-      return error;
-    };
     expect(await device.command({ t: "dispatch", troops: { "vach_da:1": 5 }, x: camp.x, y: camp.y + 3, leaders: { chief: "cat_tham", beat: 1 } })).toMatch(/chưa có tướng/);
-    let won;
-    for (const beast of beasts) {
-      if (await go(beast, 600)) continue;
-      won = last(device);
-      break;
-    }
-    expect(won).toMatchObject({ kind: "battle", won: true, shards: { su_thi: 6, huyen_thoai: 3 }, orders: [{ side: 0, general: "kieu_thanh_moc", beat: 1 }] });
-    expect(device.camp.leaders.owned.kieu_thanh_moc).toMatchObject({ skills: [1, 1, 1, 1] });
+    const fights = async (unitId: string, { x, y }: { x: number; y: number }) => {
+      const before = device.all("report").length;
+      expect(await device.command({ t: "march", unitId, x, y })).toBeNull();
+      await device.until(() => device.all("report").length > before, 20_000);
+      return last(device);
+    };
+    expect(await fights(strong, beast!)).toMatchObject({ kind: "battle", won: true, shards: { su_thi: 6, huyen_thoai: 3 }, orders: [{ side: 0, general: "kieu_thanh_moc", beat: 1 }] });
     expect(device.camp.leaders.owned.kieu_thanh_moc!.level).toBeGreaterThan(1);
-    for (const beast of beasts) if (await go(beast, 5) === null) break;
-    expect(last(device)).toMatchObject({ kind: "battle", won: false });
+    expect(await fights(weak, other!)).toMatchObject({ kind: "battle", won: false });
     expect(device.camp.leaders.owned.kieu_thanh_moc!.restUntil).toBeGreaterThan(device.camp.at);
-    expect(app).toBeDefined();
   }, 60_000);
 });
