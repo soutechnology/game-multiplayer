@@ -429,7 +429,7 @@ export class MapView {
       view.play?.(seconds);
       const burning = view.root.visible && site.kind !== "ruin";
       view.livery.visible = burning;
-      if (burning) view.livery.update(view.root.x, view.root.y, view.size * boost, view.root.alpha, seconds, site.kind === "dock" ? 150 * boost : 0);
+      if (burning) view.livery.update(view.root.x, view.root.y, view.size * boost, view.root.alpha * (site.kind === "beast" ? 0.45 : 1), seconds, site.kind === "dock" ? 150 * boost : 0);
       // Khung chứa đã phóng to sẵn, nên phần gắn trong đó không nhân thêm lần nữa.
       view.livery.root.scale.set(view.size);
       view.label.visible = scale >= SITE_LABEL_ZOOM;
