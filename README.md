@@ -82,6 +82,8 @@ npm audit
 
 Kiểm thử chạy ba tệp cùng lúc, mỗi luồng tự tạo một cơ sở dữ liệu riêng bên cạnh `game_test` (`game_1_test`, `game_2_test`...) và xóa sạch dữ liệu trong đó. Nó chỉ chịu chạy khi tên kết thúc bằng `_test`. Đổi địa chỉ bằng biến `TEST_DATABASE_URL`, tài khoản phải có quyền tạo cơ sở dữ liệu.
 
+Trên GitHub, CI chạy khi mở PR hoặc đẩy thêm vào PR. Mã giống hệt một lượt đã xanh, hoặc chỉ đổi `docs/`, `art/` và tệp `.md`, thì không kiểm lại. Muốn ép chạy đủ từ đầu thì bấm "Re-run all jobs".
+
 ## Cấu trúc
 
 | Thư mục | Nội dung |
