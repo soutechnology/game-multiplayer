@@ -1,4 +1,4 @@
-import { CHAT, mainLevel, type Channel, type ChatLine, type Command } from "@game/shared";
+import { CHAT, marksOf, type Channel, type ChatLine, type Command } from "@game/shared";
 import { CommandError } from "./errors.ts";
 import type { Player, Viewer, World } from "./world.ts";
 
@@ -56,7 +56,7 @@ export class Chat {
     if (!text) throw new CommandError("Bạn chưa viết gì.");
     if (text.length > CHAT.maxLength) throw new CommandError(`Mỗi dòng dài tối đa ${CHAT.maxLength} ký tự.`);
     const scope = this.scopeOf(player, channel);
-    if (channel === WORLD && mainLevel(player.state) < CHAT.worldLevel) throw new CommandError(`Nâng Lều Thủ Lĩnh lên cấp ${CHAT.worldLevel} để nói ở kênh thế giới.`);
+    if (channel === WORLD && marksOf(player.state) < CHAT.worldMarks) throw new CommandError(`Cần Bậc Trại ${CHAT.worldMarks} để nói ở kênh thế giới.`);
     const { db } = this.world;
     // Gửi lại sau khi rớt mạng: dòng này đã có rồi.
     if (await db.selectFrom("chat_lines").select("id").where("id", "=", id).executeTakeFirst()) return;

@@ -4,6 +4,7 @@ import { ALLY_COLORS, ALLY_LINES, CHAT, type AllyListing, type AllyNews, type Al
 import { RANKS, RANK_BOARDS, type RankBoard, type RankRow } from "./rank.ts";
 import { ROUTES, TRADE, type TradeState, type TradeView } from "./trade.ts";
 import { isTroopKey, type CampState, type Troops } from "./camp.ts";
+import { CRAFTS, QUIRKS, RANK_MAX, type Craft, type CraftRules } from "./craft.ts";
 import { FACTIONS, type Faction, type UnitKind } from "./constants.ts";
 import type { BattleOrder } from "./battle.ts";
 import type { Lead } from "./leaders.ts";
@@ -65,7 +66,14 @@ export const ClientMessage = z.discriminatedUnion("t", [
   /** Cho lính về làm dân. */
   z.object({ t: z.literal("dismiss"), id, troops }),
   z.object({ t: z.literal("heal"), id }),
-  z.object({ t: z.literal("study"), id, study: z.enum(["bac_linh", "doi_song"]) }),
+  z.object({ t: z.literal("study"), id }),
+  /** Nâng nghề này một cấp, trại cũng lên một Bậc Trại. */
+  z.object({ t: z.literal("carve"), id, craft: z.enum(CRAFTS) }),
+  z.object({ t: z.literal("quirk"), id, quirk: z.enum(QUIRKS) }),
+  /** Dọn mọi bãi sản xuất chưa dọn hôm nay. */
+  z.object({ t: z.literal("tidy"), id }),
+  /** Trại chuyển từ cách cũ sang: chia lại cấp cho năm nghề, một lần. */
+  z.object({ t: z.literal("resplit"), id, ranks: z.object(Object.fromEntries(CRAFTS.map((c) => [c, z.number().int().min(0).max(RANK_MAX)])) as Record<Craft, z.ZodNumber>) }),
   z.object({ t: z.literal("claim"), id, quest: z.string().max(40) }),
   z.object({ t: z.literal("allyCreate"), id, name: label(3, 24), tag: label(2, 4), color: z.number().int().min(0).max(ALLY_COLORS.length - 1) }),
   z.object({ t: z.literal("allyJoin"), id, ally: id }),
@@ -76,6 +84,8 @@ export const ClientMessage = z.discriminatedUnion("t", [
   z.object({ t: z.literal("allyOpen"), id, open: z.boolean() }),
   z.object({ t: z.literal("allyGive"), id, bag }),
   z.object({ t: z.literal("allyAid"), id, player: id, bag }),
+  /** Giúp mọi việc đang chạy của đồng minh mà mình chưa giúp. */
+  z.object({ t: z.literal("allyHelp"), id }),
   z.object({ t: z.literal("allyStudy"), id, line: z.enum(ALLY_LINES) }),
   z.object({ t: z.literal("flagBuild"), id, x: tile, y: tile }),
   z.object({ t: z.literal("relocate"), id, x: tile, y: tile }),
@@ -231,17 +241,17 @@ export interface OtherEntity {
   until: number;
   /** Trận đang đánh, để người đứng xem cũng thấy hai bên và số quân. foeId: đạo bên kia. */
   duel?: { foeId: string; foe: Foe; since: number; until: number; battle: BattleView };
-  /** Chỉ có ở trại: cấp Lều Thủ Lĩnh, giờ hết được che chở, và trại có đang bị vây hay bị chiếm. */
-  camp?: { level: number; safeUntil: number; siege: SiegeView["stage"] | null };
+  /** Chỉ có ở trại: Bậc Trại, giờ hết được che chở, và trại có đang bị vây hay bị chiếm. */
+  camp?: { marks: number; safeUntil: number; siege: SiegeView["stage"] | null };
 }
 
 /** pace: máy chủ chạy nhanh gấp bao nhiêu lần, chỉ khác 1 khi chơi thử. */
 export type ServerMessage =
-  | { t: "welcome"; now: number; player: PlayerInfo; units: OwnUnit[]; camp: CampState; reports: Report[]; pace: number; tuning: Tuning; rings: Record<Ring, number>; regionalsAt: number; /** Các Bến Thuyền của phe mình. */ docks: { x: number; y: number }[] }
+  | { t: "welcome"; now: number; player: PlayerInfo; units: OwnUnit[]; camp: CampState; reports: Report[]; pace: number; tuning: Tuning; crafts: CraftRules; /** Lúc máy chủ mở, để tính ngày thứ mấy của thế giới. */ openedAt: number; rings: Record<Ring, number>; regionalsAt: number; /** Các Bến Thuyền của phe mình. */ docks: { x: number; y: number }[] }
   /** Quản trị viên vừa đổi chỉ số trận. */
   | { t: "tuning"; tuning: Tuning }
-  /** Quản trị viên vừa đổi cấu hình: giờ mở từng vành và giờ học được quân vùng. */
-  | { t: "opening"; rings: Record<Ring, number>; regionalsAt: number }
+  /** Quản trị viên vừa đổi cấu hình: giờ mở từng vành, giờ học được quân vùng và luật điểm nghề. */
+  | { t: "opening"; rings: Record<Ring, number>; regionalsAt: number; crafts: CraftRules }
   | { t: "unit"; unit: OwnUnit }
   | { t: "unitGone"; id: string }
   | { t: "camp"; camp: CampState }

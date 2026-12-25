@@ -4,7 +4,7 @@ import Fastify, { type FastifyInstance, type FastifyRequest } from "fastify";
 import type { Selectable } from "kysely";
 import { z } from "zod";
 import {
-  AdminLoginBody, DEFAULT_TUNING, GiftBody, RESOURCES, SETTINGS, SettingChange, TuningChange, mainLevel, pay, readTuning, settle, soldiersTotal,
+  AdminLoginBody, DEFAULT_TUNING, GiftBody, RESOURCES, SETTINGS, SettingChange, TuningChange, marksOf, pay, readTuning, settle, soldiersTotal,
   type GiftLine, type PlayerDetail, type PlayerList, type PlayerRow, type ServerSettings, type SettingKey, type SettingLine, type TuningList,
 } from "@game/shared";
 import { adminLogin, adminLogout, findAdmin, type Admin } from "./adminAuth.ts";
@@ -199,7 +199,7 @@ function rowOf(world: World, player: Player): PlayerRow {
   const online = world.isOnline(player);
   return {
     id: player.id, name: player.name, faction: player.faction, tag: world.alliances.of(player.id)?.tag ?? null,
-    level: mainLevel(player.state), power: powerOf(player), online, seenAt: online ? Date.now() : player.state.seenAt,
+    marks: marksOf(player.state), power: powerOf(player), online, seenAt: online ? Date.now() : player.state.seenAt,
   };
 }
 

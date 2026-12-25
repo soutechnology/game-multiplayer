@@ -31,7 +31,7 @@ export interface GiftLine {
 }
 
 export interface PlayerRow {
-  id: string; name: string; tag: string | null; faction: Faction; level: number; power: number;
+  id: string; name: string; tag: string | null; faction: Faction; marks: number; power: number;
   online: boolean; seenAt: number;
 }
 export interface PlayerDetail extends PlayerRow {

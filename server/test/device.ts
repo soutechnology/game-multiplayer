@@ -109,10 +109,10 @@ export async function register(name: string, faction = "hai_dang"): Promise<stri
   return response.json().token;
 }
 
-/** Cấp 10 và đủ tài nguyên để thử mọi thứ. */
-const RICH = "update camps set food = 5000000, wood = 5000000, stone = 5000000, flint = 100000, buildings = jsonb_set(jsonb_set(buildings, '{nha_chinh,level}', '10'), '{trai_bo,level}', '1')";
+/** Bậc Trại 18 và đủ tài nguyên để thử mọi thứ. */
+const RICH = "update camps set food = 5000000, wood = 5000000, stone = 5000000, flint = 100000, buildings = jsonb_set(buildings, '{trai_bo,level}', '3'), craft = jsonb_set(craft, '{ranks,quay_quan}', '18')";
 
-/** Tạo người chơi giàu có, cấp 10, rồi bật lại máy chủ ở tốc độ mong muốn. */
+/** Tạo người chơi giàu có, Bậc Trại 18, rồi bật lại máy chủ ở tốc độ mong muốn. */
 export async function crowd(pace: number, ...people: [name: string, faction: string][]): Promise<Device[]> {
   const tokens: string[] = [];
   for (const [name, faction] of people) tokens.push(await register(name, faction));

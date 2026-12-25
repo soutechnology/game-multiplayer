@@ -1,6 +1,7 @@
 import { BRANCH, GENERAL, GENERALS, GENERAL_LEVEL, SHARDS, SKILLS, SKILL_MAX, gameDay, type Branch, type General, type Ground, type Leader, type Rarity, type Role } from "./balance.ts";
 import type { CampState, Troops } from "./camp.ts";
-import { countTroops, mainLevel, parseTroop } from "./camp.ts";
+import { countTroops, parseTroop } from "./camp.ts";
+import { campScale, marksOf } from "./craft.ts";
 import { tuning, type Tuning } from "./tuning.ts";
 
 export interface OwnedLeader {
@@ -50,7 +51,8 @@ export function skillCost(general: General, skill: number, level: number): numbe
 }
 /** Cấp tướng cần có để một kỹ năng lên cấp này. */
 export const levelForSkill = (level: number) => (level - 1) * GENERAL_LEVEL.perSkill;
-export const leaderCap = (camp: CampState) => Math.min(GENERAL_LEVEL.max, mainLevel(camp) * GENERAL_LEVEL.perMain);
+/** Cấp tướng cao nhất bằng Bậc Trại của trại. */
+export const leaderCap = (camp: CampState) => Math.max(1, Math.min(GENERAL_LEVEL.max, marksOf(camp)));
 export const expToNext = (level: number) => Math.round(GENERAL_LEVEL.base * level ** GENERAL_LEVEL.power);
 
 export function unlockBlocked(camp: CampState, general: General): string | null {
@@ -91,7 +93,7 @@ export function giveExp(camp: CampState, general: General, exp: number): void {
 }
 /** Thưởng sau một trận thắng thú: kinh nghiệm cho tướng dẫn quân, và mảnh tướng. Trả về số mảnh vừa nhận. */
 export function rewardWin(camp: CampState, command: Lead | undefined, now: number, pace: number): Record<Rarity, number> {
-  const exp = GENERAL_LEVEL.perFight * mainLevel(camp);
+  const exp = GENERAL_LEVEL.perFight * campScale(camp);
   if (command) {
     giveExp(camp, command.chief, exp);
     if (command.deputy) giveExp(camp, command.deputy, exp * GENERAL_LEVEL.deputyShare);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SITES, addBags, afterFee, bagPoints, convoyPath, gapTo, tradeFault } from "../src/index.ts";
+import { SITES, newCamp, tradeFee, addBags, afterFee, bagPoints, convoyPath, gapTo, tradeFault } from "../src/index.ts";
 
 describe("giá đổi hàng", () => {
   it("cho lệch tối đa 20% theo cả hai chiều, và phải là hai thứ khác nhau", () => {
@@ -10,9 +10,12 @@ describe("giá đổi hàng", () => {
     expect(tradeFault({ luong: 1_000 }, { go: 1_201 })).toMatch(/20%/);
     expect(tradeFault({ go: 100 }, { go: 100 })).toMatch(/khác nhau/);
   });
-  it("hao 5%, gấp đôi khi mang Dấu Bội Ước, luôn làm tròn xuống", () => {
-    expect(afterFee({ go: 1_000, da: 11 }, false)).toEqual({ go: 950, da: 10 });
-    expect(afterFee({ go: 1_000 }, true)).toEqual({ go: 900 });
+  it("hao 5%, có Chợ nhỏ thì 3%, gấp đôi khi mang Dấu Bội Ước, luôn làm tròn xuống", () => {
+    const camp = newCamp(0);
+    expect(afterFee({ go: 1_000, da: 11 }, tradeFee(camp, false))).toEqual({ go: 950, da: 10 });
+    expect(afterFee({ go: 1_000 }, tradeFee(camp, true))).toEqual({ go: 900 });
+    camp.craft.quirks = ["cho_nho"];
+    expect(tradeFee(camp, false)).toBe(0.03);
     expect(addBags({ go: 1 }, { go: 2, da: 3 })).toEqual({ go: 3, da: 3 });
   });
 

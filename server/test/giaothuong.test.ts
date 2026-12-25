@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { RANKS, rankWeek, weekStart, type RankBoard, type RankRow, type TradeState, type TradeView } from "@game/shared";
 import { app, Device, openGround, reboot, register, sql } from "./device.ts";
 
-const RICH = "update camps set food = 5000000, wood = 5000000, stone = 5000000, flint = 100000, people = 0, buildings = jsonb_set(buildings, '{nha_chinh,level}', '10')";
+const RICH = "update camps set food = 5000000, wood = 5000000, stone = 5000000, flint = 100000, people = 0, craft = jsonb_set(craft, '{ranks,quay_quan}', '18')";
 const state = (d: Device): TradeState => d.all("trade").at(-1)!.state;
 const idOf = (d: Device) => d.all("welcome")[0]!.player.id;
 const notes = (d: Device): string[] => [...d.all("welcome").flatMap((m) => m.reports), ...d.all("report").map((m) => m.report)].flatMap((r) => (r.kind === "note" ? [r.text] : []));
@@ -84,9 +84,9 @@ describe("đổi hàng một lần", () => {
     expect(await an.command(base)).toBeNull();
     expect(await market(binh)).toHaveLength(0);
 
-    await reboot(() => sql.query("update camps set buildings = jsonb_set(buildings, '{nha_chinh,level}', '2')"));
+    await reboot(() => sql.query("update camps set craft = jsonb_set(craft, '{ranks,quay_quan}', '3')"));
     const small = await login("Bình");
-    expect(await small.command(base)).toMatch(/cấp 3/);
+    expect(await small.command(base)).toMatch(/Bậc Trại 4/);
   });
 
   it("rút, từ chối và hết hạn đều trả lại đủ hàng cùng tiền cọc", async () => {
@@ -249,7 +249,7 @@ describe("bảng đua lực chiến", () => {
 
     const all = await ranks(an, "nguoi");
     expect(all.rows.map((r) => [r.rank, r.name, r.gifted])).toEqual([[1, "Chi", false], [2, "Bình", true], [3, "Anh", false]]);
-    expect(all.mine).toMatchObject({ rank: 3, name: "Anh", tag: "LUA", size: 10 });
+    expect(all.mine).toMatchObject({ rank: 3, name: "Anh", tag: "LUA", size: 18 });
     // Bảng không được lộ chỗ dựng trại của ai.
     expect(JSON.stringify(all)).not.toMatch(/camp|"x"/);
     expect((await ranks(an, "nguoi", "lam_uoc"))).toMatchObject({ rows: [{ rank: 1, name: "Bình" }], mine: null });

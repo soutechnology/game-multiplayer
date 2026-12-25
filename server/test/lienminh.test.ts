@@ -104,12 +104,12 @@ describe("liên minh", () => {
     expect((await sql.query("select count(*)::int as n from aid where delivered")).rows[0].n).toBe(1);
   });
 
-  it("nhà dưới cấp 10 chưa gửi được, còn nhận thì vẫn được", async () => {
+  it("dưới Bậc Trại 18 chưa gửi được, còn nhận thì vẫn được", async () => {
     const [an, binh] = await crowd(1, ["Anh", "sa_lu"], ["Bình", "sa_lu"]) as [Device, Device];
     expect(await binh.command({ t: "allyJoin", ally: await found(an) })).toBeNull();
-    await reboot(() => sql.query("update camps set buildings = jsonb_set(buildings, '{nha_chinh,level}', '9') where player_id = $1", [idOf(binh)]));
+    await reboot(() => sql.query("update camps set craft = jsonb_set(craft, '{ranks,quay_quan}', '17') where player_id = $1", [idOf(binh)]));
     const [an2, binh2] = await Promise.all(["Anh", "Bình"].map(login)) as [Device, Device];
-    expect(await binh2.command({ t: "allyAid", player: idOf(an2), bag: { go: 100 } })).toMatch(/cấp 10 mới gửi/);
+    expect(await binh2.command({ t: "allyAid", player: idOf(an2), bag: { go: 100 } })).toMatch(/Cần Bậc Trại 18 để gửi/);
     expect(await an2.command({ t: "allyAid", player: idOf(binh2), bag: { go: 100 } })).toBeNull();
   });
 });

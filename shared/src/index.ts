@@ -4,6 +4,7 @@ export * from "./fog.ts";
 export * from "./balance.ts";
 export * from "./tuning.ts";
 export * from "./regions.ts";
+export * from "./craft.ts";
 export * from "./camp.ts";
 export * from "./leaders.ts";
 export * from "./battle.ts";

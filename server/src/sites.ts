@@ -1,5 +1,5 @@
 import {
-  BEASTS, FACTIONS, FOG_CELL, MINE, RING, RINGS, homeFaction, minePoints, RESOURCES, SITES, START_REVEAL, Tile, cellKey, walkableFrom,
+  BEASTS, FACTIONS, FOG_CELL, MINE, RING, RINGS, ringAt, homeFaction, minePoints, RESOURCES, SITES, START_REVEAL, Tile, cellKey, walkableFrom,
   type Beast, type Faction, type Resource, type Ring, type Site,
 } from "@game/shared";
 import { SEA, hash, type Terrain } from "./terrain.ts";
@@ -218,6 +218,8 @@ export class Sites {
     let spare: [number, number] | null = null;
     for (let attempt = 0; attempt < 200; attempt++) {
       const [x, y] = mine.sea ? this.seaSpot(ring, region, Math.random(), Math.random()) : this.spotIn(ring, region, Math.random(), Math.random());
+      // Làm tròn xuống ô có thể đẩy chỗ sát mép sang vành kế bên. Bãi cá nằm theo biển nên không xét.
+      if (!mine.sea && ringAt(x, y) !== ring) continue;
       if (!this.suits(mine, x, y) || this.near(x, y, 4).length || !ok(x, y)) continue;
       if (better(x, y)) return [x, y];
       spare ??= [x, y];

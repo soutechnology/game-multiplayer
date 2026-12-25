@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import {
-  FACES, GENERAL_LEVEL, LEADER_NAME, LOOT, RESOURCES, RESOURCE_NAME, SIEGE, SURRENDER, addTroops, breachSeconds, captureLeader, commandRow, freeLeaders, isRegional, isShip, leadSide, countTroops, dropShield, isWarLand, mainLevel, nextWindow, parseTroop, pay, razeCamp, safeUntil, takeLoot, wallLeft,
+  FACES, GENERAL_LEVEL, LEADER_NAME, LOOT, RESOURCES, RESOURCE_NAME, SIEGE, SURRENDER, addTroops, breachSeconds, captureLeader, campRow, freeLeaders, isRegional, isShip, leadSide, countTroops, dropShield, isWarLand, marksOf, nextWindow, parseTroop, pay, razeCamp, safeUntil, takeLoot, wallLeft, wallStrength,
   type Bag, type CampState, type Command, type FaceView, type Plea, type SiegeView, type Troop, type Troops,
 } from "@game/shared";
 import type { Transaction } from "kysely";
@@ -144,7 +144,7 @@ export class Sieges {
     if (war.razedAt !== null && now - war.razedAt < (SIEGE.razeGapDays * DAY) / pace) throw new CommandError(`Trại này vừa bị hủy, sau ${SIEGE.razeGapDays} ngày mới tuyên chiến được.`);
     if (this.of(targetId)) throw new CommandError("Trại này đang bị vây rồi.");
     if ((war.truces[ally.id] ?? 0) > now) throw new CommandError(`Liên minh bạn vừa đánh trại này, phải chờ đủ ${SIEGE.truceDays} ngày.`);
-    if (mainLevel(player.state) - mainLevel(target.state) > SIEGE.levelGap) throw new CommandError(`Không tuyên chiến được với trại thấp hơn mình quá ${SIEGE.levelGap} cấp.`);
+    if (marksOf(player.state) - marksOf(target.state) > SIEGE.marksGap) throw new CommandError(`Không tuyên chiến được với trại kém mình quá ${SIEGE.marksGap} Bậc Trại.`);
     const window = nextWindow(now + (SIEGE.noticeHours * HOUR) / pace, pace);
     if ([...this.all.values()].filter((s) => s.ally === ally.id && s.opensAt === window.opensAt).length >= SIEGE.perWindow) throw new CommandError(`Mỗi Giờ Chiến liên minh chỉ đánh được ${SIEGE.perWindow} trại.`);
 
@@ -274,7 +274,7 @@ export class Sieges {
           await this.pause(siege, i, now);
           continue;
         }
-        if (holder === "owner" && siege.guards < commandRow(owner.state).armies * SIEGE.guardsPerArmy && await this.world.postGuard(owner, siege.id, i)) {
+        if (holder === "owner" && siege.guards < campRow(owner.state).armies * SIEGE.guardsPerArmy && await this.world.postGuard(owner, siege.id, i)) {
           siege.guards++;
           await this.pause(siege, i, now);
           await this.save(siege);
@@ -288,7 +288,7 @@ export class Sieges {
       const [player, unit] = attack;
       if (siege.front[i] !== unit.id || face.since === null) {
         const left = wallLeft(face, now);
-        Object.assign(face, { left, since: now, until: now + breachSeconds(unit.army!.troops, owner.state.buildings.tuong.level, left, leadSide(player.state, unit.army!.leaders)) * 1_000 });
+        Object.assign(face, { left, since: now, until: now + breachSeconds(unit.army!.troops, wallStrength(owner.state), left, leadSide(player.state, unit.army!.leaders)) * 1_000 });
         siege.front[i] = unit.id;
         if (holder === "owner") this.credit(siege, player);
         await this.save(siege);
@@ -376,7 +376,7 @@ export class Sieges {
     await world.sendCampHome(owner, fighters, ([lost, ...winners]) => {
       const bag = razeCamp(lost!.camp, lost!.now, world.pace);
       freeLeaders(lost!.camp);
-      lost!.reports.push(note(lost!, at, `Trại của bạn đã bị ${ally.name} hủy. Bạn mất ${list(bag)}. Quân, nghiên cứu và Ngọc Triều còn nguyên. Trại mới dựng ở vùng nhà, xây lại tới cấp cũ rẻ và nhanh hơn nhiều.`));
+      lost!.reports.push(note(lost!, at, `Trại của bạn đã bị ${ally.name} hủy. Bạn mất ${list(bag)}. Bậc Trại, nghề, quân và Ngọc Triều còn nguyên. Trại dời về vùng nhà, nhà cửa về cỡ nhỏ, nới lại tới cỡ cũ rẻ và nhanh hơn nhiều.`));
       const share = Object.fromEntries(RESOURCES.map((r) => [r, Math.floor((bag[r] ?? 0) / Math.max(1, winners.length))])) as Bag;
       for (const draft of winners) {
         const got = takeLoot(draft.camp, share, draft.now, world.pace);
@@ -473,7 +473,7 @@ export function pickGuard(camp: CampState, branches: number): Troops {
   for (const key of keys) {
     const { branch } = parseTroop(key);
     if (!chosen.has(branch) && (chosen.size >= branches || (isRegional(branch) && [...chosen].some(isRegional)))) continue;
-    const take = Math.min(camp.troops[key]!, commandRow(camp).capacity - countTroops(troops));
+    const take = Math.min(camp.troops[key]!, campRow(camp).capacity - countTroops(troops));
     if (take <= 0) break;
     chosen.add(branch);
     addTroops(troops, { [key]: take });

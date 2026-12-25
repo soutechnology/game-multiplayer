@@ -1,5 +1,5 @@
 import {
-  RANKS, bracketOf, campPower, isWeekBoard, mainLevel, rankWeek, weekStart,
+  RANKS, bracketOf, campPower, isWeekBoard, marksOf, rankWeek, weekStart,
   type Faction, type RankBoard, type RankRow, type WeekBoard,
 } from "@game/shared";
 import { sql } from "kysely";
@@ -110,7 +110,7 @@ export class Ranks {
 
   private bracketFor(player: Player, now: number): number | null {
     const born = this.bornAt.get(player.id) ?? now;
-    return now - born >= (RANKS.minDays * DAY) / this.world.pace ? bracketOf(mainLevel(player.state)) : null;
+    return now - born >= (RANKS.minDays * DAY) / this.world.pace ? bracketOf(marksOf(player.state)) : null;
   }
 
   private async close(next: number): Promise<void> {
@@ -145,7 +145,7 @@ export class Ranks {
 
   // ---------------------------------------------------------------- Gửi cho người chơi
 
-  /** bracket: nhóm cấp nhà của bảng tăng trưởng, null là nhóm của chính người xem. */
+  /** bracket: nhóm Bậc Trại của bảng tăng trưởng, null là nhóm của chính người xem. */
   show(viewer: Viewer, board: RankBoard, faction: Faction | null, wanted: number | null): void {
     this.count();
     const own = this.marks.get(viewer.playerId)?.bracket ?? null;
@@ -173,7 +173,7 @@ export class Ranks {
     for (const w of this.winners) if (w.place === 1) titles.set(w.playerId, [...(titles.get(w.playerId) ?? []), RANKS.title[w.board]]);
     this.people = [...this.world.players.values()].map((player): Unranked => {
       const { id, name, faction } = player;
-      return { id, name, tag: this.world.alliances.of(id)?.tag ?? null, faction, score: powerOf(player), size: mainLevel(player.state), gifted: this.gifted.has(id), titles: titles.get(id) ?? [] };
+      return { id, name, tag: this.world.alliances.of(id)?.tag ?? null, faction, score: powerOf(player), size: marksOf(player.state), gifted: this.gifted.has(id), titles: titles.get(id) ?? [] };
     }).sort(byScore);
     const allies = new Map<string, Unranked>();
     for (const { id, score, gifted } of this.people) {
