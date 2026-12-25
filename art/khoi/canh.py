@@ -1,0 +1,83 @@
+"""Dựng cảnh Blender: vật liệu, ánh sáng, máy quay, xuất hình."""
+import bpy, math, numpy as np
+from mathutils import Vector
+from hinh_khoi import hx, PHE_SO
+MAU_THU = [None]  # None: tô trắng xám để mã game nhuộm; hoặc mã màu để xem thử
+NUT = []
+VL = {}
+def moi(rong, cao, mau=32):
+    bpy.ops.wm.read_factory_settings(use_empty=True); VL.clear(); NUT.clear()
+    s = bpy.context.scene; s.render.engine = 'CYCLES'; c = s.cycles
+    c.device = 'CPU'; c.samples = mau; c.use_denoising = True; c.use_adaptive_sampling = True; c.adaptive_threshold = .04
+    c.max_bounces = 4; c.diffuse_bounces = 2; c.glossy_bounces = 2; c.transmission_bounces = 0
+    s.render.use_persistent_data = True
+    s.render.film_transparent = True; s.render.resolution_x, s.render.resolution_y = rong, cao
+    s.render.image_settings.file_format = 'PNG'; s.render.image_settings.color_mode = 'RGBA'
+    s.view_settings.view_transform = 'Standard'; s.view_settings.look = 'None'
+    w = bpy.data.worlds.new('troi'); s.world = w; w.use_nodes = True
+    w.node_tree.nodes['Background'].inputs[0].default_value = (.50, .60, .85, 1); w.node_tree.nodes['Background'].inputs[1].default_value = .62
+    return s
+def den(huong, manh, mau, goc=8):
+    l = bpy.data.lights.new('den', 'SUN'); l.energy = manh; l.color = mau; l.angle = math.radians(goc)
+    o = bpy.data.objects.new('den', l); bpy.context.collection.objects.link(o)
+    o.rotation_euler = (-Vector(huong)).to_track_quat('-Z', 'Y').to_euler(); return o
+def may(cao_do, tam, khung, xa=20):
+    c = bpy.data.cameras.new('may'); c.type = 'ORTHO'; c.ortho_scale = khung; o = bpy.data.objects.new('may', c); bpy.context.collection.objects.link(o)
+    e = math.radians(cao_do); v = Vector((0, -math.cos(e), math.sin(e))); o.location = Vector(tam) + v * xa; o.rotation_euler = (-v).to_track_quat('-Z', 'Y').to_euler(); c.clip_end = 100
+    bpy.context.scene.camera = o; return o
+def nang(k=1.):
+    """Bộ đèn chung cho mọi nhân vật: nắng ấm từ trên bên trái, viền sáng lạnh từ sau bên phải. Bóng ngắn và mềm."""
+    den((-1, -.8, 2.35), 4.3 * k, (1, .88, .70), 14); den((1.25, 1, .7), 2.6 * k, (.55, .78, 1), 10).data.use_shadow = False
+def san(o=6):
+    bpy.ops.mesh.primitive_plane_add(size=o); p = bpy.context.object; p.is_shadow_catcher = True; return p
+LOAI = {  # nhám, độ gồ, cỡ vân, kéo dài theo trục z, tán xạ dưới da
+    'da': (.55, .06, 55, 1, .12), 'vai': (.9, .35, 70, 1, 0), 'dathu': (.78, .45, 26, 1, 0), 'go': (.7, .5, 30, .12, 0),
+    'xuong': (.42, .16, 18, .5, .06), 'vo': (.33, .14, 16, 1, .05), 'da_tang': (.82, .7, 14, 1, 0), 'mai': (.38, .3, 20, 1, 0), 'long': (.8, .1, 30, 1, 0), 'mat': (.12, 0, 1, 1, 0)}
+def vat_lieu(loai, mau=None, anh=None):
+    k = (loai, mau, anh and anh[0])
+    if k in VL: return VL[k]
+    nham, go, co, keo, sss = LOAI[loai]; m = bpy.data.materials.new(str(k)); m.use_nodes = True; t = m.node_tree; b = t.nodes['Principled BSDF']; N = t.nodes.new; Lk = t.links.new
+    b.inputs['Roughness'].default_value = nham; b.inputs['Specular IOR Level'].default_value = .4
+    if sss: b.inputs['Subsurface Weight'].default_value = sss; b.inputs['Subsurface Radius'].default_value = (.06, .025, .015)
+    PM = (*hx(MAU_THU[0] or '#dcdce0'), 1); ph = N('ShaderNodeRGB'); ph.outputs[0].default_value = PM
+    if mau == 'phe': goc = ph.outputs[0]; v = N('ShaderNodeValue'); v.outputs[0].default_value = 1; mn = v.outputs[0]
+    elif mau: r = N('ShaderNodeRGB'); r.outputs[0].default_value = (*hx(mau), 1); goc = r.outputs[0]; v = N('ShaderNodeValue'); v.outputs[0].default_value = 0; mn = v.outputs[0]
+    else:
+        r = N('ShaderNodeAttribute'); r.attribute_name = 'Col'; mn = r.outputs[3]; mx = N('ShaderNodeMix'); mx.data_type = 'RGBA'; Lk(mn, mx.inputs[0]); Lk(r.outputs[0], mx.inputs[6]); Lk(ph.outputs[0], mx.inputs[7]); goc = mx.outputs[2]
+    tc = N('ShaderNodeTexCoord')
+    if anh:  # (tệp, rộng, tâm x, tâm z) chiếu theo trục y của vật
+        im = N('ShaderNodeTexImage'); im.image = bpy.data.images.load(anh[0]); im.extension = 'CLIP'; mp = N('ShaderNodeMapping'); mp.inputs['Rotation'].default_value = (math.pi / 2, 0, 0)
+        cb = N('ShaderNodeCombineXYZ'); sp = N('ShaderNodeSeparateXYZ'); Lk(tc.outputs['Object'], sp.inputs[0])
+        for i, (o, c0) in enumerate(((0, anh[2]), (2, anh[3]))):
+            q = N('ShaderNodeMath'); q.operation = 'MULTIPLY_ADD'; q.inputs[1].default_value = 1 / anh[1]; q.inputs[2].default_value = .5 - c0 / anh[1]; Lk(sp.outputs[o], q.inputs[0]); Lk(q.outputs[0], cb.inputs[i])
+        Lk(cb.outputs[0], im.inputs[0]); mx = N('ShaderNodeMix'); mx.data_type = 'RGBA'; Lk(im.outputs[1], mx.inputs[0]); Lk(goc, mx.inputs[6]); Lk(ph.outputs[0], mx.inputs[7]); goc = mx.outputs[2]; mm = N('ShaderNodeMath'); mm.operation = 'MAXIMUM'; Lk(mn, mm.inputs[0]); Lk(im.outputs[1], mm.inputs[1]); mn = mm.outputs[0]
+    if go:
+        mp = N('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (1, 1, keo); Lk(tc.outputs['Object'], mp.inputs[0])
+        nz = N('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = co; nz.inputs['Detail'].default_value = 5; Lk(mp.outputs[0], nz.inputs[0])
+        bp = N('ShaderNodeBump'); bp.inputs['Strength'].default_value = go; bp.inputs['Distance'].default_value = .02; Lk(nz.outputs[0], bp.inputs['Height']); Lk(bp.outputs[0], b.inputs['Normal'])
+        rp = N('ShaderNodeMapRange'); rp.inputs[1].default_value = .3; rp.inputs[2].default_value = .7; rp.inputs[3].default_value = 1 - .32 * min(1, go * 1.6); rp.inputs[4].default_value = 1.08; Lk(nz.outputs[0], rp.inputs[0])
+        ml = N('ShaderNodeMix'); ml.data_type = 'RGBA'; ml.blend_type = 'MULTIPLY'; ml.inputs[0].default_value = 1; Lk(goc, ml.inputs[6]); Lk(rp.outputs[0], ml.inputs[7]); goc = ml.outputs[2]
+    Lk(goc, b.inputs['Base Color'])
+    # Lượt hai: phát sáng theo mặt nạ màu phe
+    em = N('ShaderNodeEmission'); Lk(mn, em.inputs[0]); ms = N('ShaderNodeMixShader'); ms.inputs[0].default_value = 0; Lk(b.outputs[0], ms.inputs[1]); Lk(em.outputs[0], ms.inputs[2]); Lk(ms.outputs[0], t.nodes['Material Output'].inputs[0]); NUT.append(ms)
+    VL[k] = m; return m
+def khop(ten, cha=None, p=(0, 0, 0)):
+    o = bpy.data.objects.new(ten, None); bpy.context.collection.objects.link(o); o.parent = cha; o.location = p; return o
+def luoi(v, t, mau, loai, cha=None, p=(0, 0, 0), anh=None):
+    m = bpy.data.meshes.new('m'); m.vertices.add(len(v)); m.vertices.foreach_set('co', np.asarray(v, 'f4').ravel())
+    m.loops.add(len(t) * 3); m.loops.foreach_set('vertex_index', np.asarray(t, 'i4').ravel()); m.polygons.add(len(t)); m.polygons.foreach_set('loop_start', np.arange(len(t), dtype='i4') * 3)
+    m.update(calc_edges=True); m.polygons.foreach_set('use_smooth', np.ones(len(t), bool))
+    if not isinstance(mau, str): a = m.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT'); w = np.clip((mau.max(1) - 1.02) / (PHE_SO - 1.02), 0, 1)[:, None]; c = np.clip((mau - w * PHE_SO) / np.maximum(1 - w, .05), 0, 1); a.data.foreach_set('color', np.c_[np.where(w > .9, .7, c), w].astype('f4').ravel())
+    m.materials.append(vat_lieu(loai, mau if isinstance(mau, str) else None, anh)); o = bpy.data.objects.new('v', m); bpy.context.collection.objects.link(o); o.parent = cha; o.location = p; return o
+def soi(ds, mau, loai, cha=None, p=(0, 0, 0), tron=2):
+    """Nhiều sợi thuôn (lông, râu, tóc, dây). ds: [(điểm (n,3), bán kính (n))]"""
+    c = bpy.data.curves.new('s', 'CURVE'); c.dimensions = '3D'; c.bevel_depth = 1; c.bevel_resolution = tron; c.use_fill_caps = True
+    for q, r in ds:
+        s = c.splines.new('NURBS'); s.points.add(len(q) - 1); s.use_endpoint_u = True; s.order_u = min(4, len(q)); s.resolution_u = 4
+        s.points.foreach_set('co', np.c_[q, np.ones(len(q))].ravel()); s.points.foreach_set('radius', np.asarray(r, float))
+    c.materials.append(vat_lieu(loai, mau)); o = bpy.data.objects.new('s', c); bpy.context.collection.objects.link(o); o.parent = cha; o.location = p; return o
+def che_do_mat_na(bat, mau, san_):
+    s = bpy.context.scene
+    for n in NUT: n.inputs[0].default_value = float(bat)
+    s.view_settings.view_transform = 'Raw' if bat else 'Standard'; s.cycles.samples = 6 if bat else mau; s.cycles.use_denoising = not bat; san_.hide_render = bool(bat)
+def xuat(f): bpy.context.scene.render.filepath = f; bpy.ops.render.render(write_still=True)
