@@ -19,7 +19,7 @@ Hình tự làm hoàn toàn, không lấy hình, font hay mẫu của game khác
 | 10 quân chung, 4 loài thú | ✅ Có hoạt cảnh, đã dùng trong game |
 | Cột cờ liên minh | ✅ Đã dùng trong game |
 | Chân dung 5 tướng khởi đầu | ✅ Đã dùng trong game |
-| 6 tướng chiêu mộ, 8 quân vùng, 3 thuyền | 🟡 Đang chờ đưa vào ở một pull request khác; lối chơi của chúng chưa có |
+| 6 tướng chiêu mộ, 8 quân vùng, 3 thuyền | 🟡 Đã có hình, chưa dùng trong game vì lối chơi của chúng chưa có |
 | Công trình, bản đồ, trùm, biểu tượng | Mới có hình phẳng |
 
 ## 📝 Đợt làm đẹp sau
