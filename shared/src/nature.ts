@@ -1,6 +1,7 @@
 import { z } from "zod";
-import { BUILDING, BUILDINGS, HEALING, POINTS, RESOURCES, gameDay, levelRow, type Bag, type Building, type Resource } from "./balance.ts";
-import { addTroops, canPay, countTroops, mainLevel, pay, soldiersTotal, trainPrice, parseTroop, type CampState, type Troops } from "./camp.ts";
+import { BUILDING, BUILDINGS, HEALING, POINTS, RESOURCES, gameDay, type Bag, type Building, type Resource } from "./balance.ts";
+import { addTroops, canPay, countTroops, pay, soldiersTotal, trainPrice, parseTroop, type CampState, type Troops } from "./camp.ts";
+import { campRow } from "./craft.ts";
 import type { Ring } from "./war.ts";
 
 const HOUR = 3_600_000;
@@ -196,7 +197,7 @@ export const calmNature = (since: number): NatureState => ({
 });
 
 /** Cỡ của trại dùng để đổi chuyến ra điểm. Mọi chỗ trong tệp này đọc cỡ trại qua đây. */
-const tripPoints = (camp: CampState): number => levelRow(mainLevel(camp)).trip;
+const tripPoints = (camp: CampState): number => campRow(camp).trip;
 /** Đổi số chuyến ra tài nguyên theo tỷ lệ đã cho. */
 const bagOf = (camp: CampState, trips: number, share: Partial<Bag>): Partial<Bag> =>
   Object.fromEntries(RESOURCES.filter((r) => share[r]).map((r) => [r, Math.round((tripPoints(camp) * trips * share[r]!) / POINTS[r])] as const).filter(([, n]) => n > 0));

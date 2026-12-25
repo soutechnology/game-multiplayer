@@ -55,18 +55,19 @@ Mọi chỗ cách tâm bản đồ dưới 470 ô là vùng giữa, trên bản 
 | Mỏ lớn | Nhiều đội cùng lấy. Biên viễn 3 đội, Đáy cạn 6 đội và 2 Ngọc Triều mỗi chuyến, Rốn Nước 10 đội và 4 Ngọc Triều. Lấy cạn thì mọc lại chỗ khác trong cùng vùng sau 4, 8 hoặc 12 giờ, báo trước 30, 60 hoặc 120 phút |
 | Vây trại | Chủ liên minh hoặc phó tuyên chiến, sau ít nhất 24 giờ mới tới Giờ Chiến (19 đến 22 giờ thứ Ba, thứ Năm, Chủ nhật). Vỡ hai trong ba mặt là mất trại |
 | Bị chiếm | Bãi sản xuất còn một nửa, không xây và luyện được, tới hết Giờ Chiến sau. Giải vây được thì thôi, không thì trại dời về vùng nhà, hoặc bị hủy nếu bên chiếm ra lệnh |
-| Bị hủy | Mất nhà và tối đa 3 chuyến của cải. Giữ quân, nghiên cứu, Ngọc Triều. Xây lại tới cấp cũ tốn 30% giá và 20% thời gian |
+| Bị hủy | Nhà về cỡ nhỏ, mất tối đa 3 chuyến của cải. Giữ Bậc Trại, nghề, quân, bậc lính, Ngọc Triều. Nới lại tới cỡ cũ tốn 30% giá và 20% thời gian |
 
 `GAME_PACE` rút ngắn cả các mốc giờ này, trừ thời gian của từng trận.
 
-Sáu cấu hình riêng của từng máy chủ nằm trong bảng `server_settings`, chưa có dòng nào thì dùng mặc định. Đọc và ghi qua `world.settings`, sửa thẳng trong bảng thì phải khởi động lại máy chủ:
+Bảy cấu hình riêng của từng máy chủ nằm trong bảng `server_settings`, chưa có dòng nào thì dùng mặc định. Đọc và ghi qua `world.settings`, sửa thẳng trong bảng thì phải khởi động lại máy chủ:
 
 | Khóa | Mặc định | Ý nghĩa |
 | --- | --- | --- |
 | `bao_ve_nguoi_moi` | `{"share": 0.5, "minDays": 3, "maxDays": null}` | Bảo vệ người mới bằng một nửa số ngày máy chủ đã mở lúc họ vào, ít nhất 3 ngày. Tự đi đánh người khác thì mất |
 | `ngay_mo_vung` | `{"bien_vien": 1, "day_can": 1, "ron_nuoc": 1}` | Từng vành mở vào ngày thứ mấy của máy chủ. Theo kịch bản mùa 1 là 15, 29, 50. Đáy cạn và Rốn Nước nằm dưới biển cho tới ngày mở, trừ khi đã có trại hay cờ ở đó |
 | `ngay_quan_vung` | `{"ngay": 1}` | Ngày thứ mấy của máy chủ thì bắt đầu học được quân vùng. Theo thiết kế là ngày 8 |
-| `vien_tro` | `{"trips": 1, "fee": 0.05, "level": 10}` | Mỗi ngày nhận viện trợ tối đa mấy chuyến, hao bao nhiêu dọc đường, Lều Thủ Lĩnh cấp mấy mới gửi được. `trips` bằng 0 là tắt |
+| `vien_tro` | `{"trips": 1, "fee": 0.05, "marks": 18}` | Mỗi ngày nhận viện trợ tối đa mấy chuyến, hao bao nhiêu dọc đường, từ Bậc Trại mấy mới gửi được. `trips` bằng 0 là tắt |
+| `nghe` | `{"points": {…}, "daily": 100, "markPoints": 1, "markCost": 1}` | Điểm từng việc của năm nghề, số điểm mỗi nghề được tính đủ mỗi ngày, và hệ số nhân vào giá Bậc Trại |
 | `thien_tai` | bật, mức 100%, trần 15 chuyến và 5% lính mỗi tuần, miễn 9 ngày đầu, lịch 10 tuần mùa Xuân | Lịch, mức độ và trần thiệt hại của thiên tai. Mặc định đầy đủ là `SPRING` trong `shared/src/nature.ts` |
 | `goi_thien_tai` | `null` | Đợt quản trị viên gọi thử gần nhất, ập tới sau 10 phút thật |
 

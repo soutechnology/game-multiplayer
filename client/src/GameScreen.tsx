@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
   BEAST, BEAST_LEVELS, BRANCH, BRANCHES, FACTION_NAME, HOME_LAND, PEOPLE, POINTS, RESOURCES, RESOURCE_NAME, STAMINA,
-  NEW_BUILDING, campPower, canPay, countTroops, currentQuest, foodHoursLeft, freeBuilders, homeFaction, isPassable, isStanding, levelRow, mainLevel, nextDemob, questDone, questProgress, ratesPerHour, statsOf, tuning, upgradeNeeds, walkableFrom,
-  NAVY, RING, SHIPS, Tile, cargoCount, cargoRoom, isFleet, isShip, parseTroop, regionAt, commandRow, facePoint, isWarLand, ringAt, safeUntil,
+  NEW_BUILDING, BUILDINGS, atMaxSize, campPower, canPay, countTroops, currentQuest, foodHoursLeft, freeBuilders, helpsLeft, homeFaction, isPassable, isStanding, nextDemob, questDone, questProgress, ratesPerHour, statsOf, tuning, upgradeBlocked, walkableFrom, worldDay,
+  NAVY, RING, SHIPS, Tile, cargoCount, cargoRoom, isFleet, isShip, parseTroop, regionAt, campRow, facePoint, isWarLand, ringAt, safeUntil,
   type AllyState, type BattleView, type Building, type CampState, type Channel, type FlagView, type General, type OtherEntity, type OwnUnit, type PlayerInfo, type Quest, type Resource, type SiegeView, type Site, type TributeView,
 } from "@game/shared";
 import { audio } from "./fx/audio.ts";
@@ -54,8 +54,9 @@ function Connected({ client, token, onSignedOut }: { client: GameClient; token: 
 }
 
 function Playing({ client, player, onLeave }: { client: GameClient; player: PlayerInfo; onLeave: () => void }) {
-  const { status, units, devices, reports, pace, camp: saved, ally, allies, flags, news, chat, groups, blocked, sieges, tributes, trade, market, ranks, rings, regionalsAt, docks, nature, tide } = useSyncExternalStore(client.subscribe, client.getSnapshot);
+  const { status, units, devices, reports, pace, camp: saved, ally, allies, flags, news, chat, groups, blocked, sieges, tributes, trade, market, ranks, rings, regionalsAt, openedAt, docks, nature, tide } = useSyncExternalStore(client.subscribe, client.getSnapshot);
   const now = useNow(client);
+  const day = worldDay(now, openedAt, pace);
   // Tính lại mỗi giây và ngay khi máy chủ gửi trạng thái mới.
   const camp = useMemo(() => client.campNow()!, [client, saved, now]);
   const [view, setView] = useState<"map" | "camp">("camp");
@@ -112,6 +113,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
         case "buildStarted": audio.play("xay_dung"); break;
         case "leveled": audio.play("nang_cap"); showEffect("nang_cap", event.building); break;
         case "studied": audio.play("nang_cap"); showEffect("nang_cap", "hoc_vien"); break;
+        case "marked": audio.play("nang_cap"); showEffect("nang_cap", "nha_chinh"); setNotice(`Trại đã lên Bậc Trại ${event.marks}.`); break;
         case "forged": audio.play("nang_cap"); showEffect("nang_cap", "dai_tuong"); break;
         case "healed": audio.play("hoi_phuc"); showEffect("hoi_phuc", "benh_xa"); break;
         case "received":
@@ -205,13 +207,22 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
   function goTo({ goal }: Quest) {
     setPanel(null);
     if (goal.kind === "building") {
-      const fresh = !isStanding(camp, goal.building) && upgradeNeeds(camp, goal.building).length === 0 && freeBuilders(camp) > 0 && canPay(camp, NEW_BUILDING.cost);
+      const fresh = !isStanding(camp, goal.building) && upgradeBlocked(camp, goal.building) === null && freeBuilders(camp) > 0 && canPay(camp, NEW_BUILDING.cost);
       return fresh ? place(goal.building) : setPanel({ kind: "building", building: goal.building });
     }
     if (goal.kind === "tier") return setPanel({ kind: "building", building: "hoc_vien" });
     if (goal.kind === "bothDevices") return;
+    if (goal.kind === "leaders") return setPanel({ kind: "leaders" });
+    if (goal.kind === "size") {
+      const next = BUILDINGS.find((b) => camp.buildings[b].level === 1 && !atMaxSize(camp, b) && upgradeBlocked(camp, b) === null);
+      if (!next) setNotice("Chưa nhà nào nới được. Nâng một nghề lên cấp 3 thì nhà liên quan nới được.");
+      return setPanel({ kind: "building", building: next ?? "nha_chinh" });
+    }
+    if (goal.kind !== "stat") return setPanel({ kind: "building", building: "nha_chinh" });
     switch (goal.stat) {
       case "trained": case "trainedTier2": return setPanel({ kind: "building", building: "trai_bo" });
+      case "tidied": return setPanel({ kind: "building", building: "ruong" });
+      case "friends": return setPanel({ kind: "alliance" });
       case "healed": return setPanel({ kind: "building", building: "benh_xa" });
       case "wins": return goToSite((s) => s.kind === "beast" && s.level === 1, "Quanh đây hết bầy cấp 1. Hãy cử trinh sát mở thêm mây.");
       case "bestBeast": return goToSite((s) => s.kind === "beast" && s.level === goal.count, `Chưa thấy bầy cấp ${goal.count}. Hãy cử trinh sát mở thêm mây.`);
@@ -256,7 +267,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
     <div ref={screen} className="game">
       <div ref={host} className="map" />
       {mapError && view === "map" && <div className="loading">Máy này không vẽ được bản đồ. Bạn thử cập nhật trình duyệt nhé.</div>}
-      {view === "camp" && <CampScreen camp={camp} faction={player.faction} origin={player.origin} now={now} run={run} placing={placing} onPlaced={() => setPlacing(null)} onBuildMenu={() => setPanel({ kind: "buildMenu" })} onOpen={(building) => setPanel({ kind: "building", building })} />}
+      {view === "camp" && <CampScreen camp={camp} faction={player.faction} origin={player.origin} now={now} day={day} run={run} placing={placing} onPlaced={() => setPlacing(null)} onBuildMenu={() => setPanel({ kind: "buildMenu" })} onOpen={(building) => setPanel({ kind: "building", building })} />}
 
       <Weather nature={nature} player={player} now={now} />
 
@@ -348,14 +359,14 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
           <button className={view === "map" ? "on" : ""} onClick={() => { if (view === "map") map.current?.focus(player.camp.x, player.camp.y); setView("map"); }}><Icon name="ban_do" size={28} />Bản đồ</button>
           <button onClick={() => setPanel({ kind: "quests" })}><Icon name="nhiem_vu" size={28} />Nhiệm vụ{quest && questDone(camp, quest) && <i className="dot" />}</button>
           <button onClick={() => { setSeenReport(latest?.id); setPanel({ kind: "reports" }); }}><Icon name="kham_pha" size={28} />Nhật ký{latest && latest.id !== seenReport && <i className="dot" />}</button>
-          <button onClick={() => setPanel({ kind: "alliance" })}><Icon name="lien_minh" size={28} />Liên minh{ally && ally.requests.length > 0 && <i className="dot" />}</button>
+          <button onClick={() => setPanel({ kind: "alliance" })}><Icon name="lien_minh" size={28} />Liên minh{ally && (ally.requests.length > 0 || (ally.toHelp > 0 && helpsLeft(camp, pace) > 0)) && <i className="dot" />}</button>
           <button onClick={() => openChat()}><Icon name="thu" size={28} />Chat{Object.keys(unread).length > 0 && <i className="dot" />}</button>
         </nav>
       </div>
 
       <SheetPhaseContext value={phase}>
       {panel?.kind === "building" && (
-        <BuildingPanel key={panel.building} building={panel.building} camp={camp} origin={player.origin} now={now} pace={pace} run={run} onOpen={(building) => setPanel({ kind: "building", building })} onPlace={place} onLeaders={() => setPanel({ kind: "leaders" })} onClose={closePanel} />
+        <BuildingPanel key={panel.building} building={panel.building} camp={camp} origin={player.origin} now={now} pace={pace} day={day} run={run} onOpen={(building) => setPanel({ kind: "building", building })} onPlace={place} onLeaders={() => setPanel({ kind: "leaders" })} onClose={closePanel} />
       )}
       {panel?.kind === "leaders" && <LeadersPanel camp={camp} busy={leading} now={now} run={run} onBuild={() => setPanel({ kind: "building", building: "dai_tuong" })} onClose={closePanel} />}
       {panel?.kind === "nature" && <NaturePanel nature={nature} rings={rings} camp={camp} player={player} now={now} pace={pace} run={run} onCured={() => audio.play("hoi_phuc")} onClose={closePanel} />}
@@ -414,7 +425,7 @@ function TargetCard({ target, site, flag, client, camp, units, ally, player, now
   onClose: () => void; onDock: () => void; onTrade: (to: string) => void; onDispatch: (mission: Mission) => void; onMarch: (unitId: string, goal?: Pick<Mission, "raid" | "siege">) => void;
 }) {
   const hidden = client.tile(target.x, target.y) === undefined;
-  const limit = commandRow(camp).armies;
+  const limit = campRow(camp).armies;
   const armies = units.filter((u) => u.army && !u.army.garrison);
   const full = armies.length >= limit;
   const from = (u: OwnUnit) => { const p = client.unitPosition(u); return Math.hypot(p.x - target.x, p.y - target.y); };
@@ -423,7 +434,7 @@ function TargetCard({ target, site, flag, client, camp, units, ally, player, now
   const water = tile === Tile.Water;
   const idle = armies.filter((u) => u.army!.task.kind === "hold" && !u.army!.load && !countTroops(u.army!.wounded));
   const [boats, waiting] = [idle.filter((u) => isFleet(u.army!.troops)), idle.filter((u) => !isFleet(u.army!.troops))];
-  const go = full ? <p className="warn">Đang có {armies.length} trên {limit} đạo ở ngoài. Nâng Lều Thủ Lĩnh để có thêm đạo.</p> : null;
+  const go = full ? <p className="warn">Đang có {armies.length} trên {limit} đạo ở ngoài. Lên Bậc Trại để có thêm đạo.</p> : null;
   const move = (raid?: string, crew = water ? boats : waiting) => crew.map((u) => <button key={u.id} onClick={() => onMarch(u.id, raid ? { raid } : {})}>Điều {isFleet(u.army!.troops) ? "thuyền" : "đạo"} {armies.indexOf(u) + 1} tới</button>);
   const others = move();
   const plain: Mission = { title: null, fleet: water };

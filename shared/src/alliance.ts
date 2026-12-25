@@ -1,11 +1,11 @@
-import { SITES, type Bag } from "./balance.ts";
+import { SITES, type Bag, type Troop } from "./balance.ts";
 import type { Faction } from "./constants.ts";
 import type { Setting } from "./war.ts";
 
 /** Mọi con số của liên minh và chat. Tất cả là ước đoán, chờ chơi thử để chỉnh. */
 export const ALLIANCE = {
   maxMembers: 80,
-  create: { level: 3, cost: { luong: 2_000, go: 2_000 } as Partial<Bag> },
+  create: { marks: 4, cost: { luong: 2_000, go: 2_000 } as Partial<Bag> },
   /** Mỗi người góp vào kho chung tối đa chừng này chuyến một ngày. Giới hạn viện trợ nằm ở cấu hình vien_tro trong war.ts. */
   giveTrips: 3, aidSpeed: 2,
   keepLog: 50,
@@ -78,14 +78,14 @@ export interface FlagView {
 }
 
 export type AllyNews = { id: string; at: number } & (
-  | { kind: "alarm"; target: "co" | "quan" | "trai"; victim: string; attacker: string; soldiers: number; x: number; y: number; arriveAt: number }
+  | { kind: "alarm"; target: "co" | "quan" | "trai"; victim: string; attacker: string; soldiers: number; /** Số quân chỉ là ước chừng. */ about?: true; /** Những loại quân địch mang theo, khi có người gác đêm. */ troops?: Troop[]; x: number; y: number; arriveAt: number }
   | { kind: "burning"; attacker: string; x: number; y: number; until: number }
   | { kind: "lost" | "taken"; other: string; x: number; y: number }
   | { kind: "saved"; x: number; y: number }
   | { kind: "text"; text: string; x?: number; y?: number }
 );
 
-export interface AllyMember { id: string; name: string; rank: AllyRank; level: number; given: number; online: boolean; camp: { x: number; y: number }; inLand: boolean }
+export interface AllyMember { id: string; name: string; rank: AllyRank; marks: number; given: number; online: boolean; camp: { x: number; y: number }; inLand: boolean }
 
 /** Toàn bộ chuyện trong liên minh, chỉ gửi cho thành viên. */
 export interface AllyState extends AllyBrief {
@@ -95,11 +95,13 @@ export interface AllyState extends AllyBrief {
   levels: AllyLevels;
   study: { line: AllyLine; startAt: number; endAt: number } | null;
   members: AllyMember[];
-  requests: { id: string; name: string; level: number }[];
+  requests: { id: string; name: string; marks: number }[];
   /** Số điểm còn được góp và còn được nhận trong hôm nay. */
   giveLeft: number;
   aidLeft: number;
   aidRules: Setting<"vien_tro">;
+  /** Số việc của đồng minh đang chờ mình giúp. */
+  toHelp: number;
   /** Viện trợ đang trên đường tới mình. */
   incoming: { id: string; from: string; bag: Partial<Bag>; arriveAt: number }[];
   flagCount: number;
@@ -111,7 +113,7 @@ export interface AllyListing extends AllyBrief { members: number; open: boolean;
 
 // ------------------------------------------------------------------ Chat
 
-export const CHAT = { maxLength: 200, history: 50, perMinute: 12, gapMs: 1_000, worldLevel: 2, keepDays: 7, maxGroups: 10, groupSize: 50 } as const;
+export const CHAT = { maxLength: 200, history: 50, perMinute: 12, gapMs: 1_000, worldMarks: 2, keepDays: 7, maxGroups: 10, groupSize: 50 } as const;
 
 /** "the_gioi", "lien_minh" hoặc mã của một nhóm. */
 export type Channel = string;

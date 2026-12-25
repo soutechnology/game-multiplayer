@@ -4,6 +4,7 @@ import { load } from "../../../lib/api.ts";
 import { when } from "../../../lib/format.ts";
 import { AidForm } from "./AidForm.tsx";
 import { CallForm } from "./CallForm.tsx";
+import { CraftForm } from "./CraftForm.tsx";
 import { NatureForm } from "./NatureForm.tsx";
 import { NewbieForm } from "./NewbieForm.tsx";
 import { RegionalForm } from "./RegionalForm.tsx";
@@ -24,6 +25,7 @@ export default async function Page() {
       <NewbieForm key={`n${live.bao_ve_nguoi_moi.version}`} age={age} {...live.bao_ve_nguoi_moi} />
       <RingForm key={`r${live.ngay_mo_vung.version}`} age={age} {...live.ngay_mo_vung} />
       <RegionalForm key={`q${live.ngay_quan_vung.version}`} age={age} {...live.ngay_quan_vung} />
+      <CraftForm key={`c${live.nghe.version}`} {...live.nghe} />
       <AidForm key={`v${live.vien_tro.version}`} {...live.vien_tro} />
       <NatureForm key={`t${live.thien_tai.version}`} week={week} {...live.thien_tai} />
       <CallForm key={`g${live.goi_thien_tai.version}`} version={live.goi_thien_tai.version} />

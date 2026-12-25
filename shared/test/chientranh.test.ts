@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  BUILDINGS, GEMS, LOOT, SETTINGS, SIEGE, breachSeconds, commandRow, dropShield, gatherBonus, levelRow, minePoints, newCamp, newbieDays, nextWindow, bagPoints, ratesPerHour, razeCamp, ringAt, safeStock, safeUntil, takeGems, takeLoot, upgradeNeeds, upgradePrice,
+  BUILDINGS, GEMS, LOOT, SETTINGS, SIEGE, breachSeconds, campRow, dropShield, gatherBonus, levelRow, maxSize, minePoints, newCamp, newbieDays, nextWindow, bagPoints, ratesPerHour, razeCamp, ringAt, safeStock, safeUntil, takeGems, takeLoot, upgradeBlocked, upgradePrice,
 } from "../src/index.ts";
 
 const HOUR = 3_600_000;
@@ -8,7 +8,9 @@ const DAY = 24 * HOUR;
 const T0 = 1_800_000_000_000;
 function bigCamp() {
   const camp = newCamp(T0);
-  for (const b of BUILDINGS) camp.buildings[b].level = 12;
+  for (const b of BUILDINGS) camp.buildings[b].level = maxSize(b);
+  // Bậc Trại 22 là trại cỡ 12.
+  Object.assign(camp.craft.ranks, { che_tac: 11, do_duong: 11 });
   camp.resources = { luong: 900_000, go: 900_000, da: 900_000, quang: 90_000 };
   return camp;
 }
@@ -71,9 +73,9 @@ describe("vây trại", () => {
 
   it("một đạo đầy phá rào cùng cấp trong hai phút rưỡi, quân ít thì lâu hơn", () => {
     const { capacity } = levelRow(10);
-    expect(breachSeconds({ "vach_da:1": capacity }, 10, 1)).toBeCloseTo(SIEGE.wallBeats * SIEGE.beatSeconds);
-    expect(breachSeconds({ "vach_da:1": capacity / 2 }, 10, 0.5)).toBeCloseTo(SIEGE.wallBeats * SIEGE.beatSeconds);
-    expect(breachSeconds({ "quang_lua:1": capacity }, 10, 1)).toBeLessThan(breachSeconds({ "vach_da:1": capacity }, 10, 1));
+    expect(breachSeconds({ "vach_da:1": capacity }, capacity, 1)).toBeCloseTo(SIEGE.wallBeats * SIEGE.beatSeconds);
+    expect(breachSeconds({ "vach_da:1": capacity / 2 }, capacity, 0.5)).toBeCloseTo(SIEGE.wallBeats * SIEGE.beatSeconds);
+    expect(breachSeconds({ "quang_lua:1": capacity }, capacity, 1)).toBeLessThan(breachSeconds({ "vach_da:1": capacity }, capacity, 1));
   });
 
   it("bị chiếm thì bãi sản xuất còn một nửa", () => {
@@ -87,7 +89,7 @@ describe("vây trại", () => {
     expect(before).toBeGreaterThan(half);
   });
 
-  it("hủy trại: mất nhà và tối đa ba chuyến, giữ quân, nghiên cứu, phần trong Hố Trữ; xây lại rẻ và nhanh hơn", () => {
+  it("hủy trại: nhà về cỡ nhỏ và mất tối đa ba chuyến, giữ quân, Bậc Trại, bậc lính, phần trong Hố Trữ; xây lại rẻ và nhanh hơn", () => {
     const camp = bigCamp();
     camp.tier = 3;
     camp.gems = 9;
@@ -97,13 +99,14 @@ describe("vây trại", () => {
     expect(bagPoints(lost)).toBeGreaterThan(levelRow(12).trip * (LOOT.razeTrips - 0.1));
     expect(camp.resources.da).toBeGreaterThanOrEqual(kept);
     expect(camp).toMatchObject({ troops, tier: 3, gems: 9 });
-    expect(camp.buildings.nha_chinh.level).toBe(1);
-    expect(camp.buildings.trai_bo.level).toBe(0);
-    expect(commandRow(camp)).toEqual(levelRow(12));
+    expect(BUILDINGS.every((b) => camp.buildings[b].level === 1)).toBe(true);
+    expect(campRow(camp)).toEqual(levelRow(12));
 
-    expect(upgradeNeeds(camp, "trai_ky")).toEqual([]);
-    camp.buildings.ruong.level = 5;
-    before.buildings.ruong.level = 5;
+    // Cỡ từng có thì nới lại được ngay.
+    camp.craft.ranks = { hai_luom: 0, san_danh: 0, che_tac: 0, do_duong: 0, quay_quan: 0 };
+    expect(upgradeBlocked(camp, "trai_ky")).toBeNull();
+    camp.craft.ranks = before.craft.ranks;
+    before.buildings.ruong.level = 1;
     const [cheap, full] = [upgradePrice(camp, "ruong", "hai_luom"), upgradePrice(before, "ruong", "hai_luom")];
     expect(cheap.cost.go! / full.cost.go!).toBeCloseTo(SIEGE.rebuildCost, 2);
     expect(cheap.seconds / full.seconds).toBeCloseTo(SIEGE.rebuildTime, 1);

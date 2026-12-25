@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import {
-  ALLIANCE, RESOURCE_NAME, TRADE, addBags, afterFee, canPay, convoyPath, createMarch, gameDay, gapTo, isWarLand, lootRoom, mainLevel, marchAt, marchPace, pay, robbable, safeUntil, tradeFault, tradeLimit, tradeValue, tripsToBag,
+  ALLIANCE, RESOURCE_NAME, TRADE, addBags, afterFee, canPay, convoyPath, createMarch, gameDay, gapTo, isWarLand, lootRoom, marksOf, marchAt, marchPace, pay, robbable, safeUntil, earn, tradeFault, tradeFee, tradeLimit, tradeValue, tripsToBag,
   type Bag, type Command, type March, type OtherEntity, type Point, type Route, type Trader, type TradeView,
 } from "@game/shared";
 import type { Transaction } from "kysely";
@@ -174,7 +174,7 @@ export class Trades {
   // ---------------------------------------------------------------- Điều kiện
 
   private requireReady(player: Player, days: number): void {
-    if (mainLevel(player.state) < TRADE.level) throw new CommandError(`Cần Lều Thủ Lĩnh cấp ${TRADE.level} để đổi hàng.`);
+    if (marksOf(player.state) < TRADE.marks) throw new CommandError(`Cần Bậc Trại ${TRADE.marks} để đổi hàng.`);
     if (days > 1 && this.isMarked(player.id)) throw new CommandError("Bạn đang mang Dấu Bội Ước nên chưa ký được hiệp định mới.");
   }
 
@@ -229,7 +229,7 @@ export class Trades {
     const path = convoyPath(a, b, trade.route);
     const convoy = (from: string, to: string, bag: Partial<Bag>): Convoy => {
       const march = createMarch(from === trade.from ? path : [...path].reverse(), ALLIANCE.aidSpeed * marchPace(this.world.pace), now);
-      return { id: randomUUID(), from, to, bag: afterFee(bag, this.isMarked(to)), arriveAt: march.arriveAt, march, robbed: false };
+      return { id: randomUUID(), from, to, bag: afterFee(bag, tradeFee(this.world.players.get(to)!.state, this.isMarked(to))), arriveAt: march.arriveAt, march, robbed: false };
     };
     return [convoy(trade.from, trade.to!, trade.give), convoy(trade.to!, trade.from, trade.want)];
   }
@@ -324,6 +324,8 @@ export class Trades {
     const player = this.world.players.get(convoy.to)!;
     await this.change([player], ([draft]) => {
       pay(draft!.camp, convoy.bag, 1);
+      earn(draft!.camp, "doi_hang", this.world.pace, { once: `hang:${convoy.from}` });
+      draft!.camp.stats.friends++;
       this.note(draft!, player, `Hàng đổi với ${this.world.players.get(convoy.from)!.name} đã tới trại.`);
     }, undefined, (tx) => tx.deleteFrom("convoys").where("id", "=", convoy.id).execute());
     this.convoys.delete(convoy.id);

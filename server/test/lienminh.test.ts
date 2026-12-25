@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { FLAG, type AllyState, type ChatLine, type FlagView } from "@game/shared";
-import { Device, clearFog, crowd, login, openGround, reboot, sql } from "./device.ts";
+import { Device, clearFog, crowd, login, openGround, reboot, sql, terrainNow } from "./device.ts";
 
 const FAST = 2_000;
 
@@ -104,12 +104,12 @@ describe("liên minh", () => {
     expect((await sql.query("select count(*)::int as n from aid where delivered")).rows[0].n).toBe(1);
   });
 
-  it("nhà dưới cấp 10 chưa gửi được, còn nhận thì vẫn được", async () => {
+  it("dưới Bậc Trại 18 chưa gửi được, còn nhận thì vẫn được", async () => {
     const [an, binh] = await crowd(1, ["Anh", "sa_lu"], ["Bình", "sa_lu"]) as [Device, Device];
     expect(await binh.command({ t: "allyJoin", ally: await found(an) })).toBeNull();
-    await reboot(() => sql.query("update camps set buildings = jsonb_set(buildings, '{nha_chinh,level}', '9') where player_id = $1", [idOf(binh)]));
+    await reboot(() => sql.query("update camps set craft = jsonb_set(craft, '{ranks,quay_quan}', '17') where player_id = $1", [idOf(binh)]));
     const [an2, binh2] = await Promise.all(["Anh", "Bình"].map(login)) as [Device, Device];
-    expect(await binh2.command({ t: "allyAid", player: idOf(an2), bag: { go: 100 } })).toMatch(/cấp 10 mới gửi/);
+    expect(await binh2.command({ t: "allyAid", player: idOf(an2), bag: { go: 100 } })).toMatch(/Cần Bậc Trại 18 để gửi/);
     expect(await an2.command({ t: "allyAid", player: idOf(binh2), bag: { go: 100 } })).toBeNull();
   });
 });
@@ -124,7 +124,11 @@ describe("cột cờ và đất liên minh", () => {
     expect(flagsSeen(an)[0]).toMatchObject({ state: "building", first: true });
     expect(await binh.command({ t: "relocate", ...first })).toMatch(/trong đất liên minh/);
 
+    // Chỗ trại mới là ngẫu nhiên, có khi Bình ở sẵn trong đất của cờ. Đưa Bình ra ngoài để so được trước và sau khi dời.
+    const { terrain } = await terrainNow();
+    const [outX, outY] = terrain.nearest(first.x, first.y, (x, y) => terrain.onMainland(x, y) && Math.hypot(x - first.x, y - first.y) > FLAG.radius + 10)!;
     await reboot(async () => {
+      await sql.query("update players set camp_x = $2, camp_y = $3 where id = $1", [idOf(binh), outX, outY]);
       await sql.query("update flags set ready_at = now()");
       await sql.query(`update alliances set levels = '{"khai_thac":0,"nghien_cuu":0,"luyen_binh":10,"cam_co":0}', treasury = '{"luong":0,"go":900000,"da":900000,"quang":0}'`);
     });

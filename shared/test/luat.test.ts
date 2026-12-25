@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-  BEASTS, DEFAULT_TUNING, readTuning, tuning, BEAST_LEVELS, GROUND_OF, BRANCH, BRANCHES, BUILDINGS, BUILDING, CHAPTERS, PEOPLE, QUESTS, MAX_LEVEL, beastSeconds, beastSide, canPay, canPlace, countTroops, currentQuest, fight, battleSeconds, foodHoursLeft, healPrice, hit, housing, isStanding, levelRow, mainLevel, newCamp,
-  pay, plotSize, questDone, questReward, ratesPerHour, recruitLimit, settle, soldiersTotal, studyPrice, trainPrice, statsOf, upgradeNeeds, upgradePrice,
+  BEASTS, DEFAULT_TUNING, readTuning, tuning, BEAST_LEVELS, GROUND_OF, BRANCH, BRANCHES, BUILDINGS, BUILDING, CHAPTERS, PEOPLE, QUESTS, beastSeconds, beastSide, canPay, canPlace, countTroops, currentQuest, fight, battleSeconds, foodHoursLeft, healPrice, hit, housing, isStanding, levelRow, newCamp, atMaxSize, marksOf, markPrice, upgradeBlocked,
+  pay, plotSize, questDone, questReward, ratesPerHour, recruitLimit, settle, soldiersTotal, studyPrice, trainPrice, statsOf, upgradePrice,
   type Building, type CampState,
 } from "../src/index.ts";
 
@@ -71,7 +71,8 @@ describe("trại theo thời gian", () => {
     const day2 = ratesPerHour(camp, T0 + 49 * HOUR);
     expect(day0.eaten - day1.eaten).toBeCloseTo((240 * PEOPLE.soldierEatsPerDay) / 24 / 2);
     expect(day1.income).toEqual(day0.income);
-    expect(day0.income.go - day2.income.go).toBeCloseTo(150);
+    // Bãi cỡ nhỏ làm được một nửa.
+    expect(day0.income.go - day2.income.go).toBeCloseTo(75);
   });
 
   it("việc xong lúc vắng mặt được tính đúng giờ, lính mới lấy từ dân", () => {
@@ -100,14 +101,19 @@ describe("trại theo thời gian", () => {
 describe("số khớp bản thiết kế", () => {
   it("chi phí, thời gian và nghiên cứu", () => {
     const camp = newCamp(T0);
-    expect(upgradePrice(camp, "nha_chinh", "hai_luom")).toEqual({ cost: { luong: 280, go: 280, da: 0 }, seconds: 10 });
-    camp.buildings.tuong.level = 14;
+    expect(upgradePrice(camp, "tuong", "hai_luom")).toEqual({ cost: { luong: 50, go: 150 }, seconds: 10 });
+    camp.buildings.tuong.level = 2;
     const wall = upgradePrice(camp, "tuong", "hai_luom");
-    expect(wall.cost).toEqual({ luong: 124_000, go: 124_000, da: 64_000 });
-    expect(wall.seconds / 3600).toBeCloseTo(2);
+    expect(wall.cost.go).toBe(Math.round(levelRow(13).food * BUILDING.tuong.cost));
+    expect(wall.seconds).toBe(Math.round(levelRow(13).seconds * BUILDING.tuong.cost));
     expect(trainPrice(3, 1000)).toEqual({ cost: { luong: 150_000, go: 150_000, quang: 10_000 }, seconds: 8_000 });
-    expect(studyPrice(camp, "bac_linh")).toMatchObject({ cost: { luong: 3_400, da: 1_700 }, seconds: 300, academy: 5 });
-    expect(housing(10)).toBe(30_000);
+    expect(studyPrice(camp)!.blocked).toMatch(/Vòng Kể Chuyện/);
+    camp.buildings.hoc_vien.level = 1;
+    expect(studyPrice(camp)).toMatchObject({ cost: { luong: 3_400, da: 1_700 }, blocked: "Cần Bậc Trại 10." });
+    camp.craft.ranks = { hai_luom: 8, san_danh: 5, che_tac: 0, do_duong: 5, quay_quan: 0 };
+    expect(studyPrice(camp)!.blocked).toBeNull();
+    expect(housing(camp)).toBe(30_000);
+    camp.craft.ranks = { hai_luom: 0, san_danh: 0, che_tac: 0, do_duong: 0, quay_quan: 0 };
     expect(healPrice(camp, { "vach_da:1": 100 }, "hai_luom").cost.luong).toBe(500);
   });
 
@@ -127,21 +133,24 @@ describe("số khớp bản thiết kế", () => {
     expect(income.luong).toBe(income.go);
     expect(canPlace(camp, "ruong", 1, 5)).toBe(true);
     expect(canPlace(camp, "ruong", 8, 7)).toBe(false);
-    expect(upgradeNeeds(camp, "ruong")).toEqual([]);
-    expect(upgradeNeeds(camp, "xuong_go")).toEqual([{ building: "ruong", level: 1 }]);
-    expect(upgradeNeeds(camp, "trai_bo")).toEqual([{ building: "ruong", level: 1 }, { building: "nha_chinh", level: 2 }]);
+    // Dựng nhà nào trước cũng được, trừ Hố Đá Lửa.
+    expect(BUILDINGS.filter((b) => b !== "nha_chinh" && upgradeBlocked(camp, b))).toEqual(["mo_quang"]);
   });
 
-  it("nâng được từ cấp 1 tới cấp 25 theo đúng điều kiện, không bị khóa vòng", () => {
+  it("nhà nào cũng lên được cỡ lớn nhất, bằng nghề liên quan hoặc bằng Bậc Trại", () => {
     const camp = newCamp(T0);
-    const raise = (b: (typeof BUILDINGS)[number], to: number): void => {
-      while (camp.buildings[b].level < to) {
-        for (const need of upgradeNeeds(camp, b)) raise(need.building, need.level);
-        camp.buildings[b].level++;
-      }
-    };
-    raise("nha_chinh", MAX_LEVEL);
-    expect(mainLevel(camp)).toBe(25);
+    camp.buildings.ruong.level = 1;
+    expect(upgradeBlocked(camp, "ruong")).toBe("Cần Hái lượm cấp 3 hoặc Bậc Trại 15.");
+    camp.craft.ranks.hai_luom = 3;
+    expect(upgradeBlocked(camp, "ruong")).toBeNull();
+    camp.buildings.ruong.level = 2;
+    expect(upgradeBlocked(camp, "ruong")).toBe("Cần Hái lượm cấp 7 hoặc Bậc Trại 36.");
+    Object.assign(camp.craft.ranks, { hai_luom: 0, do_duong: 18, quay_quan: 18 });
+    for (const b of BUILDINGS) while (!atMaxSize(camp, b)) {
+      expect(upgradeBlocked(camp, b), BUILDING[b].name).toBeNull();
+      camp.buildings[b].level++;
+    }
+    expect(BUILDINGS.filter((b) => camp.buildings[b].level === 1)).toEqual(BUILDINGS.filter((b) => BUILDING[b].single));
     expect(levelRow(25).armies).toBe(5);
   });
 });
@@ -214,29 +223,31 @@ describe("nhiệm vụ tân thủ", () => {
     const camp: CampState = newCamp(T0);
     expect(currentQuest(camp)!.id).toBe(CHAPTERS[0]!.quests[0]!.id);
     expect(QUESTS.some((q) => questDone(camp, q))).toBe(false);
-    camp.buildings.nha_chinh.level = 3;
-    expect(QUESTS.filter((q) => questDone(camp, q)).map((q) => q.id)).toEqual(["nha_chinh_2", "nha_chinh_3"]);
+    camp.craft.ranks.do_duong = 4;
+    expect(QUESTS.filter((q) => questDone(camp, q)).map((q) => q.id)).toEqual(["marks_1", "marks_2", "marks_4"]);
   });
 
-  it("làm lần lượt tới Lều cấp 6 thì quà luôn đủ, không cần đi lấy thêm", () => {
+  it("làm lần lượt tới Bậc Trại 6 thì quà luôn đủ, không cần đi lấy thêm", () => {
     const camp = newCamp(T0);
-    const raise = (b: Building, to: number): void => {
-      while (camp.buildings[b].level < to) {
-        for (const need of upgradeNeeds(camp, b)) raise(need.building, need.level);
-        const { cost } = upgradePrice(camp, b, "hai_luom");
-        expect(canPay(camp, cost), `${BUILDING[b].name} lên cấp ${camp.buildings[b].level + 1}, còn ${JSON.stringify(camp.resources)}`).toBe(true);
-        pay(camp, cost);
-        camp.buildings[b].level++;
-      }
+    const spend = (cost: Partial<CampState["resources"]>, what: string) => {
+      expect(canPay(camp, cost), `${what}, còn ${JSON.stringify(camp.resources)}`).toBe(true);
+      pay(camp, cost);
     };
-    for (const quest of QUESTS) {
-      if (quest.goal.kind === "building") raise(quest.goal.building, quest.goal.level);
+    for (const { id, goal, title } of QUESTS) {
+      if (goal.kind === "building") {
+        spend(upgradePrice(camp, goal.building, "hai_luom").cost, title);
+        camp.buildings[goal.building].level++;
+      }
+      while (goal.kind === "marks" && marksOf(camp) < goal.count) {
+        spend(markPrice(marksOf(camp), 1).cost, title);
+        camp.craft.ranks.hai_luom++;
+      }
       // Luyện 20 lính theo nhiệm vụ cũng tốn thức ăn và gỗ.
-      if (quest.id === "trained_20") pay(camp, trainPrice(1, 20).cost);
-      pay(camp, questReward(camp, quest.id).bag, 1);
-      if (quest.id === "nha_chinh_6") break;
+      if (id === "trained_20") spend(trainPrice(1, 20).cost, title);
+      pay(camp, questReward(camp, id).bag, 1);
+      if (id === "marks_6") break;
     }
-    expect(mainLevel(camp)).toBe(6);
+    expect(marksOf(camp)).toBe(6);
   });
 });
 

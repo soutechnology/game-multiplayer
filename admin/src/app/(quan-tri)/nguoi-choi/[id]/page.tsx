@@ -18,7 +18,7 @@ export default async function Page({ params }: PageProps<"/nguoi-choi/[id]">) {
       <h1>{p.tag && `[${p.tag}] `}{p.name}</h1>
       <p className="muted">{FACTION_NAME[p.faction]}, {ORIGIN[p.origin].name.toLowerCase()}. {p.online ? <span className="online">Đang chơi</span> : `Chơi lần cuối ${when(p.seenAt)}`}</p>
       <dl className="facts">
-        <div><dt>Cấp trại</dt><dd>{p.level}</dd></div>
+        <div><dt>Bậc Trại</dt><dd>{p.marks}</dd></div>
         <div><dt>Lực chiến</dt><dd>{num(p.power)}</dd></div>
         <div><dt>Lính</dt><dd>{num(p.soldiers)}</dd></div>
         <div><dt>Dân</dt><dd>{num(p.people)}</dd></div>

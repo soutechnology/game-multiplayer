@@ -1,12 +1,13 @@
-import { POINTS, RESOURCES, SITES, levelRow, type Bag, type Resource } from "./balance.ts";
-import { mainLevel, type CampState } from "./camp.ts";
+import { POINTS, RESOURCES, SITES, type Bag, type Resource } from "./balance.ts";
+import type { CampState } from "./camp.ts";
+import { campRow, quirk } from "./craft.ts";
 import type { Faction } from "./constants.ts";
 import type { Point } from "./geometry.ts";
 
 /** Mọi con số của giao thương. Tất cả là ước đoán từ bản thiết kế, chờ chơi thử để chỉnh. */
 export const TRADE = {
-  /** Cấp Lều Thủ Lĩnh cần có để đổi hàng. */
-  level: 3,
+  /** Bậc Trại cần có để đổi hàng. */
+  marks: 4,
   /** Mỗi người đổi tối đa chừng này chuyến một ngày. */
   trips: 3,
   /** Hao dọc đường. Người mang Dấu Bội Ước chịu gấp đôi. */
@@ -62,13 +63,15 @@ export const bagPoints = (bag: Partial<Bag>): number => RESOURCES.reduce((n, r) 
 export const addBags = (...bags: Partial<Bag>[]): Partial<Bag> =>
   Object.fromEntries(RESOURCES.map((r) => [r, bags.reduce((n, b) => n + (b[r] ?? 0), 0)]).filter(([, n]) => n)) as Partial<Bag>;
 
+/** Phần hao dọc đường của người nhận. Nét riêng Chợ nhỏ làm hao ít hơn. */
+export const tradeFee = (camp: CampState, marked: boolean): number => (quirk(camp, "cho_nho") || TRADE.fee) * (marked ? 2 : 1);
 /** Phần tới nơi sau khi trừ hao dọc đường. */
-export const afterFee = (bag: Partial<Bag>, marked: boolean): Partial<Bag> =>
-  Object.fromEntries(Object.entries(bag).map(([r, n]) => [r, Math.floor(n * (1 - TRADE.fee * (marked ? 2 : 1)))])) as Partial<Bag>;
+export const afterFee = (bag: Partial<Bag>, fee: number): Partial<Bag> =>
+  Object.fromEntries(Object.entries(bag).map(([r, n]) => [r, Math.floor(n * (1 - fee))])) as Partial<Bag>;
 
 /** Giá trị tính vào mức đổi trong ngày của cả hai bên. */
 export const tradeValue = ({ give, want }: { give: Partial<Bag>; want: Partial<Bag> }): number => Math.max(bagPoints(give), bagPoints(want));
-export const tradeLimit = (camp: CampState): number => levelRow(mainLevel(camp)).trip * TRADE.trips;
+export const tradeLimit = (camp: CampState): number => campRow(camp).trip * TRADE.trips;
 
 /** Vì sao không đổi được theo giá này. null là được. */
 export function tradeFault(give: Partial<Bag>, want: Partial<Bag>): string | null {

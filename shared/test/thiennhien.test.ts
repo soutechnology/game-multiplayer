@@ -15,7 +15,9 @@ const week = (n: number) => eventOf(n, OPEN, 1, SPRING)!;
 
 function rich(now: number): CampState {
   const camp = newCamp(now);
-  for (const b of ["nha_chinh", "tuong", "ruong", "xuong_go", "mo_da", "mo_quang", "trai_bo", "benh_xa", "kho", "hoc_vien"] as const) camp.buildings[b].level = 12;
+  for (const b of ["tuong", "ruong", "xuong_go", "mo_da", "mo_quang", "trai_bo", "benh_xa", "kho", "hoc_vien"] as const) camp.buildings[b].level = 3;
+  camp.craft.ranks.hai_luom = 18;
+  camp.craft.ranks.quay_quan = 4;
   camp.resources = { luong: 5e6, go: 5e6, da: 5e6, quang: 5e6 };
   camp.people = 40_000;
   camp.troops = { "vach_da:1": 10_000, "cung_bup:2": 3 };

@@ -1,7 +1,8 @@
 import { z } from "zod";
-import { BRANCH, BUILDING, BUILDINGS, MAX_LEVEL, PEOPLE, POINTS, RESOURCES, SITES, gameDay, levelRow, type Bag, type Building, type Resource } from "./balance.ts";
+import { BRANCH, BUILDINGS, PEOPLE, POINTS, RESOURCES, SITES, gameDay, levelRow, type Bag, type Building, type Resource } from "./balance.ts";
 import { bagPoints } from "./trade.ts";
-import { addTroops, mainLevel, parseTroop, ratesPerHour, type CampState, type Troops } from "./camp.ts";
+import { CRAFTS, CraftRules, DEFAULT_CRAFT_RULES, RANK_MAX, buildingShare, campRow, quirk } from "./craft.ts";
+import { addTroops, parseTroop, ratesPerHour, type CampState, type Troops } from "./camp.ts";
 import { CallSetting, NatureSetting, working } from "./nature.ts";
 import type { AllyBrief } from "./alliance.ts";
 import { orderOf, type LeadSide } from "./leaders.ts";
@@ -30,7 +31,7 @@ export function ringAt(x: number, y: number): Ring | null {
 }
 
 export const MINE = {
-  /** Mỗi đội lấy được chừng này chuyến của người có Lều Thủ Lĩnh hợp với cấp mỏ. */
+  /** Mỗi đội lấy được chừng này chuyến của trại có cỡ hợp với cấp mỏ. */
   tripsPerSlot: 4,
   /** Đang lấy dở mà không ai tới chừng này giờ thì mỏ biến mất và mọc chỗ khác. */
   idleHours: 24,
@@ -50,7 +51,8 @@ export const MAX_AID_TRIPS = 20;
 export const MAX_AID_FEE = 0.9;
 const AID_TRIPS_RULE = `Số chuyến viện trợ phải từ 0 đến ${MAX_AID_TRIPS}.`;
 const AID_FEE_RULE = `Phần hao dọc đường phải từ 0 đến ${MAX_AID_FEE * 100}%.`;
-const AID_LEVEL_RULE = `Cấp nhà phải là số nguyên từ 1 đến ${MAX_LEVEL}.`;
+export const MAX_MARKS = CRAFTS.length * RANK_MAX;
+const AID_MARKS_RULE = `Bậc Trại phải là số nguyên từ 0 đến ${MAX_MARKS}.`;
 export const SETTINGS = {
   /** Người mới được bảo vệ share × số ngày máy chủ đã mở lúc họ vào, không dưới minDays, không quá maxDays (null là không có trần). */
   bao_ve_nguoi_moi: z.object({ share: z.number(SHARE_RULE).min(0, SHARE_RULE).max(1, SHARE_RULE), minDays: span, maxDays: span.nullable() })
@@ -62,12 +64,14 @@ export const SETTINGS = {
   ngay_mo_vung: z.object({ bien_vien: day, day_can: day, ron_nuoc: day })
     .refine((s) => s.bien_vien <= s.day_can && s.day_can <= s.ron_nuoc, "Vùng phía trong không được mở trước vùng phía ngoài.")
     .default({ bien_vien: 1, day_can: 1, ron_nuoc: 1 }),
-  /** Viện trợ đồng minh: mỗi ngày nhận tối đa trips chuyến (0 là tắt), hao fee dọc đường, Lều Thủ Lĩnh từ cấp level mới gửi được. */
+  /** Viện trợ đồng minh: mỗi ngày nhận tối đa trips chuyến (0 là tắt), hao fee dọc đường, trại từ Bậc Trại marks mới gửi được. */
   vien_tro: z.object({
     trips: z.number(AID_TRIPS_RULE).min(0, AID_TRIPS_RULE).max(MAX_AID_TRIPS, AID_TRIPS_RULE),
     fee: z.number(AID_FEE_RULE).min(0, AID_FEE_RULE).max(MAX_AID_FEE, AID_FEE_RULE),
-    level: z.number(AID_LEVEL_RULE).int(AID_LEVEL_RULE).min(1, AID_LEVEL_RULE).max(MAX_LEVEL, AID_LEVEL_RULE),
-  }).default({ trips: 1, fee: 0.05, level: 10 }),
+    marks: z.number(AID_MARKS_RULE).int(AID_MARKS_RULE).min(0, AID_MARKS_RULE).max(MAX_MARKS, AID_MARKS_RULE),
+  }).default({ trips: 1, fee: 0.05, marks: 18 }),
+  /** Điểm từng việc của năm nghề, mức tính đủ mỗi ngày và giá Bậc Trại. */
+  nghe: CraftRules.default(DEFAULT_CRAFT_RULES),
   /** Lịch, mức độ và trần thiệt hại của thiên tai. */
   thien_tai: NatureSetting,
   /** Đợt thiên tai quản trị viên gọi thử. */
@@ -93,15 +97,13 @@ export interface WarState {
   truces: Record<string, number>;
   /** Đang bị chiếm đóng: bãi sản xuất một nửa, không xây, không luyện. */
   occupied: boolean;
-  /** Cấp cao nhất từng đạt trước khi trại bị hủy. Xây lại tới cấp đó thì rẻ và nhanh hơn. */
+  /** Cỡ nhà lớn nhất từng có trước khi trại bị hủy. Nới lại tới cỡ đó thì rẻ và nhanh hơn. */
   best: Partial<Record<Building, number>>;
-  /** Sau khi mất trại, số đạo và sức chứa vẫn theo cấp cũ một thời gian. */
-  command: { level: number; until: number } | null;
   gemWeek: number; gemGot: number;
   lootDay: number; lootPoints: number;
 }
 export const peacefulWar = (): WarState => ({
-  newbieUntil: 0, shieldUntil: 0, razedAt: null, exileUntil: 0, truces: {}, occupied: false, best: {}, command: null, gemWeek: 0, gemGot: 0, lootDay: 0, lootPoints: 0,
+  newbieUntil: 0, shieldUntil: 0, razedAt: null, exileUntil: 0, truces: {}, occupied: false, best: {}, gemWeek: 0, gemGot: 0, lootDay: 0, lootPoints: 0,
 });
 
 /** Trại chưa bị đánh được tới lúc nào, 0 nếu không có gì che chở. */
@@ -130,7 +132,7 @@ export function takeGems(camp: CampState, gems: number, now: number, pace: numbe
 export const LOOT = { share: 0.5, tripsPerDay: 1, razeTrips: 3 } as const;
 /** Hôm nay còn nhận được bao nhiêu điểm từ cướp và cống nạp. */
 export const lootRoom = (camp: CampState, day: number) =>
-  Math.max(0, levelRow(mainLevel(camp)).trip * LOOT.tripsPerDay - (camp.war.lootDay === day ? camp.war.lootPoints : 0));
+  Math.max(0, campRow(camp).trip * LOOT.tripsPerDay - (camp.war.lootDay === day ? camp.war.lootPoints : 0));
 /** Nhận của cướp được trong mức trần ngày, trả về phần thật sự nhận. */
 export function takeLoot(camp: CampState, bag: Partial<Bag>, now: number, pace: number): Partial<Bag> {
   const day = gameDay(now, pace);
@@ -146,8 +148,7 @@ export function takeLoot(camp: CampState, bag: Partial<Bag>, now: number, pace: 
 export const VAULT = { trips: 2, foodHours: 12 } as const;
 /** Phần của cải không ai lấy được: Hố Trữ giữ, cộng thức ăn đủ dùng 12 giờ. */
 export function safeStock(camp: CampState, resource: Resource): number {
-  const { level } = camp.buildings.kho;
-  const held = level > 0 ? (levelRow(level).trip * VAULT.trips * working(camp, "kho")) / POINTS[resource] : 0;
+  const held = (campRow(camp).trip * buildingShare(camp, "kho") * working(camp, "kho") * VAULT.trips * (1 + quirk(camp, "ho_sau") + quirk(camp, "kho_hai_tang"))) / POINTS[resource];
   return resource === "luong" ? Math.max(held, ratesPerHour(camp).eaten * VAULT.foodHours) : held;
 }
 
@@ -156,14 +157,16 @@ export function safeStock(camp: CampState, resource: Resource): number {
 export const SIEGE = {
   /** Khung Giờ Chiến: thứ Ba, thứ Năm, Chủ nhật, 19 giờ tới 22 giờ, giờ Việt Nam. */
   weekdays: [0, 2, 4] as readonly number[], fromHour: 19, toHour: 22,
-  noticeHours: 24, leaveHours: 12, perWindow: 3, levelGap: 5,
+  noticeHours: 24, leaveHours: 12, perWindow: 3,
+  /** Không tuyên chiến được với trại kém mình quá chừng này Bậc Trại. */
+  marksGap: 12,
   shieldHours: 48, truceDays: 3, exileHours: 72, razeGapDays: 14, absentHours: 72,
   facesToBreak: 2, queue: 10,
-  /** Một đạo lính thường đầy sức chứa cùng cấp phá một mặt rào trong chừng này nhịp. */
+  /** Một đạo lính thường đầy sức chứa cùng cỡ trại phá một mặt rào trong chừng này nhịp. */
   wallBeats: 30, beatSeconds: 5,
   /** Trại tự cử ra tối đa số đội giữ rào bằng chừng này lần số đạo, tính cho mỗi khung. */
   guardsPerArmy: 2,
-  razedShieldDays: 7, commandDays: 7,
+  razedShieldDays: 7,
   rebuildCost: 0.3, rebuildTime: 0.2,
 } as const;
 
@@ -183,10 +186,12 @@ export function nextWindow(after: number, pace = 1): { opensAt: number; closesAt
 }
 
 const RAM: Partial<Record<string, number>> = { quang_lua: 3, bay_ho: 2 };
+/** Độ bền của rào, tính bằng số lính phá được nó trong một lượt. Chưa dựng Hàng Rào Cọc thì vẫn còn bờ đất. */
+export const wallStrength = (camp: CampState): number => Math.max(levelRow(1).capacity, campRow(camp).capacity * buildingShare(camp, "tuong") * (1 + quirk(camp, "rao_gai")));
 /** Số giây để đạo này phá xong phần rào còn lại (left từ 1 về 0). */
-export function breachSeconds(troops: Troops, wallLevel: number, left: number, lead?: LeadSide): number {
+export function breachSeconds(troops: Troops, wall: number, left: number, lead?: LeadSide): number {
   const force = Object.entries(troops).reduce((n, [key, count]) => n + count * (RAM[BRANCH[parseTroop(key).branch].role] ?? 1), 0) * (1 + orderOf(lead, "sa_nhuoc_lan"));
-  return Math.max(1, (left * SIEGE.wallBeats * levelRow(wallLevel).capacity) / Math.max(1, force)) * SIEGE.beatSeconds;
+  return Math.max(1, (left * SIEGE.wallBeats * wall) / Math.max(1, force)) * SIEGE.beatSeconds;
 }
 
 /** Phần rào còn lại lúc này. */
@@ -202,7 +207,7 @@ export type Plea = (typeof PLEAS)[number];
 /** Cống một ngày, chia đều theo của cải nằm ngoài phần Hố Trữ giữ. Trại ít của thì nộp ít. */
 export function tributeBag(camp: CampState): Partial<Bag> {
   const open = Object.fromEntries(RESOURCES.map((r) => [r, Math.max(0, camp.resources[r] - safeStock(camp, r))])) as Bag;
-  const k = Math.min(1, (levelRow(mainLevel(camp)).trip * SURRENDER.tributeTrips) / Math.max(1, bagPoints(open)));
+  const k = Math.min(1, (campRow(camp).trip * SURRENDER.tributeTrips) / Math.max(1, bagPoints(open)));
   return Object.fromEntries(RESOURCES.map((r) => [r, Math.floor(open[r] * k)]));
 }
 
@@ -232,19 +237,13 @@ export interface SiegeView {
   plea: Plea | null; refused: Plea[];
 }
 
-/** Số đạo và sức chứa đang được dùng, tính cả phần còn giữ sau khi mất trại. */
-export function commandRow(camp: CampState) {
-  const { command } = camp.war;
-  return levelRow(command && command.until > camp.at ? Math.max(command.level, mainLevel(camp)) : mainLevel(camp));
-}
-
 /**
- * Trại bị hủy: mất mọi nhà và tối đa 3 chuyến của cải nằm ngoài phần được giữ. Trả về phần bị lấy.
- * Quân, người bị thương, nghiên cứu, Ngọc Triều và phút rút ngắn còn nguyên.
+ * Trại bị hủy: mọi nhà về cỡ nhỏ và mất tối đa 3 chuyến của cải nằm ngoài phần được giữ. Trả về phần bị lấy.
+ * Bậc Trại, nghề, quân, người bị thương, bậc lính đã học, Ngọc Triều và phút rút ngắn còn nguyên.
  */
 export function razeCamp(camp: CampState, now: number, pace: number): Partial<Bag> {
   const open = Object.fromEntries(RESOURCES.map((r) => [r, Math.max(0, camp.resources[r] - safeStock(camp, r))])) as Bag;
-  const k = Math.min(1, (levelRow(mainLevel(camp)).trip * LOOT.razeTrips) / Math.max(1, bagPoints(open)));
+  const k = Math.min(1, (campRow(camp).trip * LOOT.razeTrips) / Math.max(1, bagPoints(open)));
   const lost = Object.fromEntries(RESOURCES.map((r) => [r, Math.floor(open[r] * k)])) as Bag;
   for (const r of RESOURCES) camp.resources[r] -= lost[r];
 
@@ -252,7 +251,7 @@ export function razeCamp(camp: CampState, now: number, pace: number): Partial<Ba
   for (const b of BUILDINGS) {
     const { level } = camp.buildings[b];
     if (level > 0) war.best[b] = Math.max(war.best[b] ?? 0, level);
-    camp.buildings[b] = { level: b === "nha_chinh" ? 1 : 0, x: BUILDING[b].at[0], y: BUILDING[b].at[1] };
+    camp.buildings[b].level = Math.min(1, level);
   }
   for (const job of camp.jobs) {
     if (job.kind === "heal") addTroops(camp.wounded, job.troops);
@@ -262,7 +261,6 @@ export function razeCamp(camp: CampState, now: number, pace: number): Partial<Ba
   Object.assign(camp.nature, { damaged: [], repair: {}, repairUntil: null });
   Object.assign(war, {
     occupied: false, razedAt: now, shieldUntil: now + (SIEGE.razedShieldDays * DAY) / pace,
-    command: { level: Math.max(war.best.nha_chinh!, war.command?.level ?? 1), until: now + (SIEGE.commandDays * DAY) / pace },
   });
   return lost;
 }

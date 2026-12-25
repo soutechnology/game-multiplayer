@@ -73,7 +73,7 @@ describe("tặng quà", () => {
     const device = await Device.join(await register("Đặng Quảng Cáo"));
     const { resources, speedupMinutes } = device.camp;
     const list = (await call("GET", "/players?q=dang%20quang", admin)).json();
-    expect(list).toMatchObject({ total: 1, online: 1, players: [{ name: "Đặng Quảng Cáo", online: true, level: 1 }] });
+    expect(list).toMatchObject({ total: 1, online: 1, players: [{ name: "Đặng Quảng Cáo", online: true, marks: 0 }] });
     const { id } = list.players[0];
 
     expect((await call("POST", `/players/${id}/gifts`, admin, gift())).statusCode).toBe(200);
@@ -226,14 +226,14 @@ describe("cấu hình máy chủ", () => {
     await an.command({ t: "allyOpen", open: true });
     expect(await binh.command({ t: "allyJoin", ally: state(an).id })).toBeNull();
     let base = 0;
-    const rules = async (trips: number, fee: number, level: number) =>
-      expect((await call("POST", "/settings", admin, change({ key: "vien_tro", base: base++, value: { trips, fee, level } }))).statusCode).toBe(200);
+    const rules = async (trips: number, fee: number, marks: number) =>
+      expect((await call("POST", "/settings", admin, change({ key: "vien_tro", base: base++, value: { trips, fee, marks } }))).statusCode).toBe(200);
     const aid = (go: number) => an.command({ t: "allyAid", player: binh.all("welcome")[0]!.player.id, bag: { go } });
 
-    expect(state(an).aidRules).toEqual({ trips: 1, fee: 0.05, level: 10 });
-    await rules(2, 0.2, 11);
-    await an.until(() => state(an).aidRules.level === 11);
-    expect(await aid(100)).toMatch(/cấp 11 mới gửi/);
+    expect(state(an).aidRules).toEqual({ trips: 1, fee: 0.05, marks: 18 });
+    await rules(2, 0.2, 20);
+    await an.until(() => state(an).aidRules.marks === 20);
+    expect(await aid(100)).toMatch(/Cần Bậc Trại 20 để gửi/);
     await rules(2, 0.2, 5);
     expect(await aid(10_000)).toBeNull();
     await binh.until(() => state(binh).incoming.length === 1);
@@ -256,7 +256,7 @@ describe("cấu hình máy chủ", () => {
     const admin = await signIn();
     for (const bad of [
       { value: { share: 1.5, minDays: 3, maxDays: null } }, { value: { share: 0.5, minDays: 8, maxDays: 7 } }, { value: { share: 0.5, minDays: -1, maxDays: null } },
-      { key: "ngay_mo_vung", value: { bien_vien: 30, day_can: 29, ron_nuoc: 50 } }, { key: "ngay_mo_vung", value: { bien_vien: 0, day_can: 1, ron_nuoc: 1 } }, { key: "khac" }, { key: "vien_tro", value: { trips: -1, fee: 0.05, level: 10 } }, { key: "vien_tro", value: { trips: 1, fee: 1, level: 10 } }, { key: "vien_tro", value: { trips: 1, fee: 0.05, level: 26 } }, { value: undefined },
+      { key: "ngay_mo_vung", value: { bien_vien: 30, day_can: 29, ron_nuoc: 50 } }, { key: "ngay_mo_vung", value: { bien_vien: 0, day_can: 1, ron_nuoc: 1 } }, { key: "khac" }, { key: "vien_tro", value: { trips: -1, fee: 0.05, marks: 18 } }, { key: "vien_tro", value: { trips: 1, fee: 1, marks: 18 } }, { key: "vien_tro", value: { trips: 1, fee: 0.05, marks: 101 } }, { value: undefined },
     ]) expect((await call("POST", "/settings", admin, change(bad))).statusCode, JSON.stringify(bad)).toBe(400);
     expect((await call("POST", "/settings", undefined, change())).statusCode).toBe(401);
     expect((await call("GET", "/settings", admin)).json().changes).toEqual([]);
