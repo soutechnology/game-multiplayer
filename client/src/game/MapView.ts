@@ -8,6 +8,7 @@ import type { GameClient } from "../net.ts";
 import { Actor, FACTION_COLOR, type ActorLook } from "./actor.ts";
 import { battleAt } from "./battleClock.ts";
 import { createDecor, destroyAll } from "./decor.ts";
+import { REGION_ZOOM, RegionLayer } from "./regions.ts";
 import { drawTerritory } from "./territory.ts";
 import { createChunkGeometry, GROUND_TEXTURES, GroundChunk, TILE_H, TILE_W } from "./ground.ts";
 
@@ -30,6 +31,8 @@ interface Chunk { ground: GroundChunk; decor: Sprite[]; dirty: boolean; decorDir
 
 export interface MapEvents {
   onGround(x: number, y: number, screenX: number, screenY: number): void;
+  /** Bấm vào đất lúc bản đồ đang thu nhỏ và tô màu từng vùng. */
+  onRegion(x: number, y: number): void;
   onUnit(unitId: string): void;
   onSite(siteId: string): void;
   onFlag(flagId: string): void;
@@ -37,6 +40,20 @@ export interface MapEvents {
   onOther(id: string): void;
   onCamp(): void;
   onMove(): void;
+}
+
+/** Đoàn Chạy Đói: vài người gánh gồng đi bộ, vẽ tạm cho tới khi có hình riêng. */
+function drawBand(bandit = false): Graphics {
+  const g = new Graphics();
+  for (const [x, y, coat, s] of [[-17, -4, 0x8a6a4a, 1], [16, -5, 0x6d7a5a, 1], [0, 0, 0xa07a52, 1.12], [-8, 8, 0x74624f, 0.72], [22, 7, 0x93795c, 0.72]] as const) {
+    g.ellipse(x, y, 9 * s, 4 * s).fill({ color: 0x000000, alpha: 0.18 });
+    g.poly([x - 7 * s, y, x - 5 * s, y - 17 * s, x + 5 * s, y - 17 * s, x + 7 * s, y]).fill(bandit ? 0x8c2f1f : coat).stroke({ color: 0x3a2f26, width: 1.5 });
+    g.circle(x, y - 21 * s, 5 * s).fill(0xe3b98f).stroke({ color: 0x3a2f26, width: 1.5 });
+    g.poly([x - 9 * s, y - 22 * s, x, y - 31 * s, x + 9 * s, y - 22 * s]).fill(0xd9bd7a).stroke({ color: 0x3a2f26, width: 1.5 });
+  }
+  g.moveTo(-15, -13).lineTo(15, -13).stroke({ color: 0x5d4128, width: 2.5 });
+  for (const x of [-15, 15]) g.moveTo(x, -13).lineTo(x, -7).stroke({ color: 0x5d4128, width: 1.5 }).roundRect(x - 5, -8, 10, 7, 2).fill(0xb98a55).stroke({ color: 0x3a2f26, width: 1.2 });
+  return g;
 }
 
 /** Xe hàng của từng phe. Chỉ có bản vẽ phẳng, không nằm trong tập hình quân. */
@@ -55,6 +72,7 @@ export class MapView {
   private readonly pathLayer = new Graphics();
   private readonly objectLayer = new Container({ sortableChildren: true });
   private readonly wallLayer = new Graphics();
+  private regions: RegionLayer | null = null;
   private effects: EffectPlayer | null = null;
   private readonly cues = new BattleCues();
   /** Các mặt rào đã thấy vỡ, để mỗi mặt chỉ báo một lần. */
@@ -93,7 +111,7 @@ export class MapView {
       // Điện thoại mật độ 3x vẽ ở 2x là đủ nét và nhẹ hơn gấp đôi.
       resolution: Math.min(devicePixelRatio, 2),
     });
-    const [map, units, grounds, flagArt, carts] = await Promise.all([
+    const [map, units, grounds, flagArt, carts, food, health] = await Promise.all([
       Assets.load<Spritesheet>("/atlas/ban_do@2x.json"),
       Assets.load<Spritesheet>("/atlas/quan@2x.json"),
       Promise.all(GROUND_TEXTURES.map((name) => Assets.load<Texture>({
@@ -103,6 +121,8 @@ export class MapView {
         Assets.load<Spritesheet>("/quan_khoi/co_lien_minh@2x.json"), Assets.load<Spritesheet>("/quan_khoi/co_lien_minh_mau@2x.json"),
       ]).catch(() => null) : null,
       loadCarts(),
+      Assets.load<Texture>({ src: "/svg/icon_luong.svg", data: { resolution: 3 } }),
+      Assets.load<Texture>({ src: "/svg/icon_benh.svg", data: { resolution: 3 } }),
       document.fonts.load("600 13px 'Be Vietnam Pro'", "Đội quân"),
     ]);
     if (this.destroyed) return this.app.destroy(true);
@@ -113,7 +133,8 @@ export class MapView {
     host.appendChild(this.app.canvas);
     this.viewport = new Viewport({ screenWidth: host.clientWidth, screenHeight: host.clientHeight, events: this.app.renderer.events });
     this.viewport.drag().pinch().wheel({ smooth: 4 }).decelerate({ friction: 0.93 }).clampZoom({ minScale: MIN_ZOOM, maxScale: MAX_ZOOM });
-    this.viewport.addChild(this.groundLayer, this.landLayer, this.pathLayer, this.marker, this.objectLayer, this.wallLayer);
+    this.regions = new RegionLayer({ food, health });
+    this.viewport.addChild(this.groundLayer, this.regions.tint, this.landLayer, this.pathLayer, this.marker, this.objectLayer, this.wallLayer, this.regions.names);
     this.effects = new EffectPlayer();
     this.viewport.addChild(this.effects.layer);
     this.setActive(this.active);
@@ -206,6 +227,7 @@ export class MapView {
     }
     offer(player!.camp.x + 0.5, player!.camp.y + 0.5, 30, 70, () => this.events.onCamp());
     if (nearest) (nearest as { open: () => void }).open();
+    else if (this.viewport.scale.x < REGION_ZOOM && this.client.getSnapshot().spiral.on) this.events.onRegion(Math.floor(wx / TILE_W), Math.floor(wy / TILE_H));
     else this.events.onGround(Math.floor(wx / TILE_W), Math.floor(wy / TILE_H), sx, sy);
   }
 
@@ -243,6 +265,7 @@ export class MapView {
     this.uniforms.uniforms.uTime = seconds;
     this.uniforms.uniforms.uLod = Math.max(0, -Math.log2(pixels));
     this.updateChunks(scale);
+    this.regions?.update(this.client.getSnapshot().spiral, scale, this.viewport.getVisibleBounds(), this.client.getSnapshot().player!.camp);
     this.updateLand(scale);
     this.updateSites(scale);
     this.updateActors(seconds, scale);
@@ -352,6 +375,10 @@ export class MapView {
     if (site.kind === "node" && site.mine?.sea) {
       sprite.visible = false;
       root.addChild(drawShoal());
+    }
+    if (site.kind === "beast" && site.bandit) {
+      sprite.visible = false;
+      root.addChild(drawBand(true));
     }
     if (site.kind === "dock") {
       root.addChild(drawPier());
@@ -466,7 +493,7 @@ export class MapView {
       actor.selected = unit.id === this.selectedId;
       actor.scale.set(boost);
       const task = army?.task;
-      const enemy = task?.kind === "fight" ? { code: task.beast, faction: null, name: BEAST[task.beast].name } : task?.kind === "duel" ? { code: task.foe.look, faction: task.foe.faction, name: task.foe.tag ? `[${task.foe.tag}]` : task.foe.name } : null;
+      const enemy = task?.kind === "fight" ? { code: task.beast, faction: null, name: task.bandit ? "Cướp đói" : BEAST[task.beast].name } : task?.kind === "duel" ? { code: task.foe.look, faction: task.foe.faction, name: task.foe.tag ? `[${task.foe.tag}]` : task.foe.name } : null;
       if (army && enemy && (task?.kind === "fight" || task?.kind === "duel") && task.battle && task.since !== null && task.until !== null) {
         const { counts, lost, sinceStrike, strike } = battleAt(task.battle, task.since, task.until, now);
         const [ours, theirs] = task.battle.start;
@@ -498,10 +525,14 @@ export class MapView {
         this.showCamp(other.id, other.x, other.y, other.faction, `${titled(other.tag, other.name)}${other.marked ? " (Bội Ước)" : ""}`, present);
         continue;
       }
+      if (other.kind === "band") {
+        this.showBand(other, now, seconds, boost, present);
+        continue;
+      }
       if (other.duel && own.has(other.duel.foeId)) continue;
       present.add(other.id);
       const at = predict(other, now);
-      const actor = this.actor(other.id, { code: other.kind === "convoy" ? "doan_hang" : other.look ?? "cuoi_gio", faction: other.faction, squad: other.kind === "army", label: titled(other.tag, other.name), own: false, leader: other.leader });
+      const actor = this.actor(other.id, { code: other.kind === "convoy" || other.kind === "cart" ? "doan_hang" : other.look ?? "cuoi_gio", faction: other.faction, squad: other.kind === "army", label: titled(other.tag, other.name), own: false, leader: other.leader });
       actor.scale.set(boost);
       if (other.duel) {
         // Trận của hai người khác: người đứng xem cũng thấy thanh máu và quân thưa dần của cả hai bên.
@@ -519,7 +550,7 @@ export class MapView {
         continue;
       }
       actor.place(at.x, at.y, other.vx, other.vy, seconds);
-      actor.caption = other.kind === "convoy" ? `Hàng của ${other.name}` : titled(other.tag, other.name);
+      actor.caption = other.kind === "convoy" ? `Hàng của ${other.name}` : other.cart ? `${other.cart.aid === "luong" ? "Lương" : "Thuốc"} của ${other.name}` : titled(other.tag, other.name);
     }
     this.cues.keep(battles);
     for (const map of [this.actors, this.camps] as Map<string, Container>[]) {
@@ -530,6 +561,31 @@ export class MapView {
       }
     }
     this.drawPaths(units, scale);
+  }
+
+  private showBand(other: OtherEntity, now: number, seconds: number, boost: number, present: Set<string>): void {
+    const id = `band:${other.id}`;
+    present.add(id);
+    let root = this.camps.get(id);
+    if (!root) {
+      root = new Container();
+      const label = new Text({
+        text: other.band?.sick ? "Đoàn Chạy Đói, có bệnh" : "Đoàn Chạy Đói",
+        style: { fontFamily: "Be Vietnam Pro", fontWeight: "700", fontSize: 13, fill: 0xffffff, stroke: { color: other.band?.sick ? 0x7a2f8c : 0x8a5a10, width: 5, join: "round" } },
+        resolution: 2,
+      });
+      label.anchor.set(0.5, 0);
+      label.position.set(0, 14);
+      root.addChild(drawBand(), label);
+      this.camps.set(id, root);
+      this.objectLayer.addChild(root);
+    }
+    const { x, y } = predict(other, now);
+    root.position.set(x * TILE_W, y * TILE_H);
+    root.scale.set(boost);
+    // Người đi đường nổi trước bãi và bầy thú đứng sát bên, để bấm trúng.
+    root.zIndex = root.y + TILE_H * 3;
+    root.getChildAt(0).y = other.vx || other.vy ? -Math.abs(Math.sin(seconds * 6)) * 3 : 0;
   }
 
   private actor(id: string, look: ActorLook): Actor {
@@ -622,6 +678,7 @@ export class MapView {
 function labelOf(site: Site): string {
   if (site.kind === "ruin") return "Phế tích";
   if (site.kind === "dock") return site.name;
+  if (site.kind === "beast" && site.bandit) return `Cướp đói ${site.level}`;
   const mine = site.kind === "node" ? site.mine : undefined;
   const name = mine?.sea ? "Bãi cá" : "Mỏ lớn";
   return !mine ? String(site.level) : mine.opensAt ? `${name} ${site.level} · sắp mọc` : `${name} ${site.level} · ${mine.teams}/${mine.slots}`;

@@ -113,7 +113,7 @@ Thiên tai ập tới từ 06:00 đến 18:00 thứ Tư.
 | 9 | Lũ Tuyết Tan | Đáy cạn, Rốn Nước | 3 | Không |
 | 10 | Giông Sét | Cả bản đồ, vùng nhà chỉ cấp 1 | 3 | Không |
 
-- 🟡 Game hiện cho năm phe bị cùng lúc. Theo [Vòng xoáy](vong-xoay.md#1-thiên-tai) thì năm phe sẽ bị khác tuần, tổng cả mùa bằng nhau.
+- ✅ Năm phe bị khác tuần, tổng cả mùa bằng nhau. Lịch ở [Vòng xoáy](vong-xoay.md#1-thiên-tai).
 - Phòng đủ thì tránh được phần lớn thiệt hại. Mức thiệt hại từng cấp nằm ở [mục Thiệt hại mỗi đợt](#thiệt-hại-mỗi-đợt).
 - Thiên tai làm hư công trình và phải sửa, nhưng không làm tụt cấp.
 - 9 ngày đầu của mỗi người chơi được miễn. Bản thiết kế miễn cả trại từ Bậc Trại 14 trở xuống, game chưa làm.

@@ -24,6 +24,8 @@ export interface Quest {
   goal: Goal;
   /** Quà riêng của nhiệm vụ này, ngoài phần chia của chương. */
   gift?: Partial<Bag>;
+  /** Việc làm thêm: cần có người khác hoặc máy khác, nên không giữ ai lại ở chương này. */
+  side?: true;
 }
 /** trips: tài nguyên thưởng thêm của cả chương, tính bằng chuyến và chia đều cho các nhiệm vụ. */
 export interface Chapter { name: string; trips: number; quests: readonly Quest[] }
@@ -55,7 +57,7 @@ export const CHAPTERS: readonly Chapter[] = [
     marks(4, "Lên Bậc Trại 4", "Từ Bậc Trại 4, bạn đổi hàng được với trại khác và lập được liên minh.", { luong: 3_500, go: 3_500, da: 500 }),
     build("mo_da", "Dựng Bãi Đá", "Từ Bậc Trại 7 thì cần đá."),
     build("nha_lien_minh", "Dựng Lửa Hội", "Làm một mình quá chậm. Đây là nơi đón đồng minh."),
-    stat("friends", 1, "Vào liên minh, hoặc đổi hàng với một người", "Nghề Quây quần chỉ lên khi có người cùng làm. Mở nút Liên minh để tìm nhóm."),
+    { ...stat("friends", 1, "Vào liên minh, hoặc đổi hàng với một người", "Có người cùng làm thì nghề Quây quần lên nhanh hơn. Mở nút Liên minh để tìm nhóm."), side: true },
     stat("wins", 3, "Đánh thắng 3 bầy thú", "Đường đi lấy của vẫn còn thú rình."),
     { id: "quirks_1", title: "Chọn nét riêng đầu tiên", why: "Tới Bậc Trại 5 thì trại có nếp sống riêng. Chọn một trong ba.", goal: { kind: "quirks", count: 1 } },
     marks(6, "Lên Bậc Trại 6", "Bậc Trại 6 cho bạn đạo quân thứ hai.", { luong: 4_500, go: 4_500, da: 2_200 }),
@@ -70,7 +72,7 @@ export const CHAPTERS: readonly Chapter[] = [
     stat("trainedTier2", 200, "Luyện 200 lính bậc 2", "Học xong thì phải tập cho quen tay."),
     build("kho", "Dựng Hố Trữ", "Của để ngoài trời dễ mất. Đào hố mà cất."),
     stat("bestBeast", 5, "Đánh thắng một bầy thú cấp 5", "Bầy lớn nhất vùng đang chắn lối đi xa."),
-    { id: "both_devices", title: "Vào game bằng cả máy tính và điện thoại", why: "Trại của bạn ở đâu cũng là một. Đăng nhập cùng tài khoản trên máy còn lại để thấy.", goal: { kind: "bothDevices" } },
+    { id: "both_devices", title: "Vào game bằng cả máy tính và điện thoại", why: "Trại của bạn ở đâu cũng là một. Đăng nhập cùng tài khoản trên máy còn lại để thấy.", goal: { kind: "bothDevices" }, side: true },
   ] },
   { name: "Chọn lối của mình", trips: 3, quests: [
     { id: "craft_5", title: "Đưa một nghề tự chọn lên cấp 5", why: "Không ai giỏi hết mọi thứ. Trại của bạn muốn được biết tới vì điều gì?", goal: { kind: "craft", rank: 5 } },
@@ -111,9 +113,13 @@ export const questDone = (camp: CampState, quest: Quest) => {
   const { have, need } = questProgress(camp, quest);
   return have >= need;
 };
-export const currentQuest = (camp: CampState): Quest | undefined => QUESTS.find((q) => !camp.claimed.includes(q.id));
-/** Chương sau mở khi đã nhận hết thưởng chương trước. */
+/** Việc chính đi trước, việc làm thêm chỉ được nhắc khi đã hết việc chính. */
+export const currentQuest = (camp: CampState): Quest | undefined => {
+  const left = QUESTS.filter((q) => !camp.claimed.includes(q.id));
+  return left.find((q) => !q.side) ?? left[0];
+};
+/** Chương sau mở khi đã nhận hết thưởng các việc chính của chương trước. */
 export const openChapters = (camp: CampState): number => {
-  const i = CHAPTERS.findIndex((c) => c.quests.some((q) => !camp.claimed.includes(q.id)));
+  const i = CHAPTERS.findIndex((c) => c.quests.some((q) => !q.side && !camp.claimed.includes(q.id)));
   return i < 0 ? CHAPTERS.length : i + 1;
 };

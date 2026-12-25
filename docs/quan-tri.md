@@ -106,6 +106,12 @@ Cùng chỗ đó có ô đặt ngày bắt đầu học được quân vùng, m�
 
 Còi đã kêu thì đợt đó giữ nguyên, đổi lịch chỉ có tác dụng từ đợt sau. **Gọi thử một đợt** làm còi kêu ngay và thiên tai ập tới sau 10 phút trên cả bản đồ. Đây là thiên tai thật, kể cả với người mới, nên phải đánh dấu xác nhận.
 
+### Vòng xoáy
+
+> ✅ Đã có trong game, ở mục Máy chủ.
+
+Bật tắt cả vòng xoáy, mức lên xuống mỗi ngày của lương và sức khỏe, mức trừ của từng thiên tai, số đoàn chạy đói, phần thành cướp, và lịch riêng của năm vùng nhà. Tắt thì năm phe lại chung một lịch thiên tai. Luật ở [Vòng xoáy](vong-xoay.md).
+
 ### Chỉnh chỉ số quân, quái và thời gian trận
 
 > ✅ Đã có trong game, ở mục Chỉ số trận.

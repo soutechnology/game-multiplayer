@@ -2,7 +2,7 @@
 
 [Về mục lục](README.md)
 
-📝 **Đã chốt hướng ngày 25/12/2026, chưa có trong game.** Chủ dự án chọn: không có vai, chỉ thêm vòng xoáy. Mọi con số là **[Đoán]**, đã qua mô phỏng, chưa qua chơi thử.
+✅ **Có trong game từ bản 0.19.0**, trừ mục [Mỗi mùa mạnh một khâu](#mỗi-mùa-mạnh-một-khâu). Chủ dự án chọn: không có vai, chỉ thêm vòng xoáy. Mọi con số là **[Đoán]**, đã qua mô phỏng, chưa qua chơi thử.
 
 ## Tóm tắt
 
@@ -164,7 +164,8 @@ Chạy lại bằng `python3 docs/so-lieu/sim_vong_xoay.py`, số nằm ở [von
 
 ## Màn hình
 
-- Bản đồ thu nhỏ tô mỗi vùng một màu, lấy màu xấu hơn trong hai thước, kèm biểu tượng bát ăn hoặc lá thuốc.
+- Thu nhỏ bản đồ thì mỗi vùng có một màu, lấy màu xấu hơn trong hai thước, kèm biểu tượng lương hoặc bệnh.
+- Bảng Mùa có hình tròn cả thế giới, bấm vào vùng nào thì mở vùng đó.
 - Bấm vào vùng thì ra một thẻ: hai thước, vì sao xấu đi, và tối đa ba nút.
 - Bảng Mùa thêm một dòng “Vùng của bạn hôm nay”. Không thêm nút mới ở màn hình chính.
 - Chỉ báo khi vùng của mình đổi màu, tối đa một tin mỗi ngày cho mỗi thước.
@@ -174,6 +175,8 @@ Chạy lại bằng `python3 docs/so-lieu/sim_vong_xoay.py`, số nằm ở [von
 Bật tắt cả vòng xoáy, mức hồi, mức trừ từng thiên tai, mức lây, số đoàn mỗi ngày, phần thành cướp, mức giúp tối đa, và lịch riêng của từng phe.
 
 ## Thứ tự làm
+
+✅ Đã làm xong cả bốn bước.
 
 1. Hai thước, lịch theo phe, phòng chung, chở lương, đưa thuốc, màu trên bản đồ.
 2. Ăn no, ăn dè, dịch làm lính ốm.

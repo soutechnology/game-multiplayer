@@ -4,6 +4,7 @@ import { bagPoints } from "./trade.ts";
 import { CRAFTS, CraftRules, DEFAULT_CRAFT_RULES, RANK_MAX, buildingShare, campRow, quirk } from "./craft.ts";
 import { addTroops, parseTroop, ratesPerHour, type CampState, type Troops } from "./camp.ts";
 import { CallSetting, NatureSetting, working } from "./nature.ts";
+import { SpiralSetting } from "./spiral.ts";
 import type { AllyBrief } from "./alliance.ts";
 import { orderOf, type LeadSide } from "./leaders.ts";
 
@@ -74,6 +75,8 @@ export const SETTINGS = {
   nghe: CraftRules.default(DEFAULT_CRAFT_RULES),
   /** Lịch, mức độ và trần thiệt hại của thiên tai. */
   thien_tai: NatureSetting,
+  /** Vòng xoáy thiên tai, đói, dịch, loạn và lịch thiên tai riêng của từng vùng nhà. */
+  vong_xoay: SpiralSetting,
   /** Đợt thiên tai quản trị viên gọi thử. */
   goi_thien_tai: CallSetting,
 } as const;

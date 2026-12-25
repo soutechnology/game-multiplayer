@@ -1,7 +1,10 @@
 import { z } from "zod";
+import { FACTIONS } from "./constants.ts";
 import { BUILDING, BUILDINGS, HEALING, POINTS, RESOURCES, gameDay, type Bag, type Building, type Resource } from "./balance.ts";
 import { addTroops, canPay, countTroops, pay, soldiersTotal, trainPrice, parseTroop, type CampState, type Troops } from "./camp.ts";
 import { campRow } from "./craft.ts";
+import { DRAINED, FRONTIER, HOME, type Region } from "./regions.ts";
+import type { AidCount, HomeSchedule } from "./spiral.ts";
 import type { Ring } from "./war.ts";
 
 const HOUR = 3_600_000;
@@ -54,6 +57,8 @@ export const ILLNESS: Record<Illness, { name: string; sick: readonly [number, nu
   phoi_lanh: { name: "Phổi Lạnh", sick: [0.06, 0.25] },
   sot_rung: { name: "Sốt Rừng", sick: [0.06, 0.25] },
 };
+/** Mọi thứ làm lính ốm: thiên tai, bệnh sau thiên tai, và dịch của vùng. */
+export const sicknessName = (name: Sickness["name"]): string => (name === "dich" ? "Dịch" : name in ILLNESS ? ILLNESS[name as Illness].name : DISASTER[name as Disaster].name);
 
 export const NATURE = {
   /** Đặt lệnh phòng được từ chừng này giờ trước, tức là từ 5 giờ sáng thứ Hai. */
@@ -134,6 +139,8 @@ export interface NatureEvent {
   kind: Disaster | "dien_tap";
   levels: ZoneLevels;
   storm: boolean;
+  /** Mỗi vùng bị loại nào, cấp mấy. Không có thì mọi vùng cùng loại, cấp theo khu. */
+  regions?: Partial<Record<Region, { kind: Disaster; level: number }>>;
   sirenAt: number; lockAt: number; strikeAt: number; endAt: number;
 }
 
@@ -144,25 +151,64 @@ const weekOf = (now: number, pace: number) => Math.floor((gameDay(now, pace) + 3
 /** Hết mùa mà chưa mở mùa mới thì lịch quay lại từ tuần 2, vì tuần 1 chỉ để tập. */
 export const seasonWeek = (week: number): number => (week <= SEASON_WEEKS ? week : 2 + ((week - 2) % (SEASON_WEEKS - 1)));
 
-/** Đợt của tuần thứ `week`. Ập tới từ 6 giờ sáng tới 6 giờ chiều thứ Tư, giờ Việt Nam. */
-export function eventOf(week: number, openedAt: number, pace: number, rows: readonly SeasonRow[]): NatureEvent | null {
+/** Vùng nào bị gì trong tuần này của mùa. Vùng nhà theo lịch riêng từng phe, vùng giữa theo lịch chung nhưng một nửa muộn hơn một tuần khi tuần sau còn trống. */
+function hitsOf(season: number, rows: readonly SeasonRow[], homes: HomeSchedule): NonNullable<NatureEvent["regions"]> {
+  const hits: NonNullable<NatureEvent["regions"]> = {};
+  const planned = (week: number, zone: Zone) => {
+    const plan = rows[week - 1];
+    return plan?.loai && plan.loai !== "dien_tap" && plan.cap[zone] ? { kind: plan.loai, level: plan.cap[zone] } : null;
+  };
+  const put = (region: Region, zone: Zone, late: boolean) => {
+    const own = planned(season, zone);
+    const waits = late && season < SEASON_WEEKS && !planned(season + 1, zone);
+    const hit = own ? (waits ? null : own) : late ? planned(season - 1, zone) : null;
+    if (hit) hits[region] = hit;
+  };
+  FACTIONS.forEach((faction, f) => {
+    const home = homes[faction].find((r) => r.tuan === season);
+    if (home) hits[HOME[f]!] = { kind: home.loai, level: home.cap };
+    put(FRONTIER[2 * f]!, "bien_vien", f % 2 === 1);
+    put(FRONTIER[2 * f + 1]!, "bien_vien", f % 2 === 1);
+    put(DRAINED[f]!, "day_can", f % 2 === 1);
+  });
+  put("ron_nuoc", "ron_nuoc", false);
+  return hits;
+}
+
+/** Đợt này nhìn từ một vùng: đúng loại và cấp mà vùng đó chịu, cấp 0 là không bị. */
+export function localEvent(event: NatureEvent, region: Region): NatureEvent {
+  const { regions, ...rest } = event;
+  if (!regions) return event;
+  const hit = regions[region];
+  const level = hit?.level ?? 0;
+  return { ...rest, kind: hit?.kind ?? event.kind, levels: { nha: level, bien_vien: level, day_can: level, ron_nuoc: level } };
+}
+
+/** Đợt của tuần thứ `week`. Ập tới từ 6 giờ sáng tới 6 giờ chiều thứ Tư, giờ Việt Nam. homes: lịch riêng của từng vùng nhà, chỉ có khi vòng xoáy đang bật. */
+export function eventOf(week: number, openedAt: number, pace: number, rows: readonly SeasonRow[], homes?: HomeSchedule): NatureEvent | null {
   const season = seasonWeek(week);
   const plan = rows[season - 1];
-  if (!plan || (!plan.loai && !plan.bao_bien)) return null;
+  const hits = homes && hitsOf(season, rows, homes);
+  const list = Object.entries(hits ?? {}) as [Region, { kind: Disaster; level: number }][];
+  if (!plan || (!plan.loai && !plan.bao_bien && !list.length)) return null;
+  const worst = (regions: readonly Region[]) => Math.max(0, ...regions.map((r) => hits?.[r]?.level ?? 0));
   // Ngày 0 của lịch máy tính là thứ Năm, nên thứ Tư của tuần w là ngày 7w − 1.
   const wednesday = (weekOf(openedAt, pace) + week - 1) * WEEK - 1;
   const at = (hour: number) => Math.ceil((wednesday * DAY + hour * HOUR) / pace - 7 * HOUR);
   return {
-    week: season, kind: plan.loai ?? "dien_tap", levels: plan.cap, storm: plan.bao_bien,
+    week: season, storm: plan.bao_bien,
+    ...(hits && list.length
+      ? { kind: (list.find(([, h]) => h.kind === plan.loai) ?? list[0]!)[1].kind, levels: { nha: worst(HOME), bien_vien: worst(FRONTIER), day_can: worst(DRAINED), ron_nuoc: worst(["ron_nuoc"]) }, regions: hits }
+      : { kind: plan.loai && (plan.loai === "dien_tap" || !hits) ? plan.loai : "dien_tap", levels: hits ? { nha: 0, bien_vien: 0, day_can: 0, ron_nuoc: 0 } : plan.cap }),
     sirenAt: at(6 - NATURE.sirenHours), lockAt: at(6 - NATURE.lockHours), strikeAt: at(6), endAt: at(6 + NATURE.lastHours),
   };
 }
 /** Những đợt sắp tới và đợt đang diễn ra, theo thứ tự thời gian. */
-export function forecast(now: number, openedAt: number, pace: number, rows: readonly SeasonRow[], count = SEASON_WEEKS): NatureEvent[] {
+export function forecast(now: number, openedAt: number, pace: number, rows: readonly SeasonRow[], count = SEASON_WEEKS, homes?: HomeSchedule): NatureEvent[] {
   const events: NatureEvent[] = [];
   const first = serverWeek(now, openedAt, pace);
   for (let week = Math.max(1, first); events.length < count && week < first + 2 * SEASON_WEEKS; week++) {
-    const event = eventOf(week, openedAt, pace, rows);
+    const event = eventOf(week, openedAt, pace, rows, homes);
     if (event && event.endAt > now && event.strikeAt > openedAt) events.push(event);
   }
   return events;
@@ -171,7 +217,7 @@ export const eventName = ({ kind }: Pick<NatureEvent, "kind">) => (kind === "die
 
 // ------------------------------------------------------------------ Phần thiên nhiên trong trại
 
-export interface Sickness { name: Illness | Disaster; troops: Troops; until: number; /** Đang được thầy lá chữa nên không ai chết. */ cured: boolean }
+export interface Sickness { name: Illness | Disaster | "dich"; troops: Troops; until: number; /** Đang được thầy lá chữa nên không ai chết. */ cured: boolean }
 export interface NatureState {
   /** Trại lập lúc nào, để tính những ngày được miễn. */
   since: number;
@@ -190,10 +236,18 @@ export interface NatureState {
   week: number; trips: number; dead: number; deadCap: number;
   /** Các đoàn thuyền đã trúng trận bão gần nhất. */
   stormed: string[];
+  /** Trại sắp hết thức ăn thì ăn no hay ăn dè, null là chưa chọn. */
+  meal: "no" | "de" | null;
+  /** Ngày gần nhất dịch của vùng đã làm lính trong trại ốm. */
+  plague: number;
+  aid: AidCount;
+  /** Những vùng vừa được trinh sát báo tin, và tới lúc nào thì tin cũ. */
+  news: Partial<Record<Region, number>>;
 }
 export const calmNature = (since: number): NatureState => ({
   since, struck: 0, closed: 0, ready: null, damaged: [], repair: {}, repairHours: 0, repairUntil: null, healsAt: 0,
   sick: [], boon: null, week: 0, trips: 0, dead: 0, deadCap: 0.05, stormed: [],
+  meal: null, plague: 0, aid: { day: 0, luong: 0, thuoc: 0, doan: 0 }, news: {},
 });
 
 /** Cỡ của trại dùng để đổi chuyến ra điểm. Mọi chỗ trong tệp này đọc cỡ trại qua đây. */
@@ -272,7 +326,7 @@ export function prepareCamp(camp: CampState, event: NatureEvent, zone: Zone, sev
 export interface Blow { goods: Partial<Bag>; buildings: Building[]; sick: number; prepared: boolean; capped: boolean }
 export type Caps = Pick<NatureSetting, "muc" | "tran_chuyen" | "tran_linh">;
 
-function fallSick(camp: CampState, name: Sickness["name"], share: number, pace: number): number {
+export function fallSick(camp: CampState, name: Sickness["name"], share: number, pace: number): number {
   const troops: Troops = {};
   for (const [key, count] of Object.entries(camp.troops)) {
     const sick = Math.floor(count * Math.min(0.9, share));

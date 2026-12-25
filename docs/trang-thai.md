@@ -2,7 +2,7 @@
 
 [Về mục lục](README.md)
 
-Đối chiếu với mã của bản 0.18.0, ngày 25/12/2026. Mọi con số trong game vẫn là ước đoán, chưa chỉnh theo người chơi thật.
+Đối chiếu với mã của bản 0.19.0, ngày 25/12/2026. Mọi con số trong game vẫn là ước đoán, chưa chỉnh theo người chơi thật.
 
 ## ✅ Đã có trong game
 
@@ -33,6 +33,8 @@
 | Hải quân | Biển Sâu và 5 con lạch, 10 Bến Thuyền, 3 loại thuyền, thủy chiến, đánh cá, chở quân và đổ bộ, Bè Lao ném lao vào bờ |
 | Tướng | 11 tướng dẫn quân, có chủ tướng và phó tướng, lệnh tướng theo nhịp đặt trước, 4 kỹ năng, cấp tướng, mảnh từ đánh thú, bị thương và bị bắt |
 | Thiên tai | 5 loại theo lịch 10 tuần, còi báo trước 10 giờ, một nút phòng, nhà hư phải sửa, lính ốm phải chữa, cứu trợ và cơ hội sau thiên tai, trần thiệt hại mỗi tuần; bão biển đánh thuyền ở ngoài bến |
+| Vòng xoáy | Lương và sức khỏe của 20 vùng, lịch thiên tai riêng từng phe, chở lương, đưa thuốc, phòng chung, ăn no hay ăn dè, dịch làm lính ốm, Đoàn Chạy Đói, Đám Cướp Đói, đàn Nai Rêu đổi vùng mỗi tuần |
+| Ít chạm hơn | Giao việc cho đạo tự hái hoặc tự săn ở vùng nhà, trinh sát tự bay tới phần mây gần nhất |
 | Biển rút | Đáy cạn và Rốn Nước nằm dưới nước tới ngày mở, báo trước 24 giờ rồi đất lộ ra; Biển Sâu và 5 lạch không bao giờ cạn |
 | Trang quản trị | Đăng nhập hai lớp, tìm người chơi, tặng quà, nhật ký tặng, chỉnh chỉ số trận, bảo vệ người mới, ngày mở vùng, viện trợ, điểm nghề và giá Bậc Trại, lịch và mức độ thiên tai, gọi thử một đợt |
 | Chơi thử | Một lệnh Docker, chỉnh được tốc độ nhanh gấp nhiều lần |
@@ -45,8 +47,7 @@
 | Cửa ải, Tháp Triều, Đường Cổ | [Bản đồ](ban-do.md) |
 | Bản đồ lớn thêm theo số người, sự kiện “vùng đất mới” | [Bản đồ](ban-do.md#vùng-đất-mới-bản-đồ-lớn-theo-số-người-chơi) |
 | Đỉnh Tháp, Xác Thuyền Cổ, đua thuyền, Biển Ngoài | [Bản đồ](ban-do.md#biển-bến-thuyền-và-đánh-nhau-trên-nước) |
-| Vòng xoáy: lương và sức khỏe của vùng, đói, dịch lan, đoàn chạy đói, cướp | [Vòng xoáy](vong-xoay.md) |
-| Đàn thú di cư, đất ngập làm hành quân chậm | [Thiên nhiên](thien-nhien.md) |
+| Phần săn thêm 30% khi có đàn thú, đất ngập làm hành quân chậm | [Thiên nhiên](thien-nhien.md) |
 | Đầu hàng cấp liên minh, đình chiến, mượn đường | [Binh chủng](binh-chung-chien-tranh.md#chiếm-đóng-và-hủy-thành) |
 | Bấm lệnh tướng bằng tay giữa trận, mảnh tướng từ nhiệm vụ ngày, tuần, trùm và truyện; đổi tướng chính lấy lại mảnh | [Binh chủng](binh-chung-chien-tranh.md#tướng), [Cày cuốc](cay-cuoc.md#tướng) |
 | Đào kho báu, Trại Con, nhiệm vụ ngày và tuần, bảng đua khai quật và cống hiến | [Cày cuốc](cay-cuoc.md) |

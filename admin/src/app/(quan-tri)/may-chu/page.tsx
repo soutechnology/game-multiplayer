@@ -9,6 +9,7 @@ import { NatureForm } from "./NatureForm.tsx";
 import { NewbieForm } from "./NewbieForm.tsx";
 import { RegionalForm } from "./RegionalForm.tsx";
 import { RingForm } from "./RingForm.tsx";
+import { SpiralForm } from "./SpiralForm.tsx";
 import { SETTING_NAME, said } from "./words.ts";
 
 export const metadata: Metadata = { title: "Máy chủ" };
@@ -28,6 +29,7 @@ export default async function Page() {
       <CraftForm key={`c${live.nghe.version}`} {...live.nghe} />
       <AidForm key={`v${live.vien_tro.version}`} {...live.vien_tro} />
       <NatureForm key={`t${live.thien_tai.version}`} week={week} {...live.thien_tai} />
+      <SpiralForm key={`x${live.vong_xoay.version}`} week={week} {...live.vong_xoay} />
       <CallForm key={`g${live.goi_thien_tai.version}`} version={live.goi_thien_tai.version} />
 
       <h2>Các lần đổi gần nhất</h2>

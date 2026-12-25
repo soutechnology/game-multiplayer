@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  BEASTS, DEFAULT_TUNING, readTuning, tuning, BEAST_LEVELS, GROUND_OF, BRANCH, BRANCHES, BUILDINGS, BUILDING, CHAPTERS, PEOPLE, QUESTS, beastSeconds, beastSide, canPay, canPlace, countTroops, currentQuest, fight, battleSeconds, foodHoursLeft, healPrice, hit, housing, isStanding, levelRow, newCamp, atMaxSize, marksOf, markPrice, upgradeBlocked,
+  BEASTS, DEFAULT_TUNING, readTuning, tuning, BEAST_LEVELS, GROUND_OF, BRANCH, BRANCHES, BUILDINGS, BUILDING, CHAPTERS, PEOPLE, QUESTS, beastSeconds, beastSide, canPay, canPlace, countTroops, currentQuest, openChapters, fight, battleSeconds, foodHoursLeft, healPrice, hit, housing, isStanding, levelRow, newCamp, atMaxSize, marksOf, markPrice, upgradeBlocked,
   pay, plotSize, questDone, questReward, ratesPerHour, recruitLimit, settle, soldiersTotal, studyPrice, trainPrice, statsOf, upgradePrice,
   type Building, type CampState,
 } from "../src/index.ts";
@@ -248,6 +248,24 @@ describe("nhiệm vụ tân thủ", () => {
       if (id === "marks_6") break;
     }
     expect(marksOf(camp)).toBe(6);
+  });
+});
+
+describe("nhiệm vụ làm thêm", () => {
+  const SIDE = ["friends_1", "both_devices"];
+  it("chơi một mình trên một thiết bị vẫn đi hết các chương", () => {
+    const camp = newCamp(T0);
+    camp.claimed = QUESTS.filter((q) => !SIDE.includes(q.id)).slice(0, -1).map((q) => q.id);
+    expect(openChapters(camp)).toBe(CHAPTERS.length);
+    expect(currentQuest(camp)!.id).toBe(QUESTS.at(-1)!.id);
+  });
+
+  it("vẫn nhận được thưởng, và chỉ được nhắc khi đã hết việc chính", () => {
+    const camp = newCamp(T0);
+    expect(QUESTS.filter((q) => q.side).map((q) => q.id)).toEqual(SIDE);
+    camp.claimed = QUESTS.filter((q) => !SIDE.includes(q.id)).map((q) => q.id);
+    expect(currentQuest(camp)!.id).toBe("friends_1");
+    expect(questReward(camp, "both_devices").minutes).toBeGreaterThan(0);
   });
 });
 

@@ -23,7 +23,7 @@ export interface SiteState {
   id: string; x: number; y: number; level: number;
   /** Chỗ gốc tính từ hạt giống, không đổi, là khóa trong cơ sở dữ liệu của mỏ thường. */
   seed: { x: number; y: number };
-  content: { kind: "node"; resource: Resource } | { kind: "beast"; beast: Beast } | { kind: "ruin"; name: string; faction: Faction; by: string; at: number } | { kind: "dock"; name: string; faction: Faction };
+  content: { kind: "node"; resource: Resource } | { kind: "beast"; beast: Beast; /** Đám Cướp Đói, kèm mã của nó. */ band?: string } | { kind: "ruin"; name: string; faction: Faction; by: string; at: number } | { kind: "dock"; name: string; faction: Faction };
   /** Bãi: số điểm còn lại. Bầy thú: 1 khi còn, 0 khi đã bị đánh bại. */
   points: number;
   max: number;
@@ -239,6 +239,11 @@ export class Sites {
 
   addRuin = (x: number, y: number, content: Extract<SiteState["content"], { kind: "ruin" }>) => this.addFixed(x, y, content);
 
+  /** Đám Cướp Đói đánh như một bầy thú, nhưng chỉ có một lần. */
+  addBandits(band: string, x: number, y: number, level: number): SiteState {
+    return Object.assign(this.addFixed(x, y, { kind: "beast", beast: "quan_reu", band }), { level });
+  }
+
   /** Công trình đứng yên: phế tích và bến. */
   private addFixed(x: number, y: number, content: SiteState["content"]): SiteState {
     const site: SiteState = { id: siteId(x, y), x, y, seed: { x, y }, level: 1, points: 1, max: 1, backAt: 0, holders: new Map(), mine: null, content };
@@ -269,7 +274,7 @@ export class Sites {
     return found;
   }
 
-  private remove(site: SiteState): void {
+  remove(site: SiteState): void {
     this.all.delete(site.id);
     this.waiting.delete(site);
     const key = cellKey(Math.floor(site.x / FOG_CELL), Math.floor(site.y / FOG_CELL));
@@ -342,6 +347,7 @@ export class Sites {
 export function publicSite(site: SiteState, opensAt: number | null): Site {
   const { id, x, y, level, content, points, max, holders, mine } = site;
   const base = { id, x, y, level, busy: isFull(site) };
+  if (content.kind === "beast") return { ...base, kind: "beast", beast: content.beast, ...(content.band && { bandit: true as const }) };
   if (content.kind !== "node") return { ...base, ...content };
   return { ...base, ...content, points, max, ...(mine && { mine: { teams: holders.size, slots: slotsOf(site), opensAt, ...(mine.sea && { sea: true as const }) } }) };
 }

@@ -1,3 +1,5 @@
+import { FOG_CELL } from "./constants.ts";
+
 export type Point = readonly [x: number, y: number];
 
 export interface March {
@@ -75,4 +77,22 @@ export function walkableFrom(x: number, y: number, canWalk: (x: number, y: numbe
     }
   }
   return seen;
+}
+
+/** Giữa khối mây gần chỗ này nhất, trong vòng limit ô tính từ giữa bản đồ. null khi đã mở hết. known nhận tọa độ khối mây. */
+export function nearestFog([x, y]: Point, limit: number, known: (cx: number, cy: number) => boolean): Point | null {
+  const [ox, oy] = [Math.floor(x / FOG_CELL), Math.floor(y / FOG_CELL)];
+  const far = ([px, py]: Point) => Math.hypot(px - x, py - y);
+  let best: Point | null = null;
+  for (let ring = 0; ring <= (2 * limit) / FOG_CELL; ring++) {
+    // Khối ở vòng ngoài hơn không thể gần hơn chỗ đã thấy.
+    if (best && far(best) < (ring - 1) * FOG_CELL) break;
+    for (let i = -ring; i <= ring; i++) {
+      for (const [cx, cy] of [[ox + i, oy - ring], [ox + i, oy + ring], [ox - ring, oy + i], [ox + ring, oy + i]] as const) {
+        const spot: Point = [(cx + 0.5) * FOG_CELL, (cy + 0.5) * FOG_CELL];
+        if (Math.hypot(...spot) < limit && (!best || far(spot) < far(best)) && !known(cx, cy)) best = spot;
+      }
+    }
+  }
+  return best;
 }
