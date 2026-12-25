@@ -672,12 +672,12 @@ export class MapView {
     for (const unit of units) {
       present.add(unit.id);
       const { army } = unit;
-      const actor = this.actor(unit.id, { code: army ? mainBranch(army.troops, army.wounded) : "cuoi_gio", faction: player!.faction, squad: army !== null, label: "Trinh sát", own: true, leader: army?.leaders?.chief });
+      const actor = this.actor(unit.id, { code: army ? mainBranch(army.troops, army.wounded) : "trinh_sat", faction: player!.faction, squad: army !== null, label: "Trinh sát", own: true, leader: army?.leaders?.chief });
       const at = this.client.unitPosition(unit);
       actor.selected = unit.id === this.selectedId;
       actor.scale.set(boost);
       const task = army?.task;
-      const enemy = task?.kind === "fight" ? { code: task.beast, faction: null, name: task.bandit ? "Cướp đói" : BEAST[task.beast].name } : task?.kind === "duel" ? { code: task.foe.look, faction: task.foe.faction, name: task.foe.tag ? `[${task.foe.tag}]` : task.foe.name } : null;
+      const enemy = task?.kind === "fight" ? { code: task.bandit ? "cuop" : task.beast, faction: null, name: task.bandit ? "Cướp đói" : BEAST[task.beast].name } : task?.kind === "duel" ? { code: task.foe.look, faction: task.foe.faction, name: task.foe.tag ? `[${task.foe.tag}]` : task.foe.name } : null;
       if (army && enemy && (task?.kind === "fight" || task?.kind === "duel") && task.battle && task.since !== null && task.until !== null) {
         const { counts, lost, sinceStrike, strike } = battleAt(task.battle, task.since, task.until, now);
         const [ours, theirs] = task.battle.start;
@@ -716,7 +716,7 @@ export class MapView {
       if (other.duel && own.has(other.duel.foeId)) continue;
       present.add(other.id);
       const at = predict(other, now);
-      const actor = this.actor(other.id, { code: other.kind === "convoy" || other.kind === "cart" ? "doan_hang" : other.look ?? "cuoi_gio", faction: other.faction, squad: other.kind === "army", label: titled(other.tag, other.name), own: false, leader: other.leader });
+      const actor = this.actor(other.id, { code: other.kind === "convoy" || other.kind === "cart" ? "doan_hang" : other.look ?? "trinh_sat", faction: other.faction, squad: other.kind === "army", label: titled(other.tag, other.name), own: false, leader: other.leader });
       actor.scale.set(boost);
       if (other.duel) {
         // Trận của hai người khác: người đứng xem cũng thấy thanh máu và quân thưa dần của cả hai bên.

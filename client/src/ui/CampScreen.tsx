@@ -18,8 +18,8 @@ const TOP = 96;
 const BOTTOM = 92;
 /** Được nhìn quá mép khu đất chừng này ô, ngoài đó vẫn còn rừng. */
 const MARGIN = 7;
-/** Loại người đi lại khi trại chưa có lính nào. */
-const VILLAGERS = ["vach_da", "quan_reu"];
+/** Người thợ và người gánh đồ, trại nào cũng có. Lính đi xen giữa họ. */
+const VILLAGERS = ["nguoi_lam", "nguoi_ganh"];
 
 /** Nhớ chỗ đang nhìn khi qua lại giữa trại và bản đồ. */
 let lastAim: Aim | null = null;
@@ -194,7 +194,7 @@ export function CampScreen({ camp, faction, origin, now, day, run, placing, onPl
   });
   const people = useMemo(() => {
     const codes = [...new Set(Object.entries(camp.troops).filter(([, n]) => n > 0).map(([k]) => parseTroop(k).branch as string))].filter((c) => !c.startsWith("be_") && !c.startsWith("thuyen_") && !c.startsWith("cuoi_")).slice(0, 4);
-    return codes.length ? codes : VILLAGERS;
+    return codes.length ? codes.flatMap((code, i) => [VILLAGERS[i % 2]!, code]) : VILLAGERS;
   }, [camp.troops]);
   const look = { plot, faction, grid: arranging || placing !== null, people, houses: spots.map((s) => s.house) };
   const signature = JSON.stringify(look);
