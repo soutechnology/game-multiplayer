@@ -31,7 +31,7 @@ Sự thật lộ ra từng chương: không ai hại ai. Người Giữ Đáy t�
 
 ### Năm phe
 
-> ✅ Đã có trong game: chọn phe, vùng nhà và một trong năm tướng làm tướng khởi đầu. Tướng mới là chân dung, chưa ra trận.
+> ✅ Đã có trong game: chọn phe, vùng nhà và một trong năm tướng làm tướng khởi đầu. Tướng đã dẫn quân ra trận.
 
 Ai cũng xuất phát như nhau: cùng thành, cùng tài nguyên, cùng quân, không phe nào được cộng chỉ số riêng. Khác biệt duy nhất là thế mạnh của vùng đất, và người chơi tự chọn sống ở đâu.
 
@@ -257,7 +257,7 @@ Người mới không bị đánh trong số ngày theo cấu hình của máy c
 
 Mọi phần thưởng tăng sức mạnh đều nằm trên mốc Hành Trình mà ai cũng tới được. Thứ hạng chỉ cho danh hiệu và đồ trang trí.
 
-Mức thưởng dùng đơn vị của [Cày cuốc](cay-cuoc.md). Một **chuyến** là lượng tài nguyên một đạo quân mang về ở cấp nhà của người nhận. Tướng huyền thoại mở khóa bằng 40 mảnh.
+Mức thưởng dùng đơn vị của [Cày cuốc](cay-cuoc.md). Một **chuyến** là lượng tài nguyên một đạo quân mang về ở Bậc Trại của người nhận. Tướng huyền thoại mở khóa bằng 40 mảnh.
 
 ### Mười mốc Hành Trình
 
@@ -299,7 +299,7 @@ Tổng 50 mảnh cả mùa, đúng mức 5 mảnh mỗi tuần mà tài liệu C
 
 | Giữ | Làm lại |
 | --- | --- |
-| Thành và cấp của mọi nhà | Vị trí trại ở biên viễn và đáy cạn, đưa về vùng nhà |
+| Trại, cỡ của mọi nhà, cấp nghề và Bậc Trại | Vị trí trại ở biên viễn và đáy cạn, đưa về vùng nhà |
 | Lính, tướng, cấp tướng và mảnh tướng | Tháp, cửa ải và Điểm Triều |
 | Công nghệ đã mở, tài nguyên trong kho **[Đoán]** | Điểm Hành Trình và các bảng xếp hạng |
 | Danh hiệu, đồ trang trí, nhật ký truyện | Thế mạnh và khí hậu của mọi vùng |
@@ -312,10 +312,10 @@ Giữ thành không có nghĩa là đứng yên. Mùa mới đổi khí hậu t�
 Lính được mang sang mùa sau. Trong bốn mùa của cùng thời đại, lính giữ nguyên loại, và mỗi mùa mở thêm ba quân mùa để lính cùng nghề học. Mùa 2 có Vách Cói, Sào Sậy và Lao Bầu. Mùa 4 có Trượt Băng, Đào Tuyết và Cưỡi Bờm. Khi sang thời đại mới, lính được huấn luyện thành binh chủng mới và nhớ nghề cũ. Lính đã quen cung lên loại cung mới nhanh hơn lính đánh gần chuyển sang cung.
 
 - **Ví dụ:** Cung Búp của thời Đồ Đá lên Cung Sừng của thời Đồ Đồng thì nhanh. Vách Da vẫn học Cung Sừng được, nhưng lâu hơn.
-- **Mang sang:** hết mùa, mọi lính còn sống vào Sổ Cựu Binh. Sang mùa mới, người chơi gọi dần họ về mỗi tuần. Chỉ khi sang thời đại mới họ mới học binh chủng của thời đại đó. **[Đoán]**
+- **Mang sang:** hết mùa, mọi lính còn sống ở nguyên trong trại và ra trận được từ ngày đầu mùa mới. Chỉ khi sang thời đại mới họ mới học binh chủng của thời đại đó. **[Đoán]**
 - **Người mới:** vào mùa 2 không có lính cũ, nên được nhận lính tình nguyện với số lượng tương đương. **[Đoán]**
 
-Số lính gọi về mỗi tuần, thời gian chuyển và cây tiến hóa nằm trong [Binh chủng và chiến tranh](binh-chung-chien-tranh.md).
+Thời gian chuyển và cây tiến hóa nằm trong [Binh chủng và chiến tranh](binh-chung-chien-tranh.md).
 
 ## Thông báo của hệ thống
 

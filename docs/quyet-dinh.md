@@ -65,4 +65,6 @@ Phần đầu là điều chủ dự án đã chốt. Tài liệu nào nói khá
 
 ## Còn chờ chốt
 
-Hiện không có câu nào đang chờ. Các con số còn ghi **[Đoán]** sẽ chỉnh sau khi chơi thử.
+- **Lối chơi mới:** vai theo mùa, thiên tai kéo theo đói, dịch và loạn, thắng bằng nhiều đường, thao tác ít hơn. Xem [Đề xuất lối chơi mới](de-xuat-loi-choi.md).
+
+Các con số còn ghi **[Đoán]** sẽ chỉnh sau khi chơi thử.

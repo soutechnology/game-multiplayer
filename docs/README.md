@@ -1,6 +1,6 @@
 # Triều Rút: toàn bộ kế hoạch, kịch bản và nội dung game
 
-Thư mục này gom mọi thứ đã bàn về game vào một chỗ. Cập nhật ngày 25/12/2026, khi game ở bản 0.7.0.
+Thư mục này gom mọi thứ đã bàn về game vào một chỗ. Cập nhật ngày 25/12/2026, khi game ở bản 0.18.0.
 
 ## Game này là gì
 
@@ -19,6 +19,7 @@ Triều Rút là game chiến thuật nhiều người chơi trên một thế g
 | [Trạng thái](trang-thai.md) | Cái gì đã có trong game, cái gì mới là kế hoạch, chỗ nào game đang khác thiết kế |
 | [Quyết định](quyet-dinh.md) | Đã chốt những gì, còn chờ chốt những gì |
 | [Lộ trình](lo-trinh.md) | Làm gì trước, làm gì sau |
+| [Đề xuất lối chơi mới](de-xuat-loi-choi.md) | ❓ Chờ duyệt: vai theo mùa, thiên tai kéo theo đói, dịch và loạn, thao tác ít hơn |
 
 ## Nội dung game
 
