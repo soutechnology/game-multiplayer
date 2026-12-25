@@ -17,7 +17,9 @@ const WIDE: ReadonlySet<string> = new Set(["cuoi_mai", "cuoi_gio", "lua_bay", "k
 const ALONE: readonly (readonly [number, number])[] = [[0, 0]];
 
 /** Hướng nhìn trên màn hình: 8 hướng, đánh số theo chiều kim đồng hồ từ hướng phải. */
-export const FRAME_DIRECTIONS = [["d", 1], ["dn", 1], ["n", 1], ["dn", -1], ["d", -1], ["db", -1], ["b", 1], ["db", 1]] as const;
+const FRAME_DIRECTIONS = [["d", 1], ["dn", 1], ["n", 1], ["dn", -1], ["d", -1], ["db", -1], ["b", 1], ["db", 1]] as const;
+/** Ba hướng trái chụp riêng, để bóng đổ cùng phía với bóng nhà thay vì ngả ngược do lật gương. */
+const LEFT_SIDE = { dn: "tn", d: "t", db: "tb" } as const;
 export const FACE_RIGHT = 0;
 export const FACE_LEFT = 4;
 type Action = "di" | "dung" | "danh" | "guc";
@@ -32,23 +34,48 @@ const MODEL_SCALE = 0.95;
 /** Bán kính huy hiệu mang mặt tướng, nổi phía trên đạo quân. */
 const BADGE = 21;
 
-export interface Model { body: Record<string, Texture>; tint: Record<string, Texture> }
+export interface Model { body: Record<string, Texture>; tint: Record<string, Texture>; left: "chua" | "dang_tai" | "xong" }
 const models = new Map<string, Promise<Model>>();
+
+async function loadSheets(name: string): Promise<Pick<Model, "body" | "tint">> {
+  const [body, tint] = await Promise.all([
+    Assets.load<Spritesheet>(`/quan_khoi/${name}@2x.json`),
+    // Thú không theo phe nào nên không có lớp màu.
+    __MODELLED__.includes(`${name}_mau`) ? Assets.load<Spritesheet>(`/quan_khoi/${name}_mau@2x.json`).catch(() => undefined) : undefined,
+  ]);
+  return { body: { ...body.textures }, tint: { ...tint?.textures } };
+}
 
 /** Gói hình khối nặng vài MB, nên chỉ tải khi loại quân đó xuất hiện lần đầu. */
 export function loadModel(code: string): Promise<Model> | null {
   if (!__MODELLED__.includes(code)) return null;
   let model = models.get(code);
   if (!model) {
-    model = Promise.all([
-      Assets.load<Spritesheet>(`/quan_khoi/${code}@2x.json`),
-      // Thú không theo phe nào nên không có lớp màu.
-      __MODELLED__.includes(`${code}_mau`) ? Assets.load<Spritesheet>(`/quan_khoi/${code}_mau@2x.json`).catch(() => undefined) : undefined,
-    ]).then(([body, tint]) => ({ body: body.textures, tint: tint?.textures ?? {} }));
+    const left = __MODELLED__.includes(`${code}_trai`) ? "chua" : "xong";
+    model = loadSheets(code).then((sheets) => ({ ...sheets, left }));
     model.catch(() => models.delete(code));
     models.set(code, model);
   }
   return model;
+}
+
+/** Khung hình theo hướng. Gói hướng trái chỉ tải khi có quân quay sang trái, trong lúc chờ thì lật gương hình hướng phải. */
+export function frameOf(model: Model, code: string, action: string, direction: number, step: number): { name: string; flip: 1 | -1 } {
+  const [side, flip] = FRAME_DIRECTIONS[direction]!;
+  const number = String(step).padStart(2, "0");
+  if (flip < 0) {
+    const name = `${code}_${action}_${LEFT_SIDE[side as keyof typeof LEFT_SIDE]}_${number}`;
+    if (model.body[name]) return { name, flip: 1 };
+    if (model.left === "chua") {
+      model.left = "dang_tai";
+      loadSheets(`${code}_trai`).then(({ body, tint }) => {
+        // Lớp màu phải có mặt trước hoặc cùng lúc với hình, không thì quân mất màu phe một nhịp.
+        Object.assign(model.tint, tint);
+        Object.assign(model.body, body);
+      }, () => undefined).finally(() => { model.left = "xong"; });
+    }
+  }
+  return { name: `${code}_${action}_${side}_${number}`, flip };
 }
 
 interface Member { root: Container; body: Sprite; tint: Sprite; baseX: number; baseY: number; phase: number; up: boolean; fellAt: number }
@@ -170,7 +197,7 @@ export class Actor extends Container {
   }
 
   private draw(seconds: number, sinceHit = Infinity): void {
-    const [side, flip] = FRAME_DIRECTIONS[this.direction]!;
+    const facing = this.direction >= 3 && this.direction <= 5 ? -1 : 1;
     const flinch = Math.max(0, 1 - sinceHit / 0.35);
     const { code } = this.look;
     this.chief.position.set(0, this.top - (this.bar.visible ? 40 : 30) + Math.sin(seconds * 2.2) * 2);
@@ -186,15 +213,14 @@ export class Actor extends Container {
       m.root.alpha = falling ? Math.min(1, (LIE + FADE - down) / FADE) : 1;
       const action = falling ? "guc" : this.action;
       const step = falling ? Math.min(FRAMES.guc - 1, Math.floor(down * FPS.guc)) : Math.floor((seconds + m.phase / 6) * FPS[action]) % FRAMES[action];
-      const frame = `${code}_${action}_${side}_${String(step).padStart(2, "0")}`;
-      const body = this.model?.body[frame];
-      const facing = body ? flip : this.direction >= 3 && this.direction <= 5 ? -1 : 1;
+      const frame = this.model && frameOf(this.model, code, action, this.direction, step);
+      const body = frame && this.model?.body[frame.name];
       const size = (body ? MODEL_SCALE : FLAT_SCALE) * (this.look.squad ? 1 : 1.3);
       m.body.texture = body ?? this.flat ?? m.body.texture;
       pin(m.body);
-      m.body.scale.set(size * facing, size);
+      m.body.scale.set(size * (body ? frame.flip : facing), size);
       m.body.tint = up && flinch > 0 ? mix(0xffffff, 0xff8a70, flinch) : 0xffffff;
-      const overlay = body && this.model?.tint[`${frame}_mau`];
+      const overlay = body && this.model?.tint[`${frame.name}_mau`];
       m.tint.visible = Boolean(overlay && this.look.faction);
       if (overlay) {
         m.tint.texture = overlay;

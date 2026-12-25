@@ -10,7 +10,7 @@ import quai_bo as b
 from quai_dem import QUAI
 from trum_dem import TRUM
 from nhom_dem import NHOM
-from xuat_quan import CAO_DO, HUONG, DONG_TAC
+from xuat_quan import CAO_DO, HUONG, HUONG_TRAI, DONG_TAC
 MAU = 12
 def bo(ma):
     """Lớp dựng hình, bảng góc xoay từng hướng, số khung từng động tác, độ phóng khi chụp."""
@@ -22,7 +22,7 @@ def chup(ra, ma, huong=None):
     L, H, D, boi = bo(ma); viec = [(h, d, i, n) for h in huong or H for d, n in D.items() for i in range(n) if not os.path.exists(f'{ra}/{ma}_{d}_{h}_{i:02d}.png')]
     if not viec: return
     os.makedirs(ra, exist_ok=True); g, c = canh_(L, int(L.o * boi), MAU)
-    for h, d, i, n in viec: g.dat(R=b.quay(z=H[h])); c.dat(d, i / (n - 1) if d == 'guc' else i / n); b.xuat(f'{ra}/{ma}_{d}_{h}_{i:02d}')
+    for h, d, i, n in viec: g.dat(R=b.quay(z={**HUONG_TRAI, **H}[h])); c.dat(d, i / (n - 1) if d == 'guc' else i / n); b.xuat(f'{ra}/{ma}_{d}_{h}_{i:02d}')
 def chan_dung(ra, ma): L = bo(ma)[0]; g, c = canh_(L, 640, 32); g.dat(R=b.quay(z=30)); c.dat('dung', 0); b.xuat(f'{ra}/{ma}_chan_dung')
 def bong_mem(a, le=0.):
     """Bóng đổ (xanh đen, nửa trong) tan dần về mép ô (thụt vào le phần bề rộng, chỗ chừa cho đuôi và càng) để không bị cắt thành vạch; rìa gần như trong suốt thì bỏ cho tấm hình gọn."""
