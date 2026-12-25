@@ -18,6 +18,9 @@ const BANNER = { frames: 12, width: 0.46, x: 0.23 * 117, y: -1.325 * 117 };
 /** Lửa soi được người đứng gần trong chừng này ô, và hắt bóng họ ra phía ngược lại. */
 const FIRE_REACH = 2.6;
 const MOONLIT = [0.86, 0.92, 1.05] as const;
+const WORKER = "nguoi_lam";
+/** Chỗ thợ hay tới đốn, đập. */
+const YARDS: ReadonlySet<Building> = new Set(["xuong_go", "mo_da", "mo_quang"]);
 const PERSON = 0.0195 * UNIT;
 
 type Spot = readonly [x: number, y: number, size: number];
@@ -36,7 +39,7 @@ export interface CampHouse {
 export interface CampLook { plot: number; faction: Faction; houses: readonly CampHouse[]; grid: boolean; /** Mã các loại lính đi lại trong trại. */ people: readonly string[] }
 
 interface House { root: Container; body: Sprite; ghost: Sprite; tint: Sprite; flames: { sprite: Sprite; phase: number }[]; glows: { sprite: Sprite; phase: number; size: number }[]; light: Sprite | null; banners: { cloth: Sprite; tint: Sprite; name: string; phase: number }[]; shot: Shot; key: string; view: CampHouse }
-interface Walker { root: Container; body: Sprite; tint: Sprite; shade: Sprite; code: string; model: Model | null; path: [number, number][]; step: number; rest: number; dir: number; speed: number; phase: number }
+interface Walker { root: Container; body: Sprite; tint: Sprite; shade: Sprite; code: string; model: Model | null; path: [number, number][]; step: number; rest: number; dir: number; speed: number; phase: number; /** Đã tới chỗ làm thì vung rìu. */ toil: boolean }
 
 const hash = (x: number, y: number, salt: number): number => {
   let h = Math.imul(x + 911, 374761393) ^ Math.imul(y + 577, 668265263) ^ Math.imul(salt, 1442695041);
@@ -238,7 +241,7 @@ export class CampScene {
     const inner: Container = new Container({ children: [ghost, body, tint] });
     const banners = (shot.co ?? []).map(([x, y, width], i) => {
       const right = x > shot.x;
-      const [cloth, dye] = [new Sprite(), new Sprite()];
+      const [cloth, dye] = [new Sprite({ scale: 2 }), new Sprite({ scale: 2 })];
       dye.tint = FACTION_COLOR[faction];
       const size = width / 117 / BANNER.width;
       const pole = new Container({ x: x - (right ? 1 : -1) * BANNER.x * size, y: y - BANNER.y * size, scale: size, children: [cloth, dye] });
@@ -256,7 +259,7 @@ export class CampScene {
     const flames = (shot.lua ?? []).map(([x, y, size], i) => {
       const sprite = new Sprite({ texture: this.bits.lua_00!, x, y });
       sprite.anchor.copyFrom(this.bits.lua_00!.defaultAnchor ?? { x: 0.5, y: 1 });
-      sprite.scale.set((size * 1.15) / this.bits.lua_00!.orig.height);
+      sprite.scale.set((size * 1.5) / this.bits.lua_00!.orig.height);
       inner.addChild(sprite);
       return { sprite, phase: i * 5 + view.y };
     });
@@ -305,7 +308,7 @@ export class CampScene {
       cloth.anchor.copyFrom(body.defaultAnchor!);
       tint.anchor.copyFrom(dye.defaultAnchor!);
     }
-    for (const { sprite, phase } of flames) sprite.texture = this.bits[`lua_${String(still ? 4 : Math.floor(now * 15 + phase) % 16).padStart(2, "0")}`]!;
+    for (const { sprite, phase } of flames) sprite.texture = this.bits[`lua_${String(still ? 4 : Math.floor(now * 18 + phase) % 20).padStart(2, "0")}`]!;
     for (const { sprite, phase, size } of glows) {
       const k = still ? 1 : 1 + Math.sin(now * 9 + phase) * 0.05 + Math.sin(now * 23 + phase * 3) * 0.04;
       sprite.scale.set((size * k) / sprite.texture.orig.width);
@@ -382,7 +385,7 @@ export class CampScene {
       const root = new Container({ children: [shade, body, tint], visible: false });
       root.scale.set(PERSON);
       this.things.addChild(root);
-      const walker: Walker = { root, body, tint, shade, code, model: null, path: [], step: 0, rest: i * 0.8, dir: 2, speed: 0.7 + (i % 3) * 0.12, phase: i * 0.37 };
+      const walker: Walker = { root, body, tint, shade, code, model: null, path: [], step: 0, rest: i * 0.8, dir: 2, speed: 0.7 + (i % 3) * 0.12, phase: i * 0.37, toil: false };
       loadModel(code)?.then((model) => { walker.model = model; }, () => undefined);
       return walker;
     });
@@ -395,7 +398,8 @@ export class CampScene {
     if (!w.path.length || w.step >= w.path.length - 1) {
       w.rest -= dt;
       if (w.rest <= 0 || !w.root.visible) {
-        const to = houses[Math.floor(Math.random() * houses.length)];
+        const yards = w.code === WORKER ? houses.filter((h) => h.working || YARDS.has(h.id)) : houses;
+        const to = (yards.length ? yards : houses)[Math.floor(Math.random() * (yards.length || houses.length))];
         const start = houses[Math.floor(Math.random() * houses.length)];
         if (!to || !start) return;
         const here = w.path.at(-1);
@@ -404,7 +408,8 @@ export class CampScene {
         const drift = (Math.random() - 0.5) * 0.5;
         w.path = path.map(([x, y]) => [x + drift, y + drift]);
         w.step = 0;
-        w.rest = 2 + Math.random() * 5;
+        w.toil = yards.length > 0 && w.code === WORKER;
+        w.rest = (w.toil ? 6 : 2) + Math.random() * 5;
         if (path.length && !w.root.visible) {
           w.root.position.set(w.path[0]![0] * UNIT, w.path[0]![1] * UNIT * CAMP_FLAT);
           w.root.visible = true;
@@ -427,7 +432,8 @@ export class CampScene {
     }
     w.root.zIndex = w.root.y;
     const [side, flip] = FRAME_DIRECTIONS[w.dir]!;
-    const name = `${w.code}_${next ? "di" : "dung"}_${side}_${String(Math.floor((now + w.phase) * (next ? 11 : 5)) % (next ? 8 : 4)).padStart(2, "0")}`;
+    const [action, fps, frames] = next ? ["di", 11, 8] : w.toil ? ["danh", 9, 8] : ["dung", 5, 4];
+    const name = `${w.code}_${action}_${side}_${String(Math.floor((now + w.phase) * fps) % frames).padStart(2, "0")}`;
     const body = w.model.body[name];
     if (!body) return;
     w.body.texture = body;

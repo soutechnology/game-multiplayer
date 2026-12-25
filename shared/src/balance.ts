@@ -63,17 +63,17 @@ export const BUILDING: Record<Building, { name: string; craft?: "hai_luom" | "sa
   nha_chinh: { name: "Lều Thủ Lĩnh", single: true, cost: 1, size: 4, at: [8, 7], use: "Nơi nâng Bậc Trại. Bậc càng cao thì trại càng to: thêm đạo quân, thêm lính mỗi đạo và thêm chỗ ở." },
   tuong: { name: "Hàng Rào Cọc", craft: "san_danh", cost: 0.4, size: 4, at: [8, 16], use: "Giữ trại khi bị vây. Rào càng lớn thì địch phá càng lâu." },
   ruong: { name: "Bãi Hái Lượm", craft: "hai_luom", cost: 0.1, size: 3, at: [1, 1], use: "Cho thức ăn đều đặn, cả khi bạn thoát game." },
-  xuong_go: { name: "Bãi Đốn Gỗ", craft: "hai_luom", cost: 0.1, size: 3, at: [5, 1], use: "Cho gỗ đều đặn, cả khi bạn thoát game." },
-  mo_da: { name: "Bãi Đá", craft: "hai_luom", cost: 0.1, size: 3, at: [12, 1], use: "Cho đá đều đặn. Từ Bậc Trại 7 thì cần đá." },
+  xuong_go: { name: "Bãi Đốn Gỗ", craft: "hai_luom", cost: 0.1, size: 3, at: [6, 1], use: "Cho gỗ đều đặn, cả khi bạn thoát game." },
+  mo_da: { name: "Bãi Đá", craft: "hai_luom", cost: 0.1, size: 3, at: [11, 1], use: "Cho đá đều đặn. Từ Bậc Trại 7 thì cần đá." },
   mo_quang: { name: "Hố Đá Lửa", craft: "hai_luom", marks: 18, cost: 0.1, size: 3, at: [16, 1], use: "Cho đá lửa, dùng luyện lính bậc 3 trở lên." },
-  trai_bo: { name: "Bãi Tập Giáo", craft: "san_danh", cost: 0.25, size: 3, at: [1, 12], use: "Luyện lính bộ. Bãi càng lớn, mỗi mẻ càng nhiều lính." },
-  trai_cung: { name: "Bãi Tập Ném", craft: "san_danh", cost: 0.25, size: 3, at: [16, 12], use: "Luyện lính bắn và ném." },
-  trai_ky: { name: "Bãi Thuần Thú", craft: "san_danh", cost: 0.25, size: 3, at: [16, 8], use: "Luyện lính cưỡi thú." },
-  benh_xa: { name: "Lều Lá Thuốc", craft: "quay_quan", cost: 0.2, size: 3, at: [1, 8], use: "Chỗ nằm cho lính bị thương sau trận." },
-  kho: { name: "Hố Trữ", craft: "hai_luom", cost: 0.15, size: 3, at: [1, 5], use: "Phần của cải không ai cướp được khi có đánh nhau giữa người chơi." },
-  hoc_vien: { name: "Vòng Kể Chuyện", craft: "che_tac", cost: 0.5, size: 3, at: [16, 5], use: "Học bậc lính mới. Vòng càng lớn thì học càng nhanh." },
-  nha_lien_minh: { name: "Lửa Hội", craft: "quay_quan", single: true, cost: 0.15, size: 3, at: [4, 16], use: "Nơi gặp gỡ đồng minh. Bấm nút Liên minh ở cuối màn hình để lập hoặc vào liên minh." },
-  dai_tuong: { name: "Đá Khắc Tên", craft: "do_duong", single: true, cost: 0.15, size: 3, at: [13, 16], use: "Nơi chiêu mộ tướng và rèn kỹ năng cho họ." },
+  trai_bo: { name: "Bãi Tập Giáo", craft: "san_danh", cost: 0.25, size: 3, at: [1, 16], use: "Luyện lính bộ. Bãi càng lớn, mỗi mẻ càng nhiều lính." },
+  trai_cung: { name: "Bãi Tập Ném", craft: "san_danh", cost: 0.25, size: 3, at: [16, 16], use: "Luyện lính bắn và ném." },
+  trai_ky: { name: "Bãi Thuần Thú", craft: "san_danh", cost: 0.25, size: 3, at: [16, 11], use: "Luyện lính cưỡi thú." },
+  benh_xa: { name: "Lều Lá Thuốc", craft: "quay_quan", cost: 0.2, size: 3, at: [1, 11], use: "Chỗ nằm cho lính bị thương sau trận." },
+  kho: { name: "Hố Trữ", craft: "hai_luom", cost: 0.15, size: 3, at: [1, 6], use: "Phần của cải không ai cướp được khi có đánh nhau giữa người chơi." },
+  hoc_vien: { name: "Vòng Kể Chuyện", craft: "che_tac", cost: 0.5, size: 3, at: [16, 6], use: "Học bậc lính mới. Vòng càng lớn thì học càng nhanh." },
+  nha_lien_minh: { name: "Lửa Hội", craft: "quay_quan", single: true, cost: 0.15, size: 3, at: [5, 14], use: "Nơi gặp gỡ đồng minh. Bấm nút Liên minh ở cuối màn hình để lập hoặc vào liên minh." },
+  dai_tuong: { name: "Đá Khắc Tên", craft: "do_duong", single: true, cost: 0.15, size: 3, at: [12, 14], use: "Nơi chiêu mộ tướng và rèn kỹ năng cho họ." },
 };
 /** Dựng một nhà mới tốn như nhau cho mọi nhà. */
 export const NEW_BUILDING = { cost: { luong: 50, go: 150 } as Partial<Bag>, seconds: 10 } as const;
@@ -229,10 +229,10 @@ export const GROUND_OF: Partial<Record<number, Ground>> = {
 export const BEASTS = ["oc_bun", "quan_reu", "cua_dat", "thu_gio"] as const;
 export type Beast = (typeof BEASTS)[number];
 export const BEAST: Record<Beast, CombatStats & { name: string; like: Branch; sprite: string }> = {
-  oc_bun: { name: "Ốc bùn", like: "vach_da", sprite: "trai_oc", attack: 30, rate: 0.5, armor: 14, pierce: 2, hp: 400 },
-  quan_reu: { name: "Quân rêu", like: "sao_vot", sprite: "trai_reu", attack: 20, rate: 1.2, armor: 2, pierce: 4, hp: 400 },
-  cua_dat: { name: "Cua đất", like: "cuoi_mai", sprite: "cua_dat", attack: 44, rate: 0.5, armor: 10, pierce: 8, hp: 300 },
-  thu_gio: { name: "Thú gió", like: "cuoi_gio", sprite: "thu_gio", attack: 17, rate: 2, armor: 0, pierce: 3, hp: 300 },
+  oc_bun: { name: "Ốc bùn", like: "vach_da", sprite: "o_oc_bun", attack: 30, rate: 0.5, armor: 14, pierce: 2, hp: 400 },
+  quan_reu: { name: "Quân rêu", like: "sao_vot", sprite: "o_quan_reu", attack: 20, rate: 1.2, armor: 2, pierce: 4, hp: 400 },
+  cua_dat: { name: "Cua đất", like: "cuoi_mai", sprite: "o_cua_dat", attack: 44, rate: 0.5, armor: 10, pierce: 8, hp: 300 },
+  thu_gio: { name: "Thú gió", like: "cuoi_gio", sprite: "o_thu_gio", attack: 17, rate: 2, armor: 0, pierce: 3, hp: 300 },
 };
 /** Số con và bậc của bầy thú cấp 1 đến 15. */
 export const BEAST_LEVELS: readonly (readonly [count: number, tier: Tier])[] = [

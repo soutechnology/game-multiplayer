@@ -1,5 +1,7 @@
 # Quy cách hình cho game
 
+> Từ bản 0.20.0 game dùng bộ hình đêm lửa trại dựng bằng Blender, có thêm lớp ánh lửa và bóng đổ. Muốn dựng thêm thì theo [Hướng dẫn đêm lửa trại](../art/HUONG-DAN-DEM.md). Trang này mô tả bộ hình phẳng cũ, chỉ còn để tham khảo tên và cỡ hình.
+
 Tài liệu này để đưa cho GPT hoặc họa sĩ vẽ lại toàn bộ hình. Vẽ đúng tên tệp và quy cách dưới đây thì một lệnh là thay được vào game.
 
 ## Tóm tắt

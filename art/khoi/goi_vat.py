@@ -58,12 +58,10 @@ def hinh(ra, nha_, canh_vao):
     os.makedirs(f'{ra}/hinh', exist_ok=True); luu = lambda a, t: ghi(a.crop(hop(a, 40)), f'{ra}/hinh/{t}.webp', 88); nh = lambda a, m, c: (lambda b: (b.alpha_composite(Image.merge('RGBA', (*ImageChops.multiply(m.convert('RGB'), Image.new('RGB', m.size, (c >> 16, c >> 8 & 255, c & 255))).split(), m.getchannel('A')))), b)[1])(a.copy())
     for f in sorted(glob.glob(f'{ra}/quan_khoi/*@2x.json')):
         k = os.path.basename(f)[:-8]
-        if k.endswith('_mau') or k == 'co_lien_minh': continue
+        if k.endswith('_mau'): continue
         a, m = khung_quan(ra, k, f'{k}_dung_dn_00')
         if m is None: luu(a, k); continue
         for p, c in PHE.items(): luu(nh(a, m, c), f'{k}_{p}')
-    a, m = khung_quan(ra, 'co_lien_minh', 'co_lm')
-    for p, c in PHE.items(): luu(nh(a, m, c), f'co_{p}')
     for t, n in BAI.items(): a = nhuom(Image.open(f'{nha_}/{n}_1.png').convert('RGBA'), f'{nha_}/{n}_1_mau.png', 0xc4422c); a.thumbnail((200, 200), 3); luu(a, t)
     a = Image.open(f'{canh_vao}/bai_ca.png').convert('RGBA'); a.thumbnail((200, 200), 3); luu(a, 'bai_ca')
 def icon(vao, ra):

@@ -1,4 +1,4 @@
-Mở nút **Bảng đua**. Mỗi bảng hiện 100 dòng đầu và lọc được theo phe.
+Bấm **Thêm** rồi chọn **Bảng đua**. Mỗi bảng hiện 100 dòng đầu và lọc được theo phe.
 
 | Bảng | Xếp theo |
 | --- | --- |
