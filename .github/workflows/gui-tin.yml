@@ -1,0 +1,40 @@
+name: Gửi tin Telegram
+
+# Nhánh này chỉ dùng để gửi tin: mỗi commit đẩy lên là một tin,
+# nội dung tin là lời ghi của commit. Không gộp nhánh này vào main.
+on:
+  push:
+    branches: [claude/telegram-gui-thu]
+
+permissions: {}
+
+jobs:
+  gui:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+    steps:
+      - name: Gửi tin
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [ -z "$TOKEN" ] || [ -z "$CHAT_ID" ]; then
+            echo "::error::Chưa có secret TELEGRAM_BOT_TOKEN hoặc TELEGRAM_CHAT_ID."
+            exit 1
+          fi
+
+          tin=$(jq -r '.head_commit.message | split("\n\nCo-Authored-By:")[0]' "$GITHUB_EVENT_PATH")
+
+          # Địa chỉ có token được đưa qua stdin để không nằm trong tham số lệnh.
+          tra_loi=$(printf 'url = "https://api.telegram.org/bot%s/sendMessage"\n' "$TOKEN" |
+            curl --silent --show-error --max-time 30 --config - \
+              --data-urlencode "chat_id=$CHAT_ID" \
+              --data-urlencode "text=$tin")
+          if ! jq -e '.ok == true' <<<"$tra_loi" >/dev/null; then
+            echo "::error::Telegram từ chối: $(jq -r '.description // "không rõ lý do"' <<<"$tra_loi")"
+            exit 1
+          fi
+          echo "::notice::Đã gửi, mã tin: $(jq -r .result.message_id <<<"$tra_loi")"
