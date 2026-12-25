@@ -11,7 +11,9 @@ import { migrate } from "../src/migrate.ts";
 import { Sites } from "../src/sites.ts";
 import { Terrain } from "../src/terrain.ts";
 
-export const databaseUrl = process.env.TEST_DATABASE_URL ?? "postgres://game:game@localhost:5432/game_test";
+const givenUrl = process.env.TEST_DATABASE_URL ?? "postgres://game:game@localhost:5432/game_test";
+/** Mỗi luồng kiểm thử có cơ sở dữ liệu riêng (game_1_test, game_2_test...), nên các tệp chạy cùng lúc không đụng nhau. */
+export const databaseUrl = givenUrl.replace(/_test(?=\?|$)/, `_${process.env.VITEST_POOL_ID ?? 1}_test`);
 export const sql = new pg.Client({ connectionString: databaseUrl });
 
 export let app: FastifyInstance;
@@ -131,6 +133,15 @@ export async function crowd(pace: number, ...people: [name: string, faction: str
   return Promise.all(tokens.map((t) => Device.join(t)));
 }
 
+/** Đặt sẵn một đạo quân đang đứng giữ chỗ. */
+export async function putArmy(owner: string, x: number, y: number, count: number, extra: object = {}): Promise<string> {
+  const id = randomUUID();
+  const army = { troops: { "sao_vot:1": count }, wounded: {}, task: { kind: "hold" }, load: null, food: 1e6, fedAt: Date.now(), ...extra };
+  await sql.query("insert into units (id, player_id, kind, x, y, march, army) values ($1, $2, 'army', $3, $4, null, $5)", [id, owner, x + 0.5, y + 0.5, JSON.stringify(army)]);
+  await sql.query("update camps set away = away + $2 where player_id = $1", [owner, count]);
+  return id;
+}
+
 /** Mở hết mây cho mọi người, vì các bài đánh nhau không thử phần dò đường. */
 export const clearFog = () => sql.query(`insert into explored select p.id, bx, by, decode(repeat('ff', 128), 'hex')
   from players p, generate_series(-4, 3) bx, generate_series(-4, 3) by on conflict (player_id, bx, by) do update set bits = excluded.bits`);
@@ -165,8 +176,18 @@ export async function openGround(): Promise<{ x: number; y: number }> {
   throw new Error("Không có bãi trống");
 }
 
+async function createDatabase(): Promise<void> {
+  const client = new pg.Client({ connectionString: givenUrl });
+  await client.connect();
+  const name = new URL(databaseUrl).pathname.slice(1);
+  const { rowCount } = await client.query("select from pg_database where datname = $1", [name]);
+  if (!rowCount) await client.query(`create database ${client.escapeIdentifier(name)}`);
+  await client.end();
+}
+
 beforeAll(async () => {
-  if (!/_test(\?|$)/.test(databaseUrl)) throw new Error("Chỉ chạy kiểm thử trên cơ sở dữ liệu có tên kết thúc bằng _test.");
+  if (!/_test(\?|$)/.test(givenUrl)) throw new Error("Chỉ chạy kiểm thử trên cơ sở dữ liệu có tên kết thúc bằng _test.");
+  await createDatabase();
   await migrate(databaseUrl);
   await sql.connect();
 });

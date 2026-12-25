@@ -80,7 +80,7 @@ npm test
 npm audit
 ```
 
-Kiểm thử xóa sạch dữ liệu của cơ sở dữ liệu nó dùng, nên chỉ chịu chạy khi tên kết thúc bằng `_test`. Đổi địa chỉ bằng biến `TEST_DATABASE_URL`.
+Kiểm thử chạy ba tệp cùng lúc, mỗi luồng tự tạo một cơ sở dữ liệu riêng bên cạnh `game_test` (`game_1_test`, `game_2_test`...) và xóa sạch dữ liệu trong đó. Nó chỉ chịu chạy khi tên kết thúc bằng `_test`. Đổi địa chỉ bằng biến `TEST_DATABASE_URL`, tài khoản phải có quyền tạo cơ sở dữ liệu.
 
 ## Cấu trúc
 

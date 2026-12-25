@@ -45,7 +45,7 @@ describe("thiên tai", () => {
   it("đã phòng thì nhẹ hơn, sửa nhà và chữa bệnh chạy đúng", async () => {
     await crowd(1, ["Cẩn Thận", "sa_lu"]);
     let event!: NatureEvent;
-    await reboot(async () => { await sql.query(TROOPS); event = await plan("giong_set", {}, 3_000, 60_000); });
+    await reboot(async () => { await sql.query(TROOPS); event = await plan("giong_set", {}, 6_000, 60_000); });
     const device = await login("Cẩn Thận");
     expect(await device.command({ t: "guard", at: event.strikeAt + 1 })).toMatch(/vừa đổi/);
     expect(await device.command({ t: "repair" })).toMatch(/Không có nhà/);

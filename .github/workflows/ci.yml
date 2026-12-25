@@ -1,19 +1,89 @@
 name: Kiểm tra
 
+# Nhánh có PR chỉ chạy một lượt, trên mã đã trộn sẵn với main. Nhánh chưa mở PR thì chưa chạy.
 on:
   push:
+    branches: [main]
   pull_request:
   schedule:
-    # 6 giờ sáng giờ Việt Nam, quét lỗ hổng mới công bố dù không ai sửa mã.
+    # 6 giờ sáng giờ Việt Nam, quét lỗ hổng mới công bố dù không ai sửa mã. Lượt này luôn chạy đủ mọi bài.
     - cron: "0 23 * * *"
 
 permissions:
+  actions: read
   contents: read
 
+# Đẩy thêm mã vào PR thì bỏ lượt cũ đang chạy dở. Lượt trên main không bao giờ bị bỏ, vì tin Telegram dựa vào nó.
+concurrency:
+  group: kiem-tra-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
-  test:
+  # Mã giống hệt một lượt đã đạt thì không kiểm lại, ví dụ khi PR vừa đạt được gộp vào main, hoặc khi chỉ sửa tài liệu.
+  # Mỗi lượt để lại một dấu mang mã băm của mọi tệp có ảnh hưởng tới game. Dấu chỉ được tin khi cả lượt đó đã xanh.
+  # Muốn ép chạy lại từ đầu thì bấm "Re-run all jobs".
+  da-dat:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
+    outputs:
+      bo-qua: ${{ steps.tim.outputs.bo-qua }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: tim
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ma=$(git -c core.quotePath=false ls-tree -r HEAD | { grep -vP '\t(docs/|art/|.*\.md$)' || true; } | sha256sum | cut -d' ' -f1)
+          echo "ma=$ma" >> "$GITHUB_OUTPUT"
+          echo "$ma" > "$RUNNER_TEMP/ma.txt"
+          if [ "$GITHUB_EVENT_NAME" = schedule ] || [ "$GITHUB_RUN_ATTEMPT" -gt 1 ]; then exit 0; fi
+
+          # Không tra được thì cứ kiểm tra như thường.
+          cac_luot=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=ma-$ma&per_page=20" \
+            --jq '.artifacts[].workflow_run | select(.head_repository_id == .repository_id) | .id') || exit 0
+          for luot in $cac_luot; do
+            dat=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$luot" \
+              --jq '.conclusion == "success" and .path == ".github/workflows/ci.yml"') || continue
+            if [ "$dat" = true ]; then
+              echo "bo-qua=true" >> "$GITHUB_OUTPUT"
+              echo "Mã này đã đạt ở [lượt $luot]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$luot), không kiểm lại." >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+          done
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ma-${{ steps.tim.outputs.ma }}
+          path: ${{ runner.temp }}/ma.txt
+          retention-days: 14
+          overwrite: true
+
+  # Lỗi kiểu dữ liệu và lỗi dựng báo trong chưa đầy một phút, không phải đợi kiểm thử.
+  ma-nguon:
+    needs: da-dat
+    if: needs.da-dat.outputs.bo-qua != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm audit --audit-level=high
+      - run: npm run typecheck
+      - run: npm run build
+
+  test:
+    needs: da-dat
+    if: needs.da-dat.outputs.bo-qua != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      # Một phần hỏng thì các phần kia vẫn chạy hết, để thấy mọi lỗi trong một lượt.
+      fail-fast: false
+      matrix:
+        phan: [1, 2, 3]
     services:
       db:
         image: postgres:19
@@ -21,6 +91,8 @@ jobs:
           POSTGRES_USER: game
           POSTGRES_PASSWORD: game
           POSTGRES_DB: game_test
+          # Dữ liệu thử bỏ đi ngay nên không cần đợi ghi xuống đĩa.
+          POSTGRES_INITDB_ARGS: --no-sync -c fsync=off -c synchronous_commit=off -c full_page_writes=off
         ports: ["5432:5432"]
         options: >-
           --health-cmd "pg_isready -U game -d game_test"
@@ -34,13 +106,12 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npm audit --audit-level=high
-      - run: npm run typecheck
-      - run: npm test
-      - run: npm run build
+      - run: npm test -- --shard=${{ matrix.phan }}/${{ strategy.job-total }}
 
   # Người chơi thử chỉ dùng một lệnh này, nên phải luôn chạy được từ thư mục sạch.
   chay-game:
+    needs: da-dat
+    if: needs.da-dat.outputs.bo-qua != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
