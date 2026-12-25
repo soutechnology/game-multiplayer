@@ -1,4 +1,4 @@
-"""Mo phong tien trien theo nghe va Dau An, buoc tung ngay. Chay: python3 sim_nghe.py
+"""Mo phong tien trien theo cap nghe va Bac Trai (bien dau), buoc tung ngay. Chay: python3 sim_nghe.py
 Dung chung bang tam trai, thu nhap, dan so, gia linh voi balance.json. Bo qua thien tai, Ap va net rieng."""
 import json, os, sys
 D = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, D)
@@ -7,7 +7,7 @@ G = json.load(open(os.path.join(D, 'nghe.json'))); NGHE = list(G['nghe'])
 
 def tam(dau): return max(i + 1 for i, t in enumerate(G['tam_trai_can_dau']) if dau >= t)
 def diem_dau(m):
-    """Diem de co Dau An thu m."""
+    """Diem de len Bac Trai m."""
     A = G['dau_an']; f = lambda x: A['tong_diem'] * (x / A['toi_da_co_ich']) ** A['mu']
     return max(A['it_nhat'], f(m) - f(m - 1))
 def diem_ngay(x):
@@ -70,8 +70,8 @@ if __name__ == '__main__':
     def hien(ten, l, moc):
         print(ten)
         for y in l:
-            if y['ngay'] in moc: print(f"  ngay {y['ngay']:2}: dau an {y['dau']:2} tam {y['tam']:2} bac linh {y['linh']} quan {y['quan']:6} suc {y['sm']:6} ra tran {y['ra_tran']:6} nghe {list(y['bac'].values())} thieu diem/do {y['cho_diem']}/{y['cho_do']}")
-        x = [y['ngay'] for y in l if y['dau'] >= 60]; print('  du 60 dau an: ngay', x[0] if x else 'chua')
+            if y['ngay'] in moc: print(f"  ngay {y['ngay']:2}: Bac Trai {y['dau']:2} tam {y['tam']:2} bac linh {y['linh']} quan {y['quan']:6} suc {y['sm']:6} ra tran {y['ra_tran']:6} nghe {list(y['bac'].values())} thieu diem/do {y['cho_diem']}/{y['cho_do']}")
+        x = [y['ngay'] for y in l if y['dau'] >= 60]; print('  Bac Trai 60: ngay', x[0] if x else 'chua')
     for ten in G['ho_so']: hien(ten, chay(ten), (1, 3, 7, 14, 28, 42, 56, 70))
     hien('gio1, 5 ngay moi tuan', chay('gio1', ngay_moi_tuan=5), (7, 28, 70))
     for v in (28, 42): hien(f'gio1 vao ngay {v}', chay('gio1', vao=v), (v + 1, v + 7, v + 14, 70))

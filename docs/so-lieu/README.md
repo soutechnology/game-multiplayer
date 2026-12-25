@@ -10,7 +10,7 @@ Các tệp dùng khi thiết kế. Mọi số là ước đoán, chưa qua chơi
 | [sim.py](sim.py) | Chạy thử tiến độ người chơi 1 giờ và 3 giờ qua 84 ngày |
 | [chien-tranh.json](chien-tranh.json) | Chỉ số binh chủng, thú, địa hình, khí hậu, tiến hóa |
 | [sim_tran.py](sim_tran.py) | Chạy thử trận đánh giữa các binh chủng |
-| [nghe.json](nghe.json) | Số của năm nghề và Dấu Ấn |
+| [nghe.json](nghe.json) | Số của năm nghề và Bậc Trại |
 | [sim_nghe.py](sim_nghe.py) | Chạy thử cách phát triển trại mới theo nghề |
 
 ```sh

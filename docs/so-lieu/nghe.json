@@ -1,11 +1,11 @@
 {
- "ghi_chu": "Huong 'Lam gi gioi nay', thay 25 cap nha chinh. Moi so la tu doan, chinh sau choi thu. Chay: python3 sim_nghe.py",
+ "ghi_chu": "Huong 'Lam gi gioi nay', thay 25 cap nha chinh. Moi so la tu doan, chinh sau choi thu. Ten hien trong game: 'dau', 'dau_an' la Bac Trai; bac cua tung nghe la cap nghe. Chay: python3 sim_nghe.py",
  "nghe": {"hai_luom": "Hái lượm", "san_danh": "Săn đánh", "che_tac": "Chế tác", "do_duong": "Dò đường", "quay_quan": "Quây quần"},
  "bac_toi_da_moi_nghe": 20,
  "diem_ngay": {"du": 100, "nua_den": 200, "ghi_chu": "100 diem dau moi nghe tinh du, 100 diem tiep tinh mot nua, sau do khong tinh"},
- "dau_an": {"toi_da_co_ich": 60, "tong_diem": 25000, "mu": 2.5, "it_nhat": 15, "ghi_chu": "tong diem de co m Dau An = tong_diem x (m/60)^mu, moi dau it nhat 15 diem; tinh theo tong Dau An dang co, nghe nao cung nhu nhau"},
+ "dau_an": {"toi_da_co_ich": 60, "tong_diem": 25000, "mu": 2.5, "it_nhat": 15, "ghi_chu": "tong diem de toi Bac Trai m = tong_diem x (m/60)^mu, moi bac it nhat 15 diem; tinh theo Bac Trai dang co, nghe nao cung nhu nhau"},
  "tam_trai_can_dau": [0,2,4,6,8,10,12,14,16,18,20,22,24,27,30,33,36,39,42,45,48,51,54,57,60],
- "gia_dau_an": {"he_so": 1.8, "ghi_chu": "tai nguyen khac dau = he_so x gia cap nha chinh cung tam cu / so dau cua tam do"},
+ "gia_dau_an": {"he_so": 1.8, "ghi_chu": "tai nguyen len mot Bac Trai = he_so x gia cap nha chinh cung tam cu / so bac trong tam do"},
  "bac_linh": {"2": {"dau": 10}, "3": {"dau": 22}, "4": {"dau": 36, "san_hoac_che_tac": 7}, "5": {"dau": 51, "san_hoac_che_tac": 10}},
  "hai_luom_them_moi_bac": 0.015,
  "ho_so": {
