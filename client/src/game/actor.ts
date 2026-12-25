@@ -8,9 +8,9 @@ export const FACTION_COLOR: Record<Faction, number> = {
 };
 
 /** Hàng trước đứng đầu danh sách, nên khi quân thưa đi thì người ở rìa và phía sau biến mất trước. */
-const SQUAD: readonly (readonly [number, number])[] = [[5, 14], [-7, 0], [16, 1], [-19, 13], [28, 12], [2, -15], [-30, 0], [24, -12], [-20, -13]];
+const SQUAD: readonly (readonly [number, number])[] = [[12, 17], [-4, 0], [-24, 17], [30, 0], [-38, 0], [14, -17], [-20, -17]];
 /** Thuyền to nên mỗi đoàn chỉ vẽ ba chiếc, đứng thưa. */
-const FLEET: readonly (readonly [number, number])[] = [[4, 14], [-34, -6], [36, -10]];
+const FLEET: readonly (readonly [number, number])[] = [[8, 20], [-46, -8], [50, -14]];
 const ALONE: readonly (readonly [number, number])[] = [[0, 0]];
 
 /** Hướng nhìn trên màn hình: 8 hướng, đánh số theo chiều kim đồng hồ từ hướng phải. */
