@@ -29,7 +29,7 @@ function advice(b: BossView, now: number): { text: string; urgent: boolean } {
   if (b.faces) {
     const empty = faces.filter((_, i) => !b.faces!.hit[i]);
     return b.faces.hit.filter(Boolean).length >= b.faces.need ? { text: "Giáp đã vỡ. Giữ đủ các mặt để đánh hết sức.", urgent: false }
-      : { text: `Giáp còn nguyên nên đòn đánh chỉ ăn ${BOSS_RULE.armor * 100}%. Cần thêm quân ở ${listNames(empty.map((f) => f.toLowerCase()))}.`, urgent: true };
+      : { text: `Giáp còn nguyên nên đòn đánh chỉ ăn ${BOSS_RULE.armor * 100}%. Phải có quân ở ${b.faces.need} mặt cùng lúc, còn trống ${listNames(empty.map((f) => f.toLowerCase()))}.`, urgent: true };
   }
   if (b.boss === "cua_ganh_cho") {
     const legs = b.hp.slice(0, BOSS_RULE.legs).filter((n) => n > 0).length;
@@ -51,8 +51,8 @@ function advice(b: BossView, now: number): { text: string; urgent: boolean } {
 const joined = ({ me }: BossView) => me.minutes > 0 || me.trips > 0 || me.tripAt !== null;
 
 /** Dải báo ở đầu màn hình khi có trùm. */
-export function BossBanner({ bosses, now, onShow }: { bosses: BossesView; now: number; onShow: (b: BossView) => void }) {
-  return bosses.list.map((b) => {
+export function BossBanner({ bosses, open, now, onShow }: { bosses: BossesView; /** Thẻ của trùm này đang mở thì thôi báo, vì thẻ đã nói đủ. */ open: string | undefined; now: number; onShow: (b: BossView) => void }) {
+  return bosses.list.filter((b) => b.id !== open).map((b) => {
     const { name } = BOSS[b.boss];
     const { text, urgent } = advice(b, now);
     return (
@@ -118,7 +118,7 @@ export function BossCard({ boss: b, spot, camp, units, now, run, blocked, waitin
       {choosing && (
         <div className="choices" role="group" aria-label="Chỗ đứng">
           {faces.map((f, i) => (
-            <button key={f} className={i === face ? "on" : ""} aria-pressed={i === face} onClick={() => {
+            <button key={f} className={`${i === face ? "on" : ""} ${tide?.phase === "xoay" && tide.open === i ? "hot" : ""}`} aria-pressed={i === face} onClick={() => {
               setPicked(i);
               // Đang có quân ở đó thì bấm là dời ngay, không phải xác nhận thêm.
               if (mine.some((u) => faceOf(u) !== i)) void run({ t: "bossFace", boss: b.id, face: i });
@@ -133,7 +133,7 @@ export function BossCard({ boss: b, spot, camp, units, now, run, blocked, waitin
         ? <button className="primary" disabled={me.grabs >= BOSS_RULE.grabs} onClick={() => void run({ t: "bossGrab", boss: b.id })}><Icon name="kho_do" />{me.grabs >= BOSS_RULE.grabs ? "Đã cướp đủ phần" : `Cướp ${RESOURCE_NAME[RESOURCES[me.grabs % RESOURCES.length]!].toLowerCase()} (${me.grabs}/${BOSS_RULE.grabs})`}</button>
         : <p className="muted">Chỉ người đã đánh hoặc tiếp tế mới trèo lên mai cua được.</p>) : (
         <>
-          {blocked ?? <button className={mine.length ? "" : "primary"} onClick={() => onDispatch(face)}><Icon name="tan_cong" />{mine.length ? "Cử thêm một đạo" : "Chọn quân đi đánh"}</button>}
+          {blocked ? mine.length === 0 && blocked : <button className={mine.length ? "" : "primary"} onClick={() => onDispatch(face)}><Icon name="tan_cong" />{mine.length ? "Cử thêm một đạo" : "Chọn quân đi đánh"}</button>}
           {waiting.length > 0 && <div className="row">{waiting.map((u) => <button key={u.id} onClick={() => onMarch(u.id, face)}>Điều {nameOf(u).toLowerCase()} tới</button>)}</div>}
           {open && (
             <div className="aid-row">

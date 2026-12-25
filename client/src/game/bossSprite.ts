@@ -8,12 +8,12 @@ const FPS = 8;
 const FRAMES = 8;
 /** Lần ra đòn chạm đất ở khung này. */
 const IMPACT = 4;
-const SCALE = 1.15;
+const SCALE = 1.5;
 const BAR = 190;
-/** Đầu trùm cao chừng này so với chân, để đặt thanh máu và chỗ bấm. */
-export const BOSS_HEIGHT = 190;
+/** Đầu trùm cao chừng này so với chân, để bấm trúng giữa thân. */
+export const BOSS_HEIGHT = 220;
 /** Chỗ ba mặt trên mặt đất, khớp với chỗ máy chủ cho quân đứng. */
-const FACE_SPOTS: readonly (readonly [number, number])[] = [[0, 5.5], [-4.5, 0.4], [4.5, 0.4]];
+const FACE_SPOTS: readonly (readonly [number, number])[] = [[0, 7.2], [-5.4, 0.5], [5.4, 0.5]];
 
 export interface BossLook { name: string; /** Phần máu của riêng con này. */ left: number; fighting: boolean; down: boolean; /** Màu dấu ở từng mặt, null thì không vẽ. */ faces: (number | null)[] }
 
@@ -50,6 +50,7 @@ export class BossSprite {
   private frames: Record<string, Texture> = {};
   private startedAt = 0;
   private beaten = -1;
+  private measured = false;
   private drawn = "";
 
   constructor(boss: BossView["boss"], spot: number) {
@@ -81,6 +82,11 @@ export class BossSprite {
       this.sprite.texture = texture;
       this.sprite.anchor.copyFrom(texture.defaultAnchor ?? { x: 0.5, y: 0.65 });
       this.sprite.scale.set(SCALE);
+      if (!this.measured) {
+        // Mỗi trùm cao thấp khác nhau, nên thanh máu đặt ngay trên đầu theo hình.
+        this.measured = true;
+        this.caption.y = ((texture.trim?.y ?? 0) - this.sprite.anchor.y * texture.orig.height) * SCALE - 22;
+      }
     }
     this.sprite.tint = look.down ? 0x8a8794 : 0xffffff;
     const strike = Math.floor(beat / FRAMES);

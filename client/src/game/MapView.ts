@@ -29,7 +29,7 @@ const SITE_ZOOM = 0.22;
 /** Hai bên đứng cách tâm chừng này khi đánh. */
 const FIGHT_GAP = 46;
 /** Trùm to nên phải dọn cây rộng hơn trại. Quân đứng trong khoảng này là đang vây trùm. */
-const BOSS_CLEARING = 8;
+const BOSS_CLEARING = 10;
 
 /** Đàn cá quẫy: số khung và tốc độ. */
 const FISH = { frames: 12, fps: 9 };

@@ -212,7 +212,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
   /** Lệch xuống dưới để thẻ cuộc vây không che mất trận đánh. */
   const lookAtSiege = ({ id, x, y }: SiegeView) => { showOnMap(x, y + 9); setTarget({ x, y, siteId: null, siegeId: id }); };
   /** Lệch xuống dưới để thẻ trùm không che mất trận đánh. */
-  const lookAtBoss = (boss: BossView) => { const at = tileOf(boss.spots[0]!); showOnMap(at.x, at.y + 5); setTarget({ ...at, siteId: null, bossId: boss.id }); };
+  const lookAtBoss = (boss: BossView) => { const at = tileOf(boss.spots[0]!); showOnMap(at.x, at.y + (innerWidth < 900 ? 5 : -2)); setTarget({ ...at, siteId: null, bossId: boss.id }); };
   // Trùm đã đi thì thẻ của nó cũng đóng.
   const targetBoss = target?.bossId ? bosses.list.find((b) => b.id === target.bossId) : undefined;
   useEffect(() => { if (target?.bossId && !targetBoss) setTarget(null); }, [target, targetBoss]);
@@ -377,7 +377,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
           <div key={s.id} className="alarm" role="status"><span>{s.owner.name} xin đầu hàng, đang chờ bạn trả lời.</span><button onClick={() => lookAtSiege(s)}>Trả lời</button></div>
         ))}
         <AlarmBanner alarms={alarms} now={now} onShow={lookAt} onHide={(id) => setHidden([...hidden, id])} />
-        <BossBanner bosses={bosses} now={now} onShow={lookAtBoss} />
+        <BossBanner bosses={bosses} open={view === "map" ? target?.bossId : undefined} now={now} onShow={lookAtBoss} />
         <NatureBanner nature={nature} rings={rings} camp={camp} player={player} now={now} pace={pace} run={run} onOpen={() => setPanel({ kind: "nature" })} />
         {asksMeal && <MealQuestion camp={camp} hours={fullMealHours(camp)} run={run} onDone={setNotice} />}
         {isThrifty(camp) && hoursLeft > PEOPLE.warnHours[0] && <div className="food-warning" role="status"><span>Trại đang ăn dè: quân yếu hơn, xây và luyện chậm hơn.</span><button onClick={() => void run({ t: "meal", meal: "no" })}>Ăn no lại</button></div>}

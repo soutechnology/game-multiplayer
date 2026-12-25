@@ -15,7 +15,7 @@ const FLUSH_MS = 5_000;
 /** Máy chủ khựng hay vừa bật lại thì một nhịp cũng chỉ tính tối đa chừng này. */
 const LONGEST_BEAT = 3_000;
 /** Quân đứng quanh trùm, cách chừng này ô theo chiều ngang và chiều dọc. */
-const STAND = { x: 4.5, y: 5.5 } as const;
+const STAND = { x: 5.4, y: 7.2 } as const;
 /** Đứng cách chỗ của mình quá mức này là trùm đã đi chỗ khác. */
 const TOO_FAR = 16;
 /** Lệnh gọi thử cũ hơn chừng này thì bỏ, để bật lại máy chủ không gọi lại trùm hôm trước. */
