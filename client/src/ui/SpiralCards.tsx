@@ -135,7 +135,7 @@ export function WorldRegions({ spiral, player, onOpen }: { spiral: SpiralView; p
         return (
           <g key={view.region} className="mark" aria-hidden="true">
             {home && <text x={x} y={y + (bad.length ? -22 : 16)}>{REGION[view.region].name.split(" ").slice(-2).join(" ")}</text>}
-            {bad.map((g, i) => <image key={g} href={`/svg/icon_${GAUGE_ICON[g]}.svg`} width={80} height={80} x={x - 40 + (i - (bad.length - 1) / 2) * 76} y={home ? y - 6 : y - 40} />)}
+            {bad.map((g, i) => <image key={g} href={`/bieu_tuong/${GAUGE_ICON[g]}.webp`} width={80} height={80} x={x - 40 + (i - (bad.length - 1) / 2) * 76} y={home ? y - 6 : y - 40} />)}
           </g>
         );
       })}

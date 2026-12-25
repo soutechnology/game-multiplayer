@@ -4,7 +4,7 @@ import { Cost, Icon, Progress, Sheet, num, type Run } from "./common.tsx";
 export function QuestPanel({ camp, run, onGo, onClose }: { camp: CampState; run: Run; onGo: (quest: Quest) => void; onClose: () => void }) {
   const open = openChapters(camp);
   return (
-    <Sheet title="Nhiệm vụ tân thủ" icon={<img className="sheet-icon" src="/svg/icon_nhiem_vu.svg" alt="" />} onClose={onClose} wide>
+    <Sheet title="Nhiệm vụ tân thủ" icon={<Icon name="nhiem_vu" size={52} />} onClose={onClose} wide>
       {CHAPTERS.map((chapter, i) => (
         <section key={chapter.name} className="chapter">
           <h3>Chương {i + 1}: {chapter.name}</h3>
