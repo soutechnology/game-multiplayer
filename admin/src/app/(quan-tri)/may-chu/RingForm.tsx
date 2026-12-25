@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { MAX_SETTING_DAYS, RING, RINGS, type Ring, type Setting } from "@game/shared";
 import { SaveBar } from "./SaveBar.tsx";
+import { opensIn } from "./words.ts";
 
 const PLAN: Setting<"ngay_mo_vung"> = { bien_vien: 15, day_can: 29, ron_nuoc: 50 };
 const typed = (value: Setting<"ngay_mo_vung">) => Object.fromEntries(RINGS.map((r) => [r, String(value[r])])) as Record<Ring, string>;
@@ -21,7 +22,7 @@ export function RingForm({ age, version, value }: { age: number; version: number
         {RINGS.map((r) => (
           <label key={r}>{RING[r].name}
             <input type="number" min={1} max={MAX_SETTING_DAYS} value={text[r]} onChange={(e) => setText({ ...text, [r]: e.target.value })} />
-            <small className="muted">{!(draft[r] >= 1) ? "Hãy nhập số ngày" : opened(draft[r]) ? "Đang mở" : `Còn ${Math.ceil(draft[r] - 1 - age)} ngày nữa thì mở`}</small>
+            <small className="muted">{opensIn(draft[r], age, "Đang mở")}</small>
           </label>
         ))}
       </div>

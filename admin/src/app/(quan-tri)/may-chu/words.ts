@@ -15,3 +15,6 @@ const SAY: { [K in SettingKey]: (value: Setting<K>) => string } = {
   ngay_mo_vung: (s) => RINGS.map((r) => `${RING[r].name} ngày ${s[r]}`).join(", "),
 };
 export const said = <K extends SettingKey>(key: K, value: Setting<NoInfer<K>>) => SAY[key](value);
+
+/** Dòng nhỏ dưới ô nhập ngày mở. */
+export const opensIn = (day: number, age: number, opened: string) => (!(day >= 1) ? "Hãy nhập số ngày" : age >= day - 1 ? opened : `Còn ${Math.ceil(day - 1 - age)} ngày nữa thì mở`);
