@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { BUILDINGS, SITES, countTroops, levelRow, soldiersTotal, walkableFrom, type Building, type Site } from "@game/shared";
+import { landOwner } from "../src/sites.ts";
 import { app, beyondStart, boot, Device, reboot, register, sql, terrainNow } from "./device.ts";
 
 const FAST = 2_000;
@@ -191,7 +192,8 @@ describe("ra bản đồ", () => {
   it("thu thập: tắt máy chủ giữa chừng vẫn mang đủ về, bãi vơi đi đúng phần đã lấy", async () => {
     await fastBoot(2_000);
     const { device, token, home } = await newcomer("Tiều Phu");
-    const node = nearest(device, home, (s) => s.kind === "node" && s.resource === "go");
+    // Trại có khi ở sát ranh giới, bãi gần nhất lại thuộc đất phe khác nên không được cộng phần của Hải Đăng.
+    const node = nearest(device, home, (s) => s.kind === "node" && s.resource === "go" && landOwner(s.x, s.y) === "hai_dang");
     if (node.kind !== "node") throw new Error("Không có bãi gỗ");
     expect(await device.command({ t: "dispatch", troops: { "vach_da:1": 50 }, x: node.x, y: node.y })).toBeNull();
     const unit = army(device)!;
