@@ -253,14 +253,6 @@ export class Terrain {
     return this.inside(x, y) && this.sea[this.index(x, y)] === 1;
   }
 
-  /** Có ô nước thuyền tới được trong bán kính này không. */
-  seaWithin(x: number, y: number, radius: number): boolean {
-    for (let dy = -radius; dy <= radius; dy++) {
-      for (let dx = -radius; dx <= radius; dx++) if (Math.hypot(dx, dy) <= radius && this.onSea(x + dx, y + dy)) return true;
-    }
-    return false;
-  }
-
   /** Chỗ gần nhất mà `ok` chấp nhận, tìm theo vòng rộng dần. */
   nearest(x: number, y: number, ok: (x: number, y: number) => boolean, limit = 80): [number, number] | null {
     for (let r = 0; r <= limit; r++) {
