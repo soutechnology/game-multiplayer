@@ -5,7 +5,7 @@ SIN = lambda t: math.sin(2 * math.pi * t)
 
 class ThuGio:
     """Thú gió: săn mồi hai chân, bờm dựng, tai dài quét ra sau, vằn cháy cam."""
-    ma, khung, tam, o = 'thu_gio', 3.30, .82, 200
+    ma, khung, tam, o, le, boi = 'thu_gio', 5.808, .82, 340, .216, 1.2942
     def __init__(s, goc):
         C1, C2, C3 = '#bd5218', '#d69a5a', '#200d0a'; T = s.than = K(goc, (0, .12, 1.08))
         def da(f, van=9., lech=0.):  # vằn sẫm trên lưng, bụng sáng
@@ -63,7 +63,7 @@ class ThuGio:
 
 class CuaDat:
     """Cua đất: mai tím xoáy đầy gai, một càng nghiền khổng lồ, mắt cháy dưới gờ mai."""
-    ma, khung, tam, o = 'cua_dat', 3.60, .55, 198
+    ma, khung, tam, o, le, boi = 'cua_dat', 4.3608, .55, 240, .087, 1.3375
     MAU = ('#3d1f5c', '#6a3a8c', '#cfa877', '#170a20', '#ff5a18')
     def __init__(s, goc, gai_lung=True):
         V1, V2, X, D, ch_ = s.MAU; T = s.than = K(goc, (0, .05, .66))
@@ -104,7 +104,7 @@ class CuaDat:
 
 class OcBun:
     """Ốc bùn: vỏ gai như pháo đài, họng răng vòng, ngà cong, bọng nhớt phát sáng."""
-    ma, khung, tam, o = 'oc_bun', 3.05, .72, 184
+    ma, khung, tam, o, le = 'oc_bun', 3.713, .72, 224, .089
     def __init__(s, goc):
         N1, N2, X = '#4d3a26', '#8c7448', '#d9c08e'; B = s.bung = K(goc)
         def than(P):
@@ -140,7 +140,7 @@ class OcBun:
 
 class QuanReu:
     """Quân rêu: khối đá cổ gù lưng, nắm đấm khổng lồ, lõi nước xanh cháy qua khe đá."""
-    ma, khung, tam, o = 'quan_reu', 3.25, .95, 196
+    ma, khung, tam, o, le = 'quan_reu', 3.7806, .95, 228, .07
     def __init__(s, goc):
         A1, A2, L = '#454a55', '#626773', S('#22e6d2', .8); Hg = s.hong = K(goc, (0, 0, .66)); T = s.than = K(Hg, (0, 0, .06)); f0 = lambda f, sd, m=.55: reu(nut(go_(f, .008, 13, sd, .1), 6, .014, L, sd, .030), m, ('#2e4420', '#5f7436'), .026, sd + 3)
         def khoi(cha, f, lo, hi, sd, st=.014, m=.55): return nan(cha, f0(f, sd, m), lo, hi, st, 'da_tang')

@@ -16,7 +16,7 @@ def bo(ma):
     """Lớp dựng hình, bảng góc xoay từng hướng, số khung từng động tác, độ phóng khi chụp."""
     if ma in TRUM: return TRUM[ma], {'dn': 25}, {'dung': 8, 'danh': 8}, 1.
     if ma in NHOM: return NHOM[ma], HUONG, {'dung': 4, 'di': 8}, 1.25
-    return QUAI[ma], HUONG, DONG_TAC, 1.25
+    return QUAI[ma], HUONG, DONG_TAC, getattr(QUAI[ma], 'boi', 1.25)
 def canh_(L, w, mau): b.moi(w, w, mau); b.dem(); b.san(); b.may(CAO_DO, (0, 0, L.tam), L.khung); g = b.K(); return g, L(g)
 def chup(ra, ma, huong=None):
     L, H, D, boi = bo(ma); viec = [(h, d, i, n) for h in huong or H for d, n in D.items() for i in range(n) if not os.path.exists(f'{ra}/{ma}_{d}_{h}_{i:02d}.png')]
@@ -24,16 +24,18 @@ def chup(ra, ma, huong=None):
     os.makedirs(ra, exist_ok=True); g, c = canh_(L, int(L.o * boi), MAU)
     for h, d, i, n in viec: g.dat(R=b.quay(z=H[h])); c.dat(d, i / (n - 1) if d == 'guc' else i / n); b.xuat(f'{ra}/{ma}_{d}_{h}_{i:02d}')
 def chan_dung(ra, ma): L = bo(ma)[0]; g, c = canh_(L, 640, 32); g.dat(R=b.quay(z=30)); c.dat('dung', 0); b.xuat(f'{ra}/{ma}_chan_dung')
+def bong_mem(a, le=0.):
+    """Bóng đổ (xanh đen, nửa trong) tan dần về mép ô (thụt vào le phần bề rộng, chỗ chừa cho đuôi và càng) để không bị cắt thành vạch; rìa gần như trong suốt thì bỏ cho tấm hình gọn."""
+    import numpy as np
+    from PIL import Image
+    v = np.asarray(a).copy(); h, w = v.shape[:2]; y, x = np.mgrid[:h, :w]; k = np.clip((np.minimum.reduce([x, y, w - 1 - x, h - 1 - y]) / w - le) / (.2 - .4 * le), 0, 1); k = k * k * (3 - 2 * k)
+    la = (v[..., :3].max(-1) < 34) & (v[..., 3] < 150); v[..., 3] = np.where(la, v[..., 3] * k, v[..., 3]); v[v[..., 3] <= 12] = 0; return Image.fromarray(v)
 def goi(vao, ra, cac_ma):
     from PIL import Image
     import danh_sach, dong_goi; danh_sach.TAT_CA.update({**QUAI, **TRUM, **NHOM})
     for L in (*QUAI.values(), *TRUM.values(), *NHOM.values()): L.co_mau = False
-    bong = dong_goi.lam_bong
-    def gon_bong(a):  # bỏ rìa bóng gần như trong suốt cho tấm hình gọn
-        a = bong(a); a.putalpha(a.getchannel('A').point(lambda v: v if v > 12 else 0)); return a
-    dong_goi.lam_bong = gon_bong
     for ma in cac_ma:
-        dong_goi.HUONG, dong_goi.DONG_TAC = bo(ma)[1:3]; dong_goi.goi(vao, f'{ra}/quan_khoi', ma); f = f'{vao}/{ma}_chan_dung.png'
+        L, dong_goi.HUONG, D, _ = bo(ma); dong_goi.lam_bong = lambda a, le=getattr(L, 'le', 0.): bong_mem(a, le); dong_goi.dong_tac = lambda L, D=D: D; dong_goi.goi(vao, f'{ra}/quan_khoi', ma); f = f'{vao}/{ma}_chan_dung.png'
         if os.path.exists(f): a = Image.open(f); m = a.getchannel('A').point(lambda v: 255 * (v > 190)).getbbox(); a = a.crop(m); a.thumbnail((400, 400), 3); a.save(f'{ra}/hinh/{ma}.webp', quality=90, method=6)
     if set(TRUM) <= set(cac_ma):  # tấm hình đứng yên của năm trùm, giữ tên cũ
         from xep import xep, be_rong

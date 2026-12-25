@@ -42,7 +42,7 @@ class ChayDoi:
         J = K(c.than, (0, .24, .34)); nan(J, go_(gop(.05, cau([0, 0, 0], [.20, .14, .20], '#7d6444'), cau([0, .02, .18], [.13, .11, .10], '#7d6444')), .014, 13, 3, .2), [-.27, -.22, -.26], [.27, .22, .34], .015, 'vai'); [day(J, [V(x, .15, -.18), V(x, .17, 0), V(x, .13, .2)], .012, X, 'vai', 5) for x in (-.07, .07)]; nan(d.than, go_(cau([0, -.24, .26], [.12, .10, .13], '#9c8054'), .010, 14, 1), [-.18, -.38, .1], [.18, -.1, .42], .013, 'vai')
     def dat(s, dt, t): [h.dat(dt, t, s.gu) for h in s.ds]
 class CuopDoi(ChayDoi):
-    ma, gu, khung, tam, o = 'cuop_doi', 8, 3.0, .60, 176
+    ma, gu, khung, tam, o, le = 'cuop_doi', 8, 3.2727, .60, 192, .042
     def __init__(s, goc):
         D = '#7a2018'; s.ds = [Nguoi(goc, (0, -.42, 0), 1.18, D, 'so', 0, 0, 1.15), Nguoi(goc, (-.58, .02, 0), 1.02, '#4b2f22', 'so', .35, -10), Nguoi(goc, (.58, .0, 0), 1.04, '#5c1a16', 'so', .6, 8), Nguoi(goc, (.02, .50, 0), 1.06, '#3d2a2a', 'so', .2, 0)]
         for i, (h, q) in enumerate(zip(s.ds, (-1, -1, 1, 1))):
