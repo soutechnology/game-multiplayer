@@ -57,6 +57,7 @@ export interface Database {
     bag: JsonOf<Partial<Bag>>; minutes: number; note: string; reason: string; at: Date;
   };
   server_settings: { key: string; value: JsonOf<unknown>; updated_at: Date };
+  setting_changes: { key: string; version: number; admin_id: string | null; admin_name: string; note: string; before: JsonOf<unknown>; after: JsonOf<unknown>; at: Date };
   mines: { slot: number; x: number; y: number; points: number; opens_at: Date; touched_at: Date | null };
   sieges: { id: string; owner_id: string; alliance_id: string; body: JsonOf<StoredSiege> };
   tributes: { id: string; player_id: string; alliance_id: string; takers: JsonOf<string[]>; paid: number; next_at: Date };

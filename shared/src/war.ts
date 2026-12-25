@@ -39,14 +39,23 @@ export const minePoints = (ring: Ring, level: number) => Math.round(RING[ring].s
 
 // ------------------------------------------------------------------ Cấu hình riêng từng máy chủ, sửa được trong trang quản trị
 
-const day = z.number().int().min(1).max(365);
+export const MAX_SETTING_DAYS = 365;
+const DAY_RULE = `Ngày mở vùng phải là số nguyên từ 1 đến ${MAX_SETTING_DAYS}.`;
+const day = z.number(DAY_RULE).int(DAY_RULE).min(1, DAY_RULE).max(MAX_SETTING_DAYS, DAY_RULE);
+const SPAN_RULE = `Số ngày bảo vệ phải từ 0 đến ${MAX_SETTING_DAYS}.`;
+const span = z.number(SPAN_RULE).min(0, SPAN_RULE).max(MAX_SETTING_DAYS, SPAN_RULE);
+const SHARE_RULE = "Tỷ lệ phải từ 0 đến 100%.";
 export const SETTINGS = {
   /** Người mới được bảo vệ share × số ngày máy chủ đã mở lúc họ vào, không dưới minDays, không quá maxDays (null là không có trần). */
-  bao_ve_nguoi_moi: z.object({ share: z.number().min(0).max(1), minDays: z.number().min(0).max(365), maxDays: z.number().min(0).max(365).nullable() }).default({ share: 0.5, minDays: 3, maxDays: null }),
+  bao_ve_nguoi_moi: z.object({ share: z.number(SHARE_RULE).min(0, SHARE_RULE).max(1, SHARE_RULE), minDays: span, maxDays: span.nullable() })
+    .refine((s) => s.maxDays === null || s.maxDays >= s.minDays, "Mức trần không được thấp hơn mức tối thiểu.")
+    .default({ share: 0.5, minDays: 3, maxDays: null }),
   /** Ngày thứ mấy của máy chủ thì bắt đầu học được quân vùng. Kịch bản mùa 1 là ngày 8. Đang để mở ngay để chơi thử. */
   ngay_quan_vung: z.object({ ngay: day }).default({ ngay: 1 }),
   /** Ngày thứ mấy của máy chủ thì từng vành mở. Kịch bản mùa 1 là 15, 29, 50. Đang để mở ngay để chơi thử. */
-  ngay_mo_vung: z.object({ bien_vien: day, day_can: day, ron_nuoc: day }).default({ bien_vien: 1, day_can: 1, ron_nuoc: 1 }),
+  ngay_mo_vung: z.object({ bien_vien: day, day_can: day, ron_nuoc: day })
+    .refine((s) => s.bien_vien <= s.day_can && s.day_can <= s.ron_nuoc, "Vùng phía trong không được mở trước vùng phía ngoài.")
+    .default({ bien_vien: 1, day_can: 1, ron_nuoc: 1 }),
 } as const;
 export type SettingKey = keyof typeof SETTINGS;
 export type Setting<K extends SettingKey> = z.infer<(typeof SETTINGS)[K]>;

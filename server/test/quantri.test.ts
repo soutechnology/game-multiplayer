@@ -185,3 +185,54 @@ describe("chỉ số trận", () => {
     expect(tuning()).toEqual(DEFAULT_TUNING);
   });
 });
+
+describe("cấu hình máy chủ", () => {
+  const change = (over: object = {}) => ({ key: "bao_ve_nguoi_moi", base: 0, value: { share: 0.5, minDays: 3, maxDays: 7 }, note: "Bớt lại", ...over });
+  const protectedDays = async (name: string) => {
+    const { rows: [row] } = await sql.query("select (war->>'newbieUntil')::float8 as until from camps join accounts on id = player_id where name = $1", [name]);
+    return (row.until - Date.now()) / 86_400_000;
+  };
+
+  it("đổi bảo vệ thì người vào sau tính theo số mới, người cũ giữ nguyên, có nhật ký trước và sau", async () => {
+    const admin = await signIn();
+    await reboot(() => sql.query("update lands set opened_at = now() - interval '40 days'"));
+    await register("Vào Trước");
+    expect((await call("GET", "/settings", admin)).json()).toMatchObject({ age: expect.closeTo(40, 1), live: { bao_ve_nguoi_moi: { version: 0 } }, changes: [] });
+    expect((await call("POST", "/settings", admin, change())).json()).toEqual({ version: 1 });
+    await register("Vào Sau");
+    expect(await protectedDays("Vào Trước")).toBeCloseTo(20, 1);
+    expect(await protectedDays("Vào Sau")).toBeCloseTo(7, 1);
+
+    await reboot(async () => {});
+    expect((await call("GET", "/settings", admin)).json()).toMatchObject({
+      live: { bao_ve_nguoi_moi: { version: 1, value: { maxDays: 7 } }, ngay_mo_vung: { version: 0 } },
+      changes: [{ key: "bao_ve_nguoi_moi", admin: "chu-game", note: "Bớt lại", before: { maxDays: null }, after: { maxDays: 7 } }],
+    });
+  });
+
+  it("đổi ngày mở vùng có tác dụng ngay", async () => {
+    const admin = await signIn();
+    const opensIn = async () => (await Device.join(await register(`Người ${randomUUID().slice(0, 6)}`))).all("welcome")[0]!.rings.bien_vien - Date.now();
+    expect(await opensIn()).toBeLessThan(0);
+    await call("POST", "/settings", admin, change({ key: "ngay_mo_vung", value: { bien_vien: 15, day_can: 29, ron_nuoc: 50 } }));
+    expect(await opensIn() / 86_400_000).toBeCloseTo(14, 1);
+  });
+
+  it("hai người cùng đổi thì chỉ một người được, và mỗi mục đếm bản riêng", async () => {
+    const admin = await signIn();
+    const answers = await Promise.all([7, 9].map((maxDays) => call("POST", "/settings", admin, change({ value: { share: 0.5, minDays: 3, maxDays } }))));
+    expect(answers.map((a) => a.statusCode).sort()).toEqual([200, 409]);
+    expect((await call("GET", "/settings", admin)).json()).toMatchObject({ live: { bao_ve_nguoi_moi: { value: { maxDays: answers[0]!.statusCode === 200 ? 7 : 9 } } }, changes: { length: 1 } });
+    expect((await call("POST", "/settings", admin, change({ key: "ngay_mo_vung", value: { bien_vien: 2, day_can: 3, ron_nuoc: 4 } }))).statusCode).toBe(200);
+  });
+
+  it("từ chối số vô lý, thiếu giá trị và người không có quyền", async () => {
+    const admin = await signIn();
+    for (const bad of [
+      { value: { share: 1.5, minDays: 3, maxDays: null } }, { value: { share: 0.5, minDays: 8, maxDays: 7 } }, { value: { share: 0.5, minDays: -1, maxDays: null } },
+      { key: "ngay_mo_vung", value: { bien_vien: 30, day_can: 29, ron_nuoc: 50 } }, { key: "ngay_mo_vung", value: { bien_vien: 0, day_can: 1, ron_nuoc: 1 } }, { key: "khac" }, { value: undefined },
+    ]) expect((await call("POST", "/settings", admin, change(bad))).statusCode, JSON.stringify(bad)).toBe(400);
+    expect((await call("POST", "/settings", undefined, change())).statusCode).toBe(401);
+    expect((await call("GET", "/settings", admin)).json().changes).toEqual([]);
+  });
+});

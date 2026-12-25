@@ -324,10 +324,12 @@ export class World {
     if (ring && this.sites.ringOpensAt[ring] > now) throw new CommandError(`${RING[ring].name} chưa mở. Vùng này mở vào ngày thứ ${this.settings.get("ngay_mo_vung")[ring]} của máy chủ.`);
   }
 
+  /** Số ngày máy chủ đã mở tới lúc `at`. */
+  ageDays(at: number): number { return Math.max(0, ((at - this.openedAt) * this.pace) / DAY); }
+
   /** Hết bảo vệ người mới lúc nào, tính cho người vào lúc `joinedAt`. */
   private newbieUntil(joinedAt: number): number {
-    const age = Math.max(0, ((joinedAt - this.openedAt) * this.pace) / DAY);
-    return Math.round(joinedAt + (newbieDays(age, this.settings.get("bao_ve_nguoi_moi")) * DAY) / this.pace);
+    return Math.round(joinedAt + (newbieDays(this.ageDays(joinedAt), this.settings.get("bao_ve_nguoi_moi")) * DAY) / this.pace);
   }
 
   // ---------------------------------------------------------------- Người chơi mới

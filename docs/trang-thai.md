@@ -31,7 +31,7 @@
 | Quân vùng | 8 loại, học ở trại cấp 8 khi trại ở đủ 3 ngày trong vùng hoặc liên minh có cờ ở đó; đặc sản 21 vùng; mỗi loại một tài riêng và mạnh hơn trên đất của mình |
 | Hải quân | Biển Sâu và 5 con lạch, 10 Bến Thuyền, 3 loại thuyền, thủy chiến, đánh cá, chở quân và đổ bộ, Bè Lao ném lao vào bờ |
 | Tướng | 11 tướng dẫn quân, có chủ tướng và phó tướng, lệnh tướng theo nhịp đặt trước, 4 kỹ năng, cấp tướng, mảnh từ đánh thú, bị thương và bị bắt |
-| Trang quản trị | Đăng nhập hai lớp, tìm người chơi, tặng quà, nhật ký tặng |
+| Trang quản trị | Đăng nhập hai lớp, tìm người chơi, tặng quà, nhật ký tặng, chỉnh chỉ số trận, bảo vệ người mới và ngày mở vùng |
 | Chơi thử | Một lệnh Docker, chỉnh được tốc độ nhanh gấp nhiều lần |
 
 ## 📝 Mới là kế hoạch
@@ -46,8 +46,7 @@
 | Đầu hàng cấp liên minh, đình chiến, mượn đường | [Binh chủng](binh-chung-chien-tranh.md#chiếm-đóng-và-hủy-thành) |
 | Bấm lệnh tướng bằng tay giữa trận, mảnh tướng từ nhiệm vụ ngày, tuần, trùm và truyện; đổi tướng chính lấy lại mảnh | [Binh chủng](binh-chung-chien-tranh.md#tướng), [Cày cuốc](cay-cuoc.md#tướng) |
 | Đào kho báu, Trại Con, nhiệm vụ ngày và tuần, bảng đua khai quật và cống hiến | [Cày cuốc](cay-cuoc.md) |
-| Ô chỉnh bảo vệ người mới và ngày mở vùng trong trang quản trị | [Tân thủ](tan-thu.md#bảo-vệ-người-mới) |
-| Chỉnh chỉ số quân, lên lịch sự kiện, mở đất mới trong trang quản trị | [Trang quản trị](quan-tri.md) |
+| Lên lịch sự kiện, mở đất mới trong trang quản trị | [Trang quản trị](quan-tri.md) |
 | Ứng dụng iOS và Android, thông báo đẩy | [Công nghệ](cong-nghe.md) |
 | Mùa Hạ, mùa Đông, cải tổ thành, lính lên đời | [Các mùa sau](cac-mua-sau.md) |
 

@@ -37,7 +37,7 @@ Khi sửa mã, chạy `npm run dev:server` và `npm run dev:client` ở hai cử
 
 ## Trang quản trị
 
-Tìm người chơi, tặng tài nguyên hoặc phút rút ngắn, xem nhật ký tặng. Chỉnh chỉ số quân, thú và thời gian trận khi game đang chạy, đánh thử trước khi áp dụng và quay lại bản cũ được. Trang viết bằng Next.js trong `admin`, không đụng thẳng vào cơ sở dữ liệu mà gọi cổng quản trị (8090) của máy chủ game, vì thế giới đang chạy nằm trong bộ nhớ của máy chủ đó.
+Tìm người chơi, tặng tài nguyên hoặc phút rút ngắn, xem nhật ký tặng. Chỉnh chỉ số quân, thú và thời gian trận khi game đang chạy, đánh thử trước khi áp dụng và quay lại bản cũ được. Đặt thời gian bảo vệ người mới và ngày mở từng vành của vùng giữa cho máy chủ này. Trang viết bằng Next.js trong `admin`, không đụng thẳng vào cơ sở dữ liệu mà gọi cổng quản trị (8090) của máy chủ game, vì thế giới đang chạy nằm trong bộ nhớ của máy chủ đó.
 
 ```sh
 npm run tao-quan-tri -- ten-quan-tri   # in mật khẩu và mã QR một lần; chạy lại là cấp mới

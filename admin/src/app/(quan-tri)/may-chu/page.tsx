@@ -1,0 +1,39 @@
+import type { Metadata } from "next";
+import type { ServerSettings } from "@game/shared";
+import { load } from "../../../lib/api.ts";
+import { when } from "../../../lib/format.ts";
+import { NewbieForm } from "./NewbieForm.tsx";
+import { RingForm } from "./RingForm.tsx";
+import { SETTING_NAME, said } from "./words.ts";
+
+export const metadata: Metadata = { title: "Máy chủ" };
+
+export default async function Page() {
+  const { data, error } = await load<ServerSettings>("/settings");
+  if (!data) return <><h1>Máy chủ</h1><p className="error" role="alert">{error}</p></>;
+  const { age, live, changes } = data;
+  return (
+    <>
+      <h1>Máy chủ</h1>
+      <p className="muted">Hôm nay là ngày thứ {Math.floor(age) + 1} của máy chủ này. Bấm lưu là có tác dụng ngay, không cần tắt game.</p>
+      {/* Có bản mới thì dựng lại từ đầu, để ô nhập luôn bắt đầu từ số đang dùng. */}
+      <NewbieForm key={`n${live.bao_ve_nguoi_moi.version}`} age={age} {...live.bao_ve_nguoi_moi} />
+      <RingForm key={`r${live.ngay_mo_vung.version}`} age={age} {...live.ngay_mo_vung} />
+
+      <h2>Các lần đổi gần nhất</h2>
+      {changes.length === 0 ? <p className="empty">Chưa ai đổi gì, máy chủ đang dùng số mặc định.</p> : (
+        <div className="scroll"><table>
+          <thead><tr><th>Lúc</th><th>Người đổi</th><th>Mục</th><th>Trước</th><th>Sau</th><th>Ghi chú</th></tr></thead>
+          <tbody>
+            {changes.map((c) => (
+              <tr key={`${c.key}.${c.version}`}>
+                <td className="time">{when(c.at)}</td><td>{c.admin}</td><td>{SETTING_NAME[c.key]}</td>
+                <td>{said(c.key, c.before)}</td><td>{said(c.key, c.after)}</td><td>{c.note}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table></div>
+      )}
+    </>
+  );
+}
