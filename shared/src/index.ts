@@ -14,6 +14,7 @@ export * from "./alliance.ts";
 export * from "./war.ts";
 export * from "./nature.ts";
 export * from "./spiral.ts";
+export * from "./boss.ts";
 export * from "./squad.ts";
 export * from "./trade.ts";
 export * from "./rank.ts";

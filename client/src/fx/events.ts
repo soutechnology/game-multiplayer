@@ -81,6 +81,7 @@ export class GameEvents {
       if (!this.once(r.id) || now - r.at > FRESH_MS) continue;
       if (r.kind === "gather") events.push({ kind: "received", bag: { [r.resource]: r.amount }, minutes: 0 });
       else if (r.kind === "battle" && r.won) events.push({ kind: "received", bag: r.reward, minutes: r.minutes });
+      else if (r.kind === "boss" && r.reward) events.push({ kind: "received", bag: r.reward.bag, minutes: r.reward.minutes });
       else if (r.kind === "gift") events.push({ kind: "received", bag: r.bag, minutes: r.minutes });
     }
     return events;

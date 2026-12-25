@@ -101,6 +101,10 @@ export class Alliances {
   flagNear(x: number, y: number, within: number): boolean {
     return [...this.flags.values(), ...this.ruins].some((f) => Math.hypot(f.x - x, f.y - y) < within);
   }
+  /** Trong vòng này có cờ đang giữ đất của một liên minh thuộc phe đó. */
+  factionFlagNear(faction: Faction, x: number, y: number, within: number): boolean {
+    return [...this.live].some(([id, flags]) => this.all.get(id)?.faction === faction && flags.some((f) => Math.hypot(f.x - x, f.y - y) <= within));
+  }
   burning(): string[] { return [...this.flags.values()].filter((f) => f.burn).map((f) => f.id); }
   private flagsOf(allyId: string): Flag[] { return [...this.flags.values()].filter((f) => f.ally === allyId); }
 

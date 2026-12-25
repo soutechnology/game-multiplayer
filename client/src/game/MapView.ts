@@ -1,6 +1,6 @@
 import { AnimatedSprite, Application, Assets, Container, Graphics, RenderLayer, Sprite, Text, UniformGroup, type Spritesheet, Texture } from "pixi.js";
 import { Viewport } from "pixi-viewport";
-import { ALLY_COLORS, BEAST, CHUNK, FLAG, FOG_CELL, GENERAL, RING, RINGS, SIEGE, countTroops, facePoint, ringAt, wallLeft, parseTroop, type BattleView, type Building, type FlagView, type OtherEntity, type OwnUnit, type Site, type Troops } from "@game/shared";
+import { ALLY_COLORS, BEAST, CHUNK, FLAG, FOG_CELL, GENERAL, RING, RINGS, SIEGE, countTroops, facePoint, marchAt, ringAt, wallLeft, parseTroop, type BattleView, type BossView, type Building, type FlagView, type OtherEntity, type OwnUnit, type Site, type Troops } from "@game/shared";
 import { audio } from "../fx/audio.ts";
 import { reducedMotion } from "../fx/motion.ts";
 import { Particles } from "../fx/particles.ts";
@@ -9,6 +9,7 @@ import { BattleCues } from "../fx/events.ts";
 import type { GameClient } from "../net.ts";
 import { Actor, FACTION_COLOR, FRAME_DIRECTIONS, loadModel, type ActorLook } from "./actor.ts";
 import { battleAt } from "./battleClock.ts";
+import { BOSS_HEIGHT, BossSprite, bossLook } from "./bossSprite.ts";
 import { CampScene, type CampLook } from "./campScene.ts";
 import { createDecor, destroyAll, noDecor, swayDecor, type Decor } from "./decor.ts";
 import { LightLayers, Livery, Torch, type NightArt, type Spots } from "./lights.ts";
@@ -27,6 +28,8 @@ const SITE_LABEL_ZOOM = 0.62;
 const SITE_ZOOM = 0.22;
 /** Hai bên đứng cách tâm chừng này khi đánh. */
 const FIGHT_GAP = 46;
+/** Trùm to nên phải dọn cây rộng hơn trại. Quân đứng trong khoảng này là đang vây trùm. */
+const BOSS_CLEARING = 8;
 
 /** Đàn cá quẫy: số khung và tốc độ. */
 const FISH = { frames: 12, fps: 9 };
@@ -50,6 +53,8 @@ export interface MapEvents {
   onFlag(flagId: string): void;
   /** Trại hoặc đạo quân của người khác. */
   onOther(id: string): void;
+  /** spot: chỗ nào trong hai chỗ của Song Tướng Bùn, trùm khác luôn là 0. */
+  onBoss(id: string, spot: number): void;
   onCamp(): void;
   onMove(): void;
 }
@@ -129,6 +134,7 @@ export class MapView {
   private readonly camps = new Map<string, CampView>();
   /** Khoảng đất trống quanh từng trại. Giữ cả trại đã khuất tầm nhìn, để cây không mọc rồi biến mất liên tục. */
   private readonly campSpots = new Map<string, { x: number; y: number; clear: number }>();
+  private readonly bosses = new Map<string, BossSprite>();
   private readonly bands = new Map<string, Container>();
   private readonly bandPlay = new Map<string, (seconds: number, vx: number, vy: number) => void>();
   private readonly sites = new Map<string, SiteView>();
@@ -310,6 +316,10 @@ export class MapView {
     if (this.viewport.scale.x >= SITE_ZOOM) {
       for (const site of this.client.sites.values()) offer(site.x + 0.5, site.y + 0.5, 16, Math.max(44, reach), () => this.events.onSite(site.id));
     }
+    for (const boss of this.client.getSnapshot().bosses.list) {
+      const size = this.bossBoost;
+      for (const [i, [x, y]] of bossSpots(boss, this.client.now()).entries()) offer(x, y, (BOSS_HEIGHT / 2) * size, Math.max(105 * size, reach), () => this.events.onBoss(boss.id, i));
+    }
     offer(player!.camp.x + 0.5, player!.camp.y + 0.5, 30, 70, () => this.events.onCamp());
     if (nearest) (nearest as { open: () => void }).open();
     else if (this.viewport.scale.x < REGION_ZOOM && this.client.getSnapshot().spiral.on) this.events.onRegion(Math.floor(wx / TILE_W), Math.floor(wy / TILE_H));
@@ -360,6 +370,7 @@ export class MapView {
     this.regions?.update(this.client.getSnapshot().spiral, scale, this.viewport.getVisibleBounds(), this.client.getSnapshot().player!.camp);
     this.updateLand(scale, seconds);
     this.updateSites(scale, seconds);
+    this.updateBosses(seconds);
     this.updateActors(seconds, scale);
     this.drawWalls(scale);
     this.effects?.update();
@@ -657,6 +668,52 @@ export class MapView {
     this.markDirty([[Math.floor(x / FOG_CELL), Math.floor(y / FOG_CELL)]]);
   }
 
+  /** Trùm là việc cả phe cùng tìm tới, nên thu nhỏ bản đồ vẫn phải thấy rõ. */
+  private get bossBoost(): number { return Math.max(1, 0.55 / this.viewport.scale.x); }
+
+  private updateBosses(seconds: number): void {
+    const now = this.client.now();
+    const present = new Set<string>();
+    for (const boss of this.client.getSnapshot().bosses.list) {
+      bossSpots(boss, now).forEach(([x, y], i) => {
+        const id = `boss:${boss.id}:${i}`;
+        present.add(id);
+        let view = this.bosses.get(id);
+        if (!view) {
+          view = new BossSprite(boss.boss, i);
+          this.bosses.set(id, view);
+          this.objectLayer.addChild(view.root);
+          this.captions.attach(view.caption);
+        }
+        // Dọn cây ở chỗ sắp đậu, không dọn dọc đường đang bay.
+        const [cx, cy] = boss.spots[i]!;
+        this.clearAround(id, cx, cy, BOSS_CLEARING);
+        const landed = view.update(x, y, bossLook(boss, i, now), seconds, this.bossBoost);
+        if (!landed || !this.active || reducedMotion()) return;
+        for (let k = 0; k < 8; k++) this.motes?.emit("bui", view.root.x + (Math.random() - 0.5) * 170, view.root.y + 24 + Math.random() * 20, 90, seconds, 0xb39a78);
+        this.effects?.play("no", view.root.x, view.root.y + 30, { size: 170 * this.bossBoost });
+      });
+    }
+    for (const [id, { root }] of this.bosses) {
+      if (present.has(id)) continue;
+      root.destroy({ children: true });
+      this.bosses.delete(id);
+      const spot = this.campSpots.get(id);
+      this.campSpots.delete(id);
+      if (spot) this.markDirty([[Math.floor(spot.x / FOG_CELL), Math.floor(spot.y / FOG_CELL)]]);
+    }
+  }
+
+  /** Chỗ của trùm mà một đạo đứng ở đây đang đánh, null khi không có. */
+  private bossNear(x: number, y: number, now: number): readonly [number, number] | null {
+    for (const boss of this.client.getSnapshot().bosses.list) {
+      if (now < boss.openAt || boss.lootUntil !== null || boss.move || boss.tide?.phase === "dung") continue;
+      const spot = boss.spots.find(([bx, by], i) => (boss.spots.length === 1 || boss.hp[i]! > 0) && Math.hypot(bx - x, by - y) < BOSS_CLEARING);
+      if (spot) return spot;
+    }
+    return null;
+  }
+
   private updateActors(seconds: number, scale: number): void {
     const { units, player } = this.client.getSnapshot();
     const now = this.client.now();
@@ -697,7 +754,9 @@ export class MapView {
         this.battleEffects(battle, task.since, now, strike, at.x, at.y, boost);
         continue;
       }
-      actor.place(at.x, at.y, at.vx, at.vy, seconds);
+      const boss = task?.kind === "boss" && !unit.march ? this.bossNear(at.x, at.y, now) : null;
+      if (boss) strikeBoss(actor, at, boss, seconds);
+      else actor.place(at.x, at.y, at.vx, at.vy, seconds);
       if (army) {
         const fit = countTroops(army.troops);
         actor.setStrength(fit / (fit + countTroops(army.wounded)));
@@ -733,7 +792,9 @@ export class MapView {
         battles.add(key);
         continue;
       }
-      actor.place(at.x, at.y, other.vx, other.vy, seconds);
+      const boss = other.kind === "army" && other.vx === 0 && other.vy === 0 ? this.bossNear(at.x, at.y, now) : null;
+      if (boss) strikeBoss(actor, at, boss, seconds);
+      else actor.place(at.x, at.y, other.vx, other.vy, seconds);
       actor.caption = other.kind === "convoy" ? `Hàng của ${other.name}` : other.cart ? `${other.cart.aid === "luong" ? "Lương" : "Thuốc"} của ${other.name}` : titled(other.tag, other.name);
     }
     this.cues.keep(battles);
@@ -892,6 +953,18 @@ export class MapView {
       this.pathLayer.ellipse(ex * TILE_W, ey * TILE_H, width * 3, width * 1.9).fill({ color: 0xffffff, alpha: 0.9 });
     }
   }
+}
+
+/** Trùm đang ở đâu lúc này, kể cả khi đang bay hoặc bò. */
+function bossSpots({ spots, move }: BossView, now: number): (readonly [number, number])[] {
+  if (!move || now >= move.arriveAt) return spots;
+  const { x, y } = marchAt(move, now);
+  return [[x, y]];
+}
+
+/** Đạo quân quay về phía trùm và đánh. Quân không chết trong trận này, nên đội hình luôn đủ. */
+function strikeBoss(actor: Actor, at: { x: number; y: number }, [bx]: readonly [number, number], seconds: number): void {
+  actor.fight(at.x, at.y, at.x > bx ? 0.01 : -0.01, seconds, { count: 1, start: 1, lost: 0, sinceStrike: Infinity, strike: 0 });
 }
 
 /** Bãi ghi cấp, mỏ lớn ghi thêm số đội đang lấy. */
