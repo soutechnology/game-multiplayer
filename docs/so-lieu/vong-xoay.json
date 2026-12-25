@@ -1,0 +1,20 @@
+{
+  "luong_dau": 75, "khoe_dau": 90,
+  "luong_hoi": 3, "khoe_hoi": 4, "khai_thac_qua_tay": 4,
+  "doi_sinh_benh": 2, "lay": 3,
+  "phong_giam": 0.6,
+  "cap": { "1": 0.6, "2": 1, "3": 1.5 },
+  "thien_tai": { "giong_set": [40, 25], "lu_tuyet_tan": [60, 50], "ret_muon": [40, 85], "sat_lo": [40, 25], "mua_dam": [50, 95] },
+  "giup_toi_da": 4, "chua_toi_da": 5,
+  "doan_moi_ngay": 2, "bot_mieng_an": 2, "doan_an": 1, "doan_mang_benh": 1, "phan_thanh_cuop": 0.4,
+  "tu_hoi_sau": 3, "san_vung_nha": 30, "ngay_che_cho": 14,
+  "lich_vung_nha": {
+    "Lâm Ước": [[2, "giong_set", 1], [4, "ret_muon", 1], [6, "giong_set", 2], [8, "mua_dam", 2], [10, "giong_set", 1]],
+    "Thạch Trấn": [[2, "ret_muon", 1], [4, "giong_set", 1], [5, "mua_dam", 2], [7, "giong_set", 2], [9, "giong_set", 1]],
+    "Hải Đăng": [[3, "giong_set", 1], [5, "ret_muon", 1], [7, "mua_dam", 2], [9, "giong_set", 2], [10, "giong_set", 1]],
+    "Kỵ Nguyên": [[3, "ret_muon", 1], [4, "giong_set", 1], [6, "mua_dam", 2], [8, "giong_set", 2], [10, "giong_set", 1]],
+    "Sa Lữ": [[2, "giong_set", 1], [5, "ret_muon", 1], [6, "giong_set", 1], [8, "giong_set", 2], [9, "mua_dam", 2]]
+  },
+  "lich_bien_vien": [[3, "lu_tuyet_tan", 1], [5, "lu_tuyet_tan", 2], [7, "sat_lo", 2], [10, "giong_set", 3]],
+  "lich_day_can": [[5, "lu_tuyet_tan", 2], [7, "sat_lo", 2], [8, "mua_dam", 2], [9, "lu_tuyet_tan", 3], [10, "giong_set", 3]]
+}

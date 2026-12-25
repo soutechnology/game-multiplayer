@@ -59,10 +59,16 @@ Phần đầu là điều chủ dự án đã chốt. Tài liệu nào nói khá
 - Mỗi thế giới bắt đầu với 4.000 chỗ, mỗi lần mở đất thêm 1.000, tối đa 8.000. Chơi thử thì dùng bản đồ nhỏ 500 người.
 - Tướng và mảnh tướng được giữ sang mùa sau.
 - Mỗi người một nhân vật trên mỗi máy chủ, tự do chỉnh ngoại hình.
-- Viện trợ: mỗi ngày nhận tối đa 1 chuyến, hao 5%, nhà cấp 10 mới gửi được. Cả ba số chỉnh được trong trang quản trị.
+- Viện trợ: mỗi ngày nhận tối đa 1 chuyến, hao 5%, nhà cấp 10 mới gửi được, theo cách mới là Bậc Trại 18. Cả ba số chỉnh được trong trang quản trị.
 - Mùa Thu là mùa gom hạt và trữ đồ cho mùa Đông: ẩm, mưa lũ, kho dễ mốc, phải hun khói và lợp mái. Chi tiết ở [Các mùa sau](cac-mua-sau.md#mùa-3-mùa-thu).
 - **Bỏ** kiểu lên cấp giống ROK, tức nâng một nhà chính từ cấp 1 tới 25. Thay bằng **“Làm gì giỏi nấy”**: năm nghề và Bậc Trại, xem [Phát triển trại](phat-trien-trai.md).
 
+- **Vòng xoáy:** thiên tai kéo theo đói, dịch và loạn. **Không có vai theo mùa**, ai cũng làm được mọi việc. Xem [Vòng xoáy](vong-xoay.md).
+- Năm phe bị thiên tai khác tuần, tổng cả mùa vẫn bằng nhau.
+- Thao tác phải đơn giản, đừng phức tạp quá.
+
 ## Còn chờ chốt
 
-Hiện không có câu nào đang chờ. Các con số còn ghi **[Đoán]** sẽ chỉnh sau khi chơi thử.
+- Cách tính thắng mùa, phiếu cuối mùa và sự kiện theo tình hình. Xem [Rà lối chơi](ra-loi-choi.md#còn-chờ-chốt).
+
+Các con số còn ghi **[Đoán]** sẽ chỉnh sau khi chơi thử.

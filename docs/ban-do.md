@@ -4,7 +4,7 @@
 
 Ký hiệu: ✅ đã có trong game · 🟡 có một phần · 📝 mới là kế hoạch · ❓ chưa quyết. **[Đoán]** là con số ước đoán, chưa qua chơi thử. Bảng đầy đủ ở [Trạng thái](trang-thai.md).
 
-**Trong game hiện nay:** lục địa bán kính 680 ô, mây xám, trinh sát, tài nguyên và bầy thú ở vùng nhà, ranh giới an toàn 470 ô. Các vành trong đi lại được nhưng còn trống: chưa có cửa ải và Tháp Triều. Biển Sâu, các con lạch và Bến Thuyền đã có.
+**Trong game hiện nay:** lục địa bán kính 680 ô, mây xám, trinh sát, tài nguyên và bầy thú ở vùng nhà, ranh giới an toàn 470 ô. Các vành trong có mỏ lớn, Ngọc Triều, đánh nhau và vây trại. Chưa có cửa ải và Tháp Triều. Biển Sâu, các con lạch và Bến Thuyền đã có.
 
 ## Bản đồ và thứ tự mở vùng
 
@@ -45,7 +45,7 @@ Mỗi vùng đáy cạn nằm giữa hai phe, nên phe nào cũng có hai láng 
 
 ### Vùng an toàn và vùng PvP
 
-> 🟡 Đã có ranh giới 470 ô: ngoài không đánh được, trong đánh được đạo quân và cột cờ. Chưa có mỏ lớn, chưa đánh được trại.
+> 🟡 Đã có ranh giới 470 ô: ngoài không đánh được, trong đánh được đạo quân và cột cờ. Mỏ lớn và vây trại cũng đã có.
 
 Bản đồ có một ranh giới duy nhất là đường tròn bán kính 470 ô. Bên ngoài là vùng rìa an toàn, bên trong là vùng PvP có mỏ lớn và tài nguyên quý. Ranh giới này không đổi suốt mùa, kể cả khi mở thêm đất.
 
@@ -67,7 +67,7 @@ Bản đồ có một ranh giới duy nhất là đường tròn bán kính 470 
 
 #### Mỏ cạn rồi mọc lại ở chỗ khác
 
-> 🟡 Mỏ thường đã có trong game từ bản 0.10.0. Mỏ lớn thì chưa.
+> 🟡 Mỏ thường đã có trong game từ bản 0.10.0. Mỏ lớn cũng đã có.
 
 Mỏ bị lấy hết thì biến mất, rồi một mỏ cùng loại mọc ở chỗ ngẫu nhiên khác trong cùng vùng. Vì vậy người chơi luôn có lý do đi dò tiếp. Các số này là **[Đoán]**, theo tài liệu Cày cuốc.
 

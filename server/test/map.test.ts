@@ -1,7 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { Tile } from "@game/shared";
 import { clearLine, findPath } from "../src/pathfind.ts";
 import { Terrain } from "../src/terrain.ts";
+
+vi.unmock("../src/terrain.ts");
 
 const parse = (rows: string[]) => (x: number, y: number) => rows[y]?.[x] === ".";
 

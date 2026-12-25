@@ -10,6 +10,8 @@ Ký hiệu: ✅ đã có trong game · 🟡 có một phần · 📝 mới là k
 
 Mùa Thu đã có thiết kế chi tiết bên dưới. **❓ Chưa quyết:** từ mùa 5 trở đi chỉ là hướng.
 
+Mỗi mùa còn đổi khâu nguy nhất của [Vòng xoáy](vong-xoay.md#mỗi-mùa-mạnh-một-khâu).
+
 ## Hướng các mùa sau
 
 Game mô phỏng lại quá trình phát triển của con người, mỗi thời đại kéo dài đủ bốn mùa chơi. Sang mùa mới thì đổi thế mạnh vùng, thiên tai, sự kiện, loại nhà và lối chơi. Bản đồ vẫn hư cấu.

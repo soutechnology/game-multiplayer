@@ -74,9 +74,22 @@ Cùng chỗ đó có ô đặt ngày bắt đầu học được quân vùng, m�
 
 | Ô cấu hình | Mặc định | Ý nghĩa |
 | --- | --- | --- |
-| Mỗi ngày nhận tối đa | 1 chuyến | Tính theo cấp nhà của người nhận, từ mọi người gửi cộng lại. Để 0 là tắt viện trợ |
+| Mỗi ngày nhận tối đa | 1 chuyến | Tính theo Bậc Trại của người nhận, từ mọi người gửi cộng lại. Để 0 là tắt viện trợ |
 | Hao dọc đường | 5% | Phần mất đi khi hàng tới nơi |
-| Nhà cấp mấy mới được gửi | Cấp 10 | Chặn lập nick phụ để nuôi nick chính |
+| Bậc Trại mấy mới được gửi | Bậc Trại 18 | Chặn lập nick phụ để nuôi nick chính |
+
+### Nghề và Bậc Trại
+
+> ✅ Đã có trong game, ở mục Máy chủ.
+
+| Ô cấu hình | Mặc định | Ý nghĩa |
+| --- | --- | --- |
+| Điểm tính đủ mỗi nghề mỗi ngày | 100 | Chừng ấy điểm nữa tính một nửa, sau đó không tính |
+| Điểm để lên Bậc Trại | 100% | 50% là lên nhanh gấp đôi |
+| Tài nguyên để lên Bậc Trại | 100% | Nhân vào giá của mọi bậc |
+| Điểm của từng việc | Theo [Phát triển trại](phat-trien-trai.md#năm-nghề) | 12 việc, chỉnh riêng từng việc |
+
+Đổi số không làm mất cấp nghề hay điểm ai đang có.
 
 ### Thiên tai
 

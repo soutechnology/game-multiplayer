@@ -22,10 +22,10 @@ Các ngưỡng “đạt khi” là mục tiêu đề xuất, chưa đo.
 1. **Sửa chỗ game khác thiết kế:** trần hàng bị cướp, luật lính chết. Danh sách ở [Trạng thái](trang-thai.md#chỗ-game-đang-khác-thiết-kế).
 2. **Bảng đua top lực chiến và đào kho báu:** người chơi có thêm mục tiêu mỗi ngày.
 3. **Lịch mùa và mở vùng theo ngày,** rồi mỏ lớn và Ngọc Triều ở vùng giữa.
-4. **Thiên tai, bệnh, đàn thú:** phần làm game khác với các game cùng loại nhất.
+4. **[Vòng xoáy](vong-xoay.md) thiên tai, đói, dịch, loạn:** phần làm game khác với các game cùng loại nhất. Làm kèm hai nhiệm vụ gây kẹt và giảm thao tác ở [Rà lối chơi](ra-loi-choi.md).
 5. **Tướng, quân vùng, trùm và sự kiện.**
 6. **Bảo vệ người mới, rồi mới tới vây và hủy thành.** Có đánh trại thì phải có bảo vệ trước.
 7. **Thuyền, hiệp định, đất mới.**
 8. **Ứng dụng điện thoại, thử tải, giấy phép,** trước khi mở cho đông người. Xem [Pháp lý](phap-ly-rui-ro.md).
 
-Trước khi mùa 1 chạy thật thì cần đổi xong [cách phát triển trại](phat-trien-trai.md), vì sửa sau khi đã có người chơi sẽ khó hơn nhiều.
+Trước khi mùa 1 chạy thật thì cần chơi thử nhịp lên [Bậc Trại](phat-trien-trai.md), vì sửa sau khi đã có người chơi sẽ khó hơn nhiều.
