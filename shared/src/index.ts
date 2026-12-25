@@ -7,4 +7,5 @@ export * from "./battle.ts";
 export * from "./quests.ts";
 export * from "./protocol.ts";
 export * from "./alliance.ts";
+export * from "./war.ts";
 export * from "./admin.ts";

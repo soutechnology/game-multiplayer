@@ -4,6 +4,7 @@ import {
   type Bag, type Barracks, type Branch, type Building, type Origin, type Resource, type Tier,
 } from "./balance.ts";
 import type { Faction } from "./constants.ts";
+import { SIEGE, peacefulWar, type WarState } from "./war.ts";
 
 const HOUR = 3_600_000;
 
@@ -67,6 +68,9 @@ export interface CampState {
   claimed: string[];
   /** Số lượt thu thập trong ngày, để tính luật Đủ Sức. */
   gather: { day: number; count: number };
+  /** Ngọc Triều, tài nguyên quý chỉ có ở vùng giữa. */
+  gems: number;
+  war: WarState;
 }
 
 export function newCamp(now: number): CampState {
@@ -77,7 +81,7 @@ export function newCamp(now: number): CampState {
     buildings: Object.fromEntries(BUILDINGS.map((b) => [b, { level: b === "nha_chinh" ? 1 : 0, x: BUILDING[b].at[0], y: BUILDING[b].at[1] }])) as CampState["buildings"],
     troops, wounded: {}, jobs: [], tier: 1, economy: 0,
     stats: { trained: 0, trainedTier2: 0, healed: 0, wins: 0, bestBeast: 0, trips: 0, scouted: 0, armiesOut: 0, web: 0, mobile: 0 },
-    claimed: [], gather: { day: 0, count: 0 },
+    claimed: [], gather: { day: 0, count: 0 }, gems: 0, war: peacefulWar(),
   };
 }
 
@@ -103,7 +107,7 @@ export function ratesPerHour(camp: CampState, at = camp.at): { income: Bag; eate
   if (absent < PEOPLE.producerStoresHours * HOUR) {
     for (const [building, resource] of Object.entries(PRODUCER) as [Building, Resource][]) {
       const { level } = camp.buildings[building];
-      if (level > 0) income[resource] += levelRow(level).output / POINTS[resource];
+      if (level > 0) income[resource] += (levelRow(level).output / POINTS[resource]) * (camp.war.occupied ? 0.5 : 1);
     }
   }
   const soldiersEat = soldiersHome(camp) * PEOPLE.soldierEatsPerDay * (absent >= PEOPLE.awayHours * HOUR ? PEOPLE.awayEats : 1);
@@ -185,12 +189,16 @@ export const isStanding = (camp: CampState, building: Building) =>
 
 /** Giá nâng một nhà từ cấp đang có lên cấp kế. Từ cấp 0 là dựng mới. */
 export function upgradePrice(camp: CampState, building: Building, origin: Origin): Price {
-  if (camp.buildings[building].level === 0) return { cost: { ...NEW_BUILDING.cost }, seconds: NEW_BUILDING.seconds };
-  const { food, stone, seconds } = levelRow(camp.buildings[building].level + 1);
-  const { cost } = BUILDING[building];
+  const next = camp.buildings[building].level + 1;
+  if (next === 1) return { cost: { ...NEW_BUILDING.cost }, seconds: NEW_BUILDING.seconds };
+  const { food, stone, seconds } = levelRow(next);
+  // Cấp từng đạt trước khi trại bị hủy thì xây lại rẻ và nhanh hơn.
+  const again = next <= (camp.war.best[building] ?? 0);
+  const cost = BUILDING[building].cost * (again ? SIEGE.rebuildCost : 1);
+  const time = BUILDING[building].cost * (again ? SIEGE.rebuildTime : 1);
   return {
     cost: { luong: Math.round(food * cost), go: Math.round(food * cost), da: Math.round(stone * cost) },
-    seconds: Math.max(5, Math.round(seconds * cost * (1 - (ORIGIN[origin].build ?? 0)))),
+    seconds: Math.max(5, Math.round(seconds * time * (1 - (ORIGIN[origin].build ?? 0)))),
   };
 }
 
@@ -199,6 +207,8 @@ export function upgradeNeeds(camp: CampState, building: Building): Need[] {
   const next = camp.buildings[building].level + 1;
   const needs: Need[] = [];
   if (next === 1) {
+    // Loại nhà nào từng có trước khi mất trại thì dựng lại được ngay.
+    if (camp.war.best[building]) return [];
     const { opens, after } = BUILDING[building];
     if (after) needs.push({ building: after, level: 1 });
     needs.push({ building: "nha_chinh", level: opens });
@@ -299,9 +309,9 @@ export const canFinishFree = (camp: CampState, job: Job, now: number): boolean =
 
 // ------------------------------------------------------------------ Thu thập, phần thưởng, lực chiến
 
-/** Hệ số cộng khi thu thập một loại tài nguyên trên đất của phe `land`. */
-export function gatherBonus(camp: CampState, origin: Origin, land: Faction, resource: Resource): number {
-  const { strong, weak } = HOME_LAND[land];
+/** Hệ số cộng khi thu thập một loại tài nguyên trên đất của phe `land`, null là vùng giữa không thuộc phe nào. */
+export function gatherBonus(camp: CampState, origin: Origin, land: Faction | null, resource: Resource): number {
+  const { strong, weak } = land ? HOME_LAND[land] : { strong: null, weak: null };
   const region = resource === strong ? LAND_BONUS.strong : resource === weak ? LAND_BONUS.weak : 0;
   return 1 + region + (ORIGIN[origin].gather?.[resource] ?? 0) + camp.economy * ECONOMY.gather;
 }
