@@ -4,7 +4,7 @@
 
 Ký hiệu: ✅ đã có trong game · 🟡 có một phần · 📝 mới là kế hoạch · ❓ chưa quyết. **[Đoán]** là con số ước đoán, chưa qua chơi thử. Bảng đầy đủ ở [Trạng thái](trang-thai.md).
 
-**Trong game hiện nay:** bốn tài nguyên, thu thập, 14 loại nhà tới cấp 25, luyện lính, nghiên cứu, dân số và lương thực, phút rút ngắn, sức bền. Ngọc Triều lấy được từ mỏ lớn. Đào kho, Ấp, tướng, nhiệm vụ ngày và tuần, sự kiện chưa làm. Bảng đua mới có top lực chiến và top liên minh.
+**Trong game hiện nay:** bốn tài nguyên, thu thập, 14 loại nhà tới cấp 25, luyện lính, nghiên cứu, dân số và lương thực, phút rút ngắn, sức bền. Ngọc Triều lấy được từ mỏ lớn. Đào kho, Ấp, tướng, nhiệm vụ ngày và tuần, sự kiện chưa làm. Bảng đua đã có top lực chiến, top liên minh, top tăng trưởng tuần và top thợ săn; top khai quật và top cống hiến chưa làm.
 
 ## Tóm tắt
 
@@ -713,6 +713,8 @@ Một bảng tổng lực chiến luôn thuộc về người chơi nhiều nh�
 | Top khai quật | Số lần dò ít nhất trên 20 kho gần nhất | 22:00 Chủ nhật | Người chơi giỏi |
 | Top liên minh | Tổng lực chiến của 50 người cao nhất | 22:00 Chủ nhật | Liên minh đông và đều |
 | Top cống hiến | Lượt góp công trình phe và giúp đồng minh, có trần mỗi ngày | 22:00 Chủ nhật | Người chơi đều |
+
+**Trong game hiện nay:** hai bảng tuần chốt 22:00 Chủ nhật giờ Việt Nam và lưu 3 người đầu. Người đứng nhất bảng tăng trưởng mang danh hiệu “Người Vươn Lên”, nhất bảng thợ săn mang danh hiệu “Thợ Săn Của Tuần”, trong đúng một tuần kế tiếp.
 
 ### Phần thưởng đua top
 

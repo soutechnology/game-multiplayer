@@ -1,6 +1,6 @@
 import {
   ALLY_LINE, CHAT, CHUNK, DEFAULT_TUNING, FLAG, FOG_CELL, applyTuning, marchAt, settle,
-  type AllyLine, type AllyListing, type AllyNews, type AllyState, type AuthResult, type ChatGroup, type ChatLine, type CampState, type ClientMessage, type Command, type Faction, type FlagView, type Leader, type Origin, type OtherEntity, type OwnUnit, type PlayerInfo, type RankBoard, type Report, type ServerMessage, type Ring, type SiegeView, type Site, type TradeState, type TradeView, type Tuning,
+  type AllyLine, type AllyListing, type AllyNews, type AllyState, type AuthResult, type ChatGroup, type ChatLine, type CampState, type ClientMessage, type Command, type Faction, type FlagView, type Leader, type Origin, type OtherEntity, type OwnUnit, type PlayerInfo, type RankBoard, type Report, type ServerMessage, type Ring, type SiegeView, type TributeView, type Site, type TradeState, type TradeView, type Tuning,
 } from "@game/shared";
 
 /** App đóng gói đặt VITE_SERVER_URL; bản web dùng chính địa chỉ đang mở. */
@@ -67,6 +67,7 @@ export interface Snapshot {
   blocked: readonly { id: string; name: string }[];
   /** Các cuộc vây có mặt mình hoặc liên minh mình. */
   sieges: readonly SiegeView[];
+  tributes: readonly TributeView[];
   /** Giờ mở của từng vành đất ở vùng giữa. */
   rings: Record<Ring, number>;
   trade: TradeState;
@@ -95,7 +96,7 @@ export class GameClient {
 
   private snapshot: Snapshot = {
     status: "connecting", player: null, units: [], camp: null, reports: [], pace: 1, tuning: DEFAULT_TUNING, devices: 1,
-    ally: null, allies: null, flags: new Map(), news: [], chat: [], groups: [], blocked: [], sieges: [], rings: { bien_vien: 0, day_can: 0, ron_nuoc: 0 },
+    ally: null, allies: null, flags: new Map(), news: [], chat: [], groups: [], blocked: [], sieges: [], tributes: [], rings: { bien_vien: 0, day_can: 0, ron_nuoc: 0 },
     trade: { offers: [], pacts: [], incoming: [], used: 0, markUntil: null }, market: null, ranks: null,
   };
   private readonly listeners = new Set<() => void>();
@@ -169,7 +170,7 @@ export class GameClient {
 
   /** Xin các lời đề nghị đang treo ở chợ. */
   visitMarket = (): void => this.send({ t: "market" });
-  askRanks = (board: RankBoard, faction: Faction | null): void => this.send({ t: "ranks", board, faction });
+  askRanks = (board: RankBoard, faction: Faction | null, bracket: number | null): void => this.send({ t: "ranks", board, faction, bracket });
 
   inAllyLand(x: number, y: number): boolean {
     const { ally, flags } = this.snapshot;
@@ -252,7 +253,7 @@ export class GameClient {
         this.sites.clear();
         if (this.bestRoundTrip === Infinity) this.clockOffset = message.now - Date.now();
         applyTuning(message.tuning);
-        this.update({ flags: new Map(), sieges: [], rings: message.rings, chat: [], status: "online", player: message.player, units: message.units, camp: message.camp, reports: message.reports, pace: message.pace, tuning: message.tuning });
+        this.update({ flags: new Map(), sieges: [], tributes: [], rings: message.rings, chat: [], status: "online", player: message.player, units: message.units, camp: message.camp, reports: message.reports, pace: message.pace, tuning: message.tuning });
         if (this.view) this.send(this.view);
         for (const { message: waiting } of this.pending.values()) this.send(waiting);
         break;
@@ -300,7 +301,7 @@ export class GameClient {
         break;
       }
       case "sieges":
-        this.update({ sieges: message.sieges });
+        this.update({ sieges: message.sieges, tributes: message.tributes });
         break;
       case "alliances":
         this.update({ allies: message.list });

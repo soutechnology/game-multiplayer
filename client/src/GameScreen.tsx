@@ -3,7 +3,7 @@ import {
   BEAST, BEAST_LEVELS, BRANCH, BRANCHES, FACTION_NAME, HOME_LAND, PEOPLE, POINTS, RESOURCES, RESOURCE_NAME, STAMINA,
   NEW_BUILDING, campPower, canPay, countTroops, currentQuest, foodHoursLeft, freeBuilders, homeFaction, isPassable, isStanding, levelRow, mainLevel, nextDemob, questDone, questProgress, ratesPerHour, statsOf, tuning, upgradeNeeds, walkableFrom,
   RING, commandRow, facePoint, isWarLand, ringAt, safeUntil,
-  type AllyState, type BattleView, type Building, type CampState, type Channel, type FlagView, type OtherEntity, type OwnUnit, type PlayerInfo, type Quest, type Resource, type SiegeView, type Site,
+  type AllyState, type BattleView, type Building, type CampState, type Channel, type FlagView, type OtherEntity, type OwnUnit, type PlayerInfo, type Quest, type Resource, type SiegeView, type Site, type TributeView,
 } from "@game/shared";
 import { battleAt } from "./game/battleClock.ts";
 import { MapView } from "./game/MapView.ts";
@@ -46,7 +46,7 @@ function Connected({ client, token, onSignedOut }: { client: GameClient; token: 
 }
 
 function Playing({ client, player, onLeave }: { client: GameClient; player: PlayerInfo; onLeave: () => void }) {
-  const { status, units, devices, reports, pace, camp: saved, ally, allies, flags, news, chat, groups, blocked, sieges, trade, market, ranks } = useSyncExternalStore(client.subscribe, client.getSnapshot);
+  const { status, units, devices, reports, pace, camp: saved, ally, allies, flags, news, chat, groups, blocked, sieges, tributes, trade, market, ranks } = useSyncExternalStore(client.subscribe, client.getSnapshot);
   const now = useNow(client);
   // Tính lại mỗi giây và ngay khi máy chủ gửi trạng thái mới.
   const camp = useMemo(() => client.campNow()!, [client, saved, now]);
@@ -219,6 +219,9 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
           {shield > now && <li title="Chưa ai đánh được trại bạn. Tự đi đánh người khác thì mất."><Icon name="phong_thu" size={26} /><b>{duration((shield - now) / 1000)}</b><small>bảo vệ</small></li>}
         </ul>
         {besieged && <SiegeBanner siege={besieged} now={now} onShow={() => lookAtSiege(besieged)} />}
+        {ally && ally.rank !== "thanh_vien" && sieges.filter((s) => s.mine === "by" && s.plea).map((s) => (
+          <div key={s.id} className="alarm" role="status"><span>{s.owner.name} xin đầu hàng, đang chờ bạn trả lời.</span><button onClick={() => lookAtSiege(s)}>Trả lời</button></div>
+        ))}
         <AlarmBanner alarms={alarms} now={now} onShow={lookAt} onHide={(id) => setHidden([...hidden, id])} />
         {hoursLeft <= PEOPLE.warnHours[0] && (
           <div className={`food-warning ${hoursLeft <= PEOPLE.warnHours[1] ? "urgent" : ""}`} role="alert">
@@ -239,7 +242,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
         {notice && <div className="notice" role="alert">{notice}</div>}
         {view === "map" && target && (
           <TargetCard
-            target={target} site={site} flag={target.flagId ? flags.get(target.flagId) ?? null : null} client={client} camp={camp} units={units} ally={ally} player={player} now={now} run={run} pace={pace} sieges={sieges}
+            target={target} site={site} flag={target.flagId ? flags.get(target.flagId) ?? null : null} client={client} camp={camp} units={units} ally={ally} player={player} now={now} run={run} pace={pace} sieges={sieges} tributes={tributes}
             onClose={() => setTarget(null)}
             onTrade={(to) => { setPanel({ kind: "trade", to }); setTarget(null); }}
             onDispatch={(mission) => { setPanel({ kind: "dispatch", target, mission }); setTarget(null); }}
@@ -302,9 +305,9 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
           run={run} onShow={lookAt} onAlliance={() => setPanel({ kind: "alliance" })} onDone={setNotice} onClose={closePanel}
         />
       )}
-      {panel?.kind === "ranks" && <RankPanel ranks={ranks} onAsk={client.askRanks} onClose={closePanel} />}
+      {panel?.kind === "ranks" && <RankPanel ranks={ranks} now={now} onAsk={client.askRanks} onClose={closePanel} />}
       {panel?.kind === "trade" && (
-        <TradePanel trade={trade} market={market} camp={camp} player={player} now={now} pace={pace} to={panel.to} run={run} onVisit={client.visitMarket} onClose={closePanel} />
+        <TradePanel tributes={tributes} trade={trade} market={market} camp={camp} player={player} now={now} pace={pace} to={panel.to} run={run} onVisit={client.visitMarket} onClose={closePanel} />
       )}
       <SeasonNotice playerId={player.id} faction={player.faction} />
     </div>
@@ -325,9 +328,9 @@ function QuestChip({ camp, quest, onOpen, onGo, onClaim }: { camp: CampState; qu
   );
 }
 
-function TargetCard({ target, site, flag, client, camp, units, ally, player, now, run, pace, sieges, onClose, onTrade, onDispatch, onMarch }: {
+function TargetCard({ target, site, flag, client, camp, units, ally, player, now, run, pace, sieges, tributes, onClose, onTrade, onDispatch, onMarch }: {
   target: Target; site: Site | null; flag: FlagView | null; client: GameClient; camp: CampState; units: readonly OwnUnit[];
-  ally: AllyState | null; player: PlayerInfo; now: number; run: Run; pace: number; sieges: readonly SiegeView[];
+  ally: AllyState | null; player: PlayerInfo; now: number; run: Run; pace: number; sieges: readonly SiegeView[]; tributes: readonly TributeView[];
   onClose: () => void; onTrade: (to: string) => void; onDispatch: (mission: Mission) => void; onMarch: (unitId: string, goal?: Pick<Mission, "raid" | "siege">) => void;
 }) {
   const hidden = client.tile(target.x, target.y) === undefined;
@@ -356,7 +359,7 @@ function TargetCard({ target, site, flag, client, camp, units, ally, player, now
   const siege = sieges.find((s) => s.id === target.siegeId || `camp:${s.owner.id}` === target.otherId);
   const battle = siege && (
     <SiegePanel
-      siege={siege} ally={ally} now={now} run={run} armies={waiting.map((u) => ({ id: u.id, name: `Đạo ${armies.indexOf(u) + 1}` }))}
+      siege={siege} me={player.id} ally={ally} now={now} run={run} armies={waiting.map((u) => ({ id: u.id, name: `Đạo ${armies.indexOf(u) + 1}` }))}
       onSend={(face) => onDispatch({ title: `${holding(siege) ? "Giữ" : "Đánh"} trại của ${siege.owner.name}`, siege: { id: siege.id, face }, attacking: siege.mine === "by" })}
       onMove={(unitId, face) => onMarch(unitId, { siege: { id: siege.id, face } })}
     />
@@ -365,9 +368,9 @@ function TargetCard({ target, site, flag, client, camp, units, ally, player, now
     if (!siege) return null;
     return (
       <div className="target war">
-        <header><h2>{siege.mine === "owner" ? "Trại của bạn đang bị vây" : `Trại của ${siege.owner.name}`}</h2><button className="close" onClick={onClose} aria-label="Đóng">✕</button></header>
+        <header><h2>{siege.owner.id !== player.id ? `Trại của ${siege.owner.name}` : siege.stage === "occupied" ? "Trại của bạn đang bị chiếm" : "Trại của bạn đang bị vây"}</h2><button className="close" onClick={onClose} aria-label="Đóng">✕</button></header>
         {battle}
-        {siege.mine === "owner" && <LeaveButton siege={siege} now={now} pace={pace} run={run} />}
+        {siege.owner.id === player.id && <LeaveButton siege={siege} now={now} pace={pace} run={run} />}
       </div>
     );
   }
@@ -378,9 +381,9 @@ function TargetCard({ target, site, flag, client, camp, units, ally, player, now
     const name = other.tag ? `[${other.tag}] ${other.name}` : other.name;
     return (
       <div className={`target ${siege ? "war" : ""}`}>
-        <header><h2>{other.kind === "camp" ? "Trại" : "Quân"} của {name}</h2><button className="close" onClick={onClose} aria-label="Đóng">✕</button></header>
+        <header><h2>{other.kind === "camp" ? "Trại" : other.kind === "convoy" ? "Đoàn hàng" : "Quân"} của {name}</h2><button className="close" onClick={onClose} aria-label="Đóng">✕</button></header>
         <OtherInfo other={other} ally={ally} camp={camp} player={player} run={run} />
-        {battle ?? <DeclareCard other={other} ally={ally} camp={camp} player={player} now={now} pace={pace} run={run} />}
+        {battle ?? <DeclareCard tribute={tributes.find((t) => `camp:${t.payer.id}` === other.id || (t.payer.id === player.id && t.to.tag === other.tag)) ?? null} other={other} ally={ally} camp={camp} player={player} now={now} pace={pace} run={run} />}
         {other.kind === "camp" && <button onClick={() => onTrade(other.name)}>Đề nghị đổi hàng</button>}
         {other.marked && <p className="warn">Người này đang mang Dấu Bội Ước vì đã phá một hiệp định.</p>}
         {enemy && !still && <p className="warn">Đạo này đang đi. Chờ nó đứng lại thì mới đánh được.</p>}
