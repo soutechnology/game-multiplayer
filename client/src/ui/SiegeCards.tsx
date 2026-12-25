@@ -46,15 +46,11 @@ export function SiegePanel({ siege, ally, now, run, armies, onSend, onMove }: {
           const state = face.left <= 0 ? "Đã vỡ" : face.until ? `Đang bị phá, còn ${left(face.until, now)}` : `Rào còn ${Math.round(wall * 100)}%`;
           return (
             <li key={name} className={face.left <= 0 ? "broken" : face.until ? "hot" : ""}>
-              <div><strong>{name}</strong><small>{state}</small></div>
-              <Progress share={face.left <= 0 ? 0 : wall} />
-              <small>Phá: {num(face.attackers)} đạo · Giữ: {num(face.defenders)} đạo</small>
-              {face.left > 0 && broken < SIEGE.facesToBreak && (
-                <div className="row">
-                  <button className="primary" onClick={() => onSend(i)}>{keep ? "Đưa quân giữ" : "Đưa quân đánh"}</button>
-                  {armies.map((a) => <button key={a.id} onClick={() => onMove(a.id, i)}>Điều {a.name.toLowerCase()}</button>)}
-                </div>
-              )}
+              <div className="face">
+                <div><p><strong>{name}</strong> <small>{state}</small></p><Progress share={face.left <= 0 ? 0 : wall} /><small>Phá: {num(face.attackers)} đạo · Giữ: {num(face.defenders)} đạo</small></div>
+                {face.left > 0 && broken < SIEGE.facesToBreak && <button className="primary" onClick={() => onSend(i)}>{keep ? "Đưa quân giữ" : "Đưa quân đánh"}</button>}
+              </div>
+              {face.left > 0 && broken < SIEGE.facesToBreak && armies.length > 0 && <div className="row">{armies.map((a) => <button key={a.id} onClick={() => onMove(a.id, i)}>Điều {a.name.toLowerCase()}</button>)}</div>}
             </li>
           );
         })}
@@ -72,12 +68,12 @@ export function SiegePanel({ siege, ally, now, run, armies, onSend, onMove }: {
 }
 
 /** Riêng chủ trại, trong những giờ đầu sau khi bị tuyên chiến. */
-export function LeaveButton({ siege, now, run }: { siege: SiegeView; now: number; run: Run }) {
+export function LeaveButton({ siege, now, pace, run }: { siege: SiegeView; now: number; pace: number; run: Run }) {
   if (siege.stage !== "declared" || siege.leaveUntil <= now) return null;
   return (
     <>
       <Confirm text="Bỏ chỗ này, dời về vùng nhà" onYes={() => run({ t: "siegeLeave" })} />
-      <p className="muted">Còn {left(siege.leaveUntil, now)} để rút. Trại giữ nguyên mọi thứ, sau {SIEGE.exileHours / 24} ngày mới quay lại vùng giữa được.</p>
+      <p className="muted">Còn {left(siege.leaveUntil, now)} để rút. Trại giữ nguyên mọi thứ, sau {duration((SIEGE.exileHours * 3600) / pace)} mới quay lại vùng giữa được.</p>
     </>
   );
 }

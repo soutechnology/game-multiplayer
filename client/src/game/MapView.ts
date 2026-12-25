@@ -443,7 +443,7 @@ export class MapView {
         const [near, far] = [other.id, foeId].sort();
         const spot = this.client.others.get(near!) ?? this.client.others.get(far!) ?? other;
         actor.fight(spot.x, spot.y, (other.id === near ? -1 : 1) * FIGHT_GAP * boost, seconds, { count: counts[0], start: battle.start[0], lost: lost[0], sinceStrike, strike });
-        actor.caption = `${titled(other.tag, other.name)} ${counts[0]}`;
+        actor.caption = `${other.tag ? `[${other.tag}]` : other.name} ${counts[0]}`;
         continue;
       }
       actor.place(at.x, at.y, other.vx, other.vy, seconds);

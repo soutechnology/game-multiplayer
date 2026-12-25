@@ -210,7 +210,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
           {(camp.gems > 0 || camp.war.gemGot > 0) && <li title="Ngọc Triều, lấy ở mỏ lớn vùng giữa"><Icon name="diem_trieu" size={26} /><b>{num(camp.gems)}</b><small>ngọc</small></li>}
           {shield > now && <li title="Chưa ai đánh được trại bạn. Tự đi đánh người khác thì mất."><Icon name="phong_thu" size={26} /><b>{duration((shield - now) / 1000)}</b><small>bảo vệ</small></li>}
         </ul>
-        {besieged && <SiegeBanner siege={besieged} now={now} onShow={() => { showOnMap(besieged.x, besieged.y); setTarget({ x: besieged.x, y: besieged.y, siteId: null, siegeId: besieged.id }); }} />}
+        {besieged && <SiegeBanner siege={besieged} now={now} onShow={() => { showOnMap(besieged.x, besieged.y + 9); setTarget({ x: besieged.x, y: besieged.y, siteId: null, siegeId: besieged.id }); }} />}
         <AlarmBanner alarms={alarms} now={now} onShow={lookAt} onHide={(id) => setHidden([...hidden, id])} />
         {hoursLeft <= PEOPLE.warnHours[0] && (
           <div className={`food-warning ${hoursLeft <= PEOPLE.warnHours[1] ? "urgent" : ""}`} role="alert">
@@ -346,10 +346,10 @@ function TargetCard({ target, site, flag, client, camp, units, ally, player, now
   if (target.siegeId) {
     if (!siege) return null;
     return (
-      <div className="target">
+      <div className="target war">
         <header><h2>Trại của bạn đang bị vây</h2><button className="close" onClick={onClose} aria-label="Đóng">✕</button></header>
         {battle}
-        <LeaveButton siege={siege} now={now} run={run} />
+        <LeaveButton siege={siege} now={now} pace={pace} run={run} />
       </div>
     );
   }
@@ -359,7 +359,7 @@ function TargetCard({ target, site, flag, client, camp, units, ally, player, now
     const still = other.vx === 0 && other.vy === 0;
     const name = other.tag ? `[${other.tag}] ${other.name}` : other.name;
     return (
-      <div className="target">
+      <div className={`target ${siege ? "war" : ""}`}>
         <header><h2>{other.kind === "camp" ? "Trại" : "Quân"} của {name}</h2><button className="close" onClick={onClose} aria-label="Đóng">✕</button></header>
         <OtherInfo other={other} ally={ally} camp={camp} player={player} run={run} />
         {battle ?? <DeclareCard other={other} ally={ally} camp={camp} player={player} now={now} pace={pace} run={run} />}
