@@ -560,8 +560,9 @@ export class MapView {
       const { beast } = site;
       void loadModel(beast)?.then(({ body }) => {
         if (root.destroyed) return;
-        const shift = (site.x * 7 + site.y * 13) % 4;
-        const side = LAIR_SIDES[(site.x + site.y) % LAIR_SIDES.length]!;
+        // Toạ độ có thể âm, nên lấy trị tuyệt đối trước khi chia dư.
+        const shift = Math.abs(site.x * 7 + site.y * 13) % 4;
+        const side = LAIR_SIDES[Math.abs(site.x + site.y) % LAIR_SIDES.length]!;
         const guard = new Sprite();
         guard.position.set(0, 6);
         root.addChildAt(guard, root.getChildIndex(label));
