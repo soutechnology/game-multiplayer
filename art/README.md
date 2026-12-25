@@ -2,6 +2,8 @@
 
 Hình ảnh tự vẽ hoàn toàn bằng mã cho game chiến thuật nhiều người chơi, theo kịch bản mùa 1 "Triều Rút". Không dùng hình, font hay mẫu của game khác.
 
+Mọi đường dẫn dưới đây tính từ thư mục gốc của kho.
+
 ## Dùng trong game
 
 | Thư mục | Nội dung |
