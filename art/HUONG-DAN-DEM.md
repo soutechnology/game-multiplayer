@@ -41,6 +41,17 @@ Chỗ nhuộm màu phe tô bằng màu `'phe'`: máy xuất riêng `<tên>_mau.p
 | `goi_dem.py` | gói nhà, cảnh trại, cảnh bản đồ vào `assets` |
 | `xem_thu.py` | ghép hình nháp lên nền đất đêm để soi |
 
+## Mười một tướng
+`tuong_than.py` nặn thân, dáng, đồ mặc và cho cử động; `tuong_dau.py` nặn mặt, sọ thú, tóc, mũ; `tuong_bo.py` là từng tướng (mỗi tướng một hàm); `xuat_tuong_dem.py` chụp; `goi_tuong.py` gói.
+
+    THO=1.8 python xuat_tuong_dem.py quach_mai /tmp/n chan_dung 400 8        # nháp
+    python xuat_tuong_dem.py quach_mai /tmp/cd chan_dung 640 32              # chân dung thật
+    python xuat_tuong_dem.py quach_mai /tmp/tt toan_than 720 24              # cả người, có bóng đổ trên đất
+    python xuat_tuong_dem.py quach_mai /tmp/dong chan_dung 512 12 20         # 20 khung cử động, lặp liền
+    python goi_tuong.py /tmp/cd /tmp/tt /tmp/dong ../../assets
+
+Game đọc `assets/tuong` (đứng yên, 512), `assets/tuong_dong` (WebP cử động, 512) và `assets/tuong_toan_than` (720x953).
+
 ## Góc máy và cỡ hình
 - Trong cảnh: máy thẳng góc, cao 38 độ. Vật trên đất xoay -12 độ.
 - Quân: cỡ ô `o` và bề rộng `khung` khai trong từng lớp. Khoảng 60 điểm ảnh một đơn vị. 5 hướng `n dn d db b`, động tác `dung` 4 khung, `di` 8, `danh` 8, `guc` 6.
