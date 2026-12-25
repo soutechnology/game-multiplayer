@@ -11,7 +11,7 @@ type JsonOf<T> = ColumnType<T, string, string>;
 interface CampRow {
   player_id: string; at: Date; seen_at: Date;
   food: number; wood: number; stone: number; flint: number;
-  people: number; away: number; stamina: number; speedup_minutes: number; tier: Tier; economy: number;
+  people: number; away: number; hungry_hours: Generated<number>; stamina: number; speedup_minutes: number; tier: Tier; economy: number;
   buildings: JsonOf<CampState["buildings"]>; troops: JsonOf<CampState["troops"]>; wounded: JsonOf<CampState["wounded"]>;
   jobs: JsonOf<CampState["jobs"]>; stats: JsonOf<CampState["stats"]>; claimed: JsonOf<string[]>; gather: JsonOf<CampState["gather"]>;
   gems: number; war: JsonOf<Partial<CampState["war"]>>;
@@ -24,7 +24,7 @@ export interface Database {
   players: { id: string; faction: Faction; camp_x: number; camp_y: number; origin: Origin; leader: Leader; moved_at: Generated<Date | null> };
   units: { id: Generated<string>; player_id: string; kind: UnitKind; x: number; y: number; march: Json<March | null>; army: Json<StoredArmy | null> };
   camps: CampRow;
-  sites: { x: number; y: number; points: number; back_at: Date };
+  sites: { x: number; y: number; points: number; back_at: Date; at_x: number | null; at_y: number | null };
   reports: { id: string; player_id: string; created_at: Date; body: ColumnType<Report, string, string> };
   explored: { player_id: string; bx: number; by: number; bits: Buffer };
   alliances: {
@@ -75,7 +75,7 @@ export function campToRow(playerId: string, camp: CampState) {
   return {
     player_id: playerId, at: new Date(camp.at), seen_at: new Date(camp.seenAt),
     food: camp.resources.luong, wood: camp.resources.go, stone: camp.resources.da, flint: camp.resources.quang,
-    people: camp.people, away: camp.away, stamina: camp.stamina, speedup_minutes: camp.speedupMinutes, tier: camp.tier, economy: camp.economy,
+    people: camp.people, away: camp.away, hungry_hours: camp.hungryHours, stamina: camp.stamina, speedup_minutes: camp.speedupMinutes, tier: camp.tier, economy: camp.economy,
     buildings: JSON.stringify(camp.buildings), troops: JSON.stringify(camp.troops), wounded: JSON.stringify(camp.wounded),
     jobs: JSON.stringify(camp.jobs), stats: JSON.stringify(camp.stats), claimed: JSON.stringify(camp.claimed), gather: JSON.stringify(camp.gather),
     gems: camp.gems, war: JSON.stringify(camp.war),
@@ -86,7 +86,7 @@ export function rowToCamp(row: Selectable<CampRow>): CampState {
   return {
     at: row.at.getTime(), seenAt: row.seen_at.getTime(),
     resources: { luong: row.food, go: row.wood, da: row.stone, quang: row.flint },
-    people: row.people, away: row.away, stamina: row.stamina, speedupMinutes: row.speedup_minutes, tier: row.tier, economy: row.economy,
+    people: row.people, away: row.away, hungryHours: row.hungry_hours, stamina: row.stamina, speedupMinutes: row.speedup_minutes, tier: row.tier, economy: row.economy,
     buildings: row.buildings, troops: row.troops, wounded: row.wounded, jobs: row.jobs, stats: row.stats, claimed: row.claimed, gather: row.gather,
     gems: row.gems, war: { ...peacefulWar(), ...row.war },
   };

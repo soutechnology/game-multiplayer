@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  BUILDINGS, GEMS, LOOT, SETTINGS, SIEGE, breachSeconds, commandRow, dropShield, gatherBonus, levelRow, minePoints, newCamp, newbieDays, nextWindow, pointsOf, ratesPerHour, razeCamp, ringAt, safeStock, safeUntil, takeGems, takeLoot, upgradeNeeds, upgradePrice,
+  BUILDINGS, GEMS, LOOT, SETTINGS, SIEGE, breachSeconds, commandRow, dropShield, gatherBonus, levelRow, minePoints, newCamp, newbieDays, nextWindow, bagPoints, ratesPerHour, razeCamp, ringAt, safeStock, safeUntil, takeGems, takeLoot, upgradeNeeds, upgradePrice,
 } from "../src/index.ts";
 
 const HOUR = 3_600_000;
@@ -93,8 +93,8 @@ describe("vây trại", () => {
     camp.gems = 9;
     const [troops, kept, before] = [{ ...camp.troops }, safeStock(camp, "da"), structuredClone(camp)];
     const lost = razeCamp(camp, T0, 1);
-    expect(pointsOf(lost)).toBeLessThanOrEqual(levelRow(12).trip * LOOT.razeTrips);
-    expect(pointsOf(lost)).toBeGreaterThan(levelRow(12).trip * (LOOT.razeTrips - 0.1));
+    expect(bagPoints(lost)).toBeLessThanOrEqual(levelRow(12).trip * LOOT.razeTrips);
+    expect(bagPoints(lost)).toBeGreaterThan(levelRow(12).trip * (LOOT.razeTrips - 0.1));
     expect(camp.resources.da).toBeGreaterThanOrEqual(kept);
     expect(camp).toMatchObject({ troops, tier: 3, gems: 9 });
     expect(camp.buildings.nha_chinh.level).toBe(1);
@@ -112,8 +112,8 @@ describe("vây trại", () => {
   it("của cướp được có mức trần mỗi ngày", () => {
     const camp = bigCamp();
     const { trip } = levelRow(12);
-    expect(pointsOf(takeLoot(camp, { luong: trip * 5 }, T0, 1))).toBeCloseTo(trip, -1);
-    expect(pointsOf(takeLoot(camp, { luong: trip }, T0, 1))).toBeLessThanOrEqual(1);
-    expect(pointsOf(takeLoot(camp, { luong: trip }, T0 + DAY, 1))).toBeCloseTo(trip, -1);
+    expect(bagPoints(takeLoot(camp, { luong: trip * 5 }, T0, 1))).toBeCloseTo(trip, -1);
+    expect(bagPoints(takeLoot(camp, { luong: trip }, T0, 1))).toBeLessThanOrEqual(1);
+    expect(bagPoints(takeLoot(camp, { luong: trip }, T0 + DAY, 1))).toBeCloseTo(trip, -1);
   });
 });

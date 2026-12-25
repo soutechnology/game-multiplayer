@@ -163,10 +163,12 @@ export class World {
 
     const first = lands.find((l) => l.id === 0)!;
     const world = new World(db, terrain, new Sites(terrain, first.seed, first.outer_radius, pace), await Settings.load(db), first.opened_at.getTime(), pace);
-    for (const row of await db.selectFrom("sites").selectAll().execute()) {
+    const touched = (await db.selectFrom("sites").selectAll().execute()).flatMap((row) => {
       const site = world.sites.get(siteId(row.x, row.y));
-      if (site) world.sites.restore(site, row.points, row.back_at.getTime());
-    }
+      return site ? [{ row, site }] : [];
+    });
+    world.sites.move(touched.flatMap(({ row, site }) => (row.at_x === null || row.at_y === null ? [] : [{ site, x: row.at_x, y: row.at_y }])));
+    for (const { row, site } of touched) if (row.points < site.max) world.sites.deplete(site, row.points, row.back_at.getTime());
     world.sites.restoreMines((await db.selectFrom("mines").selectAll().execute()).map((row) => (
       { slot: row.slot, x: row.x, y: row.y, points: row.points, opensAt: row.opens_at.getTime(), touchedAt: row.touched_at?.getTime() ?? null }
     )));
@@ -471,7 +473,8 @@ export class World {
     const now = Date.now();
     const drafts = players.map((player): Draft => {
       const draft: Draft = { now, camp: structuredClone(player.state), units: new Map(), removed: new Set(), sites: [], reports: [], alarms: [] };
-      settle(draft.camp, now, this.isOnline(player), this.pace);
+      const gone = countTroops(settle(draft.camp, now, this.isOnline(player), this.pace));
+      if (gone) draft.reports.push({ id: randomUUID(), at: now, ...player.camp, kind: "note", text: `Hết thức ăn mà lính nhiều hơn dân, nên ${gone} lính đã về làm dân.` });
       return draft;
     });
     plan(drafts);
@@ -738,8 +741,8 @@ export class World {
     const site = this.sites.get(task.site);
     if (!site) return;
     const taken = Math.round(harvest.points * done);
-    const overpicked = task.resource === "luong" && site.points - taken < site.max * (1 - SITES.overpickShare);
-    draft.sites.push({ site, taken, backAt: draft.now + ((overpicked ? SITES.overpickHours : SITES.nodeBackHours) * HOUR) / this.pace });
+    const points = Math.max(0, site.points - taken);
+    draft.sites.push({ site, taken, backAt: points > 0 ? draft.now + (SITES.idleHours * HOUR) / this.pace : this.nextGrowth(site, points, draft.now) });
   }
 
   private finishFight(draft: Draft, unit: UnitChange, army: StoredArmy, task: Extract<Army["task"], { kind: "fight" }>): void {
@@ -1069,13 +1072,56 @@ export class World {
 
   // ---------------------------------------------------------------- Bãi và bầy thú
 
+  /** Bầy thú trở lại chỗ cũ. Mỏ lấy dở để lâu thì biến mất, mỏ đã hết thì mọc ở chỗ khác. */
   private async regrow(): Promise<void> {
     const now = Date.now();
     this.showSites(this.sites.changedMines(now));
     for (const site of this.sites.spentMines(now)) await this.moveMine(site, now);
-    const back = this.sites.regrow(now);
-    this.showSites(back);
-    for (const { x, y } of back) await this.db.deleteFrom("sites").where("x", "=", x).where("y", "=", y).execute();
+    const saves: (() => Promise<unknown>)[] = [];
+    for (const site of this.sites.due(now)) {
+      const { seed } = site;
+      if (site.content.kind === "beast") {
+        this.sites.refill(site);
+        saves.push(() => this.db.deleteFrom("sites").where("x", "=", seed.x).where("y", "=", seed.y).execute());
+      } else if (site.points > 0) {
+        this.sites.deplete(site, 0, this.nextGrowth(site, site.points, now));
+        saves.push(() => saveSite(this.db, site, 0, site.backAt));
+      } else {
+        const spot = this.findSpot(site);
+        // Chưa có chỗ nào hợp thì để lần sau thử lại.
+        if (!spot) continue;
+        this.sites.move([{ site, ...spot }]);
+        this.sites.refill(site);
+        saves.push(() => saveSite(this.db, site, site.max, now));
+      }
+      this.showSites([site]);
+    }
+    for (const save of saves) await save();
+  }
+
+  /** Giờ mỏ mới mọc lên, tính từ lúc mỏ cũ biến mất với chừng này điểm còn lại. */
+  private nextGrowth({ content, max }: SiteState, points: number, now: number): number {
+    const [from, to] = SITES.nodeBackHours;
+    const overpicked = content.kind === "node" && content.resource === "luong" && points < max * (1 - SITES.overpickShare);
+    return now + ((from + Math.random() * (to - from)) * (overpicked ? SITES.overpickSlow : 1) * HOUR) / this.pace;
+  }
+
+  /** Chỗ mới cho một mỏ đã cạn: trong cùng vùng, nơi đã có người mở mây, không sát trại hay cờ. */
+  private findSpot(site: SiteState): { x: number; y: number } | null {
+    const players = [...this.players.values()];
+    const land = landOwner(site.x, site.y);
+    const centers = [site, ...players.map((p) => p.camp).filter((c) => landOwner(c.x, c.y) === land)];
+    for (let attempt = 0; attempt < 200; attempt++) {
+      const center = centers[randomInt(centers.length)]!;
+      const angle = Math.random() * 2 * Math.PI;
+      const radius = 100 * Math.sqrt(Math.random());
+      const x = Math.round(center.x + Math.cos(angle) * radius);
+      const y = Math.round(center.y + Math.sin(angle) * radius);
+      if (landOwner(x, y) !== land || Math.hypot(x - site.x, y - site.y) < SITES.moveFar || !this.sites.fits(this.terrain, x, y)) continue;
+      if (this.alliances.flagNear(x, y, SITES.gap) || players.some((p) => Math.hypot(p.camp.x - x, p.camp.y - y) <= SITES.campClearing)) continue;
+      if (players.some((p) => p.explored.hasTile(x, y))) return { x, y };
+    }
+    return null;
   }
 
   /** Mỏ lớn đã cạn hoặc bị bỏ dở quá lâu thì mọc lại ở chỗ khác trong cùng vùng. Mọi người có thời gian chờ như nhau, và chỗ mới được báo trước. */
@@ -1416,13 +1462,18 @@ async function writeDraft(tx: Transaction<Database>, playerId: string, draft: Dr
         .onConflict((oc) => oc.column("slot").doUpdateSet({ points: sql`greatest(0, mines.points - ${taken})`, touched_at })).execute();
       continue;
     }
-    await tx.insertInto("sites").values({ x: site.x, y: site.y, points, back_at: new Date(backAt) })
-      .onConflict((oc) => oc.columns(["x", "y"]).doUpdateSet({ points, back_at: new Date(backAt) })).execute();
+    await saveSite(tx, site, points, backAt);
   }
   if (draft.reports.length) {
     await tx.insertInto("reports").values(draft.reports.map((r) => ({ id: r.id, player_id: playerId, created_at: new Date(r.at), body: JSON.stringify(r) }))).execute();
   }
   await writeExplored(tx, playerId, blocks);
+}
+
+async function saveSite(db: Db, { seed, x, y }: SiteState, points: number, backAt: number): Promise<void> {
+  const moved = x !== seed.x || y !== seed.y;
+  const values = { points, back_at: new Date(backAt), at_x: moved ? x : null, at_y: moved ? y : null };
+  await db.insertInto("sites").values({ ...seed, ...values }).onConflict((oc) => oc.columns(["x", "y"]).doUpdateSet(values)).execute();
 }
 
 async function writeExplored(db: Db, playerId: string, blocks: readonly FogBlock[]): Promise<void> {

@@ -4,7 +4,7 @@
 
 Ký hiệu: ✅ đã có trong game · 🟡 có một phần · 📝 mới là kế hoạch · ❓ chưa quyết. **[Đoán]** là con số ước đoán, chưa qua chơi thử. Bảng đầy đủ ở [Trạng thái](trang-thai.md).
 
-**Trong game hiện nay:** bốn tài nguyên, thu thập, 14 loại nhà tới cấp 25, luyện lính, nghiên cứu, dân số và lương thực, phút rút ngắn, sức bền. Đào kho, Ngọc Triều, Ấp, tướng, nhiệm vụ ngày và tuần, sự kiện chưa làm. Bảng đua mới có top lực chiến và top liên minh.
+**Trong game hiện nay:** bốn tài nguyên, thu thập, 14 loại nhà tới cấp 25, luyện lính, nghiên cứu, dân số và lương thực, phút rút ngắn, sức bền. Ngọc Triều lấy được từ mỏ lớn. Đào kho, Ấp, tướng, nhiệm vụ ngày và tuần, sự kiện chưa làm. Bảng đua mới có top lực chiến và top liên minh.
 
 ## Tóm tắt
 
@@ -148,7 +148,7 @@ Bảng này chưa trừ hàng và lính bị mất khi bị đánh, nên lời t
 
 ### Mỏ cạn thì mọc lại ở chỗ khác
 
-> 📝 Đã chốt, chưa làm. Game đang mọc lại đúng chỗ cũ sau 24 giờ, bãi thức ăn hái quá 80% thì 72 giờ. Bầy thú trở lại sau 2 giờ. Số là **[Đoán]**.
+> 🟡 Mỏ thường đã có trong game từ bản 0.10.0, mỏ lớn chưa. Mỏ mới mọc ở nơi đã có người mở mây, cách chỗ cũ ít nhất 15 ô. Bầy thú trở lại đúng chỗ cũ sau 2 giờ. Trang quản trị chưa sửa được các số này. Số là **[Đoán]**.
 
 Mỏ lấy hết thì biến mất. Sau một thời gian, một mỏ mới cùng loại và cùng cấp mọc ở vị trí ngẫu nhiên khác trong cùng vùng, nên tổng số mỏ mỗi vùng luôn ổn định.
 
@@ -396,7 +396,7 @@ Nghiên cứu kinh tế có 10 cấp, cấp n cần Học viện cấp 2n. Chi p
 
 ## Dân số và lương thực
 
-> 🟡 Đã có trần dân, mức ăn, lương mang theo, yếu 10% khi đói và tự tay cho lính về làm dân. Chưa có luật tự chuyển lính thành dân khi hết lương và Sổ Cựu Binh.
+> 🟡 Đã có trần dân, mức ăn, lương mang theo, yếu 10% khi đói và tự tay cho lính về làm dân. Từ bản 0.10.0, hết lương mà lính nhiều hơn dân thì lính tự về làm dân. Chưa có Sổ Cựu Binh.
 
 Lính lấy từ dân trong thành. Dân làm ra tài nguyên, còn lính thì không, và tất cả cùng ăn chung một kho. Nuôi nhiều lính thì mạnh hơn nhưng thành nghèo đi. Mọi con số ở phần này là [Đoán].
 

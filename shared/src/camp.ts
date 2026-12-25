@@ -56,6 +56,8 @@ export interface CampState {
   people: number;
   /** Lính đang ở ngoài trại, kể cả người bị thương đi cùng. */
   away: number;
+  /** Đã hết thức ăn liền bao nhiêu giờ, tính từ lần gần nhất có lính phải về làm dân. */
+  hungryHours: number;
   stamina: number;
   speedupMinutes: number;
   buildings: Record<Building, { level: number; x: number; y: number }>;
@@ -76,7 +78,7 @@ export interface CampState {
 export function newCamp(now: number): CampState {
   const troops = { ...START.troops } as Troops;
   return {
-    at: now, seenAt: now, resources: { ...START.resources }, people: housing(1) - countTroops(troops), away: 0,
+    at: now, seenAt: now, resources: { ...START.resources }, people: housing(1) - countTroops(troops), away: 0, hungryHours: 0,
     stamina: STAMINA.max, speedupMinutes: START.speedupMinutes,
     buildings: Object.fromEntries(BUILDINGS.map((b) => [b, { level: b === "nha_chinh" ? 1 : 0, x: BUILDING[b].at[0], y: BUILDING[b].at[1] }])) as CampState["buildings"],
     troops, wounded: {}, jobs: [], tier: 1, economy: 0,
@@ -121,17 +123,39 @@ export function foodHoursLeft(camp: CampState): number {
 }
 export const isHungry = (camp: CampState) => camp.resources.luong <= 0 && foodHoursLeft(camp) === 0;
 
+/** Lính nhiều hơn dân nuôi được: xảy ra khi trại bị tụt cấp, chỗ ở ít đi. */
+export const surplusSoldiers = (camp: CampState) => Math.max(0, Math.ceil((soldiersTotal(camp) - camp.people) / 2));
+
+/** Lính trong trại sẽ về làm dân ở lần tới nếu hết thức ăn, bậc thấp đi trước. */
+export function nextDemob(camp: CampState): Troops {
+  const leaving: Troops = {};
+  let left = Math.min(surplusSoldiers(camp), Math.ceil(countTroops(camp.troops) * PEOPLE.demobShare));
+  for (const key of Object.keys(camp.troops).sort((a, b) => parseTroop(a).tier - parseTroop(b).tier || a.localeCompare(b))) {
+    const count = Math.min(left, camp.troops[key]!);
+    if (count <= 0) continue;
+    leaving[key] = count;
+    left -= count;
+  }
+  return leaving;
+}
+
 /**
  * Đưa trại tới thời điểm `now`: cộng tài nguyên, trừ thức ăn, dân sinh thêm, việc nào xong thì hoàn thành đúng giờ của nó.
  * Máy chủ và client cùng chạy hàm này, nên con số trên màn hình khớp với máy chủ mà không cần gửi liên tục.
+ * pace: tốc độ chơi thử, làm sức bền hồi, dân tăng và lính đói về làm dân nhanh theo.
+ * Trả về lính vừa phải về làm dân vì hết thức ăn.
  */
-/** pace: tốc độ chơi thử, làm sức bền hồi và dân tăng nhanh theo. */
-export function settle(camp: CampState, now: number, online: boolean, pace = 1): void {
+export function settle(camp: CampState, now: number, online: boolean, pace = 1): Troops {
+  const gone: Troops = {};
   if (online) camp.seenAt = Math.max(camp.seenAt, now);
   finishJobs(camp);
   while (camp.at < now) {
+    const hungry = isHungry(camp);
+    if (!hungry) camp.hungryHours = 0;
+    // Dừng đúng lúc hết thức ăn và đúng lúc lính về làm dân, để tính một lần hay nhiều lần đều ra như nhau.
+    const turn = hungry ? (PEOPLE.demobHours - camp.hungryHours) / pace : foodHoursLeft(camp);
     const next = Math.min(
-      now, camp.at + HOUR,
+      now, camp.at + HOUR, camp.at + Math.max(1, Math.ceil(turn * HOUR)),
       ...camp.jobs.map((j) => j.endAt),
       ...[PEOPLE.awayHours, PEOPLE.producerStoresHours].map((h) => camp.seenAt + h * HOUR).filter((t) => t > camp.at),
     );
@@ -144,8 +168,17 @@ export function settle(camp: CampState, now: number, online: boolean, pace = 1):
     if (free > 0) camp.people += Math.min(free, room * PEOPLE.growthPerDay * (hours / 24) * pace);
     camp.stamina = Math.min(STAMINA.max, camp.stamina + STAMINA.perHour * hours * pace);
     camp.at = next;
+    if (hungry) camp.hungryHours += hours * pace;
+    if (camp.hungryHours >= PEOPLE.demobHours) {
+      camp.hungryHours = 0;
+      const leaving = nextDemob(camp);
+      addTroops(camp.troops, leaving, -1);
+      addTroops(gone, leaving);
+      camp.people += countTroops(leaving);
+    }
     finishJobs(camp);
   }
+  return gone;
 }
 
 function finishJobs(camp: CampState): void {

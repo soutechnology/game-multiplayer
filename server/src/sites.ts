@@ -17,7 +17,10 @@ type Stage = "hidden" | "soon" | "open";
 
 /** Bãi tài nguyên, bầy thú, mỏ lớn hoặc phế tích, kèm tình trạng hiện tại. */
 export interface SiteState {
+  /** Mã theo chỗ đang nằm, nên đổi khi mỏ mọc ở chỗ khác. */
   id: string; x: number; y: number; level: number;
+  /** Chỗ gốc tính từ hạt giống, không đổi, là khóa trong cơ sở dữ liệu của mỏ thường. */
+  seed: { x: number; y: number };
   content: { kind: "node"; resource: Resource } | { kind: "beast"; beast: Beast } | { kind: "ruin"; name: string; faction: Faction; by: string; at: number };
   /** Bãi: số điểm còn lại. Bầy thú: 1 khi còn, 0 khi đã bị đánh bại. */
   points: number;
@@ -45,7 +48,7 @@ export const isFull = (site: SiteState) => site.holders.size >= slotsOf(site) ||
 
 export const siteId = (x: number, y: number) => `${x},${y}`;
 
-/** Mọi bãi, bầy thú ở vùng nhà và mỏ lớn ở vùng giữa. Vị trí tính từ hạt giống nên khởi động lại vẫn y nguyên. */
+/** Mọi bãi, bầy thú ở vùng nhà và mỏ lớn ở vùng giữa. Chỗ gốc tính từ hạt giống, mỏ đã dời thì đọc thêm từ cơ sở dữ liệu. */
 export class Sites {
   private readonly all = new Map<string, SiteState>();
   private readonly byCell = new Map<string, SiteState[]>();
@@ -79,7 +82,7 @@ export class Sites {
         const level = 1 + Math.floor(rank * (isNode ? SITES.nodePoints.length : 15));
         const max = isNode ? SITES.nodePoints[level - 1]! : 1;
         this.add({
-          id: siteId(x, y), x, y, level, points: max, max, backAt: 0, holders: new Map(), mine: null,
+          id: siteId(x, y), x, y, seed: { x, y }, level, points: max, max, backAt: 0, holders: new Map(), mine: null,
           content: isNode ? { kind: "node", resource: pickResource(terrain.tile(x, y), pick) } : { kind: "beast", beast: BEASTS[Math.floor(pick * BEASTS.length)]! },
         });
       }
@@ -123,7 +126,7 @@ export class Sites {
     const level = this.mineLevel(mine.ring, x, y);
     const max = minePoints(mine.ring, level);
     const site: SiteState = {
-      id: siteId(x, y), x, y, level, points: points ?? max, max, backAt: 0, holders: new Map(), mine,
+      id: siteId(x, y), x, y, seed: { x, y }, level, points: points ?? max, max, backAt: 0, holders: new Map(), mine,
       content: { kind: "node", resource: pickResource(this.terrain.tile(x, y), hash(x, y, this.seed + 205)) },
     };
     this.add(site);
@@ -191,7 +194,7 @@ export class Sites {
   }
 
   addRuin(x: number, y: number, content: Extract<SiteState["content"], { kind: "ruin" }>): SiteState {
-    const site: SiteState = { id: siteId(x, y), x, y, level: 1, points: 1, max: 1, backAt: 0, holders: new Map(), mine: null, content };
+    const site: SiteState = { id: siteId(x, y), x, y, seed: { x, y }, level: 1, points: 1, max: 1, backAt: 0, holders: new Map(), mine: null, content };
     this.add(site);
     return site;
   }
@@ -233,6 +236,12 @@ export class Sites {
     return gone;
   }
 
+  /** Dời các mỏ sang chỗ mới. Bỏ hết ra trước rồi mới đặt vào, vì mỏ này có thể tới đúng chỗ mỏ kia vừa rời. */
+  move(moves: readonly { site: SiteState; x: number; y: number }[]): void {
+    for (const { site } of moves) this.remove(site);
+    for (const { site, x, y } of moves) this.add(Object.assign(site, { id: siteId(x, y), x, y }));
+  }
+
   /** Lấy bớt một phần. Mỏ lớn có nhiều đội cùng lấy nên trừ dần thay vì ghi đè. */
   take(site: SiteState, points: number, backAt: number, now: number): void {
     site.points = Math.max(0, site.points - points);
@@ -243,7 +252,7 @@ export class Sites {
     this.wait(site, backAt);
   }
 
-  restore(site: SiteState, points: number, backAt: number): void {
+  deplete(site: SiteState, points: number, backAt: number): void {
     site.points = points;
     this.wait(site, backAt);
   }
@@ -253,14 +262,19 @@ export class Sites {
     this.waiting.add(site);
   }
 
-  /** Những chỗ tới giờ mọc lại mà không có ai đang ở đó. */
-  regrow(now: number): SiteState[] {
-    const back = [...this.waiting].filter((s) => s.backAt <= now && s.holders.size === 0);
-    for (const site of back) {
-      this.waiting.delete(site);
-      site.points = site.max;
-    }
-    return back;
+  /** Những chỗ tới giờ đổi trạng thái mà không có ai đang ở đó. */
+  due(now: number): SiteState[] {
+    return [...this.waiting].filter((s) => s.backAt <= now && s.holders.size === 0);
+  }
+
+  refill(site: SiteState): void {
+    this.waiting.delete(site);
+    site.points = site.max;
+  }
+
+  /** Đủ chỗ cho một mỏ mới: đất liền, không sát mỏ hay bầy thú nào. */
+  fits(terrain: Terrain, x: number, y: number): boolean {
+    return roomy(terrain, x, y) && this.near(x, y, SITES.gap).length === 0;
   }
 
   /** Người mới cần có sẵn việc để làm quanh trại và đi bộ tới được trong phần đã mở mây: bầy thú cấp 1 và ba loại bãi thường dùng. */
