@@ -8,7 +8,7 @@ Mọi đường dẫn dưới đây tính từ thư mục gốc của kho.
 
 | Thư mục | Nội dung |
 |---|---|
-| `assets/atlas/` | 7 gói: `ban_do`, `quan`, `trum`, `trong_thanh`, `icon`, `may` (mây che vùng chưa khám phá, có hoạt cảnh tan `may_tan`) và `thoi_dai_sau` (hình cho các mùa sau, mã có tiền tố `sau_`). Mỗi gói có bản 1x và `@2x` |
+| `assets/atlas/` | 8 gói: `ban_do`, `quan`, `quan_vung` (tám quân riêng từng vùng và ba thuyền), `trum`, `trong_thanh`, `icon`, `may` (mây che vùng chưa khám phá, có hoạt cảnh tan `may_tan`) và `thoi_dai_sau` (hình cho các mùa sau, mã có tiền tố `sau_`). Mỗi gói có bản 1x và `@2x` |
 | `assets/quan_khoi/` | Quân có chiều sâu, kèm hoạt cảnh. Mỗi binh chủng một gói, xem mục riêng bên dưới |
 | `assets/nen/` | 10 nền 512px, lặp liền mạch |
 | `assets/tuong/` | Chân dung 11 tướng, 512px |
@@ -25,7 +25,7 @@ const thanh = new Sprite(textures.thanh_hai_dang_3);
 thanh.position.set(x, y);
 ```
 
-Mã hình: `thanh_<phe>_<1..3>`, `<loại quân>_<phe>`, `thap_trieu_<phe|trong>`, `trum_<tên>`, `ct_<công trình>`, `icon_<tên>`. Mã phe: `lam_uoc`, `thach_tran`, `hai_dang`, `ky_nguyen`, `sa_lu`.
+Mã hình: `thanh_<phe>_<1..3>`, `<loại quân>_<phe>`, `thap_trieu_<phe|trong>`, `trum_<tên>`, `ct_<công trình>`, `icon_<tên>`, `icon_vai_<binh chủng>` cho mười vai quân. Mã phe: `lam_uoc`, `thach_tran`, `hai_dang`, `ky_nguyen`, `sa_lu`.
 
 ## Quân có chiều sâu
 
