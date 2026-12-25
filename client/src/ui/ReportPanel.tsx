@@ -9,9 +9,14 @@ export function ReportPanel({ reports, onShow, onClose }: { reports: readonly Re
     <Sheet title="Nhật ký" icon={<img className="sheet-icon" src="/svg/icon_ban_do.svg" alt="" />} onClose={onClose} wide>
       {reports.length === 0 && <p className="muted">Chưa có gì. Trận đánh và chuyến thu thập sẽ được ghi lại ở đây.</p>}
       {reports.map((r) => (
-        <article key={r.id} className={`report ${r.kind === "battle" ? (r.won ? "won" : "lost") : ""}`}>
+        <article key={r.id} className={`report ${r.kind === "battle" || r.kind === "duel" ? (r.won ? "won" : "lost") : ""}`}>
           <header><strong>{headline(r)}</strong><time>{time.format(r.at)}</time></header>
           {r.kind === "battle" && <BattleReport report={r} />}
+          {r.kind === "duel" && (
+            <p>
+              <b className="ours-text">Quân bạn</b> {num(countTroops(r.sent))}, bị thương {num(countTroops(r.fallen))}{countTroops(r.fallen) > 0 && ` (${listTroops(r.fallen)})`}. <b className="theirs-text">Bên kia</b> {num(r.enemy)}, còn {num(r.enemyLeft)}.
+            </p>
+          )}
           <button className="link" onClick={() => onShow(r.x, r.y)}>Xem trên bản đồ</button>
         </article>
       ))}
@@ -21,6 +26,7 @@ export function ReportPanel({ reports, onShow, onClose }: { reports: readonly Re
 
 function headline(r: Report): string {
   if (r.kind === "battle") return `${r.won ? "Thắng" : "Thua"} ${BEAST[r.beast].name} cấp ${r.level}`;
+  if (r.kind === "duel") return `${r.won ? "Thắng" : "Thua"} quân của ${r.foe.tag ? `[${r.foe.tag}] ` : ""}${r.foe.name}`;
   if (r.kind === "gather") return `Mang về ${num(r.amount)} ${RESOURCE_NAME[r.resource].toLowerCase()}${r.round > 3 ? " (đã quá ba vòng hôm nay nên được ít hơn)" : ""}`;
   return r.text;
 }

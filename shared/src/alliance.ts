@@ -1,0 +1,118 @@
+import { SITES, type Bag } from "./balance.ts";
+import type { Faction } from "./constants.ts";
+
+/** Mọi con số của liên minh và chat. Tất cả là ước đoán, chờ chơi thử để chỉnh. */
+export const ALLIANCE = {
+  maxMembers: 80,
+  create: { level: 3, cost: { luong: 2_000, go: 2_000 } as Partial<Bag> },
+  /** Mỗi người góp vào kho chung tối đa chừng này chuyến một ngày, nhận viện trợ tối đa chừng này chuyến một ngày. */
+  giveTrips: 3, aidTrips: 1,
+  aidFee: 0.05, aidSpeed: 2,
+  keepLog: 50,
+} as const;
+
+export const FLAG = {
+  /** Bán kính vùng đất quanh mỗi cột, tính bằng ô. */
+  radius: 20,
+  /** Hai cột cùng liên minh cách nhau không quá mức này thì đất nối liền. */
+  link: 40,
+  /** Cột của hai liên minh phải cách nhau ít nhất chừng này, nên đất chỉ chồng nhau ở chỗ vừa hạ cờ của họ để dựng cờ mình. */
+  foreignGap: 41,
+  ownGap: 12, campGap: 4,
+  baseCount: 5,
+  /** Giá cột thứ n (không tính cột đầu tiên, miễn phí) bằng n lần số này. */
+  cost: { go: 8_000, da: 3_000 } as Partial<Bag>,
+  buildSeconds: 1_800, burnSeconds: 3_600, ruinHours: 24,
+} as const;
+
+export const RELOCATE = { freeDays: 7, gapHours: 24, trips: 2, campGap: 5 } as const;
+
+export const ALLY_LINES = ["khai_thac", "nghien_cuu", "luyen_binh", "cam_co"] as const;
+export type AllyLine = (typeof ALLY_LINES)[number];
+export const ALLY_LINE: Record<AllyLine, { name: string; step: number; use: string }> = {
+  khai_thac: { name: "Gùi chung", step: 0.02, use: "Thu thập trong đất liên minh nhanh hơn" },
+  nghien_cuu: { name: "Kể chuyện chung", step: 0.02, use: "Học nhanh hơn khi trại nằm trong đất liên minh" },
+  luyen_binh: { name: "Tập chung", step: 0.02, use: "Luyện lính nhanh hơn khi trại nằm trong đất liên minh" },
+  cam_co: { name: "Nối cờ", step: 1, use: "Cắm được thêm cột cờ" },
+};
+export const ALLY_MAX_LEVEL = 10;
+export type AllyLevels = Record<AllyLine, number>;
+export const allyPrice = (level: number): { cost: Partial<Bag>; seconds: number } => ({
+  cost: { luong: 20_000 * level, go: 20_000 * level, da: 8_000 * level }, seconds: 3_600 * level,
+});
+export const maxFlags = (levels: AllyLevels) => FLAG.baseCount + levels.cam_co * ALLY_LINE.cam_co.step;
+
+export const ALLY_COLORS = [0xd9483b, 0xe08a1e, 0xd6b93a, 0x4b9b57, 0x2f9c9c, 0x3b78c9, 0x7a56c2, 0xc24f95] as const;
+
+/** Vành ngoài là vùng an toàn. Mọi chỗ bên trong là vùng chiến tranh. */
+export const isWarLand = (x: number, y: number) => Math.hypot(x, y) < SITES.homeRadius;
+
+export type AllyRank = "chu" | "pho" | "thanh_vien";
+export const RANK_NAME: Record<AllyRank, string> = { chu: "Chủ liên minh", pho: "Phó", thanh_vien: "Thành viên" };
+
+export interface FlagPoint { x: number; y: number; anchor: boolean; readyAt: number }
+
+/** Những cột đang giữ được đất: đã dựng xong và nối được về một cột gốc. Mất một cột thì phần phía sau nó cũng tắt. */
+export function liveFlags<T extends FlagPoint>(flags: readonly T[], now: number): T[] {
+  const ready = flags.filter((f) => f.readyAt <= now);
+  const live = new Set(ready.filter((f) => f.anchor));
+  for (const from of live) {
+    for (const to of ready) if (!live.has(to) && Math.hypot(from.x - to.x, from.y - to.y) <= FLAG.link) live.add(to);
+  }
+  return [...live];
+}
+export const inLand = (live: readonly FlagPoint[], x: number, y: number) =>
+  live.some((f) => Math.hypot(f.x - x, f.y - y) <= FLAG.radius);
+
+export interface AllyBrief { id: string; name: string; tag: string; color: number; faction: Faction }
+
+export interface FlagView {
+  id: string; x: number; y: number;
+  ally: AllyBrief;
+  /** cut: còn cột nhưng đứt liên lạc với cột gốc, nên không giữ được đất. */
+  state: "building" | "live" | "cut" | "burning";
+  /** Lúc dựng xong hoặc lúc cháy hết. */
+  until: number | null;
+  /** Cột đầu tiên của liên minh. */
+  first: boolean;
+}
+
+export type AllyNews = { id: string; at: number } & (
+  | { kind: "alarm"; target: "co" | "quan"; victim: string; attacker: string; soldiers: number; x: number; y: number; arriveAt: number }
+  | { kind: "burning"; attacker: string; x: number; y: number; until: number }
+  | { kind: "lost" | "taken"; other: string; x: number; y: number }
+  | { kind: "saved"; x: number; y: number }
+  | { kind: "text"; text: string }
+);
+
+export interface AllyMember { id: string; name: string; rank: AllyRank; level: number; given: number; online: boolean; camp: { x: number; y: number }; inLand: boolean }
+
+/** Toàn bộ chuyện trong liên minh, chỉ gửi cho thành viên. */
+export interface AllyState extends AllyBrief {
+  open: boolean;
+  rank: AllyRank;
+  treasury: Bag;
+  levels: AllyLevels;
+  study: { line: AllyLine; startAt: number; endAt: number } | null;
+  members: AllyMember[];
+  requests: { id: string; name: string; level: number }[];
+  /** Số điểm còn được góp và còn được nhận trong hôm nay. */
+  giveLeft: number;
+  aidLeft: number;
+  /** Viện trợ đang trên đường tới mình. */
+  incoming: { id: string; from: string; bag: Partial<Bag>; arriveAt: number }[];
+  flagCount: number;
+  ruins: { x: number; y: number; until: number }[];
+  news: AllyNews[];
+}
+
+export interface AllyListing extends AllyBrief { members: number; open: boolean; asked: boolean }
+
+// ------------------------------------------------------------------ Chat
+
+export const CHAT = { maxLength: 200, history: 50, perMinute: 12, gapMs: 1_000, worldLevel: 2, keepDays: 7, maxGroups: 10, groupSize: 50 } as const;
+
+/** "the_gioi", "lien_minh" hoặc mã của một nhóm. */
+export type Channel = string;
+export interface ChatLine { id: string; seq: number; channel: Channel; from: string; name: string; tag: string | null; faction: Faction; at: number; text: string }
+export interface ChatGroup { id: string; name: string; owner: string; members: { id: string; name: string }[] }

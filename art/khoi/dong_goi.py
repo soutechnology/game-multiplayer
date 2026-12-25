@@ -3,7 +3,7 @@ Mỗi binh chủng ra <mã>@2x.png/.json (hình) và <mã>_mau@2x.png/.json (l�
 import sys, json, math, os
 import numpy as np
 from PIL import Image, ImageChops
-from binh_chung import TAT_CA
+from danh_sach import TAT_CA
 from xuat_quan import CAO_DO, HUONG, DONG_TAC
 def neo(L): return .5 + L.tam * math.cos(math.radians(CAO_DO)) / L.khung  # gốc toạ độ của nhân vật chiếu lên ô
 def lam_bong(a):

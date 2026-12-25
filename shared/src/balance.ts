@@ -16,30 +16,30 @@ export const POINTS: Bag = { luong: 1, go: 1, da: 1.5, quang: 2 };
 /** Từng cấp nhà chính: [thức ăn và gỗ, đá, số giây, số đạo quân, sức chứa mỗi đạo, điểm mỗi chuyến, sản lượng mỗi giờ]. */
 const MAIN_ROWS: readonly (readonly [number, number, number, number, number, number, number])[] = [
   [0, 0, 0, 1, 300, 3000, 150],
-  [800, 0, 72, 1, 400, 3600, 180],
-  [1600, 0, 180, 1, 500, 4200, 210],
-  [3200, 0, 780, 2, 650, 5000, 250],
-  [5600, 2800, 1560, 2, 800, 5900, 290],
-  [9600, 4800, 3120, 2, 1000, 7000, 340],
-  [16000, 8000, 5400, 2, 1200, 8300, 400],
-  [26000, 13000, 10800, 2, 1450, 9800, 480],
-  [40000, 20000, 16200, 3, 1700, 12000, 560],
-  [60000, 30000, 21600, 3, 2000, 14000, 670],
-  [88000, 44000, 28800, 3, 2300, 16000, 790],
-  [120000, 60000, 36000, 3, 2650, 19000, 930],
-  [170000, 85000, 46800, 3, 3000, 23000, 1100],
-  [230000, 120000, 57600, 4, 3400, 27000, 1300],
-  [310000, 160000, 68400, 4, 3800, 32000, 1500],
-  [400000, 200000, 82800, 4, 4300, 38000, 1800],
-  [520000, 260000, 97200, 4, 4800, 45000, 2100],
-  [670000, 340000, 111600, 4, 5300, 54000, 2500],
-  [860000, 430000, 133200, 4, 5900, 64000, 3000],
-  [1100000, 550000, 151200, 5, 6500, 75000, 3500],
-  [1400000, 700000, 176400, 5, 7200, 89000, 4100],
-  [1800000, 900000, 205200, 5, 7900, 110000, 4800],
-  [2300000, 1200000, 244800, 5, 8600, 130000, 5700],
-  [2900000, 1400000, 288000, 5, 9300, 150000, 6800],
-  [3600000, 1800000, 345600, 5, 10000, 180000, 8000],
+  [280, 0, 10, 1, 400, 3600, 180],
+  [560, 0, 20, 1, 500, 4200, 210],
+  [1100, 0, 60, 2, 650, 5000, 250],
+  [2000, 980, 120, 2, 800, 5900, 290],
+  [3400, 1700, 300, 2, 1000, 7000, 340],
+  [5600, 2800, 600, 2, 1200, 8300, 400],
+  [9100, 4600, 1200, 2, 1450, 9800, 480],
+  [22000, 11000, 2100, 3, 1700, 12000, 560],
+  [33000, 16000, 3600, 3, 2000, 14000, 670],
+  [48000, 24000, 5400, 3, 2300, 16000, 790],
+  [66000, 33000, 7200, 3, 2650, 19000, 930],
+  [140000, 68000, 10800, 3, 3000, 23000, 1100],
+  [180000, 96000, 14400, 4, 3400, 27000, 1300],
+  [310000, 160000, 18000, 4, 3800, 32000, 1500],
+  [400000, 200000, 21600, 4, 4300, 38000, 1800],
+  [600000, 300000, 25200, 4, 4800, 45000, 2100],
+  [770000, 390000, 28800, 4, 5300, 54000, 2500],
+  [1100000, 560000, 36000, 4, 5900, 64000, 3000],
+  [1400000, 720000, 43200, 5, 6500, 75000, 3500],
+  [2000000, 980000, 50400, 5, 7200, 89000, 4100],
+  [2500000, 1300000, 57600, 5, 7900, 110000, 4800],
+  [3700000, 1900000, 64800, 5, 8600, 130000, 5700],
+  [4600000, 2200000, 75600, 5, 9300, 150000, 6800],
+  [5800000, 2900000, 86400, 5, 10000, 180000, 8000],
 ];
 export const MAX_LEVEL = MAIN_ROWS.length;
 
@@ -54,29 +54,38 @@ export const BUILDINGS = [
 ] as const;
 export type Building = (typeof BUILDINGS)[number];
 
-/** cost: hệ số nhân chi phí và thời gian so với nhà chính cùng cấp. size: số ô chiếm mỗi chiều trong trại. */
-export const BUILDING: Record<Building, { name: string; cost: number; size: number; at: readonly [number, number]; use: string }> = {
-  nha_chinh: { name: "Lều Thủ Lĩnh", cost: 1, size: 4, at: [8, 7], use: "Quyết định số đạo quân, sức chứa mỗi đạo và chỗ ở của dân." },
-  tuong: { name: "Hàng Rào Cọc", cost: 0.4, size: 4, at: [8, 16], use: "Bảo vệ trại. Lều Thủ Lĩnh luôn cần rào cấp liền trước." },
-  ruong: { name: "Bãi Hái Lượm", cost: 0.1, size: 3, at: [1, 1], use: "Cho thức ăn đều đặn, cả khi bạn thoát game." },
-  xuong_go: { name: "Bãi Đốn Gỗ", cost: 0.1, size: 3, at: [5, 1], use: "Cho gỗ đều đặn, cả khi bạn thoát game." },
-  mo_da: { name: "Bãi Đá", cost: 0.1, size: 3, at: [12, 1], use: "Cho đá đều đặn. Đá cần từ cấp 5 trở lên." },
-  mo_quang: { name: "Hố Đá Lửa", cost: 0.1, size: 3, at: [16, 1], use: "Cho đá lửa, dùng luyện lính bậc 3 trở lên." },
-  trai_bo: { name: "Bãi Tập Giáo", cost: 0.25, size: 3, at: [1, 12], use: "Luyện lính bộ. Cấp càng cao, mỗi mẻ càng nhiều lính." },
-  trai_cung: { name: "Bãi Tập Ném", cost: 0.25, size: 3, at: [16, 12], use: "Luyện lính bắn và ném." },
-  trai_ky: { name: "Bãi Thuần Thú", cost: 0.25, size: 3, at: [16, 8], use: "Luyện lính cưỡi thú." },
-  benh_xa: { name: "Lều Lá Thuốc", cost: 0.2, size: 3, at: [1, 8], use: "Chỗ nằm cho lính bị thương sau trận." },
-  kho: { name: "Hố Trữ", cost: 0.15, size: 3, at: [1, 5], use: "Phần của cải không ai cướp được khi có đánh nhau giữa người chơi." },
-  hoc_vien: { name: "Vòng Kể Chuyện", cost: 0.5, size: 3, at: [16, 5], use: "Học bậc lính mới và cách thu thập giỏi hơn." },
-  nha_lien_minh: { name: "Lửa Hội", cost: 0.15, size: 3, at: [4, 16], use: "Nơi đón đồng minh. Dùng được khi có liên minh ở bước sau." },
-  dai_tuong: { name: "Đá Khắc Tên", cost: 0.15, size: 3, at: [13, 16], use: "Nơi rèn tướng. Dùng được khi có hệ thống tướng ở bước sau." },
+/**
+ * opens: cấp Lều Thủ Lĩnh để dựng được nhà này; after: nhà phải có trước.
+ * cost: hệ số nhân chi phí và thời gian so với nhà chính cùng cấp. size: số ô chiếm mỗi chiều trong trại.
+ * at: chỗ gợi ý khi dựng. */
+export const BUILDING: Record<Building, { name: string; opens: number; after?: Building; cost: number; size: number; at: readonly [number, number]; use: string }> = {
+  nha_chinh: { name: "Lều Thủ Lĩnh", opens: 1, cost: 1, size: 4, at: [8, 7], use: "Quyết định số đạo quân, sức chứa mỗi đạo và chỗ ở của dân." },
+  tuong: { name: "Hàng Rào Cọc", opens: 1, after: "xuong_go", cost: 0.4, size: 4, at: [8, 16], use: "Bảo vệ trại. Lều Thủ Lĩnh luôn cần rào cấp liền trước." },
+  ruong: { name: "Bãi Hái Lượm", opens: 1, cost: 0.1, size: 3, at: [1, 1], use: "Cho thức ăn đều đặn, cả khi bạn thoát game." },
+  xuong_go: { name: "Bãi Đốn Gỗ", opens: 1, after: "ruong", cost: 0.1, size: 3, at: [5, 1], use: "Cho gỗ đều đặn, cả khi bạn thoát game." },
+  mo_da: { name: "Bãi Đá", opens: 3, after: "xuong_go", cost: 0.1, size: 3, at: [12, 1], use: "Cho đá đều đặn. Đá cần từ cấp 5 trở lên." },
+  mo_quang: { name: "Hố Đá Lửa", opens: 10, after: "hoc_vien", cost: 0.1, size: 3, at: [16, 1], use: "Cho đá lửa, dùng luyện lính bậc 3 trở lên." },
+  trai_bo: { name: "Bãi Tập Giáo", opens: 2, after: "ruong", cost: 0.25, size: 3, at: [1, 12], use: "Luyện lính bộ. Cấp càng cao, mỗi mẻ càng nhiều lính." },
+  trai_cung: { name: "Bãi Tập Ném", opens: 6, after: "trai_bo", cost: 0.25, size: 3, at: [16, 12], use: "Luyện lính bắn và ném." },
+  trai_ky: { name: "Bãi Thuần Thú", opens: 8, after: "trai_cung", cost: 0.25, size: 3, at: [16, 8], use: "Luyện lính cưỡi thú." },
+  benh_xa: { name: "Lều Lá Thuốc", opens: 3, after: "trai_bo", cost: 0.2, size: 3, at: [1, 8], use: "Chỗ nằm cho lính bị thương sau trận." },
+  kho: { name: "Hố Trữ", opens: 7, after: "mo_da", cost: 0.15, size: 3, at: [1, 5], use: "Phần của cải không ai cướp được khi có đánh nhau giữa người chơi." },
+  hoc_vien: { name: "Vòng Kể Chuyện", opens: 5, after: "benh_xa", cost: 0.5, size: 3, at: [16, 5], use: "Học bậc lính mới và cách thu thập giỏi hơn." },
+  nha_lien_minh: { name: "Lửa Hội", opens: 4, after: "tuong", cost: 0.15, size: 3, at: [4, 16], use: "Nơi gặp gỡ đồng minh. Bấm nút Liên minh ở cuối màn hình để lập hoặc vào liên minh." },
+  dai_tuong: { name: "Đá Khắc Tên", opens: 9, after: "trai_ky", cost: 0.15, size: 3, at: [13, 16], use: "Nơi rèn tướng. Dùng được khi có hệ thống tướng ở bước sau." },
 };
-/** Nhà phụ mà nhà chính cần có ở cấp liền trước, ngoài Hàng Rào Cọc. */
-export const MAIN_NEEDS: Partial<Record<number, Building>> = {
-  2: "ruong", 3: "trai_bo", 4: "benh_xa", 5: "nha_lien_minh", 6: "hoc_vien", 7: "trai_cung", 8: "kho", 9: "trai_ky", 10: "dai_tuong",
-  11: "benh_xa", 12: "hoc_vien", 13: "trai_bo", 14: "kho", 15: "trai_cung", 16: "nha_lien_minh", 17: "hoc_vien", 18: "trai_ky",
-  19: "benh_xa", 20: "dai_tuong", 21: "trai_bo", 22: "hoc_vien", 23: "trai_cung", 24: "kho", 25: "trai_ky",
+/** Nhà phụ mà Lều Thủ Lĩnh cần để lên từng cấp, ngoài Hàng Rào Cọc ở cấp liền trước: [nhà, cấp]. */
+export const MAIN_NEEDS: Partial<Record<number, readonly [Building, number]>> = {
+  2: ["ruong", 1], 3: ["trai_bo", 2], 4: ["benh_xa", 3], 5: ["nha_lien_minh", 3], 6: ["hoc_vien", 5],
+  7: ["trai_cung", 3], 8: ["kho", 3], 9: ["trai_ky", 3], 10: ["dai_tuong", 3], 11: ["benh_xa", 10],
+  12: ["hoc_vien", 11], 13: ["trai_bo", 12], 14: ["kho", 13], 15: ["trai_cung", 14], 16: ["nha_lien_minh", 15],
+  17: ["hoc_vien", 16], 18: ["trai_ky", 17], 19: ["benh_xa", 18], 20: ["dai_tuong", 19], 21: ["trai_bo", 20],
+  22: ["hoc_vien", 21], 23: ["trai_cung", 22], 24: ["kho", 23], 25: ["trai_ky", 24],
 };
+/** Dựng một nhà mới tốn như nhau cho mọi nhà. */
+export const NEW_BUILDING = { cost: { luong: 50, go: 150 } as Partial<Bag>, seconds: 10 } as const;
+/** Xây hoặc học còn dưới chừng này phút thì chạm là xong, không tốn gì. Không áp dụng cho nhà mới dựng, để thấy cảnh dựng. */
+export const FREE_FINISH_MINUTES = 5;
 export const PRODUCER: Partial<Record<Building, Resource>> = { ruong: "luong", xuong_go: "go", mo_da: "da", mo_quang: "quang" };
 export const BUILDERS = 2;
 /** Cạnh khu đất trong trại, tính bằng ô: cấp 1 là 20, mỗi cấp thêm 1. */
@@ -90,36 +99,42 @@ export type Barracks = "trai_bo" | "trai_cung" | "trai_ky";
 export const BARRACKS: readonly Barracks[] = ["trai_bo", "trai_cung", "trai_ky"];
 export type Ground = "rung" | "doi_nui" | "ven_nuoc" | "dong_co" | "cat" | "dam_bun" | "san_ho" | "ron";
 
-interface BranchInfo {
-  name: string; at: Barracks; attack: number; defense: number; speed: number;
+/**
+ * Chỉ số của một người lính hay một con thú ở bậc 1.
+ * attack: tấn công mỗi đòn; rate: số đòn mỗi nhịp; armor: giáp; pierce: xuyên giáp, trừ thẳng vào giáp của đối thủ; hp: máu.
+ */
+export interface CombatStats { attack: number; rate: number; armor: number; pierce: number; hp: number }
+
+interface BranchInfo extends CombatStats {
+  name: string; at: Barracks; speed: number;
   beats: readonly Branch[]; strong: readonly Ground[]; weak: readonly Ground[];
   /** Hợp hay kỵ mùa Xuân. */
   spring: -1 | 0 | 1;
 }
 export const BRANCH: Record<Branch, BranchInfo> = {
-  vach_da: { name: "Vách Da", at: "trai_bo", attack: 80, defense: 125, speed: 0.9, beats: ["cung_bup", "cuoi_gio", "sao_vot"], strong: ["doi_nui", "ron"], weak: ["dam_bun", "cat"], spring: 0 },
-  sao_vot: { name: "Sào Vót", at: "trai_bo", attack: 100, defense: 100, speed: 1, beats: ["cuoi_gio", "cuoi_mai", "loi_bun"], strong: ["dong_co", "san_ho"], weak: ["rung", "doi_nui"], spring: 0 },
-  loi_bun: { name: "Lội Bùn", at: "trai_bo", attack: 105, defense: 95, speed: 1, beats: ["quang_lua", "bay_ho", "keo_luy"], strong: ["dam_bun", "ven_nuoc"], weak: ["cat", "doi_nui"], spring: 1 },
-  bay_ho: { name: "Bẫy Hố", at: "trai_bo", attack: 110, defense: 91, speed: 0.9, beats: ["quang_lua", "cuoi_gio", "lao_day"], strong: ["cat", "dong_co"], weak: ["ven_nuoc", "ron"], spring: 0 },
-  cung_bup: { name: "Cung Búp", at: "trai_cung", attack: 120, defense: 83, speed: 1.05, beats: ["sao_vot", "loi_bun", "bay_ho"], strong: ["rung", "san_ho"], weak: ["dong_co", "ron"], spring: 1 },
-  lao_day: { name: "Lao Dây", at: "trai_cung", attack: 125, defense: 80, speed: 0.95, beats: ["vach_da", "cuoi_mai", "keo_luy"], strong: ["ven_nuoc", "ron"], weak: ["rung", "cat"], spring: 0 },
-  quang_lua: { name: "Quăng Lửa", at: "trai_cung", attack: 130, defense: 77, speed: 0.7, beats: ["vach_da", "sao_vot", "lao_day"], strong: ["doi_nui", "cat"], weak: ["dam_bun", "ven_nuoc"], spring: -1 },
-  cuoi_gio: { name: "Cưỡi Gió", at: "trai_ky", attack: 105, defense: 95, speed: 1.4, beats: ["quang_lua", "lao_day", "keo_luy"], strong: ["dong_co", "cat"], weak: ["dam_bun", "san_ho"], spring: -1 },
-  cuoi_mai: { name: "Cưỡi Mai", at: "trai_ky", attack: 115, defense: 87, speed: 1.15, beats: ["cung_bup", "vach_da", "loi_bun"], strong: ["dam_bun", "san_ho"], weak: ["dong_co", "doi_nui"], spring: 1 },
-  keo_luy: { name: "Kéo Lũy", at: "trai_ky", attack: 75, defense: 133, speed: 0.85, beats: ["cung_bup", "bay_ho", "cuoi_mai"], strong: ["rung", "ven_nuoc"], weak: ["san_ho", "ron"], spring: 0 },
+  vach_da: { name: "Vách Da", at: "trai_bo", attack: 19, rate: 0.9, armor: 10, pierce: 4, hp: 430, speed: 0.9, beats: ["cung_bup", "cuoi_gio", "sao_vot"], strong: ["doi_nui", "ron"], weak: ["dam_bun", "cat"], spring: 0 },
+  sao_vot: { name: "Sào Vót", at: "trai_bo", attack: 20, rate: 1.1, armor: 7, pierce: 4, hp: 380, speed: 1, beats: ["cuoi_gio", "cuoi_mai", "loi_bun"], strong: ["dong_co", "san_ho"], weak: ["rung", "doi_nui"], spring: 0 },
+  loi_bun: { name: "Lội Bùn", at: "trai_bo", attack: 21, rate: 1.2, armor: 6, pierce: 5, hp: 330, speed: 1, beats: ["quang_lua", "bay_ho", "keo_luy"], strong: ["dam_bun", "ven_nuoc"], weak: ["cat", "doi_nui"], spring: 1 },
+  bay_ho: { name: "Bẫy Hố", at: "trai_bo", attack: 35, rate: 0.8, armor: 5, pierce: 5, hp: 300, speed: 0.9, beats: ["quang_lua", "cuoi_gio", "lao_day"], strong: ["cat", "dong_co"], weak: ["ven_nuoc", "ron"], spring: 0 },
+  cung_bup: { name: "Cung Búp", at: "trai_cung", attack: 25, rate: 1.5, armor: 2, pierce: 4, hp: 230, speed: 1.05, beats: ["sao_vot", "loi_bun", "bay_ho"], strong: ["rung", "san_ho"], weak: ["dong_co", "ron"], spring: 1 },
+  lao_day: { name: "Lao Dây", at: "trai_cung", attack: 36, rate: 0.8, armor: 1, pierce: 6, hp: 290, speed: 0.95, beats: ["vach_da", "cuoi_mai", "keo_luy"], strong: ["ven_nuoc", "ron"], weak: ["rung", "cat"], spring: 0 },
+  quang_lua: { name: "Quăng Lửa", at: "trai_cung", attack: 59, rate: 0.5, armor: 0, pierce: 8, hp: 280, speed: 0.7, beats: ["vach_da", "sao_vot", "lao_day"], strong: ["doi_nui", "cat"], weak: ["dam_bun", "ven_nuoc"], spring: -1 },
+  cuoi_gio: { name: "Cưỡi Gió", at: "trai_ky", attack: 22, rate: 1.4, armor: 5, pierce: 5, hp: 270, speed: 1.4, beats: ["quang_lua", "lao_day", "keo_luy"], strong: ["dong_co", "cat"], weak: ["dam_bun", "san_ho"], spring: -1 },
+  cuoi_mai: { name: "Cưỡi Mai", at: "trai_ky", attack: 32, rate: 0.8, armor: 6, pierce: 4, hp: 320, speed: 1.15, beats: ["cung_bup", "vach_da", "loi_bun"], strong: ["dam_bun", "san_ho"], weak: ["dong_co", "doi_nui"], spring: 1 },
+  keo_luy: { name: "Kéo Lũy", at: "trai_ky", attack: 26, rate: 0.7, armor: 8, pierce: 3, hp: 430, speed: 0.85, beats: ["cung_bup", "bay_ho", "cuoi_mai"], strong: ["rung", "ven_nuoc"], weak: ["san_ho", "ron"], spring: 0 },
 };
 /** Cấp trại để mở binh chủng thứ nhất, hai, ba, tư của trại đó. */
 export const BRANCH_UNLOCK = [1, 4, 8, 12] as const;
 
 export const TIERS = [1, 2, 3, 4, 5] as const;
 export type Tier = (typeof TIERS)[number];
-/** Chi phí luyện một lính theo bậc. food cũng là số gỗ. academy: cấp Vòng Kể Chuyện để học bậc này; study: hệ số chi phí so với nhà chính cùng cấp đó. */
-export const TIER: Record<Tier, { food: number; flint: number; seconds: number; power: number; main: number; academy: number; study: number; name: string }> = {
-  1: { food: 50, flint: 0, seconds: 10, power: 1, main: 1, academy: 0, study: 0, name: "" },
-  2: { food: 90, flint: 0, seconds: 15, power: 2, main: 6, academy: 5, study: 1, name: "Ghè đá" },
-  3: { food: 150, flint: 10, seconds: 25, power: 3, main: 12, academy: 11, study: 1.5, name: "Gắn cán" },
-  4: { food: 240, flint: 25, seconds: 40, power: 5, main: 17, academy: 16, study: 2, name: "Keo nhựa cây" },
-  5: { food: 360, flint: 60, seconds: 60, power: 7, main: 22, academy: 21, study: 2.5, name: "Mài đá" },
+/** Chi phí luyện một lính theo bậc. stat: hệ số nhân tấn công, giáp, xuyên giáp và máu, không nhân tốc độ đánh; power: điểm lực chiến. food cũng là số gỗ. academy: cấp Vòng Kể Chuyện để học bậc này; study, studyTime: hệ số chi phí và thời gian so với nhà chính cùng cấp đó. */
+export const TIER: Record<Tier, { food: number; flint: number; seconds: number; power: number; stat: number; main: number; academy: number; study: number; studyTime: number; name: string }> = {
+  1: { food: 50, flint: 0, seconds: 2, power: 1, stat: 1, main: 1, academy: 0, study: 0, studyTime: 0, name: "" },
+  2: { food: 90, flint: 0, seconds: 4, power: 2, stat: 1.3, main: 6, academy: 5, study: 1, studyTime: 1, name: "Ghè đá" },
+  3: { food: 150, flint: 10, seconds: 8, power: 3, stat: 1.6, main: 12, academy: 11, study: 1.5, studyTime: 1, name: "Gắn cán" },
+  4: { food: 240, flint: 25, seconds: 12, power: 5, stat: 1.95, main: 17, academy: 16, study: 2, studyTime: 1.25, name: "Keo nhựa cây" },
+  5: { food: 360, flint: 60, seconds: 16, power: 7, stat: 2.3, main: 22, academy: 21, study: 2.5, studyTime: 1.5, name: "Mài đá" },
 };
 /** Mười bậc nghiên cứu đời sống. Bậc n cần Vòng Kể Chuyện cấp 2n. */
 export const ECONOMY = {
@@ -145,14 +160,15 @@ export const STAMINA = { max: 240, perHour: 10, perFight: 10 } as const;
 // ------------------------------------------------------------------ Trận đánh
 
 /**
- * beatSeconds: số giây mỗi nhịp khi gặp nhau ngoài đồng, đánh thành hay cửa ải. Trận dài nhất maxBeats nhịp.
- * Đánh thú thì thời lượng theo cấp của bầy, xem beastSeconds, để bầy yếu luôn xong nhanh dù mang ít lính.
- * Chỉ đổi trận dài hay ngắn, không đổi thắng thua hay số lính mất.
+ * beatSeconds: số giây mỗi nhịp khi đánh thú, gặp nhau ngoài đồng, đánh thành hay cửa ải. Trận dài nhất maxBeats nhịp.
+ * Một đòn gây attack² / (attack + giáp còn lại sau khi trừ xuyên giáp). counter, ground, season cộng thêm vào sức đánh.
  */
-export const BATTLE = { beatSeconds: { field: 3, siege: 5 }, maxBeats: 10, damage: 0.06, breakAt: 0.5, counter: 0.3, ground: 0.15, season: 0.05, branches: 3, wagonHeals: 0.1 } as const;
+export const BATTLE = { beatSeconds: { beast: 1.5, field: 3, siege: 5 }, maxBeats: 10, breakAt: 0.5, counter: 0.3, ground: 0.15, season: 0.05, branches: 3, wagonHeals: 0.1 } as const;
 
-/** Cả trận đánh thú dài bao nhiêu giây: cấp 1 là 3 giây, cấp 15 là 14,2 giây. */
+/** Trận đánh thú dài nhất bao nhiêu giây: cấp 1 là 3 giây, cấp 15 là 14,2 giây. Bầy yếu luôn xong nhanh dù mang ít lính. */
 export const beastSeconds = (level: number) => 2.2 + 0.8 * level;
+/** Quân mạnh hạ bầy thú trong ít nhịp thì trận ngắn lại. Chỉ đổi thời lượng, không đổi thắng thua hay số lính mất. */
+export const fightSeconds = (level: number, beats: number) => Math.min(beastSeconds(level), beats * BATTLE.beatSeconds.beast);
 
 export const GROUND_NAME: Record<Ground, string> = {
   rung: "rừng", doi_nui: "đồi núi", ven_nuoc: "ven nước", dong_co: "đồng cỏ", cat: "cát", dam_bun: "đầm bùn", san_ho: "san hô", ron: "Rốn Nước",
@@ -165,11 +181,11 @@ export const GROUND_OF: Partial<Record<number, Ground>> = {
 /** Mỗi loài thú đánh theo lối của một binh chủng, nên khắc chế học ở đây dùng được khi đánh người. */
 export const BEASTS = ["oc_bun", "quan_reu", "cua_dat", "thu_gio"] as const;
 export type Beast = (typeof BEASTS)[number];
-export const BEAST: Record<Beast, { name: string; like: Branch; sprite: string }> = {
-  oc_bun: { name: "Ốc bùn", like: "vach_da", sprite: "trai_oc" },
-  quan_reu: { name: "Quân rêu", like: "sao_vot", sprite: "trai_reu" },
-  cua_dat: { name: "Cua đất", like: "cuoi_mai", sprite: "cua_dat" },
-  thu_gio: { name: "Thú gió", like: "cuoi_gio", sprite: "thu_gio" },
+export const BEAST: Record<Beast, CombatStats & { name: string; like: Branch; sprite: string }> = {
+  oc_bun: { name: "Ốc bùn", like: "vach_da", sprite: "trai_oc", attack: 30, rate: 0.5, armor: 14, pierce: 2, hp: 400 },
+  quan_reu: { name: "Quân rêu", like: "sao_vot", sprite: "trai_reu", attack: 20, rate: 1.2, armor: 2, pierce: 4, hp: 400 },
+  cua_dat: { name: "Cua đất", like: "cuoi_mai", sprite: "cua_dat", attack: 44, rate: 0.5, armor: 10, pierce: 8, hp: 300 },
+  thu_gio: { name: "Thú gió", like: "cuoi_gio", sprite: "thu_gio", attack: 17, rate: 2, armor: 0, pierce: 3, hp: 300 },
 };
 /** Số con và bậc của bầy thú cấp 1 đến 15. */
 export const BEAST_LEVELS: readonly (readonly [count: number, tier: Tier])[] = [
@@ -194,8 +210,13 @@ export const SITES = {
   overpickShare: 0.8, overpickHours: 72,
 } as const;
 
-/** Một đạo đầy mất chừng này giờ để nhặt đủ một chuyến. Vòng thứ 1 đến 3 trong ngày được đủ, 4 đến 6 được 60%, sau đó 20%. */
-export const GATHER = { hours: 2.5, rounds: [[3, 1], [6, 0.6], [Infinity, 0.2]] as const, resetHourVietnam: 5 } as const;
+/** minutes: số phút để một đạo đầy nhặt đủ một chuyến, theo cấp Lều Thủ Lĩnh. Vòng thứ 1 đến 3 trong ngày được đủ, 4 đến 6 được 60%, sau đó 20%. */
+export const GATHER = { minutes: [[5, 10], [10, 20], [15, 40], [20, 60], [25, 90]], rounds: [[3, 1], [6, 0.6], [Infinity, 0.2]] as const, resetHourVietnam: 5 } as const;
+
+/** Ngày chơi, tính cả tốc độ chơi thử: nhanh gấp 10 thì lượt thu thập trong ngày cũng làm mới nhanh gấp 10. */
+export const gameDay = (now: number, pace = 1) => Math.floor(((now + (7 - GATHER.resetHourVietnam) * 3_600_000) * pace) / 86_400_000);
+
+export const tripMinutes = (mainLevel: number): number => GATHER.minutes.find(([last]) => mainLevel <= last)![1];
 
 /** Thế mạnh và điểm yếu của vùng nhà trong mùa Xuân. */
 export const HOME_LAND: Record<Faction, { name: string; strong: Resource; weak: Resource }> = {
@@ -226,9 +247,21 @@ export const LEADER_NAME: Record<Leader, string> = {
   kieu_thanh_moc: "Kiều Thanh Mộc", do_thach_kien: "Đỗ Thạch Kiên", le_hai_trieu: "Lê Hải Triều", ma_phi_van: "Mã Phi Vân", sa_nhuoc_lan: "Sa Nhược Lan",
 };
 
-/** Mọi người bắt đầu với cùng một trại. */
+/** Mọi người bắt đầu với cùng một trại: chỉ có Lều Thủ Lĩnh, ít người cầm vũ khí và nguyên liệu tặng để dựng những nhà đầu tiên. */
 export const START = {
   resources: { luong: 3_000, go: 3_000, da: 500, quang: 200 } as Bag,
   troops: { "vach_da:1": 50 } as Partial<Record<string, number>>,
   speedupMinutes: 10,
 } as const;
+
+/** Quà nhiệm vụ khi Lều Thủ Lĩnh lần đầu đạt từng cấp. Tới cấp 6 thì đủ cho mọi thứ cần để lên cấp kế, sau đó giảm dần để người chơi tự đi lấy. */
+export const MAIN_GIFTS: Partial<Record<number, Partial<Bag>>> = {
+  2: { luong: 2_000, go: 2_000 },
+  3: { luong: 2_000, go: 2_200 },
+  4: { luong: 3_200, go: 3_300, da: 1_200 },
+  5: { luong: 7_500, go: 7_500, da: 3_100 },
+  6: { luong: 8_700, go: 8_800, da: 4_200 },
+  7: { luong: 5_800, go: 5_800, da: 2_900 },
+  8: { luong: 6_500, go: 6_500, da: 3_200 },
+  9: { luong: 10_500, go: 10_500, da: 5_100 },
+};

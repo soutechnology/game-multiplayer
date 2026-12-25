@@ -3,7 +3,7 @@ import type { FastifyInstance } from "fastify";
 import pg from "pg";
 import { afterAll, beforeAll, beforeEach, expect } from "vitest";
 import WebSocket from "ws";
-import type { CampState, Command, OwnUnit, ServerMessage, Site } from "@game/shared";
+import { FOG_CELL, isPassable, type CampState, type Command, type OwnUnit, type ServerMessage, type Site } from "@game/shared";
 import { createApp } from "../src/app.ts";
 import { migrate } from "../src/migrate.ts";
 
@@ -27,6 +27,7 @@ export class Device {
   readonly log: ServerMessage[] = [];
   readonly units = new Map<string, OwnUnit>();
   readonly sites = new Map<string, Site>();
+  private readonly cells = new Map<string, Buffer>();
   camp!: CampState;
   closeCode = 0;
   private readonly waiting = new Set<() => void>();
@@ -42,6 +43,7 @@ export class Device {
       if (message.t === "welcome") for (const unit of message.units) this.units.set(unit.id, unit);
       if (message.t === "welcome" || message.t === "camp") this.camp = message.camp;
       if (message.t === "unitGone") this.units.delete(message.id);
+      if (message.t === "cells") for (const [cx, cy, data] of message.cells) this.cells.set(`${cx},${cy}`, Buffer.from(data, "base64"));
       if (message.t === "sites") {
         for (const id of message.hide) this.sites.delete(id);
         for (const site of message.show) this.sites.set(site.id, site);
@@ -62,6 +64,13 @@ export class Device {
   send(message: unknown): void { this.socket.send(JSON.stringify(message)); }
   all<T extends ServerMessage["t"]>(t: T): Of<T>[] { return this.log.filter((m): m is Of<T> => m.t === t); }
   unit(kind: OwnUnit["kind"]): OwnUnit { return [...this.units.values()].find((u) => u.kind === kind)!; }
+
+  /** Ô này đã khám phá và đi bộ qua được. */
+  canWalk = (x: number, y: number): boolean => {
+    const [cx, cy] = [Math.floor(x / FOG_CELL), Math.floor(y / FOG_CELL)];
+    const tile = this.cells.get(`${cx},${cy}`)?.[(y - cy * FOG_CELL) * FOG_CELL + (x - cx * FOG_CELL)];
+    return tile !== undefined && isPassable(tile);
+  };
 
   until(done: () => boolean, ms = 8_000): Promise<void> {
     return new Promise((resolve, reject) => {
@@ -106,7 +115,7 @@ beforeAll(async () => {
 beforeEach(async () => {
   for (const device of open.splice(0)) device.socket.terminate();
   await app?.close();
-  await sql.query("truncate accounts, lands, sites cascade");
+  await sql.query("truncate accounts, lands, sites, alliances cascade");
   await boot();
 });
 afterAll(async () => {

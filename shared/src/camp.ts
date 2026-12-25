@@ -1,5 +1,5 @@
 import {
-  BARRACKS, BRANCH, BRANCHES, BRANCH_UNLOCK, BUILDERS, BUILDING, BUILDINGS, ECONOMY, HEALING, HOME_LAND, LAND_BONUS, MAIN_NEEDS, MAX_LEVEL,
+  BARRACKS, BRANCH, BRANCHES, BRANCH_UNLOCK, BUILDERS, BUILDING, BUILDINGS, ECONOMY, HEALING, FREE_FINISH_MINUTES, HOME_LAND, LAND_BONUS, MAIN_NEEDS, MAX_LEVEL, NEW_BUILDING,
   ORIGIN, PEOPLE, POINTS, PRODUCER, RESOURCES, STAMINA, START, TIER, TIERS, TRAINING, levelRow, plotSize,
   type Bag, type Barracks, type Branch, type Building, type Origin, type Resource, type Tier,
 } from "./balance.ts";
@@ -74,7 +74,7 @@ export function newCamp(now: number): CampState {
   return {
     at: now, seenAt: now, resources: { ...START.resources }, people: housing(1) - countTroops(troops), away: 0,
     stamina: STAMINA.max, speedupMinutes: START.speedupMinutes,
-    buildings: Object.fromEntries(BUILDINGS.map((b) => [b, { level: 1, x: BUILDING[b].at[0], y: BUILDING[b].at[1] }])) as CampState["buildings"],
+    buildings: Object.fromEntries(BUILDINGS.map((b) => [b, { level: b === "nha_chinh" ? 1 : 0, x: BUILDING[b].at[0], y: BUILDING[b].at[1] }])) as CampState["buildings"],
     troops, wounded: {}, jobs: [], tier: 1, economy: 0,
     stats: { trained: 0, trainedTier2: 0, healed: 0, wins: 0, bestBeast: 0, trips: 0, scouted: 0, armiesOut: 0, web: 0, mobile: 0 },
     claimed: [], gather: { day: 0, count: 0 },
@@ -102,7 +102,8 @@ export function ratesPerHour(camp: CampState, at = camp.at): { income: Bag; eate
   }
   if (absent < PEOPLE.producerStoresHours * HOUR) {
     for (const [building, resource] of Object.entries(PRODUCER) as [Building, Resource][]) {
-      income[resource] += levelRow(camp.buildings[building].level).output / POINTS[resource];
+      const { level } = camp.buildings[building];
+      if (level > 0) income[resource] += levelRow(level).output / POINTS[resource];
     }
   }
   const soldiersEat = soldiersHome(camp) * PEOPLE.soldierEatsPerDay * (absent >= PEOPLE.awayHours * HOUR ? PEOPLE.awayEats : 1);
@@ -120,7 +121,8 @@ export const isHungry = (camp: CampState) => camp.resources.luong <= 0 && foodHo
  * Đưa trại tới thời điểm `now`: cộng tài nguyên, trừ thức ăn, dân sinh thêm, việc nào xong thì hoàn thành đúng giờ của nó.
  * Máy chủ và client cùng chạy hàm này, nên con số trên màn hình khớp với máy chủ mà không cần gửi liên tục.
  */
-export function settle(camp: CampState, now: number, online: boolean): void {
+/** pace: tốc độ chơi thử, làm sức bền hồi và dân tăng nhanh theo. */
+export function settle(camp: CampState, now: number, online: boolean, pace = 1): void {
   if (online) camp.seenAt = Math.max(camp.seenAt, now);
   finishJobs(camp);
   while (camp.at < now) {
@@ -135,8 +137,8 @@ export function settle(camp: CampState, now: number, online: boolean): void {
     camp.resources.luong = Math.max(0, camp.resources.luong - eaten * hours);
     const room = housing(mainLevel(camp));
     const free = room - camp.people - soldiersTotal(camp);
-    if (free > 0) camp.people += Math.min(free, room * PEOPLE.growthPerDay * (hours / 24));
-    camp.stamina = Math.min(STAMINA.max, camp.stamina + STAMINA.perHour * hours);
+    if (free > 0) camp.people += Math.min(free, room * PEOPLE.growthPerDay * (hours / 24) * pace);
+    camp.stamina = Math.min(STAMINA.max, camp.stamina + STAMINA.perHour * hours * pace);
     camp.at = next;
     finishJobs(camp);
   }
@@ -177,8 +179,13 @@ export function pay(camp: CampState, cost: Partial<Bag>, sign: 1 | -1 = -1): voi
   for (const r of RESOURCES) camp.resources[r] += sign * (cost[r] ?? 0);
 }
 
-/** Giá nâng một nhà từ cấp đang có lên cấp kế. */
+/** Nhà đã dựng hoặc đang dựng, tức là đang chiếm chỗ trong trại. */
+export const isStanding = (camp: CampState, building: Building) =>
+  camp.buildings[building].level > 0 || camp.jobs.some((j) => j.kind === "build" && j.building === building);
+
+/** Giá nâng một nhà từ cấp đang có lên cấp kế. Từ cấp 0 là dựng mới. */
 export function upgradePrice(camp: CampState, building: Building, origin: Origin): Price {
+  if (camp.buildings[building].level === 0) return { cost: { ...NEW_BUILDING.cost }, seconds: NEW_BUILDING.seconds };
   const { food, stone, seconds } = levelRow(camp.buildings[building].level + 1);
   const { cost } = BUILDING[building];
   return {
@@ -191,10 +198,14 @@ export function upgradePrice(camp: CampState, building: Building, origin: Origin
 export function upgradeNeeds(camp: CampState, building: Building): Need[] {
   const next = camp.buildings[building].level + 1;
   const needs: Need[] = [];
-  if (building === "nha_chinh") {
+  if (next === 1) {
+    const { opens, after } = BUILDING[building];
+    if (after) needs.push({ building: after, level: 1 });
+    needs.push({ building: "nha_chinh", level: opens });
+  } else if (building === "nha_chinh") {
     needs.push({ building: "tuong", level: next - 1 });
     const helper = MAIN_NEEDS[next];
-    if (helper) needs.push({ building: helper, level: next - 1 });
+    if (helper) needs.push({ building: helper[0], level: helper[1] });
   } else {
     needs.push({ building: "nha_chinh", level: next });
   }
@@ -217,7 +228,7 @@ export const trainPrice = (tier: Tier, count: number): Price => ({
   seconds: TIER[tier].seconds * count,
 });
 export const batchLimit = (camp: CampState, barracks: Barracks) =>
-  Math.floor(levelRow(camp.buildings[barracks].level).capacity * TRAINING.batch);
+  camp.buildings[barracks].level === 0 ? 0 : Math.floor(levelRow(camp.buildings[barracks].level).capacity * TRAINING.batch);
 /** Lính không được nhiều hơn dân, tính cả mẻ đang luyện. */
 export const recruitLimit = (camp: CampState) =>
   Math.max(0, Math.floor((camp.people - soldiersTotal(camp)) / 2 - inTraining(camp)));
@@ -231,7 +242,7 @@ export function studyPrice(camp: CampState, study: Study): (Price & { academy: n
     const row = levelRow(info.academy + 1);
     return {
       cost: { luong: Math.round(row.food * info.study), go: Math.round(row.food * info.study), da: Math.round(row.stone * info.study) },
-      seconds: Math.round(row.seconds * info.study), academy: info.academy, main: info.main, name: `${info.name}: lính bậc ${next}`,
+      seconds: Math.round(row.seconds * info.studyTime), academy: info.academy, main: info.main, name: `${info.name}: lính bậc ${next}`,
     };
   }
   const next = camp.economy + 1;
@@ -243,6 +254,7 @@ export function studyPrice(camp: CampState, study: Study): (Price & { academy: n
   };
 }
 
+/** Chưa dựng Lều Lá Thuốc thì người bị thương vẫn có chỗ nằm chờ, chỉ là chưa ai chữa. */
 export const wardCapacity = (camp: CampState) => levelRow(camp.buildings.benh_xa.level).capacity;
 export function healPrice(camp: CampState, troops: Troops, origin: Origin): Price {
   const cost: Partial<Bag> = { luong: 0, go: 0, quang: 0 };
@@ -264,12 +276,26 @@ export function canPlace(camp: CampState, building: Building, x: number, y: numb
   const plot = plotSize(mainLevel(camp));
   if (x < 0 || y < 0 || x + size > plot || y + size > plot) return false;
   return BUILDINGS.every((other) => {
-    if (other === building) return true;
+    if (other === building || !isStanding(camp, other)) return true;
     const at = camp.buildings[other];
     const s = BUILDING[other].size;
     return x + size <= at.x || at.x + s <= x || y + size <= at.y || at.y + s <= y;
   });
 }
+
+/** Chỗ trống để gợi ý khi dựng nhà mới. null khi khu đất đã kín. */
+export function freeSpot(camp: CampState, building: Building): { x: number; y: number } | null {
+  const [x, y] = BUILDING[building].at;
+  if (canPlace(camp, building, x, y)) return { x, y };
+  const plot = plotSize(mainLevel(camp));
+  for (let row = 0; row < plot; row++) for (let column = 0; column < plot; column++) if (canPlace(camp, building, column, row)) return { x: column, y: row };
+  return null;
+}
+
+/** Việc xây hoặc học sắp xong thì được chạm để xong ngay. */
+export const canFinishFree = (camp: CampState, job: Job, now: number): boolean =>
+  job.startAt <= now && job.endAt - now <= FREE_FINISH_MINUTES * 60_000
+  && (job.kind === "study" || (job.kind === "build" && camp.buildings[job.building].level > 0));
 
 // ------------------------------------------------------------------ Thu thập, phần thưởng, lực chiến
 

@@ -2,7 +2,7 @@
 
 Game chiến thuật nhiều người chơi trên bản đồ lớn, chạy trên web và điện thoại với cùng một tài khoản.
 
-Bản hiện tại là **phần chơi được đầu tiên của mùa 1**: tạo nhân vật, dựng trại theo nhiệm vụ tân thủ, hái lượm, luyện lính, quân ăn thức ăn, đánh thú trên bản đồ. Chưa có đánh nhau giữa người chơi, hải quân, hiệp ước và trang quản trị.
+Bản hiện tại là **phần chơi được đầu tiên của mùa 1**: tạo nhân vật, dựng trại từ một túp lều theo nhiệm vụ tân thủ, hái lượm, luyện lính, quân ăn thức ăn, đánh thú trên bản đồ, lập liên minh, cắm cờ mở đất và trò chuyện. Ở vùng giữa đánh được quân và hạ được cờ của phe khác. Chưa có đánh trại của nhau, hải quân, hiệp ước và trang quản trị.
 
 ## Chơi thử
 
@@ -47,7 +47,7 @@ Kiểm thử xóa sạch dữ liệu của cơ sở dữ liệu nó dùng, nên 
 
 | Thư mục | Nội dung |
 | --- | --- |
-| `shared` | Luật chung cho máy chủ và client. Mọi con số cân bằng nằm ở `shared/src/balance.ts` |
+| `shared` | Luật chung cho máy chủ và client. Mọi con số cân bằng nằm ở `shared/src/balance.ts`, của liên minh và chat ở `shared/src/alliance.ts` |
 | `server` | Máy chủ giữ toàn bộ trạng thái: tài khoản, địa hình, tìm đường, thế giới |
 | `client` | Giao diện React và bản đồ PixiJS |
 | `assets` | Bộ hình đã xuất, tạo bằng mã trong `art` |

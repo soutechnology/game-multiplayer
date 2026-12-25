@@ -1,21 +1,29 @@
-import { Fragment, useLayoutEffect, useRef, useState, type PointerEvent } from "react";
-import { BUILDING, BUILDINGS, canPay, canPlace, countTroops, freeBuilders, mainLevel, plotSize, upgradeNeeds, upgradePrice, atMaxLevel, type Building, type CampState, type Faction, type Origin } from "@game/shared";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from "react";
+import { BUILDING, BUILDINGS, NEW_BUILDING, canPay, canPlace, countTroops, freeBuilders, freeSpot, isStanding, mainLevel, plotSize, upgradeNeeds, upgradePrice, atMaxLevel, type Building, type CampState, type Faction, type Origin } from "@game/shared";
 import { duration, type Run } from "./common.tsx";
 
-interface Props { camp: CampState; faction: Faction; origin: Origin; now: number; run: Run; onOpen: (building: Building) => void }
+interface Props { camp: CampState; faction: Faction; origin: Origin; now: number; run: Run; placing: Building | null; onPlaced: () => void; onBuildMenu: () => void; onOpen: (building: Building) => void }
 interface Drag { building: Building; x: number; y: number; offsetX: number; offsetY: number }
 
 /** Một ô trong trại thấp hơn bề rộng, cùng góc nhìn với bản đồ. */
 const FLAT = 0.68;
 
 /** Khu trại: nhà đặt ở đâu cũng được, vị trí chỉ đổi hình ảnh chứ không đổi sức mạnh. */
-export function CampScreen({ camp, faction, origin, now, run, onOpen }: Props) {
+export function CampScreen({ camp, faction, origin, now, run, placing, onPlaced, onBuildMenu, onOpen }: Props) {
   const plot = plotSize(mainLevel(camp));
   const scroller = useRef<HTMLDivElement>(null);
   const ground = useRef<HTMLDivElement>(null);
   const [tile, setTile] = useState(28);
   const [arranging, setArranging] = useState(false);
   const [drag, setDrag] = useState<Drag | null>(null);
+
+  // Chọn dựng nhà nào thì hiện sẵn nhà đó ở một chỗ trống để người chơi kéo tới nơi mình muốn.
+  const [plan, setPlan] = useState<{ x: number; y: number } | null>(null);
+  useEffect(() => {
+    setPlan(placing && (freeSpot(camp, placing) ?? { x: 0, y: 0 }));
+    if (placing) setArranging(false);
+    // Chỉ tính chỗ gợi ý một lần lúc bắt đầu, sau đó giữ chỗ người chơi chọn.
+  }, [placing]);
 
   useLayoutEffect(() => {
     const fit = () => {
@@ -36,10 +44,10 @@ export function CampScreen({ camp, faction, origin, now, run, onOpen }: Props) {
     return { x: (e.clientX - box.left) / tile, y: (e.clientY - box.top) / (tile * FLAT) };
   };
   const down = (e: PointerEvent, building: Building) => {
-    if (!arranging) return;
+    if (!arranging && building !== placing) return;
     e.currentTarget.setPointerCapture(e.pointerId);
     const at = tileAt(e);
-    const { x, y } = camp.buildings[building];
+    const { x, y } = building === placing && plan ? plan : camp.buildings[building];
     setDrag({ building, x, y, offsetX: at.x - x, offsetY: at.y - y });
   };
   const move = (e: PointerEvent) => {
@@ -52,44 +60,78 @@ export function CampScreen({ camp, faction, origin, now, run, onOpen }: Props) {
   const drop = async () => {
     if (!drag) return;
     const { building, x, y } = drag;
+    if (building === placing) {
+      setPlan({ x, y });
+      return setDrag(null);
+    }
     const from = camp.buildings[building];
     if ((x !== from.x || y !== from.y) && canPlace(camp, building, x, y)) await run({ t: "place", building, x, y });
     setDrag(null);
   };
 
+  const confirm = async () => {
+    if (placing && plan && await run({ t: "build", building: placing, ...plan })) onPlaced();
+  };
+  /** Bấm vào đất trống thì nhà đang chọn chỗ nhảy tới đó. */
+  const jump = (e: PointerEvent) => {
+    if (!placing || e.target !== ground.current) return;
+    const at = tileAt(e);
+    const { size } = BUILDING[placing];
+    const clamp = (n: number) => Math.max(0, Math.min(plot - size, Math.round(n - size / 2)));
+    setPlan({ x: clamp(at.x), y: clamp(at.y) });
+  };
+  const unbuilt = BUILDINGS.filter((b) => !isStanding(camp, b));
+  const buildable = freeBuilders(camp) > 0 && canPay(camp, NEW_BUILDING.cost) && unbuilt.some((b) => upgradeNeeds(camp, b).length === 0);
+
   return (
-    <div ref={scroller} className={`camp ${arranging ? "arranging" : ""}`}>
-      <div ref={ground} className={`plot ${faction}`} style={{ width: plot * tile, height: plot * tile * FLAT, backgroundSize: arranging ? `${tile}px ${tile * FLAT}px, 256px` : "256px" }}>
-        {BUILDINGS.map((id) => {
+    <div ref={scroller} className={`camp ${arranging || placing ? "arranging" : ""}`}>
+      <div ref={ground} className={`plot ${faction}`} onPointerUp={jump} style={{ width: plot * tile, height: plot * tile * FLAT, backgroundSize: arranging || placing ? `${tile}px ${tile * FLAT}px, 256px` : "256px" }}>
+        {BUILDINGS.filter((id) => id === placing || isStanding(camp, id)).map((id) => {
           const held = drag?.building === id;
           const { level } = camp.buildings[id];
-          const { x, y } = held ? drag : camp.buildings[id];
+          const fresh = id === placing;
+          const { x, y } = held ? drag : fresh && plan ? plan : camp.buildings[id];
           const { size, name } = BUILDING[id];
           const job = camp.jobs.find((j) => (j.kind === "build" && j.building === id) || (j.kind === "train" && j.barracks === id && j.startAt <= now) || (j.kind === "heal" && id === "benh_xa") || (j.kind === "study" && id === "hoc_vien"));
           const building = camp.jobs.some((j) => j.kind === "build" && j.building === id);
-          const ready = !building && !atMaxLevel(camp, id) && upgradeNeeds(camp, id).length === 0 && freeBuilders(camp) > 0 && canPay(camp, upgradePrice(camp, id, origin).cost);
+          const raising = building && level === 0 && job ? Math.max(0.12, Math.min(1, (now - job.startAt) / (job.endAt - job.startAt))) : null;
+          const ready = !fresh && !building && !atMaxLevel(camp, id) && upgradeNeeds(camp, id).length === 0 && freeBuilders(camp) > 0 && canPay(camp, upgradePrice(camp, id, origin).cost);
           const hurt = id === "benh_xa" && !job && countTroops(camp.wounded) > 0;
           const box = { left: x * tile, top: y * tile * FLAT, width: size * tile, height: size * tile * FLAT };
           return (
             <Fragment key={id}>
             <button
-              className={`spot ${held ? (canPlace(camp, id, x, y) ? "fits" : "blocked") : ""}`}
-              style={{ ...box, zIndex: held ? 400 : y + size }}
+              className={`spot ${raising !== null ? "raising" : ""} ${held || fresh ? (canPlace(camp, id, x, y) ? "fits" : "blocked") : ""}`}
+              style={{ ...box, zIndex: held || fresh ? 400 : y + size }}
               onPointerDown={(e) => down(e, id)} onPointerMove={move} onPointerUp={drop} onPointerCancel={() => setDrag(null)}
-              onClick={() => { if (!arranging) onOpen(id); }}
-              aria-label={`${name} cấp ${level}`}
+              onClick={() => { if (!arranging && !placing) onOpen(id); }}
+              aria-label={raising !== null ? `${name} đang dựng` : `${name} cấp ${level}`}
             >
-              <img src={`/svg/ct_${id}.svg`} alt="" draggable={false} className={building ? "building" : ""} />
+              <img src={`/svg/ct_${id}.svg`} alt="" draggable={false} className={building ? "building" : ""} style={raising !== null ? { clipPath: `inset(${(1 - raising) * 100}% 0 0 0)` } : undefined} />
+              {building && <img className="hammer" src="/svg/icon_xay_dung.svg" alt="" draggable={false} />}
             </button>
             <div className="spot-label" style={box} aria-hidden="true">
-              <span className="tag"><b>{level}</b><span>{name}</span>{ready && !arranging && <i className="up" title="Nâng cấp được">▲</i>}{hurt && <i className="hurt" title="Có lính cần chữa">!</i>}</span>
+              <span className="tag">{level > 0 && <b>{level}</b>}<span>{name}</span>{ready && !arranging && !placing && <i className="up" title="Nâng cấp được">▲</i>}{hurt && <i className="hurt" title="Có lính cần chữa">!</i>}</span>
               {job && <span className="timer"><i style={{ width: `${Math.min(1, 1 - (job.endAt - now) / (job.endAt - job.startAt)) * 100}%` }} /><em>{duration((job.endAt - now) / 1000)}</em></span>}
             </div>
             </Fragment>
           );
         })}
       </div>
-      <button className={`arrange ${arranging ? "primary" : ""}`} onClick={() => setArranging(!arranging)}>{arranging ? "Xong" : "Sắp xếp trại"}</button>
+      <div className="camp-actions">
+        {placing ? (
+          <>
+            <button onClick={onPlaced}>Thôi</button>
+            <button className="primary" disabled={!plan || !canPlace(camp, placing, plan.x, plan.y)} onClick={confirm}>Dựng ở đây</button>
+          </>
+        ) : (
+          <>
+            {!arranging && unbuilt.length > 0 && <button className={buildable ? "primary" : ""} onClick={onBuildMenu}>Dựng nhà</button>}
+            <button className={arranging ? "primary" : ""} onClick={() => setArranging(!arranging)}>{arranging ? "Xong" : "Sắp xếp trại"}</button>
+          </>
+        )}
+      </div>
+      {placing && <p className="arrange-hint">Kéo {BUILDING[placing].name} tới chỗ bạn muốn, rồi bấm Dựng ở đây.</p>}
       {arranging && <p className="arrange-hint">Kéo nhà tới chỗ mới. Vị trí không đổi sức mạnh.</p>}
     </div>
   );
