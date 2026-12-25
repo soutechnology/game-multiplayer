@@ -39,7 +39,7 @@ function BattleReport({ report: r }: { report: Extract<Report, { kind: "battle" 
           </div>
         ))}
       </div>
-      <p><b className="ours-text">Quân bạn</b> {num(start[0])}, bị thương {num(countTroops(r.fallen))}. <b className="theirs-text">{BEAST[r.beast].name}</b> {num(start[1])}, còn {num(r.history.at(-1)![1])}.</p>
+      <p><b className="ours-text">Quân bạn</b> {num(start[0])}, bị thương {num(countTroops(r.fallen))}. <b className="theirs-text">{BEAST[r.beast].name}</b> {num(start[1])}, {r.won ? "bỏ chạy" : "còn"} {num(r.history.at(-1)![1])}.</p>
       {countTroops(r.fallen) > 0 && <p className="muted">Bị thương: {listTroops(r.fallen)}.</p>}
       {r.won && <p>Được {RESOURCES.filter((k) => r.reward[k]).map((k) => `${num(r.reward[k]!)} ${RESOURCE_NAME[k].toLowerCase()}`).join(", ")} và {r.minutes} phút rút ngắn.</p>}
       {!r.won && <p className="muted">Hãy đem thêm lính, hoặc chọn binh chủng khắc được loài này.</p>}

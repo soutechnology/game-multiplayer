@@ -1,7 +1,7 @@
-import type { BattleView } from "@game/shared";
+import { BATTLE, type BattleView } from "@game/shared";
 
 /** Khoảng cách giữa hai đòn trên màn hình, tính bằng mili giây. */
-const STRIKE_MS = 600;
+const STRIKE_MS = 450;
 
 export interface BattleMoment {
   /** Quân còn đứng của hai bên lúc này. */
@@ -30,6 +30,9 @@ export function battleAt(battle: BattleView, since: number, until: number, now: 
     sinceStrike: Math.max(0, now - since - strike * every) / 1000,
   };
 }
+
+/** Sức còn lại để đánh tiếp, từ 1 về 0. Về 0 là mất đủ quân để vỡ trận và bỏ chạy, không phải chết hết. */
+export const fightLeft = (count: number, start: number) => Math.max(0, (count / start - BATTLE.breakAt) / (1 - BATTLE.breakAt));
 
 function standing({ start, history }: BattleView, progress: number): [number, number] {
   const at = progress * history.length;

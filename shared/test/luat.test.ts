@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  BRANCH, BRANCHES, BUILDINGS, BUILDING, CHAPTERS, PEOPLE, QUESTS, MAX_LEVEL, canPlace, countTroops, currentQuest, fight, foodHoursLeft, healPrice, housing, levelRow, mainLevel, newCamp,
+  BEAST_LEVELS, BRANCH, BRANCHES, BUILDINGS, BUILDING, CHAPTERS, PEOPLE, QUESTS, MAX_LEVEL, beastSeconds, canPlace, countTroops, currentQuest, fight, foodHoursLeft, healPrice, housing, levelRow, mainLevel, newCamp,
   plotSize, questDone, ratesPerHour, recruitLimit, settle, soldiersTotal, studyPrice, trainPrice, upgradeNeeds, upgradePrice,
   type CampState,
 } from "../src/index.ts";
@@ -124,6 +124,13 @@ describe("trận đánh", () => {
   it("đói thì đánh yếu đi", () => {
     const run = (hungry: boolean) => fight({ troops: { "sao_vot:1": 100 }, hungry }, { troops: { "sao_vot:1": 100 } }, undefined).enemyLeft;
     expect(run(true)).toBeGreaterThan(run(false));
+  });
+});
+
+describe("thời lượng đánh thú", () => {
+  it("bầy cấp 1 xong trong 3 giây, bầy lớn nhất không quá 15 giây", () => {
+    expect(beastSeconds(1)).toBeCloseTo(3);
+    expect(beastSeconds(BEAST_LEVELS.length)).toBeLessThanOrEqual(15);
   });
 });
 

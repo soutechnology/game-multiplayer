@@ -61,7 +61,7 @@ else
 fi
 
 echo
-echo "Game đã chạy."
+echo "Game đã chạy, bản $(sed -n 's/^  "version": "\(.*\)",$/\1/p' package.json)."
 echo "  Trên máy này:   http://localhost:$GAME_PORT"
 if [ -n "$address" ]; then
   echo "  Trên điện thoại: http://$address:$GAME_PORT  (cùng wifi với máy này)"

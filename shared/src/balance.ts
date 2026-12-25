@@ -145,10 +145,14 @@ export const STAMINA = { max: 240, perHour: 10, perFight: 10 } as const;
 // ------------------------------------------------------------------ Trận đánh
 
 /**
- * beatSeconds: số giây mỗi nhịp khi đánh thú, gặp nhau ngoài đồng, đánh thành hay cửa ải. Trận dài nhất maxBeats nhịp.
+ * beatSeconds: số giây mỗi nhịp khi gặp nhau ngoài đồng, đánh thành hay cửa ải. Trận dài nhất maxBeats nhịp.
+ * Đánh thú thì thời lượng theo cấp của bầy, xem beastSeconds, để bầy yếu luôn xong nhanh dù mang ít lính.
  * Chỉ đổi trận dài hay ngắn, không đổi thắng thua hay số lính mất.
  */
-export const BATTLE = { beatSeconds: { beast: 1.5, field: 3, siege: 5 }, maxBeats: 10, damage: 0.06, breakAt: 0.5, counter: 0.3, ground: 0.15, season: 0.05, branches: 3, wagonHeals: 0.1 } as const;
+export const BATTLE = { beatSeconds: { field: 3, siege: 5 }, maxBeats: 10, damage: 0.06, breakAt: 0.5, counter: 0.3, ground: 0.15, season: 0.05, branches: 3, wagonHeals: 0.1 } as const;
+
+/** Cả trận đánh thú dài bao nhiêu giây: cấp 1 là 3 giây, cấp 15 là 14,2 giây. */
+export const beastSeconds = (level: number) => 2.2 + 0.8 * level;
 
 export const GROUND_NAME: Record<Ground, string> = {
   rung: "rừng", doi_nui: "đồi núi", ven_nuoc: "ven nước", dong_co: "đồng cỏ", cat: "cát", dam_bun: "đầm bùn", san_ho: "san hô", ron: "Rốn Nước",

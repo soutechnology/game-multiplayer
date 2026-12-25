@@ -25,6 +25,20 @@ const nearest = (d: Device, home: { x: number; y: number }, ok: (s: Site) => boo
 
 const army = (d: Device) => [...d.units.values()].find((u) => u.army);
 
+/** Đem 50 lính đánh bầy cấp 1 gần nhất mà có đường tới. Bản đồ ngẫu nhiên nên bầy gần nhất có khi bị núi vây. */
+async function attackNearest(device: Device, home: { x: number; y: number }): Promise<Site> {
+  const unreachable = new Set<string>();
+  for (;;) {
+    const beast = nearest(device, home, (s) => s.kind === "beast" && s.level === 1 && !unreachable.has(s.id));
+    const error = await device.command({ t: "dispatch", troops: { "vach_da:1": 50 }, x: beast.x, y: beast.y });
+    if (!error?.includes("đường đi")) {
+      expect(error).toBeNull();
+      return beast;
+    }
+    unreachable.add(beast.id);
+  }
+}
+
 describe("xây trại", () => {
   it("nâng nhà theo điều kiện, trừ tài nguyên, xong thì nhận thưởng một lần, cả hai máy cùng thấy", async () => {
     await fastBoot();
@@ -109,8 +123,7 @@ describe("ra bản đồ", () => {
     await fastBoot(60);
     const { device: web, token, home } = await newcomer("Thợ Săn");
     const phone = await Device.join(token, "mobile");
-    const beast = nearest(web, home, (s) => s.kind === "beast" && s.level === 1);
-    expect(await web.command({ t: "dispatch", troops: { "vach_da:1": 50 }, x: beast.x, y: beast.y })).toBeNull();
+    const beast = await attackNearest(web, home);
     expect(web.camp.troops).toEqual({});
     expect(web.camp.away).toBe(50);
     expect(await web.command({ t: "dispatch", troops: { "vach_da:1": 1 }, x: beast.x, y: beast.y })).toMatch(/không đủ/);
@@ -201,6 +214,17 @@ describe("dữ liệu cũ và luật sức bền", () => {
     expect(device.camp.troops["vach_da:1"]).toBe(50);
     expect([...device.units.values()].filter((u) => u.kind === "scout")).toHaveLength(2);
   });
+
+  it("trận đánh dở từ bản cũ, còn hẹn hai phút nữa mới xong, thì xong ngay khi bật bản mới", async () => {
+    const { device, token, home } = await newcomer("Đánh Dở");
+    await attackNearest(device, home);
+    const fighting = () => { const t = army(device)?.army?.task; return t?.kind === "fight" && t.until !== null; };
+    await device.until(fighting, 60_000);
+    await reboot(() => sql.query("update units set army = jsonb_set(army, '{task,until}', to_jsonb((army #>> '{task,until}')::bigint + 120000)) where army is not null"));
+    const again = await Device.join(token);
+    await again.until(() => again.all("report").length > 0 || again.all("welcome")[0]!.reports.length > 0, 6_000);
+    expect(again.camp.stats.wins).toBe(1);
+  }, 90_000);
 
   it("hết sức bền thì không đánh được, và mỗi đạo không vượt sức chứa", async () => {
     const { token, home } = await newcomer("Kiệt Sức");

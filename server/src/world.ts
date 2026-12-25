@@ -1,6 +1,6 @@
 import {
   BATTLE, BEAST_REWARD, BRANCH, CAMP_VISION, CHUNK, FACTIONS, FOG_CELL, GATHER, GROUND_OF, ORIGIN, PEOPLE, POINTS, SCOUTS, SITES, STAMINA, START_RADIUS, START_REVEAL, UNIT_STATS,
-  ExploredMap, addTroops, beastTroops, carryPoints, cellKey, countTroops, createMarch, fight, gatherBonus, homeFaction, isHungry, levelRow, mainLevel, marchAt, marchPace, newCamp, parseTroop, pay,
+  ExploredMap, addTroops, beastSeconds, beastTroops, carryPoints, cellKey, countTroops, createMarch, fight, gatherBonus, homeFaction, isHungry, levelRow, mainLevel, marchAt, marchPace, newCamp, parseTroop, pay,
   settle, tripsToBag, wardCapacity, jobTroops,
   type Army, type BattleResult, type Branch, type CampState, type Cell, type Faction, type FogBlock, type Leader, type March, type Origin, type OtherEntity, type OwnUnit, type PlayerInfo, type Point,
   type Report, type ServerMessage, type Troops, type UnitKind,
@@ -136,6 +136,8 @@ export class World {
     for (const row of await db.selectFrom("units").selectAll().orderBy("id").execute()) {
       const unit = world.addUnit(world.players.get(row.player_id)!, row);
       const task = unit.army?.task;
+      // Trận đánh dở từ bản cũ còn mang giờ kết thúc cũ: rút lại theo thời lượng hiện tại.
+      if (task?.kind === "fight" && task.until !== null) task.until = Math.min(task.until, task.since! + beastSeconds(task.level) * 1_000);
       if (task && "site" in task && task.until !== null) {
         const site = world.sites.get(task.site);
         if (site) {
@@ -445,7 +447,7 @@ export class World {
 
   private rationHours({ task }: StoredArmy, march: March): number {
     const walk = (march.arriveAt - march.departAt) / HOUR;
-    const work = task.kind === "gather" ? GATHER.hours / this.pace : task.kind === "fight" ? (BATTLE.maxBeats * BATTLE.beatSeconds.beast) / 3_600 : PEOPLE.holdHours;
+    const work = task.kind === "gather" ? GATHER.hours / this.pace : task.kind === "fight" ? beastSeconds(task.level) / 3_600 : PEOPLE.holdHours;
     return Math.min(PEOPLE.rationHours, walk * 2 + work);
   }
 
@@ -519,7 +521,7 @@ export class World {
     army.battle = fight({ troops: army.troops, hungry: isHungry(camp) || army.food < 0 }, { troops: enemy }, ground);
     task.battle = { start: [countTroops(army.troops), countTroops(enemy)], history: army.battle.history };
     task.since = now;
-    task.until = now + army.battle.beats * BATTLE.beatSeconds.beast * 1_000;
+    task.until = now + Math.round(beastSeconds(task.level) * 1_000);
     return true;
   }
 

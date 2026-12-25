@@ -139,7 +139,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
             <div><strong>{player.name}</strong><span>{FACTION_NAME[player.faction]} · lực chiến {num(power)}</span></div>
           </div>
           <div className={`link-state ${status}`} role="status">
-            {status === "online" ? (devices > 1 ? `Mở trên ${devices} thiết bị` : "Đã kết nối") : "Đang nối lại"}
+            {status === "online" ? `${devices > 1 ? `${devices} thiết bị` : "Đã kết nối"} · bản ${__VERSION__}` : "Đang nối lại"}
           </div>
           <button className="quiet" onClick={onLeave}>Thoát</button>
         </div>

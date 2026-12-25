@@ -1,5 +1,6 @@
 import { Assets, Container, Graphics, Sprite, Text, type Spritesheet, type Texture } from "pixi.js";
 import type { Faction } from "@game/shared";
+import { fightLeft } from "./battleClock.ts";
 import { TILE_H, TILE_W } from "./ground.ts";
 
 export const FACTION_COLOR: Record<Faction, number> = {
@@ -120,9 +121,10 @@ export class Actor extends Container {
     this.zIndex = this.y + TILE_H * 4;
     this.direction = offset < 0 ? FACE_RIGHT : FACE_LEFT;
     this.action = "danh";
-    this.setStrength(now.count / now.start);
+    const left = fightLeft(now.count, now.start);
+    this.setStrength(left);
     this.draw(seconds, now.lost > 0 ? now.sinceStrike : Infinity);
-    this.drawBar(now.count / now.start);
+    this.drawBar(left);
     this.drawHits(now);
   }
 
@@ -172,11 +174,9 @@ export class Actor extends Container {
 
   private drawBar(share: number): void {
     const width = 76;
-    const color = share > 0.75 ? 0x4fa35a : share > 0.6 ? 0xe0a01f : 0xc9402c;
+    const color = share > 0.5 ? 0x4fa35a : share > 0.2 ? 0xe0a01f : 0xc9402c;
     this.bar.clear().roundRect(-width / 2 - 2, this.top - 2, width + 4, 11, 5).fill({ color: 0x26303d, alpha: 0.9 });
     if (share > 0) this.bar.roundRect(-width / 2, this.top, Math.max(4, width * share), 7, 3).fill(color);
-    // Vạch giữa: tụt tới đây là vỡ trận.
-    this.bar.rect(-1, this.top - 2, 2, 11).fill({ color: 0xffffff, alpha: 0.75 });
     this.bar.visible = true;
   }
 

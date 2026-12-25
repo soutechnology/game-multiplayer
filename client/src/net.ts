@@ -202,6 +202,7 @@ export class GameClient {
     switch (message.t) {
       case "welcome":
         this.retry = 0;
+        if (this.snapshot.player) void reloadIfOutdated();
         this.others.clear();
         this.sites.clear();
         if (this.bestRoundTrip === Infinity) this.clockOffset = message.now - Date.now();
@@ -258,5 +259,18 @@ export class GameClient {
         break;
       }
     }
+  }
+}
+
+/** Máy chủ vừa bật lại bản mới thì trang đang mở phải nạp lại, nếu không sẽ chơi tiếp bằng mã cũ. */
+async function reloadIfOutdated(): Promise<void> {
+  if (SERVER !== location.origin) return;
+  const running = document.querySelector<HTMLScriptElement>('script[type="module"][src^="/app/"]')?.getAttribute("src");
+  if (!running) return;
+  try {
+    const page = await fetch("/", { cache: "no-store" });
+    if (page.ok && !(await page.text()).includes(running)) location.reload();
+  } catch {
+    // Mạng lại rớt: lần nối sau sẽ kiểm tra tiếp.
   }
 }
