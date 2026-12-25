@@ -70,3 +70,12 @@ python vat_tinh.py khung ../../assets/quan_khoi            # cột cờ liên mi
 for m in do_thach_kien kieu_thanh_moc le_hai_trieu ma_phi_van sa_nhuoc_lan lam_truc_vi ho_ne_sinh trinh_bach_lang quach_mai cat_tham vong_trieu; do python xuat_tuong.py $m ../../assets/tuong_khoi/$m.png 1024 48; done
 python ghep_tuong.py ../../assets/tuong_khoi ../../assets/tuong_khoi/chan_dung   # đặt lên nền màu phe, 512px
 ```
+
+## Đợt làm đẹp sau (chưa làm)
+
+Người dùng đã chốt, chờ sau khi chơi thử gameplay:
+
+- Tướng cử động tự nhiên bằng hoạt ảnh dựng sẵn từ Blender: thở, chớp mắt, tóc và vải bay, động tác riêng từng tướng. Không cần xoay nhân vật.
+- Hiệu ứng (đánh trúng, lửa, bụi, nước) đẹp hơn.
+- Nút và khung giao diện là hình làm từ Blender, không dùng khung HTML, để lên mobile dùng chung. Chữ để riêng, không vẽ vào hình.
+- Đề xuất thêm: chuyển công trình, bản đồ, trùm và biểu tượng sang có khối cho hợp với quân.
