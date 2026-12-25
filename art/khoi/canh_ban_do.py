@@ -98,12 +98,11 @@ def trai_hai_dang(g):
     dung(g, hop([-.25, .36, .24], [.30, .05, .22], .04, '#2f2018'), [-.6, .28, -.02], [.1, .46, .5], .02, 'go'); coc(g, (.45, -.1, 0), (.45, -.1, 1.9), .07, GO, day=(.5, .9)); coc(g, (.45, -.1, 1.82), (.95, -.1, 1.95), .045, GO); oc(g, (.98, -.1, 1.62), .42, '#ffe2a8', '#f2b45c', 90); DIEM['sang'].append((g, (.95, -.12, 1.55), .9)); sang(g, (.95, -.4, 1.5), 14); co_phe(g, (.45, -.1, .5), 1.3, .5, .5, phat=-1)
     coc(g, (-.9, -1.05, .1), (.1, -1.25, .1), .06, GO); [coc(g, (x, -1.12 - .05 * i, 0), (x, -1.12 - .05 * i, .5), .04, GO) for i, x in enumerate((-.8, -.35, .05))]; bep(g, (.75, -.95, .08), .75)
 def trai_ky_nguyen(g):
-    """Lều vỏ ốc lớn và cột gió xoắn ốc."""
+    """Lều vỏ ốc lớn."""
     san_trai(g, 2.05, '#c79a78', '#9a9a5a')
     for i, (x, y, R, H) in enumerate(((0, .5, .85, 1.45), (-1.1, -.15, .52, .9), (1.1, -.1, .55, .95))):
-        def f(P, R=R, H=H): z = np.clip(P[:, 2] / H, 0, 1); a = np.arctan2(P[:, 1], P[:, 0]); v = np.sin(a + z * 15); r = R * (1 - z) ** .72 * (1 + .075 * v) + .02; d = np.maximum((np.hypot(P[:, 0], P[:, 1]) - r) * .62, np.maximum(-P[:, 2], P[:, 2] - H)); k = np.clip(v * 1.4, 0, 1)[:, None]; return d, hx('#f6dcc6') * (1 - k) + hx('#e58a78') * k
+        def f(P, R=R, H=H): z = np.clip(P[:, 2] / H, 0, 1); a = np.arctan2(P[:, 1], P[:, 0]); v = np.sin(a + z * 15); r = R * (1 - z) ** .72 * (1 + .075 * v) + .02; d = np.maximum((np.hypot(P[:, 0], P[:, 1]) - r) * .62, np.maximum(-P[:, 2], P[:, 2] - H)); k = np.clip(v * 1.4, 0, 1)[:, None]; return d, hx('#d6c2a6') * (1 - k) + hx('#8f4a44') * k
         o = khop('v', g, (x, y, .02)); dung(o, khoet(.02, f, cau([0, -R, .16 * H], [R * .34, R * .7, H * .34], '#4a2430'), '#7a3a40'), [-R * 1.2, -R * 1.2, -.01], [R * 1.2, R * 1.2, H + .02], R / 22, 'vo'); sang(o, (0, -R * .75, .22 * H), 6 * R); DIEM['sang'].append((o, (0, -R * .8, .2 * H), R))
-    for x, y, h in ((-.62, -.85, 1.25), (1.62, -.55, 1.05)): coc(g, (x, y, 0), (x, y, h), .04, GO); t = np.linspace(0, 1, 50); soi([(np.array([[x + math.cos(u * 14) * (.05 + .20 * u), y - .05, h + .22 + math.sin(u * 14) * (.05 + .20 * u)] for u in t]), [.028] * 50)], '#dd4668', 'vai', g)
     co_phe(g, (.62, -.75, 0), 1.3, .5, .55); bep(g, (.02, -.95, .08), .8)
 def trai_sa_lu(g):
     """Nhà đào nửa chìm quanh giếng, mái đất phủ cỏ khô."""

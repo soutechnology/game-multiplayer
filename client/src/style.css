@@ -156,10 +156,11 @@ legend { padding: 0; margin-bottom: 6px; font-weight: 600; }
 .menu { z-index: 2; }
 @keyframes bung { from { scale: 0.7; opacity: 0; } }
 .units { display: flex; gap: 8px; max-width: 100%; overflow-x: auto; }
-.unit { flex: none; display: flex; align-items: center; gap: 6px; padding: 6px 10px; border-image: var(--khung) / 14px stretch; }
+.unit { flex: none; display: flex; align-items: center; gap: 4px; padding: 3px 8px; color: #f5ead2; border-image: var(--khung-toi) / 12px stretch; }
+.unit button:not(.unit-main) { padding: 2px 14px; font-size: 14px; } .unit button:not(.unit-main) .icon { display: none; }
 .unit.selected { border-radius: 8px; box-shadow: inset 0 0 0 2px var(--tide), 0 0 12px rgb(95 210 196 / 0.8); }
 .unit-main { min-height: 44px; display: grid; justify-content: start; justify-items: start; align-content: center; padding: 0 8px; text-align: left; line-height: 1.25; }
-.unit-main span { font-weight: 400; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.unit-main span { font-weight: 400; font-size: 13px; color: #b9c3d6; font-variant-numeric: tabular-nums; }
 .target { width: 100%; max-width: 400px; display: grid; gap: 8px; padding: 14px 20px 18px; border-image: var(--khung) / 22px stretch; }
 .target header, .sheet header { display: flex; align-items: center; gap: 10px; }
 .target header img { width: 52px; height: 44px; object-fit: contain; }
