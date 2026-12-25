@@ -214,6 +214,7 @@ Lũ Tuyết Tan và Sạt Lở chưa có trong mô phỏng, vì mô phỏng ch�
 - **Không tụt cấp:** công trình bị hư, không mất cấp. Công trình hư cho một nửa sản lượng tới khi sửa xong.
 - **Đội sửa riêng:** sửa không chiếm hai đội xây. Có phòng thì sửa xong trong 30 phút, không phòng thì 2 giờ.
 - **Lính ốm:** không ra trận được và nằm ở Bệnh xá. 80% khỏi sau 8 giờ, 20% chết.
+- **Tính theo Bậc Trại:** một chuyến lớn nhỏ theo [Bậc Trại](phat-trien-trai.md) của người bị. Nhà hư chỉ làm được một nửa công suất của cỡ nhà đó cho tới khi sửa xong.
 - **Chia ra sao trong game:** có phòng thì 40% chi phí là vật liệu phòng, 30% là hàng hỏng, 30% là tiền sửa và hư 1 nhà. Không phòng thì một nửa là hàng hỏng, một nửa là tiền sửa và hư 3 nhà. Phần nằm trong Hố Trữ không mất. Không sửa thì nhà tự lành sau 24 giờ.
 - **Chạy thử trên luật của game:** trại ở vùng nhà, đủ 10 tuần. Lần nào cũng phòng và chữa thì tốn 25 chuyến và không mất lính. Không làm gì thì mất 61 chuyến và còn 87% quân.
 - **Miễn trừ:** thành từ cấp 8 trở xuống và 9 ngày đầu của mỗi người không bị thiên tai.
