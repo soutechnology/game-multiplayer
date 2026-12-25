@@ -116,7 +116,8 @@ export class Actor extends Container {
   /** Đang đánh: quay mặt vào nhau, thanh máu tụt, số lính mất bay lên, người trúng đòn khựng lại. */
   fight(x: number, y: number, offset: number, seconds: number, now: { count: number; start: number; lost: number; sinceStrike: number; strike: number }): void {
     this.position.set(x * TILE_W + offset, y * TILE_H);
-    this.zIndex = this.y;
+    // Nổi lên trước cây cối quanh đó để không che mất trận.
+    this.zIndex = this.y + TILE_H * 4;
     this.direction = offset < 0 ? FACE_RIGHT : FACE_LEFT;
     this.action = "danh";
     this.setStrength(now.count / now.start);
@@ -157,7 +158,7 @@ export class Actor extends Container {
       m.root.rotation = 0;
       if (body) return;
       // Hình phẳng chưa có hoạt cảnh thì nhún khi đi và chồm tới khi đánh.
-      const step = seconds * 7 + m.phase;
+      const step = seconds * (this.action === "danh" ? 11 : 7) + m.phase;
       if (this.action === "di") {
         m.root.y -= Math.abs(Math.sin(step)) * 5;
         m.root.rotation = Math.sin(step) * 0.05;
@@ -181,7 +182,7 @@ export class Actor extends Container {
 
   private drawHits({ lost, sinceStrike, strike }: { lost: number; sinceStrike: number; strike: number }): void {
     this.hits.clear();
-    this.hits.visible = lost > 0 && sinceStrike < 0.45;
+    this.hits.visible = strike > 0 && sinceStrike < 0.45;
     if (this.hits.visible) {
       const k = sinceStrike / 0.45;
       for (let i = 0; i < 3; i++) {

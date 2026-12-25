@@ -1,7 +1,7 @@
 import type { BattleView } from "@game/shared";
 
 /** Khoảng cách giữa hai đòn trên màn hình, tính bằng mili giây. */
-const STRIKE_MS = 1_800;
+const STRIKE_MS = 600;
 
 export interface BattleMoment {
   /** Quân còn đứng của hai bên lúc này. */

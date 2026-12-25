@@ -24,6 +24,12 @@ export function homeFaction(x: number, y: number): Faction {
 export type UnitKind = "army" | "scout";
 export const UNIT_NAME: Record<UnitKind, string> = { army: "Đội quân", scout: "Trinh sát" };
 
+/**
+ * Nhân vào tốc độ của mọi đội trên bản đồ. Tăng để bớt chờ đi đường, tương quan nhanh chậm giữa các binh chủng giữ nguyên.
+ * Chơi thử nhanh thì quân đi nhanh thêm tối đa 2 lần, để mắt còn theo kịp.
+ */
+export const MARCH_SPEED = 3;
+export const marchPace = (pace: number) => MARCH_SPEED * Math.min(2, pace);
 /** Tốc độ của đội quân ở đây chỉ dùng khi chưa biết binh chủng. Số trong thiết kế, chờ chơi thử để chỉnh. */
 export const UNIT_STATS: Record<UnitKind, { speed: number; vision: number }> = {
   army: { speed: 1, vision: 12 },

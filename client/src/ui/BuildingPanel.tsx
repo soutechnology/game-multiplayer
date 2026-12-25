@@ -1,7 +1,7 @@
 import { useContext, useState } from "react";
 import {
   BRANCH, BUILDING, GROUND_NAME, MAIN_NEEDS, MAX_LEVEL, PEOPLE, PRODUCER, POINTS, RESOURCE_NAME, TIER, TIERS, TRAINING,
-  atMaxLevel, batchLimit, branchesOf, branchUnlocked, buildJobs, canPay, countTroops, freeBuilders, healPrice, housing, inTraining, isBarracks, jobTroops, levelRow, parseTroop,
+  atMaxLevel, batchLimit, branchesOf, branchUnlocked, buildJobs, canPay, countTroops, freeBuilders, healPrice, housing, inTraining, isBarracks, jobTroops, levelRow, marchPace, parseTroop,
   recruitLimit, soldiersTotal, studyPrice, trainPrice, upgradeNeeds, upgradePrice, wardCapacity,
   type Barracks, type Branch, type Building, type CampState, type Origin, type Study, type Tier, type Troops,
 } from "@game/shared";
@@ -116,7 +116,7 @@ function Training({ barracks, camp, now, pace, run }: Props & { barracks: Barrac
         ))}
       </div>
       <p className="muted">
-        Công {info.attack}, thủ {info.defense}, đi {info.speed.toLocaleString("vi-VN")} ô mỗi giây. Khắc {info.beats.map((b) => BRANCH[b].name).join(", ")}. Mạnh ở {info.strong.map((g) => GROUND_NAME[g]).join(", ")}.
+        Công {info.attack}, thủ {info.defense}, đi {(info.speed * marchPace(pace)).toLocaleString("vi-VN", { maximumFractionDigits: 1 })} ô mỗi giây. Khắc {info.beats.map((b) => BRANCH[b].name).join(", ")}. Mạnh ở {info.strong.map((g) => GROUND_NAME[g]).join(", ")}.
       </p>
       {camp.tier > 1 && (
         <div className="tabs">{TIERS.filter((t) => t <= camp.tier).map((t) => <button key={t} className={t === tier ? "on" : ""} onClick={() => setTier(t)}>Bậc {t}</button>)}</div>

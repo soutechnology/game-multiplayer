@@ -10,7 +10,7 @@ Chỉ cần Docker. Một lệnh bật cả cơ sở dữ liệu, máy chủ và
 
 ```sh
 bash chay-game.sh        # tốc độ thật
-bash chay-game.sh 10     # xây, luyện, thu thập và đánh nhanh gấp 10 lần
+bash chay-game.sh 10     # xây, luyện, thu thập nhanh gấp 10 lần, đi đường nhanh gấp 2
 bash chay-game.sh tat    # tắt, giữ nguyên dữ liệu
 ```
 

@@ -24,7 +24,7 @@ Docker Desktop là ứng dụng giúp máy bạn chạy được máy chủ game
 
 Đợi đến khi hiện chữ **Game đã chạy**. Trình duyệt sẽ tự mở game.
 
-Muốn xây, luyện, thu thập và đánh nhau nhanh hơn để thử cho lẹ, thêm một dấu cách và một con số vào cuối dòng trước khi nhấn Enter. Ví dụ thêm `10` là nhanh gấp 10 lần. Không thêm gì thì game chạy đúng tốc độ thật.
+Muốn xây, luyện, thu thập nhanh hơn để thử cho lẹ, thêm một dấu cách và một con số vào cuối dòng trước khi nhấn Enter. Ví dụ thêm `10` là nhanh gấp 10 lần, riêng đi đường nhanh gấp 2 lần. Không thêm gì thì game chạy đúng tốc độ thật.
 
 ## 4. Mở trên điện thoại
 

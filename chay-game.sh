@@ -1,7 +1,7 @@
 #!/bin/bash
 # Bật game Triều Rút trên máy Mac (chạy được cả trên Linux).
 #   bash chay-game.sh        bật game, tốc độ thật
-#   bash chay-game.sh 10     bật game, xây và luyện nhanh gấp 10 lần để thử
+#   bash chay-game.sh 10     bật game, xây, luyện, thu thập nhanh gấp 10 lần để thử
 #   bash chay-game.sh tat    tắt game, giữ nguyên dữ liệu
 cd "$(dirname "$0")" || exit 1
 export PATH="$PATH:/usr/local/bin:/opt/homebrew/bin:$HOME/.docker/bin:/Applications/Docker.app/Contents/Resources/bin"

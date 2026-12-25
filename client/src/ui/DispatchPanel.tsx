@@ -1,7 +1,7 @@
 import { useState } from "react";
 import {
   BATTLE, BEAST, BRANCH, GATHER, GROUND_NAME, GROUND_OF, POINTS, RESOURCE_NAME, STAMINA,
-  beastTroops, carryPoints, countTroops, fight, gatherBonus, groundFactor, homeFaction, isHungry, levelRow, mainLevel, parseTroop, UNIT_STATS,
+  beastTroops, carryPoints, countTroops, fight, gatherBonus, groundFactor, homeFaction, isHungry, levelRow, mainLevel, marchPace, parseTroop, UNIT_STATS,
   type CampState, type PlayerInfo, type Site, type Troops,
 } from "@game/shared";
 import { BranchIcon, troopName } from "./BuildingPanel.tsx";
@@ -38,7 +38,7 @@ export function DispatchPanel({ camp, player, x, y, site, tile, pace, run, onClo
   const picked = Object.fromEntries(Object.entries(troops).map(([k, n]) => [k, Math.min(n, camp.troops[k] ?? 0)] as const).filter(([, n]) => n > 0));
   const count = countTroops(picked);
   const speed = count ? Math.min(...[...branches(picked)].map((b) => BRANCH[b].speed)) : UNIT_STATS.army.speed;
-  const travel = Math.hypot(x - player.camp.x, y - player.camp.y - 2) / speed;
+  const travel = Math.hypot(x - player.camp.x, y - player.camp.y - 2) / (speed * marchPace(pace));
   const ground = tile === undefined ? undefined : GROUND_OF[tile];
   const tooMany = branches(picked).size > BATTLE.branches;
   const tired = site?.kind === "beast" && camp.stamina < STAMINA.perFight;

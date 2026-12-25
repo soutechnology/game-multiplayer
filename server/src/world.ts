@@ -1,6 +1,6 @@
 import {
   BATTLE, BEAST_REWARD, BRANCH, CAMP_VISION, CHUNK, FACTIONS, FOG_CELL, GATHER, GROUND_OF, ORIGIN, PEOPLE, POINTS, SCOUTS, SITES, STAMINA, START_RADIUS, START_REVEAL, UNIT_STATS,
-  ExploredMap, addTroops, beastTroops, carryPoints, cellKey, countTroops, createMarch, fight, gatherBonus, homeFaction, isHungry, levelRow, mainLevel, marchAt, newCamp, parseTroop, pay,
+  ExploredMap, addTroops, beastTroops, carryPoints, cellKey, countTroops, createMarch, fight, gatherBonus, homeFaction, isHungry, levelRow, mainLevel, marchAt, marchPace, newCamp, parseTroop, pay,
   settle, tripsToBag, wardCapacity, jobTroops,
   type Army, type BattleResult, type Branch, type CampState, type Cell, type Faction, type FogBlock, type Leader, type March, type Origin, type OtherEntity, type OwnUnit, type PlayerInfo, type Point,
   type Report, type ServerMessage, type Troops, type UnitKind,
@@ -301,7 +301,7 @@ export class World {
         unit.march = this.sendArmy(player, draft.camp, unit.army, at, x, y, draft.now);
       } else {
         this.requireRange(at, x, y);
-        unit.march = createMarch([at, [x + 0.5, y + 0.5]], UNIT_STATS.scout.speed, draft.now);
+        unit.march = createMarch([at, [x + 0.5, y + 0.5]], UNIT_STATS.scout.speed * marchPace(this.pace), draft.now);
       }
     });
   }
@@ -440,12 +440,12 @@ export class World {
   private armySpeed(player: Player, { troops, wounded, task, load }: StoredArmy): number {
     const speeds = Object.keys({ ...troops, ...wounded }).map((k) => BRANCH[parseTroop(k).branch].speed);
     const gathering = task.kind === "gather" || load !== null;
-    return Math.min(...speeds) * (1 + (gathering ? (ORIGIN[player.origin].speed ?? 0) : 0));
+    return Math.min(...speeds) * marchPace(this.pace) * (1 + (gathering ? (ORIGIN[player.origin].speed ?? 0) : 0));
   }
 
   private rationHours({ task }: StoredArmy, march: March): number {
     const walk = (march.arriveAt - march.departAt) / HOUR;
-    const work = task.kind === "gather" ? GATHER.hours / this.pace : task.kind === "fight" ? (BATTLE.maxBeats * BATTLE.beatSeconds) / 3_600 / this.pace : PEOPLE.holdHours;
+    const work = task.kind === "gather" ? GATHER.hours / this.pace : task.kind === "fight" ? (BATTLE.maxBeats * BATTLE.beatSeconds.beast) / 3_600 : PEOPLE.holdHours;
     return Math.min(PEOPLE.rationHours, walk * 2 + work);
   }
 
@@ -519,7 +519,7 @@ export class World {
     army.battle = fight({ troops: army.troops, hungry: isHungry(camp) || army.food < 0 }, { troops: enemy }, ground);
     task.battle = { start: [countTroops(army.troops), countTroops(enemy)], history: army.battle.history };
     task.since = now;
-    task.until = now + Math.ceil((army.battle.beats * BATTLE.beatSeconds * 1_000) / this.pace);
+    task.until = now + army.battle.beats * BATTLE.beatSeconds.beast * 1_000;
     return true;
   }
 
