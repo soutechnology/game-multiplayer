@@ -75,7 +75,7 @@ export class Livery {
     const flicker = 0.9 + Math.sin(seconds * 7.3 + this.seed) * 0.05 + Math.sin(seconds * 17.1 + this.seed * 2) * 0.035 + Math.sin(seconds * 2.7 + this.seed * 3) * 0.05;
     this.root.scale.set(scale);
     for (const { sprite, phase } of this.flames) {
-      const texture = bits[`lua_${pad(Math.floor(seconds * 15 + phase + 1600) % 16)}`];
+      const texture = bits[`lua_${pad(Math.floor(seconds * 18 + phase + 1600) % 20)}`];
       if (!texture) continue;
       sprite.texture = texture;
       sprite.anchor.copyFrom(texture.defaultAnchor ?? { x: 0.5, y: 1 });
@@ -137,7 +137,7 @@ export class Torch {
   private readonly pool: Sprite;
   private readonly tinge: Sprite | null;
   private readonly art: NightArt;
-  private readonly phase = Math.random() * 16;
+  private readonly phase = Math.random() * 20;
 
   constructor(art: NightArt, layers: LightLayers, color: number | null) {
     this.art = art;
@@ -152,7 +152,7 @@ export class Torch {
   /** reach: nửa bề ngang của đội hình. */
   update(x: number, y: number, scale: number, reach: number, seconds: number): void {
     const flicker = 1 + Math.sin(seconds * 9 + this.phase) * 0.05 + Math.sin(seconds * 23 + this.phase * 3) * 0.04;
-    const texture = this.art.bits[`lua_${pad(Math.floor(seconds * 15 + this.phase) % 16)}`];
+    const texture = this.art.bits[`lua_${pad(Math.floor(seconds * 18 + this.phase) % 20)}`];
     if (texture) {
       this.flame.texture = texture;
       this.flame.anchor.copyFrom(texture.defaultAnchor ?? { x: 0.5, y: 1 });
