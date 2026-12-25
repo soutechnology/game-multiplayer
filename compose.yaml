@@ -1,0 +1,14 @@
+# Cơ sở dữ liệu cho máy lập trình. Mật khẩu này chỉ dùng trên máy cá nhân, cổng không mở ra mạng ngoài.
+services:
+  db:
+    image: postgres:19
+    environment:
+      POSTGRES_USER: game
+      POSTGRES_PASSWORD: game
+      POSTGRES_DB: game
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - db:/var/lib/postgresql
+volumes:
+  db:
