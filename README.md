@@ -4,6 +4,8 @@ Game chiến thuật nhiều người chơi trên bản đồ lớn, chạy trê
 
 Bản hiện tại là **phần chơi được đầu tiên của mùa 1**: tạo nhân vật, dựng trại từ một túp lều theo nhiệm vụ tân thủ, hái lượm, luyện lính, quân ăn thức ăn, đánh thú trên bản đồ, lập liên minh, cắm cờ mở đất và trò chuyện. Ở vùng giữa đánh được quân và hạ được cờ của phe khác. Chưa có đánh trại của nhau, hải quân, và hiệp ước.
 
+Toàn bộ kế hoạch, kịch bản và nội dung game nằm trong [docs](docs/README.md).
+
 ## Chơi thử
 
 Chỉ cần Docker. Một lệnh bật cả cơ sở dữ liệu, máy chủ và trang web, rồi in địa chỉ để mở trên điện thoại:

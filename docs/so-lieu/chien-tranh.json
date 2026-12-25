@@ -1,0 +1,743 @@
+{
+ "ghi_chu": "So lieu ban dau, tat ca la tu doan, can chinh sau choi thu. Chi phi va suc manh theo bac nam trong thiet-ke-cay-cuoc/balance.json. Mua 1 la xuan, ca ban do On hoa, dung he so mua. Thu tu mua: xuan, ha, thu, dong. Mua 2 (ha) va mua 4 (dong) dung khi_hau thay he so mua. Khi hau tung vung do kich ban mua 1 giu",
+ "binh_chung": {
+  "vach_da": {
+   "ten": "Vách Da",
+   "trai": "trai_bo",
+   "toc": 0.9,
+   "khac": [
+    "cung_bup",
+    "cuoi_gio",
+    "sao_vot"
+   ],
+   "vung_manh": [
+    "doi_nui",
+    "ron"
+   ],
+   "vung_yeu": [
+    "dam_bun",
+    "cat"
+   ],
+   "mua_manh": "dong",
+   "mua_yeu": "ha",
+   "chiu_lanh": "chiu",
+   "chiu_nong": "so",
+   "tan_cong": 19,
+   "toc_do_danh": 0.9,
+   "giap": 10,
+   "xuyen_giap": 4,
+   "mau": 430
+  },
+  "sao_vot": {
+   "ten": "Sào Vót",
+   "trai": "trai_bo",
+   "toc": 1.0,
+   "khac": [
+    "cuoi_gio",
+    "cuoi_mai",
+    "loi_bun"
+   ],
+   "vung_manh": [
+    "dong_co",
+    "san_ho"
+   ],
+   "vung_yeu": [
+    "rung",
+    "doi_nui"
+   ],
+   "mua_manh": "thu",
+   "mua_yeu": "ha",
+   "chiu_lanh": "thuong",
+   "chiu_nong": "so",
+   "tan_cong": 20,
+   "toc_do_danh": 1.1,
+   "giap": 7,
+   "xuyen_giap": 4,
+   "mau": 380
+  },
+  "loi_bun": {
+   "ten": "Lội Bùn",
+   "trai": "trai_bo",
+   "toc": 1.0,
+   "khac": [
+    "quang_lua",
+    "bay_ho",
+    "keo_luy"
+   ],
+   "vung_manh": [
+    "dam_bun",
+    "ven_nuoc"
+   ],
+   "vung_yeu": [
+    "cat",
+    "doi_nui"
+   ],
+   "mua_manh": "xuan",
+   "mua_yeu": "dong",
+   "chiu_lanh": "so",
+   "chiu_nong": "thuong",
+   "tan_cong": 21,
+   "toc_do_danh": 1.2,
+   "giap": 6,
+   "xuyen_giap": 5,
+   "mau": 330
+  },
+  "bay_ho": {
+   "ten": "Bẫy Hố",
+   "trai": "trai_bo",
+   "toc": 0.9,
+   "khac": [
+    "quang_lua",
+    "cuoi_gio",
+    "lao_day"
+   ],
+   "vung_manh": [
+    "cat",
+    "dong_co"
+   ],
+   "vung_yeu": [
+    "ven_nuoc",
+    "ron"
+   ],
+   "mua_manh": "ha",
+   "mua_yeu": "dong",
+   "chiu_lanh": "so",
+   "chiu_nong": "chiu",
+   "tan_cong": 35,
+   "toc_do_danh": 0.8,
+   "giap": 5,
+   "xuyen_giap": 5,
+   "mau": 300
+  },
+  "cung_bup": {
+   "ten": "Cung Búp",
+   "trai": "trai_cung",
+   "toc": 1.05,
+   "khac": [
+    "sao_vot",
+    "loi_bun",
+    "bay_ho"
+   ],
+   "vung_manh": [
+    "rung",
+    "san_ho"
+   ],
+   "vung_yeu": [
+    "dong_co",
+    "ron"
+   ],
+   "mua_manh": "xuan",
+   "mua_yeu": "thu",
+   "chiu_lanh": "thuong",
+   "chiu_nong": "thuong",
+   "tan_cong": 25,
+   "toc_do_danh": 1.5,
+   "giap": 2,
+   "xuyen_giap": 4,
+   "mau": 230
+  },
+  "lao_day": {
+   "ten": "Lao Dây",
+   "trai": "trai_cung",
+   "toc": 0.95,
+   "khac": [
+    "vach_da",
+    "cuoi_mai",
+    "keo_luy"
+   ],
+   "vung_manh": [
+    "ven_nuoc",
+    "ron"
+   ],
+   "vung_yeu": [
+    "rung",
+    "cat"
+   ],
+   "mua_manh": "thu",
+   "mua_yeu": "ha",
+   "chiu_lanh": "thuong",
+   "chiu_nong": "so",
+   "tan_cong": 36,
+   "toc_do_danh": 0.8,
+   "giap": 1,
+   "xuyen_giap": 6,
+   "mau": 290
+  },
+  "quang_lua": {
+   "ten": "Quăng Lửa",
+   "trai": "trai_cung",
+   "toc": 0.7,
+   "khac": [
+    "vach_da",
+    "sao_vot",
+    "lao_day"
+   ],
+   "vung_manh": [
+    "doi_nui",
+    "cat"
+   ],
+   "vung_yeu": [
+    "dam_bun",
+    "ven_nuoc"
+   ],
+   "mua_manh": "dong",
+   "mua_yeu": "xuan",
+   "chiu_lanh": "chiu",
+   "chiu_nong": "thuong",
+   "tan_cong": 59,
+   "toc_do_danh": 0.5,
+   "giap": 0,
+   "xuyen_giap": 8,
+   "mau": 280
+  },
+  "cuoi_gio": {
+   "ten": "Cưỡi Gió",
+   "trai": "trai_ky",
+   "toc": 1.4,
+   "khac": [
+    "quang_lua",
+    "lao_day",
+    "keo_luy"
+   ],
+   "vung_manh": [
+    "dong_co",
+    "cat"
+   ],
+   "vung_yeu": [
+    "dam_bun",
+    "san_ho"
+   ],
+   "mua_manh": "ha",
+   "mua_yeu": "xuan",
+   "chiu_lanh": "thuong",
+   "chiu_nong": "chiu",
+   "tan_cong": 22,
+   "toc_do_danh": 1.4,
+   "giap": 5,
+   "xuyen_giap": 5,
+   "mau": 270
+  },
+  "cuoi_mai": {
+   "ten": "Cưỡi Mai",
+   "trai": "trai_ky",
+   "toc": 1.15,
+   "khac": [
+    "cung_bup",
+    "vach_da",
+    "loi_bun"
+   ],
+   "vung_manh": [
+    "dam_bun",
+    "san_ho"
+   ],
+   "vung_yeu": [
+    "dong_co",
+    "doi_nui"
+   ],
+   "mua_manh": "xuan",
+   "mua_yeu": "dong",
+   "chiu_lanh": "so",
+   "chiu_nong": "thuong",
+   "tan_cong": 32,
+   "toc_do_danh": 0.8,
+   "giap": 6,
+   "xuyen_giap": 4,
+   "mau": 320
+  },
+  "keo_luy": {
+   "ten": "Kéo Lũy",
+   "trai": "trai_ky",
+   "toc": 0.85,
+   "khac": [
+    "cung_bup",
+    "bay_ho",
+    "cuoi_mai"
+   ],
+   "vung_manh": [
+    "rung",
+    "ven_nuoc"
+   ],
+   "vung_yeu": [
+    "san_ho",
+    "ron"
+   ],
+   "mua_manh": "dong",
+   "mua_yeu": "thu",
+   "chiu_lanh": "chiu",
+   "chiu_nong": "thuong",
+   "tan_cong": 26,
+   "toc_do_danh": 0.7,
+   "giap": 8,
+   "xuyen_giap": 3,
+   "mau": 430
+  }
+ },
+ "vung": {
+  "rung": "Rừng",
+  "doi_nui": "Đồi núi",
+  "ven_nuoc": "Ven nước",
+  "dong_co": "Đồng cỏ",
+  "cat": "Cát",
+  "dam_bun": "Đầm bùn",
+  "san_ho": "San hô",
+  "ron": "Rốn Nước"
+ },
+ "he_so": {
+  "khac_che": 0.3,
+  "vung": 0.15,
+  "mua": 0.05
+ },
+ "hanh_quan": {
+  "he_so_toc_do": 3,
+  "ghi_chu": "o moi giay = toc x he_so_toc_do, lay tu ban choi thu"
+ },
+ "tran": {
+  "giay_moi_nhip": {
+   "danh_thu": 1.5,
+   "ngoai_dong": 3,
+   "danh_thanh_thap_cua_ai": 5
+  },
+  "nhip_toi_da": 10,
+  "vo_tran_khi_con": 0.5,
+  "so_binh_chung_moi_dao": 3,
+  "ghi_chu": "giap_con=max(0,giap dich-xuyen giap); mot_don=tan_cong^2/(tan_cong+giap_con); guc moi nhip=so linh x toc_do_danh x mot_don x khac_che x (vung,mua minh / dich) / mau dich. tan_cong, giap, xuyen_giap, mau nhan chi_so_theo_bac; toc_do_danh khong nhan",
+  "tran_giay_danh_thu": {
+   "goc": 2.2,
+   "moi_cap": 0.8,
+   "toi_da": 15
+  }
+ },
+ "dong_bang": {
+  "khi_hau": [
+   "lanh",
+   "buot"
+  ],
+  "vung": [
+   "dam_bun",
+   "ven_nuoc"
+  ],
+  "luat": "he so dia hinh cua hai dia hinh nay bang 0 cho moi binh chung"
+ },
+ "tien_hoa": {
+  "thoi_dai": [
+   "Đồ Đá",
+   "Đồ Đồng",
+   "Đồ Sắt",
+   "Cơ Khí",
+   "Hiện Đại"
+  ],
+  "ten": {
+   "vach_da": [
+    "Vách Da",
+    "Khiên Đồng",
+    "Khiên Sắt",
+    "Vách Thép",
+    "Đặc Nhiệm Khiên"
+   ],
+   "sao_vot": [
+    "Sào Vót",
+    "Giáo Đồng",
+    "Giáo Móc",
+    "Súng Chống Xe",
+    "Tên Lửa Vai"
+   ],
+   "loi_bun": [
+    "Lội Bùn",
+    "Bè Chiến",
+    "Thủy Binh",
+    "Xuồng Máy",
+    "Lính Đổ Bộ"
+   ],
+   "bay_ho": [
+    "Bẫy Hố",
+    "Đào Hào",
+    "Đào Hầm",
+    "Thợ Mìn",
+    "Công Binh"
+   ],
+   "cung_bup": [
+    "Cung Búp",
+    "Cung Sừng",
+    "Cung Cứng",
+    "Súng Trường",
+    "Bắn Tỉa"
+   ],
+   "quang_lua": [
+    "Quăng Lửa",
+    "Cần Quăng",
+    "Máy Bắn Đá",
+    "Đại Bác",
+    "Pháo Tự Hành"
+   ],
+   "lao_day": [
+    "Lao Dây",
+    "Nỏ Đồng",
+    "Nỏ Nặng",
+    "Súng Máy",
+    "Pháo Xuyên Giáp"
+   ],
+   "cuoi_gio": [
+    "Cưỡi Gió",
+    "Kỵ Dây Đồng",
+    "Kỵ Nhẹ",
+    "Xe Máy Thám",
+    "Xe Trinh Sát"
+   ],
+   "cuoi_mai": [
+    "Cưỡi Mai",
+    "Mai Đồng",
+    "Kỵ Giáp Sắt",
+    "Xe Bọc Thép",
+    "Xe Tăng"
+   ],
+   "keo_luy": [
+    "Kéo Lũy",
+    "Xe Thuốc",
+    "Xe Lũy Sắt",
+    "Trạm Phẫu",
+    "Xe Cứu Thương"
+   ]
+  },
+  "he_so_len_doi": {
+   "cung_nghe": 0.3,
+   "cung_trai": 0.6,
+   "khac_trai": 0.9
+  },
+  "he_so_chuyen_nghe_trong_mua": {
+   "cung_trai": 0.5,
+   "khac_trai": 0.8
+  },
+  "cuu_binh": {
+   "ghi_chu": "so lay tu thiet-ke-cay-cuoc/balance.json khoa linh_cu, mua_sau, dan_so",
+   "linh_cu": "con nguyen trong thanh tu ngay dau mua, khong vuot so dan",
+   "so_cuu_binh": "ghi linh da ve lam dan",
+   "goi_lai_dung_nghe": {
+    "chi_phi": 0.1,
+    "thoi_gian": 0.3
+   },
+   "nguoi_moi": {
+    "linh_bac_1": 1000,
+    "tinh_nguyen_moi_tuan_dao": 1,
+    "gia": 0.3,
+    "toi_khi": "bang trung vi",
+    "bao_ve": "cau hinh trong trang quan tri, so mac dinh o thiet-ke-cay-cuoc/balance.json"
+   }
+  }
+ },
+ "khi_hau": {
+  "ten": {
+   "on_hoa": "Ôn hòa",
+   "nong": "Nóng",
+   "gat": "Nóng gắt",
+   "lanh": "Lạnh",
+   "buot": "Buốt (Lạnh cấp 2)"
+  },
+  "cong_cho_linh_chiu": {
+   "nong": 0.05,
+   "gat": 0.05,
+   "lanh": 0.05,
+   "buot": 0.05
+  },
+  "hai": {
+   "muc_1": {
+    "yeu_ngay_dau": 0.05,
+    "yeu_them_moi_ngay": 0.05,
+    "yeu_toi_da": 0.2,
+    "om_moi_ngay": 0.05
+   },
+   "muc_2": {
+    "yeu_ngay_dau": 0.1,
+    "yeu_them_moi_ngay": 0.05,
+    "yeu_toi_da": 0.3,
+    "om_moi_ngay": 0.1
+   }
+  },
+  "chet_trong_so_om_qua_48h": 0.2,
+  "keo_luy_giam_om": 0.5,
+  "trong_thanh_da_cai_to": "khong bi hai",
+  "chet_toi_da_moi_tuan": "khoa tran_thiet_hai_tuan cua thiet-ke-cay-cuoc/balance.json; tong muc yeu ke ca doi cung theo khoa do",
+  "vung_mua_4_dong": {
+   "on_hoa": {
+    "Đầm Cổ Thụ": "dam_bun",
+    "Hẻm Búa Rơi": "doi_nui",
+    "Cửa Sông Muối": "ven_nuoc",
+    "Thung Vó Đá": "dong_co",
+    "Ốc Đảo Câm": "cat"
+   },
+   "buot": {
+    "Đồi Sương Lam": "rung",
+    "Mỏ Cổ Đồng": "doi_nui",
+    "Bến Tàu Đắm": "ven_nuoc",
+    "Đồi Cờ Rách": "dong_co",
+    "Lũy Cát Lún": "cat",
+    "Rốn Nước": "ron"
+   },
+   "lanh": {
+    "Rừng San Hô": "san_ho",
+    "Hồ Gương Sót": "ven_nuoc",
+    "Đồng Vỏ Ốc": "san_ho",
+    "Vực Gió Mặn": "doi_nui",
+    "Phố Chìm": "dam_bun"
+   }
+  },
+  "vung_mua_2_ha": {
+   "on_hoa": {
+    "Đồi Sương Lam": "rung",
+    "Mỏ Cổ Đồng": "doi_nui",
+    "Bến Tàu Đắm": "ven_nuoc",
+    "Đồi Cờ Rách": "dong_co",
+    "Lũy Cát Lún": "cat"
+   },
+   "gat": {
+    "Đầm Cổ Thụ": "dam_bun",
+    "Hẻm Búa Rơi": "doi_nui",
+    "Cửa Sông Muối": "ven_nuoc",
+    "Thung Vó Đá": "dong_co",
+    "Ốc Đảo Câm": "cat",
+    "Rốn Nước": "ron"
+   },
+   "nong": {
+    "Rừng San Hô": "san_ho",
+    "Hồ Gương Sót": "ven_nuoc",
+    "Đồng Vỏ Ốc": "san_ho",
+    "Vực Gió Mặn": "doi_nui",
+    "Phố Chìm": "dam_bun"
+   }
+  },
+  "trang_thai_vung": "theo Kich ban mua 1. Vung nha: mua 2 Nong, mua 4 Lanh. Mua 3 (On hoa, Am) chua chia vung",
+  "bac_chiu": "so, thuong, chiu. Muc hai: nong hoac lanh chi hai linh so; gat hoac buot hai linh so nang gap doi va linh thuong nhu linh so o vung nong hoac lanh; linh chiu khong bi hai",
+  "do_che_than": {
+   "giam_muc_hai": 1,
+   "ngay": 7,
+   "gia_so_voi_luyen_moi": 0.05,
+   "ten": {
+    "ha": "Nón Lá",
+    "dong": "Áo Ấm"
+   }
+  },
+  "tuan_dau_mua_2_va_4": {
+   "he_so_tac_dung": 0.5,
+   "khong_chet": true
+  }
+ },
+ "luong_quan": {
+  "ghi_chu": "so dan, tran linh, muc an va gia doi linh voi dan nam o thiet-ke-cay-cuoc",
+  "dao_mang_luong_toi_da_gio": 48,
+  "het_luong_yeu": 0.1,
+  "dao_tu_rut_sau_gio": 12,
+  "thanh_bi_vay_chi_an_tu_kho": true,
+  "phan_kho_khong_cuop_duoc_du_an_gio": 12,
+  "thanh_doi_linh_thanh_dan_moi_6_gio": 0.05,
+  "dat_nha_khong_bi_cat_luong": true,
+  "luong_mang_theo": "tinh rieng, khong chiem suc cho"
+ },
+ "mua": {
+  "xuan": "Xuân",
+  "ha": "Hạ",
+  "thu": "Thu",
+  "dong": "Đông"
+ },
+ "mo_rong": {
+  "quan_vung": {
+   "leo_tan": {
+    "ten": "Leo Tán",
+    "vai": "cung_bup",
+    "dia_hinh": "rung",
+    "dac_san": [
+     "Nhựa cây dính",
+     "Rêu tỏa sương"
+    ]
+   },
+   "lan_da": {
+    "ten": "Lăn Đá",
+    "vai": "quang_lua",
+    "dia_hinh": "doi_nui",
+    "dac_san": [
+     "Đá phiến nhẹ",
+     "Đá tròn",
+     "Đồng thô",
+     "Xương cánh"
+    ]
+   },
+   "tha_luoi": {
+    "ten": "Thả Lưới",
+    "vai": "lao_day",
+    "dia_hinh": "ven_nuoc",
+    "dac_san": [
+     "Gỗ nổi",
+     "Muối hạt",
+     "Ván thuyền cổ",
+     "Vỏ trai bóng"
+    ]
+   },
+   "lua_bay": {
+    "ten": "Lùa Bầy",
+    "vai": "cuoi_gio",
+    "dia_hinh": "dong_co",
+    "dac_san": [
+     "Lông bờm",
+     "Sừng thú",
+     "Vải cờ cũ"
+    ]
+   },
+   "vui_cat": {
+    "ten": "Vùi Cát",
+    "vai": "bay_ho",
+    "dia_hinh": "cat",
+    "dac_san": [
+     "Cát mịn",
+     "Sậy hút tiếng",
+     "Đất sét dẻo"
+    ]
+   },
+   "thoi_ong": {
+    "ten": "Thổi Ống",
+    "vai": "loi_bun",
+    "dia_hinh": "dam_bun",
+    "dac_san": [
+     "Bùn đen",
+     "Chuông gốm"
+    ]
+   },
+   "vo_oc": {
+    "ten": "Vỏ Ốc",
+    "vai": "vach_da",
+    "dia_hinh": "san_ho",
+    "dac_san": [
+     "San hô nhọn",
+     "Vỏ ốc lớn"
+    ]
+   },
+   "goi_trieu": {
+    "ten": "Gọi Triều",
+    "vai": "keo_luy",
+    "dia_hinh": "ron",
+    "dac_san": [
+     "San hô nhọn",
+     "Vỏ trai bóng",
+     "Vỏ ốc lớn",
+     "Xương cánh",
+     "Chuông gốm"
+    ]
+   }
+  },
+  "he_so_dat_minh": 0.05,
+  "he_so_noi_khac": -0.05,
+  "toi_da_loai_quan_vung_moi_dao": 1,
+  "mo_tu_ngay": 8,
+  "o_du_ngay": 3,
+  "trai_cap": 8,
+  "hoc_len_tu_cung_vai": 0.3,
+  "thuyen": {
+   "thuyen_khoet": {
+    "ten": "Thuyền Khoét",
+    "khac": "be_lao"
+   },
+   "be_lao": {
+    "ten": "Bè Lao",
+    "khac": "be_huc"
+   },
+   "be_huc": {
+    "ten": "Bè Húc",
+    "khac": "thuyen_khoet"
+   }
+  },
+  "thuyen_mo_tu_ngay": 15,
+  "thuyen_nhanh_hon_di_bo": 0.5,
+  "quan_bo_guc_theo_thuyen": 0.5
+ },
+ "quan_mua_do_da": {
+  "so_mua_moi_thoi_dai": 4,
+  "hoc_len_cung_nghe": 0.3,
+  "dung_mua_cong": 0.05,
+  "dung_mua": "khong bi thoi tiet hai",
+  "sai_mua": "nhu quan goc",
+  "dong": {
+   "truot_bang": {
+    "ten": "Trượt Băng",
+    "vai": "loi_bun"
+   },
+   "dao_tuyet": {
+    "ten": "Đào Tuyết",
+    "vai": "bay_ho"
+   },
+   "cuoi_bom": {
+    "ten": "Cưỡi Bờm",
+    "vai": "cuoi_mai"
+   }
+  },
+  "ha": {
+   "vach_coi": {
+    "ten": "Vách Cói",
+    "vai": "vach_da"
+   },
+   "sao_say": {
+    "ten": "Sào Sậy",
+    "vai": "sao_vot"
+   },
+   "lao_bau": {
+    "ten": "Lao Bầu",
+    "vai": "lao_day"
+   }
+  },
+  "thu": {
+   "cung_suong": {
+    "ten": "Cung Sương",
+    "vai": "cung_bup"
+   },
+   "cuoi_lang": {
+    "ten": "Cưỡi Lặng",
+    "vai": "cuoi_gio"
+   },
+   "keo_vu": {
+    "ten": "Kéo Vụ",
+    "vai": "keo_luy"
+   }
+  }
+ },
+ "chi_so_theo_bac": [
+  1,
+  1.3,
+  1.6,
+  1.95,
+  2.3
+ ],
+ "quai": {
+  "oc_bun": {
+   "ten": "Ốc bùn",
+   "vai": "vach_da",
+   "tan_cong": 30,
+   "toc_do_danh": 0.5,
+   "giap": 14,
+   "xuyen_giap": 2,
+   "mau": 400
+  },
+  "quan_reu": {
+   "ten": "Quân rêu",
+   "vai": "sao_vot",
+   "tan_cong": 20,
+   "toc_do_danh": 1.2,
+   "giap": 2,
+   "xuyen_giap": 4,
+   "mau": 400
+  },
+  "cua_dat": {
+   "ten": "Cua đất",
+   "vai": "cuoi_mai",
+   "tan_cong": 44,
+   "toc_do_danh": 0.5,
+   "giap": 10,
+   "xuyen_giap": 8,
+   "mau": 300
+  },
+  "thu_gio": {
+   "ten": "Thú gió",
+   "vai": "cuoi_gio",
+   "tan_cong": 17,
+   "toc_do_danh": 2,
+   "giap": 0,
+   "xuyen_giap": 3,
+   "mau": 300
+  }
+ }
+}
