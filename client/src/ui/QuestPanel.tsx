@@ -8,14 +8,14 @@ export function QuestPanel({ camp, run, onGo, onClose }: { camp: CampState; run:
       {CHAPTERS.map((chapter, i) => (
         <section key={chapter.name} className="chapter">
           <h3>Chương {i + 1}: {chapter.name}</h3>
-          {i >= open ? <p className="muted">Mở khi nhận hết thưởng của chương trước.</p> : chapter.quests.map((quest) => {
+          {i >= open ? <p className="muted">Mở khi nhận hết thưởng việc chính của chương trước.</p> : chapter.quests.map((quest) => {
             const claimed = camp.claimed.includes(quest.id);
             const { have, need } = questProgress(camp, quest);
             const { bag, minutes } = questReward(camp, quest.id);
             return (
               <article key={quest.id} className={claimed ? "quest claimed" : "quest"}>
                 <div>
-                  <strong>{quest.title}</strong>
+                  <strong>{quest.title}</strong>{quest.side && <small className="muted"> Làm thêm, bỏ qua được</small>}
                   {!claimed && <><p className="muted">{quest.why}</p><Progress share={have / need} /><small>{num(Math.min(have, need))} / {num(need)}</small></>}
                   {!claimed && <div className="reward"><Cost cost={bag} camp={{ ...camp, resources: { luong: Infinity, go: Infinity, da: Infinity, quang: Infinity } }} /><span>+{minutes} phút rút ngắn</span></div>}
                 </div>
