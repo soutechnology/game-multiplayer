@@ -548,7 +548,7 @@ export class MapView {
     const view: SiteView = { root, label, livery, size };
     if (site.kind === "node" && site.mine?.sea) {
       view.play = (seconds) => {
-        const texture = this.textures[`bai_ca_${String(Math.floor(seconds * FISH.fps + site.x) % FISH.frames).padStart(2, "0")}`];
+        const texture = this.textures[`bai_ca_${String(Math.floor(seconds * FISH.fps + Math.abs(site.x)) % FISH.frames).padStart(2, "0")}`];
         if (!texture || sprite.texture === texture) return;
         sprite.texture = texture;
         sprite.anchor.copyFrom(texture.defaultAnchor!);
