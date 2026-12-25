@@ -45,7 +45,8 @@
 | Cửa ải, Tháp Triều, Đường Cổ | [Bản đồ](ban-do.md) |
 | Bản đồ lớn thêm theo số người, sự kiện “vùng đất mới” | [Bản đồ](ban-do.md#vùng-đất-mới-bản-đồ-lớn-theo-số-người-chơi) |
 | Đỉnh Tháp, Xác Thuyền Cổ, đua thuyền, Biển Ngoài | [Bản đồ](ban-do.md#biển-bến-thuyền-và-đánh-nhau-trên-nước) |
-| Đàn thú di cư, Sức Đất, đất ngập làm hành quân chậm | [Thiên nhiên](thien-nhien.md) |
+| Vòng xoáy: lương và sức khỏe của vùng, đói, dịch lan, đoàn chạy đói, cướp | [Vòng xoáy](vong-xoay.md) |
+| Đàn thú di cư, đất ngập làm hành quân chậm | [Thiên nhiên](thien-nhien.md) |
 | Đầu hàng cấp liên minh, đình chiến, mượn đường | [Binh chủng](binh-chung-chien-tranh.md#chiếm-đóng-và-hủy-thành) |
 | Bấm lệnh tướng bằng tay giữa trận, mảnh tướng từ nhiệm vụ ngày, tuần, trùm và truyện; đổi tướng chính lấy lại mảnh | [Binh chủng](binh-chung-chien-tranh.md#tướng), [Cày cuốc](cay-cuoc.md#tướng) |
 | Đào kho báu, Trại Con, nhiệm vụ ngày và tuần, bảng đua khai quật và cống hiến | [Cày cuốc](cay-cuoc.md) |

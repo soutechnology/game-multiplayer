@@ -19,7 +19,7 @@ Triều Rút là game chiến thuật nhiều người chơi trên một thế g
 | [Trạng thái](trang-thai.md) | Cái gì đã có trong game, cái gì mới là kế hoạch, chỗ nào game đang khác thiết kế |
 | [Quyết định](quyet-dinh.md) | Đã chốt những gì, còn chờ chốt những gì |
 | [Lộ trình](lo-trinh.md) | Làm gì trước, làm gì sau |
-| [Đề xuất lối chơi mới](de-xuat-loi-choi.md) | ❓ Chờ duyệt: vai theo mùa, thiên tai kéo theo đói, dịch và loạn, thao tác ít hơn |
+| [Rà lối chơi](ra-loi-choi.md) | Chỗ vô lý, chỗ chán, chỗ rối của bản 0.18.0 và cách bớt thao tác |
 
 ## Nội dung game
 
@@ -28,6 +28,7 @@ Triều Rút là game chiến thuật nhiều người chơi trên một thế g
 | [Kịch bản mùa 1](kich-ban-mua-1.md) | Cốt truyện, năm phe, lịch 10 tuần, trùm, sự kiện, cách thắng, phần thưởng |
 | [Bản đồ](ban-do.md) | 21 vùng, vùng an toàn và vùng PvP, cửa ải, mây xám, đất mới, biển |
 | [Thiên nhiên](thien-nhien.md) | Thế mạnh từng vùng, đàn thú, thiên tai, bệnh, dời trại |
+| [Vòng xoáy](vong-xoay.md) | Thiên tai kéo theo đói, dịch và loạn; hai thước của mỗi vùng; chở lương, đưa thuốc |
 | [Các mùa sau](cac-mua-sau.md) | Mùa Hạ, Thu, Đông, cải tổ thành, năm thời đại |
 | [Tân thủ](tan-thu.md) | Tạo nhân vật, xây trại từ một túp lều, nhiệm vụ, bảo vệ người mới |
 | [Phát triển trại](phat-trien-trai.md) | “Làm gì giỏi nấy”: năm nghề, Bậc Trại, nét riêng, thay cho 25 cấp nhà chính |
