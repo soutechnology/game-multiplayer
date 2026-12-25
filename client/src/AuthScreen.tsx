@@ -46,7 +46,10 @@ export function AuthScreen({ onSignedIn }: { onSignedIn: (token: string) => void
     return (
       <main className="auth">
         <form className="auth-panel character" onSubmit={submit} noValidate>
-          <h1>Tạo nhân vật</h1>
+          <header className="hero">
+            <img src={`/tuong/${leader}.webp`} alt="" />
+            <div><h1>Tạo nhân vật</h1><p><b>{LEADER_NAME[leader]}</b> dẫn đầu, phe {FACTION_NAME[faction]}</p></div>
+          </header>
           <fieldset>
             <legend>Phe của bạn</legend>
             <div className="factions">
@@ -67,7 +70,7 @@ export function AuthScreen({ onSignedIn }: { onSignedIn: (token: string) => void
               {LEADERS.map((id) => (
                 <label key={id}>
                   <input type="radio" name="leader" checked={leader === id} onChange={() => setLeader(id)} />
-                  <img src={`/tuong/${id}.png`} alt="" /><span>{LEADER_NAME[id]}</span>
+                  <img src={`/tuong/${id}.webp`} alt="" /><span>{LEADER_NAME[id]}</span>
                 </label>
               ))}
             </div>
@@ -94,9 +97,12 @@ export function AuthScreen({ onSignedIn }: { onSignedIn: (token: string) => void
   const isNew = mode === "register";
   return (
     <main className="auth">
-      <form className="auth-panel" onSubmit={submit} noValidate>
+      <div className="title">
         <h1>Triều Rút</h1>
-        <p className="auth-lead">Nước đang rút khỏi lục địa Thương Nguyên. Dựng trại, săn bắt hái lượm và tìm vùng đất mới.</p>
+        <p>Nước đang rút khỏi lục địa Thương Nguyên. Dựng trại, săn bắt hái lượm và tìm vùng đất mới.</p>
+      </div>
+      <form className="auth-panel" onSubmit={submit} noValidate>
+        <h2>{isNew ? "Tạo tài khoản" : "Chào bạn trở lại"}</h2>
         <label>
           Tên trong game
           <input value={name} onChange={(e) => setName(e.target.value)} autoComplete="username" maxLength={20} />

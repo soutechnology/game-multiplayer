@@ -109,7 +109,7 @@ describe("AudioManager", () => {
 
   it("nhớ lựa chọn, tắt là im ngay", async () => {
     const { audio, store, master } = await setup('{"on":true,"volume":0.5}');
-    expect(audio.getSettings()).toEqual({ on: true, volume: 0.5 });
+    expect(audio.getSettings()).toEqual({ on: true, volume: 0.5, music: 0.5 });
     expect(master.gain.value).toBeCloseTo(0.25);
     audio.set({ on: false });
     expect(audio.play("nut")).toBe(false);
@@ -118,6 +118,6 @@ describe("AudioManager", () => {
   });
 
   it("dữ liệu lưu bị hỏng thì dùng mặc định", async () => {
-    expect((await setup("{hỏng")).audio.getSettings()).toEqual({ on: true, volume: 0.6 });
+    expect((await setup("{hỏng")).audio.getSettings()).toEqual({ on: true, volume: 0.6, music: 0.5 });
   });
 });

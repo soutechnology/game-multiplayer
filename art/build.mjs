@@ -1,14 +1,13 @@
 // node build.mjs  ->  ../assets  (cần playwright + chromium)
 import { chromium } from 'playwright';
-import { mkdirSync, writeFileSync, rmSync, existsSync, cpSync } from 'fs';
+import { mkdirSync, writeFileSync, rmSync } from 'fs';
 import { DANH_MUC, GOI } from './src/danh-muc.mjs';
 import { resetId } from './src/kit.mjs';
 import { nen } from './src/nen.mjs';
-import { tuong } from './src/tuong.mjs';
 import { ui } from './src/giao-dien.mjs';
 const OUT = new URL('../assets/', import.meta.url).pathname;
-for (const d of ['atlas', 'nen', 'svg', 'tuong', 'ui', 'danh-muc.json']) rmSync(`${OUT}/${d}`, { recursive: true, force: true }); // quan_khoi, tuong_khoi do art/khoi tạo, không xoá
-for (const d of ['atlas', 'nen', 'tuong', 'ui', 'svg']) mkdirSync(OUT + d, { recursive: true });
+for (const d of ['atlas', 'nen', 'svg', 'ui', 'danh-muc.json']) rmSync(`${OUT}/${d}`, { recursive: true, force: true }); // quan_khoi, tuong_khoi, tuong do art/khoi tạo, không xoá
+for (const d of ['atlas', 'nen', 'ui', 'svg']) mkdirSync(OUT + d, { recursive: true });
 const svg = (vb, w, h, s) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb.join(' ')}" width="${w}" height="${h}">${s}</svg>`;
 const luu = (f, url) => writeFileSync(OUT + f, Buffer.from(url.split(',')[1], 'base64'));
 const br = await chromium.launch(), pg = await br.newPage();
@@ -47,8 +46,6 @@ for (const [goi, nhom] of Object.entries(GOI)) {
   console.log(goi, it.length, `${W}x${H}`);
 }
 for (const [k, f] of Object.entries(nen)) { resetId(); luu(`nen/${k}.png`, await pg.evaluate(a => mot(...a), [svg([0, 0, 512, 512], 512, 512, f()), 512, 512])); }
-for (const [k, f] of Object.entries(tuong)) { resetId(); const s = svg([-128, -256, 256, 256], 512, 512, f()); writeFileSync(`${OUT}svg/tuong_${k}.svg`, s); luu(`tuong/${k}.png`, await pg.evaluate(a => mot(...a), [s, 512, 512])); }
-if (existsSync(OUT + 'tuong_khoi/chan_dung')) cpSync(OUT + 'tuong_khoi/chan_dung', OUT + 'tuong', { recursive: true }); // tướng đã dựng khối thì dùng bản khối
 ds.ui = {};
 for (const [k, [w, h, vien, f]] of Object.entries(ui)) { const s = svg([0, 0, w, h], w, h, f()); writeFileSync(`${OUT}svg/${k}.svg`, s); luu(`ui/${k}@2x.png`, await pg.evaluate(a => mot(...a), [svg([0, 0, w, h], w * 2, h * 2, f()), w * 2, h * 2])); ds.ui[k] = { rong: w, cao: h, vien_9_manh: vien }; }
 writeFileSync(OUT + 'danh-muc.json', JSON.stringify(ds, null, 1));

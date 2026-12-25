@@ -93,13 +93,13 @@ class May:
             j['meta']['size'] = {'w': W, 'h': H}; s.ghi(pp, png_b(A)); s.ghi(pj, json.dumps(j))
     # ---- Chân dung, nền đất
     def tuong(s, p):
-        ma = p.stem; cu = s.ra / 'tuong' / f'{ma}.png'
+        ma = p.stem; cu = s.ra / 'tuong' / f'{ma}.webp'
         if not cu.exists(): raise Loi('không có tướng này')
         im = mo(p)
         if im.width != im.height: raise Loi(f'phải vuông, đang là {im.width}x{im.height}')
         if im.width < 512: raise Loi('nhỏ hơn 512px')
         if np.asarray(im.getchannel('A')).min() < 250: raise Loi('chân dung phải có nền, không để trong suốt')
-        im = im.convert('RGB').resize((512, 512), Image.LANCZOS); s.xem_them(ma, Image.open(cu).convert('RGBA'), im.convert('RGBA')); d = png_b(im); s.ghi(cu, d); s.ghi(s.ra / 'tuong_khoi/chan_dung' / f'{ma}.png', d)
+        im = im.convert('RGB').resize((512, 512), Image.LANCZOS); s.xem_them(ma, Image.open(cu).convert('RGBA'), im.convert('RGBA')); s.ghi(cu, webp_b(im))
     def nen(s, p):
         cu = s.ra / 'nen' / p.name
         if not cu.exists(): raise Loi('không có nền này')

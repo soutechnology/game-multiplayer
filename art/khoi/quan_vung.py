@@ -14,6 +14,7 @@ def oc_khoi(cha, r, m1, m2, vong_=2.7, day=.011, gai=0):
 class LeoTan(CungBup):
     """Rừng: thợ săn trên cây, khoác áo lá dày, bắn cung."""
     ma = 'leo_tan'
+    mu = 'trum'
     def do(s, th):
         super().do(th); g = R(6)
         for h, z, r, n in ((0, .50, .24, 12), (1, .36, .27, 13), (2, .22, .28, 13), (3, .08, .29, 12)):
@@ -26,6 +27,7 @@ class LeoTan(CungBup):
 class LanDa(QuanBo):
     """Đồi núi: đẩy tảng đá tròn, dồn sức hất đá vào địch."""
     ma, o, khung, tam = 'lan_da', 176, 2.915, .66
+    mu = 'cuu'
     def do(s, th):
         s.da = khop('da', s.goc); r = .46
         def f(P): n = np.linalg.norm(P, axis=1); d = n - r - .05 * nhieu(P, 4, 2) - .02 * nhieu(P, 11, 3); k = np.clip(np.sin(P[:, 0] * 9 + nhieu(P, 3, 5) * 14) * 4 - 3.2, 0, 1)[:, None]; v = (np.abs(P[:, 0]) < .055)[:, None] * 1.; c = hx('#a39bb0') * (1 + .3 * nhieu(P, 9, 1)[:, None]); return d + .012 * k[:, 0], (c * (1 - .4 * k)) * (1 - v) + mau_phe() * v
@@ -44,6 +46,7 @@ class LanDa(QuanBo):
 class ThaLuoi(QuanBo):
     """Ven nước: quăng lưới có chì đá."""
     ma, o, khung, tam = 'tha_luoi', 176, 2.915, .74
+    mu = 'nga'
     def do(s, th):
         s.luoi_ = khop('luoi', th); ds = []; n = 14; v = lambda i, r: [math.cos(i / n * 6.283) * r, math.sin(i / n * 6.283) * r, -.55 * r * r]
         for i in range(n): ds.append((np.array([v(i, r) for r in np.linspace(0, .62, 8)]), [.0085] * 8))
@@ -62,6 +65,7 @@ class ThaLuoi(QuanBo):
 class LuaBay(CuoiGio):
     """Đồng cỏ: cưỡi thú gió, lùa thú con lao lên trước."""
     ma, o, khung, tam = 'lua_bay', 208, 3.445, .92
+    mu = 'gac'
     def __init__(s):
         super().__init__(); s.con = []
         for x, y, k in ((-.72, -.35, .5), (.74, -.12, .54)): g = khop('con', s.goc, (x, y, 0)); g.scale = [k] * 3; s.con.append((g, thu_gio(g, .024, False), x, y))
@@ -77,6 +81,7 @@ class LuaBay(CuoiGio):
 class VuiCat(QuanBo):
     """Cát: nửa thân dưới vùi trong cồn cát, chồm lên móc địch."""
     ma, o, khung, tam = 'vui_cat', 160, 2.65, .50
+    mu = 'trum'
     def do(s, th):
         s.gay = khop('gay', th); coc_nhon(s.gay, -.42, .58, .026, GO, dm=0); from binh_chung import moc_xuong; moc_xuong(s.gay, .58, 1.05); s.con = khop('con', s.goc)
         def cat(P): r = np.hypot(P[:, 0] / .80, P[:, 1] / .72); n = nhieu(P, 3, 4); h = .30 * np.clip(1 - r ** 1.7, 0, 1) + .05 * np.exp(-((r - .42) / .12) ** 2) + .014 * np.sin(P[:, 1] * 24 + 3 * np.sin(P[:, 0] * 5)) * np.clip(1.1 - r, 0, 1) + .05 * n * np.clip(1 - r, 0, 1); d = np.maximum((P[:, 2] - h) * .7, (r - 1 - .12 * n) * .5); return d, hx('#e3bf85') * (1 + .35 * nhieu(P, 30, 2)[:, None] - .10 * np.sin(P[:, 1:2] * 24))
@@ -95,6 +100,7 @@ class VuiCat(QuanBo):
 class ThoiOng(QuanBo):
     """Đầm bùn: thổi kim qua ống sậy dài."""
     ma, o, khung, tam = 'thoi_ong', 160, 2.65, .74
+    mu = 'mao'
     def do(s, th):
         s.ong_ = khop('ong', th); d = lambda P: (np.clip(1 - np.min(np.abs(P[:, 2:3] - np.array([[0, .28, .56, .84]])), 1) / .014, 0, 1), '#6f7f33'); luoi(*duc(to(gon(gop(.004, ong([0, 0, -.03], [0, 0, 1.08], .036, .030, '#a9b84a'), *[cau([0, 0, z], [.043, .043, .018], '#a9b84a') for z in (0, .28, .56, .84)]), .002, 20, 2, .15), d), [-.06, -.06, -.07], [.06, .06, 1.13], .009), 'go', s.ong_); soi([(np.array([[math.cos(a) * .038, math.sin(a) * .038, .36 + a * .005] for a in np.linspace(0, 25, 70)]), [.009] * 70)], 'phe', 'vai', s.ong_)
         s.kim = khop('kim', th); coc_nhon(s.kim, 0, .13, .008, XUONG, XUONG, .05); luoi(*duc(ong([0, 0, -.05], [0, 0, .02], .035, .008, '#e0486a'), [-.05, -.05, -.1], [.05, .05, .04], .007), 'vai', s.kim)
@@ -110,6 +116,7 @@ class ThoiOng(QuanBo):
 class VoOc(QuanBo):
     """San hô: mặc giáp ghép vỏ ốc, khiên vỏ, chùy san hô."""
     ma, o, khung, tam = 'vo_oc', 144, 2.385, .72
+    mu = 'bo'
     def do(s, th):
         for i, (z, r) in enumerate(((.44, .285), (.30, .300), (.16, .295), (.02, .300))):  # vòng giáp chồng nhau
             def f(P, z=z, r=r, i=i): R_ = np.hypot(P[:, 0], P[:, 1] / .86); a = np.arctan2(P[:, 1], P[:, 0]); g = np.abs(np.sin(a * 9 + i)); q = r + .05 * np.clip((z - P[:, 2]) / .14, -1, 1) + .014 * g; d = np.maximum(np.abs(R_ - q) - .022, np.abs(P[:, 2] - z) - .085 + .02 * (1 - g)); return d * .8, hx(('#f0d2bd', '#e6a893')[i % 2]) * (1 - .35 * np.clip(1 - g * 2.6, 0, 1)[:, None])
@@ -128,6 +135,7 @@ class VoOc(QuanBo):
 class GoiTrieu(QuanBo):
     """Rốn Nước: thổi tù và ốc, sóng xanh lan ra giữ tinh thần quân."""
     ma, o, khung, tam = 'goi_trieu', 176, 2.915, .80
+    mu = 'gac'
     def do(s, th):
         s.tu = khop('tu', th); t = np.linspace(0, 1, 16); p = np.c_[0 * t, .02 * np.sin(t * 5), .52 * t]; r = .020 + .105 * t ** 1.6
         def f(P): d, c = gop([.02] * 14, *[ong(p[i], p[i + 1], r[i], r[i + 1], '#f0dcc6') for i in range(15)])(P); w = np.abs(np.sin(P[:, 2] * 34 + np.arctan2(P[:, 1], P[:, 0]))); k = np.clip(1 - w * 2.2, 0, 1)[:, None]; return d - .012 * w * np.clip(P[:, 2] * 3, 0, 1), c * (1 - .5 * k) + hx('#c77a70') * .5 * k

@@ -105,7 +105,7 @@ export class RegionLayer {
   }
 
   private label(region: Region) {
-    const text = new Text({ text: REGION[region].name, style: { fontFamily: "Be Vietnam Pro", fontWeight: "700", fontSize: 15, fill: 0xffffff }, resolution: 2 });
+    const text = new Text({ text: REGION[region].name, style: { fontFamily: "Nunito", fontWeight: "800", fontSize: 15, fill: 0xffffff }, resolution: 2 });
     text.anchor.set(0.5, 0.5);
     const icon = (texture: Texture) => { const s = new Sprite(texture); s.anchor.set(0.5); s.scale.set(28 / texture.width); return s; };
     const label = { root: new Container(), text, food: icon(this.icons.food), health: icon(this.icons.health) };

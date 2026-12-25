@@ -27,7 +27,7 @@ export function TradePanel(props: Props) {
   const [tab, setTab] = useState<Tab>(to ? "dat" : tradeCalls(trade, player.id) ? "cua_toi" : "cho");
   const limit = tradeLimit(camp);
   return (
-    <Sheet title="Chợ đổi hàng" icon={<img className="sheet-icon" src="/svg/icon_giao_thuong.svg" alt="" />} onClose={onClose} wide>
+    <Sheet title="Chợ đổi hàng" icon={<Icon name="giao_thuong" size={52} />} onClose={onClose} wide>
       <div className="tabs" role="tablist">
         {(Object.keys(TABS) as Tab[]).map((t) => (
           <button key={t} role="tab" aria-selected={t === tab} className={t === tab ? "on" : ""} onClick={() => setTab(t)}>{TABS[t]}{t === "cua_toi" && waiting > 0 && <i className="count">{waiting}</i>}</button>

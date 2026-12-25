@@ -1,4 +1,4 @@
-/** Tám âm thanh trong assets/am_thanh. */
+/** Âm hành động trong assets/am_thanh. */
 export const SOUNDS = {
   /** gap: hai lần phát cách nhau ít nhất chừng này mili giây. voices: tối đa mấy tiếng cùng lúc. */
   nut: { gap: 50, voices: 2, gain: 0.45 },
@@ -9,22 +9,54 @@ export const SOUNDS = {
   chem: { gap: 350, voices: 2, gain: 0.5 },
   hoi_phuc: { gap: 800, voices: 1, gain: 0.8 },
   nang_cap: { gap: 800, voices: 1, gain: 0.9 },
+  mo: { gap: 120, voices: 1, gain: 0.45 },
+  dong: { gap: 120, voices: 1, gain: 0.4 },
+  bao: { gap: 600, voices: 1, gain: 0.5 },
+  loi: { gap: 400, voices: 1, gain: 0.55 },
+  dat_nha: { gap: 200, voices: 1, gain: 0.9 },
+  len_duong: { gap: 700, voices: 1, gain: 0.75 },
+  tham_do: { gap: 700, voices: 1, gain: 0.6 },
+  coi: { gap: 4_000, voices: 1, gain: 0.85 },
+  thang: { gap: 2_000, voices: 1, gain: 0.85 },
+  thua: { gap: 2_000, voices: 1, gain: 0.75 },
+  tin_nhan: { gap: 1_500, voices: 1, gain: 0.4 },
+  ngoc: { gap: 800, voices: 1, gain: 0.7 },
+  chat_cay: { gap: 800, voices: 1, gain: 0.6 },
 } as const;
 export type Sound = keyof typeof SOUNDS;
+
+/**
+ * Nhạc và tiếng môi trường chạy lặp. seconds là độ dài đúng một vòng, do art/am_thanh/lam_nhac.py in ra.
+ * Tệp ghi dư nửa giây ở hai đầu, nên chỉ lặp phần giữa là không nghe thấy mối nối.
+ */
+export const LOOPS = {
+  nhac_trai: { seconds: 68.5714, gain: 0.8, music: true },
+  nhac_ban_do: { seconds: 72.7273, gain: 0.8, music: true },
+  nhac_tran: { seconds: 30.4762, gain: 0.75, music: true },
+  mt_rung: { seconds: 40, gain: 0.55, music: false },
+  mt_bien: { seconds: 36, gain: 0.5, music: false },
+  mt_mua: { seconds: 20, gain: 0.6, music: false },
+} as const;
+export type Loop = keyof typeof LOOPS;
+const LOOP_PAD = 0.5;
+/** Chuyển cảnh thì bản cũ nhỏ dần trong lúc bản mới to dần. */
+const FADE = 1.6;
 
 /** Tổng số tiếng được chồng lên nhau, tính mọi loại. */
 const MAX_VOICES = 5;
 const KEY = "trieu-rut.am-thanh";
 
-export interface AudioSettings { on: boolean; volume: number }
+/** volume: âm hành động và môi trường. music: nhạc nền. */
+export interface AudioSettings { on: boolean; volume: number; music: number }
 type Store = Pick<Storage, "getItem" | "setItem">;
 
 function load(store: Store): AudioSettings {
   try {
-    const { on, volume } = JSON.parse(store.getItem(KEY) ?? "{}");
-    return { on: on !== false, volume: typeof volume === "number" && volume >= 0 && volume <= 1 ? volume : 0.6 };
+    const { on, volume, music } = JSON.parse(store.getItem(KEY) ?? "{}");
+    const share = (n: unknown, usual: number) => (typeof n === "number" && n >= 0 && n <= 1 ? n : usual);
+    return { on: on !== false, volume: share(volume, 0.6), music: share(music, 0.5) };
   } catch {
-    return { on: true, volume: 0.6 };
+    return { on: true, volume: 0.6, music: 0.5 };
   }
 }
 
@@ -35,6 +67,10 @@ function load(store: Store): AudioSettings {
 export class AudioManager {
   private context: AudioContext | null = null;
   private master: GainNode | null = null;
+  private musicMaster: GainNode | null = null;
+  private wanted: readonly Loop[] = [];
+  private readonly loops = new Map<Loop, { source: AudioBufferSourceNode; level: GainNode }>();
+  private readonly fetching = new Set<Loop>();
   private readonly files = new Map<Sound, Promise<ArrayBuffer | null>>();
   private readonly buffers = new Map<Sound, AudioBuffer>();
   private readonly lastAt = new Map<Sound, number>();
@@ -60,6 +96,8 @@ export class AudioManager {
     this.settings = { ...this.settings, ...change };
     try { this.store.setItem(KEY, JSON.stringify(this.settings)); } catch { /* Trình duyệt chặn lưu thì vẫn dùng được trong lần chơi này. */ }
     if (this.master) this.master.gain.value = this.level();
+    if (this.musicMaster) this.musicMaster.gain.value = this.musicLevel();
+    this.tuneLoops();
     if (!this.settings.on) for (const source of this.playing.keys()) source.stop();
     for (const listener of this.listeners) listener();
   }
@@ -80,7 +118,11 @@ export class AudioManager {
       this.master = this.context.createGain();
       this.master.gain.value = this.level();
       this.master.connect(this.context.destination);
+      this.musicMaster = this.context.createGain();
+      this.musicMaster.gain.value = this.musicLevel();
+      this.musicMaster.connect(this.context.destination);
       for (const name of Object.keys(SOUNDS) as Sound[]) void this.decode(name);
+      this.tuneLoops();
     }
     if (this.context.state !== "running") void this.context.resume().catch(() => undefined);
   }
@@ -115,6 +157,58 @@ export class AudioManager {
     return true;
   }
 
+  /** Đổi nhạc nền và tiếng môi trường theo cảnh đang xem. Gọi lại với cùng danh sách thì không có gì xảy ra. */
+  scene(loops: readonly Loop[]): void {
+    this.wanted = loops;
+    this.tuneLoops();
+  }
+
+  private audible = (name: Loop) => this.settings.on && (LOOPS[name].music ? this.settings.music : this.settings.volume) > 0;
+
+  /** Tắt dần bản không còn cần, bật dần bản cần. Bản đã tắt thì bỏ hẳn, vì nhạc đã giải mã chiếm cả chục MB. */
+  private tuneLoops(): void {
+    const { context } = this;
+    if (!context) return;
+    for (const [name, { source, level }] of this.loops) {
+      if (this.wanted.includes(name) && this.audible(name)) continue;
+      this.loops.delete(name);
+      const now = context.currentTime;
+      level.gain.cancelScheduledValues(now);
+      level.gain.setValueAtTime(level.gain.value, now);
+      level.gain.linearRampToValueAtTime(0, now + FADE);
+      source.stop(now + FADE);
+    }
+    for (const name of this.wanted) {
+      if (this.loops.has(name) || this.fetching.has(name) || !this.audible(name)) continue;
+      this.fetching.add(name);
+      void this.startLoop(name).finally(() => this.fetching.delete(name));
+    }
+  }
+
+  private async startLoop(name: Loop): Promise<void> {
+    const { context } = this;
+    const data = await fetch(`/am_thanh/${name}.mp3`).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null);
+    if (!data || !context) return;
+    const buffer = await context.decodeAudioData(data).catch(() => null);
+    // Trong lúc tải người chơi có thể đã chuyển cảnh.
+    if (!buffer || !this.wanted.includes(name) || !this.audible(name)) return;
+    const { seconds, gain, music } = LOOPS[name];
+    const source = context.createBufferSource();
+    const level = context.createGain();
+    source.buffer = buffer;
+    source.loop = true;
+    source.loopStart = LOOP_PAD;
+    source.loopEnd = LOOP_PAD + seconds;
+    const now = context.currentTime;
+    level.gain.setValueAtTime(0, now);
+    level.gain.linearRampToValueAtTime(gain, now + FADE);
+    source.connect(level).connect((music ? this.musicMaster : this.master)!);
+    source.onended = () => { source.disconnect(); level.disconnect(); };
+    source.start(now, LOOP_PAD);
+    this.loops.set(name, { source, level });
+  }
+
+  private musicLevel = () => (this.settings.on ? this.settings.music ** 2 : 0);
   /** Tai nghe âm lượng theo lũy thừa, nên bình phương để thanh kéo thấy đều tay. */
   private level = () => (this.settings.on ? this.settings.volume ** 2 : 0);
 
@@ -150,6 +244,7 @@ export function installAudio(): void {
   addEventListener("keydown", unlock, true);
   document.addEventListener("visibilitychange", () => audio.setHidden(document.hidden));
   document.addEventListener("click", (e) => {
-    if (e.target instanceof Element && e.target.closest("button, summary")) audio.play("nut");
+    // Nút đóng cửa sổ có tiếng riêng.
+    if (e.target instanceof Element && e.target.closest("button:not(.close), summary")) audio.play("nut");
   }, true);
 }
