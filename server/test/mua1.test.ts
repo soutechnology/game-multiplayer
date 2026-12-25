@@ -93,11 +93,11 @@ describe("xây trại", () => {
 
   it("dời nhà được, nhưng không đè lên nhà khác và không dời được nhà chưa dựng", async () => {
     const { device: fresh } = await newcomer("Chưa Dựng");
-    expect(await fresh.command({ t: "place", building: "kho", x: 5, y: 12 })).toMatch(/chưa dựng/);
+    expect(await fresh.command({ t: "place", building: "kho", x: 5, y: 10 })).toMatch(/chưa dựng/);
     const { device } = await settled("Sắp Xếp");
     expect(await device.command({ t: "place", building: "kho", x: 8, y: 7 })).toMatch(/không đặt vừa/);
-    expect(await device.command({ t: "place", building: "kho", x: 5, y: 12 })).toBeNull();
-    expect(device.camp.buildings.kho).toEqual({ level: 1, x: 5, y: 12 });
+    expect(await device.command({ t: "place", building: "kho", x: 5, y: 10 })).toBeNull();
+    expect(device.camp.buildings.kho).toEqual({ level: 1, x: 5, y: 10 });
   });
 });
 

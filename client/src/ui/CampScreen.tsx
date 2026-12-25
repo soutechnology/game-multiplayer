@@ -16,6 +16,8 @@ const SLOP = 8;
 /** Phần màn hình bị thanh trên và thanh dưới che. */
 const TOP = 96;
 const BOTTOM = 92;
+/** Được nhìn quá mép khu đất chừng này ô, ngoài đó vẫn còn rừng. */
+const MARGIN = 7;
 /** Loại người đi lại khi trại chưa có lính nào. */
 const VILLAGERS = ["vach_da", "quan_reu"];
 
@@ -32,6 +34,13 @@ export function CampScreen({ camp, faction, origin, now, day, run, placing, onPl
   const pressed = useRef<{ x: number; y: number; moved: boolean } | null>(null);
   const [arranging, setArranging] = useState(false);
   const [drag, setDrag] = useState<Drag | null>(null);
+  /** Khoảng mà tâm khung nhìn được đi tới: quanh cụm nhà lúc ngắm trại, cả khu đất lúc xếp nhà. */
+  const wide = arranging || placing !== null;
+  const box = useMemo(() => {
+    const built = wide ? [{ x: 0, y: 0, size: plot }] : BUILDINGS.filter((b) => isStanding(camp, b)).map((b) => ({ ...camp.buildings[b], size: BUILDING[b].size }));
+    const edge = (axis: "x" | "y"): [number, number] => [Math.min(...built.map((b) => b[axis])), Math.max(...built.map((b) => b[axis] + b.size))];
+    return { x: edge("x"), y: edge("y") };
+  }, [camp.buildings, wide, plot]);
 
   // Chọn dựng nhà nào thì hiện sẵn nhà đó ở một chỗ trống để người chơi kéo tới nơi mình muốn.
   const [plan, setPlan] = useState<{ x: number; y: number } | null>(null);
@@ -54,16 +63,20 @@ export function CampScreen({ camp, faction, origin, now, day, run, placing, onPl
     a.tile = Math.max(least, Math.min(MAX_TILE, a.tile || Math.max(least, w < 700 ? 34 : 44)));
     // Không cho kéo trại ra khỏi màn hình.
     const [spanX, spanY] = [w / a.tile, (h - TOP - BOTTOM) / (a.tile * CAMP_FLAT)];
-    const hold = (at: number, span: number) => (span >= plot + 1 ? plot / 2 : Math.max(span / 2 - 1, Math.min(plot + 1 - span / 2, at)));
-    a.x = hold(a.x, spanX);
-    a.y = hold(a.y, spanY);
+    const hold = (at: number, span: number, [from, to]: [number, number]) => {
+      if (span >= to - from + 2) return (from + to) / 2;
+      const [least, most] = [Math.max(from, span / 2 - MARGIN), Math.min(to, plot + MARGIN - span / 2)];
+      return Math.max(least, Math.min(most, at));
+    };
+    a.x = hold(a.x, spanX, box.x);
+    a.y = hold(a.y, spanY, box.y);
     lastAim = a;
     const [left, top] = [w / 2 - a.x * a.tile, TOP + (h - TOP - BOTTOM) / 2 - a.y * a.tile * CAMP_FLAT];
     ground.current!.style.setProperty("--t", `${a.tile}px`);
     ground.current!.style.transform = `translate3d(${left}px, ${top}px, 0)`;
     ground.current!.classList.toggle("far", a.tile < 27);
     stage?.aimCamp(left, top, a.tile);
-  }, [plot, stage]);
+  }, [plot, stage, box]);
   useLayoutEffect(() => {
     apply();
     addEventListener("resize", apply);

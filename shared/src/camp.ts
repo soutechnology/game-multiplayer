@@ -437,13 +437,20 @@ export function canPlace(camp: CampState, building: Building, x: number, y: numb
   });
 }
 
-/** Chỗ trống để gợi ý khi dựng nhà mới. null khi khu đất đã kín. */
+/** Chỗ trống để gợi ý khi dựng nhà mới, gần chỗ quen của nhà đó nhất. null khi khu đất đã kín. */
 export function freeSpot(camp: CampState, building: Building): { x: number; y: number } | null {
   const [x, y] = BUILDING[building].at;
   if (canPlace(camp, building, x, y)) return { x, y };
   const plot = plotSize(campScale(camp));
-  for (let row = 0; row < plot; row++) for (let column = 0; column < plot; column++) if (canPlace(camp, building, column, row)) return { x: column, y: row };
-  return null;
+  let best: { x: number; y: number } | null = null;
+  const far = (at: { x: number; y: number }) => Math.hypot(at.x - x, at.y - y);
+  for (let row = 0; row < plot; row++) {
+    for (let column = 0; column < plot; column++) {
+      const at = { x: column, y: row };
+      if ((!best || far(at) < far(best)) && canPlace(camp, building, column, row)) best = at;
+    }
+  }
+  return best;
 }
 
 /** Việc xây hoặc học sắp xong thì được chạm để xong ngay. */

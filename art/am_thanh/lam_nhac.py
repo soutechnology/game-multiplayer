@@ -95,12 +95,19 @@ def nhac_tran():
 # môi trường
 def on_nen(d, lo, hi, seed): return np.stack([loc(RS(seed + c).normal(size=int(d * SR)), lo, hi, 1) for c in (0, 1)])  # tiếng rì đều, lọc FFT nên tự khép vòng
 def song(d, chu_ky, seed, day=.25): t = np.arange(int(d * SR)) / SR; n = round(d / chu_ky); return day + (1 - day) * np.clip(np.sin(2 * np.pi * n * t / d + seed) * .6 + .4 * np.sin(2 * np.pi * (n + 1) * t / d + seed * 2) , 0, 1) ** 1.4
+def de_men(n, d, f, nhip, chu, seed, v):  # dế gáy từng tràng
+    t = np.arange(n) / SR; return np.sin(2 * np.pi * f * t) * np.clip(np.sin(2 * np.pi * nhip * t), 0, 1) ** 2 * (song(d, chu, seed, 0) > .22) * song(d, chu, seed, 0) * v
+def lua_no(V, d, r, so, v=1.):  # củi cháy: tiếng phừng trầm và tiếng nổ lách tách
+    for i in range(so): t = t_(.05); V.dat(loc(r.normal(size=len(t)), r.uniform(900, 2400), 9000) * np.exp(-t / r.uniform(.002, .008)) * r.uniform(.05, .4) ** 1.5 * v, r.uniform(0, d), r.uniform(-.5, .5), .08)
+    a = on_nen(d, 70, 420, 21); return a / a.std() * (.7 + .3 * song(d, 1.7, 2, 0)) * .035 * v
+def cu(seed): return np.concatenate([sao(hz('D4') * (1 + .004 * seed), .16, .5, -1, seed), np.zeros(int(.12 * SR)), sao(hz('C4') * (1 + .004 * seed), .5, .5, -1, seed + 1)])
 def mt_rung():
-    d = 40; V = Vong(d); r = RS(3); a = on_nen(d, 250, 1500, 4); a /= a.std(); a *= .06 * song(d, 9, 1, .45)
-    for i in range(20): V.dat(chim(100 + i % 9, r.uniform(.03, .10)), r.uniform(0, d), r.uniform(-.9, .9), .7)
-    de = np.sin(2 * np.pi * 4300 * np.arange(V.n) / SR) * np.clip(np.sin(2 * np.pi * 17 * np.arange(V.n) / SR), 0, 1) ** 2 * song(d, 6, 3, 0) * .010; return on(V.tron(1.6) + a + de, .045)
+    """Đêm trong trại: dế, cú, gió nhẹ qua tán lá và bếp lửa."""
+    d = 40; V = Vong(d); r = RS(3); a = on_nen(d, 160, 900, 4); a = a / a.std() * .05 * song(d, 9, 1, .45); lua = lua_no(V, d, r, 420)
+    for at, pan in ((6, -.7), (21, .8), (31.5, -.3)): V.dat(cu(int(at)) * .10, at, pan, .9)
+    return on(V.tron(1.8) + a + lua + de_men(V.n, d, 4300, 17, 5, 3, .016) + de_men(V.n, d, 3650, 23, 7, 1, .010), .05)
 def mt_bien():
-    d = 36; a = on_nen(d, 120, 900, 7); b = on_nen(d, 900, 5200, 9); a /= a.std(); b /= b.std(); return on(a * song(d, 9, 0, .22) * .10 + b * song(d, 9, -.5, .06) ** 1.3 * .055, .06)
+    d = 36; a = on_nen(d, 120, 900, 7); b = on_nen(d, 900, 5200, 9); a /= a.std(); b /= b.std(); n = a.shape[1]; return on(a * song(d, 9, 0, .22) * .10 + b * song(d, 9, -.5, .06) ** 1.3 * .055 + de_men(n, d, 4300, 17, 6, 3, .007), .06)
 def mt_mua():
     d = 20; r = RS(6); V = Vong(d); a = on_nen(d, 700, 7000, 11); a = a / a.std() * .055; b = on_nen(d, 100, 500, 12); b = b / b.std() * .03
     for i in range(420): f = r.uniform(900, 3600); t = t_(.03); V.dat(np.sin(2 * np.pi * f * (1 + t * 9) * t) * np.exp(-t / .006) * r.uniform(.02, .09), r.uniform(0, d), r.uniform(-1, 1), .2)
@@ -110,6 +117,8 @@ def ghep(d, *ds, vang=.25, dai=1.1):
     V = Vong(d + 1.2); [V.dat(x, at, pan, vang) for x, at, pan in ds]; return V.tron(dai)
 def gio_(d, lo, hi, seed, dinh=.4): t = t_(d); return loc(RS(seed).normal(size=len(t)), lo, hi) * np.interp(t / d, (0, dinh, 1), (0, 1, 0)) ** 1.6
 HD = {
+    'chem': lambda: ghep(.6, (gio_(.13, 1400, 9000, 3, .35) * 1.2, 0, -.1), (trong(68, 1.3, .4, 2.4, 1), .085, 0), (gio_(.10, 500, 4200, 5, .04) * 1.6, .085, .05), (dan_da(hz('E3'), .5, .35, 2), .09, .1), vang=.18),
+    'va_cham': lambda: ghep(1., (trong(48, 1.6, 1., 2.2, 2), 0, 0), (gio_(.30, 180, 2600, 6, .03) * 1.7, 0, 0), *[(dan_da(hz(n), .32, .4, i), .03 + .045 * i, (i - 1.5) * .3) for i, n in enumerate(('G3', 'C#4', 'F3', 'A#3'))], vang=.3),
     'mo': lambda: ghep(.35, (gio_(.16, 700, 5000, 1) * .8, 0, 0), (dan_da(hz('D5'), .5, .5), .03, 0), (dan_da(hz('G5'), .5, .6), .08, 0), vang=.12),
     'dong': lambda: ghep(.3, (gio_(.14, 500, 3500, 2, .25) * .8, 0, 0), (dan_da(hz('G5'), .4, .4), 0, 0), (dan_da(hz('D5'), .45, .5), .06, 0), vang=.10),
     'bao': lambda: ghep(.8, (dan_da(hz('B5'), .6, 1), 0, -.1), (dan_da(hz('E6'), .5, 1.2), .11, .1)),
