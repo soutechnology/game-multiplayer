@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { FLAG, type AllyState, type ChatLine, type FlagView } from "@game/shared";
-import { Device, clearFog, crowd, login, openGround, reboot, sql } from "./device.ts";
+import { Device, clearFog, crowd, login, openGround, reboot, sql, terrainNow } from "./device.ts";
 
 const FAST = 2_000;
 
@@ -124,7 +124,11 @@ describe("cột cờ và đất liên minh", () => {
     expect(flagsSeen(an)[0]).toMatchObject({ state: "building", first: true });
     expect(await binh.command({ t: "relocate", ...first })).toMatch(/trong đất liên minh/);
 
+    // Chỗ trại mới là ngẫu nhiên, có khi Bình ở sẵn trong đất của cờ. Đưa Bình ra ngoài để so được trước và sau khi dời.
+    const { terrain } = await terrainNow();
+    const [outX, outY] = terrain.nearest(first.x, first.y, (x, y) => terrain.onMainland(x, y) && Math.hypot(x - first.x, y - first.y) > FLAG.radius + 10)!;
     await reboot(async () => {
+      await sql.query("update players set camp_x = $2, camp_y = $3 where id = $1", [idOf(binh), outX, outY]);
       await sql.query("update flags set ready_at = now()");
       await sql.query(`update alliances set levels = '{"khai_thac":0,"nghien_cuu":0,"luyen_binh":10,"cam_co":0}', treasury = '{"luong":0,"go":900000,"da":900000,"quang":0}'`);
     });
