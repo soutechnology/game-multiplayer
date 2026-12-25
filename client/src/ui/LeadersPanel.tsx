@@ -4,7 +4,7 @@ import {
   expToNext, leaderBusy, leaderCap, levelForSkill, orderText, ownedLeaders, skillBlocked, skillCost, skillText, unlockBlocked, unlockCost,
   type CampState, type General, type Ground, type Lead,
 } from "@game/shared";
-import { Progress, Sheet, duration, num, type Run } from "./common.tsx";
+import { Icon, Progress, Sheet, duration, num, type Run } from "./common.tsx";
 
 const portrait = (general: General) => `/tuong_khoi/chan_dung/${general}.png`;
 export const Portrait = ({ general, size = 56 }: { general: General; size?: number }) => <img className="portrait" src={portrait(general)} alt="" width={size} height={size} loading="lazy" />;
@@ -57,7 +57,7 @@ function LeaderCard({ general, camp, busy, now, run }: { general: General; camp:
             return (
               <div key={title} className="skill">
                 <div><strong>{title} cấp {level}</strong><p>{skillText(general, i, level)}</p>{cost !== null && own.level < levelForSkill(level + 1) && <small>Lên cấp {level + 1} cần tướng cấp {levelForSkill(level + 1)}.</small>}</div>
-                {cost === null ? <small>Cao nhất</small> : <button disabled={stop !== null} title={stop ?? ""} onClick={() => run({ t: "leaderSkill", general, skill: i })}>Rèn, {cost} mảnh</button>}
+                {cost === null ? <small>Cao nhất</small> : <button disabled={stop !== null} title={stop ?? ""} onClick={() => run({ t: "leaderSkill", general, skill: i })}><Icon name="nang_cap" />Rèn, {cost} mảnh</button>}
               </div>
             );
           })}
@@ -71,7 +71,7 @@ function LeaderCard({ general, camp, busy, now, run }: { general: General; camp:
         <>
           {SKILLS.map((title, i) => <p key={title}><strong>{title}:</strong> {skillText(general, i, 1)}</p>)}
           {blocked && <p className="warn">{blocked}</p>}
-          {!GENERAL[general].seasonal && <button className="primary" disabled={blocked !== null} onClick={() => run({ t: "leaderUnlock", general })}>Chiêu mộ, {unlockCost(general)} mảnh</button>}
+          {!GENERAL[general].seasonal && <button className="primary" disabled={blocked !== null} onClick={() => run({ t: "leaderUnlock", general })}><Icon name="kinh_nghiem" />Chiêu mộ, {unlockCost(general)} mảnh</button>}
         </>
       )}
     </div>

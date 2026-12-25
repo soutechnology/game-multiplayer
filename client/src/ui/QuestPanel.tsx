@@ -1,5 +1,5 @@
 import { CHAPTERS, questDone, questProgress, questReward, openChapters, type CampState, type Quest } from "@game/shared";
-import { Cost, Progress, Sheet, num, type Run } from "./common.tsx";
+import { Cost, Icon, Progress, Sheet, num, type Run } from "./common.tsx";
 
 export function QuestPanel({ camp, run, onGo, onClose }: { camp: CampState; run: Run; onGo: (quest: Quest) => void; onClose: () => void }) {
   const open = openChapters(camp);
@@ -20,7 +20,7 @@ export function QuestPanel({ camp, run, onGo, onClose }: { camp: CampState; run:
                   {!claimed && <div className="reward"><Cost cost={bag} camp={{ ...camp, resources: { luong: Infinity, go: Infinity, da: Infinity, quang: Infinity } }} /><span>+{minutes} phút rút ngắn</span></div>}
                 </div>
                 {claimed ? <span className="done">Đã nhận</span>
-                  : questDone(camp, quest) ? <button className="primary" onClick={() => run({ t: "claim", quest: quest.id })}>Nhận thưởng</button>
+                  : questDone(camp, quest) ? <button className="primary" onClick={() => run({ t: "claim", quest: quest.id })}><Icon name="kho_do" />Nhận thưởng</button>
                   : quest.goal.kind !== "bothDevices" && <button onClick={() => onGo(quest)}>Đi tới</button>}
               </article>
             );

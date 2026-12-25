@@ -1,6 +1,9 @@
 import { Application, Assets, Container, Graphics, Sprite, Text, UniformGroup, type Spritesheet, Texture } from "pixi.js";
 import { Viewport } from "pixi-viewport";
 import { ALLY_COLORS, BEAST, CHUNK, FACTIONS, FLAG, FOG_CELL, GENERAL, RING, RINGS, SIEGE, countTroops, facePoint, wallLeft, parseTroop, type BattleView, type FlagView, type OtherEntity, type OwnUnit, type Site, type Troops } from "@game/shared";
+import { audio } from "../fx/audio.ts";
+import { EffectPlayer, type Effect } from "../fx/effects.ts";
+import { BattleCues } from "../fx/events.ts";
 import type { GameClient } from "../net.ts";
 import { Actor, FACTION_COLOR, type ActorLook } from "./actor.ts";
 import { battleAt } from "./battleClock.ts";
@@ -52,6 +55,11 @@ export class MapView {
   private readonly pathLayer = new Graphics();
   private readonly objectLayer = new Container({ sortableChildren: true });
   private readonly wallLayer = new Graphics();
+  private effects: EffectPlayer | null = null;
+  private readonly cues = new BattleCues();
+  /** Các mặt rào đã thấy vỡ, để mỗi mặt chỉ báo một lần. */
+  private readonly walls = new Map<string, boolean>();
+  private active = false;
   private readonly marker = new Graphics();
   private readonly uniforms = new UniformGroup({ uTime: { value: 0, type: "f32" }, uLod: { value: 0, type: "f32" } });
   private readonly geometry = createChunkGeometry();
@@ -106,6 +114,9 @@ export class MapView {
     this.viewport = new Viewport({ screenWidth: host.clientWidth, screenHeight: host.clientHeight, events: this.app.renderer.events });
     this.viewport.drag().pinch().wheel({ smooth: 4 }).decelerate({ friction: 0.93 }).clampZoom({ minScale: MIN_ZOOM, maxScale: MAX_ZOOM });
     this.viewport.addChild(this.groundLayer, this.landLayer, this.pathLayer, this.marker, this.objectLayer, this.wallLayer);
+    this.effects = new EffectPlayer();
+    this.viewport.addChild(this.effects.layer);
+    this.setActive(this.active);
     this.app.stage.addChild(this.viewport);
     this.viewport.setZoom(host.clientWidth < 700 ? 0.75 : 1);
 
@@ -122,9 +133,34 @@ export class MapView {
 
   destroy(): void {
     this.destroyed = true;
+    this.effects?.clear();
     this.client.onCells = () => {};
     this.client.onSites = () => {};
     if (this.app.canvas?.parentNode) this.app.destroy(true, { children: true });
+  }
+
+  /** Trại đang che kín bản đồ thì chỉ vẽ cầm chừng, vẫn đủ để máy chủ biết đang nhìn chỗ nào. */
+  setActive(active: boolean): void {
+    this.active = active;
+    if (this.effects) this.app.ticker.maxFPS = active ? 0 : 2;
+    if (!active) this.effects?.clear();
+  }
+
+  playAtCamp(name: Effect): void {
+    const { x, y } = this.client.getSnapshot().player!.camp;
+    this.effects?.play(name, (x + 0.5) * TILE_W, (y + 0.5) * TILE_H - 24, { size: 260 * Math.max(1, 0.5 / this.viewport.scale.x) });
+  }
+
+  /** Trận đang thấy trên màn hình: lao vào nhau thì va chạm, rồi lần lượt từng bên chém trúng bên kia. */
+  private battleEffects(key: string, since: number, now: number, strike: number, x: number, y: number, boost: number): void {
+    const { clash, slash } = this.cues.cue(key, since, now, strike);
+    const [px, py] = [x * TILE_W, y * TILE_H];
+    if (!this.active || (!clash && !slash) || !this.viewport.getVisibleBounds().contains(px, py)) return;
+    if (clash) audio.play("va_cham");
+    if (!slash) return;
+    const left = strike % 2 === 0;
+    audio.play("chem");
+    this.effects?.play("chem", px + (left ? -1 : 1) * FIGHT_GAP * boost, py - 20 * boost, { size: 170 * boost, flip: left });
   }
 
   focus(x: number, y: number): void {
@@ -211,6 +247,7 @@ export class MapView {
     this.updateSites(scale);
     this.updateActors(seconds, scale);
     this.drawWalls(scale);
+    this.effects?.update();
   }
 
   /** Chỉ dựng hình cho bãi và bầy thú trong khung nhìn. */
@@ -420,6 +457,7 @@ export class MapView {
     this.showCamp("own", player!.camp.x + 0.5, player!.camp.y + 0.5, player!.faction, titled(ally?.tag, player!.name), present);
     /** Quân đang đánh với mình đã được vẽ trong trận, nên không vẽ thêm lần nữa. */
     const own = new Set(units.map((u) => u.id));
+    const battles = new Set<string>();
     for (const unit of units) {
       present.add(unit.id);
       const { army } = unit;
@@ -443,6 +481,9 @@ export class MapView {
         foe.fight(at.x, at.y, FIGHT_GAP * boost, seconds, { count: counts[1], start: theirs, lost: lost[1], sinceStrike, strike });
         foe.caption = `${enemy.name} ${counts[1]}`;
         foe.shout(shouts[1]);
+        const battle = `${unit.id}:${task.since}`;
+        battles.add(battle);
+        this.battleEffects(battle, task.since, now, strike, at.x, at.y, boost);
         continue;
       }
       actor.place(at.x, at.y, at.vx, at.vy, seconds);
@@ -471,11 +512,16 @@ export class MapView {
         actor.fight(spot.x, spot.y, (other.id === near ? -1 : 1) * FIGHT_GAP * boost, seconds, { count: counts[0], start: battle.start[0], lost: lost[0], sinceStrike, strike });
         actor.caption = `${other.tag ? `[${other.tag}]` : other.name} ${counts[0]}`;
         actor.shout(shoutsAt(battle, since, until, now)[0]);
+        // Hai đạo của cùng một trận dùng chung một mã, nên chỉ phát một lần.
+        const key = `${near}:${since}`;
+        if (!battles.has(key)) this.battleEffects(key, since, now, strike, spot.x, spot.y, boost);
+        battles.add(key);
         continue;
       }
       actor.place(at.x, at.y, other.vx, other.vy, seconds);
       actor.caption = other.kind === "convoy" ? `Hàng của ${other.name}` : titled(other.tag, other.name);
     }
+    this.cues.keep(battles);
     for (const map of [this.actors, this.camps] as Map<string, Container>[]) {
       for (const [id, item] of map) {
         if (present.has(id)) continue;
@@ -530,7 +576,19 @@ export class MapView {
     this.wallLayer.clear();
     const now = this.client.now();
     const k = Math.max(1, 0.5 / scale);
-    for (const siege of this.client.getSnapshot().sieges) {
+    const { sieges } = this.client.getSnapshot();
+    if (!sieges.length) this.walls.clear();
+    for (const siege of sieges) {
+      siege.faces.forEach((face, i) => {
+        const key = `${siege.id}:${siege.stage}:${i}`;
+        const broken = face.left <= 0;
+        if (broken && this.walls.get(key) === false && this.active) {
+          const [x, y] = facePoint(siege, i);
+          audio.play("va_cham");
+          this.effects?.play("chem", (x + 0.5) * TILE_W, (y + 0.5) * TILE_H, { size: 240 * k });
+        }
+        this.walls.set(key, broken);
+      });
       if (siege.faces.filter((f) => f.left <= 0).length >= SIEGE.facesToBreak) continue;
       siege.faces.forEach((face, i) => {
         const [x, y] = facePoint(siege, i);

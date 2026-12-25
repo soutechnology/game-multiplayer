@@ -5,6 +5,9 @@ import {
   NAVY, RING, SHIPS, Tile, cargoCount, cargoRoom, isFleet, isShip, parseTroop, regionAt, commandRow, facePoint, isWarLand, ringAt, safeUntil,
   type AllyState, type BattleView, type Building, type CampState, type Channel, type FlagView, type General, type OtherEntity, type OwnUnit, type PlayerInfo, type Quest, type Resource, type SiegeView, type Site, type TributeView,
 } from "@game/shared";
+import { audio } from "./fx/audio.ts";
+import { EffectOverlay, type Effect } from "./fx/effects.ts";
+import { GameEvents } from "./fx/events.ts";
 import { battleAt } from "./game/battleClock.ts";
 import { MapView } from "./game/MapView.ts";
 import { GameClient, logout } from "./net.ts";
@@ -13,7 +16,7 @@ import { AlliancePanel, newsText } from "./ui/AlliancePanel.tsx";
 import { BuildMenu, BuildingPanel, listTroops } from "./ui/BuildingPanel.tsx";
 import { CampScreen } from "./ui/CampScreen.tsx";
 import { ChatPanel, speaker, useRead } from "./ui/ChatPanel.tsx";
-import { BoostContext, FactionContext, GatherContext, Icon, LoreContext, StatRow, brief, duration, num, useNow, type Run } from "./ui/common.tsx";
+import { BoostContext, FactionContext, CloseButton, GatherContext, Icon, LoreContext, SheetPhaseContext, StatRow, brief, duration, num, useLinger, useNow, type Run } from "./ui/common.tsx";
 import { DispatchPanel } from "./ui/DispatchPanel.tsx";
 import { DockPanel } from "./ui/DockPanel.tsx";
 import { LeadersPanel } from "./ui/LeadersPanel.tsx";
@@ -21,14 +24,16 @@ import { QuestPanel } from "./ui/QuestPanel.tsx";
 import { RankPanel } from "./ui/RankPanel.tsx";
 import { TradePanel, tradeCalls } from "./ui/TradePanel.tsx";
 import { ReportPanel } from "./ui/ReportPanel.tsx";
+import { Gained, type Reward } from "./ui/Rewards.tsx";
 import { SeasonNotice } from "./ui/SeasonNotice.tsx";
+import { SettingsPanel } from "./ui/SettingsPanel.tsx";
 import { DeclareCard, LeaveButton, SiegeBanner, SiegePanel, holding, middleWarning } from "./ui/SiegeCards.tsx";
 import { AlarmBanner, FlagInfo, LandActions, OtherInfo, activeAlarms, canPlant, flagStance } from "./ui/WarCards.tsx";
 
 interface Target { x: number; y: number; siteId: string | null; flagId?: string; otherId?: string; siegeId?: string }
 /** Nơi đạo quân sắp đi tới. fleet: đi bằng thuyền. raid: đánh đạo quân này của người khác. */
 interface Mission { title: string | null; fleet?: boolean; raid?: string; siege?: { id: string; face: number }; attacking?: boolean }
-type Panel = { kind: "building"; building: Building } | { kind: "dispatch"; target: Target; mission: Mission } | { kind: "quests" } | { kind: "reports" } | { kind: "alliance" } | { kind: "chat" } | { kind: "buildMenu" } | { kind: "leaders" } | { kind: "dock" } | { kind: "ranks" } | { kind: "trade"; to?: string };
+type Panel = { kind: "building"; building: Building } | { kind: "dispatch"; target: Target; mission: Mission } | { kind: "quests" } | { kind: "reports" } | { kind: "alliance" } | { kind: "chat" } | { kind: "buildMenu" } | { kind: "leaders" } | { kind: "dock" } | { kind: "ranks" } | { kind: "settings" } | { kind: "trade"; to?: string };
 
 export function GameScreen({ token, onSignedOut }: { token: string; onSignedOut: () => void }) {
   const [client, setClient] = useState<GameClient | null>(null);
@@ -53,7 +58,9 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
   // Tính lại mỗi giây và ngay khi máy chủ gửi trạng thái mới.
   const camp = useMemo(() => client.campNow()!, [client, saved, now]);
   const [view, setView] = useState<"map" | "camp">("camp");
-  const [panel, setPanel] = useState<Panel | null>(null);
+  const [opened, setPanel] = useState<Panel | null>(null);
+  /** Cửa sổ đang hiện, kể cả lúc đang chạy hoạt cảnh đóng. */
+  const [panel, phase] = useLinger(opened);
   const [placing, setPlacing] = useState<Building | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [target, setTarget] = useState<Target | null>(null);
@@ -65,6 +72,10 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
   const { unread, markRead } = useRead(player.id, chat);
   const host = useRef<HTMLDivElement>(null);
   const map = useRef<MapView | null>(null);
+  const screen = useRef<HTMLDivElement>(null);
+  const overlay = useRef<EffectOverlay | null>(null);
+  const events = useRef(new GameEvents());
+  const [reward, setReward] = useState<Reward | null>(null);
 
   useEffect(() => {
     const next = new MapView(client, {
@@ -80,6 +91,40 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
     next.mount(host.current!).catch((error) => { console.error(error); setMapError(true); });
     return () => { map.current = null; next.destroy(); };
   }, [client]);
+  useEffect(() => {
+    const next = new EffectOverlay();
+    overlay.current = next;
+    next.mount(screen.current!).catch((error) => console.warn("Không bật được lớp hiệu ứng", error));
+    return () => { overlay.current = null; next.destroy(); };
+  }, []);
+  useEffect(() => map.current?.setActive(view === "map"), [view, client]);
+  /** Ở trại thì phát ngay trên ngôi nhà, ở bản đồ thì phát trên trại của mình. Đang mở cửa sổ khác che nhà thì chỉ có tiếng. */
+  const showEffect = (name: Effect, building: Building) => {
+    if (view === "map") return map.current?.playAtCamp(name);
+    const spot = document.querySelector(opened ? ".sheet-icon" : `[data-building="${building}"]`)?.getBoundingClientRect();
+    if (!spot || (opened && !(opened.kind === "building" && opened.building === building))) return;
+    overlay.current?.play(name, spot.x + spot.width / 2, spot.y + spot.height / 2, { size: Math.max(170, spot.width * 2.2) });
+  };
+  useEffect(() => {
+    for (const event of events.current.next({ camp, reports, now: client.now(), live: status === "online" && !document.hidden })) {
+      switch (event.kind) {
+        case "buildStarted": audio.play("xay_dung"); break;
+        case "leveled": audio.play("nang_cap"); showEffect("nang_cap", event.building); break;
+        case "studied": audio.play("nang_cap"); showEffect("nang_cap", "hoc_vien"); break;
+        case "forged": audio.play("nang_cap"); showEffect("nang_cap", "dai_tuong"); break;
+        case "healed": audio.play("hoi_phuc"); showEffect("hoi_phuc", "benh_xa"); break;
+        case "received":
+          audio.play("nhan_do");
+          setReward((last) => ({ id: (last?.id ?? 0) + 1, bag: event.bag, minutes: event.minutes }));
+      }
+    }
+    // Chỉ chạy khi trạng thái đổi. Đổi màn hình hay mở cửa sổ không phải là sự kiện mới.
+  }, [camp, reports, status, client]);
+  useEffect(() => {
+    if (!reward) return;
+    const timer = setTimeout(() => setReward(null), 1_800);
+    return () => clearTimeout(timer);
+  }, [reward]);
   useEffect(() => map.current?.select(selectedId), [selectedId]);
   useEffect(() => {
     const own = ally ? [...flags.values()].filter((f) => f.ally.id === ally.id) : [];
@@ -197,7 +242,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
     <BoostContext value={client.allyBoost}>
     <GatherContext value={gather}>
     <LoreContext value={lore}>
-    <div className="game">
+    <div ref={screen} className="game">
       <div ref={host} className="map" />
       {mapError && view === "map" && <div className="loading">Máy này không vẽ được bản đồ. Bạn thử cập nhật trình duyệt nhé.</div>}
       {view === "camp" && <CampScreen camp={camp} faction={player.faction} origin={player.origin} now={now} run={run} placing={placing} onPlaced={() => setPlacing(null)} onBuildMenu={() => setPanel({ kind: "buildMenu" })} onOpen={(building) => setPanel({ kind: "building", building })} />}
@@ -211,19 +256,19 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
           <div className={`link-state ${status}`} role="status">
             {status === "online" ? `${devices > 1 ? `${devices} thiết bị` : "Đã kết nối"} · bản ${__VERSION__}` : "Đang nối lại"}
           </div>
-          <button className="quiet" onClick={onLeave}>Thoát</button>
+          <button className="gear" onClick={() => setPanel({ kind: "settings" })} aria-label="Cài đặt"><Icon name="cai_dat" size={34} /></button>
         </div>
         <ul className="resources">
           {RESOURCES.map((r) => {
             const rate = income[r] - (r === "luong" ? eaten : 0);
             return (
               <li key={r} title={`${RESOURCE_NAME[r]}: ${num(camp.resources[r])}`}>
-                <Icon name={r} size={26} /><b>{brief(camp.resources[r])}</b><small className={rate < 0 ? "minus" : ""}>{rate < 0 ? "-" : "+"}{num(Math.abs(rate))}/giờ</small>
+                <Icon key={reward?.bag[r] ? reward.id : 0} name={r} size={26} /><Gained reward={reward} amount={reward?.bag[r]} /><b>{brief(camp.resources[r])}</b><small className={rate < 0 ? "minus" : ""}>{rate < 0 ? "-" : "+"}{num(Math.abs(rate))}/giờ</small>
               </li>
             );
           })}
           <li title="Sức bền, dùng để đánh thú"><Icon name="suc_ben" size={26} /><b>{num(camp.stamina)}</b><small>/{STAMINA.max}</small></li>
-          <li title="Phút rút ngắn"><Icon name="toc_do" size={26} /><b>{num(camp.speedupMinutes)}</b><small>phút</small></li>
+          <li title="Phút rút ngắn"><Icon key={reward?.minutes ? reward.id : 0} name="toc_do" size={26} /><Gained reward={reward} amount={reward?.minutes} /><b>{num(camp.speedupMinutes)}</b><small>phút</small></li>
           {(camp.gems > 0 || camp.war.gemGot > 0) && <li title="Ngọc Triều, lấy ở mỏ lớn vùng giữa"><Icon name="diem_trieu" size={26} /><b>{num(camp.gems)}</b><small>ngọc</small></li>}
           {shield > now && <li title="Chưa ai đánh được trại bạn. Tự đi đánh người khác thì mất."><Icon name="phong_thu" size={26} /><b>{duration((shield - now) / 1000)}</b><small>bảo vệ</small></li>}
         </ul>
@@ -289,10 +334,11 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
           <button onClick={() => setPanel({ kind: "quests" })}><Icon name="nhiem_vu" size={28} />Nhiệm vụ{quest && questDone(camp, quest) && <i className="dot" />}</button>
           <button onClick={() => { setSeenReport(latest?.id); setPanel({ kind: "reports" }); }}><Icon name="kham_pha" size={28} />Nhật ký{latest && latest.id !== seenReport && <i className="dot" />}</button>
           <button onClick={() => setPanel({ kind: "alliance" })}><Icon name="lien_minh" size={28} />Liên minh{ally && ally.requests.length > 0 && <i className="dot" />}</button>
-          <button onClick={() => openChat()}><Icon name="chat" size={28} />Chat{Object.keys(unread).length > 0 && <i className="dot" />}</button>
+          <button onClick={() => openChat()}><Icon name="thu" size={28} />Chat{Object.keys(unread).length > 0 && <i className="dot" />}</button>
         </nav>
       </div>
 
+      <SheetPhaseContext value={phase}>
       {panel?.kind === "building" && (
         <BuildingPanel key={panel.building} building={panel.building} camp={camp} origin={player.origin} now={now} pace={pace} run={run} onOpen={(building) => setPanel({ kind: "building", building })} onPlace={place} onLeaders={() => setPanel({ kind: "leaders" })} onClose={closePanel} />
       )}
@@ -309,7 +355,6 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
         />
       )}
       {panel?.kind === "quests" && <QuestPanel camp={camp} run={run} onGo={goTo} onClose={closePanel} />}
-      <GiftNotice reports={reports} playerId={player.id} />
       {panel?.kind === "reports" && <ReportPanel reports={reports} onShow={showOnMap} onClose={closePanel} />}
       {panel?.kind === "alliance" && (
         <AlliancePanel ally={ally} allies={allies} flags={flags} camp={camp} player={player} now={now} pace={pace} run={run} onBrowse={browse} onShow={lookAt} onPlant={plant} onClose={closePanel} />
@@ -320,11 +365,17 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
           run={run} onShow={lookAt} onAlliance={() => setPanel({ kind: "alliance" })} onDone={setNotice} onClose={closePanel}
         />
       )}
+      {panel?.kind === "settings" && <SettingsPanel onLeave={onLeave} onClose={closePanel} />}
       {panel?.kind === "ranks" && <RankPanel ranks={ranks} now={now} onAsk={client.askRanks} onClose={closePanel} />}
       {panel?.kind === "trade" && (
         <TradePanel tributes={tributes} trade={trade} market={market} camp={camp} player={player} now={now} pace={pace} to={panel.to} run={run} onVisit={client.visitMarket} onClose={closePanel} />
       )}
-      <SeasonNotice playerId={player.id} faction={player.faction} />
+      </SheetPhaseContext>
+      <GiftNotice reports={reports} playerId={player.id} />
+      <SeasonNotice
+        playerId={player.id} faction={player.faction}
+        onStart={() => { audio.play("trieu"); overlay.current?.play("trieu", innerWidth / 2, innerHeight / 2, { size: Math.min(900, Math.max(innerWidth, innerHeight)) }); }}
+      />
     </div>
     </LoreContext>
     </GatherContext>
@@ -339,7 +390,7 @@ function QuestChip({ camp, quest, onOpen, onGo, onClaim }: { camp: CampState; qu
   return (
     <div className={`quest-chip ${done ? "ready" : ""}`}>
       <button className="quest-text" onClick={onOpen}><strong>{quest.title}</strong><span>{done ? "Đã xong, nhận thưởng nhé" : quest.why}</span></button>
-      {done ? <button className="primary" onClick={onClaim}>Nhận</button> : quest.goal.kind === "bothDevices" ? <span>{have}/{need}</span> : <button onClick={onGo}>Đi tới<small>{num(have)}/{num(need)}</small></button>}
+      {done ? <button className="primary" onClick={onClaim}><Icon name="kho_do" />Nhận</button> : quest.goal.kind === "bothDevices" ? <span>{have}/{need}</span> : <button onClick={onGo}>Đi tới<small>{num(have)}/{num(need)}</small></button>}
     </div>
   );
 }
@@ -373,9 +424,9 @@ function TargetCard({ target, site, flag, client, camp, units, ally, player, now
     const { can, why } = flagStance(flag, ally, player);
     return (
       <div className="target">
-        <header><img src={`/svg/co_${flag.ally.faction}.svg`} alt="" /><h2>{flag.first ? "Cột cờ gốc" : "Cột cờ liên minh"}</h2><small>{flag.x}, {flag.y}</small><button className="close" onClick={onClose} aria-label="Đóng">✕</button></header>
+        <header><img src={`/svg/co_${flag.ally.faction}.svg`} alt="" /><h2>{flag.first ? "Cột cờ gốc" : "Cột cờ liên minh"}</h2><small>{flag.x}, {flag.y}</small><CloseButton onClick={onClose} /></header>
         <FlagInfo flag={flag} now={now} why={why} />
-        {can && (go ?? <button className="primary" onClick={() => onDispatch({ title: can === "guard" ? "Giữ cờ liên minh" : `Hạ cờ của ${flag.ally.name}`, attacking: can === "siege" })}>{can === "guard" ? "Đưa quân tới giữ cờ" : "Đem quân đi hạ cờ"}</button>)}
+        {can && (go ?? <button className="primary" onClick={() => onDispatch({ title: can === "guard" ? "Giữ cờ liên minh" : `Hạ cờ của ${flag.ally.name}`, attacking: can === "siege" })}><Icon name={can === "guard" ? "phong_thu" : "tan_cong"} />{can === "guard" ? "Đưa quân tới giữ cờ" : "Đem quân đi hạ cờ"}</button>)}
         {can && others}
       </div>
     );
@@ -392,7 +443,7 @@ function TargetCard({ target, site, flag, client, camp, units, ally, player, now
     if (!siege) return null;
     return (
       <div className="target war">
-        <header><h2>{siege.owner.id !== player.id ? `Trại của ${siege.owner.name}` : siege.stage === "occupied" ? "Trại của bạn đang bị chiếm" : "Trại của bạn đang bị vây"}</h2><button className="close" onClick={onClose} aria-label="Đóng">✕</button></header>
+        <header><h2>{siege.owner.id !== player.id ? `Trại của ${siege.owner.name}` : siege.stage === "occupied" ? "Trại của bạn đang bị chiếm" : "Trại của bạn đang bị vây"}</h2><CloseButton onClick={onClose} /></header>
         {battle}
         {siege.owner.id === player.id && <LeaveButton siege={siege} now={now} pace={pace} run={run} />}
       </div>
@@ -406,13 +457,13 @@ function TargetCard({ target, site, flag, client, camp, units, ally, player, now
     const name = other.tag ? `[${other.tag}] ${other.name}` : other.name;
     return (
       <div className={`target ${siege ? "war" : ""}`}>
-        <header><h2>{other.kind === "camp" ? "Trại" : afloat ? "Thuyền" : other.kind === "convoy" ? "Đoàn hàng" : "Quân"} của {name}</h2><button className="close" onClick={onClose} aria-label="Đóng">✕</button></header>
+        <header><h2>{other.kind === "camp" ? "Trại" : afloat ? "Thuyền" : other.kind === "convoy" ? "Đoàn hàng" : "Quân"} của {name}</h2><CloseButton onClick={onClose} /></header>
         <OtherInfo other={other} ally={ally} camp={camp} player={player} run={run} />
         {battle ?? <DeclareCard tribute={tributes.find((t) => `camp:${t.payer.id}` === other.id || (t.payer.id === player.id && t.to.tag === other.tag)) ?? null} other={other} ally={ally} camp={camp} player={player} now={now} pace={pace} run={run} />}
         {other.kind === "camp" && <button onClick={() => onTrade(other.name)}>Đề nghị đổi hàng</button>}
         {other.marked && <p className="warn">Người này đang mang Dấu Bội Ước vì đã phá một hiệp định.</p>}
         {enemy && !still && <p className="warn">Đạo này đang đi. Chờ nó đứng lại thì mới đánh được.</p>}
-        {enemy && still && (go ?? <button className="primary" onClick={() => onDispatch({ title: `Đánh ${afloat ? "thuyền" : "quân"} của ${name}`, raid: other.id, attacking: true, fleet: afloat })}>{afloat ? "Chọn thuyền đi đánh" : "Chọn quân đi đánh"}</button>)}
+        {enemy && still && (go ?? <button className="primary" onClick={() => onDispatch({ title: `Đánh ${afloat ? "thuyền" : "quân"} của ${name}`, raid: other.id, attacking: true, fleet: afloat })}>{afloat ? <><Icon name="tan_cong" />Chọn thuyền đi đánh</> : <><Icon name="tan_cong" />Chọn quân đi đánh</>}</button>)}
         {enemy && still && move(other.id, afloat ? boats : waiting)}
         {enemy && still && !afloat && shoreNear(client, target.x, target.y) && (
           <>
@@ -429,10 +480,10 @@ function TargetCard({ target, site, flag, client, camp, units, ally, player, now
     const { name, like } = BEAST[site.beast];
     return (
       <div className="target">
-        <header><img src={`/svg/${site.beast}.svg`} alt="" /><h2>{name} cấp {site.level}</h2><button className="close" onClick={onClose} aria-label="Đóng">✕</button></header>
+        <header><img src={`/svg/${site.beast}.svg`} alt="" /><h2>{name} cấp {site.level}</h2><CloseButton onClick={onClose} /></header>
         <p>{num(count)} con, sức ngang lính bậc {tier}. Sợ {BRANCHES.filter((b) => BRANCH[b].beats.includes(like)).map((b) => BRANCH[b].name).join(", ")}.</p>
         <StatRow stats={statsOf(tuning().beast[site.beast], tier)} />
-        {site.busy ? <p className="warn">Đang có người đánh.</p> : go ?? <button className="primary" onClick={() => onDispatch(plain)}>Chọn quân đi đánh</button>}
+        {site.busy ? <p className="warn">Đang có người đánh.</p> : go ?? <button className="primary" onClick={() => onDispatch(plain)}><Icon name="tan_cong" />Chọn quân đi đánh</button>}
         {!site.busy && others}
       </div>
     );
@@ -440,7 +491,7 @@ function TargetCard({ target, site, flag, client, camp, units, ally, player, now
   if (site?.kind === "ruin") {
     return (
       <div className="target">
-        <header><h2>Phế tích trại của {site.name}</h2><small>{site.x}, {site.y}</small><button className="close" onClick={onClose} aria-label="Đóng">✕</button></header>
+        <header><h2>Phế tích trại của {site.name}</h2><small>{site.x}, {site.y}</small><CloseButton onClick={onClose} /></header>
         <p>Trại phe {FACTION_NAME[site.faction]}, bị {site.by} hủy ngày {new Date(site.at).toLocaleDateString("vi-VN")}.</p>
         {go ?? <button onClick={() => onDispatch(plain)}>Đưa quân tới đóng ở đây</button>}
       </div>
@@ -450,7 +501,7 @@ function TargetCard({ target, site, flag, client, camp, units, ally, player, now
     const own = site.faction === player.faction;
     return (
       <div className="target">
-        <header><img src={`/svg/thuyen_khoet_${site.faction}.svg`} alt="" /><h2>{site.name}</h2><small>{site.x}, {site.y}</small><button className="close" onClick={onClose} aria-label="Đóng">✕</button></header>
+        <header><img src={`/svg/thuyen_khoet_${site.faction}.svg`} alt="" /><h2>{site.name}</h2><small>{site.x}, {site.y}</small><CloseButton onClick={onClose} /></header>
         <p>Bến Thuyền chung của phe {FACTION_NAME[site.faction]}. {own ? `Bạn đang có ${num(SHIPS.reduce((n, s) => n + [1, 2, 3, 4, 5].reduce((m, t) => m + (camp.troops[`${s}:${t}`] ?? 0), 0), 0))} thủy thủ ở bến.` : "Chỉ người phe đó đóng thuyền ở đây được."}</p>
         {own && <button className="primary" onClick={onDock}>Đóng thuyền</button>}
         {go ?? <button onClick={() => onDispatch({ title: null })}>Đưa quân tới đóng ở đây</button>}
@@ -463,12 +514,12 @@ function TargetCard({ target, site, flag, client, camp, units, ally, player, now
     const { name, trip, gems } = RING[ringAt(site.x, site.y) ?? "bien_vien"];
     return (
       <div className="target">
-        <header><img src={`/svg/mo_${site.resource}.svg`} alt="" /><h2>{site.mine.sea ? "Bãi cá" : `Mỏ lớn ${RESOURCE_NAME[site.resource].toLowerCase()}`} cấp {site.level}</h2><button className="close" onClick={onClose} aria-label="Đóng">✕</button></header>
+        <header><img src={`/svg/mo_${site.resource}.svg`} alt="" /><h2>{site.mine.sea ? "Bãi cá" : `Mỏ lớn ${RESOURCE_NAME[site.resource].toLowerCase()}`} cấp {site.level}</h2><CloseButton onClick={onClose} /></header>
         <p>{name}. Mỗi chuyến được nhiều hơn mỏ thường {num(trip * 100 - 100)}%{gems > 0 && ` và ${gems} Ngọc Triều`}.{site.mine.sea && " Chỉ thuyền tới được, Thuyền Khoét đánh được nhiều cá hơn."}</p>
         {opensAt && opensAt > now ? <p className="warn">Mỏ đang mọc, còn {duration((opensAt - now) / 1000)} nữa thì lấy được.</p> : (
           <>
             <p>Còn {num(site.points / POINTS[site.resource])} / {num(site.max / POINTS[site.resource])}. Đang có {teams} / {slots} đội.</p>
-            {site.busy ? <p className="warn">Mỏ này đã đủ đội.</p> : go ?? <button className="primary" onClick={() => onDispatch(plain)}>{site.mine.sea ? "Chọn thuyền đi đánh cá" : "Chọn quân đi lấy"}</button>}
+            {site.busy ? <p className="warn">Mỏ này đã đủ đội.</p> : go ?? <button className="primary" onClick={() => onDispatch(plain)}>{site.mine.sea ? <><Icon name="hanh_quan" />Chọn thuyền đi đánh cá</> : <><Icon name="hanh_quan" />Chọn quân đi lấy</>}</button>}
             {!site.busy && others}
           </>
         )}
@@ -480,17 +531,17 @@ function TargetCard({ target, site, flag, client, camp, units, ally, player, now
     const effect = site.resource === HOME_LAND[land].strong ? " Vùng này mạnh về loại đó, được +30%." : site.resource === HOME_LAND[land].weak ? " Vùng này yếu loại đó, chỉ được 80%." : "";
     return (
       <div className="target">
-        <header><img src={`/svg/mo_${site.resource}.svg`} alt="" /><h2>{RESOURCE_NAME[site.resource]} cấp {site.level}</h2><button className="close" onClick={onClose} aria-label="Đóng">✕</button></header>
+        <header><img src={`/svg/mo_${site.resource}.svg`} alt="" /><h2>{RESOURCE_NAME[site.resource]} cấp {site.level}</h2><CloseButton onClick={onClose} /></header>
         <p>Còn {num(site.points / POINTS[site.resource])} / {num(site.max / POINTS[site.resource])}.{effect}</p>
-        {site.busy ? <p className="warn">Đang có đạo quân thu thập ở đây.</p> : go ?? <button className="primary" onClick={() => onDispatch(plain)}>Chọn quân đi lấy</button>}
+        {site.busy ? <p className="warn">Đang có đạo quân thu thập ở đây.</p> : go ?? <button className="primary" onClick={() => onDispatch(plain)}><Icon name="hanh_quan" />Chọn quân đi lấy</button>}
         {!site.busy && others}
       </div>
     );
   }
   return (
     <div className="target">
-      <header><h2>{hidden ? "Vùng chưa khám phá" : water ? "Mặt nước" : tile === Tile.Bridge ? "Cầu qua lạch" : "Đất đã khám phá"}</h2><small>{target.x}, {target.y}</small><button className="close" onClick={onClose} aria-label="Đóng">✕</button></header>
-      {scout && <button className={hidden ? "primary" : ""} onClick={() => onMarch(scout.id)}>Cử trinh sát</button>}
+      <header><h2>{hidden ? "Vùng chưa khám phá" : water ? "Mặt nước" : tile === Tile.Bridge ? "Cầu qua lạch" : "Đất đã khám phá"}</h2><small>{target.x}, {target.y}</small><CloseButton onClick={onClose} /></header>
+      {scout && <button className={hidden ? "primary" : ""} onClick={() => onMarch(scout.id)}><Icon name="do_tham" />Cử trinh sát</button>}
       {hidden ? <p className="muted">Đội quân chỉ đi được khi trinh sát đã mở mây.</p> : go ?? <button onClick={() => onDispatch(plain)}>{water ? "Cho thuyền tới đây" : "Đưa quân tới đóng ở đây"}</button>}
       {ashore}
       {!hidden && others}
@@ -525,9 +576,9 @@ function UnitCard({ unit, name, now, selected, onFocus, run, home, fleet }: {
     <div className={`unit ${selected ? "selected" : ""}`}>
       <button className="unit-main" onClick={onFocus}><strong>{name}</strong><span>{doing(unit, now)}</span></button>
       {fleet && <button className="primary" onClick={() => run({ t: "board", unitId: unit.id, fleet: fleet.id })}>Lên thuyền</button>}
-      {army?.garrison ? null : army ? (army.task.kind !== "return" || !march) && !fighting && <button onClick={() => run({ t: "recall", unitId: unit.id })}>{isFleet(army.troops) ? "Về bến" : "Về trại"}</button>
+      {army?.garrison ? null : army ? (army.task.kind !== "return" || !march) && !fighting && <button onClick={() => run({ t: "recall", unitId: unit.id })}>{isFleet(army.troops) ? <><Icon name="hoi_quan" />Về bến</> : <><Icon name="hoi_quan" />Về trại</>}</button>
         : march ? <button onClick={() => run({ t: "stop", unitId: unit.id })}>Dừng</button>
-        : <button onClick={() => run({ t: "march", unitId: unit.id, x: home.x, y: home.y + 2 })}>Về trại</button>}
+        : <button onClick={() => run({ t: "march", unitId: unit.id, x: home.x, y: home.y + 2 })}><Icon name="hoi_quan" />Về trại</button>}
     </div>
   );
 }

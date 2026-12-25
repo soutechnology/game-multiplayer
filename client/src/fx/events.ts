@@ -1,0 +1,111 @@
+import { questReward, type Bag, type Building, type CampState, type Report } from "@game/shared";
+
+/** Chuyện vừa xảy ra, đủ để chọn hiệu ứng và âm thanh. */
+export type GameEvent =
+  | { kind: "buildStarted"; building: Building }
+  | { kind: "leveled"; building: Building; level: number }
+  | { kind: "studied" }
+  /** Chiêu mộ thêm tướng hoặc rèn xong một kỹ năng. */
+  | { kind: "forged" }
+  | { kind: "healed" }
+  | { kind: "received"; bag: Partial<Bag>; minutes: number };
+
+export interface Moment { camp: CampState; reports: readonly Report[]; now: number; /** Đang nối máy chủ và trang đang mở. */ live: boolean }
+
+/** Việc cũ hơn chừng này thì thôi không phát nữa, vì người chơi đã thấy kết quả rồi. */
+const FRESH_MS = 10_000;
+
+/**
+ * So trạng thái trước và sau để biết vừa có chuyện gì, nên không cần thêm tin nhắn nào từ máy chủ.
+ * Máy chủ gửi lại cùng trạng thái bao nhiêu lần thì mỗi chuyện cũng chỉ báo một lần: việc trong trại nhớ theo mã việc,
+ * nhật ký nhớ theo mã dòng, thưởng nhớ theo mã nhiệm vụ. Vừa nối lại hoặc vừa mở lại trang thì chỉ ghi nhận, không phát bù.
+ */
+export class GameEvents {
+  private before: Moment | null = null;
+  private readonly told = new Set<string>();
+
+  next(moment: Moment): GameEvent[] {
+    const { before } = this;
+    this.before = moment;
+    if (!before?.live || !moment.live) {
+      this.remember(moment);
+      return [];
+    }
+    return [...this.jobs(before.camp, moment), ...this.rewards(before.camp, moment)];
+  }
+
+  private remember({ camp, reports }: Moment): void {
+    for (const { id } of camp.jobs) this.told.add(`start:${id}`);
+    for (const { id } of reports) this.told.add(id);
+    for (const id of camp.claimed) this.told.add(`quest:${id}`);
+  }
+
+  private once(key: string): boolean {
+    if (this.told.has(key)) return false;
+    this.told.add(key);
+    return true;
+  }
+
+  private jobs(before: CampState, { camp, now }: Moment): GameEvent[] {
+    const events: GameEvent[] = [];
+    for (const job of camp.jobs) {
+      if (this.once(`start:${job.id}`) && job.kind === "build" && now - job.startAt < FRESH_MS) events.push({ kind: "buildStarted", building: job.building });
+    }
+    for (const job of before.jobs) {
+      if (camp.jobs.some((j) => j.id === job.id)) continue;
+      // Việc bị hủy cũng biến mất, nên phải thấy kết quả tăng lên mới tính là xong.
+      if (job.kind === "build") {
+        const { level } = camp.buildings[job.building];
+        if (level > before.buildings[job.building].level && this.once(`done:${job.id}`)) events.push({ kind: "leveled", building: job.building, level });
+      } else if (job.kind === "heal") {
+        if (camp.stats.healed > before.stats.healed && this.once(`done:${job.id}`)) events.push({ kind: "healed" });
+      } else if (job.kind === "study") {
+        if ((camp.tier > before.tier || camp.economy > before.economy) && this.once(`done:${job.id}`)) events.push({ kind: "studied" });
+      }
+    }
+    const forged = ({ leaders }: CampState) => Object.values(leaders.owned).reduce((n, { skills }) => n + skills.reduce((a, b) => a + b, 0), 0);
+    if (forged(camp) > forged(before) && this.once(`forged:${forged(camp)}`)) events.push({ kind: "forged" });
+    return events;
+  }
+
+  private rewards(before: CampState, { camp, reports, now }: Moment): GameEvent[] {
+    const events: GameEvent[] = [];
+    for (const id of camp.claimed) {
+      if (this.once(`quest:${id}`)) events.push({ kind: "received", ...questReward(before, id) });
+    }
+    for (const r of reports) {
+      if (!this.once(r.id) || now - r.at > FRESH_MS) continue;
+      if (r.kind === "gather") events.push({ kind: "received", bag: { [r.resource]: r.amount }, minutes: 0 });
+      else if (r.kind === "battle" && r.won) events.push({ kind: "received", bag: r.reward, minutes: r.minutes });
+      else if (r.kind === "gift") events.push({ kind: "received", bag: r.bag, minutes: r.minutes });
+    }
+    return events;
+  }
+}
+
+/** Khoảng cách tối thiểu giữa hai nhát chém của một trận. Đòn trong trận dày hơn thế nên không vẽ hết. */
+const SLASH_MS = 900;
+/** Mở game giữa trận thì không phát lại lúc hai bên lao vào nhau. */
+const CLASH_MS = 1_500;
+
+/** Nhớ từng trận đã phát tới đâu. Gọi mỗi khung hình, trả về việc cần phát ngay lúc này. */
+export class BattleCues {
+  private readonly battles = new Map<string, { strike: number; slashAt: number }>();
+
+  cue(key: string, since: number, now: number, strike: number): { clash: boolean; slash: boolean } {
+    const battle = this.battles.get(key);
+    if (!battle) {
+      this.battles.set(key, { strike, slashAt: -Infinity });
+      return { clash: now - since < CLASH_MS, slash: false };
+    }
+    const slash = strike > battle.strike && now - battle.slashAt >= SLASH_MS;
+    battle.strike = Math.max(battle.strike, strike);
+    if (slash) battle.slashAt = now;
+    return { clash: false, slash };
+  }
+
+  /** Bỏ các trận đã xong. */
+  keep(present: ReadonlySet<string>): void {
+    for (const key of this.battles.keys()) if (!present.has(key)) this.battles.delete(key);
+  }
+}

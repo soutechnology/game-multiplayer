@@ -13,7 +13,9 @@ Mọi đường dẫn dưới đây tính từ thư mục gốc của kho.
 | `assets/nen/` | 10 nền 512px, lặp liền mạch |
 | `assets/tuong/` | Chân dung 11 tướng, 512px. Đều là bản dựng khối, chép từ `tuong_khoi/chan_dung/` |
 | `assets/tuong_khoi/` | Chân dung tướng dựng khối, nền trong suốt |
-| `assets/ui/` | Khung, nút, thanh tiến trình. Độ rộng viền 9 mảnh ghi trong `danh-muc.json` |
+| `assets/ui/` | Khung, nút, thanh tiến trình dạng `@2x.webp`. Độ rộng viền 9 mảnh ghi trong `danh-muc.json`, cắt trên ảnh 2x thì nhân đôi |
+| `assets/hieu_ung/` | 4 hiệu ứng `trieu`, `chem`, `hoi_phuc`, `nang_cap`: 12 khung 192px, 12 khung mỗi giây |
+| `assets/am_thanh/` | 8 âm thanh MP3 |
 | `assets/svg/` | Bản vector của từng hình phẳng |
 | `assets/danh-muc.json` | Mã, tên tiếng Việt, nhóm, gói và kích thước của mọi hình phẳng |
 
@@ -39,6 +41,23 @@ Nhân vật được dựng khối 3D trong `art/khoi/` rồi chụp thành hìn
 - Khung đã cắt viền thừa (`trimmed`), PixiJS tự bù lại đúng chỗ.
 - `co_lien_minh`: `co_lm`, `co_lm_goc` (cờ đầu tiên, có lửa hội), `co_lm_dung` (đang dựng), `co_lm_tan` (bị hạ), kèm lớp `_mau` để nhuộm màu liên minh. Mỗi mã một hình đứng yên.
 - Bóng đổ đã nằm sẵn trong hình. Điểm neo ở giữa hai chân.
+
+## Biểu tượng, khung, hiệu ứng và âm thanh
+
+Bản gốc nằm ở `art/trieu_blender/`. Sửa ở đó rồi đưa vào game bằng lệnh dưới đây, chạy lại bao nhiêu lần cũng được:
+
+```sh
+pip install pillow numpy
+python art/dua_blender.py
+```
+
+`npm run build` trong `art/` vẽ lại biểu tượng và khung phẳng kiểu cũ đè lên bộ này, nên chạy nó xong thì chạy lại `dua_blender.py`.
+
+Trong mã client:
+
+- `client/src/fx/audio.ts`: `audio.play("chem")`. Khoảng nghỉ và số tiếng chồng nhau của từng âm khai báo trong `SOUNDS`. Mọi nút bấm tự có tiếng.
+- `client/src/fx/effects.ts`: `EffectPlayer` phát hiệu ứng trên bản đồ hoặc trên màn trại, chạy hết thì tự gỡ.
+- `client/src/fx/events.ts`: đổi trạng thái từ máy chủ thành sự kiện, mỗi việc chỉ báo một lần. Thêm sự kiện mới ở đây, không cần thêm tin mạng.
 
 ## Luật vẽ
 
@@ -80,6 +99,5 @@ Xem [quy cách hình](../docs/quy-cach-hinh.md). `art/thay_hinh.py` kiểm tra h
 Người dùng đã chốt, chờ sau khi chơi thử gameplay:
 
 - Tướng cử động tự nhiên bằng hoạt ảnh dựng sẵn từ Blender: thở, chớp mắt, tóc và vải bay, động tác riêng từng tướng. Không cần xoay nhân vật.
-- Hiệu ứng (đánh trúng, lửa, bụi, nước) đẹp hơn.
-- Nút và khung giao diện là hình làm từ Blender, không dùng khung HTML, để lên mobile dùng chung. Chữ để riêng, không vẽ vào hình.
-- Đề xuất thêm: chuyển công trình, bản đồ, trùm và biểu tượng sang có khối cho hợp với quân.
+- Hiệu ứng lửa, bụi, nước. Đánh trúng, sóng triều, hồi phục và nâng cấp đã có.
+- Đề xuất thêm: chuyển công trình, bản đồ và trùm sang có khối cho hợp với quân.

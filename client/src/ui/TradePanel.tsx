@@ -36,9 +36,11 @@ export function TradePanel(props: Props) {
       {mainLevel(camp) < TRADE.level && <p className="warn">Cần Lều Thủ Lĩnh cấp {TRADE.level} để đổi hàng.</p>}
       {trade.markUntil && <p className="warn">Bạn đang mang Dấu Bội Ước, còn {duration((trade.markUntil - now) / 1000)}. Trong lúc đó hàng hao gấp đôi và chưa ký được hiệp định mới.</p>}
       <p className="gain"><span>Mức đổi còn lại hôm nay</span><span>{num(Math.max(0, limit - trade.used))} / {num(limit)} điểm</span></p>
-      {tab === "cho" && <Market {...props} />}
-      {tab === "dat" && <OfferForm {...props} onDone={() => setTab("cua_toi")} />}
-      {tab === "cua_toi" && <Mine {...props} />}
+      <div key={tab} className="tab-page">
+        {tab === "cho" && <Market {...props} />}
+        {tab === "dat" && <OfferForm {...props} onDone={() => setTab("cua_toi")} />}
+        {tab === "cua_toi" && <Mine {...props} />}
+      </div>
     </Sheet>
   );
 }
@@ -76,7 +78,7 @@ function Offer({ offer, trade, camp, now, run, onDone }: Props & { offer: TradeV
       <p className="muted">Hàng {offer.route === "vong" ? "đi vòng vùng rìa, lâu hơn mà yên" : "đi thẳng, qua vùng giữa thì có thể bị cướp"}.</p>
       {days > 1 && <p className="muted">Hiệp định {days} ngày. Hai bên cùng cọc {listBag(deposit)}, xong thì được trả lại.</p>}
       <div className="row">
-        <button className="primary" disabled={block !== null} onClick={async () => { if (await run({ t: "tradeAccept", trade: offer.id })) onDone?.(); }}>{block ?? (days > 1 ? "Ký hiệp định" : "Đổi")}</button>
+        <button className="primary" disabled={block !== null} onClick={async () => { if (await run({ t: "tradeAccept", trade: offer.id })) onDone?.(); }}><Icon name={days > 1 ? "hiep_dinh" : "giao_thuong"} />{block ?? (days > 1 ? "Ký hiệp định" : "Đổi")}</button>
         {offer.to && <button onClick={() => run({ t: "tradeDrop", trade: offer.id })}>Từ chối</button>}
       </div>
     </article>

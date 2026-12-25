@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { RESOURCES, RESOURCE_NAME, type AllyLine, type Bag, type CampState, type Faction, type Resource, type CombatStats, type LearnRules } from "@game/shared";
+import { reducedMotion } from "../fx/motion.ts";
 import type { GameClient, Order } from "../net.ts";
 
 /** Gửi lệnh, có lỗi thì hiện cho người chơi. Trả về true khi lệnh thành công. */
@@ -48,6 +49,10 @@ export const Icon = ({ name, size = 22 }: { name: string; size?: number }) => (
   <img className="icon" src={`/svg/icon_${name}.svg`} alt="" width={size} height={size} />
 );
 
+export const CloseButton = ({ onClick, label = "Đóng" }: { onClick: () => void; label?: string }) => (
+  <button className="close" onClick={onClick} aria-label={label}><Icon name="dong" /></button>
+);
+
 export function Cost({ cost, camp, seconds }: { cost: Partial<Bag>; camp: CampState; seconds?: number }) {
   return (
     <ul className="cost">
@@ -85,16 +90,36 @@ export function missing(camp: CampState, cost: Partial<Bag>): string | null {
   return lacks.length ? `Còn thiếu ${lacks.join(", ")}` : null;
 }
 
+/** Cửa sổ đang mở từ đầu, vừa đổi từ cửa sổ khác sang, hay đang đóng. */
+export type SheetPhase = "open" | "switch" | "closing";
+export const SheetPhaseContext = createContext<SheetPhase>("open");
+const CLOSE_MS = 160;
+
+/** Giữ lại cửa sổ vừa đóng thêm một chút để kịp chạy hoạt cảnh đóng, bất kể nó đóng vì lý do gì. */
+export function useLinger<T>(value: T | null): [shown: T | null, phase: SheetPhase] {
+  const [kept, setKept] = useState<{ value: T | null; phase: SheetPhase }>({ value, phase: "open" });
+  if (value !== null && value !== kept.value) setKept({ value, phase: kept.value === null || kept.phase === "closing" ? "open" : "switch" });
+  else if (value === null && kept.value !== null && kept.phase !== "closing") setKept({ ...kept, phase: "closing" });
+  const closing = value === null && kept.value !== null;
+  useEffect(() => {
+    if (!closing) return;
+    const timer = setTimeout(() => setKept({ value: null, phase: "open" }), reducedMotion() ? 0 : CLOSE_MS);
+    return () => clearTimeout(timer);
+  }, [closing]);
+  return [value ?? kept.value, closing ? "closing" : kept.phase];
+}
+
 export function Sheet({ title, icon, onClose, children, wide }: { title: string; icon?: ReactNode; onClose: () => void; children: ReactNode; wide?: boolean }) {
+  const phase = useContext(SheetPhaseContext);
   useEffect(() => {
     const close = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
     addEventListener("keydown", close);
     return () => removeEventListener("keydown", close);
   }, [onClose]);
   return (
-    <div className="sheet-back" onPointerDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+    <div className={`sheet-back ${phase}`} onPointerDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <section className={`sheet ${wide ? "wide" : ""}`} role="dialog" aria-label={title}>
-        <header>{icon}<h2>{title}</h2><button className="close" onClick={onClose} aria-label="Đóng">✕</button></header>
+        <header>{icon}<h2>{title}</h2><CloseButton onClick={onClose} /></header>
         <div className="sheet-body">{children}</div>
       </section>
     </div>

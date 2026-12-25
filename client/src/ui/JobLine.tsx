@@ -1,5 +1,7 @@
 import { canFinishFree, type CampState, type Job } from "@game/shared";
-import { Progress, duration, type Run } from "./common.tsx";
+import { Icon, Progress, duration, type Run } from "./common.tsx";
+
+const JOB_ICON: Record<Job["kind"], string> = { build: "tho_xay", train: "toc_do", learn: "kinh_nghiem", heal: "benh", study: "kinh_nghiem" };
 
 /** Một việc đang chạy, kèm nút rút ngắn cày được từ nhiệm vụ và săn thú. */
 export function JobLine({ job, title, camp, now, run }: { job: Job; title: string; camp: CampState; now: number; run: Run }) {
@@ -9,7 +11,7 @@ export function JobLine({ job, title, camp, now, run }: { job: Job; title: strin
   const minutes = Math.min(need, camp.speedupMinutes);
   return (
     <div className="job">
-      <div className="job-head"><strong>{title}</strong><span>{waiting ? "Đang chờ" : `Còn ${duration(left)}`}</span></div>
+      <div className="job-head"><strong className="with-icon"><Icon name={JOB_ICON[job.kind]} size={24} />{title}</strong><span>{waiting ? "Đang chờ" : `Còn ${duration(left)}`}</span></div>
       <Progress share={waiting ? 0 : 1 - (job.endAt - now) / (job.endAt - job.startAt)} />
       <div className="row">
         {canFinishFree(camp, job, now) ? (

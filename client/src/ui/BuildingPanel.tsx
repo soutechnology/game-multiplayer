@@ -6,7 +6,7 @@ import {
   recruitLimit, soldiersTotal, statsOf, studyPrice, trainPrice, tuning, upgradeNeeds, upgradePrice, wardCapacity,
   type Branch, type Building, type CampState, type Need, type Origin, type Study, type Tier, type Troop, type Troops, type Yard,
 } from "@game/shared";
-import { BoostContext, Cost, FactionContext, Lack, LoreContext, Sheet, Slider, StatRow, num, type Run } from "./common.tsx";
+import { BoostContext, Cost, FactionContext, Icon, Lack, LoreContext, Sheet, Slider, StatRow, num, type Run } from "./common.tsx";
 import { JobLine } from "./JobLine.tsx";
 
 interface Props { building: Building; camp: CampState; origin: Origin; now: number; pace: number; run: Run; onOpen: (building: Building) => void; onPlace: (building: Building) => void; onLeaders: () => void; onClose: () => void }
@@ -84,7 +84,7 @@ function NewBuilding({ building, camp, origin, now, pace, run, onOpen, onPlace, 
           ) : (
             <>
               {busy ? <p className="warn">Cả hai đội xây đều đang bận.</p> : <Lack camp={camp} cost={price.cost} />}
-              <button className="primary" disabled={busy || !canPay(camp, price.cost)} onClick={() => onPlace(building)}>Chọn chỗ dựng</button>
+              <button className="primary" disabled={busy || !canPay(camp, price.cost)} onClick={() => onPlace(building)}><Icon name="xay_dung" />Chọn chỗ dựng</button>
             </>
           )}
         </div>
@@ -108,7 +108,7 @@ export function BuildMenu({ camp, onOpen, onPlace, onClose }: Pick<Props, "camp"
         const [need] = upgradeNeeds(camp, b);
         return (
           <article key={b} className={`plan ${need ? "locked" : ""}`}>
-            <img src={`/svg/ct_${b}.svg`} alt="" />
+            <span className="plan-pic"><img src={`/svg/ct_${b}.svg`} alt="" />{need && <Icon name="khoa" size={24} />}</span>
             <div><strong>{BUILDING[b].name}</strong><p className="muted">{BUILDING[b].use}</p>{need && <p className="warn">{needText(need)}</p>}</div>
             {need ? <button onClick={() => onOpen(need.building)}>Xem</button> : <button className="primary" disabled={!ready} onClick={() => onPlace(b)}>Dựng</button>}
           </article>
@@ -145,7 +145,7 @@ function Upgrade({ building, camp, origin, now, pace, run, onOpen }: Props) {
       ) : (
         <>
           {busy ? <p className="warn">Cả hai đội xây đều đang bận.</p> : <Lack camp={camp} cost={price.cost} />}
-          <button className="primary" disabled={busy || !canPay(camp, price.cost)} onClick={() => run({ t: "upgrade", building })}>Nâng cấp</button>
+          <button className="primary" disabled={busy || !canPay(camp, price.cost)} onClick={() => run({ t: "upgrade", building })}><Icon name="nang_cap" />Nâng cấp</button>
         </>
       )}
     </div>
@@ -187,7 +187,7 @@ export function Training({ barracks, camp, now, pace, run }: Pick<Props, "camp" 
       <div className="choices">
         {options.map(({ branch: b, level }) => (
           <button key={b} className={b === branch ? "on" : ""} disabled={!isRegional(b) && !isShip(b) && !branchUnlocked(camp, b)} onClick={() => setBranch(b)}>
-            <BranchIcon branch={b} /><span>{BRANCH[b].name}</span>{!branchUnlocked(camp, b) ? <small>{isShip(b) ? "Lều" : "Trại"} cấp {level}</small> : isRegional(b) && <small>Quân vùng</small>}
+            <BranchIcon branch={b} /><span>{BRANCH[b].name}</span>{!branchUnlocked(camp, b) ? <small className="with-icon"><Icon name="khoa" size={16} />{isShip(b) ? "Lều" : "Trại"} cấp {level}</small> : isRegional(b) && <small>Quân vùng</small>}
           </button>
         ))}
       </div>
@@ -232,7 +232,12 @@ export function Training({ barracks, camp, now, pace, run }: Pick<Props, "camp" 
   );
 }
 export function BranchIcon({ branch }: { branch: Troop }) {
-  return <img src={`/svg/${branch}_${useContext(FactionContext)}.svg`} alt="" height={44} />;
+  return (
+    <span className="branch">
+      <img src={`/svg/${branch}_${useContext(FactionContext)}.svg`} alt="" height={44} />
+      {!isShip(branch) && <Icon name={`vai_${BRANCH[branch].role}`} size={22} />}
+    </span>
+  );
 }
 
 export const troopName = (key: string) => {
