@@ -213,7 +213,8 @@ describe("ra bản đồ", () => {
   }, 120_000);
 
   it("gọi về giữa chừng thì được phần đã nhặt, và số đạo bị giới hạn theo cấp lều", async () => {
-    await fastBoot(300);
+    // 30 lính nhặt đầy trong một phút, chia 10 còn 6 giây: đủ dài để gọi về giữa chừng cả trên máy chậm.
+    await fastBoot(10);
     const { device, home } = await newcomer("Vội Vàng");
     const node = nearest(device, home, (s) => s.kind === "node" && s.resource === "go");
     const id = randomUUID();
