@@ -19,7 +19,7 @@ Các ngưỡng “đạt khi” là mục tiêu đề xuất, chưa đo.
 
 Đây là đề xuất, chủ dự án đổi được bất cứ lúc nào.
 
-1. **Sửa chỗ game khác thiết kế:** mỏ mọc chỗ khác, lính tự về làm dân khi hết lương, trần hàng bị cướp. Danh sách ở [Trạng thái](trang-thai.md#chỗ-game-đang-khác-thiết-kế).
+1. **Sửa chỗ game khác thiết kế:** trần hàng bị cướp, luật lính chết. Danh sách ở [Trạng thái](trang-thai.md#chỗ-game-đang-khác-thiết-kế).
 2. **Bảng đua top lực chiến và đào kho báu:** người chơi có thêm mục tiêu mỗi ngày.
 3. **Lịch mùa và mở vùng theo ngày,** rồi mỏ lớn và Ngọc Triều ở vùng giữa.
 4. **Thiên tai, bệnh, đàn thú:** phần làm game khác với các game cùng loại nhất.

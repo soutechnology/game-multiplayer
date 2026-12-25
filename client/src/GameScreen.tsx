@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
   BEAST, BEAST_LEVELS, BRANCH, BRANCHES, FACTION_NAME, HOME_LAND, PEOPLE, POINTS, RESOURCES, RESOURCE_NAME, STAMINA,
-  NEW_BUILDING, campPower, canPay, countTroops, currentQuest, foodHoursLeft, freeBuilders, homeFaction, isPassable, isStanding, levelRow, mainLevel, questDone, questProgress, ratesPerHour, statsOf, tuning, upgradeNeeds, walkableFrom,
+  NEW_BUILDING, campPower, canPay, countTroops, currentQuest, foodHoursLeft, freeBuilders, homeFaction, isPassable, isStanding, levelRow, mainLevel, nextDemob, questDone, questProgress, ratesPerHour, statsOf, tuning, upgradeNeeds, walkableFrom,
   isWarLand,
   type AllyState, type BattleView, type Building, type CampState, type Channel, type FlagView, type OtherEntity, type OwnUnit, type PlayerInfo, type Quest, type Resource, type Site,
 } from "@game/shared";
@@ -10,7 +10,7 @@ import { MapView } from "./game/MapView.ts";
 import { GameClient, logout } from "./net.ts";
 import { GiftNotice } from "./ui/GiftNotice.tsx";
 import { AlliancePanel, newsText } from "./ui/AlliancePanel.tsx";
-import { BuildMenu, BuildingPanel } from "./ui/BuildingPanel.tsx";
+import { BuildMenu, BuildingPanel, listTroops } from "./ui/BuildingPanel.tsx";
 import { CampScreen } from "./ui/CampScreen.tsx";
 import { ChatPanel, speaker, useRead } from "./ui/ChatPanel.tsx";
 import { BoostContext, FactionContext, GatherContext, Icon, StatRow, brief, duration, num, useNow, type Run } from "./ui/common.tsx";
@@ -164,6 +164,8 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
 
   const { income, eaten } = ratesPerHour(camp);
   const hoursLeft = foodHoursLeft(camp);
+  /** Lính sẽ phải về làm dân nếu hết thức ăn, trống khi dân vẫn đủ nuôi. */
+  const leaving = hoursLeft <= PEOPLE.warnHours[1] ? listTroops(nextDemob(camp)) : "";
   const quest = currentQuest(camp);
   const armies = units.filter((u) => u.army);
   const power = campPower(camp, armies.flatMap((u) => [u.army!.troops, u.army!.wounded]));
@@ -206,7 +208,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
         <AlarmBanner alarms={alarms} now={now} onShow={lookAt} onHide={(id) => setHidden([...hidden, id])} />
         {hoursLeft <= PEOPLE.warnHours[0] && (
           <div className={`food-warning ${hoursLeft <= PEOPLE.warnHours[1] ? "urgent" : ""}`} role="alert">
-            <span>{hoursLeft <= 0 ? "Hết thức ăn. Toàn quân đánh yếu đi 10%." : `Thức ăn chỉ còn đủ ${duration(hoursLeft * 3600)}.`}</span>
+            <span>{hoursLeft <= 0 ? "Hết thức ăn. Toàn quân đánh yếu đi 10%." : `Thức ăn chỉ còn đủ ${duration(hoursLeft * 3600)}.`}{leaving && ` Lính đang nhiều hơn dân. Cứ ${duration((PEOPLE.demobHours * 3600) / pace)} hết thức ăn thì một số lính về làm dân, lần tới là ${leaving}.`}</span>
             <button onClick={() => gather("luong")}>Đi hái lượm</button>
             <button onClick={() => setPanel({ kind: "building", building: "nha_chinh" })}>Cho lính về làm dân</button>
           </div>
