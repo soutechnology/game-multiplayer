@@ -419,7 +419,7 @@ export class MapView {
     }
     for (const other of this.client.others.values()) {
       if (other.kind === "camp") {
-        this.showCamp(other.id, other.x, other.y, other.faction, titled(other.tag, other.name), present);
+        this.showCamp(other.id, other.x, other.y, other.faction, `${titled(other.tag, other.name)}${other.marked ? " (Bội Ước)" : ""}`, present);
         continue;
       }
       if (dueling.has(other.id)) continue;

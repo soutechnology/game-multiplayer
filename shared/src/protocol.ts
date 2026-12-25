@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { BARRACKS, BRANCHES, BUILDINGS, LEADERS, ORIGINS, RESOURCES, type Beast, type Branch, type Leader, type Origin, type Resource } from "./balance.ts";
 import { ALLY_COLORS, ALLY_LINES, CHAT, type AllyListing, type AllyNews, type AllyState, type ChatGroup, type ChatLine, type FlagView } from "./alliance.ts";
+import { RANK_BOARDS, type RankBoard, type RankRow } from "./rank.ts";
+import { TRADE, type TradeState, type TradeView } from "./trade.ts";
 import { isTroopKey, type CampState, type Troops } from "./camp.ts";
 import { FACTIONS, type Faction, type UnitKind } from "./constants.ts";
 import type { Tuning } from "./tuning.ts";
@@ -60,6 +62,13 @@ export const ClientMessage = z.discriminatedUnion("t", [
   z.object({ t: z.literal("allyStudy"), id, line: z.enum(ALLY_LINES) }),
   z.object({ t: z.literal("flagBuild"), id, x: tile, y: tile }),
   z.object({ t: z.literal("relocate"), id, x: tile, y: tile }),
+  /** Đổi hàng. days từ 2 trở lên là hiệp định, mỗi ngày đổi một lần. to: tên người nhận, bỏ trống là treo ở chợ. */
+  z.object({ t: z.literal("tradeOffer"), id, give: bag, want: bag, days: z.number().int().min(1).max(TRADE.maxDays), to: z.string().trim().min(1).max(20).optional() }),
+  z.object({ t: z.literal("tradeAccept"), id, trade: id }),
+  /** Rút lời đề nghị của mình hoặc từ chối lời gửi cho mình. */
+  z.object({ t: z.literal("tradeDrop"), id, trade: id }),
+  /** Thôi hiệp định. now: hủy ngang ngay và chịu phạt, thay vì báo trước. */
+  z.object({ t: z.literal("tradeEnd"), id, trade: id, now: z.boolean() }),
   z.object({ t: z.literal("say"), id, channel, text: z.string().max(CHAT.maxLength * 2) }),
   z.object({ t: z.literal("groupCreate"), id, name: label(2, 24) }),
   z.object({ t: z.literal("groupAdd"), id, group: id, name: z.string().trim().min(1).max(20) }),
@@ -68,6 +77,9 @@ export const ClientMessage = z.discriminatedUnion("t", [
   z.object({ t: z.literal("reportLine"), id, line: id }),
   /** Xem danh sách liên minh của phe mình. */
   z.object({ t: z.literal("browse") }),
+  /** Xem chợ. */
+  z.object({ t: z.literal("market") }),
+  z.object({ t: z.literal("ranks"), board: z.enum(RANK_BOARDS), faction: z.enum(FACTIONS).nullable() }),
   z.object({ t: z.literal("ping"), c: z.number() }),
 ]);
 export type ClientMessage = z.infer<typeof ClientMessage>;
@@ -153,6 +165,8 @@ export interface OtherEntity {
   name: string;
   faction: Faction;
   tag: string | null;
+  /** Trại này đang mang Dấu Bội Ước. */
+  marked?: true;
   /** Binh chủng đông nhất trong đạo, để vẽ đúng hình. */
   look?: Branch;
   x: number;
@@ -186,6 +200,10 @@ export type ServerMessage =
   /** Toàn bộ các dòng gần nhất khi mới vào hoặc vừa có thêm kênh. */
   | { t: "chat"; lines: ChatLine[] }
   | { t: "groups"; groups: ChatGroup[]; blocked: { id: string; name: string }[] }
+  | { t: "trade"; state: TradeState }
+  | { t: "market"; list: TradeView[] }
+  /** mine: dòng của mình, kể cả khi nằm ngoài các dòng đầu. total: số người hoặc số liên minh được xếp hạng. */
+  | { t: "ranks"; board: RankBoard; faction: Faction | null; rows: RankRow[]; mine: RankRow | null; total: number }
   | { t: "result"; id: string; error: string | null }
   | { t: "devices"; count: number }
   | { t: "pong"; c: number; now: number };
