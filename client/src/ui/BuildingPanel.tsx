@@ -5,7 +5,7 @@ import {
   recruitLimit, soldiersTotal, statsOf, studyPrice, trainPrice, upgradeNeeds, upgradePrice, wardCapacity,
   type Barracks, type Branch, type Building, type CampState, type Need, type Origin, type Study, type Tier, type Troops,
 } from "@game/shared";
-import { Cost, FactionContext, Sheet, Slider, StatRow, missing, num, type Run } from "./common.tsx";
+import { BoostContext, Cost, FactionContext, Sheet, Slider, StatRow, missing, num, type Run } from "./common.tsx";
 import { JobLine } from "./JobLine.tsx";
 
 interface Props { building: Building; camp: CampState; origin: Origin; now: number; pace: number; run: Run; onOpen: (building: Building) => void; onPlace: (building: Building) => void; onClose: () => void }
@@ -152,6 +152,7 @@ function Upgrade({ building, camp, origin, now, pace, run, onOpen }: Props) {
 }
 
 function Training({ barracks, camp, now, pace, run }: Props & { barracks: Barracks }) {
+  const faster = 1 + useContext(BoostContext)("luyen_binh");
   const options = branchesOf(barracks);
   const [branch, setBranch] = useState<Branch>(options[0]!.branch);
   const [tier, setTier] = useState<Tier>(camp.tier);
@@ -186,7 +187,7 @@ function Training({ barracks, camp, now, pace, run }: Props & { barracks: Barrac
       {jobs.length >= TRAINING.queue ? <p className="warn">Đã có một mẻ đang luyện và một mẻ chờ.</p> : (
         <>
           <Slider value={count} max={max} onChange={setCount} label="Số lính muốn luyện" />
-          <Cost cost={price.cost} camp={camp} seconds={price.seconds / pace} />
+          <Cost cost={price.cost} camp={camp} seconds={price.seconds / pace / faster} />
           <p className="muted">
             {recruitLimit(camp) === 0
               ? "Lính đã bằng số dân. Hãy nâng Lều Thủ Lĩnh để có thêm dân."
@@ -232,6 +233,7 @@ function Ward({ camp, origin, now, pace, run }: Props) {
 }
 
 function Academy({ camp, now, pace, run }: Props) {
+  const faster = 1 + useContext(BoostContext)("nghien_cuu");
   const job = camp.jobs.find((j) => j.kind === "study");
   const row = (study: Study, heading: string) => {
     const price = studyPrice(camp, study);
@@ -242,7 +244,7 @@ function Academy({ camp, now, pace, run }: Props) {
       <div className="study">
         <h3>{heading}</h3>
         <p>{price.name}</p>
-        <Cost cost={price.cost} camp={camp} seconds={price.seconds / pace} />
+        <Cost cost={price.cost} camp={camp} seconds={price.seconds / pace / faster} />
         {need && <p className="warn">{need}</p>}
         <button className="primary" disabled={Boolean(need) || Boolean(job)} onClick={() => run({ t: "study", study })}>{job ? "Đang học thứ khác" : "Học"}</button>
       </div>

@@ -71,7 +71,7 @@ export const BUILDING: Record<Building, { name: string; opens: number; after?: B
   benh_xa: { name: "Lều Lá Thuốc", opens: 3, after: "trai_bo", cost: 0.2, size: 3, at: [1, 8], use: "Chỗ nằm cho lính bị thương sau trận." },
   kho: { name: "Hố Trữ", opens: 7, after: "mo_da", cost: 0.15, size: 3, at: [1, 5], use: "Phần của cải không ai cướp được khi có đánh nhau giữa người chơi." },
   hoc_vien: { name: "Vòng Kể Chuyện", opens: 5, after: "benh_xa", cost: 0.5, size: 3, at: [16, 5], use: "Học bậc lính mới và cách thu thập giỏi hơn." },
-  nha_lien_minh: { name: "Lửa Hội", opens: 4, after: "tuong", cost: 0.15, size: 3, at: [4, 16], use: "Nơi đón đồng minh. Dùng được khi có liên minh ở bước sau." },
+  nha_lien_minh: { name: "Lửa Hội", opens: 4, after: "tuong", cost: 0.15, size: 3, at: [4, 16], use: "Nơi gặp gỡ đồng minh. Bấm nút Liên minh ở cuối màn hình để lập hoặc vào liên minh." },
   dai_tuong: { name: "Đá Khắc Tên", opens: 9, after: "trai_ky", cost: 0.15, size: 3, at: [13, 16], use: "Nơi rèn tướng. Dùng được khi có hệ thống tướng ở bước sau." },
 };
 /** Nhà phụ mà Lều Thủ Lĩnh cần để lên từng cấp, ngoài Hàng Rào Cọc ở cấp liền trước: [nhà, cấp]. */

@@ -106,7 +106,7 @@ beforeAll(async () => {
 beforeEach(async () => {
   for (const device of open.splice(0)) device.socket.terminate();
   await app?.close();
-  await sql.query("truncate accounts, lands, sites cascade");
+  await sql.query("truncate accounts, lands, sites, alliances cascade");
   await boot();
 });
 afterAll(async () => {

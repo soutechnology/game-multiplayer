@@ -1,10 +1,11 @@
 import { Application, Assets, Container, Graphics, Sprite, Text, UniformGroup, type Spritesheet, type Texture } from "pixi.js";
 import { Viewport } from "pixi-viewport";
-import { BEAST, CHUNK, countTroops, parseTroop, type OtherEntity, type OwnUnit, type Site, type Troops } from "@game/shared";
+import { ALLY_COLORS, BEAST, CHUNK, FLAG, FOG_CELL, countTroops, parseTroop, type FlagView, type OtherEntity, type OwnUnit, type Site, type Troops } from "@game/shared";
 import type { GameClient } from "../net.ts";
 import { Actor, FACTION_COLOR, type ActorLook } from "./actor.ts";
 import { battleAt } from "./battleClock.ts";
 import { createDecor, destroyAll } from "./decor.ts";
+import { drawTerritory } from "./territory.ts";
 import { createChunkGeometry, GROUND_TEXTURES, GroundChunk, TILE_H, TILE_W } from "./ground.ts";
 
 const MIN_ZOOM = 0.16;
@@ -20,12 +21,17 @@ const FIGHT_GAP = 46;
 
 interface SiteView { root: Container; label: Text }
 
+interface FlagSprite { root: Container; view: FlagView }
+
 interface Chunk { ground: GroundChunk; decor: Sprite[]; dirty: boolean; decorDirty: boolean }
 
 export interface MapEvents {
   onGround(x: number, y: number, screenX: number, screenY: number): void;
   onUnit(unitId: string): void;
   onSite(siteId: string): void;
+  onFlag(flagId: string): void;
+  /** Trại hoặc đạo quân của người khác. */
+  onOther(id: string): void;
   onCamp(): void;
   onMove(): void;
 }
@@ -34,6 +40,7 @@ export class MapView {
   private readonly app = new Application();
   private viewport!: Viewport;
   private readonly groundLayer = new Container();
+  private readonly landLayer = new Graphics();
   private readonly pathLayer = new Graphics();
   private readonly objectLayer = new Container({ sortableChildren: true });
   private readonly marker = new Graphics();
@@ -43,6 +50,11 @@ export class MapView {
   private readonly actors = new Map<string, Actor>();
   private readonly camps = new Map<string, Container>();
   private readonly sites = new Map<string, SiteView>();
+  private readonly flags = new Map<string, FlagSprite>();
+  /** Hình cột cờ có khối, chỉ có khi gói hình đã nằm trong assets. */
+  private flagArt: { body: Record<string, Texture>; tint: Record<string, Texture> } | null = null;
+  private drawnFlags: ReadonlyMap<string, FlagView> = new Map();
+  private drawnLand: { flags: ReadonlyMap<string, FlagView>; width: number } | null = null;
   /** Chỗ có bãi hay bầy thú, để cây cỏ trang trí không mọc đè lên. */
   private readonly siteSpots = new Map<string, Site[]>();
   private grounds: Texture[] = [];
@@ -64,22 +76,26 @@ export class MapView {
       // Điện thoại mật độ 3x vẽ ở 2x là đủ nét và nhẹ hơn gấp đôi.
       resolution: Math.min(devicePixelRatio, 2),
     });
-    const [map, units, grounds] = await Promise.all([
+    const [map, units, grounds, flagArt] = await Promise.all([
       Assets.load<Spritesheet>("/atlas/ban_do@2x.json"),
       Assets.load<Spritesheet>("/atlas/quan@2x.json"),
       Promise.all(GROUND_TEXTURES.map((name) => Assets.load<Texture>({
         src: `/nen/${name}.png`, data: { autoGenerateMipmaps: true, addressMode: "repeat", scaleMode: "linear" },
       }))),
+      __MODELLED__.includes("co_lien_minh") ? Promise.all([
+        Assets.load<Spritesheet>("/quan_khoi/co_lien_minh@2x.json"), Assets.load<Spritesheet>("/quan_khoi/co_lien_minh_mau@2x.json"),
+      ]).catch(() => null) : null,
       document.fonts.load("600 13px 'Be Vietnam Pro'", "Đội quân"),
     ]);
     if (this.destroyed) return this.app.destroy(true);
     this.textures = { ...map.textures, ...units.textures };
     this.grounds = grounds;
+    this.flagArt = flagArt && { body: flagArt[0].textures, tint: flagArt[1].textures };
 
     host.appendChild(this.app.canvas);
     this.viewport = new Viewport({ screenWidth: host.clientWidth, screenHeight: host.clientHeight, events: this.app.renderer.events });
     this.viewport.drag().pinch().wheel({ smooth: 4 }).decelerate({ friction: 0.93 }).clampZoom({ minScale: MIN_ZOOM, maxScale: MAX_ZOOM });
-    this.viewport.addChild(this.groundLayer, this.pathLayer, this.marker, this.objectLayer);
+    this.viewport.addChild(this.groundLayer, this.landLayer, this.pathLayer, this.marker, this.objectLayer);
     this.app.stage.addChild(this.viewport);
     this.viewport.setZoom(host.clientWidth < 700 ? 0.75 : 1);
 
@@ -109,9 +125,14 @@ export class MapView {
     this.selectedId = unitId;
   }
 
-  showTarget(target: { x: number; y: number } | null): void {
+  /** land: vẽ thêm phần đất sẽ có nếu cắm cờ ở đây. */
+  showTarget(target: { x: number; y: number } | null, land = false): void {
     this.marker.clear();
     if (!target) return;
+    if (land) {
+      this.marker.ellipse((target.x + 0.5) * TILE_W, (target.y + 0.5) * TILE_H, FLAG.radius * TILE_W, FLAG.radius * TILE_H)
+        .fill({ color: 0xffffff, alpha: 0.1 }).stroke({ color: 0xffffff, width: 3, alpha: 0.7 });
+    }
     this.marker.ellipse((target.x + 0.5) * TILE_W, (target.y + 0.5) * TILE_H, 22, 13)
       .fill({ color: 0xffffff, alpha: 0.2 }).stroke({ color: 0xffffff, width: 3 });
   }
@@ -123,7 +144,13 @@ export class MapView {
       const distance = Math.hypot(x * TILE_W - wx, (y * TILE_H - lift - wy) * 1.3);
       if (distance < within && distance < (nearest?.distance ?? Infinity)) nearest = { distance, open };
     };
-    const { units, player } = this.client.getSnapshot();
+    const { units, player, flags } = this.client.getSnapshot();
+    for (const flag of flags.values()) offer(flag.x + 0.5, flag.y + 0.5, 22, Math.max(44, reach), () => this.events.onFlag(flag.id));
+    for (const other of this.client.others.values()) {
+      if (other.kind === "scout") continue;
+      const { x, y } = predict(other, this.client.now());
+      offer(x, y, other.kind === "camp" ? 30 : 14, other.kind === "camp" ? 60 : reach, () => this.events.onOther(other.id));
+    }
     for (const unit of units) {
       const { x, y } = this.client.unitPosition(unit);
       offer(x, y, 14, reach, () => this.events.onUnit(unit.id));
@@ -170,6 +197,7 @@ export class MapView {
     this.uniforms.uniforms.uTime = seconds;
     this.uniforms.uniforms.uLod = Math.max(0, -Math.log2(pixels));
     this.updateChunks(scale);
+    this.updateLand(scale);
     this.updateSites(scale);
     this.updateActors(seconds, scale);
   }
@@ -200,6 +228,68 @@ export class MapView {
       view.root.alpha = site.busy ? 0.75 : 1;
       view.label.visible = scale >= SITE_LABEL_ZOOM;
     }
+  }
+
+  /** Đất liên minh và cột cờ. Chỉ vẽ lại khi cờ thay đổi hoặc phóng to thu nhỏ nhiều. */
+  private updateLand(scale: number): void {
+    const { flags } = this.client.getSnapshot();
+    const width = 2 ** Math.round(Math.log2(3 / Math.max(scale, 0.2)));
+    if (this.drawnLand?.flags !== flags || this.drawnLand.width !== width) {
+      this.drawnLand = { flags, width };
+      const before = this.drawnFlags;
+      this.drawnFlags = flags;
+      // Cây cỏ quanh cột cờ được dọn đi, cờ mất thì mọc lại.
+      const moved = [...before.values()].filter((f) => !flags.has(f.id)).concat([...flags.values()].filter((f) => !before.has(f.id)));
+      if (moved.length) this.markDirty(moved.map((f) => [Math.floor(f.x / FOG_CELL), Math.floor(f.y / FOG_CELL)]));
+      const byAlly = Map.groupBy([...flags.values()].filter((f) => f.state === "live" || f.state === "burning"), (f) => f.ally.id);
+      this.landLayer.clear();
+      for (const group of byAlly.values()) drawTerritory(this.landLayer, group, ALLY_COLORS[group[0]!.ally.color]!, width);
+      for (const [id, { root, view }] of this.flags) {
+        if (flags.get(id) === view) continue;
+        root.destroy({ children: true });
+        this.flags.delete(id);
+      }
+      for (const view of flags.values()) if (!this.flags.has(view.id)) this.flags.set(view.id, { view, root: this.createFlag(view) });
+    }
+    const size = Math.max(1, 0.5 / scale);
+    for (const { root } of this.flags.values()) root.scale.set(size);
+  }
+
+  private createFlag(flag: FlagView): Container {
+    const root = new Container();
+    const name = flag.state === "building" ? "co_lm_dung" : flag.first ? "co_lm_goc" : "co_lm";
+    const color = ALLY_COLORS[flag.ally.color]!;
+    const body = new Sprite(this.flagArt?.body[name] ?? this.textures[`co_${flag.ally.faction}`]);
+    root.addChild(body);
+    const overlay = this.flagArt?.tint[`${name}_mau`];
+    if (overlay) {
+      const tint = new Sprite(overlay);
+      tint.tint = color;
+      root.addChild(tint);
+    }
+    if (flag.state === "building" || flag.state === "cut") body.alpha = 0.6;
+    if (flag.state === "burning") {
+      const fire = new Graphics().ellipse(0, -6, 26, 14).fill({ color: 0xff8a2a, alpha: 0.35 });
+      for (const [x, h] of [[-13, 24], [0, 36], [13, 26]] as const) {
+        fire.moveTo(x - 8, 0).quadraticCurveTo(x - 9, -h * 0.5, x, -h).quadraticCurveTo(x + 9, -h * 0.5, x + 8, 0).fill({ color: 0xff7a1f, alpha: 0.9 });
+        fire.moveTo(x - 4, 0).quadraticCurveTo(x - 4, -h * 0.35, x, -h * 0.6).quadraticCurveTo(x + 4, -h * 0.35, x + 4, 0).fill({ color: 0xffd45a, alpha: 0.95 });
+      }
+      root.addChild(fire);
+    }
+    const label = new Text({
+      text: flag.ally.tag,
+      style: { fontFamily: "Be Vietnam Pro", fontWeight: "700", fontSize: 13, fill: 0xffffff, stroke: { color, width: 5, join: "round" } },
+      resolution: 2,
+    });
+    // Ký hiệu đặt trên đầu cột, vì tên đạo quân nằm phía dưới.
+    label.anchor.set(0.5, 1);
+    label.position.set(0, (body.texture.trim?.y ?? 0) - body.anchor.y * body.texture.orig.height - 2);
+    root.addChild(label);
+    root.position.set((flag.x + 0.5) * TILE_W, (flag.y + 0.5) * TILE_H);
+    // Quân đứng ngay chân cột: cho cột nổi lên trước để không bị che mất.
+    root.zIndex = root.y + 1;
+    this.objectLayer.addChild(root);
+    return root;
   }
 
   private createSite(site: Site): SiteView {
@@ -279,6 +369,7 @@ export class MapView {
     for (const site of this.siteSpots.get(`${Math.floor(x / 4)},${Math.floor(y / 4)}`) ?? []) {
       if (Math.abs(site.x + 0.5 - x) < 2 && Math.abs(site.y + 0.5 - y) < 2) return true;
     }
+    for (const flag of this.drawnFlags.values()) if (Math.abs(flag.x + 0.5 - x) < 3 && Math.abs(flag.y + 0.5 - y) < 4) return true;
     const camp = this.client.getSnapshot().player!.camp;
     return Math.hypot(x - camp.x, y - camp.y) < CAMP_CLEARING;
   };
@@ -290,7 +381,10 @@ export class MapView {
     const boost = Math.max(1, 0.5 / scale);
     const present = new Set<string>();
 
-    this.showCamp("own", player!.camp.x + 0.5, player!.camp.y + 0.5, player!.faction, player!.name, present);
+    const { ally } = this.client.getSnapshot();
+    this.showCamp("own", player!.camp.x + 0.5, player!.camp.y + 0.5, player!.faction, titled(ally?.tag, player!.name), present);
+    /** Quân đang đánh với mình đã được vẽ trong trận, nên không vẽ thêm lần nữa. */
+    const dueling = new Set<string>();
     for (const unit of units) {
       present.add(unit.id);
       const { army } = unit;
@@ -299,17 +393,21 @@ export class MapView {
       actor.selected = unit.id === this.selectedId;
       actor.scale.set(boost);
       const task = army?.task;
-      if (army && task?.kind === "fight" && task.battle && task.since !== null && task.until !== null) {
+      const enemy = task?.kind === "fight" ? { code: task.beast, faction: null, name: BEAST[task.beast].name } : task?.kind === "duel" ? { code: task.foe.look, faction: task.foe.faction, name: task.foe.tag ? `[${task.foe.tag}]` : task.foe.name } : null;
+      if (task?.kind === "duel") {
+        for (const o of this.client.others.values()) if (o.kind === "army" && o.name === task.foe.name && Math.hypot(o.x - at.x, o.y - at.y) < 3) dueling.add(o.id);
+      }
+      if (army && enemy && (task?.kind === "fight" || task?.kind === "duel") && task.battle && task.since !== null && task.until !== null) {
         const { counts, lost, sinceStrike, strike } = battleAt(task.battle, task.since, task.until, now);
         const [ours, theirs] = task.battle.start;
         actor.fight(at.x, at.y, -FIGHT_GAP * boost, seconds, { count: counts[0], start: ours, lost: lost[0], sinceStrike, strike });
         actor.caption = `${counts[0]} lính`;
         const id = `foe:${unit.id}`;
         present.add(id);
-        const foe = this.actor(id, { code: task.beast, faction: null, squad: true, label: "", own: false });
+        const foe = this.actor(id, { code: enemy.code, faction: enemy.faction, squad: true, label: "", own: false });
         foe.scale.set(boost);
         foe.fight(at.x, at.y, FIGHT_GAP * boost, seconds, { count: counts[1], start: theirs, lost: lost[1], sinceStrike, strike });
-        foe.caption = `${BEAST[task.beast].name} ${counts[1]}`;
+        foe.caption = `${enemy.name} ${counts[1]}`;
         continue;
       }
       actor.place(at.x, at.y, at.vx, at.vy, seconds);
@@ -321,12 +419,13 @@ export class MapView {
     }
     for (const other of this.client.others.values()) {
       if (other.kind === "camp") {
-        this.showCamp(other.id, other.x, other.y, other.faction, other.name, present);
+        this.showCamp(other.id, other.x, other.y, other.faction, titled(other.tag, other.name), present);
         continue;
       }
+      if (dueling.has(other.id)) continue;
       present.add(other.id);
       const at = predict(other, now);
-      const actor = this.actor(other.id, { code: other.look ?? "cuoi_gio", faction: other.faction, squad: other.kind === "army", label: other.name, own: false });
+      const actor = this.actor(other.id, { code: other.look ?? "cuoi_gio", faction: other.faction, squad: other.kind === "army", label: titled(other.tag, other.name), own: false });
       actor.place(at.x, at.y, other.vx, other.vy, seconds);
       actor.scale.set(boost);
     }
@@ -352,7 +451,15 @@ export class MapView {
 
   private showCamp(id: string, x: number, y: number, faction: OtherEntity["faction"], name: string, present: Set<string>): void {
     present.add(id);
-    if (this.camps.has(id)) return;
+    const shown = this.camps.get(id);
+    if (shown) {
+      // Trại có thể dời chỗ, tên có thể thêm ký hiệu liên minh.
+      shown.position.set(x * TILE_W, y * TILE_H);
+      shown.zIndex = shown.y;
+      const text = shown.getChildAt(1) as Text;
+      if (text.text !== name) text.text = name;
+      return;
+    }
     const camp = new Container();
     const sprite = new Sprite(this.textures[`thanh_${faction}_1`]);
     sprite.scale.set(1.15);
@@ -388,6 +495,8 @@ export class MapView {
     }
   }
 }
+
+const titled = (tag: string | null | undefined, name: string) => (tag ? `[${tag}] ${name}` : name);
 
 /** Binh chủng đông nhất quyết định hình của cả đạo. */
 function mainBranch(troops: Troops, wounded: Troops): string {
