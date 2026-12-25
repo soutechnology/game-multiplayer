@@ -1,15 +1,29 @@
-import { Kysely, PostgresDialect, type ColumnType, type Generated } from "kysely";
+import { Kysely, PostgresDialect, type ColumnType, type Generated, type Selectable } from "kysely";
 import pg from "pg";
-import type { Faction, March, UnitKind } from "@game/shared";
+import type { CampState, Faction, Leader, March, Origin, Report, Tier, UnitKind } from "@game/shared";
+import type { StoredArmy } from "./world.ts";
 
 type Json<T> = ColumnType<T, string | null, string | null>;
+
+type JsonOf<T> = ColumnType<T, string, string>;
+
+interface CampRow {
+  player_id: string; at: Date; seen_at: Date;
+  food: number; wood: number; stone: number; flint: number;
+  people: number; away: number; stamina: number; speedup_minutes: number; tier: Tier; economy: number;
+  buildings: JsonOf<CampState["buildings"]>; troops: JsonOf<CampState["troops"]>; wounded: JsonOf<CampState["wounded"]>;
+  jobs: JsonOf<CampState["jobs"]>; stats: JsonOf<CampState["stats"]>; claimed: JsonOf<string[]>; gather: JsonOf<CampState["gather"]>;
+}
 
 export interface Database {
   accounts: { id: Generated<string>; name: string; password_hash: string; created_at: Generated<Date> };
   sessions: { token_hash: Buffer; account_id: string; expires_at: Date };
   lands: { id: number; seed: number; inner_radius: number; outer_radius: number; opened_at: Generated<Date> };
-  players: { id: string; faction: Faction; camp_x: number; camp_y: number };
-  units: { id: Generated<string>; player_id: string; kind: UnitKind; x: number; y: number; march: Json<March | null> };
+  players: { id: string; faction: Faction; camp_x: number; camp_y: number; origin: Origin; leader: Leader };
+  units: { id: Generated<string>; player_id: string; kind: UnitKind; x: number; y: number; march: Json<March | null>; army: Json<StoredArmy | null> };
+  camps: CampRow;
+  sites: { x: number; y: number; points: number; back_at: Date };
+  reports: { id: string; player_id: string; created_at: Date; body: ColumnType<Report, string, string> };
   explored: { player_id: string; bx: number; by: number; bits: Buffer };
   commands: { player_id: string; id: string; created_at: Generated<Date> };
 }
@@ -21,4 +35,23 @@ export function connect(databaseUrl: string): Db {
   // Mất kết nối lúc rảnh: pool tự nối lại, chỉ cần không để tiến trình chết vì lỗi không ai bắt.
   pool.on("error", (error) => console.error("Mất kết nối PostgreSQL:", error.message));
   return new Kysely<Database>({ dialect: new PostgresDialect({ pool }) });
+}
+
+export function campToRow(playerId: string, camp: CampState) {
+  return {
+    player_id: playerId, at: new Date(camp.at), seen_at: new Date(camp.seenAt),
+    food: camp.resources.luong, wood: camp.resources.go, stone: camp.resources.da, flint: camp.resources.quang,
+    people: camp.people, away: camp.away, stamina: camp.stamina, speedup_minutes: camp.speedupMinutes, tier: camp.tier, economy: camp.economy,
+    buildings: JSON.stringify(camp.buildings), troops: JSON.stringify(camp.troops), wounded: JSON.stringify(camp.wounded),
+    jobs: JSON.stringify(camp.jobs), stats: JSON.stringify(camp.stats), claimed: JSON.stringify(camp.claimed), gather: JSON.stringify(camp.gather),
+  };
+}
+
+export function rowToCamp(row: Selectable<CampRow>): CampState {
+  return {
+    at: row.at.getTime(), seenAt: row.seen_at.getTime(),
+    resources: { luong: row.food, go: row.wood, da: row.stone, quang: row.flint },
+    people: row.people, away: row.away, stamina: row.stamina, speedupMinutes: row.speedup_minutes, tier: row.tier, economy: row.economy,
+    buildings: row.buildings, troops: row.troops, wounded: row.wounded, jobs: row.jobs, stats: row.stats, claimed: row.claimed, gather: row.gather,
+  };
 }

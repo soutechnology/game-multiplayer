@@ -1,0 +1,5 @@
+# Thêm vào khi lập trình: mở cổng cơ sở dữ liệu, chỉ cho chính máy này.
+services:
+  db:
+    ports:
+      - "127.0.0.1:5432:5432"

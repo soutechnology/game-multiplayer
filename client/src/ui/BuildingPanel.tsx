@@ -1,0 +1,219 @@
+import { useContext, useState } from "react";
+import {
+  BRANCH, BUILDING, GROUND_NAME, MAIN_NEEDS, MAX_LEVEL, PEOPLE, PRODUCER, POINTS, RESOURCE_NAME, TIER, TIERS, TRAINING,
+  atMaxLevel, batchLimit, branchesOf, branchUnlocked, buildJobs, canPay, countTroops, freeBuilders, healPrice, housing, inTraining, isBarracks, jobTroops, levelRow, marchPace, parseTroop,
+  recruitLimit, soldiersTotal, studyPrice, trainPrice, upgradeNeeds, upgradePrice, wardCapacity,
+  type Barracks, type Branch, type Building, type CampState, type Origin, type Study, type Tier, type Troops,
+} from "@game/shared";
+import { Cost, FactionContext, Sheet, Slider, missing, num, type Run } from "./common.tsx";
+import { JobLine } from "./JobLine.tsx";
+
+interface Props { building: Building; camp: CampState; origin: Origin; now: number; pace: number; run: Run; onOpen: (building: Building) => void; onClose: () => void }
+
+/** Con số một nhà mang lại ở một cấp. */
+function benefits(building: Building, level: number): [string, string][] {
+  const row = levelRow(level);
+  const produces = PRODUCER[building];
+  if (produces) return [[`${RESOURCE_NAME[produces]} mỗi giờ`, num(row.output / POINTS[produces])]];
+  if (isBarracks(building)) return [["Lính mỗi mẻ", num(row.capacity * TRAINING.batch)]];
+  switch (building) {
+    case "nha_chinh": return [["Đạo quân", String(row.armies)], ["Lính mỗi đạo", num(row.capacity)], ["Chỗ ở", num(housing(level))]];
+    case "benh_xa": return [["Giường cho lính bị thương", num(row.capacity)]];
+    case "kho": return [["Điểm giữ được mỗi loại", num(row.trip * 2)]];
+    default: return [];
+  }
+}
+
+/** Nâng xong thì mở thêm gì. */
+function unlocks(building: Building, level: number): string | null {
+  if (level > MAX_LEVEL) return null;
+  if (building === "nha_chinh") return `Các nhà khác lên được cấp ${level}`;
+  if (isBarracks(building)) {
+    const next = branchesOf(building).find((b) => b.level >= level);
+    return next ? (next.level === level ? `Mở ${BRANCH[next.branch].name}` : `Cấp ${next.level} mở ${BRANCH[next.branch].name}`) : null;
+  }
+  if (building === "hoc_vien") {
+    const tier = TIERS.find((t) => TIER[t].academy >= level);
+    return tier ? `Cấp ${TIER[tier].academy} học được ${TIER[tier].name} để mở lính bậc ${tier}` : null;
+  }
+  const main = building === "tuong" ? level + 1 : Object.entries(MAIN_NEEDS).find(([l, b]) => b === building && Number(l) > level)?.[0];
+  return main && Number(main) <= MAX_LEVEL ? `Cần cho Lều Thủ Lĩnh cấp ${main}` : null;
+}
+
+export function BuildingPanel(props: Props) {
+  const { building, camp, now, run, onClose } = props;
+  const info = BUILDING[building];
+  const { level } = camp.buildings[building];
+  return (
+    <Sheet title={`${info.name} · cấp ${level}`} icon={<img className="sheet-icon" src={`/svg/ct_${building}.svg`} alt="" />} onClose={onClose}>
+      <p className="muted">{info.use}</p>
+      {isBarracks(building) && <Training {...props} barracks={building} />}
+      {building === "benh_xa" && <Ward {...props} />}
+      {building === "hoc_vien" && <Academy {...props} />}
+      {building === "nha_chinh" && <People camp={camp} run={run} />}
+      <Upgrade {...props} now={now} />
+    </Sheet>
+  );
+}
+
+function Upgrade({ building, camp, origin, now, pace, run, onOpen }: Props) {
+  const { level } = camp.buildings[building];
+  const job = buildJobs(camp).find((j) => j.kind === "build" && j.building === building);
+  if (job) return <JobLine job={job} title={`Đang nâng lên cấp ${level + 1}`} camp={camp} now={now} run={run} />;
+  if (atMaxLevel(camp, building)) return <p className="muted">Đã ở cấp cao nhất.</p>;
+  const price = upgradePrice(camp, building, origin);
+  const [need] = upgradeNeeds(camp, building);
+  const next = benefits(building, level + 1);
+  const opens = unlocks(building, level + 1);
+  const lack = missing(camp, price.cost);
+  const busy = freeBuilders(camp) <= 0;
+  return (
+    <div className="block">
+      <h3>Nâng lên cấp {level + 1}</h3>
+      {benefits(building, level).map(([name, value], i) => (
+        <p key={name} className="gain"><span>{name}</span><span>{value} → <b>{next[i]![1]}</b></span></p>
+      ))}
+      {opens && <p className="gain"><span>Mở tiếp</span><span>{opens}</span></p>}
+      <Cost cost={price.cost} camp={camp} seconds={price.seconds / pace} />
+      {need ? (
+        <>
+          <p className="warn">Cần {BUILDING[need.building].name} cấp {need.level} trước.</p>
+          <button className="primary" onClick={() => onOpen(need.building)}>Đi tới {BUILDING[need.building].name}</button>
+        </>
+      ) : (
+        <>
+          {(busy || lack) && <p className="warn">{busy ? "Cả hai đội xây đều đang bận." : `${lack}.`}</p>}
+          <button className="primary" disabled={busy || lack !== null} onClick={() => run({ t: "upgrade", building })}>Nâng cấp</button>
+        </>
+      )}
+    </div>
+  );
+}
+
+function Training({ barracks, camp, now, pace, run }: Props & { barracks: Barracks }) {
+  const options = branchesOf(barracks);
+  const [branch, setBranch] = useState<Branch>(options[0]!.branch);
+  const [tier, setTier] = useState<Tier>(camp.tier);
+  const jobs = camp.jobs.filter((j) => j.kind === "train" && j.barracks === barracks).sort((a, b) => a.startAt - b.startAt);
+  const one = trainPrice(tier, 1).cost;
+  const affordable = Math.min(...(["luong", "go", "quang"] as const).filter((r) => one[r]).map((r) => Math.floor(camp.resources[r] / one[r]!)));
+  const max = Math.max(0, Math.min(batchLimit(camp, barracks), recruitLimit(camp), affordable));
+  const [wanted, setCount] = useState(20);
+  const count = Math.min(wanted, max);
+  const price = trainPrice(tier, count);
+  const info = BRANCH[branch];
+  return (
+    <div className="block">
+      {jobs.map((job) => job.kind === "train" && (
+        <JobLine key={job.id} job={job} title={`${job.count} ${BRANCH[job.branch].name} bậc ${job.tier}`} camp={camp} now={now} run={run} />
+      ))}
+      <h3>Luyện lính</h3>
+      <div className="choices">
+        {options.map(({ branch: b, level }) => (
+          <button key={b} className={b === branch ? "on" : ""} disabled={!branchUnlocked(camp, b)} onClick={() => setBranch(b)}>
+            <BranchIcon branch={b} /><span>{BRANCH[b].name}</span>{!branchUnlocked(camp, b) && <small>Trại cấp {level}</small>}
+          </button>
+        ))}
+      </div>
+      <p className="muted">
+        Công {info.attack}, thủ {info.defense}, đi {(info.speed * marchPace(pace)).toLocaleString("vi-VN", { maximumFractionDigits: 1 })} ô mỗi giây. Khắc {info.beats.map((b) => BRANCH[b].name).join(", ")}. Mạnh ở {info.strong.map((g) => GROUND_NAME[g]).join(", ")}.
+      </p>
+      {camp.tier > 1 && (
+        <div className="tabs">{TIERS.filter((t) => t <= camp.tier).map((t) => <button key={t} className={t === tier ? "on" : ""} onClick={() => setTier(t)}>Bậc {t}</button>)}</div>
+      )}
+      {jobs.length >= TRAINING.queue ? <p className="warn">Đã có một mẻ đang luyện và một mẻ chờ.</p> : (
+        <>
+          <Slider value={count} max={max} onChange={setCount} label="Số lính muốn luyện" />
+          <Cost cost={price.cost} camp={camp} seconds={price.seconds / pace} />
+          <p className="muted">
+            {recruitLimit(camp) === 0
+              ? "Lính đã bằng số dân. Hãy nâng Lều Thủ Lĩnh để có thêm dân."
+              : `Lấy ${count} người từ dân, còn ${num(camp.people - inTraining(camp) - count)} dân. Ăn thêm ${num(count * PEOPLE.soldierEatsPerDay)} thức ăn mỗi ngày.`}
+          </p>
+          <button className="primary" disabled={count < 1} onClick={() => run({ t: "train", barracks, branch, tier, count })}>
+            {max < 1 ? "Chưa đủ tài nguyên" : `Luyện ${count} lính`}
+          </button>
+        </>
+      )}
+    </div>
+  );
+}
+export function BranchIcon({ branch }: { branch: Branch }) {
+  return <img src={`/svg/${branch}_${useContext(FactionContext)}.svg`} alt="" height={44} />;
+}
+
+export const troopName = (key: string) => {
+  const { branch, tier } = parseTroop(key);
+  return `${BRANCH[branch].name}${tier > 1 ? ` bậc ${tier}` : ""}`;
+};
+export const listTroops = (troops: Troops) => Object.entries(troops).map(([k, n]) => `${num(n)} ${troopName(k)}`).join(", ");
+
+function Ward({ camp, origin, now, pace, run }: Props) {
+  const job = camp.jobs.find((j) => j.kind === "heal");
+  const hurt = countTroops(camp.wounded);
+  const price = healPrice(camp, camp.wounded, origin);
+  return (
+    <div className="block">
+      <p className="gain"><span>Giường đang dùng</span><span>{num(hurt + jobTroops(camp))} / {num(wardCapacity(camp))}</span></p>
+      {job?.kind === "heal" && <JobLine job={job} title={`Đang chữa ${listTroops(job.troops)}`} camp={camp} now={now} run={run} />}
+      {hurt === 0 ? !job && <p className="muted">Không có ai bị thương. Sau mỗi trận, lính gục được đưa về đây.</p> : (
+        <>
+          <p>{listTroops(camp.wounded)} đang chờ chữa.</p>
+          <Cost cost={price.cost} camp={camp} seconds={price.seconds / pace} />
+          <button className="primary" disabled={Boolean(job) || !canPay(camp, price.cost)} onClick={() => run({ t: "heal" })}>
+            {job ? "Đang chữa nhóm trước" : canPay(camp, price.cost) ? "Chữa hết" : "Chưa đủ tài nguyên"}
+          </button>
+        </>
+      )}
+    </div>
+  );
+}
+
+function Academy({ camp, now, pace, run }: Props) {
+  const job = camp.jobs.find((j) => j.kind === "study");
+  const row = (study: Study, heading: string) => {
+    const price = studyPrice(camp, study);
+    if (!price) return <div className="study"><h3>{heading}</h3><p className="muted">Đã học hết.</p></div>;
+    const need = camp.buildings.hoc_vien.level < price.academy ? `Cần Vòng Kể Chuyện cấp ${price.academy}.`
+      : camp.buildings.nha_chinh.level < price.main ? `Cần Lều Thủ Lĩnh cấp ${price.main}.` : missing(camp, price.cost);
+    return (
+      <div className="study">
+        <h3>{heading}</h3>
+        <p>{price.name}</p>
+        <Cost cost={price.cost} camp={camp} seconds={price.seconds / pace} />
+        {need && <p className="warn">{need}</p>}
+        <button className="primary" disabled={Boolean(need) || Boolean(job)} onClick={() => run({ t: "study", study })}>{job ? "Đang học thứ khác" : "Học"}</button>
+      </div>
+    );
+  };
+  return (
+    <div className="block">
+      {job?.kind === "study" && <JobLine job={job} title={job.study === "bac_linh" ? `Đang học ${TIER[(camp.tier + 1) as Tier].name}` : "Đang học chuyện đời sống"} camp={camp} now={now} run={run} />}
+      {row("bac_linh", "Săn và chiến")}
+      {row("doi_song", "Đời sống")}
+    </div>
+  );
+}
+
+function People({ camp, run }: { camp: CampState; run: Run }) {
+  const [picked, setPicked] = useState<Troops>({});
+  const total = countTroops(picked);
+  return (
+    <div className="block">
+      <p className="gain"><span>Dân</span><span>{num(camp.people)}</span></p>
+      <p className="gain"><span>Lính, kể cả ở ngoài trại</span><span>{num(soldiersTotal(camp))}</span></p>
+      <p className="gain"><span>Chỗ ở</span><span>{num(housing(camp.buildings.nha_chinh.level))}</span></p>
+      <details>
+        <summary>Cho lính về làm dân</summary>
+        <p className="muted">Mỗi lính về làm dân bớt ăn {PEOPLE.soldierEatsPerDay} và làm thêm {PEOPLE.workPerDay} điểm mỗi ngày.</p>
+        {Object.entries(camp.troops).map(([key, have]) => (
+          <div key={key}><p>{troopName(key)}</p><Slider value={Math.min(picked[key] ?? 0, have)} max={have} label={troopName(key)} onChange={(n) => setPicked({ ...picked, [key]: n })} /></div>
+        ))}
+        <button disabled={total === 0} onClick={async () => {
+          const troops = Object.fromEntries(Object.entries(picked).filter(([, n]) => n > 0));
+          if (await run({ t: "dismiss", troops })) setPicked({});
+        }}>Cho {num(total)} lính về làm dân</button>
+      </details>
+    </div>
+  );
+}

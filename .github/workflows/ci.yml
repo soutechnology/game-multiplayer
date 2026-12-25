@@ -38,3 +38,12 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+
+  # Người chơi thử chỉ dùng một lệnh này, nên phải luôn chạy được từ thư mục sạch.
+  chay-game:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - run: bash chay-game.sh 10
+      - run: curl --fail --silent --output /dev/null http://localhost:8080/

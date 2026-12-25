@@ -1,0 +1,146 @@
+import { describe, expect, it } from "vitest";
+import {
+  BEAST_LEVELS, BRANCH, BRANCHES, BUILDINGS, BUILDING, CHAPTERS, PEOPLE, QUESTS, MAX_LEVEL, beastSeconds, canPlace, countTroops, currentQuest, fight, foodHoursLeft, healPrice, housing, levelRow, mainLevel, newCamp,
+  plotSize, questDone, ratesPerHour, recruitLimit, settle, soldiersTotal, studyPrice, trainPrice, upgradeNeeds, upgradePrice,
+  type CampState,
+} from "../src/index.ts";
+
+const HOUR = 3_600_000;
+const T0 = 1_800_000_000_000;
+
+describe("trại theo thời gian", () => {
+  it("tính một lần hay nhiều lần đều ra cùng kết quả", () => {
+    const once = newCamp(T0);
+    const often = newCamp(T0);
+    settle(once, T0 + 6 * HOUR, true);
+    for (let m = 7; m <= 360; m += 7) settle(often, T0 + m * 60_000, true);
+    settle(often, T0 + 6 * HOUR, true);
+    // Dân sinh thêm được cộng theo từng bước, nên cho lệch rất nhỏ.
+    expect(often.resources.go / once.resources.go).toBeCloseTo(1, 3);
+    expect(often.people).toBeCloseTo(once.people, 0);
+  });
+
+  it("lính ăn thức ăn, đông lính thì kho cạn và không bao giờ âm", () => {
+    const camp = newCamp(T0);
+    camp.troops = { "vach_da:1": 700 };
+    camp.people = 800;
+    expect(foodHoursLeft(camp)).toBeLessThan(48);
+    settle(camp, T0 + 60 * HOUR, true);
+    expect(camp.resources.luong).toBeGreaterThanOrEqual(0);
+    expect(camp.resources.luong).toBeLessThan(500);
+    expect(countTroops(camp.troops)).toBe(700);
+  });
+
+  it("vắng mặt trên 24 giờ thì lính ăn một nửa, trên 48 giờ thì bãi ngừng", () => {
+    const camp = newCamp(T0);
+    camp.troops = { "vach_da:1": 240 };
+    const day0 = ratesPerHour(camp, T0);
+    const day1 = ratesPerHour(camp, T0 + 25 * HOUR);
+    const day2 = ratesPerHour(camp, T0 + 49 * HOUR);
+    expect(day0.eaten - day1.eaten).toBeCloseTo((240 * PEOPLE.soldierEatsPerDay) / 24 / 2);
+    expect(day1.income).toEqual(day0.income);
+    expect(day0.income.go - day2.income.go).toBeCloseTo(150);
+  });
+
+  it("việc xong lúc vắng mặt được tính đúng giờ, lính mới lấy từ dân", () => {
+    const camp = newCamp(T0);
+    const people = camp.people;
+    camp.jobs.push({ id: "a", kind: "build", building: "ruong", startAt: T0, endAt: T0 + HOUR, paid: {} });
+    camp.jobs.push({ id: "b", kind: "train", barracks: "trai_bo", branch: "vach_da", tier: 1, count: 40, startAt: T0, endAt: T0 + 2 * HOUR, paid: {} });
+    settle(camp, T0 + 3 * HOUR, false);
+    expect(camp.buildings.ruong.level).toBe(2);
+    expect(camp.troops["vach_da:1"]).toBe(90);
+    expect(camp.people + soldiersTotal(camp)).toBeCloseTo(people + 50, 5);
+    expect(camp.jobs).toEqual([]);
+  });
+
+  it("không luyện được nhiều lính hơn dân", () => {
+    const camp = newCamp(T0);
+    const n = recruitLimit(camp);
+    camp.people -= n;
+    camp.troops["vach_da:1"]! += n;
+    expect(soldiersTotal(camp)).toBeLessThanOrEqual(camp.people);
+    expect(recruitLimit(camp)).toBe(0);
+  });
+});
+
+describe("số khớp bản thiết kế", () => {
+  it("chi phí, thời gian và nghiên cứu", () => {
+    const camp = newCamp(T0);
+    expect(upgradePrice(camp, "nha_chinh", "hai_luom")).toEqual({ cost: { luong: 800, go: 800, da: 0 }, seconds: 72 });
+    camp.buildings.tuong.level = 14;
+    const wall = upgradePrice(camp, "tuong", "hai_luom");
+    expect(wall.cost).toEqual({ luong: 124_000, go: 124_000, da: 64_000 });
+    expect(wall.seconds / 3600).toBeCloseTo(7.6);
+    expect(trainPrice(3, 1000)).toEqual({ cost: { luong: 150_000, go: 150_000, quang: 10_000 }, seconds: 25_000 });
+    expect(studyPrice(camp, "bac_linh")).toMatchObject({ cost: { luong: 9_600, da: 4_800 }, seconds: 3_120, academy: 5 });
+    expect(housing(10)).toBe(30_000);
+    expect(healPrice(camp, { "vach_da:1": 100 }, "hai_luom").cost.luong).toBe(500);
+  });
+
+  it("nhà đặt sẵn không đè lên nhau", () => {
+    const camp = newCamp(T0);
+    expect(plotSize(1)).toBe(20);
+    for (const b of BUILDINGS) expect(canPlace(camp, b, camp.buildings[b].x, camp.buildings[b].y), BUILDING[b].name).toBe(true);
+    expect(canPlace(camp, "ruong", 8, 7)).toBe(false);
+    expect(canPlace(camp, "ruong", 18, 7)).toBe(false);
+  });
+
+  it("nâng được từ cấp 1 tới cấp 25 theo đúng điều kiện, không bị khóa vòng", () => {
+    const camp = newCamp(T0);
+    const raise = (b: (typeof BUILDINGS)[number], to: number): void => {
+      while (camp.buildings[b].level < to) {
+        for (const need of upgradeNeeds(camp, b)) raise(need.building, need.level);
+        camp.buildings[b].level++;
+      }
+    };
+    raise("nha_chinh", MAX_LEVEL);
+    expect(mainLevel(camp)).toBe(25);
+    expect(levelRow(25).armies).toBe(5);
+  });
+});
+
+describe("trận đánh", () => {
+  it("mỗi binh chủng khắc ba và bị ba khắc", () => {
+    for (const b of BRANCHES) {
+      expect(BRANCH[b].beats).toHaveLength(3);
+      expect(BRANCHES.filter((x) => BRANCH[x].beats.includes(b))).toHaveLength(3);
+    }
+  });
+
+  it("bên khắc chế thắng khi ngang quân, và không ai mất quá nửa đạo nhiều hơn một nhịp", () => {
+    for (const b of BRANCHES) for (const v of BRANCH[b].beats) {
+      const r = fight({ troops: { [`${b}:1`]: 1000 } }, { troops: { [`${v}:1`]: 1000 } }, undefined);
+      expect(r.left, `${b} đánh ${v}`).toBeGreaterThan(r.enemyLeft);
+      expect(r.left).toBeGreaterThan(400);
+    }
+  });
+
+  it("đội quân lúc đầu thắng bầy thú cấp 1 nhưng thua bầy cấp 3", () => {
+    expect(fight({ troops: { "vach_da:1": 50 } }, { troops: { "sao_vot:1": 20 } }, "dong_co").won).toBe(true);
+    expect(fight({ troops: { "vach_da:1": 50 } }, { troops: { "sao_vot:1": 90 } }, "dong_co").won).toBe(false);
+  });
+
+  it("đói thì đánh yếu đi", () => {
+    const run = (hungry: boolean) => fight({ troops: { "sao_vot:1": 100 }, hungry }, { troops: { "sao_vot:1": 100 } }, undefined).enemyLeft;
+    expect(run(true)).toBeGreaterThan(run(false));
+  });
+});
+
+describe("thời lượng đánh thú", () => {
+  it("bầy cấp 1 xong trong 3 giây, bầy lớn nhất không quá 15 giây", () => {
+    expect(beastSeconds(1)).toBeCloseTo(3);
+    expect(beastSeconds(BEAST_LEVELS.length)).toBeLessThanOrEqual(15);
+  });
+});
+
+describe("nhiệm vụ tân thủ", () => {
+  it("mã không trùng, đi đúng thứ tự và việc đã làm trước vẫn được tính", () => {
+    expect(new Set(QUESTS.map((q) => q.id)).size).toBe(QUESTS.length);
+    const camp: CampState = newCamp(T0);
+    expect(currentQuest(camp)!.id).toBe(CHAPTERS[0]!.quests[0]!.id);
+    expect(QUESTS.some((q) => questDone(camp, q))).toBe(false);
+    camp.buildings.nha_chinh.level = 3;
+    expect(QUESTS.filter((q) => questDone(camp, q)).map((q) => q.id)).toEqual(["nha_chinh_2", "nha_chinh_3"]);
+  });
+});

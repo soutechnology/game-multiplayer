@@ -1,8 +1,9 @@
 import { Application, Assets, Container, Graphics, Sprite, Text, UniformGroup, type Spritesheet, type Texture } from "pixi.js";
 import { Viewport } from "pixi-viewport";
-import { CHUNK, type OtherEntity, type OwnUnit } from "@game/shared";
+import { BEAST, CHUNK, countTroops, parseTroop, type OtherEntity, type OwnUnit, type Site, type Troops } from "@game/shared";
 import type { GameClient } from "../net.ts";
-import { Actor, FACTION_COLOR } from "./actor.ts";
+import { Actor, FACTION_COLOR, type ActorLook } from "./actor.ts";
+import { battleAt } from "./battleClock.ts";
 import { createDecor, destroyAll } from "./decor.ts";
 import { createChunkGeometry, GROUND_TEXTURES, GroundChunk, TILE_H, TILE_W } from "./ground.ts";
 
@@ -11,12 +12,21 @@ const MAX_ZOOM = 1.8;
 /** Thu nhỏ quá mức này thì bỏ cây cỏ, vì không còn nhìn ra mà vẫn tốn máy. */
 const DECOR_ZOOM = 0.34;
 const CAMP_CLEARING = 3.6;
+/** Thu nhỏ quá mức này thì bỏ số cấp trên bãi và bầy thú cho đỡ rối. */
+const SITE_LABEL_ZOOM = 0.45;
+const SITE_ZOOM = 0.22;
+/** Hai bên đứng cách tâm chừng này khi đánh. */
+const FIGHT_GAP = 46;
+
+interface SiteView { root: Container; label: Text }
 
 interface Chunk { ground: GroundChunk; decor: Sprite[]; dirty: boolean; decorDirty: boolean }
 
 export interface MapEvents {
   onGround(x: number, y: number, screenX: number, screenY: number): void;
   onUnit(unitId: string): void;
+  onSite(siteId: string): void;
+  onCamp(): void;
   onMove(): void;
 }
 
@@ -32,6 +42,9 @@ export class MapView {
   private readonly chunks = new Map<string, Chunk>();
   private readonly actors = new Map<string, Actor>();
   private readonly camps = new Map<string, Container>();
+  private readonly sites = new Map<string, SiteView>();
+  /** Chỗ có bãi hay bầy thú, để cây cỏ trang trí không mọc đè lên. */
+  private readonly siteSpots = new Map<string, Site[]>();
   private grounds: Texture[] = [];
   private textures: Record<string, Texture> = {};
   private selectedId: string | null = null;
@@ -52,10 +65,10 @@ export class MapView {
       resolution: Math.min(devicePixelRatio, 2),
     });
     const [map, units, grounds] = await Promise.all([
-      Assets.load<Spritesheet>("/assets/atlas/ban_do@2x.json"),
-      Assets.load<Spritesheet>("/assets/atlas/quan@2x.json"),
+      Assets.load<Spritesheet>("/atlas/ban_do@2x.json"),
+      Assets.load<Spritesheet>("/atlas/quan@2x.json"),
       Promise.all(GROUND_TEXTURES.map((name) => Assets.load<Texture>({
-        src: `/assets/nen/${name}.png`, data: { autoGenerateMipmaps: true, addressMode: "repeat", scaleMode: "linear" },
+        src: `/nen/${name}.png`, data: { autoGenerateMipmaps: true, addressMode: "repeat", scaleMode: "linear" },
       }))),
       document.fonts.load("600 13px 'Be Vietnam Pro'", "Đội quân"),
     ]);
@@ -76,12 +89,15 @@ export class MapView {
     this.viewport.on("moved", () => this.events.onMove());
     this.app.renderer.on("resize", () => this.viewport.resize(this.app.screen.width, this.app.screen.height));
     this.client.onCells = (cells) => this.markDirty(cells);
+    this.client.onSites = (sites) => this.addSpots(sites);
+    this.addSpots([...this.client.sites.values()]);
     this.app.ticker.add(() => this.frame());
   }
 
   destroy(): void {
     this.destroyed = true;
     this.client.onCells = () => {};
+    this.client.onSites = () => {};
     if (this.app.canvas?.parentNode) this.app.destroy(true, { children: true });
   }
 
@@ -102,14 +118,36 @@ export class MapView {
 
   private click(wx: number, wy: number, sx: number, sy: number): void {
     const reach = 40 / Math.min(1, this.viewport.scale.x);
-    let nearest: { id: string; distance: number } | null = null;
-    for (const unit of this.client.getSnapshot().units) {
+    let nearest: { distance: number; open: () => void } | null = null;
+    const offer = (x: number, y: number, lift: number, within: number, open: () => void) => {
+      const distance = Math.hypot(x * TILE_W - wx, (y * TILE_H - lift - wy) * 1.3);
+      if (distance < within && distance < (nearest?.distance ?? Infinity)) nearest = { distance, open };
+    };
+    const { units, player } = this.client.getSnapshot();
+    for (const unit of units) {
       const { x, y } = this.client.unitPosition(unit);
-      const distance = Math.hypot(x * TILE_W - wx, (y * TILE_H - 14 - wy) * 1.3);
-      if (distance < reach && distance < (nearest?.distance ?? Infinity)) nearest = { id: unit.id, distance };
+      offer(x, y, 14, reach, () => this.events.onUnit(unit.id));
     }
-    if (nearest) this.events.onUnit(nearest.id);
+    if (this.viewport.scale.x >= SITE_ZOOM) {
+      for (const site of this.client.sites.values()) offer(site.x + 0.5, site.y + 0.5, 16, Math.max(44, reach), () => this.events.onSite(site.id));
+    }
+    offer(player!.camp.x + 0.5, player!.camp.y + 0.5, 30, 70, () => this.events.onCamp());
+    if (nearest) (nearest as { open: () => void }).open();
     else this.events.onGround(Math.floor(wx / TILE_W), Math.floor(wy / TILE_H), sx, sy);
+  }
+
+  private addSpots(sites: readonly Site[]): void {
+    const cells = new Map<string, [number, number]>();
+    for (const site of sites) {
+      for (const [dx, dy] of [[-2, -2], [2, -2], [-2, 2], [2, 2]] as const) {
+        const key = `${Math.floor((site.x + dx) / 4)},${Math.floor((site.y + dy) / 4)}`;
+        const spot = this.siteSpots.get(key) ?? [];
+        if (spot.some((s) => s.id === site.id)) continue;
+        this.siteSpots.set(key, [...spot, site]);
+        cells.set(`${Math.floor(site.x / 10)},${Math.floor(site.y / 10)}`, [Math.floor(site.x / 10), Math.floor(site.y / 10)]);
+      }
+    }
+    if (cells.size) this.markDirty([...cells.values()]);
   }
 
   private markDirty(cells: readonly (readonly [number, number])[]): void {
@@ -132,7 +170,55 @@ export class MapView {
     this.uniforms.uniforms.uTime = seconds;
     this.uniforms.uniforms.uLod = Math.max(0, -Math.log2(pixels));
     this.updateChunks(scale);
+    this.updateSites(scale);
     this.updateActors(seconds, scale);
+  }
+
+  /** Chỉ dựng hình cho bãi và bầy thú trong khung nhìn. */
+  private updateSites(scale: number): void {
+    const bounds = this.viewport.getVisibleBounds();
+    const inView = ({ x, y }: Site) =>
+      x * TILE_W > bounds.x - 80 && x * TILE_W < bounds.x + bounds.width + 80 && y * TILE_H > bounds.y - 80 && y * TILE_H < bounds.y + bounds.height + 120;
+    const fightingAt = new Set(this.client.getSnapshot().units.flatMap(({ army }) => (army?.task.kind === "fight" && army.task.battle ? [army.task.site] : [])));
+    const boost = Math.max(1, 0.45 / scale);
+    for (const [id, view] of this.sites) {
+      const site = this.client.sites.get(id);
+      if (site && scale >= SITE_ZOOM && inView(site)) continue;
+      view.root.destroy({ children: true });
+      this.sites.delete(id);
+    }
+    if (scale < SITE_ZOOM) return;
+    for (const site of this.client.sites.values()) {
+      if (!inView(site)) continue;
+      let view = this.sites.get(site.id);
+      if (!view) {
+        view = this.createSite(site);
+        this.sites.set(site.id, view);
+      }
+      view.root.visible = !fightingAt.has(site.id);
+      view.root.scale.set(boost);
+      view.root.alpha = site.busy ? 0.75 : 1;
+      view.label.visible = scale >= SITE_LABEL_ZOOM;
+    }
+  }
+
+  private createSite(site: Site): SiteView {
+    const root = new Container();
+    const name = site.kind === "node" ? `mo_${site.resource}` : BEAST[site.beast].sprite;
+    const sprite = new Sprite(this.textures[name]);
+    sprite.scale.set((site.kind === "node" ? 62 : 68) / Math.max(sprite.width, 1));
+    const label = new Text({
+      text: String(site.level),
+      style: { fontFamily: "Be Vietnam Pro", fontWeight: "700", fontSize: 12, fill: 0xffffff, stroke: { color: site.kind === "node" ? 0x2f6b4a : 0x8c2f1f, width: 5, join: "round" } },
+      resolution: 2,
+    });
+    label.anchor.set(0.5, 0);
+    label.position.set(0, 8);
+    root.addChild(sprite, label);
+    root.position.set((site.x + 0.5) * TILE_W, (site.y + 0.5) * TILE_H);
+    root.zIndex = root.y;
+    this.objectLayer.addChild(root);
+    return { root, label };
   }
 
   private updateChunks(scale: number): void {
@@ -190,6 +276,9 @@ export class MapView {
   private tileAt = (x: number, y: number) => this.client.tile(x, y);
 
   private nearCamp = (x: number, y: number): boolean => {
+    for (const site of this.siteSpots.get(`${Math.floor(x / 4)},${Math.floor(y / 4)}`) ?? []) {
+      if (Math.abs(site.x + 0.5 - x) < 2 && Math.abs(site.y + 0.5 - y) < 2) return true;
+    }
     const camp = this.client.getSnapshot().player!.camp;
     return Math.hypot(x - camp.x, y - camp.y) < CAMP_CLEARING;
   };
@@ -204,21 +293,40 @@ export class MapView {
     this.showCamp("own", player!.camp.x + 0.5, player!.camp.y + 0.5, player!.faction, player!.name, present);
     for (const unit of units) {
       present.add(unit.id);
-      const actor = this.actor(unit.id, () => new Actor(unit.kind, player!.faction, unit.kind === "army" ? "Đội quân" : "Trinh sát", true, this.textures));
+      const { army } = unit;
+      const actor = this.actor(unit.id, { code: army ? mainBranch(army.troops, army.wounded) : "cuoi_gio", faction: player!.faction, squad: army !== null, label: "Trinh sát", own: true });
       const at = this.client.unitPosition(unit);
-      actor.place(at.x, at.y, at.vx, at.vy, seconds);
       actor.selected = unit.id === this.selectedId;
       actor.scale.set(boost);
+      const task = army?.task;
+      if (army && task?.kind === "fight" && task.battle && task.since !== null && task.until !== null) {
+        const { counts, lost, sinceStrike, strike } = battleAt(task.battle, task.since, task.until, now);
+        const [ours, theirs] = task.battle.start;
+        actor.fight(at.x, at.y, -FIGHT_GAP * boost, seconds, { count: counts[0], start: ours, lost: lost[0], sinceStrike, strike });
+        actor.caption = `${counts[0]} lính`;
+        const id = `foe:${unit.id}`;
+        present.add(id);
+        const foe = this.actor(id, { code: task.beast, faction: null, squad: true, label: "", own: false });
+        foe.scale.set(boost);
+        foe.fight(at.x, at.y, FIGHT_GAP * boost, seconds, { count: counts[1], start: theirs, lost: lost[1], sinceStrike, strike });
+        foe.caption = `${BEAST[task.beast].name} ${counts[1]}`;
+        continue;
+      }
+      actor.place(at.x, at.y, at.vx, at.vy, seconds);
+      if (army) {
+        const fit = countTroops(army.troops);
+        actor.setStrength(fit / (fit + countTroops(army.wounded)));
+        actor.caption = `${fit} lính`;
+      }
     }
     for (const other of this.client.others.values()) {
       if (other.kind === "camp") {
         this.showCamp(other.id, other.x, other.y, other.faction, other.name, present);
         continue;
       }
-      const { kind } = other;
       present.add(other.id);
       const at = predict(other, now);
-      const actor = this.actor(other.id, () => new Actor(kind, other.faction, other.name, false, this.textures));
+      const actor = this.actor(other.id, { code: other.look ?? "cuoi_gio", faction: other.faction, squad: other.kind === "army", label: other.name, own: false });
       actor.place(at.x, at.y, other.vx, other.vy, seconds);
       actor.scale.set(boost);
     }
@@ -232,10 +340,10 @@ export class MapView {
     this.drawPaths(units, scale);
   }
 
-  private actor(id: string, create: () => Actor): Actor {
+  private actor(id: string, look: ActorLook): Actor {
     let actor = this.actors.get(id);
     if (!actor) {
-      actor = create();
+      actor = new Actor(look, this.textures);
       this.actors.set(id, actor);
       this.objectLayer.addChild(actor);
     }
@@ -279,6 +387,13 @@ export class MapView {
       this.pathLayer.ellipse(ex * TILE_W, ey * TILE_H, width * 3, width * 1.9).fill({ color: 0xffffff, alpha: 0.9 });
     }
   }
+}
+
+/** Binh chủng đông nhất quyết định hình của cả đạo. */
+function mainBranch(troops: Troops, wounded: Troops): string {
+  const all = { ...wounded, ...troops };
+  const [first] = Object.keys(all).sort((a, b) => all[b]! - all[a]!);
+  return first ? parseTroop(first).branch : "vach_da";
 }
 
 /** Đoán chỗ đứng trong vài giây máy chủ cho phép, hết hạn thì đứng yên chờ tin mới. */

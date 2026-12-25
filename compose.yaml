@@ -1,4 +1,7 @@
-# Cơ sở dữ liệu cho máy lập trình. Mật khẩu này chỉ dùng trên máy cá nhân, cổng không mở ra mạng ngoài.
+# Chạy cả game trên một máy: cơ sở dữ liệu và máy chủ (kèm luôn trang web).
+# Cơ sở dữ liệu không mở cổng ra ngoài, chỉ máy chủ game nói chuyện được với nó.
+# Tên cố định để tải bản mới về thư mục khác vẫn dùng lại dữ liệu cũ.
+name: trieu-rut
 services:
   db:
     image: postgres:19
@@ -6,9 +9,28 @@ services:
       POSTGRES_USER: game
       POSTGRES_PASSWORD: game
       POSTGRES_DB: game
-    ports:
-      - "127.0.0.1:5432:5432"
     volumes:
       - db:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "game", "-d", "game", "-h", "127.0.0.1"]
+      interval: 2s
+      timeout: 5s
+      retries: 60
+  game:
+    build: .
+    init: true
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://game:game@db:5432/game
+      GAME_PACE: ${GAME_PACE:-1}
+    ports:
+      - "${GAME_PORT:-8080}:8080"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 3s
+      timeout: 5s
+      retries: 40
 volumes:
   db:

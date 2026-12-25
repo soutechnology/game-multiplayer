@@ -1,0 +1,93 @@
+import { createContext, useEffect, useState, type ReactNode } from "react";
+import { RESOURCES, RESOURCE_NAME, type Bag, type CampState, type Faction, type Resource } from "@game/shared";
+import type { GameClient, Order } from "../net.ts";
+
+/** Gửi lệnh, có lỗi thì hiện cho người chơi. Trả về true khi lệnh thành công. */
+export type Run = (order: Order) => Promise<boolean>;
+
+/** Phe của người chơi, để hình lính trong bảng mặc đúng màu phe. */
+export const FactionContext = createContext<Faction>("lam_uoc");
+
+const whole = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 0 });
+const short = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 1 });
+export const num = (n: number) => whole.format(Math.floor(n));
+/** Số gọn cho thanh trên cùng: 12.300 thành 12,3K. */
+export function brief(n: number): string {
+  if (n < 10_000) return num(n);
+  if (n < 1_000_000) return `${short.format(Math.floor(n / 100) / 10)}K`;
+  return `${short.format(Math.floor(n / 100_000) / 10)}Tr`;
+}
+
+export function duration(seconds: number): string {
+  const s = Math.max(0, Math.ceil(seconds));
+  if (s < 60) return `${s} giây`;
+  const minutes = Math.floor(s / 60);
+  if (minutes < 60) return s % 60 ? `${minutes} phút ${s % 60} giây` : `${minutes} phút`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return minutes % 60 ? `${hours} giờ ${minutes % 60} phút` : `${hours} giờ`;
+  return `${Math.floor(hours / 24)} ngày ${hours % 24} giờ`;
+}
+
+/** Vẽ lại mỗi giây để đồng hồ và tài nguyên chạy. */
+export function useNow(client: GameClient, every = 1_000): number {
+  const [now, setNow] = useState(client.now);
+  useEffect(() => {
+    const timer = setInterval(() => setNow(client.now()), every);
+    return () => clearInterval(timer);
+  }, [client, every]);
+  return now;
+}
+
+export const Icon = ({ name, size = 22 }: { name: string; size?: number }) => (
+  <img className="icon" src={`/svg/icon_${name}.svg`} alt="" width={size} height={size} />
+);
+
+export function Cost({ cost, camp, seconds }: { cost: Partial<Bag>; camp: CampState; seconds?: number }) {
+  return (
+    <ul className="cost">
+      {RESOURCES.filter((r) => cost[r]).map((r) => (
+        <li key={r} className={camp.resources[r] < cost[r]! ? "short" : ""} aria-label={`${RESOURCE_NAME[r]} ${num(cost[r]!)}`}>
+          <Icon name={r} size={20} />{num(cost[r]!)}
+        </li>
+      ))}
+      {seconds !== undefined && <li><Icon name="thoi_gian" size={20} />{duration(seconds)}</li>}
+    </ul>
+  );
+}
+
+/** Còn thiếu gì để trả giá này, viết thành câu. */
+export function missing(camp: CampState, cost: Partial<Bag>): string | null {
+  const lacks = RESOURCES.filter((r) => camp.resources[r] < (cost[r] ?? 0)).map((r) => `${num(Math.ceil(cost[r]! - camp.resources[r]))} ${RESOURCE_NAME[r as Resource].toLowerCase()}`);
+  return lacks.length ? `Còn thiếu ${lacks.join(", ")}` : null;
+}
+
+export function Sheet({ title, icon, onClose, children, wide }: { title: string; icon?: ReactNode; onClose: () => void; children: ReactNode; wide?: boolean }) {
+  useEffect(() => {
+    const close = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    addEventListener("keydown", close);
+    return () => removeEventListener("keydown", close);
+  }, [onClose]);
+  return (
+    <div className="sheet-back" onPointerDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <section className={`sheet ${wide ? "wide" : ""}`} role="dialog" aria-label={title}>
+        <header>{icon}<h2>{title}</h2><button className="close" onClick={onClose} aria-label="Đóng">✕</button></header>
+        <div className="sheet-body">{children}</div>
+      </section>
+    </div>
+  );
+}
+
+export const Progress = ({ share }: { share: number }) => (
+  <div className="progress"><i style={{ width: `${Math.max(0, Math.min(1, share)) * 100}%` }} /></div>
+);
+
+export function Slider({ value, max, onChange, label }: { value: number; max: number; onChange: (n: number) => void; label: string }) {
+  const set = (n: number) => onChange(Math.max(0, Math.min(max, Math.round(n) || 0)));
+  return (
+    <div className="slider">
+      <input type="range" min={0} max={max} value={value} onChange={(e) => set(Number(e.target.value))} aria-label={label} disabled={max === 0} />
+      <input type="number" inputMode="numeric" min={0} max={max} value={value} onChange={(e) => set(Number(e.target.value))} aria-label={`${label}, nhập số`} disabled={max === 0} />
+      <button onClick={() => set(max)} disabled={max === 0}>Tối đa</button>
+    </div>
+  );
+}

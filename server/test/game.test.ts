@@ -1,103 +1,8 @@
 import { randomUUID } from "node:crypto";
-import type { FastifyInstance } from "fastify";
-import pg from "pg";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import WebSocket from "ws";
-import { ExploredMap, marchAt, type OwnUnit, type ServerMessage } from "@game/shared";
+import { describe, expect, it, vi } from "vitest";
+import { ExploredMap, marchAt } from "@game/shared";
 import { createApp } from "../src/app.ts";
-import { migrate } from "../src/migrate.ts";
-
-const databaseUrl = process.env.TEST_DATABASE_URL ?? "postgres://game:game@localhost:5432/game_test";
-const sql = new pg.Client({ connectionString: databaseUrl });
-
-let app: FastifyInstance;
-let port = 0;
-const open: Device[] = [];
-
-async function boot(): Promise<void> {
-  app = await createApp({ databaseUrl });
-  await app.listen({ port: 0 });
-  port = (app.server.address() as { port: number }).port;
-}
-
-type Of<T extends ServerMessage["t"]> = Extract<ServerMessage, { t: T }>;
-
-/** Một thiết bị thật nói chuyện với máy chủ qua WebSocket. */
-class Device {
-  readonly log: ServerMessage[] = [];
-  readonly units = new Map<string, OwnUnit>();
-  closeCode = 0;
-  private readonly waiting = new Set<() => void>();
-  readonly socket: WebSocket;
-
-  constructor() {
-    this.socket = new WebSocket(`ws://localhost:${port}/ws`);
-    open.push(this);
-    this.socket.on("close", (code) => { this.closeCode = code; this.waiting.forEach((f) => f()); });
-    this.socket.on("message", (data) => {
-      const message = JSON.parse(data.toString()) as ServerMessage;
-      this.log.push(message);
-      if (message.t === "welcome") for (const unit of message.units) this.units.set(unit.id, unit);
-      if (message.t === "unit") this.units.set(message.unit.id, message.unit);
-      this.waiting.forEach((f) => f());
-    });
-  }
-
-  static async join(token: string): Promise<Device> {
-    const device = new Device();
-    await new Promise((resolve) => device.socket.once("open", resolve));
-    device.send({ t: "hello", token });
-    await device.until(() => device.all("welcome").length > 0);
-    return device;
-  }
-
-  send(message: unknown): void { this.socket.send(JSON.stringify(message)); }
-  all<T extends ServerMessage["t"]>(t: T): Of<T>[] { return this.log.filter((m): m is Of<T> => m.t === t); }
-  unit(kind: OwnUnit["kind"]): OwnUnit { return [...this.units.values()].find((u) => u.kind === kind)!; }
-
-  until(done: () => boolean, ms = 8_000): Promise<void> {
-    return new Promise((resolve, reject) => {
-      const check = () => { if (done()) { clearTimeout(timer); this.waiting.delete(check); resolve(); } };
-      const timer = setTimeout(() => { this.waiting.delete(check); reject(new Error("Chờ quá lâu")); }, ms);
-      this.waiting.add(check);
-      check();
-    });
-  }
-
-  async command(message: { t: string; unitId: string; x?: number; y?: number; id?: string }): Promise<string | null> {
-    const id = message.id ?? randomUUID();
-    const before = this.all("result").length;
-    this.send({ ...message, id });
-    await this.until(() => this.all("result").slice(before).some((r) => r.id === id));
-    return this.all("result").slice(before).find((r) => r.id === id)!.error;
-  }
-}
-
-async function post(path: string, payload: object) {
-  return app.inject({ method: "POST", url: path, payload, remoteAddress: `10.0.${Math.floor(Math.random() * 255)}.${Math.floor(Math.random() * 255)}` });
-}
-async function register(name: string, faction = "hai_dang"): Promise<string> {
-  const response = await post("/api/register", { name, password: "mat-khau-dai", faction });
-  expect(response.statusCode, response.body).toBe(200);
-  return response.json().token;
-}
-
-beforeAll(async () => {
-  if (!/_test(\?|$)/.test(databaseUrl)) throw new Error("Chỉ chạy kiểm thử trên cơ sở dữ liệu có tên kết thúc bằng _test.");
-  await migrate(databaseUrl);
-  await sql.connect();
-});
-beforeEach(async () => {
-  for (const device of open.splice(0)) device.socket.terminate();
-  await app?.close();
-  await sql.query("truncate accounts, lands cascade");
-  await boot();
-});
-afterAll(async () => {
-  for (const device of open) device.socket.terminate();
-  await app?.close();
-  await sql.end();
-});
+import { app, boot, databaseUrl, Device, post, reboot, register, sql } from "./device.ts";
 
 describe("tài khoản", () => {
   it("đăng nhập được, không phân biệt hoa thường, sai mật khẩu thì từ chối", async () => {
@@ -146,7 +51,7 @@ describe("đồng bộ web và điện thoại", () => {
     const device = await Device.join(await register("Mạng Yếu"));
     const scout = device.unit("scout");
     const id = randomUUID();
-    const order = { t: "march", id, unitId: scout.id, x: Math.floor(scout.x) + 15, y: Math.floor(scout.y) };
+    const order = { t: "march" as const, id, unitId: scout.id, x: Math.floor(scout.x) + 15, y: Math.floor(scout.y) };
     expect(await device.command(order)).toBeNull();
     const first = device.unit("scout").march;
     expect(await device.command(order)).toBeNull();
@@ -176,6 +81,16 @@ describe("đồng bộ web và điện thoại", () => {
 });
 
 describe("tắt máy chủ giữa chừng", () => {
+  it("bật lần đầu được cả khi đồng hồ máy chủ chậm hơn cơ sở dữ liệu", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.now() - 5_000 });
+    try {
+      await reboot(() => sql.query("truncate accounts, lands, sites cascade"));
+    } finally {
+      vi.useRealTimers();
+    }
+    expect((await post("/api/register", { name: "Người đầu tiên", password: "mat-khau-dai", faction: "sa_lu" })).statusCode).toBe(200);
+  });
+
   it("bật lại thì chuyến đi tiếp tục và phần đã khám phá còn nguyên", async () => {
     const token = await register("Bền Bỉ");
     const before = await Device.join(token);
@@ -208,7 +123,8 @@ describe("mây xám", () => {
   const wholeMap = { t: "view", x0: -30, y0: -30, x1: 30, y1: 30 };
 
   it("chỉ gửi địa hình đã khám phá, và gửi thêm khi trinh sát đi", async () => {
-    const device = await Device.join(await register("Tò Mò"));
+    const token = await register("Tò Mò");
+    let device = await Device.join(token);
     device.send(wholeMap);
     await device.until(() => device.all("cells").length > 0);
     const { camp } = device.all("welcome")[0]!.player;
@@ -216,11 +132,16 @@ describe("mây xám", () => {
     const near = cells();
     expect(near.length).toBeGreaterThan(20);
     for (const [cx, cy] of near) {
-      expect(Math.hypot(cx * 10 + 5 - camp.x, cy * 10 + 5 - camp.y)).toBeLessThan(30 + 15);
+      expect(Math.hypot(cx * 10 + 5 - camp.x, cy * 10 + 5 - camp.y)).toBeLessThan(60 + 15);
     }
-    const scout = device.unit("scout");
-    await device.command({ t: "march", unitId: scout.id, x: Math.floor(scout.x), y: Math.floor(scout.y) + 40 });
-    await device.until(() => cells().length > near.length);
+    // Đặt trinh sát sát mép mây để không phải chờ nó đi hết phần đã mở sẵn.
+    const { id } = device.unit("scout");
+    await reboot(() => sql.query("update units set x = $1, y = $2 where id = $3", [camp.x + 0.5, camp.y + 58.5, id]));
+    device = await Device.join(token);
+    device.send(wholeMap);
+    await device.until(() => cells().length >= near.length);
+    await device.command({ t: "march", unitId: id, x: camp.x, y: camp.y + 80 });
+    await device.until(() => cells().length > near.length + 2);
     const keys = cells().map(([cx, cy]) => `${cx},${cy}`);
     expect(new Set(keys).size).toBe(keys.length);
   });
@@ -229,7 +150,7 @@ describe("mây xám", () => {
     const device = await Device.join(await register("Thận Trọng"));
     const { camp } = device.all("welcome")[0]!.player;
     const target = { x: camp.x, y: camp.y + 100 };
-    expect(await device.command({ t: "march", unitId: device.unit("army").id, ...target })).toMatch(/mây che/);
+    expect(await device.command({ t: "dispatch", troops: { "vach_da:1": 10 }, ...target })).toMatch(/mây che/);
     expect(await device.command({ t: "march", unitId: device.unit("scout").id, ...target })).toBeNull();
   });
 
