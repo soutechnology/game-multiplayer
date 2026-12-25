@@ -1,4 +1,4 @@
-import { FACTIONS, isPassable, Tile, type Faction } from "@game/shared";
+import { homeFaction, isPassable, Tile, type Faction } from "@game/shared";
 
 export interface Land {
   id: number;
@@ -11,7 +11,7 @@ export interface Land {
 const HALF = 1024;
 const SIZE = HALF * 2;
 
-function hash(x: number, y: number, seed: number): number {
+export function hash(x: number, y: number, seed: number): number {
   let h = Math.imul(x, 0x27d4eb2d) ^ Math.imul(y, 0x165667b1) ^ Math.imul(seed, 0x9e3779b1);
   h = Math.imul(h ^ (h >>> 15), 0x85ebca6b);
   h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
@@ -32,12 +32,6 @@ function noise(x: number, y: number, seed: number): number {
 
 function fbm(x: number, y: number, seed: number): number {
   return (noise(x, y, seed) * 4 + noise(x * 2.1, y * 2.1, seed + 1) * 2 + noise(x * 4.3, y * 4.3, seed + 2)) / 7;
-}
-
-/** Mỗi phe một phần năm vành ngoài. */
-export function homeFaction(x: number, y: number): Faction {
-  const turn = (Math.atan2(y, x) / (2 * Math.PI) + 1.25) % 1;
-  return FACTIONS[Math.floor(turn * 5) % 5]!;
 }
 
 const HOME_GROUND: Record<Faction, (wet: number) => number> = {

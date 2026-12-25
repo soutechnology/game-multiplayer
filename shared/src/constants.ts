@@ -15,15 +15,23 @@ export const FACTION_NAME: Record<Faction, string> = {
   sa_lu: "Sa Lữ",
 };
 
+/** Mỗi phe một phần năm vành ngoài. */
+export function homeFaction(x: number, y: number): Faction {
+  const turn = (Math.atan2(y, x) / (2 * Math.PI) + 1.25) % 1;
+  return FACTIONS[Math.floor(turn * 5) % 5]!;
+}
+
 export type UnitKind = "army" | "scout";
 export const UNIT_NAME: Record<UnitKind, string> = { army: "Đội quân", scout: "Trinh sát" };
 
-/** Tốc độ và tầm nhìn đều là số tạm, chờ chơi thử để chỉnh. */
+/** Tốc độ của đội quân ở đây chỉ dùng khi chưa biết binh chủng. Số trong thiết kế, chờ chơi thử để chỉnh. */
 export const UNIT_STATS: Record<UnitKind, { speed: number; vision: number }> = {
   army: { speed: 1, vision: 12 },
-  scout: { speed: 3, vision: 18 },
+  scout: { speed: 2, vision: 10 },
 };
+/** Vòng luôn nhìn thấy quanh trại, và vòng mây mở sẵn lúc mới vào game. */
 export const CAMP_VISION = 30;
+export const START_REVEAL = 60;
 
 export const Tile = {
   Water: 0,
@@ -41,3 +49,4 @@ export const Tile = {
 export function isPassable(tile: number): boolean {
   return tile !== Tile.Water && tile !== Tile.Mountain;
 }
+export const SCOUTS = 2;
