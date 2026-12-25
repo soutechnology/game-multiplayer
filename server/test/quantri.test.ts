@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { issueAdmin } from "../src/adminAuth.ts";
 import { connect } from "../src/db.ts";
 import { base32, codeAt, matchStep, stepAt } from "../src/totp.ts";
+import { DEFAULT_TUNING, fight, tuning, type ServerMessage } from "@game/shared";
 import { app, databaseUrl, Device, reboot, register, sql } from "./device.ts";
 
 const secretOf = async (name: string): Promise<Buffer> => (await sql.query("select totp_secret from admins where name = $1", [name])).rows[0].totp_secret;
@@ -138,5 +139,49 @@ describe("tặng quà", () => {
     await call("POST", `/players/${id}/gifts`, admin, gift());
     await reboot(() => sql.query("delete from accounts where id = $1", [id]));
     expect((await call("GET", "/gifts", admin)).json()).toMatchObject([{ playerId: null, player: "Sắp Xóa" }]);
+  });
+});
+
+describe("chỉ số trận", () => {
+  const stronger = (attack: number) => { const t = structuredClone(DEFAULT_TUNING); t.branch.vach_da.attack = attack; return t; };
+  const sent = (device: Device) => device.log.filter((m): m is Extract<ServerMessage, { t: "tuning" }> => m.t === "tuning").map((m) => m.tuning.branch.vach_da.attack);
+
+  it("áp dụng thì trận và người đang chơi dùng số mới ngay, khởi động lại vẫn còn", async () => {
+    const admin = await signIn();
+    const token = await register("Đang Chơi");
+    const device = await Device.join(token);
+    expect(device.all("welcome")[0]!.tuning).toEqual(DEFAULT_TUNING);
+    const battle = () => fight({ troops: { "vach_da:1": 100 } }, { troops: { "sao_vot:1": 100 } }, undefined);
+    const before = battle();
+
+    expect((await call("POST", "/tuning", admin, { base: 0, tuning: stronger(200), note: "Mạnh lên" })).json()).toEqual({ version: 1 });
+    await device.until(() => sent(device).length === 1);
+    expect(sent(device)).toEqual([200]);
+    expect(battle().beats).toBeLessThan(before.beats);
+
+    await reboot(async () => {});
+    expect((await Device.join(token)).all("welcome")[0]!.tuning.branch.vach_da.attack).toBe(200);
+    expect((await call("GET", "/tuning", admin)).json()).toMatchObject({ live: 1, versions: [{ version: 1, note: "Mạnh lên", admin: "chu-game" }, { version: 0 }] });
+  });
+
+  it("hai người cùng sửa thì chỉ một người áp dụng được, và quay lại bản cũ được", async () => {
+    const admin = await signIn();
+    const answers = await Promise.all([200, 300].map((n) => call("POST", "/tuning", admin, { base: 0, tuning: stronger(n), note: "" })));
+    expect(answers.map((a) => a.statusCode).sort()).toEqual([200, 409]);
+    expect(tuning().branch.vach_da.attack).toBe(answers[0]!.statusCode === 200 ? 200 : 300);
+    expect((await call("POST", "/tuning", admin, { base: 1, tuning: DEFAULT_TUNING, note: "Quay lại" })).statusCode).toBe(200);
+    expect(tuning()).toEqual(DEFAULT_TUNING);
+  });
+
+  it("từ chối số vô lý và người không có quyền", async () => {
+    const admin = await signIn();
+    const broken = structuredClone(DEFAULT_TUNING);
+    broken.time.field.min = 100;
+    const { cung_bup: _, ...missing } = DEFAULT_TUNING.branch;
+    for (const bad of [stronger(0), stronger(NaN), broken, { ...DEFAULT_TUNING, branch: missing }]) {
+      expect((await call("POST", "/tuning", admin, { base: 0, tuning: bad, note: "" })).statusCode).toBe(400);
+    }
+    expect((await call("POST", "/tuning", undefined, { base: 0, tuning: stronger(5), note: "" })).statusCode).toBe(401);
+    expect(tuning()).toEqual(DEFAULT_TUNING);
   });
 });

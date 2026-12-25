@@ -1,4 +1,5 @@
-import { BATTLE, BEAST, BEAST_LEVELS, BRANCH, PEOPLE, TIER, type Beast, type Branch, type Ground, type CombatStats, type Tier } from "./balance.ts";
+import { BATTLE, BEAST, BEAST_LEVELS, BRANCH, PEOPLE, type Beast, type Branch, type Ground, type CombatStats, type Tier } from "./balance.ts";
+import { tuning, type Tuning } from "./tuning.ts";
 import { countTroops, parseTroop, troopKey, type Troops } from "./camp.ts";
 
 /** Một loại quân trong trận, chỉ số đã nhân theo bậc và địa hình. */
@@ -19,8 +20,9 @@ export interface BattleResult {
 
 /** Một lính loại này hạ đối thủ nhanh gấp mấy lần đối thủ hạ nó, để gợi ý đội hình. */
 export function matchup(key: string, foe: BattleSide, ground: Ground | undefined): number {
-  const ours = line(key, 1, undefined, ground);
-  const theirs = line(Object.keys(foe.troops)[0]!, 1, foe.beast, ground);
+  const t = tuning();
+  const ours = line(key, 1, undefined, ground, t);
+  const theirs = line(Object.keys(foe.troops)[0]!, 1, foe.beast, ground, t);
   return strike([ours], [theirs], false)[0]! / strike([theirs], [ours], false)[0]!;
 }
 
@@ -41,10 +43,11 @@ export function groundFactor(branch: Branch, ground: Ground | undefined): number
 
 /**
  * Một trận ngoài đồng, mỗi nhịp hai bên đánh cùng lúc. Cùng đầu vào thì luôn cùng kết quả, không may rủi.
+ * t: bộ chỉ số, để đánh thử một bản nháp mà không đụng tới bản đang dùng.
  * Công thức và chỉ số theo chien-tranh.json và sim_tran.py của bản thiết kế chiến tranh.
  */
-export function fight(attacker: BattleSide, defender: BattleSide, ground: Ground | undefined): BattleResult {
-  const sides = [attacker, defender].map((s) => Object.entries(s.troops).map(([key, count]) => line(key, count, s.beast, ground)));
+export function fight(attacker: BattleSide, defender: BattleSide, ground: Ground | undefined, t: Tuning = tuning()): BattleResult {
+  const sides = [attacker, defender].map((s) => Object.entries(s.troops).map(([key, count]) => line(key, count, s.beast, ground, t)));
   const start = sides.map(total);
   const history: [number, number][] = [];
   const share = (s: number) => total(sides[s]!) / start[s]!;
@@ -70,16 +73,16 @@ export function fight(attacker: BattleSide, defender: BattleSide, ground: Ground
 
 const total = (lines: readonly Line[]) => lines.reduce((n, l) => n + l.count, 0);
 
-function line(key: string, count: number, beast: Beast | undefined, ground: Ground | undefined): Line {
+function line(key: string, count: number, beast: Beast | undefined, ground: Ground | undefined, t: Tuning): Line {
   const { branch, tier } = parseTroop(key);
-  const { attack, rate, armor, pierce, hp } = statsOf(beast ? BEAST[beast] : BRANCH[branch], tier);
+  const { attack, rate, armor, pierce, hp } = statsOf(beast ? t.beast[beast] : t.branch[branch], tier, t);
   // Thú sống ở đâu quen đất đó, không được cũng không mất gì vì địa hình.
   return { key, branch, count, attack, rate, armor, pierce, hp, ground: beast ? 1 : groundFactor(branch, ground) };
 }
 
 /** Chỉ số ở một bậc. Vũ khí tốt hơn thì đòn mạnh hơn và giáp dày hơn, còn tốc độ đánh giữ nguyên. */
-export function statsOf(base: CombatStats, tier: Tier): CombatStats {
-  const k = TIER[tier].stat;
+export function statsOf(base: CombatStats, tier: Tier, t: Tuning = tuning()): CombatStats {
+  const k = t.tier[tier];
   return { attack: base.attack * k, rate: base.rate, armor: base.armor * k, pierce: base.pierce * k, hp: base.hp * k };
 }
 

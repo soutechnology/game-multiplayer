@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  BEASTS, BEAST_LEVELS, GROUND_OF, BRANCH, BRANCHES, BUILDINGS, BUILDING, CHAPTERS, PEOPLE, QUESTS, MAX_LEVEL, beastSeconds, beastSide, canPay, canPlace, countTroops, currentQuest, fight, fightSeconds, foodHoursLeft, healPrice, hit, housing, isStanding, levelRow, mainLevel, newCamp,
+  BEASTS, DEFAULT_TUNING, readTuning, tuning, BEAST_LEVELS, GROUND_OF, BRANCH, BRANCHES, BUILDINGS, BUILDING, CHAPTERS, PEOPLE, QUESTS, MAX_LEVEL, beastSeconds, beastSide, canPay, canPlace, countTroops, currentQuest, fight, battleSeconds, foodHoursLeft, healPrice, hit, housing, isStanding, levelRow, mainLevel, newCamp,
   pay, plotSize, questDone, questReward, ratesPerHour, recruitLimit, settle, soldiersTotal, studyPrice, trainPrice, statsOf, upgradeNeeds, upgradePrice,
   type Building, type CampState,
 } from "../src/index.ts";
@@ -168,11 +168,11 @@ describe("thời lượng đánh thú", () => {
   it("bầy cấp 1 xong trong 3 giây, bầy lớn nhất không quá 15 giây", () => {
     expect(beastSeconds(1)).toBeCloseTo(3);
     expect(beastSeconds(BEAST_LEVELS.length)).toBeLessThanOrEqual(15);
-    expect(fightSeconds(1, 10)).toBeCloseTo(3);
+    expect(battleSeconds("beast", 10, 1)).toBeCloseTo(3);
   });
 
   it("quân mạnh hạ cùng một bầy nhanh hơn quân yếu", () => {
-    const seconds = (tier: number) => fightSeconds(10, fight({ troops: { [`vach_da:${tier}`]: 1500 } }, beastSide("cua_dat", 10), undefined).beats);
+    const seconds = (tier: number) => battleSeconds("beast", fight({ troops: { [`vach_da:${tier}`]: 1500 } }, beastSide("cua_dat", 10), undefined).beats, 10);
     expect(seconds(3)).toBeLessThan(seconds(1));
   });
 });
@@ -206,5 +206,31 @@ describe("nhiệm vụ tân thủ", () => {
       if (quest.id === "nha_chinh_6") break;
     }
     expect(mainLevel(camp)).toBe(6);
+  });
+});
+
+describe("chỉnh chỉ số trận", () => {
+  it("số mặc định cho đúng thời gian trận như trước", () => {
+    expect(battleSeconds("field", 4)).toBe(12);
+    expect(battleSeconds("siege", 10)).toBe(50);
+    expect(battleSeconds("beast", 1, 1)).toBeCloseTo(1.5);
+    expect(battleSeconds("beast", 10, 15)).toBeCloseTo(14.2);
+  });
+
+  it("đánh thử bản nháp không đụng tới bản đang dùng", () => {
+    const draft = structuredClone(DEFAULT_TUNING);
+    draft.branch.cung_bup.hp = 5_000;
+    draft.time.field = { beat: 3, min: 20, max: 25 };
+    const sides = [{ troops: { "vach_da:1": 500 } }, { troops: { "cung_bup:1": 500 } }] as const;
+    expect(fight(...sides, undefined).won).toBe(true);
+    expect(fight(...sides, undefined, draft).won).toBe(false);
+    expect(battleSeconds("field", 1, undefined, draft)).toBe(20);
+    expect(battleSeconds("field", 10, undefined, draft)).toBe(25);
+    expect(tuning()).toBe(DEFAULT_TUNING);
+  });
+
+  it("bản đã lưu thiếu loại quân mới thì lấy số mặc định cho loại đó", () => {
+    const { keo_luy: _, ...branch } = DEFAULT_TUNING.branch;
+    expect(readTuning({ ...DEFAULT_TUNING, branch })).toEqual(DEFAULT_TUNING);
   });
 });

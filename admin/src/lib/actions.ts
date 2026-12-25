@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { AdminLoginBody, GiftBody } from "@game/shared";
+import { AdminLoginBody, GiftBody, type TuningChange } from "@game/shared";
 import { COOKIE, call } from "./api.ts";
 
 export async function login(_: string | null, form: FormData): Promise<string | null> {
@@ -36,4 +36,11 @@ export async function give(playerId: string, gift: GiftBody): Promise<{ error: s
   if (error) return { error };
   revalidatePath("/", "layout");
   return { nextId: randomUUID() };
+}
+
+export async function retune(change: TuningChange): Promise<{ error: string } | undefined> {
+  const { status, error } = await call("/tuning", change);
+  if (status === 401) redirect("/dang-nhap");
+  if (error) return { error };
+  revalidatePath("/chi-so");
 }
