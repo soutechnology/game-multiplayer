@@ -54,15 +54,17 @@ Phần đầu là điều chủ dự án đã chốt. Tài liệu nào nói khá
 - Nút và biểu tượng cũng sẽ làm bằng Blender, chữ để riêng khỏi hình.
 - Thử tải 100 người chơi để sau. Lúc đầu chơi thử trên máy Mac bằng Docker.
 
+### Chốt thêm tối 25/12/2026
+
+- Mỗi thế giới bắt đầu với 4.000 chỗ, mỗi lần mở đất thêm 1.000, tối đa 8.000. Chơi thử thì dùng bản đồ nhỏ 500 người.
+- Tướng và mảnh tướng được giữ sang mùa sau.
+- Mỗi người một nhân vật trên mỗi máy chủ, tự do chỉnh ngoại hình.
+- Viện trợ: mỗi ngày nhận tối đa 1 chuyến, hao 5%, nhà cấp 10 mới gửi được. Cả ba số chỉnh được trong trang quản trị.
+- Mùa Thu là mùa gom hạt và trữ đồ cho mùa Đông: ẩm, mưa lũ, kho dễ mốc, phải hun khói và lợp mái. Chi tiết ở [Các mùa sau](cac-mua-sau.md#mùa-3-mùa-thu).
+- **Bỏ** kiểu lên cấp giống ROK, tức nâng một nhà chính từ cấp 1 tới 25. Cần hướng mở hơn.
+
 ## Còn chờ chốt
 
-Mỗi dòng đã có cách làm tạm, nên công việc không phải dừng lại chờ.
-
-| Câu hỏi | Đang làm tạm theo | Ví dụ để dễ chọn |
+| Câu hỏi | Đang làm tạm theo | Khuyên |
 | --- | --- | --- |
-| Mỗi thế giới bao nhiêu người? | 4.000 chỗ, mỗi lần mở đất thêm 1.000, tối đa 8.000 | Ít chỗ thì đông vui sớm; nhiều chỗ thì đánh lớn hơn nhưng máy chủ nặng hơn |
-| Người chơi 3 giờ mỗi ngày đạt cấp 25 lúc nào? | Ngày 63, tức cuối mùa 1 | Nếu muốn chậm hơn thì để tới mùa 2 mới đạt |
-| Tướng và mảnh tướng có giữ sang mùa sau không? | Giữ | Nếu làm lại, người mới đuổi kịp nhanh hơn nhưng người cũ mất công gom |
-| “Nhân vật tạo tha hồ” nghĩa là gì? | Một nhân vật, tự do chỉnh ngoại hình | Cách hiểu khác: một người tạo nhiều nhân vật, nhưng dễ bị lợi dụng để nuôi nhân vật chính |
-| Viện trợ mỗi ngày được nhận bao nhiêu? | Game đang để 1 chuyến, phí 5% | Bản thiết kế ghi 2 chuyến, phí 20% |
-| Mùa Thu có khí hậu và quân gì? | Chưa thiết kế; ý ban đầu là mùa ẩm, dễ mốc và lũ | Cần xong trước khi mùa 2 kết thúc |
+| Trại phát triển theo kiểu nào? | Game vẫn chạy 25 cấp nhà chính cho tới khi chọn xong | Hướng “Làm gì giỏi nấy”, một trong ba hướng ở [Phát triển trại](phat-trien-trai.md) |

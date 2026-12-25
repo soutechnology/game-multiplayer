@@ -203,7 +203,7 @@ Mùa 1 là Xuân, mùa 2 là Hạ, mùa 3 là Thu, mùa 4 là Đông, đều ở
 | --- | --- | --- | --- |
 | Xuân, mùa 1 | Lội Bùn, Cung Búp, Cưỡi Mai | Quăng Lửa, Cưỡi Gió | Đất ướt khó đốt, thú chạy dễ lún. Đầm bùn và ven nước đi chậm 20%, trừ Lội Bùn và Cưỡi Mai |
 | Hạ | Bẫy Hố, Cưỡi Gió | Vách Da, Sào Vót, Lao Dây | Sông cạn mở lối tắt, đánh nhanh và đánh vòng |
-| Thu | Sào Vót, Lao Dây | Cung Búp, Kéo Lũy | Sương dày, đánh úp và nghi binh |
+| Thu | Sào Vót, Lội Bùn, Lao Dây | Cung Búp, Cưỡi Gió, Kéo Lũy | Sương dày, đánh úp và nghi binh |
 | Đông | Vách Da, Quăng Lửa, Kéo Lũy | Lội Bùn, Bẫy Hố, Cưỡi Mai | Nước đóng băng thành đường đi, giữ thành và giữ lửa |
 
 Ví dụ: Quăng Lửa vào Đầm Cổ Thụ trong mùa xuân chỉ còn 80% sức. Cũng đạo đó lên Hẻm Búa Rơi thì có 110%. Đưa đúng quân tới đúng vùng quan trọng hơn đông quân.
@@ -214,23 +214,23 @@ Trong mùa 1, mục tiêu chiến tranh đổi theo đàn thú di cư, mỗi tu�
 
 > 📝 Mới là kế hoạch. Số là **[Đoán]**.
 
-Mùa 1 cả bản đồ Ôn hòa, lính nào cũng hợp. Mùa 2 là Hạ, mỗi vùng có thể Ôn hòa, Nóng hoặc Nóng gắt. Mùa 4 là Đông, mỗi vùng có thể Ôn hòa, Lạnh hoặc Buốt. Ở hai mùa này, khí hậu của vùng thay cho mức cộng trừ của mùa. Lính không hợp thì yếu dần, dễ bệnh, và có thể chết nếu không ai lo.
+Mùa 1 cả bản đồ Ôn hòa, lính nào cũng hợp. Mùa 2 là Hạ, mỗi vùng có thể Ôn hòa, Nóng hoặc Nóng gắt. Mùa 3 là Thu, có Ôn hòa, Ẩm hoặc Ẩm đặc. Mùa 4 là Đông, mỗi vùng có thể Ôn hòa, Lạnh hoặc Buốt. Ở ba mùa này, khí hậu của vùng thay cho mức cộng trừ của mùa. Lính không hợp thì yếu dần, dễ bệnh, và có thể chết nếu không ai lo.
 
 Bảng vùng nào có khí hậu nào nằm trong [Các mùa sau](cac-mua-sau.md).
 
-| Binh chủng | Vùng Nóng | Vùng Nóng gắt | Vùng Lạnh | Vùng Buốt |
-| --- | --- | --- | --- | --- |
-| Vách Da | Hại | Hại nặng | Khỏe, +5% | Khỏe, +5% |
-| Sào Vót | Hại | Hại nặng | Không sao | Hại |
-| Lội Bùn | Không sao | Hại | Hại | Hại nặng |
-| Bẫy Hố | Khỏe, +5% | Khỏe, +5% | Hại | Hại nặng |
-| Cung Búp | Không sao | Hại | Không sao | Hại |
-| Lao Dây | Hại | Hại nặng | Không sao | Hại |
-| Quăng Lửa | Không sao | Hại | Khỏe, +5% | Khỏe, +5% |
-| Cưỡi Gió | Khỏe, +5% | Khỏe, +5% | Không sao | Hại |
-| Cưỡi Mai | Không sao | Hại | Hại | Hại nặng |
-| Kéo Lũy | Không sao | Hại | Khỏe, +5% | Khỏe, +5% |
-| Quân mùa của đúng mùa đó | Khỏe, +5% | Khỏe, +5% | Khỏe, +5% | Khỏe, +5% |
+| Binh chủng | Vùng Nóng | Vùng Nóng gắt | Vùng Ẩm | Vùng Ẩm đặc | Vùng Lạnh | Vùng Buốt |
+| --- | --- | --- | --- | --- | --- | --- |
+| Vách Da | Hại | Hại nặng | Không sao | Hại | Khỏe, +5% | Khỏe, +5% |
+| Sào Vót | Hại | Hại nặng | Khỏe, +5% | Khỏe, +5% | Không sao | Hại |
+| Lội Bùn | Không sao | Hại | Khỏe, +5% | Khỏe, +5% | Hại | Hại nặng |
+| Bẫy Hố | Khỏe, +5% | Khỏe, +5% | Không sao | Hại | Hại | Hại nặng |
+| Cung Búp | Không sao | Hại | Hại | Hại nặng | Không sao | Hại |
+| Lao Dây | Hại | Hại nặng | Khỏe, +5% | Khỏe, +5% | Không sao | Hại |
+| Quăng Lửa | Không sao | Hại | Không sao | Hại | Khỏe, +5% | Khỏe, +5% |
+| Cưỡi Gió | Khỏe, +5% | Khỏe, +5% | Hại | Hại nặng | Không sao | Hại |
+| Cưỡi Mai | Không sao | Hại | Không sao | Hại | Hại | Hại nặng |
+| Kéo Lũy | Không sao | Hại | Hại | Hại nặng | Khỏe, +5% | Khỏe, +5% |
+| Quân mùa của đúng mùa đó | Khỏe, +5% | Khỏe, +5% | Khỏe, +5% | Khỏe, +5% | Khỏe, +5% | Khỏe, +5% |
 
 Nếu người chơi không làm gì, 1.000 lính sẽ ra sao:
 
@@ -246,14 +246,14 @@ Lính ốm vì khí hậu không tự khỏi khi còn ở vùng đó. Cứ 48 gi
 Năm cách xử lý:
 
 - **Chữa bệnh:** đưa lính ốm về Bệnh xá, giá bằng 10% luyện lính mới. Đạo có Kéo Lũy chỉ ốm bằng một nửa.
-- **Đồ che thân:** may Nón Lá cho mùa Hạ hoặc Áo Ấm cho mùa Đông, giảm một mức hại trong 7 ngày, giá bằng 5% luyện lính mới.
+- **Đồ che thân:** may Nón Lá cho mùa Hạ, Áo Tơi cho mùa Thu hoặc Áo Ấm cho mùa Đông, giảm một mức hại trong 7 ngày, giá bằng 5% luyện lính mới.
 - **Đổi loại lính:** cho học lên quân mùa cùng nghề, ví dụ Vách Da thành Vách Cói tốn 30%. Hoặc đổi hẳn nghề, ví dụ Vách Da thành Bẫy Hố tốn 50%.
 - **Cải tổ thành:** lính đóng trong thành đã cải tổ hợp vùng thì không yếu và không bệnh.
 - **Dời đi:** chuyển thành hoặc rút quân về vùng Ôn hòa.
 
-Trong 7 ngày đầu mùa Hạ và mùa Đông, mọi tác hại chỉ bằng một nửa và chưa ai chết, để người chơi kịp chuẩn bị. Đặt sẵn được lệnh tự chữa, tự may áo và tự rút, nên người bận không mất quân oan.
+Trong 7 ngày đầu mùa Hạ, mùa Thu và mùa Đông, mọi tác hại chỉ bằng một nửa và chưa ai chết, để người chơi kịp chuẩn bị. Đặt sẵn được lệnh tự chữa, tự may áo và tự rút, nên người bận không mất quân oan.
 
-Theo mô phỏng 16 vùng ngoài đất nhà, nếu chỉ dùng quân gốc thì tỉ lệ thắng mùa Hạ từ 38% (Vách Da) tới 62% (Cưỡi Gió), mùa Đông từ 33% (Lội Bùn) tới 66% (Quăng Lửa). Khi có quân mùa, khoảng này còn 39% đến 61% ở mùa Hạ và 42% đến 61% ở mùa Đông.
+Theo mô phỏng 16 vùng ngoài đất nhà, nếu chỉ dùng quân gốc thì tỉ lệ thắng mùa Hạ từ 38% (Vách Da) tới 62% (Cưỡi Gió), mùa Đông từ 33% (Lội Bùn) tới 66% (Quăng Lửa). Khi có quân mùa, khoảng này còn 39% đến 61% ở mùa Hạ và 42% đến 61% ở mùa Đông. Mùa Thu từ 37% (Cung Búp) tới 65% (Sào Vót), có quân mùa thì còn 39% đến 59%.
 
 ### Thiên tai và bệnh trên chiến trường
 
@@ -267,7 +267,7 @@ Theo mô phỏng 16 vùng ngoài đất nhà, nếu chỉ dùng quân gốc thì
 
 ## Tiến hóa binh chủng qua các mùa và thời đại
 
-> 📝 Mới là kế hoạch. Quân mùa Thu ❓ chưa quyết.
+> 📝 Mới là kế hoạch.
 
 Mỗi thời đại kéo dài bốn mùa, đủ xuân, hạ, thu, đông. Trong cùng thời đại, lính giữ nguyên và mỗi mùa có thêm quân mới. Sang thời đại mới, lính cũ học thành loại mới, nghề cũ càng gần nghề mới thì học càng nhanh.
 
