@@ -38,14 +38,12 @@ describe("quân vùng", () => {
   });
 
   it("Gọi Triều giữ quân tới khi còn 45%, nhưng một nhúm nhỏ thì không đủ tiếng tù và", () => {
-    const last = (goi: number) => {
-      const { history } = fight(army({ "cung_bup:1": 2_500 }), army({ "vach_da:1": 1_000 - goi, ...(goi && { "goi_trieu:1": goi }) }), undefined);
-      return history.at(-1)![1] / 1_000;
-    };
-    expect(last(0)).toBeLessThanOrEqual(0.5);
-    const { history } = fight(army({ "cung_bup:1": 1_300 }), army({ "vach_da:1": 500, "goi_trieu:1": 500 }), "ron");
-    for (const [, left] of history.slice(0, -1)) expect(left).toBeGreaterThan(450);
-    expect(history.slice(0, -1).some(([, left]) => left <= 500) || history.at(-1)![1] <= 450).toBe(true);
+    // Số quân thấp nhất mà đạo này còn đánh tiếp sang nhịp sau, thử với nhiều cỡ địch khác nhau.
+    const lowest = (goi: number) => Math.min(...Array.from({ length: 60 }, (_, i) =>
+      fight(army({ "cung_bup:1": 700 + i * 20 }), army({ "vach_da:1": 1_000 - goi, "goi_trieu:1": goi }), undefined).history.slice(0, -1).map(([, left]) => left)).flat());
+    expect(lowest(50)).toBeGreaterThan(500);
+    expect(lowest(300)).toBeLessThanOrEqual(500);
+    expect(lowest(300)).toBeGreaterThan(450);
   });
 
   it("mỗi đạo chỉ mang một loại quân vùng, và thuyền không đi chung với quân bộ", () => {
@@ -75,7 +73,7 @@ describe("quân vùng", () => {
     settle(camp, T0 + 24 * HOUR, true);
     expect(camp.lore.specials.moc_khe).toBeCloseTo(20, 5);
     camp.lore.specials.suong_lam = 30;
-    expect(specialsHeld(camp, "leo_tan")).toBe(49 + Math.round(camp.lore.specials.moc_khe! % 1));
+    expect(specialsHeld(camp, "leo_tan")).toBe(50);
     expect(takeSpecials(camp, "leo_tan", 35)).toEqual({ suong_lam: 30, moc_khe: 5 });
     for (const r of REGIONALS) expect(specialsFor(r, REGIONAL[r].land).length, r).toBeGreaterThan(0);
     expect(learnPrice(2, 100).seconds).toBeCloseTo(trainPrice(2, 100).seconds * 0.3);
@@ -132,7 +130,8 @@ describe("tướng trong trận", () => {
       expect(mine - theirs, g).toBeGreaterThan(plain.history[0]![0] - plain.history[0]![1]);
       expect(helped.orders).toEqual([{ side: 0, general: g, beat: 1 }]);
       const late = fight(army(riders, lead(g, 5, 3)), army(riders), "dong_co");
-      expect(late.history.slice(0, 2)).toEqual(plain.history.slice(0, 2));
+      // Chưa ra lệnh thì chỉ có các kỹ năng luôn bật, như khi lệnh để tới nhịp cuối.
+      expect(late.history.slice(0, 2), g).toEqual(fight(army(riders, lead(g, 5, 99)), army(riders), "dong_co").history.slice(0, 2));
     }
   });
 

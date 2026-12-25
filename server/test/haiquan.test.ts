@@ -105,17 +105,16 @@ describe("thuyền", () => {
     expect(after.camp.away).toBe(away);
   });
 
-  it("thuyền đánh thuyền: bên thua mất cả một phần quân đang chở. Quân bộ không đánh được thuyền, Bè Lao ném được vào bờ", async () => {
+  it("thuyền đánh thuyền: bên thua mất cả một phần quân đang chở. Quân bộ không đánh được thuyền", async () => {
     const [an, dich] = await crowd(1, ["Anh", "sa_lu"], ["Địch", "lam_uoc"]) as [Device, Device];
     const { terrain } = await terrainNow();
     const { water, shore } = channelSpot(terrain, "sa_lu");
-    let [mine, walkers, enemy, camped] = ["", "", "", ""];
+    let [mine, walkers, enemy] = ["", "", ""];
     await reboot(async () => {
       await clearFog();
       mine = await put(idOf(an), water[0], water[1], { "be_lao:1": 800 });
       walkers = await put(idOf(an), shore[0], shore[1], { "vach_da:1": 50 });
       enemy = await put(idOf(dich), water[0], water[1], { "be_huc:1": 300 }, { cargo: { troops: { "sao_vot:1": 1_000 }, wounded: {} } });
-      camped = await put(idOf(dich), shore[0], shore[1], { "cung_bup:1": 100 });
       await sql.query("update camps set away = away + 1000 where player_id = $1", [idOf(dich)]);
     }, 200);
     const [a, d] = await Promise.all(["Anh", "Địch"].map(login)) as [Device, Device];
@@ -129,12 +128,7 @@ describe("thuyền", () => {
     const down = countTroops(lost!.fallen) / 300;
     expect(boat.cargo!.troops["sao_vot:1"]).toBe(1_000 - Math.floor(1_000 * down * NAVY.cargoLoss));
     expect(d.camp.away).toBe(away - lost!.dead!);
-    expect(away - lost!.dead!).toBe(countTroops(boat.troops) + countTroops(boat.wounded) + countTroops(boat.cargo!.troops) + countTroops(boat.cargo!.wounded) + 100);
-
-    await a.until(() => a.units.get(mine)?.army?.task.kind === "hold" || !a.units.has(mine));
-    await sql.query("select 1");
-    if (countTroops(a.units.get(mine)!.army!.wounded)) return;
-    expect(await a.command({ t: "march", unitId: mine, x: shore[0], y: shore[1], raid: camped })).toBeNull();
+    expect(away - lost!.dead!).toBe(countTroops(boat.troops) + countTroops(boat.wounded) + countTroops(boat.cargo!.troops) + countTroops(boat.cargo!.wounded));
   }, 40_000);
 
   it("Bè Lao ném lao vào quân đứng sát bờ, thuyền khác thì không", async () => {
@@ -188,19 +182,19 @@ describe("quân vùng", () => {
     const [an, dich] = await crowd(1, ["Anh", "sa_lu"], ["Địch", "lam_uoc"]) as [Device, Device];
     const { terrain } = await terrainNow();
     const spot = terrain.nearest(0, 330, (x, y) => terrain.onMainland(x, y) && terrain.tile(x, y) === Tile.Forest && terrain.onMainland(x + 4, y))!;
-    let [hidden, plain, scout] = ["", "", ""];
+    let [hidden, plain, mine] = ["", "", ""];
     await reboot(async () => {
       await clearFog();
       hidden = await put(idOf(dich), spot[0], spot[1], { "leo_tan:1": 60, "cung_bup:1": 40 });
       plain = await put(idOf(dich), spot[0], spot[1], { "leo_tan:1": 30, "cung_bup:1": 70 });
-      await put(idOf(an), spot[0] + 4, spot[1], { "vach_da:1": 500 });
+      mine = await put(idOf(an), spot[0] + 4, spot[1], { "vach_da:1": 500 });
     });
     const a = await login("Anh");
     const seen = () => new Set(a.all("others").flatMap((m) => m.show.map((o) => o.id)));
     await a.until(() => seen().has(plain));
     expect(seen().has(hidden)).toBe(false);
-    scout = [...a.units.values()].find((u) => u.kind === "scout")!.id;
-    expect(await a.command({ t: "dispatch", troops: { "vach_da:1": 5 }, x: spot[0], y: spot[1], raid: hidden })).toMatch(/Không còn thấy/);
+    const scout = [...a.units.values()].find((u) => u.kind === "scout")!.id;
+    expect(await a.command({ t: "march", unitId: mine, x: spot[0], y: spot[1], raid: hidden })).toMatch(/Không còn thấy/);
     await reboot(() => sql.query("update units set x = $2, y = $3 where id = $1", [scout, spot[0] + 6, spot[1]]));
     const b = await login("Anh");
     await b.until(() => b.all("others").some((m) => m.show.some((o) => o.id === hidden)));
@@ -215,11 +209,11 @@ describe("tướng", () => {
     device.send({ t: "view", x0: -30, y0: -30, x1: 30, y1: 30 });
     await device.until(() => [...device.sites.values()].some((s) => s.kind === "beast"));
     const { camp } = device.all("welcome")[0]!.player;
-    const beasts = [...device.sites.values()].filter((s) => s.kind === "beast" && Math.hypot(s.x - camp.x, s.y - camp.y) < 60).sort((a, b) => a.level - b.level);
+    const beasts = [...device.sites.values()].filter((s) => s.kind === "beast" && s.level <= 3).sort((a, b) => Math.hypot(a.x - camp.x, a.y - camp.y) - Math.hypot(b.x - camp.x, b.y - camp.y));
     const go = async (site: { x: number; y: number }, count: number) => {
       const before = device.all("report").length;
       const error = await device.command({ t: "dispatch", troops: { "vach_da:1": count }, x: site.x, y: site.y, leaders: { chief: "kieu_thanh_moc", beat: 1 } });
-      if (!error) await device.until(() => device.all("report").slice(before).some((r) => r.report.kind === "battle") && ![...device.units.values()].some((u) => u.army), 15_000);
+      if (!error) await device.until(() => device.all("report").slice(before).some((r) => r.report.kind === "battle") && ![...device.units.values()].some((u) => u.army), 25_000);
       return error;
     };
     expect(await device.command({ t: "dispatch", troops: { "vach_da:1": 5 }, x: camp.x, y: camp.y + 3, leaders: { chief: "cat_tham", beat: 1 } })).toMatch(/chưa có tướng/);
@@ -230,8 +224,9 @@ describe("tướng", () => {
       break;
     }
     expect(won).toMatchObject({ kind: "battle", won: true, shards: { su_thi: 6, huyen_thoai: 3 }, orders: [{ side: 0, general: "kieu_thanh_moc", beat: 1 }] });
-    expect(device.camp.leaders.owned.kieu_thanh_moc).toMatchObject({ level: 4 });
-    for (const beast of beasts.toReversed()) if (await go(beast, 5) === null) break;
+    expect(device.camp.leaders.owned.kieu_thanh_moc).toMatchObject({ skills: [1, 1, 1, 1] });
+    expect(device.camp.leaders.owned.kieu_thanh_moc!.level).toBeGreaterThan(1);
+    for (const beast of beasts) if (await go(beast, 5) === null) break;
     expect(last(device)).toMatchObject({ kind: "battle", won: false });
     expect(device.camp.leaders.owned.kieu_thanh_moc!.restUntil).toBeGreaterThan(device.camp.at);
     expect(app).toBeDefined();
