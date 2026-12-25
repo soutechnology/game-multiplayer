@@ -63,7 +63,7 @@ class ThuGio:
 
 class CuaDat:
     """Cua đất: mai tím xoáy đầy gai, một càng nghiền khổng lồ, mắt cháy dưới gờ mai."""
-    ma, khung, tam, o = 'cua_dat', 3.60, .55, 212
+    ma, khung, tam, o = 'cua_dat', 3.60, .55, 198
     MAU = ('#3d1f5c', '#6a3a8c', '#cfa877', '#170a20', '#ff5a18')
     def __init__(s, goc, gai_lung=True):
         V1, V2, X, D, ch_ = s.MAU; T = s.than = K(goc, (0, .05, .66))
