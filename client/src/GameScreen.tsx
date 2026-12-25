@@ -109,9 +109,12 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
   const closePanel = useCallback(() => setPanel(null), []);
 
   const place = (building: Building) => { setPanel(null); setTarget(null); setView("camp"); setPlacing(building); };
-  const showSiege = (s: SiegeView) => { showOnMap(s.x, s.y + 9); setTarget({ x: s.x, y: s.y, siteId: null, siegeId: s.id }); };
   const showOnMap = (x: number, y: number) => { setPanel(null); setView("map"); map.current?.focus(x, y); };
+  /** Lệch xuống dưới để thẻ cuộc vây không che mất trận đánh. */
+  const lookAtSiege = ({ id, x, y }: SiegeView) => { showOnMap(x, y + 9); setTarget({ x, y, siteId: null, siegeId: id }); };
   const lookAt = (x: number, y: number) => {
+    const siege = sieges.find((s) => s.x === x && s.y === y);
+    if (siege) return lookAtSiege(siege);
     showOnMap(x, y);
     const flag = [...flags.values()].find((f) => f.x === x && f.y === y);
     setTarget({ x, y, siteId: null, ...(flag && { flagId: flag.id }) });
@@ -215,9 +218,9 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
           {(camp.gems > 0 || camp.war.gemGot > 0) && <li title="Ngọc Triều, lấy ở mỏ lớn vùng giữa"><Icon name="diem_trieu" size={26} /><b>{num(camp.gems)}</b><small>ngọc</small></li>}
           {shield > now && <li title="Chưa ai đánh được trại bạn. Tự đi đánh người khác thì mất."><Icon name="phong_thu" size={26} /><b>{duration((shield - now) / 1000)}</b><small>bảo vệ</small></li>}
         </ul>
-        {besieged && <SiegeBanner siege={besieged} now={now} onShow={() => showSiege(besieged)} />}
+        {besieged && <SiegeBanner siege={besieged} now={now} onShow={() => lookAtSiege(besieged)} />}
         {ally && ally.rank !== "thanh_vien" && sieges.filter((s) => s.mine === "by" && s.plea).map((s) => (
-          <div key={s.id} className="alarm" role="status"><span>{s.owner.name} xin đầu hàng, đang chờ bạn trả lời.</span><button onClick={() => showSiege(s)}>Trả lời</button></div>
+          <div key={s.id} className="alarm" role="status"><span>{s.owner.name} xin đầu hàng, đang chờ bạn trả lời.</span><button onClick={() => lookAtSiege(s)}>Trả lời</button></div>
         ))}
         <AlarmBanner alarms={alarms} now={now} onShow={lookAt} onHide={(id) => setHidden([...hidden, id])} />
         {hoursLeft <= PEOPLE.warnHours[0] && (
@@ -365,7 +368,7 @@ function TargetCard({ target, site, flag, client, camp, units, ally, player, now
     if (!siege) return null;
     return (
       <div className="target war">
-        <header><h2>{siege.mine === "by" ? `Trại của ${siege.owner.name}` : siege.stage === "occupied" ? "Trại của bạn đang bị chiếm" : "Trại của bạn đang bị vây"}</h2><button className="close" onClick={onClose} aria-label="Đóng">✕</button></header>
+        <header><h2>{siege.owner.id !== player.id ? `Trại của ${siege.owner.name}` : siege.stage === "occupied" ? "Trại của bạn đang bị chiếm" : "Trại của bạn đang bị vây"}</h2><button className="close" onClick={onClose} aria-label="Đóng">✕</button></header>
         {battle}
         {siege.owner.id === player.id && <LeaveButton siege={siege} now={now} pace={pace} run={run} />}
       </div>

@@ -1,12 +1,12 @@
 import { randomUUID } from "node:crypto";
 import type { FastifyInstance } from "fastify";
 import pg from "pg";
-import { Sites } from "../src/sites.ts";
 import { afterAll, beforeAll, beforeEach, expect } from "vitest";
 import WebSocket from "ws";
 import { FOG_CELL, isPassable, isWarLand, type CampState, type Command, type OwnUnit, type ServerMessage, type Site } from "@game/shared";
 import { createApp } from "../src/app.ts";
 import { migrate } from "../src/migrate.ts";
+import { Sites } from "../src/sites.ts";
 import { Terrain } from "../src/terrain.ts";
 
 export const databaseUrl = process.env.TEST_DATABASE_URL ?? "postgres://game:game@localhost:5432/game_test";
@@ -135,13 +135,12 @@ export async function terrainNow(): Promise<{ terrain: Terrain; seed: number; ra
   return { terrain, seed: rows[0].seed, radius: rows[0].outer_radius };
 }
 
-/** Một bãi trống rộng ở vùng giữa, đủ chỗ cho cờ, trại và vài đạo quân. */
+/** Một bãi trống rộng ở vùng giữa, đủ chỗ cho cờ, trại và vài đạo quân, không sát mỏ lớn nào. */
 export async function openGround(): Promise<{ x: number; y: number }> {
   const { terrain, seed, radius } = await terrainNow();
   const sites = new Sites(terrain, seed, radius, 1);
   for (let x = 380; x > 0; x -= 7) {
-    // Bãi tài nguyên sát bên thì không dựng cờ được.
-    let free = isWarLand(x, 20) && [...sites.near(x, 20, 3)].length === 0;
+    let free = isWarLand(x, 20) && sites.near(x, 20, 5).length === 0;
     for (let dy = -7; dy <= 7 && free; dy++) for (let dx = -7; dx <= 9 && free; dx++) free = terrain.onMainland(x + dx, 20 + dy);
     if (free) return { x, y: 20 };
   }
