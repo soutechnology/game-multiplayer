@@ -109,11 +109,14 @@ describe("người chơi giúp vùng", () => {
   });
 });
 
+/** Một ô ngay cạnh trại, cùng vùng với trại. Trại dựng ngẫu nhiên nên có khi sát ranh giới, lệch cố định một phía là sang vùng khác. */
+const beside = (x: number, y: number) => [[6, 6], [-6, 6], [6, -6], [-6, -6]].map(([dx, dy]) => [x + dx!, y + dy!] as const).find(([bx, by]) => regionAt(bx, by) === regionAt(x, y))!;
+
 /** Đặt một Đoàn Chạy Đói đang chờ ngay cạnh trại. */
 async function band(name: string, over: object = {}): Promise<string> {
   const { rows: [{ camp_x: x, camp_y: y }] } = await sql.query("select camp_x, camp_y from players p join accounts a on a.id = p.id where name = $1", [name]);
   const id = randomUUID();
-  const at = [Number(x) + 6, Number(y) + 6];
+  const at = beside(Number(x), Number(y));
   const body = { kind: "band", from: "cat_lun", to: "gio_kho", sick: false, march: { path: [at, at], speed: 1, departAt: Date.now() - 2_000, arriveAt: Date.now() - 1_000 }, until: Date.now() + 86_400_000, site: null, ...over };
   await sql.query("insert into wanderers (id, body) values ($1, $2)", [id, JSON.stringify(body)]);
   return id;
