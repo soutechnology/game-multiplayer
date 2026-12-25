@@ -4,7 +4,7 @@ import { issueAdmin } from "../src/adminAuth.ts";
 import { connect } from "../src/db.ts";
 import { base32, codeAt, matchStep, stepAt } from "../src/totp.ts";
 import { DEFAULT_TUNING, fight, tuning, type ServerMessage } from "@game/shared";
-import { app, databaseUrl, Device, reboot, register, sql } from "./device.ts";
+import { app, crowd, databaseUrl, Device, reboot, register, sql } from "./device.ts";
 
 const secretOf = async (name: string): Promise<Buffer> => (await sql.query("select totp_secret from admins where name = $1", [name])).rows[0].totp_secret;
 
@@ -227,6 +227,32 @@ describe("cấu hình máy chủ", () => {
     expect((await call("GET", "/settings", admin)).json()).toMatchObject({ live: { ngay_quan_vung: { version: 1, value: { ngay: 8 } } } });
   });
 
+  it("đổi luật viện trợ thì có tác dụng ngay và cả liên minh thấy", async () => {
+    const [an, binh] = await crowd(1, ["Anh", "sa_lu"], ["Bình", "sa_lu"]) as [Device, Device];
+    const admin = await signIn();
+    const state = (d: Device) => d.all("alliance").at(-1)!.state!;
+    expect(await an.command({ t: "allyCreate", name: "Người Giữ Lửa", tag: "LUA", color: 0 })).toBeNull();
+    await an.command({ t: "allyOpen", open: true });
+    expect(await binh.command({ t: "allyJoin", ally: state(an).id })).toBeNull();
+    let base = 0;
+    const rules = async (trips: number, fee: number, level: number) =>
+      expect((await call("POST", "/settings", admin, change({ key: "vien_tro", base: base++, value: { trips, fee, level } }))).statusCode).toBe(200);
+    const aid = (go: number) => an.command({ t: "allyAid", player: binh.all("welcome")[0]!.player.id, bag: { go } });
+
+    expect(state(an).aidRules).toEqual({ trips: 1, fee: 0.05, level: 10 });
+    await rules(2, 0.2, 11);
+    await an.until(() => state(an).aidRules.level === 11);
+    expect(await aid(100)).toMatch(/cấp 11 mới gửi/);
+    await rules(2, 0.2, 5);
+    expect(await aid(10_000)).toBeNull();
+    await binh.until(() => state(binh).incoming.length === 1);
+    expect(state(binh).incoming[0]!.bag).toEqual({ go: 8_000 });
+    // Trần đã gấp đôi, nên lần thứ hai cùng cỡ vẫn lọt.
+    expect(await aid(10_000)).toBeNull();
+    await rules(0, 0.2, 5);
+    expect(await aid(100)).toMatch(/đang tắt viện trợ/);
+  });
+
   it("hai người cùng đổi thì chỉ một người được, và mỗi mục đếm bản riêng", async () => {
     const admin = await signIn();
     const answers = await Promise.all([7, 9].map((maxDays) => call("POST", "/settings", admin, change({ value: { share: 0.5, minDays: 3, maxDays } }))));
@@ -239,7 +265,7 @@ describe("cấu hình máy chủ", () => {
     const admin = await signIn();
     for (const bad of [
       { value: { share: 1.5, minDays: 3, maxDays: null } }, { value: { share: 0.5, minDays: 8, maxDays: 7 } }, { value: { share: 0.5, minDays: -1, maxDays: null } },
-      { key: "ngay_mo_vung", value: { bien_vien: 30, day_can: 29, ron_nuoc: 50 } }, { key: "ngay_mo_vung", value: { bien_vien: 0, day_can: 1, ron_nuoc: 1 } }, { key: "khac" }, { value: undefined },
+      { key: "ngay_mo_vung", value: { bien_vien: 30, day_can: 29, ron_nuoc: 50 } }, { key: "ngay_mo_vung", value: { bien_vien: 0, day_can: 1, ron_nuoc: 1 } }, { key: "khac" }, { key: "vien_tro", value: { trips: -1, fee: 0.05, level: 10 } }, { key: "vien_tro", value: { trips: 1, fee: 1, level: 10 } }, { key: "vien_tro", value: { trips: 1, fee: 0.05, level: 26 } }, { value: undefined },
     ]) expect((await call("POST", "/settings", admin, change(bad))).statusCode, JSON.stringify(bad)).toBe(400);
     expect((await call("POST", "/settings", undefined, change())).statusCode).toBe(401);
     expect((await call("GET", "/settings", admin)).json().changes).toEqual([]);

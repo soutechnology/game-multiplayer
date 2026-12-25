@@ -15,8 +15,7 @@ Ký hiệu: ✅ đã có trong game · 🟡 có một phần · 📝 mới là k
 ## ✅ Kho chung và viện trợ
 
 - Mỗi người góp vào kho chung tối đa 3 chuyến tài nguyên một ngày. Kho dùng để nghiên cứu và cắm cờ.
-- Mỗi người nhận viện trợ tối đa 1 chuyến một ngày, phí 5%. Hàng tới sau một lúc tùy quãng đường, nhanh gấp đôi quân thường.
-- Bản thiết kế cày cuốc ghi trần 2 chuyến và phí 20%. Xem [Quyết định](quyet-dinh.md#còn-chờ-chốt).
+- Mỗi người nhận viện trợ tối đa 1 chuyến một ngày, hao 5%. Lều Thủ Lĩnh từ cấp 10 mới gửi được, để chặn nick phụ. Quản trị viên đổi được cả ba số trong [trang quản trị](quan-tri.md), mục Máy chủ. Hàng tới sau một lúc tùy quãng đường, nhanh gấp đôi quân thường.
 
 ## ✅ Cột cờ và lãnh thổ
 

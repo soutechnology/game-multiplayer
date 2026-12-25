@@ -4,7 +4,7 @@ import {
   type AllyNews, type AllyState, type CampState, type FlagView, type OtherEntity, type PlayerInfo,
 } from "@game/shared";
 import type { GameClient } from "../net.ts";
-import { AllyTag, BagForm, Confirm, FLAG_STATE, flagPrice, newsText } from "./AlliancePanel.tsx";
+import { AidForm, AllyTag, Confirm, FLAG_STATE, flagPrice, newsText } from "./AlliancePanel.tsx";
 import { CloseButton, duration, num, type Run } from "./common.tsx";
 
 /** Báo động còn hiệu lực: quân địch chưa tới, hoặc cờ còn đang cháy. */
@@ -87,9 +87,7 @@ export function canPlant(x: number, y: number, own: readonly FlagView[], ally: A
 export function OtherInfo({ other, ally, camp, player, run }: { other: OtherEntity; ally: AllyState | null; camp: CampState; player: PlayerInfo; run: Run }) {
   const [giving, setGiving] = useState(false);
   const member = other.kind === "camp" ? ally?.members.find((m) => `camp:${m.id}` === other.id) : undefined;
-  if (member && giving) {
-    return <BagForm camp={camp} limit={Infinity} title={`Gửi cho ${member.name}`} hint="Mỗi người chỉ nhận được một chuyến mỗi ngày." action="Gửi đi" onSend={(bag) => run({ t: "allyAid", player: member.id, bag })} onBack={() => setGiving(false)} />;
-  }
+  if (ally && member && giving) return <AidForm ally={ally} camp={camp} to={member} run={run} onBack={() => setGiving(false)} />;
   return (
     <>
       <p>Phe {FACTION_NAME[other.faction]}{other.camp && `, Lều Thủ Lĩnh cấp ${other.camp.level}`}{member && `, ${RANK_NAME[member.rank].toLowerCase()} của liên minh bạn`}.</p>

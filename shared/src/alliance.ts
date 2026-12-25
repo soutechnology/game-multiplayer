@@ -1,13 +1,13 @@
 import { SITES, type Bag } from "./balance.ts";
 import type { Faction } from "./constants.ts";
+import type { Setting } from "./war.ts";
 
 /** Mọi con số của liên minh và chat. Tất cả là ước đoán, chờ chơi thử để chỉnh. */
 export const ALLIANCE = {
   maxMembers: 80,
   create: { level: 3, cost: { luong: 2_000, go: 2_000 } as Partial<Bag> },
-  /** Mỗi người góp vào kho chung tối đa chừng này chuyến một ngày, nhận viện trợ tối đa chừng này chuyến một ngày. */
-  giveTrips: 3, aidTrips: 1,
-  aidFee: 0.05, aidSpeed: 2,
+  /** Mỗi người góp vào kho chung tối đa chừng này chuyến một ngày. Giới hạn viện trợ nằm ở cấu hình vien_tro trong war.ts. */
+  giveTrips: 3, aidSpeed: 2,
   keepLog: 50,
 } as const;
 
@@ -99,6 +99,7 @@ export interface AllyState extends AllyBrief {
   /** Số điểm còn được góp và còn được nhận trong hôm nay. */
   giveLeft: number;
   aidLeft: number;
+  aidRules: Setting<"vien_tro">;
   /** Viện trợ đang trên đường tới mình. */
   incoming: { id: string; from: string; bag: Partial<Bag>; arriveAt: number }[];
   flagCount: number;

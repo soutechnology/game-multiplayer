@@ -65,7 +65,6 @@ Khi làm tiếp thì sửa game theo thiết kế, trừ dòng ghi khác.
 | Chỗ khác | Thiết kế | Game đang chạy |
 | --- | --- | --- |
 | Mở vùng giữa | Ngày 15, 29, 50 | Vào được ngay từ đầu để chơi thử, đổi được bằng cấu hình `ngay_mo_vung` |
-| Trần nhận viện trợ | 2 chuyến mỗi ngày, phí 20%, nhà cấp 10 và đủ 14 ngày mới gửi được | 1 chuyến mỗi ngày, phí 5%, không có điều kiện gửi. **Cần chọn một bộ số** |
 | Quân vùng | Học từ ngày 8 | Học được ngay để chơi thử, đổi được trong trang quản trị, mục Máy chủ |
 | Mảnh tướng | Từ nhiệm vụ ngày, tuần, trùm, truyện | Trận thắng thú đầu tiên mỗi ngày cho 6 mảnh sử thi và 3 mảnh huyền thoại, tạm thay các nguồn chưa có |
 | Mặt biển | Rộng rồi rút dần theo lịch | Biển Sâu và 5 con lạch cố định từ đầu |

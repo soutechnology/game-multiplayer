@@ -140,13 +140,7 @@ function Members({ ally, player, camp, run, onShow }: PageProps) {
   const officer = ally.rank !== "thanh_vien";
   const order = { chu: 0, pho: 1, thanh_vien: 2 };
   if (aiding) {
-    return (
-      <BagForm
-        camp={camp} limit={Infinity} title={`Gửi tài nguyên cho ${aiding.name}`} action="Gửi đi"
-        hint={`Dọc đường hao ${percent(ALLIANCE.aidFee)}. Mỗi người chỉ nhận được một chuyến mỗi ngày.`}
-        onSend={(bag) => run({ t: "allyAid", player: aiding.id, bag })} onBack={() => setAiding(null)}
-      />
-    );
+    return <AidForm ally={ally} camp={camp} to={aiding} run={run} onBack={() => setAiding(null)} />;
   }
   return (
     <div className="block">
@@ -287,6 +281,19 @@ export function Confirm({ text, onYes }: { text: ReactNode; onYes: () => void })
     return () => clearTimeout(timer);
   }, [asked]);
   return <button className={asked ? "sure" : ""} onClick={() => { if (asked) onYes(); setAsked(!asked); }}>{asked ? "Bấm lần nữa để chắc chắn" : text}</button>;
+}
+
+/** Gửi tài nguyên cho đồng minh, hoặc nói rõ vì sao chưa gửi được. */
+export function AidForm({ ally: { aidRules: { trips, fee, level } }, camp, to, run, onBack }: { ally: AllyState; camp: CampState; to: AllyMember; run: Run; onBack: () => void }) {
+  const blocked = trips === 0 ? "Máy chủ này đang tắt viện trợ." : mainLevel(camp) < level ? `Lều Thủ Lĩnh cấp ${level} mới gửi viện trợ được. Lều của bạn đang ở cấp ${mainLevel(camp)}.` : null;
+  if (blocked) return <div className="block"><p className="warn">{blocked}</p><button onClick={onBack}>Quay lại</button></div>;
+  return (
+    <BagForm
+      camp={camp} limit={Infinity} title={`Gửi tài nguyên cho ${to.name}`} action="Gửi đi"
+      hint={`Dọc đường hao ${(fee * 100).toLocaleString("vi-VN", { maximumFractionDigits: 1 })}%. Mỗi người nhận được tối đa ${trips.toLocaleString("vi-VN")} chuyến mỗi ngày.`}
+      onSend={(bag) => run({ t: "allyAid", player: to.id, bag })} onBack={onBack}
+    />
+  );
 }
 
 export function BagForm({ camp, limit, title, hint, action, onSend, onBack }: {

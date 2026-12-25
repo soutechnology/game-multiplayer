@@ -349,11 +349,14 @@ export class Alliances {
     const ally = this.mine(player);
     const target = this.world.players.get(targetId);
     if (!target || targetId === player.id || !ally.members.has(targetId)) throw new CommandError("Chỉ gửi được cho người trong liên minh.");
+    const { trips, fee, level } = this.world.settings.get("vien_tro");
+    if (trips === 0) throw new CommandError("Máy chủ này đang tắt viện trợ.");
+    if (mainLevel(player.state) < level) throw new CommandError(`Lều Thủ Lĩnh cấp ${level} mới gửi viện trợ được.`);
     const now = Date.now();
-    const arriving = Object.fromEntries(Object.entries(bag).map(([r, n]) => [r, Math.floor(n * (1 - ALLIANCE.aidFee))])) as Partial<Bag>;
+    const arriving = Object.fromEntries(Object.entries(bag).map(([r, n]) => [r, Math.floor(n * (1 - fee))])) as Partial<Bag>;
     const points = bagPoints(arriving);
     const today = gameDay(now);
-    const room = tripOf(target.state) * ALLIANCE.aidTrips - this.receivedToday(targetId, today);
+    const room = tripOf(target.state) * trips - this.receivedToday(targetId, today);
     if (points > room) throw new CommandError(`Hôm nay ${target.name} chỉ nhận thêm được ${Math.max(0, Math.floor(room))} điểm tài nguyên.`);
     const distance = Math.hypot(target.camp.x - player.camp.x, target.camp.y - player.camp.y);
     const aid: Aid = { id: randomUUID(), from: player.id, to: targetId, bag: arriving, points, day: today, arriveAt: now + Math.ceil((distance / (ALLIANCE.aidSpeed * marchPace(this.world.pace))) * 1_000), delivered: false };
@@ -611,6 +614,8 @@ export class Alliances {
     for (const id of ally.members.keys()) if (online.has(id)) this.tellPlayer(id, online);
   }
 
+  tellAll(): void { for (const ally of this.all.values()) this.tell(ally); }
+
   private tellPlayer(playerId: string, online = new Set([...this.world.sessions.values()].map((s) => s.player.id))): void {
     const ally = this.of(playerId);
     if (!ally) return this.world.sendTo(playerId, { t: "alliance", state: null });
@@ -620,6 +625,7 @@ export class Alliances {
     const me = ally.members.get(playerId)!;
     const live = this.live.get(ally.id) ?? [];
     const trip = tripOf(players.get(playerId)!.state);
+    const aidRules = this.world.settings.get("vien_tro");
     this.world.sendTo(playerId, {
       t: "alliance",
       state: {
@@ -630,7 +636,8 @@ export class Alliances {
         }),
         requests: me.rank === "thanh_vien" ? [] : [...ally.requests].map((id) => ({ id, name: players.get(id)!.name, level: mainLevel(players.get(id)!.state) })),
         giveLeft: trip * ALLIANCE.giveTrips - (me.day === today ? me.givenToday : 0),
-        aidLeft: trip * ALLIANCE.aidTrips - this.receivedToday(playerId, today),
+        aidLeft: Math.max(0, trip * aidRules.trips - this.receivedToday(playerId, today)),
+        aidRules,
         incoming: this.aid.filter((a) => a.to === playerId && !a.delivered).map((a) => ({ id: a.id, from: players.get(a.from)?.name ?? "", bag: a.bag, arriveAt: a.arriveAt })),
         flagCount: this.flagsOf(ally.id).length,
         ruins: this.ruins.filter((r) => r.ally === ally.id && r.until > now).map(({ x, y, until }) => ({ x, y, until })),

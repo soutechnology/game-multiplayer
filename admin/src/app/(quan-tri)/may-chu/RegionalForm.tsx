@@ -3,13 +3,13 @@
 import { useState } from "react";
 import { MAX_SETTING_DAYS, type Setting } from "@game/shared";
 import { SaveBar } from "./SaveBar.tsx";
-import { opensIn } from "./words.ts";
+import { opensIn, typed } from "./words.ts";
 
 const PLAN_DAY = 8;
 
 export function RegionalForm({ age, version, value }: { age: number; version: number; value: Setting<"ngay_quan_vung"> }) {
   const [text, setText] = useState(String(value.ngay));
-  const day = text.trim() === "" ? NaN : Number(text);
+  const day = typed(text);
   const closing = age >= value.ngay - 1 && age < day - 1;
 
   return (
