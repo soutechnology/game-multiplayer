@@ -55,7 +55,7 @@ Chỗ nhuộm màu phe tô bằng màu `'phe'`: máy xuất riêng `<tên>_mau.p
     python dong_goi.py /tmp/q ../../assets/quan_khoi sao_vot   # gói vào game
     MAU=12 python xuat_dem.py /tmp/c nui_da nha_chinh:2         # cảnh vật, nhà
     python goi_dem.py ban_do /tmp/c ../../assets /tmp/nha       # gói cảnh bản đồ
-    python bieu_tuong.py /tmp/i luong go                        # biểu tượng
+    python ../vat_pham/bieu_tuong.py /tmp/i luong go           # biểu tượng, vật phẩm (THO=1 ra nháp), rồi: python ../vat_pham/goi.py /tmp/i
     python xem_thu.py /tmp/xem.png 360 '/tmp/q/*'
 
 ## Chia việc và cách giao
@@ -64,7 +64,7 @@ Chỗ nhuộm màu phe tô bằng màu `'phe'`: máy xuất riêng `<tên>_mau.p
 | Tướng | `tuong_dem.py`, tệp tướng mới, `assets/tuong` |
 | Lính, thuyền | `nguoi_dam.py`, `binh_chung.py` (lớp quân), `quan_vung.py`, `thuyen.py`, `assets/quan_khoi`, `assets/hinh` |
 | Quái vật | hàm `thu_gio`, `cua_dat` và lớp `ThuGio CuaDat OcBun QuanReu` |
-| Vật phẩm, biểu tượng | `bieu_tuong.py`, `do_vat.py` (chỉ thêm), `assets/bieu_tuong` |
+| Vật phẩm, biểu tượng | `art/vat_pham`, `assets/bieu_tuong` (`art/khoi/bieu_tuong.py` là bộ cũ, chỉ còn ảnh bìa dùng) |
 | Bản đồ đêm | `canh_ban_do.py`, `canh_vat.py` (cảnh bản đồ), `ground.ts`, `decor.ts`, `MapView.ts`, `assets/canh/ban_do*` |
 | Trại, giao diện, trận đánh, ghép chung | phần còn lại |
 
