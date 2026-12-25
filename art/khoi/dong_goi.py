@@ -1,5 +1,5 @@
 """Ghép khung hình thành spritesheet PixiJS 8: python dong_goi.py <thư mục khung> <thư mục ra> <mã> …
-Mỗi binh chủng ra <mã>@2x.png/.json (hình) và <mã>_mau@2x.png/.json (lớp nhuộm phe, trắng xám), cùng tên khung thêm hậu tố _mau."""
+Mỗi binh chủng ra <mã>@2x.webp/.json (hình) và <mã>_mau@2x.webp/.json (lớp nhuộm phe, trắng xám), cùng tên khung thêm hậu tố _mau."""
 import sys, json, math, os
 import numpy as np
 from PIL import Image, ImageChops
@@ -27,7 +27,7 @@ def goi(vao, ra, ma, phong=1., toi_da=2048):
         A = Image.new('RGBA', (W, H)); f = {}
         for t, i in hinh.items():
             (x, y), b, (w, h) = vt[t], khung[t], cd[t]; A.paste(i.crop(b), (x, y)); f[t + hau] = {'frame': {'x': x, 'y': y, 'w': w, 'h': h}, 'rotated': False, 'trimmed': True, 'spriteSourceSize': {'x': b[0], 'y': b[1], 'w': w, 'h': h}, 'sourceSize': {'w': o, 'h': o}, 'anchor': {'x': .5, 'y': round(neo(L), 4)}}
-        n = f'{ma}{hau}@2x'; A.save(f'{ra}/{n}.png', optimize=True); an = {f'{ma}_{d}_{h}{hau}': [f'{ma}_{d}_{h}_{i:02d}{hau}' for i in range(c)] for d, c in DONG_TAC.items() for h in HUONG}
-        json.dump({'frames': f, 'animations': an, 'meta': {'app': 'trieu-rut', 'image': n + '.png', 'format': 'RGBA8888', 'size': {'w': W, 'h': H}, 'scale': '2'}}, open(f'{ra}/{n}.json', 'w'), separators=(',', ':')); print(n, W, H)
+        n = f'{ma}{hau}@2x'; A.save(f'{ra}/{n}.webp', quality=90, alpha_quality=95, method=5); an = {f'{ma}_{d}_{h}{hau}': [f'{ma}_{d}_{h}_{i:02d}{hau}' for i in range(c)] for d, c in DONG_TAC.items() for h in HUONG}
+        json.dump({'frames': f, 'animations': an, 'meta': {'app': 'trieu-rut', 'image': n + '.webp', 'format': 'RGBA8888', 'size': {'w': W, 'h': H}, 'scale': '2'}}, open(f'{ra}/{n}.json', 'w'), separators=(',', ':')); print(n, W, H)
 if __name__ == '__main__':
     for m in sys.argv[3:]: goi(sys.argv[1], sys.argv[2], m)

@@ -6,14 +6,14 @@ type Choice = readonly [name: string, chance: number, scale: number];
 
 /** Cây cỏ và đá chỉ để trang trí, chọn theo tọa độ nên máy nào cũng thấy giống nhau. */
 const DECOR: Partial<Record<number, readonly Choice[]>> = {
-  [Tile.Shore]: [["ben_1", 0.012, 0.8], ["ben_2", 0.02, 0.8], ["ben_3", 0.01, 0.8]],
-  [Tile.Grass]: [["co_1", 0.03, 0.8], ["co_3", 0.03, 0.8], ["rung_3", 0.012, 0.9], ["rung_2", 0.006, 1], ["co_2", 0.003, 0.9]],
-  [Tile.Forest]: [["rung_1", 0.13, 1.15], ["rung_2", 0.11, 1.15], ["rung_3", 0.05, 0.9]],
-  [Tile.Stone]: [["da_1", 0.025, 0.9], ["da_2", 0.015, 0.9], ["da_3", 0.03, 0.9]],
-  [Tile.Sand]: [["cat_2", 0.012, 0.9], ["cat_3", 0.015, 0.9], ["cat_1", 0.003, 0.9]],
-  [Tile.Frontier]: [["bien_1", 0.02, 0.9], ["bien_2", 0.01, 0.9], ["bien_3", 0.02, 0.9]],
-  [Tile.Drained]: [["ron_1", 0.03, 0.9], ["ron_2", 0.03, 0.9], ["ron_3", 0.008, 0.9]],
-  [Tile.Basin]: [["day_1", 0.012, 0.9], ["day_2", 0.01, 0.9], ["day_3", 0.012, 0.9], ["day_4", 0.01, 0.9]],
+  [Tile.Shore]: [["ben_1", 0.02, 0.85], ["ben_2", 0.014, 0.8], ["ben_3", 0.01, 0.85]],
+  [Tile.Grass]: [["co_1", 0.035, 0.8], ["co_3", 0.03, 0.8], ["bui_1", 0.014, 0.8], ["bui_2", 0.012, 0.8], ["cay_tron_1", 0.008, 0.72], ["cay_bup_1", 0.006, 0.72], ["da_3", 0.006, 0.8], ["goc_cay", 0.002, 0.8]],
+  [Tile.Forest]: [["cay_tron_1", 0.07, 0.8], ["cay_tron_2", 0.06, 0.8], ["cay_bup_1", 0.06, 0.8], ["cay_bup_2", 0.05, 0.8], ["cay_thap_1", 0.05, 0.8], ["cay_tron_3", 0.03, 0.8], ["cay_bup_3", 0.03, 0.8], ["cay_thap_2", 0.03, 0.8], ["bui_1", 0.05, 0.85], ["bui_2", 0.04, 0.85], ["goc_cay", 0.008, 0.85]],
+  [Tile.Stone]: [["da_1", 0.05, 0.85], ["da_3", 0.05, 0.9], ["cay_thap_2", 0.008, 0.7], ["co_1", 0.02, 0.7]],
+  [Tile.Sand]: [["cat_2", 0.016, 0.85], ["cat_3", 0.012, 0.85], ["cat_1", 0.006, 0.85]],
+  [Tile.Frontier]: [["bien_1", 0.016, 0.9], ["bien_2", 0.012, 0.85], ["bien_3", 0.02, 0.9]],
+  [Tile.Drained]: [["ron_1", 0.022, 0.85], ["ron_2", 0.026, 0.85], ["ron_3", 0.012, 0.85]],
+  [Tile.Basin]: [["day_1", 0.012, 0.9], ["day_2", 0.012, 0.9], ["day_3", 0.005, 0.95], ["day_4", 0.01, 0.9]],
 };
 
 function random(x: number, y: number, salt: number): number {
@@ -32,7 +32,8 @@ export function createDecor(cx: number, cy: number, tileAt: TileAt, textures: Re
   const add = (name: string, x: number, y: number, scale: number) => {
     const sprite = new Sprite(textures[name]);
     sprite.position.set(x * TILE_W, y * TILE_H);
-    sprite.scale.set(scale);
+    // Lật ngẫu nhiên để hai cây cùng loại đứng cạnh nhau không giống hệt.
+    sprite.scale.set(random(Math.floor(x), Math.floor(y), 11) > 0.5 ? -scale : scale, scale);
     sprite.zIndex = sprite.y;
     sprites.push(sprite);
   };
@@ -41,9 +42,12 @@ export function createDecor(cx: number, cy: number, tileAt: TileAt, textures: Re
       const tile = tileAt(x, y);
       if (tile === undefined || isBlocked(x, y)) continue;
       if (tile === Tile.Mountain) {
-        if (x % 3 === 0 && y % 3 === 0 && clearOfClouds(tileAt, x, y)) {
-          const size = 0.5 + random(x, y, 9) * 0.35;
-          add(random(x, y, 8) > 0.5 ? "nui_da" : "nui_dat", x + 0.5 + random(x, y, 6), y + 0.8 + random(x, y, 7), size);
+        // Hàng so le và lệch ngẫu nhiên, để dãy núi không thẳng hàng. Mỗi vùng rộng một loại núi.
+        const row = Math.floor(y / 4);
+        if (y % 4 === 0 && (x + (row % 2) * 3) % 6 === 0 && clearOfClouds(tileAt, x, y)) {
+          const inner = [[4, 0], [-4, 0], [0, 4], [0, -4]].every(([dx, dy]) => tileAt(x + dx!, y + dy!) === Tile.Mountain);
+          const size = (inner ? 1.25 : 0.85) + random(x, y, 9) * 0.45;
+          add(random(Math.floor(x / 40), Math.floor(y / 40), 8) > 0.5 ? "nui_da" : "nui_dat", x + random(x, y, 6) * 3, y + 0.5 + random(x, y, 7) * 2, size);
         }
         continue;
       }
