@@ -12,8 +12,12 @@ const UNKNOWN = 255;
 
 /** Thứ tự khớp với mã ô trong Tile, trừ núi dùng nền đá. */
 export const GROUND_TEXTURES = [
-  "nen_nuoc", "nen_ben", "nen_co", "nen_rung", "nen_da", "nen_cat", "nen_bien_vien", "nen_ron_nuoc", "nen_day_can",
+  "nen_dem_nuoc", "nen_dem_ben", "nen_dem_co", "nen_dem_rung", "nen_dem_da", "nen_dem_cat", "nen_dem_bien_vien", "nen_dem_ron_nuoc", "nen_dem_day_can",
 ] as const;
+/** Mặt sóng: hai kênh đầu là độ nghiêng, kênh ba là độ cao. */
+export const WAVE_TEXTURE = "song_dem";
+/** Nền đất 1024 điểm phủ 512 điểm bản đồ, nên mỗi điểm bản đồ có hai điểm hình. */
+export const GROUND_DETAIL = 2;
 
 const vertex = `#version 300 es
 in vec2 aPosition;
@@ -33,6 +37,7 @@ in vec2 vTile;
 out vec4 finalColor;
 uniform sampler2D uData;
 ${GROUND_TEXTURES.map((_, i) => `uniform sampler2D uGround${i};`).join("\n")}
+uniform sampler2D uWave;
 uniform float uTime;
 uniform float uLod;
 uniform vec2 uOrigin;
@@ -73,7 +78,7 @@ vec2 puffs(vec2 p) {
   return result;
 }
 vec3 ground(int type, vec2 uv) {
-  if (type == 0) return textureLod(uGround0, uv + vec2(uTime * 0.006, uTime * 0.004), uLod).rgb;
+  if (type == 0) return textureLod(uGround0, uv, uLod).rgb;
   if (type == 1) return textureLod(uGround1, uv, uLod).rgb;
   if (type == 2) return textureLod(uGround2, uv, uLod).rgb;
   if (type == 3) return textureLod(uGround3, uv, uLod).rgb;
@@ -85,14 +90,16 @@ vec3 ground(int type, vec2 uv) {
     // Cầu ván: từng thanh gỗ với khe hở tối ở giữa.
     float plank = uv.x * 512.0 / 11.0;
     float gap = smoothstep(0.0, 0.14, fract(plank)) * smoothstep(1.0, 0.86, fract(plank));
-    return vec3(0.63, 0.46, 0.29) * (0.82 + 0.3 * hash(vec2(floor(plank), 3.0))) * mix(0.5, 1.0, gap);
+    return vec3(0.30, 0.27, 0.27) * (0.82 + 0.3 * hash(vec2(floor(plank), 3.0))) * mix(0.5, 1.0, gap);
   }
   return textureLod(uGround4, uv, uLod).rgb;
 }
-// Đêm trăng: bớt màu, ngả lam, chỗ sáng vẫn giữ được màu riêng của từng loại đất.
-vec3 night(vec3 c) {
-  float l = dot(c, vec3(0.3, 0.59, 0.11));
-  return mix(vec3(l), c, 0.86) * vec3(0.47, 0.60, 0.70) + vec3(0.004, 0.014, 0.045);
+// Độ nghiêng mặt nước: hai lớp sóng cỡ khác nhau trôi chéo nhau nên không lộ chỗ lặp.
+vec3 waves(vec2 uv) {
+  float lod = uLod;
+  vec3 a = textureLod(uWave, uv * 1.7 + vec2(uTime * 0.011, uTime * 0.017), lod).rgb;
+  vec3 b = textureLod(uWave, uv.yx * 2.9 + vec2(-uTime * 0.019, uTime * 0.013), lod).rgb;
+  return a + b - 1.0;
 }
 void main() {
   vec2 world = uOrigin + vTile;
@@ -107,6 +114,7 @@ void main() {
   vec3 color = vec3(0.0);
   float total = 0.0;
   float water = 0.0;
+  float green = 0.0;
   vec2 uv = world * vec2(${TILE_W}.0, ${TILE_H}.0) / 512.0;
   for (int i = 0; i < 4; i++) {
     vec2 o = vec2(i & 1, i >> 1);
@@ -118,26 +126,41 @@ void main() {
     color += ground(type, uv) * weight;
     total += weight;
     if (type == 0) water += weight;
+    if (type == ${Tile.Grass} || type == ${Tile.Forest}) green += weight;
   }
   color = total > 0.0 ? color / total : vec3(0.0);
+  green = total > 0.0 ? green / total : 0.0;
+  // Trăng sáng nên màu đất vẫn tươi, không ngả xám.
+  color = max(vec3(0.0), mix(vec3(dot(color, vec3(0.3, 0.59, 0.11))), color, 1.28)) * 1.16;
+  // Cỏ và rừng là nền của năm vùng nhà: xanh hơn để trại và lửa nổi lên.
+  color = mix(color, color * vec3(1.0, 1.12, 0.94), green);
   // Vệt sóng sáng sát bờ.
   float shore = total > 0.0 ? water / total : 0.0;
   // Bọt vỗ bờ gồm một viền sát mép và một vệt chạy ra chạy vào, mép răng cưa nhờ nhiễu.
   float rag = noise(world * 2.6 + uTime * 0.25) * 0.16;
   float reach = 0.52 + 0.13 * sin(uTime * 1.1 + world.x * 0.35 + world.y * 0.5);
-  color += vec3(0.34, 0.36, 0.35) * smoothstep(0.30, 0.42, shore + rag) * smoothstep(0.60, 0.46, shore + rag);
-  color += vec3(0.20, 0.23, 0.23) * smoothstep(reach - 0.05, reach, shore + rag) * smoothstep(reach + 0.09, reach, shore + rag) * step(0.3, shore);
-  // Nước sâu tối và xanh hơn, nắng lấp lánh trên mặt.
-  color = mix(color, color * vec3(0.70, 0.88, 1.0), smoothstep(0.75, 1.0, shore) * 0.55);
-  float glint = noise(world * vec2(3.2, 6.4) + vec2(uTime * 0.5, uTime * 0.21)) * noise(world * vec2(4.1, 7.3) - vec2(uTime * 0.37, uTime * 0.3));
-  color += vec3(0.55, 0.62, 0.55) * smoothstep(0.50, 0.68, glint) * smoothstep(0.7, 1.0, shore);
-  // Bóng mây trôi chậm trên mặt đất, và mảng sáng tối lớn để nền đỡ lặp.
+  vec3 foam = vec3(0.24, 0.34, 0.40);
+  color += foam * smoothstep(0.30, 0.42, shore + rag) * smoothstep(0.60, 0.46, shore + rag);
+  color += foam * 0.6 * smoothstep(reach - 0.05, reach, shore + rag) * smoothstep(reach + 0.09, reach, shore + rag) * step(0.3, shore);
+  if (shore > 0.4) {
+    // Biển đêm: sườn sóng quay về trăng thì sáng, sườn kia tối, đỉnh sóng lóe ánh bạc.
+    float open = smoothstep(0.45, 0.95, shore);
+    vec3 wave = waves(uv);
+    float facing = dot(wave.xy, vec2(-0.62, 0.78));
+    float silver = noise(world * 0.075 + vec2(uTime * 0.03, 0.0));
+    float swell = clamp(facing * 0.55 + wave.z * 0.2, -0.32, 0.5);
+    color *= 1.0 + open * swell;
+    // Vệt trăng chỉ lóe ở đỉnh sóng, gom thành từng dải chứ không trắng cả mặt biển.
+    float crest = smoothstep(0.34, 0.78, facing + wave.z * 0.25);
+    color += vec3(0.40, 0.52, 0.62) * open * crest * (0.10 + 0.55 * smoothstep(0.50, 0.80, silver));
+  }
+  // Mảng sáng tối lớn để nền đỡ lặp, và bóng mây trôi chậm qua trăng.
   float shade = noise(world * 0.052 + vec2(uTime * 0.021, uTime * 0.009)) * 0.66 + noise(world * 0.13 + vec2(uTime * 0.04, 0.0)) * 0.34;
-  color *= 1.0 - 0.17 * smoothstep(0.52, 0.70, shade);
-  color *= 0.93 + 0.14 * noise(world * 0.09 + 71.0);
-  color = night(color);
-  // Vệt trăng loang trên mặt nước.
-  color += vec3(0.10, 0.15, 0.20) * smoothstep(0.42, 0.62, glint) * smoothstep(0.7, 1.0, shore);
+  color *= 1.0 - 0.22 * smoothstep(0.50, 0.70, shade);
+  color *= 0.90 + 0.20 * noise(world * 0.09 + 71.0);
+  // Sương là là mặt đất, từng dải dài trôi ngang, dày hơn trên mặt nước.
+  float mist = noise(world * vec2(0.06, 0.15) + vec2(uTime * 0.045, 0.0)) * 0.65 + noise(world * vec2(0.17, 0.38) + vec2(uTime * 0.08, uTime * 0.01)) * 0.35;
+  color = mix(color, vec3(0.30, 0.42, 0.55), smoothstep(0.54, 0.86, mist) * (0.26 + 0.12 * shore));
 
   if (known < 0.999) {
     vec2 drift = vec2(uTime * 0.01, 0.0);
@@ -147,7 +170,7 @@ void main() {
     // Chỗ chưa có đất để vẽ thì luôn là mây.
     cloud = max(cloud, 1.0 - smoothstep(0.35, 0.6, total));
     float lit = big.x * 0.62 + small.x * 0.16 + noise(world * 0.03 + drift * 0.3) * 0.34 - 0.05;
-    vec3 grey = mix(vec3(0.085, 0.13, 0.23), vec3(0.44, 0.54, 0.70), smoothstep(0.12, 0.86, lit));
+    vec3 grey = mix(vec3(0.050, 0.075, 0.150), vec3(0.33, 0.42, 0.58), smoothstep(0.12, 0.90, lit));
     // Mây đổ bóng xuống phần đất sát mép.
     color *= 1.0 - 0.42 * smoothstep(0.98, 0.5, known);
     color = mix(color, grey, cloud);
@@ -167,11 +190,12 @@ export class GroundChunk {
   private readonly x: number;
   private readonly y: number;
 
-  constructor(cx: number, cy: number, geometry: MeshGeometry, textures: readonly Texture[], shared: UniformGroup) {
+  constructor(cx: number, cy: number, geometry: MeshGeometry, textures: readonly Texture[], wave: Texture, shared: UniformGroup) {
     this.x = cx * CHUNK;
     this.y = cy * CHUNK;
     const resources: Record<string, unknown> = {
       uData: this.source,
+      uWave: wave.source,
       shared,
       chunk: { uOrigin: { value: new Float32Array([this.x, this.y]), type: "vec2<f32>" } },
     };
