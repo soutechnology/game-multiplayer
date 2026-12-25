@@ -45,7 +45,7 @@ export function RankPanel({ ranks, now, onAsk, onClose }: {
         </label>
       )}
       {!shown ? <p className="muted">Đang tải…</p> : (
-        <div key={`${board}:${faction}`} className="tab-page">
+        <div key={`${board}:${faction}:${shown.bracket}`} className="tab-page">
           <div className="mine">{mine ? <Row row={mine} board={board} mine /> : <p className="muted">{absence(board, shown.own, shown.bracket)}</p>}</div>
           {shown.closesAt && <p>Chốt sau {duration((shown.closesAt - now) / 1000)}. Người đứng đầu mang danh hiệu “{isWeekBoard(board) && RANKS.title[board]}” trong tuần kế tiếp.</p>}
           {shown.last && shown.last.length > 0 && <p className="muted">Tuần trước: {shown.last.map((w) => `${w.place}. ${w.name} (${scoreText(board, w.score)})`).join(", ")}.</p>}
