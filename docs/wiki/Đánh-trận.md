@@ -30,7 +30,7 @@ giáp còn lại       = giáp của địch − xuyên giáp của mình, khôn
 
 Sát thương chia cho từng loại quân của địch theo tỷ lệ số lính.
 
-**Ví dụ:** một Vách Da bậc 1 đánh một Sào Vót bậc 1. Giáp còn lại là 7 − 4 = 3. Một đòn gây 19 × 19 ÷ (19 + 3) ≈ 16,4 máu. Vách Da khắc Sào Vót nên nhân thêm 1,3.
+**Ví dụ:** một Vách Da bậc 1 đánh một Sào Vót bậc 1. Giáp còn lại là 7 − 4 = 3. Một đòn gây 19 × 19 ÷ (19 + 3) ≈ 16,4 máu. Vách Da khắc Sào Vót nên nhân thêm 1,3. Thêm ví dụ cả trận ở [Đọc chỉ số thế nào](%C4%90%E1%BB%8Dc-ch%E1%BB%89-s%E1%BB%91-th%E1%BA%BF-n%C3%A0o).
 
 ## Một trận dài bao lâu
 
@@ -53,12 +53,19 @@ Bảng này tính cho trận với người chơi. Đánh thú thì không ai ch
 
 ## Sức quân
 
-Đạo quân ở ngoài càng lâu, đánh càng nhiều thì càng mỏi. Mỏi thì đánh yếu đi 10%. Kiệt sức thì yếu đi 20%, và ở vùng giữa số lính chết hẳn nhân đôi. Còn mang người bị thương mà đánh tiếp ở vùng giữa thì mỗi trận mất hẳn một phần tư số đó.
+Mỗi đạo có sức quân từ 0 đến 100. Ở ngoài trại mỗi giờ mất 2, mỗi trận mất 20, nghỉ trong doanh trại mỗi giờ hồi 25. Dưới 50 là mỏi, đánh yếu đi 10%. Dưới 20 là kiệt sức, yếu đi 20%, và ở vùng giữa số lính chết hẳn nhân đôi. Còn mang người bị thương mà đánh tiếp ở vùng giữa thì mỗi trận mất hẳn một phần tư số đó.
 
 ## Doanh trại dã chiến
 
+| <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/doanh-lam_uoc.webp" alt="Lâm Ước" width="140"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/doanh-thach_tran.webp" alt="Thạch Trấn" width="140"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/doanh-hai_dang.webp" alt="Hải Đăng" width="140"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/doanh-ky_nguyen.webp" alt="Kỵ Nguyên" width="140"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/doanh-sa_lu.webp" alt="Sa Lữ" width="140"> |
+| :---: | :---: | :---: | :---: | :---: |
+| Lâm Ước | Thạch Trấn | Hải Đăng | Kỵ Nguyên | Sa Lữ |
+
 Bấm vào đất trống rồi chọn **Dựng doanh trại ở đây**. Dựng mất 10 phút. Quân về đó được ăn lương từ kho trại, hồi sức và chữa thương. Đánh xong thì đạo tự quay về doanh trại.
 
+- Giá dựng bằng nửa chuyến, phần lớn là gỗ.
+- Mỗi giờ chữa được số lính bằng 10% sức chứa một đạo. Quân giữ doanh trại đánh mạnh hơn 10%.
+- Phải cách doanh trại khác ít nhất 5 ô.
 - Mỗi người dựng được một cái, từ Bậc Trại 18 được hai cái.
 - Ở vùng rìa thì không ai phá được. Ở vùng giữa, phe khác đánh thắng quân bên trong là đốt được.
 - Tự nhổ thì lấy lại một nửa vật liệu.

@@ -4,15 +4,28 @@ Ba trăm năm trước, nước dâng nhấn chìm mọi thành phố. Nay nư�
 
 Kỷ Nguyên Bá Chủ là game chiến thuật nhiều người chơi, chơi trên web và điện thoại bằng cùng một tài khoản.
 
+<img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/ban-do-dia-hinh.webp" alt="Bản đồ lục địa Thương Nguyên với năm phe ở vành ngoài" width="520">
+
 - **Không nạp tiền.** Mọi sức mạnh đều do cày mà có.
 - **Làm gì giỏi nấy.** Hái lượm, săn đánh, chế tác, dò đường hay giúp người khác đều làm trại lớn lên.
 - **Rìa yên ổn, giữa là chiến tranh.** Bạn tự chọn có vào vùng đánh nhau hay không.
 - **Sống theo thiên nhiên.** Thiên tai kéo theo đói, dịch và cướp, và người chơi cùng nhau chặn được.
 
+**Quên cách chơi?** Đọc [Cách chơi trong 5 phút](C%C3%A1ch-ch%C6%A1i-trong-5-ph%C3%BAt). **Không hiểu các con số?** Đọc [Đọc chỉ số thế nào](%C4%90%E1%BB%8Dc-ch%E1%BB%89-s%E1%BB%91-th%E1%BA%BF-n%C3%A0o).
+
 **Mới chơi?** Đọc [Bắt đầu chơi](B%E1%BA%AFt-%C4%91%E1%BA%A7u-ch%C6%A1i) rồi [Mẹo và câu hỏi thường gặp](M%E1%BA%B9o-v%C3%A0-c%C3%A2u-h%E1%BB%8Fi-th%C6%B0%E1%BB%9Dng-g%E1%BA%B7p).
+
+## Năm phe
+
+| <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/trai-lam_uoc.webp" alt="Lâm Ước" width="140"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/trai-thach_tran.webp" alt="Thạch Trấn" width="140"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/trai-hai_dang.webp" alt="Hải Đăng" width="140"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/trai-ky_nguyen.webp" alt="Kỵ Nguyên" width="140"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/trai-sa_lu.webp" alt="Sa Lữ" width="140"> |
+| :---: | :---: | :---: | :---: | :---: |
+| **Lâm Ước** | **Thạch Trấn** | **Hải Đăng** | **Kỵ Nguyên** | **Sa Lữ** |
+
+> Hình trên wiki là bộ hình mới. Một phần chưa vào game, nên hình bạn thấy trong game có thể còn khác, và sẽ được thay dần.
 
 ## Bắt đầu
 
+- [Cách chơi trong 5 phút](C%C3%A1ch-ch%C6%A1i-trong-5-ph%C3%BAt): lối chơi từ đầu tới cuối
 - [Bắt đầu chơi](B%E1%BA%AFt-%C4%91%E1%BA%A7u-ch%C6%A1i): tạo nhân vật và mười phút đầu
 - [Nhiệm vụ tân thủ](Nhi%E1%BB%87m-v%E1%BB%A5-t%C3%A2n-th%E1%BB%A7): 36 nhiệm vụ và quà
 
@@ -34,7 +47,7 @@ Kỷ Nguyên Bá Chủ là game chiến thuật nhiều người chơi, chơi tr
 
 ## Thế giới
 
-- [Bản đồ và các vùng](B%E1%BA%A3n-%C4%91%E1%BB%93-v%C3%A0-c%C3%A1c-v%C3%B9ng): 21 vùng, mây xám, dời trại
+- [Bản đồ và các vùng](B%E1%BA%A3n-%C4%91%E1%BB%93-v%C3%A0-c%C3%A1c-v%C3%B9ng): hình cả lục địa, 21 vùng, tài nguyên, thú và trùm
 - [Thiên tai và bệnh](Thi%C3%AAn-tai-v%C3%A0-b%E1%BB%87nh): lịch 10 tuần và cách phòng
 - [Đói dịch và cướp](%C4%90%C3%B3i-d%E1%BB%8Bch-v%C3%A0-c%C6%B0%E1%BB%9Bp): chuyện xảy ra sau thiên tai
 - [Thuyền và biển](Thuy%E1%BB%81n-v%C3%A0-bi%E1%BB%83n): mười hai loại thuyền, đổ bộ, đánh cá
@@ -50,12 +63,13 @@ Kỷ Nguyên Bá Chủ là game chiến thuật nhiều người chơi, chơi tr
 
 ## Tra nhanh
 
+- [Đọc chỉ số thế nào](%C4%90%E1%BB%8Dc-ch%E1%BB%89-s%E1%BB%91-th%E1%BA%BF-n%C3%A0o): từng con số nghĩa là gì, kèm ví dụ
 - [Mẹo và câu hỏi thường gặp](M%E1%BA%B9o-v%C3%A0-c%C3%A2u-h%E1%BB%8Fi-th%C6%B0%E1%BB%9Dng-g%E1%BA%B7p): một ngày chơi gọn
 - [Từ điển](T%E1%BB%AB-%C4%91i%E1%BB%83n): các từ hay gặp
 
 ## Về các con số
 
-Số trong wiki lấy từ **bản 0.19.0**, riêng trang Trùm thứ Bảy là bản 0.23.0, trang Thuyền và biển, Quân bay và Tướng là bản 0.31.0, ở mức mặc định. Game còn đang chơi thử nên số sẽ thay đổi, và quản trị viên từng máy chủ chỉnh được nhiều mục. Số trong game luôn là số đúng.
+Số trong wiki đã đối chiếu với **bản 0.33.0**, ở mức mặc định. Game còn đang chơi thử nên số sẽ thay đổi, và quản trị viên từng máy chủ chỉnh được nhiều mục. Số trong game luôn là số đúng.
 
 Chương truyện, sự kiện và cách thắng cả mùa chưa có trong game nên chưa có trong wiki.
 

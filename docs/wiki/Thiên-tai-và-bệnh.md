@@ -1,4 +1,4 @@
-Mỗi thứ Tư có thể có một đợt thiên tai, ập tới lúc 6 giờ sáng và qua lúc 6 giờ chiều, giờ Việt Nam. Mở **Mùa** để xem vùng mình sắp gặp gì.
+Mỗi thứ Tư có thể có một đợt thiên tai, ập tới lúc 6 giờ sáng và qua lúc 6 giờ chiều, giờ Việt Nam. Bấm **Thêm**, chọn **Mùa** để xem vùng mình sắp gặp gì.
 
 ## Việc cần làm
 
