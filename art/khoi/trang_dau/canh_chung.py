@@ -2,7 +2,7 @@
 
     TUONG=<thư mục .blend do dang.py lưu> QUAN=<thư mục .blend quân từ xuat_quan.py> python canh_chung.py <ra.exr> <rộng> <cao> <mẫu> [dt]
 
-Ra tệp EXR nhiều lớp (màu, độ sâu, mặt nạ từng nhóm); tranh.py ghép sương, quầng sáng và chỉnh màu. dt: khung cho điện thoại nằm ngang.
+Ra từng lớp riêng (_sau, _giua, _truoc, _troi) và mặt nạ chuyển động (_mn_sau, _mn_truoc); tranh.py ghép sương, quầng sáng và chỉnh màu. dt: khung cho điện thoại nằm ngang.
 """
 import math
 import os
@@ -248,12 +248,16 @@ def tuong(ma, vi_tri, xoay, lat, cao_=1.):
     thap = min(day)[0]; goc.location.z += vi_tri[2] - .015 - thap; print("CHAN", ma, round(thap - vi_tri[2], 3), min(day)[1])
 
 
-dat_mat(); ban_tho(); nga_voi(); nui_xa(); tan_tich()
+dat_mat(); nui_xa()
 if not os.environ.get("NHANH"): quan()
+SAU = set(s.objects)  # lớp xa: đất, núi, quân, cờ
+ban_tho(); nga_voi(); tan_tich()
+BAY = ("k_toc_bay", "k_tam.015")  # tóc đuôi ngựa và áo choàng của Mã Phi Vân
+GOC_TOC = (-.86, 1.9, CAO_BAN + 1.62)
 XA, Y_TR = (2.42, -2.3) if DT else (1.80, -2.3)
 if not os.environ.get("TRONG"):
     tuong("thach_kien", (-XA, Y_TR, .0), 0, True, 1.06); tuong("cu_moc", (XA, Y_TR, .0), 0, False, 1.08)
-    tuong("phi_van", (-.71, 1.9, CAO_BAN), 0, True, 1.08); tuong("hai_trieu", (.71, 1.9, CAO_BAN), 0, False, 1.08)
+    tuong("phi_van", (-.62, 1.9, CAO_BAN), 0, True, 1.08); tuong("hai_trieu", (.65, 1.9, CAO_BAN), 0, False, 1.08)
     tuong("ngoc", (0, 1.65, CAO_BAN), 0, False, 1.05)
 
 
@@ -302,12 +306,42 @@ s.render.engine = "CYCLES"; c = s.cycles; c.samples = MAU; c.use_denoising = Tru
 s.render.resolution_x, s.render.resolution_y = W, H; s.render.use_persistent_data = False; s.render.threads_mode = "AUTO"
 vl = s.view_layers[0]; vl.use_pass_z = True; vl.use_pass_object_index = True; vl.use_pass_mist = True; s.world.mist_settings.start = 0; s.world.mist_settings.depth = 800; s.world.mist_settings.falloff = 'LINEAR'
 i = s.render.image_settings; i.media_type = "MULTI_LAYER_IMAGE"; i.file_format = "OPEN_EXR_MULTILAYER"; i.color_depth = "16"; i.exr_codec = "ZIP"
-s.render.film_transparent = True; s.render.filepath = RA
+s.render.film_transparent = True
 if os.environ.get("KHUNG"):  # chỉ chụp một ô để soi: x0,x1,y0,y1
     r_ = s.render; r_.use_border = True; r_.border_min_x, r_.border_max_x, r_.border_min_y, r_.border_max_y = map(float, os.environ["KHUNG"].split(","))
-if os.environ.get("LUU"): bpy.ops.wm.save_as_mainfile(filepath=os.environ["LUU"])
-bpy.ops.render.render(write_still=True)
-# lượt hai chỉ có trời, để ghép sương không bị viền răng cưa và mây trôi được riêng
+
+
+def chup(ten, hien):
+    """Chụp riêng một lớp. Vật ngoài lớp chỉ ẩn khỏi ống kính, bóng đổ và ánh phản chiếu vẫn còn."""
+    for o in s.objects:
+        if o.type in ("MESH", "CURVES", "CURVE"): o.visible_camera = o in hien
+    s.render.filepath = RA.replace(".exr", f"_{ten}.exr"); bpy.ops.render.render(write_still=True)
+
+
+TUONG_ = {q for g in NHOM.values() for q in g.children_recursive}
+GIUA = {o for o in s.objects if o not in TUONG_ and o not in SAU}
+if "matna" not in sys.argv[5:]:
+    chup("sau", SAU); chup("giua", GIUA); chup("truoc", TUONG_)
+# mặt nạ chuyển động: đỏ là cờ (0 ở cán, 1 ở đuôi), lục là tóc và áo choàng bay, lam là người (0 ở chân, 1 ở đầu)
+mn = VL("matna"); n_ = mn.t.nodes; tam_ = mn.n("ObjectInfo", "Color"); r_, g_, b_ = mn.n("SeparateColor", 0, {0: tam_}).node.outputs
+P_ = mn.n("NewGeometry", "Position"); z_ = mn.n("SeparateXYZ", 2, {0: P_}); u_ = mn.n("Attribute", 2, attribute_name="u")
+def tu(diem, a, b): return mn.ti(mn.n("VectorMath", 1, {0: P_, 1: diem}, operation="DISTANCE"), a, b)
+nguoi = mn.n("MapRange", 0, {0: z_, 1: 0., 2: 1.8, 3: 0., 4: 1.}); tren = mn.n("MapRange", 0, {0: z_, 1: CAO_BAN, 2: CAO_BAN + 1.8, 3: 0., 4: 1.})
+em = n_.new("ShaderNodeEmission"); ghep = n_.new("ShaderNodeCombineColor")
+toc = tu(GOC_TOC, .12, .75)
+for i_, v_ in enumerate((mn.ph("MULTIPLY", r_, u_), mn.ph("MULTIPLY", g_, toc), mn.ph("MULTIPLY", mn.ph("GREATER_THAN", b_, .25), mn.n("Mix", 0, {0: mn.ph("GREATER_THAN", b_, .75), 2: nguoi, 3: tren})))): mn.noi(v_, ghep.inputs[i_])
+mn.t.links.new(ghep.outputs[0], em.inputs[0]); mn.t.links.new(em.outputs[0], n_["Material Output"].inputs[0])
+for o in s.objects:
+    ten = o.name.split(".")[0]; o.color = (0, 0, 0, 1)
+    if ten == "co": o.color = (1, 0, 0, 1)
+for ma, g in NHOM.items():
+    for o in g.children_recursive:
+        if ma != "ngoc": o.color = (0, float(ma == "phi_van" and o.name in BAY), 1. if ma in ("phi_van", "hai_trieu") else .5, 1)
+vl.material_override = mn.m; c.samples = 4; c.use_denoising = False; k.dof.use_dof = False; s.render.resolution_x, s.render.resolution_y = 1280, round(1280 * H / W)
+chup("mn_sau", SAU); chup("mn_truoc", TUONG_)
+if "matna" in sys.argv[5:]: sys.exit()
+vl.material_override = None; s.render.resolution_x, s.render.resolution_y = W, H
+# lượt cuối chỉ có trời
 for o in s.objects:
     if o.type != "CAMERA": o.hide_render = True
-s.render.film_transparent = False; vl.use_pass_z = vl.use_pass_object_index = vl.use_pass_mist = False; c.samples = 8; k.dof.use_dof = False; s.render.filepath = RA.replace(".exr", "_troi.exr"); bpy.ops.render.render(write_still=True)
+s.render.film_transparent = False; vl.use_pass_z = vl.use_pass_object_index = vl.use_pass_mist = False; c.samples = 8; chup("troi", ())

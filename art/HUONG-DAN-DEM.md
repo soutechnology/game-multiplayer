@@ -110,4 +110,4 @@ Tách nhánh từ `claude/project-thread-eu46qw`, đẩy lên nhánh riêng củ
 | `web/canh_trai`, `canh_tran`, `canh_bien` | Chụp màn hình game, ẩn bảng điều khiển | Bản `_nho` cho màn hẹp |
 | `tuong_dung/<mã tướng>` | Hình động nền trong, 720x953 | Thay tệp cùng tên là màn chọn phe tự đổi theo |
 
-Đổi hình một trong bốn tướng của tranh bìa thì chạy lại cả ba tập lệnh.
+Đổi hình một trong bốn tướng của tranh bìa thì chạy lại cả ba tập lệnh. `canh_chung.py` chụp riêng trời, lớp xa, bệ đá và tướng để thay từng lớp; bản tách lớp còn vệt cam dưới chân bệ đá vì mặt đất chưa che lớp giữa.

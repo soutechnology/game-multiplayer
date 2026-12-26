@@ -44,44 +44,52 @@ def thay(mod, ten, *cap):
 CAN = [None, None]  # một điểm trên cán và hướng cán, tay nắm và vũ khí cùng dựng theo đường này
 
 
-def _nam_tay(m, t):
-    """Tâm lỗ nắm tay và hướng xuyên qua lỗ, về phía ngón cái."""
-    q = {n: [m.p[f"FK-{n}{j}.{t}"].matrix.translation for j in (1, 2, 3)] + [m.p[f"FK-{n}3.{t}"].matrix @ V(0, m.p[f"FK-{n}3.{t}"].bone.length, 0)] for n in ("Index", "Middle", "Ring", "Pinky")}
-    tam = sum((sum(v, V(0, 0, 0)) / 4 for v in q.values()), V(0, 0, 0)) / 4
-    return tam, (sum((q["Index"][j] - q["Pinky"][j] for j in range(3)), V(0, 0, 0))).normalized()
+def _khuyu(vai, co, l1, l2, a):
+    """Khuỷu tay khi biết vai, cổ tay và góc xoay a quanh đường vai - cổ tay."""
+    d = co - vai; L = min(np.linalg.norm(d), (l1 + l2) * .999); d = d / np.linalg.norm(d); k = (l1 * l1 - l2 * l2 + L * L) / (2 * L)
+    x = ct.dv(np.cross(d, A(0, 0, 1))); y = np.cross(d, x)
+    return vai + d * k + (x * math.cos(a) + y * math.sin(a)) * math.sqrt(max(l1 * l1 - k * k, 0)), max(0, np.linalg.norm(co - vai) - (l1 + l2) * .97)
 
 
-def cam(m, t, doan, f, cuc, do=(70, 74, 78, 80)):
-    """Tay t nắm cán ở cách điểm gốc một đoạn. f là hướng ngón tay, cuc là phía khuỷu tay. Chỉnh dần tới khi cán lọt đúng lỗ nắm."""
-    s = 1 if t == "L" else -1
-    p, d = V(*CAN[0]) + V(*CAN[1]) * doan, V(*CAN[1])
-    f = V(*f)
-    m.nam(t, do, (0, 28, 34))
-    w = p - (f - d * f.dot(d)).normalized() * .07
-    R = he((s, 0, 0), (0, -1, 0), f - d * f.dot(d), d)
-    for _ in range(7):
-        m.chi("FK-Upperarm_Parent." + t, "FK-Forearm." + t, w, V(*cuc), "FK-Hand." + t)
-        m.dinh("FK-Hand." + t, R)
-        tam, h = _nam_tay(m, t)
-        R = h.rotation_difference(d).to_matrix() @ R
-        w = w + (p - tam)
-    m.dinh("FK-Hand." + t, R)
-    tam, h = _nam_tay(m, t)
-    lech = tam - p
-    print("CAM", MA, t, "lệch mm", round((lech - d * lech.dot(d)).length * 1000, 1), "góc", round(math.degrees(h.angle(d)), 1))
+def om(m, sau, truoc, bung=.25):
+    """Hai tay ôm một cán theo khớp người thật. Dò chỗ cầm, hướng cán và hai khuỷu tay sao cho cổ tay gần thẳng,
+    cẳng tay không vặn quá tầm, khuỷu không gập sát, cán và tay không xuyên thân, không che mặt; rồi khép từng đốt ngón (nam_can.py).
+    sau, truoc: bán kính cán ở tay sau (L) và tay trước (R). bung: nửa bề dày thân. CAN là chỗ và hướng mong muốn."""
+    from scipy.optimize import minimize
+    k = lambda x: np.array(m.p[x].matrix.translation); dai = lambda x, y: (m.p[y].bone.head_local - m.p[x].bone.head_local).length
+    V_ = {t: k("FK-Upperarm_Parent." + t) for t in "LR"}; l1, l2 = dai("FK-Upperarm_Parent.L", "FK-Forearm.L"), dai("FK-Forearm.L", "FK-Hand.L")
+    giua = (V_["L"] + V_["R"]) / 2; ngang = V_["L"] - V_["R"]; rong = np.linalg.norm(ngang) / 2; ngang = ct.dv(ngang * A(1, 1, 0)); toi = np.cross(ngang, A(0, 0, 1)) * 1.
+    if toi[1] > 0: toi = -toi
+    dau = k("FK-Head") + A(0, 0, .06) + toi * .05; d0 = ct.dv(np.array(CAN[1])); c0 = np.array(CAN[0])
 
+    def tinh(v):
+        c = v[:3]; d = ct.dv(v[3:6]); ra = {}; diem = [c + d * z for z in np.linspace(-.25, .75, 14)]; phat = 0
+        for t, r, z, a in (("L", sau, 0, v[7]), ("R", truoc, v[6], v[8])):
+            g = 1 if t == "L" else -1; h = c + d * z; u = ct.dv(h - V_[t])
+            for _ in range(4):  # cổ tay phụ thuộc hướng cẳng tay, lặp vài lần là đứng yên
+                f = ct.dv(u - d * (u @ d)); n = np.cross(f, d) * g; co = h - n * (r + .034) - f * .085; e, thieu = _khuyu(V_[t], co, l1, l2, a); u = ct.dv(co - e)
+            lech = math.degrees(math.asin(np.clip(abs(u @ d), 0, 1))); len_ = V_[t] - e; len_ = ct.dv(len_ - u * (len_ @ u)); cai = ct.dv(d - u * (d @ u))
+            van = math.degrees(math.atan2(np.cross(len_, cai) @ u, len_ @ cai)) * g; gap = math.degrees(math.acos(np.clip(ct.dv(V_[t] - e) @ -u * -1, -1, 1)))
+            ra[t] = dict(h=h, f=f, n=n, e=e, co=co, lech=lech, van=van, gap=gap); diem += [h, co, co * .7 + e * .3, co * .4 + e * .6, e]
+            phat += (lech / 22) ** 2 * 1.5 + max(0, lech - 28) ** 2 * .1 + (van / 60) ** 2 + max(0, abs(van) - 75) ** 2 * .02 + max(0, 75 - gap) ** 2 * .012 + max(0, gap - 150) ** 2 * .01 + thieu ** 2 * 4e4
+            phat += max(0, (e - V_[t])[2] + .05) ** 2 * 300  # khuỷu thấp hơn vai
+        for q in diem:
+            w = q - giua; x, y = w @ ngang / (rong * 1.02), w @ toi / (bung + .055); s_ = math.hypot(x, y)
+            phat += max(0, 1 - s_) ** 2 * 90; phat += max(0, .21 - np.linalg.norm(q - dau)) ** 2 * 1500
+            phat += max(0, -y) ** 2 * (2 if abs(x) < 1 else 0)
+        phat += ((d - d0) ** 2).sum() * 14 + ((c - c0) ** 2).sum() * 18 + max(0, .30 - v[6]) ** 2 * 900 + max(0, v[6] - .48) ** 2 * 900
+        return phat, ra, d
 
-def om(m, sau, truoc, f_sau, k_sau, doan, f_truoc, k_truoc):
-    """Hai tay ôm một cán. Tay sau không với tới thì dời cả cán về đúng chỗ nó với được, rồi khép từng đốt ngón (nam_can.py).
-    sau, truoc: bán kính cán ở mỗi tay; f: hướng ngón; k: phía khuỷu tay; doan: khoảng cách giữa hai tay."""
-    for _ in range(3):
-        cam(m, "L", 0, f_sau, k_sau); CAN[0] = _nam_tay(m, "L")[0].copy()
-    vai = V(*m.p["FK-Upperarm_Parent.L"].matrix.translation) - V(*CAN[0])
-    CAN[0] = CAN[0] + vai.normalized() * .022  # chừa chỗ cho bề dày lòng tay
-    d = V(*CAN[1])
-    for t, r, z, f, k in (("L", sau, 0, f_sau, k_sau), ("R", truoc, doan, f_truoc, k_truoc)):
-        nam_can.cam(m, t, r, CAN[0] + d * z, d, nam_can.long_tu(f, d, t), k, thu=True)
-    m.can = np.array(CAN[0]), np.array(d)
+    g = RS(3); tot = None
+    for i in range(26):
+        x0 = np.r_[c0 + g.normal(0, .07, 3), d0 + g.normal(0, .15, 3), .38, g.uniform(-3.1, 3.1, 2)]
+        o = minimize(lambda v: tinh(v)[0], x0, method="Powell", options=dict(maxiter=14, xtol=1e-3, ftol=1e-3))
+        if tot is None or o.fun < tot.fun: tot = o
+    _, ra, d = tinh(tot.x); CAN[0], CAN[1] = V(*tot.x[:3]), V(*d)
+    print("OM", MA, "phạt", round(tot.fun, 2), "chỗ", tot.x[:3].round(3), "hướng", d.round(2), "cách", round(tot.x[6], 2), {t: {x: round(q[x]) for x in ("lech", "van", "gap")} for t, q in ra.items()}, flush=True)
+    for t, r in (("L", sau), ("R", truoc)):
+        q = ra[t]; nam_can.cam(m, t, r, q["h"], d, q["n"], tuple(q["e"] - V_[t]), thu=True)
+    m.can = np.array(CAN[0]), np.array(CAN[1])
 
 
 def tan(m, rong, hong, nguc):
@@ -188,7 +196,7 @@ elif MA == "thach_kien":
     sua(tn, "do_thach_kien", ("m.doi(", "m.nhin(", """
 m.doi((0, .02, -.14)); dang.tan(m, .40, -56, 6)
 dang.CAN[:] = V(.17, -.315, 1.00), V(-.86, -.22, .44).normalized()
-dang.om(m, 0.0245, 0.0245, (-.55, .7, .1), (.9, -.3, -.5), .40, (-.5, -.75, .1), (-.4, -.3, -1))
+dang.om(m, 0.0245, 0.0245)
 dang.nhin_dich(m, -62)
 for k, v in {'EyebrowsDown': 1., 'EyebrowsIn': .55, 'LipsDown': .4, 'LipsWide': .7, 'JawOpen': .12, 'CheekRaise': .45, 'Eyelid_Upper_CloseOpen': .50, 'Eyelid_Lower_CloseOpen': .42}.items(): m.hanh(k, v)
 hd = m.cho('MSTR-Eye.L'); m.nhin(V(-6, -1.6, hd.z)); m.xong(); an(m, 'hair_base', 'pants'); d = Do(m); TIM = '#4b3a86'; son(m.o('shirt'), hx('#6f6253'), VL['vai']); chan_tay(m, '#4c3e33', '#33271f', .33, '#4a382b', .004); giau_chan(m)
@@ -198,7 +206,7 @@ elif MA == "cu_moc":
     sua(tn, "bui_cu_moc", ("m.doi(", "m.nhin(", """
 m.doi((0, .02, -.14)); dang.tan(m, .42, -54, 6)
 dang.CAN[:] = V(.18, -.325, .93), V(-.86, -.24, .40).normalized()
-dang.om(m, 0.0275, 0.036, (-.55, .7, .1), (.9, -.3, -.5), .36, (-.5, -.75, .1), (-.4, -.3, -1))
+dang.om(m, 0.0275, 0.036)
 dang.nhin_dich(m, -62)
 for k, v in {'JawOpen': .26, 'LipsWide': .85, 'LipsDown': .3, 'Lip_Upper_RollIn': .5, 'Lip_Lower_RollIn': .4, 'EyebrowsDown': 1., 'EyebrowsIn': .45, 'CheekRaise': .45, 'Eyelid_Upper_CloseOpen': .56, 'Eyelid_Lower_CloseOpen': .46}.items(): m.hanh(k, v)
 hd = m.cho('MSTR-Eye.L'); m.nhin(V(-6, -1.6, hd.z)); m.xong(); an(m, 'pants', 'hair_base'); d = Do(m); REU, VO = '#4f6a3a', '#5e4430'
@@ -209,8 +217,8 @@ elif MA == "phi_van":
 m.p['MSTR-Hips'].location = (-.03, 0, -.13); m.cap(); m.quay('MSTR-Hips', (0, 0, 1), -52); m.quay('MSTR-Hips', (0, 1, 0), -8)
 m.chi('FK-Thigh_Parent.R', 'FK-Shin.R', V(-.36, .06, .092), V(-1, -.5, 0), 'FK-Foot.R'); m.dinh('FK-Foot.R', Matrix.Rotation(rad(-72), 3, 'Z')); m.chi('FK-Thigh_Parent.L', 'FK-Shin.L', V(.36, -.08, .092), V(-.2, -1, 0), 'FK-Foot.L'); m.dinh('FK-Foot.L', Matrix.Rotation(rad(-12), 3, 'Z'))
 m.quay('FK-Spine', (0, 1, 0), -7); m.quay('FK-RibCage', (0, 1, 0), -10); m.quay('FK-Chest', (0, 0, 1), 8)
-dang.CAN[:] = V(.10, -.225, 1.02), V(-.82, -.36, .40).normalized()
-dang.om(m, 0.017, 0.017, (-.55, .7, .1), (.9, -.3, -.5), .37, (-.5, -.75, .1), (-.4, -.3, -1))
+dang.CAN[:] = V(.10, -.225, 1.06), V(-.82, -.36, .56).normalized()
+dang.om(m, 0.017, 0.017, .17)
 dang.nhin_dich(m, -62)
 m.bien('ACT-Lips_Corner.', loc=((0, .005, -.006), (0, .005, -.006))); m.bien('ACT-Eyelid_Lower.', loc=(0, .005, 0)); m.bien('ACT-Eyelid_Upper.', loc=(0, -.0040, 0)); m.bien('MSTR-Eyebrow.', loc=((0, -.008, 0), (0, -.008, 0)), xoay=((0, 0, 18), (0, 0, -18)), co=(1, .85, 1)); m.nhin(V(-6, -1.6, 1.42), (0, 0))
 """))
@@ -222,7 +230,7 @@ m.doi((-.02, 0, -.15)); m.quay('MSTR-Hips', (0, 0, 1), -50); m.quay('MSTR-Hips',
 m.chi('FK-Thigh_Parent.R', 'FK-Shin.R', V(-.40, .06, .092), V(-1, -.5, 0), 'FK-Foot.R'); m.dinh('FK-Foot.R', Matrix.Rotation(rad(-72), 3, 'Z')); m.chi('FK-Thigh_Parent.L', 'FK-Shin.L', V(.40, -.08, .092), V(-.2, -1, 0), 'FK-Foot.L'); m.dinh('FK-Foot.L', Matrix.Rotation(rad(-12), 3, 'Z'))
 m.quay('FK-Spine', (0, 1, 0), -7); m.quay('FK-RibCage', (0, 1, 0), -10); m.quay('FK-Chest', (0, 0, 1), 10)
 dang.CAN[:] = V(.13, -.325, .99), V(-.80, -.22, .52).normalized()
-dang.om(m, 0.0235, 0.0235, (-.55, .7, .1), (.9, -.3, -.5), .40, (-.5, -.75, .1), (-.4, -.3, -1))
+dang.om(m, 0.0235, 0.0235, .21)
 dang.nhin_dich(m, -62)
 for k, v in {'JawOpen': .50, 'LipsWide': .45, 'LipsDown': .45, 'Lip_Upper_RollIn': .3, 'Lip_Lower_RollIn': .3, 'EyebrowsDown': 1., 'EyebrowsIn': .5, 'CheekRaise': .75, 'Eyelid_Upper_CloseOpen': .46, 'Eyelid_Lower_CloseOpen': .44}.items(): m.hanh(k, v)
 hd = m.cho('MSTR-Eye.L'); m.nhin(V(-6, -1.6, hd.z), 0); m.xong(); an(m, 'hair_base', 'pants'); d = Do(m); BIEN, SAM, KEM = '#23708f', '#1c3f5c', '#cfc2a6'
