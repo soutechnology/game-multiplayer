@@ -84,6 +84,7 @@ Bằng lệnh, kết quả in ra JSON. Chỉ đọc, không sửa được gì:
 sudo bash may-chu.sh tra-cuu bat-thuong            # dấu hiệu đang chờ xem
 sudo bash may-chu.sh tra-cuu nguoi "Tên người" 7   # hồ sơ một người, 7 ngày gần nhất
 sudo bash may-chu.sh tra-cuu thong-ke 14           # cả máy chủ, 14 ngày
+sudo bash may-chu.sh tra-cuu can-bang 30          # quân, tướng, phe nào quá mạnh hay quá yếu, 30 ngày
 sudo bash may-chu.sh tra-cuu sql "select * from ledger_easy where nguoi_choi = 'Tên người' limit 20"
 ```
 
