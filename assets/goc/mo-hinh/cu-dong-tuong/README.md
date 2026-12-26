@@ -11,7 +11,7 @@ Dựng phim 5 giây, 60 hình/giây, lặp khít, nền trong từ các mô hìn
 | `thach_tran` | Đỗ Thạch Kiên | Chọn phe |
 | `bia_ma`, `bia_le`, `bia_do`, `bia_bui` | Mã Phi Vân, Lê Hải Triều, Đỗ Thạch Kiên, Bùi Cự Mộc | Ghi danh |
 
-Sửa dáng hay nhịp: mở `canh.py`, tìm hàm cùng tên cảnh. `tuong.py` lo phần tính tay chân để bàn tay luôn bám cán; `z.THANG=dict(l=0.,r=0.)` giữ cổ tay thẳng theo cẳng tay.
+Sửa dáng hay nhịp: mở `canh.py`, tìm hàm cùng tên cảnh. `tuong.py` lo phần tính tay chân để bàn tay luôn bám cán; `z.THANG=dict(l=0.,r=0.)` giữ cổ tay thẳng theo cẳng tay. Bốn cảnh ghi danh dùng chung nhịp ra đòn `don(t)`, chạm nhau ở giây `CHAM`; đổi `CHAM` phải xuất lại cả `bia_ma` và `bia_le`.
 
 ```sh
 pip install bpy numpy scipy opencv-python-headless      # cần thêm ffmpeg
