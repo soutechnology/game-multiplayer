@@ -32,7 +32,11 @@ class Nguoi:
     def go_ao(s,**k):
         """Gỡ áo choàng và tóc khỏi tay chân, thêm hai xương áo mỗi bên; góc đung đưa đặt ở p['ao']."""
         from go import go
-        H={a:tuple(b) for a,b in s.H.items()}; s.U,s.NH=go(s.P,s.U,s.NH,H,**k); s.U=s.U.astype('f4'); bpy.context.view_layer.objects.active=s.ar; bpy.ops.object.mode_set(mode='EDIT'); eb=s.ar.data.edit_bones
+        H={a:tuple(b) for a,b in s.H.items()}; mem=k.pop('mem',0); U0=s.U; s.U,s.NH=go(s.P,s.U,s.NH,H,**k)
+        if mem:
+            from go import mem_
+            d=s.me.data; d.calc_loop_triangles(); F=np.empty(len(d.loop_triangles)*3,'i4'); d.loop_triangles.foreach_get('vertices',F); s.U=mem_(s.P,F.reshape(-1,3),U0,s.U,mem)
+        s.U=s.U.astype('f4'); bpy.context.view_layer.objects.active=s.ar; bpy.ops.object.mode_set(mode='EDIT'); eb=s.ar.data.edit_bones
         for b in 'lr':
             v=s.H['upperarm_'+b]
             for t,cha,h in (('ao1_'+b,'spine_05',V((v.x-.07,v.y*.8,v.z-.06))),('ao2_'+b,'ao1_'+b,V((v.x-.09,v.y,v.z-.30)))): e=eb.new(t); e.head=h; e.tail=h-V((0,0,.08)); e.parent=eb[cha]; s.ten.append(t); s.cha[t]=cha; s.H[t]=h

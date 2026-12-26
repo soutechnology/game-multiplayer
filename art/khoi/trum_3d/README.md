@@ -14,6 +14,7 @@ Dáng người có hai tay hai chân dùng xương Tripo (biped, kiểu Unreal):
 | `oc_bun.py`, `quan_reu.py`, `trum_co_muoi.py` | Bốn cử động của Ốc Bùn, Quản Rêu, Cò Muối |
 | `soi_gan.py` | Soi gần một nhịp: `python soi_gan.py bun1 danh .55 -40 20` |
 | `uon.py`, `dau.py`, `soi.py` | Uốn thử người mới nhận, soi gần đầu, tờ soi nhanh một cử động |
+| `so_tranh.py`, `gan_mat.py` | Người mới nhận: đặt cạnh tranh gốc, soi gần mặt và tay nắm |
 | `go.py`, `xuat_nguoi.py` | Gỡ áo choàng và tóc bị dính vào tay, thêm bốn xương áo, xuất lại file |
 | `gac.py` | Leo Tán: chép gạc lớn lật sang bên kia |
 | `vay.py` | Thả Lưới: bỏ hai vây thừa bên phải mũ |
