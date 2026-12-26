@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { newCamp, type CampState, type Job, type Report, noBosses, type BossView, type BossesView } from "@game/shared";
-import { AudioManager, SOUNDS, type Sound } from "../src/fx/audio.ts";
+import { AudioManager, LOOPS, SOUNDS, type Sound } from "../src/fx/audio.ts";
 import { bossMoments, BattleCues, GameEvents, type Moment } from "../src/fx/events.ts";
 
 const NOW = 1_800_000_000_000;
@@ -74,19 +74,20 @@ describe("Nhịp hiệu ứng trong trận", () => {
 });
 
 describe("AudioManager", () => {
-  class Source { onended: (() => void) | null = null; buffer: unknown; connect = (to: unknown) => to; disconnect() {} start() { started.push(this); } stop() { this.onended?.(); } }
+  class Source { onended: (() => void) | null = null; buffer: unknown; connect = (to: unknown) => to; disconnect() {} at = 0; loopStart = 0; loopEnd = 0; start(_when = 0, at = 0) { this.at = at; started.push(this); } stop() { this.onended?.(); } }
   let started: Source[] = [];
-  const setup = async (saved?: string) => {
+  const setup = async (saved?: string, sounds = true) => {
     started = [];
     const store = new Map(saved ? [["trieu-rut.am-thanh", saved]] : []);
     const gains: { gain: { value: number } }[] = [];
     const context = {
       currentTime: 0, state: "running", destination: {}, resume: async () => {}, suspend: async () => {},
-      createGain: () => { const node = { gain: { value: 1 }, connect: (to: unknown) => to, disconnect() {} }; gains.push(node); return node; },
+      createGain: () => { const node = { gain: { value: 1, cancelScheduledValues() {}, setValueAtTime() {}, linearRampToValueAtTime() {} }, connect: (to: unknown) => to, disconnect() {} }; gains.push(node); return node; },
       createBufferSource: () => new Source(), decodeAudioData: async (data: ArrayBuffer) => ({ from: new TextDecoder().decode(data) }),
     };
     globalThis.fetch = (async (url: string) => new Response(url)) as unknown as typeof fetch;
     const audio = new AudioManager({ getItem: (k) => store.get(k) ?? null, setItem: (k, v) => void store.set(k, v) }, () => context as unknown as AudioContext);
+    if (sounds) audio.preload();
     audio.unlock();
     await new Promise((resolve) => setTimeout(resolve, 20));
     return { audio, context, store, master: gains[0]! };
@@ -115,6 +116,22 @@ describe("AudioManager", () => {
       started.at(-1)!.onended?.();
     }
     expect(started.map((s) => (s.buffer as { from: string }).from)).toEqual(["/am_thanh/chem.mp3", "/am_thanh/chem_2.mp3", "/am_thanh/chem_3.mp3", "/am_thanh/chem.mp3"]);
+  });
+
+  it("nhạc mở đầu chạy đoạn dạo một lần rồi mới lặp", async () => {
+    const { audio } = await setup();
+    audio.scene(["nhac_mo_dau"]);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    const { intro, seconds } = LOOPS.nhac_mo_dau;
+    expect(started.map(({ at, loopStart, loopEnd }) => ({ at, loopStart, loopEnd }))).toEqual([{ at: 0.5, loopStart: 0.5 + intro, loopEnd: 0.5 + intro + seconds }]);
+  });
+
+  it("trang ngoài chỉ phát nhạc, chưa tải tiếng động", async () => {
+    const { audio } = await setup(undefined, false);
+    expect(audio.play("chem")).toBe(false);
+    audio.preload();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(audio.play("chem")).toBe(true);
   });
 
   it("nhớ lựa chọn, tắt là im ngay", async () => {

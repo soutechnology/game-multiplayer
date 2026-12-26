@@ -53,9 +53,11 @@ export const roarOf = ({ beast, bandit }: { beast: Beast; bandit?: true }): Soun
 
 /**
  * Nhạc và tiếng môi trường chạy lặp. seconds là độ dài đúng một vòng, do art/am_thanh/lam_nhac.py in ra.
- * Tệp ghi dư nửa giây ở hai đầu, nên chỉ lặp phần giữa là không nghe thấy mối nối.
+ * Tệp ghi dư nửa giây ở hai đầu, nên chỉ lặp phần giữa là không nghe thấy mối nối. intro: đoạn dạo chỉ nghe một lần rồi mới vào vòng.
+ * nhac_mo_dau là nhạc Suno, cắt bằng assets/goc/am-thanh/nhac.py.
  */
 export const LOOPS = {
+  nhac_mo_dau: { intro: 42.3, seconds: 74.165, gain: 0.8, music: true },
   nhac_trai: { seconds: 68.5714, gain: 0.8, music: true },
   nhac_ban_do: { seconds: 72.7273, gain: 0.8, music: true },
   nhac_tran: { seconds: 30.4762, gain: 0.75, music: true },
@@ -92,6 +94,8 @@ function load(store: Store): AudioSettings {
  */
 export class AudioManager {
   private context: AudioContext | null = null;
+  /** Trang giới thiệu chỉ cần nhạc. Tiếng động đợi tới khi người ta sắp vào game mới tải. */
+  private wantSounds = false;
   private master: GainNode | null = null;
   private musicMaster: GainNode | null = null;
   private wanted: readonly Loop[] = [];
@@ -130,9 +134,11 @@ export class AudioManager {
     for (const listener of this.listeners) listener();
   }
 
-  /** Tải sẵn tệp, chưa cần người chơi chạm. */
+  /** Tải sẵn tiếng động, chưa cần người chơi chạm. */
   preload(): void {
-    for (const name of TAKES) void this.file(name);
+    if (this.wantSounds) return;
+    this.wantSounds = true;
+    for (const name of TAKES) void (this.context ? this.decode(name) : this.file(name));
   }
 
   /** Gọi trong lúc người chơi chạm hoặc gõ phím. Gọi lại nhiều lần không sao, iPhone cần thế sau khi có cuộc gọi đến. */
@@ -149,7 +155,7 @@ export class AudioManager {
       this.musicMaster = this.context.createGain();
       this.musicMaster.gain.value = this.musicLevel();
       this.musicMaster.connect(this.context.destination);
-      for (const name of TAKES) void this.decode(name);
+      if (this.wantSounds) for (const name of TAKES) void this.decode(name);
       this.tuneLoops();
     }
     if (this.context.state !== "running") void this.context.resume().catch(() => undefined);
@@ -223,13 +229,13 @@ export class AudioManager {
     const buffer = await context.decodeAudioData(data).catch(() => null);
     // Trong lúc tải người chơi có thể đã chuyển cảnh.
     if (!buffer || !this.wanted.includes(name) || !this.audible(name)) return;
-    const { seconds, gain, music } = LOOPS[name];
+    const { intro = 0, seconds, gain, music }: { intro?: number; seconds: number; gain: number; music: boolean } = LOOPS[name];
     const source = context.createBufferSource();
     const level = context.createGain();
     source.buffer = buffer;
     source.loop = true;
-    source.loopStart = LOOP_PAD;
-    source.loopEnd = LOOP_PAD + seconds;
+    source.loopStart = LOOP_PAD + intro;
+    source.loopEnd = LOOP_PAD + intro + seconds;
     const now = context.currentTime;
     level.gain.setValueAtTime(0, now);
     level.gain.linearRampToValueAtTime(gain, now + FADE);
@@ -269,7 +275,6 @@ export const audio = new AudioManager(typeof localStorage === "undefined" ? memo
 
 /** Mở khóa âm thanh ở lần chạm đầu và gắn tiếng bấm cho mọi nút, kể cả nút thêm sau này. */
 export function installAudio(): void {
-  audio.preload();
   const unlock = () => audio.unlock();
   addEventListener("pointerup", unlock, true);
   addEventListener("keydown", unlock, true);
