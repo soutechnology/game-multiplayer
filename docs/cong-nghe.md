@@ -165,11 +165,11 @@ Bảng trên là mục tiêu thiết kế, tính theo số chỗ. Mỗi đợt �
 | 1.000 | 0,005 giây | 0,004 giây | 0,07 giây | 35% | 1 MB/giây |
 | 2.000 | 16 giây | 0,004 giây | 0,09 giây | 49% | 3 MB/giây |
 | 3.000 | chưa đo | 0,013 giây | 0,13 giây | 65% | 6 MB/giây |
-| 4.000 | chưa đo | 0,1 giây | 0,35 giây | 90% | 12 MB/giây |
+| 4.000 | chưa đo | 0,06 đến 0,4 giây | 0,2 đến 3,5 giây | 80 đến 98% | 9 đến 12 MB/giây |
 
-Cột trả lời là số giữa. Mức 4.000 đo liền 60 giây, các mức khác 20 giây. Số của bản cũ ở mức 1.000 đo trong thế giới 1.000 trại, ở mức 2.000 đo khi có bật công cụ soi mã, nên chậm hơn thật một chút. Hàng 3.000 đo trước khi gộp phần trùm và phần quản lý tài khoản, các hàng khác đo sau.
+Cột trả lời là số giữa. Mức 4.000 đo nhiều lần, mỗi lần 40 đến 60 giây, các mức khác 20 giây. Số của bản cũ ở mức 1.000 đo trong thế giới 1.000 trại, ở mức 2.000 đo khi có bật công cụ soi mã, nên chậm hơn thật một chút. Hàng 3.000 đo trước khi gộp phần trùm và phần quản lý tài khoản, các hàng khác đo sau.
 
-- **Mức nên nhắm là 3.000 người cùng mở game cho mỗi thế giới.** Ở 4.000 vẫn không ai rớt, nhưng tiến trình game gần kín một nhân nên không còn phần dự trữ.
+- **Mức nên nhắm là 3.000 người cùng mở game cho mỗi thế giới.** Đo lại trong thế giới đầy 5.181 trại: lệnh trả lời sau 0,03 giây, 95% dưới 0,15 giây, chậm nhất 0,25 giây. Ở 4.000 vẫn không ai rớt nhưng đã quá sức: tám lần đo ra số rất khác nhau, và có vài lệnh phải chờ trên 10 giây.
 - **Số người đăng ký khác với số người cùng mở.** Đất khởi đầu xếp được khoảng 5.200 trại thì hết chỗ. Trại của người nghỉ chơi vẫn giữ chỗ.
 - **Xếp chỗ:** trại mới cách trại khác 14 ô. Hết chỗ rộng thì xuống 11, 9 rồi 8 ô. Trước đây chỉ có mức 14 ô nên thế giới đầy ở 1.819 trại.
 - **Khi đầy:** người đăng ký sau tự vào thế giới kế tiếp, xem [Nhiều thế giới](#nhiều-thế-giới).
@@ -177,6 +177,7 @@ Cột trả lời là số giữa. Mức 4.000 đo liền 60 giây, các mức k
 - **Cả 4.000 người nối lại trong 2 giây,** như sau khi khởi động lại: không ai bị rớt, người vào sau cùng chờ gần 13 giây.
 - **Đăng ký và đăng nhập:** băm mật khẩu được khoảng 6 lượt mỗi giây. Chỉ băm hai cái cùng lúc, để đợt đăng ký ồ ạt không làm chậm người đang chơi.
 - **Bộ nhớ ở mức 4.000:** máy chủ game khoảng 950 MB, PostgreSQL khoảng 300 MB. PostgreSQL dùng khoảng 30% một nhân.
+- **Nếu quân đi nhanh gấp đôi** (6 ô mỗi giây), 3.000 người vẫn ổn: lệnh trả lời sau 0,04 giây, 95% dưới 0,17 giây, chậm nhất 0,47 giây. Chưa tính trận đánh ngắn lại.
 - **Chưa đo:** nginx và HTTPS, mạng thật, chạy nhiều giờ liền, giờ chiến có hàng trăm trận cùng lúc.
 
 Đông người thì máy chủ tự giãn nhịp tính tầm nhìn. Bình thường mỗi người được tính lại 4 lần mỗi giây. Khi một nhịp tốn quá 50 mili giây, mỗi nhịp chỉ tính một phần số người, chậm nhất là 2 giây một lần cho mỗi người.
