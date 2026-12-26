@@ -1,7 +1,7 @@
 import Form from "next/form";
 import Image from "next/image";
 import Link from "next/link";
-import { BOSS, DISASTER, FEEDBACK_NAME, SEASON_WEEKS, SUSPICIONS, type FeedbackLine, type Listing, type PlayerList, type ReportLine, type SeasonPlan, type SuspicionLine, type Upcoming } from "@game/shared";
+import { BOSS, DISASTER, FEEDBACK_NAME, LEVEL_NAME, SEASON_WEEKS, SUSPICIONS, type FeedbackLine, type Listing, type PlayerList, type ReportLine, type SeasonPlan, type SuspicionLine, type Upcoming } from "@game/shared";
 import { Icon } from "../../lib/Icon.tsx";
 import { load } from "../../lib/api.ts";
 import { evidence } from "../../lib/evidence.ts";
@@ -16,11 +16,12 @@ export default async function Page() {
     load<PlayerList>("/players"), load<Listing<ReportLine>>("/reports"), load<Listing<FeedbackLine>>("/feedback"), load<SeasonPlan>("/lich"), load<Listing<SuspicionLine>>("/signs"),
   ]);
   const waiting = [
-    ...(signs?.rows ?? []).map((s) => ({ id: s.id, at: s.lastAt, icon: "dieu_tra" as const, to: "/dieu-tra", title: `${s.player}: ${SUSPICIONS[s.kind].name.toLowerCase()}`, text: evidence(s) })),
     ...(reports?.rows ?? []).map((r) => ({ id: r.line, at: r.at, icon: "bao_cao" as const, to: "/bao-cao", title: `${r.player} bị báo cáo`, text: r.text })),
     ...(feedback?.rows ?? []).map((f) => ({ id: f.id, at: f.at, icon: "gop_y" as const, to: "/gop-y", title: `${f.player}: ${FEEDBACK_NAME[f.kind].toLowerCase()}`, text: f.text })),
   ].sort((a, b) => b.at - a.at);
-  const total = (reports?.total ?? 0) + (feedback?.total ?? 0) + (signs?.total ?? 0);
+  const total = (reports?.total ?? 0) + (feedback?.total ?? 0);
+  // Máy chủ trả dấu hiệu nặng trước. Mức "Để ý" chưa phải việc gấp nên chỉ nằm ở trang Điều tra.
+  const odd = (signs?.rows ?? []).filter((s) => s.level > 1);
   const iconOf = (event: Upcoming) => event.kind === "trum" ? BOSS_ICON : Object.entries(DISASTER_ICON).find(([kind]) => DISASTER[kind as keyof typeof DISASTER_ICON].name === event.name)?.[1] ?? MAP_ICON;
 
   return (
@@ -37,10 +38,21 @@ export default async function Page() {
       </div>
       {error && <p className="error" role="alert">{error}</p>}
 
+      {signs && (odd.length === 0 ? <p className="good">Không thấy người chơi nào có dấu hiệu bất thường.</p> : (
+        <section className="panel">
+          <header><h2>{num(odd.length)} chuyện bất thường</h2><Link href="/dieu-tra">Xem tất cả</Link></header>
+          <ul className="alerts">
+            {odd.slice(0, MOST).map((s) => (
+              <li key={s.id} data-level={s.level}><span className="tag" data-level={s.level}>{LEVEL_NAME[s.level]}</span><div><b>{s.player}: {SUSPICIONS[s.kind].name.toLowerCase()}</b><span>{evidence(s)}</span></div><Link className="button" href={`/nguoi-choi/${s.playerId}/so`}>Xem</Link></li>
+            ))}
+          </ul>
+        </section>
+      ))}
+
       <div className="two">
         <section className="panel">
-          <header><h2>{total ? `${num(total)} việc cần xử lý` : "Việc cần xử lý"}</h2></header>
-          {waiting.length === 0 ? <p className="empty">Không có dấu hiệu gian lận, báo cáo hay góp ý nào đang chờ.</p> : (
+          <header><h2>{total ? `${num(total)} báo cáo, góp ý đang chờ` : "Báo cáo và góp ý"}</h2></header>
+          {waiting.length === 0 ? <p className="empty">Không có báo cáo hay góp ý nào đang chờ.</p> : (
             <ul className="rows">
               {waiting.slice(0, MOST).map((w) => (
                 <li key={w.id}><Link href={w.to}><Icon name={w.icon} /><span className="what"><b>{w.title}</b><span>{w.text}</span></span><time>{ago(w.at)}</time></Link></li>

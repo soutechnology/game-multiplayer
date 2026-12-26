@@ -178,17 +178,28 @@ export function strayGains(why: Why, changes: Holdings): Holdings {
 
 export type Level = 1 | 2 | 3;
 export const LEVEL_NAME: Record<Level, string> = { 1: "Để ý", 2: "Nên xem", 3: "Xem ngay" };
+/** Dấu hiệu nghiêng về phía nào. Lỗi game thì báo người làm game, chơi gian thì xử người chơi. */
+export const SIDE_NAME = { loi: "Có thể game bị lỗi", gian_lan: "Nghi chơi gian" } as const;
 export const SUSPICIONS = {
-  so_khong_khop: { name: "Của cải đổi mà không có việc nào ghi lại", level: 3, about: "Số đang có khác với số còn lại ở dòng sổ trước. Có người sửa thẳng cơ sở dữ liệu, hoặc game có lỗ hổng." },
-  tang_sai_cho: { name: "Tăng nhờ một việc không thể làm tăng", level: 3, about: "Ví dụ luyện lính mà gỗ lại tăng. Gần như chắc chắn là lỗ hổng đang bị lợi dụng." },
-  tang_qua_lon: { name: "Một lần được quá nhiều", level: 3, about: "Một việc duy nhất đem về nhiều hơn hẳn mức trại cỡ này có thể nhận." },
-  don_cua: { name: "Một chiều dồn của cho người khác", level: 2, about: "Trong 7 ngày một người gửi nhiều mà gần như không nhận lại. Hay gặp ở nick phụ nuôi nick chính, nhưng cũng có thể là đồng minh thật lòng giúp nhau." },
-  choi_lien_tuc: { name: "Bấm lệnh gần như suốt ngày đêm", level: 2, about: "Có lệnh ở hầu hết các nửa giờ trong 24 giờ qua. Có thể là máy chơi hộ, hoặc nhiều người thay nhau chơi một tài khoản." },
-  bam_deu: { name: "Bấm lệnh đều như máy", level: 2, about: "Khoảng cách giữa các lệnh gần như bằng nhau. Người thật bấm lúc nhanh lúc chậm." },
-  goi_tin_hong: { name: "Gửi tin mà game không bao giờ gửi", level: 2, about: "Máy của người này gửi tin sai dạng hoặc gửi dồn quá nhanh. Bản game cũ chưa tải lại cũng có thể gây ra, nên xem cùng dấu hiệu khác." },
-  lenh_bi_tu_choi: { name: "Quá nhiều lệnh bị từ chối", level: 1, about: "Game thường tự làm mờ nút không bấm được, nên bị từ chối nhiều là đang dò thử." },
-  giau_nhanh: { name: "Được nhiều gấp bội người cùng cỡ trại", level: 1, about: "Hôm nay nhận nhiều hơn hẳn mức giữa của những người có trại cùng cỡ." },
-} as const satisfies Record<string, { name: string; level: Level; about: string }>;
+  so_khong_khop: { name: "Của cải tự đổi, không rõ vì sao", level: 3, cause: "loi", about: "Số đang có khác với số còn lại ở dòng sổ trước. Có người sửa thẳng cơ sở dữ liệu, hoặc game có lỗ hổng.",
+    todo: "Báo người làm game xem ngay, và hỏi có ai vừa sửa thẳng dữ liệu không." },
+  tang_sai_cho: { name: "Được thêm của một cách vô lý", level: 3, cause: "loi", about: "Ví dụ luyện lính mà gỗ lại tăng. Gần như chắc chắn là lỗ hổng đang bị lợi dụng.",
+    todo: "Báo người làm game vá ngay, rồi mới tính chuyện người này có cố ý không." },
+  tang_qua_lon: { name: "Một lần được quá nhiều", level: 3, cause: "loi", about: "Một việc duy nhất đem về nhiều hơn hẳn mức trại cỡ này có thể nhận.",
+    todo: "Xem dòng tô đỏ trong sổ để biết của đó từ đâu ra, rồi báo người làm game." },
+  don_cua: { name: "Dồn của cho người khác mà không nhận lại", level: 2, cause: "gian_lan", about: "Trong 7 ngày một người gửi nhiều mà gần như không nhận lại. Hay gặp ở nick phụ nuôi nick chính, nhưng cũng có thể là đồng minh thật lòng giúp nhau.",
+    todo: "Xem sổ cả hai người. Người gửi gần như chỉ cho đi, không lo cho trại mình, thì nhiều khả năng là nick phụ." },
+  choi_lien_tuc: { name: "Bấm lệnh gần như suốt ngày đêm", level: 2, cause: "gian_lan", about: "Có lệnh ở hầu hết các nửa giờ trong 24 giờ qua. Có thể là máy chơi hộ, hoặc nhiều người thay nhau chơi một tài khoản.",
+    todo: "Nhắn hỏi thử trong game. Không trả lời mà vẫn bấm lệnh đều thì nhiều khả năng là máy." },
+  bam_deu: { name: "Bấm lệnh đều như máy", level: 2, cause: "gian_lan", about: "Khoảng cách giữa các lệnh gần như bằng nhau. Người thật bấm lúc nhanh lúc chậm.",
+    todo: "Nhắn hỏi thử trong game. Không trả lời mà vẫn bấm lệnh đều thì nhiều khả năng là máy." },
+  goi_tin_hong: { name: "Gửi tin mà game không bao giờ gửi", level: 2, cause: "gian_lan", about: "Máy của người này gửi tin sai dạng hoặc gửi dồn quá nhanh. Bản game cũ chưa tải lại cũng có thể gây ra, nên xem cùng dấu hiệu khác.",
+    todo: "Xem người này có dấu hiệu nào khác không. Chỉ có một mình dấu hiệu này thì chờ thêm." },
+  lenh_bi_tu_choi: { name: "Quá nhiều lệnh bị từ chối", level: 1, cause: "gian_lan", about: "Game thường tự làm mờ nút không bấm được, nên bị từ chối nhiều là đang dò thử.",
+    todo: "Chưa cần làm gì. Để ý nếu mai vẫn còn." },
+  giau_nhanh: { name: "Được nhiều gấp bội người cùng cỡ trại", level: 1, cause: "gian_lan", about: "Hôm nay nhận nhiều hơn hẳn mức giữa của những người có trại cùng cỡ.",
+    todo: "Mở sổ xem các dòng tô đỏ. Đánh thắng lớn hay được liên minh giúp thì là bình thường." },
+} as const satisfies Record<string, { name: string; level: Level; cause: keyof typeof SIDE_NAME; about: string; /** Quản trị viên nên làm gì tiếp. */ todo: string }>;
 export type SuspicionKind = keyof typeof SUSPICIONS;
 
 /** Các con số làm bằng chứng của từng loại dấu hiệu. Tên viết rõ nghĩa vì người và AI đọc thẳng từ cơ sở dữ liệu. */
@@ -218,6 +229,8 @@ export const WATCH = {
   steady: { least: 100, share: 0.7, within: 0.04 },
   broken: 3, refused: 80,
   rich: { times: 6, peers: 10, trips: 12 },
+  /** Một ngày cao hơn mức giữa của các ngày khác chừng này lần thì tô nổi. Ít ngày quá thì chưa so. */
+  spike: { times: 3, days: 3 },
   /** Mạng có nhiều người hơn mức này là quán net hoặc mạng di động, không nói lên điều gì. */
   crowd: 12,
 } as const;
@@ -232,6 +245,8 @@ export interface LedgerLine {
   changes: Holdings; left: Left;
   /** Mã lệnh người chơi đã bấm, và nội dung lệnh. Trống khi máy chủ tự làm. */
   commandId: string | null; detail: Record<string, unknown> | null;
+  /** Các dấu hiệu chưa xem mà dòng này là bằng chứng. Trống là dòng bình thường. */
+  odd: SuspicionKind[];
 }
 export interface LedgerPage { lines: LedgerLine[]; /** Còn dòng cũ hơn. */ more: boolean }
 
@@ -260,9 +275,20 @@ export interface Dossier {
 /** Một dòng thống kê: trong một ngày, việc này làm món này tăng và giảm tổng cộng bao nhiêu trên cả máy chủ. */
 export interface EconomyRow { day: string; why: Why; item: string; up: number; down: number }
 export interface WealthDay { day: string; players: number; active: number; commands: number; held: Left; /** Điểm tài nguyên đang giữ của người ở giữa, và phần của 10% người giàu nhất. */ median: number; topShare: number }
+/** Người được nhiều nhất nhờ một việc trong một ngày. */
+export interface Gainer { id: string; name: string; gained: number }
 export interface Economy {
   days: string[]; rows: EconomyRow[]; wealth: WealthDay[];
   richest: { id: string; name: string; points: number; soldiers: number }[];
   fastest: { id: string; name: string; gained: number; soldiers: number }[];
 }
 
+/** Những chỗ cao vọt so với mức giữa của các chỗ còn lại. usual là mức giữa đó. */
+export function spikesOf(values: readonly number[]): { at: number; value: number; usual: number }[] {
+  return values.flatMap((value, at) => {
+    const others = values.filter((v, i) => i !== at && v > 0).sort((a, b) => a - b);
+    if (others.length < WATCH.spike.days) return [];
+    const usual = (others[(others.length - 1) >> 1]! + others[others.length >> 1]!) / 2;
+    return value > usual * WATCH.spike.times ? [{ at, value, usual }] : [];
+  });
+}

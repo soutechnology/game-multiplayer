@@ -69,7 +69,14 @@ Sổ `ledger` giữ 14 ngày. Người đang có dấu hiệu chưa xem thì gi�
 
 ## Tra cứu
 
-Trên trang quản trị: mục **Điều tra gian lận**, mục **Thống kê của cải**, và nút **Xem sổ của cải** ở trang từng người. Nút **Tải hồ sơ cho AI đọc** tải về một tệp JSON tự giải thích, đưa thẳng cho AI là đọc được.
+Trang quản trị đưa chuyện bất thường lên đầu, dòng bình thường để màu nhạt và gập lại:
+
+- **Tổng quan** báo các dấu hiệu từ mức "Nên xem" trở lên.
+- **Điều tra gian lận** gom theo người, nặng nhất đứng đầu. Mỗi dấu hiệu nói nghiêng về lỗi game hay chơi gian, nên làm gì, và có hai thanh để so.
+- **Sổ của cải** của từng người tô màu đúng những dòng làm bằng chứng. Dấu hiệu về cách bấm lệnh thì không nằm ở dòng nào. Xem xong dấu hiệu thì dòng trở lại bình thường.
+- **Thống kê của cải** báo việc nào có ngày cao hơn 3 lần ngày thường, và ai được nhiều nhất hôm đó.
+
+Nút **Tải hồ sơ cho AI đọc** tải về một tệp JSON tự giải thích, đưa thẳng cho AI là đọc được.
 
 Bằng lệnh, kết quả in ra JSON. Chỉ đọc, không sửa được gì:
 

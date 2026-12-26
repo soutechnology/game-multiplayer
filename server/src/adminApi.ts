@@ -4,13 +4,13 @@ import Fastify, { type FastifyInstance, type FastifyRequest } from "fastify";
 import type { Selectable } from "kysely";
 import { z } from "zod";
 import {
-  AdminLoginBody, DEFAULT_TUNING, FeedbackAnswer, GiftBody, ITEM_GROUPS, PLAYER_FILTERS, PlayerAct, RESOURCES, ReportAnswer, SETTINGS, SettingChange, SignAnswer, TuningChange, marksOf, pay, readTuning, settle, soldiersTotal,
-  type Dossier, type Economy, type FeedbackLine, type GiftLine, type Inbox, type ItemGroup, type LedgerPage, type Listing, type PlayerDetail, type PlayerList, type PlayerRow, type ReportLine, type SeasonPlan, type ServerSettings, type SettingKey, type SettingLine, type SuspicionLine, type TuningList, type WorldRow,
+  AdminLoginBody, DEFAULT_TUNING, FeedbackAnswer, GiftBody, ITEM_GROUPS, PLAYER_FILTERS, PlayerAct, RESOURCES, ReportAnswer, SETTINGS, SettingChange, SignAnswer, TuningChange, WHY, marksOf, pay, readTuning, settle, soldiersTotal,
+  type Dossier, type Economy, type Gainer, type FeedbackLine, type GiftLine, type Inbox, type ItemGroup, type LedgerPage, type Listing, type PlayerDetail, type PlayerList, type PlayerRow, type ReportLine, type SeasonPlan, type ServerSettings, type SettingKey, type SettingLine, type SuspicionLine, type TuningList, type Why, type WorldRow,
 } from "@game/shared";
 import { adminLogin, adminLogout, findAdmin, knowAdmin, type Admin } from "./adminAuth.ts";
 import type { Database, Db } from "./db.ts";
 import { CommandError } from "./errors.ts";
-import { dossier, economy, fullStory, ledgerPage, suspicions } from "./ledgerRead.ts";
+import { dossier, economy, fullStory, gainers, ledgerPage, suspicions } from "./ledgerRead.ts";
 import { powerOf } from "./ranks.ts";
 import { seasonPlan } from "./seasonPlan.ts";
 import type { Player, World } from "./world.ts";
@@ -149,8 +149,10 @@ export async function createAdminApi(db: Db, world: World, logger: boolean, { ad
     return { ok: true };
   });
   app.get("/players/:id/ledger", async (request): Promise<LedgerPage> => {
-    const { nhom, truoc } = z.object({ nhom: z.enum(Object.keys(ITEM_GROUPS) as [ItemGroup, ...ItemGroup[]]).optional(), truoc: z.string().regex(/^\d{1,18}$/).optional() }).parse(request.query);
-    return ledgerPage(db, playerOf(world, request).id, { group: nhom, before: truoc });
+    const { nhom, truoc, la } = z.object({ la: z.literal("1").optional(), nhom: z.enum(Object.keys(ITEM_GROUPS) as [ItemGroup, ...ItemGroup[]]).optional(), truoc: z.string().regex(/^\d{1,18}$/).optional() }).parse(request.query);
+    const { id } = playerOf(world, request);
+    await world.ledger.flush();
+    return ledgerPage(db, id, { group: nhom, before: truoc, odd: la !== undefined });
   });
   app.get("/players/:id/dossier", async (request): Promise<Dossier> => {
     const { id } = playerOf(world, request);
@@ -166,6 +168,11 @@ export async function createAdminApi(db: Db, world: World, logger: boolean, { ad
     const { ngay } = z.object({ ngay: z.coerce.number().int().min(1).max(60).default(7) }).parse(request.query);
     await world.ledger.flush();
     return economy(db, ngay);
+  });
+
+  app.get("/economy/gainers", async (request): Promise<Gainer[]> => {
+    const { ngay, viec } = z.object({ ngay: z.iso.date(), viec: z.enum(Object.keys(WHY) as [Why, ...Why[]]) }).parse(request.query);
+    return gainers(db, ngay, viec);
   });
 
   app.get("/gifts", async (): Promise<GiftLine[]> =>

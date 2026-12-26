@@ -81,10 +81,13 @@ export async function answerFeedback(id: string, answer: FeedbackAnswer): Promis
   return close(`/feedback/${encodeURIComponent(id)}`, body.data);
 }
 
-export async function closeSign(id: string, note: string): Promise<{ error: string } | undefined> {
+export async function closeSigns(ids: string[], note: string): Promise<{ error: string } | undefined> {
   const body = SignAnswer.safeParse({ note });
   if (!body.success) return { error: body.error.issues[0]!.message };
-  return close(`/signs/${encodeURIComponent(id)}`, body.data);
+  for (const id of ids) {
+    const failed = await close(`/signs/${encodeURIComponent(id)}`, body.data);
+    if (failed) return failed;
+  }
 }
 
 /** Dò lại ngay thay vì chờ tới lượt. */
