@@ -16,7 +16,7 @@
 .slab::after { content: ""; position: absolute; z-index: -1; inset: 16px 8px 14px; border-radius: 14px; background: radial-gradient(rgb(28 17 10 / 0.55) 40%, rgb(28 17 10 / 0.28) 75%, transparent); }
 @keyframes hien-bang { from { opacity: 0; transform: translateY(14px); } }
 .slab nav { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
-.slab nav a { display: grid; place-items: center; min-height: 38px; color: #d6c6ab; font: 800 16.5px/1 var(--khac); letter-spacing: 0.02em; text-decoration: none; text-shadow: 0 1px 2px #1a0f08, 0 0 6px #1a0f08; transition: color 0.2s; } .slab nav a:hover { color: #ffedbd; }
+.slab nav a { display: grid; place-items: center; min-height: 38px; color: #d6c6ab; font: 700 16.5px/1 var(--khac); letter-spacing: 0.02em; text-decoration: none; text-shadow: 0 1px 2px #1a0f08, 0 0 6px #1a0f08; transition: color 0.2s; } .slab nav a:hover { color: #ffedbd; }
 .slab nav a[aria-current] { color: #ffedbd; background: url("/web/form_phu.webp") 0 0 / 100% 100% no-repeat; }
 .slab form { display: grid; gap: 7px; } .slab input { text-overflow: ellipsis; }
 /* Ô nhập là rãnh khắc trong đá, ::before là lòng rãnh. */
@@ -29,7 +29,7 @@
 .slab input:-webkit-autofill { -webkit-text-fill-color: #fff6e4; transition: background-color 99999s; }
 .slab .eye { flex: none; min-width: 34px; min-height: 40px; padding: 0; border-image-source: none; color: inherit; }
 .notches { display: flex; gap: 3px; } .notches i { width: 10px; height: 4px; background: #453a30; } .notches .lit { background: linear-gradient(#ffe2a0, #f0851a); box-shadow: 0 0 6px rgb(255 140 40 / 0.8); }
-.trades legend { width: 100%; color: #ffe6a8; font: 800 16px/1.2 var(--khac); text-align: center; text-shadow: 0 1px 3px #1a0f08; }
+.trades legend { width: 100%; color: #ffe6a8; font: 700 16px/1.2 var(--khac); text-align: center; text-shadow: 0 1px 3px #1a0f08; }
 .trades input { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 @keyframes hien { from { opacity: 0; } }
 .trades { min-width: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; } .trades legend { margin-bottom: 8px; overflow-wrap: anywhere; } .trades p { grid-column: 1 / -1; margin: 2px 0 0; color: #f3e6d0; font-size: 12px; line-height: 1.35; text-align: center; text-shadow: 0 1px 3px #1a0f08; text-wrap: balance; } .trades label { position: relative; }
@@ -38,12 +38,12 @@
 .trades input:hover ~ span { background: rgb(70 48 30 / 0.7); } .trades input:checked ~ span { background: linear-gradient(#a5421c, #6d2412); box-shadow: 0 0 0 2px var(--nhan), 0 0 12px var(--nhan); } .trades input:checked ~ span small { color: #ffe9cf; }
 .slab .error { margin: 0; padding: 7px 11px; border-left: 3px solid #ff6a4c; background: rgb(110 22 14 / 0.7); color: #ffe6da; font-weight: 600; font-size: 14px; }
 .deeds { display: flex; gap: 8px; margin-top: 3px; } .deeds .forge { flex: 1; } .deeds .quiet { flex: 0 0 38%; }
-.forge, .slab .primary { min-height: 56px; padding: 0 22px 1px; border-image: none; background: url("/web/form_nut.webp") 50% / 100% 100% no-repeat; color: #fff3d4; font: 800 21px/1 var(--khac); letter-spacing: 0.03em; text-shadow: 0 1px 2px rgb(50 6 0 / 0.95); white-space: nowrap; filter: drop-shadow(0 4px 3px rgb(0 0 0 / 0.5)); transition: filter 0.18s, translate 0.1s; }
+.forge, .slab .primary { min-height: 56px; padding: 0 22px 1px; border-image: none; background: url("/web/form_nut.webp") 50% / 100% 100% no-repeat; color: #fff3d4; font: 700 21px/1 var(--khac); letter-spacing: 0.03em; text-shadow: 0 1px 2px rgb(50 6 0 / 0.95); white-space: nowrap; filter: drop-shadow(0 4px 3px rgb(0 0 0 / 0.5)); transition: filter 0.18s, translate 0.1s; }
 .forge.quiet { background-image: url("/web/form_phu.webp"); font-size: 15.5px; padding: 0 10px 1px; text-shadow: 0 1px 2px #000; } .forge:disabled { filter: grayscale(0.7); }
 @media (hover: hover) { .forge:hover:not(:disabled, :active) { translate: 0 -1px; filter: brightness(1.2) drop-shadow(0 5px 5px rgb(0 0 0 / 0.5)) drop-shadow(0 0 10px var(--nhan)); } } .forge:active:not(:disabled) { scale: 1; translate: 0 3px; filter: brightness(0.85); }
 .slab .link, .slab form p a { justify-self: center; min-height: 34px; padding: 0 10px; border-image-source: none; background: none; color: #f3e6d0; font-weight: 500; font-size: 14px; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: rgb(255 190 90 / 0.6); }
-.slab .auth-panel h2 { margin: 0; color: #ffe6a8; font: 800 17px/1.2 var(--khac); } .slab .auth-panel p { margin: 0; font-size: 13px; color: #f3e6d0; } .slab .auth-panel > label { display: grid; gap: 4px; color: #ffe6a8; font-size: 13px; } .slab .auth-panel input { height: 40px; padding: 0 12px; border-radius: 4px; background: rgb(22 15 11 / 0.8); box-shadow: inset 0 3px 6px rgb(0 0 0 / 0.7), 0 1px 0 rgb(255 255 255 / 0.14); } .slab .auth-panel p.error { color: #ffe6da; } .slab .primary { font-size: 16px; }
-.notice { display: grid; justify-items: center; gap: 12px; padding: 24px 0; text-align: center; } .notice p { margin: 0; font-size: 17px; } .notice b { color: #ffe2a0; font: 800 30px/1.2 var(--khac); font-variant-numeric: tabular-nums; }
+.slab .auth-panel h2 { margin: 0; color: #ffe6a8; font: 700 17px/1.2 var(--khac); } .slab .auth-panel p { margin: 0; font-size: 13px; color: #f3e6d0; } .slab .auth-panel > label { display: grid; gap: 4px; color: #ffe6a8; font-size: 13px; } .slab .auth-panel input { height: 40px; padding: 0 12px; border-radius: 4px; background: rgb(22 15 11 / 0.8); box-shadow: inset 0 3px 6px rgb(0 0 0 / 0.7), 0 1px 0 rgb(255 255 255 / 0.14); } .slab .auth-panel p.error { color: #ffe6da; } .slab .primary { font-size: 16px; }
+.notice { display: grid; justify-items: center; gap: 12px; padding: 24px 0; text-align: center; } .notice p { margin: 0; font-size: 17px; } .notice b { color: #ffe2a0; font: 700 30px/1.2 var(--khac); font-variant-numeric: tabular-nums; }
 .site.over-field { background: none; } .site.over-field main { position: relative; z-index: 1; background: var(--deep); }
 
 @media (min-height: 820px) and (min-width: 1200px) { .slab { zoom: 1.2; } } @media (min-height: 980px) and (min-width: 1500px) { .slab { zoom: 1.4; } } @media (min-height: 1300px) and (min-width: 2000px) { .slab { zoom: 1.85; } }

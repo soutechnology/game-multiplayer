@@ -1,7 +1,7 @@
 /* Các phần dưới của trang giới thiệu, và cảnh thủ lĩnh đón người mới. */
 .site { --bone: #ffe9c4; --deep: #111015; min-height: 100%; background: var(--deep); overflow-x: clip; color: #e9d8cb; font-size: 17px; line-height: 1.55; }
 .loading.first h1 { font-family: var(--ten); font-weight: 400; line-height: 1.3; white-space: nowrap; color: #ffe9b0; paint-order: stroke fill; -webkit-text-stroke: 0.09em #4a2712; text-shadow: 0 0.062em 0 #331a0b, 0 0.12em 0.2em rgb(4 10 24 / 0.6); }
-.site h2 { font-family: var(--khac); font-weight: 800; line-height: 1.15; color: var(--bone); text-wrap: balance; font-size: clamp(32px, 5.4vw, 68px); }
+.site h2 { font-family: var(--khac); font-weight: 700; line-height: 1.15; color: var(--bone); text-wrap: balance; font-size: clamp(32px, 5.4vw, 68px); }
 .site h3 { font-family: var(--khac); font-size: clamp(22px, 2.6vw, 32px); color: var(--bone); }
 .site p { text-wrap: pretty; }
 .site :focus-visible, .muster :focus-visible, .stage :focus-visible { outline-color: #ffc857; }
