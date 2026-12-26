@@ -1,5 +1,5 @@
 import { Container, Graphics, Sprite, Text, type Texture } from "pixi.js";
-import { isShip, type Faction, type General, type Troop } from "@game/shared";
+import { isFlyer, isShip, type Faction, type General, type Troop } from "@game/shared";
 import { quality } from "../fx/quality.ts";
 import { holdSheet, keepImage, type Hold } from "../fx/sheets.ts";
 import { fightLeft } from "./battleClock.ts";
@@ -14,6 +14,9 @@ export const FACTION_COLOR: Record<Faction, number> = {
 const SQUAD: readonly (readonly [number, number])[] = [[12, 17], [-4, 0], [-24, 17], [30, 0], [-38, 0], [14, -17], [-20, -17]];
 /** Thuyền to nên mỗi đoàn chỉ vẽ ba chiếc, đứng thưa. */
 const FLEET: readonly (readonly [number, number])[] = [[8, 20], [-46, -8], [50, -14]];
+/** Quân bay sải cánh rộng nên chỉ vẽ ba, bay cao khỏi mặt đất, bóng đổ ở dưới. */
+const FLIGHT: readonly (readonly [number, number])[] = [[6, 18], [-44, -4], [46, -12]];
+const LIFT = 34;
 /** Thú, quân cưỡi thú và quân kéo luỹ chiếm nhiều chỗ, nên bốn hình là đủ một đội. */
 const HERD: readonly (readonly [number, number])[] = [[-20, 18], [26, 4], [-34, -10], [10, -20]];
 const WIDE: ReadonlySet<string> = new Set(["cuoi_mai", "cuoi_gio", "lua_bay", "keo_luy", "thu_gio", "cua_dat", "oc_bun", "quan_reu"]);
@@ -139,6 +142,7 @@ export class Actor extends Container {
   private readonly look: ActorLook;
   /** Mã của gói hình đang mặc, xem pictureOf. */
   private readonly picture: string;
+  private readonly aloft: boolean;
   private readonly flat: Texture | undefined;
   private readonly chief = new Container();
   private readonly cry: Text;
@@ -149,18 +153,20 @@ export class Actor extends Container {
     super();
     this.look = look;
     this.picture = pictureOf(look.code);
+    this.aloft = look.squad && isFlyer(look.code as Troop);
     this.flat = textures[look.faction ? `${this.picture}_${look.faction}` : this.picture] ?? textures[this.picture];
     const color = look.faction ? FACTION_COLOR[look.faction] : 0xb5532a;
     const reach = look.squad ? 46 : 28;
     this.ring.ellipse(0, 2, reach, reach * 0.55).fill({ color, alpha: 0.18 }).stroke({ color: look.own ? 0xffffff : color, width: 2.5, alpha: 0.95 });
     this.ring.visible = false;
     this.addChild(this.ring);
-    const men = (look.squad ? (isShip(look.code as Troop) ? FLEET : WIDE.has(look.code) ? HERD : SQUAD) : ALONE).map(([x, y]): Member => {
+    const men = (look.squad ? (this.aloft ? FLIGHT : isShip(look.code as Troop) ? FLEET : WIDE.has(look.code) ? HERD : SQUAD) : ALONE).map(([x, y]): Member => {
       const root = new Container();
       const body = new Sprite(this.flat);
       const tint = new Sprite();
       tint.visible = false;
       if (look.faction) tint.tint = FACTION_COLOR[look.faction];
+      if (this.aloft) root.addChild(new Graphics().ellipse(0, 0, 22, 8).fill({ color: 0x0b2129, alpha: 0.26 }));
       root.addChild(body, tint);
       root.position.set(x, y);
       return { root, body, tint, baseX: x, baseY: y, phase: (((x * 7 + y * 13) % 6) + 6) % 6, up: false, fellAt: -Infinity };
@@ -265,7 +271,9 @@ export class Actor extends Container {
       m.root.alpha = falling ? Math.min(1, (LIE + FADE - down) / FADE) : 1;
       const action = falling ? "guc" : this.action;
       const step = falling ? Math.min(FRAMES.guc - 1, Math.floor(down * FPS.guc)) : Math.floor((seconds + m.phase / 6) * FPS[action]) % FRAMES[action];
-      const frame = this.model && frameOf(this.model, code, action, this.direction, step);
+      const acting = this.model && frameOf(this.model, code, action, this.direction, step);
+      // Hình mượn của trinh sát không có hoạt cảnh đánh và gục, nên lấy hoạt cảnh bay.
+      const frame = this.aloft && acting && this.model && !this.model.body[acting.name] ? frameOf(this.model, code, "di", this.direction, Math.floor((seconds + m.phase / 6) * FPS.di) % FRAMES.di) : acting;
       const body = frame && this.model?.body[frame.name];
       const size = (body ? MODEL_SCALE : FLAT_SCALE) * (this.look.squad ? 1 : 1.3);
       m.body.texture = body ?? this.flat ?? m.body.texture;
@@ -282,6 +290,14 @@ export class Actor extends Container {
       m.root.x = m.baseX * (this.members.length > 1 ? facing : 1) - (up ? flinch : 0) * 4 * facing;
       m.root.y = m.baseY;
       m.root.rotation = 0;
+      if (this.aloft) {
+        // Bay bổng lên xuống, lúc đánh thì sà xuống phía địch, gục thì rơi.
+        const dive = this.action === "danh" && !falling ? Math.max(0, Math.sin(seconds * 5 + m.phase)) : 0;
+        const high = falling ? LIFT * Math.max(0, 1 - down / 0.45) : LIFT + Math.sin(seconds * 2.4 + m.phase) * 3 - dive * 18;
+        m.body.position.set(dive * 14 * facing, -high);
+        m.tint.position.copyFrom(m.body.position);
+        return;
+      }
       if (body) return;
       // Hình phẳng chưa có hoạt cảnh thì nhún khi đi và chồm tới khi đánh.
       if (falling) {
@@ -307,7 +323,7 @@ export class Actor extends Container {
   /** Đang bước đi, để bản đồ thả bụi dưới chân. */
   get marching(): boolean { return this.action === "di"; }
 
-  get top(): number { return !this.look.squad ? -52 : WIDE.has(this.look.code) ? -88 : -76; }
+  get top(): number { return !this.look.squad ? -52 : this.aloft ? -112 : WIDE.has(this.look.code) ? -88 : -76; }
 
   private drawBar(share: number, seconds: number): void {
     const dt = Math.min(0.1, Math.max(0, seconds - this.lastDraw));

@@ -1,5 +1,5 @@
 import {
-  BARRACKS, BRANCH, BRANCHES, GROUND_NAME, REGIONAL, REGIONALS, REGIONAL_TRAINING, SHIP, SHIPS, TROOPS, isRegional, BRANCH_UNLOCK, BUILDERS, BUILDING, BUILDINGS, HEALING, FREE_FINISH_MINUTES, HOME_LAND, LAND_BONUS, NEW_BUILDING, ORIGIN, PEOPLE, POINTS, PRODUCER, RESOURCES, STAMINA, START, TIER, TIERS, TRAINING, levelRow, plotSize, isMaterial,
+  BARRACKS, BRANCH, BRANCHES, FLYER, FLYERS, GROUND_NAME, REGIONAL, REGIONALS, REGIONAL_TRAINING, SHIP, SHIPS, TROOPS, isRegional, BRANCH_UNLOCK, BUILDERS, BUILDING, BUILDINGS, HEALING, FREE_FINISH_MINUTES, HOME_LAND, LAND_BONUS, NEW_BUILDING, ORIGIN, PEOPLE, POINTS, PRODUCER, RESOURCES, STAMINA, START, TIER, TIERS, TRAINING, levelRow, plotSize, isMaterial,
   type Bag, type Barracks, type Building, type Leader, type Origin, type Regional, type Resource, type Tier, type Troop, type Yard, type Good, type Goods, type Material,
 } from "./balance.ts";
 import type { Faction } from "./constants.ts";
@@ -328,6 +328,7 @@ export const atMaxSize = (camp: CampState, building: Building) => camp.buildings
 /** Các loại quân chung của một trại, hoặc các loại thuyền của Bến Thuyền, kèm Bậc Trại cần có. */
 export function branchesOf(barracks: Yard): { branch: Troop; marks: number }[] {
   if (barracks === "ben") return SHIPS.map((branch) => ({ branch, marks: SHIP[branch].marks }));
+  if (barracks === "vach_to") return FLYERS.map((branch) => ({ branch, marks: FLYER[branch].marks }));
   return BRANCHES.filter((b) => BRANCH[b].at === barracks).map((branch, i) => ({ branch, marks: BRANCH_UNLOCK[i]! }));
 }
 export const regionalsOf = (barracks: Yard): Regional[] => REGIONALS.filter((r) => BRANCH[r].at === barracks);

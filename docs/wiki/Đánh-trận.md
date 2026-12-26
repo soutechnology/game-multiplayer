@@ -8,7 +8,8 @@ Trận chia thành nhiều nhịp, tối đa 10 nhịp. Mỗi nhịp hai bên đ
 ## Xếp đội hình
 
 - Mỗi đạo tối đa 3 binh chủng, trong đó tối đa một loại quân vùng.
-- Thuyền và quân bộ đi hai đạo riêng.
+- Quân bộ, thuyền và [quân bay](Qu%C3%A2n-bay) đi các đạo riêng.
+- Đạo đứng gần đội bay hoặc thuyền ném của phe mình thì đánh mạnh hơn, xem [đánh phối hợp](Qu%C3%A2n-bay#%C4%91%C3%A1nh-ph%E1%BB%91i-h%E1%BB%A3p-ba-qu%C3%A2n).
 - Màn hình chọn quân báo trước kết quả khi đánh thú: *Nắm chắc phần thắng*, *Thắng được nhưng nhiều người bị thương*, hoặc *Quá sức*.
 
 ## Thứ tự nên nghĩ tới

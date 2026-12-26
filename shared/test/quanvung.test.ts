@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  BRANCH, BRANCHES, GENERAL, GENERALS, REGIONAL, REGIONALS, REGIONS, REGION, SHARDS, NAVY, SHIP, SHIPS, SHIP_ROLES, SITES, TROOPS, Tile, DEFAULT_TUNING, bondOf, branchesOf, cargoRoom, seenSoldiers, shoreFleet, shoreReach, breachSeconds, expToNext, fight, freshLeader, giveExp, groundAt, groundFactor, leadBonus, leadSide, learnPrice, newCamp, orderPower, raiseSkill, razeCamp, readTuning, regionAt, regionalBlocked, rewardWin, settle, skillBlocked, soldiersTotal, squadProblem, trainPrice, unlockBlocked, unlockCost, unlockLeader, canPay, materialsHeld, pay, regionMaterial, takeMaterials, troopMaterial,
+  AIR, BATTLE, BOND, BRANCH, BRANCHES, FLYER, FLYERS, FLYER_ROLES, GENERAL, GENERALS, REGIONAL, REGIONALS, REGIONS, REGION, SHARDS, NAVY, SHIP, SHIPS, SHIP_ROLES, SITES, TROOPS, Tile, DEFAULT_TUNING, armyVision, bondOf, branchesOf, flightRange, cargoRoom, seenSoldiers, shoreFleet, shoreReach, breachSeconds, expToNext, fight, freshLeader, giveExp, groundAt, groundFactor, leadBonus, leadSide, learnPrice, newCamp, orderPower, raiseSkill, razeCamp, readTuning, regionAt, regionalBlocked, rewardWin, settle, skillBlocked, soldiersTotal, squadProblem, trainPrice, unlockBlocked, unlockCost, unlockLeader, canPay, materialsHeld, pay, regionMaterial, takeMaterials, troopMaterial,
   type General, type LeadSide, type Troops,
 } from "../src/index.ts";
 
@@ -11,7 +11,7 @@ const army = (troops: Troops, by?: LeadSide) => ({ troops, ...(by && { lead: by 
 
 describe("quân vùng", () => {
   it("mỗi quân vùng mượn vai của một binh chủng chung: khắc đúng những gì vai đó khắc", () => {
-    expect(new Set(TROOPS).size).toBe(BRANCHES.length + REGIONALS.length + SHIPS.length);
+    expect(new Set(TROOPS).size).toBe(BRANCHES.length + REGIONALS.length + SHIPS.length + FLYERS.length);
     for (const r of REGIONALS) {
       expect(BRANCH[r].role).toBe(REGIONAL[r].role);
       expect(BRANCH[r].beats).toEqual(BRANCH[REGIONAL[r].role].beats);
@@ -169,13 +169,89 @@ describe("thuyền", () => {
   });
 });
 
+describe("quân bay", () => {
+  const only = (troop: string, count = 1_000) => army({ [`${troop}:1`]: count });
+  /** Số quân địch gục ở nhịp đầu. */
+  const hit = (mine: ReturnType<typeof army>, theirs: ReturnType<typeof army>) => 1 - fight(mine, theirs, undefined).history[0]![1] / 1_000;
+
+  it("mười hai loại chia đều ba vai, vai khắc luôn thắng khi ngang số", () => {
+    for (const role of FLYER_ROLES) expect(FLYERS.filter((f) => FLYER[f].role === role)).toHaveLength(4);
+    for (const a of FLYERS) for (const b of FLYERS.filter((f) => FLYER[a].beats.includes(FLYER[f].role))) {
+      expect(fight(only(a), only(b), undefined).won, `${a} đánh ${b}`).toBe(true);
+      expect(fight(only(b), only(a), undefined).won, `${b} đánh ${a}`).toBe(false);
+    }
+  });
+
+  it("quân đánh gần chỉ đánh được quân bay bằng nửa sức, cung, lao và thuyền ném thì khắc", () => {
+    // Diều Lớn và Bồ Nông không bị ai dưới đất khắc theo bảng, nên chỉ còn phần chống bay.
+    const power = (troop: "vach_da" | "cung_bup" | "lao_day" | "leo_tan" | "quang_lua" | "be_lao") => {
+      const { attack, pierce, rate, spring } = BRANCH[troop];
+      return ((1 + BATTLE.season * spring) * rate * attack * attack) / (attack + Math.max(0, FLYER.bo_nong.armor - pierce));
+    };
+    const share = (troop: Parameters<typeof power>[0]) => hit(only(troop), only("bo_nong")) / power(troop);
+    const full = share("quang_lua");
+    expect(share("vach_da") / full).toBeCloseTo(AIR.melee, 1);
+    for (const t of ["cung_bup", "lao_day", "leo_tan", "be_lao"] as const) expect(share(t) / full, t).toBeCloseTo(1.3, 1);
+    // Bè Cung còn mạnh thêm một lần nữa.
+    expect(fight(only("be_cung"), only("cuoi_en"), undefined).won).toBe(true);
+    // Thú với tới được, nên săn thú bằng quân bay không được lợi. Quân bay đánh gần nhau cũng đủ sức.
+    const beast = { ...only("vach_da"), beast: "cua_dat" as const };
+    expect(hit(beast, only("bo_nong"))).toBeGreaterThan(hit(only("vach_da"), only("bo_nong")) * 1.2);
+  });
+
+  it("tài riêng: Cưỡi Cắt, Rải Cát, Cánh Da ở nhịp đầu, Cưỡi Kền cứu lính, Diều Lớn lì hơn", () => {
+    const drop = (r: ReturnType<typeof fight>, beat: number) => ((beat ? r.history[beat - 1]![1] : 1_000) - r.history[beat]![1]) / (beat ? r.history[beat - 1]![0] / 1_000 : 1);
+    const ratio = (troop: string) => { const r = fight(only(troop), only("vach_da", 1_000), undefined); return drop(r, 1) / drop(r, 0); };
+    expect(ratio("cuoi_cat")).toBeCloseTo(1 / 1.1, 1);
+    expect(ratio("cuoi_doi")).toBeCloseTo(1, 1);
+    // Trận hết sớm hay muộn thì phần cứu được vẫn tính trên số lính gục.
+    const saved = (troop: string, by?: LeadSide) => { const r = fight(army({ [`${troop}:1`]: 100_000 }, by), only("vach_da", 90_000), undefined); return 1 - Object.values(r.fallen).reduce((a, b) => a + b, 0) / (100_000 - r.history.at(-1)![0]); };
+    expect(saved("canh_da")).toBeCloseTo(0, 2);
+    expect(saved("cuoi_ken")).toBeCloseTo(AIR.heal, 2);
+    expect(saved("cuoi_ken", { ...lead("ta_nhiet_van", 5, 9), bond: "ruot" })).toBeCloseTo(1 - (1 - AIR.heal) * (1 - BOND.heal), 2);
+    const lowest = Math.min(...Array.from({ length: 60 }, (_, i) => fight(only("cung_bup", 700 + i * 20), only("dieu_lon"), undefined).history.slice(0, -1).map(([, left]) => left)).flat());
+    expect(lowest).toBeLessThanOrEqual(500);
+    expect(lowest).toBeGreaterThanOrEqual(450);
+    expect(seenSoldiers({ "cuoi_cu:1": 100 }, undefined)).toBe(50);
+    expect(armyVision({ "cuoi_en:1": 100 })).toBeGreaterThan(armyVision({ "cuoi_ken:1": 100 }));
+    expect(cargoRoom({ "bo_nong:1": 100, "cuoi_en:1": 50 })).toBe(200);
+    expect(cargoRoom({ "cuoi_en:1": 50 })).toBe(0);
+  });
+
+  it("đi riêng một đội, luyện ở Vách Tổ và mở dần theo Bậc Trại", () => {
+    expect(squadProblem({ "cuoi_en:1": 1, "vach_da:1": 1 })).toMatch(/đội riêng/);
+    expect(squadProblem({ "cuoi_en:1": 1, "be_lao:1": 1 })).not.toBeNull();
+    expect(squadProblem({ "cuoi_en:1": 1, "quap_da:1": 1, "dieu_lon:1": 1 })).toBeNull();
+    expect(branchesOf("vach_to").map((b) => b.marks)).toEqual([24, 24, 24, 30, 30, 30, 36, 36, 36, 42, 42, 42]);
+    for (const f of FLYERS) expect(troopMaterial(f) !== null, f).toBe(FLYER[f].needs !== null);
+  });
+
+  it("tướng bay hợp quân bay: Mạc Ưng Phong bay xa hơn, Tạ Nhiệt Vân giữ quân lâu vỡ hơn", () => {
+    expect(bondOf("mac_ung_phong", { "cuoi_cu:1": 50, "quap_da:1": 50 })).toBe("ruot");
+    expect(bondOf("mac_ung_phong", { "quap_da:1": 50 })).toBe("cung");
+    expect(bondOf("mac_ung_phong", { "cung_bup:1": 50 })).toBe("khac");
+    expect(bondOf("kieu_thanh_moc", { "cuoi_en:1": 50 })).toBe("khac");
+    expect(flightRange({ "cuoi_en:1": 1 }, undefined)).toBe(AIR.range);
+    expect(flightRange({ "cuoi_en:1": 1 }, { chief: "mac_ung_phong", beat: 1 })).toBeCloseTo(AIR.range * 1.15);
+    expect(flightRange({ "quap_da:1": 1 }, { chief: "mac_ung_phong", beat: 1 })).toBe(AIR.range);
+    const wings = { "cuoi_en:1": 1_000 };
+    const bows = only("cung_bup");
+    expect(fight(army(wings, lead("mac_ung_phong")), bows, undefined).history[0]![0]).toBeGreaterThan(fight(army(wings), bows, undefined).history[0]![0]);
+    const ends = (by?: LeadSide) => Math.min(...Array.from({ length: 40 }, (_, i) => fight(army({ "canh_da:1": 1_000 }, by), only("cung_bup", 1_000 + i * 50), undefined).history.slice(0, -1).map(([left]) => left)).flat());
+    expect(ends()).toBeGreaterThan(500);
+    expect(ends(lead("ta_nhiet_van"))).toBeLessThanOrEqual(480);
+    const eagle = fight(army({ "cung_bup:1": 1_000 }, { ...lead("kieu_thanh_moc", 5, 9), bond: "ruot" }), only("cuoi_en"), undefined).history[0]![1];
+    expect(eagle).toBeLessThan(fight(army({ "cung_bup:1": 1_000 }, { ...lead("cat_tham", 5, 9) }), only("cuoi_en"), undefined).history[0]![1]);
+  });
+});
+
 describe("tướng trong trận", () => {
   const same = { "vach_da:1": 1_000, "cung_bup:1": 1_000 };
   const base = fight(army(same), army(same), "dong_co");
 
   it("lệnh nào đánh theo nhịp cũng có lợi cho bên có tướng, và chỉ từ nhịp ra lệnh", () => {
     const riders = { "cuoi_gio:1": 1_000, "vach_da:1": 1_000 };
-    for (const g of GENERALS.filter((g) => GENERAL[g].beats > 0 && g !== "vong_trieu" && g !== "trinh_bach_lang" && g !== "bui_cu_moc")) {
+    for (const g of GENERALS.filter((g) => GENERAL[g].beats > 0 && g !== "vong_trieu" && g !== "trinh_bach_lang" && g !== "bui_cu_moc" && g !== "mac_ung_phong" && g !== "ta_nhiet_van")) {
       const plain = fight(army(riders), army(riders), "dong_co");
       const helped = fight(army(riders, lead(g)), army(riders), "dong_co");
       const [mine, theirs] = helped.history[0]!;

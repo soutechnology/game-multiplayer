@@ -68,7 +68,7 @@ export function levelRow(level: number) {
 
 export const BUILDINGS = [
   "nha_chinh", "tuong", "ruong", "xuong_go", "mo_da", "mo_quang", "trai_bo", "trai_cung", "trai_ky",
-  "benh_xa", "kho", "hoc_vien", "nha_lien_minh", "dai_tuong",
+  "benh_xa", "kho", "hoc_vien", "nha_lien_minh", "dai_tuong", "vach_to",
 ] as const;
 export type Building = (typeof BUILDINGS)[number];
 
@@ -91,6 +91,7 @@ export const BUILDING: Record<Building, { name: string; craft?: "hai_luom" | "sa
   hoc_vien: { name: "Vòng Kể Chuyện", craft: "che_tac", cost: 0.5, size: 3, at: [16, 6], use: "Học bậc lính mới. Vòng càng lớn thì học càng nhanh." },
   nha_lien_minh: { name: "Lửa Hội", craft: "quay_quan", single: true, cost: 0.15, size: 3, at: [5, 14], use: "Nơi gặp gỡ đồng minh. Bấm nút Liên minh ở cuối màn hình để lập hoặc vào liên minh." },
   dai_tuong: { name: "Đá Khắc Tên", craft: "do_duong", single: true, cost: 0.15, size: 3, at: [12, 14], use: "Nơi chiêu mộ tướng và rèn kỹ năng cho họ." },
+  vach_to: { name: "Vách Tổ", craft: "san_danh", marks: 24, cost: 0.25, size: 3, at: [12, 10], use: "Vách đá cho thú bay làm tổ. Luyện quân bay ở đây." },
 };
 /** Dựng một nhà mới tốn như nhau cho mọi nhà. */
 export const NEW_BUILDING = { cost: { luong: 50, go: 150 } as Partial<Bag>, seconds: 10 } as const;
@@ -114,17 +115,30 @@ export type ShipRole = (typeof SHIP_ROLES)[number];
 export const SHIP_ROLE_NAME: Record<ShipRole, string> = { thuyen_khoet: "Nhanh", be_lao: "Ném", be_huc: "Nặng" };
 export const SHIPS = [...SHIP_ROLES, "thuyen_da", "be_cung", "be_doi", "thuyen_say", "be_lua", "be_moc", "tho_lan", "be_da", "thuyen_mai"] as const;
 export type Ship = (typeof SHIPS)[number];
+/** Ba vai trên trời, gọi tên theo loại cơ bản của mỗi vai: săn, thả, đỡ. */
+export const FLYER_ROLES = ["cuoi_en", "quap_da", "cuoi_ken"] as const;
+export type FlyerRole = (typeof FLYER_ROLES)[number];
+export const FLYER_ROLE_NAME: Record<FlyerRole, string> = { cuoi_en: "Săn", quap_da: "Thả", cuoi_ken: "Đỡ" };
+export const FLYERS = [...FLYER_ROLES, "cuoi_cat", "rai_cat", "bo_nong", "cuoi_doi", "tha_chong", "canh_da", "cuoi_cu", "rai_ong", "dieu_lon"] as const;
+export type Flyer = (typeof FLYERS)[number];
 /** Vai trong bảng khắc chế. */
-export type Role = Branch | ShipRole;
-export const TROOPS = [...BRANCHES, ...REGIONALS, ...SHIPS] as const;
+export type Role = Branch | ShipRole | FlyerRole;
+/** Quân chủng: bộ binh, thủy binh, không binh. Mỗi đạo chỉ mang một quân chủng. */
+export type Force = "bo" | "thuy" | "khong";
+export const TROOPS = [...BRANCHES, ...REGIONALS, ...SHIPS, ...FLYERS] as const;
 export type Troop = (typeof TROOPS)[number];
 export const isShip = (troop: Troop): troop is Ship => (SHIPS as readonly Troop[]).includes(troop);
 export const isShipRole = (role: Role): role is ShipRole => (SHIP_ROLES as readonly Role[]).includes(role);
+export const isFlyer = (troop: Troop): troop is Flyer => (FLYERS as readonly Troop[]).includes(troop);
+export const isFlyerRole = (role: Role): role is FlyerRole => (FLYER_ROLES as readonly Role[]).includes(role);
+export const forceOfRole = (role: Role): Force => (isShipRole(role) ? "thuy" : isFlyerRole(role) ? "khong" : "bo");
+/** Tên vai của thuyền và quân bay, null với quân bộ vì quân bộ gọi thẳng tên binh chủng. */
+export const roleName = (role: Role): string | null => (isShipRole(role) ? SHIP_ROLE_NAME[role] : isFlyerRole(role) ? FLYER_ROLE_NAME[role] : null);
 export const isRegional = (troop: Troop): troop is Regional => (REGIONALS as readonly Troop[]).includes(troop);
 
-export type Barracks = "trai_bo" | "trai_cung" | "trai_ky";
-export const BARRACKS: readonly Barracks[] = ["trai_bo", "trai_cung", "trai_ky"];
-/** Nơi luyện quân: ba trại, và Bến Thuyền nằm ngoài bản đồ. */
+export type Barracks = "trai_bo" | "trai_cung" | "trai_ky" | "vach_to";
+export const BARRACKS: readonly Barracks[] = ["trai_bo", "trai_cung", "trai_ky", "vach_to"];
+/** Nơi luyện quân: bốn trại, và Bến Thuyền nằm ngoài bản đồ. */
 export const YARDS = [...BARRACKS, "ben"] as const;
 export type Yard = Barracks | "ben";
 export const GROUNDS = ["rung", "doi_nui", "ven_nuoc", "dong_co", "cat", "dam_bun", "san_ho", "ron"] as const;
@@ -185,7 +199,7 @@ export const SHIP: Record<Ship, BranchInfo & { role: ShipRole; carry: number; ma
   be_lao: { name: "Bè Lao", role: "be_lao", at: "ben", attack: 36, rate: 0.8, armor: 4, pierce: 6, hp: 320, speed: 1.5, beats: ["be_huc"], strong: [], weak: [], spring: 0, carry: 1, marks: 14, needs: null, who: "Bè có giàn ném lao", use: "Ném lao được vào quân đứng sát bờ, sức bằng một nửa." },
   be_huc: { name: "Bè Húc", role: "be_huc", at: "ben", attack: 30, rate: 0.8, armor: 8, pierce: 4, hp: 350, speed: 1.3, beats: ["thuyen_khoet"], strong: [], weak: [], spring: 0, carry: 4, marks: 14, needs: null, who: "Bè nặng, mũi gắn sừng", use: "Mỗi thủy thủ chở được 4 lính bộ." },
   thuyen_da: { name: "Thuyền Da", role: "thuyen_khoet", at: "ben", attack: 20, rate: 1.6, armor: 2, pierce: 4, hp: 290, speed: 1.9, beats: ["be_lao"], strong: [], weak: [], spring: 0, carry: 1, marks: 18, needs: "dong_co", who: "Khung sừng căng da thú", use: "Đi nhanh nhất trên nước. Thua trận thì rút về nhanh hơn 30%." },
-  be_cung: { name: "Bè Cung", role: "be_lao", at: "ben", attack: 24, rate: 1.4, armor: 2, pierce: 4, hp: 285, speed: 1.55, beats: ["be_huc"], strong: [], weak: [], spring: 0, carry: 1, marks: 18, needs: "cat", who: "Bè chở tay cung", use: "Bắn dày và đi nhanh nhất trong các thuyền ném." },
+  be_cung: { name: "Bè Cung", role: "be_lao", at: "ben", attack: 24, rate: 1.4, armor: 2, pierce: 4, hp: 285, speed: 1.55, beats: ["be_huc"], strong: [], weak: [], spring: 0, carry: 1, marks: 18, needs: "cat", who: "Bè chở tay cung", use: "Bắn dày, đánh quân bay mạnh thêm 15%." },
   be_doi: { name: "Bè Đôi", role: "be_huc", at: "ben", attack: 20, rate: 0.9, armor: 7, pierce: 3, hp: 500, speed: 1.4, beats: ["thuyen_khoet"], strong: [], weak: [], spring: 0, carry: 6, marks: 18, needs: "ven_nuoc", who: "Hai thân ghép sàn rộng", use: "Mỗi thủy thủ chở được 6 lính bộ, nhiều nhất trong các thuyền, nhưng đánh yếu." },
   thuyen_say: { name: "Thuyền Sậy", role: "thuyen_khoet", at: "ben", attack: 27, rate: 1.1, armor: 3, pierce: 5, hp: 305, speed: 1.6, beats: ["be_lao"], strong: [], weak: [], spring: 0, carry: 1, marks: 24, needs: "dam_bun", who: "Bó sậy trát bùn, thấp sát mặt nước", use: "Đậu sát bờ thì phe khác không thấy, trừ khi cử trinh sát tới. Thuyền Sậy phải chiếm ít nhất nửa đoàn." },
   be_lua: { name: "Bè Lửa", role: "be_lao", at: "ben", attack: 58, rate: 0.5, armor: 2, pierce: 8, hp: 315, speed: 1.35, beats: ["be_huc"], strong: [], weak: [], spring: 0, carry: 1, marks: 24, needs: "rung", who: "Bè ném bầu nhựa cháy", use: "Loại thuyền đông nhất của địch chịu đòn nặng thêm 10%." },
@@ -206,10 +220,45 @@ export const NAVY = {
   quickReturn: 0.3, blaze: 0.1, hookBeats: 2, hideShore: 3,
 } as const;
 
+/**
+ * Quân bay chia vào ba vai: săn khắc thả, thả khắc đỡ, đỡ khắc săn. Bay qua cả đất, nước và núi.
+ * carry, marks, needs, use: như ở SHIP. Máu cân cùng một lần mô phỏng với thuyền.
+ */
+export const FLYER: Record<Flyer, BranchInfo & { role: FlyerRole; carry: number; marks: number; needs: Source | null; who: string; use: string }> = {
+  cuoi_en: { name: "Cưỡi Én", role: "cuoi_en", at: "vach_to", attack: 19, rate: 1.6, armor: 1, pierce: 4, hp: 225, speed: 2.8, beats: ["quap_da", "quang_lua", "cuoi_gio", "thuyen_khoet"], strong: [], weak: [], spring: 0, carry: 0, marks: 24, needs: null, who: "Người nhẹ cưỡi én lớn", use: "Bay nhanh nhất và nhìn xa hơn 50%." },
+  quap_da: { name: "Quắp Đá", role: "quap_da", at: "vach_to", attack: 60, rate: 0.5, armor: 3, pierce: 8, hp: 230, speed: 1.9, beats: ["cuoi_ken", "vach_da", "sao_vot", "bay_ho", "keo_luy", "be_huc"], strong: [], weak: [], spring: 0, carry: 0, marks: 24, needs: null, who: "Chim to quắp đá tảng", use: "Đánh quân đang đứng ở rào trại mạnh hơn 10%." },
+  cuoi_ken: { name: "Cưỡi Kền", role: "cuoi_ken", at: "vach_to", attack: 24, rate: 1.1, armor: 6, pierce: 4, hp: 250, speed: 1.9, beats: ["cuoi_en"], strong: [], weak: [], spring: 0, carry: 0, marks: 24, needs: null, who: "Người cưỡi kền kền", use: "10% quân gục hồi lại ngay sau trận." },
+  cuoi_cat: { name: "Cưỡi Cắt", role: "cuoi_en", at: "vach_to", attack: 24, rate: 1.4, armor: 2, pierce: 5, hp: 200, speed: 2.6, beats: ["quap_da", "quang_lua", "cuoi_gio", "thuyen_khoet"], strong: [], weak: [], spring: 0, carry: 0, marks: 30, needs: "dong_co", who: "Tay lao cưỡi chim cắt", use: "Nhịp đầu bổ nhào, đánh mạnh hơn 10%." },
+  rai_cat: { name: "Rải Cát", role: "quap_da", at: "vach_to", attack: 52, rate: 0.6, armor: 1, pierce: 7, hp: 220, speed: 2, beats: ["cuoi_ken", "vach_da", "sao_vot", "bay_ho", "keo_luy", "be_huc"], strong: [], weak: [], spring: 0, carry: 0, marks: 30, needs: "cat", who: "Người trút cát nóng", use: "Nhịp đầu địch lóa mắt, đánh yếu đi 10%." },
+  bo_nong: { name: "Bồ Nông", role: "cuoi_ken", at: "vach_to", attack: 20, rate: 0.9, armor: 6, pierce: 3, hp: 375, speed: 1.7, beats: ["cuoi_en"], strong: [], weak: [], spring: 0, carry: 2, marks: 30, needs: "ven_nuoc", who: "Chim to mang giỏ gỗ nổi", use: "Mỗi con chở được 2 lính bộ bay qua núi và nước. Chỉ thả quân xuống được ở vùng giữa." },
+  cuoi_doi: { name: "Cưỡi Dơi", role: "cuoi_en", at: "vach_to", attack: 26, rate: 1.2, armor: 3, pierce: 4, hp: 215, speed: 2.3, beats: ["quap_da", "quang_lua", "cuoi_gio", "thuyen_khoet"], strong: [], weak: [], spring: 0, carry: 0, marks: 36, needs: "doi_nui", who: "Người cưỡi dơi hang", use: "Thấy được quân đang ẩn trong vòng 15 ô." },
+  tha_chong: { name: "Thả Chông", role: "quap_da", at: "vach_to", attack: 34, rate: 0.8, armor: 3, pierce: 5, hp: 255, speed: 2, beats: ["cuoi_ken", "vach_da", "sao_vot", "bay_ho", "keo_luy", "be_huc"], strong: [], weak: [], spring: 0, carry: 0, marks: 36, needs: "san_ho", who: "Người rải chông san hô", use: "Địch đánh với đội này đi chậm 10% trong 1 giờ." },
+  canh_da: { name: "Cánh Da", role: "cuoi_ken", at: "vach_to", attack: 28, rate: 0.9, armor: 8, pierce: 4, hp: 250, speed: 1.8, beats: ["cuoi_en"], strong: [], weak: [], spring: 0, carry: 0, marks: 36, needs: "bien", who: "Thú cánh da mang giáp xương", use: "Giáp dày nhất trong quân bay. Nhịp đầu chịu đòn nhẹ hơn 10%." },
+  cuoi_cu: { name: "Cưỡi Cú", role: "cuoi_en", at: "vach_to", attack: 30, rate: 1, armor: 2, pierce: 6, hp: 220, speed: 2.3, beats: ["quap_da", "quang_lua", "cuoi_gio", "thuyen_khoet"], strong: [], weak: [], spring: 0, carry: 0, marks: 42, needs: "dam_bun", who: "Người bôi bùn đen cưỡi cú", use: "Báo động của địch chỉ đếm được một nửa số quân của đội." },
+  rai_ong: { name: "Rải Ong", role: "quap_da", at: "vach_to", attack: 28, rate: 1.1, armor: 1, pierce: 9, hp: 225, speed: 2.1, beats: ["cuoi_ken", "vach_da", "sao_vot", "bay_ho", "keo_luy", "be_huc"], strong: [], weak: [], spring: 0, carry: 0, marks: 42, needs: "rung", who: "Người thả tổ ong dán nhựa", use: "Đòn xuyên giáp mạnh nhất trong quân bay." },
+  dieu_lon: { name: "Diều Lớn", role: "cuoi_ken", at: "vach_to", attack: 22, rate: 1, armor: 5, pierce: 4, hp: 305, speed: 1.6, beats: ["cuoi_en"], strong: [], weak: [], spring: 0, carry: 0, marks: 42, needs: "rung", who: "Người treo dưới diều khung gỗ", use: "Đội mình còn 45% quân mới vỡ trận, thay vì 50%." },
+};
+export const AIR = {
+  /** Bậc Trại để luyện được loại đầu tiên, cũng là bậc dựng được Vách Tổ. */
+  marks: 24,
+  /** Chỉ bay được tới chỗ cách trại hoặc doanh trại của mình không quá chừng này ô. */
+  range: 150,
+  /** Quân đánh gần đánh quân bay chỉ được chừng này phần sức. */
+  melee: 0.5,
+  /** Bè Cung bắn quân bay mạnh thêm. */
+  bows: 0.15,
+  vision: 0.5, walls: 0.1, heal: 0.1, blind: 0.1, breakAt: 0.45, seen: 0.5, spot: 15,
+  /** Thả quân từ trên trời phải cách trại người khác ít nhất chừng này ô. */
+  dropGap: 5,
+} as const;
+/** Ba quân chủng đánh cùng nhau: có đội bay của mình hoặc đồng minh đậu gần thì mạnh thêm, có thuyền ném đậu gần cũng vậy. */
+export const JOINT = { air: { within: 10, power: 0.05 }, ships: { within: 4, power: 0.05 } } as const;
+
 /** Mọi loại quân. role: vai trong bảng khắc chế, quân vùng mượn vai của quân chung. */
 export type TroopInfo = BranchInfo & { role: Role };
 const infoOf = (troop: Troop): TroopInfo => {
   if (isShip(troop)) return SHIP[troop];
+  if (isFlyer(troop)) return FLYER[troop];
   if (!isRegional(troop)) return { ...COMMON[troop], role: troop };
   const { name, role, spring } = REGIONAL[troop];
   return { ...COMMON[role], name, role, ...(spring !== undefined && { spring }) };
@@ -338,7 +387,7 @@ export const ORIGIN: Record<Origin, { name: string; perk: string; gather?: Parti
 /** Năm tướng chọn được lúc tạo nhân vật. */
 export const LEADERS = ["kieu_thanh_moc", "do_thach_kien", "le_hai_trieu", "ma_phi_van", "sa_nhuoc_lan"] as const;
 export type Leader = (typeof LEADERS)[number];
-export const GENERALS = [...LEADERS, "lam_truc_vi", "ho_ne_sinh", "trinh_bach_lang", "quach_mai", "cat_tham", "vong_trieu", "dang_yen_ba", "bui_cu_moc"] as const;
+export const GENERALS = [...LEADERS, "lam_truc_vi", "ho_ne_sinh", "trinh_bach_lang", "quach_mai", "cat_tham", "vong_trieu", "dang_yen_ba", "bui_cu_moc", "mac_ung_phong", "dinh_lac_nham", "ta_nhiet_van"] as const;
 export type General = (typeof GENERALS)[number];
 export type Rarity = "su_thi" | "huyen_thoai";
 export const RARITY_NAME: Record<Rarity, string> = { su_thi: "sử thi", huyen_thoai: "huyền thoại" };
@@ -348,7 +397,7 @@ export const RARITY_NAME: Record<Rarity, string> = { su_thi: "sử thi", huyen_t
  * pair: tài cặp ruột, có khi quân ruột chiếm nửa đạo trở lên, luật nằm ở battle.ts, squad.ts và phía máy chủ. seasonal: chỉ có qua sự kiện mùa.
  */
 export const GENERAL: Record<General, { name: string; faction: Faction | null; branch: Role | null; also?: ShipRole; pair: string | null; rarity: Rarity; order: string; text: string; power: number; beats: number; seasonal?: true }> = {
-  kieu_thanh_moc: { name: "Kiều Thanh Mộc", faction: "lam_uoc", branch: "cung_bup", pair: "Quân bắn và ném đánh mạnh hơn 5% ở nhịp đầu.", rarity: "su_thi", order: "Mưa Lá", text: "Quân mình đánh mạnh hơn {p}% trong {b} nhịp.", power: 0.2, beats: 2 },
+  kieu_thanh_moc: { name: "Kiều Thanh Mộc", faction: "lam_uoc", branch: "cung_bup", pair: "Quân bắn và ném đánh quân bay mạnh thêm 15%.", rarity: "su_thi", order: "Mưa Lá", text: "Quân mình đánh mạnh hơn {p}% trong {b} nhịp.", power: 0.2, beats: 2 },
   do_thach_kien: { name: "Đỗ Thạch Kiên", faction: "thach_tran", branch: "vach_da", pair: "Quân bắn và ném đi cùng chịu đòn nhẹ hơn 5%.", rarity: "su_thi", order: "Dựng Vách", text: "Quân mình chịu đòn nhẹ hơn {p}% trong {b} nhịp.", power: 0.2, beats: 2 },
   le_hai_trieu: { name: "Lê Hải Triều", faction: "hai_dang", branch: "keo_luy", pair: "Thêm 5% lính gục hồi lại ngay sau trận.", rarity: "su_thi", order: "Đèn Về", text: "{p}% lính gục hồi lại ngay sau trận.", power: 0.1, beats: 0 },
   ma_phi_van: { name: "Mã Phi Vân", faction: "ky_nguyen", branch: "cuoi_gio", pair: "Địch thua chạy thì gục thêm 3% số quân còn lại.", rarity: "su_thi", order: "Thúc Gió", text: "Rời trại đi nhanh hơn {p}% trong 10 phút đầu.", power: 0.3, beats: 0 },
@@ -361,6 +410,9 @@ export const GENERAL: Record<General, { name: string; faction: Faction | null; b
   vong_trieu: { name: "Vọng Triều", faction: null, branch: null, pair: null, rarity: "huyen_thoai", order: "Thuận Mùa", text: "Quân mình bớt {p}% điểm trừ do mùa trong {b} nhịp.", power: 1, beats: 3, seasonal: true },
   dang_yen_ba: { name: "Đặng Yến Ba", faction: "hai_dang", branch: "thuyen_khoet", pair: "Thua trận thì rút về nhanh hơn 20%.", rarity: "huyen_thoai", order: "Tạt Mạn", text: "Đòn của quân mình bỏ qua {p}% giáp của địch trong {b} nhịp.", power: 1, beats: 2 },
   bui_cu_moc: { name: "Bùi Cự Mộc", faction: "lam_uoc", branch: "be_huc", pair: "Mỗi thủy thủ chở thêm được 1 lính bộ.", rarity: "huyen_thoai", order: "Khóa Bè", text: "Thuyền nhanh của địch đánh yếu đi {p}% trong {b} nhịp.", power: 0.3, beats: 2 },
+  mac_ung_phong: { name: "Mạc Ưng Phong", faction: "ky_nguyen", branch: "cuoi_en", pair: "Bay được xa hơn 15% tính từ trại.", rarity: "huyen_thoai", order: "Bổ Nhào", text: "Quân bắn và ném của địch đánh yếu đi {p}% trong {b} nhịp.", power: 0.3, beats: 2 },
+  dinh_lac_nham: { name: "Đinh Lạc Nham", faction: "thach_tran", branch: "quap_da", pair: "Đánh trúng loại mình khắc thì mạnh thêm 5%.", rarity: "huyen_thoai", order: "Đá Dồn", text: "Quân mình đánh mạnh hơn {p}% trong {b} nhịp.", power: 0.5, beats: 1 },
+  ta_nhiet_van: { name: "Tạ Nhiệt Vân", faction: "sa_lu", branch: "cuoi_ken", pair: "Thêm 5% lính gục hồi lại ngay sau trận.", rarity: "huyen_thoai", order: "Nâng Cánh", text: "Quân mình chịu thêm được {p}% quân gục rồi mới vỡ trận, trong {b} nhịp.", power: 0.1, beats: 3 },
 };
 export const LEADER_NAME = Object.fromEntries(GENERALS.map((g) => [g, GENERAL[g].name])) as Record<General, string>;
 
@@ -377,7 +429,7 @@ export const LEAD = { own: 0.1, kin: 0.04, land: 0.05, pair: 0.5, cap: 0.2 } as 
  */
 export const BOND = {
   share: 0.5, order: 0.25, hurt: 0.15, foreign: 0.5,
-  opening: 0.1, volley: 0.05, cover: 0.05, heal: 0.05, chase: 0.03, breach: 0.1, shore: 0.6, buried: 0.75, quickReturn: 0.2, carry: 1,
+  opening: 0.1, antiAir: 0.15, counter: 0.05, range: 0.15, cover: 0.05, heal: 0.05, chase: 0.03, breach: 0.1, shore: 0.6, buried: 0.75, quickReturn: 0.2, carry: 1,
 } as const;
 /** Mảnh cho tướng huyền thoại: mở khóa, rồi từng kỹ năng lên cấp 2, 3, 4, 5. Tướng sử thi cần một nửa. */
 export const SHARDS = {

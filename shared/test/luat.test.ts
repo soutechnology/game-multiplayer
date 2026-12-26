@@ -133,8 +133,8 @@ describe("số khớp bản thiết kế", () => {
     expect(income.luong).toBe(income.go);
     expect(canPlace(camp, "ruong", 1, 5)).toBe(true);
     expect(canPlace(camp, "ruong", 8, 7)).toBe(false);
-    // Dựng nhà nào trước cũng được, trừ Hố Đá Lửa.
-    expect(BUILDINGS.filter((b) => b !== "nha_chinh" && upgradeBlocked(camp, b))).toEqual(["mo_quang"]);
+    // Dựng nhà nào trước cũng được, trừ Hố Đá Lửa và Vách Tổ.
+    expect(BUILDINGS.filter((b) => b !== "nha_chinh" && upgradeBlocked(camp, b))).toEqual(["mo_quang", "vach_to"]);
   });
 
   it("nhà nào cũng lên được cỡ lớn nhất, bằng nghề liên quan hoặc bằng Bậc Trại", () => {

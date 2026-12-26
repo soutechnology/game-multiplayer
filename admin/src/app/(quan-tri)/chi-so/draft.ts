@@ -1,5 +1,5 @@
 import {
-  BATTLE_KINDS, BATTLE_KIND_NAME, BEAST, BEASTS, BRANCH, BATTLE, GENERAL, GENERALS, LAND_KEYS, LEAD_KEYS, ORDER_BEATS, SHARE_RANGE, TROOPS, isShip, STAT_KEYS, STAT_NAME, STAT_RANGE, TIERS, TIER_RANGE, TIME_RANGE, TuningBody, fight,
+  BATTLE_KINDS, BATTLE_KIND_NAME, BEAST, BEASTS, BRANCH, BATTLE, GENERAL, GENERALS, LAND_KEYS, LEAD_KEYS, ORDER_BEATS, SHARE_RANGE, TROOPS, isFlyer, isShip, type Troop, STAT_KEYS, STAT_NAME, STAT_RANGE, TIERS, TIER_RANGE, TIME_RANGE, TuningBody, fight,
   type BattleTime, type LandKey, type LeadKey, type Tuning,
 } from "@game/shared";
 
@@ -58,13 +58,16 @@ export function fromDraft(draft: Draft): { tuning: Tuning; error: null } | { tun
 export const changesOf = (from: Draft, to: Draft) => [...FIELDS].filter(([path]) => Number(from[path]) !== Number(to[path]))
   .map(([path, { name }]) => ({ path, name, before: Number(from[path]), after: Number(to[path]) }));
 
+/** Hai loại này không bao giờ gặp nhau trong trận: một bên là thuyền, bên kia là quân bộ. */
+export const forceClash = (a: Troop, b: Troop): boolean => (isShip(a) && !isShip(b) && !isFlyer(b)) || (isShip(b) && !isShip(a) && !isFlyer(a));
+
 /** Các cặp quân cùng bậc, cùng số lượng mà đánh hết số nhịp vẫn chưa bên nào vỡ. */
 export function stalemates(tuning: Tuning): string[] {
   const found: string[] = [];
   TROOPS.forEach((a, i) => {
     for (const b of TROOPS.slice(i)) {
-      // Thuyền chỉ đánh với thuyền.
-      if (isShip(a) !== isShip(b)) continue;
+      // Thuyền và quân bộ không đánh nhau. Quân bay thì đánh được cả hai.
+      if (forceClash(a, b)) continue;
       const { history } = fight({ troops: { [`${a}:1`]: 1_000 } }, { troops: { [`${b}:1`]: 1_000 } }, undefined, tuning);
       const [left, right] = history.at(-1)!;
       if (Math.min(left, right) > 1_000 * BATTLE.breakAt) found.push(a === b ? `${BRANCH[a].name} với chính nó` : `${BRANCH[a].name} với ${BRANCH[b].name}`);

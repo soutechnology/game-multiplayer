@@ -246,7 +246,7 @@ Cả 10 vùng biên viễn đều giáp Biển Sót. Mỗi vùng có một Bến
 
 > ✅ Mỏ chia theo vùng, tám vật liệu, mỏ vật liệu và bãi xương cá lớn đã có trong game. Nét riêng về địa hình mới là ý tưởng. Mọi con số là **[Đoán]**.
 
-Mỗi loại đất có một vật liệu, dùng để luyện quân đặc biệt. Các vùng cùng loại đất chung một thứ, nên nhìn đất là biết có gì. Trước đây mỗi vùng có một đặc sản tên riêng, đã gộp lại ngày 26/12/2026, đồ người chơi đang có được cộng dồn sang tên mới. Mùa 1 có 30 loại quân: 10 chung, 8 quân vùng và 12 thuyền. Danh sách nằm trong [Binh chủng và chiến tranh](binh-chung-chien-tranh.md).
+Mỗi loại đất có một vật liệu, dùng để luyện quân đặc biệt. Các vùng cùng loại đất chung một thứ, nên nhìn đất là biết có gì. Trước đây mỗi vùng có một đặc sản tên riêng, đã gộp lại ngày 26/12/2026, đồ người chơi đang có được cộng dồn sang tên mới. Mùa 1 có 42 loại quân: 10 chung, 8 quân vùng, 12 thuyền và 12 quân bay. Danh sách nằm trong [Binh chủng và chiến tranh](binh-chung-chien-tranh.md).
 
 Cột mỏ là phần trăm mỏ thức ăn, gỗ, đá, đá lửa trong số mỏ thường của vùng.
 

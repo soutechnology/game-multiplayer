@@ -2,13 +2,13 @@ import { useContext, useState } from "react";
 import {
   BRANCH, BUILDING, BUILDINGS, GROUND_NAME, NEW_BUILDING, PEOPLE, PRODUCER, POINTS, RESOURCE_NAME, SIZE, SIZE_NAME, TIER, TIERS, TRAINING, VAULT,
   atMaxSize, batchLimit, branchesOf, branchUnlocked, buildJobs, campRow, canPay, countTroops, freeBuilders, healPrice, housing, inTraining, isBarracks, isStanding, jobTroops, levelRow, marchPace, marksOf, parseTroop,
-  REGIONAL, REGIONAL_TRAINING, SHIP, SHIP_ROLE_NAME, TRAIT, isRegional, isShip, isShipRole, learnPrice, regionalBlocked, regionalsOf, troopKey, MATERIALS, GOOD_NAME, REGION, regionsWith, materialsNeeded, troopMaterial, stockOf,
+  REGIONAL, REGIONAL_TRAINING, AIR, SHIP, TRAIT, FLYER, isFlyer, isFlyerRole, roleName, isRegional, isShip, isShipRole, learnPrice, regionalBlocked, regionalsOf, troopKey, MATERIALS, GOOD_NAME, REGION, regionsWith, materialsNeeded, troopMaterial, stockOf,
   recruitLimit, soldiersTotal, statsOf, studyPrice, trainPrice, tuning, upgradeBlocked, upgradePrice, wardCapacity,
   type Branch, type Building, type CampState, type Goods, type Origin, type Tier, type Troop, type Troops, type Yard,
 } from "@game/shared";
 import { BoostContext, Cost, FactionContext, GatherContext, Icon, homeOf, Lack, LoreContext, Sheet, Slider, StatRow, num, type Run } from "./common.tsx";
 import { CraftPanel, Tidy } from "./CraftPanel.tsx";
-import { pictureOf } from "../game/picture.ts";
+import { houseArt, pictureOf } from "../game/picture.ts";
 import { JobLine } from "./JobLine.tsx";
 
 interface Props { building: Building; camp: CampState; origin: Origin; now: number; pace: number; day: number; run: Run; onOpen: (building: Building) => void; onPlace: (building: Building) => void; onLeaders: () => void; onClose: () => void }
@@ -35,7 +35,7 @@ export function BuildingPanel(props: Props) {
   const { level } = camp.buildings[building];
   if (level === 0) return <NewBuilding {...props} />;
   return (
-    <Sheet title={building === "nha_chinh" ? `${info.name} · Bậc Trại ${marksOf(camp)}` : info.single ? info.name : `${info.name} · cỡ ${SIZE_NAME[level as 1]}`} icon={<img className="sheet-icon" src={`/cong_trinh/icon_${building}.webp`} alt="" />} onClose={onClose}>
+    <Sheet title={building === "nha_chinh" ? `${info.name} · Bậc Trại ${marksOf(camp)}` : info.single ? info.name : `${info.name} · cỡ ${SIZE_NAME[level as 1]}`} icon={<img className="sheet-icon" src={`/cong_trinh/icon_${houseArt(building)}.webp`} alt="" />} onClose={onClose}>
       <p className="muted">{info.use}</p>
       {isBarracks(building) && <Training camp={camp} now={now} pace={props.pace} run={run} barracks={building} />}
       {building === "benh_xa" && <Ward {...props} />}
@@ -71,7 +71,7 @@ function NewBuilding({ building, camp, origin, now, pace, run, onOpen, onPlace, 
   const blocked = upgradeBlocked(camp, building);
   const busy = freeBuilders(camp) <= 0;
   return (
-    <Sheet title={name} icon={<img className="sheet-icon" src={`/cong_trinh/icon_${building}.webp`} alt="" />} onClose={onClose}>
+    <Sheet title={name} icon={<img className="sheet-icon" src={`/cong_trinh/icon_${houseArt(building)}.webp`} alt="" />} onClose={onClose}>
       <p className="muted">{use}</p>
       {job ? <JobLine job={job} title="Đang dựng" camp={camp} now={now} run={run} /> : (
         <div className="block">
@@ -106,7 +106,7 @@ export function BuildMenu({ camp, onOpen, onPlace, onClose }: Pick<Props, "camp"
         const need = upgradeBlocked(camp, b);
         return (
           <article key={b} className={`plan ${need ? "locked" : ""}`}>
-            <span className="plan-pic"><img src={`/cong_trinh/icon_${b}.webp`} alt="" />{need && <Icon name="khoa" size={24} />}</span>
+            <span className="plan-pic"><img src={`/cong_trinh/icon_${houseArt(b)}.webp`} alt="" />{need && <Icon name="khoa" size={24} />}</span>
             <div><strong>{BUILDING[b].name}</strong><p className="muted">{BUILDING[b].use}</p>{need && <p className="warn">{need}</p>}</div>
             {need ? <button onClick={() => onOpen("nha_chinh")}>Xem</button> : <button className="primary" disabled={!ready} onClick={() => onPlace(b)}>Dựng</button>}
           </article>
@@ -162,6 +162,7 @@ export function Training({ barracks, camp, now, pace, run }: Pick<Props, "camp" 
   const regional = isRegional(branch) ? branch : null;
   const blocked = regional ? regionalBlocked(camp, regional, { ...lore, now, pace })
     : isShip(branch) && !branchUnlocked(camp, branch) ? `Cần Bậc Trại ${SHIP[branch].marks} để đóng ${BRANCH[branch].name}.`
+    : isFlyer(branch) && !branchUnlocked(camp, branch) ? `Cần Bậc Trại ${FLYER[branch].marks} để luyện ${BRANCH[branch].name}.`
     : isShip(branch) && lore.seaOpensAt > now ? "Biên viễn chưa mở nên chưa tới được Bến Thuyền." : null;
   /** Học lên từ lính chung cùng vai, rẻ hơn luyện mới. */
   const teach = regional !== null && learning;
@@ -186,17 +187,19 @@ export function Training({ barracks, camp, now, pace, run }: Pick<Props, "camp" 
       <h3>{barracks === "ben" ? "Đóng thuyền" : "Luyện lính"}</h3>
       <div className="choices">
         {options.map(({ branch: b, marks }) => (
-          <button key={b} className={b === branch ? "on" : ""} disabled={!isRegional(b) && !isShip(b) && !branchUnlocked(camp, b)} onClick={() => setBranch(b)}>
-            <BranchIcon branch={b} /><span>{BRANCH[b].name}</span>{!branchUnlocked(camp, b) ? <small className="with-icon"><Icon name="khoa" size={16} />Bậc Trại {marks}</small> : isRegional(b) ? <small>Quân vùng</small> : isShip(b) && <small>Vai {SHIP_ROLE_NAME[SHIP[b].role]}</small>}
+          <button key={b} className={b === branch ? "on" : ""} disabled={!isRegional(b) && !isShip(b) && !isFlyer(b) && !branchUnlocked(camp, b)} onClick={() => setBranch(b)}>
+            <BranchIcon branch={b} /><span>{BRANCH[b].name}</span>{!branchUnlocked(camp, b) ? <small className="with-icon"><Icon name="khoa" size={16} />Bậc Trại {marks}</small> : isRegional(b) ? <small>Quân vùng</small> : roleName(BRANCH[b].role) && <small>Vai {roleName(BRANCH[b].role)}</small>}
           </button>
         ))}
       </div>
       <StatRow stats={statsOf(tuning().branch[branch], tier)} />
       <p className="muted">
-        Đi {(info.speed * marchPace(pace)).toLocaleString("vi-VN", { maximumFractionDigits: 1 })} ô mỗi giây. Khắc {info.beats.map((b) => (isShipRole(b) ? `thuyền vai ${SHIP_ROLE_NAME[b]}` : BRANCH[b].name)).join(", ")}.{info.strong.length > 0 && ` Mạnh ở ${info.strong.map((g) => GROUND_NAME[g]).join(", ")}.`}
+        Đi {(info.speed * marchPace(pace)).toLocaleString("vi-VN", { maximumFractionDigits: 1 })} ô mỗi giây. Khắc {info.beats.map((b) => (isShipRole(b) ? `thuyền vai ${roleName(b)}` : isFlyerRole(b) ? `quân bay vai ${roleName(b)}` : BRANCH[b].name)).join(", ")}.{info.strong.length > 0 && ` Mạnh ở ${info.strong.map((g) => GROUND_NAME[g]).join(", ")}.`}
       </p>
       {isShip(branch) && <p>{SHIP[branch].who}. {SHIP[branch].use}</p>}
       {isShip(branch) && <p className="muted">Thuyền chỉ đánh với thuyền, đi trên Biển Sâu và các con lạch.</p>}
+      {isFlyer(branch) && <p>{FLYER[branch].who}. {FLYER[branch].use}</p>}
+      {isFlyer(branch) && <p className="muted">Bay qua đất, nước và núi, trong vòng {AIR.range} ô quanh trại hoặc doanh trại của bạn. Quân đánh gần chỉ đánh được quân bay bằng {num(AIR.melee * 100)}% sức, quân bắn và ném thì đủ sức. {BRANCH.cung_bup.name}, {BRANCH.lao_day.name} và thuyền ném khắc quân bay. Quân bay không chiếm cờ, không vây trại và không khai thác.</p>}
       {regional && (
         <>
           <p>{REGIONAL[regional].who}. {REGIONAL[regional].trait}</p>
@@ -236,7 +239,7 @@ export function BranchIcon({ branch }: { branch: Troop }) {
   return (
     <span className="branch">
       <img src={`/hinh/${pictureOf(branch)}_${useContext(FactionContext)}.webp`} alt="" height={68} />
-      {!isShip(branch) && <Icon name={`vai_${BRANCH[branch].role}`} size={22} />}
+      {!isShip(branch) && !isFlyer(branch) && <Icon name={`vai_${BRANCH[branch].role}`} size={22} />}
     </span>
   );
 }

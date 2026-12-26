@@ -280,6 +280,11 @@ Còn thiếu hình, game đang mượn tạm hình khác. Thêm gói hình đún
 | `be_doi`, `be_moc`, `thuyen_mai` | Bè Đôi, Bè Móc, Thuyền Mai | `be_huc` |
 | `dang_yen_ba` | tướng Đặng Yến Ba, đủ ba thư mục `tuong` | ảnh lật gương, đổi màu của `trinh_bach_lang` |
 | `bui_cu_moc` | tướng Bùi Cự Mộc, đủ ba thư mục `tuong` | ảnh lật gương, đổi màu của `lam_truc_vi` |
+| `cuoi_en`, `quap_da`, `cuoi_ken`, `cuoi_cat`, `rai_cat`, `bo_nong`, `cuoi_doi`, `tha_chong`, `canh_da`, `cuoi_cu`, `rai_ong`, `dieu_lon` | 12 loại quân bay: Cưỡi Én, Quắp Đá, Cưỡi Kền, Cưỡi Cắt, Rải Cát, Bồ Nông, Cưỡi Dơi, Thả Chông, Cánh Da, Cưỡi Cú, Rải Ong, Diều Lớn | `trinh_sat` |
+| `vach_to` | nhà Vách Tổ: vách đá có tổ chim lớn, cỡ và lớp như các bãi tập | `trai_cung`, bỏ dòng `BORROWED` trong `client/src/game/picture.ts` khi có hình |
+| `mac_ung_phong` | tướng Mạc Ưng Phong, đủ ba thư mục `tuong` | ảnh lật gương, đổi màu của `ma_phi_van` |
+| `dinh_lac_nham` | tướng Đinh Lạc Nham, đủ ba thư mục `tuong` | ảnh lật gương, đổi màu của `do_thach_kien` |
+| `ta_nhiet_van` | tướng Tạ Nhiệt Vân, đủ ba thư mục `tuong` | ảnh lật gương, đổi màu của `sa_nhuoc_lan` |
 
 ### Cột cờ liên minh (`quan/co_lien_minh/`)
 

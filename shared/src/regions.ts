@@ -1,4 +1,4 @@
-import { GROUND_OF, REGIONAL, SHIP, SITES, isRegional, isShip, type Ground, type Source, type Troop, type Material } from "./balance.ts";
+import { FLYER, GROUND_OF, REGIONAL, SHIP, SITES, isFlyer, isRegional, isShip, type Ground, type Source, type Troop, type Material } from "./balance.ts";
 import { FACTIONS, Tile } from "./constants.ts";
 
 /** Mỗi vùng có một loại đất. mix: trong 100 mỏ thường của vùng có bao nhiêu mỏ mỗi loại, thứ tự như RESOURCES. Vùng nào cũng có đủ bốn loại nhưng giàu một thứ. */
@@ -63,7 +63,7 @@ export const LAND_MATERIAL: Record<Ground, Material | null> = {
 export const regionMaterial = (region: Region): Material | null => LAND_MATERIAL[REGION[region].land];
 
 /** Loại quân này tốn vật liệu của loại đất nào hay của biển, null là không tốn. */
-export const needsOf = (troop: Troop): Source | null => (isRegional(troop) ? REGIONAL[troop].land : isShip(troop) ? SHIP[troop].needs : null);
+export const needsOf = (troop: Troop): Source | null => (isRegional(troop) ? REGIONAL[troop].land : isShip(troop) ? SHIP[troop].needs : isFlyer(troop) ? FLYER[troop].needs : null);
 /** Vật liệu để luyện một loại quân, null là không tốn. Gọi Triều sinh ở Rốn Nước, nơi không có vật liệu, nên dùng san hô của đáy cạn. */
 export function troopMaterial(troop: Troop): Material | null {
   const from = needsOf(troop);

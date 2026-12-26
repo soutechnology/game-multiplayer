@@ -1,7 +1,7 @@
-import { BOND, BRANCH, GENERAL, GENERALS, GENERAL_LEVEL, SHARDS, SHIP_ROLE_NAME, SKILLS, SKILL_MAX, gameDay, isShip, isShipRole, type General, type Ground, type Branch, type Leader, type Rarity, type Role, type Tier } from "./balance.ts";
+import { BOND, BRANCH, GENERAL, GENERALS, GENERAL_LEVEL, SHARDS, SKILLS, SKILL_MAX, gameDay, forceOfRole, isFlyerRole, isShipRole, roleName, type Force, type General, type Ground, type Branch, type Leader, type Rarity, type Role, type Tier } from "./balance.ts";
 import type { CampState, Troops } from "./camp.ts";
 import { countTroops, parseTroop, troopKey } from "./camp.ts";
-import { slowest } from "./squad.ts";
+import { forceOf, slowest } from "./squad.ts";
 import { campScale, marksOf } from "./craft.ts";
 import { fullMeter, isGrave, meterAt, type Meter } from "./field.ts";
 import { tuning, type Tuning } from "./tuning.ts";
@@ -160,14 +160,14 @@ export function leadSide(camp: CampState, command: Lead | undefined, now = 0, pa
 
 // ------------------------------------------------------------------ Tướng hợp quân
 
-/** ruot: quân ruột chiếm từ nửa đạo. cung: cùng quân chủng. khac: tướng bộ dẫn thuyền hoặc ngược lại. */
+/** ruot: quân ruột chiếm từ nửa đạo. cung: cùng quân chủng. khac: khác quân chủng, ví dụ tướng bộ dẫn thuyền. */
 export type Bond = "ruot" | "cung" | "khac";
-/** Vai này có phải quân ruột của tướng không. Quân vùng và thuyền tính theo vai. */
+/** Vai này có phải quân ruột của tướng không. Quân vùng, thuyền và quân bay tính theo vai. */
 export const isOwnRole = (general: General, role: Role): boolean => GENERAL[general].branch === role || GENERAL[general].also === role;
 /** Tướng dẫn được quân chủng này. Vọng Triều không chuyên quân nào nên dẫn đâu cũng được. */
-export const leadsKind = (general: General, afloat: boolean): boolean => {
+export const leadsKind = (general: General, force: Force): boolean => {
   const { branch, also } = GENERAL[general];
-  return branch === null || isShipRole(branch) === afloat || (afloat && also !== undefined);
+  return branch === null || forceOfRole(branch) === force || (also !== undefined && forceOfRole(also) === force);
 };
 export function bondOf(general: General, troops: Troops): Bond {
   const all = countTroops(troops);
@@ -175,16 +175,16 @@ export function bondOf(general: General, troops: Troops): Bond {
   if (all === 0) return "cung";
   const own = Object.entries(troops).reduce((n, [key, count]) => n + (isOwnRole(general, BRANCH[parseTroop(key).branch].role) ? count : 0), 0);
   if (own >= all * BOND.share) return "ruot";
-  return leadsKind(general, Object.keys(troops).some((key) => isShip(parseTroop(key).branch))) ? "cung" : "khac";
+  return leadsKind(general, forceOf(troops)) ? "cung" : "khac";
 }
 /** Tài cặp ruột của tướng này đang có hiệu lực với đạo này. */
 export const hasPair = (lead: Lead | undefined, troops: Troops, general: General): boolean => lead?.chief === general && bondOf(general, troops) === "ruot";
 
 const SOLO_LOOK: Branch = "vach_da";
-/** Đi một mình thì luôn đi bộ, nên tướng thủy đánh như người vác khiên. */
+/** Đi một mình thì luôn đi bộ, nên tướng thủy và tướng bay đánh như người vác khiên. */
 export const soloRole = (general: General): Branch => {
   const { branch } = GENERAL[general];
-  return branch === null || isShipRole(branch) ? SOLO_LOOK : branch;
+  return branch === null || isShipRole(branch) || isFlyerRole(branch) ? SOLO_LOOK : branch;
 };
 /**
  * Tướng đi một mình đánh như một tốp lính cùng nghề. Cấp càng cao thì tốp càng đông và bậc càng cao, nên tấn công, giáp và máu tăng theo.
@@ -218,7 +218,7 @@ export function leadBonus(lead: LeadSide | undefined, role: Role, ground: Ground
   if (!lead) return 0;
   const { own, kin, land, pair, cap } = t.lead;
   const expert = ({ id, skills }: { id: General; skills: OwnedLeader["skills"] }) =>
-    ((isOwnRole(id, role) ? own : GENERAL[id].branch !== null && leadsKind(id, isShipRole(role)) ? kin : 0) * skills[1]) / SKILL_MAX;
+    ((isOwnRole(id, role) ? own : GENERAL[id].branch !== null && leadsKind(id, forceOfRole(role)) ? kin : 0) * skills[1]) / SKILL_MAX;
   const { chief, deputy } = lead;
   return Math.min(cap, expert(chief)
     + (ground !== undefined && chief.ground === ground ? (land * chief.skills[2]) / SKILL_MAX : 0)
@@ -238,10 +238,11 @@ export const orderText = (general: General, scale: number, t: Tuning = tuning())
   const { power, beats } = t.leader[general];
   return GENERAL[general].text.replaceAll("{p}", String(Math.round(power * scale * 1000) / 10).replace(".", ",")).replaceAll("{b}", String(beats));
 };
+export const FORCE_NAME: Record<Force, string> = { bo: "quân bộ", thuy: "thuyền", khong: "quân bay" };
 /** Tên quân ruột để hiện cho người chơi. */
 export const favourName = (general: General): string => {
   const { branch, also } = GENERAL[general];
-  const nameOf = (role: Role) => (isShipRole(role) ? `thuyền vai ${SHIP_ROLE_NAME[role]}` : `${BRANCH[role].name} và quân vùng cùng vai`);
+  const nameOf = (role: Role) => (isShipRole(role) ? `thuyền vai ${roleName(role)}` : isFlyerRole(role) ? `quân bay vai ${roleName(role)}` : `${BRANCH[role].name} và quân vùng cùng vai`);
   const text = [branch, also].filter((r) => r != null).map(nameOf).join(", ");
   return text.charAt(0).toUpperCase() + text.slice(1);
 };
@@ -251,7 +252,7 @@ export const skillText = (general: General, skill: number, level: number, t: Tun
   const { branch } = GENERAL[general];
   switch (SKILLS[skill]) {
     case "Lệnh tướng": return `${GENERAL[general].order}. ${orderText(general, 0.5 + ((level - 1) * 0.5) / (SKILL_MAX - 1), t)}`;
-    case "Sở trường": return branch ? `${favourName(general)} đánh mạnh hơn ${pct(t.lead.own * share)}, các loại ${isShipRole(branch) ? "thuyền" : "quân bộ"} khác mạnh hơn ${pct(t.lead.kin * share)}.` : "Tướng này không chuyên binh chủng nào.";
+    case "Sở trường": return branch ? `${favourName(general)} đánh mạnh hơn ${pct(t.lead.own * share)}, các loại ${FORCE_NAME[forceOfRole(branch)]} khác mạnh hơn ${pct(t.lead.kin * share)}.` : "Tướng này không chuyên binh chủng nào.";
     case "Quen đất": return `Cả đạo đánh mạnh hơn ${pct(t.lead.land * share)} trên loại đất đã chọn.`;
     default: return `Khi làm chủ tướng, nhận thêm ${pct(t.lead.pair * share)} sở trường của phó tướng.`;
   }
