@@ -96,8 +96,8 @@ def quach_mai():
     nam_can.khep(m, 'L', .012); nam_can.khep(m, 'R', .0225, cv); m.quay('FK-Head', (0, 1, 0), 6); m.quay('FK-Head', (0, 0, 1), -6); m.quay('FK-Head', (1, 0, 0), -4)
     m.bien('ACT-Lips_Corner.', loc=((0, .004, -.007), (0, .004, -.007))); m.bien('ACT-Eyelid_Upper.', loc=(0, -.0045, 0)); m.bien('ACT-Eyelid_Lower.', loc=(0, .0065, 0)); m.bien('MSTR-Eyebrow.', loc=((0, -.007, 0), (0, -.007, 0)), xoay=((0, 0, 19), (0, 0, -19)), co=(1, 1.45, 1)); m.nhin(V(.02, -6, 1.50)); m.xong(); d = Do(m); TOP = ('GEO-rain-top',)
     son(m.o('top'), hx(MAN), VL['da']); chan_tay_nu(m, '#5a3a34', '#3d2620', .30, '#5e2f33'); cat_chan(m); d.that_lung(.975, .085, '#3d2320', .016, TOP)
-    for i, a in enumerate(np.linspace(-np.pi, np.pi, 9)[:-1] + .2): d.ta(a, .92, .26 + .03 * (i % 2), .06, ('#8c3049', '#74273e')[i % 2], VL['da'], .014 + .010 * (i % 2), day=.006, nhon=.30)
-    d.ta(-1.5708, .55, .38, .08, '#d98a4e', VL['vai'], .042, nhon=.12)
+    for i, a in enumerate(np.linspace(-np.pi, np.pi, 9)[:-1] + .2): d.ta(a, .92, .26 + .03 * (i % 2), .06, ('#8c3049', '#74273e')[i % 2], VL['da'], .014 + .018 * (i % 2), day=.006, nhon=.30)
+    d.ta(-1.5708, .55, .38, .08, '#d98a4e', VL['vai'], .052, nhon=.12)
     y = d.c[1] - d.ban(-1.5708) - .022; mai_cua(d.H(d.c[0], y, .972), .046, truc(d.H(0, -1, .12) - d.H(0, 0, 0)), CUA, 7, .5, 3)
     # yếm da khâu, đai chéo
     for k_ in (0, 1): d.day_deo([((-1) ** k_ * .125, -.02, 1.27), ((-1) ** k_ * .06, -.11, 1.19), ((-1) ** k_ * -.07, -.12, 1.08), ((-1) ** k_ * -.12, -.03, 1.02)], .040, '#4a2a26', VL['da'], *TOP, ho=.005)

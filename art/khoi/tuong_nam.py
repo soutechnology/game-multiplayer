@@ -245,7 +245,7 @@ def trinh_bach_lang():
     for s in (1, -1):
         q = m.vo('bao_tay', lambda c: .40 < c.x * s < .70, [(V(.55 * s, 0, 0), V(-s, 0, 0)), (V(.635 * s, 0, 0), V(s, 0, 0))], .005, .009, 6); son(q, hx(SAM), VL['da'])
     # cuộn thừng to vắt chéo người
-    W = [d.day_deo([(.115, -.09, 1.33), (.03, -.13, 1.22), (-.08, -.12, 1.08), (-.14, -.02, .99), (-.10, .08, 1.02), (.02, .11, 1.18), (.11, .05, 1.34)], .010, '#bda678', VL['da'], 'GEO-snow-shirt', 'giap', kin=True, ho=.006)]
+    W = [d.day_deo([(-.02, .10, 1.12), (.06, .09, 1.25), (.115, .04, 1.34), (.118, -.05, 1.345), (.085, -.11, 1.28), (.02, -.13, 1.20), (-.08, -.12, 1.08), (-.14, -.02, .99), (-.10, .08, 1.03)], .010, '#bda678', VL['da'], 'GEO-snow-shirt', 'giap', kin=True, ho=.006)]
     q, nn = W[0][1], W[0][2]; T = ct.dv(np.gradient(q, axis=0)); B = ct.dv(np.cross(T, nn)); I = lambda X: np.stack([np.interp(np.linspace(0, 1, 700), np.linspace(0, 1, len(X)), X[:, j]) for j in range(3)], -1); q, nn, B = I(q), I(nn), I(B); t = np.linspace(0, 1, 700)
     for j, (o1, o2) in enumerate(((-.026, .012), (0, .015), (.026, .012), (-.013, .034), (.013, .034))):
         for k in range(3): f_ = t * 6.2832 * 30 + k * 2.094 + j; td.ong_cong(q + B * (o1 + .006 * np.cos(f_))[:, None] + nn * (o2 + .006 * np.sin(f_))[:, None], np.full(700, .0060), ('#cdb98e', '#b89f70', '#dccba4')[k], 'da_tron')
@@ -409,7 +409,7 @@ def bui_cu_moc():
             if not len(q): continue
             R = np.sort(np.hypot(q[:, 0], q[:, 1]))[-6:].mean() + .012 + .006 * j; o = A(math.cos(a), math.sin(a), 0); yy = d.C(*-o) - d.C(0, 0, 0); zz = d.C(0, 0, 1) - d.C(0, 0, 0); zz = ct.dv(zz + (d.C(*o) - d.C(0, 0, 0)) * -.10); xx = np.cross(yy, zz); vo_cay(d.C(o[0] * R, o[1] * R, z), h, np.stack([ct.dv(xx), ct.dv(np.cross(zz, ct.dv(xx))), zz], 1), 20 + i + 12 * j)
     for i, a in enumerate(np.linspace(-np.pi, np.pi, 11)[:-1] + .15): d.ta(a, .78, .27 + .03 * (i % 2), .05, ('#5a7a3c', '#4a6a34')[i % 2], VL['da'], .012 + .017 * (i % 2), day=.007, nhon=.22)
-    d.ta(-1.5708, .55, .36, .06, '#8a5a30', VL['da'], .032, nhon=.2); d.khoa(.044)
+    d.ta(-1.5708, .55, .36, .06, '#8a5a30', VL['da'], .050, nhon=.2); d.khoa(.044)
     # râu rậm tết hai chùm, ria
     P = d.nguoc(m.luoi(m.o('head'))[0], d.Md); be = vo_dau(P); RAU = ('#1c1109', '#5c4224'); L = []; go, ng, rr = [], [], []
     for z, A_, dz, r in ((1.590, (-86, 86, 4), .12, .015), (1.560, (-90, 90, 8), .15, .018), (1.530, (-88, 88, 12), .18, .020), (1.505, (-76, 76, 14), .21, .021), (1.482, (-60, 60, 11), .23, .021), (1.464, (-40, 40, 8), .24, .020)):
