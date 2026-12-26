@@ -10,6 +10,10 @@ Có 10 binh chủng chung, luyện ở ba bãi tập. Mỗi bãi mở lần lư�
 | :---: | :---: | :---: | :---: | :---: |
 | **Lao Dây** | **Quăng Lửa** | **Cưỡi Gió** | **Cưỡi Mai** | **Kéo Lũy** |
 
+Tám binh chủng đi bộ là người 3D có xương thật: bước đi, vung vũ khí, trúng đòn và ngã đều liền mạch, tối đa 60 hình mỗi giây, vải mang màu phe của bạn. Hai loại cưỡi thú vẫn dùng bộ hình cũ.
+
+<img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/tran-3d.webp" alt="Hai trận đánh trên bản đồ" width="720">
+
 ## Khắc chế
 
 Đánh loại mình khắc thì mạnh hơn **30%**. Đây là thứ đáng nhớ nhất khi chọn quân.

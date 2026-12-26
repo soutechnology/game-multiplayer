@@ -132,7 +132,7 @@ Từ 2.000 người trở lên nên chia làm hai lệnh `dan.ts`, lệnh sau th
 | `assets` | Bộ hình đã xuất, tạo bằng mã trong `art` |
 | `art` | Mã vẽ bộ hình, xem [hướng dẫn](art/README.md) |
 
-Game đọc hình thẳng từ `assets`. Thêm gói hình khối vào `assets/quan_khoi` rồi đóng gói lại là game tự dùng, quân nào chưa có thì dùng hình phẳng.
+Game đọc hình thẳng từ `assets`. Thêm gói hình khối vào `assets/quan_khoi` rồi đóng gói lại là game tự dùng, quân nào chưa có thì dùng hình phẳng. Quân có tệp trong `assets/quan_3d` thì vẽ bằng 3D, cách xuất tệp ở [đây](art/khoi/linh_3d/README.md#đưa-vào-game); máy không có WebGL2 thì tự về gói hình khối.
 
 ## Quy tắc phải giữ
 

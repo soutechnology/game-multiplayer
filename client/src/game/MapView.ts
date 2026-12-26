@@ -16,6 +16,7 @@ import { battleAt } from "./battleClock.ts";
 import { ORDER_EFFECT, land, launch } from "./battleFx.ts";
 import { BOSS_HEIGHT, BossSprite, bossLook } from "./bossSprite.ts";
 import { CampScene, type CampLook } from "./campScene.ts";
+import { closeRigStage, openRigStage, rigStage } from "./rigStage.ts";
 import { createDecor, destroyAll, noDecor, swayDecor, type Decor } from "./decor.ts";
 import { LightLayers, Livery, Torch, type NightArt, type Spots } from "./lights.ts";
 import { Sky } from "./sky.ts";
@@ -205,6 +206,7 @@ export class MapView {
     });
     if (this.destroyed) return this.app.destroy(true);
     this.app.canvas.addEventListener("webglcontextlost", () => this.giveUp());
+    openRigStage(this.app.renderer);
     const ground = (name: string) => keepImage(`/nen/${name}.webp`, true);
     const [map, glows, piles, pileGlows, pileSpots, lairs, lairGlows, poles, poleGlows, tents, tentGlows, spots, poleSpots, tentSpots, bits, thrown, grounds, wave, food, health] = await Promise.all([
       keepSheet("/canh/ban_do@2x.json"),
@@ -287,6 +289,7 @@ export class MapView {
     this.camp?.destroy();
     this.client.onCells = () => {};
     this.client.onSites = () => {};
+    closeRigStage();
     if (this.app.canvas?.parentNode) this.app.destroy(true, { children: true });
   }
 
@@ -526,7 +529,8 @@ export class MapView {
     this.app.stage.position.set(Math.sin(seconds * 71) * this.tremor, Math.cos(seconds * 89) * this.tremor * 0.8);
     const scale = this.viewport.scale.x;
     if (!this.active) {
-      this.camp?.frame();
+      this.camp?.frame(this.app.renderer.resolution);
+      rigStage()?.flush();
       // Bản đồ đang khuất chỉ tính cầm chừng, đủ để máy chủ biết đang nhìn chỗ nào.
       if (seconds - this.lastQuiet >= 0.5) this.updateChunks(scale);
       if (seconds - this.lastQuiet >= 0.5) this.lastQuiet = seconds;
@@ -542,7 +546,9 @@ export class MapView {
     this.updateLand(scale, seconds);
     this.updateSites(scale, seconds);
     this.updateBosses(seconds);
+    rigStage()?.look(this.viewport.getVisibleBounds(), pixels);
     this.updateActors(seconds, scale);
+    rigStage()?.flush();
     this.drawWalls(scale);
     this.effects?.update();
     this.numbers.update(seconds);

@@ -1,5 +1,6 @@
 """Phần chung khi xuất lính: gắn đồ, giảm lưới, chỉnh màu, ghi động tác."""
 from bo_linh import *
+import bmesh
 def do(n, ma, B):
     z = np.load(f'{NHA}/{ma}/do.npz'); im = bpy.data.images.load(f'{NHA}/{ma}/do.png'); m = bpy.data.materials.new('do'); m.use_nodes = True; p = m.node_tree.nodes['Principled BSDF']; t = m.node_tree.nodes.new('ShaderNodeTexImage'); t.image = im; m.node_tree.links.new(t.outputs[0], p.inputs['Base Color']); p.inputs['Roughness'].default_value = .85; n.moc = {}
     V = {k[:-2]: [z[k], z[k[:-1] + 'f'], z[k[:-1] + 'u']] for k in z.files if k.endswith('_v')}
@@ -27,6 +28,8 @@ def vat_vay(n, day=0., ru=0.):
         x = 'thigh_' + b; H = n.H; d = (n.Hd['calf_' + b] - n.Hd[x]).normalized(); g = max(0., (n.Q['pelvis'] @ Vector((0, -1, 0))).dot(d)); f = n.Q['pelvis'] @ Vector((0, -1, 0)); f = (f - d * f.dot(d)); f = f.normalized() if f.length > .05 else Vector((0, 0, 1)); ra['vay' + b] = Matrix.Translation(d * min(.20, .24 * g) + f * day * min(1, 2 * g)) @ Matrix.Translation(n.Hd[x]) @ Matrix.Rotation(-math.radians(ru) * nam, 4, d.cross(f)) @ Matrix.Translation(-n.Hd[x]) @ xuong_do(n, x) @ Matrix.Translation(-H[x])
     return ra
 def nhe(n, MAT, TEXC):
+    # Mảnh da áo trong tệp gốc rời nhau ở đường may. Phải hàn lại trước, không thì lúc giảm lưới các mảnh co về hai phía, hở thành vết nứt.
+    h = bmesh.new(); h.from_mesh(n.luoi.data); bmesh.ops.remove_doubles(h, verts=h.verts, dist=1e-5); h.to_mesh(n.luoi.data); h.free()
     bpy.context.view_layer.objects.active = n.luoi; m = n.luoi.modifiers.new('g', 'DECIMATE'); m.ratio = min(1, MAT / len(n.luoi.data.polygons)); bpy.ops.object.modifier_move_to_index(modifier='g', index=0); bpy.ops.object.modifier_apply(modifier='g'); nt = n.luoi.data.materials[0].node_tree
     for q in nt.nodes:
         if q.type == 'TEX_IMAGE':
