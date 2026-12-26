@@ -74,7 +74,7 @@ Phần đầu là điều chủ dự án đã chốt. Tài liệu nào nói khá
 
 - **Tướng có thể tử trận** nếu đã trọng thương mà không rút về nghỉ. Chết thì mất hết cấp và kỹ năng, tuyển lại từ đầu bằng mảnh tướng.
 - Tướng đi một mình đánh nhau được, quân không có tướng cũng đi được.
-- **Doanh trại dã chiến** dựng ngoài bản đồ cho quân ăn, nghỉ, chữa thương. Phe khác phá được ở vùng giữa, ở vùng rìa thì an toàn.
+- **Doanh trại dã chiến** dựng ngoài bản đồ cho quân ăn, nghỉ, chữa thương. Phe khác phá được ở vùng giữa, ở vùng rìa thì an toàn. Mỗi phe một kiểu lều và một kiểu vây trại, nhìn dáng là biết của phe nào.
 - Mọi trận đánh và mọi chuyến đi nhanh gấp đôi so với bản 0.25.
 
 ## Còn chờ chốt
