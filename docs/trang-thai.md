@@ -2,7 +2,7 @@
 
 [Về mục lục](README.md)
 
-Đối chiếu với mã của bản 0.21.0, ngày 26/12/2026. Mọi con số trong game vẫn là ước đoán, chưa chỉnh theo người chơi thật.
+Đối chiếu với mã của bản 0.24.0, ngày 26/12/2026. Mọi con số trong game vẫn là ước đoán, chưa chỉnh theo người chơi thật.
 
 ## ✅ Đã có trong game
 
@@ -19,6 +19,7 @@
 | Nghiên cứu | 4 bậc quân |
 | Bản đồ | Lục địa bán kính 680 ô, mây xám, 2 đội trinh sát, tự tìm đường |
 | Đánh thú | 4 loài, cấp 1 đến 15, trận 3 đến 15 giây, thấy máu và quân thưa dần |
+| Trùm thứ Bảy | Năm trùm vào các tuần 2, 4, 6, 8, 10, ba lượt mỗi ngày, mỗi con một cách đánh; quân không chết; chở tiếp tế thay cho đánh; thưởng một lần mỗi tuần; Điểm Triều của phe tính từ trùm |
 | Vùng giữa | Mỏ lớn nhiều đội cùng lấy, Ngọc Triều, mọc lại chỗ khác sau 4, 8, 12 giờ và có báo trước |
 | Đánh người | Đánh đạo quân, hạ cột cờ, tuyên chiến và vây trại phe khác trong vùng giữa; chiếm đóng, giải vây, hủy thành; vùng rìa an toàn |
 | Bảo vệ người mới | 50% tuổi máy chủ, ít nhất 3 ngày, đổi được theo từng máy chủ; đi đánh người khác thì mất |
@@ -37,22 +38,22 @@
 | Vòng xoáy | Lương và sức khỏe của 20 vùng, lịch thiên tai riêng từng phe, chở lương, đưa thuốc, phòng chung, ăn no hay ăn dè, dịch làm lính ốm, Đoàn Chạy Đói, Đám Cướp Đói, đàn Nai Rêu đổi vùng mỗi tuần |
 | Ít chạm hơn | Giao việc cho đạo tự hái hoặc tự săn ở vùng nhà, trinh sát tự bay tới phần mây gần nhất |
 | Biển rút | Đáy cạn và Rốn Nước nằm dưới nước tới ngày mở, báo trước 24 giờ rồi đất lộ ra; Biển Sâu và 5 lạch không bao giờ cạn |
-| Trang quản trị | Đăng nhập hai lớp, tìm người chơi, tặng quà, nhật ký tặng, khóa tài khoản, cấm chat, xử lý báo cáo chat, đọc và trả lời góp ý, chỉnh chỉ số trận, bảo vệ người mới, ngày mở vùng, viện trợ, điểm nghề và giá Bậc Trại, lịch và mức độ thiên tai, gọi thử một đợt |
+| Trang quản trị | Đăng nhập hai lớp, tìm người chơi, tặng quà, nhật ký tặng, khóa tài khoản, cấm chat, xử lý báo cáo chat, đọc và trả lời góp ý, chỉnh chỉ số trận, bảo vệ người mới, ngày mở vùng, viện trợ, điểm nghề và giá Bậc Trại, lịch và mức độ thiên tai, giờ mở và máu trùm, gọi thử thiên tai hoặc trùm |
 | Hình và tiếng | Trại, bản đồ, quân, thú và tướng dựng 3D trong Blender theo phong cách đêm lửa trại, có bóng đổ, lửa bập bùng, cờ bay và người đi lại, xem [Hình ảnh](hinh-anh.md). Ba bản nhạc nền, tiếng lính hô, thú gầm |
-| Lời thoại | 11 tướng nói bằng chữ lúc được chọn, xuất quân, ra lệnh, thắng và thua. Câu và tiếng gầm của 5 trùm đã có, chờ trận trùm để dùng. Chưa lồng tiếng |
+| Lời thoại | 11 tướng nói bằng chữ lúc được chọn, xuất quân, ra lệnh, thắng và thua. Năm trùm gầm và nói lúc hiện ra, vào trận, gần gục, thắng và thua. Chưa lồng tiếng |
 | Chơi thử | Một lệnh Docker, chỉnh được tốc độ nhanh gấp nhiều lần |
 
 ## 📝 Mới là kế hoạch
 
 | Phần | Thiết kế nằm ở |
 | --- | --- |
-| Lịch mùa 10 tuần, năm chương truyện, 5 trùm, 12 sự kiện, Điểm Triều | [Kịch bản mùa 1](kich-ban-mua-1.md) |
+| Lịch mùa 10 tuần, năm chương truyện, 12 sự kiện, Điểm Triều từ tháp và công trình | [Kịch bản mùa 1](kich-ban-mua-1.md) |
 | Cửa ải, Tháp Triều, Đường Cổ | [Bản đồ](ban-do.md) |
 | Bản đồ lớn thêm theo số người, sự kiện “vùng đất mới” | [Bản đồ](ban-do.md#vùng-đất-mới-bản-đồ-lớn-theo-số-người-chơi) |
 | Đỉnh Tháp, Xác Thuyền Cổ, đua thuyền, Biển Ngoài | [Bản đồ](ban-do.md#biển-bến-thuyền-và-đánh-nhau-trên-nước) |
 | Phần săn thêm 30% khi có đàn thú, đất ngập làm hành quân chậm | [Thiên nhiên](thien-nhien.md) |
 | Đầu hàng cấp liên minh, đình chiến, mượn đường | [Binh chủng](binh-chung-chien-tranh.md#chiếm-đóng-và-hủy-thành) |
-| Bấm lệnh tướng bằng tay giữa trận, mảnh tướng từ nhiệm vụ ngày, tuần, trùm và truyện; đổi tướng chính lấy lại mảnh | [Binh chủng](binh-chung-chien-tranh.md#tướng), [Cày cuốc](cay-cuoc.md#tướng) |
+| Bấm lệnh tướng bằng tay giữa trận, mảnh tướng từ nhiệm vụ ngày, tuần và truyện; đổi tướng chính lấy lại mảnh | [Binh chủng](binh-chung-chien-tranh.md#tướng), [Cày cuốc](cay-cuoc.md#tướng) |
 | Đào kho báu, Trại Con, nhiệm vụ ngày và tuần, bảng đua khai quật và cống hiến | [Cày cuốc](cay-cuoc.md) |
 | Lên lịch sự kiện, mở đất mới trong trang quản trị | [Trang quản trị](quan-tri.md) |
 | Ứng dụng iOS và Android, thông báo đẩy | [Công nghệ](cong-nghe.md) |
@@ -73,10 +74,10 @@ Khi làm tiếp thì sửa game theo thiết kế, trừ dòng ghi khác.
 | --- | --- | --- |
 | Mở vùng giữa | Ngày 15, 29, 50 | Vào được ngay từ đầu để chơi thử, đổi được bằng cấu hình `ngay_mo_vung` |
 | Quân vùng | Học từ ngày 8 | Học được ngay để chơi thử, đổi được trong trang quản trị, mục Máy chủ |
-| Mảnh tướng | Từ nhiệm vụ ngày, tuần, trùm, truyện | Trận thắng thú đầu tiên mỗi ngày cho 6 mảnh sử thi và 3 mảnh huyền thoại, tạm thay các nguồn chưa có |
+| Mảnh tướng | Từ nhiệm vụ ngày, tuần, trùm, truyện | Trận thắng thú đầu tiên mỗi ngày cho 6 mảnh sử thi và 3 mảnh huyền thoại, mỗi trùm cho 10 và 5 mảnh, tạm thay các nguồn chưa có |
 | Mặt biển | Rộng rồi rút dần vào ngày 29 và 50 lúc 20:00 | Rút đúng lúc vành mở. Mặc định mọi vành mở ngay để chơi thử, nên muốn thấy biển rút thì đặt ngày mở trong mục Máy chủ |
 | Miễn thiên tai | Trại từ Bậc Trại 14 trở xuống và 9 ngày đầu | Chỉ 9 ngày đầu |
 | Hết mùa | Sang mùa mới | Chưa có mùa mới nên lịch thiên tai chạy lại từ tuần 2 |
 | Dời trại | Mất 2 giờ đường, tới được cả biên viễn và đáy cạn | Tới ngay, chỉ trong đất liên minh ở vùng nhà |
 | Khóa phe đông | Hơn phe ít nhất quá 5% | Hơn quá 5% hoặc quá 10 người, lấy số lớn hơn |
-| Nhiệm vụ tân thủ | Chuỗi bảy ngày | 4 chương, vì tướng, trùm và sự kiện chưa có |
+| Nhiệm vụ tân thủ | Chuỗi bảy ngày | 4 chương, chưa có chương cho tướng, trùm và sự kiện |

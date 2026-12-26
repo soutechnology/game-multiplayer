@@ -34,7 +34,7 @@ Màu, góc máy, cỡ hình và lệnh dựng nằm ở [Hướng dẫn đêm l�
 | Hiệu ứng | ✅ Chém, trúng đòn, lên cấp, hồi phục, triều dâng, lửa, khói, tàn lửa |
 | Tranh bìa | ✅ Đoàn chiến binh trước lều lớn |
 
-Trùm đã có hình nhưng chưa có lối chơi, xem [Trạng thái](trang-thai.md).
+Năm trùm đứng trên bản đồ bằng gói `trum_<mã>`. Riêng Song Tướng Bùn đứng hai nơi nên mỗi tướng có gói riêng, `trum_song_tuong_bun_0` và `trum_song_tuong_bun_1`.
 
 ## 📝 Đợt làm đẹp sau
 
