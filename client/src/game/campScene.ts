@@ -3,7 +3,7 @@ import type { Building, Faction } from "@game/shared";
 import { Particles } from "../fx/particles.ts";
 import { reducedMotion } from "../fx/motion.ts";
 import { EffectPlayer } from "../fx/effects.ts";
-import { houseArt } from "./picture.ts";
+import { FLAG_WIDTH } from "./lights.ts";
 import { quality } from "../fx/quality.ts";
 import { keepImage, keepSheet } from "../fx/sheets.ts";
 import { FACTION_COLOR, frameOf, loadModel, type Model } from "./actor.ts";
@@ -17,8 +17,8 @@ const TREE_PX = 58.5;
 /** Rừng trồng ra tới chừng này ô ngoài mép trại. */
 const WOODS = 9;
 const WALKERS = 9;
-/** Cờ bay chụp sẵn thành từng khung, 117 điểm mỗi ô, mặt cờ nằm cách chân cột chừng này. */
-const BANNER = { frames: 12, width: 0.46, x: 0.23 * 117, y: -1.325 * 117 };
+/** Cờ phất gói sẵn từng khung, điểm neo ở giữa mép trên. */
+const BANNER_FRAMES = 12;
 /** Lửa soi được người đứng gần trong chừng này ô, và hắt bóng họ ra phía ngược lại. */
 const FIRE_REACH = 2.6;
 const MOONLIT = [0.86, 0.92, 1.05] as const;
@@ -42,7 +42,7 @@ export interface CampHouse {
 }
 export interface CampLook { plot: number; faction: Faction; houses: readonly CampHouse[]; grid: boolean; /** Mã các loại lính đi lại trong trại. */ people: readonly string[] }
 
-interface House { root: Container; body: Sprite; ghost: Sprite; tint: Sprite; flames: { sprite: Sprite; phase: number }[]; glows: { sprite: Sprite; phase: number; size: number }[]; light: Sprite | null; banners: { cloth: Sprite; tint: Sprite; name: string; phase: number }[]; shot: Shot; key: string; view: CampHouse }
+interface House { root: Container; body: Sprite; ghost: Sprite; tint: Sprite; flames: { sprite: Sprite; phase: number }[]; glows: { sprite: Sprite; phase: number; size: number }[]; light: Sprite | null; banners: { cloth: Sprite; tint: Sprite; phase: number }[]; shot: Shot; key: string; view: CampHouse }
 interface Walker { root: Container; body: Sprite; tint: Sprite; shade: Sprite; code: string; model: Model | null; path: [number, number][]; step: number; rest: number; dir: number; speed: number; phase: number; /** Đã tới chỗ làm thì vung rìu. */ toil: boolean }
 
 const hash = (x: number, y: number, salt: number): number => {
@@ -230,7 +230,7 @@ export class CampScene {
   private settle(look: CampLook): void {
     const keep = new Set<Building>();
     for (const view of look.houses) {
-      const art = houseArt(view.id);
+      const art = view.id;
       const single = `${art}_1`;
       const key = this.shots[`${art}_${view.look}`] ? `${art}_${view.look}` : single;
       const shot = this.shots[key];
@@ -282,13 +282,11 @@ export class CampScene {
     tint.tint = FACTION_COLOR[faction];
     const inner: Container = new Container({ children: [ghost, body, tint] });
     const banners = (shot.co ?? []).map(([x, y, width], i) => {
-      const right = x > shot.x;
-      const [cloth, dye] = [new Sprite({ scale: 2 }), new Sprite({ scale: 2 })];
+      const [cloth, dye] = [new Sprite(), new Sprite()];
       dye.tint = FACTION_COLOR[faction];
-      const size = width / 117 / BANNER.width;
-      const pole = new Container({ x: x - (right ? 1 : -1) * BANNER.x * size, y: y - BANNER.y * size, scale: size, children: [cloth, dye] });
+      const pole = new Container({ x, y, scale: width / FLAG_WIDTH, children: [cloth, dye] });
       inner.addChild(pole);
-      return { cloth, tint: dye, name: right ? "co_bay" : "co_bay_t", phase: i * 4 + view.x };
+      return { cloth, tint: dye, phase: i * 4 + view.x };
     });
     // Ánh lửa hắt lên nhà và mặt đất, chụp riêng nên có thể bập bùng.
     const light = lit && shot.den ? new Sprite({ texture: lit, x: shot.den[0], y: shot.den[1], scale: shot.den[2], blendMode: "add" }) : null;
@@ -341,8 +339,8 @@ export class CampScene {
   private liven(house: House, now: number, dt: number, still: boolean): void {
     const { flames, glows, light, banners, shot, root, view } = house;
     if (light) light.alpha = still ? 0.95 : 0.9 + Math.sin(now * 7.3 + view.x) * 0.05 + Math.sin(now * 17.1 + view.y * 2) * 0.035 + Math.sin(now * 2.7 + view.x * 3) * 0.05;
-    for (const { cloth, tint, name, phase } of banners) {
-      const at = `${name}_${String(still ? 0 : Math.floor(now * 11 + phase) % BANNER.frames).padStart(2, "0")}`;
+    for (const { cloth, tint, phase } of banners) {
+      const at = `co_bay_${String(still ? 0 : Math.floor(now * 11 + phase) % BANNER_FRAMES).padStart(2, "0")}`;
       const [body, dye] = [this.trees[at], this.trees[`${at}_mau`]];
       if (!body || !dye) continue;
       cloth.texture = body;
