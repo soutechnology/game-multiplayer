@@ -33,7 +33,8 @@ export interface Alliance extends AllyBrief {
 
 export type Alarm = { by: Player; soldiers: number; troops: Troop[]; x: number; y: number; arriveAt: number } & ({ victim: Player } | { flag: string }
   /** Quân tới trại đang bị vây. to: liên minh được báo, không có thì báo riêng chủ trại. */
-  | { camp: Player; to: string | undefined });
+  | { camp: Player; to: string | undefined }
+  | { outpost: Player });
 
 type NewsBody = AllyNews extends infer N ? N extends AllyNews ? Omit<N, "id" | "at"> : never : never;
 
@@ -567,10 +568,10 @@ export class Alliances {
   /** Có quân đang kéo tới: báo cho cả liên minh. Người không có liên minh thì tự mình nhận. */
   async alarm(alarm: Alarm): Promise<void> {
     const flag = "flag" in alarm ? this.flags.get(alarm.flag) : undefined;
-    const victim = "victim" in alarm ? alarm.victim : "camp" in alarm ? alarm.camp : undefined;
+    const victim = "victim" in alarm ? alarm.victim : "camp" in alarm ? alarm.camp : "outpost" in alarm ? alarm.outpost : undefined;
     const ally = flag ? this.all.get(flag.ally) : "camp" in alarm ? this.all.get(alarm.to ?? "") : victim && this.of(victim.id);
     const news = make({
-      kind: "alarm", target: flag ? "co" : "camp" in alarm ? "trai" : "quan", victim: victim?.name ?? ally?.name ?? "",
+      kind: "alarm", target: flag ? "co" : "camp" in alarm ? "trai" : "outpost" in alarm ? "doanh_trai" : "quan", victim: victim?.name ?? ally?.name ?? "",
       attacker: this.titled(alarm.by), ...(quirk(alarm.by.state, "trong_suong") ? { soldiers: roughly(alarm.soldiers), about: true as const } : { soldiers: alarm.soldiers }),
       ...(victim && quirk(victim.state, "gac_dem") && { troops: alarm.troops }), x: alarm.x, y: alarm.y, arriveAt: alarm.arriveAt,
     });
