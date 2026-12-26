@@ -1,8 +1,8 @@
-# Triều Rút: wiki cho người chơi
+# Kỷ Nguyên Bá Chủ: wiki cho người chơi
 
 Ba trăm năm trước, nước dâng nhấn chìm mọi thành phố. Nay nước đang rút, và năm phe từ vành đất cao tiến vào lòng lục địa Thương Nguyên. Bạn dẫn một nhóm người, bắt đầu từ một túp lều.
 
-Triều Rút là game chiến thuật nhiều người chơi, chơi trên web và điện thoại bằng cùng một tài khoản.
+Kỷ Nguyên Bá Chủ là game chiến thuật nhiều người chơi, chơi trên web và điện thoại bằng cùng một tài khoản.
 
 - **Không nạp tiền.** Mọi sức mạnh đều do cày mà có.
 - **Làm gì giỏi nấy.** Hái lượm, săn đánh, chế tác, dò đường hay giúp người khác đều làm trại lớn lên.

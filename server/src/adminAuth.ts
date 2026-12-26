@@ -20,7 +20,7 @@ export async function issueAdmin(db: Db, name: string): Promise<NewAdmin> {
     await tx.deleteFrom("admin_sessions").where("admin_id", "=", old.id).execute();
   });
   const key = base32(totp_secret);
-  return { name, password, key, uri: `otpauth://totp/${encodeURIComponent(`Trieu Rut:${name}`)}?secret=${key}&issuer=${encodeURIComponent("Trieu Rut")}` };
+  return { name, password, key, uri: `otpauth://totp/${encodeURIComponent(`Ky Nguyen Ba Chu:${name}`)}?secret=${key}&issuer=${encodeURIComponent("Ky Nguyen Ba Chu")}` };
 }
 
 export async function adminLogin(db: Db, name: string, password: string, code: string, now = Date.now()): Promise<{ token: string; name: string } | null> {
