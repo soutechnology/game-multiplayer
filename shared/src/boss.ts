@@ -35,7 +35,7 @@ export const BOSS: Record<Boss, { name: string; week: number; place: string; hp:
     tale: "Hai tướng ngã xuống, tay vẫn chỉ về Cửa Đáy. Cánh cửa ấy được mở từ bên trong.",
   },
   nguoi_giu_day: {
-    name: "Người Giữ Đáy", week: 10, place: "Cửa Đáy, giữa Rốn Nước", hp: 80 / 3, points: 9_000, world: true, faces: ["Mặt trước", "Mặt trái", "Mặt phải"],
+    name: "Người Giữ Đáy", week: 10, place: "gần Cửa Đáy, trong Rốn Nước", hp: 80 / 3, points: 9_000, world: true, faces: ["Mặt trước", "Mặt trái", "Mặt phải"],
     rule: "Nước dâng thì chở tiếp tế để đắp đê. Nước xoáy thì đứng đúng mặt đang hở. Nước đứng thì ngừng đánh 60 giây, nghe nó kể.",
     tale: "Người Giữ Đáy buông cây xiên xuống. Cửa Đáy mở, và tiếng đào bên dưới nghe rõ hơn.",
   },

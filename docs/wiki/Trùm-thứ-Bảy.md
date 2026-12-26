@@ -14,13 +14,15 @@ Cứ hai tuần, vào thứ Bảy, một trùm hiện ra trên bản đồ cho c
 
 Trùm mở lúc **12, 20 và 22 giờ** (giờ Việt Nam), báo trước 10 phút, mỗi lượt kéo dài tối đa 40 phút. Xem lượt tới ở nút **Thêm**, mục **Trùm**.
 
+Mỗi lượt trùm hiện ra ở **một chỗ ngẫu nhiên** trong vùng ghi ở bảng dưới, và chỉ lộ chỗ khi game báo trước 10 phút.
+
 | Tuần | Trùm | Ở đâu | Cách đánh |
 | --- | --- | --- | --- |
 | 2 | **Tượng Canh Nứt** | Vùng nhà của phe | Giáp đá chỉ vỡ khi ba mặt cùng bị đánh. Giáp còn nguyên thì đòn đánh chỉ ăn 20% |
 | 4 | **Bầy Cò Muối** | Hai vùng biên viễn của phe | Cứ 5 phút bay sang chỗ khác, quân tự đuổi. Có cờ liên minh của phe ở gần thì bầy ở lại 8 phút |
 | 6 | **Cua Gánh Chợ** | Đường từ Đáy cạn ra Biên viễn | Phá gãy bốn chân thì cua mới đứng lại. Hạ xong có 3 phút trèo lên mai cướp hàng |
 | 8 | **Song Tướng Bùn** | Hai đầu Rốn Nước | Hai tướng phải ngã cách nhau không quá 60 giây, không thì tướng ngã trước đứng dậy với 30% máu |
-| 10 | **Người Giữ Đáy** | Cửa Đáy, giữa Rốn Nước | Ba pha, xem bên dưới |
+| 10 | **Người Giữ Đáy** | Gần Cửa Đáy, trong Rốn Nước | Ba pha, xem bên dưới |
 
 ## Người Giữ Đáy
 

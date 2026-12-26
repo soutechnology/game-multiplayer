@@ -102,6 +102,12 @@ describe("trận trùm", () => {
   it("bầy cò bay đi thì quân đuổi theo và đánh tiếp", async () => {
     const [an] = await called("co_muoi", 5, 60, ["Đuổi Cò", "sa_lu"]) as [Device];
     const [first] = boss(an).spots;
+    // Người chơi chỉ biết chỗ đang đậu. Những chỗ sau nằm trong sổ của máy chủ, không gửi đi.
+    const { rows: [{ stops }] } = await sql.query("select body->'stops' as stops from bosses where body->>'faction' = 'sa_lu'");
+    expect(boss(an).spots).toEqual([stops[0]]);
+    const seen = JSON.stringify([an.all("welcome"), an.all("bosses")]);
+    for (const stop of stops.slice(1)) expect(seen).not.toContain(JSON.stringify(stop));
+    await expect.poll(async () => (await sql.query("select data->'stops' as stops from boss_log where event = 'open' and data->>'faction' = 'sa_lu'")).rows, { timeout: 10_000 }).toEqual([{ stops }]);
     expect(await send(an)).toBeNull();
     await an.until(() => boss(an).left < 1, 20_000);
     await an.until(() => boss(an).spots[0]![0] !== first![0], 20_000);
