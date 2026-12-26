@@ -91,7 +91,7 @@ def ma_phi_van():
     m.p['MSTR-Hips'].location = (-.03, 0, -.012); m.cap(); m.quay('MSTR-Hips', (0, 1, 0), -4); m.quay('MSTR-Hips', (0, 0, 1), 6)
     m.chi('FK-Thigh_Parent.R', 'FK-Shin.R', V(-.105, .045, .092), V(-.25, -1, 0), 'FK-Foot.R'); m.dinh('FK-Foot.R', Matrix.Rotation(rad(-28), 3, 'Z')); m.chi('FK-Thigh_Parent.L', 'FK-Shin.L', V(.165, -.085, .092), V(.45, -1, 0), 'FK-Foot.L'); m.dinh('FK-Foot.L', Matrix.Rotation(rad(32), 3, 'Z'))
     m.quay('FK-Spine', (0, 1, 0), 4); m.quay('FK-RibCage', (0, 1, 0), 3); m.quay('FK-RibCage', (1, 0, 0), -4); m.quay('FK-Chest', (0, 0, 1), -9)
-    m.chi('FK-Upperarm_Parent.R', 'FK-Forearm.R', V(-.36, -.20, 1.12), V(-.55, .35, -1), 'FK-Hand.R'); m.dinh('FK-Hand.R', he((-1, 0, 0), (0, -1, 0), (-.42, -.9, .05), (.05, 0, 1))); m.chi('FK-Upperarm_Parent.L', 'FK-Forearm.L', V(.205, -.05, .985), V(1, .35, -.1), 'FK-Hand.L'); m.dinh('FK-Hand.L', he((1, 0, 0), (0, -1, 0), (-.45, -.62, -.62), (-.35, .55, -.3)))
+    m.chi('FK-Upperarm_Parent.R', 'FK-Forearm.R', V(-.36, -.20, 1.12), V(-.55, .35, -1), 'FK-Hand.R'); m.dinh('FK-Hand.R', he((-1, 0, 0), (0, -1, 0), (-.42, -.9, .05), (.05, 0, 1))); nam_can.chong_hong(m, 'L')
     nam_can.cam(m, 'L', .007, (0, 0, 0), (0, 0, 1), (1, 0, 0), None, giu=True); m.can = (A(-.375, -.285, 1.12), ct.dv(A(.03, 0, 1))); nam_can.cam(m, 'R', .0172, *m.can, (.9, -.42, 0), (-.55, .35, -1), thu=True); m.quay('FK-Neck', (0, 1, 0), -3); m.quay('FK-Head', (0, 0, 1), -4); m.quay('FK-Head', (0, 1, 0), -5); m.quay('FK-Head', (1, 0, 0), -4)
     # ----- nét mặt: cười nhếch, mắt mở sáng, mày trái nhướng -----
     m.bien('ACT-Lips_Corner.', loc=((0, .005, -.0035), (0, .005, -.003))); m.bien('ACT-Eyelid_Lower.', loc=(0, .005, 0)); m.bien('ACT-Eyelid_Upper.', loc=(0, -.0048, 0)); m.bien('MSTR-Eyebrow.', loc=((0, -.008, 0), (0, -.010, 0)), xoay=((0, 0, 18), (0, 0, -20)), co=(1, .85, 1)); m.nhin(V(-.28, -6, 1.50))
@@ -121,7 +121,7 @@ def ao(m, C, H):
         q = m.vo('quan', lambda c: c.x * s > (-.02 if c.z > .78 else 0) and .05 < c.z < .98 and abs(c.x) < .25, [(V(0, 0, .95), V(0, 0, 1)), (V(0, 0, .16), V(0, 0, -1)), (V(-.019 * s, 0, 0), V(-s, 0, 0))], .002, .006, 6); son(q, hx('#7b5a3d'), VL['da']); q.data.attributes['mep'].data.foreach_set('value', np.zeros(len(q.data.vertices)))
         q = m.vo('ung', lambda c: c.x * s > 0 and c.z < .45 and abs(c.x) < .25, [(V(0, 0, .335), V(0, .12, 1))], .006, lambda c: 0.013 + .001 * max(0, min(1, (.09 - c.z) / .04)), 5); son(q, hx(NAU2), VL['ung'])
         q = m.vo('de', lambda c: c.x * s > 0 and c.z < .1 and abs(c.x) < .25, [(V(0, 0, .024), V(0, 0, 1))], .008, .0145, 8); son(q, hx('#3b2415'), VL['da'])
-        q = m.vo('bao_tay', lambda c: .30 < c.x * s < .56, [(V(.375 * s, 0, 0), V(-s, 0, 0)), (V(.508 * s, 0, 0), V(s, 0, 0))], .005, .009, 6); son(q, hx(NAU), VL['da'])
+        q = m.vo('bao_tay', lambda c: .30 < c.x * s < .56, [(V(.412 * s, 0, 0), V(-s, 0, 0)), (V(.514 * s, 0, 0), V(s, 0, 0))], .005, .006, 6); son(q, hx(NAU), VL['da'])
         q = m.vo('bang_tay', lambda c: .10 < c.x * s < .34, [(V(.232 * s, 0, 0), V(-s, 0, 0)), (V(.262 * s, 0, 0), V(s, 0, 0))], .005, .006, 6); son(q, hx(DO), VL['da'])
 def cat_chan(m):
     """Bỏ bàn chân trần nằm trong ủng để không lòi ngón."""

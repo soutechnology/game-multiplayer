@@ -32,9 +32,9 @@ def cam(m, ben, r, tam, truc, long_, cuc, ngon=.0, thu=False, giu=False):
             a, b = k(f'FK-Middle2.{ben}'), k(f'FK-Middle3.{ben}'); t = (P - a) @ (b - a) / ((b - a) @ (b - a)); e = np.linalg.norm(P - a - t[:, None] * (b - a), axis=1); o = (t > .2) & (t < .8) & (e < .022); mong = np.percentile(e[o], 60) if o.sum() > 5 else .010
         c = g - f * .004 + n * (r + day); h = tam - c; tam = c if giu else tam; dich = dich + h
         if np.linalg.norm(h) < .0008 or giu: break
-    c = tam; cach = lambda Q: np.linalg.norm((Q - c) - np.outer((Q - c) @ d, d), axis=1); R = r + mong * .92; ra = {}
+    c = tam; _goc_ngon = {x: _khung(m, x, ben) for x in NGON}; cach = lambda Q: np.linalg.norm((Q - c) - np.outer((Q - c) @ d, d), axis=1); R = r + mong * .92; ra = {}
     for i, x in enumerate(NGON):
-        K = _khung(m, x, ben); G = np.zeros((3, 3)); u = np.linspace(.35, 1, 8)[:, None]
+        K = _goc_ngon[x]; G = np.zeros((3, 3)); u = np.linspace(.35, 1, 8)[:, None]
         for j, tran in enumerate((92, 108, 72)):
             for a in np.radians(np.arange(0, tran + 1, 2.)):
                 G[j, 0] = a; Q = _dot(K, G)
@@ -43,8 +43,12 @@ def cam(m, ben, r, tam, truc, long_, cuc, ngon=.0, thu=False, giu=False):
         for j in range(3): m.bien(f'FK-{x}{j + 1}.{ben}', xoay=tuple(np.degrees(G[j])))
     # ngón cái áp dọc thân cán, phía đối diện bốn ngón
     m.p[f'FK-Thumb1.{ben}'].rotation_mode = 'XYZ'; K = _khung(m, 'Thumb', ben); u = np.linspace(.3, 1, 6)[:, None]; cao = (J[0] - c) @ d; Rc = r + mong * 1.10; huong = dv(-f + n * ngon); dich_c = c + d * (cao + .042) + huong * Rc
+    dam = giu is True  # nắm đấm: ngón cái gập ngang, đè lên đốt giữa của ngón trỏ và ngón giữa
+    if dam:
+        q_ = [(lambda Q: (Q[1] + Q[2]) / 2)(_dot(_goc_ngon[x], ra[x])) for x in ('Index', 'Middle')]; ngoai = dv((q_[0] - c) - d * ((q_[0] - c) @ d)); dich_c = q_[0] * .35 + q_[1] * .65 + ngoai * mong * 2.0; san = min((x - c) @ ngoai for x in q_) + mong * 1.9
     def phat(v):
         Q = _dot(K, np.array([[v[0], v[1], v[2]], [v[3], 0, 0], [v[4], 0, 0]])); e = 0
+        if dam: h_ = (Q[2] + (Q[3] - Q[2]) * u - c) @ ngoai - san; return ((Q[3] - dich_c) ** 2).sum() * 3e4 + np.mean(np.minimum(h_, 0) ** 2) * 6e5 + .02 * (v @ v)
         for j in (1, 2): h_ = cach(Q[j] + (Q[j + 1] - Q[j]) * u) - Rc; e += np.mean(h_ ** 2) * 3 + np.mean(np.minimum(h_, 0) ** 2) * 60
         return e * 1e4 + ((Q[3] - dich_c) ** 2).sum() * .7e4 + .01 * (v @ v)
     b = [(-1.5, 1.5)] * 3 + [(-.2, 1.3), (-.1, 1.3)]; v = min((minimize(phat, x0, method='L-BFGS-B', bounds=b) for x0 in ([0, 0, 0, .3, .3], [.4, 0, .4, .4, .4], [.4, 0, -.4, .4, .4], [-.3, .4, 0, .4, .4], [-.3, -.4, 0, .4, .4], [0, 1, 0, .4, .4], [0, -1, 0, .4, .4], [.8, 0, 1, .4, .4], [.8, 0, -1, .4, .4], [-.8, 0, 1, .4, .4], [-.8, 0, -1, .4, .4])), key=lambda o: o.fun).x
@@ -54,3 +58,14 @@ def cam(m, ben, r, tam, truc, long_, cuc, ngon=.0, thu=False, giu=False):
     m.__dict__.setdefault('tam', {})[ben] = c; return c
 def khep(m, ben, r, truc=None, thu=False): return cam(m, ben, r, (0, 0, 0), (0, 0, 1), (1, 0, 0), None, thu=thu, giu=True if truc is None else tuple(truc))
 def long_tu(ngon, truc, ben): return np.cross(A(*ngon), dv(truc)) * (1 if ben == 'L' else -1)
+def chong_hong(m, ben, z=.985, cuc=(1, .30, -.1), day=.016, y=-.01, huong=(-.80, -.12, -.55), len_=(-.45, .05, .90)):
+    """Nắm đấm chống lên hông: mu bàn tay quay ra trước, mặt trước nắm đấm tì vào hông (day: bề dày thắt lưng), ngón cái ở phía trên."""
+    s = 1 if ben == 'L' else -1; g = lambda v: A(v[0] * s, v[1], v[2]); f, d = dv(g(huong)), g(len_); k = lambda x: np.array(m.p[x].matrix.translation); H = []
+    for x in ('body', 'pants', 'shirt', 'top'):
+        try: P = m.luoi(m.o(x))[0]
+        except KeyError: continue
+        H.append(P[(np.abs(P[:, 2] - z) < .025) & (np.abs(P[:, 1] - y) < .05) & (P[:, 0] * s > 0) & (P[:, 0] * s < .30)])
+    H = np.concatenate(H); x0 = k('MSTR-Hips')[0]; mat = x0 + s * np.percentile((H[:, 0] - x0) * s, 97) if len(H) else x0 + s * .15; dich = A(mat + s * .11, y, z + .06)
+    for _ in range(4):
+        m.chi('FK-Upperarm_Parent.' + ben, 'FK-Forearm.' + ben, Vector(dich), Vector(g(cuc)), 'FK-Hand.' + ben); m.dinh('FK-Hand.' + ben, he((s, 0, 0), (0, -1, 0), f, d)); khop = (k(f'FK-Index1.{ben}') + k(f'FK-Pinky1.{ben}')) / 2; dich = dich + (A(mat + s * (day + .020), y, z) - khop)
+    return khep(m, ben, .008)
