@@ -20,11 +20,11 @@ def do(n, ma, B):
     o = bpy.data.objects.new('do', me); bpy.context.scene.collection.objects.link(o); o.parent = a
     for x, i, l in W: o.vertex_groups.new(name='do_' + x).add(list(range(i, i + l)), 1, 'REPLACE')
     o.modifiers.new('a', 'ARMATURE').object = a; n.vat = o; [setattr(a.pose.bones['do_' + x], 'rotation_mode', 'QUATERNION') for x in (*B.do, 'vayl', 'vayr')]; print('NGHI', [tuple(round(q, 3) for q in r) for r in a.data.bones['do_' + B.do[0]].matrix_local])
-def vat_vay(n, day=0.):
-    """Vạt váy trước theo đùi, đùi càng gập thì vải càng trượt ra phía gối."""
-    ra = {}
+def vat_vay(n, day=0., ru=0.):
+    """Vạt váy trước theo đùi, đùi càng gập thì vải càng trượt ra phía gối. ru: độ vải rũ xuống đùi khi nằm ngửa."""
+    ra = {}; nam = ms((n.Q['pelvis'] @ Vector((0, -1, 0))).z, -.05, .35)
     for b in 'lr':
-        x = 'thigh_' + b; H = n.H; d = (n.Hd['calf_' + b] - n.Hd[x]).normalized(); g = max(0., (n.Q['pelvis'] @ Vector((0, -1, 0))).dot(d)); f = n.Q['pelvis'] @ Vector((0, -1, 0)); f = (f - d * f.dot(d)); f = f.normalized() if f.length > .05 else Vector((0, 0, 1)); ra['vay' + b] = Matrix.Translation(d * min(.20, .24 * g) + f * day * min(1, 2 * g)) @ xuong_do(n, x) @ Matrix.Translation(-H[x])
+        x = 'thigh_' + b; H = n.H; d = (n.Hd['calf_' + b] - n.Hd[x]).normalized(); g = max(0., (n.Q['pelvis'] @ Vector((0, -1, 0))).dot(d)); f = n.Q['pelvis'] @ Vector((0, -1, 0)); f = (f - d * f.dot(d)); f = f.normalized() if f.length > .05 else Vector((0, 0, 1)); ra['vay' + b] = Matrix.Translation(d * min(.20, .24 * g) + f * day * min(1, 2 * g)) @ Matrix.Translation(n.Hd[x]) @ Matrix.Rotation(-math.radians(ru) * nam, 4, d.cross(f)) @ Matrix.Translation(-n.Hd[x]) @ xuong_do(n, x) @ Matrix.Translation(-H[x])
     return ra
 def nhe(n, MAT, TEXC):
     bpy.context.view_layer.objects.active = n.luoi; m = n.luoi.modifiers.new('g', 'DECIMATE'); m.ratio = min(1, MAT / len(n.luoi.data.polygons)); bpy.ops.object.modifier_move_to_index(modifier='g', index=0); bpy.ops.object.modifier_apply(modifier='g'); nt = n.luoi.data.materials[0].node_tree
@@ -48,7 +48,7 @@ def ghi(n, B, C, RA):
     for dt, L in C.items():
         ac = bpy.data.actions.new(dt); a.animation_data.action = ac; truoc = {}
         for i, Md in chay(n, B, dt, L):
-            for x, M in {**Md, **vat_vay(n, getattr(B, 'day_vay', .035))}.items(): a.pose.bones['do_' + x].matrix_basis = a.data.bones['do_' + x].matrix_local.inverted() @ M
+            for x, M in {**Md, **vat_vay(n, getattr(B, 'day_vay', .035), getattr(B, 'ru', 30.) * (dt == 'guc' and hasattr(B, 've')))}.items(): a.pose.bones['do_' + x].matrix_basis = a.data.bones['do_' + x].matrix_local.inverted() @ M
             for b in a.pose.bones:
                 if b.name in cho: continue
                 l, r, sc = b.matrix_basis.decompose(); r = -r if b.name in truoc and truoc[b.name].dot(r) < 0 else r; truoc[b.name] = r.copy(); b.rotation_quaternion = r; b.location = l; b.keyframe_insert('rotation_quaternion', frame=i); d = b.name.startswith('do_')

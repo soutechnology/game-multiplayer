@@ -12,14 +12,18 @@ Tranh FLUX ba mặt → Tripo dựng thân và gắn xương → mã ở đây l
 
 ## Sửa cử động
 
-Mỗi lính là một lớp trong `bo_linh.py`. `dong()` khai báo năm động tác, `dat()` khai báo chỗ của vũ khí. Chỉnh xong chạy:
+Mỗi lính là một lớp trong `bo_linh.py`. `dong()` khai báo năm động tác, `ve()` (Vách Da: `dat()`) đặt vũ khí. Chỉnh xong chạy:
 
 ```sh
 python art/khoi/linh_3d/xuat_linh.py cung_bup          # Python có bpy, numpy, scipy
 MAT=3200 TEXC=512 RA=nhe.glb python art/khoi/linh_3d/xuat_linh.py cung_bup   # bản ít mặt cho cả đạo quân
 ```
 
-`tay` là đích của bàn tay so với ngực: `p` chỗ nắm, `d` hướng từ ngón trỏ tới ngón út (dọc cán), `u` hướng bàn tay, `k` hướng khuỷu. Vai, khuỷu, cổ tay tự tính nên tay luôn nắm đúng cán.
+Vách Da khai bằng `tay`: đích của bàn tay so với ngực, `p` chỗ nắm, `d` dọc cán, `u` hướng bàn tay, `k` hướng khuỷu.
+
+Bảy lính kia dùng `tay.py`. Trong `ve(d, n, op)` chỉ đặt vũ khí ở đâu và hai tay nắm chỗ nào trên cán, đo bằng độ dài cánh tay kể từ giữa hai vai. `tay.py` dò góc xoay bàn tay và góc khuỷu ít gập cổ tay, ít xoắn cẳng tay nhất, tránh khuỷu và cán đâm vào người, làm mượt theo thời gian rồi đặt lại tay đúng chỗ nắm. `day_vay` là khoảng vải hở quanh chân để đùi không lòi ra khỏi váy, `ru` là độ váy phủ xuống đùi khi nằm ngửa.
+
+Sửa xong phải soi từng động tác ở khung lớn, từ trước, bên và sau: tay có rời cán không, cán có xuyên người hay váy không, khuỷu có gập ngược không.
 
 ## Cử động mẫu
 

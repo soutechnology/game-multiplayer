@@ -48,7 +48,7 @@ def nga(D, I, ham, kieu='ngua', g=0., d=1.62):
     for x, q in zip(t, G):
         if guong: q = doi(q)
         if g: q = xoay_than(q, g * ms(x, .1, .8))
-        k_ = ms(x, d * (.42 if bat else .55), d * .92)  # nằm rồi thì chân duỗi ra cho váy phủ xuống
+        k_ = ms(x, 0, d * .26) if bat else ms(x, d * .45, d * .80)  # nằm rồi thì chân duỗi ra cho váy phủ xuống
         if k_:
             H = D.n.H; hg = v(H['pelvis']) + v(q['dat']); f = v(q['chan']['l'] + q['chan']['r']) / 2 - hg; f = hd.chuan(f * [1, 1, 0]); ng = np.cross(C_(0, 0, 1), f); dai = (H['calf_l'] - H['thigh_l']).length + (H['foot_l'] - H['calf_l']).length; q = dict(q, chan=dict(q['chan']), goi=dict(q['goi']))
             for b, sg, dd in (('l', 1, .97), ('r', -1, .90)): t_ = hg * [1, 1, 0] + ng * sg * (abs(H['thigh_l'].x) + .09) + f * dai * dd + C_(0, 0, .10); q['chan'][b] = v(q['chan'][b]) * (1 - k_) + t_ * k_; q['goi'][b] = v(q['goi'][b]) * (1 - k_) + (C_(0, 0, .5) + ng * sg * .25) * k_
@@ -89,18 +89,18 @@ class SaoVot(HaiTay):
 class LoiBun(HaiTay):
     """Móc dài: đứng chống móc, đi lội nặng nề chống gậy dò, đánh là quét ngang từ phải sang rồi giật về."""
     cao, do, vay = 1.88, ('moc',), (.32, .55, False); DAI = 2.05; TEN = 'moc'; HX = (-1, 0, .1)
-    A = dict(G=(-.76, -.72, -.40), z=(.05, .06, 1), c=.34, s=1.2, hx=(1, .3, 0))
+    A = dict(G=(-1.0, -.50, -.30), z=(.02, .03, 1), c=.34, s=1.2, hx=(1, .3, 0))
     def dong(s, D):
-        ra = {}; A = s.A; J = D.lay(2, 'Zombie_Idle_Loop', T_(1.33)); d = 2.5; I = D.lay(1, 'Idle_Loop', T_(d)); n_ = len(I); I = [tron_T(q, J[int(0)], .42) for q in I]; f = lambda i: dict(A, G=v(A['G']) + C_(0, 0, .012 * math.sin(2 * math.pi * i / n_ - .6))); ra['dung'] = [(q, dict(g=f(i), chong=1., ngua=26)) for i, q in enumerate(I)]
+        ra = {}; A = s.A; J = D.lay(2, 'Zombie_Idle_Loop', T_(1.33)); d = 2.5; I = D.lay(1, 'Idle_Loop', T_(d)); n_ = len(I); I = [tron_T(q, J[int(0)], .42) for q in I]; f = lambda i: dict(A, G=v(A['G']) + C_(0, 0, .012 * math.sin(2 * math.pi * i / n_ - .6))); ra['dung'] = [(q, dict(g=f(i), chong=1., wl=0., ngua=26)) for i, q in enumerate(I)]
         K = D.K[2].dai('Zombie_Walk_Fwd_Loop'); m = 96; W = D.lay(2, 'Zombie_Walk_Fwd_Loop', np.arange(m) / m * K); DI = dict(G=(-.98, -.60, -.16), z=(.03, -.02, 1), c=.4, s=1.2, hx=(1, .3, 0)); ra['di'] = []
         for i, q in enumerate(W): p = 2 * math.pi * i / m; q = dict(q, chan={b: c * [1.15, .86, 1.35] for b, c in q['chan'].items()}); ra['di'].append((q, dict(g=dict(DI, G=v(DI['G']) + C_(0, .16 * math.sin(p + 1.2), .06 * math.sin(p + 2.6)), z=v(DI['z']) + C_(0, -.10 * math.sin(p + 1.2), 0)), chong=1., wl=0., ngua=32, nghieng=dict(spine_02=(-4, 0, 0)))))
-        LUI = dict(G=(-.05, -.62, -.42), z=(-.72, -.30, .62), c=.36, s=.60, hx=(.2, 1, .2)); QUET = dict(G=(-.28, -.74, -.42), z=(-.12, -1, -.10), c=.42, s=.60, hx=(-1, .1, .1)); SANG = dict(G=(-.08, -.70, -.40), z=(.75, -.75, -.12), c=.48, s=.60, hx=(-.6, -.8, 0)); GIAT = dict(G=(-.62, -.12, -.48), z=(.24, -1, .08), c=.72, s=.70, hx=(-1, -.2, .1)); L = []
+        LUI = dict(G=(-.12, -.70, -.30), z=(-.80, -.34, .42), c=.36, s=.42, hx=(.2, 1, .2)); QUET = dict(G=(-.28, -.74, -.32), z=(-.12, -1, -.10), c=.42, s=.40, hx=(-1, .1, .1)); SANG = dict(G=(-.08, -.70, -.30), z=(.75, -.75, -.12), c=.48, s=.40, hx=(-.6, -.8, 0)); GIAT = dict(G=(-.62, -.12, -.48), z=(.24, -1, .08), c=.72, s=.55, hx=(-1, -.2, .1)); L = []
         for x in T_(1.35):
-            q = I[int(x * FPS) % n_]; l = ms(x, 0, .36) * (1 - ms(x, .38, .54)); dm = ms(x, .38, .56) * (1 - ms(x, .66, .86)); k2 = ms(x, .70, .88) * (1 - ms(x, .98, 1.32)); b = ms(x, .34, .50) * (1 - ms(x, .74, .98)); q = nghieng_than(van(q, -36 * l + 46 * dm - 22 * k2), 12 * dm - 8 * l - 14 * k2); q = dict(buoc(q, 'l', 0, -.24 * b, .07 * vong_(x, .34, .50) + .05 * vong_(x, .74, .98)), dat=q['dat'] + C_(0, .08 * l - .20 * dm + .14 * k2, -.02 * l - .10 * dm - .06 * k2)); L.append((q, dict(g=moc(x, (0, A), (.34, LUI), (.38, LUI), (.48, QUET), (.58, SANG), (.66, SANG), (.88, GIAT), (.98, GIAT), (1.16, dict(tr_(GIAT, A, .5), hx=(.1, -1, 0))), (1.33, A)), chong=1 - ms(x, 0, .3) * (1 - ms(x, 1.05, 1.33)), ngua=26 - 6 * dm)))
-        ra['danh'] = L; TR = dict(A, G=(-.70, -.62, -.34), z=(.0, .20, 1)); ra['trung'] = trung(I, lambda x, w: dict(g=tr_(A, TR, w), chong=1., ngua=22)); N = dict(A, G=(-.9, -.55, -.4), z=(-.55, .85, 0), s=.8, hx=(.8, .5, .2)); ra['guc'] = nga(D, I, lambda x: dict(g=tr_(A, N, ms(x, .25, 1.0)), chong=1 - ms(x, .15, .7), wl=1 - ms(x, .10, .35), ngua=22 * (1 - ms(x, .2, .6))), 'ngua', 38); return ra
+            q = I[int(x * FPS) % n_]; l = ms(x, 0, .36) * (1 - ms(x, .38, .54)); dm = ms(x, .38, .56) * (1 - ms(x, .66, .86)); k2 = ms(x, .70, .88) * (1 - ms(x, .98, 1.32)); b = ms(x, .34, .50) * (1 - ms(x, .74, .98)); q = nghieng_than(van(q, -36 * l + 46 * dm - 22 * k2), 12 * dm - 8 * l - 14 * k2); q = dict(buoc(q, 'l', 0, -.24 * b, .07 * vong_(x, .34, .50) + .05 * vong_(x, .74, .98)), dat=q['dat'] + C_(0, .08 * l - .20 * dm + .14 * k2, -.02 * l - .10 * dm - .06 * k2)); L.append((q, dict(g=moc(x, (0, A), (.34, LUI), (.38, LUI), (.48, QUET), (.58, SANG), (.66, SANG), (.88, GIAT), (.98, GIAT), (1.16, dict(tr_(GIAT, A, .5), hx=(.1, -1, 0))), (1.33, A)), chong=1 - ms(x, 0, .3) * (1 - ms(x, 1.05, 1.33)), wl=ms(x, .02, .24) * (1 - ms(x, 1.04, 1.30)), ngua=26 - 6 * dm)))
+        ra['danh'] = L; TR = dict(A, G=(-.95, -.42, -.26), z=(-.04, .18, 1)); ra['trung'] = trung(I, lambda x, w: dict(g=tr_(A, TR, w), chong=1., wl=0., ngua=22)); N = dict(A, G=(-1.0, -.72, -.4), z=(-.55, .85, 0), s=.35, hx=(.8, .5, .2)); ra['guc'] = nga(D, I, lambda x: dict(g=tr_(A, N, ms(x, .10, .65)), chong=1 - ms(x, .05, .45), wl=0., ngua=22 * (1 - ms(x, .2, .6))), 'ngua', 38); return ra
 class BayHo(HaiTay):
     """Xẻng xương: đứng cầm chéo trước ngực, đi vác vai, đánh là giơ cao rồi bổ xuống."""
-    cao, do, vay = 1.76, ('xeng', 'gui'), (.36, .56); day_vay = .07; DAI = 1.45; TEN = 'xeng'; HX = (1, .2, 0)
+    cao, do, vay = 1.76, ('xeng', 'gui'), (.36, .56); day_vay = .07; ru = 20.; DAI = 1.45; TEN = 'xeng'; HX = (1, .2, 0)
     A = dict(G=(-.52, -.58, -.86), z=(.62, -.30, .74), c=.72, s=.25)
     def dong(s, D):
         ra = {}; A = s.A; I = D.lay(1, 'Idle_Loop', T_(2.5)); n_ = len(I); I = [dict(q, chan={b: c + C_(.05 if b == 'l' else -.05, 0, 0) for b, c in q['chan'].items()}, dat=q['dat'] + C_(.012 * math.sin(2 * math.pi * i / n_), 0, -.035)) for i, q in enumerate(I)]; f = lambda i: dict(A, G=v(A['G']) + C_(0, 0, .02 * math.sin(2 * math.pi * i / n_ - .6))); ra['dung'] = [(q, dict(g=f(i), ngua=14)) for i, q in enumerate(I)]
@@ -141,7 +141,7 @@ class CungBup:
         return ra
 class LaoDay:
     """Lao: đứng rình mũi lao chúc xuống, đi rón rén giơ lao ngang tai, đánh là lấy đà ném rồi với ra lưng rút cây khác."""
-    cao, do, vay = 1.86, ('lao', 'bao'), (.30, .57, False)
+    cao, do, vay = 1.86, ('lao', 'bao'), (.30, .57, False); ru = 15.
     A = dict(P=(-.82, -.42, -.40), z=(.10, -.82, -.55), u=(.05, -1, -.3), k=(-.6, .6, -.5)); DI = dict(P=(-.80, .02, .34), z=(.10, -1, .06), u=(.1, -.1, 1), k=(-.8, .1, -.6)); T = dict(P=(.62, -.72, -.36), a=(-.15, .10, -1), u=(-.15, -1, .15))
     def dong(s, D):
         ra = {}; A, TT = s.A, s.T; cr = D.lay(1, 'Crouch_Idle_Loop', np.zeros(1))[0]; J = D.lay(1, 'Sword_Idle', T_(D.K[1].dai('Sword_Idle'))); n_ = len(J); I = [van(tron_T(q, cr, .30), -12) for q in J]; O = lambda **k: dict(dict(r=A, l=TT, wl=1., ngua=24, mo=dict(l=.25), lao=1.), **k); lc = lambda a, x, y, z: dict(a, P=v(a['P']) + C_(x, y, z))
@@ -163,7 +163,7 @@ class LaoDay:
         c = n.H['spine_05']; bao = xuong_do(n, 'spine_05') @ Matrix.Translation(-c) @ Mh((c.x + .06, n.moc['lung'], c.z - .80), (-.20, .08, 1), (1, 0, .0)); return dict(bao=bao, lao=Mh(P - z * .62, z) if o['lao'] else AN())
 class QuangLua:
     """Quăng lửa: tay phải nâng nồi lửa, tay trái cầm đuốc; đánh là vung nồi qua vai ném, móc nồi khác ở hông rồi châm lửa."""
-    cao, do, vay = 1.80, ('noi', 'duoc', 'lua1', 'lua2'), (.30, .56, False)
+    cao, do, vay = 1.80, ('noi', 'duoc', 'lua1', 'lua2'), (.24, .56, False); ru = 38.
     R_ = dict(P=(-.62, -.72, -.42), a=(.0, .0, 1), u=(-.10, -1, .05), k=(-.5, .4, -.8)); L_ = dict(P=(.72, -.70, -.30), z=(.18, -.12, 1), k=(.6, .3, -.8))
     def dong(s, D):
         ra = {}; R0, L0 = s.R_, s.L_; I = D.lay(2, 'Idle_Lantern_Loop', T_(2.5)); n_ = len(I); I = [van(q, -4) for q in I]; dc = lambda a, x, y, z: dict(a, P=v(a['P']) + C_(x, y, z)); O = lambda i, **k: dict(dict(r=R0, l=L0, wr=1., wl=1., mo=dict(r=.38), ngua=16, noi=1., chay=1., tat=1., i=i, nghieng=dict(spine_02=(5, 0, 0))), **k)
@@ -181,7 +181,7 @@ class QuangLua:
         ra['lua1'] = Mh(m1, up * 2 + t, None, nl(0)) @ Matrix.Scale(max(o['chay'], .001), 4) if o['noi'] and o['chay'] > 0 else AN(); ra['lua2'] = Mh(m2, up * 2 + Vector(z), None, nl(2)) @ Matrix.Scale(o['tat'], 4); return ra
 class KeoLuy:
     """Kéo xe cọc: hai tay nắm dây vắt qua vai, đi còng lưng kéo; đánh là quay người quăng cả xe cọc một vòng ra trước."""
-    cao, do, vay = 2.18, ('truot', 'day1', 'day2'), (.33, .57)
+    cao, do, vay = 2.18, ('truot', 'day1', 'day2'), (.27, .57); ru = 20.
     def dong(s, D):
         ra = {}; I = D.lay(1, 'Sword_Idle', T_(D.K[1].dai('Sword_Idle'))); n_ = len(I); N0 = dict(pelvis=(6, 0, 0), spine_02=(5, 0, 0)); O = lambda **k: dict(dict(ngua=22, nghieng=N0, goc=-180., cao_=0., xa=1.75, vai=1., wl=1., nh=0.), **k); ra['dung'] = [(q, O(nh=.02 * math.sin(2 * math.pi * i / n_ - .6))) for i, q in enumerate(I)]
         m = 104; P = D.lay(1, 'Push_Loop', np.arange(m) / m * D.K[1].dai('Push_Loop')); W = D.lay(1, 'Walk_Loop', np.zeros(1))[0]; ra['di'] = [(q, O(nh=.03 * math.sin(4 * math.pi * i / m), nghieng=dict(pelvis=(-4, 0, 0), spine_02=(-10, 0, 0)), ngua=34, xa=1.95 + .04 * math.sin(4 * math.pi * i / m), cao_=.008 * (1 + math.sin(8 * math.pi * i / m)))) for i, q in enumerate(P)]; L = []
@@ -193,7 +193,7 @@ class KeoLuy:
         ra['danh'] = L; ra['trung'] = trung(I, lambda x, w: O(nh=.05 * w), .8); ra['guc'] = nga(D, I, lambda x: O(ngua=22 * (1 - ms(x, .2, .6)), nghieng={k_: tuple(v(b_) * (1 - ms(x, .2, .6))) for k_, b_ in N0.items()}, xa=1.75 + .95 * ms(x, .25, 1.1), vai=1 - ms(x, .3, .8), wl=1 - ms(x, .10, .35), nga=ms(x, .3, .9)), 'ngua_guong', 12); return ra
     def ve(s, d, n, o):
         k = o['vai']; u = xoay((0, 0, o['goc'])) @ C_(0, -1, 0); S = {b: v(n.Hd['upperarm_' + b]) for b in 'lr'}; m_ = v(n.Q['spine_05'].to_matrix()); V_ = v(xuong_do(n, 'spine_05') @ (n.moc['vai'] - n.H['spine_05'])); T = V_ + m_ @ C_(-.01, -.17, -.02); h1 = hd.chuan(m_ @ C_(.24, -.55, -.78)); G1 = T + h1 * (.30 + o['nh']) * d.AL; ft = xoay((0, 0, o.get('g', 0.))) @ C_(0, -1, 0); G2 = d.P(0, 0, -.42) + hd.chuan(u + ft * .9) * .86 * d.AL; M2 = u * (o['xa'] + .02) + C_(0, 0, .34 + o['cao_']); h2 = hd.chuan(G2 - M2)
-        ng = o.get('nga', 0.); G2 = G2 * (1 - ng) + (S['r'] + d.AL * C_(-.55, .45, -.2)) * ng; G = G1 * k + G2 * (1 - k); G[2] = max(G[2], .05); h = hd.chuan(h1 * k + h2 * (1 - k) + 1e-6); G = G + d.day('day', G - h * .04, G + h * .44 * d.AL, .05); e = G - S['r']; G = S['r'] + e * min(1, .94 * d.AL / np.linalg.norm(e)); kn = xoay((0, 0, o.get('g', 0.))); d.nam('r', G, h, k=kn @ C_(-.6, .2, -.9), wk=1.6); c = (.34 * k + .24 * (1 - k)) * d.AL; w = o['wl']; Gl = G + h * c; e = Gl - S['l']
+        ng = o.get('nga', 0.); G2 = G2 * (1 - ng) + (S['r'] + d.AL * C_(-.42, -.80, -.12)) * ng; G = G1 * k + G2 * (1 - k); G[2] = max(G[2], .05); h = hd.chuan(h1 * k + h2 * (1 - k) + 1e-6); G = G + d.day('day', G - h * .04, G + h * .44 * d.AL, .05); e = G - S['r']; G = S['r'] + e * min(1, .94 * d.AL / np.linalg.norm(e)); kn = xoay((0, 0, o.get('g', 0.))); d.nam('r', G, h, k=kn @ C_(-.6, .2, -.9), wk=1.6); c = (.34 * k + .24 * (1 - k)) * d.AL; w = o['wl']; Gl = G + h * c; e = Gl - S['l']
         if w > 0 or not d.luot: d.nam('l', S['l'] + e * min(1, .95 * d.AL / np.linalg.norm(e)), h, w=w, k=kn @ C_(.6, .2, -.9), wk=1.6)
         cuoi = G + h * (c * (1 if w > .5 else .3) + .10); cuoi[2] = max(cuoi[2], .03); u = Vector(u); P = u * (o['xa'] + .95); P.z = o['cao_']; ra = dict(truot=Mh(P, (0, 0, 1), u)); M = P - u * .93; M.z = .34 + o['cao_']; W = Vector(V_) + Vector((0, 0, .012)); dau = Vector(cuoi); kv = ms(k, .45, 1); giua = W * kv + Vector(G - h * .06) * (1 - kv)
         a_ = Vector(cuoi); b_ = giua if k > .5 else giua; 
