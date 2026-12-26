@@ -91,7 +91,7 @@ Lệnh `may-chu.sh mo-cua` đặt sẵn lịch mùa 1 cho máy chủ thật. Mư
 | `thien_tai` | bật, mức 100%, trần 15 chuyến và 5% lính mỗi tuần, miễn 9 ngày đầu, lịch 10 tuần mùa Xuân | Lịch, mức độ và trần thiệt hại của thiên tai. Mặc định đầy đủ là `SPRING` trong `shared/src/nature.ts` |
 | `vong_xoay` | bật, hồi 3 lương và 4 sức khỏe mỗi ngày, 2 đoàn chạy đói mỗi vùng đói mỗi ngày, 40% thành cướp, lịch thiên tai riêng của năm vùng nhà | Vòng xoáy đói, dịch, loạn. Mặc định đầy đủ là `SpiralSetting` trong `shared/src/spiral.ts`, luật ở [docs/vong-xoay.md](docs/vong-xoay.md) |
 | `goi_thien_tai` | `null` | Đợt quản trị viên gọi thử gần nhất, ập tới sau 10 phút thật |
-| `trum` | `{"bat": true, "gio": [12, 20, 22], "mau": 1}` | Trùm thứ Bảy: bật tắt, những giờ mở trong ngày, và hệ số nhân vào máu trùm |
+| `trum` | `{"bat": true, "gio": [12, 20, 22], "mau": 1, "ti_le": {"tot": 0.3, "quy": 0.1}}` | Trùm thứ Bảy: bật tắt, những giờ mở trong ngày, hệ số nhân vào máu trùm, và tỉ lệ trang bị rớt ra bậc Tốt, bậc Quý |
 | `goi_trum` | `null` | Trùm quản trị viên gọi thử gần nhất, mở đánh sau 2 phút |
 
 ## Kiểm tra

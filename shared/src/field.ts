@@ -1,3 +1,4 @@
+import { gearShare, returnGear } from "./gear.ts";
 import { BOND, type Bag, type General } from "./balance.ts";
 import { addTroops, countTroops, tripsToBag, type CampState, type Troops } from "./camp.ts";
 import { campRow, marksOf } from "./craft.ts";
@@ -119,8 +120,10 @@ export function hurtLeaders(camp: CampState, lead: Lead | undefined, battle: { w
     const wasGrave = isGrave(hp);
     const harm = battle.solo ? hp * battle.share + (battle.war && !battle.won ? LEADER_HP.lose : 0) : flat;
     const guard = battle.troops && bondOf(general, battle.troops) === "ruot" ? 1 - BOND.hurt : 1;
-    own.hp = drop(own.hp, harm * part * guard, now, pace, battle.war && wasGrave ? 0 : 1);
+    const charm = general === lead.chief ? 1 - gearShare(camp.leaders.gear.worn[general], "bua") : 1;
+    own.hp = drop(own.hp, harm * part * guard * charm, now, pace, battle.war && wasGrave ? 0 : 1);
     if (own.hp.value <= 0) {
+      returnGear(camp, general);
       delete camp.leaders.owned[general];
       camp.leaders.fallen[general] = { level: own.level, at: now };
       toll.dead.push(general);

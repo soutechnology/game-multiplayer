@@ -7,6 +7,7 @@ import {
 } from "@game/shared";
 import { leaderLine } from "../fx/lines.ts";
 import { hpText, hpWait } from "./OutpostCards.tsx";
+import { GearSlots, GearStore } from "./Gear.tsx";
 import { Icon, Progress, Sheet, duration, num, type Run } from "./common.tsx";
 
 const portrait = (general: General) => `/tuong/${general}.webp`;
@@ -42,6 +43,7 @@ export function LeadersPanel({ camp, busy, now, pace, run, onBuild, onClose }: {
         ))}
       </div>
       <LeaderCard key={open} general={open} camp={camp} busy={busy} now={now} pace={pace} run={run} />
+      <GearStore camp={camp} run={run} />
     </Sheet>
   );
 }
@@ -86,6 +88,7 @@ function LeaderCard({ general, camp, busy, now, pace, run }: { general: General;
               </div>
             );
           })}
+          <GearSlots camp={camp} general={general} busy={busy} now={now} run={run} />
           <label className="field">Loại đất quen đánh
             <select value={own.ground ?? ""} onChange={(e) => { if (e.target.value) void run({ t: "leaderGround", general, ground: e.target.value as Ground }); }}>
               <option value="">Chưa chọn</option>{GROUNDS.map((g) => <option key={g} value={g}>{GROUND_NAME[g]}</option>)}

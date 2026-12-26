@@ -1,7 +1,7 @@
-import { randomUUID } from "node:crypto";
+import { randomInt, randomUUID } from "node:crypto";
 import {
-  BOSS, BOSS_REWARD, BOSS_RULE, FACTIONS, FLAG, GENERAL_LEVEL, RESOURCES, TIER,
-  AIR_REFUSAL, bossBeat, bossDown, bossEarned, bossForecast, bossLeft, bossSlots, bossSupplied, bossTripCost, campForce, campRow, campScale, createMarch, facesHit, facesNeeded, giveExp, heardAll, isAirborne, isFleet, isHungry, legsLeft, marchAt, newBossFight, openFace,
+  BOSS, BOSS_GEAR, BOSS_REWARD, BOSS_RULE, FACTIONS, FLAG, GENERAL_LEVEL, RESOURCES, TIER,
+  AIR_REFUSAL, bossBeat, bossDown, bossEarned, bossForecast, bossLeft, bossSlots, bossSupplied, bossTripCost, campForce, campRow, campScale, createMarch, dropGear, gearShare, facesHit, facesNeeded, giveExp, heardAll, isAirborne, isFleet, isHungry, legsLeft, marchAt, newBossFight, openFace,
   parseTroop, pathLength, pay, serverWeek, stillWaiting, tideOf, tripsToBag, addTroops, canPay,
   type Boss, type BossFight, type BossPart, type BossSquad, type BossView, type BossesView, type Command, type Faction, type March, type Point, type Task, type Troops,
 } from "@game/shared";
@@ -216,7 +216,7 @@ export class Bosses {
     for (const [player, { id: unit, army }] of units) {
       const { leaders, troops, food } = army!;
       const task = army!.task as BossTask;
-      const lead = 1 + (leaders ? BOSS_RULE.chief + (leaders.deputy ? BOSS_RULE.deputy : 0) : 0);
+      const lead = 1 + (leaders ? BOSS_RULE.chief + (leaders.deputy ? BOSS_RULE.deputy : 0) + gearShare(player.state.leaders.gear.worn[leaders.chief], "vu_khi") : 0);
       const strength = might(troops) * campForce(player.state).power * (isHungry(player.state) || food < 0 ? 0.9 : 1);
       const rate = Math.min(BOSS_RULE.army, strength / b.reference) * lead;
       byPlayer.set(player, [...(byPlayer.get(player) ?? []), { unit, face: task.face, rate }]);
@@ -400,9 +400,17 @@ export class Bosses {
       }
       if (!part) return;
       let reward = null;
+      /** Cách ra bậc của món rớt, ghi vào sổ để kiểm lại được. */
+      let draw = null;
       if (earned) {
         const { trips, minutes, shards } = BOSS_REWARD;
-        reward = { bag: tripsToBag(camp, trips), minutes, shards };
+        const kind = BOSS_GEAR[b.boss];
+        const roll = randomInt(2 ** 32) / 2 ** 32;
+        const dry = camp.leaders.gear.dry;
+        const odds = this.setting.ti_le;
+        const gear = { kind, grade: dropGear(camp, kind, roll, odds) };
+        draw = { roll, dry, odds };
+        reward = { bag: tripsToBag(camp, trips), minutes, shards, gear };
         pay(camp, reward.bag, 1);
         camp.speedupMinutes += minutes;
         camp.leaders.shards.su_thi += shards.su_thi;
@@ -413,7 +421,7 @@ export class Bosses {
         id: randomUUID(), at: now, x: Math.floor(x), y: Math.floor(y), kind: "boss", boss: b.boss, won, share: fraction(share), heard,
         points: points[player.faction] ?? 0, part: { minutes: fraction(part.minutes, 1), trips: part.trips }, paid, reward,
       });
-      draft.bossEvents.push({ boss: b.id, event: "reward", data: { earned, paid, part, reward } });
+      draft.bossEvents.push({ boss: b.id, event: "reward", data: { earned, paid, part, reward, draw } });
     }, { why: "thuong_trum", detail: { trum: b.key, danh_phut: part?.minutes ?? 0 }, write: async (tx) => { if (part) await tx.insertInto("boss_rewards").values({ player_id: player.id, boss_id: b.id, key: earned ? b.key : null }).execute(); } });
     if (earned) this.paid.add(mark);
   }
@@ -541,15 +549,16 @@ export class Bosses {
       list: [...this.live.values()].filter((b) => !b.result).map((b) => ({ b, view: this.common(b, now, new Set(fighters.get(b.id)?.map(([p]) => p.id)).size) })),
       next: this.setting.bat ? bossForecast(now, this.world.openedAt, this.world.pace, this.setting.gio).map(({ boss, at }) => ({ boss, at })) : [],
       points: this.points(),
+      odds: this.setting.ti_le,
     };
   }
 
-  view(player: Player, now = Date.now(), { list, next, points } = this.shared(now)): BossesView {
+  view(player: Player, now = Date.now(), { list, next, points, odds } = this.shared(now)): BossesView {
     const mine = list.filter(({ b }) => this.isOpenTo(b, player)).map(({ b, view }): BossView => {
       const { minutes, trips, tripAt, rest, grabs } = b.people[player.id] ?? newcomer();
       return { ...view, me: { minutes: fraction(minutes, 1), trips, tripAt, rest, grabs, paid: this.paid.has(`${player.id}:${b.key}`) } };
     });
-    return { on: this.setting.bat || mine.length > 0, list: mine, next, points };
+    return { on: this.setting.bat || mine.length > 0, list: mine, next, points, odds };
   }
 
   private publish(now: number): void {

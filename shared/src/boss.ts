@@ -3,6 +3,7 @@ import { FACTIONS, type Faction } from "./constants.ts";
 import { GATHER, gameDay, type Bag, type Rarity } from "./balance.ts";
 import { SEASON_WEEKS, seasonWeek, serverWeek } from "./nature.ts";
 import { tripsToBag, type CampState } from "./camp.ts";
+import type { GearKind, GearOdds, Grade } from "./gear.ts";
 import type { March, Point } from "./geometry.ts";
 
 /** Năm trùm của mùa 1, theo docs/kich-ban-mua-1.md. Mã trùng với gói hình trum_<mã>. */
@@ -80,17 +81,25 @@ export const BOSS_RULE = {
 /** Thưởng mỗi người, một lần cho mỗi trùm. Ai đủ điều kiện cũng nhận như nhau. */
 export const BOSS_REWARD = { trips: 1.5, minutes: 60, shards: { su_thi: 10, huyen_thoai: 5 } as Record<Rarity, number> } as const;
 
+/** Mỗi trùm rớt một loại trang bị, ai đủ điều kiện nhận thưởng cũng được một món. null: người chơi tự chọn loại. */
+export const BOSS_GEAR: Record<Boss, GearKind | null> = { tuong_canh_nut: "giap", co_muoi: "bua", cua_ganh_cho: null, song_tuong_bun: "vu_khi", nguoi_giu_day: null };
+export interface BossGear { kind: GearKind | null; grade: Grade }
+
 // ------------------------------------------------------------------ Cấu hình
 
 const HOUR_RULE = "Giờ mở trùm phải là số nguyên từ 6 đến 23.";
+const ODDS: GearOdds = { tot: 0.3, quy: 0.1 };
+const ODDS_RULE = "Tỉ lệ món Tốt và món Quý cộng lại không được quá 100%.";
 const HP_RULE = "Máu trùm phải từ 5% đến 500%.";
-/** gio: những giờ mở trong ngày thứ Bảy, giờ Việt Nam. mau: nhân vào máu của mọi trùm. */
+/** gio: những giờ mở trong ngày thứ Bảy, giờ Việt Nam. mau: nhân vào máu của mọi trùm. ti_le: phần trang bị Tốt và Quý, còn lại là Thường. */
 export const BossSetting = z.object({
   bat: z.boolean(),
   gio: z.array(z.number(HOUR_RULE).int(HOUR_RULE).min(6, HOUR_RULE).max(23, HOUR_RULE)).min(1, "Cần ít nhất một giờ mở trùm.").max(4, "Tối đa bốn giờ mở trùm mỗi ngày.")
     .refine((hours) => hours.every((h, i) => i === 0 || h - hours[i - 1]! >= 1), "Các giờ mở trùm phải khác nhau và xếp từ sớm tới muộn."),
   mau: z.number(HP_RULE).min(0.05, HP_RULE).max(5, HP_RULE),
-}).default({ bat: true, gio: [12, 20, 22], mau: 1 });
+  ti_le: z.object({ tot: z.number(ODDS_RULE).min(0, ODDS_RULE).max(1, ODDS_RULE), quy: z.number(ODDS_RULE).min(0, ODDS_RULE).max(1, ODDS_RULE) })
+    .refine(({ tot, quy }) => tot + quy <= 1 + 1e-9, ODDS_RULE).default(ODDS),
+}).default({ bat: true, gio: [12, 20, 22], mau: 1, ti_le: ODDS });
 export type BossSetting = z.infer<typeof BossSetting>;
 /** Gọi thử một trùm ngay bây giờ. luc: mỗi lần bấm là một số khác nhau, để một lần bấm chỉ ra một lượt. */
 export const BossCall = z.object({ luc: z.number().int().min(1), trum: z.enum(BOSSES) }).nullable().default(null);
@@ -261,5 +270,5 @@ export interface BossView {
   lootUntil: number | null;
   me: BossPart & { tripAt: number | null; rest: boolean; grabs: number; /** Đã nhận thưởng của trùm này trong tuần. */ paid: boolean };
 }
-export interface BossesView { on: boolean; list: BossView[]; next: { boss: Boss; at: number }[]; points: Record<Faction, number> }
-export const noBosses = (): BossesView => ({ on: false, list: [], next: [], points: Object.fromEntries(FACTIONS.map((f) => [f, 0])) as Record<Faction, number> });
+export interface BossesView { on: boolean; list: BossView[]; next: { boss: Boss; at: number }[]; points: Record<Faction, number>; /** Tỉ lệ rớt trang bị đang dùng, để người chơi xem được. */ odds: GearOdds }
+export const noBosses = (): BossesView => ({ on: false, list: [], next: [], points: Object.fromEntries(FACTIONS.map((f) => [f, 0])) as Record<Faction, number>, odds: ODDS });

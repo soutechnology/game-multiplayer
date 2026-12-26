@@ -25,6 +25,7 @@ Không dùng máy lệnh thì mở file trên trang GitHub rồi bấm nút tả
 | `tranh/nha/` | Nhà trong trại, đủ các cấp | `assets/cong_trinh/` |
 | `tranh/ban-do/` | Trại, mỏ, hang thú, cây đá, cờ | `assets/canh/` |
 | `tranh/vat-pham/` | 13 vật phẩm | `assets/hinh/`, `assets/bieu_tuong/` |
+| `tranh/trang-bi/` | 9 món trang bị của tướng, hình tĩnh. Gói bằng `art/flux/goi_trang_bi.py` | `assets/trang_bi/` |
 | `tranh/chon-phe/` | Cảnh năm phe ở trang chọn phe | Đang làm |
 | `tranh/trang-mo-dau/` | Tranh trang mở đầu, máy tính và điện thoại | Đang làm |
 | `tranh/logo/` | Logo và biểu tượng app. Logo dựng bằng `logo.py` trong Blender | |

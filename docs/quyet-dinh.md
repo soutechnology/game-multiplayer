@@ -83,6 +83,11 @@ Phần đầu là điều chủ dự án đã chốt. Tài liệu nào nói khá
 - **Doanh trại dã chiến** dựng ngoài bản đồ cho quân ăn, nghỉ, chữa thương. Phe khác phá được ở vùng giữa, ở vùng rìa thì an toàn. Mỗi phe một kiểu lều và một kiểu vây trại, nhìn dáng là biết của phe nào.
 - Mọi trận đánh và mọi chuyến đi nhanh gấp đôi so với bản 0.25.
 
+### Chốt tối 26/12/2026
+
+- Trùm mở ở chỗ ngẫu nhiên trong vùng của nó.
+- Trùm rớt trang bị cho tướng: chắc chắn có một món, may rủi chỉ ở bậc. Không bán, không tặng. Hình từng món vẽ tĩnh bằng FLUX 3.1, không cử động.
+
 ## Còn chờ chốt
 
 - Cách tính thắng mùa, phiếu cuối mùa và sự kiện theo tình hình. Xem [Rà lối chơi](ra-loi-choi.md#còn-chờ-chốt).

@@ -168,6 +168,7 @@ legend { padding: 0; margin-bottom: 6px; font-weight: 600; }
 .shards li { box-shadow: inset 0 3px 2px rgb(255 255 255 / 0.4), inset 0 -4px 4px rgb(20 6 30 / 0.35), 0 3px 4px rgb(80 45 15 / 0.35); padding: 6px 14px; border-radius: 16px; background: #6a4cb5; color: #fff; } .shards .gold { background: #b86a0c; }
 .skill { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; border-radius: 12px; background: var(--card); box-shadow: inset 0 0 0 1.5px #e6d2a6; }
 .skill > div { min-width: 0; } .skill > button { flex: none; } .skill small { color: var(--muted); }
+.skill.gear > img { flex: none; } .skill.gear > div:first-of-type { flex: 1; } .gear-drop { display: flex; align-items: center; gap: 10px; } .skill.gear.tot strong, .grade.tot { color: #1d6f66; } .skill.gear.quy strong, .grade.quy { color: #a34f00; }
 .craft { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: flex-end; gap: 6px 12px; padding: 10px 12px; border-radius: 10px; background: var(--card); }
 .craft.ready { box-shadow: inset 0 0 0 2px #f2b45c; }
 .craft > .icon { flex: none; } .craft > div { flex: 1 0 calc(100% - 46px); min-width: 0; display: grid; gap: 3px; } .craft .gain { flex-wrap: wrap; gap: 0 16px; } .craft .gain > * { flex: none; text-align: left; }
@@ -300,7 +301,7 @@ button.sure { filter: saturate(1.9) brightness(1.05); animation: nudge 0.3s; }
 
 .field textarea { min-width: 0; padding: 10px 12px; border: 2px solid #c9ad7a; border-radius: 10px; background: var(--card); box-shadow: inset 0 2px 4px rgb(80 50 20 / 0.16); color: inherit; font: inherit; font-size: 16px; font-weight: 400; resize: vertical; }
 .recovery-code { padding: 14px 10px; border: 2px dashed #b97a2f; border-radius: 10px; background: var(--card); text-align: center; font: 800 clamp(17px, 5.4vw, 24px)/1.2 ui-monospace, monospace; white-space: nowrap; user-select: all; -webkit-user-select: all; }
-.field select { min-height: 44px; padding: 0 10px; border: 1px solid #a9a394; border-radius: 8px; background: var(--card); color: inherit; font: inherit; font-weight: 400; font-size: 16px; }
+.field select, .skill.gear select { min-height: 44px; padding: 0 10px; border: 1px solid #a9a394; border-radius: 8px; background: var(--card); color: inherit; font: inherit; font-weight: 400; font-size: 16px; }
 .deal { display: grid; gap: 8px; padding: 10px 12px; border-radius: 10px; background: var(--card); }
 .deal header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; } .deal small { color: var(--muted); font-size: 13px; }
 .choices.goods { grid-template-columns: repeat(4, 1fr); }

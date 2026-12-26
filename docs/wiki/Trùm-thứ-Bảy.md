@@ -45,5 +45,6 @@ Mỗi lượt trùm hiện ra ở **một chỗ ngẫu nhiên** trong vùng ghi 
 - tài nguyên bằng 1,5 chuyến thu thập
 - 60 phút rút ngắn
 - 10 mảnh tướng sử thi và 5 mảnh tướng huyền thoại
+- một món [trang bị cho tướng](T%C6%B0%E1%BB%9Bng#trang-b%E1%BB%8B)
 
 Phe được Điểm Triều theo phần máu đã đánh, lấy lượt cao nhất trong tuần: tối đa 2.000, 3.000, 4.000, 6.000 và 9.000 điểm cho năm trùm. Bảng điểm nằm trong mục Trùm.
