@@ -159,7 +159,7 @@ def da_tang(P0, h, xoay, mau='#8b8983', so=1, reu=True):
     """Phiến đá đẽo: hộp bo có mặt ghè và rêu."""
     h = A(*h); f0 = hop([0, 0, 0], h, min(h) * .55, mau)
     def f(P): d, c = f0(P); n1, n2 = nhieu(P, .045, so), nhieu(P, .014, so + 7); e = np.abs(n1); d = d + .009 * e + .0022 * n2; r_ = np.clip((P[:, 2] / h[2] - .2) * 1.2 + n1 * 1.8, 0, 1)[:, None] * .75 * reu; c = c * (1 + .28 * np.clip(n1, -1, 1) + .12 * np.clip(n2, -1, 1))[:, None]; return d * .8, (c * (1 - r_) + hx('#5f7a35') * r_).clip(0, 1)
-    khoi(f, P0, tuple(h * 1.12 + .004), max(h) / 34, 'da_tang', xoay)
+    return khoi(f, P0, tuple(h * 1.12 + .004), max(h) / 34, 'da_tang', xoay)
 def do_thach_kien():
     """Thợ đá già như tảng núi: người vuông bè, râu bạc tới ngực, phiến đá trên vai, chống búa đá trước mặt."""
     m = nam('#cf9a78', ('#2c3a44', '#6f8c9c', '#c8dde6'), ('#a9a8a4', '#d5d3cc', '#8b8a86'), mi=.0026, may_n=1900, may_dai=.019, gia=1., ma=.34, vocf=voc_nguoi(1.55, 1.42, (1.34, 1.38), (1.52, 1.62), (1.34, 1.35), 1.35, .020), khuonf=khuon(1.16, 1.25, .008, -.004, .010), cam_=-.6); g = RS(21); rad = math.radians
@@ -199,9 +199,17 @@ def do_thach_kien():
     # băng trán da và viên đá
     bang_tran(d, be(0, 1.712)[1] - .010, .172, .121, 1.712, 1.690, .024, '#4a3222'); p = be(0, 1.712, .022); da_tang(d.D(*p), (.021, .018, .009), truc(d.D(0, -1, .1) - d.D(0, 0, 0)), '#8f7fd0', 5, False)
     # búa đá
-    k = lambda x: np.array(m.p[x].matrix.translation); tay_ = [np.mean([k(f'FK-{n}{j}.{t}') for n in ('Index', 'Middle', 'Ring', 'Pinky') for j in (1, 2, 3)] + [k('FK-Thumb3.' + t)], 0) for t in 'LR']; c = CAN; t = np.linspace(0, 1, 40)[:, None]; a, b = A(c[0], c[1], .10), A(c[0], c[1], 1.26); td.ong_cong(a + (b - a) * t, .0185 + .001 * np.sin(t[:, 0] * 40), '#7a4f2e', 'go'); da_tang(A(c[0], c[1], .165), (.215, .105, .125), np.array(Matrix.Rotation(.14, 3, 'Z')), '#8d8a83', 31)
+    k = lambda x: np.array(m.p[x].matrix.translation); tay_ = [np.mean([k(f'FK-{n}{j}.{t}') for n in ('Index', 'Middle', 'Ring', 'Pinky') for j in (1, 2, 3)] + [k('FK-Thumb3.' + t)], 0) for t in 'LR']; c = CAN; t = np.linspace(0, 1, 40)[:, None]; a, b = A(c[0], c[1], .10), A(c[0], c[1], 1.26); td.ong_cong(a + (b - a) * t, .0185 + .001 * np.sin(t[:, 0] * 40), '#7a4f2e', 'go'); tam = A(c[0], c[1], .165); bua = da_tang(tam, (.215, .105, .125), np.array(Matrix.Rotation(.14, 3, 'Z')), '#8d8a83', 31)
     for z0, z1, R_, mau in ((.285, .36, .0225, NAU2), (.94, 1.16, .0215, '#5a3a24'), (1.205, 1.245, .0225, TIM)): n = 300; s_ = np.linspace(z0, z1, n); w = np.linspace(0, 1, n) * 6.2832 * (z1 - z0) / .0095; td.ong_cong(np.c_[c[0] + R_ * np.cos(w), c[1] + R_ * np.sin(w), s_], np.full(n, .0048), mau, 'da_tron')
-    for sx in (-1, 1): w = np.linspace(0, 6.2832, 60); td.ong_cong(np.c_[c[0] + sx * .055 + .004 * np.sin(w * 2), c[1] + (.118 + .010) * np.cos(w), .165 + .150 * np.sin(w)], np.full(60, .0085), '#4a3222', 'da_tron')
+    # dây da siết sát mặt đá: dò mặt đá theo từng góc rồi đặt dây lún nhẹ vào đó
+    from mathutils.bvhtree import BVHTree
+    P_, T_ = bua; cay = BVHTree.FromPolygons(P_.tolist(), T_.tolist()); Rz = np.array(Matrix.Rotation(.14, 3, 'Z'))
+    for sx in (-1, 1):
+        for j in range(3):
+            w = np.linspace(0, 6.2832, 121); r_ = []
+            for q in w: h = Rz @ A(0, math.cos(q), math.sin(q)); o = tam + Rz @ A(sx * .058 + (j - 1) * .0125, 0, 0); v = cay.ray_cast(V(*(o + h * .4)), V(*-h)); r_.append(.4 - v[3])
+            r_ = np.array(r_); r_[-1] = r_[0]; rong_ = np.maximum.reduce([np.roll(r_[:-1], i) for i in (-1, 0, 1)]); r_ = np.append(rong_, rong_[0]) + .0025
+            td.ong_cong(tam + (Rz @ np.c_[np.full(121, sx * .058 + (j - 1) * .0125), r_ * np.cos(w), r_ * np.sin(w)].T).T, np.full(121, .0068), ('#4a3222', '#5a3d28', '#432c1d')[j], 'da_tron')
     for s, t in ((1, 'L'), (-1, 'R')):
         u = [o for o in bpy.data.objects if o.name.startswith('ung')][0 if s == 1 else 1]; Mx = np.array(m.p['FK-Shin.' + t].matrix @ m.p['FK-Shin.' + t].bone.matrix_local.inverted()); d.long_(u, lambda k: (k[:, 2] > .285) & (k[:, 2] < .35), 6000, .045, LONG, Mx, (Mx @ np.array([.082 * s, .01, .31, 1]))[:3], 1., A(0, 0, -.35), .0006, .5, 5, .7)
     return dict(m=m, D=d.D, C=d.C, H=d.H, may_anh={'ca': (V(0, 0, .97), 2.10, 1.33, (-.12, -1, .03)), 'than': (V(0, 0, 1.38), 1.05, 1, (-.12, -1, .03)), 'mat': (V(0, -.03, 1.60), .56, 1, (-.14, -1, .0))})
@@ -415,8 +423,8 @@ def bui_cu_moc():
     for s in (1, -1): p = be(1.52 * s, 1.560, .012); td.ong_cong(np.array([d.D(p[0] + .013 * math.cos(w) * 0 , p[1] + .017 * math.cos(w), p[2] - .030 + .017 * math.sin(w)) for w in np.linspace(0, 6.2832, 40)]), .0042, '#efe3c6', 'xuong')
     # khúc gỗ vác vai: vỏ sần, vân vòng hai đầu
     k = lambda x: np.array(m.p[x].matrix.translation); tl = k('FK-Hand.L') * .4 + k('FK-Middle1.L') * .6; ax = ct.dv(A(.20, .955, .13)); gx = truc(ax); c = A(tl[0] - .018, 0, 0); vai_ = d.C(.255, .035, 1.385); Rg = .122; c = GO
-    def go_(P): x, y, z = P.T; a = np.arctan2(y, x); q = np.hypot(x, y); n1 = nhieu(P * A(1, 1, .22), .024, 6); n2 = nhieu(P, .09, 9); r_ = np.abs(np.sin(a * 13 + n2 * 2.5)); R = Rg * (1 + .05 * n2) + .007 * r_ + .004 * n1; e = np.maximum(q - R, np.abs(z) - .52); dau = np.abs(z) > .5165; k = np.clip(n2 * 2 + np.sin(a) * .7 - .1, 0, 1)[:, None]; v_ = hx(VO) * (.55 + .60 * r_)[:, None] * (1 - k * .7) + hx(REU) * k * .7; t = (.80 + .20 * np.sin(q * 520 + n1 * 2))[:, None] * hx('#d8ac70'); return e * .6, np.where((dau & (q < R - .012))[:, None], t, v_).clip(0, 1)
-    khoi(go_, c, (.150, .150, .54), .0062, 'da_tang', gx)
+    def go_(P): x, y, z = P.T; a = np.arctan2(y, x); q = np.hypot(x, y); n1 = nhieu(P * A(1, 1, .22), .024, 6); n2 = nhieu(P, .09, 9); r_ = np.abs(np.sin(a * 13 + n2 * 2.5)); R = Rg * (1 + .05 * n2) + .007 * r_ + .004 * n1; e = np.maximum(q - R, np.abs(z) - .52); dau = np.abs(z) > .5165; k = np.clip(n2 * 2 + np.sin(a) * .7 - .1, 0, 1)[:, None]; v_ = hx(VO) * (.55 + .60 * r_)[:, None] * (1 - k * .7) + hx(REU) * k * .7; t = (.80 + .20 * np.sin(q * 330 + n1 * 1.2))[:, None] * hx('#d8ac70'); return e * .6, np.where((dau & (q < R - .012))[:, None], t, v_).clip(0, 1)
+    khoi(go_, c, (.150, .150, .54), .0046, 'da_tang', gx)
     for z_ in (-.20, .24):
         for j in range(3): w = np.linspace(0, 6.2832, 80); td.ong_cong(c + ax * (z_ + .015 * j) + (np.outer(np.cos(w), gx[:, 0]) + np.outer(np.sin(w), gx[:, 1])) * (Rg + .012), .0075, ('#cdb98e', '#b89f70', '#dccba4')[j], 'da_tron')
     L = []
