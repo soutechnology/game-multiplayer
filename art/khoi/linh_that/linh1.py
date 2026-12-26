@@ -6,7 +6,7 @@ def sao_vot():
     e = n.moc['r']; dau(n, '#c98a56', '#4a2c14', nhich=(-.003, -.003), day_may=.9, nhan=.55, rau=.35, tuoi=.4, seo=[(e + [-.022, -.03, -.030], e + [.004, -.03, -.052], .0034)])
     toc(n, 'mao', '#1f1512', '#4a3022', tran=.060, dai=1.15, sua=lambda P: abs(P[:, 0]) < .040); m = May(n); m.do_than(); H = n.H; ho = H['thigh_l'].z; ng = H['upperarm_l'].z; go = H['calf_l'].z
     vx = vl_xuong('#f3e4c0'); day = vl_thung(); vd = vl_da('#7a3c1e'); vp = vl_vai('#fff', phe=True, vien=('#efe0bd', .014)); tre = vl_go('#c9964a')
-    ao_than(m, vl_vai('#fff', phe=True), .010, .01); vat_the(m, 0, 360, ho + .06, go + .29, vp, .034, .20, .055, 11); quan(m, vl_vai('#8a6a44'), toi=.55)
+    ao_than(m, vl_vai('#fff', phe=True), .010, .01); vat_the(m, 0, 360, ho + .06, go + .29, vp, .034, .20, .055, 11); quan(m, vl_vai('#8a6a44'), toi=.55, tu=.46, r=.010)
     for b in 'lr': xa_cap(m, vl_vai('#d8c08a'), b, .30, 1.0, 8); giay(m, b, vd, day)
     # giáp nan tre hai tầng
     for (z0, z1, r) in ((ng - .070, ng - .225, .020), (ng - .210, ho + .085, .028)):
@@ -52,24 +52,25 @@ def toc_mai(n, mau='#4a2212', ngon='#a85a2c'):
     for k in (-1, 1):
         for i in range(9): q = i / 8; L.append(ep(v([k * .066, e[1] + .040 + .022 * q, e[2] + .055]) * (1 - t) + v([k * (.071 - .010 * q), e[1] + .036 + .016 * q, e[2] - .085 - .03 * g.uniform()]) * t + v([k * .010, 0, 0]) * np.sin(t * 6.28), .005))
     L = v(L); khoi_toc(n, [(L, .0052, .7)], mau, min_=.0017, lang=2, goc_=.4); phu(n, L, .0060, 40, mau, ngon, tum=.35, dai=(.8, 1.12))
-def cung_bup():
+def cung_bup(n=None, vanh=None):
     """Cô thợ săn trẻ, nhanh mắt, nhếch môi tự tin, mũ gài búp lá."""
-    n = Nguoi('v', dau=1.13, tay=1.10, nu=1., gia=.02, co=.62, beo=.36, cao=.62, chung=dict(asian=.75, caucasian=.25), can=.85, net={'eyes/*eye-scale-incr': 1.1, 'eyes/*eye-height2-incr': .5, 'chin/chin-width-decr': .8, 'chin/chin-height-decr': .6, 'head/head-oval': .6, 'chin/chin-bones-decr': .6, 'cheek/*cheek-bones-incr': .7, 'nose/nose-scale-horiz-decr': .5, 'nose/nose-hump-decr': .5, 'mouth/mouth-scale-horiz-incr': .2, 'neck/neck-scale-vert-incr': .5, 'neck/neck-scale-horiz-decr': .3}, mat={'browOuterUpLeft': .9, 'browInnerUp': .15, 'browDownRight': .2, 'mouthSmileRight': .85, 'mouthSmileLeft': .35, 'cheekSquintRight': .7, 'eyeSquintRight': .25})
-    dau(n, '#dfa577', '#3f6a2a', may='#3a1c10', nhich=(.003, -.002), day_may=.62, moi='#b5524a', tuoi=.05); toc(n, 'duoi', '#4a2212', '#a85a2c', tran=.040, dai=1.15); toc_mai(n)
+    if n is None:
+        n = Nguoi('v', dau=1.13, tay=1.10, nu=1., gia=.02, co=.62, beo=.36, cao=.62, chung=dict(asian=.75, caucasian=.25), can=.85, net={'eyes/*eye-scale-incr': 1.1, 'eyes/*eye-height2-incr': .5, 'chin/chin-width-decr': .8, 'chin/chin-height-decr': .6, 'head/head-oval': .6, 'chin/chin-bones-decr': .6, 'cheek/*cheek-bones-incr': .7, 'nose/nose-scale-horiz-decr': .5, 'nose/nose-hump-decr': .5, 'mouth/mouth-scale-horiz-incr': .2, 'neck/neck-scale-vert-incr': .5, 'neck/neck-scale-horiz-decr': .3}, mat={'browOuterUpLeft': .9, 'browInnerUp': .15, 'browDownRight': .2, 'mouthSmileRight': .85, 'mouthSmileLeft': .35, 'cheekSquintRight': .7, 'eyeSquintRight': .25})
+        dau(n, '#dfa577', '#3f6a2a', may='#3a1c10', nhich=(.003, -.002), day_may=.62, moi='#b5524a', tuoi=.05); toc(n, 'duoi', '#4a2212', '#a85a2c', tran=.040, dai=1.15); toc_mai(n)
     m = May(n); m.do_than(); H = n.H; ho = H['thigh_l'].z; ng = H['upperarm_l'].z; go = H['calf_l'].z; eo = H['spine_02'].z
     vx = vl_xuong('#f3e4c0'); day = vl_thung('#8f7a44'); vd = vl_da('#7d4322', chi=True); vt = vl_da('#5a331c'); vp = vl_vai('#fff', phe=True, vien=('#efe0bd', .012)); xanh = vl_la(); kem = vl_vai('#efe2bb')
-    ao_than(m, kem, .008, .05); quan(m, vl_da('#6a4a2c', .7), toi=.5, r=.009); ung(m, vt, day, .05, .014)
+    ao_than(m, kem, .008, .05); quan(m, vl_da('#4b4a2a', .75), toi=.5, r=.010, tu=.12); ung(m, vt, day, .05, .014)
     m.tam('nit', vd, 0, 360, ng - .135, ho + .075, lambda A, w: .020 + .003 * w, na=140, nz=40, dt=.009); [m.day_('that', m.diem(np.radians([-9, 9]) * (1 if i % 2 else -1), v([0, -.028]) + ng - .16 - .028 * i, .026), .0034, day, ten_cay='than') for i in range(8)]
-    vat_the(m, 0, 360, ho + .075, go + .24, vp, .024, .30, .060, 5, (6, 10, 15, 22)); dai_lung(m, vt, day, ho + .005, .045, .040, vx, .06)
+    vat_the(m, 0, 360, ho + .075, go + (.24 if vanh is None else .185), vp, .024, .30 if vanh is None else .24, .060, 5, (6, 10, 15, 22)); dai_lung(m, vt, day, ho + .005, .045, .040, vx, .06)
     # áo choàng lá lợp lớp
     ds = moc_(); g = RS(3); cy = H['neck_01'].y; W = []
-    x0 = abs(H['upperarm_l'].x); vai = lambda P, N: 1. * ((P[:, 2] > np.interp(abs(P[:, 0]), [0, .05, .10, x0, x0 + .07], [ng + .06, ng + .035, ng + .005, ng - .05, ng - .06]) - .13 * mem((P[:, 1] - cy + .02) / .05)) & (P[:, 2] < H['neck_01'].z - .004) & (abs(P[:, 0]) < x0 + .075)); A_, N_ = rai(n.P, [[x[0] for x in q] for q in goc()['F']['body']], vai, 1500, 3); c_ = []
+    x0 = abs(H['upperarm_l'].x); vai = lambda P, N: 1. * ((P[:, 2] > np.interp(abs(P[:, 0]), [0, .05, .10, x0, x0 + .07], [ng + .06, ng + .035, ng + .005, ng - .05, ng - .06]) - .13 * mem((P[:, 1] - cy + .02) / .05)) & (P[:, 2] < H['neck_01'].z - .004) & (abs(P[:, 0]) < x0 + .075)); A_, N_ = rai(n.P, [[x[0] for x in q] for q in goc()['F']['body']], vai, 1500 if vanh is None else 3000, 3); c_ = []
     for p, q in zip(A_, N_):
-        if all(((p - o) ** 2).sum() > .027 ** 2 for o in c_): c_.append(p); W.append((p + q * (.013 + .10 * max(0, p[2] - ng + .10) * .15), q))
+        if all(((p - o) ** 2).sum() > (.027 if vanh is None else .0225) ** 2 for o in c_): c_.append(p); W.append((p + q * (.013 + .10 * max(0, p[2] - ng + .10) * .15), q))
     for P, N in W: o = la_(ds, P, v([N[0] * .75, N[1] * .75, -1 + .3 * N[2]]) , N, g.uniform(.095, .13), .056, XANH(g), .06); o.parent = None; n.gan(o, np.repeat(m.theo(P[None], 'het', 8), len(o.data.vertices), 0), True); o.modifiers.move(len(o.modifiers) - 1, 0)
     for b in 'lr': xa_cap(m, vt, b, .28, .96, 7, .008, 'tay'); A = Ong(m, 'tay_' + b, H['upperarm_' + b], H['lowerarm_' + b], t0=-.25); A.ao('tayao', kem, -.02, .62, lambda a, w: .010 + .010 * (np.cos(4 * a + 6 * w) * .5 + .5) ** 1.5 * np.sin(w * 3.1), nep=.001)
     vong_co(m, vx, day, n=5, dai=.028)
-    B_, a_ = bang(n, vt, .058, .018); e = moc_()
+    B_, a_ = (vanh or bang)(n, vt, .058, .018); e = moc_()
     for i, (x, l, w) in enumerate(((-58, .10, .05), (-40, .125, .055), (-22, .15, .06), (22, .15, .06), (40, .125, .055), (58, .10, .05), (0, .115, .05), (-75, .09, .045), (75, .09, .045))): j = int((x % 360) / 5); d = v([math.sin(math.radians(x)), -math.cos(math.radians(x)), 0]); la_(e, B_[j] + d * .001, up * 1. + d * .30 + [math.sin(math.radians(x)) * .5, .25, 0], -d, l, w, XANH(g), .22)
     gan_xuong(n, e, 'head')
     # ống tên sau lưng
@@ -80,7 +81,7 @@ def cung_bup():
     C = moc_(); t = np.linspace(-1, 1, 41); y = -.17 * (1 - np.abs(t) ** 1.7) + .10 * np.clip(np.abs(t) - .78, 0, 1) * -2.2 + .17; L = np.c_[0 * t, y * -1 + .17, .70 * t]; sung = vl_xuong('#b98a4c'); ong_(C, L, .017 - .011 * np.abs(t) ** 1.3, vl_go('#9a5c2a'), 14, 1, 1.35); [ong_(C, L[s], np.linspace(.013, .003, 9) if k else np.linspace(.003, .013, 9), sung, 12) for k, s in ((0, slice(0, 9)), (1, slice(32, 41)))]; quan_day(C, -.075, .075, .0205, vt, .0048); [quan_day(C, a, b, .017, day, .0035) for a, b in ()]; ong_(C, [L[1], L[-2]], .0021, vl_da('#efe0c0', .6), 6)
     for k in (-1, 1): la_(C, L[20 + 7 * k] + [0, -.005, 0], (.3, -.3, -1), (1, 0, 0), .12, .032, vl_phe_long(), .05)
     A2 = moc_(); ong_(A2, [[0, 0, -.42], [0, 0, .34]], .0042, vl_go('#c9a05a'), 8); luoi_da_(A2, .33, .075, .024); [la_(A2, (0, 0, -.40), v([math.cos(k) * .14, math.sin(k) * .14, 1]), (-math.sin(k), math.cos(k), 0), .10, .032, vl_phe_long(), 0) for k in (0, 2.09, 4.19)]
-    dang(n, {'pelvis': (0, -3, 12), 'spine_01': (-1, 2, -6), 'spine_02': (-3, 2, -8), 'neck_01': (2, -2, 4), 'head': (0, -5, 10)}, dict(l=((.16, -.10), (.3, -1, 0)), r=((-.10, .10), (-.25, -1, 0))), dict(l=((.40, -.20, 1.02), (1, .6, -.1)), r=((-.20, -.30, 1.10), (-1, .4, -.5))), (.92, .85), dict(l=(.35, -.85, -.35), r=(.45, -.8, .1)), dict(r=(.1, -.3, -1)))
+    dang(n, {'pelvis': (0, -3, 12), 'spine_01': (-1, 2, -6), 'spine_02': (-3, 2, -8), 'neck_01': (2, -2, 4), 'head': (0, -5, 10)} if vanh is None else {'pelvis': (0, -6, 14), 'spine_01': (-2, 5, -6), 'spine_02': (-4, 5, -9), 'neck_01': (2, -3, 4), 'head': (3, -6, 6)}, dict(l=((.16, -.10), (.3, -1, 0)), r=((-.10, .10), (-.25, -1, 0))) if vanh is None else dict(l=((.21, -.13), (.45, -1, 0)), r=((-.10, .08), (-.30, -1, 0))), dict(l=((.40, -.20, 1.02), (1, .6, -.1)), r=((-.20, -.30, 1.10), (-1, .4, -.5))), (.92, .85), dict(l=(.35, -.85, -.35), r=(.45, -.8, .1)), dict(r=(.1, -.3, -1)))
     cam_do(n, C, 'l', (.10, -.10, 1), 200); cam_do(n, A2, 'r', (.55, -.45, -.62)); ngam(n, 10); return n, dict(cao=.86, xa=5.2, x=.05)
 _X = []
 def XANH(g):
