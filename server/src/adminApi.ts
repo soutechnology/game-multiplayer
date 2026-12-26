@@ -157,7 +157,7 @@ export async function createAdminApi(db: Db, world: World, logger: boolean, { ad
       if ((error as { constraint?: string }).constraint === "tunings_pkey") throw taken;
       throw error;
     }
-    world.retune(tuning);
+    world.retune(tuning, base + 1);
     return { version: base + 1 };
   });
 
