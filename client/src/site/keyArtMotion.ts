@@ -6,7 +6,7 @@ import { stir } from "./stir.ts";
 const PEARL: Record<string, [number, number]> = { bia_chinh: [0.5, 0.4], bia_ngang: [0.5, 0.39], bia_doc: [0.508, 0.385] };
 const place: Record<string, number[][]> = cast.place, clash: Record<string, number[]> = cast.clash;
 /** Vòng phim dài bao nhiêu giây, và giây hai vũ khí đập vào nhau. */
-const LOOP = 5, HIT = 0;
+const LOOP = 5, HIT = 2.05;
 
 /**
  * Cho tranh bìa sống dậy: cờ (đỏ) và mây (lục) bị kéo lệch từng điểm ảnh theo lớp `_dong` (art/khoi/trang_dau/lop_dong_bia.py),
