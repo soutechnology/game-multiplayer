@@ -68,6 +68,7 @@ tap(says("Đăng nhập"), "nút sang màn đăng nhập")
 shot("2-dang-nhap")
 fill(0, "ô tên", name)
 fill(1, "ô mật khẩu", password)
-tap(says("Đăng nhập"), "nút vào game")
+# Trên bảng có mặt "Đăng nhập" ở đầu và nút cùng tên ở dưới, nút là cái sau cùng.
+tap(lambda all: says("Đăng nhập")(all)[-1:], "nút vào game")
 time.sleep(40)
 shot("3-trong-game")

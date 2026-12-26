@@ -1,0 +1,76 @@
+/* Chiến trường lúc trời giông, đội hình tướng, và bảng đá ghi danh. */
+.field-of-war { position: fixed; z-index: 0; inset: 0; overflow: hidden; background: #14131a url("/web/mo_dau_nen.webp") 50% 50% / cover; --nhin: 0; }
+.field-of-war > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.field-of-war > canvas:first-of-type { opacity: 0; transition: opacity 0.6s; } .field-of-war.live > canvas:first-of-type { opacity: 1; }
+.field-of-war > .air { z-index: 3; }
+.field-of-war::after { content: ""; position: absolute; z-index: 2; inset: 0; background: linear-gradient(90deg, transparent 52%, rgb(8 7 11 / 0.62) 78%), radial-gradient(110% 100% at 36% 45%, transparent 55%, rgb(6 5 9 / 0.75)), linear-gradient(transparent 72%, rgb(8 7 11 / 0.9)); transition: opacity 0.6s; }
+
+/* ---- Đội hình. --x là chỗ đứng theo bề ngang, --h là chiều cao người, --y là phần chân khuất dưới mép. ---- */
+.warband { position: absolute; z-index: 1; inset: 0; transition: transform 1.1s cubic-bezier(0.5, 0, 0.8, 0.4), opacity 0.9s; }
+.warband img { position: absolute; left: var(--x); bottom: var(--y); height: var(--h); width: auto; max-width: none; transform: translateX(calc(-50% + var(--nhin) * var(--sau) * -1px)); transition: left 0.7s cubic-bezier(0.3, 0.9, 0.3, 1), bottom 0.7s cubic-bezier(0.3, 0.9, 0.3, 1), height 0.7s cubic-bezier(0.3, 0.9, 0.3, 1), filter 0.5s; }
+.warband .rear { --h: 80svh; --y: 13svh; --sau: 14; z-index: 0; filter: brightness(0.27) sepia(0.45) saturate(1.2) drop-shadow(0 -1px 1px rgb(255 140 60 / 0.6)) blur(0.6px); }
+.r0 { --x: 1%; } .r1 { --x: 13.5%; } .r2 { --x: 26%; } .r3 { --x: 41%; } .r4 { --x: 52.5%; } .r5 { --x: 64%; }
+.warband .wing { --h: 88svh; --y: -8svh; --sau: 26; z-index: 1; filter: brightness(0.34) contrast(1.2) saturate(0.6) drop-shadow(0 -1px 1px rgb(255 150 70 / 0.55)); }
+.warband .w0 { --x: 7%; } .warband .w1 { --x: 20%; --h: 82svh; --y: -2svh; } .warband .w2 { --x: 47%; --h: 82svh; --y: -2svh; } .warband .w3 { --x: 58%; }
+.warband .front { --x: 33.5%; --h: 116svh; --y: -26svh; --sau: 46; z-index: 2; filter: contrast(1.12) saturate(0.84) brightness(0.94) drop-shadow(0 0 1px rgb(255 190 110 / 0.9)) drop-shadow(0 0 26px color-mix(in srgb, var(--sang) 42%, transparent)); }
+.lam_uoc { --sang: #8be36f; } .thach_tran { --sang: #a98bff; } .hai_dang { --sang: #5bb4ff; } .ky_nguyen { --sang: #ff5a3c; } .sa_lu { --sang: #ffbe3c; }
+.field-of-war.charge .warband { transform: scale(1.5); opacity: 0; } .field-of-war.charge::after { opacity: 0; }
+
+/* ---- Bảng đá ---- */
+.muster { position: relative; z-index: 1; min-height: 100svh; display: grid; align-items: center; justify-items: end; padding: 12px max(3.4vw, env(safe-area-inset-right)) 14px 0; overflow: clip; color: #e9dcc6; font: 600 15px/1.4 "Be Vietnam Pro", system-ui, sans-serif; }
+.muster > div { width: min(512px, 96vw); display: grid; justify-items: center; }
+.muster .logo { position: relative; z-index: 1; margin: 0 0 -26px; width: min(270px, 33svh); aspect-ratio: 1200 / 902; }
+.logo img { display: block; width: 100%; height: 100%; filter: drop-shadow(0 10px 16px rgb(0 0 0 / 0.75)); }
+.slab { position: relative; width: 100%; padding: 48px 64px 50px; border-image: url("/web/bia_khung.webp") 196 fill / 92px stretch; filter: drop-shadow(0 22px 30px rgb(0 0 0 / 0.7)); animation: dung-bia 0.7s cubic-bezier(0.2, 0.9, 0.3, 1) both; }
+@keyframes dung-bia { from { opacity: 0; transform: translateY(46px); } }
+.slab nav { display: grid; grid-template-columns: 1fr 1fr; margin-bottom: 16px; border-bottom: 2px solid #5a4324; box-shadow: 0 1px 0 #000; }
+.slab nav a { position: relative; display: grid; place-items: center; min-height: 46px; color: #a89a86; font: 800 22px/1 var(--khac); text-decoration: none; transition: color 0.2s; } .slab nav a:hover { color: #e3cfa8; }
+.slab nav a[aria-current] { color: #ffd993; text-shadow: 0 2px 3px #000; } .slab nav a[aria-current]::after { content: ""; position: absolute; left: 0; right: 0; bottom: -3px; height: 4px; background: linear-gradient(90deg, transparent, #ffb648 20% 80%, transparent); box-shadow: 0 0 14px 1px rgb(255 140 40 / 0.8); }
+.slab form { display: grid; gap: 13px; }
+.slot { display: grid; gap: 5px; } .slot-top { display: flex; justify-content: space-between; align-items: baseline; } .slot-top b, .crests legend, .trades legend { color: #e6c58c; font: 800 17px/1.2 var(--khac); }
+.slot-top small { display: flex; align-items: center; gap: 9px; color: #b7a78f; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+.slot-box { position: relative; display: flex; align-items: center; height: 54px; padding: 0 10px 0 16px; border-image: url("/web/bia_o.webp") 34 fill / 15px stretch; transition: filter 0.2s; }
+.slot-box:focus-within { filter: brightness(1.35) drop-shadow(0 0 9px rgb(255 150 50 / 0.55)); } .slot.bad .slot-box { filter: drop-shadow(0 0 8px rgb(255 50 30 / 0.95)); }
+.slot svg { flex: none; width: 23px; fill: none; stroke: #b08a4e; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; } .slot.good .slot-box > svg { stroke: #9fd66a; }
+.slab input:not([type="radio"]) { flex: 1; width: 100%; min-width: 0; height: 100%; padding: 0 10px; border: 0; outline: 0; background: none; color: #fff1d6; caret-color: #ffb648; font: 600 17px/1 "Be Vietnam Pro", system-ui, sans-serif; } .slab input::placeholder { color: #a39682; font-weight: 400; opacity: 1; }
+.slab input:-webkit-autofill { -webkit-text-fill-color: #fff1d6; transition: background-color 99999s; }
+.slab .eye { flex: none; min-width: 42px; min-height: 42px; padding: 0; border-image: none; color: inherit; }
+.notches { display: flex; gap: 3px; } .notches i { width: 17px; height: 7px; transform: skewX(-24deg); background: #0c0b0e; box-shadow: inset 0 0 0 1px #5a4a34; } .notches .lit { background: linear-gradient(#ffd27a, #f0701a); box-shadow: 0 0 8px rgb(255 120 30 / 0.8); }
+.crests { min-width: 0; } .crests legend, .trades legend { margin-bottom: 6px; }
+.crests > div { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; } .crests label { position: relative; }
+.crests input, .trades input { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.crests img { display: block; width: 100%; height: auto; filter: brightness(0.62) saturate(0.7); transition: filter 0.25s, scale 0.25s; } .crests input:hover ~ img { filter: brightness(0.9); }
+.crests input:checked ~ img { scale: 1.12; filter: brightness(1.22) drop-shadow(0 0 10px var(--sang)); } .crests input:focus-visible ~ img, .trades input:focus-visible ~ span { outline: 3px solid #ffd993; outline-offset: 2px; }
+.crests p { display: grid; grid-template-columns: auto 1fr; gap: 0 10px; align-items: baseline; margin: 9px 0 0; animation: hien 0.35s both; } .crests p b { color: #ffd993; font: 800 21px/1.2 var(--khac); } .crests p small { grid-column: 1 / -1; font-size: 14.5px; color: #cdbfa9; } .crests em { font-style: normal; font-weight: 700; } .up { color: #a5dc72; } .down { color: #ff9a80; }
+@keyframes hien { from { opacity: 0; } }
+.trades { min-width: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 9px; } .trades legend { font-size: 20px; margin-bottom: 11px; overflow-wrap: anywhere; } .trades label { position: relative; }
+.trades span { display: grid; grid-template-columns: 44px 1fr; gap: 0 9px; align-items: center; height: 100%; min-height: 76px; padding: 8px 10px; background: rgb(6 5 8 / 0.55); box-shadow: inset 0 0 0 1px #5a4627, inset 0 3px 9px #000; clip-path: polygon(9px 0, calc(100% - 9px) 0, 100% 9px, 100% calc(100% - 9px), calc(100% - 9px) 100%, 9px 100%, 0 calc(100% - 9px), 0 9px); transition: background 0.2s; }
+.trades img { grid-row: 1 / 3; width: 44px; height: 44px; filter: saturate(0.8) contrast(1.08); } .trades b { align-self: end; color: #f0d6a4; font-size: 15px; line-height: 1.2; } .trades small { align-self: start; font-size: 13.5px; line-height: 1.25; font-weight: 400; color: #cbbda8; }
+.trades input:hover ~ span { background: rgb(60 40 22 / 0.6); } .trades input:checked ~ span { background: linear-gradient(#7d1c12, #4d0f0b); box-shadow: inset 0 0 0 2px #dba44e, inset 0 0 22px rgb(255 120 40 / 0.35); } .trades input:checked ~ span small { color: #ffe3c4; }
+.slab .error { margin: 0; padding: 8px 12px; border-left: 4px solid #ff5a3c; background: rgb(110 16 10 / 0.75); color: #ffe6da; font-weight: 600; font-size: 14.5px; }
+.deeds { display: flex; gap: 10px; margin-top: 3px; } .deeds .forge { flex: 1; } .deeds .quiet { flex: 0 0 38%; }
+.forge, .slab .primary { min-height: 62px; padding: 0 30px 2px; border-image: url("/web/bia_nut.webp") 74 112 fill / 26px 39px stretch; color: #ffe9bd; font: 800 24px/1 var(--khac); text-shadow: 0 2px 2px rgb(40 4 0 / 0.95), 0 0 14px rgb(255 160 60 / 0.35); white-space: nowrap; transition: filter 0.18s, translate 0.1s; }
+.forge.quiet { border-image-source: url("/web/bia_nut_phu.webp"); font-size: 19px; padding: 0 16px 2px; text-shadow: 0 2px 2px #000; } .forge:disabled { border-image: url("/web/bia_nut_phu.webp") 74 112 fill / 26px 39px stretch; color: #c9bda8; }
+@media (hover: hover) { .forge:hover:not(:disabled, :active) { filter: brightness(1.22) drop-shadow(0 0 12px rgb(255 110 40 / 0.55)); } } .forge:active:not(:disabled) { scale: 1; translate: 0 2px; filter: brightness(0.85); }
+.slab .link, .slab form p a { justify-self: center; min-height: 40px; padding: 0 10px; border-image: none; background: none; color: #e6c58c; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: #7d6338; } .slab .auth-panel h2 { margin: 0; color: #ffd993; font: 800 22px/1.2 var(--khac); } .slab .auth-panel p { margin: 0; font-size: 14.5px; color: #cdbfa9; } .slab .auth-panel > label { display: grid; gap: 5px; color: #e6c58c; } .slab .auth-panel input { height: 50px; padding: 0 16px; border-image: url("/web/bia_o.webp") 34 fill / 15px stretch; } .slab .auth-panel p.error { color: #ffe6da; } .slab .primary { font-size: 20px; }
+.notice { display: grid; justify-items: center; gap: 12px; padding: 24px 0; text-align: center; } .notice p { margin: 0; font-size: 17px; } .notice b { color: #ffd993; font: 800 30px/1.2 var(--khac); font-variant-numeric: tabular-nums; }
+.site.over-field { background: none; } .site.over-field main { position: relative; z-index: 1; background: var(--deep); }
+
+@media (min-height: 900px) and (min-width: 1500px) { .muster > div { zoom: 1.3; } }
+@media (max-height: 780px) and (min-height: 641px) { .muster { padding-block: 4px; } .muster .logo { width: 212px; margin-bottom: -24px; } .slab { padding-block: 44px 46px; } .slab form { gap: 11px; } .slab nav { margin-bottom: 12px; } }
+@media (max-height: 640px) and (min-height: 521px) { .muster .logo { width: 150px; margin-bottom: -18px; } .slab { padding: 38px 58px 38px; border-image-width: 80px; } .slab form { gap: 8px; } }
+@media (max-height: 520px) and (orientation: landscape) {
+  .muster { padding: 4px max(12px, env(safe-area-inset-right)) 4px 0; } .muster > div { width: min(450px, 55vw); } .muster .logo { position: fixed; left: max(12px, env(safe-area-inset-left)); top: 6px; width: 34svh; margin: 0; }
+  .slab { padding: 24px 38px 24px; border-image-width: 56px; } .slab nav { margin-bottom: 7px; } .slab nav a { min-height: 40px; font-size: 19px; } .slab form { gap: 6px; }
+  .slot { gap: 1px; } .slot-top b, .crests legend { font-size: 14.5px; } .slot-top small { font-size: 12.5px; } .slot-box { height: 43px; } .slab input:not([type="radio"]) { font-size: 16px; } .slab .auth-panel input { height: 42px; }
+  .crests legend { float: left; width: 62px; margin: 12px 8px 0 0; line-height: 1.1; } .crests > div { gap: 2px; } .crests p { margin-top: 4px; grid-template-columns: auto 1fr auto; } .crests p b { font-size: 16px; } .crests p span { display: none; } .crests p small { grid-column: auto; font-size: 13px; }
+  .trades { gap: 6px; } .trades legend { font-size: 17px; margin-bottom: 6px; } .trades span { min-height: 52px; padding: 4px 8px; grid-template-columns: 34px 1fr; } .trades img { width: 34px; height: 34px; } .trades b { font-size: 13.5px; } .trades small { font-size: 12.5px; }
+  .forge, .slab .primary { min-height: 46px; font-size: 19px; border-image-width: 19px 28px; } .forge.quiet { font-size: 16px; } .forge:disabled { border-image-width: 19px 28px; } .deeds { margin-top: 0; } .slab .link { min-height: 32px; }
+  .warband .front { --x: 27%; --h: 122svh; --y: -30svh; } .warband .w0 { --x: 5%; } .warband .w1 { --x: 15%; } .warband .w2 { --x: 38%; } .warband .w3 { --x: 47%; }
+}
+@media (max-aspect-ratio: 1/1) {
+  .field-of-war::after { background: linear-gradient(transparent 30%, rgb(8 7 11 / 0.8) 60%); }
+  .muster { align-items: end; justify-items: center; padding: 25svh 0 8px; } .muster .logo { width: min(46vw, 24svh); margin-bottom: -20px; } .slab { padding: 34px 42px 38px; border-image-width: 62px; } .slab form { gap: 9px; } .trades span { grid-template-columns: 34px 1fr; padding: 6px 7px; } .trades img { width: 34px; height: 34px; } .trades legend { font-size: 17px; }
+  .warband .front { --x: 50%; --h: 62svh; --y: 34svh; } .warband .wing { --h: 48svh; --y: 40svh; } .warband .rear { --h: 38svh; --y: 48svh; } .warband .w0 { --x: 8%; } .warband .w1 { --x: 26%; } .warband .w2 { --x: 74%; } .warband .w3 { --x: 92%; } .r3 { --x: 60%; } .r4 { --x: 76%; } .r5 { --x: 94%; }
+}
+@media (prefers-reduced-motion: reduce) { .muster *, .slab, .warband, .warband img { animation: none !important; transition: none !important; } }

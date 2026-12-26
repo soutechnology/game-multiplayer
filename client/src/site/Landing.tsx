@@ -1,8 +1,6 @@
-import { useRef, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { BRANCH, DISASTERS, DISASTER, FACTION_NAME, TROOPS, type Faction } from "@game/shared";
 import { reducedMotion } from "./gl.ts";
-import { Leaders } from "./Leaders.tsx";
-import { useNear } from "./useNear.ts";
 
 const DEPTHS = [
   {
@@ -19,26 +17,8 @@ const DEPTHS = [
   },
 ] as const;
 
-/** Năm thủ lĩnh chỉ được tải khi người xem cuộn gần tới, vì mỗi hình động nặng nửa MB. */
-function Choose({ faction, onPick, onGo }: { faction: Faction; onPick: (faction: Faction) => void; onGo: () => void }) {
-  const box = useRef<HTMLElement>(null);
-  const near = useNear(box);
-  return (
-    <section className="choose" ref={box}>
-      <h2>Năm phe, một lòng biển cạn</h2>
-      {near && <Leaders faction={faction} onPick={onPick}><button className="primary" onClick={onGo}>Theo {FACTION_NAME[faction]}</button></Leaders>}
-      <div className="ranks">
-        <h3>{TROOPS.length} loại quân dưới cờ {FACTION_NAME[faction]}</h3>
-        <ul tabIndex={0} aria-label="Các loại quân">
-          {TROOPS.map((t) => <li key={t}><img src={`/hinh/${t}_${faction}.webp`} alt="" width={200} height={208} loading="lazy" /><span>{BRANCH[t].name}</span></li>)}
-        </ul>
-      </div>
-    </section>
-  );
-}
-
-export function Landing({ faction, onFaction, children }: { faction: Faction; onFaction: (faction: Faction) => void; children: ReactNode }) {
-  /** Về dải ghi danh ở đầu trang. */
+export function Landing({ faction, children }: { faction: Faction; children: ReactNode }) {
+  /** Về bảng ghi danh ở đầu trang. */
   const enlist = () => { scrollTo({ top: 0, behavior: reducedMotion() ? "auto" : "smooth" }); document.getElementById("ten-moi")?.focus({ preventScroll: true }); };
   return (
     <div className="site over-field">
@@ -57,7 +37,12 @@ export function Landing({ faction, onFaction, children }: { faction: Faction; on
           ))}
         </section>
 
-        <Choose faction={faction} onPick={onFaction} onGo={enlist} />
+        <section className="ranks">
+          <h2>{TROOPS.length} loại quân dưới cờ {FACTION_NAME[faction]}</h2>
+          <ul tabIndex={0} aria-label="Các loại quân">
+            {TROOPS.map((t) => <li key={t}><img src={`/hinh/${t}_${faction}.webp`} alt="" width={200} height={208} loading="lazy" /><span>{BRANCH[t].name}</span></li>)}
+          </ul>
+        </section>
 
         <section className="sky">
           <h2>Trời cũng là đối thủ</h2>
@@ -72,7 +57,7 @@ export function Landing({ faction, onFaction, children }: { faction: Faction; on
 
         <section className="fire">
           <h2>Lửa đã nhóm rồi</h2>
-          <button className="primary" onClick={enlist}>Ghi danh</button>
+          <button className="forge" onClick={enlist}>Ghi danh</button>
           <p>Đây là bản beta. Các con số trong game còn được chỉnh theo người chơi thật.</p>
           <small>
             Các tướng dựng từ hai nhân vật mẫu của Blender Foundation, đã chỉnh sửa, dùng theo giấy phép <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>:

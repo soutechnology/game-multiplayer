@@ -10,6 +10,7 @@
   --shell: #f6ecd6;
   --amber: #ffc857;
   --title: "Nunito", "Be Vietnam Pro", system-ui, sans-serif;
+  --khac: "Alegreya SC", Georgia, serif;
   --ten: "Paytone One", "Nunito", system-ui, sans-serif;
   --lam_uoc: #2f8351;
   --thach_tran: #6a4cb5;
@@ -55,7 +56,7 @@ button:active:not(:disabled) { scale: 0.96 0.88; translate: 0 3px; filter: brigh
 button.link { color: var(--tide); }
 :focus-visible { outline: 3px solid var(--tide); outline-offset: 2px; }
 
-.loading.first { background: #6a4a58 linear-gradient(transparent 40%, rgb(18 5 20 / 0.85)), url("/web/mo_dau_tuong.webp") calc(50vw - 37.4vh) -15.5vh / auto 120vh no-repeat, var(--bia) 50% 50% / cover; }
+.loading.first { background: #14131a linear-gradient(transparent 40%, rgb(8 7 11 / 0.85)), url("/web/ten.webp") 50% 38% / min(56vw, 68vh) auto no-repeat, var(--bia) 50% 50% / cover; }
 .error { color: #a3271c; font-weight: 600; }
 legend { padding: 0; margin-bottom: 6px; font-weight: 600; }
 .hero { display: flex; align-items: center; gap: 16px; }

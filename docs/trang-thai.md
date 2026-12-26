@@ -8,7 +8,7 @@
 
 | Phần | Chơi được gì |
 | --- | --- |
-| Trang giới thiệu | Mở địa chỉ game là thấy Mã Phi Vân đứng trước đoàn quân cờ đỏ trên đáy biển vừa cạn: mây trôi, cờ và tóc bay, mắt chớp. Điền tên với mật khẩu ngay ở dải bên dưới rồi chọn một trong năm thủ lĩnh, chọn nghề cũ và vào game. Đăng nhập nằm trong cùng cảnh đó. Máy yếu hoặc bật giảm chuyển động thì cảnh đứng yên. Phần dưới trang giới thiệu ba vùng độ sâu, năm phe và các loại quân. |
+| Trang giới thiệu | Mở địa chỉ game là thấy mười một tướng đứng trước đoàn quân dưới trời giông: mây cuộn, chớp, khói và lửa chân trời. Bảng đá viền đồng bên phải có hai mặt Ghi danh và Đăng nhập. Ghi danh gồm tên, mật khẩu và phe, rồi chọn nghề cũ và vào game. Bấm huy hiệu phe nào thì thủ lĩnh phe đó bước lên trước. Máy yếu hoặc bật giảm chuyển động thì cảnh đứng yên. Phần dưới trang giới thiệu ba vùng độ sâu, năm phe và các loại quân. |
 | Tài khoản | Đăng ký, đăng nhập, chơi cùng lúc trên máy tính và trình duyệt điện thoại, hai bên thấy như nhau |
 | Nhiều thế giới | Thế giới đầy thì tự mở thế giới kế tiếp cho người đăng ký sau, đăng nhập tự về đúng thế giới của mình |
 | Nhân vật | Chọn tên, một trong 5 phe, 5 tướng khởi đầu, 6 xuất thân |

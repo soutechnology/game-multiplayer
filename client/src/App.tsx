@@ -1,14 +1,13 @@
 import { Suspense, lazy, useCallback, useEffect, useState } from "react";
 import type { Faction } from "@game/shared";
-import { Login } from "./AuthScreen.tsx";
 import { installAudio } from "./fx/audio.ts";
 import { preloadImages } from "./fx/preload.ts";
 import { savedToken } from "./net.ts";
 import { isApp, phoneBlocked } from "./screen.ts";
-import { Arrival, type Person } from "./site/Arrival.tsx";
-import { Battlefield, type MoodName } from "./site/Battlefield.tsx";
-import { Join, type Step } from "./site/Join.tsx";
+import { Battlefield } from "./site/Battlefield.tsx";
 import { Landing } from "./site/Landing.tsx";
+import { Muster } from "./site/Muster.tsx";
+import { Warband } from "./site/Warband.tsx";
 import { FirstLoading } from "./ui/FirstLoading.tsx";
 import { PhoneNotice } from "./ui/PhoneNotice.tsx";
 
@@ -35,13 +34,8 @@ export function App() {
   const [farewell, setFarewell] = useState<string | null>(null);
   const signedOut = useCallback((reason: string | null) => { savedToken.clear(); setToken(null); setPage(pageNow()); setFarewell(reason); }, []);
   const [faction, setFaction] = useState<Faction>("ky_nguyen");
-  const [person, setPerson] = useState<Person>({ name: "", password: "" });
-  /** Đã điền đủ tên và mật khẩu ở màn đầu, sang chọn phe được. */
-  const [ready, setReady] = useState(false);
-  /** Đăng nhập xong, bãi quân lao tới trước khi vào game. */
-  const [through, setThrough] = useState(false);
-  const [typed, setTyped] = useState(0);
-  const [step, setStep] = useState<Step>("side");
+  /** Máy chủ đã nhận, chiến trường lao tới trước khi vào game. */
+  const [charge, setCharge] = useState(false);
   useEffect(() => {
     const change = () => { setPage(pageNow()); scrollTo(0, 0); };
     addEventListener("hashchange", change);
@@ -63,21 +57,13 @@ export function App() {
     history.replaceState(null, "", location.pathname);
     scrollTo(0, 0);
     setToken(next);
-    setPerson({ name: "", password: "" });
-    setReady(false);
-    setThrough(false);
+    setCharge(false);
   };
-  const stir = () => setTyped((n) => n + 1);
-  const choosing = page === "join" && ready;
-  const mood: MoodName = through ? "enter" : page === "login" ? "gate" : !choosing ? "title" : step === "enter" ? "enter" : "lineup";
-  const arrival = <Arrival person={person} onPerson={setPerson} onType={stir} onReady={() => { setReady(true); setStep("side"); location.hash = "#tham-gia"; scrollTo(0, 0); }} />;
+  const muster = <Muster returning={page === "login"} faction={faction} onFaction={setFaction} onSignedIn={signedIn} onCharge={() => setCharge(true)} />;
   return (
-    <>
-      <Battlefield mood={mood} air={choosing ? faction : "ky_nguyen"} stir={typed} />
-      {page === "landing" && <Landing faction={faction} onFaction={setFaction}>{arrival}</Landing>}
-      {page === "join" && !ready && arrival}
-      {choosing && <Join person={person} faction={faction} onFaction={setFaction} step={step} onStep={setStep} onRename={() => { setReady(false); location.hash = ""; }} onSignedIn={signedIn} />}
-      {page === "login" && <Login onSignedIn={signedIn} onType={stir} onThrough={() => setThrough(true)} />}
+    <div onFocus={phoneBlocked() ? undefined : prepareGame}>
+      <Battlefield charge={charge} air={faction}><Warband faction={faction} /></Battlefield>
+      {page === "landing" ? <Landing faction={faction}>{muster}</Landing> : muster}
       {farewell && (
         <div className="gift-notice" role="alertdialog" aria-label="Bạn đã bị đăng xuất">
           <div>
@@ -87,6 +73,6 @@ export function App() {
           </div>
         </div>
       )}
-    </>
+    </div>
   );
 }
