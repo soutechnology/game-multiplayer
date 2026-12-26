@@ -25,9 +25,11 @@ sudo bash may-chu.sh cai-dat
 
 Lệnh hỏi tên miền và hỏi máy đã có web khác chưa, rồi tự làm hết phần còn lại: tạo mật khẩu ngẫu nhiên, dựng game, bật HTTPS. Cuối cùng nó in tài khoản quản trị **một lần duy nhất**, hãy lưu lại ngay.
 
-Mở `https://tên-miền` trên điện thoại. Vào được game là xong. Máy khởi động lại thì game tự chạy lại.
+Mở `https://tên-miền` trên máy tính. Vào được game là xong. Máy khởi động lại thì game tự chạy lại.
 
 Muốn người chơi quên mật khẩu có chỗ để nhắn, ghi đường dẫn nhóm hay trang hỗ trợ vào dòng `SUPPORT_URL=` trong `may-chu-rieng/cau-hinh.env`, rồi chạy `sudo bash may-chu.sh bat`.
+
+Lúc đầu game chỉ mở trên máy tính, người vào bằng điện thoại thấy lời báo sẽ mở sau. Muốn mở cho app điện thoại thì ghi `PHONE_PLAY=app` vào cùng tệp đó rồi chạy lại lệnh trên. Trình duyệt trên điện thoại thì vẫn không chơi được.
 
 Đông người tới mức hết chỗ dựng trại thì game tự mở thế giới mới, bạn không phải làm gì. Mặc định mở tối đa bằng số nhân CPU của máy. Muốn ít hơn thì ghi ví dụ `MAX_WORLDS=2` vào cùng tệp đó rồi chạy lại lệnh trên.
 

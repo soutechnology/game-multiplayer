@@ -11,7 +11,6 @@ import { Landing } from "./site/Landing.tsx";
 import { Muster } from "./site/Muster.tsx";
 import { SoundToggle } from "./site/SoundToggle.tsx";
 import { FirstLoading } from "./ui/FirstLoading.tsx";
-import { PhoneNotice } from "./ui/PhoneNotice.tsx";
 
 /** Phần chơi nặng hơn trang giới thiệu nhiều lần, nên chỉ tải khi người ta bắt đầu đăng ký hoặc đã có tài khoản. */
 const loadGame = () => import("./GameScreen.tsx");
@@ -30,8 +29,12 @@ const PAGES = { "#tham-gia": "join", "#dang-nhap": "login" } as const;
 const pageNow = (): "join" | "login" | "landing" => PAGES[location.hash as keyof typeof PAGES] ?? (isApp(navigator.userAgent) ? "join" : "landing");
 
 export function App() {
-  const [token, setToken] = useState(savedToken.get);
-  const [page, setPage] = useState(pageNow);
+  /** Điện thoại chưa vào chơi được thì luôn đứng ở trang giới thiệu, bảng ghi danh thành lời báo. */
+  const [blocked] = useState(phoneBlocked);
+  const [saved, setToken] = useState(savedToken.get);
+  const token = blocked ? null : saved;
+  const [asked, setPage] = useState(pageNow);
+  const page = blocked ? "landing" : asked;
   /** Vì sao vừa bị đăng xuất: tài khoản bị khóa, hoặc mật khẩu đổi ở máy khác. */
   const [farewell, setFarewell] = useState<string | null>(null);
   /** Tài khoản có rồi mà chưa chọn phe. */
@@ -51,14 +54,13 @@ export function App() {
     addEventListener("hashchange", change);
     return () => removeEventListener("hashchange", change);
   }, []);
-  const started = !phoneBlocked() && (token !== null || page !== "landing");
+  const started = !blocked && (token !== null || page !== "landing");
   useEffect(installAudio, []);
   useEffect(() => { if (started) prepareGame(); }, [started]);
   /** Nhạc chủ đề từ trang mở đầu tới lúc chọn phe, sau khi phim mở màn hết tiếng. Vào game thì GameScreen tự đổi bài. */
   const outside = !token || choosing;
   useEffect(() => { if (outside) audio.scene(intro || thriftyLine() ? [] : ["nhac_mo_dau"]); }, [outside, intro]);
 
-  if (token || page !== "landing") if (phoneBlocked()) return <PhoneNotice />;
   if (token && choosing) return <FactionPage token={token} onStarted={(result) => { savedToken.set(result.token); setToken(result.token); mark(false); }} onSignedOut={signedOut} />;
   if (token) {
     return (
@@ -77,7 +79,7 @@ export function App() {
   };
   const muster = <Muster returning={page === "login"} onSignedIn={signedIn} onCharge={() => setCharge(true)} />;
   return (
-    <div className={arriving ? "arriving" : undefined} onFocus={phoneBlocked() ? undefined : prepareGame}>
+    <div className={arriving ? "arriving" : undefined} onFocus={blocked ? undefined : prepareGame}>
       <KeyArt charge={charge} still={intro === "on"} />
       <div inert={intro === "on"}>{page === "landing" ? <Landing>{muster}</Landing> : muster}</div>
       <SoundToggle />

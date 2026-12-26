@@ -30,6 +30,8 @@ services:
       GAME_PACE: ${GAME_PACE:-1}
       SUPPORT_URL: ${SUPPORT_URL:-}
       SIGNUP_GUARD: ${SIGNUP_GUARD:-}
+      # Đặt app để mở cho app điện thoại. Bỏ trống thì chỉ chơi được trên máy tính.
+      PHONE_PLAY: ${PHONE_PLAY:-}
       # Mở tối đa mấy thế giới khi đông người. Bỏ trống thì theo số nhân CPU.
       MAX_WORLDS: ${MAX_WORLDS:-}
       # Cổng 8090 cho trang quản trị, chỉ mở trong mạng nội bộ của Docker. Đừng thêm nó vào ports.

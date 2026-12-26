@@ -2,7 +2,7 @@
 
 Ba trăm năm trước, nước dâng nhấn chìm mọi thành phố. Nay nước đang rút, và năm phe từ vành đất cao tiến vào lòng lục địa Thương Nguyên. Bạn dẫn một nhóm người, bắt đầu từ một túp lều.
 
-Kỷ Nguyên Bá Chủ là game chiến thuật nhiều người chơi, chơi trên web và điện thoại bằng cùng một tài khoản.
+Kỷ Nguyên Bá Chủ là game chiến thuật nhiều người chơi, chơi trên trình duyệt máy tính. Bản điện thoại sẽ mở sau, dùng chung tài khoản.
 
 <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/ban-do-dia-hinh.webp" alt="Bản đồ lục địa Thương Nguyên với năm phe ở vành ngoài" width="520">
 

@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import rateLimit from "@fastify/rate-limit";
@@ -11,6 +11,7 @@ import { changePassword, checkLogin, checkRecovery, createSession, deleteSession
 import { createAdminApi } from "./adminApi.ts";
 import { connect } from "./db.ts";
 import { CommandError, NoSeat } from "./errors.ts";
+import { frontPage } from "./page.ts";
 import { SignupGuard } from "./signup.ts";
 import { World, type Viewer } from "./world.ts";
 import { holdWorldLock } from "./worldLock.ts";
@@ -47,9 +48,11 @@ export interface AppOptions {
   maxWorlds?: number;
   /** Trang hoặc nhóm chat để người mất tài khoản tìm ban quản trị. */
   supportUrl?: string | null;
+  /** App điện thoại đã vào chơi được chưa. */
+  phonePlay?: boolean;
 }
 
-export async function createApp({ databaseUrl, appOrigins = [], logger = false, pace = 1, signupGuard = true, supportUrl = null, trustProxy = [], world: number = 1, maxWorlds = 1 }: AppOptions): Promise<FastifyInstance> {
+export async function createApp({ databaseUrl, appOrigins = [], logger = false, pace = 1, signupGuard = true, supportUrl = null, phonePlay = false, trustProxy = [], world: number = 1, maxWorlds = 1 }: AppOptions): Promise<FastifyInstance> {
   const db = connect(databaseUrl, number);
   const lock = await holdWorldLock(databaseUrl, number);
   const world = await World.load(db, pace).catch(async (error: unknown) => {
@@ -304,6 +307,8 @@ export async function createApp({ databaseUrl, appOrigins = [], logger = false, 
   });
 
   if (existsSync(CLIENT_DIR)) {
+    const page = frontPage(readFileSync(join(CLIENT_DIR, "index.html"), "utf8"), phonePlay);
+    app.get("/", async (_request, reply) => reply.type("text/html; charset=utf-8").header("cache-control", "no-cache").send(page));
     await app.register(fastifyStatic, {
       root: CLIENT_DIR,
       // Tên tệp trong /app có mã băm, nội dung không bao giờ đổi nên máy người chơi giữ luôn. Tệp khác thì hỏi lại mỗi lần.
