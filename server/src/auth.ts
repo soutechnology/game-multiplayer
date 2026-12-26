@@ -1,6 +1,7 @@
 import { createHash, randomBytes, randomInt, scrypt, timingSafeEqual } from "node:crypto";
 import { CODE } from "@game/shared";
 import type { Db } from "./db.ts";
+import { NAME_TAKEN } from "@game/shared";
 import { CommandError } from "./errors.ts";
 
 const SESSION_DAYS = 30;
@@ -28,6 +29,15 @@ export async function hashPassword(password: string): Promise<string> {
 export async function verifyPassword(password: string, stored: string): Promise<boolean> {
   const [salt, key] = stored.split(".");
   return timingSafeEqual(await derive(password, Buffer.from(salt!, "base64")), Buffer.from(key!, "base64"));
+}
+
+/** Trùng tên thì báo cho người chơi biết. */
+export async function newAccount(db: Db, name: string, passwordHash: string): Promise<{ id: string }> {
+  try {
+    return await db.insertInto("accounts").values({ name, password_hash: passwordHash }).returning("id").executeTakeFirstOrThrow();
+  } catch (error) {
+    throw (error as { constraint?: string }).constraint === "accounts_name_key" ? new CommandError(NAME_TAKEN) : error;
+  }
 }
 
 export const hashToken = (token: string) => createHash("sha256").update(token).digest();

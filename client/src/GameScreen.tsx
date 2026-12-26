@@ -27,6 +27,7 @@ import { ChatPanel, speaker, useRead } from "./ui/ChatPanel.tsx";
 import { BoostContext, FactionContext, CloseButton, GatherContext, Icon, LoreContext, SheetPhaseContext, StatRow, brief, duration, num, useLinger, useNow, type Run } from "./ui/common.tsx";
 import { DispatchPanel } from "./ui/DispatchPanel.tsx";
 import { DockPanel } from "./ui/DockPanel.tsx";
+import { FirstLoading } from "./ui/FirstLoading.tsx";
 import { FeedbackPanel } from "./ui/FeedbackPanel.tsx";
 import { LeadersPanel } from "./ui/LeadersPanel.tsx";
 import { NatureBanner, NaturePanel, Siren, isRain, skyNow, natureHeadline, natureHere, natureIcon, natureText } from "./ui/NaturePanel.tsx";
@@ -51,20 +52,20 @@ type Panel = { kind: "building"; building: Building } | { kind: "dispatch"; targ
 /** Dựng lại bản đồ quá chừng này lần trong một phút thì thôi, chờ người chơi bấm. */
 const REBUILD = { tries: 4, within: 60_000 } as const;
 
-export function GameScreen({ token, onSignedOut }: { token: string; onSignedOut: (reason: string | null) => void }) {
+export function GameScreen({ token, onSignedOut, onChoosing }: { token: string; onSignedOut: (reason: string | null) => void; /** Tài khoản này chưa chọn phe. */ onChoosing: () => void }) {
   const [client, setClient] = useState<GameClient | null>(null);
   useEffect(() => {
     const next = new GameClient(token);
     setClient(next);
     return () => next.close();
   }, [token]);
-  return client && <Connected client={client} token={token} onSignedOut={onSignedOut} />;
+  return client && <Connected client={client} token={token} onSignedOut={onSignedOut} onChoosing={onChoosing} />;
 }
 
-function Connected({ client, token, onSignedOut }: { client: GameClient; token: string; onSignedOut: (reason: string | null) => void }) {
+function Connected({ client, token, onSignedOut, onChoosing }: { client: GameClient; token: string; onSignedOut: (reason: string | null) => void; onChoosing: () => void }) {
   const { status, farewell, player, camp } = useSyncExternalStore(client.subscribe, client.getSnapshot);
-  useEffect(() => { if (status === "signed-out") onSignedOut(farewell); }, [status, farewell, onSignedOut]);
-  if (!player || !camp) return <div className="loading first" role="status"><h1>Kỷ Nguyên Bá Chủ</h1><p>{status === "offline" ? "Chưa nối được máy chủ. Đang thử lại…" : "Đang vào thế giới…"}</p><i /></div>;
+  useEffect(() => { if (status === "signed-out") onSignedOut(farewell); else if (status === "choosing") onChoosing(); }, [status, farewell, onSignedOut, onChoosing]);
+  if (!player || !camp) return <FirstLoading text={status === "offline" ? "Chưa nối được máy chủ. Đang thử lại…" : "Đang vào thế giới…"} />;
   return <Playing client={client} player={player} onLeave={() => { void logout(token); onSignedOut(null); }} />;
 }
 
@@ -625,7 +626,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
       )}
       </SheetPhaseContext>
       <GiftNotice reports={reports} playerId={player.id} />
-      <SeasonNotice playerId={player.id} faction={player.faction} world={client.world} />
+      <SeasonNotice playerId={player.id} faction={player.faction} leader={player.leader} world={client.world} />
     </div>
     </LoreContext>
     </GatherContext>

@@ -376,9 +376,9 @@ export const LAND_BONUS = { strong: 0.3, weak: -0.2 } as const;
 export const ORIGINS = ["hai_luom", "don_go", "ghe_da", "dung_leu", "thay_la", "do_duong"] as const;
 export type Origin = (typeof ORIGINS)[number];
 export const ORIGIN: Record<Origin, { name: string; perk: string; gather?: Partial<Bag>; build?: number; heal?: number; speed?: number }> = {
-  hai_luom: { name: "Người hái lượm", perk: "Thu thập thức ăn +3%", gather: { luong: 0.03 } },
-  don_go: { name: "Người đốn gỗ", perk: "Thu thập gỗ +3%", gather: { go: 0.03 } },
-  ghe_da: { name: "Người ghè đá", perk: "Thu thập đá và đá lửa +2%", gather: { da: 0.02, quang: 0.02 } },
+  hai_luom: { name: "Người hái lượm", perk: "Hái thức ăn được thêm 3%", gather: { luong: 0.03 } },
+  don_go: { name: "Người đốn gỗ", perk: "Đốn gỗ được thêm 3%", gather: { go: 0.03 } },
+  ghe_da: { name: "Người ghè đá", perk: "Đào đá, đá lửa được thêm 2%", gather: { da: 0.02, quang: 0.02 } },
   dung_leu: { name: "Người dựng lều", perk: "Xây nhanh hơn 2%", build: 0.02 },
   thay_la: { name: "Thầy lá", perk: "Chữa lính nhanh hơn 3%", heal: 0.03 },
   do_duong: { name: "Người dò đường", perk: "Quân đi thu thập nhanh hơn 3%", speed: 0.03 },

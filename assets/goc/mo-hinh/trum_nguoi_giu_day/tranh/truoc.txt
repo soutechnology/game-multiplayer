@@ -1,0 +1,9 @@
+# Ảnh 1: assets/goc/tranh/thu-trum/trum_nguoi_giu_day.png
+# Cỡ: 1024x1024
+
+Draw the same creature as image 1: a towering sea warlord: broad muscular upper body with dark blue-green scaly hide, helmet-crown made of a large spiral sea shell with long curved black horns and coral branches, stern face with two narrow glowing cyan eyes, necklace of bones and shells; below the waist the body is a twisting column of dark teal sea water with white foam streaks spreading over the ground. Same rendering style as image 1: stylized 3D cartoon, chunky clean sculpted shapes, hand-painted matte textures, warm rich colours. Original design.
+
+Calm neutral model sheet pose for 3D modelling: upright and symmetrical, both arms lowered and held away from the body at about 40 degrees, elbows slightly bent, both hands EMPTY with five separated relaxed fingers. No weapon, nothing held.
+
+View: exact front view, camera level at body height, orthographic, long lens, no perspective distortion. The creature faces straight at the camera, left and right sides mirrored, the head in the centre.
+Whole creature inside the frame with empty margin on all sides. Plain flat light grey background, soft even light, no shadow on the ground, no text, no border.

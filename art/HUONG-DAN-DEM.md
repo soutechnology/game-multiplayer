@@ -97,3 +97,20 @@ Game đọc `assets/tuong` (đứng yên, 512), `assets/tuong_dong` (WebP cử �
 | Trại, giao diện, trận đánh, ghép chung | phần còn lại |
 
 Tách nhánh từ `claude/project-thread-eu46qw`, đẩy lên nhánh riêng của mình, không mở bản cập nhật riêng: nhánh gốc sẽ ghép tất cả thành một bản. `canh.py`, `hinh_khoi.py` chỉ thêm, không đổi cái đang có.
+
+## Hình của trang giới thiệu và màn đăng ký
+
+| Tệp trong `assets` | Dựng bằng | Ghi chú |
+|---|---|---|
+| `web/bia_chinh`, `web/bia_ngang`, `web/bia_doc` | FLUX 3.1 Image, chế độ `fast` | Tranh bìa cho màn máy tính, điện thoại nằm ngang và điện thoại dọc. Vẽ từ ảnh dựng cảnh (chỉ để giữ bố cục) kèm ảnh mẫu của bốn tướng, 1344x768, 1536x672 và 704x1520, sửa từng chỗ bằng lệnh sửa ảnh rồi phóng lên. Chân hai người giao đấu phải ở khoảng 44% chiều cao màn hình, vì bảng ghi danh bắt đầu ngay dưới đó |
+| Ảnh dựng cảnh | `khoi/trang_dau/dang.py`, `canh_chung.py` rồi `tranh.py` | Chỉ dùng làm bố cục cho tranh bìa, không vào game |
+| `web/form_*` | FLUX 3.1 Image, chế độ `fast` | Tấm đá khắc kẹp ngà voi (bản vuông và bản ngang), nút, rãnh ô nhập. Vẽ trên nền xanh lá rồi tách nền, chữ để trống cho trang tự viết |
+| `web/bia_*_dong` | `khoi/trang_dau/lop_dong.py` | Chỗ nào trên tranh bìa lay động: đỏ là cờ, lam là tóc và áo choàng, lục là trời. Chuyển động nằm ở `client/src/site/keyArtMotion.ts` |
+| `web/phe_*_dong` | `khoi/trang_dau/lop_dong_phe.py` | Chỗ lay động trên năm cảnh chọn phe: nửa trên là vải và tóc, mây khói, người; nửa dưới là lửa, chỗ tự sáng, mặt nước hoặc cỏ. Chuyển động nằm ở `client/src/site/landMotion.ts` |
+| `web/huy_hieu_<phe>` | FLUX 3.1 Image, chế độ `fast` | Huy hiệu phe chạm nổi ở bảng ghi danh, vẽ lại từ huy hiệu cũ do `khoi/trang_dau/khung.py` dựng |
+| `web/ten` | `khoi/trang_dau/ten.py` | Tên game trên mặt trời đá và ngà voi, nền trong |
+| `web/vung_<phe>` | `khoi/vung_phe_web.py` | Kèm `_gan.webp`, độ gần từng điểm ảnh, để gần xa xê dịch khác nhau |
+| `web/canh_trai`, `canh_tran`, `canh_bien` | Chụp màn hình game, ẩn bảng điều khiển | Bản `_nho` cho màn hẹp |
+| `tuong_dung/<mã tướng>` | Hình động nền trong, 720x953 | Thay tệp cùng tên là màn chọn phe tự đổi theo |
+
+Đổi hình một trong bốn tướng của tranh bìa thì chạy lại cả ba tập lệnh. `canh_chung.py` chụp riêng trời, lớp xa, bệ đá và tướng để thay từng lớp; bản tách lớp còn vệt cam dưới chân bệ đá vì mặt đất chưa che lớp giữa.

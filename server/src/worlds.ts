@@ -1,14 +1,17 @@
+import { randomBytes } from "node:crypto";
 import { fork, type ChildProcess } from "node:child_process";
 import { IncomingMessage } from "node:http";
 import type { Socket } from "node:net";
 import type { FastifyBaseLogger, FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { sql } from "kysely";
 import type { z } from "zod";
-import type { AuthResult, RegisterBody } from "@game/shared";
+import { NAME_TAKEN, type AuthResult, type RegisterBody, type StartBody } from "@game/shared";
+import { createSession } from "./auth.ts";
 import type { Db } from "./db.ts";
-import { CommandError, NAME_TAKEN, NoSeat } from "./errors.ts";
+import { CommandError, NoSeat } from "./errors.ts";
 
 type Signup = z.infer<typeof RegisterBody>;
+type Start = z.infer<typeof StartBody>;
 
 const BRANCH = new URL("./the-gioi.ts", import.meta.url);
 /** Chờ một thế giới đang bật tối đa chừng này rồi báo người chơi thử lại. */
@@ -168,26 +171,63 @@ export class Worlds {
   /** Có thế giới nào ngừng lâu hơn chừng này không. */
   down(ms: number): boolean { return [...this.branches.values()].some((b) => b.downSince !== null && Date.now() - b.downSince > ms); }
 
+  /** Người khác không giành được tên này trong lúc đang làm. */
+  private async holding<T>(name: string, job: () => Promise<T>): Promise<T> {
+    const key = name.toLowerCase();
+    if (this.naming.has(key)) throw new CommandError(NAME_TAKEN);
+    this.naming.add(key);
+    try {
+      return await job();
+    } finally {
+      this.naming.delete(key);
+    }
+  }
+
+  /** Tài khoản chưa chọn phe luôn nằm ở thế giới 1. */
+  signUp(name: string, here: () => Promise<string>): Promise<string> {
+    return this.holding(name, async () => {
+      if (await this.home(name)) throw new CommandError(NAME_TAKEN);
+      return here();
+    });
+  }
+
+  /** Dựng trại cho tài khoản ở thế giới 1. Thế giới 1 hết chỗ thì tài khoản dọn hẳn sang thế giới mới, giữ nguyên tên và mật khẩu. */
+  async start(id: string, body: Start, ip: string, here: () => Promise<string>): Promise<string> {
+    const { name, password_hash, recovery_hash } = await this.db.selectFrom("accounts").select(["name", "password_hash", "recovery_hash"]).where("id", "=", id).executeTakeFirstOrThrow();
+    return this.holding(name, () => this.settle(here, async (world) => {
+      const there = this.db.withSchema(schemaOf(world));
+      const named = () => there.selectFrom("accounts").select("id").where((eb) => eb(eb.fn("lower", ["name"]), "=", name.toLowerCase())).executeTakeFirst();
+      // Lần trước dựng xong trại mà chưa kịp dọn tài khoản cũ thì chỉ làm nốt phần dọn.
+      const done = await named();
+      const token = done ? await createSession(there, done.id, `${world}.`) : await this.registerAt(world, { ...body, name, password: randomBytes(24).toString("hex") }, ip);
+      await this.db.transaction().execute(async (tx) => {
+        await tx.withSchema(schemaOf(world)).updateTable("accounts").set({ password_hash, recovery_hash })
+          .where((eb) => eb(eb.fn("lower", ["name"]), "=", name.toLowerCase())).execute();
+        await tx.deleteFrom("accounts").where("id", "=", id).execute();
+      });
+      return token;
+    }));
+  }
+
   /** Đăng ký vào thế giới mới nhất. Phe họ chọn vừa hết chỗ ở đó thì mở thế giới kế tiếp rồi đăng ký vào đó. */
   async register(body: Signup, ip: string, here: () => Promise<string>): Promise<string> {
-    const name = body.name.toLowerCase();
-    if (this.naming.has(name)) throw new CommandError(NAME_TAKEN);
-    this.naming.add(name);
-    try {
+    return this.holding(body.name, async () => {
       if (await this.home(body.name)) throw new CommandError(NAME_TAKEN);
-      for (;;) {
-        const world = this.latest;
-        try {
-          return world === 1 ? await here() : await this.registerAt(world, body, ip);
-        } catch (error) {
-          if (!(error instanceof NoSeat)) throw error;
-          // Mở hết mức rồi thì để nguyên lời của thế giới đó: mời sang phe khác, hoặc báo đã đủ người.
-          if (world >= this.most) throw error;
-          if (world === this.latest) await this.openNext();
-        }
+      return this.settle(here, (world) => this.registerAt(world, body, ip));
+    });
+  }
+
+  private async settle(here: () => Promise<string>, there: (world: number) => Promise<string>): Promise<string> {
+    for (;;) {
+      const world = this.latest;
+      try {
+        return world === 1 ? await here() : await there(world);
+      } catch (error) {
+        if (!(error instanceof NoSeat)) throw error;
+        // Mở hết mức rồi thì để nguyên lời của thế giới đó: mời sang phe khác, hoặc báo đã đủ người.
+        if (world >= this.most) throw error;
+        if (world === this.latest) await this.openNext();
       }
-    } finally {
-      this.naming.delete(name);
     }
   }
 

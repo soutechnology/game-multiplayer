@@ -6,7 +6,7 @@ import fastifyStatic from "@fastify/static";
 import websocket from "@fastify/websocket";
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from "fastify";
 import { sql } from "kysely";
-import { ClientMessage, LoginBody, PasswordBody, RecoverBody, RecoveryBody, RegisterBody, type AuthResult, type Command, type RecoveryResult, type ServerMessage, type SignupPuzzle } from "@game/shared";
+import { CHOOSING, ClientMessage, FACTIONS, LoginBody, PasswordBody, RecoverBody, RecoveryBody, RegisterBody, StartBody, type AuthResult, type Command, type FactionsResult, type RecoveryResult, type ServerMessage, type SignupPuzzle } from "@game/shared";
 import { changePassword, checkLogin, checkRecovery, createSession, deleteSession, findSession, hashPassword, renewRecovery, resetPassword } from "./auth.ts";
 import { createAdminApi } from "./adminApi.ts";
 import { connect } from "./db.ts";
@@ -115,9 +115,31 @@ export async function createApp({ databaseUrl, appOrigins = [], logger = false, 
     const body = RegisterBody.safeParse(request.body);
     if (!body.success) return reply.code(400).send({ error: body.error.issues[0]!.message });
     const { name, password, faction, origin, leader, proof } = body.data;
-    const here = async () => createSession(db, await world.register(name, await hashPassword(password), faction, origin, leader), prefix);
-    const create = () => (worlds ? worlds.register(body.data, request.ip, here) : here());
-    return { token: await (signupGuard ? guard.pass(request.ip, proof, create) : create()) };
+    const here = async () => {
+      const hash = await hashPassword(password);
+      return createSession(db, faction ? await world.register(name, hash, faction, origin, leader) : await world.signUp(name, hash), prefix);
+    };
+    const create = () => (!worlds ? here() : faction ? worlds.register(body.data, request.ip, here) : worlds.signUp(name, here));
+    const token = await (signupGuard ? guard.pass(request.ip, proof, create) : create());
+    return faction ? { token } : { token, choosing: true };
+  });
+
+  /** Các phe đang nhận người, cho trang chọn phe. */
+  app.post("/api/factions", async (request, reply): Promise<FactionsResult> => {
+    const [, playerId] = await signedIn(request);
+    if (!playerId) return reply.code(401).send({ error: "Phiên đăng nhập đã hết. Bạn đăng nhập lại nhé." });
+    const { name } = await db.selectFrom("accounts").select("name").where("id", "=", playerId).executeTakeFirstOrThrow();
+    return { name, closed: FACTIONS.filter((f) => world.factionIsFull(f)) };
+  });
+
+  app.post("/api/start", authLimit, async (request, reply): Promise<AuthResult> => {
+    const [token, playerId] = await signedIn(request);
+    if (!playerId) return reply.code(401).send({ error: "Phiên đăng nhập đã hết. Bạn đăng nhập lại nhé." });
+    const body = StartBody.safeParse(request.body);
+    if (!body.success) return reply.code(400).send({ error: body.error.issues[0]!.message });
+    const { faction, origin, leader } = body.data;
+    const here = async () => { await world.chooseFaction(playerId, faction, origin, leader); return token; };
+    return { token: await (worlds && !world.players.has(playerId) ? worlds.start(playerId, body.data, request.ip, here) : here()) };
   });
 
   app.post("/api/login", authLimit, async (request, reply): Promise<AuthResult> => {
@@ -127,9 +149,10 @@ export async function createApp({ databaseUrl, appOrigins = [], logger = false, 
     const id = body.success ? await checkLogin(db, body.data.name, body.data.password) : null;
     if (!id) return reply.code(401).send({ error: "Tên hoặc mật khẩu chưa đúng." });
     requireUnlocked(id);
-    return { token: await createSession(db, id, prefix) };
+    return enter(id);
   });
 
+  const enter = async (id: string): Promise<AuthResult> => ({ token: await createSession(db, id, prefix), ...(!world.players.has(id) && { choosing: true as const }) });
   const requireUnlocked = (playerId: string) => {
     const locked = world.moderation.lockText(playerId);
     if (locked) throw new CommandError(locked);
@@ -163,7 +186,7 @@ export async function createApp({ databaseUrl, appOrigins = [], logger = false, 
     if (id) requireUnlocked(id);
     if (!id || !(await resetPassword(db, id, code, password))) return reply.code(401).send({ error: "Tên hoặc mã khôi phục chưa đúng. Mỗi mã chỉ dùng được một lần." });
     world.kick(id, "Mật khẩu vừa được đặt lại bằng mã khôi phục. Bạn đăng nhập lại bằng mật khẩu mới nhé.");
-    return { token: await createSession(db, id, prefix) };
+    return enter(id);
   });
 
   app.get("/api/support", async () => ({ url: supportUrl }));
@@ -253,6 +276,7 @@ export async function createApp({ databaseUrl, appOrigins = [], logger = false, 
         const playerId = await findSession(db, message.token);
         // Phiên của người bị khóa đã xóa cùng lúc khóa. Hỏi lại trong bộ nhớ để người vừa nối vào đúng lúc đó cũng không lọt.
         if (!playerId || world.moderation.lockText(playerId)) return socket.close(4401, "token");
+        if (!world.players.has(playerId)) return socket.close(CHOOSING, "choosing");
         if (socket.readyState !== socket.OPEN) return;
         viewer = {
           playerId, token: message.token, device: message.device ?? "web", send, sendText, isOpen: () => socket.readyState === socket.OPEN,

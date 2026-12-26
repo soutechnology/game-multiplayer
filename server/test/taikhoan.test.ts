@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { solve, type ChatLine, type SignupPuzzle } from "@game/shared";
 import { SIGNUP, SignupGuard, networkOf } from "../src/signup.ts";
 import { codeAt, stepAt } from "../src/totp.ts";
-import { Device, app, boot, crowd, newAdmin, post, reboot, register, sql } from "./device.ts";
+import { Device, app, boot, crowd, newAdmin, post, reboot, register, restart, sql } from "./device.ts";
 
 const OLD = "mat-khau-dai";
 const NEW = "mat-khau-moi-hon";
@@ -73,6 +73,44 @@ describe("mã khôi phục", () => {
     expect((await post("/api/recover", { name: "Hai Mã", code: first, password: NEW })).statusCode).toBe(401);
     expect((await post("/api/recover", { name: "Hai Mã", code: second, password: NEW })).statusCode).toBe(200);
   });
+});
+
+describe("tạo tài khoản trước, chọn phe sau", () => {
+  const signUp = (name: string) => post("/api/register", { name, password: OLD });
+  const start = (token: string, payload: object = { faction: "sa_lu", origin: "thay_la", leader: "sa_nhuoc_lan" }) =>
+    app.inject({ method: "POST", url: "/api/start", headers: { authorization: `Bearer ${token}` }, payload });
+
+  it("chưa chọn phe thì chưa có trại, thoát ra đăng nhập lại vẫn về đúng bước chọn phe", async () => {
+    const made = await signUp("Người Chưa Chọn");
+    expect(made.json()).toMatchObject({ choosing: true });
+    expect((await sql.query("select count(*)::int as n from players")).rows[0].n).toBe(0);
+    expect((await signUp("người chưa chọn")).json().error).toContain("đã có người dùng");
+    const device = new Device();
+    await new Promise((resolve) => device.socket.once("open", resolve));
+    device.send({ t: "hello", token: made.json().token });
+    await device.until(() => device.closeCode === 4403);
+
+    await restart(async () => {});
+    const again = (await post("/api/login", { name: "Người Chưa Chọn", password: OLD })).json();
+    expect(again.choosing).toBe(true);
+    expect((await app.inject({ method: "POST", url: "/api/factions", headers: { authorization: `Bearer ${again.token}` } })).json()).toEqual({ name: "Người Chưa Chọn", closed: [] });
+    expect((await start(again.token, { faction: "phe_la" })).statusCode).toBe(400);
+    const [first, second] = [await start(again.token), await start(again.token, { faction: "lam_uoc" })];
+    expect(first.json()).toEqual({ token: again.token });
+    expect(second.statusCode).toBe(200);
+    const joined = await Device.join(again.token);
+    expect(joined.all("welcome")[0]!.player).toMatchObject({ name: "Người Chưa Chọn", faction: "sa_lu", origin: "thay_la" });
+    expect((await post("/api/login", { name: "Người Chưa Chọn", password: OLD })).json().choosing).toBeUndefined();
+    expect((await start("sai")).statusCode).toBe(401);
+  });
+
+  it("phe quá đông thì báo trước và không nhận", async () => {
+    for (let i = 0; i < 11; i++) await register(`Đông Người ${i}`);
+    const { token } = (await signUp("Đến Sau")).json();
+    expect((await app.inject({ method: "POST", url: "/api/factions", headers: { authorization: `Bearer ${token}` } })).json().closed).toEqual(["hai_dang"]);
+    expect((await start(token, { faction: "hai_dang" })).json().error).toContain("đông hơn");
+    expect((await start(token)).statusCode).toBe(200);
+  }, 60_000);
 });
 
 describe("chống đăng ký bằng máy", () => {

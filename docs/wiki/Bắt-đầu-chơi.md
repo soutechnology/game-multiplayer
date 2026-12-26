@@ -33,9 +33,9 @@ Bạn bắt đầu với một túp lều, 50 lính Vách Da và ít nguyên li�
 
 | Xuất thân | Lợi thế |
 | --- | --- |
-| Người hái lượm | Thu thập thức ăn +3% |
-| Người đốn gỗ | Thu thập gỗ +3% |
-| Người ghè đá | Thu thập đá và đá lửa +2% |
+| Người hái lượm | Hái thức ăn được thêm 3% |
+| Người đốn gỗ | Đốn gỗ được thêm 3% |
+| Người ghè đá | Đào đá, đá lửa được thêm 2% |
 | Người dựng lều | Xây nhanh hơn 2% |
 | Thầy lá | Chữa lính nhanh hơn 3% |
 | Người dò đường | Quân đi thu thập nhanh hơn 3% |

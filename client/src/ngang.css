@@ -24,7 +24,7 @@
   /* Hai cụm nút ở hai góc, không còn thanh chạy ngang. */
   .bottom { padding: 0; bottom: var(--le-duoi); gap: 5px; }
   .bottom > :not(.menu, .more, .more-back, .target) { max-width: min(520px, calc(100% - var(--le-trai) - var(--le-phai) - 340px)); margin-right: 64px; }
-  .menu { position: absolute; bottom: 0; left: 0; display: flex; gap: 4px; max-width: none; height: 74px; padding: 0 var(--le-phai) 0 var(--le-trai); border-image: none; pointer-events: none; filter: none; }
+  .menu { position: absolute; bottom: 0; left: 0; display: flex; gap: 4px; max-width: none; height: 74px; padding: 0 var(--le-phai) 0 var(--le-trai); border-image-source: none; pointer-events: none; filter: none; }
   .menu button { flex: none; width: 66px; padding: 0; font-size: 12px; pointer-events: auto; text-shadow: 0 0 3px #2b1a0e, 0 1px 2px #2b1a0e, 0 0 5px #2b1a0e; }
   .menu button:nth-child(3) { margin-left: auto; }
   .menu .icon { width: 58px; height: 58px; margin: 0; filter: drop-shadow(0 3px 5px rgb(8 14 24 / 0.5)); } .menu button.on .icon { translate: 0 -2px; scale: 1.08; }
