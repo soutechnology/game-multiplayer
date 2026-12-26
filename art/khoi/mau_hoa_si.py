@@ -43,6 +43,11 @@ class Mau:
             if xoay: p.rotation_mode = p.rotation_mode if p.rotation_mode != 'QUATERNION' else 'XYZ'; p.rotation_euler = [math.radians(a) for a in ch(xoay)]
             if co: p.scale = ch(co)
         s.cap()
+    def nhin(s, dich, loe=.065):
+        """Hai mắt nhìn song song về một điểm xa; loe: xoè nhẹ ra ngoài vì tròng của mẫu to, để song song tuyệt đối trông như lé."""
+        p = s.p['TGT-Eyes']; m = p.matrix.copy(); m.translation = Vector(dich); p.matrix = m; s.cap()
+        for b, d in (('L', loe), ('R', -loe)): q = s.p['TGT-Eye.' + b]; m = q.matrix.copy(); m.translation.x += d * abs(m.translation.y); q.matrix = m
+        s.cap()
     def nam(s, ben, do, cai=(0, 0, 0), xoe=0.):
         """Nắm tay: do = độ gập (trỏ, giữa, nhẫn, út); cai = ba khớp ngón cái."""
         for i, n in enumerate(('Index', 'Middle', 'Ring', 'Pinky')):
