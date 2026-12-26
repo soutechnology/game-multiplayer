@@ -184,7 +184,7 @@ def bo_the(ng):
     return dict(thu=thu, gio=gio, giua=giua, bo=bo, trung=trung, quy=quy, do=do_, nam=nam)
 def tron_the(a, b, t): return {k: a[k] * (1 - t) + b[k] * t for k in a if k in b}
 def dat_the(n, T):
-    f = hd.chuan(T['f']); zk = hd.chuan(T.get('zk', C_(.03, .02, 1))); f = hd.chuan(f - zk * (f @ zk)); ngang = np.cross(f, zk); dr = hd.chuan(T['d']); K_ = ('pelvis', 'spine_01', 'spine_02', 'spine_03', 'neck_01', 'head'); T = dict(T, g=T['g'] + (C_([0] * 3, [0] * 3, [0] * 3, [0] * 3, [-5, 0, 0], [-8, 0, 0]) if 'nhin' in T else 0))
+    f = hd.chuan(T['f']); zk = hd.chuan(T.get('zk', C_(.03, .02, 1))); f = hd.chuan(f - zk * (f @ zk)); ngang = np.cross(f, zk); dr = hd.chuan(T['d']); K_ = ('pelvis', 'spine_01', 'spine_02', 'spine_03', 'neck_01', 'head')
     hd.the(n, {k: tuple(g) for k, g in zip(K_, T['g'])}, dict(l=(tuple(T['cl']), (.3, -1, 0)), r=(tuple(T['cr']), (-.55, -1, 0))), dict(l=dict(p=tuple(T['kp']), d=zk, ban=-ngang, cam=f, khuyu=(.9, .3, -.8)), r=dict(p=tuple(T['cp']), d=dr, ban=T['ban'], cam=T['cam'], khuyu=tuple(T['kh']))), tuple(T['dat']), dict(l=tuple(T['bl']), r=tuple(T['br'])), nhin=tuple(T['nhin']) if 'nhin' in T else None, bu=0)
     theo_soi(n); kh, ch = n.do; hd_M(kh, zk, -f); kh.location = Vector(hd.long(n, 'l')) - hd_R(zk, -f) @ Vector((0, .105, 0)) * kh.scale[0]; ch.location = Vector(hd.long(n, 'r')); ch.rotation_quaternion = Vector(dr).to_track_quat('Z', 'Y'); bpy.context.view_layer.update()
 def ghi_moc(n, s, dt, i):
