@@ -17,21 +17,23 @@ def _dot(K, goc):
     y = M[:3, 1] / np.linalg.norm(M[:3, 1]); return np.array(R + [M[:3, 3] + y * K[2]])
 def cam(m, ben, r, tam, truc, long_, cuc, ngon=.0, thu=False, giu=False):
     """Đưa tay ben ('L' hoặc 'R') tới nắm vật bán kính r có trục đi qua tam theo hướng truc (chỉ về phía ngón cái).
-    long_: hướng lòng bàn tay nhìn tới; cuc: hướng khuỷu tay; giu: giữ nguyên cánh tay, chỉ khép ngón (True: nắm đấm; hoặc hướng trục vật). Tâm nắm lưu ở m.tam[ben]. Trả về tâm nắm."""
-    s = 1 if ben == 'L' else -1; tam, d = A(*tam), dv(truc); n = A(*long_); n = dv(n - d * (n @ d)); f = np.cross(d, n) * s
-    k = lambda x: np.array(m.p[x].matrix.translation); m.nam(ben, (0, 0, 0, 0))
+    long_: hướng lòng bàn tay nhìn tới, None thì tự xoay sao cho cổ tay thẳng nhất (nên dùng); cuc: hướng khuỷu tay; giu: giữ nguyên cánh tay, chỉ khép ngón (True: nắm đấm; hoặc hướng trục vật). Tâm nắm lưu ở m.tam[ben]. Trả về tâm nắm."""
+    s = 1 if ben == 'L' else -1; tam, d = A(*tam), dv(truc); tu = long_ is None; k = lambda x: np.array(m.p[x].matrix.translation); n = np.cross(tam - k('FK-Upperarm_Parent.' + ben), d) * s if tu else A(*long_); n = dv(n - d * (n @ d)); f = np.cross(d, n) * s
+    m.nam(ben, (0, 0, 0, 0))
     if giu:
         d0 = dv(k(f'FK-Index1.{ben}') - k(f'FK-Pinky1.{ben}')); f = k(f'FK-Middle2.{ben}') - k(f'FK-Middle1.{ben}'); d = d0 if giu is True else dv(giu) * (1 if d0 @ A(*giu) >= 0 else -1); f = dv(f - d * (f @ d)); n = np.cross(f, d) * s
         if giu is not True: m.dinh('FK-Hand.' + ben, he((s, 0, 0), (0, -1, 0), f, d))
     dich = tam - n * (r + .02) - f * .08
-    for lan in range(3):
+    for lan in range(6 if tu else 3):
         if not giu: m.chi('FK-Upperarm_Parent.' + ben, 'FK-Forearm.' + ben, Vector(dich), Vector(cuc), 'FK-Hand.' + ben); m.dinh('FK-Hand.' + ben, he((s, 0, 0), (0, -1, 0), f, d))
+        if tu and lan < 3:  # xoay bàn tay quanh cán cho ngón nối thẳng hướng cẳng tay, cổ tay khỏi gập ngược
+            c_ = dv(k(f'FK-Hand.{ben}') - k(f'FK-Forearm.{ben}')); f = dv(c_ - d * (c_ @ d)); n = np.cross(f, d) * s; dich = tam - n * (r + .02) - f * .08; m.dinh('FK-Hand.' + ben, he((s, 0, 0), (0, -1, 0), f, d))
         J = np.array([k(f'FK-{x}1.{ben}') for x in NGON]); g = (J[0] + J[3]) / 2
         if lan == 0:  # bề dày lòng tay và ngón, đo trên da
             P = m.luoi(m.o('body'))[0]; q = P - g; w = np.linalg.norm(J[0] - J[3]) / 2; o = (np.abs(q @ d) < w) & (np.abs(q @ f + .006) < .010) & (np.abs(q @ n) < .05); day = np.percentile(q[o] @ n, 85) if o.sum() > 5 else .014
             a, b = k(f'FK-Middle2.{ben}'), k(f'FK-Middle3.{ben}'); t = (P - a) @ (b - a) / ((b - a) @ (b - a)); e = np.linalg.norm(P - a - t[:, None] * (b - a), axis=1); o = (t > .2) & (t < .8) & (e < .022); mong = np.percentile(e[o], 60) if o.sum() > 5 else .010
         c = g - f * .004 + n * (r + day); h = tam - c; tam = c if giu else tam; dich = dich + h
-        if np.linalg.norm(h) < .0008 or giu: break
+        if (np.linalg.norm(h) < .0008 and not (tu and lan < 3)) or giu: break
     c = tam; _goc_ngon = {x: _khung(m, x, ben) for x in NGON}; cach = lambda Q: np.linalg.norm((Q - c) - np.outer((Q - c) @ d, d), axis=1); R = r + mong * .92; ra = {}
     for i, x in enumerate(NGON):
         K = _goc_ngon[x]; G = np.zeros((3, 3)); u = np.linspace(.35, 1, 8)[:, None]
@@ -69,3 +71,6 @@ def chong_hong(m, ben, z=.985, cuc=(1, .30, -.1), day=.016, y=-.01, huong=(-.80,
     for _ in range(4):
         m.chi('FK-Upperarm_Parent.' + ben, 'FK-Forearm.' + ben, Vector(dich), Vector(g(cuc)), 'FK-Hand.' + ben); m.dinh('FK-Hand.' + ben, he((s, 0, 0), (0, -1, 0), f, d)); khop = (k(f'FK-Index1.{ben}') + k(f'FK-Pinky1.{ben}')) / 2; dich = dich + (A(mat + s * (day + .020), y, z) - khop)
     return khep(m, ben, .008)
+def co_tay(m, ben):
+    """Góc gập cổ tay (độ) giữa cẳng tay và bàn tay; quá 70 là trông như gãy."""
+    k = lambda x: np.array(m.p[x].matrix.translation); a, b = dv(k('FK-Hand.' + ben) - k('FK-Forearm.' + ben)), dv(k('FK-Middle1.' + ben) - k('FK-Hand.' + ben)); return math.degrees(math.acos(np.clip(a @ b, -1, 1)))
