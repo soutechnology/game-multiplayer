@@ -2,13 +2,14 @@
 
     python3 phim_mo_dau.py <thư mục phim nguồn> <thư mục rife-ncnn-vulkan>
 
-Thư mục nguồn có i_quan, i_ky, i_cung, i_bien, i_lua, i_giao và thach_tran (.mp4). Ba bước: nội suy từng đoạn lên 60 hình mỗi giây
-bằng RIFE, ghép theo nhịp trống của nhạc trận (126 phách mỗi phút), trộn nhạc với tiếng động của game. Cần Pillow, numpy, ffmpeg.
+Tiếng trộn riêng bằng tieng_mo_dau.py, để sẵn ở intro.wav trong thư mục phim nguồn.
+
+Thư mục nguồn có i_quan, i_ky, i_cung, i_bien, i_lua, i_giao và thach_tran (.mp4). Các bước: nội suy từng đoạn lên 60 hình mỗi giây
+bằng RIFE, ghép theo nhịp trống của nhạc trận (126 phách mỗi phút), rồi gắn tiếng. Cần Pillow, ffmpeg.
 Đoạn thử: thêm số khung vào cuối lệnh thì chỉ xuất ảnh các khung đó.
 """
 import math, os, shutil, subprocess, sys
 from multiprocessing import Pool
-import numpy as np
 from PIL import Image, ImageChops, ImageFilter, ImageOps
 
 GOC = os.path.abspath(sys.argv[1]); RIFE = os.path.abspath(sys.argv[2])
@@ -61,7 +62,7 @@ HIT={"e2":.62}
 cut=[0]
 G=ImageChops.invert(Image.radial_gradient("L")).resize((640,520)).crop((120,0,520,225)) # tâm ở viên ngọc, giữa phía dưới
 for _,b in S: cut.append(cut[-1]+b*B)
-N=round((cut[-1]+.95)*60)
+N=round(12.62*60) # chớp sáng giữ trắng cho tiếng ngân tiếp trong lúc trang đã hiện
 def fr(i):
     t=i/60
     if t>=cut[-1]: return Image.new("RGB",(W,H),TR).tobytes()
@@ -93,52 +94,16 @@ def fr(i):
     return im.tobytes()
 
 
-def tieng():
-    import wave
-    A=KHO + "/assets/am_thanh/";SR=44100;T=20.25*B+.95
-    def ld(f):
-        x=np.frombuffer(subprocess.run(["ffmpeg","-loglevel","error","-i",f,"-ac","2","-ar",str(SR),"-f","s16le","-"],capture_output=True).stdout,np.int16).reshape(-1,2)/32768
-        return x
-    out=np.zeros((int(T*SR),2))
-    def put(x,t,g):
-        i=int(t*SR);n=min(len(x),len(out)-i);out[i:i+n]+=x[:n]*g
-    m=ld(A+"nhac_tran.mp3");s=int((29.55-20*B)*SR);m=m[s:s+len(out)];m=np.vstack([m,np.zeros((max(0,len(out)-len(m)),2))])
-    t=np.arange(len(m))/SR
-    env=np.interp(t,[0,.95,1.0,9.7,10.55],[.12,.4,1,1,0]);m=m/abs(m).max()*env[:,None]*.62
-    def sfx(f,t,g,cut=None,fade=.25):
-        x=ld(A+f+".mp3");x=x/abs(x).max()
-        on=np.argmax(abs(x).max(1)>.12);x=x[max(0,on-200):]
-        if cut:
-            x=x[:int(cut*SR)].copy();n=int(fade*SR);x[-n:]*=np.linspace(1,0,n)[:,None]
-        put(x,t,g)
-    c=lambda b:b*B
-    sfx("ngoc",0,.5);sfx("coi",.12,.5,2.4,.8)
-    sfx("ho_xung_tran",c(2),.75);sfx("dong",c(2),.6)
-    sfx("gam_thu_gio",c(5.5),.7,1.3);sfx("dong",c(5.5),.5)
-    sfx("chem",c(8)+.66,.8);sfx("ho_thang",c(5.5)+.2,.25,1.2)
-    sfx("sam",c(10),.8,1.6,.6);sfx("mt_bien",c(10),.6,1.1)
-    sfx("gam_cua_dat",c(12)+.62,.75,1.2);sfx("va_cham",c(12)+.62,.9)
-    sfx("bao",c(14),.6,1.2);sfx("sam",c(16)-.06,.6,1.4,.5)
-    sfx("va_cham",c(16)+.1,.8);sfx("ho_xung_tran",c(16),.6,1.4);sfx("chem",c(16)+.45,.6)
-    sfx("chem",c(18),.9);sfx("va_cham",c(18),1);sfx("dong",c(20),.6);sfx("sam",c(20)-.05,1,1.1,.6);sfx("ngoc",c(20),.5)
-    out+=m;out=np.tanh(out*1.0)*.85
-    n=int(.12*SR);out[-n:]*=np.linspace(1,0,n)[:,None]
-    print("đỉnh",abs(out).max(),"rms",[round(float(np.sqrt((out[i:i+SR//2]**2).mean())),2) for i in range(0,len(out),SR//2)])
-    with wave.open("intro.wav", "wb") as w:
-        w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes((out * 32767).astype("<i2").tobytes())
-
-
 if __name__ == "__main__":
     noi_suy(); noi_rong()
     if len(sys.argv) > 3:
         for x in sys.argv[3:]: Image.frombytes("RGB", (W, H), fr(int(x))).save(f"thu_{int(x):04d}.jpg")
         sys.exit()
-    tieng()
     ff = subprocess.Popen(f"ffmpeg -y -loglevel error -f rawvideo -pix_fmt rgb24 -s {W}x{H} -r 60 -i - -c:v libx264 -preset ultrafast -crf 8 -pix_fmt yuv420p goc.mp4".split(), stdin=subprocess.PIPE)
     with Pool(4) as p:
         for khung in p.imap(fr, range(N), 4): ff.stdin.write(khung)
     ff.stdin.close(); ff.wait()
     # yuv420p là bắt buộc: Safari và điện thoại không mở được yuv444p.
     for ten, loc, crf, tran, am in (("intro", "null", 28, "6M", "128k"), ("intro_nho", "scale=1024:576:flags=lanczos", 29, "2500k", "96k")):
-        subprocess.run(f"ffmpeg -y -loglevel error -i goc.mp4 -i intro.wav -vf {loc} -c:v libx264 -preset slow -pix_fmt yuv420p -crf {crf} -maxrate {tran} -bufsize {tran} "
+        subprocess.run(f"ffmpeg -y -loglevel error -i goc.mp4 -i {GOC}/intro.wav -vf {loc} -c:v libx264 -preset slow -pix_fmt yuv420p -crf {crf} -maxrate {tran} -bufsize {tran} "
                        f"-movflags +faststart -c:a aac -ac 2 -b:a {am} -shortest {KHO}/assets/web/{ten}.mp4".split(), check=True)

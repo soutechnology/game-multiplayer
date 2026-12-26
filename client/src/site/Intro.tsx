@@ -7,8 +7,8 @@ const SEEN = "trieu-rut.da-xem-intro";
 const PATIENCE = 4_000;
 /** Chớp sáng cuối phim tan dần, để lộ trang bên dưới. */
 const FADE = 700;
-/** Đoạn cuối phim chỉ còn màu trắng và tiếng ngân. Bắt đầu tan từ đây để tiếng ngân nối sang trang. */
-const TAIL = .9;
+/** Đoạn cuối phim, tính bằng giây, chỉ còn màu trắng và tiếng. Trang hiện ra từ đây, tiếng chạy tiếp: cú nổ rơi đúng lúc logo nện xuống. */
+const TAIL = 2.9;
 
 /** Lần đầu tới thì chiếu phim mở màn. Đã xem, máy tắt chuyển động, đang tiết kiệm dữ liệu hoặc mạng quá chậm thì thôi. */
 export function introDue(): boolean {
@@ -26,13 +26,14 @@ export function Intro({ onReveal, onDone }: { onReveal: () => void; onDone: () =
   const [silent, setSilent] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const left = useRef(false);
-  const leave = useCallback(() => {
+  const leave = useCallback((ending = false) => {
     if (left.current) return;
     left.current = true;
     try { localStorage.setItem(SEEN, "1"); } catch { /* Không lưu được thì lần sau chiếu lại, vẫn có nút bỏ qua. */ }
+    if (!ending) film.current?.pause();
     setLeaving(true);
     onReveal();
-    setTimeout(onDone, FADE);
+    setTimeout(onDone, ending ? TAIL * 1000 : FADE);
   }, [onReveal, onDone]);
 
   useEffect(() => {
@@ -44,21 +45,23 @@ export function Intro({ onReveal, onDone }: { onReveal: () => void; onDone: () =
       if (reason.name === "AbortError") return;
       video.muted = true;
       setSilent(on);
-      video.play().catch(leave);
+      video.play().catch(() => leave());
     });
+    let frame = 0;
+    const follow = () => { if (video.duration - video.currentTime <= TAIL) leave(true); else frame = requestAnimationFrame(follow); };
+    follow();
     let last = 0;
     const watch = setInterval(() => { if (video.currentTime === last && !document.hidden) leave(); last = video.currentTime; }, PATIENCE);
     const key = (event: KeyboardEvent) => { if (event.key === "Escape") leave(); };
     addEventListener("keydown", key);
-    return () => { clearInterval(watch); removeEventListener("keydown", key); video.pause(); };
+    return () => { cancelAnimationFrame(frame); clearInterval(watch); removeEventListener("keydown", key); video.pause(); };
   }, [leave]);
 
   return (
-    <div className={`intro ${leaving ? "leaving" : ""}`} role="dialog" aria-label="Phim mở màn">
-      <video ref={film} src={matchMedia("(min-width: 1001px)").matches ? "/web/intro.mp4" : "/web/intro_nho.mp4"} playsInline preload="auto" onEnded={leave} onError={leave}
-        onTimeUpdate={({ currentTarget: { currentTime, duration } }) => { if (duration - currentTime < TAIL) leave(); }} />
+    <div className={`intro ${leaving ? "leaving" : ""}`} role="dialog" aria-label="Phim mở màn" inert={leaving}>
+      <video ref={film} src={matchMedia("(min-width: 1001px)").matches ? "/web/intro.mp4" : "/web/intro_nho.mp4"} playsInline preload="auto" onEnded={() => leave()} onError={() => leave()} />
       {silent && <button type="button" className="sound" onClick={() => { film.current!.muted = false; setSilent(false); }}>Bật tiếng</button>}
-      <button type="button" className="skip" onClick={leave}>Bỏ qua</button>
+      <button type="button" className="skip" onClick={() => leave()}>Bỏ qua</button>
     </div>
   );
 }
