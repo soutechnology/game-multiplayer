@@ -1,10 +1,10 @@
-# Triều Rút: toàn bộ kế hoạch, kịch bản và nội dung game
+# Kỷ Nguyên Bá Chủ: toàn bộ kế hoạch, kịch bản và nội dung game
 
 Thư mục này gom mọi thứ đã bàn về game vào một chỗ. Cập nhật ngày 25/12/2026, khi game ở bản 0.18.0.
 
 ## Game này là gì
 
-Triều Rút là game chiến thuật nhiều người chơi trên một thế giới hư cấu, chơi trên web và điện thoại bằng cùng một tài khoản. Ba trăm năm trước nước dâng nhấn chìm mọi thành phố. Nay nước rút dần, năm phe từ vành đất cao tiến vào lòng lục địa.
+Kỷ Nguyên Bá Chủ là game chiến thuật nhiều người chơi trên một thế giới hư cấu, chơi trên web và điện thoại bằng cùng một tài khoản. Ba trăm năm trước nước dâng nhấn chìm mọi thành phố. Nay nước rút dần, năm phe từ vành đất cao tiến vào lòng lục địa.
 
 - **Không nạp tiền.** Mọi sức mạnh đều do cày cuốc mà có.
 - **Đổi mùa là đổi lối chơi.** Mỗi mùa 10 tuần, theo thứ tự Xuân, Hạ, Thu, Đông. Hết bốn mùa thì bước sang thời đại mới, từ Đồ Đá tới Hiện Đại.
