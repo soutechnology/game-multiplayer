@@ -271,6 +271,16 @@ Người lính chung cho cả mười loại: dáng lùn chắc, đầu to, mũ 
 
 Quân vùng và thuyền đã có hình nhưng luật chơi chưa dùng tới, chưa cần vẽ: `leo_tan` (Leo Tán), `lan_da` (Lăn Đá), `tha_luoi` (Thả Lưới), `lua_bay` (Lùa Bầy), `vui_cat` (Vùi Cát), `thoi_ong` (Thổi Ống), `vo_oc` (Vỏ Ốc), `goi_trieu` (Gọi Triều), `thuyen_khoet` (Thuyền Khoét), `be_lao` (Bè Lao), `be_huc` (Bè Húc).
 
+Còn thiếu hình, game đang mượn tạm hình khác. Thêm gói hình đúng tên thì game tự đổi sang, không phải sửa mã:
+
+| Tên | Là gì | Đang mượn |
+|---|---|---|
+| `thuyen_da`, `thuyen_say`, `tho_lan` | Thuyền Da, Thuyền Sậy, Thợ Lặn | `thuyen_khoet` |
+| `be_cung`, `be_lua`, `be_da` | Bè Cung, Bè Lửa, Bè Đá | `be_lao` |
+| `be_doi`, `be_moc`, `thuyen_mai` | Bè Đôi, Bè Móc, Thuyền Mai | `be_huc` |
+| `dang_yen_ba` | tướng Đặng Yến Ba, đủ ba thư mục `tuong` | ảnh lật gương, đổi màu của `trinh_bach_lang` |
+| `bui_cu_moc` | tướng Bùi Cự Mộc, đủ ba thư mục `tuong` | ảnh lật gương, đổi màu của `lam_truc_vi` |
+
 ### Cột cờ liên minh (`quan/co_lien_minh/`)
 
 Bốn hình cùng cỡ 1024x1024, nền trong suốt, chân cột cùng một chỗ. Vải cờ tô `#FF00FF`. Phải nộp đủ cả bốn.

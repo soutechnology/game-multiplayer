@@ -3,6 +3,7 @@ import { isShip, type Faction, type General, type Troop } from "@game/shared";
 import { quality } from "../fx/quality.ts";
 import { holdSheet, keepImage, type Hold } from "../fx/sheets.ts";
 import { fightLeft } from "./battleClock.ts";
+import { pictureOf } from "./picture.ts";
 import { TILE_H, TILE_W } from "./ground.ts";
 
 export const FACTION_COLOR: Record<Faction, number> = {
@@ -136,6 +137,8 @@ export class Actor extends Container {
   private model: Model | null = null;
   private strength = 1;
   private readonly look: ActorLook;
+  /** Mã của gói hình đang mặc, xem pictureOf. */
+  private readonly picture: string;
   private readonly flat: Texture | undefined;
   private readonly chief = new Container();
   private readonly cry: Text;
@@ -145,7 +148,8 @@ export class Actor extends Container {
   constructor(look: ActorLook, textures: Record<string, Texture>) {
     super();
     this.look = look;
-    this.flat = textures[look.faction ? `${look.code}_${look.faction}` : look.code] ?? textures[look.code];
+    this.picture = pictureOf(look.code);
+    this.flat = textures[look.faction ? `${this.picture}_${look.faction}` : this.picture] ?? textures[this.picture];
     const color = look.faction ? FACTION_COLOR[look.faction] : 0xb5532a;
     const reach = look.squad ? 46 : 28;
     this.ring.ellipse(0, 2, reach, reach * 0.55).fill({ color, alpha: 0.18 }).stroke({ color: look.own ? 0xffffff : color, width: 2.5, alpha: 0.95 });
@@ -187,7 +191,7 @@ export class Actor extends Container {
         this.chief.visible = true;
       }, () => undefined);
     }
-    loadModel(look.code, this)?.then((model) => { if (!this.destroyed) this.model = model; }, () => undefined);
+    loadModel(this.picture, this)?.then((model) => { if (!this.destroyed) this.model = model; }, () => undefined);
   }
 
   set selected(value: boolean) { this.ring.visible = value; }
@@ -247,7 +251,7 @@ export class Actor extends Container {
   private draw(seconds: number, sinceHit = Infinity): void {
     const facing = this.direction >= 3 && this.direction <= 5 ? -1 : 1;
     const flinch = Math.max(0, 1 - sinceHit / 0.35);
-    const { code } = this.look;
+    const code = this.picture;
     this.chief.position.set(0, this.top - (this.bar.visible ? 40 : 30) + Math.sin(seconds * 2.2) * 2);
     this.members.forEach((m, i) => {
       const up = this.strength * this.members.length > i;

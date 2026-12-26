@@ -10,7 +10,7 @@ import type { BattleOrder } from "./battle.ts";
 import type { Meter, Outpost } from "./field.ts";
 import type { Lead } from "./leaders.ts";
 import type { Tuning } from "./tuning.ts";
-import { REGIONS, type Region } from "./regions.ts";
+import { REGIONS, type Region, type SpecialFrom } from "./regions.ts";
 import type { March } from "./geometry.ts";
 import type { Blow, Aftermath, NatureEvent, NatureView } from "./nature.ts";
 import type { Aid, SpiralView } from "./spiral.ts";
@@ -193,7 +193,7 @@ export interface Army {
   wounded: Troops;
   task: Task;
   /** round: vòng thu thập thứ mấy trong ngày. */
-  load: { resource: Resource; amount: number; round: number; gems?: number; special?: { region: Region; count: number } } | null;
+  load: { resource: Resource; amount: number; round: number; gems?: number; special?: { region: SpecialFrom; count: number } } | null;
   /** Thức ăn mang theo, tính từ `fedAt`. */
   food: number;
   fedAt: number;
@@ -242,7 +242,7 @@ export interface Solo { hp: number; loss: number }
 export type Report = { id: string; at: number; x: number; y: number } & (
   | { kind: "battle"; /** Tướng đi một mình: máu lúc vào trận và phần máu đã mất. */ solo?: Solo; /** Chủ tướng dẫn đạo quân mình. */ chief?: General; beast: Beast; bandit?: true; level: number; won: boolean; sent: Troops; fallen: Troops; enemy: Troops; history: [number, number][]; reward: Partial<Record<Resource, number>>; minutes: number; shards?: Record<Rarity, number>; orders?: BattleOrder[]; lost?: General[]; grave?: General[] }
   | { kind: "duel"; solo?: Solo; chief?: General; orders?: BattleOrder[]; foe: Foe; won: boolean; sent: Troops; fallen: Troops; enemy: number; enemyLeft: number; dead?: number; /** Tướng tử trận, và tướng vừa trọng thương. */ lost?: General[]; grave?: General[]; looted?: Haul; robbed?: Haul }
-  | { kind: "gather"; resource: Resource; amount: number; round: number; gems?: number; special?: { region: Region; count: number } }
+  | { kind: "gather"; resource: Resource; amount: number; round: number; gems?: number; special?: { region: SpecialFrom; count: number } }
   /** Quà do quản trị viên tặng. */
   | { kind: "gift"; bag: Partial<Record<Resource, number>>; minutes: number; note: string }
   | { kind: "note"; text: string }

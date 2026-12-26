@@ -1,4 +1,4 @@
-import { GROUND_OF, SITES, type Ground, type Regional } from "./balance.ts";
+import { GROUND_OF, REGIONAL, SHIP, SITES, isRegional, isShip, type Ground, type Source, type Troop } from "./balance.ts";
 import { FACTIONS, Tile } from "./constants.ts";
 
 /** Mỗi vùng có một loại đất và một đặc sản. Các vùng cùng loại đất dùng thay đặc sản cho nhau được. */
@@ -56,6 +56,17 @@ export function groundAt(tile: number | undefined, x: number, y: number): Ground
   return tile === undefined ? undefined : GROUND_OF[tile];
 }
 
-/** Những vùng có đặc sản dùng được cho một loại quân vùng. Gọi Triều dùng đặc sản của bất kỳ vùng đáy cạn nào. */
-export const specialsFor = (troop: Regional, land: Ground): Region[] =>
-  troop === "goi_trieu" ? [...DRAINED] : REGIONS.filter((r) => REGION[r].land === land && REGION[r].special);
+/** Nơi ra đặc sản: một vùng, hoặc ngoài biển. */
+export type SpecialFrom = Region | "bien";
+export const SEA_SPECIAL = "Xương cá lớn";
+export const specialName = (from: SpecialFrom): string | null => (from === "bien" ? SEA_SPECIAL : REGION[from].special);
+export const originName = (from: SpecialFrom): string => (from === "bien" ? "các bãi cá" : REGION[from].name);
+/** Loại quân này tốn đặc sản của loại đất nào, null là không tốn. */
+export const needsOf = (troop: Troop): Source | null => (isRegional(troop) ? REGIONAL[troop].land : isShip(troop) ? SHIP[troop].needs : null);
+/** Những nơi có đặc sản dùng được cho một loại quân. Gọi Triều dùng đặc sản của bất kỳ vùng đáy cạn nào. */
+export function specialsFor(troop: Troop): SpecialFrom[] {
+  const needs = needsOf(troop);
+  if (needs === null) return [];
+  if (needs === "bien") return ["bien"];
+  return troop === "goi_trieu" ? [...DRAINED] : REGIONS.filter((r) => REGION[r].land === needs && REGION[r].special);
+}

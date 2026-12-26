@@ -1,5 +1,5 @@
 import {
-  BARRACKS, BRANCH, BRANCHES, GROUND_NAME, NAVY, REGIONAL, REGIONALS, REGIONAL_TRAINING, SHIPS, TROOPS, isRegional, BRANCH_UNLOCK, BUILDERS, BUILDING, BUILDINGS, HEALING, FREE_FINISH_MINUTES, HOME_LAND, LAND_BONUS, NEW_BUILDING,
+  BARRACKS, BRANCH, BRANCHES, GROUND_NAME, REGIONAL, REGIONALS, REGIONAL_TRAINING, SHIP, SHIPS, TROOPS, isRegional, BRANCH_UNLOCK, BUILDERS, BUILDING, BUILDINGS, HEALING, FREE_FINISH_MINUTES, HOME_LAND, LAND_BONUS, NEW_BUILDING,
   ORIGIN, PEOPLE, POINTS, PRODUCER, RESOURCES, STAMINA, START, TIER, TIERS, TRAINING, levelRow, plotSize,
   type Bag, type Barracks, type Building, type Leader, type Origin, type Regional, type Resource, type Tier, type Troop, type Yard,
 } from "./balance.ts";
@@ -7,7 +7,7 @@ import type { Faction } from "./constants.ts";
 import { CRAFT, DEED_LIMIT, SIZE, buildingShare, campRow, campScale, craftGain, earn, marksOf, maxSize, newCraft, quirk, type CraftState } from "./craft.ts";
 import { leadersPower, newLeaders, type LeaderState } from "./leaders.ts";
 import { boonShare, calmNature, natureDue, settleNature, sickCount, working, type NatureState } from "./nature.ts";
-import { REGION, specialsFor, type Region } from "./regions.ts";
+import { REGION, specialName, specialsFor, type Region, type SpecialFrom } from "./regions.ts";
 import { SIEGE, peacefulWar, type WarState } from "./war.ts";
 
 const HOUR = 3_600_000;
@@ -33,8 +33,8 @@ export function addTroops(into: Troops, from: Troops, sign: 1 | -1 = 1): void {
   }
 }
 
-/** Số đặc sản theo vùng. */
-export type Specials = Partial<Record<Region, number>>;
+/** Số đặc sản theo nơi lấy được. */
+export type Specials = Partial<Record<SpecialFrom, number>>;
 /** Trại đang ở vùng nào từ lúc nào, và kho đặc sản. */
 export interface Lore { region: Region; since: number; specials: Specials }
 
@@ -321,7 +321,7 @@ export const atMaxSize = (camp: CampState, building: Building) => camp.buildings
 
 /** Các loại quân chung của một trại, hoặc các loại thuyền của Bến Thuyền, kèm Bậc Trại cần có. */
 export function branchesOf(barracks: Yard): { branch: Troop; marks: number }[] {
-  if (barracks === "ben") return SHIPS.map((branch) => ({ branch, marks: NAVY.marks }));
+  if (barracks === "ben") return SHIPS.map((branch) => ({ branch, marks: SHIP[branch].marks }));
   return BRANCHES.filter((b) => BRANCH[b].at === barracks).map((branch, i) => ({ branch, marks: BRANCH_UNLOCK[i]! }));
 }
 export const regionalsOf = (barracks: Yard): Regional[] => REGIONALS.filter((r) => BRANCH[r].at === barracks);
@@ -345,23 +345,23 @@ export const craftSpeed = (camp: Pick<CampState, "craft">) => 1 + craftGain(camp
 
 // ------------------------------------------------------------------ Quân vùng
 
-export function addSpecial(camp: CampState, region: Region, count: number): void {
-  if (REGION[region].special) camp.lore.specials[region] = (camp.lore.specials[region] ?? 0) + count;
+export function addSpecial(camp: CampState, from: SpecialFrom, count: number): void {
+  if (specialName(from)) camp.lore.specials[from] = (camp.lore.specials[from] ?? 0) + count;
 }
 /** Trả lại số đặc sản đã dùng, cả phần hoặc một phần. */
 export function returnSpecials(camp: CampState, specials: Specials, share = 1): void {
-  for (const [region, count] of Object.entries(specials) as [Region, number][]) addSpecial(camp, region, Math.floor(count * share));
+  for (const [from, count] of Object.entries(specials) as [SpecialFrom, number][]) addSpecial(camp, from, Math.floor(count * share));
 }
 export const specialsNeeded = (count: number) => Math.ceil(count * REGIONAL_TRAINING.special);
 /** Số đặc sản đang có dùng được cho loại quân này. */
-export const specialsHeld = (camp: CampState, troop: Regional) =>
-  specialsFor(troop, REGIONAL[troop].land).reduce((n, r) => n + Math.floor(camp.lore.specials[r] ?? 0), 0);
+export const specialsHeld = (camp: CampState, troop: Troop) =>
+  specialsFor(troop).reduce((n, r) => n + Math.floor(camp.lore.specials[r] ?? 0), 0);
 /** Lấy đặc sản ra dùng, vùng có nhiều lấy trước. Phải kiểm đủ trước khi gọi. */
-export function takeSpecials(camp: CampState, troop: Regional, count: number): Specials {
+export function takeSpecials(camp: CampState, troop: Troop, count: number): Specials {
   const used: Specials = {};
   let left = count;
-  const held = (r: Region) => Math.floor(camp.lore.specials[r] ?? 0);
-  for (const region of specialsFor(troop, REGIONAL[troop].land).sort((a, b) => held(b) - held(a))) {
+  const held = (r: SpecialFrom) => Math.floor(camp.lore.specials[r] ?? 0);
+  for (const region of specialsFor(troop).sort((a, b) => held(b) - held(a))) {
     const n = Math.min(left, held(region));
     if (n <= 0) continue;
     camp.lore.specials[region]! -= n;

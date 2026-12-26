@@ -1,4 +1,4 @@
-Có 10 binh chủng chung, luyện ở ba bãi tập. Mỗi bãi mở lần lượt từng loại theo Bậc Trại. Ngoài ra còn 8 loại [quân vùng](Qu%C3%A2n-v%C3%B9ng) và 3 loại [thuyền](Thuy%E1%BB%81n-v%C3%A0-bi%E1%BB%83n).
+Có 10 binh chủng chung, luyện ở ba bãi tập. Mỗi bãi mở lần lượt từng loại theo Bậc Trại. Ngoài ra còn 8 loại [quân vùng](Qu%C3%A2n-v%C3%B9ng) và 12 loại [thuyền](Thuy%E1%BB%81n-v%C3%A0-bi%E1%BB%83n).
 
 ## Khắc chế
 

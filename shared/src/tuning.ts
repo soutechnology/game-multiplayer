@@ -15,7 +15,7 @@ export const BATTLE_KIND_NAME: Record<BattleKind, string> = { beast: "Đánh th�
 export interface BattleTime { beat: number; min: number; max: number }
 export const TIME_RANGE: Record<keyof BattleTime, readonly [number, number]> = { beat: [0.2, 60], min: [0, 600], max: [1, 600] };
 
-export const LEAD_KEYS = ["own", "land", "pair", "cap"] as const;
+export const LEAD_KEYS = ["own", "kin", "land", "pair", "cap"] as const;
 export type LeadKey = (typeof LEAD_KEYS)[number];
 export const LAND_KEYS = ["home", "away"] as const;
 export type LandKey = (typeof LAND_KEYS)[number];

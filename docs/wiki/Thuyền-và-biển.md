@@ -1,27 +1,51 @@
 Biển Sâu và năm con lạch ở giữa bản đồ không bao giờ cạn. Có mười **Bến Thuyền** ở Biên viễn, mỗi phe hai bến dùng chung.
 
-- Đóng thuyền từ Bậc Trại 14, khi Biên viễn đã mở.
+- Đóng ba chiếc cơ bản từ Bậc Trại 14, chín chiếc còn lại ở Bậc Trại 18, 24 và 30, khi Biên viễn đã mở.
 - Mỗi người lính trên thuyền là một thủy thủ, tính vào số lính của bạn.
 - Thuyền không vào được vùng nhà.
 
-| Thuyền | Khắc | Đi, ô mỗi giây | Mỗi thủy thủ chở thêm | Tài riêng |
-| --- | --- | --- | --- | --- |
-| **Thuyền Khoét** | Bè Lao | 10,5 | 1 lính | Đi nhanh, nhìn xa hơn 50% và đánh cá được nhiều hơn 25%. |
-| **Bè Lao** | Bè Húc | 9 | 1 lính | Ném lao được vào quân đứng sát bờ, sức bằng một nửa. |
-| **Bè Húc** | Thuyền Khoét | 7,8 | 4 lính | Chở được nhiều quân bộ nhất, mỗi thủy thủ chở 4 lính. |
+Mười hai loại thuyền chia vào ba vai. **Nhanh khắc Ném, Ném khắc Nặng, Nặng khắc Nhanh.** Thuyền khắc vai nào thì khắc mọi loại trong vai đó.
+
+| Thuyền | Vai | Bậc Trại | Vật liệu riêng | Đi, ô mỗi giây | Chở thêm | Tài riêng |
+| --- | --- | --- | --- | --- | --- | --- |
+| **Thuyền Khoét** | Nhanh | 14 | Không | 10,5 | 1 lính | Nhìn xa hơn 50% và đánh cá được nhiều hơn 25%. |
+| **Thuyền Da** | Nhanh | 18 | Đặc sản đồng cỏ | 11,4 | 1 lính | Đi nhanh nhất trên nước. Thua trận thì rút về nhanh hơn 30%. |
+| **Thuyền Sậy** | Nhanh | 24 | Đặc sản đầm bùn | 9,6 | 1 lính | Đậu sát bờ thì phe khác không thấy, trừ khi cử trinh sát tới. Thuyền Sậy phải chiếm ít nhất nửa đoàn. |
+| **Thợ Lặn** | Nhanh | 30 | Đặc sản san hô | 8,4 | 0 lính | Nhịp đầu đục thủng đáy, bỏ qua giáp của địch. |
+| **Bè Lao** | Ném | 14 | Không | 9 | 1 lính | Ném lao được vào quân đứng sát bờ, sức bằng một nửa. |
+| **Bè Cung** | Ném | 18 | Đặc sản cát | 9,3 | 1 lính | Bắn dày và đi nhanh nhất trong các thuyền ném. |
+| **Bè Lửa** | Ném | 24 | Đặc sản rừng | 8,1 | 1 lính | Loại thuyền đông nhất của địch chịu đòn nặng thêm 10%. |
+| **Bè Đá** | Ném | 30 | Đặc sản đồi núi | 7,2 | 1 lính | Ném được vào quân đứng cách tới 6 ô, sức bằng một nửa. |
+| **Bè Húc** | Nặng | 14 | Không | 7,8 | 4 lính | Mỗi thủy thủ chở được 4 lính bộ. |
+| **Bè Đôi** | Nặng | 18 | Đặc sản ven nước | 8,4 | 6 lính | Mỗi thủy thủ chở được 6 lính bộ, nhiều nhất trong các thuyền, nhưng đánh yếu. |
+| **Bè Móc** | Nặng | 24 | Xương cá lớn | 8,1 | 4 lính | Trong 2 nhịp đầu, địch dù vỡ trận cũng không rút được. |
+| **Thuyền Mai** | Nặng | 30 | Xương cá lớn | 7,5 | 4 lính | Nhịp đầu chịu đòn nhẹ hơn 10%. |
+
+- Cứ 10 thủy thủ tốn một phần vật liệu riêng. Đặc sản lấy như cho [quân vùng](Qu%C3%A2n-v%C3%B9ng).
+- **Xương cá lớn** vớt được khi đánh cá, đầy một chuyến được 10 phần.
+- Thuyền chưa có hình riêng thì tạm mượn hình chiếc cơ bản cùng vai.
 
 | Thuyền | Tấn công | Tốc độ đánh | Giáp | Xuyên giáp | Máu |
 | --- | --- | --- | --- | --- | --- |
-| Thuyền Khoét | 23 | 1,4 | 4 | 5 | 300 |
-| Bè Lao | 36 | 0,8 | 4 | 6 | 310 |
-| Bè Húc | 30 | 0,8 | 8 | 4 | 375 |
+| Thuyền Khoét | 23 | 1,4 | 4 | 5 | 280 |
+| Thuyền Da | 20 | 1,6 | 2 | 4 | 290 |
+| Thuyền Sậy | 27 | 1,1 | 3 | 5 | 305 |
+| Thợ Lặn | 34 | 0,9 | 1 | 8 | 290 |
+| Bè Lao | 36 | 0,8 | 4 | 6 | 320 |
+| Bè Cung | 24 | 1,4 | 2 | 4 | 285 |
+| Bè Lửa | 58 | 0,5 | 2 | 8 | 315 |
+| Bè Đá | 68 | 0,4 | 5 | 9 | 330 |
+| Bè Húc | 30 | 0,8 | 8 | 4 | 350 |
+| Bè Đôi | 20 | 0,9 | 7 | 3 | 500 |
+| Bè Móc | 28 | 1 | 6 | 5 | 315 |
+| Thuyền Mai | 24 | 0,9 | 11 | 3 | 370 |
 
 Giá và bậc của thuyền giống lính trên bờ, xem [Lính và binh chủng](L%C3%ADnh-v%C3%A0-binh-ch%E1%BB%A7ng).
 
 ## Đánh trên nước
 
 - Thuyền đánh với thuyền. Quân bộ không đánh được thuyền.
-- Chỉ **Bè Lao** ném được vào quân đứng trên bờ, trong vòng 4 ô. Khi đó cả hai bên chỉ đánh bằng 50% sức.
+- Chỉ **Bè Lao** và **Bè Đá** ném được vào quân đứng trên bờ. Bè Lao ném trong vòng 4 ô, Bè Đá trong vòng 6 ô. Khi đó cả hai bên chỉ đánh bằng 50% sức.
 
 ## Chở quân và đổ bộ
 
@@ -33,7 +57,7 @@ Mỗi đoàn chở một đạo. Quân trên thuyền không tự đánh đượ
 
 ## Đánh cá
 
-Bãi cá cho thức ăn. Đoàn toàn Thuyền Khoét đánh được nhiều hơn 25%.
+Bãi cá cho thức ăn và Xương cá lớn. Đoàn toàn Thuyền Khoét đánh được nhiều hơn 25%.
 
 ## Bão biển
 

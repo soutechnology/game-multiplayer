@@ -1,7 +1,7 @@
-import { type Bag, type General } from "./balance.ts";
+import { BOND, type Bag, type General } from "./balance.ts";
 import { addTroops, countTroops, tripsToBag, type CampState, type Troops } from "./camp.ts";
 import { campRow, marksOf } from "./craft.ts";
-import type { Lead } from "./leaders.ts";
+import { bondOf, type Lead } from "./leaders.ts";
 import type { Army } from "./protocol.ts";
 
 const HOUR = 3_600_000;
@@ -108,7 +108,7 @@ export interface Toll { /** Tử trận. */ dead: General[]; /** Vừa trọng t
  * solo: tướng đi một mình, tự lãnh đòn nên trận nào cũng mất máu, đúng bằng phần máu tụt trong trận.
  * Người chưa trọng thương trước trận thì luôn còn sống sau trận đó, nên không ai mất tướng mà chưa được báo trước.
  */
-export function hurtLeaders(camp: CampState, lead: Lead | undefined, battle: { won: boolean; share: number; war: boolean; solo: boolean }, now: number, pace: number): Toll {
+export function hurtLeaders(camp: CampState, lead: Lead | undefined, battle: { won: boolean; share: number; war: boolean; solo: boolean; /** Quân lúc vào trận, để biết có quân ruột che cho tướng không. */ troops?: Troops }, now: number, pace: number): Toll {
   const toll: Toll = { dead: [], grave: [] };
   if (!lead || (!battle.war && battle.won && !battle.solo)) return toll;
   const flat = battle.war ? (battle.won ? LEADER_HP.win : LEADER_HP.lose) + LEADER_HP.fallen * battle.share : LEADER_HP.safeLose;
@@ -118,7 +118,8 @@ export function hurtLeaders(camp: CampState, lead: Lead | undefined, battle: { w
     const hp = meterAt(own.hp, now, pace);
     const wasGrave = isGrave(hp);
     const harm = battle.solo ? hp * battle.share + (battle.war && !battle.won ? LEADER_HP.lose : 0) : flat;
-    own.hp = drop(own.hp, harm * part, now, pace, battle.war && wasGrave ? 0 : 1);
+    const guard = battle.troops && bondOf(general, battle.troops) === "ruot" ? 1 - BOND.hurt : 1;
+    own.hp = drop(own.hp, harm * part * guard, now, pace, battle.war && wasGrave ? 0 : 1);
     if (own.hp.value <= 0) {
       delete camp.leaders.owned[general];
       camp.leaders.fallen[general] = { level: own.level, at: now };
