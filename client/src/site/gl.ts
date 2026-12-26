@@ -73,13 +73,13 @@ export function cover(width: number, height: number, aspect: number): [number, n
   return ratio > 1 ? [1, 1 / ratio] : [ratio, 1];
 }
 
-/** Vẽ liên tục khi khung còn nằm trên màn hình, và báo mỗi khi đổi cỡ. Trả về hàm dừng. */
-export function animate(canvas: HTMLCanvasElement, draw: () => void, resize: (width: number, height: number) => void, still = false): () => void {
+/** Vẽ liên tục khi khung còn nằm trên màn hình, và báo mỗi khi đổi cỡ. `onSeen` báo lúc khung vào ra màn hình. Trả về hàm dừng. */
+export function animate(canvas: HTMLCanvasElement, draw: () => void, resize: (width: number, height: number) => void, still = false, onSeen?: (visible: boolean) => void): () => void {
   let frame = 0;
   let visible = true;
   const loop = () => { draw(); frame = visible && !still ? requestAnimationFrame(loop) : 0; };
   const sized = new ResizeObserver(() => { if (canvas.clientWidth && canvas.clientHeight) { resize(canvas.clientWidth, canvas.clientHeight); draw(); } });
-  const seen = new IntersectionObserver(([entry]) => { visible = entry!.isIntersecting; if (visible && !frame) loop(); });
+  const seen = new IntersectionObserver(([entry]) => { visible = entry!.isIntersecting; onSeen?.(visible); if (visible && !frame) loop(); });
   sized.observe(canvas);
   seen.observe(canvas);
   return () => { visible = false; cancelAnimationFrame(frame); sized.disconnect(); seen.disconnect(); };

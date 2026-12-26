@@ -49,12 +49,12 @@ const LANDS: Record<Faction, Land> = {
   float puff = on(vec2(q.x * 9. - t * .3, q.y * 7. + t * .8)), lift = surge * (.02 + .07 * puff);
   vec2 low = u + d + vec2(.006 * (puff - .5), lift);
   vec3 up = texture2D(art, low).rgb; float sea = texture2D(move, vec2(low.x, .5 + min(low.y, .996) * .5)).b;
-  c = mix(c, max(c, up), sea * smoothstep(.4, .66, dot(up, vec3(.33))) * smoothstep(.53, .6, q.y) * (1. - smoothstep(.8, .9, q.y)) * back * .9);
-  c = mix(c, vec3(.74, .8, .88), smoothstep(.55, .7, q.y) * (1. - smoothstep(.78, .92, q.y)) * surge * smoothstep(.45, .95, puff) * .4 * back);
+  c = mix(c, max(c, up), sea * smoothstep(.4, .66, dot(up, vec3(.33))) * smoothstep(.53, .6, q.y) * (1. - smoothstep(.8, .9, q.y)) * back * calm * .9);
+  c = mix(c, vec3(.74, .8, .88), smoothstep(.55, .7, q.y) * (1. - smoothstep(.78, .92, q.y)) * surge * smoothstep(.45, .95, puff) * .4 * back * calm);
   float beat = mod(t, 5.6), bolt = beat < .5 ? (exp(-beat * 16.) + .8 * exp(-abs(beat - .19) * 30.)) : 0.;
   c += vec3(.5, .58, .85) * bolt * (A.g * (.45 + .5 * on(q * 4. + floor(t))) + .1 + .12 * (1. - back) * c.b);
   vec2 o = q - vec2(.133 * wide, .175); float l = length(o), lamp = .75 + .25 * sin(t * 2.3) + .1 * sin(t * 7.1);
-  c += vec3(1., .66, .36) * (exp(-l * l * 60.) * .34 * lamp + exp(-l * 4.5) * .12 * lamp) + B.g * vec3(.2, .15, .08) * (lamp - .85);`,
+  c += vec3(1., .66, .36) * (exp(-l * l * 60.) * .34 * lamp + exp(-l * 4.5) * .12 * lamp) * calm + calm * B.g * vec3(.2, .15, .08) * (lamp - .85);`,
   },
   // Tinh thể sáng thở theo nhịp và loé tia, bụi đá dâng dưới chân.
   thach_tran: {
@@ -92,14 +92,19 @@ precision highp float;
 #else
 precision mediump float;
 #endif
-varying vec2 s; uniform sampler2D art, move; uniform vec2 seen, from; uniform float t, wide; uniform vec3 chest, ring;
+#define REACH .56667
+varying vec2 s; uniform sampler2D art, move, film; uniform vec2 seen, from; uniform float t, wide, live; uniform vec3 chest, ring;
 ${NOISE}
 void main() {
   vec2 u = vec2(s.x, 1. - s.y) * seen + from, d = vec2(0.), q = vec2(u.x * wide, u.y), half_ = vec2(u.x, clamp(u.y, .004, .996) * .5);
-  vec3 A = texture2D(move, half_).rgb, B = texture2D(move, half_ + vec2(0., .5)).rgb; float back = 1. - A.b;
+  vec3 A = texture2D(move, half_).rgb, B = texture2D(move, half_ + vec2(0., .5)).rgb;
+  // Phim phủ phần bên trái, nơi tướng đứng: khung trên là hình, góc dưới là vùng có người. Chỗ có phim thì thôi kéo lệch tranh.
+  float shown = live * smoothstep(REACH, REACH - .05, u.x), calm = 1. - shown; vec2 v = vec2(min(u.x / REACH, 1.), clamp(u.y, .003, .997));
+  if (shown > 0.) { A.b = mix(A.b, texture2D(film, vec2(v.x * .498, (2. + v.y) / 3.)).r, shown); A.rg *= calm; B.rb *= calm; }
+  float back = 1. - A.b;
   float a = q.x * 24. + q.y * 15. - t * 3.8, gust = .7 + .3 * sin(t * .8 + q.x * 3.);
   d += A.r * gust * vec2(.006 * cos(a * .8) + .002 * sin(a * 1.7), .0085 * sin(a) + .003 * sin(a * 2.1 + 1.));
-  vec2 o_ = q - vec2(chest.x * wide, chest.y); float g = exp(-dot(o_, o_) / (chest.z * chest.z));
+  vec2 o_ = q - vec2(chest.x * wide, chest.y); float g = calm * exp(-dot(o_, o_) / (chest.z * chest.z));
   d -= o_ * g * .015 * sin(t * 1.7) + vec2(0., g * .0012 * sin(t * 1.7));
   d += B.r * vec2(.007 * sin(q.y * 62. + t * 9.) + .008 * (on(vec2(q.x * 30., q.y * 24. + t * 4.)) - .5), .022 * (on(vec2(q.x * 46., q.y * 26. + t * 5.)) - .5));
 ${pull}
@@ -109,6 +114,7 @@ ${pull}
     float f = fract(t * .06), h = fract(f + .5); vec2 w = vec2(.034 / wide, .002) * A.g;
     c = mix(c, mix(texture2D(art, u + d - w * (f - .5)).rgb, texture2D(art, u + d - w * (h - .5)).rgb, abs(f * 2. - 1.)), A.g * back);
   }
+  if (shown > 0.) c = mix(c, texture2D(film, vec2(v.x, v.y * 2. / 3.)).rgb, shown);
   c *= 1. + A.r * .2 * cos(a);
   c *= 1. + B.r * (.16 * sin(t * 11. + u.x * 40.) + .14 * sin(t * 17. + u.y * 30.));
 ${light}
