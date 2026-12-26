@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { FACTION_NAME, ORIGIN, RESOURCES, RESOURCE_NAME, type PlayerDetail } from "@game/shared";
+import { FACTION_NAME, ORIGIN, RESOURCES, RESOURCE_NAME, SUSPICIONS, type Dossier, type PlayerDetail } from "@game/shared";
 import { Icon, type IconName } from "../../../../lib/Icon.tsx";
 import { load } from "../../../../lib/api.ts";
 import { ACT_NAME, ago, giftText, num, until, when } from "../../../../lib/format.ts";
@@ -13,7 +13,9 @@ export const metadata: Metadata = { title: "Người chơi" };
 
 export default async function Page({ params }: PageProps<"/nguoi-choi/[id]">) {
   const { id } = await params;
-  const { data: p, error } = await load<PlayerDetail>(`/players/${encodeURIComponent(id)}`);
+  const path = `/players/${encodeURIComponent(id)}`;
+  const [{ data: p, error }, { data: file }] = await Promise.all([load<PlayerDetail>(path), load<Dossier>(`${path}/dossier`)]);
+  const odd = file?.suspicions.filter((s) => s.closedAt === null && s.level > 1) ?? [];
   const back = <Link href="/nguoi-choi" className="back"><Icon name="lui" />Người chơi</Link>;
   if (!p) return <>{back}<p className="error" role="alert">{error}</p></>;
   const history = [
@@ -35,6 +37,7 @@ export default async function Page({ params }: PageProps<"/nguoi-choi/[id]">) {
         </div>
         <Link href={`/nguoi-choi/${p.id}/so`} className="button"><Icon name="dieu_tra" />Xem sổ của cải</Link>
       </div>
+      {odd.length > 0 && <div className="penalty"><span><strong>{odd.length} chuyện bất thường chưa xem.</strong> {odd.map((s) => SUSPICIONS[s.kind].name).join(". ")}.</span><Link href={`/nguoi-choi/${p.id}/so`} className="button">Xem ngay</Link></div>}
       <Actions playerId={p.id} name={p.name} penalties={p.penalties} firstId={randomUUID()} />
       <div className="two even">
         <section className="panel">

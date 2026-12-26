@@ -19,9 +19,9 @@ Ký hiệu: ✅ đã có trong game · 🟡 có một phần · 📝 mới là k
 | Báo cáo chat | Báo cáo gộp theo từng dòng, xem số lần người đó từng bị xử lý, rồi bỏ qua, xóa dòng, hoặc xóa và cấm chat |
 | Góp ý | Đọc góp ý và báo lỗi gửi từ trong game, kèm bản game và loại máy. Trả lời thì người gửi đọc được trong Nhật ký |
 | Quà đã tặng | Ai tặng, cho ai, bao nhiêu, vì sao, lúc nào |
-| Điều tra gian lận | Máy tự dò chín dấu hiệu bất thường, kèm con số bằng chứng. Xem xong thì ghi lại kết quả. Xem [Sổ của cải](so-cua-cai.md) |
-| Sổ của cải | Mọi lần tài nguyên, lính, tướng của từng người tăng giảm: lúc nào, vì việc gì, với ai, còn lại bao nhiêu. Kèm ai chung mạng, đưa và nhận của ai, tổng từng ngày, và nút tải hồ sơ cho AI đọc |
-| Thống kê của cải | Cả máy chủ mỗi ngày sinh ra và mất đi bao nhiêu, vì việc gì, ai giàu nhất, ai được nhiều nhất hôm nay |
+| Điều tra gian lận | Máy tự dò chín dấu hiệu bất thường, gom theo người, nặng nhất đứng đầu, kèm hai thanh so sánh và việc nên làm. Xem xong thì ghi lại kết quả. Xem [Sổ của cải](so-cua-cai.md) |
+| Sổ của cải | Dòng đáng ngờ tô màu và đứng trên, dòng bình thường gập lại. Ghi mọi lần tài nguyên, lính, tướng của từng người tăng giảm: lúc nào, vì việc gì, với ai, còn lại bao nhiêu. Kèm ai chung mạng, đưa và nhận của ai, tổng từng ngày, và nút tải hồ sơ cho AI đọc |
+| Thống kê của cải | Cả máy chủ mỗi ngày sinh ra và mất đi bao nhiêu, vì việc gì, ai giàu nhất, ai được nhiều nhất hôm nay. Việc nào tăng vọt so với ngày thường thì báo trên cùng |
 | Chỉ số trận | Chỉnh quân, quân vùng, thuyền, thú, lệnh của từng tướng, hệ số bậc và thời gian trận, đánh thử, quay lại bản cũ |
 | Sổ trận | Máy chủ ghi mọi trận để cân bằng quân và tra lỗi. `battle_log`: mỗi trận đánh người hoặc đánh thú một dòng, đủ hai bên lúc vào trận, giữ 100 ngày. `battle_ends`: đạo quân trước và sau khi trận kết thúc, kèm thưởng và mất mát, giữ 30 ngày. `boss_log`: từng việc trong trận trùm, giữ 100 ngày. Nghĩa từng cột ghi ngay trong cơ sở dữ liệu. Báo cáo của người chơi mang mã trận. Chưa có màn xem trong trang quản trị |
 | Chọn thế giới | Có từ hai thế giới thì hiện ô chọn ở cột bên trái, kèm số việc chờ của từng thế giới. Mọi trang là của thế giới đang chọn, kể cả chỉ số trận và cấu hình |

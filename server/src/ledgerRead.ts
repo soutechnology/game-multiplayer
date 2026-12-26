@@ -1,7 +1,7 @@
-import { sql, type SqlBool } from "kysely";
+import { sql, type RawBuilder, type SqlBool } from "kysely";
 import {
-  LEFT_NAME, POINTS, SUSPICIONS, WATCH, WHY, itemName, whyName,
-  type Dossier, type Economy, type Holdings, type ItemGroup, type Left, type LedgerLine, type LedgerPage, type Listing, type PlayerDay, type SuspicionLine, type Why,
+  SIDE_NAME, LEFT_NAME, POINTS, SUSPICIONS, WATCH, WHY, itemName, whyName,
+  type Dossier, type Economy, type Gainer, type Holdings, type ItemGroup, type Left, type LedgerLine, type LedgerPage, type Listing, type PlayerDay, type SuspicionKind, type SuspicionLine, type Why,
 } from "@game/shared";
 import type { Db } from "./db.ts";
 import { dayOf } from "./ledger.ts";
@@ -12,8 +12,31 @@ const DAY = 86_400_000;
 const MAX_SUSPICIONS = 100;
 const HEADS: Record<Exclude<ItemGroup, "cua_cai">, readonly string[]> = { linh: ["linh"], tuong: ["tuong", "ky_nang", "manh"], trai: ["nha", "nghe", "cap_linh"] };
 
-export async function ledgerPage(db: Db, playerId: string, { group, before, limit = 50, since }: { group?: ItemGroup | undefined; before?: string | undefined; limit?: number; since?: number }): Promise<LedgerPage> {
-  let query = db.selectFrom("ledger as l").leftJoin("accounts as a", "a.id", "l.other_id").selectAll("l").select("a.name as other_name").where("l.player_id", "=", playerId);
+/** Dòng sổ nào là bằng chứng của dấu hiệu này. Dấu hiệu về cách bấm lệnh thì không nằm ở dòng nào. */
+function proofOf(s: SuspicionLine, playerId: string): RawBuilder<SqlBool> | null {
+  const between = sql`l.at >= ${new Date(s.firstAt)} and l.at < ${new Date(s.lastAt + 1)}`;
+  switch (s.kind) {
+    case "don_cua": {
+      const partner = s.playerId === playerId ? s.other?.id : s.playerId;
+      return sql`(l.other_id = ${partner ?? null} and l.why = any(${HANDED}) and l.at > ${new Date(s.lastAt - WATCH.funnel.days * DAY)})`;
+    }
+    case "so_khong_khop": return sql`(l.at >= ${new Date(s.lastAt)} and l.at < ${new Date(s.lastAt + 1)})`;
+    case "tang_sai_cho": return sql`(l.why = ${s.facts.viec} and ${between} and exists (select from jsonb_each_text(l.changes) as c where c.key = any(${Object.keys(s.facts.tang)}) and c.value::float8 > 0))`;
+    case "tang_qua_lon": return sql`(l.why = ${s.facts.viec} and ${between} and l.up >= ${Math.floor((s.facts.diem / s.facts.so_chuyen) * WATCH.trips)})`;
+    case "giau_nhanh": return sql`(l.at between ${new Date(`${dayOf(s.lastAt)}T00:00:00+07:00`)} and ${new Date(s.lastAt)} and l.up >= ${Math.round(s.facts.diem_hom_nay * BIG_PART)} and l.why <> all(${FREE}))`;
+    default: return null;
+  }
+}
+/** Một dòng đem về từ chừng này phần của cả ngày thì đáng chỉ ra khi giàu nhanh bất thường. */
+const BIG_PART = 0.1;
+
+export async function ledgerPage(db: Db, playerId: string, { group, before, limit = 50, since, odd = false }: { group?: ItemGroup | undefined; before?: string | undefined; limit?: number; since?: number; /** Chỉ lấy dòng đáng ngờ. */ odd?: boolean }): Promise<LedgerPage> {
+  const proofs = (await suspicions(db, { playerId })).rows.filter((s) => s.closedAt === null && (s.playerId === playerId || s.kind === "don_cua"))
+    .flatMap((s) => { const proof = proofOf(s, playerId); return proof ? [{ kind: s.kind, proof }] : []; });
+  if (odd && !proofs.length) return { lines: [], more: false };
+  const kinds = proofs.length ? sql<SuspicionKind[]>`array_remove(array[${sql.join(proofs.map(({ kind, proof }) => sql`case when ${proof} then ${kind}::text end`))}], null)` : sql<SuspicionKind[]>`array[]::text[]`;
+  let query = db.selectFrom("ledger as l").leftJoin("accounts as a", "a.id", "l.other_id").selectAll("l").select(["a.name as other_name", kinds.as("odd")]).where("l.player_id", "=", playerId);
+  if (odd) query = query.where(sql<SqlBool>`(${sql.join(proofs.map((p) => p.proof), sql` or `)})`);
   if (before) query = query.where("l.id", "<", before);
   if (since) query = query.where("l.at", ">=", new Date(since));
   if (group) {
@@ -27,7 +50,7 @@ export async function ledgerPage(db: Db, playerId: string, { group, before, limi
     more: rows.length > limit,
     lines: rows.slice(0, limit).map((r): LedgerLine => ({
       id: r.id, at: r.at.getTime(), playerId: r.player_id, why: r.why, other: r.other_id ? { id: r.other_id, name: r.other_name ?? "Tài khoản đã xóa" } : null,
-      changes: r.changes, left: r.remains, commandId: r.command_id, detail: r.detail,
+      changes: r.changes, left: r.remains, commandId: r.command_id, detail: r.detail, odd: [...new Set(r.odd)],
     })),
   };
 }
@@ -72,6 +95,10 @@ export async function dossier(db: Db, playerId: string, now = Date.now()): Promi
     partners: names.map(({ id, name }) => ({ id, name, ...sums.get(id)!, sameNetwork: neighbours.some((n) => n.id === id) })).sort((a, b) => b.given + b.got - a.given - a.got).slice(0, 20),
   };
 }
+/** Mọi việc đưa của qua lại, nhìn từ cả hai bên. */
+const HANDED = (Object.keys(WHY) as Why[]).filter((why) => WHY[why]!.passes);
+/** Việc vốn có thể đem về rất nhiều. */
+const FREE = (Object.keys(WHY) as Why[]).filter((why) => WHY[why]!.free);
 /** Các việc đưa của từ người này sang người kia, nhìn từ bên nhận. */
 const PASSED = (Object.keys(WHY) as Why[]).filter((why) => WHY[why]!.passes && WHY[why]!.gains);
 
@@ -89,6 +116,13 @@ export async function economy(db: Db, count: number, now = Date.now()): Promise<
   return { days, rows, wealth: wealth.map(({ top_share: topShare, ...w }) => ({ ...w, topShare })), richest, fastest };
 }
 
+/** Ai được nhiều nhất nhờ một việc trong một ngày, để lần ra người khi việc đó tăng vọt. */
+export async function gainers(db: Db, day: string, why: Why): Promise<Gainer[]> {
+  const gained = sql<number>`(d.up ->> ${why})::float8`;
+  return db.selectFrom("player_days as d").innerJoin("accounts as a", "a.id", "d.player_id").select(["a.id", "a.name", gained.as("gained")])
+    .where(sql<SqlBool>`d.day = ${day}::date`).where(gained, ">", 0).orderBy("gained", "desc").limit(3).execute();
+}
+
 // ------------------------------------------------------------------ Bản dễ đọc, để giao cho người hoặc AI tra
 
 const clock = new Intl.DateTimeFormat("sv-SE", { dateStyle: "short", timeStyle: "medium", timeZone: "Asia/Ho_Chi_Minh" });
@@ -99,10 +133,10 @@ const named = (changes: Holdings) => Object.fromEntries(Object.entries(changes).
 const byWhy = (sums: Partial<Record<Why, number>>) => Object.fromEntries(Object.entries(sums).sort((a, b) => b[1] - a[1]).map(([why, points]) => [whyName(why), Math.round(points)]));
 export const readableLine = (l: LedgerLine) => ({
   so: Number(l.id), luc: at(l.at), viec: whyName(l.why), ma_viec: l.why, ...(l.other && { ben_kia: l.other.name }), tang_giam: named(l.changes),
-  con_lai: Object.fromEntries(LEFT_KEYS.map((key) => [LEFT_NAME[key], l.left[key]])), ...(l.commandId && { ma_lenh: l.commandId }), ...(l.detail && { chi_tiet: l.detail }),
+  con_lai: Object.fromEntries(LEFT_KEYS.map((key) => [LEFT_NAME[key], l.left[key]])), ...(l.commandId && { ma_lenh: l.commandId }), ...(l.detail && { chi_tiet: l.detail }), ...(l.odd.length && { dang_ngo: l.odd.map((kind) => SUSPICIONS[kind].name) }),
 });
 export const readableSuspicion = (s: SuspicionLine) => ({
-  nguoi_choi: s.player, ...(s.other && { ben_kia: s.other.name }), dau_hieu: SUSPICIONS[s.kind].name, ma: s.kind, muc: s.level, nghia_la: SUSPICIONS[s.kind].about, bang_chung: s.facts,
+  nguoi_choi: s.player, ...(s.other && { ben_kia: s.other.name }), dau_hieu: SUSPICIONS[s.kind].name, ma: s.kind, muc: s.level, nghieng_ve: SIDE_NAME[SUSPICIONS[s.kind].cause], nghia_la: SUSPICIONS[s.kind].about, nen_lam: SUSPICIONS[s.kind].todo, bang_chung: s.facts,
   lan_dau: at(s.firstAt), gan_nhat: at(s.lastAt), so_lan: s.times, ...(s.closedAt && { da_xem: { luc: at(s.closedAt), ai: s.closedBy, ghi_chu: s.note } }),
 });
 
@@ -111,6 +145,7 @@ const GUIDE = [
   "tang_giam: số dương là được thêm, số âm là mất đi. con_lai: số còn lại ngay sau dòng đó.",
   "Đối chiếu hai dòng liền nhau: Tổng số lính, Tổng cấp tướng, Ngọc Triều và Phút rút ngắn phải bằng dòng trước cộng tang_giam. Thức ăn, gỗ, đá và đá lửa còn tự tăng theo thời gian nhờ bãi sản xuất, và thức ăn tự giảm vì người ăn.",
   "Điểm là cách quy mọi loại tài nguyên ra một số chung để so sánh.",
+  "dang_ngo: dòng này là bằng chứng của một dấu hiệu chưa xem. Dòng không có mục đó là dòng bình thường.",
   "Dấu hiệu chỉ là gợi ý để người xem lại. Chung mạng có thể là người một nhà hoặc quán net, không đủ để kết tội.",
 ];
 const EXPORT_LINES = 20_000;
