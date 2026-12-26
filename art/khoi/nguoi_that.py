@@ -65,6 +65,18 @@ class Nguoi:
         """Nét mặt: tên cử động cơ mặt và độ mạnh, ví dụ mouthSmile=.6 (cả hai bên), browInnerUp=.4."""
         for t, w in k.items(): [s._them(q, w) for q in ([t] if os.path.exists(f'{KHUON}/faceunits/{t}.target') else [t + 'Left', t + 'Right'])]
         return s
+    def cach_dieu(s, mat=1.2, cam=.15, mui=.85, mieng=1., ma=.2, ngan=.12, xa=.004, rong=.05):
+        """Nét cách điệu: mắt to, cằm thon, mũi nhỏ, má đầy. Gọi trước _khop."""
+        P = DOI(s.P); T = lambda g: P[tach([g])[0]]; eL, eR = T('helper-l-eye'), T('helper-r-eye'); cs = [(x.max(0) + x.min(0)) / 2 for x in (eL, eR)]; e = cs[0]; tren = np.clip((P[:, 2] - (e[2] - .135)) / .03, 0, 1) * (P[:, 2] > e[2] - .135)
+        dau = np.clip((P[:, 2] - (e[2] - .10)) / .07, 0, 1); dau = dau * dau * (3 - 2 * dau) * (np.abs(P[:, 0]) < .12); P[:, 0] *= 1 + rong * dau; Pz = P[:, 2] - e[2]; muc = e[2] - .105; g_ = np.interp(P[:, 2], [muc - .07, muc - .004, e[2] - .070, e[2] - .036, e[2] - .012], [0, 1, .34, .20, 0]); mat_ = np.clip((e[1] + .10 - P[:, 1]) / .06, 0, 1) * tren; P[:, 2] += g_ * ngan * .105 * mat_
+        for x in (-1, 1): c = V(x * abs(cs[0][0]) * (1 + rong), cs[0][1], cs[0][2]); P[:, 0] += x * xa * np.exp(-(np.sum(((P - c) / [.024, .036, .024]) ** 2, 1)) ** 2)
+        cs = [np.array([np.sign(c[0]) * (abs(c[0]) * (1 + rong) + xa), c[1], c[2]]) for c in cs]
+        k = np.clip((e[2] - .018 - P[:, 2]) / .075, 0, 1); k = k * k * (3 - 2 * k) * tren * np.clip((e[1] + .13 - P[:, 1]) / .06, 0, 1); P[:, 0] *= 1 - cam * k; P[:, 2] += cam * .055 * k * k
+        g = lambda c, r, m=2: np.exp(-np.sum(((P - c) / r) ** 2, 1) ** (m / 2)); mu = V(0, e[1] - .022, e[2] - .034 + ngan * .02); w = g(mu, V(.020, .026, .020)); D = (P - mu) * (mui - 1); D[:, 1] *= .8; P += D * w[:, None]; mi = V(0, e[1] - .014, e[2] - .066 + ngan * .035); P += (P - mi) * [1, .2, 1] * ((mieng - 1) * g(mi, V(.034, .04, .017)))[:, None]
+        for x in (-1, 1): c = V(x * .040, e[1] + .002, e[2] - .040); P += V(x * .35, -1, .1) * (.0042 * ma * g(c, V(.020, .03, .020)))[:, None]
+        N = P.copy()
+        for c in cs: w = g(c, V(.0235, .034, .0205), 4); N += (P - c) * [1, .85, 1.06] * ((mat - 1) * w)[:, None]
+        P = N; s.P = np.c_[P[:, 0], P[:, 2], -P[:, 1]] * 10; return s
     def _khop(s):
         s.nghi = DOI(s.P)  # hình lúc đứng nghỉ, mặt chưa có nét
         P = DOI(s.P); _, _, f, _, nh = _mau(); C = {k: P[np.unique(np.concatenate([f[i] for i in q]))].mean(0) for k, q in nh.items() if k.startswith('joint')}; g = lambda e: C[e['cube_name']] if e['strategy'] == 'CUBE' else P[e['vertex_index']] if e['strategy'] == 'VERTEX' else P[e['vertex_indices']].mean(0); s.X = {b: (g(d['head']), g(d['tail']), d['parent']) for b, d in _xuong().items()}

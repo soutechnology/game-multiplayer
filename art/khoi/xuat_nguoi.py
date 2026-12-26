@@ -5,17 +5,17 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np, bpy
 from mathutils import Vector
 _a, sys.argv = sys.argv, [sys.argv[0], 'that']
-import tuong_dem as td, xuat_tuong_dem as xt, tuong_nguoi_that as tn
+import tuong_dem as td, xuat_tuong_dem as xt, tuong_nguoi_that as tn, vat_lieu_that
 from hinh_khoi import hx, nhieu
 sys.argv = _a
 def main(ma, ra, kieu='ca', w=720, mau=16):
     os.makedirs(ra, exist_ok=True); h = int(w * 1192 / 900) if kieu in ('ca', 'trong') else w; bpy.ops.wm.read_factory_settings(use_empty=True); s = bpy.context.scene; s.render.engine = 'CYCLES'; c = s.cycles; c.device = 'CPU'; c.samples = mau; c.use_denoising = True; c.use_adaptive_sampling = True; c.adaptive_threshold = .02; c.max_bounces = 5; c.diffuse_bounces = 3; s.render.film_transparent = True; s.render.resolution_x, s.render.resolution_y = w, h; s.view_settings.view_transform = 'Standard'
     if os.environ.get('LUONG'): s.render.threads_mode = 'FIXED'; s.render.threads = int(os.environ['LUONG'])
-    td.VL.clear(); tn.VL.clear(); td.MIN[0] = 1.; wd = bpy.data.worlds.new('t'); s.world = wd; wd.use_nodes = True; b = wd.node_tree.nodes['Background']; phe = tn.TUONG[ma][1]; m = hx('#dfe8f6'); b.inputs[0].default_value = (*m, 1); b.inputs[1].default_value = .75
+    td.VL.clear(); tn.VL.clear(); td.MIN[0] = 1.; wd = bpy.data.worlds.new('t'); s.world = wd; wd.use_nodes = True; b = wd.node_tree.nodes['Background']; phe = tn.TUONG[ma][1]; n_ = wd.node_tree.nodes; g_ = n_.new('ShaderNodeTexCoord'); x_ = n_.new('ShaderNodeSeparateXYZ'); r_ = n_.new('ShaderNodeValToRGB'); l_ = wd.node_tree.links.new; l_(g_.outputs['Generated'], x_.inputs[0]); mr = n_.new('ShaderNodeMapRange'); mr.inputs[1].default_value = -1; l_(x_.outputs[2], mr.inputs[0]); l_(mr.outputs[0], r_.inputs[0]); e_ = r_.color_ramp.elements; e_[0].position, e_[0].color = .40, (*hx('#7d6d42'), 1); e_[1].position, e_[1].color = .95, (*hx('#6f9fdc'), 1); k_ = e_.new(.52); k_.color = (*hx('#f2ead8'), 1); l_(r_.outputs[0], b.inputs[0]); b.inputs[1].default_value = .62; vat_lieu_that.nap(td, tn)
     d = tn.TUONG[ma][0]()
     if kieu == 'ca': canh_ngay()
     T = np.array([0, 0, 1.15]); D = xt.den
-    D((-2.2, -3.4, 3.2), T, 210, (1, .95, .86), 1.6); D((2.6, -2.8, 1.8), T, 60, (.80, .88, 1), 2.2); D((1.8, 2.0, 2.8), T, 210, (1, .93, .80), .9); D((-2.0, 1.8, 2.2), T, 90, (.75, .87, 1), .9)
+    D((-2.2, -3.4, 3.2), T, 270, (1, .93, .82), 1.0); D((2.6, -2.8, 1.8), T, 30, (.78, .87, 1), 2.2); D((1.8, 2.0, 2.8), T, 150, (1, .92, .78), 1.0); D((-2.0, 1.8, 2.2), T, 90, (.75, .87, 1), .9)
     k = bpy.data.cameras.new('m'); o = bpy.data.objects.new('m', k); bpy.context.collection.objects.link(o); s.camera = o; k.sensor_fit = 'VERTICAL'; k.sensor_height = 36
     if kieu in ('ca', 'trong'): p, t, cao = V3(.14, -7.2, .95), V3(d.get('x', 0), 0, 1.16), 2.90
     else: t, huong, cao = d[kieu]; t = V3(*t); huong = V3(*huong); p = t + huong / np.linalg.norm(huong) * 3.2
