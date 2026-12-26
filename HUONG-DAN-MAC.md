@@ -1,4 +1,4 @@
-# Chơi thử Triều Rút trên máy Mac
+# Chơi thử Kỷ Nguyên Bá Chủ trên máy Mac
 
 Không cần biết lập trình. Lần đầu mất khoảng 15 phút, phần lớn là đợi tải về. Những lần sau chỉ cần làm lại bước 3.
 
@@ -29,7 +29,7 @@ Muốn xây, luyện, thu thập nhanh hơn để thử cho lẹ, thêm một d�
 ## 4. Mở trên điện thoại
 
 1. Cho điện thoại nối **cùng wifi** với máy Mac.
-2. Điện thoại Android: mở app **Triều Rút**. App luôn nằm ngang và tự tìm máy Mac trong wifi. Nếu app báo chưa thấy máy chủ, gõ địa chỉ mà Terminal in ra ở dòng **Trên điện thoại**, ví dụ `192.168.1.20:8080`.
+2. Điện thoại Android: mở app **Kỷ Nguyên Bá Chủ**. App luôn nằm ngang và tự tìm máy Mac trong wifi. Nếu app báo chưa thấy máy chủ, gõ địa chỉ mà Terminal in ra ở dòng **Trên điện thoại**, ví dụ `192.168.1.20:8080`.
 3. Điện thoại chưa cài app: mở trình duyệt, gõ địa chỉ đó, có dạng `http://192.168.1.20:8080`.
 4. Bấm **Đã có tài khoản** và đăng nhập cùng tên, cùng mật khẩu. Hai máy sẽ thấy chung một trại.
 

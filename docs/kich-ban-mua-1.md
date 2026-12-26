@@ -1,4 +1,4 @@
-# Kịch bản mùa 1: Triều Rút
+# Kịch bản mùa 1: Biển Rút
 
 [Về mục lục](README.md)
 
@@ -280,7 +280,7 @@ Mức thưởng dùng đơn vị của [Cày cuốc](cay-cuoc.md). Một **chuy�
 | 7 | 14.000 | 2 chuyến | 5 | Mái chợ trên mai cua |
 | 8 | 16.000 | 3 chuyến | 5, đủ 40 để mở khóa | Trống Năm Bến |
 | 9 | 18.000 | 3 chuyến | 5 | Cổng thành San Hô |
-| 10 | 20.000 | 3 chuyến | 5 | Giao diện thành Triều Rút |
+| 10 | 20.000 | 3 chuyến | 5 | Giao diện thành Biển Rút |
 
 Tổng 50 mảnh cả mùa, đúng mức 5 mảnh mỗi tuần mà tài liệu Cày cuốc dành cho truyện và nhiệm vụ mùa. Vọng Triều quay lại ở các mùa sau, nên lỡ mùa 1 không mất hẳn tướng này.
 
