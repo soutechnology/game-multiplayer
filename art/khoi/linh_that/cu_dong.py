@@ -70,7 +70,7 @@ class Vay:
     def truc(s, X): a = np.roll(X, -1, 0) - np.roll(X, 1, 0); b = np.gradient(X, axis=1); a /= np.maximum(np.linalg.norm(a, axis=-1, keepdims=True), 1e-9); n_ = np.cross(a, b); n_ /= np.maximum(np.linalg.norm(n_, axis=-1, keepdims=True), 1e-9); return np.stack([a, np.cross(n_, a), n_], -1)
     def chay(s, tu, vong, dt, truoc):
         """tu: danh sách (ma trận hông, các khớp chân) theo khung. vong: lặp vòng. Trả về lưới thô ở từng khung."""
-        S = 10; X0 = s.X0.reshape(-1, 3); n_k = len(tu); ra = [None] * n_k; day = ([tu[0]] * 10 if vong else [tu[0]] * 14) ; chuoi = day + (tu * 3 if vong else tu); moc = lambda M: X0 @ M[:3, :3].T + M[:3, 3]; X = moc(chuoi[0][0]); V = 0 * X; h = dt / S; w = np.where(s.ghim, 0., 1.)
+        S = max(2, round(.6 / dt / 10 * (60 * dt) ** 0)) if dt > .03 else 3; X0 = s.X0.reshape(-1, 3); n_k = len(tu); ra = [None] * n_k; day = [tu[0]] * int((.6 if vong else .8) / dt) ; chuoi = day + (tu * 3 if vong else tu); moc = lambda M: X0 @ M[:3, :3].T + M[:3, 3]; X = moc(chuoi[0][0]); V = 0 * X; h = dt / S; w = np.where(s.ghim, 0., 1.)
         for k in range(1, len(chuoi) + (1 if vong else 0)):
             A, B = chuoi[k - 1], chuoi[k % len(chuoi)] if k < len(chuoi) else tu[0]
             for q in range(1, S + 1):
@@ -98,7 +98,7 @@ def goi_the(n, q):
     for b in n.arm.pose.bones: b.matrix_basis = q[0][b.name]
     n.Hd, n.Q = q[1], q[2]
     for o, (l, m, a, e) in zip(n.do, q[3]): o.location = l; o.rotation_mode = m; o.rotation_quaternion = a; o.rotation_euler = e
-    bpy.context.view_layer.update(); theo_soi(n)
+    bpy.context.view_layer.update(); getattr(n, 'soi', None) and theo_soi(n)
 def chup_xuong(n):
     M = np.array(n.arm.pose.bones['pelvis'].matrix @ n.arm.data.bones['pelvis'].matrix_local.inverted()); J = np.stack([v(n.Hd[k]) for k in ('thigh_l', 'calf_l', 'foot_l', 'thigh_r', 'calf_r', 'foot_r', 'pelvis', 'spine_02')]); return M, J
 def anh_game(s, bg):

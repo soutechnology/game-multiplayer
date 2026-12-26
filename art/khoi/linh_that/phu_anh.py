@@ -189,7 +189,7 @@ def dat_the(n, T):
     theo_soi(n); kh, ch = n.do; hd_M(kh, zk, -f); kh.location = Vector(hd.long(n, 'l')) - hd_R(zk, -f) @ Vector((0, .105, 0)) * kh.scale[0]; ch.location = Vector(hd.long(n, 'r')); ch.rotation_quaternion = Vector(dr).to_track_quat('Z', 'Y'); bpy.context.view_layer.update()
 def ghi_moc(n, s, dt, i):
     """Vị trí đầu chùy, tay, hai bàn chân trên ảnh, để vẽ vệt chém và bụi."""
-    import json; from bpy_extras.object_utils import world_to_camera_view as w2; bpy.context.view_layer.update(); ch = n.do[1]; X = dict(dau=ch.matrix_world @ Vector((0, 0, (660 - 155) * SC)), tay=ch.matrix_world @ Vector((0, 0, 0)), l=n.Hd['ball_l'], r=n.Hd['ball_r'], than=n.Hd['spine_03']); json.dump({k: list(w2(s, s.camera, Vector(p))) + [p[2]] for k, p in X.items()}, open(f'/tmp/phim/{dt}_{i}.json', 'w'))
+    import json; from bpy_extras.object_utils import world_to_camera_view as w2; bpy.context.view_layer.update(); ch = n.do[1]; X = dict(dau=ch.matrix_world @ Vector((0, 0, (660 - 155) * SC)), tay=ch.matrix_world @ Vector((0, 0, 0)), l=n.Hd['ball_l'], r=n.Hd['ball_r'], than=n.Hd[getattr(n, 'nguc', 'spine_03')]); json.dump({k: list(w2(s, s.camera, Vector(p))) + [p[2]] for k, p in X.items()}, open(f'/tmp/phim/{dt}_{i}.json', 'w'))
 def khung(n, dt, i, N):
     """Thế ở khung i trên N của động tác dt: dung, di, danh."""
     B = bo_the(n.H['upperarm_l'].z); u = i / N; s_ = lambda a: math.sin(2 * math.pi * (u + a)); c_ = lambda a: math.cos(2 * math.pi * (u + a)); T = dict(B['thu'])

@@ -1,0 +1,14 @@
+<!doctype html><body style="margin:0"><canvas id=c></canvas><script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script><script type="module">
+import * as T from 'three'; import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'; import * as SK from 'three/addons/utils/SkeletonUtils.js';
+const W=560,H=576,c=document.getElementById('c'),r=new T.WebGLRenderer({canvas:c,antialias:true,alpha:true,preserveDrawingBuffer:true}); r.setPixelRatio(2); r.setSize(W,H); r.shadowMap.enabled=true; r.shadowMap.type=T.PCFSoftShadowMap;
+const s=new T.Scene(), z=3.5, cam=new T.OrthographicCamera(-z*W/H/2,z*W/H/2,z/2,-z/2,.1,60);
+window.nhin=(g,e,x=0,y=1,k=0,zz=1)=>{g*=Math.PI/180;e*=Math.PI/180; cam.zoom=zz; cam.updateProjectionMatrix(); const d=new T.Vector3(Math.sin(g)*Math.cos(e),Math.sin(e),Math.cos(g)*Math.cos(e)); cam.position.set(x,y,k).addScaledVector(d,20); cam.lookAt(x,y,k)}; nhin(-35,38);
+s.add(new T.HemisphereLight(0xfff6ea,0x9a8f78,1.75)); const a=new T.DirectionalLight(0xfff0dc,3.1); a.position.set(-3.6,4.8,3.4); a.castShadow=true; a.shadow.mapSize.set(2048,2048); Object.assign(a.shadow.camera,{left:-3,right:3,top:3,bottom:-3,near:.1,far:20}); a.shadow.radius=6; a.shadow.normalBias=.02; s.add(a); const b=new T.DirectionalLight(0xe8f0ff,2.2); b.position.set(3,2.6,-4); s.add(b);
+const nen=new T.Mesh(new T.PlaneGeometry(40,40),new T.ShadowMaterial({opacity:.34})); nen.rotation.x=-Math.PI/2; nen.receiveShadow=true; s.add(nen);
+const g=await new GLTFLoader().loadAsync('game.glb'); g.scene.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true;o.frustumCulled=false;o.material.metalness=0;o.material.roughness=.85;if(o.material.map)o.material.map.anisotropy=8}});
+const L=[]; window.them=(n)=>{while(L.length<n){const m=L.length?SK.clone(g.scene):g.scene; s.add(m); L.push({m,x:new T.AnimationMixer(m)})}}; them(1);
+let ten=''; window.dat=(q,t)=>{const u=L[0]; if(ten!==q){u.x.stopAllAction(); const A=u.x.clipAction(g.animations.find(k=>k.name===q)); A.setLoop(T.LoopOnce); A.clampWhenFinished=true; A.play(); ten=q} u.x.setTime(t); r.render(s,cam)};
+window.chieu=(q)=>{const v=g.scene.getObjectByName(q); const p=v.localToWorld(new T.Vector3(...arguments[1]||[0,0,0])); p.project(cam); return [(p.x+1)/2,(p.y+1)/2]};
+window.diem=()=>{s.updateMatrixWorld(true); const f=(o,x,y,z)=>{const p=o.localToWorld(new T.Vector3(x,y,z)); const q=p.clone().project(cam); return [(q.x+1)/2,(q.y+1)/2]}; const G=k=>{let v;g.scene.traverse(o=>{if(!v&&o.name.startsWith(k))v=o});return v}; return {dau:f(G('chuy'),0,.404,0),l:f(G('ball_l'),0,0,0),r:f(G('ball_r'),0,0,0),than:f(G('spine_05'),0,0,0)}};
+window.anh=()=>c.toDataURL('image/png'); window.dong=g.animations.map(k=>[k.name,k.duration]); window.R=r; window.S=s; window.LL=L; window.TT=T; window.G=g; window.camm=cam; window.xong=1; g.scene.traverse(o=>{if(!o.isBone)console.log(o.name,o.type)});
+</script>
