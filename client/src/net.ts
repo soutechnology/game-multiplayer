@@ -13,6 +13,9 @@ export const savedToken = {
   clear: () => localStorage.removeItem(TOKEN_KEY),
 };
 
+/** Mã phiên của thế giới 2 trở đi mang số thế giới ở đầu, ví dụ `2.abc`. */
+export const worldOf = (token: string): number => Number(/^(\d+)\./.exec(token)?.[1] ?? 1);
+
 /** crypto.randomUUID chỉ có trên HTTPS, còn lúc thử qua mạng nội bộ điện thoại mở bằng HTTP. */
 function newId(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(16));
@@ -149,9 +152,12 @@ export class GameClient {
   private lastHeard = 0;
   private closed = false;
   private readonly token: string;
+  /** Số của thế giới mà tài khoản này đang ở. */
+  readonly world: number;
 
   constructor(token: string) {
     this.token = token;
+    this.world = worldOf(token);
     this.connect();
     addEventListener("online", this.reconnectNow);
     document.addEventListener("visibilitychange", this.reconnectNow);
@@ -262,7 +268,7 @@ export class GameClient {
   }
 
   private connect(): void {
-    const socket = new WebSocket(`${SERVER.replace(/^http/, "ws")}/ws`);
+    const socket = new WebSocket(`${SERVER.replace(/^http/, "ws")}/ws${this.world > 1 ? `?w=${this.world}` : ""}`);
     this.socket = socket;
     clearInterval(this.pingTimer);
     socket.onopen = () => {

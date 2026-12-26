@@ -13,7 +13,7 @@ import { Bosses } from "./bosses.ts";
 import { Chat } from "./chat.ts";
 import { applyOrder, requireTroops, type CampOrder } from "./campOrders.ts";
 import { campToRow, rowToCamp, type Database, type Db } from "./db.ts";
-import { CommandError } from "./errors.ts";
+import { CommandError, NAME_TAKEN, NoSeat } from "./errors.ts";
 import { Moderation } from "./moderation.ts";
 import { Nature } from "./nature.ts";
 import { vietnamTime } from "./opening.ts";
@@ -161,6 +161,9 @@ export interface Session {
   sieges: string;
 }
 
+/** Vùng đất đầu tiên của một thế giới, mỗi thế giới một bản đồ khác. */
+export const firstLand = () => ({ id: 0, seed: randomInt(1, 2 ** 31 - 1), inner_radius: 0, outer_radius: START_RADIUS });
+
 export class World {
   readonly players = new Map<string, Player>();
   readonly sessions = new Map<Viewer, Session>();
@@ -228,7 +231,7 @@ export class World {
 
   static async load(db: Db, pace = 1): Promise<World> {
     await db.insertInto("lands")
-      .values({ id: 0, seed: randomInt(1, 2 ** 31 - 1), inner_radius: 0, outer_radius: START_RADIUS })
+      .values(firstLand())
       .onConflict((oc) => oc.column("id").doNothing()).execute();
     // Vùng đất đầu tiên luôn được dựng, kể cả khi máy chủ hẹn giờ mở về sau.
     // So bằng giờ của cơ sở dữ liệu, vì chính nó đóng dấu giờ mở đất. Đồng hồ hai máy có thể lệch nhau.
@@ -456,7 +459,7 @@ export class World {
         return id;
       } catch (error) {
         const constraint = (error as { constraint?: string }).constraint;
-        if (constraint === "accounts_name_key") throw new CommandError("Tên này đã có người dùng. Bạn chọn tên khác nhé.");
+        if (constraint === "accounts_name_key") throw new CommandError(NAME_TAKEN);
         // Hai người vừa được xếp trùng chỗ dựng trại: tìm chỗ khác.
         if (constraint === "players_camp_x_camp_y_key") continue;
         throw error;
@@ -501,7 +504,7 @@ export class World {
     }
     this.packed.set(faction, Date.now() + PACKED_MS);
     this.requireSeat(faction);
-    throw new CommandError("Vùng nhà của phe này đã hết chỗ dựng trại. Bạn chọn phe khác nhé.");
+    throw new NoSeat("Vùng nhà của phe này đã hết chỗ dựng trại. Bạn chọn phe khác nhé.");
   }
 
   /** Các phe vừa tìm không ra chỗ, và nhớ điều đó tới lúc nào, để không tìm lại cho từng người đăng ký. */
@@ -509,8 +512,8 @@ export class World {
   private requireSeat(faction: Faction): void {
     const now = Date.now();
     const isPacked = (f: Faction) => (this.packed.get(f) ?? 0) > now;
-    if (FACTIONS.every(isPacked)) throw new CommandError("Thế giới này đã đủ người, chưa nhận thêm trại mới được.");
-    if (isPacked(faction)) throw new CommandError("Vùng nhà của phe này đã hết chỗ dựng trại. Bạn chọn phe khác nhé.");
+    if (FACTIONS.every(isPacked)) throw new NoSeat("Thế giới này đã đủ người, chưa nhận thêm trại mới được.");
+    if (isPacked(faction)) throw new NoSeat("Vùng nhà của phe này đã hết chỗ dựng trại. Bạn chọn phe khác nhé.");
   }
 
   private hasRoomForCamp(x: number, y: number): boolean {

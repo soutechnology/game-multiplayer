@@ -615,7 +615,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
       )}
       </SheetPhaseContext>
       <GiftNotice reports={reports} playerId={player.id} />
-      <SeasonNotice playerId={player.id} faction={player.faction} />
+      <SeasonNotice playerId={player.id} faction={player.faction} world={client.world} />
     </div>
     </LoreContext>
     </GatherContext>

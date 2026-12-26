@@ -11,6 +11,7 @@ import { migrate } from "../src/migrate.ts";
 import { Sites } from "../src/sites.ts";
 import { Terrain } from "../src/terrain.ts";
 import { codeAt, stepAt } from "../src/totp.ts";
+import { worldOfToken } from "../src/worlds.ts";
 
 const givenUrl = process.env.TEST_DATABASE_URL ?? "postgres://game:game@localhost:5432/game_test";
 /** Mỗi luồng kiểm thử có cơ sở dữ liệu riêng (game_1_test, game_2_test...), nên các tệp chạy cùng lúc không đụng nhau. */
@@ -40,8 +41,8 @@ export class Device {
   private readonly waiting = new Set<() => void>();
   readonly socket: WebSocket;
 
-  constructor() {
-    this.socket = new WebSocket(`ws://localhost:${port}/ws`);
+  constructor(world = 1) {
+    this.socket = new WebSocket(`ws://localhost:${port}/ws${world > 1 ? `?w=${world}` : ""}`);
     open.push(this);
     this.socket.on("close", (code) => { this.closeCode = code; this.waiting.forEach((f) => f()); });
     this.socket.on("message", (data) => {
@@ -61,7 +62,7 @@ export class Device {
   }
 
   static async join(token: string, device: "web" | "mobile" = "web"): Promise<Device> {
-    const joined = new Device();
+    const joined = new Device(worldOfToken(token));
     await new Promise((resolve) => joined.socket.once("open", resolve));
     joined.send({ t: "hello", token, device });
     await joined.until(() => joined.all("welcome").length > 0);
