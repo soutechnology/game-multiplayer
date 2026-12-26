@@ -155,8 +155,8 @@ def quang_lua(n=None, vanh=None):
     q = moc_()
     for ag, dz in ((-78, 0), (100, -.01)): c = m.diem(math.radians(ag), ho - .06, .125); hu(q, (c[0], c[1], ho - .13 + dz), .82); ong_(q, [m.diem(math.radians(ag), ho + .03, .062), (c + m.diem(math.radians(ag), ho + .03, .062)) / 2 + [0, 0, .06], [c[0], c[1], ho - .004 + dz]], .006, day, 8)
     gan_xuong(n, q, 'pelvis')
-    h1 = moc_(); hu(h1, (0, 0, -.62), 1.15); lua(h1, (0, 0, -.46), .30, .060); 
-    for i in range(3): a = i * 2.09; ong_(h1, [[math.cos(a) * .085, math.sin(a) * .085, -.55], [math.cos(a) * .06, math.sin(a) * .06, -.42], [0, 0, -.22], [0, 0, .06]], .0062, day, 8)
+    h1 = moc_(); hu(h1, (0, 0, -.62), 1.15); lua(h1, (0, 0, -.46), .19 if GON[0] else .30, .050 if GON[0] else .060); 
+    for i in range(3): a = i * 2.09; ong_(h1, [[math.cos(a) * .085, math.sin(a) * .085, -.55], [math.cos(a) * .06, math.sin(a) * .06, -.42], [0, 0, -.22], [0, 0, -.16 if GON[0] else .06]], .0062, day, 8)
     a = np.linspace(0, 6.283, 40); ong_(h1, np.c_[np.cos(a) * .092, np.sin(a) * .092, 0 * a - .548], .0062, day, 8)
     h2 = moc_(); hu(h2, (0, 0, -.02), .95); lua(h2, (0, 0, .13), .13, .032, 4)
     dang(n, {'pelvis': (4, 0, 10), 'spine_01': (8, -3, -4), 'spine_02': (10, -3, -6), 'neck_01': (-10, 3, -2), 'head': (-10, 6, -8)}, dict(l=((.17, -.14), (.7, -1, 0)), r=((-.18, .08), (-.7, -1, 0))), dict(l=((.27, -.34, 1.00), (.9, .3, -.7)), r=((-.42, -.16, 1.36), (-.7, .6, -.7))), (.45, .95), dict(l=(.1, -.95, .1), r=(-.35, -.6, .5)), dict(l=(0, -.1, 1)), (0, 0, -.055))

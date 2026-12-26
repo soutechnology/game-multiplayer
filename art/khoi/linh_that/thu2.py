@@ -41,7 +41,8 @@ def long_may_khoi(n,mau='#2a1a14',day=1.):
         for a in x:
             z=e[2]+.0215+.007*np.clip(a/.02,-1,1)-.010*np.clip((a-.014)/.016,0,1)+_may(n,b); h=bv.ray_cast(Vector((e[0]+k*a,-1,z)),Vector((0,1,0))); L.append(v(h[0])-[0,.0012,0])
         ds.append((v([L]),.0070*day,.5))
-    n.gan_cung(soi_luoi('soimay',con(np.concatenate([d[0] for d in ds]),260,.0040,.45,(.5,1.05),.0008),.00030,vl_soi('#1e120c','#3a261a')),'head'); khoi_toc(n,ds,mau,min_=.0011,goc_=.35)
+    bac=int(mau[1:3],16)>150  # lông mày bạc: sợi cùng màu, dài và rậm hơn
+    n.gan_cung(soi_luoi('soimay',con(np.concatenate([d[0] for d in ds]),700 if bac else 260,.0075 if bac else .0040,.45,(.5,1.05),.0030 if bac else .0008),.00042 if bac else .00030,vl_soi('#8f887c','#e8e2d6') if bac else vl_soi('#1e120c','#3a261a')),'head'); khoi_toc(n,ds,mau,min_=.0011,goc_=.35)
 def _may(n,b): return n.nhich.get(b,0)
 if __name__=='__main__':
     n=Nguoi('v',dau=1.1,**VACH); n.nhich=dict(l=-.006,r=.006); lam(n); n.dang({'neck_01':(4,0,0)})

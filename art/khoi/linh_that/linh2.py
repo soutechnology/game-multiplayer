@@ -33,7 +33,7 @@ def loi_bun(n=None, vanh=None):
     go_ = vl_go('#a8743c')
     for b in 'lr':
         e = moc_(); F_, T_ = H['foot_' + b], H['ball_' + b]; c = v([(F_.x + T_.x) / 2, (F_.y + T_.y) / 2 - .02, .0]); u = v(T_ - F_); an = math.atan2(u[0], -u[1]); a = np.linspace(0, 2 * np.pi, 56, endpoint=False); ex = 3.2; X = np.sign(np.sin(a)) * abs(np.sin(a)) ** (2 / ex) * .105; Y = -np.sign(np.cos(a)) * abs(np.cos(a)) ** (2 / ex) * .215; P = np.concatenate([np.c_[X * k, Y * k, np.full(56, z)] for k, z in ((.0, -.034), (.9, -.034), (1, -.028), (1, -.010), (.95, -.004), (0., -.004))]); ca, sa = math.cos(an), math.sin(an); P = np.c_[P[:, 0] * ca - P[:, 1] * sa + c[0], P[:, 0] * sa + P[:, 1] * ca + c[1], P[:, 2] + .0]; I = np.arange(56 * 6).reshape(6, 56); J = np.roll(I, -1, 1); luoi_(e, P, np.stack([I[:-1], J[:-1], J[1:], I[1:]], -1).reshape(-1, 4), go_)
-        for t, h in ((-.055, .072), (.06, .105)): x = np.linspace(-1, 1, 15); L = np.c_[x * .082, 0 * x + t, np.maximum(.0, h * (1 - abs(x) ** 2.6))]; ong_(e, np.c_[L[:, 0] * ca - L[:, 1] * sa + c[0], L[:, 0] * sa + L[:, 1] * ca + c[1], L[:, 2]], .010, day, 10)
+        for t, h in ((-.055, .056), (.06, .088)): x = np.linspace(-1, 1, 15); L = np.c_[x * .060, 0 * x + t, np.maximum(.0, h * (1 - abs(x) ** 2.6))]; ong_(e, np.c_[L[:, 0] * ca - L[:, 1] * sa + c[0], L[:, 0] * sa + L[:, 1] * ca + c[1], L[:, 2]], .010, day, 10)
         gan_xuong(n, e, 'foot_' + b)
     q = moc_(); c = m.diem(math.radians(-105), ho - .03, .115); gio_(q, [0, 0, .06, .13, .17, .21], [.01, .068, .088, .080, .055, .060], dan, day, (c[0], c[1], ho - .17), 20, .024); ong_(q, [m.diem(math.radians(-90), ho + .04, .055), c + [0, 0, .03]], .008, day)
     for i in range(3): la_(q, (c[0] + .02 * (i - 1), c[1], ho + .0), (.25 * (i - 1), -.1, 1), (0, -1, .1), .12, .05, vl_da('#7f98a0', .3), .1)
@@ -84,7 +84,7 @@ def keo_luy(n=None, vanh=None):
     for b in 'lr': xa_cap(m, vd, b, .30, .98, 6, .012, 'tay'); A = Ong(m, 'tay_' + b, H['upperarm_' + b], H['lowerarm_' + b]); A.ao('bangtay', vp, .50, .64, .009); ung(m, vt, day, .10, .018) if b == 'l' else None
     cy = H['neck_01'].y; x0 = abs(H['upperarm_l'].x); long_khoi(m, lambda P, N: 1. * ((P[:, 2] > ng + .010 - .10 * mem((P[:, 1] - cy + .02) / .05)) & (P[:, 2] < H['neck_01'].z + .01) & (abs(P[:, 0]) < x0 + .02)), 900, lambda P: .075, .0150, lambda P, N: N * [1.15, 1.05, .1] + [0, 0, -.62], '#2a1c18', day=.030, lot=.022, min_=.0034, xoan=.05, det=.42, ngon='#6a4a3a')
     # đai kéo chữ V
-    for s in (-1, 1): V_, T, N_, B = day_cheo(m, vt, ng - .03, ho + .20, 60, .040, .026, s)
+    for s in (-1, 1): V_, T, N_, B = day_cheo(m, vt, ng - .03, ho + .12, 60, .018, .026, s)
     # xe trượt chở lũy gỗ
     X = moc_('xe')
     for s in (-1, 1): ong_(X, [[s * .48, -.95, .40], [s * .48, -.86, .20], [s * .48, -.70, .075], [s * .48, -.45, .05], [s * .48, .30, .05], [s * .48, .95, .05]], [.035, .045, .052, .055, .055, .050], g1, 16, 1)
