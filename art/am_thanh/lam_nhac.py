@@ -1,5 +1,5 @@
 """Nhạc nền, tiếng môi trường và âm hành động của Kỷ Nguyên Bá Chủ, tổng hợp hoàn toàn bằng công thức nên không vướng bản quyền ai.
-python lam_nhac.py <thư mục assets/am_thanh> [tên…]
+python lam_nhac.py <thư mục assets/am_thanh> tên…
 Nhạc lấy tiếng đàn đá, sáo xương, trống da, bầu dây trầm và tù và. Tiếng hô và tiếng gầm dựng từ dây thanh và khoang miệng giả lập. Mỗi bản khép vòng tròn: âm cuối tràn về đầu, nên lặp không nghe thấy mối nối.
 Tệp mp3 luôn chèn một khoảng lặng ở đầu, nên bản lặp được ghi thêm GIU giây ở hai đầu, trò chơi chỉ lặp phần giữa."""
 import sys, os, subprocess
@@ -176,6 +176,7 @@ LAP = {'nhac_trai': nhac_trai, 'nhac_ban_do': nhac_ban_do, 'nhac_tran': nhac_tra
 def ghi(x, f, kbps): p = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'f32le', '-ar', str(SR), '-ac', '2', '-i', '-', '-c:a', 'libmp3lame', '-b:a', f'{kbps}k', f], stdin=subprocess.PIPE); p.communicate(x.T.astype('<f4').tobytes()); assert p.returncode == 0
 if __name__ == '__main__':
     ra, chon = sys.argv[1], sys.argv[2:]
+    if not chon: sys.exit('Ghi rõ tên cần làm, ví dụ mt_rung thang. Phần lớn tiếng và nhạc giờ do Kling và Suno làm, chạy hết sẽ đè mất.')
     for k, f in LAP.items():
         if chon and k not in chon: continue
         x = f(); n = int(GIU * SR); dinh = np.abs(x).max(); x = x * min(1, .89 / dinh); ghi(np.concatenate([x[:, -n:], x, x[:, :n]], 1), f'{ra}/{k}.mp3', 112 if k[:4] == 'nhac' else 80); noi = np.abs(x[:, 0] - x[:, -1]).max(); print(f'{k}: {x.shape[1] / SR:.4f}s, đỉnh {np.abs(x).max():.2f}, rms {np.sqrt((x ** 2).mean()):.3f}, chỗ nối lệch {noi:.4f}, lệch nền {x.mean():.5f}')
