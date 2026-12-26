@@ -13,7 +13,7 @@ const STYLE: Record<string, Style> = {
 };
 /** Mỗi loạt ném mấy cái, bay cao và lâu chừng nào. */
 const VOLLEY: Record<Missile, { count: number; high: number; life: number }> = {
-  ten: { count: 6, high: 46, life: 0.3 }, lao: { count: 3, high: 30, life: 0.28 }, da: { count: 3, high: 54, life: 0.36 }, binh: { count: 2, high: 66, life: 0.42 },
+  ten: { count: 6, high: 46, life: 0.22 }, lao: { count: 3, high: 30, life: 0.21 }, da: { count: 3, high: 54, life: 0.27 }, binh: { count: 2, high: 66, life: 0.3 },
 };
 /** Đánh trên nước thì nước bắn lên thay cho bụi đất. */
 const AFLOAT: ReadonlySet<string> = new Set(["thuyen_khoet", "be_lao", "be_huc"]);

@@ -1,10 +1,12 @@
 import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { GENERALS, GENERAL } from "@game/shared";
+import { GENERALS, GENERAL, type BattleView } from "@game/shared";
 import { SOUNDS } from "../src/fx/audio.ts";
 import { EFFECTS, FRAMES } from "../src/fx/effects.ts";
+import { popAt } from "../src/fx/numbers.ts";
 import { onArc } from "../src/fx/overlay.ts";
 import { FrameWatch, Quality, guessLevel, type Level } from "../src/fx/quality.ts";
+import { battleAt } from "../src/game/battleClock.ts";
 import { ORDER_EFFECT } from "../src/game/battleFx.ts";
 
 const assets = new URL("../../assets/", import.meta.url);
@@ -26,7 +28,8 @@ describe("Mức hiệu ứng theo sức máy", () => {
     expect(run(16, 400)).toBe(0);
     for (let i = 0; i < 300; i++) expect(watch.feed(i % 10 ? 16 : 200)).toBe(false);
     expect(run(5_000, 400)).toBe(0);
-    expect(run(60, 180)).toBe(1);
+    const weak = new FrameWatch();
+    expect(Array.from({ length: 180 }, () => weak.feed(60)).filter(Boolean)).toHaveLength(1);
   });
 
   it("tự động thì tụt từng mức, người chơi đã chọn thì giữ nguyên", () => {
@@ -81,5 +84,35 @@ describe("Hình và tiếng của hiệu ứng", () => {
     const end = onArc(from, to, 0.3, 1);
     expect(end.x).toBeCloseTo(to.x);
     expect(end.y).toBeCloseTo(to.y);
+  });
+});
+
+describe("Số máu và thanh máu trong trận", () => {
+  const battle = { start: [100, 80], history: [[90, 60], [80, 40]] } as BattleView;
+
+  it("thanh máu chảy liên tục giữa hai đòn, còn số quân nhảy theo từng đòn", () => {
+    const at = (ms: number) => battleAt(battle, 0, 1_500, ms);
+    const flow = Array.from({ length: 16 }, (_, i) => at(i * 100).flow[1]);
+    for (let i = 1; i < flow.length; i++) expect(flow[i]!).toBeLessThan(flow[i - 1]!);
+    expect(flow.at(-1)).toBeCloseTo(40);
+    expect(new Set(Array.from({ length: 16 }, (_, i) => at(i * 100).counts[1])).size).toBeLessThan(6);
+    expect(at(99_000).flow).toEqual([80, 40]);
+  });
+
+  it("cộng số máu của mọi đòn đúng bằng số quân mất", () => {
+    let [seen, sum] = [0, 0];
+    for (let ms = 0; ms <= 1_500; ms += 10) {
+      const { strike, lost } = battleAt(battle, 0, 1_500, ms);
+      if (strike > seen) sum += lost[1];
+      seen = strike;
+    }
+    expect(sum).toBe(40);
+  });
+
+  it("con số bật to ra rồi trôi lên và mờ đi", () => {
+    expect(popAt(0.12).scale).toBeGreaterThan(1.4);
+    expect(popAt(0.6).scale).toBeCloseTo(1);
+    expect(popAt(0.9).rise).toBeGreaterThan(popAt(0.3).rise);
+    expect(popAt(1).alpha).toBe(0);
   });
 });

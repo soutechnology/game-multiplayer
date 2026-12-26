@@ -3,6 +3,7 @@ import { Viewport } from "pixi-viewport";
 import { ALLY_COLORS, BEAST, CHUNK, FLAG, FOG_CELL, GENERAL, RING, RINGS, SIEGE, countTroops, facePoint, marchAt, ringAt, wallLeft, parseTroop, type BattleView, type BossView, type Disaster, type General, type Building, type FlagView, type OtherEntity, type OwnUnit, type Site, type Troops } from "@game/shared";
 import { audio, roarOf, type Sound } from "../fx/audio.ts";
 import { reducedMotion } from "../fx/motion.ts";
+import { Numbers } from "../fx/numbers.ts";
 import { Particles } from "../fx/particles.ts";
 import { FrameWatch, quality } from "../fx/quality.ts";
 import { keepImage, keepSheet } from "../fx/sheets.ts";
@@ -139,6 +140,9 @@ export class MapView {
   private campAim: [number, number, number] = [0, 0, 40];
   private lastQuiet = 0;
   private motes: Particles | null = null;
+  private readonly numbers = new Numbers();
+  /** Số đội đang đánh ở khung hình trước, để biết lúc nào nên gộp số máu. */
+  private fighters = 0;
   private lastMote = 0;
   private sky: Sky | null = null;
   /** Hiệu ứng tính theo màn hình: sét. */
@@ -226,7 +230,7 @@ export class MapView {
     this.effects = new EffectPlayer();
     this.motes = new Particles(specks);
     this.viewport.addChild(this.motes.layer, this.motes.glow);
-    this.viewport.addChild(this.effects.layer);
+    this.viewport.addChild(this.effects.layer, this.numbers.layer);
     this.setActive(this.active);
     this.app.stage.addChild(this.viewport);
     this.viewport.setZoom(host.clientWidth < 700 ? 0.75 : 1);
@@ -280,6 +284,7 @@ export class MapView {
     if (!active) {
       this.effects?.clear();
       this.clearMovers();
+      this.numbers.clear();
     }
     this.camp?.setAwake(!active);
   }
@@ -407,7 +412,7 @@ export class MapView {
     if (!this.active || !motes || !effects) return;
     const seconds = performance.now() / 1000;
     const [x, y] = [actor.x, actor.y - 26 * boost];
-    effects.play("lenh", x, y - 60 * boost, { size: 300 * boost });
+    effects.play("lenh", x, y - 60 * boost, { size: 250 * boost });
     effects.play(ORDER_EFFECT[order] ?? "nang_cap", x, y, { size: 220 * boost, delay: 160 });
     motes.emit("loe", x, y - 40 * boost, 130 * boost, seconds, actor.color);
     for (let i = motes.many(22); i > 0; i--) motes.emit("tan", x, y - 50 * boost, 120 * boost, seconds, i % 2 ? actor.color : 0xffe9a8);
@@ -522,6 +527,7 @@ export class MapView {
     this.updateActors(seconds, scale);
     this.drawWalls(scale);
     this.effects?.update();
+    this.numbers.update(seconds);
     this.updateMotes(seconds, dt, scale);
   }
 
@@ -875,6 +881,10 @@ export class MapView {
     return null;
   }
 
+  private popLoss(id: string, actor: Actor, lost: number, start: number, seconds: number): void {
+    if (lost > 0 && this.active) this.numbers.hit(id, actor.x, actor.y + (actor.top + 30) * actor.scale.y, lost, lost >= start * 0.05, actor.scale.y, this.fighters, seconds);
+  }
+
   private updateActors(seconds: number, scale: number): void {
     const { units, player } = this.client.getSnapshot();
     const now = this.client.now();
@@ -887,6 +897,7 @@ export class MapView {
     /** Quân đang đánh với mình đã được vẽ trong trận, nên không vẽ thêm lần nữa. */
     const own = new Set(units.map((u) => u.id));
     const battles = new Set<string>();
+    let fighters = 0;
     for (const unit of units) {
       present.add(unit.id);
       const { army } = unit;
@@ -897,9 +908,10 @@ export class MapView {
       const task = army?.task;
       const enemy = task?.kind === "fight" ? { code: task.bandit ? "cuop" : task.beast, faction: null, name: task.bandit ? "Cướp đói" : BEAST[task.beast].name } : task?.kind === "duel" ? { code: task.foe.look, faction: task.foe.faction, name: task.foe.tag ? `[${task.foe.tag}]` : task.foe.name } : null;
       if (army && enemy && (task?.kind === "fight" || task?.kind === "duel") && task.battle && task.since !== null && task.until !== null) {
-        const { counts, lost, sinceStrike, strike } = battleAt(task.battle, task.since, task.until, now);
+        const { counts, flow, lost, sinceStrike, strike } = battleAt(task.battle, task.since, task.until, now);
         const [ours, theirs] = task.battle.start;
-        actor.fight(at.x, at.y, -FIGHT_GAP * boost, seconds, { count: counts[0], start: ours, lost: lost[0], sinceStrike, strike });
+        fighters++;
+        this.popLoss(unit.id, actor, actor.fight(at.x, at.y, -FIGHT_GAP * boost, seconds, { flow: flow[0], start: ours, lost: lost[0], sinceStrike, strike }), ours, seconds);
         actor.caption = `${counts[0]} lính`;
         const shouts = shoutsAt(task.battle, task.since, task.until, now);
         if (actor.shout(shouts[0], seconds)) this.callOrder(actor, shouts[0]!, boost);
@@ -907,7 +919,8 @@ export class MapView {
         present.add(id);
         const foe = this.actor(id, { code: enemy.code, faction: enemy.faction, squad: true, label: "", own: false, leader: task.kind === "duel" ? task.foe.leader : undefined });
         foe.scale.set(boost);
-        foe.fight(at.x, at.y, FIGHT_GAP * boost, seconds, { count: counts[1], start: theirs, lost: lost[1], sinceStrike, strike });
+        fighters++;
+        this.popLoss(id, foe, foe.fight(at.x, at.y, FIGHT_GAP * boost, seconds, { flow: flow[1], start: theirs, lost: lost[1], sinceStrike, strike }), theirs, seconds);
         foe.caption = `${enemy.name} ${counts[1]}`;
         if (foe.shout(shouts[1], seconds)) this.callOrder(foe, shouts[1]!, boost);
         const battle = `${unit.id}:${task.since}`;
@@ -943,10 +956,11 @@ export class MapView {
       if (other.duel) {
         // Trận của hai người khác: người đứng xem cũng thấy thanh máu và quân thưa dần của cả hai bên.
         const { foeId, battle, since, until } = other.duel;
-        const { counts, lost, sinceStrike, strike } = battleAt(battle, since, until, now);
+        const { counts, flow, lost, sinceStrike, strike } = battleAt(battle, since, until, now);
         const [near, far] = [other.id, foeId].sort();
         const spot = this.client.others.get(near!) ?? this.client.others.get(far!) ?? other;
-        actor.fight(spot.x, spot.y, (other.id === near ? -1 : 1) * FIGHT_GAP * boost, seconds, { count: counts[0], start: battle.start[0], lost: lost[0], sinceStrike, strike });
+        fighters++;
+        this.popLoss(other.id, actor, actor.fight(spot.x, spot.y, (other.id === near ? -1 : 1) * FIGHT_GAP * boost, seconds, { flow: flow[0], start: battle.start[0], lost: lost[0], sinceStrike, strike }), battle.start[0], seconds);
         actor.caption = `${other.tag ? `[${other.tag}]` : other.name} ${counts[0]}`;
         const order = shoutsAt(battle, since, until, now)[0];
         if (actor.shout(order, seconds)) this.callOrder(actor, order!, boost);
@@ -963,6 +977,8 @@ export class MapView {
       actor.caption = other.kind === "convoy" ? `Hàng của ${other.name}` : other.cart ? `${other.cart.aid === "luong" ? "Lương" : "Thuốc"} của ${other.name}` : titled(other.tag, other.name);
     }
     this.cues.keep(battles);
+    this.numbers.keep(present);
+    this.fighters = fighters;
     for (const map of [this.actors, this.bands] as Map<string, Container>[]) {
       for (const [id, item] of map) {
         if (present.has(id)) continue;
@@ -1129,7 +1145,7 @@ function bossSpots({ spots, move }: BossView, now: number): (readonly [number, n
 
 /** Đạo quân quay về phía trùm và đánh. Quân không chết trong trận này, nên đội hình luôn đủ. */
 function strikeBoss(actor: Actor, at: { x: number; y: number }, [bx]: readonly [number, number], seconds: number): void {
-  actor.fight(at.x, at.y, at.x > bx ? 0.01 : -0.01, seconds, { count: 1, start: 1, lost: 0, sinceStrike: Infinity, strike: 0 });
+  actor.fight(at.x, at.y, at.x > bx ? 0.01 : -0.01, seconds, { flow: 1, start: 1, lost: 0, sinceStrike: Infinity, strike: 0 });
 }
 
 /** Bãi ghi cấp, mỏ lớn ghi thêm số đội đang lấy. */

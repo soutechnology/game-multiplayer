@@ -52,6 +52,8 @@ export class BossSprite {
   private beaten = -1;
   private measured = false;
   private drawn = "";
+  /** Phần máu đang vẽ, trượt dần về phần máu thật. */
+  private shown = -1;
 
   constructor(boss: BossView["boss"], spot: number) {
     this.code = modelOf(boss, spot);
@@ -71,7 +73,8 @@ export class BossSprite {
     this.root.position.set(x * TILE_W, y * TILE_H);
     this.root.zIndex = this.root.y;
     this.root.scale.set(boost);
-    this.draw(look);
+    this.shown = this.shown < 0 || Math.abs(this.shown - look.left) < 0.002 ? look.left : this.shown + (look.left - this.shown) * 0.08;
+    this.draw({ ...look, left: this.shown });
     const action = look.fighting && !look.down ? "danh" : "dung";
     if (!this.startedAt) this.startedAt = seconds;
     const beat = Math.floor((seconds - this.startedAt) * FPS);

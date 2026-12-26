@@ -126,7 +126,11 @@ export class Actor extends Container {
   private readonly ring = new Graphics();
   private readonly bar = new Graphics();
   private readonly text: Text;
-  private readonly loss: Text;
+  /** Thanh máu đang vẽ và phần vừa mất còn sáng trắng, chạy theo sau. */
+  private trail = 1;
+  private barKey = "";
+  private lastStrike = -1;
+  private lastDraw = 0;
   private direction = FACE_LEFT - 1;
   private action: Action = "dung";
   private model: Model | null = null;
@@ -163,15 +167,12 @@ export class Actor extends Container {
     this.text = label(look.label, 13, 0x26303d);
     this.text.anchor.set(0.5, 0);
     this.text.position.set(0, look.squad ? 24 : 12);
-    this.loss = label("", 17, 0x7c1f16);
-    this.loss.anchor.set(0.5, 1);
-    this.loss.visible = false;
     this.cry = label("", 20, 0x8a3a12);
     this.cry.style.fill = 0xffe08a;
     this.cry.anchor.set(0.5, 1);
     this.cry.visible = false;
     this.chief.visible = false;
-    this.addChild(this.chief, this.text, this.loss, this.cry);
+    this.addChild(this.chief, this.text, this.cry);
     if (look.leader) {
       void keepImage(`/tuong/${look.leader}.webp`).then((texture) => {
         if (this.destroyed) return;
@@ -201,22 +202,26 @@ export class Actor extends Container {
     const moving = vx !== 0 || vy !== 0;
     if (moving) this.direction = (Math.round((Math.atan2(vy * TILE_H, vx * TILE_W) / Math.PI) * 4) + 8) % 8;
     this.action = moving ? "di" : "dung";
-    this.bar.visible = this.loss.visible = this.cry.visible = false;
+    this.bar.visible = this.cry.visible = false;
+    this.trail = 1;
     this.draw(seconds);
   }
 
-  /** Đang đánh: quay mặt vào nhau, thanh máu tụt, số lính mất bay lên, người trúng đòn khựng lại. */
-  fight(x: number, y: number, offset: number, seconds: number, now: { count: number; start: number; lost: number; sinceStrike: number; strike: number }): void {
+  /** Đang đánh: quay mặt vào nhau, thanh máu tụt, người trúng đòn khựng lại. Trả về số quân vừa mất đúng lúc trúng đòn, không thì 0. */
+  fight(x: number, y: number, offset: number, seconds: number, now: { /** Quân còn lại, chảy liên tục. */ flow: number; start: number; lost: number; sinceStrike: number; strike: number }): number {
     this.position.set(x * TILE_W + offset, y * TILE_H);
     // Nổi lên trước cây cối quanh đó để không che mất trận.
     this.zIndex = this.y + TILE_H * 4;
     this.direction = offset < 0 ? FACE_RIGHT : FACE_LEFT;
     this.action = "danh";
-    const left = fightLeft(now.count, now.start);
+    const left = fightLeft(now.flow, now.start);
     this.setStrength(left);
     this.draw(seconds, now.lost > 0 ? now.sinceStrike : Infinity);
-    this.drawBar(left);
-    this.drawLoss(now);
+    this.drawBar(left, seconds);
+    // Vừa thấy trận thì chỉ ghi nhận, không bật lại số của đòn cũ.
+    const fresh = this.lastStrike >= 0 && now.strike > this.lastStrike;
+    this.lastStrike = now.strike;
+    return fresh ? now.lost : 0;
   }
 
   /** Tên lệnh tướng hiện trên đầu quân trong nhịp ra lệnh. Trả về true đúng lúc vừa cất tiếng. */
@@ -293,29 +298,28 @@ export class Actor extends Container {
   get squad(): boolean { return this.look.squad; }
 
   /** Chữ đi theo quân, bản đồ vẽ lên trên cây và ánh lửa. */
-  get captions(): Container[] { return [this.text, this.loss, this.cry]; }
+  get captions(): Container[] { return [this.text, this.cry]; }
 
   /** Đang bước đi, để bản đồ thả bụi dưới chân. */
   get marching(): boolean { return this.action === "di"; }
 
-  private get top(): number { return !this.look.squad ? -52 : WIDE.has(this.look.code) ? -88 : -76; }
+  get top(): number { return !this.look.squad ? -52 : WIDE.has(this.look.code) ? -88 : -76; }
 
-  private drawBar(share: number): void {
+  private drawBar(share: number, seconds: number): void {
+    const dt = Math.min(0.1, Math.max(0, seconds - this.lastDraw));
+    this.lastDraw = seconds;
+    this.trail = Math.max(share, this.trail - (0.05 + (this.trail - share) * 2.2) * dt);
+    this.bar.visible = true;
     const width = 76;
+    const wide = (part: number) => Math.round(width * part * 2) / 2;
+    // Chỉ vẽ lại khi thanh dài ngắn khác đi nửa điểm.
+    const key = `${wide(share)}:${wide(this.trail)}`;
+    if (key === this.barKey) return;
+    this.barKey = key;
     const color = share > 0.5 ? 0x4fa35a : share > 0.2 ? 0xe0a01f : 0xc9402c;
     this.bar.clear().roundRect(-width / 2 - 2, this.top - 2, width + 4, 11, 5).fill({ color: 0x26303d, alpha: 0.9 });
-    if (share > 0) this.bar.roundRect(-width / 2, this.top, Math.max(4, width * share), 7, 3).fill(color);
-    this.bar.visible = true;
-  }
-
-  private drawLoss({ lost, sinceStrike }: { lost: number; sinceStrike: number }): void {
-    this.loss.visible = lost > 0 && sinceStrike < 1.3;
-    if (this.loss.visible) {
-      this.loss.text = `-${lost}`;
-      this.loss.position.set(0, this.top - 6 - sinceStrike * 16);
-      this.loss.scale.set(1 + Math.max(0, 1 - sinceStrike / 0.25) * 0.9);
-      this.loss.alpha = Math.min(1, (1.3 - sinceStrike) * 2);
-    }
+    if (this.trail > share) this.bar.roundRect(-width / 2, this.top, Math.max(4, wide(this.trail)), 7, 3).fill(0xffe9d0);
+    if (share > 0) this.bar.roundRect(-width / 2, this.top, Math.max(4, wide(share)), 7, 3).fill(color).roundRect(-width / 2 + 2, this.top + 1, Math.max(1, wide(share) - 4), 2, 1).fill({ color: 0xffffff, alpha: 0.35 });
   }
 }
 
