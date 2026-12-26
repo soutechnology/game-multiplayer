@@ -113,7 +113,7 @@ export interface AllyListing extends AllyBrief { members: number; open: boolean;
 
 // ------------------------------------------------------------------ Chat
 
-export const CHAT = { maxLength: 200, history: 50, perMinute: 12, gapMs: 1_000, worldMarks: 2, keepDays: 7, maxGroups: 10, groupSize: 50 } as const;
+export const CHAT = { maxLength: 200, reportsPerDay: 30, history: 50, perMinute: 12, gapMs: 1_000, worldMarks: 2, keepDays: 7, maxGroups: 10, groupSize: 50 } as const;
 
 /** "the_gioi", "lien_minh" hoặc mã của một nhóm. */
 export type Channel = string;

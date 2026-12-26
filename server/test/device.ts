@@ -5,7 +5,7 @@ import { afterAll, beforeAll, beforeEach, expect } from "vitest";
 import WebSocket from "ws";
 import { FOG_CELL, isPassable, isWarLand, type CampState, type Command, type OwnUnit, type ServerMessage, type Site } from "@game/shared";
 import { issueAdmin } from "../src/adminAuth.ts";
-import { createApp } from "../src/app.ts";
+import { createApp, type AppOptions } from "../src/app.ts";
 import { connect } from "../src/db.ts";
 import { migrate } from "../src/migrate.ts";
 import { Sites } from "../src/sites.ts";
@@ -20,8 +20,8 @@ export let app: FastifyInstance;
 let port = 0;
 export const open: Device[] = [];
 
-export async function boot(pace = 1): Promise<void> {
-  app = await createApp({ databaseUrl, pace });
+export async function boot(pace = 1, more: Partial<AppOptions> = {}): Promise<void> {
+  app = await createApp({ databaseUrl, pace, signupGuard: false, ...more });
   await app.listen({ port: 0 });
   port = (app.server.address() as { port: number }).port;
 }

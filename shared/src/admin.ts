@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { RESOURCES, type Bag, type Origin } from "./balance.ts";
 import { TuningBody, type Tuning } from "./tuning.ts";
+import type { FeedbackKind } from "./account.ts";
 import type { Faction } from "./constants.ts";
 import { SETTINGS, type Setting, type SettingKey } from "./war.ts";
 
@@ -33,9 +34,15 @@ export interface GiftLine {
 export interface PlayerRow {
   id: string; name: string; tag: string | null; faction: Faction; marks: number; power: number;
   online: boolean; seenAt: number;
+  locked: boolean; muted: boolean;
 }
 export interface PlayerDetail extends PlayerRow {
   origin: Origin; resources: Bag; minutes: number; soldiers: number; people: number; gifts: GiftLine[];
+  /** Hình phạt đang có hiệu lực. */
+  penalties: Penalty[];
+  recoverable: boolean;
+  /** Mọi việc quản trị viên đã làm với người này, mới nhất đứng đầu. */
+  acts: ActLine[];
 }
 export interface PlayerList { total: number; online: number; players: PlayerRow[] }
 
@@ -71,3 +78,49 @@ export interface ServerSettings {
   /** Mới nhất đứng đầu. */
   changes: SettingLine[];
 }
+
+// ---------------------------------------------------------------- Xử lý người chơi
+
+export const PENALTIES = ["khoa", "cam_chat"] as const;
+export type PenaltyKind = (typeof PENALTIES)[number];
+/** until: null là không có hạn. */
+export interface Penalty { kind: PenaltyKind; until: number | null; reason: string }
+
+/** Lý do phạt được hiện cho người chơi. Lý do gỡ và lý do cấp mã chỉ quản trị viên thấy. */
+const why = z.string().trim().min(3, "Hãy ghi lý do, ít nhất 3 ký tự.").max(GIFT.noteLength, "Lý do dài tối đa 200 ký tự.");
+const days = z.number().int().min(1).max(365).nullable();
+export const PlayerAct = z.discriminatedUnion("act", [
+  z.object({ act: z.enum(PENALTIES), days, reason: why }),
+  z.object({ act: z.enum(["mo_khoa", "cho_chat"]), reason: why }),
+  /** Cấp mã khôi phục mới cho người mất cả mật khẩu lẫn mã. */
+  z.object({ act: z.literal("cap_ma"), reason: why }),
+]);
+export type PlayerAct = z.infer<typeof PlayerAct>;
+export type ActKind = PlayerAct["act"];
+export interface ActLine { id: string; at: number; admin: string; act: ActKind; until: number | null; reason: string }
+
+export const ReportAnswer = z.discriminatedUnion("verdict", [
+  z.object({ verdict: z.enum(["bo_qua", "xoa"]) }),
+  z.object({ verdict: z.literal("cam_chat"), days, reason: why }),
+]);
+export type ReportAnswer = z.infer<typeof ReportAnswer>;
+export type Verdict = ReportAnswer["verdict"];
+/** Mọi báo cáo về cùng một dòng chat gộp làm một. */
+export interface ReportLine {
+  line: string; text: string; at: number; playerId: string; player: string;
+  channel: "the_gioi" | "lien_minh" | "nhom" | null;
+  reporters: string[];
+  /** Số dòng khác của người này từng bị xử lý. */
+  before: number;
+  closed: { at: number; admin: string; verdict: Verdict } | null;
+}
+
+export const FeedbackAnswer = z.object({ reply: z.string().trim().max(500, "Lời trả lời dài tối đa 500 ký tự.") });
+export type FeedbackAnswer = z.infer<typeof FeedbackAnswer>;
+export interface FeedbackLine {
+  id: string; at: number; kind: FeedbackKind; text: string; device: string; playerId: string; player: string;
+  closed: { at: number; admin: string; reply: string } | null;
+}
+/** total: số mục có tất cả, rows chỉ là các mục đầu. */
+export interface Listing<T> { total: number; rows: T[] }
+export interface Inbox { reports: number; feedback: number }
