@@ -40,6 +40,9 @@
   .bottom > .target, .bottom > .target.war { position: fixed; z-index: 6; right: var(--le-phai); bottom: var(--le-duoi); width: 326px; max-width: none; max-height: calc(100dvh - var(--le-tren) - var(--le-duoi) - 40px); overflow-y: auto; overscroll-behavior: contain; gap: 6px; padding: 14px 20px 20px; font-size: 14px; animation: slide 0.18s ease-out; }
   .target button:not(.close) { min-height: 40px; } .target .close { height: 38px; } .target header img { width: 44px; height: 36px; }
 
+  .game:has(.bottom > .target) .top > :not(.top-row, .alarm) { display: none; }
+  .target .choices { grid-template-columns: repeat(auto-fit, minmax(76px, 1fr)); gap: 6px; } .target .choices button { padding: 8px 4px 11px; font-size: 13px; }
+
   .camp-actions { right: var(--le-phai); bottom: calc(var(--le-duoi) + 84px); } .camp-actions button { min-height: 38px; }
   .camp::after { background: linear-gradient(rgb(6 10 24 / 0.5), transparent 64px calc(100% - 90px), rgb(6 10 24 / 0.5)), radial-gradient(ellipse at 50% 48%, transparent 55%, rgb(6 10 26 / 0.45)); }
   .arrange-hint { top: calc(var(--le-tren) + 40px); bottom: auto; padding: 6px 22px 11px; font-size: 13.5px; }
@@ -53,6 +56,9 @@
   .sheet-body > :only-child, .sheet-body > p, .sheet-body > h3, .sheet-body > .shards, .sheet-body > .cost { grid-column: 1 / -1; }
   .sheet-body button:not(.close, .line, .link, .name, .place) { min-height: 40px; }
   .block + .block { border-top: 0; padding-top: 0; }
+
+  /* Đưa quân: tướng ở cột trái, số liệu và nút xuất quân ở cột phải để không phải cuộn mới thấy. */
+  .sheet-body > .lead { grid-row: span 12; } .sheet-body:has(> .lead) { gap: 6px 18px; } .sheet-body:has(> .lead) > :is(p, button) { grid-column: 2; } .sheet-body:has(> .lead) > .primary { position: sticky; bottom: -6px; }
 
   /* Có thẻ chuyển trang thì thẻ đứng dọc bên trái. */
   .sheet-body:has(> .tabs) { grid-template-columns: minmax(0, 1fr); align-content: start; min-height: calc(100dvh - 104px); padding-left: 182px; }
