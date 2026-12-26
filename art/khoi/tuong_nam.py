@@ -84,6 +84,12 @@ def theo_quan(m):
         if g.name.startswith('DEF-') and g.name not in co and g.name[-3:-2].isdigit():
             t = g.name[:-3] + '_' + g.name[-3:]
             if t in co and t not in b.vertex_groups: g.name = t
+def vai_em(o, lan=55):
+    """Vuốt đầu vai áo sau khi co duỗi tay, để vai không bị kéo nhọn lên."""
+    P = manh._diem(o); w = bam(.115, .165, np.abs(P[:, 0])) * bam(1.18, 1.27, P[:, 2]); w[manh._mep(o)] = 0; nh = o.vertex_groups.new(name='vai_em')
+    for i in np.flatnonzero(w > 0): nh.add([int(i)], float(w[i]), 'REPLACE')
+    e = o.modifiers.new('vai_em', 'SMOOTH'); e.factor = .5; e.iterations = lan; e.vertex_group = 'vai_em'; ten = [x.type for x in o.modifiers]
+    if 'SUBSURF' in ten: o.modifiers.move(len(ten) - 1, ten.index('SUBSURF'))
 def nam(da='#c98f68', mat_=('#1f3d16', '#5f9a35', '#c4e07a'), may=('#1c120c', '#2c1b10', '#150d08'), vach=None, R=.0142, mi=.0036, may_n=1300, may_dai=.011, gia=0., vocf=None, khuonf=None, moi='#b8604e', do=.75, ma=.05, da_=None, co=1.24, cam_=1., xeo=1., troc=False):
     """Mở mẫu nam, chưa tạo dáng: đổi da, tròng mắt."""
     m = Snow(SNOW); vat(m); theo_quan(m); g0 = manh.goc(m); vocf and voc(m, vocf, 'body', 'shirt', 'pants'); khuonf and voc(m, khuonf, 'head', 'eyebrows'); voc(m, voc_nguoi(1.10, 1.04, (1.09, 1.08), (1., 1.), (1., 1.), 1.16, .012), 'body', 'shirt', 'pants'); manh.mat_du(m, co, cam=cam_, xeo=xeo); troc and manh.tron_so(m); thu = manh.mat_nho(m); manh.khop(m, g0); manh.dau_nho(m); o = m.o('head'); w = np.zeros(len(o.data.vertices), 'f4')
@@ -93,6 +99,7 @@ def nam(da='#c98f68', mat_=('#1f3d16', '#5f9a35', '#c4e07a'), may=('#1c120c', '#
     for q in o.material_slots: q.material = bpy.data.materials['snow.skin']
     th.VL['la'] = vat_la(); da_mat(m, nen=da, vach=vach, ma_o=((.062, 1.572), (.034, .024), ma * .2)); ct.mat_sau(m, mat_, R * thu, (.0410, 1.6225)); ct.da_ky(m, ((0, 1.531), (.036, .014)), do, moi, gia); manh.da(m, **(da_ or {}))
     for x in ('shirt', 'pants'): nghi_(m.o(x))
+    vai_em(m.o('shirt'))
     m.hien(m.o('body')); an(m, 'shoes_base', 'shoes_bottom', 'shoes_parts'); m.xong = lambda: (ct.long_mi(m, '#120a06', mi, 70, .45, .00036), ct.long_may(m, may, may_n, may_dai, .00040)); return m
 def d_c(m, x, y, z): return Do(m).C(x, y, z)
 def chan_tay(m, quan='#6a4a30', ung=NAU2, cao=.36, bao=NAU, le=.0):
@@ -297,8 +304,8 @@ def le_hai_trieu():
     m.nhin(V(-.10, -6, 1.66)); m.xong(); an(m, 'hair_base', 'pants'); d = Do(m); BIEN, SAM, KEM = '#2b8fb8', '#1c3f5c', '#e6d9bd'
     son(m.o('shirt'), hx('#d9c9a4'), VL['vai']); chan_tay(m, '#5d5648', '#3d2f26', .33, '#54402f'); giau_chan(m); quan_ung(m, (.11, .28), 2.4, '#cdb98e')
     ao_giap(d, SAM, .93, 1.36, .205, .022, .42, (1.19, 1.12, 1.05)); d.that_lung(.935, .070, '#3a2a1e', .016)
-    for i, a in enumerate(np.linspace(-np.pi, np.pi, 8)[:-1] + .45): d.ta(a, 1.0, .27, .05, lambda u, v: np.where((np.abs(((v * 4 + .16 * np.sin(u * 12.566)) % 1) - .5) < .10)[:, None], hx(KEM), hx(BIEN)), VL['vai'], .014 + .004 * (i % 2), son_=.010)
-    t = np.linspace(0, 6.2832, 90); thung([d.H(d.c[0] + (d.ban(x) + .020) * math.cos(x), d.c[1] + (d.ban(x) + .020) * math.sin(x), d.z + .012) for x in t], .0065, 700, .034); d.khoa(.040)
+    for i, a in enumerate(np.linspace(-np.pi, np.pi, 8)[:-1] + .45): d.ta(a, 1.0, .27, .05, lambda u, v: np.where((np.abs(((v * 4 + .16 * np.sin(u * 12.566)) % 1) - .5) < .10)[:, None], hx(KEM), hx(BIEN)), VL['vai'], .014 + (.005 if i == 6 else .010 * (i % 2)), son_=.004)
+    t = np.linspace(-1.5708 + .24, 4.7124 - .24, 90); thung([d.H(d.c[0] + (d.ban(x) + .020) * math.cos(x), d.c[1] + (d.ban(x) + .020) * math.sin(x), d.z + .012) for x in t], .0065, 700, .034); d.khoa(.040)
     # vòng cổ vỏ sò
     Pq = d.nguoc(d.be_mat('GEO-snow-shirt', 'giap'), d.Mc)
     def nguc(x, z): w = Pq[(np.abs(Pq[:, 0] - x) < .02) & (np.abs(Pq[:, 2] - z) < .016)]; return A(x, w[:, 1].min() if len(w) else -.10, z)
