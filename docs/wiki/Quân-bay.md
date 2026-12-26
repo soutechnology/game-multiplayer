@@ -82,4 +82,4 @@ Mỗi đạo chỉ mang một quân chủng, nhưng các đạo đứng gần th
 | Đinh Lạc Nham | Vai Thả |
 | Tạ Nhiệt Vân | Vai Đỡ |
 
-Xem lệnh và tài cặp ruột ở trang [Tướng](T%C6%B0%E1%BB%9Bng). Quân bay và ba tướng này tạm mượn hình khác, hình riêng sẽ có sau.
+Xem lệnh và tài cặp ruột ở trang [Tướng](T%C6%B0%E1%BB%9Bng). Quân bay tạm mượn hình khác, hình riêng sẽ có sau.

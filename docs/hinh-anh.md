@@ -29,7 +29,7 @@ Màu, góc máy, cỡ hình và lệnh dựng nằm ở [Hướng dẫn đêm l�
 | --- | --- |
 | Nhà trong trại | ✅ 38 hình, theo từng cỡ nhà |
 | Bản đồ | ✅ Nền đất, biển, núi, cây, mỏ, bến, cá, trại và thành của năm phe |
-| Quân, thú, trùm, tướng | ✅ Kiểu vạm vỡ, có hoạt cảnh; tướng là chân dung đứng yên |
+| Quân, thú, trùm, tướng | ✅ Kiểu vạm vỡ, có hoạt cảnh; 16 tướng có chân dung cử động và hình cả người, ghi nguồn ở bảng Cài đặt |
 | Biểu tượng và khung giao diện | ✅ 63 biểu tượng, khung và nút dựng bằng Blender |
 | Hiệu ứng | ✅ Chém, trúng đòn, sóng chấn, tướng hô lệnh, khiên, tên, lao, đá và bầu lửa bay, lên cấp, mừng công, hồi phục, triều dâng, mưa, tuyết, sét, đá lở, lửa, khói, tàn lửa |
 | Tranh bìa | ✅ Đoàn chiến binh trước lều lớn |
