@@ -30,11 +30,10 @@ can_docker() {
   docker compose version >/dev/null 2>&1 || dung_lai "Docker thiếu phần Compose. Cài gói docker-compose-plugin rồi chạy lại."
 }
 
-# Tên chương trình đang giữ một cổng TCP, trống nếu cổng còn rảnh. Không có quyền xem tên thì in "chương trình khác".
+# In tên chương trình đang giữ một cổng TCP trên máy này. Cổng còn rảnh thì không in gì.
 ai_giu_cong() {
-  local dong
-  dong=$(ss -Hltnp "sport = :$1" 2>/dev/null | head -1)
-  [ -z "$dong" ] || { sed -n 's/.*users:(("\([^"]*\)".*/\1/p' <<<"$dong" | grep . || echo "chương trình khác"; }
+  (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null || return 0
+  ss -Hltnp "sport = :$1" 2>/dev/null | sed -n 's/.*users:(("\([^"]*\)".*/\1/p' | head -1 | grep . || echo "một chương trình khác"
 }
 
 bat() {
@@ -53,7 +52,7 @@ sao_luu() { chay_rieng van-hanh sao-luu "${1:-}"; }
 
 cai_dat() {
   local ten_mien sau cong giu
-  [ ! -f "$CAU_HINH" ] || dung_lai "Máy này cài rồi. Muốn đổi tên miền thì sửa $CAU_HINH rồi chạy: bash may-chu.sh bat"
+  [ ! -f "$CAU_HINH" ] || dung_lai "Máy này cài rồi. Lần trước cài dở, hoặc muốn đổi tên miền trong $CAU_HINH, thì chạy: bash may-chu.sh bat. Tài khoản quản trị lấy bằng: bash may-chu.sh quan-tri"
   echo "Tên miền của game, ví dụ choi.tenmien.vn. Tên miền phải trỏ sẵn về máy chủ này."
   read -rp "Tên miền: " ten_mien
   [[ "$ten_mien" =~ ^([a-z0-9-]+\.)+[a-z]{2,}$ ]] || dung_lai "Tên miền chưa đúng. Chỉ gõ tên, chữ thường, không có https:// và dấu gạch chéo."

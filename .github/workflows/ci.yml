@@ -132,7 +132,7 @@ jobs:
     env:
       # Tên miền giả nên Caddy tự ký chứng chỉ.
       CADDY_TUY_CHON: local_certs
-      # Máy của GitHub có lúc đã có chương trình giữ cổng 443, nên bài này dùng cổng riêng.
+      # Có một lượt trên GitHub báo cổng 443 đang bận mà chưa rõ ai giữ, nên bài này dùng cổng riêng và in các cổng đang mở.
       CONG_HTTP: 18080
       CONG_HTTPS: 18443
     steps:
