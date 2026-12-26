@@ -56,6 +56,22 @@ describe("trận trùm", () => {
     expect(bosses(an).points.sa_lu).toBe(0);
     const { rows } = await sql.query("select key from boss_rewards where key is not null");
     expect(rows).toHaveLength(2);
+
+    // Sổ trận trùm kể lại được từ lúc mở tới lúc trả thưởng.
+    const id = results(an).length && (await sql.query("select id from bosses where body->>'faction' = 'sa_lu'")).rows[0].id;
+    const { rows: log } = await sql.query("select * from boss_log where boss_id = $1 order by at, seq", [id]);
+    const of = (event: string) => log.filter((e) => e.event === event);
+    const [me, helper] = [an, binh].map((d) => d.all("welcome")[0]!.player.id);
+    expect(log[0].event).toBe("open");
+    expect(of("join").map((e) => e.player)).toEqual([me]);
+    expect(of("supply").map((e) => e.player)).toEqual([helper, helper, helper]);
+    const ticks = of("tick").filter((e) => e.data.squads.length);
+    expect(ticks[0].data.squads[0]).toMatchObject({ player: me, unit: of("join")[0].unit, face: 0 });
+    expect(ticks.at(-1).data.fight.hp[0]).toBeLessThan(of("open")[0].data.fight.hp[0]);
+    expect(of("result")[0].data).toMatchObject({ won: true, people: { [helper!]: { trips: 3 } } });
+    expect(of("reward").map((e) => e.player).sort()).toEqual([me, helper].sort());
+    const [left] = of("leave");
+    expect(countTroops(left.data.after.troops) + countTroops(left.data.after.wounded)).toBe(countTroops(left.data.before.troops));
   });
 
   it("bật lại máy chủ giữa trận thì máu, phần đã góp và quân vẫn còn; hết giờ thì tính theo máu đã đánh", async () => {
@@ -105,6 +121,8 @@ describe("trận trùm", () => {
     expect(an.camp.resources.go).toBeGreaterThan(go);
     expect(await an.command({ t: "bossGrab", boss: boss(an).id })).toBe("Bạn đã cướp đủ phần của mình.");
     await an.until(() => results(an).length > 0, 20_000);
+    const { rows: log } = await sql.query("select event, data from boss_log where event in ('down', 'grab', 'result') order by at, seq");
+    expect(log.map((e) => e.event)).toEqual(["down", ...Array(BOSS_RULE.grabs).fill("grab"), "result"]);
     // Hạ quá nhanh nên chưa đánh đủ 5 phút.
     expect(results(an)[0]).toMatchObject({ won: true });
   });

@@ -219,7 +219,7 @@ beforeEach(async () => {
     await app.close();
     await checkBooks();
   }
-  await sql.query("truncate accounts, lands, sites, alliances, tunings, disasters, server_settings, setting_changes, mines, ruins, regions, wanderers, bosses, economy_days, wealth_days cascade");
+  await sql.query("truncate accounts, lands, sites, alliances, tunings, disasters, server_settings, setting_changes, mines, ruins, regions, wanderers, bosses, battle_log, battle_ends, boss_log, economy_days, wealth_days cascade");
   await boot();
 });
 afterAll(async () => {

@@ -23,6 +23,7 @@ Ký hiệu: ✅ đã có trong game · 🟡 có một phần · 📝 mới là k
 | Sổ của cải | Mọi lần tài nguyên, lính, tướng của từng người tăng giảm: lúc nào, vì việc gì, với ai, còn lại bao nhiêu. Kèm ai chung mạng, đưa và nhận của ai, tổng từng ngày, và nút tải hồ sơ cho AI đọc |
 | Thống kê của cải | Cả máy chủ mỗi ngày sinh ra và mất đi bao nhiêu, vì việc gì, ai giàu nhất, ai được nhiều nhất hôm nay |
 | Chỉ số trận | Chỉnh quân, quân vùng, thuyền, thú, lệnh của từng tướng, hệ số bậc và thời gian trận, đánh thử, quay lại bản cũ |
+| Sổ trận | Máy chủ ghi mọi trận để cân bằng quân và tra lỗi. `battle_log`: mỗi trận đánh người hoặc đánh thú một dòng, đủ hai bên lúc vào trận, giữ 100 ngày. `battle_ends`: đạo quân trước và sau khi trận kết thúc, kèm thưởng và mất mát, giữ 30 ngày. `boss_log`: từng việc trong trận trùm, giữ 100 ngày. Nghĩa từng cột ghi ngay trong cơ sở dữ liệu. Báo cáo của người chơi mang mã trận. Chưa có màn xem trong trang quản trị |
 | Chọn thế giới | Có từ hai thế giới thì hiện ô chọn ở cột bên trái, kèm số việc chờ của từng thế giới. Mọi trang là của thế giới đang chọn, kể cả chỉ số trận và cấu hình |
 | Cài đặt máy chủ | Mỗi mục một trang riêng: thời gian bảo vệ người mới và ngày mở từng vành của vùng giữa, ngày học quân vùng, giới hạn viện trợ, lịch và mức độ thiên tai, gọi thử một đợt, kèm nhật ký trước và sau |
 

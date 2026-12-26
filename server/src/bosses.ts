@@ -5,6 +5,7 @@ import {
   parseTroop, pathLength, pay, regionCenter, serverWeek, stillWaiting, tideOf, tripsToBag, addTroops, canPay,
   type Boss, type BossFight, type BossPart, type BossSquad, type BossView, type BossesView, type Command, type Faction, type March, type Point, type Task, type Troops,
 } from "@game/shared";
+import { writeBossEvents, type BossEvent } from "./battleLog.ts";
 import { CommandError } from "./errors.ts";
 import { logError, type Player, type StoredArmy, type Unit, type UnitChange, type Viewer, type World } from "./world.ts";
 
@@ -58,6 +59,10 @@ export class Bosses {
   /** Điểm cao nhất mỗi phe đạt được ở mỗi trùm. */
   private readonly best = new Map<string, Partial<Record<Faction, number>>>();
   private readonly sent = new Map<Viewer, string>();
+  /** Việc chung của trận trùm chờ ghi vào sổ, xuống cùng lúc với máu trùm. */
+  private pending: BossEvent[] = [];
+  /** Lần gần nhất ghi máu và sức từng người của mỗi trùm. */
+  private readonly noted = new Map<string, number>();
   private steppedAt = 0;
   private flushedAt = 0;
   private stepping = false;
@@ -78,6 +83,10 @@ export class Bosses {
   }
 
   private get setting() { return this.world.settings.get("trum"); }
+  /** Chép số liệu ngay lúc gọi, vì trận còn đổi tiếp trước khi ghi xuống. */
+  private note(b: { id: string; fight: BossFight }, at: number, event: BossEvent["event"], data: object = {}, player?: string): void {
+    this.pending.push({ boss: b.id, at, event, data: structuredClone({ fight: b.fight, ...data }), ...(player && { player }) });
+  }
   private span = (minutes: number) => (minutes * MINUTE) / this.world.pace;
   /** Quân đi tới chỗ trùm lâu nhất chừng này mili giây. */
   get walk(): number { return this.span(BOSS_RULE.walk); }
@@ -172,7 +181,10 @@ export class Bosses {
       this.beat(b, squads.get(b.id) ?? [], now, dt);
       if (bossDown(b.fight)) {
         if (b.boss !== "cua_ganh_cho") due.push(() => this.finish(b, now));
-        else Object.assign(b, { lootUntil: now + this.span(BOSS_RULE.loot), endAt: now + this.span(BOSS_RULE.loot), movesAt: null });
+        else {
+          Object.assign(b, { lootUntil: now + this.span(BOSS_RULE.loot), endAt: now + this.span(BOSS_RULE.loot), movesAt: null });
+          this.note(b, now, "down");
+        }
       } else if (now >= b.endAt) due.push(() => this.finish(b, now));
       else if (b.movesAt !== null && now >= b.movesAt) this.moveOn(b, now);
       if (b.move && now >= b.move.arriveAt) b.move = null;
@@ -198,26 +210,34 @@ export class Bosses {
   }
 
   private beat(b: Live, units: readonly [Player, Unit][], now: number, dt: number): void {
-    const byPlayer = new Map<Player, { face: number; rate: number }[]>();
-    for (const [player, { army }] of units) {
+    const byPlayer = new Map<Player, { unit: string; face: number; rate: number }[]>();
+    for (const [player, { id: unit, army }] of units) {
       const { leaders, troops, food } = army!;
       const task = army!.task as BossTask;
       const lead = 1 + (leaders ? BOSS_RULE.chief + (leaders.deputy ? BOSS_RULE.deputy : 0) : 0);
       const strength = might(troops) * campForce(player.state).power * (isHungry(player.state) || food < 0 ? 0.9 : 1);
       const rate = Math.min(BOSS_RULE.army, strength / b.reference) * lead;
-      byPlayer.set(player, [...(byPlayer.get(player) ?? []), { face: task.face, rate }]);
+      byPlayer.set(player, [...(byPlayer.get(player) ?? []), { unit, face: task.face, rate }]);
     }
     const squads: BossSquad[] = [];
+    const log = now - (this.noted.get(b.id) ?? 0) >= this.span(1) ? ([] as object[]) : null;
     for (const [player, armies] of byPlayer) {
       const person = (b.people[player.id] ??= newcomer());
       person.minutes += dt;
       const total = armies.reduce((n, a) => n + a.rate, 0);
       const cap = Math.min(1, BOSS_RULE.player / Math.max(total, 1e-9));
       const online = this.world.isOnline(player);
-      for (const { face, rate } of armies) squads.push({ face, rate: rate * cap, rest: person.rest && b.fight.stillAt !== null, online });
+      for (const { unit, face, rate } of armies) {
+        const squad = { face, rate: rate * cap, rest: person.rest && b.fight.stillAt !== null, online };
+        squads.push(squad);
+        log?.push({ player: player.id, unit, ...squad });
+      }
     }
     // Trong lúc trùm đang bay thì quân chỉ chạy theo.
     if (!b.move) bossBeat(b.fight, squads, now, dt, this.world.pace);
+    if (!log) return;
+    this.noted.set(b.id, now);
+    this.note(b, now, "tick", { moving: b.move !== null, squads: log });
   }
 
   /** Những chuyến tiếp tế vừa tới nơi. */
@@ -284,6 +304,7 @@ export class Bosses {
     await this.world.db.insertInto("bosses").values({ id, key, opens_at: new Date(body.openAt), body: JSON.stringify(body) }).execute();
     this.opened.add(mark);
     this.live.set(id, { ...body, id, key });
+    this.note({ ...body, id }, now, "open", { boss, faction, key, openAt: body.openAt, endAt: body.endAt, reference: body.reference, stops });
   }
 
   /** Chỗ trống gần một điểm: đất đi được, không sát trại, cờ hay bãi nào. */
@@ -328,6 +349,7 @@ export class Bosses {
     b.move = createMarch(path, Math.max(0.1, (pathLength(path) / this.span(BOSS_RULE.move)) * 1_000), now);
     b.at = next;
     b.movesAt = now + this.stay(b, next);
+    this.note(b, now, "move", { to: b.stops[next], arriveAt: b.move.arriveAt });
     this.eachUnit(b, (player, id) => this.world.enqueue(player, async () => {
       const task = player.units.get(id)?.army?.task;
       if (task?.kind !== "boss" || task.boss !== b.id) return;
@@ -353,6 +375,10 @@ export class Bosses {
     const result: Result = { won, share, heard: heardAll(b.fight), points, at: now };
     await this.save({ ...b, result }, false);
     b.result = result;
+    // Đóng lượt là bỏ phần góp của từng người, nên chép vào sổ trước.
+    this.note(b, now, "result", { ...result, people: b.people });
+    this.noted.delete(b.id);
+    await this.writeLog();
     this.score(b.key, result);
     await this.settle(b);
   }
@@ -403,6 +429,7 @@ export class Bosses {
         id: randomUUID(), at: now, x: Math.floor(x), y: Math.floor(y), kind: "boss", boss: b.boss, won, share: fraction(share), heard,
         points: points[player.faction] ?? 0, part: { minutes: fraction(part.minutes, 1), trips: part.trips }, paid, reward,
       });
+      draft.bossEvents.push({ boss: b.id, event: "reward", data: { earned, paid, part, reward } });
     }, { why: "thuong_trum", detail: { trum: b.key, danh_phut: part?.minutes ?? 0 }, write: async (tx) => { if (part) await tx.insertInto("boss_rewards").values({ player_id: player.id, boss_id: b.id, key: earned ? b.key : null }).execute(); } });
     if (earned) this.paid.add(mark);
   }
@@ -414,6 +441,18 @@ export class Bosses {
   async flush(): Promise<void> {
     this.flushedAt = Date.now();
     for (const b of this.live.values()) if (!b.result) await this.save(b, false);
+    await this.writeLog();
+  }
+  private async writeLog(): Promise<void> {
+    const events = this.pending;
+    this.pending = [];
+    try {
+      await writeBossEvents(this.world.db, events);
+    } catch (error) {
+      // Ghi hỏng thì để lần sau ghi lại. Sổ không được làm hỏng trận.
+      this.pending = [...events, ...this.pending];
+      logError(error);
+    }
   }
 
   // ---------------------------------------------------------------- Lệnh
@@ -432,13 +471,15 @@ export class Bosses {
       if (!person) throw new CommandError("Bạn chưa có quân ở đây.");
       if (command.on && b.fight.stillAt === null) throw new CommandError("Chưa tới lúc nghe kể. Cứ đánh tiếp.");
       person.rest = command.on;
+      this.note(b, now, "rest", { on: command.on }, player.id);
     } else if (command.t === "bossSupply") {
       if (now < b.openAt || b.lootUntil !== null) throw new CommandError(b.lootUntil === null ? "Trùm chưa mở, chưa cần tiếp tế." : "Trùm đã gục, không cần tiếp tế nữa.");
       if (person && person.tripAt !== null) throw new CommandError("Chuyến tiếp tế trước còn đang đi.");
-      await this.world.change(player, ({ camp }) => {
+      await this.world.change(player, ({ camp, bossEvents }) => {
         const cost = bossTripCost(camp);
         if (!canPay(camp, cost)) throw new CommandError("Trại chưa đủ lương và gỗ cho một chuyến tiếp tế.");
         pay(camp, cost);
+        bossEvents.push({ boss: b.id, event: "supply", data: { cost } });
       }, options);
       (b.people[player.id] ??= newcomer()).tripAt = now + this.span(BOSS_RULE.tripTakes);
     } else {
@@ -448,7 +489,11 @@ export class Bosses {
       const resource = RESOURCES[person.grabs % RESOURCES.length]!;
       person.grabs++;
       try {
-        await this.world.change(player, ({ camp }) => pay(camp, tripsToBag(camp, BOSS_RULE.grab, { [resource]: 1 }), 1), options);
+        await this.world.change(player, ({ camp, bossEvents }) => {
+          const bag = tripsToBag(camp, BOSS_RULE.grab, { [resource]: 1 });
+          pay(camp, bag, 1);
+          bossEvents.push({ boss: b.id, event: "grab", data: { bag, turn: person.grabs } });
+        }, options);
       } catch (error) {
         person.grabs--;
         throw error;
@@ -467,6 +512,7 @@ export class Bosses {
         const unit: UnitChange = this.world.draftUnit(draft, player, id);
         const task = unit.army!.task as BossTask;
         if (task.face === face) continue;
+        draft.bossEvents.push({ boss: b.id, event: "face", unit: id, data: { from: task.face, to: face } });
         task.face = face;
         const spot = this.stand(b, face);
         // Còn ở xa thì đổi hướng. Đang ở ngay đó thì bước sang mà không ngừng tay, trừ hai tướng đứng cách xa nhau.
