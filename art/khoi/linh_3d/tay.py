@@ -88,7 +88,9 @@ class Dien:
             if x[:-1] in ('upperarm_', 'lowerarm_', 'hand_'): continue
             if '_twist_' in x:
                 up = x.startswith('upper'); g, e = ('upperarm_' + b, 'lowerarm_' + b) if up else ('lowerarm_' + b, 'hand_' + b); t = float(np.clip((H[x] - H[g]).length / (H[e] - H[g]).length, .15, .85)); ax = (Q[g] @ (H[e] - H[g])).normalized()
-                q0, q1 = (Q[n.B[g]['parent']], Q[g]) if up else (Q[g], Q[e]); d = q1 @ q0.inverted(); gx = 2 * math.atan2(Vector((d.x, d.y, d.z)).dot(ax), d.w); gx = (gx + math.pi) % (2 * math.pi) - math.pi; Q[x] = Quaternion(ax, -gx * (1 - t)) @ Q[g] if up else Quaternion(ax, gx * t) @ Q[g]
+                q0, q1 = (Q[n.B[g]['parent']], Q[g]) if up else (Q[g], Q[e]); d = q1 @ q0.inverted(); gx = 2 * math.atan2(Vector((d.x, d.y, d.z)).dot(ax), d.w); gx = (gx + math.pi) % (2 * math.pi) - math.pi
+                if s.lien is not None: tr = s.lien.get(x, gx); gx += 2 * math.pi * round((tr - gx) / (2 * math.pi)); s.lien[x] = gx  # vặn liền mạch, không nhảy vòng
+                Q[x] = Quaternion(ax, -gx * (1 - t)) @ Q[g] if up else Quaternion(ax, gx * t) @ Q[g]
             else: q = Q[c].copy(); Q[x] = q @ Quaternion(s.nam_[x][0], RAD(s.nam_[x][1])) if x in s.nam_ else q
     def luoi_goc(s, L):
         if L not in s.__dict__.setdefault('_g', {}): p = RAD(np.arange(-180, 180, 12)) if L == 'truc' else RAD(np.arange(-180, 180, 12)); t = RAD(np.arange(-84, 85, 12)); q = RAD(np.array([-24, -12, 0, 12, 24])) if L == 'truc' else np.zeros(1); s._g[L] = [x.ravel() for x in np.meshgrid(p, t, q, indexing='ij')]
@@ -101,7 +103,7 @@ class Dien:
         s.ghi(k, c); return c
     # ---- chạy cả động tác hai lượt: tìm rồi làm mượt
     def chay(s, B, dt, L, vong):
-        s.dt = dt; s.so = {}; s.luot = 0; s.truoc = dict(s.__dict__.get('goc_', {}))
+        s.dt = dt; s.so = {}; s.luot = 0; s.lien = None; s.truoc = dict(s.__dict__.get('goc_', {}))
         for s.i, (th, op) in enumerate(L): s.than(th, op); B.ve(s, s.n, op)
         s.B = {}; s.Bv = {}; dung = dt == 'dung'; m_ = len(L); nho = dict(tay={}, so={})
         for k in list(s.so):
@@ -135,7 +137,7 @@ class Dien:
                 for i, w_ in ((0, wd), (m_ - 1, wc)): g = np.r_[q4(B0[i].T @ xoay_min(cu[0], A[i]) @ cu[2]), 0, 0, 0]; ang = gk(i, xoay_min(cu[4], V[i]) @ cu[6]); g[4] = ang + 2 * math.pi * round((Z[i, 4] - ang) / (2 * math.pi)); g[:4] *= 1 if g[:4] @ Z[i, :4] >= 0 else -1; Z = Z + w_[:, None] * (g - Z[i])
             s.B[b] = B0; s.so[k] = Z
         if dung: s.dau_ = nho; s.goc_ = {b: (q[2], q[6]) for b, q in nho['tay'].items()}
-        s.luot = 1
+        s.luot = 1; s.lien = {} if dt in getattr(B, 'lap', ()) else None
         for s.i, (th, op) in enumerate(L): s.than(th, op); M = B.ve(s, s.n, op); ghi_the(s.n); yield s.i, M
     def _mep(s, m, dt):
         """Trọng số nối đầu và cuối động tác vào thế đứng."""
