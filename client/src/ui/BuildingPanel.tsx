@@ -8,7 +8,7 @@ import {
 } from "@game/shared";
 import { BoostContext, Cost, FactionContext, GatherContext, Icon, homeOf, Lack, LoreContext, Sheet, Slider, StatRow, num, type Run } from "./common.tsx";
 import { CraftPanel, Tidy } from "./CraftPanel.tsx";
-import { houseArt, pictureOf } from "../game/picture.ts";
+import { pictureOf } from "../game/picture.ts";
 import { JobLine } from "./JobLine.tsx";
 
 interface Props { building: Building; camp: CampState; origin: Origin; now: number; pace: number; day: number; run: Run; onOpen: (building: Building) => void; onPlace: (building: Building) => void; onLeaders: () => void; onClose: () => void }
@@ -35,7 +35,7 @@ export function BuildingPanel(props: Props) {
   const { level } = camp.buildings[building];
   if (level === 0) return <NewBuilding {...props} />;
   return (
-    <Sheet title={building === "nha_chinh" ? `${info.name} · Bậc Trại ${marksOf(camp)}` : info.single ? info.name : `${info.name} · cỡ ${SIZE_NAME[level as 1]}`} icon={<img className="sheet-icon" src={`/cong_trinh/icon_${houseArt(building)}.webp`} alt="" />} onClose={onClose}>
+    <Sheet title={building === "nha_chinh" ? `${info.name} · Bậc Trại ${marksOf(camp)}` : info.single ? info.name : `${info.name} · cỡ ${SIZE_NAME[level as 1]}`} icon={<img className="sheet-icon" src={`/cong_trinh/icon_${building}.webp`} alt="" />} onClose={onClose}>
       <p className="muted">{info.use}</p>
       {isBarracks(building) && <Training camp={camp} now={now} pace={props.pace} run={run} barracks={building} />}
       {building === "benh_xa" && <Ward {...props} />}
@@ -71,7 +71,7 @@ function NewBuilding({ building, camp, origin, now, pace, run, onOpen, onPlace, 
   const blocked = upgradeBlocked(camp, building);
   const busy = freeBuilders(camp) <= 0;
   return (
-    <Sheet title={name} icon={<img className="sheet-icon" src={`/cong_trinh/icon_${houseArt(building)}.webp`} alt="" />} onClose={onClose}>
+    <Sheet title={name} icon={<img className="sheet-icon" src={`/cong_trinh/icon_${building}.webp`} alt="" />} onClose={onClose}>
       <p className="muted">{use}</p>
       {job ? <JobLine job={job} title="Đang dựng" camp={camp} now={now} run={run} /> : (
         <div className="block">
@@ -106,7 +106,7 @@ export function BuildMenu({ camp, onOpen, onPlace, onClose }: Pick<Props, "camp"
         const need = upgradeBlocked(camp, b);
         return (
           <article key={b} className={`plan ${need ? "locked" : ""}`}>
-            <span className="plan-pic"><img src={`/cong_trinh/icon_${houseArt(b)}.webp`} alt="" />{need && <Icon name="khoa" size={24} />}</span>
+            <span className="plan-pic"><img src={`/cong_trinh/icon_${b}.webp`} alt="" />{need && <Icon name="khoa" size={24} />}</span>
             <div><strong>{BUILDING[b].name}</strong><p className="muted">{BUILDING[b].use}</p>{need && <p className="warn">{need}</p>}</div>
             {need ? <button onClick={() => onOpen("nha_chinh")}>Xem</button> : <button className="primary" disabled={!ready} onClick={() => onPlace(b)}>Dựng</button>}
           </article>

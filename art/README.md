@@ -33,6 +33,18 @@ thanh.position.set(x, y);
 
 Mã hình: `thanh_<phe>_<1..3>`, `<loại quân>_<phe>`, `thap_trieu_<phe|trong>`, `trum_<tên>`, `ct_<công trình>`, `icon_<tên>`, `icon_vai_<binh chủng>` cho mười vai quân. Mã phe: `lam_uoc`, `thach_tran`, `hai_dang`, `ky_nguyen`, `sa_lu`.
 
+## Hình vẽ bằng FLUX
+
+Tranh gốc và câu lệnh vẽ nằm ở [assets/goc](../assets/goc/README.md). Nhà, cảnh bản đồ và 13 vật phẩm vẽ trên bfl.ai, đưa vào game bằng `art/flux/`:
+
+```sh
+pip install pillow numpy scipy onnxruntime
+python art/flux/tach_nen.py isnet-general-use.onnx <thư mục đã tách> assets/goc/tranh/{nha,ban-do,vat-pham}/*.png
+python art/flux/dua_vao.py <thư mục đã tách> <assets cũ> assets [nha|canh|nho]
+```
+
+`dua_vao.py` khớp tranh mới vào đúng chỗ hình cũ, nên cần bản `assets` trước khi đổi làm mốc: `git archive b701e9e assets | tar x -C <thư mục>`. Tranh vẽ ban ngày, lệnh này tự hạ về ánh trăng và tính lớp `_den`. Nơi có thanh treo cờ thì tranh phải để trống, game tự treo cờ phe; chỗ treo ghi ở `treo_co.json`. Các lệnh `goi_dem.py`, `goi_ban_do.py`, `goi_vat_lieu.py` sẽ ghi đè hình Blender cũ lên bộ này.
+
 ## Quân có chiều sâu
 
 Nhân vật được dựng khối 3D trong `art/khoi/` rồi chụp thành hình 2D. Mỗi loại một gói `assets/quan_khoi/<mã>@2x.json`; loại nào chưa có gói thì dùng tạm hình phẳng cùng mã.

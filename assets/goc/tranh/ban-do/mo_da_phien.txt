@@ -1,0 +1,4 @@
+# Ảnh 1: assets/goc/tranh/ban-do/mo_da_phien_lon.png
+# Cỡ: 1168x880
+
+Edit image 1. Keep everything else exactly the same: pose, shapes, colours, lighting, camera, background, framing. Remove completely: the tall bare wooden pole with the arm at the right back, and the fire bowl on its tripod at the right. Keep the fire bowl at the left. Fill the freed space with the same ground and background. Do not add anything new.

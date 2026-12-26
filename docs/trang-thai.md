@@ -39,7 +39,7 @@
 | Hải quân | Biển Sâu và 5 con lạch, 10 Bến Thuyền, 12 loại thuyền chia ba vai, thủy chiến, đánh cá, vớt xương cá lớn, chở quân và đổ bộ, Bè Lao và Bè Đá ném vào bờ. 9 thuyền mới còn mượn hình |
 | Tướng | 11 tướng dẫn quân, có chủ tướng và phó tướng, lệnh tướng theo nhịp đặt trước, 4 kỹ năng, cấp tướng, mảnh từ đánh thú, bị bắt; máu tướng, tử trận ở vùng giữa thì tuyển lại từ đầu, đi một mình không cần lính |
 | Doanh trại dã chiến | Dựng trên bản đồ để quân đi xa ăn, nghỉ, hồi sức và chữa thương; ở vùng giữa phe khác phá được |
-| Không binh | 12 loại quân bay chia ba vai, Vách Tổ, 3 tướng bay, bay qua đất, nước và núi trong tầm 150 ô, Bồ Nông chở quân, đánh phối hợp ba quân. Quân bay và Vách Tổ còn mượn hình |
+| Không binh | 12 loại quân bay chia ba vai, Vách Tổ, 3 tướng bay, bay qua đất, nước và núi trong tầm 150 ô, Bồ Nông chở quân, đánh phối hợp ba quân. Quân bay còn mượn hình |
 | Thiên tai | 5 loại theo lịch 10 tuần, còi báo trước 10 giờ, một nút phòng, nhà hư phải sửa, lính ốm phải chữa, cứu trợ và cơ hội sau thiên tai, trần thiệt hại mỗi tuần; bão biển đánh thuyền ở ngoài bến |
 | Vòng xoáy | Lương và sức khỏe của 20 vùng, lịch thiên tai riêng từng phe, chở lương, đưa thuốc, phòng chung, ăn no hay ăn dè, dịch làm lính ốm, Đoàn Chạy Đói, Đám Cướp Đói, đàn Nai Rêu đổi vùng mỗi tuần |
 | Ít chạm hơn | Giao việc cho đạo tự hái hoặc tự săn ở vùng nhà, trinh sát tự bay tới phần mây gần nhất |

@@ -1,0 +1,9 @@
+# Ảnh 1: hình cũ trong game hoặc bản vẽ trước: doanh_trai_sa_lu.png
+# Ảnh 2: assets/goc/tranh/mau/nha-chinh.png
+# Cỡ: 1168x880
+
+Image 1 is a rough blockout of a map object for a strategy game. Image 2 shows the finished art direction: stylized 3D cartoon with chunky clean sculpted shapes, hand-painted looking textures, matte materials, warm rich natural colours, soft daylight. Redraw the object of image 1 with that rendering style and quality. Take only the style from image 2, do not include its building. Original design.
+
+Object: a field war camp: a wide awning of golden yellow and cream striped hide inside a half ring of rounded sand-coloured boulders, clay jars and a small water basin, a campfire with a cooking tripod in front, a hide stretcher, log seats, one tall bare pole with an arm at the back.
+
+Keep the layout, proportions and position of every element of image 1, including its poles. Any tall wooden pole topped with a round stone and one horizontal arm stays bare: nothing hangs from the arm; do not add extra poles. Camera: strategy game view, looking down from above at about 38 degrees, no perspective distortion, same viewing angle as image 1. Whole object inside the frame with empty space on every side. Plain flat light grey background with no horizon, even daylight, key light from the upper right, only a soft contact shadow. Clear silhouette readable at small size. Stone age materials only: stone, bone, hide, wood, straw, rope, leaves, clay, shell. No metal, no wheels, no glass, no people, no text, no border.

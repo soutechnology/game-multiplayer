@@ -7,7 +7,7 @@ Hình tự làm hoàn toàn, không lấy hình, font hay mẫu của game khác
 ## Phong cách đã chốt
 
 - **Đêm lửa trại.** Trăng lạnh từ sau bên phải, lửa ấm từ trước bên trái, vật nào cũng đổ bóng dài xuống đất.
-- **Dựng 3D rồi chụp thành hình 2D.** Mọi thứ nặn và đổ sáng trong Blender, nhờ vậy điện thoại vẫn chạy nhẹ mà bóng đổ là bóng thật.
+- **Hoạt hình 3D.** Nhà, cảnh bản đồ và vật phẩm vẽ bằng FLUX trên bfl.ai từ chính hình khối cũ, rồi hạ về ánh trăng khi đưa vào game. Quân, thú và hiệu ứng vẫn dựng bằng Blender để cử động được. Mọi thứ vào game đều là hình 2D nên điện thoại chạy nhẹ.
 - **Nhân vật vạm vỡ phóng đại.** Vai, tay và vũ khí to quá cỡ, mặt nạ sọ thú, mắt cháy vàng, lông thú dày.
 - **Cảnh nào cũng cử động.** Lửa bập bùng và hắt sáng lên nhà, khói bay, cờ phất, cây đung đưa, đom đóm, sương trôi. Quân và thú có hoạt cảnh đứng, đi, đánh, gục.
 - **Đúng thời đại.** Mùa 1 chỉ có đá, gỗ, xương, da, vỏ, lá và thú đã thuần. Không kim loại, bánh xe hay kính.
@@ -27,8 +27,8 @@ Màu, góc máy, cỡ hình và lệnh dựng nằm ở [Hướng dẫn đêm l�
 
 | Nhóm | Trạng thái |
 | --- | --- |
-| Nhà trong trại | ✅ 38 hình, theo từng cỡ nhà |
-| Bản đồ | ✅ Nền đất, biển, núi, cây, mỏ, bến, cá, trại và thành của năm phe |
+| Nhà trong trại | ✅ 41 hình, theo từng cỡ nhà, kiểu Hoạt hình 3D |
+| Bản đồ | ✅ Nền đất, biển, núi, cây, mỏ, bến, cá, trại và thành của năm phe. Núi, cây, mỏ, ổ thú, trại, cờ đã đổi sang kiểu Hoạt hình 3D |
 | Quân, thú, trùm, tướng | ✅ Kiểu vạm vỡ, có hoạt cảnh; 16 tướng có chân dung cử động và hình cả người, ghi nguồn ở bảng Cài đặt |
 | Biểu tượng và khung giao diện | ✅ 63 biểu tượng, khung và nút dựng bằng Blender |
 | Hiệu ứng | ✅ Chém, trúng đòn, sóng chấn, tướng hô lệnh, khiên, tên, lao, đá và bầu lửa bay, lên cấp, mừng công, hồi phục, triều dâng, mưa, tuyết, sét, đá lở, lửa, khói, tàn lửa |
