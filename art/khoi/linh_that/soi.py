@@ -1,0 +1,15 @@
+"""Sợi lông, râu, tóc phủ lên khối nặn: mỗi lọn mẹ đẻ nhiều sợi con túm lại ở ngọn."""
+from da_toc import *
+def con(Q, so, R, tum=.3, dai=(.72, 1.08), roi=.0012, seed=3, day=0.):
+    """Q (lọn, điểm, 3) thành (lọn*so, điểm, 3). R: bán kính lọn ở gốc; tum: còn lại bao nhiêu ở ngọn; day: nhấc cả lọn ra ngoài."""
+    g = RS(seed); m, k = Q.shape[:2]; t = np.linspace(0, 1, k); T = np.gradient(Q, axis=1); T /= np.maximum(np.linalg.norm(T, axis=2, keepdims=True), 1e-9); u = np.cross(T, [0., 0, 1]) + 1e-6; u /= np.linalg.norm(u, axis=2, keepdims=True); w = np.cross(T, u); a = g.uniform(0, 6.283, (m, so)); r = R * np.sqrt(g.uniform(0, 1, (m, so))); S = (1 - (1 - tum) * t ** 1.3)[None, None, :, None]
+    P = Q[:, None] + (u[:, None] * (np.cos(a) * r)[..., None, None] + w[:, None] * (np.sin(a) * r)[..., None, None]) * S; f = g.uniform(*dai, (m, so))[..., None] * t; i = np.minimum(f * (k - 1), k - 1.0001); j = i.astype(int); e = (i - j)[..., None]; M_, N_ = np.ogrid[:m, :so]; M_, N_ = M_[..., None], N_[..., None]; P = P[M_, N_, j] * (1 - e) + P[M_, N_, j + 1] * e; P += roi * np.sin(g.uniform(0, 6.283, (m, so, 1, 3)) + t[None, None, :, None] * g.uniform(3, 8, (m, so, 1, 1))) * t[None, None, :, None]; return P.reshape(-1, k, 3)
+def vl_soi(goc_, ngon, nham=.5):
+    N = Nut('soi', Roughness=nham); s = N.tt('soi_n', 'Fac'); t = N.tt('soi_t', 'Fac'); b = N.tt('soi_b', 'Fac'); c = N.tron(N.ti(t, .1, .95), tuple(hx(goc_)), tuple(hx(ngon))); c = N.tron(1., c, N.tron(s, (.62, .60, .58), (1.35, 1.32, 1.28)), 'MULTIPLY'); c = N.tron(N.tinh('GREATER_THAN', b, s), c, tuple(hx('#b9b2a6'))); N.dat('Base Color', c).dat('Specular IOR Level', .3); return N.m
+def soi_luoi(ten, Q, r, vl, bac=None, seed=1):
+    """Sợi thành lưới ba cạnh để đi theo xương."""
+    m, k = Q.shape[:2]; g = RS(seed); t = np.linspace(0, 1, k); R = r * np.interp(t, [0, .3, 1], [.9, 1, .18]); T = np.gradient(Q, axis=1); T /= np.maximum(np.linalg.norm(T, axis=2, keepdims=True), 1e-9); u = np.cross(T, [.3, .2, 1.]); u /= np.maximum(np.linalg.norm(u, axis=2, keepdims=True), 1e-9); w = np.cross(T, u); a = np.arange(3) * 2.0944
+    P = (Q[:, :, None] + R[None, :, None, None] * (np.cos(a)[None, None, :, None] * u[:, :, None] + np.sin(a)[None, None, :, None] * w[:, :, None])).reshape(-1, 3); I = np.arange(m * k * 3).reshape(m, k, 3); J = np.roll(I, -1, 2); F = np.stack([I[:, :-1], J[:, :-1], J[:, 1:], I[:, 1:]], -1).reshape(-1, 4)
+    me = bpy.data.meshes.new(ten); me.vertices.add(len(P)); me.vertices.foreach_set('co', P.astype('f4').ravel()); me.loops.add(F.size); me.loops.foreach_set('vertex_index', F.astype('i4').ravel()); me.polygons.add(len(F)); me.polygons.foreach_set('loop_start', np.arange(0, F.size, 4, dtype='i4')); me.update(calc_edges=True); me.polygons.foreach_set('use_smooth', np.ones(len(F), bool)); s = g.uniform(size=m)
+    for x, y in (('soi_n', np.repeat(s, k * 3)), ('soi_t', np.tile(np.repeat(t, 3), m)), ('soi_b', bac(P) if bac else np.zeros(len(P)))): me.attributes.new(x, 'FLOAT', 'POINT').data.foreach_set('value', y.astype('f4'))
+    o = bpy.data.objects.new(ten, me); bpy.context.collection.objects.link(o); me.materials.append(vl); return o
