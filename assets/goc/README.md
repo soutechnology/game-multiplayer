@@ -25,11 +25,12 @@ Không dùng máy lệnh thì mở file trên trang GitHub rồi bấm nút tả
 | `tranh/nha/` | Nhà trong trại, đủ các cấp | `assets/cong_trinh/` |
 | `tranh/ban-do/` | Trại, mỏ, hang thú, cây đá, cờ | `assets/canh/` |
 | `tranh/vat-pham/` | 13 vật phẩm | `assets/hinh/`, `assets/bieu_tuong/` |
-| `tranh/chon-phe/` | Cảnh năm phe ở trang chọn phe | Đang làm |
-| `tranh/trang-mo-dau/` | Tranh trang mở đầu, máy tính và điện thoại | Đang làm |
+| `tranh/chon-phe/` | Cảnh năm phe ở trang chọn phe, `*_trong` là cảnh không có người để đặt tướng 3D lên | `assets/web/phe_*` |
+| `tranh/trang-mo-dau/` | Tranh trang mở đầu, máy tính và điện thoại, `bia_trong` là cảnh không có người | `assets/web/bia_*` |
 | `tranh/logo/` | Logo và biểu tượng app. Logo dựng bằng `logo.py` trong Blender | |
 | `tranh/mau/` | Tranh làm mẫu kiểu vẽ, đưa kèm khi vẽ hình mới | |
 | `mo-hinh/<mã>/` | Mô hình 3D `.glb` của Tripo, `.blend` và mã cử động | Đang làm |
+| `phim/trang-mo-dau/` | Sáu cảnh phim Kling của phim mở màn, `khung_*` là tranh vẽ khung đầu, `tieng/` là tiếng Kling và câu lệnh. Dựng lại bằng `art/khoi/trang_dau/phim_mo_dau.py` và `tieng_mo_dau.py` | `assets/web/intro.mp4` |
 | `am-thanh/` | Tiếng động và tiếng gầm gốc `.wav` của Kling, câu lệnh và cách cắt nằm trong `kling.py` | `assets/am_thanh/`, trừ nhạc và tiếng môi trường |
 
 Tướng vẽ lại từ mẫu Blender trên thân người Rain và Snow của Blender Foundation (CC BY 4.0), dùng ở đâu cũng phải giữ dòng ghi nguồn. Nguồn đã ghi trong bảng Cài đặt của game.
