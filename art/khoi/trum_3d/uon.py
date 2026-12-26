@@ -1,7 +1,8 @@
 """Uốn thử người có xương Unreal: python uon.py <tệp.glb đã mở nén> <ảnh ra>. Bốn thế: nghỉ, giơ tay, sải bước, vung; hai góc nhìn."""
 import sys; from nguoi import *; from PIL import Image
 f,ra=sys.argv[1:3]; n=Nguoi(f); s=n.s; print('CAO',np.ptp(n.P,axis=0).round(3),'nang>4',int((n.U>.003).sum(1).max()),'trong',int((n.U.sum(1)<.5).sum()))
-if 'go' in sys.argv: n.go_ao()
+from go import GO; ma=f.split('/')[-1][:-4].replace('_sua','')
+if 'go' in sys.argv: n.go_ao(**GO.get(ma,{}))
 T=lambda p,d=(0,0,1),k=(1,0,0),kh=(-.4,1,-.8),nam=.3: dict(p=p,d=d,k=k,kh=kh,nam=nam)
 g=lambda y,p,**k: T((p[0],y*p[1],p[2]),kh=(-.4,y,-.6),**k)
 def P(l,r,c=((0,0),(0,0)),lung=(0,0,0),z=0,mu=0): return dict(vt=(0,0,z),hong=(0,0,0),lung=lung,co=(0,0,0),dau=(0,0,0),tay=[g(1,l),g(-1,r)],chan=[dict(b=(c[0][0],0,c[0][1])),dict(b=(c[1][0],0,c[1][1]),mu=mu)])
