@@ -18,8 +18,8 @@ const TOP = -14;
 export interface Shot { x: number; y: number; z: number; level: number; dim: number }
 export const SHOTS = {
   title: { x: 0, y: 0, z: 0, level: -0.12, dim: 0 },
-  side: { x: 0, y: -0.45, z: 2.6, level: 0.35, dim: 0.35 },
-  name: { x: -0.4, y: 0.1, z: 1.7, level: -0.05, dim: 0.18 },
+  side: { x: 0, y: -0.4, z: 1.1, level: 0.35, dim: 0.35 },
+  name: { x: -0.25, y: 0.1, z: 0.8, level: -0.05, dim: 0.18 },
   enter: { x: 0, y: 0.7, z: 9, level: -0.3, dim: 0 },
 } satisfies Record<string, Shot>;
 
@@ -61,7 +61,7 @@ void nguon(vec2 d, out vec2 u0, out float z0, out vec3 k) {
   float g = .96, truoc = 1.; bool trung = false;
   for (int i = 0; i < 30; i++) {
     float co = texture2D(so, clamp(cho(d, g), .001, .999)).g;
-    if (co >= g && co - g < .075) { trung = true; break; }
+    if (co >= g) { trung = true; break; }
     truoc = g; g = max(g * .885 - .004, .008);
   }
   if (trung) for (int i = 0; i < 5; i++) {
@@ -70,6 +70,7 @@ void nguon(vec2 d, out vec2 u0, out float z0, out vec3 k) {
   }
   u0 = cho(d, g);
   k = texture2D(so, clamp(u0, .001, .999)).rgb;
+  if (trung) k.b = max(k.b, smoothstep(.15, .5, k.b));
   z0 = 5. / max(k.g, .008);
 }
 vec3 canh(vec2 u0, float alpha, float z0, vec2 man) {
@@ -95,7 +96,7 @@ void main() {
       vec2 q = vec2(s.x * tile, 1. - s.y) * n; q.y -= t * (.10 + .10 * float(i));
       vec2 o = floor(q), f = fract(q) - .5; float b = bam(o + float(i) * 7.);
       vec2 e = f - (vec2(bam(o + 3.1), bam(o + 5.7)) - .5) * .5; e.y *= .78;
-      float r = (.08 + .22 * fract(b * 7.)) * step(.62, b) * giot;
+      float r = (.08 + .22 * fract(b * 7.)) * step(.78, b) * giot;
       float d = length(e) / max(r, .001);
       if (d < 1.) { u += e * (1. - d * d) * .13 * crop / n * 5.; nhoe += pow(1. - abs(d - .75), 6.) * .10 + smoothstep(.35, .0, length(e / max(r, .001) + vec2(.35, .4))) * .55; }
     }
@@ -150,8 +151,8 @@ void main() {
   }
   // Tia nắng quét chậm từ mặt trời.
   vec2 v = (u - MT) * vec2(A, 1.);
-  float goc = atan(v.y, v.x);
-  float tia = on(vec2(goc * 9. + t * .07, 1.)) * on(vec2(goc * 21. - t * .11, 4.));
+  vec2 huong = normalize(v + 1e-5);
+  float tia = on(huong * 5. + t * .05) * on(huong * 13. - t * .08 + 9.);
   c += vec3(1., .86, .58) * smoothstep(.16, .62, tia) * exp(-length(v) * 1.4) * .34 * smoothstep(.03, .16, length(v));
   c = mix(c, c * vec3(.10, .26, .42), toi * smoothstep(-.2, 1.1, length((s - vec2(.5, .5)) * vec2(1.1, 1.)) + .55));
   if (trong > -.05) {
@@ -160,7 +161,7 @@ void main() {
     float vet = smoothstep(.46, .74, chay + .22 * on(vec2(x * 40., tren * 5. - t * 5.)));
     vec3 than = mix(vec3(.36, .93, .90), vec3(.01, .40, .60), smoothstep(0., .85, trong + .25 * chay));
     than = mix(c * vec3(.55, .98, .98), than, smoothstep(.0, .30, trong) * .72 + .16);
-    than = mix(than, vec3(.97, 1., 1.), vet * mix(.95, .42, smoothstep(0., .8, trong)));
+    than = mix(than, vec3(.97, 1., 1.), vet * mix(.98, .72, smoothstep(0., .8, trong)));
     float dinh = fbm(vec2(x * 11., tren * 11. - t * 2.2));
     float mao = smoothstep(.16, .0, trong - .10 * dinh) ;
     than = mix(than, mix(vec3(.72, .93, .96), vec3(1.), smoothstep(.3, .62, dinh)), mao);
@@ -231,7 +232,7 @@ export function Dawn({ shot, faction, onRevealed }: DawnProps) {
         gl.uniform1f(u.toi!, now.dim);
         gl.uniform1f(u.giot!, still ? 0 : smooth((seconds - COVERED - 0.4) / 0.5) * smooth((6.5 - seconds) / 3));
         gl.drawArrays(gl.TRIANGLES, 0, 3);
-        if (!still) creatures.draw(dt, seconds, wave, (px, py, pz) => {
+        if (!still) creatures.draw(dt, seconds, wave, level, (px, py, pz) => {
           const z = pz - TOP - now.z;
           if (z < 0.8) return null;
           const ux = (px - x) / (SPREAD * z) + 0.5;

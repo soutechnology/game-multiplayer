@@ -57,10 +57,10 @@ export function Landing({ open, onJoin }: { open: boolean; onJoin: (faction?: Fa
   return (
     <div className="site over-dawn">
       <header className={`arrival ${open ? "open" : ""}`}>
-        {phone ? <span /> : <a className="sign-in" href="#dang-nhap">Đăng nhập</a>}
-        <h1 className="logo"><img src="/web/ten.webp" alt="Triều Rút" width={1500} height={458} fetchPriority="high" /></h1>
+        {!phone && <a className="sign-in" href="#dang-nhap">Đăng nhập</a>}
+        <h1 className="logo"><img src="/web/ten.webp" alt="Triều Rút" width={1605} height={361} fetchPriority="high" /></h1>
         <div className="call">
-          <p>Biển rút sau ba trăm năm. Xuống giành lại thành phố dưới đáy!</p>
+          <p>Biển rút sau ba trăm năm. Xuống giành vùng đất vừa lộ ra!</p>
           {waiting
             ? <p className="countdown"><b>Máy chủ mở sau {waiting}</b></p>
             : phone ? <SendLink /> : <button className="primary" onClick={() => onJoin()}>Chơi ngay</button>}

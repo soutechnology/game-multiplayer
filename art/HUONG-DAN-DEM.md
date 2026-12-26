@@ -100,6 +100,9 @@ Tách nhánh từ `claude/project-thread-eu46qw`, đẩy lên nhánh riêng củ
 | Tệp trong `assets` | Dựng bằng | Ghi chú |
 |---|---|---|
 | `web/trieu_ngang`, `web/trieu_doc` | `khoi/trieu_rut_web.py` | Kèm `_cao.png`, độ cao từng điểm ảnh, để trang đổ nước vào cảnh |
+| `web/binh_minh` | `khoi/binh_minh_web.py` | Thành phố dưới biển ban ngày. Kèm `_so.png` (độ cao, độ gần, chỗ có hình) và `_dong.png` (thác, vật đung đưa theo gió), để trang dời máy và đổ nước thật trong cảnh |
+| `web/ngay_<phe>` | `khoi/vung_ngay_web.py` | Vùng nhà của phe giữa ban ngày, khung đứng, cho màn chọn phe |
+| `web/ten` | `khoi/chu_ten_web.py` | Chữ tên game khối 3D, nền trong |
 | `web/vung_<phe>` | `khoi/vung_phe_web.py` | Kèm `_gan.webp`, độ gần từng điểm ảnh, để gần xa xê dịch khác nhau |
 | `web/canh_trai`, `canh_tran`, `canh_bien` | Chụp màn hình game, ẩn bảng điều khiển | Bản `_nho` cho màn hẹp |
 | `tuong_dung/<mã tướng>` | Nền trong, 720x953 | Thay tệp cùng tên là màn đăng ký tự đổi theo |
