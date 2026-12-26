@@ -9,6 +9,7 @@ export * from "./camp.ts";
 export * from "./leaders.ts";
 export * from "./battle.ts";
 export * from "./quests.ts";
+export * from "./puzzle.ts";
 export * from "./account.ts";
 export * from "./protocol.ts";
 export * from "./alliance.ts";

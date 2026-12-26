@@ -78,11 +78,11 @@ Khi có quân kéo tới đánh cờ hoặc đánh đạo quân của thành vi�
 | Nhóm riêng | Mỗi người tối đa 10 nhóm, mỗi nhóm 50 người |
 | Lưu tin | 7 ngày |
 
-Người chơi chặn được người khác và báo cáo từng câu. Trang quản trị chưa có chỗ xử lý báo cáo.
+Người chơi chặn được người khác và báo cáo từng câu. Mỗi người báo cáo tối đa 30 dòng một ngày. Quản trị viên xử lý trong [trang quản trị](quan-tri.md): bỏ qua, xóa dòng, hoặc xóa và cấm chat.
 
 ## 📝 Kế hoạch tiếp
 
 - Trùm liên minh, đại khai quật, Đêm Hội: xem [Cày cuốc](cay-cuoc.md).
 - Bàn Trận để hẹn nhiều đạo tới cùng lúc, chi viện, hiệp định: xem [Binh chủng và chiến tranh](binh-chung-chien-tranh.md#điều-phối-quân).
 - Mục tiêu và xếp hạng liên minh theo mùa: xem [Kịch bản mùa 1](kich-ban-mua-1.md#mục-tiêu-liên-minh).
-- Lọc từ cấm và xử lý báo cáo trong trang quản trị.
+- Lọc từ cấm.

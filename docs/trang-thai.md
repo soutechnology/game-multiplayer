@@ -23,6 +23,7 @@
 | Đánh người | Đánh đạo quân, hạ cột cờ, tuyên chiến và vây trại phe khác trong vùng giữa; chiếm đóng, giải vây, hủy thành; vùng rìa an toàn |
 | Bảo vệ người mới | 50% tuổi máy chủ, ít nhất 3 ngày, đổi được theo từng máy chủ; đi đánh người khác thì mất |
 | Liên minh | Lập, duyệt người, chức vụ, kho chung, viện trợ, giúp việc nhau, nghiên cứu, cắm cờ mở đất, báo động |
+| Tài khoản | Đổi mật khẩu, mã khôi phục dùng một lần khi quên mật khẩu, không cần email; máy tự giải một bài toán nhỏ lúc đăng ký để chặn tạo tài khoản hàng loạt; góp ý và báo lỗi trong game |
 | Chat | Kênh thế giới, liên minh, nhóm riêng; chặn và báo cáo |
 | Giao thương | Chợ đổi hàng, gửi lời đề nghị riêng, hiệp định giao thương 2 đến 7 ngày có đặt cọc và Dấu Bội Ước |
 | Cướp đoàn hàng | Đoàn hàng hiện trên bản đồ, đi thẳng hoặc đi vòng. Quân đứng chờ ở vùng giữa lấy tối đa một nửa |
@@ -36,7 +37,7 @@
 | Vòng xoáy | Lương và sức khỏe của 20 vùng, lịch thiên tai riêng từng phe, chở lương, đưa thuốc, phòng chung, ăn no hay ăn dè, dịch làm lính ốm, Đoàn Chạy Đói, Đám Cướp Đói, đàn Nai Rêu đổi vùng mỗi tuần |
 | Ít chạm hơn | Giao việc cho đạo tự hái hoặc tự săn ở vùng nhà, trinh sát tự bay tới phần mây gần nhất |
 | Biển rút | Đáy cạn và Rốn Nước nằm dưới nước tới ngày mở, báo trước 24 giờ rồi đất lộ ra; Biển Sâu và 5 lạch không bao giờ cạn |
-| Trang quản trị | Đăng nhập hai lớp, tìm người chơi, tặng quà, nhật ký tặng, chỉnh chỉ số trận, bảo vệ người mới, ngày mở vùng, viện trợ, điểm nghề và giá Bậc Trại, lịch và mức độ thiên tai, gọi thử một đợt |
+| Trang quản trị | Đăng nhập hai lớp, tìm người chơi, tặng quà, nhật ký tặng, khóa tài khoản, cấm chat, xử lý báo cáo chat, đọc và trả lời góp ý, chỉnh chỉ số trận, bảo vệ người mới, ngày mở vùng, viện trợ, điểm nghề và giá Bậc Trại, lịch và mức độ thiên tai, gọi thử một đợt |
 | Hình và tiếng | Trại, bản đồ, quân, thú và tướng dựng 3D trong Blender theo phong cách đêm lửa trại, có bóng đổ, lửa bập bùng, cờ bay và người đi lại, xem [Hình ảnh](hinh-anh.md) |
 | Chơi thử | Một lệnh Docker, chỉnh được tốc độ nhanh gấp nhiều lần |
 
