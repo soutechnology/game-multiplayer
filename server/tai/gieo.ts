@@ -7,20 +7,22 @@ import { hashToken } from "../src/auth.ts";
 import { connect } from "../src/db.ts";
 import { migrate } from "../src/migrate.ts";
 import { World } from "../src/world.ts";
+import { branchesIn, schemaOf } from "../src/worlds.ts";
 import { TICKETS, databaseUrl } from "./chung.ts";
 
 const want = Number(process.argv[2] ?? 1_000);
 /** Số người trong mỗi liên minh. Bảy phần mười số người chơi có liên minh. */
 const CREW = 40;
 
+const db = connect(databaseUrl);
 const sql = new pg.Client({ connectionString: databaseUrl });
 await sql.connect();
 await sql.query("drop schema public cascade; create schema public");
+for (const world of await branchesIn(db)) await sql.query(`drop schema ${schemaOf(world)} cascade`);
 await migrate(databaseUrl);
 await sql.query("insert into lands (id, seed, inner_radius, outer_radius) values (0, 20261225, 0, 680)");
 
 // Đăng ký bằng đúng đường của game, chỉ bỏ bước băm mật khẩu, nên cũng đo được thế giới hết chỗ ở người thứ mấy.
-const db = connect(databaseUrl);
 const world = await World.load(db);
 const began = performance.now();
 let made = 0;

@@ -61,7 +61,8 @@ npm run dev:admin                      # http://localhost:3000, máy chủ game 
 
 - **Quên mật khẩu** thì dùng mã khôi phục lấy trong Cài đặt của game. Mất cả mã thì quản trị viên cấp mã mới ở trang của người chơi đó. Đặt `SUPPORT_URL` là trang hoặc nhóm chat của bạn, để màn quên mật khẩu có đường dẫn tới.
 - **Đăng ký mở cho mọi người.** Máy của người chơi tự giải một bài toán nhỏ, dưới một giây. Mạng nào tạo nhiều tài khoản thì bài khó dần, quá 30 tài khoản một giờ hoặc 150 một ngày thì phải đợi. Con số nằm ở `SIGNUP` trong `server/src/signup.ts`. Khi thử tải bằng máy thì đặt `SIGNUP_GUARD=off`.
-- Giới hạn này đếm theo địa chỉ mạng, nên máy chủ đặt sau nginx hay Caddy phải nhận được địa chỉ thật của người chơi.
+- **Đông người thì tự mở thêm thế giới,** tối đa bằng số nhân CPU của máy, đổi bằng `MAX_WORLDS`. Mỗi thế giới đông 4.000 người cùng chơi dùng gần một nhân và khoảng 1 GB RAM. Xem [Nhiều thế giới](docs/cong-nghe.md#nhiều-thế-giới).
+- Giới hạn tài khoản đếm theo địa chỉ mạng, nên máy chủ đặt sau nginx hay Caddy phải nhận được địa chỉ thật của người chơi.
 
 ## Vùng giữa
 

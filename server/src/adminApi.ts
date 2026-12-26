@@ -5,13 +5,14 @@ import type { Selectable } from "kysely";
 import { z } from "zod";
 import {
   AdminLoginBody, DEFAULT_TUNING, FeedbackAnswer, GiftBody, PlayerAct, RESOURCES, ReportAnswer, SETTINGS, SettingChange, TuningChange, marksOf, pay, readTuning, settle, soldiersTotal,
-  type FeedbackLine, type GiftLine, type Inbox, type Listing, type PlayerDetail, type PlayerList, type PlayerRow, type ReportLine, type ServerSettings, type SettingKey, type SettingLine, type TuningList,
+  type FeedbackLine, type GiftLine, type Inbox, type Listing, type PlayerDetail, type PlayerList, type PlayerRow, type ReportLine, type ServerSettings, type SettingKey, type SettingLine, type TuningList, type WorldRow,
 } from "@game/shared";
-import { adminLogin, adminLogout, findAdmin, type Admin } from "./adminAuth.ts";
+import { adminLogin, adminLogout, findAdmin, knowAdmin, type Admin } from "./adminAuth.ts";
 import type { Database, Db } from "./db.ts";
 import { CommandError } from "./errors.ts";
 import { powerOf } from "./ranks.ts";
 import type { Player, World } from "./world.ts";
+import type { Worlds } from "./worlds.ts";
 
 const MAX_ROWS = 50;
 const KEEP_VERSIONS = 30;
@@ -19,14 +20,18 @@ const DEFAULT_NOTE = "Quà từ ban quản trị. Chúc bạn chơi vui!";
 
 declare module "fastify" {
   interface FastifyRequest { admin: Admin | null }
-  interface FastifyContextConfig { open?: boolean }
+  interface FastifyContextConfig {
+    open?: boolean;
+    /** Việc chung cho mọi thế giới, luôn làm ở thế giới 1. */
+    shared?: boolean;
+  }
 }
 
 /**
  * Cổng riêng cho trang quản trị, không bao giờ mở ra internet: chỉ máy chủ Next.js gọi vào đây.
  * Mọi đường dẫn đều phải có phiên quản trị, trừ đường dẫn tự khai `open`.
  */
-export async function createAdminApi(db: Db, world: World, logger: boolean): Promise<FastifyInstance> {
+export async function createAdminApi(db: Db, world: World, logger: boolean, { adminDb, worlds }: { adminDb: Db; worlds: Worlds | null }): Promise<FastifyInstance> {
   const app = Fastify({ logger, bodyLimit: 16 * 1024 });
   app.decorateRequest("admin", null);
   await app.register(rateLimit, { global: false });
@@ -34,8 +39,17 @@ export async function createAdminApi(db: Db, world: World, logger: boolean): Pro
   app.addHook("onRequest", async (request, reply) => {
     if (request.routeOptions.config?.open) return;
     const token = bearer(request);
-    request.admin = token ? await findAdmin(db, token) : null;
+    request.admin = token ? await findAdmin(adminDb, token) : null;
     if (!request.admin) return reply.code(401).send({ error: "Phiên quản trị đã hết. Hãy đăng nhập lại." });
+    // Nhật ký của mỗi thế giới trỏ tới bảng quản trị viên của chính nó, nên ở thế giới phụ phải có sẵn tên người này.
+    if (adminDb !== db) await knowAdmin(db, request.admin);
+  });
+  app.addHook("preHandler", async (request, reply) => {
+    const { open, shared } = request.routeOptions.config ?? {};
+    const chosen = Number(request.headers["x-the-gioi"] ?? 1);
+    if (!worlds || open || shared || chosen === 1) return;
+    if (!worlds.has(chosen)) throw new CommandError("Thế giới này không còn nữa. Hãy chọn thế giới khác.");
+    return worlds.forward(chosen, request, reply, true);
   });
   app.setErrorHandler((error: Error & { statusCode?: number }, request, reply) => {
     if (error instanceof CommandError) return reply.code(409).send({ error: error.message });
@@ -50,15 +64,27 @@ export async function createAdminApi(db: Db, world: World, logger: boolean): Pro
   const loginLimit = { open: true, rateLimit: { max: 10, timeWindow: "1 minute", keyGenerator: () => "login" } };
   app.post("/login", { config: loginLimit }, async (request, reply) => {
     const body = AdminLoginBody.safeParse(request.body);
-    const session = body.success ? await adminLogin(db, body.data.name, body.data.password, body.data.code) : null;
+    const session = body.success ? await adminLogin(adminDb, body.data.name, body.data.password, body.data.code) : null;
     return session ?? reply.code(401).send({ error: "Tên, mật khẩu hoặc mã 6 số chưa đúng. Mỗi mã chỉ dùng được một lần." });
   });
   app.get("/health", { config: { open: true } }, async () => ({ ok: true }));
-  app.post("/logout", async (request, reply) => {
-    await adminLogout(db, bearer(request)!);
+  app.post("/logout", { config: { shared: true } }, async (request, reply) => {
+    await adminLogout(adminDb, bearer(request)!);
     return reply.code(204).send();
   });
-  app.get("/me", async (request) => ({ name: request.admin!.name }));
+  app.get("/me", { config: { shared: true } }, async (request) => ({ name: request.admin!.name }));
+
+  const summary = async (): Promise<Omit<WorldRow, "world">> => {
+    const all = [...world.players.values()];
+    const { reports, feedback } = await world.moderation.inbox();
+    return { up: true, total: all.length, online: all.filter(world.isOnline).length, waiting: reports + feedback };
+  };
+  app.get("/tom-tat", summary);
+  app.get("/the-gioi", { config: { shared: true } }, async (request): Promise<WorldRow[]> => Promise.all((worlds?.numbers ?? [1]).map(async (n) => {
+    if (n === 1) return { world: n, ...(await summary()) };
+    const answer = await worlds!.call(n, "/tom-tat", { method: "GET", token: bearer(request)!, admin: true }).catch(() => null);
+    return answer?.status === 200 ? { world: n, ...JSON.parse(answer.text) } : { world: n, up: false, total: 0, online: 0, waiting: 0 };
+  })));
 
   app.get("/players", async (request): Promise<PlayerList> => {
     const { q } = z.object({ q: z.string().max(40).default("") }).parse(request.query);

@@ -29,6 +29,8 @@ Mở `https://tên-miền` trên điện thoại. Vào được game là xong. M
 
 Muốn người chơi quên mật khẩu có chỗ để nhắn, ghi đường dẫn nhóm hay trang hỗ trợ vào dòng `SUPPORT_URL=` trong `may-chu-rieng/cau-hinh.env`, rồi chạy `sudo bash may-chu.sh bat`.
 
+Đông người tới mức hết chỗ dựng trại thì game tự mở thế giới mới, bạn không phải làm gì. Mặc định mở tối đa bằng số nhân CPU của máy. Muốn ít hơn thì ghi ví dụ `MAX_WORLDS=2` vào cùng tệp đó rồi chạy lại lệnh trên.
+
 ### Máy đã có web khác
 
 Trả lời `co` thì game chỉ nghe ở `127.0.0.1:8088` và không đụng tới web đang có. Web đó phải lo HTTPS và chuyển tên miền của game vào đây. Với nginx:

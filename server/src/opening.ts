@@ -1,6 +1,8 @@
 import { RING, RINGS, SEASON_ONE, SETTINGS, type Setting, type SettingKey } from "@game/shared";
 import { sql } from "kysely";
 import type { Db } from "./db.ts";
+import { firstLand } from "./world.ts";
+import { branchesIn, schemaOf } from "./worlds.ts";
 
 const DAY = 86_400_000;
 
@@ -13,6 +15,9 @@ export const WIPED = [
   "chat_lines", "chat_groups", "chat_group_members", "chat_blocks", "chat_reports", "rank_weeks", "rank_winners",
   "penalties", "player_acts", "feedback", "bosses", "boss_rewards",
 ];
+
+/** Lần gọi thử thiên tai và trùm gần nhất, chỉ có nghĩa ở đúng thế giới đã gọi. */
+const CALLS = ["goi_thien_tai", "goi_trum"];
 
 const clock = new Intl.DateTimeFormat("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", hour: "2-digit", minute: "2-digit", hourCycle: "h23", day: "2-digit", month: "2-digit", year: "numeric" });
 /** Ví dụ "19:00 ngày 10/01/2027", giờ Việt Nam. */
@@ -30,9 +35,26 @@ export function readVietnamTime(text: string): number | null {
   return new Date(at + 7 * 3_600_000).toISOString().slice(0, 16).replace("T", " ") === text ? at : null;
 }
 
+/** Người chơi ở mọi thế giới. */
 export async function countPlayers(db: Db): Promise<number> {
-  const { count } = await db.selectFrom("players").select((eb) => eb.fn.countAll<string>().as("count")).executeTakeFirstOrThrow();
-  return Number(count);
+  let total = 0;
+  for (const world of [1, ...await branchesIn(db)]) {
+    const { count } = await db.withSchema(schemaOf(world)).selectFrom("players").select((eb) => eb.fn.countAll<string>().as("count")).executeTakeFirstOrThrow();
+    total += Number(count);
+  }
+  return total;
+}
+
+/** Dựng thế giới phụ ở lần bật đầu: bản đồ riêng, ngày 1 tính từ lúc này, chép cấu hình và chỉ số trận của thế giới 1. Đã dựng rồi thì không đụng tới. */
+export async function foundWorld(db: Db): Promise<void> {
+  await db.transaction().execute(async (tx) => {
+    // Thế giới 1 còn đang chờ giờ mở thì thế giới này cũng chờ cùng giờ.
+    const opened_at = sql<Date>`(select greatest(now(), opened_at) from public.lands where id = 0)`;
+    const { numInsertedOrUpdatedRows } = await tx.insertInto("lands").values({ ...firstLand(), opened_at }).onConflict((oc) => oc.doNothing()).executeTakeFirst();
+    if (!numInsertedOrUpdatedRows) return;
+    await sql`insert into server_settings select * from public.server_settings where key <> all(${CALLS})`.execute(tx);
+    await sql`insert into tunings (id, admin_name, note, body, at) select id, admin_name, note, body, at from public.tunings order by id desc limit 1`.execute(tx);
+  });
 }
 
 /**
@@ -42,9 +64,11 @@ export async function countPlayers(db: Db): Promise<number> {
 export async function openServer(db: Db, opensAt: number, wipe = false): Promise<{ what: string; at: number }[]> {
   return await db.transaction().execute(async (tx) => {
     if (wipe) {
+      // Các thế giới mở thêm chỉ có dữ liệu của người chơi, nên bỏ hẳn.
+      for (const world of await branchesIn(tx)) await sql`drop schema ${sql.ref(schemaOf(world))} cascade`.execute(tx);
       await sql`truncate ${sql.join(WIPED.map((t) => sql.table(t)))}`.execute(tx);
       // Thiên tai và trùm gọi thử còn ghi trong cấu hình sẽ tới lần nữa, vì sổ các lượt đã qua vừa bị xóa.
-      await tx.deleteFrom("server_settings").where("key", "in", ["goi_thien_tai", "goi_trum"]).execute();
+      await tx.deleteFrom("server_settings").where("key", "in", CALLS).execute();
     } else if (await countPlayers(tx)) {
       throw new Error("Máy chủ đã có người chơi, không dời ngày mở được nữa.");
     }

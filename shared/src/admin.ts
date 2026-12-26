@@ -44,6 +44,8 @@ export interface PlayerDetail extends PlayerRow {
   /** Mọi việc quản trị viên đã làm với người này, mới nhất đứng đầu. */
   acts: ActLine[];
 }
+/** Một thế giới trong ô chọn của trang quản trị. waiting: báo cáo chat và góp ý chưa xử lý. */
+export interface WorldRow { world: number; up: boolean; total: number; online: number; waiting: number }
 export interface PlayerList { total: number; online: number; players: PlayerRow[] }
 
 export const TuningChange = z.object({

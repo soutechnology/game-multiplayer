@@ -43,6 +43,11 @@ export async function findAdmin(db: Db, token: string): Promise<Admin | null> {
     .where("token_hash", "=", hashToken(token)).where("expires_at", ">", new Date()).executeTakeFirst() ?? null;
 }
 
+/** Chép tên quản trị viên sang thế giới phụ. Không chép mật khẩu, vì chỉ đăng nhập được ở thế giới 1. */
+export async function knowAdmin(db: Db, { id, name }: Admin): Promise<void> {
+  await db.insertInto("admins").values({ id, name, password_hash: "", totp_secret: Buffer.alloc(0) }).onConflict((oc) => oc.doNothing()).execute();
+}
+
 export async function adminLogout(db: Db, token: string): Promise<void> {
   await db.deleteFrom("admin_sessions").where("token_hash", "=", hashToken(token)).execute();
 }

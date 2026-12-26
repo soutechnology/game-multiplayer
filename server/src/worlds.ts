@@ -1,0 +1,269 @@
+import { fork, type ChildProcess } from "node:child_process";
+import { IncomingMessage } from "node:http";
+import type { Socket } from "node:net";
+import type { FastifyBaseLogger, FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
+import { sql } from "kysely";
+import type { z } from "zod";
+import type { AuthResult, RegisterBody } from "@game/shared";
+import type { Db } from "./db.ts";
+import { CommandError, NAME_TAKEN, NoSeat } from "./errors.ts";
+
+type Signup = z.infer<typeof RegisterBody>;
+
+const BRANCH = new URL("./the-gioi.ts", import.meta.url);
+/** Chờ một thế giới đang bật tối đa chừng này rồi báo người chơi thử lại. */
+const WAIT_MS = 20_000;
+const RESTART_MS = 3_000;
+const STOP_MS = 40_000;
+
+/** Phần cấu hình mà thế giới phụ nhận từ thế giới 1. */
+export interface BranchOptions { databaseUrl: string; appOrigins: string[]; pace: number; supportUrl: string | null; trustProxy: string[]; logger: boolean }
+export type ToBranch =
+  | { t: "start"; world: number; options: BranchOptions }
+  | { t: "socket"; url: string; headers: IncomingMessage["headers"] }
+  | { t: "stop" };
+export interface BranchReady { t: "ready"; port: number; adminPort: number }
+
+/** Thế giới 1 nằm ở lược đồ mặc định của cơ sở dữ liệu, mỗi thế giới sau có lược đồ riêng nên mọi câu lệnh giữ nguyên. */
+export const schemaOf = (world: number) => (world === 1 ? "public" : `the_gioi_${world}`);
+
+/** Địa chỉ cơ sở dữ liệu của một thế giới: vẫn cơ sở dữ liệu đó, chỉ nhìn thấy lược đồ của mình. */
+export function worldUrl(databaseUrl: string, world: number): string {
+  if (world === 1) return databaseUrl;
+  const url = new URL(databaseUrl);
+  url.searchParams.set("options", `-c search_path=${schemaOf(world)}`);
+  return url.href;
+}
+
+/** Mã phiên của thế giới 2 trở đi mang số thế giới ở đầu, ví dụ `2.abc`. */
+export const worldOfToken = (token: string) => Number(/^(\d{1,4})\./.exec(token)?.[1] ?? 1);
+
+/** Các thế giới phụ đã từng mở, theo thứ tự. */
+export async function branchesIn(db: Db): Promise<number[]> {
+  const { rows } = await sql<{ name: string }>`select nspname as name from pg_namespace where nspname ~ '^the_gioi_[0-9]+$'`.execute(db);
+  return rows.map((r) => Number(r.name.slice("the_gioi_".length))).sort((a, b) => a - b);
+}
+
+/** Một thế giới phụ, chạy trong tiến trình riêng để dùng nhân CPU riêng. Sập thì tự bật lại. */
+class Branch {
+  readonly world: number;
+  /** Lúc bắt đầu ngừng trả lời, null khi đang chạy. */
+  downSince: number | null = Date.now();
+  private child: ChildProcess | null = null;
+  private ready: Promise<BranchReady>;
+  private stopping = false;
+  private readonly options: BranchOptions;
+  private readonly log: FastifyBaseLogger;
+
+  constructor(world: number, options: BranchOptions, log: FastifyBaseLogger) {
+    this.world = world;
+    this.options = options;
+    this.log = log;
+    this.ready = this.launch();
+    this.ready.catch(() => {});
+  }
+
+  /** Xong khi đã bật được, hoặc báo lỗi ngay khi lần bật này hỏng. */
+  get started(): Promise<BranchReady> { return this.ready; }
+
+  private launch(): Promise<BranchReady> {
+    const child = fork(BRANCH, { execArgv: [] });
+    this.child = child;
+    child.send({ t: "start", world: this.world, options: this.options } satisfies ToBranch);
+    return new Promise((resolve, reject) => {
+      child.once("message", (message: BranchReady) => {
+        this.downSince = null;
+        this.log.info(`Thế giới ${this.world} đã chạy.`);
+        resolve(message);
+      });
+      child.on("error", (error) => this.log.error(error));
+      child.once("exit", (code) => {
+        this.child = null;
+        this.downSince ??= Date.now();
+        reject(new Error(`Thế giới ${this.world} dừng với mã ${code}.`));
+        if (!this.stopping) this.log.error(`Thế giới ${this.world} dừng với mã ${code}.`);
+      });
+    });
+  }
+
+  /** Từ đây trở đi hễ dừng là bật lại. */
+  keepAlive(): void {
+    void (async () => {
+      while (!this.stopping) {
+        const { child } = this;
+        if (child) await new Promise((resolve) => child.once("exit", resolve));
+        if (this.stopping) return;
+        await new Promise((resolve) => setTimeout(resolve, RESTART_MS));
+        if (this.stopping) return;
+        this.ready = this.launch();
+        this.ready.catch(() => {});
+      }
+    })();
+  }
+
+  async place(): Promise<BranchReady> {
+    const late = Promise.withResolvers<never>();
+    const timer = setTimeout(() => late.reject(new Error("Chờ quá lâu.")), WAIT_MS);
+    try {
+      return await Promise.race([this.ready, late.promise]);
+    } catch {
+      throw new CommandError(`Thế giới ${this.world} đang khởi động lại. Bạn thử lại sau ít phút nhé.`);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  /** Giao hẳn đường nối của người chơi cho tiến trình kia, nên thế giới 1 không phải chuyển từng tin. */
+  hand(socket: Socket, request: IncomingMessage): void {
+    if (!this.child || this.downSince !== null) return void socket.destroy();
+    // Còn `server` thì Node theo dõi đường nối đã giao theo từng tiến trình, và lúc tắt sẽ chờ mãi khi tiến trình kia dừng trước.
+    Object.assign(socket, { server: null });
+    // Giao xong thì bỏ phần còn lại ở đây. Đường nối thật đã thuộc về tiến trình kia nên không bị ngắt.
+    this.child.send({ t: "socket", url: request.url ?? "/ws", headers: request.headers } satisfies ToBranch, socket, () => socket.destroy());
+  }
+
+  async stop(): Promise<void> {
+    this.stopping = true;
+    const { child } = this;
+    if (!child) return;
+    const gone = new Promise((resolve) => child.once("exit", resolve));
+    if (child.connected) child.send({ t: "stop" } satisfies ToBranch);
+    const timer = setTimeout(() => child.kill("SIGKILL"), STOP_MS);
+    await gone;
+    clearTimeout(timer);
+  }
+}
+
+/** Thế giới 1 giữ danh sách này: mở thế giới kế tiếp khi hết chỗ, và đưa mỗi người về đúng thế giới của họ. */
+export class Worlds {
+  private readonly branches = new Map<number, Branch>();
+  private readonly db: Db;
+  private readonly options: BranchOptions;
+  private readonly most: number;
+  private readonly log: FastifyBaseLogger;
+  private opening: Promise<void> | null = null;
+  private closed = false;
+  /** Tên đang đăng ký dở, để hai người không lấy cùng một tên ở hai thế giới. */
+  private readonly naming = new Set<string>();
+
+  constructor(db: Db, options: BranchOptions, most: number, log: FastifyBaseLogger) {
+    this.db = db;
+    this.options = options;
+    this.most = most;
+    this.log = log;
+  }
+
+  /** Bật lại các thế giới đã có. Không chờ, để thế giới 1 mở cửa ngay. */
+  async resume(): Promise<void> {
+    for (const world of await branchesIn(this.db)) {
+      const branch = new Branch(world, this.options, this.log);
+      this.branches.set(world, branch);
+      branch.keepAlive();
+    }
+  }
+
+  get latest(): number { return Math.max(1, ...this.branches.keys()); }
+  get numbers(): number[] { return [1, ...this.branches.keys()]; }
+  has(world: number): boolean { return world === 1 || this.branches.has(world); }
+  /** Có thế giới nào ngừng lâu hơn chừng này không. */
+  down(ms: number): boolean { return [...this.branches.values()].some((b) => b.downSince !== null && Date.now() - b.downSince > ms); }
+
+  /** Đăng ký vào thế giới mới nhất. Phe họ chọn vừa hết chỗ ở đó thì mở thế giới kế tiếp rồi đăng ký vào đó. */
+  async register(body: Signup, ip: string, here: () => Promise<string>): Promise<string> {
+    const name = body.name.toLowerCase();
+    if (this.naming.has(name)) throw new CommandError(NAME_TAKEN);
+    this.naming.add(name);
+    try {
+      if (await this.home(body.name)) throw new CommandError(NAME_TAKEN);
+      for (;;) {
+        const world = this.latest;
+        try {
+          return world === 1 ? await here() : await this.registerAt(world, body, ip);
+        } catch (error) {
+          if (!(error instanceof NoSeat)) throw error;
+          // Mở hết mức rồi thì để nguyên lời của thế giới đó: mời sang phe khác, hoặc báo đã đủ người.
+          if (world >= this.most) throw error;
+          if (world === this.latest) await this.openNext();
+        }
+      }
+    } finally {
+      this.naming.delete(name);
+    }
+  }
+
+  private async registerAt(world: number, { proof: _, ...body }: Signup, ip: string): Promise<string> {
+    const { status, text } = await this.call(world, "/api/register", { method: "POST", ip, body });
+    const answer = JSON.parse(text) as AuthResult & { error: string; full?: boolean };
+    if (status === 200) return answer.token;
+    throw answer.full ? new NoSeat(answer.error) : new CommandError(answer.error);
+  }
+
+  private openNext(): Promise<void> {
+    return this.opening ??= this.open(this.latest + 1).finally(() => { this.opening = null; });
+  }
+
+  private async open(world: number): Promise<void> {
+    if (this.closed) throw new CommandError("Máy chủ đang tắt. Bạn thử lại sau ít phút nhé.");
+    this.log.info(`Thế giới ${world - 1} đã đầy, mở thế giới ${world}.`);
+    const branch = new Branch(world, this.options, this.log);
+    try {
+      await branch.started;
+    } catch (error) {
+      this.log.error(error);
+      throw new CommandError("Thế giới cũ vừa đầy mà chưa mở được thế giới mới. Bạn thử lại sau ít phút nhé.");
+    }
+    if (this.closed) return branch.stop();
+    this.branches.set(world, branch);
+    branch.keepAlive();
+  }
+
+  /** Thế giới có tài khoản tên này, null khi chưa ai dùng. */
+  async home(name: string): Promise<number | null> {
+    for (const world of this.numbers) {
+      const found = await this.db.withSchema(schemaOf(world)).selectFrom("accounts").select("id").where((eb) => eb(eb.fn("lower", ["name"]), "=", name.toLowerCase())).executeTakeFirst();
+      if (found) return world;
+    }
+    return null;
+  }
+
+  async call(world: number, path: string, { method, ip, body, token, admin = false }: { method: string; ip?: string; body?: unknown; token?: string; admin?: boolean }): Promise<{ status: number; text: string }> {
+    const branch = this.branches.get(world);
+    if (!branch) throw new CommandError("Không tìm thấy thế giới này.");
+    const { port, adminPort } = await branch.place();
+    const response = await fetch(`http://127.0.0.1:${admin ? adminPort : port}${path}`, {
+      method, signal: AbortSignal.timeout(WAIT_MS),
+      headers: { ...(ip && { "x-forwarded-for": ip }), ...(token && { authorization: `Bearer ${token}` }), ...(body != null && { "content-type": "application/json" }) },
+      ...(body != null && { body: JSON.stringify(body) }),
+    }).catch((error: unknown) => {
+      this.log.error(error);
+      throw new CommandError(`Thế giới ${world} chưa trả lời. Bạn thử lại sau ít phút nhé.`);
+    });
+    return { status: response.status, text: await response.text() };
+  }
+
+  /** Chuyển nguyên một yêu cầu sang thế giới khác và trả lại đúng câu trả lời của nó. */
+  async forward(world: number, request: FastifyRequest, reply: FastifyReply, admin = false): Promise<FastifyReply> {
+    const token = request.headers.authorization?.replace(/^Bearer /, "");
+    const { status, text } = await this.call(world, request.url, { method: request.method, ip: request.ip, body: request.body, admin, ...(token && { token }) });
+    return text ? reply.code(status).type("application/json; charset=utf-8").send(text) : reply.code(status).send();
+  }
+
+  hand(world: number, socket: Socket, request: IncomingMessage): void {
+    const branch = this.branches.get(world);
+    if (branch) branch.hand(socket, request);
+    else socket.destroy();
+  }
+
+  async stop(): Promise<void> {
+    this.closed = true;
+    await this.opening?.catch(() => {});
+    await Promise.all([...this.branches.values()].map((b) => b.stop()));
+  }
+}
+
+/** Ở thế giới phụ: nhận đường nối thế giới 1 giao sang rồi bắt tay WebSocket như thể người chơi nối thẳng vào đây. */
+export function acceptSocket(app: FastifyInstance, socket: Socket, { url, headers }: Extract<ToBranch, { t: "socket" }>): void {
+  const request = new IncomingMessage(socket);
+  Object.assign(request, { method: "GET", url, headers, httpVersion: "1.1", httpVersionMajor: 1, httpVersionMinor: 1 });
+  app.server.emit("upgrade", request, socket, Buffer.alloc(0));
+}
