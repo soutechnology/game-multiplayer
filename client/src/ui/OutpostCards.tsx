@@ -103,6 +103,5 @@ export function FoundActions({ x, y, outposts, camp, player, crew, blocked, name
 }
 
 /** Máu tướng trong bảng Tướng và lúc chọn tướng dẫn quân. */
-export const hpText = (hp: number) => `${Math.round(hp)}% máu${isGrave(hp) ? ", đang trọng thương" : ""}`;
 /** Còn bao lâu nữa thì tướng ở trại ra trận được. */
 export const hpWait = (hp: number, pace: number) => ((LEADER_HP.grave - hp) / (LEADER_HP.homePerHour * pace)) * 3600;
