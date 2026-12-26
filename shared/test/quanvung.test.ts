@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  AIR, BATTLE, BOND, BRANCH, BRANCHES, FLYER, FLYERS, FLYER_ROLES, GENERAL, GENERALS, REGIONAL, REGIONALS, REGIONS, REGION, SHARDS, NAVY, SHIP, SHIPS, SHIP_ROLES, SITES, TROOPS, Tile, DEFAULT_TUNING, armyVision, bondOf, branchesOf, flightRange, cargoRoom, seenSoldiers, shoreFleet, shoreReach, breachSeconds, expToNext, fight, freshLeader, giveExp, groundAt, groundFactor, leadBonus, leadSide, learnPrice, newCamp, orderPower, raiseSkill, razeCamp, readTuning, regionAt, regionalBlocked, rewardWin, settle, skillBlocked, soldiersTotal, squadProblem, trainPrice, unlockBlocked, unlockCost, unlockLeader, canPay, materialsHeld, pay, regionMaterial, takeMaterials, troopMaterial,
+  regionalsOf, AIR, BATTLE, BOND, BRANCH, BRANCHES, FLYER, FLYERS, FLYER_ROLES, GENERAL, GENERALS, REGIONAL, REGIONALS, REGIONS, REGION, SHARDS, SIGNATURE, FACTIONS, NAVY, SHIP, SHIPS, SHIP_ROLES, SITES, TROOPS, Tile, DEFAULT_TUNING, armyVision, bondOf, branchesOf, flightRange, cargoRoom, seenSoldiers, shoreFleet, shoreReach, breachSeconds, expToNext, fight, freshLeader, giveExp, groundAt, groundFactor, leadBonus, leadSide, learnPrice, newCamp, orderPower, raiseSkill, razeCamp, readTuning, regionAt, regionalBlocked, rewardWin, settle, skillBlocked, soldiersTotal, squadProblem, trainPrice, unlockBlocked, unlockCost, unlockLeader, canPay, materialsHeld, pay, regionMaterial, takeMaterials, troopMaterial,
   type General, type LeadSide, type Troops,
 } from "../src/index.ts";
 
@@ -20,16 +20,16 @@ describe("quân vùng", () => {
     const prey = BRANCH.vach_da.beats[0]!;
     const twin = REGIONALS.find((r) => REGIONAL[r].role === prey);
     const own = fight(army({ "vach_da:1": 1_000 }), army({ [`${prey}:1`]: 1_000 }), undefined);
-    if (twin) expect(fight(army({ "vach_da:1": 1_000 }), army({ [`${twin}:1`]: 1_000 }), undefined).beats).toBe(own.beats);
+    if (twin) expect(Math.abs(fight(army({ "vach_da:1": 1_000 }), army({ [`${twin}:1`]: 1_000 }), undefined).beats - own.beats)).toBeLessThanOrEqual(1);
   });
 
-  it("đánh trên đất của mình thì mạnh hơn, ở đất khác thì yếu đi, không rõ đất thì như quân chung", () => {
+  it("đánh trên đất của mình thì mạnh hơn, ở đất khác thì yếu đi trừ lính riêng của phe, không rõ đất thì như quân chung", () => {
     for (const r of REGIONALS) {
-      const { role, land, spring } = REGIONAL[r];
+      const { role, land, spring, faction } = REGIONAL[r];
       if (spring === 0) continue;
-      expect(groundFactor(r, land)).toBeCloseTo(groundFactor(role, land) + 0.05);
+      expect(groundFactor(r, land)).toBeCloseTo(groundFactor(role, land) + (faction ? 0.1 : 0.05));
       const other = land === "cat" ? "rung" : "cat";
-      expect(groundFactor(r, other)).toBeCloseTo(groundFactor(role, other) - 0.05);
+      expect(groundFactor(r, other)).toBeCloseTo(groundFactor(role, other) - (faction ? 0 : 0.05));
       expect(groundFactor(r, undefined)).toBeCloseTo(groundFactor(role, undefined));
       expect(fight(army({ [`${r}:1`]: 1_000 }), army({ [`${role}:1`]: 1_000 }), land).left).toBeGreaterThan(fight(army({ [`${role}:1`]: 1_000 }), army({ [`${role}:1`]: 1_000 }), land).left);
     }
@@ -52,18 +52,48 @@ describe("quân vùng", () => {
     expect(squadProblem({ "vach_da:1": 1, "sao_vot:1": 1, "loi_bun:1": 1, "bay_ho:1": 1 })).toMatch(/tối đa/);
   });
 
-  it("học được khi trại ở đủ ba ngày trong vùng, hoặc liên minh có cờ ở vùng đó", () => {
-    const camp = newCamp(T0, "moc_khe");
-    const rules = { now: T0 + 73 * HOUR, pace: 1, opensAt: 0, flags: [] };
+  it("lính riêng: mỗi phe một loại, chỉ phe đó luyện được, trại ở đâu cũng luyện được", () => {
+    expect(new Set(FACTIONS.map((f) => SIGNATURE[f])).size).toBe(5);
+    const camp = newCamp(T0, "gio_kho");
+    for (const b of ["trai_bo", "trai_cung", "trai_ky"] as const) camp.buildings[b].level = 1;
+    camp.craft.ranks.hai_luom = 14;
+    for (const faction of FACTIONS) for (const owner of FACTIONS) {
+      const blocked = regionalBlocked(camp, SIGNATURE[owner], { faction, now: T0, pace: 1, opensAt: 0, flags: REGIONS });
+      if (owner === faction) expect(blocked).toBeNull();
+      else expect(blocked).toMatch(/Chỉ người phe/);
+      expect(regionalsOf(BRANCH[SIGNATURE[owner]].at, faction).includes(SIGNATURE[owner])).toBe(owner === faction);
+    }
+  });
+
+  it("tài của lính riêng: loạt đầu, nghiền loại đông nhất, trùm lưới, nằm vùi", () => {
+    const N = 100_000;
+    const foe = { "vach_da:1": N };
+    // Phần địch gục ở nhịp đầu, so với binh chủng cùng vai đánh cùng một địch.
+    const dealt = (troop: string) => N - fight(army({ [`${troop}:1`]: N }), army(foe), undefined).history[0]![1];
+    expect(dealt("leo_tan") / dealt("cung_bup")).toBeCloseTo(1.2, 2);
+    expect(dealt("lua_bay") / dealt("cuoi_gio")).toBeCloseTo(1.2, 2);
+    // Lăn Đá còn không bị mùa Xuân làm yếu.
+    expect(dealt("lan_da") / dealt("quang_lua")).toBeCloseTo(1.15 / 0.95, 2);
+    const taken = (troop: string, beat: number) => { const h = fight(army({ [`${troop}:1`]: N }), army(foe), undefined).history; return ((beat ? h[beat - 1]![0] : N) - h[beat]![0]) / (beat ? h[beat - 1]![1] : N); };
+    const hp = (a: "vui_cat" | "tha_luoi") => BRANCH[BRANCH[a].role].hp / BRANCH[a].hp;
+    expect(taken("vui_cat", 0) / taken("bay_ho", 0)).toBeCloseTo(0.8 * hp("vui_cat"), 2);
+    expect(taken("vui_cat", 1) / taken("bay_ho", 1)).toBeCloseTo(hp("vui_cat"), 2);
+    for (const [beat, left] of [[0, 0.9], [1, 0.9], [2, 1]] as const) expect(taken("tha_luoi", beat) / taken("lao_day", beat), `nhịp ${beat}`).toBeCloseTo(left * hp("tha_luoi"), 2);
+  });
+
+  it("học quân vùng chung khi trại ở đủ ba ngày trong vùng, hoặc liên minh có cờ ở vùng đó", () => {
+    const camp = newCamp(T0, "co_thu");
+    const rules = { faction: "lam_uoc" as const, now: T0 + 73 * HOUR, pace: 1, opensAt: 0, flags: [] };
     expect(regionalBlocked(camp, "leo_tan", rules)).toMatch(/dựng Bãi Tập Ném/);
+    expect(regionalBlocked(camp, "thoi_ong", rules)).toMatch(/dựng Bãi Tập Giáo/);
     camp.buildings.trai_cung.level = 1;
     camp.buildings.trai_bo.level = 1;
     expect(regionalBlocked(camp, "leo_tan", rules)).toMatch(/Bậc Trại 14/);
     camp.craft.ranks.hai_luom = 14;
-    expect(regionalBlocked(camp, "leo_tan", rules)).toBeNull();
-    expect(regionalBlocked(camp, "leo_tan", { ...rules, now: T0 + 71 * HOUR })).toMatch(/đủ 3 ngày/);
-    expect(regionalBlocked(camp, "leo_tan", { ...rules, now: T0 + 8 * HOUR, pace: 10 })).toBeNull();
-    expect(regionalBlocked(camp, "leo_tan", { ...rules, opensAt: rules.now + 1 })).toMatch(/chưa tới ngày/);
+    expect(regionalBlocked(camp, "thoi_ong", rules)).toBeNull();
+    expect(regionalBlocked(camp, "thoi_ong", { ...rules, now: T0 + 71 * HOUR })).toMatch(/đủ 3 ngày/);
+    expect(regionalBlocked(camp, "thoi_ong", { ...rules, now: T0 + 8 * HOUR, pace: 10 })).toBeNull();
+    expect(regionalBlocked(camp, "thoi_ong", { ...rules, opensAt: rules.now + 1 })).toMatch(/chưa tới ngày/);
     expect(regionalBlocked(camp, "vo_oc", rules)).toMatch(/san hô/);
     expect(regionalBlocked(camp, "vo_oc", { ...rules, flags: ["rung_san_ho"] })).toBeNull();
   });
@@ -191,7 +221,9 @@ describe("quân bay", () => {
     const share = (troop: Parameters<typeof power>[0]) => hit(only(troop), only("bo_nong")) / power(troop);
     const full = share("quang_lua");
     expect(share("vach_da") / full).toBeCloseTo(AIR.melee, 1);
-    for (const t of ["cung_bup", "lao_day", "leo_tan", "be_lao"] as const) expect(share(t) / full, t).toBeCloseTo(1.3, 1);
+    for (const t of ["cung_bup", "lao_day", "be_lao"] as const) expect(share(t) / full, t).toBeCloseTo(1.3, 1);
+    // Leo Tán khắc y như Cung Búp, lại thêm loạt tên đầu.
+    expect(share("leo_tan") / full).toBeCloseTo(1.3 * 1.2, 1);
     // Bè Cung còn mạnh thêm một lần nữa.
     expect(fight(only("be_cung"), only("cuoi_en"), undefined).won).toBe(true);
     // Thú với tới được, nên săn thú bằng quân bay không được lợi. Quân bay đánh gần nhau cũng đủ sức.

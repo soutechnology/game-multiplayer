@@ -32,6 +32,7 @@ Không dùng máy lệnh thì mở file trên trang GitHub rồi bấm nút tả
 | `tranh/mau/` | Tranh làm mẫu kiểu vẽ, đưa kèm khi vẽ hình mới | |
 | `mo-hinh/<mã>/` | Mô hình 3D có xương của Tripo, vũ khí, `.blend` và bản nhẹ có cử động. Mã ở `art/khoi/linh_3d/`, thú ở `art/khoi/thu_3d/` | Đang làm |
 | `am-thanh/` | Tiếng động và tiếng gầm gốc `.wav` của Kling, câu lệnh và cách cắt nằm trong `kling.py` | `assets/am_thanh/`, trừ nhạc và tiếng môi trường |
+| `am-thanh/nhac_*.flac` | Bản gốc nhạc nền làm bằng Suno, câu lệnh ở `.txt` cùng tên, chỗ cắt và chỗ nối vòng nằm trong `nhac.py` | `assets/am_thanh/nhac_*.mp3` |
 
 Tướng vẽ lại từ mẫu Blender trên thân người Rain và Snow của Blender Foundation (CC BY 4.0), dùng ở đâu cũng phải giữ dòng ghi nguồn. Nguồn đã ghi trong bảng Cài đặt của game.
 

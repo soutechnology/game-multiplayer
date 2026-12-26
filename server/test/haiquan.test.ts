@@ -215,6 +215,7 @@ describe("quân vùng", () => {
     let device = await login("Học Trò");
     const learn = { t: "learn", branch: "leo_tan", tier: 1 } as const;
     expect(await device.command({ ...learn, count: 90 })).toMatch(/Cần 9 nhựa cây/);
+    expect(await device.command({ t: "train", barracks: "trai_cung", branch: "lan_da", tier: 1, count: 10 })).toMatch(/Chỉ người phe Thạch Trấn/);
     expect(await device.command({ ...learn, branch: "thoi_ong", count: 10 })).toMatch(/đầm bùn|Bậc Trại 14|đủ số lính/);
     expect(await device.command({ ...learn, count: 40 })).toBeNull();
     expect(device.camp.troops["cung_bup:1"]).toBe(60);

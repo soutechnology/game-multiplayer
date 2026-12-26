@@ -39,7 +39,7 @@ def tuoi(im, bh=1.14, tp=.16):
     a = np.empty(im.size[0] * im.size[1] * 4, 'f4'); im.pixels.foreach_get(a); a = a.reshape(-1, 4); c = a[:, :3]; l = (c @ np.array([.3, .59, .11], 'f4'))[:, None]; c = np.clip(l + (c - l) * bh, 0, 1); c = c + tp * (c - .42) * 4 * c * (1 - c); a[:, :3] = np.clip(c * np.array([.97, 1.03, 1.08], 'f4'), 0, 1); im.pixels.foreach_set(a.ravel()); im.update(); im.pack()
 def chay(n, B, dt, L):
     """Lần lượt từng khung: đặt thân, tay, rồi trả thế của đồ nghề."""
-    vong = dt in ('dung', 'di')
+    vong = dt in ('dung', 'di', *getattr(B, 'lap', ()))
     if not hasattr(B, 've'):  # Vách Da: cách cầm khiên đã duyệt
         for i, (th, op) in enumerate(L + (L[:1] if vong else [])): dat_Q(n, th, nhanh=True, **{k: op[k] for k in ('khien', 'chuy', 'ngua', 'nghieng', 'mo') if k in op}); yield i, B.dat(n, op)
         return

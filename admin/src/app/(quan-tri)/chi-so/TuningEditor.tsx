@@ -76,7 +76,7 @@ export function TuningEditor({ list, open, suggested }: { list: TuningList; open
         {troops(REGIONALS)}
         <div className="scroll"><table className="grid">
           <thead><tr><th>Cộng trừ theo đất (%)</th>{LAND_KEYS.map((k) => <th key={k}>{LAND_NAME[k]}</th>)}</tr></thead>
-          <tbody><tr><th>Mọi quân vùng</th>{LAND_KEYS.map((k) => cell(`land.${k}`))}</tr></tbody>
+          <tbody><tr><th>Quân vùng</th>{LAND_KEYS.map((k) => cell(`land.${k}`))}</tr></tbody>
         </table></div>
       </>
     ),

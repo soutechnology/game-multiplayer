@@ -19,10 +19,12 @@ class Hinh:
         return r
     def dat(s): 
         s.me.data.vertices.foreach_set('co',s.Q[s.w].astype('f4').ravel()); s.me.data.update()
-    def bet(s,tip,d0,lun=0.,huong=None):
-        """San phẳng một mũi: mọi đỉnh gần mũi hơn d0 căng lại thành màng phẳng trên vành gốc, có thể ấn lún vào trong."""
+    def bet(s,tip,d0,lun=0.,huong=None,tranh=(),dt=.26):
+        """San phẳng một hay nhiều mũi: mọi đỉnh gần mũi hơn d0 căng lại thành màng phẳng trên vành gốc, có thể ấn lún vào trong."""
         from scipy.sparse.linalg import spsolve; from scipy.sparse import diags
-        i,d=s.xa(tip,d0+.1); A=(s.G>0).astype(float); deg=np.asarray(A.sum(1)).ravel(); t=np.flatnonzero(d<d0); L=(diags(deg)-A).tocsr(); r=np.ones(len(s.Q),bool); r[t]=False; r=np.flatnonzero(r); b=-(L[t][:,r]@s.Q[r]); K=L[t][:,t].tocsc(); X=np.c_[tuple(spsolve(K,b[:,j]) for j in range(3))]
+        d=np.min([s.xa(p_,d0+.1)[1] for p_ in (tip if isinstance(tip,list) else [tip])],axis=0); A=(s.G>0).astype(float); deg=np.asarray(A.sum(1)).ravel(); t=d<d0
+        for p_ in tranh: t&=s.xa(p_,dt+.05)[1]>dt   # chừa các nhánh giữ lại
+        t=np.flatnonzero(t); L=(diags(deg)-A).tocsr(); r=np.ones(len(s.Q),bool); r[t]=False; r=np.flatnonzero(r); b=-(L[t][:,r]@s.Q[r]); K=L[t][:,t].tocsc(); X=np.c_[tuple(spsolve(K,b[:,j]) for j in range(3))]
         if lun: h=np.array(huong,float); h/=np.linalg.norm(h); u=spsolve(K,np.ones(len(t))); X-=h*lun*(u/u.max())[:,None]**.5
         s.Q[t]=X; s.dat(); return len(t)
     def xoay(s,tip,goc,d1,d2,truc=(0,0,1)):
@@ -38,6 +40,11 @@ class Hinh:
 def cua_dat(h):
     h.bet((.201,-.341,.024),.275,.012,(0,-1,0))
     for mui,goc in (((-.339,-.439,.039),3),((-.101,-.499,.025),6),((.102,-.422,.023),10)): h.xoay(mui,goc,.17,.25)
+    k=np.flatnonzero((np.linalg.norm(h.Q[:,:2]-[.094,-.307],axis=1)<.03)&(h.Q[:,2]<.27)); h.bet(h.Q[k[np.argmin(h.Q[k,1])]],.06)
+def trum_cua_ganh_cho(h):
+    for y in (1,-1):
+        h.bet([(-.387,.32*y,.007),(-.345,.403*y,.026)],.345,.015,(-.7,.7*y,0),tranh=((-.424,.225*y,.001),(-.118,.484*y,.032)))
+        for mui,goc in (((-.424,.225*y,.001),-21),((-.118,.484*y,.032),11),((.057,.45*y,.013),4)): h.xoay(mui,goc*y,.17,.25)
 def trum_song_tuong_bun_0(h):
     mui=np.array([.157,.232,.99]); _,d=h.xa(mui,.3); g=h.Q[(d>.245)&(d<.265)].mean(0); h.xoay(mui,-math.degrees(math.atan2(mui[1]-g[1],mui[0]-g[0])-math.atan2(.241-g[1],.236-g[0])),.19,.265)
 def trum_song_tuong_bun_1(h):

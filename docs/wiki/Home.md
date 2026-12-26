@@ -42,7 +42,7 @@ Kỷ Nguyên Bá Chủ là game chiến thuật nhiều người chơi, chơi tr
 - [Đánh trận](%C4%90%C3%A1nh-tr%E1%BA%ADn): trận được tính thế nào
 - [Đánh thú](%C4%90%C3%A1nh-th%C3%BA): bốn loài thú và phần thưởng
 - [Trùm thứ Bảy](Tr%C3%B9m-th%E1%BB%A9-B%E1%BA%A3y): năm trùm, cách đánh và phần thưởng
-- [Quân vùng](Qu%C3%A2n-v%C3%B9ng): 8 loại quân riêng theo đất
+- [Quân vùng](Qu%C3%A2n-v%C3%B9ng): lính riêng của năm phe và ba loại quân riêng theo đất
 - [Tướng](T%C6%B0%E1%BB%9Bng): 16 tướng và cách rèn
 
 ## Thế giới
