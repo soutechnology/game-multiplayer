@@ -67,6 +67,45 @@ describe("đăng nhập quản trị", () => {
   });
 });
 
+describe("tổng quan và danh sách", () => {
+  it("lọc được người đang chơi và người đang bị phạt", async () => {
+    const admin = await signIn();
+    const device = await Device.join(await register("Đang Vào"));
+    await register("Đang Vắng");
+    const list = async (query: string) => (await call("GET", `/players?${query}`, admin)).json();
+    expect(await list("")).toMatchObject({ found: 2, total: 2, online: 1 });
+    expect(await list("loc=dang_choi")).toMatchObject({ found: 1, total: 2, players: [{ name: "Đang Vào" }] });
+    expect(await list("loc=bi_phat")).toMatchObject({ found: 0, players: [] });
+    const { id } = (await list("q=vang")).players[0];
+    expect((await call("POST", `/players/${id}/acts`, admin, { act: "cam_chat", days: 1, reason: "Nói tục" })).statusCode).toBe(200);
+    expect(await list("loc=bi_phat")).toMatchObject({ found: 1, players: [{ name: "Đang Vắng", muted: true }] });
+    expect((await call("GET", "/players?loc=la", admin)).statusCode).toBe(400);
+  });
+
+  it("lịch mùa theo đúng cấu hình đang dùng", async () => {
+    const admin = await signIn();
+    const plan = async () => (await call("GET", "/lich", admin)).json();
+    const set = async (key: "ngay_mo_vung" | "trum", value: unknown) => {
+      const { live } = (await call("GET", "/settings", admin)).json();
+      expect((await call("POST", "/settings", admin, { key, base: live[key].version, value, note: "" })).statusCode).toBe(200);
+      return live[key].value;
+    };
+    const before = await plan();
+    expect(before).toMatchObject({ day: 1, week: 1 });
+    expect(before.weeks).toHaveLength(10);
+    expect(before.weeks[1].boss).toBe("tuong_canh_nut");
+    const rings = await set("ngay_mo_vung", { bien_vien: 3, day_can: 29, ron_nuoc: 50 });
+    const boss = await set("trum", { bat: false, gio: [20], mau: 1 });
+    const after = await plan();
+    expect(after.weeks.every((w: { boss: unknown }) => w.boss === null)).toBe(true);
+    expect(after.weeks.flatMap((w: { opens: string[] }) => w.opens)).toEqual(["Biên viễn", "Đáy cạn", "Rốn Nước"]);
+    expect(after.upcoming.map((u: { name: string }) => u.name)).toContain("Mở Biên viễn");
+    expect(after.upcoming.map((u: { at: number }) => u.at)).toEqual(after.upcoming.map((u: { at: number }) => u.at).toSorted((a: number, b: number) => a - b));
+    await set("ngay_mo_vung", rings);
+    await set("trum", boss);
+  });
+});
+
 describe("tặng quà", () => {
   it("cộng ngay cho người đang chơi, báo trong game và ghi nhật ký", async () => {
     const admin = await signIn();
@@ -260,5 +299,85 @@ describe("cấu hình máy chủ", () => {
     ]) expect((await call("POST", "/settings", admin, change(bad))).statusCode, JSON.stringify(bad)).toBe(400);
     expect((await call("POST", "/settings", undefined, change())).statusCode).toBe(401);
     expect((await call("GET", "/settings", admin)).json().changes).toEqual([]);
+  });
+});
+
+describe("thống kê trận", () => {
+  it("chỉ so những lượt ngang sức, bỏ lượt cùng loại, tách theo bản chỉ số, và người ngoài không xem được", async () => {
+    const admin = await signIn();
+    const side = (player: string, troops: object, over: object = {}) => {
+      const start = Object.values(troops).reduce((n: number, x) => n + (x as number), 0);
+      return { player, faction: "sa_lu", troops, start, left: start / 2, lead: null, hungry: false, power: 1, ...over };
+    };
+    const put = (tuning: number, won: boolean, attacker: object, defender: object, kind = "field", days = 1) => sql.query(
+      "insert into battle_log (id, at, ends_at, kind, tuning, x, y, won, beats, attacker, defender) values (gen_random_uuid(), now() - make_interval(days => $1), now(), $2, $3, 0, 0, $4, 5, $5, $6)",
+      [days, kind, tuning, won, JSON.stringify(attacker), JSON.stringify(defender)]);
+    const da = (over?: object) => side("a", { "vach_da:1": 100 }, over);
+    const cung = (over?: object) => side("b", { "cung_bup:1": 100 }, { faction: "lam_uoc", ...over });
+    await put(0, true, da(), cung());
+    await put(1, false, da({ left: 0 }), cung());
+    // 130 lính bậc 1 ngang 100 lính bậc 2, và sức đánh giảm một nửa thì như bớt gần ba phần mười số lính.
+    await put(1, true, side("c", { "vach_da:1": 130 }), side("b", { "cung_bup:2": 100 }));
+    await put(1, true, side("c", { "vach_da:1": 140 }), cung({ power: 0.5 }));
+    // Không tính vào tỉ lệ thắng: đông gấp ba, cùng loại, tướng đi một mình.
+    await put(1, true, side("a", { "vach_da:1": 300 }), cung());
+    await put(1, true, da(), side("c", { "vach_da:1": 100 }));
+    await put(1, true, side("a", {}, { start: 50, solo: true, lead: { chief: { id: "ma_phi_van" }, beat: 1 } }), cung());
+    // Đạo trộn đều ba loại thì không có quân chính.
+    await put(1, true, side("a", { "vach_da:1": 34, "sao_vot:1": 33, "loi_bun:1": 33 }), cung());
+    await put(1, true, da(), { beast: "oc_bun", level: 1, bandit: false, troops: { "vach_da:1": 100 }, start: 100, left: 0 }, "beast");
+    await put(1, true, da(), cung(), "field", 20);
+
+    const stats = async (query: string) => (await call("GET", `/battle-stats?${query}`, admin)).json();
+    const week = await stats("ngay=7");
+    expect(week.total).toBe(8);
+    expect(week.versions).toEqual([{ version: 1, fights: 7 }, { version: 0, fights: 1 }]);
+    const row = (list: { tuning: number | null; group: string; key: string }[], key: string, tuning: number | null = null) => list.find((r) => r.key === key && r.tuning === tuning);
+    expect(row(week.rows, "vach_da")).toMatchObject({ group: "quan", fights: 7, even: 3, players: 2, won: 2 });
+    expect(row(week.rows, "vach_da", 0)).toMatchObject({ fights: 1, even: 1, won: 1, lost: 0.5 });
+    expect(row(week.rows, "vach_da", 1)).toMatchObject({ even: 2, won: 1, lost: 0.75 });
+    expect(row(week.rows, "cung_bup")).toMatchObject({ fights: 7, even: 4, won: 1 });
+    expect(row(week.rows, "sao_vot")).toBeUndefined();
+    expect(row(week.rows, "ma_phi_van")).toMatchObject({ group: "tuong", fights: 1, even: 0 });
+    expect(row(week.rows, "lam_uoc")).toMatchObject({ group: "phe" });
+    expect((await stats("")).total).toBe(9);
+    const beasts = await stats("tran=thu&ngay=7");
+    expect(beasts.total).toBe(1);
+    expect(beasts.rows.map((r: { key: string }) => r.key)).not.toContain("oc_bun");
+    expect((await call("GET", "/battle-stats?ngay=999", admin)).statusCode).toBe(400);
+    expect((await call("GET", "/battle-stats", await register("Tò Mò"))).statusCode).toBe(401);
+  });
+
+  it("gợi ý số mới từ trận thật của bản đang dùng, vừa đổi số thì chờ có trận mới", async () => {
+    const admin = await signIn();
+    const strong = structuredClone(DEFAULT_TUNING);
+    strong.branch.cung_bup.attack *= 1.35;
+    const tune = (id: number, body: object) => sql.query("insert into tunings (id, admin_name, note, body, at) values ($1, 'thử', '', $2, now())", [id, JSON.stringify(body)]);
+    const ask = async (query: string) => call("GET", `/battle-suggest?${query}`, admin);
+    await tune(1, strong);
+    expect((await ask("theo=quan&ma=cung_bup")).json()).toEqual({ version: 1, even: 0, state: "it" });
+
+    const foes = ["vach_da", "loi_bun", "sao_vot", "cuoi_gio", "quang_lua"] as const;
+    for (let i = 0; i < 200; i++) {
+      const [ours, theirs] = [{ [`cung_bup:${1 + (i % 2)}`]: 100 + (i % 7) * 4 }, { [`${foes[i % 5]!}:${1 + (i % 2)}`]: 100 + (i % 11) * 2 }];
+      const { won } = fight({ troops: ours }, { troops: theirs }, undefined, strong);
+      const side = (player: string, faction: string, troops: Record<string, number>) => JSON.stringify({ player, faction, troops, start: 100, left: 50, lead: null, hungry: false, power: 1, first: 0, hold: 0 });
+      await sql.query(
+        "insert into battle_log (id, at, ends_at, kind, tuning, x, y, won, beats, attacker, defender) values (gen_random_uuid(), now(), now(), 'field', 1, 0, 0, $1, 5, $2, $3)",
+        [won, side(`a${i % 6}`, "sa_lu", ours), side(`b${i % 6}`, "lam_uoc", theirs)]);
+    }
+    const advice = (await ask("theo=quan&ma=cung_bup")).json();
+    expect(advice).toMatchObject({ version: 1, state: "goi_y" });
+    expect(advice.path).toMatch(/^branch\.cung_bup\.(attack|hp)$/);
+    expect(advice.to).toBeLessThan(advice.from);
+    expect(advice.to).toBeGreaterThanOrEqual(advice.from * 0.85 - 0.1);
+    expect(Math.abs(advice.after - 0.5)).toBeLessThan(Math.abs(advice.before - 0.5));
+    // Hỏi gợi ý không đổi số của game.
+    expect((await call("GET", "/tuning", admin)).json().live).toBe(1);
+
+    await tune(2, DEFAULT_TUNING);
+    expect((await ask("theo=quan&ma=cung_bup")).json()).toEqual({ version: 2, even: 0, state: "it" });
+    for (const bad of ["theo=phe&ma=sa_lu", "theo=quan&ma=khong_co", "theo=tuong&ma=cung_bup"]) expect((await ask(bad)).statusCode, bad).toBe(400);
+    expect((await call("GET", "/battle-suggest?theo=quan&ma=cung_bup", await register("Hóng Chuyện"))).statusCode).toBe(401);
   });
 });

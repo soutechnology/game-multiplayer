@@ -12,9 +12,8 @@ export function AidForm({ version, value }: { version: number; value: Setting<"v
   const draft = { trips: typed(trips), fee: typed(fee) / 100, marks: typed(marks) };
 
   return (
-    <section className="card apply">
-      <h2>Viện trợ đồng minh</h2>
-      <p className="muted">Giới hạn này để chặn nick phụ nuôi nick chính. Một chuyến là số tài nguyên một đạo quân mang về được, tính theo Bậc Trại của người nhận.</p>
+    <>
+      <section className="panel pad">
       <div className="amounts">
         <label>Mỗi ngày nhận tối đa, chuyến
           <input type="number" min={0} max={MAX_AID_TRIPS} step="any" value={trips} onChange={(e) => setTrips(e.target.value)} />
@@ -29,7 +28,8 @@ export function AidForm({ version, value }: { version: number; value: Setting<"v
           <small className="muted">Tính theo Bậc Trại của người gửi</small>
         </label>
       </div>
+      </section>
       <SaveBar name="vien_tro" version={version} value={value} draft={draft} />
-    </section>
+    </>
   );
 }

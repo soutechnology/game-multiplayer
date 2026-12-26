@@ -1,6 +1,7 @@
 import { Kysely, PostgresDialect, type ColumnType, type Generated, type Selectable } from "kysely";
 import pg from "pg";
-import { BUILDING, calmNature, fullMeter, newLeaders, peacefulWar, type ActKind, type AllyLevels, type AllyNews, type AllyRank, type AllyLine, type Bag, type CampState, type Faction, type FeedbackKind, type Leader, type March, type NatureEvent, type Origin, type PenaltyKind, type Region, type Report, type Route, type Tier, type Tuning, type UnitKind, type Verdict, type WeekBoard } from "@game/shared";
+import { BUILDING, calmNature, fullMeter, newLeaders, peacefulWar, type ActKind, type AllyLevels, type AllyNews, type AllyRank, type AllyLine, type Bag, type CampState, type Facts, type Faction, type FeedbackKind, type Holdings, type Leader, type Left, type Level, type March, type NatureEvent, type Origin, type PenaltyKind, type PlayerDay, type Region, type Report, type Route, type SuspicionKind, type Tier, type Tuning, type UnitKind, type Verdict, type WeekBoard, type Why } from "@game/shared";
+import type { BattleEntry, BossEvent, SeenArmy } from "./battleLog.ts";
 import type { StoredSiege } from "./sieges.ts";
 import type { StoredRegion, StoredWanderer } from "./spiral.ts";
 import type { StoredBoss } from "./bosses.ts";
@@ -32,6 +33,9 @@ export interface Database {
   camps: CampRow;
   sites: { x: number; y: number; points: number; back_at: Date; at_x: number | null; at_y: number | null };
   reports: { id: string; player_id: string; created_at: Date; body: ColumnType<Report, string, string> };
+  battle_log: Omit<BattleEntry, "at" | "ends_at" | "attacker" | "defender"> & { at: Date; ends_at: Date; attacker: JsonOf<BattleEntry["attacker"]>; defender: JsonOf<BattleEntry["defender"]> };
+  battle_ends: { battle_id: string; unit: string; player: string; at: Date; before: JsonOf<SeenArmy>; after: Json<SeenArmy | null>; report: Json<Report | null> };
+  boss_log: { seq: Generated<string>; boss_id: string; at: Date; event: BossEvent["event"]; player: string | null; unit: string | null; data: JsonOf<object> };
   explored: { player_id: string; bx: number; by: number; bits: Buffer };
   alliances: {
     id: string; name: string; tag: string; color: number; faction: Faction; open: boolean;
@@ -76,6 +80,22 @@ export interface Database {
   ruins: { x: number; y: number; name: string; faction: Faction; by_name: string; at: Date };
   tunings: { id: number; admin_id: string | null; admin_name: string; note: string; body: JsonOf<Tuning>; at: Date };
   commands: { player_id: string; id: string; created_at: Generated<Date> };
+  ledger: {
+    id: Generated<string>; player_id: string; at: Date; why: Why; other_id: string | null; command_id: string | null; up: number; down: number;
+    changes: JsonOf<Holdings>; remains: JsonOf<Left>; detail: Json<Record<string, unknown> | null>;
+  };
+  player_days: {
+    day: ColumnType<string, string, string>; player_id: string; up: JsonOf<PlayerDay["up"]>; down: JsonOf<PlayerDay["down"]>; soldiers_up: number; soldiers_down: number;
+    commands: number; refused: number; broken: number; half_hours: string;
+  };
+  economy_days: { day: ColumnType<string, string, string>; why: Why; item: string; up: number; down: number };
+  wealth_days: { day: ColumnType<string, string, string>; players: number; active: number; commands: number; held: JsonOf<Left>; median: number; top_share: number };
+  suspicions: {
+    id: string; player_id: string; other_id: string | null; kind: SuspicionKind; level: Level; facts: JsonOf<Facts[SuspicionKind]>;
+    first_at: Date; last_at: Date; times: number; closed_at: Date | null; closed_by: string | null; note: Generated<string>;
+  };
+  network_key: { id: Generated<number>; secret: string };
+  player_networks: { player_id: string; network: string; first_at: Generated<Date>; last_at: Generated<Date> };
 }
 
 export type Db = Kysely<Database>;

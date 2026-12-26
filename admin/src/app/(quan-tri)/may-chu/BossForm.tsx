@@ -12,10 +12,9 @@ export function BossForm({ version, value }: { version: number; value: Setting<"
   const [hours, setHours] = useState(value.gio.join(", "));
   const [health, setHealth] = useState(String(Math.round(value.mau * 100)));
   return (
-    <section className="card apply">
-      <h2>Trùm thứ Bảy</h2>
-      <p className="muted">Trùm tới vào thứ Bảy các tuần {BOSSES.map((b) => BOSS[b].week).join(", ")}, báo trước {BOSS_RULE.notice} phút. Trận đang diễn ra thì giữ nguyên, đổi ở đây chỉ có tác dụng từ lượt sau.</p>
-      <label className="check"><input type="checkbox" checked={on} onChange={(e) => setOn(e.target.checked)} />Bật trùm theo lịch</label>
+    <>
+      <section className="panel pad">
+      <label className="switch"><input type="checkbox" role="switch" checked={on} onChange={(e) => setOn(e.target.checked)} />Bật trùm theo lịch</label>
       <div className="amounts">
         <label>Giờ mở trong ngày
           <input value={hours} onChange={(e) => setHours(e.target.value)} />
@@ -26,22 +25,25 @@ export function BossForm({ version, value }: { version: number; value: Setting<"
           <small className="muted">100 là như kịch bản, máu tự tính theo số người còn chơi</small>
         </label>
       </div>
+      </section>
       <SaveBar name="trum" version={version} value={value} draft={{ bat: on, gio: hours.split(",").map(typed), mau: typed(health) / 100 }} />
-    </section>
+    </>
   );
 }
 
 /** Gọi thử một trùm ngay bây giờ, để xem trước mà không phải chờ tới thứ Bảy. */
 export function BossCallForm({ version }: { version: number }) {
   const [boss, setBoss] = useState<Boss>("tuong_canh_nut");
+  const [sure, setSure] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const call = () => start(async () => {
     const result = await changeSetting({ key: "goi_trum", base: version, value: { luc: Date.now(), trum: boss }, note: "" }).catch(() => ({ error: "Mất kết nối. Tải lại trang để xem đã gọi chưa." }));
     setFailed(result?.error ?? null);
+    setSure(false);
   });
   return (
-    <section className="card apply">
+    <section className="panel pad">
       <h2>Gọi thử một trùm</h2>
       <p className="muted">Trùm hiện trên bản đồ ngay và mở đánh sau {BOSS_RULE.callNotice} phút, kéo dài tối đa {BOSS_RULE.lasts} phút. Người chơi vẫn nhận thưởng thật, nhưng phe không được cộng Điểm Triều.</p>
       <div className="amounts">
@@ -49,8 +51,9 @@ export function BossCallForm({ version }: { version: number }) {
           <select value={boss} onChange={(e) => setBoss(e.target.value as Boss)}>{BOSSES.map((b) => <option key={b} value={b}>{BOSS[b].name}</option>)}</select>
         </label>
       </div>
+      <label className="check"><input type="checkbox" checked={sure} onChange={(e) => setSure(e.target.checked)} />Tôi hiểu mọi người chơi đều thấy trùm này</label>
       {failed && <p className="error" role="alert">{failed}</p>}
-      <div className="buttons"><button className="primary" disabled={pending} onClick={call}>{pending ? "Đang gọi…" : `Gọi ${BOSS[boss].name}`}</button></div>
+      <div className="buttons"><button className="primary" disabled={!sure || pending} onClick={call}>{pending ? "Đang gọi…" : `Gọi ${BOSS[boss].name}`}</button></div>
     </section>
   );
 }

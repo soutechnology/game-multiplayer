@@ -7,13 +7,14 @@ import { branchesIn, schemaOf } from "./worlds.ts";
 const DAY = 86_400_000;
 
 /** Còn nguyên khi xóa dữ liệu chơi thử: bản đồ, quản trị viên và mọi cấu hình đã chỉnh. */
-export const KEPT = ["migrations", "lands", "admins", "admin_sessions", "server_settings", "setting_changes", "tunings"];
+export const KEPT = ["migrations", "lands", "admins", "admin_sessions", "server_settings", "setting_changes", "tunings", "network_key"];
 /** Bị xóa sạch khi mở máy chủ lại từ đầu: mọi thứ do người chơi và thế giới sinh ra. Thêm bảng mới thì phải ghi vào một trong hai danh sách. */
 export const WIPED = [
   "accounts", "sessions", "players", "camps", "units", "explored", "reports", "commands", "gifts", "sites", "mines", "ruins", "regions", "wanderers", "disasters",
   "alliances", "alliance_members", "alliance_requests", "alliance_news", "flags", "flag_ruins", "aid", "trades", "convoys", "trade_marks", "sieges", "tributes",
   "chat_lines", "chat_groups", "chat_group_members", "chat_blocks", "chat_reports", "rank_weeks", "rank_winners",
-  "penalties", "player_acts", "feedback", "bosses", "boss_rewards", "outposts",
+  "penalties", "player_acts", "feedback", "bosses", "boss_rewards", "outposts", "battle_log", "battle_ends", "boss_log",
+  "ledger", "player_days", "economy_days", "wealth_days", "suspicions", "player_networks",
 ];
 
 /** Lần gọi thử thiên tai và trùm gần nhất, chỉ có nghĩa ở đúng thế giới đã gọi. */

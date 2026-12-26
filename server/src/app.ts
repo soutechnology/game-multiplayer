@@ -230,9 +230,15 @@ export async function createApp({ databaseUrl, appOrigins = [], logger = false, 
       if (viewer) world.detach(viewer);
     });
     socket.on("message", (data) => {
-      if (--budget < 0) return socket.close(4429, "rate");
+      if (--budget < 0) {
+        if (viewer) world.ledger.broken(viewer.playerId);
+        return socket.close(4429, "rate");
+      }
       const message = parse(data.toString());
-      if (!message) return socket.close(4400, "message");
+      if (!message) {
+        if (viewer) world.ledger.broken(viewer.playerId);
+        return socket.close(4400, "message");
+      }
       handle(message).catch((error) => {
         app.log.error(error);
         socket.close(1011, "error");
@@ -252,6 +258,7 @@ export async function createApp({ databaseUrl, appOrigins = [], logger = false, 
           playerId, token: message.token, device: message.device ?? "web", send, sendText, isOpen: () => socket.readyState === socket.OPEN,
           expel: (text) => { send({ t: "bye", text }); socket.close(4401, "bye"); },
         };
+        world.ledger.seen(playerId, request.ip).catch((error) => app.log.error(error));
         return world.attach(viewer);
       }
       if (!viewer) return socket.close(4401, "hello");
@@ -265,6 +272,7 @@ export async function createApp({ databaseUrl, appOrigins = [], logger = false, 
         await run(world, viewer.playerId, message);
       } catch (cause) {
         if (!(cause instanceof CommandError)) app.log.error(cause);
+        else world.ledger.refused(viewer.playerId);
         error = cause instanceof CommandError ? cause.message : "Máy chủ chưa lưu được lệnh. Bạn thử lại nhé.";
       }
       send({ t: "result", id: message.id, error });

@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useState, useTransition, type FormEvent } from "react";
 import { GIFT, GiftBody, RESOURCES, RESOURCE_NAME, type Resource } from "@game/shared";
+import { Dialog } from "../../../../lib/Dialog.tsx";
 import { give } from "../../../../lib/actions.ts";
 import { giftText, num } from "../../../../lib/format.ts";
 import { ICON } from "../../../../lib/icons.ts";
@@ -11,14 +12,12 @@ type Field = Resource | "minutes";
 const FIELDS: readonly { key: Field; label: string }[] = [...RESOURCES.map((key) => ({ key, label: RESOURCE_NAME[key] })), { key: "minutes", label: "Phút rút ngắn" }];
 const EMPTY: Record<Field, string> = { luong: "", go: "", da: "", quang: "", minutes: "" };
 
-export function GiftForm({ playerId, name, firstId }: { playerId: string; name: string; firstId: string }) {
-  // Mã giữ nguyên tới khi tặng xong, nên bấm hai lần hay gửi lại lúc mất mạng cũng chỉ cộng một lần.
-  const [id, setId] = useState(firstId);
+export function GiftForm({ playerId, name, id, onClose, onDone }: { playerId: string; name: string; id: string; onClose: () => void; onDone: (text: string, nextId: string) => void }) {
   const [amounts, setAmounts] = useState(EMPTY);
   const [note, setNote] = useState("");
   const [reason, setReason] = useState("");
   const [checking, setChecking] = useState<GiftBody | null>(null);
-  const [message, setMessage] = useState<{ good: boolean; text: string } | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
   const type = (key: Field, text: string) => {
@@ -29,23 +28,17 @@ export function GiftForm({ playerId, name, firstId }: { playerId: string; name: 
     event.preventDefault();
     const value = (key: Field) => Number(amounts[key].replace(/\D/g, ""));
     const gift = GiftBody.safeParse({ id, note, reason, minutes: value("minutes"), bag: Object.fromEntries(RESOURCES.filter(value).map((r) => [r, value(r)])) });
-    setMessage(gift.success ? null : { good: false, text: gift.error.issues[0]!.message });
+    setError(gift.success ? null : gift.error.issues[0]!.message);
     setChecking(gift.data ?? null);
   };
   const send = (gift: GiftBody) => start(async () => {
     const result = await give(playerId, gift).catch(() => ({ error: "Mất kết nối. Bấm tặng lại với cùng nội dung thì cũng chỉ cộng một lần." }));
-    if ("error" in result) return setMessage({ good: false, text: result.error });
-    setMessage({ good: true, text: `Đã tặng ${name}: ${giftText(gift.bag, gift.minutes)}.` });
-    setId(result.nextId);
-    setAmounts(EMPTY);
-    setNote("");
-    setReason("");
-    setChecking(null);
+    if ("error" in result) setError(result.error);
+    else onDone(`Đã tặng ${name}: ${giftText(gift.bag, gift.minutes)}.`, result.nextId);
   });
 
   return (
-    <section className="card gift">
-      <h2>Tặng quà cho {name}</h2>
+    <Dialog title={checking ? `Kiểm tra lại quà cho ${name}` : `Tặng quà cho ${name}`} busy={pending} onClose={onClose}>
       {checking ? (
         <>
           <dl className="confirm">
@@ -53,11 +46,11 @@ export function GiftForm({ playerId, name, firstId }: { playerId: string; name: 
             <dt>Lời nhắn</dt><dd>{checking.note || "Dùng lời nhắn có sẵn"}</dd>
             <dt>Lý do</dt><dd>{checking.reason}</dd>
           </dl>
-          <p className="muted">Quà vào trại ngay và không lấy lại được.</p>
-          {message && <p className="error" role="alert">{message.text}</p>}
+          <p className="warn">Quà vào trại ngay và không lấy lại được.</p>
+          {error && <p className="error" role="alert">{error}</p>}
           <div className="buttons">
-            <button className="primary" disabled={pending} onClick={() => send(checking)}>{pending ? "Đang tặng…" : `Tặng ${name}`}</button>
-            <button disabled={pending} onClick={() => { setChecking(null); setMessage(null); }}>Sửa lại</button>
+            <button className="primary" disabled={pending} onClick={() => send(checking)}>{pending ? "Đang tặng…" : "Tặng ngay"}</button>
+            <button disabled={pending} onClick={() => { setChecking(null); setError(null); }}>Sửa lại</button>
           </div>
         </>
       ) : (
@@ -70,12 +63,12 @@ export function GiftForm({ playerId, name, firstId }: { playerId: string; name: 
               </label>
             ))}
           </div>
-          <label>Lời nhắn cho người chơi (không bắt buộc)<input value={note} maxLength={GIFT.noteLength} onChange={(e) => setNote(e.target.value)} placeholder="Cảm ơn bạn đã giới thiệu game!" /></label>
-          <label>Lý do tặng (chỉ quản trị viên thấy)<input value={reason} maxLength={GIFT.noteLength} onChange={(e) => setReason(e.target.value)} placeholder="Đăng video quảng cáo game" /></label>
-          {message && <p className={message.good ? "good" : "error"} role={message.good ? "status" : "alert"}>{message.text}</p>}
-          <button className="primary">Xem lại trước khi tặng</button>
+          <label>Lý do tặng (chỉ quản trị viên thấy)<input value={reason} maxLength={GIFT.noteLength} onChange={(e) => setReason(e.target.value)} placeholder="Đền bù lỗi mất chuyến hàng" /></label>
+          <label>Lời nhắn cho người chơi (không bắt buộc)<input value={note} maxLength={GIFT.noteLength} onChange={(e) => setNote(e.target.value)} placeholder="Cảm ơn bạn đã báo lỗi!" /></label>
+          {error && <p className="error" role="alert">{error}</p>}
+          <div className="buttons"><button className="primary">Xem lại trước khi tặng</button><button type="button" onClick={onClose}>Thôi</button></div>
         </form>
       )}
-    </section>
+    </Dialog>
   );
 }
