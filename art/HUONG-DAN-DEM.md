@@ -104,8 +104,9 @@ Tách nhánh từ `claude/project-thread-eu46qw`, đẩy lên nhánh riêng củ
 |---|---|---|
 | `web/bia_chinh`, `web/bia_ngang`, `web/bia_doc` | FLUX 3.1 Image, chế độ `fast` | Tranh bìa cho màn máy tính, điện thoại nằm ngang và điện thoại dọc. Vẽ từ ảnh dựng cảnh (chỉ để giữ bố cục) kèm ảnh mẫu của bốn tướng, 1344x768, 1536x672 và 704x1520, sửa từng chỗ bằng lệnh sửa ảnh rồi phóng lên. Chân hai người giao đấu phải ở khoảng 44% chiều cao màn hình, vì bảng ghi danh bắt đầu ngay dưới đó |
 | Ảnh dựng cảnh | `khoi/trang_dau/dang.py`, `canh_chung.py` rồi `tranh.py` | Chỉ dùng làm bố cục cho tranh bìa, không vào game |
-| `web/khung`, `nut`, `nut_phu`, `nut_tat` | Vẽ tay bằng SVG | Khung và nút của bảng ghi danh, cắt chín mảnh trong `muster.css` |
-| `web/huy_hieu_<phe>` | `khoi/trang_dau/khung.py` | Huy hiệu phe ở bảng ghi danh |
+| `web/form_*` | FLUX 3.1 Image, chế độ `fast` | Tấm đá khắc kẹp ngà voi (bản vuông và bản ngang), nút, rãnh ô nhập. Vẽ trên nền xanh lá rồi tách nền, chữ để trống cho trang tự viết |
+| `web/bia_*_dong` | `khoi/trang_dau/lop_dong.py` | Chỗ nào trên tranh bìa lay động: đỏ là cờ, lam là tóc và áo choàng, lục là trời. Chuyển động nằm ở `client/src/site/keyArtMotion.ts` |
+| `web/huy_hieu_<phe>` | FLUX 3.1 Image, chế độ `fast` | Huy hiệu phe chạm nổi ở bảng ghi danh, vẽ lại từ huy hiệu cũ do `khoi/trang_dau/khung.py` dựng |
 | `web/ten` | `khoi/trang_dau/ten.py` | Tên game trên mặt trời đá và ngà voi, nền trong |
 | `web/vung_<phe>` | `khoi/vung_phe_web.py` | Kèm `_gan.webp`, độ gần từng điểm ảnh, để gần xa xê dịch khác nhau |
 | `web/canh_trai`, `canh_tran`, `canh_bien` | Chụp màn hình game, ẩn bảng điều khiển | Bản `_nho` cho màn hẹp |

@@ -67,8 +67,6 @@ function Secret({ value, onChange, fresh }: { value: string; onChange: (value: s
   );
 }
 
-const percent = (n: number) => `${n > 0 ? "+" : ""}${n * 100}%`;
-
 /** Ghi danh hai bước trên cùng một bảng: tên, mật khẩu, phe; rồi nghề cũ. */
 function Enlist({ faction, onFaction, onSignedIn, onCharge }: { faction: Faction; onFaction: (faction: Faction) => void; onSignedIn: (token: string) => void; onCharge: () => void }) {
   const [name, setName] = useState("");
@@ -120,7 +118,7 @@ function Enlist({ faction, onFaction, onSignedIn, onCharge }: { faction: Faction
             <Secret fresh value={password} onChange={(v) => { setPassword(v); setError(null); }} />
           </Slot>
           <fieldset className="crests">
-            <legend>Phe của bạn</legend>
+            <legend>Chọn phe</legend>
             <div>
               {LINE_UP.map((id) => (
                 <label key={id} className={id}>
@@ -131,7 +129,7 @@ function Enlist({ faction, onFaction, onSignedIn, onCharge }: { faction: Faction
             </div>
             <p key={faction} aria-live="polite">
               <b>{FACTION_NAME[faction]}</b>
-              <small>{RESOURCE_NAME[land.strong]} <em className="up">{percent(LAND_BONUS.strong)}</em>, {RESOURCE_NAME[land.weak].toLowerCase()} <em className="down">{percent(LAND_BONUS.weak)}</em></small>
+              <small>Đất nhà nhiều {RESOURCE_NAME[land.strong].toLowerCase()}, ít {RESOURCE_NAME[land.weak].toLowerCase()}</small>
             </p>
           </fieldset>
         </>
@@ -144,6 +142,7 @@ function Enlist({ faction, onFaction, onSignedIn, onCharge }: { faction: Faction
               <span><img src={iconSrc(ORIGIN_ICON[id])} alt="" width={84} height={84} /><b>{ORIGIN[id].name}</b><small>{ORIGIN[id].perk}</small></span>
             </label>
           ))}
+          <p>Đất nhà phe {FACTION_NAME[faction]}: thu thập {RESOURCE_NAME[land.strong].toLowerCase()} thêm {LAND_BONUS.strong * 100}%, {RESOURCE_NAME[land.weak].toLowerCase()} bớt {-LAND_BONUS.weak * 100}%.</p>
         </fieldset>
       )}
       {error && <p className="error" role="alert">{error.text}</p>}

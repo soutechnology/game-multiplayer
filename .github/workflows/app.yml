@@ -39,10 +39,6 @@ jobs:
     needs: android
     runs-on: ubuntu-latest
     timeout-minutes: 25
-    strategy:
-      fail-fast: false
-      matrix:
-        gpu: [swiftshader_indirect, swangle_indirect, lavapipe, software]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
@@ -58,24 +54,19 @@ jobs:
           keytool -genkeypair -keystore tam.jks -storepass thutam -alias thu -keyalg RSA -validity 1 -dname CN=thu
           "$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner" sign --ks tam.jks --ks-pass pass:thutam --out app.apk app-release-unsigned.apk
       - run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      # Kiểu vẽ swiftshader cũ làm máy ảo 37 tắt giữa chừng không để lại lỗi nào, nên dùng kiểu "software" mặc định.
       - uses: reactivecircus/android-emulator-runner@c9c93e6ba9c4194322e114c40970d5983d9a07cc # v2.38.0
         with:
           api-level: 36
           target: google_apis
           arch: x86_64
           profile: pixel_7
-          emulator-options: -no-window -gpu ${{ matrix.gpu }} -noaudio -no-boot-anim -camera-back none
+          emulator-options: -no-window -gpu software -noaudio -no-boot-anim -camera-back none
           script: adb install app.apk && python3 dien-thoai/thu-may-ao.py anh thumayao matkhau123
-      - if: always()
-        run: |
-          "$ANDROID_HOME/emulator/emulator" -help-gpu | head -60
-          find / -name '*.dmp' -size +0 2>/dev/null | tee ds.txt
-          mkdir -p anh/sap && xargs -r -I{} cp {} anh/sap/ < ds.txt
-          pip install -q minidump && for f in anh/sap/*.dmp; do minidump "$f" --all 2>&1 | grep -iE 'exception|ExceptionCode|ExceptionAddress|\.so|qemu' | head -60; done
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: ${{ matrix.gpu == 'swiftshader_indirect' && 'anh-may-ao' || format('do-{0}', matrix.gpu) }}
+          name: anh-may-ao
           path: anh
 
   # Máy ảo iPhone không cần chữ ký. Bản cài lên máy thật phải ký bằng tài khoản Apple của chủ dự án.
