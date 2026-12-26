@@ -101,21 +101,20 @@ jobs:
           path: anh
 
   # Bản nháp chỉ người có quyền ghi vào kho mới thấy. Đây là chỗ lấy tệp về để ký và xem ảnh máy ảo.
+  # Máy macOS hay phải xếp hàng lâu, nên mỗi bản đưa tệp lên riêng, bản Android không phải chờ bản iPhone.
   ban-nhap:
-    needs: [android, thu-android, iphone]
+    needs: [android, thu-android]
     if: ${{ !cancelled() && needs.android.result == 'success' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
+    uses: ./.github/workflows/app-nhap.yml
     permissions:
       contents: write
-    env:
-      GH_TOKEN: ${{ github.token }}
-      GH_REPO: ${{ github.repository }}
-    steps:
-      - uses: actions/download-artifact@v8
-        with:
-          path: tep
-          merge-multiple: true
-      - run: |
-          gh release view app-nhap > /dev/null 2>&1 || gh release create app-nhap --draft --title "App (bản nháp)" --notes "Tệp chưa ký và ảnh máy ảo của lần dựng gần nhất."
-          gh release upload app-nhap tep/* --clobber
+    with:
+      tep: "{app-chua-ky,anh-may-ao}"
+
+  ban-nhap-iphone:
+    needs: iphone
+    uses: ./.github/workflows/app-nhap.yml
+    permissions:
+      contents: write
+    with:
+      tep: anh-iphone
