@@ -30,7 +30,7 @@ def khop(m, g, ao='shirt'):
     if not o: return
     S = _diem(o); N = np.empty(len(S) * 3); o.data.vertices.foreach_get('normal', N); N = N.reshape(-1, 3); cay, mep = cKDTree(S), cKDTree(S[_mep(o)]); tran = 1.42 if m.ten == 'snow' else 1.28
     for x in ('body', 'head'):  # da ngực thuộc lưới đầu, da vai thuộc lưới thân
-        P = _diem(m.o(x)); d, i = cay.query(P, 3); n = N[i].mean(1); k = np.clip(((P - S[i].mean(1)) * n).sum(1) + .009, 0, .035) * bam(.003, .020, mep.query(P)[0]) * (d[:, 0] < .035) * (P[:, 2] < tran); _nan(m.o(x), lambda P: P - n * k[:, None])
+        P = _diem(m.o(x)); d, i = cay.query(P, 3); n = N[i].mean(1); Nd = np.empty(len(P) * 3); m.o(x).data.vertices.foreach_get('normal', Nd); n = n * np.where((n * Nd.reshape(-1, 3)).sum(1) < 0, -1, 1)[:, None]; k = np.clip(((P - S[i].mean(1)) * n).sum(1) + .009, 0, .035) * bam(.003, .020, mep.query(P)[0]) * (d[:, 0] < .035) * (P[:, 2] < tran); _nan(m.o(x), lambda P: P - n * k[:, None])
 def tron_so(m, lan=60):
     """Vuốt phẳng gờ da đầu vốn giấu dưới tóc, dùng cho tướng cạo đầu."""
     o = m.o('head'); P = _diem(o); Q = P.copy(); E = np.array([e.vertices[:] for e in o.data.edges]); n = np.bincount(E.ravel(), minlength=len(P))[:, None]; w = bam(1.662, 1.690, P[:, 2]) * bam(.03, .0, P[:, 1]); w[_mep(o)] = 0

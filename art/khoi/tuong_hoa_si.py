@@ -155,7 +155,7 @@ def do_nghe(m, D, C, H):
     a = -1.5708 - .05; dia(H(c[0] + (ban(a) + .018) * math.cos(a), c[1] + (ban(a) + .018) * math.sin(a), .957), (H(math.cos(a), math.sin(a), 0) - H(0, 0, 0)), .036)
     # ----- choàng lông vai, vòng xương, khăn choàng bay -----
     P, T, N = m.luoi(m.o('body')); Ic = np.array((m.p['FK-Chest'].matrix @ m.p['FK-Chest'].bone.matrix_local.inverted()).inverted()); q = P @ Ic[:3, :3].T + Ic[:3, 3]; r = np.hypot(q[:, 0], q[:, 1] + .02); tt = T[(lambda k: (k[:, 2] > 1.212) & (k[:, 2] < 1.33) & (np.abs(k[:, 0]) < .175) & (np.hypot(k[:, 0], k[:, 1] + .01) > .058))(q[T].mean(1))]
-    p, h = td.rai(P, tt, 15000, 2); h = np.sign((h * N[tt[0, 0]]).sum(-1))[:, None] * 0 + h; huong = p - C(0, -.01, 1.27); huong[:, 2] *= .4; huong /= np.linalg.norm(huong, axis=1)[:, None] + 1e-9; td.long(p + h * .004, h * .75 + huong * .8 + A(.12, .05, 0), .052, .00055, ['#ffd9a8', '#e89a5c', '#9c4f24', '#ffeccc'], 3, .5, 420, .45)
+    p, h = td.rai(P, tt, 15000, 2); h = np.sign((h * N[tt[0, 0]]).sum(-1))[:, None] * 0 + h; huong = p - C(0, -.01, 1.27); huong[:, 2] *= .4; huong /= np.linalg.norm(huong, axis=1)[:, None] + 1e-9; td.long(p + h * .015, h * .75 + huong * .8 + A(.12, .05, 0), .052, .00055, ['#ffd9a8', '#e89a5c', '#9c4f24', '#ffeccc'], 3, .5, 420, .45)
     co = C(.075, -.075, 1.235); khoi(vong([0, 0, 0], .034, .009, '#efe3c6'), co, (.05, .05, .014), .0022, 'xuong', truc(C(.25, -1, .25) - C(0, 0, 0)))
     v0 = [C(.10, .035, 1.265), C(-.075, .055, 1.265)]
     def khan(u, v):
