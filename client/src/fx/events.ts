@@ -88,8 +88,8 @@ export class GameEvents {
   }
 }
 
-/** Khoảng cách tối thiểu giữa hai nhát chém của một trận. Đòn trong trận dày hơn thế nên không vẽ hết. */
-const SLASH_MS = 900;
+/** Khoảng cách tối thiểu giữa hai nhát chém của một trận. Đòn dày hơn thế thì không vẽ hết. */
+const SLASH_MS = 360;
 /** Mở game giữa trận thì không phát lại lúc hai bên lao vào nhau. */
 const CLASH_MS = 1_500;
 

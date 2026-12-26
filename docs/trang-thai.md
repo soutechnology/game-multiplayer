@@ -2,7 +2,7 @@
 
 [Về mục lục](README.md)
 
-Đối chiếu với mã của bản 0.25.0, ngày 26/12/2026. Mọi con số trong game vẫn là ước đoán, chưa chỉnh theo người chơi thật.
+Đối chiếu với mã của bản 0.26.0, ngày 26/12/2026. Mọi con số trong game vẫn là ước đoán, chưa chỉnh theo người chơi thật.
 
 ## ✅ Đã có trong game
 

@@ -33,7 +33,9 @@ Nhân vật được dựng khối, đổ sáng và bóng từ nhiều góc, r�
 
 - **Tám hướng nhìn, chỉ vẽ năm.** Ba hướng bên trái lật từ ba hướng bên phải.
 - **Bốn động tác:** đứng 4 khung, đi 8 khung, đánh 8 khung, gục 6 khung, chạy 12 khung mỗi giây.
-- **Mỗi loại quân một gói ảnh** tối đa 2048 × 2048 px, chỉ tải khi loại quân đó xuất hiện. Ước tính mỗi gói tốn khoảng 6,5 MB bộ nhớ hình.
+- **Mỗi loại quân một gói ảnh** tối đa 2048 × 2048 px, chỉ tải khi loại quân đó xuất hiện. Ước tính mỗi gói tốn khoảng 6,5 MB bộ nhớ hình. Không còn ai mặc gói đó thì game tự bỏ khỏi bộ nhớ sau 4 tới 30 giây. Mức hiệu ứng vừa thu gói quân còn nửa cỡ, mức nhẹ thu mọi hình.
+- **Mức hiệu ứng** (`client/src/fx/quality.ts`): đầy đủ, vừa, nhẹ. Mặc định game tự đoán theo sức máy, tự giảm khi vẽ chậm liên tục, khi thiếu bộ nhớ hoặc khi lần trước bị văng.
+- **Mất card đồ họa** thì bản đồ tự dựng lại đúng chỗ đang nhìn. Hỏng quá 4 lần trong một phút thì hiện nút Thử lại.
 - **Màu phe là lớp riêng** do game nhuộm, không phải vẽ năm bản cho năm phe.
 
 ## Phiên bản và lỗ hổng CVE

@@ -1,19 +1,24 @@
-import { AnimatedSprite, Application, Assets, Container, Graphics, RenderLayer, Sprite, Text, UniformGroup, type Spritesheet, Texture } from "pixi.js";
+import { AnimatedSprite, Application, Container, Graphics, RenderLayer, Sprite, Text, UniformGroup, Texture } from "pixi.js";
 import { Viewport } from "pixi-viewport";
-import { ALLY_COLORS, BEAST, CHUNK, FLAG, FOG_CELL, GENERAL, RING, RINGS, SIEGE, countTroops, facePoint, marchAt, ringAt, wallLeft, parseTroop, type BattleView, type BossView, type General, type Building, type FlagView, type OtherEntity, type OwnUnit, type Site, type Troops } from "@game/shared";
+import { ALLY_COLORS, BEAST, CHUNK, FLAG, FOG_CELL, GENERAL, RING, RINGS, SIEGE, countTroops, facePoint, marchAt, ringAt, wallLeft, parseTroop, type BattleView, type BossView, type Disaster, type General, type Building, type FlagView, type OtherEntity, type OwnUnit, type Site, type Troops } from "@game/shared";
 import { audio, roarOf, type Sound } from "../fx/audio.ts";
 import { reducedMotion } from "../fx/motion.ts";
+import { Numbers } from "../fx/numbers.ts";
 import { Particles } from "../fx/particles.ts";
-import { EffectPlayer, type Effect } from "../fx/effects.ts";
+import { FrameWatch, quality } from "../fx/quality.ts";
+import { keepImage, keepSheet } from "../fx/sheets.ts";
+import { EffectPlayer, warmEffects, type Effect } from "../fx/effects.ts";
 import { BattleCues } from "../fx/events.ts";
 import type { GameClient } from "../net.ts";
 import { LOW } from "../screen.ts";
 import { Actor, FACTION_COLOR, frameOf, loadModel, type ActorLook, type Model } from "./actor.ts";
 import { battleAt } from "./battleClock.ts";
+import { ORDER_EFFECT, land, launch } from "./battleFx.ts";
 import { BOSS_HEIGHT, BossSprite, bossLook } from "./bossSprite.ts";
 import { CampScene, type CampLook } from "./campScene.ts";
 import { createDecor, destroyAll, noDecor, swayDecor, type Decor } from "./decor.ts";
 import { LightLayers, Livery, Torch, type NightArt, type Spots } from "./lights.ts";
+import { Sky } from "./sky.ts";
 import { REGION_ZOOM, RegionLayer } from "./regions.ts";
 import { drawTerritory } from "./territory.ts";
 import { createChunkGeometry, GROUND_DETAIL, GROUND_TEXTURES, GroundChunk, TILE_H, TILE_W, WAVE_TEXTURE } from "./ground.ts";
@@ -60,13 +65,20 @@ export interface MapEvents {
   /** Tướng của mình vừa ra lệnh trong trận đang xem. */
   onOrder(chief: General): void;
   onMove(): void;
+  /** Card đồ họa bị lấy mất hoặc vẽ lỗi liên tục, phải dựng lại bản đồ. */
+  onLost(): void;
 }
+
+/** Chỗ đang nhìn, để dựng lại bản đồ mà không nhảy về trại. */
+export interface MapPlace { x: number; y: number; scale: number }
+/** Vẽ lỗi liền chừng này khung thì dựng lại. */
+const MAX_FAULTS = 5;
 
 /** Đoàn Chạy Đói và Đám Cướp Đói: cả nhóm nằm trong một hình. Chưa có gói hình thì vẽ vài người gánh gồng thay vào. */
 function createBand(bandit = false): { root: Container; play: (seconds: number, vx: number, vy: number) => void } {
   const root = new Container();
   const code = bandit ? "cuop_doi" : "chay_doi";
-  const modelled = loadModel(code);
+  const modelled = loadModel(code, root);
   if (!modelled) {
     root.addChild(drawBand(bandit));
     return { root, play: (seconds, vx, vy) => { root.y = vx || vy ? -Math.abs(Math.sin(seconds * 6)) * 3 : 0; } };
@@ -129,7 +141,21 @@ export class MapView {
   private campAim: [number, number, number] = [0, 0, 40];
   private lastQuiet = 0;
   private motes: Particles | null = null;
+  private readonly numbers = new Numbers();
+  /** Số đội đang đánh ở khung hình trước, để biết lúc nào nên gộp số máu. */
+  private fighters = 0;
   private lastMote = 0;
+  private sky: Sky | null = null;
+  /** Hiệu ứng tính theo màn hình: sét. */
+  private skyBursts: EffectPlayer | null = null;
+  private storm: Disaster | null = null;
+  private readonly watch = new FrameWatch();
+  private lastFrame = 0;
+  private faults = 0;
+  private lost = false;
+  /** Độ rung còn lại của khung nhìn, tính bằng điểm màn hình. */
+  private tremor = 0;
+  private relevel = () => {};
   private readonly marker = new Graphics();
   private readonly uniforms = new UniformGroup({ uTime: { value: 0, type: "f32" }, uLod: { value: 0, type: "f32" } });
   private readonly geometry = createChunkGeometry();
@@ -162,30 +188,36 @@ export class MapView {
     this.events = events;
   }
 
-  async mount(host: HTMLElement): Promise<void> {
+  async mount(host: HTMLElement, place: MapPlace | null = null): Promise<void> {
     await this.app.init({
       preference: "webgl", resizeTo: host, background: 0x1a2740, antialias: false, autoDensity: true,
-      // Điện thoại mật độ 3x vẽ ở 2x là đủ nét và nhẹ hơn gấp đôi.
-      resolution: Math.min(devicePixelRatio, 2),
+      // Điện thoại mật độ 3x vẽ ở 2x là đủ nét và nhẹ hơn gấp đôi. Máy yếu vẽ thưa hơn nữa.
+      resolution: Math.min(devicePixelRatio, quality.budget.resolution),
+      // Hình khuất lâu thì trả chỗ trên card đồ họa, cần lại thì tự nạp.
+      gcMaxUnusedTime: 20_000, gcFrequency: 10_000,
     });
-    const ground = (name: string) => Assets.load<Texture>({ src: `/nen/${name}.webp`, data: { autoGenerateMipmaps: true, addressMode: "repeat", scaleMode: "linear" } });
-    const [map, glows, lairs, lairGlows, poles, poleGlows, spots, poleSpots, bits, grounds, wave, food, health] = await Promise.all([
-      Assets.load<Spritesheet>("/canh/ban_do@2x.json"),
-      Assets.load<Spritesheet>({ src: "/canh/ban_do_den@2x.json", data: { cachePrefix: "den:" } }),
-      Assets.load<Spritesheet>("/canh/o_thu@2x.json"),
-      Assets.load<Spritesheet>({ src: "/canh/o_thu_den@2x.json", data: { cachePrefix: "den:" } }),
-      Assets.load<Spritesheet>("/canh/co_lm@2x.json"),
-      Assets.load<Spritesheet>({ src: "/canh/co_lm_den@2x.json", data: { cachePrefix: "den:" } }),
+    if (this.destroyed) return this.app.destroy(true);
+    this.app.canvas.addEventListener("webglcontextlost", () => this.giveUp());
+    const ground = (name: string) => keepImage(`/nen/${name}.webp`, true);
+    const [map, glows, lairs, lairGlows, poles, poleGlows, spots, poleSpots, bits, thrown, grounds, wave, food, health] = await Promise.all([
+      keepSheet("/canh/ban_do@2x.json"),
+      keepSheet("/canh/ban_do_den@2x.json"),
+      keepSheet("/canh/o_thu@2x.json"),
+      keepSheet("/canh/o_thu_den@2x.json"),
+      keepSheet("/canh/co_lm@2x.json"),
+      keepSheet("/canh/co_lm_den@2x.json"),
       fetch("/canh/ban_do_diem.json").then((res) => res.json() as Promise<Record<string, Spots>>),
       fetch("/canh/co_lm_diem.json").then((res) => res.json() as Promise<Record<string, Spots>>),
-      Assets.load<Spritesheet>({ src: "/hieu_ung/hat@2x.json", data: { cachePrefix: "hat:" } }),
+      keepSheet("/hieu_ung/hat@2x.json"),
+      keepSheet("/hieu_ung/dan@2x.json"),
       Promise.all(GROUND_TEXTURES.map(ground)),
       ground(WAVE_TEXTURE),
-      Assets.load<Texture>("/bieu_tuong/luong.webp"),
-      Assets.load<Texture>("/bieu_tuong/benh.webp"),
+      keepImage("/bieu_tuong/luong.webp"),
+      keepImage("/bieu_tuong/benh.webp"),
       document.fonts.load("800 13px 'Nunito'", "Đội quân"),
     ]);
     if (this.destroyed) return this.app.destroy(true);
+    const specks = { ...bits.textures, ...thrown.textures };
     this.textures = { ...map.textures, ...lairs.textures, ...poles.textures };
     this.art = { textures: this.textures, glows: { ...glows.textures, ...lairGlows.textures, ...poleGlows.textures }, spots: { ...spots, ...poleSpots }, bits: bits.textures };
     this.grounds = grounds;
@@ -197,15 +229,23 @@ export class MapView {
     this.regions = new RegionLayer({ food, health });
     this.viewport.addChild(this.groundLayer, this.regions.tint, this.landLayer, this.pathLayer, this.marker, this.lights.pools, this.objectLayer, this.lights.lit, this.captions, this.wallLayer, this.regions.names);
     this.effects = new EffectPlayer();
-    this.motes = new Particles(bits.textures);
+    this.motes = new Particles(specks);
     this.viewport.addChild(this.motes.layer, this.motes.glow);
-    this.viewport.addChild(this.effects.layer);
+    this.viewport.addChild(this.effects.layer, this.numbers.layer);
     this.setActive(this.active);
     this.app.stage.addChild(this.viewport);
     this.viewport.setZoom(host.clientWidth < 700 || host.clientHeight <= LOW ? 0.75 : 1);
+    if (place) this.viewport.setZoom(place.scale);
 
     const camp = this.client.getSnapshot().player!.camp;
-    this.focus(camp.x, camp.y);
+    this.focus(place?.x ?? camp.x, place?.y ?? camp.y);
+    this.skyBursts = new EffectPlayer();
+    this.sky = new Sky(specks, this.skyBursts, () => audio.play("sam", 0.35));
+    this.sky.set(this.storm);
+    this.app.stage.addChild(this.sky.root, this.skyBursts.layer);
+    this.relevel = quality.subscribe(() => this.applyLevel());
+    this.applyLevel();
+    warmEffects(["no", "chem"]);
     this.viewport.on("clicked", ({ world, screen }) => this.click(world.x, world.y, screen.x, screen.y));
     this.viewport.on("moved", () => this.events.onMove());
     this.app.renderer.on("resize", () => {
@@ -215,10 +255,10 @@ export class MapView {
     this.client.onCells = (cells) => this.markDirty(cells);
     this.client.onSites = (sites) => this.addSpots(sites);
     this.addSpots([...this.client.sites.values()]);
-    this.app.ticker.add(() => this.frame());
-    this.camp = await CampScene.load();
-    if (this.destroyed) return;
-    this.app.stage.addChild(this.camp.root);
+    this.app.ticker.add(() => this.guard());
+    this.camp = await CampScene.load(specks);
+    if (this.destroyed) return this.camp.destroy();
+    this.app.stage.addChildAt(this.camp.root, 1);
     this.camp.resize(this.app.screen.width, this.app.screen.height);
     this.camp.aim(...this.campAim);
     if (this.campLook) this.camp.show(this.campLook);
@@ -227,7 +267,10 @@ export class MapView {
 
   destroy(): void {
     this.destroyed = true;
+    this.relevel();
     this.effects?.clear();
+    this.skyBursts?.clear();
+    this.motes?.clear();
     this.camp?.destroy();
     this.client.onCells = () => {};
     this.client.onSites = () => {};
@@ -239,7 +282,81 @@ export class MapView {
     this.active = active;
     if (this.viewport) this.viewport.visible = active;
     if (this.camp) this.camp.root.visible = !active;
-    if (!active) this.effects?.clear();
+    if (!active) {
+      this.effects?.clear();
+      this.clearMovers();
+      this.numbers.clear();
+    }
+    this.camp?.setAwake(!active);
+  }
+
+  /** Đang nhìn chỗ nào, để dựng lại đúng chỗ đó. */
+  get place(): MapPlace | null {
+    if (!this.viewport) return null;
+    const { x, y } = this.viewport.center;
+    return { x: x / TILE_W, y: y / TILE_H, scale: this.viewport.scale.x };
+  }
+
+  /** Thời tiết đang phủ lên trại mình, null là trời quang. */
+  setStorm(kind: Disaster | null): void {
+    this.storm = kind;
+    this.sky?.set(kind);
+  }
+
+  /** Rung khung nhìn. strength: số điểm màn hình lúc mạnh nhất. */
+  shake(strength: number): void {
+    if (quality.budget.shake && !reducedMotion()) this.tremor = Math.min(14, Math.max(this.tremor, strength));
+  }
+
+  /** Mừng công ngay tại trại: pháo tàn lửa, tàn sáng và lá bay quanh nhà. */
+  cheerCamp(building: Building, big: boolean): void { this.camp?.cheer(building, big); }
+
+  /** Đội quân, đoàn người và bầy thú chỉ giữ hình khi bản đồ đang mở, để vào trại thì trả bộ nhớ. */
+  private clearMovers(): void {
+    for (const torch of this.torches.values()) torch.destroy();
+    this.torches.clear();
+    for (const map of [this.actors, this.bands] as Map<string, Container>[]) {
+      for (const item of map.values()) item.destroy({ children: true });
+      map.clear();
+    }
+    this.bandPlay.clear();
+    for (const { root, livery } of this.sites.values()) {
+      livery.destroy();
+      root.destroy({ children: true });
+    }
+    this.sites.clear();
+    for (const { root } of this.bosses.values()) root.destroy({ children: true });
+    this.bosses.clear();
+  }
+
+  private applyLevel(): void {
+    const { resolution, fps } = quality.budget;
+    this.app.ticker.maxFPS = fps;
+    const wanted = Math.min(devicePixelRatio, resolution);
+    if (this.app.renderer.resolution === wanted) return;
+    this.app.renderer.resolution = wanted;
+    this.app.resize();
+  }
+
+  private giveUp(): void {
+    if (this.lost || this.destroyed) return;
+    this.lost = true;
+    this.app.ticker?.stop();
+    this.events.onLost();
+  }
+
+  /** Lỗi ở một khung hình không được làm đứng cả bản đồ. Lỗi mãi thì dựng lại từ đầu. */
+  private guard(): void {
+    const now = performance.now();
+    if (this.lastFrame && !document.hidden && this.watch.feed(now - this.lastFrame)) quality.lower();
+    this.lastFrame = now;
+    try {
+      this.frame();
+      this.faults = 0;
+    } catch (error) {
+      if (++this.faults === 1) console.error("Khung hình bị lỗi", error);
+      if (this.faults >= MAX_FAULTS) this.giveUp();
+    }
   }
 
   showCampScene(look: CampLook): void {
@@ -262,26 +379,45 @@ export class MapView {
   }
 
   /** Trận đang thấy trên màn hình: lao vào nhau thì va chạm, rồi lần lượt từng bên chém trúng bên kia. */
-  private battleEffects(key: string, since: number, now: number, strike: number, x: number, y: number, boost: number, roar?: Sound): void {
+  private battleEffects(key: string, since: number, now: number, strike: number, x: number, y: number, boost: number, sides: readonly [string, string], roar?: Sound): void {
     const { clash, slash } = this.cues.cue(key, since, now, strike);
     const [px, py] = [x * TILE_W, y * TILE_H];
-    if (!this.active || (!clash && !slash) || !this.viewport.getVisibleBounds().contains(px, py)) return;
+    const { motes, effects } = this;
+    if (!this.active || !motes || !effects || (!clash && !slash) || !this.viewport.getVisibleBounds().contains(px, py)) return;
+    const at = performance.now() / 1000;
     if (clash) {
       audio.play("va_cham");
       audio.play("ho_xung_tran");
       // Lính hô trước, bên kia gầm đáp lại.
       if (roar) audio.play(roar, 0.6);
+      effects.play("soc", px, py - 6 * boost, { size: 250 * boost });
+      for (let i = motes.many(18); i > 0; i--) motes.emit("bui", px + (Math.random() - 0.5) * 120 * boost, py + 8 * boost, 95 * boost, at, 0xa8957a);
+      this.shake(5);
     }
     if (!slash) return;
-    const at = performance.now() / 1000;
-    const left = strike % 2 === 0;
-    const hit = px + (left ? 1 : -1) * FIGHT_GAP * 0.4 * boost;
-    this.motes?.emit("loe", hit, py - 22 * boost, 60 * boost, at, 0xffb35c);
-    for (let i = 0; i < 4; i++) this.motes?.emit("bui", px + (Math.random() - 0.5) * 70 * boost, py + 10 * boost, 70 * boost, at, 0x9c8a72);
-    for (let i = 0; i < 16; i++) this.motes?.emit("tan", hit, py - 22 * boost, 90 * boost, at, i % 3 ? 0xffa53a : 0xfff0b0);
-    audio.play("chem");
-    this.effects?.play("no", hit, py, { size: 150 * boost });
-    this.effects?.play("chem", px + (left ? 1 : -1) * FIGHT_GAP * 0.5 * boost, py - 34 * boost, { size: 150 * boost, flip: left });
+    const side = strike % 2 === 0 ? 0 : 1;
+    const toward = side === 0 ? 1 : -1;
+    const hit = [px + toward * FIGHT_GAP * 0.55 * boost, py - 20 * boost] as const;
+    const from = [px - toward * FIGHT_GAP * 0.95 * boost, py - 30 * boost] as const;
+    launch(motes, sides[side], from, hit, boost, at, (heavy) => {
+      if (this.destroyed || !this.active) return;
+      land(motes, effects, sides[side], hit, toward, boost, performance.now() / 1000);
+      audio.play("chem");
+      if (heavy) this.shake(4);
+    });
+  }
+
+  /** Tướng cất tiếng: vòng hô loang ra theo màu phe, lệnh đỡ đòn thì dựng khiên sáng. */
+  private callOrder(actor: Actor, order: string, boost: number): void {
+    const { motes, effects } = this;
+    if (!this.active || !motes || !effects) return;
+    const seconds = performance.now() / 1000;
+    const [x, y] = [actor.x, actor.y - 26 * boost];
+    effects.play("lenh", x, y - 60 * boost, { size: 250 * boost });
+    effects.play(ORDER_EFFECT[order] ?? "nang_cap", x, y, { size: 220 * boost, delay: 160 });
+    motes.emit("loe", x, y - 40 * boost, 130 * boost, seconds, actor.color);
+    for (let i = motes.many(22); i > 0; i--) motes.emit("tan", x, y - 50 * boost, 120 * boost, seconds, i % 2 ? actor.color : 0xffe9a8);
+    this.shake(5);
   }
 
   /** aside: bề rộng phần bên phải đang bị thẻ che, tính bằng điểm màn hình. Chỗ cần xem nằm giữa phần còn lại. */
@@ -365,16 +501,25 @@ export class MapView {
 
   private frame(): void {
     const seconds = performance.now() / 1000;
+    const dt = Math.min(0.1, seconds - this.lastMote);
+    this.lastMote = seconds;
+    const { width, height } = this.app.screen;
+    this.sky?.update(seconds, dt, width, height);
+    this.skyBursts?.update();
+    this.tremor = this.tremor < 0.3 ? 0 : this.tremor * Math.exp(-dt * 6.5);
+    this.app.stage.position.set(Math.sin(seconds * 71) * this.tremor, Math.cos(seconds * 89) * this.tremor * 0.8);
+    const scale = this.viewport.scale.x;
     if (!this.active) {
       this.camp?.frame();
       // Bản đồ đang khuất chỉ tính cầm chừng, đủ để máy chủ biết đang nhìn chỗ nào.
-      if (seconds - this.lastQuiet < 0.5) return;
-      this.lastQuiet = seconds;
+      if (seconds - this.lastQuiet >= 0.5) this.updateChunks(scale);
+      if (seconds - this.lastQuiet >= 0.5) this.lastQuiet = seconds;
+      return;
     }
-    const scale = this.viewport.scale.x;
     const pixels = scale * this.app.renderer.resolution;
     this.uniforms.uniforms.uTime = seconds;
-    this.uniforms.uniforms.uLod = Math.max(0, Math.log2(GROUND_DETAIL / pixels));
+    // Nền nửa cỡ thì mỗi tầng mờ lệch đi một bậc.
+    this.uniforms.uniforms.uLod = Math.max(0, Math.log2((GROUND_DETAIL * (this.grounds[0]?.source.resolution ?? 1)) / pixels));
     this.updateChunks(scale);
     this.updateWind(seconds, scale);
     this.regions?.update(this.client.getSnapshot().spiral, scale, this.viewport.getVisibleBounds(), this.client.getSnapshot().player!.camp);
@@ -384,32 +529,34 @@ export class MapView {
     this.updateActors(seconds, scale);
     this.drawWalls(scale);
     this.effects?.update();
-    this.updateMotes(seconds, scale);
+    this.numbers.update(seconds);
+    this.updateMotes(seconds, dt, scale);
   }
 
   /** Cây cỏ nghiêng theo gió. Mỗi khung hình chỉ làm một nửa số mảnh đất, mắt không nhận ra. */
   private updateWind(seconds: number, scale: number): void {
-    if (scale < SWAY_ZOOM || reducedMotion()) return;
+    if (scale < SWAY_ZOOM || !quality.budget.sway || reducedMotion()) return;
     this.swayTurn ^= 1;
     let i = 0;
     for (const { decor } of this.chunks.values()) if ((i++ & 1) === this.swayTurn) swayDecor(decor, seconds);
   }
 
   /** Bụi dưới chân quân, khói bếp các trại, lửa ở cờ cháy và lá bay qua khung nhìn. */
-  private updateMotes(seconds: number, scale: number): void {
+  private updateMotes(seconds: number, dt: number, scale: number): void {
     const { motes } = this;
     if (!motes) return;
-    const dt = Math.min(0.1, seconds - this.lastMote);
-    this.lastMote = seconds;
     motes.update(seconds, dt);
     if (scale < DECOR_ZOOM || reducedMotion()) return;
     const view = this.viewport.getVisibleBounds();
     const often = (perSecond: number) => Math.random() < perSecond * dt;
     for (const actor of this.actors.values()) {
+      if (actor.shouting && often(26)) motes.emit("boc", actor.x + (Math.random() - 0.5) * 110 * actor.scale.x, actor.y + 14, 90 * actor.scale.x, seconds, actor.color);
       if (actor.marching && often(7) && view.contains(actor.x, actor.y)) motes.emit("bui", actor.x + (Math.random() - 0.5) * 60, actor.y + 14, 60, seconds, 0xd9c39a);
     }
     for (const { root, sprite, livery } of this.camps.values()) if (view.contains(root.x, root.y)) livery.smoke(motes, root.x, root.y, sprite.scale.x, seconds, dt);
     for (const { root, livery, size } of this.sites.values()) if (root.visible && view.contains(root.x, root.y)) livery.smoke(motes, root.x, root.y, size * root.scale.x, seconds, dt);
+    // Sương đêm trôi ngang khung nhìn.
+    if (often(0.9)) motes.emit("suong", view.x + (Math.random() * 1.2 - 0.3) * view.width, view.y + Math.random() * view.height, 130 / Math.max(scale, 0.5), seconds, 0xb8cdf0);
     if (often(5)) motes.emit("dom", view.x + Math.random() * view.width, view.y + Math.random() * view.height, 60 / Math.max(scale, 0.6), seconds, 0xc8ff7a);
     for (const { root, view: flag } of this.flags.values()) {
       if (flag.state !== "burning" || !view.contains(root.x, root.y)) continue;
@@ -535,7 +682,7 @@ export class MapView {
     }
     if (site.kind === "dock") {
       // Thuyền đậu cạnh cầu lấy từ gói hình quân, tải sau cũng được.
-      void loadModel("thuyen_khoet")?.then((model) => {
+      void loadModel("thuyen_khoet", root)?.then((model) => {
         const boat = model.body.thuyen_khoet_dung_dn_00;
         if (root.destroyed || !boat) return;
         for (const [texture, tint] of [[boat, 0xffffff], [model.tint.thuyen_khoet_dung_dn_00_mau, FACTION_COLOR[site.faction]]] as const) {
@@ -579,7 +726,7 @@ export class MapView {
     else if (site.kind === "beast") {
       // Hình bãi là ổ trống, con thú cử động đứng ngay trước cửa ổ.
       const { beast } = site;
-      void loadModel(beast)?.then(({ body }) => {
+      void loadModel(beast, root)?.then(({ body }) => {
         if (root.destroyed) return;
         // Toạ độ có thể âm, nên lấy trị tuyệt đối trước khi chia dư.
         const shift = Math.abs(site.x * 7 + site.y * 13) % 4;
@@ -700,8 +847,7 @@ export class MapView {
         this.clearAround(id, cx, cy, BOSS_CLEARING);
         const landed = view.update(x, y, bossLook(boss, i, now), seconds, this.bossBoost);
         if (!landed || !this.active || reducedMotion()) return;
-        for (let k = 0; k < 8; k++) this.motes?.emit("bui", view.root.x + (Math.random() - 0.5) * 170, view.root.y + 24 + Math.random() * 20, 90, seconds, 0xb39a78);
-        this.effects?.play("no", view.root.x, view.root.y + 30, { size: 170 * this.bossBoost });
+        this.slam(view.root.x, view.root.y + 28, this.bossBoost, seconds);
       });
     }
     for (const [id, { root }] of this.bosses) {
@@ -714,6 +860,19 @@ export class MapView {
     }
   }
 
+  /** Trùm giáng đòn: sóng bụi loang, đá văng, đất rung nếu đang nhìn thấy. */
+  private slam(x: number, y: number, boost: number, seconds: number): void {
+    const { motes } = this;
+    if (!motes || !this.viewport.getVisibleBounds().contains(x, y)) return;
+    this.effects?.play("soc", x, y, { size: 430 * boost });
+    this.effects?.play("no", x, y + 4, { size: 190 * boost });
+    motes.emit("loe", x, y, 170 * boost, seconds, 0xffa04a);
+    for (let k = motes.many(16); k > 0; k--) motes.emit("manh", x + (Math.random() - 0.5) * 150 * boost, y, 95 * boost, seconds, 0xd9cbb6);
+    for (let k = motes.many(16); k > 0; k--) motes.emit("bui", x + (Math.random() - 0.5) * 230 * boost, y + Math.random() * 24, 120 * boost, seconds, 0xb39a78);
+    for (let k = motes.many(12); k > 0; k--) motes.emit("tan", x, y, 130 * boost, seconds, 0xffb45a);
+    this.shake(9 * Math.min(1, this.viewport.scale.x + 0.3));
+  }
+
   /** Chỗ của trùm mà một đạo đứng ở đây đang đánh, null khi không có. */
   private bossNear(x: number, y: number, now: number): readonly [number, number] | null {
     for (const boss of this.client.getSnapshot().bosses.list) {
@@ -722,6 +881,10 @@ export class MapView {
       if (spot) return spot;
     }
     return null;
+  }
+
+  private popLoss(id: string, actor: Actor, lost: number, start: number, seconds: number): void {
+    if (lost > 0 && this.active) this.numbers.hit(id, actor.x, actor.y + (actor.top + 30) * actor.scale.y, lost, lost >= start * 0.05, actor.scale.y, this.fighters, seconds);
   }
 
   private updateActors(seconds: number, scale: number): void {
@@ -736,6 +899,7 @@ export class MapView {
     /** Quân đang đánh với mình đã được vẽ trong trận, nên không vẽ thêm lần nữa. */
     const own = new Set(units.map((u) => u.id));
     const battles = new Set<string>();
+    let fighters = 0;
     for (const unit of units) {
       present.add(unit.id);
       const { army } = unit;
@@ -746,24 +910,26 @@ export class MapView {
       const task = army?.task;
       const enemy = task?.kind === "fight" ? { code: task.bandit ? "cuop" : task.beast, faction: null, name: task.bandit ? "Cướp đói" : BEAST[task.beast].name } : task?.kind === "duel" ? { code: task.foe.look, faction: task.foe.faction, name: task.foe.tag ? `[${task.foe.tag}]` : task.foe.name } : null;
       if (army && enemy && (task?.kind === "fight" || task?.kind === "duel") && task.battle && task.since !== null && task.until !== null) {
-        const { counts, lost, sinceStrike, strike } = battleAt(task.battle, task.since, task.until, now);
+        const { counts, flow, lost, sinceStrike, strike } = battleAt(task.battle, task.since, task.until, now);
         const [ours, theirs] = task.battle.start;
-        actor.fight(at.x, at.y, -FIGHT_GAP * boost, seconds, { count: counts[0], start: ours, lost: lost[0], sinceStrike, strike });
+        fighters++;
+        this.popLoss(unit.id, actor, actor.fight(at.x, at.y, -FIGHT_GAP * boost, seconds, { flow: flow[0], start: ours, lost: lost[0], sinceStrike, strike }), ours, seconds);
         actor.caption = `${counts[0]} lính`;
         const shouts = shoutsAt(task.battle, task.since, task.until, now);
-        actor.shout(shouts[0]);
+        if (actor.shout(shouts[0], seconds)) this.callOrder(actor, shouts[0]!, boost);
         const id = `foe:${unit.id}`;
         present.add(id);
         const foe = this.actor(id, { code: enemy.code, faction: enemy.faction, squad: true, label: "", own: false, leader: task.kind === "duel" ? task.foe.leader : undefined });
         foe.scale.set(boost);
-        foe.fight(at.x, at.y, FIGHT_GAP * boost, seconds, { count: counts[1], start: theirs, lost: lost[1], sinceStrike, strike });
+        fighters++;
+        this.popLoss(id, foe, foe.fight(at.x, at.y, FIGHT_GAP * boost, seconds, { flow: flow[1], start: theirs, lost: lost[1], sinceStrike, strike }), theirs, seconds);
         foe.caption = `${enemy.name} ${counts[1]}`;
-        foe.shout(shouts[1]);
+        if (foe.shout(shouts[1], seconds)) this.callOrder(foe, shouts[1]!, boost);
         const battle = `${unit.id}:${task.since}`;
         const chief = army.leaders?.chief;
         if (this.active && chief && this.cues.called(battle, orderAt(task.battle, chief, task.since, task.until), now)) this.events.onOrder(chief);
         battles.add(battle);
-        this.battleEffects(battle, task.since, now, strike, at.x, at.y, boost, task.kind === "fight" ? roarOf(task) : undefined);
+        this.battleEffects(battle, task.since, now, strike, at.x, at.y, boost, [actor.code, enemy.code], task.kind === "fight" ? roarOf(task) : undefined);
         continue;
       }
       const boss = task?.kind === "boss" && !unit.march ? this.bossNear(at.x, at.y, now) : null;
@@ -792,15 +958,18 @@ export class MapView {
       if (other.duel) {
         // Trận của hai người khác: người đứng xem cũng thấy thanh máu và quân thưa dần của cả hai bên.
         const { foeId, battle, since, until } = other.duel;
-        const { counts, lost, sinceStrike, strike } = battleAt(battle, since, until, now);
+        const { counts, flow, lost, sinceStrike, strike } = battleAt(battle, since, until, now);
         const [near, far] = [other.id, foeId].sort();
         const spot = this.client.others.get(near!) ?? this.client.others.get(far!) ?? other;
-        actor.fight(spot.x, spot.y, (other.id === near ? -1 : 1) * FIGHT_GAP * boost, seconds, { count: counts[0], start: battle.start[0], lost: lost[0], sinceStrike, strike });
+        fighters++;
+        this.popLoss(other.id, actor, actor.fight(spot.x, spot.y, (other.id === near ? -1 : 1) * FIGHT_GAP * boost, seconds, { flow: flow[0], start: battle.start[0], lost: lost[0], sinceStrike, strike }), battle.start[0], seconds);
         actor.caption = `${other.tag ? `[${other.tag}]` : other.name} ${counts[0]}`;
-        actor.shout(shoutsAt(battle, since, until, now)[0]);
+        const order = shoutsAt(battle, since, until, now)[0];
+        if (actor.shout(order, seconds)) this.callOrder(actor, order!, boost);
         // Hai đạo của cùng một trận dùng chung một mã, nên chỉ phát một lần.
         const key = `${near}:${since}`;
-        if (!battles.has(key)) this.battleEffects(key, since, now, strike, spot.x, spot.y, boost);
+        const foeCode = this.client.others.get(foeId)?.look ?? actor.code;
+        if (!battles.has(key)) this.battleEffects(key, since, now, strike, spot.x, spot.y, boost, near === other.id ? [actor.code, foeCode] : [foeCode, actor.code]);
         battles.add(key);
         continue;
       }
@@ -810,6 +979,8 @@ export class MapView {
       actor.caption = other.kind === "convoy" ? `Hàng của ${other.name}` : other.cart ? `${other.cart.aid === "luong" ? "Lương" : "Thuốc"} của ${other.name}` : titled(other.tag, other.name);
     }
     this.cues.keep(battles);
+    this.numbers.keep(present);
+    this.fighters = fighters;
     for (const map of [this.actors, this.bands] as Map<string, Container>[]) {
       for (const [id, item] of map) {
         if (present.has(id)) continue;
@@ -976,7 +1147,7 @@ function bossSpots({ spots, move }: BossView, now: number): (readonly [number, n
 
 /** Đạo quân quay về phía trùm và đánh. Quân không chết trong trận này, nên đội hình luôn đủ. */
 function strikeBoss(actor: Actor, at: { x: number; y: number }, [bx]: readonly [number, number], seconds: number): void {
-  actor.fight(at.x, at.y, at.x > bx ? 0.01 : -0.01, seconds, { count: 1, start: 1, lost: 0, sinceStrike: Infinity, strike: 0 });
+  actor.fight(at.x, at.y, at.x > bx ? 0.01 : -0.01, seconds, { flow: 1, start: 1, lost: 0, sinceStrike: Infinity, strike: 0 });
 }
 
 /** Bãi ghi cấp, mỏ lớn ghi thêm số đội đang lấy. */
