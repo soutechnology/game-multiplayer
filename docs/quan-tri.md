@@ -19,6 +19,7 @@ Ký hiệu: ✅ đã có trong game · 🟡 có một phần · 📝 mới là k
 | Góp ý | Đọc góp ý và báo lỗi gửi từ trong game, kèm bản game và loại máy. Trả lời thì người gửi đọc được trong Nhật ký |
 | Nhật ký tặng | Ai tặng, cho ai, bao nhiêu, vì sao, lúc nào |
 | Chỉ số trận | Chỉnh quân, quân vùng, thuyền, thú, lệnh của từng tướng, hệ số bậc và thời gian trận, đánh thử, quay lại bản cũ |
+| Chọn thế giới | Có từ hai thế giới thì hiện hàng nút ở đầu trang, kèm số người và số việc chờ của từng thế giới. Mọi trang bên dưới là của thế giới đang chọn, kể cả chỉ số trận và cấu hình |
 | Máy chủ | Thời gian bảo vệ người mới và ngày mở từng vành của vùng giữa, ngày học quân vùng, giới hạn viện trợ, lịch và mức độ thiên tai, gọi thử một đợt, kèm nhật ký trước và sau |
 
 - Mỗi lần tặng tối đa 10 triệu mỗi loại tài nguyên và 100.000 phút rút ngắn, để gõ nhầm số không làm hỏng máy chủ.

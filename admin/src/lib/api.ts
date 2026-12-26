@@ -3,17 +3,21 @@ import { redirect } from "next/navigation";
 
 const SERVER = process.env.GAME_ADMIN_URL ?? "http://127.0.0.1:8090";
 export const COOKIE = "quan-tri";
+/** Thế giới đang xem, ghi nhớ trên trình duyệt. */
+export const WORLD_COOKIE = "the-gioi";
 
 export interface Answer<T> { status: number; data: T | null; error: string | null }
 
 /** Gọi thẳng cổng quản trị của máy chủ game. Chỉ chạy trên máy chủ, nên mã phiên không bao giờ tới mã chạy trong trình duyệt. */
 export async function call<T>(path: string, body?: unknown, method = body === undefined ? "GET" : "POST"): Promise<Answer<T>> {
-  const token = (await cookies()).get(COOKIE)?.value;
+  const jar = await cookies();
+  const token = jar.get(COOKIE)?.value;
+  const world = jar.get(WORLD_COOKIE)?.value;
   let response: Response;
   try {
     response = await fetch(SERVER + path, {
       method, cache: "no-store", signal: AbortSignal.timeout(10_000),
-      headers: { ...(token && { authorization: `Bearer ${token}` }), ...(body !== undefined && { "content-type": "application/json" }) },
+      headers: { ...(token && { authorization: `Bearer ${token}` }), ...(world && { "x-the-gioi": world }), ...(body !== undefined && { "content-type": "application/json" }) },
       ...(body !== undefined && { body: JSON.stringify(body) }),
     });
   } catch {

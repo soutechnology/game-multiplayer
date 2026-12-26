@@ -5,6 +5,7 @@ import type { StoredSiege } from "./sieges.ts";
 import type { StoredRegion, StoredWanderer } from "./spiral.ts";
 import type { StoredBoss } from "./bosses.ts";
 import type { StoredArmy } from "./world.ts";
+import { worldUrl } from "./worlds.ts";
 
 type Json<T> = ColumnType<T, string | null, string | null>;
 
@@ -79,8 +80,8 @@ export interface Database {
 
 export type Db = Kysely<Database>;
 
-export function connect(databaseUrl: string): Db {
-  const pool = new pg.Pool({ connectionString: databaseUrl, max: 10 });
+export function connect(databaseUrl: string, world = 1): Db {
+  const pool = new pg.Pool({ connectionString: worldUrl(databaseUrl, world), max: 10 });
   // Mất kết nối lúc rảnh: pool tự nối lại, chỉ cần không để tiến trình chết vì lỗi không ai bắt.
   pool.on("error", (error) => console.error("Mất kết nối PostgreSQL:", error.message));
   return new Kysely<Database>({ dialect: new PostgresDialect({ pool }) });

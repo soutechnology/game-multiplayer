@@ -9,6 +9,7 @@
 | Phần | Chơi được gì |
 | --- | --- |
 | Tài khoản | Đăng ký, đăng nhập, chơi cùng lúc trên máy tính và trình duyệt điện thoại, hai bên thấy như nhau |
+| Nhiều thế giới | Thế giới đầy thì tự mở thế giới kế tiếp cho người đăng ký sau, đăng nhập tự về đúng thế giới của mình |
 | Nhân vật | Chọn tên, một trong 5 phe, 5 tướng khởi đầu, 6 xuất thân |
 | Xây trại | Bắt đầu với một túp lều, tự dựng 13 nhà còn lại theo thứ tự nào cũng được, nới nhà qua ba cỡ, dời nhà tự do trong trại |
 | Phát triển trại | Năm nghề lên theo việc đã làm, Bậc Trại, 18 nét riêng, dọn bãi, giúp đồng minh; trại cũ được đổi sang |

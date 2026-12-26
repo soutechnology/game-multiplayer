@@ -4,21 +4,24 @@ import { fileURLToPath } from "node:url";
 import rateLimit from "@fastify/rate-limit";
 import fastifyStatic from "@fastify/static";
 import websocket from "@fastify/websocket";
-import Fastify, { type FastifyInstance, type FastifyRequest } from "fastify";
+import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from "fastify";
 import { sql } from "kysely";
 import { ClientMessage, LoginBody, PasswordBody, RecoverBody, RecoveryBody, RegisterBody, type AuthResult, type Command, type RecoveryResult, type ServerMessage, type SignupPuzzle } from "@game/shared";
 import { changePassword, checkLogin, checkRecovery, createSession, deleteSession, findSession, hashPassword, renewRecovery, resetPassword } from "./auth.ts";
 import { createAdminApi } from "./adminApi.ts";
 import { connect } from "./db.ts";
-import { CommandError } from "./errors.ts";
+import { CommandError, NoSeat } from "./errors.ts";
 import { SignupGuard } from "./signup.ts";
 import { World, type Viewer } from "./world.ts";
 import { holdWorldLock } from "./worldLock.ts";
+import { Worlds, worldOfToken } from "./worlds.ts";
 
 const CLIENT_DIR = fileURLToPath(new URL("../../client/dist", import.meta.url));
 const BUILT = join(CLIENT_DIR, "app") + sep;
 const HELLO_TIMEOUT_MS = 10_000;
 const HEARTBEAT_MS = 20_000;
+/** Một thế giới phụ ngừng lâu hơn mức này thì báo hỏng, để phần canh máy chủ nhắn quản trị viên. */
+const BRANCH_DOWN_MS = 120_000;
 const MAX_BUFFERED = 8 * 1024 * 1024;
 /** Số tin tối đa một kết nối được gửi trong một giây. */
 const MAX_MESSAGES_PER_SECOND = 30;
@@ -38,13 +41,17 @@ export interface AppOptions {
   trustProxy?: string[];
   /** Chống máy tạo tài khoản hàng loạt. Chỉ tắt khi kiểm thử. */
   signupGuard?: boolean;
+  /** Số của thế giới này. Từ 2 trở đi là thế giới phụ, do thế giới 1 bật lên. */
+  world?: number;
+  /** Mở tối đa bao nhiêu thế giới khi đông người. Để 1 thì không tự mở thêm. */
+  maxWorlds?: number;
   /** Trang hoặc nhóm chat để người mất tài khoản tìm ban quản trị. */
   supportUrl?: string | null;
 }
 
-export async function createApp({ databaseUrl, appOrigins = [], logger = false, pace = 1, signupGuard = true, supportUrl = null, trustProxy = [] }: AppOptions): Promise<FastifyInstance> {
-  const db = connect(databaseUrl);
-  const lock = await holdWorldLock(databaseUrl);
+export async function createApp({ databaseUrl, appOrigins = [], logger = false, pace = 1, signupGuard = true, supportUrl = null, trustProxy = [], world: number = 1, maxWorlds = 1 }: AppOptions): Promise<FastifyInstance> {
+  const db = connect(databaseUrl, number);
+  const lock = await holdWorldLock(databaseUrl, number);
   const world = await World.load(db, pace).catch(async (error: unknown) => {
     await lock.release();
     await db.destroy();
@@ -53,7 +60,11 @@ export async function createApp({ databaseUrl, appOrigins = [], logger = false, 
   world.start();
 
   const app = Fastify({ logger, bodyLimit: 16 * 1024, trustProxy: trustProxy.length > 0 && trustProxy });
-  app.decorate("admin", await createAdminApi(db, world, logger));
+  // Thế giới 1 đứng ra đón mọi người chơi rồi đưa ai về thế giới nấy.
+  const worlds = number === 1 ? new Worlds(db, { databaseUrl, appOrigins, pace, supportUrl, trustProxy, logger }, maxWorlds, app.log) : null;
+  // Quản trị viên chỉ có một danh sách, nằm ở thế giới 1.
+  const adminDb = number === 1 ? db : connect(databaseUrl);
+  app.decorate("admin", await createAdminApi(db, world, logger, { adminDb, worlds }));
   const originAllowed = (request: FastifyRequest): boolean => {
     const { origin, host } = request.headers;
     if (!origin) return true;
@@ -75,7 +86,7 @@ export async function createApp({ databaseUrl, appOrigins = [], logger = false, 
   if (appOrigins.length) app.options("/api/*", async (_request, reply) => reply.code(204).send());
 
   app.setErrorHandler((error: Error & { statusCode?: number }, request, reply) => {
-    if (error instanceof CommandError) return reply.code(409).send({ error: error.message });
+    if (error instanceof CommandError) return reply.code(409).send({ error: error.message, ...(error instanceof NoSeat && { full: true }) });
     if (error.statusCode === 429) return reply.code(429).send({ error: "Bạn thử quá nhiều lần. Đợi một phút rồi thử lại." });
     if (error.statusCode && error.statusCode < 500) return reply.code(error.statusCode).send({ error: "Yêu cầu không hợp lệ." });
     request.log.error(error);
@@ -86,6 +97,12 @@ export async function createApp({ databaseUrl, appOrigins = [], logger = false, 
     const token = request.headers.authorization?.replace(/^Bearer /, "") ?? "";
     return [token, token ? await findSession(db, token) : null];
   };
+  const prefix = number === 1 ? "" : `${number}.`;
+  // Người đã đăng nhập ở thế giới khác: chuyển cả yêu cầu sang đó.
+  app.addHook("preHandler", async (request, reply) => {
+    const home = worldOfToken(request.headers.authorization?.replace(/^Bearer /, "") ?? "");
+    if (worlds && home > 1 && worlds.has(home)) return worlds.forward(home, request, reply);
+  });
   const authLimit = { config: { rateLimit: { max: 10, timeWindow: "1 minute" } } };
 
   const guard = new SignupGuard();
@@ -98,16 +115,19 @@ export async function createApp({ databaseUrl, appOrigins = [], logger = false, 
     const body = RegisterBody.safeParse(request.body);
     if (!body.success) return reply.code(400).send({ error: body.error.issues[0]!.message });
     const { name, password, faction, origin, leader, proof } = body.data;
-    const create = async () => world.register(name, await hashPassword(password), faction, origin, leader);
-    return { token: await createSession(db, await (signupGuard ? guard.pass(request.ip, proof, create) : create())) };
+    const here = async () => createSession(db, await world.register(name, await hashPassword(password), faction, origin, leader), prefix);
+    const create = () => (worlds ? worlds.register(body.data, request.ip, here) : here());
+    return { token: await (signupGuard ? guard.pass(request.ip, proof, create) : create()) };
   });
 
   app.post("/api/login", authLimit, async (request, reply): Promise<AuthResult> => {
     const body = LoginBody.safeParse(request.body);
+    const home = body.success ? await worlds?.home(body.data.name) : null;
+    if (home && home > 1) return worlds!.forward(home, request, reply);
     const id = body.success ? await checkLogin(db, body.data.name, body.data.password) : null;
     if (!id) return reply.code(401).send({ error: "Tên hoặc mật khẩu chưa đúng." });
     requireUnlocked(id);
-    return { token: await createSession(db, id) };
+    return { token: await createSession(db, id, prefix) };
   });
 
   const requireUnlocked = (playerId: string) => {
@@ -137,11 +157,13 @@ export async function createApp({ databaseUrl, appOrigins = [], logger = false, 
     const body = RecoverBody.safeParse(request.body);
     if (!body.success) return reply.code(400).send({ error: body.error.issues[0]!.message });
     const { name, code, password } = body.data;
+    const home = await worlds?.home(name);
+    if (home && home > 1) return worlds!.forward(home, request, reply);
     const id = await checkRecovery(db, name, code);
     if (id) requireUnlocked(id);
     if (!id || !(await resetPassword(db, id, code, password))) return reply.code(401).send({ error: "Tên hoặc mã khôi phục chưa đúng. Mỗi mã chỉ dùng được một lần." });
     world.kick(id, "Mật khẩu vừa được đặt lại bằng mã khôi phục. Bạn đăng nhập lại bằng mật khẩu mới nhé.");
-    return { token: await createSession(db, id) };
+    return { token: await createSession(db, id, prefix) };
   });
 
   app.get("/api/support", async () => ({ url: supportUrl }));
@@ -152,15 +174,25 @@ export async function createApp({ databaseUrl, appOrigins = [], logger = false, 
     return reply.code(204).send();
   });
 
-  app.get("/api/health", async () => {
+  app.get("/api/health", async (_request, reply) => {
     await sql`select 1`.execute(db);
+    if (worlds?.down(BRANCH_DOWN_MS)) return reply.code(503).send({ ok: false });
     return { ok: true };
   });
 
   /** Để trang web đếm ngược tới giờ mở máy chủ. */
   app.get("/api/opening", async () => ({ opensAt: world.openedAt, open: world.openedAt <= Date.now() }));
 
-  app.get("/ws", { websocket: true }, (socket, request) => {
+  // Client ghi số thế giới ngay trên đường dẫn, nên giao được đường nối trước khi bắt tay.
+  const toHomeWorld = async (request: FastifyRequest, reply: FastifyReply) => {
+    const home = Number((request.query as { w?: string }).w ?? 1);
+    if (!worlds || !request.ws || home === 1) return;
+    const { socket } = request.raw;
+    reply.hijack();
+    reply.raw.detachSocket(socket);
+    worlds.hand(home, socket, request.raw);
+  };
+  app.get("/ws", { websocket: true, preValidation: toHomeWorld }, (socket, request) => {
     const wire = request.raw.socket;
     let viewer: Viewer | null = null;
     let greeted = false;
@@ -247,12 +279,16 @@ export async function createApp({ databaseUrl, appOrigins = [], logger = false, 
     });
   }
 
+  // Dừng thế giới phụ trước, vì máy chủ web còn chờ cả những đường nối đã giao sang đó.
+  app.addHook("preClose", async () => { await worlds?.stop(); });
   app.addHook("onClose", async () => {
     await app.admin.close();
     await world.stop();
+    if (adminDb !== db) await adminDb.destroy();
     await db.destroy();
     await lock.release();
   });
+  await worlds?.resume();
   return app;
 }
 

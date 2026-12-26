@@ -58,6 +58,7 @@ Phần đầu là điều chủ dự án đã chốt. Tài liệu nào nói khá
 ### Chốt thêm tối 25/12/2026
 
 - Mỗi thế giới bắt đầu với 4.000 chỗ, mỗi lần mở đất thêm 1.000, tối đa 8.000. Chơi thử thì dùng bản đồ nhỏ 500 người.
+- Thế giới đầy thì tự mở thế giới mới cho người đăng ký sau (chốt ngày 26/12/2026). Xem [Nhiều thế giới](cong-nghe.md#nhiều-thế-giới).
 - Tướng và mảnh tướng được giữ sang mùa sau.
 - Mỗi người một nhân vật trên mỗi máy chủ, tự do chỉnh ngoại hình.
 - Viện trợ: mỗi ngày nhận tối đa 1 chuyến, hao 5%, nhà cấp 10 mới gửi được, theo cách mới là Bậc Trại 18. Cả ba số chỉnh được trong trang quản trị.

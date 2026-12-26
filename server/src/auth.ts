@@ -33,8 +33,9 @@ export async function verifyPassword(password: string, stored: string): Promise<
 export const hashToken = (token: string) => createHash("sha256").update(token).digest();
 export const decoy = hashPassword(randomBytes(16).toString("hex"));
 
-export async function createSession(db: Db, accountId: string): Promise<string> {
-  const token = randomBytes(32).toString("base64url");
+/** prefix: phần đầu cho biết phiên thuộc thế giới nào, thế giới 1 thì để trống. */
+export async function createSession(db: Db, accountId: string, prefix = ""): Promise<string> {
+  const token = prefix + randomBytes(32).toString("base64url");
   const expires_at = new Date(Date.now() + SESSION_DAYS * 86_400_000);
   await db.insertInto("sessions").values({ token_hash: hashToken(token), account_id: accountId, expires_at }).execute();
   return token;
