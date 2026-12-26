@@ -43,10 +43,10 @@ class Mau:
             if xoay: p.rotation_mode = p.rotation_mode if p.rotation_mode != 'QUATERNION' else 'XYZ'; p.rotation_euler = [math.radians(a) for a in ch(xoay)]
             if co: p.scale = ch(co)
         s.cap()
-    def nhin(s, dich, loe=.065):
+    def nhin(s, dich, loe=(.060, .115)):
         """Hai mắt nhìn song song về một điểm xa; loe: xoè nhẹ ra ngoài vì tròng của mẫu to, để song song tuyệt đối trông như lé."""
         p = s.p['TGT-Eyes']; m = p.matrix.copy(); m.translation = Vector(dich); p.matrix = m; s.cap()
-        for b, d in (('L', loe), ('R', -loe)): q = s.p['TGT-Eye.' + b]; m = q.matrix.copy(); m.translation.x += d * abs(m.translation.y); q.matrix = m
+        for b, d in (('L', loe[0]), ('R', -loe[1])): q = s.p['TGT-Eye.' + b]; m = q.matrix.copy(); m.translation.x += d * abs(m.translation.y); q.matrix = m
         s.cap()
     def nam(s, ben, do, cai=(0, 0, 0), xoe=0.):
         """Nắm tay: do = độ gập (trỏ, giữa, nhẫn, út); cai = ba khớp ngón cái."""
@@ -83,3 +83,40 @@ def son(o, mau, vl):
     a = D.attributes.new('Col', 'FLOAT_COLOR', 'POINT'); a.data.foreach_set('color', C.ravel()); D.materials.clear(); D.materials.append(vl)
     for f in D.polygons: f.use_smooth = True; f.material_index = 0
     return o
+TEN_SNOW = {'MSTR-Hips': 'Hips', 'FK-Upperarm_Parent.': 'FK-UpperArm.', 'FK-Hand.': 'FK-Wrist.', 'FK-Shin.': 'FK-Knee.', 'FK-Thigh_Parent.': 'FK-Thigh.', 'MSTR-Eye.': 'ROOT-Eye.', **{f'FK-{n}{i}.': f'FK-Finger_{n}{i}.' for n in ('Index', 'Middle', 'Ring', 'Pinky', 'Thumb') for i in (1, 2, 3)}}
+class _Xuong:
+    """Gọi xương Snow bằng tên của Rain, để hai mẫu dùng chung một cách tạo dáng."""
+    def __init__(s, p): s.p = p
+    def _t(s, k):
+        d = k[:-1] if k.endswith(('.L', '.R')) else k; return TEN_SNOW[d] + k[-1] if d in TEN_SNOW and d != k else TEN_SNOW.get(k, k)
+    def __getitem__(s, k): return s.p[s._t(k)]
+    def __contains__(s, k): return s._t(k) in s.p
+    def __iter__(s): return iter(s.p)
+class Snow(Mau):
+    """Mẫu nam (Snow, CC-BY). Nét mặt chỉnh bằng tên hành động có sẵn của hoạ sĩ: hanh('Smile.L', .6)."""
+    def __init__(s, tep):
+        bpy.ops.wm.open_mainfile(filepath=tep, use_scripts=False, load_ui=False); s.s = bpy.context.scene; s.ten = 'snow'; s.r = bpy.data.objects['RIG-Snow']
+        for o in list(s.s.objects):
+            if o.type in ('LIGHT', 'CAMERA'): bpy.data.objects.remove(o)
+        s.s.render.use_simplify = False; s.p = _Xuong(s.r.pose.bones); q = s.r.pose.bones['Properties']
+        for k in q.keys():
+            if k.startswith('ik_') and 'parents' not in k and 'pole' not in k: q[k] = 0.
+        s.cap()
+    def o(s, x): return bpy.data.objects.get(f'GEO-snow-{x}') or bpy.data.objects[f'GEO-snow_{x}']
+    def hien(s, o): pass  # giữ mặt nạ của hoạ sĩ: da dưới áo quần được giấu sẵn
+    def hanh(s, ten, v):
+        n = 0
+        for x in ((ten + '.L', ten + '.R') if ten.endswith('*') is False and not ten.endswith(('.L', '.R')) and ten not in GIUA else (ten,)):
+            for p in s.r.pose.bones:
+                for c in p.constraints:
+                    if c.type == 'ACTION' and c.name.endswith('➔ ' + x): c.driver_remove('eval_time'); c.eval_time = v; c.mute = False; c.driver_remove('influence'); c.influence = 1; n += 1
+            for o in bpy.data.objects:
+                if o.type == 'MESH' and o.name.startswith('GEO-snow') and o.data.shape_keys:
+                    for k in o.data.shape_keys.key_blocks:
+                        if k.name in (x, 'RIG-snow-' + x): k.driver_remove('value'); k.value = v; n += 1
+        assert n, ten; s.cap()
+    def nhin(s, dich, loe=.0):
+        p = s.r.pose.bones['TGT-Eyes']; m = p.matrix.copy(); m.translation = Vector(dich); p.matrix = m; s.cap()
+        for b, d in (('L', loe), ('R', -loe)): q = s.r.pose.bones['TGT-Eye.' + b]; m = q.matrix.copy(); m.translation.x += d * abs(m.translation.y); q.matrix = m
+        s.cap()
+GIUA = ('JawOpen', 'Lip_Upper_RollIn', 'Lip_Lower_RollIn', 'Lip_Upper_RollOut', 'Lip_Lower_RollOut', 'Bothbrows_Down', 'Bothbrows_Up')

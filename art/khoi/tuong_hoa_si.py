@@ -35,7 +35,9 @@ def truc(z, x=(1, 0, 0)):
     z = Vector(z).normalized(); x = Vector(x); y = z.cross(x).normalized(); return np.array(Matrix((y.cross(z), y, z)).transposed())
 def xoan_oc(r0, r1, vong_, n=60):
     t = np.linspace(0, 1, n); a = t * vong_ * 2 * np.pi; r = r0 + (r1 - r0) * t; return np.c_[r * np.cos(a), r * np.sin(a), 0 * t]
-def da_mat(m, mau_da=(1.35, 1.12, 1.0), sang=1.35, vach=None, ma=None):
+def _tb(img):
+    q = img.copy(); q.scale(64, 64); a = np.array(q.pixels[:]).reshape(-1, 4)[:, :3]; bpy.data.images.remove(q); a = a[a.sum(1) > .15]; return np.median(np.where(a > .04045, ((a + .055) / 1.055) ** 2.4, a / 12.92), 0)
+def da_mat(m, mau_da=(1.35, 1.12, 1.0), sang=1.35, vach=None, ma=None, nen=None, nen_moi='#c07a68', ma_o=((.060, 1.425), (.036, .024), .34)):
     """Chỉnh da của mẫu ngay trong chất liệu gốc, vẽ vạch má theo toạ độ đứng nghỉ. vach: [(tâm, nửa dài, nửa dày, nghiêng)]."""
     for o in (m.o('head'), m.o('body')):
         D = o.data; n = len(D.vertices); P = np.empty(n * 3, 'f4'); D.vertices.foreach_get('co', P); vl.gan(o, nghi=P)
@@ -44,11 +46,15 @@ def da_mat(m, mau_da=(1.35, 1.12, 1.0), sang=1.35, vach=None, ma=None):
         for b in [q for q in t.nodes if q.type == 'BSDF_PRINCIPLED']:
             i = b.inputs['Base Color']; cu = i.links[0].from_socket if i.links else None; g = t.nodes.new('ShaderNodeGamma'); g.inputs[1].default_value = .72; x = t.nodes.new('ShaderNodeMix'); x.data_type = 'RGBA'; x.blend_type = 'MULTIPLY'; x.inputs[0].default_value = 1; x.inputs[7].default_value = (*[c * sang for c in mau_da], 1); x.clamp_result = False
             if cu: t.links.new(cu, g.inputs[0])
+            else: g.inputs[0].default_value = i.default_value
+            if nen is not None:  # đưa da về màu mong muốn, giữ nốt đậm nhạt của hoạ sĩ
+                an_ = [q.image for q in t.nodes if q.type == 'TEX_IMAGE' and q.image and 'diffuse' in q.image.name]; tb = _tb(an_[0]) if an_ else np.array(i.default_value[:3]); g.inputs[1].default_value = .6; x.inputs[7].default_value = (*(hx(nen_moi if 'lip' in M.name else nen) / np.maximum(tb, .01) ** .6), 1)
             t.links.new(g.outputs[0], x.inputs[6]); ra = x.outputs[2]
+            if nen is not None and 'lip' in M.name: x.blend_type = 'MIX'; x.inputs[7].default_value = (*hx(nen_moi), 1)
             a = t.nodes.new('ShaderNodeAttribute'); a.attribute_name = 'nghi'; se = t.nodes.new('ShaderNodeSeparateXYZ'); t.links.new(a.outputs[1], se.inputs[0]); T = lambda op, p, q=None, r=None: _toan(t, op, p, q, r)
             ax = T('ABSOLUTE', se.outputs[0]); z = se.outputs[2]
             def dom(cx, cz, rx, rz, manh): return T('MULTIPLY', T('MULTIPLY', T('LESS_THAN', se.outputs[1], -.03), T('SMOOTH_MAX', T('SUBTRACT', 1., T('ADD', T('POWER', T('DIVIDE', T('SUBTRACT', ax, cx), rx), 2.), T('POWER', T('DIVIDE', T('SUBTRACT', z, cz), rz), 2.))), 0., .15)), manh)
-            for d, mau in ([(dom(.060, 1.425, .036, .024, .34), (.80, .20, .13, 1))] if ma is None else ma): x = t.nodes.new('ShaderNodeMix'); x.data_type = 'RGBA'; t.links.new(d, x.inputs[0]); t.links.new(ra, x.inputs[6]); x.inputs[7].default_value = mau; ra = x.outputs[2]
+            for d, mau in ([(dom(*ma_o[0], *ma_o[1], ma_o[2]), (.80, .20, .13, 1))] if ma is None else ma): x = t.nodes.new('ShaderNodeMix'); x.data_type = 'RGBA'; t.links.new(d, x.inputs[0]); t.links.new(ra, x.inputs[6]); x.inputs[7].default_value = mau; ra = x.outputs[2]
             for (cx, cz), nd, dy, ng, mau in vach or []:
                 dx = T('SUBTRACT', ax, cx); dz = T('SUBTRACT', z, cz); u = T('ADD', T('MULTIPLY', dx, math.cos(ng)), T('MULTIPLY', dz, math.sin(ng))); v = T('SUBTRACT', T('MULTIPLY', dz, math.cos(ng)), T('MULTIPLY', dx, math.sin(ng))); be = T('MULTIPLY', dy, T('SQRT', T('MAXIMUM', T('SUBTRACT', 1., T('POWER', T('ABSOLUTE', T('DIVIDE', u, nd)), 2.)), 0.))); k = T('MULTIPLY', T('LESS_THAN', T('ABSOLUTE', v), be), T('LESS_THAN', se.outputs[1], -.03)); x = t.nodes.new('ShaderNodeMix'); x.data_type = 'RGBA'; t.links.new(T('MULTIPLY', k, .92), x.inputs[0]); t.links.new(ra, x.inputs[6]); x.inputs[7].default_value = (*hx(mau), 1); ra = x.outputs[2]
             t.links.new(ra, i)
@@ -68,7 +74,7 @@ def nhuom(M, h=.5, s=1., v=1., nhan=(1, 1, 1)):
         else: n.inputs['Color'].default_value = i.default_value
         t.links.new(n.outputs[0], x.inputs[6]); t.links.new(x.outputs[2], i)
 def vat(m):
-    td.VL.clear(); td.MIN[0] = 1.; VL.clear(); DUONG.clear(); VL.update(vai=vl.vai(), lua=vl.vai('lua', .0026, .62, .5), da=vl.da_thuoc(), toc=nhua_soc()); td.VL.update(da_tron=VL['da'], vai_min=VL['vai']); td.VL['soi'] = vl.toc('soi', .42, .02)
+    td.VL.clear(); td.MIN[0] = 1.; VL.clear(); DUONG.clear(); VL.update(vai=vl.vai(), lua=vl.vai('lua', .0026, .62, .5), da=vl.da_thuoc(), toc=nhua_soc(), ung=vl.da_thuoc('da_ung', .0)); td.VL.update(da_tron=VL['da'], vai_min=VL['vai']); td.VL['soi'] = vl.toc('soi', .42, .02)
 def an(m, *x):
     for q in x: bpy.data.objects.remove(m.o(q))
 def nhan_mat(o, giu):
@@ -110,7 +116,7 @@ def ao(m, C, H):
     # quần da lộn, ủng, bọc tay
     for s in (1, -1):
         q = m.vo('quan', lambda c: c.x * s > -.02 and .05 < c.z < .98 and abs(c.x) < .25, [(V(0, 0, .95), V(0, 0, 1)), (V(0, 0, .16), V(0, 0, -1)), (V(-.001 * s, 0, 0), V(-s, 0, 0))], .002, .006, 6); son(q, hx('#7b5a3d'), VL['da']); q.data.attributes['mep'].data.foreach_set('value', np.zeros(len(q.data.vertices)))
-        q = m.vo('ung', lambda c: c.x * s > 0 and c.z < .45 and abs(c.x) < .25, [(V(0, 0, .335), V(0, .12, 1))], .006, lambda c: 0.013 + .001 * max(0, min(1, (.09 - c.z) / .04)), 5); son(q, hx(NAU2), VL['da'])
+        q = m.vo('ung', lambda c: c.x * s > 0 and c.z < .45 and abs(c.x) < .25, [(V(0, 0, .335), V(0, .12, 1))], .006, lambda c: 0.013 + .001 * max(0, min(1, (.09 - c.z) / .04)), 5); son(q, hx(NAU2), VL['ung'])
         q = m.vo('de', lambda c: c.x * s > 0 and c.z < .1 and abs(c.x) < .25, [(V(0, 0, .024), V(0, 0, 1))], .010, .019, 3); son(q, hx('#c9ab7c'), VL['da'])
         q = m.vo('bao_tay', lambda c: .30 < c.x * s < .56, [(V(.375 * s, 0, 0), V(-s, 0, 0)), (V(.508 * s, 0, 0), V(s, 0, 0))], .005, .009, 6); son(q, hx(NAU), VL['da'])
         q = m.vo('bang_tay', lambda c: .10 < c.x * s < .34, [(V(.232 * s, 0, 0), V(-s, 0, 0)), (V(.262 * s, 0, 0), V(s, 0, 0))], .005, .006, 6); son(q, hx(DO), VL['da'])
@@ -207,11 +213,12 @@ def main(ma, ra, kieu='ca', w=720, mau=16):
         import xuat_nguoi; cu = set(bpy.data.objects); xuat_nguoi.canh_ngay(); m.cap(); day_ = min(m.luoi(o)[0][:, 2].min() for o in cu if o.name.startswith(('ung', 'de')) and o.type == 'MESH')
         for o in set(bpy.data.objects) - cu: o.location.z = day_ + .012
     for q in kieu.split(','):
-        t, h, ty, hg = {'mat': (mat + V(.02, 0, .02), .50, 1, (-.12, -1, .02)), 'soi': (mat, .24, 1, (-.12, -1, .02)), 'than': (V(.05, 0, 1.24), 1.0, 1, (-.1, -1, .04)), 'ca': (V(.05, 0, 1.0), 2.24, 1.33, (-.05, -1, .03)), 'trong': (V(.05, 0, 1.0), 2.24, 1.33, (-.05, -1, .03)), 'chan': (V(.03, 0, .35), .8, 1, (-.1, -1, .15)), 'hong': (V(.03, 0, .90), .62, 1, (-.05, -1, .05)), 'tay': (m.cho('FK-Hand.R'), .42, 1, (-.4, -1, .1))}[q]
+        t, h, ty, hg = {**d.get('may_anh', {}), 'mat': (mat + V(.02, 0, .02), .50, 1, (-.12, -1, .02)), 'soi': (mat, .24, 1, (-.12, -1, .02)), 'than': (V(.05, 0, 1.24), 1.0, 1, (-.1, -1, .04)), 'ca': (V(.05, 0, 1.0), 2.24, 1.33, (-.05, -1, .03)), 'trong': (V(.05, 0, 1.0), 2.24, 1.33, (-.05, -1, .03)), 'chan': (V(.03, 0, .35), .8, 1, (-.1, -1, .15)), 'hong': (V(.03, 0, .90), .62, 1, (-.05, -1, .05)), 'tay': (m.cho('FK-Hand.R'), .42, 1, (-.4, -1, .1))}[q]
         g = Vector(hg).normalized() * 6; co.location = t + g; k.lens = 36 * 6 / h; co.rotation_euler = (-g).to_track_quat('-Z', 'Y').to_euler(); s.render.resolution_x = w; s.render.resolution_y = int(w * ty); i = s.render.image_settings; i.media_type = 'IMAGE'; i.file_format = 'PNG'; i.color_mode = 'RGBA'; f = f'{ra}/{ma}-{q}.png'; s.render.filepath = f; bpy.ops.render.render(write_still=True)
         if q != 'trong': trang(f, q, TUONG[ma][1])
 def trang(f, q, phe):
     """Ghép nền ngày mờ và chỉnh sắc cho đậm đà."""
     from PIL import Image; from scipy.ndimage import gaussian_filter as gf; import xuat_nguoi as xn; a = np.asarray(Image.open(f)).astype('f4') / 255; h, w = a.shape[:2]; n = xn.nen_ngay(w, h, phe); al = a[..., 3:]; c = a[..., :3]; x = c + (c * c * (3 - 2 * c) - c) * .38; g = x.mean(-1, keepdims=True); x = g + (x - g) * 1.14; x = x + (x - np.stack([gf(x[..., i], 1.3 * w / 900) for i in range(3)], -1)) * .3; v = n * (1 - .15 * gf(al[..., 0], .02 * w)[..., None]) * (1 - al) + x * al; s = np.clip(v - .82, 0, 1); v = v + np.stack([gf(s[..., i], .02 * w) for i in range(3)], -1) * .5; Image.fromarray((v.clip(0, 1) * 255 + .5).astype('u1')).save(f)
 TUONG = {'phi_van': (ma_phi_van, 'ky_nguyen')}
+if __name__ == '__main__': import tuong_nam; TUONG.update(tuong_nam.TUONG)
 if __name__ == '__main__': main(*sys.argv[1:4], *map(int, sys.argv[4:6]))
