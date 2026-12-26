@@ -115,7 +115,7 @@ class Snow(Mau):
                     for k in o.data.shape_keys.key_blocks:
                         if k.name in (x, 'RIG-snow-' + x): k.driver_remove('value'); k.value = v; n += 1
         assert n, ten; s.cap()
-    def nhin(s, dich, loe=.0):
+    def nhin(s, dich, loe=.035):
         p = s.r.pose.bones['TGT-Eyes']; m = p.matrix.copy(); m.translation = Vector(dich); p.matrix = m; s.cap()
         for b, d in (('L', loe), ('R', -loe)): q = s.r.pose.bones['TGT-Eye.' + b]; m = q.matrix.copy(); m.translation.x += d * abs(m.translation.y); q.matrix = m
         s.cap()
