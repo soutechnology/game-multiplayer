@@ -1097,7 +1097,7 @@ export class MapView {
     present.add(id);
     // Vào vùng giữa là có thể bị vây, nên trại ở đó mang hình thành có lũy và chòi canh.
     const fort = ringAt(x, y) !== null;
-    const look = outpost ?? `thanh_${faction}_${fort ? 2 : 1}`;
+    const look = outpost ? `${outpost}_${faction}` : `thanh_${faction}_${fort ? 2 : 1}`;
     const size = outpost ? OUTPOST_SCALE : CAMP_SCALE;
     this.clearAround(id, x, y, outpost ? OUTPOST_CLEARING : fort ? CAMP_CLEARING * 1.25 : CAMP_CLEARING);
     let camp = this.camps.get(id);
@@ -1108,7 +1108,7 @@ export class MapView {
     }
     if (!camp) {
       const root = new Container();
-      const sprite = new Sprite(this.textures[outpost ? `${outpost}_${faction}` : look]);
+      const sprite = new Sprite(this.textures[look]);
       sprite.scale.set(size);
       const label = new Text({
         text: name,
