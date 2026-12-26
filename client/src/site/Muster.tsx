@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
-import { FACTION_NAME, HOME_LAND, LAND_BONUS, LEADER_NAME, LoginBody, ORIGIN, ORIGINS, RESOURCE_NAME, RegisterBody, type Faction, type Origin } from "@game/shared";
+import { FACTION_NAME, HOME_LAND, LAND_BONUS, LoginBody, ORIGIN, ORIGINS, RESOURCE_NAME, RegisterBody, type Faction, type Origin } from "@game/shared";
 import { audio } from "../fx/audio.ts";
 import { login, register } from "../net.ts";
 import { phoneBlocked } from "../screen.ts";
@@ -7,6 +7,7 @@ import { iconSrc } from "../ui/common.tsx";
 import { RecoverForm } from "../ui/RecoverForm.tsx";
 import { reducedMotion } from "./gl.ts";
 import { LEADER_OF, LINE_UP } from "./lore.ts";
+import { Duel } from "./Warband.tsx";
 
 const ORIGIN_ICON: Record<Origin, string> = { hai_luom: "nghe_hai_luom", don_go: "go", ghe_da: "da", dung_leu: "xay_dung", thay_la: "benh", do_duong: "nghe_do_duong" };
 /** Mật khẩu dài tới đâu thì thêm một vạch lửa. */
@@ -50,8 +51,7 @@ const LOCK_MARK = <path d="M6 10.5h12v9.6H6zM8.4 10.5V7.4a3.6 3.6 0 0 1 7.2 0v3.
 function Slot({ label, mark, note, state, children }: { label: string; mark: ReactNode; note?: ReactNode; state?: "good" | "bad" | ""; children: ReactNode }) {
   return (
     <label className={`slot ${state ?? ""}`}>
-      <span className="slot-top"><b>{label}</b>{note && <small>{note}</small>}</span>
-      <span className="slot-box"><svg viewBox="0 0 24 24" aria-hidden="true">{mark}</svg>{children}</span>
+      <b>{label}</b><svg viewBox="0 0 24 24" aria-hidden="true">{mark}</svg>{children}{note && <small>{note}</small>}
     </label>
   );
 }
@@ -60,7 +60,7 @@ function Secret({ value, onChange, fresh }: { value: string; onChange: (value: s
   const [shown, setShown] = useState(false);
   return (
     <>
-      <input type={shown ? "text" : "password"} value={value} onChange={(e) => onChange(e.target.value)} autoComplete={fresh ? "new-password" : "current-password"} placeholder={fresh ? "Ít nhất 8 ký tự" : "Mật khẩu của bạn"} />
+      <input type={shown ? "text" : "password"} value={value} onChange={(e) => onChange(e.target.value)} autoComplete={fresh ? "new-password" : "current-password"} placeholder={fresh ? "Mật khẩu 8+ ký tự" : "Mật khẩu"} />
       <button type="button" className="eye" aria-pressed={shown} aria-label="Hiện mật khẩu" onClick={() => setShown(!shown)}>
         <svg viewBox="0 0 24 24"><path d="M2 12s4-6.5 10-6.5S22 12 22 12s-4 6.5-10 6.5S2 12 2 12Z" /><circle cx="12" cy="12" r="3" />{!shown && <path d="M4 4l16 16" />}</svg>
       </button>
@@ -111,13 +111,13 @@ function Enlist({ faction, onFaction, onSignedIn, onCharge }: { faction: Faction
   };
   const submit = (event: FormEvent) => { event.preventDefault(); if (second) void enter(); else next(); };
   return (
-    <form ref={form} className="enlist" onSubmit={submit} noValidate>
+    <form ref={form} className={`enlist ${second ? "second" : ""}`} onSubmit={submit} noValidate>
       {!second ? (
         <>
-          <Slot label="Tên trong game" mark={NAME_MARK} note={`${[...name].length}/20`} state={error?.about === "name" ? "bad" : nameCheck.success ? "good" : ""}>
-            <input id="ten-moi" value={name} onChange={(e) => { setName(e.target.value); setError(null); }} autoComplete="username" maxLength={20} placeholder="Dùng được dấu và khoảng trắng" />
+          <Slot label="Tên trong game" mark={NAME_MARK} note={name && `${[...name].length}/20`} state={error?.about === "name" ? "bad" : nameCheck.success ? "good" : ""}>
+            <input id="ten-moi" value={name} onChange={(e) => { setName(e.target.value); setError(null); }} autoComplete="username" maxLength={20} placeholder="Tên trong game" />
           </Slot>
-          <Slot label="Mật khẩu" mark={LOCK_MARK} note={<>{STRENGTH_WORD[strength]}<i className="notches">{STRENGTH.map((n, i) => <i key={n} className={i < strength ? "lit" : ""} />)}</i></>} state={error?.about === "password" ? "bad" : passwordCheck.success ? "good" : ""}>
+          <Slot label="Mật khẩu" mark={LOCK_MARK} note={password && <i className="notches" title={STRENGTH_WORD[strength]}>{STRENGTH.map((n, i) => <i key={n} className={i < strength ? "lit" : ""} />)}</i>} state={error?.about === "password" ? "bad" : passwordCheck.success ? "good" : ""}>
             <Secret fresh value={password} onChange={(v) => { setPassword(v); setError(null); }} />
           </Slot>
           <fieldset className="crests">
@@ -131,7 +131,7 @@ function Enlist({ faction, onFaction, onSignedIn, onCharge }: { faction: Faction
               ))}
             </div>
             <p key={faction} aria-live="polite">
-              <b>{FACTION_NAME[faction]}</b><span>Thủ lĩnh {LEADER_NAME[leader]}</span>
+              <b>{FACTION_NAME[faction]}</b>
               <small>{RESOURCE_NAME[land.strong]} <em className="up">{percent(LAND_BONUS.strong)}</em>, {RESOURCE_NAME[land.weak].toLowerCase()} <em className="down">{percent(LAND_BONUS.weak)}</em></small>
             </p>
           </fieldset>
@@ -181,7 +181,7 @@ function Return({ onSignedIn, onCharge }: { onSignedIn: (token: string) => void;
   if (recovering) return <RecoverForm firstName={name} onSignedIn={onSignedIn} onClose={() => setRecovering(false)} />;
   return (
     <form className="return" onSubmit={(e) => void submit(e)} noValidate>
-      <Slot label="Tên trong game" mark={NAME_MARK}><input value={name} onChange={(e) => { setName(e.target.value); setError(null); }} autoComplete="username" maxLength={20} placeholder="Tên bạn đã ghi danh" autoFocus /></Slot>
+      <Slot label="Tên trong game" mark={NAME_MARK}><input value={name} onChange={(e) => { setName(e.target.value); setError(null); }} autoComplete="username" maxLength={20} placeholder="Tên trong game" autoFocus /></Slot>
       <Slot label="Mật khẩu" mark={LOCK_MARK}><Secret value={password} onChange={(v) => { setPassword(v); setError(null); }} /></Slot>
       {error && <p className="error" role="alert">{error}</p>}
       <div className="deeds"><button className="forge" disabled={busy}>{busy ? "Đang vào…" : "Đăng nhập"}</button></div>
@@ -190,17 +190,17 @@ function Return({ onSignedIn, onCharge }: { onSignedIn: (token: string) => void;
   );
 }
 
-/** Màn đầu: tên game và bảng đá ghi danh đứng cạnh đội hình tướng. `returning` là đang ở mặt đăng nhập của bảng. */
+/** Màn đầu: tên game và bảng đá ghi danh treo giữa cảnh hai tướng đỡ đá, hai tướng giao đấu. `returning` là đang ở mặt đăng nhập của bảng. */
 export function Muster({ returning, faction, onFaction, onSignedIn, onCharge }: {
   returning: boolean; faction: Faction; onFaction: (faction: Faction) => void; onSignedIn: (token: string) => void; onCharge: () => void;
 }) {
   const waiting = useOpening();
   const [phone] = useState(phoneBlocked);
   return (
-    <header className="muster">
-      <div>
-        <h1 className="logo"><img src="/web/ten.webp" alt="Kỷ Nguyên Bá Chủ" width={1200} height={902} fetchPriority="high" /></h1>
-        <section className="slab">
+    <header className={`muster ${faction}`}>
+      <Duel />
+      <h1 className="logo"><img src="/web/ten.webp" alt="Kỷ Nguyên Bá Chủ" width={1200} height={902} fetchPriority="high" /></h1>
+      <section className="slab">
           {phone ? (
             <div className="notice"><p>Hiện chơi được trên máy tính. App điện thoại đang được làm.</p><SendLink /></div>
           ) : (
@@ -214,8 +214,7 @@ export function Muster({ returning, faction, onFaction, onSignedIn, onCharge }: 
                 : <Enlist faction={faction} onFaction={onFaction} onSignedIn={onSignedIn} onCharge={onCharge} />}
             </>
           )}
-        </section>
-      </div>
+      </section>
     </header>
   );
 }

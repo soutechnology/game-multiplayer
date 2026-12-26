@@ -35,7 +35,10 @@ def tap(find, label, wait=90):
     try:
         shot("hong")
     except subprocess.SubprocessError as error:
-        sys.exit(f"Không thấy {label}, và máy ảo đã tắt ({error}). Xem nhat-ky.txt.")
+        # Máy ảo tắt rồi thì chỉ còn nhật ký đã chép ra, in phần cuối để đọc được ngay trong lượt chạy.
+        log.flush()
+        print((out / "nhat-ky.txt").read_text(errors="replace")[-12000:])
+        sys.exit(f"Không thấy {label}, và máy ảo đã tắt ({error}). Xem nhật ký ở trên hoặc nhat-ky.txt.")
     for look in ("ip -4 addr", "nc -z -w 3 10.0.2.2 8080 && echo noi duoc 10.0.2.2 || echo khong noi duoc 10.0.2.2", "logcat -d -t 80 -s Capacitor Capacitor/Console chromium AndroidRuntime"):
         print(subprocess.run(["adb", "shell", look], capture_output=True, text=True, timeout=60).stdout)
     sys.exit(f"Không thấy {label}, xem ảnh hong.png")

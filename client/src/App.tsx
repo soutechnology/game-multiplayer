@@ -62,7 +62,7 @@ export function App() {
   const muster = <Muster returning={page === "login"} faction={faction} onFaction={setFaction} onSignedIn={signedIn} onCharge={() => setCharge(true)} />;
   return (
     <div onFocus={phoneBlocked() ? undefined : prepareGame}>
-      <Battlefield charge={charge} air={faction}><Warband faction={faction} /></Battlefield>
+      <Battlefield charge={charge} air={faction}><Warband /></Battlefield>
       {page === "landing" ? <Landing faction={faction}>{muster}</Landing> : muster}
       {farewell && (
         <div className="gift-notice" role="alertdialog" aria-label="Bạn đã bị đăng xuất">
