@@ -2,7 +2,6 @@
 import os, gzip, json, math, glob
 import numpy as np, bpy
 from mathutils import Vector, Matrix, Quaternion
-RA = os.environ.get('RA', '/tmp')  # thư mục ảnh xem thử
 G = os.environ.get('NGUOI', os.path.dirname(os.path.abspath(__file__))); D = G + '/mpfb2/'
 RS = np.random.RandomState; v = np.array
 _goc = {}
@@ -54,6 +53,7 @@ def xuong(loai='game_engine'):
     return _r[loai]
 class Nguoi:
     """Một người: lưới, khung xương. P: đỉnh toàn bộ lưới gốc, toạ độ Blender, chân chạm đất, mặt nhìn -y."""
+    ten_mau = None
     def __init__(s, ten='nguoi', dau=1., tay=1., **k):
         s.P = doi(nan(**k)); s._cach_dieu(dau, tay); s.P[:, 2] -= s.P[nhom_dinh('body')][:, 2].min(); s.cao = s.P[nhom_dinh('body')][:, 2].max(); s.ten = ten; s._xuong(); s.W = s._trong(); s.cung = []; s._moc_mat(); s._ban_tay()
     def _cach_dieu(s, dau, tay):

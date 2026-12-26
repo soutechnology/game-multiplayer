@@ -8,7 +8,7 @@ def sao_vot(n=None, vanh=None):
         toc(n, 'mao', '#1f1512', '#4a3022', tran=.060, dai=1.15, sua=lambda P: abs(P[:, 0]) < .040)
     m = May(n); m.do_than(); H = n.H; ho = H['thigh_l'].z; ng = H['upperarm_l'].z; go = H['calf_l'].z
     vx = vl_xuong('#f3e4c0'); day = vl_thung(); vd = vl_da('#7a3c1e'); vp = vl_vai('#fff', phe=True, vien=('#efe0bd', .014)); tre = vl_go('#c9964a')
-    ao_than(m, vl_vai('#fff', phe=True), .010, .01); vat_the(m, 0, 360, ho + .06, go + (.29 if vanh is None else .20), vp, .034, .20, .055, 11); quan(m, vl_vai('#8a6a44'), toi=.55, tu=.46 if vanh is None else .10, r=.010)
+    ao_than(m, vl_vai('#fff', phe=True), .010, .01); vat_the(m, 0, 360, ho + .06, go + (.29 if vanh is None else .20), vp, .034, .20, .055, 11); quan(m, vl_vai('#8a6a44'), toi=.55 if vanh is None else .36, tu=.46 if vanh is None else .10, r=.010)
     for b in 'lr': xa_cap(m, vl_vai('#d8c08a'), b, .30, 1.0, 8); giay(m, b, vd, day)
     # giáp nan tre hai tầng
     for (z0, z1, r) in ((ng - .070, ng - .225, .020), (ng - .210, ho + .085, .028)):
@@ -61,7 +61,7 @@ def cung_bup(n=None, vanh=None):
         dau(n, '#dfa577', '#3f6a2a', may='#3a1c10', nhich=(.003, -.002), day_may=.62, moi='#b5524a', tuoi=.05); toc(n, 'duoi', '#4a2212', '#a85a2c', tran=.040, dai=1.15); toc_mai(n)
     m = May(n); m.do_than(); H = n.H; ho = H['thigh_l'].z; ng = H['upperarm_l'].z; go = H['calf_l'].z; eo = H['spine_02'].z
     vx = vl_xuong('#f3e4c0'); day = vl_thung('#8f7a44'); vd = vl_da('#7d4322', chi=True); vt = vl_da('#5a331c'); vp = vl_vai('#fff', phe=True, vien=('#efe0bd', .012)); xanh = vl_la(); kem = vl_vai('#efe2bb')
-    ao_than(m, kem, .008, .05); quan(m, vl_da('#4b4a2a', .75), toi=.5, r=.010, tu=.12); ung(m, vt, day, .05, .014)
+    ao_than(m, kem, .008, .05); quan(m, vl_da('#4b4a2a', .75), toi=.5 if vanh is None else .13, r=.010, tu=.12); ung(m, vt, day, .05, .014)
     m.tam('nit', vd, 0, 360, ng - .135, ho + .075, lambda A, w: .020 + .003 * w, na=140, nz=40, dt=.009); [m.day_('that', m.diem(np.radians([-9, 9]) * (1 if i % 2 else -1), v([0, -.028]) + ng - .16 - .028 * i, .026), .0034, day, ten_cay='than') for i in range(8)]
     vat_the(m, 0, 360, ho + .075, go + (.24 if vanh is None else .185), vp, .024, .30 if vanh is None else .24, .060, 5, (6, 10, 15, 22)); dai_lung(m, vt, day, ho + .005, .045, .040, vx, .06)
     # áo choàng lá lợp lớp
@@ -138,7 +138,7 @@ def quang_lua(n=None, vanh=None):
         dau(n, '#c98d68', '#5a6a72', may='#d8d2c6', nhich=(.007, .004), day_may=1.5, nhan=1.25, tuoi=1.); toc(n, 'dung', '#a8a298', '#f0ece2', tran=.082, dai=1.25); rau(n, 'de', '#a8a298', '#f0ece2', dai=1.25)
     m = May(n); m.do_than(); H = n.H; ho = H['thigh_l'].z; ng = H['upperarm_l'].z; go = H['calf_l'].z
     vx = vl_xuong('#f3e4c0'); day = vl_thung('#a88a5e'); vd = vl_da('#4a2a1c', chi=True, nham=.6); vt = vl_da('#6e3a1e'); vp = vl_vai('#fff', phe=True, vien=('#efe0bd', .014)); gom = vl_gom(); kem = vl_vai('#b99a6a')
-    ao_than(m, kem, .010, .03); quan(m, vl_vai('#6a5238'), toi=.62, r=.017); vat_the(m, 0, 360, ho + .06, go + .14, kem, .024, .2, .055, 9)
+    ao_than(m, kem, .010, .03); quan(m, vl_vai('#6a5238'), toi=.62 if n.ten_mau is None else .50, r=.017); vat_the(m, 0, 360, ho + .06, go + .14, kem, .024, .2, .055, 9)
     # yếm da dày chống lửa, mép cháy
     m.tam('yem', vd, -58, 58, ng - .055, go + .02, lambda A, w: .026 + .034 * w + nep_vai(A, w, .022, 5, (5, 9, 14)), bien=lambda A: .030 * np.sin(A * 9) * np.sin(A * 23 + 1), na=130, nz=80, xoe=.12, dt=.010)
     for g in (-1, 1): L = np.concatenate([m.diem(np.full(4, math.radians(g * 34)), np.linspace(ng - .09, ng - .035, 4), .036), [v([g * .075, H['neck_01'].y - .01, H['neck_01'].z + .016])], m.diem(np.full(5, math.radians(g * 160)), np.linspace(ng - .035, ho + .10, 5), .026)]); m.day_('quai', L, .010, vt, ten_cay='than')

@@ -15,8 +15,8 @@ def _ten(x):
     return {'Pelvis': 'pelvis', 'Hips': 'pelvis', 'Hip_Center': 'pelvis', 'Spine1': 'spine_01', 'Spine': 'spine_01', 'Spine2': 'spine_02', 'RibCage': 'spine_02', 'Spine3': 'spine_03', 'Chest': 'spine_03', 'Neck': 'neck_01'}.get(t, 'head')
 class NguoiHS(Nguoi):
     """vai: đẩy vai ra (m); beo: {phần: (ngang, sâu) hoặc một số}; tay, dau: phóng bàn tay, đầu; net: nắn mặt [(tâm so với mắt/mũi/miệng/cằm, bán kính, dời, phóng)]."""
-    def __init__(s, tep, vai=0., beo=None, tay=1., dau=1., net=(), chan=1., bo=(), an=()):
-        J = json.load(open(tep + '.json')); s.ten = 'v'
+    def __init__(s, tep, vai=0., beo=None, tay=1., dau=1., net=(), chan=1., bo=(), an=(), hang=0.):
+        J = json.load(open(tep + '.json')); s.ten = 'v'; s.ten_mau = tep
         with bpy.data.libraries.load(tep + '.blend') as (a, b): b.objects = [x for x in a.objects if x[3:] not in bo]
         s.O = {o.name.split('.')[0][3:]: o for o in b.objects}; Pn = {}
         for k, o in s.O.items(): bpy.context.collection.objects.link(o); q = np.empty(len(o.data.vertices) * 3, 'f4'); o.data.vertices.foreach_get('co', q); Pn[k] = q.reshape(-1, 3).astype(float)
@@ -31,7 +31,7 @@ class NguoiHS(Nguoi):
         for b in 'lr':
             for a, c in (('clavicle', 'upperarm'), ('upperarm', 'lowerarm'), ('lowerarm', 'hand'), ('thigh', 'calf'), ('calf', 'foot'), ('foot', 'ball'), ('hand', 'middle_01'), *[(f'{f}_0{i}', f'{f}_0{i + 1}') for f in ('index', 'middle', 'ring', 'pinky', 'thumb') for i in (1, 2)]): H[f'{a}_{b}'][1] = H[f'{c}_{b}'][0].copy()
         for a, c in (('pelvis', 'spine_01'), ('spine_01', 'spine_02'), ('spine_02', 'spine_03'), ('spine_03', 'neck_01'), ('neck_01', 'head')): H[a][1] = H[c][0].copy()
-        s._goi = (H, j, W); P, Pn = s._voc(P, Pn, vai, beo or {}, tay, dau, chan, n1); s.P = P; s.W = W; s.n1 = n1
+        s._goi = (H, j, W); s._hang = hang; P, Pn = s._voc(P, Pn, vai, beo or {}, tay, dau, chan, n1); s.P = P; s.W = W; s.n1 = n1
         F = []; T = []; nuv = 0
         for k, d in (('than', 0), ('dau', n1)):
             me = s.O[k].data; u = np.empty(len(me.loops) * 2, 'f4'); me.uv_layers[0].data.foreach_get('uv', u); T.append(u.reshape(-1, 2)); F += [[(me.loops[l].vertex_index + d, l + nuv) for l in q.loop_indices] for q in me.polygons]; nuv += len(me.loops)
@@ -65,7 +65,7 @@ class NguoiHS(Nguoi):
         D_[N1:] = 0; A = A + D_; tk = lambda b: [j[n] for n in ten if n[:-1] in ('upperarm_', 'lowerarm_', 'hand_') and n[-1] == b or n[-1] == b and n.split('_')[0] in ('index', 'middle', 'ring', 'pinky', 'thumb')]
         for b, k in (('l', 1), ('r', -1)):
             c = H['hand_' + b][0]; h = [j[n] for n in ten if n[-1] == b and n.split('_')[0] in ('hand', 'index', 'middle', 'ring', 'pinky', 'thumb')]; w = WA[:, h].sum(1); A += (A - c) * ((tay - 1) * w)[:, None]
-            w = WA[:, tk(b)].sum(1) + .55 * WA[:, j['clavicle_' + b]] + .12 * WA[:, j['spine_03']] * (A[:, 0] * k > .04) * np.clip(A[:, 0] * k / .12, 0, 1); i = JP.index(('clavicle_' + b, 1)); w[N1 + i] = 1; w[N1 + i - 1] = .1; A[:, 0] += k * vai * w
+            w = WA[:, tk(b)].sum(1) + .55 * WA[:, j['clavicle_' + b]] + .12 * WA[:, j['spine_03']] * (A[:, 0] * k > .04) * np.clip(A[:, 0] * k / .12, 0, 1); i = JP.index(('clavicle_' + b, 1)); w[N1 + i] = 1; w[N1 + i - 1] = .1; A[:, 0] += k * vai * w; A[:, 0] += k * s._hang * WA[:, [j[f'{a}_{b}'] for a in ('thigh', 'calf', 'foot', 'ball')]].sum(1)  # chân to thì dang hai chân ra cho khỏi lấn nhau
         c = H['head'][0].copy(); w = WA[:, j['head']] + .35 * WA[:, j['neck_01']]; w[N1:] = [float(n == 'head') for n, i in JP]; A += (A - c) * ((dau - 1) * w)[:, None]; Pn = {k: c + (p - c) * dau if k not in ('than', 'dau') else p for k, p in Pn.items()}
         if chan != 1: hz = H['thigh_l'][0][2]; f = lambda z: np.where(z < hz, z * chan, z + hz * (chan - 1)); A[:, 2] = f(A[:, 2]); Pn = {k: np.c_[p[:, :2], f(p[:, 2])] for k, p in Pn.items()}
         for k, (n, i) in enumerate(JP): H[n][i] = A[N1 + k]
@@ -147,3 +147,34 @@ def vet(S, Q, day, mau, dam, n=4):
 def han(n):
     """Nhập đầu vào thân, hàn đường nối cho da liền một mặt. Gọi sau cùng, trước khi chụp."""
     a, b = n.O['than'], n.O['dau']; bpy.ops.object.select_all(action='DESELECT'); a.select_set(True); b.select_set(True); bpy.context.view_layer.objects.active = a; bpy.ops.object.join(); q = a.modifiers.new('han', 'WELD'); q.merge_threshold = 4e-4; a.modifiers.move(len(a.modifiers) - 1, 0); a.modifiers['m'].levels = a.modifiers['m'].render_levels = 2
+def quan_lien(m, vl, ben='lr', toi=.45, r=.014, tu=0., gau=True):
+    """Quần may liền một tấm: hai ống nối đũng, không hở giữa hai chân. toi: gấu ở phần nào của cẳng chân."""
+    H = m.n.H; ho, go, co = H['thigh_l'].z, H['calf_l'].z, H['foot_l'].z; z0 = go + (co - go) * toi; x1 = abs(m.p[m.ty('thigh', 'calf') > .8][:, 0]).max() + .05; y = m.p[m.ty('thigh', 'calf', 'pelvis') > .8][:, 1]
+    def f(P):
+        z = P[:, 2]; d = m.sdf(P, 'thanchan', 5); t = np.clip((ho - z) / (ho - z0), 0, 1); g = np.arctan2(P[:, 1], np.abs(P[:, 0]) - .08); nep = .0040 * np.maximum(np.sin(z * 70 + 2.6 * np.sin(g + z * 9) + 1.4 * np.sin(g * 2)), -.3) * mem(t * 2.2) + .0035 * np.sin(z * 170 + 3. * np.sin(g + 1)) * mem((t - .55) * 4); phong_ = r + .006 * mem((t - .35) / .4)
+        dung_ = np.sqrt((P[:, 0] / .055) ** 2 + ((P[:, 1] - H['thigh_l'].y) / .085) ** 2 + ((z - ho + .055) / .050) ** 2) * .05 - .05; k = .03; a = d - phong_ - nep; h = np.clip(.5 + .5 * (a - dung_) / k, 0, 1); a = a * (1 - h) + dung_ * h - k * h * (1 - h); return np.maximum.reduce([a, z0 - z, z - ho - .05])
+    V_, F = m.nan(f, (-x1, y.min() - .05, z0 - .01), (x1, y.max() + .05, ho + .06), .0075); o = m.vat('quan', V_, F[:, ::-1], vl, muot=3); return o
+def ao_ne_chan(n):
+    """Váy, vạt áo né đùi khi nhấc chân: dò mặt quần từ ngoài vào theo từng tia quanh hông, chỗ nào đùi trồi ra thì đẩy vải ra, làm mềm rồi mới đặt. Gọi sau khi tạo dáng; gọi lại được cho từng khung hình."""
+    dg = bpy.context.evaluated_depsgraph_get(); Q = [o for o in bpy.data.objects if o.name.split('.')[0] in ('quan', 'quan2')]
+    if not Q: return
+    P, F = [], []; k = 0
+    for o in Q: me = o.evaluated_get(dg).data; q = np.empty(len(me.vertices) * 3, 'f4'); me.vertices.foreach_get('co', q); P.append(q.reshape(-1, 3)); F += [[a + k for a in f.vertices] for f in me.polygons]; k += len(P[-1])
+    b = BVHTree.FromPolygons(np.concatenate(P).tolist(), F); R = np.array(n.Q['pelvis'].to_matrix()); tam_ = v(n.Hd['pelvis']); up_ = R @ v([0, 0, 1.])
+    for o in [o for o in bpy.data.objects if 'tam' in o and o.name.split('.')[0] in ('vat', 'yem')]:
+        na, nz, kin = o['tam']; tat = [(m, m.show_viewport) for m in o.modifiers if m.type != 'ARMATURE']
+        for m in o.modifiers: m.show_viewport = m.type == 'ARMATURE'
+        if 'goc' in o: o.data.vertices.foreach_set('co', np.array(o['goc'], 'f4')); [setattr(m, 'show_viewport', True) for m in o.modifiers if m.type == 'ARMATURE']
+        else: q = np.empty(len(o.data.vertices) * 3, 'f4'); o.data.vertices.foreach_get('co', q); o['goc'] = q.tolist()
+        o.data.update(); bpy.context.view_layer.update(); me = o.evaluated_get(bpy.context.evaluated_depsgraph_get()).data; q = np.empty(len(me.vertices) * 3, 'f4'); me.vertices.foreach_get('co', q); X = q.reshape(2, na, nz, 3).astype(float); le = .012 if o.name.startswith('vat') else .024
+        d = X[0] - tam_; d -= (d @ up_)[..., None] * up_; r = np.linalg.norm(d, axis=-1); d /= r[..., None]; dy = np.zeros((na, nz))
+        for i in range(na):
+            for j in range(nz):
+                h = b.ray_cast(Vector(X[0, i, j] + d[i, j] * .5), Vector(-d[i, j]), .5 + r[i, j])
+                if h[0]: dy[i, j] = max(0., .5 - h[3] + le)
+        md = ('wrap' if kin else 'nearest', 'nearest'); from scipy.ndimage import maximum_filter, gaussian_filter
+        e = maximum_filter(dy, (max(3, na // 40), 5), mode=md); e = gaussian_filter(e, (na / 60, 2.), mode=md); e = np.maximum(e, dy) * mem((np.arange(nz) / (nz - 1) - .02) / .12)[None]; X = X + (d * e[..., None])[None]
+        o.data.vertices.foreach_set('co', X.astype('f4').ravel()); o.data.update()
+        for m, t in tat: m.show_viewport = t
+        for m in o.modifiers:
+            if m.type == 'ARMATURE': m.show_viewport = m.show_render = False

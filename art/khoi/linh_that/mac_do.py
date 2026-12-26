@@ -13,7 +13,7 @@ class May:
     def cay_(s, ten):
         """Cây tìm gần cho một phần thân: than, tay_l, chan_r, het."""
         if ten not in s.cay:
-            k = {'het': lambda: np.ones(len(s.p), bool), 'than': lambda: s.ty('spine', 'pelvis', 'clavicle', 'neck', 'thigh') > .62, 'mong': lambda: s.ty('pelvis', 'thigh', 'spine') > .6, 'tay': lambda: s.ty(*[f'{a}_{ten[-1]}' for a in ('upperarm', 'lowerarm', 'clavicle', 'hand')]) > .25, 'chan': lambda: s.ty(*[f'{a}_{ten[-1]}' for a in ('thigh', 'calf', 'foot', 'ball')]) > .3}[ten.split('_')[0]](); s.cay[ten] = (cKDTree(s.p[k]), s.p[k], s.N[k])
+            k = {'het': lambda: np.ones(len(s.p), bool), 'thanchan': lambda: s.ty('upperarm', 'lowerarm', 'hand', 'index', 'middle', 'ring', 'pinky', 'thumb') < .3, 'than': lambda: s.ty('spine', 'pelvis', 'clavicle', 'neck', 'thigh') > .62, 'mong': lambda: s.ty('pelvis', 'thigh', 'spine') > .6, 'tay': lambda: s.ty(*[f'{a}_{ten[-1]}' for a in ('upperarm', 'lowerarm', 'clavicle', 'hand')]) > .25, 'chan': lambda: s.ty(*[f'{a}_{ten[-1]}' for a in ('thigh', 'calf', 'foot', 'ball')]) > .3}[ten.split('_')[0]](); s.cay[ten] = (cKDTree(s.p[k]), s.p[k], s.N[k])
         return s.cay[ten]
     def sdf(s, P, ten='het', k=6):
         t, p, N = s.cay_(ten); e, j = t.query(P, k); w = 1 / (e + 2e-3) ** 2; q = P[:, None] - p[j]; d = ((q * N[j]).sum(-1) * w).sum(1) / w.sum(1); return np.where(abs(d) > .03, np.sign(d) * e[:, 0], d)
@@ -53,7 +53,7 @@ class May:
         for c in (0, -1): x = np.stack([I_[:, c], B[:, c], B[:, c] + m, I_[:, c] + m], -1); F = np.r_[F, x if c == 0 else x[:, ::-1]]
         if not kin:
             for c in (0, -1): x = np.stack([I[c, :-1], I[c, 1:], I[c, 1:] + m, I[c, :-1] + m], -1); F = np.r_[F, x[:, ::-1] if c == 0 else x]
-        P = np.r_[ngoai.reshape(-1, 3), trong.reshape(-1, 3)]; o = s.vat(ten, P, F, vl, s.W_ao(P), min_=mn); at = o.data.attributes.new('mep', 'FLOAT', 'POINT'); L = np.minimum(Ww * abs(z1 - z0), (1 - Ww) * abs(z1 - z0)) if not kin else (1 - Ww) * abs(z1 - z0); L = np.minimum(L, np.minimum(U0 - U[0], U[-1] - U0) * .16) if not kin else L; at.data.foreach_set('value', np.tile(L.ravel(), 2).astype('f4')); return o
+        P = np.r_[ngoai.reshape(-1, 3), trong.reshape(-1, 3)]; o = s.vat(ten, P, F, vl, s.W_ao(P), min_=mn); o['tam'] = [na, nz, int(kin)]; at = o.data.attributes.new('mep', 'FLOAT', 'POINT'); L = np.minimum(Ww * abs(z1 - z0), (1 - Ww) * abs(z1 - z0)) if not kin else (1 - Ww) * abs(z1 - z0); L = np.minimum(L, np.minimum(U0 - U[0], U[-1] - U0) * .16) if not kin else L; at.data.foreach_set('value', np.tile(L.ravel(), 2).astype('f4')); return o
     def day_(s, ten, L, r, vl, xuong=None, ten_cay='het', M=10, kin=False, xoan=0):
         """Dây hoặc ống tròn theo đường L."""
         L = v(L, float); k = len(L); T = np.gradient(L, axis=0) if not kin else np.roll(L, -1, 0) - np.roll(L, 1, 0); T /= np.linalg.norm(T, axis=1, keepdims=True); u = v([0, 0, 1.]) if abs(T[0, 2]) < .8 else v([0, 1., 0]); Us = []
@@ -111,7 +111,7 @@ def vl_go(mau='#8a5a34'):
 class Ong:
     """Đo một đoạn tay hay chân thành ống: bán kính theo góc và theo chiều dài, để mặc tay áo, bao tay, ống ủng."""
     def __init__(s, may, cay, A, B, truoc=(0, -1, 0), nt=40, na=48, t0=-.1, t1=1.1, phong=5):
-        s.may = may; s.A, s.B = v(A, float), v(B, float); s.cay = cay; d = s.B - s.A; s.L = np.linalg.norm(d); s.d = d / s.L; f = v(truoc, float); f -= s.d * (f @ s.d); s.f = f / np.linalg.norm(f); s.g = np.cross(s.d, s.f); s.tt = np.linspace(t0, t1, nt); s.aa = np.linspace(0, 2 * np.pi, na, endpoint=False); r = np.linspace(.008, .16, 60); A_, T_, R_ = np.meshgrid(s.aa, s.tt, r, indexing='ij'); P = s.A + s.d * (T_ * s.L)[..., None] + R_[..., None] * (np.cos(A_)[..., None] * s.f + np.sin(A_)[..., None] * s.g); q = may.sdf(P.reshape(-1, 3), cay, 4).reshape(A_.shape); k = np.where((q > 0).any(-1), (q > 0).argmax(-1), 59); R1 = r[k]; R1 = np.maximum(gaussian_filter1d(maximum_filter1d(R1, phong, axis=0, mode='wrap'), 2, axis=0, mode='wrap'), 0); s.R = gaussian_filter1d(R1, 1.2, axis=1, mode='nearest')
+        s.may = may; s.A, s.B = v(A, float), v(B, float); s.cay = cay; d = s.B - s.A; s.L = np.linalg.norm(d); s.d = d / s.L; f = v(truoc, float); f -= s.d * (f @ s.d); s.f = f / np.linalg.norm(f); s.g = np.cross(s.d, s.f); s.tt = np.linspace(t0, t1, nt); s.aa = np.linspace(0, 2 * np.pi, na, endpoint=False); r = np.linspace(.008, .16, 60); A_, T_, R_ = np.meshgrid(s.aa, s.tt, r, indexing='ij'); P = s.A + s.d * (T_ * s.L)[..., None] + R_[..., None] * (np.cos(A_)[..., None] * s.f + np.sin(A_)[..., None] * s.g); q = may.sdf(P.reshape(-1, 3), cay, 4).reshape(A_.shape); k = np.where((q > 0).any(-1), (q > 0).argmax(-1), 59); R1 = r[k]; R1 = np.minimum(R1, 1.32 * np.median(R1, axis=0, keepdims=True)) if cay.startswith('chan') else R1; R1 = np.maximum(gaussian_filter1d(maximum_filter1d(R1, phong, axis=0, mode='wrap'), 2, axis=0, mode='wrap'), 0); s.R = gaussian_filter1d(R1, 1.2, axis=1, mode='nearest')
     def diem(s, a, t, day=0.):
         from scipy.interpolate import RegularGridInterpolator
         if not hasattr(s, '_k'): s._k = RegularGridInterpolator((np.r_[s.aa, 2 * np.pi], s.tt), np.r_[s.R, s.R[:1]])
