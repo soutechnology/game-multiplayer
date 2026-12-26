@@ -300,7 +300,7 @@ def le_hai_trieu():
     for s, t, y, p in ((1, 'L', 24, (.19, .02, .092)), (-1, 'R', -20, (-.16, -.07, .092))): m.chi('FK-Thigh_Parent.' + t, 'FK-Shin.' + t, V(*p), V(.30 * s, -1, 0), 'FK-Foot.' + t); m.dinh('FK-Foot.' + t, Matrix.Rotation(rad(y), 3, 'Z'))
     m.quay('FK-Spine', (1, 0, 0), -4); m.quay('FK-Chest', (0, 1, 0), -5)
     m.chi('FK-Upperarm_Parent.R', 'FK-Forearm.R', V(-.44, -.20, 1.66), V(-1, .3, -.6), 'FK-Hand.R'); m.dinh('FK-Hand.R', he((-1, 0, 0), (0, -1, 0), (-.05, -.30, .95), (.80, -.55, -.10)))
-    TAY_DEN = ct.dv(A(.80, -.55, -.10)); nam_can.khep(m, 'R', .0125, TAY_DEN); nam_can.chong_hong(m, 'L', .950, day=.026); m.quay('FK-Head', (0, 1, 0), 5); m.quay('FK-Head', (0, 0, 1), -5); m.quay('FK-Head', (1, 0, 0), -2)
+    TAY_DEN = ct.dv(A(.80, -.55, -.10)); nam_can.khep(m, 'R', .0125, TAY_DEN); nam_can.chong_hong(m, 'L', .965, day=.034); m.quay('FK-Head', (0, 1, 0), 5); m.quay('FK-Head', (0, 0, 1), -5); m.quay('FK-Head', (1, 0, 0), -2)
     for k, v in {'JawOpen': .55, 'LipsWide': .35, 'LipsDown': .45, 'Lip_Upper_RollIn': .3, 'Lip_Lower_RollIn': .3, 'EyebrowsDown': 1., 'EyebrowsIn': .5, 'CheekRaise': .60, 'Eyelid_Upper_CloseOpen': .55, 'Eyelid_Lower_CloseOpen': .46}.items(): m.hanh(k, v)
     m.nhin(V(-.10, -6, 1.66)); m.xong(); an(m, 'hair_base', 'pants'); d = Do(m); BIEN, SAM, KEM = '#2b8fb8', '#1c3f5c', '#e6d9bd'
     son(m.o('shirt'), hx('#d9c9a4'), VL['vai']); chan_tay(m, '#5d5648', '#3d2f26', .33, '#54402f'); giau_chan(m); quan_ung(m, (.11, .28), 2.4, '#cdb98e')
@@ -546,7 +546,7 @@ def cat_tham():
     m.chi('FK-Thigh_Parent.L', 'FK-Shin.L', V(.200, .040, .092), V(.75, -1, 0), 'FK-Foot.L'); m.dinh('FK-Foot.L', Matrix.Rotation(rad(34), 3, 'Z')); m.chi('FK-Thigh_Parent.R', 'FK-Shin.R', V(-.235, -.230, .335), V(-.55, -1, .2), 'FK-Foot.R'); m.dinh('FK-Foot.R', Matrix.Rotation(rad(-14), 3, 'Z') @ Matrix.Rotation(rad(8), 3, 'X'))
     m.quay('FK-Spine', (1, 0, 0), 5); m.quay('FK-RibCage', (1, 0, 0), 5); m.quay('FK-Chest', (0, 0, 1), 6); m.quay('FK-Chest', (0, 1, 0), -4)
     X0 = -.245; nam_can.cam(m, 'R', .0185, (X0 - .03, -.385, 1.10), (1, .05, 0), (0, 0, -1), (-1, .3, -.5))
-    nam_can.chong_hong(m, 'L', .950, day=.030)
+    nam_can.chong_hong(m, 'L', .915, day=.034)
     m.quay('FK-Neck', (1, 0, 0), 2); m.quay('FK-Head', (0, 0, 1), -4); m.quay('FK-Head', (0, 1, 0), -7); m.quay('FK-Head', (1, 0, 0), 4)
     for k, v in {'JawOpen': .28, 'LipsWide': .85, 'LipsDown': .35, 'Lip_Upper_RollOut': .45, 'Lip_Lower_RollOut': .45, 'EyebrowsDown': 1., 'EyebrowsIn': .7, 'CheekRaise': .8, 'Eyelid_Upper_CloseOpen': .50, 'Eyelid_Lower_CloseOpen': .52}.items(): m.hanh(k, v)
     hd = np.array(m.p['MSTR-Eye.L'].matrix.translation); m.nhin(V(-.05, -6, hd[2] + .02)); m.xong(); an(m, 'pants', 'hair_base'); d = Do(m)

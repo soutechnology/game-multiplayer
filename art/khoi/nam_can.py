@@ -60,17 +60,24 @@ def cam(m, ben, r, tam, truc, long_, cuc, ngon=.0, thu=False, giu=False):
     m.__dict__.setdefault('tam', {})[ben] = c; return c
 def khep(m, ben, r, truc=None, thu=False): return cam(m, ben, r, (0, 0, 0), (0, 0, 1), (1, 0, 0), None, thu=thu, giu=True if truc is None else tuple(truc))
 def long_tu(ngon, truc, ben): return np.cross(A(*ngon), dv(truc)) * (1 if ben == 'L' else -1)
-def chong_hong(m, ben, z=.985, cuc=(1, .30, -.1), day=.016, y=-.01, huong=(-.80, -.12, -.55), len_=(-.45, .05, .90)):
-    """Nắm đấm chống lên hông: mu bàn tay quay ra trước, mặt trước nắm đấm tì vào hông (day: bề dày thắt lưng), ngón cái ở phía trên."""
-    s = 1 if ben == 'L' else -1; g = lambda v: A(v[0] * s, v[1], v[2]); f, d = dv(g(huong)), g(len_); k = lambda x: np.array(m.p[x].matrix.translation); H = []
+def chong_hong(m, ben, z=.985, cuc=(1, .45, .1), day=.016, goc=60, xuong_=.30, gap=(16, 18, 20, 22), cai=((0, 0, 0), 8, 10)):
+    """Bàn tay chống hông: lòng bàn tay áp lên thắt lưng, bốn ngón xoè ra trước, mu bàn tay quay ra ngoài nên nhìn thấy trọn bàn tay.
+    goc: vị trí các khớp ngón quanh eo, 0 là chính giữa bụng, 90 là sườn; day: bề dày thắt lưng và áo; xuong_: ngón chúc xuống bao nhiêu."""
+    s = 1 if ben == 'L' else -1; k = lambda x: np.array(m.p[x].matrix.translation); H = []
     for x in ('body', 'pants', 'shirt', 'top'):
-        try: P = m.luoi(m.o(x))[0]
-        except KeyError: continue
-        H.append(P[(np.abs(P[:, 2] - z) < .025) & (np.abs(P[:, 1] - y) < .05) & (P[:, 0] * s > 0) & (P[:, 0] * s < .30)])
-    H = np.concatenate(H); x0 = k('MSTR-Hips')[0]; mat = x0 + s * np.percentile((H[:, 0] - x0) * s, 97) if len(H) else x0 + s * .15; dich = A(mat + s * .11, y, z + .06)
-    for _ in range(4):
-        m.chi('FK-Upperarm_Parent.' + ben, 'FK-Forearm.' + ben, Vector(dich), Vector(g(cuc)), 'FK-Hand.' + ben); m.dinh('FK-Hand.' + ben, he((s, 0, 0), (0, -1, 0), f, d)); khop = (k(f'FK-Index1.{ben}') + k(f'FK-Pinky1.{ben}')) / 2; dich = dich + (A(mat + s * (day + .020), y, z) - khop)
-    return khep(m, ben, .008)
+        try: H.append(m.luoi(m.o(x))[0])
+        except KeyError: pass
+    c0 = k('MSTR-Hips'); H = np.concatenate(H); H = H[(np.abs(H[:, 2] - z) < .03) & (np.abs(H[:, 0] - c0[0]) < .24)]; tam = A((H[:, 0].min() + H[:, 0].max()) / 2, (H[:, 1].min() + H[:, 1].max()) / 2, z)
+    a = math.radians(goc); ra_ = A(s * math.sin(a), -math.cos(a), 0); q = (H - tam) @ ra_; ban = np.percentile(q[q > 0], 99); n = -ra_; f = dv(A(-s * math.cos(a), -math.sin(a), 0) - A(0, 0, xuong_)); d = np.cross(n, f) * s; m.nam(ben, gap, cai, 5)
+    dau = tam + ra_ * (ban + day + .016); dich = dau - f * .085
+    for _ in range(5):
+        m.chi('FK-Upperarm_Parent.' + ben, 'FK-Forearm.' + ben, Vector(dich), Vector((cuc[0] * s, cuc[1], cuc[2])), 'FK-Hand.' + ben); m.dinh('FK-Hand.' + ben, he((s, 0, 0), (0, -1, 0), f, d)); dich = dich + dau - (k(f'FK-Index1.{ben}') + k(f'FK-Pinky1.{ben}')) / 2
+    # ngón cái xoè lên trên, nằm ngoài mặt áo
+    dt = dv(d); m.p[f'FK-Thumb1.{ben}'].rotation_mode = 'XYZ'; [m.bien(f'FK-Thumb{j}.{ben}', xoay=(0, 0, 0)) for j in (1, 2, 3)]; K = _khung(m, 'Thumb', ben); g = k(f'FK-Index1.{ben}'); dai = np.linalg.norm(np.diff(_dot(K, np.zeros((3, 3))), axis=0), axis=1).sum(); goc_ = K[0][:3, 3]; dich_c = goc_ + dv(dt + f * .55) * dai * .96; dich_c = dich_c + ra_ * ((dau - dich_c) @ ra_ + .001)
+    def phat(v): Q = _dot(K, np.array([[v[0], v[1], v[2]], [v[3], 0, 0], [v[4], 0, 0]])); return ((Q[3] - dich_c) ** 2).sum() * 2e4 + np.sum(np.minimum((Q[1:] - dau) @ ra_ + .003, 0) ** 2) * 3e4 + .05 * (v @ v)
+    v = min((minimize(phat, x0, method='L-BFGS-B', bounds=[(-1.3, 1.3)] * 3 + [(-.1, .7)] * 2) for x0 in ([0, 0, 0, .1, .1], [.5, 0, .5, .1, .1], [-.5, 0, .5, .1, .1], [.5, 0, -.5, .1, .1], [-.5, 0, -.5, .1, .1])), key=lambda o: o.fun).x
+    for j, x in enumerate(((v[0], v[1], v[2]), (v[3], 0, 0), (v[4], 0, 0))): m.bien(f'FK-Thumb{j + 1}.{ben}', xoay=tuple(np.degrees(x)))
+    m.__dict__.setdefault('tam', {})[ben] = dau; return dau
 def co_tay(m, ben):
     """Góc gập cổ tay (độ) giữa cẳng tay và bàn tay; quá 70 là trông như gãy."""
     k = lambda x: np.array(m.p[x].matrix.translation); a, b = dv(k('FK-Hand.' + ben) - k('FK-Forearm.' + ben)), dv(k('FK-Middle1.' + ben) - k('FK-Hand.' + ben)); return math.degrees(math.acos(np.clip(a @ b, -1, 1)))

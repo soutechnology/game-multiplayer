@@ -92,7 +92,7 @@ def ma_phi_van():
     m.chi('FK-Thigh_Parent.R', 'FK-Shin.R', V(-.105, .045, .092), V(-.25, -1, 0), 'FK-Foot.R'); m.dinh('FK-Foot.R', Matrix.Rotation(rad(-28), 3, 'Z')); m.chi('FK-Thigh_Parent.L', 'FK-Shin.L', V(.165, -.085, .092), V(.45, -1, 0), 'FK-Foot.L'); m.dinh('FK-Foot.L', Matrix.Rotation(rad(32), 3, 'Z'))
     m.quay('FK-Spine', (0, 1, 0), 4); m.quay('FK-RibCage', (0, 1, 0), 3); m.quay('FK-RibCage', (1, 0, 0), -4); m.quay('FK-Chest', (0, 0, 1), -9)
     m.chi('FK-Upperarm_Parent.R', 'FK-Forearm.R', V(-.36, -.20, 1.12), V(-.55, .35, -1), 'FK-Hand.R'); m.dinh('FK-Hand.R', he((-1, 0, 0), (0, -1, 0), (-.42, -.9, .05), (.05, 0, 1))); nam_can.chong_hong(m, 'L')
-    nam_can.cam(m, 'L', .007, (0, 0, 0), (0, 0, 1), (1, 0, 0), None, giu=True); m.can = (A(-.375, -.285, 1.12), ct.dv(A(.03, 0, 1))); nam_can.cam(m, 'R', .0172, *m.can, (.9, -.42, 0), (-.55, .35, -1), thu=True); m.quay('FK-Neck', (0, 1, 0), -3); m.quay('FK-Head', (0, 0, 1), -4); m.quay('FK-Head', (0, 1, 0), -5); m.quay('FK-Head', (1, 0, 0), -4)
+    m.can = (A(-.375, -.285, 1.12), ct.dv(A(.03, 0, 1))); nam_can.cam(m, 'R', .0172, *m.can, (.9, -.42, 0), (-.55, .35, -1), thu=True); m.quay('FK-Neck', (0, 1, 0), -3); m.quay('FK-Head', (0, 0, 1), -4); m.quay('FK-Head', (0, 1, 0), -5); m.quay('FK-Head', (1, 0, 0), -4)
     # ----- nét mặt: cười nhếch, mắt mở sáng, mày trái nhướng -----
     m.bien('ACT-Lips_Corner.', loc=((0, .005, -.0035), (0, .005, -.003))); m.bien('ACT-Eyelid_Lower.', loc=(0, .005, 0)); m.bien('ACT-Eyelid_Upper.', loc=(0, -.0048, 0)); m.bien('MSTR-Eyebrow.', loc=((0, -.008, 0), (0, -.010, 0)), xoay=((0, 0, 18), (0, 0, -20)), co=(1, .85, 1)); m.nhin(V(-.28, -6, 1.50))
     # ----- da, mắt, mày, tóc gốc -----
