@@ -125,7 +125,7 @@ function Enlist({ faction, onFaction, onSignedIn, onCharge }: { faction: Faction
               {LINE_UP.map((id) => (
                 <label key={id} className={id}>
                   <input type="radio" name="faction" checked={id === faction} onChange={() => { onFaction(id); audio.play("mo"); navigator.vibrate?.(20); }} />
-                  <img src={`/web/huy_hieu_${id}.webp`} alt={FACTION_NAME[id]} width={320} height={320} />
+                  <img src={`/web/huy_hieu_${id}.webp`} alt={FACTION_NAME[id]} width={262} height={262} />
                 </label>
               ))}
             </div>
