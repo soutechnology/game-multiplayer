@@ -1,9 +1,12 @@
 import { randomUUID } from "node:crypto";
-import { countTroops, fighters, ringAt, type BattleResult, type BattleSide, type Beast, type Faction, type Ground, type LeadSide, type Ring, type Troops } from "@game/shared";
+import { countTroops, fighters, ringAt, type BattleResult, type BattleSide, type Beast, type Faction, type Ground, type LeadSide, type Report, type Ring, type Troops } from "@game/shared";
 import type { Db } from "./db.ts";
+import type { Draft, StoredArmy } from "./world.ts";
 
 /** Hơn một mùa 70 ngày một tháng, để đầu mùa sau còn so được với mùa trước. */
 export const KEEP_BATTLE_DAYS = 100;
+/** Phần kết chỉ để tra lỗi và nặng hơn nhiều, nên giữ ngắn hơn. */
+export const KEEP_END_DAYS = 30;
 
 /** Một bên là người chơi, đúng như lúc vào trận. */
 export interface LoggedArmy {
@@ -70,13 +73,62 @@ export const battleEntry = (
   return { id: randomUUID(), at, ends_at, kind, tuning, x, y, ring: ringAt(place.x, place.y), ground: ground ?? null, won: result.won, beats: result.beats, attacker, defender };
 };
 
-export async function writeBattles(db: Db, entries: readonly BattleEntry[]): Promise<void> {
+async function writeBattles(db: Db, entries: readonly BattleEntry[]): Promise<void> {
   if (!entries.length) return;
   await db.insertInto("battle_log").values(entries.map(({ at, ends_at, attacker, defender, ...row }) => (
     { ...row, at: new Date(at), ends_at: new Date(ends_at), attacker: JSON.stringify(attacker), defender: JSON.stringify(defender) }
   ))).execute();
 }
 
+/** Đạo quân trong phần kết, bỏ những gì máy chủ chỉ dùng để vẽ hay tính tạm. */
+export type SeenArmy = Omit<StoredArmy, "battle" | "harvest">;
+const seen = ({ battle: _, harvest: __, ...army }: StoredArmy): SeenArmy => army;
+/** Diễn biến trận tính lại được từ sổ, nên không chép thêm. */
+const brief = (report: Report): object => { const { history: _, orders: __, ...rest } = report as Report & { history?: unknown; orders?: unknown }; return rest; };
+
+export interface BossEvent {
+  boss: string;
+  at: number;
+  event: "open" | "join" | "leave" | "tick" | "move" | "down" | "face" | "rest" | "supply" | "grab" | "result" | "reward";
+  player?: string;
+  unit?: string;
+  data: object;
+}
+
+export async function writeBossEvents(db: Db, events: readonly BossEvent[]): Promise<void> {
+  if (!events.length) return;
+  await db.insertInto("boss_log").values(events.map(({ boss, at, event, player, unit, data }) => (
+    { boss_id: boss, at: new Date(at), event, player: player ?? null, unit: unit ?? null, data: JSON.stringify(data) }
+  ))).execute();
+}
+
+/**
+ * Ghi mọi trận một thay đổi làm bắt đầu hay kết thúc. So đạo quân trước và sau ở một chỗ này,
+ * nên trận kết thúc bằng đường nào (đánh xong, mất trại, tướng tử trận) cũng có dòng kết.
+ */
+export async function logFights(db: Db, player: string, draft: Draft): Promise<void> {
+  await writeBattles(db, draft.battles);
+  const events: BossEvent[] = [];
+  for (const unit of new Set([...draft.units.keys(), ...draft.removed])) {
+    const before = draft.before.get(unit)?.army ?? null;
+    const after = draft.removed.has(unit) ? null : draft.units.get(unit)!.army;
+    const battle = before?.battle?.log;
+    if (before && battle && after?.battle?.log !== battle) {
+      const report = draft.reports.find((r) => "battle" in r && r.battle === battle);
+      // Sổ không được làm hỏng trận, nên trùng khóa thì giữ dòng đầu.
+      await db.insertInto("battle_ends").values({
+        battle_id: battle, unit, player, at: new Date(draft.now), before: JSON.stringify(seen(before)), after: after && JSON.stringify(seen(after)), report: report ? JSON.stringify(brief(report)) : null,
+      }).onConflict((oc) => oc.doNothing()).execute();
+    }
+    const [was, is] = [before, after].map((army) => (army?.task.kind === "boss" && army.task.since !== null ? army.task : null));
+    if (was && was.boss !== is?.boss) events.push({ boss: was.boss, at: draft.now, event: "leave", player, unit, data: { face: was.face, since: was.since, before: seen(before!), after: after && seen(after) } });
+    if (is && was?.boss !== is.boss) events.push({ boss: is.boss, at: draft.now, event: "join", player, unit, data: { face: is.face, army: seen(after!) } });
+  }
+  await writeBossEvents(db, [...events, ...draft.bossEvents.map((e) => ({ ...e, at: draft.now, player }))]);
+}
+
 export async function dropOldBattles(db: Db): Promise<void> {
+  await db.deleteFrom("battle_ends").where("at", "<", new Date(Date.now() - KEEP_END_DAYS * 86_400_000)).execute();
+  await db.deleteFrom("boss_log").where("at", "<", new Date(Date.now() - KEEP_BATTLE_DAYS * 86_400_000)).execute();
   await db.deleteFrom("battle_log").where("at", "<", new Date(Date.now() - KEEP_BATTLE_DAYS * 86_400_000)).execute();
 }

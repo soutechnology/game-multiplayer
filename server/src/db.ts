@@ -1,7 +1,7 @@
 import { Kysely, PostgresDialect, type ColumnType, type Generated, type Selectable } from "kysely";
 import pg from "pg";
 import { BUILDING, calmNature, fullMeter, newLeaders, peacefulWar, type ActKind, type AllyLevels, type AllyNews, type AllyRank, type AllyLine, type Bag, type CampState, type Faction, type FeedbackKind, type Leader, type March, type NatureEvent, type Origin, type PenaltyKind, type Region, type Report, type Route, type Tier, type Tuning, type UnitKind, type Verdict, type WeekBoard } from "@game/shared";
-import type { BattleEntry } from "./battleLog.ts";
+import type { BattleEntry, BossEvent, SeenArmy } from "./battleLog.ts";
 import type { StoredSiege } from "./sieges.ts";
 import type { StoredRegion, StoredWanderer } from "./spiral.ts";
 import type { StoredBoss } from "./bosses.ts";
@@ -34,6 +34,8 @@ export interface Database {
   sites: { x: number; y: number; points: number; back_at: Date; at_x: number | null; at_y: number | null };
   reports: { id: string; player_id: string; created_at: Date; body: ColumnType<Report, string, string> };
   battle_log: Omit<BattleEntry, "at" | "ends_at" | "attacker" | "defender"> & { at: Date; ends_at: Date; attacker: JsonOf<BattleEntry["attacker"]>; defender: JsonOf<BattleEntry["defender"]> };
+  battle_ends: { battle_id: string; unit: string; player: string; at: Date; before: JsonOf<SeenArmy>; after: Json<SeenArmy | null>; report: Json<Report | null> };
+  boss_log: { seq: Generated<string>; boss_id: string; at: Date; event: BossEvent["event"]; player: string | null; unit: string | null; data: JsonOf<object> };
   explored: { player_id: string; bx: number; by: number; bits: Buffer };
   alliances: {
     id: string; name: string; tag: string; color: number; faction: Faction; open: boolean;

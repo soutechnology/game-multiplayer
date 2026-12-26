@@ -21,7 +21,51 @@ CREATE INDEX battle_log_at_idx ON battle_log (at);
 CREATE INDEX battle_log_attacker_idx ON battle_log ((attacker->>'player'), at DESC);
 CREATE INDEX battle_log_defender_idx ON battle_log ((defender->>'player'), at DESC) WHERE defender ? 'player';
 
-COMMENT ON TABLE battle_log IS 'Mỗi trận đánh người hoặc đánh thú là một dòng. Trận trùm không có ở đây. Kết quả tính xong ngay lúc vào trận và không có may rủi, nên chạy lại fight() với số liệu của dòng này và đúng bản tuning phải ra cùng kết quả';
+-- Phần kết: trận xong thì đạo quân thật sự còn gì. Mỗi đạo của người chơi một dòng, nên trận đánh người có hai dòng, đánh thú có một.
+-- Không nối khóa ngoại tới battle_log: sổ thiếu dòng thì trận vẫn phải kết thúc được.
+CREATE TABLE battle_ends (
+  battle_id uuid NOT NULL,
+  unit uuid NOT NULL,
+  player uuid NOT NULL,
+  at timestamptz NOT NULL,
+  before jsonb NOT NULL,
+  after jsonb,
+  report jsonb,
+  PRIMARY KEY (battle_id, unit)
+);
+CREATE INDEX battle_ends_player_idx ON battle_ends (player, at DESC);
+CREATE INDEX battle_ends_at_idx ON battle_ends (at);
+
+-- Diễn biến trận trùm, mỗi việc một dòng.
+CREATE TABLE boss_log (
+  seq bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  boss_id uuid NOT NULL,
+  at timestamptz NOT NULL,
+  event text NOT NULL,
+  player uuid,
+  unit uuid,
+  data jsonb NOT NULL
+);
+CREATE INDEX boss_log_boss_idx ON boss_log (boss_id, at, seq);
+CREATE INDEX boss_log_player_idx ON boss_log (player, at DESC) WHERE player IS NOT NULL;
+CREATE INDEX boss_log_at_idx ON boss_log (at);
+
+COMMENT ON TABLE battle_ends IS 'Phần kết của từng đạo sau trận, ghi cùng giao dịch với việc trừ quân và trả thưởng. Quá ends_at khá lâu mà trận trong battle_log chưa có dòng ở đây là trận bị kẹt. Giữ 30 ngày';
+COMMENT ON COLUMN battle_ends.battle_id IS 'battle_log.id';
+COMMENT ON COLUMN battle_ends.unit IS 'units.id, trùng với attacker.unit hoặc defender.unit của trận';
+COMMENT ON COLUMN battle_ends.player IS 'players.id';
+COMMENT ON COLUMN battle_ends.at IS 'Lúc thật sự kết thúc, so với battle_log.ends_at để thấy trễ';
+COMMENT ON COLUMN battle_ends.before IS 'Đạo quân ngay trước khi kết thúc: troops, wounded, load (hàng đang chở), leaders, task, food, vigor';
+COMMENT ON COLUMN battle_ends.after IS 'Đạo quân ngay sau đó. Trống là đạo không còn trên bản đồ. troops giảm đúng bằng fallen trong battle_log; phần không vào wounded là chết hẳn';
+COMMENT ON COLUMN battle_ends.report IS 'Báo cáo người chơi nhận được: thưởng, chết hẳn, hàng cướp hoặc bị cướp, tướng mất. Bỏ history và orders vì tính lại được từ battle_log';
+COMMENT ON TABLE boss_log IS 'Mọi việc trong trận trùm. Đọc theo at rồi seq, vì vài việc được gom lại rồi mới ghi. Máy chủ tắt đột ngột thì mất tối đa vài giây cuối. Giữ 100 ngày. Kết quả chung của lượt nằm ở bảng bosses';
+COMMENT ON COLUMN boss_log.boss_id IS 'bosses.id';
+COMMENT ON COLUMN boss_log.event IS 'open: mở. join, leave: một đạo vào và rời trận. tick: mỗi phút một lần, máu trùm và sức của từng người. move: trùm dời chỗ. down: cua gục, bắt đầu cướp hàng. face: đổi mặt. rest: ngừng tay nghe kể. supply: gửi tiếp tế. grab: cướp hàng. result: kết thúc, kèm phần góp của mọi người. reward: trả thưởng cho một người';
+COMMENT ON COLUMN boss_log.player IS 'players.id, trống khi việc không của riêng ai';
+COMMENT ON COLUMN boss_log.unit IS 'units.id, chỉ có ở join, leave và face';
+COMMENT ON COLUMN boss_log.data IS 'Số liệu của việc đó. fight: trạng thái trùm, trong đó hp là máu từng phần. squads: từng đạo với face (mặt), rate (sức góp sau khi áp mức trần). before, after: đạo quân trước và sau khi rời trận';
+
+COMMENT ON TABLE battle_log IS 'Mỗi trận đánh người hoặc đánh thú là một dòng, giữ 100 ngày. Trận trùm nằm ở boss_log. Kết quả tính xong ngay lúc vào trận và không có may rủi, nên chạy lại fight() với số liệu của dòng này và đúng bản tuning phải ra cùng kết quả';
 COMMENT ON COLUMN battle_log.id IS 'Mã trận, trùng với army.battle.log của đạo quân trong lúc đánh';
 COMMENT ON COLUMN battle_log.at IS 'Lúc vào trận';
 COMMENT ON COLUMN battle_log.ends_at IS 'Lúc trận xong theo lịch. Quân gục bị trừ và thưởng được cộng từ lúc này, không phải lúc at';
@@ -37,4 +81,6 @@ COMMENT ON COLUMN battle_log.attacker IS 'Bên đánh. player: players.id. unit:
 COMMENT ON COLUMN battle_log.defender IS 'Bên giữ. Là người chơi thì giống attacker. Là thú thì có beast, level, bandit (đám cướp), troops, start, left và không có player';
 
 -- Down Migration
+DROP TABLE boss_log;
+DROP TABLE battle_ends;
 DROP TABLE battle_log;
