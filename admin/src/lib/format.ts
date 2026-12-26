@@ -1,4 +1,4 @@
-import { RESOURCES, RESOURCE_NAME, type Bag } from "@game/shared";
+import { RESOURCES, RESOURCE_NAME, type ActKind, type Bag } from "@game/shared";
 
 const whole = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 0 });
 export const num = (n: number) => whole.format(Math.floor(n));
@@ -10,3 +10,6 @@ export function giftText(bag: Partial<Bag>, minutes: number): string {
   if (minutes) parts.push(`${num(minutes)} phút rút ngắn`);
   return parts.join(", ");
 }
+
+export const until = (at: number | null) => (at === null ? "không có hạn" : `tới ${when(at)}`);
+export const ACT_NAME: Record<ActKind, string> = { khoa: "Khóa tài khoản", cam_chat: "Cấm chat", mo_khoa: "Mở khóa", cho_chat: "Cho chat lại", cap_ma: "Cấp mã khôi phục" };

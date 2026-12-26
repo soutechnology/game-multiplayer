@@ -15,6 +15,7 @@ import { MapView } from "./game/MapView.ts";
 import { GameClient, logout } from "./net.ts";
 import { GiftNotice } from "./ui/GiftNotice.tsx";
 import { BossBanner, BossCard, BossPanel, bossHeadline } from "./ui/BossCards.tsx";
+import { RecoveryReminder } from "./ui/AccountBlock.tsx";
 import { AlliancePanel, newsText } from "./ui/AlliancePanel.tsx";
 import { BuildMenu, BuildingPanel, listTroops } from "./ui/BuildingPanel.tsx";
 import { CampScreen } from "./ui/CampScreen.tsx";
@@ -22,6 +23,7 @@ import { ChatPanel, speaker, useRead } from "./ui/ChatPanel.tsx";
 import { BoostContext, FactionContext, CloseButton, GatherContext, Icon, LoreContext, SheetPhaseContext, StatRow, brief, duration, num, useLinger, useNow, type Run } from "./ui/common.tsx";
 import { DispatchPanel } from "./ui/DispatchPanel.tsx";
 import { DockPanel } from "./ui/DockPanel.tsx";
+import { FeedbackPanel } from "./ui/FeedbackPanel.tsx";
 import { LeadersPanel } from "./ui/LeadersPanel.tsx";
 import { NatureBanner, NaturePanel, Weather, stormNow, natureHeadline, natureHere, natureIcon, natureText } from "./ui/NaturePanel.tsx";
 import { QuestPanel } from "./ui/QuestPanel.tsx";
@@ -39,9 +41,9 @@ import { AlarmBanner, FlagInfo, LandActions, OtherInfo, activeAlarms, canPlant, 
 interface Target { x: number; y: number; siteId: string | null; flagId?: string; otherId?: string; siegeId?: string; region?: Region; bossId?: string; /** Tướng vừa bấm vào ở trận Song Tướng Bùn. */ spot?: number }
 /** Nơi đạo quân sắp đi tới. fleet: đi bằng thuyền. raid: đánh đạo quân này của người khác. */
 interface Mission { title: string | null; fleet?: boolean; raid?: string; siege?: { id: string; face: number }; boss?: { id: string; face: number }; attacking?: boolean }
-type Panel = { kind: "building"; building: Building } | { kind: "dispatch"; target: Target; mission: Mission } | { kind: "quests" } | { kind: "reports" } | { kind: "alliance" } | { kind: "chat" } | { kind: "buildMenu" } | { kind: "leaders" } | { kind: "dock" } | { kind: "ranks" } | { kind: "nature" } | { kind: "bosses" } | { kind: "settings" } | { kind: "trade"; to?: string };
+type Panel = { kind: "building"; building: Building } | { kind: "dispatch"; target: Target; mission: Mission } | { kind: "quests" } | { kind: "reports" } | { kind: "alliance" } | { kind: "chat" } | { kind: "buildMenu" } | { kind: "leaders" } | { kind: "dock" } | { kind: "ranks" } | { kind: "nature" } | { kind: "bosses" } | { kind: "settings" } | { kind: "feedback" } | { kind: "trade"; to?: string };
 
-export function GameScreen({ token, onSignedOut }: { token: string; onSignedOut: () => void }) {
+export function GameScreen({ token, onSignedOut }: { token: string; onSignedOut: (reason: string | null) => void }) {
   const [client, setClient] = useState<GameClient | null>(null);
   useEffect(() => {
     const next = new GameClient(token);
@@ -51,15 +53,15 @@ export function GameScreen({ token, onSignedOut }: { token: string; onSignedOut:
   return client && <Connected client={client} token={token} onSignedOut={onSignedOut} />;
 }
 
-function Connected({ client, token, onSignedOut }: { client: GameClient; token: string; onSignedOut: () => void }) {
-  const { status, player, camp } = useSyncExternalStore(client.subscribe, client.getSnapshot);
-  useEffect(() => { if (status === "signed-out") onSignedOut(); }, [status, onSignedOut]);
+function Connected({ client, token, onSignedOut }: { client: GameClient; token: string; onSignedOut: (reason: string | null) => void }) {
+  const { status, farewell, player, camp } = useSyncExternalStore(client.subscribe, client.getSnapshot);
+  useEffect(() => { if (status === "signed-out") onSignedOut(farewell); }, [status, farewell, onSignedOut]);
   if (!player || !camp) return <div className="loading first" role="status"><h1>Triều Rút</h1><p>{status === "offline" ? "Chưa nối được máy chủ. Đang thử lại…" : "Đang vào thế giới…"}</p><i /></div>;
-  return <Playing client={client} player={player} onLeave={() => { void logout(token); onSignedOut(); }} />;
+  return <Playing client={client} player={player} onLeave={() => { void logout(token); onSignedOut(null); }} />;
 }
 
 function Playing({ client, player, onLeave }: { client: GameClient; player: PlayerInfo; onLeave: () => void }) {
-  const { status, units, devices, reports, pace, camp: saved, ally, allies, flags, news, chat, groups, blocked, sieges, tributes, trade, market, ranks, rings, regionalsAt, openedAt, docks, nature, spiral, bosses, tide } = useSyncExternalStore(client.subscribe, client.getSnapshot);
+  const { status, units, devices, reports, pace, camp: saved, ally, allies, flags, news, chat, groups, blocked, sieges, tributes, trade, market, ranks, rings, regionalsAt, openedAt, docks, nature, spiral, bosses, tide, recoverable } = useSyncExternalStore(client.subscribe, client.getSnapshot);
   const now = useNow(client);
   const day = worldDay(now, openedAt, pace);
   // Tính lại mỗi giây và ngay khi máy chủ gửi trạng thái mới.
@@ -382,6 +384,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
     { name: "Bến", icon: "ben", open: () => setPanel({ kind: "dock" }) },
     { name: "Chợ", icon: "giao_thuong", dot: Boolean(tradeCalls(trade, player.id)), open: () => setPanel({ kind: "trade" }) },
     { name: "Bảng đua", icon: "bang_dua", open: () => setPanel({ kind: "ranks" }) },
+    { name: "Góp ý", icon: "hiep_dinh", open: () => setPanel({ kind: "feedback" }) },
     { name: "Cài đặt", icon: "cai_dat", open: () => setPanel({ kind: "settings" }) },
   ];
 
@@ -438,6 +441,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
             <button onClick={() => setPanel({ kind: "building", building: "nha_chinh" })}>Cho lính về làm dân</button>
           </div>
         )}
+        {!recoverable && marksOf(camp) >= 2 && <RecoveryReminder playerId={player.id} onOpen={() => setPanel({ kind: "settings" })} />}
         {quest && <QuestChip camp={camp} quest={quest} onOpen={() => setPanel({ kind: "quests" })} onGo={() => goTo(quest)} onClaim={() => run({ t: "claim", quest: quest.id })} />}
       </header>
 
@@ -537,7 +541,8 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
           run={run} onShow={lookAt} onAlliance={() => setPanel({ kind: "alliance" })} onDone={setNotice} onClose={closePanel}
         />
       )}
-      {panel?.kind === "settings" && <SettingsPanel devices={devices} onLeave={onLeave} onClose={closePanel} />}
+      {panel?.kind === "settings" && <SettingsPanel client={client} name={player.name} recoverable={recoverable} devices={devices} onLeave={onLeave} onClose={closePanel} />}
+      {panel?.kind === "feedback" && <FeedbackPanel run={run} onDone={setNotice} onClose={closePanel} />}
       {panel?.kind === "ranks" && <RankPanel ranks={ranks} now={now} onAsk={client.askRanks} onClose={closePanel} />}
       {panel?.kind === "trade" && (
         <TradePanel tributes={tributes} trade={trade} market={market} camp={camp} player={player} now={now} pace={pace} to={panel.to} run={run} onVisit={client.visitMarket} onClose={closePanel} />

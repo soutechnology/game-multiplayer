@@ -3,7 +3,7 @@ import { config } from "./config.ts";
 import { migrate } from "./migrate.ts";
 
 await migrate(config.databaseUrl);
-const app = await createApp({ databaseUrl: config.databaseUrl, appOrigins: config.appOrigins, pace: config.pace, logger: true });
+const app = await createApp({ databaseUrl: config.databaseUrl, appOrigins: config.appOrigins, pace: config.pace, signupGuard: config.signupGuard, supportUrl: config.supportUrl, logger: true });
 await app.listen({ port: config.port, host: "0.0.0.0" });
 await app.admin.listen({ port: config.adminPort, host: config.adminHost });
 

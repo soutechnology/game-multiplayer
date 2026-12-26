@@ -14,6 +14,7 @@ import { Chat } from "./chat.ts";
 import { applyOrder, requireTroops, type CampOrder } from "./campOrders.ts";
 import { campToRow, rowToCamp, type Database, type Db } from "./db.ts";
 import { CommandError } from "./errors.ts";
+import { Moderation } from "./moderation.ts";
 import { Nature } from "./nature.ts";
 import { Ranks } from "./ranks.ts";
 import { Trades } from "./trades.ts";
@@ -115,8 +116,11 @@ export interface Player extends PlayerInfo {
 
 export interface Viewer {
   playerId: string;
+  token: string;
   device: "web" | "mobile";
   isOpen(): boolean;
+  /** Báo lý do rồi ngắt, máy đó về màn đăng nhập. */
+  expel(text: string): void;
   send(message: ServerMessage): void;
 }
 
@@ -135,11 +139,14 @@ export interface Session {
 export class World {
   readonly players = new Map<string, Player>();
   readonly sessions = new Map<Viewer, Session>();
+  /** Mọi kết nối đã đăng nhập, kể cả khi còn đang đợi vào thế giới. */
+  private readonly viewers = new Set<Viewer>();
   private readonly timers: NodeJS.Timeout[] = [];
   private stopped = false;
   readonly db: Db;
   readonly alliances: Alliances;
   readonly chat: Chat;
+  readonly moderation: Moderation;
   readonly sieges: Sieges;
   readonly settings: Settings;
   readonly trades: Trades;
@@ -168,6 +175,7 @@ export class World {
     this.pace = pace;
     this.alliances = new Alliances(this);
     this.chat = new Chat(this);
+    this.moderation = new Moderation(this);
     this.sieges = new Sieges(this);
     this.settings = settings;
     this.openedAt = openedAt;
@@ -287,6 +295,7 @@ export class World {
     await world.sieges.load();
     world.sites.changedMines(Date.now());
     await world.chat.load();
+    await world.moderation.load();
     await world.trades.load();
     await world.treaties.load();
     await world.ranks.load();
@@ -1757,12 +1766,14 @@ export class World {
 
   async attach(viewer: Viewer): Promise<void> {
     const player = this.players.get(viewer.playerId)!;
+    this.viewers.add(viewer);
     await this.enqueue(player, async () => {
       // Tính phần vắng mặt theo luật vắng mặt trước, rồi mới coi là đã có mặt.
       await this.change(player, ({ camp, now }) => {
         camp.seenAt = now;
         camp.stats[viewer.device]++;
       });
+      const { recovery_hash } = await this.db.selectFrom("accounts").select("recovery_hash").where("id", "=", player.id).executeTakeFirstOrThrow();
       if (!viewer.isOpen()) return;
       this.sessions.set(viewer, { viewer, player, view: null, sentCells: new Set(), seen: new Map(), flags: new Map(), sieges: "[[],[]]" });
       const { id, name, faction, origin, leader, camp } = player;
@@ -1770,7 +1781,7 @@ export class World {
         t: "welcome", now: Date.now(), pace: this.pace,
         player: { id, name, faction, origin, leader, camp },
         units: [...player.units.values()].map(ownUnit), camp: player.state, reports: player.reports, tuning: tuning(), crafts: craftRules(), openedAt: this.openedAt, rings: this.sites.ringOpensAt, regionalsAt: this.regionalsAt, nature: this.nature.view(), spiral: this.spiral.view(player), bosses: this.bosses.view(player),
-        docks: this.terrain.docks.filter((d) => d.faction === faction).map(({ x, y }) => ({ x, y })),
+        docks: this.terrain.docks.filter((d) => d.faction === faction).map(({ x, y }) => ({ x, y })), recoverable: recovery_hash !== null,
       });
       this.sendDevices(player);
       this.alliances.greet(viewer);
@@ -1786,7 +1797,13 @@ export class World {
     for (const { viewer } of this.sessions.values()) viewer.send({ t: "tuning", tuning: next });
   }
 
+  /** Ngắt mọi máy đang mở của một người, trừ máy đang dùng phiên `keep`. */
+  kick(playerId: string, text: string, keep?: string): void {
+    for (const viewer of [...this.viewers]) if (viewer.playerId === playerId && viewer.token !== keep) viewer.expel(text);
+  }
+
   detach(viewer: Viewer): void {
+    this.viewers.delete(viewer);
     const session = this.sessions.get(viewer);
     if (!this.sessions.delete(viewer) || !session) return;
     const { player } = session;

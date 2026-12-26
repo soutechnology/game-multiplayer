@@ -5,11 +5,12 @@ import fastifyStatic from "@fastify/static";
 import websocket from "@fastify/websocket";
 import Fastify, { type FastifyInstance, type FastifyRequest } from "fastify";
 import { sql } from "kysely";
-import { ClientMessage, LoginBody, RegisterBody, type AuthResult, type Command, type ServerMessage } from "@game/shared";
-import { createSession, deleteSession, findSession, hashPassword, login } from "./auth.ts";
+import { ClientMessage, LoginBody, PasswordBody, RecoverBody, RecoveryBody, RegisterBody, type AuthResult, type Command, type RecoveryResult, type ServerMessage, type SignupPuzzle } from "@game/shared";
+import { changePassword, checkLogin, checkRecovery, createSession, deleteSession, findSession, hashPassword, renewRecovery, resetPassword } from "./auth.ts";
 import { createAdminApi } from "./adminApi.ts";
 import { connect } from "./db.ts";
 import { CommandError } from "./errors.ts";
+import { SignupGuard } from "./signup.ts";
 import { World, type Viewer } from "./world.ts";
 
 const CLIENT_DIR = fileURLToPath(new URL("../../client/dist", import.meta.url));
@@ -31,9 +32,13 @@ export interface AppOptions {
   logger?: boolean;
   /** Chạy nhanh gấp bao nhiêu lần, chỉ dùng để chơi thử và kiểm thử. */
   pace?: number;
+  /** Chống máy tạo tài khoản hàng loạt. Chỉ tắt khi kiểm thử. */
+  signupGuard?: boolean;
+  /** Trang hoặc nhóm chat để người mất tài khoản tìm ban quản trị. */
+  supportUrl?: string | null;
 }
 
-export async function createApp({ databaseUrl, appOrigins = [], logger = false, pace = 1 }: AppOptions): Promise<FastifyInstance> {
+export async function createApp({ databaseUrl, appOrigins = [], logger = false, pace = 1, signupGuard = true, supportUrl = null }: AppOptions): Promise<FastifyInstance> {
   const db = connect(databaseUrl);
   const lock = await holdWorldLock(databaseUrl);
   const world = await World.load(db, pace).catch(async (error: unknown) => {
@@ -73,21 +78,69 @@ export async function createApp({ databaseUrl, appOrigins = [], logger = false, 
     return reply.code(500).send({ error: "Máy chủ gặp lỗi. Bạn thử lại sau ít phút." });
   });
 
+  const signedIn = async (request: FastifyRequest): Promise<[token: string, playerId: string | null]> => {
+    const token = request.headers.authorization?.replace(/^Bearer /, "") ?? "";
+    return [token, token ? await findSession(db, token) : null];
+  };
   const authLimit = { config: { rateLimit: { max: 10, timeWindow: "1 minute" } } };
+
+  const guard = new SignupGuard();
+  const pruning = setInterval(() => guard.prune(), 3_600_000);
+  app.addHook("onClose", async () => clearInterval(pruning));
+
+  app.post("/api/signup-puzzle", { config: { rateLimit: { max: 30, timeWindow: "1 minute" } } }, async (request): Promise<SignupPuzzle> => guard.puzzle(request.ip));
 
   app.post("/api/register", authLimit, async (request, reply): Promise<AuthResult> => {
     const body = RegisterBody.safeParse(request.body);
     if (!body.success) return reply.code(400).send({ error: body.error.issues[0]!.message });
-    const id = await world.register(body.data.name, await hashPassword(body.data.password), body.data.faction, body.data.origin, body.data.leader);
-    return { token: await createSession(db, id) };
+    const { name, password, faction, origin, leader, proof } = body.data;
+    const create = async () => world.register(name, await hashPassword(password), faction, origin, leader);
+    return { token: await createSession(db, await (signupGuard ? guard.pass(request.ip, proof, create) : create())) };
   });
 
   app.post("/api/login", authLimit, async (request, reply): Promise<AuthResult> => {
     const body = LoginBody.safeParse(request.body);
-    const token = body.success ? await login(db, body.data.name, body.data.password) : null;
-    if (!token) return reply.code(401).send({ error: "Tên hoặc mật khẩu chưa đúng." });
-    return { token };
+    const id = body.success ? await checkLogin(db, body.data.name, body.data.password) : null;
+    if (!id) return reply.code(401).send({ error: "Tên hoặc mật khẩu chưa đúng." });
+    requireUnlocked(id);
+    return { token: await createSession(db, id) };
   });
+
+  const requireUnlocked = (playerId: string) => {
+    const locked = world.moderation.lockText(playerId);
+    if (locked) throw new CommandError(locked);
+  };
+
+  app.post("/api/password", authLimit, async (request, reply) => {
+    const [token, playerId] = await signedIn(request);
+    if (!playerId) return reply.code(401).send({ error: "Phiên đăng nhập đã hết. Bạn đăng nhập lại nhé." });
+    const body = PasswordBody.safeParse(request.body);
+    if (!body.success) return reply.code(400).send({ error: body.error.issues[0]!.message });
+    await changePassword(db, playerId, token, body.data.old, body.data.password);
+    world.kick(playerId, "Mật khẩu vừa được đổi ở máy khác. Bạn đăng nhập lại bằng mật khẩu mới nhé.", token);
+    return reply.code(204).send();
+  });
+
+  app.post("/api/recovery", authLimit, async (request, reply): Promise<RecoveryResult> => {
+    const [, playerId] = await signedIn(request);
+    if (!playerId) return reply.code(401).send({ error: "Phiên đăng nhập đã hết. Bạn đăng nhập lại nhé." });
+    const body = RecoveryBody.safeParse(request.body);
+    if (!body.success) return reply.code(400).send({ error: body.error.issues[0]!.message });
+    return { code: await renewRecovery(db, playerId, body.data.password) };
+  });
+
+  app.post("/api/recover", authLimit, async (request, reply): Promise<AuthResult> => {
+    const body = RecoverBody.safeParse(request.body);
+    if (!body.success) return reply.code(400).send({ error: body.error.issues[0]!.message });
+    const { name, code, password } = body.data;
+    const id = await checkRecovery(db, name, code);
+    if (id) requireUnlocked(id);
+    if (!id || !(await resetPassword(db, id, code, password))) return reply.code(401).send({ error: "Tên hoặc mã khôi phục chưa đúng. Mỗi mã chỉ dùng được một lần." });
+    world.kick(id, "Mật khẩu vừa được đặt lại bằng mã khôi phục. Bạn đăng nhập lại bằng mật khẩu mới nhé.");
+    return { token: await createSession(db, id) };
+  });
+
+  app.get("/api/support", async () => ({ url: supportUrl }));
 
   app.post("/api/logout", async (request, reply) => {
     const token = request.headers.authorization?.replace(/^Bearer /, "");
@@ -143,9 +196,13 @@ export async function createApp({ databaseUrl, appOrigins = [], logger = false, 
         if (greeted) return;
         greeted = true;
         const playerId = await findSession(db, message.token);
-        if (!playerId) return socket.close(4401, "token");
+        // Phiên của người bị khóa đã xóa cùng lúc khóa. Hỏi lại trong bộ nhớ để người vừa nối vào đúng lúc đó cũng không lọt.
+        if (!playerId || world.moderation.lockText(playerId)) return socket.close(4401, "token");
         if (socket.readyState !== socket.OPEN) return;
-        viewer = { playerId, device: message.device ?? "web", send, isOpen: () => socket.readyState === socket.OPEN };
+        viewer = {
+          playerId, token: message.token, device: message.device ?? "web", send, isOpen: () => socket.readyState === socket.OPEN,
+          expel: (text) => { send({ t: "bye", text }); socket.close(4401, "bye"); },
+        };
         return world.attach(viewer);
       }
       if (!viewer) return socket.close(4401, "hello");
@@ -197,6 +254,7 @@ function run(world: World, playerId: string, command: Command): Promise<void> {
     case "aid": case "band": return world.spiral.run(playerId, command);
     case "say": case "groupCreate": case "groupAdd": case "groupRemove": case "block": case "reportLine":
       return world.chat.run(playerId, command);
+    case "feedback": return world.moderation.feedback(playerId, command);
     default: return world.order(playerId, command);
   }
 }

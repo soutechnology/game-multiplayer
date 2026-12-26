@@ -54,7 +54,7 @@ Triều Rút là game chiến thuật nhiều người chơi, chơi trên web v�
 
 ## Về các con số
 
-Số trong wiki lấy từ **bản 0.19.0**, riêng trang Trùm thứ Bảy là bản 0.22.0, ở mức mặc định. Game còn đang chơi thử nên số sẽ thay đổi, và quản trị viên từng máy chủ chỉnh được nhiều mục. Số trong game luôn là số đúng.
+Số trong wiki lấy từ **bản 0.19.0**, riêng trang Trùm thứ Bảy là bản 0.23.0, ở mức mặc định. Game còn đang chơi thử nên số sẽ thay đổi, và quản trị viên từng máy chủ chỉnh được nhiều mục. Số trong game luôn là số đúng.
 
 Chương truyện, sự kiện và cách thắng cả mùa chưa có trong game nên chưa có trong wiki.
 
