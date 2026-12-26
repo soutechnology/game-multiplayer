@@ -66,6 +66,8 @@ python assets/goc/am-thanh/kling.py ghep assets/goc/am-thanh assets/am_thanh gam
 
 GLB tải từ Tripo Studio (`goc-tripo.glb`, trừ Thú gió) được nén kiểu Meshopt, Blender báo lỗi khi mở. Mở nén trước bằng `art/khoi/thu_3d/giai_nen.mjs`.
 
+`da-sua.glb` là bản Tripo đã sửa lỗi (chân thừa, sừng thừa, sừng lệch) bằng `art/khoi/thu_3d/sua.py`. Làm cử động từ bản này, không từ `goc-tripo.glb`. `goc-tripo-lan-1.glb` là bản hỏng, chỉ giữ để đối chiếu.
+
 ## Thêm file mới
 
 ```sh
