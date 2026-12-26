@@ -5,6 +5,7 @@ import os, math
 import numpy as np, bpy, bmesh
 from mathutils import Vector, Matrix
 from mathutils.kdtree import KDTree
+from mathutils.bvhtree import BVHTree
 V = lambda *a: Vector(a)
 class Mau:
     def __init__(s, tep, ten):
@@ -60,14 +61,18 @@ class Mau:
     def vo(s, ten, chon, cat, day=.006, ho=.006, min_=4, nguon='body', phang=0):
         """Áo ôm: lấy vùng da ở dáng đứng nghỉ (chon(co) -> bool), cắt mép thẳng bằng các mặt phẳng cat=[(điểm, pháp tuyến bỏ đi)], đẩy ra ho mét, dày day mét. Vẫn theo xương."""
         g = s.o(nguon); o = g.copy(); o.data = g.data.copy(); o.name = ten; s.s.collection.objects.link(o); o.hide_render = False; o.hide_viewport = False
+        if o.data.shape_keys: o.shape_key_clear()  # để nét gập cũ trên bản sao thì lớp áo bị kéo thụt dưới da
         for m in list(o.modifiers):
             if m.type in ('MASK', 'SUBSURF', 'VERTEX_WEIGHT_MIX'): o.modifiers.remove(m)
-        b = bmesh.new(); b.from_mesh(o.data); bmesh.ops.delete(b, geom=[v for v in b.verts if not chon(v.co)], context='VERTS')
+        b = bmesh.new(); b.from_mesh(o.data); da = BVHTree.FromBMesh(b); bmesh.ops.delete(b, geom=[v for v in b.verts if not chon(v.co)], context='VERTS')
         for p, n in cat: bmesh.ops.bisect_plane(b, geom=b.verts[:] + b.edges[:] + b.faces[:], plane_co=p, plane_no=n, clear_outer=True, dist=1e-5)
         b.normal_update(); N = {v: v.normal.copy() for v in b.verts}
         for _ in range(3): N = {v: (N[v] + sum((N[e.other_vert(v)] for e in v.link_edges), V(0, 0, 0))).normalized() for v in b.verts}
         for v in b.verts: v.co += N[v] * (ho(v.co) if callable(ho) else ho)
         for _ in range(min_): bmesh.ops.smooth_vert(b, verts=[v for v in b.verts if not v.is_boundary], factor=.5, use_axis_x=True, use_axis_y=True, use_axis_z=True)
+        for v in b.verts:  # vuốt trơn làm ống co lại: nâng chỗ nào thụt gần hoặc dưới da
+            q, n, _, _ = da.find_nearest(v.co); h = (ho(v.co) if callable(ho) else ho) * .7
+            if q and (v.co - q).length < .06 and (v.co - q).dot(n) < h: v.co += n * (h - (v.co - q).dot(n))
         b.to_mesh(o.data); mep = [v.co.copy() for v in b.verts if v.is_boundary]; b.free(); k = KDTree(max(len(mep), 1)); [k.insert(c, i) for i, c in enumerate(mep)]; k.balance(); D = o.data; D.materials.clear()
         a = D.attributes.new('mep', 'FLOAT', 'POINT'); a.data.foreach_set('value', [1 + k.find(v.co)[2] if mep else 9. for v in D.vertices]); a = D.attributes.new('nghi', 'FLOAT_VECTOR', 'POINT'); a.data.foreach_set('vector', np.array([v.co for v in D.vertices], 'f4').ravel())
         if day: q = o.modifiers.new('day', 'SOLIDIFY'); q.thickness = day; q.offset = 1.; q.use_rim = True

@@ -7,7 +7,7 @@ MA = dict(phi_van='ma_phi_van', thanh_moc='kieu_thanh_moc', thach_kien='do_thach
 GIAY = 100  # mili giây mỗi khung: một nhịp thở hai giây
 def chinh(a):
     """Chỉnh sắc như ảnh nét, viền nền trong suốt không bị quầng tối."""
-    al = a[..., 3:]; c = a[..., :3]; x = c + (c * c * (3 - 2 * c) - c) * .38; g = x.mean(-1, keepdims=True); x = g + (x - g) * 1.14; r = 1.3 * a.shape[1] / 900; m = gf(al[..., 0], r)[..., None] + 1e-4; n = np.stack([gf(x[..., i] * al[..., 0], r) for i in range(3)], -1) / m; return np.concatenate([(x + (x - n) * .3).clip(0, 1), al], -1)
+    al = a[..., 3:]; c = a[..., :3]; x = c + (c * c * (3 - 2 * c) - c) * .16; g = x.mean(-1, keepdims=True); x = g + (x - g) * 1.10; r = 1.3 * a.shape[1] / 900; m = gf(al[..., 0], r)[..., None] + 1e-4; n = np.stack([gf(x[..., i] * al[..., 0], r) for i in range(3)], -1) / m; return np.concatenate([(x + (x - n) * .3).clip(0, 1), al], -1)
 doc = lambda f: np.asarray(Image.open(f).convert('RGBA')).astype('f4') / 255
 anh = lambda a: Image.fromarray((a * 255 + .5).astype('u1'))
 def luu(L, f, q): os.makedirs(os.path.dirname(f), exist_ok=True); L[0].save(f, save_all=True, append_images=L[1:], duration=GIAY, loop=0, quality=q, alpha_quality=70, method=4, minimize_size=True)
@@ -20,6 +20,6 @@ def main(ma, khung, net, ra):
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import xuat_nguoi as xn, re; g = os.path.dirname(os.path.abspath(__file__)); phe = dict(re.findall(r"'(\w+)': \(\w+, '(\w+)'\)", ''.join(open(f'{g}/{x}.py').read() for x in ('tuong_hoa_si', 'tuong_nam', 'tuong_nu')))).get(ma); n = xn.nen_ngay(512, 512, phe); L = []
     for f in M: a = chinh(doc(f)); L.append(anh(np.clip(a[..., :3] * a[..., 3:] + n * (1 - a[..., 3:]), 0, 1)))
     luu(L, f'{ra}/tuong_dong/{t}.webp', 80)
-    for k, d, c in (('mat', 'tuong', (512, 512)), ('ca', 'tuong_toan_than', (720, 953))):
+    for k, d, c in (('mat', 'tuong', (768, 768)), ('ca', 'tuong_toan_than', (1080, 1430))):
         i = Image.open(f'{net}/{ma}-{k}.png').convert('RGB'); w, h = i.size; hh = min(h, round(w * c[1] / c[0])); ww = min(w, round(hh * c[0] / c[1])); o = ((w - ww) // 2, (h - hh) // 2); os.makedirs(f'{ra}/{d}', exist_ok=True); i.crop((*o, o[0] + ww, o[1] + hh)).resize(c, Image.LANCZOS).save(f'{ra}/{d}/{t}.webp', quality=90, method=6)
 if __name__ == '__main__': main(*sys.argv[1:5])
