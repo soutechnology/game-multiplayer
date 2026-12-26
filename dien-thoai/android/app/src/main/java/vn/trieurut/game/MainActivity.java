@@ -45,4 +45,12 @@ public class MainActivity extends BridgeActivity {
         bars.setSystemBarsBehavior(WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
         bars.hide(WindowInsetsCompat.Type.systemBars());
     }
+
+    /** Android 14 trở lên chỉ báo khi app bị che, bản cũ hơn báo cả lúc đang chơi. */
+    @Override
+    public void onTrimMemory(int level) {
+        super.onTrimMemory(level);
+        if (getBridge() == null) return;
+        getBridge().getWebView().evaluateJavascript("dispatchEvent(new Event('thieu-bo-nho'))", null);
+    }
 }

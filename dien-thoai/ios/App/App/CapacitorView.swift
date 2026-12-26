@@ -17,6 +17,11 @@ final class GameViewController: CAPBridgeViewController {
         webView?.scrollView.bounces = false
     }
 
+    override func didReceiveMemoryWarning() {
+        super.didReceiveMemoryWarning()
+        webView?.evaluateJavaScript("dispatchEvent(new Event('thieu-bo-nho'))")
+    }
+
     override var prefersStatusBarHidden: Bool { true }
     override var preferredScreenEdgesDeferringSystemGestures: UIRectEdge { [.bottom, .left, .right] }
 }
