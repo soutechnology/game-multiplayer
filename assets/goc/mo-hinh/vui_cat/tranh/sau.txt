@@ -1,0 +1,12 @@
+# Ảnh 1: assets/goc/tranh/linh-vung-dan-thuyen/vui_cat.png
+# Ảnh 2: assets/goc/mo-hinh/bay_ho/tranh/dang-s.png
+# Ảnh 3: truoc.png
+# Cỡ: 880x1168
+
+Strict BACK view exactly like image 2: seen from directly behind, face not visible. Image 3 is this character's front view; keep exactly its design, height and proportions. The exact same original animated character as in image 1: the sand ambusher WOMAN, standing upright on her own feet, whole body visible: lean strong woman of about twenty-eight, sun-dark skin, fierce amber eyes, ragged sand-coloured hood over the head, bright blue cloth wrapped over nose and mouth with its ends hanging on the chest, ragged sand-coloured cloak hanging straight down her back to the knees, sleeveless sand-coloured leather top with a diagonal chest strap, wide leather belt with two sheathed bone knives, blue sash, ragged sand-coloured short skirt over tight brown hide trousers, rope and leather wraps on forearms and shins, leather boots. Expression fierce, a serious adult warrior-game character, not funny, not cute. Same smooth simplified stylized 3D animation look and same colours as image 1, not a photograph, matte skin, fully clothed as in image 1.
+
+Seen from behind, the ragged sand-coloured cloak falls from the shoulders and COVERS the whole back, waist and hips down to the knees as one continuous cloth; the belt, the knives, the blue sash, the chest strap and the top are hidden under the cloak and are not visible at all. Only the hood, the cloak, the bare arms with wraps, the lower legs and the boots are visible, plus a small knot of blue cloth at the back of the head.
+
+Remove the bone sickle, the sand heap and all flying sand. Both hands are empty and open, nothing held, nothing on the back except the described clothing.
+
+Take only the standing pose and the camera from image 2, never its costume, face or body build: perfectly upright A-pose, legs straight and slightly apart, both arms straight and held away from the body at about 40 degrees, exactly five fingers on each hand. Orthographic character turnaround sheet view, whole body from the top of the headgear to the soles in frame with margin. Plain uniform light grey background, very soft even flat lighting, no shadows, no text.
