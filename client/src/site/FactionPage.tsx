@@ -8,6 +8,7 @@ import { SignedOut, factions, logout, start } from "../net.ts";
 import { iconSrc } from "../ui/common.tsx";
 import { reducedMotion } from "./gl.ts";
 import { startLand } from "./landMotion.ts";
+import { SoundToggle } from "./SoundToggle.tsx";
 import { CREED, LAND_OF, LEADER_OF, LINE_UP, groundName, strengthOf } from "./lore.ts";
 
 const ORIGIN_ICON: Record<Origin, string> = { hai_luom: "nghe_hai_luom", don_go: "go", ghe_da: "da", dung_leu: "xay_dung", thay_la: "benh", do_duong: "nghe_do_duong" };
@@ -145,6 +146,7 @@ export function FactionPage({ token, onStarted, onSignedOut }: { token: string; 
     <main className={`choosing ${faction}`}>
       <Scene key={faction} faction={faction} />
       <h1>{name && <span>{name}, </span>}{second ? "ai đi cùng bạn?" : "bạn theo phe nào?"}</h1>
+      <SoundToggle />
       <fieldset className="banners" disabled={second || busy}>
         <legend>Chọn phe</legend>
         {LINE_UP.map((id) => (
