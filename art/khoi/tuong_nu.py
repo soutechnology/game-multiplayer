@@ -3,8 +3,8 @@ import tuong_hoa_si as th
 from tuong_hoa_si import *
 import tuong_nam as tn
 from tuong_nam import Do, voc, khuon, bam, bang_tran, vo_dau, da_tang, vat_la, la, mo, chum_long
-def nu(da=None, nhan_da=(1.30, 1.06, .96), sang=1.22, mat_=('#5a2c08', '#d98a1e', '#ffd36a'), toc_=(.49, 1.5, 1.35, (1.25, .82, .62)), may=('#2b150c', '#3d2012', '#221009'), moi='#c4564a', do=.55, vach=None, khuonf=None, mi=.0088, bo=('hair_ponytail', 'hairband', 'jeans', 'scarf', 'shoes'), gia=0., vocf=None):
-    m = Mau(os.environ.get('RAIN', '/tmp/oga/rain.blend'), 'rain'); vat(m); th.VL['la'] = vat_la(); vocf and voc(m, vocf, 'body', 'top', 'head'); khuonf and voc(m, lambda P: khuonf(P + A(0, .007, .1485)) - A(0, .007, .1485), 'head', 'eyebrows'); da_mat(m, nhan_da, sang, vach, nen=da); an(m, 'body_nomask', *bo); m.hien(m.o('body')); ct.mat_sau(m, mat_); ct.da_ky(m, do=do, mau_moi=moi, gia=gia, mat_=(.047, 1.474)); toc_ and nhuom(bpy.data.materials['MAT-rain.hair'], *toc_); m.xong = lambda: (ct.long_mi(m, '#0a0504', dai=mi), ct.long_may(m, may)); nghi_(m.o('top')); return m
+def nu(da=None, nhan_da=(1.30, 1.06, .96), sang=1.22, mat_=('#5a2c08', '#d98a1e', '#ffd36a'), toc_=(.49, 1.5, 1.35, (1.25, .82, .62)), may=('#2b150c', '#3d2012', '#221009'), moi='#c4564a', do=.55, vach=None, khuonf=None, mi=.0088, bo=('hair_ponytail', 'hairband', 'jeans', 'scarf', 'shoes'), gia=0., vocf=None, moi_x=.034):
+    m = Mau(os.environ.get('RAIN', '/tmp/oga/rain.blend'), 'rain'); vat(m); th.VL['la'] = vat_la(); vocf and voc(m, vocf, 'body', 'top', 'head'); khuonf and voc(m, lambda P: khuonf(P + A(0, .007, .1485)) - A(0, .007, .1485), 'head', 'eyebrows'); da_mat(m, nhan_da, sang, vach, nen=da); an(m, 'body_nomask', *bo); m.hien(m.o('body')); ct.mat_sau(m, mat_); ct.da_ky(m, moi=((0, 1.389), (moi_x, .0125)), do=do, mau_moi=moi, gia=gia, mat_=(.047, 1.474)); toc_ and nhuom(bpy.data.materials['MAT-rain.hair'], *toc_); m.xong = lambda: (ct.long_mi(m, '#0a0504', dai=mi), ct.long_may(m, may)); nghi_(m.o('top')); return m
 def chan_tay_nu(m, quan='#7b5a3d', ung=NAU2, cao=.335, bao=NAU, vat_q='da', le=0.):
     for s in (1, -1):
         q = m.vo('quan', lambda c: c.x * s > -.02 and .05 < c.z < .98 and abs(c.x) < .25, [(V(0, 0, .95), V(0, 0, 1)), (V(0, 0, .16), V(0, 0, -1)), (V(-.001 * s, 0, 0), V(-s, 0, 0))], .002, .006 + le, 6); son(q, hx(quan), VL[vat_q]); q.data.attributes['mep'].data.foreach_set('value', np.zeros(len(q.data.vertices)))
@@ -124,6 +124,52 @@ def quach_mai():
     c = tay_nam(m, 'R'); a, b = c - cv * .22, c + cv * .42; t = np.linspace(0, 1, 60)[:, None]; td.ong_cong(a + (b - a) * t, .0175 + .001 * np.sin(t[:, 0] * 40), '#6b4128', 'go'); quan_day(c, cv, -.08, .08, .0180, '#4a2a26'); quan_day(c, cv, .33, .42, .0190, '#d98a4e', .005); cang_cua(b - cv * .03, .155, truc(cv, (1, .2, 0)), CUA, .55, 21)
     c = tay_nam(m, 'L'); n_ = ct.dv(A(.62, -.75, .10)); mai_cua(c + n_ * .035 + A(.02, 0, -.10), .215, truc(n_, (.8, .6, 0)) @ np.array(Matrix.Rotation(rad(0), 3, 'Z')), CUA, 13, .40, 31)
     return dict(m=m, D=d.D, C=d.C, H=d.H, may_anh={'ca': (V(.0, 0, .92), 2.02, 1.33, (-.05, -1, .03)), 'than': (V(.0, 0, 1.24), 1.05, 1, (-.05, -1, .03)), 'mat': (V(.0, -.03, 1.46), .66, 1, (-.05, -1, .0))})
+def vat_nuoc(ten='nuoc'):
+    """Nước sống: trong, viền sáng xanh, hơi tự phát sáng."""
+    s = vl._Cay(ten); n = s.noise(38., 3); s.dat(Base_Color=vl.rgba('#8fe6ee'), Roughness=.04, Transmission_Weight=.80, IOR=1.30, Normal=s.go(n, .5, .010), Emission_Color=vl.rgba('#39c3d6'), Emission_Strength=.22); return s.m
+def vong_trieu():
+    """Người của triều nước: không tuổi, da ánh ngọc, mắt sáng khép hờ, tóc ngọc bay như dưới nước, vầng vỏ xoắn sau đầu, dải nước lượn quanh người giữa hai bàn tay."""
+    NGOC, SAM, TR = '#2fb8b0', '#0f5a66', '#dff3ea'; m = nu('#d3bfa6', (1, 1, 1), 1.0, ('#0b5a66', '#3fe0d4', '#e8fffa'), (.93, 1.0, 1.5, (.7, 1.25, 1.2)), ('#1f7f7c', '#2f9f98', '#125a5c'), '#b5786c', .40, vach=[((.052, 1.4385), .0045, .0045, 0, '#35d8d0'), ((.066, 1.4415), .0036, .0036, 0, '#35d8d0'), ((.078, 1.447), .0028, .0028, 0, '#35d8d0')], khuonf=khuon(.84, .84, .0, .005, -.005, .012), mi=.0098, moi_x=.0285, vocf=voc_nu(.88, .92, (.95, .95), (.90, .90), (.96, .96), .88)); g = RS(101); rad = math.radians
+    for t in 'LR': s = 1 if t == 'L' else -1; m.chi('FK-Thigh_Parent.' + t, 'FK-Shin.' + t, V(.055 * s, .02, .092), V(.1 * s, -1, 0), 'FK-Foot.' + t)
+    m.quay('MSTR-Hips', (0, 1, 0), 5); m.quay('FK-Spine', (0, 1, 0), -5); m.quay('FK-RibCage', (1, 0, 0), -5); m.quay('FK-Chest', (0, 1, 0), -3); m.quay('FK-Chest', (0, 0, 1), 6)
+    m.chi('FK-Upperarm_Parent.R', 'FK-Forearm.R', V(-.435, -.145, 1.415), V(-.6, .4, -1), 'FK-Hand.R'); m.dinh('FK-Hand.R', he((-1, 0, 0), (0, 0, -1), (-.62, -.45, .62), (.30, .45, .85))); m.chi('FK-Upperarm_Parent.L', 'FK-Forearm.L', V(.360, -.260, 1.080), V(.9, .5, -.6), 'FK-Hand.L'); m.dinh('FK-Hand.L', he((1, 0, 0), (0, 0, -1), (.62, -.76, -.10), (.0, .12, 1)))
+    m.nam('L', (6, 14, 22, 28), (0, 6, 8), 5); m.nam('R', (4, 12, 20, 28), (0, 6, 8), 6); m.quay('FK-Neck', (0, 1, 0), 3); m.quay('FK-Head', (0, 1, 0), -6); m.quay('FK-Head', (0, 0, 1), -8); m.quay('FK-Head', (1, 0, 0), -3)
+    m.bien('ACT-Lips_Corner.', loc=((0, .007, .006), (0, .007, .006))); m.bien('ACT-Eyelid_Upper.', loc=(0, -.0052, 0)); m.bien('ACT-Eyelid_Lower.', loc=(0, .002, 0)); m.bien('MSTR-Eyebrow.', loc=((0, .006, 0), (0, .006, 0)), xoay=((0, 0, 11), (0, 0, -11)), co=(1, .5, 1)); m.nhin(V(-.05, -6, 1.42)); m.xong(); d = Do(m); TOP = ('GEO-rain-top',); th.VL['nuoc'] = td.VL['nuoc'] = vat_nuoc()
+    son(m.o('top'), hx(TR), VL['lua']); chan_tay_nu(m, TR, '#cfe6dc', .20, None, 'vai'); [bpy.data.objects.remove(o) for o in list(bpy.data.objects) if o.name.startswith('de') and o.type == 'MESH']; cat_chan(m); d.that_lung(1.000, .100, SAM, .008, TOP)
+    # váy dài chấm đất, lớp ngoài xẻ trước thêu sóng
+    def vay(le, xoe, dai, nep, ph, a0=0., a1=6.2832):
+        def f(u, v): a = -1.5708 + a0 + (a1 - a0) * u; ne = np.sin(a * nep + ph + 1.2 * v) * (.004 + .030 * v ** 1.3) + .012 * v * np.sin(a * 5 + ph * 2); R = d.ban(a) + le + xoe * (.45 * v + .55 * v ** 2.6) + ne; Q = np.c_[d.c[0] + R * np.cos(a), d.c[1] + R * np.sin(a), .975 - dai * v]; Q = np.array([d.H(*q) for q in Q]); Q += np.outer(v ** 1.8, [.10, .05, 0]); Q[:, 2] = np.maximum(Q[:, 2], .012); return Q
+        return f
+    tam(vay(.006, .13, .945, 17, 0.), 200, 60, lambda u, v: hx(TR) * (1 - v[:, None] ** 2) + hx('#7fd6cc') * v[:, None] ** 2, VL['lua'], .004)
+    tam(vay(.020, .19, .90, 13, 1., .42, 5.86), 190, 60, lambda u, v: np.where(((np.abs(((v * 9 + .30 * np.abs(np.sin(u * 40))) % 1) - .5) < .07) & (v > .62))[:, None], hx('#d8f3e6'), hx(SAM) * (1 - v[:, None]) + hx(NGOC) * v[:, None]), VL['lua'], .004)
+    tam(vay(.030, .075, .30, 11, 2., .55, 5.73), 170, 26, lambda u, v: np.where((v > .88)[:, None], hx('#e8d9a8'), hx('#1c8088')), VL['lua'], .004)
+    y = d.c[1] - d.ban(-1.5708) - .012; d.dia(d.H(d.c[0], y, 1.000), d.H(0, -1, 0) - d.H(0, 0, 0), .040, '#f4ead6', '#2a8f92')
+    for i in range(3): td.ong_cong(td.cong(np.array([d.H(.03 + .012 * i, y + .004, .965), d.H(.040 + .015 * i, y - .02, .84), d.H(.055 + .02 * i, y - .035, .72 - .06 * i)]), 40), .0028, '#e8d9a8', 'da_tron'); khoi(cau([0, 0, 0], .012, '#f7f3ea'), d.H(.055 + .02 * i, y - .035, .71 - .06 * i), .014, .0014, 'xuong')
+    # yếm chéo, cổ áo cánh sò
+    for s in (1, -1): d.day_deo([(.100 * s, -.02, 1.285), (.045 * s, -.09, 1.20), (-.045 * s, -.10, 1.12), (-.095 * s, -.03, 1.05)], .060, SAM if s > 0 else NGOC, VL['lua'], *TOP, ho=.004)
+    def co_(u, v): a = 1.5708 + (u - .5) * 4.3; R1 = .088 + .105 * v ** .8; R2 = .080 + .085 * v ** .8; k = 1 + .07 * np.abs(np.sin(u * 40)) * v; return np.array([d.C(*x) for x in np.c_[np.cos(a) * R1 * k, .005 + np.sin(a) * R2 * k, 1.318 + .055 * v ** 1.6 * k - .02 * np.cos((u - .5) * 6.28) * 0 - .050 * (np.abs(u - .5) * 2) ** 3]])
+    tam(co_, 150, 16, lambda u, v: hx(NGOC) * (1 - v[:, None]) + hx('#e9f8ee') * v[:, None], VL['lua'], .004)
+    # tay áo rộng rủ như nước
+    for t in 'LR':
+        s = 1 if t == 'L' else -1; k = lambda x: np.array(m.p[x].matrix.translation); a, b, c = k('FK-Upperarm_Parent.' + t), k('FK-Forearm.' + t), k('FK-Hand.' + t); a = a + (b - a) * .30; tr = td.cong(np.array([a, (a + b) / 2, b, (b + c) / 2, b + (c - b) * .96]), 60)
+        def tay_ao(u, v, tr=tr, s=s):  # u quanh cánh tay, v dọc tay
+            t0 = np.linspace(0, 1, 60); C_ = np.stack([np.interp(v, t0, tr[:, j]) for j in range(3)], -1); T = ct.dv(np.stack([np.interp(v, t0, np.gradient(tr, axis=0)[:, j]) for j in range(3)], -1)); n_ = ct.dv(np.cross(T, A(0, 0, 1))); up = np.cross(n_, T); a = u * 6.2832; r = .046 - .004 * v; ru = np.clip(-np.cos(a), 0, 1) ** 1.6 * (.02 + .30 * v ** 1.7); w = 1 + .8 * v * np.clip(-np.cos(a), 0, 1); return C_ + n_ * (np.sin(a) * r * w)[:, None] + up * (np.cos(a) * r)[:, None] + np.outer(ru, [.10, .10, -1]) + n_ * (.018 * v * np.sin(a * 5 + v * 6) * np.clip(-np.cos(a), 0, 1))[:, None]
+        tam(tay_ao, 80, 50, lambda u, v: np.where((v > .93)[:, None], hx('#e8d9a8'), hx(TR) * (1 - v[:, None]) + hx('#58c4bd') * v[:, None]), VL['lua'], .003)
+    # tóc ngọc dài, bay chậm như dưới nước
+    so = vl.toc('toc_soi', .22, .10); MT = ('#0f6f70', '#2aa79f', '#6fdccb'); ct.soi_toc(m, 'hair_main', MT, so); an(m, 'hair_strand'); P = d.nguoc(np.concatenate([m.luoi(m.o(x))[0] for x in ('head', 'hair_main')]), d.Md); be = vo_dau(P, (0, -.02)); DUONG.clear(); L = []
+    for lop, (z0, n_, l0) in enumerate(((1.560, 15, .72), (1.500, 17, .80), (1.440, 15, .66))):
+        for i in range(n_):
+            a = (1.35 + (i + .5 * (lop % 2)) / (n_ - 1) * (6.2832 - 2.7)); aa = (a + np.pi) % (2 * np.pi) - np.pi; p = be(aa, z0, -.006); l_ = l0 * g.uniform(.8, 1.15); ph = i * .55 + lop; hu = ct.dv(A(.55 * math.sin(aa) + .30, .55, -.80 + .15 * lop)); q = [d.D(p[0] * .8, p[1] * .8 + .01, z0 + .02), d.D(*p)] + [d.D(*p) + hu * l_ * k_ + A(1, 0, .4) * (.050 * math.sin(k_ * 7 + ph) * k_) + A(0, 0, 1) * (.16 * k_ ** 2.2 * (1 + .5 * math.sin(ph))) for k_ in (.12, .28, .46, .64, .82, 1.)]; L.append(lon(q, .030 * g.uniform(.8, 1.15), 6, ('#0f6568', '#58d2c2'), 900 + i + 30 * lop, .5, .8, 70, 18, V(0, .4, 1)))
+    for s in (1, -1): p = be(1.02 * s, 1.500, .006); L.append(lon([d.D(*p), d.D(p[0] * 1.06, p[1] - .012, 1.42), d.C(.115 * s, -.085, 1.30), d.C(.120 * s, -.125, 1.17), d.C(.095 * s + .03, -.130, 1.05), d.C(.125 * s + .03, -.125, .95)], .019, 6, ('#0f6568', '#58d2c2'), 980 + s, .55, .6, 60, 18, V(0, 1, 0)))
+    dan('toc', L, VL['toc']); ct.soi_lon(DUONG, so, 13000, .00028)
+    # vầng vỏ xoắn sau đầu, chuỗi ngọc trên trán
+    u = np.linspace(0, 1, 420); a = u * 6.2832 * 2.6 + 2.2; r = (.018 + .175 * u ** 1.15) * 1.42; t = (.006 + .052 * u ** 1.1) * 1.12; goc_ = d.D(0, .165, 1.560); ex, ez, ey = [d.D(*q) - d.D(0, 0, 0) for q in ((1, 0, 0), (0, 0, 1), (0, 1, 0))]; Q = goc_ + np.outer(np.cos(a) * r, ex) + np.outer(np.sin(a) * r, ez) + np.outer(.03 * (1 - u), ey); soc = np.abs(np.sin(u ** .8 * 95)); c = hx('#e6cdae') * (.70 + .30 * soc)[:, None]; c = np.where((soc < .34)[:, None], hx('#3fa9a4'), c); td.ong_cong(Q, t * (1 + .06 * soc), c, 'xuong', 30)
+    for i, a in enumerate(np.linspace(-1.0, 1.0, 13)): p = be(a, 1.556 - .020 * math.cos(a * 1.57), .006); khoi(cau([0, 0, 0], .0068 if i != 6 else .013, '#f7f3ea' if i != 6 else '#5fe0d6'), d.D(*p), .015, .0013, 'xuong')
+    # dải nước từ tay này lượn quanh người sang tay kia, giọt nước bay
+    hR, hL = tay_nam(m, 'R') + A(-.02, -.02, .085), tay_nam(m, 'L') + A(.03, -.03, .075); W = td.cong(np.array([hR + A(.02, 0, .13), hR + A(-.09, -.03, .10), hR + A(-.07, -.10, .0), A(-.40, -.36, 1.10), A(-.18, -.50, .88), A(.18, -.46, .80), A(.46, -.16, .84), A(.40, .30, .96), A(0, .44, 1.04), A(-.44, .20, 1.0), A(-.42, -.22, .80), A(-.05, -.46, .66), A(.36, -.44, .74), hL + A(.10, -.06, -.10), hL + A(.07, .02, .03), hL + A(-.02, .02, .10)]), 520); t = np.linspace(0, 1, 520); td.ong_cong(W, (.024 + .007 * np.sin(t * 41) + .004 * np.sin(t * 97)) * np.clip(np.minimum(t, 1 - t) * 14, .08, 1), '#8fe6ee', 'nuoc', 22)
+    for h, r0 in ((hR + A(.02, .0, .14), .040), (hL + A(-.02, .02, .10), .032)): khoi(lambda P, r0=r0: (np.linalg.norm(P, axis=1) - r0 - .004 * nhieu(P, .03, 2), np.broadcast_to(hx('#8fe6ee'), P.shape)), h, r0 * 1.25, r0 / 14, 'nuoc')
+    for i in range(34): q = W[g.randint(20, 500)] + g.normal(size=3) * .045 + A(0, 0, .04); r0 = g.uniform(.004, .012); khoi(cau([0, 0, 0], [r0, r0, r0 * 1.2], '#8fe6ee'), q, r0 * 1.4, r0 / 6, 'nuoc')
+    return dict(m=m, D=d.D, C=d.C, H=d.H, may_anh={'ca': (V(.02, 0, .92), 2.02, 1.33, (-.05, -1, .03)), 'than': (V(.03, 0, 1.24), 1.05, 1, (-.05, -1, .03)), 'mat': (V(.0, -.03, 1.48), .66, 1, (-.05, -1, .0))})
 def tay_nam(m, t):
     k = lambda x: np.array(m.p[x].matrix.translation); return np.mean([k(f'FK-{n}{j}.{t}') for n in ('Index', 'Middle', 'Ring', 'Pinky') for j in (1, 2, 3)] + [k(f'FK-Thumb3.{t}')], 0)
 def sao_tre(a, b, r, mau='#8fa650', dot=7, nhon=.10, so=0):
@@ -133,7 +179,7 @@ def quan_day(c, ax, z0, z1, R_, mau, r=.0042):
     X = truc(ax); n = max(60, int(abs(z1 - z0) / .0085 * 26)); s_ = np.linspace(0, 1, n); w = s_ * 6.2832 * (z1 - z0) / (r * 2.05); td.ong_cong(c + ax * (z0 + (z1 - z0) * s_)[:, None] + (X[:, 0][None] * np.cos(w)[:, None] + X[:, 1][None] * np.sin(w)[:, None]) * R_, np.full(n, r), mau, 'da_tron')
 def lam_truc_vi():
     """Nữ tướng rừng sào: mảnh mà rắn, mặt lạnh, búi tóc đen cao cài que nảy mầm, ba vệt xanh trên má, giáp nan tre, sào vót cầm chéo người."""
-    LUC = '#2f8a4e'; m = nu('#cf976c', (1, 1, 1), 1.0, ('#0d0a08', '#3d2a18', '#8a6a3c'), (.5, .30, .28, (.85, .9, 1.05)), ('#0e0b0c', '#1b1618', '#080607'), '#a8505a', .6, vach=[((.066 + .003 * i, 1.4445 - .0105 * i), .021 - .002 * i, .0030, -.30, '#1f9a52') for i in range(3)], khuonf=khuon(.84, .90, .0, .008, -.004, .010), mi=.0080); g = RS(61); rad = math.radians
+    LUC = '#2f8a4e'; m = nu('#cf976c', (1, 1, 1), 1.0, ('#0d0a08', '#3d2a18', '#8a6a3c'), (.5, .30, .28, (.85, .9, 1.05)), ('#0e0b0c', '#1b1618', '#080607'), '#a8505a', .6, vach=[((.066 + .003 * i, 1.4445 - .0105 * i), .021 - .002 * i, .0030, -.30, '#1f9a52') for i in range(3)], khuonf=khuon(.84, .90, .0, .008, -.004, .010), mi=.0080, moi_x=.0285); g = RS(61); rad = math.radians
     m.p['MSTR-Hips'].location = (-.01, .0, -.050); m.cap(); m.quay('MSTR-Hips', (0, 0, 1), -18); m.quay('MSTR-Hips', (0, 1, 0), 3)
     m.chi('FK-Thigh_Parent.R', 'FK-Shin.R', V(-.200, -.090, .092), V(-.45, -1, 0), 'FK-Foot.R'); m.dinh('FK-Foot.R', Matrix.Rotation(rad(-30), 3, 'Z')); m.chi('FK-Thigh_Parent.L', 'FK-Shin.L', V(.215, .090, .092), V(.60, -1, 0), 'FK-Foot.L'); m.dinh('FK-Foot.L', Matrix.Rotation(rad(38), 3, 'Z'))
     m.quay('FK-RibCage', (0, 0, 1), 6); m.quay('FK-Chest', (0, 0, 1), 6); m.quay('FK-RibCage', (1, 0, 0), 4)
@@ -175,4 +221,4 @@ def lam_truc_vi():
     td.ong_cong(np.array([goc_ + (d.C(.052 * math.cos(x), .030 * math.sin(x), .006 * x) - d.C(0, 0, 0)) for x in np.linspace(0, 6.2832 * 5, 160)]), .0052, '#2f5a3a', 'da_tron')
     return dict(m=m, D=d.D, C=d.C, H=d.H, may_anh={'ca': (V(-.04, 0, .92), 2.02, 1.33, (-.05, -1, .03)), 'than': (V(.0, 0, 1.24), 1.05, 1, (-.05, -1, .03)), 'mat': (V(.0, -.03, 1.46), .56, 1, (-.05, -1, .0))})
 from scipy.spatial import cKDTree as cKDTree_
-TUONG = {'quach_mai': (quach_mai, 'ky_nguyen'), 'truc_vi': (lam_truc_vi, 'lam_uoc'), 'nhuoc_lan': (sa_nhuoc_lan, 'sa_lu')}
+TUONG = {'vong_trieu': (vong_trieu, None), 'quach_mai': (quach_mai, 'ky_nguyen'), 'truc_vi': (lam_truc_vi, 'lam_uoc'), 'nhuoc_lan': (sa_nhuoc_lan, 'sa_lu')}
