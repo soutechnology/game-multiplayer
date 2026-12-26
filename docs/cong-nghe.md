@@ -212,7 +212,7 @@ Một lệnh hành quân đi qua bốn bước:
 
 **Chỗ dễ nghẽn nhất là một cửa ải có hàng trăm người cùng xem.** Mỗi thay đổi ở đó phải gửi cho tất cả. Cách giảm tải là gom thay đổi và gửi 4 lần mỗi giây, đồng thời gộp các đội quân khi thu nhỏ bản đồ.
 
-**Thử tải phải dùng tốc độ hành quân thật.** Từ bản 0.27.0 quân đi 6 ô mỗi giây, trinh sát 12. Các số đo ở trên lấy lúc quân đi 3 ô mỗi giây, nên cần đo lại. Quân đi càng nhanh thì chuyến càng ngắn, và máy chủ phải tính lại tầm nhìn càng dày.
+**Thử tải phải dùng tốc độ hành quân thật.** Từ bản 0.28.0 quân đi 6 ô mỗi giây, trinh sát 12. Các số đo ở trên lấy lúc quân đi 3 ô mỗi giây, trừ mức 3.000 người đã đo thêm ở tốc độ 6. Trận ngắn đi một nửa và trinh sát 12 ô mỗi giây chưa đo. Quân đi càng nhanh thì chuyến càng ngắn, và máy chủ phải tính lại tầm nhìn càng dày.
 
 ### Nhịp trận đánh
 
