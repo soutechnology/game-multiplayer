@@ -39,6 +39,10 @@ jobs:
     needs: android
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        gpu: [swiftshader_indirect, swangle_indirect, lavapipe, software]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
@@ -60,12 +64,18 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_7
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          emulator-options: -no-window -gpu ${{ matrix.gpu }} -noaudio -no-boot-anim -camera-back none
           script: adb install app.apk && python3 dien-thoai/thu-may-ao.py anh thumayao matkhau123
+      - if: always()
+        run: |
+          "$ANDROID_HOME/emulator/emulator" -help-gpu | head -60
+          find / -name '*.dmp' -size +0 2>/dev/null | tee ds.txt
+          mkdir -p anh/sap && xargs -r -I{} cp {} anh/sap/ < ds.txt
+          pip install -q minidump && for f in anh/sap/*.dmp; do minidump "$f" --all 2>&1 | grep -iE 'exception|ExceptionCode|ExceptionAddress|\.so|qemu' | head -60; done
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: anh-may-ao
+          name: ${{ matrix.gpu == 'swiftshader_indirect' && 'anh-may-ao' || format('do-{0}', matrix.gpu) }}
           path: anh
 
   # Máy ảo iPhone không cần chữ ký. Bản cài lên máy thật phải ký bằng tài khoản Apple của chủ dự án.
