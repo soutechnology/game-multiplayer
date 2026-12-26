@@ -2,6 +2,7 @@
 python xuat_quai.py chup <thư mục khung> <mã> [hướng,hướng]     khung đã có thì bỏ qua, dừng giữa chừng rồi chạy tiếp được
 python xuat_quai.py chan_dung <thư mục khung> <mã>…             hình lớn cho bảng thông tin
 python xuat_quai.py goi <thư mục khung> <thư mục assets> <mã>…  gói vào assets/quan_khoi, kèm assets/hinh và atlas trùm nếu có
+python xuat_quai.py goi_trai <thư mục khung> <thư mục assets> <mã>…  gói ba hướng trái tn t tb thành <mã>_trai
 python xuat_quai.py goi_o <thư mục hình> <thư mục assets>       gói ổ thú do xuat_dem.py chụp (o_oc_bun o_quan_reu o_cua_dat o_thu_gio)
 Tên khung giữ đúng như game đang đọc: <mã>_<động tác>_<hướng>_<số>."""
 import sys, os, json
@@ -30,12 +31,12 @@ def bong_mem(a, le=0.):
     from PIL import Image
     v = np.asarray(a).copy(); h, w = v.shape[:2]; y, x = np.mgrid[:h, :w]; k = np.clip((np.minimum.reduce([x, y, w - 1 - x, h - 1 - y]) / w - le) / (.2 - .4 * le), 0, 1); k = k * k * (3 - 2 * k)
     la = (v[..., :3].max(-1) < 34) & (v[..., 3] < 150); v[..., 3] = np.where(la, v[..., 3] * k, v[..., 3]); v[v[..., 3] <= 12] = 0; return Image.fromarray(v)
-def goi(vao, ra, cac_ma):
+def goi(vao, ra, cac_ma, trai=False):
     from PIL import Image
     import danh_sach, dong_goi; danh_sach.TAT_CA.update({**QUAI, **TRUM, **NHOM})
     for L in (*QUAI.values(), *TRUM.values(), *NHOM.values()): L.co_mau = False
     for ma in cac_ma:
-        L, dong_goi.HUONG, D, _ = bo(ma); dong_goi.lam_bong = lambda a, le=getattr(L, 'le', 0.): bong_mem(a, le); dong_goi.dong_tac = lambda L, D=D: D; dong_goi.goi(vao, f'{ra}/quan_khoi', ma); f = f'{vao}/{ma}_chan_dung.png'
+        L, dong_goi.HUONG, D, _ = bo(ma); dong_goi.lam_bong = lambda a, le=getattr(L, 'le', 0.): bong_mem(a, le); dong_goi.dong_tac = lambda L, D=D: D; dong_goi.goi(vao, f'{ra}/quan_khoi', ma, trai=trai); f = f'{vao}/{ma}_chan_dung.png'
         if os.path.exists(f): a = Image.open(f); m = a.getchannel('A').point(lambda v: 255 * (v > 190)).getbbox(); a = a.crop(m); a.thumbnail((400, 400), 3); a.save(f'{ra}/hinh/{ma}.webp', quality=90, method=6)
     if set(TRUM) <= set(cac_ma):  # tấm hình đứng yên của năm trùm, giữ tên cũ
         from xep import xep, be_rong
@@ -56,5 +57,6 @@ if __name__ == '__main__':
     viec, vao = sys.argv[1:3]
     if viec == 'chup': chup(vao, sys.argv[3], sys.argv[4].split(',') if len(sys.argv) > 4 else None)
     elif viec == 'chan_dung': [chan_dung(vao, m) for m in sys.argv[3:]]
+    elif viec == 'goi_trai': goi(vao, sys.argv[3], sys.argv[4:], True)
     elif viec == 'goi_o': goi_o(vao, sys.argv[3])
     else: goi(vao, sys.argv[3], sys.argv[4:])
