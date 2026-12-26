@@ -315,7 +315,8 @@ describe("quân bay", () => {
     expect(await go(...far)).toMatch(/trong vòng 150 ô/);
     const node = new Sites(terrain, seed, radius, 1).near(camp.x, camp.y, 100).find((s) => s.content.kind === "node" && !s.mine)!;
     expect(await go(node.x, node.y)).toMatch(/không khai thác/);
-    const water = terrain.nearest(camp.x, camp.y, (x, y) => terrain.tile(x, y) === Tile.Water, 140);
+    // `nearest` tìm theo ô vuông, nên góc ô vuông có thể xa hơn tầm bay 150 ô: tự đo lại đường chim bay.
+    const water = terrain.nearest(camp.x, camp.y, (x, y) => terrain.tile(x, y) === Tile.Water && Math.hypot(x - camp.x, y - camp.y) <= 140, 140);
     if (water) {
       expect(await go(...water, { "vach_da:1": 5 })).toMatch(/không đứng được/);
       expect(await go(...water)).toBeNull();
