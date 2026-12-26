@@ -20,6 +20,7 @@
 .shore::after { content: ""; position: absolute; inset: auto 0 0; height: 34%; background: linear-gradient(transparent, rgb(5 11 26 / 0.55) 55%, var(--deep)); pointer-events: none; }
 .shore > :not(.tide) { position: relative; z-index: 1; }
 .shore > .link { justify-self: end; margin: calc(12px + env(safe-area-inset-top)) max(16px, 3vw) 0; min-height: 44px; color: var(--bone); font-size: 17px; text-shadow: 0 1px 4px #050b1a; }
+.shore > span { height: calc(24px + env(safe-area-inset-top)); }
 .shore-name { align-self: start; }
 .shore-name h1 { font-size: min(21vw, 21svh, 200px); line-height: 1.15; }
 .shore-call { display: grid; justify-items: center; gap: 12px; max-width: 600px; padding: 0 20px max(26px, env(safe-area-inset-bottom)); text-align: center; }
@@ -197,7 +198,7 @@
 /* Điện thoại nằm ngang, cả trong app */
 @media (max-height: 520px) and (orientation: landscape) {
   .site .primary, .join .primary, .gate .primary, .speech .primary { min-height: 46px; padding: 3px 22px 8px; font-size: 17px; }
-  .shore { min-height: 0; } .shore-name h1 { font-size: 23svh; }
+  .shore { min-height: 0; } .shore > span { height: 10px; } .shore-name h1 { font-size: 23svh; }
   .shore-call { grid-template-columns: 1fr auto 1fr; align-items: center; gap: 18px; max-width: none; padding: 0 max(20px, env(safe-area-inset-left)) 12px; }
   .shore-call p { font-size: 14.5px; text-align: right; } .shore-call small { font-size: 13.5px; text-align: left; } .shore-call .primary { min-width: 200px; min-height: 52px; font-size: 20px; }
   .stage { --w: 54px; min-height: 100svh; display: grid; grid-template-columns: 1.1fr 1fr; align-content: normal; font-size: 14px; line-height: 1.4; }
