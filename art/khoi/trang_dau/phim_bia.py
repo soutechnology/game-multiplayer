@@ -73,7 +73,8 @@ def place(scene, name):
 TO709 = "scale=in_range=pc:in_color_matrix=bt601:out_color_matrix=bt709:out_range=tv"
 COLOR = "-pix_fmt yuv420p -colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv -movflags +faststart -an".split()
 outs = []
-for tail, size, rate, crf in (("", "", 60, 24), ("_nho", "scale=trunc(iw/4)*2:-2:flags=lanczos,", 30, 24)):
+# Thu còn 4/5 để máy tính cũ vẫn giải nén nổi 60 hình mỗi giây (H.264 mức 5.1).
+for tail, size, rate, crf in (("", "scale=trunc(iw*2/5)*2:trunc(ih*2/5)*2:flags=lanczos,", 60, 22), ("_nho", "scale=trunc(iw/4)*2:-2:flags=lanczos,", 30, 24)):
     outs += ["-vf", f"fps={rate},{size}{TO709}", "-c:v", "libx264", "-preset", "slow", "-crf", str(crf), *COLOR, str(WEB / f"bia_tuong{tail}.mp4")]
 pack = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{SHEET[0]}x{SHEET[1]}", "-r", "60", "-i", "-", *outs], stdin=subprocess.PIPE)
 readers = [frames(films / f"{name}{part}.webm", spots[name][2:]) for name in CAST for part in ("", "-bong")]
