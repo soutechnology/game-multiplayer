@@ -52,15 +52,16 @@ const TAKES = (Object.keys(SOUNDS) as Sound[]).flatMap(takesOf);
 export const roarOf = ({ beast, bandit }: { beast: Beast; bandit?: true }): Sound => (bandit ? "gam_cuop" : `gam_${beast}`);
 
 /**
- * Nhạc và tiếng môi trường chạy lặp. seconds là độ dài đúng một vòng, do art/am_thanh/lam_nhac.py in ra.
+ * Nhạc và tiếng môi trường chạy lặp. seconds là độ dài đúng một vòng, của tiếng mt_ do art/am_thanh/lam_nhac.py in ra.
  * Tệp ghi dư nửa giây ở hai đầu, nên chỉ lặp phần giữa là không nghe thấy mối nối. intro: đoạn dạo chỉ nghe một lần rồi mới vào vòng.
- * nhac_mo_dau là nhạc Suno, cắt bằng assets/goc/am-thanh/nhac.py.
+ * Năm bài nhac_ là nhạc Suno, độ dài do assets/goc/am-thanh/nhac.py in ra.
  */
 export const LOOPS = {
   nhac_mo_dau: { intro: 42.3, seconds: 74.165, gain: 0.8, music: true },
-  nhac_trai: { seconds: 68.5714, gain: 0.8, music: true },
-  nhac_ban_do: { seconds: 72.7273, gain: 0.8, music: true },
-  nhac_tran: { seconds: 30.4762, gain: 0.75, music: true },
+  nhac_trai: { intro: 12.63, seconds: 83.57, gain: 0.8, music: true },
+  nhac_ban_do: { intro: 20.61, seconds: 57.787, gain: 0.8, music: true },
+  nhac_tran: { intro: 14.08, seconds: 51.586, gain: 0.8, music: true },
+  nhac_trum: { intro: 6.16, seconds: 84.806, gain: 0.8, music: true },
   mt_rung: { seconds: 40, gain: 0.55, music: false },
   mt_bien: { seconds: 36, gain: 0.5, music: false },
   mt_mua: { seconds: 20, gain: 0.6, music: false },

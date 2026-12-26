@@ -165,13 +165,14 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
     return () => { removeEventListener("pointerdown", press); overlay.current = null; next.destroy(); };
   }, []);
   useEffect(() => map.current?.setActive(view === "map"), [view, stage]);
-  const fighting = view === "map" && units.some(({ army, march }) => (army?.task.kind === "boss" && !march) || (army?.task.kind === "fight" || army?.task.kind === "duel") && army.task.battle && army.task.until !== null && army.task.until > now);
+  const bossing = view === "map" && units.some(({ army, march }) => army?.task.kind === "boss" && !march);
+  const fighting = view === "map" && units.some(({ army }) => (army?.task.kind === "fight" || army?.task.kind === "duel") && army.task.battle && army.task.until !== null && army.task.until > now);
   const sky = skyNow(nature, player, now);
   const raining = isRain(sky);
   useEffect(() => stage?.setStorm(sky), [sky, stage]);
   useEffect(() => {
-    audio.scene([fighting ? "nhac_tran" : view === "map" ? "nhac_ban_do" : "nhac_trai", raining ? "mt_mua" : view === "map" ? "mt_bien" : "mt_rung"]);
-  }, [view, fighting, raining]);
+    audio.scene([bossing ? "nhac_trum" : fighting ? "nhac_tran" : view === "map" ? "nhac_ban_do" : "nhac_trai", raining ? "mt_mua" : view === "map" ? "mt_bien" : "mt_rung"]);
+  }, [view, bossing, fighting, raining]);
   useEffect(() => () => audio.scene([]), []);
   const panelKind = opened?.kind;
   const hadPanel = useRef(false);
