@@ -1,0 +1,56 @@
+"""Bàn tay ôm khít vật tròn (cán giáo, cán búa, khúc gỗ): đặt lòng bàn tay sát mặt vật, khép từng đốt ngón tới khi vừa chạm."""
+import math, numpy as np
+from mathutils import Vector, Matrix
+from scipy.optimize import minimize
+from mau_hoa_si import he
+A = lambda *a: np.array(a, float)
+NGON = ('Index', 'Middle', 'Ring', 'Pinky')
+dv = lambda x: np.asarray(x, float) / np.linalg.norm(x)
+def _quay(r): c, s = np.cos(r), np.sin(r); X = np.array([[1, 0, 0], [0, c[0], -s[0]], [0, s[0], c[0]]]); Y = np.array([[c[1], 0, s[1]], [0, 1, 0], [-s[1], 0, c[1]]]); Z = np.array([[c[2], -s[2], 0], [s[2], c[2], 0], [0, 0, 1]]); M = np.eye(4); M[:3, :3] = Z @ Y @ X; return M
+def _khung(m, n, ben):
+    """Ba đốt của một ngón lúc duỗi thẳng: ma trận đốt gốc, các ma trận nối, chiều dài."""
+    p = [m.p[f'FK-{n}{j}.{ben}'] for j in (1, 2, 3)]; M = [np.array(q.matrix) for q in p]; return M[0], [np.linalg.inv(M[0]) @ M[1], np.linalg.inv(M[1]) @ M[2]], p[2].length * np.linalg.norm(M[2][:3, 1])
+def _dot(K, goc):
+    """Bốn khớp (gốc, giữa, đầu, chóp ngón) sau khi gập; goc: ba bộ góc xoay, radian."""
+    M = K[0] @ _quay(goc[0]); R = [M[:3, 3]]
+    for n, g in zip(K[1], goc[1:]): M = M @ n @ _quay(g); R.append(M[:3, 3])
+    y = M[:3, 1] / np.linalg.norm(M[:3, 1]); return np.array(R + [M[:3, 3] + y * K[2]])
+def cam(m, ben, r, tam, truc, long_, cuc, ngon=.0, thu=False, giu=False):
+    """Đưa tay ben ('L' hoặc 'R') tới nắm vật bán kính r có trục đi qua tam theo hướng truc (chỉ về phía ngón cái).
+    long_: hướng lòng bàn tay nhìn tới; cuc: hướng khuỷu tay; giu: giữ nguyên cánh tay, chỉ khép ngón (True: nắm đấm; hoặc hướng trục vật). Tâm nắm lưu ở m.tam[ben]. Trả về tâm nắm."""
+    s = 1 if ben == 'L' else -1; tam, d = A(*tam), dv(truc); n = A(*long_); n = dv(n - d * (n @ d)); f = np.cross(d, n) * s
+    k = lambda x: np.array(m.p[x].matrix.translation); m.nam(ben, (0, 0, 0, 0))
+    if giu:
+        d0 = dv(k(f'FK-Index1.{ben}') - k(f'FK-Pinky1.{ben}')); f = k(f'FK-Middle2.{ben}') - k(f'FK-Middle1.{ben}'); d = d0 if giu is True else dv(giu) * (1 if d0 @ A(*giu) >= 0 else -1); f = dv(f - d * (f @ d)); n = np.cross(f, d) * s
+        if giu is not True: m.dinh('FK-Hand.' + ben, he((s, 0, 0), (0, -1, 0), f, d))
+    dich = tam - n * (r + .02) - f * .08
+    for lan in range(3):
+        if not giu: m.chi('FK-Upperarm_Parent.' + ben, 'FK-Forearm.' + ben, Vector(dich), Vector(cuc), 'FK-Hand.' + ben); m.dinh('FK-Hand.' + ben, he((s, 0, 0), (0, -1, 0), f, d))
+        J = np.array([k(f'FK-{x}1.{ben}') for x in NGON]); g = (J[0] + J[3]) / 2
+        if lan == 0:  # bề dày lòng tay và ngón, đo trên da
+            P = m.luoi(m.o('body'))[0]; q = P - g; w = np.linalg.norm(J[0] - J[3]) / 2; o = (np.abs(q @ d) < w) & (np.abs(q @ f + .006) < .010) & (np.abs(q @ n) < .05); day = np.percentile(q[o] @ n, 85) if o.sum() > 5 else .014
+            a, b = k(f'FK-Middle2.{ben}'), k(f'FK-Middle3.{ben}'); t = (P - a) @ (b - a) / ((b - a) @ (b - a)); e = np.linalg.norm(P - a - t[:, None] * (b - a), axis=1); o = (t > .2) & (t < .8) & (e < .022); mong = np.percentile(e[o], 60) if o.sum() > 5 else .010
+        c = g - f * .004 + n * (r + day); h = tam - c; tam = c if giu else tam; dich = dich + h
+        if np.linalg.norm(h) < .0008 or giu: break
+    c = tam; cach = lambda Q: np.linalg.norm((Q - c) - np.outer((Q - c) @ d, d), axis=1); R = r + mong * .92; ra = {}
+    for i, x in enumerate(NGON):
+        K = _khung(m, x, ben); G = np.zeros((3, 3)); u = np.linspace(.35, 1, 8)[:, None]
+        for j, tran in enumerate((92, 108, 72)):
+            for a in np.radians(np.arange(0, tran + 1, 2.)):
+                G[j, 0] = a; Q = _dot(K, G)
+                if cach(Q[j] + (Q[j + 1] - Q[j]) * u).min() <= R + (.0006 * i): break
+        ra[x] = G
+        for j in range(3): m.bien(f'FK-{x}{j + 1}.{ben}', xoay=tuple(np.degrees(G[j])))
+    # ngón cái áp dọc thân cán, phía đối diện bốn ngón
+    m.p[f'FK-Thumb1.{ben}'].rotation_mode = 'XYZ'; K = _khung(m, 'Thumb', ben); u = np.linspace(.3, 1, 6)[:, None]; cao = (J[0] - c) @ d; Rc = r + mong * 1.10; huong = dv(-f + n * ngon); dich_c = c + d * (cao + .042) + huong * Rc
+    def phat(v):
+        Q = _dot(K, np.array([[v[0], v[1], v[2]], [v[3], 0, 0], [v[4], 0, 0]])); e = 0
+        for j in (1, 2): h_ = cach(Q[j] + (Q[j + 1] - Q[j]) * u) - Rc; e += np.mean(h_ ** 2) * 3 + np.mean(np.minimum(h_, 0) ** 2) * 60
+        return e * 1e4 + ((Q[3] - dich_c) ** 2).sum() * .7e4 + .01 * (v @ v)
+    b = [(-1.5, 1.5)] * 3 + [(-.2, 1.3), (-.1, 1.3)]; v = min((minimize(phat, x0, method='L-BFGS-B', bounds=b) for x0 in ([0, 0, 0, .3, .3], [.4, 0, .4, .4, .4], [.4, 0, -.4, .4, .4], [-.3, .4, 0, .4, .4], [-.3, -.4, 0, .4, .4], [0, 1, 0, .4, .4], [0, -1, 0, .4, .4], [.8, 0, 1, .4, .4], [.8, 0, -1, .4, .4], [-.8, 0, 1, .4, .4], [-.8, 0, -1, .4, .4])), key=lambda o: o.fun).x
+    for j, g in enumerate(((v[0], v[1], v[2]), (v[3], 0, 0), (v[4], 0, 0))): m.bien(f'FK-Thumb{j + 1}.{ben}', xoay=tuple(np.degrees(g)))
+    if thu:
+        P = m.luoi(m.o('body'))[0]; q = P - c; o = np.abs(q @ d) < .10; e = np.linalg.norm(q - np.outer(q @ d, d), axis=1); print('cam', ben, 'day', round(day, 4), 'mong', round(mong, 4), 'sai', np.round(np.linalg.norm(h), 4), 'da_lun', round(float(r - e[o].min()), 4), 'gap', {x: np.degrees(G[:, 0]).round().tolist() for x, G in ra.items()}, 'cai_cach', np.round(cach(_dot(K, np.array([[v[0], v[1], v[2]], [v[3], 0, 0], [v[4], 0, 0]]))) - Rc, 3), 'cai', np.degrees(v).round(), flush=True)
+    m.__dict__.setdefault('tam', {})[ben] = c; return c
+def khep(m, ben, r, truc=None, thu=False): return cam(m, ben, r, (0, 0, 0), (0, 0, 1), (1, 0, 0), None, thu=thu, giu=True if truc is None else tuple(truc))
+def long_tu(ngon, truc, ben): return np.cross(A(*ngon), dv(truc)) * (1 if ben == 'L' else -1)
