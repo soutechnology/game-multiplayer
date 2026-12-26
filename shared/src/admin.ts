@@ -54,6 +54,9 @@ export type PlayerFilter = (typeof PLAYER_FILTERS)[number];
 /** found: số người khớp ô tìm và cách lọc, players chỉ là những người đứng đầu. */
 export interface PlayerList { found: number; total: number; online: number; players: PlayerRow[] }
 
+export const SignAnswer = z.object({ note: z.string().trim().max(GIFT.noteLength, "Ghi chú dài tối đa 200 ký tự.") });
+export type SignAnswer = z.infer<typeof SignAnswer>;
+
 export const TuningChange = z.object({
   /** Bản mà người sửa đang nhìn. Ai đó đã áp dụng bản khác trong lúc đó thì lần này bị từ chối. */
   base: z.number().int().min(0),
@@ -144,4 +147,5 @@ export interface FeedbackLine {
 }
 /** total: số mục có tất cả, rows chỉ là các mục đầu. */
 export interface Listing<T> { total: number; rows: T[] }
-export interface Inbox { reports: number; feedback: number }
+/** signs: dấu hiệu bất thường chưa xem. */
+export interface Inbox { reports: number; feedback: number; signs: number }

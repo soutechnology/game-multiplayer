@@ -157,7 +157,7 @@ export class Spiral {
     for (const player of this.active(now)) if (regionAt(player.camp.x, player.camp.y) === region) this.note(player, texts);
   }
   private note(player: Player, texts: readonly string[]): void {
-    this.world.enqueue(player, () => this.world.change(player, (draft) => { for (const text of texts) draft.reports.push(noteOf(draft, player, text)); })).catch(logError);
+    this.world.enqueue(player, () => this.world.change(player, (draft) => { for (const text of texts) draft.reports.push(noteOf(draft, player, text)); }, { why: "tin_bao" })).catch(logError);
   }
 
   async flush(): Promise<void> {
@@ -274,7 +274,7 @@ export class Spiral {
         await this.world.change(player, (draft) => {
           const sick = plague(draft.camp, today, share, this.world.pace);
           if (sick) draft.reports.push(noteOf(draft, player, `${REGION[region].name} đang có dịch, ${sick.toLocaleString("vi-VN")} lính trong trại bị ốm. Mở Mùa để chữa cho lính và đưa thuốc cho vùng.`));
-        });
+        }, { why: "dich_benh" });
       }).catch(logError);
     }
   }
@@ -307,7 +307,7 @@ export class Spiral {
       pay(camp, aidPrice(camp, aid));
       camp.nature.aid = { ...aidToday(camp, today), [aid]: aidToday(camp, today)[aid] + 1 };
       earn(camp, aid === "luong" ? "cho_luong" : "dua_thuoc", this.world.pace);
-    }, { commandId, write: (tx) => this.write(tx, regions, wanderers) }));
+    }, { why: "aid", detail: { vung: region, giup: aid }, commandId, write: (tx) => this.write(tx, regions, wanderers) }));
     this.apply(regions, wanderers);
     this.publish(now);
   }
@@ -346,7 +346,7 @@ export class Spiral {
       }
       camp.nature.aid = { ...aidToday(camp, today), doan: aidToday(camp, today).doan + 1 };
       earn(camp, "giup_doan", this.world.pace);
-    }, { commandId, write: (tx) => this.write(tx, regions, gone) }));
+    }, { why: "band", detail: { lam: act }, commandId, write: (tx) => this.write(tx, regions, gone) }));
     this.apply(regions, gone);
     this.publish(now);
   }

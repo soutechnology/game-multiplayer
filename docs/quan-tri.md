@@ -4,7 +4,7 @@
 
 Ký hiệu: ✅ đã có trong game · 🟡 có một phần · 📝 mới là kế hoạch · ❓ chưa quyết. **[Đoán]** là con số ước đoán, chưa qua chơi thử. Bảng đầy đủ ở [Trạng thái](trang-thai.md).
 
-**Trong game hiện nay:** đăng nhập hai lớp, tìm người chơi, tặng quà, nhật ký tặng, khóa tài khoản, cấm chat, xử lý báo cáo chat, đọc góp ý, chỉnh chỉ số trận, đặt thời gian bảo vệ người mới và ngày mở vùng giữa. Các phần khác là kế hoạch.
+**Trong game hiện nay:** đăng nhập hai lớp, tìm người chơi, tặng quà, nhật ký tặng, khóa tài khoản, cấm chat, xử lý báo cáo chat, đọc góp ý, điều tra gian lận, sổ của cải từng người, thống kê của cải, chỉnh chỉ số trận, đặt thời gian bảo vệ người mới và ngày mở vùng giữa. Các phần khác là kế hoạch.
 
 ## Đang có trong game
 
@@ -19,6 +19,9 @@ Ký hiệu: ✅ đã có trong game · 🟡 có một phần · 📝 mới là k
 | Báo cáo chat | Báo cáo gộp theo từng dòng, xem số lần người đó từng bị xử lý, rồi bỏ qua, xóa dòng, hoặc xóa và cấm chat |
 | Góp ý | Đọc góp ý và báo lỗi gửi từ trong game, kèm bản game và loại máy. Trả lời thì người gửi đọc được trong Nhật ký |
 | Quà đã tặng | Ai tặng, cho ai, bao nhiêu, vì sao, lúc nào |
+| Điều tra gian lận | Máy tự dò chín dấu hiệu bất thường, kèm con số bằng chứng. Xem xong thì ghi lại kết quả. Xem [Sổ của cải](so-cua-cai.md) |
+| Sổ của cải | Mọi lần tài nguyên, lính, tướng của từng người tăng giảm: lúc nào, vì việc gì, với ai, còn lại bao nhiêu. Kèm ai chung mạng, đưa và nhận của ai, tổng từng ngày, và nút tải hồ sơ cho AI đọc |
+| Thống kê của cải | Cả máy chủ mỗi ngày sinh ra và mất đi bao nhiêu, vì việc gì, ai giàu nhất, ai được nhiều nhất hôm nay |
 | Chỉ số trận | Chỉnh quân, quân vùng, thuyền, thú, lệnh của từng tướng, hệ số bậc và thời gian trận, đánh thử, quay lại bản cũ |
 | Chọn thế giới | Có từ hai thế giới thì hiện ô chọn ở cột bên trái, kèm số việc chờ của từng thế giới. Mọi trang là của thế giới đang chọn, kể cả chỉ số trận và cấu hình |
 | Cài đặt máy chủ | Mỗi mục một trang riêng: thời gian bảo vệ người mới và ngày mở từng vành của vùng giữa, ngày học quân vùng, giới hạn viện trợ, lịch và mức độ thiên tai, gọi thử một đợt, kèm nhật ký trước và sau |

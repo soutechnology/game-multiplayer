@@ -28,9 +28,12 @@ export default async function Page({ params }: PageProps<"/nguoi-choi/[id]">) {
   return (
     <>
       {back}
-      <div>
-        <h1>{p.name}</h1>
-        <p>{p.online ? <span className="dot">Đang chơi</span> : <span className="muted">Chơi lần cuối {ago(p.seenAt)}</span>}</p>
+      <div className="head">
+        <div>
+          <h1>{p.name}</h1>
+          <p>{p.online ? <span className="dot">Đang chơi</span> : <span className="muted">Chơi lần cuối {ago(p.seenAt)}</span>}</p>
+        </div>
+        <Link href={`/nguoi-choi/${p.id}/so`} className="button"><Icon name="dieu_tra" />Xem sổ của cải</Link>
       </div>
       <Actions playerId={p.id} name={p.name} penalties={p.penalties} firstId={randomUUID()} />
       <div className="two even">

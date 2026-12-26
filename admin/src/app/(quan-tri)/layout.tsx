@@ -11,7 +11,7 @@ export default async function Layout({ children }: { children: ReactNode }) {
   const chosen = Number((await cookies()).get(WORLD_COOKIE)?.value ?? 1);
   return (
     <div className="shell">
-      <Side reports={inbox?.reports ?? 0} feedback={inbox?.feedback ?? 0}>
+      <Side reports={inbox?.reports ?? 0} feedback={inbox?.feedback ?? 0} signs={inbox?.signs ?? 0}>
         {worlds && (worlds.length > 1 || chosen !== 1) && <WorldPicker worlds={worlds} chosen={chosen} />}
         {data && <form className="me" action={logout}><span>{data.name}</span><button>Đăng xuất</button></form>}
       </Side>

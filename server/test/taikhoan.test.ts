@@ -172,7 +172,7 @@ describe("báo cáo chat", () => {
     const [bad, fine] = [await speak("lời rất tục"), await speak("chào cả nhà")];
     for (const d of [tot, ba]) expect(await d.command({ t: "reportLine", line: bad })).toBeNull();
     expect(await tot.command({ t: "reportLine", line: fine })).toBeNull();
-    expect((await call("GET", "/inbox", admin)).json()).toEqual({ reports: 2, feedback: 0 });
+    expect((await call("GET", "/inbox", admin)).json()).toEqual({ reports: 2, feedback: 0, signs: 0 });
     const open = (await call("GET", "/reports", admin)).json();
     expect(open.total).toBe(2);
     expect(open.rows.find((r: { line: string }) => r.line === bad)).toMatchObject({ text: "lời rất tục", player: "Nói Bậy", channel: "the_gioi", reporters: ["Tốt Bụng", "Người Ba"], before: 0, closed: null });
@@ -215,7 +215,7 @@ describe("góp ý và báo lỗi", () => {
     expect((await call("POST", `/feedback/${id}`, admin, { reply: "" })).statusCode).toBe(409);
     await device.until(() => device.all("report").length > 0);
     expect(device.all("report")[0]!.report).toMatchObject({ kind: "note", text: expect.stringContaining("Đã sửa ở bản mới") });
-    expect((await call("GET", "/inbox", admin)).json()).toEqual({ reports: 0, feedback: 0 });
+    expect((await call("GET", "/inbox", admin)).json()).toEqual({ reports: 0, feedback: 0, signs: 0 });
     expect((await call("GET", "/feedback?xong=1", admin)).json().rows[0].closed).toMatchObject({ admin: "chu-game" });
   });
 

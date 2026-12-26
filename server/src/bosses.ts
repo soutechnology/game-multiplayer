@@ -334,7 +334,7 @@ export class Bosses {
       await this.world.change(player, (draft) => {
         const unit = this.world.draftUnit(draft, player, id);
         unit.march = this.world.sendToBoss(player, unit.army!, [unit.x, unit.y], { task: unit.army!.task, spot: this.stand(b, task.face) }, draft.now, this.span(BOSS_RULE.chase));
-      });
+      }, { why: "trum_doi_cho" });
     }));
   }
   private eachUnit(b: Live, act: (player: Player, unitId: string) => Promise<unknown>): void {
@@ -403,7 +403,7 @@ export class Bosses {
         id: randomUUID(), at: now, x: Math.floor(x), y: Math.floor(y), kind: "boss", boss: b.boss, won, share: fraction(share), heard,
         points: points[player.faction] ?? 0, part: { minutes: fraction(part.minutes, 1), trips: part.trips }, paid, reward,
       });
-    }, { write: async (tx) => { if (part) await tx.insertInto("boss_rewards").values({ player_id: player.id, boss_id: b.id, key: earned ? b.key : null }).execute(); } });
+    }, { why: "thuong_trum", detail: { trum: b.key, danh_phut: part?.minutes ?? 0 }, write: async (tx) => { if (part) await tx.insertInto("boss_rewards").values({ player_id: player.id, boss_id: b.id, key: earned ? b.key : null }).execute(); } });
     if (earned) this.paid.add(mark);
   }
 
@@ -425,7 +425,7 @@ export class Bosses {
   private async act(player: Player, command: BossCommand): Promise<void> {
     const b = this.find(player, command.boss);
     const now = Date.now();
-    const options = { commandId: command.id };
+    const options = { why: command.t, detail: { trum: command.boss }, commandId: command.id };
     const person = b.people[player.id];
     if (command.t === "bossFace") return this.turn(b, player, command);
     if (command.t === "bossRest") {
@@ -473,7 +473,7 @@ export class Bosses {
         if (unit.march || b.boss === "song_tuong_bun") unit.march = this.world.sendToBoss(player, unit.army!, [unit.x, unit.y], { task, spot }, draft.now, b.boss === "song_tuong_bun" ? this.span(BOSS_RULE.chase) : undefined);
         else Object.assign(unit, { x: spot[0], y: spot[1] });
       }
-    }, { commandId });
+    }, { why: "bossFace", detail: { mat: face }, commandId });
   }
 
   // ---------------------------------------------------------------- Gửi cho người chơi
