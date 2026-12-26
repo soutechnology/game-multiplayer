@@ -35,11 +35,11 @@ Mã hình: `thanh_<phe>_<1..3>`, `<loại quân>_<phe>`, `thap_trieu_<phe|trong>
 
 ## Hình vẽ bằng FLUX
 
-Nhà, cảnh bản đồ và 13 vật phẩm vẽ trên bfl.ai, đưa vào game bằng `art/flux/`:
+Tranh gốc và câu lệnh vẽ nằm ở [assets/goc](../assets/goc/README.md). Nhà, cảnh bản đồ và 13 vật phẩm vẽ trên bfl.ai, đưa vào game bằng `art/flux/`:
 
 ```sh
 pip install pillow numpy scipy onnxruntime
-python art/flux/tach_nen.py isnet-general-use.onnx <thư mục đã tách> <tranh.png> …
+python art/flux/tach_nen.py isnet-general-use.onnx <thư mục đã tách> assets/goc/tranh/{nha,ban-do,vat-pham}/*.png
 python art/flux/dua_vao.py <thư mục đã tách> <assets cũ> assets [nha|canh|nho]
 ```
 

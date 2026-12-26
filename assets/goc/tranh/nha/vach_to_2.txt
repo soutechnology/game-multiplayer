@@ -1,0 +1,4 @@
+# Ảnh 1: assets/goc/tranh/nha/vach_to_3.png
+# Cỡ: 1168x880
+
+Edit image 1. Keep the camera, framing, lighting, background, ground patch and every remaining object exactly the same in place and size. Remove completely: the tall wooden pole with the horizontal arm at the right, the big bird, and the top block of rock together with the highest nest and its red hide, so the crag is lower and ends at the level of the nest with eggs. Behind it is only plain grey background.
