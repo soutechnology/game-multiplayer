@@ -8,7 +8,7 @@
 
 | Phần | Chơi được gì |
 | --- | --- |
-| Trang giới thiệu | Mở địa chỉ game là thấy cảnh nước rút khỏi năm thủ lĩnh, ba vùng độ sâu, năm phe và các loại quân. Màn đăng ký đổi cảnh theo phe, thủ lĩnh đón người mới bằng ba câu. Trình duyệt điện thoại chỉ xem trang này và gửi link sang máy tính |
+| Trang giới thiệu | Mở địa chỉ game là thấy cảnh nước rút khỏi năm thủ lĩnh, ba vùng độ sâu, năm phe và các loại quân. Màn đăng ký đổi cảnh theo phe, thủ lĩnh đón người mới bằng ba câu. |
 | Tài khoản | Đăng ký, đăng nhập, chơi cùng lúc trên máy tính và trình duyệt điện thoại, hai bên thấy như nhau |
 | Nhân vật | Chọn tên, một trong 5 phe, 5 tướng khởi đầu, 6 xuất thân |
 | Xây trại | Bắt đầu với một túp lều, tự dựng 13 nhà còn lại theo thứ tự nào cũng được, nới nhà qua ba cỡ, dời nhà tự do trong trại |

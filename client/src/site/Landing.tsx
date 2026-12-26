@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { BRANCH, DISASTERS, DISASTER, FACTION_NAME, LEADER_NAME, TROOPS, skillText, type Faction } from "@game/shared";
-import { isPhoneBrowser } from "./device.ts";
+import { phoneBlocked } from "./device.ts";
 import { FactionStage } from "./FactionStage.tsx";
 import { LEADER_OF } from "./lore.ts";
 import { Tide } from "./Tide.tsx";
@@ -38,7 +38,7 @@ function useOpening(): string | null {
   return `${d ? `${d} ngày ` : ""}${h} giờ ${m} phút ${s} giây`;
 }
 
-/** Trên trình duyệt điện thoại chưa chơi được, nên nút chính là gửi địa chỉ trang sang máy tính. */
+/** Khi trình duyệt điện thoại đã bị chặn chơi, nút chính thành gửi địa chỉ trang sang máy tính. */
 function SendLink() {
   const [done, setDone] = useState(false);
   const url = location.origin + location.pathname;
@@ -54,7 +54,7 @@ function SendLink() {
 export function Landing({ onJoin, onLogin }: { onJoin: (faction?: Faction) => void; onLogin: () => void }) {
   const [faction, setFaction] = useState<Faction>("hai_dang");
   const waiting = useOpening();
-  const [phone] = useState(isPhoneBrowser);
+  const [phone] = useState(phoneBlocked);
   return (
     <div className="site">
       <header className="shore">
@@ -68,7 +68,7 @@ export function Landing({ onJoin, onLogin }: { onJoin: (faction?: Faction) => vo
           {waiting
             ? <p className="countdown"><b>Máy chủ mở sau {waiting}</b></p>
             : phone ? <SendLink /> : <button className="primary" onClick={() => onJoin()}>Chơi ngay</button>}
-          <small>{phone ? "Hiện chơi được trên máy tính. App điện thoại đang được làm." : "Miễn phí, chơi thẳng trên trình duyệt máy tính."}</small>
+          <small>{phone ? "Hiện chơi được trên máy tính. App điện thoại đang được làm." : "Miễn phí, chơi thẳng trên trình duyệt."}</small>
         </div>
       </header>
       <main>
