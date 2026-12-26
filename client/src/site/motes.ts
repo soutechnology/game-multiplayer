@@ -11,6 +11,7 @@ const AIR: Record<Faction, readonly Kind[]> = {
   ],
   thach_tran: [
     { count: 18, colors: ["#b79bff", "#8f6df0", "#ffb06a"], size: [3, 7], wind: [-8, 8], rise: [10, 34], sway: 10, glow: true, shape: "shard" },
+    { count: 14, colors: ["#6f5d52", "#8a7668", "#4f4550"], size: [3, 8], wind: [-8, 10], rise: [12, 40], sway: 8, shape: "shard" },
     { count: 26, colors: ["#a39bb8"], size: [0.8, 1.8], wind: [12, 40], rise: [-10, 6], sway: 8, shape: "dot" }, EMBER,
   ],
   hai_dang: [
@@ -27,6 +28,8 @@ const AIR: Record<Faction, readonly Kind[]> = {
 const FLASH: Record<Faction, string> = { lam_uoc: "#8dffa6", thach_tran: "#b79bff", hai_dang: "#8fd6ff", ky_nguyen: "#ff7a94", sa_lu: "#ffd060" };
 
 interface Mote { kind: Kind; x: number; y: number; size: number; color: string; wind: number; rise: number; phase: number; depth: number; life?: number; vx?: number; vy?: number }
+/** Cảnh nhìn gần: hạt to và dày hơn, chùm tia bắn ra ở chỗ `feet`, quầng sáng để cảnh tự vẽ sau chân tướng. */
+interface Close { feet: (width: number, height: number) => [number, number]; amount: number; scale: number }
 const between = ([a, b]: readonly [number, number]) => a + Math.random() * (b - a);
 
 /** Hạt bay trong gió của từng vùng, và chùm tia bắn ra khi thủ lĩnh ra mặt. */
@@ -41,8 +44,11 @@ export class Motes {
   /** 1 lúc vừa bắn, giảm dần về 0. */
   private flash = 0;
 
-  constructor(canvas: HTMLCanvasElement) {
+  private readonly close: Close | undefined;
+
+  constructor(canvas: HTMLCanvasElement, close?: Close) {
     this.canvas = canvas;
+    this.close = close;
     this.pen = canvas.getContext("2d");
   }
 
@@ -57,18 +63,19 @@ export class Motes {
 
   become(faction: Faction): void {
     this.faction = faction;
-    const share = Math.min(1, Math.max(0.5, this.width / 1100));
+    const share = Math.min(1, Math.max(0.5, this.width / 1100)) * (this.close?.amount ?? 1);
     this.motes = AIR[faction].flatMap((kind) => Array.from({ length: Math.round(kind.count * share) }, () => this.birth(kind)));
   }
 
   /** Nơi thủ lĩnh đứng: nửa phải trên màn ngang, giữa trên màn dọc. */
   private stage(): [number, number] {
+    if (this.close) return this.close.feet(this.width, this.height);
     return this.width > 820 ? [this.width * 0.71, this.height * 0.86] : [this.width * 0.5, Math.min(this.height, innerHeight) * 0.58];
   }
 
   burst(): void {
     if (!this.faction) return;
-    this.flash = 1;
+    this.flash = this.close ? 0 : 1;
     const [x, y] = this.stage();
     const kind = AIR[this.faction][0]!;
     for (let i = 0; i < 46; i++) {
@@ -81,7 +88,7 @@ export class Motes {
   private birth(kind: Kind): Mote {
     const depth = 0.5 + Math.random() * 0.9;
     return {
-      kind, depth, x: Math.random() * this.width, y: Math.random() * this.height, size: between(kind.size) * depth,
+      kind, depth, x: Math.random() * this.width, y: Math.random() * this.height, size: between(kind.size) * depth * (this.close?.scale ?? 1),
       color: kind.colors[Math.floor(Math.random() * kind.colors.length)]!, wind: between(kind.wind) * depth, rise: between(kind.rise) * depth, phase: Math.random() * 6.28,
     };
   }
@@ -136,7 +143,7 @@ export class Motes {
       case "dot":
         pen.arc(x, m.y, size, 0, 6.284);
         pen.fill();
-        if (m.kind.glow) { pen.globalAlpha *= 0.22; pen.beginPath(); pen.arc(x, m.y, size * 3.6, 0, 6.284); pen.fill(); }
+        if (m.kind.glow) for (const [far, dim] of [[1.8, 0.3], [2.8, 0.5], [4, 0.6]] as const) { pen.globalAlpha *= dim; pen.beginPath(); pen.arc(x, m.y, size * far, 0, 6.284); pen.fill(); }
         return;
       case "streak":
         pen.globalAlpha *= 0.55;
@@ -154,6 +161,7 @@ export class Motes {
         if (m.kind.shape === "leaf") { pen.quadraticCurveTo(0, -size * flip * 2, size, 0); pen.quadraticCurveTo(0, size * flip * 2, -size, 0); }
         else { pen.lineTo(0, -size * flip); pen.lineTo(size, 0); pen.lineTo(0, size * flip); pen.closePath(); }
         pen.fill();
+        if (m.kind.shape === "shard") { pen.globalAlpha *= 0.6; pen.fillStyle = m.kind.glow ? "#fff" : "#000"; pen.beginPath(); pen.moveTo(-size, 0); pen.lineTo(0, -size * flip); pen.lineTo(size, 0); pen.closePath(); pen.fill(); }
         pen.restore();
       }
     }

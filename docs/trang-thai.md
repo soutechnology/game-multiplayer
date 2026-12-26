@@ -9,7 +9,7 @@
 | Phần | Chơi được gì |
 | --- | --- |
 | Trang giới thiệu | Mở địa chỉ game là thấy tranh bìa: trên bệ đá Mã Phi Vân và Lê Hải Triều giao đấu giành viên ngọc, phía dưới hai tướng cầm búa đá và chuỳ gai nhìn thẳng vào nhau, sau lưng là đạo quân áo đỏ và đạo quân áo xanh dưới nắng chiều. Điện thoại cầm dọc chỉ thấy hai người giao đấu. Cờ, tóc, áo choàng, mây, khói và tia lửa chuyển động; máy không có chip đồ hoạ thì thấy tranh tĩnh. Bảng nhỏ ở giữa có hai mặt Ghi danh và Đăng nhập. Ghi danh chỉ có tên và mật khẩu. Phần dưới trang giới thiệu ba vùng độ sâu, năm phe và các loại quân. |
-| Trang chọn phe | Mở sau khi tạo tài khoản. Mỗi phe có cảnh quê nhà với thủ lĩnh, bảng lợi và hại lấy từ bảng chỉ số, tướng cùng quê, quân hợp đất nhà kèm hình và sức. Phe đang đông thì tạm khóa. Chọn xong phe thì chọn tướng đầu tiên và nghề cũ rồi vào game. Bỏ dở thì lần sau đăng nhập vào lại đúng trang này |
+| Trang chọn phe | Mở sau khi tạo tài khoản. Mỗi phe có cảnh quê nhà cử động với thủ lĩnh (nắng và lá, gió cỏ và bụi, sóng biển, tinh thể, bão cát; máy yếu thì cảnh đứng yên), bảng lợi và hại lấy từ bảng chỉ số, tướng cùng quê, quân hợp đất nhà kèm hình và sức. Phe đang đông thì tạm khóa. Chọn xong phe thì chọn tướng đầu tiên và nghề cũ rồi vào game. Bỏ dở thì lần sau đăng nhập vào lại đúng trang này |
 | Tài khoản | Đăng ký, đăng nhập, chơi cùng lúc trên máy tính và trình duyệt điện thoại, hai bên thấy như nhau |
 | Nhiều thế giới | Thế giới đầy thì tự mở thế giới kế tiếp cho người đăng ký sau, đăng nhập tự về đúng thế giới của mình |
 | Nhân vật | Chọn tên, một trong 5 phe, 5 tướng khởi đầu, 6 xuất thân |

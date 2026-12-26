@@ -2,6 +2,8 @@
 .choosing { --mat: 1; position: fixed; inset: 0; z-index: 1; overflow: hidden; background: #0d1119; color: #efe4cf; font: 500 calc(14px * var(--mat))/1.4 "Be Vietnam Pro", system-ui, sans-serif; }
 .choosing h1, .choosing h2, .choosing h3, .choosing legend, .choosing nav button { font-family: var(--khac); }
 .choosing .scene img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 0 14%; animation: hien 0.5s both; }
+.choosing .scene canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.choosing .scene .moving { opacity: 0; transition: opacity 0.4s; } .choosing .scene .moving.on { opacity: 1; }
 .choosing .scene::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgb(8 8 14 / 0.6), transparent 13% 40%, rgb(10 8 10 / 0.55) 72%), linear-gradient(transparent 84%, rgb(8 8 14 / 0.75)); }
 .choosing > h1 { position: absolute; left: calc(136px * var(--mat) + env(safe-area-inset-left)); bottom: calc(12px * var(--mat)); margin: 0; color: #fff0cc; font-weight: 700; font-size: calc(25px * var(--mat)); line-height: 1.2; text-shadow: 0 2px 6px rgb(0 0 0 / 0.9), 0 0 3px #000; } .choosing > h1::first-letter { text-transform: uppercase; }
 

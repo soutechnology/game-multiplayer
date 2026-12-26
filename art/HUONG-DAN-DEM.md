@@ -106,6 +106,7 @@ Tách nhánh từ `claude/project-thread-eu46qw`, đẩy lên nhánh riêng củ
 | Ảnh dựng cảnh | `khoi/trang_dau/dang.py`, `canh_chung.py` rồi `tranh.py` | Chỉ dùng làm bố cục cho tranh bìa, không vào game |
 | `web/form_*` | FLUX 3.1 Image, chế độ `fast` | Tấm đá khắc kẹp ngà voi (bản vuông và bản ngang), nút, rãnh ô nhập. Vẽ trên nền xanh lá rồi tách nền, chữ để trống cho trang tự viết |
 | `web/bia_*_dong` | `khoi/trang_dau/lop_dong.py` | Chỗ nào trên tranh bìa lay động: đỏ là cờ, lam là tóc và áo choàng, lục là trời. Chuyển động nằm ở `client/src/site/keyArtMotion.ts` |
+| `web/phe_*_dong` | `khoi/trang_dau/lop_dong_phe.py` | Chỗ lay động trên năm cảnh chọn phe: nửa trên là vải và tóc, mây khói, người; nửa dưới là lửa, chỗ tự sáng, mặt nước hoặc cỏ. Chuyển động nằm ở `client/src/site/landMotion.ts` |
 | `web/huy_hieu_<phe>` | FLUX 3.1 Image, chế độ `fast` | Huy hiệu phe chạm nổi ở bảng ghi danh, vẽ lại từ huy hiệu cũ do `khoi/trang_dau/khung.py` dựng |
 | `web/ten` | `khoi/trang_dau/ten.py` | Tên game trên mặt trời đá và ngà voi, nền trong |
 | `web/vung_<phe>` | `khoi/vung_phe_web.py` | Kèm `_gan.webp`, độ gần từng điểm ảnh, để gần xa xê dịch khác nhau |

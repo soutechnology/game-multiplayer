@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import {
   BRANCH, FACTION_NAME, GENERAL, LEADERS, LEADER_NAME, ORIGIN, ORIGINS, RESOURCE_NAME, isRegional, REGIONAL, REGIONAL_TRAINING, SHIP_ROLE_NAME, FLYER_ROLE_NAME, isFlyerRole, isShipRole,
   type AuthResult, type Faction, type General, type Leader, type Origin, type Role, type Troop,
@@ -6,6 +6,8 @@ import {
 import { audio } from "../fx/audio.ts";
 import { SignedOut, factions, logout, start } from "../net.ts";
 import { iconSrc } from "../ui/common.tsx";
+import { reducedMotion } from "./gl.ts";
+import { startLand } from "./landMotion.ts";
 import { CREED, LAND_OF, LEADER_OF, LINE_UP, groundName, strengthOf } from "./lore.ts";
 
 const ORIGIN_ICON: Record<Origin, string> = { hai_luom: "nghe_hai_luom", don_go: "go", ghe_da: "da", dung_leu: "xay_dung", thay_la: "benh", do_duong: "nghe_do_duong" };
@@ -67,6 +69,24 @@ function GeneralNote({ general }: { general: General }) {
   );
 }
 
+/** Tranh quê nhà của một phe. Máy chạy nổi thì tranh cử động, không thì đứng yên. */
+function Scene({ faction }: { faction: Faction }) {
+  const image = useRef<HTMLImageElement>(null);
+  const land = useRef<HTMLCanvasElement>(null);
+  const air = useRef<HTMLCanvasElement>(null);
+  useEffect(() => (reducedMotion() ? undefined : startLand(land.current!, air.current!, image.current!, faction)), [faction]);
+  return (
+    <div className="scene">
+      <picture>
+        <source media="(max-width: 1000px)" srcSet={`/web/phe_${faction}_nho.webp`} />
+        <img ref={image} src={`/web/phe_${faction}.webp`} alt={`${LEADER_NAME[LEADER_OF[faction]]} đứng trước trại phe ${FACTION_NAME[faction]}`} width={1920} height={1088} />
+      </picture>
+      <canvas ref={land} className="moving" aria-hidden="true" />
+      <canvas ref={air} aria-hidden="true" />
+    </div>
+  );
+}
+
 /** Trang chọn phe, rồi tới tướng và nghề cũ. Mở sau khi tạo tài khoản, và mỗi lần vào lại mà chưa chọn xong. */
 export function FactionPage({ token, onStarted, onSignedOut }: { token: string; onStarted: (result: AuthResult) => void; onSignedOut: (reason: string | null) => void }) {
   const [faction, setFaction] = useState<Faction>("lam_uoc");
@@ -123,10 +143,7 @@ export function FactionPage({ token, onStarted, onSignedOut }: { token: string; 
 
   return (
     <main className={`choosing ${faction}`}>
-      <picture key={faction} className="scene">
-        <source media="(max-width: 1000px)" srcSet={`/web/phe_${faction}_nho.webp`} />
-        <img src={`/web/phe_${faction}.webp`} alt={`${LEADER_NAME[LEADER_OF[faction]]} đứng trước trại phe ${FACTION_NAME[faction]}`} width={1920} height={1088} />
-      </picture>
+      <Scene key={faction} faction={faction} />
       <h1>{name && <span>{name}, </span>}{second ? "ai đi cùng bạn?" : "bạn theo phe nào?"}</h1>
       <fieldset className="banners" disabled={second || busy}>
         <legend>Chọn phe</legend>
