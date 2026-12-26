@@ -1,6 +1,6 @@
 import {
   ALLY_LINE, CHAT, CHUNK, DEFAULT_TUNING, FLAG, FOG_CELL, applyCraftRules, applyTuning, craftRules, marchAt, settle,
-  type AllyLine, type AllyListing, type AllyNews, type AllyState, type AuthResult, type ChatGroup, type ChatLine, type CampState, type ClientMessage, type Command, type CraftRules, type Faction, type FlagView, type Leader, type Origin, type OtherEntity, type OwnUnit, type PlayerInfo, type RankBoard, type Report, type ServerMessage, type NatureView, type Ring, type SiegeView, type TributeView, type Site, type SpiralView, type TradeState, type TradeView, type Tuning,
+  type AllyLine, type AllyListing, type AllyNews, type AllyState, type AuthResult, type ChatGroup, type ChatLine, type CampState, type ClientMessage, type Command, type CraftRules, type Faction, type FlagView, type Leader, type Origin, type OtherEntity, type OwnUnit, type PlayerInfo, type RankBoard, type RecoveryResult, type Report, type ServerMessage, type NatureView, type Ring, type SiegeView, type SignupProof, type SignupPuzzle, type TributeView, type Site, type SpiralView, type TradeState, type TradeView, type Tuning,
 } from "@game/shared";
 
 /** App đóng gói đặt VITE_SERVER_URL; bản web dùng chính địa chỉ đang mở. */
@@ -22,11 +22,11 @@ function newId(): string {
   return hex.replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, "$1-$2-$3-$4-$5");
 }
 
-async function post(path: string, body: object): Promise<AuthResult> {
+async function request<T>(path: string, body: object, token?: string): Promise<T> {
   let response: Response;
   try {
     response = await fetch(`${SERVER}/api/${path}`, {
-      method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body),
+      method: "POST", headers: { "content-type": "application/json", ...(token && { authorization: `Bearer ${token}` }) }, body: JSON.stringify(body),
     });
   } catch {
     throw new Error("Không kết nối được máy chủ. Bạn kiểm tra mạng rồi thử lại.");
@@ -36,9 +36,28 @@ async function post(path: string, body: object): Promise<AuthResult> {
   return result;
 }
 
+/** Máy tự giải bài toán của máy chủ trước khi đăng ký, người chơi không phải làm gì. */
+async function solvePuzzle(): Promise<SignupProof> {
+  const puzzle = await request<SignupPuzzle>("signup-puzzle", {});
+  const worker = new Worker(new URL("./puzzle.worker.ts", import.meta.url), { type: "module" });
+  try {
+    return await new Promise((resolve, reject) => {
+      worker.onmessage = (event: MessageEvent<SignupProof>) => resolve(event.data);
+      worker.onerror = () => reject(new Error("Trình duyệt này chưa kiểm tra được. Bạn cập nhật trình duyệt rồi thử lại nhé."));
+      worker.postMessage(puzzle);
+    });
+  } finally {
+    worker.terminate();
+  }
+}
+
 export interface Character { faction: Faction; origin: Origin; leader: Leader }
-export const register = (name: string, password: string, character: Character) => post("register", { name, password, ...character });
-export const login = (name: string, password: string) => post("login", { name, password });
+export const register = async (name: string, password: string, character: Character): Promise<AuthResult> =>
+  request("register", { name, password, ...character, proof: await solvePuzzle() });
+export const login = (name: string, password: string): Promise<AuthResult> => request("login", { name, password });
+export const recover = (name: string, code: string, password: string): Promise<AuthResult> => request("recover", { name, code, password });
+/** Chỗ nhắn cho ban quản trị, null khi máy chủ chưa đặt. */
+export const supportUrl = (): Promise<string | null> => fetch(`${SERVER}/api/support`).then(async (r) => (r.ok ? (await r.json()).url : null)).catch(() => null);
 export const logout = (token: string) =>
   fetch(`${SERVER}/api/logout`, { method: "POST", headers: { authorization: `Bearer ${token}` } }).catch(() => undefined);
 
@@ -46,6 +65,10 @@ export type Status = "connecting" | "online" | "offline" | "signed-out";
 
 export interface Snapshot {
   status: Status;
+  /** Lý do máy chủ đăng xuất máy này, null khi không nói gì. */
+  farewell: string | null;
+  /** Đã lấy mã khôi phục. */
+  recoverable: boolean;
   player: PlayerInfo | null;
   units: readonly OwnUnit[];
   /** Trại đúng tại thời điểm máy chủ gửi. Muốn số đang chạy thì gọi campNow. */
@@ -108,7 +131,7 @@ export class GameClient {
   onSites: (sites: readonly Site[]) => void = () => {};
 
   private snapshot: Snapshot = {
-    status: "connecting", player: null, units: [], camp: null, reports: [], pace: 1, tuning: DEFAULT_TUNING, devices: 1,
+    status: "connecting", farewell: null, recoverable: true, player: null, units: [], camp: null, reports: [], pace: 1, tuning: DEFAULT_TUNING, devices: 1,
     ally: null, allies: null, flags: new Map(), news: [], chat: [], groups: [], blocked: [], sieges: [], tributes: [], rings: { bien_vien: 0, day_can: 0, ron_nuoc: 0 }, regionalsAt: 0, openedAt: 0, crafts: craftRules(), docks: [],
     nature: { on: false, week: 1, events: [], severity: 1, capTrips: 0, capDead: 0, exemptDays: 0, drowned: [] }, spiral: { on: false, regions: [], bands: [] }, tide: null,
     trade: { offers: [], pacts: [], incoming: [], used: 0, markUntil: null }, market: null, ranks: null,
@@ -175,6 +198,14 @@ export class GameClient {
       this.pending.set(message.id, { message, resolve });
       if (this.snapshot.status === "online") this.send(message);
     });
+  }
+
+  changePassword = (old: string, password: string): Promise<void> => request("password", { old, password }, this.token);
+
+  async renewRecovery(password: string): Promise<string> {
+    const { code } = await request<RecoveryResult>("recovery", { password }, this.token);
+    this.update({ recoverable: true });
+    return code;
   }
 
   /** Xin danh sách liên minh mới nhất. */
@@ -268,7 +299,7 @@ export class GameClient {
         if (this.bestRoundTrip === Infinity) this.clockOffset = message.now - Date.now();
         applyTuning(message.tuning);
         applyCraftRules(message.crafts);
-        this.update({ flags: new Map(), sieges: [], tributes: [], rings: message.rings, regionalsAt: message.regionalsAt, openedAt: message.openedAt, nature: message.nature, spiral: message.spiral, crafts: message.crafts, docks: message.docks, chat: [], status: "online", player: message.player, units: message.units, camp: message.camp, reports: message.reports, pace: message.pace, tuning: message.tuning });
+        this.update({ flags: new Map(), sieges: [], tributes: [], rings: message.rings, regionalsAt: message.regionalsAt, openedAt: message.openedAt, nature: message.nature, spiral: message.spiral, crafts: message.crafts, docks: message.docks, recoverable: message.recoverable, chat: [], status: "online", player: message.player, units: message.units, camp: message.camp, reports: message.reports, pace: message.pace, tuning: message.tuning });
         if (this.view) this.send(this.view);
         for (const { message: waiting } of this.pending.values()) this.send(waiting);
         break;
@@ -346,6 +377,12 @@ export class GameClient {
       }
       case "chat":
         this.update({ chat: this.merge(message.lines) });
+        break;
+      case "unsaid":
+        this.update({ chat: this.snapshot.chat.filter((l) => l.id !== message.id) });
+        break;
+      case "bye":
+        this.update({ farewell: message.text });
         break;
       case "groups": {
         const blocked = new Set(message.blocked.map((b) => b.id));
