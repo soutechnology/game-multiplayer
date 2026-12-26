@@ -40,7 +40,7 @@ def da(n, nen='#a8714c', do_='#a8412f', moi='#8a4a3c', rau=0., tuoi=.3, seo=(), 
     sw = np.zeros(len(P))
     a = o.data.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT'); a.data.foreach_set('color', np.c_[C, np.ones(len(C))].astype('f4').ravel()); m = o.modifiers.new('min', 'SUBSURF'); m.levels = m.render_levels = 2; o.modifiers.move(1, 0)
     N = Nut('da', Roughness=.52); p = N.tt('nghi'); c = N.tt('Col', 'Color'); lom = N.on(p, 9, 5); c = N.tron(N.ti(lom, .35, .7, 0, .35), c, N.tron(1., c, (*(D_ * 1.4 + .35),), 'MULTIPLY')); 
-    lo = N.nut('TexVoronoi', 0, {'Vector': p, 'Scale': 900.}); nhan = N.on(p, 60, 6, (.35, 1, 1.6)); h = N.go(nhan, .04 + .12 * tuoi, .003)
+    lo = N.nut('TexVoronoi', 0, {'Vector': p, 'Scale': 900.}); nhan = N.on(p, 60, 6, (.35, 1, 1.6)); h = N.go(nhan, .10 + .22 * tuoi, .003); h = N.go(lo, .30, .0009, h); h = N.go(N.on(p, 260, 5), .22, .0012, h); dom = N.on(p, 170, 4); c = N.tron(N.ti(dom, .62, .76, 0, .22), c, tuple(hx(nen) * [.45, .34, .28])); c = N.tron(N.ti(N.on(p, 38, 6), .35, .7, .30, 0), c, N.tron(1., c, (.72, .52, .46), 'MULTIPLY')); khe = N.nut('AmbientOcclusion', 'AO', {'Distance': .03}); c = N.tron(N.ti(khe, .3, .95, .6, 0), c, N.tron(1., c, (.42, .24, .2), 'MULTIPLY'))
     bv = BVHTree.FromPolygons(n.P.tolist(), [[y[0] for y in q] for q in goc()['F']['body']])
     for L_, r in nep_:  # nếp nhăn: rãnh sẫm mảnh, chạy theo đường gấp khúc áp sát da
         L_ = [v(bv.ray_cast(Vector((x[0], -1, x[2])), Vector((0, 1, 0)))[0]) for x in L_]; ks = []
@@ -50,7 +50,7 @@ def da(n, nen='#a8714c', do_='#a8412f', moi='#8a4a3c', rau=0., tuoi=.3, seo=(), 
         w = N.ti(k, 0., r, 1, 0); c = N.tron(N.tinh('MULTIPLY', w, .55), c, tuple(hx(nen) * [.42, .30, .26])); h = N.go(w, -.8, .003, h)
     for A, B, r in seo:  # sẹo: đường gờ sáng hồng, tự áp sát da
         A, B = (v(bv.ray_cast(Vector((x[0], -1, x[2])), Vector((0, 1, 0)))[0]) for x in (A, B)); d = B - A; L = float(np.linalg.norm(d)); d = d / L; q = N.nut('VectorMath', 0, {0: p, 1: tuple(A)}, operation='SUBTRACT'); t = N.nut('VectorMath', 1, {0: q, 1: tuple(d)}, operation='DOT_PRODUCT'); t = N.nut('Clamp', 0, {0: t, 1: 0., 2: L}); e = N.nut('VectorMath', 0, {0: tuple(d), 'Scale': t}, operation='SCALE'); k = N.nut('VectorMath', 1, {0: q, 1: e}, operation='DISTANCE'); k = N.tinh('ADD', k, N.tinh('MULTIPLY', N.tinh('SUBTRACT', N.on(p, 140, 2), .5), r * 1.4)); w = N.ti(k, r * .35, r, 1, 0); c = N.tron(N.tinh('MULTIPLY', w, .85), c, tuple(np.clip(hx(nen) * 1.5 + [.16, .06, .05], 0, 1))); h = N.go(w, .8, .003, h)
-    N.dat('Base Color', c).dat('Normal', h).dat('Roughness', N.ti(lom, .3, .7, .42, .62)).dat('Subsurface Weight', .18).dat('Subsurface Radius', (.012, .005, .003)).dat('Subsurface Scale', .6).dat('Specular IOR Level', .45); o.data.materials.append(N.m); n.da = o; return o
+    N.dat('Base Color', c).dat('Normal', h).dat('Roughness', N.tinh('ADD', N.ti(lom, .3, .7, .38, .60), N.ti(dom, .3, .7, -.08, .12))).dat('Subsurface Weight', .22).dat('Subsurface Radius', (.012, .005, .003)).dat('Subsurface Scale', .6).dat('Specular IOR Level', .45); o.data.materials.append(N.m); n.da = o; return o
 def mat(n, mau='#4a2a16', nhin=(0, -1, -.02), k=1.0):
     """Hai con mắt có tròng, ướt; lông mi; răng."""
     for b in 'lr':
@@ -128,11 +128,11 @@ def khoi_toc(n, ds, mau='#2a1a14', mang=None, ngon=None, min_=.0026, bac=None, x
         w[b] = .18; D = (day(n.P[i]) if callable(day) else np.full(k, day)) * np.sqrt(np.clip(w, 0, 1)); vs += [A + N[i] * D[:, None], A - N[i] * .004]
     me = bpy.data.meshes.new('toc'); me.from_pydata(np.concatenate(vs).tolist(), [], fs); me.update(); o = bpy.data.objects.new('toc', me); bpy.context.collection.objects.link(o)
     m = o.modifiers.new('r', 'REMESH'); m.mode = 'VOXEL'; m.voxel_size = min_; m.use_smooth_shade = True; m = o.modifiers.new('s', 'SMOOTH'); m.iterations = lang; m.factor = .5; dg = bpy.context.evaluated_depsgraph_get(); me2 = bpy.data.meshes.new_from_object(o.evaluated_get(dg)); o.modifiers.clear(); o.data = me2
-    N = Nut('toc', Roughness=.45); p = N.nut('TexCoord', 3); a = tuple(hx(mau)); h = N.on(p, 95, 3, (1.6, 1.6, .22)); lo = N.nut('NewGeometry', 'Pointiness'); c = N.tron(N.ti(lo, .44, .56), tuple(hx(mau) * .45), tuple(np.clip(hx(mau) * 1.5, 0, 1)))
+    N = Nut('toc', Roughness=.75); p = N.nut('TexCoord', 3); a = tuple(hx(mau)); h = N.on(p, 95, 3, (1.6, 1.6, .22)); lo = N.nut('NewGeometry', 'Pointiness'); c = N.tron(N.ti(lo, .44, .56), tuple(hx(mau) * .45), tuple(np.clip(hx(mau) * 1.5, 0, 1)))
     if bac: P = np.empty(len(o.data.vertices) * 3, 'f4'); o.data.vertices.foreach_get('co', P); a_ = o.data.attributes.new('bac', 'FLOAT', 'POINT'); a_.data.foreach_set('value', bac(P.reshape(-1, 3)).astype('f4')); c = N.tron(N.ti(N.tinh('ADD', N.tt('bac', 'Fac'), N.tinh('MULTIPLY', N.tinh('SUBTRACT', h, .5), .5)), .35, .65), c, N.tron(N.ti(lo, .44, .56), tuple(hx('#77706a')), tuple(hx('#d2cabd'))))
     if ngon:
         A = np.concatenate([Q.reshape(-1, 3) for Q, _, _ in ds]); g_ = np.concatenate([np.tile(np.linspace(0, 1, Q.shape[1]), len(Q)) for Q, _, _ in ds]); from scipy.spatial import cKDTree; P = np.empty(len(o.data.vertices) * 3, 'f4'); o.data.vertices.foreach_get('co', P); e, j = cKDTree(A).query(P.reshape(-1, 3), 3); o.data.attributes.new('ngon', 'FLOAT', 'POINT').data.foreach_set('value', g_[j].max(1).astype('f4')); c = N.tron(N.ti(N.tt('ngon', 'Fac'), .35, 1.), c, tuple(hx(ngon)))
-    N.dat('Base Color', c).dat('Normal', N.go(h, .35 * ranh, .004)).dat('Specular IOR Level', .4); o.data.materials.append(N.m); n.gan_cung(o, xuong); return o
+    N.dat('Base Color', c).dat('Normal', N.go(h, .35 * ranh, .004)).dat('Specular IOR Level', .15); o.data.materials.append(N.m); n.gan_cung(o, xuong); return o
 
 def bui(n, cho, r, mau, vl_day=None, ket=2.2):
     """Búi tóc: mấy lọn cuộn quanh một điểm, buộc dây."""

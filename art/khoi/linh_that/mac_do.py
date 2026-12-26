@@ -66,27 +66,48 @@ class May:
 # ---------- Vật liệu ----------
 PHE = [None]
 def vl_phe(N, w=None): N.phe = w; return tuple(hx(PHE[0] or '#c9c9ce'))
-def vl_vai(mau, det=520, vien=None, phe=False, nham=.85, nhau=.35):
-    """Vải dệt. vien: (màu, rộng) viền ở mép."""
-    N = Nut('vai', Roughness=nham); p = N.tt('nghi'); c = tuple(hx(mau)) if not phe else vl_phe(N); big = N.on(p, 14, 4); c = N.tron(N.ti(big, .3, .7, 0, .22), c, N.tron(1., c, (.62, .58, .60), 'MULTIPLY'))
-    if vien: e = N.tt('mep', 'Fac'); w = N.tinh('LESS_THAN', e, vien[1]); c = N.tron(w, c, tuple(hx(vien[0])))
-    q = N.t.nodes.new('ShaderNodeSeparateXYZ'); N.dat(0, p, q); g = N.tinh('ARCTAN2', q.outputs[0], q.outputs[1]); a = N.tinh('SINE', N.tinh('MULTIPLY', q.outputs[2], det * 3.)); b = N.tinh('SINE', N.tinh('MULTIPLY', g, det * .55)); h = N.go(N.tinh('MULTIPLY', a, b), .10, .001); h = N.go(N.on(p, 22, 5, (1, 1, .45)), nhau, .012, h)
-    if vien: h = N.go(w, .6, .003, h)
-    N.dat('Base Color', c).dat('Normal', h).dat('Sheen Weight', .25).dat('Sheen Roughness', .5); return N.m
-def vl_da(mau, nham=.5, theo_le=None, vien=None, son=None):
-    """Da thuộc: mép sờn sáng, vết xước, sắc loang."""
-    N = Nut('dathuoc', Roughness=nham); p = N.tt('nghi'); c = tuple(hx(mau)); 
+def nep_vai(A, w, sau=.02, seed=1, day=(3, 5, 8, 13), xien=1.6):
+    """Nếp vải rủ không đều: vài nếp to, nhiều nếp nhỏ, sống nhọn, càng xuống càng sâu."""
+    g = RS(seed); y = 0; k0 = 0
+    for k in day: a = g.uniform(.6, 1) / k ** .55; f = k * A + g.uniform(0, 6.28) + xien * g.uniform(-1, 1) * w + .8 * np.sin(2 * A + g.uniform(0, 6.28)) + .35 * np.sin(5 * w + g.uniform(0, 6.28)); y = y + a * (np.cos(f) * .5 + .5) ** 1.7; k0 += a
+    return sau * y / k0 * np.clip(w, 0, 1) ** .55
+def cu_ky(N, c, h, p, ban=(.10, .065, .04), mon=None, manh=.75, tam=.045):
+    """Dùng lâu ngày: bụi đất đọng ở khe, cạnh lồi mòn sáng, vệt bẩn loang."""
+    khe = N.nut('AmbientOcclusion', 'AO', {'Distance': tam}); n = N.on(p, 26, 6); k = N.tinh('ADD', khe, N.tinh('MULTIPLY', N.tinh('SUBTRACT', n, .5), .7)); c = N.tron(N.ti(k, .35, .92, manh, 0), c, N.tron(.78, c, ban))
+    if mon: g = N.nut('AmbientOcclusion', 'AO', {'Distance': .010}, inside=True); w = N.ti(N.tinh('ADD', g, N.tinh('MULTIPLY', N.tinh('SUBTRACT', N.on(p, 70, 5), .5), 1.1)), .25, .75, .8, 0); c = N.tron(w, c, mon)
+    return c
+def vl_vai(mau, det=520, vien=None, phe=False, nham=.92, nhau=.35):
+    """Vải dệt thô: thấy sợi ngang dọc, bạc màu, gấu lấm đất. vien: (màu, rộng) viền ở mép."""
+    N = Nut('vai', Roughness=nham); p = N.tt('nghi'); goc_ = hx(mau) if not phe else v(vl_phe(N)); c = tuple(goc_); M = N.tinh
+    big = N.on(p, 9, 6); c = N.tron(N.ti(big, .35, .68, 0, .55), c, tuple(np.clip(goc_ * [.60, .58, .70], 0, 1))); c = N.tron(N.ti(N.on(p, 17, 5), .52, .72, 0, .16), c, tuple(np.clip(goc_ * .6 + .2, 0, 1)))
+    if vien: e = N.tt('mep', 'Fac'); w = M('LESS_THAN', M('ADD', e, M('MULTIPLY', M('SUBTRACT', N.on(p, 60, 3), .5), .006)), vien[1]); c = N.tron(w, c, tuple(hx(vien[0])))
+    q = N.t.nodes.new('ShaderNodeSeparateXYZ'); N.dat(0, p, q); g = M('ARCTAN2', q.outputs[0], q.outputs[1]); L = N.on(p, 40, 3); f1 = M('SINE', M('ADD', M('MULTIPLY', q.outputs[2], 2100.), M('MULTIPLY', L, 9.))); f2 = M('SINE', M('ADD', M('MULTIPLY', g, 330.), M('MULTIPLY', L, 9.))); det_ = M('MULTIPLY', f1, f2); soi = N.on(p, 260, 3, (1, 1, .16)); c = N.tron(N.ti(det_, -.9, .9, .30, 0), c, N.tron(1., c, (.45, .43, .45), 'MULTIPLY')); c = N.tron(N.ti(soi, .35, .7, .28, 0), c, N.tron(1., c, (.6, .58, .56), 'MULTIPLY'))
+    h = N.go(det_, .45, .0014); h = N.go(N.on(p, 34, 6, (1, 1, .35)), .5, .012, h)
+    if vien: h = N.go(w, .8, .004, h); c = N.tron(N.ti(M('MULTIPLY', f2, w), .3, .9, 0, .35), c, (.20, .10, .05))
+    c = cu_ky(N, c, h, p, manh=.55); z = M('ADD', q.outputs[2], M('MULTIPLY', M('SUBTRACT', N.on(p, 14, 6), .5), .34)); c = N.tron(N.ti(z, .42, .66, .6, 0), c, (.16, .10, .06))
+    N.dat('Base Color', c).dat('Normal', h).dat('Sheen Weight', .12).dat('Sheen Roughness', .6).dat('Specular IOR Level', .15); return N.m
+def vl_da(mau, nham=.5, theo_le=None, vien=None, son=None, chi=False, mon=True):
+    """Da thuộc cũ: vân da, xước, mép mòn, vết ố, đường khâu chạy dọc mép."""
+    N = Nut('dathuoc', Roughness=nham); p = N.tt('nghi'); M = N.tinh; c = tuple(hx(mau))
     if theo_le: c = N.tron(N.tt('le', 'Fac'), c, tuple(hx(theo_le)))
     if son: c = N.tron(N.tt('son', 'Fac'), c, tuple(hx(son)))
-    big = N.on(p, 11, 5); c = N.tron(N.ti(big, .3, .7, 0, .45), c, N.tron(1., c, (.50, .44, .42), 'MULTIPLY')); lo = N.nut('NewGeometry', 'Pointiness'); c = N.tron(N.ti(lo, .515, .60, 0, .55), c, N.tron(.45, c, (.85, .68, .48))); c = N.tron(N.ti(lo, .40, .485, .7, 0), c, N.tron(1., c, (.28, .22, .20), 'MULTIPLY'))
-    if vien: e = N.tt('mep', 'Fac'); w = N.tinh('LESS_THAN', e, vien[1]); c = N.tron(w, c, tuple(hx(vien[0])))
-    h = N.go(N.nut('TexVoronoi', 0, {'Vector': p, 'Scale': 420.}), .12, .0012); h = N.go(big, .25, .008, h); 
-    if vien: h = N.go(w, .7, .004, h)
-    N.dat('Base Color', c).dat('Normal', h).dat('Roughness', N.ti(big, .3, .7, nham - .1, nham + .15)).dat('Specular IOR Level', .5); return N.m
-def vl_xuong(mau='#e6d6b4', nham=.38, theo_le=None):
-    N = Nut('xuong', Roughness=nham); p = N.tt('nghi'); c = tuple(hx(mau)); c = N.tron(N.tt('le', 'Fac'), c, tuple(hx(theo_le))) if theo_le else c; big = N.on(p, 30, 5, (1, 1, .3)); c = N.tron(N.ti(big, .35, .7, 0, .5), c, N.tron(1., c, (.74, .58, .40), 'MULTIPLY')); lo = N.nut('NewGeometry', 'Pointiness'); c = N.tron(N.ti(lo, .40, .49, .8, 0), c, N.tron(1., c, (.42, .28, .18), 'MULTIPLY')); N.dat('Base Color', c).dat('Normal', N.go(big, .15, .003)).dat('Specular IOR Level', .55).dat('Coat Weight', .15); return N.m
+    big = N.on(p, 7, 7); vua = N.on(p, 32, 6); c = N.tron(N.ti(big, .36, .66, 0, .6), c, N.tron(1., c, (.45, .32, .30), 'MULTIPLY')); c = N.tron(N.ti(vua, .5, .72, 0, .5), c, N.tron(.4, c, (.62, .36, .18)))
+    x1 = N.on(p, 55, 3, (1, .5, .05)); x2 = N.on(p, 48, 3, (.06, .4, 1)); xuoc = M('MAXIMUM', N.ti(x1, .655, .685), N.ti(x2, .665, .69)); xuoc = M('MULTIPLY', xuoc, N.ti(vua, .42, .56)); c = N.tron(M('MULTIPLY', xuoc, .6), c, N.tron(.55, c, (.78, .55, .34)))
+    van = N.nut('TexVoronoi', 0, {'Vector': p, 'Scale': 230.}); h = N.go(van, .35, .0016); h = N.go(vua, .35, .006, h); h = N.go(big, .5, .016, h); h = N.go(xuoc, -.5, .002, h)
+    if vien or chi: e = N.tt('mep', 'Fac')
+    if vien: w = M('LESS_THAN', e, vien[1]); c = N.tron(w, c, tuple(hx(vien[0]))); h = N.go(w, .8, .005, h)
+    if chi: q = N.t.nodes.new('ShaderNodeSeparateXYZ'); N.dat(0, p, q); d = M('ABSOLUTE', M('SUBTRACT', e, .013)); g = M('MULTIPLY', M('ARCTAN2', q.outputs[0], M('MULTIPLY', q.outputs[1], -1.)), 62.); k = M('MULTIPLY', N.ti(d, .0010, .0021, 1, 0), N.ti(M('SINE', g), -.45, -.2)); r_ = N.ti(d, .002, .0055, 1, 0); c = N.tron(M('MULTIPLY', r_, .5), c, N.tron(1., c, (.3, .24, .2), 'MULTIPLY')); c = N.tron(k, c, tuple(hx('#d9bf90'))); h = N.go(r_, -.6, .003, h); h = N.go(k, 1., .003, h)
+    c = cu_ky(N, c, h, p, mon=tuple(np.clip(hx(mau) * 1.6 + [.07, .045, .025], 0, 1)) if mon else None)
+    N.dat('Base Color', c).dat('Normal', h).dat('Roughness', M('ADD', N.ti(vua, .3, .7, nham - .22, nham + .10), M('MULTIPLY', van, .1))).dat('Specular IOR Level', .5); return N.m
+def vl_thung(mau='#a88a5e'):
+    """Dây gân, dây gai bện: sợi xoắn, sẫm ở rãnh."""
+    N = Nut('thung', Roughness=.9); p = N.tt('nghi'); M = N.tinh; q = N.t.nodes.new('ShaderNodeSeparateXYZ'); N.dat(0, p, q); s = M('SINE', M('ADD', M('MULTIPLY', M('ADD', M('ADD', q.outputs[0], q.outputs[1]), M('MULTIPLY', q.outputs[2], 1.6)), 900.), M('MULTIPLY', N.on(p, 30, 2), 6.))); b = N.on(p, 40, 5); c = N.tron(N.ti(b, .3, .7), tuple(hx(mau) * .55), tuple(hx(mau) * 1.15)); c = N.tron(N.ti(s, -.9, .3, .75, 0), c, N.tron(1., c, (.35, .27, .2), 'MULTIPLY')); h = N.go(s, .9, .002); c = cu_ky(N, c, h, p, manh=.9, tam=.02); N.dat('Base Color', c).dat('Normal', h).dat('Specular IOR Level', .2); return N.m
+def vl_xuong(mau='#e6d6b4', nham=.42, theo_le=None):
+    """Xương, ngà: thớ dọc, ố vàng, khe nâu, nứt chân chim."""
+    N = Nut('xuong', Roughness=nham); p = N.tt('nghi'); M = N.tinh; c = tuple(hx(mau)); c = N.tron(N.tt('le', 'Fac'), c, tuple(hx(theo_le))) if theo_le else c; big = N.on(p, 24, 6, (1, 1, .4)); c = N.tron(N.ti(big, .38, .66, 0, .75), c, N.tron(1., c, (.66, .46, .28), 'MULTIPLY')); tho = N.on(p, 210, 4, (1, 1, .10)); c = N.tron(N.ti(tho, .35, .6, .4, 0), c, N.tron(1., c, (.5, .36, .24), 'MULTIPLY')); nut = N.nut('TexVoronoi', 0, {'Vector': N.nut('Mapping', 0, {'Vector': p, 'Scale': (1, 1, .35)}), 'Scale': 75.}, feature='DISTANCE_TO_EDGE'); nu = M('MULTIPLY', N.ti(nut, .0, .035, 1, 0), N.ti(big, .5, .6)); c = N.tron(M('MULTIPLY', nu, .65), c, (.12, .07, .04))
+    h = N.go(tho, .3, .0015); h = N.go(nu, -.6, .002, h); h = N.go(big, .3, .005, h); c = cu_ky(N, c, h, p, ban=(.13, .075, .04), manh=.9, tam=.022); N.dat('Base Color', c).dat('Normal', h).dat('Roughness', N.ti(big, .3, .7, nham - .12, nham + .2)).dat('Specular IOR Level', .45); return N.m
 def vl_go(mau='#8a5a34'):
-    N = Nut('go', Roughness=.6); p = N.tt('nghi'); g = N.on(p, 60, 6, (1, 1, .06)); c = N.tron(N.ti(g, .35, .65), tuple(hx(mau) * .55), tuple(np.clip(hx(mau) * 1.35, 0, 1))); lo = N.nut('NewGeometry', 'Pointiness'); c = N.tron(N.ti(lo, .52, .60, 0, .6), c, tuple(hx('#d2a878'))); N.dat('Base Color', c).dat('Normal', N.go(g, .4, .004)); return N.m
+    N = Nut('go', Roughness=.6); p = N.tt('nghi'); g = N.on(p, 75, 7, (1, 1, .05)); c = N.tron(N.ti(g, .36, .62), tuple(hx(mau) * .32), tuple(np.clip(hx(mau) * 1.45, 0, 1))); b = N.on(p, 12, 5); c = N.tron(N.ti(b, .4, .7, 0, .6), c, N.tron(1., c, (.42, .34, .3), 'MULTIPLY')); h = N.go(g, .8, .005); c = cu_ky(N, c, h, p, mon=tuple(hx('#c79a68'))); N.dat('Base Color', c).dat('Normal', h).dat('Roughness', N.ti(g, .3, .7, .75, .45)); return N.m
 class Ong:
     """Đo một đoạn tay hay chân thành ống: bán kính theo góc và theo chiều dài, để mặc tay áo, bao tay, ống ủng."""
     def __init__(s, may, cay, A, B, truoc=(0, -1, 0), nt=40, na=48, t0=-.1, t1=1.1, phong=5):
@@ -105,4 +126,4 @@ class Ong:
         a = np.linspace(0, 2 * np.pi * vong, int(vong * 28)); t = np.linspace(t0, t1, len(a)); return s.may.day_(ten, s.diem(-a if cheo else a, t, day), r, vl, ten_cay=s.cay)
 def long_khoi(may, vung, so, dai, r, huong, mau, seed=5, min_=.0045, day=.012, xoan=.05, lot=.01, det=.7, sang=None, ngon=None, lang=1):
     """Lông thú nặn khối, mọc trên thân, gắn mềm theo da."""
-    n = may.n; Q = moc_toc(n, vung, so, dai, huong, xoan=xoan, cung=.75, day=day, nang=.5, k=8, seed=seed, xuong='', tra=True, tan=.25); s0 = n.gan_cung; n.gan_cung = lambda o, x: o; o = khoi_toc(n, [(Q, r * .62, det)], mau, (vung, lot), min_=min_, lang=lang, bac=sang, ngon=ngon, ranh=1.6); n.gan_cung = s0; P = np.empty(len(o.data.vertices) * 3, 'f4'); o.data.vertices.foreach_get('co', P); n.gan(o, may.theo(P.reshape(-1, 3), k=12)); from soi import con, soi_luoi, vl_soi; C = con(Q, 46, r * 1.2, .22, (.75, 1.25), .003); e = soi_luoi('soilong', C, .00075, vl_soi(mau, ngon or mau, .7)); n.gan(e, np.repeat(may.theo(C[:, 0], k=12), C.shape[1] * 3, 0)); return o
+    n = may.n; Q = moc_toc(n, vung, so, dai, huong, xoan=xoan, cung=.75, day=day, nang=.5, k=8, seed=seed, xuong='', tra=True, tan=.25); s0 = n.gan_cung; n.gan_cung = lambda o, x: o; o = khoi_toc(n, [(Q, r * .62, det)], mau, (vung, lot), min_=min_, lang=lang, bac=sang, ranh=1.6); n.gan_cung = s0; P = np.empty(len(o.data.vertices) * 3, 'f4'); o.data.vertices.foreach_get('co', P); n.gan(o, may.theo(P.reshape(-1, 3), k=12)); from soi import con, soi_luoi, vl_soi; C = con(Q, 34, r * 1.25, .22, (.75, 1.25), .003); e = soi_luoi('soilong', C, .00075, vl_soi(mau, ngon or mau, .7)); n.gan(e, np.repeat(may.theo(C[:, 0], k=12), C.shape[1] * 3, 0)); return o
