@@ -1,6 +1,6 @@
-import { DEED, DEEDS, DEFAULT_CRAFT_RULES, DISASTER, DISASTERS, FACTIONS, FACTION_NAME, RING, RINGS, ZONES, ZONE_NAME, type Zone, type Setting, type SettingKey } from "@game/shared";
+import { BOSS, DEED, DEEDS, DEFAULT_CRAFT_RULES, DISASTER, DISASTERS, FACTIONS, FACTION_NAME, RING, RINGS, ZONES, ZONE_NAME, type Zone, type Setting, type SettingKey } from "@game/shared";
 
-export const SETTING_NAME: Record<SettingKey, string> = { bao_ve_nguoi_moi: "Bảo vệ người mới", ngay_mo_vung: "Ngày mở vùng", ngay_quan_vung: "Ngày học quân vùng", vien_tro: "Viện trợ đồng minh", nghe: "Nghề và Bậc Trại", thien_tai: "Thiên tai", goi_thien_tai: "Gọi thử thiên tai", vong_xoay: "Vòng xoáy" };
+export const SETTING_NAME: Record<SettingKey, string> = { bao_ve_nguoi_moi: "Bảo vệ người mới", ngay_mo_vung: "Ngày mở vùng", ngay_quan_vung: "Ngày học quân vùng", vien_tro: "Viện trợ đồng minh", nghe: "Nghề và Bậc Trại", thien_tai: "Thiên tai", goi_thien_tai: "Gọi thử thiên tai", vong_xoay: "Vòng xoáy", trum: "Trùm thứ Bảy", goi_trum: "Gọi thử trùm" };
 
 const number = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 1 });
 const exact = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 6 });
@@ -34,6 +34,8 @@ const SAY: { [K in SettingKey]: (value: Setting<K>) => string } = {
     `trừ ${DISASTERS.map((d) => `${DISASTER[d].name} ${exact.format(s.trung[d].luong)}/${exact.format(s.trung[d].khoe)}`).join(", ")}`,
     `lịch ${FACTIONS.map((f) => `${FACTION_NAME[f]}: ${s.lich_nha[f].map((r) => `${r.tuan}. ${DISASTER[r.loai].name} ${r.cap}`).join(", ") || "yên"}`).join("; ")}`,
   ].join(". "),
+  trum: (s) => `${s.bat ? "Bật" : "Tắt"}, mở lúc ${s.gio.map((h) => `${h} giờ`).join(", ")}, máu ${percent(s.mau)}`,
+  goi_trum: (s) => (s ? BOSS[s.trum].name : "Chưa gọi"),
   goi_thien_tai: (s) => (s ? `${DISASTER[s.loai].name} cấp ${s.cap}` : "Chưa gọi"),
   ngay_mo_vung: (s) => RINGS.map((r) => `${RING[r].name} ngày ${s[r]}`).join(", "),
 };

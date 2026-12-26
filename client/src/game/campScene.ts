@@ -2,7 +2,7 @@ import { Assets, Container, Graphics, Rectangle, Sprite, Texture, type Spriteshe
 import type { Building, Faction } from "@game/shared";
 import { Particles } from "../fx/particles.ts";
 import { reducedMotion } from "../fx/motion.ts";
-import { FACTION_COLOR, FRAME_DIRECTIONS, loadModel, type Model } from "./actor.ts";
+import { FACTION_COLOR, frameOf, loadModel, type Model } from "./actor.ts";
 import { CAMP_FLAT, CampGround } from "./campGround.ts";
 import { door, walk } from "./campPaths.ts";
 
@@ -431,9 +431,8 @@ export class CampScene {
       if (left > 1) w.dir = (Math.round((Math.atan2(dy, dx) / Math.PI) * 4) + 8) % 8;
     }
     w.root.zIndex = w.root.y;
-    const [side, flip] = FRAME_DIRECTIONS[w.dir]!;
     const [action, fps, frames] = next ? ["di", 11, 8] : w.toil ? ["danh", 9, 8] : ["dung", 5, 4];
-    const name = `${w.code}_${action}_${side}_${String(Math.floor((now + w.phase) * fps) % frames).padStart(2, "0")}`;
+    const { name, flip } = frameOf(w.model, w.code, action, w.dir, Math.floor((now + w.phase) * fps) % frames);
     const body = w.model.body[name];
     if (!body) return;
     w.body.texture = body;

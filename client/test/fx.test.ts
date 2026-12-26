@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { newCamp, type CampState, type Job, type Report } from "@game/shared";
+import { newCamp, type CampState, type Job, type Report, noBosses, type BossView, type BossesView } from "@game/shared";
 import { AudioManager, SOUNDS, type Sound } from "../src/fx/audio.ts";
-import { BattleCues, GameEvents, type Moment } from "../src/fx/events.ts";
+import { bossMoments, BattleCues, GameEvents, type Moment } from "../src/fx/events.ts";
 
 const NOW = 1_800_000_000_000;
 const moment = (camp: CampState, more: Partial<Moment> = {}): Moment => ({ camp, reports: [], now: NOW, live: true, ...more });
@@ -119,5 +119,19 @@ describe("AudioManager", () => {
 
   it("dữ liệu lưu bị hỏng thì dùng mặc định", async () => {
     expect((await setup("{hỏng")).audio.getSettings()).toEqual({ on: true, volume: 0.6, music: 0.5 });
+  });
+});
+
+describe("trùm lên tiếng", () => {
+  const view = (left: number, minutes: number, id = "a"): BossesView => ({ ...noBosses(), list: [{ id, boss: "cua_ganh_cho", openAt: 1_000, left, me: { minutes } } as BossView] });
+  it("nói một lần khi vừa tới, khi mình vào trận và khi gần gục", () => {
+    expect(bossMoments(noBosses(), view(1, 0), 500)).toEqual([{ boss: "cua_ganh_cho", moment: "hien" }]);
+    expect(bossMoments(view(1, 0), view(1, 0.1), 2_000)).toEqual([{ boss: "cua_ganh_cho", moment: "danh" }]);
+    expect(bossMoments(view(0.3, 1), view(0.2, 2), 3_000)).toEqual([{ boss: "cua_ganh_cho", moment: "yeu" }]);
+    expect(bossMoments(view(0.2, 1), view(0.1, 2), 3_000)).toEqual([]);
+  });
+  it("người đứng ngoài và người mở game giữa trận không nghe bù", () => {
+    expect(bossMoments(noBosses(), view(0.5, 0), 2_000)).toEqual([]);
+    expect(bossMoments(view(0.3, 0), view(0.2, 0), 3_000)).toEqual([]);
   });
 });

@@ -3,6 +3,7 @@ import pg from "pg";
 import { calmNature, newLeaders, peacefulWar, type ActKind, type AllyLevels, type AllyNews, type AllyRank, type AllyLine, type Bag, type CampState, type Faction, type FeedbackKind, type Leader, type March, type NatureEvent, type Origin, type PenaltyKind, type Region, type Report, type Route, type Tier, type Tuning, type UnitKind, type Verdict, type WeekBoard } from "@game/shared";
 import type { StoredSiege } from "./sieges.ts";
 import type { StoredRegion, StoredWanderer } from "./spiral.ts";
+import type { StoredBoss } from "./bosses.ts";
 import type { StoredArmy } from "./world.ts";
 
 type Json<T> = ColumnType<T, string | null, string | null>;
@@ -65,6 +66,8 @@ export interface Database {
   disasters: { strike_at: Date; called: number | null; body: JsonOf<NatureEvent> };
   regions: { region: Region; body: JsonOf<StoredRegion> };
   wanderers: { id: string; body: JsonOf<StoredWanderer> };
+  bosses: { id: string; key: string; opens_at: Date; done: Generated<boolean>; body: JsonOf<StoredBoss> };
+  boss_rewards: { player_id: string; boss_id: string; key: string | null };
   mines: { slot: number; x: number; y: number; points: number; opens_at: Date; touched_at: Date | null };
   sieges: { id: string; owner_id: string; alliance_id: string; body: JsonOf<StoredSiege> };
   tributes: { id: string; player_id: string; alliance_id: string; takers: JsonOf<string[]>; paid: number; next_at: Date };

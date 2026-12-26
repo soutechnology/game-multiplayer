@@ -11,7 +11,7 @@ export const WIPED = [
   "accounts", "sessions", "players", "camps", "units", "explored", "reports", "commands", "gifts", "sites", "mines", "ruins", "regions", "wanderers", "disasters",
   "alliances", "alliance_members", "alliance_requests", "alliance_news", "flags", "flag_ruins", "aid", "trades", "convoys", "trade_marks", "sieges", "tributes",
   "chat_lines", "chat_groups", "chat_group_members", "chat_blocks", "chat_reports", "rank_weeks", "rank_winners",
-  "penalties", "player_acts", "feedback",
+  "penalties", "player_acts", "feedback", "bosses", "boss_rewards",
 ];
 
 const clock = new Intl.DateTimeFormat("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", hour: "2-digit", minute: "2-digit", hourCycle: "h23", day: "2-digit", month: "2-digit", year: "numeric" });
@@ -43,8 +43,8 @@ export async function openServer(db: Db, opensAt: number, wipe = false): Promise
   return await db.transaction().execute(async (tx) => {
     if (wipe) {
       await sql`truncate ${sql.join(WIPED.map((t) => sql.table(t)))}`.execute(tx);
-      // Đợt gọi thử còn ghi trong cấu hình sẽ ập tới lần nữa, vì sổ các đợt đã qua vừa bị xóa.
-      await tx.deleteFrom("server_settings").where("key", "=", "goi_thien_tai").execute();
+      // Thiên tai và trùm gọi thử còn ghi trong cấu hình sẽ tới lần nữa, vì sổ các lượt đã qua vừa bị xóa.
+      await tx.deleteFrom("server_settings").where("key", "in", ["goi_thien_tai", "goi_trum"]).execute();
     } else if (await countPlayers(tx)) {
       throw new Error("Máy chủ đã có người chơi, không dời ngày mở được nữa.");
     }
