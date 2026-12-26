@@ -4,6 +4,12 @@ Biển Sâu và năm con lạch ở giữa bản đồ không bao giờ cạn. C
 - Mỗi người lính trên thuyền là một thủy thủ, tính vào số lính của bạn.
 - Thuyền không vào được vùng nhà.
 
+| <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/linh-thuyen_khoet.webp" alt="Thuyền Khoét, vai Nhanh" width="220"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/linh-be_lao.webp" alt="Bè Lao, vai Ném" width="220"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/linh-be_huc.webp" alt="Bè Húc, vai Nặng" width="220"> |
+| :---: | :---: | :---: |
+| **Thuyền Khoét**, vai Nhanh | **Bè Lao**, vai Ném | **Bè Húc**, vai Nặng |
+
+<img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/vat-ben_thuyen.webp" alt="Bến Thuyền" width="220">
+
 Mười hai loại thuyền chia vào ba vai. **Nhanh khắc Ném, Ném khắc Nặng, Nặng khắc Nhanh.** Thuyền khắc vai nào thì khắc mọi loại trong vai đó.
 
 | Thuyền | Vai | Bậc Trại | Vật liệu riêng | Đi, ô mỗi giây | Chở thêm | Tài riêng |

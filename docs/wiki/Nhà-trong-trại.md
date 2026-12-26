@@ -6,6 +6,18 @@ Lúc đầu chỉ có Lều Thủ Lĩnh. Mười bốn nhà còn lại bạn t�
 
 ## Các nhà
 
+| <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/nha-nha_chinh.webp" alt="Lều Thủ Lĩnh" width="140"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/nha-tuong.webp" alt="Hàng Rào Cọc" width="140"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/nha-ruong.webp" alt="Bãi Hái Lượm" width="140"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/nha-xuong_go.webp" alt="Bãi Đốn Gỗ" width="140"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/nha-mo_da.webp" alt="Bãi Đá" width="140"> |
+| :---: | :---: | :---: | :---: | :---: |
+| **Lều Thủ Lĩnh** | **Hàng Rào Cọc** | **Bãi Hái Lượm** | **Bãi Đốn Gỗ** | **Bãi Đá** |
+
+| <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/nha-mo_quang.webp" alt="Hố Đá Lửa" width="140"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/nha-trai_bo.webp" alt="Bãi Tập Giáo" width="140"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/nha-trai_cung.webp" alt="Bãi Tập Ném" width="140"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/nha-trai_ky.webp" alt="Bãi Thuần Thú" width="140"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/nha-vach_to.webp" alt="Vách Tổ" width="140"> |
+| :---: | :---: | :---: | :---: | :---: |
+| **Hố Đá Lửa** | **Bãi Tập Giáo** | **Bãi Tập Ném** | **Bãi Thuần Thú** | **Vách Tổ** |
+
+| <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/nha-benh_xa.webp" alt="Lều Lá Thuốc" width="140"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/nha-kho.webp" alt="Hố Trữ" width="140"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/nha-hoc_vien.webp" alt="Vòng Kể Chuyện" width="140"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/nha-nha_lien_minh.webp" alt="Lửa Hội" width="140"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/nha-dai_tuong.webp" alt="Đá Khắc Tên" width="140"> |
+| :---: | :---: | :---: | :---: | :---: |
+| **Lều Lá Thuốc** | **Hố Trữ** | **Vòng Kể Chuyện** | **Lửa Hội** | **Đá Khắc Tên** |
+
 | Nhà | Dùng để | Nghề giúp nới |
 | --- | --- | --- |
 | **Lều Thủ Lĩnh** | Nơi nâng Bậc Trại. Bậc càng cao thì trại càng to: thêm đạo quân, thêm lính mỗi đạo và thêm chỗ ở. | Chỉ có một cỡ |

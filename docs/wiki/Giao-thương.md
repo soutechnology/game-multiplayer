@@ -1,5 +1,7 @@
 Vùng nào cũng dư thứ này và thiếu thứ kia, nên đổi hàng với phe khác thường có lợi cho cả hai. Bấm **Thêm** rồi chọn **Chợ**, cần Bậc Trại 4.
 
+<img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/vat-doan_hang.webp" alt="Đoàn hàng" width="200">
+
 | Luật | Con số |
 | --- | --- |
 | Mức đổi mỗi ngày | 3 chuyến |

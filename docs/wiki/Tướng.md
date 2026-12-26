@@ -4,6 +4,10 @@ Mỗi đạo có một tướng chính và một phó tướng. Tướng làm qu
 
 Năm tướng này chọn được lúc tạo nhân vật.
 
+| <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/tuong-kieu_thanh_moc.webp" alt="Kiều Thanh Mộc" width="140"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/tuong-do_thach_kien.webp" alt="Đỗ Thạch Kiên" width="140"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/tuong-le_hai_trieu.webp" alt="Lê Hải Triều" width="140"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/tuong-ma_phi_van.webp" alt="Mã Phi Vân" width="140"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/tuong-sa_nhuoc_lan.webp" alt="Sa Nhược Lan" width="140"> |
+| :---: | :---: | :---: | :---: | :---: |
+| **Kiều Thanh Mộc** | **Đỗ Thạch Kiên** | **Lê Hải Triều** | **Mã Phi Vân** | **Sa Nhược Lan** |
+
 | Tướng | Phe | Quân ruột | Lệnh tướng | Tác dụng ở kỹ năng cấp 5 |
 | --- | --- | --- | --- | --- |
 | **Kiều Thanh Mộc** | Lâm Ước | Cung Búp | Mưa Lá | Quân mình đánh mạnh hơn 20% trong 2 nhịp. |
@@ -13,6 +17,18 @@ Năm tướng này chọn được lúc tạo nhân vật.
 | **Sa Nhược Lan** | Sa Lữ | Quăng Lửa | Bầu Lửa | Đánh mạnh hơn 30% vào binh chủng địch đông nhất trong 2 nhịp, và phá rào nhanh hơn 30%. |
 
 ## Tướng huyền thoại
+
+| <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/tuong-lam_truc_vi.webp" alt="Lam Trúc Vĩ" width="150"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/tuong-ho_ne_sinh.webp" alt="Hồ Nê Sinh" width="150"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/tuong-trinh_bach_lang.webp" alt="Trình Bạch Lãng" width="150"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/tuong-quach_mai.webp" alt="Quách Mai" width="150"> |
+| :---: | :---: | :---: | :---: |
+| **Lam Trúc Vĩ** | **Hồ Nê Sinh** | **Trình Bạch Lãng** | **Quách Mai** |
+
+| <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/tuong-cat_tham.webp" alt="Cát Thâm" width="150"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/tuong-dang_yen_ba.webp" alt="Đặng Yến Ba" width="150"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/tuong-bui_cu_moc.webp" alt="Bùi Cự Mộc" width="150"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/tuong-mac_ung_phong.webp" alt="Mạc Ưng Phong" width="150"> |
+| :---: | :---: | :---: | :---: |
+| **Cát Thâm** | **Đặng Yến Ba** | **Bùi Cự Mộc** | **Mạc Ưng Phong** |
+
+| <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/tuong-dinh_lac_nham.webp" alt="Đinh Lạc Nham" width="150"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/tuong-ta_nhiet_van.webp" alt="Tạ Nhiệt Vân" width="150"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/tuong-vong_trieu.webp" alt="Vọng Triều" width="150"> |
+| :---: | :---: | :---: |
+| **Đinh Lạc Nham** | **Tạ Nhiệt Vân** | **Vọng Triều** |
 
 | Tướng | Phe | Quân ruột | Lệnh tướng | Tác dụng ở kỹ năng cấp 5 |
 | --- | --- | --- | --- | --- |
@@ -97,12 +113,23 @@ Trước khi xuất quân, bạn chọn tướng ra lệnh ở nhịp thứ mấ
 
 Mỗi tướng có thanh máu. Đánh ở vùng giữa hoặc thua trận thì mất máu, nghỉ ở trại hay trong doanh trại thì hồi.
 
+| Chuyện | Máu tướng, trên thang 100 |
+| --- | --- |
+| Thắng một trận ở vùng giữa | −5 |
+| Thua một trận ở vùng giữa | −15 |
+| Quân gục càng nhiều | Trừ thêm, nhiều nhất 50 |
+| Thua ở vùng rìa | −40, nhưng không bao giờ về 0 |
+| Nghỉ ở trại | +25 mỗi giờ |
+| Nghỉ trong doanh trại dã chiến | +15 mỗi giờ |
+
+Phó tướng mất một nửa số này.
+
 - Còn 35% trở xuống là **trọng thương**, màn hình báo đỏ. Hãy rút về nghỉ.
 - Đã trọng thương mà đánh tiếp ở **vùng giữa** thì tướng có thể tử trận. Khi đó mất hết cấp và kỹ năng, phải tuyển lại bằng mảnh tướng.
 - Ở vùng rìa thì tướng không bao giờ chết.
 
 ## Tướng đi một mình
 
-Lúc chọn quân, bấm **Để tướng đi một mình**. Tướng đi nhanh hơn và tự chịu đòn. Cấp càng cao, máu càng đầy thì đánh càng mạnh. Đi một mình thì không khiêng tài nguyên, không vây trại, không đánh trùm và không lên thuyền.
+Lúc chọn quân, bấm **Để tướng đi một mình**. Tướng đi nhanh hơn 25% và tự chịu đòn. Sức của tướng bằng 30 lính cộng thêm 6 lính mỗi cấp, cứ 10 cấp thì ngang lính cao hơn một bậc. Cấp càng cao, máu càng đầy thì đánh càng mạnh. Đi một mình thì không khiêng tài nguyên, không vây trại, không đánh trùm và không lên thuyền.
 
 Mỗi tướng có lời thoại riêng. Tướng nói khi bạn mở thẻ tướng hoặc bấm vào đạo quân, lúc xuất quân, lúc ra lệnh, và khi thắng hay thua.

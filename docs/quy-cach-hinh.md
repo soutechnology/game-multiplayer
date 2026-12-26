@@ -333,9 +333,13 @@ Dải ngang gồm các khung vuông 512x512, nền trong suốt, tâm hiệu ứ
 
 Tên như chân dung. Một tấm lưới 6 cột x 4 hàng, 24 khung vuông, đọc từ trái sang phải rồi xuống hàng, chạy 12 khung mỗi giây và lặp liền. Có nền như chân dung. Nội dung: thở, chớp mắt một lần, tóc và vải bay nhẹ. Không xoay người. Mỗi khung nên 512px, tức tấm 3072x2048. Có thể làm bằng công cụ tạo video từ chân dung, rồi tách lấy 24 khung.
 
+### Bộ tướng đang dùng trong game (FLUX)
+
+Từ bản 0.35.0, chân dung và hình cả người của 16 tướng vẽ bằng FLUX 3.1 của bfl.ai theo kiểu hoạt hình 3D, lấy trang phục và vũ khí từ bộ Blender bên dưới. `art/goi_tuong_ve.py <chân dung vuông> <hình đứng 3:4> assets` gói thành `tuong/` 512 đứng yên, `tuong_toan_than/` 880x1165 và `tuong_dong/` 512 thở nhẹ, lặp liền.
+
 ### Bộ tướng dựng bằng Blender (`art/khoi`)
 
-Cả 16 tướng dựng bằng `tuong_hoa_si.py`, `tuong_nam.py` và `tuong_nu.py` trên hai thân người mẫu Rain và Snow của Blender Foundation (CC BY 4.0, lấy ở studio.blender.org, không để trong kho). Hai dòng ghi nguồn nằm ở bảng Cài đặt, mục Nguồn hình ảnh, và phải giữ lại chừng nào game còn dùng các tướng này.
+Bộ này là mẫu thiết kế cho bộ FLUX. Cả 16 tướng dựng bằng `tuong_hoa_si.py`, `tuong_nam.py` và `tuong_nu.py` trên hai thân người mẫu Rain và Snow của Blender Foundation (CC BY 4.0, lấy ở studio.blender.org, không để trong kho). Hai dòng ghi nguồn nằm ở bảng Cài đặt, mục Nguồn hình ảnh, và phải giữ lại chừng nào game còn dùng các tướng này hoặc hình vẽ lại từ chúng.
 
 - `dong_tuong.py <mã> <thư mục khung>` chụp 20 khung cả người và 20 khung chân dung.
 - `dong_goi_tuong.py` gói thành bốn thư mục: `tuong/` 512 đứng yên, `tuong_toan_than/` 720x953 đứng yên, `tuong_dong/` 512 cử động có nền, `tuong_dung/` 720x953 cử động nền trong suốt. Thư mục này dành cho trang giới thiệu, bảng tướng trong game không đọc.
