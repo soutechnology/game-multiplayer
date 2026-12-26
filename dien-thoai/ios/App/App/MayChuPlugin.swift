@@ -20,7 +20,7 @@ final class MayChuPlugin: CAPPlugin, CAPBridgedPlugin {
     /// Máy chủ vừa mở. Chỉ trang của máy chủ này được chạy trong app, liên kết khác mở bằng Safari.
     private var home: URL?
 
-    /// Địa chỉ này có phải máy chủ Triều Rút không.
+    /// Địa chỉ này có phải máy chủ Kỷ Nguyên Bá Chủ không.
     @objc func check(_ call: CAPPluginCall) {
         let url = call.getString("url") ?? ""
         Task { call.resolve(["ok": await Self.isGame(url)]) }
@@ -114,6 +114,8 @@ final class MayChuPlugin: CAPPlugin, CAPBridgedPlugin {
         guard let url = URL(string: address + "/") else { return false }
         let request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 4)
         guard let (data, response) = try? await URLSession.shared.data(for: request), (response as? HTTPURLResponse)?.statusCode == 200 else { return false }
-        return String(decoding: data.prefix(8_192), as: UTF8.self).contains("Triều Rút")
+        // Máy chủ chưa cập nhật vẫn mang tên cũ.
+        let text = String(decoding: data.prefix(8_192), as: UTF8.self)
+        return text.contains("Kỷ Nguyên Bá Chủ") || text.contains("Triều Rút")
     }
 }

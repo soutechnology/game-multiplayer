@@ -6,6 +6,11 @@ Phần đầu là điều chủ dự án đã chốt. Tài liệu nào nói khá
 
 ## Đã chốt
 
+### Tên game
+
+- Từ 26/12/2026 game tên là **Kỷ Nguyên Bá Chủ**, thay cho Triều Rút. Cốt truyện biển rút giữ nguyên.
+- Tên kỹ thuật vẫn là `trieu-rut`: dự án Docker, khóa lưu trên trình duyệt, mã app `vn.trieurut.game`. Đổi các tên này thì người chơi mất trại, bị đăng xuất hoặc phải cài lại app.
+
 ### Mùa và thời đại
 
 - Thứ tự mùa theo tự nhiên: Xuân, Hạ, Thu, Đông. Mùa 1 là mùa Xuân, thời săn bắt hái lượm.
