@@ -4,11 +4,7 @@
 
 Ký hiệu: ✅ đã có trong game · 🟡 có một phần · 📝 mới là kế hoạch · ❓ chưa quyết. **[Đoán]** là con số ước đoán, chưa qua chơi thử. Bảng đầy đủ ở [Trạng thái](trang-thai.md).
 
-<<<<<<< HEAD
-**Trong game hiện nay:** web, máy chủ, PostgreSQL và trang quản trị đang chạy; web mở được trên trình duyệt điện thoại. App Android bản thử nằm ở thư mục `dien-thoai`. App iOS, Redis, thông báo đẩy và thử tải chưa làm.
-=======
-**Trong game hiện nay:** web, máy chủ, PostgreSQL và trang quản trị đang chạy; web mở được trên trình duyệt điện thoại. Ứng dụng iOS và Android, Redis và thông báo đẩy chưa làm. Đã thử tải bằng người chơi giả, chưa thử với người thật.
->>>>>>> origin/main
+**Trong game hiện nay:** web, máy chủ, PostgreSQL và trang quản trị đang chạy; web mở được trên trình duyệt điện thoại. App Android và iPhone bản thử nằm ở thư mục `dien-thoai`. Redis và thông báo đẩy chưa làm. Đã thử tải bằng người chơi giả, chưa thử với người thật.
 
 ## Bộ công nghệ
 
