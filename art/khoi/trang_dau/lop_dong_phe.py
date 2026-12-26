@@ -1,7 +1,8 @@
 """Vẽ lớp chỉ chỗ chuyển động cho năm cảnh của trang chọn phe. Mỗi tệp `_dong` gồm hai nửa chồng dọc, client/src/site/landMotion.ts đọc:
 nửa trên đỏ là vải và tóc bay (càng sáng càng bay nhiều), lục là mây khói trôi, lam là người đứng trước;
 nửa dưới đỏ là lửa, lục là chỗ tự sáng (tinh thể, đèn), lam là mặt nước hoặc cỏ.
-Dùng: pip install onnxruntime; python3 lop_dong_phe.py <isnet-general-use.onnx của rembg>. Đổi tranh thì sửa lại các khung dưới đây.
+Phe có cảnh trống `_trong` (tướng nằm trong phim, xem phim_phe.py) thì đọc cảnh đó và để trống phần người.
+Dùng: pip install onnxruntime; python3 lop_dong_phe.py <isnet-general-use.onnx của rembg> [phe ...]. Đổi tranh thì sửa lại các khung dưới đây.
 """
 import sys
 from pathlib import Path
@@ -29,7 +30,7 @@ SCENES = {
         (ANY, 1, 134, 270, (30, 134, 83, 272), 1), (ANY, 1, 160, 222, (511, 158, 539, 224), 1), (ANY, 1, 262, 362, (486, 262, 524, 364), 1),
         (ANY, 1, 338, 440, (678, 338, 726, 440), 1), (ANY, 1, 172, 325, (864, 172, 914, 326), 1),
         (ANY, 0, 244, 0, [(0, 0), (224, 0), (159, 45), (44, 95), (0, 110)], .55), (ANY, 1, 90, 0, [(314, 0), (1000, 0), (1000, 80), (884, 70), (584, 30), (334, 60)], .3),
-        (ANY, 1, 430, 567, [(0, 440), (59, 530), (74, 567), (0, 567)], .7), (ANY, 1, 110, 190, [(104, 130), (184, 112), (224, 185), (199, 215), (109, 190)], .4), (ANY, 1, 110, 190, [(284, 115), (369, 145), (364, 180), (294, 175)], .4),
+        (ANY, 1, 430, 567, [(0, 440), (59, 530), (74, 567), (0, 567)], .7),
     ], drift=[(314, 280, 984, 520), (84, 300, 314, 440)], fire=[(122, 370, 154, 420), (616, 408, 652, 442), (804, 130, 849, 160)], glow=None, ground=None),
     "ky_nguyen": dict(cloth=[
         (RED, 1, 188, 285, (45, 188, 112, 290), 1), (RED, 1, 252, 328, (472, 250, 522, 330), 1),
@@ -71,17 +72,20 @@ def inside(area):
 
 rows, columns = np.mgrid[0 : SIZE[1], 0 : SIZE[0]].astype(np.float32)
 for name, scene in SCENES.items():
-    image = Image.open(WEB / f"phe_{name}.webp").convert("RGB")
+    if sys.argv[2:] and name not in sys.argv[2:]:
+        continue
+    empty = WEB / f"phe_{name}_trong.webp"
+    image = Image.open(empty if empty.exists() else WEB / f"phe_{name}.webp").convert("RGB")
     pixels = np.asarray(image.resize(SIZE, Image.LANCZOS)).astype(np.float32)
     rgb = pixels.transpose(2, 0, 1)
-    body = person(image)
+    body = np.zeros(SIZE[::-1], np.float32) if empty.exists() else person(image)
     top, low = np.zeros((*SIZE[::-1], 3), np.float32), np.zeros((*SIZE[::-1], 3), np.float32)
     for colour, axis, root, tip, area, power in scene["cloth"]:
         cloth = inside(area) & colour(*rgb)
         cloth = gaussian_filter((cloth if colour is ANY else binary_opening(cloth)).astype(np.float32), 4 if colour is ANY else 1.6)
         ramp = np.clip(((rows if axis else columns) - root) / (tip - root), 0, 1)
         top[..., 0] = np.maximum(top[..., 0], cloth * ramp * power)
-    away = np.clip(distance_transform_edt(body < 0.2) / 14, 0, 1)
+    away = np.clip(distance_transform_edt(body < 0.2) / 14, 0, 1) if body.any() else np.ones_like(body)
     if scene["drift"] == "sky":
         # Trời là chỗ ít nét. Lùi xa đường viền để mây trôi không kéo theo cảnh vật.
         grey = pixels.mean(2)

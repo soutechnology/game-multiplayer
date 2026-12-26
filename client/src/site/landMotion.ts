@@ -49,8 +49,8 @@ const LANDS: Record<Faction, Land> = {
   float puff = on(vec2(q.x * 9. - t * .3, q.y * 7. + t * .8)), lift = surge * (.02 + .07 * puff);
   vec2 low = u + d + vec2(.006 * (puff - .5), lift);
   vec3 up = texture2D(art, low).rgb; float sea = texture2D(move, vec2(low.x, .5 + min(low.y, .996) * .5)).b;
-  c = mix(c, max(c, up), sea * smoothstep(.4, .66, dot(up, vec3(.33))) * smoothstep(.53, .6, q.y) * (1. - smoothstep(.8, .9, q.y)) * back * calm * .9);
-  c = mix(c, vec3(.74, .8, .88), smoothstep(.55, .7, q.y) * (1. - smoothstep(.78, .92, q.y)) * surge * smoothstep(.45, .95, puff) * .4 * back * calm);
+  c = mix(c, max(c, up), sea * smoothstep(.4, .66, dot(up, vec3(.33))) * smoothstep(.53, .6, q.y) * (1. - smoothstep(.8, .9, q.y)) * back * .9);
+  c = mix(c, vec3(.74, .8, .88), smoothstep(.55, .7, q.y) * (1. - smoothstep(.78, .92, q.y)) * surge * smoothstep(.45, .95, puff) * .4 * back);
   float beat = mod(t, 5.6), bolt = beat < .5 ? (exp(-beat * 16.) + .8 * exp(-abs(beat - .19) * 30.)) : 0.;
   c += vec3(.5, .58, .85) * bolt * (A.g * (.45 + .5 * on(q * 4. + floor(t))) + .1 + .12 * (1. - back) * c.b);
   vec2 o = q - vec2(.133 * wide, .175); float l = length(o), lamp = .75 + .25 * sin(t * 2.3) + .1 * sin(t * 7.1);
@@ -86,21 +86,31 @@ const LANDS: Record<Faction, Land> = {
   },
 };
 
-const fragment = ({ pull = "", light }: Land) => `
+/** Phe đã có phim tướng 3D trong assets/web, đóng gói bằng art/khoi/trang_dau/phim_phe.py. */
+const FILMED: ReadonlySet<Faction> = new Set(["lam_uoc"]);
+
+/** Phim phủ ô vuông bên trái, nơi tướng đứng. Khung trên là hình, góc dưới trái là vùng có người, góc dưới phải là vùng lấy hình từ phim. */
+const ACTOR = {
+  mask: `
+  vec2 v = vec2(min(u.x / REACH, 1.), clamp(u.y, .003, .997)); float near_ = step(u.x, REACH), row = (2. + v.y) / 3.;
+  A.b = near_ * texture2D(film, vec2(clamp(v.x, .004, .996) * .5, row)).r; A.rg *= 1. - A.b; B *= 1. - A.b;`,
+  paint: `
+  c = mix(c, texture2D(film, vec2(v.x, v.y * 2. / 3.)).rgb, near_ * smoothstep(1., .985, v.x) * texture2D(film, vec2(.5 + clamp(v.x, .004, .996) * .5, row)).r);`,
+};
+
+const fragment = ({ pull = "", light }: Land, filmed: boolean) => `
 #ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
 #else
 precision mediump float;
 #endif
 #define REACH .56667
-varying vec2 s; uniform sampler2D art, move, film; uniform vec2 seen, from; uniform float t, wide, live; uniform vec3 chest, ring;
+varying vec2 s; uniform sampler2D art, move, film; uniform vec2 seen, from; uniform float t, wide; uniform vec3 chest, ring;
 ${NOISE}
 void main() {
   vec2 u = vec2(s.x, 1. - s.y) * seen + from, d = vec2(0.), q = vec2(u.x * wide, u.y), half_ = vec2(u.x, clamp(u.y, .004, .996) * .5);
   vec3 A = texture2D(move, half_).rgb, B = texture2D(move, half_ + vec2(0., .5)).rgb;
-  // Phim phủ phần bên trái, nơi tướng đứng: khung trên là hình, góc dưới là vùng có người. Chỗ có phim thì thôi kéo lệch tranh.
-  float shown = live * smoothstep(REACH, REACH - .05, u.x), calm = 1. - shown; vec2 v = vec2(min(u.x / REACH, 1.), clamp(u.y, .003, .997));
-  if (shown > 0.) { A.b = mix(A.b, texture2D(film, vec2(v.x * .498, (2. + v.y) / 3.)).r, shown); A.rg *= calm; B.rb *= calm; }
+  float calm = ${filmed ? "0." : "1."};${filmed ? ACTOR.mask : ""}
   float back = 1. - A.b;
   float a = q.x * 24. + q.y * 15. - t * 3.8, gust = .7 + .3 * sin(t * .8 + q.x * 3.);
   d += A.r * gust * vec2(.006 * cos(a * .8) + .002 * sin(a * 1.7), .0085 * sin(a) + .003 * sin(a * 2.1 + 1.));
@@ -114,9 +124,8 @@ ${pull}
     float f = fract(t * .06), h = fract(f + .5); vec2 w = vec2(.034 / wide, .002) * A.g;
     c = mix(c, mix(texture2D(art, u + d - w * (f - .5)).rgb, texture2D(art, u + d - w * (h - .5)).rgb, abs(f * 2. - 1.)), A.g * back);
   }
-  if (shown > 0.) c = mix(c, texture2D(film, vec2(v.x, v.y * 2. / 3.)).rgb, shown);
   c *= 1. + A.r * .2 * cos(a);
-  c *= 1. + B.r * (.16 * sin(t * 11. + u.x * 40.) + .14 * sin(t * 17. + u.y * 30.));
+  c *= 1. + B.r * (.16 * sin(t * 11. + u.x * 40.) + .14 * sin(t * 17. + u.y * 30.));${filmed ? ACTOR.paint : ""}
 ${light}
   // Vòng sáng loang trên mặt đất lúc vừa chọn phe, nửa xa nằm sau chân tướng.
   if (t < 1.6) {
@@ -130,7 +139,7 @@ ${light}
 export function startLand(canvas: HTMLCanvasElement, air: HTMLCanvasElement, image: HTMLImageElement, faction: Faction): () => void {
   const land = LANDS[faction];
   let motes: Motes | undefined;
-  return stir(canvas, image, fragment(land), (gl, at) => {
+  return stir(canvas, image, fragment(land, FILMED.has(faction)), (gl, at) => {
     gl.uniform3f(at("chest"), ...land.chest);
     gl.uniform3f(at("ring"), ...land.ring);
     return true;
@@ -146,5 +155,6 @@ export function startLand(canvas: HTMLCanvasElement, air: HTMLCanvasElement, ima
       motes.draw(dt, 0);
     },
     resize: (width, height) => motes?.resize(width, height),
+    film: FILMED.has(faction),
   });
 }

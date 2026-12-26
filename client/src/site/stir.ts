@@ -5,12 +5,11 @@ interface Extra {
   /** Gọi trước mỗi lần vẽ. t: giây từ lúc bắt đầu, dt: giây từ hình trước. */
   each?: (gl: WebGLRenderingContext, at: Slot, t: number, dt: number) => void;
   resize?: (width: number, height: number) => void;
+  /** Có phim nhân vật cùng tên với tranh: vẽ trên cảnh trống `_trong`, và chỉ hiện khi phim đã chạy. */
+  film?: boolean;
 }
 
-/** Tranh nào đã có phim đi kèm trong assets/web. Đóng gói phim bằng art/khoi/trang_dau/phim_phe.py rồi thêm tên vào đây. */
-const FILMED = new Set<string>([]);
-
-/** Đoạn phim lặp dựng từ chính tranh đó, nên khung đầu và khung cuối trùng với tranh. Máy cầm tay lấy bản `_nho`. */
+/** Đoạn phim lặp, khung đầu trùng với tranh tĩnh. Máy cầm tay lấy bản `_nho`. */
 function openFilm(name: string, small: boolean): HTMLVideoElement {
   const film = document.createElement("video");
   Object.assign(film, { muted: true, loop: true, playsInline: true, preload: "auto", src: `/web/${name}${small ? "_nho" : ""}.mp4` });
@@ -20,7 +19,7 @@ function openFilm(name: string, small: boolean): HTMLVideoElement {
 /**
  * Làm một tranh tĩnh cử động: vẽ đè lên thẻ img đang hiện, dùng thêm tệp `_dong` cùng tên chỉ chỗ nào được động.
  * Mã vẽ nhận sẵn art, move, seen, from, wide, t. `dress` đặt phần riêng của từng tranh, trả về false thì giữ tranh tĩnh.
- * Tranh có tên trong FILMED thì chờ tải xong rồi chiếu tiếp từ tranh tĩnh: mã vẽ nhận film và live, live tăng từ 0 lên 1.
+ * Cảnh có phim thì giữ tranh tĩnh tới khi phim chạy: khung đầu của phim trùng với tranh nên không thấy chỗ nối. Mã vẽ nhận thêm film.
  * Máy không có chip đồ hoạ hoặc không có WebGL cũng giữ tranh tĩnh. Trả về hàm dừng.
  */
 export function stir(canvas: HTMLCanvasElement, image: HTMLImageElement, fragment: string, dress: (gl: WebGLRenderingContext, at: Slot, name: string) => boolean, extra: Extra = {}): () => void {
@@ -38,22 +37,20 @@ export function stir(canvas: HTMLCanvasElement, image: HTMLImageElement, fragmen
   let shown = "";
   let film: HTMLVideoElement | null = null;
   let fresh = false;
-  let live = 0;
+  let live = false;
   const watch = () => film?.requestVideoFrameCallback?.(() => { fresh = true; watch(); });
   const roll = (name: string) => {
     film?.pause();
-    live = 0;
+    live = false;
     const next = (film = openFilm(name, gap > 0));
     next.addEventListener("canplaythrough", () => { if (!gone && film === next) next.play().then(watch).catch(() => undefined); }, { once: true });
   };
-  const project = (dt: number) => {
-    if (film && !film.paused && film.readyState >= 2 && (fresh || !film.requestVideoFrameCallback)) {
-      texture(2, film);
-      fresh = false;
-      live ||= 0.01;
-    }
-    if (live) live = Math.min(1, live + dt * 3);
-    gl.uniform1f(at("live"), live);
+  const project = () => {
+    if (!film || film.paused || film.readyState < 2 || !(fresh || !film.requestVideoFrameCallback)) return;
+    texture(2, film);
+    fresh = false;
+    live = true;
+    canvas.classList.add("on");
   };
   const frame = () => {
     if (!ready || !canvas.width) return;
@@ -64,11 +61,11 @@ export function stir(canvas: HTMLCanvasElement, image: HTMLImageElement, fragmen
   };
   const load = async () => {
     const src = image.currentSrc;
-    const name = /(\w+?)(_nho)?\.webp/.exec(src)?.[1];
+    const [, name, small = ""] = /(\w+?)(_nho)?\.webp/.exec(src) ?? [];
     if (!name || src === shown) return;
     shown = src;
     canvas.classList.remove("on");
-    const [art, move] = await Promise.all([loadImage(src), loadImage(`/web/${name}_dong.webp`)]);
+    const [art, move] = await Promise.all([loadImage(extra.film ? `/web/${name}_trong${small}.webp` : src), loadImage(`/web/${name}_dong.webp`)]);
     if (gone || src !== shown || !dress(gl, at, name)) return;
     texture(0, art);
     texture(1, move);
@@ -78,8 +75,8 @@ export function stir(canvas: HTMLCanvasElement, image: HTMLImageElement, fragmen
     gl.uniform1f(at("wide"), art.naturalWidth / art.naturalHeight);
     ready = true;
     frame();
-    if (FILMED.has(name)) roll(name);
-    canvas.classList.add("on");
+    if (extra.film) roll(name);
+    else canvas.classList.add("on");
   };
   const reload = () => void load().catch(() => canvas.classList.remove("on"));
   image.addEventListener("load", reload);
@@ -91,7 +88,8 @@ export function stir(canvas: HTMLCanvasElement, image: HTMLImageElement, fragmen
     last = now;
     const t = (now - began) / 1000;
     gl.uniform1f(at("t"), t);
-    project(dt);
+    project();
+    if (extra.film && !live) return;
     extra.each?.(gl, at, t, dt);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }, (width, height) => {

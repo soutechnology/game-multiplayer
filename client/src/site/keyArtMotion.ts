@@ -19,7 +19,7 @@ precision highp float;
 #else
 precision mediump float;
 #endif
-varying vec2 s; uniform sampler2D art, move, film; uniform vec2 seen, from, clash, pearl; uniform float t, wide, hit, live; uniform vec3 body[4];
+varying vec2 s; uniform sampler2D art, move; uniform vec2 seen, from, clash, pearl; uniform float t, wide, hit; uniform vec3 body[4];
 ${NOISE}
 float ember(vec2 p, float cells, float speed, float seed) {
   p = vec2(p.x + sin(p.y * 7. + t * .6 + seed) * .025 - t * .012, p.y + t * speed) * cells; vec2 i = floor(p); float r = bam(i + seed);
@@ -28,26 +28,25 @@ float ember(vec2 p, float cells, float speed, float seed) {
 }
 void main() {
   vec2 u = vec2(s.x, 1. - s.y) * seen + from, d = vec2(0.), q = vec2(u.x * wide, u.y);
-  vec3 m = texture2D(move, u).rgb * (1. - live);
+  vec3 m = texture2D(move, u).rgb;
   float a = q.x * 21. + q.y * 7. - t * 3.6, b = q.x * 26. - q.y * 9. + t * 4.2;
   float gust = .75 + .25 * sin(t * .7 + q.x * 2.);
   d += m.r * gust * vec2(.005 * cos(a * .8), .0125 * sin(a) + .004 * sin(a * 2.1 + 1.));
   d += m.b * gust * vec2(.004 * cos(b * .7), .0095 * sin(b) + .003 * sin(b * 1.9 + 2.));
-  for (int i = 0; i < 4; i++) { vec2 o = q - vec2(body[i].x * wide, body[i].y); float g = (1. - live) * exp(-dot(o, o) / (body[i].z * body[i].z)); d -= o * g * .016 * sin(t * 1.7 + float(i) * 1.6) + vec2(0., g * .0011 * sin(t * 1.7 + float(i) * 1.6)); }
+  for (int i = 0; i < 4; i++) { vec2 o = q - vec2(body[i].x * wide, body[i].y); float g = exp(-dot(o, o) / (body[i].z * body[i].z)); d -= o * g * .016 * sin(t * 1.7 + float(i) * 1.6) + vec2(0., g * .0011 * sin(t * 1.7 + float(i) * 1.6)); }
   d.x /= wide;
   vec3 c = texture2D(art, u + d).rgb;
   if (m.g > .02) {
     float f = fract(t * .07), h = fract(f + .5); vec2 w = vec2(.03 / wide, .003) * m.g;
     c = mix(c, mix(texture2D(art, u + d - w * (f - .5)).rgb, texture2D(art, u + d - w * (h - .5)).rgb, abs(f * 2. - 1.)), m.g);
   }
-  if (live > 0.) c = mix(c, texture2D(film, u).rgb, live);
   c *= 1. + m.r * .26 * cos(a) + m.b * .12 * cos(b);
   vec2 o = q - vec2(pearl.x * wide, pearl.y); float l = length(o), beat = .5 + .5 * sin(t * 1.9);
   c += vec3(.1, .55, .62) * (exp(-l * l * 900.) * (.12 + .3 * beat) + exp(-l * 13.) * .16 * beat);
   o = q - vec2(clash.x * wide, clash.y); l = length(o);
   float ray = pow(abs(cos(atan(o.y, o.x) * 3. + t * .25)), 24.) + .6 * pow(abs(cos(atan(o.y, o.x) * 4. - t * .4 + 1.)), 30.);
   // Trong phim hai vũ khí xê dịch và tự toé lửa, nên quầng sáng cố định chỉ dùng cho tranh tĩnh.
-  c += (1. - live) * vec3(1., .74, .36) * (exp(-l * 26.) * (.16 + .1 * sin(t * 9.) * sin(t * 5.3) + hit * .9) + ray * exp(-l * 15.) * (.12 + hit * .8) + exp(-l * 5.) * hit * .2);
+  c += vec3(1., .74, .36) * (exp(-l * 26.) * (.16 + .1 * sin(t * 9.) * sin(t * 5.3) + hit * .9) + ray * exp(-l * 15.) * (.12 + hit * .8) + exp(-l * 5.) * hit * .2);
   if (l < .34) for (int i = 0; i < 16; i++) {
     float n = float(i), k = 3.4, age = mod(t, k), turn = floor(t / k), v = bam(vec2(n, turn)), z = bam(vec2(turn + 9., n));
     vec2 e = vec2(cos(n * .393 + v), sin(n * .393 + v) * .8 - .25) * (.08 + .22 * z) * (1. - exp(-age * 3.2)) + vec2(0., age * age * .11);
