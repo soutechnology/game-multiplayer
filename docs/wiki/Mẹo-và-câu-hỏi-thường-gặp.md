@@ -32,5 +32,8 @@ Trại ở vùng nhà vẫn an toàn trước người chơi khác. Lính ăn í
 **Tôi vào muộn có theo kịp không?**
 Có Đuổi Kịp giảm giá Bậc Trại, điểm gấp đôi ba ngày đầu, và thời gian bảo vệ dài hơn khi máy chủ đã mở lâu.
 
+**Đăng ký mà game báo phe hết chỗ hoặc thế giới đã đủ người?**
+Càng đông thì trại mới càng đứng sát nhau. Phe hết chỗ thì bạn chọn phe khác. Cả năm phe đều hết chỗ thì thế giới đó tạm ngừng nhận trại mới.
+
 **Số trong wiki khác số trong game?**
 Tin số trong game. Quản trị viên từng máy chủ chỉnh được nhiều con số.
