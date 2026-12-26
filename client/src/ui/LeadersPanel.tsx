@@ -18,7 +18,7 @@ const Showcase = ({ general }: { general: General }) => (
       <source media="(prefers-reduced-motion: reduce)" srcSet={portrait(general)} />
       <img src={`/tuong_dong/${general}.webp`} alt="" width={512} height={512} />
     </picture>
-    <img src={`/tuong_toan_than/${general}.webp`} alt="" width={720} height={953} />
+    <img src={`/tuong_toan_than/${general}.webp`} alt="" width={880} height={1165} />
   </div>
 );
 /** Lệnh tướng ở cấp kỹ năng đang có. */
