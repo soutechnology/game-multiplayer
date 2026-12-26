@@ -1,5 +1,15 @@
 Cứ hai tuần, vào thứ Bảy, một trùm hiện ra trên bản đồ cho cả phe cùng đánh. Riêng trùm cuối là cả thế giới đánh chung một con.
 
+## Năm trùm
+
+| <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/trum_tuong_canh_nut.webp" alt="Tượng Canh Nứt" width="220"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/trum_co_muoi.webp" alt="Bầy Cò Muối" width="220"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/trum_cua_ganh_cho.webp" alt="Cua Gánh Chợ" width="220"> |
+| :---: | :---: | :---: |
+| **Tượng Canh Nứt** | **Bầy Cò Muối** | **Cua Gánh Chợ** |
+
+| <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/trum_song_tuong_bun_0.webp" alt="Song Tướng Bùn, tướng Khiên" width="220"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/trum_song_tuong_bun_1.webp" alt="Song Tướng Bùn, tướng Chùy" width="220"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/trum_nguoi_giu_day.webp" alt="Người Giữ Đáy" width="220"> |
+| :---: | :---: | :---: |
+| **Song Tướng Bùn**, tướng Khiên | **Song Tướng Bùn**, tướng Chùy | **Người Giữ Đáy** |
+
 ## Lịch
 
 Trùm mở lúc **12, 20 và 22 giờ** (giờ Việt Nam), báo trước 10 phút, mỗi lượt kéo dài tối đa 40 phút. Xem lượt tới ở nút **Thêm**, mục **Trùm**.

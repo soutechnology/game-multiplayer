@@ -1,5 +1,19 @@
 Lục địa Thương Nguyên tròn như cái bát, trũng dần vào giữa. Đường tròn đỏ cách tâm 470 ô chia bản đồ làm hai: bên ngoài an toàn, bên trong được đánh nhau.
 
+<img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/ban-do-dia-hinh.webp" alt="Bản đồ địa hình lục địa Thương Nguyên, có tên 21 vùng và năm phe" width="900">
+
+Hình trên vẽ bằng chính phần mềm tạo bản đồ của game. Vị trí năm phe, 21 vùng, Biển Sâu, năm con lạch và cầu thì thế giới nào cũng như vậy. Riêng bờ biển, hồ, núi và rừng mỗi thế giới một khác, nên hình chỉ là một ví dụ.
+
+| Trên hình | Là |
+| --- | --- |
+| Đường tròn đỏ | Ranh giới: bên ngoài an toàn, bên trong được đánh nhau |
+| Nước xanh | Biển Sâu, lạch và hồ. Quân bộ không qua được, thuyền chỉ đi ở Biển Sâu và lạch |
+| Vạch cam | Cầu cho quân bộ: năm cầu qua Biển Sâu, mỗi con lạch hai cầu |
+| Chấm vàng | Bến Thuyền, mỗi phe hai bến |
+| Vệt nâu sẫm | Núi, quân bộ phải đi vòng, quân bay thì qua được |
+
+## Bốn vành
+
 | Vành | Cách tâm | Số vùng | Đánh người chơi |
 | --- | --- | --- | --- |
 | Vùng nhà | 470 đến 680 ô | 5 | Không bao giờ |
@@ -9,7 +23,69 @@ Lục địa Thương Nguyên tròn như cái bát, trũng dần vào giữa. Đ
 
 Quanh Rốn Nước là **Biển Sâu**, có năm con lạch nối ra ngoài. Quân bộ qua lạch bằng cầu. Xem [Thuyền và biển](Thuy%E1%BB%81n-v%C3%A0-bi%E1%BB%83n).
 
-**Ngày mở vùng** do từng máy chủ đặt. Trong game, bảng **Mùa** cho biết vành nào còn nằm dưới nước và khi nào lộ ra.
+**Ngày mở vùng** do từng máy chủ đặt. Trong game, mục **Mùa** trong nút **Thêm** cho biết vành nào còn nằm dưới nước và khi nào lộ ra.
+
+## Phe nào ở đâu
+
+Năm phe chia đều vành ngoài, mỗi phe một phần năm. Theo chiều kim đồng hồ từ trên xuống: Lâm Ước, Thạch Trấn, Hải Đăng, Kỵ Nguyên, Sa Lữ. Hai vùng Biên viễn ngay trước mặt là đường vào giữa của phe đó. Mỗi vùng Đáy cạn nằm kẹt giữa hai phe, nên hay tranh nhau nhất.
+
+| Phe | Hàng xóm hai bên | Biên viễn trước mặt | Đáy cạn gần nhất |
+| --- | --- | --- | --- |
+| **Lâm Ước** | Sa Lữ, Thạch Trấn | Đầm Cổ Thụ, Đồi Sương Lam | Phố Chìm, Rừng San Hô |
+| **Thạch Trấn** | Lâm Ước, Hải Đăng | Hẻm Búa Rơi, Mỏ Cổ Đồng | Rừng San Hô, Hồ Gương Sót |
+| **Hải Đăng** | Thạch Trấn, Kỵ Nguyên | Cửa Sông Muối, Bến Tàu Đắm | Hồ Gương Sót, Đồng Vỏ Ốc |
+| **Kỵ Nguyên** | Hải Đăng, Sa Lữ | Thung Vó Đá, Đồi Cờ Rách | Đồng Vỏ Ốc, Vực Gió Mặn |
+| **Sa Lữ** | Kỵ Nguyên, Lâm Ước | Ốc Đảo Câm, Lũy Cát Lún | Vực Gió Mặn, Phố Chìm |
+
+## Tài nguyên gì giàu ở đâu
+
+<img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/ban-do-tai-nguyen.webp" alt="Sơ đồ 21 vùng tô màu theo loại mỏ nhiều nhất" width="900">
+
+Màu là loại mỏ nhiều nhất của vùng. Dưới tên vùng là hai loại mỏ nhiều nhất và vật liệu riêng của vùng, chữ vàng. Rừng Mộc Khê có thức ăn và gỗ ngang nhau nên kẻ sọc.
+
+- **Cần thức ăn:** Cửa Sông Muối 55%, Thung Vó Đá và Hồ Gương Sót 52%.
+- **Cần gỗ:** Đồi Sương Lam 52%, Phố Chìm 46%, Bến Tàu Đắm 45%.
+- **Cần đá:** Hẻm Búa Rơi 45%, Lũy Cát Lún và Rừng San Hô 42%.
+- **Cần đá lửa:** Mỏ Cổ Đồng 38%, Vực Gió Mặn 36%, Đồi Cờ Rách 32%.
+
+Trong vùng nhà, ngoài số mỏ nhiều hay ít, mỗi chuyến còn được cộng 30% hoặc trừ 20% tùy loại, xem [Bắt đầu chơi](B%E1%BA%AFt-%C4%91%E1%BA%A7u-ch%C6%A1i). Mỏ ở vùng giữa to hơn: mỗi chuyến bằng 125% ở Biên viễn, 150% ở Đáy cạn và 200% ở Rốn Nước. Bãi cá và bãi xương cá lớn chỉ có ở Biển Sâu và lạch.
+
+## Thú và trùm ở đâu
+
+| <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/thu-oc_bun.webp" alt="Ốc bùn" width="170"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/thu-quan_reu.webp" alt="Quân rêu" width="170"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/thu-cua_dat.webp" alt="Cua đất" width="170"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/thu-thu_gio.webp" alt="Thú gió" width="170"> |
+| :---: | :---: | :---: | :---: |
+| Ốc bùn | Quân rêu | Cua đất | Thú gió |
+
+**Thú thường** có ở cả năm vùng nhà, đủ bốn loài và đủ cấp 1 đến 15, bầy cấp thấp nhiều hơn hẳn. Vùng giữa không có thú thường. Muốn tìm thì cử trinh sát mở mây quanh trại.
+
+**Trùm** hiện vào thứ Bảy, hai tuần một lần, xem ở nút **Thêm**, mục **Trùm**:
+
+| Trùm | Hiện ở | Tuần |
+| --- | --- | --- |
+| <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/trum_tuong_canh_nut.webp" alt="Tượng Canh Nứt" width="130"><br>**Tượng Canh Nứt** | Vùng nhà của từng phe | 2 |
+| <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/trum_co_muoi.webp" alt="Bầy Cò Muối" width="130"><br>**Bầy Cò Muối** | Hai vùng Biên viễn của từng phe | 4 |
+| <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/trum_cua_ganh_cho.webp" alt="Cua Gánh Chợ" width="130"><br>**Cua Gánh Chợ** | Đi từ Đáy cạn ra Biên viễn | 6 |
+| <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/trum_song_tuong_bun_0.webp" alt="Song Tướng Bùn" width="130"><br>**Song Tướng Bùn** | Rốn Nước | 8 |
+| <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/trum_nguoi_giu_day.webp" alt="Người Giữ Đáy" width="130"><br>**Người Giữ Đáy** | Rốn Nước | 10 |
+
+Cách đánh và phần thưởng ở [Trùm thứ Bảy](Tr%C3%B9m-th%E1%BB%A9-B%E1%BA%A3y) và [Đánh thú](%C4%90%C3%A1nh-th%C3%BA). **Đám Cướp Đói** thì hiện ở nơi có đoàn chạy đói không ai giúp, xem [Đói dịch và cướp](%C4%90%C3%B3i-d%E1%BB%8Bch-v%C3%A0-c%C6%B0%E1%BB%9Bp).
+
+## Đất nào hợp quân nào
+
+Đánh trên đất hợp thì mạnh hơn 15%, đất kỵ thì yếu đi 15%.
+
+| Đất | Có ở | Mạnh lên | Yếu đi |
+| --- | --- | --- | --- |
+| **Rừng** | Rừng Mộc Khê, Đồi Sương Lam | Cung Búp, Kéo Lũy | Sào Vót, Lao Dây |
+| **Đồi núi** | Cao nguyên Thạch Bàn, Hẻm Búa Rơi, Mỏ Cổ Đồng, Vực Gió Mặn | Vách Da, Quăng Lửa | Sào Vót, Lội Bùn, Cưỡi Mai |
+| **Ven nước** | Vịnh Hải Đăng, Cửa Sông Muối, Bến Tàu Đắm, Hồ Gương Sót | Lội Bùn, Lao Dây, Kéo Lũy | Bẫy Hố, Quăng Lửa |
+| **Đồng cỏ** | Đồng cỏ Gió Ngựa, Thung Vó Đá, Đồi Cờ Rách | Sào Vót, Bẫy Hố, Cưỡi Gió | Cung Búp, Cưỡi Mai |
+| **Cát** | Sa mạc Gió Khô, Ốc Đảo Câm, Lũy Cát Lún | Bẫy Hố, Quăng Lửa, Cưỡi Gió | Vách Da, Lội Bùn, Lao Dây |
+| **Đầm bùn** | Đầm Cổ Thụ, Phố Chìm | Lội Bùn, Cưỡi Mai | Vách Da, Quăng Lửa, Cưỡi Gió |
+| **San hô** | Rừng San Hô, Đồng Vỏ Ốc | Sào Vót, Cung Búp, Cưỡi Mai | Cưỡi Gió, Kéo Lũy |
+| **Rốn Nước** | Rốn Nước | Vách Da, Lao Dây | Bẫy Hố, Cung Búp, Kéo Lũy |
+
+Trong mỗi vùng vẫn lẫn nhiều loại đất. Đứng trong rừng, trên đá hay sát bờ nước thì tính theo đúng chỗ đang đứng. Đất trống ở vùng giữa thì tính theo loại đất của vùng ghi ở bảng dưới. Lúc chọn quân, dòng **Đất ở đây** cho biết loại đất của chỗ sắp đánh.
 
 ## Hai mươi mốt vùng
 
@@ -42,6 +118,8 @@ Bốn cột cuối là phần trăm mỗi loại trong số mỏ thường của
 Nhìn loại đất là biết có vật liệu gì, vì các vùng cùng loại đất chung một thứ. Vật liệu dùng để luyện [quân vùng](Qu%C3%A2n-v%C3%B9ng), cách lấy ở [Tài nguyên và thu thập](T%C3%A0i-nguy%C3%AAn-v%C3%A0-thu-th%E1%BA%ADp).
 
 ## Mây xám và trinh sát
+
+<img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/linh-trinh_sat.webp" alt="Trinh sát cưỡi cánh lượn" width="240">
 
 - Lúc đầu bạn thấy 60 ô quanh trại. Phần còn lại bị mây che, quân không đi vào được.
 - Bạn có 2 trinh sát, bay thẳng 12 ô mỗi giây và mở mây 10 ô mỗi bên.
