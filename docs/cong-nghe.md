@@ -33,7 +33,9 @@ Nhân vật được dựng khối, đổ sáng và bóng từ nhiều góc, r�
 
 - **Tám hướng nhìn, chỉ vẽ năm.** Ba hướng bên trái lật từ ba hướng bên phải.
 - **Bốn động tác:** đứng 4 khung, đi 8 khung, đánh 8 khung, gục 6 khung, chạy 12 khung mỗi giây.
-- **Mỗi loại quân một gói ảnh** tối đa 2048 × 2048 px, chỉ tải khi loại quân đó xuất hiện. Ước tính mỗi gói tốn khoảng 6,5 MB bộ nhớ hình.
+- **Mỗi loại quân một gói ảnh** tối đa 2048 × 2048 px, chỉ tải khi loại quân đó xuất hiện. Ước tính mỗi gói tốn khoảng 6,5 MB bộ nhớ hình. Không còn ai mặc gói đó thì game tự bỏ khỏi bộ nhớ sau 4 tới 30 giây. Mức hiệu ứng vừa thu gói quân còn nửa cỡ, mức nhẹ thu mọi hình.
+- **Mức hiệu ứng** (`client/src/fx/quality.ts`): đầy đủ, vừa, nhẹ. Mặc định game tự đoán theo sức máy, tự giảm khi vẽ chậm liên tục, khi thiếu bộ nhớ hoặc khi lần trước bị văng.
+- **Mất card đồ họa** thì bản đồ tự dựng lại đúng chỗ đang nhìn. Hỏng quá 4 lần trong một phút thì hiện nút Thử lại.
 - **Màu phe là lớp riêng** do game nhuộm, không phải vẽ năm bản cho năm phe.
 
 ## Phiên bản và lỗ hổng CVE
@@ -165,23 +167,39 @@ Bảng trên là mục tiêu thiết kế, tính theo số chỗ. Mỗi đợt �
 | 1.000 | 0,005 giây | 0,004 giây | 0,07 giây | 35% | 1 MB/giây |
 | 2.000 | 16 giây | 0,004 giây | 0,09 giây | 49% | 3 MB/giây |
 | 3.000 | chưa đo | 0,013 giây | 0,13 giây | 65% | 6 MB/giây |
-| 4.000 | chưa đo | 0,1 giây | 0,35 giây | 90% | 12 MB/giây |
+| 4.000 | chưa đo | 0,06 đến 0,4 giây | 0,2 đến 3,5 giây | 80 đến 98% | 9 đến 12 MB/giây |
 
-Cột trả lời là số giữa. Mức 4.000 đo liền 60 giây, các mức khác 20 giây. Số của bản cũ ở mức 1.000 đo trong thế giới 1.000 trại, ở mức 2.000 đo khi có bật công cụ soi mã, nên chậm hơn thật một chút. Hàng 3.000 đo trước khi gộp phần trùm và phần quản lý tài khoản, các hàng khác đo sau.
+Cột trả lời là số giữa. Mức 4.000 đo nhiều lần, mỗi lần 40 đến 60 giây, các mức khác 20 giây. Số của bản cũ ở mức 1.000 đo trong thế giới 1.000 trại, ở mức 2.000 đo khi có bật công cụ soi mã, nên chậm hơn thật một chút. Hàng 3.000 đo trước khi gộp phần trùm và phần quản lý tài khoản, các hàng khác đo sau.
 
-- **Mức nên nhắm là 3.000 người cùng mở game cho mỗi thế giới.** Ở 4.000 vẫn không ai rớt, nhưng tiến trình game gần kín một nhân nên không còn phần dự trữ.
+- **Mức nên nhắm là 3.000 người cùng mở game cho mỗi thế giới.** Đo lại trong thế giới đầy 5.181 trại: lệnh trả lời sau 0,03 giây, 95% dưới 0,15 giây, chậm nhất 0,25 giây. Ở 4.000 vẫn không ai rớt nhưng đã quá sức: tám lần đo ra số rất khác nhau, và có vài lệnh phải chờ trên 10 giây.
 - **Số người đăng ký khác với số người cùng mở.** Đất khởi đầu xếp được khoảng 5.200 trại thì hết chỗ. Trại của người nghỉ chơi vẫn giữ chỗ.
 - **Xếp chỗ:** trại mới cách trại khác 14 ô. Hết chỗ rộng thì xuống 11, 9 rồi 8 ô. Trước đây chỉ có mức 14 ô nên thế giới đầy ở 1.819 trại.
-- **Khi đầy:** phe hết chỗ thì mời sang phe khác, cả năm phe đều hết thì báo thế giới đã đủ người. Chưa có thế giới thứ hai để chuyển người mới sang.
+- **Khi đầy:** người đăng ký sau tự vào thế giới kế tiếp, xem [Nhiều thế giới](#nhiều-thế-giới).
 - **Dồn 800 đạo quân vào một chỗ, 2.000 người đang mở game:** lệnh trả lời sau 0,005 giây, 95% dưới 0,13 giây.
 - **Cả 4.000 người nối lại trong 2 giây,** như sau khi khởi động lại: không ai bị rớt, người vào sau cùng chờ gần 13 giây.
 - **Đăng ký và đăng nhập:** băm mật khẩu được khoảng 6 lượt mỗi giây. Chỉ băm hai cái cùng lúc, để đợt đăng ký ồ ạt không làm chậm người đang chơi.
 - **Bộ nhớ ở mức 4.000:** máy chủ game khoảng 950 MB, PostgreSQL khoảng 300 MB. PostgreSQL dùng khoảng 30% một nhân.
+- **Nếu quân đi nhanh gấp đôi** (6 ô mỗi giây), 3.000 người vẫn ổn: lệnh trả lời sau 0,04 giây, 95% dưới 0,17 giây, chậm nhất 0,47 giây. Chưa tính trận đánh ngắn lại.
 - **Chưa đo:** nginx và HTTPS, mạng thật, chạy nhiều giờ liền, giờ chiến có hàng trăm trận cùng lúc.
 
 Đông người thì máy chủ tự giãn nhịp tính tầm nhìn. Bình thường mỗi người được tính lại 4 lần mỗi giây. Khi một nhịp tốn quá 50 mili giây, mỗi nhịp chỉ tính một phần số người, chậm nhất là 2 giây một lần cho mỗi người.
 
 Chạy lại phép đo bằng bộ công cụ trong `server/tai`, xem [README](../README.md#thử-tải).
+
+### Nhiều thế giới
+
+> ✅ Đã có trong game.
+
+Một phe hết chỗ dựng trại thì máy chủ tự mở thế giới kế tiếp, và mọi người đăng ký sau vào đó. Năm phe luôn gần bằng nhau nên lúc ấy thế giới cũ đã kín khoảng 98%. Thử với thế giới đầy 5.181 trại và 1.500 người đang chơi: mở xong sau 2 giây, người đầu tiên chờ 2,6 giây, 95% lệnh của người đang chơi vẫn dưới 0,1 giây.
+
+- **Mỗi thế giới một tiến trình,** nên dùng nhân CPU riêng. Thế giới 1 đón mọi người rồi giao hẳn đường nối WebSocket cho đúng tiến trình, không phải chuyển từng tin. Thế giới phụ sập thì tự bật lại, thế giới khác không bị ảnh hưởng. Thế giới 1 dừng thì mọi thế giới dừng theo.
+- **Chung một cơ sở dữ liệu,** mỗi thế giới phụ một lược đồ `the_gioi_2`, `the_gioi_3`... nên sao lưu và khôi phục vẫn là một tệp.
+- **Thế giới mới có bản đồ khác, ngày 1 tính từ lúc mở,** chép cấu hình và chỉ số trận đang dùng của thế giới 1. Sau đó chỉnh ở thế giới nào chỉ có tác dụng ở thế giới đó.
+- **Tên không trùng nhau giữa các thế giới,** nên đăng nhập chỉ cần tên và mật khẩu như cũ. Mã phiên của thế giới 2 trở đi có số thế giới ở đầu.
+- **Số thế giới tối đa** là số nhân CPU, ít nhất 2, đổi bằng `MAX_WORLDS`. Hết mức thì phe hết chỗ được mời sang phe khác, cả năm phe đều hết thì báo đã đủ người.
+- **Chưa có:** chọn thế giới lúc đăng ký để chơi cùng bạn, chuyển trại giữa hai thế giới, gộp thế giới vắng.
+
+### Một lệnh đi qua máy chủ
 
 Một lệnh hành quân đi qua bốn bước:
 

@@ -5,8 +5,8 @@ import { Scene } from "../site/FactionStage.tsx";
 
 const KEY = "trieu-rut.mua-1";
 
-/** Thủ lĩnh đón người mới bằng ba câu, hiện một lần ở lần đầu mở game trên mỗi máy. Chạm đâu cũng qua câu kế tiếp. */
-export function SeasonNotice({ playerId, faction, leader }: { playerId: string; faction: Faction; leader: Leader }) {
+/** Thủ lĩnh đón người mới bằng vài câu, hiện một lần ở lần đầu mở game trên mỗi máy. Chạm đâu cũng qua câu kế tiếp. */
+export function SeasonNotice({ playerId, faction, leader, world }: { playerId: string; faction: Faction; leader: Leader; world: number }) {
   const [open, setOpen] = useState(() => localStorage.getItem(KEY) !== playerId);
   const [beat, setBeat] = useState(0);
   if (!open) return null;
@@ -16,6 +16,7 @@ export function SeasonNotice({ playerId, faction, leader }: { playerId: string; 
     `Đây là ${name}. ${RESOURCE_NAME[strong]} ở đây dễ kiếm, còn ${RESOURCE_NAME[weak].toLowerCase()} thì hiếm. Thứ Tư nào trời cũng có thể nổi thiên tai, nên nhớ chừa của để dành.`,
     "Lính phải ăn mỗi ngày, vừa luyện quân vừa cho người đi hái lượm nhé. Nghe còi báo thì bấm Phòng ngay. Việc đầu tiên tôi đã ghi ở góc trái.",
   ];
+  if (world > 1) lines.splice(1, 0, `Bạn ở Thế giới ${world}. Thế giới trước đã đủ người nên ta dựng trại ở đất mới. Chỉ người cùng thế giới mới gặp nhau được.`);
   const last = beat === lines.length - 1;
   const close = () => { localStorage.setItem(KEY, playerId); setOpen(false); audio.play("nhan_do"); };
   const next = () => (last ? close() : setBeat(beat + 1));

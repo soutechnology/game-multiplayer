@@ -1,7 +1,10 @@
-import { Assets, Container, Graphics, Rectangle, Sprite, Texture, type Spritesheet } from "pixi.js";
+import { Container, Graphics, Rectangle, Sprite, Texture } from "pixi.js";
 import type { Building, Faction } from "@game/shared";
 import { Particles } from "../fx/particles.ts";
 import { reducedMotion } from "../fx/motion.ts";
+import { EffectPlayer } from "../fx/effects.ts";
+import { quality } from "../fx/quality.ts";
+import { keepImage, keepSheet } from "../fx/sheets.ts";
 import { FACTION_COLOR, frameOf, loadModel, type Model } from "./actor.ts";
 import { CAMP_FLAT, CampGround } from "./campGround.ts";
 import { door, walk } from "./campPaths.ts";
@@ -70,6 +73,9 @@ export class CampScene {
   private last = 0;
   private nextLeaf = 0;
   private nextFly = 0;
+  private nextMist = 0;
+  private awake = true;
+  private readonly bursts = new EffectPlayer();
 
   private readonly shots: Record<string, Shot>;
   private readonly trees: Record<string, Texture>;
@@ -81,20 +87,47 @@ export class CampScene {
     this.trees = trees;
     this.bits = bits;
     this.motes = new Particles(bits);
-    this.world.addChild(this.marks, this.things, this.motes.layer, this.motes.glow);
+    this.world.addChild(this.marks, this.things, this.motes.layer, this.motes.glow, this.bursts.layer);
     this.root.addChild(ground.mesh, this.world);
   }
 
-  static async load(): Promise<CampScene> {
-    const ground = (name: string) => Assets.load<Texture>({ src: `/nen/${name}.webp`, data: { autoGenerateMipmaps: true, addressMode: "repeat", scaleMode: "linear" } });
-    // Tên hình trùng với tấm của bản đồ nên phải gắn tiền tố trong bộ nhớ đệm.
-    const sheet = (src: string) => Assets.load<Spritesheet>({ src, data: { cachePrefix: src } });
-    const [grass, forest, dirt, shots, trees, bits] = await Promise.all([
-      ground("nen_co"), ground("nen_rung"), ground("nen_trai"),
+  /** specks: các hạt nhỏ và mảnh văng, dùng chung với bản đồ. */
+  static async load(specks: Record<string, Texture>): Promise<CampScene> {
+    const [grass, forest, dirt, shots, trees] = await Promise.all([
+      keepImage("/nen/nen_co.webp", true), keepImage("/nen/nen_rung.webp", true), keepImage("/nen/nen_trai.webp", true),
       fetch("/cong_trinh/cong_trinh.json").then((r) => r.json() as Promise<Record<string, Shot>>),
-      sheet("/canh/trai@2x.json"), sheet("/hieu_ung/hat@2x.json"),
+      keepSheet("/canh/trai@2x.json"),
     ]);
-    return new CampScene(new CampGround(grass, forest, dirt), shots, trees.textures, bits.textures);
+    return new CampScene(new CampGround(grass, forest, dirt), shots, trees.textures, specks);
+  }
+
+  /** Đang xem bản đồ thì người trong trại nghỉ, trả lại hình đang mượn. */
+  setAwake(awake: boolean): void {
+    if (awake === this.awake) return;
+    this.awake = awake;
+    this.cast = "";
+    this.bursts.clear();
+    for (const { root } of this.walkers) root.destroy({ children: true });
+    this.walkers = [];
+    if (awake && this.look) this.show(this.look);
+  }
+
+  /** Nhà vừa xong hay vừa lên cấp: bụi tung, tàn lửa bốc quanh nhà, lá bay. big: thêm pháo tàn lửa. */
+  cheer(id: Building, big: boolean): void {
+    const house = this.houses.get(id);
+    if (!house || !this.awake) return;
+    this.puff(id);
+    if (reducedMotion()) return;
+    const now = performance.now() / 1000;
+    const wide = house.view.size * UNIT;
+    const { x, y } = house.root;
+    this.bursts.play("soc", x, y + wide * 0.05, { size: wide * 2.1 });
+    this.bursts.play("nang_cap", x, y - wide * 0.25, { size: wide * 1.9, delay: 130 });
+    if (big) this.bursts.play("mung", x, y - wide * 0.7, { size: wide * 2.6, delay: 420 });
+    this.motes.emit("loe", x, y - wide * 0.2, wide * 1.1, now, 0xffc46a);
+    for (let i = this.motes.many(40); i > 0; i--) this.motes.emit("boc", x + (Math.random() - 0.5) * wide * 1.1, y + (Math.random() - 0.35) * wide * 0.5, UNIT * 1.5, now, i % 3 ? 0xffc15a : 0xfff0c0);
+    for (let i = this.motes.many(18); i > 0; i--) this.motes.emit("tan", x, y - wide * 0.3, UNIT * 1.5, now, 0xffb14a);
+    for (let i = this.motes.many(10); i > 0; i--) this.motes.emit("la", x + (Math.random() - 0.8) * wide, y - wide * (0.4 + Math.random() * 0.7), UNIT, now);
   }
 
   resize(width: number, height: number): void { this.ground.resize(width, height); }
@@ -120,7 +153,7 @@ export class CampScene {
     this.drawMarks(look);
     this.settle(look);
     const cast = `${look.faction}|${look.people.join()}`;
-    if (cast !== this.cast) {
+    if (this.awake && cast !== this.cast) {
       this.cast = cast;
       this.gatherPeople(look);
     }
@@ -147,8 +180,14 @@ export class CampScene {
       const size = this.look.plot * UNIT;
       this.motes.emit("dom", (Math.random() * 1.4 - 0.2) * size, (Math.random() * 1.4 - 0.2) * size * CAMP_FLAT, UNIT * 0.8, now, 0xc8ff7a);
     }
-    if (!still) for (const { sprite, phase } of this.woods) sprite.skew.x = Math.sin(now * 0.9 + phase) * 0.022 + Math.sin(now * 2.1 + phase * 1.7) * 0.008;
+    if (!still && quality.budget.sway) for (const { sprite, phase } of this.woods) sprite.skew.x = Math.sin(now * 0.9 + phase) * 0.022 + Math.sin(now * 2.1 + phase * 1.7) * 0.008;
+    if (!still && this.look && now > this.nextMist) {
+      this.nextMist = now + 1.3 + Math.random() * 1.5;
+      const size = this.look.plot * UNIT;
+      this.motes.emit("suong", (Math.random() * 1.6 - 0.5) * size, (Math.random() * 1.3 - 0.15) * size * CAMP_FLAT, UNIT * 1.2, now, 0xb8cdf0);
+    }
     this.motes.update(now, dt);
+    this.bursts.update();
   }
 
   /** Bụi tung lên quanh chân nhà khi đặt xuống hoặc nới xong. */
@@ -165,6 +204,7 @@ export class CampScene {
 
   destroy(): void {
     this.motes.clear();
+    this.bursts.clear();
     this.ground.destroy();
     this.root.destroy({ children: true });
   }
@@ -226,7 +266,7 @@ export class CampScene {
     if (!this.pending.has(key)) {
       this.pending.add(key);
       Promise.all([key, ...(mau ? [`${key}_mau`] : []), ...(den ? [`${key}_den`] : [])].map(async (name) => {
-        this.art.set(name, await Assets.load<Texture>({ src: `/cong_trinh/${name}.webp`, data: { autoGenerateMipmaps: true, scaleMode: "linear" } }));
+        this.art.set(name, await keepImage(`/cong_trinh/${name}.webp`));
       })).then(() => { if (!this.root.destroyed && this.look) this.show(this.look); }, (error) => console.warn("Không tải được hình nhà", key, error));
     }
     return null;
@@ -386,7 +426,7 @@ export class CampScene {
       root.scale.set(PERSON);
       this.things.addChild(root);
       const walker: Walker = { root, body, tint, shade, code, model: null, path: [], step: 0, rest: i * 0.8, dir: 2, speed: 0.7 + (i % 3) * 0.12, phase: i * 0.37, toil: false };
-      loadModel(code)?.then((model) => { walker.model = model; }, () => undefined);
+      loadModel(code, root)?.then((model) => { walker.model = model; }, () => undefined);
       return walker;
     });
   }

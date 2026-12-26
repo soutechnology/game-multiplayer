@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { AdminLoginBody, FeedbackAnswer, GiftBody, PlayerAct, ReportAnswer, type SettingChange, type TuningChange } from "@game/shared";
-import { COOKIE, call } from "./api.ts";
+import { COOKIE, WORLD_COOKIE, call } from "./api.ts";
 
 export async function login(_: string | null, form: FormData): Promise<string | null> {
   const body = AdminLoginBody.safeParse({ name: form.get("name"), password: form.get("password"), code: String(form.get("code") ?? "").replace(/\s/g, "") });
@@ -24,6 +24,12 @@ export async function logout(): Promise<void> {
   await call("/logout", undefined, "POST");
   (await cookies()).delete(COOKIE);
   redirect("/dang-nhap");
+}
+
+/** Đổi thế giới đang xem. Về trang đầu, vì trang của một người chơi chỉ có ở thế giới của họ. */
+export async function chooseWorld(world: number): Promise<void> {
+  (await cookies()).set(WORLD_COOKIE, String(Math.trunc(Number(world)) || 1), { httpOnly: true, sameSite: "strict", path: "/", maxAge: 365 * 86_400 });
+  redirect("/");
 }
 
 /** Máy chủ game tự kiểm tra phiên và nội dung ở mỗi lần gọi, nên ở đây không cần tin vào trình duyệt. */
