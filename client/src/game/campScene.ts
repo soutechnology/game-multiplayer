@@ -7,6 +7,8 @@ import { FLAG_WIDTH } from "./lights.ts";
 import { quality } from "../fx/quality.ts";
 import { keepImage, keepSheet } from "../fx/sheets.ts";
 import { FACTION_COLOR, frameOf, loadModel, type Model } from "./actor.ts";
+import { isRigged, loadRig, rigStage } from "./rigStage.ts";
+import { RigBody } from "./rigWear.ts";
 import { CAMP_FLAT, CampGround } from "./campGround.ts";
 import { door, walk } from "./campPaths.ts";
 
@@ -43,7 +45,7 @@ export interface CampHouse {
 export interface CampLook { plot: number; faction: Faction; houses: readonly CampHouse[]; grid: boolean; /** Mã các loại lính đi lại trong trại. */ people: readonly string[] }
 
 interface House { root: Container; body: Sprite; ghost: Sprite; tint: Sprite; flames: { sprite: Sprite; phase: number }[]; glows: { sprite: Sprite; phase: number; size: number }[]; light: Sprite | null; banners: { cloth: Sprite; tint: Sprite; phase: number }[]; shot: Shot; key: string; view: CampHouse }
-interface Walker { root: Container; body: Sprite; tint: Sprite; shade: Sprite; code: string; model: Model | null; path: [number, number][]; step: number; rest: number; dir: number; speed: number; phase: number; /** Đã tới chỗ làm thì vung rìu. */ toil: boolean }
+interface Walker { root: Container; body: Sprite; tint: Sprite; shade: Sprite; code: string; model: Model | null; path: [number, number][]; step: number; rest: number; dir: number; speed: number; phase: number; /** Đã tới chỗ làm thì vung rìu. */ toil: boolean; rig: RigBody | null; heading: number }
 
 const hash = (x: number, y: number, salt: number): number => {
   let h = Math.imul(x + 911, 374761393) ^ Math.imul(y + 577, 668265263) ^ Math.imul(salt, 1442695041);
@@ -160,7 +162,8 @@ export class CampScene {
     }
   }
 
-  frame(): void {
+  /** detail: một điểm màn hình bằng mấy điểm ảnh thật. */
+  frame(detail: number): void {
     const now = performance.now() / 1000;
     const dt = Math.min(0.1, now - this.last);
     this.last = now;
@@ -170,6 +173,7 @@ export class CampScene {
     this.world.scale.set(tile / UNIT);
     const still = reducedMotion();
     for (const house of this.houses.values()) this.liven(house, now, dt, still);
+    rigStage()?.look(null, (tile / UNIT) * detail);
     for (const w of this.walkers) this.stroll(w, now, still ? 0 : dt);
     if (!still && this.look && now > this.nextLeaf) {
       this.nextLeaf = now + 0.7 + Math.random() * 1.6;
@@ -425,15 +429,17 @@ export class CampScene {
       const root = new Container({ children: [shade, body, tint], visible: false });
       root.scale.set(PERSON);
       this.things.addChild(root);
-      const walker: Walker = { root, body, tint, shade, code, model: null, path: [], step: 0, rest: i * 0.8, dir: 2, speed: 0.7 + (i % 3) * 0.12, phase: i * 0.37, toil: false };
-      loadModel(code, root)?.then((model) => { walker.model = model; }, () => undefined);
+      const walker: Walker = { root, body, tint, shade, code, model: null, path: [], step: 0, rest: i * 0.8, dir: 2, speed: 0.7 + (i % 3) * 0.12, phase: i * 0.37, toil: false, rig: null, heading: Math.PI / 2 };
+      const flat = () => { if (!root.destroyed) loadModel(code, root)?.then((model) => { walker.model = model; }, () => undefined); };
+      if (isRigged(code)) loadRig(code, root).then((troop) => { walker.rig = new RigBody(troop, FACTION_COLOR[faction], walker.phase); }, flat);
+      else flat();
       return walker;
     });
   }
 
   /** Người đi từ cửa nhà này sang cửa nhà khác, tới nơi thì đứng nghỉ một lát. */
   private stroll(w: Walker, now: number, dt: number): void {
-    if (!w.model || !this.look) return;
+    if ((!w.model && !w.rig) || !this.look) return;
     const houses = this.look.houses.filter((h) => !h.held);
     if (!w.path.length || w.step >= w.path.length - 1) {
       w.rest -= dt;
@@ -468,9 +474,16 @@ export class CampScene {
         w.root.x += (dx / left) * go;
         w.root.y += (dy / left) * go;
       }
+      if (left > 1) w.heading = Math.atan2(dy / CAMP_FLAT, dx);
       if (left > 1) w.dir = (Math.round((Math.atan2(dy, dx) / Math.PI) * 4) + 8) % 8;
     }
     w.root.zIndex = w.root.y;
+    if (w.rig) {
+      w.rig.show(w.body, { clip: next ? "di" : "dung", heading: w.heading, speed: (w.speed * UNIT) / PERSON }, now, w.root.x, w.root.y, PERSON);
+      w.body.tint = this.warmth(w.root)[0];
+      return;
+    }
+    if (!w.model) return;
     const [action, fps, frames] = next ? ["di", 11, 8] : w.toil ? ["danh", 9, 8] : ["dung", 5, 4];
     const { name, flip } = frameOf(w.model, w.code, action, w.dir, Math.floor((now + w.phase) * fps) % frames);
     const body = w.model.body[name];
@@ -487,8 +500,8 @@ export class CampScene {
     w.tint.scale.x = flip;
   }
 
-  /** Đứng gần lửa thì người ấm sáng lên và đổ bóng ra phía ngược ngọn lửa. */
-  private lightWalker({ root, body, tint, shade }: Walker, texture: Texture, flip: number): void {
+  /** Đứng gần lửa thì người ấm sáng lên. Trả về màu nhuộm, độ gần lửa từ 0 đến 1, và hướng ngược ngọn lửa. */
+  private warmth(root: Container): [tint: number, warm: number, away: number] {
     let near = Infinity;
     let away = 0;
     for (const [x, y] of this.fires) {
@@ -498,7 +511,13 @@ export class CampScene {
     }
     const warm = Math.max(0, 1 - near / FIRE_REACH);
     const [r, g, b] = [MOONLIT[0] + warm * 0.3, MOONLIT[1] + warm * 0.02, MOONLIT[2] - warm * 0.35].map((v) => Math.round(255 * Math.min(1, v))) as [number, number, number];
-    body.tint = (r << 16) | (g << 8) | b;
+    return [(r << 16) | (g << 8) | b, warm, away];
+  }
+
+  /** Người gần lửa đổ bóng ra phía ngược ngọn lửa. */
+  private lightWalker({ root, body, shade }: Walker, texture: Texture, flip: number): void {
+    const [tint, warm, away] = this.warmth(root);
+    body.tint = tint;
     shade.visible = warm > 0.05;
     if (!shade.visible) return;
     shade.texture = texture;

@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { BEASTS } from "@game/shared";
-import { SOUNDS, roarOf, takesOf, type Sound } from "../src/fx/audio.ts";
+import { LOOPS, SOUNDS, roarOf, takesOf, type Sound } from "../src/fx/audio.ts";
 import { BattleCues } from "../src/fx/events.ts";
 import { BOSS_VOICES, allLines, leaderLine } from "../src/fx/lines.ts";
 
@@ -32,7 +32,7 @@ describe("Lời thoại", () => {
 });
 
 it("tiếng nào khai báo cũng có tệp, thú và trùm nào cũng có tiếng gầm", () => {
-  for (const name of (Object.keys(SOUNDS) as Sound[]).flatMap(takesOf)) expect(existsSync(new URL(`../../assets/am_thanh/${name}.mp3`, import.meta.url)), name).toBe(true);
+  for (const name of [...(Object.keys(SOUNDS) as Sound[]).flatMap(takesOf), ...Object.keys(LOOPS)]) expect(existsSync(new URL(`../../assets/am_thanh/${name}.mp3`, import.meta.url)), name).toBe(true);
   for (const beast of BEASTS) expect(SOUNDS).toHaveProperty(roarOf({ beast }));
   expect(roarOf({ beast: "quan_reu", bandit: true })).toBe("gam_cuop");
   for (const boss of BOSS_VOICES) expect(SOUNDS).toHaveProperty(`gam_${boss}`);

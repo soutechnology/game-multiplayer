@@ -8,6 +8,7 @@ import { SignedOut, factions, logout, start } from "../net.ts";
 import { iconSrc } from "../ui/common.tsx";
 import { reducedMotion } from "./gl.ts";
 import { startLand } from "./landMotion.ts";
+import { SoundToggle } from "./SoundToggle.tsx";
 import { CREED, LAND_OF, LEADER_OF, LINE_UP, groundName, strengthOf } from "./lore.ts";
 
 const ORIGIN_ICON: Record<Origin, string> = { hai_luom: "nghe_hai_luom", don_go: "go", ghe_da: "da", dung_leu: "xay_dung", thay_la: "benh", do_duong: "nghe_do_duong" };
@@ -52,7 +53,7 @@ function TroopNote({ troop }: { troop: Troop }) {
     <div className="note" key={troop}>
       <dl>{strengthOf(troop).map(([name, level]) => <div key={name}><dt>{name}</dt><dd aria-label={`${level} trên 5`}><Bar level={level} /></dd></div>)}</dl>
       {isRegional(troop) ? (
-        <p><b>{BRANCH[troop].name}.</b> {REGIONAL[troop].who}. {REGIONAL[troop].trait.replace("Nhịp đầu", "Lượt đánh đầu")} <em>Nhà bạn học được từ Bậc Trại {REGIONAL_TRAINING.marks}. Phe khác phải cắm cờ ở đất {groundName(REGIONAL[troop].land)}.</em></p>
+        <p><b>{BRANCH[troop].name}.</b> {REGIONAL[troop].who}. {REGIONAL[troop].trait.replace("Nhịp đầu", "Lượt đánh đầu").replace("nhịp đầu", "lượt đánh đầu")} <em>Luyện được từ Bậc Trại {REGIONAL_TRAINING.marks}. Chỉ phe này có.</em></p>
       ) : (
         <p><b>{BRANCH[troop].name}.</b> Khắc {beats.map(roleText).join(", ")}. Đánh khỏe hơn ở {strong.map(groundName).join(" và ")}. <em>Phe nào cũng luyện được.</em></p>
       )}
@@ -145,6 +146,7 @@ export function FactionPage({ token, onStarted, onSignedOut }: { token: string; 
     <main className={`choosing ${faction}`}>
       <Scene key={faction} faction={faction} />
       <h1>{name && <span>{name}, </span>}{second ? "ai đi cùng bạn?" : "bạn theo phe nào?"}</h1>
+      <SoundToggle />
       <fieldset className="banners" disabled={second || busy}>
         <legend>Chọn phe</legend>
         {LINE_UP.map((id) => (
@@ -173,7 +175,7 @@ export function FactionPage({ token, onStarted, onSignedOut }: { token: string; 
             </section>
             <section className="troops">
               <h3>Quân hợp đất {groundName(land.ground)}</h3>
-              <div>{[land.local, ...land.fitting].map((t) => pick(t, `/web/quan_${t}_${faction}.webp`, BRANCH[t].name, t === land.local && <small>Quân vùng</small>))}</div>
+              <div>{[land.local, ...land.fitting].map((t) => pick(t, `/web/quan_${t}_${faction}.webp`, BRANCH[t].name, t === land.local && <small>Lính riêng</small>))}</div>
             </section>
             {seen in GENERAL ? <GeneralNote general={seen as General} /> : <TroopNote troop={seen as Troop} />}
           </>
@@ -209,7 +211,7 @@ export function FactionPage({ token, onStarted, onSignedOut }: { token: string; 
           {second ? <button type="button" className="forge" disabled={busy} onClick={() => void enter()}>{busy ? "Đang dựng trại…" : "Vào game"}</button>
             : <button type="button" className="forge" disabled={full} onClick={() => { setSecond(true); audio.play("len_duong"); }}>{full ? "Phe đang đông, chọn phe khác" : `Theo ${FACTION_NAME[faction]}`}</button>}
         </footer>
-        {!second && <p className="fair-note">Không phe nào được cộng sức đánh.</p>}
+        {!second && <p className="fair-note">Mỗi phe một lính riêng, sức năm phe gần ngang nhau.</p>}
       </section>
     </main>
   );

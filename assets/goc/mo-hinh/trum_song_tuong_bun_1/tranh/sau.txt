@@ -1,11 +1,5 @@
-# Ảnh 1: truoc.png
+# Ảnh 1: sau.png bản trước, mũ ốc nâu, không giữ lại
+# Ảnh 2: truoc.png
 # Cỡ: 1024x1024
 
-Draw the same creature as image 1: a hulking general made of thick dark green swamp mud and moss: tall spiral shell as helmet with a ring of bone spikes, narrow glowing yellow-green eyes, beard of hanging moss, one shoulder guard made of a red ribbed shell, massive arms with rope wraps, rope belt with a small skull and bone tusks; below the waist he spreads into a flowing heap of green mud and water weeds. Same rendering style as image 1: stylized 3D cartoon, chunky clean sculpted shapes, hand-painted matte textures, warm rich colours. Original design.
-
-Calm neutral model sheet pose for 3D modelling: upright and symmetrical, both arms lowered and held away from the body at about 40 degrees, elbows slightly bent, both hands EMPTY with separated relaxed fingers, no weapon. No weapon, nothing held.
-
-Image 1 is the exact front view. Turn the creature 180 degrees.
-
-View: exactly from BEHIND, camera level at body height, orthographic, long lens, no perspective distortion. We see only the back: the back of the head and body, no face, no eyes. Same outline and same height as image 1.
-Whole creature inside the frame with empty margin on all sides. Plain flat light grey background, soft even light, no shadow on the ground, no text, no border.
+Edit image 1. Keep everything exactly the same: same creature, body, red shoulder guard, arms, hands, belt, mud base, pose, size, viewing angle, background. Change only the helmet: remove the brown spiral shell and the red cap completely, and put on the helmet that the creature wears in image 2: weathered pale grey cracked bone plate, crown of five jagged bone-and-stone spikes with the tallest in the middle, two big dark horns curving forward and up from the temples. Draw that same helmet correctly turned for the view of image 1: exact view from BEHIND, no face visible. Same height as in image 2. No spiral, no coil, nothing brown or shiny on the head.

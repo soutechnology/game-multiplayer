@@ -1,6 +1,6 @@
 import { useContext, useState } from "react";
 import {
-  BRANCH, BUILDING, BUILDINGS, GROUND_NAME, NEW_BUILDING, PEOPLE, PRODUCER, POINTS, RESOURCE_NAME, SIZE, SIZE_NAME, TIER, TIERS, TRAINING, VAULT,
+  BRANCH, BUILDING, BUILDINGS, FACTION_NAME, GROUND_NAME, NEW_BUILDING, PEOPLE, PRODUCER, POINTS, RESOURCE_NAME, SIZE, SIZE_NAME, TIER, TIERS, TRAINING, VAULT,
   atMaxSize, batchLimit, branchesOf, branchUnlocked, buildJobs, campRow, canPay, countTroops, freeBuilders, healPrice, housing, inTraining, isBarracks, isStanding, jobTroops, levelRow, marchPace, marksOf, parseTroop,
   REGIONAL, REGIONAL_TRAINING, AIR, SHIP, TRAIT, FLYER, isFlyer, isFlyerRole, roleName, isRegional, isShip, isShipRole, learnPrice, regionalBlocked, regionalsOf, troopKey, MATERIALS, GOOD_NAME, REGION, regionsWith, materialsNeeded, troopMaterial, stockOf,
   recruitLimit, soldiersTotal, statsOf, studyPrice, trainPrice, tuning, upgradeBlocked, upgradePrice, wardCapacity,
@@ -154,7 +154,7 @@ const Now = ({ building, camp }: Pick<Props, "building" | "camp">) => benefits(b
 export function Training({ barracks, camp, now, pace, run }: Pick<Props, "camp" | "now" | "pace" | "run"> & { barracks: Yard }) {
   const faster = 1 + useContext(BoostContext)("luyen_binh");
   const lore = useContext(LoreContext);
-  const options = [...branchesOf(barracks), ...regionalsOf(barracks).map((branch) => ({ branch, marks: REGIONAL_TRAINING.marks }))];
+  const options = [...branchesOf(barracks), ...regionalsOf(barracks, lore.faction).map((branch) => ({ branch, marks: REGIONAL_TRAINING.marks }))];
   const [branch, setBranch] = useState<Troop>(options[0]!.branch);
   const [learning, setLearning] = useState(true);
   const [tier, setTier] = useState<Tier>(camp.tier);
@@ -188,7 +188,7 @@ export function Training({ barracks, camp, now, pace, run }: Pick<Props, "camp" 
       <div className="choices">
         {options.map(({ branch: b, marks }) => (
           <button key={b} className={b === branch ? "on" : ""} disabled={!isRegional(b) && !isShip(b) && !isFlyer(b) && !branchUnlocked(camp, b)} onClick={() => setBranch(b)}>
-            <BranchIcon branch={b} /><span>{BRANCH[b].name}</span>{!branchUnlocked(camp, b) ? <small className="with-icon"><Icon name="khoa" size={16} />Bậc Trại {marks}</small> : isRegional(b) ? <small>Quân vùng</small> : roleName(BRANCH[b].role) && <small>Vai {roleName(BRANCH[b].role)}</small>}
+            <BranchIcon branch={b} /><span>{BRANCH[b].name}</span>{!branchUnlocked(camp, b) ? <small className="with-icon"><Icon name="khoa" size={16} />Bậc Trại {marks}</small> : isRegional(b) ? <small>{REGIONAL[b].faction ? "Lính riêng" : "Quân vùng"}</small> : roleName(BRANCH[b].role) && <small>Vai {roleName(BRANCH[b].role)}</small>}
           </button>
         ))}
       </div>
@@ -204,7 +204,7 @@ export function Training({ barracks, camp, now, pace, run }: Pick<Props, "camp" 
         <>
           <p>{REGIONAL[regional].who}. {REGIONAL[regional].trait}</p>
           <p className="muted">
-            Cùng vai với {BRANCH[role].name}. Đánh trên đất {GROUND_NAME[REGIONAL[regional].land]} mạnh hơn {num(tuning().land.home * 100)}%, ở nơi khác yếu đi {num(tuning().land.away * 100)}%. Tài riêng của cả đạo cần quân này chiếm ít nhất {num(TRAIT.minShare * 100)}%. Mỗi đạo chỉ mang được một loại quân vùng.
+            Cùng vai với {BRANCH[role].name}. Đánh trên đất {GROUND_NAME[REGIONAL[regional].land]} mạnh hơn {num((REGIONAL[regional].faction ? tuning().land.own : tuning().land.home) * 100)}%{REGIONAL[regional].faction ? `. Chỉ người phe ${FACTION_NAME[REGIONAL[regional].faction]} luyện được, trại ở đâu cũng luyện được` : `, ở nơi khác yếu đi ${num(tuning().land.away * 100)}%`}. Tài riêng của cả đạo cần quân này chiếm ít nhất {num(TRAIT.minShare * 100)}%. Mỗi đạo chỉ mang được một loại quân vùng.
           </p>
           {blocked === null && <div className="tabs">
             <button className={learning ? "on" : ""} onClick={() => setLearning(true)}>Cho {BRANCH[role].name} học lên</button>

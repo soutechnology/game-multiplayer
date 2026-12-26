@@ -34,7 +34,7 @@ describe("lịch trùm", () => {
   });
 
   it("giờ mở phải khác nhau và nằm trong ngày", () => {
-    expect(SETTINGS.trum.parse(undefined)).toEqual({ bat: true, gio: [12, 20, 22], mau: 1 });
+    expect(SETTINGS.trum.parse(undefined)).toEqual({ bat: true, gio: [12, 20, 22], mau: 1, ti_le: { tot: 0.3, quy: 0.1 } });
     for (const gio of [[], [20, 12], [12, 12], [24], [12.5]]) expect(SETTINGS.trum.safeParse({ bat: true, gio, mau: 1 }).success).toBe(false);
   });
 });

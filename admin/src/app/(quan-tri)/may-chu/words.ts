@@ -33,7 +33,7 @@ const SAY: { [K in SettingKey]: (value: Setting<K>) => string } = {
     `trừ ${DISASTERS.map((d) => `${DISASTER[d].name} ${exact.format(s.trung[d].luong)}/${exact.format(s.trung[d].khoe)}`).join(", ")}`,
     `lịch ${FACTIONS.map((f) => `${FACTION_NAME[f]}: ${s.lich_nha[f].map((r) => `${r.tuan}. ${DISASTER[r.loai].name} ${r.cap}`).join(", ") || "yên"}`).join("; ")}`,
   ].join(". "),
-  trum: (s) => `${s.bat ? "Bật" : "Tắt"}, mở lúc ${s.gio.map((h) => `${h} giờ`).join(", ")}, máu ${percent(s.mau)}`,
+  trum: (s) => `${s.bat ? "Bật" : "Tắt"}, mở lúc ${s.gio.map((h) => `${h} giờ`).join(", ")}, máu ${percent(s.mau)}, trang bị Tốt ${percent(s.ti_le.tot)}, Quý ${percent(s.ti_le.quy)}`,
   goi_trum: (s) => (s ? BOSS[s.trum].name : "Chưa gọi"),
   goi_thien_tai: (s) => (s ? `${DISASTER[s.loai].name} cấp ${s.cap}` : "Chưa gọi"),
   ngay_mo_vung: (s) => RINGS.map((r) => `${RING[r].name} ngày ${s[r]}`).join(", "),

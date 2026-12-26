@@ -1,0 +1,20 @@
+trong_don | 4 | One single massive deep war drum hit, giant taiko ensemble striking together once, thunderous low boom, long hall reverb tail, realistic recording, cinematic war movie trailer
+trong_dan | 10 | Relentless pounding war drums, large taiko ensemble playing a fast driving battle rhythm, deep heavy low drums, realistic recording, epic war movie trailer, no melody
+nen_a | 10 | Dark epic orchestral war movie trailer score, deep low brass, heavy staccato strings, powerful male choir chanting, building to a climax, serious and majestic
+nen_b | 10 | Ancient tribal war score, deep throat singing, low drone, huge bone horns, grim and menacing, slow rising tension, cinematic war film, realistic recording
+coi | 5 | One long deep ancient war horn blast echoing across a battlefield valley, low powerful brass tone, realistic, ominous, no music
+quan | 6 | Thousands of warriors roaring a fierce battle cry and charging together, massive army, stomping feet, deep male voices, realistic war movie sound
+vo_thu | 4 | Stampede of giant heavy beasts galloping fast toward the listener, thunderous deep hoofbeats shaking the ground, realistic war movie sound
+cung | 3 | Close up of a wooden longbow creaking under tension then a sharp powerful release snap and the arrow whooshing away fast, realistic movie sound effect
+song | 4 | Gigantic ocean wave crashing down with a violent thunder crack right above, storm at sea, deep and powerful, realistic movie sound effect
+bua | 3 | A colossal stone hammer smashing into the ground once, deep earth shaking impact, rocks cracking and debris falling, realistic movie sound effect
+lua | 3 | A huge burst of fire igniting with a deep powerful whoosh, roaring flames rushing past, realistic movie sound effect
+binh_khi | 3 | Two heavy ancient weapons colliding once with tremendous force, sharp hard metallic clash with ringing sparks and deep impact, realistic war movie sound effect
+no_cuoi | 6 | Colossal cinematic explosion impact, very deep sub bass boom and shock wave, long rumbling tail fading away, war movie trailer ending hit
+dang | 4 | Cinematic tension riser, deep rumbling swell growing louder and louder with rushing air until it cuts off suddenly, dark war movie trailer
+trong_2 | 10 | Big taiko drum ensemble, hard wooden stick attacks, punchy mid-range, fierce steady war rhythm at 126 BPM, realistic hall recording. Drums only, no melody.
+nen_c | 10 | Epic dark battle trailer music, 126 BPM, huge taiko hits, staccato low strings, gritty brass blasts, warrior choir chant, rising to a climax. Serious, realistic orchestra.
+braam | 4 | One massive movie trailer brass blast, gritty mid-range horns and trombones together, menacing, long hall echo, starts immediately. No drums.
+no_2 | 5 | Movie trailer impact hit: punchy mid-range boom with metal crash layer, debris crackle, long dark echo fading out. Starts immediately. No music.
+lua_2 | 3 | Fireball burst: bright crackling flames, airy roaring whoosh passing close, realistic. Starts immediately. No music, no voices.
+hon_chien | 4 | Ancient battlefield melee: hundreds of warriors shouting, shields and spears clashing, feet in mud, chaotic, realistic film recording. No music.

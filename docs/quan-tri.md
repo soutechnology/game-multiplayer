@@ -127,6 +127,9 @@ Còi đã kêu thì đợt đó giữ nguyên, đổi lịch chỉ có tác dụ
 | Bật trùm theo lịch | Bật | Tắt thì không mở lượt mới, trận đang diễn ra vẫn đánh tới cùng |
 | Giờ mở trong ngày | 12, 20, 22 | Từ 6 tới 23 giờ, tối đa bốn lượt mỗi thứ Bảy |
 | Máu trùm | 100% | Từ 5 đến 500%, nhân vào máu đã tính theo số người còn chơi |
+| Trang bị bậc Tốt, bậc Quý | 30%, 10% | Phần còn lại là bậc Thường. Món thứ năm vẫn chắc chắn Quý nếu bốn món liền chưa có |
+
+Mức cộng của từng món chỉnh ở mục Chỉ số trận, phần Tướng.
 
 **Gọi thử một trùm** làm trùm hiện ngay và mở đánh sau 2 phút. Người chơi nhận thưởng thật, nhưng phe không được cộng Điểm Triều.
 

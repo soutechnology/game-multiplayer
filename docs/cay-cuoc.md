@@ -922,7 +922,7 @@ Mỗi món ROK bán được đổi thành một hoạt động, hoặc bỏ h�
 | Đội xây thứ hai | Có từ đầu | 2 đội |
 | Quỹ tăng trưởng | Quà mốc nhà chính 5, 10, 15, 20, 25 | 5 chuyến mỗi mốc |
 | Vé mùa trả phí | Một đường thưởng mùa duy nhất, miễn phí | Người 1 giờ mở hết |
-| Vật liệu rèn | Trùm và phế tích, đổi theo công thức cố định | Chưa quyết: chưa thiết kế hệ thống rèn đồ |
+| Vật liệu rèn | Trang bị rớt từ trùm, món thừa tách ra mảnh rồi đổi theo giá cố định | Mỗi trùm một món |
 | Bình điểm hành động | Sức Bền chỉ tự hồi | 240 mỗi ngày |
 | Trang phục thành | Thành tích, hạng mùa, truyện | Chỉ đổi hình ảnh |
 

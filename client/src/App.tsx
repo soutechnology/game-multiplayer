@@ -1,14 +1,15 @@
 import { Suspense, lazy, useCallback, useEffect, useState } from "react";
 import type { AuthResult } from "@game/shared";
-import { installAudio } from "./fx/audio.ts";
+import { audio, installAudio } from "./fx/audio.ts";
 import { preloadImages } from "./fx/preload.ts";
 import { choosingFaction, savedToken } from "./net.ts";
 import { isApp, phoneBlocked } from "./screen.ts";
 import { FactionPage } from "./site/FactionPage.tsx";
-import { Intro, introDue } from "./site/Intro.tsx";
+import { Intro, introDue, thriftyLine } from "./site/Intro.tsx";
 import { KeyArt } from "./site/KeyArt.tsx";
 import { Landing } from "./site/Landing.tsx";
 import { Muster } from "./site/Muster.tsx";
+import { SoundToggle } from "./site/SoundToggle.tsx";
 import { FirstLoading } from "./ui/FirstLoading.tsx";
 import { PhoneNotice } from "./ui/PhoneNotice.tsx";
 
@@ -19,7 +20,7 @@ let prepared = false;
 function prepareGame(): void {
   if (prepared) return;
   prepared = true;
-  installAudio();
+  audio.preload();
   preloadImages();
   loadGame().catch(() => { prepared = false; });
 }
@@ -51,7 +52,11 @@ export function App() {
     return () => removeEventListener("hashchange", change);
   }, []);
   const started = !phoneBlocked() && (token !== null || page !== "landing");
+  useEffect(installAudio, []);
   useEffect(() => { if (started) prepareGame(); }, [started]);
+  /** Nhạc chủ đề từ trang mở đầu tới lúc chọn phe, sau khi phim mở màn hết tiếng. Vào game thì GameScreen tự đổi bài. */
+  const outside = !token || choosing;
+  useEffect(() => { if (outside) audio.scene(intro || thriftyLine() ? [] : ["nhac_mo_dau"]); }, [outside, intro]);
 
   if (token || page !== "landing") if (phoneBlocked()) return <PhoneNotice />;
   if (token && choosing) return <FactionPage token={token} onStarted={(result) => { savedToken.set(result.token); setToken(result.token); mark(false); }} onSignedOut={signedOut} />;
@@ -75,6 +80,7 @@ export function App() {
     <div className={arriving ? "arriving" : undefined} onFocus={phoneBlocked() ? undefined : prepareGame}>
       <KeyArt charge={charge} still={intro === "on"} />
       <div inert={intro === "on"}>{page === "landing" ? <Landing>{muster}</Landing> : muster}</div>
+      <SoundToggle />
       {intro && <Intro onReveal={reveal} onDone={closeIntro} />}
       {farewell && (
         <div className="gift-notice" role="alertdialog" aria-label="Bạn đã bị đăng xuất">

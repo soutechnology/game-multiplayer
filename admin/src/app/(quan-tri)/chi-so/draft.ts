@@ -1,5 +1,5 @@
 import {
-  BATTLE_KINDS, BATTLE_KIND_NAME, BEAST, BEASTS, BRANCH, BATTLE, GENERAL, GENERALS, LAND_KEYS, LEAD_KEYS, ORDER_BEATS, SHARE_RANGE, TROOPS, isFlyer, isShip, type Troop, STAT_KEYS, STAT_NAME, STAT_RANGE, TIERS, TIER_RANGE, TIME_RANGE, TuningBody, fight,
+  GEAR, GEAR_KINDS, GRADES, GRADE_NAME, BATTLE_KINDS, BATTLE_KIND_NAME, BEAST, BEASTS, BRANCH, BATTLE, GENERAL, GENERALS, LAND_KEYS, LEAD_KEYS, ORDER_BEATS, SHARE_RANGE, TROOPS, isFlyer, isShip, type Troop, STAT_KEYS, STAT_NAME, STAT_RANGE, TIERS, TIER_RANGE, TIME_RANGE, TuningBody, fight,
   type BattleTime, type LandKey, type LeadKey, type Tuning,
 } from "@game/shared";
 
@@ -10,7 +10,7 @@ export const TIME_NAME: Record<keyof BattleTime, string> = { beat: "Mỗi nhịp
 export const TIME_KEYS = ["beat", "min", "max"] as const;
 
 export const LEAD_NAME: Record<LeadKey, string> = { own: "Sở trường với quân ruột", kin: "Sở trường với loại khác cùng quân chủng", land: "Quen đất", pair: "Phần sở trường của phó tướng", cap: "Trần tổng ba kỹ năng" };
-export const LAND_NAME: Record<LandKey, string> = { home: "Trên đất của mình, mạnh thêm", away: "Ở đất khác, yếu đi" };
+export const LAND_NAME: Record<LandKey, string> = { home: "Trên đất của mình, mạnh thêm", away: "Ở đất khác, yếu đi", own: "Lính riêng của phe trên đất của mình, mạnh thêm" };
 
 /** percent: trong game lưu phần đơn vị, ở ô nhập ghi phần trăm. */
 interface Field { name: string; range: readonly [number, number]; percent?: true }
@@ -27,6 +27,7 @@ export const FIELDS: ReadonlyMap<string, Field> = new Map<string, Field>([
   ] as [string, Field][]),
   ...LEAD_KEYS.map((k) => [`lead.${k}`, share(`${LEAD_NAME[k]} (%)`)] as const),
   ...LAND_KEYS.map((k) => [`land.${k}`, share(`Quân vùng. ${LAND_NAME[k]} (%)`)] as const),
+  ...GEAR_KINDS.flatMap((k) => GRADES.map((g) => [`gear.${k}.${g}`, share(`${GEAR[k].name} ${GRADE_NAME[g]} (%)`)] as const)),
 ]);
 
 const at = (tuning: Tuning, path: string) => path.split(".").reduce<unknown>((o, k) => (o as Record<string, unknown>)[k], tuning) as number;

@@ -9,8 +9,8 @@
 | Phần | Chơi được gì |
 | --- | --- |
 | Phim mở màn | Lần đầu vào trang, một phim gần 10 giây có tiếng chiếu trước: hai đạo quân lao vào nhau, tướng năm phe lần lượt ra oai, hai tướng nhảy vào chém nhau, chớp sáng tan ra đúng tranh bìa rồi logo và bảng ghi danh hiện lên. Có nút **Bỏ qua**, máy chặn tiếng thì có nút **Bật tiếng**. Xem rồi, đang tiết kiệm dữ liệu, mạng chậm hoặc tắt chuyển động thì vào thẳng bảng. Phim đứng quá 4 giây cũng vào thẳng. |
-| Trang giới thiệu | Mở địa chỉ game là thấy tranh bìa: trên bệ đá Mã Phi Vân và Lê Hải Triều giao đấu giành viên ngọc, phía dưới hai tướng cầm búa đá và chuỳ gai nhìn thẳng vào nhau, sau lưng là đạo quân áo đỏ và đạo quân áo xanh dưới nắng chiều. Điện thoại cầm dọc chỉ thấy hai người giao đấu. Cờ, tóc, áo choàng, mây, khói và tia lửa chuyển động; máy không có chip đồ hoạ thì thấy tranh tĩnh. Bảng nhỏ ở giữa có hai mặt Ghi danh và Đăng nhập. Ghi danh chỉ có tên và mật khẩu. Phần dưới trang giới thiệu ba vùng độ sâu, năm phe và các loại quân. |
-| Trang chọn phe | Mở sau khi tạo tài khoản. Mỗi phe có cảnh quê nhà cử động với thủ lĩnh (nắng và lá, gió cỏ và bụi, sóng biển, tinh thể, bão cát; máy yếu thì cảnh đứng yên), bảng lợi và hại lấy từ bảng chỉ số, tướng cùng quê, quân hợp đất nhà kèm hình và sức. Phe đang đông thì tạm khóa. Chọn xong phe thì chọn tướng đầu tiên và nghề cũ rồi vào game. Bỏ dở thì lần sau đăng nhập vào lại đúng trang này |
+| Trang giới thiệu | Mở địa chỉ game là thấy tranh bìa: trên bệ đá Mã Phi Vân và Lê Hải Triều giao đấu giành viên ngọc, phía dưới hai tướng cầm búa đá và chuỳ gai nhìn thẳng vào nhau, sau lưng là đạo quân áo đỏ và đạo quân áo xanh dưới nắng chiều. Điện thoại cầm dọc chỉ thấy hai người giao đấu. Các tướng là nhân vật 3D ra đòn theo vòng 5 giây, vũ khí chạm nhau thì toé lửa; cờ, mây và khói cũng chuyển động. Máy không có chip đồ hoạ thì thấy tranh tĩnh. Bảng nhỏ ở giữa có hai mặt Ghi danh và Đăng nhập. Ghi danh chỉ có tên và mật khẩu. Phần dưới trang giới thiệu ba vùng độ sâu, năm phe và các loại quân. |
+| Trang chọn phe | Mở sau khi tạo tài khoản. Mỗi phe có thủ lĩnh 3D ra đòn trước cảnh quê nhà cử động (nắng và lá, gió cỏ và bụi, sóng biển, tinh thể, bão cát; máy yếu thì cảnh đứng yên), bảng lợi và hại lấy từ bảng chỉ số, tướng cùng quê, quân hợp đất nhà kèm hình và sức. Phe đang đông thì tạm khóa. Chọn xong phe thì chọn tướng đầu tiên và nghề cũ rồi vào game. Bỏ dở thì lần sau đăng nhập vào lại đúng trang này |
 | Tài khoản | Đăng ký, đăng nhập, chơi cùng lúc trên máy tính và trình duyệt điện thoại, hai bên thấy như nhau |
 | Nhiều thế giới | Thế giới đầy thì tự mở thế giới kế tiếp cho người đăng ký sau, đăng nhập tự về đúng thế giới của mình |
 | Nhân vật | Chọn tên, một trong 5 phe, 5 tướng khởi đầu, 6 xuất thân |
@@ -24,6 +24,7 @@
 | Bản đồ | Lục địa bán kính 680 ô, mây xám, 2 đội trinh sát, tự tìm đường |
 | Đánh thú | 4 loài, cấp 1 đến 15, trận 1,5 đến 7 giây, thấy máu và quân thưa dần |
 | Trùm thứ Bảy | Năm trùm vào các tuần 2, 4, 6, 8, 10, ba lượt mỗi ngày, mỗi con một cách đánh; quân không chết; chở tiếp tế thay cho đánh; thưởng một lần mỗi tuần; Điểm Triều của phe tính từ trùm |
+| Trang bị cho tướng | Vũ khí, giáp, bùa, ba bậc, rớt từ trùm; đeo, tháo, tách và đổi mảnh; tỉ lệ và mức cộng chỉnh trong trang quản trị |
 | Vùng giữa | Mỏ lớn nhiều đội cùng lấy, Ngọc Triều, mọc lại chỗ khác sau 4, 8, 12 giờ và có báo trước |
 | Đánh người | Đánh đạo quân, hạ cột cờ, tuyên chiến và vây trại phe khác trong vùng giữa; chiếm đóng, giải vây, hủy thành; vùng rìa an toàn |
 | Bảo vệ người mới | 50% tuổi máy chủ, ít nhất 3 ngày, đổi được theo từng máy chủ; đi đánh người khác thì mất |
@@ -35,7 +36,7 @@
 | Hiệp định đầu hàng | Trại bị chiếm xin rút về, hoặc xin ở lại nộp cống 7 ngày và hai bên không đánh nhau |
 | Bảng đua | Top lực chiến người chơi và liên minh, top tăng trưởng tuần và top thợ săn tuần, danh hiệu cho người đứng đầu, lọc theo phe |
 | Dời trại | Về đất liên minh trong vùng nhà |
-| Quân vùng | 8 loại, học từ Bậc Trại 14 khi trại ở đủ 3 ngày trong vùng hoặc liên minh có cờ ở đó; tốn vật liệu của đúng loại đất; mỗi loại một tài riêng và mạnh hơn trên đất của mình |
+| Quân vùng | 8 loại từ Bậc Trại 14: 5 loại là lính riêng của năm phe, chỉ phe đó luyện được; 3 loại chung học khi trại ở đủ 3 ngày trong vùng hoặc liên minh có cờ ở đó; tốn vật liệu của đúng loại đất; mỗi loại một tài riêng và mạnh hơn trên đất của mình |
 | Hải quân | Biển Sâu và 5 con lạch, 10 Bến Thuyền, 12 loại thuyền chia ba vai, thủy chiến, đánh cá, vớt xương cá lớn, chở quân và đổ bộ, Bè Lao và Bè Đá ném vào bờ. 9 thuyền mới còn mượn hình |
 | Tướng | 11 tướng dẫn quân, có chủ tướng và phó tướng, lệnh tướng theo nhịp đặt trước, 4 kỹ năng, cấp tướng, mảnh từ đánh thú, bị bắt; máu tướng, tử trận ở vùng giữa thì tuyển lại từ đầu, đi một mình không cần lính |
 | Doanh trại dã chiến | Dựng trên bản đồ để quân đi xa ăn, nghỉ, hồi sức và chữa thương; ở vùng giữa phe khác phá được |
@@ -70,7 +71,6 @@
 
 - Từ mùa 5 trở đi: mới có hướng và tên quân tạm.
 - Tên năm vùng đất mới đợt 4.
-- Hệ thống rèn đồ và “vật liệu rèn”.
 - Các câu hỏi chờ chủ dự án nằm ở [Quyết định](quyet-dinh.md#còn-chờ-chốt).
 
 ## Chỗ game đang khác thiết kế

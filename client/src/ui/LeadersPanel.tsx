@@ -1,104 +1,191 @@
-import { useState } from "react";
+import { useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import {
-  BATTLE, BOND, FACTION_NAME, GENERAL, GENERALS, GROUNDS, GROUND_NAME, RARITY_NAME, SHARDS, SKILLS,
+  BATTLE, BOND, FACTION_NAME, GENERAL, GENERALS, GROUNDS, GROUND_NAME, RARITY_NAME, SHARDS, SKILLS, SKILL_MAX,
   bondOf, countTroops, expToNext, favourName, isGrave, leaderBusy, leaderHp, leaderCap, levelForSkill, orderText, ownedLeaders, skillBlocked, skillCost, skillText, unlockBlocked, unlockCost,
   FORCE_NAME, forceOf,
-  type CampState, type General, type Ground, type Lead, type Troops,
+  type CampState, type General, type Ground, type Lead, type OwnedLeader, type Troops,
 } from "@game/shared";
 import { leaderLine } from "../fx/lines.ts";
-import { hpText, hpWait } from "./OutpostCards.tsx";
-import { Icon, Progress, Sheet, duration, num, type Run } from "./common.tsx";
+import { hpWait } from "./OutpostCards.tsx";
+import { GearTab, WornCells, livePick, type Pick } from "./Gear.tsx";
+import { CloseButton, Icon, Progress, SheetPhaseContext, duration, num, type Run } from "./common.tsx";
 
 const portrait = (general: General) => `/tuong/${general}.webp`;
 export const Portrait = ({ general, size = 56 }: { general: General; size?: number }) => <img className="portrait" src={portrait(general)} alt="" width={size} height={size} loading="lazy" />;
-/** Tranh lớn trong thẻ tướng: chân dung cử động và hình cả người. Máy tắt chuyển động thì hiện ảnh đứng yên. */
-const Showcase = ({ general }: { general: General }) => (
-  <div className="showcase">
-    <picture>
-      <source media="(prefers-reduced-motion: reduce)" srcSet={portrait(general)} />
-      <img src={`/tuong_dong/${general}.webp`} alt="" width={512} height={512} />
-    </picture>
-    <img src={`/tuong_toan_than/${general}.webp`} alt="" width={880} height={1165} />
-  </div>
-);
 /** Lệnh tướng ở cấp kỹ năng đang có. */
 const orderScale = (level: number) => 0.5 + (level - 1) / 8;
 
+const TABS = { tuong: "Tướng", ky_nang: "Kỹ năng", trang_bi: "Trang bị" } as const;
+type Tab = keyof typeof TABS;
+/** Biểu tượng của bốn kỹ năng, theo thứ tự SKILLS. */
+const SKILL_ICON = ["tuong", "tan_cong", "ban_do", "lien_minh"] as const;
+
+/** Phòng tướng: tướng đứng trong khung đá cùng ba ô đồ, hàng chân dung để đổi tướng, và ba trang việc bên cạnh. */
 export function LeadersPanel({ camp, busy, now, pace, run, onBuild, onClose }: { camp: CampState; busy: readonly General[]; now: number; pace: number; run: Run; onBuild: () => void; onClose: () => void }) {
+  const phase = useContext(SheetPhaseContext);
   const [open, setOpen] = useState<General>(() => ownedLeaders(camp)[0] ?? "kieu_thanh_moc");
-  const { owned, fallen, shards } = camp.leaders;
-  const mine = GENERALS.filter((g) => owned[g]);
-  const others = GENERALS.filter((g) => !owned[g]);
+  const [tab, setTab] = useState<Tab>("tuong");
+  const [picked, setPicked] = useState<Pick>({ at: "worn", kind: "vu_khi" });
+  const pick = livePick(camp, picked);
+  const own = camp.leaders.owned[open];
+  useEffect(() => {
+    const close = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    addEventListener("keydown", close);
+    return () => removeEventListener("keydown", close);
+  }, [onClose]);
+  /** Hàng tướng dài hơn khung thì kéo tới tướng đang xem. */
+  const team = useRef<HTMLDivElement>(null);
+  useEffect(() => { void team.current?.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: "nearest", inline: "nearest" }); }, [open]);
+  const side = useRef<HTMLDivElement>(null);
+  useEffect(() => { side.current?.scrollTo(0, 0); }, [open, tab]);
   return (
-    <Sheet title="Tướng" icon={<img className="sheet-icon" src="/cong_trinh/icon_dai_tuong.webp" alt="" />} onClose={onClose} wide>
-      <ul className="shards"><li>Mảnh sử thi <b>{num(shards.su_thi)}</b></li><li className="gold">Mảnh huyền thoại <b>{num(shards.huyen_thoai)}</b></li></ul>
-      <p className="muted">Trận thắng thú đầu tiên mỗi ngày được {SHARDS.daily.su_thi} mảnh sử thi và {SHARDS.daily.huyen_thoai} mảnh huyền thoại. Cứ {SHARDS.winsPerEpic} trận thắng thú lại được thêm một mảnh sử thi.</p>
-      {camp.buildings.dai_tuong.level < 1 && <><p className="warn">Dựng Đá Khắc Tên thì mới chiêu mộ và rèn kỹ năng được. Tướng đang có vẫn dẫn quân bình thường.</p><button onClick={onBuild}>Xem Đá Khắc Tên</button></>}
-      <div className="choices leaders">
-        {[...mine, ...others].map((g) => (
-          <button key={g} className={`${g === open ? "on" : ""} ${owned[g] ? "" : "locked"} ${GENERAL[g].rarity}`} onClick={() => { setOpen(g); requestAnimationFrame(() => document.querySelector(".leader-card")?.scrollIntoView({ block: "start" })); }}>
-            <Portrait general={g} size={96} /><span>{GENERAL[g].name}</span><small>{owned[g] ? `Cấp ${owned[g].level}${isGrave(leaderHp(camp, g, now, pace)) ? ", trọng thương" : ""}` : fallen[g] ? "Đã tử trận" : "Chưa có"}</small>
-          </button>
-        ))}
-      </div>
-      <LeaderCard key={open} general={open} camp={camp} busy={busy} now={now} pace={pace} run={run} />
-    </Sheet>
+    <div className={`sheet-back ${phase}`} onPointerDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <section className="gear-room" role="dialog" aria-label="Tướng">
+        <CloseButton onClick={onClose} />
+        <div className={`gear-stage ${own ? "" : "locked"}`}>
+          <h2>{GENERAL[open].name}<small>{own ? `Cấp ${own.level}` : camp.leaders.fallen[open] ? "Đã tử trận" : "Chưa có"}</small></h2>
+          <img className="body" src={`/tuong_toan_than/${open}.webp`} alt="" width={880} height={1165} />
+          {own && <WornCells camp={camp} general={open} pick={tab === "trang_bi" ? pick : null} onPick={(next) => { setPicked(next); setTab("trang_bi"); }} />}
+        </div>
+        <div ref={team} className="gear-team">
+          {[...ownedLeaders(camp), ...GENERALS.filter((g) => !camp.leaders.owned[g])].map((g) => (
+            <button key={g} className={`mate ${camp.leaders.owned[g] ? "" : "locked"}`} aria-label={`${GENERAL[g].name}${camp.leaders.owned[g] ? "" : ", chưa có"}`} aria-pressed={g === open} onClick={() => setOpen(g)}>
+              <img src={portrait(g)} alt="" width={44} height={44} loading="lazy" />
+            </button>
+          ))}
+        </div>
+        <div ref={side} className="gear-side">
+          {own ? (
+            <>
+              <div className="room-tabs" role="tablist">
+                {(Object.keys(TABS) as Tab[]).map((t) => <button key={t} role="tab" className="stone quiet" aria-selected={t === tab} onClick={() => setTab(t)}>{TABS[t]}</button>)}
+              </div>
+              <div key={`${tab}${tab === "trang_bi" ? "" : open}`} className="room-page">
+                {tab === "tuong" && <Person general={open} own={own} camp={camp} busy={busy} now={now} pace={pace} />}
+                {tab === "ky_nang" && <Skills general={open} own={own} camp={camp} run={run} onBuild={onBuild} />}
+                {tab === "trang_bi" && <GearTab camp={camp} general={open} busy={busy} now={now} run={run} pick={pick} onPick={setPicked} />}
+              </div>
+            </>
+          ) : <Recruit key={open} general={open} camp={camp} run={run} onBuild={onBuild} />}
+        </div>
+      </section>
+    </div>
   );
 }
 
-function LeaderCard({ general, camp, busy, now, pace, run }: { general: General; camp: CampState; busy: readonly General[]; now: number; pace: number; run: Run }) {
-  const { name, faction, branch, pair, rarity } = GENERAL[general];
-  const own = camp.leaders.owned[general];
-  const blocked = own ? null : unlockBlocked(camp, general);
-  const away = own && leaderBusy(camp, general, busy, now, pace);
-  const [greeting] = useState(() => leaderLine(general, "chon"));
+/** Chân dung cử động bên câu nói của tướng. Máy tắt chuyển động thì hiện ảnh đứng yên. */
+function Greeting({ general }: { general: General }) {
+  const [line] = useState(() => leaderLine(general, "chon"));
+  const { faction, rarity } = GENERAL[general];
+  return (
+    <div className="greeting">
+      <picture>
+        <source media="(prefers-reduced-motion: reduce)" srcSet={portrait(general)} />
+        <img src={`/tuong_dong/${general}.webp`} alt="" width={512} height={512} />
+      </picture>
+      <div><strong className={rarity}>Tướng {RARITY_NAME[rarity]}{faction && ` phe ${FACTION_NAME[faction]}`}</strong><p>{line.text}</p></div>
+    </div>
+  );
+}
+
+function Bond({ general }: { general: General }) {
+  const { branch, pair } = GENERAL[general];
+  return (
+    <>
+      {branch && <p><strong>Quân ruột:</strong> {favourName(general)}. Chiếm từ {num(BOND.share * 100)}% đạo thì lệnh mạnh thêm {num(BOND.order * 100)}% và tướng mất máu ít hơn {num(BOND.hurt * 100)}%.</p>}
+      {pair && <p><strong>Tài cặp ruột:</strong> {pair}</p>}
+    </>
+  );
+}
+
+function Person({ general, own, camp, busy, now, pace }: { general: General; own: OwnedLeader; camp: CampState; busy: readonly General[]; now: number; pace: number }) {
+  const away = leaderBusy(camp, general, busy, now, pace);
   const hp = leaderHp(camp, general, now, pace);
   /** Còn bao lâu nữa thì ra trận được. Đang ở ngoài thì không đoán, vì tùy nơi đạo quân đứng. */
-  const wait = !own || busy.includes(general) ? 0 : own.heldUntil > now ? (own.heldUntil - now) / 1000 : isGrave(hp) ? hpWait(hp, pace) : 0;
-  const lost = camp.leaders.fallen[general];
+  const wait = busy.includes(general) ? 0 : own.heldUntil > now ? (own.heldUntil - now) / 1000 : isGrave(hp) ? hpWait(hp, pace) : 0;
+  const cap = leaderCap(camp);
   return (
-    <div className="block leader-card">
-      <Showcase general={general} />
-      <div className="hero">
-        <div><h2>{name}</h2><p>Tướng {RARITY_NAME[rarity]}{faction && ` phe ${FACTION_NAME[faction]}`}.</p></div>
-      </div>
-      {branch && <p><strong>Quân ruột:</strong> {favourName(general)}. Quân ruột chiếm từ {num(BOND.share * 100)}% đạo thì lệnh mạnh thêm {num(BOND.order * 100)}% và tướng mất máu ít hơn {num(BOND.hurt * 100)}%.</p>}
-      {pair && <p><strong>Tài cặp ruột:</strong> {pair}</p>}
-      <blockquote className="quote">{greeting.text}</blockquote>
-      {away && <p className="warn">{away}{wait > 0 && ` Còn ${duration(wait)}.`}</p>}
-      {lost && <p className="warn">{name} đã tử trận lúc cấp {lost.level}. Tuyển lại thì bắt đầu từ cấp 1 và rèn lại kỹ năng.</p>}
-      {own ? (
-        <>
-          <p className="gain"><span>Máu tướng</span><span>{hpText(hp)}</span></p>
-          <Progress share={hp / 100} />
-          <p className="muted">Nghỉ ở trại hoặc trong doanh trại thì hồi. Đã trọng thương mà đánh tiếp ở vùng giữa thì có thể mất tướng.</p>
-          <p className="gain"><span>Cấp {own.level}, cao nhất lúc này là {leaderCap(camp)}</span><span>{num(own.exp)} / {num(expToNext(own.level))} kinh nghiệm</span></p>
-          <Progress share={own.exp / expToNext(own.level)} />
-          <p className="muted">Dẫn quân thắng thú thì lên cấp. Phó tướng được một nửa.</p>
-          {SKILLS.map((title, i) => {
-            const level = own.skills[i]!;
-            const cost = skillCost(general, i, level);
-            const stop = skillBlocked(camp, general, i);
-            return (
-              <div key={title} className="skill">
-                <div><strong>{title} cấp {level}</strong><p>{skillText(general, i, level)}</p>{cost !== null && own.level < levelForSkill(level + 1) && <small>Lên cấp {level + 1} cần tướng cấp {levelForSkill(level + 1)}.</small>}</div>
-                {cost === null ? <small>Cao nhất</small> : <button disabled={stop !== null} title={stop ?? ""} onClick={() => run({ t: "leaderSkill", general, skill: i })}><Icon name="nang_cap" />Rèn, {cost} mảnh</button>}
+    <>
+      <Greeting general={general} />
+      {away && <p className="stop">{away}{wait > 0 && ` Còn ${duration(wait)}.`}</p>}
+      <div className="stat hp"><p><strong>Máu</strong><span>{Math.round(hp)}%{isGrave(hp) && ", đang trọng thương"}</span></p><Progress share={hp / 100} /><small>Nghỉ ở trại hoặc trong doanh trại thì hồi. Đã trọng thương mà đánh tiếp ở vùng giữa thì có thể mất tướng.</small></div>
+      <div className="stat"><p><strong>Kinh nghiệm</strong><span>{num(own.exp)} / {num(expToNext(own.level))}</span></p><Progress share={own.exp / expToNext(own.level)} />
+        <small>{own.level >= cap ? `Bậc Trại hiện cho tướng lên tới cấp ${cap}. ` : ""}Dẫn quân thắng thú thì lên cấp, phó tướng được một nửa.</small></div>
+      <Bond general={general} />
+    </>
+  );
+}
+
+/** Số mảnh cùng loại với tướng này, và cách kiếm thêm. */
+const Shards = ({ general, camp }: { general: General; camp: CampState }) => {
+  const { rarity } = GENERAL[general];
+  return <h3>Kỹ năng <span><b>{num(camp.leaders.shards[rarity])}</b> mảnh {RARITY_NAME[rarity]}</span></h3>;
+};
+const ShardHelp = () => <small className="help">Trận thắng thú đầu tiên mỗi ngày được {SHARDS.daily.su_thi} mảnh sử thi và {SHARDS.daily.huyen_thoai} mảnh huyền thoại. Cứ {SHARDS.winsPerEpic} trận thắng thú lại được thêm một mảnh sử thi.</small>;
+const NeedStone = ({ camp, onBuild }: { camp: CampState; onBuild: () => void }) => (camp.buildings.dai_tuong.level < 1
+  ? <div className="need-stone"><p className="stop">Dựng Đá Khắc Tên thì mới chiêu mộ và rèn kỹ năng được.</p><button className="stone quiet" onClick={onBuild}>Xem Đá Khắc Tên</button></div> : null);
+
+function Skill({ general, index, level, children }: { general: General; index: number; level: number; children?: ReactNode }) {
+  return (
+    <div className="skill-stone">
+      <span className="cell"><Icon name={SKILL_ICON[index]!} size={40} /></span>
+      <div><strong>{SKILLS[index]}</strong><i className="gems" role="img" aria-label={`Cấp ${level} trên ${SKILL_MAX}`}>{Array.from({ length: SKILL_MAX }, (_, i) => <i key={i} className={i < level ? "" : "off"} />)}</i></div>
+      {children}
+      <p>{skillText(general, index, level)}</p>
+    </div>
+  );
+}
+
+function Skills({ general, own, camp, run, onBuild }: { general: General; own: OwnedLeader; camp: CampState; run: Run; onBuild: () => void }) {
+  return (
+    <>
+      <Shards general={general} camp={camp} />
+      <NeedStone camp={camp} onBuild={onBuild} />
+      {SKILLS.map((title, i) => {
+        const level = own.skills[i]!;
+        const cost = skillCost(general, i, level);
+        const early = cost !== null && own.level < levelForSkill(level + 1);
+        return (
+          <Skill key={title} general={general} index={i} level={level}>
+            {cost === null ? <small>Cao nhất</small> : early ? <small>Cần tướng cấp {levelForSkill(level + 1)}</small>
+              : <button className="stone" disabled={skillBlocked(camp, general, i) !== null} onClick={() => void run({ t: "leaderSkill", general, skill: i })}>Rèn, {cost} mảnh</button>}
+            {i === GROUND_SKILL && (
+              <div className="grounds" role="group" aria-label="Loại đất quen đánh">
+                {GROUNDS.map((g) => <button key={g} aria-pressed={own.ground === g} onClick={() => void run({ t: "leaderGround", general, ground: g })}>{GROUND_NAME[g].charAt(0).toUpperCase() + GROUND_NAME[g].slice(1)}</button>)}
+                {!own.ground && <small>Chọn một loại đất thì kỹ năng này mới có tác dụng.</small>}
               </div>
-            );
-          })}
-          <label className="field">Loại đất quen đánh
-            <select value={own.ground ?? ""} onChange={(e) => { if (e.target.value) void run({ t: "leaderGround", general, ground: e.target.value as Ground }); }}>
-              <option value="">Chưa chọn</option>{GROUNDS.map((g) => <option key={g} value={g}>{GROUND_NAME[g]}</option>)}
-            </select>
-          </label>
-        </>
-      ) : (
+            )}
+          </Skill>
+        );
+      })}
+      <ShardHelp />
+    </>
+  );
+}
+/** Kỹ năng Quen đất: người chơi chọn loại đất ngay trong thẻ của nó. */
+const GROUND_SKILL = 2;
+
+function Recruit({ general, camp, run, onBuild }: { general: General; camp: CampState; run: Run; onBuild: () => void }) {
+  const lost = camp.leaders.fallen[general];
+  const blocked = unlockBlocked(camp, general);
+  const { name, rarity, seasonal } = GENERAL[general];
+  const cost = unlockCost(general);
+  const have = camp.leaders.shards[rarity];
+  const stone = camp.buildings.dai_tuong.level >= 1;
+  return (
+    <div className="room-page">
+      <Greeting general={general} />
+      {lost && <p className="stop">{name} đã tử trận lúc cấp {lost.level}. Tuyển lại thì bắt đầu từ cấp 1 và rèn lại kỹ năng.</p>}
+      {seasonal && !lost ? <p className="stop">{blocked}</p> : (
         <>
-          {SKILLS.map((title, i) => <p key={title}><strong>{title}:</strong> {skillText(general, i, 1)}</p>)}
-          {blocked && <p className="warn">{blocked}</p>}
-          {(!GENERAL[general].seasonal || lost) && <button className="primary" disabled={blocked !== null} onClick={() => run({ t: "leaderUnlock", general })}><Icon name="kinh_nghiem" />{lost ? "Tuyển lại" : "Chiêu mộ"}, {unlockCost(general)} mảnh</button>}
+          <div className="stat"><p><strong>Mảnh {RARITY_NAME[rarity]}</strong><span>{num(have)} / {num(cost)}</span></p><Progress share={have / cost} /></div>
+          <NeedStone camp={camp} onBuild={onBuild} />
+          {stone && <button className="stone" disabled={blocked !== null} onClick={() => void run({ t: "leaderUnlock", general })}>{have < cost ? `Thiếu ${num(cost - have)} mảnh` : `${lost ? "Tuyển lại" : "Chiêu mộ"}, ${num(cost)} mảnh`}</button>}
         </>
       )}
+      <Bond general={general} />
+      {SKILLS.map((title, i) => <Skill key={title} general={general} index={i} level={1} />)}
+      <ShardHelp />
     </div>
   );
 }

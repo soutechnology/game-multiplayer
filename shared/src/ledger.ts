@@ -1,5 +1,6 @@
 import { BRANCH, BUILDING, GENERAL, GOODS, GOOD_NAME, RESOURCES, goodPoints, type Building, type General, type Good } from "./balance.ts";
 import { type CampState, type Troops } from "./camp.ts";
+import { GEAR, GRADE_NAME, type GearKind, type Grade } from "./gear.ts";
 import { CRAFT, type Craft } from "./craft.ts";
 import type { Command } from "./protocol.ts";
 
@@ -11,7 +12,7 @@ import type { Command } from "./protocol.ts";
 // ------------------------------------------------------------------ Món
 
 /** Tên một món trong sổ: tài nguyên và vật liệu dùng thẳng tên của chúng, món khác có tên nhóm đứng trước, ví dụ "linh:giao:2". */
-export type Item = Good | "ngoc" | "phut" | "cap_linh" | `linh:${string}` | `tuong:${string}` | `ky_nang:${string}` | `manh:${string}` | `nha:${string}` | `nghe:${string}`;
+export type Item = Good | "ngoc" | "phut" | "cap_linh" | `linh:${string}` | `tuong:${string}` | `ky_nang:${string}` | `manh:${string}` | `nha:${string}` | `nghe:${string}` | `trang_bi:${string}` | "manh_trang_bi";
 /** Số đang có của từng món. Món bằng 0 thì bỏ trống. */
 export type Holdings = Partial<Record<Item, number>>;
 
@@ -20,7 +21,7 @@ export type ItemGroup = keyof typeof ITEM_GROUPS;
 export function groupOf(item: string): ItemGroup {
   const head = item.split(":")[0]!;
   if (head === "linh") return "linh";
-  if (head === "tuong" || head === "ky_nang" || head === "manh") return "tuong";
+  if (head === "tuong" || head === "ky_nang" || head === "manh" || head === "trang_bi" || head === "manh_trang_bi") return "tuong";
   return head === "nha" || head === "nghe" || head === "cap_linh" ? "trai" : "cua_cai";
 }
 
@@ -34,6 +35,8 @@ export function itemName(item: string): string {
     case "manh": return SHARD_NAME[id] ?? id;
     case "nha": return `Cỡ ${BUILDING[id as Building]?.name ?? id}`;
     case "nghe": return `Cấp nghề ${CRAFT[id as Craft]?.name ?? id}`;
+    case "trang_bi": return `${GEAR[id as GearKind]?.name ?? "Món tự chọn"} ${GRADE_NAME[tier as Grade] ?? tier}`;
+    case "manh_trang_bi": return "Mảnh trang bị";
     case "cap_linh": return "Bậc lính đã học";
     case "ngoc": return "Ngọc Triều";
     case "phut": return "Phút rút ngắn";
@@ -68,6 +71,11 @@ export function holdings(camp: CampState, armies: Iterable<{ troops: Troops; wou
     put(`ky_nang:${id}`, own.skills.reduce((n, s) => n + s, 0));
   }
   for (const [rarity, n] of Object.entries(camp.leaders.shards)) put(`manh:${rarity}`, n);
+  const { bag, worn, choice, pieces } = camp.leaders.gear;
+  for (const [key, n] of Object.entries(bag)) put(`trang_bi:${key}`, n);
+  for (const set of Object.values(worn)) for (const [kind, grade] of Object.entries(set)) put(`trang_bi:${kind}:${grade}`, 1);
+  for (const [grade, n] of Object.entries(choice)) put(`trang_bi:tu_chon:${grade}`, n);
+  put("manh_trang_bi", pieces);
   for (const [building, { level }] of Object.entries(camp.buildings)) put(`nha:${building}`, level);
   for (const [craft, rank] of Object.entries(camp.craft.ranks)) put(`nghe:${craft}`, rank);
   return all as Holdings;
@@ -121,7 +129,7 @@ export type AutoWhy =
 export type Why = Command["t"] | AutoWhy;
 
 /** Thứ được phép tăng nhờ việc này. Việc khác mà tăng là sổ có chuyện, vì không có nguồn nào hợp lệ. */
-type Gain = "tai_nguyen" | "ngoc" | "phut" | "linh" | "tuong" | "manh" | "nha" | "nghe";
+type Gain = "tai_nguyen" | "ngoc" | "phut" | "linh" | "tuong" | "manh" | "nha" | "nghe" | "trang_bi";
 export interface WhyInfo {
   name: string;
   gains?: readonly Gain[];
@@ -137,6 +145,7 @@ export const WHY: Partial<Record<Why, WhyInfo>> = {
   train: { name: "Luyện lính" }, learn: { name: "Cho lính học lên quân vùng" }, cancel: { name: "Hủy mẻ đang luyện", gains: ["tai_nguyen"], free: true },
   speedup: { name: "Dùng phút rút ngắn" }, dismiss: { name: "Cho lính về làm dân" }, heal: { name: "Chữa thương" }, study: { name: "Học bậc lính" },
   leaderUnlock: { name: "Chiêu mộ tướng", gains: ["tuong"] }, leaderSkill: { name: "Nâng kỹ năng tướng", gains: ["tuong"] }, leaderGround: { name: "Đổi đất quen của tướng" },
+  gearWear: { name: "Đổi trang bị cho tướng" }, gearPick: { name: "Chọn loại trang bị", gains: ["trang_bi"] }, gearBreak: { name: "Tách trang bị ra mảnh", gains: ["trang_bi"] }, gearTrade: { name: "Đổi mảnh lấy trang bị", gains: ["trang_bi"] },
   carve: { name: "Khắc cấp nghề", gains: ["nghe"] }, quirk: { name: "Chọn nét riêng" }, tidy: { name: "Dọn bãi" }, resplit: { name: "Chia lại cấp nghề", gains: ["nghe"] },
   claim: { name: "Nhận thưởng nhiệm vụ", gains: ["tai_nguyen", "phut", "manh"] },
   guard: { name: "Phòng thiên tai" }, repair: { name: "Sửa trại sau thiên tai" }, cure: { name: "Chữa dịch" }, meal: { name: "Đổi cách ăn" },
@@ -161,13 +170,13 @@ export const WHY: Partial<Record<Why, WhyInfo>> = {
   den_coc: { name: "Bội ước, tiền cọc về bên kia", gains: ["tai_nguyen"], passes: true, free: true },
   cuop_hang: { name: "Cướp đoàn hàng" }, bi_cuop_hang: { name: "Đoàn hàng bị chặn" },
   cong_nop: { name: "Cống nộp sau khi đầu hàng", gains: ["tai_nguyen"], passes: true }, mat_trai: { name: "Trại bị chiếm" }, huy_trai: { name: "Trại bị hủy, bên thắng chia của", gains: ["tai_nguyen"], passes: true },
-  thuong_trum: { name: "Thưởng đánh trùm", gains: HUNT }, trum_doi_cho: { name: "Trùm đổi chỗ" },
+  thuong_trum: { name: "Thưởng đánh trùm", gains: [...HUNT, "trang_bi"] }, trum_doi_cho: { name: "Trùm đổi chỗ" },
   thien_tai: { name: "Thiên tai" }, sau_thien_tai: { name: "Hết thiên tai", gains: ["phut", "tai_nguyen"] }, tra_do_phong: { name: "Trả lại đồ phòng thiên tai", gains: ["tai_nguyen"], free: true }, dich_benh: { name: "Dịch bệnh" },
   qua: { name: "Quà của quản trị viên", gains: ["tai_nguyen", "phut"], free: true }, nuoc_dang: { name: "Nước đổi chỗ" },
 };
 export const whyName = (why: string): string => WHY[why as Why]?.name ?? why;
 
-const GAIN_OF: Record<string, Gain> = { ngoc: "ngoc", phut: "phut", linh: "linh", tuong: "tuong", ky_nang: "tuong", manh: "manh", nha: "nha", nghe: "nghe", cap_linh: "nha" };
+const GAIN_OF: Record<string, Gain> = { ngoc: "ngoc", phut: "phut", linh: "linh", tuong: "tuong", ky_nang: "tuong", manh: "manh", nha: "nha", nghe: "nghe", cap_linh: "nha", trang_bi: "trang_bi", manh_trang_bi: "trang_bi" };
 /** Những món tăng lên mà việc này không thể làm tăng. */
 export function strayGains(why: Why, changes: Holdings): Holdings {
   const allowed = WHY[why]?.gains ?? [];

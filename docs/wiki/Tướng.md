@@ -99,6 +99,30 @@ Cần dựng **Đá Khắc Tên** để chiêu mộ và rèn. Mảnh sử thi d�
 
 Sở trường, quen đất và phối hợp cộng lại không quá 20%.
 
+## Trang bị
+
+Mỗi tướng đeo được ba món: **vũ khí, giáp và bùa**. Chỉ đồ của tướng chính có tác dụng, phó tướng thì không.
+
+| Loại | Tác dụng | Thường | Tốt | Quý |
+| --- | --- | --- | --- | --- |
+| Vũ khí | Cả đạo đánh mạnh hơn, kể cả khi đánh trùm | 1% | 2% | 3% |
+| Giáp | Cả đạo chịu đòn nhẹ hơn | 1% | 2% | 3% |
+| Bùa | Tướng mất máu ít hơn | 5% | 10% | 15% |
+
+Trang bị chỉ đến từ [trùm thứ Bảy](Tr%C3%B9m-th%E1%BB%A9-B%E1%BA%A3y). Ai đủ phần nhận thưởng cũng chắc chắn được một món: 60% bậc Thường, 30% bậc Tốt, 10% bậc Quý. Nhận bốn món liền mà chưa có Quý thì món thứ năm chắc chắn Quý.
+
+| Trùm | Món rớt |
+| --- | --- |
+| Tượng Canh Nứt | Giáp |
+| Bầy Cò Muối | Bùa |
+| Cua Gánh Chợ | Tự chọn loại |
+| Song Tướng Bùn | Vũ khí |
+| Người Giữ Đáy | Tự chọn loại |
+
+- Đeo và tháo ở mục **Tướng**, khi tướng đang ở trại. Tướng tử trận thì đồ về kho.
+- Món thừa tách ra mảnh: Thường 1, Tốt 3, Quý 9. Đổi 6 mảnh lấy một món Tốt, 12 mảnh lấy một món Quý, tự chọn loại.
+- Không bán, không tặng, không cướp được trang bị.
+
 ## Lên cấp
 
 - Dẫn quân thắng thú thì được kinh nghiệm, phó tướng được một nửa.

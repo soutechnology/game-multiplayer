@@ -7,6 +7,7 @@ export * from "./regions.ts";
 export * from "./craft.ts";
 export * from "./camp.ts";
 export * from "./leaders.ts";
+export * from "./gear.ts";
 export * from "./field.ts";
 export * from "./battle.ts";
 export * from "./battleStats.ts";

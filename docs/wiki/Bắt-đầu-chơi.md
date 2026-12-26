@@ -23,6 +23,8 @@ Bạn bắt đầu với một túp lều, 50 lính Vách Da và ít nguyên li�
 
 **+30% và −20% là gì?** Là lượng mang về mỗi chuyến khi đi lấy ở vùng nhà đó. Chuyến bình thường được 1.000 thức ăn thì ở Rừng Mộc Khê được 1.300. Nó không làm quân mạnh hay yếu đi. Xem ví dụ ở [Đọc chỉ số thế nào](%C4%90%E1%BB%8Dc-ch%E1%BB%89-s%E1%BB%91-th%E1%BA%BF-n%C3%A0o).
 
+Mỗi phe còn có một loại **lính riêng** mà phe khác không luyện được, mở ở Bậc Trại 14: Lâm Ước có Leo Tán, Thạch Trấn có Lăn Đá, Hải Đăng có Thả Lưới, Kỵ Nguyên có Lùa Bầy, Sa Lữ có Vùi Cát. Xem [Quân vùng](Qu%C3%A2n-v%C3%B9ng).
+
 ### Năm người dẫn đầu
 
 | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/tuong-kieu_thanh_moc.webp" alt="Kiều Thanh Mộc" width="130"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/tuong-do_thach_kien.webp" alt="Đỗ Thạch Kiên" width="130"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/tuong-le_hai_trieu.webp" alt="Lê Hải Triều" width="130"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/tuong-ma_phi_van.webp" alt="Mã Phi Vân" width="130"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/tuong-sa_nhuoc_lan.webp" alt="Sa Nhược Lan" width="130"> |

@@ -1,3 +1,4 @@
+import { GEAR_KINDS, GRADES, TRADE_GRADES } from "./gear.ts";
 import { z } from "zod";
 import { BATTLE, BUILDINGS, GENERALS, GROUNDS, GOODS, REGIONALS, RESOURCES, SKILLS, TROOPS, YARDS, type Beast, type General, type Good, type Leader, type Material, type Origin, type Rarity, type Resource, type Troop } from "./balance.ts";
 import { ALLY_COLORS, ALLY_LINES, CHAT, type AllyListing, type AllyNews, type AllyState, type ChatGroup, type ChatLine, type FlagView } from "./alliance.ts";
@@ -14,7 +15,7 @@ import { REGIONS, type Region } from "./regions.ts";
 import type { March } from "./geometry.ts";
 import type { Blow, Aftermath, NatureEvent, NatureView } from "./nature.ts";
 import type { Aid, SpiralView } from "./spiral.ts";
-import type { Boss, BossPart, BossesView } from "./boss.ts";
+import type { Boss, BossGear, BossPart, BossesView } from "./boss.ts";
 import { FEEDBACK } from "./account.ts";
 import { FACES, PLEAS, type Ring, type SiegeView, type TributeView } from "./war.ts";
 
@@ -66,6 +67,11 @@ export const ClientMessage = z.discriminatedUnion("t", [
   z.object({ t: z.literal("leaderUnlock"), id, general: z.enum(GENERALS) }),
   z.object({ t: z.literal("leaderSkill"), id, general: z.enum(GENERALS), skill: z.number().int().min(0).max(SKILLS.length - 1) }),
   z.object({ t: z.literal("leaderGround"), id, general: z.enum(GENERALS), ground: z.enum(GROUNDS) }),
+  /** Trang bị của tướng: đeo hoặc tháo (grade là null), chọn loại cho món tự chọn, tách ra mảnh, đổi mảnh lấy món. */
+  z.object({ t: z.literal("gearWear"), id, general: z.enum(GENERALS), kind: z.enum(GEAR_KINDS), grade: z.enum(GRADES).nullable() }),
+  z.object({ t: z.literal("gearPick"), id, kind: z.enum(GEAR_KINDS), grade: z.enum(GRADES) }),
+  z.object({ t: z.literal("gearBreak"), id, kind: z.enum(GEAR_KINDS), grade: z.enum(GRADES) }),
+  z.object({ t: z.literal("gearTrade"), id, kind: z.enum(GEAR_KINDS), grade: z.enum(TRADE_GRADES) }),
   z.object({ t: z.literal("cancel"), id, jobId: id }),
   z.object({ t: z.literal("speedup"), id, jobId: id, minutes: count }),
   /** Cho lính về làm dân. */
@@ -252,7 +258,7 @@ export type Report = { id: string; at: number; x: number; y: number } & (
   | { kind: "strike"; event: NatureEvent; level: number; blow: Blow; outside: number; exempt?: string }
   | { kind: "aftermath"; event: NatureEvent; after: Aftermath }
   /** Trận trùm vừa xong. share: phần máu đã đánh được. reward: null khi chưa đủ điều kiện hoặc đã nhận ở lượt trước. */
-  | { kind: "boss"; boss: Boss; won: boolean; share: number; heard: boolean; points: number; part: BossPart; paid: boolean; reward: { bag: Partial<Record<Resource, number>>; minutes: number; shards: Record<Rarity, number> } | null }
+  | { kind: "boss"; boss: Boss; won: boolean; share: number; heard: boolean; points: number; part: BossPart; paid: boolean; reward: { bag: Partial<Record<Resource, number>>; minutes: number; shards: Record<Rarity, number>; /** Báo cáo cũ chưa có trang bị. */ gear?: BossGear } | null }
 );
 
 export interface PlayerInfo {

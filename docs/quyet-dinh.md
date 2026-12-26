@@ -32,6 +32,7 @@ Phần đầu là điều chủ dự án đã chốt. Tài liệu nào nói khá
 ### Quân và chiến tranh
 
 - Mùa 1 có 42 loại quân: 10 quân chung, 8 quân vùng, 12 thuyền, 12 quân bay. Quân bay chỉ bay quanh trại và doanh trại của mình, không chiếm cờ, không vây trại, không khai thác. Thủy binh không lên bờ, bộ binh không xuống nước.
+- Mỗi phe có một lính riêng, chỉ phe đó luyện được (duyệt ngày 26/12/2026): Lâm Ước Leo Tán, Thạch Trấn Lăn Đá, Hải Đăng Thả Lưới, Kỵ Nguyên Lùa Bầy, Sa Lữ Vùi Cát. Thổi Ống, Vỏ Ốc, Gọi Triều để chung.
 - Tướng và quân tăng sức cho nhau: tướng dẫn quân ruột từ nửa đạo thì lệnh mạnh thêm, tướng dẫn khác quân chủng thì lệnh yếu đi.
 - Lính lấy từ dân và ăn lương thực. Không nuôi nổi thì lính về làm dân.
 - Trận phải nhanh, không để người chơi có cảm giác chờ. Trong trận thấy thanh máu và quân thưa dần.
@@ -82,6 +83,11 @@ Phần đầu là điều chủ dự án đã chốt. Tài liệu nào nói khá
 - Tướng đi một mình đánh nhau được, quân không có tướng cũng đi được.
 - **Doanh trại dã chiến** dựng ngoài bản đồ cho quân ăn, nghỉ, chữa thương. Phe khác phá được ở vùng giữa, ở vùng rìa thì an toàn. Mỗi phe một kiểu lều và một kiểu vây trại, nhìn dáng là biết của phe nào.
 - Mọi trận đánh và mọi chuyến đi nhanh gấp đôi so với bản 0.25.
+
+### Chốt tối 26/12/2026
+
+- Trùm mở ở chỗ ngẫu nhiên trong vùng của nó.
+- Trùm rớt trang bị cho tướng: chắc chắn có một món, may rủi chỉ ở bậc. Không bán, không tặng. Hình từng món vẽ tĩnh bằng FLUX 3.1, không cử động.
 
 ## Còn chờ chốt
 

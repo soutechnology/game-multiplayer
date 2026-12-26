@@ -169,22 +169,28 @@ const COMMON: Record<Branch, BranchInfo> = {
   keo_luy: { name: "Kéo Lũy", at: "trai_ky", attack: 26, rate: 0.7, armor: 8, pierce: 3, hp: 430, speed: 0.85, beats: ["cung_bup", "bay_ho", "cuoi_mai"], strong: ["rung", "ven_nuoc"], weak: ["san_ho", "ron"], spring: 0 },
 };
 
-/** land: loại đất học được quân này và đánh mạnh hơn. trait: tài riêng, luật nằm ở battle.ts và phía máy chủ. */
-export const REGIONAL: Record<Regional, { name: string; role: Branch; land: Ground; who: string; trait: string; spring?: 0 }> = {
-  leo_tan: { name: "Leo Tán", role: "cung_bup", land: "rung", who: "Thợ săn sống trên cây, bắn từ tán lá", trait: "Đứng yên trong rừng thì phe khác không thấy, trừ khi cử trinh sát tới. Leo Tán phải chiếm ít nhất nửa đạo." },
-  lan_da: { name: "Lăn Đá", role: "quang_lua", land: "doi_nui", who: "Người đẩy đá tròn từ sườn dốc", trait: "Mùa Xuân ẩm ướt không làm yếu.", spring: 0 },
-  tha_luoi: { name: "Thả Lưới", role: "lao_day", land: "ven_nuoc", who: "Người quăng lưới đánh cá có buộc đá", trait: "Địch thua trận rút về chậm hơn 20%." },
-  lua_bay: { name: "Lùa Bầy", role: "cuoi_gio", land: "dong_co", who: "Người cưỡi thú, lùa cả bầy lao lên trước", trait: "Nhịp đầu đánh mạnh hơn 10%." },
-  vui_cat: { name: "Vùi Cát", role: "bay_ho", land: "cat", who: "Người nằm vùi dưới cát chờ địch", trait: "Báo động của địch chỉ đếm được một nửa số quân này." },
+/**
+ * land: loại đất học được quân này và đánh mạnh hơn. trait: tài riêng, luật nằm ở battle.ts và phía máy chủ.
+ * faction: lính riêng của phe này, chỉ người trong phe luyện được, trại ở đâu cũng luyện được. hp: máu bậc 1, bỏ trống thì như binh chủng cùng vai.
+ * Máu và tài của lính riêng cân theo mô phỏng mọi đội hình năm phe đánh lẫn nhau, xem docs/binh-chung-chien-tranh.md.
+ */
+export const REGIONAL: Record<Regional, { name: string; role: Branch; land: Ground; who: string; trait: string; spring?: 0; faction?: Faction; hp?: number }> = {
+  leo_tan: { name: "Leo Tán", role: "cung_bup", land: "rung", who: "Thợ săn sống trên cây, bắn từ tán lá", faction: "lam_uoc", hp: 215, trait: "Nhịp đầu bắn mạnh hơn 20%. Đứng yên trong rừng thì phe khác không thấy, trừ khi cử trinh sát tới, nếu Leo Tán chiếm ít nhất nửa đạo." },
+  lan_da: { name: "Lăn Đá", role: "quang_lua", land: "doi_nui", who: "Người đẩy đá tròn từ sườn dốc", faction: "thach_tran", hp: 275, trait: "Đánh loại quân đông nhất của địch mạnh hơn 15%. Mùa Xuân ẩm ướt không làm yếu.", spring: 0 },
+  tha_luoi: { name: "Thả Lưới", role: "lao_day", land: "ven_nuoc", who: "Người quăng lưới đánh cá có buộc đá", faction: "hai_dang", hp: 280, trait: "Lưới trùm làm địch đánh yếu đi 10% trong 2 nhịp đầu. Địch thua trận rút về chậm hơn 20%." },
+  lua_bay: { name: "Lùa Bầy", role: "cuoi_gio", land: "dong_co", who: "Người cưỡi thú, lùa cả bầy lao lên trước", faction: "ky_nguyen", hp: 290, trait: "Nhịp đầu đánh mạnh hơn 20%." },
+  vui_cat: { name: "Vùi Cát", role: "bay_ho", land: "cat", who: "Người nằm vùi dưới cát chờ địch", faction: "sa_lu", hp: 290, trait: "Nhịp đầu chịu đòn nhẹ hơn 20%. Báo động của địch chỉ đếm được một nửa số quân này." },
   thoi_ong: { name: "Thổi Ống", role: "loi_bun", land: "dam_bun", who: "Người thổi kim tẩm nhựa cây", trait: "Địch đánh với đạo này đi chậm 10% trong 1 giờ." },
   vo_oc: { name: "Vỏ Ốc", role: "vach_da", land: "san_ho", who: "Người mang giáp ghép từ vỏ ốc lớn", trait: "Nhịp đầu chịu đòn nhẹ hơn 10%." },
   goi_trieu: { name: "Gọi Triều", role: "keo_luy", land: "ron", who: "Người thổi tù và ốc giữ tinh thần quân", trait: "Đạo mình còn 45% quân mới vỡ trận, thay vì 50%." },
 };
-/** Quân vùng đánh trên đất của mình mạnh hơn, ở đất khác yếu đi chừng này. */
-export const LAND_EDGE = { home: 0.05, away: 0.05 } as const;
+/** Lính riêng của từng phe. */
+export const SIGNATURE = Object.fromEntries(REGIONALS.flatMap((r) => (REGIONAL[r].faction ? [[REGIONAL[r].faction, r]] : []))) as Record<Faction, Regional>;
+/** Quân vùng đánh trên đất của mình mạnh hơn, ở đất khác yếu đi chừng này. own: lính riêng của phe trên đất của mình, ở đất khác thì không bị trừ. */
+export const LAND_EDGE = { home: 0.05, away: 0.05, own: 0.1 } as const;
 export const TRAIT = {
    /** Tài riêng của cả đạo chỉ có tác dụng khi loại quân đó chiếm ít nhất chừng này phần đạo. */
-  minShare: 0.1, firstBeat: 0.1, breakAt: 0.45, slowReturn: 0.2, dart: 0.1, dartHours: 1, hideShare: 0.5, buried: 0.5,
+  minShare: 0.1, firstBeat: 0.1, breakAt: 0.45, volley: 0.2, crush: 0.15, net: 0.1, netBeats: 2, charge: 0.2, burrow: 0.2, slowReturn: 0.2, dart: 0.1, dartHours: 1, hideShare: 0.5, buried: 0.5,
 } as const;
 
 /** Vật liệu riêng của một loại quân: vật liệu của loại đất này, hoặc thứ vớt được ngoài biển. null là chỉ tốn tài nguyên thường. */
@@ -260,8 +266,8 @@ const infoOf = (troop: Troop): TroopInfo => {
   if (isShip(troop)) return SHIP[troop];
   if (isFlyer(troop)) return FLYER[troop];
   if (!isRegional(troop)) return { ...COMMON[troop], role: troop };
-  const { name, role, spring } = REGIONAL[troop];
-  return { ...COMMON[role], name, role, ...(spring !== undefined && { spring }) };
+  const { name, role, spring, hp } = REGIONAL[troop];
+  return { ...COMMON[role], name, role, ...(spring !== undefined && { spring }), ...(hp !== undefined && { hp }) };
 };
 export const BRANCH = Object.fromEntries(TROOPS.map((t) => [t, infoOf(t)])) as Record<Troop, TroopInfo>;
 /** Bậc Trại để mở binh chủng thứ nhất, hai, ba, tư của mỗi bãi tập. */

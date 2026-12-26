@@ -5,6 +5,8 @@ import { holdSheet, keepImage, type Hold } from "../fx/sheets.ts";
 import { fightLeft } from "./battleClock.ts";
 import { pictureOf } from "./picture.ts";
 import { TILE_H, TILE_W } from "./ground.ts";
+import { isRigged, loadRig } from "./rigStage.ts";
+import { RigBody } from "./rigWear.ts";
 
 export const FACTION_COLOR: Record<Faction, number> = {
   lam_uoc: 0x3fa065, thach_tran: 0x7d5fc7, hai_dang: 0x2b8fd0, ky_nguyen: 0xdd4668, sa_lu: 0xe0a01f,
@@ -20,6 +22,9 @@ const LIFT = 34;
 /** Thú, quân cưỡi thú và quân kéo luỹ chiếm nhiều chỗ, nên bốn hình là đủ một đội. */
 const HERD: readonly (readonly [number, number])[] = [[-20, 18], [26, 4], [-34, -10], [10, -20]];
 const WIDE: ReadonlySet<string> = new Set(["cuoi_mai", "cuoi_gio", "lua_bay", "keo_luy", "thu_gio", "cua_dat", "oc_bun", "quan_reu"]);
+/** Lính 3D to ngang và vung vũ khí rộng, nên đứng thành hai cột so le để thấy rõ từng người. */
+const TROOP: readonly (readonly [number, number])[] = [[27, 25], [-19, 19], [36, -1], [-9, -7], [21, -27], [-28, -30]];
+const HAULERS: readonly (readonly [number, number])[] = [[12, 24], [26, -2], [0, -26]];
 const ALONE: readonly (readonly [number, number])[] = [[0, 0]];
 
 /** Hướng nhìn trên màn hình: 8 hướng, đánh số theo chiều kim đồng hồ từ hướng phải. */
@@ -34,6 +39,11 @@ const FPS: Record<Action, number> = { di: 12, dung: 5, danh: 12, guc: 12 };
 /** Gục xong nằm lại một chút rồi mờ đi, tính bằng giây. */
 const LIE = 0.7;
 const FADE = 0.4;
+/** Lính 3D ngã chậm và thật hơn, nên nằm lại rồi mờ lâu hơn. */
+const RIG_LIE = 2.4;
+const RIG_FADE = 0.5;
+/** Đánh nhau thì xoay người về phía người xem một chút để thấy mặt, tính bằng radian. */
+const TOWARD = 0.35;
 /** Chiều cao người lính trên bản đồ. Hình nào cũng co về cỡ này nên thay hình mới không phải sửa số. */
 const FLAT_SCALE = 0.62;
 const MODEL_SCALE = 0.95;
@@ -111,7 +121,7 @@ export function frameOf(model: Model, code: string, action: string, direction: n
   return { name: `${code}_${action}_${side}_${number}`, flip };
 }
 
-interface Member { root: Container; body: Sprite; tint: Sprite; baseX: number; baseY: number; phase: number; up: boolean; fellAt: number }
+interface Member { root: Container; body: Sprite; tint: Sprite; baseX: number; baseY: number; phase: number; up: boolean; fellAt: number; /** Lúc vừa trúng đòn. */ hitAt: number; rig: RigBody | null }
 
 export interface ActorLook {
   /** Mã hình: một binh chủng hoặc một loài thú. */
@@ -138,6 +148,12 @@ export class Actor extends Container {
   private direction = FACE_LEFT - 1;
   private action: Action = "dung";
   private model: Model | null = null;
+  private rigged = false;
+  /** Hướng đi trên mặt đất và tốc độ, tính bằng radian và điểm mỗi giây. */
+  private heading = (3 * Math.PI) / 4;
+  private speed = 0;
+  private hits = 0;
+  private lastSeen = 0;
   private strength = 1;
   private readonly look: ActorLook;
   /** Mã của gói hình đang mặc, xem pictureOf. */
@@ -160,7 +176,7 @@ export class Actor extends Container {
     this.ring.ellipse(0, 2, reach, reach * 0.55).fill({ color, alpha: 0.18 }).stroke({ color: look.own ? 0xffffff : color, width: 2.5, alpha: 0.95 });
     this.ring.visible = false;
     this.addChild(this.ring);
-    const men = (look.squad ? (this.aloft ? FLIGHT : isShip(look.code as Troop) ? FLEET : WIDE.has(look.code) ? HERD : SQUAD) : ALONE).map(([x, y]): Member => {
+    const men = (look.squad ? (isRigged(this.picture) ? (WIDE.has(look.code) ? HAULERS : TROOP) : this.aloft ? FLIGHT : isShip(look.code as Troop) ? FLEET : WIDE.has(look.code) ? HERD : SQUAD) : ALONE).map(([x, y]): Member => {
       const root = new Container();
       const body = new Sprite(this.flat);
       const tint = new Sprite();
@@ -169,14 +185,14 @@ export class Actor extends Container {
       if (this.aloft) root.addChild(new Graphics().ellipse(0, 0, 22, 8).fill({ color: 0x0b2129, alpha: 0.26 }));
       root.addChild(body, tint);
       root.position.set(x, y);
-      return { root, body, tint, baseX: x, baseY: y, phase: (((x * 7 + y * 13) % 6) + 6) % 6, up: false, fellAt: -Infinity };
+      return { root, body, tint, baseX: x, baseY: y, phase: (((x * 7 + y * 13) % 6) + 6) % 6, up: false, fellAt: -Infinity, hitAt: -Infinity, rig: null };
     });
     this.members.push(...men);
     this.addChild(...[...men].sort((a, b) => a.baseY - b.baseY).map((m) => m.root), this.bar);
 
     this.text = label(look.label, 13, 0x26303d);
     this.text.anchor.set(0.5, 0);
-    this.text.position.set(0, look.squad ? 24 : 12);
+    this.text.position.set(0, look.squad ? (isRigged(this.picture) ? 32 : 24) : 12);
     this.cry = label("", 20, 0x8a3a12);
     this.cry.style.fill = 0xffe08a;
     this.cry.anchor.set(0.5, 1);
@@ -197,7 +213,15 @@ export class Actor extends Container {
         this.chief.visible = true;
       }, () => undefined);
     }
-    loadModel(this.picture, this)?.then((model) => { if (!this.destroyed) this.model = model; }, () => undefined);
+    const flat = () => { if (!this.destroyed) loadModel(this.picture, this)?.then((model) => { if (!this.destroyed) this.model = model; }, () => undefined); };
+    if (!isRigged(this.picture)) flat();
+    else {
+      loadRig(this.picture, this).then((troop) => {
+        if (this.destroyed) return;
+        this.members.forEach((m, i) => { m.rig = new RigBody(troop, color, i * 0.37); });
+        this.rigged = true;
+      }, flat);
+    }
   }
 
   set selected(value: boolean) { this.ring.visible = value; }
@@ -210,6 +234,10 @@ export class Actor extends Container {
     this.position.set(x * TILE_W, y * TILE_H);
     this.zIndex = this.y;
     const moving = vx !== 0 || vy !== 0;
+    if (moving) {
+      this.heading = Math.atan2(vy, vx);
+      this.speed = Math.hypot(vx * TILE_W, vy * TILE_H);
+    }
     if (moving) this.direction = (Math.round((Math.atan2(vy * TILE_H, vx * TILE_W) / Math.PI) * 4) + 8) % 8;
     this.action = moving ? "di" : "dung";
     this.bar.visible = this.cry.visible = false;
@@ -224,8 +252,10 @@ export class Actor extends Container {
     this.zIndex = this.y + TILE_H * 4;
     this.direction = offset < 0 ? FACE_RIGHT : FACE_LEFT;
     this.action = "danh";
+    this.heading = offset < 0 ? TOWARD : Math.PI - TOWARD;
     const left = fightLeft(now.flow, now.start);
     this.setStrength(left);
+    if (now.lost > 0 && now.strike > this.lastStrike) this.stagger(seconds);
     this.draw(seconds, now.lost > 0 ? now.sinceStrike : Infinity);
     this.drawBar(left, seconds);
     // Vừa thấy trận thì chỉ ghi nhận, không bật lại số của đòn cũ.
@@ -254,11 +284,51 @@ export class Actor extends Container {
   get color(): number { return this.look.faction ? FACTION_COLOR[this.look.faction] : 0xb5532a; }
   get code(): string { return this.look.code; }
 
+  /** Mỗi đòn trúng có một người khựng lại, lần lượt từng người. */
+  private stagger(seconds: number): void {
+    const standing = this.members.filter((m) => m.up);
+    const struck = standing[this.hits++ % Math.max(1, standing.length)];
+    if (struck) struck.hitAt = seconds;
+  }
+
+  /** Vẽ cả đội bằng lính 3D. */
+  private drawRigged(seconds: number): void {
+    const dt = Math.min(0.1, Math.max(0, seconds - this.lastSeen));
+    this.lastSeen = seconds;
+    const facing = Math.cos(this.heading) < -0.01 ? -1 : 1;
+    const size = this.look.squad ? 1 : 1.3;
+    this.members.forEach((m, i) => {
+      const up = this.strength * this.members.length > i;
+      if (m.up && !up && this.action === "danh") m.fellAt = seconds;
+      m.up = up;
+      const down = seconds - m.fellAt;
+      const falling = !up && this.action !== "di" && down < RIG_LIE + RIG_FADE;
+      const appearing = !m.root.visible;
+      m.root.visible = up || falling;
+      if (!m.root.visible) return;
+      m.root.alpha = falling ? Math.min(1, (RIG_LIE + RIG_FADE - down) / RIG_FADE) : 1;
+      // Đội đổi hướng thì người bước dần sang chỗ mới chứ không nhảy bật qua.
+      const goal = m.baseX * (this.members.length > 1 ? facing : 1);
+      if (!falling) m.root.x = appearing || m.baseY !== m.root.y ? goal : m.root.x + (goal - m.root.x) * Math.min(1, dt * 7);
+      m.root.y = m.baseY;
+      const hurt = seconds - m.hitAt;
+      m.body.tint = up && hurt < 0.3 ? mix(0xffffff, 0xffb8a2, 1 - hurt / 0.3) : 0xffffff;
+      m.tint.visible = false;
+      m.body.scale.set(size);
+      const rig = m.rig!;
+      const wish = falling ? { clip: "guc" as const, age: down } : this.action === "danh" && hurt < rig.lasts("trung") ? { clip: "trung" as const, age: hurt } : { clip: this.action };
+      // Lúc đứng nghỉ mỗi người nhìn lệch nhau một chút, cho khỏi giống tượng xếp hàng.
+      const heading = this.heading + (this.action === "di" ? 0 : (m.phase - 2.5) * 0.09);
+      rig.show(m.body, { ...wish, heading, speed: this.speed / this.scale.y }, seconds, this.x + m.root.x * this.scale.x, this.y + m.root.y * this.scale.y, size * this.scale.y);
+    });
+  }
+
   private draw(seconds: number, sinceHit = Infinity): void {
     const facing = this.direction >= 3 && this.direction <= 5 ? -1 : 1;
     const flinch = Math.max(0, 1 - sinceHit / 0.35);
     const code = this.picture;
     this.chief.position.set(0, this.top - (this.bar.visible ? 40 : 30) + Math.sin(seconds * 2.2) * 2);
+    if (this.rigged) return this.drawRigged(seconds);
     this.members.forEach((m, i) => {
       const up = this.strength * this.members.length > i;
       // Chỉ người vừa đứng trong trận mới ngã. Mở game giữa chừng thì người đã gục không ngã lại.
@@ -323,7 +393,7 @@ export class Actor extends Container {
   /** Đang bước đi, để bản đồ thả bụi dưới chân. */
   get marching(): boolean { return this.action === "di"; }
 
-  get top(): number { return !this.look.squad ? -52 : this.aloft ? -112 : WIDE.has(this.look.code) ? -88 : -76; }
+  get top(): number { return !this.look.squad ? -52 : this.aloft ? -112 : isRigged(this.picture) ? -98 : WIDE.has(this.look.code) ? -88 : -76; }
 
   private drawBar(share: number, seconds: number): void {
     const dt = Math.min(0.1, Math.max(0, seconds - this.lastDraw));
