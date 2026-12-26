@@ -51,7 +51,7 @@ button:active:not(:disabled) { scale: 0.95; translate: 0 1px; filter: brightness
 button.link { color: var(--tide); }
 :focus-visible { outline: 3px solid var(--tide); outline-offset: 2px; }
 
-.loading.first, .season { background: #0f1830 var(--bia) 50% 100% / cover; }
+.loading.first { background: #0f1830 var(--bia) 50% 100% / cover; }
 .error { color: #a3271c; font-weight: 600; }
 legend { padding: 0; margin-bottom: 6px; font-weight: 600; }
 .hero { display: flex; align-items: center; gap: 16px; }
@@ -63,9 +63,9 @@ legend { padding: 0; margin-bottom: 6px; font-weight: 600; }
 .map { touch-action: none; user-select: none; -webkit-user-select: none; }
 .map canvas { display: block; }
 .loading { position: fixed; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; font-weight: 600; background: var(--sea); color: #fff; }
-.loading.first { align-content: end; padding-bottom: 14vh; gap: 10px; }
-.loading.first h1 { margin: 0 auto; width: fit-content; font-size: clamp(56px, 13vw, 112px); }
-.loading.first p { padding: 6px 18px; border-radius: 16px; background: rgb(11 33 41 / 0.8); font-size: 16px; }
+.loading.first { grid-template-rows: auto 1fr auto; padding: 5vh 24px 9vh; gap: 10px; }
+.loading.first h1 { margin: 0 auto; align-self: start; width: fit-content; font-size: clamp(56px, 13vw, 112px); }
+.loading.first p { align-self: end; padding: 6px 18px; border-radius: 16px; background: rgb(11 33 41 / 0.8); font-size: 16px; }
 .loading.first i { width: min(300px, 70vw); height: 12px; border-radius: 6px; border: 2px solid #f3dca6; background: linear-gradient(90deg, transparent, #ffc857, transparent) 0 0 / 45% 100% no-repeat #0f1830; animation: cho 1.3s ease-in-out infinite alternate; }
 @keyframes cho { from { background-position: -20% 0; } to { background-position: 120% 0; } }
 .icon { display: block; object-fit: contain; flex: none; }
@@ -284,11 +284,7 @@ button.sure { filter: saturate(1.9) brightness(1.05); animation: nudge 0.3s; }
 .plan.locked { background: none; } .plan.locked .plan-pic > img:first-child { filter: grayscale(1); opacity: 0.45; } .plan.locked strong { color: var(--muted); }
 .arrange-hint { position: fixed; z-index: 600; pointer-events: none; left: 50%; top: calc(130px + env(safe-area-inset-top)); transform: translateX(-50%); width: max-content; max-width: calc(100% - 20px); padding: 8px 20px; border-image: var(--khung-toi) / 14px stretch; color: #fff; }
 
-.season { position: fixed; z-index: 40; inset: 0; display: grid; place-items: center; padding: 20px; overflow: auto; }
-.season > div { width: 100%; max-width: 560px; display: grid; gap: 12px; padding: 26px 32px 28px; border-image: var(--khung) / 28px stretch; filter: drop-shadow(0 12px 24px rgb(6 24 32 / 0.5)); }
-.season header { display: flex; align-items: center; gap: 14px; }
-.season h1 { font-size: 27px; }
-.season .primary { min-height: 54px; font: 800 18px/1.1 var(--title); }
+.season { position: fixed; z-index: 40; inset: 0; cursor: pointer; }
 .gift-notice { position: fixed; z-index: 30; inset: 0; display: grid; place-items: center; padding: 20px; overflow: auto; background: rgb(38 48 61 / 0.7); }
 .gift-notice > div { width: 100%; max-width: 400px; display: grid; gap: 14px; padding: 32px; border-image: var(--khung) / 28px stretch; overflow-wrap: anywhere; }
 .gift-notice h1 { font-size: 24px; line-height: 1.2; }

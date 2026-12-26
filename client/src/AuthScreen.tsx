@@ -16,6 +16,8 @@ export function AuthScreen(props: Props) {
   return props.mode === "login" ? <Login onSignedIn={props.onSignedIn} /> : <Join {...props} />;
 }
 
+const ORIGIN_ICON: Record<Origin, string> = { hai_luom: "nghe_hai_luom", don_go: "go", ghe_da: "da", dung_leu: "xay_dung", thay_la: "benh", do_duong: "nghe_do_duong" };
+
 const Home = () => <a className="home" href="#">Triều Rút</a>;
 const wait = (ms: number) => new Promise((done) => setTimeout(done, reducedMotion() ? 0 : ms));
 
@@ -86,7 +88,7 @@ function Join({ faction, onFaction, onSignedIn }: Props) {
   const [password, setPassword] = useState("");
   const [through, setThrough] = useState(false);
   const [burst, roar] = useBurst();
-  const { error, setError, busy, send } = useSend(onSignedIn, () => { setThrough(true); roar(faction); audio.play("nhan_do"); return wait(1200); });
+  const { error, setError, busy, send } = useSend(onSignedIn, () => { setThrough(true); scrollTo(0, 0); roar(faction); audio.play("nhan_do"); return wait(1200); });
   const go = (next: typeof step) => { setError(null); setStep(next); scrollTo(0, 0); };
   const pick = (id: Faction, who = LEADER_OF[id]) => { onFaction(id); setLeader(who); roar(id); };
   const submit = (event: FormEvent) => {
@@ -115,7 +117,7 @@ function Join({ faction, onFaction, onSignedIn }: Props) {
               {ORIGINS.map((id) => (
                 <label key={id}>
                   <input type="radio" name="origin" checked={origin === id} onChange={() => { setOrigin(id); audio.play("mo"); }} />
-                  <span><img src={iconSrc(`nghe_${id}`)} alt="" width={84} height={84} /><b>{ORIGIN[id].name}</b><small>{ORIGIN[id].perk}</small></span>
+                  <span><img src={iconSrc(ORIGIN_ICON[id])} alt="" width={84} height={84} /><b>{ORIGIN[id].name}</b><small>{ORIGIN[id].perk}</small></span>
                 </label>
               ))}
             </fieldset>

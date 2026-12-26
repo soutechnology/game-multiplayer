@@ -63,7 +63,7 @@ export class Motes {
 
   /** Nơi thủ lĩnh đứng: nửa phải trên màn ngang, giữa trên màn dọc. */
   private stage(): [number, number] {
-    return this.width > 820 ? [this.width * 0.71, this.height * 0.86] : [this.width * 0.5, this.height * 0.6];
+    return this.width > 820 ? [this.width * 0.71, this.height * 0.86] : [this.width * 0.5, Math.min(this.height, innerHeight) * 0.58];
   }
 
   burst(): void {

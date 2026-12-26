@@ -1,24 +1,36 @@
 import { useState } from "react";
-import { HOME_LAND, RESOURCE_NAME, type Faction } from "@game/shared";
-import { iconSrc } from "./common.tsx";
+import { HOME_LAND, LEADER_NAME, RESOURCE_NAME, type Faction, type Leader } from "@game/shared";
+import { audio } from "../fx/audio.ts";
+import { Scene } from "../site/FactionStage.tsx";
 
 const KEY = "trieu-rut.mua-1";
 
-/** Thông báo vào mùa, hiện một lần ở lần đầu mở game trên mỗi máy. */
-export function SeasonNotice({ playerId, faction }: { playerId: string; faction: Faction }) {
+/** Thủ lĩnh đón người mới bằng ba câu, hiện một lần ở lần đầu mở game trên mỗi máy. Chạm đâu cũng qua câu kế tiếp. */
+export function SeasonNotice({ playerId, faction, leader }: { playerId: string; faction: Faction; leader: Leader }) {
   const [open, setOpen] = useState(() => localStorage.getItem(KEY) !== playerId);
+  const [beat, setBeat] = useState(0);
   if (!open) return null;
   const { name, strong, weak } = HOME_LAND[faction];
+  const lines = [
+    "Ba trăm năm trước, biển nuốt mọi thành phố chỉ trong một đêm. Mùa này nước bắt đầu rút, và chúng ta là những người đầu tiên đi xuống.",
+    `Đây là ${name}. ${RESOURCE_NAME[strong]} ở đây dễ kiếm, còn ${RESOURCE_NAME[weak].toLowerCase()} thì hiếm. Thứ Tư nào trời cũng có thể nổi thiên tai, nên nhớ chừa của để dành.`,
+    "Lính phải ăn mỗi ngày, vừa luyện quân vừa cho người đi hái lượm nhé. Nghe còi báo thì bấm Phòng ngay. Việc đầu tiên tôi đã ghi ở góc trái.",
+  ];
+  const last = beat === lines.length - 1;
+  const close = () => { localStorage.setItem(KEY, playerId); setOpen(false); audio.play("nhan_do"); };
+  const next = () => (last ? close() : setBeat(beat + 1));
   return (
-    <div className="season" role="dialog" aria-label="Mùa Xuân">
-      <div>
-        <header><img src={iconSrc("mua_xuan")} alt="" width={84} height={84} /><h1>Mùa Xuân: thời săn bắt hái lượm</h1></header>
-        <p>Ba trăm năm trước, nước dâng lên trong một đêm và nhấn chìm mọi thành phố. Mùa này nước bắt đầu rút, thú rừng trở lại, và người của bạn đi xuống từ vành đất cao.</p>
-        <p><b>Lợi:</b> {name} thu thập {RESOURCE_NAME[strong].toLowerCase()} +30%.</p>
-        <p><b>Hại:</b> {RESOURCE_NAME[weak].toLowerCase()} -20%. Mỗi thứ Tư có thể có thiên tai làm hư nhà, mất của và khiến lính ốm.</p>
-        <p><b>Nên làm trước:</b> theo nhiệm vụ ở góc trái. Lính ăn thức ăn mỗi ngày, nên vừa luyện quân vừa cho người đi hái lượm. Nghe còi báo thì bấm Phòng ngay.</p>
-        <button className="primary" autoFocus onClick={() => { localStorage.setItem(KEY, playerId); setOpen(false); }}>Bắt đầu dựng trại</button>
-      </div>
+    <div className="season" role="dialog" aria-label={`${LEADER_NAME[leader]} đón bạn`} onClick={next}>
+      <Scene faction={faction} leader={leader} near={beat > 0} burst={beat + 1}>
+        <div className="speech">
+          <b>{LEADER_NAME[leader]}</b>
+          <p key={beat} aria-live="polite">{lines[beat]}</p>
+          <footer onClick={(e) => e.stopPropagation()}>
+            {!last && <button className="link" onClick={close}>Bỏ qua</button>}
+            <button className="primary" autoFocus key={beat} onClick={next}>{last ? "Bắt đầu dựng trại" : "Nghe tiếp"}</button>
+          </footer>
+        </div>
+      </Scene>
     </div>
   );
 }
