@@ -4,11 +4,12 @@ import { Login } from "./AuthScreen.tsx";
 import { installAudio } from "./fx/audio.ts";
 import { preloadImages } from "./fx/preload.ts";
 import { savedToken } from "./net.ts";
-import { isApp } from "./site/device.ts";
+import { isApp, phoneBlocked } from "./screen.ts";
 import { Dawn } from "./site/Dawn.tsx";
 import { Join, SHOT_OF, type Step } from "./site/Join.tsx";
 import { Landing } from "./site/Landing.tsx";
 import { FirstLoading } from "./ui/FirstLoading.tsx";
+import { PhoneNotice } from "./ui/PhoneNotice.tsx";
 
 /** Phần chơi nặng hơn trang giới thiệu nhiều lần, nên chỉ tải khi người ta bắt đầu đăng ký hoặc đã có tài khoản. */
 const loadGame = () => import("./GameScreen.tsx");
@@ -24,7 +25,7 @@ function prepareGame(): void {
 
 /** Trong app thì vào thẳng màn đăng ký, không qua trang giới thiệu. Trang đang mở nằm sau dấu #, nhờ vậy nút Quay lại của điện thoại dùng được và gửi thẳng link đăng ký được. */
 const PAGES = { "#tham-gia": "join", "#dang-nhap": "login" } as const;
-const pageNow = (): "join" | "login" | "landing" => PAGES[location.hash as keyof typeof PAGES] ?? (isApp() ? "join" : "landing");
+const pageNow = (): "join" | "login" | "landing" => PAGES[location.hash as keyof typeof PAGES] ?? (isApp(navigator.userAgent) ? "join" : "landing");
 
 export function App() {
   const [token, setToken] = useState(savedToken.get);
@@ -41,9 +42,10 @@ export function App() {
     addEventListener("hashchange", change);
     return () => removeEventListener("hashchange", change);
   }, []);
-  const started = token !== null || page !== "landing";
+  const started = !phoneBlocked() && (token !== null || page !== "landing");
   useEffect(() => { if (started) prepareGame(); }, [started]);
 
+  if (token || page !== "landing") if (phoneBlocked()) return <PhoneNotice />;
   if (token) {
     return (
       <Suspense fallback={<FirstLoading text="Đang tải trò chơi…" />}>

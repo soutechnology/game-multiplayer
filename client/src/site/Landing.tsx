@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { BRANCH, DISASTERS, DISASTER, FACTION_NAME, LEADER_NAME, TROOPS, skillText, type Faction } from "@game/shared";
-import { phoneBlocked } from "./device.ts";
+import { phoneBlocked } from "../screen.ts";
 import { FactionStage } from "./FactionStage.tsx";
 import { LEADER_OF } from "./lore.ts";
 
