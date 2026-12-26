@@ -19,7 +19,7 @@ Phong cách hiện nay là đêm lửa trại, nhân vật vạm vỡ. Cách v�
 | `assets/tuong_khoi/` | Chân dung tướng dựng khối, nền trong suốt |
 | `assets/ui/` | Khung, nút, thẻ, quả tròn và thanh tiến trình phồng như bong bóng, dạng `@2x.webp`, dựng bằng `art/khoi/bong_bong.py`. Độ rộng viền 9 mảnh ghi ở đầu `client/src/style.css` |
 | `assets/hieu_ung/` | 10 hiệu ứng `trieu`, `chem`, `hoi_phuc`, `nang_cap`, `no`, `lenh` (tướng hô), `soc` (sóng chấn), `mung`, `set`, `khien`: mỗi cái 12 khung, vẽ bằng `don.py`. `dan@2x`: tên, lao, đá, bầu lửa và mảnh văng, dựng bằng `dan.py`. `hat@2x`: lửa, khói và các hạt nhỏ. Lửa, khói, cú nổ là khối khí dựng bằng `lua_that.py`, gói bằng `hat.py` |
-| `assets/am_thanh/` | Âm thanh và nhạc MP3. Tiếng động và tiếng gầm làm bằng Kling, xem `art/am_thanh/kling.py`. Nhạc, tiếng môi trường, `thang` và `thua` tổng hợp bằng `art/am_thanh/lam_nhac.py`, nhớ ghi rõ tên khi chạy để khỏi đè lên tiếng Kling |
+| `assets/am_thanh/` | Âm thanh và nhạc MP3. Tiếng động và tiếng gầm làm bằng Kling, xem [assets/goc/am-thanh/kling.py](../assets/goc/am-thanh/kling.py). Nhạc, tiếng môi trường, `thang` và `thua` tổng hợp bằng `art/am_thanh/lam_nhac.py`, nhớ ghi rõ tên khi chạy để khỏi đè lên tiếng Kling |
 | `assets/svg/` | Bản vector của từng hình phẳng |
 | `assets/danh-muc.json` | Mã, tên tiếng Việt, nhóm, gói và kích thước của mọi hình phẳng |
 
