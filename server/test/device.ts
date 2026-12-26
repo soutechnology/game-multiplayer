@@ -10,6 +10,7 @@ import { connect } from "../src/db.ts";
 import { migrate } from "../src/migrate.ts";
 import { Sites } from "../src/sites.ts";
 import { Terrain } from "../src/terrain.ts";
+import { codeAt, stepAt } from "../src/totp.ts";
 
 const givenUrl = process.env.TEST_DATABASE_URL ?? "postgres://game:game@localhost:5432/game_test";
 /** Mỗi luồng kiểm thử có cơ sở dữ liệu riêng (game_1_test, game_2_test...), nên các tệp chạy cùng lúc không đụng nhau. */
@@ -120,6 +121,15 @@ export async function newAdmin(name = "chu-game"): Promise<{ name: string; passw
   const { password } = await issueAdmin(db, name);
   await db.destroy();
   return { name, password, secret: await secretOf(name) };
+}
+
+/** Một lần đổi cấu hình gửi từ trang quản trị. */
+export const change = (key: string, value: unknown, base = 0) => ({ key, base, value, note: "" });
+/** Đăng nhập trang quản trị, trả về hàm gửi thay đổi cấu hình. */
+export async function admin(): Promise<(payload: object) => Promise<number>> {
+  const { name, password, secret } = await newAdmin();
+  const { token } = (await app.admin.inject({ method: "POST", url: "/login", payload: { name, password, code: codeAt(secret, stepAt(Date.now())) } })).json();
+  return async (payload) => (await app.admin.inject({ method: "POST", url: "/settings", payload, headers: { authorization: `Bearer ${token}` } })).statusCode;
 }
 
 /** Bậc Trại 18 và đủ tài nguyên để thử mọi thứ. */

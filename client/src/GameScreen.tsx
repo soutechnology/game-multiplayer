@@ -6,9 +6,10 @@ import {
   NAVY, RING, SHIPS, Tile, cargoCount, cargoRoom, isFleet, isShip, parseTroop, regionAt, campRow, facePoint, isWarLand, ringAt, safeUntil,
   type AllyState, type BandView, type BattleView, type BossView, type Building, type CampState, type Channel, type FlagView, type General, type OtherEntity, type OwnUnit, type PlayerInfo, type Quest, type Region, type Resource, type SiegeView, type Site, type SpiralView, type TributeView,
 } from "@game/shared";
-import { audio } from "./fx/audio.ts";
+import { audio, roarOf } from "./fx/audio.ts";
 import { EffectOverlay, type Effect } from "./fx/effects.ts";
-import { GameEvents } from "./fx/events.ts";
+import { GameEvents, bossMoments } from "./fx/events.ts";
+import { bossLine, leaderLine, type Line } from "./fx/lines.ts";
 import { battleAt } from "./game/battleClock.ts";
 import { MapView } from "./game/MapView.ts";
 import { GameClient, logout } from "./net.ts";
@@ -30,6 +31,7 @@ import { ReportPanel, foeName } from "./ui/ReportPanel.tsx";
 import { Gained, type Reward } from "./ui/Rewards.tsx";
 import { SeasonNotice } from "./ui/SeasonNotice.tsx";
 import { SettingsPanel } from "./ui/SettingsPanel.tsx";
+import { Speech } from "./ui/Speech.tsx";
 import { BandCard, CartCard, MealQuestion, RegionCard } from "./ui/SpiralCards.tsx";
 import { DeclareCard, LeaveButton, SiegeBanner, SiegePanel, holding, middleWarning } from "./ui/SiegeCards.tsx";
 import { AlarmBanner, FlagInfo, LandActions, OtherInfo, activeAlarms, canPlant, flagStance } from "./ui/WarCards.tsx";
@@ -82,12 +84,24 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
   const screen = useRef<HTMLDivElement>(null);
   const overlay = useRef<EffectOverlay | null>(null);
   const events = useRef(new GameEvents());
+  /** Lời đang nói. foe: lời của trùm. */
+  const [speech, setSpeech] = useState<{ line: Line; foe?: boolean } | null>(null);
   const [reward, setReward] = useState<Reward | null>(null);
 
   useEffect(() => {
     const next = new MapView(client, {
-      onUnit: (id) => { setSelectedId(id); setTarget(null); },
-      onSite: (id) => { const site = client.sites.get(id); if (site) setTarget({ x: site.x, y: site.y, siteId: id }); },
+      onUnit: (id) => {
+        setSelectedId(id);
+        setTarget(null);
+        const chief = client.getSnapshot().units.find((u) => u.id === id)?.army?.leaders?.chief;
+        if (chief) setSpeech({ line: leaderLine(chief, "chon") });
+      },
+      onSite: (id) => {
+        const site = client.sites.get(id);
+        if (!site) return;
+        setTarget({ x: site.x, y: site.y, siteId: id });
+        if (site.kind === "beast") audio.play(roarOf(site));
+      },
       onFlag: (id) => { const flag = client.getSnapshot().flags.get(id); if (flag) setTarget({ x: flag.x, y: flag.y, siteId: null, flagId: id }); },
       onOther: (id) => { const other = client.others.get(id); if (other) setTarget({ x: Math.floor(other.x), y: Math.floor(other.y), siteId: null, otherId: id }); },
       onBoss: (id, spot) => {
@@ -97,6 +111,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
       onCamp: () => setView("camp"),
       onGround: (x, y) => setTarget((open) => (open ? null : { x, y, siteId: null })),
       onRegion: (x, y) => setTarget((open) => (open ? null : { x, y, siteId: null, region: regionAt(x, y) })),
+      onOrder: (chief) => setSpeech({ line: leaderLine(chief, "ra_lenh") }),
       onMove: () => {},
     });
     map.current = next;
@@ -162,6 +177,11 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
     const timer = setTimeout(() => setNotice(null), 5_000);
     return () => clearTimeout(timer);
   }, [notice]);
+  useEffect(() => {
+    if (!speech) return;
+    const timer = setTimeout(() => setSpeech(null), 4_500);
+    return () => clearTimeout(timer);
+  }, [speech]);
   /** Sóng lớn quét qua màn hình: khi biển rút hoặc dâng, và khi lũ ập tới trại. */
   const surge = () => { audio.play("trieu"); overlay.current?.play("trieu", innerWidth / 2, innerHeight / 2, { size: Math.min(900, Math.max(innerWidth, innerHeight)) }); };
   useEffect(() => {
@@ -173,8 +193,15 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
   const latest = reports[0];
   useEffect(() => {
     if (!latest || latest.id === seenReport || client.now() - latest.at > 10_000) return;
-    if (latest.kind === "battle" || latest.kind === "duel" || latest.kind === "boss") audio.play(latest.won ? "thang" : "thua");
-    else if (latest.kind === "gather") audio.play(latest.gems ? "ngoc" : latest.resource === "go" ? "chat_cay" : "nhan_do");
+    if (latest.kind === "battle" || latest.kind === "duel") {
+      audio.play(latest.won ? "thang" : "thua");
+      if (latest.won) audio.play("ho_thang", 0.5);
+      if (latest.chief) setSpeech({ line: leaderLine(latest.chief, latest.won ? "thang" : "thua") });
+    } else if (latest.kind === "boss") {
+      audio.play(latest.won ? "thang" : "thua");
+      if (latest.won) audio.play("ho_thang", 0.5);
+      setSpeech({ line: bossLine(latest.boss, latest.won ? "guc" : "thang"), foe: true });
+    } else if (latest.kind === "gather") audio.play(latest.gems ? "ngoc" : latest.resource === "go" ? "chat_cay" : "nhan_do");
     else audio.play("bao");
     if (latest.kind === "battle") setNotice(`${latest.won ? "Thắng" : "Thua"} ${foeName(latest)} cấp ${latest.level}. ${num(countTroops(latest.fallen))} lính bị thương.`);
     else if (latest.kind === "gather") setNotice(`Đạo quân mang về ${num(latest.amount)} ${RESOURCE_NAME[latest.resource].toLowerCase()}${latest.gems ? ` và ${latest.gems} Ngọc Triều` : ""}.`);
@@ -185,6 +212,16 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
       if (latest.kind === "strike" && latest.event.kind === "lu_tuyet_tan" && latest.level > 0) surge();
     } else if (latest.kind === "note") setNotice(latest.text);
   }, [latest, seenReport, client]);
+  /** Trùm lên tiếng khi vừa tới, khi quân mình vào trận và khi gần gục. */
+  const seenBosses = useRef(bosses);
+  useEffect(() => {
+    for (const { boss, moment } of document.hidden ? [] : bossMoments(seenBosses.current, bosses, client.now())) {
+      audio.play(`gam_${boss}`);
+      if (moment === "danh") audio.play("ho_xung_tran", 1.2);
+      setSpeech({ line: bossLine(boss, moment), foe: true });
+    }
+    seenBosses.current = bosses;
+  }, [bosses, client]);
   const told = news[0];
   useEffect(() => { if (told && told.kind !== "alarm" && told.kind !== "burning") setNotice(newsText(told)); }, [told]);
 
@@ -199,8 +236,14 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
   const run = useCallback<Run>(async (order) => {
     const error = await client.order(order);
     if (error) { audio.play("loi"); setNotice(error); }
-    else if (order.t === "march") audio.play(client.getSnapshot().units.find((u) => u.id === order.unitId)?.army ? "len_duong" : "tham_do");
-    else if (order.t === "dispatch") audio.play("len_duong");
+    else if (order.t === "march") {
+      const army = client.getSnapshot().units.find((u) => u.id === order.unitId)?.army;
+      audio.play(army ? "len_duong" : "tham_do");
+      if (army?.leaders) setSpeech({ line: leaderLine(army.leaders.chief, "xuat_quan") });
+    } else if (order.t === "dispatch") {
+      audio.play("len_duong");
+      if (order.leaders) setSpeech({ line: leaderLine(order.leaders.chief, "xuat_quan") });
+    }
     else if (order.t === "tidy") audio.play("chat_cay");
     return error === null;
   }, [client]);
@@ -212,10 +255,16 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
   /** Lệch xuống dưới để thẻ cuộc vây không che mất trận đánh. */
   const lookAtSiege = ({ id, x, y }: SiegeView) => { showOnMap(x, y + 9); setTarget({ x, y, siteId: null, siegeId: id }); };
   /** Lệch xuống dưới để thẻ trùm không che mất trận đánh. */
-  const lookAtBoss = (boss: BossView) => { const at = tileOf(boss.spots[0]!); showOnMap(at.x, at.y + (innerWidth < 900 ? 5 : -2)); setTarget({ ...at, siteId: null, bossId: boss.id }); };
+  const lookAtBoss = (boss: BossView, spot = boss.spots.length > 1 ? units.flatMap(({ army }) => (army?.task.kind === "boss" && army.task.boss === boss.id ? [army.task.face] : []))[0] ?? 0 : 0) => {
+    const at = tileOf(boss.spots[spot]!); showOnMap(at.x, at.y + (innerWidth < 900 ? 5 : -2));
+    setTarget({ ...at, siteId: null, bossId: boss.id });
+  };
   // Trùm đã đi thì thẻ của nó cũng đóng.
   const targetBoss = target?.bossId ? bosses.list.find((b) => b.id === target.bossId) : undefined;
   useEffect(() => { if (target?.bossId && !targetBoss) setTarget(null); }, [target, targetBoss]);
+  // Cò và cua đổi chỗ trong lúc đang mở thẻ thì màn hình đi theo.
+  const [bossX, bossY] = targetBoss?.spots.length === 1 ? targetBoss.spots[0]! : [null, null];
+  useEffect(() => { if (view === "map" && targetBoss && bossX !== null && (Math.floor(bossX) !== target?.x || Math.floor(bossY) !== target.y)) lookAtBoss(targetBoss); }, [bossX, bossY]);
   const lookAt = (x: number, y: number) => {
     const siege = sieges.find((s) => s.x === x && s.y === y);
     if (siege) return lookAtSiege(siege);
@@ -377,7 +426,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
           <div key={s.id} className="alarm" role="status"><span>{s.owner.name} xin đầu hàng, đang chờ bạn trả lời.</span><button onClick={() => lookAtSiege(s)}>Trả lời</button></div>
         ))}
         <AlarmBanner alarms={alarms} now={now} onShow={lookAt} onHide={(id) => setHidden([...hidden, id])} />
-        <BossBanner bosses={bosses} open={view === "map" ? target?.bossId : undefined} now={now} onShow={lookAtBoss} />
+        <BossBanner bosses={bosses} open={view === "map" ? target?.bossId : undefined} now={now} onShow={(b) => lookAtBoss(b)} />
         <NatureBanner nature={nature} rings={rings} camp={camp} player={player} now={now} pace={pace} run={run} onOpen={() => setPanel({ kind: "nature" })} />
         {asksMeal && <MealQuestion camp={camp} hours={fullMealHours(camp)} run={run} onDone={setNotice} />}
         {isThrifty(camp) && hoursLeft > PEOPLE.warnHours[0] && <div className="food-warning" role="status"><span>Trại đang ăn dè: quân yếu hơn, xây và luyện chậm hơn.</span><button onClick={() => void run({ t: "meal", meal: "no" })}>Ăn no lại</button></div>}
@@ -395,6 +444,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
       {status !== "online" && <div className="lost-link" role="status">Mất kết nối, đang nối lại</div>}
 
       <div className="bottom">
+        {speech && <Speech {...speech} />}
         {notice && <div className="notice" role="alert">{notice}</div>}
         {view === "map" && target?.region && (
           <RegionCard
@@ -404,7 +454,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
         )}
         {view === "map" && targetBoss && (
           <BossCard
-            key={targetBoss.id} boss={targetBoss} spot={target?.spot ?? null} camp={camp} units={units} now={now} run={run} onClose={() => setTarget(null)}
+            key={targetBoss.id} boss={targetBoss} spot={target?.spot ?? null} camp={camp} units={units} now={now} run={run} onClose={() => setTarget(null)} onFace={(i) => { if (targetBoss.spots.length > 1) lookAtBoss(targetBoss, i); }}
             blocked={tooMany(armies.length, campRow(camp).armies)} nameOf={(u) => `Đạo ${armies.indexOf(u) + 1}`}
             waiting={armies.filter((u) => canSend(u) && !isFleet(u.army!.troops))}
             onDispatch={(face) => { setPanel({ kind: "dispatch", target: target!, mission: { title: `Đánh ${BOSS[targetBoss.boss].name}`, boss: { id: targetBoss.id, face } } }); }}
@@ -464,7 +514,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
       )}
       {panel?.kind === "leaders" && <LeadersPanel camp={camp} busy={leading} now={now} run={run} onBuild={() => setPanel({ kind: "building", building: "dai_tuong" })} onClose={closePanel} />}
       {panel?.kind === "nature" && <NaturePanel nature={nature} spiral={spiral} onRegion={openRegion} onShow={showBand} rings={rings} camp={camp} player={player} now={now} pace={pace} run={run} onCured={() => audio.play("hoi_phuc")} onClose={closePanel} />}
-      {panel?.kind === "bosses" && <BossPanel bosses={bosses} camp={camp} player={player} now={now} onShow={lookAtBoss} onClose={closePanel} />}
+      {panel?.kind === "bosses" && <BossPanel bosses={bosses} camp={camp} player={player} now={now} onShow={(b) => lookAtBoss(b)} onClose={closePanel} />}
       {panel?.kind === "dock" && <DockPanel camp={camp} faction={player.faction} now={now} pace={pace} run={run} onShow={() => { const dock = dockNear(player.camp.x, player.camp.y); if (!dock) return; showOnMap(dock.x, dock.y); setTarget({ ...dock, siteId: `${dock.x},${dock.y}` }); }} onClose={closePanel} />}
       {panel?.kind === "buildMenu" && <BuildMenu camp={camp} onOpen={(building) => setPanel({ kind: "building", building })} onPlace={place} onClose={closePanel} />}
       {panel?.kind === "dispatch" && (

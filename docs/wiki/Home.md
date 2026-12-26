@@ -28,6 +28,7 @@ Triều Rút là game chiến thuật nhiều người chơi, chơi trên web v�
 - [Lính và binh chủng](L%C3%ADnh-v%C3%A0-binh-ch%E1%BB%A7ng): khắc chế, chỉ số, bậc lính
 - [Đánh trận](%C4%90%C3%A1nh-tr%E1%BA%ADn): trận được tính thế nào
 - [Đánh thú](%C4%90%C3%A1nh-th%C3%BA): bốn loài thú và phần thưởng
+- [Trùm thứ Bảy](Tr%C3%B9m-th%E1%BB%A9-B%E1%BA%A3y): năm trùm, cách đánh và phần thưởng
 - [Quân vùng](Qu%C3%A2n-v%C3%B9ng): 8 loại quân riêng theo đất
 - [Tướng](T%C6%B0%E1%BB%9Bng): 11 tướng và cách rèn
 
@@ -53,8 +54,8 @@ Triều Rút là game chiến thuật nhiều người chơi, chơi trên web v�
 
 ## Về các con số
 
-Số trong wiki lấy từ **bản 0.19.0**, ở mức mặc định. Game còn đang chơi thử nên số sẽ thay đổi, và quản trị viên từng máy chủ chỉnh được nhiều mục. Số trong game luôn là số đúng.
+Số trong wiki lấy từ **bản 0.19.0**, riêng trang Trùm thứ Bảy là bản 0.22.0, ở mức mặc định. Game còn đang chơi thử nên số sẽ thay đổi, và quản trị viên từng máy chủ chỉnh được nhiều mục. Số trong game luôn là số đúng.
 
-Trùm, chương truyện, sự kiện và cách thắng cả mùa chưa có trong game nên chưa có trong wiki.
+Chương truyện, sự kiện và cách thắng cả mùa chưa có trong game nên chưa có trong wiki.
 
 Muốn tự chạy game để chơi thử, xem [hướng dẫn trên máy Mac](https://github.com/soutechnology/game-multiplayer/blob/main/HUONG-DAN-MAC.md) hoặc [README](https://github.com/soutechnology/game-multiplayer#readme).

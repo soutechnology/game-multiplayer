@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { BOSS, BOSS_REWARD, BOSS_RULE, bossSlots, campRow, countTroops, regionAt, type Boss, type Report } from "@game/shared";
-import { Device, crowd, login, reboot, sql } from "./device.ts";
+import { Device, admin, change, crowd, login, reboot, register, sql } from "./device.ts";
 
 const DAY = 86_400_000;
 const bosses = (d: Device) => d.all("bosses").at(-1)?.bosses ?? d.all("welcome")[0]!.bosses;
@@ -175,5 +175,19 @@ describe("trận trùm", () => {
     await an.until(() => results(an).length > 0, 30_000);
     expect(results(an)[0]).toMatchObject({ won: true, paid: true, reward: null });
     expect(an.camp.speedupMinutes).toBe(speedupMinutes);
+  });
+
+  it("quản trị viên gọi thử thì trùm hiện ngay cho người đang chơi, một lần bấm chỉ ra một lượt, số sai bị từ chối", async () => {
+    const an = await Device.join(await register("Nghe Gầm", "sa_lu"));
+    const post = await admin();
+    expect(await post(change("trum", { bat: true, gio: [20, 12], mau: 1 }))).not.toBe(200);
+    expect(await post(change("trum", { bat: false, gio: [12], mau: 1 }))).toBe(200);
+    expect(await post(change("goi_trum", { luc: Date.now(), trum: "co_muoi" }))).toBe(200);
+    await an.until(() => bosses(an).list.length === 1);
+    expect(boss(an)).toMatchObject({ boss: "co_muoi", trial: true });
+    expect((boss(an).openAt - Date.now()) / 60_000).toBeCloseTo(BOSS_RULE.callNotice, 0);
+    await reboot(async () => {});
+    await new Promise((done) => setTimeout(done, 1_500));
+    expect((await sql.query("select 1 from bosses")).rowCount).toBe(1);
   });
 });

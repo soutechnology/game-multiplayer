@@ -1161,7 +1161,7 @@ export class World {
     }
     draft.reports.push({
       ...this.place(draft, unit), kind: "battle", beast: task.beast, ...(task.bandit && { bandit: true as const }), level: task.level, won: battle.won, sent, fallen: battle.fallen,
-      enemy: beastTroops(task.beast, task.level), history: battle.history, reward, minutes, orders: battle.orders,
+      enemy: beastTroops(task.beast, task.level), history: battle.history, reward, minutes, orders: battle.orders, ...(army.leaders && { chief: army.leaders.chief }),
       ...(shards && (shards.su_thi || shards.huyen_thoai) && { shards }),
     });
   }
@@ -1315,7 +1315,7 @@ export class World {
     const looted = battle.loot && !army.load ? this.grab(draft, army, battle.loot) : null;
     draft.reports.push({
       ...this.place(draft, unit), kind: "duel", foe: task.foe, won: battle.won, sent, fallen: battle.fallen, enemy: task.battle.start[1], enemyLeft: battle.enemyLeft,
-      dead, orders: battle.orders, ...(looted && { looted }), ...(robbed && { robbed }),
+      dead, orders: battle.orders, ...(army.leaders && { chief: army.leaders.chief }), ...(looted && { looted }), ...(robbed && { robbed }),
     });
     const { after } = task;
     const stays = battle.won && !looted && after.kind !== "return"

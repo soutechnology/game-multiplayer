@@ -1,15 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { beforeEach, describe, expect, it } from "vitest";
 import { FOG_CELL, SEASON_WEEKS, SPRING, Tile, countTroops, isFleet, type Disaster, type NatureEvent, type Report } from "@game/shared";
-import { codeAt, stepAt } from "../src/totp.ts";
-import { Device, app, clearFog, crowd, login, newAdmin, openGround, reboot, register, sql, terrainNow } from "./device.ts";
-
-const change = (key: string, value: unknown, base = 0) => ({ key, base, value, note: "" });
-async function admin(): Promise<(payload: object) => Promise<number>> {
-  const { name, password, secret } = await newAdmin();
-  const { token } = (await app.admin.inject({ method: "POST", url: "/login", payload: { name, password, code: codeAt(secret, stepAt(Date.now())) } })).json();
-  return async (payload) => (await app.admin.inject({ method: "POST", url: "/settings", payload, headers: { authorization: `Bearer ${token}` } })).statusCode;
-}
+import { Device, admin, change, clearFog, crowd, login, openGround, reboot, register, sql, terrainNow } from "./device.ts";
 
 /** Đặt sẵn một đợt đã báo động, ập tới sau `inMs` và kéo dài `lasts`. */
 async function plan(kind: Disaster, over: Partial<NatureEvent> = {}, inMs = 1_500, lasts = 2_500): Promise<NatureEvent> {

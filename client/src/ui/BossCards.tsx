@@ -87,10 +87,10 @@ function faceNote(b: BossView, i: number): string {
 }
 
 /** Thẻ của một con trùm: đang thế nào, cần làm gì ngay, và các nút. */
-export function BossCard({ boss: b, spot, camp, units, now, run, blocked, waiting, nameOf, onDispatch, onMarch, onClose }: {
+export function BossCard({ boss: b, spot, camp, units, now, run, blocked, waiting, nameOf, onFace, onDispatch, onMarch, onClose }: {
   boss: BossView; /** Tướng vừa bấm vào, chỉ có nghĩa với Song Tướng Bùn. */ spot: number | null; camp: CampState; units: readonly OwnUnit[]; now: number; run: Run;
   /** Đã hết lượt cử đạo thì ghi lý do. */ blocked: React.ReactNode; waiting: readonly OwnUnit[]; nameOf: (u: OwnUnit) => string;
-  onDispatch: (face: number) => void; onMarch: (unitId: string, face: number) => void; onClose: () => void;
+  /** Vừa chọn một chỗ đứng. */ onFace: (face: number) => void; onDispatch: (face: number) => void; onMarch: (unitId: string, face: number) => void; onClose: () => void;
 }) {
   const { name, faces, rule } = BOSS[b.boss];
   const [picked, setPicked] = useState(spot);
@@ -120,6 +120,7 @@ export function BossCard({ boss: b, spot, camp, units, now, run, blocked, waitin
           {faces.map((f, i) => (
             <button key={f} className={`${i === face ? "on" : ""} ${tide?.phase === "xoay" && tide.open === i ? "hot" : ""}`} aria-pressed={i === face} onClick={() => {
               setPicked(i);
+              onFace(i);
               // Đang có quân ở đó thì bấm là dời ngay, không phải xác nhận thêm.
               if (mine.some((u) => faceOf(u) !== i)) void run({ t: "bossFace", boss: b.id, face: i });
             }}><b>{f}</b><small>{faceNote(b, i)}</small></button>

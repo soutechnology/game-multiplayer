@@ -1,4 +1,4 @@
-import { marksOf, questReward, type Bag, type Building, type CampState, type Report } from "@game/shared";
+import { marksOf, questReward, type Bag, type Boss, type BossesView, type Building, type CampState, type Report } from "@game/shared";
 
 /** Chuyện vừa xảy ra, đủ để chọn hiệu ứng và âm thanh. */
 export type GameEvent =
@@ -96,6 +96,7 @@ const CLASH_MS = 1_500;
 /** Nhớ từng trận đã phát tới đâu. Gọi mỗi khung hình, trả về việc cần phát ngay lúc này. */
 export class BattleCues {
   private readonly battles = new Map<string, { strike: number; slashAt: number }>();
+  private readonly orders = new Set<string>();
 
   cue(key: string, since: number, now: number, strike: number): { clash: boolean; slash: boolean } {
     const battle = this.battles.get(key);
@@ -109,8 +110,32 @@ export class BattleCues {
     return { clash: false, slash };
   }
 
+  /** Vừa tới lúc tướng ra lệnh. Mỗi trận chỉ báo một lần, mở game sau lúc đó thì thôi. */
+  called(key: string, at: number | null, now: number): boolean {
+    if (at === null || now < at || now - at > CLASH_MS || this.orders.has(key)) return false;
+    this.orders.add(key);
+    return true;
+  }
+
   /** Bỏ các trận đã xong. */
   keep(present: ReadonlySet<string>): void {
     for (const key of this.battles.keys()) if (!present.has(key)) this.battles.delete(key);
+    for (const key of this.orders) if (!present.has(key)) this.orders.delete(key);
   }
+}
+
+/** Phần máu còn lại mà trùm bắt đầu núng. Người Giữ Đáy núng lúc nước đứng, ngay trước khi nó kể. */
+const SHAKEN = 0.25;
+const TOLD_AT = 1 / 3;
+
+export interface BossMomentAt { boss: Boss; moment: "hien" | "danh" | "yeu" }
+/** So hai lần tin về trùm để biết con nào vừa có chuyện. Vừa mở game giữa trận thì tin trước đã có sẵn trùm, nên không nói bù. */
+export function bossMoments(before: BossesView, after: BossesView, now: number): BossMomentAt[] {
+  return after.list.flatMap((b): BossMomentAt[] => {
+    const old = before.list.find((o) => o.id === b.id);
+    if (!old) return now < b.openAt ? [{ boss: b.boss, moment: "hien" }] : [];
+    if (old.me.minutes === 0 && b.me.minutes > 0) return [{ boss: b.boss, moment: "danh" }];
+    const shaken = b.boss === "nguoi_giu_day" ? TOLD_AT + 0.001 : SHAKEN;
+    return b.me.minutes > 0 && old.left > shaken && b.left <= shaken && b.left > 0 ? [{ boss: b.boss, moment: "yeu" }] : [];
+  });
 }
