@@ -8,7 +8,7 @@ import { stir } from "./stir.ts";
  * nửa dưới B: lửa, chỗ tự sáng, mặt nước hoặc cỏ. Phần chung lo cờ, tóc, lửa, mây, nhịp thở; mỗi phe thêm một đoạn riêng:
  * `pull` kéo lệch điểm ảnh trước khi đọc tranh, `light` tô thêm sau đó. `back` bằng 0 trên người đứng trước nên hiệu ứng nằm sau lưng.
  */
-interface Land { chest: [number, number, number]; ring: [number, number, number]; /** Cỡ hạt bay. */ grain?: number; pull?: string; light: string }
+interface Land { chest: [number, number, number]; ring: [number, number, number]; /** Cỡ hạt bay. */ grain?: number; /** Giây trong phim mà vũ khí nện đất, cả cảnh rung theo. */ slam?: number; pull?: string; light: string }
 const LANDS: Record<Faction, Land> = {
   // Nắng xiên qua tán lá, sương bò dưới gốc cây.
   lam_uoc: {
@@ -58,7 +58,7 @@ const LANDS: Record<Faction, Land> = {
   },
   // Tinh thể sáng thở theo nhịp và loé tia, bụi đá dâng dưới chân.
   thach_tran: {
-    chest: [0.25, 0.35, 0.15], ring: [0.7, 0.45, 1],
+    chest: [0.25, 0.35, 0.15], ring: [0.7, 0.45, 1], slam: 2.02,
     light: `
   float wake = .5 + .5 * sin(t * 1.6 + on(floor(q * 7.)) * 6.28), wave = smoothstep(.12, 0., abs(fract(t * .16) * 2.3 - length(q - vec2(.25 * wide, .9))));
   float halo = texture2D(move, vec2(u.x, .5 + u.y * .498)).g;
@@ -87,7 +87,7 @@ const LANDS: Record<Faction, Land> = {
 };
 
 /** Phe đã có phim tướng 3D trong assets/web, đóng gói bằng art/khoi/trang_dau/phim_phe.py. */
-const FILMED: ReadonlySet<Faction> = new Set(["lam_uoc"]);
+const FILMED: ReadonlySet<Faction> = new Set(["lam_uoc", "thach_tran"]);
 
 /** Phim phủ ô vuông bên trái, nơi tướng đứng. Khung trên là hình, góc dưới trái là vùng có người, góc dưới phải là vùng lấy hình từ phim. */
 const ACTOR = {
@@ -98,17 +98,19 @@ const ACTOR = {
   c = mix(c, texture2D(film, vec2(v.x, v.y * 2. / 3.)).rgb, near_ * smoothstep(1., .985, v.x) * texture2D(film, vec2(.5 + clamp(v.x, .004, .996) * .5, row)).r);`,
 };
 
-const fragment = ({ pull = "", light }: Land, filmed: boolean) => `
+const fragment = ({ slam, pull = "", light }: Land, filmed: boolean) => `
 #ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
 #else
 precision mediump float;
 #endif
 #define REACH .56667
-varying vec2 s; uniform sampler2D art, move, film; uniform vec2 seen, from; uniform float t, wide; uniform vec3 chest, ring;
+varying vec2 s; uniform sampler2D art, move, film; uniform vec2 seen, from; uniform float t, wide, reel; uniform vec3 chest, ring;
 ${NOISE}
 void main() {
-  vec2 u = vec2(s.x, 1. - s.y) * seen + from, d = vec2(0.), q = vec2(u.x * wide, u.y), half_ = vec2(u.x, clamp(u.y, .004, .996) * .5);
+  vec2 u = vec2(s.x, 1. - s.y) * seen + from;${slam ? `
+  float since = reel - ${slam}; if (since > 0.) u += exp(-since * 6.) * vec2(.0022 * sin(since * 71.), .0045 * cos(since * 83.));` : ""}
+  vec2 d = vec2(0.), q = vec2(u.x * wide, u.y), half_ = vec2(u.x, clamp(u.y, .004, .996) * .5);
   vec3 A = texture2D(move, half_).rgb, B = texture2D(move, half_ + vec2(0., .5)).rgb;
   float calm = ${filmed ? "0." : "1."};${filmed ? ACTOR.mask : ""}
   float back = 1. - A.b;
@@ -144,7 +146,8 @@ export function startLand(canvas: HTMLCanvasElement, air: HTMLCanvasElement, ima
     gl.uniform3f(at("ring"), ...land.ring);
     return true;
   }, {
-    each: (_gl, _at, _t, dt) => {
+    each: (gl, at, _t, dt, reel) => {
+      gl.uniform1f(at("reel"), reel);
       if (!motes) {
         // Chân tướng ở khoảng một phần tư bên trái của tranh.
         motes = new Motes(air, { feet: (w, h) => [w * (land.chest[0] + 0.01), h * 0.9], amount: 1.6, scale: land.grain ?? 1.45 });

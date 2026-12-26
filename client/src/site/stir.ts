@@ -2,8 +2,8 @@ import { animate, cover, createPainter, loadImage, type Painter } from "./gl.ts"
 
 type Slot = Painter["at"];
 interface Extra {
-  /** Gọi trước mỗi lần vẽ. t: giây từ lúc bắt đầu, dt: giây từ hình trước. */
-  each?: (gl: WebGLRenderingContext, at: Slot, t: number, dt: number) => void;
+  /** Gọi trước mỗi lần vẽ. t: giây từ lúc bắt đầu, dt: giây từ hình trước, reel: phim đang ở giây nào. */
+  each?: (gl: WebGLRenderingContext, at: Slot, t: number, dt: number, reel: number) => void;
   resize?: (width: number, height: number) => void;
   /** Có phim nhân vật cùng tên với tranh: vẽ trên cảnh trống `_trong`, và chỉ hiện khi phim đã chạy. */
   film?: boolean;
@@ -90,7 +90,7 @@ export function stir(canvas: HTMLCanvasElement, image: HTMLImageElement, fragmen
     gl.uniform1f(at("t"), t);
     project();
     if (extra.film && !live) return;
-    extra.each?.(gl, at, t, dt);
+    extra.each?.(gl, at, t, dt, film?.currentTime ?? 0);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }, (width, height) => {
     const scale = Math.min(devicePixelRatio, 2, Math.sqrt((gap ? 1.1e6 : 2.6e6) / (width * height)));
