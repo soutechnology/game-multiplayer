@@ -8,7 +8,7 @@ def sao_vot(n=None, vanh=None):
         toc(n, 'mao', '#1f1512', '#4a3022', tran=.060, dai=1.15, sua=lambda P: abs(P[:, 0]) < .040)
     m = May(n); m.do_than(); H = n.H; ho = H['thigh_l'].z; ng = H['upperarm_l'].z; go = H['calf_l'].z
     vx = vl_xuong('#f3e4c0'); day = vl_thung(); vd = vl_da('#7a3c1e'); vp = vl_vai('#fff', phe=True, vien=('#efe0bd', .014)); tre = vl_go('#c9964a')
-    ao_than(m, vl_vai('#fff', phe=True), .010, .01); vat_the(m, 0, 360, ho + .06, go + (.29 if vanh is None else .20), vp, .034, .20, .055, 11); quan(m, vl_vai('#8a6a44'), toi=.55 if vanh is None else .36, tu=.46 if vanh is None else .10, r=.010)
+    ao_than(m, vl_vai('#fff', phe=True), .010, .01); vat_the(m, 0, 360, ho + .06, go + (.29 if vanh is None else .20), vp, .034, .20, .055, 11); quan(m, vl_vai('#8a6a44'), toi=.55 if vanh is None else .36, tu=.10, r=.010)
     for b in 'lr': xa_cap(m, vl_vai('#d8c08a'), b, .30, 1.0, 8); giay(m, b, vd, day)
     # giáp nan tre hai tầng
     for (z0, z1, r) in ((ng - .070, ng - .225, .020), (ng - .210, ho + .085, .028)):
@@ -73,7 +73,7 @@ def cung_bup(n=None, vanh=None):
     for b in 'lr': xa_cap(m, vt, b, .28, .96, 7, .008, 'tay'); A = Ong(m, 'tay_' + b, H['upperarm_' + b], H['lowerarm_' + b], t0=-.25); A.ao('tayao', kem, -.02, .62, lambda a, w: .010 + .010 * (np.cos(4 * a + 6 * w) * .5 + .5) ** 1.5 * np.sin(w * 3.1), nep=.001)
     vong_co(m, vx, day, n=5, dai=.028)
     B_, a_ = (vanh or bang)(n, vt, .058, .018); e = moc_()
-    for i, (x, l, w) in enumerate(((-58, .10, .05), (-40, .125, .055), (-22, .15, .06), (22, .15, .06), (40, .125, .055), (58, .10, .05), (0, .115, .05), (-75, .09, .045), (75, .09, .045))): j = int((x % 360) / 5); d = v([math.sin(math.radians(x)), -math.cos(math.radians(x)), 0]); la_(e, B_[j] + d * .001, up * 1. + d * .30 + [math.sin(math.radians(x)) * .5, .25, 0], -d, l, w, XANH(g), .22) if vanh is None else x and la_(e, B_[j] + d * .001, up * .60 + d * .16 + [math.sin(math.radians(x)) * .5, .75, 0], -d, l * .82, w * .62, XANH(g), .10)
+    for i, (x, l, w) in enumerate(((-58, .10, .05), (-40, .125, .055), (-22, .15, .06), (22, .15, .06), (40, .125, .055), (58, .10, .05), (0, .115, .05), (-75, .09, .045), (75, .09, .045))): j = int((x % 360) / 5); d = v([math.sin(math.radians(x)), -math.cos(math.radians(x)), 0]); la_(e, B_[j] + d * .001, up * 1. + d * .30 + [math.sin(math.radians(x)) * .5, .25, 0], -d, l, w, XANH(g), .22) if vanh is None and not GON[0] else x and la_(e, B_[j] + d * .001, up * .60 + d * .16 + [math.sin(math.radians(x)) * .5, .75, 0], -d, l * .82, w * .62, XANH(g), .10)
     gan_xuong(n, e, 'head')
     # ống tên sau lưng
     V_, T, N, B = day_cheo(m, vt, ng - .02, ho + .11, 58, .030, .014, -1); q = moc_(); A_ = v([.06, m.diem(math.pi, ng - .10, .13)[1], ng - .36]); D = v([-.26, .02, 1.]); D /= np.linalg.norm(D); ong_(q, A_ + D * np.linspace(0, .46, 14)[:, None], .046 + .010 * np.linspace(0, 1, 14), vd, 24, 1)
@@ -86,6 +86,7 @@ def cung_bup(n=None, vanh=None):
     dang(n, {'pelvis': (0, -3, 12), 'spine_01': (-1, 2, -6), 'spine_02': (-3, 2, -8), 'neck_01': (2, -2, 4), 'head': (0, -5, 10)} if vanh is None else {'pelvis': (0, -6, 14), 'spine_01': (-2, 5, -6), 'spine_02': (-4, 5, -9), 'neck_01': (2, -3, 4), 'head': (3, -6, 6)}, dict(l=((.16, -.10), (.3, -1, 0)), r=((-.10, .10), (-.25, -1, 0))) if vanh is None else dict(l=((.21, -.13), (.45, -1, 0)), r=((-.10, .08), (-.30, -1, 0))), dict(l=((.40, -.20, 1.02), (1, .6, -.1)), r=((-.20, -.30, 1.10), (-1, .4, -.5))), (.92, .85), dict(l=(.35, -.85, -.35), r=(.45, -.8, .1)), dict(r=(.1, -.3, -1)))
     cam_do(n, C, 'l', (.10, -.10, 1), 200); cam_do(n, A2, 'r', (.55, -.45, -.62)); ngam(n, 10); return n, dict(cao=.86, xa=5.2, x=.05)
 _X = []
+GON = [0]  # 1: kiểu người thật
 def XANH(g):
     if not _X: _X.extend(vl_la(a, b) for a, b in (('#4f7f2a', '#a8c044'), ('#6d9434', '#cfd65a'), ('#3a662a', '#86a83c')))
     return _X[g.randint(3)]
@@ -130,7 +131,7 @@ def lao_day(n=None, vanh=None):
     gan_xuong(n, q, 'spine_03'); J = moc_(); lao(J, 1.15)
     dang(n, {'pelvis': (0, 0, -22), 'spine_01': (3, 0, -10), 'spine_02': (4, -4, -14), 'spine_03': (0, 0, -8), 'neck_01': (-4, 0, 22), 'head': (-6, 4, 26)}, dict(l=((.24, -.30), (.35, -1, 0)), r=((-.22, .26), (-.5, -1, 0))), dict(l=((.48, -.42, 1.22), (.5, .2, -1)), r=((-.36, .10, 1.62) if vanh is None else (-.45, .08, 1.77), (-1, .3, -.4))), (.12, .95), dict(l=(.55, -.8, .15), r=(.1, -.5, .8)), None, (0, 0, -.045), dict(l=(.30, -1, -.42), r=(-.75, -.75, -.42)))
     cam_do(n, J, 'r', (.52, -.80, -.12))
-    a = np.linspace(0, 1, 60); M_ = J.matrix_basis; p0 = M_ @ Vector((0, 0, -.60)); e = moc_(); ong_(e, np.c_[p0.x + (-.19 - p0.x) * a + .06 * np.sin(a * 9), p0.y + (-.06 - p0.y) * a + .05 * np.cos(a * 7), p0.z + (ho + .05 - p0.z) * a - .42 * np.sin(a * 3.14)], .0060, day, 8); ngam(n, 12); return n, dict(cao=1.0, xa=6.0)
+    a = np.linspace(0, 1, 60); M_ = J.matrix_basis; p0 = M_ @ Vector((0, 0, -.60)); e = moc_(); GON[0] or ong_(e, np.c_[p0.x + (-.19 - p0.x) * a + .06 * np.sin(a * 9), p0.y + (-.06 - p0.y) * a + .05 * np.cos(a * 7), p0.z + (ho + .05 - p0.z) * a - .42 * np.sin(a * 3.14)], .0060, day, 8); ngam(n, 12); return n, dict(cao=1.0, xa=6.0)
 def quang_lua(n=None, vanh=None):
     """Ông già nghịch lửa: gầy nhom, tóc bạc cháy sém dựng ngược, cười khoái trá."""
     if n is None:

@@ -47,7 +47,7 @@ def bay_ho(n=None, vanh=None):
         n = Nguoi('v', dau=1.16, tay=1.36, gia=.62, co=.72, beo=.92, cao=.06, chung=dict(asian=.6, caucasian=.4), can=.9, net={'nose/nose-volume-incr': 1., 'nose/nose-scale-horiz-incr': 1., 'nose/nose-point-width-incr': 1., 'nose/nose-scale-depth-incr': .5, 'cheek/*cheek-volume-incr': 1., 'chin/chin-width-incr': .9, 'head/head-round': 1., 'ears/*ear-scale-incr': 1., 'neck/neck-scale-vert-decr': .8, 'neck/neck-scale-horiz-incr': 1., 'arms/*lowerarm-muscle-incr': 1., 'arms/*lowerarm-scale-horiz-incr': 1., 'arms/*lowerarm-scale-depth-incr': 1., 'arms/*upperarm-shoulder-muscle-incr': .6, 'hands/*hand-fingers-diameter-incr': 1., 'legs/*lowerleg-scale-horiz-incr': .6}, mat={'eyeBlinkLeft': .92, 'cheekSquintLeft': 1., 'browDownLeft': .7, 'browOuterUpRight': 1., 'mouthSmile': .9, 'mouthSmileLeft': .3, 'mouthDimple': .5, 'jawOpen': .16, 'mouthUpperUp': .35})
         dau(n, '#cf9468', '#5a3a1a', may='#5a3a24', nhich=(-.006, .008), day_may=1.5, nhan=.9, tuoi=.8, rau=.7); bun(n, .30); toc(n, 'chai', '#5a3a24', '#9a6e48', tran=.052, dai=.42, sua=lambda P: (P[:, 2] < n.moc['mat'][2] + .052) * 1.); rau(n, 'ria', '#5a3a24', '#a87a50'); ria_ram(n, '#5a3a24', '#a87a50')
     m = May(n); m.do_than(); H = n.H; ho = H['thigh_l'].z; ng = H['upperarm_l'].z; go = H['calf_l'].z; vx = vl_xuong('#f3e4c0'); day = vl_thung(); vd = vl_da('#7a4a28', chi=True); vt = vl_da('#4f2f1e'); vp = vl_vai('#fff', phe=True, vien=('#efe0bd', .014)); kem = vl_vai('#cdb07c'); dan = vl_dan('#9a6a34')
-    ao_than(m, kem, .010, .03); quan(m, vl_vai('#6a5238'), toi=.42, r=.022, tu=.36 if vanh is None else .06); vat_the(m, 0, 360, ho + .06, go + .16, vp, .024, .10, .05, 6)
+    ao_than(m, kem, .010, .03); quan(m, vl_vai('#6a5238'), toi=.42, r=.022, tu=.06); vat_the(m, 0, 360, ho + .06, go + .16, vp, .024, .10, .05, 6)
     m.tam('giledap', vd, 26, 334, ng - .035, ho + .03, lambda A, w: .024 + .010 * w + .002 * np.sin(A * 7 + w * 5), na=160, nz=50, dt=.011); vai_da(m, vl_da('#8a5a30', theo_le='#6a4022', mon=False), hang=2, rong=.12, cao=.11, r=.026, na=7); dai_lung(m, vt, day, ho - .005, .065, .046, vx, .10)
     [m.day_('cai', L, .0060, day, ten_cay='than') for z in (ng - .13, ng - .23, ng - .33) for a in [np.radians(np.linspace(-30, 30, 20))] for L in [m.diem(a, np.full(20, z) - .015 * np.cos(a * 3), .036)]]
     for b in 'lr': xa_cap(m, vt, b, .35, .97, 5, .010, 'tay'); A = Ong(m, 'tay_' + b, H['upperarm_' + b], H['lowerarm_' + b], t0=-.25); A.ao('tayao', kem, -.18, .80, lambda a, w: .012 + .010 * (np.cos(3 * a + 8 * w) * .5 + .5) ** 1.5 * np.sin(w * 3.1), nep=.001); xa_cap(m, vl_vai('#a88a5a'), b, .30, 1., 8, .010); giay(m, b, vt, day)
@@ -66,7 +66,7 @@ def ria_ram(n, mau, ngon, k=1.):
     for s in (-1, 1):
         for i in range(9):
             q = i / 8; P = []
-            for t in np.linspace(0, 1, 12): x = s * (.002 + .062 * t * k); z = m[2] + .019 - .012 * q - .030 * np.sin(t * 2.3) * k + .030 * max(0, t - .62) * k; h = bv.ray_cast(Vector((x, -1, z)), Vector((0, 1, 0)))[0]; P.append(v(h) - [0, .006 + .012 * math.sin(3.1 * min(t * 1.2, 1)) - .003 * abs(q - .5), 0])
+            for t in np.linspace(0, 1, 12): x = s * (.002 + .062 * t * k); z = m[2] + .019 - .012 * q - .030 * np.sin(t * 2.3) * k + .030 * max(0, t - .62) * k; h = bv.ray_cast(Vector((x, -1, z)), Vector((0, 1, 0)))[0] or bv.find_nearest(Vector((x, m[1] + .03, z)))[0]; P.append(v(h) - [0, .006 + .012 * math.sin(3.1 * min(t * 1.2, 1)) - .003 * abs(q - .5), 0])
             L.append(P)
     L = v(L); khoi_toc(n, [(L, .0062, .85)], mau, min_=.0016, lang=2, goc_=.5); phu(n, L, .0070, 46, mau, ngon, tum=.3, dai=(.8, 1.12))
 def keo_luy(n=None, vanh=None):
@@ -78,7 +78,7 @@ def keo_luy(n=None, vanh=None):
         for x in (-.026, .026):  # hai bím râu
             t = np.linspace(0, 1, 26); L = v([np.c_[x * (1 + .5 * t) + .0085 * np.sin(t * 22 + i * 2.09), C[1] - .012 + .010 * t + .0065 * np.cos(t * 22 + i * 2.09) * .8, C[2] + .004 - .135 * t] for i in range(3)]); khoi_toc(n, [(L, .0080, .9)], '#17100d', min_=.0017, lang=2, goc_=.8); phu(n, L, .0085, 60, '#17100d', '#4a3224', tum=.6, dai=(.85, 1.1)); e = moc_(); xoay_tron(e, v([-.014, -.012, 0, .012, .014]) + C[2] - .125, [.008, .0125, .0145, .0125, .008], vl_xuong('#f3e4c0'), 20).data.transform(Matrix.Translation((x * 1.47, C[1] - .003, 0))); gan_xuong(n, e, 'head')
     m = May(n); m.do_than(); H = n.H; ho = H['thigh_l'].z; ng = H['upperarm_l'].z; go = H['calf_l'].z; vx = vl_xuong('#f3e4c0'); day = vl_thung('#b8935a'); vd = vl_da('#7d4322', chi=True); vt = vl_da('#4f2a1a'); vp = vl_vai('#fff', phe=True, vien=('#efe0bd', .016)); g1, g2 = vl_go('#9a6432'), vl_go('#7a4a28')
-    quan(m, vl_vai('#5a4632'), toi=.45 if vanh is None else .17, r=.020, tu=.34 if vanh is None else .06); vat_the(m, 0, 360, ho + .07, go + .20, vp, .026, .12, .055, 8)
+    quan(m, vl_vai('#5a4632'), toi=.45 if vanh is None else .17, r=.020, tu=.06); vat_the(m, 0, 360, ho + .07, go + .20, vp, .026, .12, .055, 8)
     for i in range(3): m.tam('dailon', vd if i != 1 else vt, 0, 360, ho + .245 - .072 * i, ho + .165 - .072 * i, lambda A, w, i=i: .022 + .008 * i + .004 * w, na=140, nz=10, dt=.011)
     dai_lung(m, vt, day, ho - .008, .060, .056, vx, .13); vong_co(m, vx, day, n=7, dai=.055)
     for b in 'lr': xa_cap(m, vd, b, .30, .98, 6, .012, 'tay'); A = Ong(m, 'tay_' + b, H['upperarm_' + b], H['lowerarm_' + b]); A.ao('bangtay', vp, .50, .64, .009); ung(m, vt, day, .10, .018) if b == 'l' else None
@@ -98,8 +98,8 @@ def keo_luy(n=None, vanh=None):
     X.location = (0, 1.62, 0)
     dang(n, {'pelvis': (18, 0, -6), 'spine_01': (10, 0, 2), 'spine_02': (9, 0, 2), 'neck_01': (-18, 0, 2), 'head': (-14, 0, 2)}, dict(l=((.18, -.44), (.35, -1, 0)), r=((-.19, .46), (-.3, -1, -.3))) if vanh is None else dict(l=((.22, -.44), (.35, -1, 0)), r=((-.23, .46), (-.3, -1, -.3))), dict(l=((.27, -.42, 1.22), (1, .3, -.6)), r=((-.27, -.44, 1.16), (-1, .3, -.6))) if vanh is None else dict(l=((.36, -.62, 1.16), (1, .3, -.6)), r=((-.36, -.64, 1.10), (-1, .3, -.6))), (.95, .95), dict(l=(-.55, -.55, .55), r=(.55, -.55, .55)), None, (0, -.18, -.085), dict(l=(.2, -1, -.42), r=(-.2, -.75, -.95)))
     for b, s in (('l', 1), ('r', -1)):
-        P0 = n.Hd['hand_' + b] + n.Q['hand_' + b] @ (n.diem_nam(b) - n.H['hand_' + b]); S_ = n.Hd['upperarm_' + b]; L = v([P0 + Vector((-s * .06, -.05, -.10)), P0, S_ + Vector((s * .02, .0, .115)), S_ + Vector((s * .05, .30, .02)), (s * .36, .50, .92), (s * .46, .80, .30)]); e = moc_(); ong_(e, CubicSpline(np.arange(6), L)(np.linspace(0, 5, 70)), .0165, day, 12)
-    ngam(n, 14); return n, dict(cao=.92, xa=7.0, x=.30)
+        P0 = n.Hd['hand_' + b] + n.Q['hand_' + b] @ (n.diem_nam(b) - n.H['hand_' + b]); S_ = n.Hd['upperarm_' + b]; L = v([P0 + Vector((-s * .06, -.05, -.10)), P0, S_ + Vector((s * .02, .0, .115)), S_ + Vector((s * .05, .30, .02)), (s * .36, .50, .92), (s * .46, .80, .30)]); e = moc_(); GON[0] or ong_(e, CubicSpline(np.arange(6), L)(np.linspace(0, 5, 70)), .0165, day, 12)
+    ngam(n, 14); n.xe = X; return n, dict(cao=.92, xa=7.0, x=.30)
 from scipy.interpolate import CubicSpline
 LOAI.update(loi_bun=loi_bun, bay_ho=bay_ho, keo_luy=keo_luy)
 def chay():

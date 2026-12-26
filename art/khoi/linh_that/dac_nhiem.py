@@ -103,3 +103,7 @@ DO = dict(vach_da=dict(goi='', dao='r', tui=(-58,)), cung_bup=dict(goi='r', dao=
 def trang_bi(n, ma):
     from mac_do import May
     d = DO.get(ma, {}); pp = n.arm.data.pose_position; m = May(n); m.do_than(); [goi_da(m, b) for b in d.get('goi', '')]; [dao_dui(m, b) for b in d.get('dao', '')]; tui_hong(m, d.get('tui', ())); n.arm.data.pose_position = pp
+
+def da_nguoi_that(n, bui=.5, sam=.80):
+    """Da của mẫu người thật: sạm nắng, lấm bùn, rịn mồ hôi."""
+    m = n.da.data.materials[0]; N = Nut.__new__(Nut); N.m = m; N.t = m.node_tree; N.b = next(q for q in N.t.nodes if q.type == 'BSDF_PRINCIPLED'); N.o = None; p = N.tt('nghi'); b = N.b; c = b.inputs['Base Color'].links[0].from_socket; r = b.inputs['Roughness'].links[0].from_socket; c = N.tron(1., c, (sam, sam * .94, sam * .86), 'MULTIPLY'); c = N.tron(N.ti(N.on(p, 13, 6), .34, .68, 0, .42), c, N.tron(1., c, (.62, .44, .36), 'MULTIPLY')); k = N.ti(N.on(p, 24, 8, (1, 1, .55)), .54, .70, 0, bui); N.dat('Base Color', N.tron(k, c, tuple(hx('#3c2e20') * .8))).dat('Roughness', N.tinh('ADD', r, N.tinh('MULTIPLY', k, .3))).dat('Subsurface Weight', .10)
