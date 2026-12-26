@@ -40,6 +40,13 @@ class Tuong:
             z.TAY[b] = dict(a=a, n=n, u=u, r=rc, nam=None, d=1 if (Q(a, .3) @ u).dot(n) > 0 else -1); z.ban(b, rc)
         z.chan = {b: (tuple(H['foot_' + b]), 0.) for b in 'lr'}
     def ban(z, b, r): H = z.H; Y = z.TAY[b]; Y['nam'] = (H['index_01_' + b] + H['pinky_01_' + b]) / 2 * .72 + H['hand_' + b] * .28 + Y['n'] * (r + .011)
+    def duoi(z, p, b, x, tc, kh, gap=0.):
+        """hướng bàn tay sao cho cổ tay duỗi thẳng theo cẳng tay (gap: độ gập thêm), chỉ xoay quanh trục cán nên vũ khí không đổi hướng"""
+        Y = z.TAY[b]; n_ = '_' + b; up, lo, ha = z.H['upperarm' + n_], z.H['lowerarm' + n_], z.H['hand' + n_]; l1, l2 = (lo - up).length, (ha - lo).length; G = V(p['tay'][b][0]); f = (G - x).normalized(); f0 = (ha - lo).normalized(); u0 = Q(Y['a'], math.radians(gap)) @ f0
+        for _ in range(14):
+            q = quay(Y['a'], u0, tc, f); D = G - q @ (Y['nam'] - ha) - x; d = min(D.length, (l1 + l2) * .995); D.normalize(); c = (l1 ** 2 + d ** 2 - l2 ** 2) / (2 * l1 * d); po = (kh - D * kh.dot(D)).normalized(); E = x + D * l1 * c + po * l1 * math.sqrt(max(0, 1 - c * c)); f = f.lerp((x + D * d - E).normalized(), .6).normalized()
+        return quay(Y['a'], u0, tc, f)
+    THANG = {}
     def dat(z, p):
         """p: pelvis (vị trí lệch, góc), spine góc mỗi đốt, dau, tay {b: (nắm, trục cán, hướng lòng bàn tay, khuỷu, co ngón)}, chan {b: (cổ chân, xoay)}"""
         R, X = {}, {}; ps = p['spine']; ch = {}
@@ -59,7 +66,7 @@ class Tuong:
             if t in ('upperarm', 'lowerarm', 'hand'):
                 Y = z.TAY[b]
                 if t == 'upperarm':
-                    G, tc, lg, kh, co = p['tay'][b]; tc, lg = V(tc).normalized(), V(lg); qh = quay(Y['a'], Y['n'], tc, lg); W = V(G) - qh @ (Y['nam'] - z.H['hand_' + b]); l1, l2 = (z.H['lowerarm_' + b] - z.H[n]).length, (z.H['hand_' + b] - z.H['lowerarm_' + b]).length; D = W - x; z.LE.append(max(0, D.length - (l1 + l2) * .995)); z.LV.append(D.normalized() * z.LE[-1]); d = min(D.length, (l1 + l2) * .995); D.normalize(); c_ = (l1 ** 2 + d ** 2 - l2 ** 2) / (2 * l1 * d); po = V(kh) if kh is not None else D.cross(R[c] @ ((R[c].inverted() @ D).normalized() and (z.H['lowerarm_' + b] - z.H[n]).normalized().rotation_difference(R[c].inverted() @ D) @ (z.H['lowerarm_' + b] - z.H[n]).cross(z.H['hand_' + b] - z.H['lowerarm_' + b]).normalized())); po = (po - D * po.dot(D)).normalized(); E = x + D * l1 * c_ + po * l1 * math.sqrt(max(0, 1 - c_ * c_)); F = x + D * d
+                    G, tc, lg, kh, co = p['tay'][b]; tc, lg = V(tc).normalized(), V(lg); qh = z.duoi(p, b, x, tc, V(kh), z.THANG[b]) if b in z.THANG and kh is not None else quay(Y['a'], Y['n'], tc, lg); W = V(G) - qh @ (Y['nam'] - z.H['hand_' + b]); l1, l2 = (z.H['lowerarm_' + b] - z.H[n]).length, (z.H['hand_' + b] - z.H['lowerarm_' + b]).length; D = W - x; z.LE.append(max(0, D.length - (l1 + l2) * .995)); z.LV.append(D.normalized() * z.LE[-1]); d = min(D.length, (l1 + l2) * .995); D.normalize(); c_ = (l1 ** 2 + d ** 2 - l2 ** 2) / (2 * l1 * d); po = V(kh) if kh is not None else D.cross(R[c] @ ((R[c].inverted() @ D).normalized() and (z.H['lowerarm_' + b] - z.H[n]).normalized().rotation_difference(R[c].inverted() @ D) @ (z.H['lowerarm_' + b] - z.H[n]).cross(z.H['hand_' + b] - z.H['lowerarm_' + b]).normalized())); po = (po - D * po.dot(D)).normalized(); E = x + D * l1 * c_ + po * l1 * math.sqrt(max(0, 1 - c_ * c_)); F = x + D * d
                     r1, r2 = z.H['lowerarm_' + b] - z.H[n], z.H['hand_' + b] - z.H['lowerarm_' + b]; n0 = r1.cross(r2); n0 = n0.normalized() if n0.length > 1e-5 else V((0, 0, 1)); n1 = (E - x).cross(F - E).normalized(); n0_ = n0 if (n0.cross(r1)).dot(V((-1, 0, 0))) or 1 else n0; q = quay(r1, n0_, E - x, n1); q2 = quay(r2, n0_, F - E, n1)
                     # cẳng tay xoay theo bàn tay một phần
                     ax = (F - E).normalized(); qr = qh @ q2.inverted(); tw = 2 * math.atan2(V((qr.x, qr.y, qr.z)).dot(ax), qr.w); tw = (tw + math.pi) % (2 * math.pi) - math.pi; ch['t' + b] = (q2, qh, ax, tw, co); z.XO[b] = math.degrees(tw)

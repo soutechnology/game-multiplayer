@@ -2,7 +2,7 @@
 import sys,importlib.util,numpy as np,bpy
 k,a,b,st=sys.argv[1],int(sys.argv[2]),int(sys.argv[3]),int(sys.argv[4]); sys.argv=[sys.argv[0],k]
 import os
-sp=importlib.util.spec_from_file_location('cc',os.path.join(os.path.dirname(os.path.abspath(__file__)),'canh.py')); C=importlib.util.module_from_spec(sp); sp.loader.exec_module(C)
+sp=importlib.util.spec_from_file_location('cc',os.environ.get('MA',os.path.join(os.path.dirname(os.path.abspath(__file__)),'canh.py'))); C=importlib.util.module_from_spec(sp); sp.loader.exec_module(C)
 from mathutils.bvhtree import BVHTree
 from mathutils import Vector as V
 K,ham,_=C.HE[k](); O_=C.dung(1); K.may(O_); ham(0)
@@ -16,6 +16,10 @@ for v in o.data.vertices:
         for s in 'rl':
             if m.endswith('_'+s) and m.startswith(CON): W['tay_'+s][v.index]+=g.weight
 F=np.array([p.vertices[:3] for p in o.data.polygons]); D=W['dau']>.5; R=W['tay_r']>.6; L=W['tay_l']>.6
+L_=np.zeros(n,bool)
+for v in o.data.vertices: L_[v.index]=sum(g.weight for g in v.groups if G[g.group].endswith('_l') and any(c in G[g.group] for c in ('lowerarm','upperarm')))>.5
+RL=np.zeros(n,bool)
+for v in o.data.vertices: RL[v.index]=sum(g.weight for g in v.groups if G[g.group].endswith('_r') and any(c in G[g.group] for c in ('lowerarm','upperarm')))>.5
 arm=np.zeros(n,bool)
 for v in o.data.vertices: arm[v.index]=sum(g.weight for g in v.groups if any(c in G[g.group] for c in CON+('upperarm','clavicle')))>.25
 fd=F[D[F].all(1)]; ft=F[(~arm&~D)[F].all(1)]
@@ -41,4 +45,13 @@ for f in ([int(x) for x in os.environ['BANG'].split(',')] if 'BANG' in os.enviro
         q=[V(p.co[:3]) for p in day.data.splines[0].points]; T=[q[i].lerp(q[i+1],u) for i in(0,1) for u in np.linspace(0,1,80)]; s+=f' day-dau{sau(bd,T)} day-than{sau(bt,T)}'
     for i,x in enumerate(mui):
         if not x.hide_render: s+=f' do{i}-dau{sau(bd,lay(x)[::6])}'
+    # dây và tên với cẳng tay cầm cung (bỏ bàn tay)
+    if day:
+        TT=P[F[L_[F].all(1)]]; bl=BVHTree.FromPolygons(P.tolist(),F[L_[F].all(1)].tolist()); s+=f' day-tayT{sau(bl,T)}'
+        for i,x in enumerate(mui):
+            if not x.hide_render and len(x.data.vertices): s+=f' do{i}-tayT{sau(bl,lay(x)[::3])}'
+    if day:
+        fr=F[RL[F].all(1)]; TT=P[fr]; br=BVHTree.FromPolygons(P.tolist(),fr.tolist())
+        for i,x in enumerate(mui):
+            if not x.hide_render: s+=f' do{i}-tayP2{sau(br,lay(x)[::3])}'
     print(s,flush=True)

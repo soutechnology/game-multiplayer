@@ -11,11 +11,12 @@ Dựng phim 5 giây, 60 hình/giây, lặp khít, nền trong từ các mô hìn
 | `thach_tran` | Đỗ Thạch Kiên | Chọn phe |
 | `bia_ma`, `bia_le`, `bia_do`, `bia_bui` | Mã Phi Vân, Lê Hải Triều, Đỗ Thạch Kiên, Bùi Cự Mộc | Ghi danh |
 
-Sửa dáng hay nhịp: mở `canh.py`, tìm hàm cùng tên cảnh. `tuong.py` lo phần tính tay chân để bàn tay luôn bám cán.
+Sửa dáng hay nhịp: mở `canh.py`, tìm hàm cùng tên cảnh. `tuong.py` lo phần tính tay chân để bàn tay luôn bám cán; `z.THANG=dict(l=0.,r=0.)` giữ cổ tay thẳng theo cẳng tay.
 
 ```sh
 pip install bpy numpy scipy opencv-python-headless      # cần thêm ffmpeg
 THU=0,1.25,2.4 TI=.5 python canh.py lam_uoc             # xem thử vài thời điểm
+python do_tay.py lam_uoc 0,60,130,245               # đo góc cổ tay: gap và lech quá 50 độ là tay bị bẻ
 python do_xuyen.py lam_uoc 0 300 5                      # đo tay, vũ khí, dây cung đâm vào người, phải ra (0, 0) trước khi xuất
 mkdir -p phim/lam_uoc phim/lam_uoc-bong
 NAY=2 MAU=8 TI=1 RA=phim/lam_uoc python canh.py lam_uoc # 300 khung người

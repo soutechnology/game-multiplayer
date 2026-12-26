@@ -107,6 +107,7 @@ def hai_dang():
     p=co_so(z,xoay=(0,0,0),spine=(0,-3,0),dau=(0,4,-3),vai=dict(l=(0,0,0),r=(-20,0,0)),chan=dict(r=(q(166,.0,'r'),-22),l=(q(245,.02,'l'),22)),tay=dict(r=(tuple(K(97,24,.05)),(0,-1,.0),(.6,0,-.8),None,1.),l=(tuple(K(274,204,.08)),(.10,-.1,1),(0,-1,0),(-.6,1,.2),1.)))
     p=chon_tay(z,p,'l'); p=chon_tay(z,p,'r')
     l=bpy.data.lights.new('den','POINT'); l.color=(1,.62,.25); l.shadow_soft_size=.04; ol=bpy.data.objects.new('den',l); s.collection.objects.link(ol)
+    z.THANG=dict(l=0.)
     def ham(t):
         h=cho(t,.5,1.5,3.0,4.4); gi=cho(t,.9,1.7,3.1,4.2); q=tho_(p,t); q=them_(q,tay_r=(.05*h,-.030*math.sin(math.pi*2*h*.5)+.05*h,.014*h),tay_l=(.10*gi,.035*gi,.13*gi),vt=(0,-.014*h,-.006*h),xoay=(0,0,4*h),spine=(0,2.5*h,5*h),dau=(0,-3*h,16*cho(t,.4,1.2,2.0,2.8)-20*cho(t,2.4,3.3,3.9,4.8)))
         G=z.the(q); a=.15*S(t,4)*(.55+.45*h); b=.07*S(t,4,1.2); dn=V((-.23-.03*h-b*.6,-a,1)).normalized(); g=G['r']; den.dat(g-dn*0,dn,(1,0,0),.965); ol.location=g-dn*.15+V((.03,0,0)); l.energy=1.7*(1+.10*S(t,6)+.08*S(t,11,1.)+.35*h)
@@ -115,25 +116,25 @@ def hai_dang():
     return K,ham,NG+'khung_hai_dang.png'
 @canh
 def lam_uoc():
-    K=Khung(0,(177,370),350,400,400,(1088,1088)); z=Tuong(D+'kieu_thanh_moc/co-xuong.glb'); cung=Do(D+'kieu_thanh_moc/do-cam-tay.glb',0.57,(-1,.0),(.42,.52)); ten=Do(D+'kieu_thanh_moc/do-cam-tay.glb',.455,(.08,1),(.3,.6)); z.ban('l',.011); z.ban('r',.008)
+    K=Khung(0,(177,370),338,400,400,(1088,1088)); z=Tuong(D+'kieu_thanh_moc/co-xuong.glb'); cung=Do(D+'kieu_thanh_moc/do-cam-tay.glb',.55,(-1,.0),(.42,.52)); ten=Do(D+'kieu_thanh_moc/do-cam-tay.glb',.455,(.08,1),(.3,.6)); z.ban('l',.011); z.ban('r',.008)
     P=np.array([v.co for v in cung.o.data.vertices]); MUT=[V(P[P[:,2].argmin()]),V(P[P[:,2].argmax()])]; cung.o.shape_key_add(name='goc'); sk=cung.o.shape_key_add(name='cong'); CO=lambda c:V((c[0],c[1]-.075*(abs(c[2]-.387)/.4)**2,.387+(c[2]-.387)*(1-.05*(abs(c[2]-.387)/.4)**2))); [setattr(sk.data[i_],'co',CO(c_)) for i_,c_ in enumerate(P)]; day=bpy.data.curves.new('day','CURVE'); day.dimensions='3D'; day.bevel_depth=.0016; sp=day.splines.new('POLY'); sp.points.add(2); od=bpy.data.objects.new('day',day); s.collection.objects.link(od); m=bpy.data.materials.new('day'); m.use_nodes=True; m.node_tree.nodes['Principled BSDF'].inputs[0].default_value=(.45,.34,.2,1); day.materials.append(m)
     F={b:z.H['foot_'+b].z for b in 'lr'}; q=lambda x,sau,b:tuple(V((*K(x,0,sau)[:2],F[b])))
-    dc=V((.0,.06,.99)); dt=(K(128,256,.13)-K(82,174,.0))
+    dc=V((.0,.06,.99)); dt=(K(140,236,.13)-K(74,190,.02))
     p=co_so(z,vt=(0,.012,-.012),dau=(0,3,0),spine=(0,-1,0),chan=dict(r=(q(143,-.02,'r'),-24),l=(q(229,.04,'l'),26)),tay=dict(r=(tuple(K(104,208,.10)),tuple(-dt.normalized()),(0,1,0),(-.5,-1,.1),1.),l=(tuple(K(290,147,.11)),tuple(-dc),(.71,-.7,.12),(-.1,.6,-1),1.)))
     p=chon_tay(z,p,'r')
-    A=math.radians(76); hg=V((math.cos(A),math.sin(A),.0)).normalized(); W=V((-math.sin(A),math.cos(A),0)); NGHIENG=math.radians(4)
+    z.THANG=dict(l=0.,r=0.); A=math.radians(76); hg=V((math.cos(A),math.sin(A),.0)).normalized(); W=V((-math.sin(A),math.cos(A),0)); NGHIENG=math.radians(4)
     NG_=(V((0,0,1))*math.cos(NGHIENG)-W*math.sin(NGHIENG)).normalized(); NEO=V((0.106,-.004,.762)); GL=V((0.158,.425,.757)); e_=(GL-NEO).normalized(); KT=dict(r=(q(128,-.02,'r'),-14),l=(q(236,.02,'l'),30))
     # cung thủ thật: ngực vuông góc đường tên, vai trước chỉ về mục tiêu, lưng thẳng, khuỷu tay kéo nằm trên đường tên
     def ngam(keo,ha=0.):
         gl=(GL-e_*.135+V((0.1,.02,-.050))).lerp(GL,keo); GR=(gl-e_*.085).lerp(NEO,keo)
         return dict(p,vt=(-.010,-.006,-.040),xoay=(0,0,-5),spine=(0,-2.5,-8-3*keo),dau=(0,1,62+8*keo),chan=KT,vai=dict(l=(0,0,0),r=(0,0,-10*keo)),tay=dict(l=(tuple(gl),tuple(-NG_),(.45,.88,.02),(-.1,.0,-1),1.),r=(tuple(GR),tuple(-NG_),tuple((W*.80-hg*.45).normalized()),(lerp(.7,-.45,keo),-1,lerp(.05,.32,keo)),.92)))
     na=ngam(0.); keo=ngam(1.); bung=dict(keo,dau=(0,1,70),tay=dict(l=keo['tay']['l'],r=(tuple(NEO-e_*.050+V((-.004,0,.004))),*keo['tay']['r'][1:4],.55)))
-    cho_=dict(p,chan=KT,vt=(-.006,-.002,-.034),xoay=(0,0,-5),spine=(0,-1,-7),dau=(0,2,34),tay=dict(l=((.17,.350,.62),tuple((-NG_).lerp(V((0,-.05,-1)),.5)),(.6,.6,.05),(-.1,.4,-1),1.),r=((0.205,-.03,.66),(-.2,-.75,-.55),(.2,.5,-.75),(-.05,-1,-.35),1.)))
+    cho_=dict(p,chan=KT,vt=(-.006,-.002,-.034),xoay=(0,0,-5),spine=(0,-1,-7),dau=(0,2,34),tay=dict(l=((.17,.350,.62),tuple((-NG_).lerp(V((0,-.05,-1)),.5)),(.6,.6,.05),(-.1,.4,-1),1.),r=((.225,-.055,.635),(-.2,-.75,-.55),(.2,.5,-.75),(-.9,-.55,-.55),1.)))
     ong=dict(cho_,spine=(0,-1,-9),dau=(0,2,30),vai=dict(l=(0,0,0),r=(-10,0,0)),tay=dict(l=((.17,.345,.60),*cho_['tay']['l'][1:]),r=((-.010,-.140,.850),(.20,-.55,.70),(-.5,.45,.6),(.25,-1,-.05),1.)))
     # rút tên: nhấc thẳng khỏi ống, mũi tên trôi sau vai rồi lật qua vai ra trước
     rut=dict(cho_,vai=dict(l=(0,0,0),r=(-8,0,0)),tay=dict(l=ong['tay']['l'],r=((.070,-.175,.880),(.75,-.35,.25),(-.15,.75,.45),(.15,-1,-.30),1.)))
     ha_=dict(cho_,tay=dict(l=cho_['tay']['l'],r=((.180,-.150,.760),(.30,-.75,-.10),(.10,.75,-.10),(-.05,-1,-.35),1.)))
-    HT=[(3.70,V((-.25,.30,-.92))),(3.95,V((-.88,-.10,.20))),(4.09,V((-.50,-.68,.42))),(4.22,V((.50,-.55,.52))),(4.34,V((.88,.15,.30))),(4.55,V((.45,.70,-.40)))]
+    HT=[(3.70,V((-.25,.30,-.92))),(3.95,V((-.88,-.10,.20))),(4.09,V((-.62,-.42,.60))),(4.22,V((.42,-.42,.62))),(4.34,V((.75,.45,.28))),(4.55,V((.18,.88,-.36)))]
     def huong_rut(t):
         for (a_,u_),(b_,v_) in zip(HT,HT[1:]):
             if t<=b_: w=max(0,(t-a_)/(b_-a_)); g_=u_.angle(v_); return (u_*math.sin((1-w)*g_)+v_*math.sin(w*g_)).normalized()
@@ -141,7 +142,7 @@ def lam_uoc():
     MOC=[(0,p,'s'),(.20,p,'s'),(.75,cho_,'s'),(1.10,na,'s'),(1.85,keo,'s'),(2.75,keo,'s'),(2.80,bung,'l'),(3.10,bung,'s'),(3.62,ong,'s'),(3.70,ong,'s'),(3.95,rut,'s'),(4.18,ha_,'s'),(4.45,cho_,'s'),(5.0,p,'s')]; THA=2.75
     huong_ten={0:dt.normalized()}; bay={}
     def ham(t):
-        t%=T; q=nhip(MOC,t,T) if t>0 else p; run=.0012*S(t,43)*cho(t,1.8,2.1,2.7,2.75); q=them_(tho_(q,t,.5*(1-cho(t,1.0,1.6,3.0,3.5))),tay_r=(0,run,run),tay_l=(0,0,run)); G=z.the(q); w=em((t-.25)/.80)*(1-em((t-3.15)/1.4)); f=V((0,1,0)).lerp(hg,w); f.z=0; f.normalize(); up=dc.lerp(NG_,w).normalized(); cung.dat(G['l'],up,f.cross(up),.515); bpy.context.view_layer.update(); M=cung.o.matrix_world; kd=em((t-1.10)/.75) if t<=THA else max(0,math.exp(-14*(t-THA))*math.cos(70*(t-THA))); sk.value=kd; sk.slider_min=-1; a,b=[M@c.lerp(CO(c),kd) for c in MUT]
+        t%=T; q=nhip(MOC,t,T) if t>0 else p; run=.0012*S(t,43)*cho(t,1.8,2.1,2.7,2.75); q=them_(tho_(q,t,.5*(1-cho(t,1.0,1.6,3.0,3.5))),tay_r=(0,run,run),tay_l=(0,0,run)); G=z.the(q); w=em((t-.25)/.80)*(1-em((t-3.15)/1.4)); f=V((0,1,0)).lerp(hg,w); f.z=0; f.normalize(); up=dc.lerp(NG_,w).normalized(); xb=math.radians(10)*(1-em((t-.95)/.25)*(1-em((t-THA)/.16))); fx=Q(up,xb)@f; cung.dat(G['l'],up,fx.cross(up),.452); bpy.context.view_layer.update(); M=cung.o.matrix_world; kd=em((t-1.10)/.75) if t<=THA else max(0,math.exp(-14*(t-THA))*math.cos(70*(t-THA))); sk.value=kd; sk.slider_min=-1; a,b=[M@c.lerp(CO(c),kd) for c in MUT]
         kd=1. if 1.10<=t<=THA else 0.; tay=G['r']; giua=(a+b)/2
         if t>THA: u=t-THA; x=math.exp(-9*u)*math.cos(60*u); giua=giua-f*.03*x
         g=giua if not kd else tay
@@ -149,13 +150,13 @@ def lam_uoc():
         [setattr(sp.points[i],'co',(*c,1)) for i,c in enumerate((a,g,b))]
         ten.o.hide_render=False
         if t<=THA:
-            e=(G['l']+NG_*.018-tay).normalized(); nh=em((t-.25)/.75); dd=dt.normalized().lerp(V((.35,.80,-.35)),em(t/.0001) if 0 else em((t-.22)/.5)).normalized().lerp(e,em((t-.70)/.40)).normalized(); u_=lerp(.42,.03,em((t-.70)/.40)); ten.dat(tay,dd,(0,0,1) if nh>.5 else (1,0,0),u_)
+            e=(G['l']+NG_*.044-tay).normalized(); nh=em((t-.25)/.75); dd=dt.normalized().lerp(V((.12,.92,-.32)),em(t/.0001) if 0 else em((t-.22)/.5)).normalized().lerp(e,em((t-.70)/.40)).normalized(); u_=lerp(.42,.03,em((t-.42)/.44)); ten.dat(tay,dd,(0,0,1) if nh>.5 else (1,0,0),u_)
             if t>THA-.02: bay['v']=(V(tay),V(e))
         elif t<3.70:
-            if 'v' not in bay: k_=z.the(keo); bay['v']=(V(k_['r']),(k_['l']+NG_*.018-k_['r']).normalized()); z.the(q)
+            if 'v' not in bay: k_=z.the(keo); bay['v']=(V(k_['r']),(k_['l']+NG_*.044-k_['r']).normalized()); z.the(q)
             u=t-THA; g0,e=bay['v']; ten.dat(g0+e*(6.5*u),e,(0,0,1),.03); ten.o.hide_render=u>.35
         else:
-            dd=huong_rut(t).lerp(dt.normalized(),em((t-4.50)/.48)).normalized(); w=em((t-4.25)/.6); ten.dat(tay,dd,V((0,1,.0)).lerp(V((1,0,0)),em((t-4.2)/.4)),lerp(.12,.42,w))
+            dd=huong_rut(t).lerp(dt.normalized(),em((t-4.50)/.48)).normalized(); w=em((t-4.52)/.46); ten.dat(tay,dd,V((0,1,.0)).lerp(V((1,0,0)),em((t-4.2)/.4)),lerp(lerp(.12,.04,em((t-4.20)/.10)),.42,w))
     den_bo(K,(-1.2,2.2,1.8,60,(1,.96,.85)),(1.8,1.0,1.5,22,(.85,1,.85)),[(-1.3,2.0,-1.4,75,(1,.92,.65)),(1.5,1.4,-1.3,30,(.75,1,.7))],((.52,.58,.48),.6)); return K,ham,NG+'khung_lam_uoc.png'
 LUA=[]
 def no_lua(t): u=(t%T)-1.62; return .0 if u<0 else em(u/.10)*math.exp(-1.5*max(0,u-.25))*(1-em((u-2.2)/.8))
@@ -164,7 +165,7 @@ def sa_lu():
     K=Khung(0,(196,374),343,400,400,(1088,1088)); z=Tuong(D+'sa_nhuoc_lan/co-xuong.glb'); bat=Do(D+'sa_nhuoc_lan/do-cam-tay.glb',.075,(-1,.0),(0,.1)); duoc=Do(D+'sa_nhuoc_lan/do-cam-tay.glb',.90,(.0,1),(.5,.7)); z.ban('l',.013); z.ban('r',.0); z.vay(.14,.54)
     for v in duoc.o.data.vertices: v.co.x*=.75; v.co.y*=.75
     F={b:z.H['foot_'+b].z for b in 'lr'}; q=lambda x,sau,b:tuple(V((*K(x,0,sau)[:2],F[b])))
-    p=co_so(z,vt=(0,-.05,-.012),dau=(0,3,0),chan=dict(r=(q(156,.0,'r'),-16),l=(q(236,.03,'l'),14)),tay=dict(r=(tuple(K(112,172,.14)),(.6,-.8,.0),(0,0,1),(-.5,-.5,-1),.16),l=(tuple(K(272,147,.11)),(.0,.0,-1),(.7,-.7,0),(-.2,.5,-1),1.)))
+    p=co_so(z,vt=(0,-.05,-.012),dau=(0,3,0),chan=dict(r=(q(156,.0,'r'),-16),l=(q(236,.03,'l'),14)),tay=dict(r=(tuple(K(112,172,.14)),(.35,.93,-.2),(0,0,1),(-.6,-.2,-1),.16),l=(tuple(K(272,147,.11)),(.0,.0,-1),(.7,-.7,0),(-.2,.5,-1),1.)))
     L=[]; HIT=1.62; gx=lambda t:em((t-.55)/.72)*(1-em((t-1.40)/.22)**1.6) if t<HIT else .0
     # dộng gậy đuốc xuống cát: nhấc cao, nện, người nhún theo; lửa bùng do dong_goi.py vẽ theo LUA
     def ham(t):
@@ -172,7 +173,7 @@ def sa_lu():
             L.extend((Lua(.165,.125,s.camera,1.,1.5),Lua(.175,.14,s.camera,5.,1.6)))
             for x_ in L: x_.q.hide_render=True
         t%=T; k=gx(t); u=t-HIT; n=math.exp(-5.5*u)*math.cos(11*u) if u>0 else em((t-1.45)/.17); n*=1-em((t-3.2)/1.); h=em((t-1.55)/.40)*(1-em((t-3.0)/1.25)); no=no_lua(t)
-        q=tho_(p,t); q=them_(q,vt=(.0,-.012*k+.004*n,.010*k-.030*n),spine=(0,-7*k+9*n-2*h,-5*k-6*h),dau=(0,-5*k+4*n-3*h,5*k-6*h),vai_l=(-9*k,0,0),vai_r=(-6*h,0,0),tay_r=(.045*h+.01*k,-.020*h,-.035*k+.135*h-.02*n+.003*S(t,2,.5)),tay_l=(.02*k,.012*k,.080*k-.004*n)); G=z.the(q); g=G['r']+V((0,0,.002)); bat.dat(g,(0,0,1),(1,0,0),.0)
+        q=tho_(p,t); q=them_(q,vt=(.0,-.012*k+.004*n,.010*k-.030*n),spine=(0,-7*k+9*n-2*h,-5*k-6*h),dau=(0,-5*k+4*n-3*h,5*k-6*h),vai_l=(-9*k,0,0),vai_r=(-6*h,0,0),tay_r=(.045*h+.01*k,-.020*h,+.030*k*(1-h)+.135*h-.012*n+.003*S(t,2,.5)),tay_l=(.02*k,.012*k,.080*k-.004*n)); G=z.the(q); g=G['r']+V((0,0,.002)); bat.dat(g,(0,0,1),(1,0,0),.0)
         e=V((-.03+.05*k,.02+.05*k,1)); duoc.dat(G['l'],e,(1,0,0),(147-374)/-343/.90); c=duoc.o.location+e.normalized()*.90
         for x_,o_,t_ in ((L[0],g+V((0,0,.056)),t),(L[1],c+V((0,0,-.018)),t+1.7)): x_.dat(o_,t_); x_.l.energy*=1.5*(.8+1.5*no)
         LUA[:]=[g+V((0,0,.054)),c+V((0,0,-.016))]
@@ -240,7 +241,7 @@ def ky_nguyen():
     p=co_so(z,xoay=(0,0,0),dau=(0,2,4),chan=chan_(z,K,(188,-.03),(284,.05),-34,14),them=gio([(6,3,0),(9,2,0),(9,0,0),(6,0,0)],[(7,5,0),(13,6,0),(12,4,0),(8,0,0)]),tay=dict(r=(tuple(K(148,172,.10)),tuple(-d),(.8,.6,0),(-.3,-.8,-.8),1.),l=(tuple(K(288,238,.02)),(-.75,.1,-.35),(.1,-.9,-.3),(-.7,1,-.1),1.12)))
     p=chon_tay(z,p,'r',(1,.2,0))
     def ham(t):
-        h=cho(t,.7,1.45,3.3,4.3); lac=S(t,10)*cho(t,1.5,1.8,2.9,3.3); g=em((t-.35)/.35)*(1-em((t-.7)/.4)); q=song(tho_(p,t,1-.5*h),t); q=them_(q,vt=(0,.0,-.020*g+.006*h),spine=(0,5*g-9*h,-5*h),dau=(0,-3*g-3*h,3*h),vai_r=(-10*h,0,0),tay_r=V((.05,.07,.31))*h+V((.115,-.035,.02))*(4*h*(1-h))+V((0,0,.022*lac-.0*g)),tay_l=V((.02,-.0,.06))*h)
+        h=cho(t,.7,1.45,3.3,4.3); lac=S(t,10)*cho(t,1.5,1.8,2.9,3.3); g=em((t-.35)/.35)*(1-em((t-.7)/.4)); q=song(tho_(p,t,1-.5*h),t); q=them_(q,vt=(0,.0,-.020*g+.006*h),spine=(0,5*g-9*h,-5*h),dau=(0,-3*g-3*h,3*h),vai_r=(-10*h,0,0),tay_r=V((.05,.07,.31))*h+V((.125,.045,-.125*(1-h)+.065*h))*(4*h*(1-h))+V((0,0,.022*lac-.0*g)),tay_l=V((.02,-.0,.06))*h)
         r=list(q['tay']['r']); r[3]=tuple(V((-.3,-.8,-.8)).lerp(V((-.1,-1,-.5)),h)); q['tay']['r']=tuple(r); e=d.lerp(V((.12,.92,.34)),em((h-.02)/.70)).normalized(); r[1]=tuple(-e); q['tay']['r']=tuple(r); G=z.the(q); giao.dat(G['r'],e,(-1,0,0),.545-.075*h)
     cat_gian(z,ham,(0,1.,1.8,3.7)); den_bo(K,(-1.2,2.0,2.0,55,(1,.88,.80)),(1.8,1.0,1.5,24,(1,.75,.7)),[(1.4,1.8,-1.4,60,(1,.55,.40)),(-1.4,1.5,-1.3,45,(1,.45,.35))],((.52,.42,.44),.6)); return K,ham,NG+'khung_ky_nguyen.png'
 SB=lambda K:den_bo(K,(-1.0,2.2,2.0,55,(1,.92,.84)),(1.6,1.0,1.8,26,(.88,.88,1)),[(1.2,1.8,-1.5,60,(1,.70,.40)),(-1.2,1.8,-1.5,60,(1,.70,.45))],((.56,.50,.50),.6))
@@ -252,6 +253,7 @@ def bia_ma():
     K=Khung(-55,(762,505),430,1920,1080,(2560,1440)); z=ma_(khoeo=True); giao=Do(D+'ma_phi_van/do-cam-tay.glb',.98,None,(.3,.5)); manh(giao,.72); z.ban('r',.0105); z.ban('l',.0105); d=(K(955,120,.17)-K(622,360,.10)).normalized()
     p=co_so(z,vt=tuple(V((K(790,0,0).x,K(790,0,0).y,-.055))-V((.04,0,0))),xoay=(0,6,-6),spine=(0,4,-14),dau=(0,-6,42),chan=chan_(z,K,(655,-.06),(868,.05),-40,20),them=gio([(0,16,0),(0,14,0),(0,10,0),(0,4,0)],[(-6,22,0),(-6,24,0),(0,14,0),(0,-6,0)]),tay=dict(r=(tuple(K(768,253,.14)),tuple(-d),(.3,1,0),(-.8,-.8,.0),1.),l=(tuple(K(862,200,.17)),tuple(-d),(.3,-1,.3),(.1,.3,-1),1.)))
     p=chon_tay(z,p,'r'); p=chon_tay(z,p,'l',(.2,-.5,.8))
+    z.THANG=dict(l=0.,r=0.)
     def ham(t):
         G=z.the(ghi(p,t,K,430));
         g=G['r']; giao.dat(g,(G['l']-G['r']),(1,0,0),.44)
@@ -261,6 +263,7 @@ def bia_le():
     K=Khung(55,(1190,505),450,1920,1080,(2560,1440)); z=Tuong(D+'le_hai_trieu/co-xuong.glb'); riu=Do(D+'le_hai_trieu/do-cam-tay.glb',.62,(-.06,1),(0,.2)); manh(riu,.66); r=riu.rc*.9; z.ban('l',r); z.ban('r',r); z.vay(.325,.545); d=(K(1000,90,.20)-K(1215,305,.12)).normalized()
     p=co_so(z,vt=tuple(V((K(1152,0,0).x,K(1152,0,0).y,-.05))),xoay=(0,4,8),spine=(0,4,22),dau=(0,0,-26-22),chan=chan_(z,K,(1062,.05),(1312,-.05),-20,40),tay=dict(r=(tuple(K(1062,180,.204)),tuple(-d),(.3,1,0),(.1,-.3,-1),1.),l=(tuple(K(1187,272,.18)),tuple(-d),(.3,-1,.3),(-.8,.8,-.2),1.)))
     p=chon_tay(z,p,'r',(.2,.5,.8)); p=chon_tay(z,p,'l'); yb=-K.r-V((0,0,1))
+    z.THANG=dict(l=0.,r=0.)
     def ham(t):
         G=z.the(ghi(p,t,K,450));
         e=G['r']-G['l']; riu.dat(G['l'],e,yb.cross(e),.05)
@@ -270,6 +273,7 @@ def bia_do():
     K=Khung(-50,(310,1056),700,1920,1080,(2560,1440)); z=Tuong(D+'do_thach_kien/co-xuong.glb',.019); da_nau(z); bua=Do(D+'do_thach_kien/do-cam-tay.glb',.70,None,(.6,1)); ta_truoc(z,lambda r,g,b:(b>r*1.05)&(b>g*1.25),.28,.54); manh(bua,.80); r=.0193*.95; z.ban('l',r); z.ban('r',r); d=(K(112,722,.10)-K(503,505,.24)).normalized()
     p=co_so(z,vt=tuple(V((K(322,0,0).x,K(322,0,0).y,-.05))),xoay=(0,4,-6),spine=(0,6,-30),dau=(0,-4,24-(-30)),chan=chan_(z,K,(140,-.06),(490,.06),-40,18),tay=dict(r=(tuple(K(215,660,.15)),tuple(d),(.3,1,0),(-.8,-.8,.0),1.),l=(tuple(K(400,575,.26)),tuple(d),(.3,-1,.3),(.2,1,-.4),1.)))
     p=chon_tay(z,p,'r'); p=chon_tay(z,p,'l',(-.05,-.81,.59))
+    z.THANG=dict(l=0.,r=0.)
     def ham(t):
         h=cho(t,.6,1.6,2.8,4.3); q=tho_(p,t,1.6); w=K.r; n=cho(t,2.75,2.95,3.2,4.4); h=h*(1-em((t-2.7)/.22)); q=them_(q,vt=tuple(w*(-.050*h+.040*n)+V((0,0,-.022*h-.010*n))),spine=(0,-6*h+5*n,-9*h+4*n),dau=(0,4*h-3*n,8*h-3*n),tay_r=w*(-.036*h+.055*n)+V((0,0,-.022*h+.010*n)),tay_l=w*(-.030*h+.060*n)+V((0,0,-.020*h+.012*n+.003*S(t,4)))); G=z.the(q); bua.dat(G['r'],G['r']-G['l'],K.f,.80)
     SB(K); return K,ham,NG+'bia_chinh.png'
@@ -278,6 +282,7 @@ def bia_bui():
     K=Khung(50,(1625,1050),692,1920,1080,(2560,1440)); z=Tuong(D+'bui_cu_moc/co-xuong.glb'); chuy=Do(D+'bui_cu_moc/do-cam-tay.glb',.74,(-1,.07),(0,.2)); r=chuy.rc*.85; z.ban('l',r); z.ban('r',r); z.bo_tay(.2,.60); print('KQ rc',chuy.rc); d=(K(1440,470,.24)-K(1808,722,.10)).normalized()
     p=co_so(z,vt=tuple(V((K(1640,0,0).x,K(1640,0,0).y,-.05))),xoay=(0,4,6),spine=(0,6,24),dau=(0,0,-36+18-6-24),chan=chan_(z,K,(1450,.06),(1800,-.06),-18,40),tay=dict(r=(tuple(K(1610,600,.28)),tuple(-d),(.3,1,0),(.1,-.8,-.8),1.),l=(tuple(K(1752,668,.24)),tuple(-d),(.3,-1,.3),(-.8,.8,.0),1.)))
     p=chon_tay(z,p,'r'); p=chon_tay(z,p,'l',(.61,.47,-.64))
+    z.THANG=dict(l=0.,r=0.)
     def ham(t):
         h=cho(t,.5,1.3,3.2,4.4); r_=S(t,8)*h; q=tho_(p,t,1.6); w=K.r; q=them_(q,vt=tuple(w*(-.022*h)+V((0,0,-.020*h+.007*r_))),spine=(0,3*h+2.5*r_,5*h),dau=(0,-2*h-3*r_,-5*h),tay_r=w*(-.024*h)+V((0,0,-.010*h+.013*r_)),tay_l=w*(-.018*h)+V((0,0,.004*h-.009*r_))); G=z.the(q); chuy.dat(G['l'],G['r']-G['l'],(1,0,0),.13)
     SB(K); return K,ham,NG+'bia_chinh.png'
@@ -290,7 +295,7 @@ if __name__=='__main__':
         for i,o_ in enumerate([o_ for o_ in bpy.data.objects if o_.type=='LIGHT']):
             if i==0: o_.data.size=1.6
             elif o_.data.type=='AREA': o_.hide_render=True
-    ra=os.environ.get('RA') and os.path.abspath(os.environ['RA']); FPS=60
+    ra=os.environ.get('RA'); ra=os.path.abspath(ra) if ra else None; FPS=60
     if ra: v=VUNG[ten]; s.render.use_border=True; s.render.use_crop_to_border=False; s.render.border_min_x,s.render.border_max_x,s.render.border_min_y,s.render.border_max_y=v
     ds=[i/FPS for i in range(int(os.environ.get('BD','0')),300,int(os.environ.get('BUOC','1')))] if ra else [float(x) for x in os.environ.get('THU','0').split(',')]
     if ra: s.render.image_settings.compression=15
