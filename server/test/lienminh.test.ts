@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { FLAG, type AllyState, type ChatLine, type FlagView } from "@game/shared";
+import { DEFAULT_TUNING, FLAG, countTroops, fight, ringAt, type AllyState, type ChatLine, type FlagView } from "@game/shared";
+import { KEEP_BATTLE_DAYS, type LoggedArmy } from "../src/battleLog.ts";
 import { Device, clearFog, crowd, login, openGround, reboot, sql, terrainNow } from "./device.ts";
 
 const FAST = 2_000;
@@ -199,6 +200,11 @@ describe("cột cờ và đất liên minh", () => {
     if (mine.kind !== "duel" || other.kind !== "duel") throw new Error("Chưa vào trận");
     expect(mine.battle.history).toEqual(other.battle.history.map(([a, b]) => [b, a]));
     expect(await dich2.command({ t: "recall", unitId: units.siege })).toMatch(/Trận đã bắt đầu/);
+    const { rows: log } = await sql.query("select * from battle_log");
+    expect(log).toHaveLength(1);
+    expect(log[0]).toMatchObject({
+      kind: "siege", won: true, attacker: { faction: "lam_uoc", alliance: { id: theirs, tag: "RUNG" }, start: 1000 }, defender: { faction: "sa_lu", alliance: { id: ally }, start: 200 },
+    });
 
     await dich2.until(() => dich2.all("report").some(({ report }) => report.kind === "duel" && report.won), 60_000);
     await binh2.until(() => binh2.all("report").some(({ report }) => report.kind === "duel" && !report.won));
@@ -231,6 +237,7 @@ describe("cột cờ và đất liên minh", () => {
       await put(d, idOf(dich), 5, army(900, null));
       await put(b, idOf(ban), 4, army(900, null));
       await sql.query("update camps set away = 1000");
+      await sql.query("insert into tunings (id, admin_name, note, body, at) values (3, 'chu-game', '', $1, now())", [JSON.stringify(DEFAULT_TUNING)]);
       await clearFog();
     }, 500);
     const [an2, dich2, ban2] = await Promise.all(["Anh", "Địch", "Bạn Cũ"].map(login)) as [Device, Device, Device];
@@ -248,6 +255,43 @@ describe("cột cờ và đất liên minh", () => {
     expect(report.dead).toBeGreaterThan(0);
     expect(Object.values(an2.units.get(a)!.army!.wounded)[0]).toBe(fallen - report.dead!);
     expect(an2.camp.away).toBe(1000 - report.dead!);
+
+    // Sổ trận có đúng một dòng, đủ đội hình hai bên và bản chỉ số đang dùng.
+    const logged = async () => (await sql.query("select * from battle_log")).rows;
+    const [entry, ...more] = await logged();
+    expect(more).toEqual([]);
+    expect(entry).toMatchObject({
+      kind: "field", tuning: 3, ring: ringAt(spot.x, spot.y), won: true,
+      attacker: { player: idOf(dich), unit: d, faction: "lam_uoc", alliance: null, troops: { "sao_vot:1": 900 }, lead: null, solo: false, hungry: false },
+      defender: { player: idOf(an), unit: a, faction: "sa_lu", troops: { "sao_vot:1": 100 }, fallen: report.fallen, start: 100, left: 100 - fallen },
+    });
+    expect(entry.ground).not.toBeNull();
+    // Quân gục được ghi vào báo cáo lúc trận xong.
+    expect(entry.ends_at.getTime()).toBeGreaterThan(entry.at.getTime());
+    expect(report.at).toBeGreaterThanOrEqual(entry.ends_at.getTime());
+    // Phần kết mỗi bên một dòng. Quân mất đi phải bằng đúng quân gục, và người gục thì hoặc bị thương hoặc chết hẳn.
+    const { rows: ends } = await sql.query("select * from battle_ends order by player = $1 desc", [idOf(dich)]);
+    expect(ends.map((e) => [e.battle_id, e.unit])).toEqual([[entry.id, d], [entry.id, a]]);
+    for (const [end, side] of [[ends[0], entry.attacker], [ends[1], entry.defender]]) {
+      const gone = Object.fromEntries(Object.entries<number>(end.before.troops).map(([key, n]) => [key, n - (end.after.troops[key] ?? 0)] as const).filter(([, n]) => n > 0));
+      expect(gone).toEqual(side.fallen);
+      expect(countTroops(end.after.wounded) + end.report.dead).toBe(countTroops(side.fallen));
+    }
+    expect(ends[1].report).toMatchObject({ battle: entry.id, robbed: { resource: "go" } });
+    // Đánh lại từ sổ phải ra đúng kết quả đã ghi: dòng nào lệch là dấu hiệu bất thường.
+    const side = ({ troops, hungry, lead, power, first, hold }: LoggedArmy) => ({ troops, hungry, power, first, hold, ...(lead && { lead }) });
+    const replay = fight(side(entry.attacker), side(entry.defender), entry.ground, DEFAULT_TUNING);
+    expect([replay.won, replay.beats, replay.fallen, replay.left]).toEqual([entry.won, entry.beats, entry.attacker.fallen, entry.attacker.left]);
+    // Báo cáo của người chơi mất sau 14 ngày, còn sổ trận giữ hơn một mùa.
+    const age = (days: number) => reboot(async () => { for (const [table, at] of [["reports", "created_at"], ["battle_log", "at"], ["battle_ends", "at"]]) await sql.query(`update ${table} set ${at} = now() - make_interval(days => $1)`, [days]); });
+    await age(KEEP_BATTLE_DAYS - 1);
+    await reboot(async () => {});
+    expect((await sql.query("select id from reports")).rows).toEqual([]);
+    expect(await logged()).toHaveLength(1);
+    expect((await sql.query("select unit from battle_ends")).rows).toEqual([]);
+    await age(KEEP_BATTLE_DAYS + 1);
+    await reboot(async () => {});
+    expect(await logged()).toEqual([]);
   }, 60_000);
 });
 

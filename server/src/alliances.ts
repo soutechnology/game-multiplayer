@@ -190,7 +190,7 @@ export class Alliances {
         pay(draft!.camp, cost);
         draft!.camp.stats.friends++;
       }, {
-        commandId, write: async (tx) => {
+        why: "allyCreate", detail: { ten: name }, commandId, write: async (tx) => {
           const { treasury, levels, faction, open } = ally;
           await tx.insertInto("alliances").values({ id: ally.id, name, tag: ally.tag, color, faction, open, treasury: JSON.stringify(treasury), levels: JSON.stringify(levels), study: null }).execute();
           await tx.insertInto("alliance_members").values(memberRow(ally.id, player.id, ally.members.get(player.id)!)).execute();
@@ -234,7 +234,7 @@ export class Alliances {
     ally.members.set(player.id, member);
     this.enter(ally, player);
     this.publish(ally, news);
-    await this.world.holding([player], () => this.world.changeMany([player], ([draft]) => { draft!.camp.stats.friends++; }));
+    await this.world.holding([player], () => this.world.changeMany([player], ([draft]) => { draft!.camp.stats.friends++; }, { why: "allyJoin" }));
   }
 
   private enter(ally: Alliance, player: Player): void {
@@ -342,7 +342,7 @@ export class Alliances {
       if (!canPay(camp, bag)) throw new CommandError("Trại không đủ tài nguyên để góp.");
       pay(camp, bag);
     }, {
-      commandId, write: async (tx) => {
+      why: "allyGive", detail: { lien_minh: ally.name }, commandId, write: async (tx) => {
         await tx.updateTable("alliances").set({ treasury: JSON.stringify(treasury) }).where("id", "=", ally.id).execute();
         await tx.updateTable("alliance_members").set({ given: member.given, day: today, given_today: givenToday }).where("player_id", "=", player.id).execute();
       },
@@ -375,7 +375,7 @@ export class Alliances {
       if (!canPay(draft!.camp, bag)) throw new CommandError("Trại không đủ tài nguyên để gửi.");
       pay(draft!.camp, bag);
     }, {
-      commandId, write: async (tx) => {
+      why: "allyAid", other: targetId, detail: { toi_noi_con: arriving }, commandId, write: async (tx) => {
         await tx.insertInto("aid").values({ id: aid.id, from_id: aid.from, to_id: aid.to, bag: JSON.stringify(aid.bag), points, day: today, arrive_at: new Date(aid.arriveAt) }).execute();
       },
     }));
@@ -390,7 +390,7 @@ export class Alliances {
     await this.world.holding([player], () => this.world.changeMany([player], ([draft]) => {
       pay(draft!.camp, aid.bag, 1);
       draft!.reports.push({ id: randomUUID(), at: draft!.now, ...player.camp, kind: "note", text: `Tài nguyên của ${from} đã tới trại.` });
-    }, { write: async (tx) => { await tx.updateTable("aid").set({ delivered: true }).where("id", "=", aid.id).execute(); } }));
+    }, { why: "nhan_vien_tro", other: aid.from, write: async (tx) => { await tx.updateTable("aid").set({ delivered: true }).where("id", "=", aid.id).execute(); } }));
     aid.delivered = true;
     this.tellPlayer(aid.to);
   }
@@ -415,7 +415,7 @@ export class Alliances {
       }
       if (!helped) throw new CommandError("Đồng minh chưa có việc nào cần giúp.");
       camp.stats.friends += helped;
-    }, { commandId }));
+    }, { why: "allyHelp", commandId }));
     this.tell(ally);
   }
 

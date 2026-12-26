@@ -36,8 +36,8 @@ export function Trial({ live, draft }: { live: Tuning; draft: Tuning | null }) {
   const next = ready && draft ? outcome(draft) : null;
 
   return (
-    <section className="card trial">
-      <h2>Đánh thử</h2>
+    <>
+      <p className="muted">Cho hai bên đánh nhau bằng đúng cách tính của game để xem ai thắng. Không ảnh hưởng tới người chơi.</p>
       <div className="sides">
         <fieldset>
           <legend>Bên đánh</legend>
@@ -65,15 +65,15 @@ export function Trial({ live, draft }: { live: Tuning; draft: Tuning | null }) {
       </div>
       {now ? (
         <table className="outcome" aria-live="polite">
-          <thead><tr><th /><th>Đang dùng</th><th>Bản nháp</th></tr></thead>
+          <thead><tr><th /><th>Đang dùng</th><th>Số vừa sửa</th></tr></thead>
           <tbody>
             {["Kết quả", "Thời gian", "Bên đánh mất", "Bên giữ mất"].map((label, i) => (
-              <tr key={label}><th>{label}</th><td>{now[i]}</td><td className={next && next[i] !== now[i] ? "changed" : ""}>{next ? next[i] : "Bản nháp còn ô sai"}</td></tr>
+              <tr key={label}><th>{label}</th><td>{now[i]}</td><td className={next && next[i] !== now[i] ? "changed" : ""}>{next ? next[i] : "Còn ô nhập sai"}</td></tr>
             ))}
           </tbody>
         </table>
       ) : <p className="muted">{mixed ? "Thuyền chỉ đánh thử được với thuyền." : "Nhập số lính cho cả hai bên để xem kết quả."}</p>}
-    </section>
+    </>
   );
 }
 

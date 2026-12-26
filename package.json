@@ -20,6 +20,7 @@
     "start": "npm run start -w server",
     "start:admin": "npm run start -w admin",
     "tao-quan-tri": "npm run tao-quan-tri -w server --",
+    "tra-cuu": "npm run --silent tra-cuu -w server --",
     "migrate": "npm run migrate -w server",
     "typecheck": "tsc -p shared && tsc -p server && tsc -p client && npm run typecheck -w admin",
     "test": "vitest run"
