@@ -79,7 +79,8 @@ describe("trận trùm", () => {
     expect(result!.share).toBeGreaterThan(0);
     // share đã làm tròn, nên điểm chỉ khớp trong khoảng vài đơn vị.
     expect(Math.abs(result!.points - BOSS.song_tuong_bun.points * result!.share)).toBeLessThanOrEqual(4);
-    expect((await sql.query("select done from bosses")).rows).toEqual([{ done: true }]);
+    // Máy chủ báo kết quả cho từng người trước, rồi mới đóng lượt trong cơ sở dữ liệu.
+    await expect.poll(async () => (await sql.query("select done from bosses")).rows).toEqual([{ done: true }]);
   });
 
   it("bầy cò bay đi thì quân đuổi theo và đánh tiếp", async () => {

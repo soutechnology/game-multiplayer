@@ -10,6 +10,7 @@ import { keepImage, keepSheet } from "../fx/sheets.ts";
 import { EffectPlayer, warmEffects, type Effect } from "../fx/effects.ts";
 import { BattleCues } from "../fx/events.ts";
 import type { GameClient } from "../net.ts";
+import { LOW } from "../screen.ts";
 import { Actor, FACTION_COLOR, frameOf, loadModel, type ActorLook, type Model } from "./actor.ts";
 import { battleAt } from "./battleClock.ts";
 import { ORDER_EFFECT, land, launch } from "./battleFx.ts";
@@ -233,7 +234,7 @@ export class MapView {
     this.viewport.addChild(this.effects.layer, this.numbers.layer);
     this.setActive(this.active);
     this.app.stage.addChild(this.viewport);
-    this.viewport.setZoom(host.clientWidth < 700 ? 0.75 : 1);
+    this.viewport.setZoom(host.clientWidth < 700 || host.clientHeight <= LOW ? 0.75 : 1);
     if (place) this.viewport.setZoom(place.scale);
 
     const camp = this.client.getSnapshot().player!.camp;
@@ -419,8 +420,9 @@ export class MapView {
     this.shake(5);
   }
 
-  focus(x: number, y: number): void {
-    this.viewport?.moveCenter(x * TILE_W, y * TILE_H);
+  /** aside: bề rộng phần bên phải đang bị thẻ che, tính bằng điểm màn hình. Chỗ cần xem nằm giữa phần còn lại. */
+  focus(x: number, y: number, aside = 0): void {
+    if (this.viewport) this.viewport.moveCenter(x * TILE_W + aside / 2 / this.viewport.scale.x, y * TILE_H);
   }
 
   select(unitId: string | null): void {
