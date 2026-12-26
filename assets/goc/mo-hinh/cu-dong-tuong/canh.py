@@ -109,9 +109,11 @@ def hai_dang():
     l=bpy.data.lights.new('den','POINT'); l.color=(1,.62,.25); l.shadow_soft_size=.04; ol=bpy.data.objects.new('den',l); s.collection.objects.link(ol)
     z.THANG=dict(l=0.)
     def ham(t):
-        h=cho(t,.5,1.5,3.0,4.4); gi=cho(t,.9,1.7,3.1,4.2); q=tho_(p,t); q=them_(q,tay_r=(.05*h,-.030*math.sin(math.pi*2*h*.5)+.05*h,.014*h),tay_l=(.10*gi,.035*gi,.13*gi),vt=(0,-.014*h,-.006*h),xoay=(0,0,4*h),spine=(0,2.5*h,5*h),dau=(0,-3*h,16*cho(t,.4,1.2,2.0,2.8)-20*cho(t,2.4,3.3,3.9,4.8)))
+        h=cho(t,.5,1.5,3.0,4.4); gi=cho(t,.85,1.75,3.15,4.25); q=tho_(p,t); q=them_(q,tay_r=(.05*h,-.030*math.sin(math.pi*2*h*.5)+.05*h,.014*h),tay_l=(.095*gi+.06*4*gi*(1-gi),-.014-.020*gi+.012*4*gi*(1-gi),.165*gi),vt=(0,-.014*h,-.006*h),xoay=(0,0,4*h),spine=(0,2.5*h,5*h),dau=(0,-3*h,16*cho(t,.4,1.2,2.0,2.8)-20*cho(t,2.4,3.3,3.9,4.8)))
+        # rìu lật từ buông thõng ra trước mặt rồi dựng lên cạnh vai trái
+        g_=math.radians(56+110*gi); e=V((math.sin(g_)*.98,.13+.02*S(t,2,.6)-.05*gi,-math.cos(g_))).normalized(); l_=list(q['tay']['l']); l_[1]=tuple(-e); l_[3]=tuple(V((-.6,1,.2)).lerp(V((-.4,.9,-.9)),gi)); q['tay']['l']=tuple(l_)
         G=z.the(q); a=.15*S(t,4)*(.55+.45*h); b=.07*S(t,4,1.2); dn=V((-.23-.03*h-b*.6,-a,1)).normalized(); g=G['r']; den.dat(g-dn*0,dn,(1,0,0),.965); ol.location=g-dn*.15+V((.03,0,0)); l.energy=1.7*(1+.10*S(t,6)+.08*S(t,11,1.)+.35*h)
-        e=V((.10,.13+.02*S(t,2,.6),-1)).lerp(V((.45,.60,-.75)),gi).normalized(); riu.dat(G['l'],e,V((-.97,.25,0)).lerp(V((-.7,.6,0)),gi),.13)
+        riu.dat(G['l'],e,V((.62+.45*(1-gi),1,0)).cross(e),.13)
     den_bo(K,(-1.3,2.0,2.0,60,(.95,.92,1)),(1.8,1.0,1.4,18,LA),[(1.4,1.6,-1.5,50,(.75,.70,1)),(-1.4,1.4,-1.3,40,CAM)],((.40,.42,.52),.55))
     return K,ham,NG+'khung_hai_dang.png'
 @canh

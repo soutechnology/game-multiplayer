@@ -28,7 +28,7 @@ O4 = (0, 0, W, H)
 if bia:
     m = np.zeros((H, W), 'u1')
     for j in range(0, 300, 2): m |= cv2.imread(f'{P}{k}/{j:03d}.png', -1)[..., 3]
-    y, x = np.where(m > 8); l = lambda v, n, d: int(min(max(v, 0), n) // 2 * 2); O4 = (l(x.min() - 60, W, 0), l(y.min() - 24, H, 0), l(x.max() + 62, W, 1), l(y.max() + 60, H, 1)); open(f'{ra}/{k}-vi-tri.txt', 'w').write(f'{k}: khung 2560x1440, goc tren trai x={O4[0]} y={O4[1]}, rong={O4[2] - O4[0]} cao={O4[3] - O4[1]}\n')
+    y, x = np.where(m > 8); l = lambda v, n, d: int(min(max(v, 0), n) // 2 * 2); O4 = (l(x.min() - 60, W, 0), l(y.min() - 24, H, 0), l(x.max() + 62, W, 1), l(y.max() + 60, H, 1)); open(f'{ra}/{k}-vi-tri.txt', 'w').write(f'{k}: khung 2560x1440, goc tren trai x={O4[0]} y={O4[1] + (8 if k in ('bia_ma', 'bia_le') else 0)}, rong={O4[2] - O4[0]} cao={O4[3] - O4[1]}\n')
 cat = lambda a: np.ascontiguousarray(a[O4[1]:O4[3], O4[0]:O4[2]])
 f1 = ghi(f'{ra}/{k}.webm', 16); f2 = ghi(f'{ra}/{k}-bong.webm', 24); cw, ch = (1920, 1080) if bia else (NW, NH // 2 * 2)
 f3 = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{cw}x{ch}', '-r', '60', '-i', '-', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '17', '-movflags', '+faststart', f'{ra}/{k}-xem-thu.mp4'], stdin=subprocess.PIPE)
