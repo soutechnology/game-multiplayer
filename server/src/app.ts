@@ -160,18 +160,28 @@ export async function createApp({ databaseUrl, appOrigins = [], logger = false, 
   /** Để trang web đếm ngược tới giờ mở máy chủ. */
   app.get("/api/opening", async () => ({ opensAt: world.openedAt, open: world.openedAt <= Date.now() }));
 
-  app.get("/ws", { websocket: true }, (socket) => {
+  app.get("/ws", { websocket: true }, (socket, request) => {
+    const wire = request.raw.socket;
     let viewer: Viewer | null = null;
     let greeted = false;
     let alive = true;
     let budget = MAX_MESSAGES_PER_SECOND;
-    const send = (message: ServerMessage) => {
+    let corked = false;
+    const sendText = (text: string) => {
       if (socket.readyState !== socket.OPEN) return;
       // Mạng quá chậm: ngắt để client nối lại và tải trạng thái mới, thay vì dồn tin cũ.
       if (socket.bufferedAmount > MAX_BUFFERED) return socket.terminate();
-      socket.send(JSON.stringify(message));
+      // Các tin sinh ra trong cùng một nhịp đi chung một lần ghi, vì đông người thì số lần ghi tốn máy hơn số byte.
+      if (!corked) {
+        corked = true;
+        wire.cork();
+        setImmediate(() => { corked = false; wire.uncork(); });
+      }
+      socket.send(text);
     };
-    const helloTimer = setTimeout(() => viewer ?? socket.close(4401, "hello"), HELLO_TIMEOUT_MS);
+    const send = (message: ServerMessage) => sendText(JSON.stringify(message));
+    // Chỉ xét đã chào hay chưa. Lúc cả nghìn người nối lại cùng lúc, vé của ai đó có thể chờ kiểm tra lâu hơn hạn này.
+    const helloTimer = setTimeout(() => { if (!greeted) socket.close(4401, "hello"); }, HELLO_TIMEOUT_MS);
     const refill = setInterval(() => { budget = MAX_MESSAGES_PER_SECOND; }, 1_000);
     const heartbeat = setInterval(() => {
       if (!alive) return socket.terminate();
@@ -207,7 +217,7 @@ export async function createApp({ databaseUrl, appOrigins = [], logger = false, 
         if (!playerId || world.moderation.lockText(playerId)) return socket.close(4401, "token");
         if (socket.readyState !== socket.OPEN) return;
         viewer = {
-          playerId, token: message.token, device: message.device ?? "web", send, isOpen: () => socket.readyState === socket.OPEN,
+          playerId, token: message.token, device: message.device ?? "web", send, sendText, isOpen: () => socket.readyState === socket.OPEN,
           expel: (text) => { send({ t: "bye", text }); socket.close(4401, "bye"); },
         };
         return world.attach(viewer);

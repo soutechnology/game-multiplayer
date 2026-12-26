@@ -251,6 +251,7 @@ export interface PlayerInfo {
  * Vật của người khác. Chỉ có vị trí và hướng trong vài giây tới,
  * không có điểm đến, để không lộ đường đi nằm dưới mây.
  */
+export type Motion = [id: string, x: number, y: number, vx: number, vy: number, at: number, until: number];
 export interface OtherEntity {
   id: string;
   /** convoy: đoàn hàng của người này gửi đi. cart: xe lương, xe thuốc. band: Đoàn Chạy Đói. */
@@ -300,7 +301,8 @@ export type ServerMessage =
   | { t: "report"; report: Report }
   /** Mỗi phần tử là [cx, cy, 100 byte loại đất dạng base64]. */
   | { t: "cells"; cells: [number, number, string][] }
-  | { t: "others"; show: OtherEntity[]; hide: string[] }
+  /** move: vật đã gửi đủ từ trước, lần này chỉ có hướng đi mới. */
+  | { t: "others"; show: OtherEntity[]; hide: string[]; move?: Motion[] }
   /** Trại vừa dời chỗ. */
   | { t: "moved"; camp: { x: number; y: number } }
   | { t: "alliance"; state: AllyState | null }
