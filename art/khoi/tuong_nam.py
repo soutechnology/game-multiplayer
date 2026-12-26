@@ -71,7 +71,7 @@ def vo_dau(P, c=(0, -.03)):
 def bang_tran(d, y0, y1, x, z0, z1, cao, mau, vat_='da'):
     """Băng quấn quanh đầu: y0 trước, y1 sau, x nửa bề ngang, z0/z1 độ cao trước/sau."""
     c, r = (y0 + y1) / 2, (y1 - y0) / 2; e = lambda t, k: np.sign(t) * np.abs(t) ** k
-    return tam(lambda u, v: np.array([d.D(x * e(math.sin(t), .85), c - r * e(math.cos(t), .85), z0 + (z1 - z0) * (1 - math.cos(t)) / 2 + cao * (.5 - w)) for t, w in zip(u * 6.2832, v)]), 80, 7, mau, VL[vat_], .005)
+    return tam(lambda u, v: np.array([d.D(x * e(math.sin(t), .85), c - r * e(math.cos(t), .85), z0 + (z1 - z0) * (1 - math.cos(t)) / 2 + cao * (.5 - w)) for t, w in zip((u + .5) * 6.2832, v)]), 80, 7, mau, VL[vat_], .005)
 def chum_long(d, goc_, ngon, r, mau, vat_=None, so=0, bep=.55, uon=.012, k=6):
     """Chùm râu/tóc: các lọn từ gốc tới ngọn (toạ độ đầu), võng nhẹ."""
     L = []; g = RS(so + 5)
@@ -370,7 +370,7 @@ def ho_ne_sinh():
     P = d.nguoc(m.luoi(m.o('head'))[0], d.Md); be = vo_dau(P); xuong_ = A(0, 0, -1)
     for lop, (n, z0, them, l0) in enumerate(((24, 1.690, .012, .24), (22, 1.722, .024, .22), (15, 1.748, .034, .19))):
         for i in range(n):
-            a = (1.0 - .10 * lop) + (i + .5 * (lop % 2)) / n * (6.2832 - 2 * (1.0 - .10 * lop)); aa = (a + np.pi) % (2 * np.pi) - np.pi; p = be(aa, z0, them); q0 = d.D(p[0] * .25, .01 + (p[1] - .01) * .25, 1.790 + .010 * lop); q1 = d.D(p[0] * .72, .01 + (p[1] - .01) * .72, 1.778 + .010 * lop); q2 = d.D(*p); ra = ct.dv(d.D(p[0], p[1] + .03, 0) - d.D(0, 0, 0)); l_ = l0 * g.uniform(.75, 1.15); q3 = q2 + ra * .030 + A(0, 0, -l_ * .4); q4 = q2 + ra * (.030 + .02 * g.uniform()) + A(.012 * g.normal(), .012 * g.normal(), -l_ * .75); q5 = q2 + ra * (.020 + .03 * g.uniform()) + A(.02 * g.normal(), .02 * g.normal(), -l_)
+            a = (1.16 - .08 * lop) + (i + .5 * (lop % 2)) / n * (6.2832 - 2 * (1.16 - .08 * lop)); aa = (a + np.pi) % (2 * np.pi) - np.pi; p = be(aa, z0, them); q0 = d.D(p[0] * .25, .01 + (p[1] - .01) * .25, 1.790 + .010 * lop); q1 = d.D(p[0] * .72, .01 + (p[1] - .01) * .72, 1.778 + .010 * lop); q2 = d.D(*p); ra = ct.dv(d.D(p[0], p[1] + .03, 0) - d.D(0, 0, 0)); l_ = l0 * g.uniform(.75, 1.15); q3 = q2 + ra * .030 + A(0, 0, -l_ * .4); q4 = q2 + ra * (.030 + .02 * g.uniform()) + A(.012 * g.normal(), .012 * g.normal(), -l_ * .75); q5 = q2 + ra * (.020 + .03 * g.uniform()) + A(.02 * g.normal(), .02 * g.normal(), -l_)
             Q = td.cong(np.array([q0, q1, q2, q3, q4, q5]), 90); t = np.linspace(0, 1, 90); r = .0125 * g.uniform(.8, 1.15) * (1 + .13 * np.sin(t * 55 + i) + .10 * np.sin(t * 23 + i * 2)) * (1 - .35 * t); r[-3:] *= [.8, .5, .15]; c = hx('#2a1c14') * (1 - t[:, None]) + hx(('#5c4634', '#857a6e', '#4a3728')[i % 3]) * t[:, None] ** 2; c = c * (.85 + .35 * np.sin(t * 160 + i))[:, None]; td.ong_cong(Q, r, c, 'da_thu', 10); td.long(Q[g.randint(5, 88, 90)], g.normal(size=(90, 3)), .012, .00035, ['#3a281c', '#6a5442'], i, .2, 0, .4)
             if g.uniform() < .30: j = 66 + g.randint(0, 12); td.ong_cong(Q[j - 3:j + 3], .0150, ('#efe3c6', TIM)[g.randint(0, 2)], 'xuong', 14)
     for k_ in (0, 1): d.day_deo([((-1) ** k_ * .13, -.03, 1.27), (0, -.10, 1.12), ((-1) ** k_ * -.13, -.02, .98), ((-1) ** k_ * -.05, .09, 1.05), ((-1) ** k_ * .08, .08, 1.24)], .022, '#4d3b7e', VL['da'], 'GEO-snow-shirt', 'giap', kin=True)
