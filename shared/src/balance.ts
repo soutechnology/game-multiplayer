@@ -12,6 +12,23 @@ export const RESOURCE_NAME: Record<Resource, string> = { luong: "Thức ăn", go
 /** Một đơn vị tài nguyên bằng bao nhiêu điểm. Phần thưởng và sản lượng đều tính bằng điểm. */
 export const POINTS: Bag = { luong: 1, go: 1, da: 1.5, quang: 2 };
 
+/** Vật liệu theo loại đất, để luyện quân đặc biệt. Cất ở kho riêng, không ai cướp được khi còn trong trại. */
+export const MATERIALS = ["nhua_cay", "da_phien", "go_noi", "sung_thu", "cat_min", "bun_den", "san_ho_nhon", "xuong_ca"] as const;
+export type Material = (typeof MATERIALS)[number];
+export const MATERIAL_NAME: Record<Material, string> = {
+  nhua_cay: "Nhựa cây", da_phien: "Đá phiến", go_noi: "Gỗ nổi", sung_thu: "Sừng thú",
+  cat_min: "Cát mịn", bun_den: "Bùn đen", san_ho_nhon: "San hô nhọn", xuong_ca: "Xương cá lớn",
+};
+/** Mọi thứ khai thác, chở và đổi được: bốn tài nguyên và tám vật liệu. */
+export type Good = Resource | Material;
+export const GOODS = [...RESOURCES, ...MATERIALS] as const;
+export type Goods = Partial<Record<Good, number>>;
+export const GOOD_NAME: Record<Good, string> = { ...RESOURCE_NAME, ...MATERIAL_NAME };
+export const isMaterial = (good: Good): good is Material => good in MATERIAL_NAME;
+/** Giá trị một món khi đổi hàng và khi bị cướp dọc đường. */
+export const MATERIAL_POINTS = 400;
+export const goodPoints = (good: Good): number => (isMaterial(good) ? MATERIAL_POINTS : POINTS[good]);
+
 // ------------------------------------------------------------------ Nhà
 
 /** Từng cỡ trại từ 1 đến 25, tính theo Bậc Trại (xem craft.ts): [thức ăn và gỗ, đá, số giây, số đạo quân, sức chứa mỗi đạo, điểm mỗi chuyến, sản lượng mỗi giờ]. */
@@ -170,7 +187,7 @@ export const TRAIT = {
   minShare: 0.1, firstBeat: 0.1, breakAt: 0.45, slowReturn: 0.2, dart: 0.1, dartHours: 1, hideShare: 0.5, buried: 0.5,
 } as const;
 
-/** Vật liệu riêng của một loại quân: đặc sản của loại đất này, hoặc thứ vớt được ngoài biển. null là chỉ tốn tài nguyên thường. */
+/** Vật liệu riêng của một loại quân: vật liệu của loại đất này, hoặc thứ vớt được ngoài biển. null là chỉ tốn tài nguyên thường. */
 export type Source = Ground | "bien";
 /**
  * Thuyền chỉ đánh với thuyền. Mười hai loại chia vào ba vai: nhanh khắc ném, ném khắc nặng, nặng khắc nhanh.
@@ -261,8 +278,11 @@ export const TIER: Record<Tier, { food: number; flint: number; seconds: number; 
   5: { food: 360, flint: 60, seconds: 16, power: 7, stat: 2.3, marks: 51, craft: 10, row: 22, study: 2.5, studyTime: 1.5, name: "Mài đá" },
 };
 export const TRAINING = { batch: 0.25, queue: 2 } as const;
-/** Học lên quân vùng từ lính chung cùng vai. special: số đặc sản cho mỗi lính, cả khi luyện mới lẫn khi học lên. */
-export const REGIONAL_TRAINING = { marks: 14, campDays: 3, learn: 0.3, refund: 0.5, special: 0.1, campPerDay: 20, perTrip: 10 } as const;
+/**
+ * Học lên quân vùng từ lính chung cùng vai. material: số vật liệu cho mỗi lính, cả khi luyện mới lẫn khi học lên.
+ * campPerDay: vật liệu của vùng trại đang ở có thêm mỗi ngày. perTrip: phần nhặt kèm một chuyến lấy tài nguyên. perMine: một chuyến ở mỏ vật liệu.
+ */
+export const REGIONAL_TRAINING = { marks: 14, campDays: 3, learn: 0.3, refund: 0.5, material: 0.1, campPerDay: 20, perTrip: 10, perMine: 30 } as const;
 export const HEALING = { cost: 0.1, time: 0.1 } as const;
 
 // ------------------------------------------------------------------ Dân số và lương thực

@@ -1,10 +1,10 @@
 import {
   BATTLE, BEAST_REWARD, CAMP_VISION, CHUNK, FACTIONS, FOG_CELL, GATHER, GENERAL_LEVEL, MAX_LEVEL, NAVY, ORIGIN, PEOPLE, POINTS, SCOUTS, SITES, STAMINA, START_RADIUS, START_REVEAL, TRAIT, Tile, UNIT_STATS,
-  AIR, AIR_REFUSAL, JOINT, flightRange, isAirborne, isFlyer, ExploredMap, addSpecial, addTroops, armyVision, bestLeader, cargoCount, cargoRoom, retreatPace, shorePower, shoreReach, soloRole, specialName, groundAt, hasTrait, isFleet, leadSide, leaderBusy, orderOf, pathLength, regionAt, rewardWin, seenSoldiers, shareOf, shoreFleet, slowest, squadProblem, OUTPOST, BRANCH, GENERAL, LEADER_NAME, fighters, fullMeter, meterAt, hurtLeaders, isSolo, leadAfter, leaderHp, outpostCost, outpostRefund, squadSpeed, steer, tendWounded, tireArmy, vigorPower, vigorState, VIGOR, LEADER_HP, REGIONAL_TRAINING, battleSeconds, beastSeconds, beastSide, beastTroops, carryPoints, cellKey, countTroops, createMarch, fight, gameDay, gatherBonus, homeFaction, isHungry, marchAt, marchPace, nearestFog, newCamp, parseTroop, pay,
+  AIR, AIR_REFUSAL, JOINT, flightRange, isAirborne, ExploredMap, addTroops, armyVision, bestLeader, cargoCount, cargoRoom, retreatPace, shorePower, shoreReach, soloRole, groundAt, hasTrait, isFleet, leadSide, leaderBusy, orderOf, pathLength, regionAt, rewardWin, seenSoldiers, shareOf, shoreFleet, slowest, squadProblem, OUTPOST, BRANCH, GENERAL, LEADER_NAME, fighters, fullMeter, meterAt, hurtLeaders, isSolo, leadAfter, leaderHp, outpostCost, outpostRefund, squadSpeed, steer, tendWounded, tireArmy, vigorPower, vigorState, VIGOR, LEADER_HP, REGIONAL_TRAINING, battleSeconds, beastSeconds, beastSide, beastTroops, carryPoints, cellKey, countTroops, createMarch, fight, gameDay, gatherBonus, homeFaction, isHungry, marchAt, marchPace, nearestFog, newCamp, parseTroop, pay, addMaterial, goodPoints, isMaterial, materialHaul, regionMaterial,
   RELOCATE, FLAG, LOOT, MINE, RING, RINGS, DEED_LIMIT, applyCraftRules, campForce, campRow, campScale, craftRules, doneToday, earn, findRegion, marchBoost, marksOf, quirk, worldDay, dropShield, facePoint, newbieDays, ringAt, safeUntil, takeGems, takeLoot, DEFAULT_TUNING, applyTuning, readTuning, tuning, canPay, isWarLand, settle, tripMinutes, tripsToBag, wardCapacity, jobTroops,
   type Army, type BattleResult, type BattleSide, type Chore, type CampState, type Cell, type Faction, type FogBlock, type General, type Lead, type Leader, type March, type Motion, type Origin, type OtherEntity, type OwnUnit, type PlayerInfo, type Point,
   localEvent, natureDue, zoneOf,
-  type Foe, type Haul, type Tuning, type Report, type Resource, type ServerMessage, type Troop, type Troops, type UnitKind,
+  type Foe, type Good, type Goods, type Haul, type Tuning, type Report, type Resource, type ServerMessage, type Troop, type Troops, type UnitKind,
 } from "@game/shared";
 import { randomInt, randomUUID } from "node:crypto";
 import { sql, type Transaction } from "kysely";
@@ -1317,16 +1317,22 @@ export class World {
     camp.gather.count++;
     const share = GATHER.rounds.find(([last]) => round <= last)![1];
     const points = Math.min(carryPoints(camp, countTroops(army.troops)), freePoints(site) + (site.holders.get(unitId) ?? 0));
-    const bonus = gatherBonus(camp, player.origin, landOwner(site.x, site.y), task.resource) * (site.mine ? RING[site.mine.ring].trip : 1)
-      * (site.mine?.sea ? 1 + NAVY.fishing * shareOf(army.troops, "thuyen_khoet") : 1)
-      * (task.resource === "luong" ? 1 - this.spiral.cut(camp, site.x, site.y, now) : 1);
+    const { resource } = task;
+    const amount = isMaterial(resource) ? materialHaul(camp, points) : (points * this.gatherRate(camp, player, army, site, resource, now)) / POINTS[resource];
     army.harvest = {
-      points, amount: (points * share * bonus) / POINTS[task.resource], round,
+      points, amount: amount * share, round,
       gems: site.mine ? RING[site.mine.ring].gems * (points / trip) * share : 0,
     };
     task.since = now;
     const faster = 1 + this.alliances.boost(player.id, "khai_thac", site);
     task.until = now + Math.max(1_000, Math.ceil(((points / trip) * tripMinutes(campScale(camp)) * 60_000) / this.pace / faster));
+  }
+
+  /** Hệ số cộng trừ khi lấy một tài nguyên ở bãi này. */
+  private gatherRate(camp: CampState, player: Player, army: StoredArmy, site: SiteState, resource: Resource, now: number): number {
+    return gatherBonus(camp, player.origin, landOwner(site.x, site.y), resource) * (site.mine ? RING[site.mine.ring].trip : 1)
+      * (site.mine?.sea ? 1 + NAVY.fishing * shareOf(army.troops, "thuyen_khoet") : 1)
+      * (resource === "luong" ? 1 - this.spiral.cut(camp, site.x, site.y, now) : 1);
   }
 
   /** Đạo quân lúc vào trận, đã tính đói, mỏi và tướng. */
@@ -1400,10 +1406,11 @@ export class World {
     const amount = Math.floor(harvest.amount * done);
     const gems = Math.floor((harvest.gems ?? 0) * done + 1e-6);
     const site = this.sites.get(task.site);
-    const from = site && (site.mine?.sea ? "bien" : regionAt(site.x, site.y));
-    const special = Math.floor((REGIONAL_TRAINING.perTrip * harvest.points * done) / campRow(draft.camp).trip);
+    // Đi lấy tài nguyên thì nhặt kèm ít vật liệu của vùng, đi đánh cá thì vớt kèm xương cá lớn. Đi mỏ vật liệu thì cả chuyến đã là vật liệu.
+    const material = site && !isMaterial(task.resource) ? (site.mine?.sea ? "xuong_ca" : regionMaterial(regionAt(site.x, site.y))) : null;
+    const count = Math.floor((REGIONAL_TRAINING.perTrip * harvest.points * done) / campRow(draft.camp).trip);
     army.load = amount > 0 ? {
-      resource: task.resource, amount, round: harvest.round, ...(gems && { gems }), ...(from && special > 0 && specialName(from) && { special: { region: from, count: special } }),
+      resource: task.resource, amount, round: harvest.round, ...(gems && { gems }), ...(material && count > 0 && { extra: { material, count } }),
     } : null;
     if (!site) return;
     // Một vòng là mọi đạo cùng đi một lượt, nên mỗi đạo được phần của mình. Đạo quá ít người thì điểm giảm theo.
@@ -1514,13 +1521,13 @@ export class World {
   }
 
   /** Đạo đang đứng chờ lấy phần hàng này rồi mang về, trong sức chở và mức mỗi ngày được nhận. tell nhận bản nháp của người cướp, rồi của others. */
-  async ambush(player: Player, unitId: string, { resource, amount }: { resource: Resource; amount: number }, others: readonly Player[], tell: (drafts: Draft[], taken: Haul) => void, write: (tx: Transaction<Database>) => Promise<void>): Promise<void> {
+  async ambush(player: Player, unitId: string, { resource, amount }: { resource: Good; amount: number }, others: readonly Player[], tell: (drafts: Draft[], taken: Haul) => void, write: (tx: Transaction<Database>) => Promise<void>): Promise<void> {
     const all = [player, ...others];
     await this.holding(all, () => this.changeMany(all, (drafts) => {
       const draft = drafts[0]!;
       const unit = this.draftUnit(draft, player, unitId);
       const army = unit.army!;
-      const room = Math.floor(carryPoints(draft.camp, countTroops(army.troops)) / POINTS[resource]);
+      const room = Math.floor(carryPoints(draft.camp, countTroops(army.troops)) / goodPoints(resource));
       const taken = this.grab(draft, army, { resource, amount: Math.min(amount, room), gems: 0 });
       if (!taken) throw new CommandError("Không còn nhận thêm được hàng hôm nay.");
       this.goHome(player, unit, draft.now);
@@ -1683,7 +1690,7 @@ export class World {
 
   /** Chất của cướp được lên đạo quân, trong mức mỗi ngày được nhận. */
   private grab(draft: Draft, army: StoredArmy, { resource, amount, gems }: Haul): Haul | null {
-    const got = takeLoot(draft.camp, { [resource]: amount }, draft.now, this.pace)[resource] ?? 0;
+    const got = takeLoot(draft.camp, { [resource]: amount } as Goods, draft.now, this.pace)[resource] ?? 0;
     if (!got && !gems) return null;
     army.load = { resource, amount: got, round: 1, ...(gems && { gems }) };
     return { resource, amount: got, gems };
@@ -1856,10 +1863,10 @@ export class World {
       camp.people += count - stay;
     }
     if (army.load) {
-      camp.resources[army.load.resource] += army.load.amount;
+      pay(camp, { [army.load.resource]: army.load.amount }, 1);
       camp.stats.trips++;
       const gems = takeGems(camp, army.load.gems ?? 0, draft.now, this.pace);
-      if (army.load.special) addSpecial(camp, army.load.special.region, army.load.special.count);
+      if (army.load.extra) addMaterial(camp, army.load.extra.material, army.load.extra.count);
       draft.reports.push({ ...this.place(draft, unit), kind: "gather", ...army.load, gems });
     }
     draft.removed.add(unit.id);

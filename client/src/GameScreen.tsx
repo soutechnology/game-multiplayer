@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
-  BEAST, BEAST_LEVELS, BOSS, BRANCH, BRANCHES, FACTION_NAME, HOME_LAND, PEOPLE, POINTS, RESOURCES, RESOURCE_NAME, STAMINA,
+  BEAST, BEAST_LEVELS, BOSS, BRANCH, BRANCHES, FACTION_NAME, HOME_LAND, PEOPLE, POINTS, RESOURCES, RESOURCE_NAME, GOOD_NAME, REGIONAL_TRAINING, goodPoints, isMaterial, REGION, regionsWith, STAMINA,
   NEW_BUILDING, BUILDINGS, atMaxSize, campPower, canPay, countTroops, currentQuest, foodHoursLeft, freeBuilders, helpsLeft, homeFaction, isPassable, marksOf, isStanding, nextDemob, questDone, questProgress, ratesPerHour, statsOf, tuning, upgradeBlocked, walkableFrom, worldDay,
   exempt, foodCut, fullMealHours, isShort, isThrifty, regionCenter,
   NAVY, RING, SHIPS, isAirborne, isFlyer, Tile, cargoCount, cargoRoom, isFleet, isSolo, isShip, parseTroop, regionAt, campRow, facePoint, isWarLand, ringAt, safeUntil, shoreReach,
-  type AllyState, type Bag, type BandView, type BattleView, type BossView, type Building, type CampState, type Channel, type FlagView, type General, type OtherEntity, type Outpost, type OwnUnit, type PlayerInfo, type Quest, type Region, type Resource, type SiegeView, type Site, type SpiralView, type TributeView, type Troops,
+  type AllyState, type Bag, type BandView, type BattleView, type BossView, type Building, type CampState, type Channel, type FlagView, type General, type OtherEntity, type Outpost, type OwnUnit, type PlayerInfo, type Quest, type Region, type SiegeView, type Site, type SpiralView, type TributeView, type Troops, type Good,
 } from "@game/shared";
 import { audio, roarOf } from "./fx/audio.ts";
 import type { Effect } from "./fx/effects.ts";
@@ -273,7 +273,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
     } else if (latest.kind === "gather") audio.play(latest.gems ? "ngoc" : latest.resource === "go" ? "chat_cay" : "nhan_do");
     else audio.play("bao");
     if (latest.kind === "battle") setNotice(`${latest.won ? "Thắng" : "Thua"} ${foeName(latest)} cấp ${latest.level}. ${woundText(latest)}`);
-    else if (latest.kind === "gather") setNotice(`Đạo quân mang về ${num(latest.amount)} ${RESOURCE_NAME[latest.resource].toLowerCase()}${latest.gems ? ` và ${latest.gems} Ngọc Triều` : ""}.`);
+    else if (latest.kind === "gather") setNotice(`Đạo quân mang về ${num(latest.amount)} ${GOOD_NAME[latest.resource].toLowerCase()}${latest.gems ? ` và ${latest.gems} Ngọc Triều` : ""}.`);
     else if (latest.kind === "duel") setNotice(`${latest.won ? "Thắng" : "Thua"} quân của ${latest.foe.name}. ${woundText(latest)}`);
     else if (latest.kind === "boss") setNotice(`${bossHeadline(latest)}.${latest.reward ? " Thưởng đã về trại." : ""}`);
     else if (latest.kind === "strike" || latest.kind === "aftermath") {
@@ -362,9 +362,17 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
     showOnMap(site.x, site.y, cardAside());
     setTarget({ x: site.x, y: site.y, siteId: site.id });
   };
-  const gather = (resource: Resource) => {
+  const gather = (good: Good) => {
     setPanel(null);
-    goToSite((s) => s.kind === "node" && s.resource === resource, `Chưa thấy bãi ${RESOURCE_NAME[resource].toLowerCase()} nào còn trống. Hãy cử trinh sát mở thêm mây.`);
+    const isIt = (s: Site) => s.kind === "node" && s.resource === good;
+    // Vật liệu của đất khác thì mỏ nằm ngoài phần đang xem, nên đưa thẳng tới vùng gần nhất có nó.
+    if (isMaterial(good) && !nearestSite(isIt)) {
+      const away = (region: Region) => { const [x, y] = regionCenter(region); return Math.hypot(x - player.camp.x, y - player.camp.y); };
+      const [region] = regionsWith(good).sort((a, b) => away(a) - away(b));
+      if (region) openRegion(region);
+      return setNotice(region ? `${GOOD_NAME[good]} có ở ${REGION[region].name}. Kéo bản đồ quanh đây để tìm mỏ.` : `${GOOD_NAME[good]} nằm ngoài Biển Sâu và trong các con lạch, phải có thuyền mới tới được.`);
+    }
+    goToSite(isIt, `Chưa thấy bãi ${GOOD_NAME[good].toLowerCase()} nào còn trống. Hãy cử trinh sát mở thêm mây.`);
   };
 
   const openRegion = (region: Region) => { const [x, y] = regionCenter(region); showOnMap(x, y, cardAside()); setTarget({ x, y, siteId: null, region }); };
@@ -778,14 +786,15 @@ function TargetCard({ spiral, target, site, flag, client, camp, units, outposts,
   if (site?.mine) {
     const { teams, slots, opensAt } = site.mine;
     const { name, trip, gems } = RING[ringAt(site.x, site.y) ?? "bien_vien"];
+    const fish = site.mine.sea && site.resource === "luong";
     return (
       <div className="target">
-        <header><img src={`/hinh/${site.mine.sea ? "bai_ca" : `mo_${site.resource}`}.webp`} alt="" /><h2>{site.mine.sea ? "Bãi cá" : `Mỏ lớn ${RESOURCE_NAME[site.resource].toLowerCase()}`} cấp {site.level}</h2><CloseButton onClick={onClose} /></header>
-        <p>{name}. Mỗi chuyến được nhiều hơn mỏ thường {num(trip * 100 - 100)}%{gems > 0 && ` và ${gems} Ngọc Triều`}.{site.mine.sea && " Chỉ thuyền tới được, Thuyền Khoét đánh được nhiều cá hơn."}</p>
+        <header><img src={`/hinh/${fish ? "bai_ca" : `mo_${site.resource}`}.webp`} alt="" /><h2>{fish ? "Bãi cá" : site.mine.sea ? "Bãi xương cá lớn" : `Mỏ lớn ${GOOD_NAME[site.resource].toLowerCase()}`} cấp {site.level}</h2><CloseButton onClick={onClose} /></header>
+        <p>{name}. {isMaterial(site.resource) ? `Vật liệu luyện quân đặc biệt, một chuyến đầy được ${REGIONAL_TRAINING.perMine} món` : `Mỗi chuyến được nhiều hơn mỏ thường ${num(trip * 100 - 100)}%`}{gems > 0 && ` và ${gems} Ngọc Triều`}.{site.mine.sea && " Chỉ thuyền tới được."}{fish && " Thuyền Khoét đánh được nhiều cá hơn."}</p>
         {opensAt && opensAt > now ? <p className="warn">Mỏ đang mọc, còn {duration((opensAt - now) / 1000)} nữa thì lấy được.</p> : (
           <>
-            <p>Còn {num(site.points / POINTS[site.resource])} / {num(site.max / POINTS[site.resource])}. Đang có {teams} / {slots} đội.</p>
-            {site.busy ? <p className="warn">Mỏ này đã đủ đội.</p> : go ?? <button className="primary" onClick={() => onDispatch(plain)}>{site.mine.sea ? <><Icon name="hanh_quan" />Chọn thuyền đi đánh cá</> : <><Icon name="hanh_quan" />Chọn quân đi lấy</>}</button>}
+            <p>{leftIn(site)} Đang có {teams} / {slots} đội.</p>
+            {site.busy ? <p className="warn">Mỏ này đã đủ đội.</p> : go ?? <button className="primary" onClick={() => onDispatch(plain)}>{site.mine.sea ? <><Icon name="hanh_quan" />{fish ? "Chọn thuyền đi đánh cá" : "Chọn thuyền đi vớt xương"}</> : <><Icon name="hanh_quan" />Chọn quân đi lấy</>}</button>}
             {!site.busy && walkers}
           </>
         )}
@@ -797,8 +806,8 @@ function TargetCard({ spiral, target, site, flag, client, camp, units, outposts,
     const effect = site.resource === HOME_LAND[land].strong ? " Vùng này mạnh về loại đó, được +30%." : site.resource === HOME_LAND[land].weak ? " Vùng này yếu loại đó, chỉ được 80%." : "";
     return (
       <div className="target">
-        <header><img src={`/hinh/mo_${site.resource}.webp`} alt="" /><h2>{RESOURCE_NAME[site.resource]} cấp {site.level}</h2><CloseButton onClick={onClose} /></header>
-        <p>Còn {num(site.points / POINTS[site.resource])} / {num(site.max / POINTS[site.resource])}.{effect}</p>
+        <header><img src={`/hinh/mo_${site.resource}.webp`} alt="" /><h2>{GOOD_NAME[site.resource]} cấp {site.level}</h2><CloseButton onClick={onClose} /></header>
+        <p>{leftIn(site)}{isMaterial(site.resource) ? ` Vật liệu luyện quân đặc biệt, một chuyến đầy được ${REGIONAL_TRAINING.perMine} món.` : effect}</p>
         {site.busy ? <p className="warn">Đang có đạo quân thu thập ở đây.</p> : go ?? <button className="primary" onClick={() => onDispatch(plain)}><Icon name="hanh_quan" />Chọn quân đi lấy</button>}
         {!site.busy && walkers}
       </div>
@@ -818,6 +827,9 @@ function TargetCard({ spiral, target, site, flag, client, camp, units, outposts,
   );
 }
 
+/** Mỏ vật liệu đếm theo món mà mỗi trại nhặt một kiểu, nên chỉ nói còn mấy phần. */
+const leftIn = ({ resource, points, max }: Extract<Site, { kind: "node" }>) =>
+  isMaterial(resource) ? `Còn ${num((points / max) * 100)}%.` : `Còn ${num(points / goodPoints(resource))} / ${num(max / goodPoints(resource))}.`;
 const tileOf = ([x, y]: readonly [number, number]) => ({ x: Math.floor(x), y: Math.floor(y) });
 /** Đạo đang rảnh và còn người đánh được, sai đi việc khác được ngay. */
 const canSend = ({ army, march }: OwnUnit) => (army!.task.kind === "hold" || (army!.task.kind === "rest" && !march)) && !army!.load && (countTroops(army!.troops) > 0 || (army!.leaders !== undefined && !countTroops(army!.wounded)));
@@ -867,7 +879,7 @@ function doing({ army, march }: OwnUnit, now: number): string {
   const left = duration(Math.max(0, ((march?.arriveAt ?? now) - now) / 1000));
   if (!army) return march ? `Đang dò, còn ${left}` : "Đứng yên";
   const { task, load } = army;
-  if (task.kind === "return") return `${load ? `Mang ${num(load.amount)} ${RESOURCE_NAME[load.resource].toLowerCase()}${load.gems ? ` và ${load.gems} ngọc` : ""} về` : "Đang về"}, còn ${left}`;
+  if (task.kind === "return") return `${load ? `Mang ${num(load.amount)} ${GOOD_NAME[load.resource].toLowerCase()}${load.gems ? ` và ${load.gems} ngọc` : ""} về` : "Đang về"}, còn ${left}`;
   if (task.kind === "found") return `Đi dựng doanh trại, còn ${left}`;
   if (task.kind === "rest") return march ? `Về doanh trại, còn ${left}` : (task.since ?? 0) > now ? `Đang dựng doanh trại, còn ${duration((task.since! - now) / 1000)}` : `Đang nghỉ trong doanh trại${countTroops(army.wounded) ? ", chữa thương" : ""}`;
   if (task.kind === "storm") return march ? `Đi phá doanh trại địch, còn ${left}` : "Đang phá doanh trại địch";
@@ -886,7 +898,7 @@ function doing({ army, march }: OwnUnit, now: number): string {
     return `Đang đánh: ${num(counts[0])} lính, địch còn ${num(counts[1])}`;
   };
   if (task.kind === "duel") return battling(task.battle, task.since, task.until);
-  if (task.until === null) return `${task.kind === "fight" ? task.bandit ? "Đi dẹp cướp" : "Đi đánh thú" : `Đi lấy ${RESOURCE_NAME[task.resource].toLowerCase()}`}, còn ${left}`;
+  if (task.until === null) return `${task.kind === "fight" ? task.bandit ? "Đi dẹp cướp" : "Đi đánh thú" : `Đi lấy ${GOOD_NAME[task.resource].toLowerCase()}`}, còn ${left}`;
   if (task.kind === "gather") return `Đang thu thập, còn ${duration((task.until - now) / 1000)}`;
   return task.battle ? battling(task.battle, task.since!, task.until) : "Đang đánh";
 }

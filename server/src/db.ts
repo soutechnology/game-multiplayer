@@ -98,7 +98,7 @@ export function campToRow(playerId: string, camp: CampState) {
   };
 }
 
-/** before: chỗ ở, tướng và ngày lập của trại lưu từ bản chưa có đặc sản, tướng và thiên tai. */
+/** before: chỗ ở, tướng và ngày lập của trại lưu từ bản chưa có vật liệu, tướng và thiên tai. */
 const withHp = (leaders: CampState["leaders"], at: number): CampState["leaders"] => {
   // Tướng lưu từ bản chưa có máu tướng thì coi như đang khỏe.
   for (const own of Object.values(leaders.owned)) own.hp ??= fullMeter(at);
@@ -113,7 +113,7 @@ export function rowToCamp(row: Selectable<CampRow>, before: { region: Region; si
     people: row.people, away: row.away, hungryHours: row.hungry_hours, stamina: row.stamina, speedupMinutes: row.speedup_minutes, tier: row.tier,
     buildings: { ...NEW_HOMES, ...row.buildings }, troops: row.troops, wounded: row.wounded, jobs: row.jobs, stats: row.stats, claimed: row.claimed, gather: row.gather,
     gems: row.gems, war: { ...peacefulWar(), ...row.war },
-    lore: { region: before.region, since: before.since, specials: {}, ...row.lore }, leaders: withHp({ ...newLeaders(before.leader), ...row.leaders }, row.at.getTime()), craft: row.craft,
+    lore: { region: before.region, since: before.since, materials: {}, ...row.lore }, leaders: withHp({ ...newLeaders(before.leader), ...row.leaders }, row.at.getTime()), craft: row.craft,
     nature: { ...calmNature(before.bornAt), ...row.nature },
   };
 }

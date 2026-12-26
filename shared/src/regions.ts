@@ -1,30 +1,30 @@
-import { FLYER, GROUND_OF, REGIONAL, SHIP, SITES, isFlyer, isRegional, isShip, type Ground, type Source, type Troop } from "./balance.ts";
+import { FLYER, GROUND_OF, REGIONAL, SHIP, SITES, isFlyer, isRegional, isShip, type Ground, type Source, type Troop, type Material } from "./balance.ts";
 import { FACTIONS, Tile } from "./constants.ts";
 
-/** Mỗi vùng có một loại đất và một đặc sản. Các vùng cùng loại đất dùng thay đặc sản cho nhau được. */
+/** Mỗi vùng có một loại đất. mix: trong 100 mỏ thường của vùng có bao nhiêu mỏ mỗi loại, thứ tự như RESOURCES. Vùng nào cũng có đủ bốn loại nhưng giàu một thứ. */
 export const REGION = {
-  moc_khe: { name: "Rừng Mộc Khê", land: "rung", special: "Nhựa cây dính" },
-  thach_ban: { name: "Cao nguyên Thạch Bàn", land: "doi_nui", special: "Đá phiến nhẹ" },
-  vinh_hai_dang: { name: "Vịnh Hải Đăng", land: "ven_nuoc", special: "Gỗ nổi" },
-  gio_ngua: { name: "Đồng cỏ Gió Ngựa", land: "dong_co", special: "Lông bờm" },
-  gio_kho: { name: "Sa mạc Gió Khô", land: "cat", special: "Cát mịn" },
-  co_thu: { name: "Đầm Cổ Thụ", land: "dam_bun", special: "Bùn đen" },
-  suong_lam: { name: "Đồi Sương Lam", land: "rung", special: "Rêu tỏa sương" },
-  bua_roi: { name: "Hẻm Búa Rơi", land: "doi_nui", special: "Đá tròn" },
-  co_dong: { name: "Mỏ Cổ Đồng", land: "doi_nui", special: "Đồng thô" },
-  song_muoi: { name: "Cửa Sông Muối", land: "ven_nuoc", special: "Muối hạt" },
-  tau_dam: { name: "Bến Tàu Đắm", land: "ven_nuoc", special: "Ván thuyền cổ" },
-  vo_da: { name: "Thung Vó Đá", land: "dong_co", special: "Sừng thú" },
-  co_rach: { name: "Đồi Cờ Rách", land: "dong_co", special: "Vải cờ cũ" },
-  oc_dao_cam: { name: "Ốc Đảo Câm", land: "cat", special: "Sậy hút tiếng" },
-  cat_lun: { name: "Lũy Cát Lún", land: "cat", special: "Đất sét dẻo" },
-  rung_san_ho: { name: "Rừng San Hô", land: "san_ho", special: "San hô nhọn" },
-  guong_sot: { name: "Hồ Gương Sót", land: "ven_nuoc", special: "Vỏ trai bóng" },
-  dong_vo_oc: { name: "Đồng Vỏ Ốc", land: "san_ho", special: "Vỏ ốc lớn" },
-  gio_man: { name: "Vực Gió Mặn", land: "doi_nui", special: "Xương cánh" },
-  pho_chim: { name: "Phố Chìm", land: "dam_bun", special: "Chuông gốm" },
-  ron_nuoc: { name: "Rốn Nước", land: "ron", special: null },
-} as const satisfies Record<string, { name: string; land: Ground; special: string | null }>;
+  moc_khe: { name: "Rừng Mộc Khê", land: "rung", mix: [42, 42, 9, 7] },
+  thach_ban: { name: "Cao nguyên Thạch Bàn", land: "doi_nui", mix: [28, 16, 30, 26] },
+  vinh_hai_dang: { name: "Vịnh Hải Đăng", land: "ven_nuoc", mix: [42, 38, 13, 7] },
+  gio_ngua: { name: "Đồng cỏ Gió Ngựa", land: "dong_co", mix: [48, 25, 18, 9] },
+  gio_kho: { name: "Sa mạc Gió Khô", land: "cat", mix: [22, 20, 38, 20] },
+  co_thu: { name: "Đầm Cổ Thụ", land: "dam_bun", mix: [50, 32, 8, 10] },
+  suong_lam: { name: "Đồi Sương Lam", land: "rung", mix: [32, 52, 10, 6] },
+  bua_roi: { name: "Hẻm Búa Rơi", land: "doi_nui", mix: [15, 20, 45, 20] },
+  co_dong: { name: "Mỏ Cổ Đồng", land: "doi_nui", mix: [25, 12, 25, 38] },
+  song_muoi: { name: "Cửa Sông Muối", land: "ven_nuoc", mix: [55, 18, 16, 11] },
+  tau_dam: { name: "Bến Tàu Đắm", land: "ven_nuoc", mix: [35, 45, 8, 12] },
+  vo_da: { name: "Thung Vó Đá", land: "dong_co", mix: [52, 18, 18, 12] },
+  co_rach: { name: "Đồi Cờ Rách", land: "dong_co", mix: [22, 28, 18, 32] },
+  oc_dao_cam: { name: "Ốc Đảo Câm", land: "cat", mix: [48, 22, 22, 8] },
+  cat_lun: { name: "Lũy Cát Lún", land: "cat", mix: [25, 15, 42, 18] },
+  rung_san_ho: { name: "Rừng San Hô", land: "san_ho", mix: [30, 14, 42, 14] },
+  guong_sot: { name: "Hồ Gương Sót", land: "ven_nuoc", mix: [52, 26, 10, 12] },
+  dong_vo_oc: { name: "Đồng Vỏ Ốc", land: "san_ho", mix: [20, 26, 40, 14] },
+  gio_man: { name: "Vực Gió Mặn", land: "doi_nui", mix: [20, 22, 22, 36] },
+  pho_chim: { name: "Phố Chìm", land: "dam_bun", mix: [30, 46, 16, 8] },
+  ron_nuoc: { name: "Rốn Nước", land: "ron", mix: [30, 25, 22, 23] },
+} as const satisfies Record<string, { name: string; land: Ground; mix: readonly [number, number, number, number] }>;
 export type Region = keyof typeof REGION;
 export const REGIONS = Object.keys(REGION) as Region[];
 
@@ -56,17 +56,18 @@ export function groundAt(tile: number | undefined, x: number, y: number): Ground
   return tile === undefined ? undefined : GROUND_OF[tile];
 }
 
-/** Nơi ra đặc sản: một vùng, hoặc ngoài biển. */
-export type SpecialFrom = Region | "bien";
-export const SEA_SPECIAL = "Xương cá lớn";
-export const specialName = (from: SpecialFrom): string | null => (from === "bien" ? SEA_SPECIAL : REGION[from].special);
-export const originName = (from: SpecialFrom): string => (from === "bien" ? "các bãi cá" : REGION[from].name);
-/** Loại quân này tốn đặc sản của loại đất nào, null là không tốn. */
+/** Vật liệu của từng loại đất. Các vùng cùng loại đất có chung một thứ. Xương cá lớn chỉ có ngoài nước. */
+export const LAND_MATERIAL: Record<Ground, Material | null> = {
+  rung: "nhua_cay", doi_nui: "da_phien", ven_nuoc: "go_noi", dong_co: "sung_thu", cat: "cat_min", dam_bun: "bun_den", san_ho: "san_ho_nhon", ron: null,
+};
+export const regionMaterial = (region: Region): Material | null => LAND_MATERIAL[REGION[region].land];
+
+/** Loại quân này tốn vật liệu của loại đất nào hay của biển, null là không tốn. */
 export const needsOf = (troop: Troop): Source | null => (isRegional(troop) ? REGIONAL[troop].land : isShip(troop) ? SHIP[troop].needs : isFlyer(troop) ? FLYER[troop].needs : null);
-/** Những nơi có đặc sản dùng được cho một loại quân. Gọi Triều dùng đặc sản của bất kỳ vùng đáy cạn nào. */
-export function specialsFor(troop: Troop): SpecialFrom[] {
-  const needs = needsOf(troop);
-  if (needs === null) return [];
-  if (needs === "bien") return ["bien"];
-  return troop === "goi_trieu" ? [...DRAINED] : REGIONS.filter((r) => REGION[r].land === needs && REGION[r].special);
+/** Vật liệu để luyện một loại quân, null là không tốn. Gọi Triều sinh ở Rốn Nước, nơi không có vật liệu, nên dùng san hô của đáy cạn. */
+export function troopMaterial(troop: Troop): Material | null {
+  const from = needsOf(troop);
+  return from && (from === "bien" ? "xuong_ca" : LAND_MATERIAL[from] ?? "san_ho_nhon");
 }
+/** Những vùng có vật liệu này. */
+export const regionsWith = (material: Material): Region[] => REGIONS.filter((r) => regionMaterial(r) === material);

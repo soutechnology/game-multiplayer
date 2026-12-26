@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import { BUILDING, RESOURCES, RESOURCE_NAME, marksOf, type AllyLine, type Bag, type Building, type CampState, type Faction, type Resource, type CombatStats, type LearnRules } from "@game/shared";
+import { BUILDING, GOODS, GOOD_NAME, GROUND_NAME, REGION, marksOf, regionsWith, stockOf, type AllyLine, type Bag, type Building, type CampState, type Faction, type Good, type Goods, type Material, type CombatStats, type LearnRules } from "@game/shared";
 import { reducedMotion } from "../fx/motion.ts";
 import type { GameClient, Order } from "../net.ts";
 
@@ -60,11 +60,11 @@ export const CloseButton = ({ onClick, label = "Đóng" }: { onClick: () => void
   <button className="close" onClick={onClick} aria-label={label}><Icon name="dong" /></button>
 );
 
-export function Cost({ cost, camp, seconds }: { cost: Partial<Bag>; camp: CampState; seconds?: number }) {
+export function Cost({ cost, camp, seconds }: { cost: Goods; camp: CampState; seconds?: number }) {
   return (
     <ul className="cost">
-      {RESOURCES.filter((r) => cost[r]).map((r) => (
-        <li key={r} className={camp.resources[r] < cost[r]! ? "short" : ""} aria-label={`${RESOURCE_NAME[r]} ${num(cost[r]!)}`}>
+      {GOODS.filter((r) => cost[r]).map((r) => (
+        <li key={r} className={stockOf(camp, r) < cost[r]! ? "short" : ""} aria-label={`${GOOD_NAME[r]} ${num(cost[r]!)}`}>
           <Icon name={r} size={20} />{num(cost[r]!)}
         </li>
       ))}
@@ -73,11 +73,14 @@ export function Cost({ cost, camp, seconds }: { cost: Partial<Bag>; camp: CampSt
   );
 }
 
-/** Mở bản đồ tới bãi gần nhất có loại tài nguyên này. */
-export const GatherContext = createContext<(resource: Resource) => void>(() => {});
+/** Loại đất có vật liệu này, viết ngắn. */
+export const homeOf = (material: Material): string => { const [region] = regionsWith(material); return region ? GROUND_NAME[REGION[region].land] : "biển"; };
+
+/** Mở bản đồ tới bãi gần nhất có thứ này. */
+export const GatherContext = createContext<(good: Good) => void>(() => {});
 
 /** Còn thiếu gì, kèm nút dẫn tới bãi để đi lấy. */
-export function Lack({ camp, cost }: { camp: CampState; cost: Partial<Bag> }) {
+export function Lack({ camp, cost }: { camp: CampState; cost: Goods }) {
   const gather = useContext(GatherContext);
   const text = missing(camp, cost);
   if (!text) return null;
@@ -85,15 +88,15 @@ export function Lack({ camp, cost }: { camp: CampState; cost: Partial<Bag> }) {
     <>
       <p className="warn">{text}.</p>
       <div className="row">
-        {RESOURCES.filter((r) => camp.resources[r] < (cost[r] ?? 0)).map((r) => <button key={r} onClick={() => gather(r)}>Đi lấy {RESOURCE_NAME[r].toLowerCase()}</button>)}
+        {GOODS.filter((r) => stockOf(camp, r) < (cost[r] ?? 0)).map((r) => <button key={r} onClick={() => gather(r)}>Đi lấy {GOOD_NAME[r].toLowerCase()}</button>)}
       </div>
     </>
   );
 }
 
 /** Còn thiếu gì để trả giá này, viết thành câu. */
-export function missing(camp: CampState, cost: Partial<Bag>): string | null {
-  const lacks = RESOURCES.filter((r) => camp.resources[r] < (cost[r] ?? 0)).map((r) => `${num(Math.ceil(cost[r]! - camp.resources[r]))} ${RESOURCE_NAME[r as Resource].toLowerCase()}`);
+export function missing(camp: CampState, cost: Goods): string | null {
+  const lacks = GOODS.filter((r) => stockOf(camp, r) < (cost[r] ?? 0)).map((r) => `${num(Math.ceil(cost[r]! - stockOf(camp, r)))} ${GOOD_NAME[r].toLowerCase()}`);
   return lacks.length ? `Còn thiếu ${lacks.join(", ")}` : null;
 }
 

@@ -55,7 +55,7 @@ Kỷ Nguyên Bá Chủ là game chiến thuật nhiều người chơi, chơi tr
 
 ## Về các con số
 
-Số trong wiki lấy từ **bản 0.19.0**, riêng trang Trùm thứ Bảy là bản 0.23.0, trang Thuyền và biển, Quân bay và Tướng là bản 0.30.0, ở mức mặc định. Game còn đang chơi thử nên số sẽ thay đổi, và quản trị viên từng máy chủ chỉnh được nhiều mục. Số trong game luôn là số đúng.
+Số trong wiki lấy từ **bản 0.19.0**, riêng trang Trùm thứ Bảy là bản 0.23.0, trang Thuyền và biển, Quân bay và Tướng là bản 0.31.0, ở mức mặc định. Game còn đang chơi thử nên số sẽ thay đổi, và quản trị viên từng máy chủ chỉnh được nhiều mục. Số trong game luôn là số đúng.
 
 Chương truyện, sự kiện và cách thắng cả mùa chưa có trong game nên chưa có trong wiki.
 

@@ -11,19 +11,19 @@ Quân bay chia vào ba vai. **Săn khắc Thả, Thả khắc Đỡ, Đỡ khắ
 | Quân bay | Vai | Bậc Trại | Vật liệu riêng | Đi, ô mỗi giây | Là ai | Tài riêng |
 | --- | --- | --- | --- | --- | --- | --- |
 | **Cưỡi Én** | Săn | 24 | Không | 16,8 | Người nhẹ cưỡi én lớn | Bay nhanh nhất và nhìn xa hơn 50%. |
-| **Cưỡi Cắt** | Săn | 30 | Đặc sản đồng cỏ | 15,6 | Tay lao cưỡi chim cắt | Nhịp đầu bổ nhào, đánh mạnh hơn 10%. |
-| **Cưỡi Dơi** | Săn | 36 | Đặc sản đồi núi | 13,8 | Người cưỡi dơi hang | Thấy được quân đang ẩn trong vòng 15 ô. |
-| **Cưỡi Cú** | Săn | 42 | Đặc sản đầm bùn | 13,8 | Người bôi bùn đen cưỡi cú | Báo động của địch chỉ đếm được một nửa số quân của đội. |
+| **Cưỡi Cắt** | Săn | 30 | Sừng thú | 15,6 | Tay lao cưỡi chim cắt | Nhịp đầu bổ nhào, đánh mạnh hơn 10%. |
+| **Cưỡi Dơi** | Săn | 36 | Đá phiến | 13,8 | Người cưỡi dơi hang | Thấy được quân đang ẩn trong vòng 15 ô. |
+| **Cưỡi Cú** | Săn | 42 | Bùn đen | 13,8 | Người bôi bùn đen cưỡi cú | Báo động của địch chỉ đếm được một nửa số quân của đội. |
 | **Quắp Đá** | Thả | 24 | Không | 11,4 | Chim to quắp đá tảng | Đánh quân đang đứng ở rào trại mạnh hơn 10%. |
-| **Rải Cát** | Thả | 30 | Đặc sản cát | 12 | Người trút cát nóng | Nhịp đầu địch lóa mắt, đánh yếu đi 10%. |
-| **Thả Chông** | Thả | 36 | Đặc sản san hô | 12 | Người rải chông san hô | Địch đánh với đội này đi chậm 10% trong 1 giờ. |
-| **Rải Ong** | Thả | 42 | Đặc sản rừng | 12,6 | Người thả tổ ong dán nhựa | Đòn xuyên giáp mạnh nhất trong quân bay. |
+| **Rải Cát** | Thả | 30 | Cát mịn | 12 | Người trút cát nóng | Nhịp đầu địch lóa mắt, đánh yếu đi 10%. |
+| **Thả Chông** | Thả | 36 | San hô nhọn | 12 | Người rải chông san hô | Địch đánh với đội này đi chậm 10% trong 1 giờ. |
+| **Rải Ong** | Thả | 42 | Nhựa cây | 12,6 | Người thả tổ ong dán nhựa | Đòn xuyên giáp mạnh nhất trong quân bay. |
 | **Cưỡi Kền** | Đỡ | 24 | Không | 11,4 | Người cưỡi kền kền | 10% quân gục hồi lại ngay sau trận. |
-| **Bồ Nông** | Đỡ | 30 | Đặc sản ven nước | 10,2 | Chim to mang giỏ gỗ nổi | Mỗi con chở được 2 lính bộ bay qua núi và nước. Chỉ thả quân xuống được ở vùng giữa. |
+| **Bồ Nông** | Đỡ | 30 | Gỗ nổi | 10,2 | Chim to mang giỏ gỗ nổi | Mỗi con chở được 2 lính bộ bay qua núi và nước. Chỉ thả quân xuống được ở vùng giữa. |
 | **Cánh Da** | Đỡ | 36 | Xương cá lớn | 10,8 | Thú cánh da mang giáp xương | Giáp dày nhất trong quân bay. Nhịp đầu chịu đòn nhẹ hơn 10%. |
-| **Diều Lớn** | Đỡ | 42 | Đặc sản rừng | 9,6 | Người treo dưới diều khung gỗ | Đội mình còn 45% quân mới vỡ trận, thay vì 50%. |
+| **Diều Lớn** | Đỡ | 42 | Nhựa cây | 9,6 | Người treo dưới diều khung gỗ | Đội mình còn 45% quân mới vỡ trận, thay vì 50%. |
 
-Cứ 10 lính tốn một phần vật liệu riêng, lấy như cho [quân vùng](Qu%C3%A2n-v%C3%B9ng) và [thuyền](Thuy%E1%BB%81n-v%C3%A0-bi%E1%BB%83n).
+Cứ 10 lính tốn một món vật liệu riêng, lấy như cho [quân vùng](Qu%C3%A2n-v%C3%B9ng) và [thuyền](Thuy%E1%BB%81n-v%C3%A0-bi%E1%BB%83n).
 
 | Quân bay | Tấn công | Tốc độ đánh | Giáp | Xuyên giáp | Máu |
 | --- | --- | --- | --- | --- | --- |
