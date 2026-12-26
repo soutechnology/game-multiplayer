@@ -117,7 +117,7 @@ def ao(m, C, H):
     for s in (1, -1):
         q = m.vo('quan', lambda c: c.x * s > -.02 and .05 < c.z < .98 and abs(c.x) < .25, [(V(0, 0, .95), V(0, 0, 1)), (V(0, 0, .16), V(0, 0, -1)), (V(-.001 * s, 0, 0), V(-s, 0, 0))], .002, .006, 6); son(q, hx('#7b5a3d'), VL['da']); q.data.attributes['mep'].data.foreach_set('value', np.zeros(len(q.data.vertices)))
         q = m.vo('ung', lambda c: c.x * s > 0 and c.z < .45 and abs(c.x) < .25, [(V(0, 0, .335), V(0, .12, 1))], .006, lambda c: 0.013 + .001 * max(0, min(1, (.09 - c.z) / .04)), 5); son(q, hx(NAU2), VL['ung'])
-        q = m.vo('de', lambda c: c.x * s > 0 and c.z < .1 and abs(c.x) < .25, [(V(0, 0, .024), V(0, 0, 1))], .010, .019, 3); son(q, hx('#c9ab7c'), VL['da'])
+        q = m.vo('de', lambda c: c.x * s > 0 and c.z < .1 and abs(c.x) < .25, [(V(0, 0, .024), V(0, 0, 1))], .010, .019, 3); son(q, hx('#3b2415'), VL['da'])
         q = m.vo('bao_tay', lambda c: .30 < c.x * s < .56, [(V(.375 * s, 0, 0), V(-s, 0, 0)), (V(.508 * s, 0, 0), V(s, 0, 0))], .005, .009, 6); son(q, hx(NAU), VL['da'])
         q = m.vo('bang_tay', lambda c: .10 < c.x * s < .34, [(V(.232 * s, 0, 0), V(-s, 0, 0)), (V(.262 * s, 0, 0), V(s, 0, 0))], .005, .006, 6); son(q, hx(DO), VL['da'])
 def cat_chan(m):
@@ -220,5 +220,5 @@ def trang(f, q, phe):
     """Ghép nền ngày mờ và chỉnh sắc cho đậm đà."""
     from PIL import Image; from scipy.ndimage import gaussian_filter as gf; import xuat_nguoi as xn; a = np.asarray(Image.open(f)).astype('f4') / 255; h, w = a.shape[:2]; n = xn.nen_ngay(w, h, phe); al = a[..., 3:]; c = a[..., :3]; x = c + (c * c * (3 - 2 * c) - c) * .38; g = x.mean(-1, keepdims=True); x = g + (x - g) * 1.14; x = x + (x - np.stack([gf(x[..., i], 1.3 * w / 900) for i in range(3)], -1)) * .3; v = n * (1 - .15 * gf(al[..., 0], .02 * w)[..., None]) * (1 - al) + x * al; s = np.clip(v - .82, 0, 1); v = v + np.stack([gf(s[..., i], .02 * w) for i in range(3)], -1) * .5; Image.fromarray((v.clip(0, 1) * 255 + .5).astype('u1')).save(f)
 TUONG = {'phi_van': (ma_phi_van, 'ky_nguyen')}
-if __name__ == '__main__': import tuong_nam; TUONG.update(tuong_nam.TUONG)
+if __name__ == '__main__': import tuong_nam, tuong_nu; TUONG.update(tuong_nam.TUONG); TUONG.update(tuong_nu.TUONG)
 if __name__ == '__main__': main(*sys.argv[1:4], *map(int, sys.argv[4:6]))
