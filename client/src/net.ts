@@ -1,6 +1,6 @@
 import {
   ALLY_LINE, CHAT, CHUNK, DEFAULT_TUNING, FLAG, FOG_CELL, applyCraftRules, applyTuning, craftRules, marchAt, noBosses, settle,
-  type AllyLine, type AllyListing, type AllyNews, type AllyState, type BossesView, type AuthResult, type ChatGroup, type ChatLine, type CampState, type ClientMessage, type Command, type CraftRules, type Faction, type FlagView, type Leader, type Origin, type OtherEntity, type OwnUnit, type PlayerInfo, type RankBoard, type RecoveryResult, type Report, type ServerMessage, type NatureView, type Ring, type SiegeView, type SignupProof, type SignupPuzzle, type TributeView, type Site, type SpiralView, type TradeState, type TradeView, type Tuning,
+  type AllyLine, type AllyListing, type AllyNews, type AllyState, type BossesView, type AuthResult, type ChatGroup, type ChatLine, type CampState, type ClientMessage, type Command, type CraftRules, type Faction, type FlagView, type Leader, type Origin, type OtherEntity, type Outpost, type OwnUnit, type PlayerInfo, type RankBoard, type RecoveryResult, type Report, type ServerMessage, type NatureView, type Ring, type SiegeView, type SignupProof, type SignupPuzzle, type TributeView, type Site, type SpiralView, type TradeState, type TradeView, type Tuning,
 } from "@game/shared";
 
 /** App đóng gói đặt VITE_SERVER_URL; bản web dùng chính địa chỉ đang mở. */
@@ -74,6 +74,7 @@ export interface Snapshot {
   recoverable: boolean;
   player: PlayerInfo | null;
   units: readonly OwnUnit[];
+  outposts: readonly Outpost[];
   /** Trại đúng tại thời điểm máy chủ gửi. Muốn số đang chạy thì gọi campNow. */
   camp: CampState | null;
   reports: readonly Report[];
@@ -135,7 +136,7 @@ export class GameClient {
   onSites: (sites: readonly Site[]) => void = () => {};
 
   private snapshot: Snapshot = {
-    status: "connecting", farewell: null, recoverable: true, player: null, units: [], camp: null, reports: [], pace: 1, tuning: DEFAULT_TUNING, devices: 1,
+    status: "connecting", farewell: null, recoverable: true, player: null, units: [], outposts: [], camp: null, reports: [], pace: 1, tuning: DEFAULT_TUNING, devices: 1,
     ally: null, allies: null, flags: new Map(), news: [], chat: [], groups: [], blocked: [], sieges: [], tributes: [], rings: { bien_vien: 0, day_can: 0, ron_nuoc: 0 }, regionalsAt: 0, openedAt: 0, crafts: craftRules(), docks: [],
     nature: { on: false, week: 1, events: [], severity: 1, capTrips: 0, capDead: 0, exemptDays: 0, drowned: [] }, spiral: { on: false, regions: [], bands: [] }, bosses: noBosses(), tide: null,
     trade: { offers: [], pacts: [], incoming: [], used: 0, markUntil: null }, market: null, ranks: null,
@@ -306,7 +307,7 @@ export class GameClient {
         if (this.bestRoundTrip === Infinity) this.clockOffset = message.now - Date.now();
         applyTuning(message.tuning);
         applyCraftRules(message.crafts);
-        this.update({ flags: new Map(), sieges: [], tributes: [], rings: message.rings, regionalsAt: message.regionalsAt, openedAt: message.openedAt, nature: message.nature, spiral: message.spiral, bosses: message.bosses, crafts: message.crafts, docks: message.docks, recoverable: message.recoverable, chat: [], status: "online", player: message.player, units: message.units, camp: message.camp, reports: message.reports, pace: message.pace, tuning: message.tuning });
+        this.update({ flags: new Map(), sieges: [], tributes: [], rings: message.rings, regionalsAt: message.regionalsAt, openedAt: message.openedAt, nature: message.nature, spiral: message.spiral, bosses: message.bosses, crafts: message.crafts, docks: message.docks, recoverable: message.recoverable, chat: [], status: "online", player: message.player, units: message.units, outposts: message.outposts, camp: message.camp, reports: message.reports, pace: message.pace, tuning: message.tuning });
         if (this.view) this.send(this.view);
         for (const { message: waiting } of this.pending.values()) this.send(waiting);
         break;
@@ -339,6 +340,9 @@ export class GameClient {
         break;
       case "unitGone":
         this.update({ units: this.snapshot.units.filter((u) => u.id !== message.id) });
+        break;
+      case "outposts":
+        this.update({ outposts: message.outposts });
         break;
       case "camp":
         this.update({ camp: message.camp });

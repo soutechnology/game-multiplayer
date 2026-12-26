@@ -475,3 +475,14 @@ li:has(> .gained) > .icon { animation: bump 0.5s cubic-bezier(0.34, 1.8, 0.64, 1
 .boss-points { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
 .boss-points li { display: flex; justify-content: space-between; padding: 6px 10px; border-radius: 8px; background: rgb(120 80 30 / 0.08); }
 .boss-points .own { background: #ffe7a8; }
+
+/* Sức quân và máu tướng của từng đạo. */
+.bars { display: grid; gap: 1px; width: 100%; line-height: 1.15; }
+.bar { display: grid; grid-template-columns: 92px minmax(56px, 1fr) auto; align-items: center; gap: 6px; font-weight: 600; }
+.bar small { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bar i { height: 7px; border-radius: 4px; background: rgb(0 0 0 / 0.38); overflow: hidden; }
+.bar b { display: block; height: 100%; border-radius: 4px; background: #6fbf5e; transition: width 0.4s ease-out; }
+.bar.mid b { background: #e5a93a; } .bar.bad b { background: #d9482f; }
+.unit-main .danger { color: #ffb09c; font-weight: 700; white-space: nowrap; }
+.resting, .found { display: grid; gap: 6px; }
+.unit:has(.bars) { padding-top: 15px; }

@@ -215,7 +215,7 @@ export const STAMINA = { max: 240, perHour: 10, perFight: 10 } as const;
  * beatSeconds: số giây mỗi nhịp khi đánh thú, gặp nhau ngoài đồng, đánh thành hay cửa ải. Trận dài nhất maxBeats nhịp.
  * Một đòn gây attack² / (attack + giáp còn lại sau khi trừ xuyên giáp). counter, ground, season cộng thêm vào sức đánh.
  */
-export const BATTLE = { beatSeconds: { beast: 1.5, field: 3, siege: 5 }, maxBeats: 10, breakAt: 0.5, counter: 0.3, ground: 0.15, season: 0.05, branches: 3, wagonHeals: 0.1 } as const;
+export const BATTLE = { beatSeconds: { beast: 0.75, field: 1.5, siege: 2.5 }, maxBeats: 10, breakAt: 0.5, counter: 0.3, ground: 0.15, season: 0.05, branches: 3, wagonHeals: 0.1 } as const;
 
 export const GROUND_NAME: Record<Ground, string> = {
   rung: "rừng", doi_nui: "đồi núi", ven_nuoc: "ven nước", dong_co: "đồng cỏ", cat: "cát", dam_bun: "đầm bùn", san_ho: "san hô", ron: "Rốn Nước",
@@ -339,7 +339,7 @@ export const GENERAL_LEVEL = {
   max: 50, base: 100, power: 1.8, perFight: 60, deputyShare: 0.5,
   /** Kỹ năng lên cấp n cần tướng cấp (n - 1) × 10. */
   perSkill: 10,
-  restHours: 6, heldHours: 48, rushMinutes: 10,
+  heldHours: 48, rushMinutes: 10,
 } as const;
 
 /** Mọi người bắt đầu với cùng một trại: chỉ có Lều Thủ Lĩnh, ít người cầm vũ khí và nguyên liệu tặng để dựng những nhà đầu tiên. */

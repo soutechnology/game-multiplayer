@@ -1,7 +1,9 @@
-import { BRANCH, GENERAL, GENERALS, GENERAL_LEVEL, SHARDS, SKILLS, SKILL_MAX, gameDay, type Branch, type General, type Ground, type Leader, type Rarity, type Role } from "./balance.ts";
+import { BRANCH, GENERAL, GENERALS, GENERAL_LEVEL, SHARDS, SKILLS, SKILL_MAX, gameDay, type Branch, type General, type Ground, type Leader, type Rarity, type Role, type Tier } from "./balance.ts";
 import type { CampState, Troops } from "./camp.ts";
-import { countTroops, parseTroop } from "./camp.ts";
+import { countTroops, parseTroop, troopKey } from "./camp.ts";
+import { slowest } from "./squad.ts";
 import { campScale, marksOf } from "./craft.ts";
+import { fullMeter, isGrave, meterAt, type Meter } from "./field.ts";
 import { tuning, type Tuning } from "./tuning.ts";
 
 export interface OwnedLeader {
@@ -12,13 +14,15 @@ export interface OwnedLeader {
   skills: [number, number, number, number];
   /** Loại đất quen đánh, đổi được. */
   ground: Ground | null;
-  /** Bại trận thì nghỉ tới lúc này. */
-  restUntil: number;
+  /** Máu của tướng, từ 0 tới 100, xem field.ts. */
+  hp: Meter;
   /** Bị bắt khi mất trại, được thả muộn nhất lúc này. */
   heldUntil: number;
 }
 export interface LeaderState {
   owned: Partial<Record<General, OwnedLeader>>;
+  /** Đã tử trận, chờ tuyển lại. level: cấp lúc mất, chỉ để ghi nhớ, vì tuyển lại là làm lại từ cấp 1. */
+  fallen: Partial<Record<General, { level: number; at: number }>>;
   shards: Record<Rarity, number>;
   /** Số trận thắng thú để tính mảnh, và ngày đã nhận quà trận thắng đầu tiên. */
   wins: number;
@@ -29,14 +33,14 @@ export interface LeaderState {
 export interface Lead { chief: General; deputy?: General; beat: number }
 /** Bản chụp của tướng lúc vào trận, đủ để tính trận mà không cần biết gì thêm về trại. */
 export interface LeadSide {
-  chief: { id: General; skills: OwnedLeader["skills"]; ground: Ground | null };
+  chief: { id: General; skills: OwnedLeader["skills"]; ground: Ground | null; /** Cấp và máu, chỉ dùng khi tướng đi một mình. */ level?: number; hp?: number };
   deputy?: { id: General; skills: OwnedLeader["skills"] };
   beat: number;
 }
 
-export const freshLeader = (): OwnedLeader => ({ level: 1, exp: 0, skills: [1, 1, 1, 1], ground: null, restUntil: 0, heldUntil: 0 });
+export const freshLeader = (): OwnedLeader => ({ level: 1, exp: 0, skills: [1, 1, 1, 1], ground: null, hp: fullMeter(0), heldUntil: 0 });
 export const newLeaders = (first?: Leader): LeaderState => ({
-  owned: first ? { [first]: freshLeader() } : {}, shards: { su_thi: 0, huyen_thoai: 0 }, wins: 0, day: 0,
+  owned: first ? { [first]: freshLeader() } : {}, fallen: {}, shards: { su_thi: 0, huyen_thoai: 0 }, wins: 0, day: 0,
 });
 export const ownedLeaders = (camp: CampState) => GENERALS.filter((g) => camp.leaders.owned[g]);
 
@@ -58,7 +62,7 @@ export const expToNext = (level: number) => Math.round(GENERAL_LEVEL.base * leve
 export function unlockBlocked(camp: CampState, general: General): string | null {
   const { seasonal, rarity, name } = GENERAL[general];
   if (camp.leaders.owned[general]) return `${name} đã ở trong trại.`;
-  if (seasonal) return `${name} chỉ tới qua sự kiện cuối mùa.`;
+  if (seasonal && !camp.leaders.fallen[general]) return `${name} chỉ tới qua sự kiện cuối mùa.`;
   if (camp.buildings.dai_tuong.level < 1) return "Cần dựng Đá Khắc Tên trước.";
   return camp.leaders.shards[rarity] < unlockCost(general) ? "Chưa đủ mảnh tướng." : null;
 }
@@ -74,6 +78,7 @@ export function skillBlocked(camp: CampState, general: General, skill: number): 
 }
 export function unlockLeader(camp: CampState, general: General): void {
   camp.leaders.shards[GENERAL[general].rarity] -= unlockCost(general);
+  delete camp.leaders.fallen[general];
   camp.leaders.owned[general] = freshLeader();
 }
 export function raiseSkill(camp: CampState, general: General, skill: number): void {
@@ -128,27 +133,48 @@ export function leadersPower(camp: CampState): number {
 // ------------------------------------------------------------------ Dẫn quân
 
 /** Vì sao tướng này chưa đi được, null là đi được. busy: những tướng đang ở ngoài trại. */
-export function leaderBusy(camp: CampState, general: General, busy: readonly General[], now: number): string | null {
+export function leaderBusy(camp: CampState, general: General, busy: readonly General[], now: number, pace: number): string | null {
   const own = camp.leaders.owned[general];
   const { name } = GENERAL[general];
-  if (!own) return "Bạn chưa có tướng này.";
+  if (!own) return camp.leaders.fallen[general] ? `${name} đã tử trận.` : "Bạn chưa có tướng này.";
   if (busy.includes(general)) return `${name} đang dẫn đạo khác.`;
   if (own.heldUntil > now) return `${name} đang bị bắt.`;
-  return own.restUntil > now ? `${name} đang nghỉ sau trận thua.` : null;
+  return isGrave(meterAt(own.hp, now, pace)) ? `${name} đang trọng thương, cần dưỡng thương.` : null;
 }
 /** Kinh nghiệm nhiều thì đứng trước, bằng nhau thì theo thứ tự trong GENERALS. */
-export const bestLeader = (camp: CampState, busy: readonly General[], now: number): General | undefined =>
-  ownedLeaders(camp).filter((g) => !leaderBusy(camp, g, busy, now)).sort((a, b) => camp.leaders.owned[b]!.level - camp.leaders.owned[a]!.level)[0];
+export const bestLeader = (camp: CampState, busy: readonly General[], now: number, pace: number): General | undefined =>
+  ownedLeaders(camp).filter((g) => !leaderBusy(camp, g, busy, now, pace)).sort((a, b) => camp.leaders.owned[b]!.level - camp.leaders.owned[a]!.level)[0];
 
-export function leadSide(camp: CampState, command: Lead | undefined): LeadSide | undefined {
+export function leadSide(camp: CampState, command: Lead | undefined, now = 0, pace = 1): LeadSide | undefined {
   const chief = command && camp.leaders.owned[command.chief];
   if (!chief) return undefined;
   const deputy = command.deputy && camp.leaders.owned[command.deputy];
   return {
-    chief: { id: command.chief, skills: [...chief.skills], ground: chief.ground },
+    chief: { id: command.chief, skills: [...chief.skills], ground: chief.ground, level: chief.level, hp: meterAt(chief.hp, now, pace) },
     ...(deputy && { deputy: { id: command.deputy!, skills: [...deputy.skills] } }), beat: command.beat,
   };
 }
+
+/**
+ * Tướng đi một mình đánh như một tốp lính cùng nghề. Cấp càng cao thì tốp càng đông và bậc càng cao, nên tấn công, giáp và máu tăng theo.
+ * Tướng đang mất máu thì yếu đi theo đúng phần máu còn lại.
+ */
+export const SOLO = { men: 30, perLevel: 6, tierEvery: 10, speed: 1.25 } as const;
+export function soloTroops({ chief: { id, level = 1, hp = 100 } }: LeadSide): Troops {
+  const tier = Math.min(5, 1 + Math.floor(level / SOLO.tierEvery)) as Tier;
+  return { [troopKey(GENERAL[id].branch ?? "vach_da", tier)]: Math.max(1, Math.round(((SOLO.men + SOLO.perLevel * (level - 1)) * hp) / 100)) };
+}
+/** Đạo này chỉ có tướng, không còn lính nào đứng được. */
+export const isSolo = ({ troops, leaders }: { troops: Troops; leaders?: Lead | undefined }): boolean => leaders !== undefined && countTroops(troops) === 0;
+/** Tướng dẫn thì cả đạo đi nhanh hơn, tướng cưỡi thú còn nhanh hơn nữa. */
+export const LED_SPEED = { any: 0.05, rider: 0.1 } as const;
+export const ledSpeed = (lead: Lead | undefined): number => {
+  const branch = lead && GENERAL[lead.chief].branch;
+  return lead ? (branch === "cuoi_gio" || branch === "cuoi_mai" ? LED_SPEED.rider : LED_SPEED.any) : 0;
+};
+/** Tốc độ của cả đạo, chưa nhân mức chung của bản đồ. */
+export const squadSpeed = (troops: Troops, lead: Lead | undefined): number =>
+  (countTroops(troops) || !lead ? slowest(troops) : BRANCH[GENERAL[lead.chief].branch ?? "vach_da"].speed * SOLO.speed) * (1 + ledSpeed(lead));
 
 /** Lệnh tướng ở kỹ năng cấp 1 mạnh bằng một nửa cấp 5, mỗi cấp thêm một phần tám. */
 export const orderPower = (lead: LeadSide, t: Tuning = tuning()) => t.leader[lead.chief.id].power * (0.5 + ((lead.chief.skills[0] - 1) * 0.5) / (SKILL_MAX - 1));
@@ -167,14 +193,14 @@ export function leadBonus(lead: LeadSide | undefined, role: Role, ground: Ground
 }
 
 /** Tướng nào hợp với đội hình này nhất, để gợi ý. */
-export function leaderFor(camp: CampState, troops: Troops, busy: readonly General[], now: number): General | undefined {
+export function leaderFor(camp: CampState, troops: Troops, busy: readonly General[], now: number, pace: number): General | undefined {
   const all = Math.max(1, countTroops(troops));
   const fit = (g: General) => {
     const branch: Branch | null = GENERAL[g].branch;
     const share = Object.entries(troops).reduce((n, [key, count]) => n + (BRANCH[parseTroop(key).branch].role === branch ? count : 0), 0) / all;
     return share * 20 + camp.leaders.owned[g]!.level;
   };
-  return ownedLeaders(camp).filter((g) => !leaderBusy(camp, g, busy, now)).sort((a, b) => fit(b) - fit(a))[0];
+  return ownedLeaders(camp).filter((g) => !leaderBusy(camp, g, busy, now, pace)).sort((a, b) => fit(b) - fit(a))[0];
 }
 export const orderText = (general: General, scale: number, t: Tuning = tuning()) => {
   const { power, beats } = t.leader[general];
@@ -192,18 +218,12 @@ export const skillText = (general: General, skill: number, level: number, t: Tun
   }
 };
 
-// ------------------------------------------------------------------ Thua trận và bị bắt
+// ------------------------------------------------------------------ Bị bắt
 
 const HOUR = 3_600_000;
-export function restLeaders(camp: CampState, lead: Lead | undefined, now: number, pace: number): void {
-  for (const g of lead ? [lead.chief, lead.deputy] : []) {
-    const own = g && camp.leaders.owned[g];
-    if (own) own.restUntil = now + (GENERAL_LEVEL.restHours * HOUR) / pace;
-  }
-}
 /** Mất trại thì một tướng đang ở nhà bị bắt. Trả về người bị bắt. */
 export function captureLeader(camp: CampState, busy: readonly General[], now: number, pace: number): General | undefined {
-  const caught = bestLeader(camp, busy, now);
+  const caught = bestLeader(camp, busy, now, pace);
   if (caught) camp.leaders.owned[caught]!.heldUntil = now + (GENERAL_LEVEL.heldHours * HOUR) / pace;
   return caught;
 }

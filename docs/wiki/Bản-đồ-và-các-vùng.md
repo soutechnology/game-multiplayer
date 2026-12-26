@@ -42,7 +42,7 @@ Quanh Rốn Nước là **Biển Sâu**, có năm con lạch nối ra ngoài. Qu
 ## Mây xám và trinh sát
 
 - Lúc đầu bạn thấy 60 ô quanh trại. Phần còn lại bị mây che, quân không đi vào được.
-- Bạn có 2 trinh sát, bay thẳng 6 ô mỗi giây và mở mây 10 ô mỗi bên.
+- Bạn có 2 trinh sát, bay thẳng 12 ô mỗi giây và mở mây 10 ô mỗi bên.
 - Bấm **Dò tiếp** thì trinh sát tự bay tới phần mây gần nhất.
 - Mây đã mở thì mở luôn. Riêng quân của người khác chỉ thấy khi ở gần trại, đạo quân hoặc cờ của bạn.
 - Mỗi chuyến đi tối đa 600 ô.

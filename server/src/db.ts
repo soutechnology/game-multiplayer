@@ -1,6 +1,6 @@
 import { Kysely, PostgresDialect, type ColumnType, type Generated, type Selectable } from "kysely";
 import pg from "pg";
-import { calmNature, newLeaders, peacefulWar, type ActKind, type AllyLevels, type AllyNews, type AllyRank, type AllyLine, type Bag, type CampState, type Faction, type FeedbackKind, type Leader, type March, type NatureEvent, type Origin, type PenaltyKind, type Region, type Report, type Route, type Tier, type Tuning, type UnitKind, type Verdict, type WeekBoard } from "@game/shared";
+import { calmNature, fullMeter, newLeaders, peacefulWar, type ActKind, type AllyLevels, type AllyNews, type AllyRank, type AllyLine, type Bag, type CampState, type Faction, type FeedbackKind, type Leader, type March, type NatureEvent, type Origin, type PenaltyKind, type Region, type Report, type Route, type Tier, type Tuning, type UnitKind, type Verdict, type WeekBoard } from "@game/shared";
 import type { StoredSiege } from "./sieges.ts";
 import type { StoredRegion, StoredWanderer } from "./spiral.ts";
 import type { StoredBoss } from "./bosses.ts";
@@ -69,6 +69,7 @@ export interface Database {
   wanderers: { id: string; body: JsonOf<StoredWanderer> };
   bosses: { id: string; key: string; opens_at: Date; done: Generated<boolean>; body: JsonOf<StoredBoss> };
   boss_rewards: { player_id: string; boss_id: string; key: string | null };
+  outposts: { id: string; player_id: string; x: number; y: number; ready_at: Date };
   mines: { slot: number; x: number; y: number; points: number; opens_at: Date; touched_at: Date | null };
   sieges: { id: string; owner_id: string; alliance_id: string; body: JsonOf<StoredSiege> };
   tributes: { id: string; player_id: string; alliance_id: string; takers: JsonOf<string[]>; paid: number; next_at: Date };
@@ -98,6 +99,11 @@ export function campToRow(playerId: string, camp: CampState) {
 }
 
 /** before: chỗ ở, tướng và ngày lập của trại lưu từ bản chưa có đặc sản, tướng và thiên tai. */
+const withHp = (leaders: CampState["leaders"], at: number): CampState["leaders"] => {
+  // Tướng lưu từ bản chưa có máu tướng thì coi như đang khỏe.
+  for (const own of Object.values(leaders.owned)) own.hp ??= fullMeter(at);
+  return leaders;
+};
 export function rowToCamp(row: Selectable<CampRow>, before: { region: Region; since: number; leader: Leader; bornAt: number }): CampState {
   return {
     at: row.at.getTime(), seenAt: row.seen_at.getTime(),
@@ -105,7 +111,7 @@ export function rowToCamp(row: Selectable<CampRow>, before: { region: Region; si
     people: row.people, away: row.away, hungryHours: row.hungry_hours, stamina: row.stamina, speedupMinutes: row.speedup_minutes, tier: row.tier,
     buildings: row.buildings, troops: row.troops, wounded: row.wounded, jobs: row.jobs, stats: row.stats, claimed: row.claimed, gather: row.gather,
     gems: row.gems, war: { ...peacefulWar(), ...row.war },
-    lore: { region: before.region, since: before.since, specials: {}, ...row.lore }, leaders: { ...newLeaders(before.leader), ...row.leaders }, craft: row.craft,
+    lore: { region: before.region, since: before.since, specials: {}, ...row.lore }, leaders: withHp({ ...newLeaders(before.leader), ...row.leaders }, row.at.getTime()), craft: row.craft,
     nature: { ...calmNature(before.bornAt), ...row.nature },
   };
 }

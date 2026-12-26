@@ -6,9 +6,9 @@ Biển Sâu và năm con lạch ở giữa bản đồ không bao giờ cạn. C
 
 | Thuyền | Khắc | Đi, ô mỗi giây | Mỗi thủy thủ chở thêm | Tài riêng |
 | --- | --- | --- | --- | --- |
-| **Thuyền Khoét** | Bè Lao | 5,25 | 1 lính | Đi nhanh, nhìn xa hơn 50% và đánh cá được nhiều hơn 25%. |
-| **Bè Lao** | Bè Húc | 4,5 | 1 lính | Ném lao được vào quân đứng sát bờ, sức bằng một nửa. |
-| **Bè Húc** | Thuyền Khoét | 3,9 | 4 lính | Chở được nhiều quân bộ nhất, mỗi thủy thủ chở 4 lính. |
+| **Thuyền Khoét** | Bè Lao | 10,5 | 1 lính | Đi nhanh, nhìn xa hơn 50% và đánh cá được nhiều hơn 25%. |
+| **Bè Lao** | Bè Húc | 9 | 1 lính | Ném lao được vào quân đứng sát bờ, sức bằng một nửa. |
+| **Bè Húc** | Thuyền Khoét | 7,8 | 4 lính | Chở được nhiều quân bộ nhất, mỗi thủy thủ chở 4 lính. |
 
 | Thuyền | Tấn công | Tốc độ đánh | Giáp | Xuyên giáp | Máu |
 | --- | --- | --- | --- | --- | --- |

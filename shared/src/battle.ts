@@ -1,5 +1,5 @@
 import { BATTLE, BEAST, BEAST_LEVELS, BRANCH, PEOPLE, REGIONAL, TRAIT, isRegional, type Beast, type CombatStats, type General, type Ground, type Role, type Tier, type Troop } from "./balance.ts";
-import { leadBonus, orderOf, orderPower, type LeadSide } from "./leaders.ts";
+import { leadBonus, orderOf, orderPower, soloTroops, type LeadSide } from "./leaders.ts";
 import { tuning, type Tuning } from "./tuning.ts";
 import { countTroops, parseTroop, troopKey, type Troops } from "./camp.ts";
 
@@ -17,10 +17,15 @@ export interface BattleResult {
   fallen: Troops;
   left: number;
   enemyLeft: number;
+  /** Phần quân của bên công đã gục lúc trận dừng, chưa tính người được cứu. Tướng đi một mình thì đây là phần máu bị mất. */
+  loss: number;
   /** Lệnh tướng đã ra trong trận. side 0 là bên công. */
   orders: BattleOrder[];
 }
 export interface BattleOrder { side: 0 | 1; general: General; beat: number }
+
+/** Quân thật sự vào trận: tướng đi một mình thì tính như một tốp lính. */
+export const fighters = ({ troops, lead }: BattleSide): Troops => (countTroops(troops) || !lead ? troops : soloTroops(lead));
 
 /** Một lính loại này hạ đối thủ nhanh gấp mấy lần đối thủ hạ nó, để gợi ý đội hình. */
 export function matchup(key: string, foe: BattleSide, ground: Ground | undefined): number {
@@ -69,7 +74,9 @@ const heals = ({ troops, lead }: BattleSide, t: Tuning) => {
  * t: bộ chỉ số, để đánh thử một bản nháp mà không đụng tới bản đang dùng.
  * Công thức và chỉ số theo chien-tranh.json và sim_tran.py của bản thiết kế chiến tranh.
  */
-export function fight(attacker: BattleSide, defender: BattleSide, ground: Ground | undefined, t: Tuning = tuning()): BattleResult {
+export function fight(ours: BattleSide, theirs: BattleSide, ground: Ground | undefined, t: Tuning = tuning()): BattleResult {
+  const [attacker, defender] = [ours, theirs].map((side) => ({ ...side, troops: fighters(side) })) as [BattleSide, BattleSide];
+  const solo = countTroops(ours.troops) === 0;
   const armies = [attacker, defender] as const;
   const sides = armies.map((s) => Object.entries(s.troops).map(([key, count]) => line(key, count, s.beast, ground, t, s.lead)));
   const start = sides.map(total);
@@ -100,13 +107,13 @@ export function fight(attacker: BattleSide, defender: BattleSide, ground: Ground
   const fallen: Troops = {};
   for (const line of sides[0]!) {
     const down = Math.floor((attacker.troops[line.key]! - Math.ceil(line.count)) * (1 - saved));
-    if (down > 0) fallen[line.key] = down;
+    if (down > 0 && !solo) fallen[line.key] = down;
   }
   return {
     // Hết giờ mà chưa ai vỡ thì bên giữ đất ở lại.
     won: share(1) <= breakAt[1]! && share(0) > share(1),
     beats: history.length, history, fallen,
-    left: start[0]! - countTroops(fallen), enemyLeft: Math.round(total(sides[1]!)),
+    left: solo ? Math.round(total(sides[0]!)) : start[0]! - countTroops(fallen), loss: 1 - share(0), enemyLeft: Math.round(total(sides[1]!)),
     orders: ([0, 1] as const).flatMap((side) => {
       const { lead } = armies[side];
       return lead && t.leader[lead.chief.id].beats > 0 && orderPower(lead, t) > 0 && lead.beat <= history.length ? [{ side, general: lead.chief.id, beat: lead.beat }] : [];

@@ -177,7 +177,7 @@ export const SIEGE = {
   shieldHours: 48, truceDays: 3, exileHours: 72, razeGapDays: 14, absentHours: 72,
   facesToBreak: 2, queue: 10,
   /** Một đạo lính thường đầy sức chứa cùng cỡ trại phá một mặt rào trong chừng này nhịp. */
-  wallBeats: 30, beatSeconds: 5,
+  wallBeats: 30, beatSeconds: 2.5,
   /** Trại tự cử ra tối đa số đội giữ rào bằng chừng này lần số đạo, tính cho mỗi khung. */
   guardsPerArmy: 2,
   razedShieldDays: 7,
