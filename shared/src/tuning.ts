@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { BATTLE, BEAST, BEASTS, BEAST_LEVELS, BRANCH, GENERAL, GENERALS, LAND_EDGE, LEAD, TIER, TIERS, TROOPS, type Beast, type CombatStats, type General, type Tier, type Troop } from "./balance.ts";
+import { GEAR_KINDS, GRADES, type GearKind, type Grade } from "./gear.ts";
 
 export const STAT_KEYS = ["attack", "rate", "armor", "pierce", "hp"] as const;
 export type StatKey = (typeof STAT_KEYS)[number];
@@ -36,6 +37,8 @@ export interface Tuning {
   lead: Record<LeadKey, number>;
   /** Quân vùng được cộng trên đất của mình và bị trừ ở đất khác. */
   land: Record<LandKey, number>;
+  /** Mức cộng của trang bị tướng chính đang đeo. */
+  gear: Record<GearKind, Record<Grade, number>>;
 }
 
 const between = ([min, max]: readonly [number, number]) => z.number().min(min).max(max);
@@ -46,7 +49,7 @@ export const TuningBody = z.strictObject({
   time: each(BATTLE_KINDS, z.strictObject({ beat: between(TIME_RANGE.beat), min: between(TIME_RANGE.min), max: between(TIME_RANGE.max) })
     .refine((t) => t.min <= t.max, "Thời gian ngắn nhất không được lớn hơn thời gian dài nhất.")),
   leader: each(GENERALS, z.strictObject({ power: between(SHARE_RANGE), beats: between(ORDER_BEATS).int() })),
-  lead: each(LEAD_KEYS, between(SHARE_RANGE)), land: each(LAND_KEYS, between(SHARE_RANGE)),
+  lead: each(LEAD_KEYS, between(SHARE_RANGE)), land: each(LAND_KEYS, between(SHARE_RANGE)), gear: z.lazy(() => each(GEAR_KINDS, each(GRADES, between(SHARE_RANGE)))),
 });
 
 const pick = ({ attack, rate, armor, pierce, hp }: CombatStats): CombatStats => ({ attack, rate, armor, pierce, hp });
@@ -63,6 +66,7 @@ export const DEFAULT_TUNING: Tuning = {
   })),
   leader: table(GENERALS, (g) => ({ power: GENERAL[g].power, beats: GENERAL[g].beats })),
   lead: { ...LEAD }, land: { ...LAND_EDGE },
+  gear: { vu_khi: { thuong: 0.01, tot: 0.02, quy: 0.03 }, giap: { thuong: 0.01, tot: 0.02, quy: 0.03 }, bua: { thuong: 0.05, tot: 0.1, quy: 0.15 } },
 };
 
 /** Đọc bản đã lưu. Loại quân hay ô mới thêm sau khi lưu thì lấy số mặc định. */

@@ -1,5 +1,6 @@
 import { AIR, BATTLE, BEAST, BEAST_LEVELS, BOND, BRANCH, NAVY, PEOPLE, REGIONAL, TRAIT, isFlyerRole, isRegional, type Beast, type CombatStats, type General, type Ground, type Role, type Tier, type Troop } from "./balance.ts";
 import { bondOf, leadBonus, orderOf, orderPower, soloTroops, type LeadSide } from "./leaders.ts";
+import { gearShare } from "./gear.ts";
 import { tuning, type Tuning } from "./tuning.ts";
 import { countTroops, parseTroop, troopKey, type Troops } from "./camp.ts";
 
@@ -110,6 +111,7 @@ export function fight(ours: BattleSide, theirs: BattleSide, ground: Ground | und
   while (history.length < BATTLE.maxBeats) {
     const hits = [0, 1].map((s) => strike(sides[s]!, sides[1 - s]!, {
       power: ((armies[s]!.hungry ? 1 - PEOPLE.hungryWeakness : 1) * (armies[s]!.power ?? 1) * (history.length === 0 ? 1 + (armies[s]!.first ?? 0) : 1)
+        * (1 + gearShare(armies[s]!.lead?.chief.gear, "vu_khi", t)) * (1 - gearShare(armies[1 - s]!.lead?.chief.gear, "giap", t))
         * (nets[1 - s]! && history.length < TRAIT.netBeats ? 1 - TRAIT.net : 1)
         * (1 + order(s, "kieu_thanh_moc") + order(s, "quach_mai") + order(s, "dinh_lac_nham")) * (1 - order(1 - s, "do_thach_kien"))
         * (history.length === 0 ? (paired(armies[s]!.lead, "quach_mai") ? 1 + BOND.opening : 1) * (paired(armies[1 - s]!.lead, "lam_truc_vi") ? 1 - BOND.opening : 1) * (hasTrait(armies[1 - s]!.troops, "rai_cat") ? 1 - AIR.blind : 1) : 1)),

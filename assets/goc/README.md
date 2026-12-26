@@ -25,6 +25,7 @@ Không dùng máy lệnh thì mở file trên trang GitHub rồi bấm nút tả
 | `tranh/nha/` | Nhà trong trại, đủ các cấp | `assets/cong_trinh/` |
 | `tranh/ban-do/` | Trại, mỏ, hang thú, cây đá, cờ | `assets/canh/` |
 | `tranh/vat-pham/` | 13 vật phẩm | `assets/hinh/`, `assets/bieu_tuong/` |
+| `tranh/trang-bi/` | 9 món trang bị của tướng, hình tĩnh. Gói bằng `art/flux/goi_trang_bi.py` | `assets/trang_bi/` |
 | `tranh/chon-phe/` | Cảnh năm phe ở trang chọn phe | Đang làm |
 | `tranh/trang-mo-dau/` | Tranh trang mở đầu, máy tính và điện thoại | Đang làm |
 | `tranh/logo/` | Logo và biểu tượng app. Logo dựng bằng `logo.py` trong Blender | |
@@ -66,7 +67,7 @@ python assets/goc/am-thanh/kling.py ghep assets/goc/am-thanh assets/am_thanh gam
 
 GLB tải từ Tripo Studio (`goc-tripo.glb`, trừ Thú gió) được nén kiểu Meshopt, Blender báo lỗi khi mở. Mở nén trước bằng `art/khoi/thu_3d/giai_nen.mjs`.
 
-`da-sua.glb` là bản Tripo đã sửa lỗi (chân thừa, sừng thừa, sừng lệch) bằng `art/khoi/thu_3d/sua.py`. Làm cử động từ bản này, không từ `goc-tripo.glb`. `goc-tripo-lan-1.glb` là bản hỏng, chỉ giữ để đối chiếu.
+`da-sua.glb` là bản Tripo đã sửa lỗi (chân thừa, sừng thừa, sừng lệch) bằng `art/khoi/thu_3d/sua.py`. Của `goi_trieu` và `lua_bay` là gỡ áo choàng và tóc khỏi cánh tay, của `leo_tan` là cân lại hai gạc, của `tha_luoi` là bỏ hàng vây thừa trên mũ (`art/khoi/trum_3d/`). Làm cử động từ bản này, không từ `goc-tripo.glb`. `goc-tripo-lan-1.glb` là bản hỏng, chỉ giữ để đối chiếu.
 
 ## Thêm file mới
 

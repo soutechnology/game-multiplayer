@@ -48,6 +48,20 @@ describe("trận trùm", () => {
       expect(d.camp.leaders.shards).toMatchObject({ su_thi: before.su_thi + 10, huyen_thoai: before.huyen_thoai + 5 });
     }
     expect(results(binh)[0]!.part.trips).toBe(3);
+    // Mỗi người một món Giáp, bậc trong báo cáo đúng với món trong kho.
+    for (const d of [an, binh]) {
+      const { kind, grade } = results(d)[0]!.reward!.gear!;
+      expect(kind).toBe("giap");
+      expect(d.camp.leaders.gear.bag).toEqual({ [`giap:${grade}`]: 1 });
+    }
+    const { grade } = results(binh)[0]!.reward!.gear!;
+    expect(await binh.command({ t: "gearWear", general: "le_hai_trieu", kind: "giap", grade })).not.toBeNull();
+    const [mine] = Object.keys(binh.camp.leaders.owned);
+    expect(await binh.command({ t: "gearWear", general: mine, kind: "giap", grade })).toBeNull();
+    expect(binh.camp.leaders.gear).toMatchObject({ bag: {}, worn: { [mine!]: { giap: grade } } });
+    // Đang dẫn quân ở ngoài thì không đổi được, về trại thì tháo ra tách được.
+    expect(await binh.command({ t: "dispatch", troops: { "vach_da:1": 100 }, x: Math.floor(binh.all("welcome")[0]!.player.camp.x) + 2, y: Math.floor(binh.all("welcome")[0]!.player.camp.y) + 2, leaders: { chief: mine, beat: 1 } })).toBeNull();
+    expect(await binh.command({ t: "gearWear", general: mine, kind: "giap", grade: null })).toContain("đang ở ngoài");
     await an.until(() => [...an.units.values()].every((u) => !u.army));
     // Không ai chết: người bị thương vào lều thuốc hoặc về làm dân.
     expect(countTroops(an.camp.troops)).toBeGreaterThanOrEqual(20_000 - campRow(an.camp).capacity * BOSS_RULE.hurtMost);
@@ -70,6 +84,7 @@ describe("trận trùm", () => {
     expect(ticks.at(-1).data.fight.hp[0]).toBeLessThan(of("open")[0].data.fight.hp[0]);
     expect(of("result")[0].data).toMatchObject({ won: true, people: { [helper!]: { trips: 3 } } });
     expect(of("reward").map((e) => e.player).sort()).toEqual([me, helper].sort());
+    expect(of("reward")[0].data).toMatchObject({ reward: { gear: { kind: "giap" } }, draw: { dry: 0, odds: { tot: 0.3, quy: 0.1 }, roll: expect.any(Number) } });
     const [left] = of("leave");
     expect(countTroops(left.data.after.troops) + countTroops(left.data.after.wounded)).toBe(countTroops(left.data.before.troops));
   });
@@ -102,6 +117,12 @@ describe("trận trùm", () => {
   it("bầy cò bay đi thì quân đuổi theo và đánh tiếp", async () => {
     const [an] = await called("co_muoi", 5, 60, ["Đuổi Cò", "sa_lu"]) as [Device];
     const [first] = boss(an).spots;
+    // Người chơi chỉ biết chỗ đang đậu. Những chỗ sau nằm trong sổ của máy chủ, không gửi đi.
+    const { rows: [{ stops }] } = await sql.query("select body->'stops' as stops from bosses where body->>'faction' = 'sa_lu'");
+    expect(boss(an).spots).toEqual([stops[0]]);
+    const seen = JSON.stringify([an.all("welcome"), an.all("bosses")]);
+    for (const stop of stops.slice(1)) expect(seen).not.toContain(JSON.stringify(stop));
+    await expect.poll(async () => (await sql.query("select data->'stops' as stops from boss_log where event = 'open' and data->>'faction' = 'sa_lu'")).rows, { timeout: 10_000 }).toEqual([{ stops }]);
     expect(await send(an)).toBeNull();
     await an.until(() => boss(an).left < 1, 20_000);
     await an.until(() => boss(an).spots[0]![0] !== first![0], 20_000);
