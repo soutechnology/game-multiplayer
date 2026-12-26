@@ -19,6 +19,7 @@ Ký hiệu: ✅ đã có trong game · 🟡 có một phần · 📝 mới là k
 | Góp ý | Đọc góp ý và báo lỗi gửi từ trong game, kèm bản game và loại máy. Trả lời thì người gửi đọc được trong Nhật ký |
 | Nhật ký tặng | Ai tặng, cho ai, bao nhiêu, vì sao, lúc nào |
 | Chỉ số trận | Chỉnh quân, quân vùng, thuyền, thú, lệnh của từng tướng, hệ số bậc và thời gian trận, đánh thử, quay lại bản cũ |
+| Sổ trận | Máy chủ ghi mỗi trận đánh người hoặc đánh thú thành một dòng trong bảng `battle_log` và giữ 100 ngày: đội hình, quân gục, tướng, phe, liên minh và hệ số sức của hai bên, địa hình, vành, bản chỉ số đang dùng. Chưa có màn xem trong trang quản trị. Trận trùm chưa ghi |
 | Chọn thế giới | Có từ hai thế giới thì hiện hàng nút ở đầu trang, kèm số người và số việc chờ của từng thế giới. Mọi trang bên dưới là của thế giới đang chọn, kể cả chỉ số trận và cấu hình |
 | Máy chủ | Thời gian bảo vệ người mới và ngày mở từng vành của vùng giữa, ngày học quân vùng, giới hạn viện trợ, lịch và mức độ thiên tai, gọi thử một đợt, kèm nhật ký trước và sau |
 

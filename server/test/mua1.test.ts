@@ -174,6 +174,13 @@ describe("ra bản đồ", () => {
     await web.until(() => web.all("report").length > 0, 20_000);
     const { report } = web.all("report")[0]!;
     expect(report).toMatchObject({ kind: "battle", won: true, minutes: 2 });
+    const { rows: log } = await sql.query("select * from battle_log");
+    expect(log).toHaveLength(1);
+    expect(log[0]).toMatchObject({
+      kind: "beast", tuning: 0, ring: null, won: true, beats: battle.history.length,
+      attacker: { player: web.all("welcome")[0]!.player.id, troops: { "vach_da:1": 50 }, fallen: report.kind === "battle" && report.fallen, start: 50, solo: false },
+      defender: { level: 1, bandit: false, start: 20, left: battle.history.at(-1)![1] },
+    });
     expect(web.camp.stats.wins).toBe(1);
     await web.until(() => !web.sites.has(beast.id));
     await web.until(() => !army(web), 60_000);
