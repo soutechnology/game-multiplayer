@@ -123,9 +123,38 @@ jobs:
       - run: curl --fail --silent --output /dev/null http://localhost:3000/dang-nhap
       - run: "! curl --silent --max-time 3 http://localhost:8090/health"
 
+  # Bộ cài cho máy chủ thật: cài từ đầu, vào được qua HTTPS, sao lưu và khôi phục được.
+  may-chu:
+    needs: da-dat
+    if: needs.da-dat.outputs.bo-qua != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      # Tên miền giả nên Caddy tự ký chứng chỉ.
+      CADDY_TUY_CHON: local_certs
+      # Có một lượt trên GitHub báo cổng 443 đang bận mà chưa rõ ai giữ, nên bài này dùng cổng riêng và in các cổng đang mở.
+      CONG_HTTP: 18080
+      CONG_HTTPS: 18443
+    steps:
+      - uses: actions/checkout@v7
+      - run: sudo ss -ltnp
+      # Không in kết quả ra nhật ký công việc, vì trong đó có mật khẩu quản trị.
+      - run: printf 'game.test\nkhong\n' | bash may-chu.sh cai-dat > /dev/null
+      - run: |
+          thu() { curl --fail --silent --show-error --insecure --retry 5 --retry-all-errors --resolve game.test:18443:127.0.0.1 "$@"; }
+          thu https://game.test:18443/api/health
+          thu https://game.test:18443/ | grep -q '/app/'
+          for _ in $(seq 20); do thu https://game.test:18443/tinh-trang | grep -q ' tot$' && break; sleep 3; done
+          thu https://game.test:18443/tinh-trang | grep ' tot$'
+      - run: |
+          ban=$(bash may-chu.sh sao-luu | tail -1)
+          echo KHOIPHUC | bash may-chu.sh khoi-phuc "$ban"
+      - run: bash may-chu.sh mo-cua "2099-01-01 19:00" | grep '19:00 ngày 15/01/2099  Mở Biên viễn'
+      - run: "! curl --silent --max-time 3 http://localhost:8080/"
+
   # Chỉ chạy khi mọi việc ở trên đều xanh.
   dong-dau:
-    needs: [da-dat, ma-nguon, test, chay-game]
+    needs: [da-dat, ma-nguon, test, chay-game, may-chu]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

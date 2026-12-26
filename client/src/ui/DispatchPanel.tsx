@@ -1,6 +1,6 @@
 import { useContext, useState } from "react";
 import {
-  BEAST, GATHER, NAVY, Tile, tripMinutes, GROUND_NAME, POINTS, RESOURCE_NAME, STAMINA,
+  BEAST, BOSS_RULE, GATHER, NAVY, Tile, tripMinutes, GROUND_NAME, POINTS, RESOURCE_NAME, STAMINA,
   beastSide, carryPoints, countTroops, RING, campForce, campRow, campScale, fight, gameDay, gatherBonus, homeFaction, ringAt, isHungry, marchBoost, isWarLand, marchPace, matchup, parseTroop, UNIT_STATS,
   groundAt, isShip, leadSide, leaderFor, orderOf, shareOf, slowest, squadProblem,
   type CampState, type General, type Ground, type Lead, type PlayerInfo, type Site, type Troops,
@@ -10,7 +10,7 @@ import { foeName } from "./ReportPanel.tsx";
 import { LeadPicker } from "./LeadersPanel.tsx";
 import { BoostContext, Icon, Sheet, Slider, duration, num, type Run } from "./common.tsx";
 
-interface Props { camp: CampState; player: PlayerInfo; x: number; y: number; site: Site | null; foodCut: number; title: string | null; raid: string | null; siege: { id: string; face: number } | null; warning: string | null; tile: number | undefined; fleet: boolean; dock: { x: number; y: number } | null; busy: readonly General[]; now: number; pace: number; run: Run; onClose: () => void; onTrain: () => void }
+interface Props { camp: CampState; player: PlayerInfo; x: number; y: number; site: Site | null; foodCut: number; title: string | null; raid: string | null; siege: { id: string; face: number } | null; boss: { id: string; face: number } | null; warning: string | null; tile: number | undefined; fleet: boolean; dock: { x: number; y: number } | null; busy: readonly General[]; now: number; pace: number; run: Run; onClose: () => void; onTrain: () => void }
 
 /** Đội hình gợi ý: loại quân hợp nhất với đối thủ và địa hình đi trước, tối đa ba loại. */
 function suggest(camp: CampState, site: Site | null, ground: Ground | undefined, fits: (key: string) => boolean): Troops {
@@ -27,8 +27,8 @@ function suggest(camp: CampState, site: Site | null, ground: Ground | undefined,
   return out;
 }
 
-export function DispatchPanel({ camp, player, x, y, site, foodCut, title: mission, raid, siege, warning, tile, fleet, dock, busy: away, now, pace, run, onClose, onTrain }: Props) {
-  const ground = groundAt(tile, x, y);
+export function DispatchPanel({ camp, player, x, y, site, foodCut, title: mission, raid, siege, boss, warning, tile, fleet, dock, busy: away, now, pace, run, onClose, onTrain }: Props) {
+  const ground = boss ? undefined : groundAt(tile, x, y);
   /** Ném lao vào bờ thì chỉ Bè Lao có ích. */
   const shelling = fleet && raid !== null && tile !== Tile.Water;
   const fits = (key: string) => { const { branch } = parseTroop(key); return isShip(branch) === fleet && (!shelling || branch === "be_lao"); };
@@ -45,7 +45,9 @@ export function DispatchPanel({ camp, player, x, y, site, foodCut, title: missio
   const lead = leadSide(camp, leaders ?? undefined);
   const speed = (count ? slowest(picked) : UNIT_STATS.army.speed) * (1 + orderOf(lead, "ma_phi_van")) * (1 + marchBoost(camp, isWarLand(x, y)));
   const from = dock ?? { x: player.camp.x, y: player.camp.y + 2 };
-  const travel = Math.hypot(x - from.x, y - from.y) / (speed * marchPace(pace));
+  const walk = Math.hypot(x - from.x, y - from.y) / (speed * marchPace(pace));
+  // Trùm ở đâu quân cũng tới kịp trận.
+  const travel = boss ? Math.min(walk, (BOSS_RULE.walk * 60) / pace) : walk;
   const problem = squadProblem(picked);
   const tired = site?.kind === "beast" && camp.stamina < STAMINA.perFight;
 
@@ -55,7 +57,7 @@ export function DispatchPanel({ camp, player, x, y, site, foodCut, title: missio
   const canChore = (site?.kind === "node" ? !site.mine : site?.kind === "beast" && !site.bandit) && !isWarLand(x, y) && homeFaction(x, y) === player.faction;
   const send = async (chore: boolean) => {
     setBusy(true);
-    if (await run({ t: "dispatch", troops: picked, x, y, ...(raid && { raid }), ...(siege && { siege }), ...(leaders && { leaders }), ...(chore && { chore }) })) onClose();
+    if (await run({ t: "dispatch", troops: picked, x, y, ...(raid && { raid }), ...(siege && { siege }), ...(boss && { boss }), ...(leaders && { leaders }), ...(chore && { chore }) })) onClose();
     else setBusy(false);
   };
   let outlook: { text: string; tone: string } | null = null;
@@ -100,6 +102,7 @@ export function DispatchPanel({ camp, player, x, y, site, foodCut, title: missio
           {haul && foodCut > 0 && site?.kind === "node" && site.resource === "luong" && <p className="warn">Vùng này đang thiếu lương nên hái được ít hơn {Math.round(foodCut * 100)}%.</p>}
           {site?.kind === "beast" && <p className="gain"><span>Sức bền</span><span>tốn {STAMINA.perFight}, đang có {num(camp.stamina)}</span></p>}
           {outlook && <p className={`outlook ${outlook.tone}`}>{outlook.text}</p>}
+          {boss && <p className="muted">Quân đánh trùm không chết, chỉ bị thương nhẹ, và không tốn sức bền.</p>}
           {warning && <p className="warn">{warning}</p>}
           {problem && <p className="warn">{problem}</p>}
           {tired && <p className="warn">Chưa đủ sức bền. Sức bền tự hồi {num(STAMINA.perHour * pace)} mỗi giờ.</p>}

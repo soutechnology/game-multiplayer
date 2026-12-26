@@ -5,6 +5,7 @@ import { CRAFTS, CraftRules, DEFAULT_CRAFT_RULES, RANK_MAX, buildingShare, campR
 import { addTroops, parseTroop, ratesPerHour, type CampState, type Troops } from "./camp.ts";
 import { CallSetting, NatureSetting, working } from "./nature.ts";
 import { SpiralSetting } from "./spiral.ts";
+import { BossCall, BossSetting } from "./boss.ts";
 import type { AllyBrief } from "./alliance.ts";
 import { orderOf, type LeadSide } from "./leaders.ts";
 
@@ -79,9 +80,19 @@ export const SETTINGS = {
   vong_xoay: SpiralSetting,
   /** Đợt thiên tai quản trị viên gọi thử. */
   goi_thien_tai: CallSetting,
+  /** Giờ mở và máu của năm trùm mùa 1. */
+  trum: BossSetting,
+  /** Lượt trùm quản trị viên gọi thử. */
+  goi_trum: BossCall,
 } as const;
 export type SettingKey = keyof typeof SETTINGS;
 export type Setting<K extends SettingKey> = z.infer<(typeof SETTINGS)[K]>;
+
+/** Ngày mở theo kịch bản mùa 1. Mặc định ở trên để mở ngay cho chơi thử, còn máy chủ thật dùng bộ này. */
+export const SEASON_ONE = {
+  ngay_quan_vung: { ngay: 8 },
+  ngay_mo_vung: { bien_vien: 15, day_can: 29, ron_nuoc: 50 },
+} as const satisfies { [K in SettingKey]?: Setting<K> };
 
 export function newbieDays(serverDays: number, { share, minDays, maxDays }: Setting<"bao_ve_nguoi_moi">): number {
   return Math.min(maxDays ?? Infinity, Math.max(minDays, serverDays * share));

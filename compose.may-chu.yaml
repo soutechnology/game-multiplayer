@@ -1,0 +1,60 @@
+# Đắp lên compose.yaml khi chạy trên máy chủ thật. Gọi qua `bash may-chu.sh`, xem HUONG-DAN-MAY-CHU.md.
+# Chỉ Caddy mở cổng ra internet. Mật khẩu và tên miền nằm trong may-chu-rieng/cau-hinh.env, không có trong kho.
+x-chung: &chung
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  # Không chặn thì nhật ký phình tới lúc đầy ổ đĩa.
+  logging: { driver: json-file, options: { max-size: 10m, max-file: "5" } }
+
+services:
+  db:
+    <<: *chung
+    shm_size: 256m
+    stop_grace_period: 1m
+  game:
+    <<: *chung
+    # Lúc tắt, game ghi nốt những gì còn trong bộ nhớ.
+    stop_grace_period: 1m
+    ports: !reset []
+    environment:
+      GAME_PACE: "1"
+      # Tin Caddy và mạng nội bộ, để đếm số lần đăng nhập theo từng người chơi thay vì gộp hết vào Caddy.
+      TRUST_PROXY: loopback,linklocal,uniquelocal
+  admin:
+    <<: *chung
+  web:
+    <<: *chung
+    image: caddy:2.11.9
+    environment:
+      DIA_CHI: ${DIA_CHI:?Chưa có tên miền. Chạy bash may-chu.sh cai-dat trước.}
+      CADDY_TUY_CHON: ${CADDY_TUY_CHON:-}
+    ports:
+      - "${CONG_HTTP:-80}:80"
+      - "${CONG_HTTPS:-443}:443"
+      - "${CONG_HTTPS:-443}:443/udp"
+    volumes:
+      # Gắn cả thư mục: gắn riêng một tệp thì sau khi cập nhật Caddy vẫn thấy tệp cũ.
+      - ./van-hanh/web:/etc/caddy:ro
+      - tinh-trang:/srv/tinh-trang:ro
+      # Chứng chỉ HTTPS. Mất thì phải xin lại, mà mỗi tuần chỉ được xin vài lần.
+      - caddy:/data
+  van-hanh:
+    <<: *chung
+    build: van-hanh
+    init: true
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGHOST: db
+      PGUSER: game
+      PGDATABASE: game
+      PGPASSWORD: ${DB_PASSWORD:?Chưa có mật khẩu cơ sở dữ liệu. Chạy bash may-chu.sh cai-dat trước.}
+      SAO_LUU_XA: ${SAO_LUU_XA:-}
+    volumes:
+      - ./sao-luu:/sao-luu
+      - ./may-chu-rieng/rclone:/root/.config/rclone
+      - tinh-trang:/tinh-trang
+volumes:
+  caddy:
+  tinh-trang:

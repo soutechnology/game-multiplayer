@@ -111,6 +111,18 @@ Cùng chỗ đó có ô đặt ngày bắt đầu học được quân vùng, m�
 
 Còi đã kêu thì đợt đó giữ nguyên, đổi lịch chỉ có tác dụng từ đợt sau. **Gọi thử một đợt** làm còi kêu ngay và thiên tai ập tới sau 10 phút trên cả bản đồ. Đây là thiên tai thật, kể cả với người mới, nên phải đánh dấu xác nhận.
 
+### Trùm thứ Bảy
+
+> ✅ Đã có trong game, ở mục Máy chủ.
+
+| Ô cấu hình | Mặc định | Ý nghĩa |
+| --- | --- | --- |
+| Bật trùm theo lịch | Bật | Tắt thì không mở lượt mới, trận đang diễn ra vẫn đánh tới cùng |
+| Giờ mở trong ngày | 12, 20, 22 | Từ 6 tới 23 giờ, tối đa bốn lượt mỗi thứ Bảy |
+| Máu trùm | 100% | Từ 5 đến 500%, nhân vào máu đã tính theo số người còn chơi |
+
+**Gọi thử một trùm** làm trùm hiện ngay và mở đánh sau 2 phút. Người chơi nhận thưởng thật, nhưng phe không được cộng Điểm Triều.
+
 ### Vòng xoáy
 
 > ✅ Đã có trong game, ở mục Máy chủ.

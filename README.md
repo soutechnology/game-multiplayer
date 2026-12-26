@@ -19,6 +19,17 @@ bash chay-game.sh quan-tri   # mở trang quản trị, game phải đang chạy
 
 Người không rành lập trình xem [hướng dẫn từng bước trên máy Mac](HUONG-DAN-MAC.md).
 
+## Chạy trên máy chủ thật
+
+`bash may-chu.sh cai-dat` dựng cả bộ trên Ubuntu: Caddy tự lo HTTPS, sao lưu mỗi giờ, khôi phục thử mỗi ngày. Báo động qua Telegram chạy trên GitHub, ở ngoài máy chủ. Từng bước nằm trong [hướng dẫn máy chủ](HUONG-DAN-MAY-CHU.md).
+
+| Tệp | Việc |
+| --- | --- |
+| `compose.may-chu.yaml` | Đắp lên `compose.yaml` khi chạy thật |
+| `may-chu.sh` | Mọi lệnh vận hành |
+| `van-hanh/` | Cấu hình Caddy, máy trực sao lưu, bài canh gác từ bên ngoài |
+| `server/src/opening.ts` | Hẹn giờ mở, xóa dữ liệu chơi thử. Thêm bảng mới thì phải xếp vào `KEPT` hoặc `WIPED` ở đây |
+
 ## Lập trình
 
 Cần Node.js 26.15.1 trở lên (nhánh 26) và Docker, hoặc PostgreSQL 19 cài sẵn.
@@ -65,7 +76,7 @@ Mọi chỗ cách tâm bản đồ dưới 470 ô là vùng giữa, trên bản 
 
 `GAME_PACE` rút ngắn cả các mốc giờ này, trừ thời gian của từng trận.
 
-Tám cấu hình riêng của từng máy chủ nằm trong bảng `server_settings`, chưa có dòng nào thì dùng mặc định. Đọc và ghi qua `world.settings`, sửa thẳng trong bảng thì phải khởi động lại máy chủ:
+Lệnh `may-chu.sh mo-cua` đặt sẵn lịch mùa 1 cho máy chủ thật. Mười cấu hình riêng của từng máy chủ nằm trong bảng `server_settings`, chưa có dòng nào thì dùng mặc định. Đọc và ghi qua `world.settings`, sửa thẳng trong bảng thì phải khởi động lại máy chủ:
 
 | Khóa | Mặc định | Ý nghĩa |
 | --- | --- | --- |
@@ -77,6 +88,8 @@ Tám cấu hình riêng của từng máy chủ nằm trong bảng `server_setti
 | `thien_tai` | bật, mức 100%, trần 15 chuyến và 5% lính mỗi tuần, miễn 9 ngày đầu, lịch 10 tuần mùa Xuân | Lịch, mức độ và trần thiệt hại của thiên tai. Mặc định đầy đủ là `SPRING` trong `shared/src/nature.ts` |
 | `vong_xoay` | bật, hồi 3 lương và 4 sức khỏe mỗi ngày, 2 đoàn chạy đói mỗi vùng đói mỗi ngày, 40% thành cướp, lịch thiên tai riêng của năm vùng nhà | Vòng xoáy đói, dịch, loạn. Mặc định đầy đủ là `SpiralSetting` trong `shared/src/spiral.ts`, luật ở [docs/vong-xoay.md](docs/vong-xoay.md) |
 | `goi_thien_tai` | `null` | Đợt quản trị viên gọi thử gần nhất, ập tới sau 10 phút thật |
+| `trum` | `{"bat": true, "gio": [12, 20, 22], "mau": 1}` | Trùm thứ Bảy: bật tắt, những giờ mở trong ngày, và hệ số nhân vào máu trùm |
+| `goi_trum` | `null` | Trùm quản trị viên gọi thử gần nhất, mở đánh sau 2 phút |
 
 ## Kiểm tra
 
@@ -111,5 +124,6 @@ Game đọc hình thẳng từ `assets`. Thêm gói hình khối vào `assets/qu
 - Ghi vào PostgreSQL trước, rồi mới đổi bộ nhớ và báo cho người chơi.
 - Mỗi lệnh có mã riêng, gửi lại bao nhiêu lần cũng chỉ tính một lần.
 - Tọa độ đã phát hành không bao giờ đổi. Mở rộng bản đồ là nối thêm vành đất ở mép ngoài.
-- Cổng quản trị 8090 chỉ dành cho máy chủ Next.js, không bao giờ mở ra ngoài. Trang quản trị cần HTTPS, tên miền riêng và chỉ cho địa chỉ mạng đã duyệt. Nginx phải gửi `X-Forwarded-Proto`.
-- Khi chạy thật, đặt sau nginx có HTTPS và không mở cổng PostgreSQL ra internet.
+- Cổng quản trị 8090 chỉ dành cho máy chủ Next.js, không bao giờ mở ra ngoài. Trên máy chủ thật, trang quản trị chỉ mở qua SSH. Muốn cho nó ra internet thì cần HTTPS, tên miền riêng, chỉ cho địa chỉ mạng đã duyệt, và máy đứng trước phải gửi `X-Forwarded-Proto`.
+- Khi chạy thật, đặt sau Caddy hoặc nginx có HTTPS và không mở cổng PostgreSQL ra internet. Đặt `TRUST_PROXY` để giới hạn đăng nhập tính theo từng người chơi.
+- Kho công khai: không ghi tên miền, địa chỉ máy hay mật khẩu của máy chủ thật vào mã, issue hoặc PR.
