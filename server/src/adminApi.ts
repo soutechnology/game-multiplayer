@@ -4,8 +4,8 @@ import Fastify, { type FastifyInstance, type FastifyRequest } from "fastify";
 import type { Selectable } from "kysely";
 import { z } from "zod";
 import {
-  AdminLoginBody, DEFAULT_TUNING, GiftBody, RESOURCES, SETTINGS, SettingChange, TuningChange, marksOf, pay, readTuning, settle, soldiersTotal,
-  type GiftLine, type PlayerDetail, type PlayerList, type PlayerRow, type ServerSettings, type SettingKey, type SettingLine, type TuningList,
+  AdminLoginBody, DEFAULT_TUNING, FeedbackAnswer, GiftBody, PlayerAct, RESOURCES, ReportAnswer, SETTINGS, SettingChange, TuningChange, marksOf, pay, readTuning, settle, soldiersTotal,
+  type FeedbackLine, type GiftLine, type Inbox, type Listing, type PlayerDetail, type PlayerList, type PlayerRow, type ReportLine, type ServerSettings, type SettingKey, type SettingLine, type TuningList,
 } from "@game/shared";
 import { adminLogin, adminLogout, findAdmin, type Admin } from "./adminAuth.ts";
 import type { Database, Db } from "./db.ts";
@@ -73,15 +73,33 @@ export async function createAdminApi(db: Db, world: World, logger: boolean): Pro
     const player = playerOf(world, request);
     const camp = structuredClone(player.state);
     settle(camp, Date.now(), world.isOnline(player), world.pace);
+    const { recovery_hash } = await db.selectFrom("accounts").select("recovery_hash").where("id", "=", player.id).executeTakeFirstOrThrow();
     const gifts = await db.selectFrom("gifts").selectAll().where("player_id", "=", player.id).orderBy("at", "desc").limit(20).execute();
     return {
       ...rowOf(world, player), origin: player.origin, resources: camp.resources, minutes: camp.speedupMinutes,
       soldiers: soldiersTotal(camp), people: camp.people, gifts: gifts.map(lineOf),
+      penalties: world.moderation.penaltiesOf(player.id), recoverable: recovery_hash !== null, acts: await world.moderation.actsOn(player.id),
     };
   });
 
   app.post("/players/:id/gifts", async (request): Promise<{ ok: true }> => {
     await give(db, world, request.admin!, playerOf(world, request), GiftBody.parse(request.body));
+    return { ok: true };
+  });
+
+  app.post("/players/:id/acts", async (request): Promise<{ code: string | null }> =>
+    ({ code: await world.moderation.act(request.admin!, playerOf(world, request), PlayerAct.parse(request.body)) }));
+
+  app.get("/inbox", async (): Promise<Inbox> => world.moderation.inbox());
+  const Closed = z.object({ xong: z.literal("1").optional() });
+  app.get("/reports", async (request): Promise<Listing<ReportLine>> => world.moderation.reports(Closed.parse(request.query).xong !== undefined));
+  app.post("/reports/:id", async (request): Promise<{ ok: true }> => {
+    await world.moderation.answerReport(request.admin!, idOf(request), ReportAnswer.parse(request.body));
+    return { ok: true };
+  });
+  app.get("/feedback", async (request): Promise<Listing<FeedbackLine>> => world.moderation.feedbacks(Closed.parse(request.query).xong !== undefined));
+  app.post("/feedback/:id", async (request): Promise<{ ok: true }> => {
+    await world.moderation.answerFeedback(request.admin!, idOf(request), FeedbackAnswer.parse(request.body));
     return { ok: true };
   });
 
@@ -186,6 +204,8 @@ async function settingVersion(db: Db, key: SettingKey): Promise<number> {
 
 const bearer = (request: FastifyRequest) => request.headers.authorization?.replace(/^Bearer /, "");
 
+const idOf = (request: FastifyRequest) => z.uuid("Địa chỉ này không đúng.").parse((request.params as { id: string }).id);
+
 function playerOf(world: World, request: FastifyRequest): Player {
   const player = world.players.get((request.params as { id: string }).id);
   if (!player) throw new CommandError("Không tìm thấy người chơi này.");
@@ -197,7 +217,9 @@ const plain = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toL
 
 function rowOf(world: World, player: Player): PlayerRow {
   const online = world.isOnline(player);
+  const penalties = world.moderation.penaltiesOf(player.id);
   return {
+    locked: penalties.some((p) => p.kind === "khoa"), muted: penalties.some((p) => p.kind === "cam_chat"),
     id: player.id, name: player.name, faction: player.faction, tag: world.alliances.of(player.id)?.tag ?? null,
     marks: marksOf(player.state), power: powerOf(player), online, seenAt: online ? Date.now() : player.state.seenAt,
   };

@@ -6,13 +6,15 @@ import {
   NAVY, RING, SHIPS, Tile, cargoCount, cargoRoom, isFleet, isShip, parseTroop, regionAt, campRow, facePoint, isWarLand, ringAt, safeUntil,
   type AllyState, type BandView, type BattleView, type Building, type CampState, type Channel, type FlagView, type General, type OtherEntity, type OwnUnit, type PlayerInfo, type Quest, type Region, type Resource, type SiegeView, type Site, type SpiralView, type TributeView,
 } from "@game/shared";
-import { audio } from "./fx/audio.ts";
+import { audio, roarOf } from "./fx/audio.ts";
 import { EffectOverlay, type Effect } from "./fx/effects.ts";
 import { GameEvents } from "./fx/events.ts";
+import { leaderLine, type Line } from "./fx/lines.ts";
 import { battleAt } from "./game/battleClock.ts";
 import { MapView } from "./game/MapView.ts";
 import { GameClient, logout } from "./net.ts";
 import { GiftNotice } from "./ui/GiftNotice.tsx";
+import { RecoveryReminder } from "./ui/AccountBlock.tsx";
 import { AlliancePanel, newsText } from "./ui/AlliancePanel.tsx";
 import { BuildMenu, BuildingPanel, listTroops } from "./ui/BuildingPanel.tsx";
 import { CampScreen } from "./ui/CampScreen.tsx";
@@ -20,6 +22,7 @@ import { ChatPanel, speaker, useRead } from "./ui/ChatPanel.tsx";
 import { BoostContext, FactionContext, CloseButton, GatherContext, Icon, LoreContext, SheetPhaseContext, StatRow, brief, duration, num, useLinger, useNow, type Run } from "./ui/common.tsx";
 import { DispatchPanel } from "./ui/DispatchPanel.tsx";
 import { DockPanel } from "./ui/DockPanel.tsx";
+import { FeedbackPanel } from "./ui/FeedbackPanel.tsx";
 import { LeadersPanel } from "./ui/LeadersPanel.tsx";
 import { NatureBanner, NaturePanel, Weather, stormNow, natureHeadline, natureHere, natureIcon, natureText } from "./ui/NaturePanel.tsx";
 import { QuestPanel } from "./ui/QuestPanel.tsx";
@@ -29,6 +32,7 @@ import { ReportPanel, foeName } from "./ui/ReportPanel.tsx";
 import { Gained, type Reward } from "./ui/Rewards.tsx";
 import { SeasonNotice } from "./ui/SeasonNotice.tsx";
 import { SettingsPanel } from "./ui/SettingsPanel.tsx";
+import { Speech } from "./ui/Speech.tsx";
 import { BandCard, CartCard, MealQuestion, RegionCard } from "./ui/SpiralCards.tsx";
 import { DeclareCard, LeaveButton, SiegeBanner, SiegePanel, holding, middleWarning } from "./ui/SiegeCards.tsx";
 import { AlarmBanner, FlagInfo, LandActions, OtherInfo, activeAlarms, canPlant, flagStance } from "./ui/WarCards.tsx";
@@ -36,9 +40,9 @@ import { AlarmBanner, FlagInfo, LandActions, OtherInfo, activeAlarms, canPlant, 
 interface Target { x: number; y: number; siteId: string | null; flagId?: string; otherId?: string; siegeId?: string; region?: Region }
 /** Nơi đạo quân sắp đi tới. fleet: đi bằng thuyền. raid: đánh đạo quân này của người khác. */
 interface Mission { title: string | null; fleet?: boolean; raid?: string; siege?: { id: string; face: number }; attacking?: boolean }
-type Panel = { kind: "building"; building: Building } | { kind: "dispatch"; target: Target; mission: Mission } | { kind: "quests" } | { kind: "reports" } | { kind: "alliance" } | { kind: "chat" } | { kind: "buildMenu" } | { kind: "leaders" } | { kind: "dock" } | { kind: "ranks" } | { kind: "nature" } | { kind: "settings" } | { kind: "trade"; to?: string };
+type Panel = { kind: "building"; building: Building } | { kind: "dispatch"; target: Target; mission: Mission } | { kind: "quests" } | { kind: "reports" } | { kind: "alliance" } | { kind: "chat" } | { kind: "buildMenu" } | { kind: "leaders" } | { kind: "dock" } | { kind: "ranks" } | { kind: "nature" } | { kind: "settings" } | { kind: "feedback" } | { kind: "trade"; to?: string };
 
-export function GameScreen({ token, onSignedOut }: { token: string; onSignedOut: () => void }) {
+export function GameScreen({ token, onSignedOut }: { token: string; onSignedOut: (reason: string | null) => void }) {
   const [client, setClient] = useState<GameClient | null>(null);
   useEffect(() => {
     const next = new GameClient(token);
@@ -48,15 +52,15 @@ export function GameScreen({ token, onSignedOut }: { token: string; onSignedOut:
   return client && <Connected client={client} token={token} onSignedOut={onSignedOut} />;
 }
 
-function Connected({ client, token, onSignedOut }: { client: GameClient; token: string; onSignedOut: () => void }) {
-  const { status, player, camp } = useSyncExternalStore(client.subscribe, client.getSnapshot);
-  useEffect(() => { if (status === "signed-out") onSignedOut(); }, [status, onSignedOut]);
+function Connected({ client, token, onSignedOut }: { client: GameClient; token: string; onSignedOut: (reason: string | null) => void }) {
+  const { status, farewell, player, camp } = useSyncExternalStore(client.subscribe, client.getSnapshot);
+  useEffect(() => { if (status === "signed-out") onSignedOut(farewell); }, [status, farewell, onSignedOut]);
   if (!player || !camp) return <div className="loading first" role="status"><h1>Triều Rút</h1><p>{status === "offline" ? "Chưa nối được máy chủ. Đang thử lại…" : "Đang vào thế giới…"}</p><i /></div>;
-  return <Playing client={client} player={player} onLeave={() => { void logout(token); onSignedOut(); }} />;
+  return <Playing client={client} player={player} onLeave={() => { void logout(token); onSignedOut(null); }} />;
 }
 
 function Playing({ client, player, onLeave }: { client: GameClient; player: PlayerInfo; onLeave: () => void }) {
-  const { status, units, devices, reports, pace, camp: saved, ally, allies, flags, news, chat, groups, blocked, sieges, tributes, trade, market, ranks, rings, regionalsAt, openedAt, docks, nature, spiral, tide } = useSyncExternalStore(client.subscribe, client.getSnapshot);
+  const { status, units, devices, reports, pace, camp: saved, ally, allies, flags, news, chat, groups, blocked, sieges, tributes, trade, market, ranks, rings, regionalsAt, openedAt, docks, nature, spiral, tide, recoverable } = useSyncExternalStore(client.subscribe, client.getSnapshot);
   const now = useNow(client);
   const day = worldDay(now, openedAt, pace);
   // Tính lại mỗi giây và ngay khi máy chủ gửi trạng thái mới.
@@ -81,17 +85,30 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
   const screen = useRef<HTMLDivElement>(null);
   const overlay = useRef<EffectOverlay | null>(null);
   const events = useRef(new GameEvents());
+  /** Lời đang nói. foe: lời của trùm. */
+  const [speech, setSpeech] = useState<{ line: Line; foe?: boolean } | null>(null);
   const [reward, setReward] = useState<Reward | null>(null);
 
   useEffect(() => {
     const next = new MapView(client, {
-      onUnit: (id) => { setSelectedId(id); setTarget(null); },
-      onSite: (id) => { const site = client.sites.get(id); if (site) setTarget({ x: site.x, y: site.y, siteId: id }); },
+      onUnit: (id) => {
+        setSelectedId(id);
+        setTarget(null);
+        const chief = client.getSnapshot().units.find((u) => u.id === id)?.army?.leaders?.chief;
+        if (chief) setSpeech({ line: leaderLine(chief, "chon") });
+      },
+      onSite: (id) => {
+        const site = client.sites.get(id);
+        if (!site) return;
+        setTarget({ x: site.x, y: site.y, siteId: id });
+        if (site.kind === "beast") audio.play(roarOf(site));
+      },
       onFlag: (id) => { const flag = client.getSnapshot().flags.get(id); if (flag) setTarget({ x: flag.x, y: flag.y, siteId: null, flagId: id }); },
       onOther: (id) => { const other = client.others.get(id); if (other) setTarget({ x: Math.floor(other.x), y: Math.floor(other.y), siteId: null, otherId: id }); },
       onCamp: () => setView("camp"),
       onGround: (x, y) => setTarget((open) => (open ? null : { x, y, siteId: null })),
       onRegion: (x, y) => setTarget((open) => (open ? null : { x, y, siteId: null, region: regionAt(x, y) })),
+      onOrder: (chief) => setSpeech({ line: leaderLine(chief, "ra_lenh") }),
       onMove: () => {},
     });
     map.current = next;
@@ -157,6 +174,11 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
     const timer = setTimeout(() => setNotice(null), 5_000);
     return () => clearTimeout(timer);
   }, [notice]);
+  useEffect(() => {
+    if (!speech) return;
+    const timer = setTimeout(() => setSpeech(null), 4_500);
+    return () => clearTimeout(timer);
+  }, [speech]);
   /** Sóng lớn quét qua màn hình: khi biển rút hoặc dâng, và khi lũ ập tới trại. */
   const surge = () => { audio.play("trieu"); overlay.current?.play("trieu", innerWidth / 2, innerHeight / 2, { size: Math.min(900, Math.max(innerWidth, innerHeight)) }); };
   useEffect(() => {
@@ -168,7 +190,11 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
   const latest = reports[0];
   useEffect(() => {
     if (!latest || latest.id === seenReport || client.now() - latest.at > 10_000) return;
-    if (latest.kind === "battle" || latest.kind === "duel") audio.play(latest.won ? "thang" : "thua");
+    if (latest.kind === "battle" || latest.kind === "duel") {
+      audio.play(latest.won ? "thang" : "thua");
+      if (latest.won) audio.play("ho_thang", 0.5);
+      if (latest.chief) setSpeech({ line: leaderLine(latest.chief, latest.won ? "thang" : "thua") });
+    }
     else if (latest.kind === "gather") audio.play(latest.gems ? "ngoc" : latest.resource === "go" ? "chat_cay" : "nhan_do");
     else audio.play("bao");
     if (latest.kind === "battle") setNotice(`${latest.won ? "Thắng" : "Thua"} ${foeName(latest)} cấp ${latest.level}. ${num(countTroops(latest.fallen))} lính bị thương.`);
@@ -193,8 +219,14 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
   const run = useCallback<Run>(async (order) => {
     const error = await client.order(order);
     if (error) { audio.play("loi"); setNotice(error); }
-    else if (order.t === "march") audio.play(client.getSnapshot().units.find((u) => u.id === order.unitId)?.army ? "len_duong" : "tham_do");
-    else if (order.t === "dispatch") audio.play("len_duong");
+    else if (order.t === "march") {
+      const army = client.getSnapshot().units.find((u) => u.id === order.unitId)?.army;
+      audio.play(army ? "len_duong" : "tham_do");
+      if (army?.leaders) setSpeech({ line: leaderLine(army.leaders.chief, "xuat_quan") });
+    } else if (order.t === "dispatch") {
+      audio.play("len_duong");
+      if (order.leaders) setSpeech({ line: leaderLine(order.leaders.chief, "xuat_quan") });
+    }
     else if (order.t === "tidy") audio.play("chat_cay");
     return error === null;
   }, [client]);
@@ -321,6 +353,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
     { name: "Bến", icon: "ben", open: () => setPanel({ kind: "dock" }) },
     { name: "Chợ", icon: "giao_thuong", dot: Boolean(tradeCalls(trade, player.id)), open: () => setPanel({ kind: "trade" }) },
     { name: "Bảng đua", icon: "bang_dua", open: () => setPanel({ kind: "ranks" }) },
+    { name: "Góp ý", icon: "hiep_dinh", open: () => setPanel({ kind: "feedback" }) },
     { name: "Cài đặt", icon: "cai_dat", open: () => setPanel({ kind: "settings" }) },
   ];
 
@@ -376,12 +409,14 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
             <button onClick={() => setPanel({ kind: "building", building: "nha_chinh" })}>Cho lính về làm dân</button>
           </div>
         )}
+        {!recoverable && marksOf(camp) >= 2 && <RecoveryReminder playerId={player.id} onOpen={() => setPanel({ kind: "settings" })} />}
         {quest && <QuestChip camp={camp} quest={quest} onOpen={() => setPanel({ kind: "quests" })} onGo={() => goTo(quest)} onClaim={() => run({ t: "claim", quest: quest.id })} />}
       </header>
 
       {status !== "online" && <div className="lost-link" role="status">Mất kết nối, đang nối lại</div>}
 
       <div className="bottom">
+        {speech && <Speech {...speech} />}
         {notice && <div className="notice" role="alert">{notice}</div>}
         {view === "map" && target?.region && (
           <RegionCard
@@ -464,7 +499,8 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
           run={run} onShow={lookAt} onAlliance={() => setPanel({ kind: "alliance" })} onDone={setNotice} onClose={closePanel}
         />
       )}
-      {panel?.kind === "settings" && <SettingsPanel devices={devices} onLeave={onLeave} onClose={closePanel} />}
+      {panel?.kind === "settings" && <SettingsPanel client={client} name={player.name} recoverable={recoverable} devices={devices} onLeave={onLeave} onClose={closePanel} />}
+      {panel?.kind === "feedback" && <FeedbackPanel run={run} onDone={setNotice} onClose={closePanel} />}
       {panel?.kind === "ranks" && <RankPanel ranks={ranks} now={now} onAsk={client.askRanks} onClose={closePanel} />}
       {panel?.kind === "trade" && (
         <TradePanel tributes={tributes} trade={trade} market={market} camp={camp} player={player} now={now} pace={pace} to={panel.to} run={run} onVisit={client.visitMarket} onClose={closePanel} />

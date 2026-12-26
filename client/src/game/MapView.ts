@@ -1,7 +1,7 @@
 import { AnimatedSprite, Application, Assets, Container, Graphics, RenderLayer, Sprite, Text, UniformGroup, type Spritesheet, Texture } from "pixi.js";
 import { Viewport } from "pixi-viewport";
-import { ALLY_COLORS, BEAST, CHUNK, FLAG, FOG_CELL, GENERAL, RING, RINGS, SIEGE, countTroops, facePoint, ringAt, wallLeft, parseTroop, type BattleView, type Building, type FlagView, type OtherEntity, type OwnUnit, type Site, type Troops } from "@game/shared";
-import { audio } from "../fx/audio.ts";
+import { ALLY_COLORS, BEAST, CHUNK, FLAG, FOG_CELL, GENERAL, RING, RINGS, SIEGE, countTroops, facePoint, ringAt, wallLeft, parseTroop, type BattleView, type General, type Building, type FlagView, type OtherEntity, type OwnUnit, type Site, type Troops } from "@game/shared";
+import { audio, roarOf, type Sound } from "../fx/audio.ts";
 import { reducedMotion } from "../fx/motion.ts";
 import { Particles } from "../fx/particles.ts";
 import { EffectPlayer, type Effect } from "../fx/effects.ts";
@@ -51,6 +51,8 @@ export interface MapEvents {
   /** Trại hoặc đạo quân của người khác. */
   onOther(id: string): void;
   onCamp(): void;
+  /** Tướng của mình vừa ra lệnh trong trận đang xem. */
+  onOrder(chief: General): void;
   onMove(): void;
 }
 
@@ -253,11 +255,16 @@ export class MapView {
   }
 
   /** Trận đang thấy trên màn hình: lao vào nhau thì va chạm, rồi lần lượt từng bên chém trúng bên kia. */
-  private battleEffects(key: string, since: number, now: number, strike: number, x: number, y: number, boost: number): void {
+  private battleEffects(key: string, since: number, now: number, strike: number, x: number, y: number, boost: number, roar?: Sound): void {
     const { clash, slash } = this.cues.cue(key, since, now, strike);
     const [px, py] = [x * TILE_W, y * TILE_H];
     if (!this.active || (!clash && !slash) || !this.viewport.getVisibleBounds().contains(px, py)) return;
-    if (clash) audio.play("va_cham");
+    if (clash) {
+      audio.play("va_cham");
+      audio.play("ho_xung_tran");
+      // Lính hô trước, bên kia gầm đáp lại.
+      if (roar) audio.play(roar, 0.6);
+    }
     if (!slash) return;
     const at = performance.now() / 1000;
     const left = strike % 2 === 0;
@@ -694,8 +701,10 @@ export class MapView {
         foe.caption = `${enemy.name} ${counts[1]}`;
         foe.shout(shouts[1]);
         const battle = `${unit.id}:${task.since}`;
+        const chief = army.leaders?.chief;
+        if (this.active && chief && this.cues.called(battle, orderAt(task.battle, chief, task.since, task.until), now)) this.events.onOrder(chief);
         battles.add(battle);
-        this.battleEffects(battle, task.since, now, strike, at.x, at.y, boost);
+        this.battleEffects(battle, task.since, now, strike, at.x, at.y, boost, task.kind === "fight" ? roarOf(task) : undefined);
         continue;
       }
       actor.place(at.x, at.y, at.vx, at.vy, seconds);
@@ -933,6 +942,12 @@ function shoutsAt(battle: BattleView, since: number, until: number, now: number)
     return order ? GENERAL[order.general].order : null;
   };
   return [of(0), of(1)];
+}
+
+/** Lúc chủ tướng của mình cất tiếng ra lệnh. Lệnh không tính theo nhịp thì hô ngay đầu trận. null: trận xong trước khi kịp ra lệnh. */
+function orderAt(battle: BattleView, chief: General, since: number, until: number): number | null {
+  const beat = battle.orders?.find((o) => o.side === 0)?.beat ?? (GENERAL[chief].beats === 0 ? 1 : null);
+  return beat === null ? null : since + ((beat - 1) / Math.max(1, battle.history.length)) * (until - since);
 }
 
 const titled = (tag: string | null | undefined, name: string) => (tag ? `[${tag}] ${name}` : name);

@@ -1,3 +1,5 @@
+import type { Beast } from "@game/shared";
+
 /** Âm hành động trong assets/am_thanh. */
 export const SOUNDS = {
   /** gap: hai lần phát cách nhau ít nhất chừng này mili giây. voices: tối đa mấy tiếng cùng lúc. */
@@ -22,8 +24,23 @@ export const SOUNDS = {
   tin_nhan: { gap: 1_500, voices: 1, gain: 0.4 },
   ngoc: { gap: 800, voices: 1, gain: 0.7 },
   chat_cay: { gap: 800, voices: 1, gain: 0.6 },
+  /** Lính hô lúc xông vào và lúc thắng trận. */
+  ho_xung_tran: { gap: 2_500, voices: 1, gain: 0.7 },
+  ho_thang: { gap: 3_000, voices: 1, gain: 0.6 },
+  /** Tiếng gầm: gam_<loài thú>, gam_cuop là cướp đói, gam_<trùm> theo mã trong lines.ts. */
+  gam_oc_bun: { gap: 1_500, voices: 1, gain: 0.7 },
+  gam_quan_reu: { gap: 1_500, voices: 1, gain: 0.7 },
+  gam_cua_dat: { gap: 1_500, voices: 1, gain: 0.65 },
+  gam_thu_gio: { gap: 1_500, voices: 1, gain: 0.7 },
+  gam_cuop: { gap: 1_500, voices: 1, gain: 0.65 },
+  gam_tuong_canh_nut: { gap: 4_000, voices: 1, gain: 0.95 },
+  gam_co_muoi: { gap: 4_000, voices: 1, gain: 0.8 },
+  gam_cua_ganh_cho: { gap: 4_000, voices: 1, gain: 0.95 },
+  gam_song_tuong_bun: { gap: 4_000, voices: 1, gain: 0.95 },
+  gam_nguoi_giu_day: { gap: 4_000, voices: 1, gain: 1 },
 } as const;
 export type Sound = keyof typeof SOUNDS;
+export const roarOf = ({ beast, bandit }: { beast: Beast; bandit?: true }): Sound => (bandit ? "gam_cuop" : `gam_${beast}`);
 
 /**
  * Nhạc và tiếng môi trường chạy lặp. seconds là độ dài đúng một vòng, do art/am_thanh/lam_nhac.py in ra.
@@ -43,7 +60,7 @@ const LOOP_PAD = 0.5;
 const FADE = 1.6;
 
 /** Tổng số tiếng được chồng lên nhau, tính mọi loại. */
-const MAX_VOICES = 5;
+const MAX_VOICES = 7;
 const KEY = "trieu-rut.am-thanh";
 
 /** volume: âm hành động và môi trường. music: nhạc nền. */
@@ -132,8 +149,8 @@ export class AudioManager {
     if (this.context) void (hidden ? this.context.suspend() : this.context.resume()).catch(() => undefined);
   }
 
-  /** Trả về true khi có phát. Vừa phát xong tiếng đó hoặc đang quá nhiều tiếng thì bỏ qua. */
-  play(name: Sound): boolean {
+  /** delay: chờ mấy giây rồi mới kêu. Trả về true khi có phát. Vừa phát xong tiếng đó hoặc đang quá nhiều tiếng thì bỏ qua. */
+  play(name: Sound, delay = 0): boolean {
     const { context, master } = this;
     const buffer = this.buffers.get(name);
     if (!this.settings.on || this.settings.volume === 0 || !context || !master || !buffer || context.state !== "running") return false;
@@ -153,7 +170,7 @@ export class AudioManager {
       level.disconnect();
     };
     this.playing.set(source, name);
-    source.start();
+    source.start(context.currentTime + delay);
     return true;
   }
 

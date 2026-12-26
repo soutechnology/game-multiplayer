@@ -60,6 +60,7 @@ python art/dua_blender.py
 Trong mã client:
 
 - `client/src/fx/audio.ts`: `audio.play("chem")`. Khoảng nghỉ và số tiếng chồng nhau của từng âm khai báo trong `SOUNDS`. Mọi nút bấm tự có tiếng.
+- `client/src/fx/lines.ts`: lời thoại của tướng và trùm. Mỗi câu có mã `<ai>.<lúc>.<số>`, ví dụ `cat_tham.thang.2`. Tệp lồng tiếng đặt tên theo mã này. Chưa có phần phát giọng.
 - `client/src/fx/effects.ts`: `EffectPlayer` phát hiệu ứng trên bản đồ hoặc trên màn trại, chạy hết thì tự gỡ.
 - `client/src/fx/events.ts`: đổi trạng thái từ máy chủ thành sự kiện, mỗi việc chỉ báo một lần. Thêm sự kiện mới ở đây, không cần thêm tin mạng.
 

@@ -27,6 +27,8 @@ services:
     environment:
       DATABASE_URL: postgres://game:game@db:5432/game
       GAME_PACE: ${GAME_PACE:-1}
+      SUPPORT_URL: ${SUPPORT_URL:-}
+      SIGNUP_GUARD: ${SIGNUP_GUARD:-}
       # Cổng 8090 cho trang quản trị, chỉ mở trong mạng nội bộ của Docker. Đừng thêm nó vào ports.
       ADMIN_HOST: 0.0.0.0
     ports:

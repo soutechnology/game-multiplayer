@@ -1,5 +1,7 @@
-import { createHash, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
+import { createHash, randomBytes, randomInt, scrypt, timingSafeEqual } from "node:crypto";
+import { CODE } from "@game/shared";
 import type { Db } from "./db.ts";
+import { CommandError } from "./errors.ts";
 
 const SESSION_DAYS = 30;
 const COST = { N: 2 ** 16, r: 8, p: 2, maxmem: 128 * 1024 * 1024 };
@@ -30,12 +32,62 @@ export async function createSession(db: Db, accountId: string): Promise<string> 
   return token;
 }
 
-export async function login(db: Db, name: string, password: string): Promise<string | null> {
-  const account = await db.selectFrom("accounts").select(["id", "password_hash"])
-    .where((eb) => eb(eb.fn("lower", ["name"]), "=", name.toLowerCase())).executeTakeFirst();
+const accountNamed = (db: Db, name: string) => db.selectFrom("accounts").select(["id", "password_hash", "recovery_hash"])
+  .where((eb) => eb(eb.fn("lower", ["name"]), "=", name.toLowerCase())).executeTakeFirst();
+
+/** Trả về mã tài khoản khi đúng tên và mật khẩu. */
+export async function checkLogin(db: Db, name: string, password: string): Promise<string | null> {
+  const account = await accountNamed(db, name);
   // Tên không tồn tại vẫn tính một lần băm, để thời gian trả lời không cho biết tên nào có thật.
   const matches = await verifyPassword(password, account?.password_hash ?? (await decoy));
-  return account && matches ? createSession(db, account.id) : null;
+  return account && matches ? account.id : null;
+}
+
+async function requirePassword(db: Db, accountId: string, password: string): Promise<void> {
+  const { password_hash } = await db.selectFrom("accounts").select("password_hash").where("id", "=", accountId).executeTakeFirstOrThrow();
+  if (!(await verifyPassword(password, password_hash))) throw new CommandError("Mật khẩu hiện tại chưa đúng.");
+}
+
+/** Đổi mật khẩu và đăng xuất mọi máy khác, giữ lại phiên đang dùng. */
+export async function changePassword(db: Db, accountId: string, token: string, old: string, password: string): Promise<void> {
+  await requirePassword(db, accountId, old);
+  const password_hash = await hashPassword(password);
+  await db.transaction().execute(async (tx) => {
+    await tx.updateTable("accounts").set({ password_hash }).where("id", "=", accountId).execute();
+    await tx.deleteFrom("sessions").where("account_id", "=", accountId).where("token_hash", "!=", hashToken(token)).execute();
+  });
+}
+
+/** Cấp mã khôi phục mới, mã cũ hết dùng được. Mã đủ dài để không ai đoán nổi, nên chỉ cần băm nhanh. */
+export async function issueRecovery(db: Db, accountId: string): Promise<string> {
+  const code = Array.from({ length: CODE.length }, () => CODE.alphabet[randomInt(CODE.alphabet.length)]).join("");
+  await db.updateTable("accounts").set({ recovery_hash: hashToken(code) }).where("id", "=", accountId).execute();
+  return code;
+}
+
+/** Người chơi tự lấy mã mới. Hỏi lại mật khẩu, để người mượn máy không lấy được trại. */
+export async function renewRecovery(db: Db, accountId: string, password: string): Promise<string> {
+  await requirePassword(db, accountId, password);
+  return issueRecovery(db, accountId);
+}
+
+/** Tìm tài khoản theo tên và mã khôi phục. */
+export async function checkRecovery(db: Db, name: string, code: string): Promise<string | null> {
+  const account = await accountNamed(db, name);
+  const same = timingSafeEqual(hashToken(code), account?.recovery_hash ?? randomBytes(32));
+  return account?.recovery_hash && same ? account.id : null;
+}
+
+/** Đặt mật khẩu mới bằng mã khôi phục. Mã dùng một lần, và mọi máy đang đăng nhập đều bị đăng xuất. */
+export async function resetPassword(db: Db, accountId: string, code: string, password: string): Promise<boolean> {
+  const password_hash = await hashPassword(password);
+  return db.transaction().execute(async (tx) => {
+    // So mã ngay trong câu lệnh ghi, nên hai người gửi cùng một mã thì chỉ một người dùng được.
+    const done = await tx.updateTable("accounts").set({ password_hash, recovery_hash: null })
+      .where("id", "=", accountId).where("recovery_hash", "=", hashToken(code)).returning("id").executeTakeFirst();
+    if (done) await tx.deleteFrom("sessions").where("account_id", "=", accountId).execute();
+    return done !== undefined;
+  });
 }
 
 export async function findSession(db: Db, token: string): Promise<string | null> {
