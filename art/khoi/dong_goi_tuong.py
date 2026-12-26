@@ -7,7 +7,7 @@ MA = dict(phi_van='ma_phi_van', thanh_moc='kieu_thanh_moc', thach_kien='do_thach
 GIAY = 100  # mili giây mỗi khung: một nhịp thở hai giây
 def chinh(a):
     """Chỉnh sắc như ảnh nét, viền nền trong suốt không bị quầng tối."""
-    al = a[..., 3:]; c = a[..., :3]; x = c + (c * c * (3 - 2 * c) - c) * .38; g = x.mean(-1, keepdims=True); x = g + (x - g) * 1.14; r = 1.3 * a.shape[1] / 900; m = gf(al[..., 0], r)[..., None] + 1e-4; n = np.stack([gf(x[..., i] * al[..., 0], r) for i in range(3)], -1) / m; return np.concatenate([(x + (x - n) * .3).clip(0, 1), al], -1)
+    al = a[..., 3:]; c = a[..., :3]; x = c + (c * c * (3 - 2 * c) - c) * .16; g = x.mean(-1, keepdims=True); x = g + (x - g) * 1.10; r = 1.3 * a.shape[1] / 900; m = gf(al[..., 0], r)[..., None] + 1e-4; n = np.stack([gf(x[..., i] * al[..., 0], r) for i in range(3)], -1) / m; return np.concatenate([(x + (x - n) * .3).clip(0, 1), al], -1)
 doc = lambda f: np.asarray(Image.open(f).convert('RGBA')).astype('f4') / 255
 anh = lambda a: Image.fromarray((a * 255 + .5).astype('u1'))
 def luu(L, f, q): os.makedirs(os.path.dirname(f), exist_ok=True); L[0].save(f, save_all=True, append_images=L[1:], duration=GIAY, loop=0, quality=q, alpha_quality=70, method=4, minimize_size=True)
