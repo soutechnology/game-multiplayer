@@ -214,7 +214,7 @@ def dang_yen_ba():
         nb = ct.dv(np.cross(ax, A(0, 1, .15 * s))); nn = ct.dv(np.cross(ax, nb))
         tam(lambda u, v, s=s, nb=nb, nn=nn: c + ax * s * (.55 + .30 * v)[:, None] + nb * ((u - .5) * 2 * np.interp(v, [0, .12, .45, .85, .97, 1], [.014, .035, .068, .070, .045, .012]))[:, None] + nn * (.012 * (1 - (2 * u - 1) ** 2))[:, None], 19, 40, lambda u, v: np.where(((v > .52) & (v < .62) | (v > .68) & (v < .73))[:, None], hx('#f5f1e6'), np.where((v > .45)[:, None], hx(LAM), hx('#a8733e'))) * (.92 + .10 * np.sin(u * 40 + v * 9))[:, None], td.vat_lieu('go'), .012, False)
         quan_day(c, ax * s, .45, .54, .0158, CAM); quan_day(c, ax * s, .26, .40, .0155, '#5a3a24')
-    return dict(m=m, D=d.D, C=d.C, H=d.H, may_anh={'ca': (V(-.06, 0, .96), 2.18, 1.33, (-.05, -1, .03)), 'than': (V(.0, 0, 1.24), 1.05, 1, (-.05, -1, .03)), 'mat': (V(.0, -.03, 1.47), .60, 1, (-.05, -1, .0))})
+    return dict(m=m, D=d.D, C=d.C, H=d.H, may_anh={'ca': (V(-.10, 0, .98), 2.26, 1.33, (-.05, -1, .03)), 'than': (V(.0, 0, 1.24), 1.05, 1, (-.05, -1, .03)), 'mat': (V(.0, -.03, 1.47), .60, 1, (-.05, -1, .0))})
 def dinh_lac_nham():
     """Bà đội trưởng thả đá: năm mươi, vai vuông, da sạm, tóc cua muối tiêu, sẹo ngang mày, nhe cười thách thức; nâng tảng đá quá đầu, đai lưới đá nhỏ, kính che gió đẩy trên trán."""
     TIM, SAM = '#7d5fc7', '#3b3148'; m = nu('#a5704c', (1, 1, 1), 1.0, ('#241a30', '#7a6a9a', '#d6c8f0'), None, ('#5a5250', '#8f8884', '#3e3836'), '#8f5a4c', .45, gia=.55, vach=[((.052, 1.5165), .0016, .010, .35, '#d9a88c')], khuonf=khuon(1.08, 1.10, .006, .008, .000, .004), mi=.0060, vocf=voc_nu(1.42, 1.24, (1.36, 1.14), (1.24, 1.14), (1.14, 1.12), 1.30, .012)); g = RS(151); rad = math.radians
