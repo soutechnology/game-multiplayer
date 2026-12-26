@@ -58,7 +58,7 @@ Phiên bản mới không tự giữ an toàn mãi, nên cần bốn việc sau 
 - Khóa đúng phiên bản bằng `package-lock.json`, máy chủ chỉ cài bằng `npm ci`.
 - GitHub quét lỗ hổng ở mỗi lần gộp mã và mỗi ngày; có lỗi mức cao thì chặn phát hành.
 - Công cụ tự mở yêu cầu cập nhật khi có bản vá, chạy kiểm thử xong mới gộp.
-- Đặt nginx trước máy chủ game và không mở cổng PostgreSQL ra internet.
+- Đặt Caddy hoặc nginx trước máy chủ game và không mở cổng PostgreSQL ra internet.
 
 ## Kiến trúc tổng thể
 

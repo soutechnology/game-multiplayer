@@ -1,0 +1,180 @@
+#!/bin/bash
+# Chạy Triều Rút trên máy chủ thật (Linux). Hướng dẫn từng bước: HUONG-DAN-MAY-CHU.md
+#   bash may-chu.sh cai-dat                        cài lần đầu, hỏi tên miền rồi bật game
+#   bash may-chu.sh cap-nhat                       tải bản mới, sao lưu rồi mới đổi
+#   bash may-chu.sh mo-cua "2027-01-10 19:00"      hẹn giờ mở beta, giờ Việt Nam
+#   bash may-chu.sh trang-thai | nhat-ky           xem đang chạy ra sao
+#   bash may-chu.sh quan-tri | mat-khau-quan-tri   trang quản trị
+#   bash may-chu.sh sao-luu | khoi-phuc [tệp]      sao lưu ngay, hoặc quay về một bản sao lưu
+#   bash may-chu.sh bat | tat                      bật, tắt, giữ nguyên dữ liệu
+set -uo pipefail
+cd "$(dirname "$0")" || exit 1
+RIENG=may-chu-rieng
+CAU_HINH=$RIENG/cau-hinh.env
+
+dung_lai() { printf '\n%s\n\n' "$1" >&2; exit 1; }
+dc() { docker compose --env-file "$CAU_HINH" -f compose.yaml -f compose.may-chu.yaml "$@"; }
+# Đọc từng dòng thay vì `source`, để ký tự lạ trong tệp không bị chạy như lệnh.
+doc() { sed -n "s/^$1=//p" "$CAU_HINH" | tail -1; }
+hoi_chac() {
+  local tra_loi
+  printf '%s\nGõ %s để làm tiếp: ' "$1" "$2"
+  read -r tra_loi
+  [ "$tra_loi" = "$2" ] || dung_lai "Đã thôi, chưa có gì thay đổi."
+}
+dang_chay() { [ -n "$(dc ps --status running -q "$1" 2>/dev/null)" ]; }
+
+can_docker() {
+  command -v docker >/dev/null || dung_lai "Máy chưa có Docker. Cài theo https://docs.docker.com/engine/install/ rồi chạy lại lệnh này."
+  docker info >/dev/null 2>&1 || dung_lai "Chưa dùng được Docker. Hãy thử lại với sudo: sudo bash may-chu.sh $LENH"
+  docker compose version >/dev/null 2>&1 || dung_lai "Docker thiếu phần Compose. Cài gói docker-compose-plugin rồi chạy lại."
+}
+
+bat() {
+  dc up -d --wait db || { dc logs --tail 20 db; dung_lai "Chưa bật được cơ sở dữ liệu."; }
+  # Mật khẩu chỉ được đặt lúc tạo dữ liệu lần đầu. Đặt lại mỗi lần bật để tệp cấu hình luôn đúng, kể cả khi máy từng chạy bản chơi thử.
+  printf "alter user game password '%s';\n" "$(doc DB_PASSWORD)" | dc exec -T db psql -q -v ON_ERROR_STOP=1 -U game -d game >/dev/null || dung_lai "Chưa đặt được mật khẩu cơ sở dữ liệu."
+  if ! dc up -d --wait game web van-hanh; then
+    dc logs --tail 30 game web
+    dung_lai "Chưa bật được game. Hãy gửi lại phần chữ ở trên để được giúp, nhớ xóa tên miền nếu muốn giữ kín."
+  fi
+}
+
+# Chạy một việc rồi thôi. Cắt bàn phím khỏi nó, không thì nó nuốt mất câu trả lời người dùng gõ cho câu hỏi kế tiếp.
+chay_rieng() { dc run --rm -T --no-deps "$@" </dev/null; }
+sao_luu() { chay_rieng van-hanh sao-luu "${1:-}"; }
+
+cai_dat() {
+  local ten_mien sau cong
+  [ ! -f "$CAU_HINH" ] || dung_lai "Máy này cài rồi. Muốn đổi tên miền thì sửa $CAU_HINH rồi chạy: bash may-chu.sh bat"
+  echo "Tên miền của game, ví dụ choi.tenmien.vn. Tên miền phải trỏ sẵn về máy chủ này."
+  read -rp "Tên miền: " ten_mien
+  [[ "$ten_mien" =~ ^([a-z0-9-]+\.)+[a-z]{2,}$ ]] || dung_lai "Tên miền chưa đúng. Chỉ gõ tên, chữ thường, không có https:// và dấu gạch chéo."
+  read -rp "Máy này đã có web khác chạy ở cổng 80 và 443 chưa? (co/khong): " sau
+  case "$sau" in co | khong) ;; *) dung_lai "Hãy gõ co hoặc khong." ;; esac
+
+  mkdir -p "$RIENG/rclone" sao-luu && chmod 700 "$RIENG" sao-luu
+  umask 077
+  {
+    echo "DB_PASSWORD=$(od -An -tx1 -N24 /dev/urandom | tr -d ' \n')"
+    if [ "$sau" = co ]; then
+      # Web có sẵn lo HTTPS rồi chuyển vào đây. Chỉ nghe trên chính máy này.
+      printf 'DIA_CHI=http://:80\nCONG_HTTP=127.0.0.1:8088\nCONG_HTTPS=127.0.0.1:8444\n'
+    else
+      echo "DIA_CHI=$ten_mien"
+    fi
+    echo "TEN_MIEN=$ten_mien"
+    echo "# Nơi chép bản sao lưu ra ngoài máy, xem HUONG-DAN-MAY-CHU.md"
+    echo "SAO_LUU_XA="
+    echo "# Đường dẫn để người chơi nhắn ban quản trị khi quên mật khẩu, ví dụ nhóm Telegram hay Facebook"
+    echo "SUPPORT_URL="
+  } > "$CAU_HINH"
+
+  echo "Đang dựng game. Lần đầu có thể mất vài phút."
+  if ! dc build game van-hanh; then rm -f "$CAU_HINH"; dung_lai "Chưa dựng được game. Sửa lỗi ở trên rồi chạy lại lệnh cai-dat."; fi
+  bat
+  dc exec -T game node server/src/tao-quan-tri.ts --neu-chua-co
+  printf '\nGame đã chạy ở https://%s\n' "$ten_mien"
+  if [ "$sau" = co ]; then
+    cong=$(doc CONG_HTTP)
+    echo "Còn một bước: cho web có sẵn chuyển tên miền này vào http://$cong, xem mục \"Máy đã có web khác\" trong HUONG-DAN-MAY-CHU.md."
+  else
+    echo "Lần mở đầu tiên có thể phải đợi một phút để xin chứng chỉ HTTPS."
+  fi
+  printf 'Việc nên làm tiếp: hẹn ngày mở (mo-cua) và bật báo động, xem HUONG-DAN-MAY-CHU.md.\n\n'
+}
+
+cap_nhat() {
+  local cu
+  cu=$(git rev-parse --short HEAD 2>/dev/null)
+  if [ -n "$cu" ]; then git pull --ff-only || dung_lai "Chưa tải được bản mới. Game vẫn đang chạy bản cũ."; fi
+  # Dựng xong bản mới rồi mới tắt bản cũ, nên người chơi chỉ bị ngắt chừng nửa phút.
+  dc build --pull game van-hanh || dung_lai "Chưa dựng được bản mới. Game vẫn đang chạy bản cũ."
+  sao_luu truoc-cap-nhat || dung_lai "Chưa sao lưu được nên chưa cập nhật. Game vẫn đang chạy bản cũ."
+  if dang_chay admin; then dc build admin && dc up -d --no-deps admin; fi
+  bat
+  # Tệp cấu hình của Caddy đổi thì nó không tự đọc lại.
+  dc exec -T web caddy reload --config /etc/caddy/Caddyfile >/dev/null 2>&1 || dc restart web
+  docker image prune -f >/dev/null
+  printf '\nĐã cập nhật lên bản %s (%s → %s).\n\n' "$(sed -n 's/^  "version": "\(.*\)",$/\1/p' package.json)" "$cu" "$(git rev-parse --short HEAD 2>/dev/null)"
+}
+
+mo_cua() {
+  local gio="${1:-}" so co=()
+  [ -n "$gio" ] || dung_lai 'Hãy ghi giờ mở, theo giờ Việt Nam. Ví dụ: bash may-chu.sh mo-cua "2027-01-10 19:00"'
+  so=$(chay_rieng game node server/src/hen-ngay-mo.ts "$gio" --xem-truoc) || dung_lai "Chưa có gì thay đổi."
+  if [ "$so" -gt 0 ]; then
+    hoi_chac "Máy chủ đang có $so nhân vật. Hẹn giờ mở sẽ XÓA SẠCH tất cả tài khoản, trại và liên minh để mọi người bắt đầu bằng nhau. Quản trị viên và cấu hình được giữ. Trước khi xóa có sao lưu một bản." XOA
+    co=(--xoa-sach)
+  fi
+  sao_luu truoc-mo-cua || dung_lai "Chưa sao lưu được nên chưa làm gì."
+  dc stop game
+  chay_rieng game node server/src/hen-ngay-mo.ts "$gio" "${co[@]}"
+  local ket_qua=$?
+  bat
+  [ $ket_qua = 0 ] || dung_lai "Chưa hẹn được giờ mở. Game đã bật lại như cũ."
+  printf '\nĐã hẹn. Trước giờ mở, chưa ai đăng ký được.\n\n'
+}
+
+khoi_phuc() {
+  local tep="${1:-}" cu
+  if [ -z "$tep" ]; then
+    echo "Các bản sao lưu đang có, mới nhất ở dưới cùng. Tên tệp ghi ngày rồi tới giờ Việt Nam:"
+    find sao-luu -maxdepth 1 -name '*.dump' -printf '  %f\n' | sort | tail -40
+    printf '\nChọn một bản: bash may-chu.sh khoi-phuc <tên tệp>\n\n'
+    return
+  fi
+  tep=$(basename "$tep")
+  [ -f "sao-luu/$tep" ] || dung_lai "Không có tệp sao-luu/$tep."
+  hoi_chac "Mọi thứ người chơi làm sau bản $tep sẽ mất. Trước đó có sao lưu dữ liệu hiện tại một bản." KHOIPHUC
+  cu=$(sao_luu truoc-khoi-phuc) || hoi_chac "Không sao lưu được dữ liệu hiện tại, có thể vì nó đã hỏng. Làm tiếp thì không quay lại được." VANLAM
+  dc stop game van-hanh
+  chay_rieng van-hanh khoi-phuc "$tep"
+  local ket_qua=$?
+  bat
+  [ $ket_qua = 0 ] || dung_lai "Chưa khôi phục được. Game đã bật lại với dữ liệu cũ."
+  printf '\nĐã khôi phục.%s\n\n' "${cu:+ Muốn quay lại như trước: bash may-chu.sh khoi-phuc $cu}"
+}
+
+quan_tri() {
+  dang_chay game || dung_lai "Game chưa chạy. Hãy chạy: bash may-chu.sh bat"
+  dc up -d --build --wait --no-deps admin || dung_lai "Chưa bật được trang quản trị."
+  dc exec -T game node server/src/tao-quan-tri.ts --neu-chua-co
+  cat <<'HET'
+
+Trang quản trị chỉ mở được từ chính máy chủ, không ra internet.
+Trên máy tính của bạn, mở Terminal và chạy, thay ten và dia-chi bằng cách bạn vẫn vào máy chủ:
+  ssh -L 3000:localhost:3000 ten@dia-chi
+Giữ cửa sổ đó mở, rồi vào http://localhost:3000
+
+HET
+}
+
+trang_thai() {
+  dc ps --format 'table {{.Service}}\t{{.Status}}'
+  echo
+  echo "Tình trạng: $(dc exec -T web cat /srv/tinh-trang/tinh-trang.txt 2>/dev/null | cut -d' ' -f2- || true)"
+  echo "Bản sao lưu mới nhất: $(find sao-luu -maxdepth 1 -name '*.dump' -printf '%f\n' 2>/dev/null | sort | tail -1)"
+  df -h . | awk 'NR==2 { print "Ổ đĩa còn trống: " $4 }'
+}
+
+LENH="${1:-}"
+case "$LENH" in
+  cai-dat | cap-nhat | mo-cua | trang-thai | nhat-ky | quan-tri | mat-khau-quan-tri | sao-luu | khoi-phuc | bat | tat) ;;
+  *) sed -n '2,/^set /{/^#/s/^# \{0,1\}//p}' "$0"; exit 1 ;;
+esac
+can_docker
+[ "$LENH" = cai-dat ] || [ -f "$CAU_HINH" ] || dung_lai "Máy này chưa cài. Hãy chạy: bash may-chu.sh cai-dat"
+case "$LENH" in
+  cai-dat) cai_dat ;;
+  cap-nhat) cap_nhat ;;
+  mo-cua) mo_cua "${2:-}" ;;
+  trang-thai) trang_thai ;;
+  nhat-ky) dc logs --tail 200 -f game web van-hanh ;;
+  quan-tri) quan_tri ;;
+  mat-khau-quan-tri) dc exec -T game node server/src/tao-quan-tri.ts admin ;;
+  sao-luu) sao_luu ;;
+  khoi-phuc) khoi_phuc "${2:-}" ;;
+  bat) bat && echo "Game đang chạy ở https://$(doc TEN_MIEN)" ;;
+  tat) dc --profile quan-tri stop && echo "Đã tắt. Dữ liệu vẫn còn." ;;
+esac

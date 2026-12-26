@@ -7,7 +7,7 @@ services:
     image: postgres:19
     environment:
       POSTGRES_USER: game
-      POSTGRES_PASSWORD: game
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-game}
       POSTGRES_DB: game
     volumes:
       - db:/var/lib/postgresql
@@ -25,7 +25,7 @@ services:
       db:
         condition: service_healthy
     environment:
-      DATABASE_URL: postgres://game:game@db:5432/game
+      DATABASE_URL: postgres://game:${DB_PASSWORD:-game}@db:5432/game
       GAME_PACE: ${GAME_PACE:-1}
       # Cổng 8090 cho trang quản trị, chỉ mở trong mạng nội bộ của Docker. Đừng thêm nó vào ports.
       ADMIN_HOST: 0.0.0.0

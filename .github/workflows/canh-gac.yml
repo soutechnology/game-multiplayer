@@ -1,0 +1,49 @@
+name: Canh máy chủ
+
+# Mỗi 10 phút xem máy chủ thật còn chạy không, có gì đổi thì báo Telegram một lần.
+# GitHub có lúc chạy trễ vài phút tới hơn nửa giờ khi đông, nên đây không phải báo động tức thì.
+# Chưa đặt secret TEN_MIEN_GAME thì không làm gì. Tên miền là secret vì kho công khai.
+on:
+  schedule:
+    - cron: "3-59/10 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: canh-gac
+
+jobs:
+  canh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      TEN_MIEN_GAME: ${{ secrets.TEN_MIEN_GAME }}
+      TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+    steps:
+      - if: env.TEN_MIEN_GAME == ''
+        run: echo "::notice::Chưa có secret TEN_MIEN_GAME nên chưa canh máy chủ nào."
+      - if: env.TEN_MIEN_GAME != ''
+        uses: actions/checkout@v7
+        with:
+          sparse-checkout: van-hanh
+          persist-credentials: false
+      - if: env.TEN_MIEN_GAME != ''
+        uses: actions/cache/restore@v6
+        with:
+          path: tinh-trang-truoc
+          key: canh-gac-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: canh-gac-
+      - if: env.TEN_MIEN_GAME != ''
+        id: canh
+        run: |
+          cu=$(cat tinh-trang-truoc 2>/dev/null || true)
+          bash van-hanh/canh-gac.sh tinh-trang-truoc
+          [ "$cu" = "$(cat tinh-trang-truoc)" ] || echo "doi=true" >> "$GITHUB_OUTPUT"
+      # Chỉ lưu khi đổi, để không chất đống bản nhớ giống nhau.
+      - if: steps.canh.outputs.doi == 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: tinh-trang-truoc
+          key: canh-gac-${{ github.run_id }}-${{ github.run_attempt }}

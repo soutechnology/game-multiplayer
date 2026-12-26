@@ -13,6 +13,7 @@ import { Chat } from "./chat.ts";
 import { applyOrder, requireTroops, type CampOrder } from "./campOrders.ts";
 import { campToRow, rowToCamp, type Database, type Db } from "./db.ts";
 import { CommandError } from "./errors.ts";
+import { vietnamTime } from "./opening.ts";
 import { Nature } from "./nature.ts";
 import { Ranks } from "./ranks.ts";
 import { Trades } from "./trades.ts";
@@ -190,8 +191,10 @@ export class World {
     await db.insertInto("lands")
       .values({ id: 0, seed: randomInt(1, 2 ** 31 - 1), inner_radius: 0, outer_radius: START_RADIUS })
       .onConflict((oc) => oc.column("id").doNothing()).execute();
+    // Vùng đất đầu tiên luôn được dựng, kể cả khi máy chủ hẹn giờ mở về sau.
     // So bằng giờ của cơ sở dữ liệu, vì chính nó đóng dấu giờ mở đất. Đồng hồ hai máy có thể lệch nhau.
-    const lands = await db.selectFrom("lands").selectAll().where("opened_at", "<=", sql<Date>`now()`).execute();
+    const lands = await db.selectFrom("lands").selectAll()
+      .where((eb) => eb.or([eb("id", "=", 0), eb("opened_at", "<=", sql<Date>`now()`)])).execute();
     const terrain = new Terrain(lands.map((l) => ({
       id: l.id, seed: l.seed, innerRadius: l.inner_radius, outerRadius: l.outer_radius,
     })));
@@ -375,6 +378,7 @@ export class World {
   }
 
   async register(name: string, passwordHash: string, faction: Faction, origin: Origin, leader: Leader): Promise<string> {
+    if (Date.now() < this.openedAt) throw new CommandError(`Máy chủ mở lúc ${vietnamTime(this.openedAt)}. Hẹn bạn lúc đó nhé.`);
     if (this.factionIsFull(faction)) throw new CommandError("Phe này đang đông hơn các phe khác. Bạn chọn phe khác nhé.");
     for (;;) {
       const [x, y] = this.pickCampSite(faction);
@@ -1648,6 +1652,7 @@ export class World {
 
   private tick(): void {
     const now = Date.now();
+    if (now < this.openedAt) return;
     for (const player of this.players.values()) {
       for (const unit of player.units.values()) {
         if (unit.busy) continue;

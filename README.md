@@ -19,6 +19,17 @@ bash chay-game.sh quan-tri   # mở trang quản trị, game phải đang chạy
 
 Người không rành lập trình xem [hướng dẫn từng bước trên máy Mac](HUONG-DAN-MAC.md).
 
+## Chạy trên máy chủ thật
+
+`bash may-chu.sh cai-dat` dựng cả bộ trên Ubuntu: Caddy tự lo HTTPS, sao lưu mỗi giờ, khôi phục thử mỗi ngày. Báo động qua Telegram chạy trên GitHub, ở ngoài máy chủ. Từng bước nằm trong [hướng dẫn máy chủ](HUONG-DAN-MAY-CHU.md).
+
+| Tệp | Việc |
+| --- | --- |
+| `compose.may-chu.yaml` | Đắp lên `compose.yaml` khi chạy thật |
+| `may-chu.sh` | Mọi lệnh vận hành |
+| `van-hanh/` | Cấu hình Caddy, máy trực sao lưu, bài canh gác từ bên ngoài |
+| `server/src/opening.ts` | Hẹn giờ mở, xóa dữ liệu chơi thử. Thêm bảng mới thì phải xếp vào `KEPT` hoặc `WIPED` ở đây |
+
 ## Lập trình
 
 Cần Node.js 26.15.1 trở lên (nhánh 26) và Docker, hoặc PostgreSQL 19 cài sẵn.
@@ -59,7 +70,7 @@ Mọi chỗ cách tâm bản đồ dưới 470 ô là vùng giữa, trên bản 
 
 `GAME_PACE` rút ngắn cả các mốc giờ này, trừ thời gian của từng trận.
 
-Tám cấu hình riêng của từng máy chủ nằm trong bảng `server_settings`, chưa có dòng nào thì dùng mặc định. Đọc và ghi qua `world.settings`, sửa thẳng trong bảng thì phải khởi động lại máy chủ:
+Lệnh `may-chu.sh mo-cua` đặt sẵn lịch mùa 1 cho máy chủ thật. Tám cấu hình riêng của từng máy chủ nằm trong bảng `server_settings`, chưa có dòng nào thì dùng mặc định. Đọc và ghi qua `world.settings`, sửa thẳng trong bảng thì phải khởi động lại máy chủ:
 
 | Khóa | Mặc định | Ý nghĩa |
 | --- | --- | --- |
@@ -105,5 +116,6 @@ Game đọc hình thẳng từ `assets`. Thêm gói hình khối vào `assets/qu
 - Ghi vào PostgreSQL trước, rồi mới đổi bộ nhớ và báo cho người chơi.
 - Mỗi lệnh có mã riêng, gửi lại bao nhiêu lần cũng chỉ tính một lần.
 - Tọa độ đã phát hành không bao giờ đổi. Mở rộng bản đồ là nối thêm vành đất ở mép ngoài.
-- Cổng quản trị 8090 chỉ dành cho máy chủ Next.js, không bao giờ mở ra ngoài. Trang quản trị cần HTTPS, tên miền riêng và chỉ cho địa chỉ mạng đã duyệt. Nginx phải gửi `X-Forwarded-Proto`.
-- Khi chạy thật, đặt sau nginx có HTTPS và không mở cổng PostgreSQL ra internet.
+- Cổng quản trị 8090 chỉ dành cho máy chủ Next.js, không bao giờ mở ra ngoài. Trên máy chủ thật, trang quản trị chỉ mở qua SSH. Muốn cho nó ra internet thì cần HTTPS, tên miền riêng, chỉ cho địa chỉ mạng đã duyệt, và máy đứng trước phải gửi `X-Forwarded-Proto`.
+- Khi chạy thật, đặt sau Caddy hoặc nginx có HTTPS và không mở cổng PostgreSQL ra internet. Đặt `TRUST_PROXY` để giới hạn đăng nhập tính theo từng người chơi.
+- Kho công khai: không ghi tên miền, địa chỉ máy hay mật khẩu của máy chủ thật vào mã, issue hoặc PR.

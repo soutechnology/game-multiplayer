@@ -83,6 +83,12 @@ export const SETTINGS = {
 export type SettingKey = keyof typeof SETTINGS;
 export type Setting<K extends SettingKey> = z.infer<(typeof SETTINGS)[K]>;
 
+/** Ngày mở theo kịch bản mùa 1. Mặc định ở trên để mở ngay cho chơi thử, còn máy chủ thật dùng bộ này. */
+export const SEASON_ONE = {
+  ngay_quan_vung: { ngay: 8 },
+  ngay_mo_vung: { bien_vien: 15, day_can: 29, ron_nuoc: 50 },
+} as const satisfies { [K in SettingKey]?: Setting<K> };
+
 export function newbieDays(serverDays: number, { share, minDays, maxDays }: Setting<"bao_ve_nguoi_moi">): number {
   return Math.min(maxDays ?? Infinity, Math.max(minDays, serverDays * share));
 }
