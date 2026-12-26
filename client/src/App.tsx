@@ -5,6 +5,7 @@ import { preloadImages } from "./fx/preload.ts";
 import { choosingFaction, savedToken } from "./net.ts";
 import { isApp, phoneBlocked } from "./screen.ts";
 import { FactionPage } from "./site/FactionPage.tsx";
+import { Intro, introDue } from "./site/Intro.tsx";
 import { KeyArt } from "./site/KeyArt.tsx";
 import { Landing } from "./site/Landing.tsx";
 import { Muster } from "./site/Muster.tsx";
@@ -39,6 +40,11 @@ export function App() {
   const signedOut = useCallback((reason: string | null) => { savedToken.clear(); mark(false); setToken(null); setPage(pageNow()); setFarewell(reason); }, [mark]);
   /** Máy chủ đã nhận, máy quay lao vào tranh trước khi vào game. */
   const [charge, setCharge] = useState(false);
+  /** Phim mở màn: đang chiếu, đang tan ra trang, hoặc không có. */
+  const [intro, setIntro] = useState<"on" | "fading" | null>(() => (introDue() ? "on" : null));
+  const [arriving, setArriving] = useState(false);
+  const reveal = useCallback(() => { setIntro("fading"); setArriving(true); }, []);
+  const closeIntro = useCallback(() => setIntro(null), []);
   useEffect(() => {
     const change = () => { setPage(pageNow()); scrollTo(0, 0); };
     addEventListener("hashchange", change);
@@ -66,9 +72,10 @@ export function App() {
   };
   const muster = <Muster returning={page === "login"} onSignedIn={signedIn} onCharge={() => setCharge(true)} />;
   return (
-    <div onFocus={phoneBlocked() ? undefined : prepareGame}>
-      <KeyArt charge={charge} />
-      {page === "landing" ? <Landing>{muster}</Landing> : muster}
+    <div className={arriving ? "arriving" : undefined} onFocus={phoneBlocked() ? undefined : prepareGame}>
+      <KeyArt charge={charge} still={intro === "on"} />
+      <div inert={intro === "on"}>{page === "landing" ? <Landing>{muster}</Landing> : muster}</div>
+      {intro && <Intro onReveal={reveal} onDone={closeIntro} />}
       {farewell && (
         <div className="gift-notice" role="alertdialog" aria-label="Bạn đã bị đăng xuất">
           <div>
