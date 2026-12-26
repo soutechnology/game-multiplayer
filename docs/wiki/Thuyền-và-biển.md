@@ -9,20 +9,20 @@ Mười hai loại thuyền chia vào ba vai. **Nhanh khắc Ném, Ném khắc N
 | Thuyền | Vai | Bậc Trại | Vật liệu riêng | Đi, ô mỗi giây | Chở thêm | Tài riêng |
 | --- | --- | --- | --- | --- | --- | --- |
 | **Thuyền Khoét** | Nhanh | 14 | Không | 10,5 | 1 lính | Nhìn xa hơn 50% và đánh cá được nhiều hơn 25%. |
-| **Thuyền Da** | Nhanh | 18 | Đặc sản đồng cỏ | 11,4 | 1 lính | Đi nhanh nhất trên nước. Thua trận thì rút về nhanh hơn 30%. |
-| **Thuyền Sậy** | Nhanh | 24 | Đặc sản đầm bùn | 9,6 | 1 lính | Đậu sát bờ thì phe khác không thấy, trừ khi cử trinh sát tới. Thuyền Sậy phải chiếm ít nhất nửa đoàn. |
-| **Thợ Lặn** | Nhanh | 30 | Đặc sản san hô | 8,4 | 0 lính | Nhịp đầu đục thủng đáy, bỏ qua giáp của địch. |
+| **Thuyền Da** | Nhanh | 18 | Sừng thú | 11,4 | 1 lính | Đi nhanh nhất trên nước. Thua trận thì rút về nhanh hơn 30%. |
+| **Thuyền Sậy** | Nhanh | 24 | Bùn đen | 9,6 | 1 lính | Đậu sát bờ thì phe khác không thấy, trừ khi cử trinh sát tới. Thuyền Sậy phải chiếm ít nhất nửa đoàn. |
+| **Thợ Lặn** | Nhanh | 30 | San hô nhọn | 8,4 | 0 lính | Nhịp đầu đục thủng đáy, bỏ qua giáp của địch. |
 | **Bè Lao** | Ném | 14 | Không | 9 | 1 lính | Ném lao được vào quân đứng sát bờ, sức bằng một nửa. |
-| **Bè Cung** | Ném | 18 | Đặc sản cát | 9,3 | 1 lính | Bắn dày và đi nhanh nhất trong các thuyền ném. |
-| **Bè Lửa** | Ném | 24 | Đặc sản rừng | 8,1 | 1 lính | Loại thuyền đông nhất của địch chịu đòn nặng thêm 10%. |
-| **Bè Đá** | Ném | 30 | Đặc sản đồi núi | 7,2 | 1 lính | Ném được vào quân đứng cách tới 6 ô, sức bằng một nửa. |
+| **Bè Cung** | Ném | 18 | Cát mịn | 9,3 | 1 lính | Bắn dày và đi nhanh nhất trong các thuyền ném. |
+| **Bè Lửa** | Ném | 24 | Nhựa cây | 8,1 | 1 lính | Loại thuyền đông nhất của địch chịu đòn nặng thêm 10%. |
+| **Bè Đá** | Ném | 30 | Đá phiến | 7,2 | 1 lính | Ném được vào quân đứng cách tới 6 ô, sức bằng một nửa. |
 | **Bè Húc** | Nặng | 14 | Không | 7,8 | 4 lính | Mỗi thủy thủ chở được 4 lính bộ. |
-| **Bè Đôi** | Nặng | 18 | Đặc sản ven nước | 8,4 | 6 lính | Mỗi thủy thủ chở được 6 lính bộ, nhiều nhất trong các thuyền, nhưng đánh yếu. |
+| **Bè Đôi** | Nặng | 18 | Gỗ nổi | 8,4 | 6 lính | Mỗi thủy thủ chở được 6 lính bộ, nhiều nhất trong các thuyền, nhưng đánh yếu. |
 | **Bè Móc** | Nặng | 24 | Xương cá lớn | 8,1 | 4 lính | Trong 2 nhịp đầu, địch dù vỡ trận cũng không rút được. |
 | **Thuyền Mai** | Nặng | 30 | Xương cá lớn | 7,5 | 4 lính | Nhịp đầu chịu đòn nhẹ hơn 10%. |
 
-- Cứ 10 thủy thủ tốn một phần vật liệu riêng. Đặc sản lấy như cho [quân vùng](Qu%C3%A2n-v%C3%B9ng).
-- **Xương cá lớn** vớt được khi đánh cá, đầy một chuyến được 10 phần.
+- Cứ 10 thủy thủ tốn một món vật liệu riêng, lấy như cho [quân vùng](Qu%C3%A2n-v%C3%B9ng).
+- **Xương cá lớn** vớt ở bãi xương, đầy một chuyến được 30 món. Đi đánh cá đầy một chuyến cũng nhặt kèm được 10 món.
 - Thuyền chưa có hình riêng thì tạm mượn hình chiếc cơ bản cùng vai.
 
 | Thuyền | Tấn công | Tốc độ đánh | Giáp | Xuyên giáp | Máu |
@@ -57,7 +57,9 @@ Mỗi đoàn chở một đạo. Quân trên thuyền không tự đánh đượ
 
 ## Đánh cá
 
-Bãi cá cho thức ăn và Xương cá lớn. Đoàn toàn Thuyền Khoét đánh được nhiều hơn 25%.
+Ngoài biển có bãi cá và bãi xương cá lớn, chừng ba bãi cá thì có một bãi xương. Bãi xương cho [xương cá lớn](T%C3%A0i-nguy%C3%AAn-v%C3%A0-thu-th%E1%BA%ADp), một chuyến đầy được 30 món.
+
+Bãi cá cho thức ăn, mỗi chuyến đầy nhặt kèm 10 xương cá lớn. Đoàn toàn Thuyền Khoét đánh được nhiều hơn 25%.
 
 ## Bão biển
 

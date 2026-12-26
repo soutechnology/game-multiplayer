@@ -73,6 +73,7 @@ Phần đầu là điều chủ dự án đã chốt. Tài liệu nào nói khá
 
 - **Vòng xoáy:** thiên tai kéo theo đói, dịch và loạn. **Không có vai theo mùa**, ai cũng làm được mọi việc. Xem [Vòng xoáy](vong-xoay.md).
 - Năm phe bị thiên tai khác tuần, tổng cả mùa vẫn bằng nhau.
+- Tài nguyên theo vùng và thời đại (duyệt ngày 26/12/2026): mỗi vùng giàu một thứ, mỗi loại đất một vật liệu, biển có xương cá lớn, vật liệu đổi theo thời đại. Xem [Bản đồ](ban-do.md#nét-riêng-mỏ-và-vật-liệu-của-từng-vùng) và [Các mùa sau](cac-mua-sau.md#tài-nguyên-theo-thời-đại).
 - Thao tác phải đơn giản, đừng phức tạp quá.
 
 ### Chốt sáng 26/12/2026

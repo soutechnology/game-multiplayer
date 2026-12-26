@@ -1,6 +1,6 @@
 import { useContext, useState } from "react";
 import {
-  BEAST, BOSS_RULE, GATHER, GENERAL, NAVY, Tile, tripMinutes, GROUND_NAME, POINTS, RESOURCE_NAME, STAMINA,
+  BEAST, BOSS_RULE, GATHER, GENERAL, NAVY, Tile, tripMinutes, GROUND_NAME, POINTS, STAMINA, GOOD_NAME, isMaterial, materialHaul,
   beastSide, carryPoints, countTroops, RING, campForce, campRow, campScale, fight, gameDay, gatherBonus, homeFaction, ringAt, isHungry, marchBoost, isWarLand, marchPace, matchup, parseTroop, UNIT_STATS,
   groundAt, isShip, leadSide, leaderFor, orderOf, shareOf, squadProblem, shoreReach, squadSpeed,
   type CampState, type General, type Ground, type Lead, type PlayerInfo, type Site, type Troops,
@@ -55,7 +55,7 @@ export function DispatchPanel({ camp, player, x, y, found, site, foodCut, title:
   const tired = site?.kind === "beast" && camp.stamina < STAMINA.perFight;
 
   const boost = useContext(BoostContext);
-  const title = mission ?? (site?.kind === "beast" ? `Đánh ${foeName(site)} cấp ${site.level}` : site?.kind === "node" && site.mine?.sea ? "Đánh cá" : site?.kind === "node" ? `Thu thập ${RESOURCE_NAME[site.resource].toLowerCase()}` : found ? "Dựng doanh trại" : fleet ? "Cho thuyền ra khơi" : "Đóng quân");
+  const title = mission ?? (site?.kind === "beast" ? `Đánh ${foeName(site)} cấp ${site.level}` : site?.kind === "node" && site.mine?.sea && site.resource === "luong" ? "Đánh cá" : site?.kind === "node" ? `Thu thập ${GOOD_NAME[site.resource].toLowerCase()}` : found ? "Dựng doanh trại" : fleet ? "Cho thuyền ra khơi" : "Đóng quân");
   /** Bãi và bầy thú thường ở vùng nhà thì giao việc được, đạo tự đi tiếp tới hết phần có ích của ngày. */
   const canChore = (site?.kind === "node" ? !site.mine : site?.kind === "beast" && !site.bandit) && !isWarLand(x, y) && homeFaction(x, y) === player.faction;
   const send = async (chore: boolean) => {
@@ -79,7 +79,7 @@ export function DispatchPanel({ camp, player, x, y, found, site, foodCut, title:
     const ring = site.mine ? ringAt(x, y) : null;
     haul = {
       gems: ring ? Math.floor(RING[ring].gems * (points / trip) * share + 1e-6) : 0,
-      amount: (points * share * gatherBonus(camp, player.origin, ring ? null : homeFaction(x, y), site.resource) * (site.resource === "luong" ? 1 - foodCut : 1) * (ring ? RING[ring].trip : 1) * (site.mine?.sea ? 1 + NAVY.fishing * shareOf(picked, "thuyen_khoet") : 1)) / POINTS[site.resource],
+      amount: isMaterial(site.resource) ? materialHaul(camp, points) * share : (points * share * gatherBonus(camp, player.origin, ring ? null : homeFaction(x, y), site.resource) * (site.resource === "luong" ? 1 - foodCut : 1) * (ring ? RING[ring].trip : 1) * (site.mine?.sea ? 1 + NAVY.fishing * shareOf(picked, "thuyen_khoet") : 1)) / POINTS[site.resource],
       seconds: ((points / trip) * tripMinutes(campScale(camp)) * 60) / pace / (1 + boost("khai_thac", site)) };
   }
 
@@ -105,7 +105,7 @@ export function DispatchPanel({ camp, player, x, y, found, site, foodCut, title:
           <p className="gain"><span>Lính trong đạo</span><span>{num(count)} / {num(capacity)}</span></p>
           <p className="gain"><span>Đi tới nơi</span><span>khoảng {duration(travel)}</span></p>
           {ground && <p className="gain"><span>Đất ở đây</span><span>{GROUND_NAME[ground]}</span></p>}
-          {haul && <p className="gain"><span>Mang về</span><span>{num(haul.amount)} {RESOURCE_NAME[site!.kind === "node" ? site!.resource : "go"].toLowerCase()}{haul.gems > 0 && ` và ${haul.gems} Ngọc Triều`}, nhặt trong {duration(haul.seconds)}</span></p>}
+          {haul && <p className="gain"><span>Mang về</span><span>{num(haul.amount)} {GOOD_NAME[site!.kind === "node" ? site!.resource : "go"].toLowerCase()}{haul.gems > 0 && ` và ${haul.gems} Ngọc Triều`}, nhặt trong {duration(haul.seconds)}</span></p>}
           {haul && foodCut > 0 && site?.kind === "node" && site.resource === "luong" && <p className="warn">Vùng này đang thiếu lương nên hái được ít hơn {Math.round(foodCut * 100)}%.</p>}
           {site?.kind === "beast" && <p className="gain"><span>Sức bền</span><span>tốn {STAMINA.perFight}, đang có {num(camp.stamina)}</span></p>}
           {outlook && <p className={`outlook ${outlook.tone}`}>{outlook.text}</p>}
@@ -116,7 +116,7 @@ export function DispatchPanel({ camp, player, x, y, found, site, foodCut, title:
           <button className="primary" disabled={(count === 0 && !solo) || problem !== null || tired || busy} onClick={() => void send(false)}><Icon name="hanh_quan" />{canChore ? "Đi một chuyến" : "Xuất phát"}</button>
           {canChore && <>
             <button disabled={(count === 0 && !solo) || problem !== null || tired || busy || outlook?.tone === "bad"} onClick={() => void send(true)}><Icon name="thoi_gian" />Giao việc cả ngày</button>
-            <p className="muted">{site?.kind === "beast" ? "Đạo tự săn hết bầy này tới bầy khác vừa sức quanh trại, tới khi hết sức bền." : `Đạo tự đi lấy ${RESOURCE_NAME[site!.kind === "node" ? site!.resource : "go"].toLowerCase()} hết chuyến này tới chuyến khác, tới khi đủ phần có ích của hôm nay.`} Xong thì tự về nghỉ.</p>
+            <p className="muted">{site?.kind === "beast" ? "Đạo tự săn hết bầy này tới bầy khác vừa sức quanh trại, tới khi hết sức bền." : `Đạo tự đi lấy ${GOOD_NAME[site!.kind === "node" ? site!.resource : "go"].toLowerCase()} hết chuyến này tới chuyến khác, tới khi đủ phần có ích của hôm nay.`} Xong thì tự về nghỉ.</p>
           </>}
         </>
       )}

@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  BRANCH, BRANCHES, GENERAL, GENERALS, REGIONAL, REGIONALS, REGIONS, REGION, SHARDS, NAVY, SHIP, SHIPS, SHIP_ROLES, SITES, TROOPS, Tile, DEFAULT_TUNING,
-  bondOf, branchesOf, cargoRoom, seenSoldiers, shoreFleet, shoreReach, breachSeconds, expToNext, fight, freshLeader, giveExp, groundAt, groundFactor, leadBonus, leadSide, learnPrice, newCamp, orderPower, raiseSkill, razeCamp, readTuning, regionAt, regionalBlocked, rewardWin,
-  settle, skillBlocked, soldiersTotal, specialsFor, specialsHeld, squadProblem, takeSpecials, trainPrice, unlockBlocked, unlockCost, unlockLeader,
+  BRANCH, BRANCHES, GENERAL, GENERALS, REGIONAL, REGIONALS, REGIONS, REGION, SHARDS, NAVY, SHIP, SHIPS, SHIP_ROLES, SITES, TROOPS, Tile, DEFAULT_TUNING, bondOf, branchesOf, cargoRoom, seenSoldiers, shoreFleet, shoreReach, breachSeconds, expToNext, fight, freshLeader, giveExp, groundAt, groundFactor, leadBonus, leadSide, learnPrice, newCamp, orderPower, raiseSkill, razeCamp, readTuning, regionAt, regionalBlocked, rewardWin, settle, skillBlocked, soldiersTotal, squadProblem, trainPrice, unlockBlocked, unlockCost, unlockLeader, canPay, materialsHeld, pay, regionMaterial, takeMaterials, troopMaterial,
   type General, type LeadSide, type Troops,
 } from "../src/index.ts";
 
@@ -70,21 +68,37 @@ describe("quân vùng", () => {
     expect(regionalBlocked(camp, "vo_oc", { ...rules, flags: ["rung_san_ho"] })).toBeNull();
   });
 
-  it("trại ở vùng nào thì mỗi ngày có 20 đặc sản vùng đó, dùng để luyện và học", () => {
+  it("trại ở vùng nào thì mỗi ngày có 20 vật liệu của vùng đó, dùng để luyện và học", () => {
     const camp = newCamp(T0, "moc_khe");
     settle(camp, T0 + 24 * HOUR, true);
-    expect(camp.lore.specials.moc_khe).toBeCloseTo(20, 5);
-    camp.lore.specials.suong_lam = 30;
-    expect(specialsHeld(camp, "leo_tan")).toBe(50);
-    expect(takeSpecials(camp, "leo_tan", 35)).toEqual({ suong_lam: 30, moc_khe: 5 });
-    for (const r of REGIONALS) expect(specialsFor(r).length, r).toBeGreaterThan(0);
+    expect(camp.lore.materials).toEqual({ nhua_cay: expect.closeTo(20, 5) });
+    // Hai vùng rừng chung một thứ nhựa cây.
+    expect(regionMaterial("suong_lam")).toBe("nhua_cay");
+    pay(camp, { nhua_cay: 30, go: 5 }, 1);
+    expect(materialsHeld(camp, "leo_tan")).toBe(50);
+    expect(canPay(camp, { nhua_cay: 51 })).toBe(false);
+    expect(takeMaterials(camp, "leo_tan", 35)).toEqual({ nhua_cay: 35 });
+    expect(materialsHeld(camp, "leo_tan")).toBe(15);
     expect(learnPrice(2, 100).seconds).toBeCloseTo(trainPrice(2, 100).seconds * 0.3);
+  });
+
+  it("vùng nào ngoài Rốn Nước cũng có vật liệu, và quân vùng nào cũng có vật liệu để luyện", () => {
+    expect(REGIONS.filter((r) => !regionMaterial(r))).toEqual(["ron_nuoc"]);
+    for (const r of REGIONALS) expect(REGIONS.some((v) => regionMaterial(v) === troopMaterial(r)), r).toBe(true);
+    expect(troopMaterial("goi_trieu")).toBe("san_ho_nhon");
+  });
+
+  it("mỏ thường mỗi vùng chia đủ một trăm phần, loại nào cũng có", () => {
+    for (const r of REGIONS) {
+      expect(REGION[r].mix.reduce((a: number, b) => a + b, 0), r).toBe(100);
+      expect(Math.min(...REGION[r].mix), r).toBeGreaterThanOrEqual(6);
+    }
   });
 
   it("đang học mà mất trại thì lính trở lại như cũ, không ai mất", () => {
     const camp = newCamp(T0);
     camp.troops = {};
-    camp.jobs.push({ id: "x", kind: "learn", barracks: "trai_cung", branch: "leo_tan", tier: 1, count: 40, from: { "cung_bup:1": 40 }, specials: {}, startAt: T0, endAt: T0 + HOUR, paid: {} });
+    camp.jobs.push({ id: "x", kind: "learn", barracks: "trai_cung", branch: "leo_tan", tier: 1, count: 40, from: { "cung_bup:1": 40 }, materials: {}, startAt: T0, endAt: T0 + HOUR, paid: {} });
     expect(soldiersTotal(camp)).toBe(40);
     razeCamp(camp, T0, 1);
     expect(camp.troops).toEqual({ "cung_bup:1": 40 });
@@ -144,14 +158,14 @@ describe("thuyền", () => {
     expect(shoreReach({ "be_cung:1": 10 })).toBeLessThan(0);
   });
 
-  it("thuyền lớn mở dần theo Bậc Trại và tốn đặc sản như quân vùng", () => {
+  it("thuyền lớn mở dần theo Bậc Trại và tốn vật liệu như quân vùng", () => {
     const camp = newCamp(T0, "moc_khe");
     expect(branchesOf("ben").map((b) => b.marks)).toEqual([14, 14, 14, 18, 18, 18, 24, 24, 24, 30, 30, 30]);
-    camp.lore.specials = { bien: 7 };
-    expect(specialsHeld(camp, "be_moc")).toBe(7);
-    expect(takeSpecials(camp, "thuyen_mai", 5)).toEqual({ bien: 5 });
-    expect(specialsHeld(camp, "be_lua")).toBe(0);
-    for (const s of SHIPS) expect(specialsFor(s).length > 0, s).toBe(SHIP[s].needs !== null);
+    camp.lore.materials = { xuong_ca: 7 };
+    expect(materialsHeld(camp, "be_moc")).toBe(7);
+    expect(takeMaterials(camp, "thuyen_mai", 5)).toEqual({ xuong_ca: 5 });
+    expect(materialsHeld(camp, "be_lua")).toBe(0);
+    for (const s of SHIPS) expect(troopMaterial(s) !== null, s).toBe(SHIP[s].needs !== null);
   });
 });
 

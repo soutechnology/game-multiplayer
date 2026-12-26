@@ -206,9 +206,12 @@ export class MapView {
     if (this.destroyed) return this.app.destroy(true);
     this.app.canvas.addEventListener("webglcontextlost", () => this.giveUp());
     const ground = (name: string) => keepImage(`/nen/${name}.webp`, true);
-    const [map, glows, lairs, lairGlows, poles, poleGlows, tents, tentGlows, spots, poleSpots, tentSpots, bits, thrown, grounds, wave, food, health] = await Promise.all([
+    const [map, glows, piles, pileGlows, pileSpots, lairs, lairGlows, poles, poleGlows, tents, tentGlows, spots, poleSpots, tentSpots, bits, thrown, grounds, wave, food, health] = await Promise.all([
       keepSheet("/canh/ban_do@2x.json"),
       keepSheet("/canh/ban_do_den@2x.json"),
+      keepSheet("/canh/vat_lieu@2x.json"),
+      keepSheet("/canh/vat_lieu_den@2x.json"),
+      fetch("/canh/vat_lieu_diem.json").then((res) => res.json() as Promise<Record<string, Spots>>),
       keepSheet("/canh/o_thu@2x.json"),
       keepSheet("/canh/o_thu_den@2x.json"),
       keepSheet("/canh/co_lm@2x.json"),
@@ -228,8 +231,8 @@ export class MapView {
     ]);
     if (this.destroyed) return this.app.destroy(true);
     const specks = { ...bits.textures, ...thrown.textures };
-    this.textures = { ...map.textures, ...lairs.textures, ...poles.textures, ...tents.textures };
-    this.art = { textures: this.textures, glows: { ...glows.textures, ...lairGlows.textures, ...poleGlows.textures, ...tentGlows.textures }, spots: { ...spots, ...poleSpots, ...tentSpots }, bits: bits.textures };
+    this.textures = { ...map.textures, ...piles.textures, ...lairs.textures, ...poles.textures, ...tents.textures };
+    this.art = { textures: this.textures, glows: { ...glows.textures, ...pileGlows.textures, ...lairGlows.textures, ...poleGlows.textures, ...tentGlows.textures }, spots: { ...spots, ...pileSpots, ...poleSpots, ...tentSpots }, bits: bits.textures };
     this.grounds = grounds;
     this.wave = wave;
 
@@ -685,7 +688,8 @@ export class MapView {
   private createSite(site: Site): SiteView {
     const root = new Container();
     const big = site.kind === "node" && site.mine !== undefined;
-    const name = site.kind === "node" ? (site.mine?.sea ? "bai_ca_00" : `mo_${site.resource}${big ? "_lon" : ""}`) : site.kind === "ruin" ? `thanh_${site.faction}_1` : site.kind === "dock" ? "ben_thuyen" : BEAST[site.beast].sprite;
+    const fish = site.kind === "node" && site.mine?.sea && site.resource === "luong";
+    const name = site.kind === "node" ? (fish ? "bai_ca_00" : `mo_${site.resource}${big && !site.mine?.sea ? "_lon" : ""}`) : site.kind === "ruin" ? `thanh_${site.faction}_1` : site.kind === "dock" ? "ben_thuyen" : BEAST[site.beast].sprite;
     const sprite = new Sprite(this.textures[name]);
     const livery = new Livery(name, this.art, this.lights, site.kind === "dock" ? FACTION_COLOR[site.faction] : null, (site.x * 7 + site.y * 13) % 31);
     const bandits = site.kind === "beast" && site.bandit ? createBand(true) : null;
@@ -727,7 +731,7 @@ export class MapView {
     root.zIndex = root.y;
     this.objectLayer.addChild(root);
     const view: SiteView = { root, label, livery, size };
-    if (site.kind === "node" && site.mine?.sea) {
+    if (fish) {
       view.play = (seconds) => {
         const texture = this.textures[`bai_ca_${String(Math.floor(seconds * FISH.fps + Math.abs(site.x)) % FISH.frames).padStart(2, "0")}`];
         if (!texture || sprite.texture === texture) return;
