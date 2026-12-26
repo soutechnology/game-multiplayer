@@ -37,6 +37,7 @@ Chỗ nhuộm màu phe tô bằng màu `'phe'`: máy xuất riêng `<tên>_mau.p
 | `cong_trinh_dem.py`, `xuat_dem.py` | công trình và cảnh vật ban đêm, chụp ba lớp |
 | `nen_dem.py` | nền đất đêm lát liền mạch và mặt sóng: `assets/nen/nen_dem_*`, `song_dem` |
 | `ban_do_dem.py` | núi, mỏ, bến, cá, trại `thanh_<phe>_1` và thành `thanh_<phe>_2` của bản đồ đêm |
+| `doanh_trai.py` | doanh trại dã chiến, lúc đang dựng và lúc xong; tự gói thành `assets/canh/doanh_trai*` |
 | `quai_bo.py` | nặn quái vật liền khối: da, vảy, lông, rêu, khớp xương, chân tự co |
 | `quai_dem.py`, `trum_dem.py`, `nhom_dem.py` | bốn loài thú, năm trùm, nhóm chạy đói và cướp đói |
 | `o_thu.py` | bốn ổ thú để trống, game đặt con thú cử động lên trước cửa ổ |

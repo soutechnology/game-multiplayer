@@ -194,11 +194,11 @@ Một lệnh hành quân đi qua bốn bước:
 
 **Chỗ dễ nghẽn nhất là một cửa ải có hàng trăm người cùng xem.** Mỗi thay đổi ở đó phải gửi cho tất cả. Cách giảm tải là gom thay đổi và gửi 4 lần mỗi giây, đồng thời gộp các đội quân khi thu nhỏ bản đồ.
 
-**Thử tải phải dùng tốc độ hành quân thật.** Bản chơi thử cho quân đi 3 ô mỗi giây. Quân đi càng nhanh thì chuyến càng ngắn, và máy chủ phải tính lại tầm nhìn càng dày.
+**Thử tải phải dùng tốc độ hành quân thật.** Từ bản 0.26.0 quân đi 6 ô mỗi giây, trinh sát 12. Các số đo ở trên lấy lúc quân đi 3 ô mỗi giây, nên cần đo lại. Quân đi càng nhanh thì chuyến càng ngắn, và máy chủ phải tính lại tầm nhìn càng dày.
 
 ### Nhịp trận đánh
 
-Một trận có tối đa 10 nhịp. Số giây mỗi nhịp là ô cấu hình trên trang quản trị, mặc định đánh thú 1,5 giây, đánh ngoài đồng 3 giây, đánh thành, tháp và cửa ải 5 giây.
+Một trận có tối đa 10 nhịp. Số giây mỗi nhịp là ô cấu hình trên trang quản trị, mặc định đánh thú 0,75 giây, đánh ngoài đồng 1,5 giây, đánh thành, tháp và cửa ải 2,5 giây.
 
 - **Tính trước cả trận:** máy chủ tính hết các nhịp lúc trận bắt đầu, nên không phải xử lý từng nhịp cho mọi trận đang diễn ra.
 - **Gửi từng nhịp đúng giờ:** client chỉ nhận nhịp đã diễn ra. Nếu gửi cả trận từ đầu, người sửa client sẽ biết trước kết quả và rút quân kịp lúc.

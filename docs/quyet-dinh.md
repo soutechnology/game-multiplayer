@@ -68,6 +68,13 @@ Phần đầu là điều chủ dự án đã chốt. Tài liệu nào nói khá
 - Năm phe bị thiên tai khác tuần, tổng cả mùa vẫn bằng nhau.
 - Thao tác phải đơn giản, đừng phức tạp quá.
 
+### Chốt sáng 26/12/2026
+
+- **Tướng có thể tử trận** nếu đã trọng thương mà không rút về nghỉ. Chết thì mất hết cấp và kỹ năng, tuyển lại từ đầu bằng mảnh tướng.
+- Tướng đi một mình đánh nhau được, quân không có tướng cũng đi được.
+- **Doanh trại dã chiến** dựng ngoài bản đồ cho quân ăn, nghỉ, chữa thương. Phe khác phá được ở vùng giữa, ở vùng rìa thì an toàn.
+- Mọi trận đánh và mọi chuyến đi nhanh gấp đôi so với bản 0.25.
+
 ## Còn chờ chốt
 
 - Cách tính thắng mùa, phiếu cuối mùa và sự kiện theo tình hình. Xem [Rà lối chơi](ra-loi-choi.md#còn-chờ-chốt).

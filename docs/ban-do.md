@@ -96,15 +96,15 @@ Cửa ải mở lúc 20:00 thứ Hai, ban đầu do quân rêu giữ. Liên minh
 
 ### Đi lại trên bản đồ rộng
 
-> 🟡 Quân đi 3 ô mỗi giây nhân tốc độ binh chủng, tự tìm đường, mỗi chuyến có giới hạn quãng đường. Chưa có Đường Cổ và Trạm Dời Thành.
+> 🟡 Quân đi 6 ô mỗi giây nhân tốc độ binh chủng, tự tìm đường, mỗi chuyến có giới hạn quãng đường. Chưa có Đường Cổ và Trạm Dời Thành.
 
-- Tốc độ gốc là 3 ô mỗi giây, chỉnh được trong cấu hình. Từ giữa vùng nhà tới rìa Rốn Nước mất khoảng 2 phút rưỡi. **[Đoán]**
+- Tốc độ gốc là 6 ô mỗi giây. Từ giữa vùng nhà tới rìa Rốn Nước mất khoảng 1 phút 15 giây. **[Đoán]**
 - **Đường Cổ** nối các cửa ải, đi trên đó nhanh hơn 50%. Liên minh góp công sửa từng đoạn.
 - **Trạm Dời Thành** đặt cạnh mỗi Tháp Triều phe đang giữ. Luật dời thành nằm ở [Thiên nhiên](thien-nhien.md#di-cư-và-sống-theo-thiên-nhiên).
 
 ### Mây xám và khám phá
 
-> ✅ Đã có: thấy sẵn 60 ô, 2 đội trinh sát, 6 ô mỗi giây. Cột cờ mở mây quanh nó cho cả liên minh. Chưa có đánh chung và chia sẻ bản đồ.
+> ✅ Đã có: thấy sẵn 60 ô, 2 đội trinh sát, 12 ô mỗi giây. Cột cờ mở mây quanh nó cho cả liên minh. Chưa có đánh chung và chia sẻ bản đồ.
 
 Mới vào game, người chơi chỉ thấy đất quanh trại mình. Mọi nơi khác bị mây xám che, kể cả 21 vùng ban đầu. Ai muốn thấy đất mới thì phải tự cử người đi tìm. Mọi con số trong phần này và phần sau là [Đoán].
 
@@ -115,7 +115,7 @@ Mới vào game, người chơi chỉ thấy đất quanh trại mình. Mọi n�
 | Đang nhìn thấy | Thêm quân và trại của người khác | Đánh, vây, hộ tống |
 
 - **Lúc đầu:** thấy sẵn 60 ô quanh trại.
-- **Đội dò đường:** mỗi người có 2 đội, đi 6 ô mỗi giây, mở mây 10 ô mỗi bên. Dò hết một vùng nhà mất khoảng 11 phút.
+- **Đội dò đường:** mỗi người có 2 đội, đi 12 ô mỗi giây, mở mây 10 ô mỗi bên. Dò hết một vùng nhà mất khoảng 5 phút rưỡi.
 - **Đang nhìn thấy:** chỉ quanh trại, đội quân đang đi và cờ liên minh.
 - **Đánh chung:** cả đội đi theo bản đồ của người dẫn quân, nên người mới vẫn tham gia được.
 - **Chia sẻ bản đồ trong liên minh:** game có hỗ trợ nhưng mặc định tắt, để ai cũng phải tự khám phá.

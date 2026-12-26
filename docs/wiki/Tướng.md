@@ -56,6 +56,18 @@ Sở trường, quen đất và phối hợp cộng lại không quá 20%.
 
 ## Trong trận
 
-Trước khi xuất quân, bạn chọn tướng ra lệnh ở nhịp thứ mấy. Thua trận thì tướng nghỉ 6 giờ. Mất trại thì một tướng đang ở nhà bị bắt, được thả sau tối đa 48 giờ. Không bao giờ mất tướng.
+Trước khi xuất quân, bạn chọn tướng ra lệnh ở nhịp thứ mấy. Mất trại thì một tướng đang ở nhà bị bắt, được thả sau tối đa 48 giờ.
+
+## Máu tướng và tử trận
+
+Mỗi tướng có thanh máu. Đánh ở vùng giữa hoặc thua trận thì mất máu, nghỉ ở trại hay trong doanh trại thì hồi.
+
+- Còn 35% trở xuống là **trọng thương**, màn hình báo đỏ. Hãy rút về nghỉ.
+- Đã trọng thương mà đánh tiếp ở **vùng giữa** thì tướng có thể tử trận. Khi đó mất hết cấp và kỹ năng, phải tuyển lại bằng mảnh tướng.
+- Ở vùng rìa thì tướng không bao giờ chết.
+
+## Tướng đi một mình
+
+Lúc chọn quân, bấm **Để tướng đi một mình**. Tướng đi nhanh hơn và tự chịu đòn. Cấp càng cao, máu càng đầy thì đánh càng mạnh. Đi một mình thì không khiêng tài nguyên, không vây trại, không đánh trùm và không lên thuyền.
 
 Mỗi tướng có lời thoại riêng. Tướng nói khi bạn mở thẻ tướng hoặc bấm vào đạo quân, lúc xuất quân, lúc ra lệnh, và khi thắng hay thua.
