@@ -8,7 +8,7 @@ import { stir } from "./stir.ts";
  * nửa dưới B: lửa, chỗ tự sáng, mặt nước hoặc cỏ. Phần chung lo cờ, tóc, lửa, mây, nhịp thở; mỗi phe thêm một đoạn riêng:
  * `pull` kéo lệch điểm ảnh trước khi đọc tranh, `light` tô thêm sau đó. `back` bằng 0 trên người đứng trước nên hiệu ứng nằm sau lưng.
  */
-interface Land { chest: [number, number, number]; ring: [number, number, number]; /** Cỡ hạt bay. */ grain?: number; /** Giây trong phim mà vũ khí nện đất, cả cảnh rung theo. */ slam?: number; pull?: string; light: string }
+interface Land { chest: [number, number, number]; ring: [number, number, number]; /** Cỡ hạt bay. */ grain?: number; /** Giây trong phim mà vũ khí nện đất, cả cảnh rung theo, và rung mạnh cỡ nào. */ slam?: [number, number]; pull?: string; light: string }
 const LANDS: Record<Faction, Land> = {
   // Nắng xiên qua tán lá, sương bò dưới gốc cây.
   lam_uoc: {
@@ -58,7 +58,7 @@ const LANDS: Record<Faction, Land> = {
   },
   // Tinh thể sáng thở theo nhịp và loé tia, bụi đá dâng dưới chân.
   thach_tran: {
-    chest: [0.25, 0.35, 0.15], ring: [0.7, 0.45, 1], slam: 2.02,
+    chest: [0.25, 0.35, 0.15], ring: [0.7, 0.45, 1], slam: [2.02, 1],
     light: `
   float wake = .5 + .5 * sin(t * 1.6 + on(floor(q * 7.)) * 6.28), wave = smoothstep(.12, 0., abs(fract(t * .16) * 2.3 - length(q - vec2(.25 * wide, .9))));
   float halo = texture2D(move, vec2(u.x, .5 + u.y * .498)).g;
@@ -73,7 +73,7 @@ const LANDS: Record<Faction, Land> = {
   },
   // Bão cát kéo qua từng cơn: màn cát lướt sát đất, lúc mạnh thì phủ mờ cả trại.
   sa_lu: {
-    chest: [0.255, 0.38, 0.12], ring: [1, 0.55, 0.25],
+    chest: [0.255, 0.38, 0.12], ring: [1, 0.55, 0.25], slam: [1.62, 0.45],
     pull: `
   float storm = smoothstep(-.35, 1., sin(t * .62 - q.x * .9));
   d += back * vec2(.0012, .0016) * sin(q.y * 90. + t * 7. + on(q * 9.) * 5.) * smoothstep(.45, .7, q.y);`,
@@ -109,7 +109,7 @@ varying vec2 s; uniform sampler2D art, move, film; uniform vec2 seen, from; unif
 ${NOISE}
 void main() {
   vec2 u = vec2(s.x, 1. - s.y) * seen + from;${slam ? `
-  float since = reel - ${slam}; if (since > 0.) u += exp(-since * 6.) * vec2(.0022 * sin(since * 71.), .0045 * cos(since * 83.));` : ""}
+  float since = reel - ${slam[0]}; if (since > 0.) u += ${slam[1].toFixed(2)} * exp(-since * 6.) * vec2(.0022 * sin(since * 71.), .0045 * cos(since * 83.));` : ""}
   vec2 d = vec2(0.), q = vec2(u.x * wide, u.y), half_ = vec2(u.x, clamp(u.y, .004, .996) * .5);
   vec3 A = texture2D(move, half_).rgb, B = texture2D(move, half_ + vec2(0., .5)).rgb;
   float calm = ${filmed ? "0." : "1."};${filmed ? ACTOR.mask : ""}
