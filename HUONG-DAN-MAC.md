@@ -29,8 +29,9 @@ Muốn xây, luyện, thu thập nhanh hơn để thử cho lẹ, thêm một d�
 ## 4. Mở trên điện thoại
 
 1. Cho điện thoại nối **cùng wifi** với máy Mac.
-2. Mở trình duyệt trên điện thoại, gõ đúng địa chỉ mà Terminal in ra ở dòng **Trên điện thoại**, có dạng `http://192.168.1.20:8080`.
-3. Bấm **Đã có tài khoản** và đăng nhập cùng tên, cùng mật khẩu. Hai máy sẽ thấy chung một trại.
+2. Điện thoại Android: mở app **Triều Rút**. App luôn nằm ngang và tự tìm máy Mac trong wifi. Nếu app báo chưa thấy máy chủ, gõ địa chỉ mà Terminal in ra ở dòng **Trên điện thoại**, ví dụ `192.168.1.20:8080`.
+3. Điện thoại chưa cài app: mở trình duyệt, gõ địa chỉ đó, có dạng `http://192.168.1.20:8080`.
+4. Bấm **Đã có tài khoản** và đăng nhập cùng tên, cùng mật khẩu. Hai máy sẽ thấy chung một trại.
 
 ## 5. Tắt game
 
@@ -57,7 +58,7 @@ Quên mật khẩu hoặc đổi điện thoại thì thêm chữ `mat-khau-quan
 | --- | --- |
 | Terminal nói chưa có Docker hoặc Docker chưa chạy | Mở ứng dụng Docker, đợi nó khởi động xong rồi làm lại bước 3 |
 | Máy Mac hỏi có cho nhận kết nối mạng không | Chọn **Cho phép**, nếu không điện thoại sẽ không vào được |
-| Điện thoại không mở được trang | Kiểm tra hai máy cùng wifi, không dùng wifi dành cho khách, tắt VPN trên cả hai máy. Địa chỉ có thể đổi sau mỗi lần nối wifi, nên hãy chạy lại bước 3 để xem địa chỉ mới |
+| App báo chưa thấy máy chủ, hoặc điện thoại không mở được trang | Kiểm tra hai máy cùng wifi, không dùng wifi dành cho khách, tắt VPN trên cả hai máy. Địa chỉ có thể đổi sau mỗi lần nối wifi, nên hãy chạy lại bước 3 để xem địa chỉ mới |
 | Điện thoại mất kết nối giữa chừng | Máy Mac đang ngủ. Đánh thức nó, game tự nối lại |
 | Lỗi khác | Chụp màn hình Terminal gửi lại để được giúp |
 

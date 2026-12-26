@@ -129,6 +129,8 @@ describe("cột cờ và đất liên minh", () => {
     const [outX, outY] = terrain.nearest(first.x, first.y, (x, y) => terrain.onMainland(x, y) && Math.hypot(x - first.x, y - first.y) > FLAG.radius + 10)!;
     await reboot(async () => {
       await sql.query("update players set camp_x = $2, camp_y = $3 where id = $1", [idOf(binh), outX, outY]);
+      // Trại của Lạ Mặt cũng ngẫu nhiên, có khi lúc vào game đã mở mây đúng chỗ cắm cờ. Che mây lại để thử người chưa dò tới.
+      await sql.query("delete from explored where player_id = $1", [idOf(la)]);
       await sql.query("update flags set ready_at = now()");
       await sql.query(`update alliances set levels = '{"khai_thac":0,"nghien_cuu":0,"luyen_binh":10,"cam_co":0}', treasury = '{"luong":0,"go":900000,"da":900000,"quang":0}'`);
     });
