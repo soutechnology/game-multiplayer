@@ -37,7 +37,15 @@ class NguoiHS(Nguoi):
             me = s.O[k].data; u = np.empty(len(me.loops) * 2, 'f4'); me.uv_layers[0].data.foreach_get('uv', u); T.append(u.reshape(-1, 2)); F += [[(me.loops[l].vertex_index + d, l + nuv) for l in q.loop_indices] for q in me.polygons]; nuv += len(me.loops)
         nt._goc.clear(); nt._goc.update(P=P, T=np.concatenate(T), F=dict(body=F)); s.F1 = len(s.O['than'].data.polygons)
         nt._r['game_engine'] = ({n: dict(b, head=H[n][0] if n in H else v([0, 0, 0.]), tail=H[n][1] if n in H else v([0, -.1, 0.])) for n, b in B0.items()}, {}); s.ten_x = ten
-        s._mat(Pn, net); s.P[n1:] = Pn['dau']; me = bpy.data.meshes.new('n'); me.from_pydata(s.P.tolist(), [], [[a for a, _ in q] for q in F]); q = np.empty(len(s.P) * 3, 'f4'); me.vertices.foreach_get('normal', q); s.Nd = q.reshape(-1, 3).astype(float); s.P[:, 2] -= 0; s._xuong(); s.cung = []; s.than = np.arange(len(P)); s.cao = s.P[:, 2].max(); s._ban_tay()
+        def ria(k):
+            from collections import Counter
+            c = Counter(e for q in s.O[k].data.polygons for e in q.edge_keys); return np.unique([a for e, t in c.items() if t == 1 for a in e])
+        ra, rb = ria('than'), ria('dau'); hh = H['head'][0][2]; ra = ra[abs(P[ra][:, 0]) < .3]  # khâu kín đường nối cổ
+        s._mat(Pn, net)
+        for a in rb:
+            e = np.linalg.norm(s.P[ra] - Pn['dau'][a], axis=1); q = e.argmin()
+            if e[q] < (.04 if Pn['dau'][a][2] < hh else .010): Pn['dau'][a] = s.P[ra[q]]; W[n1 + a] = W[ra[q]]
+        s.P[n1:] = Pn['dau']; me = bpy.data.meshes.new('n'); me.from_pydata(s.P.tolist(), [], [[a for a, _ in q] for q in F]); q = np.empty(len(s.P) * 3, 'f4'); me.vertices.foreach_get('normal', q); s.Nd = q.reshape(-1, 3).astype(float); s.P[:, 2] -= 0; s._xuong(); s.cung = []; s.than = np.arange(len(P)); s.cao = s.P[:, 2].max(); s._ban_tay()
         for k, o in s.O.items():
             p = s.P[:n1] if k == 'than' else Pn[k]; o.data.vertices.foreach_set('co', p.astype('f4').ravel()); o.data.polygons.foreach_set('use_smooth', [True] * len(o.data.polygons)); at = o.data.attributes.get('nghi') or o.data.attributes.new('nghi', 'FLOAT_VECTOR', 'POINT'); at.data.foreach_set('vector', p.astype('f4').ravel()); o.data.update(); w = W[:n1] if k == 'than' else W[n1:] if k == 'dau' else np.eye(len(ten), dtype='f4')[[j['head']] * len(p)]; s.gan(o, w); k == 'than' and an and s._an(o, w, an); q = o.modifiers.new('m', 'SUBSURF'); q.levels = q.render_levels = 2 if k == 'dau' else 1
         s._nang = 0.
@@ -66,7 +74,7 @@ class NguoiHS(Nguoi):
         """Mốc mặt và nắn mặt."""
         n1 = s.n1; hw = s.W[:n1][:, list(s.ten_x).index('head')]
         def moc():
-            m = s.moc = {}; e = Pn['mat']; k = e[:, 0] > 0; m['l'], m['r'] = (e[k].max(0) + e[k].min(0)) / 2, (e[~k].max(0) + e[~k].min(0)) / 2; m['mat'] = (m['l'] + m['r']) / 2; m['bk'] = np.ptp(e[k][:, 2]) / 2; q = Pn['dau']; g = abs(q[:, 0]) < .010; r = Pn['rang1']; zm = r[:, 2].min(); z = q[g & (q[:, 2] < m['mat'][2]) & (q[:, 2] > zm + .02)]; m['mui'] = z[z[:, 1].argmin()] * [0, 1, 1]; z = q[g & (abs(q[:, 2] - zm) < .012)]; m['mieng'] = v([0, z[:, 1].min(), zm]); z = q[g & (q[:, 2] < zm - .02) & (q[:, 1] < m['mat'][1] + .03)]; m['cam'] = z[z[:, 1].argmin()] * [0, 1, 1]; u = np.r_[q, s.P[:n1][hw > .9]]; m['dinh'] = v([0, 0, u[:, 2].max()]); u = u[(abs(u[:, 2] - m['mat'][2] - .05) < .02) & (abs(u[:, 0]) < .06)]; s.tam_dau = v([0, (u[:, 1].max() + u[:, 1].min()) / 2, m['mat'][2] + .035]); s.day_cam = z[:, 2].min()
+            m = s.moc = {}; e = Pn['mat']; k = e[:, 0] > 0; m['l'], m['r'] = (e[k].max(0) + e[k].min(0)) / 2, (e[~k].max(0) + e[~k].min(0)) / 2; m['mat'] = (m['l'] + m['r']) / 2; m['bk'] = np.ptp(e[k][:, 2]) / 2; q = Pn['dau']; g = abs(q[:, 0]) < .010; r = Pn['rang1']; zm = r[:, 2].min(); z = q[g & (q[:, 2] < m['mat'][2]) & (q[:, 2] > zm + .02)]; m['mui'] = z[z[:, 1].argmin()] * [0, 1, 1]; z = q[g & (abs(q[:, 2] - zm) < .012)]; m['mieng'] = v([0, z[:, 1].min(), zm]); z = q[g & (q[:, 2] < zm - .02) & (q[:, 1] < m['mat'][1] + .03)]; m['cam'] = z[z[:, 1].argmin()] * [0, 1, 1]; u = np.r_[q, s.P[:n1][hw > .9]]; m['dinh'] = v([0, 0, u[:, 2].max()]); u = u[(abs(u[:, 2] - m['mat'][2] - .05) < .02) & (abs(u[:, 0]) < .06)]; s.tam_dau = v([0, (u[:, 1].max() + u[:, 1].min()) / 2, m['mat'][2] + .035]); s.day_cam = z[:, 2].min(); m['mui_mieng'] = m['mui'][2] - .012 - zm
         moc()
         def doi(P):
             Dd = np.zeros_like(P)
@@ -136,3 +144,6 @@ class So:
 def vet(S, Q, day, mau, dam, n=4):
     """Vệt trên mặt đi qua các điểm (x, z), giữa to hai đầu nhọn, cắt khúc để bám da."""
     Q = v([[x, 0, z] for x, z in Q], float); C = cong(Q, n + 1) if len(Q) > 2 else Q[0] + (Q[-1] - Q[0]) * np.linspace(0, 1, n + 1)[:, None]; P = [S.truoc(c[0], c[2], 0)[0] for c in C]; w = [day * (.25 + .75 * math.sin(math.pi * i / n) ** .7) for i in range(n + 1)]; return [(P[i], P[i + 1], w[i], mau, dam, w[i + 1]) for i in range(n)]
+def han(n):
+    """Nhập đầu vào thân, hàn đường nối cho da liền một mặt. Gọi sau cùng, trước khi chụp."""
+    a, b = n.O['than'], n.O['dau']; bpy.ops.object.select_all(action='DESELECT'); a.select_set(True); b.select_set(True); bpy.context.view_layer.objects.active = a; bpy.ops.object.join(); q = a.modifiers.new('han', 'WELD'); q.merge_threshold = 4e-4; a.modifiers.move(len(a.modifiers) - 1, 0); a.modifiers['m'].levels = a.modifiers['m'].render_levels = 2

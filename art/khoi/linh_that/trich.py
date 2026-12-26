@@ -25,6 +25,7 @@ for b, s in (('L', 1), ('R', -1)):
     t0 = m.p[TAY[0] + '.' + b].matrix.to_3x3().col[1].copy()
     for x in TAY[:2]: m.huong(f'{x}.{b}', (s * .74, .02, -.67))
     m.huong(f'{TAY[2]}.{b}', (s * .76, -.02, -.65))
+for x, (a, d) in net.get('quay', {}).items(): m.quay(x, a, d)
 for x, k in net.get('bien', {}).items(): m.bien(x, **k)
 if net.get('nhin'): m.nhin(net['nhin'], net.get('loe', .065))
 m.hien(m.o('body')); O = {'than': m.o('body'), **{k: ob(k) for k in DAU}}

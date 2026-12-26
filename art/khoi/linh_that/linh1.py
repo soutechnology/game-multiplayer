@@ -1,12 +1,14 @@
 """Nhóm 1: Sào Vót, Cung Búp, Lao Dây, Quăng Lửa."""
 from khung_linh import *
-def sao_vot():
+def sao_vot(n=None, vanh=None):
     """Anh cao kều giữ hàng rào sào: mặt dài, mắt nheo canh kỵ binh."""
-    n = Nguoi('v', dau=1.10, tay=1.24, gia=.18, co=.82, beo=.30, cao=.98, chung=dict(asian=.7, caucasian=.3), can=.45, net={'head/head-scale-vert-incr': .9, 'head/head-scale-horiz-decr': .5, 'chin/chin-height-incr': .9, 'chin/chin-prominent-incr': .7, 'nose/nose-scale-vert-incr': .8, 'nose/nose-hump-incr': 1., 'nose/nose-scale-depth-incr': .5, 'cheek/*cheek-bones-incr': 1., 'cheek/*cheek-volume-decr': .8, 'neck/neck-scale-vert-incr': .6, 'torso/torso-vshape-incr': .9, 'arms/*lowerarm-muscle-incr': .9, 'arms/*lowerarm-scale-horiz-incr': .6, 'arms/*lowerarm-scale-depth-incr': .6, 'hands/*hand-fingers-diameter-incr': .6, 'eyebrows/eyebrows-trans-forward': .6}, mat={'browDown': .8, 'eyeSquint': .55, 'mouthPress': .4, 'mouthFrown': .35, 'jawForward': .3, 'noseSneerRight': .3})
-    e = n.moc['r']; dau(n, '#c98a56', '#4a2c14', nhich=(-.003, -.003), day_may=.9, nhan=.55, rau=.35, tuoi=.4, seo=[(e + [-.022, -.03, -.030], e + [.004, -.03, -.052], .0034)])
-    toc(n, 'mao', '#1f1512', '#4a3022', tran=.060, dai=1.15, sua=lambda P: abs(P[:, 0]) < .040); m = May(n); m.do_than(); H = n.H; ho = H['thigh_l'].z; ng = H['upperarm_l'].z; go = H['calf_l'].z
+    if n is None:
+        n = Nguoi('v', dau=1.10, tay=1.24, gia=.18, co=.82, beo=.30, cao=.98, chung=dict(asian=.7, caucasian=.3), can=.45, net={'head/head-scale-vert-incr': .9, 'head/head-scale-horiz-decr': .5, 'chin/chin-height-incr': .9, 'chin/chin-prominent-incr': .7, 'nose/nose-scale-vert-incr': .8, 'nose/nose-hump-incr': 1., 'nose/nose-scale-depth-incr': .5, 'cheek/*cheek-bones-incr': 1., 'cheek/*cheek-volume-decr': .8, 'neck/neck-scale-vert-incr': .6, 'torso/torso-vshape-incr': .9, 'arms/*lowerarm-muscle-incr': .9, 'arms/*lowerarm-scale-horiz-incr': .6, 'arms/*lowerarm-scale-depth-incr': .6, 'hands/*hand-fingers-diameter-incr': .6, 'eyebrows/eyebrows-trans-forward': .6}, mat={'browDown': .8, 'eyeSquint': .55, 'mouthPress': .4, 'mouthFrown': .35, 'jawForward': .3, 'noseSneerRight': .3})
+        e = n.moc['r']; dau(n, '#c98a56', '#4a2c14', nhich=(-.003, -.003), day_may=.9, nhan=.55, rau=.35, tuoi=.4, seo=[(e + [-.022, -.03, -.030], e + [.004, -.03, -.052], .0034)])
+        toc(n, 'mao', '#1f1512', '#4a3022', tran=.060, dai=1.15, sua=lambda P: abs(P[:, 0]) < .040)
+    m = May(n); m.do_than(); H = n.H; ho = H['thigh_l'].z; ng = H['upperarm_l'].z; go = H['calf_l'].z
     vx = vl_xuong('#f3e4c0'); day = vl_thung(); vd = vl_da('#7a3c1e'); vp = vl_vai('#fff', phe=True, vien=('#efe0bd', .014)); tre = vl_go('#c9964a')
-    ao_than(m, vl_vai('#fff', phe=True), .010, .01); vat_the(m, 0, 360, ho + .06, go + .29, vp, .034, .20, .055, 11); quan(m, vl_vai('#8a6a44'), toi=.55, tu=.46, r=.010)
+    ao_than(m, vl_vai('#fff', phe=True), .010, .01); vat_the(m, 0, 360, ho + .06, go + (.29 if vanh is None else .20), vp, .034, .20, .055, 11); quan(m, vl_vai('#8a6a44'), toi=.55, tu=.46 if vanh is None else .10, r=.010)
     for b in 'lr': xa_cap(m, vl_vai('#d8c08a'), b, .30, 1.0, 8); giay(m, b, vd, day)
     # giáp nan tre hai tầng
     for (z0, z1, r) in ((ng - .070, ng - .225, .020), (ng - .210, ho + .085, .028)):
@@ -22,7 +24,7 @@ def sao_vot():
         C.ao('ongdong', vx, .10, .82, lambda a, w: .024 + .008 * np.cos(a * 3) ** 2 * (1 - w), a0=-62, a1=62, dt=.012); [C.quan('dayong', day, t, t + .02, 2, .0050, .036) for t in (.22, .68)]
     vong_co(m, vx, day, n=7)
     # băng trán màu phe
-    bang(n, vp, .066)
+    (vanh or bang)(n, vp, .066)
     S = moc_(); g = RS(2); z = np.linspace(-1.12, 1.75, 40); ong_(S, np.c_[.006 * np.sin(z * 4), .006 * np.cos(z * 3), z], np.interp(z, [-1.12, .9, 1.42, 1.75], [.021, .020, .017, .0012]), vl_go('#a8743c'), 14, 1); ong_(S, [[0, 0, 1.36], [0, 0, 1.50], [0, 0, 1.78]], [.0195, .0150, .0008], vl_go('#3a241a'), 14)
     for a, b in ((1.24, 1.36), (-.07, .12), (.62, .70)): quan_day(S, a, b, .0225, day)
     for i in range(4): a = i * 1.6; la_(S, (math.cos(a) * .02, math.sin(a) * .02, 1.27), (math.cos(a) * .5, math.sin(a) * .5, -1), (math.cos(a), math.sin(a), 0), .17, .040, vl_phe_long(), .1)
@@ -92,10 +94,11 @@ def luoi_da_(cha, z, dai, rong, vl=None, day=.35):
     t = np.linspace(0, 1, 13); w = rong * np.interp(t, [0, .10, .30, 1], [.35, .8, 1, .02]) * (1 + .10 * (np.arange(13) % 2)); P = []; 
     for i, a in enumerate((0, 1, 2, 3)): d = [(1, 0), (0, day), (-1, 0), (0, -day)][i]; P.append(np.c_[d[0] * w, d[1] * w, z + t * dai])
     P = np.concatenate(P); I = np.arange(52).reshape(4, 13); J = np.roll(I, -1, 0); o = luoi_(cha, P, np.stack([I[:, :-1], J[:, :-1], J[:, 1:], I[:, 1:]], -1).reshape(-1, 4), vl or vl_luoi_da()); o.data.polygons.foreach_set('use_smooth', [False] * len(o.data.polygons)); return o
-def lao_day():
+def lao_day(n=None, vanh=None):
     """Tay phóng lao làng chài: da sạm, cởi trần, đang gào."""
-    n = Nguoi('v', dau=1.10, tay=1.26, gia=.30, co=1., beo=.56, cao=.66, chung=dict(african=.45, asian=.55), can=.75, net={'nose/nose-scale-horiz-incr': .9, 'nose/nose-width3-incr': .8, 'nose/nose-flaring-incr': .9, 'nose/nose-scale-vert-decr': .3, 'chin/chin-width-incr': .8, 'chin/chin-prominent-incr': .4, 'cheek/*cheek-bones-incr': .8, 'mouth/mouth-scale-horiz-incr': .6, 'head/head-round': .5, 'neck/neck-scale-horiz-incr': .9, 'torso/torso-vshape-incr': .7, 'torso/torso-scale-horiz-incr': .9, 'torso/torso-muscle-pectoral-incr': .9, 'arms/*lowerarm-muscle-incr': 1., 'arms/*lowerarm-scale-horiz-incr': .7, 'arms/*upperarm-shoulder-muscle-incr': 1., 'arms/*upperarm-muscle-incr': .8, 'eyebrows/eyebrows-trans-forward': .8}, mat={'browDown': 1., 'browOuterUp': .3, 'noseSneer': .8, 'jawOpen': .55, 'mouthUpperUp': .5, 'mouthLowerDown': .6, 'mouthStretch': .4, 'cheekSquint': .7, 'eyeSquint': .2})
-    dau(n, '#7d4a2c', '#2f1a0e', may='#120b08', nhich=(-.004, -.004), day_may=1.15, nhan=.8, tuoi=.5, moi='#6d3630', rau=.3); toc(n, 'xoan', '#15100e', '#3a2a22', tran=.056); rau(n, 'de', '#15100e', '#3a2820', dai=.7)
+    if n is None:
+        n = Nguoi('v', dau=1.10, tay=1.26, gia=.30, co=1., beo=.56, cao=.66, chung=dict(african=.45, asian=.55), can=.75, net={'nose/nose-scale-horiz-incr': .9, 'nose/nose-width3-incr': .8, 'nose/nose-flaring-incr': .9, 'nose/nose-scale-vert-decr': .3, 'chin/chin-width-incr': .8, 'chin/chin-prominent-incr': .4, 'cheek/*cheek-bones-incr': .8, 'mouth/mouth-scale-horiz-incr': .6, 'head/head-round': .5, 'neck/neck-scale-horiz-incr': .9, 'torso/torso-vshape-incr': .7, 'torso/torso-scale-horiz-incr': .9, 'torso/torso-muscle-pectoral-incr': .9, 'arms/*lowerarm-muscle-incr': 1., 'arms/*lowerarm-scale-horiz-incr': .7, 'arms/*upperarm-shoulder-muscle-incr': 1., 'arms/*upperarm-muscle-incr': .8, 'eyebrows/eyebrows-trans-forward': .8}, mat={'browDown': 1., 'browOuterUp': .3, 'noseSneer': .8, 'jawOpen': .55, 'mouthUpperUp': .5, 'mouthLowerDown': .6, 'mouthStretch': .4, 'cheekSquint': .7, 'eyeSquint': .2})
+        dau(n, '#7d4a2c', '#2f1a0e', may='#120b08', nhich=(-.004, -.004), day_may=1.15, nhan=.8, tuoi=.5, moi='#6d3630', rau=.3); toc(n, 'xoan', '#15100e', '#3a2a22', tran=.056); rau(n, 'de', '#15100e', '#3a2820', dai=.7)
     m = May(n); m.do_than(); H = n.H; ho = H['thigh_l'].z; ng = H['upperarm_l'].z; go = H['calf_l'].z
     vx = vl_xuong('#f3e4c0'); day = vl_thung('#b8935a'); vd = vl_da('#8a4a26'); vp = vl_vai('#fff', phe=True, vien=('#efe0bd', .014)); ca = vl_da('#7a8f96', .35, theo_le='#4f6a78', mon=False)
     # váy da cá lợp vảy, khố màu phe
@@ -116,7 +119,7 @@ def lao_day():
     for b in 'lr':
         xa_cap(m, vd, b, .38, .95, 5, .010, 'tay'); C = Ong(m, 'chan_' + b, H['calf_' + b], H['foot_' + b]); [C.quan('cochan', day, t, t + .05, 3, .0058, .007) for t in (.70, .82)]; xa_cap(m, vl_vai('#c8a870'), b, .18, .62, 6, .008); B2 = Ong(m, 'tay_' + b, H['upperarm_' + b], H['lowerarm_' + b])
         if b == 'r': B2.quan('bapday', day, .52, .60, 3, .0060, .008)
-    bang(n, vp, .058, .022, .018)
+    (vanh or bang)(n, vp, .058, .022, .018)
     def lao(e, k=1.):
         ong_(e, [[0, 0, -.62 * k], [0, 0, .62 * k]], [.0125, .0125], vl_go('#b07a3c'), 12); luoi_da_(e, .60 * k, .19, .034, vx, .4); quan_day(e, .54 * k, .64 * k, .0150, day, .0040)
         for i in (-1, 1): ong_(e, [[i * .012, 0, .66 * k], [i * .040, 0, .62 * k], [i * .052, 0, .57 * k]], [.007, .005, .0008], vx)
@@ -125,13 +128,14 @@ def lao_day():
         e = moc_(); lao(e, .9); M_ = Matrix.Translation((-.05 + .045 * i, y0 + .018 * (i % 2), ng - .10)) @ Vector((.42 - .10 * i, .02, 1)).to_track_quat('Z', 'Y').to_matrix().to_4x4()
         for c in list(e.children): c.data.transform(M_); c.parent = q
     gan_xuong(n, q, 'spine_03'); J = moc_(); lao(J, 1.15)
-    dang(n, {'pelvis': (0, 0, -22), 'spine_01': (3, 0, -10), 'spine_02': (4, -4, -14), 'spine_03': (0, 0, -8), 'neck_01': (-4, 0, 22), 'head': (-6, 4, 26)}, dict(l=((.24, -.30), (.35, -1, 0)), r=((-.22, .26), (-.5, -1, 0))), dict(l=((.48, -.42, 1.22), (.5, .2, -1)), r=((-.36, .10, 1.62), (-1, .3, -.4))), (.12, .95), dict(l=(.55, -.8, .15), r=(.1, -.5, .8)), None, (0, 0, -.045), dict(l=(.30, -1, -.42), r=(-.75, -.75, -.42)))
+    dang(n, {'pelvis': (0, 0, -22), 'spine_01': (3, 0, -10), 'spine_02': (4, -4, -14), 'spine_03': (0, 0, -8), 'neck_01': (-4, 0, 22), 'head': (-6, 4, 26)}, dict(l=((.24, -.30), (.35, -1, 0)), r=((-.22, .26), (-.5, -1, 0))), dict(l=((.48, -.42, 1.22), (.5, .2, -1)), r=((-.36, .10, 1.62) if vanh is None else (-.45, .08, 1.77), (-1, .3, -.4))), (.12, .95), dict(l=(.55, -.8, .15), r=(.1, -.5, .8)), None, (0, 0, -.045), dict(l=(.30, -1, -.42), r=(-.75, -.75, -.42)))
     cam_do(n, J, 'r', (.52, -.80, -.12))
     a = np.linspace(0, 1, 60); M_ = J.matrix_basis; p0 = M_ @ Vector((0, 0, -.60)); e = moc_(); ong_(e, np.c_[p0.x + (-.19 - p0.x) * a + .06 * np.sin(a * 9), p0.y + (-.06 - p0.y) * a + .05 * np.cos(a * 7), p0.z + (ho + .05 - p0.z) * a - .42 * np.sin(a * 3.14)], .0060, day, 8); ngam(n, 12); return n, dict(cao=1.0, xa=6.0)
-def quang_lua():
+def quang_lua(n=None, vanh=None):
     """Ông già nghịch lửa: gầy nhom, tóc bạc cháy sém dựng ngược, cười khoái trá."""
-    n = Nguoi('v', dau=1.16, tay=1.30, gia=1., co=.42, beo=.22, cao=.42, chung=dict(caucasian=.35, asian=.65), can=.5, net={'nose/nose-scale-vert-incr': 1., 'nose/nose-scale-depth-incr': 1., 'nose/nose-volume-incr': 1., 'nose/nose-scale-horiz-incr': .4, 'cheek/*cheek-volume-decr': 1., 'cheek/*cheek-bones-incr': 1., 'ears/*ear-scale-incr': 1.2, 'eyes/*eye-scale-incr': 1.6, 'eyes/*eye-height2-incr': .8, 'chin/chin-prominent-incr': 1., 'chin/chin-width-decr': .5, 'head/head-scale-horiz-decr': .4, 'neck/neck-scale-horiz-decr': .5}, mat={'browOuterUp': 1., 'browInnerUp': .6, 'eyeWide': .7, 'mouthSmile': 1., 'jawOpen': .5, 'cheekSquint': 1., 'mouthUpperUp': .3, 'mouthStretch': .3, 'mouthLowerDown': .4})
-    dau(n, '#c98d68', '#5a6a72', may='#d8d2c6', nhich=(.007, .004), day_may=1.5, nhan=1.25, tuoi=1.); toc(n, 'dung', '#a8a298', '#f0ece2', tran=.082, dai=1.25); rau(n, 'de', '#a8a298', '#f0ece2', dai=1.25)
+    if n is None:
+        n = Nguoi('v', dau=1.16, tay=1.30, gia=1., co=.42, beo=.22, cao=.42, chung=dict(caucasian=.35, asian=.65), can=.5, net={'nose/nose-scale-vert-incr': 1., 'nose/nose-scale-depth-incr': 1., 'nose/nose-volume-incr': 1., 'nose/nose-scale-horiz-incr': .4, 'cheek/*cheek-volume-decr': 1., 'cheek/*cheek-bones-incr': 1., 'ears/*ear-scale-incr': 1.2, 'eyes/*eye-scale-incr': 1.6, 'eyes/*eye-height2-incr': .8, 'chin/chin-prominent-incr': 1., 'chin/chin-width-decr': .5, 'head/head-scale-horiz-decr': .4, 'neck/neck-scale-horiz-decr': .5}, mat={'browOuterUp': 1., 'browInnerUp': .6, 'eyeWide': .7, 'mouthSmile': 1., 'jawOpen': .5, 'cheekSquint': 1., 'mouthUpperUp': .3, 'mouthStretch': .3, 'mouthLowerDown': .4})
+        dau(n, '#c98d68', '#5a6a72', may='#d8d2c6', nhich=(.007, .004), day_may=1.5, nhan=1.25, tuoi=1.); toc(n, 'dung', '#a8a298', '#f0ece2', tran=.082, dai=1.25); rau(n, 'de', '#a8a298', '#f0ece2', dai=1.25)
     m = May(n); m.do_than(); H = n.H; ho = H['thigh_l'].z; ng = H['upperarm_l'].z; go = H['calf_l'].z
     vx = vl_xuong('#f3e4c0'); day = vl_thung('#a88a5e'); vd = vl_da('#4a2a1c', chi=True, nham=.6); vt = vl_da('#6e3a1e'); vp = vl_vai('#fff', phe=True, vien=('#efe0bd', .014)); gom = vl_gom(); kem = vl_vai('#b99a6a')
     ao_than(m, kem, .010, .03); quan(m, vl_vai('#6a5238'), toi=.62, r=.017); vat_the(m, 0, 360, ho + .06, go + .14, kem, .024, .2, .055, 9)
