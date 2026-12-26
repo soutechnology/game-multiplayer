@@ -1,6 +1,6 @@
 import { useState } from "react";
 import {
-  ALLIANCE, BRANCH, BRANCHES, BRANCH_UNLOCK, BUILDING, BUILDINGS, CHAT, CRAFT, CRAFTS, NAVY, PRODUCER, QUIRK, QUIRKS, QUIRK_MARKS, RANK_MAX, REGIONAL_TRAINING, SCALE_MARKS, SIZE, TIER, TIERS, TRADE,
+  AIR, ALLIANCE, BRANCH, BRANCHES, BRANCH_UNLOCK, BUILDING, BUILDINGS, CHAT, CRAFT, CRAFTS, NAVY, PRODUCER, QUIRK, QUIRKS, QUIRK_MARKS, RANK_MAX, REGIONAL_TRAINING, SCALE_MARKS, SIZE, TIER, TIERS, TRADE,
   branchesOf, openQuirks, campRow, campScale, carveBlocked, craftRules, doneToday, housing, levelRow, markPrice, marksOf, pointsToday, quirkAt, quirkBlocked,
   type CampState, type Craft,
 } from "@game/shared";
@@ -14,7 +14,7 @@ const share = (n: number) => `${(n * 100).toLocaleString("vi-VN", { maximumFract
 /** Những thứ mở ra ở từng Bậc Trại, xếp từ thấp tới cao. */
 const MILESTONES: [marks: number, text: string][] = (() => {
   const out: [number, string][] = [
-    [CHAT.worldMarks, "Nói ở kênh thế giới"], [TRADE.marks, "Đổi hàng với người khác"], [ALLIANCE.create.marks, "Lập liên minh"], [NAVY.marks, "Đóng thuyền"], [REGIONAL_TRAINING.marks, "Luyện quân vùng"],
+    [CHAT.worldMarks, "Nói ở kênh thế giới"], [TRADE.marks, "Đổi hàng với người khác"], [ALLIANCE.create.marks, "Lập liên minh"], [NAVY.marks, "Đóng thuyền"], [AIR.marks, "Luyện quân bay"], [REGIONAL_TRAINING.marks, "Luyện quân vùng"],
     ...SCALE_MARKS.flatMap((marks, i): [number, string][] => (i && levelRow(i + 1).armies > levelRow(i).armies ? [[marks, `Thêm đạo quân thứ ${levelRow(i + 1).armies}`]] : [])),
     ...BUILDINGS.filter((b) => BUILDING[b].marks).map((b): [number, string] => [BUILDING[b].marks!, `Dựng được ${BUILDING[b].name}`]),
     ...TIERS.filter((t) => TIER[t].marks).map((t): [number, string] => [TIER[t].marks, `Học được ${TIER[t].name} để mở lính bậc ${t}`]),

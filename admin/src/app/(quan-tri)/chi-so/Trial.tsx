@@ -2,10 +2,11 @@
 
 import { useState } from "react";
 import {
-  BEAST, BEASTS, BEAST_LEVELS, BRANCH, GENERAL, GENERALS, GROUND_NAME, SKILL_MAX, TROOPS, TIERS, battleSeconds, beastSide, countTroops, fight, troopKey,
-  type BattleSide, isShip, type Beast, type General, type Ground, type LeadSide, type Tier, type Troop as Kind, type Tuning,
+  BEAST, BEASTS, BEAST_LEVELS, isShip, BRANCH, GENERAL, GENERALS, GROUND_NAME, SKILL_MAX, TROOPS, TIERS, battleSeconds, beastSide, countTroops, fight, troopKey,
+  type BattleSide, type Beast, type General, type Ground, type LeadSide, type Tier, type Troop as Kind, type Tuning,
 } from "@game/shared";
 import { num } from "../../../lib/format.ts";
+import { forceClash } from "./draft.ts";
 
 interface Troop { kind: Kind; tier: Tier; count: string; general: General | "" }
 /** Đánh thử với tướng có mọi kỹ năng cấp 5, chưa chọn loại đất quen, ra lệnh ngay nhịp đầu. */
@@ -24,7 +25,7 @@ export function Trial({ live, draft }: { live: Tuning; draft: Tuning | null }) {
   const attacker: BattleSide = { troops: { [troopKey(ours.kind, ours.tier)]: count(ours.count) }, ...leading(ours.general) };
   const defender: BattleSide = foe.side === "beast" ? beastSide(foe.kind, foe.level) : { troops: { [troopKey(foe.kind, foe.tier)]: count(foe.count) }, ...leading(foe.general) };
   const sizes = [countTroops(attacker.troops), countTroops(defender.troops)] as const;
-  const mixed = foe.side === "beast" ? isShip(ours.kind) : isShip(ours.kind) !== isShip(foe.kind);
+  const mixed = foe.side === "beast" ? isShip(ours.kind) : forceClash(ours.kind, foe.kind);
   const ready = sizes[0] > 0 && sizes[1] > 0 && !mixed;
   const outcome = (tuning: Tuning) => {
     const result = fight(attacker, defender, ground || undefined, tuning);

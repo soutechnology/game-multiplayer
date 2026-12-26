@@ -47,6 +47,11 @@ export function SettingsPanel({ client, name, recoverable, devices, onLeave, onC
         <p className="muted">{choice === "tu_dong" ? `Game tự chọn theo sức máy, đang dùng mức ${LEVEL_NAME[level]}. Máy chậm hoặc nóng thì tự giảm.` : level === 0 ? "Ít hạt bay và hình nhẹ hơn, dành cho máy yếu hoặc khi muốn đỡ tốn pin." : "Game giữ đúng mức này, kể cả khi máy chạy chậm."}</p>
         <p className="muted">Bật giảm chuyển động trong cài đặt của máy thì game tự tắt hoạt cảnh giao diện và chỉ hiện hiệu ứng dạng hình tĩnh.</p>
       </div>
+      <div className="block">
+        <h3>Nguồn hình ảnh</h3>
+        <p className="muted">Các tướng dựng từ hai nhân vật mẫu của Blender Foundation (studio.blender.org), đã chỉnh sửa, dùng theo giấy phép CC BY 4.0 (creativecommons.org/licenses/by/4.0):</p>
+        <p className="muted">Rain Rig (CC) Blender Foundation | studio.blender.org<br />Snow Rig (CC) Blender Foundation | studio.blender.org</p>
+      </div>
     </Sheet>
   );
 }

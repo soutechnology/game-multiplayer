@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SITES, newCamp, tradeFee, addBags, afterFee, bagPoints, convoyPath, gapTo, tradeFault } from "../src/index.ts";
+import { SITES, newCamp, tradeFee, addBags, afterFee, bagPoints, robbable, takeLoot, convoyPath, gapTo, tradeFault } from "../src/index.ts";
 
 describe("giá đổi hàng", () => {
   it("cho lệch tối đa 20% theo cả hai chiều, và phải là hai thứ khác nhau", () => {
@@ -17,6 +17,17 @@ describe("giá đổi hàng", () => {
     camp.craft.quirks = ["cho_nho"];
     expect(tradeFee(camp, false)).toBe(0.03);
     expect(addBags({ go: 1 }, { go: 2, da: 3 })).toEqual({ go: 3, da: 3 });
+  });
+
+  it("vật liệu đổi được với tài nguyên, một món tính 400 điểm, và là thứ bị cướp trước khi đáng giá nhất", () => {
+    expect(bagPoints({ nhua_cay: 10, go: 100 })).toBe(4_100);
+    expect(tradeFault({ nhua_cay: 10 }, { go: 4_000 })).toBeNull();
+    expect(tradeFault({ nhua_cay: 10 }, { xuong_ca: 10 })).toBeNull();
+    expect(tradeFault({ nhua_cay: 10 }, { go: 3_000 })).toMatch(/20%/);
+    expect(afterFee({ nhua_cay: 40 }, 0.05)).toEqual({ nhua_cay: 38 });
+    expect(addBags({ nhua_cay: 1 }, { nhua_cay: 2, da: 3 })).toEqual({ nhua_cay: 3, da: 3 });
+    expect(robbable({ go: 3_000, nhua_cay: 10 })).toEqual({ resource: "nhua_cay", amount: 5 });
+    expect(takeLoot(newCamp(0), { nhua_cay: 1 }, 0, 1)).toEqual({ nhua_cay: 1 });
   });
 
   it("đường vòng không lúc nào vào vùng giữa, đường thẳng thì có; hai trại sát nhau thì hai đường như nhau", () => {

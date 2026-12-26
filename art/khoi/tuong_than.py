@@ -36,6 +36,7 @@ def dang(vai=.40, co=1.42, dau=1.12, chan=.80, tay=1.55, vk=1.42, da='#a9694a', 
     g['HT'], g['HP'] = V(.12, 0, .98 + dz), V(-.10, 0, .98 + dz); g['GT'], g['GP'] = V(.27 + s_, -.05, .53 * chan), V(-.25 - s_, -.15, .54 * chan); g['BT'], g['BP'] = V(.36 + s_, .10, .09), V(-.33 - s_, -.02, .09)
     for q, w in (('GT', buoc[0]), ('BT', buoc[0]), ('GP', buoc[1]), ('BP', buoc[1])): g[q] = g[q] * [w, 1, 1]
     g['Rd'] = quay(x=nghieng[0], y=nghieng[1], z=nghieng[2]); g['qd'] = dau * 1.18
+    g['KC'], g['EOX'], g['DAIR'] = co, .215 + s_ * .62, (.184 + s_ * .38, .146)
     for a, b in g.items(): setattr(td, a, b)
     CU_DONG.clear(); nhan('than'); return g
 def D(p): return np.asarray(p, float) * td.qd @ td.Rd.T + td.dau  # từ toạ độ đầu sang toạ độ thật: mặt nhìn về -y, mắt ở (±.05, -.11, .02)
@@ -124,33 +125,33 @@ def ao_choang(mau='#4a2c22', vien=None, dai=1.0, rong=1., rach=.18, lech=.30, lo
     tam(P, nu, nv, m * (1 + .15 * nhieu(P, 9, 2))[:, None], loai); nhan('than')
 def dai_lung(khoa=True, mau='#5b3622', lop=(('#4a2c22', .115, .43), (None, .080, .36), ('#cbb58a', .034, .40)), long_=('#3a271b', '#5a3d28', '#7a573a', '#2a1b14')):
     """Đai da, khoá sọ, khố ba lớp có màu phe, váy lông."""
-    s_, ch = td.s_, td.ch; nhan('than'); h0 = td.hong + V(0, 0, .045); e = V(.184 + s_ * .38, .146, 0); f = lambda P: (np.maximum(np.abs((np.hypot((P[:, 0] - h0[0]) / e[0], (P[:, 1] - h0[1]) / e[1]) - 1) * .15) - .013, np.abs(P[:, 2] - h0[2]) - .042) - .004, hx(mau) * (1 - .45 * (np.abs(np.abs(P[:, 2] - h0[2]) - .030) < .004))[:, None]); dung(f, h0 - [.32 + s_, .24, .08], h0 + [.32 + s_, .24, .08], .0062, 'da_thu')
+    s_, ch = td.s_, td.ch; nhan('than'); h0 = td.hong + V(0, 0, .045); e = V(*td.DAIR, 0); f = lambda P: (np.maximum(np.abs((np.hypot((P[:, 0] - h0[0]) / e[0], (P[:, 1] - h0[1]) / e[1]) - 1) * .15) - .013, np.abs(P[:, 2] - h0[2]) - .042) - .004, hx(mau) * (1 - .45 * (np.abs(np.abs(P[:, 2] - h0[2]) - .030) < .004))[:, None]); dung(f, h0 - [e[0] + .09, e[1] + .07, .08], h0 + [e[0] + .09, e[1] + .07, .08], .0062, 'da_thu')
     if khoa:
         X = '#d9c7a0'; f = gop(.02, cau([0, 0, .01], [.050, .034, .046], X), ong([0, -.01, -.01], [0, -.030, -.052], .030, .020, X))
         for s in (-1, 1): f = khoet(.004, f, cau([s * .021, -.035, .004], [.014, .03, .012], X), '#140b08')
-        dung_o(f, V(-.07, -.07, -.09), V(.07, .05, .07), .0036, 'xuong', h0 + V(0, -.160, 0), k=1.25)
+        dung_o(f, V(-.07, -.07, -.09), V(.07, .05, .07), .0036, 'xuong', h0 + V(0, -e[1] - .014, 0), k=1.25)
     nhan('vai_bay', lambda P: np.clip((h0[2] - P[:, 2]) / .4, 0, 1) * .5)
     for l, (m, rong, dai) in enumerate(lop):
-        U, W = np.meshgrid(np.linspace(-1, 1, 24), np.linspace(0, 1, 40)); u, w = U.ravel(), W.ravel(); x = u * rong * (1 - .18 * w) + .015 * w; z = h0[2] - .03 - w * dai * ch * (1 - .13 * np.abs(u) - .06 * np.sin(u * 13)); y = -.142 - .020 * l - .03 * w + .012 * np.sin(u * 6 + w * 5) * w; P = np.c_[x, y, z]
+        U, W = np.meshgrid(np.linspace(-1, 1, 24), np.linspace(0, 1, 40)); u, w = U.ravel(), W.ravel(); x = h0[0] - .02 + u * rong * (1 - .18 * w) + .015 * w; z = h0[2] - .03 - w * dai * ch * (1 - .13 * np.abs(u) - .06 * np.sin(u * 13)); y = h0[1] - e[1] + .004 - .020 * l - .03 * w + .012 * np.sin(u * 6 + w * 5) * w; P = np.c_[x, y, z]
         hv = (m is None) & ((np.abs(np.abs(u) - .82) < .07) | (np.abs(((w * 7 + np.abs(u) * 1.2) % 1) - .5) < .10)); tam(P, 24, 40, np.where(hv[:, None], hx('#d8c79c'), hx(m or td.PHE) * (1 + .18 * nhieu(P, 16, l))[:, None]), 'da_thu')
     g = RS(9); n = 18000; a = g.uniform(.55, 2 * np.pi - .55, n) - np.pi / 2; long(np.c_[np.cos(a) * e[0] * 1.02 + h0[0], np.sin(a) * e[1] * 1.02 + h0[1], h0[2] - .035 + g.normal(size=n) * .010], np.c_[np.cos(a) * .42, np.sin(a) * .42, -np.ones(n)], .23 * ch, .0014, long_, 6, .75, 260, .35); nhan('than')
 def boc(tay=True, chan=True, mau='#4a2d20', nep='#dccaa2', long_=('#5a3d28', '#7a573a', '#94704c', '#3a271b')):
     """Da quấn cẳng tay, ống chân, nẹp xương, ủng."""
-    k = td.k; q1 = .4 + .6 * k; g = RS(9)
-    for a, b, r0, r1, t_ in ((td.KT, td.CT, .054 * k, .036 * q1, 1), (td.KP, td.CP, .054 * k, .036 * q1, 1), (td.GT, td.BT, .066 * q1, .050 * q1, 0), (td.GP, td.BP, .066 * q1, .050 * q1, 0)):
+    k = td.k; q1 = .4 + .6 * k; kc = td.KC; c1 = .4 + .6 * kc; g = RS(9)
+    for a, b, r0, r1, t_ in ((td.KT, td.CT, .054 * k, .036 * q1, 1), (td.KP, td.CP, .054 * k, .036 * q1, 1), (td.GT, td.BT, .066 * c1, .050 * c1, 0), (td.GP, td.BP, .066 * c1, .050 * c1, 0)):
         if not (tay if t_ else chan): continue
-        nhan('tay' if t_ else 'chan'); d = b - a; L = np.linalg.norm(d); d /= L; t0, t1 = (.40, .97) if t_ else (.22, .96); R = _huong(d); y0 = 0 if t_ else .012 * k
+        nhan('tay' if t_ else 'chan'); d = b - a; L = np.linalg.norm(d); d /= L; t0, t1 = (.40, .97) if t_ else (.22, .96); R = _huong(d); y0 = 0 if t_ else .012 * kc
         def f(P): t = np.clip(P[:, 2] / L, 0, 1); w = np.abs(np.sin(t * L * 95 + np.arctan2(P[:, 1], P[:, 0]))); return np.maximum(np.hypot(P[:, 0], P[:, 1] - y0) - (r0 * (1 - t) + r1 * t) - .010 - .0045 * w, np.abs(P[:, 2] - L * (t0 + t1) / 2) - L * (t1 - t0) / 2) * .8, hx(mau) * (.55 + .6 * w)[:, None]
-        dung_o(f, V(-.13 * k, -.13 * k, L * t0 - .02), V(.13 * k, .13 * k, L * t1 + .02), .0058, 'da_thu', a, R); nx = V(np.sign(a[0]) * .8, -.6, .15) if t_ else V(0, -1, 0); nx = nx - d * (d @ nx); nx /= np.linalg.norm(nx); ng = np.cross(d, nx)
+        dung_o(f, V(-.17, -.17, L * t0 - .02) * (.7 + .3 * k), V(.17, .17, L * t1 + .02) * [.7 + .3 * k, .7 + .3 * k, 1], .0058, 'da_thu', a, R); nx = V(np.sign(a[0]) * .8, -.6, .15) if t_ else V(0, -1, 0); nx = nx - d * (d @ nx); nx /= np.linalg.norm(nx); ng = np.cross(d, nx)
         for j in (-1, 0, 1): h = nx * (1 - .25 * abs(j)) + ng * j * .75; ong_cong(cong([a + d * L * (t0 + .03) + h * (r0 + .018), a + d * L * (t0 + t1) / 2 + h * ((r0 + r1) / 2 + .022), a + d * L * (t1 - .10) + h * (r1 + .017)], 24), np.sin(np.linspace(.35, 2.9, 24)) * .0135 * k ** .6 + .003, nep, 'xuong', 12)
         n = 5000; aa = g.uniform(0, 2 * np.pi, n); p0 = a + d * L * t0 + (np.cos(aa)[:, None] * R[:, 0] + np.sin(aa)[:, None] * R[:, 1]) * (r0 + .008); long(p0 + d * (g.normal(size=n) * .012)[:, None], (p0 - a - d * L * t0) / (r0 + .008) * .8 - d * (.15 if t_ else -.7) + V(0, 0, -.35), .060 if t_ else .10, .0012, long_, 7, .7, 110, .3)
     if chan:
         nhan('chan')
-        for b, s in ((td.BT, 1), (td.BP, -1)): f = gop(.03, ong(b + V(0, .035, -.045), b + V(s * .035, -.145, -.058), .050 * k ** .6, .040 * k ** .6, '#3f281d'), ong(b + V(0, .01, .05), b + V(0, .02, -.03), .052 * k ** .7, .052 * k ** .7, '#3f281d')); dung(lambda P: (np.maximum(f(P)[0] - .0025 * nhieu(P, 22, 1), .012 - P[:, 2]), f(P)[1] * (1 + .3 * nhieu(P, 12, 2))[:, None]), b - [.13, .25, .10], b + [.13, .14, .13], .0068, 'da_thu')
+        for b, s in ((td.BT, 1), (td.BP, -1)): f = gop(.03, ong(b + V(0, .035, -.045), b + V(s * .035, -.145, -.058), .050 * kc ** .6, .040 * kc ** .6, '#3f281d'), ong(b + V(0, .01, .05), b + V(0, .02, -.03), .052 * kc ** .7, .052 * kc ** .7, '#3f281d')); dung(lambda P: (np.maximum(f(P)[0] - .0025 * nhieu(P, 22, 1), .012 - P[:, 2]), f(P)[1] * (1 + .3 * nhieu(P, 12, 2))[:, None]), b - [.13, .25, .10], b + [.13, .14, .13], .0068, 'da_thu')
     nhan('than')
 def duong_cheo(j=0, cach=.040, tu=1, lun=.0, n=90):
     """Đường vắt chéo từ trên vai xuống hông bên kia, ôm mặt trước thân."""
-    from scipy.ndimage import gaussian_filter1d as g1; x = np.linspace(td.vai * .60, -(.215 + td.s_ * .62), n); u = np.linspace(0, 1, n); z = td.VT[2] + .055 - .02 * j - u * (.36 + .012 * j) - cach * j * .75 * np.sin(u * 1.6 + .25); y = ngoai(x * tu, z, lun); y = np.where(y > .10, .10, y); y = np.minimum(y, g1(y, 4, mode='nearest')); y[-6:] += np.linspace(0, .10, 6); C = np.c_[x * tu, y, z]; m = 14; w = np.linspace(1, 0, m)[:, None]; C[:m] = C[m] * (1 - w) + (V(td.vai * .66 * tu, td.VT[1] + .06, td.VT[2] + .10 - .02 * j)) * w + V(0, -.05, .035) * np.sin(w * np.pi); return C
+    from scipy.ndimage import gaussian_filter1d as g1; x = np.linspace(td.vai * .60, -td.EOX, n); u = np.linspace(0, 1, n); z = td.VT[2] + .055 - .02 * j - u * (.36 + .012 * j) - cach * j * .75 * np.sin(u * 1.6 + .25); y = ngoai(x * tu, z, lun); y = np.where(y > .10, .10, y); y = np.minimum(y, g1(y, 4, mode='nearest')); y[-6:] += np.linspace(0, .10, 6); C = np.c_[x * tu, y, z]; m = 14; w = np.linspace(1, 0, m)[:, None]; C[:m] = C[m] * (1 - w) + (V(td.vai * .66 * tu, td.VT[1] + .06, td.VT[2] + .10 - .02 * j)) * w + V(0, -.05, .035) * np.sin(w * np.pi); return C
 def day_cheo(mau='#5b3826', n=2, r=.0145, tu=1, loai='da_thu', cach=.045):
     """Dây da vắt chéo ngực, ôm sát cơ."""
     nhan('than')

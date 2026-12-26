@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import {
-  ALLIANCE, BAND, RESOURCE_NAME, TRADE, addBags, afterFee, canPay, convoyPath, createMarch, gameDay, gapTo, isWarLand, lootRoom, marksOf, marchAt, marchPace, pay, robbable, safeUntil, earn, tradeFault, tradeFee, tradeLimit, tradeValue, tripsToBag,
-  type Bag, type Command, type March, type OtherEntity, type Point, type Route, type Trader, type TradeView,
+  ALLIANCE, BAND, GOOD_NAME, TRADE, addBags, afterFee, canPay, convoyPath, createMarch, gameDay, gapTo, isWarLand, lootRoom, marksOf, marchAt, marchPace, pay, robbable, safeUntil, earn, tradeFault, tradeFee, tradeLimit, tradeValue, tripsToBag,
+  type Bag, type Command, type Goods, type March, type OtherEntity, type Point, type Route, type Trader, type TradeView,
 } from "@game/shared";
 import type { Transaction } from "kysely";
 import type { Database } from "./db.ts";
@@ -18,12 +18,12 @@ export type TradeCommand = Extract<Command, { t: `trade${string}` }>;
 
 interface Trade {
   id: string; from: string; to: string | null;
-  give: Partial<Bag>; want: Partial<Bag>; days: number; deposit: Partial<Bag>; route: Route;
+  give: Goods; want: Goods; days: number; deposit: Partial<Bag>; route: Route;
   /** done: đã đổi xong, chỉ giữ lại tới hết ngày để tính mức đổi trong ngày. */
   stage: "offer" | "pact" | "done";
   sent: number; day: number; nextAt: number; endsAt: number | null; lateAt: number | null;
 }
-interface Convoy { id: string; from: string; to: string; bag: Partial<Bag>; arriveAt: number; march: March | null; robbed: boolean }
+interface Convoy { id: string; from: string; to: string; bag: Goods; arriveAt: number; march: March | null; robbed: boolean }
 
 /** Tới giờ đổi mà có bên thiếu hàng. */
 class ShortError extends Error {
@@ -196,8 +196,8 @@ export class Trades {
   private today = (now = Date.now()) => gameDay(now, this.world.pace);
   private span = (ms: number) => ms / this.world.pace;
 
-  private take(draft: Draft, bag: Partial<Bag>): void {
-    if (!canPay(draft.camp, bag)) throw new CommandError("Trại không đủ tài nguyên.");
+  private take(draft: Draft, bag: Goods): void {
+    if (!canPay(draft.camp, bag)) throw new CommandError("Trại không đủ hàng.");
     pay(draft.camp, bag);
   }
 
@@ -227,7 +227,7 @@ export class Trades {
   private dispatch(trade: Trade, now: number): Convoy[] {
     const [a, b] = [trade.from, trade.to!].map((id) => this.world.players.get(id)!.camp) as [Player["camp"], Player["camp"]];
     const path = convoyPath(a, b, trade.route);
-    const convoy = (from: string, to: string, bag: Partial<Bag>): Convoy => {
+    const convoy = (from: string, to: string, bag: Goods): Convoy => {
       const march = createMarch(from === trade.from ? path : [...path].reverse(), ALLIANCE.aidSpeed * marchPace(this.world.pace), now);
       return { id: randomUUID(), from, to, bag: afterFee(bag, tradeFee(this.world.players.get(to)!.state, this.isMarked(to))), arriveAt: march.arriveAt, march, robbed: false };
     };
@@ -296,7 +296,7 @@ export class Trades {
     let next = convoy;
     await this.world.ambush(player, unit.id, robbable(convoy.bag), [from, to], ([thief, sender, receiver], { resource, amount }) => {
       next = { ...convoy, robbed: true, bag: { ...convoy.bag, [resource]: convoy.bag[resource]! - amount } };
-      const goods = `${amount.toLocaleString("vi-VN")} ${RESOURCE_NAME[resource].toLowerCase()}`;
+      const goods = `${amount.toLocaleString("vi-VN")} ${GOOD_NAME[resource].toLowerCase()}`;
       this.note(thief!, { camp: unit }, `Đã chặn đoàn hàng ${from.name} gửi ${to.name}, lấy được ${goods}. Quân đang mang hàng về.`);
       this.note(sender!, { camp: unit }, `Đoàn hàng bạn gửi ${to.name} bị quân của ${player.name} cướp mất ${goods}. Phần còn lại vẫn đi tiếp.`);
       this.note(receiver!, { camp: unit }, `Đoàn hàng ${from.name} gửi bạn bị quân của ${player.name} cướp mất ${goods}. Phần còn lại vẫn đi tiếp.`);
@@ -325,7 +325,7 @@ export class Trades {
     const { resource, amount } = robbable(convoy.bag, BAND.share);
     const next: Convoy = { ...convoy, robbed: true, bag: { ...convoy.bag, [resource]: (convoy.bag[resource] ?? 0) - amount } };
     const [from, to] = [convoy.from, convoy.to].map((p) => this.world.players.get(p)!) as [Player, Player];
-    const goods = `${amount.toLocaleString("vi-VN")} ${RESOURCE_NAME[resource].toLowerCase()}`;
+    const goods = `${amount.toLocaleString("vi-VN")} ${GOOD_NAME[resource].toLowerCase()}`;
     await this.change([from, to], ([sender, receiver]) => {
       this.note(sender!, from, `Đám Cướp Đói chặn đoàn hàng bạn gửi ${to.name}, lấy mất ${goods}. Phần còn lại vẫn đi tiếp.`);
       this.note(receiver!, to, `Đám Cướp Đói chặn đoàn hàng ${from.name} gửi bạn, lấy mất ${goods}. Phần còn lại vẫn đi tiếp.`);

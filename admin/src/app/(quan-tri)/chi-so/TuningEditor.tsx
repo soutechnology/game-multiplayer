@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState, useTransition, type ReactNode } from "react";
-import { BATTLE_KINDS, BATTLE_KIND_NAME, BEAST, BEASTS, BRANCH, BRANCHES, GENERAL, GENERALS, GIFT, LAND_KEYS, LEAD_KEYS, REGIONALS, SHIPS, STAT_KEYS, STAT_NAME, TIERS, orderText, type Troop, type TuningList } from "@game/shared";
+import { BATTLE_KINDS, BATTLE_KIND_NAME, BEAST, BEASTS, BRANCH, BRANCHES, FLYERS, GENERAL, GENERALS, GIFT, LAND_KEYS, LEAD_KEYS, REGIONALS, SHIPS, STAT_KEYS, STAT_NAME, TIERS, orderText, type Troop, type TuningList } from "@game/shared";
 import { retune } from "../../../lib/actions.ts";
 import { when } from "../../../lib/format.ts";
 import { FIELDS, LAND_NAME, LEAD_NAME, TIME_KEYS, TIME_NAME, changesOf, fromDraft, isBad, stalemates, toDraft } from "./draft.ts";
@@ -11,6 +11,7 @@ const GROUPS = [
   { id: "quan", name: "Quân", has: BRANCHES.map((b) => `branch.${b}.`) },
   { id: "quan_vung", name: "Quân vùng", has: [...REGIONALS.map((b) => `branch.${b}.`), "land."] },
   { id: "thuyen", name: "Thuyền", has: SHIPS.map((b) => `branch.${b}.`) },
+  { id: "quan_bay", name: "Quân bay", has: FLYERS.map((b) => `branch.${b}.`) },
   { id: "tuong", name: "Tướng", has: ["leader.", "lead."] },
   { id: "thu", name: "Thú", has: ["beast."] },
   { id: "bac", name: "Bậc quân", has: ["tier."] },
@@ -80,8 +81,14 @@ export function TuningEditor({ list }: { list: TuningList }) {
     ),
     thuyen: () => (
       <>
-        <p className="muted">Số của thuyền bậc 1. Thuyền Khoét khắc Bè Lao, Bè Lao khắc Bè Húc, Bè Húc khắc Thuyền Khoét.</p>
+        <p className="muted">Số của thuyền bậc 1. Vai nhanh (Thuyền Khoét) khắc vai ném (Bè Lao), vai ném khắc vai nặng (Bè Húc), vai nặng khắc vai nhanh. Tên trong ngoặc là vai của thuyền.</p>
         {troops(SHIPS)}
+      </>
+    ),
+    quan_bay: () => (
+      <>
+        <p className="muted">Số của quân bay bậc 1. Vai săn (Cưỡi Én) khắc vai thả (Quắp Đá), vai thả khắc vai đỡ (Cưỡi Kền), vai đỡ khắc vai săn. Quân đánh gần chỉ đánh được quân bay bằng nửa sức. Tên trong ngoặc là vai.</p>
+        {troops(FLYERS)}
       </>
     ),
     tuong: () => (

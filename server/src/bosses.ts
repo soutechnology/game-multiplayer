@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import {
   BOSS, BOSS_REWARD, BOSS_RULE, DRAINED_RADIUS, FACTIONS, FLAG, FRONTIER, GENERAL_LEVEL, HOME, RESOURCES, TIER,
-  bossBeat, bossDown, bossEarned, bossForecast, bossLeft, bossSlots, bossSupplied, bossTripCost, campForce, campRow, campScale, createMarch, facesHit, facesNeeded, giveExp, heardAll, isFleet, isHungry, legsLeft, marchAt, newBossFight, openFace,
+  AIR_REFUSAL, bossBeat, bossDown, bossEarned, bossForecast, bossLeft, bossSlots, bossSupplied, bossTripCost, campForce, campRow, campScale, createMarch, facesHit, facesNeeded, giveExp, heardAll, isAirborne, isFleet, isHungry, legsLeft, marchAt, newBossFight, openFace,
   parseTroop, pathLength, pay, regionCenter, serverWeek, stillWaiting, tideOf, tripsToBag, addTroops, canPay,
   type Boss, type BossFight, type BossPart, type BossSquad, type BossView, type BossesView, type Command, type Faction, type March, type Point, type Task, type Troops,
 } from "@game/shared";
@@ -118,6 +118,7 @@ export class Bosses {
   /** Đích của một đạo vừa được lệnh đi đánh trùm. */
   aim(player: Player, army: StoredArmy, { id, face }: { id: string; face: number }, _now: number): { task: BossTask; spot: Point } {
     const b = this.find(player, id);
+    if (isAirborne(army.troops)) throw new CommandError(AIR_REFUSAL.boss);
     if (isFleet(army.troops)) throw new CommandError("Thuyền không đánh trùm được. Hãy cử quân bộ.");
     if (b.lootUntil !== null) throw new CommandError("Trùm đã gục, không cần thêm quân.");
     if (face >= BOSS[b.boss].faces.length) throw new CommandError("Trùm này không có mặt đó.");
@@ -254,10 +255,10 @@ export class Bosses {
   /** Sức của đạo mạnh nhất mà một người đưa ra được, kể cả lính đang ở ngoài. */
   private strongest(player: Player): number {
     const all: Troops = { ...player.state.troops };
-    for (const { army } of player.units.values()) if (army && !isFleet(army.troops)) addTroops(all, army.troops);
+    for (const { army } of player.units.values()) if (army && !isFleet(army.troops) && !isAirborne(army.troops)) addTroops(all, army.troops);
     let room = campRow(player.state).capacity;
     let total = 0;
-    for (const [key, count] of Object.entries(all).filter(([key]) => !isFleet({ [key]: 1 })).sort(([a], [b]) => parseTroop(b).tier - parseTroop(a).tier)) {
+    for (const [key, count] of Object.entries(all).filter(([key]) => !isFleet({ [key]: 1 }) && !isAirborne({ [key]: 1 })).sort(([a], [b]) => parseTroop(b).tier - parseTroop(a).tier)) {
       const taken = Math.min(room, count);
       total += might({ [key]: taken });
       room -= taken;

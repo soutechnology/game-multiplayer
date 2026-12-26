@@ -296,6 +296,7 @@ function run(world: World, playerId: string, command: Command): Promise<void> {
   switch (command.t) {
     case "march": return world.march(playerId, command.id, command.unitId, command.x, command.y, command);
     case "explore": return world.explore(playerId, command.id, command.unitId);
+    case "strike": return world.strike(playerId, command.id, command.outpost);
     case "stop": return world.halt(playerId, command.id, command.unitId);
     case "recall": return world.recall(playerId, command.id, command.unitId);
     case "board": return world.board(playerId, command.id, command.unitId, command.fleet);
