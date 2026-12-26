@@ -104,6 +104,20 @@ Kiểm thử chạy ba tệp cùng lúc, mỗi luồng tự tạo một cơ sở
 
 Trên GitHub, CI chạy khi mở PR hoặc đẩy thêm vào PR. Mã giống hệt một lượt đã xanh, hoặc chỉ đổi `docs/`, `art/` và tệp `.md`, thì không kiểm lại. Muốn ép chạy đủ từ đầu thì bấm "Re-run all jobs".
 
+## Thử tải
+
+Chỉ chạy trên máy của mình, đừng bắn vào máy chủ đang có người chơi. `gieo.ts` xóa sạch cơ sở dữ liệu nó dùng, nên chỉ chịu chạy khi tên kết thúc bằng `_tai`. Đổi địa chỉ bằng biến `TAI_DATABASE_URL`.
+
+```sh
+docker compose exec db createdb -U game game_tai   # chỉ cần một lần
+node server/tai/gieo.ts 4000                       # tạo thế giới có 4.000 trại
+node server/tai/don.ts 800                         # tùy chọn: dồn 800 đạo quân vào một chỗ
+SIGNUP_GUARD=off DATABASE_URL=postgres://game:game@localhost:5432/game_tai node --import ./server/tai/do.ts server/src/main.ts
+node server/tai/dan.ts --nguoi 2000 --giay 60      # cửa sổ khác: 2.000 người cùng chơi
+```
+
+Từ 2.000 người trở lên nên chia làm hai lệnh `dan.ts`, lệnh sau thêm `--tu 2000` để dùng người khác. Tình trạng máy chủ ghi vào `/tmp/trieu-rut-do.jsonl`, mỗi 5 giây một dòng. Kết quả lần đo gần nhất ở [Công nghệ](docs/cong-nghe.md#sức-chứa-đã-đo).
+
 ## Cấu trúc
 
 | Thư mục | Nội dung |

@@ -72,7 +72,7 @@ export class Nature {
     const text = JSON.stringify(nature);
     if (text === this.sent) return;
     this.sent = text;
-    for (const viewer of this.world.sessions.keys()) viewer.send({ t: "nature", nature });
+    this.world.broadcast({ t: "nature", nature });
   }
 
   /** Từ 4 giờ sáng tới lúc thiên tai qua thì không dời trại ra hay vào vùng bị thiên tai. */
@@ -224,7 +224,7 @@ export class Nature {
     if (!changed.length) return;
     this.drowned = wet;
     this.world.terrain.drown(wet);
-    for (const ring of changed) for (const viewer of this.world.sessions.keys()) viewer.send({ t: "tide", ring, out: !wet.includes(ring) });
+    for (const ring of changed) this.world.broadcast({ t: "tide", ring, out: !wet.includes(ring) });
     this.world.redrawMiddle();
     await this.world.clearWater();
   }
