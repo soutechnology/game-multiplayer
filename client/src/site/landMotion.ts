@@ -87,7 +87,7 @@ const LANDS: Record<Faction, Land> = {
 };
 
 /** Phe đã có phim tướng 3D trong assets/web, đóng gói bằng art/khoi/trang_dau/phim_phe.py. */
-const FILMED: ReadonlySet<Faction> = new Set(["lam_uoc", "thach_tran", "sa_lu"]);
+const FILMED: ReadonlySet<Faction> = new Set(["ky_nguyen", "lam_uoc", "thach_tran", "sa_lu"]);
 
 /** Phim phủ ô vuông bên trái, nơi tướng đứng. Khung trên là hình, góc dưới trái là vùng có người, góc dưới phải là vùng lấy hình từ phim. */
 const ACTOR = {
