@@ -103,6 +103,9 @@ class Snow(Mau):
             if k.startswith('ik_') and 'parents' not in k and 'pole' not in k: q[k] = 0.
         s.cap()
     def o(s, x): return bpy.data.objects.get(f'GEO-snow-{x}') or bpy.data.objects[f'GEO-snow_{x}']
+    def doi(s, d):
+        """Dời cả thân (hông, bụng, ngực, đầu) theo toạ độ thế giới; chân tạo dáng sau."""
+        p = s.r.pose.bones['TORSO-Spine']; m = p.matrix.copy(); m.translation += Vector(d); p.matrix = m; s.cap()
     def hien(s, o): pass  # giữ mặt nạ của hoạ sĩ: da dưới áo quần được giấu sẵn
     def hanh(s, ten, v):
         n = 0
