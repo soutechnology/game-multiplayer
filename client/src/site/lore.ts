@@ -8,7 +8,7 @@ export const LINE_UP: readonly Faction[] = ["lam_uoc", "ky_nguyen", "hai_dang", 
 /** Lời của phe, và người chơi kiểu nào thì hợp. Ý phải đúng với HOME_LAND, REGION và luật chơi. */
 export const CREED: Record<Faction, { call: string; suits: string }> = {
   lam_uoc: { call: "Kẻ lạc vào rừng chẳng kịp thấy ai buông tên.", suits: "Hợp người mới, vì lúc đầu xây gì cũng cần thức ăn và gỗ." },
-  thach_tran: { call: "Núi không lùi. Người Thạch Trấn cũng vậy.", suits: "Hợp người chơi đường dài, vì muốn luyện lính bậc 3 trở lên thì cần đá lửa." },
+  thach_tran: { call: "Núi không biết lùi. Ta cũng vậy.", suits: "Hợp người chơi đường dài, vì muốn luyện lính bậc 3 trở lên thì cần đá lửa." },
   hai_dang: { call: "Đèn còn cháy thì không ai bị bỏ lại giữa sóng.", suits: "Hợp người mê sông nước, nhà ở sát bờ và sẵn gỗ để đóng thuyền." },
   ky_nguyen: { call: "Lúc nghe thấy tiếng vó thì đã muộn.", suits: "Hợp người thích đạo quân đông, vì lính ăn mỗi ngày mà nhà thì dư thức ăn." },
   sa_lu: { call: "Sa mạc nuốt kẻ vội vàng. Ta nằm dưới cát mà chờ.", suits: "Hợp người lì và thích phục kích. Đá dồi dào để nâng trại, đổi lại phải lo cái ăn." },
@@ -18,20 +18,27 @@ export interface Land {
   name: string; ground: Ground; strong: Resource; weak: Resource;
   /** Hái 100 phần thì được chừng này, ở thứ nhiều nhất và thứ hiếm nhất. */
   gain: number; loss: number;
-  /** Độ dễ kiếm của từng thứ quanh nhà: số bãi của vùng nhân với phần cộng trừ. */
-  plenty: readonly { resource: Resource; amount: number; word: string }[];
+  /** Độ dễ kiếm của từng thứ quanh nhà: số bãi của vùng nhân với phần cộng trừ. level: 1 là hiếm, 5 là nhiều; hơn cả bốn phe kia thì ghi "Nhiều nhất". */
+  plenty: readonly { resource: Resource; amount: number; level: number; word: string }[];
   /** Quân vùng học được trên đất này, rồi tới quân chung đánh khỏe trên đất này. */
   local: Troop; fitting: readonly Troop[]; generals: readonly General[];
 }
 const WORDS = [[45, "Rất nhiều"], [25, "Khá nhiều"], [15, "Vừa đủ"], [10, "Ít"], [0, "Rất hiếm"]] as const;
+const amountsOf = (faction: Faction): number[] => {
+  const { strong, weak } = HOME_LAND[faction];
+  return RESOURCES.map((resource, r) => REGION[HOME[FACTIONS.indexOf(faction)]!].mix[r]! * (1 + (resource === strong ? LAND_BONUS.strong : resource === weak ? LAND_BONUS.weak : 0)));
+};
+/** Lượng nhiều nhất của từng thứ trong năm vùng nhà. */
+const MOST = RESOURCES.map((_, r) => Math.max(...FACTIONS.map((f) => amountsOf(f)[r]!)));
 export const LAND_OF = Object.fromEntries(FACTIONS.map((faction, i): [Faction, Land] => {
-  const { land, mix } = REGION[HOME[i]!];
+  const { land } = REGION[HOME[i]!];
   const { name, strong, weak } = HOME_LAND[faction];
   return [faction, {
     name, ground: land, strong, weak, gain: Math.round(100 * (1 + LAND_BONUS.strong)), loss: Math.round(100 * (1 + LAND_BONUS.weak)),
-    plenty: RESOURCES.map((resource, r) => {
-      const amount = mix[r]! * (1 + (resource === strong ? LAND_BONUS.strong : resource === weak ? LAND_BONUS.weak : 0));
-      return { resource, amount, word: WORDS.find(([least]) => amount >= least)![1] };
+    plenty: amountsOf(faction).map((amount, r) => {
+      const rank = WORDS.findIndex(([least]) => amount >= least);
+      const most = amount === MOST[r];
+      return { resource: RESOURCES[r]!, amount, level: most ? 5 : 5 - rank, word: most ? "Nhiều nhất" : WORDS[rank]![1] };
     }),
     local: REGIONALS.find((t) => REGIONAL[t].land === land)!,
     fitting: BRANCHES.filter((b) => BRANCH[b].strong.includes(land)),

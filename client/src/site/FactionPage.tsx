@@ -32,9 +32,9 @@ function HomeLand({ faction }: { faction: Faction }) {
           <li className="fit">{CREED[faction].suits}</li>
         </ul>
         <ul className="plenty" aria-label="Quanh nhà dễ kiếm gì">
-          {land.plenty.map(({ resource, amount, word }) => (
-            <li key={resource} className={resource === land.strong ? "rich" : resource === land.weak ? "poor" : ""}>
-              <img src={iconSrc(resource)} alt="" width={84} height={84} /><b>{RESOURCE_NAME[resource]}</b>
+          {land.plenty.map(({ resource, amount, level, word }) => (
+            <li key={resource} className={`muc-${level}`}>
+              <img src={iconSrc(resource)} alt="" width={84} height={84} /><b>{RESOURCE_NAME[resource]}{resource === land.strong ? <em className="up">Lợi</em> : resource === land.weak && <em className="down">Hại</em>}</b>
               <i className="bar"><i style={{ "--w": `${Math.min(100, (amount / 62) * 100)}%` } as CSSProperties} /></i><small>{word}</small>
             </li>
           ))}
@@ -192,7 +192,7 @@ export function FactionPage({ token, onStarted, onSignedOut }: { token: string; 
           {second ? <button type="button" className="forge" disabled={busy} onClick={() => void enter()}>{busy ? "Đang dựng trại…" : "Vào game"}</button>
             : <button type="button" className="forge" disabled={full} onClick={() => { setSecond(true); audio.play("len_duong"); }}>{full ? "Phe đang đông, chọn phe khác" : `Theo ${FACTION_NAME[faction]}`}</button>}
         </footer>
-        {!second && <p className="fair-note">Không phe nào được cộng sức đánh. Chọn phe là chọn quê nhà và đồng đội.</p>}
+        {!second && <p className="fair-note">Không phe nào được cộng sức đánh.</p>}
       </section>
     </main>
   );
