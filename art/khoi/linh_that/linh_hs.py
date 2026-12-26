@@ -1,6 +1,7 @@
 """Lính dựng trên mẫu của hoạ sĩ. LINH=vach_da|cung_bup, ANH=truoc|mat|sau|cheo."""
 from nguoi_hs import *; import vach_da as vd_, linh1 as l1, linh2 as l2, time
 l1.quan = l2.quan = quan_lien
+import dac_nhiem as dn; dn.bat(sys.modules[__name__], l1, l2, vd_); dat_lon = dn.dat_lon_soi
 LOAI_HS = {}
 def vl_cao(mau='#3b241a', da_='#8a5a3e'): N = Nut('cao', Roughness=.75); p = N.tt('nghi'); N.dat('Base Color', N.tron(N.ti(N.on(p, 420, 3), .38, .62), v_(hx(mau)), v_(hx(da_)))); N.dat('Normal', N.go(N.on(p, 420, 3), .4, .001)); return N.m
 def nen_sang(w, bg):
@@ -53,7 +54,7 @@ def vach_da():
     n = NguoiHS('hs_vach', hang=0.022, vai=.052, beo=dict(upperarm=1.42, lowerarm=1.42, neck=(1.30, 1.25), spine_01=(1.38, 1.30), spine_02=(1.36, 1.30), spine_03=(1.26, 1.26), pelvis=(1.28, 1.22), thigh=1.22, calf=1.20, foot=1.15), tay=1.28, dau=1.17, net=NET, bo=('toc',), an=('thigh', 'calf', 'foot', 'ball', 'pelvis', 'spine_01', 'spine_02')); e, l, r = n.moc['mat'], n.moc['l'], n.moc['r']; S = So(n)
     seo = vet(S, [(l[0] + .004, l[2] + .066), (l[0] + .010, l[2] + .044), (l[0] + .013, l[2] + .022)], .0044, '#f3b8a2', 1., 4) + vet(S, [(l[0] + .014, l[2] - .032), (l[0] + .021, l[2] - .050), (l[0] + .024, l[2] - .070)], .0044, '#f3b8a2', 1., 4)
     for q in n.chat('than', 'dau'): sua_mau(q, .66, (1.36, 1.02, .86), 1.02, [*seo, *nhan_mat(n, .55)], [(n.moc['mui'] + [0, .01, 0], (.030, .05, .026), '#b0402a', .34), (n.moc['mat'] + [.062, -.05, -.040], (.036, .05, .028), '#a8402c', .30), (n.moc['mat'] + [-.062, -.05, -.040], (.036, .05, .028), '#a8402c', .30)])
-    may_ = vl_lon('#2a1710', '#4a2a1a'); o = n.O['may']; o.data.materials.clear(); o.data.materials.append(may_); [sua_mau(q, .8, (1.5, 1.0, .55), 1.5) for q in n.chat('mat')]
+    may_ram(n, vl_lon('#1c100a', '#3a2216'), .013, .0062); [sua_mau(q, .8, (1.5, 1.0, .55), 1.5) for q in n.chat('mat')]
     vt = vl_lon('#3a2014', '#7d4a2a'); toc_bui(n, vt, vc=vl_cao()); rau_dai(n, vt)
     co_ = n.H['neck_01'].z; n.H['neck_01'].z += .045; m = vd_.dung(n, PHE_MAU); n.H['neck_01'].z = co_; K = vd_.khien(vd_.vl_khien('#b07a48', PHE_MAU)); K.parent = n.arm; K.scale = (.98,) * 3; C_ = vd_.chuy(); ng = n.H['upperarm_l'].z
     dang(n, {'pelvis': (0, -2, 6), 'spine_01': (-1, 1, -3), 'spine_02': (-2, 1, -4), 'neck_01': (3, 0, 4), 'head': (2, -4, 5)}, dict(l=((.19, -.10), (.35, -1, 0)), r=((-.17, .09), (-.35, -1, 0))), dict(l=((.49, -.24, ng - .10), (.8, .4, -.6)), r=((-.36, -.28, ng - .22), (-.7, .5, -.8))), (.42, .9), dict(l=(.06, -.95, -.22), r=(.25, -.55, .8)), dict(l=(1, .25, 0), r=(.12, -.9, -.42)))
@@ -94,12 +95,12 @@ def vanh_(n, vl, z=.058, cao=.018):
     gan_xuong(n, m, 'head'); return B, a
 def cung_bup():
     NET = [(('mat', v([.060, .02, -.082])), (.045, .07, .040), (-.012, 0, .004), (.92, 1, 1)), (('cam', v([0, 0, 0])), (.040, .05, .030), (0, -.006, -.010), (.80, 1, 1)), (('mat', v([.066, -.02, -.036])), (.030, .04, .022), (.004, -.005, .004), (1, 1, 1)),
-           (('mui', v([0, .010, 0])), (.026, .035, .022), (0, -.002, .003), (.74, .95, .9)), (('mat', v([0, -.055, -.012])), (.014, .03, .022), (0, -.005, 0), (.85, 1, 1)), (('mieng', v([0, 0, 0])), (.045, .04, .018), (0, 0, .002), (.88, 1, .92)), (('mat', v([.110, .06, -.02])), (.036, .06, .06), (-.014, .012, 0), (.74, .78, .80)), (('l', v([.034, -.03, .004])), (.016, .03, .016), (.004, 0, .006), (1, 1, 1))]
+           (('mui', v([0, .010, 0])), (.026, .035, .022), (0, -.002, .003), (.74, .95, .9)), (('mat', v([0, -.055, -.012])), (.014, .03, .022), (0, -.005, 0), (.85, 1, 1)), (('mieng', v([0, 0, 0])), (.036, .04, .016), (0, .004, .002), (1.30, 1, .74)), (('mat', v([.110, .06, -.02])), (.036, .06, .06), (-.014, .012, 0), (.74, .78, .80)), (('l', v([.034, -.03, .004])), (.016, .03, .016), (.004, 0, .006), (1, 1, 1))]
     n = NguoiHS('hs_cung', hang=0.014, vai=.012, beo=dict(upperarm=1.10, lowerarm=1.10, thigh=1.06, calf=1.08), tay=1.10, dau=1.04, chan=1.06, net=NET, an=('thigh', 'calf', 'foot', 'ball')); M = n.moc; S = So(n); F = lambda x, z: S.truoc(x, z, 0)[0]; g = RS(2); son = '#2f6b35'
     dom = [(F(k * (.012 + g.uniform(0, .046)), M['mui'][2] + g.uniform(-.004, .026)), (g.uniform(.0014, .0026),) * 3, '#a5563a', .75) for k in (1, -1) for _ in range(13)]
     for q in n.chat('than', 'dau'): sua_mau(q, .80, (1.22, 1.02, .90), 1.02, [a for k in (1, -1) for z, x0, x1, d in ((-.042, .030, .080, .0040), (-.054, .038, .074, .0030)) for a in vet(S, [(k * x0, M['l'][2] + z), (k * x1, M['l'][2] + z + .010)], d, son, .95, 3)], [(M['mat'] + [k * .055, -.05, -.046], (.032, .05, .024), '#d2553c', .34) for k in (1, -1)] + [(M['mui'], (.018, .03, .015), '#d2553c', .22)] + dom)
     [sua_mau(q, .75, (1.0, 1.7, .55), 1.5) for q in n.chat('mat')]; [sua_mau(q, .8, (1.9, .9, .6), 1.4) for q in n.chat('may')]
-    toc_nu(n, vl_lon('#5a2410', '#c8682c', nham=.42), vl_da('#5a331c')); co_ = n.H['neck_01'].z; n.H['neck_01'].z += .012; r = l1.cung_bup(n, vanh_); n.H['neck_01'].z = co_; return r
+    toc_nu(n, vl_lon('#3a190d', '#8a4420', nham=.42), vl_da('#5a331c')); may_ram(n, vl_lon('#2a130b', '#4a2414'), .007, .0026); co_ = n.H['neck_01'].z; n.H['neck_01'].z += .012; r = l1.cung_bup(n, vanh_); n.H['neck_01'].z = co_; return r
 LOAI_HS['cung_bup'] = cung_bup
 def toc_mao(n, vl, dai=.30):
     """Mào giữa đầu chải ngược, hai bên cạo, buộc đuôi thả sau gáy."""
@@ -144,7 +145,7 @@ def may_ram(n, vl, dai=.026, r=.0085):
     P = v([n.arm.matrix_world @ q.co for q in n.O['may'].data.vertices]); ds = []; g = RS(6)
     for k in (1, -1):
         q = P[P[:, 0] * k > 0]; x = np.sort(q[:, 0] * k); 
-        for t in np.linspace(.04, .94, 9): a = x[0] + (x[-1] - x[0]) * t; w = q[abs(q[:, 0] * k - a) < .006]; c = w.mean(0); ds.append(lon([c + [0, .003, -.003], c + [k * dai * .4, -.010, .006], c + [k * dai * (.75 + t * .4), -.012, .012 * (1 - t) + .003], c + [k * dai * (1. + t * .7), -.006, .010 - .016 * t]], r * g.uniform(.85, 1.1), (0, -1, 0), 4, .6, .4, so=int(t * 50) + 60 * (k > 0), goc_=.2, thuon=.7))
+        for t in np.linspace(.03, .95, 17): a = x[0] + (x[-1] - x[0]) * t; w = q[abs(q[:, 0] * k - a) < .006]; c = w.mean(0); ds.append(lon([c + [0, .003, -.003], c + [k * dai * .4, -.010, .006], c + [k * dai * (.75 + t * .4), -.012, .012 * (1 - t) + .003], c + [k * dai * (1. + t * .7), -.006, .010 - .016 * t]], r * g.uniform(.85, 1.1), (0, -1, 0), 4, .6, .4, so=int(t * 90) + 100 * (k > 0), goc_=.2, thuon=.7))
     n.O['may'].hide_render = True; return dat_lon(n, ds, vl)
 def _bang(z=.064, r=.0105, ngoai=.010):
     def f(n, vl, *a_, **k_):
@@ -160,14 +161,14 @@ CHAN = ('thigh', 'calf', 'foot', 'ball')
 def sao_vot():
     NET = [(('cam', v([0, .02, .01])), (.085, .09, .050), (0, -.005, -.026), (.86, 1, 1)), (('mat', v([.062, .0, -.060])), (.035, .05, .040), (-.010, .006, 0), (1, 1, 1)), (('mat', v([.066, -.02, -.030])), (.024, .04, .018), (.004, -.006, .002), (1, 1, 1)),
            (('mui', v([0, .012, .008])), (.024, .035, .030), (0, -.008, -.010), (.82, 1.1, 1.15)), (('mat', v([0, -.070, -.016])), (.014, .022, .016), (0, -.012, 0), (1, 1, 1)), (('mieng', v([0, 0, 0])), (.05, .04, .02), (0, .002, -.008), (.90, 1, .75)), (('l', v([.004, -.045, .032])), (.045, .035, .018), (0, -.005, -.002), (1, 1, 1)), (('mat', v([.110, .06, -.02])), (.036, .06, .06), (-.012, .010, 0), (.80, .85, .9))]
-    n = NguoiHS('hs_sao', hang=0.024, vai=.030, beo=dict(upperarm=1.18, lowerarm=1.28, neck=1.02, spine=(1.08, 1.08), pelvis=1.04, thigh=1.05, calf=1.12), tay=1.22, dau=1.05, chan=1.13, net=NET, bo=('toc',), an=CHAN); M = n.moc; S = So(n); r = M['r']
+    n = NguoiHS('hs_sao', hang=0.024, vai=.040, beo=dict(upperarm=1.40, lowerarm=1.42, neck=1.02, spine=(1.08, 1.08), pelvis=1.04, thigh=1.05, calf=1.12), tay=1.22, dau=1.05, chan=1.13, net=NET, bo=('toc',), an=CHAN); M = n.moc; S = So(n); r = M['r']
     seo = vet(S, [(r[0] - .024, r[2] - .034), (r[0] - .004, r[2] - .046), (r[0] + .012, r[2] - .062)], .0036, '#f0b49a', 1., 4); _da(n, .78, (1.42, 1.06, .84), 1.05, seo + nhan_mat(n, .32), [(M['mat'] + [k * .064, -.05, -.040], (.030, .05, .024), '#b85038', .28) for k in (1, -1)]); [sua_mau(q, .8, (1.1, .8, .5), 1.2) for q in n.chat('mat')]
-    vt = vl_lon('#120d0c', '#3a2720'); _long_may(n, vt); toc_mao(n, vt); co = n.H['neck_01'].z; n.H['neck_01'].z += .03; q = l1.sao_vot(n, _bang(.060)); n.H['neck_01'].z = co; return q
+    vt = vl_lon('#120d0c', '#3a2720'); may_ram(n, vt, .012, .0055); toc_mao(n, vt); co = n.H['neck_01'].z; n.H['neck_01'].z += .03; q = l1.sao_vot(n, _bang(.060)); n.H['neck_01'].z = co; return q
 def lao_day():
     NET = [(('mat', v([.055, .02, -.085])), (.050, .07, .045), (.008, .004, 0), (1.05, 1, 1)), (('cam', v([0, 0, 0])), (.050, .05, .035), (0, -.010, 0), (1.12, 1, 1)), (('mui', v([0, .010, 0])), (.030, .035, .022), (0, -.002, 0), (1.22, 1, .95)), (('l', v([.004, -.045, .034])), (.045, .035, .020), (0, -.008, -.002), (1, 1, 1)), (('mat', v([.110, .06, -.02])), (.036, .06, .06), (-.016, .012, 0), (.72, .78, .8))]
     n = NguoiHS('hs_lao', hang=0.024, vai=.048, beo=dict(upperarm=1.46, lowerarm=1.42, neck=(1.28, 1.2), spine_01=(1.14, 1.10), spine_02=(1.26, 1.18), spine_03=(1.24, 1.24), pelvis=(1.12, 1.1), thigh=1.22, calf=1.20), tay=1.24, dau=1.10, net=NET, bo=('toc',)); M = n.moc; S = So(n)
     son_ = [a for k in (1, -1) for z in (-.040, -.052) for a in vet(S, [(k * .036, M['l'][2] + z), (k * .078, M['l'][2] + z + .008)], .0040, '#e8e0cc', .95, 3)]; _da(n, .98, (1.10, .94, .84), 1.08, son_ + nhan_mat(n, .35, '#3a1c12')); [sua_mau(q, .9, (1., .8, .6), 1.2) for q in n.chat('mat')]
-    vt = vl_lon('#0d0a0a', '#2e211c', nham=.5); _long_may(n, vt); toc_loc(n, vt); rau_de(n, vt, .060, .0115); return l1.lao_day(n, _bang(.052, .0105, .013))
+    vt = vl_lon('#0d0a0a', '#2e211c', nham=.5); may_ram(n, vt, .012, .0058); toc_loc(n, vt); rau_de(n, vt, .060, .0115); return l1.lao_day(n, _bang(.052, .0105, .013))
 def quang_lua():
     NET = [(('mui', v([0, .010, 0])), (.030, .040, .030), (0, -.022, -.008), (1.30, 1.15, 1.25)), (('cam', v([0, 0, 0])), (.045, .05, .035), (0, -.020, -.008), (.80, 1, 1)), (('mat', v([.064, .0, -.062])), (.032, .05, .034), (-.014, .008, 0), (1, 1, 1)), (('mat', v([.066, -.02, -.030])), (.024, .04, .018), (.004, -.007, .002), (1, 1, 1)), (('mat', v([.115, .06, -.01])), (.036, .06, .06), (.010, .0, .004), (1.15, 1.1, 1.18))]
     n = NguoiHS('hs_quang', hang=0.016, vai=-.012, beo=dict(upperarm=.92, lowerarm=1.0, neck=.86, spine=(.96, .96), thigh=.95, calf=.98), tay=1.25, dau=1.16, chan=.90, net=NET, bo=('toc',), an=CHAN); M = n.moc
@@ -213,17 +214,16 @@ def loi_bun():
     n = NguoiHS('hs_loi', vai=.024, beo=dict(upperarm=1.22, lowerarm=1.24, thigh=1.08, calf=1.12, spine_01=.98), tay=1.14, dau=.98, chan=1.10, net=NET, an=('thigh',)); M = n.moc; S = So(n); g = RS(3)
     vet_ = [(S.truoc(x, M['mat'][2] + z, 0)[0], (r,) * 3, BUN, .9) for x, z, r in ((.062, -.044, .010), (.052, -.052, .007), (.070, -.054, .006), (-.040, .056, .008), (-.050, .050, .005), (.020, -.100, .006))]
     _da(n, 1.0, (1.02, .84, .72), 1.08, nhan_mat(n, .42, '#4a2114'), [(M['mat'] + [k * .058, -.05, -.040], (.030, .05, .022), '#9a4030', .30) for k in (1, -1)] + vet_ + [((k * .14, -.05, 0.), (.22, .3, .62), BUN, .97) for k in (1, -1)] + [((k * .58, 0., n.H['hand_l'].z - .03), (.17, .2, .2), BUN, .95) for k in (1, -1)]); [sua_mau(q, .7, (2.0, 1.3, .35), 1.5) for q in n.chat('mat')]
-    vt = vl_lon('#0e0b0a', '#33251d', nham=.28); _long_may(n, vt); toc_vuot(n, vt); co = n.H['neck_01'].z; n.H['neck_01'].z += .012; q = l2.loi_bun(n, 1); n.H['neck_01'].z = co; return q
+    vt = vl_lon('#0e0b0a', '#33251d', nham=.28); may_ram(n, vt, .009, .0030); toc_vuot(n, vt); co = n.H['neck_01'].z; n.H['neck_01'].z += .012; q = l2.loi_bun(n, 1); n.H['neck_01'].z = co; return q
 def bay_ho():
     NET = [(('mat', v([.066, .0, -.066])), (.040, .06, .036), (.012, -.010, 0), (1.05, 1, 1)), (('cam', v([0, 0, 0])), (.06, .05, .035), (0, -.002, .008), (1.18, 1, .9)), (('mui', v([0, .008, .002])), (.032, .040, .028), (0, -.014, .002), (1.42, 1.15, 1.22)), (('mat', v([.115, .06, -.01])), (.036, .06, .06), (.004, .0, .0), (1.0, 1., 1.02)), (('cam', v([0, .06, -.02])), (.07, .06, .03), (0, -.012, -.010), (1.1, 1, 1))]
-    n = NguoiHS('hs_bay', hang=0.04, vai=.022, beo=dict(upperarm=1.36, lowerarm=1.45, neck=(1.45, 1.4), spine_01=(1.55, 1.75), spine_02=(1.50, 1.62), spine_03=(1.26, 1.32), pelvis=(1.44, 1.46), thigh=1.32, calf=1.34), tay=1.34, dau=1.26, chan=.76, net=NET, bo=('toc',), an=CHAN); M = n.moc
-    _da(n, .62, (1.42, 1.02, .84), 1.05, nhan_mat(n, .5), [(M['mui'], (.034, .05, .030), '#c23c28', .5)] + [(M['mat'] + [k * .066, -.05, -.044], (.036, .05, .028), '#c24630', .45) for k in (1, -1)] + [((k * .60, 0., n.H['hand_l'].z - .02), (.16, .2, .2), BUN, .8) for k in (1, -1)]); [sua_mau(q, .8, (1.4, 1., .6), 1.3) for q in n.chat('mat')]
+    n = NguoiHS('hs_bay', hang=0.04, vai=.022, beo=dict(upperarm=1.36, lowerarm=1.45, neck=(1.45, 1.4), spine_01=(1.40, 1.42), spine_02=(1.44, 1.40), spine_03=(1.30, 1.30), pelvis=(1.34, 1.32), thigh=1.32, calf=1.34), tay=1.34, dau=1.26, chan=.76, net=NET, bo=('toc',), an=CHAN); M = n.moc
+    S = So(n); l = M['l']; _da(n, .72, (1.36, 1.0, .82), 1.05, nhan_mat(n, .7) + vet(S, [(l[0] - .012, l[2] + .062), (l[0] - .002, l[2] + .030), (l[0] + .004, l[2] - .010), (l[0] + .014, l[2] - .048)], .0042, '#e8a890', 1., 4), [(M['mui'], (.034, .05, .030), '#c23c28', .5)] + [(M['mat'] + [k * .066, -.05, -.044], (.036, .05, .028), '#c24630', .45) for k in (1, -1)] + [((k * .60, 0., n.H['hand_l'].z - .02), (.16, .2, .2), BUN, .8) for k in (1, -1)]); [sua_mau(q, .8, (1.4, 1., .6), 1.3) for q in n.chat('mat')]
     vt = vl_lon('#4a2c1a', '#a8703f'); g = RS(12); ds = []; T = n.tam_dau; e = M['mat'][2]
     for i, (p, d) in enumerate(_rai_so(n, 84, .2, -.06)):  # hói đỉnh, còn vành tóc xù
-        if p[2] < e + .078: h = d * [1.1, .8, .5] + [0, .3, -.15] + g.normal(size=3) * .2; h /= np.linalg.norm(h); ds.append(lon([p - d * .004, p + h * .022 + [0, 0, .004], p + h * .044, p + h * .056 + [0, 0, -.012]], .0205 * g.uniform(.8, 1.1), d, 5, .6, .6, so=i, goc_=.3, thuon=.6))
-    for i in range(3): p, d = So(n).ra(T + v([.012 * (i - 1), -.03, .1]), 0); ds.append(lon([p, p + [.004 * i, .01, .03], p + [.012 * (i - 1), .03, .050], p + [.022 * (i - 1), .055, .048]], .0040, (0, -1, 0), 3, .7, .5, so=90 + i))
+        if p[2] < e + .078: h = d * [1.1, .8, .5] + [0, .3, -.15] + g.normal(size=3) * .2; h /= np.linalg.norm(h); ds.append(lon([p - d * .004, p + h * .010, p + h * .020, p + h * .027 + [0, 0, -.012]], .0125 * g.uniform(.8, 1.1), d, 5, .6, .6, so=i, goc_=.3, thuon=.6))
     dat_lon(n, ds, vt); mu_toc(n, lambda P, N: mem((e + .072 - P[:, 2]) / .012 + .5) * mem((P[:, 2] - e - np.interp((P[:, 1] - T[1]) / .10, [-.55, -.45, .0, .4, 1.2], [.2, .040, .020, -.05, -.06])) / .010 + .5) * ~((abs(P[:, 0]) > .105) & (P[:, 2] < e + .030)), vt, .003)
-    ria_ghi(n, vt, 1.0, .0180, .030, .088); _long_may(n, vt); may_ram(n, vt, .016, .0085); co = n.H['neck_01'].z; n.H['neck_01'].z += .0; q = l2.bay_ho(n, 1); n.H['neck_01'].z = co; return q
+    ria_ghi(n, vt, .9, .0125, .008, .066); rau_quai_ngan(n, vt, .030); _long_may(n, vt); may_ram(n, vt, .016, .0085); co = n.H['neck_01'].z; n.H['neck_01'].z += .0; q = l2.bay_ho(n, 1); n.H['neck_01'].z = co; return q
 def keo_luy():
     NET = [(('mat', v([.056, .02, -.088])), (.055, .07, .045), (.018, .002, -.004), (1.14, 1, 1.05)), (('cam', v([0, 0, 0])), (.065, .06, .04), (0, -.014, -.012), (1.30, 1, 1.1)), (('mui', v([0, .010, .002])), (.032, .035, .026), (0, -.004, -.002), (1.32, 1.05, 1.05)), (('l', v([.0, -.045, .032])), (.050, .035, .020), (0, -.013, -.003), (1, 1, 1)), (('mat', v([.110, .06, -.02])), (.036, .06, .06), (-.022, .016, 0), (.60, .68, .70)), (('l', v([0, -.03, 0])), (.030, .03, .018), (-.002, 0, 0), (.92, 1, .92))]
     n = NguoiHS('hs_keo', hang=0.058, vai=.105, beo=dict(upperarm=1.86, lowerarm=1.78, neck=(1.75, 1.6), spine_01=(1.62, 1.55), spine_02=(1.66, 1.55), spine_03=(1.50, 1.52), pelvis=(1.46, 1.36), thigh=1.50, calf=1.46, foot=1.2), tay=1.50, dau=1.12, chan=1.10, net=NET, bo=('toc',), an=CHAN); M = n.moc; S = So(n); e = M['mat'][2]
@@ -232,4 +232,4 @@ def keo_luy():
 LOAI_HS.update(loi_bun=loi_bun, bay_ho=bay_ho, keo_luy=keo_luy)
 LOAI_HS.update(sao_vot=sao_vot, lao_day=lao_day, quang_lua=quang_lua)
 if __name__ == '__main__':
-    t0 = time.time(); PHE_MAU = os.environ.get('PHE', '#1f6fd0'); PHE[0] = PHE_MAU; s, w, bg = canh(); t = os.environ['LINH']; n, k = LOAI_HS[t](); han(n); ao_ne_chan(n); print('dung', time.time() - t0); s.render.resolution_percentage = int(os.environ.get('TO', '100')); sang(); nen_sang(w, bg); chup(s, 'hs_' + t, os.environ.get('ANH', 'truoc'), **k); print('xong', time.time() - t0)
+    t0 = time.time(); PHE_MAU = os.environ.get('PHE', '#1f6fd0'); PHE[0] = PHE_MAU; s, w, bg = canh(); t = os.environ['LINH']; n, k = LOAI_HS[t](); dn.trang_bi(n, t); t in dn.BUN_MAT and dn.bun_mat(n, dn.BUN_MAT[t]); dn.da_that(n); dn.do_tran(); han(n); ao_ne_chan(n); dn.te_vat(); print('dung', time.time() - t0); s.render.resolution_percentage = int(os.environ.get('TO', '100')); dn.sang_gat(s); dn.nen_tran(w, bg); chup(s, 'hs_' + t, os.environ.get('ANH', 'truoc'), **k); print('xong', time.time() - t0)

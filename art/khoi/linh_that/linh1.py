@@ -73,7 +73,7 @@ def cung_bup(n=None, vanh=None):
     for b in 'lr': xa_cap(m, vt, b, .28, .96, 7, .008, 'tay'); A = Ong(m, 'tay_' + b, H['upperarm_' + b], H['lowerarm_' + b], t0=-.25); A.ao('tayao', kem, -.02, .62, lambda a, w: .010 + .010 * (np.cos(4 * a + 6 * w) * .5 + .5) ** 1.5 * np.sin(w * 3.1), nep=.001)
     vong_co(m, vx, day, n=5, dai=.028)
     B_, a_ = (vanh or bang)(n, vt, .058, .018); e = moc_()
-    for i, (x, l, w) in enumerate(((-58, .10, .05), (-40, .125, .055), (-22, .15, .06), (22, .15, .06), (40, .125, .055), (58, .10, .05), (0, .115, .05), (-75, .09, .045), (75, .09, .045))): j = int((x % 360) / 5); d = v([math.sin(math.radians(x)), -math.cos(math.radians(x)), 0]); la_(e, B_[j] + d * .001, up * 1. + d * .30 + [math.sin(math.radians(x)) * .5, .25, 0], -d, l, w, XANH(g), .22)
+    for i, (x, l, w) in enumerate(((-58, .10, .05), (-40, .125, .055), (-22, .15, .06), (22, .15, .06), (40, .125, .055), (58, .10, .05), (0, .115, .05), (-75, .09, .045), (75, .09, .045))): j = int((x % 360) / 5); d = v([math.sin(math.radians(x)), -math.cos(math.radians(x)), 0]); la_(e, B_[j] + d * .001, up * 1. + d * .30 + [math.sin(math.radians(x)) * .5, .25, 0], -d, l, w, XANH(g), .22) if vanh is None else x and la_(e, B_[j] + d * .001, up * .60 + d * .16 + [math.sin(math.radians(x)) * .5, .75, 0], -d, l * .82, w * .62, XANH(g), .10)
     gan_xuong(n, e, 'head')
     # ống tên sau lưng
     V_, T, N, B = day_cheo(m, vt, ng - .02, ho + .11, 58, .030, .014, -1); q = moc_(); A_ = v([.06, m.diem(math.pi, ng - .10, .13)[1], ng - .36]); D = v([-.26, .02, 1.]); D /= np.linalg.norm(D); ong_(q, A_ + D * np.linspace(0, .46, 14)[:, None], .046 + .010 * np.linspace(0, 1, 14), vd, 24, 1)
