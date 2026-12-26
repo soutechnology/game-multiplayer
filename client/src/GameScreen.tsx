@@ -63,7 +63,7 @@ export function GameScreen({ token, onSignedOut }: { token: string; onSignedOut:
 function Connected({ client, token, onSignedOut }: { client: GameClient; token: string; onSignedOut: (reason: string | null) => void }) {
   const { status, farewell, player, camp } = useSyncExternalStore(client.subscribe, client.getSnapshot);
   useEffect(() => { if (status === "signed-out") onSignedOut(farewell); }, [status, farewell, onSignedOut]);
-  if (!player || !camp) return <div className="loading first" role="status"><h1>Triều Rút</h1><p>{status === "offline" ? "Chưa nối được máy chủ. Đang thử lại…" : "Đang vào thế giới…"}</p><i /></div>;
+  if (!player || !camp) return <div className="loading first" role="status"><h1>Kỷ Nguyên Bá Chủ</h1><p>{status === "offline" ? "Chưa nối được máy chủ. Đang thử lại…" : "Đang vào thế giới…"}</p><i /></div>;
   return <Playing client={client} player={player} onLeave={() => { void logout(token); onSignedOut(null); }} />;
 }
 

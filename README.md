@@ -1,4 +1,4 @@
-# Triều Rút
+# Kỷ Nguyên Bá Chủ
 
 Game chiến thuật nhiều người chơi trên bản đồ lớn, chạy trên web và điện thoại với cùng một tài khoản.
 
