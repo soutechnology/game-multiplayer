@@ -137,7 +137,7 @@ class CungBup:
             dt = x - tha; rg = math.exp(-dt * 13) * math.sin(dt * 62) if dt > 0 else 0.
             nang = 1 - ms(x, 0, .36) + ms(x, .98, 1.40); c = tr_(CHO, GI, nang); keo = ms(x, 1.04, 1.52); c['P'] = c['P'] + C_(0, -.03 * ms(x, tha, tha + .05) * (1 - ms(x, tha + .1, tha + .4)), .012 * rg); c['x'] = c['x'] + C_(0, 0, -.10 * ms(x, tha + .02, tha + .22) * (1 - ms(x, 2.2, 2.4)))
             r = dan(x, (0, SAU), (.05, SAU), (.17, C_(-.50, .44, .34)), (.44, LEN), (.58, LEN), (.74, QUA), (.90, QUA), (.98, NEO), (tha, NEO), (tha + .035, NEO + C_(-.05, .02, -.01)), (tha + .13, SAU), (d, SAU))
-            L.append((q, O_(cung=c, r=r, neo=NEO, ong=ms(x, .08, .36) * (1 - ms(x, .40, .56)), od=ms(x, .06, .30) * (1 - ms(x, .40, .54)), ot=ms(x, .06, .34) * (1 - ms(x, .54, .86)), ra=ms(x, .10, .24) * (1 - ms(x, .62, .80)), ngang=xoay((0, 0, -58)) @ C_(1, .3, 0), huong=dan(x, (0, GI['x']), (.30, GI['x']), (.42, (-.10, .75, -.66)), (.55, (-.45, .35, -.82)), (.68, (-.60, -.45, -.66)), (.86, CHO['x']), (1.2, GI['x'])), bam=ms(x, .62, .88) if x < tha else 0., k=ms(x, 1.0, 1.4) * 1. if x > .5 else 1 - ms(x, .04, .24),
+            q['R'] = R; vo = ms(x, .06, .32) * (1 - ms(x, .46, .70)); L.append((q, O_(vai_r=(0, 26 * vo + 8 * ms(x, 1.1, 1.5) * (1 - ms(x, 2.1, 2.4)), 0), cung=c, r=r, neo=NEO, ong=ms(x, .08, .36) * (1 - ms(x, .40, .56)), od=ms(x, .06, .30) * (1 - ms(x, .42, .68)), ot=ms(x, .06, .34) * (1 - ms(x, .54, .86)), kr=dan(x, (.60, (-.72, .55, .45)), (.90, (-.95, .25, -.12))), ra=ms(x, .10, .24) * (1 - ms(x, .62, .80)), ngang=xoay((0, 0, -58)) @ C_(1, .3, 0), huong=dan(x, (0, GI['x']), (.30, GI['x']), (.42, (-.10, .75, -.66)), (.55, (-.45, .35, -.82)), (.68, (-.60, -.45, -.66)), (.86, CHO['x']), (1.2, GI['x'])), bam=ms(x, .62, .88) if x < tha else 0., k=ms(x, 1.0, 1.4) * 1. if x > .5 else 1 - ms(x, .04, .24),
                 keo=1. if .90 <= x < tha else 0., kk=keo + .012 * ms(x, 1.55, tha), rung=.045 * rg, ten=1. if .38 <= x < tha else 0., ngua=9, mo=dict(r=.40 + .55 * (ms(x, .34, .42) if x < tha else 1 - ms(x, tha - .001, tha + .035))))))
         return L
     def ve(s, d, n, o):
@@ -148,10 +148,11 @@ class CungBup:
         if w > 0:
             Po = v(ong @ Vector((0, 0, .66))); S = v(n.Hd['upperarm_r']); k = o['ong']; R = Po * k + d.P(*o['r']) * (1 - k); bam = o.get('bam', 0); nk = o.get('kk'); trai = hd.chuan(np.cross(z, X)) * (-1 if np.cross(z, X)[0] < 0 else 1)
             if bam: R = R * (1 - bam) + bam * (v(nghi) if not nk else v(nghi) * (1 - nk) + d.P(*o['neo']) * nk)
-            e = R - S; R = S + e * min(1, .95 * d.AL / np.linalg.norm(e)); hq = -v(ong.to_3x3() @ Vector((0, 0, 1))); od = o['od']; h = hd.chuan(hq * od + v(o['huong'], float) * (1 - od) + 1e-6); toi = P + z * .050 - trai * .040
+            e = R - S; R = S + e * min(1, .95 * d.AL / np.linalg.norm(e)); hq = -v(ong.to_3x3() @ Vector((0, 0, 1))) if 'ra' not in o else hd.chuan(v(ong @ Vector((0, 0, .02))) - R); od = o['od']; h = hd.chuan(hq * od + v(o['huong'], float) * (1 - od) + 1e-6); toi = P + z * .050 - trai * .040
             if o['keo']: h = hd.chuan(toi - R)
             elif bam: h = hd.chuan(h * (1 - bam) + hd.chuan(toi - R) * bam)
-            e0 = hd.chuan(np.cross(h, o.get('ngang', C_(1, .3, 0)))); e1 = hd.chuan(-z + h * (z @ h)); g_ = math.atan2(np.cross(e0, e1) @ h, e0 @ e1) % (2 * math.pi); tay_ = o.get('ot', od); ax = rot(h, g_ * (1 - tay_))[0] @ e0; d.nam('r', R, ax, u=h, k=(C_(-.8, .25, .35) * (1 - od) + C_(-.8, .3, -.4) * od) if 'k' not in o else C_(-.95, .25, -.12) * (1 - od) * (1 - o['k']) + C_(-.35, .85, .50) * (1 - od) * o['k'] + C_(-.62, .78, .40) * od, w=w, wu=2., wk=.6 + 14 * o.get('k', 0) + 5 * o.get('ra', 0))
+            e0 = hd.chuan(np.cross(h, o.get('ngang', C_(1, .3, 0)))); e1 = hd.chuan(-z + h * (z @ h)); g_ = math.atan2(np.cross(e0, e1) @ h, e0 @ e1) % (2 * math.pi); tay_ = o.get('ot', od); kw = dict(k=(C_(-.8, .25, .35) * (1 - od) + C_(-.8, .3, -.4) * od) if 'k' not in o else v(o['kr'], float) * (1 - od) * (1 - o['k']) + C_(-.35, .85, .50) * (1 - od) * o['k'] + C_(-.62, .78, .40) * od, wu=2., wk=.6 + 14 * o.get('k', 0) + 5 * o.get('ra', 0))
+            g_ = d.lan('r', R, h, e0, g_, o['ra'], **kw) if 'ra' in o else g_ * (1 - tay_); d.nam('r', R, rot(h, g_)[0] @ e0, u=h, w=w, **kw)
             if o['ten']: ra['ten'] = Mh(R, h)
             if o['keo']: q = Vector(R)
         elif not d.luot: d.nam('r', P, z, w=0.)
