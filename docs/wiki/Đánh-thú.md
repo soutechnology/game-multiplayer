@@ -2,6 +2,10 @@
 
 ## Bốn loài thú
 
+| <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/thu-oc_bun.webp" alt="Ốc bùn" width="180"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/thu-quan_reu.webp" alt="Quân rêu" width="180"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/thu-cua_dat.webp" alt="Cua đất" width="180"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/thu-thu_gio.webp" alt="Thú gió" width="180"> |
+| :---: | :---: | :---: | :---: |
+| **Ốc bùn** | **Quân rêu** | **Cua đất** | **Thú gió** |
+
 | Thú | Đánh giống | Nên mang |
 | --- | --- | --- |
 | **Ốc bùn** | Vách Da | Lao Dây, Quăng Lửa, Cưỡi Mai |

@@ -1,5 +1,13 @@
 Mỗi loại đất có một quân riêng. Quân vùng đánh như một binh chủng chung, nên khắc và bị khắc y hệt binh chủng đó. Trên đất của mình thì mạnh thêm 5%, ở đất khác yếu đi 5%.
 
+| <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/linh-leo_tan.webp" alt="Leo Tán" width="150"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/linh-lan_da.webp" alt="Lăn Đá" width="150"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/linh-tha_luoi.webp" alt="Thả Lưới" width="150"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/linh-lua_bay.webp" alt="Lùa Bầy" width="150"> |
+| :---: | :---: | :---: | :---: |
+| **Leo Tán** | **Lăn Đá** | **Thả Lưới** | **Lùa Bầy** |
+
+| <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/linh-vui_cat.webp" alt="Vùi Cát" width="150"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/linh-thoi_ong.webp" alt="Thổi Ống" width="150"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/linh-vo_oc.webp" alt="Vỏ Ốc" width="150"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/linh-goi_trieu.webp" alt="Gọi Triều" width="150"> |
+| :---: | :---: | :---: | :---: |
+| **Vùi Cát** | **Thổi Ống** | **Vỏ Ốc** | **Gọi Triều** |
+
 | Quân vùng | Đất | Cùng vai với | Tài riêng |
 | --- | --- | --- | --- |
 | **Leo Tán** | rừng | Cung Búp | Đứng yên trong rừng thì phe khác không thấy, trừ khi cử trinh sát tới. Leo Tán phải chiếm ít nhất nửa đạo. |

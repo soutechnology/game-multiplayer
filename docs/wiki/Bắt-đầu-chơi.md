@@ -7,6 +7,12 @@ Bạn bắt đầu với một túp lều, 50 lính Vách Da và ít nguyên li�
 3. **Người dẫn đầu** là tướng đầu tiên. Thuộc phe nào cũng chọn được cả năm người. Xem [Tướng](T%C6%B0%E1%BB%9Bng).
 4. **Xuất thân** cho một lợi thế nhỏ, không đổi lại được.
 
+### Năm phe
+
+| <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/trai-lam_uoc.webp" alt="Lâm Ước" width="150"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/trai-thach_tran.webp" alt="Thạch Trấn" width="150"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/trai-hai_dang.webp" alt="Hải Đăng" width="150"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/trai-ky_nguyen.webp" alt="Kỵ Nguyên" width="150"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/trai-sa_lu.webp" alt="Sa Lữ" width="150"> |
+| :---: | :---: | :---: | :---: | :---: |
+| **Lâm Ước** | **Thạch Trấn** | **Hải Đăng** | **Kỵ Nguyên** | **Sa Lữ** |
+
 | Phe | Vùng nhà | Dễ lấy, +30% | Khó lấy, −20% |
 | --- | --- | --- | --- |
 | Lâm Ước | Rừng Mộc Khê | Thức ăn | Đá |
@@ -14,6 +20,16 @@ Bạn bắt đầu với một túp lều, 50 lính Vách Da và ít nguyên li�
 | Hải Đăng | Vịnh Hải Đăng | Gỗ | Đá lửa |
 | Kỵ Nguyên | Đồng cỏ Gió Ngựa | Thức ăn | Đá lửa |
 | Sa Lữ | Sa mạc Gió Khô | Đá | Thức ăn |
+
+**+30% và −20% là gì?** Là lượng mang về mỗi chuyến khi đi lấy ở vùng nhà đó. Chuyến bình thường được 1.000 thức ăn thì ở Rừng Mộc Khê được 1.300. Nó không làm quân mạnh hay yếu đi. Xem ví dụ ở [Đọc chỉ số thế nào](%C4%90%E1%BB%8Dc-ch%E1%BB%89-s%E1%BB%91-th%E1%BA%BF-n%C3%A0o).
+
+### Năm người dẫn đầu
+
+| <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/tuong-kieu_thanh_moc.webp" alt="Kiều Thanh Mộc" width="130"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/tuong-do_thach_kien.webp" alt="Đỗ Thạch Kiên" width="130"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/tuong-le_hai_trieu.webp" alt="Lê Hải Triều" width="130"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/tuong-ma_phi_van.webp" alt="Mã Phi Vân" width="130"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/tuong-sa_nhuoc_lan.webp" alt="Sa Nhược Lan" width="130"> |
+| :---: | :---: | :---: | :---: | :---: |
+| **Kiều Thanh Mộc** | **Đỗ Thạch Kiên** | **Lê Hải Triều** | **Mã Phi Vân** | **Sa Nhược Lan** |
+
+### Xuất thân
 
 | Xuất thân | Lợi thế |
 | --- | --- |
@@ -34,16 +50,21 @@ Bạn bắt đầu với một túp lều, 50 lính Vách Da và ít nguyên li�
 
 ## Các nút trên màn hình
 
+Dưới màn hình có năm nút: **Trại, Bản đồ, Tướng, Liên minh, Thêm**. Các mục còn lại nằm trong **Thêm**.
+
 | Nút | Dùng để |
 | --- | --- |
 | Trại | Dựng nhà, luyện lính, học, chữa thương, sắp xếp trại |
 | Bản đồ | Đi lấy tài nguyên, đánh thú, dò mây. Bấm lần nữa thì về lại trại mình |
-| Nhiệm vụ | 4 chương tân thủ, xem [Nhiệm vụ tân thủ](Nhi%E1%BB%87m-v%E1%BB%A5-t%C3%A2n-th%E1%BB%A7) |
-| Nhật ký | Báo cáo trận, chuyến hàng, thiên tai |
-| Liên minh, Chat | Chơi cùng người khác, xem [Liên minh](Li%C3%AAn-minh) |
-| Mùa | Lịch thiên tai, nhà hư, lính ốm, tình hình các vùng |
-| Tướng, Bến, Bảng đua, Chợ | [Tướng](T%C6%B0%E1%BB%9Bng), [Thuyền và biển](Thuy%E1%BB%81n-v%C3%A0-bi%E1%BB%83n), [Bảng đua](B%E1%BA%A3ng-%C4%91ua), [Giao thương](Giao-th%C6%B0%C6%A1ng) |
-| Góp ý | Báo lỗi hoặc góp ý cho người làm game. Trả lời nằm trong Nhật ký |
+| Tướng | Chiêu mộ, rèn kỹ năng, xem máu tướng. Xem [Tướng](T%C6%B0%E1%BB%9Bng) |
+| Liên minh | Giúp đồng minh, góp kho, cắm cờ. Xem [Liên minh](Li%C3%AAn-minh) |
+| Thêm, Nhiệm vụ | 4 chương tân thủ, xem [Nhiệm vụ tân thủ](Nhi%E1%BB%87m-v%E1%BB%A5-t%C3%A2n-th%E1%BB%A7) |
+| Thêm, Nhật ký | Báo cáo trận, chuyến hàng, thiên tai |
+| Thêm, Chat | Kênh thế giới, kênh liên minh và nhóm riêng |
+| Thêm, Mùa | Lịch thiên tai, nhà hư, lính ốm, tình hình các vùng |
+| Thêm, Trùm | Lịch trùm và bảng điểm, xem [Trùm thứ Bảy](Tr%C3%B9m-th%E1%BB%A9-B%E1%BA%A3y) |
+| Thêm, rồi Bến, Bảng đua hoặc Chợ | [Thuyền và biển](Thuy%E1%BB%81n-v%C3%A0-bi%E1%BB%83n), [Bảng đua](B%E1%BA%A3ng-%C4%91ua), [Giao thương](Giao-th%C6%B0%C6%A1ng) |
+| Thêm, Góp ý | Báo lỗi hoặc góp ý cho người làm game. Trả lời nằm trong Nhật ký |
 
 ## Giữ tài khoản
 
