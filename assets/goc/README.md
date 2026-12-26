@@ -29,7 +29,7 @@ Không dùng máy lệnh thì mở file trên trang GitHub rồi bấm nút tả
 | `tranh/trang-mo-dau/` | Tranh trang mở đầu, máy tính và điện thoại | Đang làm |
 | `tranh/logo/` | Logo và biểu tượng app. Logo dựng bằng `logo.py` trong Blender | |
 | `tranh/mau/` | Tranh làm mẫu kiểu vẽ, đưa kèm khi vẽ hình mới | |
-| `mo-hinh/<mã>/` | Mô hình 3D `.glb` của Tripo, `.blend` và mã cử động | Đang làm |
+| `mo-hinh/<mã>/` | Mô hình 3D có xương của Tripo, vũ khí, `.blend` và bản nhẹ có cử động. Mã ở `art/khoi/linh_3d/` | Đang làm |
 | `am-thanh/` | Tiếng động và tiếng gầm gốc `.wav` của Kling, câu lệnh và cách cắt nằm trong `kling.py` | `assets/am_thanh/`, trừ nhạc và tiếng môi trường |
 
 Tướng vẽ lại từ mẫu Blender trên thân người Rain và Snow của Blender Foundation (CC BY 4.0), dùng ở đâu cũng phải giữ dòng ghi nguồn. Nguồn đã ghi trong bảng Cài đặt của game.
