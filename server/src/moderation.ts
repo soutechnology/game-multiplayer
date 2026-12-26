@@ -99,12 +99,12 @@ export class Moderation {
   private tell(player: Player, text: string, write: (tx: Transaction<Database>) => Promise<void>): Promise<void> {
     return this.world.enqueue(player, () => this.world.change(player, (draft) => {
       draft.reports.push({ id: randomUUID(), at: draft.now, ...player.camp, kind: "note", text });
-    }, { write }));
+    }, { why: "tin_bao", write }));
   }
 
   // ---------------------------------------------------------------- Báo cáo chat
 
-  async inbox(): Promise<Inbox> {
+  async inbox(): Promise<Omit<Inbox, "signs">> {
     const { db } = this.world;
     const [reports, feedback] = await Promise.all([
       db.selectFrom("chat_reports").select((eb) => eb.fn.count("line_id").distinct().as("n")).where("closed_at", "is", null).executeTakeFirstOrThrow(),

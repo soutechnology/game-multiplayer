@@ -21,9 +21,8 @@ export function NewbieForm({ age, version, value }: { age: number; version: numb
   const cell = (serverDays: number) => (good ? days(newbieDays(serverDays, draft)) : "…");
 
   return (
-    <section className="card apply">
-      <h2>Bảo vệ người mới</h2>
-      <p className="muted">Trong thời gian này không ai đánh được trại của họ. Tự đi đánh người khác thì mất bảo vệ ngay. Đổi ở đây chỉ tính cho người vào sau.</p>
+    <>
+      <section className="panel pad">
       <fieldset className="choices">
         <legend>Cách tính</legend>
         <label><input type="radio" name="mode" checked={mode === "share"} onChange={() => setMode("share")} />Theo tuổi máy chủ</label>
@@ -43,7 +42,8 @@ export function NewbieForm({ age, version, value }: { age: number; version: numb
         <thead><tr><th>Máy chủ đã mở</th>{SAMPLE_AGES.map((n) => <th key={n}>{n === 0 ? "Vừa mở" : days(n)}</th>)}</tr></thead>
         <tbody><tr><th>Được bảo vệ</th>{SAMPLE_AGES.map((n) => <td key={n}>{cell(n)}</td>)}</tr></tbody>
       </table></div>
+      </section>
       <SaveBar name="bao_ve_nguoi_moi" version={version} value={value} draft={draft} />
-    </section>
+    </>
   );
 }

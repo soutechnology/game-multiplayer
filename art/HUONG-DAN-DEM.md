@@ -37,6 +37,8 @@ Chỗ nhuộm màu phe tô bằng màu `'phe'`: máy xuất riêng `<tên>_mau.p
 | `cong_trinh_dem.py`, `xuat_dem.py` | công trình và cảnh vật ban đêm, chụp ba lớp |
 | `nen_dem.py` | nền đất đêm lát liền mạch và mặt sóng: `assets/nen/nen_dem_*`, `song_dem` |
 | `ban_do_dem.py` | núi, mỏ, bến, cá, trại `thanh_<phe>_1` và thành `thanh_<phe>_2` của bản đồ đêm |
+| `vat_lieu_dem.py`, `goi_vat_lieu.py` | mỏ của 7 vật liệu và bãi xương cá, gói riêng vào `assets/canh/vat_lieu*` và `assets/hinh/mo_*` |
+| `doanh_trai.py` | doanh trại dã chiến, mỗi phe một kiểu, lúc đang dựng và lúc xong; tự gói thành `assets/canh/doanh_trai*` |
 | `quai_bo.py` | nặn quái vật liền khối: da, vảy, lông, rêu, khớp xương, chân tự co |
 | `quai_dem.py`, `trum_dem.py`, `nhom_dem.py` | bốn loài thú, năm trùm, nhóm chạy đói và cướp đói |
 | `o_thu.py` | bốn ổ thú để trống, game đặt con thú cử động lên trước cửa ổ |
@@ -77,6 +79,7 @@ Game đọc `assets/tuong` (đứng yên, 512), `assets/tuong_dong` (WebP cử �
     python ../vat_pham/bieu_tuong.py /tmp/i luong go           # biểu tượng, vật phẩm (THO=1 ra nháp), rồi: python ../vat_pham/goi.py /tmp/i
     python nen_dem.py ../../assets/nen                          # nền đất bản đồ
     python goi_ban_do.py /tmp/c ../../assets                    # gói cảnh bản đồ (thay cho goi_dem.py ban_do)
+    python goi_vat_lieu.py /tmp/c ../../assets                  # gói mỏ vật liệu, sau khi chụp mo_<vật liệu> và mo_<vật liệu>_lon
     python xuat_quai.py chup /tmp/q cua_dat                     # thú, trùm, nhóm (bỏ qua khung đã có)
     python xuat_quai.py chan_dung /tmp/q cua_dat                # hình lớn trong cửa sổ
     python xuat_quai.py goi /tmp/q ../../assets cua_dat         # gói vào game
@@ -94,3 +97,21 @@ Game đọc `assets/tuong` (đứng yên, 512), `assets/tuong_dong` (WebP cử �
 | Trại, giao diện, trận đánh, ghép chung | phần còn lại |
 
 Tách nhánh từ `claude/project-thread-eu46qw`, đẩy lên nhánh riêng của mình, không mở bản cập nhật riêng: nhánh gốc sẽ ghép tất cả thành một bản. `canh.py`, `hinh_khoi.py` chỉ thêm, không đổi cái đang có.
+
+## Hình của trang giới thiệu và màn đăng ký
+
+| Tệp trong `assets` | Dựng bằng | Ghi chú |
+|---|---|---|
+| `web/bia_chinh`, `web/bia_ngang`, `web/bia_doc` | FLUX 3.1 Image, chế độ `fast` | Tranh bìa cho màn máy tính, điện thoại nằm ngang và điện thoại dọc. Vẽ từ ảnh dựng cảnh (chỉ để giữ bố cục) kèm ảnh mẫu của bốn tướng, 1344x768, 1536x672 và 704x1520, sửa từng chỗ bằng lệnh sửa ảnh rồi phóng lên. Chân hai người giao đấu phải ở khoảng 44% chiều cao màn hình, vì bảng ghi danh bắt đầu ngay dưới đó |
+| Ảnh dựng cảnh | `khoi/trang_dau/dang.py`, `canh_chung.py` rồi `tranh.py` | Chỉ dùng làm bố cục cho tranh bìa, không vào game |
+| `web/form_*` | FLUX 3.1 Image, chế độ `fast` | Tấm đá khắc kẹp ngà voi (bản vuông và bản ngang), nút, rãnh ô nhập. Vẽ trên nền xanh lá rồi tách nền, chữ để trống cho trang tự viết |
+| `web/bia_*_dong` | `khoi/trang_dau/lop_dong_bia.py` | Chỗ nào trên tranh bìa lay động: đỏ là cờ, lục là trời. Bốn tướng là phim `bia_tuong`, đóng gói bằng `khoi/trang_dau/phim_bia.py`. Chuyển động nằm ở `client/src/site/keyArtMotion.ts` |
+| `web/phe_*_dong` | `khoi/trang_dau/lop_dong_phe.py` | Chỗ lay động trên năm cảnh chọn phe: nửa trên là vải và tóc, mây khói; nửa dưới là lửa, tinh thể sáng, mặt nước hoặc cỏ. Chuyển động nằm ở `client/src/site/landMotion.ts` |
+| `web/phe_*.mp4`, `web/phe_*_trong` | `khoi/trang_dau/phim_phe.py` | Phim tướng 3D trên trang chọn phe và cảnh trống phía sau. Giây vũ khí nện đất ghi ở `slam` trong `client/src/site/landMotion.ts` |
+| `web/huy_hieu_<phe>` | FLUX 3.1 Image, chế độ `fast` | Huy hiệu phe chạm nổi ở bảng ghi danh, vẽ lại từ huy hiệu cũ do `khoi/trang_dau/khung.py` dựng |
+| `web/ten` | `khoi/trang_dau/ten.py` | Tên game trên mặt trời đá và ngà voi, nền trong |
+| `web/vung_<phe>` | `khoi/vung_phe_web.py` | Kèm `_gan.webp`, độ gần từng điểm ảnh, để gần xa xê dịch khác nhau |
+| `web/canh_trai`, `canh_tran`, `canh_bien` | Chụp màn hình game, ẩn bảng điều khiển | Bản `_nho` cho màn hẹp |
+| `tuong_dung/<mã tướng>` | Hình động nền trong, 720x953 | Thay tệp cùng tên là màn chọn phe tự đổi theo |
+
+Đổi hình một trong bốn tướng của tranh bìa thì chạy lại cả ba tập lệnh. `canh_chung.py` chụp riêng trời, lớp xa, bệ đá và tướng để thay từng lớp; bản tách lớp còn vệt cam dưới chân bệ đá vì mặt đất chưa che lớp giữa.

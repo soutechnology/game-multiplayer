@@ -2,6 +2,7 @@
 
 **Bắt đầu**
 
+- [Cách chơi trong 5 phút](C%C3%A1ch-ch%C6%A1i-trong-5-ph%C3%BAt)
 - [Bắt đầu chơi](B%E1%BA%AFt-%C4%91%E1%BA%A7u-ch%C6%A1i)
 - [Nhiệm vụ tân thủ](Nhi%E1%BB%87m-v%E1%BB%A5-t%C3%A2n-th%E1%BB%A7)
 
@@ -19,6 +20,7 @@
 - [Đánh thú](%C4%90%C3%A1nh-th%C3%BA)
 - [Trùm thứ Bảy](Tr%C3%B9m-th%E1%BB%A9-B%E1%BA%A3y)
 - [Quân vùng](Qu%C3%A2n-v%C3%B9ng)
+- [Quân bay](Qu%C3%A2n-bay)
 - [Tướng](T%C6%B0%E1%BB%9Bng)
 
 **Thế giới**
@@ -38,5 +40,6 @@
 
 **Tra nhanh**
 
+- [Đọc chỉ số thế nào](%C4%90%E1%BB%8Dc-ch%E1%BB%89-s%E1%BB%91-th%E1%BA%BF-n%C3%A0o)
 - [Mẹo và câu hỏi thường gặp](M%E1%BA%B9o-v%C3%A0-c%C3%A2u-h%E1%BB%8Fi-th%C6%B0%E1%BB%9Dng-g%E1%BA%B7p)
 - [Từ điển](T%E1%BB%AB-%C4%91i%E1%BB%83n)

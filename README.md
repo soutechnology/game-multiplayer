@@ -48,7 +48,9 @@ Khi sửa mã, chạy `npm run dev:server` và `npm run dev:client` ở hai cử
 
 ## Trang quản trị
 
-Tìm người chơi, tặng tài nguyên hoặc phút rút ngắn, xem nhật ký tặng. Khóa tài khoản, cấm chat, xử lý báo cáo chat, đọc và trả lời góp ý. Chỉnh chỉ số quân, thú và thời gian trận khi game đang chạy, đánh thử trước khi áp dụng và quay lại bản cũ được. Đặt thời gian bảo vệ người mới và ngày mở từng vành của vùng giữa cho máy chủ này. Trang viết bằng Next.js trong `admin`, không đụng thẳng vào cơ sở dữ liệu mà gọi cổng quản trị (8090) của máy chủ game, vì thế giới đang chạy nằm trong bộ nhớ của máy chủ đó.
+Mở ra là trang Tổng quan: việc cần xử lý, sự kiện sắp tới và lịch cả mùa. Tìm người chơi, tặng tài nguyên hoặc phút rút ngắn, xem quà đã tặng. Khóa tài khoản, cấm chat, xử lý báo cáo chat, đọc và trả lời góp ý. Chỉnh chỉ số quân, thú và thời gian trận khi game đang chạy, đánh thử trước khi áp dụng và quay lại bản cũ được. Đặt thời gian bảo vệ người mới và ngày mở từng vành của vùng giữa cho máy chủ này. Trang viết bằng Next.js trong `admin`, không đụng thẳng vào cơ sở dữ liệu mà gọi cổng quản trị (8090) của máy chủ game, vì thế giới đang chạy nằm trong bộ nhớ của máy chủ đó.
+
+Thêm một khóa vào `SETTINGS` thì thêm tên, nhóm và câu giải thích ở `may-chu/words.ts`, ô nhập ở `may-chu/SettingForm.tsx`. Quên chỗ nào thì `npm run typecheck` báo. Thêm chỉ số trận thì khai ở `chi-so/draft.ts` và xếp vào một nhóm ở `chi-so/TuningEditor.tsx`.
 
 ```sh
 npm run tao-quan-tri -- ten-quan-tri   # in mật khẩu và mã QR một lần; chạy lại là cấp mới
@@ -89,7 +91,7 @@ Lệnh `may-chu.sh mo-cua` đặt sẵn lịch mùa 1 cho máy chủ thật. Mư
 | `thien_tai` | bật, mức 100%, trần 15 chuyến và 5% lính mỗi tuần, miễn 9 ngày đầu, lịch 10 tuần mùa Xuân | Lịch, mức độ và trần thiệt hại của thiên tai. Mặc định đầy đủ là `SPRING` trong `shared/src/nature.ts` |
 | `vong_xoay` | bật, hồi 3 lương và 4 sức khỏe mỗi ngày, 2 đoàn chạy đói mỗi vùng đói mỗi ngày, 40% thành cướp, lịch thiên tai riêng của năm vùng nhà | Vòng xoáy đói, dịch, loạn. Mặc định đầy đủ là `SpiralSetting` trong `shared/src/spiral.ts`, luật ở [docs/vong-xoay.md](docs/vong-xoay.md) |
 | `goi_thien_tai` | `null` | Đợt quản trị viên gọi thử gần nhất, ập tới sau 10 phút thật |
-| `trum` | `{"bat": true, "gio": [12, 20, 22], "mau": 1}` | Trùm thứ Bảy: bật tắt, những giờ mở trong ngày, và hệ số nhân vào máu trùm |
+| `trum` | `{"bat": true, "gio": [12, 20, 22], "mau": 1, "ti_le": {"tot": 0.3, "quy": 0.1}}` | Trùm thứ Bảy: bật tắt, những giờ mở trong ngày, hệ số nhân vào máu trùm, và tỉ lệ trang bị rớt ra bậc Tốt, bậc Quý |
 | `goi_trum` | `null` | Trùm quản trị viên gọi thử gần nhất, mở đánh sau 2 phút |
 
 ## Kiểm tra
@@ -130,7 +132,7 @@ Từ 2.000 người trở lên nên chia làm hai lệnh `dan.ts`, lệnh sau th
 | `assets` | Bộ hình đã xuất, tạo bằng mã trong `art` |
 | `art` | Mã vẽ bộ hình, xem [hướng dẫn](art/README.md) |
 
-Game đọc hình thẳng từ `assets`. Thêm gói hình khối vào `assets/quan_khoi` rồi đóng gói lại là game tự dùng, quân nào chưa có thì dùng hình phẳng.
+Game đọc hình thẳng từ `assets`. Thêm gói hình khối vào `assets/quan_khoi` rồi đóng gói lại là game tự dùng, quân nào chưa có thì dùng hình phẳng. Quân có tệp trong `assets/quan_3d` thì vẽ bằng 3D, cách xuất tệp ở [đây](art/khoi/linh_3d/README.md#đưa-vào-game); máy không có WebGL2 thì tự về gói hình khối.
 
 ## Quy tắc phải giữ
 

@@ -1,0 +1,9 @@
+# Ảnh 1: assets/cong_trinh/icon_trai_cung.webp (bản cũ, commit b701e9e)
+# Ảnh 2: assets/goc/tranh/mau/nha-chinh.png
+# Cỡ: 1168x880
+
+Image 1 is a rough blockout of a building for a strategy game camp. Image 2 shows the finished art direction: stylized 3D cartoon with chunky clean sculpted shapes, hand-painted looking straw, wood, hide, bone and stone, matte materials, warm rich colours, soft daylight. Redraw the building of image 1 with that rendering style and quality. Original design.
+
+Object: the archery range. Three round targets of coiled straw rope with red and cream rings and arrows with feathers stuck in them, on wooden stands, a rack with four stone-tipped javelins, a basket of throwing stones, a few arrows on the ground, a stone fire bowl on a tripod, a small watch shelter on wooden legs with a short straw roof, red zigzag band and bone horns with a gourd lamp, one tall bare pole.
+
+Keep the layout, proportions and position of every element of image 1. Tall wooden poles topped with a round stone and one horizontal arm stay bare: nothing hangs from the arm. Everything stands on a small round patch of trodden earth with grass at the rim. Camera: strategy game view, looking down from above at about 38 degrees, no perspective distortion, same viewing angle as image 1. Whole object inside the frame with empty space on every side. Plain flat light grey background with no horizon, even daylight, key light from the upper right, only a soft contact shadow. Clear silhouette readable at small size. Stone age materials only: stone, bone, hide, wood, straw, rope, leaves, clay. No metal, no wheels, no glass, no people, no text, no border.

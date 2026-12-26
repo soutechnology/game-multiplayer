@@ -1,9 +1,10 @@
 import { useState } from "react";
 import {
-  BOSS, BOSSES, BOSS_REWARD, BOSS_RULE, FACTIONS, FACTION_NAME, LAST_TALE, RESOURCES, RESOURCE_NAME,
+  BOSS, BOSSES, BOSS_GEAR, GEAR, GEAR_RULE, gearName, BOSS_REWARD, BOSS_RULE, FACTIONS, FACTION_NAME, LAST_TALE, RESOURCES, RESOURCE_NAME,
   bossEarned, bossTripCost, canPay, tripsToBag,
   type Boss, type BossesView, type BossView, type CampState, type OwnUnit, type PlayerInfo, type Report,
 } from "@game/shared";
+import { GearImage } from "./Gear.tsx";
 import { CloseButton, Cost, Icon, Progress, Sheet, duration, num, type Run } from "./common.tsx";
 
 const one = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 1 });
@@ -150,6 +151,8 @@ export function BossCard({ boss: b, spot, camp, units, now, run, blocked, waitin
   );
 }
 
+const odd = (share: number) => `${one.format(Math.max(0, share) * 100)}%`;
+const gearOf = (boss: Boss) => { const kind = BOSS_GEAR[boss]; return kind ? GEAR[kind].name.toLowerCase() : "trang bị tự chọn loại"; };
 /** Phần thưởng tính theo cỡ trại lúc này. */
 const rewardText = (camp: CampState) => {
   const bag = tripsToBag(camp, BOSS_REWARD.trips);
@@ -175,6 +178,7 @@ export function BossPanel({ bosses, camp, player, now, onShow, onClose }: { boss
 
       <h3>Phần thưởng</h3>
       <p>Đánh đủ {BOSS_RULE.fight} phút hoặc chở đủ {BOSS_RULE.trips} chuyến tiếp tế thì được {rewardText(camp)}. Ai cũng được như nhau, mỗi trùm một lần trong tuần, kể cả khi trùm chưa gục.</p>
+      <p>Kèm theo là một món trang bị cho tướng: {odd(1 - bosses.odds.tot - bosses.odds.quy)} bậc Thường, {odd(bosses.odds.tot)} bậc Tốt, {odd(bosses.odds.quy)} bậc Quý. Nhận {GEAR_RULE.luck} món liền mà chưa có Quý thì món sau chắc chắn Quý. Đeo ở mục Tướng.</p>
 
       <h3>Năm trùm</h3>
       {BOSSES.map((id) => {
@@ -182,7 +186,7 @@ export function BossPanel({ bosses, camp, player, now, onShow, onClose }: { boss
         return (
           <div key={id} className="boss-row">
             <button className="line" aria-expanded={shown === id} onClick={() => setShown(shown === id ? null : id)}><strong>{name}</strong><small>tuần {week}, {place}</small></button>
-            {shown === id && <p>{rule} Phe được tối đa {num(points)} Điểm Triều.</p>}
+            {shown === id && <p>{rule} Rớt {gearOf(id)}. Phe được tối đa {num(points)} Điểm Triều.</p>}
           </div>
         );
       })}
@@ -203,6 +207,7 @@ export function BossReport({ report: { boss, won, share, points, part, paid, rew
       <p>Bạn đã đánh {one.format(part.minutes)} phút và chở {part.trips} chuyến tiếp tế.{points > 0 && ` Phe được ${num(points)} Điểm Triều.`}{!won && ` Trùm mất ${percent(share)} máu.`}</p>
       {reward ? <p>Được {[...RESOURCES.filter((r) => reward.bag[r]).map((r) => `${num(reward.bag[r]!)} ${RESOURCE_NAME[r].toLowerCase()}`), `${reward.minutes} phút rút ngắn`, `${reward.shards.su_thi} mảnh tướng sử thi`].join(", ")} và {reward.shards.huyen_thoai} mảnh tướng huyền thoại.</p>
         : <p className="muted">{paid ? "Tuần này bạn đã nhận thưởng của trùm này rồi." : `Chưa đủ phần nhận thưởng: cần đánh ${BOSS_RULE.fight} phút hoặc chở ${BOSS_RULE.trips} chuyến.`}</p>}
+      {reward?.gear && <p className="gear-drop"><GearImage {...reward.gear} /><span>Trang bị: <b className={`grade ${reward.gear.grade}`}>{gearName(reward.gear.kind, reward.gear.grade)}</b>. {reward.gear.kind ? "Đeo cho tướng ở mục Tướng." : "Vào mục Tướng, mở Trang bị để chọn loại."}</span></p>}
       {won && <p className="lore">{BOSS[boss].tale}</p>}
     </>
   );

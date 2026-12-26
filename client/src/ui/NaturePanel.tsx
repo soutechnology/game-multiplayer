@@ -151,7 +151,7 @@ function EventCard({ event, places, zone, title, children }: { event: NatureEven
         <p><b>Nên làm:</b> {info.prepare}</p>
         <p><b>Cơ hội:</b> {info.gain}, thu thập {RESOURCE_NAME[info.boon].toLowerCase()} +{NATURE.boon.share * 100}% trong một ngày.</p>
       </> : <p>Tuần này chỉ tập nghe còi. Không ai bị thiệt hại.</p>}
-      {event.storm && <p><b>Bão biển:</b> thuyền còn ở ngoài bến sẽ bị hư. Hãy gọi về trước.</p>}
+      {event.storm && <p><b>Bão biển:</b> thuyền còn ở ngoài bến sẽ bị hư. Hãy gọi về trước. Trong lúc bão, quân bay không cất cánh được.</p>}
       {children}
     </section>
   );

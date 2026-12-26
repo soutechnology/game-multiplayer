@@ -1,4 +1,4 @@
-import { BEAST, GENERAL, REGION, RESOURCES, RESOURCE_NAME, countTroops, type BattleOrder, type Beast, type Haul, type Report } from "@game/shared";
+import { BEAST, GENERAL, LEADER_NAME, RESOURCES, RESOURCE_NAME, countTroops, GOOD_NAME, REGION, type General, type BattleOrder, type Beast, type Haul, type Report } from "@game/shared";
 import { BossReport, bossHeadline } from "./BossCards.tsx";
 import { listTroops } from "./BuildingPanel.tsx";
 import { giftText } from "./GiftNotice.tsx";
@@ -18,9 +18,10 @@ export function ReportPanel({ reports, onShow, onClose }: { reports: readonly Re
           {r.kind === "boss" && <BossReport report={r} />}
           {r.kind === "duel" && (
             <>
-            <p>
+            {r.solo ? <p><b className="ours-text">{LEADER_NAME[r.chief!]}</b> đi một mình, mất {r.solo.loss}% máu. <b className="theirs-text">Bên kia</b> {num(r.enemy)}, còn {num(r.enemyLeft)}.</p> : <p>
               <b className="ours-text">Quân bạn</b> {num(countTroops(r.sent))}, bị thương {num(countTroops(r.fallen))}{countTroops(r.fallen) > 0 && ` (${listTroops(r.fallen)})`}. <b className="theirs-text">Bên kia</b> {num(r.enemy)}, còn {num(r.enemyLeft)}.
-            </p>
+            </p>}
+            <Losses lost={r.lost} grave={r.grave} />
             <Orders orders={r.orders} />
             {Boolean(r.dead) && <p className="muted">Trong số đó {num(r.dead!)} người chết hẳn, vì trận ở vùng giữa.</p>}
             {r.looted && <p>Lấy được {haulText(r.looted)}.</p>}
@@ -35,6 +36,14 @@ export function ReportPanel({ reports, onShow, onClose }: { reports: readonly Re
   );
 }
 
+/** Tướng tử trận hoặc trọng thương sau trận. */
+function Losses({ lost = [], grave = [] }: { lost?: General[] | undefined; grave?: General[] | undefined }) {
+  return <>
+    {lost.map((g) => <p key={g} className="warn">{LEADER_NAME[g]} đã tử trận.</p>)}
+    {grave.map((g) => <p key={g} className="warn">{LEADER_NAME[g]} trọng thương, cần dưỡng thương trước khi đánh tiếp ở vùng giữa.</p>)}
+  </>;
+}
+
 /** Lệnh tướng đã ra trong trận. */
 function Orders({ orders = [] }: { orders?: BattleOrder[] | undefined }) {
   return orders.map((o) => <p key={o.side} className="muted">Nhịp {o.beat}, {GENERAL[o.general].name} {o.side ? "bên kia" : "của bạn"} ra lệnh {GENERAL[o.general].order}.</p>);
@@ -42,13 +51,13 @@ function Orders({ orders = [] }: { orders?: BattleOrder[] | undefined }) {
 
 /** Bầy thú, hoặc Đám Cướp Đói. */
 export const foeName = ({ beast, bandit }: { beast: Beast; bandit?: true }): string => (bandit ? "Đám Cướp Đói" : BEAST[beast].name);
-const haulText = ({ resource, amount, gems }: Haul) => `${num(amount)} ${RESOURCE_NAME[resource].toLowerCase()}${gems ? ` và ${gems} Ngọc Triều` : ""}`;
+const haulText = ({ resource, amount, gems }: Haul) => `${num(amount)} ${GOOD_NAME[resource].toLowerCase()}${gems ? ` và ${gems} Ngọc Triều` : ""}`;
 
 function headline(r: Report): string {
   if (r.kind === "battle") return `${r.won ? "Thắng" : "Thua"} ${foeName(r)} cấp ${r.level}`;
   if (r.kind === "duel") return `${r.won ? "Thắng" : "Thua"} quân của ${r.foe.tag ? `[${r.foe.tag}] ` : ""}${r.foe.name}`;
   if (r.kind === "boss") return bossHeadline(r);
-  if (r.kind === "gather") return `Mang về ${num(r.amount)} ${RESOURCE_NAME[r.resource].toLowerCase()}${r.gems ? ` và ${r.gems} Ngọc Triều` : ""}${r.special ? `, thêm ${r.special.count} ${REGION[r.special.region].special!.toLowerCase()}` : ""}${r.round > 3 ? " (đã quá ba vòng hôm nay nên được ít hơn)" : ""}`;
+  if (r.kind === "gather") return `Mang về ${num(r.amount)} ${GOOD_NAME[r.resource].toLowerCase()}${r.gems ? ` và ${r.gems} Ngọc Triều` : ""}${r.extra ? `, thêm ${r.extra.count} ${GOOD_NAME[r.extra.material].toLowerCase()}` : ""}${r.round > 3 ? " (đã quá ba vòng hôm nay nên được ít hơn)" : ""}`;
   if (r.kind === "gift") return `Ban quản trị tặng ${giftText(r)}`;
   if (r.kind === "strike" || r.kind === "aftermath") return natureHeadline(r);
   return r.text;
@@ -56,8 +65,11 @@ function headline(r: Report): string {
 
 /** Quân hai bên còn lại sau từng nhịp, vẽ từ đúng số máy chủ đã tính. */
 function BattleReport({ report: r }: { report: Extract<Report, { kind: "battle" }> }) {
-  const start = [countTroops(r.sent), countTroops(r.enemy)] as const;
-  const beats = [start, ...r.history];
+  // Tướng đi một mình thì cột bên mình là máu tướng.
+  const start = [r.solo ? r.solo.hp : countTroops(r.sent), countTroops(r.enemy)] as const;
+  const last = r.history.at(-1)?.[0] ?? 0;
+  const men = r.solo && last > 0 ? last / Math.max(0.01, 1 - r.solo.loss / Math.max(1, r.solo.hp)) : Math.max(1, ...r.history.map(([a]) => a));
+  const beats = [start, ...r.history.map(([a, b]) => [r.solo ? Math.min(start[0], (a / men) * start[0]) : a, b] as const)];
   return (
     <>
       <div className="beats" role="img" aria-label={`Quân còn lại qua ${r.history.length} nhịp`}>
@@ -68,7 +80,8 @@ function BattleReport({ report: r }: { report: Extract<Report, { kind: "battle" 
           </div>
         ))}
       </div>
-      <p><b className="ours-text">Quân bạn</b> {num(start[0])}, bị thương {num(countTroops(r.fallen))}. <b className="theirs-text">{foeName(r)}</b> {num(start[1])}, {r.won ? "bỏ chạy" : "còn"} {num(r.history.at(-1)![1])}.</p>
+      <p>{r.solo ? <><b className="ours-text">{LEADER_NAME[r.chief!]}</b> đi một mình, mất {r.solo.loss}% máu.</> : <><b className="ours-text">Quân bạn</b> {num(start[0])}, bị thương {num(countTroops(r.fallen))}.</>} <b className="theirs-text">{foeName(r)}</b> {num(start[1])}, {r.won ? "bỏ chạy" : "còn"} {num(r.history.at(-1)![1])}.</p>
+      <Losses lost={r.lost} grave={r.grave} />
       <Orders orders={r.orders} />
       {countTroops(r.fallen) > 0 && <p className="muted">Bị thương: {listTroops(r.fallen)}.</p>}
       {r.won && <p>Được {RESOURCES.filter((k) => r.reward[k]).map((k) => `${num(r.reward[k]!)} ${RESOURCE_NAME[k].toLowerCase()}`).join(", ")} và {r.minutes} phút rút ngắn.</p>}

@@ -544,82 +544,49 @@
     "ten": "Leo Tán",
     "vai": "cung_bup",
     "dia_hinh": "rung",
-    "dac_san": [
-     "Nhựa cây dính",
-     "Rêu tỏa sương"
-    ]
+    "vat_lieu": "Nhựa cây"
    },
    "lan_da": {
     "ten": "Lăn Đá",
     "vai": "quang_lua",
     "dia_hinh": "doi_nui",
-    "dac_san": [
-     "Đá phiến nhẹ",
-     "Đá tròn",
-     "Đồng thô",
-     "Xương cánh"
-    ]
+    "vat_lieu": "Đá phiến"
    },
    "tha_luoi": {
     "ten": "Thả Lưới",
     "vai": "lao_day",
     "dia_hinh": "ven_nuoc",
-    "dac_san": [
-     "Gỗ nổi",
-     "Muối hạt",
-     "Ván thuyền cổ",
-     "Vỏ trai bóng"
-    ]
+    "vat_lieu": "Gỗ nổi"
    },
    "lua_bay": {
     "ten": "Lùa Bầy",
     "vai": "cuoi_gio",
     "dia_hinh": "dong_co",
-    "dac_san": [
-     "Lông bờm",
-     "Sừng thú",
-     "Vải cờ cũ"
-    ]
+    "vat_lieu": "Sừng thú"
    },
    "vui_cat": {
     "ten": "Vùi Cát",
     "vai": "bay_ho",
     "dia_hinh": "cat",
-    "dac_san": [
-     "Cát mịn",
-     "Sậy hút tiếng",
-     "Đất sét dẻo"
-    ]
+    "vat_lieu": "Cát mịn"
    },
    "thoi_ong": {
     "ten": "Thổi Ống",
     "vai": "loi_bun",
     "dia_hinh": "dam_bun",
-    "dac_san": [
-     "Bùn đen",
-     "Chuông gốm"
-    ]
+    "vat_lieu": "Bùn đen"
    },
    "vo_oc": {
     "ten": "Vỏ Ốc",
     "vai": "vach_da",
     "dia_hinh": "san_ho",
-    "dac_san": [
-     "San hô nhọn",
-     "Vỏ ốc lớn"
-    ]
+    "vat_lieu": "San hô nhọn"
    },
    "goi_trieu": {
     "ten": "Gọi Triều",
     "vai": "keo_luy",
     "dia_hinh": "ron",
-    "dac_san": [
-     "San hô nhọn",
-     "Vỏ trai bóng",
-     "Vỏ ốc lớn",
-     "Xương cánh",
-     "Chuông gốm"
-    ]
+    "vat_lieu": "San hô nhọn"
    }
   },
   "he_so_dat_minh": 0.05,

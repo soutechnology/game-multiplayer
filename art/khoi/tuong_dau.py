@@ -44,7 +44,8 @@ def mat_nguoi(da=None, son='', mau_son=None, mat='#ffb52e', gian=1., mieng=True,
         d, c = f(P); t = c.max(1, keepdims=True) < .03; x, y, z = P.T; c = c * (1 + .10 * nhieu(P, 14, 4))[:, None]
         if bun: w = np.clip((nhieu(P, 9, 6) * .035 - z - .005 + x * .25) * 60, 0, 1)[:, None]; nt = (np.abs(nhieu(P, 34, 12)) < .10)[:, None]; c = c * (1 - w) + np.where(nt, hx(bun) * .35, hx(bun)) * w; d = d - .0015 * w[:, 0] * (1 - nt[:, 0])
         m = son_vach(P, son) & (nhieu(P, 45, 6) > -.75); return d - .0008 * nhieu(P, 70, 3), np.where((m[:, None]) & ~t, hx(mau_son or td.PHE), c)
-    dau_dung(ve, (-.125, -.18, -.145), (.125, .14, .165), .0038, 'da'); mat_chay(.043, -.106, .0205, mat, 1.0, 14)
+    dau_dung(ve, (-.125, -.18, -.145), (.125, .14, .165), .0038, 'da')
+    if mat: mat_chay(.043, -.106, .0205, mat, 1.0, 14)
 def may_ram(mau=('#1d1310', '#2c1c14'), dai=.030, day=1.):
     for s in (-1, 1): g = RS(4 + s); n = 900; u = g.uniform(size=n); long_p = np.c_[s * (.016 + .064 * u), -.134 + .046 * u ** 1.6 + g.normal(size=n) * .003, .052 + .018 * u + g.normal(size=n) * .004 * day]; dlong(long_p, np.c_[s * (.3 + u), -.6 - 0 * u, .45 - .3 * u], dai, .0013, mau, 3, .5, 40, .3)
 def rau(mau, dai=.26, n=9000, r=.0013, rong=1., seed=3, xoan=.0):

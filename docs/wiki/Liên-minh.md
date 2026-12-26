@@ -14,6 +14,8 @@ Liên minh giúp xây nhanh hơn, mở đất, dời trại và được báo đ
 
 ## Cột cờ
 
+<img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/vat-co_lm.webp" alt="Cột cờ liên minh" width="160">
+
 | Luật | Con số |
 | --- | --- |
 | Đất quanh mỗi cột | 20 ô |

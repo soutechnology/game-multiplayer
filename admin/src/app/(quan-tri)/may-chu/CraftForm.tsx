@@ -20,9 +20,8 @@ export function CraftForm({ version, value }: { version: number; value: Rules })
     daily: typed(text.daily), markPoints: typed(text.markPoints) / 100, markCost: typed(text.markCost) / 100,
   };
   return (
-    <section className="card apply">
-      <h2>Nghề và Bậc Trại</h2>
-      <p className="muted">Người chơi làm việc nào thì nghề đó được điểm, đủ điểm thì trại lên một Bậc Trại. Đổi số ở đây không làm mất cấp nghề hay điểm ai đang có.</p>
+    <>
+      <section className="panel pad">
       <div className="amounts">
         <label>Điểm tính đủ mỗi nghề mỗi ngày
           <input type="number" min={10} max={10_000} value={text.daily} onChange={(e) => setText({ ...text, daily: e.target.value })} />
@@ -49,7 +48,8 @@ export function CraftForm({ version, value }: { version: number; value: Rules })
         </details>
       ))}
       <div className="buttons"><button type="button" onClick={() => setText(texts(DEFAULT_CRAFT_RULES))}>Điền số mặc định</button></div>
+      </section>
       <SaveBar name="nghe" version={version} value={value} draft={draft} />
-    </section>
+    </>
   );
 }

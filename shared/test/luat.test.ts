@@ -133,8 +133,8 @@ describe("số khớp bản thiết kế", () => {
     expect(income.luong).toBe(income.go);
     expect(canPlace(camp, "ruong", 1, 5)).toBe(true);
     expect(canPlace(camp, "ruong", 8, 7)).toBe(false);
-    // Dựng nhà nào trước cũng được, trừ Hố Đá Lửa.
-    expect(BUILDINGS.filter((b) => b !== "nha_chinh" && upgradeBlocked(camp, b))).toEqual(["mo_quang"]);
+    // Dựng nhà nào trước cũng được, trừ Hố Đá Lửa và Vách Tổ.
+    expect(BUILDINGS.filter((b) => b !== "nha_chinh" && upgradeBlocked(camp, b))).toEqual(["mo_quang", "vach_to"]);
   });
 
   it("nhà nào cũng lên được cỡ lớn nhất, bằng nghề liên quan hoặc bằng Bậc Trại", () => {
@@ -205,10 +205,10 @@ describe("trận đánh", () => {
 });
 
 describe("thời lượng đánh thú", () => {
-  it("bầy cấp 1 xong trong 3 giây, bầy lớn nhất không quá 15 giây", () => {
-    expect(beastSeconds(1)).toBeCloseTo(3);
-    expect(beastSeconds(BEAST_LEVELS.length)).toBeLessThanOrEqual(15);
-    expect(battleSeconds("beast", 10, 1)).toBeCloseTo(3);
+  it("bầy cấp 1 xong trong 1,5 giây, bầy lớn nhất không quá 7,5 giây", () => {
+    expect(beastSeconds(1)).toBeCloseTo(1.5);
+    expect(beastSeconds(BEAST_LEVELS.length)).toBeLessThanOrEqual(7.5);
+    expect(battleSeconds("beast", 10, 1)).toBeCloseTo(1.5);
   });
 
   it("quân mạnh hạ cùng một bầy nhanh hơn quân yếu", () => {
@@ -270,11 +270,11 @@ describe("nhiệm vụ làm thêm", () => {
 });
 
 describe("chỉnh chỉ số trận", () => {
-  it("số mặc định cho đúng thời gian trận như trước", () => {
-    expect(battleSeconds("field", 4)).toBe(12);
-    expect(battleSeconds("siege", 10)).toBe(50);
-    expect(battleSeconds("beast", 1, 1)).toBeCloseTo(1.5);
-    expect(battleSeconds("beast", 10, 15)).toBeCloseTo(14.2);
+  it("số mặc định cho trận nhanh gấp đôi bản 0.24", () => {
+    expect(battleSeconds("field", 4)).toBe(6);
+    expect(battleSeconds("siege", 10)).toBe(25);
+    expect(battleSeconds("beast", 1, 1)).toBeCloseTo(0.75);
+    expect(battleSeconds("beast", 10, 15)).toBeCloseTo(7.1);
   });
 
   it("đánh thử bản nháp không đụng tới bản đang dùng", () => {

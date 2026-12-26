@@ -1,0 +1,11 @@
+# Ảnh 1: truoc.png
+# Cỡ: 1024x1024
+
+Draw the same creature as image 1: a hulking general made of thick cracked brown river mud: big weathered buffalo skull as helmet mask with two horns, narrow glowing teal eyes, massive shoulders and thick arms with mud drips, rope and hide belt with a small skull and bone tusks; below the waist he spreads into a flowing heap of thick mud. Same rendering style as image 1: stylized 3D cartoon, chunky clean sculpted shapes, hand-painted matte textures, warm rich colours. Original design.
+
+Calm neutral model sheet pose for 3D modelling: upright and symmetrical, both arms lowered and held away from the body at about 40 degrees, elbows slightly bent, both hands EMPTY with separated relaxed fingers, no shield, no weapon. No weapon, nothing held.
+
+Image 1 is the exact front view. Turn the creature 180 degrees.
+
+View: exactly from BEHIND, camera level at body height, orthographic, long lens, no perspective distortion. We see only the back: the back of the head and body, no face, no eyes. Same outline and same height as image 1.
+Whole creature inside the frame with empty margin on all sides. Plain flat light grey background, soft even light, no shadow on the ground, no text, no border.

@@ -1,0 +1,9 @@
+# Ảnh 1: assets/goc/tranh/nha/trai_ky_3.png
+# Ảnh 2: assets/goc/tranh/nha/mo_da_3.png
+# Cỡ: 1168x880
+
+Image 1 sets the exact camera angle, the oval grassy ground patch, its size and place in the frame, the light, the plain grey background and the hand-made 3D cartoon rendering style. Image 2 shows how rocks, stone fire bowls and wooden poles look in this style.
+
+Draw a DIFFERENT building on the same kind of ground patch: a stone age roosting cliff for giant riding birds. A tall rugged grey-blue rock crag with three broad natural ledges stands at the back and centre of the patch. On each ledge sits one huge round nest woven of branches and dry grass; in the highest nest a big brown hawk-like bird with folded wings is resting, in another nest lie three large speckled eggs. A sturdy ladder of branches tied with rope leans against the lowest ledge. A wooden landing perch made of two posts and one crossbar stands at the left front, with a strip of plain solid red hide tied around the crossbar. A few big brown feathers lie on the ground. One stone fire bowl on a wooden tripod with a small flame stands at the front right. A band of plain solid red hide is wrapped around the lower part of the crag's biggest nest. One plain upright wooden pole with a round stone on top and one short bare horizontal arm pointing right stands at the far right of the patch.
+
+Only stone, wood, bone, hide, feathers and rope. No metal, no text, no flags, no fence, no people, no goats. Everything complete inside the frame with wide empty grey margin.

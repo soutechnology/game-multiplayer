@@ -1,0 +1,9 @@
+# Ảnh 1: assets/bieu_tuong/bun_den.webp (bản cũ, commit b701e9e)
+# Ảnh 2: assets/goc/tranh/mau/nha-chinh.png
+# Cỡ: 896x896
+
+Image 1 is a small rough game item icon. Image 2 shows the finished art direction: stylized 3D cartoon with chunky clean sculpted shapes, hand-painted looking textures, matte materials, warm rich colours. Redraw the item of image 1 with that rendering style and quality, as one single item icon. Do not include the building. Original design.
+
+Item: black mud: a wide clay bowl heaped with thick glossy black-violet mud, one drop running down the side.
+
+Simple bold silhouette that stays readable when shown very small, strong light and dark contrast, few details. The item floats centered, fills most of the frame with a small margin, seen slightly from above. Plain flat light grey background, no ground, no cast shadow, key light from the upper left. Natural stone age look: no metal, no glass, no text, no border, no frame.

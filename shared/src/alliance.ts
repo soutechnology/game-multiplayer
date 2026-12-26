@@ -78,7 +78,7 @@ export interface FlagView {
 }
 
 export type AllyNews = { id: string; at: number } & (
-  | { kind: "alarm"; target: "co" | "quan" | "trai"; victim: string; attacker: string; soldiers: number; /** Số quân chỉ là ước chừng. */ about?: true; /** Những loại quân địch mang theo, khi có người gác đêm. */ troops?: Troop[]; x: number; y: number; arriveAt: number }
+  | { kind: "alarm"; target: "co" | "quan" | "trai" | "doanh_trai"; victim: string; attacker: string; soldiers: number; /** Số quân chỉ là ước chừng. */ about?: true; /** Những loại quân địch mang theo, khi có người gác đêm. */ troops?: Troop[]; x: number; y: number; arriveAt: number }
   | { kind: "burning"; attacker: string; x: number; y: number; until: number }
   | { kind: "lost" | "taken"; other: string; x: number; y: number }
   | { kind: "saved"; x: number; y: number }

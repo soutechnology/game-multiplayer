@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { BATTLE, BEAST, BEASTS, BEAST_LEVELS, BRANCH, GENERAL, GENERALS, LAND_EDGE, LEAD, TIER, TIERS, TROOPS, type Beast, type CombatStats, type General, type Tier, type Troop } from "./balance.ts";
+import { GEAR_KINDS, GRADES, type GearKind, type Grade } from "./gear.ts";
 
 export const STAT_KEYS = ["attack", "rate", "armor", "pierce", "hp"] as const;
 export type StatKey = (typeof STAT_KEYS)[number];
@@ -15,9 +16,9 @@ export const BATTLE_KIND_NAME: Record<BattleKind, string> = { beast: "Đánh th�
 export interface BattleTime { beat: number; min: number; max: number }
 export const TIME_RANGE: Record<keyof BattleTime, readonly [number, number]> = { beat: [0.2, 60], min: [0, 600], max: [1, 600] };
 
-export const LEAD_KEYS = ["own", "land", "pair", "cap"] as const;
+export const LEAD_KEYS = ["own", "kin", "land", "pair", "cap"] as const;
 export type LeadKey = (typeof LEAD_KEYS)[number];
-export const LAND_KEYS = ["home", "away"] as const;
+export const LAND_KEYS = ["home", "away", "own"] as const;
 export type LandKey = (typeof LAND_KEYS)[number];
 /** Các mức phần trăm ghi dạng phần đơn vị: 0,2 là 20%. */
 export const SHARE_RANGE = [0, 1] as const;
@@ -36,6 +37,8 @@ export interface Tuning {
   lead: Record<LeadKey, number>;
   /** Quân vùng được cộng trên đất của mình và bị trừ ở đất khác. */
   land: Record<LandKey, number>;
+  /** Mức cộng của trang bị tướng chính đang đeo. */
+  gear: Record<GearKind, Record<Grade, number>>;
 }
 
 const between = ([min, max]: readonly [number, number]) => z.number().min(min).max(max);
@@ -46,12 +49,12 @@ export const TuningBody = z.strictObject({
   time: each(BATTLE_KINDS, z.strictObject({ beat: between(TIME_RANGE.beat), min: between(TIME_RANGE.min), max: between(TIME_RANGE.max) })
     .refine((t) => t.min <= t.max, "Thời gian ngắn nhất không được lớn hơn thời gian dài nhất.")),
   leader: each(GENERALS, z.strictObject({ power: between(SHARE_RANGE), beats: between(ORDER_BEATS).int() })),
-  lead: each(LEAD_KEYS, between(SHARE_RANGE)), land: each(LAND_KEYS, between(SHARE_RANGE)),
+  lead: each(LEAD_KEYS, between(SHARE_RANGE)), land: each(LAND_KEYS, between(SHARE_RANGE)), gear: z.lazy(() => each(GEAR_KINDS, each(GRADES, between(SHARE_RANGE)))),
 });
 
 const pick = ({ attack, rate, armor, pierce, hp }: CombatStats): CombatStats => ({ attack, rate, armor, pierce, hp });
 const table = <K extends PropertyKey, V>(keys: readonly K[], value: (key: K) => V) => Object.fromEntries(keys.map((k) => [k, value(k)])) as Record<K, V>;
-const beastSpan = (level: number) => 2.2 + 0.8 * level;
+const beastSpan = (level: number) => 1.1 + 0.4 * level;
 /** Bộ số trong balance.ts, dùng khi chưa ai chỉnh gì. */
 export const DEFAULT_TUNING: Tuning = {
   branch: table(TROOPS, (b) => pick(BRANCH[b])),
@@ -63,6 +66,7 @@ export const DEFAULT_TUNING: Tuning = {
   })),
   leader: table(GENERALS, (g) => ({ power: GENERAL[g].power, beats: GENERAL[g].beats })),
   lead: { ...LEAD }, land: { ...LAND_EDGE },
+  gear: { vu_khi: { thuong: 0.01, tot: 0.02, quy: 0.03 }, giap: { thuong: 0.01, tot: 0.02, quy: 0.03 }, bua: { thuong: 0.05, tot: 0.1, quy: 0.15 } },
 };
 
 /** Đọc bản đã lưu. Loại quân hay ô mới thêm sau khi lưu thì lấy số mặc định. */
@@ -78,7 +82,7 @@ let live = DEFAULT_TUNING;
 export const tuning = (): Tuning => live;
 export function applyTuning(next: Tuning): void { live = next; }
 
-/** Trận đánh thú dài nhất bao nhiêu giây. Mặc định cấp 1 là 3 giây, cấp 15 là 14,2 giây. */
+/** Trận đánh thú dài nhất bao nhiêu giây. Mặc định cấp 1 là 1,5 giây, cấp 15 là 7,1 giây. */
 export const beastSeconds = (level: number, t = live) => (t.time.beast.max * beastSpan(level)) / beastSpan(BEAST_LEVELS.length);
 /** Trận ít nhịp thì ngắn, nhưng luôn nằm giữa mức ngắn nhất và dài nhất. Chỉ đổi thời lượng, không đổi thắng thua. */
 export function battleSeconds(kind: "beast", beats: number, level: number, t?: Tuning): number;

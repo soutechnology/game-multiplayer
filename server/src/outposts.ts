@@ -1,0 +1,77 @@
+import { FLAG, OUTPOST, RING, isWarLand, outpostLimit, ringAt, type CampState, type Outpost } from "@game/shared";
+import { CommandError } from "./errors.ts";
+import { landOwner } from "./sites.ts";
+import type { Player, World } from "./world.ts";
+
+export interface StoredOutpost extends Outpost { owner: string }
+
+/**
+ * Doanh trại dựng ngoài bản đồ. Đạo quân của chủ về đây thì được ăn từ kho trại chính, hồi sức và chữa thương.
+ * Ở vùng rìa thì an toàn. Ở vùng giữa thì phe khác đánh thắng quân bên trong là đốt được.
+ * Dựng và mất đều đi qua bản nháp trong World, nên luôn ghi cùng lúc với quân và tài nguyên.
+ */
+export class Outposts {
+  private readonly all = new Map<string, StoredOutpost>();
+  /** Tra theo ô và theo chủ, vì mỗi nhịp máy chủ hỏi cho từng đạo quân và từng người đang chơi. */
+  private readonly byTile = new Map<string, StoredOutpost>();
+  private readonly byOwner = new Map<string, StoredOutpost[]>();
+  private readonly world: World;
+
+  constructor(world: World) { this.world = world; }
+
+  async load(): Promise<void> {
+    for (const row of await this.world.db.selectFrom("outposts").selectAll().execute()) {
+      this.add({ id: row.id, owner: row.player_id, x: row.x, y: row.y, readyAt: row.ready_at.getTime() });
+    }
+  }
+
+  get(id: string): StoredOutpost | undefined { return this.all.get(id); }
+  add(outpost: StoredOutpost): void {
+    this.all.set(outpost.id, outpost);
+    this.byTile.set(`${outpost.x},${outpost.y}`, outpost);
+    this.byOwner.set(outpost.owner, [...this.of(outpost.owner), outpost]);
+  }
+  remove(id: string): void {
+    const outpost = this.all.get(id);
+    if (!outpost) return;
+    this.all.delete(id);
+    this.byTile.delete(`${outpost.x},${outpost.y}`);
+    this.byOwner.set(outpost.owner, this.of(outpost.owner).filter((o) => o !== outpost));
+  }
+  of(playerId: string): readonly StoredOutpost[] { return this.byOwner.get(playerId) ?? []; }
+  each(): Iterable<StoredOutpost> { return this.all.values(); }
+  at(x: number, y: number): StoredOutpost | undefined { return this.byTile.get(`${x},${y}`); }
+  near(x: number, y: number, within: number): boolean {
+    for (const o of this.all.values()) if (Math.hypot(o.x - x, o.y - y) < within) return true;
+    return false;
+  }
+  /** Phần gửi cho chính chủ. */
+  view(playerId: string): Outpost[] { return this.of(playerId).map(({ id, x, y, readyAt }) => ({ id, x, y, readyAt })); }
+
+  /** Báo lỗi khi người này không dựng được doanh trại ở đây. */
+  requireSpot(player: Player, camp: CampState, x: number, y: number, now: number): void {
+    const { world } = this;
+    const limit = outpostLimit(camp);
+    if (this.of(player.id).length >= limit) {
+      throw new CommandError(limit > 1 ? `Bạn đã có ${limit} doanh trại. Nhổ bớt một cái thì mới dựng chỗ khác được.` : `Bạn đã có một doanh trại. Nhổ nó đi, hoặc lên Bậc Trại ${OUTPOST.secondMarks} để dựng được hai.`);
+    }
+    if (!world.terrain.passable(x, y) || !world.terrain.onMainland(x, y)) throw new CommandError("Chỗ này không dựng doanh trại được.");
+    world.requireOpen(x, y, now);
+    const land = landOwner(x, y);
+    if (land && land !== player.faction) throw new CommandError("Đây là vùng nhà của phe khác, không dựng doanh trại được.");
+    if (this.near(x, y, OUTPOST.gap)) throw new CommandError("Chỗ này sát doanh trại khác quá.");
+    if (world.alliances.flagNear(x, y, FLAG.campGap)) throw new CommandError("Chỗ này sát cột cờ quá.");
+    for (const { camp: other } of world.players.values()) if (Math.hypot(other.x - x, other.y - y) < OUTPOST.gap) throw new CommandError("Chỗ này sát trại quá.");
+    if (world.sites.near(x, y, 2).length) throw new CommandError("Chỗ này sát mỏ hoặc bầy thú quá.");
+  }
+
+  /** Vì sao người này không phá được doanh trại đó, null là phá được. */
+  refusal(player: Player, outpost: StoredOutpost): string | null {
+    if (outpost.owner === player.id) return "Đây là doanh trại của bạn.";
+    if (!isWarLand(outpost.x, outpost.y)) return "Doanh trại ở vùng an toàn, không ai phá được.";
+    return this.world.refusal(player, this.world.players.get(outpost.owner)!);
+  }
+
+  /** Tên vùng để báo cho người chơi. */
+  static where(x: number, y: number): string { const ring = ringAt(x, y); return ring ? RING[ring].name : "vùng nhà"; }
+}

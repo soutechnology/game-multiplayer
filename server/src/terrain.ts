@@ -83,6 +83,8 @@ const directionOf = (i: number, share: number) => ((i + share) / FACTIONS.length
 
 export class Terrain {
   readonly docks: Dock[] = [];
+  /** Mép ngoài của mọi vùng đất đã mở, kể cả phần biển ven bờ. */
+  readonly radius: number;
   /** Những ô nước thông với bến, thuyền tới được. */
   private readonly sea = new Uint8Array(SIZE * SIZE);
   private readonly tiles = new Uint8Array(SIZE * SIZE);
@@ -93,6 +95,7 @@ export class Terrain {
 
   constructor(lands: readonly Land[]) {
     const inOrder = [...lands].sort((a, b) => a.id - b.id);
+    this.radius = Math.max(0, ...lands.map((l) => l.outerRadius));
     for (const land of inOrder) this.fill(land);
     if (inOrder[0]) this.carveSea(inOrder[0].seed);
     this.labelComponents();

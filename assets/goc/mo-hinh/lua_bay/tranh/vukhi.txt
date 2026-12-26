@@ -1,0 +1,6 @@
+# Ảnh 1: assets/goc/tranh/linh-vung-dan-thuyen/lua_bay.png
+# Cỡ: 1024x1024
+
+Draw ONLY the equipment carried by the character in image 1, without the character and without hands: one long perfectly straight wooden herding staff with the same head decoration as in image 1, vertical. Same design and colours as in image 1. Same rendering style as image 1: stylized 3D cartoon, chunky clean sculpted shapes, hand-painted matte textures, warm rich colours. Original design.
+
+Catalogue view for 3D modelling: upright, exact front view, orthographic, complete from end to end. Whole object inside the frame with empty margin on all sides. Plain flat light grey background, soft even light, no shadow on the ground, no text, no border.

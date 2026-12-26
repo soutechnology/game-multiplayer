@@ -116,3 +116,17 @@ it("không được mở thêm thế giới thì báo hết chỗ, và mở máy
   await boot(1, { maxWorlds: 1 });
   expect((await signUp("Ở Hai")).json().error).toBe("hết chỗ");
 });
+
+it("tạo tài khoản ở thế giới 1 rồi mới chọn phe mà thế giới 1 đã đầy thì dọn sang thế giới 2, mật khẩu giữ nguyên", async () => {
+  const { token } = (await post("/api/register", { name: "Chọn Sau", password: "mat-khau-dai" })).json();
+  expect(worldOfToken(token)).toBe(1);
+  fillFirst();
+  const started = await app.inject({ method: "POST", url: "/api/start", headers: bearer(token), payload: { faction: "sa_lu", origin: "thay_la", leader: "sa_nhuoc_lan" } });
+  expect(started.statusCode, started.body).toBe(200);
+  expect(worldOfToken(started.json().token)).toBe(2);
+  expect((await sql.query("select count(*)::int as n from accounts")).rows[0].n).toBe(0);
+  expect((await Device.join(started.json().token)).all("welcome")[0]!.player).toMatchObject({ name: "Chọn Sau", faction: "sa_lu" });
+  const back = await post("/api/login", { name: "Chọn Sau", password: "mat-khau-dai" });
+  expect(worldOfToken(back.json().token)).toBe(2);
+  expect(back.json().choosing).toBeUndefined();
+});

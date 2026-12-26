@@ -1,6 +1,6 @@
 import {
-  ALLY_LINE, CHAT, CHUNK, DEFAULT_TUNING, FLAG, FOG_CELL, applyCraftRules, applyTuning, craftRules, marchAt, noBosses, settle,
-  type AllyLine, type AllyListing, type AllyNews, type AllyState, type BossesView, type AuthResult, type ChatGroup, type ChatLine, type CampState, type ClientMessage, type Command, type CraftRules, type Faction, type FlagView, type Leader, type Origin, type OtherEntity, type OwnUnit, type PlayerInfo, type RankBoard, type RecoveryResult, type Report, type ServerMessage, type NatureView, type Ring, type SiegeView, type SignupProof, type SignupPuzzle, type TributeView, type Site, type SpiralView, type TradeState, type TradeView, type Tuning,
+  ALLY_LINE, CHAT, CHOOSING, CHUNK, DEFAULT_TUNING, FLAG, FOG_CELL, applyCraftRules, applyTuning, craftRules, marchAt, noBosses, settle,
+  type AllyLine, type AllyListing, type AllyNews, type AllyState, type BossesView, type AuthResult, type ChatGroup, type ChatLine, type CampState, type ClientMessage, type Command, type CraftRules, type Faction, type FactionsResult, type FlagView, type Leader, type Origin, type OtherEntity, type Outpost, type OwnUnit, type PlayerInfo, type RankBoard, type RecoveryResult, type Report, type ServerMessage, type NatureView, type Ring, type SiegeView, type SignupProof, type SignupPuzzle, type TributeView, type Site, type SpiralView, type TradeState, type TradeView, type Tuning,
 } from "@game/shared";
 
 /** App đóng gói đặt VITE_SERVER_URL; bản web dùng chính địa chỉ đang mở. */
@@ -11,6 +11,13 @@ export const savedToken = {
   get: () => localStorage.getItem(TOKEN_KEY),
   set: (token: string) => localStorage.setItem(TOKEN_KEY, token),
   clear: () => localStorage.removeItem(TOKEN_KEY),
+};
+
+/** Nhớ là tài khoản này chưa chọn phe, để tải lại trang thì vào đúng bước. Máy chủ vẫn là nơi quyết định: mất dấu này thì nó đóng đường nối bằng mã CHOOSING. */
+const CHOOSING_KEY = "trieu-rut.chon-phe";
+export const choosingFaction = {
+  get: () => localStorage.getItem(CHOOSING_KEY) !== null,
+  set: (on: boolean) => (on ? localStorage.setItem(CHOOSING_KEY, "1") : localStorage.removeItem(CHOOSING_KEY)),
 };
 
 /** Mã phiên của thế giới 2 trở đi mang số thế giới ở đầu, ví dụ `2.abc`. */
@@ -25,6 +32,9 @@ function newId(): string {
   return hex.replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, "$1-$2-$3-$4-$5");
 }
 
+/** Phiên đăng nhập đã hết hoặc bị thu hồi. */
+export class SignedOut extends Error {}
+
 async function request<T>(path: string, body: object, token?: string): Promise<T> {
   let response: Response;
   try {
@@ -35,6 +45,7 @@ async function request<T>(path: string, body: object, token?: string): Promise<T
     throw new Error("Không kết nối được máy chủ. Bạn kiểm tra mạng rồi thử lại.");
   }
   const result = await response.json().catch(() => null);
+  if (response.status === 401 && token) throw new SignedOut(result?.error);
   if (!response.ok) throw new Error(result?.error ?? "Máy chủ gặp lỗi. Bạn thử lại sau ít phút.");
   return result;
 }
@@ -55,8 +66,12 @@ async function solvePuzzle(): Promise<SignupProof> {
 }
 
 export interface Character { faction: Faction; origin: Origin; leader: Leader }
-export const register = async (name: string, password: string, character: Character): Promise<AuthResult> =>
-  request("register", { name, password, ...character, proof: await solvePuzzle() });
+/** Chỉ tạo tài khoản. Chọn phe và dựng trại sau, bằng start. */
+export const register = async (name: string, password: string): Promise<AuthResult> =>
+  request("register", { name, password, proof: await solvePuzzle() });
+export const factions = (token: string): Promise<FactionsResult> => request("factions", {}, token);
+/** Trả về mã phiên mới, vì thế giới đầu hết chỗ thì tài khoản dọn sang thế giới sau. */
+export const start = (token: string, character: Character): Promise<AuthResult> => request("start", character, token);
 export const login = (name: string, password: string): Promise<AuthResult> => request("login", { name, password });
 export const recover = (name: string, code: string, password: string): Promise<AuthResult> => request("recover", { name, code, password });
 /** Chỗ nhắn cho ban quản trị, null khi máy chủ chưa đặt. */
@@ -64,7 +79,7 @@ export const supportUrl = (): Promise<string | null> => fetch(`${SERVER}/api/sup
 export const logout = (token: string) =>
   fetch(`${SERVER}/api/logout`, { method: "POST", headers: { authorization: `Bearer ${token}` } }).catch(() => undefined);
 
-export type Status = "connecting" | "online" | "offline" | "signed-out";
+export type Status = "connecting" | "online" | "offline" | "signed-out" | "choosing";
 
 export interface Snapshot {
   status: Status;
@@ -74,6 +89,7 @@ export interface Snapshot {
   recoverable: boolean;
   player: PlayerInfo | null;
   units: readonly OwnUnit[];
+  outposts: readonly Outpost[];
   /** Trại đúng tại thời điểm máy chủ gửi. Muốn số đang chạy thì gọi campNow. */
   camp: CampState | null;
   reports: readonly Report[];
@@ -135,7 +151,7 @@ export class GameClient {
   onSites: (sites: readonly Site[]) => void = () => {};
 
   private snapshot: Snapshot = {
-    status: "connecting", farewell: null, recoverable: true, player: null, units: [], camp: null, reports: [], pace: 1, tuning: DEFAULT_TUNING, devices: 1,
+    status: "connecting", farewell: null, recoverable: true, player: null, units: [], outposts: [], camp: null, reports: [], pace: 1, tuning: DEFAULT_TUNING, devices: 1,
     ally: null, allies: null, flags: new Map(), news: [], chat: [], groups: [], blocked: [], sieges: [], tributes: [], rings: { bien_vien: 0, day_can: 0, ron_nuoc: 0 }, regionalsAt: 0, openedAt: 0, crafts: craftRules(), docks: [],
     nature: { on: false, week: 1, events: [], severity: 1, capTrips: 0, capDead: 0, exemptDays: 0, drowned: [] }, spiral: { on: false, regions: [], bands: [] }, bosses: noBosses(), tide: null,
     trade: { offers: [], pacts: [], incoming: [], used: 0, markUntil: null }, market: null, ranks: null,
@@ -290,6 +306,7 @@ export class GameClient {
       if (this.socket !== socket || this.closed) return;
       clearInterval(this.pingTimer);
       if (event.code === 4401) return this.update({ status: "signed-out" });
+      if (event.code === CHOOSING) return this.update({ status: "choosing" });
       this.update({ status: "offline" });
       const delay = Math.min(10_000, 500 * 2 ** this.retry++) * (0.7 + Math.random() * 0.6);
       this.retryTimer = window.setTimeout(() => this.connect(), delay);
@@ -306,7 +323,7 @@ export class GameClient {
         if (this.bestRoundTrip === Infinity) this.clockOffset = message.now - Date.now();
         applyTuning(message.tuning);
         applyCraftRules(message.crafts);
-        this.update({ flags: new Map(), sieges: [], tributes: [], rings: message.rings, regionalsAt: message.regionalsAt, openedAt: message.openedAt, nature: message.nature, spiral: message.spiral, bosses: message.bosses, crafts: message.crafts, docks: message.docks, recoverable: message.recoverable, chat: [], status: "online", player: message.player, units: message.units, camp: message.camp, reports: message.reports, pace: message.pace, tuning: message.tuning });
+        this.update({ flags: new Map(), sieges: [], tributes: [], rings: message.rings, regionalsAt: message.regionalsAt, openedAt: message.openedAt, nature: message.nature, spiral: message.spiral, bosses: message.bosses, crafts: message.crafts, docks: message.docks, recoverable: message.recoverable, chat: [], status: "online", player: message.player, units: message.units, outposts: message.outposts, camp: message.camp, reports: message.reports, pace: message.pace, tuning: message.tuning });
         if (this.view) this.send(this.view);
         for (const { message: waiting } of this.pending.values()) this.send(waiting);
         break;
@@ -339,6 +356,9 @@ export class GameClient {
         break;
       case "unitGone":
         this.update({ units: this.snapshot.units.filter((u) => u.id !== message.id) });
+        break;
+      case "outposts":
+        this.update({ outposts: message.outposts });
         break;
       case "camp":
         this.update({ camp: message.camp });

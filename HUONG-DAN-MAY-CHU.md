@@ -82,6 +82,7 @@ sudo bash may-chu.sh mo-cua "2027-01-10 19:00"
 | Xem có ổn không | `sudo bash may-chu.sh trang-thai` |
 | Xem nhật ký lỗi | `sudo bash may-chu.sh nhat-ky` |
 | Mở trang quản trị | `sudo bash may-chu.sh quan-tri` |
+| Tra dấu hiệu gian lận | `sudo bash may-chu.sh tra-cuu bat-thuong`, xem [Sổ của cải](docs/so-cua-cai.md) |
 | Quên mật khẩu quản trị | `sudo bash may-chu.sh mat-khau-quan-tri` |
 | Tắt, bật | `sudo bash may-chu.sh tat`, `sudo bash may-chu.sh bat` |
 

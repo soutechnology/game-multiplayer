@@ -4,7 +4,7 @@
 2. Thắng một bầy thú để lấy mảnh tướng của ngày.
 3. Giao việc cả ngày cho các đạo.
 4. Luyện hai mẻ lính ở mỗi bãi tập, bấm **Dò tiếp** cho hai trinh sát.
-5. Mở **Mùa**: có thiên tai thì phòng, vùng thiếu lương thì chở lương.
+5. Bấm **Thêm**, chọn **Mùa**: có thiên tai thì phòng, vùng thiếu lương thì chở lương.
 
 ## Câu hỏi thường gặp
 

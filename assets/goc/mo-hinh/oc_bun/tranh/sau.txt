@@ -1,0 +1,11 @@
+# Ảnh 1: truoc.png
+# Cỡ: 1024x1024
+
+Draw the same creature as image 1: a giant mud snail: massive ribbed rust-brown spiral shell with a few big bone spikes, moss and faint sulphur-yellow cracks, dark wrinkled slug body flat on the ground, blunt head with two short thick eye stalks with fierce yellow eyes, round toothed mouth, two short curved tusks. Same rendering style as image 1: stylized 3D cartoon, chunky clean sculpted shapes, hand-painted matte textures, warm rich colours. Original design.
+
+Calm neutral model sheet pose for 3D modelling: body stretched straight, head level looking straight ahead, clearly separated from the shell. No weapon, nothing held.
+
+Image 1 is the exact front view. Turn the creature 180 degrees.
+
+View: exactly from BEHIND, camera level at body height, orthographic, long lens, no perspective distortion. We see only the back: the back of the head and body, no face, no eyes. Same outline and same height as image 1.
+Whole creature inside the frame with empty margin on all sides. Plain flat light grey background, soft even light, no shadow on the ground, no text, no border.

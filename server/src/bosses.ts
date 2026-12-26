@@ -1,10 +1,12 @@
-import { randomUUID } from "node:crypto";
+import { randomInt, randomUUID } from "node:crypto";
 import {
-  BOSS, BOSS_REWARD, BOSS_RULE, DRAINED_RADIUS, FACTIONS, FLAG, FRONTIER, GENERAL_LEVEL, HOME, RESOURCES, TIER,
-  bossBeat, bossDown, bossEarned, bossForecast, bossLeft, bossSlots, bossSupplied, bossTripCost, campForce, campRow, campScale, createMarch, facesHit, facesNeeded, giveExp, heardAll, isFleet, isHungry, legsLeft, marchAt, newBossFight, openFace,
-  parseTroop, pathLength, pay, regionCenter, serverWeek, stillWaiting, tideOf, tripsToBag, addTroops, canPay,
+  BOSS, BOSS_GEAR, BOSS_REWARD, BOSS_RULE, FACTIONS, FLAG, GENERAL_LEVEL, RESOURCES, TIER,
+  AIR_REFUSAL, bossBeat, bossDown, bossEarned, bossForecast, bossLeft, bossSlots, bossSupplied, bossTripCost, campForce, campRow, campScale, createMarch, dropGear, gearShare, facesHit, facesNeeded, giveExp, heardAll, isAirborne, isFleet, isHungry, legsLeft, marchAt, newBossFight, openFace,
+  parseTroop, pathLength, pay, serverWeek, stillWaiting, tideOf, tripsToBag, addTroops, canPay,
   type Boss, type BossFight, type BossPart, type BossSquad, type BossView, type BossesView, type Command, type Faction, type March, type Point, type Task, type Troops,
 } from "@game/shared";
+import { bossStops } from "./bossStops.ts";
+import { writeBossEvents, type BossEvent } from "./battleLog.ts";
 import { CommandError } from "./errors.ts";
 import { logError, type Player, type StoredArmy, type Unit, type UnitChange, type Viewer, type World } from "./world.ts";
 
@@ -20,8 +22,9 @@ const STAND = { x: 5.4, y: 7.2 } as const;
 const TOO_FAR = 16;
 /** Lệnh gọi thử cũ hơn chừng này thì bỏ, để bật lại máy chủ không gọi lại trùm hôm trước. */
 const STALE_CALL = 5 * MINUTE;
-/** Tìm chỗ trống cho trùm trong bán kính này. */
-const ROOM = 200;
+/** Trùm cách trại, và cách chỗ của trùm khác, ít nhất chừng này ô. */
+const CAMP_GAP = 12;
+const BOSS_GAP = 20;
 
 export type BossCommand = Extract<Command, { t: "bossFace" | "bossRest" | "bossSupply" | "bossGrab" }>;
 type BossTask = Extract<Task, { kind: "boss" }>;
@@ -58,6 +61,10 @@ export class Bosses {
   /** Điểm cao nhất mỗi phe đạt được ở mỗi trùm. */
   private readonly best = new Map<string, Partial<Record<Faction, number>>>();
   private readonly sent = new Map<Viewer, string>();
+  /** Việc chung của trận trùm chờ ghi vào sổ, xuống cùng lúc với máu trùm. */
+  private pending: BossEvent[] = [];
+  /** Lần gần nhất ghi máu và sức từng người của mỗi trùm. */
+  private readonly noted = new Map<string, number>();
   private steppedAt = 0;
   private flushedAt = 0;
   private stepping = false;
@@ -78,6 +85,10 @@ export class Bosses {
   }
 
   private get setting() { return this.world.settings.get("trum"); }
+  /** Chép số liệu ngay lúc gọi, vì trận còn đổi tiếp trước khi ghi xuống. */
+  private note(b: { id: string; fight: BossFight }, at: number, event: BossEvent["event"], data: object = {}, player?: string): void {
+    this.pending.push({ boss: b.id, at, event, data: structuredClone({ fight: b.fight, ...data }), ...(player && { player }) });
+  }
   private span = (minutes: number) => (minutes * MINUTE) / this.world.pace;
   /** Quân đi tới chỗ trùm lâu nhất chừng này mili giây. */
   get walk(): number { return this.span(BOSS_RULE.walk); }
@@ -118,6 +129,7 @@ export class Bosses {
   /** Đích của một đạo vừa được lệnh đi đánh trùm. */
   aim(player: Player, army: StoredArmy, { id, face }: { id: string; face: number }, _now: number): { task: BossTask; spot: Point } {
     const b = this.find(player, id);
+    if (isAirborne(army.troops)) throw new CommandError(AIR_REFUSAL.boss);
     if (isFleet(army.troops)) throw new CommandError("Thuyền không đánh trùm được. Hãy cử quân bộ.");
     if (b.lootUntil !== null) throw new CommandError("Trùm đã gục, không cần thêm quân.");
     if (face >= BOSS[b.boss].faces.length) throw new CommandError("Trùm này không có mặt đó.");
@@ -171,7 +183,10 @@ export class Bosses {
       this.beat(b, squads.get(b.id) ?? [], now, dt);
       if (bossDown(b.fight)) {
         if (b.boss !== "cua_ganh_cho") due.push(() => this.finish(b, now));
-        else Object.assign(b, { lootUntil: now + this.span(BOSS_RULE.loot), endAt: now + this.span(BOSS_RULE.loot), movesAt: null });
+        else {
+          Object.assign(b, { lootUntil: now + this.span(BOSS_RULE.loot), endAt: now + this.span(BOSS_RULE.loot), movesAt: null });
+          this.note(b, now, "down");
+        }
       } else if (now >= b.endAt) due.push(() => this.finish(b, now));
       else if (b.movesAt !== null && now >= b.movesAt) this.moveOn(b, now);
       if (b.move && now >= b.move.arriveAt) b.move = null;
@@ -197,26 +212,34 @@ export class Bosses {
   }
 
   private beat(b: Live, units: readonly [Player, Unit][], now: number, dt: number): void {
-    const byPlayer = new Map<Player, { face: number; rate: number }[]>();
-    for (const [player, { army }] of units) {
+    const byPlayer = new Map<Player, { unit: string; face: number; rate: number }[]>();
+    for (const [player, { id: unit, army }] of units) {
       const { leaders, troops, food } = army!;
       const task = army!.task as BossTask;
-      const lead = 1 + (leaders ? BOSS_RULE.chief + (leaders.deputy ? BOSS_RULE.deputy : 0) : 0);
+      const lead = 1 + (leaders ? BOSS_RULE.chief + (leaders.deputy ? BOSS_RULE.deputy : 0) + gearShare(player.state.leaders.gear.worn[leaders.chief], "vu_khi") : 0);
       const strength = might(troops) * campForce(player.state).power * (isHungry(player.state) || food < 0 ? 0.9 : 1);
       const rate = Math.min(BOSS_RULE.army, strength / b.reference) * lead;
-      byPlayer.set(player, [...(byPlayer.get(player) ?? []), { face: task.face, rate }]);
+      byPlayer.set(player, [...(byPlayer.get(player) ?? []), { unit, face: task.face, rate }]);
     }
     const squads: BossSquad[] = [];
+    const log = now - (this.noted.get(b.id) ?? 0) >= this.span(1) ? ([] as object[]) : null;
     for (const [player, armies] of byPlayer) {
       const person = (b.people[player.id] ??= newcomer());
       person.minutes += dt;
       const total = armies.reduce((n, a) => n + a.rate, 0);
       const cap = Math.min(1, BOSS_RULE.player / Math.max(total, 1e-9));
       const online = this.world.isOnline(player);
-      for (const { face, rate } of armies) squads.push({ face, rate: rate * cap, rest: person.rest && b.fight.stillAt !== null, online });
+      for (const { unit, face, rate } of armies) {
+        const squad = { face, rate: rate * cap, rest: person.rest && b.fight.stillAt !== null, online };
+        squads.push(squad);
+        log?.push({ player: player.id, unit, ...squad });
+      }
     }
     // Trong lúc trùm đang bay thì quân chỉ chạy theo.
     if (!b.move) bossBeat(b.fight, squads, now, dt, this.world.pace);
+    if (!log) return;
+    this.noted.set(b.id, now);
+    this.note(b, now, "tick", { moving: b.move !== null, squads: log });
   }
 
   /** Những chuyến tiếp tế vừa tới nơi. */
@@ -254,10 +277,10 @@ export class Bosses {
   /** Sức của đạo mạnh nhất mà một người đưa ra được, kể cả lính đang ở ngoài. */
   private strongest(player: Player): number {
     const all: Troops = { ...player.state.troops };
-    for (const { army } of player.units.values()) if (army && !isFleet(army.troops)) addTroops(all, army.troops);
+    for (const { army } of player.units.values()) if (army && !isFleet(army.troops) && !isAirborne(army.troops)) addTroops(all, army.troops);
     let room = campRow(player.state).capacity;
     let total = 0;
-    for (const [key, count] of Object.entries(all).filter(([key]) => !isFleet({ [key]: 1 })).sort(([a], [b]) => parseTroop(b).tier - parseTroop(a).tier)) {
+    for (const [key, count] of Object.entries(all).filter(([key]) => !isFleet({ [key]: 1 }) && !isAirborne({ [key]: 1 })).sort(([a], [b]) => parseTroop(b).tier - parseTroop(a).tier)) {
       const taken = Math.min(room, count);
       total += might({ [key]: taken });
       room -= taken;
@@ -283,33 +306,16 @@ export class Bosses {
     await this.world.db.insertInto("bosses").values({ id, key, opens_at: new Date(body.openAt), body: JSON.stringify(body) }).execute();
     this.opened.add(mark);
     this.live.set(id, { ...body, id, key });
+    this.note({ ...body, id }, now, "open", { boss, faction, key, openAt: body.openAt, endAt: body.endAt, reference: body.reference, stops });
   }
 
-  /** Chỗ trống gần một điểm: đất đi được, không sát trại, cờ hay bãi nào. */
-  private room([x, y]: Point): Point | null {
+  /** Chỗ cho một lượt trùm, bốc ngay lúc báo giờ nên trước đó không ở đâu có để lộ. Tránh trại, cờ, bãi và những trùm khác. */
+  private stopsOf(boss: Boss, faction: Faction | null): Point[] {
     const { terrain, sites, alliances, players } = this.world;
     const camps = [...players.values()].map((p) => p.camp);
-    const spot = terrain.nearest(Math.round(x), Math.round(y), (tx, ty) => sites.fits(terrain, tx, ty) && !alliances.flagNear(tx, ty, FLAG.campGap) && !camps.some((c) => Math.hypot(c.x - tx, c.y - ty) < 12), ROOM)
-      ?? terrain.nearest(Math.round(x), Math.round(y), (tx, ty) => terrain.onMainland(tx, ty), 2 * DRAINED_RADIUS);
-    return spot && [spot[0] + 0.5, spot[1] + 0.5];
-  }
-
-  private stopsOf(boss: Boss, faction: Faction | null): Point[] {
-    const f = faction ? FACTIONS.indexOf(faction) : 0;
-    /** turn: phần vòng tròn tính từ mép trái phần đất của phe. */
-    const at = (turn: number, radius: number): Point => {
-      const angle = ((f + turn) / FACTIONS.length - 0.25) * 2 * Math.PI;
-      return [Math.cos(angle) * radius, Math.sin(angle) * radius];
-    };
-    const spots: Record<Boss, () => Point[]> = {
-      tuong_canh_nut: () => [regionCenter(HOME[f]!)],
-      co_muoi: () => [regionCenter(FRONTIER[2 * f]!), regionCenter(FRONTIER[2 * f + 1]!)],
-      // Lệch sang một bên phần đất của phe, vì chính giữa là con lạch.
-      cua_ganh_cho: () => [205, 260, 315, 370, 425].map((r) => at(0.25, r)),
-      song_tuong_bun: () => [at(0.5, 80), at(0.5 + FACTIONS.length / 2, 80)],
-      nguoi_giu_day: () => [[0, 0]],
-    };
-    return spots[boss]().flatMap((p) => { const spot = this.room(p); return spot ? [spot] : []; });
+    const others = [...this.live.values()].flatMap((b) => b.stops);
+    return bossStops(boss, faction, terrain, (x, y) => sites.fits(terrain, x, y) && !alliances.flagNear(x, y, FLAG.campGap)
+      && !camps.some((c) => Math.hypot(c.x - x, c.y - y) < CAMP_GAP) && !others.some(([ox, oy]) => Math.hypot(ox - x, oy - y) < BOSS_GAP));
   }
 
   /** Ở lại chỗ này bao lâu. Có cờ của phe gần đó thì bầy cò ở lâu hơn. */
@@ -327,13 +333,14 @@ export class Bosses {
     b.move = createMarch(path, Math.max(0.1, (pathLength(path) / this.span(BOSS_RULE.move)) * 1_000), now);
     b.at = next;
     b.movesAt = now + this.stay(b, next);
+    this.note(b, now, "move", { to: b.stops[next], arriveAt: b.move.arriveAt });
     this.eachUnit(b, (player, id) => this.world.enqueue(player, async () => {
       const task = player.units.get(id)?.army?.task;
       if (task?.kind !== "boss" || task.boss !== b.id) return;
       await this.world.change(player, (draft) => {
         const unit = this.world.draftUnit(draft, player, id);
         unit.march = this.world.sendToBoss(player, unit.army!, [unit.x, unit.y], { task: unit.army!.task, spot: this.stand(b, task.face) }, draft.now, this.span(BOSS_RULE.chase));
-      });
+      }, { why: "trum_doi_cho" });
     }));
   }
   private eachUnit(b: Live, act: (player: Player, unitId: string) => Promise<unknown>): void {
@@ -352,6 +359,10 @@ export class Bosses {
     const result: Result = { won, share, heard: heardAll(b.fight), points, at: now };
     await this.save({ ...b, result }, false);
     b.result = result;
+    // Đóng lượt là bỏ phần góp của từng người, nên chép vào sổ trước.
+    this.note(b, now, "result", { ...result, people: b.people });
+    this.noted.delete(b.id);
+    await this.writeLog();
     this.score(b.key, result);
     await this.settle(b);
   }
@@ -389,9 +400,17 @@ export class Bosses {
       }
       if (!part) return;
       let reward = null;
+      /** Cách ra bậc của món rớt, ghi vào sổ để kiểm lại được. */
+      let draw = null;
       if (earned) {
         const { trips, minutes, shards } = BOSS_REWARD;
-        reward = { bag: tripsToBag(camp, trips), minutes, shards };
+        const kind = BOSS_GEAR[b.boss];
+        const roll = randomInt(2 ** 32) / 2 ** 32;
+        const dry = camp.leaders.gear.dry;
+        const odds = this.setting.ti_le;
+        const gear = { kind, grade: dropGear(camp, kind, roll, odds) };
+        draw = { roll, dry, odds };
+        reward = { bag: tripsToBag(camp, trips), minutes, shards, gear };
         pay(camp, reward.bag, 1);
         camp.speedupMinutes += minutes;
         camp.leaders.shards.su_thi += shards.su_thi;
@@ -402,7 +421,8 @@ export class Bosses {
         id: randomUUID(), at: now, x: Math.floor(x), y: Math.floor(y), kind: "boss", boss: b.boss, won, share: fraction(share), heard,
         points: points[player.faction] ?? 0, part: { minutes: fraction(part.minutes, 1), trips: part.trips }, paid, reward,
       });
-    }, { write: async (tx) => { if (part) await tx.insertInto("boss_rewards").values({ player_id: player.id, boss_id: b.id, key: earned ? b.key : null }).execute(); } });
+      draft.bossEvents.push({ boss: b.id, event: "reward", data: { earned, paid, part, reward, draw } });
+    }, { why: "thuong_trum", detail: { trum: b.key, danh_phut: part?.minutes ?? 0 }, write: async (tx) => { if (part) await tx.insertInto("boss_rewards").values({ player_id: player.id, boss_id: b.id, key: earned ? b.key : null }).execute(); } });
     if (earned) this.paid.add(mark);
   }
 
@@ -413,6 +433,18 @@ export class Bosses {
   async flush(): Promise<void> {
     this.flushedAt = Date.now();
     for (const b of this.live.values()) if (!b.result) await this.save(b, false);
+    await this.writeLog();
+  }
+  private async writeLog(): Promise<void> {
+    const events = this.pending;
+    this.pending = [];
+    try {
+      await writeBossEvents(this.world.db, events);
+    } catch (error) {
+      // Ghi hỏng thì để lần sau ghi lại. Sổ không được làm hỏng trận.
+      this.pending = [...events, ...this.pending];
+      logError(error);
+    }
   }
 
   // ---------------------------------------------------------------- Lệnh
@@ -424,20 +456,22 @@ export class Bosses {
   private async act(player: Player, command: BossCommand): Promise<void> {
     const b = this.find(player, command.boss);
     const now = Date.now();
-    const options = { commandId: command.id };
+    const options = { why: command.t, detail: { trum: command.boss }, commandId: command.id };
     const person = b.people[player.id];
     if (command.t === "bossFace") return this.turn(b, player, command);
     if (command.t === "bossRest") {
       if (!person) throw new CommandError("Bạn chưa có quân ở đây.");
       if (command.on && b.fight.stillAt === null) throw new CommandError("Chưa tới lúc nghe kể. Cứ đánh tiếp.");
       person.rest = command.on;
+      this.note(b, now, "rest", { on: command.on }, player.id);
     } else if (command.t === "bossSupply") {
       if (now < b.openAt || b.lootUntil !== null) throw new CommandError(b.lootUntil === null ? "Trùm chưa mở, chưa cần tiếp tế." : "Trùm đã gục, không cần tiếp tế nữa.");
       if (person && person.tripAt !== null) throw new CommandError("Chuyến tiếp tế trước còn đang đi.");
-      await this.world.change(player, ({ camp }) => {
+      await this.world.change(player, ({ camp, bossEvents }) => {
         const cost = bossTripCost(camp);
         if (!canPay(camp, cost)) throw new CommandError("Trại chưa đủ lương và gỗ cho một chuyến tiếp tế.");
         pay(camp, cost);
+        bossEvents.push({ boss: b.id, event: "supply", data: { cost } });
       }, options);
       (b.people[player.id] ??= newcomer()).tripAt = now + this.span(BOSS_RULE.tripTakes);
     } else {
@@ -447,7 +481,11 @@ export class Bosses {
       const resource = RESOURCES[person.grabs % RESOURCES.length]!;
       person.grabs++;
       try {
-        await this.world.change(player, ({ camp }) => pay(camp, tripsToBag(camp, BOSS_RULE.grab, { [resource]: 1 }), 1), options);
+        await this.world.change(player, ({ camp, bossEvents }) => {
+          const bag = tripsToBag(camp, BOSS_RULE.grab, { [resource]: 1 });
+          pay(camp, bag, 1);
+          bossEvents.push({ boss: b.id, event: "grab", data: { bag, turn: person.grabs } });
+        }, options);
       } catch (error) {
         person.grabs--;
         throw error;
@@ -466,13 +504,14 @@ export class Bosses {
         const unit: UnitChange = this.world.draftUnit(draft, player, id);
         const task = unit.army!.task as BossTask;
         if (task.face === face) continue;
+        draft.bossEvents.push({ boss: b.id, event: "face", unit: id, data: { from: task.face, to: face } });
         task.face = face;
         const spot = this.stand(b, face);
         // Còn ở xa thì đổi hướng. Đang ở ngay đó thì bước sang mà không ngừng tay, trừ hai tướng đứng cách xa nhau.
         if (unit.march || b.boss === "song_tuong_bun") unit.march = this.world.sendToBoss(player, unit.army!, [unit.x, unit.y], { task, spot }, draft.now, b.boss === "song_tuong_bun" ? this.span(BOSS_RULE.chase) : undefined);
         else Object.assign(unit, { x: spot[0], y: spot[1] });
       }
-    }, { commandId });
+    }, { why: "bossFace", detail: { mat: face }, commandId });
   }
 
   // ---------------------------------------------------------------- Gửi cho người chơi
@@ -510,15 +549,16 @@ export class Bosses {
       list: [...this.live.values()].filter((b) => !b.result).map((b) => ({ b, view: this.common(b, now, new Set(fighters.get(b.id)?.map(([p]) => p.id)).size) })),
       next: this.setting.bat ? bossForecast(now, this.world.openedAt, this.world.pace, this.setting.gio).map(({ boss, at }) => ({ boss, at })) : [],
       points: this.points(),
+      odds: this.setting.ti_le,
     };
   }
 
-  view(player: Player, now = Date.now(), { list, next, points } = this.shared(now)): BossesView {
+  view(player: Player, now = Date.now(), { list, next, points, odds } = this.shared(now)): BossesView {
     const mine = list.filter(({ b }) => this.isOpenTo(b, player)).map(({ b, view }): BossView => {
       const { minutes, trips, tripAt, rest, grabs } = b.people[player.id] ?? newcomer();
       return { ...view, me: { minutes: fraction(minutes, 1), trips, tripAt, rest, grabs, paid: this.paid.has(`${player.id}:${b.key}`) } };
     });
-    return { on: this.setting.bat || mine.length > 0, list: mine, next, points };
+    return { on: this.setting.bat || mine.length > 0, list: mine, next, points, odds };
   }
 
   private publish(now: number): void {

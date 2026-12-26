@@ -5,6 +5,7 @@
 #   bash may-chu.sh mo-cua "2027-01-10 19:00"      hẹn giờ mở beta, giờ Việt Nam
 #   bash may-chu.sh trang-thai | nhat-ky           xem đang chạy ra sao
 #   bash may-chu.sh quan-tri | mat-khau-quan-tri   trang quản trị
+#   bash may-chu.sh tra-cuu …                       tra sổ của cải và dấu hiệu gian lận, xem docs/so-cua-cai.md
 #   bash may-chu.sh sao-luu | khoi-phuc [tệp]      sao lưu ngay, hoặc quay về một bản sao lưu
 #   bash may-chu.sh bat | tat                      bật, tắt, giữ nguyên dữ liệu
 set -uo pipefail
@@ -173,7 +174,7 @@ trang_thai() {
 
 LENH="${1:-}"
 case "$LENH" in
-  cai-dat | cap-nhat | mo-cua | trang-thai | nhat-ky | quan-tri | mat-khau-quan-tri | sao-luu | khoi-phuc | bat | tat) ;;
+  cai-dat | cap-nhat | mo-cua | trang-thai | nhat-ky | quan-tri | mat-khau-quan-tri | tra-cuu | sao-luu | khoi-phuc | bat | tat) ;;
   *) sed -n '2,/^set /{/^#/s/^# \{0,1\}//p}' "$0"; exit 1 ;;
 esac
 can_docker
@@ -186,6 +187,7 @@ case "$LENH" in
   nhat-ky) dc logs --tail 200 -f game web van-hanh ;;
   quan-tri) quan_tri ;;
   mat-khau-quan-tri) dc exec -T game node server/src/tao-quan-tri.ts admin ;;
+  tra-cuu) dc exec -T game node server/src/tra-cuu.ts "${@:2}" ;;
   sao-luu) sao_luu ;;
   khoi-phuc) khoi_phuc "${2:-}" ;;
   bat) bat && echo "Game đang chạy ở https://$(doc TEN_MIEN)" ;;

@@ -35,12 +35,17 @@ jobs:
         with:
           fetch-depth: 20
           filter: blob:none
+      # Lỡ đưa thẳng vào git thì repo nặng mãi, xoá đi cũng không nhẹ lại.
+      - name: File gốc nặng phải nằm ở Git LFS
+        run: |
+          nang=$(find assets/goc -type f -size +200k)
+          if [ -n "$nang" ]; then echo "Chưa qua Git LFS, xem assets/goc/README.md:"; echo "$nang"; exit 1; fi
       - id: tim
         env:
           GH_TOKEN: ${{ github.token }}
           DICH: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
-          ma=$(git -c core.quotePath=false ls-tree -r HEAD | { grep -vP '\t(docs/|art/|.*\.md$)' || true; } | sha256sum | cut -d' ' -f1)
+          ma=$(git -c core.quotePath=false ls-tree -r HEAD | { grep -vP '\t(docs/|art/|assets/goc/|.*\.md$)' || true; } | sha256sum | cut -d' ' -f1)
           echo "ma=$ma" >> "$GITHUB_OUTPUT"
           if [ "$GITHUB_EVENT_NAME" = schedule ] || [ "$GITHUB_RUN_ATTEMPT" -gt 1 ]; then exit 0; fi
 

@@ -2,10 +2,11 @@
 
 import { useState } from "react";
 import {
-  BEAST, BEASTS, BEAST_LEVELS, BRANCH, GENERAL, GENERALS, GROUND_NAME, SKILL_MAX, TROOPS, TIERS, battleSeconds, beastSide, countTroops, fight, troopKey,
-  type BattleSide, isShip, type Beast, type General, type Ground, type LeadSide, type Tier, type Troop as Kind, type Tuning,
+  BEAST, BEASTS, BEAST_LEVELS, isShip, BRANCH, GENERAL, GENERALS, GROUND_NAME, SKILL_MAX, TROOPS, TIERS, battleSeconds, beastSide, countTroops, fight, troopKey,
+  type BattleSide, type Beast, type General, type Ground, type LeadSide, type Tier, type Troop as Kind, type Tuning,
 } from "@game/shared";
 import { num } from "../../../lib/format.ts";
+import { forceClash } from "./draft.ts";
 
 interface Troop { kind: Kind; tier: Tier; count: string; general: General | "" }
 /** Đánh thử với tướng có mọi kỹ năng cấp 5, chưa chọn loại đất quen, ra lệnh ngay nhịp đầu. */
@@ -24,7 +25,7 @@ export function Trial({ live, draft }: { live: Tuning; draft: Tuning | null }) {
   const attacker: BattleSide = { troops: { [troopKey(ours.kind, ours.tier)]: count(ours.count) }, ...leading(ours.general) };
   const defender: BattleSide = foe.side === "beast" ? beastSide(foe.kind, foe.level) : { troops: { [troopKey(foe.kind, foe.tier)]: count(foe.count) }, ...leading(foe.general) };
   const sizes = [countTroops(attacker.troops), countTroops(defender.troops)] as const;
-  const mixed = foe.side === "beast" ? isShip(ours.kind) : isShip(ours.kind) !== isShip(foe.kind);
+  const mixed = foe.side === "beast" ? isShip(ours.kind) : forceClash(ours.kind, foe.kind);
   const ready = sizes[0] > 0 && sizes[1] > 0 && !mixed;
   const outcome = (tuning: Tuning) => {
     const result = fight(attacker, defender, ground || undefined, tuning);
@@ -35,8 +36,8 @@ export function Trial({ live, draft }: { live: Tuning; draft: Tuning | null }) {
   const next = ready && draft ? outcome(draft) : null;
 
   return (
-    <section className="card trial">
-      <h2>Đánh thử</h2>
+    <>
+      <p className="muted">Cho hai bên đánh nhau bằng đúng cách tính của game để xem ai thắng. Không ảnh hưởng tới người chơi.</p>
       <div className="sides">
         <fieldset>
           <legend>Bên đánh</legend>
@@ -64,15 +65,15 @@ export function Trial({ live, draft }: { live: Tuning; draft: Tuning | null }) {
       </div>
       {now ? (
         <table className="outcome" aria-live="polite">
-          <thead><tr><th /><th>Đang dùng</th><th>Bản nháp</th></tr></thead>
+          <thead><tr><th /><th>Đang dùng</th><th>Số vừa sửa</th></tr></thead>
           <tbody>
             {["Kết quả", "Thời gian", "Bên đánh mất", "Bên giữ mất"].map((label, i) => (
-              <tr key={label}><th>{label}</th><td>{now[i]}</td><td className={next && next[i] !== now[i] ? "changed" : ""}>{next ? next[i] : "Bản nháp còn ô sai"}</td></tr>
+              <tr key={label}><th>{label}</th><td>{now[i]}</td><td className={next && next[i] !== now[i] ? "changed" : ""}>{next ? next[i] : "Còn ô nhập sai"}</td></tr>
             ))}
           </tbody>
         </table>
       ) : <p className="muted">{mixed ? "Thuyền chỉ đánh thử được với thuyền." : "Nhập số lính cho cả hai bên để xem kết quả."}</p>}
-    </section>
+    </>
   );
 }
 

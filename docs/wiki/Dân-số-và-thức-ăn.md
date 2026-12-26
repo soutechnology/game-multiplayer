@@ -1,5 +1,9 @@
 Lính lấy từ dân, và ai cũng phải ăn. Giữ hai con số này cân nhau là phần quan trọng nhất khi nuôi trại.
 
+| <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/linh-nguoi_ganh.webp" alt="Người gánh" width="120"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/linh-nguoi_lam.webp" alt="Người làm" width="120"> |
+| :---: | :---: |
+| Người gánh | Người làm |
+
 | Luật | Con số |
 | --- | --- |
 | Chỗ ở | 5 × số đạo × lính mỗi đạo, cộng thêm nhờ nghề Quây quần |

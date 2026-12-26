@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import {
-  FACTION_NAME, POINTS, RESOURCES, RESOURCE_NAME, SURRENDER, TRADE,
+  FACTION_NAME, GOODS, GOOD_NAME, goodPoints, stockOf, SURRENDER, TRADE,
   addBags, afterFee, canPay, marksOf, tradeFee, tradeLimit, tradeValue, tripsToBag,
-  type Bag, type CampState, type PlayerInfo, type Resource, type Route, type TradeState, type TradeView, type Trader, type TributeView,
+  type Goods as GoodsBag, type CampState, type PlayerInfo, type Good, type Route, type TradeState, type TradeView, type Trader, type TributeView,
 } from "@game/shared";
 import { Confirm, listBag } from "./AlliancePanel.tsx";
 import { Cost, Icon, Sheet, Slider, duration, num, type Run } from "./common.tsx";
@@ -85,10 +85,10 @@ function Offer({ offer, trade, camp, now, run, onDone }: Props & { offer: TradeV
   );
 }
 
-const Goods = ({ bag }: { bag: Partial<Bag> }) => (
-  <ul className="cost">{RESOURCES.filter((r) => bag[r]).map((r) => <li key={r} aria-label={`${num(bag[r]!)} ${RESOURCE_NAME[r]}`}><Icon name={r} size={24} />{num(bag[r]!)}</li>)}</ul>
+const Goods = ({ bag }: { bag: GoodsBag }) => (
+  <ul className="cost">{GOODS.filter((r) => bag[r]).map((r) => <li key={r} aria-label={`${num(bag[r]!)} ${GOOD_NAME[r]}`}><Icon name={r} size={24} />{num(bag[r]!)}</li>)}</ul>
 );
-const Swap = ({ pay, get, days }: { pay: Partial<Bag>; get: Partial<Bag>; days: number }) => (
+const Swap = ({ pay, get, days }: { pay: GoodsBag; get: GoodsBag; days: number }) => (
   <div className="swap">
     <div><small>Bạn trả{days > 1 && " mỗi ngày"}</small><Goods bag={pay} /></div>
     <div><small>Bạn nhận{days > 1 && " mỗi ngày"}</small><Goods bag={get} /></div>
@@ -98,8 +98,8 @@ const Swap = ({ pay, get, days }: { pay: Partial<Bag>; get: Partial<Bag>; days: 
 // ------------------------------------------------------------------ Đặt hàng
 
 function OfferForm({ trade, camp, pace, to, run, onDone }: Props & { onDone: () => void }) {
-  const [give, setGive] = useState<Resource>("go");
-  const [want, setWant] = useState<Resource>("da");
+  const [give, setGive] = useState<Good>("go");
+  const [want, setWant] = useState<Good>("da");
   const [amount, setAmount] = useState(0);
   /** Giá trị phần nhận so với phần trả, tính bằng phần trăm. */
   const [price, setPrice] = useState(100);
@@ -109,18 +109,18 @@ function OfferForm({ trade, camp, pace, to, run, onDone }: Props & { onDone: () 
   const [busy, setBusy] = useState(false);
   const deposit = days > 1 ? tripsToBag(camp, TRADE.depositTrips) : {};
   const room = Math.max(0, tradeLimit(camp) - trade.used);
-  const max = Math.max(0, Math.floor(Math.min(camp.resources[give] - (deposit[give] ?? 0), room / Math.max(1, price / 100) / POINTS[give])));
+  const max = Math.max(0, Math.floor(Math.min(stockOf(camp, give) - ((deposit as GoodsBag)[give] ?? 0), room / Math.max(1, price / 100) / goodPoints(give))));
   const paid = Math.min(amount, max);
-  const got = Math.floor((paid * POINTS[give] * price) / 100 / POINTS[want]);
-  const bags = { give: { [give]: paid } as Partial<Bag>, want: { [want]: got } as Partial<Bag> };
+  const got = Math.floor((paid * goodPoints(give) * price) / 100 / goodPoints(want));
+  const bags = { give: { [give]: paid } as GoodsBag, want: { [want]: got } as GoodsBag };
   const [least, most] = [Math.ceil(100 / (1 + TRADE.tolerance)), Math.floor(100 * (1 + TRADE.tolerance))];
   const block = marksOf(camp) < TRADE.marks ? `Cần Bậc Trại ${TRADE.marks}`
     : days > 1 && trade.markUntil ? "Đang mang Dấu Bội Ước"
     : !canPay(camp, addBags(bags.give, deposit)) ? "Chưa đủ hàng"
     : paid === 0 || got === 0 ? "Hãy chọn số lượng" : null;
-  const pick = (label: string, value: Resource, other: Resource, set: (r: Resource) => void, swap: (r: Resource) => void) => (
+  const pick = (label: string, value: Good, other: Good, set: (r: Good) => void, swap: (r: Good) => void) => (
     <fieldset className="choices goods" aria-label={label}>
-      {RESOURCES.map((r) => <button key={r} type="button" aria-pressed={r === value} className={r === value ? "on" : ""} onClick={() => { if (r === other) swap(value); set(r); }}><Icon name={r} size={32} />{RESOURCE_NAME[r]}</button>)}
+      {GOODS.map((r) => <button key={r} type="button" aria-pressed={r === value} className={r === value ? "on" : ""} onClick={() => { if (r === other) swap(value); set(r); }}><Icon name={r} size={32} />{GOOD_NAME[r]}</button>)}
     </fieldset>
   );
   return (
@@ -133,7 +133,7 @@ function OfferForm({ trade, camp, pace, to, run, onDone }: Props & { onDone: () 
     }}>
       <h3>Bạn trả</h3>
       {pick("Bạn trả", give, want, setGive, setWant)}
-      <Slider value={paid} max={max} label={`Số ${RESOURCE_NAME[give].toLowerCase()} trả đi`} onChange={setAmount} />
+      <Slider value={paid} max={max} label={`Số ${GOOD_NAME[give].toLowerCase()} trả đi`} onChange={setAmount} />
       <h3>Bạn muốn nhận</h3>
       {pick("Bạn muốn nhận", want, give, setWant, setGive)}
       <label className="field">{price === 100 ? "Ngang giá" : price > 100 ? `Bạn lời ${price - 100}%` : `Bên kia lời ${Math.round((100 / price - 1) * 100)}%`}

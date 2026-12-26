@@ -17,7 +17,7 @@ export function CallForm({ version }: { version: number }) {
     setSure(false);
   });
   return (
-    <section className="card apply">
+    <section className="panel pad">
       <h2>Gọi thử một đợt thiên tai</h2>
       <p className="muted">Còi báo kêu ngay, {NATURE.callNotice} phút sau thiên tai ập tới và kéo dài {NATURE.callLasts} phút, trên cả bản đồ và kèm bão biển. Đây là thiên tai thật: ai không phòng sẽ mất tài nguyên, kể cả người mới.</p>
       <div className="amounts">

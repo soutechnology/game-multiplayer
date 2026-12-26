@@ -1,0 +1,9 @@
+# Ảnh 1: hình cũ trong game hoặc bản vẽ trước: trum_song_tuong_bun_0.png
+# Ảnh 2: assets/goc/tranh/mau/cua-dat.png
+# Cỡ: 1168x880
+
+Image 1 is a rough blockout of a creature for a strategy game. It gives only the colours, the pose, the viewing angle and the silhouette; redesign the anatomy so it looks like a real living being of this world instead of balloon shapes. Image 2 shows the art direction: stylized 3D cartoon with chunky clean sculpted shapes, hand-painted looking textures, matte materials, warm rich colours, soft light. Match that rendering style and quality, but do not copy the crab. Original design.
+
+Creature: the Mud General with the shield, a hulking boss formed of thick cracked brown river mud. He wears a big weathered buffalo skull as a helmet mask with one long horn and one broken horn, narrow glowing teal eyes in the sockets, mud dripping from massive shoulders and thick arms, rope and hide belt with a small skull and bone tusks. One hand holds a huge heavy double-bladed dark stone axe resting on his shoulder with a thick straight wooden handle, its teal carved line faintly glowing; the other hand is a clenched fist. Below the waist he spreads into a flowing heap of thick mud.
+
+Dry matte surfaces, not plastic, not a toy. Threatening, heavy and powerful, not cute, not funny. Camera: strategy game view, looking down from above at about 38 degrees, no perspective distortion, the same viewing angle, facing direction and pose as image 1. Exactly one creature, whole body and any weapon inside the frame with empty space on every side. Plain flat light grey background with no horizon, key light from the upper right, only a soft shadow on the ground. Stone age materials only: stone, bone, hide, wood, rope, shell. No metal, no text, no border.

@@ -16,8 +16,8 @@ export interface NightArt {
 }
 
 const FLAG_FRAMES = 12;
-/** Cờ chụp sẵn rộng chừng này điểm bản đồ, tâm mép trên lá cờ cách chân cột chừng này. */
-const FLAG = { width: 16.6, x: 8.3, y: -48.5 };
+/** Lá cờ trong gói rộng chừng này điểm, điểm neo ở giữa mép trên. */
+export const FLAG_WIDTH = 48;
 const FIRE = 0xff9a3c;
 const EMBER = 0xff7a22;
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -33,7 +33,7 @@ export class Livery {
   /** Gắn vào cùng khung với hình, để quân đi trước thì che được lửa. */
   readonly root = new Container();
   private readonly flames: { sprite: Sprite; phase: number }[] = [];
-  private readonly flags: { cloth: Sprite; dye: Sprite; name: string; phase: number }[] = [];
+  private readonly flags: { cloth: Sprite; dye: Sprite; phase: number }[] = [];
   private readonly glow: Sprite | null;
   private readonly halo: Sprite | null;
   private readonly warmth: Sprite | null;
@@ -46,11 +46,9 @@ export class Livery {
     this.spots = art.spots[name] ?? {};
     this.seed = seed;
     for (const [x, y, size] of this.spots.co ?? []) {
-      const right = x > 0;
       const [cloth, dye] = [new Sprite(), new Sprite({ tint: color ?? 0xd8c49a })];
-      const scale = size / FLAG.width;
-      this.root.addChild(new Container({ x: x - (right ? 1 : -1) * FLAG.x * scale, y: y - FLAG.y * scale, scale, children: [cloth, dye] }));
-      this.flags.push({ cloth, dye, name: right ? "co_bay" : "co_bay_t", phase: seed * 5 + x });
+      this.root.addChild(new Container({ x, y, scale: size / FLAG_WIDTH, children: [cloth, dye] }));
+      this.flags.push({ cloth, dye, phase: seed * 5 + x });
     }
     for (const [x, y, size] of this.spots.lua ?? []) {
       const sprite = new Sprite({ x, y: y + size * 0.1 });
@@ -81,8 +79,8 @@ export class Livery {
       sprite.anchor.copyFrom(texture.defaultAnchor ?? { x: 0.5, y: 1 });
       sprite.scale.set((Number(sprite.label) * 1.25) / texture.orig.height);
     }
-    for (const { cloth, dye, name, phase } of this.flags) {
-      const at = `${name}_${pad(Math.floor(seconds * 11 + phase + 1200) % FLAG_FRAMES)}`;
+    for (const { cloth, dye, phase } of this.flags) {
+      const at = `co_bay_${pad(Math.floor(seconds * 11 + phase + 1200) % FLAG_FRAMES)}`;
       for (const [sprite, texture] of [[cloth, textures[at]], [dye, textures[`${at}_mau`]]] as const) {
         if (!texture) continue;
         sprite.texture = texture;

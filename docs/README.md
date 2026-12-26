@@ -33,7 +33,7 @@ Kỷ Nguyên Bá Chủ là game chiến thuật nhiều người chơi trên m�
 | [Tân thủ](tan-thu.md) | Tạo nhân vật, xây trại từ một túp lều, nhiệm vụ, bảo vệ người mới |
 | [Phát triển trại](phat-trien-trai.md) | “Làm gì giỏi nấy”: năm nghề, Bậc Trại, nét riêng, thay cho 25 cấp nhà chính |
 | [Cày cuốc](cay-cuoc.md) | Tài nguyên, giá xây, dân số, tướng, nhiệm vụ, sự kiện, bảng đua |
-| [Binh chủng và chiến tranh](binh-chung-chien-tranh.md) | 21 loại quân, cách tính trận, tướng, vây thành, hiệp định |
+| [Binh chủng và chiến tranh](binh-chung-chien-tranh.md) | 42 loại quân, cách tính trận, tướng, vây thành, hiệp định |
 | [Liên minh và chat](lien-minh-chat.md) | Lập liên minh, cờ, viện trợ, nghiên cứu, báo động, chat |
 
 ## Wiki cho người chơi
@@ -46,6 +46,7 @@ Các trang trong [wiki](wiki/) được đăng tự động lên [wiki của kho
 | --- | --- |
 | [Công nghệ](cong-nghe.md) | Bộ công nghệ, chống lỗi CVE, kiến trúc, nhiều người chơi |
 | [Trang quản trị](quan-tri.md) | Tặng quà và các phần sẽ làm |
+| [Sổ của cải và dò gian lận](so-cua-cai.md) | Bảng nào ghi gì, chín dấu hiệu bất thường, cách tra cứu cho người và AI |
 | [Hình ảnh](hinh-anh.md) | Phong cách vẽ, hình nào đã có, đợt làm đẹp sau |
 | [Pháp lý và rủi ro](phap-ly-rui-ro.md) | Giấy phép G1 khi phát hành ở Việt Nam, rủi ro với Apple |
 | [Số liệu](so-lieu/README.md) | Tệp số và mô phỏng dùng khi thiết kế |

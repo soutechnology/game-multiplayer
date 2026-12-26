@@ -271,6 +271,20 @@ Người lính chung cho cả mười loại: dáng lùn chắc, đầu to, mũ 
 
 Quân vùng và thuyền đã có hình nhưng luật chơi chưa dùng tới, chưa cần vẽ: `leo_tan` (Leo Tán), `lan_da` (Lăn Đá), `tha_luoi` (Thả Lưới), `lua_bay` (Lùa Bầy), `vui_cat` (Vùi Cát), `thoi_ong` (Thổi Ống), `vo_oc` (Vỏ Ốc), `goi_trieu` (Gọi Triều), `thuyen_khoet` (Thuyền Khoét), `be_lao` (Bè Lao), `be_huc` (Bè Húc).
 
+Còn thiếu hình, game đang mượn tạm hình khác. Thêm gói hình đúng tên thì game tự đổi sang, không phải sửa mã:
+
+| Tên | Là gì | Đang mượn |
+|---|---|---|
+| `thuyen_da`, `thuyen_say`, `tho_lan` | Thuyền Da, Thuyền Sậy, Thợ Lặn | `thuyen_khoet` |
+| `be_cung`, `be_lua`, `be_da` | Bè Cung, Bè Lửa, Bè Đá | `be_lao` |
+| `be_doi`, `be_moc`, `thuyen_mai` | Bè Đôi, Bè Móc, Thuyền Mai | `be_huc` |
+| `dang_yen_ba` | tướng Đặng Yến Ba, đủ ba thư mục `tuong` | ảnh lật gương, đổi màu của `trinh_bach_lang` |
+| `bui_cu_moc` | tướng Bùi Cự Mộc, đủ ba thư mục `tuong` | ảnh lật gương, đổi màu của `lam_truc_vi` |
+| `cuoi_en`, `quap_da`, `cuoi_ken`, `cuoi_cat`, `rai_cat`, `bo_nong`, `cuoi_doi`, `tha_chong`, `canh_da`, `cuoi_cu`, `rai_ong`, `dieu_lon` | 12 loại quân bay: Cưỡi Én, Quắp Đá, Cưỡi Kền, Cưỡi Cắt, Rải Cát, Bồ Nông, Cưỡi Dơi, Thả Chông, Cánh Da, Cưỡi Cú, Rải Ong, Diều Lớn | `trinh_sat` |
+| `mac_ung_phong` | tướng Mạc Ưng Phong, đủ ba thư mục `tuong` | ảnh lật gương, đổi màu của `ma_phi_van` |
+| `dinh_lac_nham` | tướng Đinh Lạc Nham, đủ ba thư mục `tuong` | ảnh lật gương, đổi màu của `do_thach_kien` |
+| `ta_nhiet_van` | tướng Tạ Nhiệt Vân, đủ ba thư mục `tuong` | ảnh lật gương, đổi màu của `sa_nhuoc_lan` |
+
 ### Cột cờ liên minh (`quan/co_lien_minh/`)
 
 Bốn hình cùng cỡ 1024x1024, nền trong suốt, chân cột cùng một chỗ. Vải cờ tô `#FF00FF`. Phải nộp đủ cả bốn.
@@ -318,6 +332,17 @@ Dải ngang gồm các khung vuông 512x512, nền trong suốt, tâm hiệu ứ
 ### Tướng cử động (`tuong_dong/`)
 
 Tên như chân dung. Một tấm lưới 6 cột x 4 hàng, 24 khung vuông, đọc từ trái sang phải rồi xuống hàng, chạy 12 khung mỗi giây và lặp liền. Có nền như chân dung. Nội dung: thở, chớp mắt một lần, tóc và vải bay nhẹ. Không xoay người. Mỗi khung nên 512px, tức tấm 3072x2048. Có thể làm bằng công cụ tạo video từ chân dung, rồi tách lấy 24 khung.
+
+### Bộ tướng đang dùng trong game (FLUX)
+
+Từ bản 0.35.0, chân dung và hình cả người của 16 tướng vẽ bằng FLUX 3.1 của bfl.ai theo kiểu hoạt hình 3D, lấy trang phục và vũ khí từ bộ Blender bên dưới. `art/goi_tuong_ve.py <chân dung vuông> <hình đứng 3:4> assets` gói thành `tuong/` 512 đứng yên, `tuong_toan_than/` 880x1165 và `tuong_dong/` 512 thở nhẹ, lặp liền.
+
+### Bộ tướng dựng bằng Blender (`art/khoi`)
+
+Bộ này là mẫu thiết kế cho bộ FLUX. Cả 16 tướng dựng bằng `tuong_hoa_si.py`, `tuong_nam.py` và `tuong_nu.py` trên hai thân người mẫu Rain và Snow của Blender Foundation (CC BY 4.0, lấy ở studio.blender.org, không để trong kho). Hai dòng ghi nguồn nằm ở bảng Cài đặt, mục Nguồn hình ảnh, và phải giữ lại chừng nào game còn dùng các tướng này hoặc hình vẽ lại từ chúng.
+
+- `dong_tuong.py <mã> <thư mục khung>` chụp 20 khung cả người và 20 khung chân dung.
+- `dong_goi_tuong.py` gói thành bốn thư mục: `tuong/` 512 đứng yên, `tuong_toan_than/` 720x953 đứng yên, `tuong_dong/` 512 cử động có nền, `tuong_dung/` 720x953 cử động nền trong suốt. Thư mục này dành cho trang giới thiệu, bảng tướng trong game không đọc.
 
 ## Câu lệnh mẫu cho GPT
 

@@ -1,9 +1,9 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { RecoverBody } from "@game/shared";
+import { RecoverBody, type AuthResult } from "@game/shared";
 import { recover, supportUrl } from "../net.ts";
 
 /** Đặt mật khẩu mới bằng mã khôi phục. Mở từ màn đăng nhập. */
-export function RecoverForm({ firstName = "", onSignedIn, onClose }: { firstName?: string; onSignedIn: (token: string) => void; onClose: () => void }) {
+export function RecoverForm({ firstName = "", onSignedIn, onClose }: { firstName?: string; onSignedIn: (result: AuthResult) => void; onClose: () => void }) {
   const [name, setName] = useState(firstName);
   const [code, setCode] = useState("");
   const [password, setPassword] = useState("");
@@ -19,7 +19,7 @@ export function RecoverForm({ firstName = "", onSignedIn, onClose }: { firstName
     setError(null);
     setBusy(true);
     try {
-      onSignedIn((await recover(checked.data.name, checked.data.code, password)).token);
+      onSignedIn(await recover(checked.data.name, checked.data.code, password));
     } catch (cause) {
       setError((cause as Error).message);
       setBusy(false);

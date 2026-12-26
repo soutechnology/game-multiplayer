@@ -1,0 +1,4 @@
+# Ảnh 1: bản trước, sai số chân, không giữ lại
+# Cỡ: 1168x880
+
+Edit image 1, the left side view of a giant purple land crab. It wrongly has five small walking legs. Remove one: there must be exactly FOUR small walking legs in a row under the shell, evenly spaced with clear gaps, plus the big pincers at the left. Count: one, two, three, four. Keep everything else exactly the same: same shell, spikes, colours, pincers, face, pose, size, viewing angle, background. Same smooth matte 3D cartoon style.

@@ -11,7 +11,7 @@ flowchart LR
 
 ## Hai thước của mỗi vùng
 
-Trừ Rốn Nước, vùng nào cũng có thước **Lương** và thước **Sức khỏe**, từ 0 đến 100. Thu nhỏ bản đồ hoặc mở **Mùa** để thấy màu của từng vùng.
+Trừ Rốn Nước, vùng nào cũng có thước **Lương** và thước **Sức khỏe**, từ 0 đến 100. Thu nhỏ bản đồ hoặc bấm **Thêm**, chọn **Mùa** để thấy màu của từng vùng.
 
 | Thước | Xanh, từ 60 | Vàng, 30 đến 59 | Đỏ, dưới 30 |
 | --- | --- | --- | --- |
@@ -65,9 +65,17 @@ Vùng đói thì mỗi ngày có 2 đoàn bỏ đi sang vùng bên còn nhiều 
 | **Cho ăn rồi tiễn** | 0,5 chuyến thức ăn | Họ về nhà, lương vùng cũ thêm 1 | Không |
 | **Để họ đi** | Không | Không | Sau 48 giờ có thể thành cướp |
 
+| <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/linh-chay_doi_ganh.webp" alt="Người gánh" width="120"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/linh-chay_doi_me.webp" alt="Mẹ dắt con" width="120"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/linh-chay_doi_gay.webp" alt="Người già" width="120"> |
+| :---: | :---: | :---: |
+| Người gánh | Mẹ dắt con | Người già |
+
 Hai cách đầu đều được 10 điểm Quây quần. Mỗi người giúp tối đa 2 đoàn mỗi ngày. Đoàn mang bệnh có dấu đỏ.
 
 ## Đám Cướp Đói
+
+| <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/linh-cuop.webp" alt="Đám Cướp Đói" width="130"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/linh-cuop_duoc.webp" alt="Cướp cầm đuốc" width="130"> |
+| :---: | :---: |
+| Đám Cướp Đói | Cướp cầm đuốc |
 
 - Đoàn không ai giúp có 40% khả năng thành cướp. Nếu không, họ ở lại vùng mới, làm vùng đó bớt 1 lương, và bớt 1 sức khỏe nếu mang bệnh.
 - Cướp lấy tối đa 25% món đáng giá nhất của đoàn hàng đi qua trong vòng 15 ô, kể cả ở vùng rìa.

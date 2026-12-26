@@ -1,6 +1,6 @@
 import {
-  BEASTS, FACTIONS, FOG_CELL, MINE, RING, RINGS, ringAt, homeFaction, minePoints, RESOURCES, SITES, START_REVEAL, Tile, cellKey, walkableFrom,
-  type Beast, type Faction, type Resource, type Ring, type Site,
+  BEASTS, FACTIONS, FOG_CELL, MINE, RING, RINGS, ringAt, homeFaction, minePoints, RESOURCES, SITES, START_REVEAL, REGION, cellKey, regionAt, regionMaterial, walkableFrom,
+  type Beast, type Faction, type Good, type Ring, type Site,
 } from "@game/shared";
 import { SEA, hash, type Terrain } from "./terrain.ts";
 
@@ -12,8 +12,8 @@ export interface MineState {
   touchedAt: number | null;
   /** Lần cuối đã báo ra ngoài là mỏ đang ẩn, sắp mọc hay đã mọc. */
   told: Stage;
-  /** Bãi cá trên Biển Sâu hoặc trong lạch. region khi đó là lạch hay khúc vành nước thứ mấy. */
-  sea?: true;
+  /** Bãi trên Biển Sâu hoặc trong lạch, và thứ lấy được ở đó. region khi đó là lạch hay khúc vành nước thứ mấy. */
+  sea?: "luong" | "xuong_ca";
 }
 type Stage = "hidden" | "soon" | "open";
 
@@ -23,7 +23,7 @@ export interface SiteState {
   id: string; x: number; y: number; level: number;
   /** Chỗ gốc tính từ hạt giống, không đổi, là khóa trong cơ sở dữ liệu của mỏ thường. */
   seed: { x: number; y: number };
-  content: { kind: "node"; resource: Resource } | { kind: "beast"; beast: Beast; /** Đám Cướp Đói, kèm mã của nó. */ band?: string } | { kind: "ruin"; name: string; faction: Faction; by: string; at: number } | { kind: "dock"; name: string; faction: Faction };
+  content: { kind: "node"; resource: Good } | { kind: "beast"; beast: Beast; /** Đám Cướp Đói, kèm mã của nó. */ band?: string } | { kind: "ruin"; name: string; faction: Faction; by: string; at: number } | { kind: "dock"; name: string; faction: Faction };
   /** Bãi: số điểm còn lại. Bầy thú: 1 khi còn, 0 khi đã bị đánh bại. */
   points: number;
   max: number;
@@ -33,17 +33,10 @@ export interface SiteState {
   mine: MineState | null;
 }
 
-/** Tỷ lệ bốn loại bãi theo loại đất, thứ tự như RESOURCES. */
-const NODE_MIX: Partial<Record<number, readonly number[]>> = {
-  [Tile.Shore]: [0.7, 0.2, 0.1, 0],
-  [Tile.Grass]: [0.45, 0.3, 0.15, 0.1],
-  [Tile.Forest]: [0.35, 0.5, 0.1, 0.05],
-  [Tile.Stone]: [0.1, 0.1, 0.5, 0.3],
-  [Tile.Sand]: [0.3, 0.2, 0.3, 0.2],
-};
-
-/** Số bãi cá mỗi khúc của vành nước và mỗi con lạch. */
-const FISH = { day_can: 12, bien_vien: 10 } as const;
+/** Số bãi ngoài nước ở mỗi khúc của vành nước và mỗi con lạch, trong đó bones bãi xương cá lớn, còn lại là bãi cá. */
+const FISH = { day_can: { count: 12, bones: 4 }, bien_vien: { count: 10, bones: 2 } } as const;
+/** Phần mỏ trên cạn là mỏ vật liệu của vùng. */
+const MATERIAL_SHARE = { home: 0.05, war: 0.1 } as const;
 
 /** Số điểm chưa có đạo nào giữ phần. */
 export const freePoints = (site: SiteState) => site.points - [...site.holders.values()].reduce((a, b) => a + b, 0);
@@ -88,7 +81,7 @@ export class Sites {
         const max = isNode ? SITES.nodePoints[level - 1]! : 1;
         this.add({
           id: siteId(x, y), x, y, seed: { x, y }, level, points: max, max, backAt: 0, holders: new Map(), mine: null,
-          content: isNode ? { kind: "node", resource: pickResource(terrain.tile(x, y), pick) } : { kind: "beast", beast: BEASTS[Math.floor(pick * BEASTS.length)]! },
+          content: isNode ? { kind: "node", resource: pickGood(x, y, pick, hash(x, y, seed + 106) < MATERIAL_SHARE.home) } : { kind: "beast", beast: BEASTS[Math.floor(pick * BEASTS.length)]! },
         });
       }
     }
@@ -124,11 +117,11 @@ export class Sites {
     let slot = RINGS.reduce((n, ring) => n + RING[ring].regions * RING[ring].mines, 0);
     for (const ring of ["day_can", "bien_vien"] as const) {
       for (let region = 0; region < FACTIONS.length; region++) {
-        for (let i = 0; i < FISH[ring]; i++, slot++) {
+        for (let i = 0; i < FISH[ring].count; i++, slot++) {
           for (let attempt = 0; attempt < 30; attempt++) {
             const [x, y] = this.seaSpot(ring, region, hash(slot, attempt, this.seed + 201), hash(slot, attempt, this.seed + 202));
             if (!this.openSea(x, y) || this.near(x, y, 6).length) continue;
-            this.addMine({ slot, ring, region, opensAt: 0, touchedAt: null, told: "hidden", sea: true }, x, y);
+            this.addMine({ slot, ring, region, opensAt: 0, touchedAt: null, told: "hidden", sea: i < FISH[ring].bones ? "xuong_ca" : "luong" }, x, y);
             break;
           }
         }
@@ -167,7 +160,7 @@ export class Sites {
     const max = minePoints(mine.ring, level);
     const site: SiteState = {
       id: siteId(x, y), x, y, seed: { x, y }, level, points: points ?? max, max, backAt: 0, holders: new Map(), mine,
-      content: { kind: "node", resource: mine.sea ? "luong" : pickResource(this.terrain.tile(x, y), hash(x, y, this.seed + 205)) },
+      content: { kind: "node", resource: mine.sea ?? pickGood(x, y, hash(x, y, this.seed + 205), hash(x, y, this.seed + 206) < MATERIAL_SHARE.war) },
     };
     this.add(site);
     this.mines.set(mine.slot, site);
@@ -357,10 +350,12 @@ function roomy(terrain: Terrain, x: number, y: number): boolean {
   return true;
 }
 
-function pickResource(tile: number, roll: number): Resource {
-  const mix = NODE_MIX[tile] ?? NODE_MIX[Tile.Grass]!;
-  let left = roll;
-  return RESOURCES.find((_, i) => (left -= mix[i]!) < 0) ?? "luong";
+/** Thứ lấy được ở một mỏ trên cạn, theo vùng. Vùng không có vật liệu thì vẫn ra mỏ thường. */
+function pickGood(x: number, y: number, roll: number, rare: boolean): Good {
+  const region = regionAt(x, y);
+  const material = rare ? regionMaterial(region) : null;
+  let left = roll * 100;
+  return material ?? RESOURCES.find((_, i) => (left -= REGION[region].mix[i]!) < 0) ?? "luong";
 }
 
 /** Đất thuộc vùng nhà của phe nào, null nếu là các vành trong. */

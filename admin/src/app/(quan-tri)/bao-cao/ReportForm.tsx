@@ -22,14 +22,14 @@ export function ReportForm({ line }: { line: string }) {
       <div className="buttons">
         {muting ? (
           <>
-            <button className="primary" disabled={pending} onClick={() => send({ verdict: "cam_chat", days: daysOf(term), reason })}>Xóa dòng và cấm chat</button>
+            <button className="danger" disabled={pending} onClick={() => send({ verdict: "cam_chat", days: daysOf(term), reason })}>Xóa dòng và cấm chat</button>
             <button disabled={pending} onClick={() => { setMuting(false); setError(null); }}>Thôi</button>
           </>
         ) : (
           <>
-            <button disabled={pending} onClick={() => send({ verdict: "bo_qua" })}>Bỏ qua</button>
-            <button disabled={pending} onClick={() => send({ verdict: "xoa" })}>Xóa dòng</button>
+            <button className="primary" disabled={pending} onClick={() => send({ verdict: "xoa" })}>Xóa dòng này</button>
             <button disabled={pending} onClick={() => setMuting(true)}>Xóa và cấm chat…</button>
+            <button disabled={pending} onClick={() => send({ verdict: "bo_qua" })}>Không sao, bỏ qua</button>
           </>
         )}
       </div>

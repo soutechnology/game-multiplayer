@@ -48,6 +48,20 @@ describe("trận trùm", () => {
       expect(d.camp.leaders.shards).toMatchObject({ su_thi: before.su_thi + 10, huyen_thoai: before.huyen_thoai + 5 });
     }
     expect(results(binh)[0]!.part.trips).toBe(3);
+    // Mỗi người một món Giáp, bậc trong báo cáo đúng với món trong kho.
+    for (const d of [an, binh]) {
+      const { kind, grade } = results(d)[0]!.reward!.gear!;
+      expect(kind).toBe("giap");
+      expect(d.camp.leaders.gear.bag).toEqual({ [`giap:${grade}`]: 1 });
+    }
+    const { grade } = results(binh)[0]!.reward!.gear!;
+    expect(await binh.command({ t: "gearWear", general: "le_hai_trieu", kind: "giap", grade })).not.toBeNull();
+    const [mine] = Object.keys(binh.camp.leaders.owned);
+    expect(await binh.command({ t: "gearWear", general: mine, kind: "giap", grade })).toBeNull();
+    expect(binh.camp.leaders.gear).toMatchObject({ bag: {}, worn: { [mine!]: { giap: grade } } });
+    // Đang dẫn quân ở ngoài thì không đổi được, về trại thì tháo ra tách được.
+    expect(await binh.command({ t: "dispatch", troops: { "vach_da:1": 100 }, x: Math.floor(binh.all("welcome")[0]!.player.camp.x) + 2, y: Math.floor(binh.all("welcome")[0]!.player.camp.y) + 2, leaders: { chief: mine, beat: 1 } })).toBeNull();
+    expect(await binh.command({ t: "gearWear", general: mine, kind: "giap", grade: null })).toContain("đang ở ngoài");
     await an.until(() => [...an.units.values()].every((u) => !u.army));
     // Không ai chết: người bị thương vào lều thuốc hoặc về làm dân.
     expect(countTroops(an.camp.troops)).toBeGreaterThanOrEqual(20_000 - campRow(an.camp).capacity * BOSS_RULE.hurtMost);
@@ -56,6 +70,23 @@ describe("trận trùm", () => {
     expect(bosses(an).points.sa_lu).toBe(0);
     const { rows } = await sql.query("select key from boss_rewards where key is not null");
     expect(rows).toHaveLength(2);
+
+    // Sổ trận trùm kể lại được từ lúc mở tới lúc trả thưởng.
+    const id = results(an).length && (await sql.query("select id from bosses where body->>'faction' = 'sa_lu'")).rows[0].id;
+    const { rows: log } = await sql.query("select * from boss_log where boss_id = $1 order by at, seq", [id]);
+    const of = (event: string) => log.filter((e) => e.event === event);
+    const [me, helper] = [an, binh].map((d) => d.all("welcome")[0]!.player.id);
+    expect(log[0].event).toBe("open");
+    expect(of("join").map((e) => e.player)).toEqual([me]);
+    expect(of("supply").map((e) => e.player)).toEqual([helper, helper, helper]);
+    const ticks = of("tick").filter((e) => e.data.squads.length);
+    expect(ticks[0].data.squads[0]).toMatchObject({ player: me, unit: of("join")[0].unit, face: 0 });
+    expect(ticks.at(-1).data.fight.hp[0]).toBeLessThan(of("open")[0].data.fight.hp[0]);
+    expect(of("result")[0].data).toMatchObject({ won: true, people: { [helper!]: { trips: 3 } } });
+    expect(of("reward").map((e) => e.player).sort()).toEqual([me, helper].sort());
+    expect(of("reward")[0].data).toMatchObject({ reward: { gear: { kind: "giap" } }, draw: { dry: 0, odds: { tot: 0.3, quy: 0.1 }, roll: expect.any(Number) } });
+    const [left] = of("leave");
+    expect(countTroops(left.data.after.troops) + countTroops(left.data.after.wounded)).toBe(countTroops(left.data.before.troops));
   });
 
   it("bật lại máy chủ giữa trận thì máu, phần đã góp và quân vẫn còn; hết giờ thì tính theo máu đã đánh", async () => {
@@ -86,6 +117,12 @@ describe("trận trùm", () => {
   it("bầy cò bay đi thì quân đuổi theo và đánh tiếp", async () => {
     const [an] = await called("co_muoi", 5, 60, ["Đuổi Cò", "sa_lu"]) as [Device];
     const [first] = boss(an).spots;
+    // Người chơi chỉ biết chỗ đang đậu. Những chỗ sau nằm trong sổ của máy chủ, không gửi đi.
+    const { rows: [{ stops }] } = await sql.query("select body->'stops' as stops from bosses where body->>'faction' = 'sa_lu'");
+    expect(boss(an).spots).toEqual([stops[0]]);
+    const seen = JSON.stringify([an.all("welcome"), an.all("bosses")]);
+    for (const stop of stops.slice(1)) expect(seen).not.toContain(JSON.stringify(stop));
+    await expect.poll(async () => (await sql.query("select data->'stops' as stops from boss_log where event = 'open' and data->>'faction' = 'sa_lu'")).rows, { timeout: 10_000 }).toEqual([{ stops }]);
     expect(await send(an)).toBeNull();
     await an.until(() => boss(an).left < 1, 20_000);
     await an.until(() => boss(an).spots[0]![0] !== first![0], 20_000);
@@ -105,6 +142,8 @@ describe("trận trùm", () => {
     expect(an.camp.resources.go).toBeGreaterThan(go);
     expect(await an.command({ t: "bossGrab", boss: boss(an).id })).toBe("Bạn đã cướp đủ phần của mình.");
     await an.until(() => results(an).length > 0, 20_000);
+    const { rows: log } = await sql.query("select event, data from boss_log where event in ('down', 'grab', 'result') order by at, seq");
+    expect(log.map((e) => e.event)).toEqual(["down", ...Array(BOSS_RULE.grabs).fill("grab"), "result"]);
     // Hạ quá nhanh nên chưa đánh đủ 5 phút.
     expect(results(an)[0]).toMatchObject({ won: true });
   });

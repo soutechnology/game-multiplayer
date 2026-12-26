@@ -181,7 +181,15 @@ describe("mây xám", () => {
     const seen = guard.all("others").flatMap((m) => m.show).find((e) => e.id === scoutId)!;
     expect(seen).toMatchObject({ name: "Khách Lạ", kind: "scout" });
     expect(seen.until - seen.at).toBeLessThanOrEqual(3_000);
-    expect(JSON.stringify(guard.log)).not.toContain(String(camp.x - 59.5));
+    // Tìm cả cặp toạ độ đích. Tìm một con số trong chuỗi thì trại đứng ở x = 65 là trùng với một phần của số khác.
+    const goal = [camp.x - 59.5, camp.y + 0.5];
+    const holdsGoal = (value: unknown): boolean => {
+      if (value === null || typeof value !== "object") return false;
+      const inside = Object.values(value);
+      return goal.every((n) => inside.includes(n)) || inside.some(holdsGoal);
+    };
+    expect(holdsGoal(walker.log), "chủ đội thấy được đích của mình").toBe(true);
+    expect(holdsGoal(guard.log)).toBe(false);
     expect(Object.keys(seen)).not.toContain("march");
 
     await walker.command({ t: "march", unitId: scoutId, x: camp.x + 60, y: camp.y });

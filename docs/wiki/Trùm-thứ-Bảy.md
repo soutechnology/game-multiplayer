@@ -1,8 +1,20 @@
 Cứ hai tuần, vào thứ Bảy, một trùm hiện ra trên bản đồ cho cả phe cùng đánh. Riêng trùm cuối là cả thế giới đánh chung một con.
 
+## Năm trùm
+
+| <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/trum_tuong_canh_nut.webp" alt="Tượng Canh Nứt" width="220"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/trum_co_muoi.webp" alt="Bầy Cò Muối" width="220"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/trum_cua_ganh_cho.webp" alt="Cua Gánh Chợ" width="220"> |
+| :---: | :---: | :---: |
+| **Tượng Canh Nứt** | **Bầy Cò Muối** | **Cua Gánh Chợ** |
+
+| <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/trum_song_tuong_bun_0.webp" alt="Song Tướng Bùn, tướng Khiên" width="220"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/trum_song_tuong_bun_1.webp" alt="Song Tướng Bùn, tướng Chùy" width="220"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/trum_nguoi_giu_day.webp" alt="Người Giữ Đáy" width="220"> |
+| :---: | :---: | :---: |
+| **Song Tướng Bùn**, tướng Khiên | **Song Tướng Bùn**, tướng Chùy | **Người Giữ Đáy** |
+
 ## Lịch
 
 Trùm mở lúc **12, 20 và 22 giờ** (giờ Việt Nam), báo trước 10 phút, mỗi lượt kéo dài tối đa 40 phút. Xem lượt tới ở nút **Thêm**, mục **Trùm**.
+
+Mỗi lượt trùm hiện ra ở **một chỗ ngẫu nhiên** trong vùng ghi ở bảng dưới, và chỉ lộ chỗ khi game báo trước 10 phút.
 
 | Tuần | Trùm | Ở đâu | Cách đánh |
 | --- | --- | --- | --- |
@@ -10,7 +22,7 @@ Trùm mở lúc **12, 20 và 22 giờ** (giờ Việt Nam), báo trước 10 ph�
 | 4 | **Bầy Cò Muối** | Hai vùng biên viễn của phe | Cứ 5 phút bay sang chỗ khác, quân tự đuổi. Có cờ liên minh của phe ở gần thì bầy ở lại 8 phút |
 | 6 | **Cua Gánh Chợ** | Đường từ Đáy cạn ra Biên viễn | Phá gãy bốn chân thì cua mới đứng lại. Hạ xong có 3 phút trèo lên mai cướp hàng |
 | 8 | **Song Tướng Bùn** | Hai đầu Rốn Nước | Hai tướng phải ngã cách nhau không quá 60 giây, không thì tướng ngã trước đứng dậy với 30% máu |
-| 10 | **Người Giữ Đáy** | Cửa Đáy, giữa Rốn Nước | Ba pha, xem bên dưới |
+| 10 | **Người Giữ Đáy** | Gần Cửa Đáy, trong Rốn Nước | Ba pha, xem bên dưới |
 
 ## Người Giữ Đáy
 
@@ -33,5 +45,6 @@ Trùm mở lúc **12, 20 và 22 giờ** (giờ Việt Nam), báo trước 10 ph�
 - tài nguyên bằng 1,5 chuyến thu thập
 - 60 phút rút ngắn
 - 10 mảnh tướng sử thi và 5 mảnh tướng huyền thoại
+- một món [trang bị cho tướng](T%C6%B0%E1%BB%9Bng#trang-b%E1%BB%8B)
 
 Phe được Điểm Triều theo phần máu đã đánh, lấy lượt cao nhất trong tuần: tối đa 2.000, 3.000, 4.000, 6.000 và 9.000 điểm cho năm trùm. Bảng điểm nằm trong mục Trùm.

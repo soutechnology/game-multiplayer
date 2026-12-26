@@ -1,0 +1,7 @@
+# File gốc nặng nằm ở Git LFS. Ghi chú và câu lệnh vẽ thì để trong git như mã.
+assets/goc/** filter=lfs diff=lfs merge=lfs -text
+assets/goc/**/*.txt !filter !diff !merge text
+assets/goc/**/*.md !filter !diff !merge text
+assets/goc/**/*.json !filter !diff !merge text
+assets/goc/**/*.py !filter !diff !merge text
+assets/goc/**/*.sh !filter !diff !merge text

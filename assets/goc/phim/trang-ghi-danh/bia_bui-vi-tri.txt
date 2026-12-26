@@ -1,0 +1,1 @@
+bia_bui: khung 2560x1440, goc tren trai x=1668 y=342, rong=892 cao=1098

@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { GENERALS, GENERAL, type BattleView } from "@game/shared";
-import { SOUNDS } from "../src/fx/audio.ts";
+import { SOUNDS, takesOf, type Sound } from "../src/fx/audio.ts";
 import { EFFECTS, FRAMES } from "../src/fx/effects.ts";
 import { popAt } from "../src/fx/numbers.ts";
 import { onArc } from "../src/fx/overlay.ts";
@@ -67,7 +67,7 @@ describe("Hình và tiếng của hiệu ứng", () => {
       expect(sheet.animations[name], name).toHaveLength(FRAMES);
       expect(existsSync(new URL(`hieu_ung/${sheet.meta.image}`, assets)), name).toBe(true);
     }
-    for (const name of Object.keys(SOUNDS)) expect(existsSync(new URL(`am_thanh/${name}.mp3`, assets)), name).toBe(true);
+    for (const name of (Object.keys(SOUNDS) as Sound[]).flatMap(takesOf)) expect(existsSync(new URL(`am_thanh/${name}.mp3`, assets)), name).toBe(true);
   });
 
   it("lệnh của từng tướng trỏ đúng hiệu ứng có thật", () => {

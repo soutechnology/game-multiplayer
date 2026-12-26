@@ -13,7 +13,7 @@ from hinh_khoi import hx
 CAO_DO, XOAY, BOI = 38, -12, 1.0
 KHUNG = {'nha_chinh': (6.4, 1.05, 752), 'tuong': (5.6, .70, 656)}; CHUAN = (5.2, .70, 608)
 class _Vat(dict):  # cảnh vật chỉ nạp khi cần
-    def __missing__(s, k): import canh_vat, canh_ban_do, ban_do_dem, o_thu, cot_co; s.update(canh_vat.VAT); return s[k] if dict.__contains__(s, k) else None
+    def __missing__(s, k): import canh_vat, canh_ban_do, ban_do_dem, vat_lieu_dem, o_thu, cot_co, doanh_trai; s.update(canh_vat.VAT); return s[k] if dict.__contains__(s, k) else None
 VAT = _Vat()
 SO_CO = 12
 def co_bay(g, i, s):
