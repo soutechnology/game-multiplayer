@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { FACTIONS, FACTION_NAME, HOME_LAND, LEADERS, LEADER_NAME, LoginBody, ORIGIN, ORIGINS, RESOURCE_NAME, RegisterBody, type Faction, type Leader, type Origin } from "@game/shared";
 import { login, register } from "./net.ts";
+import { RecoverForm } from "./ui/RecoverForm.tsx";
 
 const LORE: Record<Faction, string> = {
   lam_uoc: "Đất tự lành nếu người biết chờ.",
@@ -12,7 +13,7 @@ const LORE: Record<Faction, string> = {
 const LEADER_OF: Record<Faction, Leader> = { lam_uoc: "kieu_thanh_moc", thach_tran: "do_thach_kien", hai_dang: "le_hai_trieu", ky_nguyen: "ma_phi_van", sa_lu: "sa_nhuoc_lan" };
 
 export function AuthScreen({ onSignedIn }: { onSignedIn: (token: string) => void }) {
-  const [mode, setMode] = useState<"register" | "character" | "login">("register");
+  const [mode, setMode] = useState<"register" | "character" | "login" | "recover">("register");
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");
   const [faction, setFaction] = useState<Faction>("lam_uoc");
@@ -94,11 +95,13 @@ export function AuthScreen({ onSignedIn }: { onSignedIn: (token: string) => void
     );
   }
 
+  if (mode === "recover") return <main className="auth"><div className="title"><h1>Kỷ Nguyên Bá Chủ</h1></div><RecoverForm firstName={name} onSignedIn={onSignedIn} onClose={() => setMode("login")} /></main>;
+
   const isNew = mode === "register";
   return (
     <main className="auth">
       <div className="title">
-        <h1>Triều Rút</h1>
+        <h1>Kỷ Nguyên Bá Chủ</h1>
         <p>Nước đang rút khỏi lục địa Thương Nguyên. Dựng trại, săn bắt hái lượm và tìm vùng đất mới.</p>
       </div>
       <form className="auth-panel" onSubmit={submit} noValidate>
@@ -112,6 +115,7 @@ export function AuthScreen({ onSignedIn }: { onSignedIn: (token: string) => void
           <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={isNew ? "new-password" : "current-password"} />
         </label>
         {alert}
+        {!isNew && <button type="button" className="link" onClick={() => { setMode("recover"); setError(null); }}>Quên mật khẩu?</button>}
         <button className="primary" disabled={busy}>{isNew ? "Tiếp tục tạo nhân vật" : "Đăng nhập"}</button>
         <button type="button" className="link" onClick={() => { setMode(isNew ? "login" : "register"); setError(null); }}>
           {isNew ? "Đã có tài khoản? Đăng nhập" : "Chưa có tài khoản? Tạo mới"}

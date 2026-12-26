@@ -4,8 +4,8 @@ import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { AdminLoginBody, GiftBody, type SettingChange, type TuningChange } from "@game/shared";
-import { COOKIE, call } from "./api.ts";
+import { AdminLoginBody, FeedbackAnswer, GiftBody, PlayerAct, ReportAnswer, type SettingChange, type TuningChange } from "@game/shared";
+import { COOKIE, WORLD_COOKIE, call } from "./api.ts";
 
 export async function login(_: string | null, form: FormData): Promise<string | null> {
   const body = AdminLoginBody.safeParse({ name: form.get("name"), password: form.get("password"), code: String(form.get("code") ?? "").replace(/\s/g, "") });
@@ -24,6 +24,12 @@ export async function logout(): Promise<void> {
   await call("/logout", undefined, "POST");
   (await cookies()).delete(COOKIE);
   redirect("/dang-nhap");
+}
+
+/** Đổi thế giới đang xem. Về trang đầu, vì trang của một người chơi chỉ có ở thế giới của họ. */
+export async function chooseWorld(world: number): Promise<void> {
+  (await cookies()).set(WORLD_COOKIE, String(Math.trunc(Number(world)) || 1), { httpOnly: true, sameSite: "strict", path: "/", maxAge: 365 * 86_400 });
+  redirect("/");
 }
 
 /** Máy chủ game tự kiểm tra phiên và nội dung ở mỗi lần gọi, nên ở đây không cần tin vào trình duyệt. */
@@ -50,4 +56,34 @@ export async function changeSetting(change: SettingChange): Promise<{ error: str
   if (status === 401) redirect("/dang-nhap");
   if (error) return { error };
   revalidatePath("/may-chu");
+}
+
+/** Khóa, cấm chat, gỡ phạt hoặc cấp mã. code: mã khôi phục vừa cấp, chỉ thấy một lần. */
+export async function act(playerId: string, order: PlayerAct): Promise<{ error: string } | { code: string | null }> {
+  const body = PlayerAct.safeParse(order);
+  if (!body.success) return { error: body.error.issues[0]!.message };
+  const { status, data, error } = await call<{ code: string | null }>(`/players/${encodeURIComponent(playerId)}/acts`, body.data);
+  if (status === 401) redirect("/dang-nhap");
+  if (!data) return { error: error ?? "Máy chủ game trả lời lạ. Thử lại sau." };
+  revalidatePath("/", "layout");
+  return data;
+}
+
+export async function answerReport(line: string, answer: ReportAnswer): Promise<{ error: string } | undefined> {
+  const body = ReportAnswer.safeParse(answer);
+  if (!body.success) return { error: body.error.issues[0]!.message };
+  return close(`/reports/${encodeURIComponent(line)}`, body.data);
+}
+
+export async function answerFeedback(id: string, answer: FeedbackAnswer): Promise<{ error: string } | undefined> {
+  const body = FeedbackAnswer.safeParse(answer);
+  if (!body.success) return { error: body.error.issues[0]!.message };
+  return close(`/feedback/${encodeURIComponent(id)}`, body.data);
+}
+
+async function close(path: string, body: object): Promise<{ error: string } | undefined> {
+  const { status, error } = await call(path, body);
+  if (status === 401) redirect("/dang-nhap");
+  if (error) return { error };
+  revalidatePath("/", "layout");
 }

@@ -1,4 +1,4 @@
-import { CHAT, marksOf, type Channel, type ChatLine, type Command } from "@game/shared";
+import { CHAT, marksOf, type Channel, type ChatLine, type Command, type ServerMessage } from "@game/shared";
 import { CommandError } from "./errors.ts";
 import type { Player, Viewer, World } from "./world.ts";
 
@@ -7,6 +7,7 @@ export type ChatCommand = Extract<Command, { t: "say" | "groupCreate" | "groupAd
 interface Group { id: string; name: string; owner: string; members: Set<string> }
 
 const WORLD = "the_gioi";
+const SHOUT_MS = 1_000;
 const DAY = 86_400_000;
 
 export class Chat {
@@ -38,6 +39,8 @@ export class Chat {
     const player = this.world.players.get(playerId)!;
     // Lệnh của một người chạy lần lượt, nên hai dòng gửi liền nhau không đổi thứ tự.
     return this.world.enqueue(player, () => {
+      // Tên nhóm và lời mời cũng tới mắt người khác, nên cấm chat thì cấm cả hai.
+      if (command.t === "say" || command.t === "groupCreate" || command.t === "groupAdd") this.world.moderation.requireVoice(player.id);
       switch (command.t) {
         case "say": return this.say(player, command.id, command.channel, command.text);
         case "groupCreate": return this.create(player, command.id, command.name);
@@ -68,8 +71,35 @@ export class Chat {
     const tag = this.world.alliances.of(player.id)?.tag ?? null;
     const { seq } = await db.insertInto("chat_lines").values({ id, scope, player_id: player.id, tag, at: new Date(now), text }).returning("seq").executeTakeFirstOrThrow();
     const line: Omit<ChatLine, "channel"> = { id, seq: Number(seq), from: player.id, name: player.name, tag, faction: player.faction, at: now, text };
+    if (scope === WORLD) return this.shout({ ...line, channel });
+    const packet = JSON.stringify({ t: "chat", lines: [{ ...line, channel }] } satisfies ServerMessage);
     for (const { player: reader, viewer } of this.world.sessions.values()) {
-      if (this.canRead(reader, scope) && !this.blocks.get(reader.id)?.has(player.id)) viewer.send({ t: "chat", lines: [{ ...line, channel }] });
+      if (this.canRead(reader, scope) && !this.blocks.get(reader.id)?.has(player.id)) viewer.sendText(packet);
+    }
+  }
+
+  private readonly waiting: ChatLine[] = [];
+  private shoutedAt = -Infinity;
+  private shouting: NodeJS.Timeout | null = null;
+  /** Kênh thế giới gửi cho mọi người đang mở game. Nhiều người nói cùng lúc thì gom lại, mỗi giây gửi một lượt. */
+  private shout(line: ChatLine): void {
+    this.waiting.push(line);
+    if (this.shouting) return;
+    const wait = this.shoutedAt + SHOUT_MS - performance.now();
+    if (wait <= 0) this.flushShouts();
+    else this.shouting = setTimeout(() => this.flushShouts(), wait).unref();
+  }
+  private flushShouts(): void {
+    this.shouting = null;
+    this.shoutedAt = performance.now();
+    const lines = this.waiting.splice(0);
+    if (!lines.length) return;
+    const text = JSON.stringify({ t: "chat", lines } satisfies ServerMessage);
+    for (const { player: reader, viewer } of this.world.sessions.values()) {
+      const blocked = this.blocks.get(reader.id);
+      const allowed = blocked?.size ? lines.filter((l) => !blocked.has(l.from)) : lines;
+      if (allowed === lines || allowed.length === lines.length) viewer.sendText(text);
+      else if (allowed.length) viewer.send({ t: "chat", lines: allowed });
     }
   }
 
@@ -210,7 +240,18 @@ export class Chat {
     const { db } = this.world;
     const line = await db.selectFrom("chat_lines").selectAll().where("id", "=", lineId).executeTakeFirst();
     if (!line || !this.canRead(player, line.scope)) throw new CommandError("Dòng này không còn nữa.");
-    await db.insertInto("chat_reports").values({ line_id: lineId, reporter_id: player.id, player_id: line.player_id, text: line.text })
+    const { n } = await db.selectFrom("chat_reports").select((eb) => eb.fn.countAll().as("n"))
+      .where("reporter_id", "=", player.id).where("at", ">", new Date(Date.now() - DAY)).executeTakeFirstOrThrow();
+    if (Number(n) >= CHAT.reportsPerDay) throw new CommandError("Hôm nay bạn đã báo cáo nhiều rồi. Bạn chặn người đó để khỏi thấy lời họ nhé.");
+    await db.insertInto("chat_reports").values({ line_id: lineId, reporter_id: player.id, player_id: line.player_id, text: line.text, scope: line.scope })
       .onConflict((oc) => oc.doNothing()).execute();
+  }
+
+  /** Quản trị viên xóa một dòng: mất ở mọi máy đang mở. Dòng có thể đã tự hết hạn từ trước. */
+  async erase(lineId: string): Promise<void> {
+    await this.world.db.deleteFrom("chat_lines").where("id", "=", lineId).execute();
+    const held = this.waiting.findIndex((l) => l.id === lineId);
+    if (held >= 0) this.waiting.splice(held, 1);
+    this.world.broadcast({ t: "unsaid", id: lineId });
   }
 }

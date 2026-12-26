@@ -31,6 +31,9 @@ label { display: grid; gap: 6px; font-weight: 600; } label input { font-weight: 
 .bar form { margin-left: auto; display: flex; align-items: center; gap: 12px; }
 .bar button { min-height: 38px; border-color: #66717f; background: none; color: #fff; }
 .bar :focus-visible { outline-color: #fff; }
+.worlds { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 24px; border-bottom: 1px solid var(--line); background: #fff; }
+.worlds button { display: grid; justify-items: start; padding: 6px 14px; line-height: 1.3; } .worlds small { color: var(--muted); font-weight: 400; }
+.worlds [aria-pressed="true"] { border: 2px solid var(--accent); background: #f8ecce; }
 .page { max-width: 1040px; margin: 0 auto; padding: 28px 24px 64px; display: grid; gap: 16px; }
 .page > * { min-width: 0; } .page > h2 { margin-top: 16px; } .page > a { justify-self: start; }
 .search { display: flex; gap: 8px; max-width: 520px; }
@@ -68,8 +71,18 @@ fieldset { min-width: 0; margin: 0; padding: 0; border: 0; display: grid; gap: 1
 input[type="radio"] { width: 20px; min-height: 20px; height: 20px; accent-color: var(--accent); }
 .sample { min-width: 560px; } .sample tbody th { color: var(--ink); }
 
+textarea { width: 100%; padding: 10px 12px; border: 1px solid #a39c8c; border-radius: 8px; background: #fff; font: inherit; color: inherit; font-weight: 400; resize: vertical; }
+.tag { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 6px; background: #fbe6e1; color: var(--bad); font-size: 13px; font-weight: 600; }
+.items { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.item { display: grid; gap: 12px; } .item > * { min-width: 0; }
+.quote { padding-left: 14px; border-left: 3px solid var(--accent); font-size: 18px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.tabs { display: flex; gap: 20px; } .tabs a[aria-current] { color: var(--ink); text-decoration-thickness: 3px; text-underline-offset: 6px; }
+.act, .act form { display: grid; gap: 16px; }
+.recovery { justify-self: start; padding: 12px 18px; border: 2px dashed var(--accent); border-radius: 8px; font: 700 20px/1.3 ui-monospace, monospace; user-select: all; }
+.term { display: grid; grid-template-columns: minmax(140px, 200px) 1fr; gap: 14px; }
+
 @media (max-width: 600px) {
-  .bar { padding: 8px 16px; } .page { padding: 20px 16px 48px; } .card { padding: 18px 16px; }
+  .bar, .worlds { padding: 8px 16px; } .page { padding: 20px 16px 48px; } .card { padding: 18px 16px; }
   .amounts { grid-template-columns: 1fr 1fr; }
 }
 .check { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 400; }

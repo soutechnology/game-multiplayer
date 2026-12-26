@@ -6,6 +6,11 @@ Phần đầu là điều chủ dự án đã chốt. Tài liệu nào nói khá
 
 ## Đã chốt
 
+### Tên game
+
+- Từ 26/12/2026 game tên là **Kỷ Nguyên Bá Chủ**, thay cho Triều Rút. Cốt truyện biển rút giữ nguyên.
+- Tên kỹ thuật vẫn là `trieu-rut`: dự án Docker, khóa lưu trên trình duyệt, mã app `vn.trieurut.game`. Đổi các tên này thì người chơi mất trại, bị đăng xuất hoặc phải cài lại app.
+
 ### Mùa và thời đại
 
 - Thứ tự mùa theo tự nhiên: Xuân, Hạ, Thu, Đông. Mùa 1 là mùa Xuân, thời săn bắt hái lượm.
@@ -26,7 +31,8 @@ Phần đầu là điều chủ dự án đã chốt. Tài liệu nào nói khá
 
 ### Quân và chiến tranh
 
-- Mùa 1 có 21 loại quân: 10 quân chung, 8 quân vùng, 3 thuyền.
+- Mùa 1 có 42 loại quân: 10 quân chung, 8 quân vùng, 12 thuyền, 12 quân bay. Quân bay chỉ bay quanh trại và doanh trại của mình, không chiếm cờ, không vây trại, không khai thác. Thủy binh không lên bờ, bộ binh không xuống nước.
+- Tướng và quân tăng sức cho nhau: tướng dẫn quân ruột từ nửa đạo thì lệnh mạnh thêm, tướng dẫn khác quân chủng thì lệnh yếu đi.
 - Lính lấy từ dân và ăn lương thực. Không nuôi nổi thì lính về làm dân.
 - Trận phải nhanh, không để người chơi có cảm giác chờ. Trong trận thấy thanh máu và quân thưa dần.
 - Tấn công, tốc độ đánh, giáp, xuyên giáp và máu chỉnh được trong trang quản trị.
@@ -49,6 +55,7 @@ Phần đầu là điều chủ dự án đã chốt. Tài liệu nào nói khá
 ### Kỹ thuật và hình ảnh
 
 - Web và điện thoại dùng chung tài khoản, đồng bộ. Ứng dụng điện thoại bọc bản web.
+- **Trên điện thoại chỉ chơi bằng app và luôn nằm ngang. Web chỉ dành cho máy tính,** mở bằng trình duyệt điện thoại thì không vào chơi được. Công tắc chặn là `PHONE_WEB_CLOSED` trong `client/src/screen.ts`, bật khi app đã cài được.
 - Công nghệ mới để tránh lỗi CVE. Trang quản trị viết bằng Next.js, dữ liệu dùng PostgreSQL.
 - Hình tự làm, 2D nhưng có khối, dựng bằng Blender. Nhân vật cần cử động, không cần xoay.
 - Nút và biểu tượng cũng sẽ làm bằng Blender, chữ để riêng khỏi hình.
@@ -57,6 +64,7 @@ Phần đầu là điều chủ dự án đã chốt. Tài liệu nào nói khá
 ### Chốt thêm tối 25/12/2026
 
 - Mỗi thế giới bắt đầu với 4.000 chỗ, mỗi lần mở đất thêm 1.000, tối đa 8.000. Chơi thử thì dùng bản đồ nhỏ 500 người.
+- Thế giới đầy thì tự mở thế giới mới cho người đăng ký sau (chốt ngày 26/12/2026). Xem [Nhiều thế giới](cong-nghe.md#nhiều-thế-giới).
 - Tướng và mảnh tướng được giữ sang mùa sau.
 - Mỗi người một nhân vật trên mỗi máy chủ, tự do chỉnh ngoại hình.
 - Viện trợ: mỗi ngày nhận tối đa 1 chuyến, hao 5%, nhà cấp 10 mới gửi được, theo cách mới là Bậc Trại 18. Cả ba số chỉnh được trong trang quản trị.
@@ -65,7 +73,15 @@ Phần đầu là điều chủ dự án đã chốt. Tài liệu nào nói khá
 
 - **Vòng xoáy:** thiên tai kéo theo đói, dịch và loạn. **Không có vai theo mùa**, ai cũng làm được mọi việc. Xem [Vòng xoáy](vong-xoay.md).
 - Năm phe bị thiên tai khác tuần, tổng cả mùa vẫn bằng nhau.
+- Tài nguyên theo vùng và thời đại (duyệt ngày 26/12/2026): mỗi vùng giàu một thứ, mỗi loại đất một vật liệu, biển có xương cá lớn, vật liệu đổi theo thời đại. Xem [Bản đồ](ban-do.md#nét-riêng-mỏ-và-vật-liệu-của-từng-vùng) và [Các mùa sau](cac-mua-sau.md#tài-nguyên-theo-thời-đại).
 - Thao tác phải đơn giản, đừng phức tạp quá.
+
+### Chốt sáng 26/12/2026
+
+- **Tướng có thể tử trận** nếu đã trọng thương mà không rút về nghỉ. Chết thì mất hết cấp và kỹ năng, tuyển lại từ đầu bằng mảnh tướng.
+- Tướng đi một mình đánh nhau được, quân không có tướng cũng đi được.
+- **Doanh trại dã chiến** dựng ngoài bản đồ cho quân ăn, nghỉ, chữa thương. Phe khác phá được ở vùng giữa, ở vùng rìa thì an toàn. Mỗi phe một kiểu lều và một kiểu vây trại, nhìn dáng là biết của phe nào.
+- Mọi trận đánh và mọi chuyến đi nhanh gấp đôi so với bản 0.25.
 
 ## Còn chờ chốt
 

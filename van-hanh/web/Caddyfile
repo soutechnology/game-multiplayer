@@ -1,0 +1,42 @@
+# Cửa duy nhất ra internet: tự xin và tự gia hạn chứng chỉ HTTPS, rồi chuyển mọi thứ cho game.
+{
+	{$CADDY_TUY_CHON}
+	servers {
+		# Chỉ có tác dụng khi đứng sau một máy chủ web khác trên cùng máy. Người chơi từ internet có tự khai địa chỉ cũng không được tin.
+		trusted_proxies static private_ranges
+	}
+}
+
+{$DIA_CHI} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		X-Frame-Options SAMEORIGIN
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+
+	# Cho báo động bên ngoài đọc: sao lưu, ổ đĩa. Chỉ có mã lỗi và giờ, không có gì riêng tư.
+	handle /tinh-trang {
+		root * /srv/tinh-trang
+		rewrite * /tinh-trang.txt
+		header Cache-Control no-store
+		file_server
+	}
+
+	handle {
+		reverse_proxy game:8080
+	}
+
+	handle_errors 502 503 504 {
+		root * /etc/caddy
+		rewrite * /tam-nghi.html
+		header Cache-Control no-store
+		header Retry-After 30
+		file_server {
+			status 503
+		}
+	}
+}

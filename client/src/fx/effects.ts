@@ -1,27 +1,48 @@
-import { Application, Assets, Container, Sprite, type Spritesheet, type Texture } from "pixi.js";
+import { Container, Sprite, type Texture } from "pixi.js";
 import { reducedMotion } from "./motion.ts";
+import { quality } from "./quality.ts";
+import { holdSheet, type Hold } from "./sheets.ts";
 
-export const EFFECTS = ["trieu", "chem", "hoi_phuc", "nang_cap", "no"] as const;
+export const EFFECTS = ["trieu", "chem", "hoi_phuc", "nang_cap", "no", "lenh", "soc", "mung", "set", "khien"] as const;
 export type Effect = (typeof EFFECTS)[number];
 
 export const FRAMES = 12;
 /** Đòn đánh phải nhanh và gọn, còn lên cấp, hồi phục và triều dâng thì thong thả. */
-export const FPS: Record<Effect, number> = { chem: 26, no: 20, nang_cap: 13, hoi_phuc: 13, trieu: 13 };
+export const FPS: Record<Effect, number> = { chem: 26, no: 20, nang_cap: 13, hoi_phuc: 13, trieu: 13, lenh: 17, soc: 17, mung: 9, set: 22, khien: 10 };
 /** Giảm chuyển động: chỉ hiện một khung rồi mờ đi. */
 const STILL_FRAME = 6;
 const STILL_MS = 700;
-/** Nhiều hơn chừng này thì bỏ bớt cái cũ nhất, để trận đông không kéo tụt tốc độ khung hình. */
-const MAX_ACTIVE = 16;
+/** Gói hình tải xong muộn hơn chừng này thì chuyện đã qua, không phát nữa. */
+const LATE_MS = 900;
 
-let sheets: Promise<Record<Effect, Texture[]>> | null = null;
-/** Các tấm hình chỉ tải một lần, bản đồ và trại dùng chung. */
-export function loadEffects(): Promise<Record<Effect, Texture[]>> {
-  sheets ??= Promise.all(EFFECTS.map(async (name) => {
-    const sheet = await Assets.load<Spritesheet>(`/hieu_ung/${name}@2x.json`);
-    return [name, sheet.animations[name]!] as const;
-  })).then((all) => Object.fromEntries(all) as Record<Effect, Texture[]>);
-  sheets.catch(() => { sheets = null; });
-  return sheets;
+interface Sheet { hold: Hold; frames: Texture[] | null; users: number }
+const sheets = new Map<Effect, Sheet>();
+
+/** Mượn gói hình của một hiệu ứng. Không ai phát nữa thì kho tự bỏ. */
+function borrow(name: Effect): Sheet {
+  let sheet = sheets.get(name);
+  if (!sheet) {
+    const fresh: Sheet = { hold: holdSheet(`/hieu_ung/${name}@2x.json`), frames: null, users: 0 };
+    fresh.hold.ready.then(({ animations }) => { fresh.frames = animations[name]!; }, () => { if (sheets.get(name) === fresh) sheets.delete(name); });
+    sheets.set(name, fresh);
+    sheet = fresh;
+  }
+  sheet.users++;
+  return sheet;
+}
+
+function giveBack(name: Effect, sheet: Sheet): void {
+  if (--sheet.users > 0) return;
+  sheet.hold.free();
+  if (sheets.get(name) === sheet) sheets.delete(name);
+}
+
+/** Tải sẵn để lần phát đầu không trễ. Kho giữ thêm một lúc rồi bỏ nếu không dùng tới. */
+export function warmEffects(names: readonly Effect[]): void {
+  for (const name of names) {
+    const sheet = borrow(name);
+    sheet.hold.ready.then(() => giveBack(name, sheet), () => undefined);
+  }
 }
 
 /** Khung hình và độ rõ ở một thời điểm, null là đã hết. Hai khung cuối mờ dần như ghi chú của bộ hình. */
@@ -32,96 +53,69 @@ export function frameAt(elapsed: number, still: boolean, fps: number): { frame: 
   return { frame: Math.floor(at), alpha: Math.min(1, 0.4 + at, (FRAMES - at) / 2) };
 }
 
-interface Playing { sprite: Sprite; frames: Texture[]; start: number; still: boolean; fps: number }
-export interface PlayOptions { /** Bề rộng ô hình. */ size?: number; /** Lật ngang. */ flip?: boolean }
+export interface PlayOptions { /** Bề rộng ô hình. */ size?: number; /** Lật ngang. */ flip?: boolean; tint?: number; /** Chờ chừng này mili giây rồi mới phát. */ delay?: number }
+interface Playing extends Required<PlayOptions> { name: Effect; sheet: Sheet; x: number; y: number; asked: number; start: number; still: boolean }
 
-/** Phát hiệu ứng một lần trong một lớp PixiJS rồi tự hủy. Hình gốc nằm trong bộ nhớ đệm nên không bị hủy theo. */
-export class EffectPlayer {
-  readonly layer = new Container({ eventMode: "none" });
-  private textures: Record<Effect, Texture[]> | null = null;
-  private readonly playing = new Set<Playing>();
+/** Danh sách hiệu ứng đang phát, dùng chung cho lớp vẽ PixiJS và lớp vẽ 2D. */
+export class EffectQueue<Extra extends object = object> {
+  readonly playing = new Set<Playing & Partial<Extra>>();
+  private readonly onRemove: (item: Playing & Partial<Extra>) => void;
 
-  constructor() {
-    loadEffects().then((textures) => { this.textures = textures; }, (error) => console.warn("Không tải được hiệu ứng", error));
+  constructor(onRemove: (item: Playing & Partial<Extra>) => void = () => {}) { this.onRemove = onRemove; }
+
+  add(name: Effect, x: number, y: number, { size = 160, flip = false, tint = 0xffffff, delay = 0 }: PlayOptions): void {
+    // Trận đông thì bỏ bớt cái cũ nhất để không kéo tụt tốc độ khung hình.
+    if (this.playing.size >= quality.budget.bursts) this.remove(this.playing.values().next().value!);
+    const now = performance.now();
+    this.playing.add({ name, sheet: borrow(name), x, y, size, flip, tint, delay, asked: now, start: now + delay, still: reducedMotion() } as Playing & Partial<Extra>);
   }
 
-  get active(): number { return this.playing.size; }
-
-  play(name: Effect, x: number, y: number, { size = 160, flip = false }: PlayOptions = {}): boolean {
-    if (!this.textures || this.layer.destroyed) return false;
-    if (this.playing.size >= MAX_ACTIVE) this.remove(this.playing.values().next().value!);
-    const frames = this.textures[name];
-    const sprite = new Sprite({ texture: frames[0]!, anchor: 0.5, x, y, alpha: 0 });
-    const scale = size / frames[0]!.width;
-    sprite.scale.set(flip ? -scale : scale, scale);
-    this.layer.addChild(sprite);
-    this.playing.add({ sprite, frames, start: performance.now(), still: reducedMotion(), fps: FPS[name] });
-    return true;
-  }
-
-  update(now = performance.now()): void {
+  /** Gọi show cho từng hiệu ứng tới lượt vẽ, cái đã hết thì tự bỏ. */
+  step(now: number, show: (item: Playing & Partial<Extra>, texture: Texture, alpha: number) => void): void {
     for (const item of this.playing) {
-      const at = frameAt(now - item.start, item.still, item.fps);
-      if (!at) {
-        this.remove(item);
+      if (now < item.start) continue;
+      const { frames } = item.sheet;
+      if (!frames) {
+        // Đang tải: chờ tới khi có hình rồi phát từ khung đầu, quá lâu thì thôi.
+        if (now - item.asked - item.delay > LATE_MS) this.remove(item);
+        else if (now > item.start) item.start = now;
         continue;
       }
-      item.sprite.texture = item.frames[at.frame]!;
-      item.sprite.alpha = at.alpha;
+      const at = frameAt(now - item.start, item.still, FPS[item.name]);
+      if (at) show(item, frames[at.frame]!, at.alpha);
+      else this.remove(item);
     }
   }
 
-  clear(): void {
-    for (const item of this.playing) this.remove(item);
-  }
+  clear(): void { for (const item of this.playing) this.remove(item); }
 
-  private remove(item: Playing): void {
+  private remove(item: Playing & Partial<Extra>): void {
     this.playing.delete(item);
-    item.sprite.destroy();
+    this.onRemove(item);
+    giveBack(item.name, item.sheet);
   }
 }
 
-/**
- * Lớp PixiJS trong suốt phủ lên trại, vì trại vẽ bằng HTML nằm trên bản đồ.
- * Chỉ chạy khi có hiệu ứng, xong thì ẩn và dừng hẳn.
- */
-export class EffectOverlay {
-  private readonly app = new Application();
-  private readonly player = new EffectPlayer();
-  private ready = false;
-  private destroyed = false;
+/** Phát hiệu ứng một lần trong một lớp PixiJS rồi tự hủy. */
+export class EffectPlayer {
+  readonly layer = new Container({ eventMode: "none" });
+  private readonly queue = new EffectQueue<{ sprite: Sprite }>(({ sprite }) => sprite?.destroy());
 
-  async mount(host: HTMLElement): Promise<void> {
-    await this.app.init({
-      preference: "webgl", resizeTo: host, backgroundAlpha: 0, antialias: false, autoDensity: true, autoStart: false,
-      resolution: Math.min(devicePixelRatio, 2),
+  play(name: Effect, x: number, y: number, options: PlayOptions = {}): void {
+    if (!this.layer.destroyed) this.queue.add(name, x, y, options);
+  }
+
+  update(now = performance.now()): void {
+    this.queue.step(now, (item, texture, alpha) => {
+      if (!item.sprite) {
+        item.sprite = this.layer.addChild(new Sprite({ texture, anchor: 0.5, x: item.x, y: item.y, tint: item.tint }));
+        const scale = item.size / texture.width;
+        item.sprite.scale.set(item.flip ? -scale : scale, scale);
+      }
+      item.sprite.texture = texture;
+      item.sprite.alpha = alpha;
     });
-    if (this.destroyed) return this.app.destroy({ removeView: true });
-    this.app.canvas.className = "fx";
-    this.app.canvas.hidden = true;
-    host.appendChild(this.app.canvas);
-    this.app.stage.addChild(this.player.layer);
-    this.app.ticker.add(() => {
-      this.player.update();
-      if (this.player.active) return;
-      this.app.ticker.stop();
-      this.app.canvas.hidden = true;
-    });
-    this.ready = true;
   }
 
-  /** Tọa độ tính theo màn hình. */
-  play(name: Effect, x: number, y: number, options?: PlayOptions): void {
-    if (!this.ready || !this.player.play(name, x, y, options)) return;
-    this.app.canvas.hidden = false;
-    this.app.ticker.start();
-  }
-
-  destroy(): void {
-    this.destroyed = true;
-    if (!this.ready) return;
-    this.ready = false;
-    this.player.clear();
-    this.app.destroy({ removeView: true }, { children: true });
-  }
+  clear(): void { this.queue.clear(); }
 }

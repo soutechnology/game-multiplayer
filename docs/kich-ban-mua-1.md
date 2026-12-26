@@ -1,10 +1,10 @@
-# Kịch bản mùa 1: Triều Rút
+# Kịch bản mùa 1: Biển Rút
 
 [Về mục lục](README.md)
 
 Ký hiệu: ✅ đã có trong game · 🟡 có một phần · 📝 mới là kế hoạch · ❓ chưa quyết. **[Đoán]** là con số ước đoán, chưa qua chơi thử. Bảng đầy đủ ở [Trạng thái](trang-thai.md).
 
-**Trong game hiện nay:** 5 phe, tướng khởi đầu, vùng nhà, tên gọi, thông báo mùa Xuân và lịch thiên tai 10 tuần. Truyện, trùm, sự kiện, Điểm Triều và phần thưởng mùa đều chưa làm.
+**Trong game hiện nay:** 5 phe, tướng khởi đầu, vùng nhà, tên gọi, thông báo mùa Xuân, lịch thiên tai 10 tuần và trận đánh năm trùm. Truyện, sự kiện, Tháp Triều và phần thưởng mùa đều chưa làm. Điểm Triều mới có phần tính từ trùm.
 
 Đọc cùng: [Bản đồ](ban-do.md) và [Thiên nhiên](thien-nhien.md).
 
@@ -136,7 +136,7 @@ Từ ngày 43, hai trong ba phe đứng cuối bảng được ký Minh Ước. 
 
 ## Sự kiện và trùm
 
-> 📝 Mới là kế hoạch.
+> 🟡 Năm trùm đã có trong game. Sự kiện nhỏ, Ký Ức Nước và Chợ Phiên mới là kế hoạch.
 
 Mỗi giai đoạn có một trùm, mỗi tuần có hai sự kiện nhỏ. Không trận trùm nào là cơ hội duy nhất, vì trùm mở ba lượt trong ngày và chơi lại được trong Ký Ức Nước.
 
@@ -156,6 +156,12 @@ Máu trùm tính bằng D, tức sát thương một người chơi trung vị g
 - Đủ điều kiện nhận thưởng khi đánh 5 phút **hoặc** giao 3 chuyến tiếp tế. Người yếu quân vẫn nhận đủ.
 - Máu tự co theo số người hoạt động trong 7 ngày: trùm 1 đến 4 tính 40% số người của phe, trùm 5 tính 40% cả thế giới.
 - Thời gian hạ dự kiến là 15 đến 25 phút. Quá 40 phút thì trùm rút và phe nhận phần theo máu đã đánh.
+
+**Trong game làm khác kế hoạch ở những chỗ sau**, vì phần liên quan chưa có:
+
+- Tháp Triều chưa có, nên cờ liên minh của phe trong 60 ô giữ bầy cò lại 8 phút.
+- Máu tính bằng số phút đánh của người trung vị, lần lượt 20, 27, 33, 33 và 27 phút cho mỗi người dự kiến tham gia. Phe ít hơn ba người thì Tượng Canh Nứt cần ít mặt hơn.
+- Các phần khác của trận trùm chưa làm: quân rêu giữ ải yếu đi, thấy trước tháp, Chợ Phiên đủ hàng, sửa tháp rẻ hơn, Điểm Hành Trình, chơi lại trong Ký Ức Nước và bỏ phiếu kết truyện.
 
 ### Sự kiện nhỏ
 
@@ -274,7 +280,7 @@ Mức thưởng dùng đơn vị của [Cày cuốc](cay-cuoc.md). Một **chuy�
 | 7 | 14.000 | 2 chuyến | 5 | Mái chợ trên mai cua |
 | 8 | 16.000 | 3 chuyến | 5, đủ 40 để mở khóa | Trống Năm Bến |
 | 9 | 18.000 | 3 chuyến | 5 | Cổng thành San Hô |
-| 10 | 20.000 | 3 chuyến | 5 | Giao diện thành Triều Rút |
+| 10 | 20.000 | 3 chuyến | 5 | Giao diện thành Biển Rút |
 
 Tổng 50 mảnh cả mùa, đúng mức 5 mảnh mỗi tuần mà tài liệu Cày cuốc dành cho truyện và nhiệm vụ mùa. Vọng Triều quay lại ở các mùa sau, nên lỡ mùa 1 không mất hẳn tướng này.
 

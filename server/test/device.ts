@@ -5,11 +5,13 @@ import { afterAll, beforeAll, beforeEach, expect } from "vitest";
 import WebSocket from "ws";
 import { FOG_CELL, isPassable, isWarLand, type CampState, type Command, type OwnUnit, type ServerMessage, type Site } from "@game/shared";
 import { issueAdmin } from "../src/adminAuth.ts";
-import { createApp } from "../src/app.ts";
+import { createApp, type AppOptions } from "../src/app.ts";
 import { connect } from "../src/db.ts";
 import { migrate } from "../src/migrate.ts";
 import { Sites } from "../src/sites.ts";
 import { Terrain } from "../src/terrain.ts";
+import { codeAt, stepAt } from "../src/totp.ts";
+import { worldOfToken } from "../src/worlds.ts";
 
 const givenUrl = process.env.TEST_DATABASE_URL ?? "postgres://game:game@localhost:5432/game_test";
 /** Mỗi luồng kiểm thử có cơ sở dữ liệu riêng (game_1_test, game_2_test...), nên các tệp chạy cùng lúc không đụng nhau. */
@@ -20,8 +22,8 @@ export let app: FastifyInstance;
 let port = 0;
 export const open: Device[] = [];
 
-export async function boot(pace = 1): Promise<void> {
-  app = await createApp({ databaseUrl, pace });
+export async function boot(pace = 1, more: Partial<AppOptions> = {}): Promise<void> {
+  app = await createApp({ databaseUrl, pace, signupGuard: false, ...more });
   await app.listen({ port: 0 });
   port = (app.server.address() as { port: number }).port;
 }
@@ -39,8 +41,8 @@ export class Device {
   private readonly waiting = new Set<() => void>();
   readonly socket: WebSocket;
 
-  constructor() {
-    this.socket = new WebSocket(`ws://localhost:${port}/ws`);
+  constructor(world = 1) {
+    this.socket = new WebSocket(`ws://localhost:${port}/ws${world > 1 ? `?w=${world}` : ""}`);
     open.push(this);
     this.socket.on("close", (code) => { this.closeCode = code; this.waiting.forEach((f) => f()); });
     this.socket.on("message", (data) => {
@@ -60,7 +62,7 @@ export class Device {
   }
 
   static async join(token: string, device: "web" | "mobile" = "web"): Promise<Device> {
-    const joined = new Device();
+    const joined = new Device(worldOfToken(token));
     await new Promise((resolve) => joined.socket.once("open", resolve));
     joined.send({ t: "hello", token, device });
     await joined.until(() => joined.all("welcome").length > 0);
@@ -120,6 +122,15 @@ export async function newAdmin(name = "chu-game"): Promise<{ name: string; passw
   const { password } = await issueAdmin(db, name);
   await db.destroy();
   return { name, password, secret: await secretOf(name) };
+}
+
+/** Một lần đổi cấu hình gửi từ trang quản trị. */
+export const change = (key: string, value: unknown, base = 0) => ({ key, base, value, note: "" });
+/** Đăng nhập trang quản trị, trả về hàm gửi thay đổi cấu hình. */
+export async function admin(): Promise<(payload: object) => Promise<number>> {
+  const { name, password, secret } = await newAdmin();
+  const { token } = (await app.admin.inject({ method: "POST", url: "/login", payload: { name, password, code: codeAt(secret, stepAt(Date.now())) } })).json();
+  return async (payload) => (await app.admin.inject({ method: "POST", url: "/settings", payload, headers: { authorization: `Bearer ${token}` } })).statusCode;
 }
 
 /** Bậc Trại 18 và đủ tài nguyên để thử mọi thứ. */
@@ -194,7 +205,7 @@ beforeAll(async () => {
 beforeEach(async () => {
   for (const device of open.splice(0)) device.socket.terminate();
   await app?.close();
-  await sql.query("truncate accounts, lands, sites, alliances, tunings, disasters, server_settings, setting_changes, mines, ruins, regions, wanderers cascade");
+  await sql.query("truncate accounts, lands, sites, alliances, tunings, disasters, server_settings, setting_changes, mines, ruins, regions, wanderers, bosses cascade");
   await boot();
 });
 afterAll(async () => {

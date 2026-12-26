@@ -17,7 +17,9 @@
 - [Lính và binh chủng](L%C3%ADnh-v%C3%A0-binh-ch%E1%BB%A7ng)
 - [Đánh trận](%C4%90%C3%A1nh-tr%E1%BA%ADn)
 - [Đánh thú](%C4%90%C3%A1nh-th%C3%BA)
+- [Trùm thứ Bảy](Tr%C3%B9m-th%E1%BB%A9-B%E1%BA%A3y)
 - [Quân vùng](Qu%C3%A2n-v%C3%B9ng)
+- [Quân bay](Qu%C3%A2n-bay)
 - [Tướng](T%C6%B0%E1%BB%9Bng)
 
 **Thế giới**

@@ -1,6 +1,6 @@
-# Bộ hình Triều Rút
+# Bộ hình Kỷ Nguyên Bá Chủ
 
-Hình ảnh tự vẽ hoàn toàn bằng mã cho game chiến thuật nhiều người chơi, theo kịch bản mùa 1 "Triều Rút". Không dùng hình, font hay mẫu của game khác.
+Hình ảnh tự vẽ hoàn toàn bằng mã cho game chiến thuật nhiều người chơi, theo kịch bản mùa 1 "Biển Rút". Không dùng hình, font hay mẫu của game khác.
 
 Mọi đường dẫn dưới đây tính từ thư mục gốc của kho.
 
@@ -17,8 +17,8 @@ Phong cách hiện nay là đêm lửa trại, nhân vật vạm vỡ. Cách v�
 | `assets/cong_trinh/` | Công trình trong trại, mỗi nhà ba lớp: hình, `_mau` để nhuộm phe, `_den` là ánh lửa cộng thêm. `cong_trinh.json` ghi chỗ có lửa, khói, cờ |
 | `assets/canh/` | `trai@2x` cây cỏ và cờ bay trong trại, `ban_do@2x` cảnh vật bản đồ |
 | `assets/tuong_khoi/` | Chân dung tướng dựng khối, nền trong suốt |
-| `assets/ui/` | Khung, nút, thanh tiến trình dạng `@2x.webp`, dựng bằng `art/khoi/khung_dem.py`. Độ rộng viền 9 mảnh ghi trong `danh-muc.json`, cắt trên ảnh 2x thì nhân đôi |
-| `assets/hieu_ung/` | 5 hiệu ứng `trieu`, `chem`, `hoi_phuc`, `nang_cap`, `no`: 12 khung, 12 khung mỗi giây. `hat@2x`: lửa, khói và các hạt nhỏ. Lửa, khói, cú nổ là khối khí dựng bằng `lua_that.py`, gói bằng `hat.py` |
+| `assets/ui/` | Khung, nút, thẻ, quả tròn và thanh tiến trình phồng như bong bóng, dạng `@2x.webp`, dựng bằng `art/khoi/bong_bong.py`. Độ rộng viền 9 mảnh ghi ở đầu `client/src/style.css` |
+| `assets/hieu_ung/` | 10 hiệu ứng `trieu`, `chem`, `hoi_phuc`, `nang_cap`, `no`, `lenh` (tướng hô), `soc` (sóng chấn), `mung`, `set`, `khien`: mỗi cái 12 khung, vẽ bằng `don.py`. `dan@2x`: tên, lao, đá, bầu lửa và mảnh văng, dựng bằng `dan.py`. `hat@2x`: lửa, khói và các hạt nhỏ. Lửa, khói, cú nổ là khối khí dựng bằng `lua_that.py`, gói bằng `hat.py` |
 | `assets/am_thanh/` | Âm thanh và nhạc MP3, tổng hợp bằng `art/am_thanh/lam_nhac.py` |
 | `assets/svg/` | Bản vector của từng hình phẳng |
 | `assets/danh-muc.json` | Mã, tên tiếng Việt, nhóm, gói và kích thước của mọi hình phẳng |
@@ -39,7 +39,7 @@ Nhân vật được dựng khối 3D trong `art/khoi/` rồi chụp thành hìn
 
 - Tên khung: `<mã>_<động tác>_<hướng>_<số>`, ví dụ `vach_da_di_dn_03`.
 - Động tác: `dung` 4 khung, `di` 8, `danh` 8, `guc` 6 (ngã xuống, chạy một lần rồi dừng ở khung cuối). Tốc độ 12 khung mỗi giây.
-- Hướng: `b` lên, `db` lên phải, `d` phải, `dn` xuống phải, `n` xuống. Ba hướng bên trái thì lật `scale.x = -1`.
+- Hướng: `b` lên, `db` lên phải, `d` phải, `dn` xuống phải, `n` xuống. Ba hướng bên trái `tn` xuống trái, `t` trái, `tb` lên trái chụp riêng để bóng đổ cùng phía với bóng nhà, gói thành `<mã>_trai@2x`, game chỉ tải khi có quân quay sang trái. Loại nào chưa có gói trái thì game lật `scale.x = -1` hình bên phải.
 - Màu phe: đặt khung cùng tên thêm hậu tố `_mau` (gói `<mã>_mau@2x.json`) chồng lên trên rồi đổi `tint`.
 - Thú hoang và địch (`oc_bun`, `quan_reu`, `cua_dat`, `thu_gio`) không có lớp `_mau`.
 - Khung đã cắt viền thừa (`trimmed`), PixiJS tự bù lại đúng chỗ.
@@ -90,6 +90,8 @@ cd art && npm install && npx playwright install chromium && npm run build
 cd art/khoi && pip install bpy numpy scipy scikit-image pillow OpenEXR
 python xuat_quan.py vach_da khung b,db,d,dn,n     # vài phút mỗi binh chủng, có thể chia hướng ra nhiều tiến trình
 python dong_goi.py khung ../../assets/quan_khoi vach_da
+python xuat_quan.py vach_da khung tn,t,tb         # ba hướng trái
+python dong_goi.py khung ../../assets/quan_khoi trai vach_da
 python vat_tinh.py khung ../../assets/quan_khoi            # cột cờ liên minh
 for m in do_thach_kien kieu_thanh_moc le_hai_trieu ma_phi_van sa_nhuoc_lan lam_truc_vi ho_ne_sinh trinh_bach_lang quach_mai cat_tham vong_trieu; do python xuat_tuong.py $m ../../assets/tuong_khoi/$m.png 1024 48; done
 python ghep_tuong.py ../../assets/tuong_khoi ../../assets/tuong   # trau chuốt rồi đặt lên nền màu phe, 512px

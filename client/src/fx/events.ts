@@ -1,4 +1,4 @@
-import { marksOf, questReward, type Bag, type Building, type CampState, type Report } from "@game/shared";
+import { marksOf, questReward, type Bag, type Boss, type BossesView, type Building, type CampState, type Report } from "@game/shared";
 
 /** Chuyện vừa xảy ra, đủ để chọn hiệu ứng và âm thanh. */
 export type GameEvent =
@@ -81,14 +81,15 @@ export class GameEvents {
       if (!this.once(r.id) || now - r.at > FRESH_MS) continue;
       if (r.kind === "gather") events.push({ kind: "received", bag: { [r.resource]: r.amount }, minutes: 0 });
       else if (r.kind === "battle" && r.won) events.push({ kind: "received", bag: r.reward, minutes: r.minutes });
+      else if (r.kind === "boss" && r.reward) events.push({ kind: "received", bag: r.reward.bag, minutes: r.reward.minutes });
       else if (r.kind === "gift") events.push({ kind: "received", bag: r.bag, minutes: r.minutes });
     }
     return events;
   }
 }
 
-/** Khoảng cách tối thiểu giữa hai nhát chém của một trận. Đòn trong trận dày hơn thế nên không vẽ hết. */
-const SLASH_MS = 900;
+/** Khoảng cách tối thiểu giữa hai nhát chém của một trận. Đòn dày hơn thế thì không vẽ hết. */
+const SLASH_MS = 360;
 /** Mở game giữa trận thì không phát lại lúc hai bên lao vào nhau. */
 const CLASH_MS = 1_500;
 
@@ -121,4 +122,20 @@ export class BattleCues {
     for (const key of this.battles.keys()) if (!present.has(key)) this.battles.delete(key);
     for (const key of this.orders) if (!present.has(key)) this.orders.delete(key);
   }
+}
+
+/** Phần máu còn lại mà trùm bắt đầu núng. Người Giữ Đáy núng lúc nước đứng, ngay trước khi nó kể. */
+const SHAKEN = 0.25;
+const TOLD_AT = 1 / 3;
+
+export interface BossMomentAt { boss: Boss; moment: "hien" | "danh" | "yeu" }
+/** So hai lần tin về trùm để biết con nào vừa có chuyện. Vừa mở game giữa trận thì tin trước đã có sẵn trùm, nên không nói bù. */
+export function bossMoments(before: BossesView, after: BossesView, now: number): BossMomentAt[] {
+  return after.list.flatMap((b): BossMomentAt[] => {
+    const old = before.list.find((o) => o.id === b.id);
+    if (!old) return now < b.openAt ? [{ boss: b.boss, moment: "hien" }] : [];
+    if (old.me.minutes === 0 && b.me.minutes > 0) return [{ boss: b.boss, moment: "danh" }];
+    const shaken = b.boss === "nguoi_giu_day" ? TOLD_AT + 0.001 : SHAKEN;
+    return b.me.minutes > 0 && old.left > shaken && b.left <= shaken && b.left > 0 ? [{ boss: b.boss, moment: "yeu" }] : [];
+  });
 }

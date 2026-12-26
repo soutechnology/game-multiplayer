@@ -31,10 +31,10 @@ Màu, góc máy, cỡ hình và lệnh dựng nằm ở [Hướng dẫn đêm l�
 | Bản đồ | ✅ Nền đất, biển, núi, cây, mỏ, bến, cá, trại và thành của năm phe |
 | Quân, thú, trùm, tướng | ✅ Kiểu vạm vỡ, có hoạt cảnh; tướng là chân dung đứng yên |
 | Biểu tượng và khung giao diện | ✅ 63 biểu tượng, khung và nút dựng bằng Blender |
-| Hiệu ứng | ✅ Chém, trúng đòn, lên cấp, hồi phục, triều dâng, lửa, khói, tàn lửa |
+| Hiệu ứng | ✅ Chém, trúng đòn, sóng chấn, tướng hô lệnh, khiên, tên, lao, đá và bầu lửa bay, lên cấp, mừng công, hồi phục, triều dâng, mưa, tuyết, sét, đá lở, lửa, khói, tàn lửa |
 | Tranh bìa | ✅ Đoàn chiến binh trước lều lớn |
 
-Trùm đã có hình nhưng chưa có lối chơi, xem [Trạng thái](trang-thai.md).
+Năm trùm đứng trên bản đồ bằng gói `trum_<mã>`. Riêng Song Tướng Bùn đứng hai nơi nên mỗi tướng có gói riêng, `trum_song_tuong_bun_0` và `trum_song_tuong_bun_1`.
 
 ## 📝 Đợt làm đẹp sau
 

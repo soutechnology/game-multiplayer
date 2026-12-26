@@ -78,7 +78,7 @@ export interface FlagView {
 }
 
 export type AllyNews = { id: string; at: number } & (
-  | { kind: "alarm"; target: "co" | "quan" | "trai"; victim: string; attacker: string; soldiers: number; /** Số quân chỉ là ước chừng. */ about?: true; /** Những loại quân địch mang theo, khi có người gác đêm. */ troops?: Troop[]; x: number; y: number; arriveAt: number }
+  | { kind: "alarm"; target: "co" | "quan" | "trai" | "doanh_trai"; victim: string; attacker: string; soldiers: number; /** Số quân chỉ là ước chừng. */ about?: true; /** Những loại quân địch mang theo, khi có người gác đêm. */ troops?: Troop[]; x: number; y: number; arriveAt: number }
   | { kind: "burning"; attacker: string; x: number; y: number; until: number }
   | { kind: "lost" | "taken"; other: string; x: number; y: number }
   | { kind: "saved"; x: number; y: number }
@@ -113,7 +113,7 @@ export interface AllyListing extends AllyBrief { members: number; open: boolean;
 
 // ------------------------------------------------------------------ Chat
 
-export const CHAT = { maxLength: 200, history: 50, perMinute: 12, gapMs: 1_000, worldMarks: 2, keepDays: 7, maxGroups: 10, groupSize: 50 } as const;
+export const CHAT = { maxLength: 200, reportsPerDay: 30, history: 50, perMinute: 12, gapMs: 1_000, worldMarks: 2, keepDays: 7, maxGroups: 10, groupSize: 50 } as const;
 
 /** "the_gioi", "lien_minh" hoặc mã của một nhóm. */
 export type Channel = string;

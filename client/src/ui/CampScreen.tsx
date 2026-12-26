@@ -1,6 +1,8 @@
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { BUILDING, BUILDINGS, NEW_BUILDING, canPay, canPlace, countTroops, freeBuilders, freeSpot, isStanding, campScale, marksOf, parseTroop, plotSize, upgradeBlocked, upgradePrice, atMaxSize, carveBlocked, openQuirks, CRAFTS, SIZE_NAME, sickCount, type Building, type CampState, type Faction, type Origin } from "@game/shared";
 import { audio } from "../fx/audio.ts";
+import { LOW } from "../screen.ts";
+import { houseArt } from "../game/picture.ts";
 import { CAMP_FLAT } from "../game/campGround.ts";
 import type { CampHouse } from "../game/campScene.ts";
 import type { MapView } from "../game/MapView.ts";
@@ -13,9 +15,8 @@ interface Aim { /** Tâm khung nhìn, tính bằng ô. */ x: number; y: number; 
 const MAX_TILE = 96;
 /** Kéo quá chừng này điểm mới tính là kéo, ít hơn vẫn là bấm. */
 const SLOP = 8;
-/** Phần màn hình bị thanh trên và thanh dưới che. */
-const TOP = 96;
-const BOTTOM = 92;
+/** Phần màn hình bị thanh trên và thanh dưới che. Điện thoại nằm ngang thì nút dồn vào hai góc nên giữa màn hình trống. */
+const covered = (h: number) => (h <= LOW ? { TOP: 44, BOTTOM: 26 } : { TOP: 96, BOTTOM: 92 });
 /** Được nhìn quá mép khu đất chừng này ô, ngoài đó vẫn còn rừng. */
 const MARGIN = 7;
 /** Người thợ và người gánh đồ, trại nào cũng có. Lính đi xen giữa họ. */
@@ -58,9 +59,10 @@ export function CampScreen({ camp, faction, origin, now, day, run, placing, onPl
   /** Đưa góc nhìn vào lớp nút và cảnh vẽ. Không qua React nên kéo vẫn mượt. */
   const apply = useCallback(() => {
     const { clientWidth: w, clientHeight: h } = frame.current!;
+    const { TOP, BOTTOM } = covered(h);
     const least = Math.min((w * 0.98) / plot, (h - TOP - BOTTOM) / (plot * CAMP_FLAT));
     const a = aim.current;
-    a.tile = Math.max(least, Math.min(MAX_TILE, a.tile || Math.max(least, w < 700 ? 34 : 44)));
+    a.tile = Math.max(least, Math.min(MAX_TILE, a.tile || Math.max(least, w < 700 || h <= LOW ? 34 : 44)));
     // Không cho kéo trại ra khỏi màn hình.
     const [spanX, spanY] = [w / a.tile, (h - TOP - BOTTOM) / (a.tile * CAMP_FLAT)];
     const hold = (at: number, span: number, [from, to]: [number, number]) => {
@@ -216,7 +218,7 @@ export function CampScreen({ camp, faction, origin, now, day, run, placing, onPl
                 onClick={() => { if (!arranging && !placing) onOpen(id); }}
                 aria-label={raising !== null ? `${name} đang dựng` : id === "nha_chinh" ? `${name}, Bậc Trại ${marksOf(camp)}` : single ? name : `${name} cỡ ${SIZE_NAME[level as 1]}`}
               >
-                {flat && <img src={`/cong_trinh/icon_${id}.webp`} alt="" draggable={false} />}
+                {flat && <img src={`/cong_trinh/icon_${houseArt(id)}.webp`} alt="" draggable={false} />}
               </button>
               <div className="spot-label" style={box} aria-hidden="true">
                 <span className="tag">
