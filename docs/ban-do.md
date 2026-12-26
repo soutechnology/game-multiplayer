@@ -52,7 +52,7 @@ Bản đồ có một ranh giới duy nhất là đường tròn bán kính 470 
 | Loại | Vùng | Đánh người chơi | Mỏ và tài nguyên **[Đoán]** |
 | --- | --- | --- | --- |
 | An toàn | 5 vùng nhà: Rừng Mộc Khê, Cao nguyên Thạch Bàn, Vịnh Hải Đăng, Đồng cỏ Gió Ngựa, Sa mạc Gió Khô | Không bao giờ | Mỏ thường, đủ để lên cấp đều |
-| An toàn | Mọi vùng đất mới, các đảo và Biển Ngoài | Không bao giờ | Mỏ thường, thêm đặc sản riêng |
+| An toàn | Mọi vùng đất mới, các đảo và Biển Ngoài | Không bao giờ | Mỏ thường, thêm vật liệu theo loại đất |
 | PvP | 10 biên viễn: Đầm Cổ Thụ, Đồi Sương Lam, Hẻm Búa Rơi, Mỏ Cổ Đồng, Cửa Sông Muối, Bến Tàu Đắm, Thung Vó Đá, Đồi Cờ Rách, Ốc Đảo Câm, Lũy Cát Lún | Từ ngày 15 | Mỏ lớn: 3 đội cùng khai thác, mỗi chuyến được 125% mỏ thường |
 | PvP | Biển Sót, Biển Sâu và 5 lạch nước | Từ ngày 15 | Bãi cá, Ngọc Triều, xác thuyền |
 | PvP | 5 đáy cạn: Rừng San Hô, Hồ Gương Sót, Đồng Vỏ Ốc, Vực Gió Mặn, Phố Chìm | Từ ngày 29 | Mỏ rất lớn: 6 đội, mỗi chuyến được 150%, có Ngọc Triều |
@@ -242,38 +242,43 @@ Cả 10 vùng biên viễn đều giáp Biển Sót. Mỗi vùng có một Bến
 
 Đến mùa 4 là mùa Đông, Biển Ngoài đóng băng, bộ binh đi thẳng qua được và vẫn là vùng an toàn. Biển Sâu và năm lạch không đóng băng vì có nước nóng từ đáy, nên thuyền vẫn chạy và vẫn đánh nhau được.
 
-### Nét riêng và đặc sản của từng vùng
+### Nét riêng, mỏ và vật liệu của từng vùng
 
-> 🟡 Tên và địa hình năm vùng nhà đã có. Mỗi vùng ra 20 đặc sản mỗi ngày cho trại ở đó, và 10 mỗi chuyến thu thập đầy ở vùng khác.
+> ✅ Mỏ chia theo vùng, tám vật liệu, mỏ vật liệu và bãi xương cá lớn đã có trong game. Nét riêng về địa hình mới là ý tưởng. Mọi con số là **[Đoán]**.
 
-Mỗi vùng có một đặc sản không nơi nào khác có, dùng để luyện quân vùng của loại đất đó. Các vùng cùng địa hình thì đặc sản thay thế được cho nhau. Mùa 1 có 21 loại quân: 10 chung, 8 quân vùng và 3 thuyền. Danh sách nằm trong [Binh chủng và chiến tranh](binh-chung-chien-tranh.md).
+Mỗi loại đất có một vật liệu, dùng để luyện quân đặc biệt. Các vùng cùng loại đất chung một thứ, nên nhìn đất là biết có gì. Trước đây mỗi vùng có một đặc sản tên riêng, đã gộp lại ngày 26/12/2026, đồ người chơi đang có được cộng dồn sang tên mới. Mùa 1 có 21 loại quân: 10 chung, 8 quân vùng và 3 thuyền. Danh sách nằm trong [Binh chủng và chiến tranh](binh-chung-chien-tranh.md).
 
-| Vùng | Nét riêng | Đặc sản |
-| --- | --- | --- |
-| Rừng Mộc Khê | Rừng rậm, dây leo chằng chịt | Nhựa cây dính |
-| Cao nguyên Thạch Bàn | Vách đá dựng đứng | Đá phiến nhẹ |
-| Vịnh Hải Đăng | Vịnh kín, nước lặng | Gỗ nổi |
-| Đồng cỏ Gió Ngựa | Gió mạnh, cỏ cao quá đầu | Lông bờm |
-| Sa mạc Gió Khô | Bão cát che mắt | Cát mịn |
-| Đầm Cổ Thụ | Cây rỗng ruột, nước đục | Bùn đen |
-| Đồi Sương Lam | Sương dày cả ngày | Rêu tỏa sương |
-| Hẻm Búa Rơi | Hẻm hẹp, đá hay lăn | Đá tròn |
-| Mỏ Cổ Đồng | Mạch đồng lộ trên mặt đất | Đồng thô |
-| Cửa Sông Muối | Nước lợ, thuỷ triều lên xuống | Muối hạt |
-| Bến Tàu Đắm | Xác thuyền cổ khắp bờ | Ván thuyền cổ |
-| Thung Vó Đá | Đàn thú móng cứng | Sừng thú |
-| Đồi Cờ Rách | Chiến trường cũ | Vải cờ cũ |
-| Ốc Đảo Câm | Không có tiếng vang | Sậy hút tiếng |
-| Lũy Cát Lún | Đất sụt dưới chân | Đất sét dẻo |
-| Rừng San Hô | Khóm san hô khô sắc cạnh | San hô nhọn |
-| Hồ Gương Sót | Mặt nước phản chiếu | Vỏ trai bóng |
-| Đồng Vỏ Ốc | Vỏ ốc to bằng nhà | Vỏ ốc lớn |
-| Vực Gió Mặn | Gió giật từ dưới vực | Xương cánh |
-| Phố Chìm | Nhà cổ và đường hầm ngập nước | Chuông gốm |
+Cột mỏ là phần trăm mỏ thức ăn, gỗ, đá, đá lửa trong số mỏ thường của vùng.
 
-- **Cách có đặc sản:** đặt trại trong vùng, đến khai thác, hoặc đổi qua hiệp định giao thương. Không phe nào được độc quyền.
-- **Công bằng:** đặc sản mọi vùng ngang giá trị. Vùng xa chỉ khác kiểu chơi, không mạnh hơn.
-- **Đất mới:** mỗi vùng và đảo mở thêm cũng có đặc sản riêng, để việc khám phá luôn có lý do.
+| Vùng | Nét riêng | Vật liệu | Mỏ |
+| --- | --- | --- | --- |
+| Rừng Mộc Khê | Rừng rậm, dây leo chằng chịt | Nhựa cây | 42 / 42 / 9 / 7 |
+| Cao nguyên Thạch Bàn | Vách đá dựng đứng | Đá phiến | 28 / 16 / 30 / 26 |
+| Vịnh Hải Đăng | Vịnh kín, nước lặng | Gỗ nổi | 42 / 38 / 13 / 7 |
+| Đồng cỏ Gió Ngựa | Gió mạnh, cỏ cao quá đầu | Sừng thú | 48 / 25 / 18 / 9 |
+| Sa mạc Gió Khô | Bão cát che mắt | Cát mịn | 22 / 20 / 38 / 20 |
+| Đầm Cổ Thụ | Cây rỗng ruột, nước đục | Bùn đen | 50 / 32 / 8 / 10 |
+| Đồi Sương Lam | Sương dày cả ngày | Nhựa cây | 32 / 52 / 10 / 6 |
+| Hẻm Búa Rơi | Hẻm hẹp, đá hay lăn | Đá phiến | 15 / 20 / 45 / 20 |
+| Mỏ Cổ Đồng | Mạch đồng lộ trên mặt đất | Đá phiến | 25 / 12 / 25 / 38 |
+| Cửa Sông Muối | Nước lợ, thuỷ triều lên xuống | Gỗ nổi | 55 / 18 / 16 / 11 |
+| Bến Tàu Đắm | Xác thuyền cổ khắp bờ | Gỗ nổi | 35 / 45 / 8 / 12 |
+| Thung Vó Đá | Đàn thú móng cứng | Sừng thú | 52 / 18 / 18 / 12 |
+| Đồi Cờ Rách | Chiến trường cũ | Sừng thú | 22 / 28 / 18 / 32 |
+| Ốc Đảo Câm | Không có tiếng vang | Cát mịn | 48 / 22 / 22 / 8 |
+| Lũy Cát Lún | Đất sụt dưới chân | Cát mịn | 25 / 15 / 42 / 18 |
+| Rừng San Hô | Khóm san hô khô sắc cạnh | San hô nhọn | 30 / 14 / 42 / 14 |
+| Hồ Gương Sót | Mặt nước phản chiếu | Gỗ nổi | 52 / 26 / 10 / 12 |
+| Đồng Vỏ Ốc | Vỏ ốc to bằng nhà | San hô nhọn | 20 / 26 / 40 / 14 |
+| Vực Gió Mặn | Gió giật từ dưới vực | Đá phiến | 20 / 22 / 22 / 36 |
+| Phố Chìm | Nhà cổ và đường hầm ngập nước | Bùn đen | 30 / 46 / 16 / 8 |
+
+- **Cách có vật liệu:** trại ở trong vùng được 20 món mỗi ngày, đi lấy tài nguyên thường nhặt kèm 10 món mỗi chuyến đầy, mỏ vật liệu cho 30 món mỗi chuyến đầy, hoặc đổi hàng. Không phe nào được độc quyền.
+- **Mỏ vật liệu:** ở vùng nhà cứ 20 mỏ có một, ở biên viễn và đáy cạn cứ 10 mỏ có một. Rốn Nước không có.
+- **Biển:** mỗi lạch có 10 bãi thì 2 bãi xương cá lớn, mỗi khúc Biển Sâu có 12 bãi thì 4 bãi xương. Còn lại là bãi cá.
+- **Công bằng:** vật liệu mọi loại đất ngang giá trị, tính 400 điểm một món khi đổi hàng.
+- **Đất mới:** vùng và đảo mở thêm theo loại đất của nó. Biển Ngoài chỉ có cá.
+- **Các thời đại sau:** mỗi loại đất đổi sang vật liệu khác, xem [Các mùa sau](cac-mua-sau.md#tài-nguyên-theo-thời-đại).
 
 ### Giữ thế giới hoàn toàn hư cấu
 

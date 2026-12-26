@@ -37,6 +37,7 @@ Chỗ nhuộm màu phe tô bằng màu `'phe'`: máy xuất riêng `<tên>_mau.p
 | `cong_trinh_dem.py`, `xuat_dem.py` | công trình và cảnh vật ban đêm, chụp ba lớp |
 | `nen_dem.py` | nền đất đêm lát liền mạch và mặt sóng: `assets/nen/nen_dem_*`, `song_dem` |
 | `ban_do_dem.py` | núi, mỏ, bến, cá, trại `thanh_<phe>_1` và thành `thanh_<phe>_2` của bản đồ đêm |
+| `vat_lieu_dem.py`, `goi_vat_lieu.py` | mỏ của 7 vật liệu và bãi xương cá, gói riêng vào `assets/canh/vat_lieu*` và `assets/hinh/mo_*` |
 | `quai_bo.py` | nặn quái vật liền khối: da, vảy, lông, rêu, khớp xương, chân tự co |
 | `quai_dem.py`, `trum_dem.py`, `nhom_dem.py` | bốn loài thú, năm trùm, nhóm chạy đói và cướp đói |
 | `o_thu.py` | bốn ổ thú để trống, game đặt con thú cử động lên trước cửa ổ |
@@ -77,6 +78,7 @@ Game đọc `assets/tuong` (đứng yên, 512), `assets/tuong_dong` (WebP cử �
     python ../vat_pham/bieu_tuong.py /tmp/i luong go           # biểu tượng, vật phẩm (THO=1 ra nháp), rồi: python ../vat_pham/goi.py /tmp/i
     python nen_dem.py ../../assets/nen                          # nền đất bản đồ
     python goi_ban_do.py /tmp/c ../../assets                    # gói cảnh bản đồ (thay cho goi_dem.py ban_do)
+    python goi_vat_lieu.py /tmp/c ../../assets                  # gói mỏ vật liệu, sau khi chụp mo_<vật liệu> và mo_<vật liệu>_lon
     python xuat_quai.py chup /tmp/q cua_dat                     # thú, trùm, nhóm (bỏ qua khung đã có)
     python xuat_quai.py chan_dung /tmp/q cua_dat                # hình lớn trong cửa sổ
     python xuat_quai.py goi /tmp/q ../../assets cua_dat         # gói vào game

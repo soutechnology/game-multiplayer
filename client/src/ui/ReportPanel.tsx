@@ -1,4 +1,4 @@
-import { BEAST, GENERAL, REGION, RESOURCES, RESOURCE_NAME, countTroops, type BattleOrder, type Beast, type Haul, type Report } from "@game/shared";
+import { BEAST, GENERAL, GOOD_NAME, REGION, RESOURCES, RESOURCE_NAME, countTroops, type BattleOrder, type Beast, type Haul, type Report } from "@game/shared";
 import { BossReport, bossHeadline } from "./BossCards.tsx";
 import { listTroops } from "./BuildingPanel.tsx";
 import { giftText } from "./GiftNotice.tsx";
@@ -42,13 +42,13 @@ function Orders({ orders = [] }: { orders?: BattleOrder[] | undefined }) {
 
 /** Bầy thú, hoặc Đám Cướp Đói. */
 export const foeName = ({ beast, bandit }: { beast: Beast; bandit?: true }): string => (bandit ? "Đám Cướp Đói" : BEAST[beast].name);
-const haulText = ({ resource, amount, gems }: Haul) => `${num(amount)} ${RESOURCE_NAME[resource].toLowerCase()}${gems ? ` và ${gems} Ngọc Triều` : ""}`;
+const haulText = ({ resource, amount, gems }: Haul) => `${num(amount)} ${GOOD_NAME[resource].toLowerCase()}${gems ? ` và ${gems} Ngọc Triều` : ""}`;
 
 function headline(r: Report): string {
   if (r.kind === "battle") return `${r.won ? "Thắng" : "Thua"} ${foeName(r)} cấp ${r.level}`;
   if (r.kind === "duel") return `${r.won ? "Thắng" : "Thua"} quân của ${r.foe.tag ? `[${r.foe.tag}] ` : ""}${r.foe.name}`;
   if (r.kind === "boss") return bossHeadline(r);
-  if (r.kind === "gather") return `Mang về ${num(r.amount)} ${RESOURCE_NAME[r.resource].toLowerCase()}${r.gems ? ` và ${r.gems} Ngọc Triều` : ""}${r.special ? `, thêm ${r.special.count} ${REGION[r.special.region].special!.toLowerCase()}` : ""}${r.round > 3 ? " (đã quá ba vòng hôm nay nên được ít hơn)" : ""}`;
+  if (r.kind === "gather") return `Mang về ${num(r.amount)} ${GOOD_NAME[r.resource].toLowerCase()}${r.gems ? ` và ${r.gems} Ngọc Triều` : ""}${r.extra ? `, thêm ${r.extra.count} ${GOOD_NAME[r.extra.material].toLowerCase()}` : ""}${r.round > 3 ? " (đã quá ba vòng hôm nay nên được ít hơn)" : ""}`;
   if (r.kind === "gift") return `Ban quản trị tặng ${giftText(r)}`;
   if (r.kind === "strike" || r.kind === "aftermath") return natureHeadline(r);
   return r.text;

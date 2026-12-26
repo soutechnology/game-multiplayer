@@ -33,6 +33,8 @@ Mỗi đoàn chở một đạo. Quân trên thuyền không tự đánh đượ
 
 ## Đánh cá
 
+Ngoài biển có bãi cá và bãi xương cá lớn, chừng ba bãi cá thì có một bãi xương. Bãi xương cho [xương cá lớn](T%C3%A0i-nguy%C3%AAn-v%C3%A0-thu-th%E1%BA%ADp), một chuyến đầy được 30 món.
+
 Bãi cá cho thức ăn. Đoàn toàn Thuyền Khoét đánh được nhiều hơn 25%.
 
 ## Bão biển

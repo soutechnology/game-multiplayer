@@ -120,18 +120,18 @@ Quân vùng mạnh hơn quân chung cùng vai 5% khi đánh trên loại đất 
 3. Lính chung cùng vai học lên quân vùng chỉ tốn 30% công luyện mới. Ví dụ Cung Búp thành Leo Tán.
 4. Dời đi thì giữ lính đã có, nhưng không luyện thêm được.
 
-Luyện quân vùng cần thêm một ít đặc sản của đúng loại đất. Đặc sản lấy bằng cách đặt trại, khai thác hoặc giao thương, theo [Bản đồ](ban-do.md#nét-riêng-và-đặc-sản-của-từng-vùng). Vùng nào trong cùng loại đất cũng dùng được, giá trị ngang nhau.
+Luyện quân vùng cần thêm vật liệu của đúng loại đất, cứ 10 lính tốn một món. Cách lấy vật liệu ở [Bản đồ](ban-do.md#nét-riêng-mỏ-và-vật-liệu-của-từng-vùng).
 
-| Quân vùng | Dùng một trong các đặc sản |
+| Quân vùng | Vật liệu |
 | --- | --- |
-| Leo Tán | Nhựa cây dính, Rêu tỏa sương |
-| Lăn Đá | Đá phiến nhẹ, Đá tròn, Đồng thô, Xương cánh |
-| Thả Lưới | Gỗ nổi, Muối hạt, Ván thuyền cổ, Vỏ trai bóng |
-| Lùa Bầy | Lông bờm, Sừng thú, Vải cờ cũ |
-| Vùi Cát | Cát mịn, Sậy hút tiếng, Đất sét dẻo |
-| Thổi Ống | Bùn đen, Chuông gốm |
-| Vỏ Ốc | San hô nhọn, Vỏ ốc lớn |
-| Gọi Triều | Đặc sản của bất kỳ vùng đáy cạn nào |
+| Leo Tán | Nhựa cây |
+| Lăn Đá | Đá phiến |
+| Thả Lưới | Gỗ nổi |
+| Lùa Bầy | Sừng thú |
+| Vùi Cát | Cát mịn |
+| Thổi Ống | Bùn đen |
+| Vỏ Ốc | San hô nhọn |
+| Gọi Triều | San hô nhọn |
 
 Không phe nào sở hữu sẵn quân riêng. Mỗi vùng nhà có một loại đất, nên phe nào cũng có đúng một quân vùng ở gần. Muốn loại khác thì xin Giấy Tạm Trú, dời thành hoặc tranh tháp.
 

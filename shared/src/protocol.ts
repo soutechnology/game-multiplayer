@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { BATTLE, BUILDINGS, GENERALS, GROUNDS, REGIONALS, RESOURCES, SKILLS, TROOPS, YARDS, type Beast, type General, type Leader, type Origin, type Rarity, type Resource, type Troop } from "./balance.ts";
+import { BATTLE, BUILDINGS, GENERALS, GROUNDS, GOODS, REGIONALS, RESOURCES, SKILLS, TROOPS, YARDS, type Beast, type General, type Good, type Leader, type Material, type Origin, type Rarity, type Resource, type Troop } from "./balance.ts";
 import { ALLY_COLORS, ALLY_LINES, CHAT, type AllyListing, type AllyNews, type AllyState, type ChatGroup, type ChatLine, type FlagView } from "./alliance.ts";
 import { RANKS, RANK_BOARDS, type RankBoard, type RankRow } from "./rank.ts";
 import { ROUTES, TRADE, type TradeState, type TradeView } from "./trade.ts";
@@ -23,6 +23,8 @@ const count = z.number().int().min(1).max(1_000_000);
 const troops = z.record(z.string().refine(isTroopKey), count).refine((t) => Object.keys(t).length > 0 && Object.keys(t).length <= 15);
 /** Tài nguyên góp hoặc gửi đi. */
 const bag = z.partialRecord(z.enum(RESOURCES), count).refine((b) => Object.keys(b).length > 0);
+/** Hàng đem đổi, có cả vật liệu. */
+const goods = z.partialRecord(z.enum(GOODS), count).refine((b) => Object.keys(b).length > 0);
 const label = (min: number, max: number) => z.string().trim().min(min).max(max).regex(/^[\p{L}\p{M}\p{N}_ ]+$/u);
 const channel = z.union([z.literal("the_gioi"), z.literal("lien_minh"), id]);
 /** Đem quân tới một mặt trại đang bị vây. Máy chủ tự biết mình đánh hay giữ, và tự chọn chỗ đứng. */
@@ -116,7 +118,7 @@ export const ClientMessage = z.discriminatedUnion("t", [
   z.object({ t: z.literal("siegePlea"), id, how: z.enum(PLEAS) }),
   z.object({ t: z.literal("siegeAnswer"), id, siege: id, yes: z.boolean() }),
   /** Đổi hàng. days từ 2 trở lên là hiệp định, mỗi ngày đổi một lần. to: tên người nhận, bỏ trống là treo ở chợ. */
-  z.object({ t: z.literal("tradeOffer"), id, give: bag, want: bag, days: z.number().int().min(1).max(TRADE.maxDays), route: z.enum(ROUTES).optional(), to: z.string().trim().min(1).max(20).optional() }),
+  z.object({ t: z.literal("tradeOffer"), id, give: goods, want: goods, days: z.number().int().min(1).max(TRADE.maxDays), route: z.enum(ROUTES).optional(), to: z.string().trim().min(1).max(20).optional() }),
   z.object({ t: z.literal("tradeAccept"), id, trade: id }),
   /** Rút lời đề nghị của mình hoặc từ chối lời gửi cho mình. */
   z.object({ t: z.literal("tradeDrop"), id, trade: id }),
@@ -158,7 +160,7 @@ export type Post = { kind: "guard" | "siege"; flag: string } | { kind: "camp"; s
 
 export type Task =
   /** Đang đi tới để làm việc, hoặc đang làm khi `until` khác null. */
-  | { kind: "gather"; site: string; resource: Resource; since: number | null; until: number | null }
+  | { kind: "gather"; site: string; resource: Good; since: number | null; until: number | null }
   | { kind: "fight"; site: string; beast: Beast; bandit?: true; level: number; since: number | null; until: number | null; battle: BattleView | null }
   /** Tới giữ cờ của liên minh mình, hoặc tới hạ cờ của phe khác. */
   | { kind: "guard"; flag: string }
@@ -174,16 +176,16 @@ export type Task =
   | { kind: "hold" }
   | { kind: "return" };
 
-/** Việc giao được: lấy một loại tài nguyên, hoặc săn quanh trại. */
-export type Chore = Resource | "san";
+/** Việc giao được: lấy một loại tài nguyên hay vật liệu, hoặc săn quanh trại. */
+export type Chore = Good | "san";
 
 /** Phần riêng của đạo quân. Trinh sát không có. */
 export interface Army {
   troops: Troops;
   wounded: Troops;
   task: Task;
-  /** round: vòng thu thập thứ mấy trong ngày. */
-  load: { resource: Resource; amount: number; round: number; gems?: number; special?: { region: Region; count: number } } | null;
+  /** round: vòng thu thập thứ mấy trong ngày. extra: vật liệu của vùng nhặt kèm khi lấy tài nguyên. */
+  load: { resource: Good; amount: number; round: number; gems?: number; extra?: { material: Material; count: number } } | null;
   /** Thức ăn mang theo, tính từ `fedAt`. */
   food: number;
   fedAt: number;
@@ -208,12 +210,12 @@ export interface OwnUnit {
   army: Army | null;
 }
 
-/** Phần thêm của mỏ lớn ở vùng giữa. opensAt: còn chưa mọc, chỉ báo trước chỗ. sea: bãi cá, chỉ thuyền tới được. */
+/** Phần thêm của mỏ lớn ở vùng giữa. opensAt: còn chưa mọc, chỉ báo trước chỗ. sea: bãi cá hay bãi xương, chỉ thuyền tới được. */
 export interface MineInfo { teams: number; slots: number; opensAt: number | null; sea?: true }
 
 /** Một bãi tài nguyên, bầy thú hoặc phế tích trên phần đất đã khám phá. busy: không còn chỗ cho đạo nào nữa. */
 export type Site = { id: string; x: number; y: number; level: number; busy: boolean } & (
-  | { kind: "node"; resource: Resource; points: number; max: number; mine?: MineInfo }
+  | { kind: "node"; resource: Good; points: number; max: number; mine?: MineInfo }
   | { kind: "ruin"; name: string; faction: Faction; by: string; at: number }
   /** bandit: Đám Cướp Đói, đánh như một bầy thú. */
   | { kind: "beast"; beast: Beast; bandit?: true }
@@ -222,12 +224,12 @@ export type Site = { id: string; x: number; y: number; level: number; busy: bool
 );
 
 /** Của lấy được của đối phương sau trận. */
-export interface Haul { resource: Resource; amount: number; gems: number }
+export interface Haul { resource: Good; amount: number; gems: number }
 
 export type Report = { id: string; at: number; x: number; y: number } & (
   | { kind: "battle"; /** Chủ tướng dẫn đạo quân mình. */ chief?: General; beast: Beast; bandit?: true; level: number; won: boolean; sent: Troops; fallen: Troops; enemy: Troops; history: [number, number][]; reward: Partial<Record<Resource, number>>; minutes: number; shards?: Record<Rarity, number>; orders?: BattleOrder[] }
   | { kind: "duel"; chief?: General; orders?: BattleOrder[]; foe: Foe; won: boolean; sent: Troops; fallen: Troops; enemy: number; enemyLeft: number; dead?: number; looted?: Haul; robbed?: Haul }
-  | { kind: "gather"; resource: Resource; amount: number; round: number; gems?: number; special?: { region: Region; count: number } }
+  | { kind: "gather"; resource: Good; amount: number; round: number; gems?: number; extra?: { material: Material; count: number } }
   /** Quà do quản trị viên tặng. */
   | { kind: "gift"; bag: Partial<Record<Resource, number>>; minutes: number; note: string }
   | { kind: "note"; text: string }

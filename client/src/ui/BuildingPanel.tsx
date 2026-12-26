@@ -2,11 +2,11 @@ import { useContext, useState } from "react";
 import {
   BRANCH, BUILDING, BUILDINGS, GROUND_NAME, NAVY, NEW_BUILDING, PEOPLE, PRODUCER, POINTS, RESOURCE_NAME, SIZE, SIZE_NAME, TIER, TIERS, TRAINING, VAULT,
   atMaxSize, batchLimit, branchesOf, branchUnlocked, buildJobs, campRow, canPay, countTroops, freeBuilders, healPrice, housing, inTraining, isBarracks, isStanding, jobTroops, levelRow, marchPace, marksOf, parseTroop,
-  REGION, REGIONAL, REGIONAL_TRAINING, SHIP, TRAIT, isRegional, isShip, learnPrice, regionalBlocked, regionalsOf, specialsFor, specialsHeld, specialsNeeded, troopKey,
+  MATERIALS, GOOD_NAME, REGION, REGIONAL, REGIONAL_TRAINING, SHIP, TRAIT, isRegional, isShip, learnPrice, regionalBlocked, regionalsOf, regionsWith, materialsNeeded, troopMaterial, stockOf, troopKey,
   recruitLimit, soldiersTotal, statsOf, studyPrice, trainPrice, tuning, upgradeBlocked, upgradePrice, wardCapacity,
-  type Branch, type Building, type CampState, type Origin, type Tier, type Troop, type Troops, type Yard,
+  type Branch, type Building, type CampState, type Goods, type Origin, type Tier, type Troop, type Troops, type Yard,
 } from "@game/shared";
-import { BoostContext, Cost, FactionContext, Icon, Lack, LoreContext, Sheet, Slider, StatRow, num, type Run } from "./common.tsx";
+import { BoostContext, Cost, FactionContext, GatherContext, Icon, homeOf, Lack, LoreContext, Sheet, Slider, StatRow, num, type Run } from "./common.tsx";
 import { CraftPanel, Tidy } from "./CraftPanel.tsx";
 import { JobLine } from "./JobLine.tsx";
 
@@ -40,10 +40,25 @@ export function BuildingPanel(props: Props) {
       {building === "benh_xa" && <Ward {...props} />}
       {building === "hoc_vien" && <Academy {...props} />}
       {building === "dai_tuong" && <button className="primary" onClick={props.onLeaders}>Xem và rèn tướng</button>}
+      {building === "kho" && <Store camp={camp} />}
       {PRODUCER[building] && <Tidy camp={camp} pace={props.pace} run={run} />}
       {building === "nha_chinh" && <><CraftPanel {...props} /><People camp={camp} run={run} /></>}
       {!info.single && <Upgrade {...props} now={now} />}
     </Sheet>
+  );
+}
+
+/** Vật liệu đang có, và nơi lấy từng thứ. */
+function Store({ camp }: { camp: CampState }) {
+  const gather = useContext(GatherContext);
+  return (
+    <div className="block">
+      <h3>Vật liệu</h3>
+      <p className="muted">Để luyện quân đặc biệt. Bấm vào một thứ để tìm mỏ gần nhất. Vật liệu trong trại không ai cướp được.</p>
+      <div className="choices goods">
+        {MATERIALS.map((m) => <button key={m} onClick={() => gather(m)}><Icon name={m} size={40} />{GOOD_NAME[m]}<b>{num(Math.floor(stockOf(camp, m)))}</b><small>{homeOf(m)}</small></button>)}
+      </div>
+    </div>
   );
 }
 
@@ -153,12 +168,14 @@ export function Training({ barracks, camp, now, pace, run }: Pick<Props, "camp" 
   const priceOf = (n: number) => (teach ? learnPrice(tier, n) : trainPrice(tier, n));
   const one = priceOf(1).cost;
   const affordable = Math.min(...(["luong", "go", "quang"] as const).filter((r) => one[r]).map((r) => Math.floor(camp.resources[r] / one[r]!)));
-  const special = regional ? specialsHeld(camp, regional) : Infinity;
+  const material = regional && troopMaterial(regional);
+  const held = material ? Math.floor(stockOf(camp, material)) : Infinity;
   const students = camp.troops[troopKey(role, tier)] ?? 0;
-  const max = Math.max(0, Math.min(batchLimit(camp, barracks), teach ? students : recruitLimit(camp), affordable, Math.floor(special / REGIONAL_TRAINING.special)));
+  const max = Math.max(0, Math.min(batchLimit(camp, barracks), teach ? students : recruitLimit(camp), affordable, Math.floor(held / REGIONAL_TRAINING.material + 1e-6)));
   const [wanted, setCount] = useState(20);
   const count = Math.min(wanted, max);
   const price = priceOf(count);
+  const withMaterial = (cost: Goods, n: number): Goods => (material ? { ...cost, [material]: materialsNeeded(n) } : cost);
   const info = BRANCH[branch];
   return (
     <div className="block">
@@ -196,17 +213,17 @@ export function Training({ barracks, camp, now, pace, run }: Pick<Props, "camp" 
       {blocked ? <p className="warn">{blocked}</p> : jobs.length >= TRAINING.queue ? <p className="warn">Đã có một mẻ đang luyện và một mẻ chờ.</p> : (
         <>
           <Slider value={count} max={max} onChange={setCount} label="Số lính muốn luyện" />
-          <Cost cost={price.cost} camp={camp} seconds={price.seconds / pace / faster} />
-          {regional && <p className="gain"><span>Đặc sản cần, 10 lính một phần</span><b>{num(specialsNeeded(count))} / {num(special)}</b></p>}
-          {regional && special < 1 && <p className="warn">Đặc sản có thêm khi trại nằm trong vùng, hoặc khi thu thập ở {specialsFor(regional, REGIONAL[regional].land).map((r) => REGION[r].name).join(", ")}.</p>}
+          <Cost cost={withMaterial(price.cost, count)} camp={camp} seconds={price.seconds / pace / faster} />
+          {regional && <p className="gain"><span>{GOOD_NAME[material!]}, 10 lính một món</span><b>đang có {num(held)}</b></p>}
+          {material && held < 1 && <p className="muted">{GOOD_NAME[material]} lấy ở đất {homeOf(material)}: {regionsWith(material).map((r) => REGION[r].name).join(", ")}. Trại nằm trong vùng thì có thêm mỗi ngày, không thì đi mỏ hoặc đổi hàng.</p>}
           <p className="muted">
             {teach ? `Có ${num(students)} ${BRANCH[role].name} bậc ${tier} ở trong trại. Đang học thì chưa ra trận được, hủy giữa chừng lấy lại được một nửa chi phí.` : recruitLimit(camp) === 0
               ? "Lính đã bằng số dân. Hãy lên Bậc Trại để có thêm chỗ ở cho dân."
               : `Lấy ${count} người từ dân, còn ${num(camp.people - inTraining(camp) - count)} dân. Ăn thêm ${num(count * PEOPLE.soldierEatsPerDay)} thức ăn mỗi ngày.`}
           </p>
-          <Lack camp={camp} cost={one} />
+          <Lack camp={camp} cost={withMaterial(one, 1)} />
           <button className="primary" disabled={count < 1} onClick={() => run(teach ? { t: "learn", branch: regional, tier, count } : { t: "train", barracks, branch, tier, count })}>
-            {max < 1 ? (teach && !students ? `Chưa có ${BRANCH[role].name} bậc ${tier}` : special < 1 ? "Chưa đủ đặc sản" : "Chưa đủ tài nguyên") : `${teach ? "Cho học" : barracks === "ben" ? "Đóng thuyền cho" : "Luyện"} ${count} lính`}
+            {max < 1 ? (teach && !students ? `Chưa có ${BRANCH[role].name} bậc ${tier}` : held < 1 ? `Chưa có ${GOOD_NAME[material!].toLowerCase()}` : "Chưa đủ tài nguyên") : `${teach ? "Cho học" : barracks === "ben" ? "Đóng thuyền cho" : "Luyện"} ${count} lính`}
           </button>
         </>
       )}

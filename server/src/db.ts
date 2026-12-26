@@ -97,7 +97,7 @@ export function campToRow(playerId: string, camp: CampState) {
   };
 }
 
-/** before: chỗ ở, tướng và ngày lập của trại lưu từ bản chưa có đặc sản, tướng và thiên tai. */
+/** before: chỗ ở, tướng và ngày lập của trại lưu từ bản chưa có vật liệu, tướng và thiên tai. */
 export function rowToCamp(row: Selectable<CampRow>, before: { region: Region; since: number; leader: Leader; bornAt: number }): CampState {
   return {
     at: row.at.getTime(), seenAt: row.seen_at.getTime(),
@@ -105,7 +105,7 @@ export function rowToCamp(row: Selectable<CampRow>, before: { region: Region; si
     people: row.people, away: row.away, hungryHours: row.hungry_hours, stamina: row.stamina, speedupMinutes: row.speedup_minutes, tier: row.tier,
     buildings: row.buildings, troops: row.troops, wounded: row.wounded, jobs: row.jobs, stats: row.stats, claimed: row.claimed, gather: row.gather,
     gems: row.gems, war: { ...peacefulWar(), ...row.war },
-    lore: { region: before.region, since: before.since, specials: {}, ...row.lore }, leaders: { ...newLeaders(before.leader), ...row.leaders }, craft: row.craft,
+    lore: { region: before.region, since: before.since, materials: {}, ...row.lore }, leaders: { ...newLeaders(before.leader), ...row.leaders }, craft: row.craft,
     nature: { ...calmNature(before.bornAt), ...row.nature },
   };
 }

@@ -161,19 +161,19 @@ describe("quân vùng", () => {
   it("cho lính chung học lên, hủy giữa chừng thì lính về đủ", async () => {
     await crowd(1, ["Học Trò", "lam_uoc"]);
     await reboot(async () => {
-      await give("Học Trò", { "cung_bup:1": 100 }, `, buildings = jsonb_set(buildings, '{trai_cung,level}', '3'), lore = '{"region": "moc_khe", "since": 0, "specials": {"moc_khe": 5}}'`);
+      await give("Học Trò", { "cung_bup:1": 100 }, `, buildings = jsonb_set(buildings, '{trai_cung,level}', '3'), lore = '{"region": "moc_khe", "since": 0, "materials": {"nhua_cay": 5}}'`);
     });
     let device = await login("Học Trò");
     const learn = { t: "learn", branch: "leo_tan", tier: 1 } as const;
-    expect(await device.command({ ...learn, count: 90 })).toMatch(/Cần 9 đặc sản/);
+    expect(await device.command({ ...learn, count: 90 })).toMatch(/Cần 9 nhựa cây/);
     expect(await device.command({ ...learn, branch: "thoi_ong", count: 10 })).toMatch(/đầm bùn|Bậc Trại 14|đủ số lính/);
     expect(await device.command({ ...learn, count: 40 })).toBeNull();
     expect(device.camp.troops["cung_bup:1"]).toBe(60);
     const [job] = device.camp.jobs;
-    expect(job).toMatchObject({ kind: "learn", count: 40, specials: { moc_khe: 4 } });
+    expect(job).toMatchObject({ kind: "learn", count: 40, materials: { nhua_cay: 4 } });
     expect(await device.command({ t: "cancel", jobId: job!.id })).toBeNull();
     expect(device.camp.troops["cung_bup:1"]).toBe(100);
-    expect(Math.floor(device.camp.lore.specials.moc_khe!)).toBe(3);
+    expect(Math.floor(device.camp.lore.materials.nhua_cay!)).toBe(3);
     await reboot(async () => {}, 5_000);
     device = await login("Học Trò");
     expect(await device.command({ ...learn, count: 10 })).toBeNull();

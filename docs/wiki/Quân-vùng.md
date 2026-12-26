@@ -17,21 +17,21 @@ Tài riêng cần loại quân đó chiếm ít nhất 10% đạo, trừ khi ghi
 
 1. Trại đạt Bậc Trại 14 và có bãi tập đúng loại.
 2. Trại đã ở vùng có loại đất đó đủ 3 ngày, **hoặc** liên minh có cờ đang giữ đất ở một vùng cùng loại đất.
-3. Có đặc sản: cứ 10 lính tốn một phần.
+3. Có vật liệu: cứ 10 lính tốn một món.
 
 Cho lính chung cùng vai **học lên** chỉ tốn 30% giá và thời gian so với luyện từ đầu. Hủy giữa chừng thì lấy lại được một nửa.
 
-## Đặc sản
+## Vật liệu
 
-Trại nằm ở vùng nào thì được 20 phần đặc sản của vùng đó mỗi ngày. Đi thu thập đầy một chuyến ở vùng khác được 10 phần.
+Trại nằm ở vùng nào thì được 20 món vật liệu của vùng đó mỗi ngày. Các cách lấy khác ở [Tài nguyên và thu thập](T%C3%A0i-nguy%C3%AAn-v%C3%A0-thu-th%E1%BA%ADp).
 
-| Quân vùng | Dùng một trong các đặc sản |
-| --- | --- |
-| Leo Tán | Nhựa cây dính (Rừng Mộc Khê), Rêu tỏa sương (Đồi Sương Lam) |
-| Lăn Đá | Đá phiến nhẹ (Cao nguyên Thạch Bàn), Đá tròn (Hẻm Búa Rơi), Đồng thô (Mỏ Cổ Đồng), Xương cánh (Vực Gió Mặn) |
-| Thả Lưới | Gỗ nổi (Vịnh Hải Đăng), Muối hạt (Cửa Sông Muối), Ván thuyền cổ (Bến Tàu Đắm), Vỏ trai bóng (Hồ Gương Sót) |
-| Lùa Bầy | Lông bờm (Đồng cỏ Gió Ngựa), Sừng thú (Thung Vó Đá), Vải cờ cũ (Đồi Cờ Rách) |
-| Vùi Cát | Cát mịn (Sa mạc Gió Khô), Sậy hút tiếng (Ốc Đảo Câm), Đất sét dẻo (Lũy Cát Lún) |
-| Thổi Ống | Bùn đen (Đầm Cổ Thụ), Chuông gốm (Phố Chìm) |
-| Vỏ Ốc | San hô nhọn (Rừng San Hô), Vỏ ốc lớn (Đồng Vỏ Ốc) |
-| Gọi Triều | Đặc sản của bất kỳ vùng Đáy cạn nào |
+| Quân vùng | Vật liệu | Vùng có |
+| --- | --- | --- |
+| Leo Tán | Nhựa cây | Rừng Mộc Khê, Đồi Sương Lam |
+| Lăn Đá | Đá phiến | Cao nguyên Thạch Bàn, Hẻm Búa Rơi, Mỏ Cổ Đồng, Vực Gió Mặn |
+| Thả Lưới | Gỗ nổi | Vịnh Hải Đăng, Cửa Sông Muối, Bến Tàu Đắm, Hồ Gương Sót |
+| Lùa Bầy | Sừng thú | Đồng cỏ Gió Ngựa, Thung Vó Đá, Đồi Cờ Rách |
+| Vùi Cát | Cát mịn | Sa mạc Gió Khô, Ốc Đảo Câm, Lũy Cát Lún |
+| Thổi Ống | Bùn đen | Đầm Cổ Thụ, Phố Chìm |
+| Vỏ Ốc | San hô nhọn | Rừng San Hô, Đồng Vỏ Ốc |
+| Gọi Triều | San hô nhọn | Rừng San Hô, Đồng Vỏ Ốc |

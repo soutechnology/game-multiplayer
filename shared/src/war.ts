@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { BRANCH, BUILDINGS, PEOPLE, POINTS, RESOURCES, SITES, gameDay, levelRow, type Bag, type Building, type Resource } from "./balance.ts";
+import { BRANCH, BUILDINGS, PEOPLE, POINTS, RESOURCES, SITES, gameDay, levelRow, type Bag, type Building, type Goods, type Resource } from "./balance.ts";
 import { bagPoints } from "./trade.ts";
 import { CRAFTS, CraftRules, DEFAULT_CRAFT_RULES, RANK_MAX, buildingShare, campRow, quirk } from "./craft.ts";
 import { addTroops, parseTroop, ratesPerHour, type CampState, type Troops } from "./camp.ts";
@@ -148,12 +148,12 @@ export const LOOT = { share: 0.5, tripsPerDay: 1, razeTrips: 3 } as const;
 export const lootRoom = (camp: CampState, day: number) =>
   Math.max(0, campRow(camp).trip * LOOT.tripsPerDay - (camp.war.lootDay === day ? camp.war.lootPoints : 0));
 /** Nhận của cướp được trong mức trần ngày, trả về phần thật sự nhận. */
-export function takeLoot(camp: CampState, bag: Partial<Bag>, now: number, pace: number): Partial<Bag> {
+export function takeLoot<B extends Goods>(camp: CampState, bag: B, now: number, pace: number): B {
   const day = gameDay(now, pace);
   const points = bagPoints(bag);
-  if (points <= 0) return {};
+  if (points <= 0) return {} as B;
   const k = Math.min(1, lootRoom(camp, day) / points);
-  const got = Object.fromEntries(RESOURCES.map((r) => [r, Math.floor((bag[r] ?? 0) * k)] as const).filter(([, n]) => n > 0)) as Partial<Bag>;
+  const got = Object.fromEntries(Object.entries(bag).map(([good, n]) => [good, Math.floor(n * k)] as const).filter(([, n]) => n > 0)) as B;
   camp.war.lootPoints = (camp.war.lootDay === day ? camp.war.lootPoints : 0) + bagPoints(got);
   camp.war.lootDay = day;
   return got;

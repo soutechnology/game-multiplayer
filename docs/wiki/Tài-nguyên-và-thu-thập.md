@@ -48,6 +48,34 @@ Thời gian nhặt một chuyến đầy, chưa tính đi đường:
 | 4 | 45.000 |
 | 5 | 90.000 |
 
+## Vật liệu
+
+Tám vật liệu dùng để luyện quân đặc biệt, cứ 10 lính tốn một món. Lính thường không cần vật liệu.
+
+| Vật liệu | Có ở |
+| --- | --- |
+| Nhựa cây | Đất rừng |
+| Đá phiến | Đồi núi |
+| Gỗ nổi | Ven nước |
+| Sừng thú | Đồng cỏ |
+| Cát mịn | Đất cát |
+| Bùn đen | Đầm bùn |
+| San hô nhọn | Đất san hô |
+| Xương cá lớn | Ngoài biển, phải có thuyền |
+
+Rốn Nước không có vật liệu. Tên từng vùng ở [Bản đồ và các vùng](B%E1%BA%A3n-%C4%91%E1%BB%93-v%C3%A0-c%C3%A1c-v%C3%B9ng).
+
+Bốn cách để có:
+
+1. **Đặt trại trong vùng:** 20 món mỗi ngày.
+2. **Đi lấy tài nguyên thường ở vùng đó:** một chuyến đầy nhặt kèm 10 món.
+3. **Đi mỏ vật liệu:** một chuyến đầy được 30 món, từ vòng 4 trong ngày cũng giảm như tài nguyên. Ở vùng nhà cứ 20 mỏ có một mỏ vật liệu, ở Biên viễn và Đáy cạn cứ 10 mỏ có một.
+4. **Đổi hàng** với người khác, xem [Giao thương](Giao-th%C6%B0%C6%A1ng).
+
+Xương cá lớn chưa dùng cho loại quân nào, để dành cho thủy binh và không binh sắp có.
+
+Mở **Hố Trữ** để xem đang có bao nhiêu. Bấm vào một thứ thì bản đồ đưa tới mỏ gần nhất. Vật liệu trong trại không ai cướp được.
+
 ## Hố Trữ giữ của
 
 Hố Trữ giữ tối đa 2 chuyến mỗi loại ở cỡ lớn, cỡ vừa 75% và cỡ nhỏ 50% của số đó. Phần được giữ không bị cướp và không bị thiên tai làm hỏng. Dù chưa có hố, trại vẫn luôn giữ được thức ăn đủ dùng 12 giờ.
