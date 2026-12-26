@@ -8,7 +8,8 @@ def lop(n, ds, ten):
     k = (n, *ds, ten)
     if k not in L:
         im = Image.new('RGBA', (1920, 1080)); d = ImageDraw.Draw(im); ch = lambda x, y, t, s: d.text((x, y), t, font=f(s), fill=(255, 248, 228), anchor='mm', stroke_width=max(2, s // 10), stroke_fill=(52, 40, 24))
-        if n == 2: [ch(480 + 960 * i, 1010, TEN[m], 46) for i, m in enumerate(ds)]
+        if n == 1: ch(960, 1000, TEN[ds[0]], 58)
+        elif n == 2: [ch(480 + 960 * i, 1010, TEN[m], 46) for i, m in enumerate(ds)]
         else: [ch(240 + 480 * (i % 4), 505 + 540 * (i // 4), TEN[m], 27) for i, m in enumerate(ds)]; ch(960, 40, ten, 40)
         L[k] = im
     return L[k]

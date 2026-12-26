@@ -20,11 +20,11 @@ def do(n, ma, B):
     o = bpy.data.objects.new('do', me); bpy.context.scene.collection.objects.link(o); o.parent = a
     for x, i, l in W: o.vertex_groups.new(name='do_' + x).add(list(range(i, i + l)), 1, 'REPLACE')
     o.modifiers.new('a', 'ARMATURE').object = a; n.vat = o; [setattr(a.pose.bones['do_' + x], 'rotation_mode', 'QUATERNION') for x in (*B.do, 'vayl', 'vayr')]; print('NGHI', [tuple(round(q, 3) for q in r) for r in a.data.bones['do_' + B.do[0]].matrix_local])
-def vat_vay(n):
+def vat_vay(n, day=0.):
     """Vạt váy trước theo đùi, đùi càng gập thì vải càng trượt ra phía gối."""
     ra = {}
     for b in 'lr':
-        x = 'thigh_' + b; H = n.H; d = (n.Hd['calf_' + b] - n.Hd[x]).normalized(); g = max(0., (n.Q['pelvis'] @ Vector((0, -1, 0))).dot(d)); ra['vay' + b] = Matrix.Translation(d * min(.20, .24 * g)) @ xuong_do(n, x) @ Matrix.Translation(-H[x])
+        x = 'thigh_' + b; H = n.H; d = (n.Hd['calf_' + b] - n.Hd[x]).normalized(); g = max(0., (n.Q['pelvis'] @ Vector((0, -1, 0))).dot(d)); f = n.Q['pelvis'] @ Vector((0, -1, 0)); f = (f - d * f.dot(d)); f = f.normalized() if f.length > .05 else Vector((0, 0, 1)); ra['vay' + b] = Matrix.Translation(d * min(.20, .24 * g) + f * day * min(1, 2 * g)) @ xuong_do(n, x) @ Matrix.Translation(-H[x])
     return ra
 def nhe(n, MAT, TEXC):
     bpy.context.view_layer.objects.active = n.luoi; m = n.luoi.modifiers.new('g', 'DECIMATE'); m.ratio = min(1, MAT / len(n.luoi.data.polygons)); bpy.ops.object.modifier_move_to_index(modifier='g', index=0); bpy.ops.object.modifier_apply(modifier='g'); nt = n.luoi.data.materials[0].node_tree
@@ -34,19 +34,28 @@ def nhe(n, MAT, TEXC):
 def tuoi(im, bh=1.14, tp=.16):
     """Màu đậm và tương phản hơn cho giống hình FLUX."""
     a = np.empty(im.size[0] * im.size[1] * 4, 'f4'); im.pixels.foreach_get(a); a = a.reshape(-1, 4); c = a[:, :3]; l = (c @ np.array([.3, .59, .11], 'f4'))[:, None]; c = np.clip(l + (c - l) * bh, 0, 1); c = c + tp * (c - .42) * 4 * c * (1 - c); a[:, :3] = np.clip(c * np.array([.97, 1.03, 1.08], 'f4'), 0, 1); im.pixels.foreach_set(a.ravel()); im.update(); im.pack()
+def chay(n, B, dt, L):
+    """Lần lượt từng khung: đặt thân, tay, rồi trả thế của đồ nghề."""
+    vong = dt in ('dung', 'di')
+    if not hasattr(B, 've'):  # Vách Da: cách cầm khiên đã duyệt
+        for i, (th, op) in enumerate(L + (L[:1] if vong else [])): dat_Q(n, th, nhanh=True, **{k: op[k] for k in ('khien', 'chuy', 'ngua', 'nghieng', 'mo') if k in op}); yield i, B.dat(n, op)
+        return
+    n.chi_tinh = True; n.dien = getattr(n, 'dien', None) or Dien(n)
+    for i, M in n.dien.chay(B, dt, L, vong): yield i, M
+    if vong: n.dien.i = 0; n.dien.than(*L[0]); M = B.ve(n.dien, n, L[0][1]); ghi_the(n); yield len(L), M
 def ghi(n, B, C, RA):
     a = n.arm; a.animation_data_create(); cho = set(q.name for q in a.pose.bones if q.name.startswith('ik_'))
     for dt, L in C.items():
         ac = bpy.data.actions.new(dt); a.animation_data.action = ac; truoc = {}
-        for i, (th, op) in enumerate(L + (L[:1] if dt in ('dung', 'di') else [])):
-            r_ = {k: op[k] for k in ('khien', 'chuy', 'ngua', 'nghieng', 'tay', 'mo') if k in op}; dat_Q(n, th, nhanh=True, **r_)
-            for x, M in {**B.dat(n, op), **vat_vay(n)}.items(): a.pose.bones['do_' + x].matrix_basis = a.data.bones['do_' + x].matrix_local.inverted() @ M
+        for i, Md in chay(n, B, dt, L):
+            for x, M in {**Md, **vat_vay(n, getattr(B, 'day_vay', .035))}.items(): a.pose.bones['do_' + x].matrix_basis = a.data.bones['do_' + x].matrix_local.inverted() @ M
             for b in a.pose.bones:
                 if b.name in cho: continue
                 l, r, sc = b.matrix_basis.decompose(); r = -r if b.name in truoc and truoc[b.name].dot(r) < 0 else r; truoc[b.name] = r.copy(); b.rotation_quaternion = r; b.location = l; b.keyframe_insert('rotation_quaternion', frame=i); d = b.name.startswith('do_')
                 if d or b.name in ('pelvis', 'root'): b.keyframe_insert('location', frame=i)
                 if d: b.scale = sc; b.keyframe_insert('scale', frame=i)
         t = a.animation_data.nla_tracks.new(); t.name = dt; t.strips.new(dt, 0, ac); a.animation_data.action = None; print('DONG', dt, len(L), round(time.time() - t0), flush=True)
+    n.dien.bao() if hasattr(n, 'dien') else None
     [bpy.data.objects.remove(o) for o in list(bpy.data.objects) if o not in (n.arm, n.luoi, n.vat)]
     bpy.ops.wm.save_as_mainfile(filepath=RA[:-4] + '.blend', compress=True) if os.environ.get('BLEND') else None
     bpy.ops.export_scene.gltf(filepath=RA, export_format='GLB', export_animations=True, export_animation_mode='NLA_TRACKS', export_force_sampling=True, export_optimize_animation_size=True, export_image_format='WEBP', export_image_quality=82, export_yup=True, export_skins=True, export_attributes=False, export_materials='EXPORT'); print('XUAT', os.path.getsize(RA))

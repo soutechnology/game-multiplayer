@@ -74,6 +74,7 @@ def dat_Q(n, T, khien=None, chuy=None, ngua=0., nghieng=None, nhanh=False, tay=N
     lun = max(0, *[.075 - Hd[k].z for k in ('hand_l', 'hand_r', 'lowerarm_l', 'lowerarm_r')], .17 - Hd[nguc].z, .15 - Hd['pelvis'].z, .12 - Hd['head'].z)
     if lun: Hd = {k: q + Vector((0, 0, lun)) for k, q in Hd.items()}  # nằm thì không lún đất
     n.Q, n.Hd = Q, Hd; n.lun = lun
+    if getattr(n, 'chi_tinh', False): return  # chỉ cần toạ độ, bộ giải tay sẽ ghi xương sau
     for x in n.thu_tu:
         c = n.B[x]['parent']; M = Matrix.Translation(Hd[x]) @ (Q[x].to_matrix() @ n.nghi[x]).to_4x4(); r = n.arm.data.bones[x].matrix_local
         if c: Mc = Matrix.Translation(Hd[c]) @ (Q[c].to_matrix() @ n.nghi[c]).to_4x4(); rc = n.arm.data.bones[c].matrix_local; pb[x].matrix_basis = (rc.inverted() @ r).inverted() @ (Mc.inverted() @ M)
