@@ -60,6 +60,9 @@ export function GearRoom({ camp, general, busy, now, run, onGeneral, onClose }: 
     addEventListener("keydown", close);
     return () => removeEventListener("keydown", close);
   }, [onClose]);
+  /** Hàng tướng dài hơn khung thì kéo tới tướng đang xem. */
+  const team = useRef<HTMLDivElement>(null);
+  useEffect(() => { void team.current?.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: "nearest", inline: "nearest" }); }, [general]);
   /** Món vừa hết trong túi thì quay về ô đang đeo cùng loại. */
   const pick: Pick = picked.at === "bag" && !bag[`${picked.kind}:${picked.grade}`] ? { at: "worn", kind: picked.kind }
     : picked.at === "choice" && !choice[picked.grade] ? { at: "worn", kind: "vu_khi" } : picked;
@@ -87,7 +90,7 @@ export function GearRoom({ camp, general, busy, now, run, onGeneral, onClose }: 
           })}
         </div>
         {mine.length > 1 && (
-          <div className="gear-team">{mine.map((g) => (
+          <div ref={team} className="gear-team">{mine.map((g) => (
             <button key={g} className="mate" aria-label={GENERAL[g].name} aria-pressed={g === general} onClick={() => onGeneral(g)}><img src={`/tuong/${g}.webp`} alt="" width={44} height={44} loading="lazy" /></button>
           ))}</div>
         )}
