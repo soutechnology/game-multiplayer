@@ -213,7 +213,7 @@ def main(ma, ra, kieu='ca', w=720, mau=16):
         import xuat_nguoi; cu = set(bpy.data.objects); xuat_nguoi.canh_ngay(); m.cap(); day_ = min(m.luoi(o)[0][:, 2].min() for o in cu if o.name.startswith(('ung', 'de')) and o.type == 'MESH')
         for o in set(bpy.data.objects) - cu: o.location.z = day_ + .012
     for q in kieu.split(','):
-        t, h, ty, hg = {**d.get('may_anh', {}), 'mat': (mat + V(.02, 0, .02), .50, 1, (-.12, -1, .02)), 'soi': (mat, .24, 1, (-.12, -1, .02)), 'than': (V(.05, 0, 1.24), 1.0, 1, (-.1, -1, .04)), 'ca': (V(.05, 0, 1.0), 2.24, 1.33, (-.05, -1, .03)), 'trong': (V(.05, 0, 1.0), 2.24, 1.33, (-.05, -1, .03)), 'chan': (V(.03, 0, .35), .8, 1, (-.1, -1, .15)), 'hong': (V(.03, 0, .90), .62, 1, (-.05, -1, .05)), 'tay': (m.cho('FK-Hand.R'), .42, 1, (-.4, -1, .1))}[q]
+        t, h, ty, hg = {'mat': (mat + V(.02, 0, .02), .50, 1, (-.12, -1, .02)), 'soi': (mat, .24, 1, (-.12, -1, .02)), 'than': (V(.05, 0, 1.24), 1.0, 1, (-.1, -1, .04)), 'ca': (V(.05, 0, 1.0), 2.24, 1.33, (-.05, -1, .03)), 'trong': (V(.05, 0, 1.0), 2.24, 1.33, (-.05, -1, .03)), 'chan': (V(.03, 0, .35), .8, 1, (-.1, -1, .15)), 'hong': (V(.03, 0, .90), .62, 1, (-.05, -1, .05)), 'tay': (m.cho('FK-Hand.R'), .42, 1, (-.4, -1, .1)), **{x: c for x, c in d.get('may_anh', {}).items() if x == 'ca'}}[q]
         g = Vector(hg).normalized() * 6; co.location = t + g; k.lens = 36 * 6 / h; co.rotation_euler = (-g).to_track_quat('-Z', 'Y').to_euler(); s.render.resolution_x = w; s.render.resolution_y = int(w * ty); i = s.render.image_settings; i.media_type = 'IMAGE'; i.file_format = 'PNG'; i.color_mode = 'RGBA'; f = f'{ra}/{ma}-{q}.png'; s.render.filepath = f; bpy.ops.render.render(write_still=True)
         if q != 'trong': trang(f, q, TUONG[ma][1])
 def trang(f, q, phe):
