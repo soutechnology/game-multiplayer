@@ -7,7 +7,7 @@ import { Particles } from "../fx/particles.ts";
 import { EffectPlayer, type Effect } from "../fx/effects.ts";
 import { BattleCues } from "../fx/events.ts";
 import type { GameClient } from "../net.ts";
-import { Actor, FACTION_COLOR, FRAME_DIRECTIONS, loadModel, type ActorLook } from "./actor.ts";
+import { Actor, FACTION_COLOR, frameOf, loadModel, type ActorLook, type Model } from "./actor.ts";
 import { battleAt } from "./battleClock.ts";
 import { BOSS_HEIGHT, BossSprite, bossLook } from "./bossSprite.ts";
 import { CampScene, type CampLook } from "./campScene.ts";
@@ -71,15 +71,16 @@ function createBand(bandit = false): { root: Container; play: (seconds: number, 
     return { root, play: (seconds, vx, vy) => { root.y = vx || vy ? -Math.abs(Math.sin(seconds * 6)) * 3 : 0; } };
   }
   const sprite = root.addChild(new Sprite(Texture.EMPTY));
-  let body: Record<string, Texture> = {};
-  modelled.then((model) => { body = model.body; }, () => undefined);
+  let model: Model | null = null;
+  modelled.then((loaded) => { model = loaded; }, () => undefined);
   let facing = 1;
   return { root, play: (seconds, vx, vy) => {
     const moving = vx !== 0 || vy !== 0;
     if (moving) facing = (Math.round((Math.atan2(vy * TILE_H, vx * TILE_W) / Math.PI) * 4) + 8) % 8;
-    const [side, flip] = FRAME_DIRECTIONS[facing]!;
-    const texture = body[`${code}_${moving ? "di" : "dung"}_${side}_0${Math.floor(seconds * (moving ? 12 : 5)) % (moving ? 8 : 4)}`];
-    if (!texture || root.destroyed) return;
+    if (!model || root.destroyed) return;
+    const { name, flip } = frameOf(model, code, moving ? "di" : "dung", facing, Math.floor(seconds * (moving ? 12 : 5)) % (moving ? 8 : 4));
+    const texture = model.body[name];
+    if (!texture) return;
     sprite.texture = texture;
     sprite.anchor.copyFrom(texture.defaultAnchor ?? { x: 0.5, y: 0.8 });
     sprite.scale.set(flip, 1);
