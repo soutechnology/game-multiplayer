@@ -33,6 +33,8 @@ def tap(find, label, wait=90):
                 return
         time.sleep(2)
     shot("hong")
+    for look in ("ip -4 addr", "nc -z -w 3 10.0.2.2 8080 && echo noi duoc 10.0.2.2 || echo khong noi duoc 10.0.2.2", "logcat -d -t 80 -s Capacitor Capacitor/Console chromium AndroidRuntime"):
+        print(subprocess.run(["adb", "shell", look], capture_output=True, text=True, timeout=60).stdout)
     sys.exit(f"Không thấy {label}, xem ảnh hong.png")
 
 def says(text):
@@ -49,8 +51,10 @@ def fill(index, label, value):
         adb("shell", "input", "keyevent", "KEYCODE_BACK")
     time.sleep(1)
 
+# Bảng "Viewing full screen" của Android che mất app và chỉ hiện một lần trên mỗi máy.
+adb("shell", "settings", "put", "secure", "immersive_mode_confirmations", "confirmed")
 adb("shell", "am", "start", "-W", "-n", "vn.trieurut.game/.MainActivity")
-time.sleep(1)
+time.sleep(4)
 shot("1-mo-app")
 tap(says("Đã có tài khoản"), "nút đăng nhập")
 shot("2-dang-nhap")

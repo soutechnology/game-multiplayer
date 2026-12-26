@@ -31,7 +31,7 @@ public class MayChuPlugin extends Plugin {
     private static final int CONNECT_MS = 400;
     private static final int THREADS = 64;
 
-    private final ExecutorService worker = Executors.newSingleThreadExecutor();
+    private final ExecutorService worker = Executors.newCachedThreadPool();
 
     /** Địa chỉ này có phải máy chủ Triều Rút không. */
     @PluginMethod
