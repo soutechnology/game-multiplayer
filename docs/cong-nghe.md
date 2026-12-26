@@ -4,7 +4,7 @@
 
 Ký hiệu: ✅ đã có trong game · 🟡 có một phần · 📝 mới là kế hoạch · ❓ chưa quyết. **[Đoán]** là con số ước đoán, chưa qua chơi thử. Bảng đầy đủ ở [Trạng thái](trang-thai.md).
 
-**Trong game hiện nay:** web, máy chủ, PostgreSQL và trang quản trị đang chạy; web mở được trên trình duyệt điện thoại. Ứng dụng iOS và Android, Redis, thông báo đẩy và thử tải chưa làm.
+**Trong game hiện nay:** web, máy chủ, PostgreSQL và trang quản trị đang chạy; web mở được trên trình duyệt điện thoại. App Android bản thử nằm ở thư mục `dien-thoai`. App iOS, Redis, thông báo đẩy và thử tải chưa làm.
 
 ## Bộ công nghệ
 
@@ -65,7 +65,7 @@ Phiên bản mới không tự giữ an toàn mãi, nên cần bốn việc sau 
 ```mermaid
 flowchart TD
   W["Trình duyệt web: PixiJS vẽ bản đồ, React làm giao diện"] <--> C
-  M["Ứng dụng iOS và Android: cùng mã với web, đóng gói bằng Capacitor (chưa làm)"] <--> C
+  M["App Android đóng gói bằng Capacitor, chạy cùng mã với web; iOS chưa làm"] <--> C
   Q["Trang quản trị Next.js"] -->|lệnh có nhật ký| T
   C["Cổng vào: đăng nhập, giữ kết nối WebSocket"] <--> T["Thế giới: luật, hành quân, sự kiện, mây xám"]
   T <--> P[("PostgreSQL: tài khoản, thành, quân, tài nguyên, phần đã khám phá")]

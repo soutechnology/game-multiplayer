@@ -1,0 +1,69 @@
+name: App Android
+
+# Dựng tệp cài cho Android và thử nó trên máy ảo. Tệp ra chưa ký: khóa ký không nằm trong kho công khai này.
+on:
+  pull_request:
+    paths: ["dien-thoai/**", ".github/workflows/app-android.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: app-android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  dung:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: dien-thoai/package-lock.json
+      - run: npm ci && npm audit --audit-level=high && npm run dong-bo
+        working-directory: dien-thoai
+      - run: JAVA_HOME=$JAVA_HOME_21_X64 ./gradlew --no-daemon assembleRelease
+        working-directory: dien-thoai/android
+      - uses: actions/upload-artifact@v7
+        with:
+          name: app-chua-ky
+          path: dien-thoai/android/app/build/outputs/apk/release/app-release-unsigned.apk
+          if-no-files-found: error
+
+  # Máy ảo nằm chung mạng với máy chạy game, nên thử được cả phần tự tìm máy chủ.
+  thu:
+    needs: dung
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: app-chua-ky
+      - run: SIGNUP_GUARD=off bash chay-game.sh 10
+      - name: Tạo người chơi thử
+        run: >-
+          curl --fail --silent --show-error --output /dev/null http://localhost:8080/api/register -H 'content-type: application/json'
+          -d '{"name":"thumayao","password":"matkhau123","faction":"lam_uoc"}'
+      - name: Ký tạm bằng khóa dùng một lần
+        run: |
+          keytool -genkeypair -keystore tam.jks -storepass thutam -alias thu -keyalg RSA -validity 1 -dname CN=thu
+          "$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner" sign --ks tam.jks --ks-pass pass:thutam --out app.apk app-release-unsigned.apk
+      - run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@c9c93e6ba9c4194322e114c40970d5983d9a07cc # v2.38.0
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: adb install app.apk && python3 dien-thoai/thu-may-ao.py anh thumayao matkhau123
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: anh-may-ao
+          path: anh
