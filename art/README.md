@@ -47,6 +47,8 @@ python art/flux/dua_vao.py <thư mục đã tách> <assets cũ> assets [nha|canh
 
 Trang bị của tướng là hình tĩnh, không có hình cũ để khớp: tách nền như trên rồi chạy `python art/flux/goi_trang_bi.py <thư mục đã tách> assets`.
 
+Khung đá của phòng trang bị cắt từ bảng đá trang chọn phe: `python3 art/khung_da.py`.
+
 ## Quân có chiều sâu
 
 Nhân vật được dựng khối 3D trong `art/khoi/` rồi chụp thành hình 2D. Mỗi loại một gói `assets/quan_khoi/<mã>@2x.json`; loại nào chưa có gói thì dùng tạm hình phẳng cùng mã.

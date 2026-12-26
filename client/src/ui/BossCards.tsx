@@ -207,7 +207,7 @@ export function BossReport({ report: { boss, won, share, points, part, paid, rew
       <p>Bạn đã đánh {one.format(part.minutes)} phút và chở {part.trips} chuyến tiếp tế.{points > 0 && ` Phe được ${num(points)} Điểm Triều.`}{!won && ` Trùm mất ${percent(share)} máu.`}</p>
       {reward ? <p>Được {[...RESOURCES.filter((r) => reward.bag[r]).map((r) => `${num(reward.bag[r]!)} ${RESOURCE_NAME[r].toLowerCase()}`), `${reward.minutes} phút rút ngắn`, `${reward.shards.su_thi} mảnh tướng sử thi`].join(", ")} và {reward.shards.huyen_thoai} mảnh tướng huyền thoại.</p>
         : <p className="muted">{paid ? "Tuần này bạn đã nhận thưởng của trùm này rồi." : `Chưa đủ phần nhận thưởng: cần đánh ${BOSS_RULE.fight} phút hoặc chở ${BOSS_RULE.trips} chuyến.`}</p>}
-      {reward?.gear && <p className="gear-drop"><GearImage {...reward.gear} /><span>Trang bị: <b className={`grade ${reward.gear.grade}`}>{gearName(reward.gear.kind, reward.gear.grade)}</b>. {reward.gear.kind ? "Đeo cho tướng ở mục Tướng." : "Vào mục Tướng, Kho trang bị để chọn loại."}</span></p>}
+      {reward?.gear && <p className="gear-drop"><GearImage {...reward.gear} /><span>Trang bị: <b className={`grade ${reward.gear.grade}`}>{gearName(reward.gear.kind, reward.gear.grade)}</b>. {reward.gear.kind ? "Đeo cho tướng ở mục Tướng." : "Vào mục Tướng, mở Trang bị để chọn loại."}</span></p>}
       {won && <p className="lore">{BOSS[boss].tale}</p>}
     </>
   );

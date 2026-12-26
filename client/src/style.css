@@ -168,7 +168,47 @@ legend { padding: 0; margin-bottom: 6px; font-weight: 600; }
 .shards li { box-shadow: inset 0 3px 2px rgb(255 255 255 / 0.4), inset 0 -4px 4px rgb(20 6 30 / 0.35), 0 3px 4px rgb(80 45 15 / 0.35); padding: 6px 14px; border-radius: 16px; background: #6a4cb5; color: #fff; } .shards .gold { background: #b86a0c; }
 .skill { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; border-radius: 12px; background: var(--card); box-shadow: inset 0 0 0 1.5px #e6d2a6; }
 .skill > div { min-width: 0; } .skill > button { flex: none; } .skill small { color: var(--muted); }
-.skill.gear > img, .skill.gear > .icon { flex: none; } .skill.gear > div:first-of-type { flex: 1; } .skill:has(> .row), .skill.gear:has(> button) { flex-wrap: wrap; } .skill.gear:not(:has(> select)) > div:first-of-type { flex: 1 1 160px; } .skill > .row, .skill.gear > button { margin-left: auto; } .gear-drop { display: flex; align-items: center; gap: 10px; } .skill.gear.tot strong, .grade.tot { color: #1d6f66; } .skill.gear.quy strong, .grade.quy { color: #a34f00; }
+.gear-drop { display: flex; align-items: center; gap: 10px; } .grade.tot { color: #1d6f66; } .grade.quy { color: #a34f00; }
+/* Trang bị: khung đá buộc dây, ô đồ khoét vào đá. --vien-o là màu của bậc món. */
+.cell { --vien-o: #6f5b42; position: relative; display: grid; place-items: center; width: 100%; min-width: 0; min-height: 0; aspect-ratio: 1; padding: 0; border: 0; border-image-source: none; border-radius: 9px;
+  background: radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--vien-o) 42%, #2b2018), #17100b 78%); box-shadow: inset 0 0 0 2px var(--vien-o), inset 0 4px 9px 2px rgb(0 0 0 / 0.75), 0 1px 0 rgb(255 226 170 / 0.22); }
+.cell.thuong { --vien-o: #a08c6c; } .cell.tot { --vien-o: #2ba798; } .cell.quy { --vien-o: #f0982a; }
+.cell > img { width: 82%; height: 82%; object-fit: contain; filter: drop-shadow(0 3px 3px rgb(0 0 0 / 0.7)); }
+.cell.empty > img { width: 54%; height: 54%; opacity: 0.32; filter: grayscale(1) brightness(1.5); }
+.cell > b { position: absolute; top: 1px; right: 5px; color: #fff3d4; font: 700 15px/1.3 var(--khac); text-shadow: 0 0 3px #000, 0 1px 2px #000, 0 0 2px #000; }
+.gems { position: absolute; left: 0; right: 0; bottom: 4px; display: flex; justify-content: center; gap: 4px; } .gems i { width: 6px; height: 6px; rotate: 45deg; background: var(--vien-o); box-shadow: 0 0 0 1px #140d08, inset 1px 1px 0 rgb(255 255 255 / 0.45); }
+button.cell { transition: scale 0.16s, filter 0.16s, opacity 0.16s; } button.cell:disabled { border-image-source: none; }
+.cell[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--vien-o), inset 0 4px 9px 2px rgb(0 0 0 / 0.6), 0 0 0 3px #ffe9b4, 0 0 14px 3px color-mix(in srgb, var(--vien-o) 75%, transparent); } .cell.dim { opacity: 0.35; }
+.gear-strip { justify-content: flex-start; gap: 9px; width: 100%; padding: 10px 16px 10px 12px; border-image-source: none; border-radius: 12px; background: linear-gradient(#3b2b1f, #20150e); box-shadow: inset 0 0 0 2px #8d7552, inset 0 0 0 4px #1b120c, 0 2px 4px rgb(60 30 10 / 0.4); }
+.gear-strip .cell { flex: none; width: 58px; } .gear-strip strong { flex: 1; color: #ffedbd; font: 700 20px/1.2 var(--khac); text-align: right; }
+.gear-room { position: relative; display: grid; grid-template-rows: auto minmax(0, 1fr); width: 100%; max-width: 430px; height: min(100%, 790px); padding: 27px 25px 26px; border-image: url("/ui/ui_khung_da@2x.webp") 128 fill / 64px stretch; color: #e9dcc2; border-radius: 18px; box-shadow: 0 14px 26px rgb(6 5 10 / 0.7); }
+/* Khung vẽ lại lần nữa đè lên cảnh tướng, để mép rêu và dây buộc nằm trên cảnh. */
+.gear-room::after { content: ""; position: absolute; z-index: 2; inset: 0; border-image: url("/ui/ui_khung_da@2x.webp") 128 / 64px stretch; pointer-events: none; mask: linear-gradient(#000 0 0) 0 0 / 100% 34px, linear-gradient(#000 0 0) 0 100% / 100% 34px, linear-gradient(#000 0 0) 0 0 / 34px 100%, linear-gradient(#000 0 0) 100% 0 / 34px 100%; mask-repeat: no-repeat; }
+.gear-room::before { content: ""; position: absolute; z-index: 3; left: 50%; top: 0; width: 184px; height: 32px; translate: -50% 0; background: url("/ui/ui_nga@2x.webp") 50% / 100% 100%; pointer-events: none; }
+.gear-room > .close { position: absolute; z-index: 4; top: 1px; right: 1px; }
+.gear-room h2 { color: #fff0cc; font: 700 23px/1.1 var(--khac); text-shadow: 0 2px 5px #000, 0 0 3px #000; } .gear-room h3 { color: #ffedbd; font: 700 18px/1.2 var(--khac); }
+.gear-stage { position: relative; display: grid; justify-items: center; overflow: hidden; height: 272px; isolation: isolate; background: radial-gradient(ellipse 62% 74% at 50% 52%, #ffd9a0, #c98f55 48%, #5b3a22 78%, #20150e); mask: linear-gradient(#000 90%, transparent); }
+.gear-stage > .body { position: absolute; bottom: 0; width: auto; height: 87%; mix-blend-mode: multiply; mask: radial-gradient(ellipse 50% 58% at 50% 50%, #000 62%, transparent); }
+.gear-stage::after { content: ""; position: absolute; z-index: 1; inset: 0; background: linear-gradient(rgb(23 15 10 / 0.72), transparent 24% 78%, rgb(23 15 10 / 0.8)); box-shadow: inset 0 0 26px 10px #20150e; pointer-events: none; }
+.gear-stage > h2 { position: absolute; z-index: 2; top: 13px; }
+.worn { position: absolute; z-index: 2; display: grid; justify-items: center; gap: 4px; width: 72px; } .worn span { color: #fbe9c6; font: 600 15px/1.1 var(--khac); text-shadow: 0 1px 3px #000, 0 0 3px #000; }
+.worn.vu_khi { left: 18px; top: 48px; } .worn.giap { right: 18px; top: 48px; } .worn.bua { right: 18px; top: 150px; }
+.gear-team { position: relative; z-index: 2; display: flex; gap: 7px; margin: 0 14px; padding: 4px; overflow-x: auto; scrollbar-width: none; } .mate { flex: none; width: 44px; min-height: 44px; padding: 0; border-image-source: none; } .mate img { width: 44px; height: 44px; border-radius: 8px; box-shadow: inset 0 0 0 2px #6f5b42, 0 0 0 2px #6f5b42; filter: brightness(0.7); } .mate[aria-pressed="true"] img { box-shadow: 0 0 0 3px #ffe9b4; filter: none; }
+.gear-room.team { grid-template-rows: auto auto minmax(0, 1fr); } .team .gear-stage { height: 252px; } .team .worn.bua { top: 143px; }
+.gear-side { display: grid; align-content: start; gap: 10px; min-height: 0; padding: 8px 16px 10px; overflow-y: auto; }
+.gear-detail { display: grid; grid-template-columns: 72px minmax(0, 1fr); align-items: center; align-content: space-between; gap: 6px 12px; min-height: 164px; padding-top: 5px; } .gear-detail p { line-height: 1.35; } .gear-detail strong { display: block; color: #fff0cc; font: 700 20px/1.2 var(--khac); } .gear-detail small { color: #c4b08d; font-size: 13px; } .gear-detail .stop { color: #ffb09c; }
+.gear-room .grade.tot { color: #5fd9c8; } .gear-room .grade.quy { color: #ffb84d; }
+.gear-detail .trio { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, 58px); gap: 10px; padding-left: 3px; } .gear-detail.pickable > div:nth-child(2) { grid-column: 1 / -1; }
+.acts { grid-column: 1 / -1; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 10px; }
+button.stone { min-height: 46px; padding: 0 12px 1px; border-image-source: none; background: url("/web/form_nut.webp") 50% / 100% 100% no-repeat; color: #fff3d4; font: 700 17px/1 var(--khac); text-shadow: 0 1px 2px rgb(50 6 0 / 0.95); white-space: nowrap; filter: drop-shadow(0 3px 2px rgb(0 0 0 / 0.5)); }
+button.stone.quiet { background-image: url("/web/form_phu.webp"); text-shadow: 0 1px 2px #000; } button.stone[aria-pressed="true"] { color: #ffd27a; filter: brightness(1.3); } button.stone:disabled { border-image-source: none; color: #d8ccb6; filter: grayscale(0.75) brightness(0.8); }
+.gear-bag { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; padding: 3px; }
+.gear-forge { display: grid; grid-template-columns: repeat(2, 1fr); align-items: center; gap: 8px 10px; } .gear-side h3 { display: flex; align-items: baseline; justify-content: space-between; } .gear-side h3 span { color: #d8c7a6; font: 400 15px/1.2 "Be Vietnam Pro", system-ui, sans-serif; } .gear-side h3 b { color: #ffedbd; font: 700 19px/1 var(--khac); }
+@media (min-width: 760px) {
+  .gear-room { grid-template: minmax(0, 1fr) / 372px minmax(0, 1fr); max-width: 880px; height: min(100%, 590px); } .gear-stage { height: 100%; } .gear-stage { mask: linear-gradient(90deg, #000 86%, transparent); } .gear-stage > .body { max-height: 420px; bottom: 6%; } .gear-side { padding: 20px 14px 8px 20px; } .worn { width: 84px; } .worn.bua { top: 172px; }
+  .gear-room.team { grid-template-rows: minmax(0, 1fr); } .team .gear-stage { height: 100%; } .team .gear-stage > .body { bottom: 54px; height: calc(90% - 54px); } .team .worn.bua { top: 172px; } .gear-stage, .gear-team, .gear-side { grid-row: 1; } .gear-stage, .gear-team { grid-column: 1; } .gear-side { grid-column: 2; } .gear-team { align-self: end; margin-bottom: 12px; }
+}
+@media (max-height: 520px) { .worn { width: 68px; } .worn.bua, .team .worn.bua { top: 140px; } }
 .craft { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: flex-end; gap: 6px 12px; padding: 10px 12px; border-radius: 10px; background: var(--card); }
 .craft.ready { box-shadow: inset 0 0 0 2px #f2b45c; }
 .craft > .icon { flex: none; } .craft > div { flex: 1 0 calc(100% - 46px); min-width: 0; display: grid; gap: 3px; } .craft .gain { flex-wrap: wrap; gap: 0 16px; } .craft .gain > * { flex: none; text-align: left; }
@@ -301,7 +341,7 @@ button.sure { filter: saturate(1.9) brightness(1.05); animation: nudge 0.3s; }
 
 .field textarea { min-width: 0; padding: 10px 12px; border: 2px solid #c9ad7a; border-radius: 10px; background: var(--card); box-shadow: inset 0 2px 4px rgb(80 50 20 / 0.16); color: inherit; font: inherit; font-size: 16px; font-weight: 400; resize: vertical; }
 .recovery-code { padding: 14px 10px; border: 2px dashed #b97a2f; border-radius: 10px; background: var(--card); text-align: center; font: 800 clamp(17px, 5.4vw, 24px)/1.2 ui-monospace, monospace; white-space: nowrap; user-select: all; -webkit-user-select: all; }
-.field select, .skill.gear select { min-height: 44px; padding: 0 10px; border: 1px solid #a9a394; border-radius: 8px; background: var(--card); color: inherit; font: inherit; font-weight: 400; font-size: 16px; }
+.field select { min-height: 44px; padding: 0 10px; border: 1px solid #a9a394; border-radius: 8px; background: var(--card); color: inherit; font: inherit; font-weight: 400; font-size: 16px; }
 .deal { display: grid; gap: 8px; padding: 10px 12px; border-radius: 10px; background: var(--card); }
 .deal header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; } .deal small { color: var(--muted); font-size: 13px; }
 .choices.goods { grid-template-columns: repeat(4, 1fr); }
