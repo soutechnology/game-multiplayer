@@ -303,6 +303,6 @@ def lam_truc_vi():
     goc_ = d.C(.02, .155, 1.06)
     for i, x in enumerate((-.24, -.12, 0., .12, .24)): h = ct.dv(d.C(x, .10 + .02 * (i % 2), 1) - d.C(0, 0, 0)); sao_tre(goc_ - h * .22, goc_ + h * (.62 - .05 * abs(i - 2)), .0125, ('#8fa04a', '#a9b85a')[i % 2], 5, .11, i + 2)
     td.ong_cong(np.array([goc_ + (d.C(.052 * math.cos(x), .030 * math.sin(x), .006 * x) - d.C(0, 0, 0)) for x in np.linspace(0, 6.2832 * 5, 160)]), .0052, '#2f5a3a', 'da_tron')
-    return dict(m=m, D=d.D, C=d.C, H=d.H, may_anh={'ca': (V(-.04, 0, .92), 2.02, 1.33, (-.05, -1, .03)), 'than': (V(.0, 0, 1.24), 1.05, 1, (-.05, -1, .03)), 'mat': (V(.0, -.03, 1.46), .56, 1, (-.05, -1, .0))})
+    return dict(m=m, D=d.D, C=d.C, H=d.H, may_anh={'ca': (V(-.09, 0, .93), 2.08, 1.33, (-.05, -1, .03)), 'than': (V(.0, 0, 1.24), 1.05, 1, (-.05, -1, .03)), 'mat': (V(.0, -.03, 1.46), .56, 1, (-.05, -1, .0))})
 from scipy.spatial import cKDTree as cKDTree_
 TUONG = {'lac_nham': (dinh_lac_nham, 'thach_tran'), 'yen_ba': (dang_yen_ba, 'hai_dang'), 'vong_trieu': (vong_trieu, None), 'quach_mai': (quach_mai, 'ky_nguyen'), 'truc_vi': (lam_truc_vi, 'lam_uoc'), 'nhuoc_lan': (sa_nhuoc_lan, 'sa_lu')}

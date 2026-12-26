@@ -267,7 +267,7 @@ def trinh_bach_lang():
         for k_ in range(2): w = np.linspace(0, 6.2832, 70); e = np.sqrt(np.clip(1 - (z_ / .125) ** 2, 0, 1)); td.ong_cong(n0 + np.c_[(.098 * e) * np.cos(w + .25), (.078 * e) * np.sin(w + .25), z_ + .012 * k_ + .004 * np.sin(w * 2)], np.full(70, .0070), '#cdb98e', 'da_tron')
     Q = td.cong(np.array([n0 + A(0, 0, .10), n0 + A(-.004, .004, .25), c + A(0, 0, -.06), c, c + A(.03, .02, .05), c + A(.07, .01, -.04), c + A(.06, -.02, -.22), c + A(.075, -.02, -.34)]), 400); t = np.linspace(0, 1, 400)
     for k_ in range(3): f_ = t * 6.2832 * 26 + k_ * 2.094; td.ong_cong(Q + np.c_[np.cos(f_), np.sin(f_), 0 * f_] * .0055, np.full(400, .0058), ('#cdb98e', '#b89f70', '#dccba4')[k_], 'da_tron')
-    return dict(m=m, D=d.D, C=d.C, H=d.H, may_anh={'ca': (V(.0, 0, 1.02), 2.25, 1.33, (.06, -1, .03)), 'mat': (V(.03, -.03, 1.61), .56, 1, (.08, -1, .0))})
+    return dict(m=m, D=d.D, C=d.C, H=d.H, may_anh={'ca': (V(.0, 0, 1.06), 2.36, 1.33, (.06, -1, .03)), 'mat': (V(.03, -.03, 1.61), .56, 1, (.08, -1, .0))})
 def phat_sang(mau, luc=1.6, ten='sang'):
     s = vl._Cay(ten); e = s.nut('Emission', {'Color': vl.rgba(mau), 'Strength': luc}); s.t.links.new(e.outputs[0], next(x for x in s.t.nodes if x.type == 'OUTPUT_MATERIAL').inputs[0]); return s.m
 def den_diem(p, mau, luc, r=.04):
@@ -468,7 +468,7 @@ def mac_ung_phong():
         for q in range(3): X = truc(ax); w = q * 2.094; o = X[:, 0] * math.cos(w) + X[:, 1] * math.sin(w); long_vu(L_, c - ax * (a - .13), -ax + o * .12, np.cross(ax, o), .13, .020, mau, '#f1e7d3', g, .0)
         dan('lv', L_, th.VL['la']); X = truc(ax); w = np.linspace(0, 6.2832 * 6, 160); td.ong_cong(e - ax * .055 + ax * np.linspace(0, .045, 160)[:, None] + np.outer(np.cos(w), X[:, 0]) * .0095 + np.outer(np.sin(w), X[:, 1]) * .0095, .0034, DO, 'da_tron')
     for i, (o, dl) in enumerate(((A(.014, 0, 0), A(-.18, .06, 1)), (A(0, -.012, 0), A(-.40, .06, .95)), (A(-.014, .0, 0), A(-.62, .06, .84)))): lao(c + o, dl, .30, .36 - .02 * i, DO)
-    return dict(m=m, D=d.D, C=d.C, H=d.H, may_anh={'ca': (V(.0, 0, .96), 2.10, 1.33, (-.05, -1, .03)), 'mat': (V(.0, -.03, 1.63), .62, 1, (-.05, -1, .0))})
+    return dict(m=m, D=d.D, C=d.C, H=d.H, may_anh={'ca': (V(-.05, 0, .97), 2.18, 1.33, (-.05, -1, .03)), 'mat': (V(.0, -.03, 1.63), .62, 1, (-.05, -1, .0))})
 def ta_nhiet_van():
     """Người đọc luồng khí nóng: gầy cao, cháy nắng, năm mươi lăm tuổi, ria xoắn dài, khăn quấn vàng, vòng lông kền kền trắng quanh cổ, quạt lông to và chùm tua thử gió."""
     VANG, CAM = '#e0a01f', '#d8642a'; m = nam('#a96b42', ('#2c1a06', '#9a6a20', '#f0c868'), ('#8b7c6c', '#b0a08c', '#6a5c4e'), mi=.0030, may_n=2000, may_dai=.018, gia=.75, ma=.26, moi='#96583f', do=.4, vocf=voc_nguoi(.84, .84, (.90, .88), (.88, .96), (.90, .92), .82), khuonf=khuon(.94, 1.34, .004, .002, -.002, .006)); g = RS(141); rad = math.radians
