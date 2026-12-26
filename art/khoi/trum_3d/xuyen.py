@@ -30,5 +30,8 @@ for i in range(k):
         s=len(r[c[0]].overlap(r[c[1]]))-nen[c]
         if s>6: e.append(f'{c[0]}×{c[1]}={s}')
     e+=[f'{x} lún {-v:.3f}' for x,v in z.items() if v<-.012]
+    for b,(g_,l_,*v_) in getattr(n,'cotay',{}).items():
+        if g_>30 or abs(l_)>32 or v_ and abs(v_[0])>95: e.append(f'CỔ TAY {b} gập {g_:.0f} lệch {l_:.0f} vặn {v_[0] if v_ else 0:.0f}')
+    e+=[f'HỤT TAY {b} {v:.3f}' for b,v in getattr(n,'hut',{}).items() if v>.012]
     print(f'{a} {t:.2f}s',' '.join(e) or 'sạch',flush=True)
 print('CUOI',{x:round(float(v),3) for x,v in z.items()})
