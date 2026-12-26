@@ -58,12 +58,12 @@ Game đọc `assets/tuong` (đứng yên, 512), `assets/tuong_dong` (WebP cử �
 
 ## Góc máy và cỡ hình
 - Trong cảnh: máy thẳng góc, cao 38 độ. Vật trên đất xoay -12 độ.
-- Quân: cỡ ô `o` và bề rộng `khung` khai trong từng lớp. Khoảng 60 điểm ảnh một đơn vị. 5 hướng `n dn d db b`, động tác `dung` 4 khung, `di` 8, `danh` 8, `guc` 6.
+- Quân: cỡ ô `o` và bề rộng `khung` khai trong từng lớp. Khoảng 60 điểm ảnh một đơn vị. 5 hướng `n dn d db b` và 3 hướng trái `tn t tb`, động tác `dung` 4 khung, `di` 8, `danh` 8, `guc` 6.
 - Công trình: khoảng 117 điểm ảnh một đơn vị.
 - Ảnh tướng 512x512. Biểu tượng 120x120, nền trong.
 
 ## Tên tệp
-- Quân: `<mã>_<động tác>_<hướng>_<số>.png` và `_mau.png`, gói thành `assets/quan_khoi/<mã>@2x`, `<mã>_mau@2x`.
+- Quân: `<mã>_<động tác>_<hướng>_<số>.png` và `_mau.png`, gói thành `assets/quan_khoi/<mã>@2x`, `<mã>_mau@2x`. Ba hướng trái gói riêng thành `<mã>_trai@2x`, `<mã>_trai_mau@2x`.
 - Cảnh vật và nhà: `<mã>.png`, `_mau.png`, `_den.png` (riêng ánh lửa, game cộng thêm và cho bập bùng), `.json` (điểm neo, chỗ có `lua khoi sang co`).
 - Biểu tượng `assets/bieu_tuong/<mã>.webp`, tướng `assets/tuong/<mã>.webp`, hình quân trong cửa sổ `assets/hinh/<mã>_<phe>.webp`.
 
@@ -71,6 +71,8 @@ Game đọc `assets/tuong` (đứng yên, 512), `assets/tuong_dong` (WebP cử �
     python xuat_quan.py sao_vot /tmp/q dn 1 dung_0,danh_3      # nháp một quân
     python xuat_quan.py sao_vot /tmp/q n,dn,d,db,b              # chụp thật
     python dong_goi.py /tmp/q ../../assets/quan_khoi sao_vot   # gói vào game
+    python xuat_quan.py sao_vot /tmp/q tn,t,tb                 # ba hướng trái, để bóng không ngả ngược
+    python dong_goi.py /tmp/q ../../assets/quan_khoi trai sao_vot
     MAU=12 python xuat_dem.py /tmp/c nui_da nha_chinh:2         # cảnh vật, nhà
     python ../vat_pham/bieu_tuong.py /tmp/i luong go           # biểu tượng, vật phẩm (THO=1 ra nháp), rồi: python ../vat_pham/goi.py /tmp/i
     python nen_dem.py ../../assets/nen                          # nền đất bản đồ
