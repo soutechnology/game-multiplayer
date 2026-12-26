@@ -10,15 +10,16 @@ def on(m, co, seed):
 g = np.linspace(-1, 1, 256, dtype='f4'); X, Y = np.meshgrid(g, g); R = np.clip(1 - np.hypot(X, Y), 0, 1); KH = [np.clip((on(256, 4, i) - .30) * 1.9, 0, 1) * np.clip(R * 1.8, 0, 1) ** 1.3 for i in range(8)]
 SA = [cv2.GaussianBlur(cv2.filter2D(on(256, 4, i), -1, np.array([[-4, -3, 0], [-3, 0, 3], [0, 3, 4]], 'f4')[::-1]), (0, 0), 3) for i in range(8)]
 rd = random.Random(7); HAT = [(rd.randrange(8), rd.choice((-1, 1)), rd.uniform(.10, 1), rd.uniform(0, 1), rd.uniform(.7, 1.3), rd.uniform(0, 360), rd.uniform(-40, 40), rd.uniform(1.2, 2.3), rd.random()) for _ in range(46)]
+BUI = dict(thach_tran=(2.02, 505, 985, 1., (118, 128, 158), 1.), sa_lu=(1.62, 733, 1020, .62, (104, 172, 236), .80))[k] if k in ("thach_tran", "sa_lu") else None
 def bui(t, truoc):
     """lớp bụi (màu, độ đục) lúc t giây"""
-    C = np.zeros((H, W, 3), 'f4'); A = np.zeros((H, W, 1), 'f4'); u = t - 2.02
+    C = np.zeros((H, W, 3), 'f4'); A = np.zeros((H, W, 1), 'f4'); u = t - BUI[0]; bx, by, bs, bm, bd = BUI[1:]
     if u <= 0: return C, A
     for i, huong, xa, cao, to, goc, quay, song, l in HAT:
         if (l > .5) != truoc or u > song: continue
-        e = 1 - math.exp(-3.4 * u); x = 505 + huong * (70 + 330 * xa * e); y = 985 - (12 + 120 * cao * (1 - .45 * xa)) * e - 16 * u; s = to * (46 + 120 * e + 28 * u) / 128
-        a = min(1, u / .05) * (1 - u / song) ** 1.5 * (.42 if truoc else .62); M = cv2.getRotationMatrix2D((128, 128), goc + quay * u, s); M[:, 2] += (x - 128, y - 128)
-        m = cv2.warpAffine(KH[i], M, (W, H))[..., None] * a; sh = cv2.warpAffine(SA[i], M, (W, H))[..., None]; c = np.clip(np.array((118, 128, 158), 'f4') * (1 + .10 * sh), 40, 235); C = c * m + C * (1 - m); A = m + A * (1 - m)
+        e = 1 - math.exp(-3.4 * u); x = bx + huong * (70 + 330 * xa * e) * bs; y = by - ((12 + 120 * cao * (1 - .45 * xa)) * e + 16 * u) * bs; s = to * (46 + 120 * e + 28 * u) / 128 * bs
+        a = min(1, u / .05) * (1 - u / song) ** 1.5 * (.42 if truoc else .62) * bd; M = cv2.getRotationMatrix2D((128, 128), goc + quay * u, s); M[:, 2] += (x - 128, y - 128)
+        m = cv2.warpAffine(KH[i], M, (W, H))[..., None] * a; sh = cv2.warpAffine(SA[i], M, (W, H))[..., None]; c = np.clip(np.array(bm, 'f4') * (1 + .10 * sh), 40, 235); C = c * m + C * (1 - m); A = m + A * (1 - m)
     return C, A
 def ghi(ten, crf): return subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgba', '-s', f'{O4[2] - O4[0]}x{O4[3] - O4[1]}', '-r', '60', '-i', '-', '-c:v', 'libvpx-vp9', '-pix_fmt', 'yuva420p', '-crf', str(crf), '-b:v', '0', '-row-mt', '1', '-cpu-used', '3', '-auto-alt-ref', '0', '-g', '60', ten], stdin=subprocess.PIPE)
 nen = cv2.imread(N + ('bia' if bia else k) + '.png'); nen = cv2.resize(nen, (2560, 1440)) if bia else nen; NH, NW = nen.shape[:2]
@@ -41,9 +42,11 @@ def bong_xep(s):
     """bóng dựng ở góc máy sát đất: kéo giãn quanh vạch chân cho khớp mặt đất nhìn chếch trong tranh, tắt dần khi ra xa chân"""
     y0, g, gt, xa, x0, x1 = CHAN[k]; y = np.arange(H, dtype='f4'); d = y - y0; my = np.repeat((y0 + np.where(d < 0, d / g, d / gt))[:, None], W, 1); mx = np.repeat(np.arange(W, dtype='f4')[None], H, 0); s = cv2.remap(s, mx, my, cv2.INTER_LINEAR).astype('f4') / 255
     s = np.clip((s - .07) / .93 * 2.3, 0, 1); s = s / (1 + .25 * s); s *= np.clip(1 + d / xa, 0, 1)[:, None] ** .8; x = np.arange(W, dtype='f4'); m = (x1 - x0) * .22; e = np.clip(np.minimum(x - x0, x1 - x) / m, 0, 1); s *= (e * e * (3 - 2 * e))[None]; return cv2.GaussianBlur(s, (0, 0), 3)
+if k == 'sa_lu': from lua2d import lua as LUA2D; TREN = np.clip(np.arange(H, dtype='f4') / 26, 0, 1)[:, None, None]
 for j in range(300):
     i = cv2.imread(f'{P}{k}/{j:03d}.png', -1).astype('f4'); a = i[..., 3:] / 255; c = i[..., :3] * a
-    if k == 'thach_tran':
+    if k == 'sa_lu': C, A = LUA2D(j, W, H); A = A * TREN; C = C * TREN; c = C + c * (1 - A); a = A + a * (1 - A)
+    if BUI:
         C, A = bui(j / 60, False); c = c + C * (1 - a); a = a + A * (1 - a); C, A = bui(j / 60, True); c = C + c * (1 - A); a = A + a * (1 - A)
     b = np.dstack([c, a]); lo = cv2.resize(cv2.GaussianBlur(cv2.resize(b, (W // 4, H // 4), interpolation=cv2.INTER_AREA), (0, 0), 3), (W, H)); mau = np.where(a > .02, c / np.maximum(a, 1e-3), lo[..., :3] / np.maximum(lo[..., 3:], 1e-3) * (lo[..., 3:] > 1e-3)); o = np.dstack([mau[..., ::-1], a * 255]).clip(0, 255).round().astype('u1'); f1.stdin.write(cat(o).tobytes())
     s = bong_(j) if j % 2 == 0 else cv2.addWeighted(bong_(j - 1), .5, bong_(j + 1), .5, 0); s = bong_xep(cv2.resize(s, (W, H), interpolation=cv2.INTER_LINEAR))

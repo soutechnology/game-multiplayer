@@ -16,8 +16,10 @@ Sửa dáng hay nhịp: mở `canh.py`, tìm hàm cùng tên cảnh. `tuong.py` 
 ```sh
 pip install bpy numpy scipy opencv-python-headless      # cần thêm ffmpeg
 THU=0,1.25,2.4 TI=.5 python canh.py lam_uoc             # xem thử vài thời điểm
+python do_xuyen.py lam_uoc 0 300 5                      # đo tay, vũ khí, dây cung đâm vào người, phải ra (0, 0) trước khi xuất
 mkdir -p phim/lam_uoc phim/lam_uoc-bong
 NAY=2 MAU=8 TI=1 RA=phim/lam_uoc python canh.py lam_uoc # 300 khung người
 BONG=1 BUOC=2 NAY=0 TI=.35 RA=phim/lam_uoc-bong python canh.py lam_uoc  # bóng đổ
+python goc_lua.py                                       # riêng cảnh sa_lu: vị trí gốc lửa cho lua2d.py
 NEN=canh-trong python dong_goi.py lam_uoc ra            # ghép ra .webm nền trong, bóng riêng, bản xem thử
 ```
