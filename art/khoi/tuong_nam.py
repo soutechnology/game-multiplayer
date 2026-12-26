@@ -169,7 +169,7 @@ def da_tang(P0, h, xoay, mau='#8b8983', so=1, reu=True):
 def siet(khoi_, tam_, truc_, xa, day, mau):
     """Dây buộc siết sát mặt một khối: dò mặt khối theo từng góc quanh truc_ rồi đặt dây lún nhẹ vào đó; xa: các vị trí dọc trục."""
     from mathutils.bvhtree import BVHTree
-    cay = BVHTree.FromPolygons(khoi_[0].tolist(), khoi_[1].tolist()); X = truc(ct.dv(truc_)); w = np.linspace(0, 6.2832, 121); huong = np.outer(np.cos(w), X[:, 0]) + np.outer(np.sin(w), X[:, 1])
+    cay = BVHTree.FromPolygons(khoi_[0].tolist(), khoi_[1].tolist()); X = truc(ct.dv(truc_)); w = np.linspace(0, 6.2832, 121) + math.atan2(X[1, 1], X[1, 0]); huong = np.outer(np.cos(w), X[:, 0]) + np.outer(np.sin(w), X[:, 1])
     for j, x in enumerate(xa):
         o = tam_ + X[:, 2] * x; do = [cay.ray_cast(V(*(o + h * .4)), V(*-h))[3] for h in huong[:-1]]; ban = np.array([.4 - q if q else 0 for q in do]); ban = np.maximum.reduce([np.roll(ban, i) for i in (-1, 0, 1)]); ban = np.append(ban, ban[0]) + day * .37
         td.ong_cong(o + huong * ban[:, None], np.full(121, day), mau[j % len(mau)], 'da_tron')
@@ -408,7 +408,7 @@ def bui_cu_moc():
             a = -1.5708 + (i - (n_ - 1) / 2 + .5 * (j % 2)) * .42; q = Pg[(np.abs(np.angle(np.exp(1j * (np.arctan2(Pg[:, 1], Pg[:, 0]) - a)))) < .14) & (np.abs(Pg[:, 2] - z) < .03) & (np.abs(Pg[:, 0]) < .27)]
             if not len(q): continue
             R = np.sort(np.hypot(q[:, 0], q[:, 1]))[-6:].mean() + .012 + .006 * j; o = A(math.cos(a), math.sin(a), 0); yy = d.C(*-o) - d.C(0, 0, 0); zz = d.C(0, 0, 1) - d.C(0, 0, 0); zz = ct.dv(zz + (d.C(*o) - d.C(0, 0, 0)) * -.10); xx = np.cross(yy, zz); vo_cay(d.C(o[0] * R, o[1] * R, z), h, np.stack([ct.dv(xx), ct.dv(np.cross(zz, ct.dv(xx))), zz], 1), 20 + i + 12 * j)
-    for i, a in enumerate(np.linspace(-np.pi, np.pi, 11)[:-1] + .15): d.ta(a, .78, .27 + .03 * (i % 2), .05, ('#5a7a3c', '#4a6a34')[i % 2], VL['da'], .012 + .010 * (i % 2), day=.007, nhon=.22)
+    for i, a in enumerate(np.linspace(-np.pi, np.pi, 11)[:-1] + .15): d.ta(a, .78, .27 + .03 * (i % 2), .05, ('#5a7a3c', '#4a6a34')[i % 2], VL['da'], .012 + .017 * (i % 2), day=.007, nhon=.22)
     d.ta(-1.5708, .55, .36, .06, '#8a5a30', VL['da'], .032, nhon=.2); d.khoa(.044)
     # râu rậm tết hai chùm, ria
     P = d.nguoc(m.luoi(m.o('head'))[0], d.Md); be = vo_dau(P); RAU = ('#1c1109', '#5c4224'); L = []; go, ng, rr = [], [], []
@@ -433,6 +433,9 @@ def bui_cu_moc():
     k = lambda x: np.array(m.p[x].matrix.translation); tl = k('FK-Hand.L') * .4 + k('FK-Middle1.L') * .6; ax = ct.dv(A(.20, .955, .13)); gx = truc(ax); c = A(tl[0] - .018, 0, 0); vai_ = d.C(.255, .035, 1.385); Rg = .122; c = GO
     def go_(P): x, y, z = P.T; a = np.arctan2(y, x); q = np.hypot(x, y); n1 = nhieu(P * A(1, 1, .22), .024, 6); n2 = nhieu(P, .09, 9); r_ = np.abs(np.sin(a * 13 + n2 * 2.5)); R = Rg * (1 + .05 * n2) + .007 * r_ + .004 * n1; e = np.maximum(q - R, np.abs(z) - .52); dau = np.abs(z) > .5165; k = np.clip(n2 * 2 + np.sin(a) * .7 - .1, 0, 1)[:, None]; v_ = hx(VO) * (.55 + .60 * r_)[:, None] * (1 - k * .7) + hx(REU) * k * .7; t = (.80 + .20 * np.sin(q * 330 + n1 * 1.2))[:, None] * hx('#d8ac70'); return e * .6, np.where((dau & (q < R - .012))[:, None], t, v_).clip(0, 1)
     khoi(go_, c, (.150, .150, .54), .0046, 'da_tang', gx)
+    # mặt cưa hai đầu: lưới tròn mịn, vân năm lệch tâm và vài vết nứt
+    q_, a_ = np.meshgrid(np.linspace(0, 1, 90), np.linspace(0, 6.2832, 160, endpoint=False), indexing='ij'); q_, a_ = q_.ravel(), a_.ravel(); R_ = Rg * (.925 + .018 * np.sin(a_ * 13) + .012 * np.sin(a_ * 5 + 1)); x_, y_ = q_ * R_ * np.cos(a_), q_ * R_ * np.sin(a_); n_ = nhieu(np.c_[x_, y_, 0 * x_], .045, 12); vong = .5 + .5 * np.sin(q_ * 62 + n_ * 3.2); nut = np.max([np.exp(-(np.angle(np.exp(1j * (a_ - p - n_ * .10))) * q_ / .012) ** 2) * bam(.10, .35, q_) * bam(l, l - .2, q_) for p, l in ((.7, .9), (2.6, .7), (4.4, 1.1))], 0); mau_ = (hx('#d9ae74') * (.66 + .34 * vong ** .7)[:, None] * (1 - .25 * bam(.86, 1, q_))[:, None] * (1 - .6 * nut)[:, None]).clip(0, 1); i_ = np.arange(89 * 160).reshape(89, 160); j_ = np.roll(i_, -1, 1); mat_t = np.r_[np.c_[i_.ravel(), (i_ + 160).ravel(), (j_ + 160).ravel()], np.c_[i_.ravel(), (j_ + 160).ravel(), j_.ravel()]]
+    for s in (-1, 1): td.luoi(c + gx[:, 0] * x_[:, None] + gx[:, 1] * y_[:, None] + ax * (s * (.5235 + .0012 * vong - .002 * nut))[:, None], mat_t if s > 0 else mat_t[:, ::-1], mau_, 'da_tron')
     for z_ in (-.20, .24):
         for j in range(3): w = np.linspace(0, 6.2832, 80); td.ong_cong(c + ax * (z_ + .015 * j) + (np.outer(np.cos(w), gx[:, 0]) + np.outer(np.sin(w), gx[:, 1])) * (Rg + .012), .0075, ('#cdb98e', '#b89f70', '#dccba4')[j], 'da_tron')
     L = []
