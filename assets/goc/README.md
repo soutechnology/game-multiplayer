@@ -63,6 +63,8 @@ Mỗi lần khoảng 0,011 đô. Muốn vẽ hẳn hình mới cùng kiểu thì
 python assets/goc/am-thanh/kling.py ghep assets/goc/am-thanh assets/am_thanh gam_cua_dat
 ```
 
+GLB tải từ Tripo Studio (`goc-tripo.glb`, trừ Thú gió) được nén kiểu Meshopt, Blender báo lỗi khi mở. Mở nén trước bằng `art/khoi/thu_3d/giai_nen.mjs`.
+
 ## Thêm file mới
 
 ```sh
