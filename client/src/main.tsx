@@ -7,6 +7,7 @@ import "@fontsource/paytone-one/vietnamese-400.css";
 import "@fontsource/paytone-one/latin-400.css";
 import "./style.css";
 import "./site/site.css";
+import "./site/dawn.css";
 import { createRoot } from "react-dom/client";
 import { App } from "./App.tsx";
 

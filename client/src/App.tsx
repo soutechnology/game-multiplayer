@@ -1,10 +1,12 @@
 import { Suspense, lazy, useCallback, useEffect, useState } from "react";
 import type { Faction } from "@game/shared";
-import { AuthScreen } from "./AuthScreen.tsx";
+import { Login } from "./AuthScreen.tsx";
 import { installAudio } from "./fx/audio.ts";
 import { preloadImages } from "./fx/preload.ts";
 import { savedToken } from "./net.ts";
 import { isApp } from "./site/device.ts";
+import { Dawn } from "./site/Dawn.tsx";
+import { Join, SHOT_OF, type Step } from "./site/Join.tsx";
 import { Landing } from "./site/Landing.tsx";
 import { FirstLoading } from "./ui/FirstLoading.tsx";
 
@@ -31,6 +33,9 @@ export function App() {
   const [farewell, setFarewell] = useState<string | null>(null);
   const signedOut = useCallback((reason: string | null) => { savedToken.clear(); setToken(null); setPage(pageNow()); setFarewell(reason); }, []);
   const [faction, setFaction] = useState<Faction>("hai_dang");
+  /** Sóng đã tràn qua chưa. Chữ và nút chờ tới lúc đó mới bật ra. */
+  const [revealed, setRevealed] = useState(false);
+  const [step, setStep] = useState<Step>("side");
   useEffect(() => {
     const change = () => { setPage(pageNow()); scrollTo(0, 0); };
     addEventListener("hashchange", change);
@@ -46,18 +51,18 @@ export function App() {
       </Suspense>
     );
   }
+  const signedIn = (next: string) => {
+    savedToken.set(next);
+    history.replaceState(null, "", location.pathname);
+    scrollTo(0, 0);
+    setToken(next);
+  };
   return (
     <>
-      {page === "landing"
-        ? <Landing onJoin={(picked) => { if (picked) setFaction(picked); location.hash = "#tham-gia"; }} onLogin={() => { location.hash = "#dang-nhap"; }} />
-        : (
-          <AuthScreen key={page} mode={page} faction={faction} onFaction={setFaction} onSignedIn={(next) => {
-            savedToken.set(next);
-            history.replaceState(null, "", location.pathname);
-            scrollTo(0, 0);
-            setToken(next);
-          }} />
-        )}
+      {page !== "login" && <Dawn shot={page === "landing" ? "title" : SHOT_OF[step]} faction={page === "join" ? faction : undefined} onRevealed={() => setRevealed(true)} />}
+      {page === "landing" && <Landing open={revealed} onJoin={(picked) => { if (picked) setFaction(picked); location.hash = "#tham-gia"; }} />}
+      {page === "join" && revealed && <Join faction={faction} onFaction={setFaction} onStep={setStep} onSignedIn={signedIn} />}
+      {page === "login" && <Login onSignedIn={signedIn} />}
       {farewell && (
         <div className="gift-notice" role="alertdialog" aria-label="Bạn đã bị đăng xuất">
           <div>

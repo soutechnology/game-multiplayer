@@ -3,7 +3,6 @@ import { BRANCH, DISASTERS, DISASTER, FACTION_NAME, LEADER_NAME, TROOPS, skillTe
 import { phoneBlocked } from "./device.ts";
 import { FactionStage } from "./FactionStage.tsx";
 import { LEADER_OF } from "./lore.ts";
-import { Tide } from "./Tide.tsx";
 
 const DEPTHS = [
   {
@@ -51,24 +50,21 @@ function SendLink() {
   return <button className="primary" onClick={() => void send()}>{done ? "Đã chép địa chỉ" : "Gửi link sang máy tính"}</button>;
 }
 
-export function Landing({ onJoin, onLogin }: { onJoin: (faction?: Faction) => void; onLogin: () => void }) {
+export function Landing({ open, onJoin }: { open: boolean; onJoin: (faction?: Faction) => void }) {
   const [faction, setFaction] = useState<Faction>("hai_dang");
   const waiting = useOpening();
   const [phone] = useState(phoneBlocked);
   return (
-    <div className="site">
-      <header className="shore">
-        <Tide />
-        {phone ? <span /> : <button className="link" onClick={onLogin}>Đăng nhập</button>}
-        <div className="shore-name">
-          <h1>Triều Rút</h1>
-        </div>
-        <div className="shore-call">
-          <p>Biển đang rút sau ba trăm năm. Dẫn bộ tộc xuống giành vùng đất vừa lộ ra.</p>
+    <div className="site over-dawn">
+      <header className={`arrival ${open ? "open" : ""}`}>
+        {phone ? <span /> : <a className="sign-in" href="#dang-nhap">Đăng nhập</a>}
+        <h1 className="logo"><img src="/web/ten.webp" alt="Triều Rút" width={1500} height={458} fetchPriority="high" /></h1>
+        <div className="call">
+          <p>Biển rút sau ba trăm năm. Xuống giành lại thành phố dưới đáy!</p>
           {waiting
             ? <p className="countdown"><b>Máy chủ mở sau {waiting}</b></p>
             : phone ? <SendLink /> : <button className="primary" onClick={() => onJoin()}>Chơi ngay</button>}
-          <small>{phone ? "Hiện chơi được trên máy tính. App điện thoại đang được làm." : "Miễn phí, chơi thẳng trên trình duyệt."}</small>
+          <small>{phone ? "Hiện chơi được trên máy tính. App điện thoại đang được làm." : "Miễn phí, chơi thẳng trên trình duyệt"}</small>
         </div>
       </header>
       <main>
