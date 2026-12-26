@@ -74,7 +74,10 @@ def kieu_thanh_moc(nua):
     for i in range(6): e = a + h * .16 + np.r_[g.normal(size=2) * .025, 0]; k_ = h + g.normal(size=3) * .05; ong_cong(np.linspace(e - h * .1, e + k_ * .22, 10), .006, '#8a6a46', 'go', 8); la([(e + k_ * .10, k_ + V(s * .22, 0, 0), V(0, -1, 0), .13, .022, 0, LA[i % 5]) for s in (-1, 1)])
     tay_trai(); boc(chan=not nua)
 def lam_truc_vi(nua):
-    dang(the='gio', buoc=(.9, 1.1), vai=.40, co=1.42, phe=PHE['lam_uoc'], da='#b07a52', da2='#875636', nam_p=(-.52, -.38, 1.14), nghieng=(7, 0, -10)); than(nua); mat_nguoi(son='ma', mieng=False, mat='#d8ff5a'); may_ram(); toc(('#15100e', '#221a16', '#30241c'), .10, 9000, huong=(0, .7, .6), truoc_=.62, phinh=1.02, cong_=-.2, n_chum=60)
+    """Võ tướng cao lớn vai rộng eo thon, đứng thẳng chống sào, nắm tay đặt lên ngực."""
+    voc(PHE['lam_uoc'], '#b07a52', '#875636', hz=.92, lung=1.0, vai=.385, nguc=(.275, .160, .22), eo=(.150, .108), hong=(.170, .125), k=1.30, kc=1.1, dau=1.02, tay=1.5, nghieng=(3, 0, -12),
+        KP=(-.68, -.04, 1.36), NAM=(-.74, -.32, 1.48), KT=(.68, -.14, 1.16), CT=(.38, -.33, 1.26), GT=(.18, -.06, .50), BT=(.24, .03, .09), GP=(-.17, -.05, .50), BP=(-.22, .02, .09)); than_voc(); vay(td.hong[2] + .08, .15, (.185, .145), (.42, .34), '#1f4a2c', '#7cc265', ho=12, nep=11, van=lambda a, w: np.abs(((w * 7 - np.abs((a * 7 / np.pi) % 2 - 1) * .5) % 1) - .5) < .05); vay(td.hong[2] + .10, .62, (.20, .16), (.32, .26), '#6b4a2c', '#e6d6b0', ho=62, nep=5, loai='da_thu', rach=.1); that_lung('#3fa065', td.hong[2] + .09, .024, .040)
+    mat_nguoi(son='ma', mieng=False, mat='#d8ff5a'); may_ram(); toc(('#15100e', '#221a16', '#30241c'), .10, 9000, huong=(0, .7, .6), truoc_=.62, phinh=1.02, cong_=-.2, n_chum=60)
     nhan('dau'); f = gop(.018, cau([0, .035, .205], [.050, .050, .056], '#1b1411'), cau([0, .03, .165], [.034, .034, .03], '#1b1411')); dau_dung(lambda P: (f(P)[0] + .004 * np.abs(np.sin(np.arctan2(P[:, 1] - .03, P[:, 0]) * 7 + P[:, 2] * 40)), f(P)[1]), (-.07, -.03, .12), (.07, .10, .28), .004, 'da_thu'); a = np.linspace(0, 19, 60); don(np.c_[np.cos(a) * .037, .03 + np.sin(a) * .037, .150 + a * .0012], .0075, '#3fa065', 'vai', 8); don(np.linspace([-.17, .02, .185], [.17, .04, .225], 20), np.linspace(.004, .010, 20), '#e6d6b0', 'xuong'); dla([(V(.165, .04, .225), V(.6, -.2, 1), V(0, -1, .2), .11, .030, .15, LA[4]), (V(.165, .04, .225), V(1, -.2, .15), V(0, -1, .2), .10, .028, .1, LA[1])]); bang_tran(.074, .012)
     # Hàm nạ gỗ ghép nanh heo rừng
     W = '#6b4a2c'; f = khoet(.004, cau([0, -.035, -.062], [.092, .108, .064], W), cau([0, -.025, -.055], [.080, .092, .075], W)); dau_dung(lambda P: (np.maximum.reduce([f(P)[0], P[:, 2] + .030 - .35 * np.abs(P[:, 0]), P[:, 1] - .02]) - .003 + .003 * (np.abs((P[:, 2] / .020) % 1 - .5) < .10), np.where((np.abs(P[:, 0]) < .014)[:, None], hx('#3fa065'), hx(W) * (.75 + .35 * nhieu(P * [1, 1, .3], 50, 2))[:, None])), (-.11, -.16, -.14), (.11, .04, .02), .0038, 'go')
@@ -82,7 +85,7 @@ def lam_truc_vi(nua):
     # Bó sào vót nhọn xoè sau lưng
     for i, a in enumerate(np.linspace(-62, 62, 7)): a = math.radians(a + 4); d = V(math.sin(a), .10, math.cos(a)); o = td.VT * [0, 1, 1] + V(.0, .24 + .01 * i, -.18); L = .92 - .10 * abs(math.sin(a)); nhan('than'); ong_cong(np.linspace(o, o + d * L, 40), .020 * (1 + .12 * (np.arange(40) % 9 == 0)), '#8d9a52' if i % 2 else '#7a8443', 'go', 12); nga(o + d * L * .99, d, .15, .020, (0, 0, 0), '#e8d9a8', loai='go'); day_quan(o + d * L * .93, d, .022, .05, 4, .0055, '#3fa065'); la([(o + d * L * .86, d + V(.7, 0, .1), V(0, -1, 0), .11, .024, .15, LA[i % 5])])
     ao_long(('#1f4a2c', '#2f7d46', '#286b3b', '#57b56f', '#17351f'), '#17351f', .12, 30000, .85); giap_lop(1, [((.05, -.01, .01), (.150, .145, .115)), ((.02, -.01, .055), (.125, .125, .095))], '#6b4a2c', 'go', .004); giap_lop(-1, [((.05, -.01, .01), (.150, .145, .115)), ((.02, -.01, .055), (.125, .125, .095))], '#6b4a2c', 'go', .004); vong_co('vuot', 11, .13); day_cheo('#2f7d46', 2)
-    b, H = can((.06, .08, 1), 1.1, .86, .026, '#8d9a52'); nga(b, H[:, 2], .26, .028, (0, 0, 0), '#e8d9a8', loai='go'); day_quan(b - H[:, 2] * .03, H[:, 2], .030, .09, 6, .007, '#3fa065'); la([(b - H[:, 2] * .10, V(s, -.2, .1), V(0, -1, 0), .15, .034, .25, LA[(s + 1) % 5]) for s in (-1, 1)]); tay_trai(); duoi(nua)
+    b, H = can((.0, .02, 1), 1.6, .64, .026, '#8d9a52'); nga(b, H[:, 2], .26, .028, (0, 0, 0), '#e8d9a8', loai='go'); day_quan(b - H[:, 2] * .03, H[:, 2], .030, .09, 6, .007, '#3fa065'); la([(b - H[:, 2] * .10, V(s, -.2, .1), V(0, -1, 0), .15, .034, .25, LA[(s + 1) % 5]) for s in (-1, 1)]); tay_trai(); boc(chan=not nua)
 # ---------- Thạch Trấn ----------
 DA_T = '#7c7788'
 def dau_kien():
@@ -108,7 +111,9 @@ def do_thach_kien(nua):
     for s in (-1, 1): a = np.linspace(0, 6.283 * 3, 90); w = V(0, 0, 0); ong_cong(m + H[:, 0] * (s * .045 + .012 * np.sin(a / 3))[:, None] + H[:, 1] * (np.clip(np.cos(a) * 1.35, -1, 1) * .149)[:, None] + q * (np.clip(np.sin(a) * 1.35, -1, 1) * .159)[:, None], .010, '#c9ae78', 'vai', 8)
     tay_trai(); boc(chan=not nua)
 def ho_ne_sinh(nua):
-    dang(the='gio', buoc=(1.15, .9), vai=.40, co=1.40, dau=1.12, phe=PHE['thach_tran'], da='#7d5a43', da2='#5d3f2e', cui=.05, nam_p=(-.52, -.44, 1.08), nghieng=(-3, 0, 30)); BUN = '#6d6270'; than(nua, lambda P: (hx(BUN)[None] * np.where(np.abs(nhieu(P, 26, 12)) < .10, .35, 1)[:, None], (nhieu(P, 6, 4) + P[:, 0] * 2.5 > .35).astype(float))); mat_nguoi(bun=BUN, mat='#ffb52e', gian=1.4); dau_ran('#3d2b22', 30, .40, .013)
+    """Gã bùn gầy nhom, lưng gù, bụng ỏng, tay dài lòng thòng, ngồi xổm."""
+    voc(PHE['thach_tran'], '#7d5a43', '#5d3f2e', hz=.62, lung=.88, vai=.285, nguc=(.200, .150, .17), eo=(.145, .115), hong=(.150, .115), bung=(.060, .150, .05), k=.84, kc=.84, net=.35, dau=1.16, tay=1.45, nga=.15, nghieng=(-6, 0, 20),
+        KP=(-.60, -.24, .88), NAM=(-.80, -.50, 1.06), KT=(.58, -.20, .82), CT=(.60, -.46, .52), GT=(.42, -.22, .44), BT=(.30, .02, .09), GP=(-.42, -.20, .44), BP=(-.32, .04, .09)); BUN = '#6d6270'; than_voc(lambda P: (hx(BUN)[None] * np.where(np.abs(nhieu(P, 26, 12)) < .10, .35, 1)[:, None], (nhieu(P, 6, 4) + P[:, 0] * 2.5 > .35).astype(float))); vay(td.hong[2] + .05, .36, (.165, .130), (.22, .19), '#54562c', '#8b8a4a', ho=0, nep=11, rach=.5, seed=9); that_lung('#7d5fc7', td.hong[2] + .04, .018, .028); mat_nguoi(bun=BUN, mat='#ffb52e', gian=1.4); dau_ran('#3d2b22', 30, .40, .013)
     # Hàm trên cá sấu làm mũ, răng chìa xuống trán
     X = '#cfc2a0'; F = [cau([0, .04, .110], [.118, .130, .070], X), ong([0, -.06, .118], [0, -.300, .098], .074, .050, X), cau([0, -.300, .118], [.050, .040, .032], X)]
     for s in (-1, 1): F += [cau([s * .060, -.075, .172], [.034, .046, .032], X), cau([s * .026, -.312, .140], [.016, .018, .014], X), ong([s * .10, .05, .10], [s * .066, -.29, .088], .024, .020, X)]
@@ -121,10 +126,10 @@ def ho_ne_sinh(nua):
         for i in range(5): dnga((s * .035, -.02 + .045 * i, .175 - .008 * i), (s * .3, .3, 1), .045, .014, (0, .2, 0), '#8a7a60')
     # Áo tơi lá cói
     nhan('than'); g = RS(6)
-    for h, (r1, r2, z, l, n) in enumerate(((.30, .20, .02, .34, 9000), (.24, .17, .06, .26, 8000), (.17, .13, .10, .20, 6000))): a = g.uniform(-1.15, 4.29, n); e = np.c_[np.cos(a), np.sin(a), 0 * a]; o = e * [r1 + td.s_ * (1 - .2 * h), r2, 1] + td.VT * [0, 1, 1] + V(0, .03, z) - np.c_[0 * a, 0 * a, .10 * np.abs(e[:, 0]) ** 3]; long(o, e * [.65, .55, 1] + V(0, 0, -.75), l, .0024, ('#6f7038', '#8b8a4a', '#54562c', '#a39c58', '#3f4122'), 3 + h, .6, 130, .4)
-    vong_co('hat', 11, .16, ('#7d5fc7', '#cbb58a', '#4b4458'), .10); b, H = can((.10, .02, 1), .85, .62, .026, '#3d2a1e', .02); q, x = H[:, 2], H[:, 0]; h = cong([b - q * .04, b + q * .14 - x * .02, b + q * .26 + x * .09, b + q * .20 + x * .24, b + q * .04 + x * .25, b + q * -.04 + x * .17], 60); ong_cong(h, .036 * (1 - np.linspace(0, 1, 60)) ** .6 + .003, '#dccba4', 'xuong', 16); day_quan(b, q, .034, .12, 7, .009, '#7d5fc7', 'vai'); nhan('vu_khi')
+    for h, (r1, r2, z, l, n) in enumerate(((.23, .18, .02, .24, 8000), (.19, .15, .05, .20, 7000), (.14, .12, .08, .16, 6000))): a = g.uniform(-1.15, 4.29, n); e = np.c_[np.cos(a), np.sin(a), 0 * a]; o = e * [r1 + td.s_ * (1 - .2 * h), r2, 1] + td.VT * [0, 1, 1] + V(0, -.09, z) - np.c_[0 * a, 0 * a, .10 * np.abs(e[:, 0]) ** 3]; long(o, e * [.65, .55, 1] + V(0, 0, -.75), l, .0024, ('#6f7038', '#8b8a4a', '#54562c', '#a39c58', '#3f4122'), 3 + h, .6, 130, .4)
+    vong_co('hat', 11, .16, ('#7d5fc7', '#cbb58a', '#4b4458'), .10); b, H = can((.06, .06, 1), 1.1, .66, .026, '#3d2a1e', .02); q, x = H[:, 2], H[:, 0]; h = cong([b - q * .04, b + q * .14 - x * .02, b + q * .26 + x * .09, b + q * .20 + x * .24, b + q * .04 + x * .25, b + q * -.04 + x * .17], 60); ong_cong(h, .036 * (1 - np.linspace(0, 1, 60)) ** .6 + .003, '#dccba4', 'xuong', 16); day_quan(b, q, .034, .12, 7, .009, '#7d5fc7', 'vai'); nhan('vu_khi')
     for i in range(3): nga(h[14 + i * 9], h[14 + i * 9] - (b + q * .10 + x * .12), .06, .012, (0, 0, .1), '#cbb58a')
-    tua_dai(b - q * .06 + H[:, 1] * -.03, (.1, -.1, -1), .24, ('#7d5fc7', '#5a42a0', '#cbb58a')); tay_trai(); duoi(nua)
+    tua_dai(b - q * .06 + H[:, 1] * -.03, (.1, -.1, -1), .24, ('#7d5fc7', '#5a42a0', '#cbb58a')); tay_trai(); boc(chan=not nua)
 # ---------- Hải Đăng ----------
 def dau_trieu():
     so_thu(.55, 1.35, .01, 'ma', .19, 3, mat='#ffd257'); TOC = ('#10202f', '#1a3448', '#0c1620'); toc(TOC, .36, 9000)
@@ -146,7 +151,9 @@ def le_hai_trieu(nua):
     f = lambda P: (lambda d: (d * .7, np.broadcast_to(hx('#e8dcc0'), P.shape) * (1 - .3 * (np.abs(np.sin(np.arctan2(P[:, 1], P[:, 0]) * 7)) < .2))[:, None]))(np.maximum(np.abs(np.linalg.norm(P * [1, 1, 1.1], axis=1) - .085) - .008, .030 - P[:, 2])); dung_o(f, V(-.1, -.1, .02), V(.1, .1, .1), .004, 'xuong', p + V(0, 0, .01))
     tay_trai(); boc(chan=not nua)
 def trinh_bach_lang(nua):
-    dang(the='hong', buoc=(1.1, .9), vai=.42, co=1.48, dau=1.12, phe=PHE['hai_dang'], da='#96664c', da2='#6f4431', nam_p=(-.53, -.40, 1.12), nghieng=(7, 0, -8)); than(nua); mat_nguoi(son='ma', mat='#8fe6ff', gian=1.3); TOC = ('#b9c4d2', '#93a3b8', '#6d8099', '#dbe3ea'); toc(TOC, .36, 10000, huong=(0, .5, -.6), xoan=.6, chum=.8, n_chum=60, phinh=1.02); may_ram(TOC, .040, 1.4); rau(TOC, .13, 5000, .0013, .95, 4)
+    """Tay ném lao: vai và tay khổng lồ, eo nhỏ, chân mảnh, giơ lao quá đầu."""
+    voc(PHE['hai_dang'], '#96664c', '#6f4431', hz=.80, lung=1.02, vai=.47, nguc=(.35, .215, .25), eo=(.190, .145), hong=(.170, .130), k=1.72, kc=.88, net=.9, dau=1.04, tay=1.75, nga=.05, nghieng=(5, 0, -20),
+        KP=(-.86, .06, 1.50), NAM=(-.52, -.12, 1.92), KT=(.82, -.10, 1.18), CT=(.62, -.42, 1.24), GT=(.36, -.02, .46), BT=(.52, .14, .09), GP=(-.30, -.20, .48), BP=(-.44, -.14, .09)); than_voc(); vay(td.hong[2] + .06, .50, (.185, .145), (.29, .24), '#2a4256', '#86a6bb', ho=0, nep=8, rach=.35, loai='da_thu', seed=7); that_lung('#c9ae78', td.hong[2] + .06, .020, .034); mat_nguoi(son='ma', mat='#8fe6ff', gian=1.3); TOC = ('#b9c4d2', '#93a3b8', '#6d8099', '#dbe3ea'); toc(TOC, .36, 10000, huong=(0, .5, -.6), xoan=.6, chum=.8, n_chum=60, phinh=1.02); may_ram(TOC, .040, 1.4); rau(TOC, .13, 5000, .0013, .95, 4)
     # Đầu cá mập trùm lên trán, răng tam giác, vây lưng
     C = '#4a6f8c'; F = [cau([0, .045, .095], [.122, .150, .092], C), cau([0, -.115, .125], [.088, .130, .050], C)]; f0 = gop(.04, *F); f0 = khoet(.010, f0, cau([0, -.05, .030], [.100, .185, .070], C), '#c78a86')
     for s in (-1, 1): f0 = khoet(.004, f0, cau([s * .090, -.110, .140], [.012, .014, .012], C), TOI)
@@ -158,10 +165,10 @@ def trinh_bach_lang(nua):
     ao_long(('#3b5a72', '#5b7f9a', '#2a4256', '#86a6bb', '#1c2d3a'), '#1c2d3a', .11, 30000, .9); giap_lop(1, [((.06, 0, .0), (.150, .150, .115)), ((.03, 0, .055), (.125, .130, .095))], '#4a6f8c', 'da_thu', .003)
     for i in range(5): nhan('than'); a = -.9 + .45 * i; nga(td.VT + V(.105 + .02 * math.cos(a), math.sin(a) * .13, .125), (.55, math.sin(a) * .6, .9), .10, .026, (0, 0, .1), '#f4eeda')
     day_thung(4); vong_co('vuot', 11, .13, ('#f4eeda', '#cfd9dc'), .075)
-    b, H = can((.07, .06, 1), 1.0, .70, .024, '#5b3d28'); q, x, y = H[:, 2], H[:, 0], H[:, 1]; nga(b - q * .02, q, .34, .036, (0, 0, 0), '#efe3c4')
+    b, H = can((-.90, -.32, -.16), 1.0, .26, .024, '#5b3d28'); q, x, y = H[:, 2], H[:, 0], H[:, 1]; nga(b - q * .02, q, .34, .036, (0, 0, 0), '#efe3c4')
     for i in range(3):
         for s in (-1, 1): nga(b + q * (.03 + .085 * i), x * s * .75 - q * .75, .11 - .018 * i, .017, tuple(-q * .25), '#efe3c4')
-    day_quan(b - q * .03, q, .032, .12, 7, .010, '#2b8fd0', 'vai'); nhan('vu_khi'); a = np.linspace(0, 6.283 * 4, 160); o = td.NAM - q * .20 + y * .0; ong_cong(o + x * (np.cos(a) * .095 * (1 + .22 * np.sin(a * .27)))[:, None] + V(0, -1, 0) * (.05 + .012 * np.sin(a * .25))[:, None] - V(0, 0, 1) * ((1 - np.sin(a)) * .16 + .01 * a / 6)[:, None], .011, '#c9ae78', 'vai', 8); tay_trai(); duoi(nua)
+    day_quan(b - q * .03, q, .032, .12, 7, .010, '#2b8fd0', 'vai'); nhan('vu_khi'); a = np.linspace(0, 6.283 * 4, 160); o = td.NAM - q * .20 + y * .0; ong_cong(o + x * (np.cos(a) * .095 * (1 + .22 * np.sin(a * .27)))[:, None] + V(0, -1, 0) * (.05 + .012 * np.sin(a * .25))[:, None] - V(0, 0, 1) * ((1 - np.sin(a)) * .16 + .01 * a / 6)[:, None], .011, '#c9ae78', 'vai', 8); tay_trai(); boc(chan=not nua)
 # ---------- Kỵ Nguyên ----------
 def dau_van():
     so_thu(1.30, .78, .035, 'giua', .040, 6, mat='#ff9a2e')
@@ -183,7 +190,9 @@ def ma_phi_van(nua):
     tua_dai(b - q * .10 - V(0, .03, 0), (.5, -.1, -.9), .26, ('#dd4668', '#b52a48', '#f0697f'), 2600); dai_lua(b - q * .07, (.8, .2, -.3), .34, .022, seed=1)
     nhan('tay'); c = td.NAM - H[:, 2] * .50; td.CT = c + (td.KT - c) / np.linalg.norm(td.KT - c) * .092; td.ban_tay(c, H[:, 2], td.CT - c, 1, .020); boc(chan=not nua)
 def quach_mai(nua):
-    M, M2 = '#9c2438', '#d98a68'; dang(the='xuoi', buoc=(1.05, 1.1), vai=.43, co=1.50, dau=1.12, phe=PHE['ky_nguyen'], da='#9c6244', da2='#74412c', nam_p=(-.54, -.42, 1.12), nghieng=(7, 0, 6)); than(nua); ao_choang('#4b2030', '#f0a08a', lech=.2)
+    """Nữ lực sĩ khổng lồ đứng tấn, hai tay hai càng cua."""
+    M, M2 = '#9c2438', '#d98a68'; voc(PHE['ky_nguyen'], '#9c6244', '#74412c', hz=.74, lung=1.12, vai=.42, nguc=(.31, .215, .24), eo=(.25, .19), hong=(.31, .215), bung=(.050, .235, .02), nu=True, k=1.62, kc=1.75, net=.35, dau=1.06, tay=1.6, nghieng=(6, 0, 0),
+        KP=(-.80, -.04, 1.22), NAM=(-.76, -.36, 1.46), KT=(.80, -.04, 1.22), CT=(.70, -.34, 1.40), GT=(.50, -.14, .44), BT=(.56, .02, .09), GP=(-.50, -.14, .44), BP=(-.56, .02, .09)); than_voc(); ao_om(td.hong[2] + .30, td.VT[2] - .02, '#7c1a2e', .018, 'da_thu', ve=lambda P, c: np.where((np.abs(((P[:, 2] * 10 + np.abs(P[:, 0]) * 4) % 1) - .5) < .07)[:, None], hx('#f0a08a'), c)); vay(td.hong[2] + .06, .44, (.31, .225), (.44, .36), '#7c1a2e', '#f0a08a', ho=0, nep=10, rach=.2, seed=4); that_lung('#d98a68', td.hong[2] + .06, .030, .046); ao_choang('#4b2030', '#f0a08a', lech=.2)
     # Mặt nạ mai cua: khe mắt xếch, gai hàm
     f0 = gop(.02, cau([0, -.030, .004], [.118, .104, .108], M), cau([0, -.075, -.070], [.070, .050, .046], M), ong([.012, -.140, .040], [.092, -.095, .078], .017, .013, M), ong([-.012, -.140, .040], [-.092, -.095, .078], .017, .013, M)); f0 = khoet(.010, f0, cau([0, .02, -.01], [.090, .100, .125], M), '#2a1014')
     for s in (-1, 1): f0 = khoet(.005, f0, cau([s * .046, -.125, .018], [.034, .050, .0135], M, quay(y=-s * 26)), TOI); f0 = khoet(.004, f0, ong([s * .018, -.15, -.055], [s * .052, -.13, -.105], .0045, .0035, M), TOI)
@@ -205,8 +214,8 @@ def quach_mai(nua):
     for s in (-1, 1):
         giap_lop(s, [((.095, -.005, -.045), (.135, .150, .105)), ((.060, -.005, .005), (.150, .160, .115)), ((.020, -.005, .060), (.135, .145, .100))], M, 'xuong', .004)
         for i in range(4): a = -1. + .66 * i; nga((td.VT if s > 0 else td.VP) + V(s * .13, math.sin(a) * .15, .10), (s * .75, math.sin(a) * .6, .7), .085, .022, (0, 0, .2), '#f4d9b8')
-    vong_co('vuot', 13, .14, dai=.095); day_cheo('#4a2d20', 2)
-    b, H = can((.09, .06, 1), .80, .56, .028, '#4a2a20'); day_quan(b, H[:, 2], .034, .14, 8, .010, '#dd4668', 'vai'); cang(b - H[:, 2] * .02, H[:, 2], -H[:, 0], 1.75, 'vu_khi'); tua_dai(b - H[:, 2] * .08 - V(0, .03, 0), (.2, -.1, -1), .22, ('#dd4668', '#7c1a2e', '#f0a08a')); tay_trai(); duoi(nua)
+    vong_co('vuot', 13, .14, dai=.095); nhan('than')
+    b, H = can((-.10, .0, 1), .20, .26, .028, '#4a2a20'); day_quan(b, H[:, 2], .034, .14, 8, .010, '#dd4668', 'vai'); cang(b - H[:, 2] * .02, H[:, 2], -H[:, 0], 1.75, 'vu_khi'); tua_dai(b - H[:, 2] * .08 - V(0, .03, 0), (.2, -.1, -1), .22, ('#dd4668', '#7c1a2e', '#f0a08a')); tay_trai(); nhan('tay'); e = td.CT - td.KT; e /= np.linalg.norm(e); o = td.CT + e * .17; ong_cong(np.linspace(o - V(0, 0, .08), o + V(.02, 0, .20), 20), .030, '#4a2a20', 'go', 14); cang(o + V(.02, 0, .18), (.12, 0, 1), (1, 0, 0), 1.75, 'vu_khi_t'); boc(chan=not nua)
 # ---------- Sa Lữ ----------
 VANG = '#e0a01f'
 def dau_lan():
@@ -232,7 +241,10 @@ def sa_nhuoc_lan(nua):
     f0 = khoet(.008, cau([0, 0, 0], [.098, .098, .088], '#8a3d22'), cau([0, 0, .070], [.060, .060, .055], '#ff8a24'), '#2a1008'); dung_o(lambda P: (f0(P)[0] - .002 * nhieu(P, 40, 3), np.where((np.abs(np.abs((np.arctan2(P[:, 1], P[:, 0]) * 1.9) % 1 - .5) - .25 + P[:, 2] * 2.4) < .05)[:, None], hx('#e0a01f'), f0(P)[1])), V(-.11, -.11, -.10), V(.11, .11, .10), .0048, 'da_tang', p); ngon_lua(p + V(0, 0, .030), .30, .070, 2)
     tay_trai(); boc(chan=not nua)
 def cat_tham(nua):
-    dang(the='gio', buoc=(1.1, 1.05), vai=.415, co=1.46, dau=1.12, phe=VANG, da='#8f5a3b', da2='#683d27', nam_p=(-.53, -.42, 1.06), nghieng=(9, 0, -8)); than(nua); mat_nguoi(mieng=False, gian=1.4, mat='#ffb52e'); may_ram(); toc(('#1d1310', '#33221a'), .34, 7000)
+    """Thợ đào lùn chắc nịch, khom gối, áo choàng tơi dài, vác xẻng sừng trên vai."""
+    voc(VANG, '#8f5a3b', '#683d27', hz=.52, lung=.86, vai=.35, nguc=(.27, .19, .20), eo=(.24, .17), hong=(.23, .165), k=1.35, kc=1.4, net=.35, dau=1.14, tay=1.7, nga=.08, nghieng=(6, 0, 6),
+        KP=(-.62, -.26, .84), NAM=(-.42, -.50, .98), KT=(.64, -.20, .80), CT=(.50, -.46, .62), GT=(.36, -.20, .34), BT=(.36, .02, .09), GP=(-.36, -.20, .34), BP=(-.36, .02, .09)); than_voc(); vay(td.VT[2] + .11, .34, (.17, .15), (.50, .36), '#7a4a1c', '#f3cf7a', ho=14, nep=8, rach=.18, tam=td.nguc + V(0, .03, 0), mem=.55, van=lambda a, w: (np.abs(((w * 6 + np.abs((a * 6 / np.pi) % 2 - 1) * .4) % 1) - .5) < .07) & (w > .3)); that_lung(VANG, td.hong[2] + .06, .020, .036, False)
+    mat_nguoi(mieng=False, gian=1.4, mat='#ffb52e'); may_ram(); toc(('#1d1310', '#33221a'), .34, 7000)
     mu_chom('#6b4026', 'da_thu', (.116, .136, .122), z0=-.045, day=.014, go=.003, truoc_z=.056, ve=lambda P, d, c: (d, np.where((np.abs(np.abs(P[:, 0]) - .066) < .006)[:, None], hx('#2a170e'), c)))
     for i in range(6): a = .10 + i * .36; o = V(0, .015 - math.cos(a) * .138, .055 + math.sin(a) * .126); dnga(o, (0, -math.cos(a) - .2, math.sin(a) + .5), .062 - .004 * i, .017, (0, .35, .0), '#d9c7a0', 12)
     for s in (-1, 1):
@@ -247,13 +259,14 @@ def cat_tham(nua):
         nhan(nd); dung_o(f, V(-.02 if s > 0 else -.36, -.12, -.06), V(.36 if s > 0 else .02, .07, .33), .0052, 'xuong', V(*o), R_, k_)
     _z = lambda Q: np.zeros((len(Q), 3))
     for s in (-1, 1): don(cong([[s * .085, .02, .115], [s * .125, .02, .145], [s * .160, .005, .160]], 16), .026, '#8a7354', 'xuong'); xeng(D([s * .150, .005, .150]), td.Rd @ quay(z=s * 12), td.qd * .92, 'dau', s)
-    khan(VANG, 4, .052, them=.0); ao_long(('#6b4a24', '#8f6a34', '#4a3018', '#b88d4a', '#2f1f12'), '#2f1f12', .13, 34000)
-    for i, a in enumerate((-50, -30, 30, 50)): a = math.radians(a); d = V(math.sin(a), .1, math.cos(a)); o = td.VT * [0, 1, 1] + V(0, .25, -.15); nhan('than'); ong_cong(np.linspace(o, o + d * .74, 30), .022, '#5b3d28', 'go', 12); nga(o + d * .73, d, .17, .023, (0, 0, 0), '#efe0bd'); day_quan(o + d * .71, d, .025, .06, 5, .006, VANG, 'vai')
-    day_cheo('#4a2d20', 3); vong_co('vuot', 11, .15, z0=td.VT[2] - .02); giap_lop(-1, [((.05, 0, .0), (.150, .148, .115)), ((.02, 0, .055), (.125, .128, .092))], '#7a4a2a', 'da_thu', .003)
-    b, H = can((.08, .07, 1), .86, .60, .027); q, x = H[:, 2], H[:, 0]; R_ = np.stack([x, H[:, 1], q], 1) @ quay(y=-45); xeng(b - q * .04, R_, 1.30, 'vu_khi', 1, '#cdbb92'); day_quan(b + q * .02, q, .036, .14, 8, .010, VANG, 'vai'); tua_dai(b - q * .08 - V(0, .03, 0), (.2, -.1, -1), .22, (VANG, '#b87a12', '#efe0bd')); tay_trai(); duoi(nua)
+    khan(VANG, 4, .052, them=.0); ao_long(('#6b4a24', '#8f6a34', '#4a3018', '#b88d4a', '#2f1f12'), '#2f1f12', .09, 20000, .75)
+    vong_co('vuot', 11, .15, z0=td.VT[2] - .02)
+    b, H = can((-.54, .42, .72), .36, .74, .027); q, x = H[:, 2], H[:, 0]; R_ = np.stack([x, H[:, 1], q], 1) @ quay(y=-45); xeng(b - q * .04, R_, 1.30, 'vu_khi', 1, '#cdbb92'); day_quan(b + q * .02, q, .036, .14, 8, .010, VANG, 'vai'); tua_dai(b - q * .08 - V(0, .03, 0), (.2, -.1, -1), .22, (VANG, '#b87a12', '#efe0bd')); tay_trai(); boc(chan=not nua)
 # ---------- Không thuộc phe nào ----------
 def vong_trieu(nua):
-    N = PHE[None]; dang(the='dang', buoc=(.75, .75), vai=.40, co=1.38, dau=1.12, phe=N, da='#5f8c92', da2='#3f666e', nam_p=(-.56, -.40, 1.16), nghieng=(4, 0, 5)); than(nua, lambda P: (np.broadcast_to(hx('#8ff5ea'), P.shape), .75 * ((np.abs(nhieu(P, 11, 9)) < .035) & (P[:, 1] < .0) & (P[:, 2] > 1.0)).astype(float))); ao_choang('#12525a', '#e9d9c8', lech=.15, rach=.30, van=lambda u, w: np.abs(((w * 6 + .22 * np.sin(u * 8)) % 1) - .5) < .07)
+    """Pháp sư biển cao lêu nghêu, áo dài phủ kín chân như lơ lửng, dang hai tay gọi nước."""
+    N = PHE[None]; voc(N, '#5f8c92', '#3f666e', hz=1.06, lung=1.0, vai=.265, nguc=(.185, .125, .19), eo=(.122, .090), hong=(.142, .108), k=.80, kc=.8, net=.5, dau=.92, tay=1.15, nghieng=(6, 0, 4),
+        KP=(-.56, -.02, 1.46), NAM=(-.86, -.18, 1.60), KT=(.56, -.02, 1.48), CT=(.74, -.24, 1.56), GT=(.09, -.05, .62), BT=(.06, .05, .28), GP=(-.09, -.03, .62), BP=(-.07, .07, .28)); than_voc(lambda P: (np.broadcast_to(hx('#8ff5ea'), P.shape), .75 * ((np.abs(nhieu(P, 11, 9)) < .035) & (P[:, 1] < .0) & (P[:, 2] > 1.0)).astype(float))); ao_om(td.hong[2] - .02, td.VT[2] - .03, '#12525a', .014, 'vai', ho=.05, ve=lambda P, c: np.where((np.abs(((P[:, 2] * 9 + .3 * np.sin(P[:, 0] * 30)) % 1) - .5) < .06)[:, None], hx('#8ff5ea') * .8, c)); vay(td.hong[2] + .06, .06, (.150, .118), (.40, .33), '#12525a', '#8ff5ea', nep=9, rach=.28, sau=.04, van=lambda a, w: np.abs(((w * 8 + .3 * np.sin(a * 6)) % 1) - .5) < .05); vay(td.hong[2] + .08, .50, (.162, .13), (.36, .30), '#1fa39c', '#e9d9c8', ho=40, nep=6, rach=.35, seed=8); that_lung('#e9d9c8', td.hong[2] + .07, .018, .030); ao_choang('#12525a', '#e9d9c8', lech=.15, rach=.30, van=lambda u, w: np.abs(((w * 6 + .22 * np.sin(u * 8)) % 1) - .5) < .07)
     # Vỏ xoắn lớn sau đầu
     u = np.linspace(0, 1, 320); a = u * 6.283 * 2.35 + 2.7; r = .018 + .175 * u ** 1.25; t = .006 + .070 * u ** 1.2; P = np.c_[np.cos(a) * r * 1.0, .150 + .02 * (1 - u), .075 + np.sin(a) * r]; soc = np.abs(np.sin(u ** .8 * 95)); c = hx('#f0dfcc') * (.75 + .35 * soc)[:, None]; c = np.where((soc < .42)[:, None], hx('#b5654a'), c); don(P, t * (1 + .05 * soc), c, 'xuong', 26)
     for i in range(12): a = -.45 + i * (math.pi + .90) / 11; e = V(math.cos(a), 0, math.sin(a)); dnga(V(0, .15, .075) + e * .13, e, .185 + .035 * (i % 2), .021, (0, 0, .0), '#f0dfcc')
@@ -267,11 +280,11 @@ def vong_trieu(nua):
     TOC = ('#1fa39c', '#2fc4bb', '#0f6f74', '#7ff0e2'); toc(TOC, .50, 13000, .0015, (0, .5, -.8), chum=.85, n_chum=60, xoan=.35, truoc_=.05)
     for s in (-1, 1): g = RS(20 + s); n = 2600; dlong(np.c_[s * .100 + g.normal(size=n) * .008, -.055 + g.normal(size=n) * .02, .06 + g.normal(size=n) * .03], np.tile(V(s * .55, -.25, -1), (n, 1)), .36, .0015, TOC, 5, .9, 5, .55, 9, .35)
     for s in (-1, 1): giap_lop(s, [((.05, 0, .0), (.155, .150, .115)), ((.02, 0, .055), (.130, .130, .095))], '#e9d9c8', 'xuong', .008); [nga((td.VT if s > 0 else td.VP) + V(s * .11, .09 * j, .10), (s * .6, .5 * j, .9), .13, .020, (s * .1, 0, .2), '#ff8f7a') for j in (-1, 0, 1)]
-    vong_co('hat', 11, .13, ('#8ff5ea', '#e9d9c8'), .10); b, H = can((.07, .05, 1), .95, .58, .024, '#e9d9c8', loai='xuong'); q, x = H[:, 2], H[:, 0]
+    vong_co('hat', 11, .13, ('#8ff5ea', '#e9d9c8'), .10); b, H = can((.0, .0, 1), 1.7, .36, .024, '#e9d9c8', loai='xuong'); q, x = H[:, 2], H[:, 0]
     for e, l in ((0, .36), (-1, .28), (1, .28)): h = cong([b - q * .02, b + q * .06 + x * e * .10, b + q * l * .6 + x * e * .125, b + q * l + x * e * .10], 40); ong_cong(h, .025 * (1 - np.linspace(0, 1, 40)) ** .6 + .002, '#ff8f7a', 'xuong', 12); [nga(h[14 + 9 * i], q * .8 + x * (e or (-1) ** i) * .8, .055, .010, (0, 0, .1), '#ff8f7a', 10) for i in range(2)]
     day_quan(b - q * .01, q, .030, .10, 6, .009, '#1fa39c', 'vai'); nhan('vu_khi'); v, t, c = duc(cau([0, 0, 0], [.034] * 3, '#5ffff0'), [-.04] * 3, [.04] * 3, .004); luoi(v + b + q * .125 - V(0, .045, 0), t, c, 'sang'); DEN_VAT.append((b + q * .12 - V(0, .16, 0), 5., (.25, 1, .92)))
     for i in range(7): g = RS(60 + i); p = V(g.uniform(.25, .62) * (-1 if i % 3 == 0 else 1), -.25 - .1 * i / 7, g.uniform(1.42, 2.05)); r = g.uniform(.011, .020); nhan('giot'); v, t, c = duc(gop(.02, cau([0, 0, 0], [1, 1, 1], '#5ffff0'), ong([0, 0, .5], [0, 0, 2.0], .55, .05, '#5ffff0')), [-1.2] * 3, [1.2, 1.2, 2.3], .14); luoi(v * r + p, t, c, 'sang')
-    tay_trai(); duoi(nua)
+    tay_trai(); nhan('vu_khi_t'); o = td.CT + V(.05, -.06, .27); v, t, c = duc(cau([0, 0, 0], [.075] * 3, '#5ffff0'), [-.09] * 3, [.09] * 3, .006); luoi(v + o, t, c, 'sang'); [ong_cong(o + np.c_[np.cos(np.linspace(0, 6.283, 40)) * .125, np.sin(np.linspace(0, 6.283, 40)) * .125, .05 * g * np.sin(np.linspace(0, 6.283, 40))], .006, '#8ff5ea', 'sang', 6) for g in (-1.6, 1.6)]; boc(chan=False)
 TUONG = {  # mã: (hàm, phe, tâm và bề rộng khung chân dung)
     'kieu_thanh_moc': (kieu_thanh_moc, 'lam_uoc', (-.02, 1.66, 1.18)), 'lam_truc_vi': (lam_truc_vi, 'lam_uoc', (-.02, 1.62, 1.18)), 'do_thach_kien': (do_thach_kien, 'thach_tran', (-.08, 1.60, 1.34)), 'ho_ne_sinh': (ho_ne_sinh, 'thach_tran', (-.03, 1.56, 1.18)),
     'le_hai_trieu': (le_hai_trieu, 'hai_dang', (-.03, 1.62, 1.20)), 'trinh_bach_lang': (trinh_bach_lang, 'hai_dang', (-.03, 1.63, 1.20)), 'ma_phi_van': (ma_phi_van, 'ky_nguyen', (.0, 1.66, 1.16)), 'quach_mai': (quach_mai, 'ky_nguyen', (-.06, 1.62, 1.32)),

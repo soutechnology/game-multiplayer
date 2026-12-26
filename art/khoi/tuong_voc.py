@@ -30,7 +30,7 @@ def than_voc(ve_son=None):
             for i in range(4): z = giua(H, N, .82)[2] - buoc * i; x = s * (re[0] * .215 - .003 * i); A(.007, hop([x, Y(x, z) + .021 - .013 * net, z + s * .004], [re[0] * .185, .021, buoc * .43 if i < 3 else .042], .016, DA, quay(z=s * 10)))
             for i in range(3): z = N[2] - .060 - .045 * i; x = s * (rn[0] * .72 - .012 * i); A(.009, cau([x, Y(x, z) + .012, z], [.036, .020, .015 + .003 * net], DA, quay(y=s * 32, z=s * 40)))
             for i in range(2): z = H[2] + .14 - .070 * i; x = s * (re[0] * .62 - .006 * i); A(.012, cau([x, Y(x, z) + .014, z], [.032, .024, .050], DA, quay(y=s * -24, z=s * 34)))
-            if not nu: vu.append(cau(N + V(s * rn[0] * .72, .05, -.05), [.055 * k ** .5, .10, .19], DA, quay(y=s * -17))); A(.030, vu[-1])
+            if not nu: vu.append(cau(N + V(s * rn[0] * .70, .05, -.03), [.050 * k ** .5, .10, .145], DA, quay(y=s * 20))); A(.030, vu[-1])
         A(.012, ong(C + V(s * .038, -.038, .05), V(s * .020, N[1] - rn[1] * .80, vz + .004), .016, .011, DA), ong([s * .020, N[1] - rn[1] * .76, vz], U + V(-s * .05, -.050, .040), .013, .016, DA))
         if nu: A(.040, cau(H + V(s * rh[0] * .52, .055, -.045), [rh[0] * .55, .105, .115], DA2))
     for a, b, c, s in ((VT, td.KT, td.CT, 1), (VP, td.KP, td.CP, -1)):
@@ -88,6 +88,7 @@ def gan_khop():
         elif loai in ('vay', 'chan'): pass
         else:
             than = np.minimum(_kc(P, td.hong, td.nguc + V(0, 0, .06)) - rn * .92, _kc(P, td.nguc + V(0, 0, .08), td.co_) - .10)
+            for a, b, c in ((td.HT, td.GT, td.BT), (td.HP, td.GP, td.BP)): than = np.minimum(than, np.minimum(_kc(P, a, b) - .085 * td.KC, _kc(P, b, c) - .060 * td.KC))
             for t, a, b, c in (('P', td.VP, td.KP, td.CP), ('T', td.VT, td.KT, td.CT)):
                 s = np.sign(a[0]); tren = _kc(P, a, b) - .062 * k; duoi_ = _kc(P, b, c + (c - b) * .5) - .055 * k; tay = np.minimum(tren, duoi_); e = b - a; e = e / np.linalg.norm(e); g_ = c - b; g_ = g_ / np.linalg.norm(g_)
                 w[t] = _mem(than - tay, -.03, .06) * _mem((P - a) @ (e * .6 + V(s, 0, 0) * .6), -.06, .05); w[t] = np.maximum(w[t], (duoi_ < .05) * (than > .02) * 1.) if loai == 'tay' else w[t]; w['C' + t] = _mem((P - b) @ (e + g_), -.05, .05) * _mem(tren - duoi_, -.05, .05) * w[t]

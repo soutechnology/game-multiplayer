@@ -61,7 +61,7 @@ def main(ma, ra, kieu='chan_dung', w=640, mau=40, khung=0):
     for p, e, mm in tb.DEN_VAT: l = bpy.data.lights.new('v', 'POINT'); l.energy = e; l.color = mm; l.shadow_soft_size = .05; o = bpy.data.objects.new('v', l); bpy.context.collection.objects.link(o); o.location = p; lua_vat.append(o)
     m = bpy.data.cameras.new('m'); o = bpy.data.objects.new('m', m); bpy.context.collection.objects.link(o); s.camera = o; m.sensor_width = 36
     if nua: xa = 4.2; o.location = (cx + .06, -xa, cz - .18); tam = Vector((cx, 0, cz)); m.lens = 36 * (xa - .15) / rong
-    else: o.location = (.14, -5.6, .72); tam = Vector((-.13, 0, 1.13)); m.sensor_fit = 'VERTICAL'; m.sensor_height = 36; m.lens = 36 * 5.5 / 2.75
+    else: o.location = (.14, -5.6, .72); tam = Vector(({'quach_mai': 0, 'vong_trieu': -.03, 'trinh_bach_lang': -.10}.get(ma, -.13), 0, 1.13)); m.sensor_fit = 'VERTICAL'; m.sensor_height = 36; m.lens = 36 * 5.5 / 2.75
     o.rotation_euler = (tam - o.location).to_track_quat('-Z', 'Y').to_euler(); i = s.render.image_settings
     if hasattr(i, 'media_type'): i.media_type = 'MULTI_LAYER_IMAGE'
     i.file_format = 'OPEN_EXR_MULTILAYER'; i.color_depth = '16'; s.render.use_persistent_data = True; bpy.context.view_layer.update(); from bpy_extras.object_utils import world_to_camera_view as wc; q = wc(s, o, Vector(td.dau)); N = None if nen_trong else nen(w, h, phe, q.x + (.02 if nua else .14), 1 - q.y - (.03 if nua else .02), .30 if nua else .215)
