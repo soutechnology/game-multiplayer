@@ -1,0 +1,1 @@
+Remove the person and everything the person holds or wears from image 1. The place where the person stood shows only the empty scenery behind, continued naturally: sky, land and ground. Everything else stays exactly the same: same composition, same framing, same positions, same light, same colours, same 3D animated film style. No people in the foreground.
