@@ -63,7 +63,7 @@ export class BossSprite {
     this.caption.position.set(0, -BOSS_HEIGHT);
     this.caption.addChild(this.bar, this.label);
     this.root.addChild(this.ground, this.sprite, this.caption);
-    loadModel(this.code)?.then((model) => { this.frames = model.body; }, () => undefined);
+    loadModel(this.code, this.root)?.then((model) => { this.frames = model.body; }, () => undefined);
   }
 
   /** Trả về true đúng lúc trùm vừa giáng đòn xuống đất. */

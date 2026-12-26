@@ -10,7 +10,8 @@ import { createRoot } from "react-dom/client";
 import { App } from "./App.tsx";
 import { installAudio } from "./fx/audio.ts";
 import { preloadImages } from "./fx/preload.ts";
+import { Rescue } from "./ui/Rescue.tsx";
 
 installAudio();
 preloadImages();
-createRoot(document.getElementById("root")!).render(<App />);
+createRoot(document.getElementById("root")!).render(<Rescue><App /></Rescue>);
