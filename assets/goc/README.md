@@ -20,7 +20,7 @@ Không dùng máy lệnh thì mở file trên trang GitHub rồi bấm nút tả
 | `tranh/tuong/` | 16 tướng, cả người | `assets/tuong_toan_than/` |
 | `tranh/tuong-chan-dung/` | 16 tướng, chân dung | `assets/tuong/`, `assets/tuong_dong/` |
 | `tranh/linh/` | 8 lính cơ bản | Chưa vào game, làm mẫu dựng 3D |
-| `tranh/linh-vung-dan-thuyen/` | Lính vùng, lính cưỡi, trinh sát, dân, cướp, thuyền | Chưa vào game, làm mẫu dựng 3D |
+| `tranh/linh-vung-dan-thuyen/` | Lính vùng, lính cưỡi, trinh sát, dân, cướp. Ba thuyền đủ 5 hướng: tên trơn là chéo xuống, `_xuong`, `_ngang`, `_cheo_len`, `_len`; ba hướng bên trái lật gương | Chưa vào game. Người làm mẫu dựng 3D, thuyền dùng hình phẳng |
 | `tranh/thu-trum/` | 4 thú, 6 trùm | Chưa vào game, làm mẫu dựng 3D |
 | `tranh/nha/` | Nhà trong trại, đủ các cấp | `assets/cong_trinh/` |
 | `tranh/ban-do/` | Trại, mỏ, hang thú, cây đá, cờ | `assets/canh/` |
@@ -29,7 +29,7 @@ Không dùng máy lệnh thì mở file trên trang GitHub rồi bấm nút tả
 | `tranh/trang-mo-dau/` | Tranh trang mở đầu, máy tính và điện thoại | Đang làm |
 | `tranh/logo/` | Logo và biểu tượng app. Logo dựng bằng `logo.py` trong Blender | |
 | `tranh/mau/` | Tranh làm mẫu kiểu vẽ, đưa kèm khi vẽ hình mới | |
-| `mo-hinh/<mã>/` | Mô hình 3D có xương của Tripo, vũ khí, `.blend` và bản nhẹ có cử động. Mã ở `art/khoi/linh_3d/` | Đang làm |
+| `mo-hinh/<mã>/` | Mô hình 3D có xương của Tripo, vũ khí, `.blend` và bản nhẹ có cử động. Mã ở `art/khoi/linh_3d/`, thú ở `art/khoi/thu_3d/` | Đang làm |
 | `am-thanh/` | Tiếng động và tiếng gầm gốc `.wav` của Kling, câu lệnh và cách cắt nằm trong `kling.py` | `assets/am_thanh/`, trừ nhạc và tiếng môi trường |
 
 Tướng vẽ lại từ mẫu Blender trên thân người Rain và Snow của Blender Foundation (CC BY 4.0), dùng ở đâu cũng phải giữ dòng ghi nguồn. Nguồn đã ghi trong bảng Cài đặt của game.
