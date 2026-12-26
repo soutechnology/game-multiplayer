@@ -32,6 +32,8 @@ def chot(m):
         if not c.hide_render: hien.update(o.name for o in c.objects); [di(x) for x in c.children]
     di(s.collection); loai = {c.collection.name for c in _lop(bpy.context.view_layer.layer_collection) if c.exclude}; ds = [o for o in s.objects if o.type == 'MESH' and not o.hide_render and o.name in hien and not all(c.name in loai for c in o.users_collection)]
     for o in ds:
+        for q in o.modifiers:  # bộ khớp gốc có trình điều khiển ép độ mịn về 0: gỡ ra để lớp chốt mịn như ảnh tĩnh
+            for thuoc in ('levels', 'show_viewport', 'show_render') if q.type == 'SUBSURF' else (): o.driver_remove(f'modifiers["{q.name}"].{thuoc}')
         for q in o.modifiers: q.show_viewport = q.show_render; q.type == 'SUBSURF' and setattr(q, 'levels', min(q.render_levels, 2))
         o.hide_viewport = False
     bpy.context.view_layer.update(); dau = m.o('head'); lay = lambda o: np.c_[_ev(o)]

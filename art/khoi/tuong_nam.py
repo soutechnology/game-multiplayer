@@ -459,7 +459,7 @@ def mac_ung_phong():
     L = []
     for i, x in enumerate((-.014, 0, .014)): p = be(x * 9, 1.480, -.003); L.append(lon([d.D(*p), d.D(x * .7, p[1] - .010, 1.462), d.D(x * .3, p[1] - .012, 1.435 - .010 * (i == 1))], .0095, 5, TOC, 1260 + i, .6, .5, 26, 12, V(0, 1, 0)))
     dan('rau', L, VL['toc']); LG = []; g0 = d.D(.118, .060, 1.660)
-    for i, (dx, dy, dz, l_) in enumerate(((.25, .55, .85, .24), (.45, .75, .60, .21), (.55, .90, .25, .17))): long_vu(LG, g0, d.D(dx, dy, dz) - d.D(0, 0, 0), A(.8, -.6, .1), l_, .024, (DO, '#f1e7d3', '#2b2530')[i], DEN if i < 2 else DO, g, .10)
+    for i, (dx, dy, dz, l_) in enumerate(((.25, .55, .85, .19), (.45, .75, .60, .21), (.55, .90, .25, .17))): long_vu(LG, g0, d.D(dx, dy, dz) - d.D(0, 0, 0), A(.8, -.6, .1), l_, .024, (DO, '#f1e7d3', '#2b2530')[i], DEN if i < 2 else DO, g, .10)
     dan('long_toc', LG, th.VL['la']); d.dia(d.D(.126, .045, 1.655), d.D(1, -.2, .1) - d.D(0, 0, 0), .020)
     # ba lao ngắn trong tay phải, ống lao bên hông
     k = lambda x: np.array(m.p[x].matrix.translation); c = np.mean([k(f'FK-{n}{j}.R') for n in ('Index', 'Middle', 'Ring', 'Pinky') for j in (1, 2, 3)] + [k('FK-Thumb3.R')], 0)

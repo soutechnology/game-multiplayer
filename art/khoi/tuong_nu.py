@@ -228,7 +228,7 @@ def dinh_lac_nham():
     son(m.o('top'), hx('#5b4a78'), VL['vai']); chan_tay_nu(m, '#5c5048', '#33282a', .34, '#4a3a34'); cat_chan(m); d.that_lung(.975, .090, '#33261f', .014, TOP)
     b = m.vo('giap', lambda c: abs(c.x) < .22 and .96 < c.z < 1.32, [(V(0, 0, 1.0), V(0, 0, -1)), (V(0, 0, 1.235), V(.25, 0, 1)), (V(0, 0, 1.235), V(-.25, 0, 1)), (V(.150, 0, 1.1), V(1, 0, 0)), (V(-.150, 0, 1.1), V(-1, 0, 0))], .008, .014, 6, nguon='top'); son(b, hx('#6a5244'), VL['da'])
     for i, a in enumerate(np.linspace(-np.pi, np.pi, 8)[:-1] + .45): d.ta(a, 1.0, .25 + .03 * (i % 2), .06, ('#6a5244', '#574236')[i % 2], VL['da'], .014 + .005 * (i % 2), day=.007, nhon=.18)
-    d.ta(-1.5708, .60, .36, .08, TIM, VL['vai'], .030, nhon=.12); y = d.c[1] - d.ban(-1.5708) - .020; tn.da_tang(d.H(d.c[0], y, .975), (.046, .038, .013), truc(d.H(0, -1, 0) - d.H(0, 0, 0)), '#9a97a0', 3, False)
+    d.ta(-1.5708, .60, .36, .08, TIM, VL['vai'], .046, nhon=.12); y = d.c[1] - d.ban(-1.5708) - .020; tn.da_tang(d.H(d.c[0], y, .975), (.046, .038, .013), truc(d.H(0, -1, 0) - d.H(0, 0, 0)), '#9a97a0', 3, False)
     # đai chéo gài đá nhỏ
     _, W, nn = d.day_deo([(.115, -.03, 1.285), (.03, -.11, 1.18), (-.07, -.11, 1.08), (-.125, -.02, 1.02), (-.05, .07, 1.06), (.07, .07, 1.22)], .040, '#33261f', VL['da'], *TOP, 'giap', kin=True, ho=.008)
     for i in np.linspace(8, 42, 5).astype(int): p = W[i] + nn[i] * .022; h = A(.021, .017, .019) * g.uniform(.9, 1.2); tn.da_tang(p, tuple(h), truc(nn[i] + g.normal(size=3) * .2), ('#8f8c96', '#7b7884', '#a09da6')[i % 3], int(i), False); w = np.linspace(0, 6.2832, 40); X = truc(nn[i]); td.ong_cong(p + np.outer(np.cos(w), X[:, 0]) * .026 + np.outer(np.sin(w), X[:, 1]) * .025 - nn[i] * .006, .0040, '#d8c39a', 'da_tron')
