@@ -30,7 +30,7 @@ Không dùng máy lệnh thì mở file trên trang GitHub rồi bấm nút tả
 | `tranh/logo/` | Logo và biểu tượng app. Logo dựng bằng `logo.py` trong Blender | |
 | `tranh/mau/` | Tranh làm mẫu kiểu vẽ, đưa kèm khi vẽ hình mới | |
 | `mo-hinh/<mã>/` | Mô hình 3D có xương của Tripo, vũ khí, `.blend` và bản nhẹ có cử động. Mã ở `art/khoi/linh_3d/` | Đang làm |
-| `am-thanh/` | Tiếng gốc `.wav` của Kling | Đang làm |
+| `am-thanh/` | Tiếng động và tiếng gầm gốc `.wav` của Kling, câu lệnh và cách cắt nằm trong `kling.py` | `assets/am_thanh/`, trừ nhạc và tiếng môi trường |
 
 Tướng vẽ lại từ mẫu Blender trên thân người Rain và Snow của Blender Foundation (CC BY 4.0), dùng ở đâu cũng phải giữ dòng ghi nguồn. Nguồn đã ghi trong bảng Cài đặt của game.
 
@@ -57,7 +57,11 @@ Mỗi lần khoảng 0,011 đô. Muốn vẽ hẳn hình mới cùng kiểu thì
 2. Chỉ đổi dáng đi, cú đánh: mở mô hình có xương trong `mo-hinh/<mã>/` bằng Blender, sửa cử động rồi xuất lại.
 3. Chỉ đổi cỡ, màu, độ sáng trong game: không cần file gốc, sửa ở mã game.
 
-**Sửa một tiếng.** Cắt lại từ file `.wav` trong `am-thanh/`, rồi xuất `.mp3` cùng tên vào `assets/am_thanh/`.
+**Sửa một tiếng.** Đổi chỗ cắt trong bảng `D` của `am-thanh/kling.py`, hoặc thay file `.wav`, rồi xuất lại đúng tiếng đó:
+
+```sh
+python assets/goc/am-thanh/kling.py ghep assets/goc/am-thanh assets/am_thanh gam_cua_dat
+```
 
 ## Thêm file mới
 
@@ -69,6 +73,6 @@ git add assets/goc && git lfs status
 
 `git lfs status` phải ghi `LFS` cạnh file nặng. File nặng lọt thẳng vào git thì bài kiểm tra tự động báo lỗi, vì repo đã phình thì xoá đi cũng không nhẹ lại.
 
-- Đặt theo mã trong game: `mo-hinh/vach_da/goc-tripo.glb`, `mo-hinh/vach_da/co-xuong.glb`, `mo-hinh/vach_da/cu-dong.blend`, `am-thanh/chem_1.wav`.
+- Đặt theo mã trong game: `mo-hinh/vach_da/goc-tripo.glb`, `mo-hinh/vach_da/co-xuong.glb`, `mo-hinh/vach_da/cu-dong.blend`, `am-thanh/chem_A.wav`.
 - Để kèm câu lệnh hoặc mã đã tạo ra file, dạng `.txt` hay `.py`.
 - GitHub cho 10 GB chứa và 10 GB tải mỗi tháng. Vượt mức tải thì chỉ phần file gốc tạm khóa tới tháng sau, game không ảnh hưởng.
