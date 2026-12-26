@@ -1,6 +1,6 @@
-# Bộ hình Triều Rút
+# Bộ hình Kỷ Nguyên Bá Chủ
 
-Hình ảnh tự vẽ hoàn toàn bằng mã cho game chiến thuật nhiều người chơi, theo kịch bản mùa 1 "Triều Rút". Không dùng hình, font hay mẫu của game khác.
+Hình ảnh tự vẽ hoàn toàn bằng mã cho game chiến thuật nhiều người chơi, theo kịch bản mùa 1 "Biển Rút". Không dùng hình, font hay mẫu của game khác.
 
 Mọi đường dẫn dưới đây tính từ thư mục gốc của kho.
 
@@ -17,8 +17,8 @@ Phong cách hiện nay là đêm lửa trại, nhân vật vạm vỡ. Cách v�
 | `assets/cong_trinh/` | Công trình trong trại, mỗi nhà ba lớp: hình, `_mau` để nhuộm phe, `_den` là ánh lửa cộng thêm. `cong_trinh.json` ghi chỗ có lửa, khói, cờ |
 | `assets/canh/` | `trai@2x` cây cỏ và cờ bay trong trại, `ban_do@2x` cảnh vật bản đồ |
 | `assets/tuong_khoi/` | Chân dung tướng dựng khối, nền trong suốt |
-| `assets/ui/` | Khung, nút, thanh tiến trình dạng `@2x.webp`, dựng bằng `art/khoi/khung_dem.py`. Độ rộng viền 9 mảnh ghi trong `danh-muc.json`, cắt trên ảnh 2x thì nhân đôi |
-| `assets/hieu_ung/` | 5 hiệu ứng `trieu`, `chem`, `hoi_phuc`, `nang_cap`, `no`: 12 khung, 12 khung mỗi giây. `hat@2x`: lửa, khói và các hạt nhỏ. Lửa, khói, cú nổ là khối khí dựng bằng `lua_that.py`, gói bằng `hat.py` |
+| `assets/ui/` | Khung, nút, thẻ, quả tròn và thanh tiến trình phồng như bong bóng, dạng `@2x.webp`, dựng bằng `art/khoi/bong_bong.py`. Độ rộng viền 9 mảnh ghi ở đầu `client/src/style.css` |
+| `assets/hieu_ung/` | 10 hiệu ứng `trieu`, `chem`, `hoi_phuc`, `nang_cap`, `no`, `lenh` (tướng hô), `soc` (sóng chấn), `mung`, `set`, `khien`: mỗi cái 12 khung, vẽ bằng `don.py`. `dan@2x`: tên, lao, đá, bầu lửa và mảnh văng, dựng bằng `dan.py`. `hat@2x`: lửa, khói và các hạt nhỏ. Lửa, khói, cú nổ là khối khí dựng bằng `lua_that.py`, gói bằng `hat.py` |
 | `assets/am_thanh/` | Âm thanh và nhạc MP3, tổng hợp bằng `art/am_thanh/lam_nhac.py` |
 | `assets/svg/` | Bản vector của từng hình phẳng |
 | `assets/danh-muc.json` | Mã, tên tiếng Việt, nhóm, gói và kích thước của mọi hình phẳng |
@@ -32,6 +32,18 @@ thanh.position.set(x, y);
 ```
 
 Mã hình: `thanh_<phe>_<1..3>`, `<loại quân>_<phe>`, `thap_trieu_<phe|trong>`, `trum_<tên>`, `ct_<công trình>`, `icon_<tên>`, `icon_vai_<binh chủng>` cho mười vai quân. Mã phe: `lam_uoc`, `thach_tran`, `hai_dang`, `ky_nguyen`, `sa_lu`.
+
+## Hình vẽ bằng FLUX
+
+Tranh gốc và câu lệnh vẽ nằm ở [assets/goc](../assets/goc/README.md). Nhà, cảnh bản đồ và 13 vật phẩm vẽ trên bfl.ai, đưa vào game bằng `art/flux/`:
+
+```sh
+pip install pillow numpy scipy onnxruntime
+python art/flux/tach_nen.py isnet-general-use.onnx <thư mục đã tách> assets/goc/tranh/{nha,ban-do,vat-pham}/*.png
+python art/flux/dua_vao.py <thư mục đã tách> <assets cũ> assets [nha|canh|nho]
+```
+
+`dua_vao.py` khớp tranh mới vào đúng chỗ hình cũ, nên cần bản `assets` trước khi đổi làm mốc: `git archive b701e9e assets | tar x -C <thư mục>`. Tranh vẽ ban ngày, lệnh này tự hạ về ánh trăng và tính lớp `_den`. Nơi có thanh treo cờ thì tranh phải để trống, game tự treo cờ phe; chỗ treo ghi ở `treo_co.json`. Các lệnh `goi_dem.py`, `goi_ban_do.py`, `goi_vat_lieu.py` sẽ ghi đè hình Blender cũ lên bộ này.
 
 ## Quân có chiều sâu
 

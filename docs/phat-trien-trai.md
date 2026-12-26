@@ -73,7 +73,7 @@ Từ Bậc Trại 61 thì không thêm quân nữa, chỉ được phần thêm 
 
 ## Nhà trong trại
 
-- Dựng nhà nào trước cũng được. Riêng Hố Đá Lửa cần Bậc Trại 18 vì trước đó chưa dùng tới.
+- Dựng nhà nào trước cũng được. Riêng Hố Đá Lửa cần Bậc Trại 18 vì trước đó chưa dùng tới, và Vách Tổ cần Bậc Trại 24.
 - Mỗi nhà có ba cỡ: nhỏ, vừa, lớn. Nhà nhỏ làm được 50%, nhà vừa 75%, nhà lớn 100% công suất theo Bậc Trại. Lều Thủ Lĩnh, Lửa Hội và Đá Khắc Tên chỉ có một cỡ.
 - **Cỡ vừa** mở khi nghề liên quan tới cấp 3, hoặc trại tới Bậc Trại 15. **Cỡ lớn** mở khi nghề đó tới cấp 7, hoặc trại tới Bậc Trại 36. Có hai đường nên không ai bị kẹt.
 - Vòng Kể Chuyện cỡ nhỏ thì học lâu gấp đôi, cỡ vừa lâu gấp 1,33 lần cỡ lớn.
@@ -102,7 +102,7 @@ Giá nới bằng giá dưới đây nhân hệ số của từng nhà ở [Cày
 | 4 | Bậc Trại 36, và Săn đánh hoặc Chế tác cấp 7 |
 | 5 | Bậc Trại 51, và Săn đánh hoặc Chế tác cấp 10 |
 
-Mỗi bãi tập có ba hoặc bốn loại quân, mở lần lượt ở Bậc Trại 0, 6, 14 và 22. Quân vùng và thuyền cần Bậc Trại 14.
+Mỗi bãi tập có ba hoặc bốn loại quân, mở lần lượt ở Bậc Trại 0, 6, 14 và 22. Quân vùng và thuyền cần Bậc Trại 14, Vách Tổ và quân bay cần Bậc Trại 24.
 
 Muốn lên bậc lính thì vẫn phải học ở Vòng Kể Chuyện như cũ. Người không thích đánh nhau đi đường Chế tác: vũ khí tốt do tay nghề, không do số trận. Mười bậc nghiên cứu đời sống bỏ đi, vì phần thêm của nghề Hái lượm đã thay.
 
@@ -173,7 +173,7 @@ Bậc của trại cũ chia đều thành cấp của năm nghề, và người 
 
 ## Quản trị viên chỉnh được
 
-Ở mục Máy chủ của [trang quản trị](quan-tri.md#nghề-và-bậc-trại): điểm của từng việc, số điểm tính đủ mỗi ngày, và giá Bậc Trại.
+Ở mục Cài đặt máy chủ của [trang quản trị](quan-tri.md#nghề-và-bậc-trại): điểm của từng việc, số điểm tính đủ mỗi ngày, và giá Bậc Trại.
 
 ## Hai hướng đã cân nhắc
 

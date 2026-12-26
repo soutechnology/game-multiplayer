@@ -1,53 +1,49 @@
 import type { Metadata } from "next";
-import type { ServerSettings } from "@game/shared";
+import Link from "next/link";
+import type { ServerSettings, Setting } from "@game/shared";
+import { Icon } from "../../../lib/Icon.tsx";
 import { load } from "../../../lib/api.ts";
 import { when } from "../../../lib/format.ts";
-import { AidForm } from "./AidForm.tsx";
-import { BossCallForm, BossForm } from "./BossForm.tsx";
-import { CallForm } from "./CallForm.tsx";
-import { CraftForm } from "./CraftForm.tsx";
-import { NatureForm } from "./NatureForm.tsx";
-import { NewbieForm } from "./NewbieForm.tsx";
-import { RegionalForm } from "./RegionalForm.tsx";
-import { RingForm } from "./RingForm.tsx";
-import { SpiralForm } from "./SpiralForm.tsx";
-import { SETTING_NAME, said } from "./words.ts";
+import { GROUPS, PAGE, PAGES, SETTING, pageOf, type Page, type PageKey } from "./words.ts";
 
-export const metadata: Metadata = { title: "Máy chủ" };
+export const metadata: Metadata = { title: "Cài đặt máy chủ" };
 
-export default async function Page() {
+function Row<K extends PageKey>({ name, value }: { name: K; value: Setting<K> }) {
+  const { name: title, short, on, brief }: Page<K> = PAGE[name];
+  const running = on?.(value);
+  return (
+    <li><Link href={`/may-chu/${name}`}>
+      <span className="what"><b>{title}</b><span className="wrap">{short}</span></span>
+      <span className="end">{running !== false && brief(value)}{running !== undefined && <span className={`tag ${running ? "on" : "off"}`}>{running ? "Đang bật" : "Đang tắt"}</span>}</span>
+      <Icon name="toi" />
+    </Link></li>
+  );
+}
+
+export default async function Settings() {
   const { data, error } = await load<ServerSettings>("/settings");
-  if (!data) return <><h1>Máy chủ</h1><p className="error" role="alert">{error}</p></>;
-  const { age, week, live, changes } = data;
   return (
     <>
-      <h1>Máy chủ</h1>
-      <p className="muted">Hôm nay là ngày thứ {Math.floor(age) + 1} của máy chủ này. Bấm lưu là có tác dụng ngay, không cần tắt game.</p>
-      {/* Có bản mới thì dựng lại từ đầu, để ô nhập luôn bắt đầu từ số đang dùng. */}
-      <NewbieForm key={`n${live.bao_ve_nguoi_moi.version}`} age={age} {...live.bao_ve_nguoi_moi} />
-      <RingForm key={`r${live.ngay_mo_vung.version}`} age={age} {...live.ngay_mo_vung} />
-      <RegionalForm key={`q${live.ngay_quan_vung.version}`} age={age} {...live.ngay_quan_vung} />
-      <CraftForm key={`c${live.nghe.version}`} {...live.nghe} />
-      <AidForm key={`v${live.vien_tro.version}`} {...live.vien_tro} />
-      <NatureForm key={`t${live.thien_tai.version}`} week={week} {...live.thien_tai} />
-      <SpiralForm key={`x${live.vong_xoay.version}`} week={week} {...live.vong_xoay} />
-      <CallForm key={`g${live.goi_thien_tai.version}`} version={live.goi_thien_tai.version} />
-      <BossForm key={`b${live.trum.version}`} {...live.trum} />
-      <BossCallForm key={`k${live.goi_trum.version}`} version={live.goi_trum.version} />
-
-      <h2>Các lần đổi gần nhất</h2>
-      {changes.length === 0 ? <p className="empty">Chưa ai đổi gì, máy chủ đang dùng số mặc định.</p> : (
-        <div className="scroll"><table>
-          <thead><tr><th>Lúc</th><th>Người đổi</th><th>Mục</th><th>Trước</th><th>Sau</th><th>Ghi chú</th></tr></thead>
-          <tbody>
-            {changes.map((c) => (
-              <tr key={`${c.key}.${c.version}`}>
-                <td className="time">{when(c.at)}</td><td>{c.admin}</td><td>{SETTING_NAME[c.key]}</td>
-                <td>{said(c.key, c.before)}</td><td>{said(c.key, c.after)}</td><td>{c.note}</td>
-              </tr>
+      <div>
+        <h1>Cài đặt máy chủ</h1>
+        <p className="muted">{data && `Hôm nay là ngày thứ ${Math.floor(data.age) + 1} của máy chủ. `}Chọn mục cần đổi. Bấm lưu là có tác dụng ngay, không phải tắt game.</p>
+      </div>
+      {error && <p className="error" role="alert">{error}</p>}
+      {data && GROUPS.map((group) => (
+        <section key={group} className="panel">
+          <header><h2>{group}</h2></header>
+          <ul className="rows settings">{PAGES.filter((k) => PAGE[k].group === group).map((k) => <Row key={k} name={k} value={data.live[k].value} />)}</ul>
+        </section>
+      ))}
+      {data && data.changes.length > 0 && (
+        <section className="panel">
+          <header><h2>Đổi gần đây</h2></header>
+          <ul className="log">
+            {data.changes.slice(0, 8).map((c) => (
+              <li key={`${c.key}.${c.version}`}><div><b><Link href={`/may-chu/${pageOf(c.key)}`}>{SETTING[c.key].name}</Link></b>{c.note && <span>{c.note}</span>}</div><span className="muted">{c.admin}, {when(c.at)}</span></li>
             ))}
-          </tbody>
-        </table></div>
+          </ul>
+        </section>
       )}
     </>
   );

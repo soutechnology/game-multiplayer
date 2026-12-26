@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import {
   DISASTER, FLAG, NATURE, RING, SEASON_WEEKS, RINGS, closeEvent, countTroops, eventName, exempt, forecast, isFleet, localEvent, moveLocked, pay, regionAt, ringAt, safeStock, seasonWeek, serverWeek, strikeCamp, zoneOf,
-  type Army, type NatureEvent, type NatureView, type Report, type Ring, type Troops, type Zone,
+  type Army, type NatureEvent, type NatureView, type Report, type Ring, type Troops, type Why, type Zone,
 } from "@game/shared";
 import { CommandError } from "./errors.ts";
 import { logError, type Draft, type Player, type StoredArmy, type Unit, type World } from "./world.ts";
@@ -72,7 +72,7 @@ export class Nature {
     const text = JSON.stringify(nature);
     if (text === this.sent) return;
     this.sent = text;
-    for (const viewer of this.world.sessions.keys()) viewer.send({ t: "nature", nature });
+    this.world.broadcast({ t: "nature", nature });
   }
 
   /** Từ 4 giờ sáng tới lúc thiên tai qua thì không dời trại ra hay vào vùng bị thiên tai. */
@@ -133,13 +133,13 @@ export class Nature {
 
   // ---------------------------------------------------------------- Thiên tai với từng người
 
-  private act(player: Player, still: () => boolean, plan: (draft: Draft) => void): Promise<void> {
-    return this.world.enqueue(player, async () => { if (still()) await this.world.change(player, plan); });
+  private act(player: Player, why: Why, still: () => boolean, plan: (draft: Draft) => void): Promise<void> {
+    return this.world.enqueue(player, async () => { if (still()) await this.world.change(player, plan, { why }); });
   }
 
   private strike(player: Player, whole: NatureEvent): Promise<void> {
     const event = localEvent(whole, regionAt(player.camp.x, player.camp.y));
-    return this.act(player, () => player.state.nature.struck < event.strikeAt, (draft) => {
+    return this.act(player, "thien_tai", () => player.state.nature.struck < event.strikeAt, (draft) => {
       const { camp } = draft;
       const { muc, mien_ngay } = this.setting;
       const zone = zoneAt(player);
@@ -170,7 +170,7 @@ export class Nature {
 
   private close(player: Player, whole: NatureEvent): Promise<void> {
     const event = localEvent(whole, regionAt(player.camp.x, player.camp.y));
-    return this.act(player, () => player.state.nature.closed < event.strikeAt, (draft) => {
+    return this.act(player, "sau_thien_tai", () => player.state.nature.closed < event.strikeAt, (draft) => {
       const after = closeEvent(draft.camp, event, zoneAt(player), this.setting, this.world.pace);
       if (after.boon || after.minutes) draft.reports.push({ id: randomUUID(), at: draft.now, ...player.camp, kind: "aftermath", event, after });
     });
@@ -178,7 +178,7 @@ export class Nature {
 
   /** Đã phòng cho một đợt mà quản trị viên bỏ hoặc dời đi: trả lại vật liệu. */
   private refund(player: Player, at: number): Promise<void> {
-    return this.act(player, () => player.state.nature.ready?.at === at, ({ camp, now, reports }) => {
+    return this.act(player, "tra_do_phong", () => player.state.nature.ready?.at === at, ({ camp, now, reports }) => {
       pay(camp, camp.nature.ready!.paid, 1);
       camp.nature.ready = null;
       reports.push({ id: randomUUID(), at: now, ...player.camp, kind: "note", text: "Đợt thiên tai bạn đã phòng không còn trong lịch. Vật liệu phòng đã trả lại kho." });
@@ -192,7 +192,7 @@ export class Nature {
     return [...player.units.values()].filter((u) => exposed(u) && isFleet(u.army.troops) && !stormed.includes(u.id) && !this.world.atBerth(player, u));
   }
   private storm(player: Player, event: NatureEvent): Promise<void> {
-    return this.act(player, () => this.atSea(player, event).length > 0, (draft) => {
+    return this.act(player, "thien_tai", () => this.atSea(player, event).length > 0, (draft) => {
       const { muc } = this.setting;
       for (const { id } of this.atSea(player, event)) {
         const unit = this.world.draftUnit(draft, player, id);
@@ -224,7 +224,7 @@ export class Nature {
     if (!changed.length) return;
     this.drowned = wet;
     this.world.terrain.drown(wet);
-    for (const ring of changed) for (const viewer of this.world.sessions.keys()) viewer.send({ t: "tide", ring, out: !wet.includes(ring) });
+    for (const ring of changed) this.world.broadcast({ t: "tide", ring, out: !wet.includes(ring) });
     this.world.redrawMiddle();
     await this.world.clearWater();
   }

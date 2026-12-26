@@ -1,0 +1,12 @@
+{
+  "appId": "vn.trieurut.game",
+  "appName": "Kỷ Nguyên Bá Chủ",
+  "webDir": "www",
+  "appendUserAgent": "TrieuRutApp/1",
+  "backgroundColor": "#0f1830",
+  "server": {
+    "androidScheme": "http",
+    "cleartext": true,
+    "allowNavigation": ["*"]
+  }
+}

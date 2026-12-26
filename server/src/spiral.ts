@@ -96,8 +96,7 @@ export class Spiral {
   /** Những người còn hay vào chơi, có trại ở vùng này. */
   private active = (now: number) => [...this.world.players.values()].filter((p) => now - p.state.seenAt < this.span(SPIRAL.activeDays * DAY) || this.world.isOnline(p));
   /** Đợt sắp tới nhìn từ một vùng, chỉ khi vùng đó bị. */
-  private coming(region: Region, now: number): NatureEvent | null {
-    const next = this.world.nature.next(now);
+  private coming(region: Region, next: NatureEvent | undefined): NatureEvent | null {
     const here = next && localEvent(next, region);
     return here && here.kind !== "dien_tap" && levelAt(here, region) ? here : null;
   }
@@ -109,7 +108,7 @@ export class Spiral {
   /** Mỗi ngày vùng cần bao nhiêu chuyến giúp thì đủ mức. */
   private needed(people: readonly Player[], region: Region): number {
     const owner = ownerOf(region);
-    return Math.max(1, Math.ceil(people.filter((p) => p.faction === owner).length * SPIRAL.aidCrew));
+    return neededBy(people.filter((p) => p.faction === owner).length);
   }
 
   // ---------------------------------------------------------------- Ghi
@@ -158,7 +157,7 @@ export class Spiral {
     for (const player of this.active(now)) if (regionAt(player.camp.x, player.camp.y) === region) this.note(player, texts);
   }
   private note(player: Player, texts: readonly string[]): void {
-    this.world.enqueue(player, () => this.world.change(player, (draft) => { for (const text of texts) draft.reports.push(noteOf(draft, player, text)); })).catch(logError);
+    this.world.enqueue(player, () => this.world.change(player, (draft) => { for (const text of texts) draft.reports.push(noteOf(draft, player, text)); }, { why: "tin_bao" })).catch(logError);
   }
 
   async flush(): Promise<void> {
@@ -275,7 +274,7 @@ export class Spiral {
         await this.world.change(player, (draft) => {
           const sick = plague(draft.camp, today, share, this.world.pace);
           if (sick) draft.reports.push(noteOf(draft, player, `${REGION[region].name} đang có dịch, ${sick.toLocaleString("vi-VN")} lính trong trại bị ốm. Mở Mùa để chữa cho lính và đưa thuốc cho vùng.`));
-        });
+        }, { why: "dich_benh" });
       }).catch(logError);
     }
   }
@@ -308,7 +307,7 @@ export class Spiral {
       pay(camp, aidPrice(camp, aid));
       camp.nature.aid = { ...aidToday(camp, today), [aid]: aidToday(camp, today)[aid] + 1 };
       earn(camp, aid === "luong" ? "cho_luong" : "dua_thuoc", this.world.pace);
-    }, { commandId, write: (tx) => this.write(tx, regions, wanderers) }));
+    }, { why: "aid", detail: { vung: region, giup: aid }, commandId, write: (tx) => this.write(tx, regions, wanderers) }));
     this.apply(regions, wanderers);
     this.publish(now);
   }
@@ -347,7 +346,7 @@ export class Spiral {
       }
       camp.nature.aid = { ...aidToday(camp, today), doan: aidToday(camp, today).doan + 1 };
       earn(camp, "giup_doan", this.world.pace);
-    }, { commandId, write: (tx) => this.write(tx, regions, gone) }));
+    }, { why: "band", detail: { lam: act }, commandId, write: (tx) => this.write(tx, regions, gone) }));
     this.apply(regions, gone);
     this.publish(now);
   }
@@ -427,18 +426,36 @@ export class Spiral {
     return region === regionAt(player.camp.x, player.camp.y) || (player.state.nature.news[region] ?? 0) > now || this.world.seesPoint(player, x, y, now);
   }
 
+  private shown: { at: number; regions: RegionView[] } = { at: -Infinity, regions: [] };
+  /** Người vừa vào dùng lại bảng tính trong nhịp này, để cả nghìn người vào cùng lúc không tính lại cả nghìn lần. */
+  private recentRegions = (now: number): RegionView[] => (now - this.shown.at < STEP_MS ? this.shown.regions : this.regionsView(now));
+
   private regionsView(now: number): RegionView[] {
     const people = this.active(now);
     const today = this.today(now);
+    const next = this.world.nature.next(now);
+    // Đếm mọi vùng trong một lượt, vì số người lớn gấp trăm lần số vùng.
+    const [camps, guarded, crew] = [new Map<Region, number>(), new Map<Region, number>(), new Map<Faction, number>()];
+    for (const { camp, faction, state } of people) {
+      crew.set(faction, (crew.get(faction) ?? 0) + 1);
+      if (!next || this.spared(state, now)) continue;
+      const region = regionAt(camp.x, camp.y);
+      camps.set(region, (camps.get(region) ?? 0) + 1);
+      if (state.nature.ready?.at === next.strikeAt) guarded.set(region, (guarded.get(region) ?? 0) + 1);
+    }
     const herds = new Map(FACTIONS.map((f) => [herdAt(f, now, this.world.openedAt, this.world.pace), f]));
-    return [...this.regions].filter(([r]) => this.isOpen(r, now)).map(([region, state]) => {
-      const event = this.coming(region, now);
-      const { camps, guarded } = event ? this.shield(people, region, event.strikeAt, now) : { camps: 0, guarded: 0 };
-      return { region, luong: Math.round(state.luong), khoe: Math.round(state.khoe), why: state.why, left: this.left(state, this.needed(people, region), today), camps, guarded, herd: herds.get(region) ?? null };
+    const regions = [...this.regions].filter(([r]) => this.isOpen(r, now)).map(([region, state]) => {
+      const hit = this.coming(region, next) !== null;
+      return {
+        region, luong: Math.round(state.luong), khoe: Math.round(state.khoe), why: state.why, left: this.left(state, neededBy(crew.get(ownerOf(region)) ?? 0), today),
+        camps: hit ? camps.get(region) ?? 0 : 0, guarded: hit ? guarded.get(region) ?? 0 : 0, herd: herds.get(region) ?? null,
+      };
     });
+    this.shown = { at: now, regions };
+    return regions;
   }
 
-  view(player: Player, now = Date.now(), regions = this.rules.bat ? this.regionsView(now) : []): SpiralView {
+  view(player: Player, now = Date.now(), regions = this.rules.bat ? this.recentRegions(now) : []): SpiralView {
     if (!this.rules.bat) return { on: false, regions: [], bands: [] };
     const bands = [...this.wanderers].flatMap(([id, w]): BandView[] => {
       if (w.kind !== "band" || !this.knows(player, w, now)) return [];
@@ -453,9 +470,11 @@ export class Spiral {
     for (const viewer of this.sent.keys()) if (!sessions.has(viewer)) this.sent.delete(viewer);
     if (!sessions.size) return;
     const regions = this.rules.bat ? this.regionsView(now) : [];
+    // Bảng các vùng giống nhau với mọi người, nên chỉ chuyển thành chữ một lần.
+    const table = JSON.stringify(regions);
     for (const [viewer, { player }] of sessions) {
       const spiral = this.view(player, now, regions);
-      const text = JSON.stringify(spiral);
+      const text = `${spiral.on}${JSON.stringify(spiral.bands)}${table}`;
       if (this.sent.get(viewer) === text) continue;
       this.sent.set(viewer, text);
       viewer.send({ t: "spiral", spiral });
@@ -482,6 +501,7 @@ export const ownerOf = (region: Region): Faction =>
 
 const levelAt = (event: NatureEvent, region: Region): number =>
   event.levels[isHome(region) ? "nha" : FRONTIER.includes(region) ? "bien_vien" : DRAINED.includes(region) ? "day_can" : "ron_nuoc"];
+const neededBy = (crew: number) => Math.max(1, Math.ceil(crew * SPIRAL.aidCrew));
 const TONES: readonly Tone[] = ["do", "vang", "xanh"];
 const toneRank = (value: number) => TONES.indexOf(toneOf(value));
 

@@ -1,11 +1,12 @@
 import { randomUUID } from "node:crypto";
 import {
-  ALLIANCE, BAND, RESOURCE_NAME, TRADE, addBags, afterFee, canPay, convoyPath, createMarch, gameDay, gapTo, isWarLand, lootRoom, marksOf, marchAt, marchPace, pay, robbable, safeUntil, earn, tradeFault, tradeFee, tradeLimit, tradeValue, tripsToBag,
-  type Bag, type Command, type March, type OtherEntity, type Point, type Route, type Trader, type TradeView,
+  ALLIANCE, BAND, GOOD_NAME, TRADE, addBags, afterFee, canPay, convoyPath, createMarch, gameDay, gapTo, isWarLand, lootRoom, marksOf, marchAt, marchPace, pay, robbable, safeUntil, earn, tradeFault, tradeFee, tradeLimit, tradeValue, tripsToBag,
+  type Bag, type Command, type Goods, type March, type OtherEntity, type Point, type Route, type Trader, type TradeView,
 } from "@game/shared";
 import type { Transaction } from "kysely";
 import type { Database } from "./db.ts";
 import { CommandError } from "./errors.ts";
+import type { Reason } from "./ledger.ts";
 import { PREDICT_MS, TICK_MS, logError, type Draft, type Player, type Unit, type Viewer, type World } from "./world.ts";
 
 const HOUR = 3_600_000;
@@ -18,12 +19,12 @@ export type TradeCommand = Extract<Command, { t: `trade${string}` }>;
 
 interface Trade {
   id: string; from: string; to: string | null;
-  give: Partial<Bag>; want: Partial<Bag>; days: number; deposit: Partial<Bag>; route: Route;
+  give: Goods; want: Goods; days: number; deposit: Partial<Bag>; route: Route;
   /** done: đã đổi xong, chỉ giữ lại tới hết ngày để tính mức đổi trong ngày. */
   stage: "offer" | "pact" | "done";
   sent: number; day: number; nextAt: number; endsAt: number | null; lateAt: number | null;
 }
-interface Convoy { id: string; from: string; to: string; bag: Partial<Bag>; arriveAt: number; march: March | null; robbed: boolean }
+interface Convoy { id: string; from: string; to: string; bag: Goods; arriveAt: number; march: March | null; robbed: boolean }
 
 /** Tới giờ đổi mà có bên thiếu hàng. */
 class ShortError extends Error {
@@ -89,7 +90,7 @@ export class Trades {
       id: randomUUID(), from: player.id, to: target?.id ?? null, give, want, days, route, deposit: days > 1 ? tripsToBag(player.state, TRADE.depositTrips) : {},
       stage: "offer", sent: 0, day: 0, nextAt: Date.now() + this.span(TRADE.offerHours * HOUR), endsAt: null, lateAt: null,
     };
-    await this.change([player], ([draft]) => this.take(draft!, addBags(give, trade.deposit)), commandId, (tx) => tx.insertInto("trades").values(rowOf(trade)).execute());
+    await this.change([player], ([draft]) => this.take(draft!, addBags(give, trade.deposit)), { why: "tradeOffer", other: target?.id, detail: { doi: trade.id, dua: give, lay: want, so_ngay: days }, commandId }, (tx) => tx.insertInto("trades").values(rowOf(trade)).execute());
     this.all.set(trade.id, trade);
     this.tell(trade);
   }
@@ -108,7 +109,7 @@ export class Trades {
     await this.change([player, from], ([mine, theirs]) => {
       this.take(mine!, addBags(trade.want, trade.deposit));
       this.note(theirs!, from, trade.days > 1 ? `${player.name} đã ký hiệp định giao thương ${trade.days} ngày với bạn. Chuyến hàng đầu tiên đã lên đường.` : `${player.name} đã nhận đổi hàng với bạn. Hàng đang trên đường tới.`);
-    }, commandId, (tx) => this.write(tx, next, convoys));
+    }, { why: "tradeAccept", detail: { doi: trade.id, dua: trade.want, lay: trade.give }, commandId }, (tx) => this.write(tx, next, convoys));
     this.apply(next, convoys);
   }
 
@@ -127,7 +128,7 @@ export class Trades {
       const draft = drafts.at(-1)!;
       pay(draft.camp, addBags(trade.give, trade.deposit), 1);
       if (text) this.note(draft, from, text);
-    }, commandId, (tx) => tx.deleteFrom("trades").where("id", "=", trade.id).execute());
+    }, { why: commandId ? "tradeDrop" : "tra_hang", detail: { doi: trade.id }, commandId }, (tx) => tx.deleteFrom("trades").where("id", "=", trade.id).execute());
     this.all.delete(trade.id);
     this.tell(trade);
   }
@@ -144,7 +145,7 @@ export class Trades {
     const next = { ...trade, endsAt: Date.now() + this.span(TRADE.noticeHours * HOUR) };
     await this.change([player, other], ([, theirs]) => {
       this.note(theirs!, other, `${player.name} báo trước sẽ thôi hiệp định giao thương với bạn. Tiền cọc được trả lại khi hiệp định kết thúc.`);
-    }, commandId, (tx) => this.write(tx, next));
+    }, { why: "tradeEnd", detail: { doi: trade.id }, commandId }, (tx) => this.write(tx, next));
     this.apply(next);
   }
 
@@ -161,7 +162,7 @@ export class Trades {
       pay(good!.camp, addBags(trade.deposit, trade.deposit), 1);
       this.note(good!, wronged, `${traitor.name} đã ${how} hiệp định giao thương. Bạn lấy lại tiền cọc và được cả tiền cọc của họ.`);
       this.note(bad!, traitor, `Bạn đã ${how} hiệp định giao thương với ${wronged.name}, nên mất tiền cọc và mang Dấu Bội Ước.`);
-    }, commandId, async (tx) => {
+    }, { why: "den_coc", detail: { doi: trade.id }, commandId }, async (tx) => {
       await this.write(tx, next);
       await tx.insertInto("trade_marks").values({ player_id: traitor.id, until: new Date(until) })
         .onConflict((oc) => oc.column("player_id").doUpdateSet({ until: new Date(until) })).execute();
@@ -196,8 +197,8 @@ export class Trades {
   private today = (now = Date.now()) => gameDay(now, this.world.pace);
   private span = (ms: number) => ms / this.world.pace;
 
-  private take(draft: Draft, bag: Partial<Bag>): void {
-    if (!canPay(draft.camp, bag)) throw new CommandError("Trại không đủ tài nguyên.");
+  private take(draft: Draft, bag: Goods): void {
+    if (!canPay(draft.camp, bag)) throw new CommandError("Trại không đủ hàng.");
     pay(draft.camp, bag);
   }
 
@@ -207,8 +208,9 @@ export class Trades {
 
   // ---------------------------------------------------------------- Ghi và áp dụng
 
-  private change(players: Player[], plan: (drafts: Draft[]) => void, commandId: string | undefined, write: (tx: Transaction<Database>) => Promise<unknown>): Promise<void> {
-    return this.world.holding(players, () => this.world.changeMany(players, plan, { ...(commandId && { commandId }), write: async (tx) => { await write(tx); } }));
+  private change(players: Player[], plan: (drafts: Draft[]) => void, reason: Reason & { commandId?: string | undefined }, write: (tx: Transaction<Database>) => Promise<unknown>): Promise<void> {
+    const { commandId, ...why } = reason;
+    return this.world.holding(players, () => this.world.changeMany(players, plan, { ...why, ...(commandId && { commandId }), write: async (tx) => { await write(tx); } }));
   }
 
   private async write(tx: Transaction<Database>, trade: Trade, convoys: readonly Convoy[] = []): Promise<void> {
@@ -227,7 +229,7 @@ export class Trades {
   private dispatch(trade: Trade, now: number): Convoy[] {
     const [a, b] = [trade.from, trade.to!].map((id) => this.world.players.get(id)!.camp) as [Player["camp"], Player["camp"]];
     const path = convoyPath(a, b, trade.route);
-    const convoy = (from: string, to: string, bag: Partial<Bag>): Convoy => {
+    const convoy = (from: string, to: string, bag: Goods): Convoy => {
       const march = createMarch(from === trade.from ? path : [...path].reverse(), ALLIANCE.aidSpeed * marchPace(this.world.pace), now);
       return { id: randomUUID(), from, to, bag: afterFee(bag, tradeFee(this.world.players.get(to)!.state, this.isMarked(to))), arriveAt: march.arriveAt, march, robbed: false };
     };
@@ -296,7 +298,7 @@ export class Trades {
     let next = convoy;
     await this.world.ambush(player, unit.id, robbable(convoy.bag), [from, to], ([thief, sender, receiver], { resource, amount }) => {
       next = { ...convoy, robbed: true, bag: { ...convoy.bag, [resource]: convoy.bag[resource]! - amount } };
-      const goods = `${amount.toLocaleString("vi-VN")} ${RESOURCE_NAME[resource].toLowerCase()}`;
+      const goods = `${amount.toLocaleString("vi-VN")} ${GOOD_NAME[resource].toLowerCase()}`;
       this.note(thief!, { camp: unit }, `Đã chặn đoàn hàng ${from.name} gửi ${to.name}, lấy được ${goods}. Quân đang mang hàng về.`);
       this.note(sender!, { camp: unit }, `Đoàn hàng bạn gửi ${to.name} bị quân của ${player.name} cướp mất ${goods}. Phần còn lại vẫn đi tiếp.`);
       this.note(receiver!, { camp: unit }, `Đoàn hàng ${from.name} gửi bạn bị quân của ${player.name} cướp mất ${goods}. Phần còn lại vẫn đi tiếp.`);
@@ -325,11 +327,11 @@ export class Trades {
     const { resource, amount } = robbable(convoy.bag, BAND.share);
     const next: Convoy = { ...convoy, robbed: true, bag: { ...convoy.bag, [resource]: (convoy.bag[resource] ?? 0) - amount } };
     const [from, to] = [convoy.from, convoy.to].map((p) => this.world.players.get(p)!) as [Player, Player];
-    const goods = `${amount.toLocaleString("vi-VN")} ${RESOURCE_NAME[resource].toLowerCase()}`;
+    const goods = `${amount.toLocaleString("vi-VN")} ${GOOD_NAME[resource].toLowerCase()}`;
     await this.change([from, to], ([sender, receiver]) => {
       this.note(sender!, from, `Đám Cướp Đói chặn đoàn hàng bạn gửi ${to.name}, lấy mất ${goods}. Phần còn lại vẫn đi tiếp.`);
       this.note(receiver!, to, `Đám Cướp Đói chặn đoàn hàng ${from.name} gửi bạn, lấy mất ${goods}. Phần còn lại vẫn đi tiếp.`);
-    }, undefined, (tx) => tx.updateTable("convoys").set({ bag: JSON.stringify(next.bag), robbed: true }).where("id", "=", id).execute());
+    }, { why: "bi_cuop_hang" }, (tx) => tx.updateTable("convoys").set({ bag: JSON.stringify(next.bag), robbed: true }).where("id", "=", id).execute());
     this.convoys.set(id, next);
     this.tellPlayer(to.id);
   }
@@ -354,7 +356,7 @@ export class Trades {
       earn(draft!.camp, "doi_hang", this.world.pace, { once: `hang:${convoy.from}` });
       draft!.camp.stats.friends++;
       this.note(draft!, player, `Hàng đổi với ${this.world.players.get(convoy.from)!.name} đã tới trại.`);
-    }, undefined, (tx) => tx.deleteFrom("convoys").where("id", "=", convoy.id).execute());
+    }, { why: "nhan_hang", other: convoy.from, detail: { hang: convoy.bag } }, (tx) => tx.deleteFrom("convoys").where("id", "=", convoy.id).execute());
     this.convoys.delete(convoy.id);
     this.tellPlayer(player.id);
   }
@@ -378,7 +380,7 @@ export class Trades {
           pay(draft.camp, trade.deposit, 1);
           this.note(draft, sides[i]!, `Hiệp định giao thương với ${sides[1 - i]!.name} đã đổi đủ ${trade.days} lần. Tiền cọc đã trả lại.`);
         });
-      }, undefined, (tx) => this.write(tx, next, convoys));
+      }, { why: "giao_hang", detail: { doi: trade.id, lan: next.sent, tren: trade.days } }, (tx) => this.write(tx, next, convoys));
       this.retryAt.delete(trade.id);
       this.apply(next, convoys);
     } catch (error) {
@@ -395,7 +397,7 @@ export class Trades {
         this.note(drafts[i]!, player, short.includes(player)
           ? "Tới giờ đổi hàng theo hiệp định mà trại bạn thiếu hàng. Hãy gom cho đủ trước khi hết hạn, nếu không sẽ bị tính là bội ước."
           : `Tới giờ đổi hàng mà ${sides[1 - i]!.name} chưa đủ hàng. Họ còn một ít thời gian để gom cho đủ.`);
-      }), undefined, (tx) => this.write(tx, next));
+      }), { why: "tin_bao" }, (tx) => this.write(tx, next));
       return this.apply(next);
     }
     if (now < trade.lateAt + this.span(TRADE.graceHours * HOUR)) return;
@@ -410,7 +412,7 @@ export class Trades {
     await this.change(sides, (drafts) => drafts.forEach((draft, i) => {
       pay(draft.camp, trade.deposit, 1);
       this.note(draft, sides[i]!, text);
-    }), undefined, (tx) => this.write(tx, next));
+    }), { why: "tra_coc", detail: { doi: trade.id } }, (tx) => this.write(tx, next));
     this.apply(next);
   }
 

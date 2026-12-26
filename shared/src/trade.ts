@@ -1,4 +1,4 @@
-import { POINTS, RESOURCES, SITES, type Bag, type Resource } from "./balance.ts";
+import { GOODS, SITES, goodPoints, type Bag, type Good, type Goods } from "./balance.ts";
 import type { CampState } from "./camp.ts";
 import { campRow, quirk } from "./craft.ts";
 import type { Faction } from "./constants.ts";
@@ -54,28 +54,29 @@ export function convoyPath(from: { x: number; y: number }, to: { x: number; y: n
 }
 
 /** Phần bị cướp: tối đa share số hàng của thứ đáng giá nhất trong đoàn. */
-export function robbable(bag: Partial<Bag>, share: number = TRADE.robShare): { resource: Resource; amount: number } {
-  const resource = RESOURCES.reduce((best, r) => ((bag[r] ?? 0) * POINTS[r] > (bag[best] ?? 0) * POINTS[best] ? r : best));
+export function robbable(bag: Goods, share: number = TRADE.robShare): { resource: Good; amount: number } {
+  const worth = (good: Good) => (bag[good] ?? 0) * goodPoints(good);
+  const resource = GOODS.reduce<Good>((best, good) => (worth(good) > worth(best) ? good : best), GOODS[0]);
   return { resource, amount: Math.floor((bag[resource] ?? 0) * share) };
 }
 
-export const bagPoints = (bag: Partial<Bag>): number => RESOURCES.reduce((n, r) => n + (bag[r] ?? 0) * POINTS[r], 0);
-export const addBags = (...bags: Partial<Bag>[]): Partial<Bag> =>
-  Object.fromEntries(RESOURCES.map((r) => [r, bags.reduce((n, b) => n + (b[r] ?? 0), 0)]).filter(([, n]) => n)) as Partial<Bag>;
+export const bagPoints = (bag: Goods): number => GOODS.reduce((n, good) => n + (bag[good] ?? 0) * goodPoints(good), 0);
+export const addBags = <B extends Goods>(...bags: B[]): B =>
+  Object.fromEntries(GOODS.map((good) => [good, bags.reduce((n, b) => n + (b[good] ?? 0), 0)]).filter(([, n]) => n)) as B;
 
 /** Phần hao dọc đường của người nhận. Nét riêng Chợ nhỏ làm hao ít hơn. */
 export const tradeFee = (camp: CampState, marked: boolean): number => (quirk(camp, "cho_nho") || TRADE.fee) * (marked ? 2 : 1);
 /** Phần tới nơi sau khi trừ hao dọc đường. */
-export const afterFee = (bag: Partial<Bag>, fee: number): Partial<Bag> =>
-  Object.fromEntries(Object.entries(bag).map(([r, n]) => [r, Math.floor(n * (1 - fee))])) as Partial<Bag>;
+export const afterFee = (bag: Goods, fee: number): Goods =>
+  Object.fromEntries(Object.entries(bag).map(([good, n]) => [good, Math.floor(n * (1 - fee))]));
 
 /** Giá trị tính vào mức đổi trong ngày của cả hai bên. */
-export const tradeValue = ({ give, want }: { give: Partial<Bag>; want: Partial<Bag> }): number => Math.max(bagPoints(give), bagPoints(want));
+export const tradeValue = ({ give, want }: { give: Goods; want: Goods }): number => Math.max(bagPoints(give), bagPoints(want));
 export const tradeLimit = (camp: CampState): number => campRow(camp).trip * TRADE.trips;
 
 /** Vì sao không đổi được theo giá này. null là được. */
-export function tradeFault(give: Partial<Bag>, want: Partial<Bag>): string | null {
-  if (RESOURCES.some((r) => give[r] && want[r])) return "Hai bên phải đổi hai thứ khác nhau.";
+export function tradeFault(give: Goods, want: Goods): string | null {
+  if (GOODS.some((good) => give[good] && want[good])) return "Hai bên phải đổi hai thứ khác nhau.";
   const [low, high] = [bagPoints(give), bagPoints(want)].sort((a, b) => a - b) as [number, number];
   return high > low * (1 + TRADE.tolerance) ? `Giá trị hai bên chỉ được lệch nhau tối đa ${TRADE.tolerance * 100}%.` : null;
 }
@@ -87,8 +88,8 @@ export interface TradeView {
   from: Trader;
   /** null: treo ở chợ, ai nhận cũng được. */
   to: Trader | null;
-  give: Partial<Bag>;
-  want: Partial<Bag>;
+  give: Goods;
+  want: Goods;
   days: number;
   /** Mỗi bên đặt cọc chừng này. Rỗng khi chỉ đổi một lần. */
   deposit: Partial<Bag>;
@@ -108,7 +109,7 @@ export interface TradeState {
   /** Lời đề nghị của mình và lời gửi riêng cho mình. */
   offers: TradeView[];
   pacts: TradeView[];
-  incoming: { id: string; from: string; bag: Partial<Bag>; arriveAt: number }[];
+  incoming: { id: string; from: string; bag: Goods; arriveAt: number }[];
   /** Số điểm đã dùng trong mức đổi hôm nay. */
   used: number;
   markUntil: number | null;

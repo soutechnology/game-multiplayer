@@ -41,6 +41,29 @@ Một mùa kéo dài 11 tuần, tính cả Tuần Giao Mùa. Vì vậy một th�
 
 Các thời đại sau lặp lại đủ bốn mùa này với nhà, quân và sự kiện mới.
 
+### Tài nguyên theo thời đại
+
+> 🟡 Phần Đồ Đá đã có trong game, xem [Bản đồ](ban-do.md#nét-riêng-mỏ-và-vật-liệu-của-từng-vùng). Bốn thời đại sau mới là kế hoạch, bảng được duyệt ngày 26/12/2026.
+
+Mỗi thời đại có một **quặng chính** thay cho đá lửa, và mỗi loại đất có một vật liệu của thời đó. Muốn tìm dầu thì tới vùng cát và Biển Sâu, muốn tìm thiếc hay than đá thì lên đồi núi.
+
+| | Đồ Đá | Đồ Đồng | Đồ Sắt | Cơ Khí | Hiện Đại |
+| --- | --- | --- | --- | --- | --- |
+| **Quặng chính** | Đá lửa | Quặng đồng | Quặng sắt | Thép | Hợp kim |
+| Rừng | Nhựa cây | Than củi | Gỗ cứng | Cao su | Dược liệu |
+| Đồi núi | Đá phiến | Thiếc | Chì | Than đá | Quặng nhôm |
+| Ven nước | Gỗ nổi | Muối | Sợi gai | Lưu huỳnh | Khí đốt |
+| Đồng cỏ | Sừng thú | Da thuộc | Gân thú | Sợi bông | Lithi |
+| Cát | Cát mịn | Cát đúc | Cát thủy tinh | Diêm tiêu | Dầu thô |
+| Đầm bùn | Bùn đen | Than bùn | Hắc ín | Sét chịu lửa | Đất hiếm |
+| San hô | San hô nhọn | Vỏ ốc màu | Vôi | Đá vôi | Phốt phát |
+| Biển | Xương cá lớn | Ngọc trai | Dầu cá | Thép xác tàu | Dầu thô ngoài khơi |
+
+- Thức ăn, gỗ và đá dùng suốt năm thời đại.
+- Trong bốn mùa của một thời đại, vật liệu mỗi loại đất giữ nguyên. Chỉ thế mạnh về thức ăn, gỗ, đá, quặng đổi theo mùa.
+- Sang thời đại mới, quặng chính cũ đổi 1 ăn 1. Vật liệu cũ đổi 2 lấy 1 sang vật liệu mới của cùng loại đất. Con số là **[Đoán]**.
+- Dầu thô ngoài khơi và dầu thô trên cát là cùng một thứ, chỉ khác chỗ lấy.
+
 ### Mùa 2: mùa Hạ
 
 | Mục | Nội dung |

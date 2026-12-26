@@ -1,0 +1,9 @@
+# Ảnh 1: assets/hinh/be_lao_hai_dang.webp (bản cũ, commit b701e9e)
+# Ảnh 2: assets/goc/tranh/linh/vach_da.png
+# Cỡ: 1168x880
+
+Image 1 is a rough blockout of my own original game vehicle. Image 2 shows the rendering style: stylized 3D computer animation with smooth sculpted shapes, matte hand-painted textures, saturated warm colours, soft light. Redraw the vessel of image 1 in that style; the crew are real-looking stylized adult human warriors like in image 2, with normal faces, leather, fur and blue cloth, not skull-headed monsters. Original design.
+
+Vessel: a javelin raft: a wide raft of thick logs tied with rope, a horned beast skull with a blue stripe at the bow, in the middle a wooden launcher rack loaded with four long stone-tipped javelins pointing forward, two warriors with wooden paddles and one aiming the launcher, two small burning torches in front, a plain blue hide pennant on a short pole.
+
+Keep the layout, viewing angle and direction of image 1: strategy game view from above at about 38 degrees. The crew sit or stand firmly inside, each with two arms and a complete body, paddles held with both hands. The blue parts stay clearly blue. Thin pale water ripples around the hull. Primitive materials only: wood, rope, hide, bone, horn, stone. No metal, no glass, no sail emblem, no text, no border. Whole vessel inside the frame with empty space on every side, plain light grey background, key light from the upper right. Threatening and sturdy, not cute, not a toy.

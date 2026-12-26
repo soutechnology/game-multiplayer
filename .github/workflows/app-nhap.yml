@@ -1,0 +1,25 @@
+name: Đưa tệp app vào bản nháp
+
+on:
+  workflow_call:
+    inputs:
+      tep:
+        type: string
+        required: true
+
+jobs:
+  dua-len:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: ${{ inputs.tep }}
+          path: tep
+          merge-multiple: true
+      - run: |
+          gh release view app-nhap > /dev/null 2>&1 || gh release create app-nhap --draft --title "App (bản nháp)" --notes "Tệp chưa ký và ảnh máy ảo của lần dựng gần nhất."
+          gh release upload app-nhap tep/* --clobber

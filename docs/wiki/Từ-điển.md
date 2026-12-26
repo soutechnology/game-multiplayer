@@ -13,6 +13,7 @@
 | Ngọc Triều | Tài nguyên quý, chỉ có ở Đáy cạn và Rốn Nước |
 | Nhịp | Một lượt hai bên cùng đánh. Xem [Đánh trận](%C4%90%C3%A1nh-tr%E1%BA%ADn) |
 | Phút rút ngắn | Dùng để bớt thời gian xây, luyện, học, chữa |
+| Vật liệu | Thứ để luyện quân đặc biệt, mỗi loại đất một thứ. Xem [Tài nguyên và thu thập](T%C3%A0i-nguy%C3%AAn-v%C3%A0-thu-th%E1%BA%ADp) |
 | Vành | Bốn vòng đất từ ngoài vào: vùng nhà, Biên viễn, Đáy cạn, Rốn Nước |
 | Vùng giữa | Phần bản đồ được đánh nhau. Xem [Vùng giữa và chiến tranh](V%C3%B9ng-gi%E1%BB%AFa-v%C3%A0-chi%E1%BA%BFn-tranh) |
 | Vùng rìa | Năm vùng nhà, nơi không ai đánh được nhau |

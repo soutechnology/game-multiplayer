@@ -95,13 +95,13 @@ export function AuthScreen({ onSignedIn }: { onSignedIn: (token: string) => void
     );
   }
 
-  if (mode === "recover") return <main className="auth"><div className="title"><h1>Triều Rút</h1></div><RecoverForm firstName={name} onSignedIn={onSignedIn} onClose={() => setMode("login")} /></main>;
+  if (mode === "recover") return <main className="auth"><div className="title"><h1>Kỷ Nguyên Bá Chủ</h1></div><RecoverForm firstName={name} onSignedIn={onSignedIn} onClose={() => setMode("login")} /></main>;
 
   const isNew = mode === "register";
   return (
     <main className="auth">
       <div className="title">
-        <h1>Triều Rút</h1>
+        <h1>Kỷ Nguyên Bá Chủ</h1>
         <p>Nước đang rút khỏi lục địa Thương Nguyên. Dựng trại, săn bắt hái lượm và tìm vùng đất mới.</p>
       </div>
       <form className="auth-panel" onSubmit={submit} noValidate>

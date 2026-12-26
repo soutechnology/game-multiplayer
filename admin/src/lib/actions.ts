@@ -4,8 +4,8 @@ import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { AdminLoginBody, FeedbackAnswer, GiftBody, PlayerAct, ReportAnswer, type SettingChange, type TuningChange } from "@game/shared";
-import { COOKIE, call } from "./api.ts";
+import { AdminLoginBody, FeedbackAnswer, GiftBody, PlayerAct, ReportAnswer, SignAnswer, type SettingChange, type TuningChange } from "@game/shared";
+import { COOKIE, WORLD_COOKIE, call } from "./api.ts";
 
 export async function login(_: string | null, form: FormData): Promise<string | null> {
   const body = AdminLoginBody.safeParse({ name: form.get("name"), password: form.get("password"), code: String(form.get("code") ?? "").replace(/\s/g, "") });
@@ -24,6 +24,12 @@ export async function logout(): Promise<void> {
   await call("/logout", undefined, "POST");
   (await cookies()).delete(COOKIE);
   redirect("/dang-nhap");
+}
+
+/** Đổi thế giới đang xem. Về trang đầu, vì trang của một người chơi chỉ có ở thế giới của họ. */
+export async function chooseWorld(world: number): Promise<void> {
+  (await cookies()).set(WORLD_COOKIE, String(Math.trunc(Number(world)) || 1), { httpOnly: true, sameSite: "strict", path: "/", maxAge: 365 * 86_400 });
+  redirect("/");
 }
 
 /** Máy chủ game tự kiểm tra phiên và nội dung ở mỗi lần gọi, nên ở đây không cần tin vào trình duyệt. */
@@ -73,6 +79,20 @@ export async function answerFeedback(id: string, answer: FeedbackAnswer): Promis
   const body = FeedbackAnswer.safeParse(answer);
   if (!body.success) return { error: body.error.issues[0]!.message };
   return close(`/feedback/${encodeURIComponent(id)}`, body.data);
+}
+
+export async function closeSigns(ids: string[], note: string): Promise<{ error: string } | undefined> {
+  const body = SignAnswer.safeParse({ note });
+  if (!body.success) return { error: body.error.issues[0]!.message };
+  for (const id of ids) {
+    const failed = await close(`/signs/${encodeURIComponent(id)}`, body.data);
+    if (failed) return failed;
+  }
+}
+
+/** Dò lại ngay thay vì chờ tới lượt. */
+export async function scanSigns(): Promise<{ error: string } | undefined> {
+  return close("/signs/scan", {});
 }
 
 async function close(path: string, body: object): Promise<{ error: string } | undefined> {

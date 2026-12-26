@@ -120,7 +120,7 @@ Thiên tai ập tới từ 06:00 đến 18:00 thứ Tư.
 
 ### Trần thiệt hại mỗi tuần
 
-> 🟡 Đã có trần tài nguyên và lính chết cho thiên tai và bệnh, đổi được trong mục Máy chủ. Mức trần là [Đoán]. Trần yếu 30% chưa cần, vì hiện chỉ có đói làm yếu 10%.
+> 🟡 Đã có trần tài nguyên và lính chết cho thiên tai và bệnh, đổi được trong mục Cài đặt máy chủ. Mức trần là [Đoán]. Trần yếu 30% chưa cần, vì hiện chỉ có đói làm yếu 10%.
 
 Đói, bệnh, thiên tai và lạnh cộng chung vào một trần mỗi tuần, tính riêng cho từng người chơi. Chạm trần thì các tai họa sau trong tuần chỉ còn hiệu ứng nhìn thấy, không gây thêm thiệt hại.
 

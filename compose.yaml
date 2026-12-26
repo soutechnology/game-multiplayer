@@ -1,13 +1,14 @@
 # Chạy cả game trên một máy: cơ sở dữ liệu và máy chủ (kèm luôn trang web).
 # Cơ sở dữ liệu không mở cổng ra ngoài, chỉ máy chủ game nói chuyện được với nó.
 # Tên cố định để tải bản mới về thư mục khác vẫn dùng lại dữ liệu cũ.
+# Đây là tên game trước kia. Đừng đổi theo tên mới: đổi là Docker tạo cơ sở dữ liệu trống, người chơi mất trại.
 name: trieu-rut
 services:
   db:
     image: postgres:19
     environment:
       POSTGRES_USER: game
-      POSTGRES_PASSWORD: game
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-game}
       POSTGRES_DB: game
     volumes:
       - db:/var/lib/postgresql
@@ -25,10 +26,12 @@ services:
       db:
         condition: service_healthy
     environment:
-      DATABASE_URL: postgres://game:game@db:5432/game
+      DATABASE_URL: postgres://game:${DB_PASSWORD:-game}@db:5432/game
       GAME_PACE: ${GAME_PACE:-1}
       SUPPORT_URL: ${SUPPORT_URL:-}
       SIGNUP_GUARD: ${SIGNUP_GUARD:-}
+      # Mở tối đa mấy thế giới khi đông người. Bỏ trống thì theo số nhân CPU.
+      MAX_WORLDS: ${MAX_WORLDS:-}
       # Cổng 8090 cho trang quản trị, chỉ mở trong mạng nội bộ của Docker. Đừng thêm nó vào ports.
       ADMIN_HOST: 0.0.0.0
     ports:

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Bật game Triều Rút trên máy Mac (chạy được cả trên Linux).
+# Bật game Kỷ Nguyên Bá Chủ trên máy Mac (chạy được cả trên Linux).
 #   bash chay-game.sh        bật game, tốc độ thật
 #   bash chay-game.sh 10     bật game, xây, luyện, thu thập nhanh gấp 10 lần để thử
 #   bash chay-game.sh tat    tắt game, giữ nguyên dữ liệu
@@ -11,7 +11,7 @@ export PATH="$PATH:/usr/local/bin:/opt/homebrew/bin:$HOME/.docker/bin:/Applicati
 stop_with() { printf '\n%s\n\n' "$1"; exit 1; }
 
 case "${1:-1}" in
-  tat | quan-tri | mat-khau-quan-tri) ;;
+  tat | quan-tri | mat-khau-quan-tri | tra-cuu) ;;
   *[!0-9]* | 0*) stop_with "Không hiểu \"$1\". Hãy gõ một số từ 1 trở lên, ví dụ 10, gõ tat để tắt game, hoặc gõ quan-tri để mở trang quản trị." ;;
 esac
 
@@ -43,6 +43,11 @@ first_free_port() {
     if ! (exec 3<>"/dev/tcp/127.0.0.1/$port") 2>/dev/null; then echo "$port"; return; fi
   done
 }
+
+if [ "$1" = tra-cuu ]; then
+  docker compose exec -T game node server/src/tra-cuu.ts "${@:2}"
+  exit
+fi
 
 case "$1" in quan-tri | mat-khau-quan-tri)
   [ -n "$(docker compose ps --status running -q game 2>/dev/null)" ] || stop_with "Game chưa chạy. Hãy bật game trước, rồi chạy lại lệnh này."

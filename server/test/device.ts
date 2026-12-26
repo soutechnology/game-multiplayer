@@ -11,6 +11,7 @@ import { migrate } from "../src/migrate.ts";
 import { Sites } from "../src/sites.ts";
 import { Terrain } from "../src/terrain.ts";
 import { codeAt, stepAt } from "../src/totp.ts";
+import { worldOfToken } from "../src/worlds.ts";
 
 const givenUrl = process.env.TEST_DATABASE_URL ?? "postgres://game:game@localhost:5432/game_test";
 /** Mỗi luồng kiểm thử có cơ sở dữ liệu riêng (game_1_test, game_2_test...), nên các tệp chạy cùng lúc không đụng nhau. */
@@ -40,8 +41,8 @@ export class Device {
   private readonly waiting = new Set<() => void>();
   readonly socket: WebSocket;
 
-  constructor() {
-    this.socket = new WebSocket(`ws://localhost:${port}/ws`);
+  constructor(world = 1) {
+    this.socket = new WebSocket(`ws://localhost:${port}/ws${world > 1 ? `?w=${world}` : ""}`);
     open.push(this);
     this.socket.on("close", (code) => { this.closeCode = code; this.waiting.forEach((f) => f()); });
     this.socket.on("message", (data) => {
@@ -61,7 +62,7 @@ export class Device {
   }
 
   static async join(token: string, device: "web" | "mobile" = "web"): Promise<Device> {
-    const joined = new Device();
+    const joined = new Device(worldOfToken(token));
     await new Promise((resolve) => joined.socket.once("open", resolve));
     joined.send({ t: "hello", token, device });
     await joined.until(() => joined.all("welcome").length > 0);
@@ -97,13 +98,15 @@ export class Device {
   }
 }
 
-/** Tắt máy chủ, sửa thẳng cơ sở dữ liệu rồi bật lại. */
-export async function reboot(edit: () => Promise<unknown>, pace = 1): Promise<void> {
+/** Tắt máy chủ, chạy `edit` rồi bật lại. Sổ của cải giữ nguyên. */
+export async function restart(edit: () => Promise<unknown>, pace = 1): Promise<void> {
   for (const device of open.splice(0)) device.socket.terminate();
   await app.close();
   await edit();
   await boot(pace);
 }
+/** Tắt máy chủ, sửa thẳng cơ sở dữ liệu rồi bật lại. Của cải bị sửa ngoài sổ, nên sổ bắt đầu lại từ đây. */
+export const reboot = (edit: () => Promise<unknown>, pace = 1) => restart(async () => { await edit(); await sql.query("truncate ledger"); }, pace);
 
 export async function post(path: string, payload: object) {
   return app.inject({ method: "POST", url: path, payload, remoteAddress: `10.0.${Math.floor(Math.random() * 255)}.${Math.floor(Math.random() * 255)}` });
@@ -146,7 +149,7 @@ export async function crowd(pace: number, ...people: [name: string, faction: str
 /** Đặt sẵn một đạo quân đang đứng giữ chỗ. */
 export async function putArmy(owner: string, x: number, y: number, count: number, extra: object = {}): Promise<string> {
   const id = randomUUID();
-  const army = { troops: { "sao_vot:1": count }, wounded: {}, task: { kind: "hold" }, load: null, food: 1e6, fedAt: Date.now(), ...extra };
+  const army = { troops: { "sao_vot:1": count }, wounded: {}, task: { kind: "hold" }, load: null, food: 1e5, fedAt: Date.now(), ...extra };
   await sql.query("insert into units (id, player_id, kind, x, y, march, army) values ($1, $2, 'army', $3, $4, null, $5)", [id, owner, x + 0.5, y + 0.5, JSON.stringify(army)]);
   await sql.query("update camps set away = away + $2 where player_id = $1", [owner, count]);
   return id;
@@ -201,15 +204,28 @@ beforeAll(async () => {
   await migrate(databaseUrl);
   await sql.connect();
 });
+/** Bài nào cố ý làm sai sổ thì đặt true. */
+export const crooked = { yes: false };
+/** Sau mỗi bài, sổ của cải phải khớp và không có việc nào làm tăng thứ nó không được làm tăng. */
+async function checkBooks(): Promise<void> {
+  const { rows } = await sql.query("select kind, facts from suspicions where level = 3");
+  if (rows.length && !crooked.yes) throw new Error(`Sổ của cải ở bài vừa xong có chuyện: ${JSON.stringify(rows)}`);
+  crooked.yes = false;
+}
+
 beforeEach(async () => {
   for (const device of open.splice(0)) device.socket.terminate();
-  await app?.close();
-  await sql.query("truncate accounts, lands, sites, alliances, tunings, disasters, server_settings, setting_changes, mines, ruins, regions, wanderers, bosses cascade");
+  if (app) {
+    await app.close();
+    await checkBooks();
+  }
+  await sql.query("truncate accounts, lands, sites, alliances, tunings, disasters, server_settings, setting_changes, mines, ruins, regions, wanderers, bosses, battle_log, battle_ends, boss_log, economy_days, wealth_days cascade");
   await boot();
 });
 afterAll(async () => {
   for (const device of open) device.socket.terminate();
   await app?.close();
+  await checkBooks();
   await sql.end();
 });
 

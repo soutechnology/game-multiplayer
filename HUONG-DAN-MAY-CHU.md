@@ -1,0 +1,111 @@
+# Đưa game lên máy chủ thật
+
+Dành cho máy chủ Ubuntu 22.04 hoặc 24.04 trở lên. Người làm chỉ cần vào được máy chủ bằng SSH và chép từng lệnh. Muốn chơi thử trên máy Mac thì xem [hướng dẫn kia](HUONG-DAN-MAC.md).
+
+> Kho này công khai. Tên miền, địa chỉ máy, mật khẩu và bản sao lưu nằm trong hai thư mục `may-chu-rieng/` và `sao-luu/` trên máy chủ, Git đã được dặn bỏ qua. Đừng chép chúng vào kho hay dán lên GitHub.
+
+## 1. Chuẩn bị
+
+1. **Tên miền:** ở nơi mua tên miền, tạo một bản ghi loại `A` trỏ về địa chỉ IPv4 của máy chủ. Không tạo bản ghi `AAAA`. Dùng Cloudflare thì để biểu tượng đám mây màu xám.
+2. **Cổng mạng:** mở cổng TCP 80 và 443, và UDP 443, trong bảng điều khiển của nhà cung cấp máy chủ. Không mở cổng nào khác ngoài SSH.
+3. **Docker:** vào máy chủ rồi chạy:
+
+```sh
+curl -fsSL https://get.docker.com | sudo sh
+sudo apt-get install -y git
+```
+
+## 2. Cài game
+
+```sh
+sudo git clone https://github.com/soutechnology/game-multiplayer.git /opt/trieu-rut
+cd /opt/trieu-rut
+sudo bash may-chu.sh cai-dat
+```
+
+Lệnh hỏi tên miền và hỏi máy đã có web khác chưa, rồi tự làm hết phần còn lại: tạo mật khẩu ngẫu nhiên, dựng game, bật HTTPS. Cuối cùng nó in tài khoản quản trị **một lần duy nhất**, hãy lưu lại ngay.
+
+Mở `https://tên-miền` trên điện thoại. Vào được game là xong. Máy khởi động lại thì game tự chạy lại.
+
+Muốn người chơi quên mật khẩu có chỗ để nhắn, ghi đường dẫn nhóm hay trang hỗ trợ vào dòng `SUPPORT_URL=` trong `may-chu-rieng/cau-hinh.env`, rồi chạy `sudo bash may-chu.sh bat`.
+
+Đông người tới mức hết chỗ dựng trại thì game tự mở thế giới mới, bạn không phải làm gì. Mặc định mở tối đa bằng số nhân CPU của máy. Muốn ít hơn thì ghi ví dụ `MAX_WORLDS=2` vào cùng tệp đó rồi chạy lại lệnh trên.
+
+### Máy đã có web khác
+
+Trả lời `co` thì game chỉ nghe ở `127.0.0.1:8088` và không đụng tới web đang có. Web đó phải lo HTTPS và chuyển tên miền của game vào đây. Với nginx:
+
+```nginx
+location / {
+    proxy_pass http://127.0.0.1:8088;
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection "upgrade";
+    proxy_read_timeout 1h;
+}
+```
+
+Thiếu `X-Forwarded-For` thì mọi người chơi bị tính chung một giới hạn đăng nhập. Mỗi người chơi giữ một kết nối suốt lúc chơi, nên tăng `worker_connections` lên ít nhất gấp đôi số người chơi dự tính.
+
+## 3. Bật báo động
+
+GitHub xem máy chủ mỗi 10 phút và nhắn vào Telegram đang dùng khi game sập, sao lưu hỏng hoặc ổ đĩa sắp đầy. Mỗi chuyện báo một lần, xong thì báo đã ổn. GitHub có lúc chạy trễ, nên tin có thể tới sau vài phút tới hơn nửa giờ.
+
+Vào kho trên GitHub, chọn **Settings → Secrets and variables → Actions → New repository secret**:
+
+- Tên: `TEN_MIEN_GAME`
+- Giá trị: tên miền của game, không có `https://`
+
+Trong lượt chạy kế tiếp, Telegram nhận tin "Đã bật báo động". Muốn thử ngay thì vào **Actions → Canh máy chủ → Run workflow**.
+
+## 4. Hẹn ngày mở beta
+
+Trước ngày này cứ chơi thử thoải mái. Khi đã chốt ngày:
+
+```sh
+sudo bash may-chu.sh mo-cua "2027-01-10 19:00"
+```
+
+- Giờ ghi theo giờ Việt Nam. Trước giờ đó chưa ai đăng ký được.
+- Nếu đã có nhân vật chơi thử, lệnh hỏi lại rồi **xóa sạch** để mọi người bắt đầu bằng nhau. Quản trị viên và cấu hình được giữ, và có một bản sao lưu trước khi xóa.
+- Lịch mùa 1 tính từ giờ mở: ngày 8 học được quân vùng, ngày 15 mở Biên viễn, ngày 29 mở Đáy cạn, ngày 50 mở Rốn Nước. Mục nào đã tự chỉnh trong trang quản trị thì giữ số đã chỉnh. Lệnh in ra ngày giờ cụ thể.
+- Chưa tới ngày mở thì chạy lại lệnh để dời ngày.
+
+## 5. Việc hằng ngày
+
+| Muốn làm | Lệnh, chạy trong `/opt/trieu-rut` |
+| --- | --- |
+| Lên bản mới | `sudo bash may-chu.sh cap-nhat` |
+| Xem có ổn không | `sudo bash may-chu.sh trang-thai` |
+| Xem nhật ký lỗi | `sudo bash may-chu.sh nhat-ky` |
+| Mở trang quản trị | `sudo bash may-chu.sh quan-tri` |
+| Tra dấu hiệu gian lận | `sudo bash may-chu.sh tra-cuu bat-thuong`, xem [Sổ của cải](docs/so-cua-cai.md) |
+| Quên mật khẩu quản trị | `sudo bash may-chu.sh mat-khau-quan-tri` |
+| Tắt, bật | `sudo bash may-chu.sh tat`, `sudo bash may-chu.sh bat` |
+
+`cap-nhat` dựng bản mới xong mới tắt bản cũ và có sao lưu trước. Trong lúc đổi, người chơi thấy trang "đang nghỉ một lát" rồi tự vào lại.
+
+## 6. Sao lưu và khôi phục
+
+Máy tự sao lưu mỗi giờ vào thư mục `sao-luu/`, giữ mọi bản trong 48 giờ, rồi mỗi ngày một bản trong 30 ngày. Mỗi ngày nó dựng thử bản mới nhất để chắc là dùng được.
+
+```sh
+sudo bash may-chu.sh sao-luu                 # sao lưu ngay
+sudo bash may-chu.sh khoi-phuc               # xem các bản đang có
+sudo bash may-chu.sh khoi-phuc <tên tệp>     # quay về bản đó
+```
+
+Khôi phục dựng xong bản mới rồi mới thay bản cũ, nên tệp hỏng không làm mất dữ liệu đang có.
+
+**Nên chép thêm ra ngoài máy.** Ổ đĩa hỏng thì mất cả game lẫn bản sao lưu nằm cùng máy. Game dùng [rclone](https://rclone.org/docs/), nối được với Google Drive, S3, Cloudflare R2 và nhiều nơi khác:
+
+1. Trên máy tính của bạn, cài rclone và chạy `rclone config`, đặt tên nơi lưu là `kho`.
+2. Chép tệp `rclone.conf` vừa tạo vào `/opt/trieu-rut/may-chu-rieng/rclone/` trên máy chủ.
+3. Sửa `/opt/trieu-rut/may-chu-rieng/cau-hinh.env`, đặt `SAO_LUU_XA=kho:trieu-rut`, rồi chạy `sudo bash may-chu.sh bat`.
+
+Nơi lưu phải để riêng tư, vì bản sao lưu có tên và mật khẩu đã băm của người chơi.
+
+**Chuyển sang máy khác:** cài game trên máy mới, chép tệp `.dump` mới nhất vào thư mục `sao-luu/`, rồi chạy `khoi-phuc`.

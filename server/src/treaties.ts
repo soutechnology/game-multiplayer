@@ -78,7 +78,7 @@ export class Treaties {
       pay(from!.camp, sum);
       from!.reports.push(note(from!, payer.camp, `Đã nộp cống cho ${ally.name} ngày ${next.paid} trên ${SURRENDER.days}: ${list(sum)}.${done ? " Hiệp định đầu hàng đã hết hạn, hai bên đánh nhau được trở lại." : ""}`));
     }, {
-      write: async (tx) => {
+      why: "cong_nop", detail: { ngay: next.paid, lien_minh_nhan: ally.name }, write: async (tx) => {
         if (done) await tx.deleteFrom("tributes").where("id", "=", next.id).execute();
         else await tx.updateTable("tributes").set({ paid: next.paid, next_at: new Date(next.nextAt) }).where("id", "=", next.id).execute();
       },

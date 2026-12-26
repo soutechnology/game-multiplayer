@@ -1,10 +1,22 @@
-Lúc đầu chỉ có Lều Thủ Lĩnh. Mười ba nhà còn lại bạn tự dựng, thích nhà nào trước cũng được và đặt đâu cũng được. Vị trí không ảnh hưởng sức mạnh, dời nhà lúc nào cũng miễn phí bằng nút **Sắp xếp trại**.
+Lúc đầu chỉ có Lều Thủ Lĩnh. Mười bốn nhà còn lại bạn tự dựng, thích nhà nào trước cũng được và đặt đâu cũng được. Vị trí không ảnh hưởng sức mạnh, dời nhà lúc nào cũng miễn phí bằng nút **Sắp xếp trại**.
 
 - Dựng nhà mới: 50 thức ăn, 150 gỗ, 10 giây.
 - Có 2 đội xây, nên làm được hai nhà cùng lúc.
 - Khu đất rộng dần theo Bậc Trại, từ 20 × 20 ô tới 44 × 44 ô.
 
 ## Các nhà
+
+| <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/nha-nha_chinh.webp" alt="Lều Thủ Lĩnh" width="140"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/nha-tuong.webp" alt="Hàng Rào Cọc" width="140"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/nha-ruong.webp" alt="Bãi Hái Lượm" width="140"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/nha-xuong_go.webp" alt="Bãi Đốn Gỗ" width="140"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/nha-mo_da.webp" alt="Bãi Đá" width="140"> |
+| :---: | :---: | :---: | :---: | :---: |
+| **Lều Thủ Lĩnh** | **Hàng Rào Cọc** | **Bãi Hái Lượm** | **Bãi Đốn Gỗ** | **Bãi Đá** |
+
+| <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/nha-mo_quang.webp" alt="Hố Đá Lửa" width="140"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/nha-trai_bo.webp" alt="Bãi Tập Giáo" width="140"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/nha-trai_cung.webp" alt="Bãi Tập Ném" width="140"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/nha-trai_ky.webp" alt="Bãi Thuần Thú" width="140"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/nha-vach_to.webp" alt="Vách Tổ" width="140"> |
+| :---: | :---: | :---: | :---: | :---: |
+| **Hố Đá Lửa** | **Bãi Tập Giáo** | **Bãi Tập Ném** | **Bãi Thuần Thú** | **Vách Tổ** |
+
+| <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/nha-benh_xa.webp" alt="Lều Lá Thuốc" width="140"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/nha-kho.webp" alt="Hố Trữ" width="140"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/nha-hoc_vien.webp" alt="Vòng Kể Chuyện" width="140"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/nha-nha_lien_minh.webp" alt="Lửa Hội" width="140"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/nha-dai_tuong.webp" alt="Đá Khắc Tên" width="140"> |
+| :---: | :---: | :---: | :---: | :---: |
+| **Lều Lá Thuốc** | **Hố Trữ** | **Vòng Kể Chuyện** | **Lửa Hội** | **Đá Khắc Tên** |
 
 | Nhà | Dùng để | Nghề giúp nới |
 | --- | --- | --- |
@@ -17,6 +29,7 @@ Lúc đầu chỉ có Lều Thủ Lĩnh. Mười ba nhà còn lại bạn tự d
 | **Bãi Tập Giáo** | Luyện lính bộ. Bãi càng lớn, mỗi mẻ càng nhiều lính. | Săn đánh |
 | **Bãi Tập Ném** | Luyện lính bắn và ném. | Săn đánh |
 | **Bãi Thuần Thú** | Luyện lính cưỡi thú. | Săn đánh |
+| **Vách Tổ** (cần Bậc Trại 24) | Luyện [quân bay](Qu%C3%A2n-bay). | Săn đánh |
 | **Lều Lá Thuốc** | Chỗ nằm cho lính bị thương sau trận. | Quây quần |
 | **Hố Trữ** | Phần của cải không ai cướp được khi có đánh nhau giữa người chơi. | Hái lượm |
 | **Vòng Kể Chuyện** | Học bậc lính mới. Vòng càng lớn thì học càng nhanh. | Chế tác |
@@ -45,6 +58,7 @@ Nhà càng lớn thì làm được càng nhiều phần công suất của tr�
 | Bãi Tập Giáo | 2.275 thức ăn, 2.275 gỗ, 1.150 đá | 5 phút | 35.000 thức ăn, 35.000 gỗ, 17.000 đá | 45 phút |
 | Bãi Tập Ném | 2.275 thức ăn, 2.275 gỗ, 1.150 đá | 5 phút | 35.000 thức ăn, 35.000 gỗ, 17.000 đá | 45 phút |
 | Bãi Thuần Thú | 2.275 thức ăn, 2.275 gỗ, 1.150 đá | 5 phút | 35.000 thức ăn, 35.000 gỗ, 17.000 đá | 45 phút |
+| Vách Tổ | 2.275 thức ăn, 2.275 gỗ, 1.150 đá | 5 phút | 35.000 thức ăn, 35.000 gỗ, 17.000 đá | 45 phút |
 | Lều Lá Thuốc | 1.820 thức ăn, 1.820 gỗ, 920 đá | 4 phút | 28.000 thức ăn, 28.000 gỗ, 13.600 đá | 36 phút |
 | Hố Trữ | 1.365 thức ăn, 1.365 gỗ, 690 đá | 3 phút | 21.000 thức ăn, 21.000 gỗ, 10.200 đá | 27 phút |
 | Vòng Kể Chuyện | 4.550 thức ăn, 4.550 gỗ, 2.300 đá | 10 phút | 70.000 thức ăn, 70.000 gỗ, 34.000 đá | 1,5 giờ |

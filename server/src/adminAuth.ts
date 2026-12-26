@@ -20,7 +20,7 @@ export async function issueAdmin(db: Db, name: string): Promise<NewAdmin> {
     await tx.deleteFrom("admin_sessions").where("admin_id", "=", old.id).execute();
   });
   const key = base32(totp_secret);
-  return { name, password, key, uri: `otpauth://totp/${encodeURIComponent(`Trieu Rut:${name}`)}?secret=${key}&issuer=${encodeURIComponent("Trieu Rut")}` };
+  return { name, password, key, uri: `otpauth://totp/${encodeURIComponent(`Ky Nguyen Ba Chu:${name}`)}?secret=${key}&issuer=${encodeURIComponent("Ky Nguyen Ba Chu")}` };
 }
 
 export async function adminLogin(db: Db, name: string, password: string, code: string, now = Date.now()): Promise<{ token: string; name: string } | null> {
@@ -41,6 +41,11 @@ export async function adminLogin(db: Db, name: string, password: string, code: s
 export async function findAdmin(db: Db, token: string): Promise<Admin | null> {
   return await db.selectFrom("admin_sessions").innerJoin("admins", "admins.id", "admin_id").select(["admins.id", "admins.name"])
     .where("token_hash", "=", hashToken(token)).where("expires_at", ">", new Date()).executeTakeFirst() ?? null;
+}
+
+/** Chép tên quản trị viên sang thế giới phụ. Không chép mật khẩu, vì chỉ đăng nhập được ở thế giới 1. */
+export async function knowAdmin(db: Db, { id, name }: Admin): Promise<void> {
+  await db.insertInto("admins").values({ id, name, password_hash: "", totp_secret: Buffer.alloc(0) }).onConflict((oc) => oc.doNothing()).execute();
 }
 
 export async function adminLogout(db: Db, token: string): Promise<void> {

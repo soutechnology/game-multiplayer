@@ -1,10 +1,12 @@
 import { Kysely, PostgresDialect, type ColumnType, type Generated, type Selectable } from "kysely";
 import pg from "pg";
-import { calmNature, newLeaders, peacefulWar, type ActKind, type AllyLevels, type AllyNews, type AllyRank, type AllyLine, type Bag, type CampState, type Faction, type FeedbackKind, type Leader, type March, type NatureEvent, type Origin, type PenaltyKind, type Region, type Report, type Route, type Tier, type Tuning, type UnitKind, type Verdict, type WeekBoard } from "@game/shared";
+import { BUILDING, calmNature, fullMeter, newLeaders, peacefulWar, type ActKind, type AllyLevels, type AllyNews, type AllyRank, type AllyLine, type Bag, type CampState, type Facts, type Faction, type FeedbackKind, type Holdings, type Leader, type Left, type Level, type March, type NatureEvent, type Origin, type PenaltyKind, type PlayerDay, type Region, type Report, type Route, type SuspicionKind, type Tier, type Tuning, type UnitKind, type Verdict, type WeekBoard, type Why } from "@game/shared";
+import type { BattleEntry, BossEvent, SeenArmy } from "./battleLog.ts";
 import type { StoredSiege } from "./sieges.ts";
 import type { StoredRegion, StoredWanderer } from "./spiral.ts";
 import type { StoredBoss } from "./bosses.ts";
 import type { StoredArmy } from "./world.ts";
+import { worldUrl } from "./worlds.ts";
 
 type Json<T> = ColumnType<T, string | null, string | null>;
 
@@ -31,6 +33,9 @@ export interface Database {
   camps: CampRow;
   sites: { x: number; y: number; points: number; back_at: Date; at_x: number | null; at_y: number | null };
   reports: { id: string; player_id: string; created_at: Date; body: ColumnType<Report, string, string> };
+  battle_log: Omit<BattleEntry, "at" | "ends_at" | "attacker" | "defender"> & { at: Date; ends_at: Date; attacker: JsonOf<BattleEntry["attacker"]>; defender: JsonOf<BattleEntry["defender"]> };
+  battle_ends: { battle_id: string; unit: string; player: string; at: Date; before: JsonOf<SeenArmy>; after: Json<SeenArmy | null>; report: Json<Report | null> };
+  boss_log: { seq: Generated<string>; boss_id: string; at: Date; event: BossEvent["event"]; player: string | null; unit: string | null; data: JsonOf<object> };
   explored: { player_id: string; bx: number; by: number; bits: Buffer };
   alliances: {
     id: string; name: string; tag: string; color: number; faction: Faction; open: boolean;
@@ -68,18 +73,35 @@ export interface Database {
   wanderers: { id: string; body: JsonOf<StoredWanderer> };
   bosses: { id: string; key: string; opens_at: Date; done: Generated<boolean>; body: JsonOf<StoredBoss> };
   boss_rewards: { player_id: string; boss_id: string; key: string | null };
+  outposts: { id: string; player_id: string; x: number; y: number; ready_at: Date };
   mines: { slot: number; x: number; y: number; points: number; opens_at: Date; touched_at: Date | null };
   sieges: { id: string; owner_id: string; alliance_id: string; body: JsonOf<StoredSiege> };
   tributes: { id: string; player_id: string; alliance_id: string; takers: JsonOf<string[]>; paid: number; next_at: Date };
   ruins: { x: number; y: number; name: string; faction: Faction; by_name: string; at: Date };
   tunings: { id: number; admin_id: string | null; admin_name: string; note: string; body: JsonOf<Tuning>; at: Date };
   commands: { player_id: string; id: string; created_at: Generated<Date> };
+  ledger: {
+    id: Generated<string>; player_id: string; at: Date; why: Why; other_id: string | null; command_id: string | null; up: number; down: number;
+    changes: JsonOf<Holdings>; remains: JsonOf<Left>; detail: Json<Record<string, unknown> | null>;
+  };
+  player_days: {
+    day: ColumnType<string, string, string>; player_id: string; up: JsonOf<PlayerDay["up"]>; down: JsonOf<PlayerDay["down"]>; soldiers_up: number; soldiers_down: number;
+    commands: number; refused: number; broken: number; half_hours: string;
+  };
+  economy_days: { day: ColumnType<string, string, string>; why: Why; item: string; up: number; down: number };
+  wealth_days: { day: ColumnType<string, string, string>; players: number; active: number; commands: number; held: JsonOf<Left>; median: number; top_share: number };
+  suspicions: {
+    id: string; player_id: string; other_id: string | null; kind: SuspicionKind; level: Level; facts: JsonOf<Facts[SuspicionKind]>;
+    first_at: Date; last_at: Date; times: number; closed_at: Date | null; closed_by: string | null; note: Generated<string>;
+  };
+  network_key: { id: Generated<number>; secret: string };
+  player_networks: { player_id: string; network: string; first_at: Generated<Date>; last_at: Generated<Date> };
 }
 
 export type Db = Kysely<Database>;
 
-export function connect(databaseUrl: string): Db {
-  const pool = new pg.Pool({ connectionString: databaseUrl, max: 10 });
+export function connect(databaseUrl: string, world = 1): Db {
+  const pool = new pg.Pool({ connectionString: worldUrl(databaseUrl, world), max: 10 });
   // Mất kết nối lúc rảnh: pool tự nối lại, chỉ cần không để tiến trình chết vì lỗi không ai bắt.
   pool.on("error", (error) => console.error("Mất kết nối PostgreSQL:", error.message));
   return new Kysely<Database>({ dialect: new PostgresDialect({ pool }) });
@@ -96,15 +118,22 @@ export function campToRow(playerId: string, camp: CampState) {
   };
 }
 
-/** before: chỗ ở, tướng và ngày lập của trại lưu từ bản chưa có đặc sản, tướng và thiên tai. */
+/** before: chỗ ở, tướng và ngày lập của trại lưu từ bản chưa có vật liệu, tướng và thiên tai. */
+const withHp = (leaders: CampState["leaders"], at: number): CampState["leaders"] => {
+  // Tướng lưu từ bản chưa có máu tướng thì coi như đang khỏe.
+  for (const own of Object.values(leaders.owned)) own.hp ??= fullMeter(at);
+  return leaders;
+};
+/** Trại có từ trước khi thêm nhà mới thì nhà đó coi như chưa dựng. */
+const NEW_HOMES = { vach_to: { level: 0, x: BUILDING.vach_to.at[0], y: BUILDING.vach_to.at[1] } };
 export function rowToCamp(row: Selectable<CampRow>, before: { region: Region; since: number; leader: Leader; bornAt: number }): CampState {
   return {
     at: row.at.getTime(), seenAt: row.seen_at.getTime(),
     resources: { luong: row.food, go: row.wood, da: row.stone, quang: row.flint },
     people: row.people, away: row.away, hungryHours: row.hungry_hours, stamina: row.stamina, speedupMinutes: row.speedup_minutes, tier: row.tier,
-    buildings: row.buildings, troops: row.troops, wounded: row.wounded, jobs: row.jobs, stats: row.stats, claimed: row.claimed, gather: row.gather,
+    buildings: { ...NEW_HOMES, ...row.buildings }, troops: row.troops, wounded: row.wounded, jobs: row.jobs, stats: row.stats, claimed: row.claimed, gather: row.gather,
     gems: row.gems, war: { ...peacefulWar(), ...row.war },
-    lore: { region: before.region, since: before.since, specials: {}, ...row.lore }, leaders: { ...newLeaders(before.leader), ...row.leaders }, craft: row.craft,
+    lore: { region: before.region, since: before.since, materials: {}, ...row.lore }, leaders: withHp({ ...newLeaders(before.leader), ...row.leaders }, row.at.getTime()), craft: row.craft,
     nature: { ...calmNature(before.bornAt), ...row.nature },
   };
 }

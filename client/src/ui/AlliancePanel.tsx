@@ -1,8 +1,8 @@
 import { useEffect, useState, type ReactNode } from "react";
 import {
-  ALLIANCE, ALLY_COLORS, ALLY_LINE, ALLY_LINES, ALLY_MAX_LEVEL, BRANCH, FLAG, HELP, POINTS, RANK_NAME, RESOURCES, RESOURCE_NAME,
+  ALLIANCE, ALLY_COLORS, GOODS, GOOD_NAME, ALLY_LINE, ALLY_LINES, ALLY_MAX_LEVEL, BRANCH, FLAG, HELP, POINTS, RANK_NAME, RESOURCES, RESOURCE_NAME,
   allyPrice, canPay, helpsLeft, isWarLand, marksOf, maxFlags,
-  type AllyBrief, type AllyListing, type AllyMember, type AllyNews, type AllyState, type Bag, type CampState, type FlagView, type PlayerInfo,
+  type AllyBrief, type AllyListing, type AllyMember, type AllyNews, type AllyState, type Bag, type Goods, type CampState, type FlagView, type PlayerInfo,
 } from "@game/shared";
 import { Cost, Icon, Progress, Sheet, Slider, duration, num, type Run } from "./common.tsx";
 
@@ -10,13 +10,14 @@ export const cssColor = (index: number) => `#${ALLY_COLORS[index]!.toString(16).
 export const AllyTag = ({ ally }: { ally: Pick<AllyBrief, "tag" | "color"> }) => <b className="ally-tag" style={{ background: cssColor(ally.color) }}>{ally.tag}</b>;
 
 const time = new Intl.DateTimeFormat("vi-VN", { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit" });
-export const listBag = (bag: Partial<Bag>) => RESOURCES.filter((r) => bag[r]).map((r) => `${num(bag[r]!)} ${RESOURCE_NAME[r].toLowerCase()}`).join(", ");
+export const listBag = (bag: Goods) => GOODS.filter((r) => bag[r]).map((r) => `${num(bag[r]!)} ${GOOD_NAME[r].toLowerCase()}`).join(", ");
 
 export function newsText(n: AllyNews): string {
   switch (n.kind) {
     case "alarm": {
       const force = `${n.about ? "chừng " : ""}${num(n.soldiers)} lính${n.troops ? ` (${n.troops.map((b) => BRANCH[b].name).join(", ")})` : ""}`;
       if (n.target === "trai") return `${n.attacker} đang đem ${force} tới trại của ${n.victim}.`;
+      if (n.target === "doanh_trai") return `${n.attacker} đang đem ${force} tới phá doanh trại của ${n.victim}.`;
       return n.target === "co" ? `${n.attacker} đang đem ${force} tới hạ cờ của liên minh.` : `${n.attacker} đang đem ${force} tới đánh quân của ${n.victim}.`;
     }
     case "burning": return `${n.attacker} đang đốt cờ của liên minh. Đưa quân tới giữ cờ để dập lửa.`;

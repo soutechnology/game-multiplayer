@@ -15,10 +15,10 @@ export function ReplyForm({ id }: { id: string }) {
     });
   };
   return (
-    <form onSubmit={submit} className="item">
-      <label>Trả lời (không bắt buộc, người gửi đọc trong Nhật ký của game)<textarea rows={2} maxLength={500} value={reply} onChange={(e) => setReply(e.target.value)} /></label>
+    <form onSubmit={submit}>
+      <label>Trả lời (không bắt buộc)<textarea rows={2} maxLength={500} placeholder="Người gửi đọc được trong Nhật ký của game" value={reply} onChange={(e) => setReply(e.target.value)} /></label>
       {error && <p className="error" role="alert">{error}</p>}
-      <div className="buttons"><button className="primary" disabled={pending}>{reply.trim() ? "Trả lời và đóng" : "Đóng, không trả lời"}</button></div>
+      <div className="buttons"><button className={reply.trim() ? "primary" : ""} disabled={pending}>{reply.trim() ? "Trả lời và đóng" : "Đóng, không trả lời"}</button></div>
     </form>
   );
 }

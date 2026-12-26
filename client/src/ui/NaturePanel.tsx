@@ -2,7 +2,7 @@ import { useMemo, type ReactNode } from "react";
 import {
   BUILDING, DISASTER, HOME_LAND, ILLNESS, NATURE, RESOURCES, RESOURCE_NAME, RING, SEASON_WEEKS, ZONES, ZONE_NAME,
   canPay, countTroops, curePrice, cureBlocked, eventName, exempt, guardBlocked, guardPrice, localEvent, moveLocked, regionAt, repairBlocked, sicknessName, ringAt, sickCount, soldiersTotal, sufferedThisWeek, zoneOf,
-  type Bag, type BandView, type CampState, type NatureEvent, type NatureView, type PlayerInfo, type Region, type RegionView, type Report, type Ring, type SpiralView, type Zone,
+  type Bag, type BandView, type CampState, type Disaster, type NatureEvent, type NatureView, type PlayerInfo, type Region, type RegionView, type Report, type Ring, type SpiralView, type Zone,
 } from "@game/shared";
 import { RegionToday } from "./SpiralCards.tsx";
 import { hitsText } from "./regionText.ts";
@@ -151,7 +151,7 @@ function EventCard({ event, places, zone, title, children }: { event: NatureEven
         <p><b>Nên làm:</b> {info.prepare}</p>
         <p><b>Cơ hội:</b> {info.gain}, thu thập {RESOURCE_NAME[info.boon].toLowerCase()} +{NATURE.boon.share * 100}% trong một ngày.</p>
       </> : <p>Tuần này chỉ tập nghe còi. Không ai bị thiệt hại.</p>}
-      {event.storm && <p><b>Bão biển:</b> thuyền còn ở ngoài bến sẽ bị hư. Hãy gọi về trước.</p>}
+      {event.storm && <p><b>Bão biển:</b> thuyền còn ở ngoài bến sẽ bị hư. Hãy gọi về trước. Trong lúc bão, quân bay không cất cánh được.</p>}
       {children}
     </section>
   );
@@ -242,14 +242,16 @@ export function natureText(r: NatureReport): string {
   ].filter(Boolean).join(" ");
 }
 
-/** Lớp mưa gió phủ lên màn hình khi thiên tai đang ở ngay trại mình, và viền đỏ khi có còi báo. */
-/** Đang có mưa gió ở chỗ trại mình, để phát tiếng mưa. */
-export function stormNow(nature: NatureView, player: PlayerInfo, now: number): boolean {
+/** Thời tiết xấu đang ở ngay trại mình, bản đồ và trại vẽ mưa gió theo loại này. null là trời quang. */
+export function skyNow(nature: NatureView, player: PlayerInfo, now: number): Disaster | null {
   const event = currentEvent(natureHere(nature, player), now);
-  return Boolean(event && event.strikeAt <= now && ["giong_set", "mua_dam", "lu_tuyet_tan"].includes(event.kind) && event.levels[zoneOfPlayer(player)]);
+  return event && event.kind !== "dien_tap" && event.strikeAt <= now && event.levels[zoneOfPlayer(player)] ? event.kind : null;
 }
-export function Weather({ nature: whole, player, now }: { nature: NatureView; player: PlayerInfo; now: number }) {
+/** Kèm tiếng mưa. */
+export const isRain = (sky: Disaster | null): boolean => sky !== null && ["giong_set", "mua_dam", "lu_tuyet_tan"].includes(sky);
+
+/** Viền đỏ quanh màn hình khi còi báo thiên tai đang hú. */
+export function Siren({ nature: whole, player, now }: { nature: NatureView; player: PlayerInfo; now: number }) {
   const event = currentEvent(natureHere(whole, player), now);
-  if (!event || event.kind === "dien_tap" || !event.levels[zoneOfPlayer(player)]) return null;
-  return <div className={`weather ${event.strikeAt > now ? "siren" : event.kind}`} aria-hidden="true"><i /><i /></div>;
+  return event && event.kind !== "dien_tap" && event.strikeAt > now && event.levels[zoneOfPlayer(player)] ? <div className="siren" aria-hidden="true" /> : null;
 }

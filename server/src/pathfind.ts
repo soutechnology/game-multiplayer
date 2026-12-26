@@ -10,40 +10,73 @@ const MAX_VISITED = 150_000;
 
 type CanWalk = (x: number, y: number) => boolean;
 
-interface Node { x: number; y: number; cost: number; score: number; from: Node | null; closed: boolean }
+/**
+ * Bảng nháp dùng lại cho mọi lần tìm đường, phủ hết bản đồ lớn nhất. Mỗi lần tìm có số thứ tự riêng ghi ở `seen`,
+ * nên không phải xóa bảng. Nhờ vậy một chuyến đường vòng qua cả vùng không làm cả máy chủ khựng lại.
+ */
+const HALF = 1_024;
+const SIZE = HALF * 2;
+const cost = new Float64Array(SIZE * SIZE);
+const from = new Int32Array(SIZE * SIZE);
+const seen = new Uint32Array(SIZE * SIZE);
+/** Ô đã hỏi canWalk chưa trong lần tìm này: 2n là không đi được, 2n + 1 là đi được. */
+const walk = new Uint32Array(SIZE * SIZE);
+let search = 0;
 
+/** Hàng đợi ưu tiên: ô có điểm nhỏ nhất ra trước. */
 class Heap {
-  private readonly items: Node[] = [];
+  private readonly scores: number[] = [];
+  private readonly tiles: number[] = [];
+  private readonly costs: number[] = [];
+  /** Phần vừa lấy ra. */
+  tile = 0;
+  cost = 0;
 
-  push(node: Node): void {
-    const a = this.items;
-    let i = a.length;
-    a.push(node);
+  push(score: number, tile: number, cost: number): void {
+    const { scores, tiles, costs } = this;
+    let i = scores.length;
+    scores.push(score);
+    tiles.push(tile);
+    costs.push(cost);
     while (i > 0) {
       const parent = (i - 1) >> 1;
-      if (a[parent]!.score <= node.score) break;
-      a[i] = a[parent]!;
+      if (scores[parent]! <= score) break;
+      this.copy(parent, i);
       i = parent;
     }
-    a[i] = node;
+    scores[i] = score;
+    tiles[i] = tile;
+    costs[i] = cost;
   }
 
-  pop(): Node | undefined {
-    const a = this.items;
-    const top = a[0];
-    const last = a.pop();
-    if (!top || !last || a.length === 0) return top;
+  pop(): boolean {
+    const { scores, tiles, costs } = this;
+    if (!scores.length) return false;
+    this.tile = tiles[0]!;
+    this.cost = costs[0]!;
+    const score = scores.pop()!;
+    const tile = tiles.pop()!;
+    const cost = costs.pop()!;
+    if (!scores.length) return true;
     let i = 0;
     for (;;) {
       let child = i * 2 + 1;
-      if (child >= a.length) break;
-      if (child + 1 < a.length && a[child + 1]!.score < a[child]!.score) child++;
-      if (a[child]!.score >= last.score) break;
-      a[i] = a[child]!;
+      if (child >= scores.length) break;
+      if (child + 1 < scores.length && scores[child + 1]! < scores[child]!) child++;
+      if (scores[child]! >= score) break;
+      this.copy(child, i);
       i = child;
     }
-    a[i] = last;
-    return top;
+    scores[i] = score;
+    tiles[i] = tile;
+    costs[i] = cost;
+    return true;
+  }
+
+  private copy(source: number, target: number): void {
+    this.scores[target] = this.scores[source]!;
+    this.tiles[target] = this.tiles[source]!;
+    this.costs[target] = this.costs[source]!;
   }
 }
 
@@ -96,40 +129,58 @@ export function findPath(start: Point, goal: readonly [number, number], canWalk:
     const dy = Math.abs(y - gy);
     return Math.max(dx, dy) + (DIAGONAL - 1) * Math.min(dx, dy);
   };
-  const nodes = new Map<number, Node>();
-  const key = (x: number, y: number) => (y + 32_768) * 65_536 + (x + 32_768);
+  // Số thứ tự nhân đôi vẫn phải vừa 32 bit.
+  if (++search >= 2 ** 31) {
+    seen.fill(0);
+    walk.fill(0);
+    search = 1;
+  }
+  const canStep = (x: number, y: number): boolean => {
+    if (x < -HALF || y < -HALF || x >= HALF || y >= HALF) return false;
+    const i = (y + HALF) * SIZE + x + HALF;
+    if (walk[i]! >>> 1 !== search) walk[i] = search * 2 + (canWalk(x, y) ? 1 : 0);
+    return (walk[i]! & 1) === 1;
+  };
   const open = new Heap();
   const sx = Math.floor(start[0]);
   const sy = Math.floor(start[1]);
-  const first: Node = { x: sx, y: sy, cost: 0, score: estimate(sx, sy), from: null, closed: false };
-  nodes.set(key(sx, sy), first);
-  open.push(first);
+  if (sx < -HALF || sy < -HALF || sx >= HALF || sy >= HALF) return null;
+  const first = (sy + HALF) * SIZE + sx + HALF;
+  const last = (gy + HALF) * SIZE + gx + HALF;
+  seen[first] = search;
+  cost[first] = 0;
+  from[first] = -1;
+  open.push(estimate(sx, sy), first, 0);
 
   let visited = 0;
-  for (let node = open.pop(); node; node = open.pop()) {
-    if (node.closed) continue;
-    node.closed = true;
-    if (node.x === gx && node.y === gy) return straighten(start, end, node, canWalk);
+  while (open.pop()) {
+    const { tile, cost: spent } = open;
+    // Đã có đường ngắn hơn tới ô này từ lúc nó được xếp hàng.
+    if (spent > cost[tile]!) continue;
+    if (tile === last) return straighten(start, end, last, canStep);
     if (++visited > MAX_VISITED) return null;
+    const tx = (tile % SIZE) - HALF;
+    const ty = Math.floor(tile / SIZE) - HALF;
     for (const [dx, dy, length] of STEPS) {
-      const x = node.x + dx;
-      const y = node.y + dy;
-      if (!canWalk(x, y)) continue;
-      if (dx && dy && (!canWalk(node.x + dx, node.y) || !canWalk(node.x, node.y + dy))) continue;
-      const cost = node.cost + length;
-      const known = nodes.get(key(x, y));
-      if (known && known.cost <= cost) continue;
-      const next: Node = { x, y, cost, score: cost + estimate(x, y), from: node, closed: false };
-      nodes.set(key(x, y), next);
-      open.push(next);
+      const x = tx + dx;
+      const y = ty + dy;
+      if (!canStep(x, y)) continue;
+      if (dx && dy && (!canStep(x, ty) || !canStep(tx, y))) continue;
+      const next = tile + dy * SIZE + dx;
+      const total = spent + length;
+      if (seen[next] === search && cost[next]! <= total) continue;
+      seen[next] = search;
+      cost[next] = total;
+      from[next] = tile;
+      open.push(total + estimate(x, y), next, total);
     }
   }
   return null;
 }
 
-function straighten(start: Point, end: Point, last: Node, canWalk: CanWalk): Point[] {
+function straighten(start: Point, end: Point, last: number, canWalk: CanWalk): Point[] {
   const tiles: Point[] = [];
-  for (let node: Node | null = last; node?.from; node = node.from) tiles.push([node.x + 0.5, node.y + 0.5]);
+  for (let i = last; from[i] !== -1; i = from[i]!) tiles.push([(i % SIZE) - HALF + 0.5, Math.floor(i / SIZE) - HALF + 0.5]);
   tiles.push(start);
   tiles.reverse();
   tiles[tiles.length - 1] = end;

@@ -41,11 +41,11 @@ export function SpiralForm({ version, value, week }: { version: number; value: S
     setHomes({ ...homes, [faction]: chosen ? [...others, { tuan, loai, cap: Number(cap) }].sort((a, b) => a.tuan - b.tuan) : others });
   };
   return (
-    <section className="card apply">
-      <h2>Vòng xoáy: đói, dịch, loạn</h2>
-      <p className="muted">Mỗi vùng có lương và sức khỏe từ 0 đến 100. Từ {SPIRAL.good} là xanh, từ {SPIRAL.poor} là vàng, dưới nữa là đỏ. Các mức dưới đây tính cho mỗi ngày, cộng trừ lúc 5 giờ sáng.</p>
-      <label className="check"><input type="checkbox" checked={on} onChange={(e) => setOn(e.target.checked)} />Bật vòng xoáy. Tắt thì vùng nhà của năm phe lại chung một lịch thiên tai</label>
-      <h3>Lên</h3>
+    <>
+      <section className="panel pad">
+      <label className="switch"><input type="checkbox" role="switch" checked={on} onChange={(e) => setOn(e.target.checked)} />Bật đói, dịch và loạn</label>
+      <p className="muted">Tắt thì vùng nhà của năm phe lại chung một lịch thiên tai.</p>
+      <details><summary>Điểm cộng mỗi ngày</summary>
       <div className="amounts">
         {field("hoi_luong", "Lương tự hồi", 20, "Điểm mỗi ngày")}
         {field("hoi_khoe", "Sức khỏe tự hồi", 20, "Chỉ khi vùng không đói")}
@@ -54,19 +54,22 @@ export function SpiralForm({ version, value, week }: { version: number; value: S
         {field("nai", "Có đàn Nai Rêu", 20, "Lương thêm mỗi ngày")}
         {field("doi_luong", "Vùng đói bớt miệng ăn", 20, "Lương thêm mỗi ngày khi đang đỏ")}
       </div>
-      <h3>Xuống</h3>
+      </details>
+      <details><summary>Điểm trừ mỗi ngày</summary>
       <div className="amounts">
         {field("hai_qua_tay", "Hái và săn quá tay", 20, "Lương mất tối đa mỗi ngày")}
         {field("doi_khoe", "Đói sinh bệnh", 20, "Sức khỏe mất mỗi ngày khi đang đói")}
         {field("lay", "Lây từ mỗi vùng bên có dịch", 20, "Sức khỏe mất mỗi ngày")}
         {field("om", "Lính ốm trong vùng dịch (%)", 20, "Mỗi ngày, tính vào trần thiệt hại tuần")}
       </div>
-      <h3>Đoàn chạy đói</h3>
+      </details>
+      <details><summary>Đoàn chạy đói</summary>
       <div className="amounts">
         {field("doan", "Số đoàn rời mỗi vùng đói", 6, "Mỗi ngày")}
         {field("cuop", "Không ai giúp thì thành cướp (%)", 100, "Số còn lại nhập vào vùng mới")}
       </div>
-      <h3>Thiên tai làm vùng mất bao nhiêu</h3>
+      </details>
+      <details><summary>Thiên tai làm vùng mất bao nhiêu</summary>
       <div className="scroll"><table>
         <thead><tr><th>Ở cấp 2</th>{DISASTERS.map((d) => <th key={d}>{DISASTER[d].name}</th>)}</tr></thead>
         <tbody>
@@ -79,7 +82,8 @@ export function SpiralForm({ version, value, week }: { version: number; value: S
         </tbody>
       </table></div>
       <div className="amounts">{field("giam_phong", "Cả vùng cùng phòng thì đỡ (%)", 100, "Một nửa số trại phòng thì đỡ một nửa mức này")}</div>
-      <h3>Lịch riêng của năm vùng nhà</h3>
+      </details>
+      <details><summary>Lịch riêng của năm vùng nhà</summary>
       <div className="scroll"><table className="season-table">
         <thead><tr><th>Tuần</th>{FACTIONS.map((f) => <th key={f}>{FACTION_NAME[f]}</th>)}</tr></thead>
         <tbody>
@@ -104,7 +108,9 @@ export function SpiralForm({ version, value, week }: { version: number; value: S
       </table></div>
       <p className="muted">Giữ tổng cấp của năm phe bằng nhau cho công bằng. Vùng giữa vẫn theo lịch ở mục Thiên tai, và một nửa số vùng bị muộn hơn một tuần nếu tuần đó còn trống.</p>
       <div className="buttons"><button type="button" onClick={() => setHomes(HOME_SCHEDULE)}>Điền lịch theo kịch bản mùa 1</button></div>
+      </details>
+      </section>
       <SaveBar name="vong_xoay" version={version} value={value} draft={draft} />
-    </section>
+    </>
   );
 }

@@ -21,6 +21,8 @@ export const SOUNDS = {
   coi: { gap: 4_000, voices: 1, gain: 0.85 },
   thang: { gap: 2_000, voices: 1, gain: 0.85 },
   thua: { gap: 2_000, voices: 1, gain: 0.75 },
+  /** Tiếng sấm lúc có giông. */
+  sam: { gap: 1_800, voices: 2, gain: 0.7 },
   tin_nhan: { gap: 1_500, voices: 1, gain: 0.4 },
   ngoc: { gap: 800, voices: 1, gain: 0.7 },
   chat_cay: { gap: 800, voices: 1, gain: 0.6 },

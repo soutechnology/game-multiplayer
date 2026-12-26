@@ -1,0 +1,18 @@
+{
+  "name": "trieu-rut-app",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Ứng dụng điện thoại Kỷ Nguyên Bá Chủ, đóng gói bằng Capacitor",
+  "scripts": {
+    "dong-bo": "node chuan-bi.mjs && cap sync"
+  },
+  "dependencies": {
+    "@capacitor/android": "9.2.1",
+    "@capacitor/core": "9.2.1",
+    "@capacitor/ios": "^9.2.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "9.2.1",
+    "@fontsource/paytone-one": "^5.3.1"
+  }
+}

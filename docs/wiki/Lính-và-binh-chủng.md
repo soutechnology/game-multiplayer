@@ -1,4 +1,14 @@
-Có 10 binh chủng chung, luyện ở ba bãi tập. Mỗi bãi mở lần lượt từng loại theo Bậc Trại. Ngoài ra còn 8 loại [quân vùng](Qu%C3%A2n-v%C3%B9ng) và 3 loại [thuyền](Thuy%E1%BB%81n-v%C3%A0-bi%E1%BB%83n).
+Có 10 binh chủng chung, luyện ở ba bãi tập. Mỗi bãi mở lần lượt từng loại theo Bậc Trại. Ngoài ra còn 8 loại [quân vùng](Qu%C3%A2n-v%C3%B9ng), 12 loại [thuyền](Thuy%E1%BB%81n-v%C3%A0-bi%E1%BB%83n) và 12 loại [quân bay](Qu%C3%A2n-bay).
+
+## Mười binh chủng
+
+| <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/linh-vach_da.webp" alt="Vách Da" width="140"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/linh-sao_vot.webp" alt="Sào Vót" width="140"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/linh-loi_bun.webp" alt="Lội Bùn" width="140"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/linh-bay_ho.webp" alt="Bẫy Hố" width="140"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/linh-cung_bup.webp" alt="Cung Búp" width="140"> |
+| :---: | :---: | :---: | :---: | :---: |
+| **Vách Da** | **Sào Vót** | **Lội Bùn** | **Bẫy Hố** | **Cung Búp** |
+
+| <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/linh-lao_day.webp" alt="Lao Dây" width="140"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/linh-quang_lua.webp" alt="Quăng Lửa" width="140"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/linh-cuoi_gio.webp" alt="Cưỡi Gió" width="140"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/linh-cuoi_mai.webp" alt="Cưỡi Mai" width="140"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/linh-keo_luy.webp" alt="Kéo Lũy" width="140"> |
+| :---: | :---: | :---: | :---: | :---: |
+| **Lao Dây** | **Quăng Lửa** | **Cưỡi Gió** | **Cưỡi Mai** | **Kéo Lũy** |
 
 ## Khắc chế
 
@@ -38,18 +48,20 @@ Riêng Kéo Lũy đi cùng thì 10% lính gục của đạo hồi lại ngay sa
 
 ## Chỉ số bậc 1
 
+Mỗi cột nghĩa là gì, kèm ví dụ tính thử, xem [Đọc chỉ số thế nào](%C4%90%E1%BB%8Dc-ch%E1%BB%89-s%E1%BB%91-th%E1%BA%BF-n%C3%A0o).
+
 | Binh chủng | Tấn công | Tốc độ đánh | Giáp | Xuyên giáp | Máu | Đi, ô mỗi giây |
 | --- | --- | --- | --- | --- | --- | --- |
-| Vách Da | 19 | 0,9 | 10 | 4 | 430 | 2,7 |
-| Sào Vót | 20 | 1,1 | 7 | 4 | 380 | 3 |
-| Lội Bùn | 21 | 1,2 | 6 | 5 | 330 | 3 |
-| Bẫy Hố | 35 | 0,8 | 5 | 5 | 300 | 2,7 |
-| Cung Búp | 25 | 1,5 | 2 | 4 | 230 | 3,15 |
-| Lao Dây | 36 | 0,8 | 1 | 6 | 290 | 2,85 |
-| Quăng Lửa | 59 | 0,5 | 0 | 8 | 280 | 2,1 |
-| Cưỡi Gió | 22 | 1,4 | 5 | 5 | 270 | 4,2 |
-| Cưỡi Mai | 32 | 0,8 | 6 | 4 | 320 | 3,45 |
-| Kéo Lũy | 26 | 0,7 | 8 | 3 | 430 | 2,55 |
+| Vách Da | 19 | 0,9 | 10 | 4 | 430 | 5,4 |
+| Sào Vót | 20 | 1,1 | 7 | 4 | 380 | 6 |
+| Lội Bùn | 21 | 1,2 | 6 | 5 | 330 | 6 |
+| Bẫy Hố | 35 | 0,8 | 5 | 5 | 300 | 5,4 |
+| Cung Búp | 25 | 1,5 | 2 | 4 | 230 | 6,3 |
+| Lao Dây | 36 | 0,8 | 1 | 6 | 290 | 5,7 |
+| Quăng Lửa | 59 | 0,5 | 0 | 8 | 280 | 4,2 |
+| Cưỡi Gió | 22 | 1,4 | 5 | 5 | 270 | 8,4 |
+| Cưỡi Mai | 32 | 0,8 | 6 | 4 | 320 | 6,9 |
+| Kéo Lũy | 26 | 0,7 | 8 | 3 | 430 | 5,1 |
 
 Đạo đi chậm theo loại lính chậm nhất.
 

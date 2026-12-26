@@ -1,13 +1,13 @@
 import { randomUUID } from "node:crypto";
 import {
-  FACES, GENERAL_LEVEL, LEADER_NAME, LOOT, RESOURCES, RESOURCE_NAME, SIEGE, SURRENDER, addTroops, breachSeconds, captureLeader, campRow, freeLeaders, isRegional, isShip, leadSide, countTroops, dropShield, isWarLand, marksOf, nextWindow, parseTroop, pay, razeCamp, safeUntil, takeLoot, wallLeft, wallStrength,
+  FACES, GENERAL_LEVEL, LEADER_NAME, LOOT, RESOURCES, RESOURCE_NAME, SIEGE, SURRENDER, addTroops, breachSeconds, captureLeader, campRow, freeLeaders, isFlyer, isRegional, isShip, leadSide, countTroops, dropShield, isWarLand, marksOf, nextWindow, parseTroop, pay, razeCamp, safeUntil, takeLoot, wallLeft, wallStrength,
   type Bag, type CampState, type Command, type FaceView, type Plea, type SiegeView, type Troop, type Troops,
 } from "@game/shared";
 import type { Transaction } from "kysely";
 import type { Database } from "./db.ts";
 import { CommandError } from "./errors.ts";
 import type { Alliance } from "./alliances.ts";
-import { leadersOut, type Draft, type Player, type Unit, type World } from "./world.ts";
+import { NO_SIEGES, leadersOut, type Draft, type Player, type Unit, type World } from "./world.ts";
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
@@ -153,7 +153,7 @@ export class Sieges {
       raze: false, begun: false, guards: 0, fighters: [], faces: freshFaces(), plea: null, refused: [], front: FACES.map(() => null),
     };
     await this.world.holding([player], () => this.world.changeMany([player], ([draft]) => dropShield(draft!.camp.war, draft!.now), {
-      commandId, write: (tx) => this.write(tx, siege),
+      why: "siegeDeclare", commandId, write: (tx) => this.write(tx, siege),
     }));
     this.all.set(siege.id, siege);
     target.version++;
@@ -288,7 +288,7 @@ export class Sieges {
       const [player, unit] = attack;
       if (siege.front[i] !== unit.id || face.since === null) {
         const left = wallLeft(face, now);
-        Object.assign(face, { left, since: now, until: now + breachSeconds(unit.army!.troops, wallStrength(owner.state), left, leadSide(player.state, unit.army!.leaders)) * 1_000 });
+        Object.assign(face, { left, since: now, until: now + breachSeconds(unit.army!.troops, wallStrength(owner.state), left, leadSide(player.state, unit.army!.leaders, now, 1, unit.army!.troops)) * 1_000 });
         siege.front[i] = unit.id;
         if (holder === "owner") this.credit(siege, player);
         await this.save(siege);
@@ -327,7 +327,7 @@ export class Sieges {
       camp.war.occupied = true;
       const caught = captureLeader(camp, leadersOut(owner), now, world.pace);
       if (caught) reports.push(note(draft!, owner.camp, `${LEADER_NAME[caught]} bị bắt khi trại mất. Giải vây được hoặc dời trại đi thì tướng về ngay, muộn nhất là sau ${GENERAL_LEVEL.heldHours} giờ.`));
-    }, { write: (tx) => this.write(tx, next) }));
+    }, { why: "mat_trai", write: (tx) => this.write(tx, next) }));
     Object.assign(siege, next);
     owner.version++;
     for (const face of FACES.keys()) {
@@ -349,7 +349,7 @@ export class Sieges {
       freeLeaders(draft!.camp);
       war.shieldUntil = Math.max(war.shieldUntil, now + (SIEGE.shieldHours * HOUR) / world.pace);
       war.truces = { ...Object.fromEntries(Object.entries(war.truces).filter(([, until]) => until > now)), [siege.ally]: now + (SIEGE.truceDays * DAY) / world.pace };
-    }, { write: (tx) => this.erase(tx, siege, write) }));
+    }, { why: "tin_bao", write: (tx) => this.erase(tx, siege, write) }));
     written?.();
     await this.finish(siege, text);
   }
@@ -362,7 +362,7 @@ export class Sieges {
       war.occupied = false;
       freeLeaders(draft!.camp);
       war.exileUntil = now + exile / world.pace;
-    }, (tx) => this.erase(tx, siege, write));
+    }, (tx) => this.erase(tx, siege, write), { why: "relocate", detail: { ly_do: text } });
     await this.finish(siege, text);
   }
 
@@ -386,7 +386,7 @@ export class Sieges {
     }, async (tx) => {
       await this.erase(tx, siege);
       await tx.insertInto("ruins").values({ ...at, name: owner.name, faction: owner.faction, by_name: ally.name, at: new Date(razedAt) }).onConflict((oc) => oc.columns(["x", "y"]).doNothing()).execute();
-    });
+    }, { why: "huy_trai", other: owner.id, detail: { trai_cua: owner.name, lien_minh_thang: ally.name } });
     world.addRuin(at.x, at.y, { kind: "ruin", name: owner.name, faction: owner.faction, by: ally.name, at: razedAt });
     await this.finish(siege, `${ally.name} đã hủy ${name(owner)}.`, at, true);
   }
@@ -427,7 +427,7 @@ export class Sieges {
     if (mine) await alliances.announce(mine, text, at);
     const by = alliances.byId(siege.ally);
     if (by) await alliances.announce(by, text, at);
-    if (toOwner) await this.world.holding([owner], () => this.world.changeMany([owner], ([draft]) => { draft!.reports.push(note(draft!, at, toOwner)); }));
+    if (toOwner) await this.world.holding([owner], () => this.world.changeMany([owner], ([draft]) => { draft!.reports.push(note(draft!, at, toOwner)); }, { why: "tin_bao" }));
   }
 
   // ---------------------------------------------------------------- Gửi cho người chơi
@@ -441,6 +441,7 @@ export class Sieges {
         return mine ? [this.view(siege, faces, mine)] : [];
       });
       const tributes = this.world.treaties.of(session.player.id);
+      if (!views.length && !tributes.length && session.sieges === NO_SIEGES) continue;
       const text = JSON.stringify([views, tributes]);
       if (text === session.sieges) continue;
       session.sieges = text;
@@ -467,7 +468,7 @@ export class Sieges {
 
 /** Chọn lính trong trại ra giữ rào: bậc cao trước, đông trước, không quá sức chứa một đạo, ba binh chủng và một loại quân vùng. */
 export function pickGuard(camp: CampState, branches: number): Troops {
-  const keys = Object.keys(camp.troops).filter((key) => !isShip(parseTroop(key).branch)).sort((a, b) => parseTroop(b).tier - parseTroop(a).tier || camp.troops[b]! - camp.troops[a]!);
+  const keys = Object.keys(camp.troops).filter((key) => !isShip(parseTroop(key).branch) && !isFlyer(parseTroop(key).branch)).sort((a, b) => parseTroop(b).tier - parseTroop(a).tier || camp.troops[b]! - camp.troops[a]!);
   const chosen = new Set<Troop>();
   const troops: Troops = {};
   for (const key of keys) {

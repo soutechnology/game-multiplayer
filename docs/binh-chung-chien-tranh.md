@@ -10,7 +10,7 @@ Ký hiệu: ✅ đã có trong game · 🟡 có một phần · 📝 mới là k
 
 Mùa 1 là mùa xuân, thời săn bắt hái lượm. Mười binh chủng đánh nhau bằng đá, gỗ, xương và thú thuần, khắc chế nhau vòng tròn và mạnh yếu theo tám địa hình. Thua trận có thể mất hẳn thành, nhưng người thua giữ nhân vật, tướng, nghiên cứu và về lại cấp cũ sau 6 đến 10 ngày.
 
-- Binh chủng: mùa 1 có 21 loại, gồm 10 quân chung, 8 quân vùng và 3 loại thuyền. Mỗi quân chung khắc ba loại, bị ba loại khắc. Mỗi địa hình có một đội hình mạnh nhất khác nhau.
+- Binh chủng: mùa 1 có 42 loại, gồm 10 quân chung, 8 quân vùng, 12 loại thuyền và 12 loại quân bay. Mỗi quân chung khắc ba loại, bị ba loại khắc. Mỗi địa hình có một đội hình mạnh nhất khác nhau.
 - Mùa và thời đại: mỗi thời đại dài đủ bốn mùa. Mỗi mùa có thêm ba loại quân hợp thời tiết. Sang thời đại mới, lính cũ lên đời, ví dụ cung lên súng hoặc rẽ sang pháo.
 - Khí hậu: từ mùa 2, lính không hợp khí hậu của vùng sẽ yếu dần, bị bệnh và có thể chết nếu không chữa hoặc không đổi loại lính.
 - Lương thực: quân bị giới hạn theo dân. Hết lương thì lính phải về làm dân, nên cắt lương là một cách đánh.
@@ -27,7 +27,7 @@ Chỗ nào ghi [Đoán] là số tự đề xuất, chưa qua chơi thử.
 
 Mười binh chủng cùng chi phí và cùng sức mạnh ở mỗi bậc, chỉ khác nhau ở cách dùng. Mùa 1 chưa có kim loại, bánh xe, thuốc nổ hay máy công thành.
 
-Tốc độ đi trong bảng là mức so sánh giữa các loại. Tốc độ thật trên bản đồ nhân 3, ví dụ 1,0 là 3 ô mỗi giây; mức nhân này lấy từ bản chơi thử và chỉnh được. Chỉ số đánh nhau nằm ở mục Một trận đánh. Mọi con số là [Đoán].
+Tốc độ đi trong bảng là mức so sánh giữa các loại. Tốc độ thật trên bản đồ nhân 6, ví dụ 1,0 là 6 ô mỗi giây. Đạo có tướng đi nhanh thêm 5%, tướng kỵ binh thì 10%, tướng đi một mình nhanh hơn 25%; mức nhân này lấy từ bản chơi thử và chỉnh được. Chỉ số đánh nhau nằm ở mục Một trận đánh. Mọi con số là [Đoán].
 
 | Binh chủng | Là ai, cầm gì ở mùa 1 | Tốc độ đi | Việc riêng ngoài trận đánh |
 | --- | --- | --- | --- |
@@ -81,13 +81,24 @@ Mỗi binh chủng khắc đúng ba loại, bị đúng ba loại khắc và nga
 >
 > Chỉ số thuyền bậc 1 [Đoán]:
 >
-> | Thuyền | Tấn công | Tốc độ đánh | Giáp | Xuyên giáp | Máu | Khắc | Chở mỗi người chèo |
-> | --- | --- | --- | --- | --- | --- | --- | --- |
-> | Thuyền Khoét | 23 | 1,4 | 4 | 5 | 300 | Bè Lao | 1 |
-> | Bè Lao | 36 | 0,8 | 4 | 6 | 310 | Bè Húc | 1 |
-> | Bè Húc | 30 | 0,8 | 8 | 4 | 375 | Thuyền Khoét | 4 |
+> | Thuyền | Vai | Là gì | Tấn công | Tốc độ đánh | Giáp | Xuyên giáp | Máu | Khắc | Chở mỗi người chèo |
+> | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+> | Thuyền Khoét | Nhanh | Thân cây khoét rỗng | 23 | 1,4 | 4 | 5 | 280 | Vai Ném | 1 |
+> | Thuyền Da | Nhanh | Khung sừng căng da thú | 20 | 1,6 | 2 | 4 | 290 | Vai Ném | 1 |
+> | Thuyền Sậy | Nhanh | Bó sậy trát bùn, thấp sát mặt nước | 27 | 1,1 | 3 | 5 | 305 | Vai Ném | 1 |
+> | Thợ Lặn | Nhanh | Người lặn cầm đục san hô | 34 | 0,9 | 1 | 8 | 290 | Vai Ném | 0 |
+> | Bè Lao | Ném | Bè có giàn ném lao | 36 | 0,8 | 4 | 6 | 320 | Vai Nặng | 1 |
+> | Bè Cung | Ném | Bè chở tay cung | 24 | 1,4 | 2 | 4 | 285 | Vai Nặng | 1 |
+> | Bè Lửa | Ném | Bè ném bầu nhựa cháy | 58 | 0,5 | 2 | 8 | 315 | Vai Nặng | 1 |
+> | Bè Đá | Ném | Bè nặng có cần quăng đá | 68 | 0,4 | 5 | 9 | 330 | Vai Nặng | 1 |
+> | Bè Húc | Nặng | Bè nặng, mũi gắn sừng | 30 | 0,8 | 8 | 4 | 350 | Vai Nhanh | 4 |
+> | Bè Đôi | Nặng | Hai thân ghép sàn rộng | 20 | 0,9 | 7 | 3 | 500 | Vai Nhanh | 6 |
+> | Bè Móc | Nặng | Bè có móc xương và dây kéo | 28 | 1 | 6 | 5 | 315 | Vai Nhanh | 4 |
+> | Thuyền Mai | Nặng | Thuyền úp mai cua | 24 | 0,9 | 11 | 3 | 370 | Vai Nhanh | 4 |
+>
+> Máu cân bằng mô phỏng mọi đạo ba loại thuyền đánh lẫn nhau: loại nào cũng thắng từ 47% đến 53%.
 
-Mùa 1 có 21 loại quân: 10 loại chung ai cũng luyện được, 8 loại chỉ học được ở từng loại đất, và 3 loại thuyền. Mỗi mùa sau trong cùng thời đại thêm ba quân mùa, tối đa 30. Nhiều hơn nữa thì người chơi khó nhớ.
+Mùa 1 có 42 loại quân: 10 loại chung ai cũng luyện được, 8 loại chỉ học được ở từng loại đất, 12 loại thuyền và 12 loại quân bay. Để dễ nhớ, quân vùng mượn vai của quân chung, thuyền chỉ có ba vai: Nhanh khắc Ném, Ném khắc Nặng, Nặng khắc Nhanh, và quân bay cũng có ba vai: Săn khắc Thả, Thả khắc Đỡ, Đỡ khắc Săn.
 
 Mọi con số và tên trong phần này là [Đoán].
 
@@ -96,7 +107,7 @@ Mọi con số và tên trong phần này là [Đoán].
 - **Mỗi quân vùng thuộc một trong mười vai đã có.** Ví dụ Leo Tán đánh như Cung Búp, nên khắc và bị khắc y như Cung Búp. Bảng khắc chế không dài thêm dòng nào.
 - **Biểu tượng vai hiện trên đầu quân.** Gặp quân lạ, người chơi nhìn biểu tượng là biết dùng gì để đánh.
 - **Mỗi đạo mang tối đa một loại quân vùng** trong ba loại quân của đạo.
-- **Thuyền chỉ đánh với thuyền,** theo vòng ba loại riêng.
+- **Thuyền đánh với thuyền và quân bay,** theo vòng ba vai riêng. Quân bay đánh được mọi quân, nhưng cung, lao và thuyền ném khắc quân bay.
 
 ### Tám loại quân vùng
 
@@ -120,24 +131,36 @@ Quân vùng mạnh hơn quân chung cùng vai 5% khi đánh trên loại đất 
 3. Lính chung cùng vai học lên quân vùng chỉ tốn 30% công luyện mới. Ví dụ Cung Búp thành Leo Tán.
 4. Dời đi thì giữ lính đã có, nhưng không luyện thêm được.
 
-Luyện quân vùng cần thêm một ít đặc sản của đúng loại đất. Đặc sản lấy bằng cách đặt trại, khai thác hoặc giao thương, theo [Bản đồ](ban-do.md#nét-riêng-và-đặc-sản-của-từng-vùng). Vùng nào trong cùng loại đất cũng dùng được, giá trị ngang nhau.
+Luyện quân vùng cần thêm vật liệu của đúng loại đất, cứ 10 lính tốn một món. Cách lấy vật liệu ở [Bản đồ](ban-do.md#nét-riêng-mỏ-và-vật-liệu-của-từng-vùng).
 
-| Quân vùng | Dùng một trong các đặc sản |
+| Quân vùng | Vật liệu |
 | --- | --- |
-| Leo Tán | Nhựa cây dính, Rêu tỏa sương |
-| Lăn Đá | Đá phiến nhẹ, Đá tròn, Đồng thô, Xương cánh |
-| Thả Lưới | Gỗ nổi, Muối hạt, Ván thuyền cổ, Vỏ trai bóng |
-| Lùa Bầy | Lông bờm, Sừng thú, Vải cờ cũ |
-| Vùi Cát | Cát mịn, Sậy hút tiếng, Đất sét dẻo |
-| Thổi Ống | Bùn đen, Chuông gốm |
-| Vỏ Ốc | San hô nhọn, Vỏ ốc lớn |
-| Gọi Triều | Đặc sản của bất kỳ vùng đáy cạn nào |
+| Leo Tán | Nhựa cây |
+| Lăn Đá | Đá phiến |
+| Thả Lưới | Gỗ nổi |
+| Lùa Bầy | Sừng thú |
+| Vùi Cát | Cát mịn |
+| Thổi Ống | Bùn đen |
+| Vỏ Ốc | San hô nhọn |
+| Gọi Triều | San hô nhọn |
 
 Không phe nào sở hữu sẵn quân riêng. Mỗi vùng nhà có một loại đất, nên phe nào cũng có đúng một quân vùng ở gần. Muốn loại khác thì xin Giấy Tạm Trú, dời thành hoặc tranh tháp.
+
+### Không binh mùa 1
+
+> ✅ Đã có trong game. Bảng đầy đủ và luật bay ở [wiki, trang Quân bay](wiki/Quân-bay.md). Thời đồ đá nên quân bay là người cưỡi chim, dơi, thú cánh da, hoặc treo dưới diều.
+
+- **Điểm mạnh:** nhanh nhất, bay thẳng qua đất, nước và núi, quân đánh gần chỉ đánh lại được bằng nửa sức.
+- **Điểm yếu:** ít máu, bị cung, lao và thuyền ném khắc, chỉ bay trong vòng 150 ô quanh trại hoặc doanh trại, và không cất cánh lúc bão.
+- **Không làm được:** chiếm cờ, vây trại, phá doanh trại, đánh trùm, khai thác. Nhờ vậy muốn thắng vẫn cần quân bộ và thuyền.
+- **Đánh phối hợp:** đạo đánh gần đội bay hoặc thuyền ném của phe mình thì mạnh thêm 5% mỗi loại.
+- **Cân bằng:** đấu tay đôi trong nội bộ quân bay, loại nào cũng chỉ lệch tối đa khoảng 3% số quân so với mức hòa.
 
 ### Hải quân mùa 1
 
 Thời săn bắt hái lượm chỉ có thuyền thô sơ. Thuyền chạy trên Biển Sót ở giữa lục địa, nhanh hơn đi bộ 50%. Biển rút dần trong mùa, nhưng Biển Sâu quanh Rốn Nước và năm lạch nối ra bến không bao giờ cạn. Thủy quân vì vậy có việc suốt mùa.
+
+Ba chiếc cơ bản mở ở Bậc Trại 14. Chín chiếc còn lại mở ở Bậc Trại 18, 24 và 30, tốn vật liệu của một loại đất hoặc xương cá lớn, xem bảng chỉ số ở trên.
 
 | Thuyền | Là gì | Khắc | Việc riêng |
 | --- | --- | --- | --- |
@@ -298,7 +321,7 @@ Mỗi mùa mở ba loại **quân mùa**. Đó là bản hợp thời tiết c�
 
 | Mùa của thời Đồ Đá | Binh chủng cũ | Quân mùa | Là ai |
 | --- | --- | --- | --- |
-| Xuân, mùa 1 | 21 loại ban đầu | Chưa có | Mùa để làm quen với bộ quân gốc |
+| Xuân, mùa 1 | 42 loại ban đầu | Chưa có | Mùa để làm quen với bộ quân gốc |
 | Hạ, mùa 2 | Vách Da | Vách Cói | Người mang vách đan cói, nhẹ và mát |
 | Hạ, mùa 2 | Sào Vót | Sào Sậy | Người dùng sào sậy nhẹ, đội nón lá |
 | Hạ, mùa 2 | Lao Dây | Lao Bầu | Người phóng lao mang bầu nước |
@@ -477,7 +500,7 @@ Cung Búp bắn Vách Da, cùng bậc 1: giáp còn 10 - 4 = 6. Một đòn = 25
 | Cua đất, mai dày | 5 nhịp | 3 nhịp | 3 nhịp |
 | Thú gió, không giáp | 3 nhịp | 2 nhịp | 3 nhịp |
 
-Mỗi nhịp đánh thú dài 1,5 giây, nhưng cả trận có trần theo cấp thú: 2,2 giây cộng 0,8 giây mỗi cấp. Vì vậy trận thú cấp 1 dài tối đa 3 giây, cấp 10 tối đa 10,2 giây. Trận chạm trần thì các nhịp chạy nhanh hơn, thắng thua không đổi.
+Mỗi nhịp đánh thú dài 0,75 giây, nhưng cả trận có trần theo cấp thú: 1,1 giây cộng 0,4 giây mỗi cấp. Vì vậy trận thú cấp 1 dài tối đa 1,5 giây, cấp 10 tối đa 5,1 giây. Trận chạm trần thì các nhịp chạy nhanh hơn, thắng thua không đổi.
 
 Các ví dụ trên chưa tính địa hình và mùa.
 
@@ -495,11 +518,11 @@ Các ví dụ trên chưa tính địa hình và mùa.
 
 | Loại trận | Mỗi nhịp | Cả trận |
 | --- | --- | --- |
-| Đánh thú, đánh quái | 1,5 giây | Cấp 1 tối đa 3 giây, cấp cao tối đa 15 giây, có nút xem kết quả ngay |
-| Gặp nhau ngoài đồng, giành mỏ, chặn hàng | 3 giây | 3 đến 30 giây |
-| Đánh thành, tháp, cửa ải, mỗi cặp đạo | 5 giây | Khoảng 30 giây, tối đa 50 giây |
-| Cả một mặt thành, 3 đạo đấu 3 đạo | 5 giây | Khoảng 2,5 phút |
-| Cả một mặt thành, 10 đạo đấu 10 đạo | 5 giây | Khoảng 10 phút |
+| Đánh thú, đánh quái | 0,75 giây | Cấp 1 tối đa 1,5 giây, cấp cao tối đa 7,1 giây, có nút xem kết quả ngay |
+| Gặp nhau ngoài đồng, giành mỏ, chặn hàng | 1,5 giây | 1,5 đến 15 giây |
+| Đánh thành, tháp, cửa ải, mỗi cặp đạo | 2,5 giây | Khoảng 15 giây, tối đa 25 giây |
+| Cả một mặt thành, 3 đạo đấu 3 đạo | 2,5 giây | Khoảng 1 phút 15 giây |
+| Cả một mặt thành, 10 đạo đấu 10 đạo | 2,5 giây | Khoảng 5 phút |
 
 - **Địch yếu thì xong nhanh:** cùng số quân và cùng bậc thường mất 7 nhịp. Đông gấp đôi thì thường còn 4 nhịp, bậc 5 đánh bậc 1 thì còn 3 nhịp.
 - **Trận nhỏ đặt lệnh trước:** lệnh tướng tự dùng theo cài đặt. Trận đánh thành đủ chậm để bấm tay và để đồng minh nối thêm vào hàng chờ.
@@ -543,7 +566,7 @@ Mô phỏng chưa gồm tướng, rào thành và quân chi viện. Cần chơi 
 
 ## Tướng
 
-> 🟡 Đã có 11 tướng dẫn quân bộ và thuyền, bốn kỹ năng, bị thương 6 giờ, bị bắt tối đa 48 giờ. Lệnh tướng đặt trước nhịp lúc xuất quân, chưa bấm tay giữa trận được. Vọng Triều chưa có cách nhận vì sự kiện chưa làm.
+> 🟡 Đã có 11 tướng dẫn quân bộ và thuyền, bốn kỹ năng, máu tướng và tử trận, đi một mình, bị bắt tối đa 48 giờ. Lệnh tướng đặt trước nhịp lúc xuất quân, chưa bấm tay giữa trận được. Vọng Triều chưa có cách nhận vì sự kiện chưa làm.
 
 Có mười tướng, mỗi tướng chuyên một binh chủng, mỗi phe hai tướng. Ai cũng gom được mảnh của mọi tướng, không khóa theo phe.
 
@@ -561,6 +584,11 @@ Năm tướng đầu bảng đã có trong Kịch bản mùa 1. Năm tướng sa
 | Trình Bạch Lãng | Hải Đăng | Lao Dây | Thả Neo: địch không rút được trong 3 nhịp |
 | Quách Mai | Kỵ Nguyên | Cưỡi Mai | Húc Đổ: nhịp kế tiếp sát thương +40% |
 | Cát Thâm | Sa Lữ | Bẫy Hố | Sập Hố: binh chủng địch đông nhất ngừng đánh 1 nhịp |
+| Đặng Yến Ba | Hải Đăng | Thuyền vai Nhanh | Tạt Mạn: đòn của quân mình bỏ qua giáp của địch trong 2 nhịp |
+| Bùi Cự Mộc | Lâm Ước | Thuyền vai Nặng | Khóa Bè: thuyền nhanh của địch đánh yếu đi 30% trong 2 nhịp |
+| Mạc Ưng Phong | Kỵ Nguyên | Quân bay vai Săn | Bổ Nhào: quân bắn và ném của địch đánh yếu đi 30% trong 2 nhịp |
+| Đinh Lạc Nham | Thạch Trấn | Quân bay vai Thả | Đá Dồn: quân mình đánh mạnh hơn 50% trong 1 nhịp |
+| Tạ Nhiệt Vân | Sa Lữ | Quân bay vai Đỡ | Nâng Cánh: còn 40% quân mới vỡ trận, trong 3 nhịp |
 
 Vọng Triều, tướng của mùa 1, không chuyên binh chủng nào. Lệnh Thuận Mùa xóa điểm trừ do mùa của cả đạo trong 3 nhịp.
 
@@ -571,15 +599,40 @@ Vọng Triều, tướng của mùa 1, không chuyên binh chủng nào. Lệnh 
 | Kỹ năng | Tác dụng khi đạt cấp 5 |
 | --- | --- |
 | 1. Lệnh tướng | Mức ghi ở bảng trên, cấp 1 bằng một nửa |
-| 2. Sở trường | Binh chủng chuyên: công và thủ +10% |
+| 2. Sở trường | Quân ruột: đánh mạnh hơn 10%. Loại khác cùng quân chủng: 4% |
 | 3. Quen đất | Đạo quân ở một địa hình tự chọn: công và thủ +5% |
 | 4. Phối hợp | Khi làm phó tướng, cho tướng chính một nửa kỹ năng 2 |
 
+- **Tướng hợp quân:** quân ruột chiếm từ nửa đạo thì lệnh mạnh thêm 25%, tướng mất máu ít hơn 15% và có tài cặp ruột, xem [bảng tài cặp ruột](wiki/Tướng.md#tướng-hợp-quân). Tướng dẫn khác quân chủng thì lệnh chỉ còn một nửa.
 - Mỗi đạo có một tướng chính và một phó tướng. Chỉ tướng chính ra lệnh.
 - Tổng điểm cộng từ tướng không quá 20%, thấp hơn mức 30% của khắc chế. Tướng giỏi không bù được việc chọn sai quân.
 - Lệnh tướng bấm tay được, hoặc đặt trước nhịp tự dùng. Người đang tắt game không bị thiệt.
-- Đạo quân vỡ trận thì tướng bị thương, nghỉ 6 giờ.
-- Thành thất thủ thì một tướng đang ở trong thành bị bắt. Tướng luôn trở về sau tối đa 48 giờ, hoặc ngay khi ký hiệp định. Không ai mất tướng, mảnh hay cấp tướng.
+- Thành thất thủ thì một tướng đang ở trong thành bị bắt. Tướng luôn trở về sau tối đa 48 giờ, hoặc ngay khi ký hiệp định.
+
+### Máu tướng, tử trận và đi một mình
+
+> ✅ Đã có. Số ở mục này là **[Đoán]**, nằm trong `shared/src/field.ts` và `SOLO` trong `shared/src/leaders.ts`.
+
+| Việc | Máu tướng, trên 100 |
+| --- | --- |
+| Thắng một trận ở vùng giữa | Mất 5, cộng thêm tối đa 50 theo phần quân gục |
+| Thua một trận ở vùng giữa | Mất 15, cộng thêm tối đa 50 theo phần quân gục |
+| Thua ở vùng rìa | Mất 40, luôn còn sống |
+| Nghỉ ở trại, nghỉ trong doanh trại | Hồi 25, hồi 15 mỗi giờ |
+
+- Phó tướng mất một nửa. Còn từ 35 trở xuống là **trọng thương**: đang ở trại thì chưa ra trận được, đang ở ngoài thì màn hình báo đỏ.
+- **Tử trận:** chỉ ở vùng giữa, và chỉ khi đã trọng thương từ trước mà vẫn đánh tiếp. Người còn khỏe luôn sống qua được trận đó. Tướng chết thì mất cấp và kỹ năng, tuyển lại bằng mảnh như lần đầu. Phó tướng còn sống thì lên thay.
+- **Đi một mình:** tướng không cần lính, sức đánh theo cấp và theo máu còn lại, mất máu đúng bằng phần tụt trong trận. Đánh thú, đánh người, giữ cờ được. Không khiêng tài nguyên, không vây trại, không đánh trùm, không lên thuyền.
+
+### Sức quân và doanh trại dã chiến
+
+> ✅ Đã có. Số ở mục này là **[Đoán]**.
+
+- **Sức quân** mất 2 mỗi giờ ở ngoài và 20 mỗi trận. Dưới 50 là mỏi, đánh yếu đi 10%. Dưới 20 là kiệt sức, yếu đi 20% và số lính chết hẳn ở vùng giữa nhân đôi.
+- Mang người bị thương mà còn đánh ở vùng giữa thì mỗi trận một phần tư số đó không qua khỏi.
+- **Doanh trại** dựng được trên đất trống ở vùng rìa phe mình và vùng giữa, tốn nửa chuyến tài nguyên, mất 10 phút. Mỗi người một cái, từ Bậc Trại 18 được hai cái.
+- Quân nghỉ trong đó ăn lương từ kho trại, hồi 25 sức mỗi giờ, và mỗi giờ chữa lành số người bằng 10% sức chứa của đạo. Đánh xong thì đạo tự quay về doanh trại, trừ khi đang mang tài nguyên.
+- Ở vùng giữa, phe khác đánh thắng quân bên trong là đốt được. Quân giữ đánh mạnh hơn 10%. Ở vùng rìa không ai phá được. Tự nhổ thì lấy lại một nửa vật liệu.
 
 ## Điều phối quân
 

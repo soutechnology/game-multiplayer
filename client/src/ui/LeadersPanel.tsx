@@ -1,10 +1,12 @@
 import { useState } from "react";
 import {
-  BATTLE, BRANCH, FACTION_NAME, GENERAL, GENERALS, GENERAL_LEVEL, GROUNDS, GROUND_NAME, RARITY_NAME, SHARDS, SKILLS,
-  expToNext, leaderBusy, leaderCap, levelForSkill, orderText, ownedLeaders, skillBlocked, skillCost, skillText, unlockBlocked, unlockCost,
-  type CampState, type General, type Ground, type Lead,
+  BATTLE, BOND, FACTION_NAME, GENERAL, GENERALS, GROUNDS, GROUND_NAME, RARITY_NAME, SHARDS, SKILLS,
+  bondOf, countTroops, expToNext, favourName, isGrave, leaderBusy, leaderHp, leaderCap, levelForSkill, orderText, ownedLeaders, skillBlocked, skillCost, skillText, unlockBlocked, unlockCost,
+  FORCE_NAME, forceOf,
+  type CampState, type General, type Ground, type Lead, type Troops,
 } from "@game/shared";
 import { leaderLine } from "../fx/lines.ts";
+import { hpText, hpWait } from "./OutpostCards.tsx";
 import { Icon, Progress, Sheet, duration, num, type Run } from "./common.tsx";
 
 const portrait = (general: General) => `/tuong/${general}.webp`;
@@ -16,15 +18,15 @@ const Showcase = ({ general }: { general: General }) => (
       <source media="(prefers-reduced-motion: reduce)" srcSet={portrait(general)} />
       <img src={`/tuong_dong/${general}.webp`} alt="" width={512} height={512} />
     </picture>
-    <img src={`/tuong_toan_than/${general}.webp`} alt="" width={720} height={953} />
+    <img src={`/tuong_toan_than/${general}.webp`} alt="" width={880} height={1165} />
   </div>
 );
 /** Lệnh tướng ở cấp kỹ năng đang có. */
 const orderScale = (level: number) => 0.5 + (level - 1) / 8;
 
-export function LeadersPanel({ camp, busy, now, run, onBuild, onClose }: { camp: CampState; busy: readonly General[]; now: number; run: Run; onBuild: () => void; onClose: () => void }) {
+export function LeadersPanel({ camp, busy, now, pace, run, onBuild, onClose }: { camp: CampState; busy: readonly General[]; now: number; pace: number; run: Run; onBuild: () => void; onClose: () => void }) {
   const [open, setOpen] = useState<General>(() => ownedLeaders(camp)[0] ?? "kieu_thanh_moc");
-  const { owned, shards } = camp.leaders;
+  const { owned, fallen, shards } = camp.leaders;
   const mine = GENERALS.filter((g) => owned[g]);
   const others = GENERALS.filter((g) => !owned[g]);
   return (
@@ -35,32 +37,41 @@ export function LeadersPanel({ camp, busy, now, run, onBuild, onClose }: { camp:
       <div className="choices leaders">
         {[...mine, ...others].map((g) => (
           <button key={g} className={`${g === open ? "on" : ""} ${owned[g] ? "" : "locked"} ${GENERAL[g].rarity}`} onClick={() => { setOpen(g); requestAnimationFrame(() => document.querySelector(".leader-card")?.scrollIntoView({ block: "start" })); }}>
-            <Portrait general={g} size={96} /><span>{GENERAL[g].name}</span><small>{owned[g] ? `Cấp ${owned[g].level}` : "Chưa có"}</small>
+            <Portrait general={g} size={96} /><span>{GENERAL[g].name}</span><small>{owned[g] ? `Cấp ${owned[g].level}${isGrave(leaderHp(camp, g, now, pace)) ? ", trọng thương" : ""}` : fallen[g] ? "Đã tử trận" : "Chưa có"}</small>
           </button>
         ))}
       </div>
-      <LeaderCard key={open} general={open} camp={camp} busy={busy} now={now} run={run} />
+      <LeaderCard key={open} general={open} camp={camp} busy={busy} now={now} pace={pace} run={run} />
     </Sheet>
   );
 }
 
-function LeaderCard({ general, camp, busy, now, run }: { general: General; camp: CampState; busy: readonly General[]; now: number; run: Run }) {
-  const { name, faction, branch, rarity } = GENERAL[general];
+function LeaderCard({ general, camp, busy, now, pace, run }: { general: General; camp: CampState; busy: readonly General[]; now: number; pace: number; run: Run }) {
+  const { name, faction, branch, pair, rarity } = GENERAL[general];
   const own = camp.leaders.owned[general];
   const blocked = own ? null : unlockBlocked(camp, general);
-  const away = own && leaderBusy(camp, general, busy, now);
+  const away = own && leaderBusy(camp, general, busy, now, pace);
   const [greeting] = useState(() => leaderLine(general, "chon"));
-  const until = own ? Math.max(own.restUntil, own.heldUntil) : 0;
+  const hp = leaderHp(camp, general, now, pace);
+  /** Còn bao lâu nữa thì ra trận được. Đang ở ngoài thì không đoán, vì tùy nơi đạo quân đứng. */
+  const wait = !own || busy.includes(general) ? 0 : own.heldUntil > now ? (own.heldUntil - now) / 1000 : isGrave(hp) ? hpWait(hp, pace) : 0;
+  const lost = camp.leaders.fallen[general];
   return (
     <div className="block leader-card">
       <Showcase general={general} />
       <div className="hero">
-        <div><h2>{name}</h2><p>Tướng {RARITY_NAME[rarity]}{faction && ` phe ${FACTION_NAME[faction]}`}{branch && `, giỏi dẫn ${BRANCH[branch].name}`}.</p></div>
+        <div><h2>{name}</h2><p>Tướng {RARITY_NAME[rarity]}{faction && ` phe ${FACTION_NAME[faction]}`}.</p></div>
       </div>
+      {branch && <p><strong>Quân ruột:</strong> {favourName(general)}. Quân ruột chiếm từ {num(BOND.share * 100)}% đạo thì lệnh mạnh thêm {num(BOND.order * 100)}% và tướng mất máu ít hơn {num(BOND.hurt * 100)}%.</p>}
+      {pair && <p><strong>Tài cặp ruột:</strong> {pair}</p>}
       <blockquote className="quote">{greeting.text}</blockquote>
-      {away && <p className="warn">{away}{until > now && ` Còn ${duration((until - now) / 1000)}.`}</p>}
+      {away && <p className="warn">{away}{wait > 0 && ` Còn ${duration(wait)}.`}</p>}
+      {lost && <p className="warn">{name} đã tử trận lúc cấp {lost.level}. Tuyển lại thì bắt đầu từ cấp 1 và rèn lại kỹ năng.</p>}
       {own ? (
         <>
+          <p className="gain"><span>Máu tướng</span><span>{hpText(hp)}</span></p>
+          <Progress share={hp / 100} />
+          <p className="muted">Nghỉ ở trại hoặc trong doanh trại thì hồi. Đã trọng thương mà đánh tiếp ở vùng giữa thì có thể mất tướng.</p>
           <p className="gain"><span>Cấp {own.level}, cao nhất lúc này là {leaderCap(camp)}</span><span>{num(own.exp)} / {num(expToNext(own.level))} kinh nghiệm</span></p>
           <Progress share={own.exp / expToNext(own.level)} />
           <p className="muted">Dẫn quân thắng thú thì lên cấp. Phó tướng được một nửa.</p>
@@ -85,20 +96,30 @@ function LeaderCard({ general, camp, busy, now, run }: { general: General; camp:
         <>
           {SKILLS.map((title, i) => <p key={title}><strong>{title}:</strong> {skillText(general, i, 1)}</p>)}
           {blocked && <p className="warn">{blocked}</p>}
-          {!GENERAL[general].seasonal && <button className="primary" disabled={blocked !== null} onClick={() => run({ t: "leaderUnlock", general })}><Icon name="kinh_nghiem" />Chiêu mộ, {unlockCost(general)} mảnh</button>}
+          {(!GENERAL[general].seasonal || lost) && <button className="primary" disabled={blocked !== null} onClick={() => run({ t: "leaderUnlock", general })}><Icon name="kinh_nghiem" />{lost ? "Tuyển lại" : "Chiêu mộ"}, {unlockCost(general)} mảnh</button>}
         </>
       )}
     </div>
   );
 }
 
+/** Tướng này hợp với đạo đang chọn tới đâu. */
+function Fit({ general, troops }: { general: General; troops: Troops }) {
+  if (!countTroops(troops) || !GENERAL[general].branch) return null;
+  switch (bondOf(general, troops)) {
+    case "ruot": return <p className="good">Hợp quân ruột: lệnh mạnh thêm {num(BOND.order * 100)}%. {GENERAL[general].pair}</p>;
+    case "khac": return <p className="warn">Tướng này không quen dẫn {FORCE_NAME[forceOf(troops)]}, lệnh chỉ còn {num(BOND.foreign * 100)}% sức.</p>;
+    default: return <p className="muted">Chưa đủ quân ruột. Quân ruột của tướng này: {favourName(general)}.</p>;
+  }
+}
+
 /** Chọn tướng chính, phó tướng và nhịp ra lệnh cho đạo quân sắp đi. */
-export function LeadPicker({ camp, busy, now, lead, onChange }: { camp: CampState; busy: readonly General[]; now: number; lead: Lead | null; onChange: (lead: Lead | null) => void }) {
-  const free = ownedLeaders(camp).filter((g) => !leaderBusy(camp, g, busy, now));
+export function LeadPicker({ camp, troops, busy, now, pace, lead, onChange }: { camp: CampState; troops: Troops; busy: readonly General[]; now: number; pace: number; lead: Lead | null; onChange: (lead: Lead | null) => void }) {
+  const free = ownedLeaders(camp).filter((g) => !leaderBusy(camp, g, busy, now, pace));
   if (!free.length) return <p className="muted">Không có tướng nào rảnh. Đạo này đi không có tướng.</p>;
   const chief = lead && camp.leaders.owned[lead.chief] ? lead.chief : null;
   const { beats } = GENERAL[chief ?? free[0]!];
-  const option = (g: General) => <option key={g} value={g}>{GENERAL[g].name}, cấp {camp.leaders.owned[g]!.level}</option>;
+  const option = (g: General) => <option key={g} value={g}>{GENERAL[g].name}, cấp {camp.leaders.owned[g]!.level}, {Math.round(leaderHp(camp, g, now, pace))}% máu</option>;
   return (
     <div className="lead">
       {chief && <Portrait general={chief} size={64} />}
@@ -117,7 +138,8 @@ export function LeadPicker({ camp, busy, now, lead, onChange }: { camp: CampStat
             {beats > 0 && <label className="field">Ra lệnh {GENERAL[chief].order} ở
               <select value={lead.beat} onChange={(e) => onChange({ ...lead, beat: Number(e.target.value) })}>{Array.from({ length: BATTLE.maxBeats }, (_, i) => <option key={i} value={i + 1}>nhịp {i + 1}</option>)}</select>
             </label>}
-            <p className="muted">{GENERAL[chief].order}: {orderText(chief, orderScale(camp.leaders.owned[chief]!.skills[0]))} Thua trận thì tướng nghỉ {GENERAL_LEVEL.restHours} giờ.</p>
+            <Fit general={chief} troops={troops} />
+            <p className="muted">{GENERAL[chief].order}: {orderText(chief, orderScale(camp.leaders.owned[chief]!.skills[0]))}</p>
           </>
         )}
       </div>

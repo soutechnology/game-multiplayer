@@ -1,4 +1,4 @@
-"""Blender 4.3 • Triều Rút / Thương Nguyên. Run from this directory."""
+"""Blender 4.3 • Kỷ Nguyên Bá Chủ / Thương Nguyên. Run from this directory."""
 import bpy as b, math as m, json, os
 from math import pi, sin, cos
 from mathutils import Vector
