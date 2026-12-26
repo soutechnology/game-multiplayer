@@ -5,8 +5,8 @@ interface Extra {
   /** Gọi trước mỗi lần vẽ. t: giây từ lúc bắt đầu, dt: giây từ hình trước, reel: phim đang ở giây nào. */
   each?: (gl: WebGLRenderingContext, at: Slot, t: number, dt: number, reel: number) => void;
   resize?: (width: number, height: number) => void;
-  /** Có phim nhân vật cùng tên với tranh: vẽ trên cảnh trống `_trong`, và chỉ hiện khi phim đã chạy. */
-  film?: boolean;
+  /** Có phim nhân vật, cùng tên với tranh hoặc tên riêng: vẽ trên cảnh trống `_trong`, và chỉ hiện khi phim đã chạy. */
+  film?: boolean | string;
 }
 
 /** Đoạn phim lặp, khung đầu trùng với tranh tĩnh. Máy cầm tay lấy bản `_nho`. */
@@ -75,7 +75,7 @@ export function stir(canvas: HTMLCanvasElement, image: HTMLImageElement, fragmen
     gl.uniform1f(at("wide"), art.naturalWidth / art.naturalHeight);
     ready = true;
     frame();
-    if (extra.film) roll(name);
+    if (extra.film) roll(extra.film === true ? name : extra.film);
     else canvas.classList.add("on");
   };
   const reload = () => void load().catch(() => canvas.classList.remove("on"));
