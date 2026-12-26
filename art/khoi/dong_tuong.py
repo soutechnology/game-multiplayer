@@ -72,13 +72,17 @@ class Song:
             elif loai == 'nuoc': a = np.arctan2(P[:, 1], P[:, 0]); Q[:, 2] += .016 * np.sin(2 * f - a * 3) + .006 * np.sin(3 * f + z * 25); Q[:, 0] += .007 * np.sin(2 * f - z * 14)
             elif w.any(): p1 = d * 9 + z * 3.; W = w[:, None]; Q += W * (np.outer(np.sin(f - p1), [.045, .040, .020]) + np.outer(np.sin(2 * f - p1 * 1.7 + P[:, 0] * 6), [.014, .022, .016]))
             _ghi(o, Q)
+def dat_may(s, co, t, h, hg, w, cao):
+    g = Vector(hg).normalized() * 6; co.location = Vector(t) + g; co.data.lens = 36 * 6 / h; co.rotation_euler = (-g).to_track_quat('-Z', 'Y').to_euler(); s.render.resolution_x = w; s.render.resolution_y = cao
 def main(ma, ra, w=720, mau=10, n=20, doan=None):
     d = th.TUONG[ma][0](); m = d['m']; s = m.s; os.makedirs(ra, exist_ok=True); canh(m, w, w); k = bpy.data.cameras.new('c'); co = bpy.data.objects.new('c', k); s.collection.objects.link(co); s.camera = co; k.sensor_fit = 'VERTICAL'; k.sensor_height = 36; s.cycles.samples = mau; s.render.use_persistent_data = False
-    t, h, ty, hg = d.get('may_anh', {}).get('ca', (V(.05, 0, 1.0), 2.24, 1.33, (-.05, -1, .03))); g = Vector(hg).normalized() * 6; co.location = t + g; k.lens = 36 * 6 / h; co.rotation_euler = (-g).to_track_quat('-Z', 'Y').to_euler(); s.render.resolution_x = w; s.render.resolution_y = round(w * 953 / 720); i = s.render.image_settings; i.media_type = 'IMAGE'; i.file_format = 'PNG'; i.color_mode = 'RGBA'; import time
+    t, h, ty, hg = d.get('may_anh', {}).get('ca', (V(.05, 0, 1.0), 2.24, 1.33, (-.05, -1, .03))); mat = Vector((m.cho('MSTR-Eye.L') + m.cho('MSTR-Eye.R')) / 2) + V(.02, 0, .02); tm, hm, _, gm = d.get('may_anh', {}).get('mat', (mat, .50, 1, (-.12, -1, .02))); may = (('', t, h, hg, w, round(w * 953 / 720)), ('m', tm, hm, gm, round(w * 32 / 45), round(w * 32 / 45))); i = s.render.image_settings; i.media_type = 'IMAGE'; i.file_format = 'PNG'; i.color_mode = 'RGBA'; import time
     S = Song(m, *chot(m)); a, b = map(int, doan.split(':')) if doan else (0, n)
     for q in range(a, b):
-        f = f'{ra}/{ma}-{q:02d}.png'
-        if os.path.exists(f): continue
-        S.khung(q / n, {n - 5: .45, n - 4: 1., n - 3: .55}.get(q, 0.)); s.render.filepath = f; t0 = time.time(); bpy.ops.render.render(write_still=True); print('KHUNG', q, round(time.time() - t0, 1), flush=True)
+        S.khung(q / n, {n - 5: .45, n - 4: 1., n - 3: .55}.get(q, 0.))
+        for duoi, *mm in may:  # cả người và chân dung
+            f = f'{ra}/{ma}{duoi and "-" + duoi}-{q:02d}.png'
+            if os.path.exists(f): continue
+            dat_may(s, co, *mm); s.render.filepath = f; t0 = time.time(); bpy.ops.render.render(write_still=True); print('KHUNG', duoi, q, round(time.time() - t0, 1), flush=True)
 if __name__ == '__main__':
     import tuong_nam, tuong_nu; th.TUONG.update(tuong_nam.TUONG); th.TUONG.update(tuong_nu.TUONG); main(*sys.argv[1:3], *map(int, sys.argv[3:6]), *sys.argv[6:7])

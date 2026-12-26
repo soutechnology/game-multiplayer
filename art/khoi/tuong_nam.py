@@ -509,7 +509,7 @@ def ta_nhiet_van():
     for lop, (n, dai, rong, m1, m2) in enumerate(((11, .42, .044, '#3f3028', '#1c1512'), (10, .30, .038, '#8a6238', '#efe3cf'), (8, .18, .030, '#efe3cf', VANG))):
         for i in range(n): a = (i / (n - 1) - .5) * 2.5; long_vu(LG, e + A(0, -.010 * lop - .002 * (i % 2), 0), ax * math.cos(a) + nx * math.sin(a), A(0, -1, 0), dai * g.uniform(.95, 1.04), rong, m1, m2, g, .06)
     d.dia(e + A(0, -.034, .0), A(0, -1, 0), .030, VANG if False else '#efe3c6'); dan('long_vu', LG, th.VL['la'])
-    return dict(m=m, D=d.D, C=d.C, H=d.H, may_anh={'ca': (V(.09, 0, 1.0), 2.24, 1.33, (-.05, -1, .03)), 'mat': (V(.0, -.03, 1.62), .70, 1, (-.05, -1, .0))})
+    return dict(m=m, D=d.D, C=d.C, H=d.H, may_anh={'ca': (V(.12, 0, 1.0), 2.30, 1.33, (-.05, -1, .03)), 'mat': (V(.0, -.03, 1.62), .70, 1, (-.05, -1, .0))})
 def cat_tham():
     """Thợ đào hố của sa mạc: lùn chắc, mặt giấu sau khăn vàng, mắt hổ phách nheo đầy nếp chân chim; mũ da khâu hai sừng dẹt, một chân đạp lên xẻng sừng cắm xuống đất."""
     VANG, VANG2, DAT = '#d99a22', '#b57a16', '#6b4a2e'; m = nam('#a8693f', ('#3a1c04', '#d08a1c', '#ffd878'), ('#1a100a', '#2e1c10', '#0f0906'), mi=.0030, may_n=2100, may_dai=.014, gia=.95, ma=.20, moi='#8a5442', do=.4, vocf=voc_nguoi(1.40, 1.34, (1.36, 1.20), (1.44, 1.42), (1.40, 1.30), 1.35, .014), khuonf=khuon(1.06, 1.22, .012, .0, .004)); g = RS(91); rad = math.radians
