@@ -52,19 +52,19 @@ type Panel = { kind: "building"; building: Building } | { kind: "dispatch"; targ
 /** Dựng lại bản đồ quá chừng này lần trong một phút thì thôi, chờ người chơi bấm. */
 const REBUILD = { tries: 4, within: 60_000 } as const;
 
-export function GameScreen({ token, onSignedOut }: { token: string; onSignedOut: (reason: string | null) => void }) {
+export function GameScreen({ token, onSignedOut, onChoosing }: { token: string; onSignedOut: (reason: string | null) => void; /** Tài khoản này chưa chọn phe. */ onChoosing: () => void }) {
   const [client, setClient] = useState<GameClient | null>(null);
   useEffect(() => {
     const next = new GameClient(token);
     setClient(next);
     return () => next.close();
   }, [token]);
-  return client && <Connected client={client} token={token} onSignedOut={onSignedOut} />;
+  return client && <Connected client={client} token={token} onSignedOut={onSignedOut} onChoosing={onChoosing} />;
 }
 
-function Connected({ client, token, onSignedOut }: { client: GameClient; token: string; onSignedOut: (reason: string | null) => void }) {
+function Connected({ client, token, onSignedOut, onChoosing }: { client: GameClient; token: string; onSignedOut: (reason: string | null) => void; onChoosing: () => void }) {
   const { status, farewell, player, camp } = useSyncExternalStore(client.subscribe, client.getSnapshot);
-  useEffect(() => { if (status === "signed-out") onSignedOut(farewell); }, [status, farewell, onSignedOut]);
+  useEffect(() => { if (status === "signed-out") onSignedOut(farewell); else if (status === "choosing") onChoosing(); }, [status, farewell, onSignedOut, onChoosing]);
   if (!player || !camp) return <FirstLoading text={status === "offline" ? "Chưa nối được máy chủ. Đang thử lại…" : "Đang vào thế giới…"} />;
   return <Playing client={client} player={player} onLeave={() => { void logout(token); onSignedOut(null); }} />;
 }

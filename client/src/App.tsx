@@ -1,9 +1,10 @@
 import { Suspense, lazy, useCallback, useEffect, useState } from "react";
-import type { Faction } from "@game/shared";
+import type { AuthResult } from "@game/shared";
 import { installAudio } from "./fx/audio.ts";
 import { preloadImages } from "./fx/preload.ts";
-import { savedToken } from "./net.ts";
+import { choosingFaction, savedToken } from "./net.ts";
 import { isApp, phoneBlocked } from "./screen.ts";
+import { FactionPage } from "./site/FactionPage.tsx";
 import { KeyArt } from "./site/KeyArt.tsx";
 import { Landing } from "./site/Landing.tsx";
 import { Muster } from "./site/Muster.tsx";
@@ -31,8 +32,11 @@ export function App() {
   const [page, setPage] = useState(pageNow);
   /** Vì sao vừa bị đăng xuất: tài khoản bị khóa, hoặc mật khẩu đổi ở máy khác. */
   const [farewell, setFarewell] = useState<string | null>(null);
-  const signedOut = useCallback((reason: string | null) => { savedToken.clear(); setToken(null); setPage(pageNow()); setFarewell(reason); }, []);
-  const [faction, setFaction] = useState<Faction>("ky_nguyen");
+  /** Tài khoản có rồi mà chưa chọn phe. */
+  const [choosing, setChoosing] = useState(choosingFaction.get);
+  const mark = useCallback((on: boolean) => { choosingFaction.set(on); setChoosing(on); }, []);
+  const mustChoose = useCallback(() => mark(true), [mark]);
+  const signedOut = useCallback((reason: string | null) => { savedToken.clear(); mark(false); setToken(null); setPage(pageNow()); setFarewell(reason); }, [mark]);
   /** Máy chủ đã nhận, máy quay lao vào tranh trước khi vào game. */
   const [charge, setCharge] = useState(false);
   useEffect(() => {
@@ -44,25 +48,27 @@ export function App() {
   useEffect(() => { if (started) prepareGame(); }, [started]);
 
   if (token || page !== "landing") if (phoneBlocked()) return <PhoneNotice />;
+  if (token && choosing) return <FactionPage token={token} onStarted={(result) => { savedToken.set(result.token); setToken(result.token); mark(false); }} onSignedOut={signedOut} />;
   if (token) {
     return (
       <Suspense fallback={<FirstLoading text="Đang tải trò chơi…" />}>
-        <GameScreen key={token} token={token} onSignedOut={signedOut} />
+        <GameScreen key={token} token={token} onSignedOut={signedOut} onChoosing={mustChoose} />
       </Suspense>
     );
   }
-  const signedIn = (next: string) => {
-    savedToken.set(next);
+  const signedIn = (result: AuthResult) => {
+    savedToken.set(result.token);
+    mark(result.choosing ?? false);
     history.replaceState(null, "", location.pathname);
     scrollTo(0, 0);
-    setToken(next);
+    setToken(result.token);
     setCharge(false);
   };
-  const muster = <Muster returning={page === "login"} faction={faction} onFaction={setFaction} onSignedIn={signedIn} onCharge={() => setCharge(true)} />;
+  const muster = <Muster returning={page === "login"} onSignedIn={signedIn} onCharge={() => setCharge(true)} />;
   return (
     <div onFocus={phoneBlocked() ? undefined : prepareGame}>
       <KeyArt charge={charge} />
-      {page === "landing" ? <Landing faction={faction}>{muster}</Landing> : muster}
+      {page === "landing" ? <Landing>{muster}</Landing> : muster}
       {farewell && (
         <div className="gift-notice" role="alertdialog" aria-label="Bạn đã bị đăng xuất">
           <div>

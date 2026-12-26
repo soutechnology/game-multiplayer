@@ -1,14 +1,12 @@
-import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
-import { FACTION_NAME, HOME_LAND, LAND_BONUS, LoginBody, ORIGIN, ORIGINS, RESOURCE_NAME, RegisterBody, type Faction, type Origin } from "@game/shared";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { LoginBody, NAME_TAKEN, RegisterBody, type AuthResult } from "@game/shared";
 import { audio } from "../fx/audio.ts";
 import { login, register } from "../net.ts";
 import { phoneBlocked } from "../screen.ts";
-import { iconSrc } from "../ui/common.tsx";
 import { RecoverForm } from "../ui/RecoverForm.tsx";
 import { reducedMotion } from "./gl.ts";
-import { LEADER_OF, LINE_UP } from "./lore.ts";
 
-const ORIGIN_ICON: Record<Origin, string> = { hai_luom: "nghe_hai_luom", don_go: "go", ghe_da: "da", dung_leu: "xay_dung", thay_la: "benh", do_duong: "nghe_do_duong" };
+interface Entry { onSignedIn: (result: AuthResult) => void; onCharge: () => void }
 /** Mật khẩu dài tới đâu thì thêm một vạch lửa. */
 const STRENGTH = [8, 10, 12, 15];
 const STRENGTH_WORD = ["", "Đủ dùng", "Khá", "Chắc", "Rất chắc"];
@@ -67,94 +65,53 @@ function Secret({ value, onChange, fresh }: { value: string; onChange: (value: s
   );
 }
 
-/** Ghi danh hai bước trên cùng một bảng: tên, mật khẩu, phe; rồi nghề cũ. */
-function Enlist({ faction, onFaction, onSignedIn, onCharge }: { faction: Faction; onFaction: (faction: Faction) => void; onSignedIn: (token: string) => void; onCharge: () => void }) {
+/** Ghi danh chỉ cần tên và mật khẩu. Tạo xong tài khoản thì sang trang chọn phe. */
+function Enlist({ onSignedIn, onCharge }: Entry) {
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");
-  const [origin, setOrigin] = useState<Origin>("hai_luom");
-  const [second, setSecond] = useState(false);
   const [error, setError] = useState<{ text: string; about?: "name" | "password" } | null>(null);
   const [busy, setBusy] = useState(false);
   const form = useRef<HTMLFormElement>(null);
   const nameCheck = RegisterBody.shape.name.safeParse(name);
   const passwordCheck = RegisterBody.shape.password.safeParse(password);
   const strength = passwordCheck.success ? STRENGTH.filter((n) => password.length >= n).length : 0;
-  const land = HOME_LAND[faction];
-  const leader = LEADER_OF[faction];
   const complain = (text: string, about?: "name" | "password") => {
     setError({ text, about });
     audio.play("loi");
     if (about) form.current?.querySelectorAll("input")[about === "name" ? 0 : 1]?.focus();
   };
-  const next = () => {
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
     if (!nameCheck.success) return complain(name ? nameCheck.error.issues[0]!.message : "Bạn đặt tên trong game nhé.", "name");
     if (!passwordCheck.success) return complain(password ? passwordCheck.error.issues[0]!.message : "Bạn đặt mật khẩu nhé.", "password");
     setError(null);
-    setSecond(true);
-    audio.play("len_duong");
-  };
-  const enter = async () => {
-    setError(null);
     setBusy(true);
     try {
-      const { token } = await register(name, password, { faction, origin, leader });
+      const result = await register(name, password);
       audio.play("trieu");
       onCharge();
-      setTimeout(() => onSignedIn(token), reducedMotion() ? 0 : 1300);
+      setTimeout(() => onSignedIn(result), reducedMotion() ? 0 : 1300);
     } catch (cause) {
-      complain((cause as Error).message);
+      const { message } = cause as Error;
+      complain(message, message === NAME_TAKEN ? "name" : undefined);
       setBusy(false);
     }
   };
-  const submit = (event: FormEvent) => { event.preventDefault(); if (second) void enter(); else next(); };
   return (
-    <form ref={form} className={`enlist ${second ? "second" : ""}`} onSubmit={submit} noValidate>
-      {!second ? (
-        <>
-          <Slot label="Tên trong game" mark={NAME_MARK} note={name && `${[...name].length}/20`} state={error?.about === "name" ? "bad" : nameCheck.success ? "good" : ""}>
-            <input id="ten-moi" value={name} onChange={(e) => { setName(e.target.value); setError(null); }} autoComplete="username" maxLength={20} placeholder="Tên trong game" />
-          </Slot>
-          <Slot label="Mật khẩu" mark={LOCK_MARK} note={password && <i className="notches" title={STRENGTH_WORD[strength]}>{STRENGTH.map((n, i) => <i key={n} className={i < strength ? "lit" : ""} />)}</i>} state={error?.about === "password" ? "bad" : passwordCheck.success ? "good" : ""}>
-            <Secret fresh value={password} onChange={(v) => { setPassword(v); setError(null); }} />
-          </Slot>
-          <fieldset className="crests">
-            <legend>Chọn phe</legend>
-            <div>
-              {LINE_UP.map((id) => (
-                <label key={id} className={id}>
-                  <input type="radio" name="faction" checked={id === faction} onChange={() => { onFaction(id); audio.play("mo"); navigator.vibrate?.(20); }} />
-                  <img src={`/web/huy_hieu_${id}.webp`} alt={FACTION_NAME[id]} width={262} height={262} />
-                </label>
-              ))}
-            </div>
-            <p key={faction} aria-live="polite">
-              <b>{FACTION_NAME[faction]}</b>
-              <small>Đất nhà nhiều {RESOURCE_NAME[land.strong].toLowerCase()}, ít {RESOURCE_NAME[land.weak].toLowerCase()}</small>
-            </p>
-          </fieldset>
-        </>
-      ) : (
-        <fieldset className="trades" disabled={busy}>
-          <legend>Trước đây {name.trim()} làm nghề gì?</legend>
-          {ORIGINS.map((id, i) => (
-            <label key={id} style={{ "--i": i } as CSSProperties}>
-              <input type="radio" name="origin" checked={origin === id} onChange={() => { setOrigin(id); audio.play("mo"); }} />
-              <span><img src={iconSrc(ORIGIN_ICON[id])} alt="" width={84} height={84} /><b>{ORIGIN[id].name}</b><small>{ORIGIN[id].perk}</small></span>
-            </label>
-          ))}
-          <p>Đất nhà phe {FACTION_NAME[faction]}: thu thập {RESOURCE_NAME[land.strong].toLowerCase()} thêm {LAND_BONUS.strong * 100}%, {RESOURCE_NAME[land.weak].toLowerCase()} bớt {-LAND_BONUS.weak * 100}%.</p>
-        </fieldset>
-      )}
+    <form ref={form} className="enlist" onSubmit={(e) => void submit(e)} noValidate>
+      <Slot label="Tên trong game" mark={NAME_MARK} note={name && `${[...name].length}/20`} state={error?.about === "name" ? "bad" : nameCheck.success ? "good" : ""}>
+        <input id="ten-moi" value={name} onChange={(e) => { setName(e.target.value); setError(null); }} autoComplete="username" maxLength={20} placeholder="Tên trong game" />
+      </Slot>
+      <Slot label="Mật khẩu" mark={LOCK_MARK} note={password && <i className="notches" title={STRENGTH_WORD[strength]}>{STRENGTH.map((n, i) => <i key={n} className={i < strength ? "lit" : ""} />)}</i>} state={error?.about === "password" ? "bad" : passwordCheck.success ? "good" : ""}>
+        <Secret fresh value={password} onChange={(v) => { setPassword(v); setError(null); }} />
+      </Slot>
       {error && <p className="error" role="alert">{error.text}</p>}
-      <div className="deeds">
-        {second && <button type="button" className="forge quiet" disabled={busy} onClick={() => { setSecond(false); setError(null); }}>Quay lại</button>}
-        <button className="forge" disabled={busy}>{!second ? "Tiếp tục" : busy ? "Đang dựng trại…" : "Vào trận"}</button>
-      </div>
+      <div className="deeds"><button className="forge" disabled={busy}>{busy ? "Đang ghi tên…" : "Ghi danh"}</button></div>
     </form>
   );
 }
 
-function Return({ onSignedIn, onCharge }: { onSignedIn: (token: string) => void; onCharge: () => void }) {
+function Return({ onSignedIn, onCharge }: Entry) {
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");
   const [recovering, setRecovering] = useState(false);
@@ -167,10 +124,10 @@ function Return({ onSignedIn, onCharge }: { onSignedIn: (token: string) => void;
     setError(null);
     setBusy(true);
     try {
-      const { token } = await login(name, password);
+      const result = await login(name, password);
       audio.play("trieu");
       onCharge();
-      setTimeout(() => onSignedIn(token), reducedMotion() ? 0 : 1100);
+      setTimeout(() => onSignedIn(result), reducedMotion() ? 0 : 1100);
     } catch (cause) {
       complain((cause as Error).message);
       setBusy(false);
@@ -189,13 +146,11 @@ function Return({ onSignedIn, onCharge }: { onSignedIn: (token: string) => void;
 }
 
 /** Màn đầu: tên game và bảng đá ghi danh treo giữa cảnh hai tướng đỡ đá, hai tướng giao đấu. `returning` là đang ở mặt đăng nhập của bảng. */
-export function Muster({ returning, faction, onFaction, onSignedIn, onCharge }: {
-  returning: boolean; faction: Faction; onFaction: (faction: Faction) => void; onSignedIn: (token: string) => void; onCharge: () => void;
-}) {
+export function Muster({ returning, onSignedIn, onCharge }: Entry & { returning: boolean }) {
   const waiting = useOpening();
   const [phone] = useState(phoneBlocked);
   return (
-    <header className={`muster ${faction}`}>
+    <header className="muster">
       <h1 className="logo"><img src="/web/ten.webp" alt="Kỷ Nguyên Bá Chủ" width={1200} height={902} fetchPriority="high" /></h1>
       <section className="slab">
           {phone ? (
@@ -208,7 +163,7 @@ export function Muster({ returning, faction, onFaction, onSignedIn, onCharge }: 
               </nav>
               {returning ? <Return onSignedIn={onSignedIn} onCharge={onCharge} />
                 : waiting ? <div className="notice"><p>Máy chủ mở sau</p><b>{waiting}</b></div>
-                : <Enlist faction={faction} onFaction={onFaction} onSignedIn={onSignedIn} onCharge={onCharge} />}
+                : <Enlist onSignedIn={onSignedIn} onCharge={onCharge} />}
             </>
           )}
       </section>

@@ -15,10 +15,10 @@
 .slab::before { content: ""; position: absolute; z-index: -2; inset: -14px -46px -12px; background: url("/web/form_khung.webp") 0 0 / 100% 100% no-repeat; filter: drop-shadow(0 10px 14px rgb(5 4 12 / 0.6)); }
 .slab::after { content: ""; position: absolute; z-index: -1; inset: 16px 8px 14px; border-radius: 14px; background: radial-gradient(rgb(28 17 10 / 0.55) 40%, rgb(28 17 10 / 0.28) 75%, transparent); }
 @keyframes hien-bang { from { opacity: 0; transform: translateY(14px); } }
-.slab nav { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; } .slab nav:has(~ .second) { display: none; }
+.slab nav { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
 .slab nav a { display: grid; place-items: center; min-height: 38px; color: #d6c6ab; font: 800 16.5px/1 var(--khac); letter-spacing: 0.02em; text-decoration: none; text-shadow: 0 1px 2px #1a0f08, 0 0 6px #1a0f08; transition: color 0.2s; } .slab nav a:hover { color: #ffedbd; }
 .slab nav a[aria-current] { color: #ffedbd; background: url("/web/form_phu.webp") 0 0 / 100% 100% no-repeat; }
-.slab form { display: grid; gap: 7px; } .slab .second { padding-top: 6px; } .slab input { text-overflow: ellipsis; }
+.slab form { display: grid; gap: 7px; } .slab input { text-overflow: ellipsis; }
 /* Ô nhập là rãnh khắc trong đá, ::before là lòng rãnh. */
 .slot { position: relative; display: flex; align-items: center; height: 46px; padding: 0 9px 0 17px; background: url("/web/form_ranh.webp") 0 0 / 100% 100% no-repeat; } .slot > * { position: relative; z-index: 1; } .slot > b { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .slot::before { content: ""; position: absolute; z-index: 0; inset: 6px 8px 7px; border-radius: 4px; background: rgb(22 15 11 / 0.8); box-shadow: inset 0 3px 6px rgb(0 0 0 / 0.7); transition: box-shadow 0.2s; }
@@ -29,12 +29,8 @@
 .slab input:-webkit-autofill { -webkit-text-fill-color: #fff6e4; transition: background-color 99999s; }
 .slab .eye { flex: none; min-width: 34px; min-height: 40px; padding: 0; border-image-source: none; color: inherit; }
 .notches { display: flex; gap: 3px; } .notches i { width: 10px; height: 4px; background: #453a30; } .notches .lit { background: linear-gradient(#ffe2a0, #f0851a); box-shadow: 0 0 6px rgb(255 140 40 / 0.8); }
-.crests { min-width: 0; padding-top: 1px; } .crests legend, .trades legend { width: 100%; color: #ffe6a8; font: 800 16px/1.2 var(--khac); text-align: center; text-shadow: 0 1px 3px #1a0f08; } .crests legend { margin-bottom: 5px; font-size: 15px; }
-.crests > div { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; padding: 0 2px; } .crests label { position: relative; }
-.crests input, .trades input { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-.crests img { display: block; width: 100%; height: auto; filter: saturate(0.9) brightness(0.88) drop-shadow(0 3px 3px rgb(0 0 0 / 0.6)); transition: filter 0.25s, scale 0.25s; } .crests input:hover ~ img { filter: drop-shadow(0 3px 3px rgb(0 0 0 / 0.6)); }
-.crests input:checked ~ img { scale: 1.18; filter: brightness(1.18) saturate(1.1) drop-shadow(0 0 3px #fff3c8) drop-shadow(0 0 9px var(--sang)); } .crests input:focus-visible ~ img, .trades input:focus-visible ~ span { outline: 2px solid var(--nhan); outline-offset: 2px; }
-.crests p { display: flex; justify-content: center; gap: 9px; align-items: baseline; margin: 5px 0 0; white-space: nowrap; text-shadow: 0 1px 3px #1a0f08; animation: hien 0.35s both; } .crests p b { color: #ffe6a8; font: 800 15.5px/1.2 var(--khac); } .crests p small { font-size: 12.5px; color: #f3e6d0; } 
+.trades legend { width: 100%; color: #ffe6a8; font: 800 16px/1.2 var(--khac); text-align: center; text-shadow: 0 1px 3px #1a0f08; }
+.trades input { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 @keyframes hien { from { opacity: 0; } }
 .trades { min-width: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; } .trades legend { margin-bottom: 8px; overflow-wrap: anywhere; } .trades p { grid-column: 1 / -1; margin: 2px 0 0; color: #f3e6d0; font-size: 12px; line-height: 1.35; text-align: center; text-shadow: 0 1px 3px #1a0f08; text-wrap: balance; } .trades label { position: relative; }
 .trades span { display: grid; grid-template-columns: 28px 1fr; gap: 0 7px; align-items: center; height: 100%; min-height: 47px; padding: 4px 7px; border-radius: 8px; background: rgb(28 19 13 / 0.62); box-shadow: inset 0 2px 4px rgb(0 0 0 / 0.55), 0 1px 0 rgb(255 255 255 / 0.14); transition: background 0.2s; }
@@ -58,9 +54,8 @@
   .slab form { gap: 7px 9px; grid-template-columns: 1fr 1fr; } .slab form > :not(.slot) { grid-column: 1 / -1; }
   .slot { height: 39px; padding: 0 8px 0 11px; } .slot::before { inset: 5px 7px 6px; } .slot svg { width: 16px; } .slot .eye { min-width: 28px; min-height: 36px; } .slot small { padding-right: 2px; } .notches { gap: 2px; } .notches i { width: 6px; }
   .slab input:not([type="radio"]) { padding: 0 2px 0 6px; } .slab input::placeholder { font-size: 12px; letter-spacing: -0.02em; }
-  .enlist:not(.second) .crests { display: contents; } .crests legend { grid-column: 1; grid-row: 2; align-self: start; margin: 0; font-size: 12.5px; line-height: 1; } .crests > div { grid-column: 1; grid-row: 2; margin-top: 15px; align-items: center; gap: 2px; padding: 0; } .crests input:checked ~ img { scale: 1.1; } .crests p { grid-column: 1 / -1; margin: 0; } .crests p b { font-size: 14px; } .crests p small { font-size: 12px; }
-  .enlist:not(.second) .deeds { grid-column: 2; grid-row: 2; align-self: center; } .enlist .error { padding: 4px 10px; font-size: 13px; } .enlist:not(.second) .error { grid-row: 3; } .enlist:not(.second):has(.error) .crests p { display: none; }
-  .slab .second { gap: 6px; padding-top: 3px; } .trades { grid-template-columns: repeat(3, 1fr); gap: 5px; } .trades legend { margin-bottom: 4px; font-size: 14px; } .trades p { margin: 0; font-size: 10.5px; } .trades span { min-height: 36px; grid-template-columns: 22px 1fr; gap: 0 5px; padding: 2px 5px; } .trades img { width: 22px; height: 22px; } .trades b { font-size: 11px; letter-spacing: -0.03em; } .trades small { font-size: 10px; }
+  .enlist .error { padding: 4px 10px; font-size: 13px; }
+  .trades { grid-template-columns: repeat(3, 1fr); gap: 5px; } .trades legend { margin-bottom: 4px; font-size: 14px; } .trades p { margin: 0; font-size: 10.5px; } .trades span { min-height: 36px; grid-template-columns: 22px 1fr; gap: 0 5px; padding: 2px 5px; } .trades img { width: 22px; height: 22px; } .trades b { font-size: 11px; letter-spacing: -0.03em; } .trades small { font-size: 10px; }
   .forge, .slab .primary { min-height: 46px; font-size: 18px; } .deeds { margin-top: 0; } .slab .link { min-height: 28px; }
 }
 @media (max-aspect-ratio: 1/1) {

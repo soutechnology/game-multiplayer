@@ -34,6 +34,7 @@ export const RecoverBody = z.object({
 
 /** choosing: tài khoản chưa chọn phe, chưa có trại. */
 export interface AuthResult { token: string; choosing?: true }
+export const NAME_TAKEN = "Tên này đã có người dùng. Bạn chọn tên khác nhé.";
 /** Mã đóng đường nối khi tài khoản chưa chọn phe, để trang mở lại bước chọn phe. */
 export const CHOOSING = 4403;
 /** closed: phe tạm khóa vì đang đông hơn các phe khác. */

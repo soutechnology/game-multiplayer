@@ -1,7 +1,8 @@
 import { createHash, randomBytes, randomInt, scrypt, timingSafeEqual } from "node:crypto";
 import { CODE } from "@game/shared";
 import type { Db } from "./db.ts";
-import { CommandError, NAME_TAKEN } from "./errors.ts";
+import { NAME_TAKEN } from "@game/shared";
+import { CommandError } from "./errors.ts";
 
 const SESSION_DAYS = 30;
 const COST = { N: 2 ** 16, r: 8, p: 2, maxmem: 128 * 1024 * 1024 };

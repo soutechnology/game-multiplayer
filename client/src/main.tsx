@@ -11,6 +11,7 @@ import "./style.css";
 import "./ngang.css";
 import "./site/site.css";
 import "./site/muster.css";
+import "./site/faction.css";
 import { createRoot } from "react-dom/client";
 import { App } from "./App.tsx";
 import { Rescue } from "./ui/Rescue.tsx";

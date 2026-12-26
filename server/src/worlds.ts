@@ -5,10 +5,10 @@ import type { Socket } from "node:net";
 import type { FastifyBaseLogger, FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { sql } from "kysely";
 import type { z } from "zod";
-import type { AuthResult, RegisterBody, StartBody } from "@game/shared";
+import { NAME_TAKEN, type AuthResult, type RegisterBody, type StartBody } from "@game/shared";
 import { createSession } from "./auth.ts";
 import type { Db } from "./db.ts";
-import { CommandError, NAME_TAKEN, NoSeat } from "./errors.ts";
+import { CommandError, NoSeat } from "./errors.ts";
 
 type Signup = z.infer<typeof RegisterBody>;
 type Start = z.infer<typeof StartBody>;

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { BRANCH, DISASTERS, DISASTER, FACTION_NAME, TROOPS, type Faction } from "@game/shared";
+import { BRANCH, DISASTERS, DISASTER, TROOPS } from "@game/shared";
 import { reducedMotion } from "./gl.ts";
 
 const DEPTHS = [
@@ -17,7 +17,7 @@ const DEPTHS = [
   },
 ] as const;
 
-export function Landing({ faction, children }: { faction: Faction; children: ReactNode }) {
+export function Landing({ children }: { children: ReactNode }) {
   /** Về bảng ghi danh ở đầu trang. */
   const enlist = () => { scrollTo({ top: 0, behavior: reducedMotion() ? "auto" : "smooth" }); document.getElementById("ten-moi")?.focus({ preventScroll: true }); };
   return (
@@ -38,9 +38,9 @@ export function Landing({ faction, children }: { faction: Faction; children: Rea
         </section>
 
         <section className="ranks">
-          <h2>{TROOPS.length} loại quân dưới cờ {FACTION_NAME[faction]}</h2>
+          <h2>{TROOPS.length} loại quân cho bạn chỉ huy</h2>
           <ul tabIndex={0} aria-label="Các loại quân">
-            {TROOPS.map((t) => <li key={t}><img src={`/hinh/${t}_${faction}.webp`} alt="" width={200} height={208} loading="lazy" /><span>{BRANCH[t].name}</span></li>)}
+            {TROOPS.map((t) => <li key={t}><img src={`/hinh/${t}_ky_nguyen.webp`} alt="" width={200} height={208} loading="lazy" /><span>{BRANCH[t].name}</span></li>)}
           </ul>
         </section>
 
