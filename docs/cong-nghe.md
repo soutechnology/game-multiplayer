@@ -4,7 +4,7 @@
 
 Ký hiệu: ✅ đã có trong game · 🟡 có một phần · 📝 mới là kế hoạch · ❓ chưa quyết. **[Đoán]** là con số ước đoán, chưa qua chơi thử. Bảng đầy đủ ở [Trạng thái](trang-thai.md).
 
-**Trong game hiện nay:** web, máy chủ, PostgreSQL và trang quản trị đang chạy; web mở được trên trình duyệt điện thoại. Ứng dụng iOS và Android, Redis, thông báo đẩy và thử tải chưa làm.
+**Trong game hiện nay:** web, máy chủ, PostgreSQL và trang quản trị đang chạy; web mở được trên trình duyệt điện thoại. Ứng dụng iOS và Android, Redis và thông báo đẩy chưa làm. Đã thử tải bằng người chơi giả, chưa thử với người thật.
 
 ## Bộ công nghệ
 
@@ -82,7 +82,7 @@ Client chỉ hiển thị và gửi lệnh. Máy chủ tính mọi kết quả r
 
 Thế giới bắt đầu là một lục địa tròn bán kính 680 ô, khoảng 1,45 triệu ô. Cỡ này xấp xỉ một vương quốc [1.200 × 1.200 km](https://riseofkingdoms.fandom.com/wiki/Kingdom) của Rise of Kingdoms nếu coi 1 km bằng 1 ô. Khi đông người, máy chủ nối thêm từng vành đất ở mép ngoài trong lúc game vẫn chạy.
 
-Lúc mở máy chủ có 4.000 chỗ, sau đợt 1 là 5.000 chỗ, sau đợt 4 là 8.000 chỗ. Mỗi đợt thêm 5 vùng cho 5 phe. Dải biển mở cùng đợt 3.
+Lúc mở máy chủ có 4.000 chỗ, sau đợt 1 là 5.000 chỗ, sau đợt 4 là 8.000 chỗ. Đo thật thì đất khởi đầu xếp được khoảng 5.200 trại, xem [Sức chứa đã đo](#sức-chứa-đã-đo). Mỗi đợt thêm 5 vùng cho 5 phe. Dải biển mở cùng đợt 3.
 
 Tên vùng, vùng nào có từ đầu và thứ tự mở lấy theo [Bản đồ](ban-do.md).
 
@@ -144,7 +144,7 @@ Mỗi người chơi có bản đồ khám phá riêng, lưu trên máy chủ th
 
 ## Nhiều người chơi cùng lúc
 
-> 🟡 Một tiến trình đang chạy. Chưa thử tải; chủ dự án cho để sau.
+> 🟡 Một tiến trình đang chạy, đã đo tới 4.000 người cùng mở game.
 
 Máy chủ xử lý theo sự kiện, không cập nhật vị trí liên tục như game bắn súng. Một thế giới mở đầu với 4.000 chỗ và tăng tới tối đa 8.000 chỗ sau bốn đợt mở đất.
 
@@ -154,7 +154,34 @@ Máy chủ xử lý theo sự kiện, không cập nhật vị trí liên tục 
 | 5.000 đến 8.000 | Vẫn một tiến trình thế giới, thêm cổng vào để chia kết nối |
 | Trên 8.000 | Mở máy chủ mới, hoặc tách thế giới theo cụm vùng khi có số đo cho thấy cần |
 
-Các mức này là mục tiêu thiết kế, chưa đo. Mỗi đợt đất chỉ được mở khi đã thử tải đạt số chỗ của đợt đó.
+Bảng trên là mục tiêu thiết kế, tính theo số chỗ. Mỗi đợt đất chỉ được mở khi đã thử tải đạt số chỗ của đợt đó.
+
+### Sức chứa đã đo
+
+Đo ngày 26/12/2026 trên máy ảo 4 nhân Xeon 2,8 GHz, RAM 16 GB. Máy chủ game, PostgreSQL 19 và đàn người chơi giả chạy chung máy đó, tốc độ chơi thật, thế giới có sẵn 4.000 trại. Mỗi người giả ra một lệnh khoảng 20 giây một lần, dày hơn người thật để ngả về phía an toàn.
+
+| Cùng mở game | Bản cũ: lệnh trả lời sau | Bản này: lệnh trả lời sau | 95% số lệnh dưới | Tiến trình game bận | Tải xuống |
+| --- | --- | --- | --- | --- | --- |
+| 1.000 | 0,005 giây | chưa đo lại | | | |
+| 2.000 | 16 giây | 0,005 giây | 0,09 giây | 51% | 4 MB/giây |
+| 3.000 | chưa đo | 0,013 giây | 0,13 giây | 65% | 6 MB/giây |
+| 4.000 | chưa đo | 0,1 giây | 0,37 giây | 91% | 12 MB/giây |
+
+Cột trả lời là số giữa. Mức 4.000 đo liền 60 giây, các mức khác 20 giây. Số của bản cũ ở mức 1.000 đo trong thế giới 1.000 trại, ở mức 2.000 đo khi có bật công cụ soi mã, nên chậm hơn thật một chút. Hàng 2.000 của bản này đo ngay trước ba thay đổi cuối: gửi gọn hướng đi, tìm đường nhanh hơn, gom tin liên minh dài hơn.
+
+- **Mức nên nhắm là 3.000 người cùng mở game cho mỗi thế giới.** Ở 4.000 vẫn không ai rớt, nhưng tiến trình game gần kín một nhân nên không còn phần dự trữ.
+- **Số người đăng ký khác với số người cùng mở.** Đất khởi đầu xếp được khoảng 5.200 trại thì hết chỗ. Trại của người nghỉ chơi vẫn giữ chỗ.
+- **Xếp chỗ:** trại mới cách trại khác 14 ô. Hết chỗ rộng thì xuống 11, 9 rồi 8 ô. Trước đây chỉ có mức 14 ô nên thế giới đầy ở 1.819 trại.
+- **Khi đầy:** phe hết chỗ thì mời sang phe khác, cả năm phe đều hết thì báo thế giới đã đủ người. Chưa có thế giới thứ hai để chuyển người mới sang.
+- **Dồn 800 đạo quân vào một chỗ, 2.000 người đang mở game:** lệnh trả lời sau 0,005 giây, 95% dưới 0,13 giây.
+- **Cả 4.000 người nối lại trong 2 giây,** như sau khi khởi động lại: không ai bị rớt, người vào sau cùng chờ gần 13 giây.
+- **Đăng ký và đăng nhập:** băm mật khẩu được khoảng 6 lượt mỗi giây. Chỉ băm hai cái cùng lúc, để đợt đăng ký ồ ạt không làm chậm người đang chơi.
+- **Bộ nhớ ở mức 4.000:** máy chủ game khoảng 950 MB, PostgreSQL khoảng 300 MB. PostgreSQL dùng khoảng 30% một nhân.
+- **Chưa đo:** nginx và HTTPS, mạng thật, chạy nhiều giờ liền, giờ chiến có hàng trăm trận cùng lúc.
+
+Đông người thì máy chủ tự giãn nhịp tính tầm nhìn. Bình thường mỗi người được tính lại 4 lần mỗi giây. Khi một nhịp tốn quá 50 mili giây, mỗi nhịp chỉ tính một phần số người, chậm nhất là 2 giây một lần cho mỗi người.
+
+Chạy lại phép đo bằng bộ công cụ trong `server/tai`, xem [README](../README.md#thử-tải).
 
 Một lệnh hành quân đi qua bốn bước:
 

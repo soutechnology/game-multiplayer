@@ -1,4 +1,4 @@
-import { CHAT, marksOf, type Channel, type ChatLine, type Command } from "@game/shared";
+import { CHAT, marksOf, type Channel, type ChatLine, type Command, type ServerMessage } from "@game/shared";
 import { CommandError } from "./errors.ts";
 import type { Player, Viewer, World } from "./world.ts";
 
@@ -7,6 +7,7 @@ export type ChatCommand = Extract<Command, { t: "say" | "groupCreate" | "groupAd
 interface Group { id: string; name: string; owner: string; members: Set<string> }
 
 const WORLD = "the_gioi";
+const SHOUT_MS = 1_000;
 const DAY = 86_400_000;
 
 export class Chat {
@@ -68,8 +69,31 @@ export class Chat {
     const tag = this.world.alliances.of(player.id)?.tag ?? null;
     const { seq } = await db.insertInto("chat_lines").values({ id, scope, player_id: player.id, tag, at: new Date(now), text }).returning("seq").executeTakeFirstOrThrow();
     const line: Omit<ChatLine, "channel"> = { id, seq: Number(seq), from: player.id, name: player.name, tag, faction: player.faction, at: now, text };
+    if (scope === WORLD) return this.shout({ ...line, channel });
+    const packet = JSON.stringify({ t: "chat", lines: [{ ...line, channel }] } satisfies ServerMessage);
     for (const { player: reader, viewer } of this.world.sessions.values()) {
-      if (this.canRead(reader, scope) && !this.blocks.get(reader.id)?.has(player.id)) viewer.send({ t: "chat", lines: [{ ...line, channel }] });
+      if (this.canRead(reader, scope) && !this.blocks.get(reader.id)?.has(player.id)) viewer.sendText(packet);
+    }
+  }
+
+  private readonly waiting: ChatLine[] = [];
+  private shoutedAt = -Infinity;
+  /** Kênh thế giới gửi cho mọi người đang mở game. Nhiều người nói cùng lúc thì gom lại, mỗi giây gửi một lượt. */
+  private shout(line: ChatLine): void {
+    if (this.waiting.push(line) > 1) return;
+    const wait = this.shoutedAt + SHOUT_MS - performance.now();
+    if (wait <= 0) this.flushShouts();
+    else setTimeout(() => this.flushShouts(), wait).unref();
+  }
+  private flushShouts(): void {
+    this.shoutedAt = performance.now();
+    const lines = this.waiting.splice(0);
+    const text = JSON.stringify({ t: "chat", lines } satisfies ServerMessage);
+    for (const { player: reader, viewer } of this.world.sessions.values()) {
+      const blocked = this.blocks.get(reader.id);
+      const allowed = blocked?.size ? lines.filter((l) => !blocked.has(l.from)) : lines;
+      if (allowed === lines || allowed.length === lines.length) viewer.sendText(text);
+      else if (allowed.length) viewer.send({ t: "chat", lines: allowed });
     }
   }
 

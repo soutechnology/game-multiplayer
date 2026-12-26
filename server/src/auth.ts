@@ -4,10 +4,18 @@ import type { Db } from "./db.ts";
 const SESSION_DAYS = 30;
 const COST = { N: 2 ** 16, r: 8, p: 2, maxmem: 128 * 1024 * 1024 };
 
+/** Mỗi lần băm chiếm trọn một nhân khoảng 0,3 giây, nên chỉ băm hai cái cùng lúc để đợt đăng ký ồ ạt không làm người đang chơi bị chậm. */
+const LANES = 2;
+const lanes: Promise<unknown>[] = Array.from({ length: LANES }, () => Promise.resolve());
+let turn = 0;
+
 function derive(password: string, salt: Buffer): Promise<Buffer> {
-  return new Promise((resolve, reject) => {
+  const lane = turn++ % LANES;
+  const key = lanes[lane]!.then(() => new Promise<Buffer>((resolve, reject) => {
     scrypt(password.normalize("NFKC"), salt, 32, COST, (error, key) => (error ? reject(error) : resolve(key)));
-  });
+  }));
+  lanes[lane] = key.catch(() => {});
+  return key;
 }
 
 export async function hashPassword(password: string): Promise<string> {

@@ -319,6 +319,10 @@ export class GameClient {
       case "others":
         for (const id of message.hide) this.others.delete(id);
         for (const entity of message.show) this.others.set(entity.id, entity);
+        for (const [id, x, y, vx, vy, at, until] of message.move ?? []) {
+          const known = this.others.get(id);
+          if (known) this.others.set(id, { ...known, x, y, vx, vy, at, until });
+        }
         break;
       case "moved":
         this.update({ player: { ...this.snapshot.player!, camp: message.camp } });
