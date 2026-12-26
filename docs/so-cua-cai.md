@@ -30,6 +30,7 @@ Tên món:
 | `nhua_cay`, `da_phien` và các vật liệu khác | Vật liệu theo loại đất |
 | `ngoc`, `phut` | Ngọc Triều, phút rút ngắn |
 | `linh:<loại>:<bậc>` | Số lính, tính cả lính ở ngoài, đang chữa, đang học và đang ốm. Đưa quân ra khỏi trại không làm số này đổi |
+| `trang_bi:<loại>:<bậc>`, `manh_trang_bi` | Trang bị của tướng, tính cả món đang đeo và món chưa chọn loại, và mảnh trang bị |
 | `tuong:<tên>`, `ky_nang:<tên>`, `manh:<loại>` | Cấp tướng, tổng cấp kỹ năng, mảnh tướng. Tướng mất đi thì cấp về 0 |
 | `nha:<tên>`, `nghe:<tên>`, `cap_linh` | Cỡ nhà, cấp nghề, bậc lính đã học |
 

@@ -1,0 +1,8 @@
+# Ảnh 1: assets/goc/tranh/mau/nha-chinh.png
+# Cỡ: 896x896
+
+Image 1 shows the finished art direction of a game: stylized 3D cartoon with chunky clean sculpted shapes, hand-painted looking textures, matte materials, warm rich colours. Draw one single game item icon with that rendering style and quality. Do not include the building. Original design.
+
+Item: a plain charm necklace: a loop of brown rope holding one single beast tooth. Humble and simple, dull colours, no decoration.
+
+Simple bold silhouette that stays readable when shown very small, strong light and dark contrast, few details. The item floats centered, fully visible, fills most of the frame with a small margin. Plain flat light grey background, no ground, no cast shadow, key light from the upper left. Natural stone age look: no metal, no glass, no text, no border, no frame.

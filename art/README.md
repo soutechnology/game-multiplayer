@@ -45,6 +45,10 @@ python art/flux/dua_vao.py <thư mục đã tách> <assets cũ> assets [nha|canh
 
 `dua_vao.py` khớp tranh mới vào đúng chỗ hình cũ, nên cần bản `assets` trước khi đổi làm mốc: `git archive b701e9e assets | tar x -C <thư mục>`. Tranh vẽ ban ngày, lệnh này tự hạ về ánh trăng và tính lớp `_den`. Nơi có thanh treo cờ thì tranh phải để trống, game tự treo cờ phe; chỗ treo ghi ở `treo_co.json`. Các lệnh `goi_dem.py`, `goi_ban_do.py`, `goi_vat_lieu.py` sẽ ghi đè hình Blender cũ lên bộ này.
 
+Trang bị của tướng là hình tĩnh, không có hình cũ để khớp: tách nền như trên rồi chạy `python art/flux/goi_trang_bi.py <thư mục đã tách> assets`.
+
+Khung đá của phòng trang bị cắt từ bảng đá trang chọn phe: `python3 art/khung_da.py`.
+
 ## Quân có chiều sâu
 
 Nhân vật được dựng khối 3D trong `art/khoi/` rồi chụp thành hình 2D. Mỗi loại một gói `assets/quan_khoi/<mã>@2x.json`; loại nào chưa có gói thì dùng tạm hình phẳng cùng mã.

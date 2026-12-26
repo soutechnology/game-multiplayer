@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState, useTransition, type ReactNode } from "react";
-import { BATTLE_KINDS, BATTLE_KIND_NAME, BEAST, BEASTS, BRANCH, BRANCHES, FLYERS, GENERAL, GENERALS, GIFT, LAND_KEYS, LEAD_KEYS, REGIONALS, SHIPS, STAT_KEYS, STAT_NAME, TIERS, orderText, type Troop, type TuningList } from "@game/shared";
+import { BATTLE_KINDS, BATTLE_KIND_NAME, BEAST, BEASTS, BRANCH, BRANCHES, FLYERS, GEAR, GEAR_KINDS, GRADES, GRADE_NAME, GENERAL, GENERALS, GIFT, LAND_KEYS, LEAD_KEYS, REGIONALS, SHIPS, STAT_KEYS, STAT_NAME, TIERS, orderText, type Troop, type TuningList } from "@game/shared";
 import { retune } from "../../../lib/actions.ts";
 import { when } from "../../../lib/format.ts";
 import { FIELDS, LAND_NAME, LEAD_NAME, TIME_KEYS, TIME_NAME, changesOf, fromDraft, inCell, isBad, stalemates, toDraft } from "./draft.ts";
@@ -12,7 +12,7 @@ const GROUPS = [
   { id: "quan_vung", name: "Quân vùng", has: [...REGIONALS.map((b) => `branch.${b}.`), "land."] },
   { id: "thuyen", name: "Thuyền", has: SHIPS.map((b) => `branch.${b}.`) },
   { id: "quan_bay", name: "Quân bay", has: FLYERS.map((b) => `branch.${b}.`) },
-  { id: "tuong", name: "Tướng", has: ["leader.", "lead."] },
+  { id: "tuong", name: "Tướng", has: ["leader.", "lead.", "gear."] },
   { id: "thu", name: "Thú", has: ["beast."] },
   { id: "bac", name: "Bậc quân", has: ["tier."] },
   { id: "thoi_gian", name: "Thời gian trận", has: ["time."] },
@@ -102,6 +102,10 @@ export function TuningEditor({ list, open, suggested }: { list: TuningList; open
         <div className="scroll"><table className="grid">
           <thead><tr><th>Kỹ năng ở cấp 5 (%)</th>{LEAD_KEYS.map((k) => <th key={k}>{LEAD_NAME[k]}</th>)}</tr></thead>
           <tbody><tr><th>Mọi tướng</th>{LEAD_KEYS.map((k) => cell(`lead.${k}`))}</tr></tbody>
+        </table></div>
+        <div className="scroll"><table className="grid">
+          <thead><tr><th>Trang bị của tướng chính (%)</th>{GRADES.map((g) => <th key={g}>{GRADE_NAME[g]}</th>)}</tr></thead>
+          <tbody>{GEAR_KINDS.map((k) => <tr key={k}><th>{GEAR[k].name}. {GEAR[k].effect}</th>{GRADES.map((g) => cell(`gear.${k}.${g}`))}</tr>)}</tbody>
         </table></div>
       </>
     ),

@@ -7,6 +7,7 @@ import {
 } from "@game/shared";
 import { leaderLine } from "../fx/lines.ts";
 import { hpText, hpWait } from "./OutpostCards.tsx";
+import { GearRoom, GearStrip } from "./Gear.tsx";
 import { Icon, Progress, Sheet, duration, num, type Run } from "./common.tsx";
 
 const portrait = (general: General) => `/tuong/${general}.webp`;
@@ -26,9 +27,13 @@ const orderScale = (level: number) => 0.5 + (level - 1) / 8;
 
 export function LeadersPanel({ camp, busy, now, pace, run, onBuild, onClose }: { camp: CampState; busy: readonly General[]; now: number; pace: number; run: Run; onBuild: () => void; onClose: () => void }) {
   const [open, setOpen] = useState<General>(() => ownedLeaders(camp)[0] ?? "kieu_thanh_moc");
+  /** Đang ở phòng trang bị. Đóng phòng thì về lại đúng thẻ tướng đang xem. */
+  const [gear, setGear] = useState(false);
   const { owned, fallen, shards } = camp.leaders;
   const mine = GENERALS.filter((g) => owned[g]);
   const others = GENERALS.filter((g) => !owned[g]);
+  const toCard = () => requestAnimationFrame(() => document.querySelector(".leader-card")?.scrollIntoView({ block: "start" }));
+  if (gear) return <GearRoom camp={camp} general={open} busy={busy} now={now} run={run} onGeneral={setOpen} onClose={() => { setGear(false); toCard(); }} />;
   return (
     <Sheet title="Tướng" icon={<img className="sheet-icon" src="/cong_trinh/icon_dai_tuong.webp" alt="" />} onClose={onClose} wide>
       <ul className="shards"><li>Mảnh sử thi <b>{num(shards.su_thi)}</b></li><li className="gold">Mảnh huyền thoại <b>{num(shards.huyen_thoai)}</b></li></ul>
@@ -36,17 +41,17 @@ export function LeadersPanel({ camp, busy, now, pace, run, onBuild, onClose }: {
       {camp.buildings.dai_tuong.level < 1 && <><p className="warn">Dựng Đá Khắc Tên thì mới chiêu mộ và rèn kỹ năng được. Tướng đang có vẫn dẫn quân bình thường.</p><button onClick={onBuild}>Xem Đá Khắc Tên</button></>}
       <div className="choices leaders">
         {[...mine, ...others].map((g) => (
-          <button key={g} className={`${g === open ? "on" : ""} ${owned[g] ? "" : "locked"} ${GENERAL[g].rarity}`} onClick={() => { setOpen(g); requestAnimationFrame(() => document.querySelector(".leader-card")?.scrollIntoView({ block: "start" })); }}>
+          <button key={g} className={`${g === open ? "on" : ""} ${owned[g] ? "" : "locked"} ${GENERAL[g].rarity}`} onClick={() => { setOpen(g); toCard(); }}>
             <Portrait general={g} size={96} /><span>{GENERAL[g].name}</span><small>{owned[g] ? `Cấp ${owned[g].level}${isGrave(leaderHp(camp, g, now, pace)) ? ", trọng thương" : ""}` : fallen[g] ? "Đã tử trận" : "Chưa có"}</small>
           </button>
         ))}
       </div>
-      <LeaderCard key={open} general={open} camp={camp} busy={busy} now={now} pace={pace} run={run} />
+      <LeaderCard key={open} general={open} camp={camp} busy={busy} now={now} pace={pace} run={run} onGear={() => setGear(true)} />
     </Sheet>
   );
 }
 
-function LeaderCard({ general, camp, busy, now, pace, run }: { general: General; camp: CampState; busy: readonly General[]; now: number; pace: number; run: Run }) {
+function LeaderCard({ general, camp, busy, now, pace, run, onGear }: { general: General; camp: CampState; busy: readonly General[]; now: number; pace: number; run: Run; onGear: () => void }) {
   const { name, faction, branch, pair, rarity } = GENERAL[general];
   const own = camp.leaders.owned[general];
   const blocked = own ? null : unlockBlocked(camp, general);
@@ -69,6 +74,7 @@ function LeaderCard({ general, camp, busy, now, pace, run }: { general: General;
       {lost && <p className="warn">{name} đã tử trận lúc cấp {lost.level}. Tuyển lại thì bắt đầu từ cấp 1 và rèn lại kỹ năng.</p>}
       {own ? (
         <>
+          <GearStrip camp={camp} general={general} onOpen={onGear} />
           <p className="gain"><span>Máu tướng</span><span>{hpText(hp)}</span></p>
           <Progress share={hp / 100} />
           <p className="muted">Nghỉ ở trại hoặc trong doanh trại thì hồi. Đã trọng thương mà đánh tiếp ở vùng giữa thì có thể mất tướng.</p>

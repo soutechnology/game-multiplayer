@@ -24,6 +24,7 @@
 | Bản đồ | Lục địa bán kính 680 ô, mây xám, 2 đội trinh sát, tự tìm đường |
 | Đánh thú | 4 loài, cấp 1 đến 15, trận 1,5 đến 7 giây, thấy máu và quân thưa dần |
 | Trùm thứ Bảy | Năm trùm vào các tuần 2, 4, 6, 8, 10, ba lượt mỗi ngày, mỗi con một cách đánh; quân không chết; chở tiếp tế thay cho đánh; thưởng một lần mỗi tuần; Điểm Triều của phe tính từ trùm |
+| Trang bị cho tướng | Vũ khí, giáp, bùa, ba bậc, rớt từ trùm; đeo, tháo, tách và đổi mảnh; tỉ lệ và mức cộng chỉnh trong trang quản trị |
 | Vùng giữa | Mỏ lớn nhiều đội cùng lấy, Ngọc Triều, mọc lại chỗ khác sau 4, 8, 12 giờ và có báo trước |
 | Đánh người | Đánh đạo quân, hạ cột cờ, tuyên chiến và vây trại phe khác trong vùng giữa; chiếm đóng, giải vây, hủy thành; vùng rìa an toàn |
 | Bảo vệ người mới | 50% tuổi máy chủ, ít nhất 3 ngày, đổi được theo từng máy chủ; đi đánh người khác thì mất |
@@ -70,7 +71,6 @@
 
 - Từ mùa 5 trở đi: mới có hướng và tên quân tạm.
 - Tên năm vùng đất mới đợt 4.
-- Hệ thống rèn đồ và “vật liệu rèn”.
 - Các câu hỏi chờ chủ dự án nằm ở [Quyết định](quyet-dinh.md#còn-chờ-chốt).
 
 ## Chỗ game đang khác thiết kế
