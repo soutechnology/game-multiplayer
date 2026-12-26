@@ -1,5 +1,7 @@
-import { Assets, Container, Graphics, Sprite, Text, type Spritesheet, type Texture } from "pixi.js";
+import { Container, Graphics, Sprite, Text, type Texture } from "pixi.js";
 import { isShip, type Faction, type General, type Troop } from "@game/shared";
+import { quality } from "../fx/quality.ts";
+import { holdSheet, keepImage, type Hold } from "../fx/sheets.ts";
 import { fightLeft } from "./battleClock.ts";
 import { TILE_H, TILE_W } from "./ground.ts";
 
@@ -34,29 +36,52 @@ const MODEL_SCALE = 0.95;
 /** Bán kính huy hiệu mang mặt tướng, nổi phía trên đạo quân. */
 const BADGE = 21;
 
-export interface Model { body: Record<string, Texture>; tint: Record<string, Texture>; left: "chua" | "dang_tai" | "xong" }
-const models = new Map<string, Promise<Model>>();
+export interface Model { body: Record<string, Texture>; tint: Record<string, Texture>; left: "chua" | "dang_tai" | "xong"; /** Các gói hình đang mượn, trả lại khi không còn ai mặc. */ holds: Hold[]; gone: boolean }
+const models = new Map<string, { loading: Promise<Model>; wearers: number }>();
 
-async function loadSheets(name: string): Promise<Pick<Model, "body" | "tint">> {
+async function loadSheets(name: string, holds: Hold[]): Promise<Pick<Model, "body" | "tint">> {
+  const hold = (file: string) => {
+    const held = holdSheet(`/quan_khoi/${file}@2x.json`);
+    holds.push(held);
+    return held.ready;
+  };
   const [body, tint] = await Promise.all([
-    Assets.load<Spritesheet>(`/quan_khoi/${name}@2x.json`),
+    hold(name),
     // Thú không theo phe nào nên không có lớp màu.
-    __MODELLED__.includes(`${name}_mau`) ? Assets.load<Spritesheet>(`/quan_khoi/${name}_mau@2x.json`).catch(() => undefined) : undefined,
+    __MODELLED__.includes(`${name}_mau`) ? hold(`${name}_mau`).catch(() => undefined) : undefined,
   ]);
   return { body: { ...body.textures }, tint: { ...tint?.textures } };
 }
 
-/** Gói hình khối nặng vài MB, nên chỉ tải khi loại quân đó xuất hiện lần đầu. */
-export function loadModel(code: string): Promise<Model> | null {
+/**
+ * Gói hình khối nặng vài MB, nên chỉ tải khi loại quân đó xuất hiện lần đầu.
+ * wearer: vật đang mặc hình này. Mọi vật mặc nó bị hủy hết thì gói hình được trả lại kho.
+ */
+export function loadModel(code: string, wearer: Container): Promise<Model> | null {
   if (!__MODELLED__.includes(code)) return null;
-  let model = models.get(code);
-  if (!model) {
+  let entry = models.get(code);
+  if (!entry) {
+    const holds: Hold[] = [];
     const left = __MODELLED__.includes(`${code}_trai`) ? "chua" : "xong";
-    model = loadSheets(code).then((sheets) => ({ ...sheets, left }));
-    model.catch(() => models.delete(code));
-    models.set(code, model);
+    const fresh = { wearers: 0, loading: loadSheets(code, holds).then((sheets): Model => ({ ...sheets, left, holds, gone: false })) };
+    fresh.loading.catch(() => {
+      for (const { free } of holds) free();
+      if (models.get(code) === fresh) models.delete(code);
+    });
+    models.set(code, fresh);
+    entry = fresh;
   }
-  return model;
+  const worn = entry;
+  worn.wearers++;
+  wearer.once("destroyed", () => {
+    if (--worn.wearers > 0) return;
+    if (models.get(code) === worn) models.delete(code);
+    worn.loading.then((model) => {
+      model.gone = true;
+      for (const { free } of model.holds) free();
+    }, () => undefined);
+  });
+  return worn.loading;
 }
 
 /** Khung hình theo hướng. Gói hướng trái chỉ tải khi có quân quay sang trái, trong lúc chờ thì lật gương hình hướng phải. */
@@ -66,13 +91,17 @@ export function frameOf(model: Model, code: string, action: string, direction: n
   if (flip < 0) {
     const name = `${code}_${action}_${LEFT_SIDE[side as keyof typeof LEFT_SIDE]}_${number}`;
     if (model.body[name]) return { name, flip: 1 };
-    if (model.left === "chua") {
+    // Mức nhẹ thì lật gương luôn, đỡ một nửa số hình phải giữ.
+    if (model.left === "chua" && quality.budget.half !== "het") {
       model.left = "dang_tai";
-      loadSheets(`${code}_trai`).then(({ body, tint }) => {
+      const holds: Hold[] = [];
+      loadSheets(`${code}_trai`, holds).then(({ body, tint }) => {
+        if (model.gone) return holds.forEach(({ free }) => free());
+        model.holds.push(...holds);
         // Lớp màu phải có mặt trước hoặc cùng lúc với hình, không thì quân mất màu phe một nhịp.
         Object.assign(model.tint, tint);
         Object.assign(model.body, body);
-      }, () => undefined).finally(() => { model.left = "xong"; });
+      }, () => holds.forEach(({ free }) => free())).finally(() => { model.left = "xong"; });
     }
   }
   return { name: `${code}_${action}_${side}_${number}`, flip };
@@ -97,7 +126,11 @@ export class Actor extends Container {
   private readonly ring = new Graphics();
   private readonly bar = new Graphics();
   private readonly text: Text;
-  private readonly loss: Text;
+  /** Thanh máu đang vẽ và phần vừa mất còn sáng trắng, chạy theo sau. */
+  private trail = 1;
+  private barKey = "";
+  private lastStrike = -1;
+  private lastDraw = 0;
   private direction = FACE_LEFT - 1;
   private action: Action = "dung";
   private model: Model | null = null;
@@ -106,6 +139,8 @@ export class Actor extends Container {
   private readonly flat: Texture | undefined;
   private readonly chief = new Container();
   private readonly cry: Text;
+  private calling: string | null = null;
+  private calledAt = 0;
 
   constructor(look: ActorLook, textures: Record<string, Texture>) {
     super();
@@ -132,17 +167,14 @@ export class Actor extends Container {
     this.text = label(look.label, 13, 0x26303d);
     this.text.anchor.set(0.5, 0);
     this.text.position.set(0, look.squad ? 24 : 12);
-    this.loss = label("", 17, 0x7c1f16);
-    this.loss.anchor.set(0.5, 1);
-    this.loss.visible = false;
     this.cry = label("", 20, 0x8a3a12);
     this.cry.style.fill = 0xffe08a;
     this.cry.anchor.set(0.5, 1);
     this.cry.visible = false;
     this.chief.visible = false;
-    this.addChild(this.chief, this.text, this.loss, this.cry);
+    this.addChild(this.chief, this.text, this.cry);
     if (look.leader) {
-      void Assets.load<Texture>(`/tuong/${look.leader}.webp`).then((texture) => {
+      void keepImage(`/tuong/${look.leader}.webp`).then((texture) => {
         if (this.destroyed) return;
         const face = new Sprite(texture);
         face.anchor.set(0.5, 0.46);
@@ -155,7 +187,7 @@ export class Actor extends Container {
         this.chief.visible = true;
       }, () => undefined);
     }
-    loadModel(look.code)?.then((model) => { if (!this.destroyed) this.model = model; }, () => undefined);
+    loadModel(look.code, this)?.then((model) => { if (!this.destroyed) this.model = model; }, () => undefined);
   }
 
   set selected(value: boolean) { this.ring.visible = value; }
@@ -170,31 +202,47 @@ export class Actor extends Container {
     const moving = vx !== 0 || vy !== 0;
     if (moving) this.direction = (Math.round((Math.atan2(vy * TILE_H, vx * TILE_W) / Math.PI) * 4) + 8) % 8;
     this.action = moving ? "di" : "dung";
-    this.bar.visible = this.loss.visible = this.cry.visible = false;
+    this.bar.visible = this.cry.visible = false;
+    this.trail = 1;
     this.draw(seconds);
   }
 
-  /** Đang đánh: quay mặt vào nhau, thanh máu tụt, số lính mất bay lên, người trúng đòn khựng lại. */
-  fight(x: number, y: number, offset: number, seconds: number, now: { count: number; start: number; lost: number; sinceStrike: number; strike: number }): void {
+  /** Đang đánh: quay mặt vào nhau, thanh máu tụt, người trúng đòn khựng lại. Trả về số quân vừa mất đúng lúc trúng đòn, không thì 0. */
+  fight(x: number, y: number, offset: number, seconds: number, now: { /** Quân còn lại, chảy liên tục. */ flow: number; start: number; lost: number; sinceStrike: number; strike: number }): number {
     this.position.set(x * TILE_W + offset, y * TILE_H);
     // Nổi lên trước cây cối quanh đó để không che mất trận.
     this.zIndex = this.y + TILE_H * 4;
     this.direction = offset < 0 ? FACE_RIGHT : FACE_LEFT;
     this.action = "danh";
-    const left = fightLeft(now.count, now.start);
+    const left = fightLeft(now.flow, now.start);
     this.setStrength(left);
     this.draw(seconds, now.lost > 0 ? now.sinceStrike : Infinity);
-    this.drawBar(left);
-    this.drawLoss(now);
+    this.drawBar(left, seconds);
+    // Vừa thấy trận thì chỉ ghi nhận, không bật lại số của đòn cũ.
+    const fresh = this.lastStrike >= 0 && now.strike > this.lastStrike;
+    this.lastStrike = now.strike;
+    return fresh ? now.lost : 0;
   }
 
-  /** Tên lệnh tướng hiện trên đầu quân trong nhịp ra lệnh. */
-  shout(order: string | null): void {
+  /** Tên lệnh tướng hiện trên đầu quân trong nhịp ra lệnh. Trả về true đúng lúc vừa cất tiếng. */
+  shout(order: string | null, seconds: number): boolean {
     this.cry.visible = order !== null;
-    if (order === null) return;
+    const fresh = order !== null && order !== this.calling;
+    this.calling = order;
+    if (order === null) return false;
+    if (fresh) this.calledAt = seconds;
     if (this.cry.text !== `${order}!`) this.cry.text = `${order}!`;
-    this.cry.position.set(0, this.top - 84);
+    // Chữ bật to ra rồi co về, nảy nhẹ như tiếng hô.
+    const age = seconds - this.calledAt;
+    this.cry.scale.set(age < 0.4 ? 0.5 + Math.sin(Math.min(1, age / 0.4) * Math.PI * 0.72) * 1.05 : 1.2 + Math.sin(age * 9) * 0.03);
+    this.cry.position.set(this.direction === FACE_RIGHT ? -36 : 36, this.top - 84);
+    return fresh;
   }
+
+  /** Đang trong nhịp ra lệnh, bản đồ thả tàn sáng bốc lên quanh quân. */
+  get shouting(): boolean { return this.cry.visible; }
+  get color(): number { return this.look.faction ? FACTION_COLOR[this.look.faction] : 0xb5532a; }
+  get code(): string { return this.look.code; }
 
   private draw(seconds: number, sinceHit = Infinity): void {
     const facing = this.direction >= 3 && this.direction <= 5 ? -1 : 1;
@@ -250,28 +298,28 @@ export class Actor extends Container {
   get squad(): boolean { return this.look.squad; }
 
   /** Chữ đi theo quân, bản đồ vẽ lên trên cây và ánh lửa. */
-  get captions(): Container[] { return [this.text, this.loss, this.cry]; }
+  get captions(): Container[] { return [this.text, this.cry]; }
 
   /** Đang bước đi, để bản đồ thả bụi dưới chân. */
   get marching(): boolean { return this.action === "di"; }
 
-  private get top(): number { return !this.look.squad ? -52 : WIDE.has(this.look.code) ? -88 : -76; }
+  get top(): number { return !this.look.squad ? -52 : WIDE.has(this.look.code) ? -88 : -76; }
 
-  private drawBar(share: number): void {
+  private drawBar(share: number, seconds: number): void {
+    const dt = Math.min(0.1, Math.max(0, seconds - this.lastDraw));
+    this.lastDraw = seconds;
+    this.trail = Math.max(share, this.trail - (0.05 + (this.trail - share) * 2.2) * dt);
+    this.bar.visible = true;
     const width = 76;
+    const wide = (part: number) => Math.round(width * part * 2) / 2;
+    // Chỉ vẽ lại khi thanh dài ngắn khác đi nửa điểm.
+    const key = `${wide(share)}:${wide(this.trail)}`;
+    if (key === this.barKey) return;
+    this.barKey = key;
     const color = share > 0.5 ? 0x4fa35a : share > 0.2 ? 0xe0a01f : 0xc9402c;
     this.bar.clear().roundRect(-width / 2 - 2, this.top - 2, width + 4, 11, 5).fill({ color: 0x26303d, alpha: 0.9 });
-    if (share > 0) this.bar.roundRect(-width / 2, this.top, Math.max(4, width * share), 7, 3).fill(color);
-    this.bar.visible = true;
-  }
-
-  private drawLoss({ lost, sinceStrike }: { lost: number; sinceStrike: number }): void {
-    this.loss.visible = lost > 0 && sinceStrike < 1.3;
-    if (this.loss.visible) {
-      this.loss.text = `-${lost}`;
-      this.loss.position.set(0, this.top - 6 - sinceStrike * 16);
-      this.loss.alpha = Math.min(1, (1.3 - sinceStrike) * 2);
-    }
+    if (this.trail > share) this.bar.roundRect(-width / 2, this.top, Math.max(4, wide(this.trail)), 7, 3).fill(0xffe9d0);
+    if (share > 0) this.bar.roundRect(-width / 2, this.top, Math.max(4, wide(share)), 7, 3).fill(color).roundRect(-width / 2 + 2, this.top + 1, Math.max(1, wide(share) - 4), 2, 1).fill({ color: 0xffffff, alpha: 0.35 });
   }
 }
 

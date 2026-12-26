@@ -6,6 +6,8 @@ const STRIKE_MS = 450;
 export interface BattleMoment {
   /** Quân còn đứng của hai bên lúc này. */
   counts: [number, number];
+  /** Cũng là số đó nhưng chảy liên tục giữa hai đòn, để thanh máu tụt mượt. */
+  flow: [number, number];
   /** Số gục ở đòn vừa rồi. */
   lost: [number, number];
   /** Đòn vừa rồi đánh cách đây bao nhiêu giây. */
@@ -25,7 +27,7 @@ export function battleAt(battle: BattleView, since: number, until: number, now: 
   const counts = standing(battle, strike / strikes);
   const before = standing(battle, Math.max(0, strike - 1) / strikes);
   return {
-    counts, strike,
+    counts, strike, flow: standing(battle, Math.min(1, Math.max(0, now - since) / total), false),
     lost: strike ? [before[0] - counts[0], before[1] - counts[1]] : [0, 0],
     sinceStrike: Math.max(0, now - since - strike * every) / 1000,
   };
@@ -34,11 +36,14 @@ export function battleAt(battle: BattleView, since: number, until: number, now: 
 /** Sức còn lại để đánh tiếp, từ 1 về 0. Về 0 là mất đủ quân để vỡ trận và bỏ chạy, không phải chết hết. */
 export const fightLeft = (count: number, start: number) => Math.max(0, (count / start - BATTLE.breakAt) / (1 - BATTLE.breakAt));
 
-function standing({ start, history }: BattleView, progress: number): [number, number] {
+function standing({ start, history }: BattleView, progress: number, whole = true): [number, number] {
   const at = progress * history.length;
   const beat = Math.min(history.length, Math.floor(at));
   const from = beat === 0 ? start : history[beat - 1]!;
   const to = history[beat] ?? from;
   const k = at - beat;
-  return [0, 1].map((side) => Math.round(from[side]! + (to[side]! - from[side]!) * k)) as [number, number];
+  return [0, 1].map((side) => {
+    const count = from[side]! + (to[side]! - from[side]!) * k;
+    return whole ? Math.round(count) : count;
+  }) as [number, number];
 }

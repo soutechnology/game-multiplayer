@@ -18,7 +18,7 @@ Phong cách hiện nay là đêm lửa trại, nhân vật vạm vỡ. Cách v�
 | `assets/canh/` | `trai@2x` cây cỏ và cờ bay trong trại, `ban_do@2x` cảnh vật bản đồ |
 | `assets/tuong_khoi/` | Chân dung tướng dựng khối, nền trong suốt |
 | `assets/ui/` | Khung, nút, thẻ, quả tròn và thanh tiến trình phồng như bong bóng, dạng `@2x.webp`, dựng bằng `art/khoi/bong_bong.py`. Độ rộng viền 9 mảnh ghi ở đầu `client/src/style.css` |
-| `assets/hieu_ung/` | 5 hiệu ứng `trieu`, `chem`, `hoi_phuc`, `nang_cap`, `no`: 12 khung, 12 khung mỗi giây. `hat@2x`: lửa, khói và các hạt nhỏ. Lửa, khói, cú nổ là khối khí dựng bằng `lua_that.py`, gói bằng `hat.py` |
+| `assets/hieu_ung/` | 10 hiệu ứng `trieu`, `chem`, `hoi_phuc`, `nang_cap`, `no`, `lenh` (tướng hô), `soc` (sóng chấn), `mung`, `set`, `khien`: mỗi cái 12 khung, vẽ bằng `don.py`. `dan@2x`: tên, lao, đá, bầu lửa và mảnh văng, dựng bằng `dan.py`. `hat@2x`: lửa, khói và các hạt nhỏ. Lửa, khói, cú nổ là khối khí dựng bằng `lua_that.py`, gói bằng `hat.py` |
 | `assets/am_thanh/` | Âm thanh và nhạc MP3, tổng hợp bằng `art/am_thanh/lam_nhac.py` |
 | `assets/svg/` | Bản vector của từng hình phẳng |
 | `assets/danh-muc.json` | Mã, tên tiếng Việt, nhóm, gói và kích thước của mọi hình phẳng |

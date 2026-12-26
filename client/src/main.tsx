@@ -11,6 +11,7 @@ import { createRoot } from "react-dom/client";
 import { App } from "./App.tsx";
 import { installAudio } from "./fx/audio.ts";
 import { preloadImages } from "./fx/preload.ts";
+import { Rescue } from "./ui/Rescue.tsx";
 import { phoneBlocked } from "./screen.ts";
 import { PhoneNotice } from "./ui/PhoneNotice.tsx";
 
@@ -19,4 +20,4 @@ if (!blocked) {
   installAudio();
   preloadImages();
 }
-createRoot(document.getElementById("root")!).render(blocked ? <PhoneNotice /> : <App />);
+createRoot(document.getElementById("root")!).render(blocked ? <PhoneNotice /> : <Rescue><App /></Rescue>);
