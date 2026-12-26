@@ -43,6 +43,14 @@ Bạn bắt đầu với một túp lều, 50 lính Vách Da và ít nguyên li�
 | Liên minh, Chat | Chơi cùng người khác, xem [Liên minh](Li%C3%AAn-minh) |
 | Mùa | Lịch thiên tai, nhà hư, lính ốm, tình hình các vùng |
 | Tướng, Bến, Bảng đua, Chợ | [Tướng](T%C6%B0%E1%BB%9Bng), [Thuyền và biển](Thuy%E1%BB%81n-v%C3%A0-bi%E1%BB%83n), [Bảng đua](B%E1%BA%A3ng-%C4%91ua), [Giao thương](Giao-th%C6%B0%C6%A1ng) |
+| Góp ý | Báo lỗi hoặc góp ý cho người làm game. Trả lời nằm trong Nhật ký |
+
+## Giữ tài khoản
+
+- Vào Thêm, Cài đặt, bấm **Lấy mã khôi phục** rồi chép lại mã. Quên mật khẩu thì bấm "Quên mật khẩu?" ở màn đăng nhập và nhập mã này.
+- Mỗi mã dùng được một lần. Dùng xong hoặc lấy mã mới thì mã cũ hết hiệu lực.
+- Đổi mật khẩu cũng ở Cài đặt. Đổi xong thì các máy khác bị đăng xuất.
+- Ban quản trị không bao giờ hỏi mật khẩu hay mã khôi phục của bạn.
 
 ## Năm điều nên nhớ
 

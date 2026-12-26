@@ -242,7 +242,7 @@ Mỗi động tác và mỗi hướng là **một dải ngang** gồm các khung
 | `db` | lên bên phải |
 | `b` | lên, quay lưng lại |
 
-Ba hướng bên trái game tự lật từ bên phải. Vậy mỗi loại có 4 x 5 = 20 dải, tổng 130 khung.
+Hình tự vẽ theo cách này thì ba hướng bên trái game tự lật từ bên phải. Vậy mỗi loại có 4 x 5 = 20 dải, tổng 130 khung.
 
 - Có thể nộp từng khung rời thay cho dải: `di_d_00.png`, `di_d_01.png`... đánh số từ 00.
 - **Mọi khung của một loại phải cùng cỡ, cùng tỉ lệ người, và chân đứng cùng một chỗ.** Nên để chân ở giữa khung, cách đáy khoảng một phần tư. Cỡ người trong game công cụ tự chỉnh.

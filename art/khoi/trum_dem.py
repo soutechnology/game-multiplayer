@@ -159,6 +159,16 @@ class SongTuongBun:
                 elif dt == 'danh': chi(A, B, .40, .38, p + R @ V(0, .13, -.34), (qq * .8, .5, -.2), C, R)
                 else: chi(A, B, .40, .38, V(qq * .82, -.34, .70 + .02 * b), (qq * .9, .5, 0), C, quay(x=-10))
 
+class TuongKhien(SongTuongBun):
+    """Một mình Tướng Khiên, vì trong trận hai tướng đứng ở hai đầu Rốn Nước. Cùng tỉ lệ với hình chung."""
+    ma, khung, tam, o = 'trum_song_tuong_bun_0', 4.76, .95, 408
+    def __init__(s, goc): s.hai = [s.mot(goc, V(0, 0, 0), 0)]
+
+class TuongChuy(SongTuongBun):
+    """Một mình Tướng Chùy."""
+    ma, khung, tam, o = 'trum_song_tuong_bun_1', 4.76, .95, 408
+    def __init__(s, goc): s.hai = [s.mot(goc, V(0, 0, 0), 1)]
+
 class NguoiGiuDay:
     """Người Giữ Đáy: chúa đáy biển, mũ ốc gai, râu xúc tu, ngực có lỗ khóa phát sáng, thân dưới là cột nước xoáy."""
     ma, khung, tam, o = 'trum_nguoi_giu_day', 6.0, 1.85, 480
@@ -205,3 +215,5 @@ class NguoiGiuDay:
         for ds, p, q in s.lung: [J.dat(R=quay(x=(-6 if i < 3 else 13) + 6 * SIN(t + p * .21 - i * .11), y=q * ((15 if i < 4 else -20) + 8 * SIN(t + p * .21 - i * .12)))) for i, J in enumerate(ds)]
         for i, J in enumerate(s.giot): c = i * 2.4; J.dat(p=V(math.cos(c) * (1.5 + .25 * (i % 3)), math.sin(c) * (1.1 + .2 * (i % 2)), 1.1 + .30 * i + .09 * SIN(t + i * .37)))
 TRUM = {c.ma: c for c in (TuongCanhNut, CoMuoi, CuaGanhCho, SongTuongBun, NguoiGiuDay)}
+# Hình phụ của trùm: chỉ dùng trong trận, không vào tấm hình chung của năm trùm.
+TRUM_LE = {c.ma: c for c in (TuongKhien, TuongChuy)}

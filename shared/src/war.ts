@@ -5,6 +5,7 @@ import { CRAFTS, CraftRules, DEFAULT_CRAFT_RULES, RANK_MAX, buildingShare, campR
 import { addTroops, parseTroop, ratesPerHour, type CampState, type Troops } from "./camp.ts";
 import { CallSetting, NatureSetting, working } from "./nature.ts";
 import { SpiralSetting } from "./spiral.ts";
+import { BossCall, BossSetting } from "./boss.ts";
 import type { AllyBrief } from "./alliance.ts";
 import { orderOf, type LeadSide } from "./leaders.ts";
 
@@ -79,6 +80,10 @@ export const SETTINGS = {
   vong_xoay: SpiralSetting,
   /** Đợt thiên tai quản trị viên gọi thử. */
   goi_thien_tai: CallSetting,
+  /** Giờ mở và máu của năm trùm mùa 1. */
+  trum: BossSetting,
+  /** Lượt trùm quản trị viên gọi thử. */
+  goi_trum: BossCall,
 } as const;
 export type SettingKey = keyof typeof SETTINGS;
 export type Setting<K extends SettingKey> = z.infer<(typeof SETTINGS)[K]>;

@@ -37,7 +37,7 @@ Khi sửa mã, chạy `npm run dev:server` và `npm run dev:client` ở hai cử
 
 ## Trang quản trị
 
-Tìm người chơi, tặng tài nguyên hoặc phút rút ngắn, xem nhật ký tặng. Chỉnh chỉ số quân, thú và thời gian trận khi game đang chạy, đánh thử trước khi áp dụng và quay lại bản cũ được. Đặt thời gian bảo vệ người mới và ngày mở từng vành của vùng giữa cho máy chủ này. Trang viết bằng Next.js trong `admin`, không đụng thẳng vào cơ sở dữ liệu mà gọi cổng quản trị (8090) của máy chủ game, vì thế giới đang chạy nằm trong bộ nhớ của máy chủ đó.
+Tìm người chơi, tặng tài nguyên hoặc phút rút ngắn, xem nhật ký tặng. Khóa tài khoản, cấm chat, xử lý báo cáo chat, đọc và trả lời góp ý. Chỉnh chỉ số quân, thú và thời gian trận khi game đang chạy, đánh thử trước khi áp dụng và quay lại bản cũ được. Đặt thời gian bảo vệ người mới và ngày mở từng vành của vùng giữa cho máy chủ này. Trang viết bằng Next.js trong `admin`, không đụng thẳng vào cơ sở dữ liệu mà gọi cổng quản trị (8090) của máy chủ game, vì thế giới đang chạy nằm trong bộ nhớ của máy chủ đó.
 
 ```sh
 npm run tao-quan-tri -- ten-quan-tri   # in mật khẩu và mã QR một lần; chạy lại là cấp mới
@@ -45,6 +45,12 @@ npm run dev:admin                      # http://localhost:3000, máy chủ game 
 ```
 
 Đăng nhập cần mật khẩu và mã 6 số từ ứng dụng xác thực. Phiên dài 12 giờ. Biến `GAME_ADMIN_URL` là địa chỉ cổng quản trị nếu hai bên chạy khác máy.
+
+## Tài khoản và người chơi
+
+- **Quên mật khẩu** thì dùng mã khôi phục lấy trong Cài đặt của game. Mất cả mã thì quản trị viên cấp mã mới ở trang của người chơi đó. Đặt `SUPPORT_URL` là trang hoặc nhóm chat của bạn, để màn quên mật khẩu có đường dẫn tới.
+- **Đăng ký mở cho mọi người.** Máy của người chơi tự giải một bài toán nhỏ, dưới một giây. Mạng nào tạo nhiều tài khoản thì bài khó dần, quá 30 tài khoản một giờ hoặc 150 một ngày thì phải đợi. Con số nằm ở `SIGNUP` trong `server/src/signup.ts`. Khi thử tải bằng máy thì đặt `SIGNUP_GUARD=off`.
+- Giới hạn này đếm theo địa chỉ mạng, nên máy chủ đặt sau nginx hay Caddy phải nhận được địa chỉ thật của người chơi.
 
 ## Vùng giữa
 
@@ -59,7 +65,7 @@ Mọi chỗ cách tâm bản đồ dưới 470 ô là vùng giữa, trên bản 
 
 `GAME_PACE` rút ngắn cả các mốc giờ này, trừ thời gian của từng trận.
 
-Tám cấu hình riêng của từng máy chủ nằm trong bảng `server_settings`, chưa có dòng nào thì dùng mặc định. Đọc và ghi qua `world.settings`, sửa thẳng trong bảng thì phải khởi động lại máy chủ:
+Mười cấu hình riêng của từng máy chủ nằm trong bảng `server_settings`, chưa có dòng nào thì dùng mặc định. Đọc và ghi qua `world.settings`, sửa thẳng trong bảng thì phải khởi động lại máy chủ:
 
 | Khóa | Mặc định | Ý nghĩa |
 | --- | --- | --- |
@@ -71,6 +77,8 @@ Tám cấu hình riêng của từng máy chủ nằm trong bảng `server_setti
 | `thien_tai` | bật, mức 100%, trần 15 chuyến và 5% lính mỗi tuần, miễn 9 ngày đầu, lịch 10 tuần mùa Xuân | Lịch, mức độ và trần thiệt hại của thiên tai. Mặc định đầy đủ là `SPRING` trong `shared/src/nature.ts` |
 | `vong_xoay` | bật, hồi 3 lương và 4 sức khỏe mỗi ngày, 2 đoàn chạy đói mỗi vùng đói mỗi ngày, 40% thành cướp, lịch thiên tai riêng của năm vùng nhà | Vòng xoáy đói, dịch, loạn. Mặc định đầy đủ là `SpiralSetting` trong `shared/src/spiral.ts`, luật ở [docs/vong-xoay.md](docs/vong-xoay.md) |
 | `goi_thien_tai` | `null` | Đợt quản trị viên gọi thử gần nhất, ập tới sau 10 phút thật |
+| `trum` | `{"bat": true, "gio": [12, 20, 22], "mau": 1}` | Trùm thứ Bảy: bật tắt, những giờ mở trong ngày, và hệ số nhân vào máu trùm |
+| `goi_trum` | `null` | Trùm quản trị viên gọi thử gần nhất, mở đánh sau 2 phút |
 
 ## Kiểm tra
 

@@ -1,8 +1,9 @@
 import { Kysely, PostgresDialect, type ColumnType, type Generated, type Selectable } from "kysely";
 import pg from "pg";
-import { calmNature, newLeaders, peacefulWar, type AllyLevels, type AllyNews, type AllyRank, type AllyLine, type Bag, type CampState, type Faction, type Leader, type March, type NatureEvent, type Origin, type Region, type Report, type Route, type Tier, type Tuning, type UnitKind, type WeekBoard } from "@game/shared";
+import { calmNature, newLeaders, peacefulWar, type ActKind, type AllyLevels, type AllyNews, type AllyRank, type AllyLine, type Bag, type CampState, type Faction, type FeedbackKind, type Leader, type March, type NatureEvent, type Origin, type PenaltyKind, type Region, type Report, type Route, type Tier, type Tuning, type UnitKind, type Verdict, type WeekBoard } from "@game/shared";
 import type { StoredSiege } from "./sieges.ts";
 import type { StoredRegion, StoredWanderer } from "./spiral.ts";
+import type { StoredBoss } from "./bosses.ts";
 import type { StoredArmy } from "./world.ts";
 
 type Json<T> = ColumnType<T, string | null, string | null>;
@@ -19,7 +20,10 @@ interface CampRow {
 }
 
 export interface Database {
-  accounts: { id: Generated<string>; name: string; password_hash: string; created_at: Generated<Date> };
+  accounts: { id: Generated<string>; name: string; password_hash: string; created_at: Generated<Date>; recovery_hash: Generated<Buffer | null> };
+  penalties: { player_id: string; kind: PenaltyKind; until: Date | null; reason: string };
+  player_acts: { id: string; admin_id: string | null; admin_name: string; player_id: string; act: ActKind; until: Date | null; reason: string; at: Date };
+  feedback: { id: string; player_id: string; kind: FeedbackKind; text: string; device: string; at: Generated<Date>; closed_at: Generated<Date | null>; closed_by: Generated<string | null>; reply: Generated<string> };
   sessions: { token_hash: Buffer; account_id: string; expires_at: Date };
   lands: { id: number; seed: number; inner_radius: number; outer_radius: number; opened_at: Generated<Date> };
   players: { id: string; faction: Faction; camp_x: number; camp_y: number; origin: Origin; leader: Leader; moved_at: Generated<Date | null> };
@@ -50,7 +54,7 @@ export interface Database {
   chat_group_members: { group_id: string; player_id: string; joined_at: Generated<Date> };
   chat_lines: { id: string; seq: Generated<string>; scope: string; player_id: string; tag: string | null; at: Date; text: string };
   chat_blocks: { player_id: string; blocked_id: string };
-  chat_reports: { line_id: string; reporter_id: string; player_id: string; text: string; at: Generated<Date> };
+  chat_reports: { line_id: string; reporter_id: string; player_id: string; text: string; at: Generated<Date>; scope: string | null; closed_at: Generated<Date | null>; closed_by: Generated<string | null>; verdict: Generated<Verdict | null> };
   admins: { id: Generated<string>; name: string; password_hash: string; totp_secret: Buffer; totp_step: Generated<string>; created_at: Generated<Date> };
   admin_sessions: { token_hash: Buffer; admin_id: string; expires_at: Date };
   gifts: {
@@ -62,6 +66,8 @@ export interface Database {
   disasters: { strike_at: Date; called: number | null; body: JsonOf<NatureEvent> };
   regions: { region: Region; body: JsonOf<StoredRegion> };
   wanderers: { id: string; body: JsonOf<StoredWanderer> };
+  bosses: { id: string; key: string; opens_at: Date; done: Generated<boolean>; body: JsonOf<StoredBoss> };
+  boss_rewards: { player_id: string; boss_id: string; key: string | null };
   mines: { slot: number; x: number; y: number; points: number; opens_at: Date; touched_at: Date | null };
   sieges: { id: string; owner_id: string; alliance_id: string; body: JsonOf<StoredSiege> };
   tributes: { id: string; player_id: string; alliance_id: string; takers: JsonOf<string[]>; paid: number; next_at: Date };

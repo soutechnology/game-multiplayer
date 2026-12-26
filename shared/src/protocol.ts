@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { BATTLE, BUILDINGS, GENERALS, GROUNDS, LEADERS, ORIGINS, REGIONALS, RESOURCES, SKILLS, TROOPS, YARDS, type Beast, type General, type Leader, type Origin, type Rarity, type Resource, type Troop } from "./balance.ts";
+import { BATTLE, BUILDINGS, GENERALS, GROUNDS, REGIONALS, RESOURCES, SKILLS, TROOPS, YARDS, type Beast, type General, type Leader, type Origin, type Rarity, type Resource, type Troop } from "./balance.ts";
 import { ALLY_COLORS, ALLY_LINES, CHAT, type AllyListing, type AllyNews, type AllyState, type ChatGroup, type ChatLine, type FlagView } from "./alliance.ts";
 import { RANKS, RANK_BOARDS, type RankBoard, type RankRow } from "./rank.ts";
 import { ROUTES, TRADE, type TradeState, type TradeView } from "./trade.ts";
@@ -13,17 +13,9 @@ import { REGIONS, type Region } from "./regions.ts";
 import type { March } from "./geometry.ts";
 import type { Blow, Aftermath, NatureEvent, NatureView } from "./nature.ts";
 import type { Aid, SpiralView } from "./spiral.ts";
+import type { Boss, BossPart, BossesView } from "./boss.ts";
+import { FEEDBACK } from "./account.ts";
 import { FACES, PLEAS, type Ring, type SiegeView, type TributeView } from "./war.ts";
-
-export const RegisterBody = z.object({
-  name: z.string().trim().min(3, "Tên cần ít nhất 3 ký tự.").max(20, "Tên dài tối đa 20 ký tự.")
-    .regex(/^[\p{L}\p{M}\p{N}_ ]+$/u, "Tên chỉ gồm chữ, số, dấu cách và gạch dưới."),
-  password: z.string().min(8, "Mật khẩu cần ít nhất 8 ký tự.").max(200),
-  faction: z.enum(FACTIONS),
-  origin: z.enum(ORIGINS).default("hai_luom"),
-  leader: z.enum(LEADERS).default("kieu_thanh_moc"),
-});
-export const LoginBody = z.object({ name: z.string().trim().min(1).max(20), password: z.string().min(1).max(200) });
 
 const tile = z.number().int().min(-4096).max(4096);
 const id = z.uuid();
@@ -35,6 +27,9 @@ const label = (min: number, max: number) => z.string().trim().min(min).max(max).
 const channel = z.union([z.literal("the_gioi"), z.literal("lien_minh"), id]);
 /** Đem quân tới một mặt trại đang bị vây. Máy chủ tự biết mình đánh hay giữ, và tự chọn chỗ đứng. */
 const siege = z.object({ id, face: z.number().int().min(0).max(FACES.length - 1) }).optional();
+/** Đem quân tới đánh một trùm. Máy chủ tự chọn chỗ đứng quanh mặt đã chọn. */
+const face = z.number().int().min(0).max(2);
+const boss = z.object({ id, face }).optional();
 /** Tướng dẫn quân. beat: nhịp ra lệnh tướng. */
 const leaders = z.object({ chief: z.enum(GENERALS), deputy: z.enum(GENERALS).optional(), beat: z.number().int().min(1).max(BATTLE.maxBeats) }).optional();
 const chunk = z.number().int().min(-128).max(128);
@@ -44,12 +39,12 @@ export const ClientMessage = z.discriminatedUnion("t", [
   /** Khung nhìn hiện tại, tính bằng mảnh bản đồ. */
   z.object({ t: z.literal("view"), x0: chunk, y0: chunk, x1: chunk, y1: chunk }),
   /** id do client tạo: gửi lại cùng id thì máy chủ trả kết quả cũ, không chạy lệnh lần hai. */
-  z.object({ t: z.literal("march"), id, unitId: id, x: tile, y: tile, raid: id.optional(), siege }),
+  z.object({ t: z.literal("march"), id, unitId: id, x: tile, y: tile, raid: id.optional(), siege, boss }),
   z.object({ t: z.literal("stop"), id, unitId: id }),
   /** Trinh sát tự bay tới phần mây gần nhất. */
   z.object({ t: z.literal("explore"), id, unitId: id }),
   /** Cho một đạo quân mới rời trại. Chỗ đến có bầy thú thì đánh, có bãi thì thu thập, có cờ thì giữ hoặc hạ, không có gì thì đóng quân. raid: đánh đạo quân này của người khác. chore: giao việc, đạo tự đi tiếp tới khi hết phần có ích của ngày. */
-  z.object({ t: z.literal("dispatch"), id, troops, leaders, x: tile, y: tile, raid: id.optional(), siege, chore: z.boolean().optional() }),
+  z.object({ t: z.literal("dispatch"), id, troops, leaders, x: tile, y: tile, raid: id.optional(), siege, boss, chore: z.boolean().optional() }),
   z.object({ t: z.literal("recall"), id, unitId: id }),
   /** Đạo quân bộ đang đứng cạnh nước lên đoàn thuyền của mình. */
   z.object({ t: z.literal("board"), id, unitId: id, fleet: id }),
@@ -80,6 +75,13 @@ export const ClientMessage = z.discriminatedUnion("t", [
   z.object({ t: z.literal("aid"), id, region: z.enum(REGIONS as [Region, ...Region[]]), aid: z.enum(["luong", "thuoc"]) }),
   /** Đón một Đoàn Chạy Đói về trại, hoặc cho ăn rồi tiễn về. */
   z.object({ t: z.literal("band"), id, band: id, act: z.enum(["don", "tien"]) }),
+  /** Đổi mặt đang đánh cho một đạo, bỏ trống unitId là mọi đạo của mình ở đó. */
+  z.object({ t: z.literal("bossFace"), id, boss: id, face, unitId: id.optional() }),
+  /** Ngừng tay để nghe Người Giữ Đáy kể, hoặc đánh tiếp. */
+  z.object({ t: z.literal("bossRest"), id, boss: id, on: z.boolean() }),
+  /** Chở một chuyến tiếp tế, và cướp một món hàng trên mai cua. */
+  z.object({ t: z.literal("bossSupply"), id, boss: id }),
+  z.object({ t: z.literal("bossGrab"), id, boss: id }),
   z.object({ t: z.literal("study"), id }),
   /** Nâng nghề này một cấp, trại cũng lên một Bậc Trại. */
   z.object({ t: z.literal("carve"), id, craft: z.enum(CRAFTS) }),
@@ -126,6 +128,8 @@ export const ClientMessage = z.discriminatedUnion("t", [
   z.object({ t: z.literal("groupRemove"), id, group: id, player: id }),
   z.object({ t: z.literal("block"), id, player: id, on: z.boolean() }),
   z.object({ t: z.literal("reportLine"), id, line: id }),
+  /** Góp ý hoặc báo lỗi cho người làm game. device: bản game, loại máy và cỡ màn hình, để dò lỗi. */
+  z.object({ t: z.literal("feedback"), id, kind: z.enum(FEEDBACK.kinds), text: z.string().trim().min(FEEDBACK.minLength).max(FEEDBACK.maxLength), device: z.string().max(240) }),
   /** Xem danh sách liên minh của phe mình. */
   z.object({ t: z.literal("browse") }),
   /** Xem chợ. */
@@ -165,6 +169,8 @@ export type Task =
   | { kind: "duel"; foe: Foe; since: number; until: number; battle: BattleView; after: Post }
   /** Ở một mặt trại đang bị vây, để đánh hoặc để giữ tùy mình thuộc bên nào. */
   | { kind: "camp"; siege: string; face: number }
+  /** Đang tới chỗ trùm, hoặc đang đánh trùm khi `since` khác null. */
+  | { kind: "boss"; boss: string; code: Boss; face: number; since: number | null }
   | { kind: "hold" }
   | { kind: "return" };
 
@@ -219,8 +225,8 @@ export type Site = { id: string; x: number; y: number; level: number; busy: bool
 export interface Haul { resource: Resource; amount: number; gems: number }
 
 export type Report = { id: string; at: number; x: number; y: number } & (
-  | { kind: "battle"; beast: Beast; bandit?: true; level: number; won: boolean; sent: Troops; fallen: Troops; enemy: Troops; history: [number, number][]; reward: Partial<Record<Resource, number>>; minutes: number; shards?: Record<Rarity, number>; orders?: BattleOrder[] }
-  | { kind: "duel"; orders?: BattleOrder[]; foe: Foe; won: boolean; sent: Troops; fallen: Troops; enemy: number; enemyLeft: number; dead?: number; looted?: Haul; robbed?: Haul }
+  | { kind: "battle"; /** Chủ tướng dẫn đạo quân mình. */ chief?: General; beast: Beast; bandit?: true; level: number; won: boolean; sent: Troops; fallen: Troops; enemy: Troops; history: [number, number][]; reward: Partial<Record<Resource, number>>; minutes: number; shards?: Record<Rarity, number>; orders?: BattleOrder[] }
+  | { kind: "duel"; chief?: General; orders?: BattleOrder[]; foe: Foe; won: boolean; sent: Troops; fallen: Troops; enemy: number; enemyLeft: number; dead?: number; looted?: Haul; robbed?: Haul }
   | { kind: "gather"; resource: Resource; amount: number; round: number; gems?: number; special?: { region: Region; count: number } }
   /** Quà do quản trị viên tặng. */
   | { kind: "gift"; bag: Partial<Record<Resource, number>>; minutes: number; note: string }
@@ -228,6 +234,8 @@ export type Report = { id: string; at: number; x: number; y: number } & (
   /** Thiên tai vừa ập tới trại, và tổng kết khi nó qua. outside: lính bị thương ở ngoài trại. */
   | { kind: "strike"; event: NatureEvent; level: number; blow: Blow; outside: number; exempt?: string }
   | { kind: "aftermath"; event: NatureEvent; after: Aftermath }
+  /** Trận trùm vừa xong. share: phần máu đã đánh được. reward: null khi chưa đủ điều kiện hoặc đã nhận ở lượt trước. */
+  | { kind: "boss"; boss: Boss; won: boolean; share: number; heard: boolean; points: number; part: BossPart; paid: boolean; reward: { bag: Partial<Record<Resource, number>>; minutes: number; shards: Record<Rarity, number> } | null }
 );
 
 export interface PlayerInfo {
@@ -273,7 +281,7 @@ export interface OtherEntity {
 
 /** pace: máy chủ chạy nhanh gấp bao nhiêu lần, chỉ khác 1 khi chơi thử. */
 export type ServerMessage =
-  | { t: "welcome"; now: number; player: PlayerInfo; units: OwnUnit[]; camp: CampState; reports: Report[]; pace: number; tuning: Tuning; crafts: CraftRules; /** Lúc máy chủ mở, để tính ngày thứ mấy của thế giới. */ openedAt: number; rings: Record<Ring, number>; regionalsAt: number; nature: NatureView; spiral: SpiralView; /** Các Bến Thuyền của phe mình. */ docks: { x: number; y: number }[] }
+  | { t: "welcome"; now: number; player: PlayerInfo; units: OwnUnit[]; camp: CampState; reports: Report[]; pace: number; tuning: Tuning; crafts: CraftRules; /** Lúc máy chủ mở, để tính ngày thứ mấy của thế giới. */ openedAt: number; rings: Record<Ring, number>; regionalsAt: number; nature: NatureView; spiral: SpiralView; bosses: BossesView; /** Các Bến Thuyền của phe mình. */ docks: { x: number; y: number }[]; /** Đã có mã khôi phục, để lấy lại trại khi quên mật khẩu. */ recoverable: boolean }
   /** Quản trị viên vừa đổi chỉ số trận. */
   | { t: "tuning"; tuning: Tuning }
   /** Quản trị viên vừa đổi cấu hình: giờ mở từng vành, giờ học được quân vùng và luật điểm nghề. */
@@ -282,6 +290,8 @@ export type ServerMessage =
   | { t: "nature"; nature: NatureView }
   /** Tình hình các vùng và những đoàn chạy đói mình biết, gửi lại mỗi khi có gì đổi. */
   | { t: "spiral"; spiral: SpiralView }
+  /** Các trận trùm mình tham gia được và lịch trùm, gửi lại mỗi khi có gì đổi. */
+  | { t: "bosses"; bosses: BossesView }
   /** Biển vừa rút khỏi một vành đất, hoặc vừa dâng lại. */
   | { t: "tide"; ring: Ring; out: boolean }
   | { t: "unit"; unit: OwnUnit }
@@ -304,6 +314,10 @@ export type ServerMessage =
   | { t: "flags"; show: FlagView[]; hide: string[] }
   /** Toàn bộ các dòng gần nhất khi mới vào hoặc vừa có thêm kênh. */
   | { t: "chat"; lines: ChatLine[] }
+  /** Quản trị viên vừa xóa dòng này. */
+  | { t: "unsaid"; id: string }
+  /** Máy này sắp bị đăng xuất, kèm lý do để hiện cho người chơi. */
+  | { t: "bye"; text: string }
   | { t: "groups"; groups: ChatGroup[]; blocked: { id: string; name: string }[] }
   | { t: "trade"; state: TradeState }
   | { t: "market"; list: TradeView[] }
@@ -314,7 +328,3 @@ export type ServerMessage =
   | { t: "result"; id: string; error: string | null }
   | { t: "devices"; count: number }
   | { t: "pong"; c: number; now: number };
-
-export interface AuthResult {
-  token: string;
-}

@@ -9,10 +9,12 @@ import {
 import { randomInt, randomUUID } from "node:crypto";
 import { sql, type Transaction } from "kysely";
 import { Alliances, type Alarm } from "./alliances.ts";
+import { Bosses } from "./bosses.ts";
 import { Chat } from "./chat.ts";
 import { applyOrder, requireTroops, type CampOrder } from "./campOrders.ts";
 import { campToRow, rowToCamp, type Database, type Db } from "./db.ts";
 import { CommandError } from "./errors.ts";
+import { Moderation } from "./moderation.ts";
 import { Nature } from "./nature.ts";
 import { Ranks } from "./ranks.ts";
 import { Trades } from "./trades.ts";
@@ -86,7 +88,7 @@ export interface Unit extends OwnUnit {
   busy: boolean;
 }
 
-type UnitChange = Pick<OwnUnit, "id" | "kind" | "x" | "y" | "march"> & { army: StoredArmy | null };
+export type UnitChange = Pick<OwnUnit, "id" | "kind" | "x" | "y" | "march"> & { army: StoredArmy | null };
 
 /** Mọi thứ một lệnh hay một mốc làm thay đổi. Ghi trọn vào cơ sở dữ liệu trong một giao dịch rồi mới có hiệu lực. */
 export interface Draft {
@@ -101,8 +103,8 @@ export interface Draft {
   readonly alarms: Alarm[];
 }
 
-/** Mục tiêu của một chuyến đi, ngoài chỗ đến. leaders: tướng dẫn quân, chỉ chọn được lúc rời trại. raid: đánh đạo quân này. siege: tới một mặt trại đang bị vây. chore: làm xong thì tự đi tiếp. */
-export interface Goal { chore?: boolean | undefined; raid?: string; siege?: { id: string; face: number }; leaders?: Lead }
+/** Mục tiêu của một chuyến đi, ngoài chỗ đến. leaders: tướng dẫn quân, chỉ chọn được lúc rời trại. raid: đánh đạo quân này. siege: tới một mặt trại đang bị vây. boss: tới đánh trùm. chore: làm xong thì tự đi tiếp. */
+export interface Goal { chore?: boolean | undefined; raid?: string; siege?: { id: string; face: number }; boss?: { id: string; face: number }; leaders?: Lead }
 
 export interface ChangeOptions {
   commandId?: string;
@@ -131,8 +133,11 @@ export interface Player extends PlayerInfo {
 
 export interface Viewer {
   playerId: string;
+  token: string;
   device: "web" | "mobile";
   isOpen(): boolean;
+  /** Báo lý do rồi ngắt, máy đó về màn đăng nhập. */
+  expel(text: string): void;
   send(message: ServerMessage): void;
   /** Gửi một ServerMessage đã chuyển sẵn thành chữ, để tin cho nhiều người chỉ chuyển một lần. */
   sendText(text: string): void;
@@ -161,11 +166,14 @@ export class World {
   private turns = 0;
   /** Ai đã nhận địa hình trong từng mảnh bản đồ, để báo một bãi vừa đổi mà không phải hỏi hết mọi người. */
   private readonly watching = new Map<string, Set<Session>>();
+  /** Mọi kết nối đã đăng nhập, kể cả khi còn đang đợi vào thế giới. */
+  private readonly viewers = new Set<Viewer>();
   private readonly timers: NodeJS.Timeout[] = [];
   private stopped = false;
   readonly db: Db;
   readonly alliances: Alliances;
   readonly chat: Chat;
+  readonly moderation: Moderation;
   readonly sieges: Sieges;
   readonly settings: Settings;
   readonly trades: Trades;
@@ -173,6 +181,7 @@ export class World {
   readonly ranks: Ranks;
   readonly nature: Nature;
   readonly spiral: Spiral;
+  readonly bosses: Bosses;
   /** Việc đụng tới nhiều người chạy lần lượt ở đây, nên không bao giờ có hai việc khóa chéo nhau. */
   private council: Promise<unknown> = Promise.resolve();
   private warring = false;
@@ -194,6 +203,7 @@ export class World {
     this.pace = pace;
     this.alliances = new Alliances(this);
     this.chat = new Chat(this);
+    this.moderation = new Moderation(this);
     this.sieges = new Sieges(this);
     this.settings = settings;
     this.openedAt = openedAt;
@@ -212,6 +222,7 @@ export class World {
     this.ranks = new Ranks(this);
     this.nature = new Nature(this);
     this.spiral = new Spiral(this);
+    this.bosses = new Bosses(this);
   }
 
   static async load(db: Db, pace = 1): Promise<World> {
@@ -312,10 +323,12 @@ export class World {
     await world.sieges.load();
     world.sites.changedMines(Date.now());
     await world.chat.load();
+    await world.moderation.load();
     await world.trades.load();
     await world.treaties.load();
     await world.ranks.load();
     await world.nature.load();
+    await world.bosses.load();
     return world;
   }
 
@@ -342,6 +355,7 @@ export class World {
     await this.council;
     await Promise.allSettled([...this.players.values()].map((p) => p.queue));
     await this.spiral.flush();
+    await this.bosses.flush();
     await this.saveExplored();
   }
 
@@ -563,6 +577,7 @@ export class World {
       const at: Point = [unit.x, unit.y];
       if (unit.army) {
         this.requireFree(unit.army);
+        this.bosses.leave(unit.army, draft.now);
         delete unit.army.chore;
         if (unit.army.load || countTroops(unit.army.wounded)) throw new CommandError("Đạo này đang mang tài nguyên hoặc người bị thương. Hãy cho về trại trước.");
         unit.march = this.sendArmy(player, draft, unit.army, at, x, y, goal);
@@ -597,6 +612,7 @@ export class World {
       unit.march = null;
       if (!unit.army) return;
       this.requireFree(unit.army);
+      this.bosses.leave(unit.army, draft.now);
       unit.army.task = { kind: "hold" };
     });
   }
@@ -922,9 +938,10 @@ export class World {
   }
 
   /** Chọn việc theo thứ nằm ở chỗ đến, rồi tìm đường tới đó. */
-  private sendArmy(player: Player, draft: Draft, army: StoredArmy, at: Point, x: number, y: number, { raid, siege, leaders }: Goal = {}): March {
+  private sendArmy(player: Player, draft: Draft, army: StoredArmy, at: Point, x: number, y: number, { raid, siege, boss, leaders }: Goal = {}): March {
     const { camp, now } = draft;
     const fleet = isFleet(army.troops);
+    if (boss) return this.sendToBoss(player, army, at, this.bosses.aim(player, army, boss, now), now);
     if (fleet && siege) throw new CommandError("Thuyền không tới được rào trại. Hãy chở quân bộ tới.");
     const joined = siege && this.sieges.join(player, siege.id, siege.face);
     if (joined) [x, y] = facePoint(this.players.get(joined.siege.owner)!.camp, siege!.face);
@@ -971,6 +988,16 @@ export class World {
     return march;
   }
 
+  /** Ai cũng biết đường tới chỗ trùm, nên không cần mở mây trước. Đường xa thì đi nhanh hơn để kịp trận. */
+  sendToBoss(player: Player, army: StoredArmy, at: Point, { task, spot }: { task: Army["task"]; spot: Point }, now: number, within?: number): March {
+    army.task = task;
+    return this.bossMarch(player, army, at, spot, now, within);
+  }
+  private bossMarch(player: Player, army: StoredArmy, at: Point, to: Point, now: number, within = this.bosses.walk): March {
+    const path = findPath(at, [Math.floor(to[0]), Math.floor(to[1])], (x, y) => this.terrain.passable(x, y)) ?? [at, to];
+    return createMarch(path, Math.max(this.armySpeed(player, army, now, false), (pathLength(path) / within) * 1_000), now);
+  }
+
   /** Chỉ đánh được đạo quân đang đứng yên, mình nhìn thấy, của phe khác, ở vùng chiến tranh. */
   private aimAt(player: Player, army: StoredArmy, unitId: string, x: number, y: number, now: number): Army["task"] {
     const target = this.ownerOf(unitId);
@@ -979,6 +1006,7 @@ export class World {
     const refusal = this.refusal(player, target.player);
     if (refusal) throw new CommandError(refusal);
     if (!isWarLand(x, y)) throw new CommandError("Đây là vùng an toàn, không ai đánh nhau được.");
+    if (target.unit.army.task.kind === "boss") throw new CommandError("Đạo này đang đánh trùm. Quanh chỗ trùm không ai đánh nhau.");
     const [ours, theirs] = [army, target.unit.army].map((a) => isFleet(a.troops));
     if (!ours && theirs) throw new CommandError("Quân bộ không đánh được thuyền. Hãy cử một đoàn thuyền.");
     if (ours && !theirs && !countTroops(shoreFleet(army.troops))) throw new CommandError("Chỉ Bè Lao mới ném lao được vào bờ.");
@@ -1057,14 +1085,19 @@ export class World {
   private armyEatsPerHour = (army: StoredArmy) =>
     ((countTroops(army.troops) + countTroops(army.wounded) + cargoCount(army)) * PEOPLE.soldierEatsPerDay) / 24;
 
-  private goHome(player: Player, unit: UnitChange, now: number, camp = player.camp): void {
+  goHome(player: Player, unit: UnitChange, now: number, camp = player.camp): void {
     const army = unit.army!;
+    const fromBoss = this.bosses.leave(army, now);
     army.task = { kind: "return" };
     const pace = (army.battle?.netted ? 1 - TRAIT.slowReturn : 1) * (1 + quirk(player.state, "duong_ve"));
     delete army.battle;
     delete army.harvest;
     const at: Point = [unit.x, unit.y];
     const gate = isFleet({ ...army.troops, ...army.wounded }) ? this.nearestBerth(player, at) : [camp.x, camp.y + 2] as const;
+    if (fromBoss) {
+      unit.march = this.bossMarch(player, army, at, [gate[0] + 0.5, gate[1] + 0.5], now);
+      return;
+    }
     const path = findPath(at, gate, this.walk(player, army));
     // Nhánh đi thẳng để đạo quân không bao giờ bị kẹt ngoài trại, ví dụ khi trại vừa phải dời về vùng nhà xa.
     unit.march = createMarch(path ?? [at, [gate[0] + 0.5, gate[1] + 0.5]], this.armySpeed(player, army, now, isWarLand(unit.x, unit.y)) * pace, now);
@@ -1083,6 +1116,14 @@ export class World {
     if (task.kind === "guard" && !this.alliances.flag(task.flag)) {
       draft.reports.push(this.note(draft, unit, "Tới nơi thì cột cờ không còn. Quân đang quay về."));
       return this.goHome(player, unit, draft.now);
+    }
+    if (task.kind === "boss") {
+      const next = this.bosses.arrive([unit.x, unit.y], task, draft.now);
+      if (next === null) {
+        draft.reports.push(this.note(draft, unit, "Tới nơi thì trùm đã đi. Quân đang quay về."));
+        this.goHome(player, unit, draft.now);
+      } else if (next !== "here") unit.march = this.sendToBoss(player, army, [unit.x, unit.y], next, draft.now);
+      return;
     }
     // Quân tới hạ cờ hoặc đánh người thì đứng chờ warStep ghép trận, vì trận đó còn đụng tới người khác.
     if (!("site" in task)) return;
@@ -1193,7 +1234,7 @@ export class World {
     }
     draft.reports.push({
       ...this.place(draft, unit), kind: "battle", beast: task.beast, ...(task.bandit && { bandit: true as const }), level: task.level, won: battle.won, sent, fallen: battle.fallen,
-      enemy: beastTroops(task.beast, task.level), history: battle.history, reward, minutes, orders: battle.orders,
+      enemy: beastTroops(task.beast, task.level), history: battle.history, reward, minutes, orders: battle.orders, ...(army.leaders && { chief: army.leaders.chief }),
       ...(shards && (shards.su_thi || shards.huyen_thoai) && { shards }),
     });
   }
@@ -1224,7 +1265,7 @@ export class World {
       const target = this.ownerOf(targetId);
       const there = target?.unit.army && !target.unit.march && isWarLand(target.unit.x, target.unit.y)
         && Math.hypot(target.unit.x - unit.x, target.unit.y - unit.y) < (isFleet(unit.army!.troops) && !isFleet(target.unit.army.troops) ? NAVY.reach + 1.5 : 3) && !this.refusal(player, target.player);
-      if (!there) await this.sendHome(player, unit, "Tới nơi thì đạo quân kia đã đi. Quân đang quay về.");
+      if (!there || target.unit.army!.task.kind === "boss") await this.sendHome(player, unit, "Tới nơi thì đạo quân kia đã đi. Quân đang quay về.");
       else if (target.unit.army!.task.kind !== "duel") await this.duel([player, unit], [target.player, target.unit]);
     }
 
@@ -1347,7 +1388,7 @@ export class World {
     const looted = battle.loot && !army.load ? this.grab(draft, army, battle.loot) : null;
     draft.reports.push({
       ...this.place(draft, unit), kind: "duel", foe: task.foe, won: battle.won, sent, fallen: battle.fallen, enemy: task.battle.start[1], enemyLeft: battle.enemyLeft,
-      dead, orders: battle.orders, ...(looted && { looted }), ...(robbed && { robbed }),
+      dead, orders: battle.orders, ...(army.leaders && { chief: army.leaders.chief }), ...(looted && { looted }), ...(robbed && { robbed }),
     });
     const { after } = task;
     const stays = battle.won && !looted && after.kind !== "return"
@@ -1736,6 +1777,7 @@ export class World {
     this.treaties.tick(now);
     this.nature.tick(now);
     this.spiral.tick(now);
+    this.bosses.tick(now);
     if (!this.warring && this.hasWar()) {
       this.warring = true;
       this.inCouncil(() => this.warStep()).catch(logError).finally(() => { this.warring = false; });
@@ -1792,12 +1834,14 @@ export class World {
 
   async attach(viewer: Viewer): Promise<void> {
     const player = this.players.get(viewer.playerId)!;
+    this.viewers.add(viewer);
     await this.enqueue(player, async () => {
       // Tính phần vắng mặt theo luật vắng mặt trước, rồi mới coi là đã có mặt.
       await this.change(player, ({ camp, now }) => {
         camp.seenAt = now;
         camp.stats[viewer.device]++;
       });
+      const { recovery_hash } = await this.db.selectFrom("accounts").select("recovery_hash").where("id", "=", player.id).executeTakeFirstOrThrow();
       if (!viewer.isOpen()) return;
       const session: Session = { viewer, player, view: null, sentCells: new Set(), chunks: new Set(), turn: this.turns++, seen: new Map(), flags: new Map(), sieges: NO_SIEGES };
       this.sessions.set(viewer, session);
@@ -1806,8 +1850,8 @@ export class World {
       viewer.send({
         t: "welcome", now: Date.now(), pace: this.pace,
         player: { id, name, faction, origin, leader, camp },
-        units: [...player.units.values()].map(ownUnit), camp: player.state, reports: player.reports, tuning: tuning(), crafts: craftRules(), openedAt: this.openedAt, rings: this.sites.ringOpensAt, regionalsAt: this.regionalsAt, nature: this.nature.view(), spiral: this.spiral.view(player),
-        docks: this.terrain.docks.filter((d) => d.faction === faction).map(({ x, y }) => ({ x, y })),
+        units: [...player.units.values()].map(ownUnit), camp: player.state, reports: player.reports, tuning: tuning(), crafts: craftRules(), openedAt: this.openedAt, rings: this.sites.ringOpensAt, regionalsAt: this.regionalsAt, nature: this.nature.view(), spiral: this.spiral.view(player), bosses: this.bosses.view(player),
+        docks: this.terrain.docks.filter((d) => d.faction === faction).map(({ x, y }) => ({ x, y })), recoverable: recovery_hash !== null,
       });
       this.sendDevices(player);
       this.alliances.greet(viewer);
@@ -1827,7 +1871,13 @@ export class World {
     this.broadcast({ t: "tuning", tuning: next });
   }
 
+  /** Ngắt mọi máy đang mở của một người, trừ máy đang dùng phiên `keep`. */
+  kick(playerId: string, text: string, keep?: string): void {
+    for (const viewer of [...this.viewers]) if (viewer.playerId === playerId && viewer.token !== keep) viewer.expel(text);
+  }
+
   detach(viewer: Viewer): void {
+    this.viewers.delete(viewer);
     const session = this.sessions.get(viewer);
     if (!this.sessions.delete(viewer) || !session) return;
     const { player } = session;

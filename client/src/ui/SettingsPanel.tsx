@@ -1,12 +1,20 @@
 import { useSyncExternalStore } from "react";
 import { audio } from "../fx/audio.ts";
+import type { GameClient } from "../net.ts";
+import { AccountBlock } from "./AccountBlock.tsx";
 import { Icon, Sheet } from "./common.tsx";
 
-export function SettingsPanel({ devices, onLeave, onClose }: { devices: number; onLeave: () => void; onClose: () => void }) {
+export function SettingsPanel({ client, name, recoverable, devices, onLeave, onClose }: { client: GameClient; name: string; recoverable: boolean; devices: number; onLeave: () => void; onClose: () => void }) {
   const { on, volume, music } = useSyncExternalStore(audio.subscribe, audio.getSettings);
   const percent = Math.round(volume * 100);
   return (
     <Sheet title="Cài đặt" icon={<Icon name="cai_dat" size={52} />} onClose={onClose}>
+      <div className="block">
+        <h3>Tài khoản</h3>
+        <AccountBlock client={client} name={name} recoverable={recoverable} />
+        <button onClick={onLeave}>Đăng xuất</button>
+        <p className="muted">{devices > 1 ? `Đang mở trên ${devices} thiết bị. ` : ""}Triều Rút bản {__VERSION__}</p>
+      </div>
       <div className="block">
         <h3>Âm thanh</h3>
         <label className="switch">
@@ -27,11 +35,6 @@ export function SettingsPanel({ devices, onLeave, onClose }: { devices: number; 
       <div className="block">
         <h3>Chuyển động</h3>
         <p className="muted">Bật giảm chuyển động trong cài đặt của máy thì game tự tắt hoạt cảnh giao diện và chỉ hiện hiệu ứng dạng hình tĩnh.</p>
-      </div>
-      <div className="block">
-        <h3>Tài khoản</h3>
-        <button onClick={onLeave}>Đăng xuất</button>
-        <p className="muted">{devices > 1 ? `Đang mở trên ${devices} thiết bị. ` : ""}Triều Rút bản {__VERSION__}</p>
       </div>
     </Sheet>
   );

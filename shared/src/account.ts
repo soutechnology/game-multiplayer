@@ -1,0 +1,45 @@
+import { z } from "zod";
+import { FACTIONS } from "./constants.ts";
+import { LEADERS, ORIGINS } from "./balance.ts";
+
+const newPassword = z.string().min(8, "Mật khẩu cần ít nhất 8 ký tự.").max(200, "Mật khẩu dài tối đa 200 ký tự.");
+const anyPassword = z.string().min(1, "Bạn điền mật khẩu hiện tại nhé.").max(200);
+
+const SignupProof = z.object({
+  seed: z.string().max(40), bits: z.number().int().min(0).max(32), until: z.number().int(), mac: z.string().max(60),
+  answer: z.number().int().min(0),
+});
+
+export const RegisterBody = z.object({
+  name: z.string().trim().min(3, "Tên cần ít nhất 3 ký tự.").max(20, "Tên dài tối đa 20 ký tự.")
+    .regex(/^[\p{L}\p{M}\p{N}_ ]+$/u, "Tên chỉ gồm chữ, số, dấu cách và gạch dưới."),
+  password: newPassword,
+  faction: z.enum(FACTIONS),
+  origin: z.enum(ORIGINS).default("hai_luom"),
+  leader: z.enum(LEADERS).default("kieu_thanh_moc"),
+  proof: SignupProof.optional(),
+});
+export const LoginBody = z.object({ name: z.string().trim().min(1).max(20), password: z.string().min(1).max(200) });
+export const PasswordBody = z.object({ old: anyPassword, password: newPassword });
+export const RecoveryBody = z.object({ password: anyPassword });
+export const RecoverBody = z.object({
+  name: z.string().trim().min(1, "Bạn điền tên trong game nhé.").max(20),
+  code: z.string().max(60).transform(plainCode).refine((c) => c.length === CODE.length, "Mã khôi phục gồm 16 chữ và số, xem lại mã bạn đã lưu nhé."),
+  password: newPassword,
+});
+
+export interface AuthResult { token: string }
+/** Mã chỉ hiện đúng một lần, máy chủ không giữ bản đọc được. */
+export interface RecoveryResult { code: string }
+
+/** Mã khôi phục: bỏ I, L, O, U cho khỏi đọc nhầm khi chép tay. */
+export const CODE = { alphabet: "0123456789ABCDEFGHJKMNPQRSTVWXYZ", length: 16 } as const;
+export const showCode = (code: string) => code.replace(/(.{4})(?=.)/g, "$1-");
+/** Gõ chữ thường, thiếu gạch hay nhầm O với 0 đều được. */
+export function plainCode(typed: string): string {
+  return typed.toUpperCase().replace(/[\s-]/g, "").replaceAll("O", "0").replace(/[IL]/g, "1");
+}
+
+export const FEEDBACK = { kinds: ["loi", "gop_y"], minLength: 10, maxLength: 1_000, perDay: 20 } as const;
+export type FeedbackKind = (typeof FEEDBACK.kinds)[number];
+export const FEEDBACK_NAME: Record<FeedbackKind, string> = { loi: "Báo lỗi", gop_y: "Góp ý" };

@@ -57,3 +57,5 @@ Sở trường, quen đất và phối hợp cộng lại không quá 20%.
 ## Trong trận
 
 Trước khi xuất quân, bạn chọn tướng ra lệnh ở nhịp thứ mấy. Thua trận thì tướng nghỉ 6 giờ. Mất trại thì một tướng đang ở nhà bị bắt, được thả sau tối đa 48 giờ. Không bao giờ mất tướng.
+
+Mỗi tướng có lời thoại riêng. Tướng nói khi bạn mở thẻ tướng hoặc bấm vào đạo quân, lúc xuất quân, lúc ra lệnh, và khi thắng hay thua.

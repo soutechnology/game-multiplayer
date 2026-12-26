@@ -39,7 +39,7 @@ Nhân vật được dựng khối 3D trong `art/khoi/` rồi chụp thành hìn
 
 - Tên khung: `<mã>_<động tác>_<hướng>_<số>`, ví dụ `vach_da_di_dn_03`.
 - Động tác: `dung` 4 khung, `di` 8, `danh` 8, `guc` 6 (ngã xuống, chạy một lần rồi dừng ở khung cuối). Tốc độ 12 khung mỗi giây.
-- Hướng: `b` lên, `db` lên phải, `d` phải, `dn` xuống phải, `n` xuống. Ba hướng bên trái thì lật `scale.x = -1`.
+- Hướng: `b` lên, `db` lên phải, `d` phải, `dn` xuống phải, `n` xuống. Ba hướng bên trái `tn` xuống trái, `t` trái, `tb` lên trái chụp riêng để bóng đổ cùng phía với bóng nhà, gói thành `<mã>_trai@2x`, game chỉ tải khi có quân quay sang trái. Loại nào chưa có gói trái thì game lật `scale.x = -1` hình bên phải.
 - Màu phe: đặt khung cùng tên thêm hậu tố `_mau` (gói `<mã>_mau@2x.json`) chồng lên trên rồi đổi `tint`.
 - Thú hoang và địch (`oc_bun`, `quan_reu`, `cua_dat`, `thu_gio`) không có lớp `_mau`.
 - Khung đã cắt viền thừa (`trimmed`), PixiJS tự bù lại đúng chỗ.
@@ -60,6 +60,7 @@ python art/dua_blender.py
 Trong mã client:
 
 - `client/src/fx/audio.ts`: `audio.play("chem")`. Khoảng nghỉ và số tiếng chồng nhau của từng âm khai báo trong `SOUNDS`. Mọi nút bấm tự có tiếng.
+- `client/src/fx/lines.ts`: lời thoại của tướng và trùm. Mỗi câu có mã `<ai>.<lúc>.<số>`, ví dụ `cat_tham.thang.2`. Tệp lồng tiếng đặt tên theo mã này. Chưa có phần phát giọng.
 - `client/src/fx/effects.ts`: `EffectPlayer` phát hiệu ứng trên bản đồ hoặc trên màn trại, chạy hết thì tự gỡ.
 - `client/src/fx/events.ts`: đổi trạng thái từ máy chủ thành sự kiện, mỗi việc chỉ báo một lần. Thêm sự kiện mới ở đây, không cần thêm tin mạng.
 
@@ -89,6 +90,8 @@ cd art && npm install && npx playwright install chromium && npm run build
 cd art/khoi && pip install bpy numpy scipy scikit-image pillow OpenEXR
 python xuat_quan.py vach_da khung b,db,d,dn,n     # vài phút mỗi binh chủng, có thể chia hướng ra nhiều tiến trình
 python dong_goi.py khung ../../assets/quan_khoi vach_da
+python xuat_quan.py vach_da khung tn,t,tb         # ba hướng trái
+python dong_goi.py khung ../../assets/quan_khoi trai vach_da
 python vat_tinh.py khung ../../assets/quan_khoi            # cột cờ liên minh
 for m in do_thach_kien kieu_thanh_moc le_hai_trieu ma_phi_van sa_nhuoc_lan lam_truc_vi ho_ne_sinh trinh_bach_lang quach_mai cat_tham vong_trieu; do python xuat_tuong.py $m ../../assets/tuong_khoi/$m.png 1024 48; done
 python ghep_tuong.py ../../assets/tuong_khoi ../../assets/tuong   # trau chuốt rồi đặt lên nền màu phe, 512px

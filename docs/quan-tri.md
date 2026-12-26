@@ -4,7 +4,7 @@
 
 Ký hiệu: ✅ đã có trong game · 🟡 có một phần · 📝 mới là kế hoạch · ❓ chưa quyết. **[Đoán]** là con số ước đoán, chưa qua chơi thử. Bảng đầy đủ ở [Trạng thái](trang-thai.md).
 
-**Trong game hiện nay:** đăng nhập hai lớp, tìm người chơi, tặng quà, nhật ký tặng, chỉnh chỉ số trận, đặt thời gian bảo vệ người mới và ngày mở vùng giữa. Các phần khác là kế hoạch.
+**Trong game hiện nay:** đăng nhập hai lớp, tìm người chơi, tặng quà, nhật ký tặng, khóa tài khoản, cấm chat, xử lý báo cáo chat, đọc góp ý, chỉnh chỉ số trận, đặt thời gian bảo vệ người mới và ngày mở vùng giữa. Các phần khác là kế hoạch.
 
 ## Đang có trong game
 
@@ -14,12 +14,17 @@ Ký hiệu: ✅ đã có trong game · 🟡 có một phần · 📝 mới là k
 | Tìm người chơi | Theo tên, xem đang chơi hay không, cấp trại, lực chiến |
 | Xem một người chơi | Tài nguyên, phút rút ngắn, số lính, số dân và quà đã nhận |
 | Tặng quà | Thức ăn, gỗ, đá, đá lửa và phút rút ngắn, kèm lời nhắn. Phải ghi lý do |
+| Xử lý tài khoản | Khóa hoặc cấm chat 1, 3, 7, 30 ngày hay không có hạn, gỡ phạt, cấp mã khôi phục. Phải ghi lý do, người chơi đọc được lý do phạt. Mỗi việc có nhật ký ở trang của người đó |
+| Báo cáo chat | Báo cáo gộp theo từng dòng, xem số lần người đó từng bị xử lý, rồi bỏ qua, xóa dòng, hoặc xóa và cấm chat |
+| Góp ý | Đọc góp ý và báo lỗi gửi từ trong game, kèm bản game và loại máy. Trả lời thì người gửi đọc được trong Nhật ký |
 | Nhật ký tặng | Ai tặng, cho ai, bao nhiêu, vì sao, lúc nào |
 | Chỉ số trận | Chỉnh quân, quân vùng, thuyền, thú, lệnh của từng tướng, hệ số bậc và thời gian trận, đánh thử, quay lại bản cũ |
 | Máy chủ | Thời gian bảo vệ người mới và ngày mở từng vành của vùng giữa, ngày học quân vùng, giới hạn viện trợ, lịch và mức độ thiên tai, gọi thử một đợt, kèm nhật ký trước và sau |
 
 - Mỗi lần tặng tối đa 10 triệu mỗi loại tài nguyên và 100.000 phút rút ngắn, để gõ nhầm số không làm hỏng máy chủ.
 - Bấm hai lần hay mất mạng giữa chừng cũng chỉ cộng một lần.
+- Người bị khóa bị ngắt ngay ở mọi máy. Trại vẫn nằm trên bản đồ và vẫn bị đánh được.
+- Chỉ cấp mã khôi phục khi chắc đúng là chủ tài khoản, vì ai có mã cũng đặt được mật khẩu mới.
 - Quà dùng để tặng người chơi được chọn, ví dụ người giới thiệu game. Không bao giờ bán.
 - Mở trang bằng `bash chay-game.sh quan-tri`, xem [README](../README.md#trang-quản-trị).
 - Chưa có: phân quyền, người thứ hai duyệt, thu hồi quà và các mục khác ở bảng dưới.
@@ -105,6 +110,18 @@ Cùng chỗ đó có ô đặt ngày bắt đầu học được quân vùng, m�
 | Lịch 10 tuần | Theo kịch bản mùa 1 | Mỗi tuần một loại, cấp riêng cho từng vùng, có bão biển hay không |
 
 Còi đã kêu thì đợt đó giữ nguyên, đổi lịch chỉ có tác dụng từ đợt sau. **Gọi thử một đợt** làm còi kêu ngay và thiên tai ập tới sau 10 phút trên cả bản đồ. Đây là thiên tai thật, kể cả với người mới, nên phải đánh dấu xác nhận.
+
+### Trùm thứ Bảy
+
+> ✅ Đã có trong game, ở mục Máy chủ.
+
+| Ô cấu hình | Mặc định | Ý nghĩa |
+| --- | --- | --- |
+| Bật trùm theo lịch | Bật | Tắt thì không mở lượt mới, trận đang diễn ra vẫn đánh tới cùng |
+| Giờ mở trong ngày | 12, 20, 22 | Từ 6 tới 23 giờ, tối đa bốn lượt mỗi thứ Bảy |
+| Máu trùm | 100% | Từ 5 đến 500%, nhân vào máu đã tính theo số người còn chơi |
+
+**Gọi thử một trùm** làm trùm hiện ngay và mở đánh sau 2 phút. Người chơi nhận thưởng thật, nhưng phe không được cộng Điểm Triều.
 
 ### Vòng xoáy
 

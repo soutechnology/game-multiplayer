@@ -19,7 +19,7 @@ const settle = (world: World, faction: Faction, x: number, y: number): Player =>
 /** Người xem chỉ ghi lại những gì nhận được. */
 function watch(world: World, player: Player): ServerMessage[] {
   const heard: ServerMessage[] = [];
-  const viewer: Viewer = { playerId: player.id, device: "web", isOpen: () => true, send: (m) => { heard.push(m); }, sendText: (t) => { heard.push(JSON.parse(t)); } };
+  const viewer: Viewer = { playerId: player.id, token: "", device: "web", expel: () => {}, isOpen: () => true, send: (m) => { heard.push(m); }, sendText: (t) => { heard.push(JSON.parse(t)); } };
   const session = { viewer, player, view: null, sentCells: new Set<string>(), chunks: new Set<string>(), turn: world.sessions.size, seen: new Map(), flags: new Map(), sieges: "" };
   world.sessions.set(viewer, session);
   player.sessions.add(session);
@@ -106,6 +106,8 @@ describe("Khi đông người", () => {
     for (let seq = 1; seq <= 5; seq++) say(seq);
     const chats = () => heard.flatMap((m) => (m.t === "chat" ? [m.lines.map((l) => l.seq)] : []));
     expect(chats()).toEqual([[1]]);
-    await expect.poll(chats, { timeout: 3_000 }).toEqual([[1], [2, 3, 4, 5]]);
+    // Dòng bị quản trị viên xóa trong lúc đang chờ thì không được hiện ra nữa.
+    await world.chat.erase(world.chat["waiting"][1]!.id);
+    await expect.poll(chats, { timeout: 3_000 }).toEqual([[1], [2, 4, 5]]);
   });
 });
