@@ -14,9 +14,8 @@ export function RingForm({ age, version, value }: { age: number; version: number
   const closing = RINGS.filter((r) => opened(value[r]) && !opened(draft[r])).map((r) => RING[r].name);
 
   return (
-    <section className="card apply">
-      <h2>Ngày mở vùng giữa</h2>
-      <p className="muted">Trước ngày này không ai đưa quân vào được và chưa thấy mỏ lớn ở đó. Đáy cạn và Rốn Nước nằm dưới biển, tới ngày mở thì nước rút và đất lộ ra. Ngày 1 là mở ngay từ đầu.</p>
+    <>
+      <section className="panel pad">
       <div className="amounts">
         {RINGS.map((r) => (
           <label key={r}>{RING[r].name}
@@ -26,8 +25,9 @@ export function RingForm({ age, version, value }: { age: number; version: number
         ))}
       </div>
       <div className="buttons"><button type="button" onClick={() => setText(typed(SEASON_ONE.ngay_mo_vung))}>Điền theo kịch bản mùa 1</button></div>
+      </section>
       <SaveBar name="ngay_mo_vung" version={version} value={value} draft={draft}
         warning={closing.length > 0 ? `${closing.join(", ")} đang mở sẽ đóng lại. Quân và trại đang ở trong đó không bị mất, nhưng không ai đưa quân tới đó được cho tới ngày mở. Vành nào không có trại hay cờ thì biển dâng lại, thuyền và quân ở đó tự lùi về.` : null} />
-    </section>
+    </>
   );
 }

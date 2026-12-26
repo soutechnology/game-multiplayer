@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { RESOURCES, type Bag, type Origin } from "./balance.ts";
 import { TuningBody, type Tuning } from "./tuning.ts";
+import type { Boss } from "./boss.ts";
+import type { Disaster } from "./nature.ts";
 import type { FeedbackKind } from "./account.ts";
 import type { Faction } from "./constants.ts";
 import { SETTINGS, type Setting, type SettingKey } from "./war.ts";
@@ -46,7 +48,11 @@ export interface PlayerDetail extends PlayerRow {
 }
 /** Một thế giới trong ô chọn của trang quản trị. waiting: báo cáo chat và góp ý chưa xử lý. */
 export interface WorldRow { world: number; up: boolean; total: number; online: number; waiting: number }
-export interface PlayerList { total: number; online: number; players: PlayerRow[] }
+/** Cách lọc danh sách người chơi. */
+export const PLAYER_FILTERS = ["tat_ca", "dang_choi", "bi_phat"] as const;
+export type PlayerFilter = (typeof PLAYER_FILTERS)[number];
+/** found: số người khớp ô tìm và cách lọc, players chỉ là những người đứng đầu. */
+export interface PlayerList { found: number; total: number; online: number; players: PlayerRow[] }
 
 export const TuningChange = z.object({
   /** Bản mà người sửa đang nhìn. Ai đó đã áp dụng bản khác trong lúc đó thì lần này bị từ chối. */
@@ -79,6 +85,19 @@ export interface ServerSettings {
   live: { [K in SettingKey]: { version: number; value: Setting<K> } };
   /** Mới nhất đứng đầu. */
   changes: SettingLine[];
+}
+
+/** Một tuần trong lịch mùa. */
+export interface SeasonWeek { week: number; disaster: Disaster | "dien_tap" | null; storm: boolean; boss: Boss | null; opens: string[] }
+export interface Upcoming { at: number; kind: "thien_tai" | "trum" | "mo_cua"; name: string }
+export interface SeasonPlan {
+  /** Ngày thứ mấy của máy chủ, ngày mở là 1. */
+  day: number;
+  /** Tuần đang chơi của mùa. */
+  week: number;
+  weeks: SeasonWeek[];
+  /** Sự kiện sắp tới, gần nhất đứng đầu. */
+  upcoming: Upcoming[];
 }
 
 // ---------------------------------------------------------------- Xử lý người chơi

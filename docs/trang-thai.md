@@ -75,9 +75,9 @@ Khi làm tiếp thì sửa game theo thiết kế, trừ dòng ghi khác.
 | Chỗ khác | Thiết kế | Game đang chạy |
 | --- | --- | --- |
 | Mở vùng giữa | Ngày 15, 29, 50 | Vào được ngay từ đầu để chơi thử, đổi được bằng cấu hình `ngay_mo_vung`. Máy chủ thật hẹn giờ mở bằng `may-chu.sh mo-cua` thì theo đúng thiết kế |
-| Quân vùng | Học từ ngày 8 | Học được ngay để chơi thử, đổi được trong trang quản trị, mục Máy chủ |
+| Quân vùng | Học từ ngày 8 | Học được ngay để chơi thử, đổi được trong trang quản trị, mục Cài đặt máy chủ |
 | Mảnh tướng | Từ nhiệm vụ ngày, tuần, trùm, truyện | Trận thắng thú đầu tiên mỗi ngày cho 6 mảnh sử thi và 3 mảnh huyền thoại, mỗi trùm cho 10 và 5 mảnh, tạm thay các nguồn chưa có |
-| Mặt biển | Rộng rồi rút dần vào ngày 29 và 50 lúc 20:00 | Rút đúng lúc vành mở. Mặc định mọi vành mở ngay để chơi thử, nên muốn thấy biển rút thì đặt ngày mở trong mục Máy chủ |
+| Mặt biển | Rộng rồi rút dần vào ngày 29 và 50 lúc 20:00 | Rút đúng lúc vành mở. Mặc định mọi vành mở ngay để chơi thử, nên muốn thấy biển rút thì đặt ngày mở trong mục Cài đặt máy chủ |
 | Miễn thiên tai | Trại từ Bậc Trại 14 trở xuống và 9 ngày đầu | Chỉ 9 ngày đầu |
 | Hết mùa | Sang mùa mới | Chưa có mùa mới nên lịch thiên tai chạy lại từ tuần 2 |
 | Dời trại | Mất 2 giờ đường, tới được cả biên viễn và đáy cạn | Tới ngay, chỉ trong đất liên minh ở vùng nhà |

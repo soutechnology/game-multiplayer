@@ -4,13 +4,14 @@ import Fastify, { type FastifyInstance, type FastifyRequest } from "fastify";
 import type { Selectable } from "kysely";
 import { z } from "zod";
 import {
-  AdminLoginBody, DEFAULT_TUNING, FeedbackAnswer, GiftBody, PlayerAct, RESOURCES, ReportAnswer, SETTINGS, SettingChange, TuningChange, marksOf, pay, readTuning, settle, soldiersTotal,
-  type FeedbackLine, type GiftLine, type Inbox, type Listing, type PlayerDetail, type PlayerList, type PlayerRow, type ReportLine, type ServerSettings, type SettingKey, type SettingLine, type TuningList, type WorldRow,
+  AdminLoginBody, DEFAULT_TUNING, FeedbackAnswer, GiftBody, PLAYER_FILTERS, PlayerAct, RESOURCES, ReportAnswer, SETTINGS, SettingChange, TuningChange, marksOf, pay, readTuning, settle, soldiersTotal,
+  type FeedbackLine, type GiftLine, type Inbox, type Listing, type PlayerDetail, type PlayerList, type PlayerRow, type ReportLine, type SeasonPlan, type ServerSettings, type SettingKey, type SettingLine, type TuningList, type WorldRow,
 } from "@game/shared";
 import { adminLogin, adminLogout, findAdmin, knowAdmin, type Admin } from "./adminAuth.ts";
 import type { Database, Db } from "./db.ts";
 import { CommandError } from "./errors.ts";
 import { powerOf } from "./ranks.ts";
+import { seasonPlan } from "./seasonPlan.ts";
 import type { Player, World } from "./world.ts";
 import type { Worlds } from "./worlds.ts";
 
@@ -86,13 +87,16 @@ export async function createAdminApi(db: Db, world: World, logger: boolean, { ad
     return answer?.status === 200 ? { world: n, ...JSON.parse(answer.text) } : { world: n, up: false, total: 0, online: 0, waiting: 0 };
   })));
 
+  app.get("/lich", async (): Promise<SeasonPlan> => seasonPlan(world, Date.now()));
+
   app.get("/players", async (request): Promise<PlayerList> => {
-    const { q } = z.object({ q: z.string().max(40).default("") }).parse(request.query);
+    const { q, loc } = z.object({ q: z.string().max(40).default(""), loc: z.enum(PLAYER_FILTERS).default("tat_ca") }).parse(request.query);
     const wanted = plain(q);
     const all = [...world.players.values()];
-    const players = all.filter((p) => plain(p.name).includes(wanted)).map((p) => rowOf(world, p))
-      .sort((a, b) => Number(b.online) - Number(a.online) || b.seenAt - a.seenAt).slice(0, MAX_ROWS);
-    return { total: all.length, online: all.filter(world.isOnline).length, players };
+    const found = all.filter((p) => plain(p.name).includes(wanted)).map((p) => rowOf(world, p))
+      .filter((p) => loc === "tat_ca" || (loc === "dang_choi" ? p.online : p.locked || p.muted))
+      .sort((a, b) => Number(b.online) - Number(a.online) || b.seenAt - a.seenAt);
+    return { found: found.length, total: all.length, online: all.filter(world.isOnline).length, players: found.slice(0, MAX_ROWS) };
   });
 
   app.get("/players/:id", async (request): Promise<PlayerDetail> => {

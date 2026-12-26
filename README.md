@@ -48,7 +48,9 @@ Khi sửa mã, chạy `npm run dev:server` và `npm run dev:client` ở hai cử
 
 ## Trang quản trị
 
-Tìm người chơi, tặng tài nguyên hoặc phút rút ngắn, xem nhật ký tặng. Khóa tài khoản, cấm chat, xử lý báo cáo chat, đọc và trả lời góp ý. Chỉnh chỉ số quân, thú và thời gian trận khi game đang chạy, đánh thử trước khi áp dụng và quay lại bản cũ được. Đặt thời gian bảo vệ người mới và ngày mở từng vành của vùng giữa cho máy chủ này. Trang viết bằng Next.js trong `admin`, không đụng thẳng vào cơ sở dữ liệu mà gọi cổng quản trị (8090) của máy chủ game, vì thế giới đang chạy nằm trong bộ nhớ của máy chủ đó.
+Mở ra là trang Tổng quan: việc cần xử lý, sự kiện sắp tới và lịch cả mùa. Tìm người chơi, tặng tài nguyên hoặc phút rút ngắn, xem quà đã tặng. Khóa tài khoản, cấm chat, xử lý báo cáo chat, đọc và trả lời góp ý. Chỉnh chỉ số quân, thú và thời gian trận khi game đang chạy, đánh thử trước khi áp dụng và quay lại bản cũ được. Đặt thời gian bảo vệ người mới và ngày mở từng vành của vùng giữa cho máy chủ này. Trang viết bằng Next.js trong `admin`, không đụng thẳng vào cơ sở dữ liệu mà gọi cổng quản trị (8090) của máy chủ game, vì thế giới đang chạy nằm trong bộ nhớ của máy chủ đó.
+
+Thêm một khóa vào `SETTINGS` thì thêm tên, nhóm và câu giải thích ở `may-chu/words.ts`, ô nhập ở `may-chu/SettingForm.tsx`. Quên chỗ nào thì `npm run typecheck` báo. Thêm chỉ số trận thì khai ở `chi-so/draft.ts` và xếp vào một nhóm ở `chi-so/TuningEditor.tsx`.
 
 ```sh
 npm run tao-quan-tri -- ten-quan-tri   # in mật khẩu và mã QR một lần; chạy lại là cấp mới

@@ -1,0 +1,13 @@
+const PATHS = {
+  tong_quan: "M4 13h6V4H4zM14 20h6v-9h-6zM4 20h6v-3H4zM14 7h6V4h-6z",
+  nguoi_choi: "M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c.4-3.6 3-5.5 6.500-5.500s6.100 1.900 6.500 5.500M16 4.500a3.500 3.500 0 0 1 0 6.200M18 14.800c2 .8 3.200 2.600 3.500 5.200",
+  bao_cao: "M5 21V4M5 4h13l-2.500 4.500L18 13H5",
+  gop_y: "M4 5h16v11H10l-5 4v-4H4z",
+  tang_qua: "M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7c-1.500-4-6-4-6-1.500C6 7 9 7 12 7zM12 7c1.500-4 6-4 6-1.500C18 7 15 7 12 7z",
+  cai_dat: "M4 7h9M17 7h3M4 17h3M11 17h9M15 9.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5zM9 19.500a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5z",
+  chi_so: "M5 4l14 14M19 4L5 18M3.500 15.500l5 5M20.500 15.500l-5 5",
+  menu: "M4 7h16M4 12h16M4 17h16",
+  toi: "M9 5l7 7-7 7", lui: "M15 5l-7 7 7 7",
+} as const;
+export type IconName = keyof typeof PATHS;
+export const Icon = ({ name }: { name: IconName }) => <svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><path d={PATHS[name]} /></svg>;

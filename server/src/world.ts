@@ -398,7 +398,7 @@ export class World {
   }
 
   /** Lúc bắt đầu học được quân vùng. */
-  private get regionalsAt(): number {
+  get regionalsAt(): number {
     return this.openedAt + ((this.settings.get("ngay_quan_vung").ngay - 1) * DAY) / this.pace;
   }
 
