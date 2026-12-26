@@ -7,7 +7,7 @@
 .arrival > .sign-in { position: absolute; top: calc(14px + env(safe-area-inset-top)); right: max(18px, 2.4vw); }
 .sign-in { display: grid; place-items: center; min-height: 52px; padding: 2px 24px 8px; border-image: var(--nut-phu) / 22px stretch; color: #fff; font: 800 17px/1 var(--title); text-decoration: none; text-shadow: 0 1px 2px rgb(5 35 60 / 0.8); transition: scale 0.15s; }
 .sign-in:hover { scale: 1.05; } .sign-in:active { scale: 0.95; }
-.logo { position: relative; align-self: start; width: min(66vw, 100svh, 1100px); margin: max(1.5svh, env(safe-area-inset-top)) 0 0; aspect-ratio: 1605 / 361; }
+.logo { position: relative; align-self: start; width: min(46vw, 62svh, 720px); margin: max(1.5svh, env(safe-area-inset-top)) 0 0; aspect-ratio: 1200 / 902; }
 .logo img { display: block; width: 100%; height: 100%; }
 /* Vệt nắng quét qua mặt chữ vàng. */
 .logo::after { content: ""; position: absolute; inset: 0; mask: url("/web/ten.webp") 0 0 / 100% 100%; background: linear-gradient(105deg, transparent 42%, rgb(255 255 240 / 0.95) 49%, rgb(255 255 255 / 0.25) 52%, transparent 58%) 130% 0 / 300% 100% no-repeat; animation: loe 5s 1.6s ease-in-out infinite both; mix-blend-mode: soft-light; }
@@ -96,7 +96,7 @@
 .muster.enter nav { transition: transform 0.4s; animation: none; transform: translateY(-120%); }
 
 @media (max-height: 520px) and (orientation: landscape) {
-  .arrival .sign-in { min-height: 44px; top: 6px; font-size: 15px; } .logo { margin-top: 4px; width: min(60vw, 112svh); } .call { gap: 4px; } .call small { font-size: 13px; }
+  .arrival .sign-in { min-height: 44px; top: 6px; font-size: 15px; } .logo { margin-top: 4px; width: min(40vw, 66svh); } .call { gap: 4px; } .call small { font-size: 13px; }
   .muster nav { padding-top: 4px; } .muster ol { padding: 3px 20px 7px; gap: 26px; border-image-width: 22px; } .muster ol li img { width: 28px; height: 28px; } .muster ol li button { min-height: 0; font-size: 14px; } .muster ol li + li::before { width: 20px; } .back { width: 48px; height: 46px; } .muster nav .sign-in { min-height: 44px; font-size: 15px; }
   .lands { gap: 7px; padding: 5px max(26px, env(safe-area-inset-left)) 0; } .land-card { margin-bottom: 8px; border-width: 4px; border-radius: 16px; } .land-card label > b { bottom: 12px; } .land-card.on label > b { bottom: 142px; font-size: 28px; }
   .land-more { bottom: 8px; width: 280px; height: 132px; margin-left: -140px; gap: 3px; } .land-more q { font-size: 14.5px; line-height: 1.2; } .land-more p { display: none; } .land-more li { font-size: 14px; } .land-more li img { width: 24px; height: 24px; }
@@ -106,4 +106,4 @@
   .trades { gap: 12px; } .trades fieldset { gap: 7px; } .trades span { padding: 10px 8px 14px; border-image-width: 18px; gap: 2px; } .trades img { width: 52px; } .trades b { font-size: 14px; } .trades span small { font-size: 11.5px; } .trades input:checked + span { translate: 0 -7px; }
 }
 @media (prefers-reduced-motion: reduce) { .arrival *, .arrival, .muster * { animation: none !important; transition: none !important; } }
-@media (max-aspect-ratio: 1/1) { .logo { width: 92vw; margin-top: 78px; } .call .primary { min-width: 74vw; } }
+@media (max-aspect-ratio: 1/1) { .logo { width: 78vw; margin-top: 78px; } .call .primary { min-width: 74vw; } }

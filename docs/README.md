@@ -1,10 +1,10 @@
-# Triều Rút: toàn bộ kế hoạch, kịch bản và nội dung game
+# Kỷ Nguyên Bá Chủ: toàn bộ kế hoạch, kịch bản và nội dung game
 
 Thư mục này gom mọi thứ đã bàn về game vào một chỗ. Cập nhật ngày 25/12/2026, khi game ở bản 0.18.0.
 
 ## Game này là gì
 
-Triều Rút là game chiến thuật nhiều người chơi trên một thế giới hư cấu, chơi trên web và điện thoại bằng cùng một tài khoản. Ba trăm năm trước nước dâng nhấn chìm mọi thành phố. Nay nước rút dần, năm phe từ vành đất cao tiến vào lòng lục địa.
+Kỷ Nguyên Bá Chủ là game chiến thuật nhiều người chơi trên một thế giới hư cấu, chơi trên web và điện thoại bằng cùng một tài khoản. Ba trăm năm trước nước dâng nhấn chìm mọi thành phố. Nay nước rút dần, năm phe từ vành đất cao tiến vào lòng lục địa.
 
 - **Không nạp tiền.** Mọi sức mạnh đều do cày cuốc mà có.
 - **Đổi mùa là đổi lối chơi.** Mỗi mùa 10 tuần, theo thứ tự Xuân, Hạ, Thu, Đông. Hết bốn mùa thì bước sang thời đại mới, từ Đồ Đá tới Hiện Đại.
@@ -33,7 +33,7 @@ Triều Rút là game chiến thuật nhiều người chơi trên một thế g
 | [Tân thủ](tan-thu.md) | Tạo nhân vật, xây trại từ một túp lều, nhiệm vụ, bảo vệ người mới |
 | [Phát triển trại](phat-trien-trai.md) | “Làm gì giỏi nấy”: năm nghề, Bậc Trại, nét riêng, thay cho 25 cấp nhà chính |
 | [Cày cuốc](cay-cuoc.md) | Tài nguyên, giá xây, dân số, tướng, nhiệm vụ, sự kiện, bảng đua |
-| [Binh chủng và chiến tranh](binh-chung-chien-tranh.md) | 21 loại quân, cách tính trận, tướng, vây thành, hiệp định |
+| [Binh chủng và chiến tranh](binh-chung-chien-tranh.md) | 42 loại quân, cách tính trận, tướng, vây thành, hiệp định |
 | [Liên minh và chat](lien-minh-chat.md) | Lập liên minh, cờ, viện trợ, nghiên cứu, báo động, chat |
 
 ## Wiki cho người chơi

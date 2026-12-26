@@ -4,7 +4,7 @@ Mỗi đạo có một tướng chính và một phó tướng. Tướng làm qu
 
 Năm tướng này chọn được lúc tạo nhân vật.
 
-| Tướng | Phe | Giỏi dẫn | Lệnh tướng | Tác dụng ở kỹ năng cấp 5 |
+| Tướng | Phe | Quân ruột | Lệnh tướng | Tác dụng ở kỹ năng cấp 5 |
 | --- | --- | --- | --- | --- |
 | **Kiều Thanh Mộc** | Lâm Ước | Cung Búp | Mưa Lá | Quân mình đánh mạnh hơn 20% trong 2 nhịp. |
 | **Đỗ Thạch Kiên** | Thạch Trấn | Vách Da | Dựng Vách | Quân mình chịu đòn nhẹ hơn 20% trong 2 nhịp. |
@@ -14,16 +14,51 @@ Năm tướng này chọn được lúc tạo nhân vật.
 
 ## Tướng huyền thoại
 
-| Tướng | Phe | Giỏi dẫn | Lệnh tướng | Tác dụng ở kỹ năng cấp 5 |
+| Tướng | Phe | Quân ruột | Lệnh tướng | Tác dụng ở kỹ năng cấp 5 |
 | --- | --- | --- | --- | --- |
 | **Lam Trúc Vĩ** | Lâm Ước | Sào Vót | Rừng Sào | Cưỡi Gió và Cưỡi Mai của địch đánh yếu đi 30% trong 2 nhịp. |
 | **Hồ Nê Sinh** | Thạch Trấn | Lội Bùn | Kéo Lún | Địch mất 100% lợi thế địa hình trong 2 nhịp. |
-| **Trình Bạch Lãng** | Hải Đăng | Lao Dây | Thả Neo | Địch không rút được trong 3 nhịp, dù đã vỡ trận. |
+| **Trình Bạch Lãng** | Hải Đăng | Lao Dây và thuyền vai Ném | Thả Neo | Địch không rút được trong 3 nhịp, dù đã vỡ trận. |
 | **Quách Mai** | Kỵ Nguyên | Cưỡi Mai | Húc Đổ | Quân mình đánh mạnh hơn 40% trong 1 nhịp. |
 | **Cát Thâm** | Sa Lữ | Bẫy Hố | Sập Hố | Binh chủng địch đông nhất đánh yếu đi 100% trong 1 nhịp. |
+| **Đặng Yến Ba** | Hải Đăng | Thuyền vai Nhanh | Tạt Mạn | Đòn của quân mình bỏ qua 100% giáp của địch trong 2 nhịp. |
+| **Bùi Cự Mộc** | Lâm Ước | Thuyền vai Nặng | Khóa Bè | Thuyền nhanh của địch đánh yếu đi 30% trong 2 nhịp. |
+| **Mạc Ưng Phong** | Kỵ Nguyên | Quân bay vai Săn | Bổ Nhào | Quân bắn và ném của địch đánh yếu đi 30% trong 2 nhịp. |
+| **Đinh Lạc Nham** | Thạch Trấn | Quân bay vai Thả | Đá Dồn | Quân mình đánh mạnh hơn 50% trong 1 nhịp. |
+| **Tạ Nhiệt Vân** | Sa Lữ | Quân bay vai Đỡ | Nâng Cánh | Quân mình chịu thêm được 10% quân gục rồi mới vỡ trận, trong 3 nhịp. |
 | **Vọng Triều** | — | — | Thuận Mùa | Quân mình bớt 100% điểm trừ do mùa trong 3 nhịp. |
 
 Vọng Triều hiện chưa có cách nhận.
+
+## Tướng hợp quân
+
+Quân ruột là binh chủng ghi ở bảng trên, tính cả quân vùng cùng vai. Tướng và quân tăng sức cho nhau:
+
+| Đạo quân | Tướng tăng cho quân | Quân tăng cho tướng |
+| --- | --- | --- |
+| Quân ruột chiếm từ nửa đạo | Quân ruột mạnh hơn tới 10%, loại khác tới 4% | Lệnh mạnh thêm 25%, tướng mất máu ít hơn 15%, có tài cặp ruột |
+| Cùng quân bộ, cùng quân thủy hoặc cùng quân bay | Như trên | Không |
+| Tướng dẫn khác quân chủng, ví dụ tướng bộ dẫn thuyền | Không | Lệnh chỉ còn một nửa sức |
+
+| Tướng | Tài cặp ruột |
+| --- | --- |
+| Kiều Thanh Mộc | Quân bắn và ném đánh quân bay mạnh thêm 15% |
+| Đỗ Thạch Kiên | Quân bắn và ném đi cùng chịu đòn nhẹ hơn 5% |
+| Lê Hải Triều | Thêm 5% lính gục hồi lại ngay sau trận |
+| Mã Phi Vân | Địch thua chạy thì gục thêm 3% số quân còn lại |
+| Sa Nhược Lan | Phá rào nhanh thêm 10% |
+| Lam Trúc Vĩ | Nhịp đầu cả đạo chịu đòn nhẹ hơn 10% |
+| Hồ Nê Sinh | Cả đạo không bị trừ sức ở địa hình kỵ |
+| Trình Bạch Lãng | Thuyền ném vào bờ được 60% sức thay vì 50% |
+| Quách Mai | Nhịp đầu cả đạo đánh mạnh hơn 10% |
+| Cát Thâm | Địch chỉ đếm được ba phần tư số quân của đạo |
+| Đặng Yến Ba | Thua trận thì rút về nhanh hơn 20% |
+| Bùi Cự Mộc | Mỗi thủy thủ chở thêm được 1 lính bộ |
+| Mạc Ưng Phong | Bay được xa hơn 15% tính từ trại |
+| Đinh Lạc Nham | Đánh trúng loại mình khắc thì mạnh thêm 5% |
+| Tạ Nhiệt Vân | Thêm 5% lính gục hồi lại ngay sau trận |
+
+Vọng Triều không có quân ruột, dẫn quân nào cũng được đủ sức lệnh. Lệnh không bao giờ vượt quá 100%.
 
 ## Mảnh tướng
 
@@ -42,7 +77,7 @@ Cần dựng **Đá Khắc Tên** để chiêu mộ và rèn. Mảnh sử thi d�
 | Kỹ năng | Tác dụng ở cấp 5 |
 | --- | --- |
 | Lệnh tướng | Như bảng trên. Cấp 1 mạnh bằng một nửa |
-| Sở trường | Binh chủng tướng giỏi dẫn đánh mạnh hơn 10%, kể cả quân vùng cùng vai |
+| Sở trường | Quân ruột đánh mạnh hơn 10%, loại khác cùng quân chủng mạnh hơn 4% |
 | Quen đất | Cả đạo mạnh hơn 5% trên một loại đất bạn chọn, đổi lúc nào cũng được |
 | Phối hợp | Khi làm tướng chính, nhận thêm 50% sở trường của phó tướng |
 
@@ -56,6 +91,18 @@ Sở trường, quen đất và phối hợp cộng lại không quá 20%.
 
 ## Trong trận
 
-Trước khi xuất quân, bạn chọn tướng ra lệnh ở nhịp thứ mấy. Thua trận thì tướng nghỉ 6 giờ. Mất trại thì một tướng đang ở nhà bị bắt, được thả sau tối đa 48 giờ. Không bao giờ mất tướng.
+Trước khi xuất quân, bạn chọn tướng ra lệnh ở nhịp thứ mấy. Mất trại thì một tướng đang ở nhà bị bắt, được thả sau tối đa 48 giờ.
+
+## Máu tướng và tử trận
+
+Mỗi tướng có thanh máu. Đánh ở vùng giữa hoặc thua trận thì mất máu, nghỉ ở trại hay trong doanh trại thì hồi.
+
+- Còn 35% trở xuống là **trọng thương**, màn hình báo đỏ. Hãy rút về nghỉ.
+- Đã trọng thương mà đánh tiếp ở **vùng giữa** thì tướng có thể tử trận. Khi đó mất hết cấp và kỹ năng, phải tuyển lại bằng mảnh tướng.
+- Ở vùng rìa thì tướng không bao giờ chết.
+
+## Tướng đi một mình
+
+Lúc chọn quân, bấm **Để tướng đi một mình**. Tướng đi nhanh hơn và tự chịu đòn. Cấp càng cao, máu càng đầy thì đánh càng mạnh. Đi một mình thì không khiêng tài nguyên, không vây trại, không đánh trùm và không lên thuyền.
 
 Mỗi tướng có lời thoại riêng. Tướng nói khi bạn mở thẻ tướng hoặc bấm vào đạo quân, lúc xuất quân, lúc ra lệnh, và khi thắng hay thua.

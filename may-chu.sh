@@ -1,5 +1,5 @@
 #!/bin/bash
-# Chạy Triều Rút trên máy chủ thật (Linux). Hướng dẫn từng bước: HUONG-DAN-MAY-CHU.md
+# Chạy Kỷ Nguyên Bá Chủ trên máy chủ thật (Linux). Hướng dẫn từng bước: HUONG-DAN-MAY-CHU.md
 #   bash may-chu.sh cai-dat                        cài lần đầu, hỏi tên miền rồi bật game
 #   bash may-chu.sh cap-nhat                       tải bản mới, sao lưu rồi mới đổi
 #   bash may-chu.sh mo-cua "2027-01-10 19:00"      hẹn giờ mở beta, giờ Việt Nam

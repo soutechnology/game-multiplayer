@@ -20,7 +20,7 @@ export function SettingsPanel({ client, name, recoverable, devices, onLeave, onC
         <p>{name} đang ở <b>Thế giới {client.world}</b>. Chỉ người cùng thế giới mới gặp nhau trên bản đồ, chat và lập liên minh được.</p>
         <AccountBlock client={client} name={name} recoverable={recoverable} />
         <button onClick={onLeave}>Đăng xuất</button>
-        <p className="muted">{devices > 1 ? `Đang mở trên ${devices} thiết bị. ` : ""}Triều Rút bản {__VERSION__}</p>
+        <p className="muted">{devices > 1 ? `Đang mở trên ${devices} thiết bị. ` : ""}Kỷ Nguyên Bá Chủ bản {__VERSION__}</p>
       </div>
       <div className="block">
         <h3>Âm thanh</h3>

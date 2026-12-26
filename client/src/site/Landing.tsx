@@ -43,7 +43,7 @@ function SendLink() {
   const url = location.origin + location.pathname;
   const send = async () => {
     try {
-      if (navigator.share) await navigator.share({ title: "Triều Rút", url });
+      if (navigator.share) await navigator.share({ title: "Kỷ Nguyên Bá Chủ", url });
       else { await navigator.clipboard.writeText(url); setDone(true); }
     } catch { /* Người dùng đóng bảng chia sẻ. */ }
   };
@@ -58,7 +58,7 @@ export function Landing({ open, onJoin }: { open: boolean; onJoin: (faction?: Fa
     <div className="site over-dawn">
       <header className={`arrival ${open ? "open" : ""}`}>
         {!phone && <a className="sign-in" href="#dang-nhap">Đăng nhập</a>}
-        <h1 className="logo"><img src="/web/ten.webp" alt="Triều Rút" width={1605} height={361} fetchPriority="high" /></h1>
+        <h1 className="logo"><img src="/web/ten.webp" alt="Kỷ Nguyên Bá Chủ" width={1200} height={902} fetchPriority="high" /></h1>
         <div className="call">
           <p>Biển rút sau ba trăm năm. Xuống giành vùng đất vừa lộ ra!</p>
           {waiting

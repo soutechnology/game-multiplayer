@@ -2,7 +2,7 @@
 
 [Về mục lục](README.md)
 
-Đối chiếu với mã của bản 0.28.0, ngày 26/12/2026. Mọi con số trong game vẫn là ước đoán, chưa chỉnh theo người chơi thật.
+Đối chiếu với mã của bản 0.32.0, ngày 26/12/2026. Mọi con số trong game vẫn là ước đoán, chưa chỉnh theo người chơi thật.
 
 ## ✅ Đã có trong game
 
@@ -15,12 +15,12 @@
 | Xây trại | Bắt đầu với một túp lều, tự dựng 13 nhà còn lại theo thứ tự nào cũng được, nới nhà qua ba cỡ, dời nhà tự do trong trại |
 | Phát triển trại | Năm nghề lên theo việc đã làm, Bậc Trại, 18 nét riêng, dọn bãi, giúp đồng minh; trại cũ được đổi sang |
 | Tân thủ | 4 chương nhiệm vụ, quà nguyên liệu, trả lại giá dựng nhà mới |
-| Thu thập | Thức ăn, gỗ, đá, đá lửa; ba vòng đầu mỗi ngày hưởng đủ, sau đó giảm; mỏ cạn thì mọc ở chỗ khác sau 1 đến 3 giờ |
+| Thu thập | Thức ăn, gỗ, đá, đá lửa, mỗi vùng giàu một thứ; 8 vật liệu theo loại đất và biển, có mỏ riêng, đổi được ở chợ; ba vòng đầu mỗi ngày hưởng đủ, sau đó giảm; mỏ cạn thì mọc ở chỗ khác sau 1 đến 3 giờ |
 | Lính | 10 quân chung, 5 bậc, luyện ở ba trại, chữa thương, cho về làm dân |
 | Dân số và lương thực | Lính không vượt số dân, ăn mỗi ngày, hết lương thì yếu 10%, lính nhiều hơn dân thì cứ 6 giờ có 5% tự về làm dân; tự tay cho lính về làm dân cũng được |
 | Nghiên cứu | 4 bậc quân |
 | Bản đồ | Lục địa bán kính 680 ô, mây xám, 2 đội trinh sát, tự tìm đường |
-| Đánh thú | 4 loài, cấp 1 đến 15, trận 3 đến 15 giây, thấy máu và quân thưa dần |
+| Đánh thú | 4 loài, cấp 1 đến 15, trận 1,5 đến 7 giây, thấy máu và quân thưa dần |
 | Trùm thứ Bảy | Năm trùm vào các tuần 2, 4, 6, 8, 10, ba lượt mỗi ngày, mỗi con một cách đánh; quân không chết; chở tiếp tế thay cho đánh; thưởng một lần mỗi tuần; Điểm Triều của phe tính từ trùm |
 | Vùng giữa | Mỏ lớn nhiều đội cùng lấy, Ngọc Triều, mọc lại chỗ khác sau 4, 8, 12 giờ và có báo trước |
 | Đánh người | Đánh đạo quân, hạ cột cờ, tuyên chiến và vây trại phe khác trong vùng giữa; chiếm đóng, giải vây, hủy thành; vùng rìa an toàn |
@@ -33,9 +33,11 @@
 | Hiệp định đầu hàng | Trại bị chiếm xin rút về, hoặc xin ở lại nộp cống 7 ngày và hai bên không đánh nhau |
 | Bảng đua | Top lực chiến người chơi và liên minh, top tăng trưởng tuần và top thợ săn tuần, danh hiệu cho người đứng đầu, lọc theo phe |
 | Dời trại | Về đất liên minh trong vùng nhà |
-| Quân vùng | 8 loại, học từ Bậc Trại 14 khi trại ở đủ 3 ngày trong vùng hoặc liên minh có cờ ở đó; đặc sản 21 vùng; mỗi loại một tài riêng và mạnh hơn trên đất của mình |
-| Hải quân | Biển Sâu và 5 con lạch, 10 Bến Thuyền, 3 loại thuyền, thủy chiến, đánh cá, chở quân và đổ bộ, Bè Lao ném lao vào bờ |
-| Tướng | 11 tướng dẫn quân, có chủ tướng và phó tướng, lệnh tướng theo nhịp đặt trước, 4 kỹ năng, cấp tướng, mảnh từ đánh thú, bị thương và bị bắt |
+| Quân vùng | 8 loại, học từ Bậc Trại 14 khi trại ở đủ 3 ngày trong vùng hoặc liên minh có cờ ở đó; tốn vật liệu của đúng loại đất; mỗi loại một tài riêng và mạnh hơn trên đất của mình |
+| Hải quân | Biển Sâu và 5 con lạch, 10 Bến Thuyền, 12 loại thuyền chia ba vai, thủy chiến, đánh cá, vớt xương cá lớn, chở quân và đổ bộ, Bè Lao và Bè Đá ném vào bờ. 9 thuyền mới và 2 tướng thủy còn mượn hình |
+| Tướng | 11 tướng dẫn quân, có chủ tướng và phó tướng, lệnh tướng theo nhịp đặt trước, 4 kỹ năng, cấp tướng, mảnh từ đánh thú, bị bắt; máu tướng, tử trận ở vùng giữa thì tuyển lại từ đầu, đi một mình không cần lính |
+| Doanh trại dã chiến | Dựng trên bản đồ để quân đi xa ăn, nghỉ, hồi sức và chữa thương; ở vùng giữa phe khác phá được |
+| Không binh | 12 loại quân bay chia ba vai, Vách Tổ, 3 tướng bay, bay qua đất, nước và núi trong tầm 150 ô, Bồ Nông chở quân, đánh phối hợp ba quân. Quân bay, Vách Tổ và 3 tướng bay còn mượn hình |
 | Thiên tai | 5 loại theo lịch 10 tuần, còi báo trước 10 giờ, một nút phòng, nhà hư phải sửa, lính ốm phải chữa, cứu trợ và cơ hội sau thiên tai, trần thiệt hại mỗi tuần; bão biển đánh thuyền ở ngoài bến |
 | Vòng xoáy | Lương và sức khỏe của 20 vùng, lịch thiên tai riêng từng phe, chở lương, đưa thuốc, phòng chung, ăn no hay ăn dè, dịch làm lính ốm, Đoàn Chạy Đói, Đám Cướp Đói, đàn Nai Rêu đổi vùng mỗi tuần |
 | Ít chạm hơn | Giao việc cho đạo tự hái hoặc tự săn ở vùng nhà, trinh sát tự bay tới phần mây gần nhất |

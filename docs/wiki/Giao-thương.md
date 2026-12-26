@@ -5,6 +5,7 @@ Vùng nào cũng dư thứ này và thiếu thứ kia, nên đổi hàng với p
 | Mức đổi mỗi ngày | 3 chuyến |
 | Hao dọc đường | 5%, nét riêng Chợ nhỏ còn 3% |
 | Giá hai bên lệch nhau | Tối đa 20% |
+| Vật liệu | Đổi được như tài nguyên, một món tính bằng 400 điểm |
 | Lời đề nghị sống | 24 giờ, mỗi người treo tối đa 5 lời |
 
 Nhận một chuyến đổi hàng được 10 điểm Quây quần, mỗi người đổi cùng tính một lần mỗi ngày.

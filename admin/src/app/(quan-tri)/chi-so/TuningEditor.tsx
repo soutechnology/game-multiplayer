@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
-import { BATTLE_KINDS, BATTLE_KIND_NAME, BEAST, BEASTS, BRANCH, BRANCHES, GENERAL, GENERALS, GIFT, LAND_KEYS, LEAD_KEYS, REGIONALS, SHIPS, STAT_KEYS, STAT_NAME, TIERS, orderText, type Troop, type TuningList } from "@game/shared";
+import { BATTLE_KINDS, BATTLE_KIND_NAME, BEAST, BEASTS, BRANCH, BRANCHES, FLYERS, GENERAL, GENERALS, GIFT, LAND_KEYS, LEAD_KEYS, REGIONALS, SHIPS, STAT_KEYS, STAT_NAME, TIERS, orderText, type Troop, type TuningList } from "@game/shared";
 import { retune } from "../../../lib/actions.ts";
 import { when } from "../../../lib/format.ts";
 import { FIELDS, LAND_NAME, LEAD_NAME, TIME_KEYS, TIME_NAME, changesOf, fromDraft, isBad, stalemates, toDraft } from "./draft.ts";
@@ -63,8 +63,12 @@ export function TuningEditor({ list }: { list: TuningList }) {
       </table></div>
 
       <h2>Thuyền, ở bậc 1</h2>
-      <p className="muted">Thuyền Khoét khắc Bè Lao, Bè Lao khắc Bè Húc, Bè Húc khắc Thuyền Khoét.</p>
+      <p className="muted">Vai nhanh (Thuyền Khoét) khắc vai ném (Bè Lao), vai ném khắc vai nặng (Bè Húc), vai nặng khắc vai nhanh. Tên trong ngoặc là vai của thuyền.</p>
       {troops(SHIPS)}
+
+      <h2>Quân bay, ở bậc 1</h2>
+      <p className="muted">Vai săn (Cưỡi Én) khắc vai thả (Quắp Đá), vai thả khắc vai đỡ (Cưỡi Kền), vai đỡ khắc vai săn. Quân đánh gần chỉ đánh được quân bay bằng nửa sức. Tên trong ngoặc là vai.</p>
+      {troops(FLYERS)}
 
       <h2>Tướng</h2>
       <p className="muted">Sức của lệnh tướng là ở kỹ năng cấp 5, cấp 1 bằng một nửa. Số nhịp bằng 0 là lệnh có tác dụng ngoài trận hoặc sau trận.</p>

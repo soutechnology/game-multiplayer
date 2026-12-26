@@ -1,8 +1,8 @@
-# Triều Rút: wiki cho người chơi
+# Kỷ Nguyên Bá Chủ: wiki cho người chơi
 
 Ba trăm năm trước, nước dâng nhấn chìm mọi thành phố. Nay nước đang rút, và năm phe từ vành đất cao tiến vào lòng lục địa Thương Nguyên. Bạn dẫn một nhóm người, bắt đầu từ một túp lều.
 
-Triều Rút là game chiến thuật nhiều người chơi, chơi trên web và điện thoại bằng cùng một tài khoản.
+Kỷ Nguyên Bá Chủ là game chiến thuật nhiều người chơi, chơi trên web và điện thoại bằng cùng một tài khoản.
 
 - **Không nạp tiền.** Mọi sức mạnh đều do cày mà có.
 - **Làm gì giỏi nấy.** Hái lượm, săn đánh, chế tác, dò đường hay giúp người khác đều làm trại lớn lên.
@@ -19,7 +19,7 @@ Triều Rút là game chiến thuật nhiều người chơi, chơi trên web v�
 ## Phát triển trại
 
 - [Nghề và Bậc Trại](Ngh%E1%BB%81-v%C3%A0-B%E1%BA%ADc-Tr%E1%BA%A1i): cách trại lớn lên
-- [Nhà trong trại](Nh%C3%A0-trong-tr%E1%BA%A1i): 14 nhà, giá nới
+- [Nhà trong trại](Nh%C3%A0-trong-tr%E1%BA%A1i): 15 nhà, giá nới
 - [Tài nguyên và thu thập](T%C3%A0i-nguy%C3%AAn-v%C3%A0-thu-th%E1%BA%ADp): lấy gì, ở đâu, bao nhiêu
 - [Dân số và thức ăn](D%C3%A2n-s%E1%BB%91-v%C3%A0-th%E1%BB%A9c-%C4%83n): nuôi quân mà không đói
 
@@ -30,14 +30,15 @@ Triều Rút là game chiến thuật nhiều người chơi, chơi trên web v�
 - [Đánh thú](%C4%90%C3%A1nh-th%C3%BA): bốn loài thú và phần thưởng
 - [Trùm thứ Bảy](Tr%C3%B9m-th%E1%BB%A9-B%E1%BA%A3y): năm trùm, cách đánh và phần thưởng
 - [Quân vùng](Qu%C3%A2n-v%C3%B9ng): 8 loại quân riêng theo đất
-- [Tướng](T%C6%B0%E1%BB%9Bng): 11 tướng và cách rèn
+- [Tướng](T%C6%B0%E1%BB%9Bng): 16 tướng và cách rèn
 
 ## Thế giới
 
 - [Bản đồ và các vùng](B%E1%BA%A3n-%C4%91%E1%BB%93-v%C3%A0-c%C3%A1c-v%C3%B9ng): 21 vùng, mây xám, dời trại
 - [Thiên tai và bệnh](Thi%C3%AAn-tai-v%C3%A0-b%E1%BB%87nh): lịch 10 tuần và cách phòng
 - [Đói dịch và cướp](%C4%90%C3%B3i-d%E1%BB%8Bch-v%C3%A0-c%C6%B0%E1%BB%9Bp): chuyện xảy ra sau thiên tai
-- [Thuyền và biển](Thuy%E1%BB%81n-v%C3%A0-bi%E1%BB%83n): ba loại thuyền, đổ bộ, đánh cá
+- [Thuyền và biển](Thuy%E1%BB%81n-v%C3%A0-bi%E1%BB%83n): mười hai loại thuyền, đổ bộ, đánh cá
+- [Quân bay](Qu%C3%A2n-bay): mười hai loại, bay tới đâu, đánh phối hợp
 
 ## Chơi với người khác
 
@@ -54,7 +55,7 @@ Triều Rút là game chiến thuật nhiều người chơi, chơi trên web v�
 
 ## Về các con số
 
-Số trong wiki lấy từ **bản 0.19.0**, riêng trang Trùm thứ Bảy là bản 0.23.0, ở mức mặc định. Game còn đang chơi thử nên số sẽ thay đổi, và quản trị viên từng máy chủ chỉnh được nhiều mục. Số trong game luôn là số đúng.
+Số trong wiki lấy từ **bản 0.19.0**, riêng trang Trùm thứ Bảy là bản 0.23.0, trang Thuyền và biển, Quân bay và Tướng là bản 0.31.0, ở mức mặc định. Game còn đang chơi thử nên số sẽ thay đổi, và quản trị viên từng máy chủ chỉnh được nhiều mục. Số trong game luôn là số đúng.
 
 Chương truyện, sự kiện và cách thắng cả mùa chưa có trong game nên chưa có trong wiki.
 

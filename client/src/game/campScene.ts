@@ -3,6 +3,7 @@ import type { Building, Faction } from "@game/shared";
 import { Particles } from "../fx/particles.ts";
 import { reducedMotion } from "../fx/motion.ts";
 import { EffectPlayer } from "../fx/effects.ts";
+import { houseArt } from "./picture.ts";
 import { quality } from "../fx/quality.ts";
 import { keepImage, keepSheet } from "../fx/sheets.ts";
 import { FACTION_COLOR, frameOf, loadModel, type Model } from "./actor.ts";
@@ -229,8 +230,9 @@ export class CampScene {
   private settle(look: CampLook): void {
     const keep = new Set<Building>();
     for (const view of look.houses) {
-      const single = `${view.id}_1`;
-      const key = this.shots[`${view.id}_${view.look}`] ? `${view.id}_${view.look}` : single;
+      const art = houseArt(view.id);
+      const single = `${art}_1`;
+      const key = this.shots[`${art}_${view.look}`] ? `${art}_${view.look}` : single;
       const shot = this.shots[key];
       if (!shot) continue;
       const textures = this.fetchArt(key, shot);

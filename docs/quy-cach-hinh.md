@@ -271,6 +271,21 @@ Người lính chung cho cả mười loại: dáng lùn chắc, đầu to, mũ 
 
 Quân vùng và thuyền đã có hình nhưng luật chơi chưa dùng tới, chưa cần vẽ: `leo_tan` (Leo Tán), `lan_da` (Lăn Đá), `tha_luoi` (Thả Lưới), `lua_bay` (Lùa Bầy), `vui_cat` (Vùi Cát), `thoi_ong` (Thổi Ống), `vo_oc` (Vỏ Ốc), `goi_trieu` (Gọi Triều), `thuyen_khoet` (Thuyền Khoét), `be_lao` (Bè Lao), `be_huc` (Bè Húc).
 
+Còn thiếu hình, game đang mượn tạm hình khác. Thêm gói hình đúng tên thì game tự đổi sang, không phải sửa mã:
+
+| Tên | Là gì | Đang mượn |
+|---|---|---|
+| `thuyen_da`, `thuyen_say`, `tho_lan` | Thuyền Da, Thuyền Sậy, Thợ Lặn | `thuyen_khoet` |
+| `be_cung`, `be_lua`, `be_da` | Bè Cung, Bè Lửa, Bè Đá | `be_lao` |
+| `be_doi`, `be_moc`, `thuyen_mai` | Bè Đôi, Bè Móc, Thuyền Mai | `be_huc` |
+| `dang_yen_ba` | tướng Đặng Yến Ba, đủ ba thư mục `tuong` | ảnh lật gương, đổi màu của `trinh_bach_lang` |
+| `bui_cu_moc` | tướng Bùi Cự Mộc, đủ ba thư mục `tuong` | ảnh lật gương, đổi màu của `lam_truc_vi` |
+| `cuoi_en`, `quap_da`, `cuoi_ken`, `cuoi_cat`, `rai_cat`, `bo_nong`, `cuoi_doi`, `tha_chong`, `canh_da`, `cuoi_cu`, `rai_ong`, `dieu_lon` | 12 loại quân bay: Cưỡi Én, Quắp Đá, Cưỡi Kền, Cưỡi Cắt, Rải Cát, Bồ Nông, Cưỡi Dơi, Thả Chông, Cánh Da, Cưỡi Cú, Rải Ong, Diều Lớn | `trinh_sat` |
+| `vach_to` | nhà Vách Tổ: vách đá có tổ chim lớn, cỡ và lớp như các bãi tập | `trai_cung`, bỏ dòng `BORROWED` trong `client/src/game/picture.ts` khi có hình |
+| `mac_ung_phong` | tướng Mạc Ưng Phong, đủ ba thư mục `tuong` | ảnh lật gương, đổi màu của `ma_phi_van` |
+| `dinh_lac_nham` | tướng Đinh Lạc Nham, đủ ba thư mục `tuong` | ảnh lật gương, đổi màu của `do_thach_kien` |
+| `ta_nhiet_van` | tướng Tạ Nhiệt Vân, đủ ba thư mục `tuong` | ảnh lật gương, đổi màu của `sa_nhuoc_lan` |
+
 ### Cột cờ liên minh (`quan/co_lien_minh/`)
 
 Bốn hình cùng cỡ 1024x1024, nền trong suốt, chân cột cùng một chỗ. Vải cờ tô `#FF00FF`. Phải nộp đủ cả bốn.

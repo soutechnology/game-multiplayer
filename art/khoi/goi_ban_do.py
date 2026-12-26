@@ -22,12 +22,12 @@ def tam(ten, hinh, ra, che, q, ti_le):
 def main(vao, ra):
     hinh, den, diem = {}, {}, {}; R = f'{ra}/canh'; os.makedirs(R, exist_ok=True)
     for j in sorted(glob.glob(f'{vao}/*.json')):
-        k = os.path.basename(j)[:-5]; s = json.load(open(j)); a = Image.open(f'{vao}/{k}.png').convert('RGBA'); m = Image.open(f'{vao}/{k}_mau.png'); px = next((v for p, v in NHO.items() if k.startswith(p)), PX); px = min(px, s['o'] / s['khung']); w = max(8, round(s['khung'] * px / 4) * 4); co = lambda i: i.resize((w, w), 3); bp = s['khung'] * px / 2
+        t = os.path.basename(j)[:-5]; s = json.load(open(j)); a = Image.open(f'{vao}/{t}.png').convert('RGBA'); m = Image.open(f'{vao}/{t}_mau.png'); k = {'mo_da_0': 'mo_da', 'mo_quang_0': 'mo_quang'}.get(t, t); px = next((v for p, v in NHO.items() if k.startswith(p)), PX); px = min(px, s['o'] / s['khung']); w = max(8, round(s['khung'] * px / 4) * 4); co = lambda i: i.resize((w, w), 3); bp = s['khung'] * px / 2
         if k.startswith('co_bay'): hinh[k] = (co(a), s['neo']); hinh[k + '_mau'] = (co(xam(a, m)), s['neo']); continue
         a = mep(a, .12)
         if k.startswith('bai_ca'): v = np.asarray(a).astype('f4'); v[..., :3] *= 1.7; v[..., 3] *= 1.25; a = Image.fromarray(v.clip(0, 255).astype('u1'))  # cá dưới nước tối nên sáng hơn
         for p, c in PHE.items() if k == 'doan_hang' else [(None, PHE.get(k[6:-2]) if k.startswith('thanh_') else 0xd8c49a)]: hinh[f'{k}_{p}' if p else k] = (co(nhuom_dem(a, m, c)), s['neo'])
-        if os.path.exists(f'{vao}/{k}_den.png'): den[k] = (Image.open(f'{vao}/{k}_den.png').convert('RGB').resize((w // 2, w // 2), 3), s['neo'])
+        if os.path.exists(f'{vao}/{t}_den.png'): den[k] = (Image.open(f'{vao}/{t}_den.png').convert('RGB').resize((w // 2, w // 2), 3), s['neo'])
         d = {q: [[round(x * bp, 1), round(y * bp, 1), round(c * bp, 1)] for x, y, c in s[q]] for q in ('lua', 'khoi', 'sang', 'co') if q in s}
         if d and not k.startswith(('ron', 'day', 'bien')): diem[k] = d
     for k in ('cua_dat', 'thu_gio'): hinh[k] = (khung_quan(ra, k, f'{k}_dung_dn_00')[0], json.load(open(f'{ra}/quan_khoi/{k}@2x.json'))['frames'][f'{k}_dung_dn_00']['anchor']['y'])

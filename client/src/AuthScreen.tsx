@@ -7,7 +7,7 @@ import { reducedMotion } from "./site/gl.ts";
 import { Tide } from "./site/Tide.tsx";
 import { RecoverForm } from "./ui/RecoverForm.tsx";
 
-const Home = () => <a className="home" href="#">Triều Rút</a>;
+const Home = () => <a className="home" href="#">Kỷ Nguyên Bá Chủ</a>;
 const wait = (ms: number) => new Promise((done) => setTimeout(done, reducedMotion() ? 0 : ms));
 
 function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {

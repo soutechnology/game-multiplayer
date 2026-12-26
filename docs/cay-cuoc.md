@@ -200,7 +200,7 @@ Bản đồ mở rộng theo số người chơi. Vùng chưa ai tới bị mây
 | Luật | Con số |
 | --- | --- |
 | Đội dò đường | 2 đội cho mỗi người, có từ đầu |
-| Tốc độ | 6 ô mỗi giây, mở mây 10 ô mỗi bên đường đi |
+| Tốc độ | 12 ô mỗi giây, mở mây 10 ô mỗi bên đường đi |
 | Một lượt | 3,5 phút đi, mở tối đa khoảng 25.000 ô |
 | Thưởng mỗi lượt | 0,1 chuyến, chỉ khi mở đất mình chưa từng thấy |
 | Chi phí | Không tốn Sức Bền hay tài nguyên |
@@ -288,7 +288,7 @@ Luôn có việc làm trong lúc chờ:
 - **Hàng chờ:** mỗi đội xây xếp sẵn được 2 việc, mỗi trại luyện xếp sẵn 1 mẻ. Đi ngủ thì việc vẫn chạy tiếp.
 - **Đào kho:** đội đào về sau 3 phút, dò trật cả 5 lần thì 10 phút.
 - **Do thám:** một lượt đi khoảng 3,5 phút, nhanh gấp ba trước.
-- **Đánh quái:** đủ Sức Bền cho 24 trận mỗi ngày. Một trận dài 3 đến 15 giây theo tài liệu Binh chủng và chiến tranh.
+- **Đánh quái:** đủ Sức Bền cho 24 trận mỗi ngày. Một trận dài 1,5 đến 7 giây theo tài liệu Binh chủng và chiến tranh.
 
 Giới hạn thật là luật Đủ sức và Sức Bền, không phải đồng hồ. Chuyến thu thập ngắn hơn không cho thêm tài nguyên trong ngày, chỉ giúp làm xong sớm trong một lần chơi.
 

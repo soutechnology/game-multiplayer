@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import {
-  FACES, GENERAL_LEVEL, LEADER_NAME, LOOT, RESOURCES, RESOURCE_NAME, SIEGE, SURRENDER, addTroops, breachSeconds, captureLeader, campRow, freeLeaders, isRegional, isShip, leadSide, countTroops, dropShield, isWarLand, marksOf, nextWindow, parseTroop, pay, razeCamp, safeUntil, takeLoot, wallLeft, wallStrength,
+  FACES, GENERAL_LEVEL, LEADER_NAME, LOOT, RESOURCES, RESOURCE_NAME, SIEGE, SURRENDER, addTroops, breachSeconds, captureLeader, campRow, freeLeaders, isFlyer, isRegional, isShip, leadSide, countTroops, dropShield, isWarLand, marksOf, nextWindow, parseTroop, pay, razeCamp, safeUntil, takeLoot, wallLeft, wallStrength,
   type Bag, type CampState, type Command, type FaceView, type Plea, type SiegeView, type Troop, type Troops,
 } from "@game/shared";
 import type { Transaction } from "kysely";
@@ -288,7 +288,7 @@ export class Sieges {
       const [player, unit] = attack;
       if (siege.front[i] !== unit.id || face.since === null) {
         const left = wallLeft(face, now);
-        Object.assign(face, { left, since: now, until: now + breachSeconds(unit.army!.troops, wallStrength(owner.state), left, leadSide(player.state, unit.army!.leaders)) * 1_000 });
+        Object.assign(face, { left, since: now, until: now + breachSeconds(unit.army!.troops, wallStrength(owner.state), left, leadSide(player.state, unit.army!.leaders, now, 1, unit.army!.troops)) * 1_000 });
         siege.front[i] = unit.id;
         if (holder === "owner") this.credit(siege, player);
         await this.save(siege);
@@ -468,7 +468,7 @@ export class Sieges {
 
 /** Chọn lính trong trại ra giữ rào: bậc cao trước, đông trước, không quá sức chứa một đạo, ba binh chủng và một loại quân vùng. */
 export function pickGuard(camp: CampState, branches: number): Troops {
-  const keys = Object.keys(camp.troops).filter((key) => !isShip(parseTroop(key).branch)).sort((a, b) => parseTroop(b).tier - parseTroop(a).tier || camp.troops[b]! - camp.troops[a]!);
+  const keys = Object.keys(camp.troops).filter((key) => !isShip(parseTroop(key).branch) && !isFlyer(parseTroop(key).branch)).sort((a, b) => parseTroop(b).tier - parseTroop(a).tier || camp.troops[b]! - camp.troops[a]!);
   const chosen = new Set<Troop>();
   const troops: Troops = {};
   for (const key of keys) {
