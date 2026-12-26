@@ -28,7 +28,7 @@ class Thuyen:
     o, khung, tam, duoi_nuoc = 208, 4.24, .42, True
     def __init__(s): s.goc = khop('goc'); s.than = khop('thuyen', s.goc); s.ng = []; s.do(s.than); s.vanh = khop('vanh', s.goc); bot(s.vanh, *s.co_bot)
     def nguoi(s, x, y, z, k=.8, quay_=0, seed=0, **ao):
-        g = khop('ng', s.than, (x, y, z - .62 * k)); g.scale = [k] * 3; g.rotation_euler = (0, 0, math.radians(quay_)); J = nguoi(g, 'phe', seed=seed, ngoi=True, **{'giap': seed % 2, **ao}); s.ng.append(J)
+        g = khop('ng', s.than, (x, y, z - .62 * k)); g.scale = [k] * 3; g.rotation_euler = (0, 0, math.radians(quay_)); J = nguoi(g, 'phe', seed=seed, **{'giap': seed % 2, **ao}); s.ng.append(J)
         for q, d in HAI_TAY: xoay(J['dui_' + q], -78, -d * 14); xoay(J['goi_' + q], 74)
         return J
     def cheo_tay(s, J, o, ben, p, manh=1.):
@@ -63,8 +63,8 @@ class ThuyenKhoet(Thuyen):
                 luoi(*duc(to(cau([0, 0, 0], [.040, .17, .17], 'phe' if i % 2 else '#7d5236'), lambda P: ((np.hypot(P[:, 1], P[:, 2]) > .135) * 1., '#cdb88e')), [-.06, -.2, -.2], [.06, .2, .2], .011), 'dathu', o); luoi(*duc(cau([g * .03, 0, 0], [.045, .055, .055], '#d8c49a'), [g * .03 - .06, -.07, -.07], [g * .03 + .06, .07, .07], .010), 'xuong', o)
         for y in (-.72, .02, .76): luoi(*duc(ong([-.29, y + .12, .2], [.29, y + .12, .2], .035, .035, GO), [-.35, y + .06, .14], [.35, y + .18, .26], .012), 'go', th)
         s.mai = []
-        for i, y in enumerate((-.66, .08, .82)): J = s.nguoi(0, y, .32, .80, seed=i, kieu=('soi', 'gai', 'gio')[i], long=('xam', 'nau', 'hung')[i], choang_=i == 0, giap=i == 0, voc=('cheo_to', 'cheo_beo', 'cheo_nu')[i]); o = khop('cheo', J['tay']); cheo(o); s.mai.append(o)
-        s.giao = khop('giao', s.ng[0]['tay']); coc_nhon(s.giao, -.6, .70, .036, GO, dm=0); luoi_da(s.giao, (0, 0, .66), (0, 0, 1), .40, .10)
+        for i, y in enumerate((-.66, .08, .82)): J = s.nguoi(0, y, .32, .80, seed=i, kieu=('soi', 'gai', 'mao')[i], long=('xam', 'nau', 'hung')[i], choang_=i == 0); o = khop('cheo', J['than']); cheo(o); s.mai.append(o)
+        s.giao = khop('giao', s.ng[0]['than']); coc_nhon(s.giao, -.6, .70, .036, GO, dm=0); luoi_da(s.giao, (0, 0, .66), (0, 0, 1), .40, .10)
     def dien(s, dt, t):
         danh = dt == 'danh'
         for i, (J, o) in enumerate(zip(s.ng, s.mai)):
@@ -90,7 +90,7 @@ class BeLao(Thuyen):
         s.lua = [duoc(th, (-.62, -.92, .12), .50), duoc(th, (.62, -.92, .12), .50)]; s.can = khop('can', g, (0, .02, .66)); luoi(*duc(gon(gop(.02, ong([0, .55, 0], [0, -.42, 0], .055, .05, '#9b6748'), ong([-.16, -.34, .03], [.16, -.34, .03], .032, .032, GO), ong([-.16, .34, .03], [.16, .34, .03], .032, .032, GO)), .004, 15, 1, .2), [-.24, -.52, -.1], [.24, .64, .12], .013), 'go', s.can)
         s.lao = []
         for x in (-.14, 0, .14): c = khop('lao', s.can, (x, .1, .10)); huong(c, (0, -1, 0)); coc_nhon(c, -.60, .60, .036, '#a07850', dm=0); luoi_da(c, (0, 0, .56), (0, 0, 1), .34, .075, .026); soi(tua(np.array([0, 0, -.5]), .03, .03, 36, .16, .013, 3, .5), 'phe', 'vai', c); s.lao.append(c)
-        s.nguoi(-.42, .62, .24, .82, seed=1, kieu='phi', long='xam', giap=0, voc='cheo_gay'); s.nguoi(.46, .34, .24, .86, seed=2, kieu='cuu', long='hung', choang_=True, voc='cheo_to'); s.mai = khop('cheo', s.ng[0]['tay']); cheo(s.mai)
+        s.nguoi(-.42, .62, .24, .82, seed=1, kieu='bo', long='xam'); s.nguoi(.46, .34, .24, .86, seed=2, kieu='cuu', long='hung', choang_=True); s.mai = khop('cheo', s.ng[0]['than']); cheo(s.mai)
         c = khop('cot', th, (.52, .92, .1)); luoi(*duc(gon(ong([0, 0, 0], [0, 0, 1.25], .035, .028, GO), .003, 12, 2, .2), [-.07, -.07, -.06], [.07, .07, 1.32], .012), 'go', c); from vat_tinh import vai_co; vai_co(c, 1.2, .62, .52)
         g = gio(th, (-.48, -.62, .29), .85); [la(g, (0, 0, .05), (x, y, 1), .16, '#8dbb5a', .5) for x, y in ((.4, 0), (-.3, .3), (0, -.4))]
     def dien(s, dt, t):
@@ -119,10 +119,10 @@ class BeHuc(Thuyen):
         [soi(tua(np.array([0, -1.02, .74 - .05 * i]), .34, .16, 90, .24, .020, 5 + i, .5), m, 'long', th) for i, m in enumerate(BO_LONG['nau'])]; s.lua = [duoc(th, (-.60, 1.10, .14), .72), duoc(th, (.60, 1.10, .14), .72)]
         s.mai = []
         for i, (x, y) in enumerate(((-.36, -.42), (.36, -.32), (-.36, .42), (.36, .52), (0, .98))):
-            J = s.nguoi(x, y, .32, .78, seed=i, kieu=('bo', 'tho', 'gio', 'lau', 'cuu')[i], long=('nau', 'hung', 'xam', 'den', 'trang')[i], choang_=i == 4, giap=i in (0, 4), voc=('cheo_to', 'cheo_beo', 'cheo_nu', 'cheo_gay', 'cheo_to')[i])
-            if i in (2, 3): o = khop('cheo', J['tay']); cheo(o); s.mai.append((J, o, -1 if x < 0 else 1))
+            J = s.nguoi(x, y, .32, .78, seed=i, kieu=('bo', 'nga', 'mao', 'soi', 'cuu')[i], long=('nau', 'hung', 'xam', 'den', 'trang')[i], choang_=i == 4)
+            if i in (2, 3): o = khop('cheo', J['than']); cheo(o); s.mai.append((J, o, -1 if x < 0 else 1))
         s.giao = []
-        for J in (s.ng[0], s.ng[1], s.ng[4]): c = khop('giao', J['tay']); coc_nhon(c, -.5, .70, .034, GO, dm=0); luoi_da(c, (0, 0, .67), (0, 0, 1), .34, .085); s.giao.append((J, c))
+        for J in (s.ng[0], s.ng[1], s.ng[4]): c = khop('giao', J['than']); coc_nhon(c, -.5, .70, .034, GO, dm=0); luoi_da(c, (0, 0, .67), (0, 0, 1), .34, .085); s.giao.append((J, c))
     def dien(s, dt, t):
         y, th = 0, 4
         if dt == 'danh': y, rx, th = noi([(0, (0, 0, 4)), (.35, (.26, -3, -8)), (.52, (-.30, 4, 22)), (.62, (-.24, 5, 20)), (.8, (-.12, 1, 10))], t); s.than.location.y = y; s.than.rotation_euler.x = math.radians(rx); s.vanh.scale = (1.03, 1.06, 1)
