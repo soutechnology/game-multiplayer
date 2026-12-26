@@ -49,6 +49,7 @@ Phần đầu là điều chủ dự án đã chốt. Tài liệu nào nói khá
 ### Kỹ thuật và hình ảnh
 
 - Web và điện thoại dùng chung tài khoản, đồng bộ. Ứng dụng điện thoại bọc bản web.
+- **Trên điện thoại chỉ chơi bằng app và luôn nằm ngang. Web chỉ dành cho máy tính,** mở bằng trình duyệt điện thoại thì không vào chơi được. Công tắc chặn là `PHONE_WEB_CLOSED` trong `client/src/screen.ts`, bật khi app đã cài được.
 - Công nghệ mới để tránh lỗi CVE. Trang quản trị viết bằng Next.js, dữ liệu dùng PostgreSQL.
 - Hình tự làm, 2D nhưng có khối, dựng bằng Blender. Nhân vật cần cử động, không cần xoay.
 - Nút và biểu tượng cũng sẽ làm bằng Blender, chữ để riêng khỏi hình.

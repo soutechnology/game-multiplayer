@@ -4,7 +4,7 @@
 
 Ký hiệu: ✅ đã có trong game · 🟡 có một phần · 📝 mới là kế hoạch · ❓ chưa quyết. **[Đoán]** là con số ước đoán, chưa qua chơi thử. Bảng đầy đủ ở [Trạng thái](trang-thai.md).
 
-**Trong game hiện nay:** web, máy chủ, PostgreSQL và trang quản trị đang chạy; web mở được trên trình duyệt điện thoại. Ứng dụng iOS và Android, Redis và thông báo đẩy chưa làm. Đã thử tải bằng người chơi giả, chưa thử với người thật.
+**Trong game hiện nay:** web, máy chủ, PostgreSQL và trang quản trị đang chạy; web mở được trên trình duyệt điện thoại. App Android và iPhone bản thử nằm ở thư mục `dien-thoai`. Redis và thông báo đẩy chưa làm. Đã thử tải bằng người chơi giả, chưa thử với người thật.
 
 ## Bộ công nghệ
 
@@ -33,7 +33,9 @@ Nhân vật được dựng khối, đổ sáng và bóng từ nhiều góc, r�
 
 - **Tám hướng nhìn, chỉ vẽ năm.** Ba hướng bên trái lật từ ba hướng bên phải.
 - **Bốn động tác:** đứng 4 khung, đi 8 khung, đánh 8 khung, gục 6 khung, chạy 12 khung mỗi giây.
-- **Mỗi loại quân một gói ảnh** tối đa 2048 × 2048 px, chỉ tải khi loại quân đó xuất hiện. Ước tính mỗi gói tốn khoảng 6,5 MB bộ nhớ hình.
+- **Mỗi loại quân một gói ảnh** tối đa 2048 × 2048 px, chỉ tải khi loại quân đó xuất hiện. Ước tính mỗi gói tốn khoảng 6,5 MB bộ nhớ hình. Không còn ai mặc gói đó thì game tự bỏ khỏi bộ nhớ sau 4 tới 30 giây. Mức hiệu ứng vừa thu gói quân còn nửa cỡ, mức nhẹ thu mọi hình.
+- **Mức hiệu ứng** (`client/src/fx/quality.ts`): đầy đủ, vừa, nhẹ. Mặc định game tự đoán theo sức máy, tự giảm khi vẽ chậm liên tục, khi thiếu bộ nhớ hoặc khi lần trước bị văng.
+- **Mất card đồ họa** thì bản đồ tự dựng lại đúng chỗ đang nhìn. Hỏng quá 4 lần trong một phút thì hiện nút Thử lại.
 - **Màu phe là lớp riêng** do game nhuộm, không phải vẽ năm bản cho năm phe.
 
 ## Phiên bản và lỗ hổng CVE
@@ -65,7 +67,7 @@ Phiên bản mới không tự giữ an toàn mãi, nên cần bốn việc sau 
 ```mermaid
 flowchart TD
   W["Trình duyệt web: PixiJS vẽ bản đồ, React làm giao diện"] <--> C
-  M["Ứng dụng iOS và Android: cùng mã với web, đóng gói bằng Capacitor (chưa làm)"] <--> C
+  M["App Android đóng gói bằng Capacitor, chạy cùng mã với web; iOS chưa làm"] <--> C
   Q["Trang quản trị Next.js"] -->|lệnh có nhật ký| T
   C["Cổng vào: đăng nhập, giữ kết nối WebSocket"] <--> T["Thế giới: luật, hành quân, sự kiện, mây xám"]
   T <--> P[("PostgreSQL: tài khoản, thành, quân, tài nguyên, phần đã khám phá")]

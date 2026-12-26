@@ -65,7 +65,7 @@ describe("Nhịp hiệu ứng trong trận", () => {
     expect(cues.cue("a", NOW, NOW + 100, 0)).toEqual({ clash: true, slash: false });
     expect(cues.cue("a", NOW, NOW + 450, 1)).toEqual({ clash: false, slash: true });
     expect(cues.cue("a", NOW, NOW + 460, 1).slash).toBe(false);
-    expect(cues.cue("a", NOW, NOW + 900, 2).slash).toBe(false);
+    expect(cues.cue("a", NOW, NOW + 700, 2).slash).toBe(false);
     expect(cues.cue("a", NOW, NOW + 1_400, 3).slash).toBe(true);
   });
   it("mở game giữa trận thì không phát lại va chạm", () => {

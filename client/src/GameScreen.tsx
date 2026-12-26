@@ -4,15 +4,19 @@ import {
   NEW_BUILDING, BUILDINGS, atMaxSize, campPower, canPay, countTroops, currentQuest, foodHoursLeft, freeBuilders, helpsLeft, homeFaction, isPassable, marksOf, isStanding, nextDemob, questDone, questProgress, ratesPerHour, statsOf, tuning, upgradeBlocked, walkableFrom, worldDay,
   exempt, foodCut, fullMealHours, isShort, isThrifty, regionCenter,
   NAVY, RING, SHIPS, Tile, cargoCount, cargoRoom, isFleet, isShip, parseTroop, regionAt, campRow, facePoint, isWarLand, ringAt, safeUntil,
-  type AllyState, type BandView, type BattleView, type BossView, type Building, type CampState, type Channel, type FlagView, type General, type OtherEntity, type OwnUnit, type PlayerInfo, type Quest, type Region, type Resource, type SiegeView, type Site, type SpiralView, type TributeView,
+  type AllyState, type Bag, type BandView, type BattleView, type BossView, type Building, type CampState, type Channel, type FlagView, type General, type OtherEntity, type OwnUnit, type PlayerInfo, type Quest, type Region, type Resource, type SiegeView, type Site, type SpiralView, type TributeView,
 } from "@game/shared";
 import { audio, roarOf } from "./fx/audio.ts";
-import { EffectOverlay, type Effect } from "./fx/effects.ts";
+import type { Effect } from "./fx/effects.ts";
+import { EffectOverlay } from "./fx/overlay.ts";
+import { quality, watchDevice } from "./fx/quality.ts";
+import { sweep } from "./fx/sheets.ts";
 import { GameEvents, bossMoments } from "./fx/events.ts";
 import { bossLine, leaderLine, type Line } from "./fx/lines.ts";
 import { battleAt } from "./game/battleClock.ts";
-import { MapView } from "./game/MapView.ts";
+import { MapView, type MapPlace } from "./game/MapView.ts";
 import { GameClient, logout } from "./net.ts";
+import { cardAside } from "./screen.ts";
 import { GiftNotice } from "./ui/GiftNotice.tsx";
 import { BossBanner, BossCard, BossPanel, bossHeadline } from "./ui/BossCards.tsx";
 import { RecoveryReminder } from "./ui/AccountBlock.tsx";
@@ -25,7 +29,7 @@ import { DispatchPanel } from "./ui/DispatchPanel.tsx";
 import { DockPanel } from "./ui/DockPanel.tsx";
 import { FeedbackPanel } from "./ui/FeedbackPanel.tsx";
 import { LeadersPanel } from "./ui/LeadersPanel.tsx";
-import { NatureBanner, NaturePanel, Weather, stormNow, natureHeadline, natureHere, natureIcon, natureText } from "./ui/NaturePanel.tsx";
+import { NatureBanner, NaturePanel, Siren, isRain, skyNow, natureHeadline, natureHere, natureIcon, natureText } from "./ui/NaturePanel.tsx";
 import { QuestPanel } from "./ui/QuestPanel.tsx";
 import { RankPanel } from "./ui/RankPanel.tsx";
 import { TradePanel, tradeCalls } from "./ui/TradePanel.tsx";
@@ -42,6 +46,9 @@ interface Target { x: number; y: number; siteId: string | null; flagId?: string;
 /** Nơi đạo quân sắp đi tới. fleet: đi bằng thuyền. raid: đánh đạo quân này của người khác. */
 interface Mission { title: string | null; fleet?: boolean; raid?: string; siege?: { id: string; face: number }; boss?: { id: string; face: number }; attacking?: boolean }
 type Panel = { kind: "building"; building: Building } | { kind: "dispatch"; target: Target; mission: Mission } | { kind: "quests" } | { kind: "reports" } | { kind: "alliance" } | { kind: "chat" } | { kind: "buildMenu" } | { kind: "leaders" } | { kind: "dock" } | { kind: "ranks" } | { kind: "nature" } | { kind: "bosses" } | { kind: "settings" } | { kind: "feedback" } | { kind: "trade"; to?: string };
+
+/** Dựng lại bản đồ quá chừng này lần trong một phút thì thôi, chờ người chơi bấm. */
+const REBUILD = { tries: 4, within: 60_000 } as const;
 
 export function GameScreen({ token, onSignedOut }: { token: string; onSignedOut: (reason: string | null) => void }) {
   const [client, setClient] = useState<GameClient | null>(null);
@@ -85,12 +92,32 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
   const [stage, setStage] = useState<MapView | null>(null);
   const screen = useRef<HTMLDivElement>(null);
   const overlay = useRef<EffectOverlay | null>(null);
+  /** Tăng lên một là dựng lại bản đồ từ đầu, sau khi mất card đồ họa. */
+  const [life, setLife] = useState(0);
+  const losses = useRef<number[]>([]);
+  const spot = useRef<MapPlace | null>(null);
+  /** Chỗ vừa chạm trên màn hình, để đồ nhận được bay lên từ đó. */
+  const touched = useRef({ x: 0, y: 0, at: -Infinity });
   const events = useRef(new GameEvents());
   /** Lời đang nói. foe: lời của trùm. */
   const [speech, setSpeech] = useState<{ line: Line; foe?: boolean } | null>(null);
   const [reward, setReward] = useState<Reward | null>(null);
 
   useEffect(() => {
+    let timer = 0;
+    let gone = false;
+    /** Dựng lại bản đồ. Hỏng nhiều lần liền thì dừng, để người chơi tự bấm thử lại. */
+    const rebuild = () => {
+      spot.current = next.place;
+      const now = performance.now();
+      losses.current = [...losses.current.filter((at) => now - at < REBUILD.within), now];
+      quality.lower();
+      if (losses.current.length > REBUILD.tries) return setMapError(true);
+      // Trang đang bị che thì chờ mở lại, vì lúc đó hệ điều hành chưa trả card đồ họa.
+      const start = () => { if (!gone) setLife((n) => n + 1); };
+      if (document.hidden) document.addEventListener("visibilitychange", start, { once: true });
+      else timer = window.setTimeout(start, 250 * losses.current.length);
+    };
     const next = new MapView(client, {
       onUnit: (id) => {
         setSelectedId(id);
@@ -115,21 +142,30 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
       onRegion: (x, y) => setTarget((open) => (open ? null : { x, y, siteId: null, region: regionAt(x, y) })),
       onOrder: (chief) => setSpeech({ line: leaderLine(chief, "ra_lenh") }),
       onMove: () => {},
+      onLost: rebuild,
     });
     map.current = next;
     setStage(next);
-    next.mount(host.current!).catch((error) => { console.error(error); setMapError(true); });
-    return () => { map.current = null; next.destroy(); };
-  }, [client]);
+    next.mount(host.current!, spot.current).then(() => { if (!gone) setMapError(false); }, (error) => { console.error(error); if (!gone) rebuild(); });
+    return () => { gone = true; clearTimeout(timer); map.current = null; next.destroy(); };
+  }, [client, life]);
+  useEffect(() => watchDevice(() => sweep(true)), []);
   useEffect(() => {
-    const next = new EffectOverlay();
+    const next = new EffectOverlay(screen.current!);
     overlay.current = next;
-    next.mount(screen.current!).catch((error) => console.warn("Không bật được lớp hiệu ứng", error));
-    return () => { overlay.current = null; next.destroy(); };
+    // Bấm nút chính thì tàn sáng bắn ra từ đầu ngón tay.
+    const press = (e: PointerEvent) => {
+      touched.current = { x: e.clientX, y: e.clientY, at: performance.now() };
+      if (e.target instanceof Element && e.target.closest("button.primary:not(:disabled)")) next.burst(e.clientX, e.clientY, 12, 30);
+    };
+    addEventListener("pointerdown", press, { passive: true });
+    return () => { removeEventListener("pointerdown", press); overlay.current = null; next.destroy(); };
   }, []);
-  useEffect(() => map.current?.setActive(view === "map"), [view, client]);
+  useEffect(() => map.current?.setActive(view === "map"), [view, stage]);
   const fighting = view === "map" && units.some(({ army, march }) => (army?.task.kind === "boss" && !march) || (army?.task.kind === "fight" || army?.task.kind === "duel") && army.task.battle && army.task.until !== null && army.task.until > now);
-  const raining = stormNow(nature, player, now);
+  const sky = skyNow(nature, player, now);
+  const raining = isRain(sky);
+  useEffect(() => stage?.setStorm(sky), [sky, stage]);
   useEffect(() => {
     audio.scene([fighting ? "nhac_tran" : view === "map" ? "nhac_ban_do" : "nhac_trai", raining ? "mt_mua" : view === "map" ? "mt_bien" : "mt_rung"]);
   }, [view, fighting, raining]);
@@ -141,24 +177,51 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
     hadPanel.current = panelKind !== undefined;
   }, [panelKind]);
   /** Ở trại thì phát ngay trên ngôi nhà, ở bản đồ thì phát trên trại của mình. Đang mở cửa sổ khác che nhà thì chỉ có tiếng. */
-  const showEffect = (name: Effect, building: Building) => {
+  const showEffect = (name: Effect, building: Building, big = false) => {
     if (view === "map") return map.current?.playAtCamp(name);
+    if (!opened && name === "nang_cap" && !mapError) return map.current?.cheerCamp(building, big);
     const spot = document.querySelector(opened ? ".sheet-icon" : `[data-building="${building}"]`)?.getBoundingClientRect();
     if (!spot || (opened && !(opened.kind === "building" && opened.building === building))) return;
     overlay.current?.play(name, spot.x + spot.width / 2, spot.y + spot.height / 2, { size: Math.max(170, spot.width * 2.2) });
+  };
+  /** Mừng thắng trận, lên bậc: pháo tàn lửa giữa màn hình. */
+  const celebrate = (rounds: number) => {
+    const size = Math.min(560, Math.max(innerWidth, innerHeight) * 0.7);
+    for (let i = 0; i < rounds; i++) overlay.current?.play("mung", innerWidth * [0.5, 0.26, 0.74][i % 3]!, innerHeight * (i ? 0.36 : 0.42), { size: i ? size * 0.7 : size, delay: i * 420 });
+    overlay.current?.burst(innerWidth / 2, innerHeight * 0.4, 46, 150);
+  };
+  /** Đồ vừa nhận bay từ chỗ vừa chạm về đúng ô trên thanh tài nguyên, tới nơi thì số mới bật lên. */
+  const collect = (bag: Partial<Bag>, minutes: number) => {
+    const show = () => setReward((last) => ({ id: (last?.id ?? 0) + 1, bag, minutes }));
+    const { x, y, at } = touched.current;
+    const from = performance.now() - at < 2_500 ? { x, y } : { x: innerWidth / 2, y: innerHeight * 0.55 };
+    const goods = [...RESOURCES.filter((r) => bag[r]).map((r) => [r, r] as const), ...(minutes > 0 ? [["phut", "toc_do"] as const] : [])];
+    const spots = goods.flatMap(([slot, icon]) => {
+      const box = document.querySelector(`.resources [data-slot="${slot}"] .icon`)?.getBoundingClientRect();
+      return box?.width ? [{ icon, x: box.x + box.width / 2, y: box.y + box.height / 2 }] : [];
+    });
+    if (!overlay.current || !spots.length) return show();
+    overlay.current.burst(from.x, from.y, 26, 70);
+    let shown = false;
+    for (const { icon, ...to } of spots) {
+      overlay.current.fly(`/bieu_tuong/${icon}.webp`, from, to, Math.max(3, Math.round(9 / spots.length)), () => {
+        if (!shown) show();
+        shown = true;
+      });
+    }
   };
   useEffect(() => {
     for (const event of events.current.next({ camp, reports, now: client.now(), live: status === "online" && !document.hidden })) {
       switch (event.kind) {
         case "buildStarted": audio.play("xay_dung"); break;
-        case "leveled": audio.play("nang_cap"); showEffect("nang_cap", event.building); break;
-        case "studied": audio.play("nang_cap"); showEffect("nang_cap", "hoc_vien"); break;
-        case "marked": audio.play("nang_cap"); showEffect("nang_cap", "nha_chinh"); setNotice(`Trại đã lên Bậc Trại ${event.marks}.`); break;
+        case "leveled": audio.play("nang_cap"); showEffect("nang_cap", event.building, event.building === "nha_chinh" || event.level % 5 === 0); break;
+        case "studied": audio.play("nang_cap"); showEffect("nang_cap", "hoc_vien", true); break;
+        case "marked": audio.play("nang_cap"); showEffect("nang_cap", "nha_chinh", true); celebrate(3); setNotice(`Trại đã lên Bậc Trại ${event.marks}.`); break;
         case "forged": audio.play("nang_cap"); showEffect("nang_cap", "dai_tuong"); break;
         case "healed": audio.play("hoi_phuc"); showEffect("hoi_phuc", "benh_xa"); break;
         case "received":
           audio.play("nhan_do");
-          setReward((last) => ({ id: (last?.id ?? 0) + 1, bag: event.bag, minutes: event.minutes }));
+          collect(event.bag, event.minutes);
       }
     }
     // Chỉ chạy khi trạng thái đổi. Đổi màn hình hay mở cửa sổ không phải là sự kiện mới.
@@ -168,12 +231,12 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
     const timer = setTimeout(() => setReward(null), 1_800);
     return () => clearTimeout(timer);
   }, [reward]);
-  useEffect(() => map.current?.select(selectedId), [selectedId]);
+  useEffect(() => map.current?.select(selectedId), [selectedId, stage]);
   useEffect(() => {
     const own = ally ? [...flags.values()].filter((f) => f.ally.id === ally.id) : [];
     const free = target && !target.siteId && !target.flagId && !target.otherId && !target.siegeId && !target.bossId && !target.region && client.tile(target.x, target.y) !== undefined;
     map.current?.showTarget(target, Boolean(free && ally && canPlant(target.x, target.y, own, ally, player)));
-  }, [target, ally, flags, client, player]);
+  }, [target, ally, flags, client, player, stage]);
   useEffect(() => {
     if (!notice) return;
     const timer = setTimeout(() => setNotice(null), 5_000);
@@ -198,10 +261,12 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
     if (latest.kind === "battle" || latest.kind === "duel") {
       audio.play(latest.won ? "thang" : "thua");
       if (latest.won) audio.play("ho_thang", 0.5);
+      if (latest.won) celebrate(1);
       if (latest.chief) setSpeech({ line: leaderLine(latest.chief, latest.won ? "thang" : "thua") });
     } else if (latest.kind === "boss") {
       audio.play(latest.won ? "thang" : "thua");
       if (latest.won) audio.play("ho_thang", 0.5);
+      if (latest.won) celebrate(3);
       setSpeech({ line: bossLine(latest.boss, latest.won ? "guc" : "thang"), foe: true });
     } else if (latest.kind === "gather") audio.play(latest.gems ? "ngoc" : latest.resource === "go" ? "chat_cay" : "nhan_do");
     else audio.play("bao");
@@ -219,6 +284,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
   useEffect(() => {
     for (const { boss, moment } of document.hidden ? [] : bossMoments(seenBosses.current, bosses, client.now())) {
       audio.play(`gam_${boss}`);
+      map.current?.shake(moment === "danh" ? 8 : 12);
       if (moment === "danh") audio.play("ho_xung_tran", 1.2);
       setSpeech({ line: bossLine(boss, moment), foe: true });
     }
@@ -253,12 +319,12 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
   const [more, setMore] = useState(false);
 
   const place = (building: Building) => { setPanel(null); setTarget(null); setView("camp"); setPlacing(building); };
-  const showOnMap = (x: number, y: number) => { setPanel(null); setView("map"); map.current?.focus(x, y); };
+  const showOnMap = (x: number, y: number, aside = 0) => { setPanel(null); setView("map"); map.current?.focus(x, y, aside); };
   /** Lệch xuống dưới để thẻ cuộc vây không che mất trận đánh. */
-  const lookAtSiege = ({ id, x, y }: SiegeView) => { showOnMap(x, y + 9); setTarget({ x, y, siteId: null, siegeId: id }); };
+  const lookAtSiege = ({ id, x, y }: SiegeView) => { const aside = cardAside(); showOnMap(x, y + (aside ? 0 : 9), aside); setTarget({ x, y, siteId: null, siegeId: id }); };
   /** Lệch xuống dưới để thẻ trùm không che mất trận đánh. */
   const lookAtBoss = (boss: BossView, spot = boss.spots.length > 1 ? units.flatMap(({ army }) => (army?.task.kind === "boss" && army.task.boss === boss.id ? [army.task.face] : []))[0] ?? 0 : 0) => {
-    const at = tileOf(boss.spots[spot]!); showOnMap(at.x, at.y + (innerWidth < 900 ? 5 : -2));
+    const at = tileOf(boss.spots[spot]!); const aside = cardAside(); showOnMap(at.x, at.y + (!aside && innerWidth < 900 ? 5 : -2), aside);
     setTarget({ ...at, siteId: null, bossId: boss.id });
   };
   // Trùm đã đi thì thẻ của nó cũng đóng.
@@ -270,7 +336,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
   const lookAt = (x: number, y: number) => {
     const siege = sieges.find((s) => s.x === x && s.y === y);
     if (siege) return lookAtSiege(siege);
-    showOnMap(x, y);
+    showOnMap(x, y, cardAside());
     const flag = [...flags.values()].find((f) => f.x === x && f.y === y);
     setTarget({ x, y, siteId: null, ...(flag && { flagId: flag.id }) });
   };
@@ -291,7 +357,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
   const goToSite = (ok: (s: Site) => boolean, otherwise: string) => {
     const site = nearestSite(ok);
     if (!site) return setNotice(otherwise);
-    showOnMap(site.x, site.y);
+    showOnMap(site.x, site.y, cardAside());
     setTarget({ x: site.x, y: site.y, siteId: site.id });
   };
   const gather = (resource: Resource) => {
@@ -299,11 +365,11 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
     goToSite((s) => s.kind === "node" && s.resource === resource, `Chưa thấy bãi ${RESOURCE_NAME[resource].toLowerCase()} nào còn trống. Hãy cử trinh sát mở thêm mây.`);
   };
 
-  const openRegion = (region: Region) => { const [x, y] = regionCenter(region); showOnMap(x, y); setTarget({ x, y, siteId: null, region }); };
+  const openRegion = (region: Region) => { const [x, y] = regionCenter(region); showOnMap(x, y, cardAside()); setTarget({ x, y, siteId: null, region }); };
 
   /** Đoàn đang thấy thì mở luôn thẻ của nó, chưa thấy thì chỉ đưa tới chỗ đó. */
   const showBand = ({ id, x, y, bandit }: BandView) => {
-    showOnMap(x, y);
+    showOnMap(x, y, cardAside());
     const site = bandit ? [...client.sites.values()].find((s) => s.kind === "beast" && s.bandit && Math.hypot(s.x - x, s.y - y) < 4) : undefined;
     setTarget(site ? { x: site.x, y: site.y, siteId: site.id } : client.others.has(id) ? { x, y, siteId: null, otherId: id } : null);
   };
@@ -395,10 +461,10 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
     <LoreContext value={lore}>
     <div ref={screen} className="game">
       <div ref={host} className="map" />
-      {mapError && view === "map" && <div className="loading">Máy này không vẽ được bản đồ. Bạn thử cập nhật trình duyệt nhé.</div>}
+      {mapError && view === "map" && <div className="loading"><p>Máy này chưa vẽ được bản đồ.</p><button className="primary" onClick={() => { losses.current = []; setMapError(false); setLife((n) => n + 1); }}>Thử lại</button></div>}
       {view === "camp" && <CampScreen camp={camp} faction={player.faction} origin={player.origin} now={now} day={day} run={run} placing={placing} onPlaced={() => setPlacing(null)} onBuildMenu={() => setPanel({ kind: "buildMenu" })} onOpen={(building) => setPanel({ kind: "building", building })} stage={stage} flat={mapError} />}
 
-      <Weather nature={nature} player={player} now={now} />
+      <Siren nature={nature} player={player} now={now} />
 
       <header className="top">
         <div className="top-row">
@@ -410,7 +476,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
             {RESOURCES.map((r) => {
               const rate = income[r] - (r === "luong" ? eaten : 0);
               return (
-                <li key={r} className="main">
+                <li key={r} className="main" data-slot={r}>
                   <button className="res" onClick={() => setNotice(`${RESOURCE_NAME[r]}: đang có ${num(camp.resources[r])}, mỗi giờ ${rate < 0 ? "hụt" : "thêm"} ${num(Math.abs(rate))}.`)} aria-label={`${RESOURCE_NAME[r]} ${num(camp.resources[r])}`}>
                     <Icon key={reward?.bag[r] ? reward.id : 0} name={r} size={32} /><b className={rate < 0 ? "minus" : ""}>{brief(camp.resources[r])}</b>
                   </button>
@@ -419,7 +485,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
               );
             })}
             <li><button className="res" onClick={() => setNotice(`Sức bền ${num(camp.stamina)} trên ${STAMINA.max}, dùng để đánh thú.`)} aria-label="Sức bền"><Icon name="suc_ben" size={32} /><b>{num(camp.stamina)}</b></button></li>
-            <li><button className="res" onClick={() => setNotice(`Có ${num(camp.speedupMinutes)} phút rút ngắn, dùng khi dựng nhà, luyện lính hoặc chữa thương.`)} aria-label="Phút rút ngắn"><Icon key={reward?.minutes ? reward.id : 0} name="toc_do" size={32} /><b>{num(camp.speedupMinutes)}</b><small>phút</small></button><Gained reward={reward} amount={reward?.minutes} /></li>
+            <li data-slot="phut"><button className="res" onClick={() => setNotice(`Có ${num(camp.speedupMinutes)} phút rút ngắn, dùng khi dựng nhà, luyện lính hoặc chữa thương.`)} aria-label="Phút rút ngắn"><Icon key={reward?.minutes ? reward.id : 0} name="toc_do" size={32} /><b>{num(camp.speedupMinutes)}</b><small>phút</small></button><Gained reward={reward} amount={reward?.minutes} /></li>
             {(camp.gems > 0 || camp.war.gemGot > 0) && <li><button className="res" onClick={() => setNotice(`Có ${num(camp.gems)} Ngọc Triều, lấy ở mỏ lớn vùng giữa.`)} aria-label="Ngọc Triều"><Icon name="diem_trieu" size={32} /><b>{num(camp.gems)}</b></button></li>}
             {shield > now && <li className="long"><button className="res" onClick={() => setNotice("Chưa ai đánh được trại bạn. Tự đi đánh người khác thì mất bảo vệ.")} aria-label="Đang được bảo vệ"><Icon name="phong_thu" size={32} /><b>{duration((shield - now) / 1000).split(" ").slice(0, 2).join(" ")}</b></button></li>}
           </ul>
@@ -519,7 +585,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
       {panel?.kind === "leaders" && <LeadersPanel camp={camp} busy={leading} now={now} run={run} onBuild={() => setPanel({ kind: "building", building: "dai_tuong" })} onClose={closePanel} />}
       {panel?.kind === "nature" && <NaturePanel nature={nature} spiral={spiral} onRegion={openRegion} onShow={showBand} rings={rings} camp={camp} player={player} now={now} pace={pace} run={run} onCured={() => audio.play("hoi_phuc")} onClose={closePanel} />}
       {panel?.kind === "bosses" && <BossPanel bosses={bosses} camp={camp} player={player} now={now} onShow={(b) => lookAtBoss(b)} onClose={closePanel} />}
-      {panel?.kind === "dock" && <DockPanel camp={camp} faction={player.faction} now={now} pace={pace} run={run} onShow={() => { const dock = dockNear(player.camp.x, player.camp.y); if (!dock) return; showOnMap(dock.x, dock.y); setTarget({ ...dock, siteId: `${dock.x},${dock.y}` }); }} onClose={closePanel} />}
+      {panel?.kind === "dock" && <DockPanel camp={camp} faction={player.faction} now={now} pace={pace} run={run} onShow={() => { const dock = dockNear(player.camp.x, player.camp.y); if (!dock) return; showOnMap(dock.x, dock.y, cardAside()); setTarget({ ...dock, siteId: `${dock.x},${dock.y}` }); }} onClose={closePanel} />}
       {panel?.kind === "buildMenu" && <BuildMenu camp={camp} onOpen={(building) => setPanel({ kind: "building", building })} onPlace={place} onClose={closePanel} />}
       {panel?.kind === "dispatch" && (
         <DispatchPanel
