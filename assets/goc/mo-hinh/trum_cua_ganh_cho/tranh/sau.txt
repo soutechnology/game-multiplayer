@@ -1,0 +1,11 @@
+# Ảnh 1: truoc.png
+# Cỡ: 1168x880
+
+Draw the same creature as image 1: a gigantic dark red land crab carrying a tiny market on its shell: weathered red cracked carapace with worn bone spikes, small fierce amber eyes under brow ridges at the front, four jointed angular legs on each side, one enormous jagged pincer and one smaller pincer; on its back a cluster of small huts with straw cone roofs and striped hide awnings on wooden poles. Same rendering style as image 1: stylized 3D cartoon, chunky clean sculpted shapes, hand-painted matte textures, warm rich colours. Original design.
+
+Calm neutral model sheet pose for 3D modelling: standing evenly on all eight legs, legs spread and clearly separated from each other, both pincers held forward and low, off the ground, slightly apart, half open. No weapon, nothing held.
+
+Image 1 is the exact front view. Turn the creature 180 degrees.
+
+View: exactly from BEHIND, camera level at body height, orthographic, long lens, no perspective distortion. We see only the back: the back of the head and body, no face, no eyes. Same outline and same height as image 1.
+Whole creature inside the frame with empty margin on all sides. Plain flat light grey background, soft even light, no shadow on the ground, no text, no border.

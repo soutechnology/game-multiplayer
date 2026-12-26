@@ -1,0 +1,9 @@
+# Ảnh 1: assets/goc/tranh/thu-trum/cua_dat.png
+# Cỡ: 1168x880
+
+Draw the same creature as image 1: a giant armoured land crab: wide heavy domed carapace like weathered purple stone with one spiral groove glowing dull orange, bone spikes, moss in the seams, small fierce amber eyes under brow ridges at the front, four segmented angular legs on each side, one oversized crushing pincer and one smaller pincer. Same rendering style as image 1: stylized 3D cartoon, chunky clean sculpted shapes, hand-painted matte textures, warm rich colours. Original design.
+
+Calm neutral model sheet pose for 3D modelling: standing evenly on all eight legs, legs spread and clearly separated from each other, both pincers held forward and low, off the ground, slightly apart, half open. No weapon, nothing held.
+
+View: exact front view, camera level at body height, orthographic, long lens, no perspective distortion. The creature faces straight at the camera, left and right sides mirrored, the head in the centre.
+Whole creature inside the frame with empty margin on all sides. Plain flat light grey background, soft even light, no shadow on the ground, no text, no border.
