@@ -1,6 +1,6 @@
 """Nhạc nền, tiếng môi trường và âm hành động của Triều Rút, tổng hợp hoàn toàn bằng công thức nên không vướng bản quyền ai.
 python lam_nhac.py <thư mục assets/am_thanh> [tên…]
-Nhạc lấy tiếng đàn đá, sáo xương, trống da, bầu dây trầm và tù và. Mỗi bản khép vòng tròn: âm cuối tràn về đầu, nên lặp không nghe thấy mối nối.
+Nhạc lấy tiếng đàn đá, sáo xương, trống da, bầu dây trầm và tù và. Tiếng hô và tiếng gầm dựng từ dây thanh và khoang miệng giả lập. Mỗi bản khép vòng tròn: âm cuối tràn về đầu, nên lặp không nghe thấy mối nối.
 Tệp mp3 luôn chèn một khoảng lặng ở đầu, nên bản lặp được ghi thêm GIU giây ở hai đầu, trò chơi chỉ lặp phần giữa."""
 import sys, os, subprocess
 import numpy as np
@@ -116,6 +116,33 @@ def mt_mua():
 def ghep(d, *ds, vang=.25, dai=1.1):
     V = Vong(d + 1.2); [V.dat(x, at, pan, vang) for x, at, pan in ds]; return V.tron(dai)
 def gio_(d, lo, hi, seed, dinh=.4): t = t_(d); return loc(RS(seed).normal(size=len(t)), lo, hi) * np.interp(t / d, (0, dinh, 1), (0, 1, 0)) ** 1.6
+# giọng người và tiếng thú: nguồn rung ở cổ họng đi qua khoang miệng, không dùng mẫu thu nào
+MIENG = {'a': ((820, 1), (1250, .75), (2650, .35), (3500, .22)), 'o': ((480, 1), (850, .7), (2500, .18), (3400, .12)), 'e': ((560, 1), (1750, .6), (2600, .35), (3600, .2)), 'u': ((340, 1), (700, .4), (2300, .08), (3300, .05))}
+def qua_mieng(x, am, co=1.):  # co: cỡ khoang miệng, dưới 1 là con vật to
+    F = np.fft.rfft(x); f = np.fft.rfftfreq(len(x), 1 / SR); H = .015
+    for c, a in MIENG[am]: c = c * co; H = H + a / (1 + ((f - c) / (70 + c * .07)) ** 2)
+    return np.fft.irfft(F * H, len(x))
+def giong(d, cao, am, co=1., ram=.2, hoi=.15, seed=0):
+    """Một tiếng kêu dài d giây. cao: các mốc cao độ (Hz) chia đều theo thời gian. am: chuỗi nguyên âm chuyển dần. ram: độ rè, hoi: phần hơi thở."""
+    t = t_(d); r = RS(seed); n = len(t); muot = lambda hz_: np.interp(t, np.arange(0, d + 1 / hz_, 1 / hz_), r.normal(size=len(np.arange(0, d + 1 / hz_, 1 / hz_))))
+    f = np.interp(t / d, np.linspace(0, 1, len(cao)), cao) * (1 + .018 * muot(9) + (.012 + .05 * ram) * muot(70)); p = np.cumsum(f) / SR; pha = p % 1
+    nguon = np.where(pha < .6, (pha / .6) ** 2 * (1 - pha / .6) * 6.75, 0); nguon = np.diff(nguon, prepend=0) * SR / f / 6  # luồng hơi qua dây thanh
+    nguon = nguon * (1 - ram * .8 * (.5 + .5 * np.sin(np.pi * p + .8 * muot(25)))) * (1 + ram * .7 * muot(45)); nguon = np.tanh(nguon * (1 + 2 * ram)) + r.normal(size=n) * hoi * (.4 + .6 * pha)
+    if len(am) == 1: ra = qua_mieng(nguon, am, co)
+    else: vi = np.linspace(0, 1, len(am)); ra = sum(qua_mieng(nguon, a, co) * np.interp(t / d, vi, np.eye(len(am))[i]) for i, a in enumerate(am))
+    return ra / np.abs(ra).max() * np.clip(t / .05, 0, 1) * np.clip((d - t) / (d * .35), 0, 1) ** .8
+def dam_dong(so, d, cao, am, seed, tre=.12, ram=.35, co=(.92, 1.12), at=0., v=1.):  # nhiều người cùng hô, người trước người sau
+    r = RS(seed); return [(giong(d * r.uniform(.85, 1.1), np.array(cao) * r.uniform(.75, 1.35), am, r.uniform(*co), ram * r.uniform(.6, 1.3), .2, seed * 100 + i) * v * r.uniform(.5, 1) / so ** .5, at + r.uniform(0, tre), r.uniform(-.9, .9)) for i in range(so)]
+def bot(so, d, seed, thap=140, cao=520, v=.3):  # bong bóng bùn nổi lên rồi vỡ
+    r = RS(seed); ra = []
+    for _ in range(so): k = r.uniform(.04, .12); t = t_(k); f = r.uniform(thap, cao); ra.append((np.sin(2 * np.pi * f * (t + 4 * t * t)) * np.sin(np.pi * t / k) ** 1.5 * v * r.uniform(.4, 1), r.uniform(0, d), r.uniform(-.6, .6)))
+    return ra
+def lach_cach(so, d, seed, f0, v=.4):  # càng gõ, mai cọ
+    r = RS(seed); ra = []
+    for _ in range(so): f = f0 * r.uniform(.8, 1.3); at = r.uniform(0, d); pan = r.uniform(-.6, .6); ra += [(dan_da(f, v * r.uniform(.5, 1), .16, r.randint(99)), at, pan), (gio_(.03, 1500, 7000, r.randint(99), .05) * v * 2, at, pan)]
+    return ra
+def da_nghien(d, seed, v=1.):  # đá cọ vào đá, giật từng nấc
+    r = RS(seed); t = t_(d); nac = np.repeat(r.uniform(.1, 1, int(d * 22) + 1), SR // 22 + 1)[:len(t)]; nac = loc(nac, hi=40); return (loc(r.normal(size=len(t)), 60, 420) + .25 * loc(r.normal(size=len(t)), 900, 2600)) * nac * np.sin(np.pi * t / d) ** .5 * v * 2
 HD = {
     'chem': lambda: ghep(.6, (gio_(.13, 1400, 9000, 3, .35) * 1.2, 0, -.1), (trong(68, 1.3, .4, 2.4, 1), .085, 0), (gio_(.10, 500, 4200, 5, .04) * 1.6, .085, .05), (dan_da(hz('E3'), .5, .35, 2), .09, .1), vang=.18),
     'va_cham': lambda: ghep(1., (trong(48, 1.6, 1., 2.2, 2), 0, 0), (gio_(.30, 180, 2600, 6, .03) * 1.7, 0, 0), *[(dan_da(hz(n), .32, .4, i), .03 + .045 * i, (i - 1.5) * .3) for i, n in enumerate(('G3', 'C#4', 'F3', 'A#3'))], vang=.3),
@@ -132,6 +159,18 @@ HD = {
     'tin_nhan': lambda: ghep(.5, (dan_da(hz('E6'), .45, .5), 0, 0), (dan_da(hz('A5'), .35, .6), .07, 0), vang=.2),
     'ngoc': lambda: ghep(1.2, *[(dan_da(hz(n) * 2, .35, 1.2), i * .055, (i - 2) * .25) for i, n in enumerate(('E5', 'G5', 'B5', 'D6', 'E6'))], vang=.5, dai=1.6),
     'chat_cay': lambda: ghep(.9, *[x for at in (0, .30, .60) for x in ((trong(210, .7, .16), at, .1), (gio_(.05, 1200, 6000, int(at * 9), .05) * 1.3, at, .1))], vang=.15),
+    'ho_xung_tran': lambda: ghep(2.2, (giong(.34, (190, 240, 210), 'o', 1, .3, .15, 1) * .7, 0, 0), *dam_dong(22, 1.35, (170, 235, 225, 170), 'aea', 7, .16, .4, at=.34, v=1.5), (trong(58, .5, .9), .36, 0), vang=.22, dai=1.3),
+    'ho_thang': lambda: ghep(2.4, *dam_dong(16, .26, (190, 220, 180), 'o', 3, .05, .25, at=0, v=1.1), *dam_dong(16, .26, (190, 225, 180), 'o', 4, .05, .25, at=.42, v=1.1), *dam_dong(20, 1.1, (200, 270, 250, 200), 'ea', 5, .10, .25, at=.84, v=1.4), *[(trong(66, .5, .5), at, 0) for at in (0, .42, .84)], vang=.25, dai=1.3),
+    'gam_oc_bun': lambda: ghep(1.6, (giong(1.2, (62, 88, 70, 48), 'uou', .72, .55, .3, 2), 0, 0), (giong(1.1, (95, 120, 80), 'uo', .8, .7, .4, 3) * .4, .08, .2), *bot(26, 1.3, 4, v=.32), vang=.15),
+    'gam_quan_reu': lambda: ghep(2., *dam_dong(7, 1.5, (88, 104, 96, 70), 'uoa', 11, .35, .6, (.82, 1.), v=1.3), (gio_(1.6, 250, 1600, 12) * .35, 0, 0), *lach_cach(5, 1.2, 13, 150, .18), vang=.35, dai=1.8),
+    'gam_cua_dat': lambda: ghep(1.4, (giong(.9, (120, 165, 95), 'ea', .85, .95, .5, 6) * .9, .16, 0), (gio_(.9, 2500, 8000, 7, .3) * .5, .1, 0), *lach_cach(9, 1., 8, 520, .5), vang=.15),
+    'gam_thu_gio': lambda: ghep(1.8, (giong(1.35, (150, 240, 190, 105), 'oao', .78, .75, .35, 9), 0, -.1), (giong(1.25, (76, 120, 95, 54), 'oao', .7, .8, .3, 10) * .6, .02, .1), (gio_(1.4, 400, 3200, 11, .35) * .45, 0, .3), vang=.28, dai=1.5),
+    'gam_cuop': lambda: ghep(1.6, *dam_dong(9, .3, (150, 190, 150), 'e', 21, .12, .6, (.88, 1.05), v=1.1), *dam_dong(9, .85, (140, 200, 180, 120), 'ea', 22, .2, .75, (.85, 1.05), at=.4, v=1.3), *lach_cach(4, .9, 23, 240, .3), vang=.18),
+    'gam_tuong_canh_nut': lambda: ghep(3.4, (da_nghien(2.8, 31), 0, 0), (giong(2.3, (46, 58, 52, 36), 'uoau', .55, .7, .25, 32) * 1.2, .35, 0), (giong(2.2, (70, 87, 78, 54), 'uoau', .6, .5, .2, 33) * .45, .4, .1), *[(trong(44, 1., 1.1, 2.4, i), at, p) for i, (at, p) in enumerate(((.02, -.3), (2.1, .3)))], *lach_cach(8, 2.6, 34, 130, .3), vang=.45, dai=2.4),
+    'gam_co_muoi': lambda: ghep(2.8, *[(giong(k, np.array((520, 760, 430)) * q, 'ea', 1.25, .85, .3, 40 + i) * v, at, p) for i, (k, q, v, at, p) in enumerate((r.uniform(.16, .5), r.uniform(.6, 1.25), r.uniform(.2, .55), r.uniform(.15, 2.1), r.uniform(-1, 1)) for r in map(RS, range(400, 426)))], (giong(.8, (330, 520, 260), 'ea', .95, .9, .35, 70) * 1.1, 0, 0), *[(gio_(.16, 150, 1400, i, .3) * .7, .1 + i * .17, (-1) ** i * .5) for i in range(14)], vang=.4, dai=2),
+    'gam_cua_ganh_cho': lambda: ghep(3.2, (giong(2.2, (58, 84, 74, 44), 'oeao', .58, .9, .4, 51) * 1.2, .3, 0), (giong(2., (116, 160, 140, 84), 'ea', .7, .9, .4, 52) * .35, .35, -.2), *[(trong(90, 1.1, .3, 1.2, i), at, p) for i, (at, p) in enumerate(((0, -.6), (.14, .6), (2.35, -.6), (2.5, .6)))], *[(dan_da(300 + 40 * i, .9, .25, i), at, p) for i, (at, p) in enumerate(((0, -.6), (.14, .6), (2.35, -.6), (2.5, .6)))], *lach_cach(16, 2.4, 53, 640, .22), *[(dan_da(hz(n) * 2, .09, 1., i), .5 + i * .23, (i % 3 - 1) * .7) for i, n in enumerate(('E5', 'B5', 'G5', 'D6', 'A5', 'E6', 'B5'))], vang=.35, dai=1.8),
+    'gam_song_tuong_bun': lambda: ghep(3.4, (giong(1.6, (64, 92, 80, 52), 'uoa', .62, .75, .3, 61), 0, -.75), (giong(1.7, (82, 118, 100, 60), 'oao', .66, .75, .3, 62), 1.05, .75), (giong(1.2, (48, 60, 40), 'uo', .55, .8, .3, 63) * .7, 1.7, 0), *bot(34, 2.8, 64, 80, 320, .34), (da_nghien(2.8, 65, .35), 0, 0), vang=.35, dai=2),
+    'gam_nguoi_giu_day': lambda: ghep(4.6, (giong(3.4, (44, 66, 58, 74, 38), 'uouau', .5, .5, .2, 71) * 1.3, .3, 0), (giong(3., (132, 176, 148, 198, 104), 'uou', .62, .25, .2, 72) * .4, .5, -.3), (giong(2.8, (198, 233, 220, 294, 147), 'u', .7, .1, .15, 73) * .18, .7, .4), (gio_(4., 90, 1100, 74, .55) * 1.1, 0, 0), (gio_(3., 1200, 5000, 75, .6) * .25, .6, .2), (trong(34, 1.2, 2.2, 1.2, 76), .3, 0), *bot(20, 3.6, 77, 60, 220, .3), vang=.6, dai=3.6),
 }
 LAP = {'nhac_trai': nhac_trai, 'nhac_ban_do': nhac_ban_do, 'nhac_tran': nhac_tran, 'mt_rung': mt_rung, 'mt_bien': mt_bien, 'mt_mua': mt_mua}
 def ghi(x, f, kbps): p = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'f32le', '-ar', str(SR), '-ac', '2', '-i', '-', '-c:a', 'libmp3lame', '-b:a', f'{kbps}k', f], stdin=subprocess.PIPE); p.communicate(x.T.astype('<f4').tobytes()); assert p.returncode == 0

@@ -212,8 +212,8 @@ export type Site = { id: string; x: number; y: number; level: number; busy: bool
 export interface Haul { resource: Resource; amount: number; gems: number }
 
 export type Report = { id: string; at: number; x: number; y: number } & (
-  | { kind: "battle"; beast: Beast; bandit?: true; level: number; won: boolean; sent: Troops; fallen: Troops; enemy: Troops; history: [number, number][]; reward: Partial<Record<Resource, number>>; minutes: number; shards?: Record<Rarity, number>; orders?: BattleOrder[] }
-  | { kind: "duel"; orders?: BattleOrder[]; foe: Foe; won: boolean; sent: Troops; fallen: Troops; enemy: number; enemyLeft: number; dead?: number; looted?: Haul; robbed?: Haul }
+  | { kind: "battle"; /** Chủ tướng dẫn đạo quân mình. */ chief?: General; beast: Beast; bandit?: true; level: number; won: boolean; sent: Troops; fallen: Troops; enemy: Troops; history: [number, number][]; reward: Partial<Record<Resource, number>>; minutes: number; shards?: Record<Rarity, number>; orders?: BattleOrder[] }
+  | { kind: "duel"; chief?: General; orders?: BattleOrder[]; foe: Foe; won: boolean; sent: Troops; fallen: Troops; enemy: number; enemyLeft: number; dead?: number; looted?: Haul; robbed?: Haul }
   | { kind: "gather"; resource: Resource; amount: number; round: number; gems?: number; special?: { region: Region; count: number } }
   /** Quà do quản trị viên tặng. */
   | { kind: "gift"; bag: Partial<Record<Resource, number>>; minutes: number; note: string }
