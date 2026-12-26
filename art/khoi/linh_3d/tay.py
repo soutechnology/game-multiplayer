@@ -72,21 +72,34 @@ class Dien:
         """Đặt bàn tay b nắm tại P (thế giới), trục a (từ ngón trỏ tới ngón út, hoặc hướng lòng bàn tay nếu L='long')."""
         n = s.n; key = 'tay_' + b; P, a = v(P, float), hd.chuan(a); k = v(k if k is not None else ((.55, .25, -.8) if b == 'l' else (-.55, .25, -.8)), float); u = v(u if u is not None else (P - v(n.Hd['upperarm_' + b])), float)
         if abs(hd.chuan(u) @ a) > .97: u = u + C_(.3, -.2, -.5)
-        if not s.luot:
+        if s.ke is not None and b == 'r':
+            if w <= 0: return
+            R, k1 = s.ke[s.i][0][None], s.ke[s.i][1]; g = hd.chuan(s.H['middle_01_r'] - s.H['hand_r']), v(n.truc_nam[b]), v(n.long_tay[b])
+            _, W, S, E, kh, ax, vuot, _ = s._hinh(b, P, a, L, u, k1, *[np.zeros(1)] * 3, R); gap, lech, xo, _ = s._khop(b, R, S, E, W, kh, ax, g)
+            if not s.luot: s.loi.setdefault((s.dt, b), []).append((np.degrees(gap[0]), np.degrees(lech[0]), np.degrees(xo[0]), vuot[0] * 100, s.sau(np.concatenate([E, (E + W) / 2]))[0].min() * 100))
+        elif not s.luot:
             if w <= 0: s.ghi(key, [np.nan] * 7); s.ghi('truc_' + b, [np.nan] * 3); s.ghi('vai_' + b, [np.nan] * 3); return
             G = s.luoi_goc(L); phi, the, psi = G; tr = s.truoc.get(b)
-            R, W, S, E, kh, ax, vuot, g = s._hinh(b, P, a, L, u, k, phi, the, psi); gap, lech, xo, _ = s._khop(b, R, S, E, W, kh, ax, g); c = (gap / RAD(38)) ** 2 + (gap / RAD(62)) ** 8 + (lech / RAD(20)) ** 2 + (lech / RAD(32)) ** 6 + (xo / RAD(50)) ** 2 + (xo / RAD(82)) ** 8 + (psi / RAD(16)) ** 2 * .5 + wu * (1 - np.cos(phi)) + wk * 2 * (1 - np.cos(the)) + (vuot / .015) ** 2
-            if s.xoan_vai: tw = s._xoan(b, S, E, kh, ax); m0 = -20; c = c + (np.maximum(0, abs(tw - m0) - 50) / 11) ** 2
+            R, W, S, E, kh, ax, vuot, g = s._hinh(b, P, a, L, u, k, phi, the, psi); gap, lech, xo, qf = s._khop(b, R, S, E, W, kh, ax, g); c = (gap / RAD(38)) ** 2 + (gap / RAD(62)) ** 8 + (lech / RAD(20)) ** 2 + (lech / RAD(32)) ** 6 + (xo / RAD(50)) ** 2 + (xo / RAD(82)) ** 8 + (psi / RAD(16)) ** 2 * .5 + wu * (1 - np.cos(phi)) + wk * 2 * (1 - np.cos(the)) + (vuot / .015) ** 2
+            if s.xoan_vai: tw = s._xoan(b, S, E, kh, ax); m0, m1 = (25, 95) if thu else (-20, 60); c = c + (np.maximum(0, abs(tw - m0) - m1) / 12) ** 2
+            if s.xoan_vai:  # gập cổ tay thật (arcsin ở trên không phân biệt tay gập ngược), và que đang cầm không đâm vào cẳng tay
+                Fc = W - E; Fc /= np.linalg.norm(Fc, axis=1, keepdims=True); tay_ = R @ g[0]; F0 = hd.chuan(s.H['hand_' + b] - s.H['lowerarm_' + b]); bn = np.degrees(np.arccos(np.clip((tay_ * (qf @ hd.chuan(.5 * F0 + .5 * g[0]))).sum(1), -1, 1))); c = c + (np.maximum(0, bn - 35) / 9) ** 2
+                if thu or b == 'r': c = c + (np.maximum(0, -(Fc @ hd.chuan(u)) - .35) / .15) ** 2
+            if thu:
+                Qt = np.einsum('iab,icb->iac', R, qf if qf.ndim == 3 else np.broadcast_to(qf, R.shape)); w_ = 1 + np.trace(Qt, axis1=1, axis2=2); t_ = np.stack([Qt[:, 2, 1] - Qt[:, 1, 2], Qt[:, 0, 2] - Qt[:, 2, 0], Qt[:, 1, 0] - Qt[:, 0, 1]], 1)
+                tf = (np.degrees(2 * np.arctan2((t_ * Fc).sum(1), w_)) + 180) % 360 - 180; c = c + (np.maximum(0, abs(tf - 30) - 75) / 10) ** 2
             the1 = np.unique(the); i0 = [int(np.where((the == t))[0][np.argmin(c[the == t])]) for t in the1]; mid = np.concatenate([E[i0], (E[i0] + W[i0]) / 2]); h = s.sau(mid)[0].reshape(2, -1); pen = (np.maximum(0, .045 - h) / .03) ** 2; c = c + dict_lay(the1, pen.sum(0) * .7, the)
+            if thu:  # chi phí tĩnh theo từng góc khuỷu, cho phần dò đường bên dưới
+                i0 = [int(np.where(the == t)[0][np.argmin(c[the == t])]) for t in the1]; return c[i0], R[i0], kh[i0], ax[i0], np.stack([tw[i0], tf[i0]], 1)
             if tr is not None: c = c + 5 * (1 - (np.einsum('iab,ab->i', R, tr[0]) - 1) / 2) + 4 * (1 - kh @ tr[1])
-            if thu: return float(c.min())
             i = int(np.argmin(c)); gt = R[i], kh[i]; s.truoc[b] = gt; s.ghi(key, np.r_[q4(R[i]), kh[i]]); s.ghi('truc_' + b, a); s.ghi('vai_' + b, ax[i]); s.loi.setdefault((s.dt, b), []).append((np.degrees(gap[i]), np.degrees(lech[i]), np.degrees(xo[i]), vuot[i] * 100, h.min(0)[np.argmin(abs(the1 - the[i]))] * 100))
         if w <= 0: return
         H = s.H
-        if s.luot: q = s.so[key][s.i]; R = (xoay_min(s.so['truc_' + b][s.i], a) @ s.B[b][s.i] @ m4(q[:4]))[None]
+        if s.ke is not None and b == 'r': pass
+        elif s.luot: q = s.so[key][s.i]; R = (xoay_min(s.so['truc_' + b][s.i], a) @ s.B[b][s.i] @ m4(q[:4]))[None]
         else: R, k1 = gt[0][None], gt[1]
         g = hd.chuan(H['middle_01_' + b] - H['hand_' + b]), v(n.truc_nam[b]), v(n.long_tay[b])
-        if s.luot: x_ = s._hinh(b, P, a, L, u, C_(.3, .4, -.8), *[np.zeros(1)] * 3, R)[5][0]; k1 = xoay_min(s.so['vai_' + b][s.i], x_) @ s.Bv[b][s.i] @ C_(math.cos(q[4]), math.sin(q[4]), 0)
+        if s.luot and not (s.ke is not None and b == 'r'): x_ = s._hinh(b, P, a, L, u, C_(.3, .4, -.8), *[np.zeros(1)] * 3, R)[5][0]; k1 = xoay_min(s.so['vai_' + b][s.i], x_) @ s.Bv[b][s.i] @ C_(math.cos(q[4]), math.sin(q[4]), 0)
         _, W, S, E, kh, ax, _, _ = s._hinh(b, P, a, L, u, k1, *[np.zeros(1)] * 3, R); _, _, xo, qf = s._khop(b, R, S, E, W, kh, ax, g); U0 = H['lowerarm_' + b] - H['upperarm_' + b]; hh = np.cross(kh[0], ax[0]); qu = Rq(mx(E[0] - S, hh) @ mx(U0, np.cross(U0, C_(0, -1, 0))).T); qf, qh = Rq(qf[0]), Rq(R[0]); s.dat(b, qu, qf, qh, w)
     def dat(s, b, qu, qf, qh, w):
         n = s.n; Q, Hd = n.Q, n.Hd; H = n.H; cu = {x: Q[x].copy() for x in s.con[b]}; f = lambda a, c, t: a.slerp(c if a.dot(c) >= 0 else -c, t)
@@ -103,12 +116,33 @@ class Dien:
     def luoi_goc(s, L):
         if L not in s.__dict__.setdefault('_g', {}): p = RAD(np.arange(-180, 180, 12)) if L == 'truc' else RAD(np.arange(-180, 180, 12)); t = RAD(np.arange(-84, 85, 12)); q = RAD(np.array([-24, -12, 0, 12, 24])) if L == 'truc' else np.zeros(1); s._g[L] = [x.ravel() for x in np.meshgrid(p, t, q, indexing='ij')]
         return s._g[L]
-    def lan(s, b, P, h, e0, dich, tu, **k):
-        """Góc lăn của bàn tay quanh mũi tên đang cầm. tu=0: đúng góc dich (tay móc dây), tu=1: tự chọn góc ít vặn cổ tay và vai nhất, không đổi đột ngột."""
-        if s.luot: return float(s.so['lan_' + b][s.i])
-        L = s.so.get('lan_' + b); tr = L[-1] if L else s.__dict__.get('lan0', dich); dich = tr + (dich - tr + math.pi) % (2 * math.pi) - math.pi; g = dich
-        if tu > 0: X = tr + RAD(np.arange(-12, 13, 4)); C = [s.nam(b, P, rot(h, x)[0] @ e0, u=h, thu=True, **k) * tu + ((x - dich) / RAD(30)) ** 2 * (1 - tu) * 3 + ((x - tr) / RAD(24)) ** 2 * .5 for x in X]; g = float(X[int(np.argmin(C))])
-        s.ghi('lan_' + b, g); return g
+    def lan(s, b, P, h, e0, dich, tu, tudo=False, **k):
+        """Góc lăn của bàn tay quanh mũi tên đang cầm. tu=0: đúng góc dich (tay móc dây), tu=1: tự chọn góc ít vặn cổ tay và vai nhất.
+        tudo: tay đang trống nên hướng bàn tay cũng được chọn. Lượt dò chỉ chấm điểm, do_duong chọn đường, nam lấy thẳng kết quả."""
+        if s.ke is not None: return 0.
+        G = np.array([dich]) if tu <= .001 else np.arange(0, 2 * math.pi - .01, RAD(30 if tudo else 15)); le = lambda x: abs((x - dich + math.pi) % (2 * math.pi) - math.pi); X = []; Hs = [(h, 0.)]
+        if tudo and tu > .001: Hs += [(rot(rot(h, f)[0] @ e0, t)[0] @ h, t) for t in RAD(np.array([35, 70])) for f in np.arange(4) * math.pi / 2 + (t > 1) * math.pi / 4]
+        for h_, t in Hs:
+            e_ = xoay_min(h, h_) @ e0
+            for x in G: y = s.nam(b, P, rot(h_, x)[0] @ e_, u=h_, thu=True, **k); X.append((y[0] + (le(x) / RAD(25)) ** 2 * (1 - tu) * 3 + (t / RAD(35)) ** 2 * (.3 + 3 * (1 - tu)), *y[1:]))
+        s.do_.append([np.concatenate([x[q] for x in X]) for q in range(5)]); return dich
+    def do_duong(s, dau, sg=2.2):
+        """Quy hoạch động qua cả vòng: chọn hướng bàn tay và góc khuỷu ở mọi khung sao cho khớp nào cũng trong tầm người thật, không khung nào giật
+        và tay không vặn trọn vòng; rồi làm mượt vòng kín."""
+        D = s.do_; n = len(D); K = [(dau + i) % n for i in range(n)]; goc = lambda c: np.degrees(np.arccos(np.clip(c, -1, 1)))
+        for k in range(n): D[k] = [x[D[k][0] < D[k][0].min() + 150] for x in D[k]]
+        s0 = int(np.argmin(D[K[0]][0]))
+        def chuyen(a, b):
+            A = goc((a[1].reshape(-1, 9) @ b[1].reshape(-1, 9).T - 1) / 2); B = goc(a[2] @ b[2].T); T = abs(a[4][:, None] - b[4][None])
+            return ((A / 14) ** 2 + (B / 10) ** 2) * .5 + (np.maximum(0, A - 26) / 5) ** 2 + (np.maximum(0, B - 20) / 4) ** 2 + ((np.maximum(0, T - 25) / 8) ** 2).sum(2)
+        F = np.full(len(D[K[0]][0]), 1e9); F[s0] = 0; T = []
+        for x, y in zip(K, K[1:]): C = F[:, None] + chuyen(D[x], D[y]); T.append(C.argmin(0)); F = C.min(0) + D[y][0]
+        i = int(np.argmin(F + chuyen(D[K[-1]], D[K[0]])[:, s0])); ra = {K[-1]: i}
+        for y, t in zip(K[-2::-1], T[::-1]): i = int(t[i]); ra[y] = i
+        print('DUONG', ' '.join('%d:%.0f/%.0f/%.0f' % (k, D[k][0][ra[k]], *D[k][4][ra[k]]) for k in range(0, n, 3)))
+        Q = lien(np.array([q4(D[k][1][ra[k]]) for k in range(n)])); V = np.array([D[k][2][ra[k]] for k in range(n)]); d_ = -1 if Q[0] @ Q[-1] < 0 else 1; m = 12
+        Q = mem(np.concatenate([Q[-m:] * d_, Q, Q[:m] * d_]), sg, False)[m:-m]; V = mem(np.concatenate([V[-m:], V, V[:m]]), sg, False)[m:-m]
+        return [(m4(hd.chuan(q)), hd.chuan(x)) for q, x in zip(Q, V)]
     def truot(s, k, b, G, z, a, it=.24, xa=.93):
         """Chỗ tay thứ hai trên cán: trượt về phía tay kia khi quá tầm với. Trả về khoảng cách từ G theo z."""
         if s.luot: return float(s.so[k][s.i])
@@ -118,8 +152,9 @@ class Dien:
     # ---- chạy cả động tác hai lượt: tìm rồi làm mượt
     def chay(s, B, dt, L, vong):
         s.dt = dt; s.so = {}; s.luot = 0; s.lien = None; s.xoan_vai = dt in getattr(B, 'lap', ()); s.truoc = dict(s.__dict__.get('goc_', {}))
-        for l_ in range(2 if s.xoan_vai else 1):  # clip nối vòng chạy mồi một lượt để đầu và cuối chọn cùng một thế tay
-            if l_: s.lan0 = s.so['lan_r'][-1] if 'lan_r' in s.so else 0; s.so = {}; s.loi = {k: x for k, x in s.loi.items() if k[0] != dt}
+        s.ke = None; s.do_ = []
+        for l_ in range(2 if s.xoan_vai else 1):  # clip nối vòng: lượt đầu chấm điểm, dò đường tay phải, rồi mới chạy thật
+            if l_: s.ke = s.do_duong(int(.7 * len(L))); s.so = {}; s.loi = {k: x for k, x in s.loi.items() if k[0] != dt}
             for s.i, (th, op) in enumerate(L): s.than(th, op); B.ve(s, s.n, op)
         s.B = {}; s.Bv = {}; dung = dt == 'dung'; m_ = len(L); nho = dict(tay={}, so={})
         for k in list(s.so):
@@ -143,7 +178,7 @@ class Dien:
             for i in range(1, m_): Bv.append(xoay_min(V[i - 1], V[i]) @ Bv[-1])
             gk = lambda i, k_: math.atan2((Bv[i].T @ k_)[1], (Bv[i].T @ k_)[0]); G = np.unwrap([gk(i, X[i, 4:]) for i in range(m_)])
             if vong: e = Rq(xoay_min(V[-1], V[0]) @ Bv[-1] @ Bv[0].T); h = 2 * math.atan2(Vector((e.x, e.y, e.z)).dot(Vector(V[0])), e.w); h = (h + math.pi) % (2 * math.pi) - math.pi; Bv = [rot(V[i], -h * i / m_)[0] @ Bv[i] for i in range(m_)]; G = np.unwrap([gk(i, X[i, 4:]) for i in range(m_)])
-            s.Bv[b] = Bv; Z = lien(np.array([np.r_[q4(B0[i].T @ m4(X[i, :4])), G[i], 0, 0] for i in range(m_)])); sg = 5 if vong else 3.5
+            s.Bv[b] = Bv; Z = lien(np.array([np.r_[q4(B0[i].T @ m4(X[i, :4])), G[i], 0, 0] for i in range(m_)])); sg = 2.2 if s.ke is not None and b == "r" else 5 if vong else 3.5
             if vong and Z[0, :4] @ Z[-1, :4] < 0: Z = mem(Z, sg, False)
             else: Z = mem(Z, sg, vong)
             Z[:, :4] /= np.linalg.norm(Z[:, :4], axis=1, keepdims=True)
