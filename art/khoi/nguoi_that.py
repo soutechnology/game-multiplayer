@@ -138,6 +138,9 @@ def cat_luoi(v, t, A, f):
         i = next(i for i in range(3) if (o[x[i]] and not o[x[(i + 1) % 3]] and not o[x[(i + 2) % 3]]) or (not o[x[i]] and o[x[(i + 1) % 3]] and o[x[(i + 2) % 3]])); a, b, c = int(x[i]), int(x[(i + 1) % 3]), int(x[(i + 2) % 3]); p, q = g(a, b), g(a, c); mep.append((p, q))
         T += [[a, p, q]] if o[a] else [[p, b, c], [p, c, q]]
     X = np.r_[X, np.array(them).reshape(-1, X.shape[1])]; T = np.array(T); u = np.unique(T); m = -np.ones(len(X), int); m[u] = np.arange(len(u)); return X[u, :3], m[T], X[u, 3:], [(m[a], m[b]) for a, b in mep]
+def canh_mep(t):
+    """Các cạnh chỉ thuộc một tam giác, tức là mép vải."""
+    e = np.sort(np.r_[t[:, :2], t[:, 1:], t[:, [2, 0]]], 1); u, n = np.unique(e, axis=0, return_counts=True); return [tuple(x) for x in u[n == 1].tolist()]
 def noi_canh(mep):
     """Nối các cạnh mép thành từng đường liền."""
     from collections import defaultdict; k = defaultdict(list); [(k[a].append(b), k[b].append(a)) for a, b in mep if a != b]; xong, D = set(), []
