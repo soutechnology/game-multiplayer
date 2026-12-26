@@ -16,7 +16,7 @@ const VERDICT: Record<Balance, { name: string; tag: string }> = {
   manh: { name: "Quá mạnh", tag: "tag" }, yeu: { name: "Quá yếu", tag: "tag weak" }, can_bang: { name: "Cân bằng", tag: "tag on" }, it: { name: "Chưa đủ trận", tag: "tag off" },
 };
 const ORDER: Balance[] = ["manh", "yeu", "can_bang", "it"];
-/** Lệch từ mức này trở lên thì báo đỏ. */
+/** Tỉ lệ thắng xa một nửa từ mức này thì là mất cân bằng nặng. */
 const SERIOUS = 0.1;
 const percent = (n: number) => `${num(n * 100 + 0.5)}%`;
 /** Loại quân, tướng đã bỏ khỏi game thì vẫn hiện mã, để số liệu cũ còn đọc được. */
@@ -39,7 +39,7 @@ function story(r: BattleRow, was: BattleRow | undefined): string {
   const now = `Cứ 100 trận ngang sức thì thắng khoảng ${of100(rate(r))}, cân bằng là 50.`;
   if (!was || was.even < BATTLE_STATS.fights) return now;
   const change = Math.abs(rate(r) - 0.5) - Math.abs(rate(was) - 0.5);
-  return `${now} Trước lần chỉnh gần nhất là ${of100(rate(was))}, ${change < -0.03 ? "nên đã đỡ hơn" : change > 0.03 ? "nên lệch nặng hơn" : "gần như chưa đổi"}.`;
+  return `${now} Trước lần chỉnh gần nhất là ${of100(rate(was))}, ${change < -0.03 ? "nên đã đỡ hơn" : change > 0.03 ? "nên đang nặng hơn" : "gần như chưa đổi"}.`;
 }
 
 export default async function Page({ searchParams }: PageProps<"/chi-so/thong-ke">) {
@@ -75,19 +75,19 @@ export default async function Page({ searchParams }: PageProps<"/chi-so/thong-ke
   return (
     <>
       <div className="head">
-        <div><h1>Chỉ số trận</h1><p className="lead">Máy xem các trận thật giữa người chơi và báo loại quân, tướng hay phe nào đang quá mạnh hoặc quá yếu.</p></div>
+        <div><h1>Chỉ số trận</h1><p className="lead">Máy xem các trận thật và báo loại quân, tướng hay phe nào quá mạnh hoặc quá yếu, để bạn chỉnh lại chỉ số. Đây không phải dấu hiệu gian lận, muốn tìm người gian lận thì vào <Link href="/dieu-tra">Điều tra gian lận</Link>.</p></div>
         <Views at="thong-ke" />
       </div>
       {fought.error && <p className="error" role="alert">{fought.error}</p>}
       {fought.data && alerts.length > 0 && (
         <section className="panel">
-          <header><h2>{alerts.length} chỗ đang lệch</h2><span className="muted">{num(fought.data.versions[0]!.fights)} trận trong {span} ngày qua</span></header>
+          <header><h2>{alerts.length} chỗ mất cân bằng</h2><span className="muted">{num(fought.data.versions[0]!.fights)} trận trong {span} ngày qua</span></header>
           <ul className="alerts">
             {alerts.map((r) => {
               const tune = tuneAt(r.group, r.key);
               return (
                 <li key={`${r.group}:${r.key}`} data-level={r.off >= SERIOUS ? 3 : 2}>
-                  <span className="tag" data-level={r.off >= SERIOUS ? 3 : 2}>{r.off >= SERIOUS ? "Lệch nhiều" : "Lệch ít"}</span>
+                  <span className="tag" data-level={r.off >= SERIOUS ? 3 : 2}>{r.off >= SERIOUS ? "Nặng" : "Nhẹ"}</span>
                   <div><b>{r.group === "quan" ? "" : `${GROUP_NAME[r.group]} `}{nameOf(r.group, r.key)} đang quá {r.verdict === "manh" ? "mạnh" : "yếu"}</b><span>{story(r, r.was)}</span></div>
                   {tune ? <Link className="button" href={`/chi-so?nhom=${tune}`}>Chỉnh lại</Link> : <span className="muted">Phe không có chỉ số riêng</span>}
                 </li>
