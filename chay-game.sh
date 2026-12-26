@@ -73,6 +73,8 @@ case "$1" in quan-tri | mat-khau-quan-tri)
 esac
 
 export GAME_PACE="${1:-1}"
+# Chơi thử ở nhà thì app điện thoại vào được luôn. Máy chủ thật chỉ mở khi đặt PHONE_PLAY=app.
+export PHONE_PLAY="${PHONE_PLAY-app}"
 # Tắt bản đang chạy trước, để cổng của chính nó không bị tính là đang bận.
 docker compose stop game >/dev/null 2>&1
 GAME_PORT=$(first_free_port 8080 8081 8082 8090)
@@ -98,7 +100,7 @@ echo
 echo "Game đã chạy, bản $(sed -n 's/^  "version": "\(.*\)",$/\1/p' package.json)."
 echo "  Trên máy này:   http://localhost:$GAME_PORT"
 if [ -n "$address" ]; then
-  echo "  Trên điện thoại: http://$address:$GAME_PORT  (cùng wifi với máy này)"
+  echo "  Trên điện thoại: http://$address:$GAME_PORT  (mở bằng app, cùng wifi với máy này)"
 else
   echo "  Chưa thấy máy nối wifi, nên điện thoại chưa vào được. Hãy nối wifi rồi chạy lại."
 fi

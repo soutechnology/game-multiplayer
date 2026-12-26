@@ -46,7 +46,7 @@ Có 36 nhiệm vụ trong 4 chương. Chương sau mở khi đã nhận hết th
 | 26 | Luyện 200 lính bậc 2 | Học xong thì phải tập cho quen tay. | — |
 | 27 | Dựng Hố Trữ | Của để ngoài trời dễ mất. Đào hố mà cất. | 50 thức ăn, 150 gỗ |
 | 28 | Đánh thắng một bầy thú cấp 5 | Bầy lớn nhất vùng đang chắn lối đi xa. | — |
-| 29 | Vào game bằng cả máy tính và điện thoại **(phụ)** | Trại của bạn ở đâu cũng là một. Đăng nhập cùng tài khoản trên máy còn lại để thấy. | — |
+| 29 | Vào cùng một trại bằng hai máy **(phụ)** | Trại của bạn ở đâu cũng là một. Đăng nhập cùng tài khoản trên máy còn lại để thấy. | — |
 
 ## Chương 4: Chọn lối của mình
 

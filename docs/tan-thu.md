@@ -54,7 +54,7 @@ Mỗi nhiệm vụ nói vấn đề trước rồi mới chỉ cách giải quy�
 | 26 | Luyện 200 lính bậc 2 | Học xong thì phải tập cho quen tay. |
 | 27 | Dựng Hố Trữ | Của để ngoài trời dễ mất. Đào hố mà cất. |
 | 28 | Đánh thắng một bầy thú cấp 5 | Bầy lớn nhất vùng đang chắn lối đi xa. |
-| 29 | Vào game bằng cả máy tính và điện thoại (việc phụ, bỏ qua được) | Trại của bạn ở đâu cũng là một. Đăng nhập cùng tài khoản trên máy còn lại để thấy. |
+| 29 | Vào cùng một trại bằng hai máy (việc phụ, bỏ qua được) | Trại của bạn ở đâu cũng là một. Đăng nhập cùng tài khoản trên máy còn lại để thấy. |
 
 ### Chương 4: Chọn lối của mình
 

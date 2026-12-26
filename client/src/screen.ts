@@ -4,12 +4,16 @@ export const LOW = 520;
 export const cardAside = (): number => (innerHeight <= LOW && innerWidth > innerHeight ? 340 : 0);
 
 /**
- * Trên điện thoại chỉ chơi bằng app, web dành cho máy tính. Để false tới khi người chơi đã cài được app,
- * nếu không người đang chơi trên trình duyệt điện thoại sẽ mất đường vào.
+ * Máy chủ đã mở cho app điện thoại chưa, đặt bằng PHONE_PLAY=app. Máy chủ ghi vào thẻ html, xem server/src/page.ts.
+ * Chưa mở thì cả app lẫn trình duyệt điện thoại đều chưa vào chơi được. Mở rồi thì trên điện thoại chỉ chơi bằng app.
  */
-export const PHONE_WEB_CLOSED = false;
+export const phoneAppOpen = (): boolean => import.meta.env.DEV || document.documentElement.dataset.dienThoai === "app";
 /** App tự thêm đoạn này vào tên trình duyệt, xem dien-thoai/capacitor.config.json. */
 export const isApp = (agent: string): boolean => agent.includes("TrieuRutApp/");
-/** Điện thoại hoặc máy tính bảng đang mở bằng trình duyệt. Laptop có màn cảm ứng vẫn có chuột nên không tính. */
-export const isPhoneWeb = (agent: string, touchOnly: boolean): boolean => touchOnly && !isApp(agent);
-export const phoneBlocked = (): boolean => PHONE_WEB_CLOSED && isPhoneWeb(navigator.userAgent, matchMedia("(hover: none) and (pointer: coarse)").matches);
+/** touchOnly: điện thoại hoặc máy tính bảng. Laptop có màn cảm ứng vẫn có chuột nên không tính. */
+export const mayPlay = (agent: string, touchOnly: boolean, appOpen: boolean): boolean => (isApp(agent) ? appOpen : !touchOnly);
+export const phoneBlocked = (): boolean => !mayPlay(navigator.userAgent, matchMedia("(hover: none) and (pointer: coarse)").matches, phoneAppOpen());
+/** Nói với người mở bằng điện thoại khi họ chưa vào chơi được. */
+export const phoneWords = (): string => (phoneAppOpen()
+  ? "Trên điện thoại, bạn chơi bằng app Kỷ Nguyên Bá Chủ. Bản web chỉ dành cho máy tính, cùng một tài khoản nên trại vẫn như cũ."
+  : "Hiện game mở trên máy tính. Bản điện thoại sẽ mở sau.");
