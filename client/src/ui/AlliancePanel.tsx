@@ -17,6 +17,7 @@ export function newsText(n: AllyNews): string {
     case "alarm": {
       const force = `${n.about ? "chừng " : ""}${num(n.soldiers)} lính${n.troops ? ` (${n.troops.map((b) => BRANCH[b].name).join(", ")})` : ""}`;
       if (n.target === "trai") return `${n.attacker} đang đem ${force} tới trại của ${n.victim}.`;
+      if (n.target === "doanh_trai") return `${n.attacker} đang đem ${force} tới phá doanh trại của ${n.victim}.`;
       return n.target === "co" ? `${n.attacker} đang đem ${force} tới hạ cờ của liên minh.` : `${n.attacker} đang đem ${force} tới đánh quân của ${n.victim}.`;
     }
     case "burning": return `${n.attacker} đang đốt cờ của liên minh. Đưa quân tới giữ cờ để dập lửa.`;

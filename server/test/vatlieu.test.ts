@@ -92,24 +92,24 @@ describe("đi lấy vật liệu", () => {
 });
 
 describe("đổi đặc sản cũ sang vật liệu", () => {
-  const [up, down] = readFileSync(new URL("../migrations/0017_vat_lieu.sql", import.meta.url), "utf8").split("-- Down Migration") as [string, string];
+  const [up, down] = readFileSync(new URL("../migrations/0018_vat_lieu.sql", import.meta.url), "utf8").split("-- Down Migration") as [string, string];
   it("cộng dồn đồ đang có, mẻ đang học và đồ quân đang mang về, không mất món nào", async () => {
     await crowd(1, ["Đồ Cũ", "ky_nguyen"]);
     await reboot(async () => {
-      await sql.query(`update camps set lore = (lore - 'materials') || '{"specials": {"moc_khe": 12.5, "suong_lam": 7, "co_dong": 3, "pho_chim": 1}}',
+      await sql.query(`update camps set lore = (lore - 'materials') || '{"specials": {"moc_khe": 12.5, "suong_lam": 7, "co_dong": 3, "pho_chim": 1, "bien": 6}}',
         jobs = '[{"id": "a", "kind": "build"}, {"id": "b", "kind": "learn", "specials": {"moc_khe": 2, "suong_lam": 3}}]'`);
       await sql.query(`insert into units (player_id, kind, x, y, army) select id, 'army', 0, 0, '{"load": {"resource": "go", "amount": 5, "round": 1, "special": {"region": "vo_da", "count": 4}}}' from players`);
       await sql.query(`insert into reports (id, player_id, created_at, body) select gen_random_uuid(), id, now(), '{"kind": "gather", "resource": "go", "amount": 5, "round": 1, "special": {"region": "tau_dam", "count": 9}}' from players`);
       await sql.query(up);
       const row = async (query: string) => (await sql.query(query)).rows[0];
       expect(await row("select lore, jobs from camps")).toMatchObject({
-        lore: { materials: { nhua_cay: 19.5, da_phien: 3, bun_den: 1 } }, jobs: [{ id: "a", kind: "build" }, { id: "b", materials: { nhua_cay: 5 } }],
+        lore: { materials: { nhua_cay: 19.5, da_phien: 3, bun_den: 1, xuong_ca: 6 } }, jobs: [{ id: "a", kind: "build" }, { id: "b", materials: { nhua_cay: 5 } }],
       });
       expect((await row("select army->'load' as load from units where army is not null")).load).toEqual({ resource: "go", amount: 5, round: 1, extra: { material: "sung_thu", count: 4 } });
       expect((await row("select body from reports where body ? 'extra'")).body.extra).toEqual({ material: "go_noi", count: 9 });
       expect((await sql.query("select 1 from camps where lore ? 'specials' or jsonb_path_exists(jobs, '$[*].specials')")).rowCount).toBe(0);
       await sql.query(down);
-      expect((await row("select lore from camps")).lore.specials).toEqual({ moc_khe: 19.5, thach_ban: 3, co_thu: 1 });
+      expect((await row("select lore from camps")).lore.specials).toEqual({ moc_khe: 19.5, thach_ban: 3, co_thu: 1, bien: 6 });
       await sql.query("delete from units where army is not null; delete from reports; update camps set jobs = '[]'");
       await sql.query(up.replaceAll("CREATE FUNCTION", "CREATE OR REPLACE FUNCTION"));
     });

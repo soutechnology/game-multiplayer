@@ -7,6 +7,7 @@ import { isTroopKey, type CampState, type Troops } from "./camp.ts";
 import { CRAFTS, QUIRKS, RANK_MAX, type Craft, type CraftRules } from "./craft.ts";
 import { FACTIONS, type Faction, type UnitKind } from "./constants.ts";
 import type { BattleOrder } from "./battle.ts";
+import type { Meter, Outpost } from "./field.ts";
 import type { Lead } from "./leaders.ts";
 import type { Tuning } from "./tuning.ts";
 import { REGIONS, type Region } from "./regions.ts";
@@ -20,7 +21,8 @@ import { FACES, PLEAS, type Ring, type SiegeView, type TributeView } from "./war
 const tile = z.number().int().min(-4096).max(4096);
 const id = z.uuid();
 const count = z.number().int().min(1).max(1_000_000);
-const troops = z.record(z.string().refine(isTroopKey), count).refine((t) => Object.keys(t).length > 0 && Object.keys(t).length <= 15);
+const squad = z.record(z.string().refine(isTroopKey), count).refine((t) => Object.keys(t).length <= 15);
+const troops = squad.refine((t) => Object.keys(t).length > 0);
 /** Tài nguyên góp hoặc gửi đi. */
 const bag = z.partialRecord(z.enum(RESOURCES), count).refine((b) => Object.keys(b).length > 0);
 /** Hàng đem đổi, có cả vật liệu. */
@@ -41,12 +43,14 @@ export const ClientMessage = z.discriminatedUnion("t", [
   /** Khung nhìn hiện tại, tính bằng mảnh bản đồ. */
   z.object({ t: z.literal("view"), x0: chunk, y0: chunk, x1: chunk, y1: chunk }),
   /** id do client tạo: gửi lại cùng id thì máy chủ trả kết quả cũ, không chạy lệnh lần hai. */
-  z.object({ t: z.literal("march"), id, unitId: id, x: tile, y: tile, raid: id.optional(), siege, boss }),
+  z.object({ t: z.literal("march"), id, unitId: id, x: tile, y: tile, raid: id.optional(), siege, boss, found: z.boolean().optional() }),
+  /** Nhổ doanh trại của mình, lấy lại một phần vật liệu. */
+  z.object({ t: z.literal("strike"), id, outpost: id }),
   z.object({ t: z.literal("stop"), id, unitId: id }),
   /** Trinh sát tự bay tới phần mây gần nhất. */
   z.object({ t: z.literal("explore"), id, unitId: id }),
-  /** Cho một đạo quân mới rời trại. Chỗ đến có bầy thú thì đánh, có bãi thì thu thập, có cờ thì giữ hoặc hạ, không có gì thì đóng quân. raid: đánh đạo quân này của người khác. chore: giao việc, đạo tự đi tiếp tới khi hết phần có ích của ngày. */
-  z.object({ t: z.literal("dispatch"), id, troops, leaders, x: tile, y: tile, raid: id.optional(), siege, boss, chore: z.boolean().optional() }),
+  /** Cho một đạo quân mới rời trại. Chỗ đến có bầy thú thì đánh, có bãi thì thu thập, có cờ thì giữ hoặc hạ, không có gì thì đóng quân. raid: đánh đạo quân này của người khác. chore: giao việc, đạo tự đi tiếp tới khi hết phần có ích của ngày. found: tới nơi thì dựng doanh trại rồi ở lại nghỉ. */
+  z.object({ t: z.literal("dispatch"), id, /** Bỏ trống thì tướng đi một mình. */ troops: squad, leaders, x: tile, y: tile, raid: id.optional(), siege, boss, chore: z.boolean().optional(), found: z.boolean().optional() }),
   z.object({ t: z.literal("recall"), id, unitId: id }),
   /** Đạo quân bộ đang đứng cạnh nước lên đoàn thuyền của mình. */
   z.object({ t: z.literal("board"), id, unitId: id, fleet: id }),
@@ -153,10 +157,10 @@ export interface BattleView {
   orders?: BattleOrder[];
 }
 
-export interface Foe { name: string; tag: string | null; faction: Faction; look: Troop; leader?: General }
+export interface Foe { name: string; tag: string | null; faction: Faction; look: Troop; leader?: General; /** Tướng đi một mình. */ solo?: true }
 
 /** Việc quay lại làm sau khi thắng một trận. */
-export type Post = { kind: "guard" | "siege"; flag: string } | { kind: "camp"; siege: string; face: number } | { kind: "hold" } | { kind: "return" };
+export type Post = { kind: "guard" | "siege"; flag: string } | { kind: "camp"; siege: string; face: number } | { kind: "rest"; outpost: string; since: number | null } | { kind: "storm"; outpost: string } | { kind: "hold" } | { kind: "return" };
 
 export type Task =
   /** Đang đi tới để làm việc, hoặc đang làm khi `until` khác null. */
@@ -173,6 +177,12 @@ export type Task =
   | { kind: "camp"; siege: string; face: number }
   /** Đang tới chỗ trùm, hoặc đang đánh trùm khi `since` khác null. */
   | { kind: "boss"; boss: string; code: Boss; face: number; since: number | null }
+  /** Đang tới dựng doanh trại. */
+  | { kind: "found" }
+  /** Nghỉ trong doanh trại của mình. since: từ lúc nào người bị thương được chữa, null khi còn đang trên đường tới. */
+  | { kind: "rest"; outpost: string; since: number | null }
+  /** Tới phá doanh trại của người khác. */
+  | { kind: "storm"; outpost: string }
   | { kind: "hold" }
   | { kind: "return" };
 
@@ -189,6 +199,10 @@ export interface Army {
   /** Thức ăn mang theo, tính từ `fedAt`. */
   food: number;
   fedAt: number;
+  /** Sức quân, từ 0 tới 100, xem field.ts. */
+  vigor: Meter;
+  /** Doanh trại đang dùng làm chỗ về: xong việc thì về đó thay vì về trại. */
+  base?: string;
   /** Đội trong trại tự ra giữ rào khi bị vây. Không điều đi được và không tính vào số đạo. */
   garrison?: true;
   leaders?: Lead;
@@ -226,9 +240,10 @@ export type Site = { id: string; x: number; y: number; level: number; busy: bool
 /** Của lấy được của đối phương sau trận. */
 export interface Haul { resource: Good; amount: number; gems: number }
 
+export interface Solo { hp: number; loss: number }
 export type Report = { id: string; at: number; x: number; y: number } & (
-  | { kind: "battle"; /** Chủ tướng dẫn đạo quân mình. */ chief?: General; beast: Beast; bandit?: true; level: number; won: boolean; sent: Troops; fallen: Troops; enemy: Troops; history: [number, number][]; reward: Partial<Record<Resource, number>>; minutes: number; shards?: Record<Rarity, number>; orders?: BattleOrder[] }
-  | { kind: "duel"; chief?: General; orders?: BattleOrder[]; foe: Foe; won: boolean; sent: Troops; fallen: Troops; enemy: number; enemyLeft: number; dead?: number; looted?: Haul; robbed?: Haul }
+  | { kind: "battle"; /** Tướng đi một mình: máu lúc vào trận và phần máu đã mất. */ solo?: Solo; /** Chủ tướng dẫn đạo quân mình. */ chief?: General; beast: Beast; bandit?: true; level: number; won: boolean; sent: Troops; fallen: Troops; enemy: Troops; history: [number, number][]; reward: Partial<Record<Resource, number>>; minutes: number; shards?: Record<Rarity, number>; orders?: BattleOrder[]; lost?: General[]; grave?: General[] }
+  | { kind: "duel"; solo?: Solo; chief?: General; orders?: BattleOrder[]; foe: Foe; won: boolean; sent: Troops; fallen: Troops; enemy: number; enemyLeft: number; dead?: number; /** Tướng tử trận, và tướng vừa trọng thương. */ lost?: General[]; grave?: General[]; looted?: Haul; robbed?: Haul }
   | { kind: "gather"; resource: Good; amount: number; round: number; gems?: number; extra?: { material: Material; count: number } }
   /** Quà do quản trị viên tặng. */
   | { kind: "gift"; bag: Partial<Record<Resource, number>>; minutes: number; note: string }
@@ -256,10 +271,12 @@ export interface PlayerInfo {
 export type Motion = [id: string, x: number, y: number, vx: number, vy: number, at: number, until: number];
 export interface OtherEntity {
   id: string;
-  /** convoy: đoàn hàng của người này gửi đi. cart: xe lương, xe thuốc. band: Đoàn Chạy Đói. */
-  kind: UnitKind | "camp" | "convoy" | "cart" | "band";
+  /** convoy: đoàn hàng của người này gửi đi. cart: xe lương, xe thuốc. band: Đoàn Chạy Đói. outpost: doanh trại ngoài bản đồ. */
+  kind: UnitKind | "camp" | "convoy" | "cart" | "band" | "outpost";
   cart?: { aid: Aid; region: Region };
   band?: { from: Region; sick: boolean };
+  /** Doanh trại này dựng xong lúc nào. */
+  readyAt?: number;
   name: string;
   faction: Faction;
   tag: string | null;
@@ -269,6 +286,7 @@ export interface OtherEntity {
   look?: Troop;
   /** Tướng dẫn đạo này. */
   leader?: General;
+  solo?: true;
   x: number;
   y: number;
   vx: number;
@@ -283,7 +301,7 @@ export interface OtherEntity {
 
 /** pace: máy chủ chạy nhanh gấp bao nhiêu lần, chỉ khác 1 khi chơi thử. */
 export type ServerMessage =
-  | { t: "welcome"; now: number; player: PlayerInfo; units: OwnUnit[]; camp: CampState; reports: Report[]; pace: number; tuning: Tuning; crafts: CraftRules; /** Lúc máy chủ mở, để tính ngày thứ mấy của thế giới. */ openedAt: number; rings: Record<Ring, number>; regionalsAt: number; nature: NatureView; spiral: SpiralView; bosses: BossesView; /** Các Bến Thuyền của phe mình. */ docks: { x: number; y: number }[]; /** Đã có mã khôi phục, để lấy lại trại khi quên mật khẩu. */ recoverable: boolean }
+  | { t: "welcome"; now: number; player: PlayerInfo; units: OwnUnit[]; outposts: Outpost[]; camp: CampState; reports: Report[]; pace: number; tuning: Tuning; crafts: CraftRules; /** Lúc máy chủ mở, để tính ngày thứ mấy của thế giới. */ openedAt: number; rings: Record<Ring, number>; regionalsAt: number; nature: NatureView; spiral: SpiralView; bosses: BossesView; /** Các Bến Thuyền của phe mình. */ docks: { x: number; y: number }[]; /** Đã có mã khôi phục, để lấy lại trại khi quên mật khẩu. */ recoverable: boolean }
   /** Quản trị viên vừa đổi chỉ số trận. */
   | { t: "tuning"; tuning: Tuning }
   /** Quản trị viên vừa đổi cấu hình: giờ mở từng vành, giờ học được quân vùng và luật điểm nghề. */
@@ -298,6 +316,8 @@ export type ServerMessage =
   | { t: "tide"; ring: Ring; out: boolean }
   | { t: "unit"; unit: OwnUnit }
   | { t: "unitGone"; id: string }
+  /** Mọi doanh trại của mình, gửi lại mỗi khi có gì đổi. */
+  | { t: "outposts"; outposts: Outpost[] }
   | { t: "camp"; camp: CampState }
   | { t: "sites"; show: Site[]; hide: string[] }
   | { t: "report"; report: Report }

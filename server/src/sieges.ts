@@ -288,7 +288,7 @@ export class Sieges {
       const [player, unit] = attack;
       if (siege.front[i] !== unit.id || face.since === null) {
         const left = wallLeft(face, now);
-        Object.assign(face, { left, since: now, until: now + breachSeconds(unit.army!.troops, wallStrength(owner.state), left, leadSide(player.state, unit.army!.leaders)) * 1_000 });
+        Object.assign(face, { left, since: now, until: now + breachSeconds(unit.army!.troops, wallStrength(owner.state), left, leadSide(player.state, unit.army!.leaders, now, 1, unit.army!.troops)) * 1_000 });
         siege.front[i] = unit.id;
         if (holder === "owner") this.credit(siege, player);
         await this.save(siege);

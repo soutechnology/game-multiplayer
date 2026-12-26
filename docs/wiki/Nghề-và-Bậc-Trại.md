@@ -75,7 +75,7 @@ Trại to thêm ở các bậc 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 27, 3
 | 5 | Nét riêng đầu tiên |
 | 6 | Đạo quân thứ hai, binh chủng thứ hai của mỗi bãi tập |
 | 10 | Học lính bậc 2 |
-| 14 | Đóng thuyền, luyện quân vùng, binh chủng thứ ba |
+| 14 | Đóng thuyền (thêm loại mới ở 18, 24, 30), luyện quân vùng, binh chủng thứ ba |
 | 15 | Mọi nhà nới được lên cỡ vừa |
 | 16 | Đạo quân thứ ba |
 | 18 | Hố Đá Lửa, gửi viện trợ cho đồng minh |

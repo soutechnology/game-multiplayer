@@ -15,7 +15,7 @@ export const BATTLE_KIND_NAME: Record<BattleKind, string> = { beast: "Đánh th�
 export interface BattleTime { beat: number; min: number; max: number }
 export const TIME_RANGE: Record<keyof BattleTime, readonly [number, number]> = { beat: [0.2, 60], min: [0, 600], max: [1, 600] };
 
-export const LEAD_KEYS = ["own", "land", "pair", "cap"] as const;
+export const LEAD_KEYS = ["own", "kin", "land", "pair", "cap"] as const;
 export type LeadKey = (typeof LEAD_KEYS)[number];
 export const LAND_KEYS = ["home", "away"] as const;
 export type LandKey = (typeof LAND_KEYS)[number];
@@ -51,7 +51,7 @@ export const TuningBody = z.strictObject({
 
 const pick = ({ attack, rate, armor, pierce, hp }: CombatStats): CombatStats => ({ attack, rate, armor, pierce, hp });
 const table = <K extends PropertyKey, V>(keys: readonly K[], value: (key: K) => V) => Object.fromEntries(keys.map((k) => [k, value(k)])) as Record<K, V>;
-const beastSpan = (level: number) => 2.2 + 0.8 * level;
+const beastSpan = (level: number) => 1.1 + 0.4 * level;
 /** Bộ số trong balance.ts, dùng khi chưa ai chỉnh gì. */
 export const DEFAULT_TUNING: Tuning = {
   branch: table(TROOPS, (b) => pick(BRANCH[b])),
@@ -78,7 +78,7 @@ let live = DEFAULT_TUNING;
 export const tuning = (): Tuning => live;
 export function applyTuning(next: Tuning): void { live = next; }
 
-/** Trận đánh thú dài nhất bao nhiêu giây. Mặc định cấp 1 là 3 giây, cấp 15 là 14,2 giây. */
+/** Trận đánh thú dài nhất bao nhiêu giây. Mặc định cấp 1 là 1,5 giây, cấp 15 là 7,1 giây. */
 export const beastSeconds = (level: number, t = live) => (t.time.beast.max * beastSpan(level)) / beastSpan(BEAST_LEVELS.length);
 /** Trận ít nhịp thì ngắn, nhưng luôn nằm giữa mức ngắn nhất và dài nhất. Chỉ đổi thời lượng, không đổi thắng thua. */
 export function battleSeconds(kind: "beast", beats: number, level: number, t?: Tuning): number;

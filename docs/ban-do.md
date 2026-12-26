@@ -96,15 +96,15 @@ Cửa ải mở lúc 20:00 thứ Hai, ban đầu do quân rêu giữ. Liên minh
 
 ### Đi lại trên bản đồ rộng
 
-> 🟡 Quân đi 3 ô mỗi giây nhân tốc độ binh chủng, tự tìm đường, mỗi chuyến có giới hạn quãng đường. Chưa có Đường Cổ và Trạm Dời Thành.
+> 🟡 Quân đi 6 ô mỗi giây nhân tốc độ binh chủng, tự tìm đường, mỗi chuyến có giới hạn quãng đường. Chưa có Đường Cổ và Trạm Dời Thành.
 
-- Tốc độ gốc là 3 ô mỗi giây, chỉnh được trong cấu hình. Từ giữa vùng nhà tới rìa Rốn Nước mất khoảng 2 phút rưỡi. **[Đoán]**
+- Tốc độ gốc là 6 ô mỗi giây. Từ giữa vùng nhà tới rìa Rốn Nước mất khoảng 1 phút 15 giây. **[Đoán]**
 - **Đường Cổ** nối các cửa ải, đi trên đó nhanh hơn 50%. Liên minh góp công sửa từng đoạn.
 - **Trạm Dời Thành** đặt cạnh mỗi Tháp Triều phe đang giữ. Luật dời thành nằm ở [Thiên nhiên](thien-nhien.md#di-cư-và-sống-theo-thiên-nhiên).
 
 ### Mây xám và khám phá
 
-> ✅ Đã có: thấy sẵn 60 ô, 2 đội trinh sát, 6 ô mỗi giây. Cột cờ mở mây quanh nó cho cả liên minh. Chưa có đánh chung và chia sẻ bản đồ.
+> ✅ Đã có: thấy sẵn 60 ô, 2 đội trinh sát, 12 ô mỗi giây. Cột cờ mở mây quanh nó cho cả liên minh. Chưa có đánh chung và chia sẻ bản đồ.
 
 Mới vào game, người chơi chỉ thấy đất quanh trại mình. Mọi nơi khác bị mây xám che, kể cả 21 vùng ban đầu. Ai muốn thấy đất mới thì phải tự cử người đi tìm. Mọi con số trong phần này và phần sau là [Đoán].
 
@@ -115,7 +115,7 @@ Mới vào game, người chơi chỉ thấy đất quanh trại mình. Mọi n�
 | Đang nhìn thấy | Thêm quân và trại của người khác | Đánh, vây, hộ tống |
 
 - **Lúc đầu:** thấy sẵn 60 ô quanh trại.
-- **Đội dò đường:** mỗi người có 2 đội, đi 6 ô mỗi giây, mở mây 10 ô mỗi bên. Dò hết một vùng nhà mất khoảng 11 phút.
+- **Đội dò đường:** mỗi người có 2 đội, đi 12 ô mỗi giây, mở mây 10 ô mỗi bên. Dò hết một vùng nhà mất khoảng 5 phút rưỡi.
 - **Đang nhìn thấy:** chỉ quanh trại, đội quân đang đi và cờ liên minh.
 - **Đánh chung:** cả đội đi theo bản đồ của người dẫn quân, nên người mới vẫn tham gia được.
 - **Chia sẻ bản đồ trong liên minh:** game có hỗ trợ nhưng mặc định tắt, để ai cũng phải tự khám phá.
@@ -192,7 +192,7 @@ Lối mở rồi thì đất bên trong vẫn còn mây, mỗi người tự dò
 
 ### Biển, bến thuyền và đánh nhau trên nước
 
-> 🟡 Đã có Biển Sâu, 5 con lạch, 10 Bến Thuyền, bãi cá, 3 loại thuyền, đánh nhau trên nước, chở quân và đổ bộ, biển rút khi từng vành mở và bão biển. Cầu bắc qua lạch để quân bộ vẫn đi được. Chưa có Đỉnh Tháp, Xác Thuyền, Cầu Phao và đua thuyền.
+> 🟡 Đã có Biển Sâu, 5 con lạch, 10 Bến Thuyền, bãi cá, 12 loại thuyền, đánh nhau trên nước, chở quân và đổ bộ, biển rút khi từng vành mở và bão biển. Cầu bắc qua lạch để quân bộ vẫn đi được. Chưa có Đỉnh Tháp, Xác Thuyền, Cầu Phao và đua thuyền.
 
 Bản đồ có hai vùng biển. **Biển Sót** nằm giữa lục địa, là phần nước lụt chưa rút hết và thu nhỏ dần trong mùa, chỉ phần Biển Sâu là không bao giờ cạn. **Biển Ngoài** nằm sau Mây Xám, lộ ra khi mở đất mới đợt 3. Mọi con số trong phần này là **[Đoán]**.
 
@@ -246,7 +246,7 @@ Cả 10 vùng biên viễn đều giáp Biển Sót. Mỗi vùng có một Bến
 
 > ✅ Mỏ chia theo vùng, tám vật liệu, mỏ vật liệu và bãi xương cá lớn đã có trong game. Nét riêng về địa hình mới là ý tưởng. Mọi con số là **[Đoán]**.
 
-Mỗi loại đất có một vật liệu, dùng để luyện quân đặc biệt. Các vùng cùng loại đất chung một thứ, nên nhìn đất là biết có gì. Trước đây mỗi vùng có một đặc sản tên riêng, đã gộp lại ngày 26/12/2026, đồ người chơi đang có được cộng dồn sang tên mới. Mùa 1 có 21 loại quân: 10 chung, 8 quân vùng và 3 thuyền. Danh sách nằm trong [Binh chủng và chiến tranh](binh-chung-chien-tranh.md).
+Mỗi loại đất có một vật liệu, dùng để luyện quân đặc biệt. Các vùng cùng loại đất chung một thứ, nên nhìn đất là biết có gì. Trước đây mỗi vùng có một đặc sản tên riêng, đã gộp lại ngày 26/12/2026, đồ người chơi đang có được cộng dồn sang tên mới. Mùa 1 có 30 loại quân: 10 chung, 8 quân vùng và 12 thuyền. Danh sách nằm trong [Binh chủng và chiến tranh](binh-chung-chien-tranh.md).
 
 Cột mỏ là phần trăm mỏ thức ăn, gỗ, đá, đá lửa trong số mỏ thường của vùng.
 

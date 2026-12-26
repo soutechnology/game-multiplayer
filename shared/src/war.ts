@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { BRANCH, BUILDINGS, PEOPLE, POINTS, RESOURCES, SITES, gameDay, levelRow, type Bag, type Building, type Goods, type Resource } from "./balance.ts";
+import { BOND, BRANCH, BUILDINGS, PEOPLE, POINTS, RESOURCES, SITES, gameDay, levelRow, type Bag, type Building, type Resource, type Goods } from "./balance.ts";
 import { bagPoints } from "./trade.ts";
 import { CRAFTS, CraftRules, DEFAULT_CRAFT_RULES, RANK_MAX, buildingShare, campRow, quirk } from "./craft.ts";
 import { addTroops, parseTroop, ratesPerHour, type CampState, type Troops } from "./camp.ts";
@@ -177,7 +177,7 @@ export const SIEGE = {
   shieldHours: 48, truceDays: 3, exileHours: 72, razeGapDays: 14, absentHours: 72,
   facesToBreak: 2, queue: 10,
   /** Một đạo lính thường đầy sức chứa cùng cỡ trại phá một mặt rào trong chừng này nhịp. */
-  wallBeats: 30, beatSeconds: 5,
+  wallBeats: 30, beatSeconds: 2.5,
   /** Trại tự cử ra tối đa số đội giữ rào bằng chừng này lần số đạo, tính cho mỗi khung. */
   guardsPerArmy: 2,
   razedShieldDays: 7,
@@ -204,7 +204,8 @@ const RAM: Partial<Record<string, number>> = { quang_lua: 3, bay_ho: 2 };
 export const wallStrength = (camp: CampState): number => Math.max(levelRow(1).capacity, campRow(camp).capacity * buildingShare(camp, "tuong") * (1 + quirk(camp, "rao_gai")));
 /** Số giây để đạo này phá xong phần rào còn lại (left từ 1 về 0). */
 export function breachSeconds(troops: Troops, wall: number, left: number, lead?: LeadSide): number {
-  const force = Object.entries(troops).reduce((n, [key, count]) => n + count * (RAM[BRANCH[parseTroop(key).branch].role] ?? 1), 0) * (1 + orderOf(lead, "sa_nhuoc_lan"));
+  const force = Object.entries(troops).reduce((n, [key, count]) => n + count * (RAM[BRANCH[parseTroop(key).branch].role] ?? 1), 0) * (1 + orderOf(lead, "sa_nhuoc_lan"))
+    * (lead?.bond === "ruot" && lead.chief.id === "sa_nhuoc_lan" ? 1 + BOND.breach : 1);
   return Math.max(1, (left * SIEGE.wallBeats * wall) / Math.max(1, force)) * SIEGE.beatSeconds;
 }
 

@@ -26,7 +26,8 @@ Phần đầu là điều chủ dự án đã chốt. Tài liệu nào nói khá
 
 ### Quân và chiến tranh
 
-- Mùa 1 có 21 loại quân: 10 quân chung, 8 quân vùng, 3 thuyền.
+- Mùa 1 có 30 loại quân: 10 quân chung, 8 quân vùng, 12 thuyền. Sẽ thêm 12 loại quân bay. Thủy binh không lên bờ, bộ binh không xuống nước.
+- Tướng và quân tăng sức cho nhau: tướng dẫn quân ruột từ nửa đạo thì lệnh mạnh thêm, tướng dẫn khác quân chủng thì lệnh yếu đi.
 - Lính lấy từ dân và ăn lương thực. Không nuôi nổi thì lính về làm dân.
 - Trận phải nhanh, không để người chơi có cảm giác chờ. Trong trận thấy thanh máu và quân thưa dần.
 - Tấn công, tốc độ đánh, giáp, xuyên giáp và máu chỉnh được trong trang quản trị.
@@ -69,6 +70,13 @@ Phần đầu là điều chủ dự án đã chốt. Tài liệu nào nói khá
 - Năm phe bị thiên tai khác tuần, tổng cả mùa vẫn bằng nhau.
 - Tài nguyên theo vùng và thời đại (duyệt ngày 26/12/2026): mỗi vùng giàu một thứ, mỗi loại đất một vật liệu, biển có xương cá lớn, vật liệu đổi theo thời đại. Xem [Bản đồ](ban-do.md#nét-riêng-mỏ-và-vật-liệu-của-từng-vùng) và [Các mùa sau](cac-mua-sau.md#tài-nguyên-theo-thời-đại).
 - Thao tác phải đơn giản, đừng phức tạp quá.
+
+### Chốt sáng 26/12/2026
+
+- **Tướng có thể tử trận** nếu đã trọng thương mà không rút về nghỉ. Chết thì mất hết cấp và kỹ năng, tuyển lại từ đầu bằng mảnh tướng.
+- Tướng đi một mình đánh nhau được, quân không có tướng cũng đi được.
+- **Doanh trại dã chiến** dựng ngoài bản đồ cho quân ăn, nghỉ, chữa thương. Phe khác phá được ở vùng giữa, ở vùng rìa thì an toàn. Mỗi phe một kiểu lều và một kiểu vây trại, nhìn dáng là biết của phe nào.
+- Mọi trận đánh và mọi chuyến đi nhanh gấp đôi so với bản 0.25.
 
 ## Còn chờ chốt
 

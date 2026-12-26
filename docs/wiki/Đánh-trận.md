@@ -35,9 +35,9 @@ Sát thương chia cho từng loại quân của địch theo tỷ lệ số lí
 
 | Loại trận | Mỗi nhịp |
 | --- | --- |
-| Đánh thú | 1,5 giây |
-| Gặp nhau ngoài đồng | 3 giây |
-| Giành cờ, vây trại | 5 giây |
+| Đánh thú | 0,75 giây |
+| Gặp nhau ngoài đồng | 1,5 giây |
+| Giành cờ, vây trại | 2,5 giây |
 
 ## Lính gục đi đâu
 
@@ -49,3 +49,15 @@ Sát thương chia cho từng loại quân của địch theo tỷ lệ số lí
 | Rốn Nước | 30% | 70% |
 
 Bảng này tính cho trận với người chơi. Đánh thú thì không ai chết. Người bị thương vào Lều Lá Thuốc, hết giường thì về làm dân.
+
+## Sức quân
+
+Đạo quân ở ngoài càng lâu, đánh càng nhiều thì càng mỏi. Mỏi thì đánh yếu đi 10%. Kiệt sức thì yếu đi 20%, và ở vùng giữa số lính chết hẳn nhân đôi. Còn mang người bị thương mà đánh tiếp ở vùng giữa thì mỗi trận mất hẳn một phần tư số đó.
+
+## Doanh trại dã chiến
+
+Bấm vào đất trống rồi chọn **Dựng doanh trại ở đây**. Dựng mất 10 phút. Quân về đó được ăn lương từ kho trại, hồi sức và chữa thương. Đánh xong thì đạo tự quay về doanh trại.
+
+- Mỗi người dựng được một cái, từ Bậc Trại 18 được hai cái.
+- Ở vùng rìa thì không ai phá được. Ở vùng giữa, phe khác đánh thắng quân bên trong là đốt được.
+- Tự nhổ thì lấy lại một nửa vật liệu.

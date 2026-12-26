@@ -9,6 +9,7 @@ CREATE FUNCTION pg_temp.vat_lieu(vung text) RETURNS text LANGUAGE sql IMMUTABLE 
     WHEN vung IN ('gio_kho', 'oc_dao_cam', 'cat_lun') THEN 'cat_min'
     WHEN vung IN ('co_thu', 'pho_chim') THEN 'bun_den'
     WHEN vung IN ('rung_san_ho', 'dong_vo_oc') THEN 'san_ho_nhon'
+    WHEN vung = 'bien' THEN 'xuong_ca'
   END
 $$;
 CREATE FUNCTION pg_temp.gop(dac_san jsonb) RETURNS jsonb LANGUAGE sql IMMUTABLE AS $$
@@ -31,11 +32,11 @@ UPDATE units SET army = jsonb_set(army, '{load}', ((army->'load') - 'special') |
 UPDATE reports SET body = (body - 'special') || jsonb_build_object('extra', pg_temp.nhat_kem(body->'special')) WHERE body ? 'special';
 
 -- Down Migration
--- Không biết món nào từng lấy ở vùng nào, nên mỗi vật liệu quay về một vùng cùng loại đất. Xương cá lớn không có chỗ quay về.
+-- Không biết món nào từng lấy ở vùng nào, nên mỗi vật liệu quay về một vùng cùng loại đất.
 CREATE FUNCTION pg_temp.vung(vat_lieu text) RETURNS text LANGUAGE sql IMMUTABLE AS $$
   SELECT CASE vat_lieu
     WHEN 'nhua_cay' THEN 'moc_khe' WHEN 'da_phien' THEN 'thach_ban' WHEN 'go_noi' THEN 'vinh_hai_dang' WHEN 'sung_thu' THEN 'gio_ngua'
-    WHEN 'cat_min' THEN 'gio_kho' WHEN 'bun_den' THEN 'co_thu' WHEN 'san_ho_nhon' THEN 'rung_san_ho'
+    WHEN 'cat_min' THEN 'gio_kho' WHEN 'bun_den' THEN 'co_thu' WHEN 'san_ho_nhon' THEN 'rung_san_ho' WHEN 'xuong_ca' THEN 'bien'
   END
 $$;
 CREATE FUNCTION pg_temp.tach(vat_lieu jsonb) RETURNS jsonb LANGUAGE sql IMMUTABLE AS $$

@@ -1,7 +1,6 @@
 import {
-  BARRACKS, BRANCH, BRANCHES, GROUND_NAME, NAVY, REGIONAL, REGIONALS, REGIONAL_TRAINING, SHIPS, TROOPS, isRegional, BRANCH_UNLOCK, BUILDERS, BUILDING, BUILDINGS, HEALING, FREE_FINISH_MINUTES, HOME_LAND, LAND_BONUS, NEW_BUILDING,
-  ORIGIN, PEOPLE, POINTS, PRODUCER, RESOURCES, STAMINA, isMaterial, START, TIER, TIERS, TRAINING, levelRow, plotSize,
-  type Bag, type Barracks, type Building, type Good, type Goods, type Leader, type Material, type Origin, type Regional, type Resource, type Tier, type Troop, type Yard,
+  BARRACKS, BRANCH, BRANCHES, GROUND_NAME, REGIONAL, REGIONALS, REGIONAL_TRAINING, SHIP, SHIPS, TROOPS, isRegional, BRANCH_UNLOCK, BUILDERS, BUILDING, BUILDINGS, HEALING, FREE_FINISH_MINUTES, HOME_LAND, LAND_BONUS, NEW_BUILDING, ORIGIN, PEOPLE, POINTS, PRODUCER, RESOURCES, STAMINA, START, TIER, TIERS, TRAINING, levelRow, plotSize, isMaterial,
+  type Bag, type Barracks, type Building, type Leader, type Origin, type Regional, type Resource, type Tier, type Troop, type Yard, type Good, type Goods, type Material,
 } from "./balance.ts";
 import type { Faction } from "./constants.ts";
 import { CRAFT, DEED_LIMIT, SIZE, buildingShare, campRow, campScale, craftGain, earn, marksOf, maxSize, newCraft, quirk, type CraftState } from "./craft.ts";
@@ -328,7 +327,7 @@ export const atMaxSize = (camp: CampState, building: Building) => camp.buildings
 
 /** Các loại quân chung của một trại, hoặc các loại thuyền của Bến Thuyền, kèm Bậc Trại cần có. */
 export function branchesOf(barracks: Yard): { branch: Troop; marks: number }[] {
-  if (barracks === "ben") return SHIPS.map((branch) => ({ branch, marks: NAVY.marks }));
+  if (barracks === "ben") return SHIPS.map((branch) => ({ branch, marks: SHIP[branch].marks }));
   return BRANCHES.filter((b) => BRANCH[b].at === barracks).map((branch, i) => ({ branch, marks: BRANCH_UNLOCK[i]! }));
 }
 export const regionalsOf = (barracks: Yard): Regional[] => REGIONALS.filter((r) => BRANCH[r].at === barracks);
@@ -361,10 +360,11 @@ export function returnMaterials(camp: CampState, used: Materials, share = 1): vo
 }
 export const materialsNeeded = (count: number) => Math.ceil(count * REGIONAL_TRAINING.material);
 /** Số vật liệu đang có dùng được cho loại quân này. */
-export const materialsHeld = (camp: CampState, troop: Regional) => Math.floor(stockOf(camp, troopMaterial(troop)));
+export const materialsHeld = (camp: CampState, troop: Troop) => { const material = troopMaterial(troop); return material ? Math.floor(stockOf(camp, material)) : 0; };
 /** Lấy vật liệu ra dùng. Phải kiểm đủ trước khi gọi. */
-export function takeMaterials(camp: CampState, troop: Regional, count: number): Materials {
+export function takeMaterials(camp: CampState, troop: Troop, count: number): Materials {
   const material = troopMaterial(troop);
+  if (!material) return {};
   addMaterial(camp, material, -count);
   return { [material]: count };
 }

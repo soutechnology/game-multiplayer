@@ -66,7 +66,7 @@ describe("thuyền", () => {
     const docks = terrain.docks.filter((d) => d.faction === "hai_dang");
     expect(device.all("welcome")[0]!.docks).toEqual(docks.map(({ x, y }) => ({ x, y })));
     const near = (x: number, y: number) => Math.min(...docks.map((d) => Math.hypot(d.x - x, d.y - y)));
-    const [fish] = new Sites(terrain, seed, radius, 1).near(0, 0, 460).filter((s) => s.mine?.sea && ringAt(s.x, s.y) === "bien_vien").sort((a, b) => near(a.x, a.y) - near(b.x, b.y));
+    const [fish] = new Sites(terrain, seed, radius, 1).near(0, 0, 460).filter((s) => s.mine?.sea === "luong" && ringAt(s.x, s.y) === "bien_vien").sort((a, b) => near(a.x, a.y) - near(b.x, b.y));
     expect(await device.command({ t: "dispatch", troops: { "thuyen_khoet:1": 40, "vach_da:1": 5 }, x: fish!.x, y: fish!.y })).toMatch(/hai đạo riêng/);
     expect(await device.command({ t: "dispatch", troops: { "vach_da:1": 5 }, x: fish!.x, y: fish!.y })).toMatch(/không đứng được/);
     expect(await device.command({ t: "dispatch", troops: { "thuyen_khoet:1": 40 }, x: docks[0]!.x, y: docks[0]!.y })).toMatch(/Biển Sâu/);
@@ -155,6 +155,55 @@ describe("thuyền", () => {
     expect(duels(d)[0]).toMatchObject({ won: false, enemy: 900 });
     expect(duels(a)[0]!.fallen["be_huc:1"]).toBeUndefined();
   }, 40_000);
+
+  it("đóng thuyền lớn cần Bậc Trại riêng và vật liệu. Đánh cá thì vớt được xương cá lớn", async () => {
+    await crowd(1, ["Thợ Bè", "hai_dang"]);
+    await reboot(async () => {
+      await clearFog();
+      await give("Thợ Bè", { "thuyen_khoet:1": 1500 }, `, craft = jsonb_set(craft, '{ranks,do_duong}', '14')`);
+    }, pace);
+    const device = await login("Thợ Bè");
+    const order = { t: "train", barracks: "ben", tier: 1, count: 20 } as const;
+    expect(await device.command({ ...order, branch: "be_moc" })).toMatch(/Cần 2 xương cá lớn/);
+    const { terrain, seed, radius } = await terrainNow();
+    const { berth } = terrain.docks.find((d) => d.faction === "hai_dang")!;
+    const from = (s: { x: number; y: number }) => Math.hypot(s.x - berth[0], s.y - berth[1]);
+    const [fish] = new Sites(terrain, seed, radius, 1).near(0, 0, 460).filter((s) => s.mine?.sea === "luong" && ringAt(s.x, s.y) === "bien_vien").sort((a, b) => from(a) - from(b));
+    expect(await device.command({ t: "dispatch", troops: { "thuyen_khoet:1": 1500 }, x: fish!.x, y: fish!.y })).toBeNull();
+    await device.until(() => last(device)?.kind === "gather", 15_000);
+    expect(last(device)).toMatchObject({ extra: { material: "xuong_ca" } });
+    const held = device.camp.lore.materials.xuong_ca!;
+    expect(held).toBeGreaterThanOrEqual(2);
+    expect(await device.command({ ...order, branch: "be_moc" })).toBeNull();
+    expect(device.camp.lore.materials.xuong_ca).toBe(held - 2);
+    await device.until(() => device.camp.troops["be_moc:1"] === 20);
+  }, 40_000);
+
+  it("Bè Đá ném tới chỗ Bè Lao không tới, Thuyền Sậy đậu sát bờ thì phe khác không thấy", async () => {
+    const [an, dich] = await crowd(1, ["Anh", "sa_lu"], ["Địch", "lam_uoc"]) as [Device, Device];
+    const { terrain } = await terrainNow();
+    const { water } = channelSpot(terrain, "sa_lu");
+    const gap = (x: number, y: number) => { const w = terrain.nearest(x, y, (a, b) => terrain.onSea(a, b), 8); return w ? Math.hypot(w[0] - x, w[1] - y) : 99; };
+    const inland = terrain.nearest(...water, (x, y) => terrain.onMainland(x, y) && gap(x, y) > NAVY.reach + 0.5 && gap(x, y) < NAVY.farReach - 0.5, 60)!;
+    let [stones, spears, camped, reeds, seenShip] = ["", "", "", "", ""];
+    await reboot(async () => {
+      await clearFog();
+      stones = await put(idOf(an), water[0], water[1], { "be_da:1": 900 });
+      spears = await put(idOf(an), water[0], water[1], { "be_lao:1": 900 });
+      camped = await put(idOf(dich), inland[0], inland[1], { "cung_bup:1": 100 });
+      reeds = await put(idOf(dich), water[0], water[1], { "thuyen_say:1": 60, "be_lao:1": 40 });
+      seenShip = await put(idOf(dich), water[0], water[1], { "thuyen_say:1": 40, "be_lao:1": 60 });
+    }, 200);
+    const [a] = await Promise.all(["Anh", "Địch"].map(login)) as [Device, Device];
+    const seen = () => new Set(a.all("others").flatMap((m) => m.show.map((o) => o.id)));
+    await a.until(() => seen().has(seenShip) && seen().has(camped));
+    expect(seen().has(reeds)).toBe(false);
+    const raid = { t: "march", x: inland[0], y: inland[1], raid: camped } as const;
+    expect(await a.command({ ...raid, unitId: spears })).toMatch(/đứng xa bờ quá/);
+    expect(await a.command({ ...raid, unitId: stones })).toBeNull();
+    await a.until(() => duels(a).length > 0, 15_000);
+    expect(duels(a)[0]).toMatchObject({ won: true, enemy: 100 });
+  }, 40_000);
 });
 
 describe("quân vùng", () => {
@@ -205,7 +254,7 @@ describe("quân vùng", () => {
 });
 
 describe("tướng", () => {
-  it("dẫn quân đi đánh thú: được kinh nghiệm, mảnh, và lệnh hiện trong trận. Thua thì nghỉ", async () => {
+  it("dẫn quân đi đánh thú: được kinh nghiệm, mảnh, và lệnh hiện trong trận. Thua thì mất máu", async () => {
     const [first] = await crowd(1, ["Chủ Tướng", "lam_uoc"]) as [Device];
     const { terrain, seed, radius } = await terrainNow();
     const [beast, other] = new Sites(terrain, seed, radius, 1).near(0, 520, 120).filter((s) => s.content.kind === "beast" && terrain.onMainland(s.x, s.y));
@@ -228,6 +277,7 @@ describe("tướng", () => {
     expect(await fights(strong, beast!)).toMatchObject({ kind: "battle", chief: "kieu_thanh_moc", won: true, shards: { su_thi: 6, huyen_thoai: 3 }, orders: [{ side: 0, general: "kieu_thanh_moc", beat: 1 }] });
     expect(device.camp.leaders.owned.kieu_thanh_moc!.level).toBeGreaterThan(1);
     expect(await fights(weak, other!)).toMatchObject({ kind: "battle", won: false });
-    expect(device.camp.leaders.owned.kieu_thanh_moc!.restUntil).toBeGreaterThan(device.camp.at);
+    // Vùng nhà là vùng an toàn: thua thì mất máu, không chết.
+    expect(device.camp.leaders.owned.kieu_thanh_moc!.hp.value).toBeLessThan(70);
   }, 60_000);
 });

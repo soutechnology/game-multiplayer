@@ -9,7 +9,7 @@ export type Draft = Record<string, string>;
 export const TIME_NAME: Record<keyof BattleTime, string> = { beat: "Mỗi nhịp", min: "Ngắn nhất", max: "Dài nhất" };
 export const TIME_KEYS = ["beat", "min", "max"] as const;
 
-export const LEAD_NAME: Record<LeadKey, string> = { own: "Sở trường", land: "Quen đất", pair: "Phần sở trường của phó tướng", cap: "Trần tổng ba kỹ năng" };
+export const LEAD_NAME: Record<LeadKey, string> = { own: "Sở trường với quân ruột", kin: "Sở trường với loại khác cùng quân chủng", land: "Quen đất", pair: "Phần sở trường của phó tướng", cap: "Trần tổng ba kỹ năng" };
 export const LAND_NAME: Record<LandKey, string> = { home: "Trên đất của mình, mạnh thêm", away: "Ở đất khác, yếu đi" };
 
 /** percent: trong game lưu phần đơn vị, ở ô nhập ghi phần trăm. */

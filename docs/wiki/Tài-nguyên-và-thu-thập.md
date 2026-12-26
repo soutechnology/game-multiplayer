@@ -72,7 +72,7 @@ Bốn cách để có:
 3. **Đi mỏ vật liệu:** một chuyến đầy được 30 món, từ vòng 4 trong ngày cũng giảm như tài nguyên. Ở vùng nhà cứ 20 mỏ có một mỏ vật liệu, ở Biên viễn và Đáy cạn cứ 10 mỏ có một.
 4. **Đổi hàng** với người khác, xem [Giao thương](Giao-th%C6%B0%C6%A1ng).
 
-Xương cá lớn chưa dùng cho loại quân nào, để dành cho thủy binh và không binh sắp có.
+Quân vùng và chín loại [thuyền lớn](Thuy%E1%BB%81n-v%C3%A0-bi%E1%BB%83n) tốn vật liệu. Bè Móc và Thuyền Mai dùng xương cá lớn.
 
 Mở **Hố Trữ** để xem đang có bao nhiêu. Bấm vào một thứ thì bản đồ đưa tới mỏ gần nhất. Vật liệu trong trại không ai cướp được.
 

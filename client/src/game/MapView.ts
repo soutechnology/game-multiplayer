@@ -1,6 +1,6 @@
 import { AnimatedSprite, Application, Container, Graphics, RenderLayer, Sprite, Text, UniformGroup, Texture } from "pixi.js";
 import { Viewport } from "pixi-viewport";
-import { ALLY_COLORS, BEAST, CHUNK, FLAG, FOG_CELL, GENERAL, RING, RINGS, SIEGE, countTroops, facePoint, marchAt, ringAt, wallLeft, parseTroop, type BattleView, type BossView, type Disaster, type General, type Building, type FlagView, type OtherEntity, type OwnUnit, type Site, type Troops } from "@game/shared";
+import { ALLY_COLORS, BEAST, CHUNK, FLAG, FOG_CELL, GENERAL, RING, RINGS, SIEGE, countTroops, facePoint, isSolo, leaderHp, marchAt, ringAt, soloRole, wallLeft, parseTroop, type BattleView, type BossView, type Disaster, type General, type Building, type FlagView, type OtherEntity, type OwnUnit, type Site, type Troops } from "@game/shared";
 import { audio, roarOf, type Sound } from "../fx/audio.ts";
 import { reducedMotion } from "../fx/motion.ts";
 import { Numbers } from "../fx/numbers.ts";
@@ -29,6 +29,8 @@ const MAX_ZOOM = 1.8;
 const DECOR_ZOOM = 0.34;
 const CAMP_CLEARING = 5.2;
 const CAMP_SCALE = 0.95;
+const OUTPOST_CLEARING = 2.6;
+const OUTPOST_SCALE = 0.9;
 /** Thu nhỏ quá mức này thì bỏ số cấp trên bãi và bầy thú cho đỡ rối. */
 const SITE_LABEL_ZOOM = 0.62;
 const SITE_ZOOM = 0.22;
@@ -44,6 +46,7 @@ const SWAY_ZOOM = 0.45;
 
 interface SiteView { root: Container; label: Text; /** Thú có hoạt cảnh đứng thở, cá quẫy. */ play?: (seconds: number) => void; livery: Livery; size: number }
 
+/** Trại chính, hoặc doanh trại dựng ngoài bản đồ. */
 interface CampView { root: Container; sprite: Sprite; label: Text; livery: Livery; look: string }
 
 interface FlagSprite { view: FlagView; root: Container; livery: Livery }
@@ -57,6 +60,8 @@ export interface MapEvents {
   onUnit(unitId: string): void;
   onSite(siteId: string): void;
   onFlag(flagId: string): void;
+  /** Doanh trại của mình. */
+  onOutpost(id: string): void;
   /** Trại hoặc đạo quân của người khác. */
   onOther(id: string): void;
   /** spot: chỗ nào trong hai chỗ của Song Tướng Bùn, trùm khác luôn là 0. */
@@ -162,6 +167,8 @@ export class MapView {
   private readonly chunks = new Map<string, Chunk>();
   private readonly actors = new Map<string, Actor>();
   private readonly camps = new Map<string, CampView>();
+  /** Các đạo đang nghỉ trong doanh trại: không vẽ ra ngoài, bấm vào chỗ đó là mở doanh trại. */
+  private readonly sheltered = new Set<string>();
   /** Khoảng đất trống quanh từng trại. Giữ cả trại đã khuất tầm nhìn, để cây không mọc rồi biến mất liên tục. */
   private readonly campSpots = new Map<string, { x: number; y: number; clear: number }>();
   private readonly bosses = new Map<string, BossSprite>();
@@ -199,7 +206,7 @@ export class MapView {
     if (this.destroyed) return this.app.destroy(true);
     this.app.canvas.addEventListener("webglcontextlost", () => this.giveUp());
     const ground = (name: string) => keepImage(`/nen/${name}.webp`, true);
-    const [map, glows, piles, pileGlows, pileSpots, lairs, lairGlows, poles, poleGlows, spots, poleSpots, bits, thrown, grounds, wave, food, health] = await Promise.all([
+    const [map, glows, piles, pileGlows, pileSpots, lairs, lairGlows, poles, poleGlows, tents, tentGlows, spots, poleSpots, tentSpots, bits, thrown, grounds, wave, food, health] = await Promise.all([
       keepSheet("/canh/ban_do@2x.json"),
       keepSheet("/canh/ban_do_den@2x.json"),
       keepSheet("/canh/vat_lieu@2x.json"),
@@ -209,8 +216,11 @@ export class MapView {
       keepSheet("/canh/o_thu_den@2x.json"),
       keepSheet("/canh/co_lm@2x.json"),
       keepSheet("/canh/co_lm_den@2x.json"),
+      keepSheet("/canh/doanh_trai@2x.json"),
+      keepSheet("/canh/doanh_trai_den@2x.json"),
       fetch("/canh/ban_do_diem.json").then((res) => res.json() as Promise<Record<string, Spots>>),
       fetch("/canh/co_lm_diem.json").then((res) => res.json() as Promise<Record<string, Spots>>),
+      fetch("/canh/doanh_trai_diem.json").then((res) => res.json() as Promise<Record<string, Spots>>),
       keepSheet("/hieu_ung/hat@2x.json"),
       keepSheet("/hieu_ung/dan@2x.json"),
       Promise.all(GROUND_TEXTURES.map(ground)),
@@ -221,8 +231,8 @@ export class MapView {
     ]);
     if (this.destroyed) return this.app.destroy(true);
     const specks = { ...bits.textures, ...thrown.textures };
-    this.textures = { ...map.textures, ...piles.textures, ...lairs.textures, ...poles.textures };
-    this.art = { textures: this.textures, glows: { ...glows.textures, ...pileGlows.textures, ...lairGlows.textures, ...poleGlows.textures }, spots: { ...spots, ...pileSpots, ...poleSpots }, bits: bits.textures };
+    this.textures = { ...map.textures, ...piles.textures, ...lairs.textures, ...poles.textures, ...tents.textures };
+    this.art = { textures: this.textures, glows: { ...glows.textures, ...pileGlows.textures, ...lairGlows.textures, ...poleGlows.textures, ...tentGlows.textures }, spots: { ...spots, ...pileSpots, ...poleSpots, ...tentSpots }, bits: bits.textures };
     this.grounds = grounds;
     this.wave = wave;
 
@@ -453,12 +463,15 @@ export class MapView {
     };
     const { units, player, flags } = this.client.getSnapshot();
     for (const flag of flags.values()) offer(flag.x + 0.5, flag.y + 0.5, 22, Math.max(44, reach), () => this.events.onFlag(flag.id));
+    for (const { id, x, y } of this.client.getSnapshot().outposts) offer(x + 0.5, y + 0.5, 20, Math.max(50, reach), () => this.events.onOutpost(id));
     for (const other of this.client.others.values()) {
-      if (other.kind === "scout") continue;
+      if (other.kind === "scout" || this.sheltered.has(other.id)) continue;
       const { x, y } = predict(other, this.client.now());
-      offer(x, y, other.kind === "camp" ? 30 : 14, other.kind === "camp" ? 60 : reach, () => this.events.onOther(other.id));
+      const built = other.kind === "camp" || other.kind === "outpost";
+      offer(x, y, built ? 30 : 14, built ? 60 : reach, () => this.events.onOther(other.id));
     }
     for (const unit of units) {
+      if (this.sheltered.has(unit.id)) continue;
       const { x, y } = this.client.unitPosition(unit);
       offer(x, y, 14, reach, () => this.events.onUnit(unit.id));
     }
@@ -887,8 +900,10 @@ export class MapView {
     return null;
   }
 
-  private popLoss(id: string, actor: Actor, lost: number, start: number, seconds: number): void {
-    if (lost > 0 && this.active) this.numbers.hit(id, actor.x, actor.y + (actor.top + 30) * actor.scale.y, lost, lost >= start * 0.05, actor.scale.y, this.fighters, seconds);
+  /** hp: máu của tướng lúc vào trận nếu là tướng đi một mình, để số nảy lên cùng đơn vị với phần trăm máu ghi trên đầu. */
+  private popLoss(id: string, actor: Actor, lost: number, start: number, seconds: number, hp = 0): void {
+    const shown = hp ? Math.round((lost / Math.max(1, start)) * hp) : lost;
+    if (lost > 0 && this.active) this.numbers.hit(id, actor.x, actor.y + (actor.top + 30) * actor.scale.y, shown, lost >= start * 0.05, actor.scale.y, this.fighters, seconds);
   }
 
   private updateActors(seconds: number, scale: number): void {
@@ -898,16 +913,32 @@ export class MapView {
     const boost = Math.max(1, 0.5 / scale);
     const present = new Set<string>();
 
-    const { ally } = this.client.getSnapshot();
+    const { ally, camp, outposts, pace } = this.client.getSnapshot();
     this.showCamp("own", player!.camp.x + 0.5, player!.camp.y + 0.5, player!.faction, titled(ally?.tag, player!.name), present, seconds);
+    this.sheltered.clear();
+    /** Số đạo đang nghỉ ở mỗi doanh trại, theo ô. */
+    const inside = new Map<string, number>();
+    const shelter = (id: string, x: number, y: number) => { const key = `${Math.floor(x)},${Math.floor(y)}`; inside.set(key, (inside.get(key) ?? 0) + 1); this.sheltered.add(id); };
+    for (const { id, x, y, army, march } of units) if (!march && army?.task.kind === "rest") shelter(id, x, y);
+    const foreign = [...this.client.others.values()].filter((o) => o.kind === "outpost");
+    const tiles = new Set(foreign.map((o) => `${Math.floor(o.x)},${Math.floor(o.y)}`));
+    if (tiles.size) for (const o of this.client.others.values()) if (o.kind === "army" && !o.duel && !o.vx && !o.vy && tiles.has(`${Math.floor(o.x)},${Math.floor(o.y)}`)) shelter(o.id, o.x, o.y);
+    const pitch = (id: string, x: number, y: number, readyAt: number, faction: OtherEntity["faction"], owner: string) => {
+      const count = inside.get(`${Math.floor(x)},${Math.floor(y)}`);
+      this.showCamp(id, x, y, faction, `${owner}${readyAt > now ? ", đang dựng" : count ? `, ${count} đạo nghỉ` : ""}`, present, seconds, readyAt > now ? "doanh_trai_dung" : "doanh_trai");
+    };
+    for (const { id, x, y, readyAt } of outposts) pitch(id, x + 0.5, y + 0.5, readyAt, player!.faction, "Doanh trại");
+    for (const o of foreign) pitch(o.id, o.x, o.y, o.readyAt ?? 0, o.faction, `Doanh trại của ${titled(o.tag, o.name)}`);
     /** Quân đang đánh với mình đã được vẽ trong trận, nên không vẽ thêm lần nữa. */
     const own = new Set(units.map((u) => u.id));
     const battles = new Set<string>();
     let fighters = 0;
     for (const unit of units) {
+      if (this.sheltered.has(unit.id)) continue;
       present.add(unit.id);
       const { army } = unit;
-      const actor = this.actor(unit.id, { code: army ? mainBranch(army.troops, army.wounded) : "trinh_sat", faction: player!.faction, squad: army !== null, label: "Trinh sát", own: true, leader: army?.leaders?.chief });
+      const alone = army !== null && isSolo(army);
+      const actor = this.actor(unit.id, { code: army ? mainBranch(army.troops, army.wounded, army.leaders?.chief) : "trinh_sat", faction: player!.faction, squad: army !== null && !alone, label: "Trinh sát", own: true, leader: army?.leaders?.chief });
       const at = this.client.unitPosition(unit);
       actor.selected = unit.id === this.selectedId;
       actor.scale.set(boost);
@@ -916,18 +947,20 @@ export class MapView {
       if (army && enemy && (task?.kind === "fight" || task?.kind === "duel") && task.battle && task.since !== null && task.until !== null) {
         const { counts, flow, lost, sinceStrike, strike } = battleAt(task.battle, task.since, task.until, now);
         const [ours, theirs] = task.battle.start;
+        const hpNow = alone ? leaderHp(camp!, army.leaders!.chief, now, pace) : 0;
         fighters++;
-        this.popLoss(unit.id, actor, actor.fight(at.x, at.y, -FIGHT_GAP * boost, seconds, { flow: flow[0], start: ours, lost: lost[0], sinceStrike, strike }), ours, seconds);
-        actor.caption = `${counts[0]} lính`;
+        this.popLoss(unit.id, actor, actor.fight(at.x, at.y, -FIGHT_GAP * boost, seconds, { flow: flow[0], start: ours, lost: lost[0], sinceStrike, strike }), ours, seconds, alone ? hpNow : 0);
+        // Tướng đi một mình thì thanh máu là máu của chính tướng.
+        actor.caption = alone ? `${Math.round((counts[0] / Math.max(1, ours)) * hpNow)}% máu` : `${counts[0]} lính`;
         const shouts = shoutsAt(task.battle, task.since, task.until, now);
         if (actor.shout(shouts[0], seconds)) this.callOrder(actor, shouts[0]!, boost);
         const id = `foe:${unit.id}`;
         present.add(id);
-        const foe = this.actor(id, { code: enemy.code, faction: enemy.faction, squad: true, label: "", own: false, leader: task.kind === "duel" ? task.foe.leader : undefined });
+        const foe = this.actor(id, { code: enemy.code, faction: enemy.faction, squad: !(task.kind === "duel" && task.foe.solo), label: "", own: false, leader: task.kind === "duel" ? task.foe.leader : undefined });
         foe.scale.set(boost);
         fighters++;
-        this.popLoss(id, foe, foe.fight(at.x, at.y, FIGHT_GAP * boost, seconds, { flow: flow[1], start: theirs, lost: lost[1], sinceStrike, strike }), theirs, seconds);
-        foe.caption = `${enemy.name} ${counts[1]}`;
+        this.popLoss(id, foe, foe.fight(at.x, at.y, FIGHT_GAP * boost, seconds, { flow: flow[1], start: theirs, lost: lost[1], sinceStrike, strike }), theirs, seconds, task.kind === "duel" && task.foe.solo ? 100 : 0);
+        foe.caption = task.kind === "duel" && task.foe.solo ? `${enemy.name} ${Math.round((counts[1] / Math.max(1, theirs)) * 100)}%` : `${enemy.name} ${counts[1]}`;
         if (foe.shout(shouts[1], seconds)) this.callOrder(foe, shouts[1]!, boost);
         const battle = `${unit.id}:${task.since}`;
         const chief = army.leaders?.chief;
@@ -941,8 +974,9 @@ export class MapView {
       else actor.place(at.x, at.y, at.vx, at.vy, seconds);
       if (army) {
         const fit = countTroops(army.troops);
-        actor.setStrength(fit / (fit + countTroops(army.wounded)));
-        actor.caption = `${fit} lính`;
+        const hp = alone ? leaderHp(camp!, army.leaders!.chief, now, pace) : 0;
+        actor.setStrength(alone ? hp / 100 : fit / Math.max(1, fit + countTroops(army.wounded)));
+        actor.caption = alone ? `${GENERAL[army.leaders!.chief].name} ${Math.round(hp)}%` : `${fit} lính`;
       }
     }
     for (const other of this.client.others.values()) {
@@ -954,10 +988,11 @@ export class MapView {
         this.showBand(other, now, seconds, boost, present);
         continue;
       }
+      if (other.kind === "outpost" || this.sheltered.has(other.id)) continue;
       if (other.duel && own.has(other.duel.foeId)) continue;
       present.add(other.id);
       const at = predict(other, now);
-      const actor = this.actor(other.id, { code: other.kind === "convoy" || other.kind === "cart" ? "doan_hang" : other.look ?? "trinh_sat", faction: other.faction, squad: other.kind === "army", label: titled(other.tag, other.name), own: false, leader: other.leader });
+      const actor = this.actor(other.id, { code: other.kind === "convoy" || other.kind === "cart" ? "doan_hang" : other.look ?? "trinh_sat", faction: other.faction, squad: other.kind === "army" && !other.solo, label: titled(other.tag, other.name), own: false, leader: other.leader });
       actor.scale.set(boost);
       if (other.duel) {
         // Trận của hai người khác: người đứng xem cũng thấy thanh máu và quân thưa dần của cả hai bên.
@@ -966,8 +1001,8 @@ export class MapView {
         const [near, far] = [other.id, foeId].sort();
         const spot = this.client.others.get(near!) ?? this.client.others.get(far!) ?? other;
         fighters++;
-        this.popLoss(other.id, actor, actor.fight(spot.x, spot.y, (other.id === near ? -1 : 1) * FIGHT_GAP * boost, seconds, { flow: flow[0], start: battle.start[0], lost: lost[0], sinceStrike, strike }), battle.start[0], seconds);
-        actor.caption = `${other.tag ? `[${other.tag}]` : other.name} ${counts[0]}`;
+        this.popLoss(other.id, actor, actor.fight(spot.x, spot.y, (other.id === near ? -1 : 1) * FIGHT_GAP * boost, seconds, { flow: flow[0], start: battle.start[0], lost: lost[0], sinceStrike, strike }), battle.start[0], seconds, other.solo ? 100 : 0);
+        actor.caption = `${other.tag ? `[${other.tag}]` : other.name} ${other.solo ? `${Math.round((counts[0] / Math.max(1, battle.start[0])) * 100)}%` : counts[0]}`;
         const order = shoutsAt(battle, since, until, now)[0];
         if (actor.shout(order, seconds)) this.callOrder(actor, order!, boost);
         // Hai đạo của cùng một trận dùng chung một mã, nên chỉ phát một lần.
@@ -995,11 +1030,16 @@ export class MapView {
         this.bandPlay.delete(id);
       }
     }
-    for (const [id, { root, livery }] of this.camps) {
+    for (const [id, { root, livery, look }] of this.camps) {
       if (present.has(id)) continue;
       livery.destroy();
       root.destroy({ children: true });
       this.camps.delete(id);
+      // Doanh trại nhổ đi thì cây mọc lại. Trại chính chỉ khuất tầm nhìn nên giữ nguyên khoảng trống.
+      const spot = look.startsWith("doanh_trai") ? this.campSpots.get(id) : undefined;
+      if (!spot) continue;
+      this.campSpots.delete(id);
+      this.markDirty([[Math.floor(spot.x / FOG_CELL), Math.floor(spot.y / FOG_CELL)]]);
     }
     for (const [id, torch] of this.torches) {
       const bearer = this.actors.get(id) ?? this.bands.get(id)!;
@@ -1057,12 +1097,13 @@ export class MapView {
     this.torches.set(id, torch);
   }
 
-  private showCamp(id: string, x: number, y: number, faction: OtherEntity["faction"], name: string, present: Set<string>, seconds: number): void {
+  private showCamp(id: string, x: number, y: number, faction: OtherEntity["faction"], name: string, present: Set<string>, seconds: number, outpost?: "doanh_trai" | "doanh_trai_dung"): void {
     present.add(id);
     // Vào vùng giữa là có thể bị vây, nên trại ở đó mang hình thành có lũy và chòi canh.
     const fort = ringAt(x, y) !== null;
-    const look = `thanh_${faction}_${fort ? 2 : 1}`;
-    this.clearAround(id, x, y, fort ? CAMP_CLEARING * 1.25 : CAMP_CLEARING);
+    const look = outpost ? `${outpost}_${faction}` : `thanh_${faction}_${fort ? 2 : 1}`;
+    const size = outpost ? OUTPOST_SCALE : CAMP_SCALE;
+    this.clearAround(id, x, y, outpost ? OUTPOST_CLEARING : fort ? CAMP_CLEARING * 1.25 : CAMP_CLEARING);
     let camp = this.camps.get(id);
     if (camp && camp.look !== look) {
       camp.livery.destroy();
@@ -1072,15 +1113,15 @@ export class MapView {
     if (!camp) {
       const root = new Container();
       const sprite = new Sprite(this.textures[look]);
-      sprite.scale.set(CAMP_SCALE);
+      sprite.scale.set(size);
       const label = new Text({
         text: name,
-        style: { fontFamily: "Nunito", fontWeight: "800", fontSize: 15, fill: 0xffffff, stroke: { color: FACTION_COLOR[faction], width: 5, join: "round" } },
+        style: { fontFamily: "Nunito", fontWeight: "800", fontSize: outpost ? 13 : 15, fill: 0xffffff, stroke: { color: FACTION_COLOR[faction], width: 5, join: "round" } },
         resolution: 2,
       });
       // Đặt tên phía trên trại, vì quân luôn đứng ở phía dưới.
       label.anchor.set(0.5, 1);
-      label.position.set(0, ((sprite.texture.trim?.y ?? 0) - sprite.texture.orig.height * sprite.anchor.y) * CAMP_SCALE - 2);
+      label.position.set(0, ((sprite.texture.trim?.y ?? 0) - sprite.texture.orig.height * sprite.anchor.y) * size - 2);
       const livery = new Livery(look, this.art, this.lights, FACTION_COLOR[faction], (x * 7 + y * 13) % 31);
       root.addChild(sprite, livery.root, label);
       this.objectLayer.addChild(root);
@@ -1092,7 +1133,7 @@ export class MapView {
     camp.root.position.set(x * TILE_W, y * TILE_H);
     camp.root.zIndex = camp.root.y;
     if (camp.label.text !== name) camp.label.text = name;
-    camp.livery.update(camp.root.x, camp.root.y, CAMP_SCALE, 1, seconds, look.endsWith("2") ? 520 : 380);
+    camp.livery.update(camp.root.x, camp.root.y, size, 1, seconds, outpost === "doanh_trai" ? 210 : outpost ? 0 : fort ? 520 : 380);
   }
 
   /** Phần rào còn lại ở ba mặt trại đang bị vây. */
@@ -1203,10 +1244,10 @@ function orderAt(battle: BattleView, chief: General, since: number, until: numbe
 const titled = (tag: string | null | undefined, name: string) => (tag ? `[${tag}] ${name}` : name);
 
 /** Binh chủng đông nhất quyết định hình của cả đạo. */
-function mainBranch(troops: Troops, wounded: Troops): string {
+function mainBranch(troops: Troops, wounded: Troops, chief?: General): string {
   const all = { ...wounded, ...troops };
   const [first] = Object.keys(all).sort((a, b) => all[b]! - all[a]!);
-  return first ? parseTroop(first).branch : "vach_da";
+  return first ? parseTroop(first).branch : chief ? soloRole(chief) : "vach_da";
 }
 
 /** Đoán chỗ đứng trong vài giây máy chủ cho phép, hết hạn thì đứng yên chờ tin mới. */
