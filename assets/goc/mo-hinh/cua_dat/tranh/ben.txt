@@ -1,8 +1,4 @@
-# Ảnh 1: truoc.png
+# Ảnh 1: bản trước, sai số chân, không giữ lại
 # Cỡ: 1168x880
 
-Image 1 is the front view of my own original creature, a giant land crab with a domed purple stone carapace with a spiral orange glowing groove, bone spikes and moss. Draw the same crab seen exactly from its LEFT FLANK, a pure 90 degree side profile for a 3D modelling sheet, like a museum side-view diagram.
-
-The crab's face and both pincers point to the LEFT edge of the picture; the rear of the shell is at the RIGHT edge. The carapace is seen edge-on from the side as a low dome. Only ONE eye is visible, at the far left end of the shell, seen in profile. The near pincer reaches out to the left in front of the face, in profile, and hides the other pincer behind it. The four near walking legs come down side by side in a row under the shell, evenly spaced from left to right, their feet on one straight horizontal ground line; the far legs are hidden behind them. We do not see the front of the face and do not look down on the top of the shell: camera at the height of the shell, orthographic, no perspective.
-
-Same colours, materials, spikes and proportions as image 1. Stylized 3D cartoon, chunky clean sculpted shapes, hand-painted matte textures. Whole creature inside the frame with empty margin on all sides. Plain flat light grey background, soft even light, no shadow on the ground, no text, no border.
+Edit image 1, the left side view of a giant purple land crab. It wrongly has five small walking legs. Remove one: there must be exactly FOUR small walking legs in a row under the shell, evenly spaced with clear gaps, plus the big pincers at the left. Count: one, two, three, four. Keep everything else exactly the same: same shell, spikes, colours, pincers, face, pose, size, viewing angle, background. Same smooth matte 3D cartoon style.

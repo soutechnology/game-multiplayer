@@ -1,0 +1,10 @@
+# Ảnh 1: assets/goc/tranh/linh-vung-dan-thuyen/goi_trieu.png
+# Ảnh 2: assets/goc/mo-hinh/bay_ho/tranh/dang-b.png
+# Ảnh 3: truoc.png
+# Cỡ: 880x1168
+
+Strict LEFT PROFILE view exactly like image 2: turned exactly 90 degrees, the face points to the LEFT edge of the picture, pure side view. Only the near arm is visible; the far arm is completely hidden behind the body. Image 3 is this character's front view; keep exactly its design, height and proportions. The exact same original animated character as in image 1: tall imposing woman of about fifty, dark brown skin, long silver hair with thin braids, pale tattoo lines on the cheeks, white coral crown, grey shell shoulder guards with blue feathers, long deep blue hide cloak with a pale wave line hanging straight down her back, bone necklace, layered feather and hide skirt, shell belt, leg wraps, sandals. Expression stern, a serious adult warrior-game character, not funny, not cute. Same smooth simplified stylized 3D animation look and same colours as image 1, not a photograph, matte skin, fully clothed as in image 1.
+
+Remove the conch horn. Both hands are empty and open, nothing held, nothing on the back except the described clothing.
+
+Take only the standing pose and the camera from image 2, never its costume, face or body build: perfectly upright A-pose, legs straight and slightly apart, both arms straight and held away from the body at about 40 degrees, exactly five fingers on each hand. Orthographic character turnaround sheet view, whole body from the top of the headgear to the soles in frame with margin. Plain uniform light grey background, very soft even flat lighting, no shadows, no text.
