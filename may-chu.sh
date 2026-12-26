@@ -30,6 +30,13 @@ can_docker() {
   docker compose version >/dev/null 2>&1 || dung_lai "Docker thiếu phần Compose. Cài gói docker-compose-plugin rồi chạy lại."
 }
 
+# Tên chương trình đang giữ một cổng TCP, trống nếu cổng còn rảnh. Không có quyền xem tên thì in "chương trình khác".
+ai_giu_cong() {
+  local dong
+  dong=$(ss -Hltnp "sport = :$1" 2>/dev/null | head -1)
+  [ -z "$dong" ] || { sed -n 's/.*users:(("\([^"]*\)".*/\1/p' <<<"$dong" | grep . || echo "chương trình khác"; }
+}
+
 bat() {
   dc up -d --wait db || { dc logs --tail 20 db; dung_lai "Chưa bật được cơ sở dữ liệu."; }
   # Mật khẩu chỉ được đặt lúc tạo dữ liệu lần đầu. Đặt lại mỗi lần bật để tệp cấu hình luôn đúng, kể cả khi máy từng chạy bản chơi thử.
@@ -45,13 +52,20 @@ chay_rieng() { dc run --rm -T --no-deps "$@" </dev/null; }
 sao_luu() { chay_rieng van-hanh sao-luu "${1:-}"; }
 
 cai_dat() {
-  local ten_mien sau cong
+  local ten_mien sau cong giu
   [ ! -f "$CAU_HINH" ] || dung_lai "Máy này cài rồi. Muốn đổi tên miền thì sửa $CAU_HINH rồi chạy: bash may-chu.sh bat"
   echo "Tên miền của game, ví dụ choi.tenmien.vn. Tên miền phải trỏ sẵn về máy chủ này."
   read -rp "Tên miền: " ten_mien
   [[ "$ten_mien" =~ ^([a-z0-9-]+\.)+[a-z]{2,}$ ]] || dung_lai "Tên miền chưa đúng. Chỉ gõ tên, chữ thường, không có https:// và dấu gạch chéo."
   read -rp "Máy này đã có web khác chạy ở cổng 80 và 443 chưa? (co/khong): " sau
   case "$sau" in co | khong) ;; *) dung_lai "Hãy gõ co hoặc khong." ;; esac
+
+  if [ "$sau" = khong ]; then
+    for cong in "${CONG_HTTP:-80}" "${CONG_HTTPS:-443}"; do
+      giu=$(ai_giu_cong "$cong")
+      [ -z "$giu" ] || dung_lai "Cổng $cong đang bị $giu dùng. Nếu đó là web khác của bạn thì chạy lại và trả lời co. Nếu không cần nó thì tắt đi rồi chạy lại."
+    done
+  fi
 
   mkdir -p "$RIENG/rclone" sao-luu && chmod 700 "$RIENG" sao-luu
   umask 077
