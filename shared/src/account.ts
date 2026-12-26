@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { FACTIONS } from "./constants.ts";
+import { FACTIONS, type Faction } from "./constants.ts";
 import { LEADERS, ORIGINS } from "./balance.ts";
 
 const newPassword = z.string().min(8, "Mật khẩu cần ít nhất 8 ký tự.").max(200, "Mật khẩu dài tối đa 200 ký tự.");
@@ -10,15 +10,19 @@ const SignupProof = z.object({
   answer: z.number().int().min(0),
 });
 
+const person = { origin: z.enum(ORIGINS).default("hai_luom"), leader: z.enum(LEADERS).default("kieu_thanh_moc") };
+
 export const RegisterBody = z.object({
   name: z.string().trim().min(3, "Tên cần ít nhất 3 ký tự.").max(20, "Tên dài tối đa 20 ký tự.")
     .regex(/^[\p{L}\p{M}\p{N}_ ]+$/u, "Tên chỉ gồm chữ, số, dấu cách và gạch dưới."),
   password: newPassword,
-  faction: z.enum(FACTIONS),
-  origin: z.enum(ORIGINS).default("hai_luom"),
-  leader: z.enum(LEADERS).default("kieu_thanh_moc"),
   proof: SignupProof.optional(),
+  /** Bỏ trống thì chỉ tạo tài khoản, người chơi chọn phe sau bằng StartBody. Có thì dựng trại luôn. */
+  faction: z.enum(FACTIONS).optional(),
+  ...person,
 });
+/** Chọn phe và dựng trại cho tài khoản vừa tạo. */
+export const StartBody = z.object({ faction: z.enum(FACTIONS), ...person });
 export const LoginBody = z.object({ name: z.string().trim().min(1).max(20), password: z.string().min(1).max(200) });
 export const PasswordBody = z.object({ old: anyPassword, password: newPassword });
 export const RecoveryBody = z.object({ password: anyPassword });
@@ -28,7 +32,12 @@ export const RecoverBody = z.object({
   password: newPassword,
 });
 
-export interface AuthResult { token: string }
+/** choosing: tài khoản chưa chọn phe, chưa có trại. */
+export interface AuthResult { token: string; choosing?: true }
+/** Mã đóng đường nối khi tài khoản chưa chọn phe, để trang mở lại bước chọn phe. */
+export const CHOOSING = 4403;
+/** closed: phe tạm khóa vì đang đông hơn các phe khác. */
+export interface FactionsResult { name: string; closed: Faction[] }
 /** Mã chỉ hiện đúng một lần, máy chủ không giữ bản đọc được. */
 export interface RecoveryResult { code: string }
 

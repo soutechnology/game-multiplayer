@@ -14,7 +14,8 @@ import { Bosses } from "./bosses.ts";
 import { Chat } from "./chat.ts";
 import { applyOrder, requireTroops, type CampOrder } from "./campOrders.ts";
 import { campToRow, rowToCamp, type Database, type Db } from "./db.ts";
-import { CommandError, NAME_TAKEN, NoSeat } from "./errors.ts";
+import { newAccount } from "./auth.ts";
+import { CommandError, NoSeat } from "./errors.ts";
 import { Ledger, type Reason } from "./ledger.ts";
 import { Moderation } from "./moderation.ts";
 import { Nature } from "./nature.ts";
@@ -458,8 +459,29 @@ export class World {
     return (count.get(faction) ?? 0) > least + Math.max(10, least * 0.05);
   }
 
-  async register(name: string, passwordHash: string, faction: Faction, origin: Origin, leader: Leader): Promise<string> {
+  private requireOpened(): void {
     if (Date.now() < this.openedAt) throw new CommandError(`Máy chủ mở lúc ${vietnamTime(this.openedAt)}. Hẹn bạn lúc đó nhé.`);
+  }
+
+  /** Chỉ tạo tài khoản. Người chơi chọn phe sau, lúc đó mới có trại. */
+  async signUp(name: string, passwordHash: string): Promise<string> {
+    this.requireOpened();
+    return (await newAccount(this.db, name, passwordHash)).id;
+  }
+
+  register(name: string, passwordHash: string, faction: Faction, origin: Origin, leader: Leader): Promise<string> {
+    return this.foundCamp(name, (tx) => newAccount(tx, name, passwordHash), faction, origin, leader);
+  }
+
+  /** Dựng trại cho tài khoản đã tạo mà chưa chọn phe. Bấm hai lần thì lần sau không làm gì. */
+  async chooseFaction(id: string, faction: Faction, origin: Origin, leader: Leader): Promise<void> {
+    if (this.players.has(id)) return;
+    const { name } = await this.db.selectFrom("accounts").select("name").where("id", "=", id).executeTakeFirstOrThrow();
+    await this.foundCamp(name, async () => ({ id }), faction, origin, leader);
+  }
+
+  private async foundCamp(name: string, accountIn: (tx: Db) => Promise<{ id: string }>, faction: Faction, origin: Origin, leader: Leader): Promise<string> {
+    this.requireOpened();
     this.requireSeat(faction);
     if (this.factionIsFull(faction)) throw new CommandError("Phe này đang đông hơn các phe khác. Bạn chọn phe khác nhé.");
     for (;;) {
@@ -471,8 +493,7 @@ export class World {
       state.war.newbieUntil = this.newbieUntil(state.at);
       try {
         const { id, units } = await this.db.transaction().execute(async (tx) => {
-          const account = await tx.insertInto("accounts").values({ name, password_hash: passwordHash })
-            .returning("id").executeTakeFirstOrThrow();
+          const account = await accountIn(tx);
           await tx.insertInto("players").values({ id: account.id, faction, origin, leader, camp_x: x, camp_y: y }).execute();
           await tx.insertInto("camps").values(campToRow(account.id, state)).execute();
           await writeExplored(tx, explored.takeDirty().map((block) => ({ playerId: account.id, block })));
@@ -488,7 +509,7 @@ export class World {
         return id;
       } catch (error) {
         const constraint = (error as { constraint?: string }).constraint;
-        if (constraint === "accounts_name_key") throw new CommandError(NAME_TAKEN);
+        if (constraint === "players_pkey") throw new CommandError("Trại của bạn đang được dựng. Bạn đợi vài giây rồi vào lại nhé.");
         // Hai người vừa được xếp trùng chỗ dựng trại: tìm chỗ khác.
         if (constraint === "players_camp_x_camp_y_key") continue;
         throw error;
