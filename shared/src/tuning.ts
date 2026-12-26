@@ -17,7 +17,7 @@ export const TIME_RANGE: Record<keyof BattleTime, readonly [number, number]> = {
 
 export const LEAD_KEYS = ["own", "kin", "land", "pair", "cap"] as const;
 export type LeadKey = (typeof LEAD_KEYS)[number];
-export const LAND_KEYS = ["home", "away"] as const;
+export const LAND_KEYS = ["home", "away", "own"] as const;
 export type LandKey = (typeof LAND_KEYS)[number];
 /** Các mức phần trăm ghi dạng phần đơn vị: 0,2 là 20%. */
 export const SHARE_RANGE = [0, 1] as const;

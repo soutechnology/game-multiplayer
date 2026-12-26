@@ -1,4 +1,4 @@
-import { BRANCH, BRANCHES, GENERAL, GENERALS, GROUND_NAME, HOME, HOME_LAND, FACTIONS, LAND_BONUS, REGION, REGIONAL, REGIONALS, RESOURCES, type Faction, type General, type Ground, type Leader, type Resource, type Troop } from "@game/shared";
+import { BRANCH, BRANCHES, GENERAL, GENERALS, GROUND_NAME, HOME, HOME_LAND, FACTIONS, LAND_BONUS, REGION, RESOURCES, SIGNATURE, type Faction, type General, type Ground, type Leader, type Resource, type Troop } from "@game/shared";
 
 /** Thủ lĩnh biểu tượng của từng phe, chọn sẵn khi người chơi chọn phe. */
 export const LEADER_OF: Record<Faction, Leader> = { lam_uoc: "kieu_thanh_moc", thach_tran: "do_thach_kien", hai_dang: "le_hai_trieu", ky_nguyen: "ma_phi_van", sa_lu: "sa_nhuoc_lan" };
@@ -20,7 +20,7 @@ export interface Land {
   gain: number; loss: number;
   /** Độ dễ kiếm của từng thứ quanh nhà: số bãi của vùng nhân với phần cộng trừ. level: 1 là hiếm, 5 là nhiều; hơn cả bốn phe kia thì ghi "Nhiều nhất". */
   plenty: readonly { resource: Resource; amount: number; level: number; word: string }[];
-  /** Quân vùng học được trên đất này, rồi tới quân chung đánh khỏe trên đất này. */
+  /** Lính riêng của phe, rồi tới quân chung đánh khỏe trên đất này. */
   local: Troop; fitting: readonly Troop[]; generals: readonly General[];
 }
 const WORDS = [[45, "Rất nhiều"], [25, "Khá nhiều"], [15, "Vừa đủ"], [10, "Ít"], [0, "Rất hiếm"]] as const;
@@ -40,7 +40,7 @@ export const LAND_OF = Object.fromEntries(FACTIONS.map((faction, i): [Faction, L
       const most = amount === MOST[r];
       return { resource: RESOURCES[r]!, amount, level: most ? 5 : 5 - rank, word: most ? "Nhiều nhất" : WORDS[rank]![1] };
     }),
-    local: REGIONALS.find((t) => REGIONAL[t].land === land)!,
+    local: SIGNATURE[faction],
     fitting: BRANCHES.filter((b) => BRANCH[b].strong.includes(land)),
     generals: GENERALS.filter((g) => GENERAL[g].faction === faction),
   }];

@@ -35,7 +35,7 @@
 | Hiệp định đầu hàng | Trại bị chiếm xin rút về, hoặc xin ở lại nộp cống 7 ngày và hai bên không đánh nhau |
 | Bảng đua | Top lực chiến người chơi và liên minh, top tăng trưởng tuần và top thợ săn tuần, danh hiệu cho người đứng đầu, lọc theo phe |
 | Dời trại | Về đất liên minh trong vùng nhà |
-| Quân vùng | 8 loại, học từ Bậc Trại 14 khi trại ở đủ 3 ngày trong vùng hoặc liên minh có cờ ở đó; tốn vật liệu của đúng loại đất; mỗi loại một tài riêng và mạnh hơn trên đất của mình |
+| Quân vùng | 8 loại từ Bậc Trại 14: 5 loại là lính riêng của năm phe, chỉ phe đó luyện được; 3 loại chung học khi trại ở đủ 3 ngày trong vùng hoặc liên minh có cờ ở đó; tốn vật liệu của đúng loại đất; mỗi loại một tài riêng và mạnh hơn trên đất của mình |
 | Hải quân | Biển Sâu và 5 con lạch, 10 Bến Thuyền, 12 loại thuyền chia ba vai, thủy chiến, đánh cá, vớt xương cá lớn, chở quân và đổ bộ, Bè Lao và Bè Đá ném vào bờ. 9 thuyền mới còn mượn hình |
 | Tướng | 11 tướng dẫn quân, có chủ tướng và phó tướng, lệnh tướng theo nhịp đặt trước, 4 kỹ năng, cấp tướng, mảnh từ đánh thú, bị bắt; máu tướng, tử trận ở vùng giữa thì tuyển lại từ đầu, đi một mình không cần lính |
 | Doanh trại dã chiến | Dựng trên bản đồ để quân đi xa ăn, nghỉ, hồi sức và chữa thương; ở vùng giữa phe khác phá được |

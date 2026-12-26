@@ -33,7 +33,7 @@ Sự thật lộ ra từng chương: không ai hại ai. Người Giữ Đáy t�
 
 > ✅ Đã có trong game: chọn phe, vùng nhà và một trong năm tướng làm tướng khởi đầu. Tướng đã dẫn quân ra trận.
 
-Ai cũng xuất phát như nhau: cùng thành, cùng tài nguyên, cùng quân, không phe nào được cộng chỉ số riêng. Khác biệt duy nhất là thế mạnh của vùng đất, và người chơi tự chọn sống ở đâu.
+Ai cũng xuất phát như nhau: cùng thành, cùng tài nguyên, cùng quân chung. Khác nhau ở thế mạnh của vùng đất và ở một loại [lính riêng](binh-chung-chien-tranh.md#lính-riêng-của-năm-phe) mà phe khác không luyện được.
 
 | Phe | Vùng nhà | Niềm tin | Tướng biểu tượng |
 | --- | --- | --- | --- |
