@@ -1,6 +1,7 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { readdirSync, readFileSync, rmSync } from "node:fs";
+import { join } from "node:path";
 import react from "@vitejs/plugin-react";
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
 
 const server = process.env.GAME_SERVER ?? "http://localhost:8080";
 /** Quân đã có gói hình khối. Thêm gói vào assets/quan_khoi là game tự dùng, không phải sửa mã. */
@@ -13,8 +14,14 @@ const icons = readdirSync(new URL("../assets/bieu_tuong", import.meta.url)).filt
 /** Số bản hiện trong game để biết đang chơi bản nào. Tăng ở package.json gốc mỗi lần đưa bản mới cho người chơi. */
 const { version } = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string };
 
+/** assets/goc là file gốc để sửa hình, không phải thứ người chơi cần tải. */
+const leaveOutSources: Plugin = {
+  name: "bo-file-goc", apply: "build",
+  writeBundle({ dir }) { rmSync(join(dir!, "goc"), { recursive: true, force: true }); },
+};
+
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), leaveOutSources],
   // Bộ hình dùng chung một chỗ ở thư mục gốc. Mã đóng gói nằm ở /app để không lẫn với hình.
   publicDir: "../assets",
   define: { __VERSION__: JSON.stringify(version), __MODELLED__: JSON.stringify(modelled), __ICONS__: JSON.stringify(icons) },
