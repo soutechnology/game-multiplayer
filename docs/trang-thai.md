@@ -2,7 +2,7 @@
 
 [Về mục lục](README.md)
 
-Đối chiếu với mã của bản 0.23.0, ngày 26/12/2026. Mọi con số trong game vẫn là ước đoán, chưa chỉnh theo người chơi thật.
+Đối chiếu với mã của bản 0.24.0, ngày 26/12/2026. Mọi con số trong game vẫn là ước đoán, chưa chỉnh theo người chơi thật.
 
 ## ✅ Đã có trong game
 
@@ -42,6 +42,7 @@
 | Hình và tiếng | Trại, bản đồ, quân, thú và tướng dựng 3D trong Blender theo phong cách đêm lửa trại, có bóng đổ, lửa bập bùng, cờ bay và người đi lại, xem [Hình ảnh](hinh-anh.md). Ba bản nhạc nền, tiếng lính hô, thú gầm |
 | Lời thoại | 11 tướng nói bằng chữ lúc được chọn, xuất quân, ra lệnh, thắng và thua. Năm trùm gầm và nói lúc hiện ra, vào trận, gần gục, thắng và thua. Chưa lồng tiếng |
 | Chơi thử | Một lệnh Docker, chỉnh được tốc độ nhanh gấp nhiều lần |
+| Chạy thật | Bộ cài cho Ubuntu có HTTPS, sao lưu mỗi giờ và thử khôi phục mỗi ngày, báo động qua Telegram, hẹn giờ mở máy chủ, xem [hướng dẫn](../HUONG-DAN-MAY-CHU.md) |
 
 ## 📝 Mới là kế hoạch
 
@@ -72,7 +73,7 @@ Khi làm tiếp thì sửa game theo thiết kế, trừ dòng ghi khác.
 
 | Chỗ khác | Thiết kế | Game đang chạy |
 | --- | --- | --- |
-| Mở vùng giữa | Ngày 15, 29, 50 | Vào được ngay từ đầu để chơi thử, đổi được bằng cấu hình `ngay_mo_vung` |
+| Mở vùng giữa | Ngày 15, 29, 50 | Vào được ngay từ đầu để chơi thử, đổi được bằng cấu hình `ngay_mo_vung`. Máy chủ thật hẹn giờ mở bằng `may-chu.sh mo-cua` thì theo đúng thiết kế |
 | Quân vùng | Học từ ngày 8 | Học được ngay để chơi thử, đổi được trong trang quản trị, mục Máy chủ |
 | Mảnh tướng | Từ nhiệm vụ ngày, tuần, trùm, truyện | Trận thắng thú đầu tiên mỗi ngày cho 6 mảnh sử thi và 3 mảnh huyền thoại, mỗi trùm cho 10 và 5 mảnh, tạm thay các nguồn chưa có |
 | Mặt biển | Rộng rồi rút dần vào ngày 29 và 50 lúc 20:00 | Rút đúng lúc vành mở. Mặc định mọi vành mở ngay để chơi thử, nên muốn thấy biển rút thì đặt ngày mở trong mục Máy chủ |

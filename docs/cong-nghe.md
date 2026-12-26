@@ -58,7 +58,7 @@ Phiên bản mới không tự giữ an toàn mãi, nên cần bốn việc sau 
 - Khóa đúng phiên bản bằng `package-lock.json`, máy chủ chỉ cài bằng `npm ci`.
 - GitHub quét lỗ hổng ở mỗi lần gộp mã và mỗi ngày; có lỗi mức cao thì chặn phát hành.
 - Công cụ tự mở yêu cầu cập nhật khi có bản vá, chạy kiểm thử xong mới gộp.
-- Đặt nginx trước máy chủ game và không mở cổng PostgreSQL ra internet.
+- Đặt Caddy hoặc nginx trước máy chủ game và không mở cổng PostgreSQL ra internet.
 
 ## Kiến trúc tổng thể
 
@@ -162,12 +162,12 @@ Bảng trên là mục tiêu thiết kế, tính theo số chỗ. Mỗi đợt �
 
 | Cùng mở game | Bản cũ: lệnh trả lời sau | Bản này: lệnh trả lời sau | 95% số lệnh dưới | Tiến trình game bận | Tải xuống |
 | --- | --- | --- | --- | --- | --- |
-| 1.000 | 0,005 giây | chưa đo lại | | | |
-| 2.000 | 16 giây | 0,005 giây | 0,09 giây | 51% | 4 MB/giây |
+| 1.000 | 0,005 giây | 0,004 giây | 0,07 giây | 35% | 1 MB/giây |
+| 2.000 | 16 giây | 0,004 giây | 0,09 giây | 49% | 3 MB/giây |
 | 3.000 | chưa đo | 0,013 giây | 0,13 giây | 65% | 6 MB/giây |
-| 4.000 | chưa đo | 0,1 giây | 0,37 giây | 91% | 12 MB/giây |
+| 4.000 | chưa đo | 0,1 giây | 0,35 giây | 90% | 12 MB/giây |
 
-Cột trả lời là số giữa. Mức 4.000 đo liền 60 giây, các mức khác 20 giây. Số của bản cũ ở mức 1.000 đo trong thế giới 1.000 trại, ở mức 2.000 đo khi có bật công cụ soi mã, nên chậm hơn thật một chút. Hàng 2.000 của bản này đo ngay trước ba thay đổi cuối: gửi gọn hướng đi, tìm đường nhanh hơn, gom tin liên minh dài hơn.
+Cột trả lời là số giữa. Mức 4.000 đo liền 60 giây, các mức khác 20 giây. Số của bản cũ ở mức 1.000 đo trong thế giới 1.000 trại, ở mức 2.000 đo khi có bật công cụ soi mã, nên chậm hơn thật một chút. Hàng 3.000 đo trước khi gộp phần trùm và phần quản lý tài khoản, các hàng khác đo sau.
 
 - **Mức nên nhắm là 3.000 người cùng mở game cho mỗi thế giới.** Ở 4.000 vẫn không ai rớt, nhưng tiến trình game gần kín một nhân nên không còn phần dự trữ.
 - **Số người đăng ký khác với số người cùng mở.** Đất khởi đầu xếp được khoảng 5.200 trại thì hết chỗ. Trại của người nghỉ chơi vẫn giữ chỗ.
