@@ -23,12 +23,13 @@ type Group = (typeof GROUPS)[number]["id"];
 
 const plain = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 3 });
 
-export function TuningEditor({ list }: { list: TuningList }) {
+/** open: mục mở sẵn khi tới từ trang khác. */
+export function TuningEditor({ list, open }: { list: TuningList; open: string | undefined }) {
   const live = list.versions[0]!;
   const saved = useMemo(() => toDraft(live.tuning), [live]);
   const [draft, setDraft] = useState(saved);
   const [note, setNote] = useState("");
-  const [group, setGroup] = useState<Group>("quan");
+  const [group, setGroup] = useState<Group>(GROUPS.find((g) => g.id === open)?.id ?? "quan");
   const [checking, setChecking] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
   const [pending, start] = useTransition();
