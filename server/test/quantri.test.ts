@@ -67,6 +67,45 @@ describe("đăng nhập quản trị", () => {
   });
 });
 
+describe("tổng quan và danh sách", () => {
+  it("lọc được người đang chơi và người đang bị phạt", async () => {
+    const admin = await signIn();
+    const device = await Device.join(await register("Đang Vào"));
+    await register("Đang Vắng");
+    const list = async (query: string) => (await call("GET", `/players?${query}`, admin)).json();
+    expect(await list("")).toMatchObject({ found: 2, total: 2, online: 1 });
+    expect(await list("loc=dang_choi")).toMatchObject({ found: 1, total: 2, players: [{ name: "Đang Vào" }] });
+    expect(await list("loc=bi_phat")).toMatchObject({ found: 0, players: [] });
+    const { id } = (await list("q=vang")).players[0];
+    expect((await call("POST", `/players/${id}/acts`, admin, { act: "cam_chat", days: 1, reason: "Nói tục" })).statusCode).toBe(200);
+    expect(await list("loc=bi_phat")).toMatchObject({ found: 1, players: [{ name: "Đang Vắng", muted: true }] });
+    expect((await call("GET", "/players?loc=la", admin)).statusCode).toBe(400);
+  });
+
+  it("lịch mùa theo đúng cấu hình đang dùng", async () => {
+    const admin = await signIn();
+    const plan = async () => (await call("GET", "/lich", admin)).json();
+    const set = async (key: "ngay_mo_vung" | "trum", value: unknown) => {
+      const { live } = (await call("GET", "/settings", admin)).json();
+      expect((await call("POST", "/settings", admin, { key, base: live[key].version, value, note: "" })).statusCode).toBe(200);
+      return live[key].value;
+    };
+    const before = await plan();
+    expect(before).toMatchObject({ day: 1, week: 1 });
+    expect(before.weeks).toHaveLength(10);
+    expect(before.weeks[1].boss).toBe("tuong_canh_nut");
+    const rings = await set("ngay_mo_vung", { bien_vien: 3, day_can: 29, ron_nuoc: 50 });
+    const boss = await set("trum", { bat: false, gio: [20], mau: 1 });
+    const after = await plan();
+    expect(after.weeks.every((w: { boss: unknown }) => w.boss === null)).toBe(true);
+    expect(after.weeks.flatMap((w: { opens: string[] }) => w.opens)).toEqual(["Biên viễn", "Đáy cạn", "Rốn Nước"]);
+    expect(after.upcoming.map((u: { name: string }) => u.name)).toContain("Mở Biên viễn");
+    expect(after.upcoming.map((u: { at: number }) => u.at)).toEqual(after.upcoming.map((u: { at: number }) => u.at).toSorted((a: number, b: number) => a - b));
+    await set("ngay_mo_vung", rings);
+    await set("trum", boss);
+  });
+});
+
 describe("tặng quà", () => {
   it("cộng ngay cho người đang chơi, báo trong game và ghi nhật ký", async () => {
     const admin = await signIn();

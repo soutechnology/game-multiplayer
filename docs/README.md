@@ -46,6 +46,7 @@ Các trang trong [wiki](wiki/) được đăng tự động lên [wiki của kho
 | --- | --- |
 | [Công nghệ](cong-nghe.md) | Bộ công nghệ, chống lỗi CVE, kiến trúc, nhiều người chơi |
 | [Trang quản trị](quan-tri.md) | Tặng quà và các phần sẽ làm |
+| [Sổ của cải và dò gian lận](so-cua-cai.md) | Bảng nào ghi gì, chín dấu hiệu bất thường, cách tra cứu cho người và AI |
 | [Hình ảnh](hinh-anh.md) | Phong cách vẽ, hình nào đã có, đợt làm đẹp sau |
 | [Pháp lý và rủi ro](phap-ly-rui-ro.md) | Giấy phép G1 khi phát hành ở Việt Nam, rủi ro với Apple |
 | [Số liệu](so-lieu/README.md) | Tệp số và mô phỏng dùng khi thiết kế |

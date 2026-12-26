@@ -15,7 +15,7 @@ Ký hiệu: ✅ đã có trong game · 🟡 có một phần · 📝 mới là k
 ## ✅ Kho chung và viện trợ
 
 - Mỗi người góp vào kho chung tối đa 3 chuyến tài nguyên một ngày. Kho dùng để nghiên cứu và cắm cờ.
-- Mỗi người nhận viện trợ tối đa 1 chuyến một ngày, hao 5%. Từ Bậc Trại 18 mới gửi được, để chặn nick phụ. Quản trị viên đổi được cả ba số trong [trang quản trị](quan-tri.md), mục Máy chủ. Hàng tới sau một lúc tùy quãng đường, nhanh gấp đôi quân thường.
+- Mỗi người nhận viện trợ tối đa 1 chuyến một ngày, hao 5%. Từ Bậc Trại 18 mới gửi được, để chặn nick phụ. Quản trị viên đổi được cả ba số trong [trang quản trị](quan-tri.md), mục Cài đặt máy chủ. Hàng tới sau một lúc tùy quãng đường, nhanh gấp đôi quân thường.
 - **Giúp đồng minh:** bấm một nút là giúp mọi việc đang chạy của cả liên minh. Mỗi lần giúp bớt 1% thời gian, ít nhất 30 giây, một việc nhận tối đa 10 lần. Người giúp được điểm nghề Quây quần.
 
 ## ✅ Cột cờ và lãnh thổ

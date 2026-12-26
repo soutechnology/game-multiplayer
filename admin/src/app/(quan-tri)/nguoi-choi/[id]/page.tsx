@@ -1,48 +1,62 @@
 import { randomUUID } from "node:crypto";
+import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { FACTION_NAME, ORIGIN, RESOURCES, RESOURCE_NAME, type PlayerDetail } from "@game/shared";
-import { GiftTable } from "../../../../lib/GiftTable.tsx";
+import { Icon, type IconName } from "../../../../lib/Icon.tsx";
 import { load } from "../../../../lib/api.ts";
-import { ACT_NAME, num, until, when } from "../../../../lib/format.ts";
+import { ACT_NAME, ago, giftText, num, until, when } from "../../../../lib/format.ts";
 import { ICON } from "../../../../lib/icons.ts";
-import { ActForm } from "./ActForm.tsx";
-import { GiftForm } from "./GiftForm.tsx";
+import { Actions } from "./Actions.tsx";
+
+export const metadata: Metadata = { title: "Người chơi" };
 
 export default async function Page({ params }: PageProps<"/nguoi-choi/[id]">) {
   const { id } = await params;
   const { data: p, error } = await load<PlayerDetail>(`/players/${encodeURIComponent(id)}`);
-  if (!p) return <><p className="error" role="alert">{error}</p><Link href="/">Về danh sách người chơi</Link></>;
+  const back = <Link href="/nguoi-choi" className="back"><Icon name="lui" />Người chơi</Link>;
+  if (!p) return <>{back}<p className="error" role="alert">{error}</p></>;
+  const history = [
+    ...p.gifts.map((g) => ({ id: g.id, at: g.at, admin: g.admin, icon: "tang_qua" as IconName, title: `Tặng ${giftText(g.bag, g.minutes)}`, reason: g.reason })),
+    ...p.acts.map((a) => ({ id: a.id, at: a.at, admin: a.admin, icon: "bao_cao" as IconName, title: ACT_NAME[a.act] + (a.act === "khoa" || a.act === "cam_chat" ? `, ${until(a.until)}` : ""), reason: a.reason })),
+  ].sort((a, b) => b.at - a.at);
+  const facts: [string, string | number][] = [
+    ["Phe", FACTION_NAME[p.faction]], ["Liên minh", p.tag ?? "Chưa vào"], ["Xuất thân", ORIGIN[p.origin].name],
+    ["Bậc Trại", p.marks], ["Lực chiến", num(p.power)], ["Lính", num(p.soldiers)], ["Dân", num(p.people)],
+    ["Mã khôi phục", p.recoverable ? "Đã có" : "Chưa có"],
+  ];
   return (
     <>
-      <Link href="/">Danh sách người chơi</Link>
-      <h1>{p.tag && `[${p.tag}] `}{p.name}</h1>
-      <p className="muted">{FACTION_NAME[p.faction]}, {ORIGIN[p.origin].name.toLowerCase()}. {p.online ? <span className="online">Đang chơi</span> : `Chơi lần cuối ${when(p.seenAt)}`}</p>
-      <dl className="facts">
-        <div><dt>Bậc Trại</dt><dd>{p.marks}</dd></div>
-        <div><dt>Lực chiến</dt><dd>{num(p.power)}</dd></div>
-        <div><dt>Lính</dt><dd>{num(p.soldiers)}</dd></div>
-        <div><dt>Dân</dt><dd>{num(p.people)}</dd></div>
-        {RESOURCES.map((r) => <div key={r}><dt><Image src={ICON[r]} alt="" width={20} height={20} unoptimized />{RESOURCE_NAME[r]}</dt><dd>{num(p.resources[r])}</dd></div>)}
-        <div><dt><Image src={ICON.minutes} alt="" width={20} height={20} unoptimized />Phút rút ngắn</dt><dd>{num(p.minutes)}</dd></div>
-      </dl>
-      <ActForm playerId={p.id} name={p.name} penalties={p.penalties} recoverable={p.recoverable} />
-      <h2>Đã xử lý người này</h2>
-      {p.acts.length === 0 ? <p className="empty">Chưa có việc gì.</p> : (
-        <div className="scroll">
-          <table>
-            <thead><tr><th>Lúc</th><th>Việc</th><th>Lý do</th><th>Người làm</th></tr></thead>
-            <tbody>
-              {p.acts.map((a) => (
-                <tr key={a.id}><td className="time">{when(a.at)}</td><td>{ACT_NAME[a.act]}{(a.act === "khoa" || a.act === "cam_chat") && `, ${until(a.until)}`}</td><td>{a.reason}</td><td>{a.admin}</td></tr>
-              ))}
-            </tbody>
-          </table>
+      {back}
+      <div className="head">
+        <div>
+          <h1>{p.name}</h1>
+          <p>{p.online ? <span className="dot">Đang chơi</span> : <span className="muted">Chơi lần cuối {ago(p.seenAt)}</span>}</p>
         </div>
-      )}
-      <GiftForm playerId={p.id} name={p.name} firstId={randomUUID()} />
-      <h2>Đã tặng người này</h2>
-      <GiftTable gifts={p.gifts} empty="Chưa tặng gì." />
+        <Link href={`/nguoi-choi/${p.id}/so`} className="button"><Icon name="dieu_tra" />Xem sổ của cải</Link>
+      </div>
+      <Actions playerId={p.id} name={p.name} penalties={p.penalties} firstId={randomUUID()} />
+      <div className="two even">
+        <section className="panel">
+          <header><h2>Thông tin</h2></header>
+          <dl className="facts">{facts.map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>
+        </section>
+        <section className="panel">
+          <header><h2>Đang có trong trại</h2></header>
+          <dl className="facts">
+            {RESOURCES.map((r) => <div key={r}><dt><Image src={ICON[r]} alt="" width={24} height={24} unoptimized />{RESOURCE_NAME[r]}</dt><dd>{num(p.resources[r])}</dd></div>)}
+            <div><dt><Image src={ICON.minutes} alt="" width={24} height={24} unoptimized />Phút rút ngắn</dt><dd>{num(p.minutes)}</dd></div>
+          </dl>
+        </section>
+      </div>
+      <section className="panel">
+        <header><h2>Quà và hình phạt đã nhận</h2></header>
+        {history.length === 0 ? <p className="empty">Chưa tặng quà hay phạt người này lần nào.</p> : (
+          <ul className="log">
+            {history.map((h) => <li key={h.id}><Icon name={h.icon} /><div><b>{h.title}</b><span>{h.reason}</span></div><span className="muted">{h.admin}, {when(h.at)}</span></li>)}
+          </ul>
+        )}
+      </section>
     </>
   );
 }

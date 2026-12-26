@@ -1,6 +1,5 @@
-import { BOSS, DEED, DEEDS, DEFAULT_CRAFT_RULES, DISASTER, DISASTERS, FACTIONS, FACTION_NAME, RING, RINGS, ZONES, ZONE_NAME, type Zone, type Setting, type SettingKey } from "@game/shared";
+import { BOSS, BOSSES, BOSS_RULE, DEED, DEEDS, DEFAULT_CRAFT_RULES, DISASTER, DISASTERS, FACTIONS, FACTION_NAME, RING, RINGS, SPIRAL, ZONES, ZONE_NAME, type Zone, type Setting, type SettingKey } from "@game/shared";
 
-export const SETTING_NAME: Record<SettingKey, string> = { bao_ve_nguoi_moi: "Bảo vệ người mới", ngay_mo_vung: "Ngày mở vùng", ngay_quan_vung: "Ngày học quân vùng", vien_tro: "Viện trợ đồng minh", nghe: "Nghề và Bậc Trại", thien_tai: "Thiên tai", goi_thien_tai: "Gọi thử thiên tai", vong_xoay: "Vòng xoáy", trum: "Trùm thứ Bảy", goi_trum: "Gọi thử trùm" };
 
 const number = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 1 });
 const exact = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 6 });
@@ -43,3 +42,62 @@ export const said = <K extends SettingKey>(key: K, value: Setting<NoInfer<K>>) =
 
 /** Dòng nhỏ dưới ô nhập ngày mở. */
 export const opensIn = (day: number, age: number, opened: string) => (!(day >= 1) ? "Hãy nhập số ngày" : age >= day - 1 ? opened : `Còn ${Math.ceil(day - 1 - age)} ngày nữa thì mở`);
+
+/** Các nhóm trên trang cài đặt, theo thứ tự hiện. */
+export const GROUPS = ["Người chơi", "Ngày mở", "Sự kiện"] as const;
+export interface Page<K extends SettingKey> {
+  name: string;
+  group: (typeof GROUPS)[number];
+  /** Một câu trong danh sách, rồi phần giải thích đầy đủ ở trang của mục. */
+  short: string; about: string;
+  /** Mục có nút bật tắt thì trả về đang bật hay không. */
+  on?: (value: Setting<K>) => boolean;
+  /** Số đang dùng, viết thật ngắn. */
+  brief: (value: Setting<K>) => string;
+  page?: undefined;
+}
+/** Việc gọi thử không có trang riêng, nằm trong trang của mục cùng loại. */
+interface Call { name: string; page: PageKey }
+export type PageKey = Exclude<SettingKey, "goi_thien_tai" | "goi_trum">;
+type Pages = { [K in PageKey]: Page<K> };
+
+export const PAGE: Pages = {
+  bao_ve_nguoi_moi: {
+    name: "Bảo vệ người mới", group: "Người chơi", short: "Bao nhiêu ngày đầu không ai đánh được trại của họ", brief: SAY.bao_ve_nguoi_moi,
+    about: "Trong thời gian này không ai đánh được trại của họ. Tự đi đánh người khác thì mất bảo vệ ngay. Đổi ở đây chỉ tính cho người vào sau.",
+  },
+  vien_tro: {
+    name: "Viện trợ đồng minh", group: "Người chơi", short: "Mỗi ngày nhận được bao nhiêu hàng từ đồng minh", on: (s) => s.trips > 0, brief: (s) => `${number.format(s.trips)} chuyến mỗi ngày`,
+    about: "Giới hạn này để chặn nick phụ nuôi nick chính. Một chuyến là số tài nguyên một đạo quân mang về được, tính theo Bậc Trại của người nhận.",
+  },
+  nghe: {
+    name: "Nghề và Bậc Trại", group: "Người chơi", short: "Lên nghề, lên Bậc Trại nhanh hay chậm", brief: (s) => `Cần ${percent(s.markPoints)} điểm, ${percent(s.markCost)} tài nguyên`,
+    about: "Người chơi làm việc nào thì nghề đó được điểm, đủ điểm thì trại lên một Bậc Trại. Đổi số ở đây không làm mất cấp nghề hay điểm ai đang có.",
+  },
+  ngay_mo_vung: {
+    name: "Ngày mở vùng giữa", group: "Ngày mở", short: "Ngày nào đưa quân vào Biên viễn, Đáy cạn, Rốn Nước được", brief: (s) => `Ngày ${RINGS.map((r) => s[r]).join(", ")}`,
+    about: "Trước ngày này không ai đưa quân vào được và chưa thấy mỏ lớn ở đó. Đáy cạn và Rốn Nước nằm dưới biển, tới ngày mở thì nước rút và đất lộ ra. Ngày 1 là mở ngay từ đầu.",
+  },
+  ngay_quan_vung: {
+    name: "Ngày học quân vùng", group: "Ngày mở", short: "Ngày nào bắt đầu học được quân riêng của từng vùng", brief: SAY.ngay_quan_vung,
+    about: "Trước ngày này chưa ai học được quân riêng của từng vùng. Ngày 1 là học được ngay từ đầu.",
+  },
+  thien_tai: {
+    name: "Thiên tai", group: "Sự kiện", short: "Lịch mười tuần, nặng hay nhẹ, gọi thử một đợt", on: (s) => s.bat, brief: (s) => `Mức ${number.format(s.muc * 100)}%`,
+    about: "Mỗi tuần tối đa một đợt, ập tới từ 6 giờ sáng tới 6 giờ chiều thứ Tư, còi báo lúc 8 giờ tối thứ Ba. Còi đã kêu rồi thì đợt đó giữ nguyên, đổi lịch chỉ có tác dụng từ đợt sau. Tắt thì đợt đang chờ cũng thôi.",
+  },
+  vong_xoay: {
+    name: "Đói, dịch và loạn", group: "Sự kiện", short: "Lương và sức khỏe của từng vùng lên xuống ra sao", on: (s) => s.bat, brief: (s) => `${s.doan} đoàn chạy đói mỗi ngày`,
+    about: `Mỗi vùng có lương và sức khỏe từ 0 đến 100. Từ ${SPIRAL.good} là xanh, từ ${SPIRAL.poor} là vàng, dưới nữa là đỏ. Các mức cộng trừ tính cho mỗi ngày, lúc 5 giờ sáng.`,
+  },
+  trum: {
+    name: "Trùm thứ Bảy", group: "Sự kiện", short: "Giờ mở, máu trùm, gọi thử một trùm", on: (s) => s.bat, brief: (s) => `${s.gio.join(", ")} giờ, máu ${percent(s.mau)}`,
+    about: `Trùm tới vào thứ Bảy các tuần ${BOSSES.map((b) => BOSS[b].week).join(", ")}, báo trước ${BOSS_RULE.notice} phút. Trận đang diễn ra thì giữ nguyên, đổi ở đây chỉ có tác dụng từ lượt sau.`,
+  },
+};
+export const SETTING: Pages & Record<Exclude<SettingKey, PageKey>, Call> = {
+  ...PAGE, goi_thien_tai: { name: "Gọi thử thiên tai", page: "thien_tai" }, goi_trum: { name: "Gọi thử trùm", page: "trum" },
+};
+export const PAGES = Object.keys(PAGE) as PageKey[];
+export const findPage = (text: string) => PAGES.find((k) => k === text);
+export const pageOf = (key: SettingKey): PageKey => SETTING[key].page ?? (key as PageKey);

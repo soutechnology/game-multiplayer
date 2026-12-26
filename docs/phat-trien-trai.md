@@ -173,7 +173,7 @@ Bậc của trại cũ chia đều thành cấp của năm nghề, và người 
 
 ## Quản trị viên chỉnh được
 
-Ở mục Máy chủ của [trang quản trị](quan-tri.md#nghề-và-bậc-trại): điểm của từng việc, số điểm tính đủ mỗi ngày, và giá Bậc Trại.
+Ở mục Cài đặt máy chủ của [trang quản trị](quan-tri.md#nghề-và-bậc-trại): điểm của từng việc, số điểm tính đủ mỗi ngày, và giá Bậc Trại.
 
 ## Hai hướng đã cân nhắc
 

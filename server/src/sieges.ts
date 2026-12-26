@@ -153,7 +153,7 @@ export class Sieges {
       raze: false, begun: false, guards: 0, fighters: [], faces: freshFaces(), plea: null, refused: [], front: FACES.map(() => null),
     };
     await this.world.holding([player], () => this.world.changeMany([player], ([draft]) => dropShield(draft!.camp.war, draft!.now), {
-      commandId, write: (tx) => this.write(tx, siege),
+      why: "siegeDeclare", commandId, write: (tx) => this.write(tx, siege),
     }));
     this.all.set(siege.id, siege);
     target.version++;
@@ -327,7 +327,7 @@ export class Sieges {
       camp.war.occupied = true;
       const caught = captureLeader(camp, leadersOut(owner), now, world.pace);
       if (caught) reports.push(note(draft!, owner.camp, `${LEADER_NAME[caught]} bị bắt khi trại mất. Giải vây được hoặc dời trại đi thì tướng về ngay, muộn nhất là sau ${GENERAL_LEVEL.heldHours} giờ.`));
-    }, { write: (tx) => this.write(tx, next) }));
+    }, { why: "mat_trai", write: (tx) => this.write(tx, next) }));
     Object.assign(siege, next);
     owner.version++;
     for (const face of FACES.keys()) {
@@ -349,7 +349,7 @@ export class Sieges {
       freeLeaders(draft!.camp);
       war.shieldUntil = Math.max(war.shieldUntil, now + (SIEGE.shieldHours * HOUR) / world.pace);
       war.truces = { ...Object.fromEntries(Object.entries(war.truces).filter(([, until]) => until > now)), [siege.ally]: now + (SIEGE.truceDays * DAY) / world.pace };
-    }, { write: (tx) => this.erase(tx, siege, write) }));
+    }, { why: "tin_bao", write: (tx) => this.erase(tx, siege, write) }));
     written?.();
     await this.finish(siege, text);
   }
@@ -362,7 +362,7 @@ export class Sieges {
       war.occupied = false;
       freeLeaders(draft!.camp);
       war.exileUntil = now + exile / world.pace;
-    }, (tx) => this.erase(tx, siege, write));
+    }, (tx) => this.erase(tx, siege, write), { why: "relocate", detail: { ly_do: text } });
     await this.finish(siege, text);
   }
 
@@ -386,7 +386,7 @@ export class Sieges {
     }, async (tx) => {
       await this.erase(tx, siege);
       await tx.insertInto("ruins").values({ ...at, name: owner.name, faction: owner.faction, by_name: ally.name, at: new Date(razedAt) }).onConflict((oc) => oc.columns(["x", "y"]).doNothing()).execute();
-    });
+    }, { why: "huy_trai", other: owner.id, detail: { trai_cua: owner.name, lien_minh_thang: ally.name } });
     world.addRuin(at.x, at.y, { kind: "ruin", name: owner.name, faction: owner.faction, by: ally.name, at: razedAt });
     await this.finish(siege, `${ally.name} đã hủy ${name(owner)}.`, at, true);
   }
@@ -427,7 +427,7 @@ export class Sieges {
     if (mine) await alliances.announce(mine, text, at);
     const by = alliances.byId(siege.ally);
     if (by) await alliances.announce(by, text, at);
-    if (toOwner) await this.world.holding([owner], () => this.world.changeMany([owner], ([draft]) => { draft!.reports.push(note(draft!, at, toOwner)); }));
+    if (toOwner) await this.world.holding([owner], () => this.world.changeMany([owner], ([draft]) => { draft!.reports.push(note(draft!, at, toOwner)); }, { why: "tin_bao" }));
   }
 
   // ---------------------------------------------------------------- Gửi cho người chơi

@@ -229,7 +229,7 @@ Không bán đồ thì bot và nhiều tài khoản là mối đe dọa chính v
 
 - Client không bao giờ tự quyết tài nguyên, thời gian hay kết quả trận.
 - Máy chủ không gửi những gì đang nằm dưới mây xám, nên sửa client cũng không nhìn thấy.
-- Mọi thay đổi tài nguyên đều ghi nhật ký để truy vết và hoàn lại.
+- ✅ Mọi thay đổi tài nguyên, lính và tướng đều ghi vào [sổ của cải](so-cua-cai.md) để truy vết, và máy tự dò dấu hiệu bất thường.
 - Giới hạn tốc độ gửi lệnh, theo dõi việc dồn tài nguyên một chiều giữa các tài khoản.
 
 ## Xếp hạng, sự kiện và nhiệm vụ

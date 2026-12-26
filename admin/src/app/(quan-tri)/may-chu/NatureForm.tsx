@@ -22,16 +22,16 @@ export function NatureForm({ version, value, week }: { version: number; value: N
     </label>
   );
   return (
-    <section className="card apply">
-      <h2>Thiên tai</h2>
-      <p className="muted">Mỗi tuần tối đa một đợt, ập tới từ 6 giờ sáng tới 6 giờ chiều thứ Tư, còi báo lúc 8 giờ tối thứ Ba. Còi đã kêu rồi thì đợt đó giữ nguyên, đổi lịch chỉ có tác dụng từ đợt sau. Tắt thì đợt đang chờ cũng thôi.</p>
-      <label className="check"><input type="checkbox" checked={on} onChange={(e) => setOn(e.target.checked)} />Bật thiên tai theo lịch</label>
+    <>
+      <section className="panel pad">
+      <label className="switch"><input type="checkbox" role="switch" checked={on} onChange={(e) => setOn(e.target.checked)} />Bật thiên tai theo lịch</label>
       <div className="amounts">
         {field("muc", "Mức độ (%)", MAX_SEVERITY * 100, "100 là như kịch bản, 50 là nhẹ một nửa")}
         {field("tran_chuyen", "Mất tối đa mỗi tuần (chuyến)", 50, "Gồm hàng hỏng và tiền sửa nhà")}
         {field("tran_linh", "Lính chết tối đa mỗi tuần (%)", 20, "Tính trên toàn quân của một người")}
         {field("mien_ngay", "Miễn cho người mới (ngày)", 365, "Tính từ lúc họ lập trại")}
       </div>
+      <details><summary>Lịch mười tuần</summary>
       <div className="scroll"><table className="season-table">
         <thead><tr><th>Tuần</th><th>Thiên tai</th>{ZONES.map((z) => <th key={z}>{zoneTitle(z)}</th>)}<th>Bão biển</th></tr></thead>
         <tbody>
@@ -58,7 +58,9 @@ export function NatureForm({ version, value, week }: { version: number; value: N
       </table></div>
       <p className="muted">Hết tuần 10 mà chưa sang mùa mới thì lịch chạy lại từ tuần 2.</p>
       <div className="buttons"><button type="button" onClick={() => setRows(SPRING)}>Điền lịch theo kịch bản mùa 1</button></div>
+      </details>
+      </section>
       <SaveBar name="thien_tai" version={version} value={value} draft={draft} />
-    </section>
+    </>
   );
 }

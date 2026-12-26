@@ -4,7 +4,7 @@
 
 Ký hiệu: ✅ đã có trong game · 🟡 có một phần · 📝 mới là kế hoạch · ❓ chưa quyết. **[Đoán]** là con số ước đoán, chưa qua chơi thử. Bảng đầy đủ ở [Trạng thái](trang-thai.md).
 
-**Trong game hiện nay:** đăng nhập hai lớp, tìm người chơi, tặng quà, nhật ký tặng, khóa tài khoản, cấm chat, xử lý báo cáo chat, đọc góp ý, chỉnh chỉ số trận, đặt thời gian bảo vệ người mới và ngày mở vùng giữa. Các phần khác là kế hoạch.
+**Trong game hiện nay:** đăng nhập hai lớp, tìm người chơi, tặng quà, nhật ký tặng, khóa tài khoản, cấm chat, xử lý báo cáo chat, đọc góp ý, điều tra gian lận, sổ của cải từng người, thống kê của cải, chỉnh chỉ số trận, đặt thời gian bảo vệ người mới và ngày mở vùng giữa. Các phần khác là kế hoạch.
 
 ## Đang có trong game
 
@@ -12,16 +12,20 @@ Ký hiệu: ✅ đã có trong game · 🟡 có một phần · 📝 mới là k
 | --- | --- |
 | Đăng nhập | Tên, mật khẩu và mã 6 số từ ứng dụng xác thực. Phiên dài 12 giờ |
 | Tìm người chơi | Theo tên, xem đang chơi hay không, cấp trại, lực chiến |
+| Tổng quan | Trang mở đầu: số người đang chơi, báo cáo và góp ý đang chờ, sự kiện sắp tới, lịch mười tuần của mùa |
 | Xem một người chơi | Tài nguyên, phút rút ngắn, số lính, số dân và quà đã nhận |
 | Tặng quà | Thức ăn, gỗ, đá, đá lửa và phút rút ngắn, kèm lời nhắn. Phải ghi lý do |
 | Xử lý tài khoản | Khóa hoặc cấm chat 1, 3, 7, 30 ngày hay không có hạn, gỡ phạt, cấp mã khôi phục. Phải ghi lý do, người chơi đọc được lý do phạt. Mỗi việc có nhật ký ở trang của người đó |
 | Báo cáo chat | Báo cáo gộp theo từng dòng, xem số lần người đó từng bị xử lý, rồi bỏ qua, xóa dòng, hoặc xóa và cấm chat |
 | Góp ý | Đọc góp ý và báo lỗi gửi từ trong game, kèm bản game và loại máy. Trả lời thì người gửi đọc được trong Nhật ký |
-| Nhật ký tặng | Ai tặng, cho ai, bao nhiêu, vì sao, lúc nào |
+| Quà đã tặng | Ai tặng, cho ai, bao nhiêu, vì sao, lúc nào |
+| Điều tra gian lận | Máy tự dò chín dấu hiệu bất thường, kèm con số bằng chứng. Xem xong thì ghi lại kết quả. Xem [Sổ của cải](so-cua-cai.md) |
+| Sổ của cải | Mọi lần tài nguyên, lính, tướng của từng người tăng giảm: lúc nào, vì việc gì, với ai, còn lại bao nhiêu. Kèm ai chung mạng, đưa và nhận của ai, tổng từng ngày, và nút tải hồ sơ cho AI đọc |
+| Thống kê của cải | Cả máy chủ mỗi ngày sinh ra và mất đi bao nhiêu, vì việc gì, ai giàu nhất, ai được nhiều nhất hôm nay |
 | Chỉ số trận | Chỉnh quân, quân vùng, thuyền, thú, lệnh của từng tướng, hệ số bậc và thời gian trận, đánh thử, quay lại bản cũ |
 | Sổ trận | Máy chủ ghi mọi trận để cân bằng quân và tra lỗi. `battle_log`: mỗi trận đánh người hoặc đánh thú một dòng, đủ hai bên lúc vào trận, giữ 100 ngày. `battle_ends`: đạo quân trước và sau khi trận kết thúc, kèm thưởng và mất mát, giữ 30 ngày. `boss_log`: từng việc trong trận trùm, giữ 100 ngày. Nghĩa từng cột ghi ngay trong cơ sở dữ liệu. Báo cáo của người chơi mang mã trận. Chưa có màn xem trong trang quản trị |
-| Chọn thế giới | Có từ hai thế giới thì hiện hàng nút ở đầu trang, kèm số người và số việc chờ của từng thế giới. Mọi trang bên dưới là của thế giới đang chọn, kể cả chỉ số trận và cấu hình |
-| Máy chủ | Thời gian bảo vệ người mới và ngày mở từng vành của vùng giữa, ngày học quân vùng, giới hạn viện trợ, lịch và mức độ thiên tai, gọi thử một đợt, kèm nhật ký trước và sau |
+| Chọn thế giới | Có từ hai thế giới thì hiện ô chọn ở cột bên trái, kèm số việc chờ của từng thế giới. Mọi trang là của thế giới đang chọn, kể cả chỉ số trận và cấu hình |
+| Cài đặt máy chủ | Mỗi mục một trang riêng: thời gian bảo vệ người mới và ngày mở từng vành của vùng giữa, ngày học quân vùng, giới hạn viện trợ, lịch và mức độ thiên tai, gọi thử một đợt, kèm nhật ký trước và sau |
 
 - Mỗi lần tặng tối đa 10 triệu mỗi loại tài nguyên và 100.000 phút rút ngắn, để gõ nhầm số không làm hỏng máy chủ.
 - Bấm hai lần hay mất mạng giữa chừng cũng chỉ cộng một lần.
@@ -48,7 +52,7 @@ Trang quản trị viết bằng Next.js 16 và không sửa thẳng dữ liệu
 
 ### Cấu hình bảo vệ người mới
 
-> ✅ Đã có trong game, ở mục Máy chủ.
+> ✅ Đã có trong game, ở mục Cài đặt máy chủ.
 
 Quản trị viên tự đặt số ngày bảo vệ cho từng server, theo một trong hai cách: tính theo tuổi server hoặc nhập thẳng số ngày.
 
@@ -69,7 +73,7 @@ Các mức gợi ý lấy từ [Tân thủ](tan-thu.md#bảo-vệ-người-mới
 
 ### Ngày mở vùng giữa
 
-> ✅ Đã có trong game, ở mục Máy chủ.
+> ✅ Đã có trong game, ở mục Cài đặt máy chủ.
 
 Đặt ngày thứ mấy của máy chủ thì Biên viễn, Đáy cạn và Rốn Nước mở. Mặc định là ngày 1, tức là mở ngay để chơi thử; kịch bản mùa 1 là 15, 29 và 50. Vùng trong không được mở trước vùng ngoài. Dời ngày của vùng đang mở thì vùng đó đóng lại, và trang cảnh báo trước khi lưu. Đáy cạn và Rốn Nước nằm dưới biển cho tới ngày mở, trừ khi trong đó đã có trại hay cờ. Người đang chơi thấy ngày mới ngay.
 
@@ -77,7 +81,7 @@ Cùng chỗ đó có ô đặt ngày bắt đầu học được quân vùng, m�
 
 ### Giới hạn viện trợ đồng minh
 
-> ✅ Đã có trong game, ở mục Máy chủ.
+> ✅ Đã có trong game, ở mục Cài đặt máy chủ.
 
 | Ô cấu hình | Mặc định | Ý nghĩa |
 | --- | --- | --- |
@@ -87,7 +91,7 @@ Cùng chỗ đó có ô đặt ngày bắt đầu học được quân vùng, m�
 
 ### Nghề và Bậc Trại
 
-> ✅ Đã có trong game, ở mục Máy chủ.
+> ✅ Đã có trong game, ở mục Cài đặt máy chủ.
 
 | Ô cấu hình | Mặc định | Ý nghĩa |
 | --- | --- | --- |
@@ -100,7 +104,7 @@ Cùng chỗ đó có ô đặt ngày bắt đầu học được quân vùng, m�
 
 ### Thiên tai
 
-> ✅ Đã có trong game, ở mục Máy chủ.
+> ✅ Đã có trong game, ở mục Cài đặt máy chủ.
 
 | Ô cấu hình | Mặc định | Ý nghĩa |
 | --- | --- | --- |
@@ -115,7 +119,7 @@ Còi đã kêu thì đợt đó giữ nguyên, đổi lịch chỉ có tác dụ
 
 ### Trùm thứ Bảy
 
-> ✅ Đã có trong game, ở mục Máy chủ.
+> ✅ Đã có trong game, ở mục Cài đặt máy chủ.
 
 | Ô cấu hình | Mặc định | Ý nghĩa |
 | --- | --- | --- |
@@ -127,7 +131,7 @@ Còi đã kêu thì đợt đó giữ nguyên, đổi lịch chỉ có tác dụ
 
 ### Vòng xoáy
 
-> ✅ Đã có trong game, ở mục Máy chủ.
+> ✅ Đã có trong game, ở mục Cài đặt máy chủ.
 
 Bật tắt cả vòng xoáy, mức lên xuống mỗi ngày của lương và sức khỏe, mức trừ của từng thiên tai, số đoàn chạy đói, phần thành cướp, và lịch riêng của năm vùng nhà. Tắt thì năm phe lại chung một lịch thiên tai. Luật ở [Vòng xoáy](vong-xoay.md).
 
