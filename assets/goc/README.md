@@ -27,10 +27,12 @@ Không dùng máy lệnh thì mở file trên trang GitHub rồi bấm nút tả
 | `tranh/vat-pham/` | 13 vật phẩm | `assets/hinh/`, `assets/bieu_tuong/` |
 | `tranh/trang-bi/` | 9 món trang bị của tướng, hình tĩnh. Gói bằng `art/flux/goi_trang_bi.py` | `assets/trang_bi/` |
 | `tranh/chon-phe/` | Cảnh năm phe ở trang chọn phe, `*_trong` là cảnh không có người để đặt tướng 3D lên | `assets/web/phe_*` |
-| `tranh/trang-mo-dau/` | Tranh trang mở đầu, máy tính và điện thoại, `bia_trong` là cảnh không có người | `assets/web/bia_*` |
+| `tranh/trang-mo-dau/` | Tranh trang mở đầu, máy tính và điện thoại, `*_trong` là cảnh không có người | `assets/web/bia_*` |
 | `tranh/logo/` | Logo và biểu tượng app. Logo dựng bằng `logo.py` trong Blender | |
 | `tranh/mau/` | Tranh làm mẫu kiểu vẽ, đưa kèm khi vẽ hình mới | |
 | `mo-hinh/<mã>/` | Mô hình 3D có xương của Tripo, vũ khí, `.blend` và bản nhẹ có cử động. Mã ở `art/khoi/linh_3d/`, thú ở `art/khoi/thu_3d/` | Đang làm |
+| `phim/chon-phe/` | Phim năm thủ lĩnh 3D nền trong suốt, `-bong` là lớp bóng. Gói bằng `art/khoi/trang_dau/phim_phe.py` | `assets/web/phe_*.mp4` |
+| `phim/trang-ghi-danh/` | Phim bốn tướng 3D nền trong suốt, `-vi-tri.txt` là chỗ đặt trên khung 2560x1440. Gói bằng `art/khoi/trang_dau/phim_bia.py` | `assets/web/bia_tuong.mp4` |
 | `phim/trang-mo-dau/` | Sáu cảnh phim Kling của phim mở màn, `khung_*` là tranh vẽ khung đầu, `tieng/` là tiếng Kling và câu lệnh. Dựng lại bằng `art/khoi/trang_dau/phim_mo_dau.py` và `tieng_mo_dau.py` | `assets/web/intro.mp4` |
 | `am-thanh/` | Tiếng động và tiếng gầm gốc `.wav` của Kling, câu lệnh và cách cắt nằm trong `kling.py` | `assets/am_thanh/`, trừ nhạc và tiếng môi trường |
 | `am-thanh/nhac_*.flac` | Bản gốc nhạc nền làm bằng Suno, câu lệnh ở `.txt` cùng tên, chỗ cắt và chỗ nối vòng nằm trong `nhac.py` | `assets/am_thanh/nhac_*.mp3` |
