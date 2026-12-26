@@ -14,7 +14,7 @@ def oc_khoi(cha, r, m1, m2, vong_=2.7, day=.011, gai=0):
 class LeoTan(CungBup):
     """Rừng: thợ săn trên cây, trùm lá sẫm từ đầu tới gối, gạc hươu, bắn cung."""
     ma = 'leo_tan'
-    mu, kho_ = 'bong', dict(long='bun', to_=.96, giap=0)
+    mu, kho_ = 'bong', dict(long='bun', giap=0)
     def do(s, th):
         super().do(th); g = R(6); M = ('#24412f', '#355a38', '#4d6e38', '#2c4c3c', '#6b6a34'); dau = s.J['dau']
         for h, z, r, n in ((0, .60, .33, 15), (1, .46, .37, 16), (2, .32, .36, 15), (3, .18, .34, 14), (4, .04, .34, 13)):
@@ -32,7 +32,7 @@ class LeoTan(CungBup):
 class LanDa(QuanBo):
     """Đồi núi: đẩy tảng đá tròn, dồn sức hất đá vào địch."""
     ma, o, khung, tam = 'lan_da', 176, 2.915, .66
-    mu, kho_ = 'cuu', dict(long='trang', to_=1.18, giap=2, da=('#a8705a', '#7d4f40'))
+    mu, kho_ = 'da', dict(long='trang', giap=2, da=('#9a8078', '#74605c'))
     def do(s, th):
         s.da = khop('da', s.goc); r = .46
         def f(P): n = np.linalg.norm(P, axis=1); d = n - r - .075 * nhieu(P, 4, 2) - .035 * np.abs(nhieu(P, 9, 3)); k = np.clip(np.sin(P[:, 0] * 9 + nhieu(P, 3, 5) * 14) * 4 - 3.2, 0, 1)[:, None]; v = ((np.abs(P[:, 0]) < .055) | (np.abs(np.abs(P[:, 0]) - .20) < .022))[:, None] * 1.; c = hx('#6a6c80') * (1 + .3 * nhieu(P, 9, 1)[:, None]); return d + .012 * k[:, 0], (c * (1 - .4 * k)) * (1 - v) + mau_phe() * v
@@ -45,13 +45,13 @@ class LanDa(QuanBo):
         elif dt == 'guc': y = -.42 - .12 * t; goc = 25 * t
         s.da.location = (0, y, .45); xoay(s.da, goc)
     def ty(s, y, z): tay_nam(s.J, 'p', (-.17, y, z), (.9, .3, -.3)); tay_nam(s.J, 't', (.17, y, z), (.9, .3, -.3))
-    def dung(s, b): xoay(s.J['than'], 10); s.ty(-.37, .22)
+    def dung(s, b): xoay(s.J['than'], 0); xoay(s.J['dau'], -16); s.ty(-.37, .22)
     def di(s, b): xoay(s.J['than'], 24, 0, -3 * b); xoay(s.J['dau'], -20); s.ty(-.36, .30)
     def danh(s, t): th, y, ha, dp, dtt = noi([(0, (12, -.36, .6, 10, -10)), (.3, (-4, -.27, .58, 20, -20)), (.55, (30, -.42, .56, 30, -44)), (.75, (27, -.41, .565, 28, -42))], t); s.nguoi_nghieng(th, 0, ha, dp, dtt, .1 if th > 20 else 0); s.ty(y, .27)
 class ThaLuoi(QuanBo):
     """Ven nước: quăng lưới có chì đá."""
     ma, o, khung, tam, giu = 'tha_luoi', 176, 2.915, .74, ('gay',)
-    mu, kho_ = 'ca', dict(long='bien', da=('#8c7a68', '#5d5650'), giap=1)
+    mu, kho_ = 'ca', dict(long='bien', da=('#8c7a68', '#5d5650'), giap=0)
     def do(s, th):
         s.luoi_ = khop('luoi', th); ds = []; n = 14; v = lambda i, r: [math.cos(i / n * 6.283) * r, math.sin(i / n * 6.283) * r, -.55 * r * r]
         for i in range(n): ds.append((np.array([v(i, r) for r in np.linspace(0, .62, 8)]), [.0115] * 8))
@@ -74,6 +74,7 @@ class LuaBay(CuoiGio):
         super().__init__(); s.con = []
         for x, y, k in ((-.86, -.42, .46), (.86, -.18, .50)): g = khop('con', s.goc, (x, y, 0)); s.con.append((g, thu_nho('thu_gio', g, k, 7.), x, y))
         soi([(np.array([[0, 0, .9], [.02, -.25, 1.12], [-.05, -.5, .98], [.06, -.74, .80]]), [.016, .015, .012, .005])], DAY, 'long', s.giao)
+    def cam_dung(s, b): return (-.44, .02, .80 + .01 * b), (-.45, .10, 1)  # vung roi trên đầu, thúc bầy
     def dat(s, dt, t):
         super().dat(dt, t)
         for i, (g, C, x, y) in enumerate(s.con):
@@ -119,11 +120,11 @@ class ThoiOng(QuanBo):
     def dung(s, b): s.cam((-.27, -.13, .0), (.33, -.42, 1))
     def di(s, b): s.cam((-.24, -.14, .06 + .01 * b), (.45, -.7, .75))
     def danh(s, t):
-        k, th, ha, kim = noi([(0, (0, 4, .58, 0)), (.3, (1, -6, .55, 0)), (.5, (1, -8, .55, 0)), (.56, (1, 10, .54, .05)), (.72, (1, 10, .54, .9)), (.8, (1, 6, .55, 0))], t); s.nguoi_nghieng(th, 0, ha, 26, -34); A = Vector((-.24, -.14, .06)).lerp(Vector((0, -.27, .665)), k); s.cam(A, Vector((.45, -.7, .75)).lerp(Vector((0, -1, .02)), k), kim); xoay(s.J['dau'], -th * .5)
+        k, th, ha, kim = noi([(0, (0, 4, .58, 0)), (.3, (1, -6, .55, 0)), (.5, (1, -8, .55, 0)), (.56, (1, 10, .54, .05)), (.72, (1, 10, .54, .9)), (.8, (1, 6, .55, 0))], t); s.nguoi_nghieng(th, 0, ha, 26, -34); A = Vector((-.24, -.14, .06)).lerp(GoiTrieu.mieng(s), k); s.cam(A, Vector((.45, -.7, .75)).lerp(Vector((0, -1, .02)), k), kim); xoay(s.J['dau'], -th * .5)
 class VoOc(QuanBo):
     """San hô: mặc giáp ghép vỏ ốc, khiên vỏ, chùy san hô."""
     ma, o, khung, tam = 'vo_oc', 144, 2.385, .72
-    mu, kho_, giu = 'oc', dict(long='bien', da=('#97795f', '#665244'), to_=1.10, giap=0), ('chuy',)
+    mu, kho_, giu = 'oc', dict(long='bien', da=('#97795f', '#665244'), giap=0), ('chuy',)
     def do(s, th):
         for i, (z, r) in enumerate(((.50, .375), (.35, .385), (.20, .355), (.05, .325))):  # vòng giáp chồng nhau
             def f(P, z=z, r=r, i=i): R_ = np.hypot(P[:, 0], P[:, 1] / .86); a = np.arctan2(P[:, 1], P[:, 0]); g = np.abs(np.sin(a * 9 + i)); q = r + .05 * np.clip((z - P[:, 2]) / .14, -1, 1) + .014 * g; d = np.maximum(np.abs(R_ - q) - .022, np.abs(P[:, 2] - z) - .085 + .02 * (1 - g)); return d * .8, hx(('#a5814f', '#6d5238')[i % 2]) * (1 - .35 * np.clip(1 - g * 2.6, 0, 1)[:, None])
@@ -156,6 +157,7 @@ class GoiTrieu(QuanBo):
     def cam(s, A, d, song=-1):
         A, d = Vector(A), Vector(d).normalized(); s.tu.location = A; huong(s.tu, d, 180); tay_nam(s.J, 'p', A + d * .12 + V(-.03, 0, -.03)); tay_nam(s.J, 't', A + d * .33 + V(.05, 0, -.06))
         for i, o in enumerate(s.song): k = song * 1.5 - i * .25; hien = song >= 0 and 0 < k < 1; o.location = A + d * (.56 + .62 * max(k, 0)); huong(o, d); o.scale = [(.4 + 1.5 * k) if hien else .001] * 3
-    def dung(s, b): s.cam((-.16, -.25, .08), (.62, -.35, .55))
-    def danh(s, t): k, th, w = noi([(0, (0, 4, -.01)), (.25, (1, -10, 0)), (.32, (1, -14, .02)), (.9, (1, -10, 1.1))], t) if t < .9 else (.6, 0, 1.1); s.nguoi_nghieng(th, 0, .6, 8, -14); s.cam(Vector((-.16, -.25, .08)).lerp(Vector((0, -.34, .66)), k), Vector((.62, -.35, .55)).lerp(Vector((.0, -1, .38)), k), w); xoay(s.J['dau'], -th * .4 - 6 * k)
+    def dung(s, b): xoay(s.J['than'], -6); s.cam(s.mieng(), (.10, -1, .55 + .02 * b)); xoay(s.J['dau'], -12)  # ngẩng mặt thổi
+    def mieng(s): c = s.J['co'].location + s.J['dau'].location; k = s.J['tay']; return (c + V(0, -.20 * s.J['voc']['dau'], -.09) - k.location) / k.scale.x
+    def danh(s, t): k, th, w = noi([(0, (0, 4, -.01)), (.25, (1, -10, 0)), (.32, (1, -14, .02)), (.9, (1, -10, 1.1))], t) if t < .9 else (.6, 0, 1.1); s.nguoi_nghieng(th, 0, .6, 8, -14); s.cam(Vector((-.16, -.25, .08)).lerp(s.mieng(), k), Vector((.62, -.35, .55)).lerp(Vector((.0, -1, .38)), k), w); xoay(s.J['dau'], -th * .4 - 6 * k)
 VUNG = {c.ma: c for c in (LeoTan, LanDa, ThaLuoi, LuaBay, VuiCat, ThoiOng, VoOc, GoiTrieu)}
