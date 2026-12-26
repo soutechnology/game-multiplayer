@@ -102,12 +102,11 @@ Tách nhánh từ `claude/project-thread-eu46qw`, đẩy lên nhánh riêng củ
 
 | Tệp trong `assets` | Dựng bằng | Ghi chú |
 |---|---|---|
-| `web/trieu_ngang`, `web/trieu_doc` | `khoi/trieu_rut_web.py` | Kèm `_cao.png`, độ cao từng điểm ảnh, để trang đổ nước vào cảnh |
-| `web/binh_minh` | `khoi/binh_minh_web.py` | Thành phố dưới biển ban ngày. Kèm `_so.png` (độ cao, độ gần, chỗ có hình) và `_dong.png` (thác, vật đung đưa theo gió), để trang dời máy và đổ nước thật trong cảnh |
-| `web/ngay_<phe>` | `khoi/vung_ngay_web.py` | Vùng nhà của phe giữa ban ngày, khung đứng, cho màn chọn phe |
-| `web/ten` | `khoi/chu_ten_web.py` | Chữ tên game khối 3D, nền trong |
+| `web/mo_dau_troi`, `mo_dau_quan`, `mo_dau_so`, `mo_dau_nen` | `khoi/trang_dau/quan.py` rồi `lop.py` | Trời, đoàn quân nền trong, tệp số (đỏ: độ gần, lục: chỗ trên lá cờ), và ảnh ghép sẵn cho máy yếu |
+| `web/mo_dau_tuong`, `mo_dau_mat` | `khoi/trang_dau/tuong.py` rồi `lop.py` | Mã Phi Vân nền trong, và riêng vùng mắt lúc nhắm. Đổi khung máy thì sửa `HERO` và ô mắt trong `Battlefield.tsx` |
+| `web/ten` | `khoi/trang_dau/ten.py` | Tên game trên mặt trời đá và ngà voi, nền trong |
 | `web/vung_<phe>` | `khoi/vung_phe_web.py` | Kèm `_gan.webp`, độ gần từng điểm ảnh, để gần xa xê dịch khác nhau |
 | `web/canh_trai`, `canh_tran`, `canh_bien` | Chụp màn hình game, ẩn bảng điều khiển | Bản `_nho` cho màn hẹp |
-| `tuong_dung/<mã tướng>` | Nền trong, 720x953 | Thay tệp cùng tên là màn đăng ký tự đổi theo |
+| `tuong_dung/<mã tướng>` | Hình động nền trong, 720x953 | Thay tệp cùng tên là màn chọn phe tự đổi theo |
 
-Đổi dáng năm thủ lĩnh thì dựng lại cả `trieu_ngang` và `trieu_doc`. Đặt `THO=2.5` để ra bản nháp trong một phút.
+Đổi dáng Mã Phi Vân thì chụp lại `mo_dau_tuong` và `mo_dau_mat`.

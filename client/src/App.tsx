@@ -5,8 +5,9 @@ import { installAudio } from "./fx/audio.ts";
 import { preloadImages } from "./fx/preload.ts";
 import { savedToken } from "./net.ts";
 import { isApp, phoneBlocked } from "./screen.ts";
-import { Dawn } from "./site/Dawn.tsx";
-import { Join, SHOT_OF, type Step } from "./site/Join.tsx";
+import { Arrival, type Person } from "./site/Arrival.tsx";
+import { Battlefield, type MoodName } from "./site/Battlefield.tsx";
+import { Join, type Step } from "./site/Join.tsx";
 import { Landing } from "./site/Landing.tsx";
 import { FirstLoading } from "./ui/FirstLoading.tsx";
 import { PhoneNotice } from "./ui/PhoneNotice.tsx";
@@ -33,9 +34,13 @@ export function App() {
   /** Vì sao vừa bị đăng xuất: tài khoản bị khóa, hoặc mật khẩu đổi ở máy khác. */
   const [farewell, setFarewell] = useState<string | null>(null);
   const signedOut = useCallback((reason: string | null) => { savedToken.clear(); setToken(null); setPage(pageNow()); setFarewell(reason); }, []);
-  const [faction, setFaction] = useState<Faction>("hai_dang");
-  /** Sóng đã tràn qua chưa. Chữ và nút chờ tới lúc đó mới bật ra. */
-  const [revealed, setRevealed] = useState(false);
+  const [faction, setFaction] = useState<Faction>("ky_nguyen");
+  const [person, setPerson] = useState<Person>({ name: "", password: "" });
+  /** Đã điền đủ tên và mật khẩu ở màn đầu, sang chọn phe được. */
+  const [ready, setReady] = useState(false);
+  /** Đăng nhập xong, bãi quân lao tới trước khi vào game. */
+  const [through, setThrough] = useState(false);
+  const [typed, setTyped] = useState(0);
   const [step, setStep] = useState<Step>("side");
   useEffect(() => {
     const change = () => { setPage(pageNow()); scrollTo(0, 0); };
@@ -58,13 +63,21 @@ export function App() {
     history.replaceState(null, "", location.pathname);
     scrollTo(0, 0);
     setToken(next);
+    setPerson({ name: "", password: "" });
+    setReady(false);
+    setThrough(false);
   };
+  const stir = () => setTyped((n) => n + 1);
+  const choosing = page === "join" && ready;
+  const mood: MoodName = through ? "enter" : page === "login" ? "gate" : !choosing ? "title" : step === "enter" ? "enter" : "lineup";
+  const arrival = <Arrival person={person} onPerson={setPerson} onType={stir} onReady={() => { setReady(true); setStep("side"); location.hash = "#tham-gia"; scrollTo(0, 0); }} />;
   return (
     <>
-      {page !== "login" && <Dawn shot={page === "landing" ? "title" : SHOT_OF[step]} faction={page === "join" ? faction : undefined} onRevealed={() => setRevealed(true)} />}
-      {page === "landing" && <Landing open={revealed} onJoin={(picked) => { if (picked) setFaction(picked); location.hash = "#tham-gia"; }} />}
-      {page === "join" && revealed && <Join faction={faction} onFaction={setFaction} onStep={setStep} onSignedIn={signedIn} />}
-      {page === "login" && <Login onSignedIn={signedIn} />}
+      <Battlefield mood={mood} air={choosing ? faction : "ky_nguyen"} stir={typed} />
+      {page === "landing" && <Landing faction={faction} onFaction={setFaction}>{arrival}</Landing>}
+      {page === "join" && !ready && arrival}
+      {choosing && <Join person={person} faction={faction} onFaction={setFaction} step={step} onStep={setStep} onRename={() => { setReady(false); location.hash = ""; }} onSignedIn={signedIn} />}
+      {page === "login" && <Login onSignedIn={signedIn} onType={stir} onThrough={() => setThrough(true)} />}
       {farewell && (
         <div className="gift-notice" role="alertdialog" aria-label="Bạn đã bị đăng xuất">
           <div>

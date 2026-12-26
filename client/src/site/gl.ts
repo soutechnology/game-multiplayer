@@ -15,19 +15,28 @@ export function loadImage(src: string): Promise<HTMLImageElement> {
 export interface Painter {
   gl: WebGLRenderingContext;
   at: (name: string) => WebGLUniformLocation | null;
-  texture: (unit: number, image: TexImageSource) => void;
+  /** `clear` cho ảnh có nền trong. Màu khi đó đã nhân sẵn với độ đục. */
+  texture: (unit: number, image: TexImageSource, clear?: boolean) => void;
 }
 
-/** Máy không có chip đồ hoạ thì vẽ cảnh bằng CPU, đủ nặng để treo cả máy: dùng ảnh tĩnh thay. */
-function drawnByCpu(gl: WebGLRenderingContext): boolean {
-  const info = gl.getExtension("WEBGL_debug_renderer_info");
-  return /swiftshader|llvmpipe|software/i.test(String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER)));
+let cpu: boolean | undefined;
+/**
+ * Máy không có chip đồ hoạ thì vẽ cảnh bằng CPU, đủ nặng để treo cả máy: dùng ảnh tĩnh thay. Dò trên một canvas riêng,
+ * vì canvas đã xin WebGL thì đen kín và che mất ảnh tĩnh nằm dưới.
+ */
+function drawnByCpu(): boolean {
+  if (cpu !== undefined) return cpu;
+  const gl = document.createElement("canvas").getContext("webgl");
+  const info = gl?.getExtension("WEBGL_debug_renderer_info");
+  cpu = !gl || /swiftshader|llvmpipe|software/i.test(String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER)));
+  gl?.getExtension("WEBGL_lose_context")?.loseContext();
+  return cpu;
 }
 
 /** Null khi máy không có WebGL, vẽ bằng CPU hoặc không dịch được mã vẽ; nơi gọi phải có hình thay thế. */
 export function createPainter(canvas: HTMLCanvasElement, fragment: string): Painter | null {
-  const gl = canvas.getContext("webgl", { alpha: false, antialias: false, powerPreference: "low-power" });
-  if (!gl || drawnByCpu(gl)) return null;
+  const gl = drawnByCpu() ? null : canvas.getContext("webgl", { alpha: false, antialias: false, powerPreference: "low-power" });
+  if (!gl) return null;
   const program = gl.createProgram()!;
   for (const [type, source] of [[gl.VERTEX_SHADER, QUAD], [gl.FRAGMENT_SHADER, fragment]] as const) {
     const shader = gl.createShader(type)!;
@@ -47,10 +56,12 @@ export function createPainter(canvas: HTMLCanvasElement, fragment: string): Pain
   gl.enableVertexAttribArray(0);
   gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
   const textures: (WebGLTexture | null)[] = [];
-  const texture = (unit: number, image: TexImageSource) => {
+  const texture = (unit: number, image: TexImageSource, clear = false) => {
+    const format = clear ? gl.RGBA : gl.RGB;
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, clear);
     gl.activeTexture(gl.TEXTURE0 + unit);
     gl.bindTexture(gl.TEXTURE_2D, (textures[unit] ??= gl.createTexture()));
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, image);
+    gl.texImage2D(gl.TEXTURE_2D, 0, format, format, gl.UNSIGNED_BYTE, image);
     for (const [key, value] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]] as const) gl.texParameteri(gl.TEXTURE_2D, key, value);
   };
   return { gl, at: (name) => gl.getUniformLocation(program, name), texture };

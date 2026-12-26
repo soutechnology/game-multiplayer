@@ -1,8 +1,8 @@
-import { useEffect, useState } from "react";
-import { BRANCH, DISASTERS, DISASTER, FACTION_NAME, LEADER_NAME, TROOPS, skillText, type Faction } from "@game/shared";
-import { phoneBlocked } from "../screen.ts";
-import { FactionStage } from "./FactionStage.tsx";
-import { LEADER_OF } from "./lore.ts";
+import { useRef, type ReactNode } from "react";
+import { BRANCH, DISASTERS, DISASTER, FACTION_NAME, TROOPS, type Faction } from "@game/shared";
+import { reducedMotion } from "./gl.ts";
+import { Leaders } from "./Leaders.tsx";
+import { useNear } from "./useNear.ts";
 
 const DEPTHS = [
   {
@@ -19,54 +19,30 @@ const DEPTHS = [
   },
 ] as const;
 
-/** Số ngày, giờ, phút còn lại tới giờ mở máy chủ. */
-function useOpening(): string | null {
-  const [opensAt, setOpensAt] = useState<number | null>(null);
-  const [now, setNow] = useState(Date.now);
-  useEffect(() => {
-    fetch("/api/opening").then((r) => (r.ok ? r.json() : null)).then((state) => { if (state && !state.open) setOpensAt(state.opensAt); }).catch(() => undefined);
-  }, []);
-  useEffect(() => {
-    if (opensAt === null) return;
-    const timer = setInterval(() => setNow(Date.now()), 1_000);
-    return () => clearInterval(timer);
-  }, [opensAt]);
-  if (opensAt === null || opensAt <= now) return null;
-  const left = Math.floor((opensAt - now) / 1000);
-  const [d, h, m, s] = [Math.floor(left / 86400), Math.floor(left / 3600) % 24, Math.floor(left / 60) % 60, left % 60];
-  return `${d ? `${d} ngày ` : ""}${h} giờ ${m} phút ${s} giây`;
-}
-
-/** Khi trình duyệt điện thoại đã bị chặn chơi, nút chính thành gửi địa chỉ trang sang máy tính. */
-function SendLink() {
-  const [done, setDone] = useState(false);
-  const url = location.origin + location.pathname;
-  const send = async () => {
-    try {
-      if (navigator.share) await navigator.share({ title: "Kỷ Nguyên Bá Chủ", url });
-      else { await navigator.clipboard.writeText(url); setDone(true); }
-    } catch { /* Người dùng đóng bảng chia sẻ. */ }
-  };
-  return <button className="primary" onClick={() => void send()}>{done ? "Đã chép địa chỉ" : "Gửi link sang máy tính"}</button>;
-}
-
-export function Landing({ open, onJoin }: { open: boolean; onJoin: (faction?: Faction) => void }) {
-  const [faction, setFaction] = useState<Faction>("hai_dang");
-  const waiting = useOpening();
-  const [phone] = useState(phoneBlocked);
+/** Năm thủ lĩnh chỉ được tải khi người xem cuộn gần tới, vì mỗi hình động nặng nửa MB. */
+function Choose({ faction, onPick, onGo }: { faction: Faction; onPick: (faction: Faction) => void; onGo: () => void }) {
+  const box = useRef<HTMLElement>(null);
+  const near = useNear(box);
   return (
-    <div className="site over-dawn">
-      <header className={`arrival ${open ? "open" : ""}`}>
-        {!phone && <a className="sign-in" href="#dang-nhap">Đăng nhập</a>}
-        <h1 className="logo"><img src="/web/ten.webp" alt="Kỷ Nguyên Bá Chủ" width={1200} height={902} fetchPriority="high" /></h1>
-        <div className="call">
-          <p>Biển rút sau ba trăm năm. Xuống giành vùng đất vừa lộ ra!</p>
-          {waiting
-            ? <p className="countdown"><b>Máy chủ mở sau {waiting}</b></p>
-            : phone ? <SendLink /> : <button className="primary" onClick={() => onJoin()}>Chơi ngay</button>}
-          <small>{phone ? "Hiện chơi được trên máy tính. App điện thoại đang được làm." : "Miễn phí, chơi thẳng trên trình duyệt"}</small>
-        </div>
-      </header>
+    <section className="choose" ref={box}>
+      <h2>Năm phe, một lòng biển cạn</h2>
+      {near && <Leaders faction={faction} onPick={onPick}><button className="primary" onClick={onGo}>Theo {FACTION_NAME[faction]}</button></Leaders>}
+      <div className="ranks">
+        <h3>{TROOPS.length} loại quân dưới cờ {FACTION_NAME[faction]}</h3>
+        <ul tabIndex={0} aria-label="Các loại quân">
+          {TROOPS.map((t) => <li key={t}><img src={`/hinh/${t}_${faction}.webp`} alt="" width={200} height={208} loading="lazy" /><span>{BRANCH[t].name}</span></li>)}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
+export function Landing({ faction, onFaction, children }: { faction: Faction; onFaction: (faction: Faction) => void; children: ReactNode }) {
+  /** Về dải ghi danh ở đầu trang. */
+  const enlist = () => { scrollTo({ top: 0, behavior: reducedMotion() ? "auto" : "smooth" }); document.getElementById("ten-moi")?.focus({ preventScroll: true }); };
+  return (
+    <div className="site over-field">
+      {children}
       <main>
         <section className="descent">
           <h2>Càng xuống sâu, đất càng dữ</h2>
@@ -81,18 +57,7 @@ export function Landing({ open, onJoin }: { open: boolean; onJoin: (faction?: Fa
           ))}
         </section>
 
-        <section className="choose">
-          <FactionStage title={<h2>Năm phe, một lòng biển cạn</h2>} faction={faction} onPick={setFaction}>
-            <p className="order"><b>{LEADER_NAME[LEADER_OF[faction]]}</b> dẫn đầu với lệnh {skillText(LEADER_OF[faction], 0, 1)}</p>
-            {!phone && <button className="primary" onClick={() => onJoin(faction)}>Theo {FACTION_NAME[faction]}</button>}
-          </FactionStage>
-          <div className="ranks">
-            <h3>{TROOPS.length} loại quân dưới cờ {FACTION_NAME[faction]}</h3>
-            <ul tabIndex={0} aria-label="Các loại quân">
-              {TROOPS.map((t) => <li key={t}><img src={`/hinh/${t}_${faction}.webp`} alt="" width={200} height={208} loading="lazy" /><span>{BRANCH[t].name}</span></li>)}
-            </ul>
-          </div>
-        </section>
+        <Choose faction={faction} onPick={onFaction} onGo={enlist} />
 
         <section className="sky">
           <h2>Trời cũng là đối thủ</h2>
@@ -107,8 +72,12 @@ export function Landing({ open, onJoin }: { open: boolean; onJoin: (faction?: Fa
 
         <section className="fire">
           <h2>Lửa đã nhóm rồi</h2>
-          {!waiting && (phone ? <SendLink /> : <button className="primary" onClick={() => onJoin(faction)}>Chơi ngay</button>)}
+          <button className="primary" onClick={enlist}>Ghi danh</button>
           <p>Đây là bản beta. Các con số trong game còn được chỉnh theo người chơi thật.</p>
+          <small>
+            Các tướng dựng từ hai nhân vật mẫu của Blender Foundation, đã chỉnh sửa, dùng theo giấy phép <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>:
+            Rain Rig (CC) Blender Foundation | studio.blender.org, Snow Rig (CC) Blender Foundation | studio.blender.org
+          </small>
         </section>
       </main>
     </div>

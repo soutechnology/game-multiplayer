@@ -8,7 +8,7 @@ import "@fontsource/paytone-one/latin-400.css";
 import "./style.css";
 import "./ngang.css";
 import "./site/site.css";
-import "./site/dawn.css";
+import "./site/arrival.css";
 import { createRoot } from "react-dom/client";
 import { App } from "./App.tsx";
 import { Rescue } from "./ui/Rescue.tsx";
