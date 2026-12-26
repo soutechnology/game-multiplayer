@@ -83,9 +83,9 @@ describe("AudioManager", () => {
     const context = {
       currentTime: 0, state: "running", destination: {}, resume: async () => {}, suspend: async () => {},
       createGain: () => { const node = { gain: { value: 1 }, connect: (to: unknown) => to, disconnect() {} }; gains.push(node); return node; },
-      createBufferSource: () => new Source(), decodeAudioData: async () => ({}),
+      createBufferSource: () => new Source(), decodeAudioData: async (data: ArrayBuffer) => ({ from: new TextDecoder().decode(data) }),
     };
-    globalThis.fetch = (async () => new Response(new ArrayBuffer(8))) as typeof fetch;
+    globalThis.fetch = (async (url: string) => new Response(url)) as unknown as typeof fetch;
     const audio = new AudioManager({ getItem: (k) => store.get(k) ?? null, setItem: (k, v) => void store.set(k, v) }, () => context as unknown as AudioContext);
     audio.unlock();
     await new Promise((resolve) => setTimeout(resolve, 20));
@@ -105,6 +105,16 @@ describe("AudioManager", () => {
     for (const source of started) source.onended?.();
     context.currentTime = 10;
     expect(audio.play("chem")).toBe(true);
+  });
+
+  it("tiếng có nhiều bản thu thì phát xoay vòng", async () => {
+    const { audio, context } = await setup();
+    for (let i = 0; i < 4; i++) {
+      context.currentTime = i * 10;
+      expect(audio.play("chem")).toBe(true);
+      started.at(-1)!.onended?.();
+    }
+    expect(started.map((s) => (s.buffer as { from: string }).from)).toEqual(["/am_thanh/chem.mp3", "/am_thanh/chem_2.mp3", "/am_thanh/chem_3.mp3", "/am_thanh/chem.mp3"]);
   });
 
   it("nhớ lựa chọn, tắt là im ngay", async () => {

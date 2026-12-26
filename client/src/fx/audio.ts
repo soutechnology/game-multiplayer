@@ -2,13 +2,14 @@ import type { Beast } from "@game/shared";
 
 /** Âm hành động trong assets/am_thanh. */
 export const SOUNDS = {
-  /** gap: hai lần phát cách nhau ít nhất chừng này mili giây. voices: tối đa mấy tiếng cùng lúc. */
+  /** gap: hai lần phát cách nhau ít nhất chừng này mili giây. voices: tối đa mấy tiếng cùng lúc.
+   * takes: có mấy bản thu, phát xoay vòng cho đỡ lặp. Bản đầu là <tên>.mp3, các bản sau là <tên>_2.mp3, <tên>_3.mp3… */
   nut: { gap: 50, voices: 2, gain: 0.45 },
   nhan_do: { gap: 400, voices: 1, gain: 0.9 },
   xay_dung: { gap: 500, voices: 1, gain: 0.8 },
-  va_cham: { gap: 350, voices: 2, gain: 0.7 },
+  va_cham: { gap: 350, voices: 2, gain: 0.7, takes: 3 },
   trieu: { gap: 1_000, voices: 1, gain: 0.9 },
-  chem: { gap: 350, voices: 2, gain: 0.5 },
+  chem: { gap: 350, voices: 2, gain: 0.5, takes: 3 },
   hoi_phuc: { gap: 800, voices: 1, gain: 0.8 },
   nang_cap: { gap: 800, voices: 1, gain: 0.9 },
   mo: { gap: 120, voices: 1, gain: 0.45 },
@@ -42,6 +43,12 @@ export const SOUNDS = {
   gam_nguoi_giu_day: { gap: 4_000, voices: 1, gain: 1 },
 } as const;
 export type Sound = keyof typeof SOUNDS;
+/** Tên các tệp của một tiếng, không kèm đuôi. */
+export function takesOf(name: Sound): string[] {
+  const sound: { gap: number; takes?: number } = SOUNDS[name];
+  return Array.from({ length: sound.takes ?? 1 }, (_, i) => (i ? `${name}_${i + 1}` : name));
+}
+const TAKES = (Object.keys(SOUNDS) as Sound[]).flatMap(takesOf);
 export const roarOf = ({ beast, bandit }: { beast: Beast; bandit?: true }): Sound => (bandit ? "gam_cuop" : `gam_${beast}`);
 
 /**
@@ -90,8 +97,10 @@ export class AudioManager {
   private wanted: readonly Loop[] = [];
   private readonly loops = new Map<Loop, { source: AudioBufferSourceNode; level: GainNode }>();
   private readonly fetching = new Set<Loop>();
-  private readonly files = new Map<Sound, Promise<ArrayBuffer | null>>();
-  private readonly buffers = new Map<Sound, AudioBuffer>();
+  private readonly files = new Map<string, Promise<ArrayBuffer | null>>();
+  private readonly buffers = new Map<string, AudioBuffer>();
+  /** Tiếng nào phát tới lượt thứ mấy, để xoay vòng các bản thu. */
+  private readonly turn = new Map<Sound, number>();
   private readonly lastAt = new Map<Sound, number>();
   private readonly playing = new Map<AudioBufferSourceNode, Sound>();
   private readonly listeners = new Set<() => void>();
@@ -123,7 +132,7 @@ export class AudioManager {
 
   /** Tải sẵn tệp, chưa cần người chơi chạm. */
   preload(): void {
-    for (const name of Object.keys(SOUNDS) as Sound[]) void this.file(name);
+    for (const name of TAKES) void this.file(name);
   }
 
   /** Gọi trong lúc người chơi chạm hoặc gõ phím. Gọi lại nhiều lần không sao, iPhone cần thế sau khi có cuộc gọi đến. */
@@ -140,7 +149,7 @@ export class AudioManager {
       this.musicMaster = this.context.createGain();
       this.musicMaster.gain.value = this.musicLevel();
       this.musicMaster.connect(this.context.destination);
-      for (const name of Object.keys(SOUNDS) as Sound[]) void this.decode(name);
+      for (const name of TAKES) void this.decode(name);
       this.tuneLoops();
     }
     if (this.context.state !== "running") void this.context.resume().catch(() => undefined);
@@ -154,13 +163,16 @@ export class AudioManager {
   /** delay: chờ mấy giây rồi mới kêu. Trả về true khi có phát. Vừa phát xong tiếng đó hoặc đang quá nhiều tiếng thì bỏ qua. */
   play(name: Sound, delay = 0): boolean {
     const { context, master } = this;
-    const buffer = this.buffers.get(name);
+    const ready = takesOf(name).flatMap((take) => this.buffers.get(take) ?? []);
+    const turn = this.turn.get(name) ?? 0;
+    const buffer = ready[turn % ready.length];
     if (!this.settings.on || this.settings.volume === 0 || !context || !master || !buffer || context.state !== "running") return false;
     const { gap, voices, gain } = SOUNDS[name];
     const now = context.currentTime * 1_000;
     if (now - (this.lastAt.get(name) ?? -Infinity) < gap || this.playing.size >= MAX_VOICES) return false;
     if ([...this.playing.values()].filter((n) => n === name).length >= voices) return false;
     this.lastAt.set(name, now);
+    this.turn.set(name, turn + 1);
     const source = context.createBufferSource();
     const level = context.createGain();
     source.buffer = buffer;
@@ -231,7 +243,7 @@ export class AudioManager {
   /** Tai nghe âm lượng theo lũy thừa, nên bình phương để thanh kéo thấy đều tay. */
   private level = () => (this.settings.on ? this.settings.volume ** 2 : 0);
 
-  private file(name: Sound): Promise<ArrayBuffer | null> {
+  private file(name: string): Promise<ArrayBuffer | null> {
     let file = this.files.get(name);
     if (!file) {
       file = fetch(`/am_thanh/${name}.mp3`).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null);
@@ -240,7 +252,7 @@ export class AudioManager {
     return file;
   }
 
-  private async decode(name: Sound): Promise<void> {
+  private async decode(name: string): Promise<void> {
     const data = await this.file(name);
     this.files.delete(name);
     if (!data || !this.context) return;
