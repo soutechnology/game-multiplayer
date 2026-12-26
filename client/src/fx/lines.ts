@@ -93,6 +93,20 @@ export const LEADER_LINES: Record<General, Record<LeaderMoment, readonly string[
     thang: ["Nước rút, để lại những gì đáng ở lại.", "Lặng rồi. Nghe không? Biển đang hát đấy."],
     thua: ["Triều nào cũng có lúc rút.", "Nước lùi một bước là để lấy đà."],
   },
+  dang_yen_ba: {
+    chon: ["Gió đang thuận. Nói mau kẻo lỡ.", "Mũi thuyền ta mỏng, nhưng mắt ta sắc."],
+    xuat_quan: ["Chèo nhẹ tay! Lướt như én, đừng quẫy như cá.", "Theo vệt nước của ta. Đừng để sóng kịp khép."],
+    ra_lenh: ["Tạt Mạn! Áp sát sườn, đánh vào chỗ mỏng nhất!", "Cắt ngang! Mạn thuyền chúng không có giáp đâu!"],
+    thang: ["Én đã qua, mặt nước lại phẳng.", "Chúng quay mũi chậm quá. Ta đợi mãi."],
+    thua: ["Rút theo dòng xiết! Chúng không đuổi kịp đâu.", "Ướt cánh rồi. Hong khô lại bay."],
+  },
+  bui_cu_moc: {
+    chon: ["Gỗ tốt thì nổi, người chắc thì đứng. Gọi ta có việc gì?", "Bè ta còn chỗ. Ai lên thì lên."],
+    xuat_quan: ["Buộc chặt vào! Bè này đi chậm, nhưng không lật.", "Hạ bè! Để sóng tự tránh đường."],
+    ra_lenh: ["Khóa Bè! Ghép lại, không cho chiếc nào lọt!", "Chặn mạn! Thuyền nhỏ chạy đâu cho thoát!"],
+    thang: ["Bè vẫn nguyên. Đếm lại dây rồi về.", "Vớt gỗ của chúng lên. Còn dùng được khối."],
+    thua: ["Đứt dây thôi, gỗ vẫn còn. Buộc lại.", "Bè vỡ thì ta ôm khúc gỗ mà về."],
+  },
 };
 
 export const BOSS_LINES: Record<BossVoice, { name: string; lines: Record<BossMoment, readonly string[]> }> = {

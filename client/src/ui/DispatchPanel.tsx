@@ -2,7 +2,7 @@ import { useContext, useState } from "react";
 import {
   BEAST, BOSS_RULE, GATHER, GENERAL, NAVY, Tile, tripMinutes, GROUND_NAME, POINTS, RESOURCE_NAME, STAMINA,
   beastSide, carryPoints, countTroops, RING, campForce, campRow, campScale, fight, gameDay, gatherBonus, homeFaction, ringAt, isHungry, marchBoost, isWarLand, marchPace, matchup, parseTroop, UNIT_STATS,
-  groundAt, isShip, leadSide, leaderFor, orderOf, shareOf, squadProblem, squadSpeed,
+  groundAt, isShip, leadSide, leaderFor, orderOf, shareOf, squadProblem, shoreReach, squadSpeed,
   type CampState, type General, type Ground, type Lead, type PlayerInfo, type Site, type Troops,
 } from "@game/shared";
 import { BranchIcon, troopName } from "./BuildingPanel.tsx";
@@ -29,9 +29,9 @@ function suggest(camp: CampState, site: Site | null, ground: Ground | undefined,
 
 export function DispatchPanel({ camp, player, x, y, found, site, foodCut, title: mission, raid, siege, boss, warning, tile, fleet, dock, busy: away, now, pace, run, onClose, onTrain }: Props) {
   const ground = boss ? undefined : groundAt(tile, x, y);
-  /** Ném lao vào bờ thì chỉ Bè Lao có ích. */
+  /** Ném vào bờ thì chỉ Bè Lao và Bè Đá có ích. */
   const shelling = fleet && raid !== null && tile !== Tile.Water;
-  const fits = (key: string) => { const { branch } = parseTroop(key); return isShip(branch) === fleet && (!shelling || branch === "be_lao"); };
+  const fits = (key: string) => { const { branch } = parseTroop(key); return isShip(branch) === fleet && (!shelling || shoreReach({ [key]: 1 }) >= 0); };
   const home = Object.keys(camp.troops).filter(fits);
   const [troops, setTroops] = useState<Troops>(() => suggest(camp, site, ground, fits));
   const [leaders, setLeaders] = useState<Lead | null>(() => {
@@ -42,7 +42,7 @@ export function DispatchPanel({ camp, player, x, y, found, site, foodCut, title:
   const { trip, capacity, armies } = campRow(camp);
   const picked = Object.fromEntries(Object.entries(troops).map(([k, n]) => [k, Math.min(n, camp.troops[k] ?? 0)] as const).filter(([, n]) => n > 0));
   const count = countTroops(picked);
-  const lead = leadSide(camp, leaders ?? undefined, now, pace);
+  const lead = leadSide(camp, leaders ?? undefined, now, pace, picked);
   /** Tướng đi một mình: đánh và đi lại được, nhưng không khiêng đồ, không vây trại và không đánh trùm. */
   const canSolo = !fleet && !siege && !boss && site?.kind !== "node";
   const solo = canSolo && count === 0 && leaders !== null;
@@ -86,7 +86,7 @@ export function DispatchPanel({ camp, player, x, y, found, site, foodCut, title:
   return (
     <Sheet title={title} onClose={onClose}>
       {home.length === 0 && !(canSolo && leaders) ? (
-        <><p>{shelling ? "Chỉ Bè Lao ném lao được vào bờ, mà bến chưa có bè nào." : fleet ? "Bến chưa có thuyền nào." : canSolo ? "Trong trại không còn lính và không có tướng nào rảnh." : "Trong trại không còn lính nào."}</p><button className="primary" onClick={onTrain}>{fleet ? "Tới Bến Thuyền" : "Tới Bãi Tập Giáo"}</button></>
+        <><p>{shelling ? "Chỉ Bè Lao và Bè Đá ném được vào bờ, mà bến chưa có bè nào." : fleet ? "Bến chưa có thuyền nào." : canSolo ? "Trong trại không còn lính và không có tướng nào rảnh." : "Trong trại không còn lính nào."}</p><button className="primary" onClick={onTrain}>{fleet ? "Tới Bến Thuyền" : "Tới Bãi Tập Giáo"}</button></>
       ) : (
         <>
           {home.map((key) => [key, camp.troops[key]!] as const).map(([key, have]) => (
@@ -98,7 +98,7 @@ export function DispatchPanel({ camp, player, x, y, found, site, foodCut, title:
               </div>
             </div>
           ))}
-          <LeadPicker camp={camp} busy={away} now={now} pace={pace} lead={leaders} onChange={setLeaders} />
+          <LeadPicker camp={camp} troops={picked} busy={away} now={now} pace={pace} lead={leaders} onChange={setLeaders} />
           {canSolo && leaders && (solo
             ? <p className="muted">{GENERAL[leaders.chief].name} đi một mình, nhanh hơn dẫn quân. Tướng tự chịu đòn nên mất máu theo trận.</p>
             : <button onClick={() => setTroops({})}><Icon name="tuong" />Để {GENERAL[leaders.chief].name} đi một mình</button>)}

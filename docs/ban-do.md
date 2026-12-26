@@ -192,7 +192,7 @@ Lối mở rồi thì đất bên trong vẫn còn mây, mỗi người tự dò
 
 ### Biển, bến thuyền và đánh nhau trên nước
 
-> 🟡 Đã có Biển Sâu, 5 con lạch, 10 Bến Thuyền, bãi cá, 3 loại thuyền, đánh nhau trên nước, chở quân và đổ bộ, biển rút khi từng vành mở và bão biển. Cầu bắc qua lạch để quân bộ vẫn đi được. Chưa có Đỉnh Tháp, Xác Thuyền, Cầu Phao và đua thuyền.
+> 🟡 Đã có Biển Sâu, 5 con lạch, 10 Bến Thuyền, bãi cá, 12 loại thuyền, đánh nhau trên nước, chở quân và đổ bộ, biển rút khi từng vành mở và bão biển. Cầu bắc qua lạch để quân bộ vẫn đi được. Chưa có Đỉnh Tháp, Xác Thuyền, Cầu Phao và đua thuyền.
 
 Bản đồ có hai vùng biển. **Biển Sót** nằm giữa lục địa, là phần nước lụt chưa rút hết và thu nhỏ dần trong mùa, chỉ phần Biển Sâu là không bao giờ cạn. **Biển Ngoài** nằm sau Mây Xám, lộ ra khi mở đất mới đợt 3. Mọi con số trong phần này là **[Đoán]**.
 
@@ -246,7 +246,7 @@ Cả 10 vùng biên viễn đều giáp Biển Sót. Mỗi vùng có một Bến
 
 > 🟡 Tên và địa hình năm vùng nhà đã có. Mỗi vùng ra 20 đặc sản mỗi ngày cho trại ở đó, và 10 mỗi chuyến thu thập đầy ở vùng khác.
 
-Mỗi vùng có một đặc sản không nơi nào khác có, dùng để luyện quân vùng của loại đất đó. Các vùng cùng địa hình thì đặc sản thay thế được cho nhau. Mùa 1 có 21 loại quân: 10 chung, 8 quân vùng và 3 thuyền. Danh sách nằm trong [Binh chủng và chiến tranh](binh-chung-chien-tranh.md).
+Mỗi vùng có một đặc sản không nơi nào khác có, dùng để luyện quân vùng của loại đất đó. Các vùng cùng địa hình thì đặc sản thay thế được cho nhau. Mùa 1 có 30 loại quân: 10 chung, 8 quân vùng và 12 thuyền. Danh sách nằm trong [Binh chủng và chiến tranh](binh-chung-chien-tranh.md).
 
 | Vùng | Nét riêng | Đặc sản |
 | --- | --- | --- |

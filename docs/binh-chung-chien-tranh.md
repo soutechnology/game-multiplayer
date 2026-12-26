@@ -10,7 +10,7 @@ Ký hiệu: ✅ đã có trong game · 🟡 có một phần · 📝 mới là k
 
 Mùa 1 là mùa xuân, thời săn bắt hái lượm. Mười binh chủng đánh nhau bằng đá, gỗ, xương và thú thuần, khắc chế nhau vòng tròn và mạnh yếu theo tám địa hình. Thua trận có thể mất hẳn thành, nhưng người thua giữ nhân vật, tướng, nghiên cứu và về lại cấp cũ sau 6 đến 10 ngày.
 
-- Binh chủng: mùa 1 có 21 loại, gồm 10 quân chung, 8 quân vùng và 3 loại thuyền. Mỗi quân chung khắc ba loại, bị ba loại khắc. Mỗi địa hình có một đội hình mạnh nhất khác nhau.
+- Binh chủng: mùa 1 có 30 loại, gồm 10 quân chung, 8 quân vùng và 12 loại thuyền. Mỗi quân chung khắc ba loại, bị ba loại khắc. Mỗi địa hình có một đội hình mạnh nhất khác nhau.
 - Mùa và thời đại: mỗi thời đại dài đủ bốn mùa. Mỗi mùa có thêm ba loại quân hợp thời tiết. Sang thời đại mới, lính cũ lên đời, ví dụ cung lên súng hoặc rẽ sang pháo.
 - Khí hậu: từ mùa 2, lính không hợp khí hậu của vùng sẽ yếu dần, bị bệnh và có thể chết nếu không chữa hoặc không đổi loại lính.
 - Lương thực: quân bị giới hạn theo dân. Hết lương thì lính phải về làm dân, nên cắt lương là một cách đánh.
@@ -81,13 +81,24 @@ Mỗi binh chủng khắc đúng ba loại, bị đúng ba loại khắc và nga
 >
 > Chỉ số thuyền bậc 1 [Đoán]:
 >
-> | Thuyền | Tấn công | Tốc độ đánh | Giáp | Xuyên giáp | Máu | Khắc | Chở mỗi người chèo |
-> | --- | --- | --- | --- | --- | --- | --- | --- |
-> | Thuyền Khoét | 23 | 1,4 | 4 | 5 | 300 | Bè Lao | 1 |
-> | Bè Lao | 36 | 0,8 | 4 | 6 | 310 | Bè Húc | 1 |
-> | Bè Húc | 30 | 0,8 | 8 | 4 | 375 | Thuyền Khoét | 4 |
+> | Thuyền | Vai | Là gì | Tấn công | Tốc độ đánh | Giáp | Xuyên giáp | Máu | Khắc | Chở mỗi người chèo |
+> | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+> | Thuyền Khoét | Nhanh | Thân cây khoét rỗng | 23 | 1,4 | 4 | 5 | 280 | Vai Ném | 1 |
+> | Thuyền Da | Nhanh | Khung sừng căng da thú | 20 | 1,6 | 2 | 4 | 290 | Vai Ném | 1 |
+> | Thuyền Sậy | Nhanh | Bó sậy trát bùn, thấp sát mặt nước | 27 | 1,1 | 3 | 5 | 305 | Vai Ném | 1 |
+> | Thợ Lặn | Nhanh | Người lặn cầm đục san hô | 34 | 0,9 | 1 | 8 | 290 | Vai Ném | 0 |
+> | Bè Lao | Ném | Bè có giàn ném lao | 36 | 0,8 | 4 | 6 | 320 | Vai Nặng | 1 |
+> | Bè Cung | Ném | Bè chở tay cung | 24 | 1,4 | 2 | 4 | 285 | Vai Nặng | 1 |
+> | Bè Lửa | Ném | Bè ném bầu nhựa cháy | 58 | 0,5 | 2 | 8 | 315 | Vai Nặng | 1 |
+> | Bè Đá | Ném | Bè nặng có cần quăng đá | 68 | 0,4 | 5 | 9 | 330 | Vai Nặng | 1 |
+> | Bè Húc | Nặng | Bè nặng, mũi gắn sừng | 30 | 0,8 | 8 | 4 | 350 | Vai Nhanh | 4 |
+> | Bè Đôi | Nặng | Hai thân ghép sàn rộng | 20 | 0,9 | 7 | 3 | 500 | Vai Nhanh | 6 |
+> | Bè Móc | Nặng | Bè có móc xương và dây kéo | 28 | 1 | 6 | 5 | 315 | Vai Nhanh | 4 |
+> | Thuyền Mai | Nặng | Thuyền úp mai cua | 24 | 0,9 | 11 | 3 | 370 | Vai Nhanh | 4 |
+>
+> Máu cân bằng mô phỏng mọi đạo ba loại thuyền đánh lẫn nhau: loại nào cũng thắng từ 47% đến 53%.
 
-Mùa 1 có 21 loại quân: 10 loại chung ai cũng luyện được, 8 loại chỉ học được ở từng loại đất, và 3 loại thuyền. Mỗi mùa sau trong cùng thời đại thêm ba quân mùa, tối đa 30. Nhiều hơn nữa thì người chơi khó nhớ.
+Mùa 1 có 30 loại quân: 10 loại chung ai cũng luyện được, 8 loại chỉ học được ở từng loại đất, và 12 loại thuyền. Để dễ nhớ, quân vùng mượn vai của quân chung, còn thuyền chỉ có ba vai: Nhanh khắc Ném, Ném khắc Nặng, Nặng khắc Nhanh.
 
 Mọi con số và tên trong phần này là [Đoán].
 
@@ -138,6 +149,8 @@ Không phe nào sở hữu sẵn quân riêng. Mỗi vùng nhà có một loại
 ### Hải quân mùa 1
 
 Thời săn bắt hái lượm chỉ có thuyền thô sơ. Thuyền chạy trên Biển Sót ở giữa lục địa, nhanh hơn đi bộ 50%. Biển rút dần trong mùa, nhưng Biển Sâu quanh Rốn Nước và năm lạch nối ra bến không bao giờ cạn. Thủy quân vì vậy có việc suốt mùa.
+
+Ba chiếc cơ bản mở ở Bậc Trại 14. Chín chiếc còn lại mở ở Bậc Trại 18, 24 và 30, tốn đặc sản hoặc Xương cá lớn, xem bảng chỉ số ở trên.
 
 | Thuyền | Là gì | Khắc | Việc riêng |
 | --- | --- | --- | --- |
@@ -298,7 +311,7 @@ Mỗi mùa mở ba loại **quân mùa**. Đó là bản hợp thời tiết c�
 
 | Mùa của thời Đồ Đá | Binh chủng cũ | Quân mùa | Là ai |
 | --- | --- | --- | --- |
-| Xuân, mùa 1 | 21 loại ban đầu | Chưa có | Mùa để làm quen với bộ quân gốc |
+| Xuân, mùa 1 | 30 loại ban đầu | Chưa có | Mùa để làm quen với bộ quân gốc |
 | Hạ, mùa 2 | Vách Da | Vách Cói | Người mang vách đan cói, nhẹ và mát |
 | Hạ, mùa 2 | Sào Vót | Sào Sậy | Người dùng sào sậy nhẹ, đội nón lá |
 | Hạ, mùa 2 | Lao Dây | Lao Bầu | Người phóng lao mang bầu nước |
@@ -561,6 +574,8 @@ Năm tướng đầu bảng đã có trong Kịch bản mùa 1. Năm tướng sa
 | Trình Bạch Lãng | Hải Đăng | Lao Dây | Thả Neo: địch không rút được trong 3 nhịp |
 | Quách Mai | Kỵ Nguyên | Cưỡi Mai | Húc Đổ: nhịp kế tiếp sát thương +40% |
 | Cát Thâm | Sa Lữ | Bẫy Hố | Sập Hố: binh chủng địch đông nhất ngừng đánh 1 nhịp |
+| Đặng Yến Ba | Hải Đăng | Thuyền vai Nhanh | Tạt Mạn: đòn của quân mình bỏ qua giáp của địch trong 2 nhịp |
+| Bùi Cự Mộc | Lâm Ước | Thuyền vai Nặng | Khóa Bè: thuyền nhanh của địch đánh yếu đi 30% trong 2 nhịp |
 
 Vọng Triều, tướng của mùa 1, không chuyên binh chủng nào. Lệnh Thuận Mùa xóa điểm trừ do mùa của cả đạo trong 3 nhịp.
 
@@ -571,10 +586,11 @@ Vọng Triều, tướng của mùa 1, không chuyên binh chủng nào. Lệnh 
 | Kỹ năng | Tác dụng khi đạt cấp 5 |
 | --- | --- |
 | 1. Lệnh tướng | Mức ghi ở bảng trên, cấp 1 bằng một nửa |
-| 2. Sở trường | Binh chủng chuyên: công và thủ +10% |
+| 2. Sở trường | Quân ruột: đánh mạnh hơn 10%. Loại khác cùng quân chủng: 4% |
 | 3. Quen đất | Đạo quân ở một địa hình tự chọn: công và thủ +5% |
 | 4. Phối hợp | Khi làm phó tướng, cho tướng chính một nửa kỹ năng 2 |
 
+- **Tướng hợp quân:** quân ruột chiếm từ nửa đạo thì lệnh mạnh thêm 25%, tướng mất máu ít hơn 15% và có tài cặp ruột, xem [bảng tài cặp ruột](wiki/Tướng.md#tướng-hợp-quân). Tướng bộ dẫn thuyền hoặc tướng thủy dẫn quân bộ thì lệnh chỉ còn một nửa.
 - Mỗi đạo có một tướng chính và một phó tướng. Chỉ tướng chính ra lệnh.
 - Tổng điểm cộng từ tướng không quá 20%, thấp hơn mức 30% của khắc chế. Tướng giỏi không bù được việc chọn sai quân.
 - Lệnh tướng bấm tay được, hoặc đặt trước nhịp tự dùng. Người đang tắt game không bị thiệt.

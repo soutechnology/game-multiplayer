@@ -1,6 +1,6 @@
 import {
   BATTLE, BEAST_REWARD, CAMP_VISION, CHUNK, FACTIONS, FOG_CELL, GATHER, GENERAL_LEVEL, MAX_LEVEL, NAVY, ORIGIN, PEOPLE, POINTS, SCOUTS, SITES, STAMINA, START_RADIUS, START_REVEAL, TRAIT, Tile, UNIT_STATS,
-  ExploredMap, addSpecial, addTroops, armyVision, bestLeader, cargoCount, cargoRoom, groundAt, hasTrait, isFleet, leadSide, leaderBusy, orderOf, pathLength, regionAt, rewardWin, seenSoldiers, shareOf, shoreFleet, slowest, squadProblem, OUTPOST, BRANCH, GENERAL, LEADER_NAME, fighters, fullMeter, meterAt, hurtLeaders, isSolo, leadAfter, leaderHp, outpostCost, outpostRefund, squadSpeed, steer, tendWounded, tireArmy, vigorPower, vigorState, VIGOR, LEADER_HP, REGIONAL_TRAINING, REGION, battleSeconds, beastSeconds, beastSide, beastTroops, carryPoints, cellKey, countTroops, createMarch, fight, gameDay, gatherBonus, homeFaction, isHungry, marchAt, marchPace, nearestFog, newCamp, parseTroop, pay,
+  ExploredMap, addSpecial, addTroops, armyVision, bestLeader, cargoCount, cargoRoom, retreatPace, shorePower, shoreReach, soloRole, specialName, groundAt, hasTrait, isFleet, leadSide, leaderBusy, orderOf, pathLength, regionAt, rewardWin, seenSoldiers, shareOf, shoreFleet, slowest, squadProblem, OUTPOST, BRANCH, GENERAL, LEADER_NAME, fighters, fullMeter, meterAt, hurtLeaders, isSolo, leadAfter, leaderHp, outpostCost, outpostRefund, squadSpeed, steer, tendWounded, tireArmy, vigorPower, vigorState, VIGOR, LEADER_HP, REGIONAL_TRAINING, battleSeconds, beastSeconds, beastSide, beastTroops, carryPoints, cellKey, countTroops, createMarch, fight, gameDay, gatherBonus, homeFaction, isHungry, marchAt, marchPace, nearestFog, newCamp, parseTroop, pay,
   RELOCATE, FLAG, LOOT, MINE, RING, RINGS, DEED_LIMIT, applyCraftRules, campForce, campRow, campScale, craftRules, doneToday, earn, findRegion, marchBoost, marksOf, quirk, worldDay, dropShield, facePoint, newbieDays, ringAt, safeUntil, takeGems, takeLoot, DEFAULT_TUNING, applyTuning, readTuning, tuning, canPay, isWarLand, settle, tripMinutes, tripsToBag, wardCapacity, jobTroops,
   type Army, type BattleResult, type BattleSide, type Chore, type CampState, type Cell, type Faction, type FogBlock, type General, type Lead, type Leader, type March, type Motion, type Origin, type OtherEntity, type OwnUnit, type PlayerInfo, type Point,
   localEvent, natureDue, zoneOf,
@@ -727,7 +727,7 @@ export class World {
       if (fleet.army.cargo) throw new CommandError("Đoàn thuyền này đã chở một đạo rồi.");
       const { troops, wounded, leaders } = army;
       const count = countTroops(troops) + countTroops(wounded);
-      const room = cargoRoom(fleet.army.troops);
+      const room = cargoRoom(fleet.army.troops, fleet.army.leaders);
       if (count > room) throw new CommandError(`Đoàn thuyền này chỉ chở được ${room} lính.`);
       fleet.army.cargo = { troops, wounded, ...(leaders && { leaders }) };
       fleet.army.food += army.food;
@@ -1016,7 +1016,7 @@ export class World {
     this.requireRange(at, x, y);
     if (!player.explored.hasTile(x, y)) throw new CommandError("Chỗ này còn mây che. Hãy cử trinh sát đi trước.");
     const aim = raid && this.aimAt(player, army, raid, x, y, now);
-    if (fleet && aim && !this.terrain.onSea(x, y)) [x, y] = this.shoreSpot(player, x, y);
+    if (fleet && aim && !this.terrain.onSea(x, y)) [x, y] = this.shoreSpot(player, shoreReach(army.troops), x, y);
     if (fleet && !this.terrain.onSea(x, y)) throw new CommandError("Thuyền chỉ đi được trên Biển Sâu và các con lạch.");
     this.requireOpen(x, y, now, fleet);
     if (!fleet && !this.terrain.passable(x, y)) throw new CommandError("Quân không đứng được ở đây.");
@@ -1053,20 +1053,20 @@ export class World {
     const path = findPath(at, [x, y], this.walk(player, army));
     if (!path) throw new CommandError(`Chưa tìm thấy đường đi trong phần ${fleet ? "nước" : "đất"} bạn đã khám phá.`);
     const speed = this.armySpeed(player, army, now, isWarLand(x, y));
-    const march = createMarch(path, leaders ? this.rush(camp, leaders, path, speed) : speed, now);
+    const march = createMarch(path, leaders ? this.rush(camp, leaders, army.troops, path, speed) : speed, now);
     const { task } = army;
     if (task.kind === "raid" || task.kind === "siege") {
       draft.alarms.push({
-        by: player, soldiers: seenSoldiers(army.troops), troops: branchesIn(army.troops), x, y, arriveAt: march.arriveAt,
+        by: player, soldiers: seenSoldiers(army.troops, army.leaders), troops: branchesIn(army.troops), x, y, arriveAt: march.arriveAt,
         ...(task.kind === "raid" ? { victim: this.ownerOf(task.unit)!.player } : { flag: task.flag }),
       });
     }
     if (task.kind === "storm") {
-      draft.alarms.push({ by: player, soldiers: seenSoldiers(army.troops), troops: branchesIn(army.troops), x, y, arriveAt: march.arriveAt, outpost: this.players.get(outpost!.owner)! });
+      draft.alarms.push({ by: player, soldiers: seenSoldiers(army.troops, army.leaders), troops: branchesIn(army.troops), x, y, arriveAt: march.arriveAt, outpost: this.players.get(outpost!.owner)! });
     }
     if (joined) {
       const owner = this.players.get(joined.siege.owner)!;
-      draft.alarms.push({ by: player, soldiers: seenSoldiers(army.troops), troops: branchesIn(army.troops), x, y, arriveAt: march.arriveAt, camp: owner, to: joined.side === "by" ? this.alliances.of(owner.id)?.id : joined.siege.ally });
+      draft.alarms.push({ by: player, soldiers: seenSoldiers(army.troops, army.leaders), troops: branchesIn(army.troops), x, y, arriveAt: march.arriveAt, camp: owner, to: joined.side === "by" ? this.alliances.of(owner.id)?.id : joined.siege.ally });
     }
     // Tự đi đánh người khác thì mất bảo vệ người mới và khiên. Đi giữ cờ, giữ trại, giải vây thì không mất.
     if (task.kind === "raid" || task.kind === "siege" || task.kind === "storm" || joined?.side === "by") dropShield(camp.war, now);
@@ -1095,14 +1095,14 @@ export class World {
     if (target.unit.army.task.kind === "rest") throw new CommandError("Đạo này đang ở trong doanh trại. Muốn đánh thì phá doanh trại đó.");
     const [ours, theirs] = [army, target.unit.army].map((a) => isFleet(a.troops));
     if (!ours && theirs) throw new CommandError("Quân bộ không đánh được thuyền. Hãy cử một đoàn thuyền.");
-    if (ours && !theirs && !countTroops(shoreFleet(army.troops))) throw new CommandError("Chỉ Bè Lao mới ném lao được vào bờ.");
+    if (ours && !theirs && shoreReach(army.troops) < 0) throw new CommandError("Chỉ Bè Lao và Bè Đá mới ném được vào bờ.");
     return { kind: "raid", unit: unitId };
   }
 
-  /** Ô nước gần nhất để Bè Lao ném được tới quân đứng ở (x, y). */
-  private shoreSpot(player: Player, x: number, y: number): [number, number] {
-    const spot = this.terrain.nearest(x, y, (tx, ty) => this.terrain.onSea(tx, ty) && player.explored.hasTile(tx, ty) && Math.hypot(tx - x, ty - y) <= NAVY.reach, NAVY.reach);
-    if (!spot) throw new CommandError(`Quân này đứng xa bờ quá. Bè Lao chỉ ném tới được trong vòng ${NAVY.reach} ô.`);
+  /** Ô nước gần nhất để đoàn thuyền ném được tới quân đứng ở (x, y). */
+  private shoreSpot(player: Player, reach: number, x: number, y: number): [number, number] {
+    const spot = this.terrain.nearest(x, y, (tx, ty) => this.terrain.onSea(tx, ty) && player.explored.hasTile(tx, ty) && Math.hypot(tx - x, ty - y) <= reach, reach);
+    if (!spot) throw new CommandError(`Quân này đứng xa bờ quá. Đoàn thuyền này chỉ ném tới được trong vòng ${reach} ô.`);
     return spot;
   }
 
@@ -1138,8 +1138,8 @@ export class World {
   }
 
   /** Thúc Gió: những phút đầu đi nhanh hơn. Mỗi chuyến chỉ có một tốc độ, nên lấy tốc độ trung bình của cả chặng. */
-  private rush(camp: CampState, leaders: Lead, path: readonly Point[], speed: number): number {
-    const faster = 1 + orderOf(leadSide(camp, leaders), "ma_phi_van");
+  private rush(camp: CampState, leaders: Lead, troops: Troops, path: readonly Point[], speed: number): number {
+    const faster = 1 + orderOf(leadSide(camp, leaders, 0, 1, troops), "ma_phi_van");
     const length = pathLength(path);
     const ahead = (speed * faster * GENERAL_LEVEL.rushMinutes * 60) / this.pace;
     if (length <= ahead) return speed * faster;
@@ -1175,7 +1175,8 @@ export class World {
     const army = unit.army!;
     const fromBoss = this.bosses.leave(army, now);
     army.task = { kind: "return" };
-    const pace = (army.battle?.netted ? 1 - TRAIT.slowReturn : 1) * (1 + quirk(player.state, "duong_ve"));
+    const beaten = army.battle?.won === false;
+    const pace = (army.battle?.netted ? 1 - TRAIT.slowReturn : 1) * (beaten ? retreatPace({ ...army.wounded, ...army.troops }, army.leaders) : 1) * (1 + quirk(player.state, "duong_ve"));
     delete army.battle;
     delete army.harvest;
     const at: Point = [unit.x, unit.y];
@@ -1307,18 +1308,18 @@ export class World {
   private sideOf(camp: CampState, army: StoredArmy, now: number): BattleSide & { power: number } {
     const force = campForce(camp);
     return {
-      troops: army.troops, hungry: isHungry(camp) || army.food < 0, lead: leadSide(camp, army.leaders, now, this.pace), ...force,
+      troops: army.troops, hungry: isHungry(camp) || army.food < 0, lead: leadSide(camp, army.leaders, now, this.pace, army.troops), ...force,
       power: force.power * vigorPower(meterAt(army.vigor, now, this.pace)),
     };
   }
   private chiefHp = (camp: CampState, { leaders }: StoredArmy, now: number) => (leaders ? leaderHp(camp, leaders.chief, now, this.pace) : 0);
 
   /** Sau mỗi trận: quân mỏi thêm, tướng mất máu và có thể tử trận. Trả về phần ghi vào nhật ký. */
-  private afterBattle(draft: Draft, unit: UnitChange, army: StoredArmy, solo: boolean): Pick<Extract<Report, { kind: "duel" }>, "solo" | "lost" | "grave"> {
+  private afterBattle(draft: Draft, unit: UnitChange, army: StoredArmy, solo: boolean, troops: Troops): Pick<Extract<Report, { kind: "duel" }>, "solo" | "lost" | "grave"> {
     const { camp, now } = draft;
     const { won, loss, hp } = army.battle!;
     tireArmy(army, now, this.pace);
-    const { dead, grave } = hurtLeaders(camp, army.leaders, { won, share: loss, war: ringAt(unit.x, unit.y) !== null, solo }, now, this.pace);
+    const { dead, grave } = hurtLeaders(camp, army.leaders, { won, share: loss, war: ringAt(unit.x, unit.y) !== null, solo, troops }, now, this.pace);
     for (const g of dead) draft.reports.push(this.note(draft, unit, `${LEADER_NAME[g]} đã tử trận. Muốn có lại thì tuyển lại từ đầu bằng mảnh tướng.`));
     for (const g of grave) draft.reports.push(this.note(draft, unit, `${LEADER_NAME[g]} trọng thương. Hãy rút về trại hoặc doanh trại, đánh thêm trận nữa ở vùng giữa là có thể mất tướng.`));
     if (dead.length) {
@@ -1374,10 +1375,10 @@ export class World {
     const amount = Math.floor(harvest.amount * done);
     const gems = Math.floor((harvest.gems ?? 0) * done + 1e-6);
     const site = this.sites.get(task.site);
-    const region = site && regionAt(site.x, site.y);
+    const from = site && (site.mine?.sea ? "bien" : regionAt(site.x, site.y));
     const special = Math.floor((REGIONAL_TRAINING.perTrip * harvest.points * done) / campRow(draft.camp).trip);
     army.load = amount > 0 ? {
-      resource: task.resource, amount, round: harvest.round, ...(gems && { gems }), ...(region && special > 0 && REGION[region].special && { special: { region, count: special } }),
+      resource: task.resource, amount, round: harvest.round, ...(gems && { gems }), ...(from && special > 0 && specialName(from) && { special: { region: from, count: special } }),
     } : null;
     if (!site) return;
     // Một vòng là mọi đạo cùng đi một lượt, nên mỗi đạo được phần của mình. Đạo quá ít người thì điểm giảm theo.
@@ -1401,7 +1402,7 @@ export class World {
     const reward = battle.won ? tripsToBag(camp, BEAST_REWARD.trips, BEAST_REWARD.share) : {};
     const minutes = battle.won ? BEAST_REWARD.minutes : 0;
     const shards = battle.won ? rewardWin(camp, army.leaders, now, this.pace) : null;
-    const toll = this.afterBattle(draft, unit, army, solo);
+    const toll = this.afterBattle(draft, unit, army, solo, sent);
     if (battle.won) {
       pay(camp, reward, 1);
       camp.speedupMinutes += minutes;
@@ -1450,7 +1451,7 @@ export class World {
     for (const [player, unit, targetId] of raids) {
       const target = this.ownerOf(targetId);
       const there = target?.unit.army && !target.unit.march && isWarLand(target.unit.x, target.unit.y)
-        && Math.hypot(target.unit.x - unit.x, target.unit.y - unit.y) < (isFleet(unit.army!.troops) && !isFleet(target.unit.army.troops) ? NAVY.reach + 1.5 : 3) && !this.refusal(player, target.player);
+        && Math.hypot(target.unit.x - unit.x, target.unit.y - unit.y) < (isFleet(unit.army!.troops) && !isFleet(target.unit.army.troops) ? shoreReach(unit.army!.troops) + 1.5 : 3) && !this.refusal(player, target.player);
       if (!there || target.unit.army!.task.kind === "boss") await this.sendHome(player, unit, "Tới nơi thì đạo quân kia đã đi. Quân đang quay về.");
       else if (target.unit.army!.task.kind !== "duel") await this.duel([player, unit], [target.player, target.unit]);
     }
@@ -1545,13 +1546,14 @@ export class World {
         const { task } = theirs;
         if (task.kind === "gather" && task.until !== null) this.harvest(drafts[1]!, theirs);
         const ground = this.groundUnder(units[1]!);
-        // Ném lao vào bờ: chỉ Bè Lao tham gia, và cả hai bên đánh yếu đi vì cách một dải nước.
+        // Ném vào bờ: chỉ thuyền ném tới nơi mới tham gia, và cả hai bên đánh yếu đi vì cách một dải nước.
         const shelling = isFleet(mine.troops) && !isFleet(theirs.troops);
+        const away = Math.max(0, Math.hypot(units[0]!.x - units[1]!.x, units[0]!.y - units[1]!.y) - 1.5);
         const force = [mine, theirs].map((a, i) => {
           const side = this.sideOf(drafts[i]!.camp, a, drafts[i]!.now);
           // Quân trong doanh trại có cọc và lều che chắn nên đánh trả mạnh hơn.
-          return { ...side, troops: shelling && i === 0 ? shoreFleet(a.troops) : a.troops, power: side.power * (a.task.kind === "rest" ? 1 + OUTPOST.guard : 1) };
-        }).map((side) => (shelling ? { ...side, power: side.power * NAVY.shorePower } : side));
+          return { ...side, troops: shelling && i === 0 ? shoreFleet(a.troops, away) : a.troops, power: side.power * (a.task.kind === "rest" ? 1 + OUTPOST.guard : 1) };
+        }).map((side) => (shelling ? { ...side, power: side.power * shorePower(mine.troops, mine.leaders) } : side));
         const attack = fight(force[0]!, force[1]!, ground);
         const defend = { ...fight(force[1]!, force[0]!, ground), won: !attack.won };
         const now = drafts[0]!.now;
@@ -1604,7 +1606,7 @@ export class World {
     if (army.cargo && !battle.won) dead += lose(army.cargo, scaled(army.cargo.troops, (NAVY.cargoLoss * countTroops(battle.fallen)) / Math.max(1, countTroops(sent))));
     draft.camp.away -= dead;
     if (battle.darted) army.slowUntil = draft.now + (TRAIT.dartHours * HOUR) / this.pace;
-    const toll = this.afterBattle(draft, unit, army, solo);
+    const toll = this.afterBattle(draft, unit, army, solo, sent);
     if (this.vanished(draft, unit)) {
       draft.reports.push({ ...this.place(draft, unit), kind: "duel", foe: task.foe, won: battle.won, sent, fallen: battle.fallen, enemy: task.battle.start[1], enemyLeft: battle.enemyLeft, orders: battle.orders, ...(chief && { chief }), ...toll });
       return true;
@@ -2275,9 +2277,13 @@ export class World {
     return this.eyes(player, now).some(([ex, ey, radius, scout]) => Math.hypot(ex - unit.x, ey - unit.y) <= radius && (scout || !hidden));
   }
 
-  /** Đạo Leo Tán đứng yên trong rừng. Đang đánh nhau thì lộ. */
-  private isHidden = ({ army, march, x, y }: Unit): boolean =>
-    army !== null && !march && army.task.kind !== "duel" && hasTrait(army.troops, "leo_tan", TRAIT.hideShare) && this.terrain.tile(Math.floor(x), Math.floor(y)) === Tile.Forest;
+  /** Đạo Leo Tán đứng yên trong rừng, hoặc đoàn Thuyền Sậy đậu sát bờ. Đang đánh nhau thì lộ. */
+  private isHidden = ({ army, march, x, y }: Unit): boolean => {
+    if (!army || march || army.task.kind === "duel") return false;
+    const [tx, ty] = [Math.floor(x), Math.floor(y)];
+    if (hasTrait(army.troops, "leo_tan", TRAIT.hideShare)) return this.terrain.tile(tx, ty) === Tile.Forest;
+    return hasTrait(army.troops, "thuyen_say", TRAIT.hideShare) && this.terrain.nearest(tx, ty, (lx, ly) => this.terrain.passable(lx, ly), NAVY.hideShore) !== null;
+  };
 
   private describe(unit: Unit, { id: owner, name, faction }: Player, now: number): OtherEntity {
     const base = { id: unit.id, kind: unit.kind as UnitKind, name, faction, tag: this.alliances.of(owner)?.tag ?? null, at: now, ...(unit.army && { look: mainBranch(unit.army) }), ...(unit.army?.leaders && { leader: unit.army.leaders.chief }), ...(unit.army && isSolo(unit.army) && { solo: true as const }), ...duelOf(unit.army) };
@@ -2388,7 +2394,7 @@ const postOf = ({ task }: StoredArmy) => (task.kind === "duel" ? task.after : ta
 
 function mainBranch({ troops, wounded, leaders }: StoredArmy): Troop {
   const all = { ...wounded, ...troops };
-  if (leaders && !Object.keys(all).length) return GENERAL[leaders.chief].branch ?? "vach_da";
+  if (leaders && !Object.keys(all).length) return soloRole(leaders.chief);
   return parseTroop(Object.keys(all).sort((a, b) => all[b]! - all[a]!)[0]!).branch;
 }
 

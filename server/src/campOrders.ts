@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
 import {
-  BRANCH, GENERAL, GROUND_NAME, NAVY, REGIONAL, REGIONAL_TRAINING, TIER, TRAINING, addTroops, batchLimit, batchPart, branchUnlocked, canFinishFree, canPay, canPlace, carve, carveBlocked, chooseQuirk, countTroops, craftSpeed, isShort, thriftPace, cureBlocked, guardBlocked, guardPrice, prepareCamp, repairBlocked, startCure, startRepair, doneToday, earn, freeBuilders,
-  healPrice, isRegional, isShip, isStanding, learnPrice, raiseSkill, regionalBlocked, returnSpecials, skillBlocked, specialsHeld, specialsNeeded, takeSpecials, troopKey, unlockBlocked, unlockLeader, openChapters, CHAPTERS, pay, questDone, questReward, quirkBlocked, recruitLimit, resplitBlocked, studyPrice, trainPrice, upgradeBlocked, upgradePrice, PRODUCER, BUILDINGS,
-  type Barracks, type Branch, type CampState, type Command, type Job, type LearnRules, type NatureEvent, type Zone, type Origin, type Price, type Regional, type Specials, type Tier, type Troops, type Yard,
+  BRANCH, GENERAL, GROUND_NAME, SEA_SPECIAL, SHIP, REGIONAL_TRAINING, TIER, TRAINING, addTroops, batchLimit, batchPart, branchUnlocked, canFinishFree, canPay, canPlace, carve, carveBlocked, chooseQuirk, countTroops, craftSpeed, isShort, thriftPace, cureBlocked, guardBlocked, guardPrice, prepareCamp, repairBlocked, startCure, startRepair, doneToday, earn, freeBuilders,
+  healPrice, isRegional, isShip, isStanding, learnPrice, needsOf, raiseSkill, regionalBlocked, returnSpecials, skillBlocked, specialsHeld, specialsNeeded, takeSpecials, troopKey, unlockBlocked, unlockLeader, openChapters, CHAPTERS, pay, questDone, questReward, quirkBlocked, recruitLimit, resplitBlocked, studyPrice, trainPrice, upgradeBlocked, upgradePrice, PRODUCER, BUILDINGS,
+  type Barracks, type Branch, type CampState, type Command, type Job, type LearnRules, type NatureEvent, type Zone, type Origin, type Price, type Regional, type Specials, type Tier, type Troop, type Troops, type Yard,
 } from "@game/shared";
 import { CommandError } from "./errors.ts";
 
@@ -67,14 +67,15 @@ export function applyOrder(camp: CampState, order: CampOrder, origin: Origin, bo
       const queue = trainingQueue(camp, barracks);
       if (BRANCH[branch].at !== barracks) throw new CommandError("Trại này không luyện loại quân đó.");
       if (isShip(branch)) {
-        if (!branchUnlocked(camp, branch)) throw new CommandError(`Cần Bậc Trại ${NAVY.marks} để đóng thuyền.`);
+        if (!branchUnlocked(camp, branch)) throw new CommandError(`Cần Bậc Trại ${SHIP[branch].marks} để đóng ${BRANCH[branch].name}.`);
         if (rules.seaOpensAt > now) throw new CommandError("Biên viễn chưa mở nên chưa tới được Bến Thuyền.");
       } else if (!isRegional(branch) && !branchUnlocked(camp, branch)) throw new CommandError(batchLimit(camp, barracks) ? "Bậc Trại chưa đủ để luyện binh chủng này." : "Bãi tập này chưa dựng.");
       requireBatch(camp, barracks, tier, count);
       if (count > recruitLimit(camp)) throw new CommandError("Lính không được nhiều hơn dân. Hãy nâng Bậc Trại để có thêm chỗ ở.");
       if (isRegional(branch)) requireLore(camp, branch, count, rules);
+      else requireSpecials(camp, branch, count);
       const job = start(trainPrice(tier, count), queue.at(-1)?.endAt, trainBoost);
-      const specials: Specials | null = isRegional(branch) ? takeSpecials(camp, branch, specialsNeeded(count)) : null;
+      const specials: Specials | null = needsOf(branch) ? takeSpecials(camp, branch, specialsNeeded(count)) : null;
       camp.jobs.push({ kind: "train", barracks, branch, tier, count, part: batchPart(camp, barracks, count), ...(specials && { specials }), ...job });
       return;
     }
@@ -237,8 +238,13 @@ function requireBatch(camp: CampState, barracks: Yard, tier: Tier, count: number
 function requireLore(camp: CampState, troop: Regional, count: number, rules: LearnRules): void {
   const blocked = regionalBlocked(camp, troop, rules);
   if (blocked) throw new CommandError(blocked);
+  requireSpecials(camp, troop, count);
+}
+/** Quân vùng và thuyền lớn tốn đặc sản. Loại không tốn thì qua luôn. */
+function requireSpecials(camp: CampState, troop: Troop, count: number): void {
+  const from = needsOf(troop);
   const need = specialsNeeded(count);
-  if (specialsHeld(camp, troop) < need) throw new CommandError(`Cần ${need} đặc sản vùng ${GROUND_NAME[REGIONAL[troop].land]}.`);
+  if (from && specialsHeld(camp, troop) < need) throw new CommandError(`Cần ${need} ${from === "bien" ? SEA_SPECIAL : `đặc sản vùng ${GROUND_NAME[from]}`}.`);
 }
 
 const trainingQueue = (camp: CampState, barracks: Yard) =>

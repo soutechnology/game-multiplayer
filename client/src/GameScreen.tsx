@@ -3,7 +3,7 @@ import {
   BEAST, BEAST_LEVELS, BOSS, BRANCH, BRANCHES, FACTION_NAME, HOME_LAND, PEOPLE, POINTS, RESOURCES, RESOURCE_NAME, STAMINA,
   NEW_BUILDING, BUILDINGS, atMaxSize, campPower, canPay, countTroops, currentQuest, foodHoursLeft, freeBuilders, helpsLeft, homeFaction, isPassable, marksOf, isStanding, nextDemob, questDone, questProgress, ratesPerHour, statsOf, tuning, upgradeBlocked, walkableFrom, worldDay,
   exempt, foodCut, fullMealHours, isShort, isThrifty, regionCenter,
-  NAVY, RING, SHIPS, Tile, cargoCount, cargoRoom, isFleet, isSolo, isShip, parseTroop, regionAt, campRow, facePoint, isWarLand, ringAt, safeUntil,
+  NAVY, RING, SHIPS, Tile, cargoCount, cargoRoom, isFleet, isSolo, isShip, parseTroop, regionAt, campRow, facePoint, isWarLand, ringAt, safeUntil, shoreReach,
   type AllyState, type Bag, type BandView, type BattleView, type BossView, type Building, type CampState, type Channel, type FlagView, type General, type OtherEntity, type Outpost, type OwnUnit, type PlayerInfo, type Quest, type Region, type Resource, type SiegeView, type Site, type SpiralView, type TributeView, type Troops,
 } from "@game/shared";
 import { audio, roarOf } from "./fx/audio.ts";
@@ -726,8 +726,8 @@ function TargetCard({ spiral, target, site, flag, client, camp, units, outposts,
         {enemy && still && move(other.id, afloat ? boats : waiting)}
         {enemy && still && !afloat && shoreNear(client, target.x, target.y) && (
           <>
-            {!go && <button onClick={() => onDispatch({ title: `Ném lao vào quân của ${name}`, raid: other.id, attacking: true, fleet: true })}>Đem Bè Lao ném lao từ dưới nước</button>}
-            {move(other.id, boats.filter((u) => Object.keys(u.army!.troops).some((k) => parseTroop(k).branch === "be_lao")))}
+            {!go && <button onClick={() => onDispatch({ title: `Ném vào quân của ${name}`, raid: other.id, attacking: true, fleet: true })}>Đem thuyền ném từ dưới nước</button>}
+            {move(other.id, boats.filter((u) => shoreReach(u.army!.troops) >= 0))}
           </>
         )}
       </div>
@@ -820,7 +820,8 @@ const tooMany = (count: number, limit: number) => (count >= limit ? <p className
 
 /** Quanh đây có nước để thuyền tới gần không. Máy chủ kiểm tra lại đường đi. */
 const shoreNear = (client: GameClient, x: number, y: number) => {
-  for (let dy = -NAVY.reach; dy <= NAVY.reach; dy++) for (let dx = -NAVY.reach; dx <= NAVY.reach; dx++) if (Math.hypot(dx, dy) <= NAVY.reach && client.tile(x + dx, y + dy) === Tile.Water) return true;
+  const far = NAVY.farReach;
+  for (let dy = -far; dy <= far; dy++) for (let dx = -far; dx <= far; dx++) if (Math.hypot(dx, dy) <= far && client.tile(x + dx, y + dy) === Tile.Water) return true;
   return false;
 };
 
@@ -830,7 +831,7 @@ function boatFor(unit: OwnUnit, units: readonly OwnUnit[]): OwnUnit | undefined 
   if (unit.march || army.garrison || army.load || army.task.kind !== "hold") return undefined;
   const count = countTroops(army.troops) + countTroops(army.wounded);
   return units.find((u) => u.army && isFleet(u.army.troops) && !u.march && u.army.task.kind === "hold" && !u.army.cargo
-    && Math.hypot(u.x - unit.x, u.y - unit.y) <= NAVY.reach + 1 && cargoRoom(u.army.troops) >= count);
+    && Math.hypot(u.x - unit.x, u.y - unit.y) <= NAVY.reach + 1 && cargoRoom(u.army.troops, u.army.leaders) >= count);
 }
 
 function UnitCard({ unit, name, now, selected, onFocus, run, camp, pace, outposts, home, fleet }: {

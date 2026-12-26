@@ -1,8 +1,8 @@
 import { useState } from "react";
 import {
-  BATTLE, BRANCH, FACTION_NAME, GENERAL, GENERALS, GROUNDS, GROUND_NAME, RARITY_NAME, SHARDS, SKILLS,
-  expToNext, isGrave, leaderBusy, leaderHp, leaderCap, levelForSkill, orderText, ownedLeaders, skillBlocked, skillCost, skillText, unlockBlocked, unlockCost,
-  type CampState, type General, type Ground, type Lead,
+  BATTLE, BOND, FACTION_NAME, GENERAL, GENERALS, GROUNDS, GROUND_NAME, RARITY_NAME, SHARDS, SKILLS,
+  bondOf, countTroops, expToNext, favourName, leadsKind, isGrave, leaderBusy, leaderHp, leaderCap, levelForSkill, orderText, ownedLeaders, skillBlocked, skillCost, skillText, unlockBlocked, unlockCost,
+  type CampState, type General, type Ground, type Lead, type Troops,
 } from "@game/shared";
 import { leaderLine } from "../fx/lines.ts";
 import { hpText, hpWait } from "./OutpostCards.tsx";
@@ -46,7 +46,7 @@ export function LeadersPanel({ camp, busy, now, pace, run, onBuild, onClose }: {
 }
 
 function LeaderCard({ general, camp, busy, now, pace, run }: { general: General; camp: CampState; busy: readonly General[]; now: number; pace: number; run: Run }) {
-  const { name, faction, branch, rarity } = GENERAL[general];
+  const { name, faction, branch, pair, rarity } = GENERAL[general];
   const own = camp.leaders.owned[general];
   const blocked = own ? null : unlockBlocked(camp, general);
   const away = own && leaderBusy(camp, general, busy, now, pace);
@@ -59,8 +59,10 @@ function LeaderCard({ general, camp, busy, now, pace, run }: { general: General;
     <div className="block leader-card">
       <Showcase general={general} />
       <div className="hero">
-        <div><h2>{name}</h2><p>Tướng {RARITY_NAME[rarity]}{faction && ` phe ${FACTION_NAME[faction]}`}{branch && `, giỏi dẫn ${BRANCH[branch].name}`}.</p></div>
+        <div><h2>{name}</h2><p>Tướng {RARITY_NAME[rarity]}{faction && ` phe ${FACTION_NAME[faction]}`}.</p></div>
       </div>
+      {branch && <p><strong>Quân ruột:</strong> {favourName(general)}. Quân ruột chiếm từ {num(BOND.share * 100)}% đạo thì lệnh mạnh thêm {num(BOND.order * 100)}% và tướng mất máu ít hơn {num(BOND.hurt * 100)}%.</p>}
+      {pair && <p><strong>Tài cặp ruột:</strong> {pair}</p>}
       <blockquote className="quote">{greeting.text}</blockquote>
       {away && <p className="warn">{away}{wait > 0 && ` Còn ${duration(wait)}.`}</p>}
       {lost && <p className="warn">{name} đã tử trận lúc cấp {lost.level}. Tuyển lại thì bắt đầu từ cấp 1 và rèn lại kỹ năng.</p>}
@@ -100,8 +102,18 @@ function LeaderCard({ general, camp, busy, now, pace, run }: { general: General;
   );
 }
 
+/** Tướng này hợp với đạo đang chọn tới đâu. */
+function Fit({ general, troops }: { general: General; troops: Troops }) {
+  if (!countTroops(troops) || !GENERAL[general].branch) return null;
+  switch (bondOf(general, troops)) {
+    case "ruot": return <p className="good">Hợp quân ruột: lệnh mạnh thêm {num(BOND.order * 100)}%. {GENERAL[general].pair}</p>;
+    case "khac": return <p className="warn">Tướng này không quen dẫn {leadsKind(general, true) ? "quân bộ" : "thuyền"}, lệnh chỉ còn {num(BOND.foreign * 100)}% sức.</p>;
+    default: return <p className="muted">Chưa đủ quân ruột. Quân ruột của tướng này: {favourName(general)}.</p>;
+  }
+}
+
 /** Chọn tướng chính, phó tướng và nhịp ra lệnh cho đạo quân sắp đi. */
-export function LeadPicker({ camp, busy, now, pace, lead, onChange }: { camp: CampState; busy: readonly General[]; now: number; pace: number; lead: Lead | null; onChange: (lead: Lead | null) => void }) {
+export function LeadPicker({ camp, troops, busy, now, pace, lead, onChange }: { camp: CampState; troops: Troops; busy: readonly General[]; now: number; pace: number; lead: Lead | null; onChange: (lead: Lead | null) => void }) {
   const free = ownedLeaders(camp).filter((g) => !leaderBusy(camp, g, busy, now, pace));
   if (!free.length) return <p className="muted">Không có tướng nào rảnh. Đạo này đi không có tướng.</p>;
   const chief = lead && camp.leaders.owned[lead.chief] ? lead.chief : null;
@@ -125,6 +137,7 @@ export function LeadPicker({ camp, busy, now, pace, lead, onChange }: { camp: Ca
             {beats > 0 && <label className="field">Ra lệnh {GENERAL[chief].order} ở
               <select value={lead.beat} onChange={(e) => onChange({ ...lead, beat: Number(e.target.value) })}>{Array.from({ length: BATTLE.maxBeats }, (_, i) => <option key={i} value={i + 1}>nhịp {i + 1}</option>)}</select>
             </label>}
+            <Fit general={chief} troops={troops} />
             <p className="muted">{GENERAL[chief].order}: {orderText(chief, orderScale(camp.leaders.owned[chief]!.skills[0]))}</p>
           </>
         )}

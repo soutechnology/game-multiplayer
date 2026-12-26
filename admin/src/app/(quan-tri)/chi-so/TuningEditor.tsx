@@ -63,7 +63,7 @@ export function TuningEditor({ list }: { list: TuningList }) {
       </table></div>
 
       <h2>Thuyền, ở bậc 1</h2>
-      <p className="muted">Thuyền Khoét khắc Bè Lao, Bè Lao khắc Bè Húc, Bè Húc khắc Thuyền Khoét.</p>
+      <p className="muted">Vai nhanh (Thuyền Khoét) khắc vai ném (Bè Lao), vai ném khắc vai nặng (Bè Húc), vai nặng khắc vai nhanh. Tên trong ngoặc là vai của thuyền.</p>
       {troops(SHIPS)}
 
       <h2>Tướng</h2>

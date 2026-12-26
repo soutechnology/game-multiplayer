@@ -1,6 +1,6 @@
 import { AnimatedSprite, Application, Container, Graphics, RenderLayer, Sprite, Text, UniformGroup, Texture } from "pixi.js";
 import { Viewport } from "pixi-viewport";
-import { ALLY_COLORS, BEAST, CHUNK, FLAG, FOG_CELL, GENERAL, RING, RINGS, SIEGE, countTroops, facePoint, isSolo, leaderHp, marchAt, ringAt, wallLeft, parseTroop, type BattleView, type BossView, type Disaster, type General, type Building, type FlagView, type OtherEntity, type OwnUnit, type Site, type Troops } from "@game/shared";
+import { ALLY_COLORS, BEAST, CHUNK, FLAG, FOG_CELL, GENERAL, RING, RINGS, SIEGE, countTroops, facePoint, isSolo, leaderHp, marchAt, ringAt, soloRole, wallLeft, parseTroop, type BattleView, type BossView, type Disaster, type General, type Building, type FlagView, type OtherEntity, type OwnUnit, type Site, type Troops } from "@game/shared";
 import { audio, roarOf, type Sound } from "../fx/audio.ts";
 import { reducedMotion } from "../fx/motion.ts";
 import { Numbers } from "../fx/numbers.ts";
@@ -1243,7 +1243,7 @@ const titled = (tag: string | null | undefined, name: string) => (tag ? `[${tag}
 function mainBranch(troops: Troops, wounded: Troops, chief?: General): string {
   const all = { ...wounded, ...troops };
   const [first] = Object.keys(all).sort((a, b) => all[b]! - all[a]!);
-  return first ? parseTroop(first).branch : (chief && GENERAL[chief].branch) ?? "vach_da";
+  return first ? parseTroop(first).branch : chief ? soloRole(chief) : "vach_da";
 }
 
 /** Đoán chỗ đứng trong vài giây máy chủ cho phép, hết hạn thì đứng yên chờ tin mới. */

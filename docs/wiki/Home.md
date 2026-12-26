@@ -37,7 +37,7 @@ Kỷ Nguyên Bá Chủ là game chiến thuật nhiều người chơi, chơi tr
 - [Bản đồ và các vùng](B%E1%BA%A3n-%C4%91%E1%BB%93-v%C3%A0-c%C3%A1c-v%C3%B9ng): 21 vùng, mây xám, dời trại
 - [Thiên tai và bệnh](Thi%C3%AAn-tai-v%C3%A0-b%E1%BB%87nh): lịch 10 tuần và cách phòng
 - [Đói dịch và cướp](%C4%90%C3%B3i-d%E1%BB%8Bch-v%C3%A0-c%C6%B0%E1%BB%9Bp): chuyện xảy ra sau thiên tai
-- [Thuyền và biển](Thuy%E1%BB%81n-v%C3%A0-bi%E1%BB%83n): ba loại thuyền, đổ bộ, đánh cá
+- [Thuyền và biển](Thuy%E1%BB%81n-v%C3%A0-bi%E1%BB%83n): mười hai loại thuyền, đổ bộ, đánh cá
 
 ## Chơi với người khác
 
