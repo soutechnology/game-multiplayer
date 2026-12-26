@@ -1,4 +1,4 @@
-"""Gói khung hình của tướng thành ảnh trò chơi đọc: python goi_tuong.py <mã trong bộ dựng> <thư mục khung> <thư mục ảnh nét> <thư mục assets>
+"""Gói khung hình của tướng thành ảnh trò chơi đọc: python dong_goi_tuong.py <mã trong bộ dựng> <thư mục khung> <thư mục ảnh nét> <thư mục assets>
 tuong/ và tuong_toan_than/ là ảnh tĩnh có nền; tuong_dong/ là chân dung động có nền; tuong_dung/ là cả người, động, nền trong suốt."""
 import sys, os, glob, numpy as np
 from PIL import Image
