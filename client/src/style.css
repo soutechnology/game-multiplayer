@@ -468,3 +468,18 @@ li:has(> .gained) > .icon { animation: bump 0.5s cubic-bezier(0.34, 1.8, 0.64, 1
 .world-regions [role="button"] { cursor: pointer; } .world-regions [role="button"]:hover path, .world-regions [role="button"]:focus-visible path { stroke: var(--ink); }
 .world-regions text { font-size: 50px; font-weight: 700; text-anchor: middle; fill: var(--ink); paint-order: stroke; stroke: rgb(255 253 248 / 0.85); stroke-width: 10px; pointer-events: none; }
 .world-regions image { pointer-events: none; } .world-regions .me { fill: #fff; stroke: var(--ink); stroke-width: 8; pointer-events: none; }
+
+/* Trùm */
+.boss-banner { border-image: none; border-radius: 10px; background: #5a2136; }
+.boss-banner.danger { background: #8f2a1e; }
+.boss-bar { display: grid; grid-template-columns: minmax(44px, auto) 1fr 44px; align-items: center; gap: 10px; }
+.boss-bar b { text-align: right; font-variant-numeric: tabular-nums; }
+.boss-legs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.boss-tale { display: grid; gap: 6px; padding: 10px 12px; border-radius: 10px; background: #dbe9e6; font-style: italic; }
+.boss-tale button, .boss-tale .muted { font-style: normal; }
+.boss .choices .hot { border-color: #3c7a48; background: linear-gradient(#f2fbe9, #c9e8bf); }
+.boss-row .line strong { flex: 1; } .boss-row .line small { flex: 0 1 auto; text-align: right; }
+.boss-row p { padding: 2px 4px 8px; }
+.boss-points { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.boss-points li { display: flex; justify-content: space-between; padding: 6px 10px; border-radius: 8px; background: rgb(120 80 30 / 0.08); }
+.boss-points .own { background: #ffe7a8; }

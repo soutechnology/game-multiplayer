@@ -3,6 +3,7 @@ import type { ServerSettings } from "@game/shared";
 import { load } from "../../../lib/api.ts";
 import { when } from "../../../lib/format.ts";
 import { AidForm } from "./AidForm.tsx";
+import { BossCallForm, BossForm } from "./BossForm.tsx";
 import { CallForm } from "./CallForm.tsx";
 import { CraftForm } from "./CraftForm.tsx";
 import { NatureForm } from "./NatureForm.tsx";
@@ -31,6 +32,8 @@ export default async function Page() {
       <NatureForm key={`t${live.thien_tai.version}`} week={week} {...live.thien_tai} />
       <SpiralForm key={`x${live.vong_xoay.version}`} week={week} {...live.vong_xoay} />
       <CallForm key={`g${live.goi_thien_tai.version}`} version={live.goi_thien_tai.version} />
+      <BossForm key={`b${live.trum.version}`} {...live.trum} />
+      <BossCallForm key={`k${live.goi_trum.version}`} version={live.goi_trum.version} />
 
       <h2>Các lần đổi gần nhất</h2>
       {changes.length === 0 ? <p className="empty">Chưa ai đổi gì, máy chủ đang dùng số mặc định.</p> : (

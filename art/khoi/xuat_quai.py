@@ -9,13 +9,13 @@ import sys, os, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import quai_bo as b
 from quai_dem import QUAI
-from trum_dem import TRUM
+from trum_dem import TRUM, TRUM_LE
 from nhom_dem import NHOM
 from xuat_quan import CAO_DO, HUONG, HUONG_TRAI, DONG_TAC
 MAU = 12
 def bo(ma):
     """Lớp dựng hình, bảng góc xoay từng hướng, số khung từng động tác, độ phóng khi chụp."""
-    if ma in TRUM: return TRUM[ma], {'dn': 25}, {'dung': 8, 'danh': 8}, 1.
+    if ma in TRUM or ma in TRUM_LE: return {**TRUM, **TRUM_LE}[ma], {'dn': 25}, {'dung': 8, 'danh': 8}, 1.
     if ma in NHOM: return NHOM[ma], HUONG, {'dung': 4, 'di': 8}, 1.25
     return QUAI[ma], HUONG, DONG_TAC, getattr(QUAI[ma], 'boi', 1.25)
 def canh_(L, w, mau): b.moi(w, w, mau); b.dem(); b.san(); b.may(CAO_DO, (0, 0, L.tam), L.khung); g = b.K(); return g, L(g)
@@ -33,8 +33,8 @@ def bong_mem(a, le=0.):
     la = (v[..., :3].max(-1) < 34) & (v[..., 3] < 150); v[..., 3] = np.where(la, v[..., 3] * k, v[..., 3]); v[v[..., 3] <= 12] = 0; return Image.fromarray(v)
 def goi(vao, ra, cac_ma, trai=False):
     from PIL import Image
-    import danh_sach, dong_goi; danh_sach.TAT_CA.update({**QUAI, **TRUM, **NHOM})
-    for L in (*QUAI.values(), *TRUM.values(), *NHOM.values()): L.co_mau = False
+    import danh_sach, dong_goi; danh_sach.TAT_CA.update({**QUAI, **TRUM, **TRUM_LE, **NHOM})
+    for L in (*QUAI.values(), *TRUM.values(), *TRUM_LE.values(), *NHOM.values()): L.co_mau = False
     for ma in cac_ma:
         L, dong_goi.HUONG, D, _ = bo(ma); dong_goi.lam_bong = lambda a, le=getattr(L, 'le', 0.): bong_mem(a, le); dong_goi.dong_tac = lambda L, D=D: D; dong_goi.goi(vao, f'{ra}/quan_khoi', ma, trai=trai); f = f'{vao}/{ma}_chan_dung.png'
         if os.path.exists(f): a = Image.open(f); m = a.getchannel('A').point(lambda v: 255 * (v > 190)).getbbox(); a = a.crop(m); a.thumbnail((400, 400), 3); a.save(f'{ra}/hinh/{ma}.webp', quality=90, method=6)
