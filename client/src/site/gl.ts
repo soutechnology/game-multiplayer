@@ -24,12 +24,13 @@ let cpu: boolean | undefined;
  * Máy không có chip đồ hoạ thì vẽ cảnh bằng CPU, đủ nặng để treo cả máy: dùng ảnh tĩnh thay. Dò trên một canvas riêng,
  * vì canvas đã xin WebGL thì đen kín và che mất ảnh tĩnh nằm dưới.
  */
-function drawnByCpu(): boolean {
+export function drawnByCpu(): boolean {
   if (cpu !== undefined) return cpu;
   const gl = document.createElement("canvas").getContext("webgl");
   const info = gl?.getExtension("WEBGL_debug_renderer_info");
   cpu = !gl || /swiftshader|llvmpipe|software/i.test(String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER)));
   gl?.getExtension("WEBGL_lose_context")?.loseContext();
+  document.documentElement.classList.toggle("tinh", cpu);
   return cpu;
 }
 

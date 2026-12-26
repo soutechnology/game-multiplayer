@@ -1,13 +1,13 @@
 import { useEffect, useRef } from "react";
 import type { Faction } from "@game/shared";
-import { animate, reducedMotion } from "./gl.ts";
+import { animate, drawnByCpu, reducedMotion } from "./gl.ts";
 import { Motes } from "./motes.ts";
 
 /** Riêng lớp hạt bay, đặt trên một cảnh đã có sẵn. */
 export function Air({ faction }: { faction: Faction }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
-    if (reducedMotion()) return;
+    if (reducedMotion() || drawnByCpu()) return;
     const motes = new Motes(canvas.current!);
     motes.become(faction);
     let before = performance.now();

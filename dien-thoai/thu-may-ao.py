@@ -37,7 +37,10 @@ def tap(find, label, wait=90):
     except subprocess.SubprocessError as error:
         # Máy ảo tắt rồi thì chỉ còn nhật ký đã chép ra, in phần cuối để đọc được ngay trong lượt chạy.
         log.flush()
-        print((out / "nhat-ky.txt").read_text(errors="replace")[-12000:])
+        print((out / "nhat-ky.txt").read_text(errors="replace")[-6000:])
+        # Máy ảo chết không để lại lời nào, nhân Linux của máy chạy mới biết nó hết bộ nhớ hay hỏng giữa chừng.
+        for look in ("sudo dmesg | tail -25", "free -m", "ps aux --sort=-rss | head -8 | cut -c1-160"):
+            print(f"$ {look}\n" + subprocess.run(look, shell=True, capture_output=True, text=True, timeout=60).stdout)
         sys.exit(f"Không thấy {label}, và máy ảo đã tắt ({error}). Xem nhật ký ở trên hoặc nhat-ky.txt.")
     for look in ("ip -4 addr", "nc -z -w 3 10.0.2.2 8080 && echo noi duoc 10.0.2.2 || echo khong noi duoc 10.0.2.2", "logcat -d -t 80 -s Capacitor Capacitor/Console chromium AndroidRuntime"):
         print(subprocess.run(["adb", "shell", look], capture_output=True, text=True, timeout=60).stdout)

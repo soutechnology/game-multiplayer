@@ -44,7 +44,7 @@
 .slot svg { flex: none; width: 20px; fill: none; stroke: #b08a4e; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; } .slot.good > svg { stroke: #9fd66a; }
 .slab input:not([type="radio"]) { flex: 1; width: 100%; min-width: 0; height: 100%; padding: 0 10px; border: 0; outline: 0; background: none; color: #fff1d6; caret-color: #ffb648; font: 600 16px/1 "Be Vietnam Pro", system-ui, sans-serif; } .slab input::placeholder { color: #a39682; font-weight: 400; opacity: 1; }
 .slab input:-webkit-autofill { -webkit-text-fill-color: #fff1d6; transition: background-color 99999s; }
-.slab .eye { flex: none; min-width: 42px; min-height: 42px; padding: 0; border-image: none; color: inherit; }
+.slab .eye { flex: none; min-width: 42px; min-height: 42px; padding: 0; border-image-source: none; color: inherit; }
 .notches { display: flex; gap: 3px; } .notches i { width: 11px; height: 7px; transform: skewX(-24deg); background: #0c0b0e; box-shadow: inset 0 0 0 1px #5a4a34; } .notches .lit { background: linear-gradient(#ffd27a, #f0701a); box-shadow: 0 0 8px rgb(255 120 30 / 0.8); }
 .crests { min-width: 0; } .crests legend { float: left; width: 100%; margin-bottom: 4px; color: #e6c58c; font: 800 15px/1.2 var(--khac); }
 .crests > div { clear: both; display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; } .crests label { position: relative; }
@@ -62,7 +62,7 @@
 .forge, .slab .primary { min-height: 50px; padding: 0 24px 2px; border-image: url("/web/bia_nut.webp") 74 112 fill / 21px 31px stretch; color: #ffe9bd; font: 800 20px/1 var(--khac); text-shadow: 0 2px 2px rgb(40 4 0 / 0.95), 0 0 14px rgb(255 160 60 / 0.35); white-space: nowrap; transition: filter 0.18s, translate 0.1s; }
 .forge.quiet { border-image-source: url("/web/bia_nut_phu.webp"); font-size: 16px; padding: 0 12px 2px; text-shadow: 0 2px 2px #000; } .forge:disabled { border-image: url("/web/bia_nut_phu.webp") 74 112 fill / 21px 31px stretch; color: #c9bda8; }
 @media (hover: hover) { .forge:hover:not(:disabled, :active) { filter: brightness(1.22) drop-shadow(0 0 12px rgb(255 110 40 / 0.55)); } } .forge:active:not(:disabled) { scale: 1; translate: 0 2px; filter: brightness(0.85); }
-.slab .link, .slab form p a { justify-self: center; min-height: 40px; padding: 0 10px; border-image: none; background: none; color: #e6c58c; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: #7d6338; } .slab .auth-panel h2 { margin: 0; color: #ffd993; font: 800 18px/1.2 var(--khac); } .slab .auth-panel p { margin: 0; font-size: 13px; color: #cdbfa9; } .slab .auth-panel > label { display: grid; gap: 5px; color: #e6c58c; } .slab .auth-panel input { height: 42px; padding: 0 16px; border-image: url("/web/bia_o.webp") 34 fill / 15px stretch; } .slab .auth-panel p.error { color: #ffe6da; } .slab .auth-panel > label { font-size: 13px; } .slab .primary { font-size: 16px; }
+.slab .link, .slab form p a { justify-self: center; min-height: 40px; padding: 0 10px; border-image-source: none; background: none; color: #e6c58c; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: #7d6338; } .slab .auth-panel h2 { margin: 0; color: #ffd993; font: 800 18px/1.2 var(--khac); } .slab .auth-panel p { margin: 0; font-size: 13px; color: #cdbfa9; } .slab .auth-panel > label { display: grid; gap: 5px; color: #e6c58c; } .slab .auth-panel input { height: 42px; padding: 0 16px; border-image: url("/web/bia_o.webp") 34 fill / 15px stretch; } .slab .auth-panel p.error { color: #ffe6da; } .slab .auth-panel > label { font-size: 13px; } .slab .primary { font-size: 16px; }
 .notice { display: grid; justify-items: center; gap: 12px; padding: 24px 0; text-align: center; } .notice p { margin: 0; font-size: 17px; } .notice b { color: #ffd993; font: 800 30px/1.2 var(--khac); font-variant-numeric: tabular-nums; }
 .site.over-field { background: none; } .site.over-field main { position: relative; z-index: 1; background: var(--deep); }
 
@@ -82,3 +82,5 @@
   .muster { --u: min(0.92vw, 0.8svh); --ban: 74; --xa: 40; --dai: 108; } .logo { left: 50%; translate: -50% 0; top: 10px; width: min(44vw, 22svh); } .slab { width: min(372px, 94vw); padding-inline: 32px; } .warband img { height: 44svh; bottom: 40svh; }
 }
 @media (prefers-reduced-motion: reduce) { .muster *, .slab, .warband { animation: none !important; transition: none !important; } }
+/* Máy vẽ bằng CPU (gl.ts): cảnh đứng yên, chỉ giữ phản hồi khi bấm. */
+.tinh :is(.giant, .fighter, .glow, .spark, .warband, .warband img) { animation: none; } .tinh .spark { opacity: 0; }
