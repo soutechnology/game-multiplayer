@@ -31,6 +31,7 @@ Không dùng máy lệnh thì mở file trên trang GitHub rồi bấm nút tả
 | `tranh/mau/` | Tranh làm mẫu kiểu vẽ, đưa kèm khi vẽ hình mới | |
 | `mo-hinh/<mã>/` | Mô hình 3D có xương của Tripo, vũ khí, `.blend` và bản nhẹ có cử động. Mã ở `art/khoi/linh_3d/`, thú ở `art/khoi/thu_3d/` | Đang làm |
 | `am-thanh/` | Tiếng động và tiếng gầm gốc `.wav` của Kling, câu lệnh và cách cắt nằm trong `kling.py` | `assets/am_thanh/`, trừ nhạc và tiếng môi trường |
+| `am-thanh/nhac_*.flac` | Bản gốc nhạc nền làm bằng Suno, câu lệnh ở `.txt` cùng tên, chỗ cắt và chỗ nối vòng nằm trong `nhac.py` | `assets/am_thanh/nhac_*.mp3` |
 
 Tướng vẽ lại từ mẫu Blender trên thân người Rain và Snow của Blender Foundation (CC BY 4.0), dùng ở đâu cũng phải giữ dòng ghi nguồn. Nguồn đã ghi trong bảng Cài đặt của game.
 
@@ -62,6 +63,10 @@ Mỗi lần khoảng 0,011 đô. Muốn vẽ hẳn hình mới cùng kiểu thì
 ```sh
 python assets/goc/am-thanh/kling.py ghep assets/goc/am-thanh assets/am_thanh gam_cua_dat
 ```
+
+GLB tải từ Tripo Studio (`goc-tripo.glb`, trừ Thú gió) được nén kiểu Meshopt, Blender báo lỗi khi mở. Mở nén trước bằng `art/khoi/thu_3d/giai_nen.mjs`.
+
+`da-sua.glb` là bản Tripo đã sửa lỗi (chân thừa, sừng thừa, sừng lệch) bằng `art/khoi/thu_3d/sua.py`. Làm cử động từ bản này, không từ `goc-tripo.glb`. `goc-tripo-lan-1.glb` là bản hỏng, chỉ giữ để đối chiếu.
 
 ## Thêm file mới
 
