@@ -1,20 +1,20 @@
-name: App Android
+name: App
 
-# Dựng tệp cài cho Android và thử nó trên máy ảo. Tệp ra chưa ký: khóa ký không nằm trong kho công khai này.
+# Dựng app Android và iPhone rồi thử trên máy ảo. Tệp ra chưa ký: khóa ký không nằm trong kho công khai này.
 on:
   pull_request:
-    paths: ["dien-thoai/**", ".github/workflows/app-android.yml"]
+    paths: ["dien-thoai/**", ".github/workflows/app.yml"]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: app-android-${{ github.ref }}
+  group: app-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  dung:
+  android:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -35,8 +35,8 @@ jobs:
           if-no-files-found: error
 
   # Máy ảo nằm chung mạng với máy chạy game, nên thử được cả phần tự tìm máy chủ.
-  thu:
-    needs: dung
+  thu-android:
+    needs: android
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -66,4 +66,36 @@ jobs:
         if: always()
         with:
           name: anh-may-ao
+          path: anh
+
+  # Máy ảo iPhone không cần chữ ký. Bản cài lên máy thật phải ký bằng tài khoản Apple của chủ dự án.
+  iphone:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: dien-thoai/package-lock.json
+      - run: npm ci && npm run dong-bo
+        working-directory: dien-thoai
+      - run: >-
+          xcodebuild build -project App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator
+          -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO -quiet
+        working-directory: dien-thoai/ios/App
+      # Runner macOS không có Docker, nên chỉ thử được màn mở đầu và việc xoay ngang.
+      - name: Mở trên máy ảo và chụp màn hình
+        run: |
+          may=$(xcrun simctl list devices available -j | node -e 'const l = Object.values(JSON.parse(require("fs").readFileSync(0)).devices).flat().filter((d) => /^iPhone/.test(d.name)); console.log(l.at(-1).udid)')
+          xcrun simctl bootstatus "$may" -b
+          xcrun simctl install "$may" dien-thoai/ios/App/build/Build/Products/Debug-iphonesimulator/App.app
+          xcrun simctl launch "$may" vn.trieurut.game
+          mkdir -p anh
+          sleep 12 && xcrun simctl io "$may" screenshot anh/iphone.png
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: anh-iphone
           path: anh
