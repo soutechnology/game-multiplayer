@@ -40,6 +40,7 @@ def nga(t):
     a=30*h-28*d; b=18*h-9*d; canh_(p,a,b,14*h-2*e,6*d,0)
     for j,k in enumerate('lr'): yy=1-2*j; p['ik']['chan_'+k]=dict(b=(.02*d,.025*yy*d,0),theo=0.,xoay=(12*yy*d,0,0),kh=(-1,.9*d*yy,0))
     return p
+def sang(a,t): return 1.
 SANG=[]; HAM=dict(dung=(dung,TD),di=(di,TI),danh=(danh,TA),nga=(nga,TN)); VAT=[]; CAM={}; CHAM={}; NHOM=lambda q:'than' if q in('than','co') else q
 KE={('than','dau')}|{(a+b,c+b) for b in 'lr' for a,c in (('canh_','cang_'),('cang_','mut_'),('dui_','ong_'),('ong_','ban_'))}|{('than',a+b) for a in('canh_','dui_') for b in 'lr'}
 MAY=dict(dung=((0,0,.33),62),di=((0,0,.40),56),danh=((.04,0,.36),56),nga=((.04,0,.24),60)); XA=2.4
