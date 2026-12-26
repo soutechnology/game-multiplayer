@@ -1,4 +1,5 @@
 import { existsSync } from "node:fs";
+import { join, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import rateLimit from "@fastify/rate-limit";
 import fastifyStatic from "@fastify/static";
@@ -12,14 +13,15 @@ import { connect } from "./db.ts";
 import { CommandError } from "./errors.ts";
 import { SignupGuard } from "./signup.ts";
 import { World, type Viewer } from "./world.ts";
+import { holdWorldLock } from "./worldLock.ts";
 
 const CLIENT_DIR = fileURLToPath(new URL("../../client/dist", import.meta.url));
+const BUILT = join(CLIENT_DIR, "app") + sep;
 const HELLO_TIMEOUT_MS = 10_000;
 const HEARTBEAT_MS = 20_000;
 const MAX_BUFFERED = 8 * 1024 * 1024;
 /** Số tin tối đa một kết nối được gửi trong một giây. */
 const MAX_MESSAGES_PER_SECOND = 30;
-const WORLD_LOCK = 7_260_001;
 
 declare module "fastify" {
   /** Cổng riêng cho trang quản trị, dùng chung thế giới đang chạy với game. */
@@ -32,13 +34,15 @@ export interface AppOptions {
   logger?: boolean;
   /** Chạy nhanh gấp bao nhiêu lần, chỉ dùng để chơi thử và kiểm thử. */
   pace?: number;
+  /** Dải địa chỉ của máy đứng trước (Caddy, nginx). Có nó thì `request.ip` mới là người chơi, không phải máy đứng trước. */
+  trustProxy?: string[];
   /** Chống máy tạo tài khoản hàng loạt. Chỉ tắt khi kiểm thử. */
   signupGuard?: boolean;
   /** Trang hoặc nhóm chat để người mất tài khoản tìm ban quản trị. */
   supportUrl?: string | null;
 }
 
-export async function createApp({ databaseUrl, appOrigins = [], logger = false, pace = 1, signupGuard = true, supportUrl = null }: AppOptions): Promise<FastifyInstance> {
+export async function createApp({ databaseUrl, appOrigins = [], logger = false, pace = 1, signupGuard = true, supportUrl = null, trustProxy = [] }: AppOptions): Promise<FastifyInstance> {
   const db = connect(databaseUrl);
   const lock = await holdWorldLock(databaseUrl);
   const world = await World.load(db, pace).catch(async (error: unknown) => {
@@ -48,7 +52,7 @@ export async function createApp({ databaseUrl, appOrigins = [], logger = false, 
   });
   world.start();
 
-  const app = Fastify({ logger, bodyLimit: 16 * 1024 });
+  const app = Fastify({ logger, bodyLimit: 16 * 1024, trustProxy: trustProxy.length > 0 && trustProxy });
   app.decorate("admin", await createAdminApi(db, world, logger));
   const originAllowed = (request: FastifyRequest): boolean => {
     const { origin, host } = request.headers;
@@ -153,6 +157,9 @@ export async function createApp({ databaseUrl, appOrigins = [], logger = false, 
     return { ok: true };
   });
 
+  /** Để trang web đếm ngược tới giờ mở máy chủ. */
+  app.get("/api/opening", async () => ({ opensAt: world.openedAt, open: world.openedAt <= Date.now() }));
+
   app.get("/ws", { websocket: true }, (socket) => {
     let viewer: Viewer | null = null;
     let greeted = false;
@@ -222,7 +229,13 @@ export async function createApp({ databaseUrl, appOrigins = [], logger = false, 
     };
   });
 
-  if (existsSync(CLIENT_DIR)) await app.register(fastifyStatic, { root: CLIENT_DIR });
+  if (existsSync(CLIENT_DIR)) {
+    await app.register(fastifyStatic, {
+      root: CLIENT_DIR,
+      // Tên tệp trong /app có mã băm, nội dung không bao giờ đổi nên máy người chơi giữ luôn. Tệp khác thì hỏi lại mỗi lần.
+      setHeaders: (reply, path) => { if (path.startsWith(BUILT)) reply.header("cache-control", "public, max-age=31536000, immutable"); },
+    });
+  }
 
   app.addHook("onClose", async () => {
     await app.admin.close();
@@ -265,23 +278,4 @@ function parse(text: string): ClientMessage | null {
   } catch {
     return null;
   }
-}
-
-/** Thế giới nằm trong bộ nhớ của đúng một tiến trình. Tiến trình thứ hai sẽ dừng ngay thay vì ghi đè dữ liệu. */
-async function holdWorldLock(databaseUrl: string): Promise<{ release(): Promise<void> }> {
-  const { default: pg } = await import("pg");
-  const client = new pg.Client({ connectionString: databaseUrl });
-  await client.connect();
-  let releasing = false;
-  client.on("error", (error) => {
-    if (releasing) return;
-    console.error("Mất khóa thế giới, dừng máy chủ để tránh ghi đè:", error.message);
-    process.exit(1);
-  });
-  const { rows } = await client.query("select pg_try_advisory_lock($1) as held", [WORLD_LOCK]);
-  if (!rows[0].held) {
-    await client.end();
-    throw new Error("Đã có một máy chủ khác đang chạy thế giới này.");
-  }
-  return { release: () => { releasing = true; return client.end(); } };
 }

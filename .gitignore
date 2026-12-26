@@ -6,3 +6,6 @@ __pycache__
 .next/
 next-env.d.ts
 *.tsbuildinfo
+# Riêng của từng máy chủ: tên miền, mật khẩu, bản sao lưu. Kho này công khai, đừng bao giờ đưa lên.
+may-chu-rieng/
+sao-luu/
