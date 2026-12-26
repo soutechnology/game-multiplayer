@@ -1,5 +1,5 @@
 /* Trang đầu: tranh bìa phủ kín màn hình và bảng ghi danh nằm trong khoảng tối giữa bệ đá.
-   Tranh có hai khung: 16:9 cho máy tính, 19.5:9 cho điện thoại nằm ngang. Chân hai người giao đấu luôn ở khoảng 44% chiều cao, nên bảng bắt đầu ngay dưới đó. */
+   Tranh có ba khung: 16:9 cho máy tính, 19.5:9 cho điện thoại nằm ngang, bản dọc chỉ có hai người giao đấu trên tường đá. Chân hai người giao đấu luôn ở khoảng 44% chiều cao, nên bảng bắt đầu ngay dưới đó. */
 .key-art { position: fixed; z-index: 0; inset: 0; overflow: hidden; background: #0d1119; }
 .key-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 42%; transform-origin: 50% 30%; transition: transform 1.2s cubic-bezier(0.5, 0, 0.8, 0.4), opacity 1.1s 0.2s; }
 .key-art.charge img { transform: scale(1.8); opacity: 0.15; }
@@ -57,7 +57,8 @@
   .forge, .slab .primary { min-height: 40px; font-size: 16.5px; } .deeds { margin-top: 0; } .slab .link { min-height: 28px; }
 }
 @media (max-aspect-ratio: 1/1) {
-  .key-art img { top: 13svh; height: 50svh; mask-image: linear-gradient(transparent, #000 16%); } .key-art { background: #070a10; } .muster { padding-top: 44svh; } .logo { left: 50%; translate: -50% 0; top: 10px; width: min(42vw, 19svh); } .slab { width: min(350px, 94vw); }
-  .key-art::after { background: linear-gradient(transparent 36%, #070a10 58%); }
+  .key-art img { object-position: 50% 0; } .muster { padding-top: 44svh; } .logo { left: 50%; translate: -50% 0; top: 10px; width: min(42vw, 19svh); } .slab { width: min(350px, 94vw); }
+  .key-art::after { background: linear-gradient(rgb(12 14 30 / 0.55), transparent 22% 62%, rgb(5 7 11 / 0.6)); }
 }
+@media (max-aspect-ratio: 1/1) and (min-width: 600px) { .muster { padding-top: min(95vw, 100svh - 380px); } }
 @media (prefers-reduced-motion: reduce) { .muster *, .slab, .key-art img { animation: none !important; transition: none !important; } }

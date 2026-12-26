@@ -102,7 +102,8 @@ Tách nhánh từ `claude/project-thread-eu46qw`, đẩy lên nhánh riêng củ
 
 | Tệp trong `assets` | Dựng bằng | Ghi chú |
 |---|---|---|
-| `web/bia_chinh`, `web/bia_ngang` | `khoi/trang_dau/dang.py`, `canh_chung.py` rồi `tranh.py` | Tranh bìa cho màn máy tính và cho điện thoại nằm ngang (thêm chữ `dt`, hai tướng ngoài đứng xa hơn). `dang.py` lưu từng tướng ra `.blend` và in độ lệch giữa bàn tay và cán vũ khí, phải dưới 10 mm. Quân lấy từ `xuat_quan.py` |
+| `web/bia_chinh`, `web/bia_ngang`, `web/bia_doc` | FLUX 3.1 Image, chế độ `fast` | Tranh bìa cho màn máy tính, điện thoại nằm ngang và điện thoại dọc. Vẽ từ ảnh dựng cảnh (chỉ để giữ bố cục) kèm ảnh mẫu của bốn tướng, 1344x768, 1536x672 và 704x1520, sửa từng chỗ bằng lệnh sửa ảnh rồi phóng lên. Chân hai người giao đấu phải ở khoảng 44% chiều cao màn hình, vì bảng ghi danh bắt đầu ngay dưới đó |
+| Ảnh dựng cảnh | `khoi/trang_dau/dang.py`, `canh_chung.py` rồi `tranh.py` | Chỉ dùng làm bố cục cho tranh bìa, không vào game |
 | `web/khung`, `nut`, `nut_phu`, `nut_tat` | Vẽ tay bằng SVG | Khung và nút của bảng ghi danh, cắt chín mảnh trong `muster.css` |
 | `web/huy_hieu_<phe>` | `khoi/trang_dau/khung.py` | Huy hiệu phe ở bảng ghi danh |
 | `web/ten` | `khoi/trang_dau/ten.py` | Tên game trên mặt trời đá và ngà voi, nền trong |

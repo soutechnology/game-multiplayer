@@ -12,7 +12,10 @@ def adb(*args):
     return subprocess.run(["adb", *args], check=True, capture_output=True, timeout=60).stdout
 
 def shot(label):
-    (out / f"{label}.png").write_bytes(adb("exec-out", "screencap", "-p"))
+    image = adb("exec-out", "screencap", "-p")
+    if not image.startswith(b"\x89PNG"):
+        raise subprocess.SubprocessError("máy ảo không trả ảnh")  # Tệp rỗng làm hỏng bước đưa ảnh lên bản nháp.
+    (out / f"{label}.png").write_bytes(image)
 
 def nodes():
     try:
