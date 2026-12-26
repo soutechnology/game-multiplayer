@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { GENERALS, TROOPS, type General, type Troop } from "./balance.ts";
 
 /** Xem trận đánh người hay đánh thú. */
 export const BATTLE_SIDES = ["nguoi", "thu"] as const;
@@ -12,6 +13,13 @@ export const BattleStatsQuery = z.object({
   ngay: z.coerce.number().int().min(1).max(100).default(30),
 });
 
+/** Hỏi gợi ý chỉnh cho một loại quân hoặc một tướng. Phe không có chỉ số riêng nên không gợi ý được. */
+export const SuggestQuery = z.discriminatedUnion("theo", [
+  z.object({ theo: z.literal("quan"), ma: z.enum(TROOPS), ngay: BattleStatsQuery.shape.ngay }),
+  z.object({ theo: z.literal("tuong"), ma: z.enum(GENERALS), ngay: BattleStatsQuery.shape.ngay }),
+]);
+export type SuggestTarget = { theo: "quan"; ma: Troop } | { theo: "tuong"; ma: General };
+
 export const BATTLE_STATS = {
   /** Hai bên lệch sức không quá mức này thì coi là ngang sức. */
   even: 1.25,
@@ -21,6 +29,8 @@ export const BATTLE_STATS = {
   fights: 30, players: 5,
   /** Tỉ lệ thắng lệch khỏi một nửa ít nhất chừng này mới đáng chỉnh. */
   gap: 0.05,
+  /** Mỗi lần gợi ý chỉ đổi một chỉ số, nhiều nhất chừng này. */
+  step: 0.15,
 } as const;
 
 /** Kết quả gộp của một loại quân, tướng hoặc phe. */
@@ -39,6 +49,17 @@ export interface BattleRow {
   lost: number;
 }
 export interface BattleStats { total: number; versions: { version: number; fights: number }[]; rows: BattleRow[] }
+
+/** Tỉ lệ thắng của một loại quân hay tướng, trước và sau khi đổi số. */
+export interface Shift { key: string; before: number; after: number }
+/**
+ * it: bản đang dùng chưa đủ trận. can_bang: không cần chỉnh. khong_ra: đổi trong mức cho phép cũng không khá hơn.
+ * goi_y: path là đường dẫn trong Tuning, others là những bên khác đổi theo thấy rõ.
+ */
+export type Suggestion = { version: number; even: number } & (
+  | { state: "it" | "can_bang" | "khong_ra" }
+  | { state: "goi_y"; path: string; from: number; to: number; before: number; after: number; others: Shift[] }
+);
 
 export type Balance = "it" | "manh" | "yeu" | "can_bang";
 /** Khoảng tin cậy 95% của tỉ lệ thắng (Wilson), để vài trận may rủi không thành kết luận. */

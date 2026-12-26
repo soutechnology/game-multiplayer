@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
-  BATTLE_GROUPS, BATTLE_STATS, BRANCH, FACTION_NAME, FLYERS, GENERAL, REGIONALS, SHIPS, battleVerdict, winRange, type Balance, type BattleGroup, type BattleRow, type BattleSides, type BattleStats, type Faction, type General, type Troop,
+  BATTLE_GROUPS, BATTLE_STATS, FLYERS, REGIONALS, SHIPS, battleVerdict, winRange, type Balance, type BattleGroup, type BattleRow, type BattleSides, type BattleStats,
 } from "@game/shared";
 import { load } from "../../../../lib/api.ts";
 import { num } from "../../../../lib/format.ts";
+import { nameOf } from "../names.ts";
 import { Views } from "../Views.tsx";
 
 export const metadata: Metadata = { title: "Thống kê trận" };
@@ -19,9 +20,6 @@ const ORDER: Balance[] = ["manh", "yeu", "can_bang", "it"];
 /** Tỉ lệ thắng xa một nửa từ mức này thì là mất cân bằng nặng. */
 const SERIOUS = 0.1;
 const percent = (n: number) => `${num(n * 100 + 0.5)}%`;
-/** Loại quân, tướng đã bỏ khỏi game thì vẫn hiện mã, để số liệu cũ còn đọc được. */
-const nameOf = (group: BattleGroup, key: string): string =>
-  (group === "quan" ? BRANCH[key as Troop]?.name : group === "tuong" ? GENERAL[key as General]?.name : FACTION_NAME[key as Faction]) ?? key;
 
 /** Mục có ô chỉnh của loại quân hay tướng này. Phe không có chỉ số riêng. */
 function tuneAt(group: BattleGroup, key: string): string | null {
@@ -89,7 +87,7 @@ export default async function Page({ searchParams }: PageProps<"/chi-so/thong-ke
                 <li key={`${r.group}:${r.key}`} data-level={r.off >= SERIOUS ? 3 : 2}>
                   <span className="tag" data-level={r.off >= SERIOUS ? 3 : 2}>{r.off >= SERIOUS ? "Nặng" : "Nhẹ"}</span>
                   <div><b>{r.group === "quan" ? "" : `${GROUP_NAME[r.group]} `}{nameOf(r.group, r.key)} đang quá {r.verdict === "manh" ? "mạnh" : "yếu"}</b><span>{story(r, r.was)}</span></div>
-                  {tune ? <Link className="button" href={`/chi-so?nhom=${tune}`}>Chỉnh lại</Link> : <span className="muted">Phe không có chỉ số riêng</span>}
+                  {tune ? <Link className="button" href={`/chi-so?nhom=${tune}&goi-y=${r.key}&ngay=${span}`}>Gợi ý chỉnh</Link> : <span className="muted">Phe không có chỉ số riêng</span>}
                 </li>
               );
             })}

@@ -32,7 +32,10 @@ export const FIELDS: ReadonlyMap<string, Field> = new Map<string, Field>([
 const at = (tuning: Tuning, path: string) => path.split(".").reduce<unknown>((o, k) => (o as Record<string, unknown>)[k], tuning) as number;
 /** Làm tròn để số như 14,199999 không hiện ra ô nhập. */
 const tidy = (n: number) => Math.round(n * 1_000) / 1_000;
-export const toDraft = (tuning: Tuning): Draft => Object.fromEntries([...FIELDS].map(([path, { percent }]) => [path, String(tidy(at(tuning, path) * (percent ? 100 : 1)))]));
+export const toDraft = (tuning: Tuning): Draft => Object.fromEntries([...FIELDS.keys()].map((path) => [path, inCell(path, at(tuning, path))]));
+
+/** Đổi một số trong Tuning sang chữ của ô nhập. */
+export const inCell = (path: string, value: number) => String(tidy(value * (FIELDS.get(path)!.percent ? 100 : 1)));
 
 export const isBad = (path: string, text: string) => {
   const [min, max] = FIELDS.get(path)!.range;

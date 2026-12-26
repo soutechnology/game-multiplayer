@@ -1,15 +1,21 @@
 import type { Metadata } from "next";
-import type { TuningList } from "@game/shared";
+import type { Suggestion, TuningList } from "@game/shared";
 import { load } from "../../../lib/api.ts";
 import { when } from "../../../lib/format.ts";
+import { SuggestionBox } from "./SuggestionBox.tsx";
 import { Views } from "./Views.tsx";
 import { TuningEditor } from "./TuningEditor.tsx";
 
 export const metadata: Metadata = { title: "Chỉ số trận" };
 
 export default async function Page({ searchParams }: PageProps<"/chi-so">) {
-  const { nhom } = await searchParams;
-  const { data, error } = await load<TuningList>("/tuning");
+  const { nhom, "goi-y": target, ngay } = await searchParams;
+  const theo = nhom === "tuong" ? "tuong" : "quan";
+  const asked = typeof target === "string" ? new URLSearchParams({ theo, ma: target, ...(typeof ngay === "string" && { ngay }) }) : null;
+  const [{ data, error }, advice] = await Promise.all([load<TuningList>("/tuning"), asked && load<Suggestion>(`/battle-suggest?${asked}`)]);
+  // Bản vừa đổi giữa hai lần đọc thì bỏ gợi ý, vì nó tính trên số cũ.
+  const suggestion = advice?.data && advice.data.version === data?.live ? advice.data : null;
+  const suggested = suggestion?.state === "goi_y" ? suggestion : undefined;
   const live = data?.versions[0];
   return (
     <>
@@ -20,8 +26,10 @@ export default async function Page({ searchParams }: PageProps<"/chi-so">) {
         </div>
         <Views at="chinh" />
       </div>
+      {advice?.error && <p className="error" role="alert">{advice.error}</p>}
+      {suggestion && <SuggestionBox theo={theo} ma={String(target)} suggestion={suggestion} />}
       {/* Bản mới được áp dụng thì dựng lại từ đầu, để ô nhập luôn bắt đầu từ bản đang dùng. */}
-      {data ? <TuningEditor key={data.live} list={data} open={typeof nhom === "string" ? nhom : undefined} /> : <p className="error" role="alert">{error}</p>}
+      {data ? <TuningEditor key={`${data.live}:${suggested?.path ?? ""}`} list={data} suggested={suggested} open={typeof nhom === "string" ? nhom : undefined} /> : <p className="error" role="alert">{error}</p>}
     </>
   );
 }

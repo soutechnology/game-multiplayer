@@ -4,7 +4,7 @@ import { useMemo, useState, useTransition, type ReactNode } from "react";
 import { BATTLE_KINDS, BATTLE_KIND_NAME, BEAST, BEASTS, BRANCH, BRANCHES, FLYERS, GENERAL, GENERALS, GIFT, LAND_KEYS, LEAD_KEYS, REGIONALS, SHIPS, STAT_KEYS, STAT_NAME, TIERS, orderText, type Troop, type TuningList } from "@game/shared";
 import { retune } from "../../../lib/actions.ts";
 import { when } from "../../../lib/format.ts";
-import { FIELDS, LAND_NAME, LEAD_NAME, TIME_KEYS, TIME_NAME, changesOf, fromDraft, isBad, stalemates, toDraft } from "./draft.ts";
+import { FIELDS, LAND_NAME, LEAD_NAME, TIME_KEYS, TIME_NAME, changesOf, fromDraft, inCell, isBad, stalemates, toDraft } from "./draft.ts";
 import { Trial } from "./Trial.tsx";
 
 const GROUPS = [
@@ -23,12 +23,12 @@ type Group = (typeof GROUPS)[number]["id"];
 
 const plain = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 3 });
 
-/** open: mục mở sẵn khi tới từ trang khác. */
-export function TuningEditor({ list, open }: { list: TuningList; open: string | undefined }) {
+/** open: mục mở sẵn khi tới từ trang khác. suggested: số gợi ý điền sẵn, vẫn chờ người quản trị áp dụng. */
+export function TuningEditor({ list, open, suggested }: { list: TuningList; open: string | undefined; suggested: { path: string; to: number } | undefined }) {
   const live = list.versions[0]!;
   const saved = useMemo(() => toDraft(live.tuning), [live]);
-  const [draft, setDraft] = useState(saved);
-  const [note, setNote] = useState("");
+  const [draft, setDraft] = useState(suggested ? { ...saved, [suggested.path]: inCell(suggested.path, suggested.to) } : saved);
+  const [note, setNote] = useState(suggested ? "Theo gợi ý từ thống kê trận" : "");
   const [group, setGroup] = useState<Group>(GROUPS.find((g) => g.id === open)?.id ?? "quan");
   const [checking, setChecking] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);

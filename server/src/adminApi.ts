@@ -4,8 +4,8 @@ import Fastify, { type FastifyInstance, type FastifyRequest } from "fastify";
 import type { Selectable } from "kysely";
 import { z } from "zod";
 import {
-  AdminLoginBody, BattleStatsQuery, DEFAULT_TUNING, FeedbackAnswer, GiftBody, ITEM_GROUPS, PLAYER_FILTERS, PlayerAct, RESOURCES, ReportAnswer, SETTINGS, SettingChange, SignAnswer, TuningChange, marksOf, pay, readTuning, settle, soldiersTotal,
-  type BattleStats, type Dossier, type Economy, type FeedbackLine, type GiftLine, type Inbox, type ItemGroup, type LedgerPage, type Listing, type PlayerDetail, type PlayerList, type PlayerRow, type ReportLine, type SeasonPlan, type ServerSettings, type SettingKey, type SettingLine, type SuspicionLine, type TuningList, type WorldRow,
+  AdminLoginBody, BattleStatsQuery, SuggestQuery, DEFAULT_TUNING, FeedbackAnswer, GiftBody, ITEM_GROUPS, PLAYER_FILTERS, PlayerAct, RESOURCES, ReportAnswer, SETTINGS, SettingChange, SignAnswer, TuningChange, marksOf, pay, readTuning, settle, soldiersTotal,
+  type BattleStats, type Suggestion, type Dossier, type Economy, type FeedbackLine, type GiftLine, type Inbox, type ItemGroup, type LedgerPage, type Listing, type PlayerDetail, type PlayerList, type PlayerRow, type ReportLine, type SeasonPlan, type ServerSettings, type SettingKey, type SettingLine, type SuspicionLine, type TuningList, type WorldRow,
 } from "@game/shared";
 import { adminLogin, adminLogout, findAdmin, knowAdmin, type Admin } from "./adminAuth.ts";
 import { battleStats } from "./battleStats.ts";
@@ -14,6 +14,7 @@ import { CommandError } from "./errors.ts";
 import { dossier, economy, fullStory, ledgerPage, suspicions } from "./ledgerRead.ts";
 import { powerOf } from "./ranks.ts";
 import { seasonPlan } from "./seasonPlan.ts";
+import { suggest } from "./suggest.ts";
 import type { Player, World } from "./world.ts";
 import type { Worlds } from "./worlds.ts";
 
@@ -172,6 +173,11 @@ export async function createAdminApi(db: Db, world: World, logger: boolean, { ad
   app.get("/battle-stats", async (request): Promise<BattleStats> => {
     const { tran, ngay } = BattleStatsQuery.parse(request.query);
     return battleStats(db, tran, ngay);
+  });
+
+  app.get("/battle-suggest", async (request): Promise<Suggestion> => {
+    const { ngay, ...target } = SuggestQuery.parse(request.query);
+    return suggest(db, target, ngay);
   });
 
   app.get("/gifts", async (): Promise<GiftLine[]> =>

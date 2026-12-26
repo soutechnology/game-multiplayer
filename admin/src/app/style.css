@@ -187,6 +187,7 @@ td.changed input { border: 2px solid var(--gold); } td small { display: block; c
 @media (max-width: 860px) { .alerts li { grid-template-columns: 1fr; gap: 8px; padding-inline: 16px; } .alerts .button { justify-self: start; } }
 
 /* Thống kê trận */
+.suggestion { display: grid; gap: 8px; } .suggestion h2 { font-size: 18px; }
 .filters { display: flex; flex-wrap: wrap; gap: 10px 28px; }
 .tag.weak { background: var(--gold-soft); color: #6d4300; } .fights td { vertical-align: middle; } .fights td:first-child .tag { margin-left: 10px; } .fights td:nth-child(2) { min-width: 300px; }
 .range { position: relative; display: block; height: 14px; margin-bottom: 4px; border-radius: 4px; background: linear-gradient(var(--edge), var(--edge)) 50% / 2px 100% no-repeat, var(--ground); }
