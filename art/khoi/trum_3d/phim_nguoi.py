@@ -2,7 +2,7 @@
 import sys,os,random,importlib,time; T0=time.time(); mo,viec=sys.argv[1:3]; doi=sys.argv[3:]; sys.argv=[mo]; B=importlib.import_module(mo); from nguoi import *
 from PIL import Image,ImageFilter
 from bpy_extras.object_utils import world_to_camera_view as wc
-n=B.n; s=n.s; LAM=os.environ.get('LAM','.'); W,H=960,720; c,g=canh(s,W,H,8,(.10,.115,.05)); L=B.SAI
+n=B.n; s=n.s; LAM=os.environ.get('LAM','.'); W,H=[int(x) for x in os.environ.get('CO','960,720').split(',')]; c,g=canh(s,W,H,8,(.10,.115,.05)); L=B.SAI
 def mt(ten,mau): m=bpy.data.materials.new(ten); m.use_nodes=True; b=m.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value=(*mau,1); b.inputs['Roughness'].default_value=1; b.inputs['Specular IOR Level'].default_value=.1; return m
 rd=random.Random(7); dat_=bpy.data.objects.new('dat_',None); s.collection.objects.link(dat_); g.parent=dat_; t=g.data.materials[0].node_tree; N=t.nodes.new; k=t.links.new; tc=N('ShaderNodeTexCoord'); xy=N('ShaderNodeSeparateXYZ'); k(tc.outputs['Object'],xy.inputs[0])
 def pt(op,a,b=None):
@@ -57,7 +57,7 @@ if viec=='nen':
         r.image_settings.file_format='PNG'; r.filepath=LAM+f'/v/nen_{a}.png'; bpy.ops.render.render(write_still=True)
         for o in an: o.hide_render=False
 else:
-    if viec=='phan': r.threads_mode='FIXED'; r.threads=1; k,m=int(doi[0]),int(doi[1]); ds=[(a,i) for a in ('danh','di','nga','dung') for i in range(0,round(B.HAM[a][1]*60)+(a in('nga','danh')),2)][k::m]
+    if viec=='phan': r.threads_mode='FIXED'; r.threads=1; k,m=int(doi[0]),int(doi[1]); ds=[(a,i) for a in ('danh','di','nga','dung') for i in range(0,round(min(B.HAM[a][1],float(os.environ.get('DUNG','9')) if a=='dung' else 99)*60)+(a in('nga','danh')),2)][k::m]
     else: ds=[(x.split(':')[0],int(x.split(':')[1])) for x in doi]
     for a,i in ds:
         ra=LAM+f'/v/{a}_{i:03d}.jpg'

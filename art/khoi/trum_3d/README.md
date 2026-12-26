@@ -9,9 +9,12 @@ Dáng người có hai tay hai chân dùng xương Tripo (biped, kiểu Unreal):
 | `xuyen.py` | Dò từng nhịp xem tay, chân, vũ khí có cắt qua thân hay lún đất không |
 | `tim.py` | Tự tìm thế tay sạch khi `xuyen.py` báo cắt |
 | `cua.py`, `cua_dat.py`, `trum_cua_ganh_cho.py` | Xương tám chân hai càng và bốn cử động của hai con cua |
+| `nua.py`, `bun0.py`, `bun1.py`, `giuday.py` | Trùm nửa thân (trên là người, dưới là bùn hay sóng): xương, bốn cử động của hai Tướng Bùn và Người Giữ Đáy |
+| `soi_gan.py` | Soi gần một nhịp: `python soi_gan.py bun1 danh .55 -40 20` |
 | `uon.py`, `dau.py`, `soi.py` | Uốn thử người mới nhận, soi gần đầu, tờ soi nhanh một cử động |
 | `go.py`, `xuat_nguoi.py` | Gỡ áo choàng và tóc bị dính vào tay, thêm bốn xương áo, xuất lại file |
 | `gac.py` | Leo Tán: chép gạc lớn lật sang bên kia |
+| `vay.py` | Thả Lưới: bỏ hai vây thừa bên phải mũ |
 | `phim_nguoi.py`, `ghep.py` | Chụp khung và ghép phim |
 
 ```sh
