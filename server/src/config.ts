@@ -11,4 +11,14 @@ export const config = {
   appOrigins: list(process.env.APP_ORIGINS),
   /** Máy đứng trước được tin khi nó nói người chơi ở địa chỉ nào, ví dụ `loopback,uniquelocal`. Bỏ trống khi người chơi nối thẳng vào đây. */
   trustProxy: list(process.env.TRUST_PROXY),
+  /** Đặt off khi thử tải bằng máy. Chạy thật thì để nguyên. */
+  signupGuard: process.env.SIGNUP_GUARD !== "off",
+  /** Trang hoặc nhóm chat của ban quản trị, hiện cho người quên cả mật khẩu lẫn mã khôi phục. */
+  supportUrl: supportUrl(process.env.SUPPORT_URL),
 };
+
+function supportUrl(given: string | undefined): string | null {
+  if (!given) return null;
+  if (!/^https?:$/.test(URL.parse(given)?.protocol ?? "")) throw new Error("SUPPORT_URL phải là một địa chỉ web đầy đủ, bắt đầu bằng https://");
+  return given;
+}

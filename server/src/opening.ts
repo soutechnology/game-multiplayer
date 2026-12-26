@@ -11,6 +11,7 @@ export const WIPED = [
   "accounts", "sessions", "players", "camps", "units", "explored", "reports", "commands", "gifts", "sites", "mines", "ruins", "regions", "wanderers", "disasters",
   "alliances", "alliance_members", "alliance_requests", "alliance_news", "flags", "flag_ruins", "aid", "trades", "convoys", "trade_marks", "sieges", "tributes",
   "chat_lines", "chat_groups", "chat_group_members", "chat_blocks", "chat_reports", "rank_weeks", "rank_winners",
+  "penalties", "player_acts", "feedback",
 ];
 
 const clock = new Intl.DateTimeFormat("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", hour: "2-digit", minute: "2-digit", hourCycle: "h23", day: "2-digit", month: "2-digit", year: "numeric" });

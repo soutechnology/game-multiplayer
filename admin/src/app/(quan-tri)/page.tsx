@@ -26,7 +26,7 @@ export default async function Page({ searchParams }: PageProps<"/">) {
                 <tbody>
                   {data.players.map((p) => (
                     <tr key={p.id}>
-                      <td><Link href={`/nguoi-choi/${p.id}`}>{p.tag && `[${p.tag}] `}{p.name}</Link></td>
+                      <td><Link href={`/nguoi-choi/${p.id}`}>{p.tag && `[${p.tag}] `}{p.name}</Link>{p.locked && <span className="tag">Bị khóa</span>}{p.muted && <span className="tag">Cấm chat</span>}</td>
                       <td>{FACTION_NAME[p.faction]}</td>
                       <td className="n">{p.marks}</td>
                       <td className="n">{num(p.power)}</td>
