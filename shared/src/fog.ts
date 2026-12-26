@@ -12,22 +12,24 @@ export interface FogBlock {
   bits: Uint8Array;
 }
 
-const mod = (a: number, n: number) => ((a % n) + n) % n;
+/** Mã số của một khối lưu trữ, và vị trí của một khối mây trong đó. Tính bằng bit vì tìm đường hỏi hàng triệu lần mỗi giây. */
+const blockKey = (bx: number, by: number) => (by + 2_048) * 4_096 + bx + 2_048;
+const bitOf = (cx: number, cy: number) => (cy & (BLOCK - 1)) * BLOCK + (cx & (BLOCK - 1));
 export const cellKey = (cx: number, cy: number) => `${cx},${cy}`;
 
 /** Phần bản đồ một người chơi đã khám phá. Chấp nhận tọa độ âm và không cần biết bản đồ lớn bao nhiêu. */
 export class ExploredMap {
-  private readonly blocks = new Map<string, FogBlock>();
-  private readonly dirty = new Set<string>();
+  private readonly blocks = new Map<number, FogBlock>();
+  private readonly dirty = new Set<number>();
 
   load(block: FogBlock): void {
-    this.blocks.set(cellKey(block.bx, block.by), block);
+    this.blocks.set(blockKey(block.bx, block.by), block);
   }
 
   hasCell(cx: number, cy: number): boolean {
-    const block = this.blocks.get(cellKey(Math.floor(cx / BLOCK), Math.floor(cy / BLOCK)));
+    const block = this.blocks.get(blockKey(Math.floor(cx / BLOCK), Math.floor(cy / BLOCK)));
     if (!block) return false;
-    const bit = mod(cy, BLOCK) * BLOCK + mod(cx, BLOCK);
+    const bit = bitOf(cx, cy);
     return (block.bits[bit >> 3]! & (1 << (bit & 7))) !== 0;
   }
 
@@ -53,19 +55,21 @@ export class ExploredMap {
   private open(cx: number, cy: number): boolean {
     const bx = Math.floor(cx / BLOCK);
     const by = Math.floor(cy / BLOCK);
-    const key = cellKey(bx, by);
+    const key = blockKey(bx, by);
     let block = this.blocks.get(key);
     if (!block) {
       block = { bx, by, bits: new Uint8Array(BLOCK_BYTES) };
       this.blocks.set(key, block);
     }
-    const bit = mod(cy, BLOCK) * BLOCK + mod(cx, BLOCK);
+    const bit = bitOf(cx, cy);
     const mask = 1 << (bit & 7);
     if (block.bits[bit >> 3]! & mask) return false;
     block.bits[bit >> 3]! |= mask;
     this.dirty.add(key);
     return true;
   }
+
+  get isDirty(): boolean { return this.dirty.size > 0; }
 
   /** Các khối thay đổi kể từ lần lấy trước. Gọi xong thì coi như đã lưu. */
   takeDirty(): FogBlock[] {
@@ -76,6 +80,6 @@ export class ExploredMap {
 
   /** Trả lại các khối chưa lưu được để lần sau ghi lại. */
   markDirty(blocks: readonly FogBlock[]): void {
-    for (const block of blocks) this.dirty.add(cellKey(block.bx, block.by));
+    for (const block of blocks) this.dirty.add(blockKey(block.bx, block.by));
   }
 }

@@ -21,7 +21,9 @@ export class Settings {
   }
 
   get<K extends SettingKey>(key: K): Setting<K> {
-    return (this.values.get(key) ?? SETTINGS[key].parse(undefined)) as Setting<K>;
+    // Nhớ luôn giá trị mặc định, vì nhịp máy chủ hỏi cấu hình hàng nghìn lần mỗi giây.
+    if (!this.values.has(key)) this.values.set(key, SETTINGS[key].parse(undefined));
+    return this.values.get(key) as Setting<K>;
   }
 
   /** Ghi rồi mới có hiệu lực. `write` ghi thêm trong cùng giao dịch, ví dụ dòng nhật ký của trang quản trị. */

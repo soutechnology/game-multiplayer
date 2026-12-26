@@ -7,7 +7,7 @@ import type { Transaction } from "kysely";
 import type { Database } from "./db.ts";
 import { CommandError } from "./errors.ts";
 import type { Alliance } from "./alliances.ts";
-import { leadersOut, type Draft, type Player, type Unit, type World } from "./world.ts";
+import { NO_SIEGES, leadersOut, type Draft, type Player, type Unit, type World } from "./world.ts";
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
@@ -441,6 +441,7 @@ export class Sieges {
         return mine ? [this.view(siege, faces, mine)] : [];
       });
       const tributes = this.world.treaties.of(session.player.id);
+      if (!views.length && !tributes.length && session.sieges === NO_SIEGES) continue;
       const text = JSON.stringify([views, tributes]);
       if (text === session.sieges) continue;
       session.sieges = text;
