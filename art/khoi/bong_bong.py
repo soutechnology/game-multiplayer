@@ -75,14 +75,14 @@ def the(mau, vien):
     def f(w, h): W, H = w - .04, h - .06; phong(W, H, .24, .10, vien, z=-.04, vat=.09, phu=.3); phong(W - .035, H - .035, .21, .15, mau, z=.03, y=.012, vat=.17, phu=.5)
     return f
 def vach(mau): return lambda w, h: phong(w - .03, h - .03, h - .03, .26, mau)
-def ranh(w, h): phong(w - .03, h - .04, h - .04, .05, '#0a1024', vat=.1, phu=0, nham=.8); ong(w - .02, h - .03, h - .03, .055, '#3b4a86', z=.02)
+def ranh(w, h): phong(w - .03, h - .04, h - .04, .05, '#1c0f0a', vat=.1, phu=0, nham=.8); ong(w - .02, h - .03, h - .03, .055, '#8a5530', z=.02)
 BO = {
     'nut': (160, 112, vien_nut('#ff9500', '#8a3a06')), 'nut_phu': (160, 112, vien_nut('#2b8fe0', '#0f3a78')), 'nut_khoa': (160, 112, vien_nut('#8b93a6', '#3f4658')),
     'nut_dong': (112, 112, vien_nut('#f0452e', '#7d1410')),
-    'vien': (160, 88, vien_nut('#2c3d78', '#0f1738', .04)), 'dau': (160, 112, vien_nut('#3f63c8', '#182a66')),
-    'bong': (144, 144, vien_nut('#3550a4', '#121c4a')), 'bong_chon': (144, 144, vien_nut('#ff9500', '#8a3a06')),
-    'the': (128, 128, the('#f7e2b6', '#b06c26')), 'the_chon': (128, 128, the('#ffc04a', '#b8540a')),
-    'khung': (192, 192, tam('#fbe8c0', '#94501f', .115, bo=.42)), 'khung_toi': (160, 160, tam('#1c2750', '#4460b8', .085, bo=.40)),
+    'vien': (160, 88, vien_nut('#5a3522', '#24120a', .04)), 'dau': (160, 112, vien_nut('#9a5426', '#43200d')),
+    'bong': (144, 144, vien_nut('#6e3d22', '#2c150a')), 'bong_chon': (144, 144, vien_nut('#ff9500', '#8a3a06')),
+    'the': (128, 128, the('#fff3da', '#b06c26')), 'the_chon': (128, 128, the('#ffc04a', '#b8540a')),
+    'khung': (192, 192, tam('#fbe8c0', '#94501f', .115, bo=.42)), 'khung_toi': (160, 160, tam('#33201a', '#94552a', .085, bo=.40)),
     'thanh': (64, 48, vach('#ffae1a')), 'thanh_nen': (80, 64, ranh),
 }
 if __name__ == '__main__':
