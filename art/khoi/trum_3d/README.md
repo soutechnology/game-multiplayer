@@ -18,7 +18,7 @@ Dáng người có hai tay hai chân dùng xương Tripo (biped, kiểu Unreal):
 | `gac.py` | Leo Tán: chép gạc lớn lật sang bên kia |
 | `vay.py` | Thả Lưới: bỏ hai vây thừa bên phải mũ |
 | `phim_nguoi.py`, `ghep.py` | Chụp khung và ghép phim |
-| `quay.sh` | Quay nhiều con nối tiếp nhau, 4 tiến trình một lúc |
+| `quay.sh`, `ghep_dan.py` | Quay nhiều con nối tiếp nhau rồi ghép chung một phim |
 
 ```sh
 export LAM=/tmp/trum; mkdir -p $LAM/v; G=assets/goc/mo-hinh/trum_tuong_canh_nut
