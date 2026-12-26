@@ -1,5 +1,5 @@
 """Nút, khung và thanh phồng như bong bóng, dựng khối bằng Blender rồi cắt 9 mảnh:
-python bong_bong.py <thư mục ra> [bong|mem] [tên …]
+python bong_bong.py <thư mục assets/ui> [tên …]. Số lề cắt ghi ở đầu client/src/style.css.
 Một đơn vị cảnh là 100 điểm ảnh. Máy quay chúi xuống nên thấy được thành dày bên dưới. Đèn đều là đèn xa để phần giữa đồng đều, kéo giãn không lộ vết."""
 import sys, os, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -9,13 +9,12 @@ from scipy.ndimage import gaussian_filter
 import canh
 
 CHUI = math.radians(24)
-KIEU = {'bong': dict(nham=.16, phu=1, sang=1.0), 'mem': dict(nham=.42, phu=.25, sang=.8)}
-kieu = KIEU['bong']
+NHAM, PHU = .16, 1  # độ nhám và lớp bóng phủ ngoài
 
 def mau_tt(h): c = np.array([int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)]); return tuple(np.where(c <= .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4)) + (1,)
 def chat(mau, nham=None, phu=None):
     m = bpy.data.materials.new('c'); m.use_nodes = True; b = m.node_tree.nodes['Principled BSDF'].inputs
-    b['Base Color'].default_value = mau_tt(mau); b['Roughness'].default_value = nham or max(.3, kieu['nham']); b['Coat Weight'].default_value = kieu['phu'] if phu is None else phu; b['Coat Roughness'].default_value = kieu['nham'] * .6
+    b['Base Color'].default_value = mau_tt(mau); b['Roughness'].default_value = nham or max(.3, NHAM); b['Coat Weight'].default_value = PHU if phu is None else phu; b['Coat Roughness'].default_value = NHAM * .6
     return m
 def vong(w, h, bo, vao, n=20):
     """Đường viền chữ nhật bo góc, thụt vào một khoảng."""
@@ -42,13 +41,12 @@ def ong(w, h, bo, r, mau, z=0., det=1., **k):
     for t in np.linspace(0, 2 * math.pi, 40, endpoint=False): p = vong(w, h, bo, r + r * math.cos(t)); v.append(np.c_[p, np.full(len(p), z + r * det * math.sin(t))])
     luoi(v[::-1], mau, kin=False, lap=True, **k)
 def den():
-    s = kieu['sang']
     def den(huong, manh, mau, goc, chi):
         """chi: đèn chỉ tô màu khối hay chỉ tạo vệt bóng. Vệt bóng nằm sát mép trên để không đè lên chữ."""
         canh.den(huong, manh, mau, goc); o = bpy.context.collection.objects[-1]; o.visible_diffuse = chi == 'mau'; o.visible_glossy = chi == 'bong'
     den((-.25, .95, 1.5), 2.2, (1, .95, .86), 20, 'mau')
-    if kieu is KIEU['bong']: den((-.1, 1, .5), 2.0, (.92, .96, 1), 34, 'bong')   # mảng bóng mờ phủ nửa trên
-    den((-.05, 1, .10), 2.6 * s, (1, 1, 1), 13, 'bong'); den((-.8, .75, .35), 2.6 * s, (1, 1, 1), 8, 'bong')
+    den((-.1, 1, .5), 2.0, (.92, .96, 1), 34, 'bong')   # mảng bóng mờ phủ nửa trên
+    den((-.05, 1, .10), 2.6, (1, 1, 1), 13, 'bong'); den((-.8, .75, .35), 2.6, (1, 1, 1), 8, 'bong')
     den((.2, -1, .28), 1.1, (1, .55, .24), 24, 'mau')   # ánh lửa hắt từ dưới lên
     b = bpy.context.scene.world.node_tree.nodes['Background']; b.inputs[0].default_value = (.62, .70, .95, 1); b.inputs[1].default_value = .42
 def chup(ten, w, h, f, ra):
@@ -86,5 +84,5 @@ BO = {
     'thanh': (64, 48, vach('#ffae1a')), 'thanh_nen': (80, 64, ranh),
 }
 if __name__ == '__main__':
-    ra, kieu = sys.argv[1], KIEU[sys.argv[2]]
-    for k in sys.argv[3:] or BO: w, h, f = BO[k]; chup(k, w, h, f, ra)
+    ra = sys.argv[1]
+    for k in sys.argv[2:] or BO: w, h, f = BO[k]; chup(k, w, h, f, ra)

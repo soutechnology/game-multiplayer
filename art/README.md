@@ -17,7 +17,7 @@ Phong cách hiện nay là đêm lửa trại, nhân vật vạm vỡ. Cách v�
 | `assets/cong_trinh/` | Công trình trong trại, mỗi nhà ba lớp: hình, `_mau` để nhuộm phe, `_den` là ánh lửa cộng thêm. `cong_trinh.json` ghi chỗ có lửa, khói, cờ |
 | `assets/canh/` | `trai@2x` cây cỏ và cờ bay trong trại, `ban_do@2x` cảnh vật bản đồ |
 | `assets/tuong_khoi/` | Chân dung tướng dựng khối, nền trong suốt |
-| `assets/ui/` | Khung, nút, thanh tiến trình dạng `@2x.webp`, dựng bằng `art/khoi/khung_dem.py`. Độ rộng viền 9 mảnh ghi trong `danh-muc.json`, cắt trên ảnh 2x thì nhân đôi |
+| `assets/ui/` | Khung, nút, thẻ, quả tròn và thanh tiến trình phồng như bong bóng, dạng `@2x.webp`, dựng bằng `art/khoi/bong_bong.py`. Độ rộng viền 9 mảnh ghi ở đầu `client/src/style.css` |
 | `assets/hieu_ung/` | 5 hiệu ứng `trieu`, `chem`, `hoi_phuc`, `nang_cap`, `no`: 12 khung, 12 khung mỗi giây. `hat@2x`: lửa, khói và các hạt nhỏ. Lửa, khói, cú nổ là khối khí dựng bằng `lua_that.py`, gói bằng `hat.py` |
 | `assets/am_thanh/` | Âm thanh và nhạc MP3, tổng hợp bằng `art/am_thanh/lam_nhac.py` |
 | `assets/svg/` | Bản vector của từng hình phẳng |
