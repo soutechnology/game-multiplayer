@@ -16,7 +16,7 @@ WEB = ROOT / "assets/web"
 # Hai người trên tường vẽ trước, hai người đứng gần vẽ sau.
 CAST = [name for name in ("bia_ma", "bia_le", "bia_do", "bia_bui") if (films / f"{name}.webm").exists()]
 WIDE, TALL, PEARL = 2560, 1440, (1280, 576)
-CLASH = (1278, 156)
+CLASH = (1284, 196)
 # Khổ tranh: cảnh trống, cỡ, tâm Ngọc Triều, độ phóng hai người trên tường, độ phóng hai người đứng gần (0 là không có mặt).
 SCENES = {
     "bia_chinh": ("bia.png", (2560, 1440), (0.5, 0.4), 1, 1),

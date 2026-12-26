@@ -5,8 +5,8 @@ import { stir } from "./stir.ts";
 /** Tâm Ngọc Triều trên từng khổ tranh. Chỗ đặt các tướng và chỗ hai vũ khí chạm nhau do art/khoi/trang_dau/phim_bia.py ghi vào bia.json. */
 const PEARL: Record<string, [number, number]> = { bia_chinh: [0.5, 0.4], bia_ngang: [0.5, 0.39], bia_doc: [0.508, 0.385] };
 const place: Record<string, number[][]> = cast.place, clash: Record<string, number[]> = cast.clash;
-/** Vòng phim dài bao nhiêu giây, và giây hai vũ khí đập vào nhau. */
-const LOOP = 5, HIT = 2.05;
+/** Vòng phim dài bao nhiêu giây, giây hai vũ khí đập vào nhau, và sau đó bao lâu thì hai người lại rút vũ khí về lấy đà. */
+const LOOP = 5, HIT = 2.05, PART = 3.6;
 
 /**
  * Cho tranh bìa sống dậy: cờ (đỏ) và mây (lục) bị kéo lệch từng điểm ảnh theo lớp `_dong` (art/khoi/trang_dau/lop_dong_bia.py),
@@ -29,7 +29,7 @@ float ember(vec2 p, float cells, float speed, float seed) {
 // p: chỗ trong ô của một tướng. Dưới phần màu là hai lớp nhỏ: bên trái là vùng có người (0), bên phải là bóng (1).
 float layer(vec3 one, vec2 p, float side) { return texture2D(film, vec2(one.x + (clamp(p.x, .005, .995) + side) * .5 * one.y, 2. / 3. + clamp(p.y, .005, .995) * .5 * one.z)).r; }
 void main() {
-  vec2 u = vec2(s.x, 1. - s.y) * seen + from; float hit = exp(-age * 5.);
+  vec2 u = vec2(s.x, 1. - s.y) * seen + from; float hit = exp(-age * 5.), touch = 1. - smoothstep(${PART}, ${PART} + .2, age);
   u += exp(-age * 7.) * vec2(.0012 * sin(age * 71.), .0024 * cos(age * 83.));
   vec2 d = vec2(0.), q = vec2(u.x * wide, u.y);
   vec3 m = texture2D(move, u).rgb;
@@ -55,7 +55,7 @@ void main() {
   c = c * (1. - man.a) + man.rgb;
   o = q - vec2(clash.x * wide, clash.y); l = length(o);
   float ray = pow(abs(cos(atan(o.y, o.x) * 3. + t * .25)), 24.) + .6 * pow(abs(cos(atan(o.y, o.x) * 4. - t * .4 + 1.)), 30.);
-  c += vec3(1., .74, .36) * (exp(-l * 26.) * (.16 + .1 * sin(t * 9.) * sin(t * 5.3) + hit * .9) + ray * exp(-l * 15.) * (.12 + hit * .8) + exp(-l * 5.) * hit * .2);
+  c += vec3(1., .74, .36) * (exp(-l * 26.) * (touch * (.16 + .1 * sin(t * 9.) * sin(t * 5.3)) + hit * .9) + ray * exp(-l * 15.) * (touch * .12 + hit * .8) + exp(-l * 5.) * hit * .2);
   if (l < .34) for (int i = 0; i < 16; i++) {
     float n = float(i), v = bam(vec2(n, turn)), z = bam(vec2(turn + 9., n));
     vec2 e = vec2(cos(n * .393 + v), sin(n * .393 + v) * .8 - .25) * (.08 + .22 * z) * (1. - exp(-age * 3.2)) + vec2(0., age * age * .11);
