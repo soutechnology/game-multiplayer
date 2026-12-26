@@ -2,7 +2,6 @@ import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, use
 import { BUILDING, BUILDINGS, NEW_BUILDING, canPay, canPlace, countTroops, freeBuilders, freeSpot, isStanding, campScale, marksOf, parseTroop, plotSize, upgradeBlocked, upgradePrice, atMaxSize, carveBlocked, openQuirks, CRAFTS, SIZE_NAME, sickCount, type Building, type CampState, type Faction, type Origin } from "@game/shared";
 import { audio } from "../fx/audio.ts";
 import { LOW } from "../screen.ts";
-import { houseArt } from "../game/picture.ts";
 import { CAMP_FLAT } from "../game/campGround.ts";
 import type { CampHouse } from "../game/campScene.ts";
 import type { MapView } from "../game/MapView.ts";
@@ -218,7 +217,7 @@ export function CampScreen({ camp, faction, origin, now, day, run, placing, onPl
                 onClick={() => { if (!arranging && !placing) onOpen(id); }}
                 aria-label={raising !== null ? `${name} đang dựng` : id === "nha_chinh" ? `${name}, Bậc Trại ${marksOf(camp)}` : single ? name : `${name} cỡ ${SIZE_NAME[level as 1]}`}
               >
-                {flat && <img src={`/cong_trinh/icon_${houseArt(id)}.webp`} alt="" draggable={false} />}
+                {flat && <img src={`/cong_trinh/icon_${id}.webp`} alt="" draggable={false} />}
               </button>
               <div className="spot-label" style={box} aria-hidden="true">
                 <span className="tag">

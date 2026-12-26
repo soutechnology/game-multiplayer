@@ -27,7 +27,7 @@ Màu, góc máy, cỡ hình và lệnh dựng nằm ở [Hướng dẫn đêm l�
 
 | Nhóm | Trạng thái |
 | --- | --- |
-| Nhà trong trại | ✅ 38 hình, theo từng cỡ nhà, kiểu Hoạt hình 3D |
+| Nhà trong trại | ✅ 41 hình, theo từng cỡ nhà, kiểu Hoạt hình 3D |
 | Bản đồ | ✅ Nền đất, biển, núi, cây, mỏ, bến, cá, trại và thành của năm phe. Núi, cây, mỏ, ổ thú, trại, cờ đã đổi sang kiểu Hoạt hình 3D |
 | Quân, thú, trùm, tướng | ✅ Kiểu vạm vỡ, có hoạt cảnh; 16 tướng có chân dung cử động và hình cả người, ghi nguồn ở bảng Cài đặt |
 | Biểu tượng và khung giao diện | ✅ 63 biểu tượng, khung và nút dựng bằng Blender |
