@@ -1,6 +1,6 @@
-# Bộ hình Triều Rút
+# Bộ hình Kỷ Nguyên Bá Chủ
 
-Hình ảnh tự vẽ hoàn toàn bằng mã cho game chiến thuật nhiều người chơi, theo kịch bản mùa 1 "Triều Rút". Không dùng hình, font hay mẫu của game khác.
+Hình ảnh tự vẽ hoàn toàn bằng mã cho game chiến thuật nhiều người chơi, theo kịch bản mùa 1 "Biển Rút". Không dùng hình, font hay mẫu của game khác.
 
 Mọi đường dẫn dưới đây tính từ thư mục gốc của kho.
 

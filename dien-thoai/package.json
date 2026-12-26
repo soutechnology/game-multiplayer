@@ -2,7 +2,7 @@
   "name": "trieu-rut-app",
   "version": "1.0.0",
   "private": true,
-  "description": "Ứng dụng điện thoại Triều Rút, đóng gói bằng Capacitor",
+  "description": "Ứng dụng điện thoại Kỷ Nguyên Bá Chủ, đóng gói bằng Capacitor",
   "scripts": {
     "dong-bo": "node chuan-bi.mjs && cap sync"
   },

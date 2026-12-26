@@ -33,7 +33,7 @@ public class MayChuPlugin extends Plugin {
 
     private final ExecutorService worker = Executors.newCachedThreadPool();
 
-    /** Địa chỉ này có phải máy chủ Triều Rút không. */
+    /** Địa chỉ này có phải máy chủ Kỷ Nguyên Bá Chủ không. */
     @PluginMethod
     public void check(PluginCall call) {
         String url = call.getString("url", "");
@@ -133,7 +133,9 @@ public class MayChuPlugin extends Plugin {
             try (InputStream body = connection.getInputStream()) {
                 for (int n; size < page.length && (n = body.read(page, size, page.length - size)) > 0; ) size += n;
             }
-            return new String(page, 0, size, StandardCharsets.UTF_8).contains("Triều Rút");
+            // Máy chủ chưa cập nhật vẫn mang tên cũ.
+            String text = new String(page, 0, size, StandardCharsets.UTF_8);
+            return text.contains("Kỷ Nguyên Bá Chủ") || text.contains("Triều Rút");
         } catch (Exception e) {
             return false;
         } finally {
