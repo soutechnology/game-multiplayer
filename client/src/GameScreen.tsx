@@ -20,6 +20,7 @@ import { ChatPanel, speaker, useRead } from "./ui/ChatPanel.tsx";
 import { BoostContext, FactionContext, CloseButton, GatherContext, Icon, LoreContext, SheetPhaseContext, StatRow, brief, duration, num, useLinger, useNow, type Run } from "./ui/common.tsx";
 import { DispatchPanel } from "./ui/DispatchPanel.tsx";
 import { DockPanel } from "./ui/DockPanel.tsx";
+import { FirstLoading } from "./ui/FirstLoading.tsx";
 import { LeadersPanel } from "./ui/LeadersPanel.tsx";
 import { NatureBanner, NaturePanel, Weather, stormNow, natureHeadline, natureHere, natureIcon, natureText } from "./ui/NaturePanel.tsx";
 import { QuestPanel } from "./ui/QuestPanel.tsx";
@@ -51,7 +52,7 @@ export function GameScreen({ token, onSignedOut }: { token: string; onSignedOut:
 function Connected({ client, token, onSignedOut }: { client: GameClient; token: string; onSignedOut: () => void }) {
   const { status, player, camp } = useSyncExternalStore(client.subscribe, client.getSnapshot);
   useEffect(() => { if (status === "signed-out") onSignedOut(); }, [status, onSignedOut]);
-  if (!player || !camp) return <div className="loading first" role="status"><h1>Triều Rút</h1><p>{status === "offline" ? "Chưa nối được máy chủ. Đang thử lại…" : "Đang vào thế giới…"}</p><i /></div>;
+  if (!player || !camp) return <FirstLoading text={status === "offline" ? "Chưa nối được máy chủ. Đang thử lại…" : "Đang vào thế giới…"} />;
   return <Playing client={client} player={player} onLeave={() => { void logout(token); onSignedOut(); }} />;
 }
 
