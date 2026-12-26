@@ -2,15 +2,15 @@
 from tuong_dau import *
 from tuong_than import tam as tam_luoi, _huong
 # ---------- Vóc ----------
-def voc(phe, da, da2, hz=.80, lung=1., vai=.34, nguc=(.27, .16, .21), eo=(.18, .12), hong=(.19, .13), bung=None, nu=False, k=1.2, kc=1.2, net=1., dau=1.1, tay=1.5, lech=(0, 0), nga=0., xeo=0., co_dai=0., nghieng=(6, 0, 0),
+def voc(phe, da, da2, hz=.80, lung=1., vai=.34, nguc=(.27, .16, .21), eo=(.18, .12), hong=(.19, .13), bung=None, nu=False, k=1.2, kc=1.2, net=1., dau=1.1, tay=1.5, lech=(0, 0), nga=0., xeo=0., co_dai=0., nghieng=(6, 0, 0), xam=True,
         KP=(-.62, 0, 1.06), NAM=(-.52, -.40, 1.12), KT=(.62, .05, 1.08), CT=(.66, -.14, .86), GT=(.30, -.05, .44), BT=(.36, .08, .09), GP=(-.28, -.12, .44), BP=(-.32, -.02, .09)):
     """hz: háng cao bao nhiêu (chân dài ngắn). lung: lưng dài. nguc, eo, hong: bán kính ngang, dày. bung: (nhô ra, bán kính, hạ xuống). net: cơ nổi rõ 0 đến 1.
-    k, kc: tay, chân to nhỏ. nga: ngực chồm tới trước. xeo: vai trái cao hơn. Khớp KP… BP là toạ độ thật."""
+    k, kc: tay, chân to nhỏ. nga: ngực chồm tới trước. xam: có vằn xăm ở bắp tay. xeo: vai trái cao hơn. Khớp KP… BP là toạ độ thật."""
     H = V(lech[0], lech[1], hz); g = dict(TL=dict(vai=vai, dau=dau, co=k, tay=tay, vk=1.42, chan=hz, sung=1.25), k=k, KC=kc, vai=vai, ch=hz / .98, dz=hz - .98, s_=vai - .285, DA=da, DA2=da2, PHE=phe, hong=H + V(0, 0, .02))
     g['nguc'] = V(0, -.02 - nga * .8, hz + .46 * lung); g['VT'], g['VP'] = V(vai, .01 - nga, hz + .595 * lung + xeo), V(-vai, .01 - nga, hz + .595 * lung - xeo); g['co_'] = V(-.01, -.04 - nga, hz + .70 * lung + co_dai * .5); g['dau'] = g['co_'] + V(-.01, -.115, .115 + co_dai * .5)
     g['KP'], g['NAM'], g['KT'], g['CT'], g['GT'], g['BT'], g['GP'], g['BP'] = (V(*q) for q in (KP, NAM, KT, CT, GT, BT, GP, BP)); e = g['KP'] - g['NAM']; g['CP'] = g['NAM'] + e / np.linalg.norm(e) * .076 * tay
     g['HT'], g['HP'] = H + V(hong[0] * .60, 0, 0), H + V(-hong[0] * .60, 0, 0); g['Rd'] = quay(x=nghieng[0], y=nghieng[1], z=nghieng[2]); g['qd'] = dau * 1.18; g['EOX'] = eo[0] * 1.12; g['DAIR'] = (hong[0] + .012, hong[1] + .022)
-    g['VOC'] = dict(nguc=nguc, eo=eo, hong=hong, bung=bung, nu=nu, net=net)
+    g['VOC'] = dict(nguc=nguc, eo=eo, hong=hong, bung=bung, nu=nu, net=net, xam=xam)
     for a, b in g.items(): setattr(td, a, b)
     CU_DONG.clear(); nhan('than')
 def than_voc(ve_son=None):
@@ -31,7 +31,8 @@ def than_voc(ve_son=None):
             for i in range(3): z = N[2] - .060 - .045 * i; x = s * (rn[0] * .72 - .012 * i); A(.009, cau([x, Y(x, z) + .012, z], [.036, .020, .015 + .003 * net], DA, quay(y=s * 32, z=s * 40)))
             for i in range(2): z = H[2] + .14 - .070 * i; x = s * (re[0] * .62 - .006 * i); A(.012, cau([x, Y(x, z) + .014, z], [.032, .024, .050], DA, quay(y=s * -24, z=s * 34)))
             if not nu: vu.append(cau(N + V(s * rn[0] * .70, .05, -.03), [.050 * k ** .5, .10, .145], DA, quay(y=s * 20))); A(.030, vu[-1])
-        A(.012, ong(C + V(s * .038, -.038, .05), V(s * .020, N[1] - rn[1] * .80, vz + .004), .016, .011, DA), ong([s * .020, N[1] - rn[1] * .76, vz], U + V(-s * .05, -.050, .040), .013, .016, DA))
+        if not nu: A(.012, ong(C + V(s * .038, -.038, .05), V(s * .020, N[1] - rn[1] * .80, vz + .004), .016, .011, DA), ong([s * .020, N[1] - rn[1] * .76, vz], U + V(-s * .05, -.050, .040), .013, .016, DA))
+        else: A(.030, ong([s * .024, N[1] - rn[1] * .70, vz + .002], U + V(-s * .05, -.036, .036), .010, .013, DA)); A(.026, ong(C + V(s * .034, -.026, .05), V(s * .020, N[1] - rn[1] * .66, vz + .004), .012, .008, DA))
         if nu: A(.040, cau(H + V(s * rh[0] * .52, .055, -.045), [rh[0] * .55, .105, .115], DA2))
     for a, b, c, s in ((VT, td.KT, td.CT, 1), (VP, td.KP, td.CP, -1)):
         d = b - a; d /= np.linalg.norm(d); e = c - b; e /= np.linalg.norm(e); tr = V(0, -1, 0) - d * (d @ V(0, -1, 0)); tr /= np.linalg.norm(tr); ng = np.cross(d, tr); ng *= np.sign(ng[0] * s) or 1; Hu = _huong(d); E = _huong(e); m = .55 + .45 * net; L1 = np.linalg.norm(b - a) / .42; L2 = np.linalg.norm(c - b) / .32
@@ -46,7 +47,7 @@ def than_voc(ve_son=None):
     z0 = W[2] - .05 if not q['bung'] else W[2] - q['bung'][2] - .02; f1 = khoet(.007, f1, cau([0, Y(0, z0) - .004, z0], [.008, .016, .011], DA)) if not nu else f1
     def ve(P):
         d, c = f1(P); c = np.array(c) * (1 + .10 * nhieu(P, 9, 8))[:, None]; lom = np.clip((f1(P + V(0, -.010, .004))[0] - d - .0066) / -.006, 0, 1)[:, None]; c = c * (1 - .45 * lom) + hx(T) * .45 * lom
-        for a, b in ((VT, td.KT), (VP, td.KP)): e = b - a; t = (P - a) @ e / (e @ e); near = np.linalg.norm(P - a - t[:, None] * e, axis=1) < .15 * k; c = np.where((near & (np.abs(((t - .66) / .085) % 1 - .5) < .27) & (t > .62) & (t < .92) & (nhieu(P, 30, 5) > -.8))[:, None], hx(td.PHE) * .85, c)
+        for a, b in ((VT, td.KT), (VP, td.KP)) if q['xam'] else (): e = b - a; t = (P - a) @ e / (e @ e); near = np.linalg.norm(P - a - t[:, None] * e, axis=1) < .15 * k; c = np.where((near & (np.abs(((t - .66) / .085) % 1 - .5) < .27) & (t > .62) & (t < .92) & (nhieu(P, 30, 5) > -.8))[:, None], hx(td.PHE) * .85, c)
         if ve_son is not None: m, w = ve_son(P); c = c * (1 - w[:, None]) + m * w[:, None]
         return d - .0012 * nhieu(P, 60, 2), c
     THAN['f'] = f1; J = np.array([td.KP, td.CP, td.KT, td.CT, td.GT, td.GP, td.BT, td.BP, VT, VP]); lo = np.minimum(J.min(0) - .15 * max(k, .9), [-rn[0] - .08, N[1] - rn[1] - .16, 0]); hi = np.maximum(J.max(0) + .15 * max(k, .9), [rn[0] + .08, .30, C[2] + .12]); lo[2] = .02
@@ -85,7 +86,7 @@ def gan_khop():
         if loai in ('dau', 'giot'): w['dau'][:] = loai == 'dau'
         elif loai in ('vu_khi', 'lua'): w['CP'][:] = w['P'][:] = 1
         elif loai == 'vu_khi_t': w['CT'][:] = w['T'][:] = 1
-        elif loai in ('vay', 'chan'): pass
+        elif loai in ('vay', 'chan', 'vach'): pass
         else:
             than = np.minimum(_kc(P, td.hong, td.nguc + V(0, 0, .06)) - rn * .92, _kc(P, td.nguc + V(0, 0, .08), td.co_) - .10)
             for a, b, c in ((td.HT, td.GT, td.BT), (td.HP, td.GP, td.BP)): than = np.minimum(than, np.minimum(_kc(P, a, b) - .085 * td.KC, _kc(P, b, c) - .060 * td.KC))
@@ -95,7 +96,7 @@ def gan_khop():
             if loai == 'tay': tr = P[:, 0].mean() > 0; t = 'T' if tr else 'P'; w[t][:] = 1; w['C' + t][:] = 1
         TRONG[i] = {a: b.astype('f4') for a, b in w.items() if b.any()}
 def dat_dang(goc=None, tho=0., gio=0., pha=0., bay=(0, 0, 0)):
-    """Bẻ người theo góc từng khớp (độ): than, dau, P, CP, T, CT; ha: hông (dời x, y, z). tho: 0..1 hít vào. pha: pha gió. bay: quán tính của tóc và vải."""
+    """Bẻ người theo góc từng khớp (độ): than, dau, P, CP, T, CT; ha: hông (dời x, y, z). ca: dời cả người kể cả chân. vach: dời riêng vật cắm đất. tho: 0..1 hít vào. pha: pha gió. bay: quán tính của tóc và vải."""
     goc = goc or {}; nz, hz = td.nguc[2], td.hong[2]; Q0 = {}; moc = {'dau': td.co_, 'P': td.VP, 'CP': td.KP, 'T': td.VT, 'CT': td.KT}; Rt = _quay(goc.get('than', (0, 0, 0))); ha = V(*goc.get('ha', (0, 0, 0))); a = pha
     for i, (o, P, loai, m) in enumerate(CU_DONG):
         Q = P.astype(float); x, y, z = P.T; w = TRONG.get(i, {})
@@ -104,7 +105,8 @@ def dat_dang(goc=None, tho=0., gio=0., pha=0., bay=(0, 0, 0)):
         for t in ('CP', 'CT', 'P', 'T', 'dau'):  # khớp ngọn trước, khớp gốc sau
             if t in w and t in goc: R = _quay(goc[t]); c = moc[t]; Q = Q + ((Q - c) @ R.T + c - Q) * w[t][:, None]
         cao = 0 if loai in ('chan',) else _mem(z, hz - .02, hz + .22) if loai not in ('dau', 'vu_khi', 'vu_khi_t', 'lua', 'tay', 'giot', 'vai_bay') else 1.; cao = np.maximum(cao, np.maximum(w.get('P', 0), w.get('T', 0))) if loai not in ('chan', 'vay') else (0 * z if loai == 'chan' else _mem(z, hz, hz + .25)); cao = np.broadcast_to(cao, z.shape); c = td.hong
-        Q = Q + ((Q - c) @ Rt.T + c - Q) * cao[:, None]; g = np.where(cao > 0, 1, _mem(z, .10, hz)) if loai != 'giot' else 0 * z; Q = Q + ha * np.maximum(g, cao)[:, None]
+        if loai == 'vach': Q = P + V(*goc.get('vach', (0, 0, 0))); cao = 0 * z
+        Q = Q + ((Q - c) @ Rt.T + c - Q) * cao[:, None]; g = np.where(cao > 0, 1, _mem(z, .10, hz)) if loai not in ('giot', 'vach') else 0 * z; Q = Q + ha * np.maximum(g, cao)[:, None] + V(*goc.get('ca', (0, 0, 0)))
         if o.type == 'MESH': o.data.vertices.foreach_set('co', Q.astype('f4').ravel()); o.data.update()
         else: o.data.attributes['position'].data.foreach_set('vector', Q.astype('f4').ravel()); o.data.update_tag()
     def theo(p, t='CP'):  # điểm gắn với vũ khí (đèn, lửa) đi theo tay
