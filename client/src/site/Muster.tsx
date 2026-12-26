@@ -7,7 +7,6 @@ import { iconSrc } from "../ui/common.tsx";
 import { RecoverForm } from "../ui/RecoverForm.tsx";
 import { reducedMotion } from "./gl.ts";
 import { LEADER_OF, LINE_UP } from "./lore.ts";
-import { Duel } from "./Warband.tsx";
 
 const ORIGIN_ICON: Record<Origin, string> = { hai_luom: "nghe_hai_luom", don_go: "go", ghe_da: "da", dung_leu: "xay_dung", thay_la: "benh", do_duong: "nghe_do_duong" };
 /** Mật khẩu dài tới đâu thì thêm một vạch lửa. */
@@ -198,7 +197,6 @@ export function Muster({ returning, faction, onFaction, onSignedIn, onCharge }: 
   const [phone] = useState(phoneBlocked);
   return (
     <header className={`muster ${faction}`}>
-      <Duel />
       <h1 className="logo"><img src="/web/ten.webp" alt="Kỷ Nguyên Bá Chủ" width={1200} height={902} fetchPriority="high" /></h1>
       <section className="slab">
           {phone ? (

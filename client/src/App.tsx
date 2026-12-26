@@ -4,10 +4,9 @@ import { installAudio } from "./fx/audio.ts";
 import { preloadImages } from "./fx/preload.ts";
 import { savedToken } from "./net.ts";
 import { isApp, phoneBlocked } from "./screen.ts";
-import { Battlefield } from "./site/Battlefield.tsx";
+import { KeyArt } from "./site/KeyArt.tsx";
 import { Landing } from "./site/Landing.tsx";
 import { Muster } from "./site/Muster.tsx";
-import { Warband } from "./site/Warband.tsx";
 import { FirstLoading } from "./ui/FirstLoading.tsx";
 import { PhoneNotice } from "./ui/PhoneNotice.tsx";
 
@@ -34,7 +33,7 @@ export function App() {
   const [farewell, setFarewell] = useState<string | null>(null);
   const signedOut = useCallback((reason: string | null) => { savedToken.clear(); setToken(null); setPage(pageNow()); setFarewell(reason); }, []);
   const [faction, setFaction] = useState<Faction>("ky_nguyen");
-  /** Máy chủ đã nhận, chiến trường lao tới trước khi vào game. */
+  /** Máy chủ đã nhận, máy quay lao vào tranh trước khi vào game. */
   const [charge, setCharge] = useState(false);
   useEffect(() => {
     const change = () => { setPage(pageNow()); scrollTo(0, 0); };
@@ -62,7 +61,7 @@ export function App() {
   const muster = <Muster returning={page === "login"} faction={faction} onFaction={setFaction} onSignedIn={signedIn} onCharge={() => setCharge(true)} />;
   return (
     <div onFocus={phoneBlocked() ? undefined : prepareGame}>
-      <Battlefield charge={charge} air={faction}><Warband /></Battlefield>
+      <KeyArt charge={charge} />
       {page === "landing" ? <Landing faction={faction}>{muster}</Landing> : muster}
       {farewell && (
         <div className="gift-notice" role="alertdialog" aria-label="Bạn đã bị đăng xuất">

@@ -102,14 +102,12 @@ Tách nhánh từ `claude/project-thread-eu46qw`, đẩy lên nhánh riêng củ
 
 | Tệp trong `assets` | Dựng bằng | Ghi chú |
 |---|---|---|
-| `web/mo_dau_troi`, `mo_dau_quan`, `mo_dau_so`, `mo_dau_nen` | `khoi/trang_dau/quan.py`, `lop.py` rồi `troi_giong.py` | Trời giông, đoàn quân nền trong, tệp số (đỏ: độ gần, lục: chỗ trên lá cờ), và ảnh ghép sẵn cho máy yếu |
-| `web/canh_thach_kien`, `canh_cu_moc`, `canh_phi_van`, `canh_hai_trieu` | `khoi/trang_dau/dang.py` | Hai tướng đỡ phiến đá, hai tướng giao đấu, dựng từ bộ tướng mới. Tập lệnh in độ lệch giữa bàn tay và cán vũ khí, phải dưới 10 mm |
-| `web/canh_phien_da`, `canh_ngoc` | `khoi/trang_dau/dang.py` | Phiến đá và viên ngọc đang bị tranh. Chỗ đứng của cả cảnh ở `Muster` và `muster.css` |
-| `web/doi_<tướng>` | `khoi/trang_dau/doi_hinh.py` | Bảy tướng mờ phía sau, đã tô tối sẵn. Đang lấy từ bộ tướng cũ, chờ bộ làm lại |
-| `web/bia_khung`, `bia_o`, `bia_nut`, `bia_nut_phu`, `huy_hieu_<phe>` | `khoi/trang_dau/khung.py` | Khung đá viền đồng, ô nhập, nút và huy hiệu phe của bảng ghi danh. Khung, ô và nút cắt chín mảnh trong `muster.css` |
+| `web/bia_chinh`, `web/bia_ngang` | `khoi/trang_dau/dang.py`, `canh_chung.py` rồi `tranh.py` | Tranh bìa cho màn máy tính và cho điện thoại nằm ngang (thêm chữ `dt`, hai tướng ngoài đứng xa hơn). `dang.py` lưu từng tướng ra `.blend` và in độ lệch giữa bàn tay và cán vũ khí, phải dưới 10 mm. Quân lấy từ `xuat_quan.py` |
+| `web/khung`, `nut`, `nut_phu`, `nut_tat` | Vẽ tay bằng SVG | Khung và nút của bảng ghi danh, cắt chín mảnh trong `muster.css` |
+| `web/huy_hieu_<phe>` | `khoi/trang_dau/khung.py` | Huy hiệu phe ở bảng ghi danh |
 | `web/ten` | `khoi/trang_dau/ten.py` | Tên game trên mặt trời đá và ngà voi, nền trong |
 | `web/vung_<phe>` | `khoi/vung_phe_web.py` | Kèm `_gan.webp`, độ gần từng điểm ảnh, để gần xa xê dịch khác nhau |
 | `web/canh_trai`, `canh_tran`, `canh_bien` | Chụp màn hình game, ẩn bảng điều khiển | Bản `_nho` cho màn hẹp |
 | `tuong_dung/<mã tướng>` | Hình động nền trong, 720x953 | Thay tệp cùng tên là màn chọn phe tự đổi theo |
 
-Đổi hình tướng thì dựng lại `canh_<tướng>` hoặc `doi_<tướng>` tương ứng.
+Đổi hình một trong bốn tướng của tranh bìa thì chạy lại cả ba tập lệnh.

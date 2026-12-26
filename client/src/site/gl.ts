@@ -30,7 +30,6 @@ export function drawnByCpu(): boolean {
   const info = gl?.getExtension("WEBGL_debug_renderer_info");
   cpu = !gl || /swiftshader|llvmpipe|software/i.test(String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER)));
   gl?.getExtension("WEBGL_lose_context")?.loseContext();
-  document.documentElement.classList.toggle("tinh", cpu);
   return cpu;
 }
 

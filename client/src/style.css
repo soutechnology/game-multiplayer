@@ -35,7 +35,7 @@ button, input { font: inherit; color: inherit; }
   --nut-phu: url("/ui/ui_nut_phu@2x.webp") 55 fill;
   --nut-khoa: url("/ui/ui_nut_khoa@2x.webp") 55 fill;
   --thanh: url("/ui/ui_thanh@2x.webp") 23 fill;
-  --bia: url("/web/mo_dau_nen.webp");
+  --bia: url("/web/bia_chinh.webp");
   --thanh-nen: url("/ui/ui_thanh_nen@2x.webp") 31 fill;
   --vien: url("/ui/ui_vien@2x.webp") 43 fill;
   --dau: url("/ui/ui_dau@2x.webp") 55 fill;
