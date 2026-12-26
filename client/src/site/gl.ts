@@ -18,10 +18,16 @@ export interface Painter {
   texture: (unit: number, image: TexImageSource) => void;
 }
 
-/** Null khi máy không có WebGL hoặc không dịch được mã vẽ; nơi gọi phải có hình thay thế. */
+/** Máy không có chip đồ hoạ thì vẽ cảnh bằng CPU, đủ nặng để treo cả máy: dùng ảnh tĩnh thay. */
+function drawnByCpu(gl: WebGLRenderingContext): boolean {
+  const info = gl.getExtension("WEBGL_debug_renderer_info");
+  return /swiftshader|llvmpipe|software/i.test(String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER)));
+}
+
+/** Null khi máy không có WebGL, vẽ bằng CPU hoặc không dịch được mã vẽ; nơi gọi phải có hình thay thế. */
 export function createPainter(canvas: HTMLCanvasElement, fragment: string): Painter | null {
   const gl = canvas.getContext("webgl", { alpha: false, antialias: false, powerPreference: "low-power" });
-  if (!gl) return null;
+  if (!gl || drawnByCpu(gl)) return null;
   const program = gl.createProgram()!;
   for (const [type, source] of [[gl.VERTEX_SHADER, QUAD], [gl.FRAGMENT_SHADER, fragment]] as const) {
     const shader = gl.createShader(type)!;

@@ -212,7 +212,10 @@ export function Dawn({ shot, faction, onRevealed }: DawnProps) {
       const began = performance.now();
       let before = 0;
       let told = false;
+      let frames = 0;
       const draw = () => {
+        // Máy yếu vẽ dưới 5 hình mỗi giây thì chuyển sang ảnh tĩnh.
+        if (++frames === 8 && !still && performance.now() - began > 1600) { stop?.(); return giveUp(); }
         const seconds = still ? 60 : (performance.now() - began) / 1000;
         const dt = Math.min(0.1, seconds - before);
         before = seconds;
