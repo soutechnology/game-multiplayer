@@ -1,4 +1,4 @@
-"""Nhạc nền, tiếng môi trường và âm hành động của Triều Rút, tổng hợp hoàn toàn bằng công thức nên không vướng bản quyền ai.
+"""Nhạc nền, tiếng môi trường và âm hành động của Kỷ Nguyên Bá Chủ, tổng hợp hoàn toàn bằng công thức nên không vướng bản quyền ai.
 python lam_nhac.py <thư mục assets/am_thanh> [tên…]
 Nhạc lấy tiếng đàn đá, sáo xương, trống da, bầu dây trầm và tù và. Tiếng hô và tiếng gầm dựng từ dây thanh và khoang miệng giả lập. Mỗi bản khép vòng tròn: âm cuối tràn về đầu, nên lặp không nghe thấy mối nối.
 Tệp mp3 luôn chèn một khoảng lặng ở đầu, nên bản lặp được ghi thêm GIU giây ở hai đầu, trò chơi chỉ lặp phần giữa."""

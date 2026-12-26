@@ -1,4 +1,4 @@
-# Triều Rút · Bộ hình Blender 01
+# Kỷ Nguyên Bá Chủ · Bộ hình Blender 01
 
 Bản gốc của biểu tượng, khung, hiệu ứng và âm thanh trong game. Sửa ở đây rồi chạy `python art/dua_blender.py` từ thư mục gốc của kho để đưa vào `assets/`.
 

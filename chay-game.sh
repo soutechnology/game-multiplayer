@@ -1,5 +1,5 @@
 #!/bin/bash
-# Bật game Triều Rút trên máy Mac (chạy được cả trên Linux).
+# Bật game Kỷ Nguyên Bá Chủ trên máy Mac (chạy được cả trên Linux).
 #   bash chay-game.sh        bật game, tốc độ thật
 #   bash chay-game.sh 10     bật game, xây, luyện, thu thập nhanh gấp 10 lần để thử
 #   bash chay-game.sh tat    tắt game, giữ nguyên dữ liệu

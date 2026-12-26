@@ -71,7 +71,7 @@ jobs:
               | ([$cs[] | select(.[0] | startswith("Merge pull request ")) | .[2] // empty]) as $pr
               | (if ($pr | length) > 0 then $pr
                  else [$cs[][0] | select(startswith("Merge ") | not)] end) as $ds
-              | "Game có bản mới, đã qua kiểm thử:\n"
+              | "Kỷ Nguyên Bá Chủ có bản mới, đã qua kiểm thử:\n"
                 + ($ds[-10:] | map("• " + .[0:200]) | join("\n"))
                 + "\n\nXem chi tiết: " + .html_url' <<<"$so_sanh")
           fi
