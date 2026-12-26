@@ -1,0 +1,8 @@
+# Ảnh 1: assets/goc/tranh/linh-vung-dan-thuyen/be_huc.png
+# Cỡ: 880x1168
+
+Image 1 shows my own original game vessel. Draw the SAME vessel with the same crew, clothes, colours, materials and rendering style, but turned to a new heading: it now sails straight away from the viewer. The stern is at the BOTTOM centre and nearest to us, the bow is at the TOP centre and farthest away, the hull runs vertically and is strongly foreshortened. We see only the BACKS of the crew: backs of their heads and fur cloaks, no faces; the skull on the bow is seen from behind, facing away.
+
+Vessel: a heavy ramming raft: a massive raft of thick logs with a low wooden rail and blue hide strips, at the bow a gigantic beast skull with huge curved tusks as a ram, five warriors on deck facing the bow, two with paddles and three with spears, two small torches at the stern corners. Exactly 5 crew members, each with two arms and a complete body, sitting or standing firmly inside, paddles held with both hands.
+
+Strategy game view from above at about 38 degrees, the same camera height and the same scale as image 1. Stylized 3D computer animation, matte hand-painted textures, soft light from the upper right. The blue parts stay clearly blue. Thin pale water ripples around the hull. No metal, no glass, no text, no border. Only one vessel, whole inside the frame with empty space on every side, plain light grey background.

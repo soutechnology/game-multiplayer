@@ -24,6 +24,7 @@
 | Bản đồ | Lục địa bán kính 680 ô, mây xám, 2 đội trinh sát, tự tìm đường |
 | Đánh thú | 4 loài, cấp 1 đến 15, trận 1,5 đến 7 giây, thấy máu và quân thưa dần |
 | Trùm thứ Bảy | Năm trùm vào các tuần 2, 4, 6, 8, 10, ba lượt mỗi ngày, mỗi con một cách đánh; quân không chết; chở tiếp tế thay cho đánh; thưởng một lần mỗi tuần; Điểm Triều của phe tính từ trùm |
+| Trang bị cho tướng | Vũ khí, giáp, bùa, ba bậc, rớt từ trùm; đeo, tháo, tách và đổi mảnh; tỉ lệ và mức cộng chỉnh trong trang quản trị |
 | Vùng giữa | Mỏ lớn nhiều đội cùng lấy, Ngọc Triều, mọc lại chỗ khác sau 4, 8, 12 giờ và có báo trước |
 | Đánh người | Đánh đạo quân, hạ cột cờ, tuyên chiến và vây trại phe khác trong vùng giữa; chiếm đóng, giải vây, hủy thành; vùng rìa an toàn |
 | Bảo vệ người mới | 50% tuổi máy chủ, ít nhất 3 ngày, đổi được theo từng máy chủ; đi đánh người khác thì mất |
@@ -35,7 +36,7 @@
 | Hiệp định đầu hàng | Trại bị chiếm xin rút về, hoặc xin ở lại nộp cống 7 ngày và hai bên không đánh nhau |
 | Bảng đua | Top lực chiến người chơi và liên minh, top tăng trưởng tuần và top thợ săn tuần, danh hiệu cho người đứng đầu, lọc theo phe |
 | Dời trại | Về đất liên minh trong vùng nhà |
-| Quân vùng | 8 loại, học từ Bậc Trại 14 khi trại ở đủ 3 ngày trong vùng hoặc liên minh có cờ ở đó; tốn vật liệu của đúng loại đất; mỗi loại một tài riêng và mạnh hơn trên đất của mình |
+| Quân vùng | 8 loại từ Bậc Trại 14: 5 loại là lính riêng của năm phe, chỉ phe đó luyện được; 3 loại chung học khi trại ở đủ 3 ngày trong vùng hoặc liên minh có cờ ở đó; tốn vật liệu của đúng loại đất; mỗi loại một tài riêng và mạnh hơn trên đất của mình |
 | Hải quân | Biển Sâu và 5 con lạch, 10 Bến Thuyền, 12 loại thuyền chia ba vai, thủy chiến, đánh cá, vớt xương cá lớn, chở quân và đổ bộ, Bè Lao và Bè Đá ném vào bờ. 9 thuyền mới còn mượn hình |
 | Tướng | 11 tướng dẫn quân, có chủ tướng và phó tướng, lệnh tướng theo nhịp đặt trước, 4 kỹ năng, cấp tướng, mảnh từ đánh thú, bị bắt; máu tướng, tử trận ở vùng giữa thì tuyển lại từ đầu, đi một mình không cần lính |
 | Doanh trại dã chiến | Dựng trên bản đồ để quân đi xa ăn, nghỉ, hồi sức và chữa thương; ở vùng giữa phe khác phá được |
@@ -70,7 +71,6 @@
 
 - Từ mùa 5 trở đi: mới có hướng và tên quân tạm.
 - Tên năm vùng đất mới đợt 4.
-- Hệ thống rèn đồ và “vật liệu rèn”.
 - Các câu hỏi chờ chủ dự án nằm ở [Quyết định](quyet-dinh.md#còn-chờ-chốt).
 
 ## Chỗ game đang khác thiết kế

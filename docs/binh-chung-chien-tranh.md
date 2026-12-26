@@ -77,7 +77,7 @@ Mỗi binh chủng khắc đúng ba loại, bị đúng ba loại khắc và nga
 
 ## Quân riêng từng vùng và hải quân
 
-> ✅ Đã có trong game. Chỉ số quân vùng lúc đầu bằng quân chung cùng vai, khác nhau ở tài riêng và ở đất: trên đất của mình mạnh thêm 5%, ở đất khác yếu đi 5%. Tài riêng của cả đạo cần quân đó chiếm ít nhất 10%, riêng Leo Tán ẩn mình cần một nửa.
+> ✅ Đã có trong game. Năm quân vùng là lính riêng của năm phe, ba loại còn lại phe nào cũng học được. Chỉ số bằng quân chung cùng vai, trừ máu của lính riêng. Trên đất của mình lính riêng mạnh thêm 10%, ở đất khác không bị trừ; ba loại chung thì cộng 5% và trừ 5%. Tài riêng của cả đạo cần quân đó chiếm ít nhất 10%, riêng Leo Tán ẩn mình cần một nửa.
 >
 > Chỉ số thuyền bậc 1 [Đoán]:
 >
@@ -98,7 +98,7 @@ Mỗi binh chủng khắc đúng ba loại, bị đúng ba loại khắc và nga
 >
 > Máu cân bằng mô phỏng mọi đạo ba loại thuyền đánh lẫn nhau: loại nào cũng thắng từ 47% đến 53%.
 
-Mùa 1 có 42 loại quân: 10 loại chung ai cũng luyện được, 8 loại chỉ học được ở từng loại đất, 12 loại thuyền và 12 loại quân bay. Để dễ nhớ, quân vùng mượn vai của quân chung, thuyền chỉ có ba vai: Nhanh khắc Ném, Ném khắc Nặng, Nặng khắc Nhanh, và quân bay cũng có ba vai: Săn khắc Thả, Thả khắc Đỡ, Đỡ khắc Săn.
+Mùa 1 có 42 loại quân: 10 loại chung ai cũng luyện được, 5 loại lính riêng của năm phe, 3 loại chỉ học được ở từng loại đất, 12 loại thuyền và 12 loại quân bay. Để dễ nhớ, quân vùng mượn vai của quân chung, thuyền chỉ có ba vai: Nhanh khắc Ném, Ném khắc Nặng, Nặng khắc Nhanh, và quân bay cũng có ba vai: Săn khắc Thả, Thả khắc Đỡ, Đỡ khắc Săn.
 
 Mọi con số và tên trong phần này là [Đoán].
 
@@ -113,20 +113,34 @@ Mọi con số và tên trong phần này là [Đoán].
 
 | Loại đất | Quân vùng | Vai | Là ai | Tài riêng |
 | --- | --- | --- | --- | --- |
-| Rừng | Leo Tán | Cung Búp | Thợ săn sống trên cây, bắn từ tán lá | Đứng yên trong rừng thì địch không thấy, trừ khi do thám |
-| Đồi núi | Lăn Đá | Quăng Lửa | Người đẩy đá tròn từ sườn dốc | Mưa không làm yếu |
-| Ven nước | Thả Lưới | Lao Dây | Người quăng lưới đánh cá có buộc đá | Địch rút khỏi trận chậm hơn 20% |
-| Đồng cỏ | Lùa Bầy | Cưỡi Gió | Người cưỡi thú, lùa cả bầy lao lên trước | Nhịp đầu đánh mạnh hơn 10% |
-| Cát | Vùi Cát | Bẫy Hố | Người nằm vùi dưới cát chờ địch | Do thám chỉ thấy một nửa số quân |
+| Rừng | Leo Tán | Cung Búp | Thợ săn sống trên cây, bắn từ tán lá | Nhịp đầu bắn mạnh hơn 20%. Đứng yên trong rừng thì địch không thấy, trừ khi do thám |
+| Đồi núi | Lăn Đá | Quăng Lửa | Người đẩy đá tròn từ sườn dốc | Đánh loại quân đông nhất của địch mạnh hơn 15%. Mưa không làm yếu |
+| Ven nước | Thả Lưới | Lao Dây | Người quăng lưới đánh cá có buộc đá | Địch đánh yếu đi 10% trong 2 nhịp đầu, rút khỏi trận chậm hơn 20% |
+| Đồng cỏ | Lùa Bầy | Cưỡi Gió | Người cưỡi thú, lùa cả bầy lao lên trước | Nhịp đầu đánh mạnh hơn 20% |
+| Cát | Vùi Cát | Bẫy Hố | Người nằm vùi dưới cát chờ địch | Nhịp đầu chịu đòn nhẹ hơn 20%. Do thám chỉ thấy một nửa số quân |
 | Đầm bùn | Thổi Ống | Lội Bùn | Người thổi kim tẩm nhựa cây | Địch trúng kim hành quân chậm 10% trong 1 giờ |
 | San hô | Vỏ Ốc | Vách Da | Người mang giáp ghép từ vỏ ốc lớn | Nhịp đầu nhận sát thương ít hơn 10% |
 | Rốn Nước | Gọi Triều | Kéo Lũy | Người thổi tù và ốc giữ tinh thần quân | Đạo mình còn 45% quân mới vỡ trận, thay vì 50% |
 
-Quân vùng mạnh hơn quân chung cùng vai 5% khi đánh trên loại đất của mình, và yếu hơn 5% ở nơi khác. Theo mô phỏng, quân chung chỉ cần đông hơn khoảng 5% là gỡ hòa ngay trên đất của quân vùng. Mô phỏng chưa tính tài riêng.
+Ba quân vùng chung mạnh hơn quân chung cùng vai 5% khi đánh trên loại đất của mình, và yếu hơn 5% ở nơi khác.
+
+### Lính riêng của năm phe
+
+Chủ dự án duyệt ngày 26/12/2026. Chỉ người trong phe luyện được, trại ở đâu cũng luyện được. Lính của phe khác đã có từ trước thì giữ được, không luyện thêm.
+
+| Phe | Lính riêng | Máu bậc 1, so với quân chung cùng vai |
+| --- | --- | --- |
+| Lâm Ước | Leo Tán | 215, Cung Búp 230 |
+| Thạch Trấn | Lăn Đá | 275, Quăng Lửa 280 |
+| Hải Đăng | Thả Lưới | 280, Lao Dây 290 |
+| Kỵ Nguyên | Lùa Bầy | 290, Cưỡi Gió 270 |
+| Sa Lữ | Vùi Cát | 290, Bẫy Hố 300 |
+
+Máu cân bằng mô phỏng mọi đạo gồm lính riêng và hai quân chung, chia đều, hai bên bằng quân, trên đất của 16 vùng tranh chấp, mùa Xuân. Phe này gặp phe kia thắng từ 44% đến 56%, trung bình mỗi phe từ 49% đến 51%. Đạo có lính riêng thắng đạo toàn quân chung từ 54% đến 58%. Mô phỏng chưa tính tướng và vây trại.
 
 ### Học quân vùng thế nào
 
-1. Từ ngày 8, thành ở một loại đất đủ 3 ngày thì trại từ Bậc Trại 14 mở lớp quân vùng của đất đó.
+1. Lính riêng của phe chỉ cần Bậc Trại 14. Với ba quân vùng chung, từ ngày 8, thành ở một loại đất đủ 3 ngày thì trại từ Bậc Trại 14 mở lớp quân vùng của đất đó.
 2. Không muốn dời thành thì cùng liên minh giữ một tháp ở vùng có loại đất đó. Rốn Nước chỉ mở theo cách này.
 3. Lính chung cùng vai học lên quân vùng chỉ tốn 30% công luyện mới. Ví dụ Cung Búp thành Leo Tán.
 4. Dời đi thì giữ lính đã có, nhưng không luyện thêm được.
@@ -144,7 +158,7 @@ Luyện quân vùng cần thêm vật liệu của đúng loại đất, cứ 10
 | Vỏ Ốc | San hô nhọn |
 | Gọi Triều | San hô nhọn |
 
-Không phe nào sở hữu sẵn quân riêng. Mỗi vùng nhà có một loại đất, nên phe nào cũng có đúng một quân vùng ở gần. Muốn loại khác thì xin Giấy Tạm Trú, dời thành hoặc tranh tháp.
+Mỗi phe có đúng một lính riêng, hợp với đất nhà của phe. Muốn quân vùng chung thì dời thành hoặc tranh tháp.
 
 ### Không binh mùa 1
 

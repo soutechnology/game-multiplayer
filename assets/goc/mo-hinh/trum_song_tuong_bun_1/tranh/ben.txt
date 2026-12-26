@@ -1,0 +1,5 @@
+# Ảnh 1: ben.png bản trước, mũ ốc nâu, không giữ lại
+# Ảnh 2: truoc.png
+# Cỡ: 1024x1024
+
+Edit image 1. Keep everything exactly the same: same creature, body, red shoulder guard, arms, hands, belt, mud base, pose, size, viewing angle, background. Change only the helmet: remove the brown spiral shell and the red cap completely, and put on the helmet that the creature wears in image 2: weathered pale grey cracked bone plate, crown of five jagged bone-and-stone spikes with the tallest in the middle, two big dark horns curving forward and up from the temples. Draw that same helmet correctly turned for the view of image 1: exact left side profile, face to the LEFT. Same height as in image 2. No spiral, no coil, nothing brown or shiny on the head.

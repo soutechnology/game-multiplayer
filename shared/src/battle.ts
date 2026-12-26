@@ -1,5 +1,6 @@
 import { AIR, BATTLE, BEAST, BEAST_LEVELS, BOND, BRANCH, NAVY, PEOPLE, REGIONAL, TRAIT, isFlyerRole, isRegional, type Beast, type CombatStats, type General, type Ground, type Role, type Tier, type Troop } from "./balance.ts";
 import { bondOf, leadBonus, orderOf, orderPower, soloTroops, type LeadSide } from "./leaders.ts";
+import { gearShare } from "./gear.ts";
 import { tuning, type Tuning } from "./tuning.ts";
 import { countTroops, parseTroop, troopKey, type Troops } from "./camp.ts";
 
@@ -49,7 +50,10 @@ function edges(troop: Troop, ground: Ground | undefined, t: Tuning): { land: num
   let land = 0;
   if (ground !== undefined) {
     land = BATTLE.ground * (strong.includes(ground) ? 1 : weak.includes(ground) ? -1 : 0);
-    if (isRegional(troop)) land += REGIONAL[troop].land === ground ? t.land.home : -t.land.away;
+    if (isRegional(troop)) {
+      const { land: own, faction } = REGIONAL[troop];
+      land += own === ground ? (faction ? t.land.own : t.land.home) : faction ? 0 : -t.land.away;
+    }
   }
   return { land, season: BATTLE.season * spring };
 }
@@ -99,6 +103,7 @@ export function fight(ours: BattleSide, theirs: BattleSide, ground: Ground | und
     const at = history.length + 1;
     return lead && at >= lead.beat && at < lead.beat + t.leader[lead.chief.id].beats ? orderOf(lead, general, t) : 0;
   };
+  const nets = armies.map((s) => hasTrait(s.troops, "tha_luoi"));
   const hooked = armies.map((s) => hasTrait(s.troops, "be_moc"));
   /** Bên này đang bị giữ lại, chưa rút được. */
   const held = (s: number) => order(1 - s, "trinh_bach_lang") > 0 || (hooked[1 - s]! && history.length < NAVY.hookBeats);
@@ -106,6 +111,8 @@ export function fight(ours: BattleSide, theirs: BattleSide, ground: Ground | und
   while (history.length < BATTLE.maxBeats) {
     const hits = [0, 1].map((s) => strike(sides[s]!, sides[1 - s]!, {
       power: ((armies[s]!.hungry ? 1 - PEOPLE.hungryWeakness : 1) * (armies[s]!.power ?? 1) * (history.length === 0 ? 1 + (armies[s]!.first ?? 0) : 1)
+        * (1 + gearShare(armies[s]!.lead?.chief.gear, "vu_khi", t)) * (1 - gearShare(armies[1 - s]!.lead?.chief.gear, "giap", t))
+        * (nets[1 - s]! && history.length < TRAIT.netBeats ? 1 - TRAIT.net : 1)
         * (1 + order(s, "kieu_thanh_moc") + order(s, "quach_mai") + order(s, "dinh_lac_nham")) * (1 - order(1 - s, "do_thach_kien"))
         * (history.length === 0 ? (paired(armies[s]!.lead, "quach_mai") ? 1 + BOND.opening : 1) * (paired(armies[1 - s]!.lead, "lam_truc_vi") ? 1 - BOND.opening : 1) * (hasTrait(armies[1 - s]!.troops, "rai_cat") ? 1 - AIR.blind : 1) : 1)),
       first: history.length === 0,
@@ -175,6 +182,9 @@ interface Blow {
 /** Những vai được cộng phần khắc chế khi đánh quân bay. */
 const ANTI_AIR: ReadonlySet<Role> = new Set(["cung_bup", "lao_day", "be_lao"]);
 const RANGED: ReadonlySet<Role> = new Set(["cung_bup", "lao_day", "quang_lua", "be_lao"]);
+/** Nhịp đầu đánh mạnh thêm, và nhịp đầu chịu đòn nhẹ hơn. */
+const OPENING: Partial<Record<Troop, number>> = { leo_tan: TRAIT.volley, lua_bay: TRAIT.charge, cuoi_cat: TRAIT.firstBeat };
+const SHELTER: Partial<Record<Troop, number>> = { vui_cat: TRAIT.burrow, vo_oc: TRAIT.firstBeat, thuyen_mai: TRAIT.firstBeat, canh_da: TRAIT.firstBeat };
 interface Footing { bog: number; dry: number }
 const FIRM: Footing = { bog: 0, dry: 0 };
 const PLAIN: Blow = { power: 1, first: false, biggest: 0, riders: 0, stunned: 0, swift: 0, bare: 0, cover: 0, volley: 0, antiAir: 0, counter: 0, footing: [FIRM, FIRM] };
@@ -195,13 +205,14 @@ function strike(from: readonly Line[], to: readonly Line[], blow: Blow): number[
       const counter = BRANCH[l.branch].beats.includes(target.role) || (skyward && ANTI_AIR.has(l.role)) ? BATTLE.counter + blow.counter : 0;
       const aim = !skyward ? 1 : RANGED.has(l.role) ? 1 + blow.antiAir + (l.branch === "be_cung" ? AIR.bows : 0) : AIR.melee;
       const rider = l.role === "cuoi_gio" || l.role === "cuoi_mai" ? 1 - blow.riders : 1;
-      const charge = blow.first && (l.branch === "lua_bay" || l.branch === "cuoi_cat") ? 1 + TRAIT.firstBeat : 1;
+      const charge = blow.first ? 1 + (OPENING[l.branch] ?? 0) : 1;
+      const crush = l.branch === "lan_da" && target === crowd ? 1 + TRAIT.crush : 1;
       const swift = l.role === "thuyen_khoet" ? 1 - blow.swift : 1;
       const blaze = l.branch === "be_lua" && target === crowd ? 1 + NAVY.blaze : 1;
       const bare = blow.first && l.branch === "tho_lan" ? 1 : blow.bare;
-      harm += l.count * l.rate * hit(l, bare ? { ...target, armor: target.armor * (1 - bare) } : target) * swift * blaze * (RANGED.has(l.role) ? 1 - blow.volley : 1) * aim * footing(l, blow.footing[0]) * (1 + counter) * (1 + l.bonus) * rider * charge * (l === stunned ? 1 - blow.stunned : 1);
+      harm += l.count * l.rate * hit(l, bare ? { ...target, armor: target.armor * (1 - bare) } : target) * swift * blaze * (RANGED.has(l.role) ? 1 - blow.volley : 1) * aim * footing(l, blow.footing[0]) * (1 + counter) * (1 + l.bonus) * rider * charge * crush * (l === stunned ? 1 - blow.stunned : 1);
     }
-    const shell = (blow.first && (target.branch === "vo_oc" || target.branch === "thuyen_mai" || target.branch === "canh_da") ? 1 - TRAIT.firstBeat : 1) * (RANGED.has(target.role) ? 1 - blow.cover : 1);
+    const shell = (blow.first ? 1 - (SHELTER[target.branch] ?? 0) : 1) * (RANGED.has(target.role) ? 1 - blow.cover : 1);
     return (harm * blow.power * shell * (target === crowd ? 1 + blow.biggest : 1) * (target.count / all)) / (target.hp * footing(target, blow.footing[1]));
   });
 }

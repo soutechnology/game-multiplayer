@@ -19,7 +19,7 @@ Phong cách hiện nay là đêm lửa trại, nhân vật vạm vỡ. Cách v�
 | `assets/tuong_khoi/` | Chân dung tướng dựng khối, nền trong suốt |
 | `assets/ui/` | Khung, nút, thẻ, quả tròn và thanh tiến trình phồng như bong bóng, dạng `@2x.webp`, dựng bằng `art/khoi/bong_bong.py`. Độ rộng viền 9 mảnh ghi ở đầu `client/src/style.css` |
 | `assets/hieu_ung/` | 10 hiệu ứng `trieu`, `chem`, `hoi_phuc`, `nang_cap`, `no`, `lenh` (tướng hô), `soc` (sóng chấn), `mung`, `set`, `khien`: mỗi cái 12 khung, vẽ bằng `don.py`. `dan@2x`: tên, lao, đá, bầu lửa và mảnh văng, dựng bằng `dan.py`. `hat@2x`: lửa, khói và các hạt nhỏ. Lửa, khói, cú nổ là khối khí dựng bằng `lua_that.py`, gói bằng `hat.py` |
-| `assets/am_thanh/` | Âm thanh và nhạc MP3. Tiếng động và tiếng gầm làm bằng Kling, xem [assets/goc/am-thanh/kling.py](../assets/goc/am-thanh/kling.py). Nhạc, tiếng môi trường, `thang` và `thua` tổng hợp bằng `art/am_thanh/lam_nhac.py`, nhớ ghi rõ tên khi chạy để khỏi đè lên tiếng Kling |
+| `assets/am_thanh/` | Âm thanh và nhạc MP3. Tiếng động và tiếng gầm làm bằng Kling, xem [assets/goc/am-thanh/kling.py](../assets/goc/am-thanh/kling.py). Năm bài nhạc nền `nhac_*` là nhạc Suno, xem [assets/goc/am-thanh/nhac.py](../assets/goc/am-thanh/nhac.py). Tiếng môi trường, `thang` và `thua` tổng hợp bằng `art/am_thanh/lam_nhac.py`, phải ghi rõ tên khi chạy để khỏi đè lên tiếng Kling và nhạc Suno |
 | `assets/svg/` | Bản vector của từng hình phẳng |
 | `assets/danh-muc.json` | Mã, tên tiếng Việt, nhóm, gói và kích thước của mọi hình phẳng |
 
@@ -44,6 +44,10 @@ python art/flux/dua_vao.py <thư mục đã tách> <assets cũ> assets [nha|canh
 ```
 
 `dua_vao.py` khớp tranh mới vào đúng chỗ hình cũ, nên cần bản `assets` trước khi đổi làm mốc: `git archive b701e9e assets | tar x -C <thư mục>`. Tranh vẽ ban ngày, lệnh này tự hạ về ánh trăng và tính lớp `_den`. Nơi có thanh treo cờ thì tranh phải để trống, game tự treo cờ phe; chỗ treo ghi ở `treo_co.json`. Các lệnh `goi_dem.py`, `goi_ban_do.py`, `goi_vat_lieu.py` sẽ ghi đè hình Blender cũ lên bộ này.
+
+Trang bị của tướng là hình tĩnh, không có hình cũ để khớp: tách nền như trên rồi chạy `python art/flux/goi_trang_bi.py <thư mục đã tách> assets`.
+
+Khung đá của phòng trang bị cắt từ bảng đá trang chọn phe: `python3 art/khung_da.py`.
 
 ## Quân có chiều sâu
 

@@ -13,8 +13,13 @@ const TAIL = 2.9;
 /** Lần đầu tới thì chiếu phim mở màn. Đã xem, máy tắt chuyển động, đang tiết kiệm dữ liệu hoặc mạng quá chậm thì thôi. */
 export function introDue(): boolean {
   try { if (localStorage.getItem(SEEN)) return false; } catch { return false; }
+  return !reducedMotion() && !thriftyLine();
+}
+
+/** Máy đang tiết kiệm dữ liệu hoặc mạng quá chậm: không tải phim và nhạc ở trang ngoài. */
+export function thriftyLine(): boolean {
   const line = (navigator as { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
-  return !reducedMotion() && !line?.saveData && !/2g|3g/.test(line?.effectiveType ?? "");
+  return Boolean(line?.saveData) || /2g|3g/.test(line?.effectiveType ?? "");
 }
 
 /**

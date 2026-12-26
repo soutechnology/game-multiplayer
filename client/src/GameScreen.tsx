@@ -165,13 +165,14 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
     return () => { removeEventListener("pointerdown", press); overlay.current = null; next.destroy(); };
   }, []);
   useEffect(() => map.current?.setActive(view === "map"), [view, stage]);
-  const fighting = view === "map" && units.some(({ army, march }) => (army?.task.kind === "boss" && !march) || (army?.task.kind === "fight" || army?.task.kind === "duel") && army.task.battle && army.task.until !== null && army.task.until > now);
+  const bossing = view === "map" && units.some(({ army, march }) => army?.task.kind === "boss" && !march);
+  const fighting = view === "map" && units.some(({ army }) => (army?.task.kind === "fight" || army?.task.kind === "duel") && army.task.battle && army.task.until !== null && army.task.until > now);
   const sky = skyNow(nature, player, now);
   const raining = isRain(sky);
   useEffect(() => stage?.setStorm(sky), [sky, stage]);
   useEffect(() => {
-    audio.scene([fighting ? "nhac_tran" : view === "map" ? "nhac_ban_do" : "nhac_trai", raining ? "mt_mua" : view === "map" ? "mt_bien" : "mt_rung"]);
-  }, [view, fighting, raining]);
+    audio.scene([bossing ? "nhac_trum" : fighting ? "nhac_tran" : view === "map" ? "nhac_ban_do" : "nhac_trai", raining ? "mt_mua" : view === "map" ? "mt_bien" : "mt_rung"]);
+  }, [view, bossing, fighting, raining]);
   useEffect(() => () => audio.scene([]), []);
   const panelKind = opened?.kind;
   const hadPanel = useRef(false);
@@ -439,9 +440,9 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
   const power = campPower(camp, units.flatMap(({ army }) => (army ? [army.troops, army.wounded, ...(army.cargo ? [army.cargo.troops, army.cargo.wounded] : [])] : [])));
   const leading = units.flatMap(({ army }) => [army?.leaders, army?.cargo?.leaders]).flatMap((l): General[] => (l ? [l.chief, ...(l.deputy ? [l.deputy] : [])] : []));
   const lore = useMemo(() => ({
-    opensAt: regionalsAt, seaOpensAt: rings.bien_vien,
+    faction: player.faction, opensAt: regionalsAt, seaOpensAt: rings.bien_vien,
     flags: [...flags.values()].filter((f) => f.ally.id === ally?.id && (f.state === "live" || f.state === "burning")).map((f) => regionAt(f.x, f.y)),
-  }), [regionalsAt, rings, flags, ally]);
+  }), [player.faction, regionalsAt, rings, flags, ally]);
   const dockNear = (x: number, y: number) => docks.toSorted((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0] ?? null;
   const site = target?.siteId ? client.sites.get(target.siteId) ?? null : null;
   const alarms = activeAlarms([...news, ...(ally?.news ?? [])], flags, now).filter((a) => !hidden.includes(a.id));

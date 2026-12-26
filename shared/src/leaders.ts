@@ -3,6 +3,7 @@ import type { CampState, Troops } from "./camp.ts";
 import { countTroops, parseTroop, troopKey } from "./camp.ts";
 import { forceOf, slowest } from "./squad.ts";
 import { campScale, marksOf } from "./craft.ts";
+import { noGear, type GearState, type Worn } from "./gear.ts";
 import { fullMeter, isGrave, meterAt, type Meter } from "./field.ts";
 import { tuning, type Tuning } from "./tuning.ts";
 
@@ -27,13 +28,14 @@ export interface LeaderState {
   /** Số trận thắng thú để tính mảnh, và ngày đã nhận quà trận thắng đầu tiên. */
   wins: number;
   day: number;
+  gear: GearState;
 }
 
 /** Tướng dẫn một đạo quân. beat: nhịp mà chủ tướng ra lệnh, đặt sẵn trước khi đi. */
 export interface Lead { chief: General; deputy?: General; beat: number }
 /** Bản chụp của tướng lúc vào trận, đủ để tính trận mà không cần biết gì thêm về trại. */
 export interface LeadSide {
-  chief: { id: General; skills: OwnedLeader["skills"]; ground: Ground | null; /** Cấp và máu, chỉ dùng khi tướng đi một mình. */ level?: number; hp?: number };
+  chief: { id: General; skills: OwnedLeader["skills"]; ground: Ground | null; /** Cấp và máu, chỉ dùng khi tướng đi một mình. */ level?: number; hp?: number; /** Trang bị đang đeo. Chỉ đồ của tướng chính có tác dụng. */ gear?: Worn };
   deputy?: { id: General; skills: OwnedLeader["skills"] };
   beat: number;
   /** Hợp với đạo đang dẫn tới đâu, xem bondOf. Bỏ trống là cùng quân chủng nhưng không phải quân ruột. */
@@ -42,7 +44,7 @@ export interface LeadSide {
 
 export const freshLeader = (): OwnedLeader => ({ level: 1, exp: 0, skills: [1, 1, 1, 1], ground: null, hp: fullMeter(0), heldUntil: 0 });
 export const newLeaders = (first?: Leader): LeaderState => ({
-  owned: first ? { [first]: freshLeader() } : {}, fallen: {}, shards: { su_thi: 0, huyen_thoai: 0 }, wins: 0, day: 0,
+  owned: first ? { [first]: freshLeader() } : {}, fallen: {}, shards: { su_thi: 0, huyen_thoai: 0 }, wins: 0, day: 0, gear: noGear(),
 });
 export const ownedLeaders = (camp: CampState) => GENERALS.filter((g) => camp.leaders.owned[g]);
 
@@ -151,8 +153,9 @@ export function leadSide(camp: CampState, command: Lead | undefined, now = 0, pa
   const chief = command && camp.leaders.owned[command.chief];
   if (!chief) return undefined;
   const deputy = command.deputy && camp.leaders.owned[command.deputy];
+  const gear = camp.leaders.gear.worn[command.chief];
   return {
-    chief: { id: command.chief, skills: [...chief.skills], ground: chief.ground, level: chief.level, hp: meterAt(chief.hp, now, pace) },
+    chief: { id: command.chief, skills: [...chief.skills], ground: chief.ground, level: chief.level, hp: meterAt(chief.hp, now, pace), ...(gear && { gear: { ...gear } }) },
     ...(deputy && { deputy: { id: command.deputy!, skills: [...deputy.skills] } }), beat: command.beat,
     ...(troops && { bond: bondOf(command.chief, troops) }),
   };

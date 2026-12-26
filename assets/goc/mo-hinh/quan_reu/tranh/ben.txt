@@ -1,0 +1,5 @@
+# Ảnh 1: ben.png bản trước, bia đá lệch chỗ, không giữ lại
+# Ảnh 2: truoc.png
+# Cỡ: 1168x880
+
+Edit image 1, the exact left side profile of the stone beast that image 2 shows from the front. Keep everything the same: head, horns, arms, legs, moss, ropes, pose, size, viewing angle, background. Change only the standing stones on the back: in image 2 the three stones stand side by side in ONE row across the shoulders, the tall one in the middle and a shorter one on each side. So from this side they stand exactly one behind the other at the same place on the top of the shoulders: the near shorter stone in front, partly covering the tall middle stone, whose top rises above it; the far short stone is completely hidden. Remove the separate small stone further back near the hips; there is only moss and rock there.

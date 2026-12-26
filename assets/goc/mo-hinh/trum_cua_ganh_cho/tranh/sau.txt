@@ -1,0 +1,5 @@
+# Ảnh 1: bản trước, sai số chân, không giữ lại
+# Ảnh 2: assets/goc/mo-hinh/cua_dat/tranh/sau.png
+# Cỡ: 1168x880
+
+Edit image 1, the view from behind of a giant red land crab carrying a small market of huts. Correct only the small walking legs. Give it the same leg arrangement as the purple crab in image 2: exactly FOUR small walking legs on the left and FOUR on the right, mirrored, spread out like a fan, each leg a single row of joints ending in ONE single pointed foot, with clear gaps between them. Eight legs and eight feet in total, no extra feet, no doubled legs. Keep the red colour with bone spikes, the smooth plain rear shell, the huts, size, viewing angle and background of image 1. The two big pincers are not visible from behind. Same smooth matte 3D cartoon style.

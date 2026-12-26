@@ -581,7 +581,7 @@ export class World {
     await this.command(playerId, commandId, { why, detail }, (draft, player) => applyOrder(draft.camp, order, player.origin, {
       study: this.alliances.boost(playerId, "nghien_cuu", player.camp), train: this.alliances.boost(playerId, "luyen_binh", player.camp),
     }, {
-      now: draft.now, pace: this.pace, opensAt: this.regionalsAt, seaOpensAt: this.sites.ringOpensAt.bien_vien, worldDay: worldDay(draft.now, this.openedAt, this.pace),
+      faction: player.faction, now: draft.now, pace: this.pace, opensAt: this.regionalsAt, seaOpensAt: this.sites.ringOpensAt.bien_vien, worldDay: worldDay(draft.now, this.openedAt, this.pace), busy: leadersOut(player, draft.removed),
       event: this.eventFor(player, draft.now), zone: zoneOf(ringAt(player.camp.x, player.camp.y)),
       severity: this.settings.get("thien_tai").muc, exemptDays: this.settings.get("thien_tai").mien_ngay,
       flags: this.alliances.liveOf(playerId, draft.now).map((f) => regionAt(f.x, f.y)),

@@ -33,7 +33,7 @@ Sự thật lộ ra từng chương: không ai hại ai. Người Giữ Đáy t�
 
 > ✅ Đã có trong game: chọn phe, vùng nhà và một trong năm tướng làm tướng khởi đầu. Tướng đã dẫn quân ra trận.
 
-Ai cũng xuất phát như nhau: cùng thành, cùng tài nguyên, cùng quân, không phe nào được cộng chỉ số riêng. Khác biệt duy nhất là thế mạnh của vùng đất, và người chơi tự chọn sống ở đâu.
+Ai cũng xuất phát như nhau: cùng thành, cùng tài nguyên, cùng quân chung. Khác nhau ở thế mạnh của vùng đất và ở một loại [lính riêng](binh-chung-chien-tranh.md#lính-riêng-của-năm-phe) mà phe khác không luyện được.
 
 | Phe | Vùng nhà | Niềm tin | Tướng biểu tượng |
 | --- | --- | --- | --- |
@@ -153,6 +153,7 @@ Máu trùm tính bằng D, tức sát thương một người chơi trung vị g
 | 5. Người Giữ Đáy | 69 | Cửa Đáy, cả thế giới đánh chung | 32.000 D | Ba pha: nước dâng, nước xoáy, nước đứng. Pha cuối phải ngừng đánh 60 giây để nghe nó kể | Kết truyện |
 
 - Trùm mở lúc 12:00, 20:00 và 22:00. Mỗi người nhận thưởng một lần cho mỗi trùm.
+- Mỗi lượt trùm mở ở một chỗ ngẫu nhiên trong đúng vùng của nó, tránh trại, cờ và bãi. Máy chủ chỉ bốc chỗ lúc báo trước 10 phút. Bầy cò và cua còn đổi chỗ giữa trận thì chỗ kế tiếp chỉ hiện khi chúng bắt đầu đi.
 - Đủ điều kiện nhận thưởng khi đánh 5 phút **hoặc** giao 3 chuyến tiếp tế. Người yếu quân vẫn nhận đủ.
 - Máu tự co theo số người hoạt động trong 7 ngày: trùm 1 đến 4 tính 40% số người của phe, trùm 5 tính 40% cả thế giới.
 - Thời gian hạ dự kiến là 15 đến 25 phút. Quá 40 phút thì trùm rút và phe nhận phần theo máu đã đánh.
