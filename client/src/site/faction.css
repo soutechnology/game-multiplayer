@@ -7,6 +7,7 @@
 .choosing .scene::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgb(8 8 14 / 0.6), transparent 13% 40%, rgb(10 8 10 / 0.55) 72%), linear-gradient(transparent 84%, rgb(8 8 14 / 0.75)); }
 .choosing > h1 { position: absolute; left: calc(136px * var(--mat) + env(safe-area-inset-left)); bottom: calc(12px * var(--mat)); margin: 0; color: #fff0cc; font-weight: 700; font-size: calc(25px * var(--mat)); line-height: 1.2; text-shadow: 0 2px 6px rgb(0 0 0 / 0.9), 0 0 3px #000; } .choosing > h1::first-letter { text-transform: uppercase; }
 
+.choosing .sound-toggle { top: auto; bottom: 12px; right: calc(660px * var(--mat) + 40px + env(safe-area-inset-right)); }
 .banners { position: absolute; left: calc(16px + env(safe-area-inset-left)); top: 50%; translate: 0 -50%; display: grid; gap: calc(7px * var(--mat)); }
 .banners legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .banners label { position: relative; display: grid; justify-items: center; width: calc(96px * var(--mat)); text-align: center; }
@@ -55,6 +56,7 @@
 /* Điện thoại nằm ngang: bảng cao hết màn hình, ba phần nằm sau ba nút để không phải cuộn. */
 @media (max-height: 560px) {
   .choosing > h1 { left: calc(88px + env(safe-area-inset-left)); bottom: 7px; font-size: 18px; } .choosing > h1 span { display: none; } .banners small { padding: 1px 4px; font-size: 10.5px; }
+  .choosing .sound-toggle { right: calc(484px + env(safe-area-inset-right)); bottom: 6px; }
   .banners { left: calc(8px + env(safe-area-inset-left)); top: 8px; bottom: 6px; translate: none; gap: 0; align-content: space-between; } .banners label { width: 68px; } .banners img { width: min(52px, 13.5svh); } .banners b { margin-top: -5px; font-size: 12px; }
   .tablet { right: calc(22px + env(safe-area-inset-right)); top: 28px; bottom: 12px; translate: none; width: 434px; height: auto; gap: 6px; padding: 7px 22px 0 24px; grid-template-rows: auto auto 1fr auto; }
   .tablet::before { inset: -26px -20px -10px; background-image: url("/web/bang_ngang.webp"); }
