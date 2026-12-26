@@ -23,7 +23,7 @@ const LIFT = 34;
 const HERD: readonly (readonly [number, number])[] = [[-20, 18], [26, 4], [-34, -10], [10, -20]];
 const WIDE: ReadonlySet<string> = new Set(["cuoi_mai", "cuoi_gio", "lua_bay", "keo_luy", "thu_gio", "cua_dat", "oc_bun", "quan_reu"]);
 /** Lính 3D to ngang và vung vũ khí rộng, nên đứng thành hai cột so le để thấy rõ từng người. */
-const TROOP: readonly (readonly [number, number])[] = [[25, 23], [-15, 18], [34, -1], [-4, -6], [20, -24], [-23, -26]];
+const TROOP: readonly (readonly [number, number])[] = [[27, 25], [-19, 19], [36, -1], [-9, -7], [21, -27], [-28, -30]];
 const HAULERS: readonly (readonly [number, number])[] = [[12, 24], [26, -2], [0, -26]];
 const ALONE: readonly (readonly [number, number])[] = [[0, 0]];
 

@@ -36,7 +36,7 @@ const OUTPOST_SCALE = 0.9;
 const SITE_LABEL_ZOOM = 0.62;
 const SITE_ZOOM = 0.22;
 /** Hai bên đứng cách tâm chừng này khi đánh. */
-const FIGHT_GAP = 46;
+const FIGHT_GAP = 62;
 /** Trùm to nên phải dọn cây rộng hơn trại. Quân đứng trong khoảng này là đang vây trùm. */
 const BOSS_CLEARING = 10;
 

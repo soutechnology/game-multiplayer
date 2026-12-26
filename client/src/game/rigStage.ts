@@ -72,7 +72,12 @@ void main() {
     + vec3(1.02, 0.94, 0.82) * max(0.0, dot(n, vec3(0.500, 0.700, 0.510)))
     + vec3(0.34, 0.36, 0.44) * max(0.0, dot(n, vec3(-0.590, 0.500, 0.634)))
     + vec3(0.42, 0.44, 0.55) * max(0.0, dot(n, vec3(-0.300, 0.450, -0.841)));
-  finalColor = vec4(pow(pow(c, vec3(2.2)) * light * 0.92, vec3(1.0 / 2.2)), 1.0);
+  vec3 lit = pow(pow(c, vec3(2.2)) * light * 0.95, vec3(1.0 / 2.2));
+  // Da và đồ da trong hình gốc ngả cam gắt, đứng cạnh đuốc thành đỏ. Dịu lại riêng màu nóng, vải theo phe giữ nguyên.
+  float warm = smoothstep(0.12, 0.45, (lit.r - lit.b) / max(lit.r, 0.05)) * (1.0 - dyed);
+  float grey = dot(lit, vec3(0.30, 0.59, 0.11));
+  lit = mix(lit, mix(vec3(grey), lit, 0.70) * vec3(0.99, 1.03, 1.02), warm);
+  finalColor = vec4(lit, 1.0);
 }`;
 
 /** Lính 3D đã nằm trên card đồ họa. */
