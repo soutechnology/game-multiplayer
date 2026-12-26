@@ -94,3 +94,14 @@ Game đọc `assets/tuong` (đứng yên, 512), `assets/tuong_dong` (WebP cử �
 | Trại, giao diện, trận đánh, ghép chung | phần còn lại |
 
 Tách nhánh từ `claude/project-thread-eu46qw`, đẩy lên nhánh riêng của mình, không mở bản cập nhật riêng: nhánh gốc sẽ ghép tất cả thành một bản. `canh.py`, `hinh_khoi.py` chỉ thêm, không đổi cái đang có.
+
+## Hình của trang giới thiệu và màn đăng ký
+
+| Tệp trong `assets` | Dựng bằng | Ghi chú |
+|---|---|---|
+| `web/trieu_ngang`, `web/trieu_doc` | `khoi/trieu_rut_web.py` | Kèm `_cao.png`, độ cao từng điểm ảnh, để trang đổ nước vào cảnh |
+| `web/vung_<phe>` | `khoi/vung_phe_web.py` | Kèm `_gan.webp`, độ gần từng điểm ảnh, để gần xa xê dịch khác nhau |
+| `web/canh_trai`, `canh_tran`, `canh_bien` | Chụp màn hình game, ẩn bảng điều khiển | Bản `_nho` cho màn hẹp |
+| `tuong_dung/<mã tướng>` | Nền trong, 720x953 | Thay tệp cùng tên là màn đăng ký tự đổi theo |
+
+Đổi dáng năm thủ lĩnh thì dựng lại cả `trieu_ngang` và `trieu_doc`. Đặt `THO=2.5` để ra bản nháp trong một phút.

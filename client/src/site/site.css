@@ -107,7 +107,7 @@
 .fair h2 { max-width: 10em; color: #3d1d05; font-size: clamp(42px, 8.6vw, 124px); line-height: 1.12; }
 .fair p { margin-top: 22px; font-size: clamp(17px, 1.6vw, 22px); font-weight: 600; }
 
-.fire { min-height: min(92svh, 860px); display: grid; align-content: start; justify-items: center; gap: 22px; padding: clamp(48px, 7vw, 90px) 20px 30px; text-align: center; background: linear-gradient(rgb(5 11 26 / 0.72), rgb(5 11 26 / 0.1) 45%, rgb(5 11 26 / 0.85)), var(--deep) url("/hinh/bia.webp") 50% 60% / cover; }
+.fire { min-height: min(92svh, 860px); display: grid; align-content: start; justify-items: center; gap: 22px; padding: clamp(48px, 7vw, 90px) 20px 30px; text-align: center; background: linear-gradient(rgb(5 11 26 / 0.72), rgb(5 11 26 / 0.1) 45%, rgb(5 11 26 / 0.85)), var(--deep) var(--bia) 50% 80% / cover; }
 .fire .primary { min-width: min(300px, 80vw); min-height: 68px; font-size: 25px; }
 .fire p { align-self: end; margin-top: auto; font-size: 15px; }
 .fire { grid-template-rows: auto auto 1fr; }
@@ -116,7 +116,7 @@
 .home { position: absolute; z-index: 3; top: calc(8px + env(safe-area-inset-top)); left: max(16px, 3vw); font-size: 30px; }
 .gate { position: relative; isolation: isolate; min-height: 100svh; display: grid; align-items: end; justify-items: center; padding: 84px 12px max(18px, env(safe-area-inset-bottom)); overflow: hidden; background: var(--deep); }
 /* Cảnh kéo lên cho mặt nước quanh người nằm trên bảng, không bị bảng che. */
-.gate .tide { z-index: -1; top: -18svh; mask-image: linear-gradient(#000 82%, transparent); }
+.gate .tide { z-index: -1; top: -18svh; mask-image: linear-gradient(#000 82%, transparent); transition: top 1.2s cubic-bezier(0.4, 0, 0.2, 1); }
 .gate .home { left: 50%; translate: -50%; top: calc(2vh + env(safe-area-inset-top)); font-size: min(15vw, 11svh, 104px); }
 .auth-panel { position: relative; z-index: 2; width: 100%; max-width: 430px; display: grid; gap: 14px; padding: 28px 30px 16px; color: var(--ink); font-size: 15px; line-height: 1.45; border-image: var(--khung) / 34px stretch; filter: drop-shadow(0 12px 24px rgb(4 10 24 / 0.6)); animation: bang-len 0.6s 0.15s cubic-bezier(0.2, 1.2, 0.35, 1) both; }
 .auth-panel h1, .auth-panel h2, .join .auth-panel h1 { font: 800 25px/1.2 var(--title); color: var(--ink); }
@@ -145,6 +145,7 @@
 /* Vào được rồi: bảng rơi xuống, cảnh sáng lên rồi chuyển sang game */
 .through .auth-panel, .through .plate { transition: opacity 0.35s, transform 0.5s; animation: none; opacity: 0; transform: translateY(80px); pointer-events: none; }
 .through .plate { opacity: 1; transform: none; }
+.gate.through .tide { top: 0; }
 .join.through .figure { scale: 1.3; left: 50%; } .join.through .plate { left: 50%; transition: left 0.9s; } .join.through .stage::before { opacity: 0; }
 
 /* Thủ lĩnh đón người mới */
