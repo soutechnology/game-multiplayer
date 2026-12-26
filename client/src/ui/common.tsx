@@ -10,7 +10,7 @@ export type Run = (order: Order) => Promise<boolean>;
 export const FactionContext = createContext<Faction>("lam_uoc");
 
 /** Điều kiện học quân vùng lúc này: giờ mở, và những vùng có cờ liên minh mình. seaOpensAt: giờ tới được các Bến Thuyền. */
-export const LoreContext = createContext<Omit<LearnRules, "now" | "pace"> & { seaOpensAt: number }>({ opensAt: 0, flags: [], seaOpensAt: 0 });
+export const LoreContext = createContext<Omit<LearnRules, "now" | "pace"> & { seaOpensAt: number }>({ faction: "lam_uoc", opensAt: 0, flags: [], seaOpensAt: 0 });
 
 /** Phần nhanh thêm nhờ liên minh tại một chỗ, không nêu chỗ thì tính ở trại. */
 export const BoostContext = createContext<(line: AllyLine, at?: { x: number; y: number }) => number>(() => 0);

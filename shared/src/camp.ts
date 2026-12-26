@@ -2,7 +2,7 @@ import {
   BARRACKS, BRANCH, BRANCHES, FLYER, FLYERS, GROUND_NAME, REGIONAL, REGIONALS, REGIONAL_TRAINING, SHIP, SHIPS, TROOPS, isRegional, BRANCH_UNLOCK, BUILDERS, BUILDING, BUILDINGS, HEALING, FREE_FINISH_MINUTES, HOME_LAND, LAND_BONUS, NEW_BUILDING, ORIGIN, PEOPLE, POINTS, PRODUCER, RESOURCES, STAMINA, START, TIER, TIERS, TRAINING, levelRow, plotSize, isMaterial,
   type Bag, type Barracks, type Building, type Leader, type Origin, type Regional, type Resource, type Tier, type Troop, type Yard, type Good, type Goods, type Material,
 } from "./balance.ts";
-import type { Faction } from "./constants.ts";
+import { FACTION_NAME, type Faction } from "./constants.ts";
 import { CRAFT, DEED_LIMIT, SIZE, buildingShare, campRow, campScale, craftGain, earn, marksOf, maxSize, newCraft, quirk, type CraftState } from "./craft.ts";
 import { leadersPower, newLeaders, type LeaderState } from "./leaders.ts";
 import { boonShare, calmNature, natureDue, settleNature, sickCount, working, type NatureState } from "./nature.ts";
@@ -331,7 +331,7 @@ export function branchesOf(barracks: Yard): { branch: Troop; marks: number }[] {
   if (barracks === "vach_to") return FLYERS.map((branch) => ({ branch, marks: FLYER[branch].marks }));
   return BRANCHES.filter((b) => BRANCH[b].at === barracks).map((branch, i) => ({ branch, marks: BRANCH_UNLOCK[i]! }));
 }
-export const regionalsOf = (barracks: Yard): Regional[] => REGIONALS.filter((r) => BRANCH[r].at === barracks);
+export const regionalsOf = (barracks: Yard, faction: Faction): Regional[] => REGIONALS.filter((r) => BRANCH[r].at === barracks && (REGIONAL[r].faction ?? faction) === faction);
 /** Bãi tập làm được bao nhiêu phần công suất, 0 là chưa dựng. Bến Thuyền nằm ngoài trại nên luôn đủ công suất. */
 export const yardShare = (camp: CampState, yard: Yard) => (yard === "ben" ? 1 : buildingShare(camp, yard));
 export const branchUnlocked = (camp: CampState, branch: Troop) => {
@@ -371,13 +371,14 @@ export function takeMaterials(camp: CampState, troop: Troop, count: number): Mat
 }
 
 /** opensAt: lúc máy chủ cho học quân vùng. flags: những vùng đang có cờ sống của liên minh mình. */
-export interface LearnRules { now: number; pace: number; opensAt: number; flags: readonly Region[] }
+export interface LearnRules { faction: Faction; now: number; pace: number; opensAt: number; flags: readonly Region[] }
 /** Vì sao chưa luyện hay học được loại quân vùng này, null là được. Chưa xét tới tài nguyên và vật liệu. */
-export function regionalBlocked(camp: CampState, troop: Regional, { now, pace, opensAt, flags }: LearnRules): string | null {
-  const { land } = REGIONAL[troop];
+export function regionalBlocked(camp: CampState, troop: Regional, { faction, now, pace, opensAt, flags }: LearnRules): string | null {
+  const { land, name, faction: owner } = REGIONAL[troop];
+  if (owner && owner !== faction) return `Chỉ người phe ${FACTION_NAME[owner]} luyện được ${name}.`;
   if (!branchUnlocked(camp, troop)) return yardShare(camp, BRANCH[troop].at) === 0 ? `Cần dựng ${BUILDING[BRANCH[troop].at as Barracks].name} trước.` : `Cần Bậc Trại ${REGIONAL_TRAINING.marks}.`;
   if (opensAt > now) return "Máy chủ chưa tới ngày học quân vùng.";
-  if (flags.some((r) => REGION[r].land === land)) return null;
+  if (owner || flags.some((r) => REGION[r].land === land)) return null;
   const { region, since } = camp.lore;
   if (REGION[region].land !== land) return `Cần đặt trại hoặc cắm cờ liên minh ở vùng ${GROUND_NAME[land].toLowerCase()}.`;
   const left = since + (REGIONAL_TRAINING.campDays * 24 * HOUR) / pace - now;
