@@ -187,13 +187,13 @@ def sa_lu():
 def thach_tran():
     K=Khung(0,(185,366),338,400,400,(1088,1088)); z=Tuong(D+'do_thach_kien/co-xuong.glb',.019); da_nau(z); bua=Do(D+'do_thach_kien/do-cam-tay.glb',.67,None,(.6,1)); r=.0193/.6*.67; z.ban('l',r); z.ban('r',r)
     F={b:z.H['foot_'+b].z for b in 'lr'}; q=lambda x,sau,b:tuple(V((*K(x,0,sau)[:2],F[b])))
-    p=co_so(z,vt=(.0,-.02,-.02),xoay=(0,2,0),spine=(0,5,0),dau=(0,-5,0),vai=dict(l=(0,0,-14),r=(0,0,14)),chan=dict(r=(q(120,-.03,'r'),-24),l=(q(253,-.03,'l'),24)),tay=dict(r=(tuple(K(186,160,.20)),(0,.0,-1),(-.3,1,0),(-.3,-1,-.2),1.),l=(tuple(K(186,181,.20)),(0,.0,-1),(-.3,-1,0),(-.3,1,-.2),1.)))
-    p['doi']=True
+    p=co_so(z,vt=(.0,-.02,-.06),xoay=(0,2,0),spine=(0,11,0),dau=(0,-9,0),vai=dict(l=(0,0,-14),r=(0,0,14)),chan=dict(r=(q(120,-.03,'r'),-24),l=(q(253,-.03,'l'),24)),tay=dict(r=(tuple(K(186,155,.20)),(0,.0,-1),(-.3,1,0),(-.3,-1,-.4),1.),l=(tuple(K(186,176,.20)),(0,.0,-1),(-.3,-1,0),(-.3,1,-.4),1.)))
+    p['doi']=True; z.THANG=dict(l=0.,r=0.)
     B=[None]; DAP=2.02
     def ham(t):
         if B[0] is None: B[0]=Bui(V((.21,-.02,0)),s.camera,mau=(.40,.30,.34))
         n=em((t-.55)/.95)*(1-em((t-1.86)/.16)**1.5) if t<DAP else 0.; u=t-DAP; x=em(u/.10)*(1-em((u-.35)/1.1)) if u>0 else 0.; g=.012*math.exp(-7*u)*math.sin(50*u) if u>0 else 0.
-        q=tho_(p,t,1-n); q=them_(q,vt=(0,0,.012*n-.050*x+g*.4),spine=(0,-7*n+13*x,0),dau=(0,3*n-7*x,0),tay_r=(-.015*n+.01*x,0,.17*n-.012*x*0),tay_l=(-.015*n+.01*x,0,.17*n)); G=z.the(q,8); c=(G['l']+G['r'])/2; z0=.17*n
+        q=tho_(p,t,1-n); q=them_(q,vt=(0,0,.046*n-.025*x+g*.4),spine=(0,-11*n+7*x,0),dau=(0,-1*n-7*x,0),tay_r=(-.015*n+.01*x,0,.128*n-.012*x*0),tay_l=(-.015*n+.01*x,0,.128*n)); G=z.the(q,8); c=(G['l']+G['r'])/2; z0=.128*n
         bua.dat(c,(-.02-.05*n,0,1),(1,0,0),(c.z+.012-z0*1.)/.67 if n<1e-3 else ham.u); ham.u=ham.u if n>1e-3 else (c.z+.012)/.67; B[0](u if u>0 else -1)
     ham.u=.93
     den_bo(K,(-1.2,2.0,2.0,60,(1,.93,.88)),(1.8,1.0,1.5,24,(.85,.75,1)),[(1.4,1.7,-1.4,60,(.72,.5,1)),(-1.4,1.5,-1.3,55,(1,.55,.25))],((.46,.40,.50),.6)); return K,ham,NG+'khung_thach_tran.png'
