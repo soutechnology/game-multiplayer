@@ -4,6 +4,7 @@ import { AuthScreen } from "./AuthScreen.tsx";
 import { installAudio } from "./fx/audio.ts";
 import { preloadImages } from "./fx/preload.ts";
 import { savedToken } from "./net.ts";
+import { isApp } from "./site/device.ts";
 import { Landing } from "./site/Landing.tsx";
 import { FirstLoading } from "./ui/FirstLoading.tsx";
 
@@ -19,16 +20,16 @@ function prepareGame(): void {
   loadGame().catch(() => { prepared = false; });
 }
 
-/** Trang đang mở nằm sau dấu #, nhờ vậy nút Quay lại của điện thoại dùng được và gửi thẳng link đăng ký được. */
+/** Trong app thì vào thẳng màn đăng ký, không qua trang giới thiệu. Trang đang mở nằm sau dấu #, nhờ vậy nút Quay lại của điện thoại dùng được và gửi thẳng link đăng ký được. */
 const PAGES = { "#tham-gia": "join", "#dang-nhap": "login" } as const;
-const pageNow = (): "join" | "login" | "landing" => PAGES[location.hash as keyof typeof PAGES] ?? "landing";
+const pageNow = (): "join" | "login" | "landing" => PAGES[location.hash as keyof typeof PAGES] ?? (isApp() ? "join" : "landing");
 
 export function App() {
   const [token, setToken] = useState(savedToken.get);
+  const [page, setPage] = useState(pageNow);
   /** Vì sao vừa bị đăng xuất: tài khoản bị khóa, hoặc mật khẩu đổi ở máy khác. */
   const [farewell, setFarewell] = useState<string | null>(null);
-  const signedOut = useCallback((reason: string | null) => { savedToken.clear(); setToken(null); setFarewell(reason); }, []);
-  const [page, setPage] = useState(pageNow);
+  const signedOut = useCallback((reason: string | null) => { savedToken.clear(); setToken(null); setPage(pageNow()); setFarewell(reason); }, []);
   const [faction, setFaction] = useState<Faction>("hai_dang");
   useEffect(() => {
     const change = () => { setPage(pageNow()); scrollTo(0, 0); };
@@ -54,7 +55,6 @@ export function App() {
             savedToken.set(next);
             history.replaceState(null, "", location.pathname);
             scrollTo(0, 0);
-            setPage("landing");
             setToken(next);
           }} />
         )}

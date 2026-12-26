@@ -7,7 +7,7 @@ Tệp _cao là độ cao của từng điểm ảnh so với mặt đất, xám 
 import sys, os, math
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 VIEC = sys.argv[1:]; sys.argv = [sys.argv[0], 'dam']
-import tuong_bo as tb, tuong_dem as td, tuong_than as tt
+import tuong_bo as tb, tuong_dem as td, tuong_than as tt, tuong_voc, tuong_dien
 import numpy as np, bpy
 from mathutils import Vector
 from PIL import Image
@@ -19,10 +19,10 @@ CAO0, CAO1 = -.6, 5.4
 MAY = {'ngang': dict(p=(0, -9.0, 1.30), rong=1.02, tile=16 / 9, chan=.690), 'doc': dict(p=(0, -9.0, 1.30), rong=.500, tile=9 / 16, chan=.600)}
 HANG = {  # thủ lĩnh: chỗ đứng x, y, quay mặt (độ), cỡ
     'ngang': dict(le_hai_trieu=(0, -.75, 0, 1.10), ma_phi_van=(-1.50, -.05, 8, 1.03), do_thach_kien=(1.62, -.05, -8, 1.05), kieu_thanh_moc=(-3.02, .75, 14, 1.03), sa_nhuoc_lan=(3.10, .75, -14, 1.03)),
-    'doc': dict(le_hai_trieu=(0, -.9, 0, 1.10), ma_phi_van=(-1.22, .35, 8, 1.05), do_thach_kien=(1.28, .35, -8, 1.05), kieu_thanh_moc=(-1.85, 1.9, 12, 1.08), sa_nhuoc_lan=(1.95, 1.9, -12, 1.08))}
+    'doc': dict(le_hai_trieu=(.04, -.9, 0, 1.08), ma_phi_van=(-1.24, .15, 10, 1.0), do_thach_kien=(1.42, .05, -8, 1.02), kieu_thanh_moc=(-1.62, 3.3, 14, 1.34), sa_nhuoc_lan=(1.98, 2.4, -10, 1.20))}
 
 def dat_tuong(ma, x, y, z, k):
-    cu = set(bpy.data.objects); tb.DEN_VAT.clear(); tb.TUONG[ma][0](False); g = bpy.data.objects.new(ma, None); bpy.context.collection.objects.link(g)
+    cu = set(bpy.data.objects); tb.DEN_VAT.clear(); tb.TUONG[ma][0](False); tuong_voc.gan_khop(); tuong_dien.nghi(ma, .25); g = bpy.data.objects.new(ma, None); bpy.context.collection.objects.link(g)
     for p, e, m in tb.DEN_VAT:
         l = bpy.data.lights.new('v', 'POINT'); l.energy = e * 1.6; l.color = m; l.shadow_soft_size = .05; o = bpy.data.objects.new('v', l); o.location = p; bpy.context.collection.objects.link(o)
     for o in set(bpy.data.objects) - cu - {g}:

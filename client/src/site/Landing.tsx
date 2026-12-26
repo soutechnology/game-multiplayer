@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { BRANCH, DISASTERS, DISASTER, FACTION_NAME, LEADER_NAME, TROOPS, skillText, type Faction } from "@game/shared";
+import { isPhoneBrowser } from "./device.ts";
 import { FactionStage } from "./FactionStage.tsx";
 import { LEADER_OF } from "./lore.ts";
 import { Tide } from "./Tide.tsx";
@@ -37,14 +38,28 @@ function useOpening(): string | null {
   return `${d ? `${d} ngày ` : ""}${h} giờ ${m} phút ${s} giây`;
 }
 
+/** Trên trình duyệt điện thoại chưa chơi được, nên nút chính là gửi địa chỉ trang sang máy tính. */
+function SendLink() {
+  const [done, setDone] = useState(false);
+  const url = location.origin + location.pathname;
+  const send = async () => {
+    try {
+      if (navigator.share) await navigator.share({ title: "Triều Rút", url });
+      else { await navigator.clipboard.writeText(url); setDone(true); }
+    } catch { /* Người dùng đóng bảng chia sẻ. */ }
+  };
+  return <button className="primary" onClick={() => void send()}>{done ? "Đã chép địa chỉ" : "Gửi link sang máy tính"}</button>;
+}
+
 export function Landing({ onJoin, onLogin }: { onJoin: (faction?: Faction) => void; onLogin: () => void }) {
   const [faction, setFaction] = useState<Faction>("hai_dang");
   const waiting = useOpening();
+  const [phone] = useState(isPhoneBrowser);
   return (
     <div className="site">
       <header className="shore">
         <Tide />
-        <button className="link" onClick={onLogin}>Đăng nhập</button>
+        {phone ? <span /> : <button className="link" onClick={onLogin}>Đăng nhập</button>}
         <div className="shore-name">
           <h1>Triều Rút</h1>
         </div>
@@ -52,8 +67,8 @@ export function Landing({ onJoin, onLogin }: { onJoin: (faction?: Faction) => vo
           <p>Biển đang rút sau ba trăm năm. Dẫn bộ tộc xuống giành vùng đất vừa lộ ra.</p>
           {waiting
             ? <p className="countdown"><b>Máy chủ mở sau {waiting}</b></p>
-            : <button className="primary" onClick={() => onJoin()}>Chơi ngay</button>}
-          <small>Miễn phí, chơi thẳng trên trình duyệt điện thoại và máy tính.</small>
+            : phone ? <SendLink /> : <button className="primary" onClick={() => onJoin()}>Chơi ngay</button>}
+          <small>{phone ? "Hiện chơi được trên máy tính. App điện thoại đang được làm." : "Miễn phí, chơi thẳng trên trình duyệt máy tính."}</small>
         </div>
       </header>
       <main>
@@ -73,7 +88,7 @@ export function Landing({ onJoin, onLogin }: { onJoin: (faction?: Faction) => vo
         <section className="choose">
           <FactionStage title={<h2>Năm phe, một lòng biển cạn</h2>} faction={faction} onPick={setFaction}>
             <p className="order"><b>{LEADER_NAME[LEADER_OF[faction]]}</b> dẫn đầu với lệnh {skillText(LEADER_OF[faction], 0, 1)}</p>
-            <button className="primary" onClick={() => onJoin(faction)}>Theo {FACTION_NAME[faction]}</button>
+            {!phone && <button className="primary" onClick={() => onJoin(faction)}>Theo {FACTION_NAME[faction]}</button>}
           </FactionStage>
           <div className="ranks">
             <h3>{TROOPS.length} loại quân dưới cờ {FACTION_NAME[faction]}</h3>
@@ -96,7 +111,7 @@ export function Landing({ onJoin, onLogin }: { onJoin: (faction?: Faction) => vo
 
         <section className="fire">
           <h2>Lửa đã nhóm rồi</h2>
-          {!waiting && <button className="primary" onClick={() => onJoin(faction)}>Chơi ngay</button>}
+          {!waiting && (phone ? <SendLink /> : <button className="primary" onClick={() => onJoin(faction)}>Chơi ngay</button>)}
           <p>Đây là bản beta. Các con số trong game còn được chỉnh theo người chơi thật.</p>
         </section>
       </main>
