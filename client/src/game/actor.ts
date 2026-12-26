@@ -11,9 +11,9 @@ export const FACTION_COLOR: Record<Faction, number> = {
 const SQUAD: readonly (readonly [number, number])[] = [[12, 17], [-4, 0], [-24, 17], [30, 0], [-38, 0], [14, -17], [-20, -17]];
 /** Thuyền to nên mỗi đoàn chỉ vẽ ba chiếc, đứng thưa. */
 const FLEET: readonly (readonly [number, number])[] = [[8, 20], [-46, -8], [50, -14]];
-/** Quân cưỡi thú và quân kéo luỹ chiếm nhiều chỗ, nên bốn hình là đủ một đội. */
+/** Thú, quân cưỡi thú và quân kéo luỹ chiếm nhiều chỗ, nên bốn hình là đủ một đội. */
 const HERD: readonly (readonly [number, number])[] = [[-20, 18], [26, 4], [-34, -10], [10, -20]];
-const WIDE: ReadonlySet<string> = new Set(["cuoi_mai", "cuoi_gio", "lua_bay", "keo_luy"]);
+const WIDE: ReadonlySet<string> = new Set(["cuoi_mai", "cuoi_gio", "lua_bay", "keo_luy", "thu_gio", "cua_dat", "oc_bun", "quan_reu"]);
 const ALONE: readonly (readonly [number, number])[] = [[0, 0]];
 
 /** Hướng nhìn trên màn hình: 8 hướng, đánh số theo chiều kim đồng hồ từ hướng phải. */
