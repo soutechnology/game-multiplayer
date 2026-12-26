@@ -1,0 +1,23 @@
+# Cử động của sáu tướng ở trang chọn phe và ghi danh
+
+Dựng phim 5 giây, 60 hình/giây, lặp khít, nền trong từ các mô hình ở `../<mã>/`. Trong mỗi thư mục tướng: `goc-tripo.glb` là bản Tripo trả về, `co-xuong.glb` là bản có xương và mặt đã làm nét, `do-cam-tay.glb` là vũ khí, `tranh/` là tranh FLUX và câu lệnh dùng để dựng.
+
+| Cảnh | Tướng | Trang |
+|---|---|---|
+| `ky_nguyen` | Mã Phi Vân | Chọn phe |
+| `hai_dang` | Lê Hải Triều | Chọn phe |
+| `lam_uoc` | Kiều Thanh Mộc | Chọn phe |
+| `sa_lu` | Sa Nhược Lan | Chọn phe |
+| `thach_tran` | Đỗ Thạch Kiên | Chọn phe |
+| `bia_ma`, `bia_le`, `bia_do`, `bia_bui` | Mã Phi Vân, Lê Hải Triều, Đỗ Thạch Kiên, Bùi Cự Mộc | Ghi danh |
+
+Sửa dáng hay nhịp: mở `canh.py`, tìm hàm cùng tên cảnh. `tuong.py` lo phần tính tay chân để bàn tay luôn bám cán.
+
+```sh
+pip install bpy numpy scipy opencv-python-headless      # cần thêm ffmpeg
+THU=0,1.25,2.4 TI=.5 python canh.py lam_uoc             # xem thử vài thời điểm
+mkdir -p phim/lam_uoc phim/lam_uoc-bong
+NAY=2 MAU=8 TI=1 RA=phim/lam_uoc python canh.py lam_uoc # 300 khung người
+BONG=1 BUOC=2 NAY=0 TI=.35 RA=phim/lam_uoc-bong python canh.py lam_uoc  # bóng đổ
+NEN=canh-trong python dong_goi.py lam_uoc ra            # ghép ra .webm nền trong, bóng riêng, bản xem thử
+```

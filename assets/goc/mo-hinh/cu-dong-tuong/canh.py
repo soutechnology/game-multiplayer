@@ -1,0 +1,259 @@
+"""Các cảnh khớp tranh. Vị trí tay, chân, đồ ghi bằng toạ độ điểm trong tranh mẫu rồi đổi ra không gian."""
+from tuong import *
+GOC=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); D=GOC+'/'; NG=''
+class Khung:
+    """az: máy quay lệch quanh người (độ, âm = thấy bên phải người, mặt hướng phải màn hình); goc: điểm (x, y chân) trong tranh; k: điểm ảnh trên một đơn vị; rong: bề ngang tranh theo hệ toạ độ đang ghi"""
+    def __init__(z,az,goc,k,rong,cao,ra): z.az=math.radians(az); z.goc=goc; z.k=k; z.w,z.h=rong,cao; z.ra=ra; z.f=V((math.cos(z.az),math.sin(z.az),0)); z.r=V((-math.sin(z.az),math.cos(z.az),0))
+    def __call__(z,x,y,sau=0.): return z.r*((x-z.goc[0])/z.k)+z.f*sau+V((0,0,(z.goc[1]-y)/z.k))
+    def may(z,O,D_=8.,cao=.5):
+        s.render.resolution_x,s.render.resolution_y=z.ra; O.location=z.f*D_+V((0,0,cao)); O.rotation_euler=(-z.f).to_track_quat('-Z','Y').to_euler(); c=O.data; c.sensor_fit='HORIZONTAL'; c.lens=36*D_*z.k/z.w; c.shift_x=(z.w/2-z.goc[0])/z.w; c.shift_y=((z.goc[1]-cao*z.k)-z.h/2)/z.w
+def den_(l,vt,e,c,sz=.8): L=bpy.data.lights.new('a','AREA'); L.energy=e; L.color=c; L.size=sz; o=bpy.data.objects.new('a',L); s.collection.objects.link(o); o.location=vt; o.rotation_euler=(V((0,0,.55))-V(vt)).to_track_quat('-Z','Y').to_euler(); return o
+def dung(mau=12):
+    s.render.engine='CYCLES'; s.cycles.samples=mau; s.cycles.use_denoising=True; s.cycles.max_bounces=4; s.cycles.transparent_max_bounces=16; s.render.use_persistent_data=True; s.render.film_transparent=True; s.view_settings.view_transform='Standard'; s.render.image_settings.file_format='PNG'; s.render.image_settings.color_mode='RGBA'
+    c=bpy.data.cameras.new('c'); O=bpy.data.objects.new('c',c); s.collection.objects.link(O); s.camera=O; return O
+def nen_(c,e): w=bpy.data.worlds.new('w'); s.world=w; w.use_nodes=True; b=w.node_tree.nodes['Background']; b.inputs[0].default_value=(*c,1); b.inputs[1].default_value=e
+def den_bo(K,chinh,phu,vien,nen):
+    """đèn theo khung nhìn: chinh=(phải, trên, trước, công suất, màu)…"""
+    for i,(a,b,c,e,m) in enumerate((chinh,phu,*vien)): den_(None,K.r*a+K.f*c+V((0,0,b)),e*(1.3 if i<2 else 1.9),m)
+    nen_(*nen)
+def chon_tay(z,p,b,muon=None):
+    x=z.tim(p,b,muon=muon); t=list(p['tay'][b]); t[2]=x[0][3]; p['tay'][b]=tuple(t); print('KQ tay',b,x[0]); return p
+T=5.; import copy, random
+S=lambda t,n=1,ph=0.: math.sin(2*math.pi*n*t/T+ph)
+def em(x): x=max(0.,min(1.,x)); return x*x*(3-2*x)
+def cho(t,a,b,c,d_): return em((t-a)/(b-a))*(1-em((t-c)/(d_-c)))
+def them_(p,**k):
+    """cộng thêm góc/vị trí vào thế gốc; tay_r, tay_l: dời điểm nắm"""
+    p=copy.deepcopy(p)
+    for a,v in k.items():
+        if a in('tay_r','tay_l'): b=a[-1]; q=list(p['tay'][b]); q[0]=tuple(V(q[0])+V(v)); p['tay'][b]=tuple(q)
+        elif a in('vai_l','vai_r'): p['vai'][a[-1]]=tuple(x+y for x,y in zip(p['vai'][a[-1]],v))
+        else: p[a]=tuple(x+y for x,y in zip(p[a],v))
+    return p
+def song(p,t,toc=9,ao=7,n=2):
+    """tóc và áo choàng gợn sóng"""
+    if 'them' not in p: return p
+    p=dict(p); H={}
+    for k,v in p['them'].items(): i=int(k[-1]); a=(toc if k[0]=='t' else ao)*(.35+.3*i); H[k]=(v[0]+a*S(t,n,-1.15*i),v[1]+a*.7*S(t,n,-1.15*i+1.1),v[2]+a*.4*S(t,n+1,-.9*i),*v[3:])
+    p['them']=H; return p
+def tho_(p,t,m=1.): b=S(t,2); c=S(t,1); return them_(p,vt=(0,.008*c*m,.0022*b*m),xoay=(0,0,1.2*c*m),spine=(0,-1.4*b*m,1.6*c*m),dau=(0,1.1*b*m,0),vai_l=(1.8*b*m,0,0),vai_r=(-1.8*b*m,0,0))
+def vl(ten,mau,phat=0.):
+    m=bpy.data.materials.new(ten); m.use_nodes=True; b=m.node_tree.nodes['Principled BSDF']; b.inputs[0].default_value=(*mau,1); b.inputs['Roughness'].default_value=1
+    if phat: b.inputs['Emission Color'].default_value=(*mau,1); b.inputs['Emission Strength'].default_value=phat
+    return m
+def tam_mo(ten,mau_nodes): pass
+class Bui:
+    """bụi và đá văng quanh điểm vt, bắt đầu lúc t0"""
+    def __init__(z,vt,O,n=26,da=34,mau=(.44,.34,.27),cao=1.,seed=4):
+        rd=random.Random(seed); z.vt=V(vt); z.O=O; m=vl('da',(.17,.13,.11)); z.da=[]; z.bui=[]
+        for i in range(da):
+            bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1,radius=1); q=bpy.context.object; q.data.materials.append(m)
+            for v in q.data.vertices: v.co*=rd.uniform(.65,1.25)
+            a=rd.uniform(0,2*math.pi); g=rd.uniform(.25,.75); z.da.append((q,V((math.cos(a)*g,math.sin(a)*g,rd.uniform(.9,2.1)*cao)),rd.choice((.006,.008,.011,.016)),V([rd.uniform(-9,9) for _ in range(3)]),V((math.cos(a),math.sin(a),0))*rd.uniform(.05,.17)))
+        for i in range(0):
+            bpy.ops.mesh.primitive_plane_add(size=1); q=bpy.context.object; q.visible_shadow=False; m=bpy.data.materials.new('bui'); m.use_nodes=True; t=m.node_tree; t.nodes.clear(); N=t.nodes.new; ou=N('ShaderNodeOutputMaterial'); mx=N('ShaderNodeMixShader'); tp=N('ShaderNodeBsdfTransparent'); e=N('ShaderNodeEmission'); k=rd.uniform(.8,1.15); e.inputs[0].default_value=(*[c*k for c in mau],1); c=N('ShaderNodeTexCoord'); mp=N('ShaderNodeMapping'); mp.inputs['Scale'].default_value=(2,2,2); mp.inputs['Location'].default_value=(-1,-1,0); gr=N('ShaderNodeTexGradient'); gr.gradient_type='SPHERICAL'; no=N('ShaderNodeTexNoise'); no.noise_dimensions='4D'; no.inputs['Scale'].default_value=3.2; no.inputs['Detail'].default_value=5; a1=N('ShaderNodeMapRange'); a1.inputs[1].default_value=.36; a1.inputs[2].default_value=.72; mu=N('ShaderNodeMath'); mu.operation='MULTIPLY'; m2=N('ShaderNodeMath'); m2.operation='MULTIPLY'
+            L=t.links.new; L(c.outputs['UV'],mp.inputs[0]); L(mp.outputs[0],gr.inputs[0]); L(c.outputs['UV'],no.inputs[0]); L(no.outputs[0],a1.inputs[0]); L(a1.outputs[0],mu.inputs[0]); L(gr.outputs[1],mu.inputs[1]); L(mu.outputs[0],m2.inputs[0]); L(m2.outputs[0],mx.inputs[0]); L(tp.outputs[0],mx.inputs[1]); L(e.outputs[0],mx.inputs[2]); L(mx.outputs[0],ou.inputs[0]); q.data.materials.append(m); z.bui.append((q,m2,no,2*math.pi*i/n*3+rd.uniform(-.2,.2),rd.uniform(.12,.42),rd.uniform(.02,.16),rd.uniform(.14,.26),rd.uniform(.9,1.7)))
+    def __call__(z,u):
+        for q,v,r,w,p0 in z.da:
+            q.hide_render=u<0
+            if u<0: continue
+            tl=2*v.z/5.2; x=min(u,tl); q.location=z.vt+p0+V((v.x*x,v.y*x,max(r*.4,v.z*x-2.6*x*x))); q.rotation_euler=w*x; f=max(0,1-max(0,u-1.0)/.4); q.scale=(r*f,)*3; q.hide_render=f<=0
+        for q,m2,no,a,vr,hz,sz,li in z.bui:
+            q.hide_render=u<0 or u>li
+            if q.hide_render: continue
+            e=1-math.exp(-3.2*u); q.location=z.vt+V((math.cos(a)*(.06+vr*e),math.sin(a)*(.06+vr*e),.02+hz*e+.04*u)); k=sz*(.4+e); q.scale=(k,k*.8,1); q.rotation_euler=(z.O.location-q.location).to_track_quat('Z','Y').to_euler(); m2.inputs[1].default_value=1.1*(1-u/li)**1.4*min(1,u/.03+.4); no.inputs['W'].default_value=a*5+u*.6
+class Lua:
+    """ngọn lửa vẽ kiểu hoạt hình: tấm hướng máy quay, lưỡi lửa cuộn lên, lặp khít sau T giây"""
+    def __init__(z,cao,rong,O,seed=0.,sang=6.):
+        z.O=O; z.cao=cao; bpy.ops.mesh.primitive_plane_add(size=1); q=z.q=bpy.context.object; q.visible_shadow=False; q.scale=(rong,cao,1); m=bpy.data.materials.new('lua'); m.use_nodes=True; t=m.node_tree; t.nodes.clear(); N=t.nodes.new; L=t.links.new
+        def toan(o,a,b=None):
+            x=N('ShaderNodeMath'); x.operation=o
+            for i,v in enumerate((a,b)):
+                if v is None: continue
+                if isinstance(v,(int,float)): x.inputs[i].default_value=v
+                else: L(v,x.inputs[i])
+            return x.outputs[0]
+        c=N('ShaderNodeTexCoord'); sp=N('ShaderNodeSeparateXYZ'); L(c.outputs['UV'],sp.inputs[0]); x,y=sp.outputs[0],sp.outputs[1]; z.di=[]; tr=[]
+        for ty in (2.2,5.):
+            hai=[]
+            for k in (0,1):
+                mp=N('ShaderNodeMapping'); L(c.outputs['UV'],mp.inputs[0]); mp.inputs['Scale'].default_value=(ty,ty*.62,1); no=N('ShaderNodeTexNoise'); no.inputs['Scale'].default_value=1.; no.inputs['Detail'].default_value=1.; L(mp.outputs[0],no.inputs[0]); hai.append(no.outputs[0]); z.di.append((mp,ty,k,seed+k*17.3))
+            v=N('ShaderNodeValue'); z.di.append((v,None,None,None)); a=toan('MULTIPLY',hai[0],toan('SUBTRACT',1.,v.outputs[0])); b=toan('MULTIPLY',hai[1],v.outputs[0]); tr.append(toan('SUBTRACT',toan('ADD',a,b),.5))
+        lech=toan('MULTIPLY',toan('ADD',tr[0],toan('MULTIPLY',tr[1],.5)),toan('MULTIPLY',y,1.15)); xx=toan('ABSOLUTE',toan('ADD',toan('SUBTRACT',x,.5),lech)); r=N('ShaderNodeFloatCurve'); L(toan('ADD',y,toan('MULTIPLY',tr[1],.42)),r.inputs[1]); cu=r.mapping.curves[0]; cu.points[0].location=(0,.17); cu.points[1].location=(1,0.); [cu.points.new(a,b) for a,b in ((.14,.34),(.32,.36),(.58,.20),(.84,.05))]; r.mapping.update()
+        ti=toan('DIVIDE',xx,toan('MAXIMUM',r.outputs[0],.001)); do=toan('SUBTRACT',1.,ti); al=N('ShaderNodeMapRange'); al.interpolation_type='SMOOTHSTEP'; al.inputs[1].default_value=0; al.inputs[2].default_value=.13; L(do,al.inputs[0]); nh=toan('SUBTRACT',toan('MULTIPLY',do,1.15),toan('MULTIPLY',y,.55)); cr=N('ShaderNodeValToRGB'); e_=cr.color_ramp.elements; e_[0].position=.0; e_[0].color=(.80,.06,.01,1); e_[1].position=.62; e_[1].color=(1,.80,.22,1); a=e_.new(.16); a.color=(1,.17,.015,1); a=e_.new(.36); a.color=(1,.42,.03,1); L(nh,cr.inputs[0])
+        em_=N('ShaderNodeEmission'); em_.inputs[1].default_value=1.; L(cr.outputs[0],em_.inputs[0]); tp=N('ShaderNodeBsdfTransparent'); mx=N('ShaderNodeMixShader'); ou=N('ShaderNodeOutputMaterial'); L(al.outputs[0],mx.inputs[0]); L(tp.outputs[0],mx.inputs[1]); L(em_.outputs[0],mx.inputs[2]); L(mx.outputs[0],ou.inputs[0]); q.data.materials.append(m)
+        l=bpy.data.lights.new('lua','POINT'); l.color=(1,.50,.16); l.shadow_soft_size=.05; z.l=l; z.e=sang; z.o=bpy.data.objects.new('lua',l); s.collection.objects.link(z.o); z.seed=seed
+    def dat(z,vt,t):
+        u=(t%T)/T; vt=V(vt); f=(z.O.location-vt); f.z=0; f.normalize(); r=V((0,0,1)).cross(f); z.q.rotation_euler=Matrix((r,V((0,0,1)),f)).transposed().to_euler(); z.q.location=vt+V((0,0,z.cao*.5))+f*.012; z.o.location=vt+V((0,0,z.cao*.45))+f*.05
+        for a in z.di:
+            if a[1] is None: a[0].outputs[0].default_value=1-u
+            else: a[0].inputs['Location'].default_value=(a[3],a[3]*1.7-(u-a[2]*0+(0 if a[2]==1 else -1))*T*a[1]*.62*1.25,0)
+        z.l.energy=z.e*(1+.16*S(t,7,z.seed)+.10*S(t,13,z.seed*2)+.07*S(t,23))
+def da_nau(z):
+    """da Đỗ Thạch Kiên: bớt hồng, kéo về nâu ấm đều màu"""
+    import colorsys
+    for im in {n.image for m in z.than.data.materials for n in m.node_tree.nodes if n.type=='TEX_IMAGE' and n.image and n.image.colorspace_settings.name=='sRGB'}:
+        n=im.size[0]*im.size[1]; p=np.empty(n*4,'f4'); im.pixels.foreach_get(p); p=p.reshape(-1,4); r,g,b=p[:,0],p[:,1],p[:,2]; mx=p[:,:3].max(1); mn=p[:,:3].min(1); sa=(mx-mn)/np.maximum(mx,1e-4); ti=lambda x,a,b_:np.clip((x-a)/(b_-a),0,1)
+        w=ti(sa,.24,.36)*ti(mx,.40,.55)*(r>=g)*ti(g-b,-.06,.0)*ti(.80-g/np.maximum(r,1e-4),0,.08); L=p[:,:3]@np.array((.35,.5,.15),'f4'); dich=np.stack([L*1.33,L*.91,L*.61],1)*.91; w=(w*.8)[:,None]; p[:,:3]=np.clip(p[:,:3]*(1-w)+dich*w,0,1); im.pixels.foreach_set(p.ravel()); im.update(); print('KQ da',im.name,float(w.mean()))
+HE={}
+def canh(f): HE[f.__name__]=f; return f
+CL=(1,.90,.78); LA=(.70,.80,1); CAM=(1,.55,.25)
+def goc_chan(b): return -8 if b=='r' else 8
+def co_so(z,**k): return dict(dict(vt=(0,0,-.012),xoay=(0,0,0),spine=(0,0,0),dau=(0,0,0),vai=dict(l=(0,0,0),r=(0,0,0))),**k)
+@canh
+def hai_dang():
+    K=Khung(0,(202,378),350,400,400,(1088,1088)); z=Tuong(D+'le_hai_trieu/co-xuong.glb'); den=Do(D+'le_hai_trieu/do-cam-tay.glb',.225,(-1,-.06),(.9,1)); riu=Do(D+'le_hai_trieu/do-cam-tay.glb',.40,(-.06,1),(0,.2)); z.ban('l',riu.rc); z.vay(.325,.545); z.nach()
+    F={b:z.H['foot_'+b].z for b in 'lr'}; q=lambda x,sau,b:tuple(V((*K(x,0,sau)[:2],F[b])))
+    p=co_so(z,xoay=(0,0,0),spine=(0,-3,0),dau=(0,4,-3),vai=dict(l=(0,0,0),r=(-20,0,0)),chan=dict(r=(q(166,.0,'r'),-22),l=(q(245,.02,'l'),22)),tay=dict(r=(tuple(K(97,24,.05)),(0,-1,.0),(.6,0,-.8),None,1.),l=(tuple(K(274,204,.08)),(.10,-.1,1),(0,-1,0),(-.6,1,.2),1.)))
+    p=chon_tay(z,p,'l'); p=chon_tay(z,p,'r')
+    l=bpy.data.lights.new('den','POINT'); l.color=(1,.62,.25); l.shadow_soft_size=.04; ol=bpy.data.objects.new('den',l); s.collection.objects.link(ol)
+    def ham(t):
+        h=cho(t,.6,1.7,2.9,4.4); q=tho_(p,t); q=them_(q,tay_r=(.02*h,.012*h,.030*h),vt=(0,-.006*h,.004*h),spine=(0,-2.5*h,3*h),dau=(0,-3*h+1.5*S(t,1)*0,9*cho(t,.5,1.4,2.2,3.0)-11*cho(t,2.6,3.4,4.0,4.8)))
+        G=z.the(q); a=.16*S(t,4)*(.55+.45*h); b=.07*S(t,4,1.2); dn=V((-b,-a,1)).normalized(); g=G['r']; den.dat(g-dn*0,dn,(1,0,0),.965); ol.location=g-dn*.15+V((.03,0,0)); l.energy=1.7*(1+.10*S(t,6)+.08*S(t,11,1.)+.35*h)
+        riu.dat(G['l'],(.10,.13+.02*S(t,2,.6),-1),(-.97,.25,0),.13)
+    den_bo(K,(-1.3,2.0,2.0,60,(.95,.92,1)),(1.8,1.0,1.4,18,LA),[(1.4,1.6,-1.5,50,(.75,.70,1)),(-1.4,1.4,-1.3,40,CAM)],((.40,.42,.52),.55))
+    return K,ham,NG+'khung_hai_dang.png'
+@canh
+def lam_uoc():
+    K=Khung(0,(177,370),350,400,400,(1088,1088)); z=Tuong(D+'kieu_thanh_moc/co-xuong.glb'); cung=Do(D+'kieu_thanh_moc/do-cam-tay.glb',.715,(-1,.0),(.42,.52)); ten=Do(D+'kieu_thanh_moc/do-cam-tay.glb',.375,(.08,1),(.3,.6)); z.ban('l',.011); z.ban('r',.008)
+    P=np.array([v.co for v in cung.o.data.vertices]); MUT=[V(P[P[:,2].argmin()]),V(P[P[:,2].argmax()])]; cung.o.shape_key_add(name='goc'); sk=cung.o.shape_key_add(name='cong'); CO=lambda c:V((c[0],c[1]-.075*(abs(c[2]-.387)/.4)**2,.387+(c[2]-.387)*(1-.05*(abs(c[2]-.387)/.4)**2))); [setattr(sk.data[i_],'co',CO(c_)) for i_,c_ in enumerate(P)]; day=bpy.data.curves.new('day','CURVE'); day.dimensions='3D'; day.bevel_depth=.0016; sp=day.splines.new('POLY'); sp.points.add(2); od=bpy.data.objects.new('day',day); s.collection.objects.link(od); m=bpy.data.materials.new('day'); m.use_nodes=True; m.node_tree.nodes['Principled BSDF'].inputs[0].default_value=(.45,.34,.2,1); day.materials.append(m)
+    F={b:z.H['foot_'+b].z for b in 'lr'}; q=lambda x,sau,b:tuple(V((*K(x,0,sau)[:2],F[b])))
+    dc=V((.0,.06,.99)); dt=(K(128,256,.13)-K(82,174,.0))
+    p=co_so(z,vt=(0,.012,-.012),dau=(0,3,0),spine=(0,-1,0),chan=dict(r=(q(143,-.02,'r'),-24),l=(q(229,.04,'l'),26)),tay=dict(r=(tuple(K(104,208,.10)),tuple(-dt.normalized()),(0,1,0),(-.5,-1,.1),1.),l=(tuple(K(290,147,.11)),tuple(-dc),(.71,-.7,.12),(-.1,.6,-1),1.)))
+    p=chon_tay(z,p,'r')
+    A=math.radians(50); hg=V((math.cos(A),math.sin(A),.04)).normalized(); W=V((-math.sin(A),math.cos(A),0)); CH=p['chan']; TR=lambda z_: z_.X['spine_05']
+    NG_=(V((0,0,1))*math.cos(.80)-W*math.sin(.80)).normalized()
+    def ngam(keo):
+        vai=V((.02,.115,.745)); GL=vai+hg*.315+V((0,0,.012)); neo=V((.088,-.030,.772)); GR=(GL-hg*.155+NG_*.018).lerp(neo,keo)
+        return dict(p,vt=(-.010,.004,-.050),xoay=(0,0,-8),spine=(0,-2-1.5*keo,-12),dau=(0,1,42),vai=dict(l=(0,0,0),r=(0,0,-6*keo)),tay=dict(l=(tuple(GL),tuple(-NG_),(.86,.45,.02),(-.2,.3,-1),1.),r=(tuple(GR),tuple(-NG_),tuple((W*.85-hg*.35).normalized()),(-.6,-1,.1),.92)))
+    na=ngam(0.); keo=ngam(1.); bung=dict(keo,dau=(0,1,44),tay=dict(l=keo['tay']['l'],r=(tuple(V(keo['tay']['r'][0])-hg*.055+V((0,-.035,.0))),*keo['tay']['r'][1:4],.45)))
+    ong=dict(p,xoay=(0,0,-6),spine=(0,0,-6),dau=(0,2,16),vai=dict(l=(0,0,0),r=(-14,0,0)),tay=dict(l=(tuple(V(p['tay']['l'][0]).lerp(V(na['tay']['l'][0]),.45)),(.0,-.03,-1),(.80,-.2,.08),(-.15,.5,-1),1.),r=((-.060,-.165,.930),(.25,-.75,.5),(-.35,.45,.8),(-.1,-1,.6),1.)))
+    ngang=dict(p,xoay=(0,0,-4),spine=(0,1,-4),dau=(0,2,20),tay=dict(l=(tuple(V(p['tay']['l'][0]).lerp(V(na['tay']['l'][0]),.6)),(.0,-.03,-1),(.82,0,.05),(-.15,.5,-1),1.),r=((.17,-.10,.66),(-.2,-.75,-.55),(.2,.5,-.75),(-.4,-1,-.2),1.)))
+    MOC=[(0,p,'s'),(.35,p,'s'),(.85,ngang,'s'),(1.25,na,'s'),(2.05,keo,'s'),(2.80,keo,'s'),(2.87,bung,'l'),(3.15,bung,'s'),(3.75,ong,'s'),(3.90,ong,'s'),(4.35,ngang,'s'),(5.0,p,'s')]; THA=2.80
+    huong_ten={0:dt.normalized()}; bay={}
+    def ham(t):
+        t%=T; q=nhip(MOC,t,T) if t>0 else p; run=.0012*S(t,43)*cho(t,1.9,2.2,2.75,2.8); q=them_(tho_(q,t,.7),tay_r=(0,run,run),tay_l=(0,0,run)); G=z.the(q); w=em((t-.45)/.75)*(1-em((t-3.15)/1.5)); f=V((0,1,0)).lerp(hg,w); f.z=0; f.normalize(); up=dc.lerp(NG_,w).normalized(); cung.dat(G['l'],up,f.cross(up),.485); bpy.context.view_layer.update(); M=cung.o.matrix_world; kd=em((t-1.15)/.9) if t<=THA else max(0,math.exp(-14*(t-THA))*math.cos(70*(t-THA))); sk.value=kd; sk.slider_min=-1; a,b=[M@c.lerp(CO(c),kd) for c in MUT]
+        kd=1. if 1.25<=t<=THA else 0.; tay=G['r']; giua=(a+b)/2
+        if t>THA: u=t-THA; x=math.exp(-9*u)*math.cos(60*u); giua=giua-f*.03*x
+        g=giua if not kd else tay
+        if .95<t<1.25: g=giua.lerp(tay,em((t-.95)/.30))
+        [setattr(sp.points[i],'co',(*c,1)) for i,c in enumerate((a,g,b))]
+        ten.o.hide_render=False
+        if t<=THA:
+            e=(G['l']+NG_*.018-tay).normalized(); nh=em((t-.45)/.75); dd=dt.normalized().lerp(V((.35,.80,-.35)),em(t/.0001) if 0 else em((t-.35)/.5)).normalized().lerp(e,em((t-.80)/.45)).normalized(); u_=lerp(.42,.03,em((t-.80)/.45)); ten.dat(tay,dd,(0,0,1) if nh>.5 else (1,0,0),u_)
+            if t>THA-.02: bay['v']=(V(tay),V(e))
+        elif t<3.82:
+            if 'v' not in bay: k_=z.the(keo); bay['v']=(V(k_['r']),(k_['l']+NG_*.018-k_['r']).normalized()); z.the(q)
+            u=t-THA; g0,e=bay['v']; ten.dat(g0+e*(6.5*u),e,(0,0,1),.03); ten.o.hide_render=u>.35
+        else:
+            w=em((t-3.82)/.5); dd=V((.18,.42,-.88)).normalized().lerp(V((.35,.80,-.35)),w).normalized().lerp(dt.normalized(),em((t-4.35)/.6)).normalized(); ten.dat(tay,dd,(1,0,0),lerp(.12,.42,w))
+    den_bo(K,(-1.2,2.2,1.8,60,(1,.96,.85)),(1.8,1.0,1.5,22,(.85,1,.85)),[(-1.3,2.0,-1.4,75,(1,.92,.65)),(1.5,1.4,-1.3,30,(.75,1,.7))],((.52,.58,.48),.6)); return K,ham,NG+'khung_lam_uoc.png'
+@canh
+def sa_lu():
+    K=Khung(0,(196,374),343,400,400,(1088,1088)); z=Tuong(D+'sa_nhuoc_lan/co-xuong.glb'); bat=Do(D+'sa_nhuoc_lan/do-cam-tay.glb',.075,(-1,.0),(0,.1)); duoc=Do(D+'sa_nhuoc_lan/do-cam-tay.glb',.90,(.0,1),(.5,.7)); z.ban('l',.013); z.ban('r',.0); z.vay(.14,.54)
+    for v in duoc.o.data.vertices: v.co.x*=.75; v.co.y*=.75
+    F={b:z.H['foot_'+b].z for b in 'lr'}; q=lambda x,sau,b:tuple(V((*K(x,0,sau)[:2],F[b])))
+    p=co_so(z,vt=(0,-.05,-.012),dau=(0,3,0),chan=dict(r=(q(156,.0,'r'),-16),l=(q(236,.03,'l'),14)),tay=dict(r=(tuple(K(112,172,.14)),(.6,-.8,.0),(0,0,1),(-.5,-.5,-1),.16),l=(tuple(K(272,147,.11)),(.0,.0,-1),(.7,-.7,0),(-.2,.5,-1),1.)))
+    L=[]
+    def ham(t):
+        if not L: L.extend((Lua(.165,.125,s.camera,1.,1.5),Lua(.175,.14,s.camera,5.,1.6)))
+        h=cho(t,.7,1.9,3.0,4.5); q=tho_(p,t); q=them_(q,vt=(0,-.004*S(t,1),0),tay_r=(.0,.0,.070*h+.004*S(t,2,.5)),spine=(0,-2*h,-4*h),dau=(0,-3*h,-9*h),vai_r=(-5*h,0,0)); G=z.the(q); g=G['r']+V((0,0,.002)); bat.dat(g,(0,0,1),(1,0,0),.0); e=V((-.03,.02,1)); duoc.dat(G['l'],e,(1,0,0),(147-374)/-343/.90)
+        c=duoc.o.location+e.normalized()*.90; L[0].dat(g+V((0,0,.056)),t); L[1].dat(c+V((0,0,-.018)),t+1.7)
+    den_bo(K,(-1.2,2.0,2.0,55,(1,.90,.75)),(1.8,1.0,1.5,24,(1,.85,.7)),[(1.4,1.8,-1.4,60,(1,.7,.4)),(-1.4,1.5,-1.3,45,(1,.6,.35))],((.60,.50,.42),.6)); return K,ham,NG+'khung_sa_lu.png'
+@canh
+def thach_tran():
+    K=Khung(0,(185,366),338,400,400,(1088,1088)); z=Tuong(D+'do_thach_kien/co-xuong.glb',.019); da_nau(z); bua=Do(D+'do_thach_kien/do-cam-tay.glb',.67,None,(.6,1)); r=.0193/.6*.67; z.ban('l',r); z.ban('r',r)
+    F={b:z.H['foot_'+b].z for b in 'lr'}; q=lambda x,sau,b:tuple(V((*K(x,0,sau)[:2],F[b])))
+    p=co_so(z,vt=(.0,-.02,-.02),xoay=(0,2,0),spine=(0,5,0),dau=(0,-5,0),vai=dict(l=(0,0,-14),r=(0,0,14)),chan=dict(r=(q(120,-.03,'r'),-24),l=(q(253,-.03,'l'),24)),tay=dict(r=(tuple(K(186,160,.20)),(0,.0,-1),(-.3,1,0),(-.3,-1,-.2),1.),l=(tuple(K(186,181,.20)),(0,.0,-1),(-.3,-1,0),(-.3,1,-.2),1.)))
+    p['doi']=True
+    B=[None]; DAP=2.02
+    def ham(t):
+        if B[0] is None: B[0]=Bui(V((.21,-.02,0)),s.camera,mau=(.40,.30,.34))
+        n=em((t-.55)/.95)*(1-em((t-1.86)/.16)**1.5) if t<DAP else 0.; u=t-DAP; x=em(u/.10)*(1-em((u-.35)/1.1)) if u>0 else 0.; g=.012*math.exp(-7*u)*math.sin(50*u) if u>0 else 0.
+        q=tho_(p,t,1-n); q=them_(q,vt=(0,0,.012*n-.050*x+g*.4),spine=(0,-7*n+13*x,0),dau=(0,3*n-7*x,0),tay_r=(-.015*n+.01*x,0,.17*n-.012*x*0),tay_l=(-.015*n+.01*x,0,.17*n)); G=z.the(q,8); c=(G['l']+G['r'])/2; z0=.17*n
+        bua.dat(c,(-.02-.05*n,0,1),(1,0,0),(c.z+.012-z0*1.)/.67 if n<1e-3 else ham.u); ham.u=ham.u if n>1e-3 else (c.z+.012)/.67; B[0](u if u>0 else -1)
+    ham.u=.93
+    den_bo(K,(-1.2,2.0,2.0,60,(1,.93,.88)),(1.8,1.0,1.5,24,(.85,.75,1)),[(1.4,1.7,-1.4,60,(.72,.5,1)),(-1.4,1.5,-1.3,55,(1,.55,.25))],((.46,.40,.50),.6)); return K,ham,NG+'khung_thach_tran.png'
+def manh(o,k):
+    for v in o.o.data.vertices: v.co.x*=k; v.co.y*=k
+    o.rc*=k
+def ma_(rc=.012):
+    z=Tuong(D+'ma_phi_van/co-xuong.glb',rc); P,C=z.du_lieu(); r,g,b=C.T; x,y,h=P.T
+    do_=r>g*2.9; nau=(r>g*1.6)&~do_&(g>b*1.25)
+    toc=((h>=.83)&(x<-.03))|((h<.83)&(h>.60)&(x<-.07)&~do_)|((h>.72)&(h<.92)&(y>.13)&(nau|do_)&(x<.03)); toc=(z.lan(toc,4)>.5)&(h>.58)
+    ao=(do_&(x<-.0)&(h>.12)&(h<.76)&((h>.30)|(x<-.045)))|((h>.12)&(h<.70)&(x<-.058)); ao=(z.lan(ao&~toc,4)>.45)&(x<.02)&(h<.76)&(h>.12)&~toc
+    import bmesh; ta=np.array(z.H['upperarm_l']); tb=np.array(z.H['hand_l']); tt=np.clip((P-ta)@(tb-ta)/((tb-ta)@(tb-ta)),0,1); tay_=np.linalg.norm(P-ta-tt[:,None]*(tb-ta),axis=1)<.052; xa=~tay_&(y>.150)&(h>.64)&(h<.84)&(x<.05)&(toc|((r>g*1.8)&~do_)|(do_&(h>.765))); dd_=np.linalg.norm(P-ta-tt[:,None]*(tb-ta),axis=1); xa|=(tt>.22)&(tt<.97)&(dd_>.056)&(dd_<.16)&(y>.165); bm=bmesh.new(); bm.from_mesh(z.than.data); bm.verts.ensure_lookup_table(); bmesh.ops.delete(bm,geom=[f for f in bm.faces if any(xa[v.index] for v in f.verts)],context='FACES_ONLY'); bm.to_mesh(z.than.data); bm.free(); toc&=~xa; z.canh=np.array([e for p_ in z.than.data.polygons for e in ((p_.vertices[0],p_.vertices[1]),(p_.vertices[1],p_.vertices[2]),(p_.vertices[2],p_.vertices[0]))])
+    print('KQ cat',z.cat(toc,.87),z.cat(ao,.66),z.bo_vun(toc|ao|((h<.5)&(x<.0))))
+    print('KQ vun',z.bo_vun(np.ones(len(P),bool),150))
+    z.bo_tay(.19,.60); z.chuoi('ao',[(-.03,0,.74),(-.055,0,.58),(-.075,0,.42),(-.09,0,.28),(-.095,0,.15)],'spine_05',ao); z.du_lieu(); z.chuoi('toc',[(-.02,.01,.965),(-.075,.03,.90),(-.095,.05,.82),(-.10,.055,.73),(-.09,.06,.62)],'head',toc); print('KQ toc',toc.sum(),'ao',ao.sum()); return z
+def gio(tx,ax): return {**{f'toc{k+1}':v for k,v in enumerate(tx)},**{f'ao{k+1}':v for k,v in enumerate(ax)}}
+def chan_(z,K,r,l,gr,gl): return dict(r=(tuple(V((*K(r[0],0,r[1])[:2],z.H['foot_r'].z))),gr),l=(tuple(V((*K(l[0],0,l[1])[:2],z.H['foot_l'].z))),gl))
+@canh
+def ky_nguyen():
+    K=Khung(-20,(232,368),302,400,400,(1088,1088)); z=ma_(); giao=Do(D+'ma_phi_van/do-cam-tay.glb',1.2,None,(.3,.5)); manh(giao,.62); z.ban('r',.012); z.ban('l',.004)
+    d=(K(133,8,.14)-K(167,370,.06)).normalized()
+    p=co_so(z,xoay=(0,0,0),dau=(0,2,4),chan=chan_(z,K,(188,-.03),(284,.05),-34,14),them=gio([(-52,0,0,float(os.environ.get('XT','150'))),(16,0,0),(10,0,0),(-8,0,0)],[(-8,4,0),(-16,6,0),(-14,4,0),(-10,0,0)]),tay=dict(r=(tuple(K(148,172,.10)),tuple(-d),(.8,.6,0),(-.3,-.8,-.8),1.),l=(tuple(K(288,238,.02)),(-.75,.1,-.35),(.1,-.9,-.3),(-.7,1,-.1),1.12)))
+    p=chon_tay(z,p,'r',(1,.2,0))
+    def ham(t):
+        h=cho(t,.7,1.45,3.3,4.3); lac=S(t,10)*cho(t,1.5,1.8,2.9,3.3); g=em((t-.35)/.35)*(1-em((t-.7)/.4)); q=song(tho_(p,t,1-.5*h),t); q=them_(q,vt=(0,.0,-.020*g+.006*h),spine=(0,5*g-9*h,-5*h),dau=(0,-3*g-3*h,3*h),vai_r=(-10*h,0,0),tay_r=V((.05,.07,.31))*h+V((0,0,.022*lac-.0*g)),tay_l=V((.02,-.0,.06))*h)
+        r=list(q['tay']['r']); r[3]=tuple(V((-.3,-.8,-.8)).lerp(V((-.1,-1,-.5)),h)); q['tay']['r']=tuple(r); e=d.lerp(V((.12,.92,.34)),em((h-.02)/.70)).normalized(); r[1]=tuple(-e); q['tay']['r']=tuple(r); G=z.the(q); giao.dat(G['r'],e,(-1,0,0),.545-.075*h)
+    den_bo(K,(-1.2,2.0,2.0,55,(1,.88,.80)),(1.8,1.0,1.5,24,(1,.75,.7)),[(1.4,1.8,-1.4,60,(1,.55,.40)),(-1.4,1.5,-1.3,45,(1,.45,.35))],((.52,.42,.44),.6)); return K,ham,NG+'khung_ky_nguyen.png'
+SB=lambda K:den_bo(K,(-1.0,2.2,2.0,55,(1,.92,.84)),(1.6,1.0,1.8,26,(.88,.88,1)),[(1.2,1.8,-1.5,60,(1,.70,.40)),(-1.2,1.8,-1.5,60,(1,.70,.45))],((.56,.50,.50),.6))
+def ghi(p,t,K,k):
+    """hai người ghì vũ khí: xê dịch cùng chiều trên màn hình nên chỗ chạm không rời nhau"""
+    x=(.030*S(t,1)+.009*S(t,3)+.0016*S(t,37)*(.6+.4*S(t,2)))*430/k; w=K.r*x; ve=1 if K.az<0 else -1; q=song(tho_(p,t,.8),t,11,11,3); return them_(q,vt=tuple(w*1.1+V((0,0,-.008*abs(S(t,1))))),spine=(0,ve*x*150,0),dau=(0,-ve*x*110,0),tay_r=w+V((0,0,.0012*S(t,41))),tay_l=w+V((0,0,.0012*S(t,41))))
+@canh
+def bia_ma():
+    K=Khung(-55,(762,505),430,1920,1080,(2560,1440)); z=ma_(); giao=Do(D+'ma_phi_van/do-cam-tay.glb',.98,None,(.3,.5)); manh(giao,.72); z.ban('r',.0105); z.ban('l',.0105); d=(K(955,120,.17)-K(622,360,.10)).normalized()
+    p=co_so(z,vt=tuple(V((K(790,0,0).x,K(790,0,0).y,-.055))-V((.04,0,0))),xoay=(0,6,-6),spine=(0,4,-14),dau=(0,-6,42),chan=chan_(z,K,(655,-.06),(868,.05),-40,20),them=gio([(-6,46,0),(0,26,0),(0,8,0),(0,-10,0)],[(-6,22,0),(-6,24,0),(0,14,0),(0,-6,0)]),tay=dict(r=(tuple(K(768,253,.14)),tuple(-d),(.3,1,0),(-.8,-.8,.0),1.),l=(tuple(K(862,200,.17)),tuple(-d),(.3,-1,.3),(.1,.3,-1),1.)))
+    p=chon_tay(z,p,'r'); p=chon_tay(z,p,'l',(.2,-.5,.8))
+    def ham(t):
+        G=z.the(ghi(p,t,K,430));
+        g=G['r']; giao.dat(g,(G['l']-G['r']),(1,0,0),.44)
+    SB(K); return K,ham,NG+'bia_chinh.png'
+@canh
+def bia_le():
+    K=Khung(55,(1190,505),450,1920,1080,(2560,1440)); z=Tuong(D+'le_hai_trieu/co-xuong.glb'); riu=Do(D+'le_hai_trieu/do-cam-tay.glb',.62,(-.06,1),(0,.2)); manh(riu,.66); r=riu.rc*.9; z.ban('l',r); z.ban('r',r); z.vay(.325,.545); d=(K(1000,90,.20)-K(1215,305,.12)).normalized()
+    p=co_so(z,vt=tuple(V((K(1152,0,0).x,K(1152,0,0).y,-.05))),xoay=(0,4,8),spine=(0,4,12),dau=(0,0,-38),chan=chan_(z,K,(1062,.05),(1312,-.05),-20,40),tay=dict(r=(tuple(K(1083,195,.17)),tuple(-d),(.3,1,0),(.1,-.3,-1),1.),l=(tuple(K(1187,272,.15)),tuple(-d),(.3,-1,.3),(-.8,.8,-.2),1.)))
+    p=chon_tay(z,p,'r',(.2,.5,.8)); p=chon_tay(z,p,'l'); yb=-K.r-V((0,0,1))
+    def ham(t):
+        G=z.the(ghi(p,t,K,450));
+        e=G['r']-G['l']; riu.dat(G['l'],e,yb.cross(e),.05)
+    SB(K); return K,ham,NG+'bia_chinh.png'
+@canh
+def bia_do():
+    K=Khung(-50,(310,1056),700,1920,1080,(2560,1440)); z=Tuong(D+'do_thach_kien/co-xuong.glb',.019); da_nau(z); bua=Do(D+'do_thach_kien/do-cam-tay.glb',.70,None,(.6,1)); manh(bua,.80); r=.0193*.95; z.ban('l',r); z.ban('r',r); d=(K(112,722,.10)-K(503,505,.24)).normalized()
+    p=co_so(z,vt=tuple(V((K(322,0,0).x,K(322,0,0).y,-.05))),xoay=(0,4,-6),spine=(0,6,-12),dau=(0,-4,36),chan=chan_(z,K,(140,-.06),(490,.06),-40,18),tay=dict(r=(tuple(K(215,660,.15)),tuple(d),(.3,1,0),(-.8,-.8,.0),1.),l=(tuple(K(345,605,.22)),tuple(d),(.3,-1,.3),(-.1,.8,-.8),1.)))
+    p=chon_tay(z,p,'r'); p=chon_tay(z,p,'l')
+    def ham(t):
+        h=cho(t,.6,1.6,2.8,4.3); q=tho_(p,t,1.6); w=K.r; q=them_(q,vt=tuple(w*(-.018*h)+V((0,0,-.012*h))),spine=(0,-3*h,-7*h),dau=(0,2*h,6*h),tay_r=w*(-.030*h)+V((0,0,-.02*h)),tay_l=w*(-.018*h)+V((0,0,.012*h+.004*S(t,4)))); G=z.the(q); bua.dat(G['r'],G['r']-G['l'],K.f,.80)
+    SB(K); return K,ham,NG+'bia_chinh.png'
+@canh
+def bia_bui():
+    K=Khung(50,(1625,1050),692,1920,1080,(2560,1440)); z=Tuong(D+'bui_cu_moc/co-xuong.glb'); chuy=Do(D+'bui_cu_moc/do-cam-tay.glb',.74,(-1,.07),(0,.2)); r=chuy.rc*.85; z.ban('l',r); z.ban('r',r); z.bo_tay(.2,.60); print('KQ rc',chuy.rc); d=(K(1440,470,.24)-K(1808,722,.10)).normalized()
+    p=co_so(z,vt=tuple(V((K(1640,0,0).x,K(1640,0,0).y,-.05))),xoay=(0,4,6),spine=(0,6,12),dau=(0,0,-36),chan=chan_(z,K,(1450,.06),(1800,-.06),-18,40),tay=dict(r=(tuple(K(1640,622,.24)),tuple(-d),(.3,1,0),(-.1,-.8,-.8),1.),l=(tuple(K(1752,668,.18)),tuple(-d),(.3,-1,.3),(-.8,.8,.0),1.)))
+    p=chon_tay(z,p,'r'); p=chon_tay(z,p,'l',(.61,.47,-.64))
+    def ham(t):
+        h=cho(t,.5,1.3,3.2,4.4); r_=S(t,8)*h; q=tho_(p,t,1.6); w=K.r; q=them_(q,vt=tuple(w*(.010*h)+V((0,0,-.012*h+.004*r_))),spine=(0,-2*h+1.5*r_,5*h),dau=(0,2*h-2*r_,-5*h),tay_r=w*(.012*h)+V((0,0,.030*h+.026*r_)),tay_l=w*(.012*h)+V((0,0,-.012*r_))); G=z.the(q); chuy.dat(G['l'],G['r']-G['l'],(1,0,0),.13)
+    SB(K); return K,ham,NG+'bia_chinh.png'
+VUNG=dict(hai_dang=(.14,.86,0,1),lam_uoc=(.12,.99,0,1),sa_lu=(.14,.84,0,1),thach_tran=(.10,.90,0,1),ky_nguyen=(0,.99,0,1),bia_ma=(.25,.55,.48,1),bia_le=(.47,.75,.48,1),bia_do=(.0,.36,0,.68),bia_bui=(.66,1,0,.70))
+if __name__=='__main__':
+    ten=sys.argv[1]; bong=os.environ.get('BONG'); K,ham,nen=HE[ten](); O=dung(int(os.environ.get('MAU','10'))); K.may(O); ti=float(os.environ.get('TI','.55')); s.render.resolution_percentage=int(100*ti); s.cycles.max_bounces=int(os.environ.get('NAY','3')); s.cycles.use_adaptive_sampling=True; s.cycles.adaptive_threshold=.04; s.cycles.use_adaptive_sampling=os.environ.get('TD','0')=='1'; s.cycles.denoising_prefilter='FAST'; s.cycles.pixel_filter_type='BLACKMAN_HARRIS'; s.cycles.filter_width=1.5
+    import time
+    if bong:
+        bpy.ops.mesh.primitive_plane_add(size=30); q=bpy.context.object; q.is_shadow_catcher=True; q.name='san'; s.cycles.use_denoising=True; nen_((1,1,1),.55)
+        for i,o_ in enumerate([o_ for o_ in bpy.data.objects if o_.type=='LIGHT']):
+            if i==0: o_.data.size=1.6
+            elif o_.data.type=='AREA': o_.hide_render=True
+    ra=os.environ.get('RA') and os.path.abspath(os.environ['RA']); FPS=60
+    if ra: v=VUNG[ten]; s.render.use_border=True; s.render.use_crop_to_border=False; s.render.border_min_x,s.render.border_max_x,s.render.border_min_y,s.render.border_max_y=v
+    ds=[i/FPS for i in range(int(os.environ.get('BD','0')),300,int(os.environ.get('BUOC','1')))] if ra else [float(x) for x in os.environ.get('THU','0').split(',')]
+    if ra: s.render.image_settings.compression=15
+    for t in ds:
+        f=f'{ra}/{round(t*60):03d}.png' if ra else os.path.abspath(f'{ten}_{t:.2f}.png')
+        if ra and os.path.exists(f): continue
+        t0=time.time(); ham(t)
+        if bong:
+            for o_ in bpy.data.objects:
+                if o_.type in('MESH','CURVE') and o_.name!='san': o_.visible_camera=False
+        s.render.filepath=f; bpy.ops.render.render(write_still=True); print('KQ khung',t,round(time.time()-t0,1),flush=True)
