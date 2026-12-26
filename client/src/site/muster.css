@@ -1,0 +1,74 @@
+/* Trang đầu: tranh bìa phủ kín màn hình và bảng ghi danh nằm trong khoảng tối giữa bệ đá.
+   Tranh có ba khung: 16:9 cho máy tính, 19.5:9 cho điện thoại nằm ngang, bản dọc chỉ có hai người giao đấu trên tường đá. Chân hai người giao đấu luôn ở khoảng 44% chiều cao, nên bảng bắt đầu ngay dưới đó. */
+.key-art { position: fixed; z-index: 0; inset: 0; overflow: hidden; background: #0d1119; }
+.key-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 42%; transform-origin: 50% 30%; transition: transform 1.2s cubic-bezier(0.5, 0, 0.8, 0.4), opacity 1.1s 0.2s; }
+.key-art canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transform-origin: 50% 30%; transition: transform 1.2s cubic-bezier(0.5, 0, 0.8, 0.4), opacity 0.6s; } .key-art canvas.on { opacity: 1; }
+.key-art.charge :is(img, canvas) { transform: scale(1.8); opacity: 0.15; }
+.key-art::after { content: ""; position: absolute; z-index: 1; inset: 0; background: radial-gradient(26% 38% at 9% 10%, rgb(8 10 20 / 0.62), transparent), radial-gradient(34% 46% at 50% 76%, rgb(5 7 12 / 0.55), transparent), linear-gradient(transparent 80%, rgb(5 7 11 / 0.75)); }
+.lam_uoc { --sang: #8be36f; } .thach_tran { --sang: #a98bff; } .hai_dang { --sang: #5bb4ff; } .ky_nguyen { --sang: #ff5a3c; } .sa_lu { --sang: #ffbe3c; }
+.muster { position: relative; z-index: 1; min-height: max(100svh, 380px); padding: 47svh 0 10px; overflow: clip; color: #e9e2d4; font: 500 15px/1.4 "Be Vietnam Pro", system-ui, sans-serif; }
+
+/* ---- Bảng ghi danh ---- */
+.logo { position: absolute; z-index: 2; left: max(22px, env(safe-area-inset-left)); top: 16px; margin: 0; width: min(270px, 31svh); aspect-ratio: 1200 / 902; } .logo img { display: block; width: 100%; height: 100%; }
+.slab { --nhan: #ffbe5a; position: relative; z-index: 1; width: 330px; margin: 0 auto; padding: 16px 24px 20px; animation: hien-bang 0.6s cubic-bezier(0.2, 0.9, 0.3, 1) both; }
+/* Tấm đá khắc kẹp hai ngà voi vẽ rộng hơn bảng; lớp tối ở giữa để chữ dễ đọc trên mặt đá. */
+.slab::before { content: ""; position: absolute; z-index: -2; inset: -14px -46px -12px; background: url("/web/form_khung.webp") 0 0 / 100% 100% no-repeat; filter: drop-shadow(0 10px 14px rgb(5 4 12 / 0.6)); }
+.slab::after { content: ""; position: absolute; z-index: -1; inset: 16px 8px 14px; border-radius: 14px; background: radial-gradient(rgb(28 17 10 / 0.55) 40%, rgb(28 17 10 / 0.28) 75%, transparent); }
+@keyframes hien-bang { from { opacity: 0; transform: translateY(14px); } }
+.slab nav { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+.slab nav a { display: grid; place-items: center; min-height: 38px; color: #d6c6ab; font: 700 16.5px/1 var(--khac); letter-spacing: 0.02em; text-decoration: none; text-shadow: 0 1px 2px #1a0f08, 0 0 6px #1a0f08; transition: color 0.2s; } .slab nav a:hover { color: #ffedbd; }
+.slab nav a[aria-current] { color: #ffedbd; background: url("/web/form_phu.webp") 0 0 / 100% 100% no-repeat; }
+.slab form { display: grid; gap: 7px; } .slab input { text-overflow: ellipsis; }
+/* Ô nhập là rãnh khắc trong đá, ::before là lòng rãnh. */
+.slot { position: relative; display: flex; align-items: center; height: 46px; padding: 0 9px 0 17px; background: url("/web/form_ranh.webp") 0 0 / 100% 100% no-repeat; } .slot > * { position: relative; z-index: 1; } .slot > b { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.slot::before { content: ""; position: absolute; z-index: 0; inset: 6px 8px 7px; border-radius: 4px; background: rgb(22 15 11 / 0.8); box-shadow: inset 0 3px 6px rgb(0 0 0 / 0.7); transition: box-shadow 0.2s; }
+.slot:focus-within::before { box-shadow: inset 0 3px 6px rgb(0 0 0 / 0.6), 0 0 0 2px var(--nhan), 0 0 14px var(--nhan); } .slot.bad::before { box-shadow: inset 0 3px 6px rgb(0 0 0 / 0.6), 0 0 0 2px #ff5a3c, 0 0 12px #ff5a3c; }
+.slot small { flex: none; padding-right: 4px; color: #c9bfae; font-size: 12.5px; font-variant-numeric: tabular-nums; } .slot .eye { order: 2; }
+.slot svg { flex: none; width: 19px; fill: none; stroke: #d9a24e; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; } .slot.good > svg { stroke: #9fd66a; } .slot .eye svg { stroke: #b9b0a1; }
+.slab input:not([type="radio"]) { flex: 1; width: 100%; min-width: 0; height: 100%; padding: 0 10px; border: 0; outline: 0; background: none; color: #fff6e4; caret-color: var(--nhan); font: 500 16px/1 "Be Vietnam Pro", system-ui, sans-serif; } .slab input::placeholder { color: #b9b0a1; font-weight: 400; font-size: 15px; opacity: 1; }
+.slab input:-webkit-autofill { -webkit-text-fill-color: #fff6e4; transition: background-color 99999s; }
+.slab .eye { flex: none; min-width: 34px; min-height: 40px; padding: 0; border-image-source: none; color: inherit; }
+.notches { display: flex; gap: 3px; } .notches i { width: 10px; height: 4px; background: #453a30; } .notches .lit { background: linear-gradient(#ffe2a0, #f0851a); box-shadow: 0 0 6px rgb(255 140 40 / 0.8); }
+.trades legend { width: 100%; color: #ffe6a8; font: 700 16px/1.2 var(--khac); text-align: center; text-shadow: 0 1px 3px #1a0f08; }
+.trades input { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+@keyframes hien { from { opacity: 0; } }
+.trades { min-width: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; } .trades legend { margin-bottom: 8px; overflow-wrap: anywhere; } .trades p { grid-column: 1 / -1; margin: 2px 0 0; color: #f3e6d0; font-size: 12px; line-height: 1.35; text-align: center; text-shadow: 0 1px 3px #1a0f08; text-wrap: balance; } .trades label { position: relative; }
+.trades span { display: grid; grid-template-columns: 28px 1fr; gap: 0 7px; align-items: center; height: 100%; min-height: 47px; padding: 4px 7px; border-radius: 8px; background: rgb(28 19 13 / 0.62); box-shadow: inset 0 2px 4px rgb(0 0 0 / 0.55), 0 1px 0 rgb(255 255 255 / 0.14); transition: background 0.2s; }
+.trades img { grid-row: 1 / 3; width: 28px; height: 28px; } .trades b { align-self: end; color: #f3e3c2; font-size: 12.5px; letter-spacing: -0.02em; line-height: 1.2; white-space: nowrap; } .trades small { align-self: start; font-size: 11.5px; line-height: 1.2; letter-spacing: -0.02em; font-weight: 400; color: #e2d2b8; }
+.trades input:hover ~ span { background: rgb(70 48 30 / 0.7); } .trades input:checked ~ span { background: linear-gradient(#a5421c, #6d2412); box-shadow: 0 0 0 2px var(--nhan), 0 0 12px var(--nhan); } .trades input:checked ~ span small { color: #ffe9cf; }
+.slab .error { margin: 0; padding: 7px 11px; border-left: 3px solid #ff6a4c; background: rgb(110 22 14 / 0.7); color: #ffe6da; font-weight: 600; font-size: 14px; }
+.deeds { display: flex; gap: 8px; margin-top: 3px; } .deeds .forge { flex: 1; } .deeds .quiet { flex: 0 0 38%; }
+.forge, .slab .primary { min-height: 56px; padding: 0 22px 1px; border-image: none; background: url("/web/form_nut.webp") 50% / 100% 100% no-repeat; color: #fff3d4; font: 700 21px/1 var(--khac); letter-spacing: 0.03em; text-shadow: 0 1px 2px rgb(50 6 0 / 0.95); white-space: nowrap; filter: drop-shadow(0 4px 3px rgb(0 0 0 / 0.5)); transition: filter 0.18s, translate 0.1s; }
+.forge.quiet { background-image: url("/web/form_phu.webp"); font-size: 15.5px; padding: 0 10px 1px; text-shadow: 0 1px 2px #000; } .forge:disabled { filter: grayscale(0.7); }
+@media (hover: hover) { .forge:hover:not(:disabled, :active) { translate: 0 -1px; filter: brightness(1.2) drop-shadow(0 5px 5px rgb(0 0 0 / 0.5)) drop-shadow(0 0 10px var(--nhan)); } } .forge:active:not(:disabled) { scale: 1; translate: 0 3px; filter: brightness(0.85); }
+.slab .link, .slab form p a { justify-self: center; min-height: 34px; padding: 0 10px; border-image-source: none; background: none; color: #f3e6d0; font-weight: 500; font-size: 14px; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: rgb(255 190 90 / 0.6); }
+.slab .auth-panel h2 { margin: 0; color: #ffe6a8; font: 700 17px/1.2 var(--khac); } .slab .auth-panel p { margin: 0; font-size: 13px; color: #f3e6d0; } .slab .auth-panel > label { display: grid; gap: 4px; color: #ffe6a8; font-size: 13px; } .slab .auth-panel input { height: 40px; padding: 0 12px; border-radius: 4px; background: rgb(22 15 11 / 0.8); box-shadow: inset 0 3px 6px rgb(0 0 0 / 0.7), 0 1px 0 rgb(255 255 255 / 0.14); } .slab .auth-panel p.error { color: #ffe6da; } .slab .primary { font-size: 16px; }
+.notice { display: grid; justify-items: center; gap: 12px; padding: 24px 0; text-align: center; } .notice p { margin: 0; font-size: 17px; } .notice b { color: #ffe2a0; font: 700 30px/1.2 var(--khac); font-variant-numeric: tabular-nums; }
+.site.over-field { background: none; } .site.over-field main { position: relative; z-index: 1; background: var(--deep); }
+
+@media (min-height: 820px) and (min-width: 1200px) { .slab { zoom: 1.2; } } @media (min-height: 980px) and (min-width: 1500px) { .slab { zoom: 1.4; } } @media (min-height: 1300px) and (min-width: 2000px) { .slab { zoom: 1.85; } }
+/* Điện thoại nằm ngang: bảng thấp và rộng, hai ô nằm cạnh nhau, tên phe và lợi thế nằm riêng một hàng dưới cùng. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .muster { padding-top: 46.5svh; padding-bottom: 0; } .logo { top: 8px; width: 32svh; }
+  .slab { width: 392px; padding: 9px 14px 16px; } .slab::before { inset: -7px -42px; background-image: url("/web/form_khung_ngang.webp"); } .slab nav { margin-bottom: 5px; } .slab nav a { min-height: 29px; font-size: 15px; }
+  .slab form { gap: 7px 9px; grid-template-columns: 1fr 1fr; } .slab form > :not(.slot) { grid-column: 1 / -1; }
+  .slot { height: 39px; padding: 0 8px 0 11px; } .slot::before { inset: 5px 7px 6px; } .slot svg { width: 16px; } .slot .eye { min-width: 28px; min-height: 36px; } .slot small { padding-right: 2px; } .notches { gap: 2px; } .notches i { width: 6px; }
+  .slab input:not([type="radio"]) { padding: 0 2px 0 6px; } .slab input::placeholder { font-size: 12px; letter-spacing: -0.02em; }
+  .enlist .error { padding: 4px 10px; font-size: 13px; }
+  .trades { grid-template-columns: repeat(3, 1fr); gap: 5px; } .trades legend { margin-bottom: 4px; font-size: 14px; } .trades p { margin: 0; font-size: 10.5px; } .trades span { min-height: 36px; grid-template-columns: 22px 1fr; gap: 0 5px; padding: 2px 5px; } .trades img { width: 22px; height: 22px; } .trades b { font-size: 11px; letter-spacing: -0.03em; } .trades small { font-size: 10px; }
+  .forge, .slab .primary { min-height: 46px; font-size: 18px; } .deeds { margin-top: 0; } .slab .link { min-height: 28px; }
+}
+@media (max-aspect-ratio: 1/1) {
+  .key-art img { object-position: 50% 0; } .muster { padding-top: 44svh; } .logo { left: 50%; translate: -50% 0; top: 10px; width: min(42vw, 19svh); } .slab { width: min(316px, 82vw); padding-inline: 14px; } .slab::before { inset-inline: -40px; }
+  .key-art::after { background: linear-gradient(rgb(12 14 30 / 0.55), transparent 22% 62%, rgb(5 7 11 / 0.6)); }
+}
+@media (max-aspect-ratio: 1/1) and (min-width: 600px) { .muster { padding-top: min(95vw, 100svh - 380px); } }
+/* Phim mở màn, rồi chớp sáng tan ra: tranh giật lùi, tên game nện xuống, bảng ghi danh trồi lên. */
+.intro { position: fixed; z-index: 50; inset: 0; background: #0b0908; transition: opacity 0.7s; } .intro.leaving { opacity: 0; pointer-events: none; }
+.intro video { width: 100%; height: 100%; object-fit: cover; } .intro.leaving::after { content: ""; position: absolute; inset: 0; background: #fff6e0; }
+.intro button { position: absolute; bottom: calc(18px + env(safe-area-inset-bottom)); min-height: 44px; padding: 0 20px; border: 1px solid rgb(255 230 168 / 0.5); border-radius: 22px; background: rgb(12 9 8 / 0.62); color: #ffe6a8; font: 700 16px/1 var(--khac); }
+.intro .skip { right: calc(20px + env(safe-area-inset-right)); } .intro .sound { left: calc(20px + env(safe-area-inset-left)); } .intro button:is(:hover, :focus-visible) { background: rgb(120 40 20 / 0.85); }
+.arriving .key-art { animation: giat-lui 0.9s cubic-bezier(0.1, 0.8, 0.2, 1) both; } .arriving .logo { animation: nen-xuong 0.65s 0.25s cubic-bezier(0.5, 0, 0.9, 0.5) both; } .arriving .slab { animation: hien-bang 0.7s 0.8s cubic-bezier(0.2, 0.9, 0.3, 1) both; }
+@keyframes giat-lui { 0% { transform: scale(1.28); filter: brightness(2.2); } 45% { transform: scale(1.02) translate(-5px, 3px); } 60% { transform: scale(1.015) translate(4px, -3px); } 75% { transform: scale(1.01) translate(-2px, 1px); } 100% { transform: none; filter: none; } }
+@keyframes nen-xuong { 0% { opacity: 0; scale: 2.6; filter: blur(6px); } 70% { opacity: 1; scale: 0.94; filter: none; } 100% { opacity: 1; scale: 1; } }
+@media (prefers-reduced-motion: reduce) { .muster *, .slab, .key-art img { animation: none !important; transition: none !important; } }
