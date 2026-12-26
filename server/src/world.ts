@@ -1,6 +1,6 @@
 import {
   BATTLE, BEAST_REWARD, CAMP_VISION, CHUNK, FACTIONS, FOG_CELL, GATHER, GENERAL_LEVEL, MAX_LEVEL, NAVY, ORIGIN, PEOPLE, POINTS, SCOUTS, SITES, STAMINA, START_RADIUS, START_REVEAL, TRAIT, Tile, UNIT_STATS,
-  ExploredMap, addSpecial, addTroops, armyVision, bestLeader, cargoCount, cargoRoom, retreatPace, shorePower, shoreReach, soloRole, specialName, groundAt, hasTrait, isFleet, leadSide, leaderBusy, orderOf, pathLength, regionAt, rewardWin, seenSoldiers, shareOf, shoreFleet, slowest, squadProblem, OUTPOST, BRANCH, GENERAL, LEADER_NAME, fighters, fullMeter, meterAt, hurtLeaders, isSolo, leadAfter, leaderHp, outpostCost, outpostRefund, squadSpeed, steer, tendWounded, tireArmy, vigorPower, vigorState, VIGOR, LEADER_HP, REGIONAL_TRAINING, battleSeconds, beastSeconds, beastSide, beastTroops, carryPoints, cellKey, countTroops, createMarch, fight, gameDay, gatherBonus, homeFaction, isHungry, marchAt, marchPace, nearestFog, newCamp, parseTroop, pay,
+  AIR, AIR_REFUSAL, JOINT, flightRange, isAirborne, isFlyer, ExploredMap, addSpecial, addTroops, armyVision, bestLeader, cargoCount, cargoRoom, retreatPace, shorePower, shoreReach, soloRole, specialName, groundAt, hasTrait, isFleet, leadSide, leaderBusy, orderOf, pathLength, regionAt, rewardWin, seenSoldiers, shareOf, shoreFleet, slowest, squadProblem, OUTPOST, BRANCH, GENERAL, LEADER_NAME, fighters, fullMeter, meterAt, hurtLeaders, isSolo, leadAfter, leaderHp, outpostCost, outpostRefund, squadSpeed, steer, tendWounded, tireArmy, vigorPower, vigorState, VIGOR, LEADER_HP, REGIONAL_TRAINING, battleSeconds, beastSeconds, beastSide, beastTroops, carryPoints, cellKey, countTroops, createMarch, fight, gameDay, gatherBonus, homeFaction, isHungry, marchAt, marchPace, nearestFog, newCamp, parseTroop, pay,
   RELOCATE, FLAG, LOOT, MINE, RING, RINGS, DEED_LIMIT, applyCraftRules, campForce, campRow, campScale, craftRules, doneToday, earn, findRegion, marchBoost, marksOf, quirk, worldDay, dropShield, facePoint, newbieDays, ringAt, safeUntil, takeGems, takeLoot, DEFAULT_TUNING, applyTuning, readTuning, tuning, canPay, isWarLand, settle, tripMinutes, tripsToBag, wardCapacity, jobTroops,
   type Army, type BattleResult, type BattleSide, type Chore, type CampState, type Cell, type Faction, type FogBlock, type General, type Lead, type Leader, type March, type Motion, type Origin, type OtherEntity, type OwnUnit, type PlayerInfo, type Point,
   localEvent, natureDue, zoneOf,
@@ -716,19 +716,19 @@ export class World {
       const unit = this.draftUnit(draft, player, unitId);
       const fleet = this.draftUnit(draft, player, fleetId);
       const { army } = unit;
-      if (!army || !fleet.army || isFleet(army.troops) || !isFleet(fleet.army.troops)) throw new CommandError("Chỉ quân bộ lên được thuyền.");
+      if (!army || !fleet.army || isFleet(army.troops) || isAirborne(army.troops) || !(isFleet(fleet.army.troops) || cargoRoom(fleet.army.troops))) throw new CommandError("Chỉ quân bộ lên được thuyền hoặc giỏ Bồ Nông.");
       if (!countTroops(army.troops) && !countTroops(army.wounded)) throw new CommandError("Tướng đi một mình chưa lên thuyền được. Hãy cho đi cùng quân.");
       for (const { army, march } of [unit, fleet]) {
         this.requireFree(army!);
-        if (march) throw new CommandError("Cả quân và thuyền phải đứng yên thì mới lên thuyền được.");
+        if (march) throw new CommandError("Cả hai bên phải đứng yên thì quân mới lên được.");
       }
-      if (Math.hypot(unit.x - fleet.x, unit.y - fleet.y) > NAVY.reach + 1) throw new CommandError(`Thuyền phải đậu trong vòng ${NAVY.reach} ô.`);
+      if (Math.hypot(unit.x - fleet.x, unit.y - fleet.y) > NAVY.reach + 1) throw new CommandError(`Quân phải đứng trong vòng ${NAVY.reach} ô.`);
       if (army.load) throw new CommandError("Đạo này đang mang tài nguyên. Hãy cho về trại trước.");
-      if (fleet.army.cargo) throw new CommandError("Đoàn thuyền này đã chở một đạo rồi.");
+      if (fleet.army.cargo) throw new CommandError("Đoàn này đã chở một đạo rồi.");
       const { troops, wounded, leaders } = army;
       const count = countTroops(troops) + countTroops(wounded);
       const room = cargoRoom(fleet.army.troops, fleet.army.leaders);
-      if (count > room) throw new CommandError(`Đoàn thuyền này chỉ chở được ${room} lính.`);
+      if (count > room) throw new CommandError(`Đoàn này chỉ chở được ${room} lính.`);
       fleet.army.cargo = { troops, wounded, ...(leaders && { leaders }) };
       fleet.army.food += army.food;
       draft.units.delete(unit.id);
@@ -741,10 +741,14 @@ export class World {
     return this.command(playerId, commandId, (draft, player) => {
       const fleet = this.draftUnit(draft, player, fleetId);
       const { army, march } = fleet;
-      if (!army?.cargo) throw new CommandError("Đoàn thuyền này không chở quân.");
+      if (!army?.cargo) throw new CommandError("Đoàn này không chở quân.");
       this.requireFree(army);
-      if (march) throw new CommandError("Thuyền phải đậu lại thì quân mới xuống được.");
-      if (Math.hypot(x + 0.5 - fleet.x, y + 0.5 - fleet.y) > NAVY.reach + 1) throw new CommandError(`Chỉ đổ quân được trong vòng ${NAVY.reach} ô quanh thuyền.`);
+      if (march) throw new CommandError("Phải dừng lại thì quân mới xuống được.");
+      if (Math.hypot(x + 0.5 - fleet.x, y + 0.5 - fleet.y) > NAVY.reach + 1) throw new CommandError(`Chỉ đổ quân được trong vòng ${NAVY.reach} ô quanh chỗ đậu.`);
+      if (isAirborne({ ...army.troops, ...army.wounded })) {
+        if (!isWarLand(x, y)) throw new CommandError("Chỉ thả quân xuống được ở vùng giữa.");
+        for (const { camp: other } of this.players.values()) if (other !== player.camp && Math.hypot(other.x - x, other.y - y) < AIR.dropGap) throw new CommandError("Không thả quân vào sát rào trại được.");
+      }
       if (!this.terrain.passable(x, y)) throw new CommandError("Quân không đứng được ở đây.");
       this.requireOpen(x, y, draft.now);
       const { cargo } = army;
@@ -943,7 +947,7 @@ export class World {
       for (const { id } of [...player.units.values()]) {
         await this.enqueue(player, async () => {
           const unit = player.units.get(id);
-          if (!unit?.army || unit.army.task.kind === "duel" || !this.isStranded(unit, Date.now())) return;
+          if (!unit?.army || isAirborne({ ...unit.army.troops, ...unit.army.wounded }) || unit.army.task.kind === "duel" || !this.isStranded(unit, Date.now())) return;
           await this.change(player, (draft) => {
             const change = this.draftUnit(draft, player, id);
             const army = change.army!;
@@ -988,7 +992,10 @@ export class World {
 
   /** Những ô mà đạo này đi được trong phần đất đã khám phá. */
   private walk = (player: Player, { troops, wounded }: StoredArmy) => {
-    const ok = isFleet({ ...troops, ...wounded }) ? (x: number, y: number) => this.terrain.onSea(x, y) : (x: number, y: number) => this.terrain.passable(x, y);
+    const all = { ...troops, ...wounded };
+    // Đội bay qua được mọi thứ, chỉ không vào được chỗ còn mây che.
+    if (isAirborne(all)) return (x: number, y: number) => player.explored.hasTile(x, y);
+    const ok = isFleet(all) ? (x: number, y: number) => this.terrain.onSea(x, y) : (x: number, y: number) => this.terrain.passable(x, y);
     return (x: number, y: number) => ok(x, y) && player.explored.hasTile(x, y);
   };
 
@@ -1008,24 +1015,31 @@ export class World {
     const { camp, now } = draft;
     const fleet = isFleet({ ...army.troops, ...army.wounded });
     const solo = isSolo(army);
+    const air = isAirborne({ ...army.troops, ...army.wounded });
     if (solo && (siege || boss)) throw new CommandError(boss ? "Đánh trùm phải có lính đi cùng tướng." : "Vây và giữ rào trại phải có lính đi cùng tướng.");
     if (boss) return this.sendToBoss(player, army, at, this.bosses.aim(player, army, boss, now), now);
+    if (air && siege) throw new CommandError(AIR_REFUSAL.siege);
+    if (air) this.requireFlight(player, army, x, y, now);
     if (fleet && siege) throw new CommandError("Thuyền không tới được rào trại. Hãy chở quân bộ tới.");
     const joined = siege && this.sieges.join(player, siege.id, siege.face);
     if (joined) [x, y] = facePoint(this.players.get(joined.siege.owner)!.camp, siege!.face);
     this.requireRange(at, x, y);
     if (!player.explored.hasTile(x, y)) throw new CommandError("Chỗ này còn mây che. Hãy cử trinh sát đi trước.");
     const aim = raid && this.aimAt(player, army, raid, x, y, now);
-    if (fleet && aim && !this.terrain.onSea(x, y)) [x, y] = this.shoreSpot(player, shoreReach(army.troops), x, y);
+    if (fleet && aim && !this.terrain.onSea(x, y)) [x, y] = this.shoreSpot(player, Math.max(shoreReach(army.troops), isAirborne(this.ownerOf(raid!)!.unit.army!.troops) ? NAVY.reach : 0), x, y);
     if (fleet && !this.terrain.onSea(x, y)) throw new CommandError("Thuyền chỉ đi được trên Biển Sâu và các con lạch.");
     this.requireOpen(x, y, now, fleet);
-    if (!fleet && !this.terrain.passable(x, y)) throw new CommandError("Quân không đứng được ở đây.");
+    if (!fleet && !air && !this.terrain.passable(x, y)) throw new CommandError("Quân không đứng được ở đây.");
     const site = this.sites.get(siteId(x, y));
     const flag = this.alliances.flagAt(x, y);
     const outpost = joined || aim ? undefined : this.outposts.at(x, y);
     const own = outpost?.owner === player.id;
     if (!solo && !countTroops(army.troops) && !own) throw new CommandError("Cả đạo đều bị thương. Hãy cho về trại hoặc doanh trại để chữa.");
     army.task = { kind: "hold" };
+    if (air && !aim) {
+      if (flag) throw new CommandError(AIR_REFUSAL.flag);
+      if (found || (outpost && !own)) throw new CommandError(AIR_REFUSAL.outpost);
+    }
     if (joined) army.task = { kind: "camp", siege: siege!.id, face: siege!.face };
     else if (aim) army.task = aim;
     else if (flag) army.task = { kind: this.alliances.stanceAt(player, flag), flag: flag.id };
@@ -1046,6 +1060,7 @@ export class World {
         if (camp.stamina < STAMINA.perFight) throw new CommandError("Chưa đủ sức bền để đánh. Sức bền tự hồi 10 mỗi giờ.");
         army.task = { kind: "fight", site: site.id, beast: site.content.beast, ...(site.content.band && { bandit: true as const }), level: site.level, since: null, until: null, battle: null };
       } else {
+        if (air) throw new CommandError(AIR_REFUSAL.gather);
         if (solo) throw new CommandError("Tướng đi một mình không khiêng được gì về. Hãy cho lính đi cùng.");
         army.task = { kind: "gather", site: site.id, resource: site.content.resource, since: null, until: null };
       }
@@ -1094,6 +1109,8 @@ export class World {
     if (target.unit.army.task.kind === "boss") throw new CommandError("Đạo này đang đánh trùm. Quanh chỗ trùm không ai đánh nhau.");
     if (target.unit.army.task.kind === "rest") throw new CommandError("Đạo này đang ở trong doanh trại. Muốn đánh thì phá doanh trại đó.");
     const [ours, theirs] = [army, target.unit.army].map((a) => isFleet(a.troops));
+    // Đội bay đánh được ai cũng được, và ai với tới cũng đánh trả được.
+    if (isAirborne(army.troops) || isAirborne(target.unit.army.troops)) return { kind: "raid", unit: unitId };
     if (!ours && theirs) throw new CommandError("Quân bộ không đánh được thuyền. Hãy cử một đoàn thuyền.");
     if (ours && !theirs && shoreReach(army.troops) < 0) throw new CommandError("Chỉ Bè Lao và Bè Đá mới ném được vào bờ.");
     return { kind: "raid", unit: unitId };
@@ -1118,6 +1135,14 @@ export class World {
       if (unit) return { player, unit };
     }
     return null;
+  }
+
+  /** Đội bay chỉ đi trong tầm quanh trại và doanh trại đã dựng xong, và không cất cánh lúc thiên tai đang ập tới. */
+  private requireFlight(player: Player, army: StoredArmy, x: number, y: number, now: number): void {
+    if (this.nature.current(now)?.storm) throw new CommandError("Đang có bão, quân bay phải đậu lại. Hãy chờ bão qua.");
+    const range = flightRange(army.troops, army.leaders);
+    const bases = [player.camp, ...this.outposts.of(player.id).filter((o) => o.readyAt <= now)];
+    if (!bases.some((b) => Math.hypot(b.x - x, b.y - y) <= range)) throw new CommandError(`Quân bay chỉ đi được trong vòng ${Math.round(range)} ô quanh trại hoặc doanh trại của bạn.`);
   }
 
   private requireRange(at: Point, x: number, y: number): void {
@@ -1451,7 +1476,7 @@ export class World {
     for (const [player, unit, targetId] of raids) {
       const target = this.ownerOf(targetId);
       const there = target?.unit.army && !target.unit.march && isWarLand(target.unit.x, target.unit.y)
-        && Math.hypot(target.unit.x - unit.x, target.unit.y - unit.y) < (isFleet(unit.army!.troops) && !isFleet(target.unit.army.troops) ? shoreReach(unit.army!.troops) + 1.5 : 3) && !this.refusal(player, target.player);
+        && Math.hypot(target.unit.x - unit.x, target.unit.y - unit.y) < this.strikeReach(unit.army!.troops, target.unit.army.troops) && !this.refusal(player, target.player);
       if (!there || target.unit.army!.task.kind === "boss") await this.sendHome(player, unit, "Tới nơi thì đạo quân kia đã đi. Quân đang quay về.");
       else if (target.unit.army!.task.kind !== "duel") await this.duel([player, unit], [target.player, target.unit]);
     }
@@ -1547,12 +1572,14 @@ export class World {
         if (task.kind === "gather" && task.until !== null) this.harvest(drafts[1]!, theirs);
         const ground = this.groundUnder(units[1]!);
         // Ném vào bờ: chỉ thuyền ném tới nơi mới tham gia, và cả hai bên đánh yếu đi vì cách một dải nước.
-        const shelling = isFleet(mine.troops) && !isFleet(theirs.troops);
+        const shelling = isFleet(mine.troops) && !isFleet(theirs.troops) && !isAirborne(theirs.troops);
         const away = Math.max(0, Math.hypot(units[0]!.x - units[1]!.x, units[0]!.y - units[1]!.y) - 1.5);
         const force = [mine, theirs].map((a, i) => {
           const side = this.sideOf(drafts[i]!.camp, a, drafts[i]!.now);
           // Quân trong doanh trại có cọc và lều che chắn nên đánh trả mạnh hơn.
-          return { ...side, troops: shelling && i === 0 ? shoreFleet(a.troops, away) : a.troops, power: side.power * (a.task.kind === "rest" ? 1 + OUTPOST.guard : 1) };
+          return { ...side, troops: shelling && i === 0 ? shoreFleet(a.troops, away) : a.troops, power: side.power * (a.task.kind === "rest" ? 1 + OUTPOST.guard : 1) * (1 + this.support(players[i]!, units[i]!, drafts[i]!.now))
+            // Quắp Đá thả đá vào quân đang đứng ở rào trại.
+            * (i === 0 && theirs.task.kind === "camp" && hasTrait(a.troops, "quap_da") ? 1 + AIR.walls : 1) };
         }).map((side) => (shelling ? { ...side, power: side.power * shorePower(mine.troops, mine.leaders) } : side));
         const attack = fight(force[0]!, force[1]!, ground);
         const defend = { ...fight(force[1]!, force[0]!, ground), won: !attack.won };
@@ -1567,7 +1594,7 @@ export class World {
           const haul = half(result.won ? foe.load : army.load);
           army.battle = {
             ...result, hp: this.chiefHp(drafts[i]!.camp, army, now), sent: foe.troops, foeId: units[1 - i]!.id, foePlayer: players[1 - i]!.id, ...(haul && { [result.won ? "loot" : "robbed"]: haul }),
-            ...(!result.won && hasTrait(foe.troops, "tha_luoi") && { netted: true as const }), ...(hasTrait(foe.troops, "thoi_ong") && { darted: true as const }),
+            ...(!result.won && hasTrait(foe.troops, "tha_luoi") && { netted: true as const }), ...((hasTrait(foe.troops, "thoi_ong") || hasTrait(foe.troops, "tha_chong")) && { darted: true as const }),
           };
           army.task = {
             kind: "duel", foe: this.foe(players[1 - i]!, foe), since: now, until,
@@ -1577,6 +1604,26 @@ export class World {
         });
       });
     });
+  }
+
+  /** Chừng này ô là đủ gần để vào trận. Thuyền đánh lên bờ hoặc lên trời thì đứng xa hơn. */
+  private strikeReach = (mine: Troops, theirs: Troops): number =>
+    !isFleet(mine) || isFleet(theirs) ? 3 : Math.max(shoreReach(mine), isAirborne(theirs) ? NAVY.reach : 0) + 1.5;
+
+  /** Sức cộng thêm nhờ đội bay và thuyền ném của mình hoặc của liên minh đang đậu gần. Không cộng cho chính đội đó. */
+  private support(player: Player, at: { id: string; x: number; y: number }, now: number): number {
+    const ally = this.alliances.of(player.id)?.id;
+    let [air, ships] = [0, 0];
+    for (const other of this.players.values()) {
+      if (other !== player && (!ally || this.alliances.of(other.id)?.id !== ally)) continue;
+      for (const { id, x, y, march, army } of other.units.values()) {
+        if (id === at.id || march || !army || army.task.kind !== "hold" || vigorState(meterAt(army.vigor, now, this.pace)) === "spent") continue;
+        const away = Math.hypot(x - at.x, y - at.y);
+        if (away <= JOINT.air.within && isAirborne(army.troops)) air = JOINT.air.power;
+        if (away <= JOINT.ships.within && Object.keys(army.troops).some((key) => BRANCH[parseTroop(key).branch].role === "be_lao")) ships = JOINT.ships.power;
+      }
+    }
+    return air + ships;
   }
 
   private foe = (player: Player, army: StoredArmy): Foe =>
@@ -2265,6 +2312,8 @@ export class World {
     return [
       [player.camp.x + 0.5, player.camp.y + 0.5, CAMP_VISION],
       ...[...player.units.values()].map((unit): Eye => [...this.position(unit, now), visionOf(player, unit), unit.kind === "scout"]),
+      // Cưỡi Dơi thấy cả quân đang ẩn, nhưng chỉ ở gần.
+      ...[...player.units.values()].filter((u) => u.army && hasTrait(u.army.troops, "cuoi_doi")).map((u): Eye => [...this.position(u, now), AIR.spot, true]),
       ...this.outposts.of(player.id).map((o): Eye => [o.x + 0.5, o.y + 0.5, OUTPOST.vision]),
       ...this.alliances.liveOf(player.id, now).map((f): Eye => [f.x + 0.5, f.y + 0.5, FLAG.radius]),
     ];

@@ -1,6 +1,6 @@
 import { Kysely, PostgresDialect, type ColumnType, type Generated, type Selectable } from "kysely";
 import pg from "pg";
-import { calmNature, fullMeter, newLeaders, peacefulWar, type ActKind, type AllyLevels, type AllyNews, type AllyRank, type AllyLine, type Bag, type CampState, type Faction, type FeedbackKind, type Leader, type March, type NatureEvent, type Origin, type PenaltyKind, type Region, type Report, type Route, type Tier, type Tuning, type UnitKind, type Verdict, type WeekBoard } from "@game/shared";
+import { BUILDING, calmNature, fullMeter, newLeaders, peacefulWar, type ActKind, type AllyLevels, type AllyNews, type AllyRank, type AllyLine, type Bag, type CampState, type Faction, type FeedbackKind, type Leader, type March, type NatureEvent, type Origin, type PenaltyKind, type Region, type Report, type Route, type Tier, type Tuning, type UnitKind, type Verdict, type WeekBoard } from "@game/shared";
 import type { StoredSiege } from "./sieges.ts";
 import type { StoredRegion, StoredWanderer } from "./spiral.ts";
 import type { StoredBoss } from "./bosses.ts";
@@ -104,12 +104,14 @@ const withHp = (leaders: CampState["leaders"], at: number): CampState["leaders"]
   for (const own of Object.values(leaders.owned)) own.hp ??= fullMeter(at);
   return leaders;
 };
+/** Trại có từ trước khi thêm nhà mới thì nhà đó coi như chưa dựng. */
+const NEW_HOMES = { vach_to: { level: 0, x: BUILDING.vach_to.at[0], y: BUILDING.vach_to.at[1] } };
 export function rowToCamp(row: Selectable<CampRow>, before: { region: Region; since: number; leader: Leader; bornAt: number }): CampState {
   return {
     at: row.at.getTime(), seenAt: row.seen_at.getTime(),
     resources: { luong: row.food, go: row.wood, da: row.stone, quang: row.flint },
     people: row.people, away: row.away, hungryHours: row.hungry_hours, stamina: row.stamina, speedupMinutes: row.speedup_minutes, tier: row.tier,
-    buildings: row.buildings, troops: row.troops, wounded: row.wounded, jobs: row.jobs, stats: row.stats, claimed: row.claimed, gather: row.gather,
+    buildings: { ...NEW_HOMES, ...row.buildings }, troops: row.troops, wounded: row.wounded, jobs: row.jobs, stats: row.stats, claimed: row.claimed, gather: row.gather,
     gems: row.gems, war: { ...peacefulWar(), ...row.war },
     lore: { region: before.region, since: before.since, specials: {}, ...row.lore }, leaders: withHp({ ...newLeaders(before.leader), ...row.leaders }, row.at.getTime()), craft: row.craft,
     nature: { ...calmNature(before.bornAt), ...row.nature },

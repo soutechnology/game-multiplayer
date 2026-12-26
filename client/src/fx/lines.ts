@@ -93,6 +93,27 @@ export const LEADER_LINES: Record<General, Record<LeaderMoment, readonly string[
     thang: ["Nước rút, để lại những gì đáng ở lại.", "Lặng rồi. Nghe không? Biển đang hát đấy."],
     thua: ["Triều nào cũng có lúc rút.", "Nước lùi một bước là để lấy đà."],
   },
+  mac_ung_phong: {
+    chon: ["Suỵt. Con cắt của ta đang nghe gió.", "Từ trên kia nhìn xuống, ai cũng bé như nhau."],
+    xuat_quan: ["Thả dây chân! Để chúng tự bay lên!", "Bám lấy cột khí nóng mà lên. Đừng đập cánh vội."],
+    ra_lenh: ["Bổ Nhào! Lao thẳng vào mặt đám cung thủ!", "Khép cánh lại! Cho chúng khỏi kịp giương cung!"],
+    thang: ["Gọi chim về tay. Hôm nay thưởng thịt tươi.", "Chúng ngẩng đầu lên thì đã muộn."],
+    thua: ["Bay cao lên! Ra khỏi tầm tên ngay!", "Rụng mất nhiều lông rồi. Mùa sau lại mọc."],
+  },
+  dinh_lac_nham: {
+    chon: ["Đá này ta chọn cả buổi sáng đấy.", "Muốn thả trúng thì phải kiên nhẫn. Ta có thừa."],
+    xuat_quan: ["Quắp cho chắc! Rơi giữa đường là phí đá.", "Bay chậm thôi. Đá nặng, đường còn dài."],
+    ra_lenh: ["Đá Dồn! Thả hết xuống cùng một chỗ!", "Buông vuốt! Cho chúng nghe núi đổ!"],
+    thang: ["Nhặt đá lại. Hòn nào còn tròn thì dùng tiếp.", "Vách nào rồi cũng nứt."],
+    thua: ["Bỏ đá lại, nhẹ cánh mà về!", "Hết đá rồi. Về núi đẽo thêm."],
+  },
+  ta_nhiet_van: {
+    chon: ["Trời nóng thì cánh mới nhẹ. Ta thích nắng.", "Ai mỏi cánh thì cứ tựa vào ta."],
+    xuat_quan: ["Đợi cát nóng lên đã. Rồi gió sẽ tự nâng mình.", "Bay sát nhau. Con khỏe chắn gió cho con yếu."],
+    ra_lenh: ["Nâng Cánh! Không ai được rơi lúc này!", "Hơi nóng lên rồi, dang rộng cánh ra!"],
+    thang: ["Đếm lại xem đủ đôi đủ cặp chưa.", "Đáp xuống chỗ râm. Cho chim uống trước."],
+    thua: ["Dìu con bị thương về trước!", "Gió đổi rồi. Lượn về, đừng cố."],
+  },
   dang_yen_ba: {
     chon: ["Gió đang thuận. Nói mau kẻo lỡ.", "Mũi thuyền ta mỏng, nhưng mắt ta sắc."],
     xuat_quan: ["Chèo nhẹ tay! Lướt như én, đừng quẫy như cá.", "Theo vệt nước của ta. Đừng để sóng kịp khép."],

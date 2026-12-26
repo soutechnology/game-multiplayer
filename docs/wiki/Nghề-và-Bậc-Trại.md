@@ -80,6 +80,7 @@ Trại to thêm ở các bậc 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 27, 3
 | 16 | Đạo quân thứ ba |
 | 18 | Hố Đá Lửa, gửi viện trợ cho đồng minh |
 | 22 | Học lính bậc 3, binh chủng thứ tư |
+| 24 | Vách Tổ và [quân bay](Qu%C3%A2n-bay) (thêm loại mới ở 30, 36, 42) |
 | 27 | Đạo quân thứ tư |
 | 36 | Học lính bậc 4, mọi nhà nới được lên cỡ lớn |
 | 45 | Đạo quân thứ năm |

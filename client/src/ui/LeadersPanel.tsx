@@ -1,7 +1,8 @@
 import { useState } from "react";
 import {
   BATTLE, BOND, FACTION_NAME, GENERAL, GENERALS, GROUNDS, GROUND_NAME, RARITY_NAME, SHARDS, SKILLS,
-  bondOf, countTroops, expToNext, favourName, leadsKind, isGrave, leaderBusy, leaderHp, leaderCap, levelForSkill, orderText, ownedLeaders, skillBlocked, skillCost, skillText, unlockBlocked, unlockCost,
+  bondOf, countTroops, expToNext, favourName, isGrave, leaderBusy, leaderHp, leaderCap, levelForSkill, orderText, ownedLeaders, skillBlocked, skillCost, skillText, unlockBlocked, unlockCost,
+  FORCE_NAME, forceOf,
   type CampState, type General, type Ground, type Lead, type Troops,
 } from "@game/shared";
 import { leaderLine } from "../fx/lines.ts";
@@ -107,7 +108,7 @@ function Fit({ general, troops }: { general: General; troops: Troops }) {
   if (!countTroops(troops) || !GENERAL[general].branch) return null;
   switch (bondOf(general, troops)) {
     case "ruot": return <p className="good">Hợp quân ruột: lệnh mạnh thêm {num(BOND.order * 100)}%. {GENERAL[general].pair}</p>;
-    case "khac": return <p className="warn">Tướng này không quen dẫn {leadsKind(general, true) ? "quân bộ" : "thuyền"}, lệnh chỉ còn {num(BOND.foreign * 100)}% sức.</p>;
+    case "khac": return <p className="warn">Tướng này không quen dẫn {FORCE_NAME[forceOf(troops)]}, lệnh chỉ còn {num(BOND.foreign * 100)}% sức.</p>;
     default: return <p className="muted">Chưa đủ quân ruột. Quân ruột của tướng này: {favourName(general)}.</p>;
   }
 }

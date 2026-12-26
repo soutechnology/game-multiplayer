@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import {
-  BRANCH, GENERAL, GROUND_NAME, SEA_SPECIAL, SHIP, REGIONAL_TRAINING, TIER, TRAINING, addTroops, batchLimit, batchPart, branchUnlocked, canFinishFree, canPay, canPlace, carve, carveBlocked, chooseQuirk, countTroops, craftSpeed, isShort, thriftPace, cureBlocked, guardBlocked, guardPrice, prepareCamp, repairBlocked, startCure, startRepair, doneToday, earn, freeBuilders,
-  healPrice, isRegional, isShip, isStanding, learnPrice, needsOf, raiseSkill, regionalBlocked, returnSpecials, skillBlocked, specialsHeld, specialsNeeded, takeSpecials, troopKey, unlockBlocked, unlockLeader, openChapters, CHAPTERS, pay, questDone, questReward, quirkBlocked, recruitLimit, resplitBlocked, studyPrice, trainPrice, upgradeBlocked, upgradePrice, PRODUCER, BUILDINGS,
+  BRANCH, FLYER, GENERAL, GROUND_NAME, SEA_SPECIAL, SHIP, REGIONAL_TRAINING, TIER, TRAINING, addTroops, batchLimit, batchPart, branchUnlocked, canFinishFree, canPay, canPlace, carve, carveBlocked, chooseQuirk, countTroops, craftSpeed, isShort, thriftPace, cureBlocked, guardBlocked, guardPrice, prepareCamp, repairBlocked, startCure, startRepair, doneToday, earn, freeBuilders,
+  healPrice, isFlyer, isRegional, isShip, isStanding, learnPrice, needsOf, raiseSkill, regionalBlocked, returnSpecials, skillBlocked, specialsHeld, specialsNeeded, takeSpecials, troopKey, unlockBlocked, unlockLeader, openChapters, CHAPTERS, pay, questDone, questReward, quirkBlocked, recruitLimit, resplitBlocked, studyPrice, trainPrice, upgradeBlocked, upgradePrice, PRODUCER, BUILDINGS,
   type Barracks, type Branch, type CampState, type Command, type Job, type LearnRules, type NatureEvent, type Zone, type Origin, type Price, type Regional, type Specials, type Tier, type Troop, type Troops, type Yard,
 } from "@game/shared";
 import { CommandError } from "./errors.ts";
@@ -69,7 +69,8 @@ export function applyOrder(camp: CampState, order: CampOrder, origin: Origin, bo
       if (isShip(branch)) {
         if (!branchUnlocked(camp, branch)) throw new CommandError(`Cần Bậc Trại ${SHIP[branch].marks} để đóng ${BRANCH[branch].name}.`);
         if (rules.seaOpensAt > now) throw new CommandError("Biên viễn chưa mở nên chưa tới được Bến Thuyền.");
-      } else if (!isRegional(branch) && !branchUnlocked(camp, branch)) throw new CommandError(batchLimit(camp, barracks) ? "Bậc Trại chưa đủ để luyện binh chủng này." : "Bãi tập này chưa dựng.");
+      } else if (isFlyer(branch) && batchLimit(camp, barracks) && !branchUnlocked(camp, branch)) throw new CommandError(`Cần Bậc Trại ${FLYER[branch].marks} để luyện ${BRANCH[branch].name}.`);
+      else if (!isRegional(branch) && !branchUnlocked(camp, branch)) throw new CommandError(batchLimit(camp, barracks) ? "Bậc Trại chưa đủ để luyện binh chủng này." : "Bãi tập này chưa dựng.");
       requireBatch(camp, barracks, tier, count);
       if (count > recruitLimit(camp)) throw new CommandError("Lính không được nhiều hơn dân. Hãy nâng Bậc Trại để có thêm chỗ ở.");
       if (isRegional(branch)) requireLore(camp, branch, count, rules);

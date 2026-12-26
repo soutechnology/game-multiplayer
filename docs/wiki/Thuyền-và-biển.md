@@ -13,7 +13,7 @@ Mười hai loại thuyền chia vào ba vai. **Nhanh khắc Ném, Ném khắc N
 | **Thuyền Sậy** | Nhanh | 24 | Đặc sản đầm bùn | 9,6 | 1 lính | Đậu sát bờ thì phe khác không thấy, trừ khi cử trinh sát tới. Thuyền Sậy phải chiếm ít nhất nửa đoàn. |
 | **Thợ Lặn** | Nhanh | 30 | Đặc sản san hô | 8,4 | 0 lính | Nhịp đầu đục thủng đáy, bỏ qua giáp của địch. |
 | **Bè Lao** | Ném | 14 | Không | 9 | 1 lính | Ném lao được vào quân đứng sát bờ, sức bằng một nửa. |
-| **Bè Cung** | Ném | 18 | Đặc sản cát | 9,3 | 1 lính | Bắn dày và đi nhanh nhất trong các thuyền ném. |
+| **Bè Cung** | Ném | 18 | Đặc sản cát | 9,3 | 1 lính | Bắn dày, đánh quân bay mạnh thêm 15%. |
 | **Bè Lửa** | Ném | 24 | Đặc sản rừng | 8,1 | 1 lính | Loại thuyền đông nhất của địch chịu đòn nặng thêm 10%. |
 | **Bè Đá** | Ném | 30 | Đặc sản đồi núi | 7,2 | 1 lính | Ném được vào quân đứng cách tới 6 ô, sức bằng một nửa. |
 | **Bè Húc** | Nặng | 14 | Không | 7,8 | 4 lính | Mỗi thủy thủ chở được 4 lính bộ. |
@@ -44,7 +44,8 @@ Giá và bậc của thuyền giống lính trên bờ, xem [Lính và binh ch�
 
 ## Đánh trên nước
 
-- Thuyền đánh với thuyền. Quân bộ không đánh được thuyền.
+- Thuyền đánh với thuyền. Quân bộ không đánh được thuyền, còn [quân bay](Qu%C3%A2n-bay) thì đánh được.
+- Thuyền vai Ném khắc quân bay.
 - Chỉ **Bè Lao** và **Bè Đá** ném được vào quân đứng trên bờ. Bè Lao ném trong vòng 4 ô, Bè Đá trong vòng 6 ô. Khi đó cả hai bên chỉ đánh bằng 50% sức.
 
 ## Chở quân và đổ bộ
@@ -61,4 +62,4 @@ Bãi cá cho thức ăn và Xương cá lớn. Đoàn toàn Thuyền Khoét đá
 
 ## Bão biển
 
-Có ở tuần 3, 5 và 9. Gọi thuyền về bến trước 6 giờ sáng thứ Tư. Xem [Thiên tai và bệnh](Thi%C3%AAn-tai-v%C3%A0-b%E1%BB%87nh).
+Có ở tuần 3, 5 và 9. Gọi thuyền về bến trước 6 giờ sáng thứ Tư. Trong lúc bão, quân bay cũng không cất cánh được. Xem [Thiên tai và bệnh](Thi%C3%AAn-tai-v%C3%A0-b%E1%BB%87nh).

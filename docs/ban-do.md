@@ -246,7 +246,7 @@ Cả 10 vùng biên viễn đều giáp Biển Sót. Mỗi vùng có một Bến
 
 > 🟡 Tên và địa hình năm vùng nhà đã có. Mỗi vùng ra 20 đặc sản mỗi ngày cho trại ở đó, và 10 mỗi chuyến thu thập đầy ở vùng khác.
 
-Mỗi vùng có một đặc sản không nơi nào khác có, dùng để luyện quân vùng của loại đất đó. Các vùng cùng địa hình thì đặc sản thay thế được cho nhau. Mùa 1 có 30 loại quân: 10 chung, 8 quân vùng và 12 thuyền. Danh sách nằm trong [Binh chủng và chiến tranh](binh-chung-chien-tranh.md).
+Mỗi vùng có một đặc sản không nơi nào khác có, dùng để luyện quân vùng của loại đất đó. Các vùng cùng địa hình thì đặc sản thay thế được cho nhau. Mùa 1 có 42 loại quân: 10 chung, 8 quân vùng, 12 thuyền và 12 quân bay. Danh sách nằm trong [Binh chủng và chiến tranh](binh-chung-chien-tranh.md).
 
 | Vùng | Nét riêng | Đặc sản |
 | --- | --- | --- |
