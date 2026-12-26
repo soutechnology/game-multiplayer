@@ -126,32 +126,32 @@ class CungBup:
         """Bắn như cung thủ thật: đứng nghiêng, vai trái và mặt hướng về đích. Hạ cung, với tay qua vai rút tên, lắp vào dây, vừa nâng cung vừa kéo
         tới khóe miệng, khuỷu tay phải ra sau thẳng hàng với mũi tên, giữ một nhịp, thả thì tay kéo trượt theo hàm ra sau tai còn tay cung đứng yên."""
         d = s.DAI_BAN; tha = s.THA; I = D.lay(1, 'Idle_Loop', T_(d) / d * 2.5); L = []
-        GI = dict(P=(-.05, -1.24, .17), z=(-.13, .02, 1), x=(0, -1, 0)); CHO = dict(P=(-.10, -.98, -.34), z=(-.42, -.14, .90), x=(-.06, -1, -.20))
-        NEO = C_(-.135, -.09, .195); SAU = C_(-.17, .05, .20); LEN = C_(-.20, .30, .62); QUA = C_(-.55, -.34, .12)
+        GI = dict(P=(-.22, -1.22, .13), z=(.05, .02, 1), x=(0, -1, 0)); CHO = dict(P=(-.34, -.90, -.30), z=(-.30, -.14, .94), x=(.10, -1, -.20))
+        NEO = C_(-.278, -.09, .135); SAU = C_(-.37, .07, .14); LEN = C_(-.38, .46, .50); QUA = C_(-.66, .02, .16)
         for x, q in zip(T_(d), I):
-            g = 1 - ms(x, .02, .40) + ms(x, .98, 1.45); ng = 58 + 40 * g; q = xoay_than(q, -ng); R = dict(q['R'])  # ngực mở bớt lúc lắp tên cho tay với tới dây
+            g = 1 - ms(x, .02, .40) + ms(x, .98, 1.45); ng = 58 + 18 * g; q = xoay_than(q, -ng); R = dict(q['R'])  # ngực mở bớt lúc lắp tên cho tay với tới dây
             for k_, w in (('neck_01', .45), ('neck_02', .7), ('head', .94)):
                 if k_ in R: R[k_] = xoay((0, 0, ng * w)) @ R[k_]
             Z = xoay((0, 0, -80)); f = D.n.H['foot_l'].z; q = dict(q, R=R, dat=q['dat'] + C_(0, .02 - .03 * g, -.025), chan=dict(l=C_(.03, -.22, f), r=C_(-.03, .24, f)), goi=dict(l=C_(-.35, -.45, 0), r=C_(-.5, .1, 0)))
             for b, a in (('l', 38), ('r', -4)): R['foot_' + b] = xoay((0, 0, a + ng - 80)) @ R['foot_' + b]
             dt = x - tha; rg = math.exp(-dt * 13) * math.sin(dt * 62) if dt > 0 else 0.
             nang = 1 - ms(x, 0, .36) + ms(x, .98, 1.40); c = tr_(CHO, GI, nang); keo = ms(x, 1.04, 1.52); c['P'] = c['P'] + C_(0, -.03 * ms(x, tha, tha + .05) * (1 - ms(x, tha + .1, tha + .4)), .012 * rg); c['x'] = c['x'] + C_(0, 0, -.10 * ms(x, tha + .02, tha + .22) * (1 - ms(x, 2.2, 2.4)))
-            r = dan(x, (0, SAU), (.10, SAU), (.44, LEN), (.60, LEN), (.78, QUA), (.90, QUA), (.98, NEO), (tha, NEO), (tha + .12, SAU), (d, SAU))
-            L.append((q, O_(cung=c, r=r, neo=NEO, ong=ms(x, .08, .36) * (1 - ms(x, .40, .56)), od=ms(x, .06, .30) * (1 - ms(x, .42, .56)), ot=ms(x, .06, .34) * (1 - ms(x, .54, .86)), ngang=xoay((0, 0, -58)) @ C_(1, .3, 0), huong=dan(x, (0, GI['x']), (.30, GI['x']), (.42, (-.30, .70, -.60)), (.54, (-.75, .50, -.40)), (.65, (-.95, -.25, -.28)), (.86, CHO['x']), (1.2, GI['x'])), bam=ms(x, .62, .88) if x < tha else 0., k=ms(x, 1.0, 1.4) * 1. if x > .5 else 1 - ms(x, .04, .24),
-                keo=1. if .90 <= x < tha else 0., kk=keo + .012 * ms(x, 1.55, tha), rung=.045 * rg, ten=1. if .38 <= x < tha else 0., ngua=9, mo=dict(r=.40 + .42 * (ms(x, .34, .42) if x < tha else 1 - ms(x, tha - .001, tha + .035))))))
+            r = dan(x, (0, SAU), (.05, SAU), (.17, C_(-.50, .44, .34)), (.44, LEN), (.58, LEN), (.74, QUA), (.90, QUA), (.98, NEO), (tha, NEO), (tha + .035, NEO + C_(-.05, .02, -.01)), (tha + .13, SAU), (d, SAU))
+            L.append((q, O_(cung=c, r=r, neo=NEO, ong=ms(x, .08, .36) * (1 - ms(x, .40, .56)), od=ms(x, .06, .30) * (1 - ms(x, .40, .54)), ot=ms(x, .06, .34) * (1 - ms(x, .54, .86)), ra=ms(x, .10, .24) * (1 - ms(x, .62, .80)), ngang=xoay((0, 0, -58)) @ C_(1, .3, 0), huong=dan(x, (0, GI['x']), (.30, GI['x']), (.42, (-.10, .75, -.66)), (.55, (-.45, .35, -.82)), (.68, (-.60, -.45, -.66)), (.86, CHO['x']), (1.2, GI['x'])), bam=ms(x, .62, .88) if x < tha else 0., k=ms(x, 1.0, 1.4) * 1. if x > .5 else 1 - ms(x, .04, .24),
+                keo=1. if .90 <= x < tha else 0., kk=keo + .012 * ms(x, 1.55, tha), rung=.045 * rg, ten=1. if .38 <= x < tha else 0., ngua=9, mo=dict(r=.40 + .55 * (ms(x, .34, .42) if x < tha else 1 - ms(x, tha - .001, tha + .035))))))
         return L
     def ve(s, d, n, o):
         m = n.moc['cung']; c = o['cung']; z = hd.chuan(v(c['z'], float)); X = v(c['x'], float); X = hd.chuan(X - z * (X @ z)); P = d.P(*v(c['P'], float)); hz = m['tren'][2]; P[2] = max(P[2], .06 + hz * abs(z[2])); day = P + X * m['day']
-        if not o.get('keo'): P = P + d.day('cung', day - z * hz * .9, day + z * hz * .9, .03)
+        if 'k' not in o and not o.get('keo'): P = P + d.day('cung', day - z * hz * .9, day + z * hz * .9, .03)
         elif not d.luot: d.ghi('cung', np.zeros(3))
         r_ = P - v(n.Hd['upperarm_l']); P = v(n.Hd['upperarm_l']) + r_ * min(1, .95 * d.AL / np.linalg.norm(r_)); d.nam('l', P, -z, k=(.6, .1, -.75)); C = Mh(P, z, X); C3 = C.to_3x3(); nghi = C @ Vector((m['day'], 0, 0)); a, b = C @ Vector(m['tren']), C @ Vector(m['duoi']); g = xuong_do(n, 'spine_02') @ Matrix.Translation(-n.H['spine_02']); ong = g @ Mh(n.moc['ong'] + C_(.02, -.035, .06) + C_(.05, -.04, .04) * o.get('gan', 0), (-.30, .13, .94), (.8, .6, 0)); w = o['wr']; ra = dict(cung=C, ong=ong, ten=AN()); q = nghi
         if w > 0:
             Po = v(ong @ Vector((0, 0, .66))); S = v(n.Hd['upperarm_r']); k = o['ong']; R = Po * k + d.P(*o['r']) * (1 - k); bam = o.get('bam', 0); nk = o.get('kk'); trai = hd.chuan(np.cross(z, X)) * (-1 if np.cross(z, X)[0] < 0 else 1)
             if bam: R = R * (1 - bam) + bam * (v(nghi) if not nk else v(nghi) * (1 - nk) + d.P(*o['neo']) * nk)
-            e = R - S; R = S + e * min(1, .95 * d.AL / np.linalg.norm(e)); hq = -v(ong.to_3x3() @ Vector((0, 0, 1))); od = o['od']; h = hd.chuan(hq * od + v(o['huong'], float) * (1 - od) + 1e-6); toi = P + z * .045 + trai * .016
+            e = R - S; R = S + e * min(1, .95 * d.AL / np.linalg.norm(e)); hq = -v(ong.to_3x3() @ Vector((0, 0, 1))); od = o['od']; h = hd.chuan(hq * od + v(o['huong'], float) * (1 - od) + 1e-6); toi = P + z * .050 - trai * .040
             if o['keo']: h = hd.chuan(toi - R)
             elif bam: h = hd.chuan(h * (1 - bam) + hd.chuan(toi - R) * bam)
-            e0 = hd.chuan(np.cross(h, o.get('ngang', C_(1, .3, 0)))); e1 = hd.chuan(-z + h * (z @ h)); g_ = math.atan2(np.cross(e0, e1) @ h, e0 @ e1) % (2 * math.pi); tay_ = o.get('ot', od); ax = rot(h, g_ * (1 - tay_))[0] @ e0; d.nam('r', R, ax, u=h, k=(C_(-.8, .25, .35) * (1 - od) + C_(-.8, .3, -.4) * od) if 'k' not in o else C_(-.9, .2, -.35) * (1 - od) * (1 - o['k']) + C_(-.35, .85, .50) * (1 - od) * o['k'] + C_(-.35, .5, .8) * od, w=w, wu=2., wk=.6 + 14 * o.get('k', 0))
+            e0 = hd.chuan(np.cross(h, o.get('ngang', C_(1, .3, 0)))); e1 = hd.chuan(-z + h * (z @ h)); g_ = math.atan2(np.cross(e0, e1) @ h, e0 @ e1) % (2 * math.pi); tay_ = o.get('ot', od); ax = rot(h, g_ * (1 - tay_))[0] @ e0; d.nam('r', R, ax, u=h, k=(C_(-.8, .25, .35) * (1 - od) + C_(-.8, .3, -.4) * od) if 'k' not in o else C_(-.95, .25, -.12) * (1 - od) * (1 - o['k']) + C_(-.35, .85, .50) * (1 - od) * o['k'] + C_(-.62, .78, .40) * od, w=w, wu=2., wk=.6 + 14 * o.get('k', 0) + 5 * o.get('ra', 0))
             if o['ten']: ra['ten'] = Mh(R, h)
             if o['keo']: q = Vector(R)
         elif not d.luot: d.nam('r', P, z, w=0.)
