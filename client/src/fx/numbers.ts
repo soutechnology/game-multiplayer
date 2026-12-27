@@ -25,7 +25,7 @@ export class Numbers {
   private readonly tallies = new Map<string, Tally>();
 
   /** who: đội vừa trúng đòn. fighters: có mấy đội đang đánh. big: mất nhiều, vẽ to hơn. */
-  hit(who: string, x: number, y: number, lost: number, big: boolean, unit: number, fighters: number, seconds: number): void {
+  hit(who: string, x: number, y: number, lost: number, big: boolean, unit: number, fighters: number, seconds: number, side = 0): void {
     const tally = this.tallies.get(who) ?? { sum: 0, since: -Infinity };
     tally.sum += lost;
     this.tallies.set(who, tally);
@@ -33,7 +33,7 @@ export class Numbers {
     const { sum } = tally;
     tally.sum = 0;
     tally.since = seconds;
-    if (sum > 0) this.pop(x, y, `-${sum}`, big, unit, seconds);
+    if (sum > 0) this.pop(x, y, `-${sum}`, big, unit, seconds, side);
   }
 
   update(seconds: number): void {
@@ -61,17 +61,18 @@ export class Numbers {
     this.tallies.clear();
   }
 
-  private pop(x: number, y: number, label: string, big: boolean, unit: number, seconds: number): void {
+  private pop(x: number, y: number, label: string, big: boolean, unit: number, seconds: number, side: number): void {
     if (this.live.length >= MOST[quality.level]) this.retire(0);
     const text = this.spare.pop() ?? new BitmapText({
       anchor: 0.5,
-      style: { fontFamily: "Nunito", fontWeight: "800", fontSize: 26, fill: 0xffffff, stroke: { color: 0x5a120c, width: 6, join: "round" } },
+      style: { fontFamily: "Nunito", fontWeight: "800", fontSize: 32, fill: 0xffffff, stroke: { color: 0x5a120c, width: 7, join: "round" } },
     });
     text.text = label;
     text.tint = big ? 0xffc23d : 0xff7a5c;
     text.visible = true;
     this.layer.addChild(text);
-    this.live.push({ text, x: x + (Math.random() - 0.5) * 26 * unit, y, drift: (Math.random() - 0.5) * 44, born: seconds, unit, big });
+    this.live.push({ text, // Số của mỗi bên lệch ra phía lưng bên đó, hai bên không chồng lên nhau.
+      x: x + (side * 34 + (Math.random() - 0.5) * 22) * unit, y, drift: side * 24 + (Math.random() - 0.5) * 24, born: seconds, unit, big });
   }
 
   private retire(i: number): void {

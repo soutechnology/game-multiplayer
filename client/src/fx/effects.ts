@@ -45,6 +45,16 @@ export function warmEffects(names: readonly Effect[]): void {
   }
 }
 
+const kept = new Set<Effect>();
+/** Tải sẵn và giữ luôn trong kho, cho những hiệu ứng mà trễ một chút là mất. */
+export function keepEffects(names: readonly Effect[]): void {
+  for (const name of names) {
+    if (kept.has(name)) continue;
+    kept.add(name);
+    borrow(name).hold.ready.catch(() => kept.delete(name));
+  }
+}
+
 /** Khung hình và độ rõ ở một thời điểm, null là đã hết. Hai khung cuối mờ dần như ghi chú của bộ hình. */
 export function frameAt(elapsed: number, still: boolean, fps: number): { frame: number; alpha: number } | null {
   if (still) return elapsed >= STILL_MS ? null : { frame: STILL_FRAME, alpha: Math.min(1, (2 * (STILL_MS - elapsed)) / STILL_MS) };
