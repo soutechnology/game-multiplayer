@@ -1,5 +1,5 @@
 import { NEW_BUILDING, RESOURCES, type Bag, type Building } from "./balance.ts";
-import { tripsToBag, type CampState, type Stats } from "./camp.ts";
+import { rewardBag, type CampState, type Stats } from "./camp.ts";
 import { CRAFTS, marksOf } from "./craft.ts";
 import { ownedLeaders } from "./leaders.ts";
 
@@ -90,7 +90,7 @@ const CHAPTER_MINUTES = 30;
 /** Quà riêng của nhiệm vụ, cộng phần chia của chương. */
 export function questReward(camp: CampState, id: string): { bag: Partial<Bag>; minutes: number } {
   const { trips, quests } = CHAPTERS.find((c) => c.quests.some((q) => q.id === id))!;
-  const parts: Partial<Bag>[] = [trips ? tripsToBag(camp, trips / quests.length) : {}, quests.find((q) => q.id === id)!.gift ?? {}];
+  const parts: Partial<Bag>[] = [trips ? rewardBag(camp, trips / quests.length) : {}, quests.find((q) => q.id === id)!.gift ?? {}];
   const bag = Object.fromEntries(RESOURCES.map((r) => [r, parts.reduce((n, p) => n + (p[r] ?? 0), 0)]).filter(([, n]) => n)) as Partial<Bag>;
   return { bag, minutes: Math.round(CHAPTER_MINUTES / quests.length) };
 }

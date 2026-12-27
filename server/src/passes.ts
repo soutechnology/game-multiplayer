@@ -1,5 +1,5 @@
 import {
-  BOSS_RULE, FACTIONS, PASS, PASS_NAME, PASS_STAGE_NAME, RINGS, TIER, addTroops, campForce, countTroops, gameDay, gearShare, isAirborne, isFleet, isHungry, parseTroop, passAim, passesBefore, pay, ringAt, tripsToBag, warWindow,
+  BOSS_RULE, FACTIONS, PASS, PASS_NAME, PASS_STAGE_NAME, RINGS, TIER, addTroops, campForce, countTroops, gameDay, gearShare, isAirborne, isFleet, isHungry, parseTroop, passAim, passesBefore, pay, rewardBag, ringAt, warWindow,
   type Command, type Faction, type PassOrder, type PassSide, type PassStage, type PassView, type Ring, type Task,
 } from "@game/shared";
 import { randomUUID } from "node:crypto";
@@ -321,7 +321,7 @@ export class Passes {
       const player = this.world.players.get(id);
       if (!player || minutes < PASS.reward.fight - 1e-6) continue;
       await this.world.enqueue(player, () => this.world.change(player, ({ camp, now: at, reports }) => {
-        pay(camp, tripsToBag(camp, PASS.reward.trips), 1);
+        pay(camp, rewardBag(camp, PASS.reward.trips), 1);
         camp.speedupMinutes += PASS.reward.minutes;
         reports.push({ id: randomUUID(), at, x: g.x, y: g.y, kind: "note", text: `${text} Phần công của bạn đã về trại.` });
       }, { why: "thuong_ai" })).catch(logError);
@@ -338,7 +338,7 @@ export class Passes {
     for (const id of this.membersOf(g.holder.id)) {
       const player = this.world.players.get(id);
       if (!player) continue;
-      await this.world.enqueue(player, () => this.world.change(player, ({ camp }) => { pay(camp, tripsToBag(camp, PASS.tribute), 1); }, { why: "thuong_ai" })).catch(logError);
+      await this.world.enqueue(player, () => this.world.change(player, ({ camp }) => { pay(camp, rewardBag(camp, PASS.tribute), 1); }, { why: "thuong_ai" })).catch(logError);
     }
   }
 

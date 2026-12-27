@@ -1,3 +1,4 @@
+import type { Supply } from "./supply.ts";
 import type { EventSetting } from "./sukien.ts";
 import type { FlameRules } from "./flame.ts";
 import type { CouponItems } from "./coupon.ts";
@@ -329,11 +330,11 @@ export interface OtherEntity {
 
 /** pace: máy chủ chạy nhanh gấp bao nhiêu lần, chỉ khác 1 khi chơi thử. */
 export type ServerMessage =
-  | { t: "welcome"; now: number; player: PlayerInfo; units: OwnUnit[]; outposts: Outpost[]; camp: CampState; reports: Report[]; pace: number; tuning: Tuning; crafts: CraftRules; flames: FlameRules; events: EventSetting; /** Mã để mạng quảng cáo gửi kèm khi báo người này đã xem xong. */ adRef: string; /** Lúc máy chủ mở, để tính ngày thứ mấy của thế giới. */ openedAt: number; rings: Record<Ring, number>; regionalsAt: number; /** Lúc mùa này kết thúc. */ seasonEndsAt: number; nature: NatureView; spiral: SpiralView; bosses: BossesView; /** Các cửa ải phe mình đụng tới được. Rỗng khi máy chủ tắt cửa ải. */ passes: PassView[]; /** Các Bến Thuyền của phe mình. */ docks: { x: number; y: number }[]; /** Đã có mã khôi phục, để lấy lại trại khi quên mật khẩu. */ recoverable: boolean }
+  | { t: "welcome"; now: number; player: PlayerInfo; units: OwnUnit[]; outposts: Outpost[]; camp: CampState; reports: Report[]; pace: number; tuning: Tuning; crafts: CraftRules; supply: Supply; flames: FlameRules; events: EventSetting; /** Mã để mạng quảng cáo gửi kèm khi báo người này đã xem xong. */ adRef: string; /** Lúc máy chủ mở, để tính ngày thứ mấy của thế giới. */ openedAt: number; rings: Record<Ring, number>; regionalsAt: number; /** Lúc mùa này kết thúc. */ seasonEndsAt: number; nature: NatureView; spiral: SpiralView; bosses: BossesView; /** Các cửa ải phe mình đụng tới được. Rỗng khi máy chủ tắt cửa ải. */ passes: PassView[]; /** Các Bến Thuyền của phe mình. */ docks: { x: number; y: number }[]; /** Đã có mã khôi phục, để lấy lại trại khi quên mật khẩu. */ recoverable: boolean }
   /** Quản trị viên vừa đổi chỉ số trận. */
   | { t: "tuning"; tuning: Tuning }
   /** Quản trị viên vừa đổi cấu hình: giờ mở từng vành, giờ học được quân vùng và luật điểm nghề. */
-  | { t: "opening"; rings: Record<Ring, number>; regionalsAt: number; seasonEndsAt: number; crafts: CraftRules; flames: FlameRules; events: EventSetting }
+  | { t: "opening"; rings: Record<Ring, number>; regionalsAt: number; seasonEndsAt: number; crafts: CraftRules; supply: Supply; flames: FlameRules; events: EventSetting }
   /** Lịch thiên tai và tình trạng biển, gửi lại mỗi khi có gì đổi. */
   | { t: "nature"; nature: NatureView }
   /** Tình hình các vùng và những đoàn chạy đói mình biết, gửi lại mỗi khi có gì đổi. */

@@ -3,6 +3,7 @@ import { BOND, BRANCH, BUILDINGS, PEOPLE, POINTS, RESOURCES, SITES, gameDay, lev
 import { bagPoints } from "./trade.ts";
 import { DEFAULT_FLAME_RULES, FlameRules } from "./flame.ts";
 import { CRAFTS, CraftRules, DEFAULT_CRAFT_RULES, RANK_MAX, buildingShare, campRow, quirk } from "./craft.ts";
+import { DEFAULT_SUPPLY, Supply } from "./supply.ts";
 import { addTroops, parseTroop, ratesPerHour, type CampState, type Troops } from "./camp.ts";
 import { CallSetting, NatureSetting, working } from "./nature.ts";
 import { SpiralSetting } from "./spiral.ts";
@@ -91,6 +92,8 @@ export const SETTINGS = {
   }).default({ trips: 1, fee: 0.05, marks: 18 }),
   /** Điểm từng việc của năm nghề, mức tính đủ mỗi ngày và giá Bậc Trại. */
   nghe: CraftRules.default(DEFAULT_CRAFT_RULES),
+  /** Người chơi nhận được nhiều hay ít tài nguyên, theo từng nguồn. */
+  tai_nguyen: Supply.default(DEFAULT_SUPPLY),
   /** Sự kiện theo mùa và trần thưởng mỗi tuần. */
   su_kien: EventSetting,
   /** Vật phẩm nhận từ xem quảng cáo: bật tắt, giới hạn ngày và giá dùng. */

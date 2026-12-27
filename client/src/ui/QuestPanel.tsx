@@ -1,4 +1,4 @@
-import { CRAFT, CRAFTS, DAILY_GOAL, DAILY_REWARD, RESOURCE_NAME, dailyClaimed, dailyReady, pointsToday, tripsToBag, CHAPTERS, questDone, questProgress, questReward, openChapters, type CampState, type Quest, EVENT_GOAL, eventBag, eventDay, eventReady, eventsFor, type EventView } from "@game/shared";
+import { CRAFT, CRAFTS, DAILY_GOAL, DAILY_REWARD, RESOURCE_NAME, dailyClaimed, dailyReady, pointsToday, rewardBag, CHAPTERS, questDone, questProgress, questReward, openChapters, type CampState, type Quest, EVENT_GOAL, eventBag, eventDay, eventReady, eventsFor, type EventView } from "@game/shared";
 import { Cost, Icon, Progress, Sheet, num, type Run } from "./common.tsx";
 
 export function QuestPanel({ camp, pace, run, onGo, onClose }: { camp: CampState; pace: number; run: Run; onGo: (quest: Quest) => void; onClose: () => void }) {
@@ -8,7 +8,7 @@ export function QuestPanel({ camp, pace, run, onGo, onClose }: { camp: CampState
       <Events camp={camp} run={run} />
       <section className="chapter">
         <h3>Việc hôm nay</h3>
-        <p className="muted">Mỗi nghề một việc, làm mới lúc 5 giờ sáng. Phần thưởng mỗi việc: {Object.entries(tripsToBag(camp, DAILY_REWARD.trips)).map(([r, n]) => `${num(n)} ${RESOURCE_NAME[r as keyof typeof RESOURCE_NAME].toLowerCase()}`).join(", ")} và {DAILY_REWARD.minutes} phút rút ngắn.</p>
+        <p className="muted">Mỗi nghề một việc, làm mới lúc 5 giờ sáng. Phần thưởng mỗi việc: {Object.entries(rewardBag(camp, DAILY_REWARD.trips)).map(([r, n]) => `${num(n)} ${RESOURCE_NAME[r as keyof typeof RESOURCE_NAME].toLowerCase()}`).join(", ")} và {DAILY_REWARD.minutes} phút rút ngắn.</p>
         {CRAFTS.map((id) => {
           const have = pointsToday(camp, id, pace);
           const claimed = dailyClaimed(camp, id, pace);
