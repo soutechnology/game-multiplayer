@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { gameDay, type Bag } from "./balance.ts";
-import { tripsToBag, type CampState } from "./camp.ts";
+import { rewardBag, type CampState } from "./camp.ts";
 
 /**
  * Sự kiện theo mùa: trong vài ngày, làm đủ một số việc game đã đếm sẵn thì tự bấm nhận thưởng.
@@ -122,7 +122,7 @@ export function eventsFor(camp: CampState, now: number, upcoming = 2): EventView
   ];
 }
 export const eventReady = (v: EventView): boolean => !v.claimed && v.state !== "sap_toi" && v.have >= v.event.moc && (v.reward.chuyen > 0 || v.reward.phut > 0 || v.reward.manh > 0);
-export const eventBag = (camp: CampState, trips: number): Partial<Bag> => (trips > 0 ? tripsToBag(camp, trips) : {});
+export const eventBag = (camp: CampState, trips: number): Partial<Bag> => (trips > 0 ? rewardBag(camp, trips) : {});
 
 /** Nhận thưởng. Trả về câu báo lỗi, null là đã nhận. */
 export function claimEvent(camp: CampState, id: string, now: number): string | null {
