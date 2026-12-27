@@ -87,6 +87,8 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
   const [panel, phase] = useLinger(opened);
   const [placing, setPlacing] = useState<Building | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  /** Trinh sát đang chờ người chơi bấm chỗ muốn dò trên bản đồ. */
+  const [scouting, setScouting] = useState<string | null>(null);
   const [target, setTarget] = useState<Target | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [mapError, setMapError] = useState(false);
@@ -439,13 +441,21 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
         setSelectedId(shown.id);
         showOnMap(at.x, at.y);
         if (!scout) return setNotice("Hai trinh sát đều đang bay. Bay xong thì bấm Dò tiếp ở dưới màn hình.");
-        void run({ t: "explore", unitId: scout.id }).then((ok) => { if (ok) setNotice("Trinh sát đang bay tới phần mây gần nhất. Bay xong thì bấm Dò tiếp."); });
+        setTarget(null);
+        setScouting(scout.id);
         return;
       }
       default: return goToSite((s) => s.kind === "node", "Chưa thấy bãi nào. Hãy cử trinh sát mở thêm mây.");
     }
   }
 
+  // Đang chọn chỗ dò thì cú bấm kế tiếp trên bản đồ là đích của trinh sát, không mở khung nào.
+  useEffect(() => {
+    if (!scouting || !target) return;
+    setScouting(null);
+    setTarget(null);
+    void run({ t: "march", unitId: scouting, x: target.x, y: target.y });
+  }, [scouting, target]);
   /** Trinh sát rảnh gần chỗ này nhất. */
   const scoutFor = ({ x, y }: { x: number; y: number }) => units.filter((u) => u.kind === "scout" && !u.march).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0];
   const { income, eaten } = ratesPerHour(camp);
@@ -584,6 +594,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
 
       <div className="bottom">
         {speech && <Speech {...speech} />}
+        {view === "map" && scouting && <div className="notice" role="status">Bấm vào chỗ trên bản đồ mà bạn muốn trinh sát dò. <button onClick={() => setScouting(null)}>Thôi</button></div>}
         {notice && <div className="notice" role="alert">{notice}</div>}
         {view === "map" && target?.region && (
           <RegionCard
@@ -616,6 +627,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
               <UnitCard
                 key={unit.id} unit={unit} now={now} selected={unit.id === selectedId}
                 name={unit.army?.garrison ? "Đội giữ rào" : unit.army ? `${squadName(unit)} ${armies.indexOf(unit) + 1}` : `Trinh sát ${units.slice(0, i + 1).filter((u) => !u.army).length}`}
+                onScout={() => { setTarget(null); setSelectedId(unit.id); setScouting(unit.id); }}
                 onFocus={() => {
                   setSelectedId(unit.id);
                   const { x, y } = client.unitPosition(unit);
@@ -734,6 +746,20 @@ function TargetCard({ spiral, target, site, flag, client, camp, units, outposts,
   const plain: Mission = { title: null, fleet: water };
   /** Đoàn thuyền chở quân đang đậu sát chỗ này, để cho quân đổ bộ. */
   const carriers = tile === undefined || !isPassable(tile) ? [] : [...boats, ...wings].filter((u) => u.army!.cargo && !u.march && from(u) <= NAVY.reach + 0.9);
+  /** Đạo quân phe khác đang đứng ngay trên bãi hoặc mỏ này. */
+  const squatters = site ? [...client.others.values()].filter((o) => o.kind === "army" && o.faction !== player.faction && o.vx === 0 && o.vy === 0 && Math.floor(o.x) === site.x && Math.floor(o.y) === site.y) : [];
+  const raids = squatters.map((o) => {
+    const name = o.tag ? `[${o.tag}] ${o.name}` : o.name;
+    if (!isWarLand(o.x, o.y)) return <p key={o.id} className="muted">Quân của {name} đang ở đây. Đây là vùng an toàn, không đánh cướp được.</p>;
+    const afloat = o.look !== undefined && isShip(o.look);
+    return (
+      <Fragment key={o.id}>
+        <p className="muted">Quân của {name} đang ở đây. Đánh thắng thì lấy được một nửa hàng họ đang giữ.</p>
+        {go ?? <button className="primary" onClick={() => onDispatch({ title: `Đánh cướp quân của ${name}`, raid: o.id, attacking: true, fleet: afloat })}><Icon name="tan_cong" />Đánh cướp</button>}
+        {move(o.id, [...(afloat ? boats : waiting), ...wings])}
+      </Fragment>
+    );
+  });
   const ashore = carriers.map((u) => (
     <button key={u.id} className="primary" onClick={async () => { if (await run({ t: "land", unitId: u.id, x: target.x, y: target.y })) onClose(); }}>Đổ {num(cargoCount(u.army!))} lính xuống đây</button>
   ));
@@ -874,6 +900,7 @@ function TargetCard({ spiral, target, site, flag, client, camp, units, outposts,
             <p>{leftIn(site)} Đang có {teams} / {slots} đội.</p>
             {site.busy ? <p className="warn">Mỏ này đã đủ đội.</p> : go ?? <button className="primary" onClick={() => onDispatch(plain)}>{site.mine.sea ? <><Icon name="hanh_quan" />{fish ? "Chọn thuyền đi đánh cá" : "Chọn thuyền đi vớt xương"}</> : <><Icon name="hanh_quan" />Chọn quân đi lấy</>}</button>}
             {!site.busy && walkers}
+            {raids}
           </>
         )}
       </div>
@@ -888,6 +915,7 @@ function TargetCard({ spiral, target, site, flag, client, camp, units, outposts,
         <p>{leftIn(site)}{isMaterial(site.resource) ? ` Vật liệu luyện quân đặc biệt, một chuyến đầy được ${REGIONAL_TRAINING.perMine} món.` : effect}</p>
         {site.busy ? <p className="warn">Đang có đạo quân thu thập ở đây.</p> : go ?? <button className="primary" onClick={() => onDispatch(plain)}><Icon name="hanh_quan" />Chọn quân đi lấy</button>}
         {!site.busy && walkers}
+        {raids}
       </div>
     );
   }
@@ -950,8 +978,8 @@ function boatFor(unit: OwnUnit, units: readonly OwnUnit[]): OwnUnit | undefined 
     && Math.hypot(u.x - unit.x, u.y - unit.y) <= NAVY.reach + 1 && cargoRoom(u.army.troops, u.army.leaders) >= count);
 }
 
-function UnitCard({ unit, name, now, selected, onFocus, run, camp, pace, outposts, home, fleet }: {
-  unit: OwnUnit; name: string; now: number; selected: boolean; onFocus: () => void; run: Run; camp: CampState; pace: number; outposts: readonly Outpost[]; home: { x: number; y: number }; fleet: OwnUnit | undefined;
+function UnitCard({ unit, name, now, selected, onFocus, run, camp, pace, outposts, home, fleet, onScout }: {
+  unit: OwnUnit; name: string; now: number; selected: boolean; onFocus: () => void; run: Run; camp: CampState; pace: number; outposts: readonly Outpost[]; home: { x: number; y: number }; fleet: OwnUnit | undefined; onScout: () => void;
 }) {
   const { army, march } = unit;
   const working = army && "until" in army.task && army.task.until !== null;
@@ -970,7 +998,7 @@ function UnitCard({ unit, name, now, selected, onFocus, run, camp, pace, outpost
       </>}
       {army?.garrison ? null : army ? (army.task.kind !== "return" || !march) && !fighting && <button onClick={() => run({ t: "recall", unitId: unit.id })}>{isFleet(army.troops) ? <><Icon name="hoi_quan" />Về bến</> : <><Icon name="hoi_quan" />Về trại</>}</button>
         : march ? <button onClick={() => run({ t: "stop", unitId: unit.id })}>Dừng</button>
-        : <><button className="primary" onClick={() => run({ t: "explore", unitId: unit.id })}><Icon name="do_tham" />Dò tiếp</button><button onClick={() => run({ t: "march", unitId: unit.id, x: home.x, y: home.y + 2 })}><Icon name="hoi_quan" />Về trại</button></>}
+        : <><button className="primary" onClick={onScout}><Icon name="do_tham" />Dò tiếp</button><button onClick={() => run({ t: "march", unitId: unit.id, x: home.x, y: home.y + 2 })}><Icon name="hoi_quan" />Về trại</button></>}
     </div>
   );
 }
