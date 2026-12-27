@@ -1,9 +1,11 @@
 import { useState } from "react";
 import {
   AIR, BEAST, BEASTS, BOSS, BOSSES, BRANCH, BRANCHES, FACTION_NAME, FLYERS, GROUND_NAME, MATERIAL_NAME, NAVY, REGIONAL, REGIONALS, REGIONAL_TRAINING, SHIPS, FLYER, SHIP,
-  isFlyer, isRegional, isShip, troopMaterial, type Beast, type Boss, type Troop,
+  isFlyer, isRegional, isShip, troopMaterial, type Beast, type Boss, type Faction, type Troop,
 } from "@game/shared";
-import { plain, roleText } from "../lore.ts";
+import { Dyed } from "../Dyed.tsx";
+import { TUNIC } from "../dye.ts";
+import { LINE_UP, plain, roleText } from "../lore.ts";
 import { bossFigures, figure, thumb } from "../pictures.ts";
 
 type Who = Troop | Beast | Boss;
@@ -20,6 +22,9 @@ const isBoss = (who: Who): who is Boss => who in BOSS;
 const isBeast = (who: Who): who is Beast => who in BEAST;
 const nameOf = (who: Who) => (isBoss(who) ? BOSS[who].name : isBeast(who) ? BEAST[who].name : BRANCH[who].name);
 const picturesOf = (who: Who) => (isBoss(who) ? bossFigures(who) : [who]);
+
+/** Màu áo nhuộm cho một loại quân. Thú, trùm và lính riêng (hình đã mang sẵn màu phe mình) thì để nguyên. */
+const tunic = (who: Who, faction: Faction) => (isBoss(who) || isBeast(who) || (isRegional(who) && REGIONAL[who].faction) ? undefined : TUNIC[faction]);
 
 const STATS = [
   ["Sức đánh", (t: Troop) => BRANCH[t].attack * BRANCH[t].rate],
@@ -69,6 +74,7 @@ function Note({ who, among }: { who: Who; among: readonly Who[] }) {
 export function Army({ groups = Object.keys(GROUPS) as Group[] }: { groups?: Group[] }) {
   const [group, setGroup] = useState<Group>(groups[0]!);
   const [who, setWho] = useState<Who>(GROUPS[groups[0]!].units[0]!);
+  const [faction, setFaction] = useState<Faction>(LINE_UP[0]!);
   const { units, scene, note } = GROUPS[group];
   return (
     <div className="army">
@@ -76,15 +82,21 @@ export function Army({ groups = Object.keys(GROUPS) as Group[] }: { groups?: Gro
         {groups.map((g) => <button key={g} type="button" aria-pressed={group === g} onClick={() => { setGroup(g); setWho(GROUPS[g].units[0]!); }}>{GROUPS[g].label}<small>{GROUPS[g].units.length}</small></button>)}
       </div>
       <p className="army-note">{note}</p>
+      {group !== "thu" && (
+        <div className="army-factions" role="group" aria-label="Màu áo theo phe">
+          <span>Màu áo phe</span>
+          {LINE_UP.map((f) => <button key={f} type="button" className={f} aria-pressed={faction === f} onClick={() => setFaction(f)}><i />{FACTION_NAME[f]}</button>)}
+        </div>
+      )}
       <div className="army-stage">
         <div className="yard" style={{ backgroundImage: `url(${scene})` }}>
-          {picturesOf(who).map((p) => <img key={p} src={figure(p)} alt={nameOf(who)} className={group === "thuy" || group === "khong" ? "wide" : ""} />)}
+          {picturesOf(who).map((p) => <Dyed key={p} src={figure(p)} color={tunic(who, faction)} alt={nameOf(who)} className={group === "thuy" || group === "khong" ? "wide" : ""} />)}
         </div>
         <div className="army-card" key={who}><h3>{nameOf(who)}</h3><Note who={who} among={units} /></div>
       </div>
       <ul className="army-rail">
         {units.map((u) => (
-          <li key={u}><button type="button" aria-pressed={u === who} onClick={() => setWho(u)}><img src={thumb(picturesOf(u)[0]!)} alt="" loading="lazy" /><span>{nameOf(u)}</span></button></li>
+          <li key={u}><button type="button" aria-pressed={u === who} onClick={() => setWho(u)}><Dyed src={thumb(picturesOf(u)[0]!)} color={tunic(u, faction)} alt="" loading="lazy" /><span>{nameOf(u)}</span></button></li>
         ))}
       </ul>
     </div>

@@ -21,7 +21,7 @@ def nhuom(hinh, mau):
     dich_h, dich_s, dich_v = (k / 255 for k in Image.new('RGB', (1, 1), f'#{mau:06x}').convert('HSV').getpixel((0, 0)))
     # Mép hai đầu dải màu chuyển dần để không lộ viền.
     he = np.clip((h * 360 - 170) / 15, 0, 1) * np.clip((265 - h * 360) / 15, 0, 1) * np.clip((s - .08) / .08, 0, 1)
-    moi = np.stack([np.full_like(h, dich_h), np.clip(s * dich_s / .55, 0, 1), np.clip(v * (1.35 if 30 < dich_h * 360 < 60 else .55 + .55 * dich_v), 0, 1)], -1)
+    moi = np.stack([np.full_like(h, dich_h), np.clip(s * dich_s / .45, 0, 1), np.clip(v * (1.35 if 30 < dich_h * 360 < 60 else .55 + .55 * dich_v), 0, 1)], -1)
     moi = np.asarray(Image.fromarray((moi * 255).round().astype('u1'), 'HSV').convert('RGB'), 'f4')
     cu = np.asarray(hinh.convert('RGB'), 'f4')
     ra = Image.fromarray((cu + (moi - cu) * he[..., None]).round().astype('u1'), 'RGB')
