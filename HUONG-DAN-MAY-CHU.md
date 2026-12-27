@@ -6,7 +6,7 @@ Dành cho máy chủ Ubuntu 22.04 hoặc 24.04 trở lên. Người làm chỉ c
 
 ## 1. Chuẩn bị
 
-1. **Tên miền:** ở nơi mua tên miền, tạo một bản ghi loại `A` trỏ về địa chỉ IPv4 của máy chủ. Không tạo bản ghi `AAAA`. Dùng Cloudflare thì để biểu tượng đám mây màu xám.
+1. **Tên miền:** ở nơi mua tên miền, tạo một bản ghi loại `A` trỏ về địa chỉ IPv4 của máy chủ. Không tạo bản ghi `AAAA`. Dùng Cloudflare thì để biểu tượng đám mây màu xám. Định [giấu địa chỉ máy chủ](#giấu-địa-chỉ-máy-chủ) ngay từ đầu thì đừng tạo bản ghi nào, cứ cài game rồi làm mục đó, IP sẽ không bao giờ lộ qua tên miền.
 2. **Cổng mạng:** mở cổng TCP 80 và 443, và UDP 443, trong bảng điều khiển của nhà cung cấp máy chủ. Không mở cổng nào khác ngoài SSH.
 3. **Docker:** vào máy chủ rồi chạy:
 
@@ -52,7 +52,25 @@ location / {
 
 Thiếu `X-Forwarded-For` thì mọi người chơi bị tính chung một giới hạn đăng nhập. Mỗi người chơi giữ một kết nối suốt lúc chơi, nên tăng `worker_connections` lên ít nhất gấp đôi số người chơi dự tính.
 
-## 3. Bật báo động
+## 3. Giấu máy chủ sau tên miền
+
+Người chơi chỉ thấy tên miền của game. Caddy nhận mọi yêu cầu ở đó rồi chuyển vào máy chủ API nằm trong mạng riêng của Docker, kèm một khóa bí mật. Yêu cầu nào không có khóa thì máy chủ API từ chối. Khóa được tạo tự động lúc cài, nằm ở dòng `GATE_KEY=` trong `may-chu-rieng/cau-hinh.env`, không bao giờ xuống trình duyệt hay app. Lộ khóa thì xóa dòng đó rồi chạy `sudo bash may-chu.sh bat` để có khóa mới.
+
+App điện thoại cũng đi qua tên miền này. Không nhúng khóa vào app, vì ai có tệp cài cũng lấy ra được.
+
+### Giấu địa chỉ máy chủ
+
+Như trên thì tra tên miền vẫn ra địa chỉ IP của máy. Muốn giấu cả IP để tránh bị tấn công thẳng vào máy thì cho game đi qua đường hầm của Cloudflare. Máy tự gọi ra Cloudflare, nên không cần mở cổng web nào.
+
+1. Đưa tên miền về Cloudflare quản lý.
+2. Trong Cloudflare, vào **Networking → Tunnels → Create Tunnel**, đặt tên, rồi chép câu lệnh có mã mà trang đó đưa ra. Đừng chạy câu lệnh đó.
+3. Trên máy chủ, chạy `sudo bash may-chu.sh an-dia-chi` rồi dán vào. Mã không đúng thì game vẫn chạy như cũ. Từ lúc xong bước này tới hết bước 4, người chơi chưa vào được.
+4. Trong Cloudflare, xóa bản ghi `A` cũ của tên miền. Mở đường hầm vừa tạo, thêm **Published application** với tên miền của game và Service URL `http://web:80`.
+5. Bật **Always Use HTTPS** cho tên miền. Rồi đóng cổng 80 và 443 trong bảng điều khiển của nhà cung cấp máy chủ, chỉ giữ SSH.
+
+Tên miền từng trỏ thẳng về máy thì IP cũ còn nằm trong các trang lưu lịch sử tên miền. Muốn kín hẳn thì đổi IP sau khi bật, và đừng trỏ tên miền nào khác về IP mới. Muốn thôi thì chạy `sudo bash may-chu.sh an-dia-chi tat` rồi tạo lại bản ghi `A`.
+
+## 4. Bật báo động
 
 GitHub xem máy chủ mỗi 10 phút và nhắn vào Telegram đang dùng khi game sập, sao lưu hỏng hoặc ổ đĩa sắp đầy. Mỗi chuyện báo một lần, xong thì báo đã ổn. GitHub có lúc chạy trễ, nên tin có thể tới sau vài phút tới hơn nửa giờ.
 
@@ -63,7 +81,7 @@ Vào kho trên GitHub, chọn **Settings → Secrets and variables → Actions �
 
 Trong lượt chạy kế tiếp, Telegram nhận tin "Đã bật báo động". Muốn thử ngay thì vào **Actions → Canh máy chủ → Run workflow**.
 
-## 4. Hẹn ngày mở beta
+## 5. Hẹn ngày mở beta
 
 Trước ngày này cứ chơi thử thoải mái. Khi đã chốt ngày:
 
@@ -76,7 +94,7 @@ sudo bash may-chu.sh mo-cua "2027-01-10 19:00"
 - Lịch mùa 1 tính từ giờ mở: ngày 8 học được quân vùng, ngày 15 mở Biên viễn, ngày 29 mở Đáy cạn, ngày 50 mở Rốn Nước. Mục nào đã tự chỉnh trong trang quản trị thì giữ số đã chỉnh. Lệnh in ra ngày giờ cụ thể.
 - Chưa tới ngày mở thì chạy lại lệnh để dời ngày.
 
-## 5. Việc hằng ngày
+## 6. Việc hằng ngày
 
 | Muốn làm | Lệnh, chạy trong `/opt/trieu-rut` |
 | --- | --- |
@@ -86,11 +104,12 @@ sudo bash may-chu.sh mo-cua "2027-01-10 19:00"
 | Mở trang quản trị | `sudo bash may-chu.sh quan-tri` |
 | Tra dấu hiệu gian lận | `sudo bash may-chu.sh tra-cuu bat-thuong`, xem [Sổ của cải](docs/so-cua-cai.md) |
 | Quên mật khẩu quản trị | `sudo bash may-chu.sh mat-khau-quan-tri` |
+| Giấu địa chỉ IP | `sudo bash may-chu.sh an-dia-chi`, xem [mục 3](#giấu-địa-chỉ-máy-chủ) |
 | Tắt, bật | `sudo bash may-chu.sh tat`, `sudo bash may-chu.sh bat` |
 
 `cap-nhat` dựng bản mới xong mới tắt bản cũ và có sao lưu trước. Trong lúc đổi, người chơi thấy trang "đang nghỉ một lát" rồi tự vào lại.
 
-## 6. Sao lưu và khôi phục
+## 7. Sao lưu và khôi phục
 
 Máy tự sao lưu mỗi giờ vào thư mục `sao-luu/`, giữ mọi bản trong 48 giờ, rồi mỗi ngày một bản trong 30 ngày. Mỗi ngày nó dựng thử bản mới nhất để chắc là dùng được.
 

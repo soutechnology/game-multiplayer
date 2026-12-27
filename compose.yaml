@@ -39,7 +39,7 @@ services:
     ports:
       - "${GAME_PORT:-8080}:8080"
     healthcheck:
-      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/', { headers: { 'x-khoa-cua': process.env.GATE_KEY ?? '' } }).then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
       interval: 3s
       timeout: 5s
       retries: 40

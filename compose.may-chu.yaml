@@ -20,6 +20,8 @@ services:
       GAME_PACE: "1"
       # Tin Caddy và mạng nội bộ, để đếm số lần đăng nhập theo từng người chơi thay vì gộp hết vào Caddy.
       TRUST_PROXY: loopback,linklocal,uniquelocal
+      # Chỉ Caddy biết khóa này. Ai gọi thẳng vào game đều bị từ chối.
+      GATE_KEY: ${GATE_KEY:-}
   admin:
     <<: *chung
   web:
@@ -28,6 +30,7 @@ services:
     environment:
       DIA_CHI: ${DIA_CHI:?Chưa có tên miền. Chạy bash may-chu.sh cai-dat trước.}
       CADDY_TUY_CHON: ${CADDY_TUY_CHON:-}
+      GATE_KEY: ${GATE_KEY:-}
     ports:
       - "${CONG_HTTP:-80}:80"
       - "${CONG_HTTPS:-443}:443"
@@ -38,6 +41,20 @@ services:
       - tinh-trang:/srv/tinh-trang:ro
       # Chứng chỉ HTTPS. Mất thì phải xin lại, mà mỗi tuần chỉ được xin vài lần.
       - caddy:/data
+  # Đường hầm ra Cloudflare, chỉ bật sau lệnh an-dia-chi. Nó tự gọi ra ngoài nên máy này không phải mở cổng web nào.
+  duong-ham:
+    <<: *chung
+    profiles: [an-dia-chi]
+    image: cloudflare/cloudflared:2026.12.2
+    command: tunnel --no-autoupdate --metrics 127.0.0.1:2000 run
+    depends_on: [web]
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
+    healthcheck:
+      test: ["CMD", "cloudflared", "tunnel", "--metrics", "127.0.0.1:2000", "ready"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
   van-hanh:
     <<: *chung
     build: van-hanh

@@ -7,6 +7,7 @@
 #   bash may-chu.sh quan-tri | mat-khau-quan-tri   trang quản trị
 #   bash may-chu.sh tra-cuu …                       tra sổ của cải và dấu hiệu gian lận, xem docs/so-cua-cai.md
 #   bash may-chu.sh sao-luu | khoi-phuc [tệp]      sao lưu ngay, hoặc quay về một bản sao lưu
+#   bash may-chu.sh an-dia-chi [tat]              giấu địa chỉ IP của máy này sau Cloudflare
 #   bash may-chu.sh bat | tat                      bật, tắt, giữ nguyên dữ liệu
 set -uo pipefail
 cd "$(dirname "$0")" || exit 1
@@ -14,9 +15,20 @@ RIENG=may-chu-rieng
 CAU_HINH=$RIENG/cau-hinh.env
 
 dung_lai() { printf '\n%s\n\n' "$1" >&2; exit 1; }
-dc() { docker compose --env-file "$CAU_HINH" -f compose.yaml -f compose.may-chu.yaml "$@"; }
+dc() {
+  local them=()
+  [ -z "$(doc TUNNEL_TOKEN)" ] || them=(--profile an-dia-chi)
+  docker compose --env-file "$CAU_HINH" -f compose.yaml -f compose.may-chu.yaml "${them[@]}" "$@"
+}
 # Đọc từng dòng thay vì `source`, để ký tự lạ trong tệp không bị chạy như lệnh.
 doc() { sed -n "s/^$1=//p" "$CAU_HINH" | tail -1; }
+# Đặt một dòng trong tệp cấu hình, thay dòng cũ nếu có.
+dat() {
+  local moi
+  moi=$(grep -v "^$1=" "$CAU_HINH")
+  (umask 077 && printf '%s\n%s=%s\n' "$moi" "$1" "$2" > "$CAU_HINH.moi") && mv "$CAU_HINH.moi" "$CAU_HINH"
+}
+ngau_nhien() { od -An -tx1 -N24 /dev/urandom | tr -d ' \n'; }
 hoi_chac() {
   local tra_loi
   printf '%s\nGõ %s để làm tiếp: ' "$1" "$2"
@@ -38,10 +50,14 @@ ai_giu_cong() {
 }
 
 bat() {
+  local viec=(game web van-hanh)
+  # Khóa giữa Caddy và máy chủ API. Muốn đổi khóa thì xóa dòng này trong tệp cấu hình rồi chạy lại lệnh bat.
+  [ -n "$(doc GATE_KEY)" ] || dat GATE_KEY "$(ngau_nhien)"
+  [ -z "$(doc TUNNEL_TOKEN)" ] || viec+=(duong-ham)
   dc up -d --wait db || { dc logs --tail 20 db; dung_lai "Chưa bật được cơ sở dữ liệu."; }
   # Mật khẩu chỉ được đặt lúc tạo dữ liệu lần đầu. Đặt lại mỗi lần bật để tệp cấu hình luôn đúng, kể cả khi máy từng chạy bản chơi thử.
   printf "alter user game password '%s';\n" "$(doc DB_PASSWORD)" | dc exec -T db psql -q -v ON_ERROR_STOP=1 -U game -d game >/dev/null || dung_lai "Chưa đặt được mật khẩu cơ sở dữ liệu."
-  if ! dc up -d --wait game web van-hanh; then
+  if ! dc up -d --wait "${viec[@]}"; then
     dc logs --tail 30 game web
     dung_lai "Chưa bật được game. Hãy gửi lại phần chữ ở trên để được giúp, nhớ xóa tên miền nếu muốn giữ kín."
   fi
@@ -70,7 +86,7 @@ cai_dat() {
   mkdir -p "$RIENG/rclone" sao-luu && chmod 700 "$RIENG" sao-luu
   umask 077
   {
-    echo "DB_PASSWORD=$(od -An -tx1 -N24 /dev/urandom | tr -d ' \n')"
+    echo "DB_PASSWORD=$(ngau_nhien)"
     if [ "$sau" = co ]; then
       # Web có sẵn lo HTTPS rồi chuyển vào đây. Chỉ nghe trên chính máy này.
       printf 'DIA_CHI=http://:80\nCONG_HTTP=127.0.0.1:8088\nCONG_HTTPS=127.0.0.1:8444\n'
@@ -152,6 +168,37 @@ khoi_phuc() {
   printf '\nĐã khôi phục.%s\n\n' "${cu:+ Muốn quay lại như trước: bash may-chu.sh khoi-phuc $cu}"
 }
 
+an_dia_chi() {
+  local ma
+  if [ "${1:-}" = tat ]; then
+    [ -n "$(doc TUNNEL_TOKEN)" ] || dung_lai "Máy này chưa bật đường hầm."
+    dc rm -sf duong-ham
+    dat TUNNEL_TOKEN ""
+    if [ -n "$(doc CUA_CU)" ]; then dat DIA_CHI "$(doc TEN_MIEN)"; dat CONG_HTTP 80; dat CONG_HTTPS 443; dat CUA_CU ""; fi
+    bat
+    printf '\nĐã tắt đường hầm. Hãy trỏ tên miền về lại máy này, đám mây màu xám.\n\n'
+    return
+  fi
+  echo "Dán mã đường hầm lấy ở Cloudflare, xem mục \"Giấu địa chỉ máy chủ\" trong HUONG-DAN-MAY-CHU.md. Chữ dán vào không hiện ra."
+  read -rsp "Mã: " ma; echo
+  # Dán nguyên câu lệnh Cloudflare đưa cũng được, mã là từ cuối.
+  ma="${ma%"${ma##*[![:space:]]}"}"; ma="${ma##* }"
+  [[ "$ma" =~ ^[A-Za-z0-9+/=_-]{50,}$ ]] || dung_lai "Mã chưa đúng. Chưa có gì thay đổi."
+  dat TUNNEL_TOKEN "$ma"
+  # Đường hầm nối được rồi mới đóng cổng web.
+  if ! dc up -d --wait --no-deps duong-ham; then
+    dc logs --tail 10 duong-ham
+    dc rm -sf duong-ham
+    dat TUNNEL_TOKEN ""
+    dung_lai "Chưa nối được tới Cloudflare. Game vẫn chạy như cũ."
+  fi
+  if [ "$(doc DIA_CHI)" != http://:80 ]; then
+    dat DIA_CHI http://:80; dat CONG_HTTP 127.0.0.1:8088; dat CONG_HTTPS 127.0.0.1:8444; dat CUA_CU 1
+  fi
+  bat
+  printf '\nĐường hầm đã nối, cổng web của máy này đã đóng.\nCòn một bước ở Cloudflare: xóa bản ghi A cũ của %s, rồi thêm tên miền đó vào đường hầm với Service URL là http://web:80\n\n' "$(doc TEN_MIEN)"
+}
+
 quan_tri() {
   dang_chay game || dung_lai "Game chưa chạy. Hãy chạy: bash may-chu.sh bat"
   dc up -d --build --wait --no-deps admin || dung_lai "Chưa bật được trang quản trị."
@@ -176,7 +223,7 @@ trang_thai() {
 
 LENH="${1:-}"
 case "$LENH" in
-  cai-dat | cap-nhat | mo-cua | trang-thai | nhat-ky | quan-tri | mat-khau-quan-tri | tra-cuu | sao-luu | khoi-phuc | bat | tat) ;;
+  cai-dat | cap-nhat | mo-cua | trang-thai | nhat-ky | quan-tri | mat-khau-quan-tri | tra-cuu | sao-luu | khoi-phuc | an-dia-chi | bat | tat) ;;
   *) sed -n '2,/^set /{/^#/s/^# \{0,1\}//p}' "$0"; exit 1 ;;
 esac
 can_docker
@@ -192,6 +239,7 @@ case "$LENH" in
   tra-cuu) dc exec -T game node server/src/tra-cuu.ts "${@:2}" ;;
   sao-luu) sao_luu ;;
   khoi-phuc) khoi_phuc "${2:-}" ;;
+  an-dia-chi) an_dia_chi "${2:-}" ;;
   bat) bat && echo "Game đang chạy ở https://$(doc TEN_MIEN)" ;;
   tat) dc --profile quan-tri stop && echo "Đã tắt. Dữ liệu vẫn còn." ;;
 esac
