@@ -39,7 +39,7 @@ export interface PlayerRow {
   locked: boolean; muted: boolean;
 }
 export interface PlayerDetail extends PlayerRow {
-  origin: Origin; resources: Bag; minutes: number; soldiers: number; people: number; gifts: GiftLine[];
+  origin: Origin; resources: Bag; minutes: number; flames: number; soldiers: number; people: number; gifts: GiftLine[];
   /** Hình phạt đang có hiệu lực. */
   penalties: Penalty[];
   recoverable: boolean;

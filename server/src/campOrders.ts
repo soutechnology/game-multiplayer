@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import {
+  FLAME_NAME, aidLeader, flameRules, flamesToFinish, flamesToStudy, leaderAid,
   DAILY_REWARD, dailyClaimed, dailyReady, markDaily, tripsToBag,
   BRANCH, FLYER, GENERAL, SHIP, REGIONAL_TRAINING, TIER, TRAINING, addTroops, batchLimit, breakGear, pickGear, tradeGear, wearGear, batchPart, branchUnlocked, canFinishFree, canPay, canPlace, carve, carveBlocked, chooseQuirk, countTroops, craftSpeed, isShort, thriftPace, cureBlocked, guardBlocked, guardPrice, prepareCamp, repairBlocked, startCure, startRepair, doneToday, untidyYards, earn, freeBuilders, healPrice, isFlyer, isRegional, isShip, isStanding, learnPrice, raiseSkill, regionalBlocked, skillBlocked, troopKey, unlockBlocked, unlockLeader, openChapters, CHAPTERS, pay, questDone, questReward, quirkBlocked, recruitLimit, resplitBlocked, studyPrice, trainPrice, upgradeBlocked, upgradePrice, PRODUCER, BUILDINGS, MATERIAL_NAME, returnMaterials, materialsHeld, materialsNeeded, takeMaterials, troopMaterial,
   type Barracks, type Branch, type CampState, type Command, type General, type Job, type LearnRules, type NatureEvent, type Zone, type Origin, type Price, type Regional, type Tier, type Troop, type Troops, type Yard, type Materials,
@@ -7,7 +8,7 @@ import {
 import { CommandError } from "./errors.ts";
 
 /** Lệnh chỉ đụng tới trại, không đụng tới bản đồ. */
-export type CampOrder = Extract<Command, { t: "build" | "upgrade" | "finish" | "place" | "train" | "cancel" | "speedup" | "dismiss" | "heal" | "meal" | "guard" | "repair" | "cure" | "study" | "carve" | "quirk" | "tidy" | "resplit" | "claim" | "claim_daily" | "learn" | "leaderUnlock" | "leaderSkill" | "leaderGround" | "gearWear" | "gearPick" | "gearBreak" | "gearTrade" }>;
+export type CampOrder = Extract<Command, { t: "build" | "upgrade" | "finish" | "place" | "train" | "cancel" | "speedup" | "dismiss" | "heal" | "meal" | "guard" | "repair" | "cure" | "study" | "flameJob" | "flameStudy" | "flameLeader" | "carve" | "quirk" | "tidy" | "resplit" | "claim" | "claim_daily" | "learn" | "leaderUnlock" | "leaderSkill" | "leaderGround" | "gearWear" | "gearPick" | "gearBreak" | "gearTrade" }>;
 
 /** Phần nhanh thêm nhờ nghiên cứu liên minh, 0,1 nghĩa là nhanh hơn 10%. */
 export interface Boost { study: number; train: number }
@@ -147,6 +148,39 @@ export function applyOrder(camp: CampState, order: CampOrder, origin: Origin, bo
       hasten(camp, job, seconds * 1000, now);
       return;
     }
+    case "flameJob": {
+      const job = camp.jobs.find((j) => j.id === order.jobId);
+      if (!job) throw new CommandError("Việc này đã xong.");
+      if (job.startAt > now) throw new CommandError("Mẻ này còn đang chờ. Hãy rút ngắn mẻ đang luyện trước.");
+      const used = Math.min(order.count, flamesToFinish(job, now));
+      spendFlames(camp, used);
+      hasten(camp, job, used * flameRules().phut * 60_000, now);
+      return;
+    }
+    case "flameStudy": {
+      if (camp.jobs.some((j) => j.kind === "study")) throw new CommandError("Đang học một thứ khác rồi.");
+      const price = studyPrice(camp);
+      if (!price) throw new CommandError("Đã học hết các bậc lính.");
+      if (price.blocked) throw new CommandError(price.blocked);
+      const flames = flamesToStudy(camp);
+      if (flames === null) throw new CommandError(`Máy chủ không cho học bằng ${FLAME_NAME}.`);
+      if (flames > order.count) throw new CommandError("Giá vừa đổi. Hãy xem lại rồi bấm.");
+      spendFlames(camp, flames);
+      camp.jobs.push({ kind: "study", ...start({ cost: {}, seconds: price.seconds }, now, boost.study) });
+      return;
+    }
+    case "flameLeader": {
+      const { general } = order;
+      const aid = leaderAid(camp, general, now, pace);
+      if (!aid) throw new CommandError("Tướng này không cần hoặc không dùng được.");
+      if (rules.busy.includes(general)) throw new CommandError("Tướng đang ở ngoài trại. Gọi về rồi mới chăm được.");
+      if ((camp.leaders.owned[general]?.heldUntil ?? 0) > now) throw new CommandError("Tướng đang bị bắt.");
+      if (aid.kind === "revive" && camp.buildings.dai_tuong.level < 1) throw new CommandError("Cần dựng Đá Khắc Tên trước.");
+      if (aid.cost > order.count) throw new CommandError("Giá vừa đổi. Hãy xem lại rồi bấm.");
+      spendFlames(camp, aid.cost);
+      aidLeader(camp, general, now);
+      return;
+    }
     case "dismiss": {
       requireTroops(camp, order.troops);
       addTroops(camp.troops, order.troops, -1);
@@ -242,6 +276,11 @@ export function applyOrder(camp: CampState, order: CampOrder, origin: Origin, bo
       return;
     }
   }
+}
+
+function spendFlames(camp: CampState, count: number): void {
+  if (camp.flames.held < count) throw new CommandError(`Bạn không đủ ${FLAME_NAME}.`);
+  camp.flames.held -= count;
 }
 
 export function requireTroops(camp: CampState, troops: Troops): void {

@@ -1,6 +1,7 @@
 import { useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import {
   BATTLE, BOND, FACTION_NAME, GENERAL, GENERALS, GROUNDS, GROUND_NAME, RARITY_NAME, SHARDS, SKILLS, SKILL_MAX,
+  FLAME_NAME, flameRules, leaderAid,
   bondOf, countTroops, expToNext, favourName, isGrave, leaderBusy, leaderHp, leaderCap, levelForSkill, orderText, ownedLeaders, skillBlocked, skillCost, skillText, unlockBlocked, unlockCost,
   tuning, FORCE_NAME, forceOf,
   type CampState, type General, type Ground, type Lead, type OwnedLeader, type Troops,
@@ -71,12 +72,12 @@ export function LeadersPanel({ camp, busy, now, pace, run, onBuild, onClose }: {
                 {(Object.keys(TABS) as Tab[]).map((t) => <button key={t} role="tab" className="stone quiet" aria-selected={t === tab} onClick={() => setTab(t)}>{TABS[t]}</button>)}
               </div>
               <div key={`${tab}${tab === "trang_bi" ? "" : open}`} className="room-page">
-                {tab === "tuong" && <Person general={open} own={own} camp={camp} busy={busy} now={now} pace={pace} />}
+                {tab === "tuong" && <><FlameAid general={open} camp={camp} busy={busy} now={now} pace={pace} run={run} /><Person general={open} own={own} camp={camp} busy={busy} now={now} pace={pace} /></>}
                 {tab === "ky_nang" && <Skills general={open} own={own} camp={camp} run={run} onBuild={onBuild} />}
                 {tab === "trang_bi" && <GearTab camp={camp} general={open} busy={busy} now={now} run={run} pick={pick} onPick={setPicked} />}
               </div>
             </>
-          ) : <Recruit key={open} general={open} camp={camp} run={run} onBuild={onBuild} />}
+          ) : <Recruit key={open} general={open} camp={camp} busy={busy} now={now} pace={pace} run={run} onBuild={onBuild} />}
         </div>
       </section>
     </div>
@@ -175,7 +176,19 @@ function Skills({ general, own, camp, run, onBuild }: { general: General; own: O
 /** Kỹ năng Quen đất: người chơi chọn loại đất ngay trong thẻ của nó. */
 const GROUND_SKILL = 2;
 
-function Recruit({ general, camp, run, onBuild }: { general: General; camp: CampState; run: Run; onBuild: () => void }) {
+/** Nút dùng Lửa Thiêng cho tướng: hồi đầy máu, hoặc gọi lại sau khi tử trận. */
+function FlameAid({ general, camp, busy, now, pace, run }: { general: General; camp: CampState; busy: readonly General[]; now: number; pace: number; run: Run }) {
+  const aid = flameRules().bat || camp.flames.held > 0 ? leaderAid(camp, general, now, pace) : null;
+  if (!aid || busy.includes(general) || (camp.leaders.owned[general]?.heldUntil ?? 0) > now) return null;
+  if (aid.kind === "revive" && camp.buildings.dai_tuong.level < 1) return null;
+  return (
+    <button className="stone" disabled={camp.flames.held < aid.cost} onClick={() => void run({ t: "flameLeader", general, count: aid.cost })}>
+      {aid.kind === "heal" ? "Hồi đầy máu" : "Gọi lại ở cấp 1"}, {num(aid.cost)} {FLAME_NAME} (đang có {num(camp.flames.held)})
+    </button>
+  );
+}
+
+function Recruit({ general, camp, busy, now, pace, run, onBuild }: { general: General; camp: CampState; busy: readonly General[]; now: number; pace: number; run: Run; onBuild: () => void }) {
   const lost = camp.leaders.fallen[general];
   const blocked = unlockBlocked(camp, general);
   const { name, rarity, seasonal } = GENERAL[general];
@@ -186,6 +199,7 @@ function Recruit({ general, camp, run, onBuild }: { general: General; camp: Camp
     <div className="room-page">
       <Greeting general={general} />
       {lost && <p className="stop">{name} đã tử trận lúc cấp {lost.level}. Tuyển lại thì bắt đầu từ cấp 1 và rèn lại kỹ năng.</p>}
+      <FlameAid general={general} camp={camp} busy={busy} now={now} pace={pace} run={run} />
       {seasonal && !lost ? <p className="stop">{blocked}</p> : (
         <>
           <div className="stat"><p><strong>Mảnh {RARITY_NAME[rarity]}</strong><span>{num(have)} / {num(cost)}</span></p><Progress share={have / cost} /></div>

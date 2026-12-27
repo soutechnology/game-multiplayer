@@ -23,7 +23,7 @@ async function ready(days: object, pass: object, ...people: [string, string][]):
   await reboot(async () => { await sql.query(SOLDIERS); await clearFog(); await settings(days, pass); }, 30);
   return Promise.all(people.map(([name]) => login(name)));
 }
-const send = (d: Device, at: PassView) => d.command({ t: "dispatch", troops: { "vach_da:1": 200 }, x: at.x, y: at.y });
+const send = (d: Device, at: PassView) => d.command({ t: "dispatch", troops: { "vach_da:1": 1000 }, x: at.x, y: at.y });
 const start = (d: Device, at: PassView) => d.command({ t: "pass", gate: at.gate, ring: at.ring, order: "start" });
 const enter = async (d: Device) => d.command({ t: "dispatch", troops: { "vach_da:1": 10 }, ...await inside(d.all("welcome")[0]!.player.faction) });
 async function found(chief: Device, ...members: Device[]) {
@@ -60,7 +60,7 @@ describe("cửa ải", () => {
     await an.until(() => gate(an).assault?.crew === 1, 40_000);
     expect(gate(an).assault).toMatchObject({ stage: "cong", left: 1, need: 2, side: "attack" });
     expect(an.camp.stamina).toBeLessThanOrEqual(stamina - PASS.stamina + 1);
-    expect(await an.command({ t: "pass", gate: outer.gate, ring: outer.ring, order: "don_cong" })).toBeNull();
+    expect(await an.command({ t: "pass", gate: outer.gate, ring: outer.ring, order: "dung_khien" })).toBeNull();
 
     expect(await send(binh, outer)).toBeNull();
     await an.until(() => gate(an).assault?.stage === "tuong", 60_000);

@@ -116,7 +116,7 @@ export async function createAdminApi(db: Db, world: World, logger: boolean, { ad
     const { recovery_hash } = await db.selectFrom("accounts").select("recovery_hash").where("id", "=", player.id).executeTakeFirstOrThrow();
     const gifts = await db.selectFrom("gifts").selectAll().where("player_id", "=", player.id).orderBy("at", "desc").limit(20).execute();
     return {
-      ...rowOf(world, player), origin: player.origin, resources: camp.resources, minutes: camp.speedupMinutes,
+      ...rowOf(world, player), origin: player.origin, resources: camp.resources, minutes: camp.speedupMinutes, flames: camp.flames.held,
       soldiers: soldiersTotal(camp), people: camp.people, gifts: gifts.map(lineOf),
       penalties: world.moderation.penaltiesOf(player.id), recoverable: recovery_hash !== null, acts: await world.moderation.actsOn(player.id),
     };

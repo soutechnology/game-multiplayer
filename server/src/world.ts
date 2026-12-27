@@ -1,7 +1,7 @@
 import {
   BATTLE, BEAST_REWARD, beastReward, CAMP_VISION, CHUNK, FACTIONS, FOG_CELL, GATHER, GENERAL_LEVEL, MAX_LEVEL, NAVY, ORIGIN, PEOPLE, POINTS, SCOUTS, SITES, STAMINA, START_RADIUS, START_REVEAL, TRAIT, Tile, UNIT_STATS,
   AIR, AIR_REFUSAL, JOINT, flightRange, isAirborne, ExploredMap, addTroops, armyVision, bestLeader, cargoCount, cargoRoom, retreatPace, shorePower, shoreReach, soloRole, groundAt, hasTrait, isFleet, leadSide, leaderBusy, orderOf, pathLength, regionAt, rewardWin, seenSoldiers, shareOf, shoreFleet, slowest, squadProblem, OUTPOST, BRANCH, GENERAL, LEADER_NAME, fighters, fullMeter, meterAt, hurtLeaders, isSolo, leadAfter, leaderHp, outpostCost, outpostRefund, squadSpeed, steer, tendWounded, tireArmy, vigorPower, vigorState, VIGOR, LEADER_HP, REGIONAL_TRAINING, battleSeconds, beastSeconds, beastSide, beastTroops, carryPoints, cellKey, countTroops, createMarch, fight, gameDay, gatherBonus, homeFaction, isHungry, marchAt, marchPace, nearestFog, newCamp, parseTroop, pay, addMaterial, goodPoints, isMaterial, materialHaul, regionMaterial,
-  PASS, PASS_NAME, RELOCATE, FLAG, LOOT, MINE, RING, RINGS, DEED_LIMIT, applyCraftRules, campForce, campRow, campScale, craftRules, doneToday, earn, findRegion, marchBoost, marksOf, quirk, worldDay, dropShield, facePoint, newbieDays, ringAt, safeUntil, takeGems, takeLoot, DEFAULT_TUNING, applyTuning, readTuning, tuning, canPay, isWarLand, settle, tripMinutes, tripsToBag, wardCapacity, jobTroops,
+  PASS, PASS_NAME, RELOCATE, applyFlameRules, flameRules, grantView, FLAG, LOOT, MINE, RING, RINGS, DEED_LIMIT, applyCraftRules, campForce, campRow, campScale, craftRules, doneToday, earn, findRegion, marchBoost, marksOf, quirk, worldDay, dropShield, facePoint, newbieDays, ringAt, safeUntil, takeGems, takeLoot, DEFAULT_TUNING, applyTuning, readTuning, tuning, canPay, isWarLand, settle, tripMinutes, tripsToBag, wardCapacity, jobTroops,
   type Army, battleEnd, type BattleResult, type BattleSide, type Chore, type CampState, type Cell, type Faction, type FogBlock, type General, type Lead, type Leader, type March, type Motion, type Origin, type OtherEntity, type OwnUnit, type PlayerInfo, type Point,
   localEvent, natureDue, zoneOf,
   type Ring, type Foe, type Good, type Goods, type Haul, type Tuning, type Report, type Resource, type ServerMessage, type Troop, type Troops, type UnitKind,
@@ -225,6 +225,9 @@ export class World {
   /** Giờ mở máy chủ, để tính tuổi máy chủ. */
   readonly openedAt: number;
 
+  /** Số của thế giới này, do app.ts đặt. */
+  number = 1;
+
   private constructor(db: Db, terrain: Terrain, sites: Sites, settings: Settings, openedAt: number, pace: number) {
     this.db = db;
     this.terrain = terrain;
@@ -238,14 +241,16 @@ export class World {
     this.openedAt = openedAt;
     this.openRings();
     applyCraftRules(settings.get("nghe"));
+    applyFlameRules(settings.get("quang_cao"));
     settings.onChange(() => {
       const before = JSON.stringify(this.sites.ringOpensAt);
       this.openRings();
       applyCraftRules(settings.get("nghe"));
+      applyFlameRules(settings.get("quang_cao"));
       if (JSON.stringify(this.sites.ringOpensAt) !== before) this.nature.retime();
       this.alliances.tellAll();
       this.passes.publish();
-      for (const { viewer } of this.sessions.values()) viewer.send({ t: "opening", rings: this.sites.ringOpensAt, regionalsAt: this.regionalsAt, seasonEndsAt: this.seasonEndsAt, crafts: craftRules() });
+      for (const { viewer } of this.sessions.values()) viewer.send({ t: "opening", rings: this.sites.ringOpensAt, regionalsAt: this.regionalsAt, seasonEndsAt: this.seasonEndsAt, crafts: craftRules(), flames: flameRules() });
     });
     this.trades = new Trades(this);
     this.treaties = new Treaties(this);
@@ -591,6 +596,26 @@ export class World {
       for (let dx = -4; dx <= 4; dx++) if (!this.terrain.onMainland(x + dx, y + dy)) return false;
     }
     return true;
+  }
+
+  // ---------------------------------------------------------------- Quảng cáo
+
+  /** Mạng quảng cáo đã xác nhận một lượt xem. Mỗi lượt chỉ tính một lần, quá giới hạn ngày thì ghi lại nhưng không cộng. */
+  adViewed(playerId: string, network: string, tx: string): Promise<void> {
+    const player = this.players.get(playerId);
+    if (!player) return Promise.resolve();
+    return this.enqueue(player, async () => {
+      if (await this.db.selectFrom("ad_views").select("tx").where("network", "=", network).where("tx", "=", tx).executeTakeFirst()) return;
+      let flames = 0;
+      await this.change(player, ({ camp, now }) => {
+        const before = camp.flames.held;
+        grantView(camp, now, this.pace, this.settings.get("quang_cao"));
+        flames = camp.flames.held - before;
+      }, {
+        why: "quang_cao", detail: { mang: network, ma: tx },
+        write: async (trx) => { await trx.insertInto("ad_views").values({ network, tx, player_id: playerId, flames, at: new Date() }).execute(); },
+      });
+    });
   }
 
   // ---------------------------------------------------------------- Lệnh
@@ -2265,7 +2290,7 @@ export class World {
       viewer.send({
         t: "welcome", now: Date.now(), pace: this.pace,
         player: { id, name, faction, origin, leader, camp },
-        units: [...player.units.values()].map(ownUnit), passes: this.passes.view(player), outposts: this.outposts.view(player.id), camp: player.state, reports: player.reports, tuning: tuning(), crafts: craftRules(), openedAt: this.openedAt, rings: this.sites.ringOpensAt, regionalsAt: this.regionalsAt, seasonEndsAt: this.seasonEndsAt, nature: this.nature.view(), spiral: this.spiral.view(player), bosses: this.bosses.view(player),
+        units: [...player.units.values()].map(ownUnit), passes: this.passes.view(player), outposts: this.outposts.view(player.id), camp: player.state, reports: player.reports, tuning: tuning(), crafts: craftRules(), flames: flameRules(), adRef: `${this.number}.${player.id}`, openedAt: this.openedAt, rings: this.sites.ringOpensAt, regionalsAt: this.regionalsAt, seasonEndsAt: this.seasonEndsAt, nature: this.nature.view(), spiral: this.spiral.view(player), bosses: this.bosses.view(player),
         docks: this.terrain.docks.filter((d) => d.faction === faction).map(({ x, y }) => ({ x, y })), recoverable: recovery_hash !== null,
       });
       this.sendDevices(player);

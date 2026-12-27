@@ -1,3 +1,4 @@
+import type { FlameRules } from "./flame.ts";
 import { GEAR_KINDS, GRADES, TRADE_GRADES } from "./gear.ts";
 import { z } from "zod";
 import { BATTLE, BUILDINGS, GENERALS, GROUNDS, GOODS, REGIONALS, RESOURCES, SKILLS, TROOPS, YARDS, type Beast, type General, type Good, type Leader, type Material, type Origin, type Rarity, type Resource, type Troop } from "./balance.ts";
@@ -79,6 +80,10 @@ export const ClientMessage = z.discriminatedUnion("t", [
   z.object({ t: z.literal("gearTrade"), id, kind: z.enum(GEAR_KINDS), grade: z.enum(TRADE_GRADES) }),
   z.object({ t: z.literal("cancel"), id, jobId: id }),
   z.object({ t: z.literal("speedup"), id, jobId: id, minutes: count }),
+  /** Dùng Lửa Thiêng: rút ngắn một việc đang chạy, trả thay giá bài học kế, hoặc hồi máu, gọi lại một tướng. count: nhiều nhất chừng này, để giá đổi thì không bị trừ quá. */
+  z.object({ t: z.literal("flameJob"), id, jobId: z.uuid(), count }),
+  z.object({ t: z.literal("flameStudy"), id, count }),
+  z.object({ t: z.literal("flameLeader"), id, general: z.enum(GENERALS), count }),
   /** Cho lính về làm dân. */
   z.object({ t: z.literal("dismiss"), id, troops }),
   z.object({ t: z.literal("heal"), id }),
@@ -320,11 +325,11 @@ export interface OtherEntity {
 
 /** pace: máy chủ chạy nhanh gấp bao nhiêu lần, chỉ khác 1 khi chơi thử. */
 export type ServerMessage =
-  | { t: "welcome"; now: number; player: PlayerInfo; units: OwnUnit[]; outposts: Outpost[]; camp: CampState; reports: Report[]; pace: number; tuning: Tuning; crafts: CraftRules; /** Lúc máy chủ mở, để tính ngày thứ mấy của thế giới. */ openedAt: number; rings: Record<Ring, number>; regionalsAt: number; /** Lúc mùa này kết thúc. */ seasonEndsAt: number; nature: NatureView; spiral: SpiralView; bosses: BossesView; /** Các cửa ải phe mình đụng tới được. Rỗng khi máy chủ tắt cửa ải. */ passes: PassView[]; /** Các Bến Thuyền của phe mình. */ docks: { x: number; y: number }[]; /** Đã có mã khôi phục, để lấy lại trại khi quên mật khẩu. */ recoverable: boolean }
+  | { t: "welcome"; now: number; player: PlayerInfo; units: OwnUnit[]; outposts: Outpost[]; camp: CampState; reports: Report[]; pace: number; tuning: Tuning; crafts: CraftRules; flames: FlameRules; /** Mã để mạng quảng cáo gửi kèm khi báo người này đã xem xong. */ adRef: string; /** Lúc máy chủ mở, để tính ngày thứ mấy của thế giới. */ openedAt: number; rings: Record<Ring, number>; regionalsAt: number; /** Lúc mùa này kết thúc. */ seasonEndsAt: number; nature: NatureView; spiral: SpiralView; bosses: BossesView; /** Các cửa ải phe mình đụng tới được. Rỗng khi máy chủ tắt cửa ải. */ passes: PassView[]; /** Các Bến Thuyền của phe mình. */ docks: { x: number; y: number }[]; /** Đã có mã khôi phục, để lấy lại trại khi quên mật khẩu. */ recoverable: boolean }
   /** Quản trị viên vừa đổi chỉ số trận. */
   | { t: "tuning"; tuning: Tuning }
   /** Quản trị viên vừa đổi cấu hình: giờ mở từng vành, giờ học được quân vùng và luật điểm nghề. */
-  | { t: "opening"; rings: Record<Ring, number>; regionalsAt: number; seasonEndsAt: number; crafts: CraftRules }
+  | { t: "opening"; rings: Record<Ring, number>; regionalsAt: number; seasonEndsAt: number; crafts: CraftRules; flames: FlameRules }
   /** Lịch thiên tai và tình trạng biển, gửi lại mỗi khi có gì đổi. */
   | { t: "nature"; nature: NatureView }
   /** Tình hình các vùng và những đoàn chạy đói mình biết, gửi lại mỗi khi có gì đổi. */

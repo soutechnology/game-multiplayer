@@ -8,6 +8,7 @@ import { leadersPower, newLeaders, type LeaderState } from "./leaders.ts";
 import { boonShare, calmNature, natureDue, settleNature, sickCount, working, type NatureState } from "./nature.ts";
 import { REGION, regionMaterial, troopMaterial, type Region } from "./regions.ts";
 import { SIEGE, peacefulWar, type WarState } from "./war.ts";
+import { noFlames, type Flames } from "./flame.ts";
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
@@ -74,6 +75,8 @@ export interface CampState {
   hungryHours: number;
   stamina: number;
   speedupMinutes: number;
+  /** Lửa Thiêng, chỉ có từ xem quảng cáo. Xem flame.ts. */
+  flames: Flames;
   /** level là cỡ nhà: 0 chưa dựng, 1 nhỏ, 2 vừa, 3 lớn. */
   buildings: Record<Building, { level: number; x: number; y: number }>;
   troops: Troops;
@@ -98,7 +101,7 @@ export function newCamp(now: number, region: Region = "moc_khe", leader?: Leader
   const craft = newCraft(now + (DEED_LIMIT.doubleDays * DAY) / pace, [region]);
   return {
     at: now, seenAt: now, resources: { ...START.resources }, people: housing({ craft }) - countTroops(troops), away: 0, hungryHours: 0,
-    stamina: STAMINA.max, speedupMinutes: START.speedupMinutes,
+    stamina: STAMINA.max, speedupMinutes: START.speedupMinutes, flames: noFlames(),
     buildings: Object.fromEntries(BUILDINGS.map((b) => [b, { level: b === "nha_chinh" ? 1 : 0, x: BUILDING[b].at[0], y: BUILDING[b].at[1] }])) as CampState["buildings"],
     troops, wounded: {}, jobs: [], tier: 1, craft,
     stats: { trained: 0, trainedTier2: 0, healed: 0, wins: 0, bestBeast: 0, trips: 0, scouted: 0, armiesOut: 0, tidied: 0, friends: 0, web: 0, mobile: 0 },
