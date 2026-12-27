@@ -51,6 +51,11 @@ button:where(:not(.link, .close, .more-back, .spot, .quest-text, .nature-text, .
   padding: 3px 20px 7px; color: #fff; line-height: 1.15; text-shadow: 0 1px 2px rgb(5 35 40 / 0.75); border-image: var(--nut-phu) / 22px stretch; }
 button.primary, .tabs button.on { color: #4a2407; text-shadow: 0 1px 0 rgb(255 240 190 / 0.7); border-image: var(--nut) / 22px stretch; }
 button:disabled:where(:not(.name, .spot, .choices *)) { color: #e6eef2; text-shadow: 0 1px 1px rgb(20 40 55 / 0.7); border-image: var(--nut-khoa) / 22px stretch; }
+/* Lót chính hình nút, kéo giãn, dưới hình chín mảnh: đường chỉ hở khi phóng lẻ sẽ lộ ra màu gần y hệt. :where giữ độ ưu tiên thấp, nút có nền riêng vẫn đè được. */
+button:where(:not(.link, .close, .more-back, .spot, .quest-text, .nature-text, .unit-main, .line, .last-line, .place, .name, .cell, .stone, .mate, .strip-arrow, .grounds *, .menu *, .res *, .who, .choices *, .more *, .swatches *)) {
+  --lot: url("/ui/ui_nut_phu@2x.webp"); background: var(--lot) center / calc(100% - 3px) calc(100% - 3px) no-repeat; }
+button:where(.primary, .tabs button.on) { --lot: url("/ui/ui_nut@2x.webp"); }
+button:where(:disabled) { --lot: url("/ui/ui_nut_khoa@2x.webp"); }
 button:active:not(:disabled) { scale: 0.96 0.88; translate: 0 3px; filter: brightness(0.9); transition-duration: 0.05s; }
 @media (hover: hover) { button:hover:not(:disabled, :active) { filter: brightness(1.1) saturate(1.05); } }
 button.link { color: var(--tide); }
@@ -510,3 +515,5 @@ li:has(> .gained) > .icon { animation: bump 0.5s cubic-bezier(0.34, 1.8, 0.64, 1
 .tutorial .quest-chip > button:not(.quest-text), .tutorial .camp-actions.at-house .primary, .tutorial .target .primary { position: relative; animation: dan-tay 1.2s ease-in-out infinite; }
 .tutorial .quest-chip > button:not(.quest-text)::after { content: "◀"; position: absolute; left: calc(100% + 6px); top: 50%; translate: 0 -50%; color: #ffd35a; font-size: 24px; text-shadow: 0 1px 4px #000; pointer-events: none; }
 @keyframes dan-tay { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.25) drop-shadow(0 0 9px #ffc94a); } }
+.sheet > header, .quest-chip, .notice, .arrange-hint { background: url("/ui/ui_dau@2x.webp") center / calc(100% - 4px) calc(100% - 4px) no-repeat border-box; }
+.unit, .res, .last-line { background: url("/ui/ui_vien@2x.webp") center / calc(100% - 4px) calc(100% - 4px) no-repeat border-box; }
