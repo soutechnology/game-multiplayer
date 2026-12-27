@@ -1,5 +1,6 @@
-import Link from "next/link";
+import { Text } from "@mantine/core";
+import { PageHead, TextLink } from "../lib/ui.tsx";
 
 export default function NotFound() {
-  return <main className="page"><h1>Không có trang này</h1><p>Địa chỉ vừa mở không đúng hoặc đã đổi chỗ.</p><p><Link href="/">Về trang Tổng quan</Link></p></main>;
+  return <main className="page lone"><PageHead title="Không có trang này" lead="Địa chỉ vừa mở không đúng hoặc đã đổi chỗ." /><Text><TextLink href="/">Về trang Tổng quan</TextLink></Text></main>;
 }

@@ -1,10 +1,11 @@
+import { Table, TableScrollContainer, TableTbody, TableTd, TableTh, TableThead, TableTr, Text } from "@mantine/core";
 import type { Metadata } from "next";
-import Link from "next/link";
 import {
   BATTLE_GROUPS, BATTLE_STATS, FLYERS, REGIONALS, SHIPS, battleVerdict, winRange, type Balance, type BattleGroup, type BattleRow, type BattleSides, type BattleStats,
 } from "@game/shared";
 import { load } from "../../../../lib/api.ts";
 import { num } from "../../../../lib/format.ts";
+import { Empty, LinkButton, LinkTabs, PageHead, Panel, Say, Tag, TextLink } from "../../../../lib/ui.tsx";
 import { nameOf } from "../names.ts";
 import { Views } from "../Views.tsx";
 
@@ -13,8 +14,8 @@ export const metadata: Metadata = { title: "Thống kê trận" };
 const SPANS = [7, 30, 100];
 const SIDE_NAME: Record<BattleSides, string> = { nguoi: "Đánh người", thu: "Đánh thú" };
 const GROUP_NAME: Record<BattleGroup, string> = { quan: "Loại quân", tuong: "Tướng", phe: "Phe" };
-const VERDICT: Record<Balance, { name: string; tag: string }> = {
-  manh: { name: "Quá mạnh", tag: "tag" }, yeu: { name: "Quá yếu", tag: "tag weak" }, can_bang: { name: "Cân bằng", tag: "tag on" }, it: { name: "Chưa đủ trận", tag: "tag off" },
+const VERDICT: Record<Balance, { name: string; color: string }> = {
+  manh: { name: "Quá mạnh", color: "red" }, yeu: { name: "Quá yếu", color: "yellow" }, can_bang: { name: "Cân bằng", color: "teal" }, it: { name: "Chưa đủ trận", color: "gray" },
 };
 const ORDER: Balance[] = ["manh", "yeu", "can_bang", "it"];
 /** Tỉ lệ thắng xa một nửa từ mức này thì là mất cân bằng nặng. */
@@ -72,78 +73,75 @@ export default async function Page({ searchParams }: PageProps<"/chi-so/thong-ke
 
   return (
     <>
-      <div className="head">
-        <div><h1>Chỉ số trận</h1><p className="lead">Máy xem các trận thật và báo loại quân, tướng hay phe nào quá mạnh hoặc quá yếu, để bạn chỉnh lại chỉ số. Đây không phải dấu hiệu gian lận, muốn tìm người gian lận thì vào <Link href="/dieu-tra">Điều tra gian lận</Link>.</p></div>
+      <PageHead title="Chỉ số trận" lead={<>Máy xem các trận thật và báo loại quân, tướng hay phe nào quá mạnh hoặc quá yếu, để bạn chỉnh lại chỉ số. Đây không phải dấu hiệu gian lận, muốn tìm người gian lận thì vào <TextLink href="/dieu-tra">Điều tra gian lận</TextLink>.</>}>
         <Views at="thong-ke" />
-      </div>
-      {fought.error && <p className="error" role="alert">{fought.error}</p>}
+      </PageHead>
+      {fought.error && <Say tone="bad">{fought.error}</Say>}
       {fought.data && alerts.length > 0 && (
-        <section className="panel">
-          <header><h2>{alerts.length} chỗ mất cân bằng</h2><span className="muted">{num(fought.data.versions[0]!.fights)} trận trong {span} ngày qua</span></header>
+        <Panel title={`${alerts.length} chỗ mất cân bằng`} aside={<Text c="dimmed">{num(fought.data.versions[0]!.fights)} trận trong {span} ngày qua</Text>}>
           <ul className="alerts">
             {alerts.map((r) => {
               const tune = tuneAt(r.group, r.key);
               return (
                 <li key={`${r.group}:${r.key}`} data-level={r.off >= SERIOUS ? 3 : 2}>
-                  <span className="tag" data-level={r.off >= SERIOUS ? 3 : 2}>{r.off >= SERIOUS ? "Nặng" : "Nhẹ"}</span>
-                  <div><b>{r.group === "quan" ? "" : `${GROUP_NAME[r.group]} `}{nameOf(r.group, r.key)} đang quá {r.verdict === "manh" ? "mạnh" : "yếu"}</b><span>{story(r, r.was)}</span></div>
-                  {tune ? <Link className="button" href={`/chi-so?nhom=${tune}&goi-y=${r.key}&ngay=${span}`}>Gợi ý chỉnh</Link> : <span className="muted">Phe không có chỉ số riêng</span>}
+                  <Tag level={r.off >= SERIOUS ? 3 : 2}>{r.off >= SERIOUS ? "Nặng" : "Nhẹ"}</Tag>
+                  <div><b>{r.group === "quan" ? "" : `${GROUP_NAME[r.group]} `}{nameOf(r.group, r.key)} đang quá {r.verdict === "manh" ? "mạnh" : "yếu"}</b><Text c="dimmed">{story(r, r.was)}</Text></div>
+                  {tune ? <LinkButton size="xs" href={`/chi-so?nhom=${tune}&goi-y=${r.key}&ngay=${span}`}>Gợi ý chỉnh</LinkButton> : <Text c="dimmed">Phe không có chỉ số riêng</Text>}
                 </li>
               );
             })}
           </ul>
-        </section>
+        </Panel>
       )}
       {fought.data && alerts.length === 0 && (known
-        ? <p className="good">Chưa thấy quân, tướng hay phe nào quá mạnh hoặc quá yếu.</p>
-        : <p className="panel empty">Chưa đủ trận để biết bên nào quá mạnh hay quá yếu. Cần từ {BATTLE_STATS.fights} trận ngang sức của ít nhất {BATTLE_STATS.players} người.</p>)}
+        ? <Say tone="good">Chưa thấy quân, tướng hay phe nào quá mạnh hoặc quá yếu.</Say>
+        : <Panel><Empty>Chưa đủ trận để biết bên nào quá mạnh hay quá yếu. Cần từ {BATTLE_STATS.fights} trận ngang sức của ít nhất {BATTLE_STATS.players} người.</Empty></Panel>)}
 
-      <details className="panel about" id="so-lieu" open={Object.keys(asked).length > 0}>
+      <details className="fold" id="so-lieu" open={Object.keys(asked).length > 0}>
         <summary>Số liệu đầy đủ</summary>
         <div className="filters">
-          <nav className="tabs" aria-label="Loại trận">{(["nguoi", "thu"] as const).map((s) => <Link key={s} href={path({ tran: s })} aria-current={s === sides ? "page" : undefined}>{SIDE_NAME[s]}</Link>)}</nav>
-          <nav className="tabs" aria-label="So theo">{BATTLE_GROUPS.map((g) => <Link key={g} href={path({ theo: g })} aria-current={g === group ? "page" : undefined}>{GROUP_NAME[g]}</Link>)}</nav>
-          <nav className="tabs" aria-label="Khoảng thời gian">{SPANS.map((s) => <Link key={s} href={path({ ngay: String(s) })} aria-current={s === span ? "page" : undefined}>{s} ngày</Link>)}</nav>
+          <LinkTabs label="Loại trận" items={(["nguoi", "thu"] as const).map((s) => ({ href: path({ tran: s }), name: SIDE_NAME[s], active: s === sides }))} />
+          <LinkTabs label="So theo" items={BATTLE_GROUPS.map((g) => ({ href: path({ theo: g }), name: GROUP_NAME[g], active: g === group }))} />
+          <LinkTabs label="Khoảng thời gian" items={SPANS.map((s) => ({ href: path({ ngay: String(s) }), name: `${s} ngày`, active: s === span }))} />
           {data && data.versions.length > 1 && (
-            <nav className="tabs" aria-label="Bản chỉ số">
-              {data.versions.slice(0, 8).map((v) => <Link key={v.version} href={path({ ban: String(v.version) })} aria-current={v.version === version ? "page" : undefined}>{versionName(v.version)}</Link>)}
-              <Link href={path({ ban: "tat_ca" })} aria-current={version === null ? "page" : undefined}>Gộp mọi bản</Link>
-            </nav>
+            <LinkTabs label="Bản chỉ số" items={[...data.versions.slice(0, 8).map((v) => ({ href: path({ ban: String(v.version) }), name: versionName(v.version), active: v.version === version })), { href: path({ ban: "tat_ca" }), name: "Gộp mọi bản", active: version === null }]} />
           )}
         </div>
-        {error ? <p className="error" role="alert">{error}</p> : rows.length === 0 ? <p className="empty">Chưa có trận nào trong khoảng này.</p> : (
-          <table className="fights">
-            <thead><tr><th>{GROUP_NAME[group]}</th><th>Thắng khi ngang sức</th>{before !== undefined && <th>Trước đó, {versionName(before).toLowerCase()}</th>}<th>Quân gục mỗi trận</th><th>Mọi lượt ra trận</th></tr></thead>
-            <tbody>{rows.map((r) => {
-              const [low, high] = winRange(r.won, r.even);
-              const was = old.get(r.key);
-              return (
-                <tr key={r.key}>
-                  <td><b>{nameOf(group, r.key)}</b>{people && <span className={VERDICT[r.verdict].tag}>{VERDICT[r.verdict].name}</span>}</td>
-                  <td className="won">
-                    {r.even === 0 ? <span className="muted">Chưa có lượt ngang sức</span> : (
-                      <>
-                        <span className="range" aria-hidden="true"><i style={{ left: `${low * 100}%`, right: `${(1 - high) * 100}%` }} /><u style={{ left: `${rate(r) * 100}%` }} /></span>
-                        <span><strong>{percent(rate(r))}</strong> <span className="muted">{num(r.won)} trên {num(r.even)} lượt, {num(r.players)} người</span></span>
-                      </>
-                    )}
-                  </td>
-                  {before !== undefined && <td data-label={`Trước đó, ${versionName(before).toLowerCase()}`}>{was?.even ? <span>{percent(rate(was))} <span className="muted">trong {num(was.even)} lượt</span></span> : <span className="muted">Chưa có</span>}</td>}
-                  <td data-label="Quân gục mỗi trận">{r.even ? percent(r.lost) : <span className="muted">Chưa có</span>}</td>
-                  <td data-label="Mọi lượt ra trận">{num(r.fights)}</td>
-                </tr>
-              );
-            })}</tbody>
-          </table>
+        {error ? <Say tone="bad">{error}</Say> : rows.length === 0 ? <Empty>Chưa có trận nào trong khoảng này.</Empty> : (
+          <TableScrollContainer minWidth={640}>
+            <Table className="fights" horizontalSpacing="md" tabularNums>
+              <TableThead><TableTr><TableTh>{GROUP_NAME[group]}</TableTh><TableTh w="40%">Thắng khi ngang sức</TableTh>{before !== undefined && <TableTh>Trước đó, {versionName(before).toLowerCase()}</TableTh>}<TableTh>Quân gục mỗi trận</TableTh><TableTh>Mọi lượt ra trận</TableTh></TableTr></TableThead>
+              <TableTbody>{rows.map((r) => {
+                const [low, high] = winRange(r.won, r.even);
+                const was = old.get(r.key);
+                return (
+                  <TableTr key={r.key}>
+                    <TableTd><b>{nameOf(group, r.key)}</b> {people && <Tag color={VERDICT[r.verdict].color}>{VERDICT[r.verdict].name}</Tag>}</TableTd>
+                    <TableTd>
+                      {r.even === 0 ? <Text c="dimmed">Chưa có lượt ngang sức</Text> : (
+                        <>
+                          <span className="range" aria-hidden="true"><i style={{ left: `${low * 100}%`, right: `${(1 - high) * 100}%` }} /><u style={{ left: `${rate(r) * 100}%` }} /></span>
+                          <Text><strong>{percent(rate(r))}</strong> <Text span c="dimmed">{num(r.won)} trên {num(r.even)} lượt, {num(r.players)} người</Text></Text>
+                        </>
+                      )}
+                    </TableTd>
+                    {before !== undefined && <TableTd>{was?.even ? <span>{percent(rate(was))} <Text span c="dimmed">trong {num(was.even)} lượt</Text></span> : <Text c="dimmed">Chưa có</Text>}</TableTd>}
+                    <TableTd>{r.even ? percent(r.lost) : <Text c="dimmed">Chưa có</Text>}</TableTd>
+                    <TableTd>{num(r.fights)}</TableTd>
+                  </TableTr>
+                );
+              })}</TableTbody>
+            </Table>
+          </TableScrollContainer>
         )}
-        <details>
+        <details className="inner">
           <summary>Cách tính</summary>
-          <ul>
+          <ul className="how">
             <li>Hai bên ngang sức là khi sức chênh nhau không quá {percent(BATTLE_STATS.even - 1)}, đã tính số lính, bậc lính, đói, mỏi và các phần cộng sức. Chưa tính tướng. Tướng đi một mình thì không tính.</li>
             <li>{people ? "Bỏ những lượt hai bên cùng loại, vì lúc đó luôn một thắng một thua." : "Thú không có tướng và phe, nên bảng này chỉ cho biết đánh thú bằng gì thì dễ hơn."}</li>
-              {group === "quan" && <li>Mỗi đạo tính theo loại quân chiếm từ một nửa trở lên. Các loại quân khắc nhau, nên loại hay gặp đúng kèo khắc sẽ có tỉ lệ cao hơn.</li>}
+            {group === "quan" && <li>Mỗi đạo tính theo loại quân chiếm từ một nửa trở lên. Các loại quân khắc nhau, nên loại hay gặp đúng kèo khắc sẽ có tỉ lệ cao hơn.</li>}
             <li>Vạch là tỉ lệ thắng, dải màu là khoảng có thể xảy ra vì may rủi, nét đứng ở giữa là 50%.</li>
-              {people && <li>Chỉ kết luận khi có từ {BATTLE_STATS.fights} lượt của ít nhất {BATTLE_STATS.players} người, và cả dải màu nằm hẳn một phía của 50%.</li>}
+            {people && <li>Chỉ kết luận khi có từ {BATTLE_STATS.fights} lượt của ít nhất {BATTLE_STATS.players} người, và cả dải màu nằm hẳn một phía của 50%.</li>}
           </ul>
         </details>
       </details>

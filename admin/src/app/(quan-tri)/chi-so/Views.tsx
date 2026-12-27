@@ -1,9 +1,6 @@
-import Link from "next/link";
+import { LinkTabs } from "../../../lib/ui.tsx";
 
 /** Hai trang của mục Chỉ số trận. */
 export const Views = ({ at }: { at: "chinh" | "thong-ke" }) => (
-  <nav className="tabs" aria-label="Chỉ số trận">
-    <Link href="/chi-so" aria-current={at === "chinh" ? "page" : undefined}>Chỉnh chỉ số</Link>
-    <Link href="/chi-so/thong-ke" aria-current={at === "thong-ke" ? "page" : undefined}>Thống kê trận</Link>
-  </nav>
+  <LinkTabs label="Chỉ số trận" items={[{ href: "/chi-so", name: "Chỉnh chỉ số", active: at === "chinh" }, { href: "/chi-so/thong-ke", name: "Thống kê trận", active: at === "thong-ke" }]} />
 );

@@ -1,3 +1,4 @@
+import { Text, Title } from "@mantine/core";
 import { SIDE_NAME, SUSPICIONS, type SuspicionLine } from "@game/shared";
 import { compare, evidence } from "./evidence.ts";
 
@@ -9,12 +10,12 @@ export function Sign({ s }: { s: SuspicionLine }) {
   return (
     <div className="sign" data-level={s.level}>
       <div>
-        <h3>{name}</h3>
-        <p>{evidence(s)}</p>
-        <p className="muted"><b>{SIDE_NAME[cause]}.</b> {todo}</p>
+        <Title order={3}>{name}</Title>
+        <Text>{evidence(s)}</Text>
+        <Text c="dimmed"><b>{SIDE_NAME[cause]}.</b> {todo}</Text>
       </div>
       <dl className="marks">
-        {pair.map((m) => <div key={m.label}><dt>{m.label}</dt><dd>{m.text}</dd><i style={{ width: `${(m.value / top) * 100}%` }} /></div>)}
+        {pair.map((m) => <div key={m.label}><dt>{m.label}</dt><dd>{m.text}</dd><i style={{ width: `${(m.value / top) * 100}%`, ...(!m.value && { minWidth: 0 }) }} /></div>)}
       </dl>
     </div>
   );

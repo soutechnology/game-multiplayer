@@ -1,5 +1,6 @@
 "use client";
 
+import { Alert, Button, Group, TextInput } from "@mantine/core";
 import { use, useState, useTransition } from "react";
 import { GIFT, SETTINGS, type Setting, type SettingKey } from "@game/shared";
 import { changeSetting } from "../../../lib/actions.ts";
@@ -22,14 +23,14 @@ export function SaveBar<K extends SettingKey>({ name, version, value, draft, war
   });
   return (
     <section className="save" aria-label="Lưu thay đổi">
-      {!checked.success && <p className="error" role="alert">{checked.error.issues[0]!.message}</p>}
-      {checked.success && warning && <p className="warn">{warning}</p>}
-      {failed && <p className="error" role="alert">{failed}</p>}
-      <div>
-        <input value={note} maxLength={GIFT.noteLength} onChange={(e) => setNote(e.target.value)} placeholder="Ghi chú vì sao đổi (không bắt buộc)" aria-label="Ghi chú vì sao đổi, không bắt buộc" />
-        <button type="button" disabled={pending} onClick={undo}>Bỏ thay đổi</button>
-        <button className="primary" disabled={pending || !checked.success} onClick={save}>{pending ? "Đang lưu…" : "Lưu và áp dụng"}</button>
-      </div>
+      {!checked.success && <Alert color="red" py={8} role="alert">{checked.error.issues[0]!.message}</Alert>}
+      {checked.success && warning && <Alert color="yellow" py={8}>{warning}</Alert>}
+      {failed && <Alert color="red" py={8} role="alert">{failed}</Alert>}
+      <Group gap="xs">
+        <TextInput flex="1 1 240px" value={note} maxLength={GIFT.noteLength} onChange={(e) => setNote(e.target.value)} placeholder="Ghi chú vì sao đổi (không bắt buộc)" aria-label="Ghi chú vì sao đổi, không bắt buộc" />
+        <Button variant="default" disabled={pending} onClick={undo}>Bỏ thay đổi</Button>
+        <Button disabled={pending || !checked.success} onClick={save}>{pending ? "Đang lưu…" : "Lưu và áp dụng"}</Button>
+      </Group>
     </section>
   );
 }

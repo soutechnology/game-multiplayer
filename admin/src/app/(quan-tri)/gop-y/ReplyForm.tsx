@@ -1,5 +1,6 @@
 "use client";
 
+import { Alert, Button, Group, Stack, Textarea } from "@mantine/core";
 import { useState, useTransition, type FormEvent } from "react";
 import { answerFeedback } from "../../../lib/actions.ts";
 
@@ -15,10 +16,10 @@ export function ReplyForm({ id }: { id: string }) {
     });
   };
   return (
-    <form onSubmit={submit}>
-      <label>Trả lời (không bắt buộc)<textarea rows={2} maxLength={500} placeholder="Người gửi đọc được trong Nhật ký của game" value={reply} onChange={(e) => setReply(e.target.value)} /></label>
-      {error && <p className="error" role="alert">{error}</p>}
-      <div className="buttons"><button className={reply.trim() ? "primary" : ""} disabled={pending}>{reply.trim() ? "Trả lời và đóng" : "Đóng, không trả lời"}</button></div>
-    </form>
+    <Stack component="form" gap="sm" onSubmit={submit}>
+      <Textarea label="Trả lời (không bắt buộc)" autosize minRows={2} maxLength={500} placeholder="Người gửi đọc được trong Nhật ký của game" value={reply} onChange={(e) => setReply(e.target.value)} />
+      {error && <Alert color="red" py={8} role="alert">{error}</Alert>}
+      <Group><Button type="submit" variant={reply.trim() ? "filled" : "default"} disabled={pending}>{reply.trim() ? "Trả lời và đóng" : "Đóng, không trả lời"}</Button></Group>
+    </Stack>
   );
 }

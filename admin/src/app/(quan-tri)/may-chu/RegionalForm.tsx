@@ -1,5 +1,6 @@
 "use client";
 
+import { Button, Group, Paper, TextInput } from "@mantine/core";
 import { useState } from "react";
 import { MAX_SETTING_DAYS, SEASON_ONE, type Setting } from "@game/shared";
 import { SaveBar } from "./SaveBar.tsx";
@@ -12,15 +13,10 @@ export function RegionalForm({ age, version, value }: { age: number; version: nu
 
   return (
     <>
-      <section className="panel pad">
-      <div className="amounts">
-        <label>Học từ ngày
-          <input type="number" min={1} max={MAX_SETTING_DAYS} value={text} onChange={(e) => setText(e.target.value)} />
-          <small className="muted">{opensIn(day, age, "Đang học được")}</small>
-        </label>
-      </div>
-      <div className="buttons"><button type="button" onClick={() => setText(String(SEASON_ONE.ngay_quan_vung.ngay))}>Điền theo kịch bản mùa 1</button></div>
-      </section>
+      <Paper component="section" withBorder className="panel pad">
+      <TextInput label="Học từ ngày" type="number" min={1} max={MAX_SETTING_DAYS} value={text} onChange={(e) => setText(e.target.value)} description={opensIn(day, age, "Đang học được")} maw={260} />
+      <Group><Button variant="default" onClick={() => setText(String(SEASON_ONE.ngay_quan_vung.ngay))}>Điền theo kịch bản mùa 1</Button></Group>
+      </Paper>
       <SaveBar name="ngay_quan_vung" version={version} value={value} draft={{ ngay: day }}
         warning={closing ? "Quân vùng đang học được sẽ khóa lại tới ngày mới. Ai đã học hoặc đang học thì vẫn giữ." : null} />
     </>

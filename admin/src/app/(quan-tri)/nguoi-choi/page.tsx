@@ -1,9 +1,10 @@
+import { Button, Group, Table, TableScrollContainer, TableTbody, TableTd, TableTh, TableThead, TableTr, Text, TextInput } from "@mantine/core";
 import type { Metadata } from "next";
 import Form from "next/form";
-import Link from "next/link";
 import { FACTION_NAME, PLAYER_FILTERS, type PlayerFilter, type PlayerList } from "@game/shared";
 import { load } from "../../../lib/api.ts";
 import { ago, num } from "../../../lib/format.ts";
+import { Empty, LinkTabs, PageHead, Panel, Say, Tag, TextLink } from "../../../lib/ui.tsx";
 
 export const metadata: Metadata = { title: "Người chơi" };
 
@@ -18,37 +19,40 @@ export default async function Page({ searchParams }: PageProps<"/nguoi-choi">) {
   const { data, error } = await load<PlayerList>(`/players${path(filter)}`);
   return (
     <>
-      <div className="head">
-        <h1>Người chơi</h1>
-        <Form action="/nguoi-choi" className="search" key={query}>
-          <input name="q" type="search" defaultValue={query} maxLength={40} placeholder="Gõ tên, không dấu cũng được" aria-label="Tìm người chơi theo tên" />
+      <PageHead title="Người chơi">
+        <Form action="/nguoi-choi" key={query}>
           {filter !== "tat_ca" && <input type="hidden" name="loc" value={filter} />}
-          <button className="primary">Tìm</button>
+          <Group gap={6} wrap="nowrap">
+            <TextInput name="q" type="search" defaultValue={query} maxLength={40} placeholder="Gõ tên, không dấu cũng được" aria-label="Tìm người chơi theo tên" w={240} />
+            <Button type="submit">Tìm</Button>
+          </Group>
         </Form>
-      </div>
-      <nav className="tabs" aria-label="Lọc">{PLAYER_FILTERS.map((f) => <Link key={f} href={`/nguoi-choi${path(f)}`} aria-current={f === filter ? "page" : undefined}>{FILTER[f]}</Link>)}</nav>
-      {error && <p className="error" role="alert">{error}</p>}
+      </PageHead>
+      <LinkTabs label="Lọc" items={PLAYER_FILTERS.map((f) => ({ href: `/nguoi-choi${path(f)}`, name: FILTER[f], active: f === filter }))} />
+      {error && <Say tone="bad">{error}</Say>}
       {data && (
-        <section className="panel">
-          {data.players.length === 0 ? <p className="empty">{query ? `Không có ai tên giống “${query}”.` : NONE[filter]}</p> : (
-            <table className="people">
-              <thead><tr><th>Tên</th><th>Phe</th><th className="n">Bậc Trại</th><th className="n">Lực chiến</th><th>Chơi lần cuối</th></tr></thead>
-              <tbody>
-                {data.players.map((p) => (
-                  <tr key={p.id}>
-                    <td><Link href={`/nguoi-choi/${p.id}`}>{p.name}</Link>{p.locked && <span className="tag">Bị khóa</span>}{p.muted && <span className="tag">Cấm chat</span>}</td>
-                    <td>{FACTION_NAME[p.faction]}{p.tag && `, liên minh ${p.tag}`}</td>
-                    <td className="n">{p.marks}</td>
-                    <td className="n"><span className="only-phone">Lực chiến </span>{num(p.power)}</td>
-                    <td>{p.online ? <span className="dot">Đang chơi</span> : <span className="muted">{ago(p.seenAt)}</span>}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+        <Panel>
+          {data.players.length === 0 ? <Empty>{query ? `Không có ai tên giống “${query}”.` : NONE[filter]}</Empty> : (
+            <TableScrollContainer minWidth={0}>
+              <Table highlightOnHover tabularNums verticalSpacing={8} horizontalSpacing="md">
+                <TableThead><TableTr><TableTh>Tên</TableTh><TableTh visibleFrom="sm">Phe</TableTh><TableTh ta="right" visibleFrom="sm">Bậc Trại</TableTh><TableTh ta="right">Lực chiến</TableTh><TableTh>Chơi lần cuối</TableTh></TableTr></TableThead>
+                <TableTbody>
+                  {data.players.map((p) => (
+                    <TableTr key={p.id}>
+                      <TableTd><Group gap={6}><TextLink href={`/nguoi-choi/${p.id}`}>{p.name}</TextLink>{p.locked && <Tag>Bị khóa</Tag>}{p.muted && <Tag>Cấm chat</Tag>}</Group></TableTd>
+                      <TableTd visibleFrom="sm">{FACTION_NAME[p.faction]}{p.tag && `, liên minh ${p.tag}`}</TableTd>
+                      <TableTd ta="right" visibleFrom="sm">{p.marks}</TableTd>
+                      <TableTd ta="right">{num(p.power)}</TableTd>
+                      <TableTd>{p.online ? <span className="dot">Đang chơi</span> : <Text c="dimmed">{ago(p.seenAt)}</Text>}</TableTd>
+                    </TableTr>
+                  ))}
+                </TableTbody>
+              </Table>
+            </TableScrollContainer>
           )}
-        </section>
+        </Panel>
       )}
-      {data && data.found > data.players.length && <p className="muted">Đang hiện {num(data.players.length)} trên {num(data.found)} người. Gõ tên để tìm người khác.</p>}
+      {data && data.found > data.players.length && <Text c="dimmed">Đang hiện {num(data.players.length)} trên {num(data.found)} người. Gõ tên để tìm người khác.</Text>}
     </>
   );
 }

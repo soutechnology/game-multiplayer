@@ -9,6 +9,7 @@ import { sql } from "kysely";
 import { CHOOSING, ClientMessage, FACTIONS, LoginBody, PasswordBody, RecoverBody, RecoveryBody, RegisterBody, StartBody, type AuthResult, type Command, type FactionsResult, type RecoveryResult, type ServerMessage, type SignupPuzzle } from "@game/shared";
 import { changePassword, checkLogin, checkRecovery, createSession, deleteSession, findSession, hashPassword, renewRecovery, resetPassword } from "./auth.ts";
 import { createAdminApi } from "./adminApi.ts";
+import { noteEvent } from "./notices.ts";
 import { connect } from "./db.ts";
 import { CommandError, NoSeat } from "./errors.ts";
 import { frontPage } from "./page.ts";
@@ -67,6 +68,7 @@ export async function createApp({ databaseUrl, appOrigins = [], logger = false, 
   const worlds = number === 1 ? new Worlds(db, { databaseUrl, appOrigins, pace, supportUrl, trustProxy, logger }, maxWorlds, app.log) : null;
   // Quản trị viên chỉ có một danh sách, nằm ở thế giới 1.
   const adminDb = number === 1 ? db : connect(databaseUrl);
+  await noteEvent(adminDb, "he_thong", 1, number === 1 ? "Máy chủ game vừa bật" : `Thế giới ${number} vừa bật`);
   app.decorate("admin", await createAdminApi(db, world, logger, { adminDb, worlds }));
   const originAllowed = (request: FastifyRequest): boolean => {
     const { origin, host } = request.headers;
@@ -93,6 +95,7 @@ export async function createApp({ databaseUrl, appOrigins = [], logger = false, 
     if (error.statusCode === 429) return reply.code(429).send({ error: "Bạn thử quá nhiều lần. Đợi một phút rồi thử lại." });
     if (error.statusCode && error.statusCode < 500) return reply.code(error.statusCode).send({ error: "Yêu cầu không hợp lệ." });
     request.log.error(error);
+    void noteEvent(adminDb, "he_thong", 3, "Người chơi gặp lỗi máy chủ", `${request.method} ${request.routeOptions.url ?? ""}: ${error.message.slice(0, 200)}`).catch(() => {});
     return reply.code(500).send({ error: "Máy chủ gặp lỗi. Bạn thử lại sau ít phút." });
   });
 

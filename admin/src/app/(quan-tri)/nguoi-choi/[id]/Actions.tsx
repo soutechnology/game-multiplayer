@@ -1,5 +1,6 @@
 "use client";
 
+import { Alert, Button, Code, Group, Stack, Text, TextInput } from "@mantine/core";
 import { useState, useTransition, type FormEvent } from "react";
 import { GIFT, showCode, type ActKind, type Penalty, type PlayerAct } from "@game/shared";
 import { Dialog } from "../../../../lib/Dialog.tsx";
@@ -29,21 +30,23 @@ export function Actions({ playerId, name, penalties, firstId }: { playerId: stri
 
   return (
     <>
-      <div className="buttons">
-        <button className="primary" onClick={() => choose("tang")}>Tặng quà</button>
-        {!has("cam_chat") && <button onClick={() => choose("cam_chat")}>Cấm chat</button>}
-        {!has("khoa") && <button onClick={() => choose("khoa")}>Khóa tài khoản</button>}
-        <button onClick={() => choose("cap_ma")}>Cấp mã khôi phục</button>
-      </div>
-      {done && <p className="good" role="status">{done}</p>}
+      <Group gap="xs">
+        <Button onClick={() => choose("tang")}>Tặng quà</Button>
+        {!has("cam_chat") && <Button variant="default" onClick={() => choose("cam_chat")}>Cấm chat</Button>}
+        {!has("khoa") && <Button variant="default" onClick={() => choose("khoa")}>Khóa tài khoản</Button>}
+        <Button variant="default" onClick={() => choose("cap_ma")}>Cấp mã khôi phục</Button>
+      </Group>
+      {done && <Alert color="teal" py={8} role="status">{done}</Alert>}
       {penalties.map((p) => (
-        <div key={p.kind} className="penalty">
-          <p><strong>{PENALTY[p.kind].now}, {until(p.until)}.</strong> Lý do: {p.reason}</p>
-          <div className="buttons">
-            <button onClick={() => choose(PENALTY[p.kind].lift)}>{ACT_NAME[PENALTY[p.kind].lift]}</button>
-            <button onClick={() => choose(p.kind)}>Đổi thời hạn</button>
-          </div>
-        </div>
+        <Alert key={p.kind} color="red" title={`${PENALTY[p.kind].now}, ${until(p.until)}`}>
+          <Group justify="space-between" gap="sm">
+            <Text>Lý do: {p.reason}</Text>
+            <Group gap="xs">
+              <Button variant="default" size="xs" onClick={() => choose(PENALTY[p.kind].lift)}>{ACT_NAME[PENALTY[p.kind].lift]}</Button>
+              <Button variant="default" size="xs" onClick={() => choose(p.kind)}>Đổi thời hạn</Button>
+            </Group>
+          </Group>
+        </Alert>
       ))}
       {open === "tang" && <GiftForm playerId={playerId} name={name} id={giftId} onClose={() => setOpen(null)} onDone={(text, nextId) => { setGiftId(nextId); setDone(text); setOpen(null); }} />}
       {open && open !== "tang" && (
@@ -52,9 +55,9 @@ export function Actions({ playerId, name, penalties, firstId }: { playerId: stri
       )}
       {code && (
         <Dialog title={`Mã khôi phục của ${name}`} busy onClose={() => setCode(null)}>
-          <p>Gửi mã này cho người chơi. Mã chỉ hiện một lần và dùng được một lần, ở mục “Quên mật khẩu?” trên màn đăng nhập.</p>
-          <output className="recovery">{showCode(code)}</output>
-          <div className="buttons"><button className="primary" onClick={() => setCode(null)}>Tôi đã chép mã</button></div>
+          <Text>Gửi mã này cho người chơi. Mã chỉ hiện một lần và dùng được một lần, ở mục “Quên mật khẩu?” trên màn đăng nhập.</Text>
+          <Code className="recovery">{showCode(code)}</Code>
+          <Group><Button onClick={() => setCode(null)}>Tôi đã chép mã</Button></Group>
         </Dialog>
       )}
     </>
@@ -78,14 +81,14 @@ function ActDialog({ kind, playerId, name, onClose, onDone }: { kind: ActKind; p
   };
   return (
     <Dialog title={`${ACT_NAME[kind]}: ${name}`} busy={pending} onClose={onClose}>
-      <p>{EFFECT[kind]}</p>
-      <form onSubmit={submit}>
+      <Text>{EFFECT[kind]}</Text>
+      <Stack component="form" gap="sm" onSubmit={submit}>
         {punishing
           ? <PenaltyFields term={term} reason={reason} onTerm={setTerm} onReason={setReason} />
-          : <label>Lý do (chỉ quản trị viên thấy)<input value={reason} maxLength={GIFT.noteLength} onChange={(e) => setReason(e.target.value)} /></label>}
-        {error && <p className="error" role="alert">{error}</p>}
-        <div className="buttons"><button className={punishing ? "danger" : "primary"} disabled={pending}>{pending ? "Đang làm…" : ACT_NAME[kind]}</button><button type="button" disabled={pending} onClick={onClose}>Thôi</button></div>
-      </form>
+          : <TextInput label="Lý do (chỉ quản trị viên thấy)" value={reason} maxLength={GIFT.noteLength} onChange={(e) => setReason(e.target.value)} />}
+        {error && <Alert color="red" py={8} role="alert">{error}</Alert>}
+        <Group gap="xs"><Button type="submit" color={punishing ? "red" : "brand"} disabled={pending}>{pending ? "Đang làm…" : ACT_NAME[kind]}</Button><Button variant="default" disabled={pending} onClick={onClose}>Thôi</Button></Group>
+      </Stack>
     </Dialog>
   );
 }

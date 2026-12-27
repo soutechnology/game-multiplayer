@@ -1,5 +1,6 @@
 "use client";
 
+import { Alert, Button, Checkbox, Group, NativeSelect, Paper, Text, Title } from "@mantine/core";
 import { useState, useTransition } from "react";
 import { DISASTER, DISASTERS, NATURE, type Disaster } from "@game/shared";
 import { changeSetting } from "../../../lib/actions.ts";
@@ -17,20 +18,16 @@ export function CallForm({ version }: { version: number }) {
     setSure(false);
   });
   return (
-    <section className="panel pad">
-      <h2>Gọi thử một đợt thiên tai</h2>
-      <p className="muted">Còi báo kêu ngay, {NATURE.callNotice} phút sau thiên tai ập tới và kéo dài {NATURE.callLasts} phút, trên cả bản đồ và kèm bão biển. Đây là thiên tai thật: ai không phòng sẽ mất tài nguyên, kể cả người mới.</p>
-      <div className="amounts">
-        <label>Loại
-          <select value={kind} onChange={(e) => setKind(e.target.value as Disaster)}>{DISASTERS.map((d) => <option key={d} value={d}>{DISASTER[d].name}</option>)}</select>
-        </label>
-        <label>Cấp
-          <select value={level} onChange={(e) => setLevel(Number(e.target.value))}>{[1, 2, 3].map((n) => <option key={n} value={n}>Cấp {n}</option>)}</select>
-        </label>
-      </div>
-      <label className="check"><input type="checkbox" checked={sure} onChange={(e) => setSure(e.target.checked)} />Tôi hiểu mọi người chơi đều bị ảnh hưởng</label>
-      {failed && <p className="error" role="alert">{failed}</p>}
-      <div className="buttons"><button className="primary" disabled={!sure || pending} onClick={call}>{pending ? "Đang gọi…" : `Gọi ${DISASTER[kind].name} cấp ${level}`}</button></div>
-    </section>
+    <Paper component="section" withBorder className="panel pad">
+      <Title order={2}>Gọi thử một đợt thiên tai</Title>
+      <Text c="dimmed">Còi báo kêu ngay, {NATURE.callNotice} phút sau thiên tai ập tới và kéo dài {NATURE.callLasts} phút, trên cả bản đồ và kèm bão biển. Đây là thiên tai thật: ai không phòng sẽ mất tài nguyên, kể cả người mới.</Text>
+      <Group gap="sm">
+        <NativeSelect label="Loại" w={220} value={kind} onChange={(e) => setKind(e.target.value as Disaster)} data={DISASTERS.map((d) => ({ value: d, label: DISASTER[d].name }))} />
+        <NativeSelect label="Cấp" w={120} value={level} onChange={(e) => setLevel(Number(e.target.value))} data={[1, 2, 3].map((n) => ({ value: String(n), label: `Cấp ${n}` }))} />
+      </Group>
+      <Checkbox checked={sure} onChange={(e) => setSure(e.target.checked)} label="Tôi hiểu mọi người chơi đều bị ảnh hưởng" />
+      {failed && <Alert color="red" py={8} role="alert">{failed}</Alert>}
+      <Group><Button disabled={!sure || pending} onClick={call}>{pending ? "Đang gọi…" : `Gọi ${DISASTER[kind].name} cấp ${level}`}</Button></Group>
+    </Paper>
   );
 }

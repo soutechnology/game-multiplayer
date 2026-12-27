@@ -1,5 +1,6 @@
 "use client";
 
+import { Alert, Button, Group } from "@mantine/core";
 import { useState, useTransition } from "react";
 import type { ReportAnswer } from "@game/shared";
 import { PenaltyFields, daysOf } from "../../../lib/PenaltyFields.tsx";
@@ -18,21 +19,21 @@ export function ReportForm({ line }: { line: string }) {
   return (
     <>
       {muting && <PenaltyFields term={term} reason={reason} onTerm={setTerm} onReason={setReason} />}
-      {error && <p className="error" role="alert">{error}</p>}
-      <div className="buttons">
+      {error && <Alert color="red" py={8} role="alert">{error}</Alert>}
+      <Group gap="xs">
         {muting ? (
           <>
-            <button className="danger" disabled={pending} onClick={() => send({ verdict: "cam_chat", days: daysOf(term), reason })}>Xóa dòng và cấm chat</button>
-            <button disabled={pending} onClick={() => { setMuting(false); setError(null); }}>Thôi</button>
+            <Button color="red" disabled={pending} onClick={() => send({ verdict: "cam_chat", days: daysOf(term), reason })}>Xóa dòng và cấm chat</Button>
+            <Button variant="default" disabled={pending} onClick={() => { setMuting(false); setError(null); }}>Thôi</Button>
           </>
         ) : (
           <>
-            <button className="primary" disabled={pending} onClick={() => send({ verdict: "xoa" })}>Xóa dòng này</button>
-            <button disabled={pending} onClick={() => setMuting(true)}>Xóa và cấm chat…</button>
-            <button disabled={pending} onClick={() => send({ verdict: "bo_qua" })}>Không sao, bỏ qua</button>
+            <Button disabled={pending} onClick={() => send({ verdict: "xoa" })}>Xóa dòng này</Button>
+            <Button variant="default" disabled={pending} onClick={() => setMuting(true)}>Xóa và cấm chat…</Button>
+            <Button variant="default" disabled={pending} onClick={() => send({ verdict: "bo_qua" })}>Không sao, bỏ qua</Button>
           </>
         )}
-      </div>
+      </Group>
     </>
   );
 }
