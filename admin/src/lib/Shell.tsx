@@ -15,7 +15,7 @@ type Item = [path: string, icon: IconName, name: string, waiting?: Waiting];
 
 /** Mỗi nhóm là một việc người quản trị hay làm. */
 const GROUPS: [name: string, items: Item[]][] = [
-  ["Theo dõi", [["/", "tong_quan", "Tổng quan"], ["/suc-may", "suc_may", "Trực tuyến và sức máy"], ["/thong-ke", "thong_ke", "Thống kê của cải"]]],
+  ["Theo dõi", [["/", "tong_quan", "Tổng quan"], ["/suc-may", "suc_may", "Trực tuyến và sức máy"], ["/thong-ke", "thong_ke", "Thống kê của cải"], ["/nhat-ky-he-thong", "quan_tri", "Nhật ký hệ thống"]]],
   ["Người chơi và gian lận", [["/nguoi-choi", "nguoi_choi", "Người chơi"], ["/dieu-tra", "dieu_tra", "Điều tra gian lận", "signs"]]],
   ["Hỗ trợ người chơi", [["/bao-cao", "bao_cao", "Báo cáo chat", "reports"], ["/gop-y", "gop_y", "Góp ý, báo lỗi", "feedback"], ["/nhat-ky", "tang_qua", "Quà đã tặng"]]],
   ["Chỉnh game", [["/may-chu", "cai_dat", "Cài đặt máy chủ"], ["/chi-so", "chi_so", "Chỉ số trận"]]],
@@ -34,7 +34,7 @@ export function Shell({ waiting, startNarrow, worlds, chosen, name, notices, chi
   const total = waiting.reports + waiting.feedback + waiting.signs;
   const item = ([to, icon, label, key]: Item) => {
     const count = key ? waiting[key] : 0;
-    const active = to === "/" ? path === to : path.startsWith(to);
+    const active = path === to || (to !== "/" && path.startsWith(`${to}/`));
     const link = (
       <NavLink key={to} component={Link} href={to} active={active} variant="filled" className="navlink" onClick={() => setOpen(false)} aria-current={active ? "page" : undefined}
         aria-label={count ? `${label}, ${count} việc chờ` : label}

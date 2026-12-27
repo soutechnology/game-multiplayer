@@ -14,7 +14,8 @@ Ký hiệu: ✅ đã có trong game · 🟡 có một phần · 📝 mới là k
 | Tìm người chơi | Theo tên, xem đang chơi hay không, cấp trại, lực chiến |
 | Tổng quan | Trang mở đầu: bốn ô số (người đang chơi, chuyện bất thường, báo cáo và góp ý chờ, sức máy chủ), chuyện bất thường, người trực tuyến 24 giờ qua, sự kiện sắp tới, lịch mười tuần của mùa |
 | Trực tuyến và sức máy | Số người trực tuyến, đông nhất hôm nay và từ trước tới nay, so với giờ này hôm qua. CPU cả máy, nhân CPU chạy game, RAM, ổ đĩa, kèm biểu đồ 24 giờ, 7 ngày hoặc 30 ngày. Một thứ ở trên 70% tổng cộng từ 30 phút trong 3 ngày thì nhắc chuẩn bị nâng máy, trên 90% thì nhắc nâng ngay, nói rõ nên nâng gì. Hai ngưỡng này là **[Đoán]**. Số bắt đầu được ghi từ lúc cập nhật bản có mục này |
-| Chuông thông báo | Ở đầu mọi trang, hiện số chuyện chưa xem của riêng từng quản trị viên: máy chủ vừa bật, lỗi, thế giới bị sập, máy quá tải, đăng nhập quản trị đúng và sai, dấu hiệu gian lận nặng, việc quản trị đã làm. Lọc được theo loại. Giữ 14 ngày, tự hỏi lại mỗi phút |
+| Chuông thông báo | Ở đầu mọi trang, hiện số chuyện chưa xem của riêng từng quản trị viên: máy chủ vừa bật, lỗi, thế giới bị sập, máy quá tải, đăng nhập quản trị đúng và sai, dấu hiệu gian lận nặng, việc quản trị đã làm. Một danh sách chung, bấm vào chuyện nào thì mở trang của chuyện đó. Giữ 14 ngày, tự hỏi lại mỗi phút |
+| Nhật ký hệ thống | Máy chủ bật, lỗi, đăng nhập quản trị đúng và sai trong 14 ngày gần đây |
 | Bố cục | Menu bên trái gom bốn nhóm (Theo dõi, Người chơi và gian lận, Hỗ trợ người chơi, Chỉnh game), thu gọn thành cột biểu tượng để trang rộng hơn. Dùng thư viện Mantine, chữ cỡ 12px |
 | Xem một người chơi | Tài nguyên, phút rút ngắn, số lính, số dân và quà đã nhận |
 | Tặng quà | Thức ăn, gỗ, đá, đá lửa và phút rút ngắn, kèm lời nhắn. Phải ghi lý do |

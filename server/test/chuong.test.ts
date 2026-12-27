@@ -24,6 +24,7 @@ describe("chuông báo của trang quản trị", () => {
     expect(titles).toContain("Đăng nhập quản trị sai (2 lần)");
     expect(titles).toContain(`${name} đăng nhập trang quản trị`);
     expect(titles).toContain("Máy chủ game vừa bật");
+    expect(before.rows.every((r: { to: string }) => r.to.startsWith("/"))).toBe(true);
     expect(JSON.stringify(before)).not.toContain("sai-mat-khau");
     expect(JSON.stringify(before)).not.toContain(password);
 
