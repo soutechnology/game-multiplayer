@@ -15,6 +15,8 @@ export const config = {
   appOrigins: list(process.env.APP_ORIGINS),
   /** Máy đứng trước được tin khi nó nói người chơi ở địa chỉ nào, ví dụ `loopback,uniquelocal`. Bỏ trống khi người chơi nối thẳng vào đây. */
   trustProxy: list(process.env.TRUST_PROXY),
+  /** Khóa bí mật giữa máy đứng trước và máy chủ này. Bỏ trống thì không kiểm, dùng khi chơi thử trên máy mình. */
+  gateKey: gateKey(process.env.GATE_KEY),
   /** Đặt off khi thử tải bằng máy. Chạy thật thì để nguyên. */
   signupGuard: process.env.SIGNUP_GUARD !== "off",
   /** Đặt app thì app điện thoại vào chơi được. Bỏ trống thì điện thoại chỉ thấy lời báo sẽ mở sau. */
@@ -22,6 +24,12 @@ export const config = {
   /** Trang hoặc nhóm chat của ban quản trị, hiện cho người quên cả mật khẩu lẫn mã khôi phục. */
   supportUrl: supportUrl(process.env.SUPPORT_URL),
 };
+
+function gateKey(given: string | undefined): string | null {
+  if (!given) return null;
+  if (given.length < 32) throw new Error("GATE_KEY phải dài ít nhất 32 ký tự.");
+  return given;
+}
 
 function supportUrl(given: string | undefined): string | null {
   if (!given) return null;

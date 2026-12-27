@@ -11,6 +11,7 @@ import { changePassword, checkLogin, checkRecovery, createSession, deleteSession
 import { createAdminApi } from "./adminApi.ts";
 import { connect } from "./db.ts";
 import { CommandError, NoSeat } from "./errors.ts";
+import { guardGate } from "./gate.ts";
 import { frontPage } from "./page.ts";
 import { SignupGuard } from "./signup.ts";
 import { World, type Viewer } from "./world.ts";
@@ -40,6 +41,8 @@ export interface AppOptions {
   pace?: number;
   /** Dải địa chỉ của máy đứng trước (Caddy, nginx). Có nó thì `request.ip` mới là người chơi, không phải máy đứng trước. */
   trustProxy?: string[];
+  /** Khóa bí mật chỉ máy đứng trước biết. Có nó thì ai gọi thẳng vào đây, không qua máy đó, đều bị từ chối. */
+  gateKey?: string | null;
   /** Chống máy tạo tài khoản hàng loạt. Chỉ tắt khi kiểm thử. */
   signupGuard?: boolean;
   /** Số của thế giới này. Từ 2 trở đi là thế giới phụ, do thế giới 1 bật lên. */
@@ -52,7 +55,7 @@ export interface AppOptions {
   phonePlay?: boolean;
 }
 
-export async function createApp({ databaseUrl, appOrigins = [], logger = false, pace = 1, signupGuard = true, supportUrl = null, phonePlay = false, trustProxy = [], world: number = 1, maxWorlds = 1 }: AppOptions): Promise<FastifyInstance> {
+export async function createApp({ databaseUrl, appOrigins = [], logger = false, pace = 1, signupGuard = true, supportUrl = null, phonePlay = false, trustProxy = [], gateKey = null, world: number = 1, maxWorlds = 1 }: AppOptions): Promise<FastifyInstance> {
   const db = connect(databaseUrl, number);
   const lock = await holdWorldLock(databaseUrl, number);
   const world = await World.load(db, pace).catch(async (error: unknown) => {
@@ -76,6 +79,8 @@ export async function createApp({ databaseUrl, appOrigins = [], logger = false, 
 
   await app.register(rateLimit, { global: false });
   await app.register(websocket, { options: { maxPayload: 4 * 1024 } });
+  // Thế giới phụ không cần khóa: nó chỉ nghe trên chính máy này, và thế giới 1 đã kiểm trước khi chuyển sang.
+  if (gateKey) guardGate(app, gateKey);
 
   app.addHook("onRequest", async (request, reply) => {
     if (!originAllowed(request)) return reply.code(403).send({ error: "Trang này không được phép kết nối tới máy chủ." });

@@ -1,4 +1,5 @@
 import { afterEach, expect, it } from "vitest";
+import WebSocket from "ws";
 import { SEASON_ONE } from "@game/shared";
 import { connect } from "../src/db.ts";
 import { createApp } from "../src/app.ts";
@@ -69,6 +70,27 @@ it("đã có người chơi thì phải xóa sạch mới hẹn lại được, 
 
   await reboot(() => sql.query("update lands set opened_at = now()"));
   expect((await signUp("Chơi Thử")).statusCode).toBe(200);
+});
+
+it("đặt khóa cửa thì chỉ yêu cầu qua máy đứng trước mới vào được", async () => {
+  const token = await register("Người Qua Cửa");
+  const key = "k".repeat(48);
+  await app.close();
+  await boot(1, { gateKey: key });
+  const get = (headers: Record<string, string>) => app.inject({ url: "/api/health", headers }).then((r) => r.statusCode);
+  expect(await get({})).toBe(403);
+  expect(await get({ "x-khoa-cua": `${key}k` })).toBe(403);
+  expect(await get({ "x-khoa-cua": key })).toBe(200);
+  // WebSocket cũng phải qua cửa, dù mã phiên đúng.
+  const { port } = app.server.address() as { port: number };
+  const knock = (headers: Record<string, string>) => new Promise<string>((resolve) => {
+    const socket = new WebSocket(`ws://localhost:${port}/ws`, { headers });
+    socket.once("error", (error) => resolve(error.message));
+    socket.once("open", () => socket.send(JSON.stringify({ t: "hello", token })));
+    socket.once("message", (data) => { resolve(JSON.parse(data.toString()).t); socket.close(); });
+  });
+  expect(await knock({})).toContain("403");
+  expect(await knock({ "x-khoa-cua": key })).toBe("welcome");
 });
 
 it("sau máy chủ web, mỗi người chơi được đếm số lần thử riêng", async () => {

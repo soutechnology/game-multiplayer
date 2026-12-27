@@ -27,7 +27,10 @@
 	}
 
 	handle {
-		reverse_proxy game:8080
+		reverse_proxy game:8080 {
+			# Máy chủ API chỉ nhận yêu cầu có khóa này. Người gọi tự khai thì bị ghi đè.
+			header_up X-Khoa-Cua "{$GATE_KEY}"
+		}
 	}
 
 	handle_errors 502 503 504 {
