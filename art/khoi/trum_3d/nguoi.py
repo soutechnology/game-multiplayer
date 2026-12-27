@@ -9,9 +9,10 @@ def huong(d,k):
     """Hệ trục: cột 1 dọc d, cột 2 gần k."""
     d=V(d).normalized(); k=V(k); k=(k-d*k.dot(d)).normalized(); return M((d,k,d.cross(k))).transposed()
 class Nguoi:
-    def __init__(s,tep,sac=2.2):
-        bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=tep); s.s=bpy.context.scene
-        s.ar=next(o for o in s.s.objects if o.type=='ARMATURE'); s.me=max((o for o in s.s.objects if o.type=='MESH'),key=lambda o:len(o.data.polygons)); [bpy.data.objects.remove(o) for o in list(s.s.objects) if o not in (s.ar,s.me)]
+    def __init__(s,tep,sac=2.2,them=False):
+        """them: nạp thêm người vào cảnh đang có con thú (lính cưỡi)."""
+        them or bpy.ops.wm.read_factory_settings(use_empty=True); cu=set(bpy.context.scene.objects); bpy.ops.import_scene.gltf(filepath=tep); s.s=bpy.context.scene; ms=[o for o in s.s.objects if o not in cu]
+        s.ar=next(o for o in ms if o.type=='ARMATURE'); s.me=max((o for o in ms if o.type=='MESH'),key=lambda o:len(o.data.polygons)); [bpy.data.objects.remove(o) for o in ms if o not in (s.ar,s.me)]
         B=s.ar.data.bones; s.ten=[]; f=lambda b:(s.ten.append(b.name),[f(c) for c in b.children]); [f(b) for b in B if not b.parent]
         s.cha={n:(B[n].parent.name if B[n].parent else None) for n in s.ten}; s.H={n:B[n].head_local.copy() for n in s.ten}; s.rest={n:B[n].matrix_local.copy() for n in s.ten}
         for b in s.ar.pose.bones: b.rotation_mode='QUATERNION'; b.matrix_basis=M()
@@ -108,7 +109,7 @@ class Nguoi:
                 Rb=nen@R(0,mu,0); hk=B+Rb@(H[n]-B0); q=hk-hip
                 if q.length<=.99*(L1+L2): break
                 mu+=1.5
-            L=max(min(q.length,.99*(L1+L2)),abs(L1-L2)+.01); u=q.normalized(); f=W['pelvis']@V((1,(1-2*i)*.25,0)); f=(f-u*f.dot(u)).normalized(); a=(L1*L1-L2*L2+L*L)/(2*L); k=hip+u*a+f*math.sqrt(max(0,L1*L1-a*a)); hk=hip+u*L
+            L=max(min(q.length,.99*(L1+L2)),abs(L1-L2)+.01); u=q.normalized(); f=W['pelvis']@V(c.get('kh',(1,(1-2*i)*.25,0))); f=(f-u*f.dot(u)).normalized(); a=(L1*L1-L2*L2+L*L)/(2*L); k=hip+u*a+f*math.sqrt(max(0,L1*L1-a*a)); hk=hip+u*L
             def o2(n0,n1,d1): d0=W['pelvis']@(H[n1]-H[n0]); return d0.rotation_difference(d1).to_matrix()@W['pelvis']
             W[d]=o2(d,g,k-hip); T[d]=hip; W[g]=o2(g,n,hk-k); T[g]=k; W[n]=Rb; T[n]=hk; W[e]=nen@R(0,c.get('ng',0),0); T[e]=T[n]+W[n]@(H[e]-H[n])
         ong_=s.ong_than(W,T)

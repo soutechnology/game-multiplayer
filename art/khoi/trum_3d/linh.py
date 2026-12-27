@@ -2,7 +2,7 @@
 import sys; from nguoi import *
 LAM=os.environ.get('LAM','.'); Z3=(0,0,0)
 from go import GO
-def nap(ma,go=0): f=f'{LAM}/{ma}_sua.glb'; n=Nguoi(f if os.path.exists(f) else f'{LAM}/{ma}.glb'); n.ma=ma; go and n.go_ao(**dict(GO[ma])); return n
+def nap(ma,go=0,them=False): f=f'{LAM}/{ma}_sua.glb'; n=Nguoi(f if os.path.exists(f) else f'{LAM}/{ma}.glb',them=them); n.ma=ma; go and n.go_ao(**dict(GO[ma])); return n
 def do_vat(n,ma=None):
     """Đọc file đồ cầm (đã mở nén): đỉnh, mặt, ảnh phủ, vật liệu."""
     s=n.s; truoc=set(s.objects); bpy.ops.import_scene.gltf(filepath=f'{LAM}/{ma or n.ma}_vukhi.glb'); o=next(x for x in s.objects if x not in truoc and x.type=='MESH'); d=o.data; v=np.array([o.matrix_world@x.co for x in d.vertices]); f=np.array([p.vertices[:] for p in d.polygons]); u=np.array([x.uv[:] for x in d.uv_layers[0].data]); mt=d.materials[0]; [bpy.data.objects.remove(x) for x in list(s.objects) if x not in truoc]; return v,f,u,mt
@@ -20,6 +20,9 @@ def vat(n,ten,g):
 def cam(n,ten,g,b='r',cheo=0,quay=0,dao=0):
     """Đặt đồ vào tay b: khép ngón theo bán kính cán, cán chéo trong lòng bàn tay `cheo` độ, lưỡi quay `quay` độ quanh cán; dao=1 cầm ngược đầu."""
     h0=(n.H['middle_01_'+b]-n.H['hand_'+b]).normalized(); u=-n.tr[b]; e=(h0-u*h0.dot(u)).normalized(); u=(u*C(D(cheo))+e*S(D(cheo))).normalized(); bao=n.nam_chat(b,g[4],u); e=(h0-u*h0.dot(u)).normalized(); z=-u if dao else u; x=Q(z,D(quay))@e; o=vat(n,ten,g); o.matrix_world=M.Translation(n.nam[b])@M((x,z.cross(x),z)).transposed().to_4x4(); bpy.context.view_layer.update(); n.gan(o,'hand_'+b); q_=g[0][:,2]*(-1 if dao else 1); n.do_ne(b,(float(q_.min()),float(q_.max()),max(g[4],.012))); print('NAM',ten,'ban kinh',round(g[4],3),{k:v[0] for k,v in bao.items()}); return o
+def deo(n,ten,g,xuong,m,roi):
+    """Đồ đeo trên lưng: xương riêng bám theo `xuong`, khi ngã thì tuột sang bên theo vectơ roi. Trả vật và hàm td(f)."""
+    n.them_xuong(ten+'_x'); o=gan_vao(n,ten,g,ten+'_x',m); return o,lambda f:{ten+'_x':lambda W,TT:(TT[xuong]+W[xuong]@(V(roi)*f-n.H[xuong]),W[xuong])}
 def gan_vao(n,ten,g,xuong,m): o=vat(n,ten,g); o.matrix_world=m; bpy.context.view_layer.update(); return n.gan(o,xuong)
 def khien(n,ten,g,rong,b='l',nghieng=.18,doc=1.02,xoay=0):
     """Khiên áp mặt ngoài cẳng tay: g là phần khiên thô có mặt trước hướng +X. Lùi ra vừa chạm tay; hai quai da ôm cẳng tay, tay nắm lại."""
@@ -48,7 +51,7 @@ def the_nen(l,r,**k): return sua(dict(vt=(0,0,-.012),hong=(-6,1,0),lung=(-2,2,0)
 class Linh:
     """Bốn cử động gốc từ một thế nền."""
     def __init__(s,n,NEN,DI=None,SAI=.46,TD=4.,TI=1.1,lac=(0,0),nga_tay=None,lan=0):
-        s.n,s.NEN,s.DI,s.SAI,s.TD,s.TI,s.lac=n,NEN,DI or NEN,SAI,TD,TI,lac; s.nga_tay=nga_tay or [None,None]; s.lan=lan; n.ne.setdefault('l',(0,0,.035)); n.ne.setdefault('r',(0,0,.035)); n.bk or n.do_ne('l')
+        s.n,s.NEN,s.DI,s.SAI,s.TD,s.TI,s.lac=n,NEN,DI or NEN,SAI,TD,TI,lac; s.nga_tay=nga_tay or [None,None]; s.lan=lan; s.deo=None; n.ne.setdefault('l',(0,0,.035)); n.ne.setdefault('r',(0,0,.035)); n.bk or n.do_ne('l')
     def dung(s,t):
         w=TAU*t/s.TD; h=S(2*w); N=s.NEN; p=sua(N); p['vt']=cong(N['vt'],(.003*C(w),.007*S(w),.003*h)); p['hong']=cong(N['hong'],(0,0,1.2*S(w))); p['lung']=cong(N['lung'],(1.5*S(w),-1.5*h,-1.2*S(w))); p['dau']=cong(N['dau'],(8*S(w+.4),1.5*h,1.5*S(w)))
         for i in (0,1): p['tay'][i]['p']=cong(N['tay'][i]['p'],(0,0,.006*S(2*w-.5-.2*i)))
@@ -80,7 +83,7 @@ class Linh:
         N=s.NEN; do=dan(x,(0,0),(.12,-10),(.30,-6),(.60,-16),(.92,-54),(1.10,-88),(1.18,-84),(1.28,-88),(2.2,-88)); q=mm((x-.60)/.5); p=sua(N,lan=s.lan*q); p['hong']=(dan(x,(0,N['hong'][0]),(.5,0),(2.2,0)),do+N['hong'][1]*(1-q),0); p['vt']=(dan(x,(0,N['vt'][0]),(.14,-.04),(.60,-.08),(1.10,-.24),(2.2,-.24)),0,dan(x,(0,N['vt'][2]),(.3,-.05),(.60,-.12),(1.10,-.14),(2.2,-.14)))
         p['lung']=(dan(x,(0,N['lung'][0]),(.12,9),(.6,2),(1.2,0),(2.2,0)),dan(x,(0,N['lung'][1]),(.12,-9),(.45,5),(.9,6),(1.2,-3),(2.2,1)),0); p['co']=(0,dan(x,(0,0),(.12,-12),(.45,10),(1.0,16),(1.15,-6),(1.4,0),(2.2,0)),0); p['dau']=(dan(x,(0,4),(.12,16),(.5,0),(1.2,0),(1.6,14),(2.2,16)),dan(x,(0,0),(.45,10),(1.0,14),(1.15,-5),(2.2,0)),0)
         r=mm((x-.10)/.85); A=[s.nga_tay[i] or T((-.02,(1-2*i)*.27,-.10+.05*i),(-.05,-.5*(1-2*i),1),(.15,.3*(1-2*i),-1)) for i in (0,1)]; p['tay']=[tron(p['tay'][i],dict(A[i],**({} if 'nam' in A[i] or 'nam' not in p['tay'][i] else dict(nam=p['tay'][i]['nam']))),r) for i in (0,1)]
-        p['chan']=[dict(b=(.035-.095*q,.012+.04*q,.02*q),xoay=8+12*q,mu=22*q,theo=mm((x-.64)/.40)),dict(b=(-.045-.005*q,-.012-.03*q,.035*q),xoay=-14,mu=18*q,theo=mm((x-.60)/.40))]; p['ao']=((0,4*(1-r)-1*r,0),(0,4*(1-r)+1*r,0)); p['aot']=1-mm((x-.45)/.5); return p
+        p['chan']=[dict(b=(.035-.070*q,.012+.04*q,.02*q),xoay=8+12*q,mu=22*q,theo=mm((x-.64)/.40)),dict(b=(-.045+.020*q,-.012-.03*q,.035*q),xoay=-14,mu=18*q,theo=mm((x-.60)/.40))]; p['ao']=((0,4*(1-r)-1*r,0),(0,4*(1-r)+1*r,0)); p['aot']=1-mm((x-.45)/.5); s.deo and p.update(td=dict(p.get('td',{}),**s.deo(mm((x-.62)/.45)))); return p
     def bon(s,danh,TA,**k): return dict(dung=(s.dung,s.TD),di=(s.di,s.TI),danh=(danh,TA),nga=(k.get('nga',s.nga),2.2))
 def chay(m,**k):
     from soi import to; to(sys.modules[m],sys.argv[1:],**dict(dict(cao=.5,xa=2.8,cu=70),**k)); print('CO TAY',m)

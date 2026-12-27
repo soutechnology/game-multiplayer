@@ -26,7 +26,7 @@ def mui_ten(L=.40,R_=.0035):
     for j in range(3): c,s_=C(TAU*j/3),S(TAU*j/3); k=len(V_); V_.extend([(0,0,.012),(c*.018,s_*.018,.004),(c*.018,s_*.018,.06),(0,0,.085)]); F_.append((k,k+1,k+2,k+3))
     return V_,F_
 ten=luoi(n,'ten',*mui_ten(),(.30,.17,.07)); n.gan(ten,'ten')
-def bao_ten(f): return lambda W,TT:(TT['spine_04']+W['spine_04']@(V((.125*f,-.25*f,-.03*f))-n.H['spine_04']),W['spine_04'])   # f: ống tên tuột sang bên khi ngã
+def bao_ten(f): return lambda W,TT:(TT['spine_04']+W['spine_04']@(V((.125*f,-.35*f,-.03*f))-n.H['spine_04']),W['spine_04'])   # f: ống tên tuột sang bên khi ngã
 def cung_(keo,giu,bay=-1):
     """keo: độ kéo dây về sau; giu: tay phải giữ dây (0..1); bay: quãng tên đã bay, -1 là chưa lắp tên."""
     def ma(W,TT): return M.Translation(TT['hand_l'])@W['hand_l'].to_4x4()@M.Translation(-n.H['hand_l'])
