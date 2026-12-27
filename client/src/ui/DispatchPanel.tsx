@@ -7,6 +7,7 @@ import {
 } from "@game/shared";
 import { BranchIcon, troopName } from "./BuildingPanel.tsx";
 import { foeName } from "./ReportPanel.tsx";
+import { winText } from "./beastPreview.ts";
 import { LeadPicker } from "./LeadersPanel.tsx";
 import { BoostContext, Icon, Sheet, Slider, duration, num, type Run } from "./common.tsx";
 
@@ -65,17 +66,26 @@ export function DispatchPanel({ camp, player, x, y, found, site, foodCut, title:
   const title = mission ?? (site?.kind === "beast" ? `Đánh ${foeName(site)} cấp ${site.level}` : site?.kind === "node" && site.mine?.sea && site.resource === "luong" ? "Đánh cá" : site?.kind === "node" ? `Thu thập ${GOOD_NAME[site.resource].toLowerCase()}` : found ? "Dựng doanh trại" : fleet ? "Cho thuyền ra khơi" : "Đóng quân");
   /** Bãi và bầy thú thường ở vùng nhà thì giao việc được, đạo tự đi tiếp tới hết phần có ích của ngày. */
   const canChore = (site?.kind === "node" ? !site.mine : site?.kind === "beast" && !site.bandit) && !isWarLand(x, y) && homeFaction(x, y) === player.faction;
+  /** Đã bấm một lần dù biết sẽ thua, chờ bấm xác nhận. */
+  const [sure, setSure] = useState(false);
   const send = async (chore: boolean) => {
+    if (outlook?.tone === "bad" && !sure) return setSure(true);
     setBusy(true);
     if (await run({ t: "dispatch", troops: picked, x, y, ...(raid && { raid }), ...(siege && { siege }), ...(boss && { boss }), ...(leaders && { leaders }), ...(found && { found }), ...(chore && { chore }) })) onClose();
     else setBusy(false);
   };
   let outlook: { text: string; tone: string } | null = null;
+  /** Thiệt hại dự kiến khi biết trước là thua. */
+  let expected = "";
+  /** Thiệt hại và phần thưởng khi biết trước là thắng. */
+  let preview = "";
   if (site?.kind === "beast" && (count || solo)) {
     const result = fight({ troops: picked, hungry: isHungry(camp), ...campForce(camp), ...(lead && { lead }) }, beastSide(site.beast, site.level), ground);
     outlook = solo ? (!result.won ? { text: "Quá sức một mình tướng. Hãy cho lính đi cùng.", tone: "bad" } : { text: `Tướng thắng được, mất khoảng ${num(result.loss * 100)}% máu.`, tone: result.loss < 0.35 ? "good" : "mid" })
       : !result.won ? { text: "Quá sức, đạo này sẽ vỡ trận.", tone: "bad" }
       : result.left / count > 0.8 ? { text: "Nắm chắc phần thắng.", tone: "good" } : { text: "Thắng được nhưng nhiều người bị thương.", tone: "mid" };
+    if (result.won) preview = `${solo ? "" : `Dự kiến khoảng ${num(countTroops(result.fallen))} lính bị thương. `}${winText(camp)}`;
+    if (!result.won) expected = solo ? `Tướng dự kiến mất khoảng ${num(result.loss * 100)}% máu.` : `Dự kiến khoảng ${num(countTroops(result.fallen))} trên ${num(count)} lính bị thương.`;
   }
   let haul: { amount: number; seconds: number; gems: number } | null = null;
   if (site?.kind === "node" && count) {
@@ -115,7 +125,7 @@ export function DispatchPanel({ camp, player, x, y, found, site, foodCut, title:
               </div>
             </div>
           ))}
-          <LeadPicker camp={camp} troops={picked} busy={away} now={now} pace={pace} lead={leaders} onChange={setLeaders} />
+          <LeadPicker camp={camp} troops={picked} busy={away} now={now} pace={pace} lead={leaders} onChange={setLeaders} calm={site?.kind === "node" && !isWarLand(x, y)} />
           {canSolo && leaders && (solo
             ? <p className="muted">{GENERAL[leaders.chief].name} đi một mình, nhanh hơn dẫn quân. Tướng tự chịu đòn nên mất máu theo trận.</p>
             : <button onClick={() => setTroops({})}><Icon name="tuong" />Để {GENERAL[leaders.chief].name} đi một mình</button>)}
@@ -126,12 +136,17 @@ export function DispatchPanel({ camp, player, x, y, found, site, foodCut, title:
           {haul && foodCut > 0 && site?.kind === "node" && site.resource === "luong" && <p className="warn">Vùng này đang thiếu lương nên hái được ít hơn {Math.round(foodCut * 100)}%.</p>}
           {site?.kind === "beast" && <p className="gain"><span>Sức bền</span><span>tốn {STAMINA.perFight}, đang có {num(camp.stamina)}</span></p>}
           {outlook && <p className={`outlook ${outlook.tone}`}>{outlook.text}</p>}
+          {preview && <p className="muted">{preview}</p>}
           {boss && <p className="muted">Quân đánh trùm không chết, chỉ bị thương nhẹ, và không tốn sức bền.</p>}
           {warning && <p className="warn">{warning}</p>}
           {tooFar && <p className="warn">Quân bay chỉ đi được trong vòng {num(range)} ô quanh trại hoặc doanh trại của bạn.</p>}
           {problem && <p className="warn">{problem}</p>}
           {tired && <p className="warn">Chưa đủ sức bền. Sức bền tự hồi {num(STAMINA.perHour * pace)} mỗi giờ.</p>}
-          <button className="primary" disabled={(count === 0 && !solo) || problem !== null || tooFar || tired || busy} onClick={() => void send(false)}><Icon name="hanh_quan" />{canChore ? "Đi một chuyến" : "Xuất phát"}</button>
+          {sure && outlook?.tone === "bad" && <div className="outlook bad" role="alert">
+            <p>Đi là thua.{expected && ` ${expected}`} Bạn vẫn muốn đi?</p>
+            <button onClick={() => setSure(false)}>Thôi</button>
+          </div>}
+          <button className="primary" disabled={(count === 0 && !solo) || problem !== null || tooFar || tired || busy} onClick={() => void send(false)}><Icon name="hanh_quan" />{sure && outlook?.tone === "bad" ? "Vẫn đi" : canChore ? "Đi một chuyến" : "Xuất phát"}</button>
           {canChore && <>
             <button disabled={(count === 0 && !solo) || problem !== null || tooFar || tired || busy || outlook?.tone === "bad"} onClick={() => void send(true)}><Icon name="thoi_gian" />Giao việc cả ngày</button>
             <p className="muted">{site?.kind === "beast" ? "Đạo tự săn hết bầy này tới bầy khác vừa sức quanh trại, tới khi hết sức bền." : `Đạo tự đi lấy ${GOOD_NAME[site!.kind === "node" ? site!.resource : "go"].toLowerCase()} hết chuyến này tới chuyến khác, tới khi đủ phần có ích của hôm nay.`} Xong thì tự về nghỉ.</p>

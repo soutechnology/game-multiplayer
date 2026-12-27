@@ -59,7 +59,7 @@ const drop = (g: Meter, by: number, now: number, pace: number, floor = 0): Meter
 
 // ------------------------------------------------------------------ Sức quân
 
-export const VIGOR_NAME = { fresh: "Sung sức", tired: "Mỏi", spent: "Kiệt sức" } as const;
+export const VIGOR_NAME = { fresh: "Khỏe", tired: "Mỏi", spent: "Kiệt sức" } as const;
 export type VigorState = keyof typeof VIGOR_NAME;
 export const vigorState = (value: number): VigorState => (value < VIGOR.spent ? "spent" : value < VIGOR.tired ? "tired" : "fresh");
 /** Nhân vào sức đánh. */

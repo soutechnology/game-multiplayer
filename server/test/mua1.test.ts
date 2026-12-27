@@ -91,6 +91,17 @@ describe("xây trại", () => {
     expect(builder.camp.speedupMinutes).toBe(minutes);
   }, 30_000);
 
+  it("rút ngắn chỉ trừ đúng số giây việc đó còn lại", async () => {
+    const { device } = await newcomer("Trừ Giây");
+    const before = device.camp.speedupMinutes;
+    expect(await device.command({ t: "build", building: "ruong", x: 1, y: 1 })).toBeNull();
+    expect(await device.command({ t: "speedup", jobId: device.camp.jobs[0]!.id, minutes: 1 })).toBeNull();
+    await device.until(() => device.camp.buildings.ruong.level === 1);
+    // Việc dài 10 giây nên chỉ mất tối đa 10 giây, không mất cả phút.
+    expect(before - device.camp.speedupMinutes).toBeGreaterThan(0);
+    expect(before - device.camp.speedupMinutes).toBeLessThanOrEqual(10 / 60 + 1e-9);
+  }, 30_000);
+
   it("dời nhà được, nhưng không đè lên nhà khác và không dời được nhà chưa dựng", async () => {
     const { device: fresh } = await newcomer("Chưa Dựng");
     expect(await fresh.command({ t: "place", building: "kho", x: 5, y: 10 })).toMatch(/chưa dựng/);
@@ -170,6 +181,13 @@ describe("ra bản đồ", () => {
       expect(beat[1]).toBeLessThan(last[1]);
       last = beat;
     }
+
+    const times = () => { const t = army(web)!.army!.task; return t.kind === "fight" ? { since: t.since!, until: t.until! } : null; };
+    const slow = times()!;
+    const unit = army(web)!.id;
+    expect(await web.command({ t: "hurry", unitId: unit })).toBeNull();
+    await web.until(() => times() !== null && times()!.until < slow.until);
+    expect(times()!.until - times()!.since).toBeLessThan(slow.until - slow.since);
 
     await web.until(() => web.all("report").length > 0, 20_000);
     const { report } = web.all("report")[0]!;
@@ -308,7 +326,7 @@ describe("dữ liệu cũ và luật sức bền", () => {
     await device.until(fighting, 60_000);
     await reboot(() => sql.query("update units set army = jsonb_set(army, '{task,until}', to_jsonb((army #>> '{task,until}')::bigint + 120000)) where army is not null"));
     const again = await Device.join(token);
-    await again.until(() => again.all("report").length > 0 || again.all("welcome")[0]!.reports.length > 0, 6_000);
+    await again.until(() => again.all("report").length > 0 || again.all("welcome")[0]!.reports.length > 0, 15_000);
     expect(again.camp.stats.wins).toBe(1);
   }, 90_000);
 

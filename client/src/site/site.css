@@ -41,11 +41,11 @@
 .season .stage::before { background: linear-gradient(transparent 45%, rgb(5 11 26 / 0.7)); }
 .season .figure { left: 50%; top: auto; bottom: 14svh; height: min(80svh, 122vw); }
 .season .stage.near .figure { scale: 1.12; top: auto; bottom: 8svh; height: min(80svh, 122vw); }
-.speech { position: absolute; z-index: 2; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); translate: -50% 0; width: min(720px, calc(100% - 20px)); display: grid; gap: 8px; padding: 26px 30px 16px; color: var(--ink); border-image: var(--khung) / 34px stretch; filter: drop-shadow(0 12px 24px rgb(4 10 24 / 0.6)); animation: bang-len 0.6s 0.4s cubic-bezier(0.2, 1.2, 0.35, 1) both; }
+.season .speech { position: absolute; z-index: 2; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); translate: -50% 0; width: min(720px, calc(100% - 20px)); display: grid; gap: 8px; padding: 26px 30px 16px; color: var(--ink); border-image: var(--khung) / 34px stretch; filter: drop-shadow(0 12px 24px rgb(4 10 24 / 0.6)); animation: bang-len 0.6s 0.4s cubic-bezier(0.2, 1.2, 0.35, 1) both; }
 .season .speech > b { color: #8a3c10; font: 800 21px/1.2 var(--title); }
-.speech p { min-height: 4.6em; line-height: 1.5; text-wrap: pretty; animation: chu-ra 0.7s both; }
-.speech footer { display: flex; justify-content: flex-end; align-items: center; gap: 22px; }
-.speech .primary { min-width: 190px; min-height: 54px; font: 800 18px/1.1 var(--title); }
+.season .speech p { min-height: 4.6em; line-height: 1.5; text-wrap: pretty; animation: chu-ra 0.7s both; }
+.season .speech footer { display: flex; justify-content: flex-end; align-items: center; gap: 22px; }
+.season .speech .primary { min-width: 190px; min-height: 54px; font: 800 18px/1.1 var(--title); }
 
 @media (max-width: 820px) {
   .stage { min-height: min(178vw, 900px); }
@@ -53,8 +53,8 @@
 }
 /* Điện thoại nằm ngang, cả trong app */
 @media (max-height: 520px) and (orientation: landscape) {
-  .speech .primary { min-height: 46px; padding: 3px 22px 8px; font-size: 17px; }
+  .season .speech .primary { min-height: 46px; padding: 3px 22px 8px; font-size: 17px; }
   .season .figure, .season .stage.near .figure { left: 20%; bottom: -8svh; height: 104svh; }
-  .speech { left: auto; right: max(14px, env(safe-area-inset-right)); bottom: 14px; translate: none; width: 60%; padding: 18px 26px 10px; font-size: 15px; } .speech p { min-height: 0; }
+  .season .speech { left: auto; right: max(14px, env(safe-area-inset-right)); bottom: 14px; translate: none; width: 60%; padding: 18px 26px 10px; font-size: 15px; } .season .speech p { min-height: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .stage * { animation: none !important; transition: none !important; } }

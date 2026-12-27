@@ -139,10 +139,11 @@ export function applyOrder(camp: CampState, order: CampOrder, origin: Origin, bo
       const job = camp.jobs.find((j) => j.id === order.jobId);
       if (!job) throw new CommandError("Việc này đã xong.");
       if (job.startAt > now) throw new CommandError("Mẻ này còn đang chờ. Hãy rút ngắn mẻ đang luyện trước.");
-      const minutes = Math.min(order.minutes, Math.ceil((job.endAt - now) / 60_000));
-      if (minutes > camp.speedupMinutes) throw new CommandError("Bạn không còn đủ phút rút ngắn.");
-      camp.speedupMinutes -= minutes;
-      hasten(camp, job, minutes * 60_000, now);
+      // Chỉ trừ đúng số giây việc này còn lại, phần lẻ của phút vẫn nằm trong kho.
+      const seconds = Math.min(order.minutes * 60, Math.ceil((job.endAt - now) / 1000));
+      if (seconds > Math.round(camp.speedupMinutes * 60)) throw new CommandError("Bạn không còn đủ phút rút ngắn.");
+      camp.speedupMinutes = Math.round(camp.speedupMinutes * 60 - seconds) / 60;
+      hasten(camp, job, seconds * 1000, now);
       return;
     }
     case "dismiss": {

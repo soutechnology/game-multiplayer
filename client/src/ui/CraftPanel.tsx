@@ -1,7 +1,7 @@
 import { useState } from "react";
 import {
   AIR, ALLIANCE, BRANCH, BRANCHES, BRANCH_UNLOCK, BUILDING, BUILDINGS, CHAT, CRAFT, CRAFTS, NAVY, PRODUCER, QUIRK, QUIRKS, QUIRK_MARKS, RANK_MAX, REGIONAL_TRAINING, SCALE_MARKS, SIZE, TIER, TIERS, TRADE,
-  branchesOf, openQuirks, campRow, campScale, carveBlocked, craftRules, doneToday, housing, levelRow, markPrice, marksOf, pointsToday, quirkAt, quirkBlocked,
+  branchesOf, openQuirks, NEED_DEED, campRow, campScale, carveBlocked, craftRules, doneToday, housing, levelRow, markPrice, marksOf, pointsToday, quirkAt, quirkBlocked,
   type CampState, type Craft,
 } from "@game/shared";
 import { Cost, Icon, Lack, Progress, duration, num, type Run } from "./common.tsx";
@@ -42,7 +42,9 @@ export function CraftPanel(props: Props) {
       <div className="block">
         <h3>Năm nghề</h3>
         <p className="muted">Làm việc nào thì nghề đó được điểm. Nghề nào đủ {num(price.points)} điểm cũng đưa trại lên Bậc Trại {marks + 1} được.</p>
+        <p className="gain"><span>Giá lên Bậc Trại {marks + 1}</span></p>
         <Cost cost={price.cost} camp={camp} />
+        {camp.craft.resting && <p className="warn">{NEED_DEED}</p>}
         {price.off > 0 && <p className="outlook good">Đuổi Kịp: thế giới đã đi trước, nên bậc này được giảm {share(price.off)} cả điểm lẫn tài nguyên.</p>}
         {doubleUntil > now && <p className="outlook good">Trại mới được điểm gấp đôi, còn {duration((doubleUntil - now) / 1000)}.</p>}
         {CRAFTS.map((id) => <CraftRow key={id} id={id} points={price.points} {...props} />)}
@@ -94,7 +96,7 @@ function CraftRow({ id, points, camp, pace, day, run }: Props & { id: Craft; poi
         {full ? <p className="muted">Nghề này đã ở cấp cao nhất. Lên Bậc Trại tiếp bằng nghề khác nhé.</p> : (
           <>
             <Progress share={have / points} />
-            <small>{num(have)} / {num(points)} điểm. {today >= 2 * daily ? "Hôm nay đã hết điểm nghề này." : today >= daily ? "Hôm nay làm tiếp chỉ được nửa điểm." : `Hôm nay còn ${num(daily - today)} điểm tính đủ.`}</small>
+            <small>{have >= points ? `Đủ điểm${have - points >= 1 ? `, dư ${num(have - points)}` : ""}.` : `${num(have)} / ${num(points)} điểm.`} {today >= 2 * daily ? "Hôm nay đã hết điểm nghề này." : today >= daily ? "Hôm nay làm tiếp chỉ được nửa điểm." : `Hôm nay còn ${num(daily - today)} điểm tính đủ.`}</small>
           </>
         )}
         <small className="muted">{how}</small>

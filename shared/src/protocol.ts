@@ -53,6 +53,10 @@ export const ClientMessage = z.discriminatedUnion("t", [
   /** Cho một đạo quân mới rời trại. Chỗ đến có bầy thú thì đánh, có bãi thì thu thập, có cờ thì giữ hoặc hạ, không có gì thì đóng quân. raid: đánh đạo quân này của người khác. chore: giao việc, đạo tự đi tiếp tới khi hết phần có ích của ngày. found: tới nơi thì dựng doanh trại rồi ở lại nghỉ. */
   z.object({ t: z.literal("dispatch"), id, /** Bỏ trống thì tướng đi một mình. */ troops: squad, leaders, x: tile, y: tile, raid: id.optional(), siege, boss, chore: z.boolean().optional(), found: z.boolean().optional() }),
   z.object({ t: z.literal("recall"), id, unitId: id }),
+  /** Bỏ qua phần xem trận đánh thú. Thắng thua đã tính từ lúc vào trận, chỉ cho xong sớm. */
+  z.object({ t: z.literal("skip"), id, unitId: id }),
+  /** Xem trận nhanh gấp đôi. */
+  z.object({ t: z.literal("hurry"), id, unitId: id }),
   /** Đạo quân bộ đang đứng cạnh nước lên đoàn thuyền của mình. */
   z.object({ t: z.literal("board"), id, unitId: id, fleet: id }),
   /** Đoàn thuyền cho quân bộ đổ xuống một ô đất sát bờ. */

@@ -46,11 +46,13 @@ export function RankPanel({ ranks, now, onAsk, onClose }: {
       )}
       {!shown ? <p className="muted">Đang tải…</p> : (
         <div key={`${board}:${faction}:${shown.bracket}`} className="tab-page">
-          <div className="mine">{mine ? <Row row={mine} board={board} mine /> : <p className="muted">{absence(board, shown.own, shown.bracket)}</p>}</div>
+          {!mine && <div className="mine"><p className="muted">{absence(board, shown.own, shown.bracket)}</p></div>}
           {shown.closesAt && <p>Chốt sau {duration((shown.closesAt - now) / 1000)}. Người đứng đầu mang danh hiệu “{isWeekBoard(board) && RANKS.title[board]}” trong tuần kế tiếp.</p>}
           {shown.last && shown.last.length > 0 && <p className="muted">Tuần trước: {shown.last.map((w) => `${w.place}. ${w.name} (${scoreText(board, w.score)})`).join(", ")}.</p>}
           {shown.rows.length === 0 && <p className="muted">Chưa có {board === "lien_minh" ? "liên minh nào" : "ai"} trong bảng này.</p>}
           <ol className="ranks">{shown.rows.map((r) => <li key={r.id}><Row row={r} board={board} mine={r.id === mine?.id} /></li>)}</ol>
+          {/* Chỉ ghim dòng của mình khi mình không nằm trong danh sách. */}
+          {mine && !shown.rows.some((r) => r.id === mine.id) && <div className="mine"><Row row={mine} board={board} mine /></div>}
           <p className="muted">
             {shown.total > shown.rows.length && `Hiện ${shown.rows.length} trên ${num(shown.total)}. `}
             {NOTE[board]}{shown.rows.some((r) => r.gifted) && ` Dấu quà: ${board === "lien_minh" ? "có thành viên" : "người này"} từng được ban quản trị tặng quà.`}

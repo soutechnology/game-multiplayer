@@ -55,14 +55,17 @@ export const TuningBody = z.strictObject({
 const pick = ({ attack, rate, armor, pierce, hp }: CombatStats): CombatStats => ({ attack, rate, armor, pierce, hp });
 const table = <K extends PropertyKey, V>(keys: readonly K[], value: (key: K) => V) => Object.fromEntries(keys.map((k) => [k, value(k)])) as Record<K, V>;
 const beastSpan = (level: number) => 1.1 + 0.4 * level;
+/** Trận ngắn nhất bao nhiêu giây, đủ để người chơi kịp xem ai đang thắng. Đánh thành vốn đã dài. */
+const WATCHABLE = { beast: 6, field: 6, siege: BATTLE.beatSeconds.siege };
+const BEAST_MAX = 12;
 /** Bộ số trong balance.ts, dùng khi chưa ai chỉnh gì. */
 export const DEFAULT_TUNING: Tuning = {
   branch: table(TROOPS, (b) => pick(BRANCH[b])),
   beast: table(BEASTS, (b) => pick(BEAST[b])),
   tier: table(TIERS, (t) => TIER[t].stat),
   time: table(BATTLE_KINDS, (k) => ({
-    beat: BATTLE.beatSeconds[k], min: BATTLE.beatSeconds[k],
-    max: k === "beast" ? beastSpan(BEAST_LEVELS.length) : BATTLE.beatSeconds[k] * BATTLE.maxBeats,
+    beat: BATTLE.beatSeconds[k], min: WATCHABLE[k],
+    max: k === "beast" ? BEAST_MAX : BATTLE.beatSeconds[k] * BATTLE.maxBeats,
   })),
   leader: table(GENERALS, (g) => ({ power: GENERAL[g].power, beats: GENERAL[g].beats })),
   lead: { ...LEAD }, land: { ...LAND_EDGE },
@@ -82,7 +85,7 @@ let live = DEFAULT_TUNING;
 export const tuning = (): Tuning => live;
 export function applyTuning(next: Tuning): void { live = next; }
 
-/** Trận đánh thú dài nhất bao nhiêu giây. Mặc định cấp 1 là 1,5 giây, cấp 15 là 7,1 giây. */
+/** Trận đánh thú dài nhất bao nhiêu giây theo cấp. Mặc định cấp 1 là 2,5 giây, cấp 15 là 12 giây, rồi không ngắn hơn mức tối thiểu 8 giây. */
 export const beastSeconds = (level: number, t = live) => (t.time.beast.max * beastSpan(level)) / beastSpan(BEAST_LEVELS.length);
 /** Trận ít nhịp thì ngắn, nhưng luôn nằm giữa mức ngắn nhất và dài nhất. Chỉ đổi thời lượng, không đổi thắng thua. */
 export function battleSeconds(kind: "beast", beats: number, level: number, t?: Tuning): number;

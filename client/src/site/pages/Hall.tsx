@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { BRANCH, FACTION_NAME, GENERAL, GENERALS, RARITY_NAME, type General } from "@game/shared";
-import { orderText, plain, roleText } from "../lore.ts";
+import { orderText, roleText } from "../lore.ts";
 import { figure, thumb } from "../pictures.ts";
 
 /** Tướng chưa có cách nhận thì chưa đưa lên trang. */
@@ -20,7 +20,7 @@ export function Hall() {
           <dl>
             {g.branch && <><dt>Dẫn giỏi nhất</dt><dd>{g.also || g.branch !== BRANCH[g.branch as keyof typeof BRANCH]?.role ? roleText(g.branch) : BRANCH[g.branch].name}{g.also && `, ${roleText(g.also)}`}</dd></>}
             <dt>Lệnh {g.order}</dt><dd>{orderText(id)}</dd>
-            {g.pair && <><dt>Khi đi cùng quân ruột</dt><dd>{plain(g.pair)}</dd></>}
+            {g.pair && <><dt>Khi đi cùng quân ruột</dt><dd>{g.pair}</dd></>}
           </dl>
         </div>
       </div>

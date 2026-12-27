@@ -425,7 +425,8 @@ export function healPrice(camp: CampState, troops: Troops, origin: Origin): Pric
 }
 
 /** Chỗ đặt nhà hợp lệ: nằm trong khu đất và không đè lên nhà khác. */
-export function canPlace(camp: CampState, building: Building, x: number, y: number): boolean {
+/** gap: số ô trống muốn chừa thêm so với nhà bên cạnh, theo chiều ngang và dọc. Chỉ dùng khi gợi ý chỗ, người chơi vẫn được đặt sát. */
+export function canPlace(camp: CampState, building: Building, x: number, y: number, gap: readonly [number, number] = [0, 0]): boolean {
   const { size } = BUILDING[building];
   const plot = plotSize(campScale(camp));
   if (x < 0 || y < 0 || x + size > plot || y + size > plot) return false;
@@ -433,7 +434,8 @@ export function canPlace(camp: CampState, building: Building, x: number, y: numb
     if (other === building || !isStanding(camp, other)) return true;
     const at = camp.buildings[other];
     const s = BUILDING[other].size;
-    return x + size <= at.x || at.x + s <= x || y + size <= at.y || at.y + s <= y;
+    const [gx, gy] = gap;
+    return x + size + gx <= at.x || at.x + s + gx <= x || y + size + gy <= at.y || at.y + s + gy <= y;
   });
 }
 
@@ -441,18 +443,23 @@ export function canPlace(camp: CampState, building: Building, x: number, y: numb
 export function freeSpot(camp: CampState, building: Building, near?: { x: number; y: number }): { x: number; y: number } | null {
   const half = BUILDING[building].size / 2;
   const [x, y] = near ? [Math.round(near.x - half), Math.round(near.y - half)] : BUILDING[building].at;
-  if (canPlace(camp, building, x, y)) return { x, y };
   const plot = plotSize(campScale(camp));
-  let best: { x: number; y: number } | null = null;
   const far = (at: { x: number; y: number }) => Math.hypot(at.x - x, at.y - y);
-  for (let row = 0; row < plot; row++) {
-    for (let column = 0; column < plot; column++) {
-      const at = { x: column, y: row };
-      if ((!best || far(at) < far(best)) && canPlace(camp, building, column, row)) best = at;
+  // Hình nhà cao hơn ô đất và nhãn tên nằm dưới chân, nên tìm chỗ thoáng trước, đất chật mới đặt sát.
+  for (const gap of ROOMY) {
+    if (canPlace(camp, building, x, y, gap)) return { x, y };
+    let best: { x: number; y: number } | null = null;
+    for (let row = 0; row < plot; row++) {
+      for (let column = 0; column < plot; column++) {
+        const at = { x: column, y: row };
+        if ((!best || far(at) < far(best)) && canPlace(camp, building, column, row, gap)) best = at;
+      }
     }
+    if (best) return best;
   }
-  return best;
+  return null;
 }
+const ROOMY = [[2, 3], [1, 2], [0, 0]] as const;
 
 /** Việc xây hoặc học sắp xong thì được chạm để xong ngay. */
 export const canFinishFree = (camp: CampState, job: Job, now: number): boolean =>

@@ -5,7 +5,7 @@ import {
 } from "@game/shared";
 import { Dyed } from "../Dyed.tsx";
 import { TUNIC } from "../dye.ts";
-import { LINE_UP, plain, roleText } from "../lore.ts";
+import { LINE_UP, roleText } from "../lore.ts";
 import { bossFigures, figure, thumb } from "../pictures.ts";
 
 type Who = Troop | Beast | Boss;
@@ -59,8 +59,8 @@ function Note({ who, among }: { who: Who; among: readonly Who[] }) {
       {who_ && <p className="unit-story">{who_}.</p>}
       <Stats troop={who} among={among as readonly Troop[]} />
       <dl className="facts">
-        {isRegional(who) && <><dt>Tài riêng</dt><dd>{plain(REGIONAL[who].trait)}</dd><dt>Ai luyện được</dt><dd>{REGIONAL[who].faction ? `Chỉ phe ${FACTION_NAME[REGIONAL[who].faction]}` : "Phe nào cũng được, khi trại ở đúng vùng đất"}</dd></>}
-        {(isShip(who) || isFlyer(who)) && <><dt>Tài riêng</dt><dd>{plain((isShip(who) ? SHIP[who] : FLYER[who]).use)}</dd></>}
+        {isRegional(who) && <><dt>Tài riêng</dt><dd>{REGIONAL[who].trait}</dd><dt>Ai luyện được</dt><dd>{REGIONAL[who].faction ? `Chỉ phe ${FACTION_NAME[REGIONAL[who].faction]}` : "Phe nào cũng được, khi trại ở đúng vùng đất"}</dd></>}
+        {(isShip(who) || isFlyer(who)) && <><dt>Tài riêng</dt><dd>{(isShip(who) ? SHIP[who] : FLYER[who]).use}</dd></>}
         <dt>Khắc</dt><dd>{info.beats.map(roleText).join(", ")}</dd>
         {info.strong.length > 0 && <><dt>Đánh khỏe ở</dt><dd>{info.strong.map((g) => GROUND_NAME[g]).join(", ")}</dd></>}
         {info.weak.length > 0 && <><dt>Đánh yếu ở</dt><dd>{info.weak.map((g) => GROUND_NAME[g]).join(", ")}</dd></>}

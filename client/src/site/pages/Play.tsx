@@ -48,7 +48,7 @@ export function Play() {
         <h2>Đánh nhau trong bốn câu</h2>
         <ul className="rules">
           <li><b>Chọn quân khắc.</b> Đánh loại mình khắc thì mạnh hơn 30%.</li>
-          <li><b>Mất nửa quân là thua.</b> Mỗi trận tối đa mười lượt đánh.</li>
+          <li><b>Mất nửa quân là thua.</b> Mỗi trận tối đa mười nhịp.</li>
           <li><b>Người đi đánh phải phá được đối thủ.</b> Hết lượt mà chưa ai vỡ thì bên giữ đất thắng.</li>
           <li><b>Lính gục phần lớn chỉ bị thương.</b> Chữa ở Lều Lá Thuốc rẻ bằng một phần mười luyện mới.</li>
         </ul>

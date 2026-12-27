@@ -81,6 +81,8 @@ export function applyCraftRules(next: CraftRules): void { live = next; }
 // ------------------------------------------------------------------ Trạng thái
 
 export interface CraftState {
+  /** Vừa lên Bậc Trại, chưa làm thêm việc nào. Trại cũ không có ô này. */
+  resting?: boolean;
   ranks: Record<Craft, number>;
   /** Điểm đang để dành của từng nghề. */
   points: Record<Craft, number>;
@@ -136,6 +138,7 @@ export function earn(camp: CampState, deed: Deed, pace: number, { share = 1, onc
     craft.once.push(once);
   }
   if (deed === "giup_dong_minh" && ++craft.helps > DEED_LIMIT.helpsPerDay) return 0;
+  delete craft.resting;
   const { craft: id } = DEED[deed];
   const raw = craft.today[id] + live.points[deed] * Math.max(0, Math.min(1, share));
   const got = (credited(raw, live) - credited(craft.today[id], live)) * (camp.at < craft.doubleUntil ? 2 : 1);
@@ -178,11 +181,14 @@ export function markPrice(marks: number, worldDay: number): MarkPrice {
     cost: Object.fromEntries(RESOURCES.filter((r) => r !== "quang" && cost[r]).map((r) => [r, cost[r as keyof typeof cost]])), off,
   };
 }
+/** Câu nhắc khi vừa lên bậc mà chưa làm thêm việc gì. */
+export const NEED_DEED = "Vừa lên Bậc Trại. Làm thêm một việc bất kỳ rồi mới lên tiếp được, điểm dư vẫn giữ nguyên.";
 /** Vì sao chưa nâng được nghề này, null là được. */
 export function carveBlocked(camp: CampState, id: Craft, worldDay: number): string | null {
   if (camp.craft.ranks[id] >= RANK_MAX) return `${CRAFT[id].name} đã ở cấp cao nhất.`;
   const { points, cost } = markPrice(marksOf(camp), worldDay);
   if (camp.craft.points[id] < points) return `Cần ${points} điểm ${CRAFT[id].name}.`;
+  if (camp.craft.resting) return NEED_DEED;
   return RESOURCES.some((r) => camp.resources[r] < (cost[r] ?? 0)) ? "Chưa đủ tài nguyên." : null;
 }
 /** Phải kiểm carveBlocked trước. */
@@ -191,6 +197,7 @@ export function carve(camp: CampState, id: Craft, worldDay: number): void {
   for (const r of RESOURCES) camp.resources[r] -= cost[r] ?? 0;
   camp.craft.points[id] -= points;
   camp.craft.ranks[id]++;
+  camp.craft.resting = true;
 }
 /** Chia lại cấp nghề của trại cũ. */
 export function resplitBlocked(camp: CampState, ranks: Record<Craft, number>): string | null {

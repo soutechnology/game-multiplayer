@@ -80,7 +80,7 @@ function Room({ channel, group, chat, ally, player, camp, run, onShow, onAllianc
     <div className="room">
       {group && <GroupBar group={group} player={player} run={run} />}
       <div ref={box} className="lines" role="log" aria-live="polite" onScroll={(e) => { const el = e.currentTarget; atEnd.current = el.scrollHeight - el.scrollTop - el.clientHeight < 60; }}>
-        {lines.length === 0 && <p className="muted">Chưa có ai nói gì. Bạn mở lời trước nhé.</p>}
+        {lines.length === 0 && <p className="muted">Chào mừng bạn tới Thương Nguyên. Chưa có ai nói gì, hãy chào một câu. Muốn có người cùng chơi và được giúp xây nhanh, mở mục Liên minh để vào một nhóm.</p>}
         {lines.map((l) => (
           <div key={l.id} className={`said ${l.from === player.id ? "mine" : ""}`}>
             <button className={`name ${l.faction}`} disabled={l.from === player.id} onClick={() => setOpened(opened === l.id ? null : l.id)}>{speaker(l)}</button>
