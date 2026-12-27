@@ -93,20 +93,3 @@ function CodeCard({ name, code, onClose }: { name: string; code: string; onClose
     </div>
   );
 }
-
-const WAIT_MS = 3 * 86_400_000;
-
-/** Nhắc lấy mã khôi phục khi trại đã có công xây dựng. Bấm để sau thì ba ngày nữa mới nhắc lại. */
-export function RecoveryReminder({ playerId, onOpen }: { playerId: string; onOpen: () => void }) {
-  const key = `trieu-rut.nhac-ma.${playerId}`;
-  const [hiddenAt, setHiddenAt] = useState(() => Number(localStorage.getItem(key)));
-  if (Date.now() - hiddenAt < WAIT_MS) return null;
-  const hide = () => { const now = Date.now(); localStorage.setItem(key, String(now)); setHiddenAt(now); };
-  return (
-    <div className="food-warning" role="status">
-      <span>Lấy mã khôi phục để không mất trại khi quên mật khẩu.</span>
-      <button onClick={() => { hide(); onOpen(); }}>Lấy mã</button>
-      <button onClick={hide}>Để sau</button>
-    </div>
-  );
-}

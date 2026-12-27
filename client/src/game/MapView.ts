@@ -36,6 +36,10 @@ const OUTPOST_SCALE = 0.9;
 /** Thu nhỏ quá mức này thì bỏ số cấp trên bãi và bầy thú cho đỡ rối. */
 const SITE_LABEL_ZOOM = 0.62;
 const SITE_ZOOM = 0.22;
+/** Số cấp trên bản đồ không bao giờ nhỏ hơn mức này so với cỡ chữ gốc. */
+const LABEL_SCALE = 1.25;
+/** Trinh sát chỉ là một con chim đi lẻ, vẽ nhỏ để không che trại. */
+const SCOUT_SCALE = 0.55;
 /** Hai bên đứng cách tâm chừng này khi đánh. */
 const FIGHT_GAP = 62;
 /** Trùm to nên phải dọn cây rộng hơn trại. Quân đứng trong khoảng này là đang vây trùm. */
@@ -46,7 +50,7 @@ const FISH = { frames: 12, fps: 9 };
 /** Gió chỉ thổi khi nhìn đủ gần để thấy, đỡ tốn máy. */
 const SWAY_ZOOM = 0.45;
 
-interface SiteView { root: Container; label: Text; /** Thú có hoạt cảnh đứng thở, cá quẫy. */ play?: (seconds: number) => void; livery: Livery; size: number }
+interface SiteView { root: Container; label: Text; /** Nền của số cấp. */ badge: Graphics; /** Thú có hoạt cảnh đứng thở, cá quẫy. */ play?: (seconds: number) => void; livery: Livery; size: number }
 
 /** Trại chính, hoặc doanh trại dựng ngoài bản đồ. */
 interface CampView { root: Container; sprite: Sprite; label: Text; livery: Livery; look: string }
@@ -468,6 +472,11 @@ export class MapView {
     if (this.viewport) this.viewport.moveCenter(x * TILE_W + aside / 2 / this.viewport.scale.x, y * TILE_H);
   }
 
+  /** Phóng to hay thu nhỏ quanh giữa màn hình, cho nút trên bản đồ. */
+  zoom(by: number): void {
+    if (this.viewport) this.viewport.setZoom(Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, this.viewport.scale.x * by)), true);
+  }
+
   select(unitId: string | null): void {
     this.selectedId = unitId;
   }
@@ -647,9 +656,16 @@ export class MapView {
       if (burning) view.livery.update(view.root.x, view.root.y, view.size * boost, view.root.alpha * (site.kind === "beast" ? 0.45 : 1), seconds, site.kind === "dock" ? 150 * boost : 0);
       // Khung chứa đã phóng to sẵn, nên phần gắn trong đó không nhân thêm lần nữa.
       view.livery.root.scale.set(view.size);
-      view.label.visible = scale >= SITE_LABEL_ZOOM;
+      view.label.visible = view.badge.visible = view.root.visible && scale >= SITE_LABEL_ZOOM;
       const text = labelOf(site);
-      if (view.label.text !== text) view.label.text = text;
+      const grow = Math.max(1, LABEL_SCALE / (boost * scale));
+      if (view.label.text !== text || view.label.scale.x !== grow) {
+        view.label.text = text;
+        view.label.scale.set(grow);
+        const width = Math.max(view.label.height, view.label.width + 6 * grow);
+        view.badge.clear().roundRect(-width / 2, view.label.y, width, view.label.height, view.label.height / 2)
+          .fill({ color: 0x17100b, alpha: 0.82 }).stroke({ color: 0xf3dca6, width: 1.5 * grow, alpha: 0.9 });
+      }
     }
   }
 
@@ -753,17 +769,18 @@ export class MapView {
     }
     const label = new Text({
       text: labelOf(site),
-      style: { fontFamily: "Nunito", fontWeight: "800", fontSize: 12, fill: 0xffffff, stroke: { color: big ? 0x8a5a10 : site.kind === "node" ? 0x2f6b4a : site.kind === "ruin" ? 0x4a4540 : site.kind === "dock" ? FACTION_COLOR[site.faction] : 0x8c2f1f, width: 5, join: "round" } },
+      style: { fontFamily: "Nunito", fontWeight: "800", fontSize: 13, fill: 0xffffff, stroke: { color: big ? 0x8a5a10 : site.kind === "node" ? 0x2f6b4a : site.kind === "ruin" ? 0x4a4540 : site.kind === "dock" ? FACTION_COLOR[site.faction] : 0x8c2f1f, width: 5, join: "round" } },
       resolution: 2,
     });
     label.anchor.set(0.5, 0);
     label.position.set(0, big ? 26 : 14);
-    root.addChild(sprite, livery.root, label);
-    this.captions.attach(label);
+    const badge = new Graphics();
+    root.addChild(sprite, livery.root, badge, label);
+    this.captions.attach(badge, label);
     root.position.set((site.x + 0.5) * TILE_W, (site.y + 0.5) * TILE_H);
     root.zIndex = root.y;
     this.objectLayer.addChild(root);
-    const view: SiteView = { root, label, livery, size };
+    const view: SiteView = { root, label, badge, livery, size };
     if (fish) {
       view.play = (seconds) => {
         const texture = this.textures[`bai_ca_${String(Math.floor(seconds * FISH.fps + Math.abs(site.x)) % FISH.frames).padStart(2, "0")}`];
@@ -982,7 +999,7 @@ export class MapView {
       const actor = this.actor(unit.id, { code: army ? mainBranch(army.troops, army.wounded, army.leaders?.chief) : "trinh_sat", faction: player!.faction, squad: army !== null && !alone, label: "Trinh sát", own: true, leader: army?.leaders?.chief });
       const at = this.client.unitPosition(unit);
       actor.selected = unit.id === this.selectedId;
-      actor.scale.set(boost);
+      actor.scale.set(army ? boost : boost * SCOUT_SCALE);
       const task = army?.task;
       const enemy = task?.kind === "fight" ? { code: task.bandit ? "cuop" : task.beast, faction: null, name: task.bandit ? "Cướp đói" : BEAST[task.beast].name } : task?.kind === "duel" ? { code: task.foe.look, faction: task.foe.faction, name: task.foe.tag ? `[${task.foe.tag}]` : task.foe.name } : null;
       if (army && enemy && (task?.kind === "fight" || task?.kind === "duel") && task.battle && task.since !== null && task.until !== null) {
@@ -1034,7 +1051,7 @@ export class MapView {
       present.add(other.id);
       const at = predict(other, now);
       const actor = this.actor(other.id, { code: other.kind === "convoy" || other.kind === "cart" ? "doan_hang" : other.look ?? "trinh_sat", faction: other.faction, squad: other.kind === "army" && !other.solo, label: titled(other.tag, other.name), own: false, leader: other.leader });
-      actor.scale.set(boost);
+      actor.scale.set(other.kind === "scout" ? boost * SCOUT_SCALE : boost);
       if (other.duel) {
         // Trận của hai người khác: người đứng xem cũng thấy thanh máu và quân thưa dần của cả hai bên.
         const { foeId, battle, since, until } = other.duel;

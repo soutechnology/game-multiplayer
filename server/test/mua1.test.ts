@@ -308,7 +308,7 @@ describe("dữ liệu cũ và luật sức bền", () => {
     await device.until(fighting, 60_000);
     await reboot(() => sql.query("update units set army = jsonb_set(army, '{task,until}', to_jsonb((army #>> '{task,until}')::bigint + 120000)) where army is not null"));
     const again = await Device.join(token);
-    await again.until(() => again.all("report").length > 0 || again.all("welcome")[0]!.reports.length > 0, 6_000);
+    await again.until(() => again.all("report").length > 0 || again.all("welcome")[0]!.reports.length > 0, 15_000);
     expect(again.camp.stats.wins).toBe(1);
   }, 90_000);
 

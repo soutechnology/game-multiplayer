@@ -205,10 +205,10 @@ describe("trận đánh", () => {
 });
 
 describe("thời lượng đánh thú", () => {
-  it("bầy cấp 1 xong trong 1,5 giây, bầy lớn nhất không quá 7,5 giây", () => {
-    expect(beastSeconds(1)).toBeCloseTo(1.5);
-    expect(beastSeconds(BEAST_LEVELS.length)).toBeLessThanOrEqual(7.5);
-    expect(battleSeconds("beast", 10, 1)).toBeCloseTo(1.5);
+  it("trận nào cũng diễn ít nhất 6 giây để kịp xem, bầy lớn nhất không quá 12 giây", () => {
+    expect(battleSeconds("beast", 1, 1)).toBe(6);
+    expect(battleSeconds("field", 1)).toBe(6);
+    expect(beastSeconds(BEAST_LEVELS.length)).toBeLessThanOrEqual(12);
   });
 
   it("quân mạnh hạ cùng một bầy nhanh hơn quân yếu", () => {
@@ -270,11 +270,11 @@ describe("nhiệm vụ làm thêm", () => {
 });
 
 describe("chỉnh chỉ số trận", () => {
-  it("số mặc định cho trận nhanh gấp đôi bản 0.24", () => {
+  it("số mặc định: trận đủ lâu để xem, đánh thành giữ nguyên", () => {
     expect(battleSeconds("field", 4)).toBe(6);
     expect(battleSeconds("siege", 10)).toBe(25);
-    expect(battleSeconds("beast", 1, 1)).toBeCloseTo(0.75);
-    expect(battleSeconds("beast", 10, 15)).toBeCloseTo(7.1);
+    expect(battleSeconds("beast", 1, 1)).toBe(6);
+    expect(battleSeconds("beast", 10, 15)).toBeCloseTo(7.5);
   });
 
   it("đánh thử bản nháp không đụng tới bản đang dùng", () => {

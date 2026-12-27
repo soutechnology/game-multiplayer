@@ -95,19 +95,18 @@ function NewBuilding({ building, camp, origin, now, pace, run, onOpen, onPlace, 
 }
 
 /** Danh sách nhà chưa dựng. Dựng nhà nào trước cũng được, nhà chưa mở thì hiện mờ và ghi còn thiếu gì. */
-export function BuildMenu({ camp, onOpen, onPlace, onClose }: Pick<Props, "camp" | "onOpen" | "onPlace" | "onClose">) {
+export function BuildMenu({ camp, pace, onOpen, onPlace, onClose }: Pick<Props, "camp" | "pace" | "onOpen" | "onPlace" | "onClose">) {
   const waiting = BUILDINGS.filter((b) => !isStanding(camp, b)).sort((a, b) => Number(upgradeBlocked(camp, a) !== null) - Number(upgradeBlocked(camp, b) !== null));
   const ready = freeBuilders(camp) > 0 && canPay(camp, NEW_BUILDING.cost);
   return (
     <Sheet title="Dựng nhà" icon={<Icon name="xay_dung" size={52} />} onClose={onClose} wide>
-      {waiting.length > 0 && <Cost cost={NEW_BUILDING.cost} camp={camp} />}
       {freeBuilders(camp) <= 0 && <p className="warn">Cả hai đội xây đều đang bận.</p>}
       {waiting.map((b) => {
         const need = upgradeBlocked(camp, b);
         return (
           <article key={b} className={`plan ${need ? "locked" : ""}`}>
             <span className="plan-pic"><img src={`/cong_trinh/icon_${b}.webp`} alt="" />{need && <Icon name="khoa" size={24} />}</span>
-            <div><strong>{BUILDING[b].name}</strong><p className="muted">{BUILDING[b].use}</p>{need && <p className="warn">{need}</p>}</div>
+            <div><strong>{BUILDING[b].name}</strong><p className="muted">{BUILDING[b].use}</p><Cost cost={NEW_BUILDING.cost} camp={camp} seconds={NEW_BUILDING.seconds / pace} />{need && <p className="warn">{need}</p>}</div>
             {need ? <button onClick={() => onOpen("nha_chinh")}>Xem</button> : <button className="primary" disabled={!ready} onClick={() => onPlace(b)}>Dựng</button>}
           </article>
         );

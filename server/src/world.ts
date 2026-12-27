@@ -702,6 +702,15 @@ export class World {
     });
   }
 
+  skip(playerId: string, commandId: string, unitId: string): Promise<void> {
+    return this.command(playerId, commandId, { why: "skip", detail: { dao: unitId } }, (draft, player) => {
+      const unit = this.draftUnit(draft, player, unitId);
+      const task = unit.army?.task;
+      if (task?.kind !== "fight" || task.until === null) throw new CommandError("Đạo này không đang đánh thú.");
+      task.until = draft.now;
+    });
+  }
+
   // ---------------------------------------------------------------- Giao việc
 
   /** Việc giao được ở ô này. Chỉ có bãi và bầy thú thường ở vùng nhà, vì ở vùng giữa phải tự tay điều quân. */

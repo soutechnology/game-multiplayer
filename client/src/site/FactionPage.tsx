@@ -50,7 +50,7 @@ function TroopNote({ troop }: { troop: Troop }) {
     <div className="note" key={troop}>
       <dl>{strengthOf(troop).map(([name, level]) => <div key={name}><dt>{name}</dt><dd aria-label={`${level} trên 5`}><Bar level={level} /></dd></div>)}</dl>
       {isRegional(troop) ? (
-        <p><b>{BRANCH[troop].name}.</b> {REGIONAL[troop].who}. {REGIONAL[troop].trait.replace("Nhịp đầu", "Lượt đánh đầu").replace("nhịp đầu", "lượt đánh đầu")} <em>Luyện được từ Bậc Trại {REGIONAL_TRAINING.marks}. Chỉ phe này có.</em></p>
+        <p><b>{BRANCH[troop].name}.</b> {REGIONAL[troop].who}. {REGIONAL[troop].trait} <em>Luyện được từ Bậc Trại {REGIONAL_TRAINING.marks}. Chỉ phe này có.</em></p>
       ) : (
         <p><b>{BRANCH[troop].name}.</b> Khắc {beats.map(roleText).join(", ")}. Đánh khỏe hơn ở {strong.map(groundName).join(" và ")}. <em>Phe nào cũng luyện được.</em></p>
       )}

@@ -2,7 +2,7 @@ import { useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import {
   BATTLE, BOND, FACTION_NAME, GENERAL, GENERALS, GROUNDS, GROUND_NAME, RARITY_NAME, SHARDS, SKILLS, SKILL_MAX,
   bondOf, countTroops, expToNext, favourName, isGrave, leaderBusy, leaderHp, leaderCap, levelForSkill, orderText, ownedLeaders, skillBlocked, skillCost, skillText, unlockBlocked, unlockCost,
-  FORCE_NAME, forceOf,
+  tuning, FORCE_NAME, forceOf,
   type CampState, type General, type Ground, type Lead, type OwnedLeader, type Troops,
 } from "@game/shared";
 import { leaderLine } from "../fx/lines.ts";
@@ -14,6 +14,11 @@ const portrait = (general: General) => `/tuong/${general}.webp`;
 export const Portrait = ({ general, size = 56 }: { general: General; size?: number }) => <img className="portrait" src={portrait(general)} alt="" width={size} height={size} loading="lazy" />;
 /** Lệnh tướng ở cấp kỹ năng đang có. */
 const orderScale = (level: number) => 0.5 + (level - 1) / 8;
+/** Mức của lệnh khi kỹ năng đạt cấp cao nhất. Lệnh không tính theo phần trăm thì bỏ trống. */
+const orderMax = (general: General, level: number) => {
+  const pct = GENERAL[general].text.includes("{p}") && level < SKILL_MAX ? Math.round(tuning().leader[general].power * 100) : 0;
+  return pct ? ` Tối đa ${pct}% khi kỹ năng cấp ${SKILL_MAX}.` : "";
+};
 
 const TABS = { tuong: "Tướng", ky_nang: "Kỹ năng", trang_bi: "Trang bị" } as const;
 type Tab = keyof typeof TABS;
@@ -36,6 +41,7 @@ export function LeadersPanel({ camp, busy, now, pace, run, onBuild, onClose }: {
   /** Hàng tướng dài hơn khung thì kéo tới tướng đang xem. */
   const team = useRef<HTMLDivElement>(null);
   useEffect(() => { void team.current?.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: "nearest", inline: "nearest" }); }, [open]);
+  const scrollTeam = (way: 1 | -1) => team.current?.scrollBy({ left: way * team.current.clientWidth * 0.8, behavior: "smooth" });
   const side = useRef<HTMLDivElement>(null);
   useEffect(() => { side.current?.scrollTo(0, 0); }, [open, tab]);
   return (
@@ -47,12 +53,16 @@ export function LeadersPanel({ camp, busy, now, pace, run, onBuild, onClose }: {
           <img className="body" src={`/tuong_toan_than/${open}.webp`} alt="" width={880} height={1165} />
           {own && <WornCells camp={camp} general={open} pick={tab === "trang_bi" ? pick : null} onPick={(next) => { setPicked(next); setTab("trang_bi"); }} />}
         </div>
+        <div className="gear-strip">
+        <button className="strip-arrow" aria-label="Xem tướng trước" onClick={() => scrollTeam(-1)}>‹</button>
         <div ref={team} className="gear-team">
           {[...ownedLeaders(camp), ...GENERALS.filter((g) => !camp.leaders.owned[g])].map((g) => (
             <button key={g} className={`mate ${camp.leaders.owned[g] ? "" : "locked"}`} aria-label={`${GENERAL[g].name}${camp.leaders.owned[g] ? "" : ", chưa có"}`} aria-pressed={g === open} onClick={() => setOpen(g)}>
               <img src={portrait(g)} alt="" width={44} height={44} loading="lazy" />
             </button>
           ))}
+        </div>
+        <button className="strip-arrow" aria-label="Xem tướng sau" onClick={() => scrollTeam(1)}>›</button>
         </div>
         <div ref={side} className="gear-side">
           {own ? (
@@ -131,7 +141,7 @@ function Skill({ general, index, level, children }: { general: General; index: n
       <span className="cell"><Icon name={SKILL_ICON[index]!} size={40} /></span>
       <div><strong>{SKILLS[index]}</strong><i className="gems" role="img" aria-label={`Cấp ${level} trên ${SKILL_MAX}`}>{Array.from({ length: SKILL_MAX }, (_, i) => <i key={i} className={i < level ? "" : "off"} />)}</i></div>
       {children}
-      <p>{skillText(general, index, level)}</p>
+      <p>{skillText(general, index, level)}{index === 0 && orderMax(general, level)}</p>
     </div>
   );
 }
@@ -201,7 +211,7 @@ function Fit({ general, troops }: { general: General; troops: Troops }) {
 }
 
 /** Chọn tướng chính, phó tướng và nhịp ra lệnh cho đạo quân sắp đi. */
-export function LeadPicker({ camp, troops, busy, now, pace, lead, onChange }: { camp: CampState; troops: Troops; busy: readonly General[]; now: number; pace: number; lead: Lead | null; onChange: (lead: Lead | null) => void }) {
+export function LeadPicker({ camp, troops, busy, now, pace, lead, onChange, calm = false }: { /** Đi việc không đánh nhau thì không hỏi lệnh. */ calm?: boolean; camp: CampState; troops: Troops; busy: readonly General[]; now: number; pace: number; lead: Lead | null; onChange: (lead: Lead | null) => void }) {
   const free = ownedLeaders(camp).filter((g) => !leaderBusy(camp, g, busy, now, pace));
   if (!free.length) return <p className="muted">Không có tướng nào rảnh. Đạo này đi không có tướng.</p>;
   const chief = lead && camp.leaders.owned[lead.chief] ? lead.chief : null;
@@ -222,11 +232,13 @@ export function LeadPicker({ camp, troops, busy, now, pace, lead, onChange }: { 
             {free.length > 1 && <label className="field">Phó tướng
               <select value={lead.deputy ?? ""} onChange={(e) => onChange({ chief, beat: lead.beat, ...(e.target.value && { deputy: e.target.value as General }) })}><option value="">Không có</option>{free.filter((g) => g !== chief).map(option)}</select>
             </label>}
-            {beats > 0 && <label className="field">Ra lệnh {GENERAL[chief].order} ở
+            {!calm && beats > 0 && <label className="field">Ra lệnh {GENERAL[chief].order} ở
               <select value={lead.beat} onChange={(e) => onChange({ ...lead, beat: Number(e.target.value) })}>{Array.from({ length: BATTLE.maxBeats }, (_, i) => <option key={i} value={i + 1}>nhịp {i + 1}</option>)}</select>
             </label>}
-            <Fit general={chief} troops={troops} />
-            <p className="muted">{GENERAL[chief].order}: {orderText(chief, orderScale(camp.leaders.owned[chief]!.skills[0]))}</p>
+            {!calm && <>
+              <Fit general={chief} troops={troops} />
+              <p className="muted">{GENERAL[chief].order}: {orderText(chief, orderScale(camp.leaders.owned[chief]!.skills[0]))}{orderMax(chief, camp.leaders.owned[chief]!.skills[0])}</p>
+            </>}
           </>
         )}
       </div>

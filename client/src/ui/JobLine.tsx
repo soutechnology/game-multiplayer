@@ -19,7 +19,7 @@ export function JobLine({ job, title, camp, now, run }: { job: Job; title: strin
           <button className="primary" onClick={() => run({ t: "finish", jobId: job.id })}>Xong ngay, miễn phí</button>
         ) : !waiting && (
           <button disabled={minutes < 1} onClick={() => run({ t: "speedup", jobId: job.id, minutes })}>
-            {minutes < 1 ? "Hết phút rút ngắn" : `Rút ngắn ${minutes} phút`}
+            {minutes < 1 ? "Hết phút rút ngắn" : minutes < need ? `Rút ngắn ${minutes} phút` : `Xong ngay, tốn ${minutes} phút`}
           </button>
         )}
         {job.kind === "learn" && <button onClick={() => run({ t: "cancel", jobId: job.id })}>Hủy, trả lại một nửa</button>}

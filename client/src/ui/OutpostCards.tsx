@@ -19,7 +19,8 @@ export function ArmyBars({ army, camp, now, pace }: { army: Army; camp: CampStat
   const chiefs = leaders ? [leaders.chief, ...(leaders.deputy ? [leaders.deputy] : [])].filter((g) => camp.leaders.owned[g]).map((g) => ({ name: GENERAL[g].name, hp: leaderHp(camp, g, now, pace) })) : [];
   return (
     <span className="bars">
-      <Bar label="Sức quân" value={vigor} tone={state === "fresh" ? "good" : state === "tired" ? "mid" : "bad"} note={VIGOR_NAME[state]} />
+      <Bar label="Thể lực" value={vigor} tone={state === "fresh" ? "good" : state === "tired" ? "mid" : "bad"} note={VIGOR_NAME[state]} />
+      {countTroops(army.wounded) > 0 && <small>Bị thương {num(countTroops(army.wounded))} / {num(countTroops(army.troops) + countTroops(army.wounded))} lính</small>}
       {chiefs.map(({ name, hp }) => <Bar key={name} label={name} value={hp} tone={isGrave(hp) ? "bad" : hp < 70 ? "mid" : "good"} note={isGrave(hp) ? "Trọng thương" : `${Math.round(hp)}%`} />)}
     </span>
   );

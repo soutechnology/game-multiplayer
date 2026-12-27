@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   CRAFTS, DEFAULT_CRAFT_RULES, QUIRKS, QUIRK_MARKS, QUIRK, SCALE_MARKS, applyCraftRules, buildingShare, campRow, campScale, carve, carveBlocked, catchUp, chooseQuirk, craftRules, doneToday, earn, findRegion, helpsLeft, housing, levelRow,
-  markPrice, marksOf, newCamp, openQuirks, quirkBlocked, resplitBlocked, roughly, settle, worldDay, DEED_LIMIT, SETTINGS, fight,
+  markPrice, marksOf, NEED_DEED, newCamp, openQuirks, quirkBlocked, resplitBlocked, roughly, settle, worldDay, DEED_LIMIT, SETTINGS, fight,
 } from "../src/index.ts";
 
 const HOUR = 3_600_000;
@@ -104,8 +104,12 @@ describe("Bậc Trại", () => {
     camp.craft.points.do_duong = 40;
     expect(carveBlocked(camp, "do_duong", 1)).toBeNull();
     carve(camp, "do_duong", 1);
+    expect(carveBlocked({ ...camp, craft: { ...camp.craft, points: { ...camp.craft.points, do_duong: 100 } } }, "do_duong", 1)).toBe(NEED_DEED);
+    earn(camp, "vung_moi", 1);
+    camp.craft.points.do_duong = 25;
     carve(camp, "do_duong", 1);
     expect([marksOf(camp), campScale(camp), camp.craft.points.do_duong]).toEqual([2, 2, 10]);
+    earn(camp, "vung_moi", 1);
     camp.craft.points.do_duong = 1e6;
     camp.resources.go = 0;
     expect(carveBlocked(camp, "do_duong", 1)).toMatch(/tài nguyên/);

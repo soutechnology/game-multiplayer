@@ -56,6 +56,10 @@ export const strengthOf = (troop: Troop): [name: string, level: number][] => Obj
 });
 
 export const roleText = (role: Role) => (isShipRole(role) ? `thuyền ${SHIP_ROLE_NAME[role].toLowerCase()}` : isFlyerRole(role) ? `quân bay ${FLYER_ROLE_NAME[role].toLowerCase()}` : BRANCH[role].name);
-export const orderText = (g: General) => GENERAL[g].text.replaceAll("{p}", String(Math.round(GENERAL[g].power * 100))).replace("{b} nhịp", `${GENERAL[g].beats} lượt đánh`);
-/** "Nhịp đầu" là chữ trong luật, người chơi đọc "lượt đánh đầu" thì dễ hiểu hơn. */
-export const plain = (text: string) => text.replace("Nhịp đầu", "Lượt đánh đầu").replace("nhịp đầu", "lượt đánh đầu").replaceAll("nhịp", "lượt đánh");
+/** Lệnh tướng lúc mới nhận, kỹ năng cấp 1 mạnh bằng một nửa mức tối đa. Cùng con số với màn xuất quân. */
+export const orderText = (g: General) => {
+  const { text, power, beats } = GENERAL[g];
+  const at = (scale: number) => String(Math.round(power * scale * 100));
+  const line = text.replaceAll("{p}", at(0.5)).replace("{b} nhịp", `${beats} nhịp`);
+  return text.includes("{p}") ? `${line} Tối đa ${at(1)}% khi kỹ năng cấp 5.` : line;
+};

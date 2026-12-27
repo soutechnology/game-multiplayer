@@ -8,6 +8,7 @@
 .choosing > h1 { position: absolute; left: calc(136px * var(--mat) + env(safe-area-inset-left)); bottom: calc(12px * var(--mat)); margin: 0; color: #fff0cc; font-weight: 700; font-size: calc(25px * var(--mat)); line-height: 1.2; text-shadow: 0 2px 6px rgb(0 0 0 / 0.9), 0 0 3px #000; } .choosing > h1::first-letter { text-transform: uppercase; }
 
 .choosing .sound-toggle { top: auto; bottom: 12px; right: calc(660px * var(--mat) + 40px + env(safe-area-inset-right)); }
+@media (min-height: 561px) and (min-aspect-ratio: 1/1) { .choosing .sound-toggle { top: 12px; bottom: auto; left: 12px; right: auto; } }
 .banners { position: absolute; left: calc(16px + env(safe-area-inset-left)); top: 50%; translate: 0 -50%; display: grid; gap: calc(7px * var(--mat)); }
 .banners legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .banners label { position: relative; display: grid; justify-items: center; width: calc(96px * var(--mat)); text-align: center; }

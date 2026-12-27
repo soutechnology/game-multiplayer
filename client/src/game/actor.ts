@@ -181,6 +181,8 @@ export class Actor extends Container {
     const reach = look.squad ? 46 : 28;
     this.ring.ellipse(0, 2, reach, reach * 0.55).fill({ color, alpha: 0.18 }).stroke({ color: look.own ? 0xffffff : color, width: 2.5, alpha: 0.95 });
     this.ring.visible = false;
+    // Vành màu phe luôn hiện dưới chân đạo quân, để quân không lẫn vào rừng.
+    if (look.faction && look.squad) this.addChild(new Graphics().ellipse(0, 2, reach, reach * 0.55).fill({ color, alpha: 0.3 }).stroke({ color: look.own ? 0xfff3c8 : color, width: look.own ? 3 : 2.5, alpha: 0.9 }));
     this.addChild(this.ring);
     const men = (look.squad ? (isRigged(this.picture) ? drill(look.code, this.aloft) : this.aloft ? FLIGHT : isShip(look.code as Troop) ? FLEET : WIDE.has(look.code) ? HERD : SQUAD) : ALONE).map(([x, y]): Member => {
       const root = new Container();

@@ -1,5 +1,5 @@
 import { FACTION_NAME, GENERAL, RESOURCE_NAME, REGIONAL, BRANCH, type Faction } from "@game/shared";
-import { CREED, LAND_OF, LINE_UP, plain } from "../lore.ts";
+import { CREED, LAND_OF, LINE_UP } from "../lore.ts";
 import { figure, thumb } from "../pictures.ts";
 
 export function Factions() {
@@ -25,7 +25,7 @@ export function Factions() {
               <div className="realm-troop">
                 <img src={figure(troop)} alt={BRANCH[troop].name} loading="lazy" />
                 <h3>Lính riêng: {BRANCH[troop].name}</h3>
-                <p>{plain(REGIONAL[troop as keyof typeof REGIONAL].trait)}</p>
+                <p>{REGIONAL[troop as keyof typeof REGIONAL].trait}</p>
               </div>
               <ul className="realm-generals" aria-label={`Tướng quê ${FACTION_NAME[f]}`}>
                 {land.generals.map((g) => <li key={g}><a href="#tuong-linh"><img src={thumb(g)} alt="" loading="lazy" /><span>{GENERAL[g].name}</span></a></li>)}

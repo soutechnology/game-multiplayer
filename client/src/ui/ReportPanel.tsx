@@ -11,28 +11,43 @@ export function ReportPanel({ reports, onShow, onClose }: { reports: readonly Re
   return (
     <Sheet title="Nhật ký" icon={<Icon name="kham_pha" size={52} />} onClose={onClose} wide>
       {reports.length === 0 && <p className="muted">Chưa có gì. Trận đánh và chuyến thu thập sẽ được ghi lại ở đây.</p>}
-      {reports.map((r) => (
-        <article key={r.id} className={`report ${r.kind === "battle" || r.kind === "duel" || r.kind === "boss" ? (r.won ? "won" : "lost") : ""}`}>
-          <header><strong>{headline(r)}</strong><time>{time.format(r.at)}</time></header>
-          {r.kind === "battle" && <BattleReport report={r} />}
-          {r.kind === "boss" && <BossReport report={r} />}
-          {r.kind === "duel" && (
-            <>
-            {r.solo ? <p><b className="ours-text">{LEADER_NAME[r.chief!]}</b> đi một mình, mất {r.solo.loss}% máu. <b className="theirs-text">Bên kia</b> {num(r.enemy)}, còn {num(r.enemyLeft)}.</p> : <p>
-              <b className="ours-text">Quân bạn</b> {num(countTroops(r.sent))}, bị thương {num(countTroops(r.fallen))}{countTroops(r.fallen) > 0 && ` (${listTroops(r.fallen)})`}. <b className="theirs-text">Bên kia</b> {num(r.enemy)}, còn {num(r.enemyLeft)}.
-            </p>}
-            {!r.won && r.end && <p className="warn">{lossReason(r.end, Boolean(r.solo))}</p>}
-            <Losses lost={r.lost} grave={r.grave} />
-            <Orders orders={r.orders} />
-            {Boolean(r.dead) && <p className="muted">Trong số đó {num(r.dead!)} người chết hẳn, vì trận ở vùng giữa.</p>}
-            {r.looted && <p>Lấy được {haulText(r.looted)}.</p>}
-            {r.robbed && <p>Bị lấy mất {haulText(r.robbed)}.</p>}
-            </>
-          )}
-          {(r.kind === "strike" || r.kind === "aftermath") && <p>{natureText(r)}</p>}
-          {r.kind === "gift" ? <p>{r.note}</p> : <button className="link" onClick={() => onShow(r.x, r.y)}>Xem trên bản đồ</button>}
-        </article>
-      ))}
+      {reports.map((r) => <Entry key={r.id} report={r} onShow={onShow} />)}
+    </Sheet>
+  );
+}
+
+/** Một dòng nhật ký. */
+function Entry({ report: r, onShow }: { report: Report; onShow: (x: number, y: number) => void }) {
+  return (
+    <article className={`report ${r.kind === "battle" || r.kind === "duel" || r.kind === "boss" ? (r.won ? "won" : "lost") : ""}`}>
+      <header><strong>{headline(r)}</strong><time>{time.format(r.at)}</time></header>
+      {r.kind === "battle" && <BattleReport report={r} />}
+      {r.kind === "boss" && <BossReport report={r} />}
+      {r.kind === "duel" && (
+        <>
+        {r.solo ? <p><b className="ours-text">{LEADER_NAME[r.chief!]}</b> đi một mình, mất {r.solo.loss}% máu. <b className="theirs-text">Bên kia</b> {num(r.enemy)}, còn {num(r.enemyLeft)}.</p> : <p>
+          <b className="ours-text">Quân bạn</b> {num(countTroops(r.sent))}, bị thương {num(countTroops(r.fallen))}{countTroops(r.fallen) > 0 && ` (${listTroops(r.fallen)})`}. <b className="theirs-text">Bên kia</b> {num(r.enemy)}, còn {num(r.enemyLeft)}.
+        </p>}
+        {!r.won && r.end && <p className="warn">{lossReason(r.end, Boolean(r.solo))}</p>}
+        <Losses lost={r.lost} grave={r.grave} />
+        <Orders orders={r.orders} />
+        {Boolean(r.dead) && <p className="muted">Trong số đó {num(r.dead!)} người chết hẳn, vì trận ở vùng giữa.</p>}
+        {r.looted && <p>Lấy được {haulText(r.looted)}.</p>}
+        {r.robbed && <p>Bị lấy mất {haulText(r.robbed)}.</p>}
+        </>
+      )}
+      {(r.kind === "strike" || r.kind === "aftermath") && <p>{natureText(r)}</p>}
+      {r.kind === "gift" ? <p>{r.note}</p> : <button className="link" onClick={() => onShow(r.x, r.y)}>Xem trên bản đồ</button>}
+    </article>
+  );
+}
+
+/** Bảng kết quả hiện giữa màn ngay sau trận, cùng số liệu với Nhật ký. Chỉ đóng khi người chơi bấm. */
+export function ResultSheet({ report, onShow, onClose }: { report: Report; onShow: (x: number, y: number) => void; onClose: () => void }) {
+  return (
+    <Sheet title="Kết quả trận đánh" icon={<Icon name="tan_cong" size={52} />} onClose={onClose} wide>
+      <Entry report={report} onShow={onShow} />
+      <button className="primary" onClick={onClose}>Đóng</button>
     </Sheet>
   );
 }
@@ -85,6 +100,7 @@ function BattleReport({ report: r }: { report: Extract<Report, { kind: "battle" 
           <div key={i}>
             <span><i className="ours" style={{ height: `${(a / start[0]) * 100}%` }} /><i className="theirs" style={{ height: `${(b / start[1]) * 100}%` }} /></span>
             <small>{i === 0 ? "đầu" : i}</small>
+            <small><b className="ours-text">{num(a)}</b><br /><b className="theirs-text">{num(b)}</b></small>
           </div>
         ))}
       </div>
