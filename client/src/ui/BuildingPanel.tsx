@@ -1,12 +1,12 @@
 import { useContext, useState } from "react";
-import {
+import { ratesPerHour,
   BRANCH, BUILDING, BUILDINGS, FACTION_NAME, GROUND_NAME, NEW_BUILDING, PEOPLE, PRODUCER, POINTS, RESOURCE_NAME, SIZE, SIZE_NAME, TIER, TIERS, TRAINING, VAULT,
   atMaxSize, batchLimit, branchesOf, branchUnlocked, buildJobs, campRow, canPay, countTroops, freeBuilders, healPrice, housing, inTraining, isBarracks, isStanding, jobTroops, levelRow, marchPace, marksOf, parseTroop,
   REGIONAL, REGIONAL_TRAINING, AIR, SHIP, TRAIT, FLYER, isFlyer, isFlyerRole, roleName, isRegional, isShip, isShipRole, learnPrice, regionalBlocked, regionalsOf, troopKey, MATERIALS, GOOD_NAME, REGION, regionsWith, materialsNeeded, troopMaterial, stockOf,
   recruitLimit, soldiersTotal, statsOf, studyPrice, trainPrice, tuning, upgradeBlocked, upgradePrice, wardCapacity,
   type Branch, type Building, type CampState, type Goods, type Origin, type Tier, type Troop, type Troops, type Yard,
 } from "@game/shared";
-import { BoostContext, Cost, FactionContext, GatherContext, Icon, homeOf, Lack, LoreContext, Sheet, Slider, StatRow, num, type Run } from "./common.tsx";
+import { duration, BoostContext, Cost, FactionContext, GatherContext, Icon, homeOf, Lack, LoreContext, Sheet, Slider, StatRow, num, type Run } from "./common.tsx";
 import { CraftPanel, Tidy } from "./CraftPanel.tsx";
 import { JobLine } from "./JobLine.tsx";
 
@@ -191,6 +191,7 @@ export function Training({ barracks, camp, now, pace, run }: Pick<Props, "camp" 
         ))}
       </div>
       <StatRow stats={statsOf(tuning().branch[branch], tier)} />
+      {tier > 1 && <p className="muted">Bậc {tier} mạnh gấp {(tuning().tier[tier] / tuning().tier[1]).toLocaleString("vi-VN", { maximumFractionDigits: 1 })} lính bậc 1 mà ăn như nhau, giá tài nguyên cho mỗi phần sức không đắt hơn.</p>}
       <p className="muted">
         Đi {(info.speed * marchPace(pace)).toLocaleString("vi-VN", { maximumFractionDigits: 1 })} ô mỗi giây. Khắc {info.beats.map((b) => (isShipRole(b) ? `thuyền vai ${roleName(b)}` : isFlyerRole(b) ? `quân bay vai ${roleName(b)}` : BRANCH[b].name)).join(", ")}.{info.strong.length > 0 && ` Mạnh ở ${info.strong.map((g) => GROUND_NAME[g]).join(", ")}.`}
       </p>
@@ -224,6 +225,7 @@ export function Training({ barracks, camp, now, pace, run }: Pick<Props, "camp" 
               ? "Lính đã bằng số dân. Hãy lên Bậc Trại để có thêm chỗ ở cho dân."
               : `Lấy ${count} người từ dân, còn ${num(camp.people - inTraining(camp) - count)} dân. Ăn thêm ${num(count * PEOPLE.soldierEatsPerDay)} thức ăn mỗi ngày.`}
           </p>
+          {!teach && count > 0 && <FoodAfter camp={camp} more={count} />}
           <Lack camp={camp} cost={withMaterial(one, 1)} />
           <button className="primary" disabled={count < 1} onClick={() => run(teach ? { t: "learn", branch: regional, tier, count } : { t: "train", barracks, branch, tier, count })}>
             {max < 1 ? (teach && !students ? `Chưa có ${BRANCH[role].name} bậc ${tier}` : held < 1 ? `Chưa có ${GOOD_NAME[material!].toLowerCase()}` : "Chưa đủ tài nguyên") : `${teach ? "Cho học" : barracks === "ben" ? "Đóng thuyền cho" : "Luyện"} ${count} lính`}
@@ -233,6 +235,14 @@ export function Training({ barracks, camp, now, pace, run }: Pick<Props, "camp" 
     </div>
   );
 }
+/** Đề xuất 4: thức ăn lên xuống mỗi giờ sau khi luyện xong mẻ đang chọn. */
+function FoodAfter({ camp, more }: { camp: CampState; more: number }) {
+  const { income, eaten } = ratesPerHour(camp);
+  const net = income.luong - eaten - (more * PEOPLE.soldierEatsPerDay) / 24;
+  if (net >= 0) return <p className="muted">Luyện xong, thức ăn vẫn tăng {num(Math.floor(net))} mỗi giờ.</p>;
+  return <p className="warn">Luyện xong, thức ăn sẽ giảm {num(Math.ceil(-net))} mỗi giờ, kho đủ {duration((camp.resources.luong / -net) * 3600)}. Nhớ cho quân đi lấy thêm.</p>;
+}
+
 export function BranchIcon({ branch }: { branch: Troop }) {
   return (
     <span className="branch">

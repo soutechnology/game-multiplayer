@@ -1,4 +1,4 @@
-import { AIR, BATTLE, BEAST, BEAST_LEVELS, BOND, BRANCH, NAVY, PEOPLE, REGIONAL, TRAIT, isFlyerRole, isRegional, type Beast, type CombatStats, type General, type Ground, type Role, type Tier, type Troop } from "./balance.ts";
+import { AIR, BATTLE, BEAST, BEAST_LEVELS, BEAST_TIER, BOND, BRANCH, NAVY, PEOPLE, REGIONAL, TRAIT, isFlyerRole, isRegional, type Beast, type CombatStats, type General, type Ground, type Role, type Tier, type Troop } from "./balance.ts";
 import { bondOf, leadBonus, orderOf, orderPower, soloTroops, type LeadSide } from "./leaders.ts";
 import { gearShare } from "./gear.ts";
 import { tuning, type Tuning } from "./tuning.ts";
@@ -136,7 +136,7 @@ export function fight(ours: BattleSide, theirs: BattleSide, ground: Ground | und
     }));
     for (const s of [0, 1]) sides[1 - s]!.forEach((line, i) => { line.count = Math.max(0, line.count - hits[s]![i]!); });
     fled = [broken(0), broken(1)];
-    history.push([Math.round(total(sides[0]!)), Math.round(total(sides[1]!))]);
+    history.push([standing(sides[0]!), standing(sides[1]!)]);
     if (fled[0] || fled[1]) break;
   }
   const saved = heals(attacker, t);
@@ -145,14 +145,14 @@ export function fight(ours: BattleSide, theirs: BattleSide, ground: Ground | und
   const chased = !won && paired(defender.lead, "ma_phi_van") ? BOND.chase : 0;
   const fallen: Troops = {};
   for (const line of sides[0]!) {
-    const down = Math.floor((attacker.troops[line.key]! - Math.ceil(line.count * (1 - chased))) * (1 - saved));
+    const down = Math.floor((attacker.troops[line.key]! - Math.ceil(line.count * (1 - chased) - 1e-9)) * (1 - saved));
     if (down > 0 && !solo) fallen[line.key] = down;
   }
   return {
     // Hết giờ mà chưa ai vỡ thì bên giữ đất ở lại.
     won,
     beats: history.length, history, fallen, broke: fled,
-    left: solo ? Math.round(total(sides[0]!)) : start[0]! - countTroops(fallen), loss: 1 - share(0), enemyLeft: Math.round(total(sides[1]!)),
+    left: solo ? standing(sides[0]!) : start[0]! - countTroops(fallen), loss: 1 - share(0), enemyLeft: standing(sides[1]!),
     orders: ([0, 1] as const).flatMap((side) => {
       const { lead } = armies[side];
       return lead && t.leader[lead.chief.id].beats > 0 && orderPower(lead, t) > 0 && lead.beat <= history.length ? [{ side, general: lead.chief.id, beat: lead.beat }] : [];
@@ -161,19 +161,23 @@ export function fight(ours: BattleSide, theirs: BattleSide, ground: Ground | und
 }
 
 const total = (lines: readonly Line[]) => lines.reduce((n, l) => n + l.count, 0);
+/** Số lính còn đứng: làm tròn lên từng loại, đúng như cách tính người bị thương, để biểu đồ và kết quả khớp nhau. */
+const standing = (lines: readonly Line[]) => lines.reduce((n, l) => n + Math.ceil(l.count - 1e-9), 0);
 
 function line(key: string, count: number, beast: Beast | undefined, ground: Ground | undefined, t: Tuning, lead?: LeadSide): Line {
   const { branch, tier } = parseTroop(key);
   const { role } = BRANCH[branch];
-  const stats = statsOf(beast ? t.beast[beast] : t.branch[branch], tier, t);
+  const stats = beast ? beastStats(beast, tier, t) : statsOf(t.branch[branch], tier, t);
   // Thú sống ở đâu quen đất đó, không được cũng không mất gì vì địa hình.
   return { key, branch, role, count, ...stats, ...(beast ? { land: 0, season: 0 } : edges(branch, ground, t)), bonus: leadBonus(lead, role, ground, t), beast: beast !== undefined };
 }
 
+const scaled = (base: CombatStats, k: number): CombatStats => ({ attack: base.attack * k, rate: base.rate, armor: base.armor * k, pierce: base.pierce * k, hp: base.hp * k });
+export const beastStats = (beast: Beast, tier: Tier, t: Tuning = tuning()): CombatStats => scaled(t.beast[beast], BEAST_TIER[tier]);
+
 /** Chỉ số ở một bậc. Vũ khí tốt hơn thì đòn mạnh hơn và giáp dày hơn, còn tốc độ đánh giữ nguyên. */
 export function statsOf(base: CombatStats, tier: Tier, t: Tuning = tuning()): CombatStats {
-  const k = t.tier[tier];
-  return { attack: base.attack * k, rate: base.rate, armor: base.armor * k, pierce: base.pierce * k, hp: base.hp * k };
+  return scaled(base, t.tier[tier]);
 }
 
 /** Máu mất của đối thủ sau một đòn: giáp càng dày so với tấn công thì càng cản được nhiều. */
