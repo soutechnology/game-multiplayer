@@ -5,7 +5,7 @@
 ### Nước đang rút. Năm phe cùng tiến vào lòng lục địa.
 
 Game chiến thuật nhiều người chơi trên một thế giới liền mạch, chạy ngay trong trình duyệt.<br>
-Không nạp tiền. Mọi sức mạnh đều do cày cuốc mà có.
+Mọi sức mạnh đều do cày cuốc mà có.
 
 [Giới thiệu](#giới-thiệu) · [Năm phe](#năm-phe) · [Lối chơi](#lối-chơi) · [Chạy thử](#chạy-thử) · [Kỹ thuật](#kỹ-thuật) · [Tài liệu](#tài-liệu)
 
@@ -17,7 +17,6 @@ Không nạp tiền. Mọi sức mạnh đều do cày cuốc mà có.
 
 Ba trăm năm trước, nước dâng nhấn chìm mọi thành phố của lục địa Thương Nguyên. Nay nước rút dần, đất cũ lộ ra, và năm phe từ vành đất cao tiến vào giữa. Bạn dẫn một nhóm người, bắt đầu từ một túp lều.
 
-- **Không nạp tiền.** Không gói bán, không tiền tệ mua được.
 - **Làm gì giỏi nấy.** Trại lớn lên theo việc bạn làm: hái lượm, săn đánh, chế tác, dò đường hay giúp người khác.
 - **Rìa yên ổn, giữa là chiến tranh.** Bạn tự chọn có bước vào vùng đánh nhau hay không.
 - **Thiên nhiên biết phản đòn.** Thiên tai kéo theo đói, dịch và cướp. Người chơi cùng nhau chặn được ở từng khâu.
