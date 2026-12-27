@@ -45,6 +45,8 @@ Các trang trong [wiki](wiki/) được đăng tự động lên [wiki của kho
 | Tài liệu | Nội dung |
 | --- | --- |
 | [Công nghệ](cong-nghe.md) | Bộ công nghệ, chống lỗi CVE, kiến trúc, nhiều người chơi |
+| [Hướng dẫn lập trình](phat-trien.md) | Dựng môi trường, kiểm tra, thử tải, cấu trúc thư mục, quy tắc phải giữ |
+| [Cấu hình máy chủ](cau-hinh-may-chu.md) | Mục chỉnh được cho từng máy chủ, giới hạn đăng ký, luật vùng giữa |
 | [Trang quản trị](quan-tri.md) | Tặng quà và các phần sẽ làm |
 | [Sổ của cải và dò gian lận](so-cua-cai.md) | Bảng nào ghi gì, chín dấu hiệu bất thường, cách tra cứu cho người và AI |
 | [Hình ảnh](hinh-anh.md) | Phong cách vẽ, hình nào đã có, đợt làm đẹp sau |

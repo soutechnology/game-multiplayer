@@ -184,7 +184,7 @@ Cột trả lời là số giữa. Mức 4.000 đo nhiều lần, mỗi lần 40
 
 Đông người thì máy chủ tự giãn nhịp tính tầm nhìn. Bình thường mỗi người được tính lại 4 lần mỗi giây. Khi một nhịp tốn quá 50 mili giây, mỗi nhịp chỉ tính một phần số người, chậm nhất là 2 giây một lần cho mỗi người.
 
-Chạy lại phép đo bằng bộ công cụ trong `server/tai`, xem [README](../README.md#thử-tải).
+Chạy lại phép đo bằng bộ công cụ trong `server/tai`, xem [Hướng dẫn lập trình](phat-trien.md#thử-tải).
 
 ### Nhiều thế giới
 
