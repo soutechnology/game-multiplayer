@@ -22,6 +22,9 @@ def tach(s, im):
     cum, _ = nd.label(khac > .4); cham = np.unique(cum[p > .6]); gan = nd.maximum_filter(np.isin(cum, cham[cham > 0]).astype('u1'), 5) > 0  # mảng đất, cỏ dính với vật thì cũng là vật
     a = np.where(p > .85, 1, np.where(gan, khac, 0)); a = np.maximum(a, nd.binary_fill_holes(nd.binary_closing(nd.binary_opening(a > .5, iterations=2), iterations=7)) & (nd.gaussian_filter(lech, 2) > 4))
     a = np.where((nd.gaussian_filter(lech, 1.5) < 9) & (p < .4) & (nd.grey_opening(a, (7, 7)) < .5), 0, a)  # nét mảnh sót lại ở mép bóng
+    # Phần chân: mảng sàn dưới bàn chân hay dính lại, nên ở đây chỉ giữ chỗ mô hình tách nền bảo là vật.
+    hang = np.flatnonzero((a > .5).any(1)); duoi = np.arange(h)[:, None] > hang[0] + (hang[-1] - hang[0]) * .66
+    a = np.where(duoi, np.minimum(a, np.clip((p - .3) / .4, 0, 1)), a)
     a = nd.gaussian_filter(a.astype('f4'), .8); a = np.clip((a - .3) / .6, 0, 1); lon, n = nd.label(a > .3)
     if n > 1: S = nd.sum(a > .3, lon, range(1, n + 1)); bo = np.isin(lon, [i + 1 for i, q in enumerate(S) if q < 60]); a[bo] = 0
     F = np.where(a[..., None] > .02, (v - (1 - a[..., None]) * B) / np.maximum(a[..., None], .02), 0).clip(0, 255)

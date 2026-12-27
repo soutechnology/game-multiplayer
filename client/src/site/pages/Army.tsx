@@ -76,6 +76,8 @@ export function Army({ groups = Object.keys(GROUPS) as Group[] }: { groups?: Gro
   const [who, setWho] = useState<Who>(GROUPS[groups[0]!].units[0]!);
   const [faction, setFaction] = useState<Faction>(LINE_UP[0]!);
   const { units, scene, note } = GROUPS[group];
+  /** Lính riêng của một phe thì áo đã mang màu phe đó, không đổi được. */
+  const own = isRegional(who as Troop) ? REGIONAL[who as keyof typeof REGIONAL].faction : null;
   return (
     <div className="army">
       <div className="army-tabs" role="group" aria-label="Loại quân">
@@ -84,8 +86,8 @@ export function Army({ groups = Object.keys(GROUPS) as Group[] }: { groups?: Gro
       <p className="army-note">{note}</p>
       {group !== "thu" && (
         <div className="army-factions" role="group" aria-label="Màu áo theo phe">
-          <span>Màu áo phe</span>
-          {LINE_UP.map((f) => <button key={f} type="button" className={f} aria-pressed={faction === f} onClick={() => setFaction(f)}><i />{FACTION_NAME[f]}</button>)}
+          <span>{own ? `Lính riêng phe ${FACTION_NAME[own]}` : "Màu áo phe"}</span>
+          {LINE_UP.map((f) => <button key={f} type="button" className={f} aria-pressed={(own ?? faction) === f} disabled={own !== null && own !== f} onClick={() => setFaction(f)}><i />{FACTION_NAME[f]}</button>)}
         </div>
       )}
       <div className="army-stage">
