@@ -20,7 +20,7 @@ export function Hub({ waiting, soon }: { waiting: readonly HubRow[]; soon: reado
     <div className="hub">
       <div className="hub-chips">
         {waiting.length > 0 && <button aria-expanded={open} onClick={() => setOpen(!open)}><Icon name="thoi_gian" size={22} />Đang chờ {waiting.length}</button>}
-        {soon.map(({ key, icon, title, note, open: go }) => <button key={key} onClick={go}><Icon name={icon} size={22} />{title} {note}</button>)}
+        {soon.map(({ key, icon, title, note, open: go }) => <button key={key} onClick={go} title={`${title} ${note}`} aria-label={`${title} ${note}`}><Icon name={icon} size={22} /><span className="hub-title">{title}</span> {note}</button>)}
       </div>
       {open && waiting.length > 0 && <div className="hub-list">{waiting.map(row)}</div>}
     </div>

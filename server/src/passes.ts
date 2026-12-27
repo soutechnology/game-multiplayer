@@ -1,5 +1,5 @@
 import {
-  BOSS_RULE, FACTIONS, PASS, PASS_NAME, PASS_STAGE_NAME, RINGS, TIER, addTroops, campForce, countTroops, gameDay, gearShare, isAirborne, isFleet, isHungry, parseTroop, passAim, passesBefore, pay, rewardBag, ringAt, tripsToBag, warWindow,
+  BOSS_RULE, FACTIONS, PASS, PASS_NAME, PASS_STAGE_NAME, RINGS, TIER, addTroops, campForce, countTroops, gameDay, gearShare, isAirborne, isFleet, isHungry, parseTroop, passAim, passesBefore, pay, rewardBag, ringAt, warWindow,
   type Command, type Faction, type PassOrder, type PassSide, type PassStage, type PassView, type Ring, type Task,
 } from "@game/shared";
 import { randomUUID } from "node:crypto";
