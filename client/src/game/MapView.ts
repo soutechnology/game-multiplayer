@@ -19,7 +19,7 @@ import { CampScene, type CampLook } from "./campScene.ts";
 import { closeRigStage, isRigged, openRigStage, rigStage } from "./rigStage.ts";
 import { RigGroup } from "./rigWear.ts";
 import { createDecor, destroyAll, noDecor, swayDecor, type Decor } from "./decor.ts";
-import { LightLayers, Livery, Torch, type NightArt, type Spots } from "./lights.ts";
+import { ArmyGlow, LightLayers, Livery, type NightArt, type Spots } from "./lights.ts";
 import { Sky } from "./sky.ts";
 import { REGION_ZOOM, RegionLayer } from "./regions.ts";
 import { drawTerritory } from "./territory.ts";
@@ -159,7 +159,7 @@ export class MapView {
   private readonly lights = new LightLayers();
   /** Chữ và huy hiệu vẽ trên lớp ánh sáng, để lửa không làm nhòe. */
   private readonly captions = new RenderLayer();
-  private readonly torches = new Map<string, Torch>();
+  private readonly armyGlows = new Map<string, ArmyGlow>();
   private art: NightArt = { textures: {}, glows: {}, spots: {}, bits: {} };
   private swayTurn = 0;
   private readonly wallLayer = new Graphics();
@@ -356,8 +356,8 @@ export class MapView {
 
   /** Đội quân, đoàn người và bầy thú chỉ giữ hình khi bản đồ đang mở, để vào trại thì trả bộ nhớ. */
   private clearMovers(): void {
-    for (const torch of this.torches.values()) torch.destroy();
-    this.torches.clear();
+    for (const glow of this.armyGlows.values()) glow.destroy();
+    this.armyGlows.clear();
     for (const map of [this.actors, this.bands] as Map<string, Container>[]) {
       for (const item of map.values()) item.destroy({ children: true });
       map.clear();
@@ -1064,8 +1064,8 @@ export class MapView {
     for (const map of [this.actors, this.bands] as Map<string, Container>[]) {
       for (const [id, item] of map) {
         if (present.has(id)) continue;
-        this.torches.get(id)?.destroy();
-        this.torches.delete(id);
+        this.armyGlows.get(id)?.destroy();
+        this.armyGlows.delete(id);
         item.destroy({ children: true });
         map.delete(id);
         this.bandPlay.delete(id);
@@ -1082,9 +1082,9 @@ export class MapView {
       this.campSpots.delete(id);
       this.markDirty([[Math.floor(spot.x / FOG_CELL), Math.floor(spot.y / FOG_CELL)]]);
     }
-    for (const [id, torch] of this.torches) {
+    for (const [id, glow] of this.armyGlows) {
       const bearer = this.actors.get(id) ?? this.bands.get(id)!;
-      torch.update(bearer.x, bearer.y, bearer.scale.x, bearer instanceof Actor && !bearer.squad ? 26 : 44, seconds);
+      glow.update(bearer.x, bearer.y, bearer.scale.x, bearer instanceof Actor && !bearer.squad ? 26 : 44, seconds);
     }
     this.drawPaths(units, scale);
   }
@@ -1108,7 +1108,7 @@ export class MapView {
       this.bands.set(id, root);
       this.objectLayer.addChild(root);
       this.captions.attach(label);
-      this.giveTorch(id, root, null, -34, 2);
+      this.armyGlows.set(id, new ArmyGlow(this.art, this.lights, null));
     }
     const { x, y } = predict(other, now);
     root.position.set(x * TILE_W, y * TILE_H);
@@ -1125,17 +1125,10 @@ export class MapView {
       this.actors.set(id, actor);
       this.objectLayer.addChild(actor);
       this.captions.attach(...actor.captions);
-      // Thú không cầm đuốc.
-      if (look.faction) this.giveTorch(id, actor, FACTION_COLOR[look.faction], look.squad ? -40 : -17, look.squad ? 6 : 2);
+      // Thú không có vũng sáng.
+      if (look.faction) this.armyGlows.set(id, new ArmyGlow(this.art, this.lights, FACTION_COLOR[look.faction]));
     }
     return actor;
-  }
-
-  private giveTorch(id: string, bearer: Container, color: number | null, x: number, y: number): void {
-    const torch = new Torch(this.art, this.lights, color);
-    torch.root.position.set(x, y);
-    bearer.addChild(torch.root);
-    this.torches.set(id, torch);
   }
 
   private showCamp(id: string, x: number, y: number, faction: OtherEntity["faction"], name: string, present: Set<string>, seconds: number, outpost?: "doanh_trai" | "doanh_trai_dung"): void {
