@@ -14,7 +14,7 @@ export const WIPED = [
   "alliances", "alliance_members", "alliance_requests", "alliance_news", "flags", "flag_ruins", "aid", "trades", "convoys", "trade_marks", "sieges", "tributes",
   "chat_lines", "chat_groups", "chat_group_members", "chat_blocks", "chat_reports", "rank_weeks", "rank_winners",
   "penalties", "player_acts", "feedback", "bosses", "boss_rewards", "outposts", "battle_log", "battle_ends", "boss_log",
-  "ledger", "player_days", "economy_days", "wealth_days", "suspicions", "player_networks", "server_loads",
+  "ad_views", "ledger", "player_days", "economy_days", "wealth_days", "suspicions", "player_networks", "server_loads",
 ];
 
 /** Lần gọi thử thiên tai và trùm gần nhất, chỉ có nghĩa ở đúng thế giới đã gọi. */

@@ -1,6 +1,7 @@
 import { useContext, useState } from "react";
 import { ratesPerHour,
   BRANCH, BUILDING, BUILDINGS, FACTION_NAME, GROUND_NAME, NEW_BUILDING, PEOPLE, PRODUCER, POINTS, RESOURCE_NAME, SIZE, SIZE_NAME, TIER, TIERS, TRAINING, VAULT,
+  FLAME_NAME, flameRules, flamesToStudy,
   atMaxSize, batchLimit, branchesOf, branchUnlocked, buildJobs, campRow, canPay, countTroops, freeBuilders, healPrice, housing, inTraining, isBarracks, isStanding, jobTroops, levelRow, marchPace, marksOf, parseTroop,
   REGIONAL, REGIONAL_TRAINING, AIR, SHIP, TRAIT, FLYER, isFlyer, isFlyerRole, roleName, isRegional, isShip, isShipRole, learnPrice, regionalBlocked, regionalsOf, troopKey, MATERIALS, GOOD_NAME, REGION, regionsWith, materialsNeeded, troopMaterial, stockOf,
   recruitLimit, soldiersTotal, statsOf, studyPrice, trainPrice, tuning, upgradeBlocked, upgradePrice, wardCapacity,
@@ -284,6 +285,7 @@ function Academy({ camp, now, pace, run }: Props) {
   const faster = 1 + useContext(BoostContext)("nghien_cuu");
   const job = camp.jobs.find((j) => j.kind === "study");
   const price = studyPrice(camp);
+  const flames = flameRules().bat || camp.flames.held > 0 ? flamesToStudy(camp) : null;
   return (
     <div className="block">
       {job && <JobLine job={job} title={`Đang học ${TIER[(camp.tier + 1) as Tier].name}`} camp={camp} now={now} run={run} />}
@@ -293,6 +295,9 @@ function Academy({ camp, now, pace, run }: Props) {
           <Cost cost={price.cost} camp={camp} seconds={price.seconds / pace / faster} />
           {price.blocked ? <p className="warn">{price.blocked}</p> : <Lack camp={camp} cost={price.cost} />}
           <button className="primary" disabled={price.blocked !== null || !canPay(camp, price.cost)} onClick={() => run({ t: "study" })}>Học</button>
+          {flames !== null && !price.blocked && (
+            <button disabled={camp.flames.held < flames} onClick={() => run({ t: "flameStudy", count: flames })}>Học bằng {num(flames)} {FLAME_NAME}, không tốn tài nguyên</button>
+          )}
         </div>
       )}
     </div>
