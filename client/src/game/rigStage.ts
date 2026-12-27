@@ -239,8 +239,11 @@ export function closeRigStage(): void {
   stage = null;
 }
 
+/** Người dùng chung mô hình với người khác. */
+const SAME: Partial<Record<string, string>> = { nguoi_ganh: "chay_doi_ganh" };
+
 /** Loại quân này vẽ bằng 3D được trên máy này không. */
-export const isRigged = (code: string): boolean => stage !== null && __RIGGED__.includes(code);
+export const isRigged = (code: string): boolean => stage !== null && __RIGGED__.includes(SAME[code] ?? code);
 
 const program = () => GlProgram.from({ vertex: VERTEX, fragment: FRAGMENT, name: "linh-3d", preferredFragmentPrecision: "highp" });
 
@@ -297,7 +300,8 @@ interface Entry { wearers: number; loading: Promise<Troop3D>; timer: number }
 const entries = new Map<string, Entry>();
 
 /** Mượn một loại lính 3D. wearer bị hủy thì trả lại, không ai mượn một lúc thì bỏ khỏi bộ nhớ. */
-export function loadRig(code: string, wearer: Container): Promise<Troop3D> {
+export function loadRig(name: string, wearer: Container): Promise<Troop3D> {
+  const code = SAME[name] ?? name;
   let entry = entries.get(code);
   if (!entry) {
     const fresh: Entry = { wearers: 0, loading: build(code), timer: 0 };

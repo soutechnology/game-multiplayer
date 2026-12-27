@@ -33,11 +33,17 @@ export interface Rig {
   clips: Record<Clip, Track>;
   /** Mỗi giây động tác đi bước được mấy mét. */
   pace: number;
+  /** Đòn đánh chạm đích ở giây thứ mấy của động tác đánh. null thì tệp không ghi. */
+  hit: number | null;
+  /** Chỗ xa nhất vươn tới kể từ chân, tính bằng mét. */
+  reach: number;
   images: { body: Blob; gear: Blob };
 }
 
 interface Accessor { bufferView: number; byteOffset?: number; componentType: number; count: number; type: "SCALAR" | "VEC2" | "VEC3" | "VEC4" | "MAT4" }
 interface Gltf {
+  /** pace, hit: ghi sẵn cho con bay, con bò và trùm, vì đo bàn chân không ra. */
+  asset: { extras?: { pace?: number; hit?: number } };
   accessors: Accessor[];
   bufferViews: { byteOffset?: number; byteLength: number }[];
   nodes: { name?: string; children?: number[]; mesh?: number; translation?: number[]; rotation?: number[]; scale?: number[] }[];
@@ -100,9 +106,11 @@ export function readRig(file: ArrayBuffer): Rig {
   };
 
   const { poses, poseWidth, poseHeight, clips } = bakePoses(gltf, read);
-  const rig: Rig = { position, normal, uv, joints, weights, part, index, light: thin({ position, uv, part, index }), poses, poseWidth, poseHeight, clips, pace: 1, images: { body: picture(0), gear: picture(1) } };
-  for (const clip of CLIPS) measure(rig, clips[clip]);
-  rig.pace = paceOf(rig);
+  const rig: Rig = { position, normal, uv, joints, weights, part, index, light: thin({ position, uv, part, index }), poses, poseWidth, poseHeight, clips, pace: 1, hit: gltf.asset.extras?.hit ?? null, reach: 0, images: { body: picture(0), gear: picture(1) } };
+  // Đòn đánh vung nhanh nên đo dày hơn.
+  for (const clip of CLIPS) measure(rig, clips[clip], clip === "danh" ? SPAN / 4 : SPAN / 2);
+  rig.pace = gltf.asset.extras?.pace || paceOf(rig);
+  rig.reach = CLIPS.reduce((most, clip) => clips[clip].boxes.reduce((far, edge) => Math.max(far, Math.abs(edge)), most), 0);
   return rig;
 }
 
@@ -232,7 +240,7 @@ export function skinned({ position, joints, weights, poses, poseWidth }: Pick<Ri
 }
 
 /** Đo khung bao, kể cả bóng đổ, cho từng đoạn ngắn và từng hướng quay. */
-function measure(rig: Rig, track: Track): void {
+function measure(rig: Rig, track: Track, step: number): void {
   const spans = Math.ceil(track.length / SPAN);
   const boxes = track.boxes = new Float32Array(spans * TURNS * 4);
   for (let i = 0; i < boxes.length; i += 4) { boxes[i] = boxes[i + 1] = Infinity; boxes[i + 2] = boxes[i + 3] = -Infinity; }
@@ -245,11 +253,10 @@ function measure(rig: Rig, track: Track): void {
     if (x > boxes[at + 2]!) boxes[at + 2] = x;
     if (y > boxes[at + 3]!) boxes[at + 3] = y;
   };
-  const step = SPAN / 2;
   for (let frame = 0; frame < track.length + step - 1; frame += step) {
     const shown = Math.min(frame, track.length - 1);
-    // Đồ nghề có mũi nhọn thò xa nên đo dày hơn thân.
-    for (let vertex = 0; vertex < rig.part.length; vertex += rig.part[vertex] ? 3 : 9) {
+    // Đồ nghề có mũi nhọn thò xa nên đo từng đỉnh, thân thì đo cách quãng.
+    for (let vertex = 0; vertex < rig.part.length; vertex += rig.part[vertex] ? 1 : 7) {
       const [x, y, z] = skinned(rig, vertex, track.start + shown);
       if (y < HIDDEN) continue;
       for (let turn = 0; turn < TURNS; turn++) {
@@ -264,6 +271,9 @@ function measure(rig: Rig, track: Track): void {
       }
     }
   }
+  // Con càng to thì phần hụt giữa hai lần đo càng dài.
+  const far = boxes.reduce((most, edge) => Math.max(most, Math.abs(edge)), 0) * 0.03;
+  for (let i = 0; i < boxes.length; i++) boxes[i]! += i % 4 < 2 ? -far : far;
 }
 
 /** Bàn chân đang chạm đất trôi về sau nhanh bao nhiêu thì người bước tới nhanh bấy nhiêu. */

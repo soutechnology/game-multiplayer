@@ -1,6 +1,6 @@
-import type { Sprite } from "pixi.js";
-import { RIG_FPS, turnTo, yawOf, type Clip } from "./rig.ts";
-import { RIG_UNIT, rigStage, wear, type Troop3D } from "./rigStage.ts";
+import { Sprite, Texture, type Container } from "pixi.js";
+import { RIG_FPS, boxOf, turnTo, yawOf, type Clip } from "./rig.ts";
+import { RIG_UNIT, loadRig, rigStage, wear, type Troop3D } from "./rigStage.ts";
 
 /** Đổi động tác thì dáng cũ tan dần sang dáng mới trong chừng này giây. */
 const BLEND = 0.16;
@@ -8,9 +8,6 @@ const BLEND = 0.16;
 const TURN = 7;
 /** Chân bước nhanh hay chậm hơn động tác gốc nhiều nhất chừng này, quá nữa thì trông như phim tua. */
 const HURRY = [0.8, 1.9] as const;
-
-/** Chỗ xa nhất người lính vươn tới, kể cả vũ khí, xe kéo và bóng, tính bằng điểm trên bản đồ. */
-const REACH = 5 * RIG_UNIT;
 
 export interface Wish {
   clip: Clip;
@@ -59,7 +56,7 @@ export class RigBody {
     // Dáng cuối của động tác lặp trùng với dáng đầu, nên bỏ đi một dáng.
     const last = clips[clip].length - 1;
     this.frame = age === undefined ? Math.floor(this.clock * RIG_FPS) % last : Math.min(last, Math.floor(age * RIG_FPS));
-    sprite.visible = stage.sees(x, y, REACH * scale);
+    sprite.visible = stage.sees(x, y, this.troop.rig.reach * RIG_UNIT * scale);
     if (!sprite.visible) return;
     const left = 1 - (seconds - this.changed) / BLEND;
     wear(sprite, stage.ask(this.troop, { clip, frame: this.frame, from: left > 0 && this.from ? { ...this.from, left } : null }, yawOf(this.heading), this.color, scale));
@@ -67,4 +64,30 @@ export class RigBody {
 
   /** Số giây một động tác kéo dài. */
   lasts(clip: Clip): number { return (this.troop.rig.clips[clip].length - 1) / RIG_FPS; }
+
+  /** Giây mà đòn đánh chạm đích. */
+  get hit(): number { return this.troop.rig.hit ?? this.lasts("danh") / 2; }
+
+  /** Đỉnh đầu lúc đứng cao hơn chỗ đặt chân mấy điểm bản đồ. */
+  tall(heading: number): number { return -boxOf(this.troop.rig.clips.dung, 0, yawOf(heading)).top * RIG_UNIT; }
+}
+
+/** Một nhóm vài hình 3D khác nhau đứng chung một chỗ. x, y: chỗ đứng trong nhóm, tính bằng điểm bản đồ. */
+export class RigGroup {
+  private readonly members: { sprite: Sprite; x: number; y: number; body: RigBody | null }[];
+
+  /** failed: gọi một lần khi có hình không tải được. */
+  constructor(root: Container, cast: readonly { code: string; x: number; y: number }[], color: number, failed: () => void) {
+    // Người đứng sau vẽ trước.
+    const ranks = [...cast].sort((a, b) => a.y - b.y);
+    this.members = ranks.map(({ x, y }) => ({ sprite: root.addChild(new Sprite({ texture: Texture.EMPTY, x, y })), x, y, body: null }));
+    Promise.all(ranks.map(({ code }) => loadRig(code, root))).then((troops) => {
+      troops.forEach((troop, i) => { this.members[i]!.body = new RigBody(troop, color, i * 1.3); });
+    }, () => { if (!root.destroyed) failed(); });
+  }
+
+  /** x, y, scale: chỗ của cả nhóm trong hệ tọa độ mà RigStage.look đang nhìn. */
+  show(wish: Wish, seconds: number, x: number, y: number, scale: number): void {
+    for (const { sprite, body, x: dx, y: dy } of this.members) body?.show(sprite, wish, seconds, x + dx * scale, y + dy * scale, scale);
+  }
 }
