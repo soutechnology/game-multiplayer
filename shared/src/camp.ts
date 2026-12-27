@@ -438,8 +438,9 @@ export function canPlace(camp: CampState, building: Building, x: number, y: numb
 }
 
 /** Chỗ trống để gợi ý khi dựng nhà mới, gần chỗ quen của nhà đó nhất. null khi khu đất đã kín. */
-export function freeSpot(camp: CampState, building: Building): { x: number; y: number } | null {
-  const [x, y] = BUILDING[building].at;
+export function freeSpot(camp: CampState, building: Building, near?: { x: number; y: number }): { x: number; y: number } | null {
+  const half = BUILDING[building].size / 2;
+  const [x, y] = near ? [Math.round(near.x - half), Math.round(near.y - half)] : BUILDING[building].at;
   if (canPlace(camp, building, x, y)) return { x, y };
   const plot = plotSize(campScale(camp));
   let best: { x: number; y: number } | null = null;

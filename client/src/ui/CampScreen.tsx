@@ -16,8 +16,6 @@ const MAX_TILE = 96;
 const SLOP = 8;
 /** Phần màn hình bị thanh trên và thanh dưới che. Điện thoại nằm ngang thì nút dồn vào hai góc nên giữa màn hình trống. */
 const covered = (h: number) => (h <= LOW ? { TOP: 44, BOTTOM: 26 } : { TOP: 96, BOTTOM: 92 });
-/** Được nhìn quá mép khu đất chừng này ô, ngoài đó vẫn còn rừng. */
-const MARGIN = 7;
 /** Người thợ và người gánh đồ, trại nào cũng có. Lính đi xen giữa họ. */
 const VILLAGERS = ["nguoi_lam", "nguoi_ganh"];
 
@@ -34,26 +32,35 @@ export function CampScreen({ camp, faction, origin, now, day, run, placing, onPl
   const pressed = useRef<{ x: number; y: number; moved: boolean } | null>(null);
   const [arranging, setArranging] = useState(false);
   const [drag, setDrag] = useState<Drag | null>(null);
-  /** Khoảng mà tâm khung nhìn được đi tới: quanh cụm nhà lúc ngắm trại, cả khu đất lúc xếp nhà. */
-  const wide = arranging || placing !== null;
-  const box = useMemo(() => {
-    const built = wide ? [{ x: 0, y: 0, size: plot }] : BUILDINGS.filter((b) => isStanding(camp, b)).map((b) => ({ ...camp.buildings[b], size: BUILDING[b].size }));
-    const edge = (axis: "x" | "y"): [number, number] => [Math.min(...built.map((b) => b[axis])), Math.max(...built.map((b) => b[axis] + b.size))];
-    return { x: edge("x"), y: edge("y") };
-  }, [camp.buildings, wide, plot]);
-
-  // Chọn dựng nhà nào thì hiện sẵn nhà đó ở một chỗ trống để người chơi kéo tới nơi mình muốn.
+  // Chọn dựng nhà nào thì hiện sẵn nhà đó ở chỗ trống gần giữa màn hình nhất, để người chơi kéo tới nơi mình muốn.
   const [plan, setPlan] = useState<{ x: number; y: number } | null>(null);
   useEffect(() => {
-    const spot = placing && (freeSpot(camp, placing) ?? { x: 0, y: 0 });
-    setPlan(spot);
-    if (!spot || !placing) return;
-    setArranging(false);
-    const half = BUILDING[placing].size / 2;
-    aim.current = { ...aim.current, x: spot.x + half, y: spot.y + half };
-    apply();
+    setPlan(placing && (freeSpot(camp, placing, aim.current) ?? { x: 0, y: 0 }));
+    if (placing) setArranging(false);
     // Chỉ tính chỗ gợi ý một lần lúc bắt đầu, sau đó giữ chỗ người chơi chọn.
   }, [placing]);
+
+  /** Nút dựng đi theo chỗ đang đặt nhà. */
+  const confirmBar = useRef<HTMLDivElement>(null);
+  const ghost = useRef<{ x: number; y: number; size: number } | null>(null);
+  const follow = () => {
+    const bar = confirmBar.current;
+    const at = ghost.current;
+    if (!bar || !at) return;
+    const { clientWidth: w, clientHeight: h } = frame.current!;
+    const { TOP, BOTTOM } = covered(h);
+    const { x, y, tile } = aim.current;
+    const [left, top] = [w / 2 - x * tile, TOP + (h - TOP - BOTTOM) / 2 - y * tile * CAMP_FLAT];
+    const [width, height] = [bar.offsetWidth, bar.offsetHeight];
+    const centre = left + (at.x + at.size / 2) * tile;
+    let under = top + (at.y + at.size) * tile * CAMP_FLAT + 10;
+    // Điện thoại nằm ngang còn nút ở hai góc dưới, phải chừa cao hơn.
+    const floor = h - (h <= LOW ? 88 : BOTTOM);
+    // Sát đáy màn hình thì nhảy lên trên đầu nhà.
+    if (under + height > floor) under = top + at.y * tile * CAMP_FLAT - at.size * tile * 0.4 - height;
+    const fit = (n: number, least: number, most: number) => Math.max(least, Math.min(most, n));
+    bar.style.transform = `translate3d(${fit(centre - width / 2, 8, w - width - 8)}px, ${fit(under, TOP, floor - height)}px, 0)`;
+  };
 
   /** Đưa góc nhìn vào lớp nút và cảnh vẽ. Không qua React nên kéo vẫn mượt. */
   const apply = useCallback(() => {
@@ -62,22 +69,17 @@ export function CampScreen({ camp, faction, origin, now, day, run, placing, onPl
     const least = Math.min((w * 0.98) / plot, (h - TOP - BOTTOM) / (plot * CAMP_FLAT));
     const a = aim.current;
     a.tile = Math.max(least, Math.min(MAX_TILE, a.tile || Math.max(least, w < 700 || h <= LOW ? 34 : 44)));
-    // Không cho kéo trại ra khỏi màn hình.
-    const [spanX, spanY] = [w / a.tile, (h - TOP - BOTTOM) / (a.tile * CAMP_FLAT)];
-    const hold = (at: number, span: number, [from, to]: [number, number]) => {
-      if (span >= to - from + 2) return (from + to) / 2;
-      const [least, most] = [Math.max(from, span / 2 - MARGIN), Math.min(to, plot + MARGIN - span / 2)];
-      return Math.max(least, Math.min(most, at));
-    };
-    a.x = hold(a.x, spanX, box.x);
-    a.y = hold(a.y, spanY, box.y);
+    // Tâm khung nhìn đi được khắp khu đất, không ra ngoài nên trại không trôi mất khỏi màn hình.
+    a.x = Math.max(0, Math.min(plot, a.x));
+    a.y = Math.max(0, Math.min(plot, a.y));
     lastAim = a;
     const [left, top] = [w / 2 - a.x * a.tile, TOP + (h - TOP - BOTTOM) / 2 - a.y * a.tile * CAMP_FLAT];
     ground.current!.style.setProperty("--t", `${a.tile}px`);
     ground.current!.style.transform = `translate3d(${left}px, ${top}px, 0)`;
     ground.current!.classList.toggle("far", a.tile < 27);
     stage?.aimCamp(left, top, a.tile);
-  }, [plot, stage, box]);
+    follow();
+  }, [plot, stage]);
   useLayoutEffect(() => {
     apply();
     addEventListener("resize", apply);
@@ -198,6 +200,8 @@ export function CampScreen({ camp, faction, origin, now, day, run, placing, onPl
     return codes.length ? codes.flatMap((code, i) => [VILLAGERS[i % 2]!, code]) : VILLAGERS;
   }, [camp.troops]);
   const look = { plot, faction, grid: arranging || placing !== null, people, houses: spots.map((s) => s.house) };
+  ghost.current = placing && plan ? { ...(drag?.building === placing ? drag : plan), size: BUILDING[placing].size } : null;
+  useLayoutEffect(follow, [plan, placing, drag]);
   const signature = JSON.stringify(look);
   useLayoutEffect(() => { stage?.showCampScene(look); }, [signature, stage]);
 
@@ -234,19 +238,18 @@ export function CampScreen({ camp, faction, origin, now, day, run, placing, onPl
           );
         })}
       </div>
-      <div className="camp-actions" onPointerDown={(e) => e.stopPropagation()}>
-        {placing ? (
-          <>
-            <button onClick={onPlaced}>Thôi</button>
-            <button className="primary" disabled={!plan || !canPlace(camp, placing, plan.x, plan.y)} onClick={confirm}>Dựng ở đây</button>
-          </>
-        ) : (
-          <>
-            {!arranging && unbuilt.length > 0 && <button className={buildable ? "primary" : ""} onClick={onBuildMenu}>Dựng nhà</button>}
-            <button className={arranging ? "primary" : ""} onClick={() => setArranging(!arranging)}>{arranging ? "Xong" : "Sắp xếp trại"}</button>
-          </>
-        )}
-      </div>
+      {/* Bấm nút không phải là kéo, nên quên cú kéo trước đó đi, không thì cú bấm bị chặn. */}
+      {placing ? (
+        <div key="place" ref={confirmBar} className="camp-actions at-house" onPointerDown={(e) => { e.stopPropagation(); pressed.current = null; }}>
+          <button onClick={onPlaced}>Thôi</button>
+          <button className="primary" disabled={!plan || !canPlace(camp, placing, plan.x, plan.y)} onClick={confirm}>Dựng ở đây</button>
+        </div>
+      ) : (
+        <div key="menu" className="camp-actions" onPointerDown={(e) => { e.stopPropagation(); pressed.current = null; }}>
+          {!arranging && unbuilt.length > 0 && <button className={buildable ? "primary" : ""} onClick={onBuildMenu}>Dựng nhà</button>}
+          <button className={arranging ? "primary" : ""} onClick={() => setArranging(!arranging)}>{arranging ? "Xong" : "Sắp xếp trại"}</button>
+        </div>
+      )}
       {placing && <p className="arrange-hint">Kéo {BUILDING[placing].name} tới chỗ bạn muốn, rồi bấm Dựng ở đây.</p>}
       {arranging && <p className="arrange-hint">Kéo nhà tới chỗ mới. Vị trí không đổi sức mạnh.</p>}
     </div>

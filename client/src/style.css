@@ -314,6 +314,7 @@ button.sure { filter: saturate(1.9) brightness(1.05); animation: nudge 0.3s; }
 .timer i { position: absolute; inset: 3px auto 3px 3px; max-width: calc(100% - 6px); border-image: var(--thanh) / 8px stretch; transition: width 1s linear; }
 .timer em { position: relative; display: block; color: #fff; text-shadow: 0 0 3px #0c2b30, 0 1px 2px #0c2b30; font: 800 13px/22px var(--title); text-align: center; white-space: nowrap; }
 .camp-actions { position: absolute; right: calc(10px + env(safe-area-inset-right)); bottom: calc(100px + env(safe-area-inset-bottom)); z-index: 600; display: flex; gap: 8px; cursor: default; }
+.camp-actions.at-house { left: 0; top: 0; right: auto; bottom: auto; width: max-content; }
 @media (prefers-reduced-motion: reduce) { .bubble { animation: none; } }
 .plan { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 10px; background: var(--card); }
 .plan-pic { position: relative; flex: none; } .plan-pic > img:first-child { display: block; width: 56px; height: 56px; object-fit: contain; } .plan-pic .icon { position: absolute; right: -6px; bottom: -4px; }
