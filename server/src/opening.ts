@@ -7,7 +7,7 @@ import { branchesIn, schemaOf } from "./worlds.ts";
 const DAY = 86_400_000;
 
 /** Còn nguyên khi xóa dữ liệu chơi thử: bản đồ, quản trị viên và mọi cấu hình đã chỉnh. */
-export const KEPT = ["migrations", "lands", "admins", "admin_sessions", "server_settings", "setting_changes", "tunings", "network_key"];
+export const KEPT = ["migrations", "lands", "admins", "admin_sessions", "server_settings", "setting_changes", "tunings", "network_key", "admin_events"];
 /** Bị xóa sạch khi mở máy chủ lại từ đầu: mọi thứ do người chơi và thế giới sinh ra. Thêm bảng mới thì phải ghi vào một trong hai danh sách. */
 export const WIPED = [
   "accounts", "sessions", "players", "camps", "units", "explored", "reports", "commands", "gifts", "sites", "mines", "ruins", "regions", "wanderers", "disasters",

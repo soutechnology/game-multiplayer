@@ -9,6 +9,7 @@ import { NAME_TAKEN, type AuthResult, type RegisterBody, type StartBody } from "
 import { createSession } from "./auth.ts";
 import type { Db } from "./db.ts";
 import { CommandError, NoSeat } from "./errors.ts";
+import { noteEvent } from "./notices.ts";
 
 type Signup = z.infer<typeof RegisterBody>;
 type Start = z.infer<typeof StartBody>;
@@ -58,7 +59,10 @@ class Branch {
   private readonly options: BranchOptions;
   private readonly log: FastifyBaseLogger;
 
-  constructor(world: number, options: BranchOptions, log: FastifyBaseLogger) {
+  private readonly crashed: () => void;
+
+  constructor(world: number, options: BranchOptions, log: FastifyBaseLogger, crashed: () => void) {
+    this.crashed = crashed;
     this.world = world;
     this.options = options;
     this.log = log;
@@ -84,7 +88,9 @@ class Branch {
         this.child = null;
         this.downSince ??= Date.now();
         reject(new Error(`Thế giới ${this.world} dừng với mã ${code}.`));
-        if (!this.stopping) this.log.error(`Thế giới ${this.world} dừng với mã ${code}.`);
+        if (this.stopping) return;
+        this.log.error(`Thế giới ${this.world} dừng với mã ${code}.`);
+        this.crashed();
       });
     });
   }
@@ -156,10 +162,14 @@ export class Worlds {
     this.log = log;
   }
 
+  private crashed(world: number): void {
+    void noteEvent(this.db, "he_thong", 3, `Thế giới ${world} bị sập`, "Máy chủ đang tự bật lại.").catch(() => {});
+  }
+
   /** Bật lại các thế giới đã có. Không chờ, để thế giới 1 mở cửa ngay. */
   async resume(): Promise<void> {
     for (const world of await branchesIn(this.db)) {
-      const branch = new Branch(world, this.options, this.log);
+      const branch = new Branch(world, this.options, this.log, () => this.crashed(world));
       this.branches.set(world, branch);
       branch.keepAlive();
     }
@@ -245,7 +255,7 @@ export class Worlds {
   private async open(world: number): Promise<void> {
     if (this.closed) throw new CommandError("Máy chủ đang tắt. Bạn thử lại sau ít phút nhé.");
     this.log.info(`Thế giới ${world - 1} đã đầy, mở thế giới ${world}.`);
-    const branch = new Branch(world, this.options, this.log);
+    const branch = new Branch(world, this.options, this.log, () => this.crashed(world));
     try {
       await branch.started;
     } catch (error) {

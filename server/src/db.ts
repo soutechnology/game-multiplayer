@@ -60,7 +60,8 @@ export interface Database {
   chat_lines: { id: string; seq: Generated<string>; scope: string; player_id: string; tag: string | null; at: Date; text: string };
   chat_blocks: { player_id: string; blocked_id: string };
   chat_reports: { line_id: string; reporter_id: string; player_id: string; text: string; at: Generated<Date>; scope: string | null; closed_at: Generated<Date | null>; closed_by: Generated<string | null>; verdict: Generated<Verdict | null> };
-  admins: { id: Generated<string>; name: string; password_hash: string; totp_secret: Buffer; totp_step: Generated<string>; created_at: Generated<Date> };
+  admins: { id: Generated<string>; name: string; password_hash: string; totp_secret: Buffer; totp_step: Generated<string>; created_at: Generated<Date>; notices_seen_at: Generated<Date> };
+  admin_events: { id: Generated<string>; at: Date; kind: "he_thong" | "bao_mat" | "dang_nhap"; level: 1 | 2 | 3; title: string; detail: string; times: Generated<number> };
   admin_sessions: { token_hash: Buffer; admin_id: string; expires_at: Date };
   gifts: {
     id: string; admin_id: string | null; admin_name: string; player_id: string | null; player_name: string;

@@ -26,3 +26,4 @@ export * from "./rank.ts";
 export * from "./admin.ts";
 export * from "./ledger.ts";
 export * from "./load.ts";
+export * from "./notice.ts";

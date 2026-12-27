@@ -5,13 +5,14 @@ import type { Selectable } from "kysely";
 import { z } from "zod";
 import {
   AdminLoginBody, BattleStatsQuery, SuggestQuery, DEFAULT_TUNING, FeedbackAnswer, GiftBody, ITEM_GROUPS, PLAYER_FILTERS, PlayerAct, RESOURCES, ReportAnswer, SETTINGS, SettingChange, SignAnswer, TuningChange, WHY, marksOf, pay, readTuning, settle, soldiersTotal,
-  type BattleStats, type Suggestion, type Dossier, type Economy, type Gainer, type FeedbackLine, type GiftLine, type Inbox, type ItemGroup, type LedgerPage, type Listing, type LoadStats, type PlayerDetail, type PlayerList, type PlayerRow, type ReportLine, type SeasonPlan, type ServerSettings, type SettingKey, type SettingLine, type SuspicionLine, type TuningList, type Why, type WorldRow,
+  type BattleStats, type Suggestion, type Dossier, type Economy, type Gainer, type FeedbackLine, type GiftLine, type Inbox, type ItemGroup, type LedgerPage, type Listing, type LoadStats, type Notices, type PlayerDetail, type PlayerList, type PlayerRow, type ReportLine, type SeasonPlan, type ServerSettings, type SettingKey, type SettingLine, type SuspicionLine, type TuningList, type Why, type WorldRow,
 } from "@game/shared";
 import { adminLogin, adminLogout, findAdmin, knowAdmin, type Admin } from "./adminAuth.ts";
 import { battleStats } from "./battleStats.ts";
 import type { Database, Db } from "./db.ts";
 import { CommandError } from "./errors.ts";
 import { dossier, economy, fullStory, gainers, ledgerPage, suspicions } from "./ledgerRead.ts";
+import { markSeen, noteEvent, notices } from "./notices.ts";
 import { powerOf } from "./ranks.ts";
 import { seasonPlan } from "./seasonPlan.ts";
 import { loadStats, machine } from "./serverLoad.ts";
@@ -62,6 +63,7 @@ export async function createAdminApi(db: Db, world: World, logger: boolean, { ad
     if (error.statusCode === 429) return reply.code(429).send({ error: "Đăng nhập sai quá nhiều lần. Đợi một phút rồi thử lại." });
     if (error.statusCode && error.statusCode < 500) return reply.code(error.statusCode).send({ error: "Yêu cầu không hợp lệ." });
     request.log.error(error);
+    void noteEvent(adminDb, "he_thong", 3, "Trang quản trị gọi máy chủ bị lỗi", `${request.method} ${request.routeOptions.url ?? ""}: ${error.message.slice(0, 200)}`).catch(() => {});
     return reply.code(500).send({ error: "Máy chủ game gặp lỗi. Thử lại sau ít phút." });
   });
 
@@ -70,6 +72,10 @@ export async function createAdminApi(db: Db, world: World, logger: boolean, { ad
   app.post("/login", { config: loginLimit }, async (request, reply) => {
     const body = AdminLoginBody.safeParse(request.body);
     const session = body.success ? await adminLogin(adminDb, body.data.name, body.data.password, body.data.code) : null;
+    // Tên gõ vào là của người lạ nên chỉ giữ một đoạn ngắn. Mật khẩu và mã không bao giờ được ghi.
+    const name = body.success ? body.data.name.slice(0, 40) : "";
+    if (session) await noteEvent(adminDb, "dang_nhap", 1, `${session.name} đăng nhập trang quản trị`);
+    else await noteEvent(adminDb, "bao_mat", 2, "Đăng nhập quản trị sai", name && `Tên đã gõ: ${name}`);
     return session ?? reply.code(401).send({ error: "Tên, mật khẩu hoặc mã 6 số chưa đúng. Mỗi mã chỉ dùng được một lần." });
   });
   app.get("/health", { config: { open: true } }, async () => ({ ok: true }));
@@ -172,6 +178,11 @@ export async function createAdminApi(db: Db, world: World, logger: boolean, { ad
     await world.ledger.flush();
     const [now, box, stats] = await Promise.all([world.meter.latest(), machine(), loadStats(db, ngay)]);
     return { now: { online: world.online(), ...now }, machine: box, ...stats };
+  });
+  app.get("/notices", { config: { shared: true } }, async (request): Promise<Notices> => notices(adminDb, request.admin!.id));
+  app.post("/notices/seen", { config: { shared: true } }, async (request): Promise<{ ok: true }> => {
+    await markSeen(adminDb, request.admin!.id);
+    return { ok: true };
   });
   app.get("/economy", async (request): Promise<Economy> => {
     const { ngay } = z.object({ ngay: z.coerce.number().int().min(1).max(60).default(7) }).parse(request.query);
