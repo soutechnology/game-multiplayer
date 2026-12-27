@@ -613,14 +613,10 @@ export class World {
     if (!player) return Promise.resolve();
     return this.enqueue(player, async () => {
       if (await this.db.selectFrom("ad_views").select("tx").where("network", "=", network).where("tx", "=", tx).executeTakeFirst()) return;
-      let flames = 0;
-      await this.change(player, ({ camp, now }) => {
-        const before = camp.flames.held;
-        grantView(camp, now, this.pace, this.settings.get("quang_cao"));
-        flames = camp.flames.held - before;
-      }, {
+      await this.change(player, ({ camp, now }) => { grantView(camp, now, this.pace, this.settings.get("quang_cao")); }, {
         why: "quang_cao", detail: { mang: network, ma: tx },
-        write: async (trx) => { await trx.insertInto("ad_views").values({ network, tx, player_id: playerId, flames, at: new Date() }).execute(); },
+        // Cột flames còn từ lúc quảng cáo tặng Lửa Thiêng, nay luôn là 0. Số tài nguyên được cộng nằm trong sổ của cải.
+        write: async (trx) => { await trx.insertInto("ad_views").values({ network, tx, player_id: playerId, flames: 0, at: new Date() }).execute(); },
       });
     });
   }

@@ -6,7 +6,7 @@ import { GEAR_KINDS, GRADES, gearName, type GearKey } from "./gear.ts";
 /** Mã quà tặng để quảng bá game: quản trị viên tick chọn vật phẩm, người chơi nhập mã để nhận, mỗi tài khoản một lần. */
 export const COUPON = { minLength: 4, maxLength: 24, maxUses: 1_000_000, noteLength: 200 } as const;
 
-/** Không có Lửa Thiêng (chỉ nhận qua quảng cáo) và Ngọc Triều (có trần tuần). */
+/** Không có Lửa Thiêng (không còn phát) và Ngọc Triều (có trần tuần). */
 export type CouponItem = Resource | "phut" | Material | GearKey | `manh:${Rarity}`;
 export const COUPON_GROUPS = ["Tài nguyên", "Rút ngắn thời gian", "Vật liệu", "Trang bị tướng", "Mảnh tướng"] as const;
 export interface CouponChoice { id: CouponItem; group: (typeof COUPON_GROUPS)[number]; name: string; /** Nhiều nhất trong một mã. */ max: number }
