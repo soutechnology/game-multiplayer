@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { Alert, Button, Group, SimpleGrid, Stack, Text, TextInput } from "@mantine/core";
 import { useState, useTransition, type FormEvent } from "react";
 import { GIFT, GiftBody, RESOURCES, RESOURCE_NAME, type Resource } from "@game/shared";
 import { Dialog } from "../../../../lib/Dialog.tsx";
@@ -46,28 +47,25 @@ export function GiftForm({ playerId, name, id, onClose, onDone }: { playerId: st
             <dt>Lời nhắn</dt><dd>{checking.note || "Dùng lời nhắn có sẵn"}</dd>
             <dt>Lý do</dt><dd>{checking.reason}</dd>
           </dl>
-          <p className="warn">Quà vào trại ngay và không lấy lại được.</p>
-          {error && <p className="error" role="alert">{error}</p>}
-          <div className="buttons">
-            <button className="primary" disabled={pending} onClick={() => send(checking)}>{pending ? "Đang tặng…" : "Tặng ngay"}</button>
-            <button disabled={pending} onClick={() => { setChecking(null); setError(null); }}>Sửa lại</button>
-          </div>
+          <Alert color="yellow" py={8}>Quà vào trại ngay và không lấy lại được.</Alert>
+          {error && <Alert color="red" py={8} role="alert">{error}</Alert>}
+          <Group gap="xs">
+            <Button disabled={pending} onClick={() => send(checking)}>{pending ? "Đang tặng…" : "Tặng ngay"}</Button>
+            <Button variant="default" disabled={pending} onClick={() => { setChecking(null); setError(null); }}>Sửa lại</Button>
+          </Group>
         </>
       ) : (
-        <form onSubmit={check}>
-          <div className="amounts">
+        <Stack component="form" gap="sm" onSubmit={check}>
+          <SimpleGrid cols={{ base: 2, xs: 3 }} spacing="sm">
             {FIELDS.map(({ key, label }) => (
-              <label key={key}>
-                <span><Image src={ICON[key]} alt="" width={22} height={22} unoptimized />{label}</span>
-                <input inputMode="numeric" autoComplete="off" placeholder="0" value={amounts[key]} onChange={(e) => type(key, e.target.value)} />
-              </label>
+              <TextInput key={key} label={<Text span inherit className="with-icon"><Image src={ICON[key]} alt="" width={18} height={18} unoptimized />{label}</Text>} inputMode="numeric" autoComplete="off" placeholder="0" value={amounts[key]} onChange={(e) => type(key, e.target.value)} />
             ))}
-          </div>
-          <label>Lý do tặng (chỉ quản trị viên thấy)<input value={reason} maxLength={GIFT.noteLength} onChange={(e) => setReason(e.target.value)} placeholder="Đền bù lỗi mất chuyến hàng" /></label>
-          <label>Lời nhắn cho người chơi (không bắt buộc)<input value={note} maxLength={GIFT.noteLength} onChange={(e) => setNote(e.target.value)} placeholder="Cảm ơn bạn đã báo lỗi!" /></label>
-          {error && <p className="error" role="alert">{error}</p>}
-          <div className="buttons"><button className="primary">Xem lại trước khi tặng</button><button type="button" onClick={onClose}>Thôi</button></div>
-        </form>
+          </SimpleGrid>
+          <TextInput label="Lý do tặng (chỉ quản trị viên thấy)" value={reason} maxLength={GIFT.noteLength} onChange={(e) => setReason(e.target.value)} placeholder="Đền bù lỗi mất chuyến hàng" />
+          <TextInput label="Lời nhắn cho người chơi (không bắt buộc)" value={note} maxLength={GIFT.noteLength} onChange={(e) => setNote(e.target.value)} placeholder="Cảm ơn bạn đã báo lỗi!" />
+          {error && <Alert color="red" py={8} role="alert">{error}</Alert>}
+          <Group gap="xs"><Button type="submit">Xem lại trước khi tặng</Button><Button variant="default" onClick={onClose}>Thôi</Button></Group>
+        </Stack>
       )}
     </Dialog>
   );

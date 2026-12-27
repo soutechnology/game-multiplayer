@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { AdminLoginBody, FeedbackAnswer, GiftBody, PlayerAct, ReportAnswer, SignAnswer, type SettingChange, type TuningChange } from "@game/shared";
+import { AdminLoginBody, FeedbackAnswer, GiftBody, PlayerAct, ReportAnswer, SignAnswer, type Notices, type SettingChange, type TuningChange } from "@game/shared";
 import { COOKIE, WORLD_COOKIE, call } from "./api.ts";
 
 export async function login(_: string | null, form: FormData): Promise<string | null> {
@@ -30,6 +30,15 @@ export async function logout(): Promise<void> {
 export async function chooseWorld(world: number): Promise<void> {
   (await cookies()).set(WORLD_COOKIE, String(Math.trunc(Number(world)) || 1), { httpOnly: true, sameSite: "strict", path: "/", maxAge: 365 * 86_400 });
   redirect("/");
+}
+
+/** Chuông hỏi lại mỗi phút. Hết phiên hay mất nối thì giữ nguyên những gì đang hiện. */
+export async function readNotices(): Promise<Notices | null> {
+  return (await call<Notices>("/notices")).data;
+}
+
+export async function seeNotices(): Promise<void> {
+  await call("/notices/seen", undefined, "POST");
 }
 
 /** Máy chủ game tự kiểm tra phiên và nội dung ở mỗi lần gọi, nên ở đây không cần tin vào trình duyệt. */

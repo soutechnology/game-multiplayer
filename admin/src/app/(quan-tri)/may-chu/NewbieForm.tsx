@@ -1,5 +1,6 @@
 "use client";
 
+import { Group, Paper, Radio, RadioGroup, SimpleGrid, Table, TableScrollContainer, TableTbody, TableTd, TableTh, TableThead, TableTr, Text, TextInput } from "@mantine/core";
 import { useState } from "react";
 import { MAX_SETTING_DAYS, SETTINGS, newbieDays, type Setting } from "@game/shared";
 import { SaveBar } from "./SaveBar.tsx";
@@ -22,27 +23,27 @@ export function NewbieForm({ age, version, value }: { age: number; version: numb
 
   return (
     <>
-      <section className="panel pad">
-      <fieldset className="choices">
-        <legend>Cách tính</legend>
-        <label><input type="radio" name="mode" checked={mode === "share"} onChange={() => setMode("share")} />Theo tuổi máy chủ</label>
-        <label><input type="radio" name="mode" checked={mode === "fixed"} onChange={() => setMode("fixed")} />Nhập thẳng số ngày</label>
-      </fieldset>
+      <Paper component="section" withBorder className="panel pad">
+      <RadioGroup label="Cách tính" value={mode} onChange={(v) => setMode(v as typeof mode)}>
+        <Group gap="lg" mt={6}><Radio value="share" label="Theo tuổi máy chủ" /><Radio value="fixed" label="Nhập thẳng số ngày" /></Group>
+      </RadioGroup>
       {mode === "share" ? (
-        <div className="amounts">
-          <label>Tỷ lệ, %<input type="number" min={0} max={100} step="any" value={share} onChange={(e) => setShare(e.target.value)} /></label>
-          <label>Tối thiểu, ngày<input type="number" min={0} max={MAX_SETTING_DAYS} step="any" value={min} onChange={(e) => setMin(e.target.value)} /></label>
-          <label>Tối đa, ngày<input type="number" min={0} max={MAX_SETTING_DAYS} step="any" value={max} placeholder="Không có trần" onChange={(e) => setMax(e.target.value)} /></label>
-        </div>
+        <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="md">
+          <TextInput label="Tỷ lệ, %" type="number" min={0} max={100} step="any" value={share} onChange={(e) => setShare(e.target.value)} />
+          <TextInput label="Tối thiểu, ngày" type="number" min={0} max={MAX_SETTING_DAYS} step="any" value={min} onChange={(e) => setMin(e.target.value)} />
+          <TextInput label="Tối đa, ngày" type="number" min={0} max={MAX_SETTING_DAYS} step="any" value={max} placeholder="Không có trần" onChange={(e) => setMax(e.target.value)} />
+        </SimpleGrid>
       ) : (
-        <div className="amounts"><label>Số ngày<input type="number" min={0} max={MAX_SETTING_DAYS} step="any" value={straight} onChange={(e) => setStraight(e.target.value)} /></label></div>
+        <TextInput label="Số ngày" type="number" min={0} max={MAX_SETTING_DAYS} step="any" value={straight} onChange={(e) => setStraight(e.target.value)} maw={260} />
       )}
-      <p>Người vào hôm nay được bảo vệ <strong>{cell(age)}</strong>.</p>
-      <div className="scroll"><table className="sample">
-        <thead><tr><th>Máy chủ đã mở</th>{SAMPLE_AGES.map((n) => <th key={n}>{n === 0 ? "Vừa mở" : days(n)}</th>)}</tr></thead>
-        <tbody><tr><th>Được bảo vệ</th>{SAMPLE_AGES.map((n) => <td key={n}>{cell(n)}</td>)}</tr></tbody>
-      </table></div>
-      </section>
+      <Text>Người vào hôm nay được bảo vệ <strong>{cell(age)}</strong>.</Text>
+      <TableScrollContainer minWidth={480}>
+        <Table withTableBorder>
+          <TableThead><TableTr><TableTh>Máy chủ đã mở</TableTh>{SAMPLE_AGES.map((n) => <TableTh key={n}>{n === 0 ? "Vừa mở" : days(n)}</TableTh>)}</TableTr></TableThead>
+          <TableTbody><TableTr><TableTh>Được bảo vệ</TableTh>{SAMPLE_AGES.map((n) => <TableTd key={n}>{cell(n)}</TableTd>)}</TableTr></TableTbody>
+        </Table>
+      </TableScrollContainer>
+      </Paper>
       <SaveBar name="bao_ve_nguoi_moi" version={version} value={value} draft={draft} />
     </>
   );

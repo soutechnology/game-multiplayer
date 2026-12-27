@@ -1,5 +1,6 @@
 "use client";
 
+import { Alert } from "@mantine/core";
 import { createContext, useState, type ReactNode } from "react";
 import type { ServerSettings, SettingKey } from "@game/shared";
 import { AidForm } from "./AidForm.tsx";
@@ -40,7 +41,7 @@ export function SettingForm({ name, age, week, live }: { name: PageKey; age: num
   const call = CALLS[name];
   return (
     <Editing value={{ undo: () => { setRound(round + 1); setDone(null); }, saved: setDone }}>
-      {done && <p className="good" role="status">{done}</p>}
+      {done && <Alert color="teal" py={8} role="status">{done}</Alert>}
       {/* Có bản mới hoặc bỏ thay đổi thì dựng lại từ đầu, để ô nhập luôn bắt đầu từ số đang dùng. */}
       <div key={`${live[name].version}.${round}`} className="setting">{FORMS[name](live, age, week)}</div>
       {call && <div key={`g${live[call.key].version}`}>{call.form(live[call.key].version)}</div>}

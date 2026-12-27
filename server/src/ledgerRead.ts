@@ -128,7 +128,7 @@ export async function gainers(db: Db, day: string, why: Why): Promise<Gainer[]> 
 const clock = new Intl.DateTimeFormat("sv-SE", { dateStyle: "short", timeStyle: "medium", timeZone: "Asia/Ho_Chi_Minh" });
 const LEFT_KEYS = Object.keys(LEFT_NAME) as (keyof Left)[];
 /** "2027-01-10 19:00:05", giờ Việt Nam. */
-const at = (time: number) => clock.format(time);
+export const at = (time: number) => clock.format(time);
 const named = (changes: Holdings) => Object.fromEntries(Object.entries(changes).map(([item, by]) => [itemName(item), by]));
 const byWhy = (sums: Partial<Record<Why, number>>) => Object.fromEntries(Object.entries(sums).sort((a, b) => b[1] - a[1]).map(([why, points]) => [whyName(why), Math.round(points)]));
 export const readableLine = (l: LedgerLine) => ({

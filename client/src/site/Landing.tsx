@@ -1,56 +1,60 @@
 import type { ReactNode } from "react";
-import { BRANCH, DISASTERS, DISASTER, TROOPS } from "@game/shared";
-import { reducedMotion } from "./gl.ts";
-
-const DEPTHS = [
-  {
-    id: "ria", image: "/web/canh_trai", alt: "Trại ban đêm với lều thủ lĩnh, bãi tập và vòng kể chuyện quanh những đống lửa",
-    title: "Vành ngoài là nhà", text: "Bạn bắt đầu với một túp lều, trên vùng đất không ai đánh được. Mười ba nhà còn lại dựng theo thứ tự nào cũng được. Làm việc nào nhiều thì giỏi nghề đó: hái lượm, săn bắt, chế tác, tùy bạn.",
-  },
-  {
-    id: "giua", image: "/web/canh_tran", alt: "Hai đạo quân giáp chiến trên bản đồ, có thanh máu và quân gục dần",
-    title: "Vùng giữa là chiến trường", text: "Mỏ lớn đủ chỗ cho nhiều đội cùng tranh. Lập liên minh, cắm cờ mở đất, chặn đoàn hàng, rồi vây và chiếm trại của phe khác khi Giờ Chiến tới.",
-  },
-  {
-    id: "day", image: "/web/canh_bien", alt: "Bờ biển đêm, bến thuyền và đáy biển vừa lộ ra",
-    title: "Dưới đáy là thứ ai cũng muốn", text: "Đáy cạn và Rốn Nước nằm dưới biển cho tới ngày nước rút. Game báo trước 24 giờ, rồi đất lộ ra cùng những mỏ Ngọc Triều lớn nhất lục địa.",
-  },
-] as const;
+import { BOSS, BOSSES, FACTION_NAME, TROOPS } from "@game/shared";
+import { CREED, LINE_UP } from "./lore.ts";
+import { Army } from "./pages/Army.tsx";
+import { Hall, SHOWN_GENERALS } from "./pages/Hall.tsx";
+import { Depths } from "./pages/Play.tsx";
+import { SiteFooter, SiteNav, enlist } from "./pages/SiteNav.tsx";
+import { bossFigures, figure, thumb } from "./pictures.ts";
+import "./pages/pages.css";
 
 export function Landing({ children }: { children: ReactNode }) {
-  /** Về bảng ghi danh ở đầu trang. */
-  const enlist = () => { scrollTo({ top: 0, behavior: reducedMotion() ? "auto" : "smooth" }); document.getElementById("ten-moi")?.focus({ preventScroll: true }); };
   return (
     <div className="site over-field">
+      <SiteNav />
       {children}
       <main>
-        <section className="descent">
-          <h2>Càng xuống sâu, đất càng dữ</h2>
-          {DEPTHS.map((d) => (
-            <article key={d.id} className={d.id}>
-              <picture>
-                <source media="(max-width: 700px)" srcSet={`${d.image}_nho.webp`} />
-                <img src={`${d.image}.webp`} alt={d.alt} width={1600} height={900} loading="lazy" />
-              </picture>
-              <div><h3>{d.title}</h3><p>{d.text}</p></div>
-            </article>
-          ))}
-        </section>
-
-        <section className="ranks">
-          <h2>{TROOPS.length} loại quân cho bạn chỉ huy</h2>
-          <ul tabIndex={0} aria-label="Các loại quân">
-            {TROOPS.map((t) => <li key={t}><img src={`/hinh/${t}_ky_nguyen.webp`} alt="" width={200} height={208} loading="lazy" /><span>{BRANCH[t].name}</span></li>)}
+        <section className="band">
+          <h2>Bạn theo phe nào?</h2>
+          <ul className="doors">
+            {LINE_UP.map((f) => (
+              <li key={f} className={f}>
+                <a href="#phe-phai">
+                  <img className="door-land" src={`/web/phe_${f}_nho.webp`} alt="" loading="lazy" />
+                  <img className="door-crest" src={`/web/huy_hieu_${f}.webp`} alt="" loading="lazy" />
+                  <b>{FACTION_NAME[f]}</b><span>{CREED[f].call}</span>
+                </a>
+              </li>
+            ))}
           </ul>
         </section>
 
-        <section className="sky">
-          <h2>Trời cũng là đối thủ</h2>
-          <p>Năm loại thiên tai kéo qua lục địa theo mùa. Còi báo trước 10 giờ, đủ để gia cố nhà và cất của. Qua cơn dữ, vùng bị nạn lại hái được nhiều hơn.</p>
-          <ul>{DISASTERS.map((d) => <li key={d}><img src={`/bieu_tuong/tt_${d}.webp`} alt="" width={120} height={120} loading="lazy" />{DISASTER[d].name}</li>)}</ul>
+        <section className="band alt">
+          <h2>{SHOWN_GENERALS.length} tướng dẫn quân</h2>
+          <Hall />
+          <p className="see-more"><a href="#tuong-linh">Xem lệnh và tài của từng tướng</a></p>
+        </section>
+
+        <section className="band">
+          <h2>{TROOPS.length} loại quân, trên bộ, trên nước và trên trời</h2>
+          <Army groups={["chung", "vung", "thuy", "khong"]} />
+          <p className="see-more"><a href="#binh-linh">Mở trang binh lính</a></p>
+        </section>
+
+        <section className="band bosses">
+          <h2>Thứ Bảy, trùm trỗi dậy</h2>
+          <p className="band-lead">Hai tuần một lần, cả phe cùng ra đánh một con quái khổng lồ. Riêng con cuối cùng thì cả thế giới đánh chung.</p>
+          <ul>{BOSSES.map((b) => <li key={b}><div>{bossFigures(b).map((p) => <img key={p} src={thumb(p)} alt="" loading="lazy" />)}</div><b>{BOSS[b].name}</b></li>)}</ul>
+        </section>
+
+        <section className="band alt">
+          <h2>Càng xuống sâu, đất càng dữ</h2>
+          <Depths />
+          <p className="see-more"><a href="#loi-choi">Cách chơi từ đầu tới cuối</a></p>
         </section>
 
         <section className="fair">
+          <img src={figure("trum_cua_ganh_cho")} alt="" loading="lazy" />
           <h2>Không bán gì bằng tiền thật</h2>
           <p>Không gói nạp, không tiền mua được, không quay thưởng. Lực chiến của mỗi người đều do chính họ cày ra.</p>
         </section>
@@ -58,13 +62,9 @@ export function Landing({ children }: { children: ReactNode }) {
         <section className="fire">
           <h2>Lửa đã nhóm rồi</h2>
           <button className="forge" onClick={enlist}>Ghi danh</button>
-          <p>Đây là bản beta. Các con số trong game còn được chỉnh theo người chơi thật.</p>
-          <small>
-            Các tướng dựng từ hai nhân vật mẫu của Blender Foundation, đã chỉnh sửa, dùng theo giấy phép <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>:
-            Rain Rig (CC) Blender Foundation | studio.blender.org, Snow Rig (CC) Blender Foundation | studio.blender.org
-          </small>
         </section>
       </main>
+      <SiteFooter />
     </div>
   );
 }
