@@ -12,7 +12,7 @@ import type { Command } from "./protocol.ts";
 // ------------------------------------------------------------------ Món
 
 /** Tên một món trong sổ: tài nguyên và vật liệu dùng thẳng tên của chúng, món khác có tên nhóm đứng trước, ví dụ "linh:giao:2". */
-export type Item = Good | "ngoc" | "phut" | "cap_linh" | `linh:${string}` | `tuong:${string}` | `ky_nang:${string}` | `manh:${string}` | `nha:${string}` | `nghe:${string}` | `trang_bi:${string}` | "manh_trang_bi";
+export type Item = Good | "ngoc" | "phut" | "lua" | "cap_linh" | `linh:${string}` | `tuong:${string}` | `ky_nang:${string}` | `manh:${string}` | `nha:${string}` | `nghe:${string}` | `trang_bi:${string}` | "manh_trang_bi";
 /** Số đang có của từng món. Món bằng 0 thì bỏ trống. */
 export type Holdings = Partial<Record<Item, number>>;
 
@@ -40,6 +40,7 @@ export function itemName(item: string): string {
     case "cap_linh": return "Bậc lính đã học";
     case "ngoc": return "Ngọc Triều";
     case "phut": return "Phút rút ngắn";
+    case "lua": return "Lửa Thiêng";
     default: return GOOD_NAME[item as Good] ?? item;
   }
 }
@@ -53,6 +54,7 @@ export function holdings(camp: CampState, armies: Iterable<{ troops: Troops; wou
   for (const [good, n] of Object.entries(camp.lore.materials)) put(good as Good, n);
   put("ngoc", camp.gems);
   put("phut", camp.speedupMinutes);
+  put("lua", camp.flames.held);
   put("cap_linh", camp.tier);
   soldiers(camp.troops);
   soldiers(camp.wounded);
@@ -124,12 +126,12 @@ export function pointsOf(changes: Holdings): { up: number; down: number } {
 /** Việc máy chủ tự làm, không phải lệnh người chơi vừa bấm. */
 export type AutoWhy =
   | "tu_nhien" | "viec_xong" | "ve_trai" | "toi_noi" | "xong_viec_ngoai" | "danh_thu" | "danh_nguoi" | "trinh_sat" | "co_mat" | "giu_co" | "giu_rao" | "tin_bao" | "vao_tran"
-  | "nhan_vien_tro" | "nhan_hang" | "giao_hang" | "tra_hang" | "tra_coc" | "den_coc" | "cuop_hang" | "bi_cuop_hang" | "cong_nop" | "mat_trai" | "huy_trai" | "thuong_trum" | "trum_doi_cho"
+  | "quang_cao" | "nhan_vien_tro" | "nhan_hang" | "giao_hang" | "tra_hang" | "tra_coc" | "den_coc" | "cuop_hang" | "bi_cuop_hang" | "cong_nop" | "mat_trai" | "huy_trai" | "thuong_trum" | "trum_doi_cho"
   | "thien_tai" | "sau_thien_tai" | "tra_do_phong" | "dich_benh" | "qua" | "nuoc_dang";
 export type Why = Command["t"] | AutoWhy;
 
 /** Thứ được phép tăng nhờ việc này. Việc khác mà tăng là sổ có chuyện, vì không có nguồn nào hợp lệ. */
-type Gain = "tai_nguyen" | "ngoc" | "phut" | "linh" | "tuong" | "manh" | "nha" | "nghe" | "trang_bi";
+type Gain = "tai_nguyen" | "ngoc" | "phut" | "lua" | "linh" | "tuong" | "manh" | "nha" | "nghe" | "trang_bi";
 export interface WhyInfo {
   name: string;
   gains?: readonly Gain[];
@@ -159,7 +161,9 @@ export const WHY: Partial<Record<Why, WhyInfo>> = {
   allyJoin: { name: "Vào liên minh" }, allyAnswer: { name: "Duyệt người vào liên minh" },
   tradeOffer: { name: "Treo hàng để đổi" }, tradeAccept: { name: "Nhận đổi hàng", passes: true }, tradeDrop: { name: "Rút lời đổi hàng", gains: ["tai_nguyen"], free: true }, tradeEnd: { name: "Thôi hiệp định giao thương", gains: ["tai_nguyen"], free: true },
   siegeDeclare: { name: "Tuyên chiến" }, siegeAnswer: { name: "Trả lời xin hàng" }, siegePlea: { name: "Xin hàng" },
+  flameJob: { name: "Dùng Lửa Thiêng rút ngắn" }, flameStudy: { name: "Học bậc lính bằng Lửa Thiêng" }, flameLeader: { name: "Dùng Lửa Thiêng cho tướng", gains: ["tuong"] },
   // Máy chủ tự làm
+  quang_cao: { name: "Xem quảng cáo nhận thưởng", gains: ["lua"] },
   tu_nhien: { name: "Bãi sản xuất, dân làm và ăn", gains: ["tai_nguyen"], free: true },
   viec_xong: { name: "Việc trong trại tới giờ xong", gains: ["linh", "nha", "tuong", "phut", "tai_nguyen"], free: true },
   ve_trai: { name: "Quân về tới trại", gains: ["tai_nguyen", "ngoc", "phut", "manh"] },
@@ -178,7 +182,7 @@ export const WHY: Partial<Record<Why, WhyInfo>> = {
 };
 export const whyName = (why: string): string => WHY[why as Why]?.name ?? why;
 
-const GAIN_OF: Record<string, Gain> = { ngoc: "ngoc", phut: "phut", linh: "linh", tuong: "tuong", ky_nang: "tuong", manh: "manh", nha: "nha", nghe: "nghe", cap_linh: "nha", trang_bi: "trang_bi", manh_trang_bi: "trang_bi" };
+const GAIN_OF: Record<string, Gain> = { ngoc: "ngoc", phut: "phut", lua: "lua", linh: "linh", tuong: "tuong", ky_nang: "tuong", manh: "manh", nha: "nha", nghe: "nghe", cap_linh: "nha", trang_bi: "trang_bi", manh_trang_bi: "trang_bi" };
 /** Những món tăng lên mà việc này không thể làm tăng. */
 export function strayGains(why: Why, changes: Holdings): Holdings {
   const allowed = WHY[why]?.gains ?? [];
