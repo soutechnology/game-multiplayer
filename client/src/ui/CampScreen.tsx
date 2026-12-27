@@ -109,10 +109,12 @@ export function CampScreen({ camp, faction, origin, now, day, pace, run, placing
       const [x0, x1] = [Math.min(...houses.map((p) => p.x)), Math.max(...houses.map((p) => p.x + p.size))];
       const [y0, y1] = [Math.min(...houses.map((p) => p.y)), Math.max(...houses.map((p) => p.y + p.size))];
       const above = zoomed ? TOP + 8 : Math.max(TOP, (document.querySelector(".top")?.getBoundingClientRect().bottom ?? 0) + 8);
+      // Phóng to 150% thì thẻ đếm ngược xếp cột bên trái, trại lùi sang phải cho khỏi đè tên.
+      const aside = zoomed ? 80 : 0;
       // Chừa chỗ cho menu và dòng tên, cấp dưới chân nhà hàng cuối.
       const below = zoomed ? 70 : BOTTOM + 48;
-      a.tile = Math.max(FIT_TILE, Math.min(44, (w * 0.9) / (x1 - x0), (h - above - below) / ((y1 - y0) * CAMP_FLAT + ROOF)));
-      a.x = (x0 + x1) / 2;
+      a.tile = Math.max(FIT_TILE, Math.min(44, ((w - aside) * 0.9) / (x1 - x0), (h - above - below) / ((y1 - y0) * CAMP_FLAT + ROOF)));
+      a.x = (x0 + x1) / 2 - aside / 2 / a.tile;
       a.y = (y0 + y1) / 2 - ((above + ROOF * a.tile + h - below) / 2 - (TOP + (h - TOP - BOTTOM) / 2)) / (a.tile * CAMP_FLAT);
     }
     a.tile = Math.max(least, Math.min(MAX_TILE, a.tile || Math.max(least, w < 700 || h <= LOW ? 34 : 44)));

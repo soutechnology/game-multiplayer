@@ -1068,14 +1068,16 @@ export class MapView {
         if (foe.shout(shouts[1], seconds)) this.callOrder(foe, shouts[1]!, boost);
         const battle = `${unit.id}:${task.since}`;
         const chief = army.leaders?.chief;
-        if (this.active && chief && this.cues.called(battle, orderAt(task.battle, chief, task.since, task.until), now)) this.events.onOrder(chief, this.viewport.toScreen(at.x, at.y).y > this.viewport.screenHeight * 0.55);
         battles.add(battle);
+        // at tính theo ô, góc nhìn tính theo điểm ảnh của bản đồ.
+        const screenY = () => this.viewport.toScreen(at.x * TILE_W, at.y * TILE_H).y;
         // Trận sát mép dưới bị thẻ đạo quân che, nên đẩy lên giữa màn một lần lúc vào trận.
         if (this.active && !this.framed.has(battle)) {
           this.framed.add(battle);
-          const low = this.viewport.toScreen(at.x, at.y).y - (this.viewport.screenHeight - CARDS);
-          if (low > 0 && this.viewport.toScreen(at.x, at.y).y <= this.viewport.screenHeight) this.viewport.moveCenter(this.viewport.center.x, at.y);
+          const height = this.viewport.screenHeight;
+          if (screenY() > height - Math.min(CARDS, height * 0.4) && screenY() <= height) this.viewport.moveCenter(this.viewport.center.x, at.y * TILE_H);
         }
+        if (this.active && chief && this.cues.called(battle, orderAt(task.battle, chief, task.since, task.until), now)) this.events.onOrder(chief, screenY() > this.viewport.screenHeight * 0.55);
         this.battleEffects(battle, task.since, now, strike, at.x, at.y, boost, [actor.code, enemy.code], task.kind === "fight" ? roarOf(task) : undefined);
         continue;
       }
