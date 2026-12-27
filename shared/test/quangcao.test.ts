@@ -1,20 +1,30 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_FLAME_RULES, aidLeader, flamesToStudy, grantView, leaderAid, newCamp, viewBlocked, viewsToday } from "@game/shared";
+import { DEFAULT_FLAME_RULES, aidLeader, flamesToStudy, viewBag, grantView, leaderAid, newCamp, viewBlocked, viewsToday } from "@game/shared";
 
 const DAY = 86_400_000;
 const on = { ...DEFAULT_FLAME_RULES, bat: true };
 
 describe("luật Lửa Thiêng", () => {
-  it("trần ngày đặt lại sang ngày mới, kho đầy thì thôi", () => {
+  it("trần ngày đặt lại sang ngày mới", () => {
     const now = Date.UTC(2027, 0, 10, 3);
     const camp = newCamp(now);
     for (let i = 0; i < on.toi_da_ngay; i++) expect(grantView(camp, now + i * 600_000, 1, on)).toBe(true);
     expect(grantView(camp, now + 3_600_000 * 2, 1, on)).toBe(false);
     expect(viewsToday(camp, now + DAY, 1)).toBe(0);
     expect(grantView(camp, now + DAY, 1, on)).toBe(true);
-    camp.flames.held = on.kho - 1;
-    expect(viewBlocked(camp, now + 2 * DAY, 1, on)).toContain("Kho");
     expect(viewBlocked(camp, now + 2 * DAY, 1, { ...on, bat: false })).toContain("tắt");
+  });
+
+  it("chỉ thưởng tài nguyên, theo sản lượng nhưng không dưới mức tối thiểu, loại để 0 thì không tặng", () => {
+    const now = Date.UTC(2027, 0, 10, 3);
+    const camp = newCamp(now);
+    expect(viewBag(camp, on)).toEqual(on.toi_thieu);
+    camp.people = 1_000_000;
+    expect(viewBag(camp, on).luong).toBeGreaterThan(on.toi_thieu.luong);
+    expect(viewBag(camp, { ...on, san_xuat: { ...on.san_xuat, quang: 0 }, toi_thieu: { ...on.toi_thieu, quang: 0 } }).quang).toBeUndefined();
+    const before = structuredClone({ leaders: camp.leaders, flames: camp.flames.held });
+    grantView(camp, now, 1, on);
+    expect({ leaders: camp.leaders, flames: camp.flames.held }).toEqual(before);
   });
 
   it("hồi máu tướng theo phần thiếu, gọi lại tướng tử trận về cấp 1", () => {

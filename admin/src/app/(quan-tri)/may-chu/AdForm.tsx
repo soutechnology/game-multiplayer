@@ -1,36 +1,37 @@
 "use client";
 
-import { Paper, SimpleGrid, Switch, TextInput } from "@mantine/core";
+import { Paper, SimpleGrid, Switch, Text, TextInput } from "@mantine/core";
 import { useState } from "react";
-import { FLAME_NAME, type Setting } from "@game/shared";
+import { RESOURCES, RESOURCE_NAME, type Bag, type Setting } from "@game/shared";
 import { SaveBar } from "./SaveBar.tsx";
 import { typed } from "./words.ts";
 
-const FIELDS = [
-  ["moi_lan", `${FLAME_NAME} mỗi lượt xem`], ["toi_da_ngay", "Số lượt mỗi ngày"], ["cach_phut", "Hai lượt cách nhau, phút"], ["kho", "Giữ nhiều nhất"],
-  ["phut", `Một ${FLAME_NAME} rút mấy phút`], ["nghien_cuu", "Một Lửa trả mấy chuyến khi học, 0 là tắt"], ["mau_tuong", "Một Lửa hồi mấy máu tướng, 0 là tắt"],
-] as const;
+const asText = (bag: Bag) => Object.fromEntries(RESOURCES.map((r) => [r, String(bag[r])])) as Record<keyof Bag, string>;
+const asBag = (text: Record<keyof Bag, string>) => Object.fromEntries(RESOURCES.map((r) => [r, typed(text[r])])) as Bag;
 
 export function AdForm({ version, value }: { version: number; value: Setting<"quang_cao"> }) {
   const [on, setOn] = useState(value.bat);
-  const [text, setText] = useState(() => ({
-    ...Object.fromEntries(FIELDS.map(([k]) => [k, String(value[k])])) as Record<(typeof FIELDS)[number][0], string>,
-    su_thi: String(value.hoi_sinh.su_thi), huyen_thoai: String(value.hoi_sinh.huyen_thoai),
-  }));
-  const draft = {
-    bat: on, ...Object.fromEntries(FIELDS.map(([k]) => [k, typed(text[k])])) as Record<(typeof FIELDS)[number][0], number>,
-    hoi_sinh: { su_thi: typed(text.su_thi), huyen_thoai: typed(text.huyen_thoai) },
-  };
-  const input = (key: keyof typeof text, label: string) => <TextInput key={key} label={label} type="number" min={0} value={text[key]} onChange={(e) => setText({ ...text, [key]: e.target.value })} />;
+  const [views, setViews] = useState(String(value.toi_da_ngay));
+  const [wait, setWait] = useState(String(value.cach_phut));
+  const [minutes, setMinutes] = useState(() => asText(value.san_xuat));
+  const [floor, setFloor] = useState(() => asText(value.toi_thieu));
+  // Giá dùng Lửa Thiêng không chỉnh ở đây vì không còn được phát, giữ nguyên số đang có.
+  const draft = { ...value, bat: on, toi_da_ngay: typed(views), cach_phut: typed(wait), san_xuat: asBag(minutes), toi_thieu: asBag(floor) };
 
   return (
     <>
       <Paper component="section" withBorder className="panel pad">
         <Switch label="Cho người chơi xem quảng cáo để nhận" checked={on} onChange={(e) => setOn(e.currentTarget.checked)} mb="md" />
-        <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="md">
-          {FIELDS.map(([key, label]) => input(key, label))}
-          {input("su_thi", "Gọi lại tướng sử thi, 0 là tắt")}
-          {input("huyen_thoai", "Gọi lại tướng huyền thoại, 0 là tắt")}
+        <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md">
+          <TextInput label="Số lượt mỗi ngày" type="number" min={0} value={views} onChange={(e) => setViews(e.target.value)} />
+          <TextInput label="Hai lượt cách nhau, phút" type="number" min={0} value={wait} onChange={(e) => setWait(e.target.value)} />
+        </SimpleGrid>
+        <Text size="sm" mt="md" mb="xs">Mỗi lượt được số phút sản lượng của chính trại người xem, không dưới mức tối thiểu. Để cả hai ô là 0 thì không tặng loại đó.</Text>
+        <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="sm">
+          {RESOURCES.flatMap((r) => [
+            <TextInput key={`p${r}`} label={`${RESOURCE_NAME[r]}: số phút sản lượng`} type="number" min={0} value={minutes[r]} onChange={(e) => setMinutes({ ...minutes, [r]: e.target.value })} />,
+            <TextInput key={`m${r}`} label={`${RESOURCE_NAME[r]}: tối thiểu`} type="number" min={0} value={floor[r]} onChange={(e) => setFloor({ ...floor, [r]: e.target.value })} />,
+          ])}
         </SimpleGrid>
       </Paper>
       <SaveBar name="quang_cao" version={version} value={value} draft={draft} />
