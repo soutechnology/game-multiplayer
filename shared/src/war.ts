@@ -7,6 +7,7 @@ import { DEFAULT_SUPPLY, Supply } from "./supply.ts";
 import { addTroops, parseTroop, ratesPerHour, type CampState, type Troops } from "./camp.ts";
 import { CallSetting, NatureSetting, working } from "./nature.ts";
 import { SpiralSetting } from "./spiral.ts";
+import { EventSetting } from "./sukien.ts";
 import { BossCall, BossSetting } from "./boss.ts";
 import type { AllyBrief } from "./alliance.ts";
 import { orderOf, type LeadSide } from "./leaders.ts";
@@ -78,6 +79,8 @@ export const SETTINGS = {
   nghe: CraftRules.default(DEFAULT_CRAFT_RULES),
   /** Người chơi nhận được nhiều hay ít tài nguyên, theo từng nguồn. */
   tai_nguyen: Supply.default(DEFAULT_SUPPLY),
+  /** Sự kiện theo mùa và trần thưởng mỗi tuần. */
+  su_kien: EventSetting,
   /** Vật phẩm nhận từ xem quảng cáo: bật tắt, giới hạn ngày và giá dùng. */
   quang_cao: FlameRules.default(DEFAULT_FLAME_RULES),
   /** Lịch, mức độ và trần thiệt hại của thiên tai. */

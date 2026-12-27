@@ -1,0 +1,46 @@
+import { describe, expect, it } from "vitest";
+import { SETTINGS } from "@game/shared";
+import { admin, change, login, register, restart, sql } from "./device.ts";
+
+const event = { id: "thu", ten: "Thử", viec: "tidied", moc: 1, ngay: 1, so_ngay: 2, chuyen: 2, phut: 15, manh: 3, bat: true };
+const setting = (list: object[], tran = { chuyen: 6, phut: 40, manh: 3 }) => ({ bat: true, tran, danh_sach: list });
+const set = (value: unknown) => sql.query("insert into server_settings (key, value, updated_at) values ('su_kien', $1, now()) on conflict (key) do update set value = excluded.value", [JSON.stringify(value)]);
+const FARM = "update camps set buildings = jsonb_set(buildings, '{ruong,level}', '1')";
+
+describe("sự kiện theo mùa", () => {
+  it("đếm việc làm trong lúc mở, trả thưởng một lần và không quá trần tuần", async () => {
+    await register("Minh");
+    await restart(async () => { await sql.query(FARM); await set(setting([event, { ...event, id: "hai", chuyen: 6 }], { chuyen: 6, phut: 20, manh: 3 })); });
+    const an = await login("Minh");
+    expect(await an.command({ t: "claim_event", event: "thu" })).toBe("Bạn chưa đạt mốc của sự kiện này.");
+    expect(await an.command({ t: "tidy" })).toBeNull();
+    const before = an.camp;
+    expect(await an.command({ t: "claim_event", event: "thu" })).toBeNull();
+    expect(an.camp.speedupMinutes).toBe(before.speedupMinutes + 15);
+    expect(an.camp.leaders.shards.su_thi).toBe(before.leaders.shards.su_thi + 3);
+    expect(an.camp.resources.go).toBeGreaterThan(before.resources.go);
+    expect(await an.command({ t: "claim_event", event: "thu" })).toBe("Bạn đã nhận thưởng sự kiện này rồi.");
+    // Sự kiện thứ hai chỉ còn phần dưới trần: 4 chuyến, 5 phút, 0 mảnh.
+    expect(await an.command({ t: "claim_event", event: "hai" })).toBeNull();
+    expect(an.camp.speedupMinutes).toBe(before.speedupMinutes + 20);
+    expect(an.camp.leaders.shards.su_thi).toBe(before.leaders.shards.su_thi + 3);
+    expect(an.camp.events.used["1"]).toEqual({ chuyen: 6, phut: 20, manh: 3 });
+  });
+
+  it("quản trị viên tạo sự kiện thì người đang chơi thấy ngay, thưởng vượt trần bị từ chối", async () => {
+    const chu = await admin();
+    await register("Bình");
+    const binh = await login("Bình");
+    expect(await chu(change("su_kien", setting([{ ...event, chuyen: 7 }])))).toBe(400);
+    expect(await chu(change("su_kien", setting([event])))).toBe(200);
+    await binh.until(() => binh.all("opening").at(-1)?.events.danh_sach.length === 1);
+  });
+
+  it("lịch mùa Xuân có sẵn nằm trong trần mỗi tuần", () => {
+    const { tran, danh_sach } = SETTINGS.su_kien.parse(undefined);
+    for (let week = 1; week <= 10; week++) {
+      const mine = danh_sach.filter((e) => Math.ceil(e.ngay / 7) === week);
+      for (const k of ["chuyen", "phut", "manh"] as const) expect(mine.reduce((n, e) => n + e[k], 0)).toBeLessThanOrEqual(tran[k]);
+    }
+  });
+});

@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import {
   ALLIANCE, BAND, GOOD_NAME, TRADE, addBags, afterFee, canPay, convoyPath, createMarch, gameDay, gapTo, isWarLand, lootRoom, marksOf, marchAt, marchPace, pay, robbable, safeUntil, earn, tradeFault, tradeFee, tradeLimit, tradeValue, tripsToBag,
   type Bag, type Command, type Goods, type March, type OtherEntity, type Point, type Route, type Trader, type TradeView,
+  tally,
 } from "@game/shared";
 import type { Transaction } from "kysely";
 import type { Database } from "./db.ts";
@@ -355,6 +356,7 @@ export class Trades {
       pay(draft!.camp, convoy.bag, 1);
       earn(draft!.camp, "doi_hang", this.world.pace, { once: `hang:${convoy.from}` });
       draft!.camp.stats.friends++;
+      tally(draft!.camp, "friends", 1);
       this.note(draft!, player, `Hàng đổi với ${this.world.players.get(convoy.from)!.name} đã tới trại.`);
     }, { why: "nhan_hang", other: convoy.from, detail: { hang: convoy.bag } }, (tx) => tx.deleteFrom("convoys").where("id", "=", convoy.id).execute());
     this.convoys.delete(convoy.id);

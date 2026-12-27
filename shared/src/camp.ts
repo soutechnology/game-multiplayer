@@ -1,4 +1,5 @@
 import { supply } from "./supply.ts";
+import { tally, type EventProgress } from "./sukien.ts";
 import {
   BARRACKS, BRANCH, BRANCHES, FLYER, FLYERS, GROUND_NAME, REGIONAL, REGIONALS, REGIONAL_TRAINING, SHIP, SHIPS, TROOPS, isRegional, BRANCH_UNLOCK, BUILDERS, BUILDING, BUILDINGS, HEALING, FREE_FINISH_MINUTES, HOME_LAND, LAND_BONUS, NEW_BUILDING, ORIGIN, PEOPLE, POINTS, PRODUCER, RESOURCES, STAMINA, START, TIER, TIERS, TRAINING, levelRow, plotSize, isMaterial,
   type Bag, type Barracks, type Building, type Leader, type Origin, type Regional, type Resource, type Tier, type Troop, type Yard, type Good, type Goods, type Material,
@@ -86,6 +87,8 @@ export interface CampState {
   tier: Tier;
   stats: Stats;
   claimed: string[];
+  /** Tiến độ và phần đã nhận của các sự kiện theo mùa. */
+  events: EventProgress;
   /** Số lượt thu thập trong ngày, để tính luật Đủ Sức. */
   gather: { day: number; count: number };
   /** Ngọc Triều, tài nguyên quý chỉ có ở vùng giữa. */
@@ -106,7 +109,7 @@ export function newCamp(now: number, region: Region = "moc_khe", leader?: Leader
     buildings: Object.fromEntries(BUILDINGS.map((b) => [b, { level: b === "nha_chinh" ? 1 : 0, x: BUILDING[b].at[0], y: BUILDING[b].at[1] }])) as CampState["buildings"],
     troops, wounded: {}, jobs: [], tier: 1, craft,
     stats: { trained: 0, trainedTier2: 0, healed: 0, wins: 0, bestBeast: 0, trips: 0, scouted: 0, armiesOut: 0, tidied: 0, friends: 0, web: 0, mobile: 0 },
-    claimed: [], gather: { day: 0, count: 0 }, gems: 0, war: peacefulWar(),
+    claimed: [], events: { got: {}, used: {} }, gather: { day: 0, count: 0 }, gems: 0, war: peacefulWar(),
     lore: { region, since: now, materials: {} }, leaders: newLeaders(leader), nature: calmNature(now),
   };
 }
@@ -259,6 +262,7 @@ function finishJobs(camp: CampState, pace: number): void {
         camp.people -= job.count;
         addTroops(camp.troops, { [troopKey(job.branch, job.tier)]: job.count });
         camp.stats.trained += job.count;
+        tally(camp, "trained", job.count);
         if (job.tier >= 2) camp.stats.trainedTier2 += job.count;
         earn(camp, "luyen_me", pace, { share: job.part ?? 1 });
         break;
@@ -269,6 +273,7 @@ function finishJobs(camp: CampState, pace: number): void {
       case "heal":
         addTroops(camp.troops, job.troops);
         camp.stats.healed += countTroops(job.troops);
+        tally(camp, "healed", countTroops(job.troops));
         break;
       case "study":
         camp.tier = (camp.tier + 1) as Tier;

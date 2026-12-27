@@ -8,6 +8,7 @@ import { AidForm } from "./AidForm.tsx";
 import { BossCallForm, BossForm } from "./BossForm.tsx";
 import { CallForm } from "./CallForm.tsx";
 import { CraftForm } from "./CraftForm.tsx";
+import { EventForm } from "./EventForm.tsx";
 import { NatureForm } from "./NatureForm.tsx";
 import { NewbieForm } from "./NewbieForm.tsx";
 import { RegionalForm } from "./RegionalForm.tsx";
@@ -32,6 +33,7 @@ const FORMS: Record<PageKey, (live: Live, age: number, week: number) => ReactNod
   thien_tai: (live, _, week) => <NatureForm week={week} {...live.thien_tai} />,
   vong_xoay: (live, _, week) => <SpiralForm week={week} {...live.vong_xoay} />,
   trum: (live) => <BossForm {...live.trum} />,
+  su_kien: (live, age) => <EventForm age={age} {...live.su_kien} />,
 };
 /** Nút gọi thử, nằm dưới ô nhập của mục cùng loại. */
 const CALLS: Partial<Record<PageKey, { key: SettingKey; form: (version: number) => ReactNode }>> = {
