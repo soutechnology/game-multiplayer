@@ -58,12 +58,20 @@
   .sheet-body > .tabs button { width: 100%; padding: 2px 10px 6px; font-size: 13.5px; }
   .lines { height: calc(100dvh - 180px); min-height: 120px; }
 }
+/* Máy tính phóng to 150% thì màn thấp: thẻ và nút thu gọn để trại còn chỗ. */
+@media (max-height: 520px) and (orientation: landscape) and (pointer: fine) {
+  .top > .hub { width: auto; }
+  .hub-title { display: none; }
+  .menu { height: 60px; } .menu button { width: 54px; font-size: 11px; } .menu .icon { width: 44px; height: 44px; }
+}
 @media (max-height: 520px) and (orientation: landscape) and (max-width: 740px) { .who .about { display: none; } }
 
 /* Màn hình ngang nào đủ rộng, cả máy tính, cũng bày cửa sổ theo chiều ngang: hai cột, thẻ chuyển trang đứng bên trái. */
 @media (orientation: landscape) and (max-height: 520px), (orientation: landscape) and (min-width: 900px) {
   .sheet-body { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
   .sheet-body > :only-child, .sheet-body > p, .sheet-body > h3, .sheet-body > .cost { grid-column: 1 / -1; }
+  /* Bảng kết quả chỉ có thẻ trận và nút Đóng: mỗi thứ một dòng, không chia cột. */
+  .sheet-body > article.report, .sheet-body > article.report + button { grid-column: 1 / -1; }
   .block + .block { border-top: 0; padding-top: 0; }
   /* Đưa quân: tướng ở cột trái, số liệu và nút xuất quân ở cột phải để không phải cuộn mới thấy. */
   .sheet-body > .lead { grid-row: span 12; } .sheet-body:has(> .lead) { gap: 6px 18px; } .sheet-body:has(> .lead) > :is(p, button) { grid-column: 2; } .sheet-body:has(> .lead) > .primary { position: sticky; bottom: -6px; }

@@ -350,8 +350,15 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
 
   const place = (building: Building) => { setPanel(null); setTarget(null); setView("camp"); setPlacing(building); };
   const showOnMap = (x: number, y: number, aside = 0) => { setPanel(null); setView("map"); map.current?.focus(x, y, aside); };
+  /** Bề rộng thẻ cuộc vây che bên phải: màn rộng thì thẻ đứng một cột ở cạnh phải. */
+  const sideCard = () => cardAside() || (innerWidth >= 900 ? 420 : 0);
+  // Bấm thẳng vào trại đang bị vây cũng đưa trại sang bên trái thẻ.
+  useEffect(() => {
+    const siege = view === "map" && target?.otherId ? sieges.find((s) => `camp:${s.owner.id}` === target.otherId) : undefined;
+    if (siege) map.current?.focus(siege.x, siege.y, sideCard());
+  }, [target?.otherId]);
   /** Lệch xuống dưới để thẻ cuộc vây không che mất trận đánh. */
-  const lookAtSiege = ({ id, x, y }: SiegeView) => { const aside = cardAside(); showOnMap(x, y + (aside ? 0 : 9), aside); setTarget({ x, y, siteId: null, siegeId: id }); };
+  const lookAtSiege = ({ id, x, y }: SiegeView) => { const aside = sideCard(); showOnMap(x, y + (aside ? 0 : 9), aside); setTarget({ x, y, siteId: null, siegeId: id }); };
   /** Lệch xuống dưới để thẻ trùm không che mất trận đánh. */
   const lookAtBoss = (boss: BossView, spot = boss.spots.length > 1 ? units.flatMap(({ army }) => (army?.task.kind === "boss" && army.task.boss === boss.id ? [army.task.face] : []))[0] ?? 0 : 0) => {
     const at = tileOf(boss.spots[spot]!); const aside = cardAside(); showOnMap(at.x, at.y + (!aside && innerWidth < 900 ? 5 : -2), aside);

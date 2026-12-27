@@ -160,6 +160,8 @@ function drawBand(bandit: boolean): Graphics {
 const LAIR_SIDES = ["dn", "n", "d"] as const;
 const LAIR_HEADINGS = { dn: Math.PI / 4, n: Math.PI / 2, d: 0 } as const;
 
+/** Chiều cao phần dưới màn hình mà thẻ trinh sát, thẻ đạo quân và menu che. */
+const CARDS = 250;
 export class MapView {
   private readonly app = new Application();
   private viewport!: Viewport;
@@ -177,6 +179,8 @@ export class MapView {
   private regions: RegionLayer | null = null;
   private effects: EffectPlayer | null = null;
   private readonly cues = new BattleCues();
+  /** Trận đã đưa góc nhìn tới một lần, để người chơi kéo đi thì không bị giật lại. */
+  private readonly framed = new Set<string>();
   /** Các mặt rào đã thấy vỡ, để mỗi mặt chỉ báo một lần. */
   private readonly walls = new Map<string, boolean>();
   private active = false;
@@ -1066,6 +1070,12 @@ export class MapView {
         const chief = army.leaders?.chief;
         if (this.active && chief && this.cues.called(battle, orderAt(task.battle, chief, task.since, task.until), now)) this.events.onOrder(chief, this.viewport.toScreen(at.x, at.y).y > this.viewport.screenHeight * 0.55);
         battles.add(battle);
+        // Trận sát mép dưới bị thẻ đạo quân che, nên đẩy lên giữa màn một lần lúc vào trận.
+        if (this.active && !this.framed.has(battle)) {
+          this.framed.add(battle);
+          const low = this.viewport.toScreen(at.x, at.y).y - (this.viewport.screenHeight - CARDS);
+          if (low > 0 && this.viewport.toScreen(at.x, at.y).y <= this.viewport.screenHeight) this.viewport.moveCenter(this.viewport.center.x, at.y);
+        }
         this.battleEffects(battle, task.since, now, strike, at.x, at.y, boost, [actor.code, enemy.code], task.kind === "fight" ? roarOf(task) : undefined);
         continue;
       }
@@ -1298,7 +1308,8 @@ export class MapView {
       if (siege.faces.filter((f) => f.left <= 0).length >= SIEGE.facesToBreak) continue;
       siege.faces.forEach((face, i) => {
         const [x, y] = facePoint(siege, i);
-        const [px, py] = [(x + 0.5) * TILE_W, (y + 0.5) * TILE_H + 34 * k];
+        // Nằm dưới dòng ghi số lính của đạo đứng ở mặt đó.
+        const [px, py] = [(x + 0.5) * TILE_W, (y + 0.5) * TILE_H + 56 * k];
         const share = face.left <= 0 ? 0 : wallLeft(face, now);
         this.wallLayer.roundRect(px - 34 * k, py, 68 * k, 10 * k, 4 * k).fill({ color: 0x26303d, alpha: 0.9 });
         if (share > 0) this.wallLayer.roundRect(px - 32 * k, py + 2 * k, Math.max(3, 64 * k * share), 6 * k, 3 * k).fill(face.until ? 0xd9682c : 0xb98a4a);
