@@ -711,6 +711,17 @@ export class World {
     });
   }
 
+  /** Xem nhanh gấp đôi: co cả phần đã diễn lẫn phần còn lại, nên hình không nhảy cóc. Thắng thua đã tính xong từ lúc vào trận. */
+  hurry(playerId: string, commandId: string, unitId: string): Promise<void> {
+    return this.command(playerId, commandId, { why: "hurry", detail: { dao: unitId } }, (draft, player) => {
+      const unit = this.draftUnit(draft, player, unitId);
+      const task = unit.army?.task;
+      if (task?.kind !== "fight" || task.until === null || task.since === null) throw new CommandError("Đạo này không đang đánh thú.");
+      task.since = draft.now - Math.round((draft.now - task.since) / 2);
+      task.until = draft.now + Math.round(Math.max(0, task.until - draft.now) / 2);
+    });
+  }
+
   // ---------------------------------------------------------------- Giao việc
 
   /** Việc giao được ở ô này. Chỉ có bãi và bầy thú thường ở vùng nhà, vì ở vùng giữa phải tự tay điều quân. */

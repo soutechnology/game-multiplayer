@@ -45,7 +45,7 @@ Mỗi nghề có tối đa 20 cấp.
 
 ## Lên Bậc Trại
 
-Đủ điểm của một nghề và đủ tài nguyên thì bấm **Lên Bậc Trại** ở Lều Thủ Lĩnh. Xong ngay, không phải chờ. Giá tính theo Bậc Trại đang có, nên chuyên một nghề hay làm đều cũng tốn như nhau.
+Đủ điểm của một nghề và đủ tài nguyên thì bấm **Lên Bậc Trại** ở Lều Thủ Lĩnh. Xong ngay, không phải chờ. Vừa lên bậc thì làm thêm một việc bất kỳ rồi mới lên tiếp được, điểm dư vẫn giữ nguyên. Giá tính theo Bậc Trại đang có, nên chuyên một nghề hay làm đều cũng tốn như nhau.
 
 | Lên bậc | Điểm nghề | Thức ăn | Gỗ | Đá | Số đạo | Lính mỗi đạo | Một chuyến, tính bằng điểm |
 | --- | --- | --- | --- | --- | --- | --- | --- |

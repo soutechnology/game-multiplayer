@@ -13,7 +13,7 @@ import { noteEvent } from "./notices.ts";
 import { connect } from "./db.ts";
 import { CommandError, NoSeat } from "./errors.ts";
 import { guardGate } from "./gate.ts";
-import { frontPage } from "./page.ts";
+import { frontPage, phoneRefused } from "./page.ts";
 import { SignupGuard } from "./signup.ts";
 import { World, type Viewer } from "./world.ts";
 import { holdWorldLock } from "./worldLock.ts";
@@ -56,6 +56,9 @@ export interface AppOptions {
   phonePlay?: boolean;
 }
 
+/** Các đường dẫn để vào chơi. */
+const PLAY_ROUTES = /^\/(ws|api\/(register|start|login|signup-puzzle|factions))(\?|$|\/)/;
+
 export async function createApp({ databaseUrl, appOrigins = [], logger = false, pace = 1, signupGuard = true, supportUrl = null, phonePlay = false, trustProxy = [], gateKey = null, world: number = 1, maxWorlds = 1 }: AppOptions): Promise<FastifyInstance> {
   const db = connect(databaseUrl, number);
   const lock = await holdWorldLock(databaseUrl, number);
@@ -86,6 +89,10 @@ export async function createApp({ databaseUrl, appOrigins = [], logger = false, 
 
   app.addHook("onRequest", async (request, reply) => {
     if (!originAllowed(request)) return reply.code(403).send({ error: "Trang này không được phép kết nối tới máy chủ." });
+    // Chỉ chặn đường vào chơi. Trang giới thiệu, hình và các câu hỏi chung vẫn mở cho điện thoại.
+    if (request.method !== "OPTIONS" && PLAY_ROUTES.test(request.url) && phoneRefused(request.headers["user-agent"] ?? "", phonePlay)) {
+      return reply.code(403).send({ error: phonePlay ? "Trên điện thoại, bạn chơi bằng app Kỷ Nguyên Bá Chủ." : "Hiện game mở trên máy tính. Bản điện thoại sẽ mở sau." });
+    }
     const { origin } = request.headers;
     if (origin && appOrigins.includes(origin)) {
       reply.header("access-control-allow-origin", origin).header("vary", "origin")
@@ -345,6 +352,7 @@ function run(world: World, playerId: string, command: Command): Promise<void> {
     case "stop": return world.halt(playerId, command.id, command.unitId);
     case "recall": return world.recall(playerId, command.id, command.unitId);
     case "skip": return world.skip(playerId, command.id, command.unitId);
+    case "hurry": return world.hurry(playerId, command.id, command.unitId);
     case "board": return world.board(playerId, command.id, command.unitId, command.fleet);
     case "land": return world.land(playerId, command.id, command.unitId, command.x, command.y);
     case "dispatch": return world.dispatch(playerId, command.id, command.troops, command.x, command.y, command);

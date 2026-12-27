@@ -55,6 +55,8 @@ export const ClientMessage = z.discriminatedUnion("t", [
   z.object({ t: z.literal("recall"), id, unitId: id }),
   /** Bỏ qua phần xem trận đánh thú. Thắng thua đã tính từ lúc vào trận, chỉ cho xong sớm. */
   z.object({ t: z.literal("skip"), id, unitId: id }),
+  /** Xem trận nhanh gấp đôi. */
+  z.object({ t: z.literal("hurry"), id, unitId: id }),
   /** Đạo quân bộ đang đứng cạnh nước lên đoàn thuyền của mình. */
   z.object({ t: z.literal("board"), id, unitId: id, fleet: id }),
   /** Đoàn thuyền cho quân bộ đổ xuống một ô đất sát bờ. */

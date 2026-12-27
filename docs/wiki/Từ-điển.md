@@ -12,7 +12,8 @@
 | Mảnh tướng | Dùng để chiêu mộ và rèn [tướng](T%C6%B0%E1%BB%9Bng) |
 | Ngọc Triều | Tài nguyên quý, chỉ có ở Đáy cạn và Rốn Nước |
 | Nhịp | Một lượt hai bên cùng đánh. Xem [Đánh trận](%C4%90%C3%A1nh-tr%E1%BA%ADn) |
-| Phút rút ngắn | Dùng để bớt thời gian xây, luyện, học, chữa |
+| Phút rút ngắn | Dùng để bớt thời gian xây, luyện, học, chữa. Chỉ trừ đúng số giây còn lại của việc |
+| Nhịp | Một lượt hai bên đánh trả nhau. Lệnh tướng tính theo nhịp |
 | Vật liệu | Thứ để luyện quân đặc biệt, mỗi loại đất một thứ. Xem [Tài nguyên và thu thập](T%C3%A0i-nguy%C3%AAn-v%C3%A0-thu-th%E1%BA%ADp) |
 | Vành | Bốn vòng đất từ ngoài vào: vùng nhà, Biên viễn, Đáy cạn, Rốn Nước |
 | Vùng giữa | Phần bản đồ được đánh nhau. Xem [Vùng giữa và chiến tranh](V%C3%B9ng-gi%E1%BB%AFa-v%C3%A0-chi%E1%BA%BFn-tranh) |

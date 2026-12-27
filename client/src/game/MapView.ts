@@ -477,6 +477,13 @@ export class MapView {
     if (this.viewport) this.viewport.setZoom(Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, this.viewport.scale.x * by)), true);
   }
 
+  /** Phần đang thấy trên màn hình, tính theo ô, cho bản đồ nhỏ. */
+  get seen(): { x: number; y: number; width: number; height: number } | null {
+    if (!this.viewport) return null;
+    const { x, y, width, height } = this.viewport.getVisibleBounds();
+    return { x: x / TILE_W, y: y / TILE_H, width: width / TILE_W, height: height / TILE_H };
+  }
+
   select(unitId: string | null): void {
     this.selectedId = unitId;
   }
@@ -1170,9 +1177,9 @@ export class MapView {
         style: { fontFamily: "Nunito", fontWeight: "800", fontSize: outpost ? 13 : 15, fill: 0xffffff, stroke: { color: FACTION_COLOR[faction], width: 5, join: "round" } },
         resolution: 2,
       });
-      // Đặt tên phía trên trại, vì quân luôn đứng ở phía dưới.
-      label.anchor.set(0.5, 1);
-      label.position.set(0, ((sprite.texture.trim?.y ?? 0) - sprite.texture.orig.height * sprite.anchor.y) * size - 2);
+      // Tên đè lên mái của chính trại này, không vươn lên trên đầu bầy thú hay bãi nằm phía bắc. Quân đứng phía dưới nên không che.
+      label.anchor.set(0.5, 0);
+      label.position.set(0, ((sprite.texture.trim?.y ?? 0) - sprite.texture.orig.height * sprite.anchor.y) * size + 2);
       const livery = new Livery(look, this.art, this.lights, FACTION_COLOR[faction], (x * 7 + y * 13) % 31);
       root.addChild(sprite, livery.root, label);
       this.objectLayer.addChild(root);

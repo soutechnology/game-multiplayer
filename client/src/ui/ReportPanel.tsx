@@ -3,6 +3,7 @@ import { BossReport, bossHeadline } from "./BossCards.tsx";
 import { listTroops } from "./BuildingPanel.tsx";
 import { giftText } from "./GiftNotice.tsx";
 import { natureHeadline, natureText } from "./NaturePanel.tsx";
+import { Replay } from "./Replay.tsx";
 import { Icon, Sheet, num } from "./common.tsx";
 
 const time = new Intl.DateTimeFormat("vi-VN", { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit" });
@@ -104,6 +105,7 @@ function BattleReport({ report: r }: { report: Extract<Report, { kind: "battle" 
           </div>
         ))}
       </div>
+      <Replay beats={beats.slice(1)} ours={{ name: r.solo ? LEADER_NAME[r.chief!] : "Quân bạn", start: start[0] }} theirs={{ name: foeName(r), start: start[1] }} orders={r.orders} />
       <p className="muted">Vạch đứt là mức vỡ trận: cột tụt tới đó thì bên ấy bỏ chạy.</p>
       {!r.won && <p className="warn">{lossReason(r.end ?? oldEnd(r.history, start), Boolean(r.solo))}</p>}
       <p>{r.solo ? <><b className="ours-text">{LEADER_NAME[r.chief!]}</b> đi một mình, mất {r.solo.loss}% máu.</> : <><b className="ours-text">Quân bạn</b> {num(start[0])}, bị thương {num(countTroops(r.fallen))}.</>} <b className="theirs-text">{foeName(r)}</b> {num(start[1])}, {r.won ? "bỏ chạy" : "còn"} {num(r.history.at(-1)![1])}.</p>
