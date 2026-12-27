@@ -190,7 +190,8 @@ export class Actor extends Container {
     this.ring.ellipse(0, 2, reach, reach * 0.55).fill({ color, alpha: 0.18 }).stroke({ color: look.own ? 0xffffff : color, width: 2.5, alpha: 0.95 });
     this.ring.visible = false;
     // Vành màu phe luôn hiện dưới chân đạo quân, để quân không lẫn vào rừng.
-    if (look.faction && look.squad) this.addChild(new Graphics().ellipse(0, 2, reach, reach * 0.55).fill({ color, alpha: 0.3 }).stroke({ color: look.own ? 0xfff3c8 : color, width: look.own ? 3 : 2.5, alpha: 0.9 }));
+    // Viền tối lót ngoài để vòng màu vẫn tách khỏi nền cùng tông, như xanh Lâm Ước trên rừng.
+    if (look.faction && look.squad) this.addChild(new Graphics().ellipse(0, 2, reach, reach * 0.55).stroke({ color: 0x0b1208, width: look.own ? 6 : 5.5, alpha: 0.75 }).ellipse(0, 2, reach, reach * 0.55).fill({ color, alpha: 0.3 }).stroke({ color: look.own ? 0xfff3c8 : color, width: look.own ? 3 : 2.5, alpha: 0.9 }));
     this.addChild(this.ring);
     const men = (look.squad ? (this.card ? (this.aloft ? FLIGHT : FLEET) : isRigged(this.picture) ? drill(look.code, this.aloft) : this.aloft ? FLIGHT : isShip(look.code as Troop) ? FLEET : WIDE.has(look.code) ? HERD : SQUAD) : ALONE).map(([x, y]): Member => {
       const root = new Container();

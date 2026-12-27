@@ -55,7 +55,18 @@ function Outside({ allies, camp, run, onBrowse }: Props) {
   return (
     <>
       <p>Cùng liên minh thì được báo ngay khi có người bị đánh, gửi tài nguyên cho nhau, và làm nhanh hơn khi ở trong đất liên minh.</p>
-      <button className="primary" onClick={() => setCreating(true)}>Lập liên minh mới</button>
+      {allies !== null && (() => {
+        const starter = allies.find((a) => a.tag.startsWith("LQ") && a.name.startsWith("Làm Quen"));
+        return (
+          <div className="block">
+            <p><b>Mới chơi?</b> Vào liên minh làm quen của phe, không cần Bậc Trại hay tài nguyên.</p>
+            <button className="primary" disabled={starter?.asked || (starter?.members ?? 0) >= ALLIANCE.maxMembers} onClick={async () => { if (await run({ t: "allyStarter" })) onBrowse(); }}>
+              {starter?.asked ? "Đang chờ duyệt" : "Vào liên minh làm quen"}
+            </button>
+          </div>
+        );
+      })()}
+      <button onClick={() => setCreating(true)}>Lập liên minh mới</button>
       <h3>Liên minh trong phe của bạn</h3>
       {allies === null ? <p className="muted">Đang tải…</p> : allies.length === 0 && <p className="muted">Phe bạn chưa có liên minh nào. Hãy là người đầu tiên.</p>}
       {allies?.map((a) => (

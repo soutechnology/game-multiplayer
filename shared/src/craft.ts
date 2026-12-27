@@ -169,7 +169,7 @@ export function findRegion(camp: CampState, region: Region, pace: number): boole
 // ------------------------------------------------------------------ Lên Bậc Trại
 
 /** full: từ bậc này trở đi giá không tăng và trại không to thêm. */
-export const MARK = { full: SCALE_MARKS.at(-1)!, points: 25_000, power: 2.5, least: 15, cost: 1.8 } as const;
+export const MARK = { full: SCALE_MARKS.at(-1)!, points: 25_000, power: 2.5, least: 30, cost: 1.8 } as const;
 /** Mốc Đuổi Kịp: từ ngày thứ mấy của thế giới thì những Bậc Trại thuộc cỡ trại nào được giảm nhiều. Hai cỡ liền trên được giảm ít hơn. */
 export const CATCH_UP = { days: [[12, 10], [24, 14], [35, 16], [46, 18], [58, 20]], below: 0.6, near: 0.3 } as const;
 /** worldDay: ngày thứ mấy của thế giới, ngày đầu là 1. */

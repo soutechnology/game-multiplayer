@@ -42,8 +42,22 @@ export function CampScreen({ camp, faction, origin, now, day, pace, run, placing
     // Điện thoại nằm ngang có cột thẻ tin che bên trái, nên giữa phần còn trống lệch sang phải.
     const { x, y, tile } = aim.current;
     const near = { x: x + (frame.current!.clientHeight <= LOW ? 150 / tile : 0), y };
-    setPlan(placing && (freeSpot(camp, placing, near) ?? { x: 0, y: 0 }));
-    if (placing) setArranging(false);
+    const spot = placing && (freeSpot(camp, placing, near) ?? { x: 0, y: 0 });
+    setPlan(spot);
+    if (!placing || !spot) return;
+    setArranging(false);
+    // Chỗ gợi ý nằm ngoài khung nhìn thì đưa góc nhìn tới đó.
+    const { clientWidth: w, clientHeight: h } = frame.current!;
+    const { TOP, BOTTOM } = covered(h);
+    const a = aim.current;
+    const size = BUILDING[placing].size;
+    const [cx, cy] = [spot.x + size / 2, spot.y + size / 2];
+    if (Math.abs(cx - a.x) * a.tile > w / 2 - size * a.tile || Math.abs(cy - a.y) * a.tile * CAMP_FLAT > (h - TOP - BOTTOM) / 2 - (size * a.tile * CAMP_FLAT) / 2) {
+      a.x = cx;
+      a.y = cy;
+      a.own = true;
+      apply();
+    }
     // Chỉ tính chỗ gợi ý một lần lúc bắt đầu, sau đó giữ chỗ người chơi chọn.
   }, [placing]);
 
