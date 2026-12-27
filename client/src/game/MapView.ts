@@ -7,7 +7,7 @@ import { Numbers } from "../fx/numbers.ts";
 import { Particles } from "../fx/particles.ts";
 import { FrameWatch, quality } from "../fx/quality.ts";
 import { keepImage, keepSheet } from "../fx/sheets.ts";
-import { EffectPlayer, warmEffects, type Effect } from "../fx/effects.ts";
+import { EffectPlayer, keepEffects, type Effect } from "../fx/effects.ts";
 import { BattleCues } from "../fx/events.ts";
 import type { GameClient } from "../net.ts";
 import { LOW } from "../screen.ts";
@@ -291,7 +291,8 @@ export class MapView {
     this.app.stage.addChild(this.sky.root, this.skyBursts.layer);
     this.relevel = quality.subscribe(() => this.applyLevel());
     this.applyLevel();
-    warmEffects(["no", "chem"]);
+    // Giữ sẵn hình các hiệu ứng hay dùng, để lần đầu không bị trễ rồi bỏ mất.
+    keepEffects(["no", "chem", "soc", "lenh", "nang_cap", "mung", "hoi_phuc", "khien", "trieu"]);
     this.viewport.on("clicked", ({ world, screen }) => this.click(world.x, world.y, screen.x, screen.y));
     this.viewport.on("moved", () => this.events.onMove());
     this.app.renderer.on("resize", () => {
@@ -461,7 +462,13 @@ export class MapView {
     const seconds = performance.now() / 1000;
     const [x, y] = [actor.x, actor.y - 26 * boost];
     effects.play("lenh", x, y - 60 * boost, { size: 250 * boost });
-    effects.play(ORDER_EFFECT[order] ?? "nang_cap", x, y, { size: 220 * boost, delay: 160 });
+    // Mưa Lá là lệnh đánh mạnh hơn: lá rơi phủ quân mình, sóng đỏ cam và tàn lửa bốc lên.
+    const rage = order === GENERAL.kieu_thanh_moc.order;
+    effects.play(ORDER_EFFECT[order] ?? "lenh", x, y, { size: 220 * boost, delay: 160, ...(rage ? { tint: 0xff8a3a } : {}) });
+    if (rage) {
+      for (let i = motes.many(26); i > 0; i--) motes.emit("la", x + (Math.random() - 0.5) * 190 * boost, y - (60 + Math.random() * 90) * boost, 90 * boost, seconds);
+      for (let i = motes.many(20); i > 0; i--) motes.emit("tia", x + (Math.random() - 0.5) * 130 * boost, y, 120 * boost, seconds, 0xff6a2a);
+    }
     motes.emit("loe", x, y - 40 * boost, 130 * boost, seconds, actor.color);
     for (let i = motes.many(22); i > 0; i--) motes.emit("tan", x, y - 50 * boost, 120 * boost, seconds, i % 2 ? actor.color : 0xffe9a8);
     this.shake(5);
@@ -968,7 +975,7 @@ export class MapView {
   /** hp: máu của tướng lúc vào trận nếu là tướng đi một mình, để số nảy lên cùng đơn vị với phần trăm máu ghi trên đầu. */
   private popLoss(id: string, actor: Actor, lost: number, start: number, seconds: number, hp = 0): void {
     const shown = hp ? Math.round((lost / Math.max(1, start)) * hp) : lost;
-    if (lost > 0 && this.active) this.numbers.hit(id, actor.x, actor.y + (actor.top + 30) * actor.scale.y, shown, lost >= start * 0.05, actor.scale.y, this.fighters, seconds);
+    if (lost > 0 && this.active) this.numbers.hit(id, actor.x, actor.y + (actor.top + 56) * actor.scale.y, shown, lost >= start * 0.05, actor.scale.y, this.fighters, seconds, actor.back);
   }
 
   private updateActors(seconds: number, scale: number): void {

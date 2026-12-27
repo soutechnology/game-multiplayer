@@ -195,7 +195,10 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
     if (!opened && name === "nang_cap" && !mapError) return map.current?.cheerCamp(building, big);
     const spot = document.querySelector(opened ? ".sheet-icon" : `[data-building="${building}"]`)?.getBoundingClientRect();
     if (!spot || (opened && !(opened.kind === "building" && opened.building === building))) return;
-    overlay.current?.play(name, spot.x + spot.width / 2, spot.y + spot.height / 2, { size: Math.max(170, spot.width * 2.2) });
+    // Chỗ phát nằm sát mép (biểu tượng ở đầu cửa sổ) thì đẩy vào trong cho thấy trọn.
+    const size = Math.max(170, spot.width * 2.2);
+    const inside = (n: number, most: number) => Math.max(size / 2, Math.min(most - size / 2, n));
+    overlay.current?.play(name, inside(spot.x + spot.width / 2, innerWidth), inside(spot.y + spot.height / 2, innerHeight), { size });
   };
   /** Mừng thắng trận, lên bậc: pháo tàn lửa giữa màn hình. */
   const celebrate = (rounds: number, battle = false) => {
@@ -232,7 +235,9 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
         case "buildStarted": audio.play("xay_dung"); break;
         case "leveled": audio.play("nang_cap"); showEffect("nang_cap", event.building, event.building === "nha_chinh" || event.level % 5 === 0); break;
         case "studied": audio.play("nang_cap"); showEffect("nang_cap", "hoc_vien", true); break;
-        case "marked": audio.play("nang_cap"); showEffect("nang_cap", "nha_chinh", true); celebrate(3); setNotice(`Trại đã lên Bậc Trại ${event.marks}.`); setRankUp(row.current); break;
+        case "marked": audio.play("nang_cap"); showEffect("nang_cap", "nha_chinh", true); celebrate(3); setNotice(`Trại đã lên Bậc Trại ${event.marks}.`); // Bắn pháo xong mới mở bảng, không thì pháo che chữ.
+          { const before = row.current; setTimeout(() => setRankUp(before), 2_300); }
+          break;
         case "forged": audio.play("nang_cap"); showEffect("nang_cap", "dai_tuong"); break;
         case "healed": audio.play("hoi_phuc"); showEffect("hoi_phuc", "benh_xa"); break;
         case "received":
@@ -280,7 +285,8 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
       if (latest.won) audio.play("ho_thang", 0.5);
       if (latest.won) celebrate(1, true);
       // T3: bảng kết quả, người chơi tự đóng. Đạo đang được giao việc đánh liên tục thì chỉ báo một dòng.
-      if (!units.some(({ army }) => army?.chore)) setResult(latest);
+      // Chờ cho thấy cảnh bên thua gục và đồ thưởng bay xong rồi mới mở bảng.
+      if (!units.some(({ army }) => army?.chore)) setTimeout(() => setResult(latest), 1_800);
       if (latest.chief) setSpeech({ line: leaderLine(latest.chief, latest.won ? "thang" : "thua") });
     } else if (latest.kind === "boss") {
       audio.play(latest.won ? "thang" : "thua");

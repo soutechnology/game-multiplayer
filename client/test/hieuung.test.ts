@@ -76,6 +76,9 @@ describe("Hình và tiếng của hiệu ứng", () => {
       expect(orders.has(order), order).toBe(true);
       expect(EFFECTS).toContain(effect);
     }
+    // Lệnh nào cũng có hiệu ứng riêng, không mượn cột lửa lên cấp nhà.
+    for (const order of orders) expect(ORDER_EFFECT[order], order).toBeDefined();
+    expect(Object.values(ORDER_EFFECT)).not.toContain("nang_cap");
   });
 
   it("đồ nhận được bay đúng từ chỗ bấm tới ô tài nguyên", () => {

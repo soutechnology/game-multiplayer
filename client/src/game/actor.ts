@@ -34,6 +34,8 @@ const drill = (code: string, aloft: boolean) => (aloft ? FLIGHT : PACKED.has(cod
 const ALONE: readonly (readonly [number, number])[] = [[0, 0]];
 /** Bề ngang trên bản đồ của hình vẽ riêng từng loại thuyền và quân bay. */
 const CARD_WIDTH = { fly: 80, ship: 82 };
+/** Bề cao hình người đứng chờ trong lúc mô hình 3D còn đang tải. */
+const CARD_HEIGHT = 58;
 
 /** Hướng nhìn trên màn hình: 8 hướng, đánh số theo chiều kim đồng hồ từ hướng phải. */
 const FRAME_DIRECTIONS = [["d", 1], ["dn", 1], ["n", 1], ["dn", -1], ["d", -1], ["db", -1], ["b", 1], ["db", 1]] as const;
@@ -237,9 +239,20 @@ export class Actor extends Container {
     const flat = () => { if (!this.destroyed) loadModel(this.picture, this)?.then((model) => { if (!this.destroyed) this.model = model; }, () => undefined); };
     if (!isRigged(this.picture)) flat();
     else {
+      // Mô hình 3D nặng, tải vài giây: trong lúc chờ thì đứng bằng hình vẽ, để quân không chỉ là cái vòng.
+      void keepImage(`/hinh/${look.code}_${look.faction ?? "lam_uoc"}.webp`).catch(() => keepImage(`/hinh/${look.code}.webp`)).then((texture) => {
+        if (!this.destroyed && !this.rigged) this.cardTexture = texture;
+      }, () => undefined);
       loadRig(this.picture, this).then((troop) => {
         if (this.destroyed) return;
-        this.members.forEach((m, i) => { m.rig = new RigBody(troop, color, i * 0.37); });
+        this.cardTexture = null;
+        this.members.forEach((m, i) => {
+          m.rig = new RigBody(troop, color, i * 0.37);
+          m.body.position.set(0, 0);
+          m.body.rotation = 0;
+          m.body.tint = 0xffffff;
+          m.root.visible = true;
+        });
         this.rigged = true;
       }, flat);
     }
@@ -350,7 +363,7 @@ export class Actor extends Container {
     const code = this.picture;
     this.chief.position.set(0, this.top - (this.bar.visible ? 40 : 30) + Math.sin(seconds * 2.2) * 2);
     if (this.rigged) return this.drawRigged(seconds);
-    if (this.card) return this.drawCards(seconds, facing, flinch);
+    if (this.card || (this.cardTexture && !this.model)) return this.drawCards(seconds, facing, flinch);
     this.members.forEach((m, i) => {
       const up = this.strength * this.members.length > i;
       // Chỉ người vừa đứng trong trận mới ngã. Mở game giữa chừng thì người đã gục không ngã lại.
@@ -422,7 +435,7 @@ export class Actor extends Container {
       m.tint.visible = false;
       m.body.texture = texture;
       m.body.anchor.set(0.5, this.aloft ? 0.6 : 0.72);
-      const size = (CARD_WIDTH[this.aloft ? "fly" : "ship"] / texture.width) * (this.look.squad ? 1 : 1.3);
+      const size = (this.card ? CARD_WIDTH[this.aloft ? "fly" : "ship"] / texture.width : CARD_HEIGHT / texture.height) * (this.look.squad ? 1 : 1.3);
       m.body.tint = falling ? 0x9a8f8a : up && flinch > 0 ? mix(0xffffff, 0xff8a70, flinch) : 0xffffff;
       const beat = seconds * (this.action === "dung" ? 5 : 8) + m.phase;
       // Mỗi con lao xuống một lần trong một nhịp, lệch nhau để luôn thấy có con đang đánh.
@@ -440,6 +453,9 @@ export class Actor extends Container {
       }
     });
   }
+
+  /** Phía sau lưng đội lúc đánh: -1 là bên trái, 1 là bên phải. */
+  get back(): number { return Math.cos(this.heading) < -0.01 ? 1 : -1; }
 
   /** Cả đội, không phải một trinh sát đi lẻ. */
   get squad(): boolean { return this.look.squad; }

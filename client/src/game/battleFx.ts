@@ -23,10 +23,11 @@ const styleOf = (code: string): Style => STYLE[code] ?? "chem";
 const isMissile = (style: Style): style is Missile => style in VOLLEY;
 const near = (spread: number) => (Math.random() - 0.5) * spread;
 
-/** Lệnh tướng kèm hiệu ứng riêng. Lệnh nào không có ở đây thì chỉ có cột lửa bốc lên. */
+/** Hiệu ứng riêng của từng lệnh tướng. Không lệnh nào dùng cột lửa lên cấp nhà, kẻo tưởng nhầm. */
 export const ORDER_EFFECT: Record<string, Effect> = {
   [GENERAL.do_thach_kien.order]: "khien", [GENERAL.lam_truc_vi.order]: "khien", [GENERAL.trinh_bach_lang.order]: "trieu", [GENERAL.vong_trieu.order]: "trieu",
-  [GENERAL.kieu_thanh_moc.order]: "hoi_phuc", [GENERAL.ho_ne_sinh.order]: "soc", [GENERAL.cat_tham.order]: "soc", [GENERAL.quach_mai.order]: "soc", [GENERAL.sa_nhuoc_lan.order]: "no",
+  [GENERAL.kieu_thanh_moc.order]: "soc", [GENERAL.le_hai_trieu.order]: "hoi_phuc", [GENERAL.ma_phi_van.order]: "soc",
+  [GENERAL.ho_ne_sinh.order]: "soc", [GENERAL.cat_tham.order]: "soc", [GENERAL.quach_mai.order]: "soc", [GENERAL.sa_nhuoc_lan.order]: "no",
   [GENERAL.dang_yen_ba.order]: "trieu", [GENERAL.bui_cu_moc.order]: "khien",
   [GENERAL.mac_ung_phong.order]: "soc", [GENERAL.dinh_lac_nham.order]: "no", [GENERAL.ta_nhiet_van.order]: "hoi_phuc",
 };
