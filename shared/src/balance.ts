@@ -278,11 +278,13 @@ export type Tier = (typeof TIERS)[number];
 /** Chi phí luyện một lính theo bậc. stat: hệ số nhân tấn công, giáp, xuyên giáp và máu, không nhân tốc độ đánh; power: điểm lực chiến. food cũng là số gỗ. marks: Bậc Trại để học bậc này; craft: Săn đánh hoặc Chế tác phải tới cấp này; row: giá học lấy theo dòng này của bảng trại, nhân study và studyTime. */
 export const TIER: Record<Tier, { food: number; flint: number; seconds: number; power: number; stat: number; marks: number; craft: number; row: number; study: number; studyTime: number; name: string }> = {
   1: { food: 50, flint: 0, seconds: 2, power: 1, stat: 1, marks: 0, craft: 0, row: 1, study: 0, studyTime: 0, name: "" },
-  2: { food: 90, flint: 0, seconds: 4, power: 2, stat: 1.3, marks: 10, craft: 0, row: 6, study: 1, studyTime: 1, name: "Ghè đá" },
-  3: { food: 150, flint: 10, seconds: 8, power: 3, stat: 1.6, marks: 22, craft: 0, row: 12, study: 1.5, studyTime: 1, name: "Gắn cán" },
-  4: { food: 240, flint: 25, seconds: 12, power: 5, stat: 1.95, marks: 36, craft: 7, row: 17, study: 2, studyTime: 1.25, name: "Keo nhựa cây" },
-  5: { food: 360, flint: 60, seconds: 16, power: 7, stat: 2.3, marks: 51, craft: 10, row: 22, study: 2.5, studyTime: 1.5, name: "Mài đá" },
+  2: { food: 68, flint: 0, seconds: 3, power: 2, stat: 1.4, marks: 10, craft: 0, row: 6, study: 1, studyTime: 1, name: "Ghè đá" },
+  3: { food: 88, flint: 8, seconds: 4, power: 3, stat: 1.9, marks: 22, craft: 0, row: 12, study: 1.5, studyTime: 1, name: "Gắn cán" },
+  4: { food: 112, flint: 16, seconds: 5, power: 5, stat: 2.5, marks: 36, craft: 7, row: 17, study: 2, studyTime: 1.25, name: "Keo nhựa cây" },
+  5: { food: 140, flint: 30, seconds: 6, power: 7, stat: 3.2, marks: 51, craft: 10, row: 22, study: 2.5, studyTime: 1.5, name: "Mài đá" },
 };
+/** Bầy thú giữ hệ số bậc riêng, để chỉnh lính bậc cao đáng tiền hơn không làm bầy thú mạnh theo. */
+export const BEAST_TIER: Record<Tier, number> = { 1: 1, 2: 1.3, 3: 1.6, 4: 1.95, 5: 2.3 };
 export const TRAINING = { batch: 0.25, queue: 2 } as const;
 /**
  * Học lên quân vùng từ lính chung cùng vai. material: số vật liệu cho mỗi lính, cả khi luyện mới lẫn khi học lên.
@@ -336,7 +338,14 @@ export const BEAST_LEVELS: readonly (readonly [count: number, tier: Tier])[] = [
   [20, 1], [50, 1], [90, 1], [150, 1], [220, 1], [240, 2], [320, 2], [420, 2], [540, 2], [680, 2],
   [840, 2], [820, 3], [980, 3], [1160, 3], [1360, 3],
 ];
-export const BEAST_REWARD = { trips: 0.12, minutes: 2, share: { luong: 0.6, go: 0.4 } as Partial<Bag> } as const;
+/** Thưởng thắng bầy cấp 1. Mỗi cấp thêm rich phần tài nguyên của cấp 1, điểm nghề và kinh nghiệm tăng thêm growth mỗi cấp. Lần đầu hạ một cấp mới được gấp đôi tài nguyên và thêm firstMinutes phút. */
+export const BEAST_REWARD = { trips: 0.12, minutes: 2, share: { luong: 0.6, go: 0.4 } as Partial<Bag>, rich: 0.6, growth: 0.25, firstMinutes: 5 } as const;
+/** Phần thưởng của một bầy. scale: nhân vào điểm nghề và kinh nghiệm tướng. */
+export const beastReward = (level: number, first: boolean) => ({
+  trips: BEAST_REWARD.trips * (1 + (level - 1) * BEAST_REWARD.rich) * (first ? 2 : 1),
+  minutes: BEAST_REWARD.minutes + Math.floor(level / 3) + (first ? BEAST_REWARD.firstMinutes : 0),
+  scale: 1 + (level - 1) * BEAST_REWARD.growth,
+});
 
 // ------------------------------------------------------------------ Bản đồ
 

@@ -76,10 +76,12 @@ Bậc cao thì tấn công, giáp, xuyên giáp và máu đều nhân lên. Tố
 | Bậc | Bài học | Cần | Chỉ số nhân | Giá một lính | Thời gian một lính |
 | --- | --- | --- | --- | --- | --- |
 | 1 | Có sẵn | — | 1 | 50 thức ăn, 50 gỗ | 2 giây |
-| 2 | Ghè đá | Bậc Trại 10 | 1,3 | 90 thức ăn, 90 gỗ | 4 giây |
-| 3 | Gắn cán | Bậc Trại 22 | 1,6 | 150 thức ăn, 150 gỗ, 10 đá lửa | 8 giây |
-| 4 | Keo nhựa cây | Bậc Trại 36, và Săn đánh hoặc Chế tác cấp 7 | 1,95 | 240 thức ăn, 240 gỗ, 25 đá lửa | 12 giây |
-| 5 | Mài đá | Bậc Trại 51, và Săn đánh hoặc Chế tác cấp 10 | 2,3 | 360 thức ăn, 360 gỗ, 60 đá lửa | 16 giây |
+| 2 | Ghè đá | Bậc Trại 10 | 1,4 | 68 thức ăn, 68 gỗ | 3 giây |
+| 3 | Gắn cán | Bậc Trại 22 | 1,9 | 88 thức ăn, 88 gỗ, 8 đá lửa | 4 giây |
+| 4 | Keo nhựa cây | Bậc Trại 36, và Săn đánh hoặc Chế tác cấp 7 | 2,5 | 112 thức ăn, 112 gỗ, 16 đá lửa | 5 giây |
+| 5 | Mài đá | Bậc Trại 51, và Săn đánh hoặc Chế tác cấp 10 | 3,2 | 140 thức ăn, 140 gỗ, 30 đá lửa | 6 giây |
+
+Lính bậc nào cũng ăn như nhau, và với cùng số tài nguyên, bậc cao không thua bậc thấp.
 
 Giá học mỗi bài:
 

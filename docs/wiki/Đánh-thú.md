@@ -37,12 +37,20 @@ Thú không được lợi cũng không bị hại vì địa hình.
 
 ## Thưởng mỗi trận thắng
 
-- 0,12 chuyến tài nguyên, gồm 60% thức ăn và 40% gỗ.
-- 2 phút rút ngắn và 4 điểm Săn đánh.
+| Cấp bầy | Tài nguyên (chuyến) | Phút rút ngắn | Điểm Săn đánh |
+| --- | --- | --- | --- |
+| 1 | 0,12 | 2 | 4 |
+| 5 | 0,41 | 3 | 8 |
+| 10 | 0,77 | 5 | 13 |
+| 15 | 1,13 | 7 | 18 |
+
+- Tài nguyên gồm 60% thức ăn và 40% gỗ. Mỗi cấp bầy thêm 0,072 chuyến.
+- **Lần đầu hạ một cấp mới:** tài nguyên gấp đôi và thêm 5 phút rút ngắn.
+- Kinh nghiệm tướng cũng tăng 25% mỗi cấp bầy.
 - Trận thắng đầu tiên mỗi ngày: 6 mảnh tướng sử thi và 3 mảnh huyền thoại. Đừng bỏ lỡ.
 - Cứ 8 trận thắng được thêm một mảnh sử thi.
 
-Phần thưởng **không tăng theo cấp bầy thú**. Bầy cấp cao chỉ cần cho nhiệm vụ và bảng [Thợ săn tuần](B%E1%BA%A3ng-%C4%91ua), nên hằng ngày cứ chọn bầy vừa sức cho ít người bị thương.
+Khung bầy thú trên bản đồ ghi sẵn phần thưởng, giá chữa số lính sẽ bị thương, lời hay lỗ và lính khắc bầy đó mà bạn luyện được.
 
 ## Sức bền
 
