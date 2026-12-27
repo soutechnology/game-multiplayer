@@ -1,15 +1,26 @@
+import { randomUUID } from "node:crypto";
 import {
-  RANKS, bracketOf, campPower, isWeekBoard, marksOf, rankWeek, weekStart,
-  type Faction, type RankBoard, type RankRow, type WeekBoard,
+  CRAFTS, RANKS, addTroops, bracketOf, campPower, countTroops, isSeasonBoard, isWeekBoard, marksOf, rankWeek, weekStart,
+  type Craft, type Faction, type RankBoard, type RankRow, type Troops, type WeekBoard,
 } from "@game/shared";
 import { sql } from "kysely";
 import { logError, type Player, type Viewer, type World } from "./world.ts";
 
 const DAY = 86_400_000;
 
+const outside = (player: Player): Troops[] =>
+  [...player.units.values()].flatMap(({ army }) => (army ? [army.troops, army.wounded, ...(army.cargo ? [army.cargo.troops, army.cargo.wounded] : [])] : []));
+
 /** Lực chiến tính cả quân đang ở ngoài trại. */
-export const powerOf = (player: Player): number =>
-  campPower(player.state, [...player.units.values()].flatMap(({ army }) => (army ? [army.troops, army.wounded, ...(army.cargo ? [army.cargo.troops, army.cargo.wounded] : [])] : [])));
+export const powerOf = (player: Player): number => campPower(player.state, outside(player));
+
+/** Quân số: mọi lính của một người, kể cả lính bị thương, ốm, đang chữa, đang học và đang ở ngoài trại. */
+function soldiersOf(player: Player): number {
+  const all: Troops = {};
+  const { troops, wounded, nature, jobs } = player.state;
+  for (const group of [troops, wounded, ...nature.sick.map((s) => s.troops), ...outside(player), ...jobs.flatMap((j) => (j.kind === "heal" ? [j.troops] : j.kind === "learn" ? [j.from] : []))]) addTroops(all, group);
+  return countTroops(all);
+}
 
 type Unranked = Omit<RankRow, "rank">;
 interface Mark { week: number; base: number; peak: number; bracket: number | null }
@@ -31,6 +42,10 @@ export class Ranks {
   private allies: Unranked[] = [];
   private countedAt = -Infinity;
   private stepping = false;
+  /** Bảng đã chốt khi hết mùa, theo số ngày của mùa đang đặt. Rỗng là chưa chốt. */
+  private final = new Map<string, Unranked[]>();
+  private finalDays = 0;
+  private closedAt = 0;
   private readonly world: World;
 
   constructor(world: World) {
@@ -49,6 +64,44 @@ export class Ranks {
     if (this.week === -Infinity) this.week = current;
     this.hunts = await this.huntsOf(this.week);
     await this.loadWinners();
+    await this.loadFinal();
+  }
+
+  private get seasonDays(): number {
+    return this.world.settings.get("ngay_mo_vung").mua;
+  }
+
+  private async loadFinal(): Promise<void> {
+    this.finalDays = this.seasonDays;
+    const rows = await this.world.db.selectFrom("season_boards").selectAll().where("days", "=", this.finalDays).execute();
+    this.final = new Map(rows.map((r) => [r.board, r.rows]));
+    this.closedAt = rows[0]?.closed_at.getTime() ?? 0;
+  }
+
+  /** Hết mùa thì chốt mọi bảng một lần và báo cho mọi người. Không xóa gì của người chơi. */
+  private async finish(): Promise<void> {
+    if (this.seasonDays !== this.finalDays) await this.loadFinal();
+    if (this.final.size || Date.now() < this.world.seasonEndsAt) return;
+    this.count(true);
+    const boards: [string, Unranked[]][] = [["nguoi", this.people], ["lien_minh", this.allies], ["quan", this.soldiers()], ...CRAFTS.map((c, i): [string, Unranked[]] => [`nghe:${i}`, this.crafted(c)])];
+    await this.world.db.insertInto("season_boards").values(boards.map(([board, rows]) => ({ days: this.finalDays, board, rows: JSON.stringify(rows) })))
+      .onConflict((oc) => oc.columns(["days", "board"]).doNothing()).execute();
+    await this.loadFinal();
+    const text = "Mùa đã kết thúc. Bảng xếp hạng đã chốt, xem ở mục Bảng đua.";
+    for (const player of this.world.players.values()) {
+      const { x, y } = player.state.buildings.nha_chinh;
+      void this.world.enqueue(player, () => this.world.change(player, ({ now, reports }) => { reports.push({ id: randomUUID(), at: now, x, y, kind: "note", text }); }, { why: "tin_bao" })).catch(logError);
+    }
+  }
+
+  private soldiers(): Unranked[] {
+    return this.people.map((p) => ({ ...p, score: soldiersOf(this.world.players.get(p.id)!) })).filter((p) => p.score > 0).sort(byScore);
+  }
+
+  /** Xếp theo cấp nghề, cùng cấp thì ai nhiều điểm hơn đứng trên. */
+  private crafted(craft: Craft): Unranked[] {
+    return this.people.map((p) => { const { ranks, points } = this.world.players.get(p.id)!.state.craft; return { row: { ...p, score: ranks[craft] }, points: points[craft] }; })
+      .filter((p) => p.row.score > 0).sort((a, b) => b.row.score - a.row.score || b.points - a.points || (a.row.id < b.row.id ? -1 : 1)).map((p) => p.row);
   }
 
   private async loadWinners(): Promise<void> {
@@ -81,6 +134,7 @@ export class Ranks {
     try {
       const now = Date.now();
       const week = rankWeek(now, this.world.pace);
+      await this.finish();
       if (week > this.week) return await this.close(week);
       await this.save(this.remark((player, mark, power) =>
         mark?.week !== week ? { week, base: power, peak: power, bracket: this.bracketFor(player, now) } : power > mark.peak ? { ...mark, peak: power } : null));
@@ -149,12 +203,16 @@ export class Ranks {
   show(viewer: Viewer, board: RankBoard, faction: Faction | null, wanted: number | null): void {
     this.count();
     const own = this.marks.get(viewer.playerId)?.bracket ?? null;
-    const bracket = board === "tang_truong" ? wanted ?? own ?? 0 : 0;
-    const source = board === "nguoi" ? this.people : board === "lien_minh" ? this.allies : this.weekly(board, bracket);
+    // Với bảng nghề thì bracket là số thứ tự của nghề.
+    const bracket = board === "tang_truong" ? Math.min(wanted ?? own ?? 0, RANKS.brackets.length - 1) : board === "nghe" ? wanted ?? 0 : 0;
+    const closed = isSeasonBoard(board) && this.finalDays === this.seasonDays && this.final.size > 0 && Date.now() >= this.world.seasonEndsAt;
+    const source = closed ? this.final.get(board === "nghe" ? `nghe:${bracket}` : board) ?? []
+      : board === "nguoi" ? this.people : board === "lien_minh" ? this.allies : board === "quan" ? this.soldiers() : board === "nghe" ? this.crafted(CRAFTS[bracket]!) : this.weekly(board, bracket);
     const rows = source.filter((r) => !faction || r.faction === faction).map((r, i) => ({ ...r, rank: i + 1 }));
     const me = board === "lien_minh" ? this.world.alliances.of(viewer.playerId)?.id : viewer.playerId;
     viewer.send({
       t: "ranks", board, faction, bracket, own, rows: rows.slice(0, RANKS.rows), mine: rows.find((r) => r.id === me) ?? null, total: rows.length,
+      ...(closed && { closedAt: this.closedAt }),
       ...(isWeekBoard(board) && {
         closesAt: weekStart(this.week + 1, this.world.pace),
         last: this.winners.filter((w) => w.board === board && w.bracket === bracket).flatMap((w) => {

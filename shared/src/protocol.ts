@@ -167,7 +167,7 @@ export const ClientMessage = z.discriminatedUnion("t", [
   z.object({ t: z.literal("browse") }),
   /** Xem chợ. */
   z.object({ t: z.literal("market") }),
-  z.object({ t: z.literal("ranks"), board: z.enum(RANK_BOARDS), faction: z.enum(FACTIONS).nullable(), bracket: z.number().int().min(0).max(RANKS.brackets.length - 1).nullable().default(null) }),
+  z.object({ t: z.literal("ranks"), board: z.enum(RANK_BOARDS), faction: z.enum(FACTIONS).nullable(), bracket: z.number().int().min(0).max(Math.max(RANKS.brackets.length, CRAFTS.length) - 1).nullable().default(null) }),
   z.object({ t: z.literal("ping"), c: z.number() }),
 ]);
 export type ClientMessage = z.infer<typeof ClientMessage>;
@@ -375,6 +375,8 @@ export type ServerMessage =
   | { t: "market"; list: TradeView[] }
   /** mine: dòng của mình, kể cả khi nằm ngoài các dòng đầu. total: số người hoặc số liên minh được xếp hạng. */
   | { t: "ranks"; board: RankBoard; faction: Faction | null; bracket: number; own: number | null; rows: RankRow[]; mine: RankRow | null; total: number;
+      /** Giờ chốt khi hết mùa. Có thì bảng không đổi nữa. */
+      closedAt?: number;
       /** Chỉ có ở bảng tuần: lúc chốt, và ba người đứng đầu tuần vừa rồi. own ở trên là nhóm của mình trong bảng tăng trưởng. */
       closesAt?: number; last?: { place: number; name: string; score: number }[] }
   | { t: "result"; id: string; error: string | null }
