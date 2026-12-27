@@ -1,4 +1,4 @@
-import { canFinishFree, type CampState, type Job } from "@game/shared";
+import { FLAME_NAME, canFinishFree, flameRules, flamesToFinish, type CampState, type Job } from "@game/shared";
 import { Icon, Progress, duration, type Run } from "./common.tsx";
 
 const JOB_ICON: Record<Job["kind"], string> = { build: "tho_xay", train: "toc_do", learn: "kinh_nghiem", heal: "benh", study: "kinh_nghiem" };
@@ -11,6 +11,8 @@ export function JobLine({ job, title, camp, now, run }: { job: Job; title: strin
   // Kho có thể còn lẻ giây. Đủ số giây còn lại thì xong ngay, máy chủ chỉ trừ đúng chừng đó.
   const enough = camp.speedupMinutes * 60 >= Math.ceil(left);
   const minutes = enough ? need : Math.floor(camp.speedupMinutes);
+  const full = flamesToFinish(job, now);
+  const flames = Math.min(full, camp.flames.held);
   return (
     <div className="job">
       <div className="job-head"><strong className="with-icon"><Icon name={JOB_ICON[job.kind]} size={24} />{title}</strong><span>{waiting ? "Đang chờ" : `Còn ${duration(left)}`}</span></div>
@@ -22,6 +24,11 @@ export function JobLine({ job, title, camp, now, run }: { job: Job; title: strin
         ) : !waiting && (
           <button disabled={minutes < 1} onClick={() => run({ t: "speedup", jobId: job.id, minutes })}>
             {enough ? `Xong ngay, tốn ${duration(Math.ceil(left))}` : minutes < 1 ? "Hết phút rút ngắn" : `Rút ngắn ${minutes} phút`}
+          </button>
+        )}
+        {!waiting && flames > 0 && !canFinishFree(camp, job, now) && (
+          <button onClick={() => run({ t: "flameJob", jobId: job.id, count: flames })}>
+            {flames === full ? `Xong ngay, tốn ${flames} ${FLAME_NAME}` : `Dùng ${flames} ${FLAME_NAME}, bớt ${duration(flames * flameRules().phut * 60)}`}
           </button>
         )}
         {job.kind === "learn" && <button onClick={() => run({ t: "cancel", jobId: job.id })}>Hủy, trả lại một nửa</button>}

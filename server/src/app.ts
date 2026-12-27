@@ -9,6 +9,7 @@ import { sql } from "kysely";
 import { CHOOSING, ClientMessage, FACTIONS, LoginBody, PasswordBody, RecoverBody, RecoveryBody, RegisterBody, StartBody, type AuthResult, type Command, type FactionsResult, type RecoveryResult, type ServerMessage, type SignupPuzzle } from "@game/shared";
 import { changePassword, checkLogin, checkRecovery, createSession, deleteSession, findSession, hashPassword, renewRecovery, resetPassword } from "./auth.ts";
 import { createAdminApi } from "./adminApi.ts";
+import { adVerifiers, type AdVerifiers } from "./ads.ts";
 import { noteEvent } from "./notices.ts";
 import { connect } from "./db.ts";
 import { CommandError, NoSeat } from "./errors.ts";
@@ -54,12 +55,14 @@ export interface AppOptions {
   supportUrl?: string | null;
   /** App điện thoại đã vào chơi được chưa. */
   phonePlay?: boolean;
+  /** Các mạng quảng cáo được phép báo đã xem xong. Mặc định đọc từ biến môi trường, không đặt gì thì không có mạng nào. */
+  ads?: AdVerifiers;
 }
 
 /** Các đường dẫn để vào chơi. */
 const PLAY_ROUTES = /^\/(ws|api\/(register|start|login|signup-puzzle|factions))(\?|$|\/)/;
 
-export async function createApp({ databaseUrl, appOrigins = [], logger = false, pace = 1, signupGuard = true, supportUrl = null, phonePlay = false, trustProxy = [], gateKey = null, world: number = 1, maxWorlds = 1 }: AppOptions): Promise<FastifyInstance> {
+export async function createApp({ databaseUrl, appOrigins = [], logger = false, pace = 1, signupGuard = true, supportUrl = null, phonePlay = false, trustProxy = [], gateKey = null, world: number = 1, maxWorlds = 1, ads = adVerifiers() }: AppOptions): Promise<FastifyInstance> {
   const db = connect(databaseUrl, number);
   const lock = await holdWorldLock(databaseUrl, number);
   const world = await World.load(db, pace).catch(async (error: unknown) => {
@@ -67,6 +70,7 @@ export async function createApp({ databaseUrl, appOrigins = [], logger = false, 
     await db.destroy();
     throw error;
   });
+  world.number = number;
   world.start();
 
   const app = Fastify({ logger, bodyLimit: 16 * 1024, trustProxy: trustProxy.length > 0 && trustProxy });
@@ -205,6 +209,19 @@ export async function createApp({ databaseUrl, appOrigins = [], logger = false, 
     if (!id || !(await resetPassword(db, id, code, password))) return reply.code(401).send({ error: "Tên hoặc mã khôi phục chưa đúng. Mỗi mã chỉ dùng được một lần." });
     world.kick(id, "Mật khẩu vừa được đặt lại bằng mã khôi phục. Bạn đăng nhập lại bằng mật khẩu mới nhé.");
     return enter(id);
+  });
+
+  /** Máy chủ của mạng quảng cáo gọi vào đây sau khi một người xem xong. Trả 200 cả khi trùng hay quá giới hạn, để họ khỏi gửi lại. */
+  app.get("/api/ads/:network", { config: { rateLimit: { max: 600, timeWindow: "1 minute" } } }, async (request, reply) => {
+    const { network } = request.params as { network: string };
+    const verify = Object.hasOwn(ads, network) ? ads[network] : undefined;
+    if (!verify) return reply.code(404).send({ error: "Không có mạng quảng cáo này." });
+    const proof = await verify(request.query as Record<string, string>);
+    if (!proof) return reply.code(403).send({ error: "Chữ ký không đúng." });
+    const [home, playerId = ""] = proof.ref.split(".");
+    if (worlds && Number(home) > 1 && worlds.has(Number(home))) return worlds.forward(Number(home), request, reply);
+    if (Number(home) === number) await world.adViewed(playerId, network, proof.tx);
+    return { ok: true };
   });
 
   app.get("/api/support", async () => ({ url: supportUrl }));
