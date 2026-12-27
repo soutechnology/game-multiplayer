@@ -107,6 +107,7 @@ export const ClientMessage = z.discriminatedUnion("t", [
   /** Trại chuyển từ cách cũ sang: chia lại cấp cho năm nghề, một lần. */
   z.object({ t: z.literal("resplit"), id, ranks: z.object(Object.fromEntries(CRAFTS.map((c) => [c, z.number().int().min(0).max(RANK_MAX)])) as Record<Craft, z.ZodNumber>) }),
   z.object({ t: z.literal("claim"), id, quest: z.string().max(40) }),
+  z.object({ t: z.literal("claim_daily"), id, craft: z.enum(CRAFTS) }),
   z.object({ t: z.literal("allyCreate"), id, name: label(3, 24), tag: label(2, 4), color: z.number().int().min(0).max(ALLY_COLORS.length - 1) }),
   z.object({ t: z.literal("allyJoin"), id, ally: id }),
   z.object({ t: z.literal("allyAnswer"), id, player: id, accept: z.boolean() }),

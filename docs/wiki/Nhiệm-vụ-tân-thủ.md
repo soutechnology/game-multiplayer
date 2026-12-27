@@ -59,3 +59,15 @@ Có 36 nhiệm vụ trong 4 chương. Chương sau mở khi đã nhận hết th
 | 34 | Chiêu mộ tướng thứ hai | Một tướng chỉ dẫn được một đạo. Thắng thú mỗi ngày để gom mảnh tướng. | — |
 | 35 | Lên Bậc Trại 16 | Bậc Trại 16 cho bạn đạo quân thứ ba. | 10.500 thức ăn, 10.500 gỗ, 5.100 đá |
 | 36 | Chọn nét riêng thứ hai | Tới Bậc Trại 15 thì trại có thêm một nét nữa. | — |
+
+## Việc hôm nay
+
+Trong bảng Nhiệm vụ có mỗi nghề một việc: được đủ số điểm của nghề đó trong ngày thì nhận 0,15 chuyến tài nguyên và 5 phút rút ngắn. Làm mới lúc 5 giờ sáng.
+
+| Nghề | Điểm cần |
+| --- | --- |
+| Hái lượm | 30 |
+| Săn đánh | 12 |
+| Chế tác | 30 |
+| Dò đường | 20 |
+| Quây quần | 10 |

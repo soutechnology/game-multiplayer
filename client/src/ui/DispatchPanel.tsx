@@ -1,6 +1,6 @@
 import { useContext, useState } from "react";
 import {
-  BEAST, BOSS_RULE, BRANCH, GATHER, GENERAL, NAVY, Tile, tripMinutes, GROUND_NAME, POINTS, STAMINA, GOOD_NAME, isMaterial, materialHaul,
+  BATTLE, BEAST, BOSS_RULE, BRANCH, GATHER, GENERAL, NAVY, Tile, tripMinutes, GROUND_NAME, POINTS, STAMINA, GOOD_NAME, isMaterial, materialHaul,
   beastSide, carryPoints, countTroops, RING, campForce, campRow, campScale, fight, gameDay, gatherBonus, homeFaction, ringAt, isHungry, marchBoost, isWarLand, marchPace, matchup, parseTroop, UNIT_STATS,
   flightRange, forceOfRole, groundAt, leadSide, leaderFor, orderOf, shareOf, squadProblem, shoreReach, squadSpeed,
   type CampState, type General, type Ground, type Lead, type PlayerInfo, type Site, type Troops,
@@ -84,7 +84,9 @@ export function DispatchPanel({ camp, player, x, y, found, site, foodCut, title:
     outlook = solo ? (!result.won ? { text: "Quá sức một mình tướng. Hãy cho lính đi cùng.", tone: "bad" } : { text: `Tướng thắng được, mất khoảng ${num(result.loss * 100)}% máu.`, tone: result.loss < 0.35 ? "good" : "mid" })
       : !result.won ? { text: "Quá sức, đạo này sẽ vỡ trận.", tone: "bad" }
       : result.left / count > 0.8 ? { text: "Nắm chắc phần thắng.", tone: "good" } : { text: "Thắng được nhưng nhiều người bị thương.", tone: "mid" };
-    if (result.won) preview = `${solo ? "" : `Dự kiến khoảng ${num(countTroops(result.fallen))} lính bị thương. `}${winText(camp)}`;
+    if (result.won) preview = `${solo ? "" : `Dự kiến khoảng ${num(countTroops(result.fallen))} lính bị thương. `}${winText(camp, site.level, solo ? undefined : { fallen: result.fallen, origin: player.origin })}`;
+    // P4: hết giờ mà chưa bên nào vỡ thì bên đánh thua, nói trước để khỏi tưởng là ngang sức.
+    if (!result.won && !result.broke[0] && !result.broke[1]) outlook = { text: `Không hạ được bầy trong ${BATTLE.maxBeats} nhịp, tính là thua. Đem thêm lính.`, tone: "bad" };
     if (!result.won) expected = solo ? `Tướng dự kiến mất khoảng ${num(result.loss * 100)}% máu.` : `Dự kiến khoảng ${num(countTroops(result.fallen))} trên ${num(count)} lính bị thương.`;
   }
   let haul: { amount: number; seconds: number; gems: number } | null = null;

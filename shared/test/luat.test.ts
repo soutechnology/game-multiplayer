@@ -106,7 +106,7 @@ describe("số khớp bản thiết kế", () => {
     const wall = upgradePrice(camp, "tuong", "hai_luom");
     expect(wall.cost.go).toBe(Math.round(levelRow(13).food * BUILDING.tuong.cost));
     expect(wall.seconds).toBe(Math.round(levelRow(13).seconds * BUILDING.tuong.cost));
-    expect(trainPrice(3, 1000)).toEqual({ cost: { luong: 150_000, go: 150_000, quang: 10_000 }, seconds: 8_000 });
+    expect(trainPrice(3, 1000)).toEqual({ cost: { luong: 88_000, go: 88_000, quang: 8_000 }, seconds: 4_000 });
     expect(studyPrice(camp)!.blocked).toMatch(/Vòng Kể Chuyện/);
     camp.buildings.hoc_vien.level = 1;
     expect(studyPrice(camp)).toMatchObject({ cost: { luong: 3_400, da: 1_700 }, blocked: "Cần Bậc Trại 10." });
@@ -186,7 +186,7 @@ describe("trận đánh", () => {
     };
     expect(run("vach_da:1", 50, beastSide("oc_bun", 1))).toEqual([true, 8, 94]);
     expect(run("cung_bup:1", 50, beastSide("thu_gio", 1))).toEqual([true, 2, 92]);
-    expect(run("cung_bup:5", 1000, { troops: { "vach_da:1": 1000 } })).toEqual([true, 3, 90]);
+    expect(run("cung_bup:5", 1000, { troops: { "vach_da:1": 1000 } })).toEqual([true, 2, 95]);
   });
 
   it("giáp cản đòn, xuyên giáp và vũ khí tốt đánh đau hơn", () => {

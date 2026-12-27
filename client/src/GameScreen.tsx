@@ -1,5 +1,5 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import {
+import { CRAFTS, dailyReady, beastStats, BATTLE, type Origin,
   BEAST, BEAST_LEVELS, BOSS, BRANCH, BRANCHES, FACTION_NAME, HOME_LAND, PEOPLE, POINTS, RESOURCES, RESOURCE_NAME, GOOD_NAME, REGIONAL_TRAINING, goodPoints, isMaterial, REGION, regionsWith, STAMINA,
   NEW_BUILDING, BUILDINGS, atMaxSize, campPower, canPay, countTroops, currentQuest, foodHoursLeft, freeBuilders, helpsLeft, homeFaction, isPassable, marksOf, isStanding, nextDemob, questDone, questProgress, ratesPerHour, statsOf, tuning, upgradeBlocked, walkableFrom, worldDay,
   exempt, foodCut, fullMealHours, isShort, isThrifty, regionCenter,
@@ -39,7 +39,7 @@ import { ReportPanel, ResultSheet, foeName } from "./ui/ReportPanel.tsx";
 import { Hub, type HubRow } from "./ui/Hub.tsx";
 import { MiniMap } from "./ui/MiniMap.tsx";
 import { RankUp } from "./ui/RankUp.tsx";
-import { winText } from "./ui/beastPreview.ts";
+import { counterHint, winText } from "./ui/beastPreview.ts";
 import { Gained, type Reward } from "./ui/Rewards.tsx";
 import { SeasonNotice } from "./ui/SeasonNotice.tsx";
 import { SettingsPanel } from "./ui/SettingsPanel.tsx";
@@ -475,7 +475,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
 
   /** Các mục ít bấm hơn, mở từ nút Thêm để thanh dưới chỉ còn năm nút. */
   const others: { name: string; icon: Parameters<typeof Icon>[0]["name"]; dot?: boolean; open: () => void }[] = [
-    { name: "Nhiệm vụ", icon: "nhiem_vu", dot: Boolean(quest && questDone(camp, quest)), open: () => setPanel({ kind: "quests" }) },
+    { name: "Nhiệm vụ", icon: "nhiem_vu", dot: Boolean(quest && questDone(camp, quest)) || CRAFTS.some((id) => dailyReady(camp, id, pace)), open: () => setPanel({ kind: "quests" }) },
     { name: "Nhật ký", icon: "kham_pha", dot: Boolean(latest && latest.id !== seenReport), open: () => { setSeenReport(latest?.id); setPanel({ kind: "reports" }); } },
     { name: "Chat", icon: "chat", dot: Object.keys(unread).length > 0, open: () => openChat() },
     { name: "Mùa", icon: natureHere(nature, player).events[0] ? natureIcon(natureHere(nature, player).events[0]) : "mua", open: () => setPanel({ kind: "nature" }) },
@@ -661,7 +661,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
           pace={pace} run={run} onClose={closePanel} onTrain={() => setPanel(panel.mission.fleet ? { kind: "dock" } : { kind: "building", building: "trai_bo" })}
         />
       )}
-      {panel?.kind === "quests" && <QuestPanel camp={camp} run={run} onGo={goTo} onClose={closePanel} />}
+      {panel?.kind === "quests" && <QuestPanel camp={camp} pace={pace} run={run} onGo={goTo} onClose={closePanel} />}
       {panel?.kind === "reports" && <ReportPanel reports={reports} onShow={showOnMap} onClose={closePanel} />}
       {panel?.kind === "alliance" && (
         <AlliancePanel ally={ally} allies={allies} flags={flags} camp={camp} player={player} now={now} pace={pace} run={run} onBrowse={browse} onShow={lookAt} onPlant={plant} onClose={closePanel} />
@@ -815,8 +815,9 @@ function TargetCard({ spiral, target, site, flag, client, camp, units, outposts,
         <header>{!site.bandit && <img src={`/hinh/${site.beast}.webp`} alt="" />}<h2>{foeName(site)} cấp {site.level}</h2><CloseButton onClick={onClose} /></header>
         {site.bandit && <p>Họ đói quá nên chặn đường cướp hàng. Đánh tan thì họ trở về làm dân.</p>}
         <p>{num(count)} {site.bandit ? "người" : "con"}, sức ngang lính bậc {tier}. Sợ {BRANCHES.filter((b) => BRANCH[b].beats.includes(like)).map((b) => BRANCH[b].name).join(", ")}.</p>
-        <StatRow stats={statsOf(tuning().beast[site.beast], tier)} />
-        {!site.busy && <p className="muted">{beastOdds(camp, site, groundAt(tile, target.x, target.y))} {winText(camp)}</p>}
+        <StatRow stats={beastStats(site.beast, tier)} />
+        {!site.busy && <p className="muted">{beastOdds(camp, site, groundAt(tile, target.x, target.y), player.origin)}</p>}
+        {!site.busy && <p className="muted">{counterHint(camp, site.beast, site.level, groundAt(tile, target.x, target.y))}</p>}
         {site.busy ? <p className="warn">Đang có người đánh.</p> : go ?? <button className="primary" onClick={() => onDispatch(plain)}><Icon name="tan_cong" />Chọn quân đi đánh</button>}
         {!site.busy && [...waiting, ...wings].map((u) => {
           // L6: đạo biết trước là thua thì phải bấm lần hai.
@@ -899,7 +900,7 @@ function TargetCard({ spiral, target, site, flag, client, camp, units, outposts,
 }
 
 /** Nói trước thắng thua khi đem hết quân đang ở trại, bậc cao đi trước, chưa tính tướng. Cùng phép tính với máy chủ. */
-function beastOdds(camp: CampState, site: Extract<Site, { kind: "beast" }>, ground: ReturnType<typeof groundAt>): string {
+function beastOdds(camp: CampState, site: Extract<Site, { kind: "beast" }>, ground: ReturnType<typeof groundAt>, origin: Origin): string {
   let room = campRow(camp).capacity;
   const crew: Troops = {};
   for (const key of Object.keys(camp.troops).sort((a, b) => parseTroop(b).tier - parseTroop(a).tier)) {
@@ -908,9 +909,11 @@ function beastOdds(camp: CampState, site: Extract<Site, { kind: "beast" }>, grou
     room -= take;
   }
   const count = countTroops(crew);
-  if (!count) return "Trại đang không còn lính rảnh.";
+  if (!count) return `Trại đang không còn lính rảnh. ${winText(camp, site.level)}`;
   const result = fight({ troops: crew, hungry: isHungry(camp), ...campForce(camp) }, beastSide(site.beast, site.level), ground);
-  return result.won ? `Đem ${num(count)} lính ở trại: thắng, khoảng ${num(countTroops(result.fallen))} bị thương.` : `Đem ${num(count)} lính ở trại (chưa tính tướng): thua.`;
+  if (result.won) return `Đem ${num(count)} lính ở trại: thắng, khoảng ${num(countTroops(result.fallen))} bị thương. ${winText(camp, site.level, { fallen: result.fallen, origin })}`;
+  const late = !result.broke[0] && !result.broke[1];
+  return `Đem ${num(count)} lính ở trại (chưa tính tướng): thua${late ? `, vì không hạ được bầy trong ${BATTLE.maxBeats} nhịp` : ""}. ${winText(camp, site.level)}`;
 }
 
 /** Mỏ vật liệu đếm theo món mà mỗi trại nhặt một kiểu, nên chỉ nói còn mấy phần. */
