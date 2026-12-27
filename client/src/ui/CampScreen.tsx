@@ -1,5 +1,5 @@
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from "react";
-import { BUILDING, BUILDINGS, NEW_BUILDING, canPay, canPlace, countTroops, freeBuilders, freeSpot, isStanding, campScale, marksOf, parseTroop, plotSize, upgradeBlocked, upgradePrice, atMaxSize, carveBlocked, openQuirks, CRAFTS, SIZE_NAME, sickCount, type Building, type CampState, type Faction, type Origin } from "@game/shared";
+import { BUILDING, BUILDINGS, NEW_BUILDING, canPay, canPlace, countTroops, freeBuilders, freeSpot, isStanding, campScale, marksOf, parseTroop, plotSize, upgradeBlocked, upgradePrice, atMaxSize, carveBlocked, openQuirks, isShip, isFlyer, type Troop, CRAFTS, SIZE_NAME, sickCount, type Building, type CampState, type Faction, type Origin } from "@game/shared";
 import { audio } from "../fx/audio.ts";
 import { LOW } from "../screen.ts";
 import { CAMP_FLAT } from "../game/campGround.ts";
@@ -9,11 +9,13 @@ import { Icon, buildingLook, duration, type Run } from "./common.tsx";
 
 interface Props { camp: CampState; faction: Faction; origin: Origin; now: number; /** Ngày thứ mấy của thế giới. */ day: number; run: Run; placing: Building | null; onPlaced: () => void; onBuildMenu: () => void; onOpen: (building: Building) => void; /** Nơi vẽ cảnh trại. */ stage: MapView | null; /** Máy không vẽ được cảnh thì hiện hình tĩnh. */ flat: boolean }
 interface Drag { building: Building; x: number; y: number; offsetX: number; offsetY: number }
-interface Aim { /** Tâm khung nhìn, tính bằng ô. */ x: number; y: number; tile: number }
+interface Aim { /** Tâm khung nhìn, tính bằng ô. */ x: number; y: number; tile: number; /** Người chơi đã tự kéo hay phóng, từ đó game thôi canh hộ. */ own?: boolean }
 
 const MAX_TILE = 96;
 /** Góc nhìn mở đầu không thu nhỏ quá mức này, nhỏ hơn thì tên nhà khó đọc. */
-const FIT_TILE = 27;
+const FIT_TILE = 23;
+/** Mái nhà hàng trên cùng và dấu "Hư" nhô cao hơn nền chừng này ô. */
+const ROOF = 1.2;
 /** Kéo quá chừng này điểm mới tính là kéo, ít hơn vẫn là bấm. */
 const SLOP = 8;
 /** Phần màn hình bị thanh trên và thanh dưới che. Điện thoại nằm ngang thì nút dồn vào hai góc nên giữa màn hình trống. */
@@ -68,19 +70,20 @@ export function CampScreen({ camp, faction, origin, now, day, run, placing, onPl
   const apply = useCallback(() => {
     const { clientWidth: w, clientHeight: h } = frame.current!;
     const { TOP, BOTTOM } = covered(h);
-    const least = Math.min((w * 0.98) / plot, (h - TOP - BOTTOM) / (plot * CAMP_FLAT));
+    // Thu nhỏ được tới lúc thấy cả khu đất, và ít nhất tới FIT_TILE để còn chỗ né thẻ phía trên.
+    const least = Math.min(FIT_TILE, (w * 0.98) / plot, (h - TOP - BOTTOM) / (plot * CAMP_FLAT));
     const a = aim.current;
-    // Lần đầu trên máy tính: thu nhỏ và canh giữa để mọi nhà đã dựng, kèm tên, nằm giữa dải thẻ phía trên và menu phía dưới.
-    if (!a.tile && h > LOW && w >= 700) {
+    // Máy tính, khi người chơi chưa tự kéo hay phóng: thu nhỏ và canh giữa để mọi nhà đã dựng, kèm tên, nằm giữa dải thẻ phía trên và menu phía dưới.
+    if (!a.own && h > LOW && w >= 700) {
       const houses = BUILDINGS.filter((b) => camp.buildings[b].level > 0).map((b) => ({ ...camp.buildings[b], size: BUILDING[b].size }));
       const [x0, x1] = [Math.min(...houses.map((p) => p.x)), Math.max(...houses.map((p) => p.x + p.size))];
       const [y0, y1] = [Math.min(...houses.map((p) => p.y)), Math.max(...houses.map((p) => p.y + p.size))];
       const above = Math.max(TOP, (document.querySelector(".top")?.getBoundingClientRect().bottom ?? 0) + 8);
       // Chừa chỗ cho menu và dòng tên, cấp dưới chân nhà hàng cuối.
-      const below = BOTTOM + 64;
-      a.tile = Math.max(least, FIT_TILE, Math.min(44, (w * 0.9) / (x1 - x0), (h - above - below) / ((y1 - y0) * CAMP_FLAT)));
+      const below = BOTTOM + 48;
+      a.tile = Math.max(FIT_TILE, Math.min(44, (w * 0.9) / (x1 - x0), (h - above - below) / ((y1 - y0) * CAMP_FLAT + ROOF)));
       a.x = (x0 + x1) / 2;
-      a.y = (y0 + y1) / 2 - ((above + h - below) / 2 - (TOP + (h - TOP - BOTTOM) / 2)) / (a.tile * CAMP_FLAT);
+      a.y = (y0 + y1) / 2 - ((above + ROOF * a.tile + h - below) / 2 - (TOP + (h - TOP - BOTTOM) / 2)) / (a.tile * CAMP_FLAT);
     }
     a.tile = Math.max(least, Math.min(MAX_TILE, a.tile || Math.max(least, w < 700 || h <= LOW ? 34 : 44)));
     // Tâm khung nhìn đi được khắp khu đất, không ra ngoài nên trại không trôi mất khỏi màn hình.
@@ -90,13 +93,17 @@ export function CampScreen({ camp, faction, origin, now, day, run, placing, onPl
     const [left, top] = [w / 2 - a.x * a.tile, TOP + (h - TOP - BOTTOM) / 2 - a.y * a.tile * CAMP_FLAT];
     ground.current!.style.setProperty("--t", `${a.tile}px`);
     ground.current!.style.transform = `translate3d(${left}px, ${top}px, 0)`;
-    ground.current!.classList.toggle("far", a.tile < 27);
+    ground.current!.classList.toggle("far", a.tile < FIT_TILE);
     stage?.aimCamp(left, top, a.tile);
     follow();
   }, [plot, stage]);
   useLayoutEffect(() => {
     apply();
     addEventListener("resize", apply);
+    // Thẻ cảnh báo, nhiệm vụ hiện thêm hay bớt đi thì canh lại cho khỏi che nhà.
+    const cards = new ResizeObserver(() => apply());
+    const top = document.querySelector(".top");
+    if (top) cards.observe(top);
     const el = frame.current!;
     // Trình duyệt chỉ cho chặn cuộn khi đăng ký ngoài React.
     const wheel = (e: WheelEvent) => {
@@ -104,7 +111,7 @@ export function CampScreen({ camp, faction, origin, now, day, run, placing, onPl
       zoom(Math.exp(-e.deltaY * 0.0015), e.clientX, e.clientY);
     };
     el.addEventListener("wheel", wheel, { passive: false });
-    return () => { removeEventListener("resize", apply); el.removeEventListener("wheel", wheel); };
+    return () => { removeEventListener("resize", apply); el.removeEventListener("wheel", wheel); cards.disconnect(); };
   }, [apply]);
 
   const tileAt = (x: number, y: number) => {
@@ -115,6 +122,7 @@ export function CampScreen({ camp, faction, origin, now, day, run, placing, onPl
   /** Phóng quanh điểm đang chỉ, để chỗ đó đứng yên dưới ngón tay. */
   const zoom = (by: number, x: number, y: number) => {
     const before = tileAt(x, y);
+    aim.current.own = true;
     aim.current.tile *= by;
     apply();
     const after = tileAt(x, y);
@@ -154,6 +162,7 @@ export function CampScreen({ camp, faction, origin, now, day, run, placing, onPl
       // Giữ ngón tay từ lúc này, giữ sớm hơn thì nút bấm không nhận được cú bấm.
       e.currentTarget.setPointerCapture(e.pointerId);
     }
+    aim.current.own = true;
     const { tile } = aim.current;
     aim.current.x -= (here.x - last.x) / tile / (other ? 2 : 1);
     aim.current.y -= (here.y - last.y) / (tile * CAMP_FLAT) / (other ? 2 : 1);
@@ -210,7 +219,7 @@ export function CampScreen({ camp, faction, origin, now, day, run, placing, onPl
     return { id, level, fresh, job, building, raising, house };
   });
   const people = useMemo(() => {
-    const codes = [...new Set(Object.entries(camp.troops).filter(([, n]) => n > 0).map(([k]) => parseTroop(k).branch as string))].filter((c) => !c.startsWith("be_") && !c.startsWith("thuyen_") && !c.startsWith("cuoi_")).slice(0, 4);
+    const codes = [...new Set(Object.entries(camp.troops).filter(([, n]) => n > 0).map(([k]) => parseTroop(k).branch as string))].filter((c) => !isShip(c as Troop) && !isFlyer(c as Troop)).slice(0, 4);
     return codes.length ? codes.flatMap((code, i) => [VILLAGERS[i % 2]!, code]) : VILLAGERS;
   }, [camp.troops]);
   const look = { plot, faction, grid: arranging || placing !== null, people, houses: spots.map((s) => s.house) };

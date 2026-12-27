@@ -90,7 +90,7 @@ export const BUILDING: Record<Building, { name: string; craft?: "hai_luom" | "sa
   kho: { name: "Hố Trữ", craft: "hai_luom", cost: 0.15, size: 3, at: [1, 6], use: "Phần của cải không ai cướp được khi có đánh nhau giữa người chơi." },
   hoc_vien: { name: "Vòng Kể Chuyện", craft: "che_tac", cost: 0.5, size: 3, at: [16, 6], use: "Học bậc lính mới. Vòng càng lớn thì học càng nhanh." },
   nha_lien_minh: { name: "Lửa Hội", craft: "quay_quan", single: true, cost: 0.15, size: 3, at: [5, 14], use: "Nơi gặp gỡ đồng minh. Bấm nút Liên minh ở cuối màn hình để lập hoặc vào liên minh." },
-  dai_tuong: { name: "Đá Khắc Tên", craft: "do_duong", single: true, cost: 0.15, size: 3, at: [12, 14], use: "Nơi chiêu mộ tướng và rèn kỹ năng cho họ." },
+  dai_tuong: { name: "Đá Khắc Tên", craft: "do_duong", single: true, cost: 0.15, size: 3, at: [12, 15], use: "Nơi chiêu mộ tướng và rèn kỹ năng cho họ." },
   vach_to: { name: "Vách Tổ", craft: "san_danh", marks: 24, cost: 0.25, size: 3, at: [12, 10], use: "Vách đá cho thú bay làm tổ. Luyện quân bay ở đây." },
 };
 /** Dựng một nhà mới tốn như nhau cho mọi nhà. */
