@@ -28,7 +28,7 @@ Sửa xong phải soi từng động tác ở khung lớn, từ trước, bên v
 ## Đưa vào game
 
 ```sh
-MAT=4500 RA=assets/quan_3d/cung_bup.glb python art/khoi/linh_3d/xuat_linh.py cung_bup
+MAT=24000 RA=assets/quan_3d/cung_bup.glb python art/khoi/linh_3d/xuat_linh.py cung_bup
 ```
 
 Game tự nhận mọi tệp trong `assets/quan_3d`. `client/src/game/rig.ts` đọc tệp, `rigStage.ts` vẽ mọi người lính lên một tấm hình chung mỗi khung rồi bản đồ dán từng ô, `rigWear.ts` lo đổi dáng và quay người cho liền mạch. Vải xanh lam trong hình được đổi sang màu phe lúc vẽ, nên vải theo phe phải xanh lam và không thứ gì khác được xanh.

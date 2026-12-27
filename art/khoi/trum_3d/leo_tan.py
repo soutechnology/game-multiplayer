@@ -35,7 +35,7 @@ def cung_(keo,giu,bay=-1):
         m=ma(W,TT)@MC; x=XDAY-keo+(0 if bay<0 else bay); c=m@V((x,.012,.0)); d=(m.to_3x3()@V((1,0,0))).normalized(); q=V((0,0,1)).rotation_difference(d).to_matrix(); return c,(q if giu>.5 and bay<1.6 else q*.001)
     return dict(day=day,ten=t_,bao=bao_ten(0))
 def G_day(keo): return lambda W,TT:(M.Translation(TT['hand_l'])@W['hand_l'].to_4x4()@M.Translation(-n.H['hand_l'])@MC)@V((XDAY-keo,0,0))
-NEN=the_nen(T((.15,.20,-.14),(.45,-.15,1),(-.6,.7,-.5)),buong(-1),td=cung_(0,0))
+NEN=the_nen(T((.18,.31,-.14),(.3,.25,1),(-.6,.7,-.5)),buong(-1),td=cung_(0,0))
 L=Linh(n,NEN,SAI=.50,TI=1.05,lac=(.03,.09),nga_tay=[T((.12,.17,-.12),(.35,-.2,1),(-.2,1,-.6)),T((.13,-.15,-.13),(.35,.3,1),(-.2,-1,-.5))])
 RUT=sua(NEN,hong=(-14,0,0),lung=(-8,2,0),co=(10,4,0),dau=(8,6,0),tay=[T((.23,.14,-.04),(.2,-.2,1),(-.5,.8,-.6)),T((-.03,-.13,.14),(-.3,.5,.8),(.3,-1,.0),nam=.7,lo=20)])
 RAI=sua(RUT,tay=[RUT['tay'][0],T((.05,-.17,.25),(-.3,.5,.8),(.2,-1,-.2),nam=.7,lo=30)])
