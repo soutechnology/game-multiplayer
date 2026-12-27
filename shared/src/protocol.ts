@@ -115,6 +115,7 @@ export const ClientMessage = z.discriminatedUnion("t", [
   z.object({ t: z.literal("claim_daily"), id, craft: z.enum(CRAFTS) }),
   z.object({ t: z.literal("allyCreate"), id, name: label(3, 24), tag: label(2, 4), color: z.number().int().min(0).max(ALLY_COLORS.length - 1) }),
   z.object({ t: z.literal("allyJoin"), id, ally: id }),
+  z.object({ t: z.literal("allyStarter"), id }),
   z.object({ t: z.literal("allyAnswer"), id, player: id, accept: z.boolean() }),
   z.object({ t: z.literal("allyLeave"), id }),
   z.object({ t: z.literal("allyKick"), id, player: id }),
@@ -258,8 +259,8 @@ export interface Haul { resource: Good; amount: number; gems: number }
 
 export interface Solo { hp: number; loss: number }
 export type Report = { id: string; at: number; x: number; y: number } & (
-  | { kind: "battle"; /** Mã trong sổ trận của máy chủ, để tra lại khi có lỗi. */ battle?: string; /** Tướng đi một mình: máu lúc vào trận và phần máu đã mất. */ solo?: Solo; /** Chủ tướng dẫn đạo quân mình. */ chief?: General; beast: Beast; bandit?: true; level: number; won: boolean; sent: Troops; fallen: Troops; enemy: Troops; history: [number, number][]; /** Trận cũ ghi trước bản này không có. */ end?: BattleEnd; reward: Partial<Record<Resource, number>>; minutes: number; shards?: Record<Rarity, number>; orders?: BattleOrder[]; lost?: General[]; grave?: General[] }
-  | { kind: "duel"; battle?: string; end?: BattleEnd; solo?: Solo; chief?: General; orders?: BattleOrder[]; foe: Foe; won: boolean; sent: Troops; fallen: Troops; enemy: number; enemyLeft: number; dead?: number; /** Tướng tử trận, và tướng vừa trọng thương. */ lost?: General[]; grave?: General[]; looted?: Haul; robbed?: Haul }
+  | { kind: "battle"; /** Mã trong sổ trận của máy chủ, để tra lại khi có lỗi. */ battle?: string; /** Tướng đi một mình: máu lúc vào trận và phần máu đã mất. */ solo?: Solo; /** Chủ tướng dẫn đạo quân mình. */ chief?: General; beast: Beast; bandit?: true; level: number; won: boolean; sent: Troops; fallen: Troops; /** Lính gục được hồi lại ngay sau trận. */ revived?: number; enemy: Troops; history: [number, number][]; /** Trận cũ ghi trước bản này không có. */ end?: BattleEnd; reward: Partial<Record<Resource, number>>; minutes: number; shards?: Record<Rarity, number>; orders?: BattleOrder[]; lost?: General[]; grave?: General[] }
+  | { kind: "duel"; battle?: string; end?: BattleEnd; solo?: Solo; chief?: General; orders?: BattleOrder[]; foe: Foe; won: boolean; sent: Troops; fallen: Troops; revived?: number; enemy: number; enemyLeft: number; dead?: number; /** Tướng tử trận, và tướng vừa trọng thương. */ lost?: General[]; grave?: General[]; looted?: Haul; robbed?: Haul }
   | { kind: "gather"; resource: Good; amount: number; round: number; gems?: number; extra?: { material: Material; count: number } }
   /** Quà do quản trị viên tặng. */
   | { kind: "gift"; bag: Partial<Record<Resource, number>>; minutes: number; note: string }

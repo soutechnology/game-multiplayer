@@ -65,6 +65,15 @@ describe("liên minh", () => {
     expect((await sql.query("select 1 from alliances")).rowCount).toBe(0);
   });
 
+  it("liên minh làm quen: người đầu đứng ra, người sau vào cùng, không cần Bậc Trại hay tài nguyên", async () => {
+    const [an, binh] = await crowd(1, ["Mới Một", "sa_lu"], ["Mới Hai", "sa_lu"]) as [Device, Device];
+    expect(await an.command({ t: "allyStarter" })).toBeNull();
+    expect(state(an)).toMatchObject({ tag: "LQ5", rank: "chu", open: true });
+    expect(await binh.command({ t: "allyStarter" })).toBeNull();
+    await binh.until(() => state(binh)?.members.length === 2);
+    expect(await binh.command({ t: "allyStarter" })).toMatch(/đang ở trong/);
+  });
+
   it("góp kho có mức trần, chỉ chủ liên minh được nghiên cứu, còn nguyên sau khi khởi động lại", async () => {
     const [an, binh] = await crowd(FAST, ["Anh", "sa_lu"], ["Bình", "sa_lu"]) as [Device, Device];
     const ally = await found(an);
