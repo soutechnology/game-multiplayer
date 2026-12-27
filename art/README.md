@@ -47,6 +47,8 @@ python art/flux/dua_vao.py <thư mục đã tách> <assets cũ> assets [nha|canh
 
 Trang bị của tướng là hình tĩnh, không có hình cũ để khớp: tách nền như trên rồi chạy `python art/flux/goi_trang_bi.py <thư mục đã tách> assets`.
 
+Hình người, lính, thuyền, quân bay và thú trong các bảng (`assets/hinh`) lấy từ tranh ở `assets/web/nv`: `python art/flux/hinh_nhan_vat.py`. Ba chiếc thuyền trên bản đồ đóng gói từ tranh năm hướng đã tách nền: `python art/flux/goi_thuyen.py <thư mục đã tách>`.
+
 Khung đá của phòng trang bị cắt từ bảng đá trang chọn phe: `python3 art/khung_da.py`.
 
 ## Quân có chiều sâu

@@ -14,8 +14,6 @@ const FLOATS = 13;
 const YAWS = 64;
 /** Cỡ tấm vẽ theo mức hiệu ứng. Chỉ mức đầy đủ mới khử răng cưa bốn mẫu vì tốn bộ nhớ gấp bốn. */
 const SHEET: Record<0 | 1 | 2, { size: number; smooth: boolean }> = { 0: { size: 1024, smooth: false }, 1: { size: 2048, smooth: false }, 2: { size: 2048, smooth: true } };
-/** Mỗi mét dài dưới chừng này điểm ảnh thì vẽ bản ít mặt, mắt không nhận ra. Máy yếu thì gần hơn mới vẽ kỹ. */
-const FINE: Record<0 | 1 | 2, number> = { 0: 90, 1: 55, 2: 40 };
 /** Khe giữa hai ô, để lúc phóng không lem sang nhau. */
 const GAP = 2;
 
@@ -81,7 +79,7 @@ void main() {
 }`;
 
 /** Lính 3D đã nằm trên card đồ họa. */
-interface Troop3D { rig: Rig; geometry: Geometry; /** Bản ít mặt. */ light: Geometry; body: Shader; shadow: Shader; instances: Float32Array; buffer: Buffer; count: number; /** Người to nhất trong khung hình này, tính bằng điểm ảnh mỗi mét. */ detail: number; sources: TextureSource[]; images: ImageBitmap[] }
+interface Troop3D { rig: Rig; geometry: Geometry; /** Bản ít mặt, chỉ để đổ bóng. */ light: Geometry; body: Shader; shadow: Shader; instances: Float32Array; buffer: Buffer; count: number; sources: TextureSource[]; images: ImageBitmap[] }
 
 export interface Pose { clip: Clip; frame: number; /** Dáng cũ đang nhạt dần sang dáng mới, và còn lại bao nhiêu phần. */ from?: { clip: Clip; frame: number; left: number } | null | undefined }
 /** Một ô trên tấm vẽ, đặt vào Sprite nào cũng được trong khung hình này. */
@@ -196,7 +194,6 @@ export class RigStage {
         ((x - box.left * unit) / width) * 2 - 1, ((y - box.top * unit) / height) * 2 - 1, (unit / width) * 2, (unit / height) * 2,
         rows[0], rows[1], rows[2], 0, Math.cos(yaw), Math.sin(yaw), ((color >> 16) & 255) / 255, ((color >> 8) & 255) / 255, (color & 255) / 255,
       ], troop.count++ * FLOATS);
-      troop.detail = Math.max(troop.detail, unit);
       troops.add(troop);
     });
     const { renderTarget, encoder } = this.renderer;
@@ -204,11 +201,11 @@ export class RigStage {
     for (const pass of ["shadow", "body"] as const) {
       for (const troop of troops) {
         if (pass === "shadow") troop.buffer.update();
-        encoder.draw({ geometry: pass === "shadow" || troop.detail < FINE[this.level] ? troop.light : troop.geometry, shader: troop[pass], state: this.state, topology: "triangle-list", instanceCount: troop.count });
+        encoder.draw({ geometry: pass === "shadow" ? troop.light : troop.geometry, shader: troop[pass], state: this.state, topology: "triangle-list", instanceCount: troop.count });
       }
     }
     renderTarget.finishRenderPass();
-    for (const troop of troops) troop.count = troop.detail = 0;
+    for (const troop of troops) troop.count = 0;
   }
 
   /** Đổi mức hiệu ứng thì đổi cỡ tấm vẽ. */
@@ -293,7 +290,7 @@ async function build(code: string): Promise<Troop3D> {
   };
   const [geometry, light] = [rig.index, rig.light].map((indexBuffer) => new Geometry({ attributes: { ...attributes }, indexBuffer })) as [Geometry, Geometry];
   const shader = (shadow: number) => new Shader({ glProgram: program(), resources: { uBody: body, uGear: gear, uPoses: poses, pass: new UniformGroup({ uShadow: { value: shadow, type: "f32" } }) } });
-  return { rig, geometry, light, body: shader(0), shadow: shader(1), instances, buffer, count: 0, detail: 0, sources: [body, gear, poses], images };
+  return { rig, geometry, light, body: shader(0), shadow: shader(1), instances, buffer, count: 0, sources: [body, gear, poses], images };
 }
 
 interface Entry { wearers: number; loading: Promise<Troop3D>; timer: number }
