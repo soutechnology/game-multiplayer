@@ -40,3 +40,7 @@ Có thể hai bạn ở hai thế giới khác nhau. Mở Thêm, Cài đặt đ�
 
 **Số trong wiki khác số trong game?**
 Tin số trong game. Quản trị viên từng máy chủ chỉnh được nhiều con số.
+
+## Mã quà tặng nhập ở đâu?
+
+Bấm **Thêm**, chọn **Mã quà**, gõ mã rồi bấm **Nhận quà**. Mỗi mã nhận được một lần cho mỗi tài khoản, và có thể có hạn hoặc hết lượt.
