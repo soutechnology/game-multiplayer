@@ -1,4 +1,4 @@
-import { BOSS, BOSSES, BOSS_RULE, DEED, DEEDS, DEFAULT_CRAFT_RULES, DISASTER, DISASTERS, EVENT_GOAL, FACTIONS, FACTION_NAME, RESOURCES, RESOURCE_NAME, RING, RINGS, SPIRAL, ZONES, ZONE_NAME, type Zone, type Setting, type SettingKey } from "@game/shared";
+import { PASS_NAME, BOSS, BOSSES, BOSS_RULE, DEED, DEEDS, DEFAULT_CRAFT_RULES, DISASTER, DISASTERS, EVENT_GOAL, FACTIONS, FACTION_NAME, RESOURCES, RESOURCE_NAME, RING, RINGS, SPIRAL, ZONES, ZONE_NAME, type Zone, type Setting, type SettingKey } from "@game/shared";
 
 
 const number = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 1 });
@@ -39,7 +39,8 @@ const SAY: { [K in SettingKey]: (value: Setting<K>) => string } = {
   trum: (s) => `${s.bat ? "Bật" : "Tắt"}, mở lúc ${s.gio.map((h) => `${h} giờ`).join(", ")}, máu ${percent(s.mau)}, trang bị Tốt ${percent(s.ti_le.tot)}, Quý ${percent(s.ti_le.quy)}`,
   goi_trum: (s) => (s ? BOSS[s.trum].name : "Chưa gọi"),
   goi_thien_tai: (s) => (s ? `${DISASTER[s.loai].name} cấp ${s.cap}` : "Chưa gọi"),
-  ngay_mo_vung: (s) => RINGS.map((r) => `${RING[r].name} ngày ${s[r]}`).join(", "),
+  ngay_mo_vung: (s) => `Mùa dài ${s.mua} ngày, ${RINGS.map((r) => `${RING[r].name} ngày ${s[r]}`).join(", ")}`,
+  cua_ai: (s) => `${s.bat ? "Bật" : "Tắt"}, ít nhất ${s.nguoi} người, ${s.khung_gio ? "theo Khung Giờ Chiến" : "công lúc nào cũng được"}, ${RINGS.map((r) => `${PASS_NAME[r]} ${number.format(s.phut[r])} phút`).join(", ")}`,
 };
 export const said = <K extends SettingKey>(key: K, value: Setting<NoInfer<K>>) => SAY[key](value);
 
@@ -86,8 +87,12 @@ export const PAGE: Pages = {
     about: "Người chơi làm việc nào thì nghề đó được điểm, đủ điểm thì trại lên một Bậc Trại. Đổi số ở đây không làm mất cấp nghề hay điểm ai đang có.",
   },
   ngay_mo_vung: {
-    name: "Ngày mở vùng giữa", group: "Ngày mở", short: "Ngày nào đưa quân vào Biên viễn, Đáy cạn, Rốn Nước được", brief: (s) => `Ngày ${RINGS.map((r) => s[r]).join(", ")}`,
-    about: "Trước ngày này không ai đưa quân vào được và chưa thấy mỏ lớn ở đó. Đáy cạn và Rốn Nước nằm dưới biển, tới ngày mở thì nước rút và đất lộ ra. Ngày 1 là mở ngay từ đầu.",
+    name: "Lịch mùa", group: "Ngày mở", short: "Mùa dài mấy ngày, ngày nào mở ải vào vùng giữa", brief: (s) => `${s.mua} ngày, mở ${RINGS.map((r) => s[r]).join(", ")}`,
+    about: "Trước ngày này không ai đưa quân vào được và chưa thấy mỏ lớn ở đó. Đáy cạn và Rốn Nước nằm dưới biển, tới ngày mở thì nước rút và đất lộ ra. Ngày 1 là mở ngay từ đầu. Đổi số ngày mùa giữa chừng thì có tác dụng ngay: hết mùa thì không công ải mới và ngừng phát cống, ải đã chiếm giữ nguyên. Game chưa tự làm lại từ đầu khi hết mùa.",
+  },
+  cua_ai: {
+    name: "Cửa ải", group: "Ngày mở", short: "Hội phải công ải mới vào được vùng giữa, khó hay dễ", on: (s) => s.bat, brief: (s) => `${s.nguoi} người, ${RINGS.map((r) => s.phut[r]).join(", ")} phút`,
+    about: "Tới ngày mở vùng, một hội còn phải công và chiếm ải thì cả phe mới vào được. Số người là số người ít nhất cùng đánh, thiếu thì cổng tự vá. Độ bền tính bằng số phút một đạo đầy phải đánh, ba đạo thì nhanh gấp ba. Đổi số thì có hiệu lực ngay, ải đã chiếm không đóng lại.",
   },
   ngay_quan_vung: {
     name: "Ngày học quân vùng", group: "Ngày mở", short: "Ngày nào bắt đầu học được quân riêng của từng vùng", brief: SAY.ngay_quan_vung,

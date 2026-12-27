@@ -83,7 +83,7 @@ Các mức gợi ý lấy từ [Tân thủ](tan-thu.md#bảo-vệ-người-mới
 
 > ✅ Đã có trong game, ở mục Cài đặt máy chủ.
 
-Đặt ngày thứ mấy của máy chủ thì Biên viễn, Đáy cạn và Rốn Nước mở. Mặc định là ngày 1, tức là mở ngay để chơi thử; kịch bản mùa 1 là 15, 29 và 50. Vùng trong không được mở trước vùng ngoài. Dời ngày của vùng đang mở thì vùng đó đóng lại, và trang cảnh báo trước khi lưu. Đáy cạn và Rốn Nước nằm dưới biển cho tới ngày mở, trừ khi trong đó đã có trại hay cờ. Người đang chơi thấy ngày mới ngay.
+Đặt ngày thứ mấy của máy chủ thì ải vào Biên viễn, Đáy cạn và Rốn Nước mở, và mùa dài bao nhiêu ngày. Mặc định là ngày 16, 31, 46 trên mùa 70 ngày. Ngày mở ải không được quá số ngày của mùa. Mục **Cửa ải** bên cạnh bật tắt việc phải chiếm ải, chỉnh số người tối thiểu, có theo Khung Giờ Chiến không, và độ bền từng ải. Vùng trong không được mở trước vùng ngoài. Dời ngày của vùng đang mở thì vùng đó đóng lại, và trang cảnh báo trước khi lưu. Đáy cạn và Rốn Nước nằm dưới biển cho tới ngày mở, trừ khi trong đó đã có trại hay cờ. Người đang chơi thấy ngày mới ngay.
 
 Cùng chỗ đó có ô đặt ngày bắt đầu học được quân vùng, mặc định ngày 1, theo kịch bản là ngày 8.
 

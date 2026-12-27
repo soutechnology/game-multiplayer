@@ -1,10 +1,10 @@
 import {
   BATTLE, BEAST_REWARD, beastReward, CAMP_VISION, CHUNK, FACTIONS, FOG_CELL, GATHER, GENERAL_LEVEL, MAX_LEVEL, NAVY, ORIGIN, PEOPLE, POINTS, SCOUTS, SITES, STAMINA, START_RADIUS, START_REVEAL, TRAIT, Tile, UNIT_STATS,
   AIR, AIR_REFUSAL, JOINT, flightRange, isAirborne, ExploredMap, addTroops, armyVision, bestLeader, cargoCount, cargoRoom, retreatPace, shorePower, shoreReach, soloRole, groundAt, hasTrait, isFleet, leadSide, leaderBusy, orderOf, pathLength, regionAt, rewardWin, seenSoldiers, shareOf, shoreFleet, slowest, squadProblem, OUTPOST, BRANCH, GENERAL, LEADER_NAME, fighters, fullMeter, meterAt, hurtLeaders, isSolo, leadAfter, leaderHp, outpostCost, outpostRefund, squadSpeed, steer, tendWounded, tireArmy, vigorPower, vigorState, VIGOR, LEADER_HP, REGIONAL_TRAINING, battleSeconds, beastSeconds, beastSide, beastTroops, carryPoints, cellKey, countTroops, createMarch, fight, gameDay, gatherBonus, homeFaction, isHungry, marchAt, marchPace, nearestFog, newCamp, parseTroop, pay, addMaterial, goodPoints, isMaterial, materialHaul, regionMaterial,
-  RELOCATE, applyFlameRules, applySupply, supply, flameRules, grantView, FLAG, LOOT, MINE, RING, RINGS, DEED_LIMIT, applyCraftRules, campForce, campRow, campScale, craftRules, doneToday, earn, applyEvents, eventSetting, tally, findRegion, marchBoost, marksOf, quirk, worldDay, dropShield, facePoint, newbieDays, ringAt, safeUntil, takeGems, takeLoot, DEFAULT_TUNING, applyTuning, readTuning, tuning, canPay, isWarLand, settle, tripMinutes, tripsToBag, rewardBag, wardCapacity, jobTroops,
+  PASS, PASS_NAME, RELOCATE, applyFlameRules, applySupply, supply, flameRules, grantView, FLAG, LOOT, MINE, RING, RINGS, DEED_LIMIT, applyCraftRules, campForce, campRow, campScale, craftRules, doneToday, earn, applyEvents, eventSetting, tally, findRegion, marchBoost, marksOf, quirk, worldDay, dropShield, facePoint, newbieDays, ringAt, safeUntil, takeGems, takeLoot, DEFAULT_TUNING, applyTuning, readTuning, tuning, canPay, isWarLand, settle, tripMinutes, tripsToBag, rewardBag, wardCapacity, jobTroops,
   type Army, battleEnd, type BattleResult, type BattleSide, type Chore, type CampState, type Cell, type Faction, type FogBlock, type General, type Lead, type Leader, type March, type Motion, type Origin, type OtherEntity, type OwnUnit, type PlayerInfo, type Point,
   localEvent, natureDue, zoneOf,
-  type Foe, type Good, type Goods, type Haul, type Tuning, type Report, type Resource, type ServerMessage, type Troop, type Troops, type UnitKind,
+  type Ring, type Foe, type Good, type Goods, type Haul, type Tuning, type Report, type Resource, type ServerMessage, type Troop, type Troops, type UnitKind,
 } from "@game/shared";
 import { randomInt, randomUUID } from "node:crypto";
 import { sql, type Transaction } from "kysely";
@@ -28,6 +28,7 @@ import { findPath } from "./pathfind.ts";
 import { Settings } from "./settings.ts";
 import { LoadMeter, SAMPLE_MS, recordLoad } from "./serverLoad.ts";
 import { Sieges, pickGuard } from "./sieges.ts";
+import { Passes } from "./passes.ts";
 import { Outposts, type StoredOutpost } from "./outposts.ts";
 import { freePoints, isFull, landOwner, publicSite, siteId, Sites, type SiteState } from "./sites.ts";
 import { Spiral } from "./spiral.ts";
@@ -190,7 +191,7 @@ export class World {
   /** Ai đã nhận địa hình trong từng mảnh bản đồ, để báo một bãi vừa đổi mà không phải hỏi hết mọi người. */
   private readonly watching = new Map<string, Set<Session>>();
   /** Mọi kết nối đã đăng nhập, kể cả khi còn đang đợi vào thế giới. */
-  private readonly viewers = new Set<Viewer>();
+  readonly viewers = new Set<Viewer>();
   private readonly timers: NodeJS.Timeout[] = [];
   private stopped = false;
   /** Số của bản chỉ số trận đang dùng, để sổ trận biết trận nào đánh bằng bản nào. */
@@ -208,6 +209,7 @@ export class World {
   readonly nature: Nature;
   readonly spiral: Spiral;
   readonly bosses: Bosses;
+  readonly passes: Passes;
   readonly outposts: Outposts;
   readonly ledger: Ledger;
   readonly meter = new LoadMeter();
@@ -254,11 +256,13 @@ export class World {
       applyFlameRules(settings.get("quang_cao"));
       if (JSON.stringify(this.sites.ringOpensAt) !== before) this.nature.retime();
       this.alliances.tellAll();
-      for (const { viewer } of this.sessions.values()) viewer.send({ t: "opening", rings: this.sites.ringOpensAt, regionalsAt: this.regionalsAt, crafts: craftRules(), supply: supply(), flames: flameRules(), events: eventSetting() });
+      this.passes.publish();
+      for (const { viewer } of this.sessions.values()) viewer.send({ t: "opening", rings: this.sites.ringOpensAt, regionalsAt: this.regionalsAt, seasonEndsAt: this.seasonEndsAt, crafts: craftRules(), supply: supply(), flames: flameRules(), events: eventSetting() });
     });
     this.trades = new Trades(this);
     this.treaties = new Treaties(this);
     this.ranks = new Ranks(this);
+    this.passes = new Passes(this);
     this.nature = new Nature(this);
     this.spiral = new Spiral(this);
     this.bosses = new Bosses(this);
@@ -376,6 +380,7 @@ export class World {
     await world.ranks.load();
     await world.nature.load();
     await world.bosses.load();
+    await world.passes.load();
     await world.ledger.load();
     return world;
   }
@@ -406,6 +411,7 @@ export class World {
     await Promise.allSettled([...this.players.values()].map((p) => p.queue));
     await this.spiral.flush();
     await this.bosses.flush();
+    await this.passes.flush();
     await this.ledger.flush();
     await this.saveExplored();
   }
@@ -448,10 +454,21 @@ export class World {
   }
 
   /** fleet: thuyền đi được trên cả vùng biển ngay khi biên viễn mở, vì các vành trong khi đó còn là nước. */
-  requireOpen(x: number, y: number, now: number, fleet = false): void {
+  requireOpen(x: number, y: number, now: number, player?: Player, fleet = false): void {
     const at = ringAt(x, y);
     const ring = at && fleet && this.nature.isDrowned(at) ? "bien_vien" : at;
     if (ring && this.sites.ringOpensAt[ring] > now) throw new CommandError(`${RING[ring].name} chưa mở. Vùng này mở vào ngày thứ ${this.settings.get("ngay_mo_vung")[ring]} của máy chủ.`);
+    if (ring && player) this.passes.requirePassed(player, ring);
+  }
+
+  /** Lúc mùa này kết thúc: hết ngày cuối cùng của mùa. */
+  get seasonEndsAt(): number {
+    return this.openedAt + (this.settings.get("ngay_mo_vung").mua * DAY) / this.pace;
+  }
+
+  /** Vành này đã tới ngày mở chưa, không kể biển hay cửa ải. */
+  requireRingDay(ring: Ring, now: number): void {
+    if (this.sites.ringOpensAt[ring] > now) throw new CommandError(`${PASS_NAME[ring]} chưa mở. Ải này mở vào ngày thứ ${this.settings.get("ngay_mo_vung")[ring]} của máy chủ.`);
   }
 
   /** Số ngày máy chủ đã mở tới lúc `at`. */
@@ -845,7 +862,7 @@ export class World {
         for (const { camp: other } of this.players.values()) if (other !== player.camp && Math.hypot(other.x - x, other.y - y) < AIR.dropGap) throw new CommandError("Không thả quân vào sát rào trại được.");
       }
       if (!this.terrain.passable(x, y)) throw new CommandError("Quân không đứng được ở đây.");
-      this.requireOpen(x, y, draft.now);
+      this.requireOpen(x, y, draft.now, player);
       const { cargo } = army;
       const food = (army.food * cargoCount(army)) / (cargoCount(army) + countTroops(army.troops) + countTroops(army.wounded));
       army.food -= food;
@@ -1107,7 +1124,7 @@ export class World {
   }
   private berthFor(player: Player, to: Point, now: number): Point {
     const [x, y] = this.nearestBerth(player, to);
-    this.requireOpen(x, y, now);
+    this.requireOpen(x, y, now, player);
     return [x + 0.5, y + 0.5];
   }
 
@@ -1119,6 +1136,15 @@ export class World {
     const air = isAirborne({ ...army.troops, ...army.wounded });
     if (solo && (siege || boss)) throw new CommandError(boss ? "Đánh trùm phải có lính đi cùng tướng." : "Vây và giữ rào trại phải có lính đi cùng tướng.");
     if (boss) return this.sendToBoss(player, army, at, this.bosses.aim(player, army, boss, now), now);
+    const gate = !raid && !siege && !found ? this.passes.at(player.faction, x, y) : undefined;
+    if (gate) {
+      // Cả phe đều biết đường tới ải của mình, nên không cần mở mây trước.
+      this.requireOpen(x, y, now, player);
+      army.task = this.passes.aim(player, army, gate);
+      const path = findPath(at, [x, y], (tx, ty) => this.terrain.passable(tx, ty)) ?? [at, [x + 0.5, y + 0.5]];
+      const speed = this.armySpeed(player, army, now, false);
+      return createMarch(path, leaders ? this.rush(camp, leaders, army.troops, path, speed) : speed, now);
+    }
     if (air && siege) throw new CommandError(AIR_REFUSAL.siege);
     if (air) this.requireFlight(player, army, x, y, now);
     if (fleet && siege) throw new CommandError("Thuyền không tới được rào trại. Hãy chở quân bộ tới.");
@@ -1129,7 +1155,7 @@ export class World {
     const aim = raid && this.aimAt(player, army, raid, x, y, now);
     if (fleet && aim && !this.terrain.onSea(x, y)) [x, y] = this.shoreSpot(player, Math.max(shoreReach(army.troops), isAirborne(this.ownerOf(raid!)!.unit.army!.troops) ? NAVY.reach : 0), x, y);
     if (fleet && !this.terrain.onSea(x, y)) throw new CommandError("Thuyền chỉ đi được trên Biển Sâu và các con lạch.");
-    this.requireOpen(x, y, now, fleet);
+    this.requireOpen(x, y, now, player, fleet);
     if (!fleet && !air && !this.terrain.passable(x, y)) throw new CommandError("Quân không đứng được ở đây.");
     const site = this.sites.get(siteId(x, y));
     const flag = this.alliances.flagAt(x, y);
@@ -1355,6 +1381,16 @@ export class World {
         draft.reports.push(this.note(draft, unit, "Tới nơi thì trùm đã đi. Quân đang quay về."));
         this.goHome(player, unit, draft.now);
       } else if (next !== "here") unit.march = this.sendToBoss(player, army, [unit.x, unit.y], next, draft.now);
+      return;
+    }
+    if (task.kind === "pass") {
+      const why = this.passes.refusal(player, task, draft.camp.stamina);
+      if (why) {
+        draft.reports.push(this.note(draft, unit, `${why} Quân đang quay về.`));
+        return this.goHome(player, unit, draft.now);
+      }
+      draft.camp.stamina -= PASS.stamina;
+      task.since = draft.now;
       return;
     }
     // Quân tới hạ cờ hoặc đánh người thì đứng chờ warStep ghép trận, vì trận đó còn đụng tới người khác.
@@ -1854,7 +1890,7 @@ export class World {
       const land = landOwner(x, y);
       if (land && land !== player.faction) throw new CommandError("Đây là vùng nhà của phe khác.");
       if (!land) {
-        this.requireOpen(x, y, now);
+        this.requireOpen(x, y, now, player);
         if (ringAt(x, y) === "ron_nuoc") throw new CommandError("Không đặt trại trong Rốn Nước được.");
         if (player.state.war.exileUntil > now) throw new CommandError("Bạn vừa rời vùng giữa, chưa quay lại đặt trại được.");
       }
@@ -2191,6 +2227,7 @@ export class World {
     this.nature.tick(now);
     this.spiral.tick(now);
     this.bosses.tick(now);
+    this.passes.tick(now);
     if (!this.warring && this.hasWar()) {
       this.warring = true;
       this.inCouncil(() => this.warStep()).catch(logError).finally(() => { this.warring = false; });
@@ -2263,7 +2300,7 @@ export class World {
       viewer.send({
         t: "welcome", now: Date.now(), pace: this.pace,
         player: { id, name, faction, origin, leader, camp },
-        units: [...player.units.values()].map(ownUnit), outposts: this.outposts.view(player.id), camp: player.state, reports: player.reports, tuning: tuning(), crafts: craftRules(), supply: supply(), flames: flameRules(), events: eventSetting(), adRef: `${this.number}.${player.id}`, openedAt: this.openedAt, rings: this.sites.ringOpensAt, regionalsAt: this.regionalsAt, nature: this.nature.view(), spiral: this.spiral.view(player), bosses: this.bosses.view(player),
+        units: [...player.units.values()].map(ownUnit), passes: this.passes.view(player), outposts: this.outposts.view(player.id), camp: player.state, reports: player.reports, tuning: tuning(), crafts: craftRules(), supply: supply(), flames: flameRules(), events: eventSetting(), adRef: `${this.number}.${player.id}`, openedAt: this.openedAt, rings: this.sites.ringOpensAt, regionalsAt: this.regionalsAt, seasonEndsAt: this.seasonEndsAt, nature: this.nature.view(), spiral: this.spiral.view(player), bosses: this.bosses.view(player),
         docks: this.terrain.docks.filter((d) => d.faction === faction).map(({ x, y }) => ({ x, y })), recoverable: recovery_hash !== null,
       });
       this.sendDevices(player);

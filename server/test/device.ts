@@ -138,8 +138,8 @@ export async function admin(): Promise<(payload: object) => Promise<number>> {
 /** Bậc Trại 18 và đủ tài nguyên để thử mọi thứ. */
 const RICH = "update camps set food = 5000000, wood = 5000000, stone = 5000000, flint = 100000, buildings = jsonb_set(buildings, '{trai_bo,level}', '3'), craft = jsonb_set(craft, '{ranks,quay_quan}', '18')";
 
-/** Quân đi nhanh gấp ba, để bài thử không phải ngồi đợi đường xa. */
-const FAST_MARCH = `insert into server_settings (key, value) values ('tai_nguyen', '{"san_xuat": {"luong": 1, "go": 1, "da": 1, "quang": 1}, "khai_thac": 1, "thuong": 1, "khoi_dau": 1, "di_duong": 3}') on conflict (key) do update set value = excluded.value`;
+/** Quân đi nhanh gấp sáu, để bài thử không phải ngồi đợi đường xa. */
+const FAST_MARCH = `insert into server_settings (key, value) values ('tai_nguyen', '{"san_xuat": {"luong": 1, "go": 1, "da": 1, "quang": 1}, "khai_thac": 1, "thuong": 1, "khoi_dau": 1, "di_duong": 6}') on conflict (key) do update set value = excluded.value`;
 
 /** Tạo người chơi giàu có, Bậc Trại 18, rồi bật lại máy chủ ở tốc độ mong muốn. */
 export async function crowd(pace: number, ...people: [name: string, faction: string][]): Promise<Device[]> {
@@ -222,7 +222,9 @@ beforeEach(async () => {
     await app.close();
     await checkBooks();
   }
-  await sql.query("truncate accounts, lands, sites, alliances, tunings, disasters, server_settings, setting_changes, mines, ruins, regions, wanderers, bosses, battle_log, battle_ends, boss_log, economy_days, wealth_days, server_loads, admin_events cascade");
+  await sql.query("truncate accounts, lands, sites, alliances, tunings, disasters, server_settings, setting_changes, mines, ruins, regions, wanderers, bosses, battle_log, battle_ends, boss_log, economy_days, wealth_days, server_loads, admin_events, passes cascade");
+  // Phần lớn bài thử cần vùng giữa mở sẵn, không qua cửa ải. Bài về ải tự xóa hai dòng này.
+  await sql.query(`insert into server_settings (key, value, updated_at) values ('ngay_mo_vung', '{"bien_vien":1,"day_can":1,"ron_nuoc":1}', now()), ('cua_ai', '{"bat":false,"nguoi":3,"khung_gio":false,"phut":{"bien_vien":12,"day_can":24,"ron_nuoc":40}}', now())`);
   await boot();
 });
 afterAll(async () => {

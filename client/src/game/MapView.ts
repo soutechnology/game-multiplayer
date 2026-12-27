@@ -1,6 +1,9 @@
 import { AnimatedSprite, Application, Container, Graphics, RenderLayer, Sprite, Text, UniformGroup, Texture } from "pixi.js";
 import { Viewport } from "pixi-viewport";
-import { ALLY_COLORS, BEAST, CHUNK, FLAG, FOG_CELL, GENERAL, RING, RINGS, SIEGE, countTroops, facePoint, isSolo, leaderHp, marchAt, ringAt, soloRole, wallLeft, parseTroop, type BattleView, type BossView, type Disaster, type General, type Building, type FlagView, type OtherEntity, type OwnUnit, type Site, type Troops } from "@game/shared";
+import {
+  type Faction,
+  type Ring,
+  PASS_NAME, type PassView, ALLY_COLORS, BEAST, CHUNK, FLAG, FOG_CELL, GENERAL, RING, RINGS, SIEGE, countTroops, facePoint, isSolo, leaderHp, marchAt, ringAt, soloRole, wallLeft, parseTroop, type BattleView, type BossView, type Disaster, type General, type Building, type FlagView, type OtherEntity, type OwnUnit, type Site, type Troops } from "@game/shared";
 import { audio, roarOf, type Sound } from "../fx/audio.ts";
 import { reducedMotion } from "../fx/motion.ts";
 import { Numbers } from "../fx/numbers.ts";
@@ -74,6 +77,7 @@ export interface MapEvents {
   onOther(id: string): void;
   /** spot: chỗ nào trong hai chỗ của Song Tướng Bùn, trùm khác luôn là 0. */
   onBoss(id: string, spot: number): void;
+  onPass(gate: Faction, ring: Ring): void;
   onCamp(): void;
   /** Tướng của mình vừa ra lệnh trong trận đang xem. */
   /** low: trận nằm ở nửa dưới màn hình, lời nói phải hiện phía trên để không che. */
@@ -199,6 +203,7 @@ export class MapView {
   private tremor = 0;
   private relevel = () => {};
   private readonly marker = new Graphics();
+  private readonly gates = new Map<string, { root: Container; text: string }>();
   private readonly uniforms = new UniformGroup({ uTime: { value: 0, type: "f32" }, uLod: { value: 0, type: "f32" } });
   private readonly geometry = createChunkGeometry();
   private readonly chunks = new Map<string, Chunk>();
@@ -548,6 +553,7 @@ export class MapView {
     if (this.viewport.scale.x >= SITE_ZOOM) {
       for (const site of this.client.sites.values()) offer(site.x + 0.5, site.y + 0.5, 16, Math.max(44, reach), () => this.events.onSite(site.id));
     }
+    for (const pass of this.client.getSnapshot().passes) offer(pass.x + 0.5, pass.y + 0.5, 34, Math.max(64, reach), () => this.events.onPass(pass.gate, pass.ring));
     for (const boss of this.client.getSnapshot().bosses.list) {
       const size = this.bossBoost;
       for (const [i, [x, y]] of bossSpots(boss, this.client.now()).entries()) offer(x, y, (BOSS_HEIGHT / 2) * size, Math.max(105 * size, reach), () => this.events.onBoss(boss.id, i));
@@ -1004,7 +1010,8 @@ export class MapView {
     const boost = Math.max(1, 0.5 / scale);
     const present = new Set<string>();
 
-    const { ally, camp, outposts, pace } = this.client.getSnapshot();
+    const { ally, camp, outposts, pace, passes } = this.client.getSnapshot();
+    this.showPasses(passes);
     this.showCamp("own", player!.camp.x + 0.5, player!.camp.y + 0.5, player!.faction, titled(ally?.tag, player!.name), present, seconds);
     this.sheltered.clear();
     /** Số đạo đang nghỉ ở mỗi doanh trại, theo ô. */
@@ -1187,6 +1194,48 @@ export class MapView {
       if (look.faction) this.armyGlows.set(id, new ArmyGlow(this.art, this.lights, FACTION_COLOR[look.faction]));
     }
     return actor;
+  }
+
+  /** Cổng ải: hai trụ đá và xà ngang treo cờ hội đang giữ. Phe mình qua được rồi thì cổng mở toang. */
+  private showPasses(passes: readonly PassView[]): void {
+    for (const pass of passes) {
+      const id = `${pass.gate}:${pass.ring}`;
+      const fight = pass.assault;
+      const held = pass.holder ? ` [${pass.holder.tag}]` : "";
+      const text = fight ? `${PASS_NAME[pass.ring]}${held}: [${fight.by.tag}] đang công ${Math.ceil(fight.left * 100)}%` : `${PASS_NAME[pass.ring]}${held}${pass.passed ? ", đã mở" : ""}`;
+      let gate = this.gates.get(id);
+      if (gate?.text === text) continue;
+      gate?.root.destroy({ children: true });
+      const root = new Container();
+      const g = new Graphics();
+      const stone = { color: 0x8d857a };
+      const edge = { color: 0x3d362f, width: 3 };
+      g.ellipse(0, 4, 58, 16).fill({ color: 0x000000, alpha: 0.25 });
+      for (const side of [-1, 1]) g.roundRect(side * 34 - 13, -62, 26, 68, 6).fill(stone).stroke(edge).roundRect(side * 34 - 16, -72, 32, 14, 4).fill(stone).stroke(edge);
+      if (!pass.passed || fight) {
+        g.rect(-21, -40, 42, 44).fill({ color: 0x5b4330 }).stroke(edge);
+        g.roundRect(-52, -66, 104, 16, 4).fill({ color: 0x6f5238 }).stroke(edge);
+      }
+      if (pass.holder) g.poly([-14, -50, 14, -50, 14, -22, 0, -30, -14, -22]).fill({ color: FACTION_COLOR[pass.holder.faction] }).stroke(edge);
+      if (fight) g.roundRect(-40, 10, 80, 7, 3).fill({ color: 0x2a2420 }).roundRect(-39, 11, 78 * fight.left, 5, 2).fill({ color: 0xe0523a });
+      const label = new Text({
+        text, style: { fontFamily: "Nunito", fontWeight: "800", fontSize: 14, fill: 0xffffff, stroke: { color: fight ? 0x8c2f1f : pass.passed ? 0x2f6b4a : 0x4a4540, width: 5, join: "round" } }, resolution: 2,
+      });
+      label.anchor.set(0.5, 0);
+      label.position.set(0, 20);
+      root.addChild(g, label);
+      this.captions.attach(label);
+      root.position.set((pass.x + 0.5) * TILE_W, (pass.y + 0.5) * TILE_H);
+      root.zIndex = root.y;
+      this.objectLayer.addChild(root);
+      this.clearAround(`pass:${id}`, pass.x + 0.5, pass.y + 0.5, 4);
+      this.gates.set(id, { root, text });
+    }
+    for (const [id, gate] of this.gates) {
+      if (passes.some((p) => `${p.gate}:${p.ring}` === id)) continue;
+      gate.root.destroy({ children: true });
+      this.gates.delete(id);
+    }
   }
 
   private showCamp(id: string, x: number, y: number, faction: OtherEntity["faction"], name: string, present: Set<string>, seconds: number, outpost?: "doanh_trai" | "doanh_trai_dung"): void {

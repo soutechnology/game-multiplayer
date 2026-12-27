@@ -47,11 +47,19 @@ export const minePoints = (ring: Ring, level: number) => Math.round(RING[ring].s
 // ------------------------------------------------------------------ Cấu hình riêng từng máy chủ, sửa được trong trang quản trị
 
 export const MAX_SETTING_DAYS = 365;
+/** Mùa 1 dài mười tuần. */
+export const SEASON_DAYS = 70;
 const DAY_RULE = `Ngày mở vùng phải là số nguyên từ 1 đến ${MAX_SETTING_DAYS}.`;
 const day = z.number(DAY_RULE).int(DAY_RULE).min(1, DAY_RULE).max(MAX_SETTING_DAYS, DAY_RULE);
 const SPAN_RULE = `Số ngày bảo vệ phải từ 0 đến ${MAX_SETTING_DAYS}.`;
 const span = z.number(SPAN_RULE).min(0, SPAN_RULE).max(MAX_SETTING_DAYS, SPAN_RULE);
 const SHARE_RULE = "Tỷ lệ phải từ 0 đến 100%.";
+export const MAX_PASS_CREW = 50;
+export const MAX_PASS_MINUTES = 1000;
+const CREW_RULE = `Số người cùng công ải phải là số nguyên từ 1 đến ${MAX_PASS_CREW}.`;
+const crew = z.number(CREW_RULE).int(CREW_RULE).min(1, CREW_RULE).max(MAX_PASS_CREW, CREW_RULE);
+const TOUGH_RULE = `Độ bền cổng phải từ 1 đến ${MAX_PASS_MINUTES} phút.`;
+const toughness = z.number(TOUGH_RULE).min(1, TOUGH_RULE).max(MAX_PASS_MINUTES, TOUGH_RULE);
 export const MAX_AID_TRIPS = 20;
 export const MAX_AID_FEE = 0.9;
 const AID_TRIPS_RULE = `Số chuyến viện trợ phải từ 0 đến ${MAX_AID_TRIPS}.`;
@@ -65,10 +73,17 @@ export const SETTINGS = {
     .default({ share: 0.5, minDays: 3, maxDays: null }),
   /** Ngày thứ mấy của máy chủ thì bắt đầu học được quân vùng. Kịch bản mùa 1 là ngày 8. Đang để mở ngay để chơi thử. */
   ngay_quan_vung: z.object({ ngay: day }).default({ ngay: 1 }),
-  /** Ngày thứ mấy của máy chủ thì từng vành mở. Kịch bản mùa 1 là 15, 29, 50. Đang để mở ngay để chơi thử. */
-  ngay_mo_vung: z.object({ bien_vien: day, day_can: day, ron_nuoc: day })
+  /** Ngày thứ mấy của máy chủ thì ải vào từng vành mở cho cả năm phe cùng đánh. Mỗi chặng cách nhau 15 ngày để mọi người chuẩn bị. */
+  ngay_mo_vung: z.object({ bien_vien: day, day_can: day, ron_nuoc: day, mua: day.default(SEASON_DAYS) })
     .refine((s) => s.bien_vien <= s.day_can && s.day_can <= s.ron_nuoc, "Vùng phía trong không được mở trước vùng phía ngoài.")
-    .default({ bien_vien: 1, day_can: 1, ron_nuoc: 1 }),
+    .refine((s) => s.ron_nuoc <= s.mua, "Ngày mở ải phải nằm trong mùa.")
+    .default({ bien_vien: 16, day_can: 31, ron_nuoc: 46, mua: SEASON_DAYS }),
+  /**
+   * Cửa ải: bật thì tới ngày mở, một hội còn phải công và chiếm ải thì phe mới vào được. nguoi: ít nhất chừng này người cùng đánh.
+   * khung_gio: chỉ công được trong Khung Giờ Chiến. phut: cổng mỗi ải bền bằng chừng này phút đánh của một đạo đầy.
+   */
+  cua_ai: z.object({ bat: z.boolean(), nguoi: crew, khung_gio: z.boolean(), phut: z.object({ bien_vien: toughness, day_can: toughness, ron_nuoc: toughness }) })
+    .default({ bat: true, nguoi: 3, khung_gio: true, phut: { bien_vien: 12, day_can: 24, ron_nuoc: 40 } }),
   /** Viện trợ đồng minh: mỗi ngày nhận tối đa trips chuyến (0 là tắt), hao fee dọc đường, trại từ Bậc Trại marks mới gửi được. */
   vien_tro: z.object({
     trips: z.number(AID_TRIPS_RULE).min(0, AID_TRIPS_RULE).max(MAX_AID_TRIPS, AID_TRIPS_RULE),
@@ -100,7 +115,7 @@ export type Setting<K extends SettingKey> = z.infer<(typeof SETTINGS)[K]>;
 /** Ngày mở theo kịch bản mùa 1. Mặc định ở trên để mở ngay cho chơi thử, còn máy chủ thật dùng bộ này. */
 export const SEASON_ONE = {
   ngay_quan_vung: { ngay: 8 },
-  ngay_mo_vung: { bien_vien: 15, day_can: 29, ron_nuoc: 50 },
+  ngay_mo_vung: { bien_vien: 16, day_can: 31, ron_nuoc: 46, mua: SEASON_DAYS },
 } as const satisfies { [K in SettingKey]?: Setting<K> };
 
 export function newbieDays(serverDays: number, { share, minDays, maxDays }: Setting<"bao_ve_nguoi_moi">): number {

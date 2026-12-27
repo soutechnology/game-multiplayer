@@ -2,7 +2,7 @@
 
 import { Paper, SimpleGrid, TextInput, Title } from "@mantine/core";
 import { useState } from "react";
-import { RESOURCES, MARCH_SPEED, RESOURCE_NAME, SUPPLY_RANGE, type Setting } from "@game/shared";
+import { RESOURCES, MARCH_SPEED, RESOURCE_NAME, SUPPLY_RANGE, WALK_RANGE, type Setting } from "@game/shared";
 import { SaveBar } from "./SaveBar.tsx";
 import { typed } from "./words.ts";
 
@@ -37,7 +37,7 @@ export function SupplyForm({ version, value }: { version: number; value: Setting
         </SimpleGrid>
         <Title order={2} size="h5" mt="md" mb="xs">Đi đường</Title>
         <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="md">
-          <TextInput {...box} label="Tốc độ đi đường, %" value={walk} onChange={(e) => setWalk(e.target.value)}
+          <TextInput {...box} max={WALK_RANGE[1] * 100} label="Tốc độ đi đường, %" value={walk} onChange={(e) => setWalk(e.target.value)}
             description={draft.di_duong > 0 ? `Đội tốc độ thường đi 1 ô mất ${new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 1 }).format(1 / (MARCH_SPEED * draft.di_duong))} giây` : "Quân, trinh sát và xe hàng"} />
         </SimpleGrid>
       </Paper>

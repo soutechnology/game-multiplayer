@@ -4,7 +4,7 @@
 
 Ký hiệu: ✅ đã có trong game · 🟡 có một phần · 📝 mới là kế hoạch · ❓ chưa quyết. **[Đoán]** là con số ước đoán, chưa qua chơi thử. Bảng đầy đủ ở [Trạng thái](trang-thai.md).
 
-**Trong game hiện nay:** lục địa bán kính 680 ô, mây xám, trinh sát, tài nguyên và bầy thú ở vùng nhà, ranh giới an toàn 470 ô. Các vành trong có mỏ lớn, Ngọc Triều, đánh nhau và vây trại. Chưa có cửa ải và Tháp Triều. Biển Sâu, các con lạch và Bến Thuyền đã có.
+**Trong game hiện nay:** lục địa bán kính 680 ô, mây xám, trinh sát, tài nguyên và bầy thú ở vùng nhà, ranh giới an toàn 470 ô. Các vành trong có mỏ lớn, Ngọc Triều, đánh nhau và vây trại. Có ải vào vùng giữa; chưa có cửa ải giữa các vùng và Tháp Triều. Biển Sâu, các con lạch và Bến Thuyền đã có.
 
 ## Bản đồ và thứ tự mở vùng
 
@@ -80,6 +80,22 @@ Mỏ bị lấy hết thì biến mất, rồi một mỏ cùng loại mọc ở
 
 > **Bạn sắp vào vùng PvP.** Ở đây có mỏ lớn và Ngọc Triều, nhưng người chơi khác đánh được đội của bạn. Trại của bạn ở {vùng} vẫn an toàn.
 
+### Ải vào vùng giữa
+
+> ✅ Đã có trong game. Mọi con số là đề xuất, chưa cân bằng qua chơi thật.
+
+Vùng giữa không còn vào thẳng được. Mỗi phe có một cụm ba ải, phải qua lần lượt từ ngoài vào: **Ải Ngoài** (vào biên viễn), **Ải Đáy** (vào đáy cạn), **Ải Rốn** (vào Rốn Nước). Ải Ngoài chỉ người trong phe đánh. Hai ải trong cả năm phe cùng tranh.
+
+- **Lịch chung:** ải mở cho mọi người vào cùng một ngày của mùa, mặc định ngày 16, 31 và 46, tức là có 15 ngày chuẩn bị mỗi chặng. Mùa mặc định dài 70 ngày. Quản trị viên đổi được cả bốn số.
+- **Phải có hội:** chủ hoặc phó hội phát lệnh công ải trong Khung Giờ Chiến (19:00 đến 22:00 thứ Ba, thứ Năm, Chủ nhật), rồi thành viên gửi quân tới ải. Cần ít nhất 3 người khác nhau cùng đánh, thiếu thì cổng tự vá lại.
+- **Ba đợt:** phá cổng, hạ tướng giữ ải, giữ cờ 10 phút. Ải bắn tên làm một phần quân bị thương, không ai chết. Người dẫn chọn **Dồn cổng** (đánh mạnh hơn, bị thương nhiều hơn) hoặc **Dựng khiên** (ngược lại).
+- **Có đối thủ:** khi ải đã có hội giữ, hội đó gửi quân tới ải để thủ.
+- **Hội giữ ải:** tên hội đứng trên ải, người góp công nhận thưởng, người của hội nhận cống mỗi ngày tới hết mùa.
+- **Quyền qua cổng:** người cùng phe được qua mặc định, hội giữ ải cấm được từng hội. Hội phe khác chỉ qua được khi hội giữ ải cho phép. Hội giữ ải cũng quyết định người cùng phe không vào hội có được qua không. Đổi chủ thì danh sách làm lại.
+- **Người đã ở trong:** trại đã nằm sẵn trong một vành thì không bị chặn ở ải của vành đó và các vành ngoài.
+
+Đổi số ngày giữa mùa được, người đang chơi thấy ngay. Hết mùa chưa có việc dọn hay đặt lại nào.
+
 ### Cửa ải
 
 > 📝 Mới là kế hoạch.
@@ -143,7 +159,7 @@ Mỗi đợt cho mỗi phe đúng một vùng, cùng diện tích khoảng 72.00
 | Nhóm | Vùng | Mở khi |
 | --- | --- | --- |
 | Có từ ngày 1 | 5 vùng nhà | Vào game, tự dò mây |
-| Mở theo lịch mùa | 10 biên viễn, 5 đáy cạn, Rốn Nước | Ngày 15, 29, 50 |
+| Mở theo lịch mùa | 10 biên viễn, 5 đáy cạn, Rốn Nước | Ngày 16, 31, 46, sau khi chiếm ải |
 | Mở theo số người | Vùng đất mới, 5 vùng mỗi đợt | Máy chủ đủ đông và quản trị viên bấm mở |
 
 #### Hai đợt đất mới đầu tiên
@@ -279,6 +295,12 @@ Cột mỏ là phần trăm mỏ thức ăn, gỗ, đá, đá lửa trong số m
 - **Công bằng:** vật liệu mọi loại đất ngang giá trị, tính 400 điểm một món khi đổi hàng.
 - **Đất mới:** vùng và đảo mở thêm theo loại đất của nó. Biển Ngoài chỉ có cá.
 - **Các thời đại sau:** mỗi loại đất đổi sang vật liệu khác, xem [Các mùa sau](cac-mua-sau.md#tài-nguyên-theo-thời-đại).
+
+### Hướng về sau: nhiều thế giới
+
+> 📝 Mới là định hướng, chưa thiết kế.
+
+Khi một thế giới đã có người làm trùm thì mở thêm máy chủ thế giới mới. Thế giới mới có bản đồ và các vùng khác, lính vẫn giữ nguyên, tướng thêm dần cho đa dạng. Về sau gộp các thế giới để đấu liên thế giới. Vì vậy luật mới nên lưu theo từng thế giới và không buộc chặt vào hình bản đồ hiện tại.
 
 ### Giữ thế giới hoàn toàn hư cấu
 
