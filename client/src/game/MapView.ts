@@ -12,7 +12,7 @@ import { BattleCues } from "../fx/events.ts";
 import type { GameClient } from "../net.ts";
 import { LOW } from "../screen.ts";
 import { Actor, FACTION_COLOR, frameOf, loadModel, type ActorLook, type Model } from "./actor.ts";
-import { battleAt } from "./battleClock.ts";
+import { battleAt, fightLeft } from "./battleClock.ts";
 import { ORDER_EFFECT, land, launch } from "./battleFx.ts";
 import { BOSS_HEIGHT, BossSprite, bossLook } from "./bossSprite.ts";
 import { CampScene, type CampLook } from "./campScene.ts";
@@ -992,7 +992,7 @@ export class MapView {
         fighters++;
         this.popLoss(unit.id, actor, actor.fight(at.x, at.y, -FIGHT_GAP * boost, seconds, { flow: flow[0], start: ours, lost: lost[0], sinceStrike, strike }), ours, seconds, alone ? hpNow : 0);
         // Tướng đi một mình thì thanh máu là máu của chính tướng.
-        actor.caption = alone ? `${Math.round((counts[0] / Math.max(1, ours)) * hpNow)}% máu` : `${counts[0]} lính`;
+        actor.caption = `${fled(counts[0], ours)}${alone ? `${Math.round((counts[0] / Math.max(1, ours)) * hpNow)}% máu` : `${counts[0]} lính`}`;
         const shouts = shoutsAt(task.battle, task.since, task.until, now);
         if (actor.shout(shouts[0], seconds)) this.callOrder(actor, shouts[0]!, boost);
         const id = `foe:${unit.id}`;
@@ -1001,7 +1001,7 @@ export class MapView {
         foe.scale.set(boost);
         fighters++;
         this.popLoss(id, foe, foe.fight(at.x, at.y, FIGHT_GAP * boost, seconds, { flow: flow[1], start: theirs, lost: lost[1], sinceStrike, strike }), theirs, seconds, task.kind === "duel" && task.foe.solo ? 100 : 0);
-        foe.caption = task.kind === "duel" && task.foe.solo ? `${enemy.name} ${Math.round((counts[1] / Math.max(1, theirs)) * 100)}%` : `${enemy.name} ${counts[1]}`;
+        foe.caption = `${fled(counts[1], theirs)}${task.kind === "duel" && task.foe.solo ? `${enemy.name} ${Math.round((counts[1] / Math.max(1, theirs)) * 100)}%` : `${enemy.name} ${counts[1]}`}`;
         if (foe.shout(shouts[1], seconds)) this.callOrder(foe, shouts[1]!, boost);
         const battle = `${unit.id}:${task.since}`;
         const chief = army.leaders?.chief;
@@ -1258,6 +1258,9 @@ function drawRings(g: Graphics, width: number): void {
     }
   }
 }
+
+/** Thanh máu cạn là vỡ trận dù số lính còn nhiều, nên ghi rõ cạnh con số. */
+const fled = (count: number, start: number) => (fightLeft(count, start) === 0 ? "Vỡ trận! " : "");
 
 /** Tên lệnh tướng hai bên đang hô lúc này, null khi không có. */
 function shoutsAt(battle: BattleView, since: number, until: number, now: number): [string | null, string | null] {

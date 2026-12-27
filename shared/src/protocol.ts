@@ -7,7 +7,7 @@ import { ROUTES, TRADE, type TradeState, type TradeView } from "./trade.ts";
 import { isTroopKey, type CampState, type Troops } from "./camp.ts";
 import { CRAFTS, QUIRKS, RANK_MAX, type Craft, type CraftRules } from "./craft.ts";
 import { FACTIONS, type Faction, type UnitKind } from "./constants.ts";
-import type { BattleOrder } from "./battle.ts";
+import type { BattleEnd, BattleOrder } from "./battle.ts";
 import type { Meter, Outpost } from "./field.ts";
 import type { Lead } from "./leaders.ts";
 import type { Tuning } from "./tuning.ts";
@@ -248,8 +248,8 @@ export interface Haul { resource: Good; amount: number; gems: number }
 
 export interface Solo { hp: number; loss: number }
 export type Report = { id: string; at: number; x: number; y: number } & (
-  | { kind: "battle"; /** Mã trong sổ trận của máy chủ, để tra lại khi có lỗi. */ battle?: string; /** Tướng đi một mình: máu lúc vào trận và phần máu đã mất. */ solo?: Solo; /** Chủ tướng dẫn đạo quân mình. */ chief?: General; beast: Beast; bandit?: true; level: number; won: boolean; sent: Troops; fallen: Troops; enemy: Troops; history: [number, number][]; reward: Partial<Record<Resource, number>>; minutes: number; shards?: Record<Rarity, number>; orders?: BattleOrder[]; lost?: General[]; grave?: General[] }
-  | { kind: "duel"; battle?: string; solo?: Solo; chief?: General; orders?: BattleOrder[]; foe: Foe; won: boolean; sent: Troops; fallen: Troops; enemy: number; enemyLeft: number; dead?: number; /** Tướng tử trận, và tướng vừa trọng thương. */ lost?: General[]; grave?: General[]; looted?: Haul; robbed?: Haul }
+  | { kind: "battle"; /** Mã trong sổ trận của máy chủ, để tra lại khi có lỗi. */ battle?: string; /** Tướng đi một mình: máu lúc vào trận và phần máu đã mất. */ solo?: Solo; /** Chủ tướng dẫn đạo quân mình. */ chief?: General; beast: Beast; bandit?: true; level: number; won: boolean; sent: Troops; fallen: Troops; enemy: Troops; history: [number, number][]; /** Trận cũ ghi trước bản này không có. */ end?: BattleEnd; reward: Partial<Record<Resource, number>>; minutes: number; shards?: Record<Rarity, number>; orders?: BattleOrder[]; lost?: General[]; grave?: General[] }
+  | { kind: "duel"; battle?: string; end?: BattleEnd; solo?: Solo; chief?: General; orders?: BattleOrder[]; foe: Foe; won: boolean; sent: Troops; fallen: Troops; enemy: number; enemyLeft: number; dead?: number; /** Tướng tử trận, và tướng vừa trọng thương. */ lost?: General[]; grave?: General[]; looted?: Haul; robbed?: Haul }
   | { kind: "gather"; resource: Good; amount: number; round: number; gems?: number; extra?: { material: Material; count: number } }
   /** Quà do quản trị viên tặng. */
   | { kind: "gift"; bag: Partial<Record<Resource, number>>; minutes: number; note: string }

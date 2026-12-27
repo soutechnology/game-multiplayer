@@ -1,4 +1,4 @@
-import { BEAST, GENERAL, LEADER_NAME, RESOURCES, RESOURCE_NAME, countTroops, GOOD_NAME, REGION, type General, type BattleOrder, type Beast, type Haul, type Report } from "@game/shared";
+import { BEAST, GENERAL, LEADER_NAME, RESOURCES, RESOURCE_NAME, countTroops, lossReason, BATTLE, GOOD_NAME, REGION, type General, type BattleEnd, type BattleOrder, type Beast, type Haul, type Report } from "@game/shared";
 import { BossReport, bossHeadline } from "./BossCards.tsx";
 import { listTroops } from "./BuildingPanel.tsx";
 import { giftText } from "./GiftNotice.tsx";
@@ -21,6 +21,7 @@ export function ReportPanel({ reports, onShow, onClose }: { reports: readonly Re
             {r.solo ? <p><b className="ours-text">{LEADER_NAME[r.chief!]}</b> đi một mình, mất {r.solo.loss}% máu. <b className="theirs-text">Bên kia</b> {num(r.enemy)}, còn {num(r.enemyLeft)}.</p> : <p>
               <b className="ours-text">Quân bạn</b> {num(countTroops(r.sent))}, bị thương {num(countTroops(r.fallen))}{countTroops(r.fallen) > 0 && ` (${listTroops(r.fallen)})`}. <b className="theirs-text">Bên kia</b> {num(r.enemy)}, còn {num(r.enemyLeft)}.
             </p>}
+            {!r.won && r.end && <p className="warn">{lossReason(r.end, Boolean(r.solo))}</p>}
             <Losses lost={r.lost} grave={r.grave} />
             <Orders orders={r.orders} />
             {Boolean(r.dead) && <p className="muted">Trong số đó {num(r.dead!)} người chết hẳn, vì trận ở vùng giữa.</p>}
@@ -63,6 +64,13 @@ function headline(r: Report): string {
   return r.text;
 }
 
+/** Trận ghi từ trước chưa lưu cách trận dừng, nên suy từ số quân còn lại. */
+function oldEnd(history: [number, number][], [mine, theirs]: readonly [number, number]): BattleEnd {
+  const [a, b] = history.at(-1) ?? [0, 0];
+  const fled = (left: number, start: number) => left <= start * BATTLE.breakAt;
+  return { broke: [fled(a, mine) || history.length < BATTLE.maxBeats, fled(b, theirs)], loss: Math.round((1 - a / Math.max(1, mine)) * 100) };
+}
+
 /** Quân hai bên còn lại sau từng nhịp, vẽ từ đúng số máy chủ đã tính. */
 function BattleReport({ report: r }: { report: Extract<Report, { kind: "battle" }> }) {
   // Tướng đi một mình thì cột bên mình là máu tướng.
@@ -80,6 +88,8 @@ function BattleReport({ report: r }: { report: Extract<Report, { kind: "battle" 
           </div>
         ))}
       </div>
+      <p className="muted">Vạch đứt là mức vỡ trận: cột tụt tới đó thì bên ấy bỏ chạy.</p>
+      {!r.won && <p className="warn">{lossReason(r.end ?? oldEnd(r.history, start), Boolean(r.solo))}</p>}
       <p>{r.solo ? <><b className="ours-text">{LEADER_NAME[r.chief!]}</b> đi một mình, mất {r.solo.loss}% máu.</> : <><b className="ours-text">Quân bạn</b> {num(start[0])}, bị thương {num(countTroops(r.fallen))}.</>} <b className="theirs-text">{foeName(r)}</b> {num(start[1])}, {r.won ? "bỏ chạy" : "còn"} {num(r.history.at(-1)![1])}.</p>
       <Losses lost={r.lost} grave={r.grave} />
       <Orders orders={r.orders} />
