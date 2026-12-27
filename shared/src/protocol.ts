@@ -1,4 +1,5 @@
 import type { FlameRules } from "./flame.ts";
+import type { CouponItems } from "./coupon.ts";
 import { GEAR_KINDS, GRADES, TRADE_GRADES } from "./gear.ts";
 import { z } from "zod";
 import { BATTLE, BUILDINGS, GENERALS, GROUNDS, GOODS, REGIONALS, RESOURCES, SKILLS, TROOPS, YARDS, type Beast, type General, type Good, type Leader, type Material, type Origin, type Rarity, type Resource, type Troop } from "./balance.ts";
@@ -157,6 +158,7 @@ export const ClientMessage = z.discriminatedUnion("t", [
   z.object({ t: z.literal("block"), id, player: id, on: z.boolean() }),
   z.object({ t: z.literal("reportLine"), id, line: id }),
   /** Góp ý hoặc báo lỗi cho người làm game. device: bản game, loại máy và cỡ màn hình, để dò lỗi. */
+  z.object({ t: z.literal("coupon"), id, code: z.string().max(60) }),
   z.object({ t: z.literal("feedback"), id, kind: z.enum(FEEDBACK.kinds), text: z.string().trim().min(FEEDBACK.minLength).max(FEEDBACK.maxLength), device: z.string().max(240) }),
   /** Xem danh sách liên minh của phe mình. */
   z.object({ t: z.literal("browse") }),
@@ -269,8 +271,8 @@ export type Report = { id: string; at: number; x: number; y: number } & (
   | { kind: "battle"; /** Mã trong sổ trận của máy chủ, để tra lại khi có lỗi. */ battle?: string; /** Tướng đi một mình: máu lúc vào trận và phần máu đã mất. */ solo?: Solo; /** Chủ tướng dẫn đạo quân mình. */ chief?: General; beast: Beast; bandit?: true; level: number; won: boolean; sent: Troops; fallen: Troops; /** Lính gục được hồi lại ngay sau trận. */ revived?: number; enemy: Troops; history: [number, number][]; /** Trận cũ ghi trước bản này không có. */ end?: BattleEnd; reward: Partial<Record<Resource, number>>; minutes: number; shards?: Record<Rarity, number>; orders?: BattleOrder[]; lost?: General[]; grave?: General[] }
   | { kind: "duel"; battle?: string; end?: BattleEnd; solo?: Solo; chief?: General; orders?: BattleOrder[]; foe: Foe; won: boolean; sent: Troops; fallen: Troops; revived?: number; enemy: number; enemyLeft: number; dead?: number; /** Tướng tử trận, và tướng vừa trọng thương. */ lost?: General[]; grave?: General[]; looted?: Haul; robbed?: Haul }
   | { kind: "gather"; resource: Good; amount: number; round: number; gems?: number; extra?: { material: Material; count: number } }
-  /** Quà do quản trị viên tặng. */
-  | { kind: "gift"; bag: Partial<Record<Resource, number>>; minutes: number; note: string }
+  /** Quà do quản trị viên tặng, hoặc nhận bằng mã quà (lúc đó có code, và items là các món ngoài tài nguyên và phút). */
+  | { kind: "gift"; bag: Partial<Record<Resource, number>>; minutes: number; note: string; code?: string; items?: CouponItems }
   | { kind: "note"; text: string }
   /** Thiên tai vừa ập tới trại, và tổng kết khi nó qua. outside: lính bị thương ở ngoài trại. */
   | { kind: "strike"; event: NatureEvent; level: number; blow: Blow; outside: number; exempt?: string }

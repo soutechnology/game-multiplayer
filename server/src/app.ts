@@ -386,6 +386,7 @@ function run(world: World, playerId: string, command: Command): Promise<void> {
     case "aid": case "band": return world.spiral.run(playerId, command);
     case "say": case "groupCreate": case "groupAdd": case "groupRemove": case "block": case "reportLine":
       return world.chat.run(playerId, command);
+    case "coupon": return world.coupons.redeem(playerId, command);
     case "feedback": return world.moderation.feedback(playerId, command);
     default: return world.order(playerId, command);
   }

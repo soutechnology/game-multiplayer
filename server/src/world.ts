@@ -17,6 +17,7 @@ import { campToRow, rowToCamp, type Database, type Db } from "./db.ts";
 import { newAccount } from "./auth.ts";
 import { CommandError, NoSeat } from "./errors.ts";
 import { Ledger, type Reason } from "./ledger.ts";
+import { Coupons } from "./coupons.ts";
 import { Moderation } from "./moderation.ts";
 import { Nature } from "./nature.ts";
 import { vietnamTime } from "./opening.ts";
@@ -199,6 +200,7 @@ export class World {
   readonly alliances: Alliances;
   readonly chat: Chat;
   readonly moderation: Moderation;
+  readonly coupons: Coupons;
   readonly sieges: Sieges;
   readonly settings: Settings;
   readonly trades: Trades;
@@ -236,6 +238,7 @@ export class World {
     this.alliances = new Alliances(this);
     this.chat = new Chat(this);
     this.moderation = new Moderation(this);
+    this.coupons = new Coupons(this);
     this.sieges = new Sieges(this);
     this.settings = settings;
     this.openedAt = openedAt;
