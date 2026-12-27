@@ -1020,6 +1020,8 @@ export class MapView {
     };
     for (const { id, x, y, readyAt } of outposts) pitch(id, x + 0.5, y + 0.5, readyAt, player!.faction, "Doanh trại");
     for (const o of foreign) pitch(o.id, o.x, o.y, o.readyAt ?? 0, o.faction, `Doanh trại của ${titled(o.tag, o.name)}`);
+    /** Ô có bãi tài nguyên. */
+    const nodes = new Set([...this.client.sites.values()].filter((s) => s.kind === "node").map((s) => `${Math.floor(s.x)},${Math.floor(s.y)}`));
     /** Quân đang đánh với mình đã được vẽ trong trận, nên không vẽ thêm lần nữa. */
     const own = new Set(units.map((u) => u.id));
     const battles = new Set<string>();
@@ -1061,6 +1063,8 @@ export class MapView {
         continue;
       }
       const boss = task?.kind === "boss" && !unit.march ? this.bossNear(at.x, at.y, now) : null;
+      const gathering = task?.kind === "gather" && task.until !== null && !unit.march;
+      actor.work(gathering, seconds);
       if (boss) strikeBoss(actor, at, boss, seconds);
       else actor.place(at.x, at.y, at.vx, at.vy, seconds);
       this.rushOff(unit, actor, boost, now, seconds, player!.camp);
@@ -1068,7 +1072,7 @@ export class MapView {
         const fit = countTroops(army.troops);
         const hp = alone ? leaderHp(camp!, army.leaders!.chief, now, pace) : 0;
         actor.setStrength(alone ? hp / 100 : fit / Math.max(1, fit + countTroops(army.wounded)));
-        actor.caption = alone ? `${GENERAL[army.leaders!.chief].name} ${Math.round(hp)}%` : `${fit} lính`;
+        actor.caption = `${alone ? `${GENERAL[army.leaders!.chief].name} ${Math.round(hp)}%` : `${fit} lính`}${gathering ? " đang thu thập" : ""}`;
       }
     }
     for (const other of this.client.others.values()) {
@@ -1104,7 +1108,10 @@ export class MapView {
         battles.add(key);
         continue;
       }
-      const boss = other.kind === "army" && other.vx === 0 && other.vy === 0 ? this.bossNear(at.x, at.y, now) : null;
+      const still = other.kind === "army" && other.vx === 0 && other.vy === 0;
+      const boss = still ? this.bossNear(at.x, at.y, now) : null;
+      // Máy chủ không cho biết người khác đang làm gì: đạo đứng yên ngay trên một bãi thì coi như đang làm ở đó.
+      actor.work(still && !boss && nodes.has(`${Math.floor(at.x)},${Math.floor(at.y)}`), seconds);
       if (boss) strikeBoss(actor, at, boss, seconds);
       else actor.place(at.x, at.y, other.vx, other.vy, seconds);
       actor.caption = other.kind === "convoy" ? `Hàng của ${other.name}` : other.cart ? `${other.cart.aid === "luong" ? "Lương" : "Thuốc"} của ${other.name}` : titled(other.tag, other.name);
