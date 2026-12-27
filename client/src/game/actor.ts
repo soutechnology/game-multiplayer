@@ -32,6 +32,8 @@ const PACKED: ReadonlySet<string> = new Set(["cuoi_mai", "cuoi_gio", "lan_da", "
 /** Đội hình của một đạo quân vẽ bằng lính 3D. */
 const drill = (code: string, aloft: boolean) => (aloft ? FLIGHT : PACKED.has(code) ? PACK : code === "keo_luy" ? HAULERS : TROOP);
 const ALONE: readonly (readonly [number, number])[] = [[0, 0]];
+/** Bề ngang trên bản đồ của hình vẽ riêng từng loại thuyền và quân bay. */
+const CARD_WIDTH = { fly: 80, ship: 82 };
 
 /** Hướng nhìn trên màn hình: 8 hướng, đánh số theo chiều kim đồng hồ từ hướng phải. */
 const FRAME_DIRECTIONS = [["d", 1], ["dn", 1], ["n", 1], ["dn", -1], ["d", -1], ["db", -1], ["b", 1], ["db", 1]] as const;
@@ -165,6 +167,9 @@ export class Actor extends Container {
   /** Mã của gói hình đang mặc, xem pictureOf. */
   private readonly picture: string;
   private readonly aloft: boolean;
+  /** Thuyền, quân bay chưa có gói cử động thì dùng chính hình vẽ ở màn luyện, mỗi loại một hình. */
+  private card: boolean;
+  private cardTexture: Texture | null = null;
   private readonly flat: Texture | undefined;
   private readonly chief = new Container();
   private readonly cry: Text;
@@ -174,7 +179,8 @@ export class Actor extends Container {
   constructor(look: ActorLook, textures: Record<string, Texture>) {
     super();
     this.look = look;
-    this.picture = pictureOf(look.code);
+    this.card = !__MODELLED__.includes(look.code) && (isShip(look.code as Troop) || isFlyer(look.code as Troop));
+    this.picture = this.card ? look.code : pictureOf(look.code);
     this.aloft = look.squad && isFlyer(look.code as Troop);
     this.flat = textures[look.faction ? `${this.picture}_${look.faction}` : this.picture] ?? textures[this.picture];
     const color = look.faction ? FACTION_COLOR[look.faction] : 0xb5532a;
@@ -184,14 +190,14 @@ export class Actor extends Container {
     // Vành màu phe luôn hiện dưới chân đạo quân, để quân không lẫn vào rừng.
     if (look.faction && look.squad) this.addChild(new Graphics().ellipse(0, 2, reach, reach * 0.55).fill({ color, alpha: 0.3 }).stroke({ color: look.own ? 0xfff3c8 : color, width: look.own ? 3 : 2.5, alpha: 0.9 }));
     this.addChild(this.ring);
-    const men = (look.squad ? (isRigged(this.picture) ? drill(look.code, this.aloft) : this.aloft ? FLIGHT : isShip(look.code as Troop) ? FLEET : WIDE.has(look.code) ? HERD : SQUAD) : ALONE).map(([x, y]): Member => {
+    const men = (look.squad ? (this.card ? (this.aloft ? FLIGHT : FLEET) : isRigged(this.picture) ? drill(look.code, this.aloft) : this.aloft ? FLIGHT : isShip(look.code as Troop) ? FLEET : WIDE.has(look.code) ? HERD : SQUAD) : ALONE).map(([x, y]): Member => {
       const root = new Container();
       const body = new Sprite(this.flat);
       const tint = new Sprite();
       tint.visible = false;
       if (look.faction) tint.tint = FACTION_COLOR[look.faction];
       // Hình 3D tự đổ bóng.
-      if (this.aloft && !isRigged(this.picture)) root.addChild(new Graphics().ellipse(0, 0, 22, 8).fill({ color: 0x0b2129, alpha: 0.26 }));
+      if (this.aloft && (this.card || !isRigged(this.picture))) root.addChild(new Graphics().ellipse(0, 0, 22, 8).fill({ color: 0x0b2129, alpha: 0.26 }));
       root.addChild(body, tint);
       root.position.set(x, y);
       return { root, body, tint, baseX: x, baseY: y, phase: (((x * 7 + y * 13) % 6) + 6) % 6, up: false, fellAt: -Infinity, hitAt: -Infinity, rig: null };
@@ -221,6 +227,12 @@ export class Actor extends Container {
         this.chief.addChild(back, face, hole);
         this.chief.visible = true;
       }, () => undefined);
+    }
+    if (this.card) {
+      void keepImage(`/hinh/${look.code}_${look.faction ?? "lam_uoc"}.webp`).then((texture) => {
+        if (!this.destroyed) this.cardTexture = texture;
+      }, () => undefined);
+      return;
     }
     const flat = () => { if (!this.destroyed) loadModel(this.picture, this)?.then((model) => { if (!this.destroyed) this.model = model; }, () => undefined); };
     if (!isRigged(this.picture)) flat();
@@ -338,6 +350,7 @@ export class Actor extends Container {
     const code = this.picture;
     this.chief.position.set(0, this.top - (this.bar.visible ? 40 : 30) + Math.sin(seconds * 2.2) * 2);
     if (this.rigged) return this.drawRigged(seconds);
+    if (this.card) return this.drawCards(seconds, facing, flinch);
     this.members.forEach((m, i) => {
       const up = this.strength * this.members.length > i;
       // Chỉ người vừa đứng trong trận mới ngã. Mở game giữa chừng thì người đã gục không ngã lại.
@@ -389,6 +402,41 @@ export class Actor extends Container {
         m.root.rotation = Math.sin(sway) * 0.05;
       } else if (this.action === "danh") {
         m.root.x += Math.max(0, Math.sin(sway)) * 7 * facing;
+      }
+    });
+  }
+
+  /** Vẽ đội thuyền hoặc quân bay bằng hình vẽ riêng: bay vỗ cánh, bổ nhào khi đánh, chao rồi rơi khi bị hạ; thuyền dập dềnh, húc tới, chìm. */
+  private drawCards(seconds: number, facing: number, flinch: number): void {
+    const texture = this.cardTexture;
+    this.members.forEach((m, i) => {
+      const up = this.strength * this.members.length > i;
+      if (m.up && !up && this.action === "danh") m.fellAt = seconds;
+      m.up = up;
+      const down = seconds - m.fellAt;
+      const falling = !up && this.action === "danh" && down < RIG_LIE + RIG_FADE;
+      m.root.visible = Boolean(texture) && (up || falling);
+      if (!texture || !m.root.visible) return;
+      m.root.alpha = falling ? Math.min(1, (RIG_LIE + RIG_FADE - down) / RIG_FADE) : 1;
+      m.root.position.set(m.baseX * (this.members.length > 1 ? facing : 1), m.baseY);
+      m.tint.visible = false;
+      m.body.texture = texture;
+      m.body.anchor.set(0.5, this.aloft ? 0.6 : 0.72);
+      const size = (CARD_WIDTH[this.aloft ? "fly" : "ship"] / texture.width) * (this.look.squad ? 1 : 1.3);
+      m.body.tint = falling ? 0x9a8f8a : up && flinch > 0 ? mix(0xffffff, 0xff8a70, flinch) : 0xffffff;
+      const beat = seconds * (this.action === "dung" ? 5 : 8) + m.phase;
+      // Mỗi con lao xuống một lần trong một nhịp, lệch nhau để luôn thấy có con đang đánh.
+      const strike = this.action === "danh" && !falling ? Math.max(0, Math.sin(seconds * 4 + m.phase * 1.4)) ** 2 : 0;
+      const sunk = falling ? Math.min(1, down / 0.7) : 0;
+      if (this.aloft) {
+        m.body.scale.set(size * facing, size * (falling ? 1 : 1 + Math.sin(beat) * 0.09));
+        const high = falling ? LIFT * (1 - sunk * sunk) : LIFT + Math.sin(seconds * 2.4 + m.phase) * 3 - strike * 28;
+        m.body.position.set((strike * 26 - flinch * 4) * facing, -high);
+        m.body.rotation = (falling ? sunk * 2.4 : strike * 0.5) * facing;
+      } else {
+        m.body.scale.set(size * facing, size);
+        m.body.position.set((strike * 10 - flinch * 4) * facing, Math.sin(seconds * 2.2 + m.phase) * 1.6 + sunk * 12);
+        m.body.rotation = (falling ? sunk * 0.6 : Math.sin(seconds * 1.7 + m.phase) * 0.025 - strike * 0.06) * facing;
       }
     });
   }

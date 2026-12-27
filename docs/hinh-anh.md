@@ -29,7 +29,7 @@ Màu, góc máy, cỡ hình và lệnh dựng nằm ở [Hướng dẫn đêm l�
 | --- | --- |
 | Nhà trong trại | ✅ 41 hình, theo từng cỡ nhà, kiểu Hoạt hình 3D |
 | Bản đồ | ✅ Nền đất, biển, núi, cây, mỏ, bến, cá, trại và thành của năm phe. Núi, cây, mỏ, ổ thú, trại, cờ đã đổi sang kiểu Hoạt hình 3D |
-| Quân, thú, trùm, tướng | ✅ Kiểu vạm vỡ, có hoạt cảnh, 34 mô hình 3D cử động 60 dáng mỗi giây, thuyền còn là hình 2D; 16 tướng có chân dung cử động và hình cả người, ghi nguồn ở bảng Cài đặt |
+| Quân, thú, trùm, tướng | ✅ Kiểu vạm vỡ, có hoạt cảnh, 34 mô hình 3D cử động 60 dáng mỗi giây, thuyền còn là hình 2D, quân bay và chín loại thuyền mới đứng trên bản đồ bằng chính hình vẽ ở màn luyện; 16 tướng có chân dung cử động và hình cả người, ghi nguồn ở bảng Cài đặt |
 | Biểu tượng và khung giao diện | ✅ 63 biểu tượng, khung và nút dựng bằng Blender |
 | Hiệu ứng | ✅ Chém, trúng đòn, sóng chấn, tướng hô lệnh, khiên, tên, lao, đá và bầu lửa bay, lên cấp, mừng công, hồi phục, triều dâng, mưa, tuyết, sét, đá lở, lửa, khói, tàn lửa |
 | Tranh bìa | ✅ Đoàn chiến binh trước lều lớn |
