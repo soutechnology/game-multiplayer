@@ -1,32 +1,32 @@
-# Lửa Thiêng: vật phẩm từ xem quảng cáo
+# Thưởng xem quảng cáo
 
-Lửa Thiêng chỉ có từ xem hết một quảng cáo. Không tặng, không mua, không chuyển cho người khác, không cộng sức đánh. Đang **tắt**. Số chỉnh ở trang quản trị, mục *Cài đặt, Thưởng xem quảng cáo*.
+Xem hết một quảng cáo chỉ được **tài nguyên**. Không trang bị, vũ khí, mảnh hay vật phẩm nào khác. Đang **tắt**. Loại nào, bao nhiêu và mấy lượt một ngày chỉnh ở trang quản trị, mục *Cài đặt, Thưởng xem quảng cáo*.
 
 ## Số mặc định
 
 | Mục | Số |
 | --- | --- |
-| Mỗi lượt xem | 3 Lửa |
-| Lượt mỗi ngày (đặt lại 5 giờ sáng) | 6, tức tối đa 18 Lửa |
+| Lượt mỗi ngày (đặt lại 5 giờ sáng) | 5 |
 | Hai lượt cách nhau | ít nhất 5 phút |
-| Giữ nhiều nhất | 90 (5 ngày) |
-| Một Lửa rút | 10 phút xây, luyện, học, chữa thương (tối đa 3 giờ mỗi ngày) |
-| Hồi máu tướng | 10 máu một Lửa |
-| Gọi lại tướng tử trận, về cấp 1 | sử thi 30, huyền thoại 60 |
-| Học bậc lính thay tài nguyên | một Lửa bằng một chuyến hàng của trại mình |
+| Mỗi lượt, từng loại | 3 giờ sản lượng của chính trại mình |
+| Tối thiểu mỗi lượt | thức ăn 2.000, gỗ 2.000, đá 800, đá lửa 300 |
 
-## Học bậc lính
+## Ví dụ mỗi lượt
 
-Số Lửa tính cho trại vừa đủ điều kiện học, Vòng Kể Chuyện cỡ lớn nhất. Trại to hơn chở được nhiều hơn nên tốn ít Lửa hơn.
+Số của trại mẫu, bãi sản xuất nhỏ tới Bậc 10, vừa ở Bậc 18, lớn ở Bậc 45. Trại thật tùy nhà đã dựng.
 
-| Bậc | Mua thay tài nguyên | Xong ngay thời gian học | Tổng | Số ngày xem đủ 6 lượt |
-| --- | --- | --- | --- | --- |
-| 2 | 2 | 1 | 3 | dưới 1 |
-| 3 | 15 | 12 | 27 | 1,5 |
-| 4 | 74 | 48 | 122 | 7 |
-| 5 | 158 | 126 | 284 | 16 |
+| Bậc Trại | Thức ăn | Gỗ | Đá | Đá lửa | So với một chuyến đi lấy |
+| --- | --- | --- | --- | --- | --- |
+| 0 đến 10 | 2.000 | 2.000 | 800 đến 975 | 300 đến 480 | gần 1 đến 2 chuyến |
+| 18 | 4.400 | 4.400 | 2.900 | 2.200 | khoảng 1 chuyến |
+| 30 | 10.900 | 10.900 | 7.300 | 5.500 | khoảng 1 chuyến |
+| 45 | 27.100 | 27.100 | 18.100 | 13.600 | khoảng 1 chuyến |
 
-Hồi sinh lính: lính bị thương được chữa như cũ (vẫn tốn tài nguyên), Lửa làm việc chữa xong ngay. Lính đã chết không sống lại.
+Xem đủ 5 lượt là thêm 15 giờ sản lượng một ngày.
+
+## Lửa Thiêng
+
+Không còn được phát từ đâu cả. Mã còn giữ để ai lỡ có thì vẫn dùng được.
 
 ## Nối mạng quảng cáo
 

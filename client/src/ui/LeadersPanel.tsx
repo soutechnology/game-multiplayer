@@ -1,7 +1,7 @@
 import { useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import {
   BATTLE, BOND, FACTION_NAME, GENERAL, GENERALS, GROUNDS, GROUND_NAME, RARITY_NAME, SHARDS, SKILLS, SKILL_MAX,
-  FLAME_NAME, flameRules, leaderAid,
+  FLAME_NAME, leaderAid,
   bondOf, countTroops, expToNext, favourName, isGrave, leaderBusy, leaderHp, leaderCap, levelForSkill, orderText, ownedLeaders, skillBlocked, skillCost, skillText, unlockBlocked, unlockCost,
   tuning, FORCE_NAME, forceOf,
   type CampState, type General, type Ground, type Lead, type OwnedLeader, type Troops,
@@ -178,7 +178,7 @@ const GROUND_SKILL = 2;
 
 /** Nút dùng Lửa Thiêng cho tướng: hồi đầy máu, hoặc gọi lại sau khi tử trận. */
 function FlameAid({ general, camp, busy, now, pace, run }: { general: General; camp: CampState; busy: readonly General[]; now: number; pace: number; run: Run }) {
-  const aid = flameRules().bat || camp.flames.held > 0 ? leaderAid(camp, general, now, pace) : null;
+  const aid = camp.flames.held > 0 ? leaderAid(camp, general, now, pace) : null;
   if (!aid || busy.includes(general) || (camp.leaders.owned[general]?.heldUntil ?? 0) > now) return null;
   if (aid.kind === "revive" && camp.buildings.dai_tuong.level < 1) return null;
   return (

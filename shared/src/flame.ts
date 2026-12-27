@@ -1,13 +1,13 @@
 import { z } from "zod";
 import { GENERAL, RESOURCES, POINTS, gameDay, type Bag, type General, type Rarity } from "./balance.ts";
-import { studyPrice, type CampState, type Job } from "./camp.ts";
+import { pay, ratesPerHour, studyPrice, type CampState, type Job } from "./camp.ts";
 import { campRow } from "./craft.ts";
 import { fullMeter, meterAt } from "./field.ts";
 import { freshLeader } from "./leaders.ts";
 
 /**
- * Lửa Thiêng: vật phẩm chỉ nhận được khi xem hết một quảng cáo, chỉ dùng để đỡ thời gian chờ.
- * Không tặng, không mua, không chuyển cho người khác, và không cộng sức đánh. Số ở đây là mặc định, quản trị viên chỉnh được.
+ * Thưởng xem quảng cáo chỉ gồm tài nguyên. Loại nào, bao nhiêu và mấy lượt một ngày đều chỉnh được trong quản trị, số ở đây là mặc định.
+ * Lửa Thiêng không còn được phát. Ai đang có thì vẫn dùng được, giá dùng vẫn nằm trong luật này.
  */
 export const FLAME_NAME = "Lửa Thiêng";
 
@@ -15,21 +15,25 @@ const int = (min: number, max: number, what: string) => {
   const rule = `${what} phải là số nguyên từ ${min} đến ${max}.`;
   return z.number(rule).int(rule).min(min, rule).max(max, rule);
 };
+const perResource = (value: z.ZodNumber) => z.object({ luong: value, go: value, da: value, quang: value });
 /**
- * bat: cho xem quảng cáo để nhận. Tắt thì không ai nhận thêm, ai đang có vẫn dùng được.
- * moi_lan: số Lửa mỗi lượt xem. toi_da_ngay: số lượt mỗi ngày. cach_phut: hai lượt cách nhau ít nhất. kho: giữ nhiều nhất.
- * phut: một Lửa rút được bao nhiêu phút chờ. nghien_cuu: một Lửa trả được giá bằng bao nhiêu chuyến hàng khi học bậc lính, 0 là không cho.
- * mau_tuong: một Lửa hồi bao nhiêu máu tướng, 0 là không cho. hoi_sinh: số Lửa gọi lại tướng tử trận theo độ hiếm, 0 là không cho.
+ * bat: cho xem quảng cáo để nhận. toi_da_ngay: số lượt mỗi ngày. cach_phut: hai lượt cách nhau ít nhất.
+ * Mỗi lượt, mỗi loại tài nguyên được `san_xuat` phút sản lượng của chính trại đó, nhưng không dưới `toi_thieu`. Cả hai là 0 thì không tặng loại đó.
+ * phut, nghien_cuu, mau_tuong, hoi_sinh: giá dùng Lửa Thiêng còn lại, xem flamesToFinish, flamesToStudy và leaderAid.
  */
 export const FlameRules = z.object({
   bat: z.boolean(),
-  moi_lan: int(1, 20, "Số Lửa mỗi lượt"), toi_da_ngay: int(0, 30, "Số lượt mỗi ngày"), cach_phut: int(0, 240, "Phút giữa hai lượt"), kho: int(1, 1_000, "Sức chứa"),
+  toi_da_ngay: int(0, 30, "Số lượt mỗi ngày"), cach_phut: int(0, 240, "Phút giữa hai lượt"),
+  san_xuat: perResource(int(0, 1_440, "Số phút sản lượng")).default({ luong: 180, go: 180, da: 180, quang: 180 }),
+  toi_thieu: perResource(int(0, 10_000_000, "Mức tối thiểu")).default({ luong: 2_000, go: 2_000, da: 800, quang: 300 }),
   phut: int(1, 60, "Số phút mỗi Lửa"), nghien_cuu: int(0, 10, "Số chuyến mỗi Lửa"), mau_tuong: int(0, 100, "Máu mỗi Lửa"),
   hoi_sinh: z.object({ su_thi: int(0, 1_000, "Giá gọi tướng sử thi"), huyen_thoai: int(0, 1_000, "Giá gọi tướng huyền thoại") }),
 });
 export type FlameRules = z.infer<typeof FlameRules>;
 export const DEFAULT_FLAME_RULES: FlameRules = {
-  bat: false, moi_lan: 3, toi_da_ngay: 6, cach_phut: 5, kho: 90, phut: 10, nghien_cuu: 1, mau_tuong: 10, hoi_sinh: { su_thi: 30, huyen_thoai: 60 },
+  bat: false, toi_da_ngay: 5, cach_phut: 5,
+  san_xuat: { luong: 180, go: 180, da: 180, quang: 180 }, toi_thieu: { luong: 2_000, go: 2_000, da: 800, quang: 300 },
+  phut: 10, nghien_cuu: 1, mau_tuong: 10, hoi_sinh: { su_thi: 30, huyen_thoai: 60 },
 };
 
 let live = DEFAULT_FLAME_RULES;
@@ -47,14 +51,19 @@ export const viewsToday = ({ flames }: CampState, now: number, pace: number): nu
 export function viewBlocked(camp: CampState, now: number, pace: number, rules = live): string | null {
   if (!rules.bat) return "Máy chủ đang tắt nhận thưởng qua quảng cáo.";
   if (viewsToday(camp, now, pace) >= rules.toi_da_ngay) return "Hôm nay bạn đã xem đủ số lượt.";
-  if (camp.flames.held + rules.moi_lan > rules.kho) return `Kho chỉ giữ được ${rules.kho} ${FLAME_NAME}. Dùng bớt rồi xem tiếp.`;
   const wait = camp.flames.last + rules.cach_phut * 60_000 - now;
   return wait > 0 ? `Còn ${Math.ceil(wait / 60_000)} phút nữa mới xem tiếp được.` : null;
+}
+/** Tài nguyên được mỗi lượt, theo sản lượng của trại người xem. */
+export function viewBag(camp: CampState, rules = live): Partial<Bag> {
+  const { income } = ratesPerHour(camp);
+  return Object.fromEntries(RESOURCES.map((r) => [r, Math.max(rules.toi_thieu[r], Math.round((income[r] * rules.san_xuat[r]) / 60))] as const).filter(([, n]) => n > 0));
 }
 /** Cộng thưởng một lượt đã được mạng quảng cáo xác nhận. Trả về false khi quá giới hạn, lúc đó trại không đổi gì. */
 export function grantView(camp: CampState, now: number, pace: number, rules = live): boolean {
   if (viewBlocked(camp, now, pace, rules)) return false;
-  camp.flames = { held: camp.flames.held + rules.moi_lan, day: gameDay(now, pace), views: viewsToday(camp, now, pace) + 1, last: now };
+  pay(camp, viewBag(camp, rules), 1);
+  camp.flames = { ...camp.flames, day: gameDay(now, pace), views: viewsToday(camp, now, pace) + 1, last: now };
   return true;
 }
 
