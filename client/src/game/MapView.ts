@@ -76,7 +76,8 @@ export interface MapEvents {
   onBoss(id: string, spot: number): void;
   onCamp(): void;
   /** Tướng của mình vừa ra lệnh trong trận đang xem. */
-  onOrder(chief: General): void;
+  /** low: trận nằm ở nửa dưới màn hình, lời nói phải hiện phía trên để không che. */
+  onOrder(chief: General, low: boolean): void;
   onMove(): void;
   /** Card đồ họa bị lấy mất hoặc vẽ lỗi liên tục, phải dựng lại bản đồ. */
   onLost(): void;
@@ -686,7 +687,9 @@ export class MapView {
       if (burning) view.livery.update(view.root.x, view.root.y, view.size * boost, view.root.alpha * (site.kind === "beast" ? 0.45 : 1), seconds, site.kind === "dock" ? 150 * boost : 0);
       // Khung chứa đã phóng to sẵn, nên phần gắn trong đó không nhân thêm lần nữa.
       view.livery.root.scale.set(view.size);
-      view.label.visible = view.badge.visible = view.root.visible && scale >= SITE_LABEL_ZOOM;
+      // Số cấp của bãi ngay cạnh không được vẽ đè lên đạo quân đang đánh.
+      const crowded = [...fightingAt].some((id) => { const at = this.sites.get(id)?.root; return at !== undefined && Math.hypot(at.x - view.root.x, at.y - view.root.y) < TILE_H * 5 * boost; });
+      view.label.visible = view.badge.visible = view.root.visible && !crowded && scale >= SITE_LABEL_ZOOM;
       const text = labelOf(site);
       const grow = Math.max(1, LABEL_SCALE / (boost * scale));
       if (view.label.text !== text || view.label.scale.x !== grow) {
@@ -1052,7 +1055,7 @@ export class MapView {
         if (foe.shout(shouts[1], seconds)) this.callOrder(foe, shouts[1]!, boost);
         const battle = `${unit.id}:${task.since}`;
         const chief = army.leaders?.chief;
-        if (this.active && chief && this.cues.called(battle, orderAt(task.battle, chief, task.since, task.until), now)) this.events.onOrder(chief);
+        if (this.active && chief && this.cues.called(battle, orderAt(task.battle, chief, task.since, task.until), now)) this.events.onOrder(chief, this.viewport.toScreen(at.x, at.y).y > this.viewport.screenHeight * 0.55);
         battles.add(battle);
         this.battleEffects(battle, task.since, now, strike, at.x, at.y, boost, [actor.code, enemy.code], task.kind === "fight" ? roarOf(task) : undefined);
         continue;

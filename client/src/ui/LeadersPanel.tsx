@@ -131,7 +131,7 @@ const Shards = ({ general, camp }: { general: General; camp: CampState }) => {
   const { rarity } = GENERAL[general];
   return <h3>Kỹ năng <span><b>{num(camp.leaders.shards[rarity])}</b> mảnh {RARITY_NAME[rarity]}</span></h3>;
 };
-const ShardHelp = () => <small className="help">Trận thắng thú đầu tiên mỗi ngày được {SHARDS.daily.su_thi} mảnh sử thi và {SHARDS.daily.huyen_thoai} mảnh huyền thoại. Cứ {SHARDS.winsPerEpic} trận thắng thú lại được thêm một mảnh sử thi.</small>;
+const ShardHelp = () => <small className="help">Trận thắng thú đầu tiên mỗi ngày được {SHARDS.daily.su_thi} mảnh sử thi và {SHARDS.daily.huyen_thoai} mảnh huyền thoại. Cứ {SHARDS.winsPerEpic} trận thắng bầy cấp 1 lại được thêm một mảnh sử thi, bầy cấp cao tính nhiều hơn một trận.</small>;
 const NeedStone = ({ camp, onBuild }: { camp: CampState; onBuild: () => void }) => (camp.buildings.dai_tuong.level < 1
   ? <div className="need-stone"><p className="stop">Dựng Đá Khắc Tên thì mới chiêu mộ và rèn kỹ năng được.</p><button className="stone quiet" onClick={onBuild}>Xem Đá Khắc Tên</button></div> : null);
 
