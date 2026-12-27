@@ -12,7 +12,7 @@ test("thua vì mất quá nửa quân thì nhật ký nói là vỡ trận", () 
   expect(lossReason(end, true)).toContain("tướng đã mất");
 });
 
-test("hết lượt mà chưa bên nào vỡ thì nói là chưa phá được đối thủ", () => {
+test("hết số nhịp mà chưa bên nào vỡ thì nói là chưa phá được đối thủ", () => {
   const stalled = fight({ troops: { [troopKey("vach_da", 1)]: 100 }, power: 0.01 }, { troops: { [troopKey("vach_da", 1)]: 100 }, power: 0.01 }, undefined);
   expect(stalled).toMatchObject({ won: false, beats: BATTLE.maxBeats, broke: [false, false] });
   expect(lossReason(battleEnd(stalled))).toContain("chưa phá được đối thủ");

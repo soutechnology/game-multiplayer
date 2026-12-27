@@ -22,7 +22,7 @@ export interface BattleResult {
   loss: number;
   /** Lệnh tướng đã ra trong trận. side 0 là bên công. */
   orders: BattleOrder[];
-  /** Bên nào đã vỡ trận lúc trận dừng: [công, thủ]. Cả hai false là đánh hết lượt. */
+  /** Bên nào đã vỡ trận lúc trận dừng: [công, thủ]. Cả hai false là đánh hết số nhịp. */
   broke: [boolean, boolean];
 }
 /** Trận dừng thế nào, ghi vào nhật ký để nói được vì sao thắng thua. loss: phần trăm quân mình không còn đánh lúc trận dừng. */
@@ -33,7 +33,7 @@ export function lossReason({ broke: [mine, theirs], loss }: BattleEnd, solo = fa
   const half = solo ? `tướng đã mất ${loss}% máu` : `quân bạn đã mất ${loss}%`;
   if (mine) return `Vỡ trận: ${half} nên bỏ chạy. Không cần chết hết, mất chừng một nửa là thua.`;
   if (theirs) return `Hai bên cùng núng thế, nhưng bên kia còn giữ được phần quân lớn hơn (${half}).`;
-  return `Đánh hết ${BATTLE.maxBeats} lượt mà chưa phá được đối thủ (${half}). Người đi đánh phải làm địch vỡ trận mới thắng.`;
+  return `Đánh hết ${BATTLE.maxBeats} nhịp mà chưa phá được đối thủ (${half}). Người đi đánh phải làm địch vỡ trận mới thắng.`;
 }
 export interface BattleOrder { side: 0 | 1; general: General; beat: number }
 
