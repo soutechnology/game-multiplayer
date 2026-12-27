@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { AdminLoginBody, FeedbackAnswer, GiftBody, PlayerAct, ReportAnswer, SignAnswer, type Notices, type SettingChange, type TuningChange } from "@game/shared";
+import { AdminLoginBody, FeedbackAnswer, GiftBody, PlayerAct, CouponCreate, ReportAnswer, SignAnswer, type Notices, type SettingChange, type TuningChange } from "@game/shared";
 import { COOKIE, WORLD_COOKIE, call } from "./api.ts";
 
 export async function login(_: string | null, form: FormData): Promise<string | null> {
@@ -109,4 +109,19 @@ async function close(path: string, body: object): Promise<{ error: string } | un
   if (status === 401) redirect("/dang-nhap");
   if (error) return { error };
   revalidatePath("/", "layout");
+}
+
+export async function newCoupon(coupon: CouponCreate): Promise<{ error: string } | { code: string }> {
+  const { status, data, error } = await call<{ code: string }>("/coupons", coupon);
+  if (status === 401) redirect("/dang-nhap");
+  if (!data) return { error: error ?? "Máy chủ game trả lời lạ. Thử lại sau." };
+  revalidatePath("/ma-qua");
+  return data;
+}
+
+export async function switchCoupon(code: string, active: boolean): Promise<{ error: string } | undefined> {
+  const { status, error } = await call(`/coupons/${encodeURIComponent(code)}`, { active });
+  if (status === 401) redirect("/dang-nhap");
+  if (error) return { error };
+  revalidatePath("/ma-qua");
 }

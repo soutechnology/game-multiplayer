@@ -1,6 +1,6 @@
 import { Kysely, PostgresDialect, type ColumnType, type Generated, type Selectable } from "kysely";
 import pg from "pg";
-import { BUILDING, calmNature, fullMeter, newLeaders, noFlames, canPlace, peacefulWar, type ActKind, type AllyLevels, type AllyNews, type AllyRank, type AllyLine, type Bag, type CampState, type Facts, type Faction, type FeedbackKind, type Holdings, type Leader, type Left, type Level, type March, type NatureEvent, type Origin, type PenaltyKind, type PlayerDay, type Region, type Report, type Route, type SuspicionKind, type Tier, type Tuning, type UnitKind, type Verdict, type WeekBoard, type Why } from "@game/shared";
+import { BUILDING, calmNature, fullMeter, newLeaders, noFlames, canPlace, peacefulWar, type ActKind, type AllyLevels, type AllyNews, type AllyRank, type AllyLine, type Bag, type CampState, type Facts, type Faction, type FeedbackKind, type Holdings, type Leader, type Left, type Level, type March, type NatureEvent, type Origin, type PenaltyKind, type PlayerDay, type Region, type Report, type Route, type SuspicionKind, type Tier, type Tuning, type UnitKind, type Verdict, type WeekBoard, type Why, type CouponItems } from "@game/shared";
 import type { BattleEntry, BossEvent, SeenArmy } from "./battleLog.ts";
 import type { StoredSiege } from "./sieges.ts";
 import type { StoredRegion, StoredWanderer } from "./spiral.ts";
@@ -67,6 +67,8 @@ export interface Database {
     id: string; admin_id: string | null; admin_name: string; player_id: string | null; player_name: string;
     bag: JsonOf<Partial<Bag>>; minutes: number; note: string; reason: string; at: Date;
   };
+  coupons: { code: string; items: JsonOf<CouponItems>; note: string; max_uses: number; expires_at: Date; active: Generated<boolean>; admin_name: string; created_at: Generated<Date> };
+  coupon_uses: { code: string; player_id: string; at: Date };
   ad_views: { network: string; tx: string; player_id: string; flames: number; at: Date };
   server_settings: { key: string; value: JsonOf<unknown>; updated_at: Date };
   setting_changes: { key: string; version: number; admin_id: string | null; admin_name: string; note: string; before: JsonOf<unknown>; after: JsonOf<unknown>; at: Date };
