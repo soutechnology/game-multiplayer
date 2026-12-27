@@ -542,4 +542,6 @@ li:has(> .gained) > .icon { animation: bump 0.5s cubic-bezier(0.34, 1.8, 0.64, 1
 .tutorial .quest-chip > button:not(.quest-text)::after { content: "◀"; content: "◀" / ""; position: absolute; left: calc(100% + 6px); top: 50%; translate: 0 -50%; color: #ffd35a; font-size: 24px; text-shadow: 0 1px 4px #000; pointer-events: none; }
 @keyframes dan-tay { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.25) drop-shadow(0 0 9px #ffc94a); } }
 .sheet > header, .quest-chip, .notice, .arrange-hint { background: url("/ui/ui_dau@2x.webp") center / calc(100% - 4px) calc(100% - 4px) no-repeat border-box; }
+/* Tiêu đề hộp thoại thấp nên chỗ ghép góc với cạnh hở ra hai vạch mờ khi phóng lẻ: lót màu nền đặc thay cho hình. */
+.sheet > header { background: linear-gradient(#3d2b20, #3d2b20) center / calc(100% - 16px) calc(100% - 16px) no-repeat border-box; }
 .unit, .res, .last-line { background: url("/ui/ui_vien@2x.webp") center / calc(100% - 4px) calc(100% - 4px) no-repeat border-box; }
