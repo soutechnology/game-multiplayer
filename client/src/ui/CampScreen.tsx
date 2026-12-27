@@ -39,8 +39,22 @@ export function CampScreen({ camp, faction, origin, now, day, run, placing, onPl
   // Chọn dựng nhà nào thì hiện sẵn nhà đó ở chỗ trống gần giữa màn hình nhất, để người chơi kéo tới nơi mình muốn.
   const [plan, setPlan] = useState<{ x: number; y: number } | null>(null);
   useEffect(() => {
-    setPlan(placing && (freeSpot(camp, placing, aim.current) ?? { x: 0, y: 0 }));
-    if (placing) setArranging(false);
+    const spot = placing && (freeSpot(camp, placing, aim.current) ?? { x: 0, y: 0 });
+    setPlan(spot);
+    if (!placing || !spot) return;
+    setArranging(false);
+    // Chỗ gợi ý nằm ngoài khung nhìn thì đưa góc nhìn tới đó.
+    const { clientWidth: w, clientHeight: h } = frame.current!;
+    const { TOP, BOTTOM } = covered(h);
+    const a = aim.current;
+    const size = BUILDING[placing].size;
+    const [x, y] = [spot.x + size / 2, spot.y + size / 2];
+    if (Math.abs(x - a.x) * a.tile > w / 2 - size * a.tile || Math.abs(y - a.y) * a.tile * CAMP_FLAT > (h - TOP - BOTTOM) / 2 - (size * a.tile * CAMP_FLAT) / 2) {
+      a.x = x;
+      a.y = y;
+      a.own = true;
+      apply();
+    }
     // Chỉ tính chỗ gợi ý một lần lúc bắt đầu, sau đó giữ chỗ người chơi chọn.
   }, [placing]);
 

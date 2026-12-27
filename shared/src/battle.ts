@@ -16,6 +16,8 @@ export interface BattleResult {
   history: [number, number][];
   /** Lính gục của bên công. */
   fallen: Troops;
+  /** Lính gục của bên công được hồi lại ngay sau trận. */
+  revived?: number;
   left: number;
   enemyLeft: number;
   /** Phần quân của bên công đã gục lúc trận dừng, chưa tính người được cứu. Tướng đi một mình thì đây là phần máu bị mất. */
@@ -144,14 +146,18 @@ export function fight(ours: BattleSide, theirs: BattleSide, ground: Ground | und
   // Mã Phi Vân đuổi theo: địch thua chạy thì gục thêm một phần quân còn đứng.
   const chased = !won && paired(defender.lead, "ma_phi_van") ? BOND.chase : 0;
   const fallen: Troops = {};
+  let revived = 0;
   for (const line of sides[0]!) {
-    const down = Math.floor((attacker.troops[line.key]! - Math.ceil(line.count * (1 - chased) - 1e-9)) * (1 - saved));
-    if (down > 0 && !solo) fallen[line.key] = down;
+    const gone = attacker.troops[line.key]! - Math.ceil(line.count * (1 - chased) - 1e-9);
+    const down = Math.floor(gone * (1 - saved));
+    if (solo) continue;
+    if (down > 0) fallen[line.key] = down;
+    revived += gone - down;
   }
   return {
     // Hết giờ mà chưa ai vỡ thì bên giữ đất ở lại.
     won,
-    beats: history.length, history, fallen, broke: fled,
+    beats: history.length, history, fallen, ...(revived > 0 && { revived }), broke: fled,
     left: solo ? standing(sides[0]!) : start[0]! - countTroops(fallen), loss: 1 - share(0), enemyLeft: standing(sides[1]!),
     orders: ([0, 1] as const).flatMap((side) => {
       const { lead } = armies[side];

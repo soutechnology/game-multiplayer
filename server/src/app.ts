@@ -357,7 +357,7 @@ function run(world: World, playerId: string, command: Command): Promise<void> {
     case "land": return world.land(playerId, command.id, command.unitId, command.x, command.y);
     case "dispatch": return world.dispatch(playerId, command.id, command.troops, command.x, command.y, command);
     case "relocate": return world.relocate(playerId, command.id, command.x, command.y);
-    case "allyCreate": case "allyJoin": case "allyAnswer": case "allyLeave": case "allyKick": case "allyRank": case "allyOpen":
+    case "allyCreate": case "allyStarter": case "allyJoin": case "allyAnswer": case "allyLeave": case "allyKick": case "allyRank": case "allyOpen":
     case "allyGive": case "allyAid": case "allyHelp": case "allyStudy": case "flagBuild":
       return world.alliances.run(playerId, command);
     case "siegeDeclare": case "siegeLeave": case "siegeRaze": case "siegeRelease": case "siegePlea": case "siegeAnswer":

@@ -106,7 +106,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
   const touched = useRef({ x: 0, y: 0, at: -Infinity });
   const events = useRef(new GameEvents());
   /** Lời đang nói. foe: lời của trùm. */
-  const [speech, setSpeech] = useState<{ line: Line; foe?: boolean } | null>(null);
+  const [speech, setSpeech] = useState<{ line: Line; foe?: boolean; top?: boolean } | null>(null);
   const [reward, setReward] = useState<Reward | null>(null);
   /** Trận vừa đánh xong, hiện bảng kết quả tới khi người chơi đóng. */
   const [result, setResult] = useState<Report | null>(null);
@@ -153,7 +153,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
       onCamp: () => setView("camp"),
       onGround: (x, y) => setTarget((open) => (open ? null : { x, y, siteId: null })),
       onRegion: (x, y) => setTarget((open) => (open ? null : { x, y, siteId: null, region: regionAt(x, y) })),
-      onOrder: (chief) => setSpeech({ line: leaderLine(chief, "ra_lenh") }),
+      onOrder: (chief, low) => setSpeech({ line: leaderLine(chief, "ra_lenh"), top: low }),
       onMove: () => {},
       onLost: rebuild,
     });
