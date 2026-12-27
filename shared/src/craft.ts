@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { BUILDING, RESOURCES, gameDay, levelRow, type Bag, type Building } from "./balance.ts";
+import { BUILDING, BUILDINGS, PRODUCER, RESOURCES, gameDay, levelRow, type Bag, type Building } from "./balance.ts";
 import type { CampState } from "./camp.ts";
 import type { Region } from "./regions.ts";
 
@@ -125,6 +125,9 @@ function newDay(camp: CampState, pace: number): void {
 }
 /** Việc này hôm nay đã tính rồi. */
 export const doneToday = ({ craft, at }: CampState, once: string, pace: number): boolean => craft.day === gameDay(at, pace) && craft.once.includes(once);
+/** Các bãi sản xuất hôm nay chưa dọn. */
+export const untidyYards = (camp: CampState, pace: number): Building[] =>
+  BUILDINGS.filter((b) => PRODUCER[b] && camp.buildings[b].level > 0 && !doneToday(camp, `don:${b}`, pace));
 export const helpsLeft = ({ craft, at }: CampState, pace: number): number => DEED_LIMIT.helpsPerDay - (craft.day === gameDay(at, pace) ? craft.helps : 0);
 /** Điểm thô hôm nay của một nghề, để vẽ mức Đủ Sức. */
 export const pointsToday = ({ craft, at }: CampState, id: Craft, pace: number): number => (craft.day === gameDay(at, pace) ? craft.today[id] : 0);
