@@ -33,7 +33,7 @@ Ký hiệu: ✅ đã có trong game · 🟡 có một phần · 📝 mới là k
 - Người bị khóa bị ngắt ngay ở mọi máy. Trại vẫn nằm trên bản đồ và vẫn bị đánh được.
 - Chỉ cấp mã khôi phục khi chắc đúng là chủ tài khoản, vì ai có mã cũng đặt được mật khẩu mới.
 - Quà dùng để tặng người chơi được chọn, ví dụ người giới thiệu game. Không bao giờ bán.
-- Mở trang bằng `bash chay-game.sh quan-tri`, xem [README](../README.md#trang-quản-trị).
+- Mở trang bằng `bash chay-game.sh quan-tri`, xem [Hướng dẫn lập trình](phat-trien.md#chạy-trang-quản-trị).
 - Chưa có: phân quyền, người thứ hai duyệt, thu hồi quà và các mục khác ở bảng dưới.
 
 ## Thiết kế đầy đủ

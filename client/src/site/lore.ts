@@ -1,4 +1,4 @@
-import { BRANCH, BRANCHES, GENERAL, GENERALS, GROUND_NAME, HOME, HOME_LAND, FACTIONS, LAND_BONUS, REGION, RESOURCES, SIGNATURE, type Faction, type General, type Ground, type Leader, type Resource, type Troop } from "@game/shared";
+import { BRANCH, BRANCHES, FLYER_ROLE_NAME, GENERAL, GENERALS, GROUND_NAME, HOME, HOME_LAND, FACTIONS, LAND_BONUS, REGION, RESOURCES, SHIP_ROLE_NAME, SIGNATURE, isFlyerRole, isShipRole, type Faction, type General, type Ground, type Leader, type Resource, type Role, type Troop } from "@game/shared";
 
 /** Thủ lĩnh biểu tượng của từng phe, chọn sẵn khi người chơi chọn phe. */
 export const LEADER_OF: Record<Faction, Leader> = { lam_uoc: "kieu_thanh_moc", thach_tran: "do_thach_kien", hai_dang: "le_hai_trieu", ky_nguyen: "ma_phi_van", sa_lu: "sa_nhuoc_lan" };
@@ -54,3 +54,8 @@ export const strengthOf = (troop: Troop): [name: string, level: number][] => Obj
   const least = Math.min(...all);
   return [name, 1 + Math.round((4 * (of(troop) - least)) / (Math.max(...all) - least))];
 });
+
+export const roleText = (role: Role) => (isShipRole(role) ? `thuyền ${SHIP_ROLE_NAME[role].toLowerCase()}` : isFlyerRole(role) ? `quân bay ${FLYER_ROLE_NAME[role].toLowerCase()}` : BRANCH[role].name);
+export const orderText = (g: General) => GENERAL[g].text.replaceAll("{p}", String(Math.round(GENERAL[g].power * 100))).replace("{b} nhịp", `${GENERAL[g].beats} lượt đánh`);
+/** "Nhịp đầu" là chữ trong luật, người chơi đọc "lượt đánh đầu" thì dễ hiểu hơn. */
+export const plain = (text: string) => text.replace("Nhịp đầu", "Lượt đánh đầu").replace("nhịp đầu", "lượt đánh đầu").replaceAll("nhịp", "lượt đánh");
