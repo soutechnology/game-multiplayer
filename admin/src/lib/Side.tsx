@@ -23,7 +23,7 @@ export function Side({ reports, feedback, signs, children }: { reports: number; 
         <button className="menu-button" aria-expanded={open} onClick={() => setOpen(!open)}><Icon name="menu" />{open ? "Đóng" : "Mục lục"}{!open && reports + feedback + signs > 0 && <span className="count">{reports + feedback + signs}</span>}</button>
       </div>
       <nav className="menu" aria-label="Mục lục">
-        {([["/", "tong_quan", "Tổng quan"], ["/nguoi-choi", "nguoi_choi", "Người chơi"], ["/dieu-tra", "dieu_tra", "Điều tra gian lận", signs], ["/thong-ke", "thong_ke", "Thống kê của cải"], ["/bao-cao", "bao_cao", "Báo cáo chat", reports], ["/gop-y", "gop_y", "Góp ý, báo lỗi", feedback], ["/nhat-ky", "tang_qua", "Quà đã tặng"]] satisfies Item[]).map(item)}
+        {([["/", "tong_quan", "Tổng quan"], ["/nguoi-choi", "nguoi_choi", "Người chơi"], ["/suc-may", "suc_may", "Trực tuyến và sức máy"], ["/dieu-tra", "dieu_tra", "Điều tra gian lận", signs], ["/thong-ke", "thong_ke", "Thống kê của cải"], ["/bao-cao", "bao_cao", "Báo cáo chat", reports], ["/gop-y", "gop_y", "Góp ý, báo lỗi", feedback], ["/nhat-ky", "tang_qua", "Quà đã tặng"]] satisfies Item[]).map(item)}
         <h2>Chỉnh game</h2>
         {([["/may-chu", "cai_dat", "Cài đặt máy chủ"], ["/chi-so", "chi_so", "Chỉ số trận"]] satisfies Item[]).map(item)}
       </nav>

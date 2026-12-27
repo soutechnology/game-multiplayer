@@ -25,6 +25,7 @@ import { Trades } from "./trades.ts";
 import { Treaties } from "./treaties.ts";
 import { findPath } from "./pathfind.ts";
 import { Settings } from "./settings.ts";
+import { LoadMeter, SAMPLE_MS, recordLoad } from "./serverLoad.ts";
 import { Sieges, pickGuard } from "./sieges.ts";
 import { Outposts, type StoredOutpost } from "./outposts.ts";
 import { freePoints, isFull, landOwner, publicSite, siteId, Sites, type SiteState } from "./sites.ts";
@@ -207,6 +208,7 @@ export class World {
   readonly bosses: Bosses;
   readonly outposts: Outposts;
   readonly ledger: Ledger;
+  readonly meter = new LoadMeter();
   /** Việc đụng tới nhiều người chạy lần lượt ở đây, nên không bao giờ có hai việc khóa chéo nhau. */
   private council: Promise<unknown> = Promise.resolve();
   private warring = false;
@@ -378,6 +380,7 @@ export class World {
     this.timers.push(setInterval(() => this.rewardGuards(), GUARD_MS));
     this.timers.push(setInterval(() => void this.chat.prune().catch(logError), HOUR));
     this.timers.push(...this.ledger.start(logError));
+    this.timers.push(setInterval(() => void this.watchLoad().catch(logError), SAMPLE_MS));
   }
 
   async stop(): Promise<void> {
@@ -2244,6 +2247,9 @@ export class World {
     this.enqueue(player, () => this.change(player, ({ camp, now }) => { camp.seenAt = now; }, { why: "co_mat" })).catch(logError);
   }
 
+  /** Số người đang trực tuyến. Một người mở nhiều máy vẫn tính là một. */
+  online = (): number => [...this.players.values()].filter(this.isOnline).length;
+  private async watchLoad(): Promise<void> { await recordLoad(this.db, { online: this.online(), ...(await this.meter.measure()) }); }
   isOnline = (player: Player): boolean => player.sessions.size > 0;
 
   setView(viewer: Viewer, view: NonNullable<Session["view"]>): void {

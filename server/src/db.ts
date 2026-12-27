@@ -89,6 +89,7 @@ export interface Database {
     commands: number; refused: number; broken: number; half_hours: string;
   };
   economy_days: { day: ColumnType<string, string, string>; why: Why; item: string; up: number; down: number };
+  server_loads: { at: Date; online: number; cpu: number; busy: number; ram: number; disk: number };
   wealth_days: { day: ColumnType<string, string, string>; players: number; active: number; commands: number; held: JsonOf<Left>; median: number; top_share: number };
   suspicions: {
     id: string; player_id: string; other_id: string | null; kind: SuspicionKind; level: Level; facts: JsonOf<Facts[SuspicionKind]>;

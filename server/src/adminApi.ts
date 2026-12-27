@@ -5,7 +5,7 @@ import type { Selectable } from "kysely";
 import { z } from "zod";
 import {
   AdminLoginBody, BattleStatsQuery, SuggestQuery, DEFAULT_TUNING, FeedbackAnswer, GiftBody, ITEM_GROUPS, PLAYER_FILTERS, PlayerAct, RESOURCES, ReportAnswer, SETTINGS, SettingChange, SignAnswer, TuningChange, WHY, marksOf, pay, readTuning, settle, soldiersTotal,
-  type BattleStats, type Suggestion, type Dossier, type Economy, type Gainer, type FeedbackLine, type GiftLine, type Inbox, type ItemGroup, type LedgerPage, type Listing, type PlayerDetail, type PlayerList, type PlayerRow, type ReportLine, type SeasonPlan, type ServerSettings, type SettingKey, type SettingLine, type SuspicionLine, type TuningList, type Why, type WorldRow,
+  type BattleStats, type Suggestion, type Dossier, type Economy, type Gainer, type FeedbackLine, type GiftLine, type Inbox, type ItemGroup, type LedgerPage, type Listing, type LoadStats, type PlayerDetail, type PlayerList, type PlayerRow, type ReportLine, type SeasonPlan, type ServerSettings, type SettingKey, type SettingLine, type SuspicionLine, type TuningList, type Why, type WorldRow,
 } from "@game/shared";
 import { adminLogin, adminLogout, findAdmin, knowAdmin, type Admin } from "./adminAuth.ts";
 import { battleStats } from "./battleStats.ts";
@@ -14,6 +14,7 @@ import { CommandError } from "./errors.ts";
 import { dossier, economy, fullStory, gainers, ledgerPage, suspicions } from "./ledgerRead.ts";
 import { powerOf } from "./ranks.ts";
 import { seasonPlan } from "./seasonPlan.ts";
+import { loadStats, machine } from "./serverLoad.ts";
 import { suggest } from "./suggest.ts";
 import type { Player, World } from "./world.ts";
 import type { Worlds } from "./worlds.ts";
@@ -81,7 +82,7 @@ export async function createAdminApi(db: Db, world: World, logger: boolean, { ad
   const summary = async (): Promise<Omit<WorldRow, "world">> => {
     const all = [...world.players.values()];
     const { reports, feedback } = await world.moderation.inbox();
-    return { up: true, total: all.length, online: all.filter(world.isOnline).length, waiting: reports + feedback + world.ledger.waiting };
+    return { up: true, total: all.length, online: world.online(), waiting: reports + feedback + world.ledger.waiting };
   };
   app.get("/tom-tat", summary);
   app.get("/the-gioi", { config: { shared: true } }, async (request): Promise<WorldRow[]> => Promise.all((worlds?.numbers ?? [1]).map(async (n) => {
@@ -99,7 +100,7 @@ export async function createAdminApi(db: Db, world: World, logger: boolean, { ad
     const found = all.filter((p) => plain(p.name).includes(wanted)).map((p) => rowOf(world, p))
       .filter((p) => loc === "tat_ca" || (loc === "dang_choi" ? p.online : p.locked || p.muted))
       .sort((a, b) => Number(b.online) - Number(a.online) || b.seenAt - a.seenAt);
-    return { found: found.length, total: all.length, online: all.filter(world.isOnline).length, players: found.slice(0, MAX_ROWS) };
+    return { found: found.length, total: all.length, online: world.online(), players: found.slice(0, MAX_ROWS) };
   });
 
   app.get("/players/:id", async (request): Promise<PlayerDetail> => {
@@ -165,6 +166,12 @@ export async function createAdminApi(db: Db, world: World, logger: boolean, { ad
     const { id } = playerOf(world, request);
     await world.ledger.flush();
     return fullStory(db, id);
+  });
+  app.get("/load", async (request): Promise<LoadStats> => {
+    const { ngay } = z.object({ ngay: z.coerce.number().int().min(1).max(60).default(1) }).parse(request.query);
+    await world.ledger.flush();
+    const [now, box, stats] = await Promise.all([world.meter.latest(), machine(), loadStats(db, ngay)]);
+    return { now: { online: world.online(), ...now }, machine: box, ...stats };
   });
   app.get("/economy", async (request): Promise<Economy> => {
     const { ngay } = z.object({ ngay: z.coerce.number().int().min(1).max(60).default(7) }).parse(request.query);

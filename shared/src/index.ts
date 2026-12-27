@@ -25,3 +25,4 @@ export * from "./trade.ts";
 export * from "./rank.ts";
 export * from "./admin.ts";
 export * from "./ledger.ts";
+export * from "./load.ts";

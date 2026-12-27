@@ -1,8 +1,10 @@
 import Form from "next/form";
 import Image from "next/image";
 import Link from "next/link";
-import { BOSS, DISASTER, FEEDBACK_NAME, LEVEL_NAME, SEASON_WEEKS, SUSPICIONS, type FeedbackLine, type Listing, type PlayerList, type ReportLine, type SeasonPlan, type SuspicionLine, type Upcoming } from "@game/shared";
+import { BOSS, DISASTER, FEEDBACK_NAME, LEVEL_NAME, LOAD_NAME, SEASON_WEEKS, SUSPICIONS, type FeedbackLine, type Listing, type LoadStats, type PlayerList, type ReportLine, type SeasonPlan, type SuspicionLine, type Upcoming } from "@game/shared";
+import { AutoRefresh } from "../../lib/AutoRefresh.tsx";
 import { Icon } from "../../lib/Icon.tsx";
+import { LoadChart } from "../../lib/LoadChart.tsx";
 import { load } from "../../lib/api.ts";
 import { evidence } from "../../lib/evidence.ts";
 import { ago, num, onDay } from "../../lib/format.ts";
@@ -12,8 +14,8 @@ const KIND: Record<Upcoming["kind"], string> = { thien_tai: "Thiên tai", trum: 
 const MOST = 5;
 
 export default async function Page() {
-  const [{ data: players, error }, { data: reports }, { data: feedback }, { data: plan }, { data: signs }] = await Promise.all([
-    load<PlayerList>("/players"), load<Listing<ReportLine>>("/reports"), load<Listing<FeedbackLine>>("/feedback"), load<SeasonPlan>("/lich"), load<Listing<SuspicionLine>>("/signs"),
+  const [{ data: players, error }, { data: reports }, { data: feedback }, { data: plan }, { data: signs }, { data: power }] = await Promise.all([
+    load<PlayerList>("/players"), load<Listing<ReportLine>>("/reports"), load<Listing<FeedbackLine>>("/feedback"), load<SeasonPlan>("/lich"), load<Listing<SuspicionLine>>("/signs"), load<LoadStats>("/load"),
   ]);
   const waiting = [
     ...(reports?.rows ?? []).map((r) => ({ id: r.line, at: r.at, icon: "bao_cao" as const, to: "/bao-cao", title: `${r.player} bị báo cáo`, text: r.text })),
@@ -26,6 +28,7 @@ export default async function Page() {
 
   return (
     <>
+      <AutoRefresh />
       <div className="head">
         <div>
           <h1>Tổng quan</h1>
@@ -38,6 +41,9 @@ export default async function Page() {
       </div>
       {error && <p className="error" role="alert">{error}</p>}
 
+      {power && power.upgrades.length > 0 && (
+        <Link href="/suc-may" className="notice" data-level={power.upgrades[0]!.level}><b>{power.upgrades[0]!.level === 3 ? "Máy chủ sắp quá sức, cần nâng cấp." : "Máy chủ bắt đầu nặng, nên chuẩn bị nâng cấp."}</b> {power.upgrades.map((u) => `${LOAD_NAME[u.kind]} có lúc tới ${Math.round(u.top * 100)}%`).join(", ")}.</Link>
+      )}
       {signs && (odd.length === 0 ? <p className="good">Không thấy người chơi nào có dấu hiệu bất thường.</p> : (
         <section className="panel">
           <header><h2>{num(odd.length)} chuyện bất thường</h2><Link href="/dieu-tra">Xem tất cả</Link></header>
@@ -48,6 +54,13 @@ export default async function Page() {
           </ul>
         </section>
       ))}
+
+      {power && (
+        <section className="panel">
+          <header><h2>Người trực tuyến 24 giờ qua</h2><Link href="/suc-may">Xem thêm CPU, RAM</Link></header>
+          <LoadChart stats={power} power={false} />
+        </section>
+      )}
 
       <div className="two">
         <section className="panel">
