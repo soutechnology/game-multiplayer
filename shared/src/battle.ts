@@ -22,6 +22,18 @@ export interface BattleResult {
   loss: number;
   /** Lệnh tướng đã ra trong trận. side 0 là bên công. */
   orders: BattleOrder[];
+  /** Bên nào đã vỡ trận lúc trận dừng: [công, thủ]. Cả hai false là đánh hết lượt. */
+  broke: [boolean, boolean];
+}
+/** Trận dừng thế nào, ghi vào nhật ký để nói được vì sao thắng thua. loss: phần trăm quân mình không còn đánh lúc trận dừng. */
+export interface BattleEnd { broke: [mine: boolean, theirs: boolean]; loss: number }
+export const battleEnd = ({ broke, loss }: Pick<BattleResult, "broke" | "loss">): BattleEnd => ({ broke, loss: Math.round(loss * 100) });
+/** Lời giải thích cho bên vừa thua. */
+export function lossReason({ broke: [mine, theirs], loss }: BattleEnd, solo = false): string {
+  const half = solo ? `tướng đã mất ${loss}% máu` : `quân bạn đã mất ${loss}%`;
+  if (mine) return `Vỡ trận: ${half} nên bỏ chạy. Không cần chết hết, mất chừng một nửa là thua.`;
+  if (theirs) return `Hai bên cùng núng thế, nhưng bên kia còn giữ được phần quân lớn hơn (${half}).`;
+  return `Đánh hết ${BATTLE.maxBeats} lượt mà chưa phá được đối thủ (${half}). Người đi đánh phải làm địch vỡ trận mới thắng.`;
 }
 export interface BattleOrder { side: 0 | 1; general: General; beat: number }
 
@@ -108,6 +120,7 @@ export function fight(ours: BattleSide, theirs: BattleSide, ground: Ground | und
   /** Bên này đang bị giữ lại, chưa rút được. */
   const held = (s: number) => order(1 - s, "trinh_bach_lang") > 0 || (hooked[1 - s]! && history.length < NAVY.hookBeats);
   const broken = (s: number) => share(s) <= 0 || (share(s) <= breakAt[s]! - order(s, "ta_nhiet_van") && !held(s));
+  let fled: [boolean, boolean] = [false, false];
   while (history.length < BATTLE.maxBeats) {
     const hits = [0, 1].map((s) => strike(sides[s]!, sides[1 - s]!, {
       power: ((armies[s]!.hungry ? 1 - PEOPLE.hungryWeakness : 1) * (armies[s]!.power ?? 1) * (history.length === 0 ? 1 + (armies[s]!.first ?? 0) : 1)
@@ -122,9 +135,9 @@ export function fight(ours: BattleSide, theirs: BattleSide, ground: Ground | und
       footing: [s, 1 - s].map((side) => ({ bog: order(1 - side, "ho_ne_sinh"), dry: order(side, "vong_trieu") })) as Blow["footing"],
     }));
     for (const s of [0, 1]) sides[1 - s]!.forEach((line, i) => { line.count = Math.max(0, line.count - hits[s]![i]!); });
-    const over = broken(0) || broken(1);
+    fled = [broken(0), broken(1)];
     history.push([Math.round(total(sides[0]!)), Math.round(total(sides[1]!))]);
-    if (over) break;
+    if (fled[0] || fled[1]) break;
   }
   const saved = heals(attacker, t);
   const won = share(1) <= breakAt[1]! && share(0) > share(1);
@@ -138,7 +151,7 @@ export function fight(ours: BattleSide, theirs: BattleSide, ground: Ground | und
   return {
     // Hết giờ mà chưa ai vỡ thì bên giữ đất ở lại.
     won,
-    beats: history.length, history, fallen,
+    beats: history.length, history, fallen, broke: fled,
     left: solo ? Math.round(total(sides[0]!)) : start[0]! - countTroops(fallen), loss: 1 - share(0), enemyLeft: Math.round(total(sides[1]!)),
     orders: ([0, 1] as const).flatMap((side) => {
       const { lead } = armies[side];

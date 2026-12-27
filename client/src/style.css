@@ -249,8 +249,9 @@ summary { min-height: 44px; display: flex; align-items: center; cursor: pointer;
 .report .link { padding: 0; min-height: 32px; }
 .beats { display: flex; gap: 10px; }
 .beats > div { display: grid; justify-items: center; gap: 2px; }
-.beats span { display: flex; align-items: flex-end; gap: 2px; height: 56px; }
+.beats span { position: relative; display: flex; align-items: flex-end; gap: 2px; height: 56px; }
 .beats i { width: 9px; min-height: 2px; border-radius: 2px 2px 0 0; }
+.beats span::after { content: ""; position: absolute; inset: 50% -2px auto; border-top: 1px dashed currentcolor; opacity: 0.6; }
 .beats .ours { background: var(--tide); } .beats .theirs { background: var(--accent); }
 .beats small { font-size: 12px; color: var(--muted); }
 .ours-text { color: var(--tide); } .theirs-text { color: var(--accent); }
