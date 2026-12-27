@@ -88,7 +88,7 @@ function headline(r: Report): string {
   if (r.kind === "duel") return `${r.won ? "Thắng" : "Thua"} quân của ${r.foe.tag ? `[${r.foe.tag}] ` : ""}${r.foe.name}`;
   if (r.kind === "boss") return bossHeadline(r);
   if (r.kind === "gather") return `Mang về ${num(r.amount)} ${GOOD_NAME[r.resource].toLowerCase()}${r.gems ? ` và ${r.gems} Ngọc Triều` : ""}${r.extra ? `, thêm ${r.extra.count} ${GOOD_NAME[r.extra.material].toLowerCase()}` : ""}${r.round > 3 ? " (đã quá ba vòng hôm nay nên được ít hơn)" : ""}`;
-  if (r.kind === "gift") return `Ban quản trị tặng ${giftText(r)}`;
+  if (r.kind === "gift") return r.code ? `Mã quà ${r.code}: ${giftText(r)}` : `Ban quản trị tặng ${giftText(r)}`;
   if (r.kind === "strike" || r.kind === "aftermath") return natureHeadline(r);
   return r.text;
 }
