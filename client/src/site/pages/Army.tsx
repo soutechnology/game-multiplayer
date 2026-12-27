@@ -77,7 +77,7 @@ export function Army({ groups = Object.keys(GROUPS) as Group[] }: { groups?: Gro
   const [faction, setFaction] = useState<Faction>(LINE_UP[0]!);
   const { units, scene, note } = GROUPS[group];
   /** Lính riêng của một phe thì áo đã mang màu phe đó, không đổi được. */
-  const own = isRegional(who as Troop) ? REGIONAL[who as keyof typeof REGIONAL].faction : null;
+  const own = (isRegional(who as Troop) && REGIONAL[who as keyof typeof REGIONAL].faction) || null;
   return (
     <div className="army">
       <div className="army-tabs" role="group" aria-label="Loại quân">
