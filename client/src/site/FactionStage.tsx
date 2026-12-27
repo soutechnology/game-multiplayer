@@ -1,6 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { LEADER_NAME, type Faction, type Leader } from "@game/shared";
-import { LandScene } from "./LandScene.tsx";
 
 /** Thủ lĩnh ra mặt lâu chừng này thì về dáng đứng thở. */
 const ROAR_MS = 1500;
@@ -18,10 +17,10 @@ export function Scene({ faction, leader, near, burst, children }: {
   }, [burst]);
   return (
     <div className={`stage ${faction} ${near ? "near" : ""} ${roaring ? "roar" : ""}`}>
-      <LandScene faction={faction} near={near} burst={burst} />
+      <img className="land" src={`/web/phe_${faction}_trong.webp`} alt="" />
       <div className="figure" key={leader}>
         <i />
-        <img src={`/tuong_dung/${leader}.webp`} alt={LEADER_NAME[leader]} width={720} height={953} />
+        <img src={`/web/nv/${leader}.webp`} alt={LEADER_NAME[leader]} />
       </div>
       {children}
     </div>

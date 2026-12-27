@@ -101,7 +101,7 @@ def doc(o, dich):
     t = P[F.reshape(-1, 3)]; f = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]); nm = np.zeros((nv, 3)); [np.add.at(nm, F.reshape(-1, 3)[:, k], f) for k in range(3)]; nm /= np.linalg.norm(nm, axis=1, keepdims=True).clip(1e-12)
     if np.ptp(P, 0).min() < 1e-6: nm = P - P.mean(0); nm /= np.linalg.norm(nm, axis=1, keepdims=True).clip(1e-12)   # dây nằm bẹp ở thế nghỉ, mỗi vòng một xương
     return dict(P=P, F=F.reshape(-1, 3), uv=uv[Lp].reshape(-1, 3, 2), mt=mt, W=W, N=nm, ms=[q.material for q in o.material_slots])
-MT, MD = K.get('mat', 3600), K.get('mat_do', 1100); tong = sum(len(o.data.polygons) for o in do) or 1
+MT, MD = K.get('mat', 24000), K.get('mat_do', 8000); tong = sum(len(o.data.polygons) for o in do) or 1
 con = MD; nho = sorted(do, key=lambda o: len(o.data.polygons)); phan = {}
 for i, o in enumerate(nho): q = min(len(o.data.polygons) * 2, max(24, con / (len(nho) - i))); phan[o.name] = q; con -= q
 G0 = [doc(o, MT) for o in than]; G1 = [doc(o, phan[o.name]) for o in do]
