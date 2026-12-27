@@ -90,7 +90,7 @@ def anh_cua(mt):
         st += [l.from_node for i in q.inputs for l in i.links]
     c = np.array((p.inputs['Emission Color'] if lua and p else k).default_value[:3], float); c = np.where(c < .0031308, c * 12.92, 1.055 * np.maximum(c, 1e-6) ** (1 / 2.4) - .055); return tuple(np.clip(c * 255, 0, 255).astype(int)), lua
 def doc(o, dich):
-    d = o.data; h = bmesh.new(); h.from_mesh(d); bmesh.ops.triangulate(h, faces=h.faces); bmesh.ops.remove_doubles(h, verts=h.verts, dist=1e-5) if o in than else None; h.to_mesh(d); h.free(); d.shape_keys and o.shape_key_clear()
+    d = o.data; h = bmesh.new(); h.from_mesh(d); bmesh.ops.triangulate(h, faces=h.faces); bmesh.ops.remove_doubles(h, verts=h.verts, dist=1e-5); h.to_mesh(d); h.free(); d.shape_keys and o.shape_key_clear()
     if len(d.polygons) > dich * 1.05:
         bpy.context.view_layer.objects.active = o; q = o.modifiers.new('g', 'DECIMATE'); q.ratio = dich / len(d.polygons); q.use_collapse_triangulate = True; bpy.ops.object.modifier_move_to_index(modifier='g', index=0); bpy.ops.object.modifier_apply(modifier='g'); d = o.data
     nv = len(d.vertices); P = np.empty(nv * 3, 'f4'); d.vertices.foreach_get('co', P); P = P.reshape(-1, 3) @ nghi_o[o.name][:3, :3].T + nghi_o[o.name][:3, 3]; d.calc_loop_triangles(); F = np.empty(len(d.loop_triangles) * 3, 'i4'); d.loop_triangles.foreach_get('vertices', F); Lp = np.empty_like(F); d.loop_triangles.foreach_get('loops', Lp); mt = np.empty(len(F) // 3, 'i4'); d.loop_triangles.foreach_get('material_index', mt)
