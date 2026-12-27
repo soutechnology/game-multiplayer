@@ -152,7 +152,8 @@ jobs:
           for _ in $(seq 20); do thu https://game.test:18443/tinh-trang | grep -q ' tot$' && break; sleep 3; done
           thu https://game.test:18443/tinh-trang | grep ' tot$'
       # Gọi thẳng vào máy chủ API, không qua Caddy, thì phải bị từ chối.
-      - run: docker exec trieu-rut-game-1 node -e "fetch('http://127.0.0.1:8080/api/health').then(r => process.exit(r.status === 403 ? 0 : 1))"
+      - run: |
+          docker exec trieu-rut-game-1 node -e "fetch('http://127.0.0.1:8080/api/health').then(r => process.exit(r.status === 403 ? 0 : 1))"
       - run: |
           ban=$(bash may-chu.sh sao-luu | tail -1)
           echo KHOIPHUC | bash may-chu.sh khoi-phuc "$ban"
