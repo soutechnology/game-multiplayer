@@ -126,7 +126,7 @@ export function pointsOf(changes: Holdings): { up: number; down: number } {
 /** Việc máy chủ tự làm, không phải lệnh người chơi vừa bấm. */
 export type AutoWhy =
   | "tu_nhien" | "viec_xong" | "ve_trai" | "toi_noi" | "xong_viec_ngoai" | "danh_thu" | "danh_nguoi" | "trinh_sat" | "co_mat" | "giu_co" | "giu_rao" | "tin_bao" | "vao_tran"
-  | "quang_cao" | "nhan_vien_tro" | "nhan_hang" | "giao_hang" | "tra_hang" | "tra_coc" | "den_coc" | "cuop_hang" | "bi_cuop_hang" | "cong_nop" | "mat_trai" | "huy_trai" | "thuong_trum" | "trum_doi_cho"
+  | "quang_cao" | "nhan_vien_tro" | "nhan_hang" | "giao_hang" | "tra_hang" | "tra_coc" | "den_coc" | "cuop_hang" | "bi_cuop_hang" | "cong_nop" | "mat_trai" | "huy_trai" | "thuong_trum" | "trum_doi_cho" | "cong_ai" | "thuong_ai"
   | "thien_tai" | "sau_thien_tai" | "tra_do_phong" | "dich_benh" | "qua" | "nuoc_dang";
 export type Why = Command["t"] | AutoWhy;
 
@@ -157,7 +157,7 @@ export const WHY: Partial<Record<Why, WhyInfo>> = {
   aid: { name: "Cứu trợ vùng đất" }, band: { name: "Giúp đoàn chạy đói" },
   dispatch: { name: "Đưa quân ra khỏi trại" }, march: { name: "Điều quân" }, explore: { name: "Cho trinh sát dò mây" }, stop: { name: "Cho quân dừng" }, recall: { name: "Gọi quân về" }, skip: { name: "Bỏ qua phần xem trận" }, hurry: { name: "Xem trận nhanh gấp đôi" },
   board: { name: "Lên thuyền" }, land: { name: "Xuống thuyền" }, strike: { name: "Nhổ doanh trại", gains: ["tai_nguyen"] }, relocate: { name: "Dời trại" },
-  bossFace: { name: "Đổi mặt đánh trùm" }, bossRest: { name: "Nghe trùm kể" }, bossSupply: { name: "Tiếp tế đánh trùm" }, bossGrab: { name: "Cướp hàng trên mai cua", gains: ["tai_nguyen"] },
+  pass: { name: "Ra lệnh công ải" }, passAllow: { name: "Duyệt hội qua ải" }, bossFace: { name: "Đổi mặt đánh trùm" }, bossRest: { name: "Nghe trùm kể" }, bossSupply: { name: "Tiếp tế đánh trùm" }, bossGrab: { name: "Cướp hàng trên mai cua", gains: ["tai_nguyen"] },
   allyCreate: { name: "Lập liên minh" }, allyGive: { name: "Góp kho liên minh" }, allyAid: { name: "Gửi viện trợ cho đồng minh", passes: true }, allyHelp: { name: "Giúp việc cho đồng minh" },
   allyJoin: { name: "Vào liên minh" }, allyAnswer: { name: "Duyệt người vào liên minh" },
   tradeOffer: { name: "Treo hàng để đổi" }, tradeAccept: { name: "Nhận đổi hàng", passes: true }, tradeDrop: { name: "Rút lời đổi hàng", gains: ["tai_nguyen"], free: true }, tradeEnd: { name: "Thôi hiệp định giao thương", gains: ["tai_nguyen"], free: true },
@@ -178,6 +178,7 @@ export const WHY: Partial<Record<Why, WhyInfo>> = {
   cuop_hang: { name: "Cướp đoàn hàng" }, bi_cuop_hang: { name: "Đoàn hàng bị chặn" },
   cong_nop: { name: "Cống nộp sau khi đầu hàng", gains: ["tai_nguyen"], passes: true }, mat_trai: { name: "Trại bị chiếm" }, huy_trai: { name: "Trại bị hủy, bên thắng chia của", gains: ["tai_nguyen"], passes: true },
   thuong_trum: { name: "Thưởng đánh trùm", gains: [...HUNT, "trang_bi"] }, trum_doi_cho: { name: "Trùm đổi chỗ" },
+  cong_ai: { name: "Công ải" }, thuong_ai: { name: "Thưởng và cống từ cửa ải", gains: ["tai_nguyen", "phut"] },
   thien_tai: { name: "Thiên tai" }, sau_thien_tai: { name: "Hết thiên tai", gains: ["phut", "tai_nguyen"] }, tra_do_phong: { name: "Trả lại đồ phòng thiên tai", gains: ["tai_nguyen"], free: true }, dich_benh: { name: "Dịch bệnh" },
   qua: { name: "Quà của quản trị viên", gains: ["tai_nguyen", "phut"], free: true }, nuoc_dang: { name: "Nước đổi chỗ" },
 };

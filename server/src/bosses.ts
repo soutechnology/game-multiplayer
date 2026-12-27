@@ -271,11 +271,11 @@ export class Bosses {
   }
 
   /** Những người còn hay vào chơi, tính cho một phe hoặc cả thế giới. */
-  private active = (faction: Faction | null, now: number) => [...this.world.players.values()].filter((p) => (faction === null || p.faction === faction)
+  active = (faction: Faction | null, now: number) => [...this.world.players.values()].filter((p) => (faction === null || p.faction === faction)
     && (this.world.isOnline(p) || now - p.state.seenAt < (BOSS_RULE.activeDays * DAY) / this.world.pace));
 
   /** Sức của đạo mạnh nhất mà một người đưa ra được, kể cả lính đang ở ngoài. */
-  private strongest(player: Player): number {
+  strongest(player: Player): number {
     const all: Troops = { ...player.state.troops };
     for (const { army } of player.units.values()) if (army && !isFleet(army.troops) && !isAirborne(army.troops)) addTroops(all, army.troops);
     let room = campRow(player.state).capacity;
