@@ -16,7 +16,7 @@ p=subprocess.Popen(['ffmpeg','-y','-loglevel','error','-f','rawvideo','-pix_fmt'
 for m in ds:
     ten,thu,*nhan,vong=CON[m]; nen=Image.new('RGB',(1280,720),(24,22,20)); d=ImageDraw.Draw(nen); mau=(236,226,208)
     t=Image.open(f'{GOC}/{thu}/tranh/truoc.png').convert('RGB'); t.thumbnail((296,296),Image.LANCZOS); d.text((972,22),ten,font=ft(26),fill=mau); d.text((972,64),'Tranh FLUX',font=ft(16),fill=mau); nen.paste(t,(960+(320-t.width)//2,92)); y=92+t.height+24; d.text((972,y),'Cỡ khi vào game',font=ft(16),fill=mau)
-    for a,nh,l in zip(('dung','di','danh','nga'),('Đứng',*nhan),(1,vong,2,1)):
+    for a,nh,l in zip(('dung','di','danh','nga'),('Lơ lửng' if m=='trinh_sat' else 'Đứng',*nhan),(1,vong,2,1)):
         f=sorted(glob.glob(f'{LAM}/{m}/v/{a}_*.jpg')); assert f,(m,a)
         ks=[]
         for x in f:
