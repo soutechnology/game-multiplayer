@@ -1,4 +1,4 @@
-import { Container, Graphics, Sprite, Text, type Texture } from "pixi.js";
+import { Rectangle, Container, Graphics, Sprite, Text, Texture } from "pixi.js";
 import { isFlyer, isShip, type Faction, type General, type Troop } from "@game/shared";
 import { quality } from "../fx/quality.ts";
 import { holdSheet, keepImage, type Hold } from "../fx/sheets.ts";
@@ -420,6 +420,13 @@ export class Actor extends Container {
     });
   }
 
+  private readonly cuts: Texture[] = [];
+  /** Phần còn nổi của hình thuyền, chia bảy nấc từ nguyên vẹn tới gần chìm hẳn. */
+  private sinking(texture: Texture, under: number): Texture {
+    const step = Math.max(1, Math.ceil(under * 6));
+    return (this.cuts[step] ??= new Texture({ source: texture.source, frame: new Rectangle(texture.frame.x, texture.frame.y, texture.frame.width, texture.frame.height * (1 - step * 0.11)) }));
+  }
+
   /** Vẽ đội thuyền hoặc quân bay bằng hình vẽ riêng: bay vỗ cánh, bổ nhào khi đánh, chao rồi rơi khi bị hạ; thuyền dập dềnh, húc tới, chìm. */
   private drawCards(seconds: number, facing: number, flinch: number): void {
     const texture = this.cardTexture;
@@ -434,8 +441,10 @@ export class Actor extends Container {
       m.root.alpha = falling ? Math.min(1, (RIG_LIE + RIG_FADE - down) / RIG_FADE) : 1;
       m.root.position.set(m.baseX * (this.members.length > 1 ? facing : 1), m.baseY);
       m.tint.visible = false;
-      m.body.texture = texture;
-      m.body.anchor.set(0.5, this.aloft ? 0.6 : 0.72);
+      // Thuyền bị hạ thì chìm dần: chỉ còn phần trên mặt nước, không lật cả tấm hình.
+      const under = !this.aloft && falling ? Math.min(1, down / 1.4) : 0;
+      m.body.texture = under ? this.sinking(texture, under) : texture;
+      m.body.anchor.set(0.5, this.aloft ? 0.6 : 1 - (0.28 * texture.height) / m.body.texture.height);
       const size = (this.card ? CARD_WIDTH[this.aloft ? "fly" : "ship"] / texture.width : CARD_HEIGHT / texture.height) * (this.look.squad ? 1 : 1.3);
       m.body.tint = falling ? 0x9a8f8a : up && flinch > 0 ? mix(0xffffff, 0xff8a70, flinch) : 0xffffff;
       const beat = seconds * (this.action === "dung" ? 5 : 8) + m.phase;
@@ -449,8 +458,8 @@ export class Actor extends Container {
         m.body.rotation = (falling ? sunk * 2.4 : strike * 0.5) * facing;
       } else {
         m.body.scale.set(size * facing, size);
-        m.body.position.set((strike * 10 - flinch * 4) * facing, Math.sin(seconds * 2.2 + m.phase) * 1.6 + sunk * 12);
-        m.body.rotation = (falling ? sunk * 0.6 : Math.sin(seconds * 1.7 + m.phase) * 0.025 - strike * 0.06) * facing;
+        m.body.position.set((strike * 10 - flinch * 4) * facing, Math.sin(seconds * 2.2 + m.phase) * 1.6);
+        m.body.rotation = (falling ? sunk * 0.09 : Math.sin(seconds * 1.7 + m.phase) * 0.025 - strike * 0.06) * facing;
       }
     });
   }

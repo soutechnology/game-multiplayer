@@ -139,6 +139,10 @@ export class BossSprite {
     const wish = this.fellAt !== null ? { clip: "guc" as const, age: Math.min(60, seconds - this.fellAt) } : moving ? { clip: "di" as const } : fighting ? { clip: "danh" as const, age } : { clip: "dung" as const };
     rig.show(this.sprite, { ...wish, heading: this.heading }, seconds, x, y, boost);
     this.sprite.tint = look.down ? 0xb9b6c2 : 0xffffff;
+    // Cua Gánh Chợ gục gần giống lúc đứng (mai che hết chân), nên cho sụp bẹp xuống và nghiêng hẳn một bên.
+    const slump = this.fellAt !== null && this.code === "trum_cua_ganh_cho" ? Math.min(1, (seconds - this.fellAt) / 0.9) : 0;
+    this.sprite.rotation = 0.3 * slump;
+    this.sprite.scale.y = 1 - 0.42 * slump;
     if (!fighting || age < rig.hit || round === this.beaten) return false;
     this.beaten = round;
     return true;

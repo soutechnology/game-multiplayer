@@ -42,6 +42,8 @@ const LABEL_SCALE = 1.25;
 const SCOUT_SCALE = 0.55;
 /** Hai bên đứng cách tâm chừng này khi đánh. */
 const FIGHT_GAP = 62;
+/** Đạo mới rời trại trong chừng này mili giây thì còn hô Thúc Gió. */
+const RUSH_SHOUT_MS = 2_500;
 /** Trùm to nên phải dọn cây rộng hơn trại. Quân đứng trong khoảng này là đang vây trùm. */
 const BOSS_CLEARING = 10;
 
@@ -180,6 +182,8 @@ export class MapView {
   private lastQuiet = 0;
   private motes: Particles | null = null;
   private readonly numbers = new Numbers();
+  /** Các đạo đang hô Thúc Gió. */
+  private readonly rushing = new Map<string, string>();
   /** Số đội đang đánh ở khung hình trước, để biết lúc nào nên gộp số máu. */
   private fighters = 0;
   private lastMote = 0;
@@ -454,6 +458,18 @@ export class MapView {
       audio.play("chem");
       if (heavy) this.shake(4);
     });
+  }
+
+  /** Thúc Gió: đạo có Mã Phi Vân vừa rời trại thì hô lên một lần. */
+  private rushOff({ id, army, march }: OwnUnit, actor: Actor, boost: number, now: number, seconds: number, camp: { x: number; y: number }): void {
+    const from = march?.path[0];
+    const fresh = army?.leaders?.chief === "ma_phi_van" && march && from && now - march.departAt < RUSH_SHOUT_MS && Math.hypot(from[0] - camp.x, from[1] - camp.y) < 3;
+    const key = fresh ? `${id}:${march.departAt}` : "";
+    if (fresh) actor.shout(GENERAL.ma_phi_van.order, seconds);
+    else if (this.rushing.delete(id)) actor.shout(null, seconds);
+    if (!fresh || this.rushing.get(id) === key) return;
+    this.rushing.set(id, key);
+    this.callOrder(actor, GENERAL.ma_phi_van.order, boost);
   }
 
   /** Tướng cất tiếng: vòng hô loang ra theo màu phe, lệnh đỡ đòn thì dựng khiên sáng. */
@@ -1027,7 +1043,7 @@ export class MapView {
         this.popLoss(unit.id, actor, actor.fight(at.x, at.y, -FIGHT_GAP * boost, seconds, { flow: flow[0], start: ours, lost: lost[0], sinceStrike, strike }), ours, seconds, alone ? hpNow : 0);
         // Tướng đi một mình thì thanh máu là máu của chính tướng.
         actor.caption = `${fled(counts[0], ours)}${alone ? `${Math.round((counts[0] / Math.max(1, ours)) * hpNow)}% máu` : `${counts[0]} lính`}`;
-        const shouts = shoutsAt(task.battle, task.since, task.until, now);
+        const shouts = shoutsAt(task.battle, task.since, task.until, now, [army.leaders?.chief, task.kind === "duel" ? task.foe.leader : undefined]);
         if (actor.shout(shouts[0], seconds)) this.callOrder(actor, shouts[0]!, boost);
         const id = `foe:${unit.id}`;
         present.add(id);
@@ -1047,6 +1063,7 @@ export class MapView {
       const boss = task?.kind === "boss" && !unit.march ? this.bossNear(at.x, at.y, now) : null;
       if (boss) strikeBoss(actor, at, boss, seconds);
       else actor.place(at.x, at.y, at.vx, at.vy, seconds);
+      this.rushOff(unit, actor, boost, now, seconds, player!.camp);
       if (army) {
         const fit = countTroops(army.troops);
         const hp = alone ? leaderHp(camp!, army.leaders!.chief, now, pace) : 0;
@@ -1297,11 +1314,13 @@ function drawRings(g: Graphics, width: number): void {
 const fled = (count: number, start: number) => (fightLeft(count, start) === 0 ? "Vỡ trận! " : "");
 
 /** Tên lệnh tướng hai bên đang hô lúc này, null khi không có. */
-function shoutsAt(battle: BattleView, since: number, until: number, now: number): [string | null, string | null] {
+function shoutsAt(battle: BattleView, since: number, until: number, now: number, chiefs: readonly [(General | undefined)?, (General | undefined)?] = []): [string | null, string | null] {
   const beat = ((now - since) / Math.max(1, until - since)) * battle.history.length + 1;
   const of = (side: 0 | 1) => {
     const order = battle.orders?.find((o) => o.side === side && beat >= o.beat && beat < o.beat + 1.2);
-    return order ? GENERAL[order.general].order : null;
+    if (order) return GENERAL[order.general].order;
+    // Đèn Về không theo nhịp nên trận không ghi: nó cứu lính lúc tan trận, hô ở nhịp cuối.
+    return chiefs[side] === "le_hai_trieu" && beat >= battle.history.length ? GENERAL.le_hai_trieu.order : null;
   };
   return [of(0), of(1)];
 }
