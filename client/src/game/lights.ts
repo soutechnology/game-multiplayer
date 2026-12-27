@@ -128,20 +128,13 @@ export class Livery {
   }
 }
 
-/** Đuốc của một đạo quân: cây đuốc cắm cạnh đội hình và vũng sáng dưới chân, pha chút màu phe. */
-export class Torch {
-  readonly root = new Container();
-  private readonly flame = new Sprite();
+/** Vũng sáng dưới chân một đạo quân, pha chút màu phe. */
+export class ArmyGlow {
   private readonly pool: Sprite;
   private readonly tinge: Sprite | null;
-  private readonly art: NightArt;
   private readonly phase = Math.random() * 20;
 
   constructor(art: NightArt, layers: LightLayers, color: number | null) {
-    this.art = art;
-    const pole = new Sprite(art.textures.duoc_tay);
-    this.flame.y = -31;
-    this.root.addChild(pole, this.flame);
     const spill = (tint: number) => layers.pools.addChild(new Sprite({ texture: art.bits.quang!, anchor: 0.5, tint, blendMode: "add" }));
     this.tinge = color === null ? null : spill(color);
     this.pool = spill(FIRE);
@@ -150,12 +143,6 @@ export class Torch {
   /** reach: nửa bề ngang của đội hình. */
   update(x: number, y: number, scale: number, reach: number, seconds: number): void {
     const flicker = 1 + Math.sin(seconds * 9 + this.phase) * 0.05 + Math.sin(seconds * 23 + this.phase * 3) * 0.04;
-    const texture = this.art.bits[`lua_${pad(Math.floor(seconds * 18 + this.phase) % 20)}`];
-    if (texture) {
-      this.flame.texture = texture;
-      this.flame.anchor.copyFrom(texture.defaultAnchor ?? { x: 0.5, y: 1 });
-      this.flame.scale.set(24 / texture.orig.height);
-    }
     for (const [pool, size, alpha] of [[this.pool, reach * 4.6 * flicker, 0.34], [this.tinge, reach * 3.4, 0.5]] as const) {
       if (!pool) continue;
       pool.position.set(x, y + 4 * scale);
@@ -165,11 +152,10 @@ export class Torch {
     }
   }
 
-  set visible(value: boolean) { this.root.visible = this.pool.visible = value; if (this.tinge) this.tinge.visible = value; }
+  set visible(value: boolean) { this.pool.visible = value; if (this.tinge) this.tinge.visible = value; }
 
   destroy(): void {
     this.pool.destroy();
     this.tinge?.destroy();
-    if (!this.root.destroyed) this.root.destroy({ children: true });
   }
 }

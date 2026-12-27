@@ -28,6 +28,7 @@ Dáng người có hai tay hai chân dùng xương Tripo (biped, kiểu Unreal):
 | `chim.py`, `trinh_sat.py` | Xương và cách bay của chim trinh sát, cô trinh sát nằm trên lưng |
 | `xuyen2.py`, `van.py`, `tim2.py` | Dò xuyên cho lính cưỡi, in góc cổ tay từng nhịp, tự tìm thế hai tay cầm một cán |
 | `phim_nguoi.py`, `ghep.py` | Chụp khung và ghép phim |
+| `xuat_game.py`, `co_game.py`, `thu_gio_game.py` | Xuất tệp nhẹ cho game, bảng cỡ và số mặt từng con, Thú gió hoang |
 | `quay.sh`, `ghep_dan.py` | Quay nhiều con nối tiếp nhau rồi ghép chung một phim |
 
 ```sh
@@ -39,5 +40,14 @@ python xuyen.py canh_nut danh 24        # dò chỗ xuyên, phải chạy sau m�
 python phim_nguoi.py canh_nut nen; python phim_nguoi.py canh_nut phan 0 1
 python ghep.py dung:4:1 di:1.3:5 danh:2.3:2 nga:2.2:1 canh-nut.mp4
 ```
+
+## Đưa vào game
+
+```sh
+export LAM=/tmp/trum        # như trên, thêm THU_GIO cho cuoi_gio và thu_gio
+python xuat_game.py leo_tan ../../../assets/quan_3d/leo_tan.glb
+```
+
+`co_game.py` ghi cỡ từng con. `xuat_game.py` chạy lại đúng các cử động trong tệp của con đó, giảm còn khoảng 4.700 mặt (lính cưỡi 7.700, trùm 9.200), gộp ảnh phủ và ghi năm động tác, trong đó giật mình (`trung`) lấy từ đầu cú ngã. Vải xanh lam được game đổi sang màu phe; con nào không theo phe thì để `hoang=1`. Trùm cần `dich`, giây mà đòn chạm đất, để bụi và rung khớp với đòn.
 
 Cần Python có `bpy` 5.3, `numpy`, `scipy`, `Pillow`. Sửa cử động nào xong cũng phải chạy `xuyen.py` rồi xem lại phim.

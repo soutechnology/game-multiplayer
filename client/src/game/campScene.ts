@@ -479,7 +479,7 @@ export class CampScene {
     }
     w.root.zIndex = w.root.y;
     if (w.rig) {
-      w.rig.show(w.body, { clip: next ? "di" : "dung", heading: w.heading, speed: (w.speed * UNIT) / PERSON }, now, w.root.x, w.root.y, PERSON);
+      w.rig.show(w.body, { clip: next ? "di" : w.toil ? "danh" : "dung", heading: w.heading, speed: (w.speed * UNIT) / PERSON }, now, w.root.x, w.root.y, PERSON);
       w.body.tint = this.warmth(w.root)[0];
       return;
     }

@@ -16,9 +16,10 @@ import { battleAt } from "./battleClock.ts";
 import { ORDER_EFFECT, land, launch } from "./battleFx.ts";
 import { BOSS_HEIGHT, BossSprite, bossLook } from "./bossSprite.ts";
 import { CampScene, type CampLook } from "./campScene.ts";
-import { closeRigStage, openRigStage, rigStage } from "./rigStage.ts";
+import { closeRigStage, isRigged, openRigStage, rigStage } from "./rigStage.ts";
+import { RigGroup } from "./rigWear.ts";
 import { createDecor, destroyAll, noDecor, swayDecor, type Decor } from "./decor.ts";
-import { LightLayers, Livery, Torch, type NightArt, type Spots } from "./lights.ts";
+import { ArmyGlow, LightLayers, Livery, type NightArt, type Spots } from "./lights.ts";
 import { Sky } from "./sky.ts";
 import { REGION_ZOOM, RegionLayer } from "./regions.ts";
 import { drawTerritory } from "./territory.ts";
@@ -82,6 +83,31 @@ const MAX_FAULTS = 5;
 
 /** Đoàn Chạy Đói và Đám Cướp Đói: cả nhóm nằm trong một hình. Chưa có gói hình thì vẽ vài người gánh gồng thay vào. */
 function createBand(bandit = false): { root: Container; play: (seconds: number, vx: number, vy: number) => void } {
+  return BAND[bandit ? "bandit" : "hungry"].every(({ code }) => isRigged(code)) ? createRiggedBand(bandit) : createFlatBand(bandit);
+}
+
+/** Người trong nhóm và chỗ đứng của từng người. */
+const BAND = {
+  hungry: [{ code: "chay_doi_ganh", x: 4, y: 12 }, { code: "chay_doi_me", x: -25, y: 2 }, { code: "chay_doi_ganh", x: -8, y: -16 }, { code: "chay_doi_me", x: 28, y: -6 }],
+  bandit: [{ code: "cuop", x: 12, y: 12 }, { code: "cuop_duoc", x: -20, y: 4 }, { code: "cuop", x: -4, y: -14 }, { code: "cuop_duoc", x: 30, y: -6 }],
+} as const;
+
+type Band = ReturnType<typeof createBand>;
+
+function createRiggedBand(bandit: boolean): Band {
+  const root = new Container();
+  let flat: Band | null = null;
+  const group = new RigGroup(root, BAND[bandit ? "bandit" : "hungry"], 0xffffff, () => { flat = createFlatBand(bandit); root.addChild(flat.root); });
+  let heading = Math.PI / 4;
+  return { root, play: (seconds, vx, vy) => {
+    if (flat) return flat.play(seconds, vx, vy);
+    const [moving, at] = [vx !== 0 || vy !== 0, root.parent!];
+    if (moving) heading = Math.atan2(vy, vx);
+    group.show({ clip: moving ? "di" : "dung", heading, speed: Math.hypot(vx * TILE_W, vy * TILE_H) / at.scale.x }, seconds, at.x, at.y, at.scale.x);
+  } };
+}
+
+function createFlatBand(bandit: boolean): Band {
   const root = new Container();
   const code = bandit ? "cuop_doi" : "chay_doi";
   const modelled = loadModel(code, root);
@@ -121,6 +147,7 @@ function drawBand(bandit: boolean): Graphics {
 
 /** Hướng con thú canh ổ quay mặt. Không lật hình để bóng đổ luôn về một phía. */
 const LAIR_SIDES = ["dn", "n", "d"] as const;
+const LAIR_HEADINGS = { dn: Math.PI / 4, n: Math.PI / 2, d: 0 } as const;
 
 export class MapView {
   private readonly app = new Application();
@@ -132,7 +159,7 @@ export class MapView {
   private readonly lights = new LightLayers();
   /** Chữ và huy hiệu vẽ trên lớp ánh sáng, để lửa không làm nhòe. */
   private readonly captions = new RenderLayer();
-  private readonly torches = new Map<string, Torch>();
+  private readonly armyGlows = new Map<string, ArmyGlow>();
   private art: NightArt = { textures: {}, glows: {}, spots: {}, bits: {} };
   private swayTurn = 0;
   private readonly wallLayer = new Graphics();
@@ -329,8 +356,8 @@ export class MapView {
 
   /** Đội quân, đoàn người và bầy thú chỉ giữ hình khi bản đồ đang mở, để vào trại thì trả bộ nhớ. */
   private clearMovers(): void {
-    for (const torch of this.torches.values()) torch.destroy();
-    this.torches.clear();
+    for (const glow of this.armyGlows.values()) glow.destroy();
+    this.armyGlows.clear();
     for (const map of [this.actors, this.bands] as Map<string, Container>[]) {
       for (const item of map.values()) item.destroy({ children: true });
       map.clear();
@@ -544,9 +571,9 @@ export class MapView {
     this.updateWind(seconds, scale);
     this.regions?.update(this.client.getSnapshot().spiral, scale, this.viewport.getVisibleBounds(), this.client.getSnapshot().player!.camp);
     this.updateLand(scale, seconds);
+    rigStage()?.look(this.viewport.getVisibleBounds(), pixels);
     this.updateSites(scale, seconds);
     this.updateBosses(seconds);
-    rigStage()?.look(this.viewport.getVisibleBounds(), pixels);
     this.updateActors(seconds, scale);
     rigStage()?.flush();
     this.drawWalls(scale);
@@ -749,7 +776,7 @@ export class MapView {
     else if (site.kind === "beast") {
       // Hình bãi là ổ trống, con thú cử động đứng ngay trước cửa ổ.
       const { beast } = site;
-      void loadModel(beast, root)?.then(({ body }) => {
+      const flat = () => void loadModel(beast, root)?.then(({ body }) => {
         if (root.destroyed) return;
         // Toạ độ có thể âm, nên lấy trị tuyệt đối trước khi chia dư.
         const shift = Math.abs(site.x * 7 + site.y * 13) % 4;
@@ -765,6 +792,14 @@ export class MapView {
         };
         view.play(0);
       }, () => undefined);
+      if (isRigged(beast)) {
+        const den = new Container({ y: 6 });
+        root.addChildAt(den, root.getChildIndex(label));
+        const guard = new RigGroup(den, [{ code: beast, x: 0, y: 0 }], 0xffffff, flat);
+        const heading = LAIR_HEADINGS[LAIR_SIDES[Math.abs(site.x + site.y) % LAIR_SIDES.length]!];
+        // Cỡ của root chỉ có sau khi bãi đã đặt lên bản đồ, nên đọc lại mỗi khung.
+        view.play = (seconds) => guard.show({ clip: "dung", heading }, seconds, root.x, root.y + 6 * root.scale.y, root.scale.x);
+      } else flat();
     }
     return view;
   }
@@ -1029,8 +1064,8 @@ export class MapView {
     for (const map of [this.actors, this.bands] as Map<string, Container>[]) {
       for (const [id, item] of map) {
         if (present.has(id)) continue;
-        this.torches.get(id)?.destroy();
-        this.torches.delete(id);
+        this.armyGlows.get(id)?.destroy();
+        this.armyGlows.delete(id);
         item.destroy({ children: true });
         map.delete(id);
         this.bandPlay.delete(id);
@@ -1047,9 +1082,9 @@ export class MapView {
       this.campSpots.delete(id);
       this.markDirty([[Math.floor(spot.x / FOG_CELL), Math.floor(spot.y / FOG_CELL)]]);
     }
-    for (const [id, torch] of this.torches) {
+    for (const [id, glow] of this.armyGlows) {
       const bearer = this.actors.get(id) ?? this.bands.get(id)!;
-      torch.update(bearer.x, bearer.y, bearer.scale.x, bearer instanceof Actor && !bearer.squad ? 26 : 44, seconds);
+      glow.update(bearer.x, bearer.y, bearer.scale.x, bearer instanceof Actor && !bearer.squad ? 26 : 44, seconds);
     }
     this.drawPaths(units, scale);
   }
@@ -1073,7 +1108,7 @@ export class MapView {
       this.bands.set(id, root);
       this.objectLayer.addChild(root);
       this.captions.attach(label);
-      this.giveTorch(id, root, null, -34, 2);
+      this.armyGlows.set(id, new ArmyGlow(this.art, this.lights, null));
     }
     const { x, y } = predict(other, now);
     root.position.set(x * TILE_W, y * TILE_H);
@@ -1090,17 +1125,10 @@ export class MapView {
       this.actors.set(id, actor);
       this.objectLayer.addChild(actor);
       this.captions.attach(...actor.captions);
-      // Thú không cầm đuốc.
-      if (look.faction) this.giveTorch(id, actor, FACTION_COLOR[look.faction], look.squad ? -40 : -17, look.squad ? 6 : 2);
+      // Thú không có vũng sáng.
+      if (look.faction) this.armyGlows.set(id, new ArmyGlow(this.art, this.lights, FACTION_COLOR[look.faction]));
     }
     return actor;
-  }
-
-  private giveTorch(id: string, bearer: Container, color: number | null, x: number, y: number): void {
-    const torch = new Torch(this.art, this.lights, color);
-    torch.root.position.set(x, y);
-    bearer.addChild(torch.root);
-    this.torches.set(id, torch);
   }
 
   private showCamp(id: string, x: number, y: number, faction: OtherEntity["faction"], name: string, present: Set<string>, seconds: number, outpost?: "doanh_trai" | "doanh_trai_dung"): void {

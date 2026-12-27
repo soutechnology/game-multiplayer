@@ -25,6 +25,12 @@ const WIDE: ReadonlySet<string> = new Set(["cuoi_mai", "cuoi_gio", "lua_bay", "k
 /** Lính 3D to ngang và vung vũ khí rộng, nên đứng thành hai cột so le để thấy rõ từng người. */
 const TROOP: readonly (readonly [number, number])[] = [[27, 25], [-19, 19], [36, -1], [-9, -7], [21, -27], [-28, -30]];
 const HAULERS: readonly (readonly [number, number])[] = [[12, 24], [26, -2], [0, -26]];
+/** Thú, lính cưỡi thú và người lăn đá dựng 3D to ngang, nên ba con đứng thưa. */
+const PACK: readonly (readonly [number, number])[] = [[-26, 24], [36, 4], [-22, -24]];
+const PACKED: ReadonlySet<string> = new Set(["cuoi_mai", "cuoi_gio", "lan_da", "thu_gio", "cua_dat", "oc_bun", "quan_reu"]);
+
+/** Đội hình của một đạo quân vẽ bằng lính 3D. */
+const drill = (code: string, aloft: boolean) => (aloft ? FLIGHT : PACKED.has(code) ? PACK : code === "keo_luy" ? HAULERS : TROOP);
 const ALONE: readonly (readonly [number, number])[] = [[0, 0]];
 
 /** Hướng nhìn trên màn hình: 8 hướng, đánh số theo chiều kim đồng hồ từ hướng phải. */
@@ -176,13 +182,14 @@ export class Actor extends Container {
     this.ring.ellipse(0, 2, reach, reach * 0.55).fill({ color, alpha: 0.18 }).stroke({ color: look.own ? 0xffffff : color, width: 2.5, alpha: 0.95 });
     this.ring.visible = false;
     this.addChild(this.ring);
-    const men = (look.squad ? (isRigged(this.picture) ? (WIDE.has(look.code) ? HAULERS : TROOP) : this.aloft ? FLIGHT : isShip(look.code as Troop) ? FLEET : WIDE.has(look.code) ? HERD : SQUAD) : ALONE).map(([x, y]): Member => {
+    const men = (look.squad ? (isRigged(this.picture) ? drill(look.code, this.aloft) : this.aloft ? FLIGHT : isShip(look.code as Troop) ? FLEET : WIDE.has(look.code) ? HERD : SQUAD) : ALONE).map(([x, y]): Member => {
       const root = new Container();
       const body = new Sprite(this.flat);
       const tint = new Sprite();
       tint.visible = false;
       if (look.faction) tint.tint = FACTION_COLOR[look.faction];
-      if (this.aloft) root.addChild(new Graphics().ellipse(0, 0, 22, 8).fill({ color: 0x0b2129, alpha: 0.26 }));
+      // Hình 3D tự đổ bóng.
+      if (this.aloft && !isRigged(this.picture)) root.addChild(new Graphics().ellipse(0, 0, 22, 8).fill({ color: 0x0b2129, alpha: 0.26 }));
       root.addChild(body, tint);
       root.position.set(x, y);
       return { root, body, tint, baseX: x, baseY: y, phase: (((x * 7 + y * 13) % 6) + 6) % 6, up: false, fellAt: -Infinity, hitAt: -Infinity, rig: null };
@@ -393,7 +400,7 @@ export class Actor extends Container {
   /** Đang bước đi, để bản đồ thả bụi dưới chân. */
   get marching(): boolean { return this.action === "di"; }
 
-  get top(): number { return !this.look.squad ? -52 : this.aloft ? -112 : isRigged(this.picture) ? -98 : WIDE.has(this.look.code) ? -88 : -76; }
+  get top(): number { return !this.look.squad ? -52 : this.aloft ? (isRigged(this.picture) ? -146 : -112) : isRigged(this.picture) ? -98 : WIDE.has(this.look.code) ? -88 : -76; }
 
   private drawBar(share: number, seconds: number): void {
     const dt = Math.min(0.1, Math.max(0, seconds - this.lastDraw));

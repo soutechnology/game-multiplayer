@@ -1,7 +1,10 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { BEAST, BOSS, TROOPS, isFlyer, isShip } from "@game/shared";
 import { CLIPS, HIDDEN, RIG_FPS, TILT_COS, TILT_SIN, boxOf, readRig, shelve, skinned, turnTo, type Rig } from "../src/game/rig.ts";
 
+/** Người ngồi trên lưng thú, không đo chiều cao như người đứng. */
+const MOUNTED = new Set(["cuoi_gio", "cuoi_mai", "trinh_sat"]);
 const folder = new URL("../../assets/quan_3d/", import.meta.url);
 const files = readdirSync(folder).filter((f) => f.endsWith(".glb"));
 const rigs = new Map<string, Rig>(files.map((file) => {
@@ -10,13 +13,18 @@ const rigs = new Map<string, Rig>(files.map((file) => {
 }));
 
 describe("lính 3D", () => {
-  it("đủ tám binh chủng, mỗi con có đủ năm động tác 60 dáng mỗi giây", () => {
-    expect([...rigs.keys()].sort()).toEqual(["bay_ho", "cung_bup", "keo_luy", "lao_day", "loi_bun", "quang_lua", "sao_vot", "vach_da"]);
+  it("đủ mọi binh chủng trên bộ, thú, trùm và dân, mỗi con có đủ năm động tác 60 dáng mỗi giây", () => {
+    const units = TROOPS.filter((code) => !isShip(code) && !isFlyer(code));
+    const beasts = Object.keys(BEAST);
+    const bosses = Object.keys(BOSS).flatMap((boss) => (boss === "song_tuong_bun" ? [`trum_${boss}_0`, `trum_${boss}_1`] : [`trum_${boss}`]));
+    const others = ["trinh_sat", "nguoi_lam", "chay_doi_me", "chay_doi_ganh", "cuop", "cuop_duoc"];
+    expect([...rigs.keys()].sort()).toEqual([...units, ...beasts, ...bosses, ...others].sort());
     for (const { clips } of rigs.values()) for (const clip of CLIPS) expect(clips[clip].length).toBeGreaterThan(RIG_FPS / 2);
   });
 
-  it("đứng thẳng trên mặt đất, cao cỡ người thật", () => {
+  it("người đứng thẳng trên mặt đất, cao cỡ người thật", () => {
     for (const [code, rig] of rigs) {
+      if (code in BEAST || code.startsWith("trum_") || MOUNTED.has(code)) continue;
       const heights = Array.from(rig.part, (part, v) => (part ? NaN : skinned(rig, v, rig.clips.dung.start)[1])).filter((y) => !Number.isNaN(y));
       expect(Math.min(...heights), code).toBeCloseTo(0, 0);
       expect(Math.max(...heights), code).toBeGreaterThan(1.4);
