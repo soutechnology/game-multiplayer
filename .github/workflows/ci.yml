@@ -157,7 +157,7 @@ jobs:
       - run: |
           ban=$(bash may-chu.sh sao-luu | tail -1)
           echo KHOIPHUC | bash may-chu.sh khoi-phuc "$ban"
-      - run: bash may-chu.sh mo-cua "2099-01-01 19:00" | grep '19:00 ngày 15/01/2099  Mở Biên viễn'
+      - run: bash may-chu.sh mo-cua "2099-01-01 19:00" | grep '19:00 ngày 16/01/2099  Mở Biên viễn'
       - run: "! curl --silent --max-time 3 http://localhost:8080/"
 
   # Chỉ chạy khi mọi việc ở trên đều xanh.
