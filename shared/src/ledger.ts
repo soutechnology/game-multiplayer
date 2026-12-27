@@ -148,6 +148,7 @@ export const WHY: Partial<Record<Why, WhyInfo>> = {
   gearWear: { name: "Đổi trang bị cho tướng" }, gearPick: { name: "Chọn loại trang bị", gains: ["trang_bi"] }, gearBreak: { name: "Tách trang bị ra mảnh", gains: ["trang_bi"] }, gearTrade: { name: "Đổi mảnh lấy trang bị", gains: ["trang_bi"] },
   carve: { name: "Khắc cấp nghề", gains: ["nghe"] }, quirk: { name: "Chọn nét riêng" }, tidy: { name: "Dọn bãi" }, resplit: { name: "Chia lại cấp nghề", gains: ["nghe"] },
   claim: { name: "Nhận thưởng nhiệm vụ", gains: ["tai_nguyen", "phut", "manh"] },
+  claim_daily: { name: "Nhận thưởng việc hôm nay", gains: ["tai_nguyen", "phut"] },
   guard: { name: "Phòng thiên tai" }, repair: { name: "Sửa trại sau thiên tai" }, cure: { name: "Chữa dịch" }, meal: { name: "Đổi cách ăn" },
   aid: { name: "Cứu trợ vùng đất" }, band: { name: "Giúp đoàn chạy đói" },
   dispatch: { name: "Đưa quân ra khỏi trại" }, march: { name: "Điều quân" }, explore: { name: "Cho trinh sát dò mây" }, stop: { name: "Cho quân dừng" }, recall: { name: "Gọi quân về" }, skip: { name: "Bỏ qua phần xem trận" }, hurry: { name: "Xem trận nhanh gấp đôi" },

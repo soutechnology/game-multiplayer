@@ -1,12 +1,13 @@
 import { randomUUID } from "node:crypto";
 import {
+  DAILY_REWARD, dailyClaimed, dailyReady, markDaily, tripsToBag,
   BRANCH, FLYER, GENERAL, SHIP, REGIONAL_TRAINING, TIER, TRAINING, addTroops, batchLimit, breakGear, pickGear, tradeGear, wearGear, batchPart, branchUnlocked, canFinishFree, canPay, canPlace, carve, carveBlocked, chooseQuirk, countTroops, craftSpeed, isShort, thriftPace, cureBlocked, guardBlocked, guardPrice, prepareCamp, repairBlocked, startCure, startRepair, doneToday, untidyYards, earn, freeBuilders, healPrice, isFlyer, isRegional, isShip, isStanding, learnPrice, raiseSkill, regionalBlocked, skillBlocked, troopKey, unlockBlocked, unlockLeader, openChapters, CHAPTERS, pay, questDone, questReward, quirkBlocked, recruitLimit, resplitBlocked, studyPrice, trainPrice, upgradeBlocked, upgradePrice, PRODUCER, BUILDINGS, MATERIAL_NAME, returnMaterials, materialsHeld, materialsNeeded, takeMaterials, troopMaterial,
   type Barracks, type Branch, type CampState, type Command, type General, type Job, type LearnRules, type NatureEvent, type Zone, type Origin, type Price, type Regional, type Tier, type Troop, type Troops, type Yard, type Materials,
 } from "@game/shared";
 import { CommandError } from "./errors.ts";
 
 /** Lệnh chỉ đụng tới trại, không đụng tới bản đồ. */
-export type CampOrder = Extract<Command, { t: "build" | "upgrade" | "finish" | "place" | "train" | "cancel" | "speedup" | "dismiss" | "heal" | "meal" | "guard" | "repair" | "cure" | "study" | "carve" | "quirk" | "tidy" | "resplit" | "claim" | "learn" | "leaderUnlock" | "leaderSkill" | "leaderGround" | "gearWear" | "gearPick" | "gearBreak" | "gearTrade" }>;
+export type CampOrder = Extract<Command, { t: "build" | "upgrade" | "finish" | "place" | "train" | "cancel" | "speedup" | "dismiss" | "heal" | "meal" | "guard" | "repair" | "cure" | "study" | "carve" | "quirk" | "tidy" | "resplit" | "claim" | "claim_daily" | "learn" | "leaderUnlock" | "leaderSkill" | "leaderGround" | "gearWear" | "gearPick" | "gearBreak" | "gearTrade" }>;
 
 /** Phần nhanh thêm nhờ nghiên cứu liên minh, 0,1 nghĩa là nhanh hơn 10%. */
 export interface Boost { study: number; train: number }
@@ -231,6 +232,13 @@ export function applyOrder(camp: CampState, order: CampOrder, origin: Origin, bo
       pay(camp, bag, 1);
       camp.speedupMinutes += minutes;
       camp.claimed.push(quest.id);
+      return;
+    }
+    case "claim_daily": {
+      if (!dailyReady(camp, order.craft, pace)) throw new CommandError(dailyClaimed(camp, order.craft, pace) ? "Hôm nay bạn đã nhận thưởng việc này rồi." : "Việc hôm nay chưa xong.");
+      pay(camp, tripsToBag(camp, DAILY_REWARD.trips), 1);
+      camp.speedupMinutes += DAILY_REWARD.minutes;
+      markDaily(camp, order.craft);
       return;
     }
   }

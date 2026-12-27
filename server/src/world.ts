@@ -1,5 +1,5 @@
 import {
-  BATTLE, BEAST_REWARD, CAMP_VISION, CHUNK, FACTIONS, FOG_CELL, GATHER, GENERAL_LEVEL, MAX_LEVEL, NAVY, ORIGIN, PEOPLE, POINTS, SCOUTS, SITES, STAMINA, START_RADIUS, START_REVEAL, TRAIT, Tile, UNIT_STATS,
+  BATTLE, BEAST_REWARD, beastReward, CAMP_VISION, CHUNK, FACTIONS, FOG_CELL, GATHER, GENERAL_LEVEL, MAX_LEVEL, NAVY, ORIGIN, PEOPLE, POINTS, SCOUTS, SITES, STAMINA, START_RADIUS, START_REVEAL, TRAIT, Tile, UNIT_STATS,
   AIR, AIR_REFUSAL, JOINT, flightRange, isAirborne, ExploredMap, addTroops, armyVision, bestLeader, cargoCount, cargoRoom, retreatPace, shorePower, shoreReach, soloRole, groundAt, hasTrait, isFleet, leadSide, leaderBusy, orderOf, pathLength, regionAt, rewardWin, seenSoldiers, shareOf, shoreFleet, slowest, squadProblem, OUTPOST, BRANCH, GENERAL, LEADER_NAME, fighters, fullMeter, meterAt, hurtLeaders, isSolo, leadAfter, leaderHp, outpostCost, outpostRefund, squadSpeed, steer, tendWounded, tireArmy, vigorPower, vigorState, VIGOR, LEADER_HP, REGIONAL_TRAINING, battleSeconds, beastSeconds, beastSide, beastTroops, carryPoints, cellKey, countTroops, createMarch, fight, gameDay, gatherBonus, homeFaction, isHungry, marchAt, marchPace, nearestFog, newCamp, parseTroop, pay, addMaterial, goodPoints, isMaterial, materialHaul, regionMaterial,
   RELOCATE, FLAG, LOOT, MINE, RING, RINGS, DEED_LIMIT, applyCraftRules, campForce, campRow, campScale, craftRules, doneToday, earn, findRegion, marchBoost, marksOf, quirk, worldDay, dropShield, facePoint, newbieDays, ringAt, safeUntil, takeGems, takeLoot, DEFAULT_TUNING, applyTuning, readTuning, tuning, canPay, isWarLand, settle, tripMinutes, tripsToBag, wardCapacity, jobTroops,
   type Army, battleEnd, type BattleResult, type BattleSide, type Chore, type CampState, type Cell, type Faction, type FogBlock, type General, type Lead, type Leader, type March, type Motion, type Origin, type OtherEntity, type OwnUnit, type PlayerInfo, type Point,
@@ -1511,15 +1511,16 @@ export class World {
     const solo = isSolo(army);
     addTroops(army.troops, battle.fallen, -1);
     addTroops(army.wounded, battle.fallen);
-    const reward = battle.won ? tripsToBag(camp, BEAST_REWARD.trips, BEAST_REWARD.share) : {};
-    const minutes = battle.won ? BEAST_REWARD.minutes : 0;
-    const shards = battle.won ? rewardWin(camp, army.leaders, now, this.pace) : null;
+    const prize = beastReward(task.level, task.level > camp.stats.bestBeast);
+    const reward = battle.won ? tripsToBag(camp, prize.trips, BEAST_REWARD.share) : {};
+    const minutes = battle.won ? prize.minutes : 0;
+    const shards = battle.won ? rewardWin(camp, army.leaders, now, this.pace, prize.scale) : null;
     const toll = this.afterBattle(draft, unit, army, solo, sent);
     if (battle.won) {
       pay(camp, reward, 1);
       camp.speedupMinutes += minutes;
       camp.stats.wins++;
-      earn(camp, task.bandit ? "dep_cuop" : "thang_thu", this.pace);
+      earn(camp, task.bandit ? "dep_cuop" : "thang_thu", this.pace, { times: prize.scale });
       if (!task.bandit) this.spiral.harvested(unit.x, unit.y, BEAST_REWARD.trips * (BEAST_REWARD.share.luong ?? 0));
       camp.stats.bestBeast = Math.max(camp.stats.bestBeast, task.level);
       const site = this.sites.get(task.site);

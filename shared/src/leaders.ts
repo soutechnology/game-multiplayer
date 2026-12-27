@@ -101,8 +101,8 @@ export function giveExp(camp: CampState, general: General, exp: number): void {
   if (own.level >= cap) own.exp = Math.min(own.exp, expToNext(own.level) - 1);
 }
 /** Thưởng sau một trận thắng thú: kinh nghiệm cho tướng dẫn quân, và mảnh tướng. Trả về số mảnh vừa nhận. */
-export function rewardWin(camp: CampState, command: Lead | undefined, now: number, pace: number): Record<Rarity, number> {
-  const exp = GENERAL_LEVEL.perFight * campScale(camp);
+export function rewardWin(camp: CampState, command: Lead | undefined, now: number, pace: number, scale = 1): Record<Rarity, number> {
+  const exp = Math.round(GENERAL_LEVEL.perFight * campScale(camp) * scale);
   if (command) {
     giveExp(camp, command.chief, exp);
     if (command.deputy) giveExp(camp, command.deputy, exp * GENERAL_LEVEL.deputyShare);

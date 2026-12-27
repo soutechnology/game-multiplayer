@@ -133,7 +133,8 @@ export const helpsLeft = ({ craft, at }: CampState, pace: number): number => DEE
 export const pointsToday = ({ craft, at }: CampState, id: Craft, pace: number): number => (craft.day === gameDay(at, pace) ? craft.today[id] : 0);
 
 /** Cộng điểm cho một việc vừa làm xong, tính theo giờ của trại. share: việc làm chưa trọn thì được một phần. once: khóa của việc chỉ tính một lần mỗi ngày. */
-export function earn(camp: CampState, deed: Deed, pace: number, { share = 1, once }: { share?: number; once?: string } = {}): number {
+/** times: nhân điểm của việc, dùng cho bầy thú cấp cao. */
+export function earn(camp: CampState, deed: Deed, pace: number, { share = 1, once, times = 1 }: { share?: number; once?: string; times?: number } = {}): number {
   newDay(camp, pace);
   const { craft } = camp;
   if (once) {
@@ -143,12 +144,20 @@ export function earn(camp: CampState, deed: Deed, pace: number, { share = 1, onc
   if (deed === "giup_dong_minh" && ++craft.helps > DEED_LIMIT.helpsPerDay) return 0;
   delete craft.resting;
   const { craft: id } = DEED[deed];
-  const raw = craft.today[id] + live.points[deed] * Math.max(0, Math.min(1, share));
+  const raw = craft.today[id] + live.points[deed] * Math.max(0, Math.min(1, share)) * times;
   const got = (credited(raw, live) - credited(craft.today[id], live)) * (camp.at < craft.doubleUntil ? 2 : 1);
   craft.today[id] = raw;
   craft.points[id] += got;
   return got;
 }
+/** Việc mỗi ngày của từng nghề: làm đủ chừng này điểm thô của nghề đó trong ngày thì nhận thưởng một lần. */
+export const DAILY_GOAL: Record<Craft, number> = { hai_luom: 30, san_danh: 12, che_tac: 30, do_duong: 20, quay_quan: 10 };
+export const DAILY_REWARD = { trips: 0.15, minutes: 5 } as const;
+const dailyKey = (id: Craft) => `ngay:${id}`;
+export const dailyClaimed = (camp: CampState, id: Craft, pace: number): boolean => doneToday(camp, dailyKey(id), pace);
+export const dailyReady = (camp: CampState, id: Craft, pace: number): boolean => pointsToday(camp, id, pace) >= DAILY_GOAL[id] && !dailyClaimed(camp, id, pace);
+/** Ghi đã nhận. Chỉ gọi khi dailyReady. */
+export const markDaily = ({ craft }: CampState, id: Craft): void => { craft.once.push(dailyKey(id)); };
 /** Vùng này chưa tới bao giờ thì được điểm Dò đường. */
 export function findRegion(camp: CampState, region: Region, pace: number): boolean {
   if (camp.craft.found.includes(region)) return false;

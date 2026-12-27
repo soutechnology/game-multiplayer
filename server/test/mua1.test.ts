@@ -91,6 +91,20 @@ describe("xây trại", () => {
     expect(builder.camp.speedupMinutes).toBe(minutes);
   }, 30_000);
 
+  it("việc hôm nay: chưa đủ điểm thì không nhận được", async () => {
+    const { device } = await newcomer("Việc Ngày");
+    expect(await device.command({ t: "claim_daily", craft: "che_tac" })).toMatch(/chưa xong/);
+    expect(await device.command({ t: "build", building: "ruong", x: 1, y: 1 })).toBeNull();
+    await device.until(() => device.camp.buildings.ruong.level === 1, 20_000);
+    await device.until(() => device.camp.craft.today.che_tac >= 20, 20_000);
+    expect(await device.command({ t: "build", building: "kho", x: 6, y: 1 })).toBeNull();
+    await device.until(() => device.camp.craft.today.che_tac >= 30, 20_000);
+    const minutes = device.camp.speedupMinutes;
+    expect(await device.command({ t: "claim_daily", craft: "che_tac" })).toBeNull();
+    expect(device.camp.speedupMinutes).toBe(minutes + 5);
+    expect(await device.command({ t: "claim_daily", craft: "che_tac" })).toMatch(/đã nhận/);
+  }, 60_000);
+
   it("rút ngắn chỉ trừ đúng số giây việc đó còn lại", async () => {
     const { device } = await newcomer("Trừ Giây");
     const before = device.camp.speedupMinutes;
@@ -191,7 +205,8 @@ describe("ra bản đồ", () => {
 
     await web.until(() => web.all("report").length > 0, 20_000);
     const { report } = web.all("report")[0]!;
-    expect(report).toMatchObject({ kind: "battle", won: true, minutes: 2 });
+    // Lần đầu hạ cấp này nên được thêm 5 phút.
+    expect(report).toMatchObject({ kind: "battle", won: true, minutes: 7 });
     const { rows: log } = await sql.query("select * from battle_log");
     expect(log).toHaveLength(1);
     expect(log[0]).toMatchObject({
@@ -205,7 +220,7 @@ describe("ra bản đồ", () => {
     expect(ends).toHaveLength(1);
     expect(ends[0]).toMatchObject({
       battle_id: log[0].id, unit: log[0].attacker.unit, player: log[0].attacker.player, before: { troops: { "vach_da:1": 50 }, task: { kind: "fight" } }, after: { task: { kind: "return" } },
-      report: { id: report.id, battle: log[0].id, won: true, minutes: 2 },
+      report: { id: report.id, battle: log[0].id, won: true, minutes: 7 },
     });
     expect(ends[0].report.history).toBeUndefined();
     await web.until(() => !web.sites.has(beast.id));
