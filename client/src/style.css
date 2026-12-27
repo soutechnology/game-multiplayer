@@ -82,6 +82,11 @@ legend { padding: 0; margin-bottom: 6px; font-weight: 600; }
 .top { position: absolute; z-index: 5; top: 0; left: 0; right: 0; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: 8px; pointer-events: none;
   padding: calc(8px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) 0 calc(10px + env(safe-area-inset-left)); }
 .top > *, .top-row > * { pointer-events: auto; }
+/* Màn hình rộng: các thẻ xếp ngang hàng nhau thay vì chồng thành cột, cột cao thì che mất nhà trong trại. */
+@media (min-width: 900px) and (min-height: 601px) {
+  .top { display: flex; flex-wrap: wrap; align-items: center; align-content: flex-start; }
+  .top > .top-row { flex: 0 0 100%; } .top > .quest-chip { margin-top: 0; } .top > .food-warning { max-width: 620px; }
+}
 .top-row { width: 100%; display: flex; align-items: center; gap: 8px; pointer-events: none; }
 /* Chân dung, tài nguyên và thời hạn nằm gọn trên một dải, chừa chỗ cho cảnh trại. */
 .who { position: relative; flex: none; display: flex; align-items: center; gap: 8px; min-height: 0; padding: 0; color: #fff; text-align: left; line-height: 1.2; --c: var(--lam_uoc); }

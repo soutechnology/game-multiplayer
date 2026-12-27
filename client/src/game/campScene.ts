@@ -44,7 +44,7 @@ export interface CampHouse {
 }
 export interface CampLook { plot: number; faction: Faction; houses: readonly CampHouse[]; grid: boolean; /** Mã các loại lính đi lại trong trại. */ people: readonly string[] }
 
-interface House { root: Container; body: Sprite; ghost: Sprite; tint: Sprite; flames: { sprite: Sprite; phase: number }[]; glows: { sprite: Sprite; phase: number; size: number }[]; light: Sprite | null; banners: { cloth: Sprite; tint: Sprite; phase: number }[]; shot: Shot; key: string; view: CampHouse }
+interface House { scaffold?: Sprite[]; root: Container; body: Sprite; ghost: Sprite; tint: Sprite; flames: { sprite: Sprite; phase: number }[]; glows: { sprite: Sprite; phase: number; size: number }[]; light: Sprite | null; banners: { cloth: Sprite; tint: Sprite; phase: number }[]; shot: Shot; key: string; view: CampHouse }
 interface Walker { root: Container; body: Sprite; tint: Sprite; shade: Sprite; code: string; model: Model | null; path: [number, number][]; step: number; rest: number; dir: number; speed: number; phase: number; /** Chỗ làm đang giữ, tới nơi thì vung búa. */ post: (Post & { house: Building }) | null; rig: RigBody | null; heading: number }
 
 const hash = (x: number, y: number, salt: number): number => {
@@ -63,6 +63,7 @@ export class CampScene {
   private readonly ground: CampGround;
   private readonly houses = new Map<Building, House>();
   private readonly pending = new Set<string>();
+  private scaffold: Texture | null = null;
   private readonly art = new Map<string, Texture>();
   private readonly woods: { sprite: Sprite; phase: number }[] = [];
   /** Các ngọn lửa đang cháy, tính theo điểm trong cảnh. */
@@ -96,12 +97,15 @@ export class CampScene {
 
   /** specks: các hạt nhỏ và mảnh văng, dùng chung với bản đồ. */
   static async load(specks: Record<string, Texture>): Promise<CampScene> {
-    const [grass, forest, dirt, shots, trees] = await Promise.all([
+    const [grass, forest, dirt, shots, trees, scaffold] = await Promise.all([
       keepImage("/nen/nen_co.webp", true), keepImage("/nen/nen_rung.webp", true), keepImage("/nen/nen_trai.webp", true),
       fetch("/cong_trinh/cong_trinh.json").then((r) => r.json() as Promise<Record<string, Shot>>),
       keepSheet("/canh/trai@2x.json"),
+      keepImage("/cong_trinh/gian_giao.webp"),
     ]);
-    return new CampScene(new CampGround(grass, forest, dirt), shots, trees.textures, specks);
+    const scene = new CampScene(new CampGround(grass, forest, dirt), shots, trees.textures, specks);
+    scene.scaffold = scaffold;
+    return scene;
   }
 
   /** Đang xem bản đồ thì người trong trại nghỉ, trả lại hình đang mượn. */
@@ -224,10 +228,10 @@ export class CampScene {
       g.stroke({ color: 0xfff6dc, width: 2, alpha: 0.3 });
     }
     for (const h of houses) {
-      if (!h.held && h.raising === null) continue;
+      if (!h.held) continue;
       const box = [h.x * UNIT + 4, h.y * UNIT * CAMP_FLAT + 4, h.size * UNIT - 8, h.size * UNIT * CAMP_FLAT - 8] as const;
-      const color = h.held === "fits" ? 0x7fe08a : h.held === "blocked" ? 0xff6a4d : 0xf6e3b4;
-      g.roundRect(...box, 18).fill({ color, alpha: h.held ? 0.34 : 0.12 }).stroke({ color, width: h.held ? 6 : 3, alpha: h.held ? 0.95 : 0.6 });
+      const color = h.held === "fits" ? 0x7fe08a : 0xff6a4d;
+      g.roundRect(...box, 18).fill({ color, alpha: 0.34 }).stroke({ color, width: 6, alpha: 0.95 });
     }
   }
 
@@ -338,6 +342,26 @@ export class CampScene {
     for (const { sprite } of [...house.flames, ...house.glows]) sprite.visible = burning;
     if (house.light) house.light.visible = burning;
     for (const { cloth } of house.banners) cloth.parent!.visible = view.raising === null;
+    // Đang dựng hay đang nới thì có giàn giáo quanh nhà: cả giàn đứng sau nhà, mấy trụ phía trước đè lên trên.
+    const busy = view.working && !view.held && Boolean(this.scaffold);
+    if (busy && !house.scaffold) house.scaffold = this.frameUp(root, view.size);
+    for (const part of house.scaffold ?? []) part.visible = busy;
+  }
+
+  private frameUp(root: Container, size: number): Sprite[] {
+    const texture = this.scaffold!;
+    const { width: w, height: h } = texture;
+    const scale = (size * UNIT * 1.12) / w;
+    // Góc trên trái, bề ngang, bề cao của từng mảng, tính theo phần của hình.
+    const parts = [[0, 0, 1, 1], [0, 0.4, 0.27, 0.36], [0.52, 0.52, 0.48, 0.48], [0.38, 0.8, 0.2, 0.2]] as const;
+    return parts.map(([x, y, width, height], i) => {
+      const sprite = new Sprite(i ? new Texture({ source: texture.source, frame: new Rectangle(x * w, y * h, width * w, height * h) }) : texture);
+      sprite.scale.set(scale);
+      sprite.position.set((x - 0.5) * w * scale, (y - 0.64) * h * scale);
+      if (i) root.addChild(sprite);
+      else root.addChildAt(sprite, 0);
+      return sprite;
+    });
   }
 
   private liven(house: House, now: number, dt: number, still: boolean): void {
