@@ -16,7 +16,7 @@ Mỗi lính là một lớp trong `bo_linh.py`. `dong()` khai báo năm động 
 
 ```sh
 python art/khoi/linh_3d/xuat_linh.py cung_bup          # Python có bpy, numpy, scipy
-MAT=3200 TEXC=512 RA=nhe.glb python art/khoi/linh_3d/xuat_linh.py cung_bup   # bản ít mặt cho cả đạo quân
+TI=0.04 TEXC=512 RA=nhe.glb python art/khoi/linh_3d/xuat_linh.py cung_bup   # bản ít mặt cho cả đạo quân
 ```
 
 Vách Da khai bằng `tay`: đích của bàn tay so với ngực, `p` chỗ nắm, `d` dọc cán, `u` hướng bàn tay, `k` hướng khuỷu.
@@ -28,7 +28,8 @@ Sửa xong phải soi từng động tác ở khung lớn, từ trước, bên v
 ## Đưa vào game
 
 ```sh
-MAT=24000 RA=assets/quan_3d/cung_bup.glb python art/khoi/linh_3d/xuat_linh.py cung_bup
+RA=assets/quan_3d/cung_bup.glb python art/khoi/linh_3d/xuat_linh.py cung_bup   # giữ 75% số mặt Tripo, đổi bằng TI
+python art/khoi/goi_gon.py assets/quan_3d/cung_bup.glb
 ```
 
 Game tự nhận mọi tệp trong `assets/quan_3d`. `client/src/game/rig.ts` đọc tệp, `rigStage.ts` vẽ mọi người lính lên một tấm hình chung mỗi khung rồi bản đồ dán từng ô, `rigWear.ts` lo đổi dáng và quay người cho liền mạch. Vải xanh lam trong hình được đổi sang màu phe lúc vẽ, nên vải theo phe phải xanh lam và không thứ gì khác được xanh.

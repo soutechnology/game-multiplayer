@@ -8,7 +8,6 @@ import {
 } from "@game/shared";
 import { BoostContext, Cost, FactionContext, GatherContext, Icon, homeOf, Lack, LoreContext, Sheet, Slider, StatRow, num, type Run } from "./common.tsx";
 import { CraftPanel, Tidy } from "./CraftPanel.tsx";
-import { pictureOf } from "../game/picture.ts";
 import { JobLine } from "./JobLine.tsx";
 
 interface Props { building: Building; camp: CampState; origin: Origin; now: number; pace: number; day: number; run: Run; onOpen: (building: Building) => void; onPlace: (building: Building) => void; onLeaders: () => void; onClose: () => void }
@@ -238,7 +237,7 @@ export function Training({ barracks, camp, now, pace, run }: Pick<Props, "camp" 
 export function BranchIcon({ branch }: { branch: Troop }) {
   return (
     <span className="branch">
-      <img src={`/hinh/${pictureOf(branch)}_${useContext(FactionContext)}.webp`} alt="" height={68} />
+      <img src={`/hinh/${branch}_${useContext(FactionContext)}.webp`} alt="" height={68} />
       {!isShip(branch) && !isFlyer(branch) && <Icon name={`vai_${BRANCH[branch].role}`} size={22} />}
     </span>
   );
