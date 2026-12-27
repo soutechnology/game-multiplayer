@@ -24,7 +24,7 @@ export interface Rig {
   /** 0 thân, 1 đồ nghề, 2 lửa. */
   part: Float32Array;
   index: Uint32Array;
-  /** Cùng các đỉnh đó nhưng ít mặt hơn nhiều, cho bóng đổ và lúc nhìn xa. */
+  /** Cùng các đỉnh đó nhưng ít mặt hơn nhiều, chỉ dùng cho bóng đổ. */
   light: Uint32Array;
   /** Mỗi hàng một khung hình, mỗi xương ba điểm là ba hàng của ma trận. */
   poses: Float32Array;
@@ -40,12 +40,12 @@ export interface Rig {
   images: { body: Blob; gear: Blob };
 }
 
-interface Accessor { bufferView: number; byteOffset?: number; componentType: number; count: number; type: "SCALAR" | "VEC2" | "VEC3" | "VEC4" | "MAT4" }
+interface Accessor { bufferView: number; byteOffset?: number; componentType: number; normalized?: boolean; count: number; type: "SCALAR" | "VEC2" | "VEC3" | "VEC4" | "MAT4" }
 interface Gltf {
   /** pace, hit: ghi sẵn cho con bay, con bò và trùm, vì đo bàn chân không ra. */
   asset: { extras?: { pace?: number; hit?: number } };
   accessors: Accessor[];
-  bufferViews: { byteOffset?: number; byteLength: number }[];
+  bufferViews: { byteOffset?: number; byteLength: number; byteStride?: number }[];
   nodes: { name?: string; children?: number[]; mesh?: number; translation?: number[]; rotation?: number[]; scale?: number[] }[];
   skins: { joints: number[]; inverseBindMatrices: number }[];
   meshes: { primitives: { attributes: Record<string, number>; indices: number; material: number }[] }[];
@@ -56,7 +56,7 @@ interface Gltf {
 }
 
 const WIDTH = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT4: 16 } as const;
-const ARRAYS = { 5121: Uint8Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array } as const;
+const ARRAYS = { 5120: Int8Array, 5121: Uint8Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array } as const;
 /** Một khung bao dùng cho chừng này khung hình và chừng này hướng quay. */
 const SPAN = 8;
 const TURNS = 16;
@@ -70,10 +70,22 @@ export function readRig(file: ArrayBuffer): Rig {
   const gltf = JSON.parse(new TextDecoder().decode(new Uint8Array(file, 20, jsonLength))) as Gltf;
   const start = 28 + jsonLength;
   const read = (id: number) => {
-    const { bufferView, byteOffset = 0, componentType, count, type } = gltf.accessors[id]!;
+    const { bufferView, byteOffset = 0, componentType, normalized, count, type } = gltf.accessors[id]!;
     const Kind = ARRAYS[componentType as keyof typeof ARRAYS];
-    const from = start + (gltf.bufferViews[bufferView]!.byteOffset ?? 0) + byteOffset;
-    return new Kind(file.slice(from, from + count * WIDTH[type] * Kind.BYTES_PER_ELEMENT));
+    const view = gltf.bufferViews[bufferView]!;
+    const from = start + (view.byteOffset ?? 0) + byteOffset;
+    const width = WIDTH[type];
+    const step = view.byteStride ? view.byteStride / Kind.BYTES_PER_ELEMENT : width;
+    let values: InstanceType<typeof Kind> | Float32Array = new Kind(file.slice(from, from + ((count - 1) * step + width) * Kind.BYTES_PER_ELEMENT));
+    if (step !== width) {
+      const tight = new Kind(count * width);
+      for (let i = 0; i < count; i++) tight.set(values.subarray(i * step, i * step + width), i * width);
+      values = tight;
+    }
+    // Số nguyên chuẩn hóa đổi về số thực: chia cho giá trị lớn nhất của kiểu.
+    if (!normalized) return values;
+    const top = Kind === Int8Array ? 127 : Kind === Uint8Array ? 255 : 65535;
+    return Float32Array.from(values, (n) => n / top);
   };
 
   const pieces = gltf.meshes.flatMap((mesh) => mesh.primitives);

@@ -1,5 +1,5 @@
 """Xuất người, thú, trùm thành tệp nhẹ cho game: python xuat_game.py mã ra.glb
-Lấy nguyên cử động trong tệp <mã>.py (60 dáng mỗi giây), giảm số mặt, gộp ảnh phủ. LAM là thư mục chứa mô hình đã mở nén."""
+Lấy nguyên cử động trong tệp <mã>.py (60 dáng mỗi giây), giữ 75% số mặt (đổi bằng TI), gộp ảnh phủ. LAM là thư mục chứa mô hình đã mở nén."""
 import sys, os, io, json, struct, time, importlib
 import numpy as np, bpy, bmesh
 from PIL import Image
@@ -91,7 +91,7 @@ def anh_cua(mt):
     c = np.array((p.inputs['Emission Color'] if lua and p else k).default_value[:3], float); c = np.where(c < .0031308, c * 12.92, 1.055 * np.maximum(c, 1e-6) ** (1 / 2.4) - .055); return tuple(np.clip(c * 255, 0, 255).astype(int)), lua
 def doc(o, dich):
     d = o.data; h = bmesh.new(); h.from_mesh(d); bmesh.ops.triangulate(h, faces=h.faces); bmesh.ops.remove_doubles(h, verts=h.verts, dist=1e-5); h.to_mesh(d); h.free(); d.shape_keys and o.shape_key_clear()
-    if len(d.polygons) > dich * 1.05:
+    if len(d.polygons) > dich * 1.02:
         bpy.context.view_layer.objects.active = o; q = o.modifiers.new('g', 'DECIMATE'); q.ratio = dich / len(d.polygons); q.use_collapse_triangulate = True; bpy.ops.object.modifier_move_to_index(modifier='g', index=0); bpy.ops.object.modifier_apply(modifier='g'); d = o.data
     nv = len(d.vertices); P = np.empty(nv * 3, 'f4'); d.vertices.foreach_get('co', P); P = P.reshape(-1, 3) @ nghi_o[o.name][:3, :3].T + nghi_o[o.name][:3, 3]; d.calc_loop_triangles(); F = np.empty(len(d.loop_triangles) * 3, 'i4'); d.loop_triangles.foreach_get('vertices', F); Lp = np.empty_like(F); d.loop_triangles.foreach_get('loops', Lp); mt = np.empty(len(F) // 3, 'i4'); d.loop_triangles.foreach_get('material_index', mt)
     uv = np.zeros((len(d.loops), 2), 'f4'); d.uv_layers and d.uv_layers.active.data.foreach_get('uv', uv.reshape(-1)) ; a = khung(o); W = np.zeros((nv, N), 'f4')
@@ -101,10 +101,8 @@ def doc(o, dich):
     t = P[F.reshape(-1, 3)]; f = np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]); nm = np.zeros((nv, 3)); [np.add.at(nm, F.reshape(-1, 3)[:, k], f) for k in range(3)]; nm /= np.linalg.norm(nm, axis=1, keepdims=True).clip(1e-12)
     if np.ptp(P, 0).min() < 1e-6: nm = P - P.mean(0); nm /= np.linalg.norm(nm, axis=1, keepdims=True).clip(1e-12)   # dây nằm bẹp ở thế nghỉ, mỗi vòng một xương
     return dict(P=P, F=F.reshape(-1, 3), uv=uv[Lp].reshape(-1, 3, 2), mt=mt, W=W, N=nm, ms=[q.material for q in o.material_slots])
-MT, MD = K.get('mat', 24000), K.get('mat_do', 8000); tong = sum(len(o.data.polygons) for o in do) or 1
-con = MD; nho = sorted(do, key=lambda o: len(o.data.polygons)); phan = {}
-for i, o in enumerate(nho): q = min(len(o.data.polygons) * 2, max(24, con / (len(nho) - i))); phan[o.name] = q; con -= q
-G0 = [doc(o, MT) for o in than]; G1 = [doc(o, phan[o.name]) for o in do]
+TI = float(os.environ.get('TI', .75))   # giữ chừng này phần số mặt của bản Tripo
+G0 = [doc(o, len(o.data.polygons) * TI) for o in than]; G1 = [doc(o, len(o.data.polygons) * TI) for o in do]
 def tuoi(a, bh=1.14, tp=.16):
     c = a.astype('f4') / 255; l = (c @ np.array([.3, .59, .11], 'f4'))[..., None]; c = np.clip(l + (c - l) * bh, 0, 1); c = np.clip((c + tp * (c - .42) * 4 * c * (1 - c)) * np.array([.97, 1.03, 1.08], 'f4'), 0, 1)
     lo = (c[..., 2] - c[..., 0] > .15) & (c[..., 2] > c[..., 1] * .95) & (not K.get('hoang')); c[..., 1] = np.where(lo, np.minimum(c[..., 1], c[..., 2] * .85), c[..., 1])   # vải xanh ngọc cũng là vải theo phe
@@ -124,8 +122,8 @@ def gop(G, co, mau_boost):
         g['lua'] = np.zeros(len(g['F']), bool); u = g['uv']; u = np.c_[u[..., 0].ravel() % 1.0000001, 1 - u[..., 1].ravel() % 1.0000001].reshape(-1, 3, 2)
         for i in np.unique(g['mt']): q, lua = anh_cua(g['ms'][i]); x, y, w, h = o_[q.name if hasattr(q, 'name') else q]; k = g['mt'] == i; u[k] = (u[k] * [w, h] + [x, y]) / [W, H]; g['lua'][k] = lua
         g['uv'] = u
-    b = io.BytesIO(); Image.fromarray(tuoi(np.array(T_))).save(b, 'WEBP', quality=82, method=6); return b.getvalue()
-CO_T = K.get('anh', 1024 if len(than) == 1 else 768); A0, A1 = gop(G0, CO_T, 1), gop(G1, 512, 1) if G1 else None
+    b = io.BytesIO(); Image.fromarray(tuoi(np.array(T_))).save(b, 'WEBP', quality=88, method=6); return b.getvalue()
+CO_T = K.get('anh', 2048 if len(than) == 1 else 1536); A0, A1 = gop(G0, CO_T, 1), gop(G1, 1024, 1) if G1 else None
 if A1 is None: b = io.BytesIO(); Image.new('RGB', (8, 8), (120, 90, 60)).save(b, 'WEBP'); A1 = b.getvalue()
 
 # ---- ghi tệp

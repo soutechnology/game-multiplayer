@@ -27,10 +27,10 @@ def vat_vay(n, day=0., ru=0.):
     for b in 'lr':
         x = 'thigh_' + b; H = n.H; d = (n.Hd['calf_' + b] - n.Hd[x]).normalized(); g = max(0., (n.Q['pelvis'] @ Vector((0, -1, 0))).dot(d)); f = n.Q['pelvis'] @ Vector((0, -1, 0)); f = (f - d * f.dot(d)); f = f.normalized() if f.length > .05 else Vector((0, 0, 1)); ra['vay' + b] = Matrix.Translation(d * min(.20, .24 * g) + f * day * min(1, 2 * g)) @ Matrix.Translation(n.Hd[x]) @ Matrix.Rotation(-math.radians(ru) * nam, 4, d.cross(f)) @ Matrix.Translation(-n.Hd[x]) @ xuong_do(n, x) @ Matrix.Translation(-H[x])
     return ra
-def nhe(n, MAT, TEXC):
+def nhe(n, TI, TEXC):
     # Mảnh da áo trong tệp gốc rời nhau ở đường may. Phải hàn lại trước, không thì lúc giảm lưới các mảnh co về hai phía, hở thành vết nứt.
     h = bmesh.new(); h.from_mesh(n.luoi.data); bmesh.ops.remove_doubles(h, verts=h.verts, dist=1e-5); h.to_mesh(n.luoi.data); h.free()
-    bpy.context.view_layer.objects.active = n.luoi; m = n.luoi.modifiers.new('g', 'DECIMATE'); m.ratio = min(1, MAT / len(n.luoi.data.polygons)); bpy.ops.object.modifier_move_to_index(modifier='g', index=0); bpy.ops.object.modifier_apply(modifier='g'); nt = n.luoi.data.materials[0].node_tree
+    bpy.context.view_layer.objects.active = n.luoi; m = n.luoi.modifiers.new('g', 'DECIMATE'); m.ratio = TI; bpy.ops.object.modifier_move_to_index(modifier='g', index=0); bpy.ops.object.modifier_apply(modifier='g'); nt = n.luoi.data.materials[0].node_tree
     for q in nt.nodes:
         if q.type == 'TEX_IMAGE':
             c = q.image.name.startswith('Color'); q.image.scale(*[TEXC if c else TEXC // 2] * 2); tuoi(q.image) if c else None
@@ -61,4 +61,4 @@ def ghi(n, B, C, RA):
     n.dien.bao() if hasattr(n, 'dien') else None
     [bpy.data.objects.remove(o) for o in list(bpy.data.objects) if o not in (n.arm, n.luoi, n.vat)]
     bpy.ops.wm.save_as_mainfile(filepath=RA[:-4] + '.blend', compress=True) if os.environ.get('BLEND') else None
-    bpy.ops.export_scene.gltf(filepath=RA, export_format='GLB', export_animations=True, export_animation_mode='NLA_TRACKS', export_force_sampling=True, export_optimize_animation_size=True, export_image_format='WEBP', export_image_quality=82, export_yup=True, export_skins=True, export_attributes=False, export_materials='EXPORT'); print('XUAT', os.path.getsize(RA))
+    bpy.ops.export_scene.gltf(filepath=RA, export_format='GLB', export_animations=True, export_animation_mode='NLA_TRACKS', export_force_sampling=True, export_optimize_animation_size=True, export_image_format='WEBP', export_image_quality=88, export_yup=True, export_skins=True, export_attributes=False, export_materials='EXPORT'); print('XUAT', os.path.getsize(RA))
