@@ -102,13 +102,15 @@ export function CampScreen({ camp, faction, origin, now, day, pace, run, placing
     const least = Math.min(FIT_TILE, (w * 0.98) / plot, (h - TOP - BOTTOM) / (plot * CAMP_FLAT));
     const a = aim.current;
     // Máy tính, khi người chơi chưa tự kéo hay phóng: thu nhỏ và canh giữa để mọi nhà đã dựng, kèm tên, nằm giữa dải thẻ phía trên và menu phía dưới.
-    if (!a.own && h > LOW && w >= 700) {
+    // Màn thấp mà dùng chuột là máy tính phóng to 150%: thẻ và nút đã thu gọn, chỉ che hai góc trên trái và dưới.
+    const zoomed = h <= LOW && matchMedia("(pointer: fine)").matches;
+    if (!a.own && (h > LOW || zoomed) && w >= 700) {
       const houses = BUILDINGS.filter((b) => camp.buildings[b].level > 0).map((b) => ({ ...camp.buildings[b], size: BUILDING[b].size }));
       const [x0, x1] = [Math.min(...houses.map((p) => p.x)), Math.max(...houses.map((p) => p.x + p.size))];
       const [y0, y1] = [Math.min(...houses.map((p) => p.y)), Math.max(...houses.map((p) => p.y + p.size))];
-      const above = Math.max(TOP, (document.querySelector(".top")?.getBoundingClientRect().bottom ?? 0) + 8);
+      const above = zoomed ? TOP + 8 : Math.max(TOP, (document.querySelector(".top")?.getBoundingClientRect().bottom ?? 0) + 8);
       // Chừa chỗ cho menu và dòng tên, cấp dưới chân nhà hàng cuối.
-      const below = BOTTOM + 48;
+      const below = zoomed ? 70 : BOTTOM + 48;
       a.tile = Math.max(FIT_TILE, Math.min(44, (w * 0.9) / (x1 - x0), (h - above - below) / ((y1 - y0) * CAMP_FLAT + ROOF)));
       a.x = (x0 + x1) / 2;
       a.y = (y0 + y1) / 2 - ((above + ROOF * a.tile + h - below) / 2 - (TOP + (h - TOP - BOTTOM) / 2)) / (a.tile * CAMP_FLAT);
@@ -286,7 +288,7 @@ export function CampScreen({ camp, faction, origin, now, day, pace, run, placing
                   {level > 0 && !single && <span className="pips">{[1, 2, 3].map((n) => <s key={n} className={n <= level ? "on" : ""} />)}</span>}
                 </span>
                 {!arranging && !placing && (house.broken ? <i className="bubble bad" title="Đang hư, chỉ làm được một nửa">Hư</i>
-                  : untidy.includes(id) ? <button className="bubble tidy" onClick={tidy} aria-label="Dọn các bãi" title="Dọn các bãi"><Icon name="nghe_hai_luom" size={28} /></button>
+                  : untidy.includes(id) && !job ? <button className="bubble tidy" onClick={tidy} aria-label="Dọn các bãi" title="Dọn các bãi"><Icon name="nghe_hai_luom" size={28} /></button>
                   : hurt ? <i className="bubble" title="Có lính cần chữa"><Icon name="benh" size={26} /></i>
                   : ready && <i className="bubble up" title={id === "nha_chinh" ? "Lên Bậc Trại hoặc chọn nét riêng được" : "Nới nhà được"}><Icon name="nang_cap" size={26} /></i>)}
                 {job && <span className="timer"><i style={{ width: `${Math.min(1, 1 - (job.endAt - now) / (job.endAt - job.startAt)) * 100}%` }} /><em>{duration((job.endAt - now) / 1000)}</em></span>}
