@@ -151,6 +151,7 @@ export const WHY: Partial<Record<Why, WhyInfo>> = {
   carve: { name: "Khắc cấp nghề", gains: ["nghe"] }, quirk: { name: "Chọn nét riêng" }, tidy: { name: "Dọn bãi" }, resplit: { name: "Chia lại cấp nghề", gains: ["nghe"] },
   claim: { name: "Nhận thưởng nhiệm vụ", gains: ["tai_nguyen", "phut", "manh"] },
   claim_event: { name: "Nhận thưởng sự kiện", gains: ["tai_nguyen", "phut", "manh"] },
+  coupon: { name: "Nhập mã quà", gains: ["tai_nguyen", "phut", "manh", "trang_bi"], free: true },
   claim_daily: { name: "Nhận thưởng việc hôm nay", gains: ["tai_nguyen", "phut"] },
   guard: { name: "Phòng thiên tai" }, repair: { name: "Sửa trại sau thiên tai" }, cure: { name: "Chữa dịch" }, meal: { name: "Đổi cách ăn" },
   aid: { name: "Cứu trợ vùng đất" }, band: { name: "Giúp đoàn chạy đói" },

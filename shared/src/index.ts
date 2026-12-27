@@ -29,3 +29,4 @@ export * from "./load.ts";
 export * from "./notice.ts";
 export * from "./sukien.ts";
 export * from "./flame.ts";
+export * from "./coupon.ts";

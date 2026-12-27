@@ -4,11 +4,12 @@ import Fastify, { type FastifyInstance, type FastifyRequest } from "fastify";
 import type { Selectable } from "kysely";
 import { z } from "zod";
 import {
-  AdminLoginBody, BattleStatsQuery, SuggestQuery, DEFAULT_TUNING, FeedbackAnswer, GiftBody, ITEM_GROUPS, PLAYER_FILTERS, PlayerAct, RESOURCES, ReportAnswer, SETTINGS, SettingChange, SignAnswer, TuningChange, WHY, marksOf, pay, readTuning, settle, soldiersTotal,
-  type BattleStats, type Suggestion, type Dossier, type Economy, type Gainer, type FeedbackLine, type GiftLine, type Inbox, type ItemGroup, type LedgerPage, type Listing, type LoadStats, type Notices, type PlayerDetail, type PlayerList, type PlayerRow, type ReportLine, type SeasonPlan, type ServerSettings, type SettingKey, type SettingLine, type SuspicionLine, type TuningList, type Why, type WorldRow,
+  AdminLoginBody, BattleStatsQuery, CODE_PATTERN, CouponCreate, CouponSwitch, SuggestQuery, DEFAULT_TUNING, FeedbackAnswer, GiftBody, ITEM_GROUPS, PLAYER_FILTERS, PlayerAct, RESOURCES, ReportAnswer, SETTINGS, SettingChange, SignAnswer, TuningChange, WHY, marksOf, pay, readTuning, settle, soldiersTotal,
+  type BattleStats, type CouponLine, type Suggestion, type Dossier, type Economy, type Gainer, type FeedbackLine, type GiftLine, type Inbox, type ItemGroup, type LedgerPage, type Listing, type LoadStats, type Notices, type PlayerDetail, type PlayerList, type PlayerRow, type ReportLine, type SeasonPlan, type ServerSettings, type SettingKey, type SettingLine, type SuspicionLine, type TuningList, type Why, type WorldRow,
 } from "@game/shared";
 import { adminLogin, adminLogout, findAdmin, knowAdmin, type Admin } from "./adminAuth.ts";
 import { battleStats } from "./battleStats.ts";
+import { createCoupon, listCoupons, switchCoupon } from "./coupons.ts";
 import type { Database, Db } from "./db.ts";
 import { CommandError } from "./errors.ts";
 import { dossier, economy, fullStory, gainers, ledgerPage, suspicions } from "./ledgerRead.ts";
@@ -129,6 +130,21 @@ export async function createAdminApi(db: Db, world: World, logger: boolean, { ad
 
   app.post("/players/:id/acts", async (request): Promise<{ code: string | null }> =>
     ({ code: await world.moderation.act(request.admin!, playerOf(world, request), PlayerAct.parse(request.body)) }));
+
+  // Mã quà chung cho mọi thế giới nên luôn làm ở thế giới 1.
+  app.get("/coupons", { config: { shared: true } }, async (): Promise<CouponLine[]> => listCoupons(adminDb));
+  app.post("/coupons", { config: { shared: true } }, async (request): Promise<{ code: string }> => {
+    const code = await createCoupon(adminDb, request.admin!.name, CouponCreate.parse(request.body));
+    await noteEvent(adminDb, "he_thong", 1, `${request.admin!.name} tạo mã quà ${code}`);
+    return { code };
+  });
+  app.post("/coupons/:code", { config: { shared: true } }, async (request): Promise<{ ok: true }> => {
+    const { code } = z.object({ code: z.string().regex(CODE_PATTERN, "Địa chỉ này không đúng.") }).parse(request.params);
+    const { active } = CouponSwitch.parse(request.body);
+    await switchCoupon(adminDb, code, active);
+    await noteEvent(adminDb, "he_thong", 1, `${request.admin!.name} ${active ? "mở lại" : "tắt"} mã quà ${code}`);
+    return { ok: true };
+  });
 
   app.get("/inbox", async (): Promise<Inbox> => ({ ...(await world.moderation.inbox()), signs: world.ledger.waiting }));
   const Closed = z.object({ xong: z.literal("1").optional() });
