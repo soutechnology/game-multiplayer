@@ -1,5 +1,5 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { CRAFTS, dailyReady, beastStats, BATTLE, type Origin,
+import { FLAME_NAME, CRAFTS, dailyReady, beastStats, BATTLE, type Origin,
   BEAST, BEAST_LEVELS, BOSS, BRANCH, BRANCHES, FACTION_NAME, HOME_LAND, PEOPLE, POINTS, RESOURCES, RESOURCE_NAME, GOOD_NAME, REGIONAL_TRAINING, goodPoints, isMaterial, REGION, regionsWith, STAMINA,
   NEW_BUILDING, BUILDINGS, atMaxSize, campPower, canPay, countTroops, currentQuest, foodHoursLeft, freeBuilders, helpsLeft, homeFaction, isPassable, marksOf, isStanding, nextDemob, questDone, questProgress, ratesPerHour, statsOf, tuning, upgradeBlocked, walkableFrom, worldDay,
   exempt, foodCut, fullMealHours, isShort, isThrifty, regionCenter,
@@ -33,6 +33,7 @@ import { LeadersPanel } from "./ui/LeadersPanel.tsx";
 import { NatureBanner, NaturePanel, Siren, isRain, skyNow, natureHeadline, natureHere, natureIcon, natureText } from "./ui/NaturePanel.tsx";
 import { ArmyBars, FoundActions, OtherOutpost, OutpostCard, canRest, deathWarning } from "./ui/OutpostCards.tsx";
 import { QuestPanel } from "./ui/QuestPanel.tsx";
+import { FlamePanel } from "./ui/FlamePanel.tsx";
 import { RankPanel } from "./ui/RankPanel.tsx";
 import { TradePanel, tradeCalls } from "./ui/TradePanel.tsx";
 import { ReportPanel, ResultSheet, foeName } from "./ui/ReportPanel.tsx";
@@ -51,7 +52,7 @@ import { AlarmBanner, FlagInfo, LandActions, OtherInfo, activeAlarms, canPlant, 
 interface Target { x: number; y: number; siteId: string | null; flagId?: string; outpostId?: string; otherId?: string; siegeId?: string; region?: Region; bossId?: string; /** Tướng vừa bấm vào ở trận Song Tướng Bùn. */ spot?: number }
 /** Nơi đạo quân sắp đi tới. fleet: đi bằng thuyền. raid: đánh đạo quân này của người khác. */
 interface Mission { title: string | null; /** Quân bay không làm được việc này. */ grounded?: boolean; /** Tới nơi thì dựng doanh trại. */ found?: boolean; fleet?: boolean; raid?: string; siege?: { id: string; face: number }; boss?: { id: string; face: number }; attacking?: boolean }
-type Panel = { kind: "building"; building: Building } | { kind: "dispatch"; target: Target; mission: Mission } | { kind: "quests" } | { kind: "reports" } | { kind: "alliance" } | { kind: "chat" } | { kind: "buildMenu" } | { kind: "leaders" } | { kind: "dock" } | { kind: "ranks" } | { kind: "nature" } | { kind: "bosses" } | { kind: "settings" } | { kind: "feedback" } | { kind: "trade"; to?: string };
+type Panel = { kind: "building"; building: Building } | { kind: "dispatch"; target: Target; mission: Mission } | { kind: "quests" } | { kind: "reports" } | { kind: "alliance" } | { kind: "chat" } | { kind: "buildMenu" } | { kind: "leaders" } | { kind: "flames" } | { kind: "dock" } | { kind: "ranks" } | { kind: "nature" } | { kind: "bosses" } | { kind: "settings" } | { kind: "feedback" } | { kind: "trade"; to?: string };
 
 /** Dựng lại bản đồ quá chừng này lần trong một phút thì thôi, chờ người chơi bấm. */
 const REBUILD = { tries: 4, within: 60_000 } as const;
@@ -74,7 +75,7 @@ function Connected({ client, token, onSignedOut, onChoosing }: { client: GameCli
 }
 
 function Playing({ client, player, onLeave }: { client: GameClient; player: PlayerInfo; onLeave: () => void }) {
-  const { status, units, outposts, devices, reports, pace, camp: saved, ally, allies, flags, news, chat, groups, blocked, sieges, tributes, trade, market, ranks, rings, regionalsAt, openedAt, docks, nature, spiral, bosses, tide, recoverable } = useSyncExternalStore(client.subscribe, client.getSnapshot);
+  const { status, units, outposts, devices, reports, pace, camp: saved, ally, allies, flags, news, chat, groups, blocked, sieges, tributes, trade, market, ranks, rings, regionalsAt, openedAt, docks, nature, spiral, bosses, tide, recoverable, flames, adRef } = useSyncExternalStore(client.subscribe, client.getSnapshot);
   const now = useNow(client);
   const day = worldDay(now, openedAt, pace);
   // Tính lại mỗi giây và ngay khi máy chủ gửi trạng thái mới.
@@ -539,6 +540,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
             })}
             <li><button className="res" onClick={() => setNotice(`Sức bền ${num(camp.stamina)} trên ${STAMINA.max}, dùng để đánh thú.`)} aria-label="Sức bền"><Icon name="suc_ben" size={32} /><b>{num(camp.stamina)}</b></button></li>
             <li data-slot="phut"><button className="res" onClick={() => setNotice(`Có ${num(camp.speedupMinutes)} phút rút ngắn, dùng khi dựng nhà, luyện lính hoặc chữa thương.`)} aria-label="Phút rút ngắn"><Icon key={reward?.minutes ? reward.id : 0} name="toc_do" size={32} /><b>{num(camp.speedupMinutes)}</b><small>phút</small></button><Gained reward={reward} amount={reward?.minutes} /></li>
+            {(flames.bat || camp.flames.held > 0) && <li><button className="res" onClick={() => setPanel({ kind: "flames" })} aria-label={FLAME_NAME}><Icon name="thoi_gian" size={32} /><b>{num(camp.flames.held)}</b><small>lửa</small></button></li>}
             {(camp.gems > 0 || camp.war.gemGot > 0) && <li><button className="res" onClick={() => setNotice(`Có ${num(camp.gems)} Ngọc Triều, lấy ở mỏ lớn vùng giữa.`)} aria-label="Ngọc Triều"><Icon name="diem_trieu" size={32} /><b>{num(camp.gems)}</b></button></li>}
             {shield > now && <li className="long"><button className="res" onClick={() => setNotice("Chưa ai đánh được trại bạn. Tự đi đánh người khác thì mất bảo vệ.")} aria-label="Đang được bảo vệ"><Icon name="phong_thu" size={32} /><b>{duration((shield - now) / 1000).split(" ").slice(0, 2).join(" ")}</b></button></li>}
           </ul>
@@ -661,6 +663,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
           pace={pace} run={run} onClose={closePanel} onTrain={() => setPanel(panel.mission.fleet ? { kind: "dock" } : { kind: "building", building: "trai_bo" })}
         />
       )}
+      {panel?.kind === "flames" && <FlamePanel camp={camp} adRef={adRef} now={now} pace={pace} onClose={closePanel} />}
       {panel?.kind === "quests" && <QuestPanel camp={camp} pace={pace} run={run} onGo={goTo} onClose={closePanel} />}
       {panel?.kind === "reports" && <ReportPanel reports={reports} onShow={showOnMap} onClose={closePanel} />}
       {panel?.kind === "alliance" && (

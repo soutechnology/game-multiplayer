@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { BOND, BRANCH, BUILDINGS, PEOPLE, POINTS, RESOURCES, SITES, gameDay, levelRow, type Bag, type Building, type Resource, type Goods } from "./balance.ts";
 import { bagPoints } from "./trade.ts";
+import { DEFAULT_FLAME_RULES, FlameRules } from "./flame.ts";
 import { CRAFTS, CraftRules, DEFAULT_CRAFT_RULES, RANK_MAX, buildingShare, campRow, quirk } from "./craft.ts";
 import { addTroops, parseTroop, ratesPerHour, type CampState, type Troops } from "./camp.ts";
 import { CallSetting, NatureSetting, working } from "./nature.ts";
@@ -74,6 +75,8 @@ export const SETTINGS = {
   }).default({ trips: 1, fee: 0.05, marks: 18 }),
   /** Điểm từng việc của năm nghề, mức tính đủ mỗi ngày và giá Bậc Trại. */
   nghe: CraftRules.default(DEFAULT_CRAFT_RULES),
+  /** Vật phẩm nhận từ xem quảng cáo: bật tắt, giới hạn ngày và giá dùng. */
+  quang_cao: FlameRules.default(DEFAULT_FLAME_RULES),
   /** Lịch, mức độ và trần thiệt hại của thiên tai. */
   thien_tai: NatureSetting,
   /** Vòng xoáy thiên tai, đói, dịch, loạn và lịch thiên tai riêng của từng vùng nhà. */

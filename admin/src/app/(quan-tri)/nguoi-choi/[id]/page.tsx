@@ -48,6 +48,7 @@ export default async function Page({ params }: PageProps<"/nguoi-choi/[id]">) {
           <dl className="facts">
             {RESOURCES.map((r) => <div key={r}><dt><Image src={ICON[r]} alt="" width={20} height={20} unoptimized />{RESOURCE_NAME[r]}</dt><dd>{num(p.resources[r])}</dd></div>)}
             <div><dt><Image src={ICON.minutes} alt="" width={20} height={20} unoptimized />Phút rút ngắn</dt><dd>{num(p.minutes)}</dd></div>
+            <div><dt>Lửa Thiêng</dt><dd>{num(p.flames)}</dd></div>
           </dl>
         </Panel>
       </SimpleGrid>
