@@ -47,12 +47,12 @@ button { display: inline-flex; align-items: center; justify-content: center; gap
   transition: scale 0.24s cubic-bezier(0.34, 1.8, 0.64, 1), translate 0.24s cubic-bezier(0.34, 1.8, 0.64, 1), filter 0.15s; }
 button:disabled { cursor: default; }
 /* Nút có khung. Những nút chỉ là một dòng chữ, một ngôi nhà hay một ô trong danh sách thì không. */
-button:where(:not(.link, .close, .more-back, .spot, .quest-text, .nature-text, .unit-main, .line, .last-line, .place, .name, .menu *, .res *, .who, .choices *, .more *, .swatches *)) {
+button:where(:not(.link, .bubble, .pick, .close, .more-back, .spot, .quest-text, .nature-text, .unit-main, .line, .last-line, .place, .name, .menu *, .res *, .who, .choices *, .more *, .swatches *)) {
   padding: 3px 20px 7px; color: #fff; line-height: 1.15; text-shadow: 0 1px 2px rgb(5 35 40 / 0.75); border-image: var(--nut-phu) / 22px stretch; }
 button.primary, .tabs button.on { color: #4a2407; text-shadow: 0 1px 0 rgb(255 240 190 / 0.7); border-image: var(--nut) / 22px stretch; }
-button:disabled:where(:not(.name, .spot, .choices *)) { color: #e6eef2; text-shadow: 0 1px 1px rgb(20 40 55 / 0.7); border-image: var(--nut-khoa) / 22px stretch; }
+button:disabled:where(:not(.pick, .name, .spot, .choices *)) { color: #e6eef2; text-shadow: 0 1px 1px rgb(20 40 55 / 0.7); border-image: var(--nut-khoa) / 22px stretch; }
 /* Lót chính hình nút, kéo giãn, dưới hình chín mảnh: đường chỉ hở khi phóng lẻ sẽ lộ ra màu gần y hệt. :where giữ độ ưu tiên thấp, nút có nền riêng vẫn đè được. */
-button:where(:not(.link, .close, .more-back, .spot, .quest-text, .nature-text, .unit-main, .line, .last-line, .place, .name, .cell, .stone, .mate, .strip-arrow, .grounds *, .menu *, .res *, .who, .choices *, .more *, .swatches *)) {
+button:where(:not(.link, .bubble, .pick, .close, .more-back, .spot, .quest-text, .nature-text, .unit-main, .line, .last-line, .place, .name, .cell, .stone, .mate, .strip-arrow, .grounds *, .menu *, .res *, .who, .choices *, .more *, .swatches *)) {
   --lot: url("/ui/ui_nut_phu@2x.webp"); background: var(--lot) center / calc(100% - 3px) calc(100% - 3px) no-repeat; }
 button:where(.primary, .tabs button.on) { --lot: url("/ui/ui_nut@2x.webp"); }
 button:where(:disabled) { --lot: url("/ui/ui_nut_khoa@2x.webp"); }
@@ -344,7 +344,12 @@ button.sure { filter: saturate(1.9) brightness(1.05); animation: nudge 0.3s; }
 .timer i { position: absolute; inset: 3px auto 3px 3px; max-width: calc(100% - 6px); border-image: var(--thanh) / 8px stretch; transition: width 1s linear; }
 .timer em { position: relative; display: block; color: #fff; text-shadow: 0 0 3px #0c2b30, 0 1px 2px #0c2b30; font: 800 13px/22px var(--title); text-align: center; white-space: nowrap; }
 .camp-actions { position: absolute; right: calc(10px + env(safe-area-inset-right)); bottom: calc(100px + env(safe-area-inset-bottom)); z-index: 600; display: flex; gap: 8px; cursor: default; }
-.camp-actions.at-house { left: 0; top: 0; right: auto; bottom: auto; width: max-content; }
+.camp-actions.at-house { left: 0; top: 0; right: auto; bottom: auto; width: max-content; gap: 18px; }
+.pick { display: grid; place-items: center; width: 46px; height: 46px; min-height: 0; padding: 0; border-radius: 50%; border: 3px solid #fff4d6; background: #c93a24; box-shadow: 0 3px 8px rgb(8 20 26 / 0.55); }
+.pick.yes { background: #3f9b45; }
+.pick:disabled { background: #7d8890; }
+.pick svg { width: 24px; height: 24px; fill: none; stroke: #fff; stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+button.bubble { padding: 0; cursor: pointer; pointer-events: auto; }
 @media (prefers-reduced-motion: reduce) { .bubble { animation: none; } }
 .plan { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 10px; background: var(--card); }
 .plan-pic { position: relative; flex: none; } .plan-pic > img:first-child { display: block; width: 56px; height: 56px; object-fit: contain; } .plan-pic .icon { position: absolute; right: -6px; bottom: -4px; }
@@ -433,7 +438,7 @@ li:has(> .gained) > .icon { animation: bump 0.5s cubic-bezier(0.34, 1.8, 0.64, 1
 @keyframes gained { 0% { opacity: 0; translate: 0 6px; scale: 0.7; } 15% { opacity: 1; translate: 0 0; scale: 1.1; } 25% { scale: 1; } 75% { opacity: 1; translate: 0 0; } 100% { opacity: 0; translate: 0 -22px; } }
 @media (max-width: 600px) {
   .sheet-back.open > .sheet { animation: rise 0.24s ease-out; }
-  button:where(:not(.link, .close, .more-back, .spot, .quest-text, .nature-text, .unit-main, .line, .last-line, .place, .name, .menu *, .choices *, .more *, .swatches *)) { padding: 4px 21px; }
+  button:where(:not(.link, .bubble, .pick, .close, .more-back, .spot, .quest-text, .nature-text, .unit-main, .line, .last-line, .place, .name, .menu *, .choices *, .more *, .swatches *)) { padding: 4px 21px; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
@@ -533,7 +538,7 @@ li:has(> .gained) > .icon { animation: bump 0.5s cubic-bezier(0.34, 1.8, 0.64, 1
 .hub .hub-row { display: flex; align-items: center; gap: 8px; text-align: left; font-size: 14px; }
 .hub-row span { display: grid; } .hub-row small { font-size: 12px; opacity: 0.85; }
 /* Vài nhiệm vụ đầu: nút cần bấm tiếp theo nhấp nháy và có mũi tên chỉ vào. */
-.tutorial .quest-chip > button:not(.quest-text), .tutorial .camp-actions.at-house .primary, .tutorial .target .primary { position: relative; animation: dan-tay 1.2s ease-in-out infinite; }
+.tutorial .quest-chip > button:not(.quest-text), .tutorial .pick.yes:not(:disabled), .tutorial .target .primary { position: relative; animation: dan-tay 1.2s ease-in-out infinite; }
 .tutorial .quest-chip > button:not(.quest-text)::after { content: "◀"; content: "◀" / ""; position: absolute; left: calc(100% + 6px); top: 50%; translate: 0 -50%; color: #ffd35a; font-size: 24px; text-shadow: 0 1px 4px #000; pointer-events: none; }
 @keyframes dan-tay { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.25) drop-shadow(0 0 9px #ffc94a); } }
 .sheet > header, .quest-chip, .notice, .arrange-hint { background: url("/ui/ui_dau@2x.webp") center / calc(100% - 4px) calc(100% - 4px) no-repeat border-box; }
