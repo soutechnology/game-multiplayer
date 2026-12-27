@@ -1,14 +1,14 @@
 import { randomUUID } from "node:crypto";
 import {
   FLAME_NAME, aidLeader, flameRules, flamesToFinish, flamesToStudy, leaderAid,
-  DAILY_REWARD, dailyClaimed, dailyReady, markDaily, tripsToBag,
+  DAILY_REWARD, claimEvent, tally, dailyClaimed, dailyReady, markDaily, tripsToBag,
   BRANCH, FLYER, GENERAL, SHIP, REGIONAL_TRAINING, TIER, TRAINING, addTroops, batchLimit, breakGear, pickGear, tradeGear, wearGear, batchPart, branchUnlocked, canFinishFree, canPay, canPlace, carve, carveBlocked, chooseQuirk, countTroops, craftSpeed, isShort, thriftPace, cureBlocked, guardBlocked, guardPrice, prepareCamp, repairBlocked, startCure, startRepair, doneToday, untidyYards, earn, freeBuilders, healPrice, isFlyer, isRegional, isShip, isStanding, learnPrice, raiseSkill, regionalBlocked, skillBlocked, troopKey, unlockBlocked, unlockLeader, openChapters, CHAPTERS, pay, questDone, questReward, quirkBlocked, recruitLimit, resplitBlocked, studyPrice, trainPrice, upgradeBlocked, upgradePrice, PRODUCER, BUILDINGS, MATERIAL_NAME, returnMaterials, materialsHeld, materialsNeeded, takeMaterials, troopMaterial,
   type Barracks, type Branch, type CampState, type Command, type General, type Job, type LearnRules, type NatureEvent, type Zone, type Origin, type Price, type Regional, type Tier, type Troop, type Troops, type Yard, type Materials,
 } from "@game/shared";
 import { CommandError } from "./errors.ts";
 
 /** Lệnh chỉ đụng tới trại, không đụng tới bản đồ. */
-export type CampOrder = Extract<Command, { t: "build" | "upgrade" | "finish" | "place" | "train" | "cancel" | "speedup" | "dismiss" | "heal" | "meal" | "guard" | "repair" | "cure" | "study" | "flameJob" | "flameStudy" | "flameLeader" | "carve" | "quirk" | "tidy" | "resplit" | "claim" | "claim_daily" | "learn" | "leaderUnlock" | "leaderSkill" | "leaderGround" | "gearWear" | "gearPick" | "gearBreak" | "gearTrade" }>;
+export type CampOrder = Extract<Command, { t: "build" | "upgrade" | "finish" | "place" | "train" | "cancel" | "speedup" | "dismiss" | "heal" | "meal" | "guard" | "repair" | "cure" | "study" | "flameJob" | "flameStudy" | "flameLeader" | "carve" | "quirk" | "tidy" | "resplit" | "claim" | "claim_daily" | "claim_event" | "learn" | "leaderUnlock" | "leaderSkill" | "leaderGround" | "gearWear" | "gearPick" | "gearBreak" | "gearTrade" }>;
 
 /** Phần nhanh thêm nhờ nghiên cứu liên minh, 0,1 nghĩa là nhanh hơn 10%. */
 export interface Boost { study: number; train: number }
@@ -249,6 +249,7 @@ export function applyOrder(camp: CampState, order: CampOrder, origin: Origin, bo
       if (!waiting.length) throw new CommandError("Hôm nay các bãi đã dọn xong rồi.");
       for (const b of waiting) earn(camp, "don_bai", pace, { once: `don:${b}` });
       camp.stats.tidied++;
+      tally(camp, "tidied", 1);
       return;
     }
     case "resplit": {
@@ -266,6 +267,11 @@ export function applyOrder(camp: CampState, order: CampOrder, origin: Origin, bo
       pay(camp, bag, 1);
       camp.speedupMinutes += minutes;
       camp.claimed.push(quest.id);
+      return;
+    }
+    case "claim_event": {
+      const blocked = claimEvent(camp, order.event, now);
+      if (blocked) throw new CommandError(blocked);
       return;
     }
     case "claim_daily": {
