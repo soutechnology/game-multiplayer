@@ -28,3 +28,4 @@ export * from "./ledger.ts";
 export * from "./load.ts";
 export * from "./notice.ts";
 export * from "./supply.ts";
+export * from "./flame.ts";

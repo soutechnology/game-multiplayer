@@ -1,5 +1,5 @@
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from "react";
-import { BUILDING, BUILDINGS, NEW_BUILDING, canPay, canPlace, countTroops, freeBuilders, freeSpot, isStanding, campScale, marksOf, parseTroop, plotSize, upgradeBlocked, upgradePrice, atMaxSize, carveBlocked, openQuirks, isShip, isFlyer, type Troop, CRAFTS, SIZE_NAME, sickCount, type Building, type CampState, type Faction, type Origin } from "@game/shared";
+import { BUILDING, BUILDINGS, NEW_BUILDING, canPay, canPlace, countTroops, freeBuilders, freeSpot, isStanding, campScale, marksOf, parseTroop, plotSize, upgradeBlocked, upgradePrice, atMaxSize, carveBlocked, openQuirks, isShip, isFlyer, type Troop, CRAFTS, SIZE_NAME, sickCount, untidyYards, type Building, type CampState, type Faction, type Origin } from "@game/shared";
 import { audio } from "../fx/audio.ts";
 import { LOW } from "../screen.ts";
 import { CAMP_FLAT } from "../game/campGround.ts";
@@ -7,7 +7,7 @@ import type { CampHouse } from "../game/campScene.ts";
 import type { MapView } from "../game/MapView.ts";
 import { Icon, buildingLook, duration, type Run } from "./common.tsx";
 
-interface Props { camp: CampState; faction: Faction; origin: Origin; now: number; /** Ngày thứ mấy của thế giới. */ day: number; run: Run; placing: Building | null; onPlaced: () => void; onBuildMenu: () => void; onOpen: (building: Building) => void; /** Nơi vẽ cảnh trại. */ stage: MapView | null; /** Máy không vẽ được cảnh thì hiện hình tĩnh. */ flat: boolean }
+interface Props { camp: CampState; faction: Faction; origin: Origin; now: number; /** Ngày thứ mấy của thế giới. */ day: number; /** Tốc độ chơi thử, để tính sang ngày mới. */ pace: number; run: Run; placing: Building | null; onPlaced: () => void; onBuildMenu: () => void; onOpen: (building: Building) => void; /** Nơi vẽ cảnh trại. */ stage: MapView | null; /** Máy không vẽ được cảnh thì hiện hình tĩnh. */ flat: boolean }
 interface Drag { building: Building; x: number; y: number; offsetX: number; offsetY: number }
 interface Aim { /** Tâm khung nhìn, tính bằng ô. */ x: number; y: number; tile: number; /** Người chơi đã tự kéo hay phóng, từ đó game thôi canh hộ. */ own?: boolean }
 
@@ -27,7 +27,7 @@ const VILLAGERS = ["nguoi_lam", "nguoi_ganh"];
 let lastAim: Aim | null = null;
 
 /** Khu trại: nhà đặt ở đâu cũng được, vị trí chỉ đổi hình ảnh chứ không đổi sức mạnh. */
-export function CampScreen({ camp, faction, origin, now, day, run, placing, onPlaced, onBuildMenu, onOpen, stage, flat }: Props) {
+export function CampScreen({ camp, faction, origin, now, day, pace, run, placing, onPlaced, onBuildMenu, onOpen, stage, flat }: Props) {
   const plot = plotSize(campScale(camp));
   const frame = useRef<HTMLDivElement>(null);
   const ground = useRef<HTMLDivElement>(null);
@@ -39,7 +39,10 @@ export function CampScreen({ camp, faction, origin, now, day, run, placing, onPl
   // Chọn dựng nhà nào thì hiện sẵn nhà đó ở chỗ trống gần giữa màn hình nhất, để người chơi kéo tới nơi mình muốn.
   const [plan, setPlan] = useState<{ x: number; y: number } | null>(null);
   useEffect(() => {
-    const spot = placing && (freeSpot(camp, placing, aim.current) ?? { x: 0, y: 0 });
+    // Điện thoại nằm ngang có cột thẻ tin che bên trái, nên giữa phần còn trống lệch sang phải.
+    const { x, y, tile } = aim.current;
+    const near = { x: x + (frame.current!.clientHeight <= LOW ? 150 / tile : 0), y };
+    const spot = placing && (freeSpot(camp, placing, near) ?? { x: 0, y: 0 });
     setPlan(spot);
     if (!placing || !spot) return;
     setArranging(false);
@@ -48,10 +51,10 @@ export function CampScreen({ camp, faction, origin, now, day, run, placing, onPl
     const { TOP, BOTTOM } = covered(h);
     const a = aim.current;
     const size = BUILDING[placing].size;
-    const [x, y] = [spot.x + size / 2, spot.y + size / 2];
-    if (Math.abs(x - a.x) * a.tile > w / 2 - size * a.tile || Math.abs(y - a.y) * a.tile * CAMP_FLAT > (h - TOP - BOTTOM) / 2 - (size * a.tile * CAMP_FLAT) / 2) {
-      a.x = x;
-      a.y = y;
+    const [cx, cy] = [spot.x + size / 2, spot.y + size / 2];
+    if (Math.abs(cx - a.x) * a.tile > w / 2 - size * a.tile || Math.abs(cy - a.y) * a.tile * CAMP_FLAT > (h - TOP - BOTTOM) / 2 - (size * a.tile * CAMP_FLAT) / 2) {
+      a.x = cx;
+      a.y = cy;
       a.own = true;
       apply();
     }
@@ -70,14 +73,25 @@ export function CampScreen({ camp, faction, origin, now, day, run, placing, onPl
     const { x, y, tile } = aim.current;
     const [left, top] = [w / 2 - x * tile, TOP + (h - TOP - BOTTOM) / 2 - y * tile * CAMP_FLAT];
     const [width, height] = [bar.offsetWidth, bar.offsetHeight];
-    const centre = left + (at.x + at.size / 2) * tile;
-    let under = top + (at.y + at.size) * tile * CAMP_FLAT + 10;
+    const fit = (n: number, least: number, most: number) => Math.max(least, Math.min(most, n));
     // Điện thoại nằm ngang còn nút ở hai góc dưới, phải chừa cao hơn.
     const floor = h - (h <= LOW ? 88 : BOTTOM);
-    // Sát đáy màn hình thì nhảy lên trên đầu nhà.
-    if (under + height > floor) under = top + at.y * tile * CAMP_FLAT - at.size * tile * 0.4 - height;
-    const fit = (n: number, least: number, most: number) => Math.max(least, Math.min(most, n));
-    bar.style.transform = `translate3d(${fit(centre - width / 2, 8, w - width - 8)}px, ${fit(under, TOP, floor - height)}px, 0)`;
+    let x0 = left + (at.x + at.size / 2) * tile - width / 2;
+    let y0 = top + (at.y + at.size) * tile * CAMP_FLAT + 10;
+    // Sát đáy màn hình thì đứng sang bên cạnh nhà, bên phải trước.
+    if (y0 + height > floor) {
+      const right = left + (at.x + at.size) * tile + 10;
+      x0 = right + width <= w - 8 ? right : left + at.x * tile - width - 10;
+      y0 = top + (at.y + at.size / 2) * tile * CAMP_FLAT - height / 2;
+    }
+    x0 = fit(x0, 8, w - width - 8);
+    y0 = fit(y0, TOP, floor - height);
+    // Thẻ nhiệm vụ, cảnh báo nằm trên lớp trại, nút chui xuống dưới thì không bấm được.
+    for (const card of document.querySelectorAll(".top > :not(.top-row)")) {
+      const r = card.getBoundingClientRect();
+      if (x0 < r.right && x0 + width > r.left && y0 < r.bottom && y0 + height > r.top) x0 = fit(r.right + 8, 8, w - width - 8);
+    }
+    bar.style.transform = `translate3d(${x0}px, ${y0}px, 0)`;
   };
 
   /** Đưa góc nhìn vào lớp nút và cảnh vẽ. Không qua React nên kéo vẫn mượt. */
@@ -214,6 +228,11 @@ export function CampScreen({ camp, faction, origin, now, day, run, placing, onPl
       onPlaced();
     }
   };
+  const untidy = untidyYards(camp, pace);
+  // Một lần bấm là dọn hết các bãi, bụi tung ở từng bãi.
+  const tidy = async () => {
+    if (await run({ t: "tidy" })) for (const b of untidy) stage?.puffCamp(b);
+  };
   const unbuilt = BUILDINGS.filter((b) => !isStanding(camp, b));
   const growing = openQuirks(camp).length > 0 || CRAFTS.some((c) => carveBlocked(camp, c, day) === null);
   const buildable = freeBuilders(camp) > 0 && canPay(camp, NEW_BUILDING.cost) && unbuilt.some((b) => upgradeBlocked(camp, b) === null);
@@ -260,13 +279,14 @@ export function CampScreen({ camp, faction, origin, now, day, run, placing, onPl
               >
                 {flat && <img src={`/cong_trinh/icon_${id}.webp`} alt="" draggable={false} />}
               </button>
-              <div className="spot-label" style={box} aria-hidden="true">
-                <span className="tag">
+              <div className="spot-label" style={box}>
+                <span className="tag" aria-hidden="true">
                   {id === "nha_chinh" && <b>{marksOf(camp)}</b>}
                   <span>{name}</span>
                   {level > 0 && !single && <span className="pips">{[1, 2, 3].map((n) => <s key={n} className={n <= level ? "on" : ""} />)}</span>}
                 </span>
                 {!arranging && !placing && (house.broken ? <i className="bubble bad" title="Đang hư, chỉ làm được một nửa">Hư</i>
+                  : untidy.includes(id) ? <button className="bubble tidy" onClick={tidy} aria-label="Dọn các bãi" title="Dọn các bãi"><Icon name="nghe_hai_luom" size={28} /></button>
                   : hurt ? <i className="bubble" title="Có lính cần chữa"><Icon name="benh" size={26} /></i>
                   : ready && <i className="bubble up" title={id === "nha_chinh" ? "Lên Bậc Trại hoặc chọn nét riêng được" : "Nới nhà được"}><Icon name="nang_cap" size={26} /></i>)}
                 {job && <span className="timer"><i style={{ width: `${Math.min(1, 1 - (job.endAt - now) / (job.endAt - job.startAt)) * 100}%` }} /><em>{duration((job.endAt - now) / 1000)}</em></span>}
@@ -278,8 +298,8 @@ export function CampScreen({ camp, faction, origin, now, day, run, placing, onPl
       {/* Bấm nút không phải là kéo, nên quên cú kéo trước đó đi, không thì cú bấm bị chặn. */}
       {placing ? (
         <div key="place" ref={confirmBar} className="camp-actions at-house" onPointerDown={(e) => { e.stopPropagation(); pressed.current = null; }}>
-          <button onClick={onPlaced}>Thôi</button>
-          <button className="primary" disabled={!plan || !canPlace(camp, placing, plan.x, plan.y)} onClick={confirm}>Dựng ở đây</button>
+          <button className="pick no" onClick={onPlaced} aria-label="Thôi" title="Thôi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
+          <button className="pick yes" disabled={!plan || !canPlace(camp, placing, plan.x, plan.y)} onClick={confirm} aria-label="Dựng ở đây" title="Dựng ở đây"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></button>
         </div>
       ) : (
         <div key="menu" className="camp-actions" onPointerDown={(e) => { e.stopPropagation(); pressed.current = null; }}>
@@ -287,7 +307,7 @@ export function CampScreen({ camp, faction, origin, now, day, run, placing, onPl
           <button className={arranging ? "primary" : ""} onClick={() => setArranging(!arranging)}>{arranging ? "Xong" : "Sắp xếp trại"}</button>
         </div>
       )}
-      {placing && <p className="arrange-hint">Kéo {BUILDING[placing].name} tới chỗ bạn muốn, rồi bấm Dựng ở đây.</p>}
+      {placing && <p className="arrange-hint">Kéo {BUILDING[placing].name} tới chỗ bạn muốn, rồi bấm ✓.</p>}
       {arranging && <p className="arrange-hint">Kéo nhà tới chỗ mới. Vị trí không đổi sức mạnh.</p>}
     </div>
   );

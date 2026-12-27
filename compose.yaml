@@ -29,6 +29,7 @@ services:
       DATABASE_URL: postgres://game:${DB_PASSWORD:-game}@db:5432/game
       GAME_PACE: ${GAME_PACE:-1}
       SUPPORT_URL: ${SUPPORT_URL:-}
+      AD_CALLBACK_SECRET: ${AD_CALLBACK_SECRET:-}
       SIGNUP_GUARD: ${SIGNUP_GUARD:-}
       # Đặt app để mở cho app điện thoại. Bỏ trống thì chỉ chơi được trên máy tính.
       PHONE_PLAY: ${PHONE_PLAY:-}

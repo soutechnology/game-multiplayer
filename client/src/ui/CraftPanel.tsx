@@ -1,7 +1,7 @@
 import { useState } from "react";
 import {
   AIR, ALLIANCE, BRANCH, BRANCHES, BRANCH_UNLOCK, BUILDING, BUILDINGS, CHAT, CRAFT, CRAFTS, NAVY, PRODUCER, QUIRK, QUIRKS, QUIRK_MARKS, RANK_MAX, REGIONAL_TRAINING, SCALE_MARKS, SIZE, TIER, TIERS, TRADE,
-  branchesOf, openQuirks, NEED_DEED, campRow, campScale, carveBlocked, craftRules, doneToday, housing, levelRow, markPrice, marksOf, pointsToday, quirkAt, quirkBlocked,
+  branchesOf, openQuirks, NEED_DEED, campRow, campScale, carveBlocked, craftRules, doneToday, untidyYards, housing, levelRow, markPrice, marksOf, pointsToday, quirkAt, quirkBlocked,
   type CampState, type Craft,
 } from "@game/shared";
 import { Cost, Icon, Lack, Progress, duration, num, type Run } from "./common.tsx";
@@ -39,7 +39,7 @@ export function CraftPanel(props: Props) {
     <>
       {camp.craft.resplit && <Resplit {...props} />}
       {choosing && <Quirks {...props} />}
-      <div className="block">
+      <div className="block craft-list">
         <h3>Năm nghề</h3>
         <p className="muted">Làm việc nào thì nghề đó được điểm. Nghề nào đủ {num(price.points)} điểm cũng đưa trại lên Bậc Trại {marks + 1} được.</p>
         <p className="gain"><span>Giá lên Bậc Trại {marks + 1}</span></p>
@@ -180,7 +180,7 @@ function Resplit({ camp, run }: Props) {
 
 /** Dọn mọi bãi trong trại, mỗi bãi mỗi ngày được điểm một lần. */
 export function Tidy({ camp, pace, run }: Pick<Props, "camp" | "pace" | "run">) {
-  const waiting = BUILDINGS.filter((b) => PRODUCER[b] && camp.buildings[b].level > 0 && !doneToday(camp, `don:${b}`, pace)).length;
+  const waiting = untidyYards(camp, pace).length;
   return (
     <div className="block">
       <button className={waiting ? "primary" : ""} disabled={!waiting} onClick={() => run({ t: "tidy" })}>{waiting ? `Dọn ${waiting} bãi trong trại` : "Hôm nay đã dọn xong các bãi"}</button>

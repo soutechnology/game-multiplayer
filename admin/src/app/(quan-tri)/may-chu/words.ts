@@ -19,6 +19,7 @@ const sayRow = ({ loai, cap, bao_bien }: Setting<"thien_tai">["lich"][number]) =
 const SAY: { [K in SettingKey]: (value: Setting<K>) => string } = {
   bao_ve_nguoi_moi: (s) => fixedDays(s) !== null ? `Luôn ${days(s.minDays)}`
     : `${number.format(s.share * 100)}% tuổi máy chủ, tối thiểu ${days(s.minDays)}, ${s.maxDays === null ? "không có trần" : `tối đa ${days(s.maxDays)}`}`,
+  quang_cao: (s) => `${s.bat ? "Bật" : "Tắt"}, ${s.toi_da_ngay} lượt mỗi ngày, mỗi lượt ${s.moi_lan} Lửa, một Lửa ${s.phut} phút, cách nhau ${s.cach_phut} phút, giữ ${s.kho}, học ${s.nghien_cuu} chuyến, máu tướng ${s.mau_tuong}, gọi tướng ${s.hoi_sinh.su_thi} và ${s.hoi_sinh.huyen_thoai}`,
   ngay_quan_vung: (s) => `Từ ngày ${s.ngay}`,
   vien_tro: (s) => s.trips === 0 ? "Tắt" : `${number.format(s.trips)} chuyến mỗi ngày, hao ${number.format(s.fee * 100)}%, Bậc Trại ${s.marks} mới được gửi`,
   tai_nguyen: (s) => `Sản xuất ${RESOURCES.map((r) => `${RESOURCE_NAME[r].toLowerCase()} ${percent(s.san_xuat[r])}`).join(", ")}; khai thác ${percent(s.khai_thac)}; phần thưởng ${percent(s.thuong)}; quà người mới ${percent(s.khoi_dau)}; tốc độ đi đường ${percent(s.di_duong)}`,
@@ -70,6 +71,10 @@ export const PAGE: Pages = {
   tai_nguyen: {
     name: "Tài nguyên và đi đường", group: "Người chơi", short: "Nhận tài nguyên nhiều hay ít, quân đi nhanh hay chậm", brief: (s) => `Sản xuất ${[...new Set(RESOURCES.map((r) => percent(s.san_xuat[r])))].join(", ")}, thưởng ${percent(s.thuong)}, đi ${percent(s.di_duong)}`,
     about: "100% là số gốc của game, 70% là chỉ còn bảy phần. Giá xây và luyện giữ nguyên. Số mới áp dụng ngay, kể cả cho phần sản lượng chưa cộng của người đang vắng mặt. Tài nguyên đã có trong kho không bị trừ. Đội đang trên đường giữ tốc độ cũ cho tới khi tới nơi.",
+  },
+  quang_cao: {
+    name: "Thưởng xem quảng cáo", group: "Người chơi", short: "Lửa Thiêng: nhận bao nhiêu mỗi ngày và đổi được gì", on: (s) => s.bat, brief: (s) => `${s.toi_da_ngay * s.moi_lan} Lửa mỗi ngày`,
+    about: "Lửa Thiêng chỉ có từ xem quảng cáo và chỉ đỡ thời gian chờ. Mặc định tắt: bật lên khi đã có tài khoản mạng quảng cáo, đã đặt AD_CALLBACK_SECRET cho máy chủ và đã gắn SDK vào web hay app. Tắt đi thì ai đang có vẫn dùng được.",
   },
   vien_tro: {
     name: "Viện trợ đồng minh", group: "Người chơi", short: "Mỗi ngày nhận được bao nhiêu hàng từ đồng minh", on: (s) => s.trips > 0, brief: (s) => `${number.format(s.trips)} chuyến mỗi ngày`,

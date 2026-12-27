@@ -3,6 +3,7 @@
 import { Alert } from "@mantine/core";
 import { createContext, useState, type ReactNode } from "react";
 import type { ServerSettings, SettingKey } from "@game/shared";
+import { AdForm } from "./AdForm.tsx";
 import { AidForm } from "./AidForm.tsx";
 import { BossCallForm, BossForm } from "./BossForm.tsx";
 import { CallForm } from "./CallForm.tsx";
@@ -23,6 +24,7 @@ type Live = ServerSettings["live"];
 const FORMS: Record<PageKey, (live: Live, age: number, week: number) => ReactNode> = {
   bao_ve_nguoi_moi: (live, age) => <NewbieForm age={age} {...live.bao_ve_nguoi_moi} />,
   tai_nguyen: (live) => <SupplyForm {...live.tai_nguyen} />,
+  quang_cao: (live) => <AdForm {...live.quang_cao} />,
   vien_tro: (live) => <AidForm {...live.vien_tro} />,
   nghe: (live) => <CraftForm {...live.nghe} />,
   ngay_mo_vung: (live, age) => <RingForm age={age} {...live.ngay_mo_vung} />,
