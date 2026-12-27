@@ -2,7 +2,7 @@ import { randomInt, randomUUID } from "node:crypto";
 import {
   BOSS, BOSS_GEAR, BOSS_REWARD, BOSS_RULE, FACTIONS, FLAG, GENERAL_LEVEL, RESOURCES, TIER,
   AIR_REFUSAL, bossBeat, bossDown, bossEarned, bossForecast, bossLeft, bossSlots, bossSupplied, bossTripCost, campForce, campRow, campScale, createMarch, dropGear, gearShare, facesHit, facesNeeded, giveExp, heardAll, isAirborne, isFleet, isHungry, legsLeft, marchAt, newBossFight, openFace,
-  parseTroop, pathLength, pay, serverWeek, stillWaiting, tideOf, tripsToBag, addTroops, canPay,
+  parseTroop, pathLength, pay, serverWeek, stillWaiting, tideOf, rewardBag, addTroops, canPay,
   type Boss, type BossFight, type BossPart, type BossSquad, type BossView, type BossesView, type Command, type Faction, type March, type Point, type Task, type Troops,
 } from "@game/shared";
 import { bossStops } from "./bossStops.ts";
@@ -410,7 +410,7 @@ export class Bosses {
         const odds = this.setting.ti_le;
         const gear = { kind, grade: dropGear(camp, kind, roll, odds) };
         draw = { roll, dry, odds };
-        reward = { bag: tripsToBag(camp, trips), minutes, shards, gear };
+        reward = { bag: rewardBag(camp, trips), minutes, shards, gear };
         pay(camp, reward.bag, 1);
         camp.speedupMinutes += minutes;
         camp.leaders.shards.su_thi += shards.su_thi;
@@ -482,7 +482,7 @@ export class Bosses {
       person.grabs++;
       try {
         await this.world.change(player, ({ camp, bossEvents }) => {
-          const bag = tripsToBag(camp, BOSS_RULE.grab, { [resource]: 1 });
+          const bag = rewardBag(camp, BOSS_RULE.grab, { [resource]: 1 });
           pay(camp, bag, 1);
           bossEvents.push({ boss: b.id, event: "grab", data: { bag, turn: person.grabs } });
         }, options);

@@ -12,6 +12,7 @@ import { NewbieForm } from "./NewbieForm.tsx";
 import { RegionalForm } from "./RegionalForm.tsx";
 import { RingForm } from "./RingForm.tsx";
 import { SpiralForm } from "./SpiralForm.tsx";
+import { SupplyForm } from "./SupplyForm.tsx";
 import type { PageKey } from "./words.ts";
 
 /** Để thanh lưu ở cuối mỗi mục báo về đây. */
@@ -21,6 +22,7 @@ type Live = ServerSettings["live"];
 /** Ô nhập của từng mục. Thêm một mục cấu hình thì thêm một dòng ở đây và một dòng ở SETTING trong words.ts. */
 const FORMS: Record<PageKey, (live: Live, age: number, week: number) => ReactNode> = {
   bao_ve_nguoi_moi: (live, age) => <NewbieForm age={age} {...live.bao_ve_nguoi_moi} />,
+  tai_nguyen: (live) => <SupplyForm {...live.tai_nguyen} />,
   vien_tro: (live) => <AidForm {...live.vien_tro} />,
   nghe: (live) => <CraftForm {...live.nghe} />,
   ngay_mo_vung: (live, age) => <RingForm age={age} {...live.ngay_mo_vung} />,

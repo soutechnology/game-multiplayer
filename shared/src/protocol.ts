@@ -1,3 +1,4 @@
+import type { Supply } from "./supply.ts";
 import { GEAR_KINDS, GRADES, TRADE_GRADES } from "./gear.ts";
 import { z } from "zod";
 import { BATTLE, BUILDINGS, GENERALS, GROUNDS, GOODS, REGIONALS, RESOURCES, SKILLS, TROOPS, YARDS, type Beast, type General, type Good, type Leader, type Material, type Origin, type Rarity, type Resource, type Troop } from "./balance.ts";
@@ -312,11 +313,11 @@ export interface OtherEntity {
 
 /** pace: máy chủ chạy nhanh gấp bao nhiêu lần, chỉ khác 1 khi chơi thử. */
 export type ServerMessage =
-  | { t: "welcome"; now: number; player: PlayerInfo; units: OwnUnit[]; outposts: Outpost[]; camp: CampState; reports: Report[]; pace: number; tuning: Tuning; crafts: CraftRules; /** Lúc máy chủ mở, để tính ngày thứ mấy của thế giới. */ openedAt: number; rings: Record<Ring, number>; regionalsAt: number; nature: NatureView; spiral: SpiralView; bosses: BossesView; /** Các Bến Thuyền của phe mình. */ docks: { x: number; y: number }[]; /** Đã có mã khôi phục, để lấy lại trại khi quên mật khẩu. */ recoverable: boolean }
+  | { t: "welcome"; now: number; player: PlayerInfo; units: OwnUnit[]; outposts: Outpost[]; camp: CampState; reports: Report[]; pace: number; tuning: Tuning; crafts: CraftRules; supply: Supply; /** Lúc máy chủ mở, để tính ngày thứ mấy của thế giới. */ openedAt: number; rings: Record<Ring, number>; regionalsAt: number; nature: NatureView; spiral: SpiralView; bosses: BossesView; /** Các Bến Thuyền của phe mình. */ docks: { x: number; y: number }[]; /** Đã có mã khôi phục, để lấy lại trại khi quên mật khẩu. */ recoverable: boolean }
   /** Quản trị viên vừa đổi chỉ số trận. */
   | { t: "tuning"; tuning: Tuning }
   /** Quản trị viên vừa đổi cấu hình: giờ mở từng vành, giờ học được quân vùng và luật điểm nghề. */
-  | { t: "opening"; rings: Record<Ring, number>; regionalsAt: number; crafts: CraftRules }
+  | { t: "opening"; rings: Record<Ring, number>; regionalsAt: number; crafts: CraftRules; supply: Supply }
   /** Lịch thiên tai và tình trạng biển, gửi lại mỗi khi có gì đổi. */
   | { t: "nature"; nature: NatureView }
   /** Tình hình các vùng và những đoàn chạy đói mình biết, gửi lại mỗi khi có gì đổi. */

@@ -1,0 +1,48 @@
+"use client";
+
+import { Paper, SimpleGrid, TextInput, Title } from "@mantine/core";
+import { useState } from "react";
+import { RESOURCES, MARCH_SPEED, RESOURCE_NAME, SUPPLY_RANGE, type Setting } from "@game/shared";
+import { SaveBar } from "./SaveBar.tsx";
+import { typed } from "./words.ts";
+
+const shown = (n: number) => String(Math.round(n * 1_000) / 10);
+const OTHERS = [
+  ["khai_thac", "Đi mỏ, %", "Sức chở mỗi chuyến, cả vật liệu"],
+  ["thuong", "Phần thưởng, %", "Đánh thú, trùm, việc hôm nay, thưởng chương"],
+  ["khoi_dau", "Quà người mới, %", "Chỉ tính cho người vào sau"],
+] as const;
+
+export function SupplyForm({ version, value }: { version: number; value: Setting<"tai_nguyen"> }) {
+  const [made, setMade] = useState(() => Object.fromEntries(RESOURCES.map((r) => [r, shown(value.san_xuat[r])])));
+  const [other, setOther] = useState(() => Object.fromEntries(OTHERS.map(([k]) => [k, shown(value[k])])));
+  const [walk, setWalk] = useState(shown(value.di_duong));
+  const share = (text: string) => typed(text) / 100;
+  const draft = {
+    san_xuat: Object.fromEntries(RESOURCES.map((r) => [r, share(made[r]!)])) as Setting<"tai_nguyen">["san_xuat"],
+    khai_thac: share(other.khai_thac!), thuong: share(other.thuong!), khoi_dau: share(other.khoi_dau!), di_duong: share(walk),
+  };
+  const box = { type: "number", min: SUPPLY_RANGE[0] * 100, max: SUPPLY_RANGE[1] * 100, step: "any" } as const;
+
+  return (
+    <>
+      <Paper component="section" withBorder className="panel pad">
+        <Title order={2} size="h5" mb="xs">Nhà và dân tự làm ra mỗi giờ</Title>
+        <SimpleGrid cols={{ base: 2, sm: 4 }} spacing="md">
+          {RESOURCES.map((r) => <TextInput key={r} {...box} label={`${RESOURCE_NAME[r]}, %`} value={made[r]} onChange={(e) => setMade({ ...made, [r]: e.target.value })} />)}
+        </SimpleGrid>
+        <Title order={2} size="h5" mt="md" mb="xs">Các nguồn khác</Title>
+        <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="md">
+          {OTHERS.map(([k, label, hint]) => <TextInput key={k} {...box} label={label} description={hint} value={other[k]} onChange={(e) => setOther({ ...other, [k]: e.target.value })} />)}
+        </SimpleGrid>
+        <Title order={2} size="h5" mt="md" mb="xs">Đi đường</Title>
+        <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="md">
+          <TextInput {...box} label="Tốc độ đi đường, %" value={walk} onChange={(e) => setWalk(e.target.value)}
+            description={draft.di_duong > 0 ? `Đội tốc độ thường đi 100 ô mất khoảng ${Math.round(100 / (MARCH_SPEED * draft.di_duong))} giây` : "Quân, trinh sát và xe hàng"} />
+        </SimpleGrid>
+      </Paper>
+      <SaveBar name="tai_nguyen" version={version} value={value} draft={draft}
+        warning={draft.san_xuat.luong < value.san_xuat.luong ? "Giảm thức ăn thì trại đông lính sẽ dễ đói hơn." : null} />
+    </>
+  );
+}

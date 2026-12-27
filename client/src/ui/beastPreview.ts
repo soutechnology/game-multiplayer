@@ -1,4 +1,4 @@
-import { BEAST, BEAST_REWARD, BRANCH, BRANCHES, REGIONALS, RESOURCES, RESOURCE_NAME, beastReward, beastSide, branchUnlocked, healPrice, matchup, tripsToBag, troopKey, type Bag, type Beast, type CampState, type Ground, type Origin, type Troops } from "@game/shared";
+import { BEAST, BEAST_REWARD, BRANCH, BRANCHES, REGIONALS, RESOURCES, RESOURCE_NAME, beastReward, beastSide, branchUnlocked, healPrice, matchup, rewardBag, troopKey, type Bag, type Beast, type CampState, type Ground, type Origin, type Troops } from "@game/shared";
 import { num } from "./common.tsx";
 
 const list = (bag: Partial<Bag>) => RESOURCES.filter((r) => bag[r]).map((r) => `${num(bag[r]!)} ${RESOURCE_NAME[r].toLowerCase()}`).join(", ");
@@ -8,7 +8,7 @@ const sum = (bag: Partial<Bag>) => RESOURCES.reduce((n, r) => n + (bag[r] ?? 0),
 export function winText(camp: CampState, level: number, wounded?: { fallen: Troops; origin: Origin }): string {
   const first = level > camp.stats.bestBeast;
   const prize = beastReward(level, first);
-  const bag = tripsToBag(camp, prize.trips, BEAST_REWARD.share);
+  const bag = rewardBag(camp, prize.trips, BEAST_REWARD.share);
   const won = `Thắng được ${list(bag)} và ${prize.minutes} phút rút ngắn${first ? " (lần đầu hạ cấp này, thưởng gấp đôi)" : ""}.`;
   if (!wounded) return won;
   const cost = healPrice(camp, wounded.fallen, wounded.origin).cost;

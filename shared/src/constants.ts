@@ -1,3 +1,4 @@
+import { supply } from "./supply.ts";
 /** Một mảnh bản đồ 40 × 40 ô, đơn vị tải của client. */
 export const CHUNK = 40;
 /** Mây xám được mở theo khối 10 × 10 ô. */
@@ -28,8 +29,8 @@ export const UNIT_NAME: Record<UnitKind, string> = { army: "Đội quân", scout
  * Nhân vào tốc độ của mọi đội trên bản đồ. Tăng để bớt chờ đi đường, tương quan nhanh chậm giữa các binh chủng giữ nguyên.
  * Chơi thử nhanh thì quân đi nhanh thêm tối đa 2 lần, để mắt còn theo kịp.
  */
-export const MARCH_SPEED = 6;
-export const marchPace = (pace: number) => MARCH_SPEED * Math.min(2, pace);
+export const MARCH_SPEED = 3;
+export const marchPace = (pace: number) => MARCH_SPEED * Math.min(2, pace) * supply().di_duong;
 /** Tốc độ của đội quân ở đây chỉ dùng khi chưa biết binh chủng. Số trong thiết kế, chờ chơi thử để chỉnh. */
 export const UNIT_STATS: Record<UnitKind, { speed: number; vision: number }> = {
   army: { speed: 1, vision: 12 },

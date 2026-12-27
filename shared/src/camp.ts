@@ -1,3 +1,4 @@
+import { supply } from "./supply.ts";
 import {
   BARRACKS, BRANCH, BRANCHES, FLYER, FLYERS, GROUND_NAME, REGIONAL, REGIONALS, REGIONAL_TRAINING, SHIP, SHIPS, TROOPS, isRegional, BRANCH_UNLOCK, BUILDERS, BUILDING, BUILDINGS, HEALING, FREE_FINISH_MINUTES, HOME_LAND, LAND_BONUS, NEW_BUILDING, ORIGIN, PEOPLE, POINTS, PRODUCER, RESOURCES, STAMINA, START, TIER, TIERS, TRAINING, levelRow, plotSize, isMaterial,
   type Bag, type Barracks, type Building, type Leader, type Origin, type Regional, type Resource, type Tier, type Troop, type Yard, type Good, type Goods, type Material,
@@ -97,7 +98,7 @@ export function newCamp(now: number, region: Region = "moc_khe", leader?: Leader
   const troops = { ...START.troops } as Troops;
   const craft = newCraft(now + (DEED_LIMIT.doubleDays * DAY) / pace, [region]);
   return {
-    at: now, seenAt: now, resources: { ...START.resources }, people: housing({ craft }) - countTroops(troops), away: 0, hungryHours: 0,
+    at: now, seenAt: now, resources: startResources(), people: housing({ craft }) - countTroops(troops), away: 0, hungryHours: 0,
     stamina: STAMINA.max, speedupMinutes: START.speedupMinutes,
     buildings: Object.fromEntries(BUILDINGS.map((b) => [b, { level: b === "nha_chinh" ? 1 : 0, x: BUILDING[b].at[0], y: BUILDING[b].at[1] }])) as CampState["buildings"],
     troops, wounded: {}, jobs: [], tier: 1, craft,
@@ -106,6 +107,8 @@ export function newCamp(now: number, region: Region = "moc_khe", leader?: Leader
     lore: { region, since: now, materials: {} }, leaders: newLeaders(leader), nature: calmNature(now),
   };
 }
+
+const startResources = (): Bag => Object.fromEntries(RESOURCES.map((r) => [r, Math.round(START.resources[r] * supply().khoi_dau)])) as Bag;
 
 // ------------------------------------------------------------------ Người và lương thực
 
@@ -157,11 +160,11 @@ export function ratesPerHour(camp: CampState, at = camp.at): { income: Bag; eate
   const absent = at - camp.seenAt;
   const income = {} as Bag;
   for (const resource of RESOURCES) {
-    income[resource] = (camp.people * PEOPLE.workPerDay) / 24 / RESOURCES.length / POINTS[resource];
+    income[resource] = (camp.people * PEOPLE.workPerDay) / 24 / RESOURCES.length / POINTS[resource] * supply().san_xuat[resource];
   }
   if (absent < PEOPLE.producerStoresHours * HOUR) {
     for (const [building, resource] of Object.entries(PRODUCER) as [Building, Resource][]) {
-      income[resource] += ((campRow(camp).output * buildingShare(camp, building) * working(camp, building)) / POINTS[resource]) * (camp.war.occupied ? 0.5 : 1);
+      income[resource] += ((campRow(camp).output * buildingShare(camp, building) * working(camp, building)) / POINTS[resource]) * (camp.war.occupied ? 0.5 : 1) * supply().san_xuat[resource];
     }
   }
   const soldiersEat = soldiersHome(camp) * PEOPLE.soldierEatsPerDay * (absent >= PEOPLE.awayHours * HOUR ? PEOPLE.awayEats : 1);
@@ -477,12 +480,15 @@ export function gatherBonus(camp: CampState, origin: Origin, land: Faction | nul
 /** Số điểm một nhóm lính mang nổi. Đủ sức chứa thì mang đủ một chuyến. */
 export function carryPoints(camp: CampState, soldiers: number): number {
   const { capacity, trip } = campRow(camp);
-  return Math.floor(Math.min(1, soldiers / capacity) * trip);
+  return Math.floor(Math.min(1, soldiers / capacity) * trip * supply().khai_thac);
 }
 
 const REWARD_SHARE: Bag = { luong: 0.35, go: 0.35, da: 0.2, quang: 0.1 };
 /** Số món vật liệu nhặt được ở mỏ vật liệu với chừng này điểm. Tính theo phần của một chuyến đầy, nên trại nào đi đủ chuyến cũng được bằng nhau. */
 export const materialHaul = (camp: CampState, points: number): number => (REGIONAL_TRAINING.perMine * points) / campRow(camp).trip;
+
+/** Phần thưởng ghi bằng chuyến, đã tính tỷ lệ thưởng của máy chủ. Giá phải trả thì dùng tripsToBag. */
+export const rewardBag = (camp: CampState, trips: number, share?: Partial<Bag>): Partial<Bag> => tripsToBag(camp, trips * supply().thuong, share);
 
 /** Đổi phần thưởng ghi bằng chuyến ra tài nguyên, theo cỡ trại của người nhận. */
 export function tripsToBag(camp: CampState, trips: number, share: Partial<Bag> = REWARD_SHARE): Partial<Bag> {

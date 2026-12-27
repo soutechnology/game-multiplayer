@@ -1,7 +1,7 @@
 import { useState } from "react";
 import {
   BOSS, BOSSES, BOSS_GEAR, GEAR, GEAR_RULE, gearName, BOSS_REWARD, BOSS_RULE, FACTIONS, FACTION_NAME, LAST_TALE, RESOURCES, RESOURCE_NAME,
-  bossEarned, bossTripCost, canPay, tripsToBag,
+  bossEarned, bossTripCost, canPay, rewardBag,
   type Boss, type BossesView, type BossView, type CampState, type OwnUnit, type PlayerInfo, type Report,
 } from "@game/shared";
 import { GearImage } from "./Gear.tsx";
@@ -155,7 +155,7 @@ const odd = (share: number) => `${one.format(Math.max(0, share) * 100)}%`;
 const gearOf = (boss: Boss) => { const kind = BOSS_GEAR[boss]; return kind ? GEAR[kind].name.toLowerCase() : "trang bị tự chọn loại"; };
 /** Phần thưởng tính theo cỡ trại lúc này. */
 const rewardText = (camp: CampState) => {
-  const bag = tripsToBag(camp, BOSS_REWARD.trips);
+  const bag = rewardBag(camp, BOSS_REWARD.trips);
   return `${RESOURCES.filter((r) => bag[r]).map((r) => `${num(bag[r]!)} ${RESOURCE_NAME[r].toLowerCase()}`).join(", ")}, ${BOSS_REWARD.minutes} phút rút ngắn, ${BOSS_REWARD.shards.su_thi} mảnh tướng sử thi và ${BOSS_REWARD.shards.huyen_thoai} mảnh tướng huyền thoại`;
 };
 

@@ -1,4 +1,4 @@
-import { BOSS, BOSSES, BOSS_RULE, DEED, DEEDS, DEFAULT_CRAFT_RULES, DISASTER, DISASTERS, FACTIONS, FACTION_NAME, RING, RINGS, SPIRAL, ZONES, ZONE_NAME, type Zone, type Setting, type SettingKey } from "@game/shared";
+import { BOSS, BOSSES, BOSS_RULE, DEED, DEEDS, DEFAULT_CRAFT_RULES, DISASTER, DISASTERS, FACTIONS, FACTION_NAME, RESOURCES, RESOURCE_NAME, RING, RINGS, SPIRAL, ZONES, ZONE_NAME, type Zone, type Setting, type SettingKey } from "@game/shared";
 
 
 const number = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 1 });
@@ -21,6 +21,7 @@ const SAY: { [K in SettingKey]: (value: Setting<K>) => string } = {
     : `${number.format(s.share * 100)}% tuổi máy chủ, tối thiểu ${days(s.minDays)}, ${s.maxDays === null ? "không có trần" : `tối đa ${days(s.maxDays)}`}`,
   ngay_quan_vung: (s) => `Từ ngày ${s.ngay}`,
   vien_tro: (s) => s.trips === 0 ? "Tắt" : `${number.format(s.trips)} chuyến mỗi ngày, hao ${number.format(s.fee * 100)}%, Bậc Trại ${s.marks} mới được gửi`,
+  tai_nguyen: (s) => `Sản xuất ${RESOURCES.map((r) => `${RESOURCE_NAME[r].toLowerCase()} ${percent(s.san_xuat[r])}`).join(", ")}; khai thác ${percent(s.khai_thac)}; phần thưởng ${percent(s.thuong)}; quà người mới ${percent(s.khoi_dau)}; tốc độ đi đường ${percent(s.di_duong)}`,
   nghe: (s) => [
     `Tính đủ ${exact.format(s.daily)} điểm mỗi nghề mỗi ngày`, `giá Bậc Trại ${percent(s.markPoints)} điểm và ${percent(s.markCost)} tài nguyên`,
     ...DEEDS.filter((d) => s.points[d] !== DEFAULT_CRAFT_RULES.points[d]).map((d) => `${DEED[d].name.split(",")[0]!.toLowerCase()} ${exact.format(s.points[d])} điểm`),
@@ -65,6 +66,10 @@ export const PAGE: Pages = {
   bao_ve_nguoi_moi: {
     name: "Bảo vệ người mới", group: "Người chơi", short: "Bao nhiêu ngày đầu không ai đánh được trại của họ", brief: SAY.bao_ve_nguoi_moi,
     about: "Trong thời gian này không ai đánh được trại của họ. Tự đi đánh người khác thì mất bảo vệ ngay. Đổi ở đây chỉ tính cho người vào sau.",
+  },
+  tai_nguyen: {
+    name: "Tài nguyên và đi đường", group: "Người chơi", short: "Nhận tài nguyên nhiều hay ít, quân đi nhanh hay chậm", brief: (s) => `Sản xuất ${[...new Set(RESOURCES.map((r) => percent(s.san_xuat[r])))].join(", ")}, thưởng ${percent(s.thuong)}, đi ${percent(s.di_duong)}`,
+    about: "100% là số gốc của game, 70% là chỉ còn bảy phần. Giá xây và luyện giữ nguyên. Số mới áp dụng ngay, kể cả cho phần sản lượng chưa cộng của người đang vắng mặt. Tài nguyên đã có trong kho không bị trừ. Đội đang trên đường giữ tốc độ cũ cho tới khi tới nơi.",
   },
   vien_tro: {
     name: "Viện trợ đồng minh", group: "Người chơi", short: "Mỗi ngày nhận được bao nhiêu hàng từ đồng minh", on: (s) => s.trips > 0, brief: (s) => `${number.format(s.trips)} chuyến mỗi ngày`,

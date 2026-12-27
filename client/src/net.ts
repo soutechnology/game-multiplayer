@@ -1,5 +1,5 @@
 import {
-  ALLY_LINE, CHAT, CHOOSING, CHUNK, DEFAULT_TUNING, FLAG, FOG_CELL, applyCraftRules, applyTuning, craftRules, marchAt, noBosses, settle,
+  ALLY_LINE, CHAT, CHOOSING, CHUNK, DEFAULT_TUNING, FLAG, FOG_CELL, applyCraftRules, applySupply, applyTuning, craftRules, marchAt, noBosses, settle,
   type AllyLine, type AllyListing, type AllyNews, type AllyState, type BossesView, type AuthResult, type ChatGroup, type ChatLine, type CampState, type ClientMessage, type Command, type CraftRules, type Faction, type FactionsResult, type FlagView, type Leader, type Origin, type OtherEntity, type Outpost, type OwnUnit, type PlayerInfo, type RankBoard, type RecoveryResult, type Report, type ServerMessage, type NatureView, type Ring, type SiegeView, type SignupProof, type SignupPuzzle, type TributeView, type Site, type SpiralView, type TradeState, type TradeView, type Tuning,
 } from "@game/shared";
 
@@ -323,12 +323,14 @@ export class GameClient {
         if (this.bestRoundTrip === Infinity) this.clockOffset = message.now - Date.now();
         applyTuning(message.tuning);
         applyCraftRules(message.crafts);
+        applySupply(message.supply);
         this.update({ flags: new Map(), sieges: [], tributes: [], rings: message.rings, regionalsAt: message.regionalsAt, openedAt: message.openedAt, nature: message.nature, spiral: message.spiral, bosses: message.bosses, crafts: message.crafts, docks: message.docks, recoverable: message.recoverable, chat: [], status: "online", player: message.player, units: message.units, outposts: message.outposts, camp: message.camp, reports: message.reports, pace: message.pace, tuning: message.tuning });
         if (this.view) this.send(this.view);
         for (const { message: waiting } of this.pending.values()) this.send(waiting);
         break;
       case "opening":
         applyCraftRules(message.crafts);
+        applySupply(message.supply);
         this.update({ rings: { ...message.rings }, regionalsAt: message.regionalsAt, crafts: message.crafts });
         break;
       case "nature":
