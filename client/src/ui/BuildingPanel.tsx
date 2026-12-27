@@ -211,7 +211,7 @@ export function Training({ barracks, camp, now, pace, run }: Pick<Props, "camp" 
         </>
       )}
       {camp.tier > 1 && (
-        <div className="tabs">{TIERS.filter((t) => t <= camp.tier).map((t) => <button key={t} className={t === tier ? "on" : ""} onClick={() => setTier(t)}>Bậc {t}</button>)}</div>
+        <div className="tabs tiers">{TIERS.filter((t) => t <= camp.tier).map((t) => <button key={t} className={t === tier ? "on" : ""} onClick={() => setTier(t)}>Bậc {t}</button>)}</div>
       )}
       {blocked ? <p className="warn">{blocked}</p> : jobs.length >= TRAINING.queue ? <p className="warn">Đã có một mẻ đang luyện và một mẻ chờ.</p> : (
         <>

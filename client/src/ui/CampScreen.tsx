@@ -12,6 +12,8 @@ interface Drag { building: Building; x: number; y: number; offsetX: number; offs
 interface Aim { /** Tâm khung nhìn, tính bằng ô. */ x: number; y: number; tile: number }
 
 const MAX_TILE = 96;
+/** Góc nhìn mở đầu không thu nhỏ quá mức này, nhỏ hơn thì tên nhà khó đọc. */
+const FIT_TILE = 27;
 /** Kéo quá chừng này điểm mới tính là kéo, ít hơn vẫn là bấm. */
 const SLOP = 8;
 /** Phần màn hình bị thanh trên và thanh dưới che. Điện thoại nằm ngang thì nút dồn vào hai góc nên giữa màn hình trống. */
@@ -68,6 +70,18 @@ export function CampScreen({ camp, faction, origin, now, day, run, placing, onPl
     const { TOP, BOTTOM } = covered(h);
     const least = Math.min((w * 0.98) / plot, (h - TOP - BOTTOM) / (plot * CAMP_FLAT));
     const a = aim.current;
+    // Lần đầu trên máy tính: thu nhỏ và canh giữa để mọi nhà đã dựng, kèm tên, nằm giữa dải thẻ phía trên và menu phía dưới.
+    if (!a.tile && h > LOW && w >= 700) {
+      const houses = BUILDINGS.filter((b) => camp.buildings[b].level > 0).map((b) => ({ ...camp.buildings[b], size: BUILDING[b].size }));
+      const [x0, x1] = [Math.min(...houses.map((p) => p.x)), Math.max(...houses.map((p) => p.x + p.size))];
+      const [y0, y1] = [Math.min(...houses.map((p) => p.y)), Math.max(...houses.map((p) => p.y + p.size))];
+      const above = Math.max(TOP, (document.querySelector(".top")?.getBoundingClientRect().bottom ?? 0) + 8);
+      // Chừa chỗ cho menu và dòng tên, cấp dưới chân nhà hàng cuối.
+      const below = BOTTOM + 64;
+      a.tile = Math.max(least, FIT_TILE, Math.min(44, (w * 0.9) / (x1 - x0), (h - above - below) / ((y1 - y0) * CAMP_FLAT)));
+      a.x = (x0 + x1) / 2;
+      a.y = (y0 + y1) / 2 - ((above + h - below) / 2 - (TOP + (h - TOP - BOTTOM) / 2)) / (a.tile * CAMP_FLAT);
+    }
     a.tile = Math.max(least, Math.min(MAX_TILE, a.tile || Math.max(least, w < 700 || h <= LOW ? 34 : 44)));
     // Tâm khung nhìn đi được khắp khu đất, không ra ngoài nên trại không trôi mất khỏi màn hình.
     a.x = Math.max(0, Math.min(plot, a.x));
