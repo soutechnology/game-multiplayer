@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { Suggestion, TuningList } from "@game/shared";
 import { load } from "../../../lib/api.ts";
+import { PageHead, Say } from "../../../lib/ui.tsx";
 import { when } from "../../../lib/format.ts";
 import { SuggestionBox } from "./SuggestionBox.tsx";
 import { Views } from "./Views.tsx";
@@ -19,17 +20,13 @@ export default async function Page({ searchParams }: PageProps<"/chi-so">) {
   const live = data?.versions[0];
   return (
     <>
-      <div className="head">
-        <div>
-          <h1>Chỉ số trận</h1>
-          {live && <p className="muted">{live.version === 0 ? "Đang dùng bộ số có sẵn của game." : `Đang dùng bản ${live.version}, ${live.admin} áp dụng lúc ${when(live.at)}.`} Sửa số thoải mái, chưa bấm áp dụng thì game chưa đổi gì.</p>}
-        </div>
+      <PageHead title="Chỉ số trận" lead={live ? <>{live.version === 0 ? "Đang dùng bộ số có sẵn của game." : `Đang dùng bản ${live.version}, ${live.admin} áp dụng lúc ${when(live.at)}.`} Sửa số thoải mái, chưa bấm áp dụng thì game chưa đổi gì.</> : undefined}>
         <Views at="chinh" />
-      </div>
-      {advice?.error && <p className="error" role="alert">{advice.error}</p>}
+      </PageHead>
+      {advice?.error && <Say tone="bad">{advice.error}</Say>}
       {suggestion && <SuggestionBox theo={theo} ma={String(target)} suggestion={suggestion} />}
       {/* Bản mới được áp dụng thì dựng lại từ đầu, để ô nhập luôn bắt đầu từ bản đang dùng. */}
-      {data ? <TuningEditor key={`${data.live}:${suggested?.path ?? ""}`} list={data} suggested={suggested} open={typeof nhom === "string" ? nhom : undefined} /> : <p className="error" role="alert">{error}</p>}
+      {data ? <TuningEditor key={`${data.live}:${suggested?.path ?? ""}`} list={data} suggested={suggested} open={typeof nhom === "string" ? nhom : undefined} /> : <Say tone="bad">{error}</Say>}
     </>
   );
 }

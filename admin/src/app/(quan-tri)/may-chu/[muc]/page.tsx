@@ -1,10 +1,10 @@
+import { Text } from "@mantine/core";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { ServerSettings } from "@game/shared";
-import { Icon } from "../../../../lib/Icon.tsx";
 import { load } from "../../../../lib/api.ts";
 import { when } from "../../../../lib/format.ts";
+import { Back, PageHead, Panel, Say } from "../../../../lib/ui.tsx";
 import { SettingForm } from "../SettingForm.tsx";
 import { SETTING, findPage, said } from "../words.ts";
 
@@ -20,24 +20,23 @@ export default async function Page({ params }: PageProps<"/may-chu/[muc]">) {
   const changes = data?.changes.filter((c) => c.key === key || SETTING[c.key].page === key) ?? [];
   return (
     <>
-      <Link href="/may-chu" className="back"><Icon name="lui" />Cài đặt máy chủ</Link>
-      <div><h1>{SETTING[key].name}</h1><p className="lead">{SETTING[key].about}</p></div>
-      {data ? <SettingForm name={key} age={data.age} week={data.week} live={data.live} /> : <p className="error" role="alert">{error}</p>}
+      <Back href="/may-chu">Cài đặt máy chủ</Back>
+      <PageHead title={SETTING[key].name} lead={SETTING[key].about} />
+      {data ? <SettingForm name={key} age={data.age} week={data.week} live={data.live} /> : <Say tone="bad">{error}</Say>}
       {changes.length > 0 && (
-        <section className="panel">
-          <header><h2>Đã đổi mục này</h2></header>
-          <ul className="log">
+        <Panel title="Đã đổi mục này">
+          <ul className="list">
             {changes.map((c) => (
-              <li key={`${c.key}.${c.version}`}>
+              <li key={`${c.key}.${c.version}`} className="row">
                 <div>
                   <b>{c.note || SETTING[c.key].name}</b>
-                  <details><summary>Xem trước và sau</summary><p><strong>Trước:</strong> {said(c.key, c.before)}</p><p><strong>Sau:</strong> {said(c.key, c.after)}</p></details>
+                  <details className="more"><summary>Xem trước và sau</summary><Text><strong>Trước:</strong> {said(c.key, c.before)}</Text><Text><strong>Sau:</strong> {said(c.key, c.after)}</Text></details>
                 </div>
-                <span className="muted">{c.admin}, {when(c.at)}</span>
+                <Text c="dimmed" className="meta">{c.admin}, {when(c.at)}</Text>
               </li>
             ))}
           </ul>
-        </section>
+        </Panel>
       )}
     </>
   );

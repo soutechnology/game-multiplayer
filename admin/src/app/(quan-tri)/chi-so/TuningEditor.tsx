@@ -1,5 +1,6 @@
 "use client";
 
+import { Alert, Badge, Button, Group, Paper, Table, TableScrollContainer, TableTbody, TableTd, TableTh, TableThead, TableTr, Text, TextInput } from "@mantine/core";
 import { useMemo, useState, useTransition, type ReactNode } from "react";
 import { BATTLE_KINDS, BATTLE_KIND_NAME, BEAST, BEASTS, BRANCH, BRANCHES, FLYERS, GEAR, GEAR_KINDS, GRADES, GRADE_NAME, GENERAL, GENERALS, GIFT, LAND_KEYS, LEAD_KEYS, REGIONALS, SHIPS, STAT_KEYS, STAT_NAME, TIERS, orderText, type Troop, type TuningList } from "@game/shared";
 import { retune } from "../../../lib/actions.ts";
@@ -45,104 +46,64 @@ export function TuningEditor({ list, open, suggested }: { list: TuningList; open
     const changed = Number(draft[path]) !== Number(saved[path]);
     const [min, max] = FIELDS.get(path)!.range;
     return (
-      <td key={path} className={changed ? "changed" : ""}>
-        <input type="number" step="any" min={min} max={max} aria-label={FIELDS.get(path)!.name} aria-invalid={isBad(path, draft[path]!)} value={draft[path]} onChange={(e) => edit({ ...draft, [path]: e.target.value })} />
+      <TableTd key={path} className={changed ? "changed" : ""}>
+        <TextInput size="xs" miw={76} type="number" step="any" min={min} max={max} aria-label={FIELDS.get(path)!.name} error={isBad(path, draft[path]!)} value={draft[path]} onChange={(e) => edit({ ...draft, [path]: e.target.value })} />
         {changed && <small>trước là {plain.format(Number(saved[path]))}</small>}
-      </td>
+      </TableTd>
     );
   };
-  const troops = (kinds: readonly Troop[]) => (
-    <div className="scroll"><table className="grid">
-      <thead><tr><th>Loại quân</th>{STAT_KEYS.map((k) => <th key={k}>{STAT_NAME[k]}</th>)}</tr></thead>
-      <tbody>{kinds.map((b) => <tr key={b}><th>{BRANCH[b].name}{BRANCH[b].role !== b && ` (${BRANCH[BRANCH[b].role].name})`}</th>{STAT_KEYS.map((k) => cell(`branch.${b}.${k}`))}</tr>)}</tbody>
-    </table></div>
+  /** Bảng ô nhập, cuộn ngang được trên điện thoại. */
+  const grid = (head: ReactNode[], rows: ReactNode) => (
+    <TableScrollContainer minWidth={640}>
+      <Table verticalSpacing={4}>
+        <TableThead><TableTr>{head.map((h, i) => <TableTh key={i}>{h}</TableTh>)}</TableTr></TableThead>
+        <TableTbody>{rows}</TableTbody>
+      </Table>
+    </TableScrollContainer>
   );
+  const troops = (kinds: readonly Troop[]) => grid(["Loại quân", ...STAT_KEYS.map((k) => STAT_NAME[k])],
+    kinds.map((b) => <TableTr key={b}><TableTh>{BRANCH[b].name}{BRANCH[b].role !== b && ` (${BRANCH[BRANCH[b].role].name})`}</TableTh>{STAT_KEYS.map((k) => cell(`branch.${b}.${k}`))}</TableTr>));
   const send = () => start(async () => {
     if (!tuning) return;
     const result = await retune({ base: list.live, tuning, note }).catch(() => ({ error: "Mất kết nối. Tải lại trang để xem đã áp dụng chưa." }));
     if (result?.error) setFailed(result.error);
   });
 
+  const hint = (text: string) => <Text c="dimmed">{text}</Text>;
   const body: Record<Group, () => ReactNode> = {
-    quan: () => (
-      <>
-        <p className="muted">Số của lính bậc 1. Bậc cao hơn thì nhân thêm hệ số ở mục Bậc quân.</p>
-        {troops(BRANCHES)}
-      </>
-    ),
+    quan: () => <>{hint("Số của lính bậc 1. Bậc cao hơn thì nhân thêm hệ số ở mục Bậc quân.")}{troops(BRANCHES)}</>,
     quan_vung: () => (
       <>
-        <p className="muted">Số của lính bậc 1. Khắc chế giống binh chủng chung cùng vai, ghi trong ngoặc.</p>
+        {hint("Số của lính bậc 1. Khắc chế giống binh chủng chung cùng vai, ghi trong ngoặc.")}
         {troops(REGIONALS)}
-        <div className="scroll"><table className="grid">
-          <thead><tr><th>Cộng trừ theo đất (%)</th>{LAND_KEYS.map((k) => <th key={k}>{LAND_NAME[k]}</th>)}</tr></thead>
-          <tbody><tr><th>Quân vùng</th>{LAND_KEYS.map((k) => cell(`land.${k}`))}</tr></tbody>
-        </table></div>
+        {grid(["Cộng trừ theo đất (%)", ...LAND_KEYS.map((k) => LAND_NAME[k])], <TableTr><TableTh>Quân vùng</TableTh>{LAND_KEYS.map((k) => cell(`land.${k}`))}</TableTr>)}
       </>
     ),
-    thuyen: () => (
-      <>
-        <p className="muted">Số của thuyền bậc 1. Vai nhanh (Thuyền Khoét) khắc vai ném (Bè Lao), vai ném khắc vai nặng (Bè Húc), vai nặng khắc vai nhanh. Tên trong ngoặc là vai của thuyền.</p>
-        {troops(SHIPS)}
-      </>
-    ),
-    quan_bay: () => (
-      <>
-        <p className="muted">Số của quân bay bậc 1. Vai săn (Cưỡi Én) khắc vai thả (Quắp Đá), vai thả khắc vai đỡ (Cưỡi Kền), vai đỡ khắc vai săn. Quân đánh gần chỉ đánh được quân bay bằng nửa sức. Tên trong ngoặc là vai.</p>
-        {troops(FLYERS)}
-      </>
-    ),
+    thuyen: () => <>{hint("Số của thuyền bậc 1. Vai nhanh (Thuyền Khoét) khắc vai ném (Bè Lao), vai ném khắc vai nặng (Bè Húc), vai nặng khắc vai nhanh. Tên trong ngoặc là vai của thuyền.")}{troops(SHIPS)}</>,
+    quan_bay: () => <>{hint("Số của quân bay bậc 1. Vai săn (Cưỡi Én) khắc vai thả (Quắp Đá), vai thả khắc vai đỡ (Cưỡi Kền), vai đỡ khắc vai săn. Quân đánh gần chỉ đánh được quân bay bằng nửa sức. Tên trong ngoặc là vai.")}{troops(FLYERS)}</>,
     tuong: () => (
       <>
-        <p className="muted">Sức của lệnh tướng là ở kỹ năng cấp 5, cấp 1 bằng một nửa. Số nhịp bằng 0 là lệnh có tác dụng ngoài trận hoặc sau trận.</p>
-        <div className="scroll"><table className="grid">
-          <thead><tr><th>Tướng</th><th>Sức (%)</th><th>Số nhịp</th><th>Tác dụng đang dùng</th></tr></thead>
-          <tbody>{GENERALS.map((g) => <tr key={g}><th>{GENERAL[g].name}</th>{cell(`leader.${g}.power`)}{cell(`leader.${g}.beats`)}<td>{GENERAL[g].order}. {orderText(g, 1, live.tuning)}</td></tr>)}</tbody>
-        </table></div>
-        <div className="scroll"><table className="grid">
-          <thead><tr><th>Kỹ năng ở cấp 5 (%)</th>{LEAD_KEYS.map((k) => <th key={k}>{LEAD_NAME[k]}</th>)}</tr></thead>
-          <tbody><tr><th>Mọi tướng</th>{LEAD_KEYS.map((k) => cell(`lead.${k}`))}</tr></tbody>
-        </table></div>
-        <div className="scroll"><table className="grid">
-          <thead><tr><th>Trang bị của tướng chính (%)</th>{GRADES.map((g) => <th key={g}>{GRADE_NAME[g]}</th>)}</tr></thead>
-          <tbody>{GEAR_KINDS.map((k) => <tr key={k}><th>{GEAR[k].name}. {GEAR[k].effect}</th>{GRADES.map((g) => cell(`gear.${k}.${g}`))}</tr>)}</tbody>
-        </table></div>
+        {hint("Sức của lệnh tướng là ở kỹ năng cấp 5, cấp 1 bằng một nửa. Số nhịp bằng 0 là lệnh có tác dụng ngoài trận hoặc sau trận.")}
+        {grid(["Tướng", "Sức (%)", "Số nhịp", "Tác dụng đang dùng"], GENERALS.map((g) => <TableTr key={g}><TableTh>{GENERAL[g].name}</TableTh>{cell(`leader.${g}.power`)}{cell(`leader.${g}.beats`)}<TableTd>{GENERAL[g].order}. {orderText(g, 1, live.tuning)}</TableTd></TableTr>))}
+        {grid(["Kỹ năng ở cấp 5 (%)", ...LEAD_KEYS.map((k) => LEAD_NAME[k])], <TableTr><TableTh>Mọi tướng</TableTh>{LEAD_KEYS.map((k) => cell(`lead.${k}`))}</TableTr>)}
+        {grid(["Trang bị của tướng chính (%)", ...GRADES.map((g) => GRADE_NAME[g])], GEAR_KINDS.map((k) => <TableTr key={k}><TableTh>{GEAR[k].name}. {GEAR[k].effect}</TableTh>{GRADES.map((g) => cell(`gear.${k}.${g}`))}</TableTr>))}
       </>
     ),
-    thu: () => (
-      <>
-        <p className="muted">Số của thú bậc 1.</p>
-        <div className="scroll"><table className="grid">
-          <thead><tr><th>Loài</th>{STAT_KEYS.map((k) => <th key={k}>{STAT_NAME[k]}</th>)}</tr></thead>
-          <tbody>{BEASTS.map((b) => <tr key={b}><th>{BEAST[b].name}</th>{STAT_KEYS.map((k) => cell(`beast.${b}.${k}`))}</tr>)}</tbody>
-        </table></div>
-      </>
-    ),
-    bac: () => (
-      <>
-        <p className="muted">Nhân vào tấn công, giáp, xuyên giáp và máu của cả quân lẫn thú. Tốc độ đánh giữ nguyên.</p>
-        <div className="scroll"><table className="grid">
-          <thead><tr>{TIERS.map((t) => <th key={t}>Bậc {t}</th>)}</tr></thead>
-          <tbody><tr>{TIERS.map((t) => cell(`tier.${t}`))}</tr></tbody>
-        </table></div>
-      </>
-    ),
+    thu: () => <>{hint("Số của thú bậc 1.")}{grid(["Loài", ...STAT_KEYS.map((k) => STAT_NAME[k])], BEASTS.map((b) => <TableTr key={b}><TableTh>{BEAST[b].name}</TableTh>{STAT_KEYS.map((k) => cell(`beast.${b}.${k}`))}</TableTr>))}</>,
+    bac: () => <>{hint("Nhân vào tấn công, giáp, xuyên giáp và máu của cả quân lẫn thú. Tốc độ đánh giữ nguyên.")}{grid(TIERS.map((t) => `Bậc ${t}`), <TableTr>{TIERS.map((t) => cell(`tier.${t}`))}</TableTr>)}</>,
     thoi_gian: () => (
       <>
-        <p className="muted">Tính bằng giây. Một trận có tối đa 10 nhịp. Khi đánh thú, mức dài nhất là cho thú cấp 15, cấp thấp ngắn hơn theo tỷ lệ.</p>
-        <div className="scroll"><table className="grid">
-          <thead><tr><th>Loại trận</th>{TIME_KEYS.map((k) => <th key={k}>{TIME_NAME[k]}</th>)}</tr></thead>
-          <tbody>{BATTLE_KINDS.map((b) => <tr key={b}><th>{BATTLE_KIND_NAME[b]}</th>{TIME_KEYS.map((k) => cell(`time.${b}.${k}`))}</tr>)}</tbody>
-        </table></div>
+        {hint("Tính bằng giây. Một trận có tối đa 10 nhịp. Khi đánh thú, mức dài nhất là cho thú cấp 15, cấp thấp ngắn hơn theo tỷ lệ.")}
+        {grid(["Loại trận", ...TIME_KEYS.map((k) => TIME_NAME[k])], BATTLE_KINDS.map((b) => <TableTr key={b}><TableTh>{BATTLE_KIND_NAME[b]}</TableTh>{TIME_KEYS.map((k) => cell(`time.${b}.${k}`))}</TableTr>))}
       </>
     ),
     danh_thu: () => <Trial live={live.tuning} draft={tuning} />,
     ban_cu: () => (
-      <ul className="log">
+      <ul className="list">
         {list.versions.map((v) => (
-          <li key={v.version}>
-            <div><b>{v.version === 0 ? "Bộ số mặc định" : `Bản ${v.version}`}{v.version === list.live && <span className="tag on">Đang dùng</span>}</b><span>{v.note}{v.at > 0 && <span className="muted"> {v.admin}, {when(v.at)}</span>}</span></div>
-            {v.version !== list.live && <button onClick={() => { edit(toDraft(v.tuning)); setNote(v.version === 0 ? "Quay lại mặc định" : `Quay lại bản ${v.version}`); }}>Lấy lại bản này</button>}
+          <li key={v.version} className="row">
+            <div><Group gap={6}><b>{v.version === 0 ? "Bộ số mặc định" : `Bản ${v.version}`}</b>{v.version === list.live && <Badge color="teal" variant="light" radius="sm">Đang dùng</Badge>}</Group><Text>{v.note}{v.at > 0 && <Text span c="dimmed"> {v.admin}, {when(v.at)}</Text>}</Text></div>
+            {v.version !== list.live && <Button variant="default" size="xs" onClick={() => { edit(toDraft(v.tuning)); setNote(v.version === 0 ? "Quay lại mặc định" : `Quay lại bản ${v.version}`); }}>Lấy lại bản này</Button>}
           </li>
         ))}
       </ul>
@@ -151,27 +112,27 @@ export function TuningEditor({ list, open, suggested }: { list: TuningList; open
 
   return (
     <>
-      <div className="tabs" role="group" aria-label="Nhóm chỉ số">
+      <Group gap={4} role="group" aria-label="Nhóm chỉ số">
         {GROUPS.map((g) => {
           const count = changes.filter((c) => g.has.some((start) => c.path.startsWith(start))).length;
-          return <button key={g.id} aria-pressed={g.id === group} onClick={() => setGroup(g.id)}>{g.name}{count > 0 && <span className="count">{count}<span className="sr"> chỗ đã sửa</span></span>}</button>;
+          return <Button key={g.id} size="xs" variant={g.id === group ? "filled" : "default"} aria-pressed={g.id === group} onClick={() => setGroup(g.id)} rightSection={count > 0 ? <Badge color="yellow.4" c="dark" size="sm" aria-label={`${count} chỗ đã sửa`}>{count}</Badge> : null}>{g.name}</Button>;
         })}
-      </div>
-      <section className={`panel tuning ${group === "ban_cu" ? "" : "pad"}`}>{body[group]()}</section>
+      </Group>
+      <Paper component="section" withBorder className={`panel tuning ${group === "ban_cu" ? "" : "pad"}`}>{body[group]()}</Paper>
 
       {changes.length > 0 && (
         <section className="save" aria-label="Áp dụng thay đổi">
-          {error && <p className="error" role="alert">{error}</p>}
-          {newlyStuck.length > 0 && <p className="warn">Với số này, {newlyStuck.length} cặp quân ngang số đánh hết 10 nhịp vẫn chưa ngã ngũ, nên bên giữ luôn thắng: {newlyStuck.slice(0, 6).join("; ")}{newlyStuck.length > 6 && "; và các cặp khác"}. Tăng tấn công hoặc giảm máu, giáp.</p>}
-          {failed && <p className="error" role="alert">{failed}</p>}
-          {checking && <p className="ask">Mọi người đang chơi sẽ dùng số mới ngay. Trận đang đánh giữ kết quả cũ. Bạn quay lại bản cũ được.</p>}
+          {error && <Alert color="red" py={8} role="alert">{error}</Alert>}
+          {newlyStuck.length > 0 && <Alert color="yellow" py={8}>Với số này, {newlyStuck.length} cặp quân ngang số đánh hết 10 nhịp vẫn chưa ngã ngũ, nên bên giữ luôn thắng: {newlyStuck.slice(0, 6).join("; ")}{newlyStuck.length > 6 && "; và các cặp khác"}. Tăng tấn công hoặc giảm máu, giáp.</Alert>}
+          {failed && <Alert color="red" py={8} role="alert">{failed}</Alert>}
+          {checking && <Text fw={600}>Mọi người đang chơi sẽ dùng số mới ngay. Trận đang đánh giữ kết quả cũ. Bạn quay lại bản cũ được.</Text>}
           <details><summary>{changes.length} chỗ đã sửa, chưa áp dụng</summary><ul>{changes.map((c) => <li key={c.path}>{c.name}: {plain.format(c.before)} thành <strong>{plain.format(c.after)}</strong></li>)}</ul></details>
-          <div>
-            <input value={note} maxLength={GIFT.noteLength} onChange={(e) => setNote(e.target.value)} placeholder="Ghi chú vì sao đổi (không bắt buộc)" aria-label="Ghi chú vì sao đổi, không bắt buộc" />
-            <button disabled={pending} onClick={() => { edit(saved); setNote(""); }}>Bỏ thay đổi</button>
-            {checking ? <button className="primary" disabled={pending || !tuning} onClick={send}>{pending ? "Đang áp dụng…" : "Chắc chắn, áp dụng"}</button>
-              : <button className="primary" disabled={!tuning} onClick={() => setChecking(true)}>Áp dụng vào game</button>}
-          </div>
+          <Group gap="xs">
+            <TextInput flex="1 1 240px" value={note} maxLength={GIFT.noteLength} onChange={(e) => setNote(e.target.value)} placeholder="Ghi chú vì sao đổi (không bắt buộc)" aria-label="Ghi chú vì sao đổi, không bắt buộc" />
+            <Button variant="default" disabled={pending} onClick={() => { edit(saved); setNote(""); }}>Bỏ thay đổi</Button>
+            {checking ? <Button disabled={pending || !tuning} onClick={send}>{pending ? "Đang áp dụng…" : "Chắc chắn, áp dụng"}</Button>
+              : <Button disabled={!tuning} onClick={() => setChecking(true)}>Áp dụng vào game</Button>}
+          </Group>
         </section>
       )}
     </>

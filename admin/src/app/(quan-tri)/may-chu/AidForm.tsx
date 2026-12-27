@@ -1,5 +1,6 @@
 "use client";
 
+import { Paper, SimpleGrid, TextInput } from "@mantine/core";
 import { useState } from "react";
 import { MAX_AID_FEE, MAX_AID_TRIPS, MAX_MARKS, type Setting } from "@game/shared";
 import { SaveBar } from "./SaveBar.tsx";
@@ -13,22 +14,15 @@ export function AidForm({ version, value }: { version: number; value: Setting<"v
 
   return (
     <>
-      <section className="panel pad">
-      <div className="amounts">
-        <label>Mỗi ngày nhận tối đa, chuyến
-          <input type="number" min={0} max={MAX_AID_TRIPS} step="any" value={trips} onChange={(e) => setTrips(e.target.value)} />
-          <small className="muted">{draft.trips === 0 ? "Đang tắt viện trợ" : "Để 0 là tắt viện trợ"}</small>
-        </label>
-        <label>Hao dọc đường, %
-          <input type="number" min={0} max={MAX_AID_FEE * 100} step="any" value={fee} onChange={(e) => setFee(e.target.value)} />
-          {draft.fee >= 0 && draft.fee <= MAX_AID_FEE && <small className="muted">Gửi 1.000 thì tới {new Intl.NumberFormat("vi-VN").format(Math.floor(1_000 * (1 - draft.fee)))}</small>}
-        </label>
-        <label>Bậc Trại mấy mới được gửi
-          <input type="number" min={0} max={MAX_MARKS} value={marks} onChange={(e) => setMarks(e.target.value)} />
-          <small className="muted">Tính theo Bậc Trại của người gửi</small>
-        </label>
-      </div>
-      </section>
+      <Paper component="section" withBorder className="panel pad">
+      <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="md">
+        <TextInput label="Mỗi ngày nhận tối đa, chuyến" type="number" min={0} max={MAX_AID_TRIPS} step="any" value={trips} onChange={(e) => setTrips(e.target.value)}
+          description={draft.trips === 0 ? "Đang tắt viện trợ" : "Để 0 là tắt viện trợ"} />
+        <TextInput label="Hao dọc đường, %" type="number" min={0} max={MAX_AID_FEE * 100} step="any" value={fee} onChange={(e) => setFee(e.target.value)}
+          description={draft.fee >= 0 && draft.fee <= MAX_AID_FEE ? `Gửi 1.000 thì tới ${new Intl.NumberFormat("vi-VN").format(Math.floor(1_000 * (1 - draft.fee)))}` : undefined} />
+        <TextInput label="Bậc Trại mấy mới được gửi" type="number" min={0} max={MAX_MARKS} value={marks} onChange={(e) => setMarks(e.target.value)} description="Tính theo Bậc Trại của người gửi" />
+      </SimpleGrid>
+      </Paper>
       <SaveBar name="vien_tro" version={version} value={value} draft={draft} />
     </>
   );

@@ -1,10 +1,11 @@
+import { Progress, SimpleGrid, Table, TableScrollContainer, TableTbody, TableTd, TableTh, TableThead, TableTr, Text } from "@mantine/core";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { LOADS, LOAD_LIMIT, LOAD_NAME, type LoadKind, type LoadStats, type Upgrade } from "@game/shared";
 import { AutoRefresh } from "../../../lib/AutoRefresh.tsx";
 import { LoadChart } from "../../../lib/LoadChart.tsx";
 import { load } from "../../../lib/api.ts";
 import { num, when } from "../../../lib/format.ts";
+import { LinkTabs, PageHead, Panel, Say, Tag } from "../../../lib/ui.tsx";
 
 export const metadata: Metadata = { title: "Trực tuyến và sức máy" };
 
@@ -32,49 +33,61 @@ export default async function Page({ searchParams }: PageProps<"/suc-may">) {
   const { ngay } = await searchParams;
   const span = SPANS.find(([n]) => String(n) === ngay)?.[0] ?? 1;
   const { data, error } = await load<LoadStats>(`/load?ngay=${span}`);
-  if (!data) return <><h1>Trực tuyến và sức máy</h1><p className="error" role="alert">{error}</p></>;
+  if (!data) return <><PageHead title="Trực tuyến và sức máy" /><Say tone="bad">{error}</Say></>;
   const { now, machine, yesterday, record, upgrades } = data;
   const today = data.days[0];
   const change = yesterday === null ? null : now.online - yesterday;
   const size: Record<LoadKind, string> = { cpu: `Máy có ${num(machine.cores)} nhân`, busy: "Mỗi thế giới dùng một nhân", ram: `Tổng ${num(Math.round(machine.ram / GB))} GB`, disk: `Tổng ${num(Math.round(machine.disk / GB))} GB` };
+  const tally = [
+    [num(now.online), "người đang trực tuyến", change === null ? "Chưa có số hôm qua để so" : change === 0 ? "Bằng giờ này hôm qua" : `${change > 0 ? "Hơn" : "Kém"} giờ này hôm qua ${num(Math.abs(change))} người`],
+    [today?.top ? num(today.top.online) : "0", "đông nhất hôm nay", today?.busiestAt ? `Lúc ${clock.format(today.busiestAt)}` : "Chưa ghi được lần nào"],
+    [num(record?.online ?? 0), "đông nhất từ trước tới nay", record ? when(record.at) : "Chưa ghi được lần nào"],
+  ] as const;
   return (
     <>
       <AutoRefresh />
-      <div className="head">
-        <div><h1>Trực tuyến và sức máy</h1><p className="lead">Bao nhiêu người đang chơi, và máy chủ còn gánh nổi không. Tự cập nhật mỗi phút.</p></div>
-        <nav className="tabs" aria-label="Khoảng thời gian">{SPANS.map(([n, name]) => <Link key={n} href={`/suc-may?ngay=${n}`} aria-current={n === span ? "page" : undefined}>{name}</Link>)}</nav>
-      </div>
+      <PageHead title="Trực tuyến và sức máy" lead="Bao nhiêu người đang chơi, và máy chủ còn gánh nổi không. Tự cập nhật mỗi phút.">
+        <LinkTabs label="Khoảng thời gian" items={SPANS.map(([n, name]) => ({ href: `/suc-may?ngay=${n}`, name, active: n === span }))} />
+      </PageHead>
 
-      {upgrades.length === 0 ? <p className="good">Máy chủ còn dư sức, chưa cần nâng cấp.</p> : (
-        <section className="panel">
-          <header><h2>{upgrades.some((u) => u.level === 3) ? "Cần nâng cấp máy chủ" : "Nên chuẩn bị nâng cấp máy chủ"}</h2></header>
-          <ul className="alerts">{upgrades.map((u) => <li key={u.kind} data-level={u.level}><span className="tag" data-level={u.level}>{u.level === 3 ? "Nâng ngay" : "Chuẩn bị"}</span><div><b>{LOAD_NAME[u.kind]}: {ADVICE[u.kind]}</b><span>{story(u)}</span></div></li>)}</ul>
-        </section>
+      {upgrades.length === 0 ? <Say tone="good">Máy chủ còn dư sức, chưa cần nâng cấp.</Say> : (
+        <Panel title={upgrades.some((u) => u.level === 3) ? "Cần nâng cấp máy chủ" : "Nên chuẩn bị nâng cấp máy chủ"}>
+          <ul className="alerts">{upgrades.map((u) => <li key={u.kind} data-level={u.level}><Tag level={u.level}>{u.level === 3 ? "Nâng ngay" : "Chuẩn bị"}</Tag><div><b>{LOAD_NAME[u.kind]}: {ADVICE[u.kind]}</b><Text c="dimmed">{story(u)}</Text></div></li>)}</ul>
+        </Panel>
       )}
 
-      <ul className="tally">
-        <li><b>{num(now.online)}</b> người đang trực tuyến<small>{change === null ? "Chưa có số hôm qua để so" : change === 0 ? "Bằng giờ này hôm qua" : `${change > 0 ? "Hơn" : "Kém"} giờ này hôm qua ${num(Math.abs(change))} người`}</small></li>
-        <li><b>{today?.top ? num(today.top.online) : "0"}</b> đông nhất hôm nay<small>{today?.busiestAt ? `Lúc ${clock.format(today.busiestAt)}` : "Chưa ghi được lần nào"}</small></li>
-        <li><b>{num(record?.online ?? 0)}</b> đông nhất từ trước tới nay<small>{record ? when(record.at) : "Chưa ghi được lần nào"}</small></li>
-      </ul>
+      <SimpleGrid cols={{ base: 1, xs: 3 }} spacing="sm">
+        {tally.map(([value, name, hint]) => <div key={name} className="stat"><b>{value}</b><span>{name}</span><small>{hint}</small></div>)}
+      </SimpleGrid>
 
-      <section className="panel">
-        <header><h2>Máy chủ lúc này</h2><span className="muted">Từ {percent(LOAD_LIMIT.soon)} là vàng, từ {percent(LOAD_LIMIT.now)} là đỏ</span></header>
-        <dl className="gauges">{LOADS.map((kind) => <div key={kind} data-level={levelOf(now[kind])}><dt>{LOAD_NAME[kind]}</dt><dd>{percent(now[kind])}</dd><span className="gauge"><i style={{ width: percent(now[kind]) }} /></span><small>{size[kind]}</small></div>)}</dl>
-      </section>
+      <Panel title="Máy chủ lúc này" aside={<Text c="dimmed">Từ {percent(LOAD_LIMIT.soon)} là vàng, từ {percent(LOAD_LIMIT.now)} là đỏ</Text>} pad>
+        <SimpleGrid cols={{ base: 2, md: 4 }} spacing="lg">
+          {LOADS.map((kind) => {
+            const level = levelOf(now[kind]);
+            const color = level === 3 ? "red" : level === 2 ? "yellow" : "brand";
+            return (
+              <div key={kind}>
+                <Text c="dimmed">{LOAD_NAME[kind]}</Text>
+                <Text fz={20} fw={700}>{percent(now[kind])}</Text>
+                <Progress value={now[kind] * 100} color={color} size="md" aria-label={LOAD_NAME[kind]} />
+                <Text c="dimmed" size="xs" mt={4}>{size[kind]}</Text>
+              </div>
+            );
+          })}
+        </SimpleGrid>
+      </Panel>
 
-      <section className="panel"><LoadChart stats={data} /></section>
+      <Panel title="Theo thời gian"><LoadChart stats={data} /></Panel>
 
       {span > 1 && (
-        <section className="panel">
-          <header><h2>Từng ngày</h2><span className="muted">Mức cao nhất trong ngày</span></header>
-          <div className="scroll">
-            <table>
-              <thead><tr><th>Ngày</th><th className="n">Đông nhất</th><th className="n">Lúc</th><th className="n">Trung bình</th><th className="n">Số người có chơi</th><th className="n">CPU</th><th className="n">RAM</th></tr></thead>
-              <tbody>{data.days.filter((d) => d.top).map((d) => <tr key={d.day}><td className="time">{dayName(d.day)}</td><td className="n">{num(d.top!.online)}</td><td className="n">{clock.format(d.busiestAt!)}</td><td className="n">{num(Math.round(d.average))}</td><td className="n">{num(d.players)}</td><td className="n">{percent(d.top!.cpu)}</td><td className="n">{percent(d.top!.ram)}</td></tr>)}</tbody>
-            </table>
-          </div>
-        </section>
+        <Panel title="Từng ngày" aside={<Text c="dimmed">Mức cao nhất trong ngày</Text>}>
+          <TableScrollContainer minWidth={560}>
+            <Table tabularNums>
+              <TableThead><TableTr><TableTh>Ngày</TableTh><TableTh ta="right">Đông nhất</TableTh><TableTh ta="right">Lúc</TableTh><TableTh ta="right">Trung bình</TableTh><TableTh ta="right">Số người có chơi</TableTh><TableTh ta="right">CPU</TableTh><TableTh ta="right">RAM</TableTh></TableTr></TableThead>
+              <TableTbody>{data.days.filter((d) => d.top).map((d) => <TableTr key={d.day}><TableTd>{dayName(d.day)}</TableTd><TableTd ta="right">{num(d.top!.online)}</TableTd><TableTd ta="right">{clock.format(d.busiestAt!)}</TableTd><TableTd ta="right">{num(Math.round(d.average))}</TableTd><TableTd ta="right">{num(d.players)}</TableTd><TableTd ta="right">{percent(d.top!.cpu)}</TableTd><TableTd ta="right">{percent(d.top!.ram)}</TableTd></TableTr>)}</TableTbody>
+            </Table>
+          </TableScrollContainer>
+        </Panel>
       )}
     </>
   );

@@ -1,5 +1,6 @@
 "use client";
 
+import { Button, Group, Paper, SimpleGrid, TextInput } from "@mantine/core";
 import { useState } from "react";
 import { CRAFT, CRAFTS, DEED, DEEDS, DEFAULT_CRAFT_RULES, type Deed, type Setting } from "@game/shared";
 import { SaveBar } from "./SaveBar.tsx";
@@ -21,34 +22,24 @@ export function CraftForm({ version, value }: { version: number; value: Rules })
   };
   return (
     <>
-      <section className="panel pad">
-      <div className="amounts">
-        <label>Điểm tính đủ mỗi nghề mỗi ngày
-          <input type="number" min={10} max={10_000} value={text.daily} onChange={(e) => setText({ ...text, daily: e.target.value })} />
-          <small className="muted">Chừng ấy điểm nữa tính một nửa, sau đó thôi</small>
-        </label>
-        <label>Điểm để lên Bậc Trại, %
-          <input type="number" min={10} max={1_000} step="any" value={text.markPoints} onChange={(e) => setText({ ...text, markPoints: e.target.value })} />
-          <small className="muted">100 là như thiết kế, 50 là nhanh gấp đôi</small>
-        </label>
-        <label>Tài nguyên để lên Bậc Trại, %
-          <input type="number" min={10} max={1_000} step="any" value={text.markCost} onChange={(e) => setText({ ...text, markCost: e.target.value })} />
-        </label>
-      </div>
+      <Paper component="section" withBorder className="panel pad">
+      <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="md">
+        <TextInput label="Điểm tính đủ mỗi nghề mỗi ngày" type="number" min={10} max={10_000} value={text.daily} onChange={(e) => setText({ ...text, daily: e.target.value })} description="Chừng ấy điểm nữa tính một nửa, sau đó thôi" />
+        <TextInput label="Điểm để lên Bậc Trại, %" type="number" min={10} max={1_000} step="any" value={text.markPoints} onChange={(e) => setText({ ...text, markPoints: e.target.value })} description="100 là như thiết kế, 50 là nhanh gấp đôi" />
+        <TextInput label="Tài nguyên để lên Bậc Trại, %" type="number" min={10} max={1_000} step="any" value={text.markCost} onChange={(e) => setText({ ...text, markCost: e.target.value })} />
+      </SimpleGrid>
       {CRAFTS.map((c) => (
-        <details key={c}>
+        <details key={c} className="box">
           <summary>Điểm của nghề {CRAFT[c].name}</summary>
-          <div className="amounts">
+          <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="md">
             {DEEDS.filter((d) => DEED[d].craft === c).map((d) => (
-              <label key={d}>{DEED[d].name}
-                <input type="number" min={0} max={1_000} step="any" value={text.points[d]} onChange={(e) => setText({ ...text, points: { ...text.points, [d]: e.target.value } })} />
-              </label>
+              <TextInput key={d} label={DEED[d].name} type="number" min={0} max={1_000} step="any" value={text.points[d]} onChange={(e) => setText({ ...text, points: { ...text.points, [d]: e.target.value } })} />
             ))}
-          </div>
+          </SimpleGrid>
         </details>
       ))}
-      <div className="buttons"><button type="button" onClick={() => setText(texts(DEFAULT_CRAFT_RULES))}>Điền số mặc định</button></div>
-      </section>
+      <Group><Button variant="default" onClick={() => setText(texts(DEFAULT_CRAFT_RULES))}>Điền số mặc định</Button></Group>
+      </Paper>
       <SaveBar name="nghe" version={version} value={value} draft={draft} />
     </>
   );
