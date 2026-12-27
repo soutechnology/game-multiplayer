@@ -3,6 +3,17 @@ import type { Footprint } from "./campGround.ts";
 /** Cửa nhà nằm ở mép dưới, chính giữa. */
 export const door = (h: Footprint, plot: number): [number, number] => [Math.floor(h.x + h.size / 2), Math.min(plot - 1, h.y + h.size)];
 
+/** Một chỗ đứng làm việc quanh nhà, heading quay vào giữa nhà. */
+export interface Post { x: number; y: number; heading: number }
+
+/** Các chỗ đứng đóng, đập quanh một nhà: trước mặt và hai bên, cách nhau đủ để không ai quơ trúng ai. */
+export function workPosts({ x, y, size }: Footprint, plot: number): Post[] {
+  const [left, right, front, side] = [x - 0.25, x + size + 0.25, y + size + 0.25, y + size - 0.6];
+  const spots: [number, number][] = [[x + 0.45, front], [x + size - 0.45, front], [left, side], [right, side]];
+  return spots.filter(([px, py]) => px >= 0 && px < plot && py >= 0 && py < plot)
+    .map(([px, py]) => ({ x: px, y: py, heading: Math.atan2(y + size / 2 - py, x + size / 2 - px) }));
+}
+
 /** Đường ngắn nhất qua các ô trống, đi được chéo khi hai ô bên cạnh cũng trống. Trả về mảng rỗng khi bị nhà chắn kín. */
 export function walk(plot: number, houses: readonly Footprint[], from: readonly [number, number], to: readonly [number, number]): [number, number][] {
   const taken = new Uint8Array(plot * plot);

@@ -10,7 +10,7 @@ import { FACTION_COLOR, frameOf, loadModel, type Model } from "./actor.ts";
 import { isRigged, loadRig, rigStage } from "./rigStage.ts";
 import { RigBody } from "./rigWear.ts";
 import { CAMP_FLAT, CampGround } from "./campGround.ts";
-import { door, walk } from "./campPaths.ts";
+import { door, walk, workPosts, type Post } from "./campPaths.ts";
 
 /** Trong cảnh, một ô rộng 100 điểm. Phóng to thu nhỏ bằng cách co cả cảnh. */
 const UNIT = 100;
@@ -45,7 +45,7 @@ export interface CampHouse {
 export interface CampLook { plot: number; faction: Faction; houses: readonly CampHouse[]; grid: boolean; /** Mã các loại lính đi lại trong trại. */ people: readonly string[] }
 
 interface House { root: Container; body: Sprite; ghost: Sprite; tint: Sprite; flames: { sprite: Sprite; phase: number }[]; glows: { sprite: Sprite; phase: number; size: number }[]; light: Sprite | null; banners: { cloth: Sprite; tint: Sprite; phase: number }[]; shot: Shot; key: string; view: CampHouse }
-interface Walker { root: Container; body: Sprite; tint: Sprite; shade: Sprite; code: string; model: Model | null; path: [number, number][]; step: number; rest: number; dir: number; speed: number; phase: number; /** Đã tới chỗ làm thì vung rìu. */ toil: boolean; rig: RigBody | null; heading: number }
+interface Walker { root: Container; body: Sprite; tint: Sprite; shade: Sprite; code: string; model: Model | null; path: [number, number][]; step: number; rest: number; dir: number; speed: number; phase: number; /** Chỗ làm đang giữ, tới nơi thì vung búa. */ post: (Post & { house: Building }) | null; rig: RigBody | null; heading: number }
 
 const hash = (x: number, y: number, salt: number): number => {
   let h = Math.imul(x + 911, 374761393) ^ Math.imul(y + 577, 668265263) ^ Math.imul(salt, 1442695041);
@@ -151,7 +151,7 @@ export class CampScene {
       }) : [];
       this.ground.paint(look.plot, placed, paths);
       this.sow(look.plot, placed, paths);
-      for (const w of this.walkers) w.path = [];
+      for (const w of this.walkers) { w.path = []; w.post = null; w.rest = 0; }
     }
     this.drawMarks(look);
     this.settle(look);
@@ -429,7 +429,7 @@ export class CampScene {
       const root = new Container({ children: [shade, body, tint], visible: false });
       root.scale.set(PERSON);
       this.things.addChild(root);
-      const walker: Walker = { root, body, tint, shade, code, model: null, path: [], step: 0, rest: i * 0.8, dir: 2, speed: 0.7 + (i % 3) * 0.12, phase: i * 0.37, toil: false, rig: null, heading: Math.PI / 2 };
+      const walker: Walker = { root, body, tint, shade, code, model: null, path: [], step: 0, rest: i * 0.8, dir: 2, speed: 0.7 + (i % 3) * 0.12, phase: i * 0.37, post: null, rig: null, heading: Math.PI / 2 };
       const flat = () => { if (!root.destroyed) loadModel(code, root)?.then((model) => { walker.model = model; }, () => undefined); };
       if (isRigged(code)) loadRig(code, root).then((troop) => { walker.rig = new RigBody(troop, FACTION_COLOR[faction], walker.phase); }, flat);
       else flat();
@@ -441,26 +441,13 @@ export class CampScene {
   private stroll(w: Walker, now: number, dt: number): void {
     if ((!w.model && !w.rig) || !this.look) return;
     const houses = this.look.houses.filter((h) => !h.held);
+    // Nhà dựng xong thì thợ bỏ chỗ đi làm việc khác.
+    if (w.post && !houses.some((h) => h.id === w.post!.house && (h.working || YARDS.has(h.id)))) [w.post, w.rest] = [null, 0];
     if (!w.path.length || w.step >= w.path.length - 1) {
-      w.rest -= dt;
-      if (w.rest <= 0 || !w.root.visible) {
-        const yards = w.code === WORKER ? houses.filter((h) => h.working || YARDS.has(h.id)) : houses;
-        const to = (yards.length ? yards : houses)[Math.floor(Math.random() * (yards.length || houses.length))];
-        const start = houses[Math.floor(Math.random() * houses.length)];
-        if (!to || !start) return;
-        const here = w.path.at(-1);
-        const from: [number, number] = here ? [Math.floor(here[0]), Math.floor(here[1])] : door(start, this.look.plot);
-        const path = walk(this.look.plot, houses, from, door(to, this.look.plot));
-        const drift = (Math.random() - 0.5) * 0.5;
-        w.path = path.map(([x, y]) => [x + drift, y + drift]);
-        w.step = 0;
-        w.toil = yards.length > 0 && w.code === WORKER;
-        w.rest = (w.toil ? 6 : 2) + Math.random() * 5;
-        if (path.length && !w.root.visible) {
-          w.root.position.set(w.path[0]![0] * UNIT, w.path[0]![1] * UNIT * CAMP_FLAT);
-          w.root.visible = true;
-        }
-      }
+      // Đang dựng nhà thì làm tới khi xong, không bỏ đi giữa chừng.
+      const busy = w.post && houses.some((h) => h.id === w.post!.house && h.working);
+      if (!busy) w.rest -= dt;
+      if (w.rest <= 0 || !w.root.visible) this.wander(w, houses, this.look.plot);
     }
     const next = w.path[w.step + 1];
     if (next) {
@@ -474,17 +461,17 @@ export class CampScene {
         w.root.x += (dx / left) * go;
         w.root.y += (dy / left) * go;
       }
-      if (left > 1) w.heading = Math.atan2(dy / CAMP_FLAT, dx);
-      if (left > 1) w.dir = (Math.round((Math.atan2(dy, dx) / Math.PI) * 4) + 8) % 8;
-    }
+      if (left > 1) this.turn(w, Math.atan2(dy / CAMP_FLAT, dx));
+    } else if (w.post) this.turn(w, w.post.heading);
+    const toil = !next && w.post !== null;
     w.root.zIndex = w.root.y;
     if (w.rig) {
-      w.rig.show(w.body, { clip: next ? "di" : w.toil ? "danh" : "dung", heading: w.heading, speed: (w.speed * UNIT) / PERSON }, now, w.root.x, w.root.y, PERSON);
+      w.rig.show(w.body, { clip: next ? "di" : toil ? "danh" : "dung", heading: w.heading, speed: (w.speed * UNIT) / PERSON }, now, w.root.x, w.root.y, PERSON);
       w.body.tint = this.warmth(w.root)[0];
       return;
     }
     if (!w.model) return;
-    const [action, fps, frames] = next ? ["di", 11, 8] : w.toil ? ["danh", 9, 8] : ["dung", 5, 4];
+    const [action, fps, frames] = next ? ["di", 11, 8] : toil ? ["danh", 9, 8] : ["dung", 5, 4];
     const { name, flip } = frameOf(w.model, w.code, action, w.dir, Math.floor((now + w.phase) * fps) % frames);
     const body = w.model.body[name];
     if (!body) return;
@@ -498,6 +485,48 @@ export class CampScene {
     w.tint.texture = overlay;
     w.tint.anchor.copyFrom(overlay.defaultAnchor ?? { x: 0.5, y: 1 });
     w.tint.scale.x = flip;
+  }
+
+  /** heading tính trên mặt đất, còn dir là một trong 8 hướng nhìn trên màn hình. */
+  private turn(w: Walker, heading: number): void {
+    w.heading = heading;
+    w.dir = (Math.round((Math.atan2(Math.sin(heading) * CAMP_FLAT, Math.cos(heading)) / Math.PI) * 4) + 8) % 8;
+  }
+
+  /** Chọn nơi đi tiếp. Thợ ưu tiên nhà đang dựng, rồi tới bãi, mỗi người giữ một chỗ. Hết chỗ thì đi dạo như mọi người. */
+  private wander(w: Walker, houses: readonly CampHouse[], plot: number): void {
+    w.post = null;
+    const pick = <T>(list: readonly T[]): T | undefined => list[Math.floor(Math.random() * list.length)];
+    const here = w.path.at(-1);
+    const start = pick(houses);
+    if (!start) return;
+    const from: [number, number] = here ? [Math.floor(here[0]), Math.floor(here[1])] : door(start, plot);
+    let post: Walker["post"] = null;
+    if (w.code === WORKER) {
+      const taken = this.walkers.flatMap((other) => (other.post ? [other.post] : []));
+      const open = (h: CampHouse) => workPosts(h, plot)
+        .filter((p) => !houses.some((o) => p.x > o.x && p.x < o.x + o.size && p.y > o.y && p.y < o.y + o.size))
+        .filter((p) => !taken.some((t) => Math.hypot(t.x - p.x, t.y - p.y) < 0.8))
+        .map((p) => ({ ...p, house: h.id }));
+      let free = houses.filter((h) => h.working).flatMap(open);
+      // Bãi chỉ cần một người làm.
+      if (!free.length) free = houses.filter((h) => YARDS.has(h.id) && !taken.some((t) => t.house === h.id)).flatMap(open);
+      post = pick(free) ?? null;
+    }
+    const goal: [number, number] = post ? [Math.floor(post.x), Math.floor(post.y)] : door(pick(houses)!, plot);
+    const [driftX, driftY] = [(Math.random() - 0.5) * 0.7, (Math.random() - 0.5) * 0.5];
+    const path = walk(plot, houses, from, goal).map(([x, y]): [number, number] => [x + driftX, y + driftY]);
+    w.step = 0;
+    w.rest = (post ? 6 : 2) + Math.random() * 5;
+    if (post && path.length) {
+      path.push([post.x, post.y]);
+      w.post = post;
+    }
+    w.path = path;
+    if (path.length && !w.root.visible) {
+      w.root.position.set(path[0]![0] * UNIT, path[0]![1] * UNIT * CAMP_FLAT);
+      w.root.visible = true;
+    }
   }
 
   /** Đứng gần lửa thì người ấm sáng lên. Trả về màu nhuộm, độ gần lửa từ 0 đến 1, và hướng ngược ngọn lửa. */
