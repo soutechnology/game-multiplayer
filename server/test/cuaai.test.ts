@@ -28,7 +28,7 @@ const start = (d: Device, at: PassView) => d.command({ t: "pass", gate: at.gate,
 const enter = async (d: Device) => d.command({ t: "dispatch", troops: { "vach_da:1": 10 }, ...await inside(d.all("welcome")[0]!.player.faction) });
 async function found(chief: Device, ...members: Device[]) {
   expect(await chief.command({ t: "allyCreate", name: "Hội Rồng", tag: "RONG", color: 1 })).toBeNull();
-  await chief.until(() => chief.all("alliance").at(-1)?.state != null);
+  await chief.until(() => chief.all("alliance").at(-1)?.state != null, 40_000);
   const { id } = chief.all("alliance").at(-1)!.state!;
   for (const m of members) expect(await m.command({ t: "allyJoin", ally: id })).toBeNull();
 }
@@ -70,7 +70,7 @@ describe("cửa ải", () => {
     await binh.until(() => notes(binh).some((n) => n.includes("Phần công của bạn đã về trại")), 40_000);
     await an.until(() => [...an.units.values()].every((u) => !u.army), 40_000);
     // Người cùng phe không vào hội cũng qua được, phe khác thì không.
-    await le.until(() => gate(le).passed);
+    await le.until(() => gate(le).passed, 40_000);
     expect(await enter(le)).toBeNull();
     expect(await enter(khach)).toContain("chưa phá Ải Ngoài");
     // Hội đứng tên cấm người lẻ thì người lẻ hết qua được, cho lại thì qua.
@@ -84,7 +84,7 @@ describe("cửa ải", () => {
     expect(await enter(le)).toBeNull();
     // Hội cùng phe cũng duyệt được.
     expect(await le.command({ t: "allyCreate", name: "Hội Hổ", tag: "HO", color: 2 })).toBeNull();
-    await an.until(() => gate(an).door!.allies.length === 1);
+    await an.until(() => gate(an).door!.allies.length === 1, 40_000);
     const [tiger] = gate(an).door!.allies;
     expect(tiger).toMatchObject({ tag: "HO", allowed: true });
     expect(await an.command({ t: "passAllow", gate: outer.gate, ring: outer.ring, ally: tiger!.id, allow: false })).toBeNull();

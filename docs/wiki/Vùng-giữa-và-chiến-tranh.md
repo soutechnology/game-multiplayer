@@ -1,5 +1,15 @@
 Mọi chỗ cách tâm dưới 470 ô là vùng giữa. Ở đây có mỏ lớn và **Ngọc Triều**, nhưng phe khác đánh được quân của bạn. Trại ở vùng nhà vẫn an toàn dù quân bạn đi vào giữa.
 
+## Qua ải mới vào được
+
+Vùng giữa có ba lớp, mỗi lớp một ải: **Ải Ngoài**, **Ải Đáy**, **Ải Rốn**. Ải mở cùng ngày cho mọi người, mặc định ngày 16, 31 và 46 của mùa.
+
+1. Phải ở trong một liên minh. Chủ hoặc phó hội bấm vào ải và phát lệnh công, trong Khung Giờ Chiến (19:00 đến 22:00 thứ Ba, thứ Năm, Chủ nhật).
+2. Thành viên bấm vào ải và gửi quân. Cần ít nhất 3 người cùng đánh.
+3. Qua ba đợt: phá cổng, hạ tướng giữ ải, giữ cờ 10 phút.
+
+Hội chiếm được thì được ghi tên trên ải, nhận thưởng và cống mỗi ngày, và **quyết định ai được qua**. Người cùng phe qua được trừ hội bị cấm. Phe khác phải được hội giữ ải cho phép.
+
 ## Mỏ lớn
 
 | Vành | Số đội cùng lấy | Mỗi chuyến so với mỏ thường | Ngọc Triều mỗi chuyến đầy | Mọc lại sau | Báo trước |

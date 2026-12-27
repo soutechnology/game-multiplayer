@@ -367,6 +367,8 @@ Câu chữ lấy từ đúng bảng dữ liệu mà game dùng để tính. Đ�
 
 > 📝 Mới là kế hoạch.
 
+Trong game hiện nay ải vào vùng giữa mở ngày 16, 31 và 46, xem [Ải vào vùng giữa](ban-do.md#ải-vào-vùng-giữa).
+
 Lịch luôn quyết định việc mở vùng. Kết quả của người chơi chỉ làm giai đoạn sau dễ hoặc khó hơn, nên một phe chơi kém không làm kẹt cả thế giới.
 
 ### Bắt đầu, kết thúc và kết quả từng giai đoạn
