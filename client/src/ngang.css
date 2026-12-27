@@ -52,19 +52,33 @@
   .sheet, .sheet.wide { max-width: 800px; padding: 0; } .sheet { border-image-width: 28px; }
   .sheet > header { min-height: 50px; margin: 0 2px; padding: 3px 10px 7px 16px; border-image-width: 23px; } .sheet h2 { font-size: 18px; } .sheet h3 { font-size: 16px; }
   .sheet-icon { width: 46px; height: 46px; margin: -4px 0; } .sheet > header > .icon { width: 38px; height: 38px; } .sheet .close { height: 38px; }
-  .sheet-body { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 8px 18px; margin: 0 13px 13px; padding: 8px 6px 10px; font-size: 14px; line-height: 1.4; }
-  .sheet-body > :only-child, .sheet-body > p, .sheet-body > h3, .sheet-body > .cost { grid-column: 1 / -1; }
+  .sheet-body { gap: 8px 18px; margin: 0 13px 13px; padding: 8px 6px 10px; font-size: 14px; line-height: 1.4; }
   .sheet-body button:not(.close, .line, .link, .name, .place) { min-height: 40px; }
-  .block + .block { border-top: 0; padding-top: 0; }
-
-  /* Đưa quân: tướng ở cột trái, số liệu và nút xuất quân ở cột phải để không phải cuộn mới thấy. */
-  .sheet-body > .lead { grid-row: span 12; } .sheet-body:has(> .lead) { gap: 6px 18px; } .sheet-body:has(> .lead) > :is(p, button) { grid-column: 2; } .sheet-body:has(> .lead) > .primary { position: sticky; bottom: -6px; }
-
-  /* Có thẻ chuyển trang thì thẻ đứng dọc bên trái. */
-  .sheet-body:has(> .tabs) { grid-template-columns: minmax(0, 1fr); align-content: start; min-height: calc(100dvh - 104px); padding-left: 182px; }
-  .sheet-body > .tabs { position: sticky; z-index: 1; top: 0; display: grid; gap: 4px; width: 158px; height: 0; margin: 0 0 -8px -176px; } .sheet-body > .tabs button { width: 100%; padding: 2px 10px 6px; font-size: 13.5px; }
+  .sheet-body:has(> .tabs) { min-height: calc(100dvh - 104px); }
+  .sheet-body > .tabs button { width: 100%; padding: 2px 10px 6px; font-size: 13.5px; }
   .lines { height: calc(100dvh - 180px); min-height: 120px; }
-
-  .chapter { grid-column: 1 / -1; grid-template-columns: repeat(2, minmax(0, 1fr)); } .chapter > :not(.quest) { grid-column: 1 / -1; } .quest > div { flex-basis: 180px; }
 }
 @media (max-height: 520px) and (orientation: landscape) and (max-width: 740px) { .who .about { display: none; } }
+
+/* Màn hình ngang nào đủ rộng, cả máy tính, cũng bày cửa sổ theo chiều ngang: hai cột, thẻ chuyển trang đứng bên trái. */
+@media (orientation: landscape) and (max-height: 520px), (orientation: landscape) and (min-width: 900px) {
+  .sheet-body { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  .sheet-body > :only-child, .sheet-body > p, .sheet-body > h3, .sheet-body > .cost { grid-column: 1 / -1; }
+  .block + .block { border-top: 0; padding-top: 0; }
+  /* Đưa quân: tướng ở cột trái, số liệu và nút xuất quân ở cột phải để không phải cuộn mới thấy. */
+  .sheet-body > .lead { grid-row: span 12; } .sheet-body:has(> .lead) { gap: 6px 18px; } .sheet-body:has(> .lead) > :is(p, button) { grid-column: 2; } .sheet-body:has(> .lead) > .primary { position: sticky; bottom: -6px; }
+  /* Có thẻ chuyển trang thì thẻ đứng dọc bên trái. */
+  .sheet-body:has(> .tabs) { grid-template-columns: minmax(0, 1fr); align-content: start; padding-left: 182px; }
+  .sheet-body > .tabs { position: sticky; z-index: 1; top: 0; display: grid; gap: 4px; width: 158px; height: 0; margin: 0 0 -8px -176px; }
+  .sheet-body > .tabs button { width: 100%; padding-inline: 10px; }
+  /* Năm nghề xếp ba cột, khỏi thành một dải dài bên trái. */
+  .sheet-body > .craft-list { grid-column: 1 / -1; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .craft-list > :not(.craft) { grid-column: 1 / -1; } .craft-list .gain > * { flex-shrink: 1; min-width: 0; }
+  .chapter { grid-column: 1 / -1; grid-template-columns: repeat(2, minmax(0, 1fr)); } .chapter > :not(.quest) { grid-column: 1 / -1; } .quest > div { flex-basis: 180px; }
+}
+@media (orientation: landscape) and (min-width: 900px) and (min-height: 521px) {
+  .sheet, .sheet.wide { max-width: 1040px; }
+  .sheet-body { gap: 12px 24px; }
+  .sheet-body:has(> .tabs) { min-height: min(520px, calc(100dvh - 140px)); }
+  .lines { height: min(440px, calc(100dvh - 300px)); min-height: 160px; }
+}

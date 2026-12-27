@@ -528,7 +528,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
     <div ref={screen} className={`game ${camp.claimed.length < 6 ? "tutorial" : ""}`}>
       <div ref={host} className="map" />
       {mapError && view === "map" && <div className="loading"><p>Máy này chưa vẽ được bản đồ.</p><button className="primary" onClick={() => { losses.current = []; setMapError(false); setLife((n) => n + 1); }}>Thử lại</button></div>}
-      {view === "camp" && <CampScreen camp={camp} faction={player.faction} origin={player.origin} now={now} day={day} run={run} placing={placing} onPlaced={() => setPlacing(null)} onBuildMenu={() => setPanel({ kind: "buildMenu" })} onOpen={(building) => setPanel({ kind: "building", building })} stage={stage} flat={mapError} />}
+      {view === "camp" && <CampScreen camp={camp} faction={player.faction} origin={player.origin} now={now} day={day} pace={pace} run={run} placing={placing} onPlaced={() => setPlacing(null)} onBuildMenu={() => setPanel({ kind: "buildMenu" })} onOpen={(building) => setPanel({ kind: "building", building })} stage={stage} flat={mapError} />}
 
       <Siren nature={nature} player={player} now={now} />
 
@@ -556,6 +556,8 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
             {shield > now && <li className="long"><button className="res" onClick={() => setNotice("Chưa ai đánh được trại bạn. Tự đi đánh người khác thì mất bảo vệ.")} aria-label="Đang được bảo vệ"><Icon name="phong_thu" size={32} /><b>{duration((shield - now) / 1000).split(" ").slice(0, 2).join(" ")}</b></button></li>}
           </ul>
         </div>
+        {/* Màn rộng thì các thẻ xếp ngang cùng dải trên. Điện thoại thì dồn thành một hàng vuốt ngang, khỏi che trại. */}
+        <div className="cards">
         {besieged && <SiegeBanner siege={besieged} now={now} onShow={() => lookAtSiege(besieged)} />}
         {ally && ally.rank !== "thanh_vien" && sieges.filter((s) => s.mine === "by" && s.plea).map((s) => (
           <div key={s.id} className="alarm" role="status"><span>{s.owner.name} xin đầu hàng, đang chờ bạn trả lời.</span><button onClick={() => lookAtSiege(s)}>Trả lời</button></div>
@@ -575,6 +577,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
         )}
         {quest && <QuestChip camp={camp} quest={quest} onOpen={() => setPanel({ kind: "quests" })} onGo={() => goTo(quest)} onClaim={() => run({ t: "claim", quest: quest.id })} />}
         {!target && <Hub waiting={waitingRows} soon={soonRows} />}
+        </div>
       </header>
 
       {view === "map" && <MiniMap client={client} map={stage} player={player} units={units} flags={flags} />}
