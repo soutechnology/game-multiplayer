@@ -9,11 +9,13 @@ import { Intro, introDue, thriftyLine } from "./site/Intro.tsx";
 import { KeyArt } from "./site/KeyArt.tsx";
 import { Landing } from "./site/Landing.tsx";
 import { Muster } from "./site/Muster.tsx";
+import { isSitePage, type SitePage } from "./site/pages/SiteNav.tsx";
 import { SoundToggle } from "./site/SoundToggle.tsx";
 import { FirstLoading } from "./ui/FirstLoading.tsx";
 
 /** Phần chơi nặng hơn trang giới thiệu nhiều lần, nên chỉ tải khi người ta bắt đầu đăng ký hoặc đã có tài khoản. */
 const loadGame = () => import("./GameScreen.tsx");
+const Info = lazy(() => import("./site/pages/Info.tsx"));
 const GameScreen = lazy(() => loadGame().then((m) => ({ default: m.GameScreen })));
 let prepared = false;
 function prepareGame(): void {
@@ -26,7 +28,7 @@ function prepareGame(): void {
 
 /** Trong app thì vào thẳng màn đăng ký, không qua trang giới thiệu. Trang đang mở nằm sau dấu #, nhờ vậy nút Quay lại của điện thoại dùng được và gửi thẳng link đăng ký được. */
 const PAGES = { "#tham-gia": "join", "#dang-nhap": "login" } as const;
-const pageNow = (): "join" | "login" | "landing" => PAGES[location.hash as keyof typeof PAGES] ?? (isApp(navigator.userAgent) ? "join" : "landing");
+const pageNow = (): "join" | "login" | "landing" | SitePage => (isSitePage(location.hash) ? location.hash : PAGES[location.hash as keyof typeof PAGES] ?? (isApp(navigator.userAgent) ? "join" : "landing"));
 
 export function App() {
   /** Điện thoại chưa vào chơi được thì luôn đứng ở trang giới thiệu, bảng ghi danh thành lời báo. */
@@ -34,7 +36,9 @@ export function App() {
   const [saved, setToken] = useState(savedToken.get);
   const token = blocked ? null : saved;
   const [asked, setPage] = useState(pageNow);
-  const page = blocked ? "landing" : asked;
+  /** Các trang đọc thêm thì điện thoại nào cũng xem được. */
+  const info = isSitePage(asked) ? asked : null;
+  const page = blocked && !info ? "landing" : asked;
   /** Vì sao vừa bị đăng xuất: tài khoản bị khóa, hoặc mật khẩu đổi ở máy khác. */
   const [farewell, setFarewell] = useState<string | null>(null);
   /** Tài khoản có rồi mà chưa chọn phe. */
@@ -45,7 +49,7 @@ export function App() {
   /** Máy chủ đã nhận, máy quay lao vào tranh trước khi vào game. */
   const [charge, setCharge] = useState(false);
   /** Phim mở màn: đang chiếu, đang tan ra trang, hoặc không có. */
-  const [intro, setIntro] = useState<"on" | "fading" | null>(() => (introDue() ? "on" : null));
+  const [intro, setIntro] = useState<"on" | "fading" | null>(() => (!isSitePage(location.hash) && introDue() ? "on" : null));
   const [arriving, setArriving] = useState(false);
   const reveal = useCallback(() => { setIntro("fading"); setArriving(true); }, []);
   const closeIntro = useCallback(() => setIntro(null), []);
@@ -54,7 +58,7 @@ export function App() {
     addEventListener("hashchange", change);
     return () => removeEventListener("hashchange", change);
   }, []);
-  const started = !blocked && (token !== null || page !== "landing");
+  const started = !blocked && (token !== null || page === "join" || page === "login");
   useEffect(installAudio, []);
   useEffect(() => { if (started) prepareGame(); }, [started]);
   /** Nhạc chủ đề từ trang mở đầu tới lúc chọn phe, sau khi phim mở màn hết tiếng. Vào game thì GameScreen tự đổi bài. */
@@ -77,6 +81,14 @@ export function App() {
     setToken(result.token);
     setCharge(false);
   };
+  if (info) {
+    return (
+      <>
+        <Suspense fallback={<FirstLoading text="Đang mở trang…" />}><Info at={info} /></Suspense>
+        <SoundToggle />
+      </>
+    );
+  }
   const muster = <Muster returning={page === "login"} onSignedIn={signedIn} onCharge={() => setCharge(true)} />;
   return (
     <div className={arriving ? "arriving" : undefined} onFocus={blocked ? undefined : prepareGame}>

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import {
-  BRANCH, FACTION_NAME, GENERAL, LEADERS, LEADER_NAME, ORIGIN, ORIGINS, RESOURCE_NAME, isRegional, REGIONAL, REGIONAL_TRAINING, SHIP_ROLE_NAME, FLYER_ROLE_NAME, isFlyerRole, isShipRole,
-  type AuthResult, type Faction, type General, type Leader, type Origin, type Role, type Troop,
+  BRANCH, FACTION_NAME, GENERAL, LEADERS, LEADER_NAME, ORIGIN, ORIGINS, RESOURCE_NAME, isRegional, REGIONAL, REGIONAL_TRAINING,
+  type AuthResult, type Faction, type General, type Leader, type Origin, type Troop,
 } from "@game/shared";
 import { audio } from "../fx/audio.ts";
 import { SignedOut, factions, logout, start } from "../net.ts";
@@ -9,14 +9,11 @@ import { iconSrc } from "../ui/common.tsx";
 import { reducedMotion } from "./gl.ts";
 import { startLand } from "./landMotion.ts";
 import { SoundToggle } from "./SoundToggle.tsx";
-import { CREED, LAND_OF, LEADER_OF, LINE_UP, groundName, strengthOf } from "./lore.ts";
+import { CREED, LAND_OF, LEADER_OF, LINE_UP, groundName, orderText, roleText, strengthOf } from "./lore.ts";
 
 const ORIGIN_ICON: Record<Origin, string> = { hai_luom: "nghe_hai_luom", don_go: "go", ghe_da: "da", dung_leu: "xay_dung", thay_la: "benh", do_duong: "nghe_do_duong" };
 const TABS = { dat: "Đất nhà", tuong: "Tướng", quan: "Đạo quân" } as const;
 type Tab = keyof typeof TABS;
-
-const roleText = (role: Role) => (isShipRole(role) ? `thuyền ${SHIP_ROLE_NAME[role].toLowerCase()}` : isFlyerRole(role) ? `quân bay ${FLYER_ROLE_NAME[role].toLowerCase()}` : BRANCH[role].name);
-const orderText = (g: General) => GENERAL[g].text.replaceAll("{p}", String(Math.round(GENERAL[g].power * 100))).replace("{b} nhịp", `${GENERAL[g].beats} lượt đánh`);
 
 function Bar({ level, of = 5 }: { level: number; of?: number }) {
   return <i className="pips">{Array.from({ length: of }, (_, i) => <i key={i} className={i < level ? "lit" : ""} />)}</i>;
