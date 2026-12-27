@@ -6,7 +6,7 @@ Dành cho máy chủ Ubuntu 22.04 hoặc 24.04 trở lên. Người làm chỉ c
 
 ## 1. Chuẩn bị
 
-1. **Tên miền:** ở nơi mua tên miền, tạo một bản ghi loại `A` trỏ về địa chỉ IPv4 của máy chủ. Không tạo bản ghi `AAAA`. Dùng Cloudflare thì để biểu tượng đám mây màu xám.
+1. **Tên miền:** ở nơi mua tên miền, tạo một bản ghi loại `A` trỏ về địa chỉ IPv4 của máy chủ. Không tạo bản ghi `AAAA`. Dùng Cloudflare thì để biểu tượng đám mây màu xám. Định [giấu địa chỉ máy chủ](#giấu-địa-chỉ-máy-chủ) ngay từ đầu thì đừng tạo bản ghi nào, cứ cài game rồi làm mục đó, IP sẽ không bao giờ lộ qua tên miền.
 2. **Cổng mạng:** mở cổng TCP 80 và 443, và UDP 443, trong bảng điều khiển của nhà cung cấp máy chủ. Không mở cổng nào khác ngoài SSH.
 3. **Docker:** vào máy chủ rồi chạy:
 
