@@ -1,10 +1,11 @@
-import { CRAFT, CRAFTS, DAILY_GOAL, DAILY_REWARD, RESOURCE_NAME, dailyClaimed, dailyReady, pointsToday, tripsToBag, CHAPTERS, questDone, questProgress, questReward, openChapters, type CampState, type Quest } from "@game/shared";
+import { CRAFT, CRAFTS, DAILY_GOAL, DAILY_REWARD, RESOURCE_NAME, dailyClaimed, dailyReady, pointsToday, tripsToBag, CHAPTERS, questDone, questProgress, questReward, openChapters, type CampState, type Quest, EVENT_GOAL, eventBag, eventDay, eventReady, eventsFor, type EventView } from "@game/shared";
 import { Cost, Icon, Progress, Sheet, num, type Run } from "./common.tsx";
 
 export function QuestPanel({ camp, pace, run, onGo, onClose }: { camp: CampState; pace: number; run: Run; onGo: (quest: Quest) => void; onClose: () => void }) {
   const open = openChapters(camp);
   return (
     <Sheet title="Nhiệm vụ" icon={<Icon name="nhiem_vu" size={52} />} onClose={onClose} wide>
+      <Events camp={camp} run={run} />
       <section className="chapter">
         <h3>Việc hôm nay</h3>
         <p className="muted">Mỗi nghề một việc, làm mới lúc 5 giờ sáng. Phần thưởng mỗi việc: {Object.entries(tripsToBag(camp, DAILY_REWARD.trips)).map(([r, n]) => `${num(n)} ${RESOURCE_NAME[r as keyof typeof RESOURCE_NAME].toLowerCase()}`).join(", ")} và {DAILY_REWARD.minutes} phút rút ngắn.</p>
@@ -45,5 +46,41 @@ export function QuestPanel({ camp, pace, run, onGo, onClose }: { camp: CampState
         </section>
       ))}
     </Sheet>
+  );
+}
+
+function Events({ camp, run }: { camp: CampState; run: Run }) {
+  const now = Date.now();
+  const list = eventsFor(camp, now);
+  if (!list.length) return null;
+  const today = eventDay(now);
+  const when = ({ event, state }: EventView) => {
+    if (state === "sap_toi") return `Mở sau ${event.ngay - today} ngày`;
+    if (state === "da_dong") return "Đã đóng, nhận thưởng nốt trong hôm nay";
+    const left = event.ngay + event.so_ngay - today;
+    return left <= 1 ? "Đóng lúc 5 giờ sáng mai" : `Còn ${left} ngày`;
+  };
+  const gift = ({ reward }: EventView) => [
+    ...Object.entries(eventBag(camp, reward.chuyen)).map(([r, n]) => `${num(n)} ${RESOURCE_NAME[r as keyof typeof RESOURCE_NAME].toLowerCase()}`),
+    reward.phut && `${reward.phut} phút rút ngắn`,
+    reward.manh && `${reward.manh} mảnh tướng sử thi`,
+  ].filter(Boolean).join(", ");
+  return (
+    <section className="chapter">
+      <h3>Sự kiện</h3>
+      {list.map((view) => {
+        const { event, have, claimed, state } = view;
+        return (
+          <article key={`${event.id}@${event.ngay}`} className={claimed ? "quest claimed" : "quest"}>
+            <div>
+              <strong>{event.ten}</strong> <small className="muted">{when(view)}</small>
+              {!claimed && <p className="muted">{EVENT_GOAL[event.viec].todo(num(event.moc))}. Thưởng: {gift(view) || "tuần này bạn đã nhận đủ"}.</p>}
+              {!claimed && state !== "sap_toi" && <><Progress share={have / event.moc} /><small>{num(have)} / {num(event.moc)}</small></>}
+            </div>
+            {claimed ? <span className="done">Đã nhận</span> : eventReady(view) && <button className="primary" onClick={() => run({ t: "claim_event", event: event.id })}><Icon name="kho_do" />Nhận thưởng</button>}
+          </article>
+        );
+      })}
+    </section>
   );
 }

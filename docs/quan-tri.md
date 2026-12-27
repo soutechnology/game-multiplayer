@@ -137,6 +137,16 @@ Mức cộng của từng món chỉnh ở mục Chỉ số trận, phần Tư�
 
 **Gọi thử một trùm** làm trùm hiện ngay và mở đánh sau 2 phút. Người chơi nhận thưởng thật, nhưng phe không được cộng Điểm Triều.
 
+### Sự kiện theo mùa
+
+Mục **Sự kiện theo mùa** có sẵn 18 sự kiện cho mùa Xuân, tuần 1 đến 9, mỗi sự kiện mở hai ngày. Quản trị viên bật tắt, sửa, xóa hoặc thêm sự kiện mới. Đổi là có hiệu lực ngay.
+
+- **Việc phải làm** chọn trong các việc game đã đếm: thắng bầy thú, đưa chuyến về, luyện lính, chữa lính, trinh sát mở mây, dọn bãi, giúp đồng minh hoặc đổi hàng. Chỉ việc làm lúc sự kiện đang mở mới tính.
+- **Ngày mở** là ngày thứ mấy của máy chủ, mỗi ngày bắt đầu lúc 5 giờ sáng. Muốn mở ngay thì ghi ngày hôm nay, con số này hiện ngay trên trang.
+- **Trần mỗi tuần** áp cho từng người: mặc định 6 chuyến tài nguyên, 40 phút rút ngắn, 3 mảnh tướng sử thi.
+- Người chơi tự bấm nhận trong bảng Nhiệm vụ, tới hết ngày sau khi sự kiện đóng. Sổ của cải ghi riêng mục "Nhận thưởng sự kiện".
+- **Chưa làm:** sự kiện góp của, đua, đấu đội, đào tìm, đồ trang trí và danh hiệu. Lịch mùa Hạ, Thu, Đông cũng chưa có vì game chưa có các mùa đó.
+
 ### Vòng xoáy
 
 > ✅ Đã có trong game, ở mục Cài đặt máy chủ.
