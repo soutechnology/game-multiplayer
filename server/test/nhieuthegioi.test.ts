@@ -29,6 +29,8 @@ afterEach(async () => {
 });
 
 it("thế giới đầy thì tự mở thế giới mới, ai ở đâu về đúng chỗ đó", async () => {
+  // Bỏ hai dòng cấu hình mà device.ts đặt sẵn, để chỉ còn những dòng bài này tự ghi.
+  await sql.query("delete from server_settings");
   await sql.query("insert into server_settings (key, value, updated_at) values ('ngay_quan_vung', '{\"ngay\": 5}', now()), ('goi_trum', 'null', now())");
   const first = await register("Người Cũ");
   fillFirst();

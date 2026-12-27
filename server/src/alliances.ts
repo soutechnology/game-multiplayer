@@ -97,6 +97,7 @@ export class Alliances {
   // ---------------------------------------------------------------- Tra cứu
 
   byId(id: string): Alliance | undefined { return this.all.get(id); }
+  list(): Alliance[] { return [...this.all.values()]; }
   of(playerId: string): Alliance | undefined { return this.byPlayer.get(playerId); }
   flag(id: string): Flag | undefined { return this.flags.get(id); }
   flagAt(x: number, y: number): Flag | undefined { return [...this.flags.values()].find((f) => f.x === x && f.y === y); }
@@ -479,7 +480,7 @@ export class Alliances {
     if (!player.explored.hasTile(x, y)) throw new CommandError("Chỗ này còn mây che.");
     const owner = landOwner(x, y);
     if (owner && owner !== ally.faction) throw new CommandError("Đây là vùng nhà của phe khác.");
-    if (!owner) this.world.requireOpen(x, y, now);
+    if (!owner) this.world.requireOpen(x, y, now, player);
     if (own.length === 0 && !owner) throw new CommandError("Cột cờ đầu tiên phải cắm ở vùng an toàn của phe mình.");
     for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (!terrain.onMainland(x + dx, y + dy)) throw new CommandError("Chỗ này vướng nước hoặc núi.");
     if (sites.near(x, y, 2.5).length) throw new CommandError("Chỗ này sát bãi tài nguyên hoặc bầy thú quá.");

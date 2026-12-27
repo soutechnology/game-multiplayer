@@ -1,4 +1,4 @@
-import { afterEach, expect, it } from "vitest";
+import { afterEach, beforeEach, expect, it } from "vitest";
 import WebSocket from "ws";
 import { SEASON_ONE } from "@game/shared";
 import { connect } from "../src/db.ts";
@@ -17,6 +17,8 @@ async function whileOff<T>(work: (db: ReturnType<typeof connect>) => Promise<T>)
 }
 const signUp = (name: string) => app.inject({ method: "POST", url: "/api/register", payload: { name, password: "mat-khau-dai", faction: "hai_dang" } });
 
+// Ở đây thử đúng lịch mùa, nên bỏ hai dòng cấu hình mà device.ts đặt sẵn cho các bài khác.
+beforeEach(() => reboot(() => sql.query("delete from server_settings")));
 // Các tệp khác chạy trên máy chủ đã mở, không có cấu hình riêng.
 afterEach(async () => {
   await reboot(async () => {
@@ -40,7 +42,7 @@ it("mọi bảng đều được xếp vào nhóm giữ hoặc nhóm xóa", asyn
 it("trước giờ mở không ai vào được, và lịch mùa 1 tính từ giờ mở", async () => {
   const opensAt = Date.now() + 2 * DAY;
   const lines = await whileOff((db) => openServer(db, opensAt));
-  expect(lines.map((l) => Math.round((l.at - opensAt) / DAY) + 1)).toEqual([1, 8, 15, 29, 50]);
+  expect(lines.map((l) => Math.round((l.at - opensAt) / DAY) + 1)).toEqual([1, 8, 16, 31, 46]);
 
   expect((await app.inject("/api/opening")).json()).toEqual({ opensAt, open: false });
   const early = await signUp("Đến Sớm");

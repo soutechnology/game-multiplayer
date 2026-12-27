@@ -1,0 +1,116 @@
+import { describe, expect, it } from "vitest";
+import { FACTIONS, PASS, SETTINGS, ringAt, warWindow, type Faction, type PassView, type Report, type Ring } from "@game/shared";
+import { Device, clearFog, crowd, login, reboot, sql, terrainNow } from "./device.ts";
+
+const passes = (d: Device): PassView[] => d.all("passes").at(-1)?.passes ?? d.all("welcome")[0]!.passes;
+/** Ải của cụm phe Sa Lữ ở một vành, nhìn từ máy này. */
+const gate = (d: Device, ring: Ring = "bien_vien") => passes(d).find((p) => p.gate === "sa_lu" && p.ring === ring)!;
+const notes = (d: Device) => d.all("report").map((r) => r.report).filter((r): r is Extract<Report, { kind: "note" }> => r.kind === "note").map((r) => r.text);
+const SOLDIERS = "update camps set troops = '{\"vach_da:1\": 20000}', people = 30000, food = 5000000, buildings = jsonb_set(buildings, '{nha_chinh,level}', '3')";
+const settings = (days: object, pass: object) => sql.query("update server_settings set value = case key when 'ngay_mo_vung' then $1::jsonb else $2::jsonb end where key in ('ngay_mo_vung', 'cua_ai')", [JSON.stringify(days), JSON.stringify(pass)]);
+const OPEN = { bien_vien: 1, day_can: 1, ron_nuoc: 1 };
+const EASY = { bat: true, nguoi: 2, khung_gio: false, phut: { bien_vien: 2, day_can: 2, ron_nuoc: 2 } };
+/** Một ô đất trong Biên viễn phía vùng nhà của một phe, không trùng ải nào. */
+async function inside(faction: Faction): Promise<{ x: number; y: number }> {
+  const angle = ((FACTIONS.indexOf(faction) + 0.3) / FACTIONS.length - 1.25) * 2 * Math.PI;
+  const { terrain } = await terrainNow();
+  const [x, y] = terrain.nearest(Math.round(Math.cos(angle) * 420), Math.round(Math.sin(angle) * 420), (tx, ty) => terrain.onMainland(tx, ty))!;
+  return { x, y };
+}
+
+async function ready(days: object, pass: object, ...people: [string, string][]): Promise<Device[]> {
+  await crowd(30, ...people);
+  await reboot(async () => { await sql.query(SOLDIERS); await clearFog(); await settings(days, pass); }, 30);
+  return Promise.all(people.map(([name]) => login(name)));
+}
+const send = (d: Device, at: PassView) => d.command({ t: "dispatch", troops: { "vach_da:1": 1000 }, x: at.x, y: at.y });
+const start = (d: Device, at: PassView) => d.command({ t: "pass", gate: at.gate, ring: at.ring, order: "start" });
+const enter = async (d: Device) => d.command({ t: "dispatch", troops: { "vach_da:1": 10 }, ...await inside(d.all("welcome")[0]!.player.faction) });
+async function found(chief: Device, ...members: Device[]) {
+  expect(await chief.command({ t: "allyCreate", name: "Hội Rồng", tag: "RONG", color: 1 })).toBeNull();
+  await chief.until(() => chief.all("alliance").at(-1)?.state != null, 40_000);
+  const { id } = chief.all("alliance").at(-1)!.state!;
+  for (const m of members) expect(await m.command({ t: "allyJoin", ally: id })).toBeNull();
+}
+
+describe("cửa ải", () => {
+  it("chưa tới ngày mở thì chưa ai phát lệnh công được, Ải Ngoài của phe khác không thấy", async () => {
+    const [an] = await ready({ bien_vien: 16, day_can: 31, ron_nuoc: 46 }, EASY, ["Anh", "sa_lu"]) as [Device];
+    await found(an);
+    expect(passes(an)).toHaveLength(11);
+    expect(ringAt(gate(an).x, gate(an).y)).toBeNull();
+    expect(await start(an, gate(an))).toContain("Ải Ngoài chưa mở");
+  });
+
+  it("chỉ hội công được, đủ người mới phá, chiếm xong thì cả phe qua còn phe khác vẫn bị chặn", async () => {
+    const [an, binh, le, khach] = await ready(OPEN, EASY, ["Anh", "sa_lu"], ["Bình", "sa_lu"], ["Văn Lẻ", "sa_lu"], ["Khách", "lam_uoc"]) as [Device, Device, Device, Device];
+    const outer = gate(an);
+    expect(await enter(an)).toContain("chưa phá Ải Ngoài");
+    expect(await start(an, outer)).toContain("trong hội");
+    await found(an, binh);
+    expect(await send(an, outer)).toContain("chưa có lệnh công");
+    expect(await start(binh, outer)).toContain("chủ hoặc phó hội");
+    expect(await start(an, gate(an, "day_can"))).toContain("chưa phá Ải Ngoài");
+    expect(await start(an, outer)).toBeNull();
+    expect(await send(le, outer)).toContain("trong hội");
+
+    // Một người thì cổng không nhúc nhích.
+    const stamina = an.camp.stamina;
+    expect(await send(an, outer)).toBeNull();
+    await an.until(() => gate(an).assault?.crew === 1, 40_000);
+    expect(gate(an).assault).toMatchObject({ stage: "cong", left: 1, need: 2, side: "attack" });
+    expect(an.camp.stamina).toBeLessThanOrEqual(stamina - PASS.stamina + 1);
+    expect(await an.command({ t: "pass", gate: outer.gate, ring: outer.ring, order: "dung_khien" })).toBeNull();
+
+    expect(await send(binh, outer)).toBeNull();
+    await an.until(() => gate(an).assault?.stage === "tuong", 60_000);
+    await an.until(() => gate(an).assault?.stage === "co", 60_000);
+    await an.until(() => gate(an).passed, 60_000);
+    expect(gate(an)).toMatchObject({ assault: null, holder: { tag: "RONG", faction: "sa_lu" } });
+    await binh.until(() => notes(binh).some((n) => n.includes("Phần công của bạn đã về trại")), 40_000);
+    await an.until(() => [...an.units.values()].every((u) => !u.army), 40_000);
+    // Người cùng phe không vào hội cũng qua được, phe khác thì không.
+    await le.until(() => gate(le).passed, 40_000);
+    expect(await enter(le)).toBeNull();
+    expect(await enter(khach)).toContain("chưa phá Ải Ngoài");
+    // Hội đứng tên cấm người lẻ thì người lẻ hết qua được, cho lại thì qua.
+    const door = (d: Device, allow: boolean) => d.command({ t: "passAllow", gate: outer.gate, ring: outer.ring, ally: null, allow });
+    expect(await door(le, false)).toContain("đứng tên");
+    expect(await door(binh, false)).toContain("chủ hoặc phó hội");
+    expect(await door(an, false)).toBeNull();
+    expect(await enter(le)).toContain("chưa cho bạn qua");
+    expect(await enter(binh)).toBeNull();
+    expect(await door(an, true)).toBeNull();
+    expect(await enter(le)).toBeNull();
+    // Hội cùng phe cũng duyệt được.
+    expect(await le.command({ t: "allyCreate", name: "Hội Hổ", tag: "HO", color: 2 })).toBeNull();
+    await an.until(() => gate(an).door!.allies.length === 1, 40_000);
+    const [tiger] = gate(an).door!.allies;
+    expect(tiger).toMatchObject({ tag: "HO", allowed: true });
+    expect(await an.command({ t: "passAllow", gate: outer.gate, ring: outer.ring, ally: tiger!.id, allow: false })).toBeNull();
+    expect(await enter(le)).toContain("chưa cho bạn qua");
+    // Bật lại máy chủ vẫn còn, và hội đang giữ không tự công lại.
+    await reboot(async () => {}, 30);
+    const again = await login("Anh");
+    expect(gate(again)).toMatchObject({ passed: true, holder: { tag: "RONG" } });
+    expect(await start(again, outer)).toContain("đang giữ ải này");
+  }, 240_000);
+
+  it("mùa ngắn lại giữa chừng thì hết công ải, và ngày mở ải phải nằm trong mùa", async () => {
+    const [an] = await ready(OPEN, EASY, ["Anh", "sa_lu"]) as [Device];
+    await found(an);
+    const outer = gate(an);
+    expect(SETTINGS.ngay_mo_vung.safeParse({ bien_vien: 16, day_can: 31, ron_nuoc: 46, mua: 40 }).success).toBe(false);
+    await reboot(() => sql.query("update lands set opened_at = now() - interval '3 days'; update server_settings set value = '{\"bien_vien\":1,\"day_can\":1,\"ron_nuoc\":1,\"mua\":2}' where key = 'ngay_mo_vung'"), 30);
+    expect(await start(await login("Anh"), outer)).toContain("đã kết thúc");
+  });
+
+  it("Khung Giờ Chiến theo giờ Việt Nam", () => {
+    // Thứ Ba 05/01/2027.
+    const at = (time: string) => Date.parse(`2027-01-05T${time}:00+07:00`);
+    expect(warWindow(at("18:59"))).toBeNull();
+    expect(warWindow(at("19:00"))).toBe(at("22:00"));
+    expect(warWindow(at("22:00"))).toBeNull();
+    expect(warWindow(Date.parse("2027-01-04T20:00:00+07:00"))).toBeNull();
+  });
+});

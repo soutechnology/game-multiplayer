@@ -56,7 +56,7 @@ export class Outposts {
       throw new CommandError(limit > 1 ? `Bạn đã có ${limit} doanh trại. Nhổ bớt một cái thì mới dựng chỗ khác được.` : `Bạn đã có một doanh trại. Nhổ nó đi, hoặc lên Bậc Trại ${OUTPOST.secondMarks} để dựng được hai.`);
     }
     if (!world.terrain.passable(x, y) || !world.terrain.onMainland(x, y)) throw new CommandError("Chỗ này không dựng doanh trại được.");
-    world.requireOpen(x, y, now);
+    world.requireOpen(x, y, now, player);
     const land = landOwner(x, y);
     if (land && land !== player.faction) throw new CommandError("Đây là vùng nhà của phe khác, không dựng doanh trại được.");
     if (this.near(x, y, OUTPOST.gap)) throw new CommandError("Chỗ này sát doanh trại khác quá.");

@@ -154,7 +154,7 @@ describe("biển rút", () => {
     const { rows: [{ id: owner }] } = await sql.query("select id from players");
     await reboot(async () => {
       await clearFog();
-      await sql.query("insert into server_settings (key, value, updated_at) values ('ngay_mo_vung', $1, now())", [JSON.stringify({ bien_vien: 1, day_can: 29, ron_nuoc: 50 })]);
+      await sql.query("insert into server_settings (key, value, updated_at) values ('ngay_mo_vung', $1, now()) on conflict (key) do update set value = excluded.value", [JSON.stringify({ bien_vien: 1, day_can: 29, ron_nuoc: 50 })]);
       await sql.query("insert into units (id, player_id, kind, x, y, march, army) values ($1, $2, 'army', $3, $4, null, $5)", [randomUUID(), owner, dry[0] + 0.5, dry[1] + 0.5,
         JSON.stringify({ troops: { "thuyen_khoet:1": 10 }, wounded: {}, task: { kind: "hold" }, load: null, food: 1e6, fedAt: Date.now() })]);
       await sql.query("update camps set away = 10");
