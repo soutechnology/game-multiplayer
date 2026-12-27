@@ -525,7 +525,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
     <div ref={screen} className={`game ${camp.claimed.length < 6 ? "tutorial" : ""}`}>
       <div ref={host} className="map" />
       {mapError && view === "map" && <div className="loading"><p>Máy này chưa vẽ được bản đồ.</p><button className="primary" onClick={() => { losses.current = []; setMapError(false); setLife((n) => n + 1); }}>Thử lại</button></div>}
-      {view === "camp" && <CampScreen camp={camp} faction={player.faction} origin={player.origin} now={now} day={day} run={run} placing={placing} onPlaced={() => setPlacing(null)} onBuildMenu={() => setPanel({ kind: "buildMenu" })} onOpen={(building) => setPanel({ kind: "building", building })} stage={stage} flat={mapError} />}
+      {view === "camp" && <CampScreen camp={camp} faction={player.faction} origin={player.origin} now={now} day={day} pace={pace} run={run} placing={placing} onPlaced={() => setPlacing(null)} onBuildMenu={() => setPanel({ kind: "buildMenu" })} onOpen={(building) => setPanel({ kind: "building", building })} stage={stage} flat={mapError} />}
 
       <Siren nature={nature} player={player} now={now} />
 

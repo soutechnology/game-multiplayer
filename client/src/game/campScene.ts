@@ -322,7 +322,7 @@ export class CampScene {
     const { root, view, body, ghost, tint, shot } = house;
     root.position.set((view.x + view.size / 2) * UNIT, (view.y + view.size / 2) * UNIT * CAMP_FLAT);
     root.zIndex = view.held ? 1e6 : root.y + view.size * 0.2 * UNIT * CAMP_FLAT;
-    root.alpha = view.held ? 0.9 : 1;
+    root.alpha = view.held ? 0.6 : 1;
     const full = this.art.get(house.key)!;
     // Nhà đang dựng mọc dần từ chân lên, phần chưa dựng chỉ thấy mờ.
     ghost.visible = view.raising !== null;

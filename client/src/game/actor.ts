@@ -57,6 +57,9 @@ const TOWARD = 0.35;
 /** Chiều cao người lính trên bản đồ. Hình nào cũng co về cỡ này nên thay hình mới không phải sửa số. */
 const FLAT_SCALE = 0.62;
 const MODEL_SCALE = 0.95;
+/** Số giây để cả đội đi khuất vào chỗ làm, và lùi sâu vào mấy điểm. */
+const TUCK = 1.2;
+const DEEP = 16;
 /** Bán kính huy hiệu mang mặt tướng, nổi phía trên đạo quân. */
 const BADGE = 21;
 
@@ -174,6 +177,12 @@ export class Actor extends Container {
   private cardTexture: Texture | null = null;
   private readonly flat: Texture | undefined;
   private readonly chief = new Container();
+  /** Vòng dưới chân và cả đội, gom lại để cùng đi khuất vào chỗ làm. */
+  private readonly company = new Container();
+  /** Đã đi vào chỗ làm được bao nhiêu phần: 0 đứng ngoài, 1 khuất hẳn. null là chưa vẽ lần nào. */
+  private tucked: number | null = null;
+  private tuckedAt = 0;
+  private working = false;
   private readonly cry: Text;
   private calling: string | null = null;
   private calledAt = 0;
@@ -191,8 +200,8 @@ export class Actor extends Container {
     this.ring.visible = false;
     // Vành màu phe luôn hiện dưới chân đạo quân, để quân không lẫn vào rừng.
     // Viền tối lót ngoài để vòng màu vẫn tách khỏi nền cùng tông, như xanh Lâm Ước trên rừng.
-    if (look.faction && look.squad) this.addChild(new Graphics().ellipse(0, 2, reach, reach * 0.55).stroke({ color: 0x0b1208, width: look.own ? 6 : 5.5, alpha: 0.75 }).ellipse(0, 2, reach, reach * 0.55).fill({ color, alpha: 0.3 }).stroke({ color: look.own ? 0xfff3c8 : color, width: look.own ? 3 : 2.5, alpha: 0.9 }));
-    this.addChild(this.ring);
+    if (look.faction && look.squad) this.company.addChild(new Graphics().ellipse(0, 2, reach, reach * 0.55).stroke({ color: 0x0b1208, width: look.own ? 6 : 5.5, alpha: 0.75 }).ellipse(0, 2, reach, reach * 0.55).fill({ color, alpha: 0.3 }).stroke({ color: look.own ? 0xfff3c8 : color, width: look.own ? 3 : 2.5, alpha: 0.9 }));
+    this.company.addChild(this.ring);
     const men = (look.squad ? (this.card ? (this.aloft ? FLIGHT : FLEET) : isRigged(this.picture) ? drill(look.code, this.aloft) : this.aloft ? FLIGHT : isShip(look.code as Troop) ? FLEET : WIDE.has(look.code) ? HERD : SQUAD) : ALONE).map(([x, y]): Member => {
       const root = new Container();
       const body = new Sprite(this.flat);
@@ -206,7 +215,8 @@ export class Actor extends Container {
       return { root, body, tint, baseX: x, baseY: y, phase: (((x * 7 + y * 13) % 6) + 6) % 6, up: false, fellAt: -Infinity, hitAt: -Infinity, rig: null };
     });
     this.members.push(...men);
-    this.addChild(...[...men].sort((a, b) => a.baseY - b.baseY).map((m) => m.root), this.bar);
+    this.company.addChild(...[...men].sort((a, b) => a.baseY - b.baseY).map((m) => m.root));
+    this.addChild(this.company, this.bar);
 
     this.text = label(look.label, 13, 0x26303d);
     this.text.anchor.set(0.5, 0);
@@ -260,6 +270,24 @@ export class Actor extends Container {
   }
 
   set selected(value: boolean) { this.ring.visible = value; }
+
+  /** Đạo đang làm việc ở bãi thì đi vào trong rồi khuất, xong việc thì đi ra. Gọi trước place mỗi khung hình. */
+  work(inside: boolean, seconds: number): void {
+    const dt = Math.min(0.1, Math.max(0, seconds - this.tuckedAt));
+    this.tuckedAt = seconds;
+    this.working = inside;
+    // Vừa mở bản đồ mà đạo đã làm sẵn thì khuất luôn, không diễn lại cảnh đi vào.
+    this.tucked = this.tucked === null ? Number(inside) : inside ? Math.min(1, this.tucked + dt / TUCK) : Math.max(0, this.tucked - dt / TUCK);
+    const gone = this.tucked;
+    this.company.alpha = 1 - gone * gone;
+    this.company.visible = gone < 1;
+    this.company.scale.set(1 - 0.45 * gone);
+    this.company.y = -DEEP * gone;
+    this.chief.alpha = 1 - gone;
+  }
+
+  /** Đã khuất hẳn trong chỗ làm. */
+  get hidden(): boolean { return this.tucked === 1; }
   set caption(value: string) { if (this.text.text !== value) this.text.text = value; }
 
   /** Phần quân còn đứng được, từ 0 đến 1. Số hình trong đội thưa đi theo. */
@@ -274,7 +302,8 @@ export class Actor extends Container {
       this.speed = Math.hypot(vx * TILE_W, vy * TILE_H);
     }
     if (moving) this.direction = (Math.round((Math.atan2(vy * TILE_H, vx * TILE_W) / Math.PI) * 4) + 8) % 8;
-    this.action = moving ? "di" : "dung";
+    // Đang đi vào chỗ làm thì chân vẫn bước.
+    this.action = moving || (this.working && this.tucked !== null && this.tucked < 1) ? "di" : "dung";
     this.bar.visible = this.cry.visible = false;
     this.trail = 1;
     this.draw(seconds);
@@ -283,6 +312,9 @@ export class Actor extends Container {
   /** Đang đánh: quay mặt vào nhau, thanh máu tụt, người trúng đòn khựng lại. Trả về số quân vừa mất đúng lúc trúng đòn, không thì 0. */
   fight(x: number, y: number, offset: number, seconds: number, now: { /** Quân còn lại, chảy liên tục. */ flow: number; start: number; lost: number; sinceStrike: number; strike: number }): number {
     this.position.set(x * TILE_W + offset, y * TILE_H);
+    // Bị đánh lúc đang làm thì ra ngay.
+    this.tucked = 0;
+    this.work(false, seconds);
     // Nổi lên trước cây cối quanh đó để không che mất trận.
     this.zIndex = this.y + TILE_H * 4;
     this.direction = offset < 0 ? FACE_RIGHT : FACE_LEFT;
