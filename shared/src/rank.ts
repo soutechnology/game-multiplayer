@@ -1,10 +1,14 @@
 import type { Faction } from "./constants.ts";
 
-export const RANK_BOARDS = ["nguoi", "lien_minh", "tang_truong", "tho_san"] as const;
+export const RANK_BOARDS = ["nguoi", "lien_minh", "quan", "nghe", "tang_truong", "tho_san"] as const;
 export type RankBoard = (typeof RANK_BOARDS)[number];
 /** Bảng tính lại mỗi tuần và chốt lúc 22 giờ tối Chủ nhật giờ Việt Nam. */
 export const WEEK_BOARDS = ["tang_truong", "tho_san"] as const;
 export type WeekBoard = (typeof WEEK_BOARDS)[number];
+/** Bảng chốt một lần khi hết mùa. Hai bảng tuần vẫn chạy theo tuần. */
+export const SEASON_BOARDS = ["nguoi", "lien_minh", "quan", "nghe"] as const;
+export type SeasonBoard = (typeof SEASON_BOARDS)[number];
+export const isSeasonBoard = (board: RankBoard): board is SeasonBoard => (SEASON_BOARDS as readonly RankBoard[]).includes(board);
 export const isWeekBoard = (board: RankBoard): board is WeekBoard => (WEEK_BOARDS as readonly RankBoard[]).includes(board);
 
 /** Bảng hiện chừng này dòng đầu, và tính lại sau mỗi chừng này giây. Liên minh chỉ cộng lực chiến của chừng này người cao nhất. */
@@ -30,7 +34,7 @@ export const bracketOf = (marks: number): number | null => {
 
 export interface RankRow {
   id: string; rank: number; name: string; tag: string | null; faction: Faction;
-  /** Lực chiến, phần trăm tăng trưởng hoặc cấp bầy thú, tùy bảng. */
+  /** Lực chiến, quân số, cấp nghề, phần trăm tăng trưởng hoặc cấp bầy thú, tùy bảng. */
   score: number;
   /** Bậc Trại của người chơi, hoặc số người của liên minh. */
   size: number;

@@ -219,7 +219,7 @@ beforeEach(async () => {
     await app.close();
     await checkBooks();
   }
-  await sql.query("truncate accounts, lands, sites, alliances, tunings, disasters, server_settings, setting_changes, mines, ruins, regions, wanderers, bosses, battle_log, battle_ends, boss_log, economy_days, wealth_days, server_loads, admin_events, passes cascade");
+  await sql.query("truncate accounts, lands, sites, alliances, tunings, disasters, server_settings, setting_changes, mines, ruins, regions, wanderers, bosses, battle_log, battle_ends, boss_log, economy_days, wealth_days, server_loads, admin_events, passes, season_boards cascade");
   // Phần lớn bài thử cần vùng giữa mở sẵn, không qua cửa ải. Bài về ải tự xóa hai dòng này.
   await sql.query(`insert into server_settings (key, value, updated_at) values ('ngay_mo_vung', '{"bien_vien":1,"day_can":1,"ron_nuoc":1}', now()), ('cua_ai', '{"bat":false,"nguoi":3,"khung_gio":false,"phut":{"bien_vien":12,"day_can":24,"ron_nuoc":40}}', now())`);
   await boot();

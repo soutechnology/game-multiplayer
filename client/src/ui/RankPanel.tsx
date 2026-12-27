@@ -1,13 +1,15 @@
 import { useEffect, useState } from "react";
-import { FACTIONS, FACTION_NAME, RANKS, isWeekBoard, type Faction, type RankBoard, type RankRow, type ServerMessage } from "@game/shared";
+import { CRAFT, CRAFTS, FACTIONS, FACTION_NAME, RANKS, isWeekBoard, type Faction, type RankBoard, type RankRow, type ServerMessage } from "@game/shared";
 import { Icon, Sheet, duration, num } from "./common.tsx";
 
-const BOARDS: Record<RankBoard, string> = { nguoi: "Người chơi", lien_minh: "Liên minh", tang_truong: "Tăng trưởng tuần", tho_san: "Thợ săn tuần" };
+const BOARDS: Record<RankBoard, string> = { nguoi: "Lực chiến", lien_minh: "Liên minh", quan: "Quân số", nghe: "Nghề", tang_truong: "Tăng trưởng tuần", tho_san: "Thợ săn tuần" };
 const percent = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 1 });
-const scoreText = (board: RankBoard, score: number) => (board === "tang_truong" ? `+${percent.format(score)}%` : board === "tho_san" ? `Cấp ${score}` : num(score));
+const scoreText = (board: RankBoard, score: number) => (board === "tang_truong" ? `+${percent.format(score)}%` : board === "tho_san" || board === "nghe" ? `Cấp ${score}` : num(score));
 const NOTE: Record<RankBoard, string> = {
   nguoi: "Lực chiến tính từ lính, nhà và nghiên cứu.",
   lien_minh: `Cộng lực chiến của ${RANKS.allyTop} người cao nhất trong liên minh.`,
+  quan: "Đếm mọi lính, kể cả lính bị thương và đang ở ngoài trại.",
+  nghe: "Xếp theo cấp của nghề đang chọn.",
   tang_truong: "Tính phần trăm lực chiến tăng thêm so với mức cao nhất từng đạt tới đầu tuần. Nhóm cố định từ đầu tuần.",
   tho_san: "Xếp theo bầy thú cấp cao nhất đã hạ trong tuần. Bằng nhau thì ai hạ trước đứng trên.",
 };
@@ -24,12 +26,12 @@ export function RankPanel({ ranks, now, onAsk, onClose }: {
     return () => clearInterval(timer);
   }, [board, faction, bracket, onAsk]);
   // Bảng vừa đổi mà máy chủ chưa trả lời thì chưa hiện số của bảng cũ.
-  const shown = ranks?.board === board && ranks.faction === faction && (bracket === null || board !== "tang_truong" || ranks.bracket === bracket) ? ranks : null;
+  const shown = ranks?.board === board && ranks.faction === faction && (bracket === null || (board !== "tang_truong" && board !== "nghe") || ranks.bracket === bracket) ? ranks : null;
   const mine = shown?.mine;
   return (
-    <Sheet title="Bảng đua lực chiến" icon={<Icon name="diem_trieu" size={52} />} onClose={onClose} wide>
+    <Sheet title="Bảng đua" icon={<Icon name="diem_trieu" size={52} />} onClose={onClose} wide>
       <div className="tabs" role="tablist">
-        {(Object.keys(BOARDS) as RankBoard[]).map((b) => <button key={b} role="tab" aria-selected={b === board} className={b === board ? "on" : ""} onClick={() => setBoard(b)}>{BOARDS[b]}</button>)}
+        {(Object.keys(BOARDS) as RankBoard[]).map((b) => <button key={b} role="tab" aria-selected={b === board} className={b === board ? "on" : ""} onClick={() => { setBoard(b); setBracket(null); }}>{BOARDS[b]}</button>)}
       </div>
       <label className="field">Phe
         <select value={faction ?? ""} onChange={(e) => setFaction((e.target.value || null) as Faction | null)}>
@@ -44,9 +46,17 @@ export function RankPanel({ ranks, now, onAsk, onClose }: {
           </select>
         </label>
       )}
+      {board === "nghe" && (
+        <label className="field">Nghề
+          <select value={bracket ?? 0} onChange={(e) => setBracket(Number(e.target.value))}>
+            {CRAFTS.map((c, i) => <option key={c} value={i}>{CRAFT[c].name}</option>)}
+          </select>
+        </label>
+      )}
       {!shown ? <p className="muted">Đang tải…</p> : (
         <div key={`${board}:${faction}:${shown.bracket}`} className="tab-page">
           {!mine && <div className="mine"><p className="muted">{absence(board, shown.own, shown.bracket)}</p></div>}
+          {shown.closedAt && <p><strong>Kết quả cuối mùa</strong>, chốt ngày {new Date(shown.closedAt).toLocaleDateString("vi-VN")}.</p>}
           {shown.closesAt && <p>Chốt sau {duration((shown.closesAt - now) / 1000)}. Người đứng đầu mang danh hiệu “{isWeekBoard(board) && RANKS.title[board]}” trong tuần kế tiếp.</p>}
           {shown.last && shown.last.length > 0 && <p className="muted">Tuần trước: {shown.last.map((w) => `${w.place}. ${w.name} (${scoreText(board, w.score)})`).join(", ")}.</p>}
           {shown.rows.length === 0 && <p className="muted">Chưa có {board === "lien_minh" ? "liên minh nào" : "ai"} trong bảng này.</p>}
@@ -68,6 +78,8 @@ function absence(board: RankBoard, own: number | null, bracket: number): string 
   if (board === "lien_minh") return "Liên minh của bạn không có trong bảng này.";
   if (board === "tho_san") return "Bạn chưa có tên trong bảng này. Hạ một bầy thú trong tuần để vào bảng.";
   if (board === "nguoi") return "Bạn thuộc phe khác nên không có trong bảng này.";
+  if (board === "quan") return "Bạn chưa có tên trong bảng này.";
+  if (board === "nghe") return "Bạn chưa có tên trong bảng này. Lên cấp nghề này để vào bảng.";
   if (own === null) return `Bạn chưa vào bảng này. Đầu tuần cần từ Bậc Trại ${RANKS.brackets[0][0]} và đã chơi ít nhất ${RANKS.minDays} ngày.`;
   return own === bracket ? "Bạn chưa có tên trong bảng này. Lực chiến cần vượt mức cao nhất tới đầu tuần." : "Bạn ở nhóm khác.";
 }

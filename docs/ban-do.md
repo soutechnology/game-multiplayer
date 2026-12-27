@@ -94,7 +94,7 @@ Vùng giữa không còn vào thẳng được. Mỗi phe có một cụm ba ả
 - **Quyền qua cổng:** người cùng phe được qua mặc định, hội giữ ải cấm được từng hội. Hội phe khác chỉ qua được khi hội giữ ải cho phép. Hội giữ ải cũng quyết định người cùng phe không vào hội có được qua không. Đổi chủ thì danh sách làm lại.
 - **Người đã ở trong:** trại đã nằm sẵn trong một vành thì không bị chặn ở ải của vành đó và các vành ngoài.
 
-Đổi số ngày giữa mùa được, người đang chơi thấy ngay. Hết mùa chưa có việc dọn hay đặt lại nào.
+Đổi số ngày giữa mùa được, người đang chơi thấy ngay. Hết mùa thì bảng xếp hạng được chốt và công bố, chưa có việc dọn hay đặt lại nào.
 
 ### Cửa ải
 
