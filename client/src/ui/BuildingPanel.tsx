@@ -1,7 +1,7 @@
 import { useContext, useState } from "react";
 import { ratesPerHour,
   BRANCH, BUILDING, BUILDINGS, FACTION_NAME, GROUND_NAME, NEW_BUILDING, PEOPLE, PRODUCER, POINTS, RESOURCE_NAME, SIZE, SIZE_NAME, TIER, TIERS, TRAINING, VAULT,
-  FLAME_NAME, flameRules, flamesToStudy,
+  FLAME_NAME, flamesToStudy,
   atMaxSize, batchLimit, branchesOf, branchUnlocked, buildJobs, campRow, canPay, countTroops, freeBuilders, healPrice, housing, inTraining, isBarracks, isStanding, jobTroops, levelRow, marchPace, marksOf, parseTroop,
   REGIONAL, REGIONAL_TRAINING, AIR, SHIP, TRAIT, FLYER, isFlyer, isFlyerRole, roleName, isRegional, isShip, isShipRole, learnPrice, regionalBlocked, regionalsOf, troopKey, MATERIALS, GOOD_NAME, REGION, regionsWith, materialsNeeded, troopMaterial, stockOf,
   recruitLimit, soldiersTotal, statsOf, studyPrice, trainPrice, tuning, upgradeBlocked, upgradePrice, wardCapacity,
@@ -285,7 +285,7 @@ function Academy({ camp, now, pace, run }: Props) {
   const faster = 1 + useContext(BoostContext)("nghien_cuu");
   const job = camp.jobs.find((j) => j.kind === "study");
   const price = studyPrice(camp);
-  const flames = flameRules().bat || camp.flames.held > 0 ? flamesToStudy(camp) : null;
+  const flames = camp.flames.held > 0 ? flamesToStudy(camp) : null;
   return (
     <div className="block">
       {job && <JobLine job={job} title={`Đang học ${TIER[(camp.tier + 1) as Tier].name}`} camp={camp} now={now} run={run} />}
