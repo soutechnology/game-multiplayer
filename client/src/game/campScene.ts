@@ -353,7 +353,7 @@ export class CampScene {
     const { width: w, height: h } = texture;
     const scale = (size * UNIT * 1.12) / w;
     // Góc trên trái, bề ngang, bề cao của từng mảng, tính theo phần của hình.
-    const parts = [[0, 0, 1, 1], [0, 0.4, 0.27, 0.36], [0.52, 0.52, 0.48, 0.48], [0.38, 0.8, 0.2, 0.2]] as const;
+    const parts = [[0, 0, 1, 1], [0, 0.26, 0.3, 0.5], [0.52, 0.38, 0.48, 0.62], [0.38, 0.8, 0.2, 0.2]] as const;
     return parts.map(([x, y, width, height], i) => {
       const sprite = new Sprite(i ? new Texture({ source: texture.source, frame: new Rectangle(x * w, y * h, width * w, height * h) }) : texture);
       sprite.scale.set(scale);

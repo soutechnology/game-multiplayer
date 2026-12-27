@@ -1,6 +1,6 @@
 import { Kysely, PostgresDialect, type ColumnType, type Generated, type Selectable } from "kysely";
 import pg from "pg";
-import { BUILDING, calmNature, fullMeter, newLeaders, peacefulWar, type ActKind, type AllyLevels, type AllyNews, type AllyRank, type AllyLine, type Bag, type CampState, type Facts, type Faction, type FeedbackKind, type Holdings, type Leader, type Left, type Level, type March, type NatureEvent, type Origin, type PenaltyKind, type PlayerDay, type Region, type Report, type Route, type SuspicionKind, type Tier, type Tuning, type UnitKind, type Verdict, type WeekBoard, type Why } from "@game/shared";
+import { BUILDING, calmNature, fullMeter, newLeaders, canPlace, peacefulWar, type ActKind, type AllyLevels, type AllyNews, type AllyRank, type AllyLine, type Bag, type CampState, type Facts, type Faction, type FeedbackKind, type Holdings, type Leader, type Left, type Level, type March, type NatureEvent, type Origin, type PenaltyKind, type PlayerDay, type Region, type Report, type Route, type SuspicionKind, type Tier, type Tuning, type UnitKind, type Verdict, type WeekBoard, type Why } from "@game/shared";
 import type { BattleEntry, BossEvent, SeenArmy } from "./battleLog.ts";
 import type { StoredSiege } from "./sieges.ts";
 import type { StoredRegion, StoredWanderer } from "./spiral.ts";
@@ -128,8 +128,14 @@ const withHp = (leaders: CampState["leaders"], at: number): CampState["leaders"]
 };
 /** Trại có từ trước khi thêm nhà mới thì nhà đó coi như chưa dựng. */
 const NEW_HOMES = { vach_to: { level: 0, x: BUILDING.vach_to.at[0], y: BUILDING.vach_to.at[1] } };
+/** Đá Khắc Tên còn đứng ở chỗ mặc định cũ, sát dưới Vách Tổ, thì dời xuống một ô nếu trống, kẻo tên hai nhà đè nhau. Chỉ đổi chỗ đứng trên hình. */
+function makeRoom(camp: CampState): CampState {
+  const stone = camp.buildings.dai_tuong;
+  if (stone.x === 12 && stone.y === 14 && canPlace(camp, "dai_tuong", 12, 15)) camp.buildings.dai_tuong = { ...stone, y: 15 };
+  return camp;
+}
 export function rowToCamp(row: Selectable<CampRow>, before: { region: Region; since: number; leader: Leader; bornAt: number }): CampState {
-  return {
+  return makeRoom({
     at: row.at.getTime(), seenAt: row.seen_at.getTime(),
     resources: { luong: row.food, go: row.wood, da: row.stone, quang: row.flint },
     people: row.people, away: row.away, hungryHours: row.hungry_hours, stamina: row.stamina, speedupMinutes: row.speedup_minutes, tier: row.tier,
@@ -137,5 +143,5 @@ export function rowToCamp(row: Selectable<CampRow>, before: { region: Region; si
     gems: row.gems, war: { ...peacefulWar(), ...row.war },
     lore: { region: before.region, since: before.since, materials: {}, ...row.lore }, leaders: withHp({ ...newLeaders(before.leader), ...row.leaders }, row.at.getTime()), craft: row.craft,
     nature: { ...calmNature(before.bornAt), ...row.nature },
-  };
+  });
 }

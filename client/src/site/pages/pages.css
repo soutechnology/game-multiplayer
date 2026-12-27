@@ -51,6 +51,7 @@
 .army-note { margin: 14px 0; color: #d9c8b4; }
 .army-factions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 14px; } .army-factions span { margin-right: 4px; font-size: 14px; color: #c7a877; }
 .army-factions button { display: flex; align-items: center; gap: 8px; min-height: 42px; padding: 0 14px; border: 2px solid #6d5539; border-radius: 6px; background: #241d17; color: #e8d8bb; font: 700 15px/1 var(--khac); cursor: pointer; }
+.army-factions button:disabled { opacity: 0.35; cursor: default; }
 .army-factions i { width: 14px; height: 14px; border-radius: 50%; background: var(--c); }
 .army-factions [aria-pressed="true"] { border-color: var(--c); background: color-mix(in srgb, var(--c) 30%, #241d17); color: #fff; }
 .army-stage { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); border: 2px solid #6d5539; border-radius: 10px; overflow: hidden; background: #221b15; }
