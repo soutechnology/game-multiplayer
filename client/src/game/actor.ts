@@ -1,4 +1,4 @@
-import { Container, Graphics, Sprite, Text, type Texture } from "pixi.js";
+import { Rectangle, Container, Graphics, Sprite, Text, Texture } from "pixi.js";
 import { isFlyer, isShip, type Faction, type General, type Troop } from "@game/shared";
 import { quality } from "../fx/quality.ts";
 import { holdSheet, keepImage, type Hold } from "../fx/sheets.ts";
@@ -57,6 +57,9 @@ const TOWARD = 0.35;
 /** Chiều cao người lính trên bản đồ. Hình nào cũng co về cỡ này nên thay hình mới không phải sửa số. */
 const FLAT_SCALE = 0.62;
 const MODEL_SCALE = 0.95;
+/** Số giây để cả đội đi khuất vào chỗ làm, và lùi sâu vào mấy điểm. */
+const TUCK = 1.2;
+const DEEP = 16;
 /** Bán kính huy hiệu mang mặt tướng, nổi phía trên đạo quân. */
 const BADGE = 21;
 
@@ -174,6 +177,12 @@ export class Actor extends Container {
   private cardTexture: Texture | null = null;
   private readonly flat: Texture | undefined;
   private readonly chief = new Container();
+  /** Vòng dưới chân và cả đội, gom lại để cùng đi khuất vào chỗ làm. */
+  private readonly company = new Container();
+  /** Đã đi vào chỗ làm được bao nhiêu phần: 0 đứng ngoài, 1 khuất hẳn. null là chưa vẽ lần nào. */
+  private tucked: number | null = null;
+  private tuckedAt = 0;
+  private working = false;
   private readonly cry: Text;
   private calling: string | null = null;
   private calledAt = 0;
@@ -191,8 +200,8 @@ export class Actor extends Container {
     this.ring.visible = false;
     // Vành màu phe luôn hiện dưới chân đạo quân, để quân không lẫn vào rừng.
     // Viền tối lót ngoài để vòng màu vẫn tách khỏi nền cùng tông, như xanh Lâm Ước trên rừng.
-    if (look.faction && look.squad) this.addChild(new Graphics().ellipse(0, 2, reach, reach * 0.55).stroke({ color: 0x0b1208, width: look.own ? 6 : 5.5, alpha: 0.75 }).ellipse(0, 2, reach, reach * 0.55).fill({ color, alpha: 0.3 }).stroke({ color: look.own ? 0xfff3c8 : color, width: look.own ? 3 : 2.5, alpha: 0.9 }));
-    this.addChild(this.ring);
+    if (look.faction && look.squad) this.company.addChild(new Graphics().ellipse(0, 2, reach, reach * 0.55).stroke({ color: 0x0b1208, width: look.own ? 6 : 5.5, alpha: 0.75 }).ellipse(0, 2, reach, reach * 0.55).fill({ color, alpha: 0.3 }).stroke({ color: look.own ? 0xfff3c8 : color, width: look.own ? 3 : 2.5, alpha: 0.9 }));
+    this.company.addChild(this.ring);
     const men = (look.squad ? (this.card ? (this.aloft ? FLIGHT : FLEET) : isRigged(this.picture) ? drill(look.code, this.aloft) : this.aloft ? FLIGHT : isShip(look.code as Troop) ? FLEET : WIDE.has(look.code) ? HERD : SQUAD) : ALONE).map(([x, y]): Member => {
       const root = new Container();
       const body = new Sprite(this.flat);
@@ -206,7 +215,8 @@ export class Actor extends Container {
       return { root, body, tint, baseX: x, baseY: y, phase: (((x * 7 + y * 13) % 6) + 6) % 6, up: false, fellAt: -Infinity, hitAt: -Infinity, rig: null };
     });
     this.members.push(...men);
-    this.addChild(...[...men].sort((a, b) => a.baseY - b.baseY).map((m) => m.root), this.bar);
+    this.company.addChild(...[...men].sort((a, b) => a.baseY - b.baseY).map((m) => m.root));
+    this.addChild(this.company, this.bar);
 
     this.text = label(look.label, 13, 0x26303d);
     this.text.anchor.set(0.5, 0);
@@ -260,6 +270,24 @@ export class Actor extends Container {
   }
 
   set selected(value: boolean) { this.ring.visible = value; }
+
+  /** Đạo đang làm việc ở bãi thì đi vào trong rồi khuất, xong việc thì đi ra. Gọi trước place mỗi khung hình. */
+  work(inside: boolean, seconds: number): void {
+    const dt = Math.min(0.1, Math.max(0, seconds - this.tuckedAt));
+    this.tuckedAt = seconds;
+    this.working = inside;
+    // Vừa mở bản đồ mà đạo đã làm sẵn thì khuất luôn, không diễn lại cảnh đi vào.
+    this.tucked = this.tucked === null ? Number(inside) : inside ? Math.min(1, this.tucked + dt / TUCK) : Math.max(0, this.tucked - dt / TUCK);
+    const gone = this.tucked;
+    this.company.alpha = 1 - gone * gone;
+    this.company.visible = gone < 1;
+    this.company.scale.set(1 - 0.45 * gone);
+    this.company.y = -DEEP * gone;
+    this.chief.alpha = 1 - gone;
+  }
+
+  /** Đã khuất hẳn trong chỗ làm. */
+  get hidden(): boolean { return this.tucked === 1; }
   set caption(value: string) { if (this.text.text !== value) this.text.text = value; }
 
   /** Phần quân còn đứng được, từ 0 đến 1. Số hình trong đội thưa đi theo. */
@@ -274,7 +302,8 @@ export class Actor extends Container {
       this.speed = Math.hypot(vx * TILE_W, vy * TILE_H);
     }
     if (moving) this.direction = (Math.round((Math.atan2(vy * TILE_H, vx * TILE_W) / Math.PI) * 4) + 8) % 8;
-    this.action = moving ? "di" : "dung";
+    // Đang đi vào chỗ làm thì chân vẫn bước.
+    this.action = moving || (this.working && this.tucked !== null && this.tucked < 1) ? "di" : "dung";
     this.bar.visible = this.cry.visible = false;
     this.trail = 1;
     this.draw(seconds);
@@ -283,6 +312,9 @@ export class Actor extends Container {
   /** Đang đánh: quay mặt vào nhau, thanh máu tụt, người trúng đòn khựng lại. Trả về số quân vừa mất đúng lúc trúng đòn, không thì 0. */
   fight(x: number, y: number, offset: number, seconds: number, now: { /** Quân còn lại, chảy liên tục. */ flow: number; start: number; lost: number; sinceStrike: number; strike: number }): number {
     this.position.set(x * TILE_W + offset, y * TILE_H);
+    // Bị đánh lúc đang làm thì ra ngay.
+    this.tucked = 0;
+    this.work(false, seconds);
     // Nổi lên trước cây cối quanh đó để không che mất trận.
     this.zIndex = this.y + TILE_H * 4;
     this.direction = offset < 0 ? FACE_RIGHT : FACE_LEFT;
@@ -420,6 +452,13 @@ export class Actor extends Container {
     });
   }
 
+  private readonly cuts: Texture[] = [];
+  /** Phần còn nổi của hình thuyền, chia bảy nấc từ nguyên vẹn tới gần chìm hẳn. */
+  private sinking(texture: Texture, under: number): Texture {
+    const step = Math.max(1, Math.ceil(under * 6));
+    return (this.cuts[step] ??= new Texture({ source: texture.source, frame: new Rectangle(texture.frame.x, texture.frame.y, texture.frame.width, texture.frame.height * (1 - step * 0.11)) }));
+  }
+
   /** Vẽ đội thuyền hoặc quân bay bằng hình vẽ riêng: bay vỗ cánh, bổ nhào khi đánh, chao rồi rơi khi bị hạ; thuyền dập dềnh, húc tới, chìm. */
   private drawCards(seconds: number, facing: number, flinch: number): void {
     const texture = this.cardTexture;
@@ -434,8 +473,10 @@ export class Actor extends Container {
       m.root.alpha = falling ? Math.min(1, (RIG_LIE + RIG_FADE - down) / RIG_FADE) : 1;
       m.root.position.set(m.baseX * (this.members.length > 1 ? facing : 1), m.baseY);
       m.tint.visible = false;
-      m.body.texture = texture;
-      m.body.anchor.set(0.5, this.aloft ? 0.6 : 0.72);
+      // Thuyền bị hạ thì chìm dần: chỉ còn phần trên mặt nước, không lật cả tấm hình.
+      const under = !this.aloft && falling ? Math.min(1, down / 1.4) : 0;
+      m.body.texture = under ? this.sinking(texture, under) : texture;
+      m.body.anchor.set(0.5, this.aloft ? 0.6 : 1 - (0.28 * texture.height) / m.body.texture.height);
       const size = (this.card ? CARD_WIDTH[this.aloft ? "fly" : "ship"] / texture.width : CARD_HEIGHT / texture.height) * (this.look.squad ? 1 : 1.3);
       m.body.tint = falling ? 0x9a8f8a : up && flinch > 0 ? mix(0xffffff, 0xff8a70, flinch) : 0xffffff;
       const beat = seconds * (this.action === "dung" ? 5 : 8) + m.phase;
@@ -449,8 +490,8 @@ export class Actor extends Container {
         m.body.rotation = (falling ? sunk * 2.4 : strike * 0.5) * facing;
       } else {
         m.body.scale.set(size * facing, size);
-        m.body.position.set((strike * 10 - flinch * 4) * facing, Math.sin(seconds * 2.2 + m.phase) * 1.6 + sunk * 12);
-        m.body.rotation = (falling ? sunk * 0.6 : Math.sin(seconds * 1.7 + m.phase) * 0.025 - strike * 0.06) * facing;
+        m.body.position.set((strike * 10 - flinch * 4) * facing, Math.sin(seconds * 2.2 + m.phase) * 1.6);
+        m.body.rotation = (falling ? sunk * 0.09 : Math.sin(seconds * 1.7 + m.phase) * 0.025 - strike * 0.06) * facing;
       }
     });
   }
