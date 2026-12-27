@@ -18,7 +18,7 @@ interface CampRow {
   food: number; wood: number; stone: number; flint: number;
   people: number; away: number; hungry_hours: Generated<number>; stamina: number; speedup_minutes: number; tier: Tier;
   buildings: JsonOf<CampState["buildings"]>; troops: JsonOf<CampState["troops"]>; wounded: JsonOf<CampState["wounded"]>;
-  jobs: JsonOf<CampState["jobs"]>; stats: JsonOf<CampState["stats"]>; claimed: JsonOf<string[]>; gather: JsonOf<CampState["gather"]>;
+  jobs: JsonOf<CampState["jobs"]>; stats: JsonOf<CampState["stats"]>; claimed: JsonOf<string[]>; events: JsonOf<Partial<CampState["events"]>>; gather: JsonOf<CampState["gather"]>;
   flames: JsonOf<Partial<CampState["flames"]>>; gems: number; war: JsonOf<Partial<CampState["war"]>>; lore: JsonOf<Partial<CampState["lore"]>>; leaders: JsonOf<Partial<CampState["leaders"]>>; craft: JsonOf<CampState["craft"]>; nature: JsonOf<Partial<CampState["nature"]>>;
 }
 
@@ -120,7 +120,7 @@ export function campToRow(playerId: string, camp: CampState) {
     food: camp.resources.luong, wood: camp.resources.go, stone: camp.resources.da, flint: camp.resources.quang,
     people: camp.people, away: camp.away, hungry_hours: camp.hungryHours, stamina: camp.stamina, speedup_minutes: camp.speedupMinutes, flames: JSON.stringify(camp.flames), tier: camp.tier,
     buildings: JSON.stringify(camp.buildings), troops: JSON.stringify(camp.troops), wounded: JSON.stringify(camp.wounded),
-    jobs: JSON.stringify(camp.jobs), stats: JSON.stringify(camp.stats), claimed: JSON.stringify(camp.claimed), gather: JSON.stringify(camp.gather),
+    jobs: JSON.stringify(camp.jobs), stats: JSON.stringify(camp.stats), claimed: JSON.stringify(camp.claimed), events: JSON.stringify(camp.events), gather: JSON.stringify(camp.gather),
     gems: camp.gems, war: JSON.stringify(camp.war), lore: JSON.stringify(camp.lore), leaders: JSON.stringify(camp.leaders), craft: JSON.stringify(camp.craft), nature: JSON.stringify(camp.nature),
   };
 }
@@ -144,7 +144,7 @@ export function rowToCamp(row: Selectable<CampRow>, before: { region: Region; si
     at: row.at.getTime(), seenAt: row.seen_at.getTime(),
     resources: { luong: row.food, go: row.wood, da: row.stone, quang: row.flint },
     people: row.people, away: row.away, hungryHours: row.hungry_hours, stamina: row.stamina, speedupMinutes: row.speedup_minutes, flames: { ...noFlames(), ...row.flames }, tier: row.tier,
-    buildings: { ...NEW_HOMES, ...row.buildings }, troops: row.troops, wounded: row.wounded, jobs: row.jobs, stats: row.stats, claimed: row.claimed, gather: row.gather,
+    buildings: { ...NEW_HOMES, ...row.buildings }, troops: row.troops, wounded: row.wounded, jobs: row.jobs, stats: row.stats, claimed: row.claimed, events: { got: {}, used: {}, ...row.events }, gather: row.gather,
     gems: row.gems, war: { ...peacefulWar(), ...row.war },
     lore: { region: before.region, since: before.since, materials: {}, ...row.lore }, leaders: withHp({ ...newLeaders(before.leader), ...row.leaders }, row.at.getTime()), craft: row.craft,
     nature: { ...calmNature(before.bornAt), ...row.nature },

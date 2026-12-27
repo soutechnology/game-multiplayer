@@ -3,6 +3,7 @@ import {
   ALLIANCE, ALLY_COLORS, ALLY_LINE, FACTIONS, FACTION_NAME, ALLY_MAX_LEVEL, FLAG, HELP, RESOURCES,
   allyPrice, canPay, gameDay, inLand, isWarLand, campRow, earn, liveFlags, marksOf, marchPace, quirk, roughly, maxFlags, pay, bagPoints,
   type AllyBrief, type AllyLevels, type AllyLine, type AllyNews, type AllyRank, type AllyState, type Bag, type CampState, type Job, type Troop, type Command, type Faction, type FlagView,
+  tally,
 } from "@game/shared";
 import type { Transaction } from "kysely";
 import { hasten } from "./campOrders.ts";
@@ -202,6 +203,7 @@ export class Alliances {
           pay(draft!.camp, cost);
         }
         draft!.camp.stats.friends++;
+        tally(draft!.camp, "friends", 1);
       }, {
         why: "allyCreate", detail: { ten: name }, commandId, write: async (tx) => {
           const { treasury, levels, faction, open } = ally;
@@ -247,7 +249,7 @@ export class Alliances {
     ally.members.set(player.id, member);
     this.enter(ally, player);
     this.publish(ally, news);
-    await this.world.holding([player], () => this.world.changeMany([player], ([draft]) => { draft!.camp.stats.friends++; }, { why: "allyJoin" }));
+    await this.world.holding([player], () => this.world.changeMany([player], ([draft]) => { draft!.camp.stats.friends++; tally(draft!.camp, "friends", 1); }, { why: "allyJoin" }));
   }
 
   private enter(ally: Alliance, player: Player): void {
@@ -428,6 +430,7 @@ export class Alliances {
       }
       if (!helped) throw new CommandError("Đồng minh chưa có việc nào cần giúp.");
       camp.stats.friends += helped;
+      tally(camp, "friends", helped);
     }, { why: "allyHelp", commandId }));
     this.tell(ally);
   }

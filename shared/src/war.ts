@@ -6,6 +6,7 @@ import { CRAFTS, CraftRules, DEFAULT_CRAFT_RULES, RANK_MAX, buildingShare, campR
 import { addTroops, parseTroop, ratesPerHour, type CampState, type Troops } from "./camp.ts";
 import { CallSetting, NatureSetting, working } from "./nature.ts";
 import { SpiralSetting } from "./spiral.ts";
+import { EventSetting } from "./sukien.ts";
 import { BossCall, BossSetting } from "./boss.ts";
 import type { AllyBrief } from "./alliance.ts";
 import { orderOf, type LeadSide } from "./leaders.ts";
@@ -90,6 +91,8 @@ export const SETTINGS = {
   }).default({ trips: 1, fee: 0.05, marks: 18 }),
   /** Điểm từng việc của năm nghề, mức tính đủ mỗi ngày và giá Bậc Trại. */
   nghe: CraftRules.default(DEFAULT_CRAFT_RULES),
+  /** Sự kiện theo mùa và trần thưởng mỗi tuần. */
+  su_kien: EventSetting,
   /** Vật phẩm nhận từ xem quảng cáo: bật tắt, giới hạn ngày và giá dùng. */
   quang_cao: FlameRules.default(DEFAULT_FLAME_RULES),
   /** Lịch, mức độ và trần thiệt hại của thiên tai. */
