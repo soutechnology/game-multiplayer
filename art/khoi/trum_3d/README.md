@@ -18,6 +18,15 @@ Dáng người có hai tay hai chân dùng xương Tripo (biped, kiểu Unreal):
 | `go.py`, `xuat_nguoi.py` | Gỡ áo choàng và tóc bị dính vào tay, thêm bốn xương áo, xuất lại file |
 | `gac.py` | Leo Tán: chép gạc lớn lật sang bên kia |
 | `vay.py` | Thả Lưới: bỏ hai vây thừa bên phải mũ |
+| `dx.sh`, `lx.sh` | Dò xuyên và in tờ soi cả bốn động tác (đặt `LAM` trước) |
+| `linh.py` | Khung chung cho lính và dân: đặt đồ vào tay khép ngón, khiên, đồ đeo lưng, bốn cử động gốc |
+| `leo_tan.py`, `thoi_ong.py`, `vo_oc.py`, `vui_cat.py`, `tha_luoi.py`, `lua_bay.py` | Sáu lính nhóm một |
+| `nguoi_lam.py`, `cuop.py`, `cuop_duoc.py`, `goi_trieu.py`, `chay_doi_me.py`, `chay_doi_ganh.py`, `lan_da.py` | Dân, cướp và lính nhóm hai |
+| `duoc.py` | Ngọn lửa đuốc luôn cháy ngược lên |
+| `cuoi.py` | Người cưỡi thú: ngồi theo xương thú, tấm yên, dây cương, thú ngã thì người văng ra |
+| `cuoi_gio.py`, `cuoi_mai.py` | Cưỡi Thú gió (cần thư mục `THU_GIO` có `dong.py`, `khung.py`, `thu_gio.blend`, `w.npz` của `thu_3d`), cưỡi Cua Đất |
+| `chim.py`, `trinh_sat.py` | Xương và cách bay của chim trinh sát, cô trinh sát nằm trên lưng |
+| `xuyen2.py`, `van.py`, `tim2.py` | Dò xuyên cho lính cưỡi, in góc cổ tay từng nhịp, tự tìm thế hai tay cầm một cán |
 | `phim_nguoi.py`, `ghep.py` | Chụp khung và ghép phim |
 | `quay.sh`, `ghep_dan.py` | Quay nhiều con nối tiếp nhau rồi ghép chung một phim |
 

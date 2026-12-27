@@ -8,7 +8,7 @@ def toi_duong(P,D_,R_):
     for (a,b,ra,rb) in zip(D_[:-1],D_[1:],R_[:-1],R_[1:]):
         a=np.array(a);b=np.array(b); q=b-a; t=np.clip((P-a)@q/(q@q),0,1); r=np.minimum(r,np.linalg.norm(P-a-t[:,None]*q,axis=1)/(ra+(rb-ra)*t))
     return r
-GO=dict(lua_bay=dict(toc=0,chan=0),vui_cat=dict(vai=.075,khuyu=.052,co=.066,tay=.11,ngon_=1.35,day=.45,mem=14))   # chỉnh riêng từng người
+GO=dict(lua_bay=dict(toc=0,chan=0),leo_tan=dict(vai=.085,khuyu=.062,co=.07,tay=.12,ngon_=1.35,day=.40,mem=14,chan=0),vui_cat=dict(vai=.075,khuyu=.052,co=.066,tay=.11,ngon_=1.35,day=.45,mem=14))   # chỉnh riêng từng người
 def go(P,U,NH,H,vai=.135,khuyu=.075,co=.06,tay=.17,dui=.085,cang=.062,lung=-.045,toc=.035,chan=1,ngon_=1.8,day=0):
     # ngon_: ngón tay còn được giữ trong bao nhiêu lần bán kính; day: dưới độ cao này không còn gì thuộc về tay
     from scipy.sparse import coo_matrix
