@@ -30,6 +30,7 @@ function Entry({ report: r, onShow }: { report: Report; onShow: (x: number, y: n
           <b className="ours-text">Quân bạn</b> {num(countTroops(r.sent))}, bị thương {num(countTroops(r.fallen))}{countTroops(r.fallen) > 0 && ` (${listTroops(r.fallen)})`}. <b className="theirs-text">Bên kia</b> {num(r.enemy)}, còn {num(r.enemyLeft)}.
         </p>}
         {!r.won && r.end && <p className="warn">{lossReason(r.end, Boolean(r.solo))}</p>}
+        {r.won && <Stars lost={r.solo ? r.solo.loss / 100 : countTroops(r.fallen) / Math.max(1, countTroops(r.sent))} />}
         <Losses lost={r.lost} grave={r.grave} />
         <Orders orders={r.orders} />
         {Boolean(r.dead) && <p className="muted">Trong số đó {num(r.dead!)} người chết hẳn, vì trận ở vùng giữa.</p>}
@@ -51,6 +52,12 @@ export function ResultSheet({ report, onShow, onClose }: { report: Report; onSho
       <button className="primary" onClick={onClose}>Đóng</button>
     </Sheet>
   );
+}
+
+/** Thắng càng ít tổn thất càng nhiều sao: 3 sao khi mất không quá 1/10, 2 sao khi không quá một nửa. */
+function Stars({ lost }: { lost: number }) {
+  const stars = lost <= 0.1 ? 3 : lost <= 0.5 ? 2 : 1;
+  return <p className="stars" role="img" aria-label={`${stars} trên 3 sao`}>{"★".repeat(stars)}<span>{"★".repeat(3 - stars)}</span></p>;
 }
 
 /** Tướng tử trận hoặc trọng thương sau trận. */
@@ -106,6 +113,7 @@ function BattleReport({ report: r }: { report: Extract<Report, { kind: "battle" 
         ))}
       </div>
       <Replay beats={beats.slice(1)} ours={{ name: r.solo ? LEADER_NAME[r.chief!] : "Quân bạn", start: start[0] }} theirs={{ name: foeName(r), start: start[1] }} orders={r.orders} />
+      {r.won && <Stars lost={r.solo ? r.solo.loss / 100 : countTroops(r.fallen) / Math.max(1, start[0])} />}
       <p className="muted">Vạch đứt là mức vỡ trận: cột tụt tới đó thì bên ấy bỏ chạy.</p>
       {!r.won && <p className="warn">{lossReason(r.end ?? oldEnd(r.history, start), Boolean(r.solo))}</p>}
       <p>{r.solo ? <><b className="ours-text">{LEADER_NAME[r.chief!]}</b> đi một mình, mất {r.solo.loss}% máu.</> : <><b className="ours-text">Quân bạn</b> {num(start[0])}, bị thương {num(countTroops(r.fallen))}.</>} <b className="theirs-text">{foeName(r)}</b> {num(start[1])}, {r.won ? "bỏ chạy" : "còn"} {num(r.history.at(-1)![1])}.</p>

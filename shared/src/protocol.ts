@@ -110,6 +110,7 @@ export const ClientMessage = z.discriminatedUnion("t", [
   z.object({ t: z.literal("claim_daily"), id, craft: z.enum(CRAFTS) }),
   z.object({ t: z.literal("allyCreate"), id, name: label(3, 24), tag: label(2, 4), color: z.number().int().min(0).max(ALLY_COLORS.length - 1) }),
   z.object({ t: z.literal("allyJoin"), id, ally: id }),
+  z.object({ t: z.literal("allyStarter"), id }),
   z.object({ t: z.literal("allyAnswer"), id, player: id, accept: z.boolean() }),
   z.object({ t: z.literal("allyLeave"), id }),
   z.object({ t: z.literal("allyKick"), id, player: id }),
