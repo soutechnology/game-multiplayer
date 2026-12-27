@@ -48,7 +48,7 @@ Thú không được lợi cũng không bị hại vì địa hình.
 - **Lần đầu hạ một cấp mới:** tài nguyên gấp đôi và thêm 5 phút rút ngắn.
 - Kinh nghiệm tướng cũng tăng 25% mỗi cấp bầy.
 - Trận thắng đầu tiên mỗi ngày: 6 mảnh tướng sử thi và 3 mảnh huyền thoại. Đừng bỏ lỡ.
-- Cứ 8 trận thắng được thêm một mảnh sử thi.
+- Cứ 8 trận thắng bầy cấp 1 được thêm một mảnh sử thi. Bầy cấp cao tính nhiều hơn một trận (cấp 5 tính 2, cấp 15 tính 4,5), nên mảnh tới nhanh hơn.
 
 Khung bầy thú trên bản đồ ghi sẵn phần thưởng, giá chữa số lính sẽ bị thương, lời hay lỗ và lính khắc bầy đó mà bạn luyện được.
 

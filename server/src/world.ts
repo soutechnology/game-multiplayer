@@ -1529,7 +1529,7 @@ export class World {
       if (site) draft.sites.push({ site, taken: site.points, backAt: now + (SITES.beastBackHours * HOUR) / this.pace });
     }
     draft.reports.push({
-      ...this.place(draft, unit), kind: "battle", ...(battle.log && { battle: battle.log }), beast: task.beast, ...(task.bandit && { bandit: true as const }), level: task.level, won: battle.won, ...(battle.broke && { end: battleEnd(battle) }), sent, fallen: battle.fallen,
+      ...this.place(draft, unit), kind: "battle", ...(battle.log && { battle: battle.log }), beast: task.beast, ...(task.bandit && { bandit: true as const }), level: task.level, won: battle.won, ...(battle.broke && { end: battleEnd(battle) }), sent, fallen: battle.fallen, ...(battle.revived && { revived: battle.revived }),
       enemy: beastTroops(task.beast, task.level), history: battle.history, reward, minutes, orders: battle.orders, ...(chief && { chief }), ...toll,
       ...(shards && (shards.su_thi || shards.huyen_thoai) && { shards }),
     });
@@ -1750,7 +1750,7 @@ export class World {
     if (battle.darted) army.slowUntil = draft.now + (TRAIT.dartHours * HOUR) / this.pace;
     const toll = this.afterBattle(draft, unit, army, solo, sent);
     if (this.vanished(draft, unit)) {
-      draft.reports.push({ ...this.place(draft, unit), kind: "duel", ...(battle.log && { battle: battle.log }), foe: task.foe, won: battle.won, ...(battle.broke && { end: battleEnd(battle) }), sent, fallen: battle.fallen, enemy: task.battle.start[1], enemyLeft: battle.enemyLeft, orders: battle.orders, ...(chief && { chief }), ...toll });
+      draft.reports.push({ ...this.place(draft, unit), kind: "duel", ...(battle.log && { battle: battle.log }), foe: task.foe, won: battle.won, ...(battle.broke && { end: battleEnd(battle) }), sent, fallen: battle.fallen, ...(battle.revived && { revived: battle.revived }), enemy: task.battle.start[1], enemyLeft: battle.enemyLeft, orders: battle.orders, ...(chief && { chief }), ...toll });
       return true;
     }
     if (battle.won && ring && battle.foePlayer) earn(draft.camp, "thang_nguoi", this.pace, { once: `danh:${battle.foePlayer}` });
@@ -1761,7 +1761,7 @@ export class World {
     }
     const looted = battle.loot && !army.load && !solo && task.after.kind !== "rest" ? this.grab(draft, army, battle.loot) : null;
     draft.reports.push({
-      ...this.place(draft, unit), kind: "duel", ...(battle.log && { battle: battle.log }), foe: task.foe, won: battle.won, ...(battle.broke && { end: battleEnd(battle) }), sent, fallen: battle.fallen, enemy: task.battle.start[1], enemyLeft: battle.enemyLeft,
+      ...this.place(draft, unit), kind: "duel", ...(battle.log && { battle: battle.log }), foe: task.foe, won: battle.won, ...(battle.broke && { end: battleEnd(battle) }), sent, fallen: battle.fallen, ...(battle.revived && { revived: battle.revived }), enemy: task.battle.start[1], enemyLeft: battle.enemyLeft,
       dead, orders: battle.orders, ...(chief && { chief }), ...toll, ...(looted && { looted }), ...(robbed && { robbed }),
     });
     const { after } = task;

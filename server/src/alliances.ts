@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import {
-  ALLIANCE, ALLY_LINE, ALLY_MAX_LEVEL, FLAG, HELP, RESOURCES,
+  ALLIANCE, ALLY_COLORS, ALLY_LINE, FACTIONS, FACTION_NAME, ALLY_MAX_LEVEL, FLAG, HELP, RESOURCES,
   allyPrice, canPay, gameDay, inLand, isWarLand, campRow, earn, liveFlags, marksOf, marchPace, quirk, roughly, maxFlags, pay, bagPoints,
   type AllyBrief, type AllyLevels, type AllyLine, type AllyNews, type AllyRank, type AllyState, type Bag, type CampState, type Job, type Troop, type Command, type Faction, type FlagView,
 } from "@game/shared";
@@ -144,6 +144,7 @@ export class Alliances {
       switch (command.t) {
         case "allyCreate": return this.create(player, command);
         case "allyJoin": return this.join(player, command.ally, id);
+        case "allyStarter": return this.starter(player, id);
         case "allyAnswer": return this.answer(player, command.player, command.accept, id);
         case "allyLeave": return this.leave(player, id);
         case "allyKick": return this.kick(player, command.player, id);
@@ -175,7 +176,16 @@ export class Alliances {
     });
   }
 
-  private async create(player: Player, { id: commandId, name, tag, color }: Extract<AllyCommand, { t: "allyCreate" }>): Promise<void> {
+  /** Liên minh làm quen của phe: có rồi thì vào, chưa có thì người đầu tiên đứng ra, không cần Bậc Trại hay tài nguyên. */
+  private starter(player: Player, commandId: string): Promise<void> {
+    const at = FACTIONS.indexOf(player.faction);
+    const tag = `LQ${at + 1}`;
+    const ally = [...this.all.values()].find((a) => a.faction === player.faction && a.tag === tag);
+    if (ally) return this.join(player, ally.id, commandId);
+    return this.create(player, { t: "allyCreate", id: commandId, name: `Làm Quen ${FACTION_NAME[player.faction]}`, tag, color: at % ALLY_COLORS.length }, true);
+  }
+
+  private async create(player: Player, { id: commandId, name, tag, color }: Extract<AllyCommand, { t: "allyCreate" }>, free = false): Promise<void> {
     if (this.of(player.id)) throw new CommandError("Bạn đang ở trong một liên minh rồi.");
     const { marks, cost } = ALLIANCE.create;
     const ally: Alliance = {
@@ -185,9 +195,11 @@ export class Alliances {
     };
     try {
       await this.world.holding([player], () => this.world.changeMany([player], ([draft]) => {
-        if (marksOf(draft!.camp) < marks) throw new CommandError(`Cần Bậc Trại ${marks} để lập liên minh.`);
-        if (!canPay(draft!.camp, cost)) throw new CommandError("Chưa đủ tài nguyên để lập liên minh.");
-        pay(draft!.camp, cost);
+        if (!free) {
+          if (marksOf(draft!.camp) < marks) throw new CommandError(`Cần Bậc Trại ${marks} để lập liên minh.`);
+          if (!canPay(draft!.camp, cost)) throw new CommandError("Chưa đủ tài nguyên để lập liên minh.");
+          pay(draft!.camp, cost);
+        }
         draft!.camp.stats.friends++;
       }, {
         why: "allyCreate", detail: { ten: name }, commandId, write: async (tx) => {
