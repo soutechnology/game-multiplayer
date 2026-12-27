@@ -82,6 +82,8 @@ cai_dat() {
     echo "SAO_LUU_XA="
     echo "# Đường dẫn để người chơi nhắn ban quản trị khi quên mật khẩu, ví dụ nhóm Telegram hay Facebook"
     echo "SUPPORT_URL="
+    echo "# Ghi app khi muốn mở cho app điện thoại, để trống thì chỉ chơi được trên máy tính"
+    echo "PHONE_PLAY="
   } > "$CAU_HINH"
 
   echo "Đang dựng game. Lần đầu có thể mất vài phút."

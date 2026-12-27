@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "rea
 import { LoginBody, NAME_TAKEN, RegisterBody, type AuthResult } from "@game/shared";
 import { audio } from "../fx/audio.ts";
 import { login, register } from "../net.ts";
-import { phoneBlocked } from "../screen.ts";
+import { phoneBlocked, phoneWords } from "../screen.ts";
 import { RecoverForm } from "../ui/RecoverForm.tsx";
 import { reducedMotion } from "./gl.ts";
 
@@ -29,7 +29,7 @@ function useOpening(): string | null {
   return `${d ? `${d} ngày ` : ""}${h} giờ ${m} phút ${s} giây`;
 }
 
-/** Khi trình duyệt điện thoại đã bị chặn chơi, nút chính thành gửi địa chỉ trang sang máy tính. */
+/** Điện thoại chưa vào chơi được, nút chính thành gửi địa chỉ trang sang máy tính. */
 function SendLink() {
   const [done, setDone] = useState(false);
   const url = location.origin + location.pathname;
@@ -154,7 +154,7 @@ export function Muster({ returning, onSignedIn, onCharge }: Entry & { returning:
       <h1 className="logo"><img src="/web/ten.webp" alt="Kỷ Nguyên Bá Chủ" width={1200} height={902} fetchPriority="high" /></h1>
       <section className="slab">
           {phone ? (
-            <div className="notice"><p>Hiện chơi được trên máy tính. App điện thoại đang được làm.</p><SendLink /></div>
+            <div className="notice"><p>{phoneWords()}</p><SendLink /></div>
           ) : (
             <>
               <nav aria-label="Tài khoản">

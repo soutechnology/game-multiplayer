@@ -72,7 +72,7 @@ export const CHAPTERS: readonly Chapter[] = [
     stat("trainedTier2", 200, "Luyện 200 lính bậc 2", "Học xong thì phải tập cho quen tay."),
     build("kho", "Dựng Hố Trữ", "Của để ngoài trời dễ mất. Đào hố mà cất."),
     stat("bestBeast", 5, "Đánh thắng một bầy thú cấp 5", "Bầy lớn nhất vùng đang chắn lối đi xa."),
-    { id: "both_devices", title: "Vào game bằng cả máy tính và điện thoại", why: "Trại của bạn ở đâu cũng là một. Đăng nhập cùng tài khoản trên máy còn lại để thấy.", goal: { kind: "bothDevices" }, side: true },
+    { id: "both_devices", title: "Vào cùng một trại bằng hai máy", why: "Trại của bạn ở đâu cũng là một. Đăng nhập cùng tài khoản trên máy còn lại để thấy.", goal: { kind: "bothDevices" }, side: true },
   ] },
   { name: "Chọn lối của mình", trips: 3, quests: [
     { id: "craft_5", title: "Đưa một nghề tự chọn lên cấp 5", why: "Không ai giỏi hết mọi thứ. Trại của bạn muốn được biết tới vì điều gì?", goal: { kind: "craft", rank: 5 } },

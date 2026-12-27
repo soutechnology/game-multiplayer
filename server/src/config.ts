@@ -17,6 +17,8 @@ export const config = {
   trustProxy: list(process.env.TRUST_PROXY),
   /** Đặt off khi thử tải bằng máy. Chạy thật thì để nguyên. */
   signupGuard: process.env.SIGNUP_GUARD !== "off",
+  /** Đặt app thì app điện thoại vào chơi được. Bỏ trống thì điện thoại chỉ thấy lời báo sẽ mở sau. */
+  phonePlay: process.env.PHONE_PLAY === "app",
   /** Trang hoặc nhóm chat của ban quản trị, hiện cho người quên cả mật khẩu lẫn mã khôi phục. */
   supportUrl: supportUrl(process.env.SUPPORT_URL),
 };

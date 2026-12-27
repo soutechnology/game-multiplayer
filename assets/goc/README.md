@@ -31,6 +31,7 @@ Không dùng máy lệnh thì mở file trên trang GitHub rồi bấm nút tả
 | `tranh/logo/` | Logo và biểu tượng app. Logo dựng bằng `logo.py` trong Blender | |
 | `tranh/mau/` | Tranh làm mẫu kiểu vẽ, đưa kèm khi vẽ hình mới | |
 | `mo-hinh/<mã>/` | Mô hình 3D có xương của Tripo, vũ khí, `.blend` và bản nhẹ có cử động. Mã ở `art/khoi/linh_3d/`, thú ở `art/khoi/thu_3d/` | Đang làm |
+| `mo-hinh/cu-dong-tuong/` | Mã cử động của sáu tướng ở trang chọn phe và ghi danh, có README riêng | Đang làm |
 | `phim/chon-phe/` | Phim năm thủ lĩnh 3D nền trong suốt, `-bong` là lớp bóng. Gói bằng `art/khoi/trang_dau/phim_phe.py` | `assets/web/phe_*.mp4` |
 | `phim/trang-ghi-danh/` | Phim bốn tướng 3D nền trong suốt, `-vi-tri.txt` là chỗ đặt trên khung 2560x1440. Gói bằng `art/khoi/trang_dau/phim_bia.py` | `assets/web/bia_tuong.mp4` |
 | `phim/trang-mo-dau/` | Sáu cảnh phim Kling của phim mở màn, `khung_*` là tranh vẽ khung đầu, `tieng/` là tiếng Kling và câu lệnh. Dựng lại bằng `art/khoi/trang_dau/phim_mo_dau.py` và `tieng_mo_dau.py` | `assets/web/intro.mp4` |
