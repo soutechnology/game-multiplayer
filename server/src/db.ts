@@ -1,7 +1,7 @@
 import { Kysely, PostgresDialect, type ColumnType, type Generated, type Selectable } from "kysely";
 import pg from "pg";
 import type { StoredGate } from "./passes.ts";
-import { BUILDING, calmNature, fullMeter, newLeaders, noFlames, canPlace, peacefulWar, type ActKind, type AllyLevels, type AllyNews, type AllyRank, type AllyLine, type Bag, type CampState, type Facts, type Faction, type FeedbackKind, type Holdings, type Leader, type Left, type Level, type March, type NatureEvent, type Origin, type PenaltyKind, type PlayerDay, type Region, type Report, type Route, type SuspicionKind, type Tier, type Tuning, type UnitKind, type Verdict, type WeekBoard, type Why, type CouponItems, type Ring } from "@game/shared";
+import { BUILDING, calmNature, fullMeter, newLeaders, noFlames, canPlace, peacefulWar, type ActKind, type AllyLevels, type AllyNews, type AllyRank, type AllyLine, type Bag, type CampState, type Facts, type Faction, type FeedbackKind, type Holdings, type Leader, type Left, type Level, type March, type NatureEvent, type Origin, type PenaltyKind, type PlayerDay, type Region, type Report, type Route, type SuspicionKind, type Tier, type Tuning, type UnitKind, type Verdict, type WeekBoard, type Why, type CouponItems, type Ring, type RankRow } from "@game/shared";
 import type { BattleEntry, BossEvent, SeenArmy } from "./battleLog.ts";
 import type { StoredSiege } from "./sieges.ts";
 import type { StoredRegion, StoredWanderer } from "./spiral.ts";
@@ -55,6 +55,7 @@ export interface Database {
   convoys: { id: string; from_id: string; to_id: string; bag: JsonOf<Partial<Bag>>; arrive_at: Date; march: Json<March>; robbed: Generated<boolean> };
   trade_marks: { player_id: string; until: Date };
   rank_weeks: { player_id: string; week: number; base: number; peak: number; bracket: number | null };
+  season_boards: { days: number; board: string; rows: ColumnType<Omit<RankRow, "rank">[], string, never>; closed_at: ColumnType<Date, never, never> };
   rank_winners: { week: number; board: WeekBoard; bracket: number; place: number; player_id: string; score: number };
   chat_groups: { id: string; name: string; owner_id: string };
   chat_group_members: { group_id: string; player_id: string; joined_at: Generated<Date> };

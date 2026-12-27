@@ -12,7 +12,7 @@ export const KEPT = ["migrations", "lands", "admins", "admin_sessions", "server_
 export const WIPED = [
   "accounts", "sessions", "players", "camps", "units", "explored", "reports", "commands", "gifts", "sites", "mines", "ruins", "regions", "wanderers", "disasters", "passes",
   "alliances", "alliance_members", "alliance_requests", "alliance_news", "flags", "flag_ruins", "aid", "trades", "convoys", "trade_marks", "sieges", "tributes",
-  "chat_lines", "chat_groups", "chat_group_members", "chat_blocks", "chat_reports", "rank_weeks", "rank_winners",
+  "chat_lines", "chat_groups", "chat_group_members", "chat_blocks", "chat_reports", "rank_weeks", "rank_winners", "season_boards",
   "penalties", "player_acts", "feedback", "bosses", "boss_rewards", "outposts", "battle_log", "battle_ends", "boss_log",
   "ad_views", "coupon_uses", "ledger", "player_days", "economy_days", "wealth_days", "suspicions", "player_networks", "server_loads",
 ];
