@@ -109,7 +109,10 @@ export function rewardWin(camp: CampState, command: Lead | undefined, now: numbe
   }
   const { leaders } = camp;
   const got: Record<Rarity, number> = { su_thi: 0, huyen_thoai: 0 };
-  if (++leaders.wins % SHARDS.winsPerEpic === 0) got.su_thi++;
+  // Bầy cấp cao tính nhiều trận hơn, nên mảnh sử thi cũng tới nhanh hơn theo cấp.
+  const before = Math.floor(leaders.wins / SHARDS.winsPerEpic);
+  leaders.wins += scale;
+  got.su_thi += Math.floor(leaders.wins / SHARDS.winsPerEpic) - before;
   const today = gameDay(now, pace);
   if (leaders.day !== today) {
     leaders.day = today;

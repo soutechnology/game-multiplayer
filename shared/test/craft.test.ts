@@ -85,8 +85,8 @@ describe("điểm nghề", () => {
 describe("Bậc Trại", () => {
   it("giá đúng bản thiết kế, tăng dần và dừng ở bậc 60", () => {
     const total = (m: number) => { const { points, cost } = markPrice(m - 1, 1); return [points, (cost.luong ?? 0) + (cost.go ?? 0) + 2 * (cost.da ?? 0)]; };
-    expect(total(2)).toEqual([15, 504]);
-    expect(total(6)).toEqual([29, 1_980]);
+    expect(total(2)).toEqual([30, 504]);
+    expect(total(6)).toEqual([30, 1_980]);
     expect(total(60)[0]).toBeCloseTo(1_029, -1);
     for (let m = 1; m < 60; m++) expect(markPrice(m, 1).points).toBeGreaterThanOrEqual(markPrice(m - 1, 1).points);
     expect(markPrice(75, 1)).toEqual(markPrice(60, 1));
@@ -100,13 +100,13 @@ describe("Bậc Trại", () => {
 
   it("đủ điểm của nghề và đủ tài nguyên thì lên được, trại to theo tổng cấp nghề nào cũng vậy", () => {
     const camp = oldCamp();
-    expect(carveBlocked(camp, "do_duong", 1)).toMatch(/15 điểm Dò đường/);
+    expect(carveBlocked(camp, "do_duong", 1)).toMatch(/30 điểm Dò đường/);
     camp.craft.points.do_duong = 40;
     expect(carveBlocked(camp, "do_duong", 1)).toBeNull();
     carve(camp, "do_duong", 1);
     expect(carveBlocked({ ...camp, craft: { ...camp.craft, points: { ...camp.craft.points, do_duong: 100 } } }, "do_duong", 1)).toBe(NEED_DEED);
     earn(camp, "vung_moi", 1);
-    camp.craft.points.do_duong = 25;
+    camp.craft.points.do_duong = 40;
     carve(camp, "do_duong", 1);
     expect([marksOf(camp), campScale(camp), camp.craft.points.do_duong]).toEqual([2, 2, 10]);
     earn(camp, "vung_moi", 1);
