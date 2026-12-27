@@ -9,6 +9,7 @@ import { CallForm } from "./CallForm.tsx";
 import { CraftForm } from "./CraftForm.tsx";
 import { NatureForm } from "./NatureForm.tsx";
 import { NewbieForm } from "./NewbieForm.tsx";
+import { PassForm } from "./PassForm.tsx";
 import { RegionalForm } from "./RegionalForm.tsx";
 import { RingForm } from "./RingForm.tsx";
 import { SpiralForm } from "./SpiralForm.tsx";
@@ -24,6 +25,7 @@ const FORMS: Record<PageKey, (live: Live, age: number, week: number) => ReactNod
   vien_tro: (live) => <AidForm {...live.vien_tro} />,
   nghe: (live) => <CraftForm {...live.nghe} />,
   ngay_mo_vung: (live, age) => <RingForm age={age} {...live.ngay_mo_vung} />,
+  cua_ai: (live) => <PassForm {...live.cua_ai} />,
   ngay_quan_vung: (live, age) => <RegionalForm age={age} {...live.ngay_quan_vung} />,
   thien_tai: (live, _, week) => <NatureForm week={week} {...live.thien_tai} />,
   vong_xoay: (live, _, week) => <SpiralForm week={week} {...live.vong_xoay} />,

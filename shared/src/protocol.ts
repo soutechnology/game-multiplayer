@@ -18,6 +18,7 @@ import type { Aid, SpiralView } from "./spiral.ts";
 import type { Boss, BossGear, BossPart, BossesView } from "./boss.ts";
 import { FEEDBACK } from "./account.ts";
 import { FACES, PLEAS, type Ring, type SiegeView, type TributeView } from "./war.ts";
+import type { PassView } from "./pass.ts";
 
 const tile = z.number().int().min(-4096).max(4096);
 const id = z.uuid();
@@ -98,6 +99,10 @@ export const ClientMessage = z.discriminatedUnion("t", [
   /** Chở một chuyến tiếp tế, và cướp một món hàng trên mai cua. */
   z.object({ t: z.literal("bossSupply"), id, boss: id }),
   z.object({ t: z.literal("bossGrab"), id, boss: id }),
+  /** Chủ hoặc phó hội phát lệnh công một ải, rồi chọn cách đánh. */
+  z.object({ t: z.literal("pass"), id, gate: z.enum(FACTIONS), ring: z.enum(["bien_vien", "day_can", "ron_nuoc"]), order: z.enum(["start", "don_cong", "dung_khien"]) }),
+  /** Hội đứng tên ải cho hay không cho một hội khác qua cổng, ally bỏ trống là người cùng phe không vào hội. */
+  z.object({ t: z.literal("passAllow"), id, gate: z.enum(FACTIONS), ring: z.enum(["bien_vien", "day_can", "ron_nuoc"]), ally: id.nullable(), allow: z.boolean() }),
   z.object({ t: z.literal("study"), id }),
   /** Nâng nghề này một cấp, trại cũng lên một Bậc Trại. */
   z.object({ t: z.literal("carve"), id, craft: z.enum(CRAFTS) }),
@@ -188,6 +193,8 @@ export type Task =
   | { kind: "camp"; siege: string; face: number }
   /** Đang tới chỗ trùm, hoặc đang đánh trùm khi `since` khác null. */
   | { kind: "boss"; boss: string; code: Boss; face: number; since: number | null }
+  /** Đang tới cửa ải, hoặc đang công hay thủ ải khi `since` khác null. */
+  | { kind: "pass"; gate: Faction; ring: Ring; since: number | null }
   /** Đang tới dựng doanh trại. */
   | { kind: "found" }
   /** Nghỉ trong doanh trại của mình. since: từ lúc nào người bị thương được chữa, null khi còn đang trên đường tới. */
@@ -312,11 +319,11 @@ export interface OtherEntity {
 
 /** pace: máy chủ chạy nhanh gấp bao nhiêu lần, chỉ khác 1 khi chơi thử. */
 export type ServerMessage =
-  | { t: "welcome"; now: number; player: PlayerInfo; units: OwnUnit[]; outposts: Outpost[]; camp: CampState; reports: Report[]; pace: number; tuning: Tuning; crafts: CraftRules; /** Lúc máy chủ mở, để tính ngày thứ mấy của thế giới. */ openedAt: number; rings: Record<Ring, number>; regionalsAt: number; nature: NatureView; spiral: SpiralView; bosses: BossesView; /** Các Bến Thuyền của phe mình. */ docks: { x: number; y: number }[]; /** Đã có mã khôi phục, để lấy lại trại khi quên mật khẩu. */ recoverable: boolean }
+  | { t: "welcome"; now: number; player: PlayerInfo; units: OwnUnit[]; outposts: Outpost[]; camp: CampState; reports: Report[]; pace: number; tuning: Tuning; crafts: CraftRules; /** Lúc máy chủ mở, để tính ngày thứ mấy của thế giới. */ openedAt: number; rings: Record<Ring, number>; regionalsAt: number; /** Lúc mùa này kết thúc. */ seasonEndsAt: number; nature: NatureView; spiral: SpiralView; bosses: BossesView; /** Các cửa ải phe mình đụng tới được. Rỗng khi máy chủ tắt cửa ải. */ passes: PassView[]; /** Các Bến Thuyền của phe mình. */ docks: { x: number; y: number }[]; /** Đã có mã khôi phục, để lấy lại trại khi quên mật khẩu. */ recoverable: boolean }
   /** Quản trị viên vừa đổi chỉ số trận. */
   | { t: "tuning"; tuning: Tuning }
   /** Quản trị viên vừa đổi cấu hình: giờ mở từng vành, giờ học được quân vùng và luật điểm nghề. */
-  | { t: "opening"; rings: Record<Ring, number>; regionalsAt: number; crafts: CraftRules }
+  | { t: "opening"; rings: Record<Ring, number>; regionalsAt: number; seasonEndsAt: number; crafts: CraftRules }
   /** Lịch thiên tai và tình trạng biển, gửi lại mỗi khi có gì đổi. */
   | { t: "nature"; nature: NatureView }
   /** Tình hình các vùng và những đoàn chạy đói mình biết, gửi lại mỗi khi có gì đổi. */
@@ -325,6 +332,7 @@ export type ServerMessage =
   | { t: "bosses"; bosses: BossesView }
   /** Biển vừa rút khỏi một vành đất, hoặc vừa dâng lại. */
   | { t: "tide"; ring: Ring; out: boolean }
+  | { t: "passes"; passes: PassView[] }
   | { t: "unit"; unit: OwnUnit }
   | { t: "unitGone"; id: string }
   /** Mọi doanh trại của mình, gửi lại mỗi khi có gì đổi. */

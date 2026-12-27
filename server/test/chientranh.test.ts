@@ -103,7 +103,7 @@ describe("mỏ lớn", () => {
     await reboot(async () => {
       a = await putArmy(idOf(an), spot.x, spot.y, 100);
       await clearFog();
-      await sql.query(`insert into server_settings (key, value) values ('ngay_mo_vung', '{"bien_vien":15,"day_can":29,"ron_nuoc":50}')`);
+      await sql.query(`insert into server_settings (key, value) values ('ngay_mo_vung', '{"bien_vien":15,"day_can":29,"ron_nuoc":50}') on conflict (key) do update set value = excluded.value`);
     });
     const an2 = await login("Anh");
     // Bãi trống tùy bản đồ, có khi nằm ở vành trong.
