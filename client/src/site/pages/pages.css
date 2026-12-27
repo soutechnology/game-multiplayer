@@ -57,7 +57,7 @@
 .army-card { padding: 22px 24px; min-width: 0; }
 .unit-story { margin: 0 0 12px; color: #e6d5bb; font-style: italic; }
 .troop-stats { display: grid; gap: 7px; margin: 0; } .troop-stats div { display: grid; grid-template-columns: 84px 1fr; align-items: center; } .troop-stats dt { font-size: 14px; color: #c7a877; } .troop-stats dd { height: 10px; margin: 0; background: #100c09; border-radius: 6px; overflow: hidden; } .troop-stats i { display: block; height: 100%; background: linear-gradient(90deg, #d9571b, #ffc857); }
-.army-rail { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; margin: 12px 0 0; padding: 0; list-style: none; }
+.army-rail { display: grid; grid-template-columns: repeat(auto-fill, minmax(90px, 1fr)); gap: 6px; margin: 12px 0 0; padding: 0; list-style: none; }
 .army-rail img { width: 100%; height: 74px; object-fit: contain; }
 
 /* Trùm ở trang chủ */
