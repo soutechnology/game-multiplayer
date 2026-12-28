@@ -71,6 +71,6 @@ Xem hình ở [Bản đồ và các vùng](B%E1%BA%A3n-%C4%91%E1%BB%93-v%C3%A0-c
 
 ## Các nút ở đâu
 
-Dưới màn hình có **Trại, Bản đồ, Tướng, Liên minh, Thêm**. Những thứ còn lại như Nhiệm vụ, Nhật ký, Chat, Mùa, Trùm, Bến, Chợ, Bảng đua đều nằm trong **Thêm**.
+Dưới màn hình có **Trại, Bản đồ, Tướng, Liên minh, Thêm**. Những thứ còn lại như Thùng đồ, Nhiệm vụ, Nhật ký, Chat, Mùa, Trùm, Bến, Chợ, Bảng đua đều nằm trong **Thêm**.
 
 Chưa có trại thì qua [Bắt đầu chơi](B%E1%BA%AFt-%C4%91%E1%BA%A7u-ch%C6%A1i).
