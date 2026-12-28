@@ -3,7 +3,7 @@ import { Viewport } from "pixi-viewport";
 import {
   type Faction,
   type Ring,
-  PASS, PASS_NAME, PASS_STAGES, PASS_STAGE_NAME, type PassView, ALLY_COLORS, BEAST, CHUNK, FLAG, FOG_CELL, GENERAL, RING, RINGS, SIEGE, countTroops, facePoint, isSolo, leaderHp, marchAt, ringAt, wallLeft, type BattleView, type BossView, type Disaster, type General, type Building, type FlagView, type OtherEntity, type OwnUnit, type Site, barrierAt } from "@game/shared";, Tile,
+  PASS, PASS_NAME, PASS_STAGES, PASS_STAGE_NAME, type PassView, ALLY_COLORS, BEAST, CHUNK, FLAG, FOG_CELL, GENERAL, RING, RINGS, SIEGE, countTroops, facePoint, isSolo, leaderHp, marchAt, ringAt, wallLeft, type BattleView, type BossView, type Disaster, type General, type Building, type FlagView, type OtherEntity, type OwnUnit, type Site, barrierAt, Tile } from "@game/shared";
 import { audio, roarOf, type Sound } from "../fx/audio.ts";
 import { reducedMotion } from "../fx/motion.ts";
 import { Numbers } from "../fx/numbers.ts";
