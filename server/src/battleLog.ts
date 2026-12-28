@@ -80,7 +80,11 @@ async function writeBattles(db: Db, entries: readonly BattleEntry[]): Promise<vo
   if (!entries.length) return;
   await db.insertInto("battle_log").values(entries.map(({ at, ends_at, attacker, defender, ...row }) => (
     { ...row, at: new Date(at), ends_at: new Date(ends_at), attacker: JSON.stringify(attacker), defender: JSON.stringify(defender) }
-  ))).execute();
+  )))
+    // Có viện binh nhập trận thì trận được tính lại: dòng cũ đổi theo, giữ lúc bắt đầu.
+    .onConflict((oc) => oc.column("id").doUpdateSet((eb) => ({
+      ends_at: eb.ref("excluded.ends_at"), won: eb.ref("excluded.won"), beats: eb.ref("excluded.beats"), attacker: eb.ref("excluded.attacker"), defender: eb.ref("excluded.defender"),
+    }))).execute();
 }
 
 /** Đạo quân trong phần kết, bỏ những gì máy chủ chỉ dùng để vẽ hay tính tạm. */

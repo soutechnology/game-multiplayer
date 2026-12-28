@@ -23,9 +23,9 @@ export type LandKey = (typeof LAND_KEYS)[number];
 /** Các mức phần trăm ghi dạng phần đơn vị: 0,2 là 20%. */
 export const SHARE_RANGE = [0, 1] as const;
 /** Luật chung của mọi trận. counter, ground, season ghi dạng phần đơn vị như các mức phần trăm khác. */
-export const RULE_KEYS = ["counter", "ground", "season", "breakAt", "maxBeats"] as const;
+export const RULE_KEYS = ["counter", "ground", "season", "breakAt", "maxBeats", "crew"] as const;
 export type RuleKey = (typeof RULE_KEYS)[number];
-export const RULE_RANGE: Record<RuleKey, readonly [number, number]> = { counter: [0, 1], ground: [0, 0.8], season: [0, 0.5], breakAt: [0.1, 0.9], maxBeats: [5, 30] };
+export const RULE_RANGE: Record<RuleKey, readonly [number, number]> = { counter: [0, 1], ground: [0, 0.8], season: [0, 0.5], breakAt: [0.1, 0.9], maxBeats: [5, 30], crew: [1, 10] };
 /** Lực chiến của một lính mỗi bậc, và tốc độ đi của một loại quân (ô mỗi giây). */
 export const POWER_RANGE = [0.1, 100] as const;
 export const SPEED_RANGE = [0.1, 10] as const;
@@ -59,7 +59,7 @@ export const TuningBody = z.strictObject({
   power: each(TIERS, between(POWER_RANGE)), speed: each(TROOPS, between(SPEED_RANGE)),
   rules: z.strictObject({
     counter: between(RULE_RANGE.counter), ground: between(RULE_RANGE.ground), season: between(RULE_RANGE.season),
-    breakAt: between(RULE_RANGE.breakAt), maxBeats: between(RULE_RANGE.maxBeats).int(),
+    breakAt: between(RULE_RANGE.breakAt), maxBeats: between(RULE_RANGE.maxBeats).int(), crew: between(RULE_RANGE.crew).int(),
   }),
   time: each(BATTLE_KINDS, z.strictObject({ beat: between(TIME_RANGE.beat), min: between(TIME_RANGE.min), max: between(TIME_RANGE.max) })
     .refine((t) => t.min <= t.max, "Thời gian ngắn nhất không được lớn hơn thời gian dài nhất.")),
@@ -80,7 +80,7 @@ export const DEFAULT_TUNING: Tuning = {
   tier: table(TIERS, (t) => TIER[t].stat),
   power: table(TIERS, (t) => TIER[t].power),
   speed: table(TROOPS, (b) => BRANCH[b].speed),
-  rules: { counter: BATTLE.counter, ground: BATTLE.ground, season: BATTLE.season, breakAt: BATTLE.breakAt, maxBeats: BATTLE.maxBeats },
+  rules: { counter: BATTLE.counter, ground: BATTLE.ground, season: BATTLE.season, breakAt: BATTLE.breakAt, maxBeats: BATTLE.maxBeats, crew: BATTLE.crew },
   time: table(BATTLE_KINDS, (k) => ({
     beat: BATTLE.beatSeconds[k], min: WATCHABLE[k],
     max: k === "beast" ? BEAST_MAX : BATTLE.beatSeconds[k] * BATTLE.maxBeats,
