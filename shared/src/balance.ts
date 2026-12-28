@@ -334,7 +334,7 @@ export const STAMINA = { max: 240, perHour: 10, perFight: 10 } as const;
  * beatSeconds: số giây mỗi nhịp khi đánh thú, gặp nhau ngoài đồng, đánh thành hay cửa ải. Trận dài nhất maxBeats nhịp.
  * Một đòn gây attack² / (attack + giáp còn lại sau khi trừ xuyên giáp). counter, ground, season cộng thêm vào sức đánh.
  */
-export const BATTLE = { beatSeconds: { beast: 0.75, field: 1.5, siege: 2.5 }, maxBeats: 16, breakAt: 0.5, counter: 0.3, ground: 0.15, season: 0.05, branches: 3, wagonHeals: 0.1 } as const;
+export const BATTLE = { beatSeconds: { beast: 0.75, field: 1.5, siege: 2.5 }, maxBeats: 16, breakAt: 0.5, counter: 0.3, ground: 0.15, season: 0.05, crew: 5, branches: 3, wagonHeals: 0.1 } as const;
 
 export const GROUND_NAME: Record<Ground, string> = {
   rung: "rừng", doi_nui: "đồi núi", ven_nuoc: "ven nước", dong_co: "đồng cỏ", cat: "cát", dam_bun: "đầm bùn", san_ho: "san hô", ron: "Rốn Nước",

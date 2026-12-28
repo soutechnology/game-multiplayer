@@ -100,76 +100,123 @@ const heals = ({ troops, lead }: BattleSide, t: Tuning) => {
  * Công thức và chỉ số theo chien-tranh.json và sim_tran.py của bản thiết kế chiến tranh.
  */
 export function fight(ours: BattleSide, theirs: BattleSide, ground: Ground | undefined, t: Tuning = tuning()): BattleResult {
-  const [attacker, defender] = [ours, theirs].map((side) => {
+  return fightGroup([{ side: ours, join: 0 }], theirs, ground, t).parties[0]!;
+}
+
+/** Một đạo trong phe đánh. join: số nhịp đã đánh xong lúc đạo này nhập trận, 0 là đánh từ đầu. */
+export interface Party { side: BattleSide; join: number }
+/** Kết quả của từng đạo đánh, và của bên bị đánh (history là [quân mình, tổng quân các đạo đang đánh]). */
+export interface GroupResult { parties: BattleResult[]; defender: BattleResult }
+
+/**
+ * Nhiều đạo cùng đánh một đối thủ (đánh hội đồng). Cả phe đánh bào chung một thanh quân của bên bị đánh, còn đòn của bên bị đánh
+ * chia cho các đạo theo số lính đang đứng, nên đi đông thì mỗi đạo mất ít máu hơn. Khắc chế tính riêng cho quân của từng đạo.
+ * Mỗi đạo tự vỡ trận và rút khi quân mình xuống tới mốc; trận dừng khi bên bị đánh vỡ, hoặc mọi đạo đánh đã rút.
+ * Đạo nhập sau không đổi những nhịp đã đánh. Đúng một đạo thì ra y như một trận tay đôi.
+ */
+export function fightGroup(parties: readonly Party[], theirs: BattleSide, ground: Ground | undefined, t: Tuning = tuning()): GroupResult {
+  const ready = (side: BattleSide): BattleSide => {
     const troops = fighters(side);
     // Tướng đi một mình đánh như chính quân của mình nhưng không ai tăng sức cho tướng.
     return { ...side, troops, ...(side.lead && { lead: { ...side.lead, bond: countTroops(side.troops) ? bondOf(side.lead.chief.id, troops) : "cung" as const } }) };
-  }) as [BattleSide, BattleSide];
-  const solo = countTroops(ours.troops) === 0;
-  const armies = [attacker, defender] as const;
-  const sides = armies.map((s) => Object.entries(s.troops).map(([key, count]) => {
-    const l = { ...line(key, count, s.beast, ground, t, s.lead), ...(s.shore && { shore: s.shore }) };
-    return paired(s.lead, "ho_ne_sinh") ? { ...l, land: Math.max(0, l.land) } : l;
-  }));
-  const start = sides.map(total);
-  const breakAt = armies.map((s) => t.rules.breakAt
-    // Tài giữ quân hạ mốc vỡ trận đúng chừng đó điểm so với mốc chung, dù mốc chung được chỉnh.
-    - (hasTrait(s.troops, "goi_trieu") ? BATTLE.breakAt - TRAIT.breakAt : hasTrait(s.troops, "dieu_lon") ? BATTLE.breakAt - AIR.breakAt : 0) - (s.hold ?? 0));
-  const history: [number, number][] = [];
-  const share = (s: number) => total(sides[s]!) / start[s]!;
-  /** Sức của lệnh này ở nhịp đang đánh, 0 nếu bên đó không có hoặc lệnh không còn hiệu lực. */
-  const order = (s: number, general: General) => {
-    const { lead } = armies[s]!;
-    const at = history.length + 1;
+  };
+  const unit = (given: BattleSide, join: number) => {
+    const army = ready(given);
+    const lines = Object.entries(army.troops).map(([key, count]) => {
+      const l = { ...line(key, count, army.beast, ground, t, army.lead), ...(army.shore && { shore: army.shore }) };
+      return paired(army.lead, "ho_ne_sinh") ? { ...l, land: Math.max(0, l.land) } : l;
+    });
+    const breakAt = t.rules.breakAt
+      // Tài giữ quân hạ mốc vỡ trận đúng chừng đó điểm so với mốc chung, dù mốc chung được chỉnh.
+      - (hasTrait(army.troops, "goi_trieu") ? BATTLE.breakAt - TRAIT.breakAt : hasTrait(army.troops, "dieu_lon") ? BATTLE.breakAt - AIR.breakAt : 0) - (army.hold ?? 0);
+    return { given, army, join, lines, start: total(lines), breakAt, history: [] as [number, number][], fled: false, fledAt: 0, nets: hasTrait(army.troops, "tha_luoi"), hooked: hasTrait(army.troops, "be_moc") };
+  };
+  type Unit = ReturnType<typeof unit>;
+  const attackers = parties.map((p) => unit(p.side, p.join));
+  const defender = unit(theirs, 0);
+  let beat = 0;
+  const share = (u: Unit) => total(u.lines) / u.start;
+  /** Sức của lệnh này ở nhịp đang đánh, 0 nếu bên đó không có hoặc lệnh không còn hiệu lực. Nhịp ra lệnh tính từ lúc đạo đó vào trận. */
+  const order = (u: Unit, general: General) => {
+    const { lead } = u.army;
+    const at = beat - u.join + 1;
     return lead && at >= lead.beat && at < lead.beat + t.leader[lead.chief.id].beats ? orderOf(lead, general, t) : 0;
   };
-  const nets = armies.map((s) => hasTrait(s.troops, "tha_luoi"));
-  const hooked = armies.map((s) => hasTrait(s.troops, "be_moc"));
-  /** Bên này đang bị giữ lại, chưa rút được. */
-  const held = (s: number) => order(1 - s, "trinh_bach_lang") > 0 || (hooked[1 - s]! && history.length < NAVY.hookBeats);
-  const broken = (s: number) => share(s) <= 0 || (share(s) <= breakAt[s]! - order(s, "ta_nhiet_van") && !held(s));
-  let fled: [boolean, boolean] = [false, false];
-  while (history.length < t.rules.maxBeats) {
-    const hits = [0, 1].map((s) => strike(sides[s]!, sides[1 - s]!, {
+  /** u đang bị foes giữ lại, chưa rút được. */
+  const held = (u: Unit, foes: readonly Unit[]) => foes.some((f) => order(f, "trinh_bach_lang") > 0 || (f.hooked && beat - u.join < NAVY.hookBeats));
+  const broken = (u: Unit, foes: readonly Unit[]) => share(u) <= 0 || (share(u) <= u.breakAt - order(u, "ta_nhiet_van") && !held(u, foes));
+  /** Đòn from đánh vào to trong nhịp này, theo từng loại quân của to. */
+  const blows = (from: Unit, to: Unit) => {
+    const age = beat - from.join;
+    return strike(from.lines, to.lines, {
       edge: t.rules.counter,
-      power: ((armies[s]!.hungry ? 1 - PEOPLE.hungryWeakness : 1) * (armies[s]!.power ?? 1) * (history.length === 0 ? 1 + (armies[s]!.first ?? 0) : 1)
-        * (1 + gearShare(armies[s]!.lead?.chief.gear, "vu_khi", t)) * (1 - gearShare(armies[1 - s]!.lead?.chief.gear, "giap", t))
-        * (nets[1 - s]! && history.length < TRAIT.netBeats ? 1 - TRAIT.net : 1)
-        * (1 + order(s, "kieu_thanh_moc") + order(s, "quach_mai") + order(s, "dinh_lac_nham")) * (1 - order(1 - s, "do_thach_kien"))
-        * (history.length === 0 ? (paired(armies[s]!.lead, "quach_mai") ? 1 + BOND.opening : 1) * (paired(armies[1 - s]!.lead, "lam_truc_vi") ? 1 - BOND.opening : 1) * (hasTrait(armies[1 - s]!.troops, "rai_cat") ? 1 - AIR.blind : 1) : 1)),
-      first: history.length === 0,
-      biggest: order(s, "sa_nhuoc_lan"), riders: order(1 - s, "lam_truc_vi"), swift: order(1 - s, "bui_cu_moc"), bare: order(s, "dang_yen_ba"),
-      cover: paired(armies[1 - s]!.lead, "do_thach_kien") ? BOND.cover : 0, volley: order(1 - s, "mac_ung_phong"),
-      antiAir: paired(armies[s]!.lead, "kieu_thanh_moc") ? BOND.antiAir : 0, counter: paired(armies[s]!.lead, "dinh_lac_nham") ? BOND.counter : 0, stunned: order(1 - s, "cat_tham"),
-      footing: [s, 1 - s].map((side) => ({ bog: order(1 - side, "ho_ne_sinh"), dry: order(side, "vong_trieu") })) as Blow["footing"],
-    }));
-    for (const s of [0, 1]) sides[1 - s]!.forEach((line, i) => { line.count = Math.max(0, line.count - hits[s]![i]!); });
-    fled = [broken(0), broken(1)];
-    history.push([standing(sides[0]!), standing(sides[1]!)]);
-    if (fled[0] || fled[1]) break;
+      power: ((from.army.hungry ? 1 - PEOPLE.hungryWeakness : 1) * (from.army.power ?? 1) * (age === 0 ? 1 + (from.army.first ?? 0) : 1)
+        * (1 + gearShare(from.army.lead?.chief.gear, "vu_khi", t)) * (1 - gearShare(to.army.lead?.chief.gear, "giap", t))
+        * (to.nets && beat - to.join < TRAIT.netBeats ? 1 - TRAIT.net : 1)
+        * (1 + order(from, "kieu_thanh_moc") + order(from, "quach_mai") + order(from, "dinh_lac_nham")) * (1 - order(to, "do_thach_kien"))
+        * (age === 0 ? (paired(from.army.lead, "quach_mai") ? 1 + BOND.opening : 1) * (paired(to.army.lead, "lam_truc_vi") ? 1 - BOND.opening : 1) * (hasTrait(to.army.troops, "rai_cat") ? 1 - AIR.blind : 1) : 1)),
+      first: age === 0,
+      biggest: order(from, "sa_nhuoc_lan"), riders: order(to, "lam_truc_vi"), swift: order(to, "bui_cu_moc"), bare: order(from, "dang_yen_ba"),
+      cover: paired(to.army.lead, "do_thach_kien") ? BOND.cover : 0, volley: order(to, "mac_ung_phong"),
+      antiAir: paired(from.army.lead, "kieu_thanh_moc") ? BOND.antiAir : 0, counter: paired(from.army.lead, "dinh_lac_nham") ? BOND.counter : 0, stunned: order(to, "cat_tham"),
+      footing: [from, to].map((u) => ({ bog: order(u === from ? to : from, "ho_ne_sinh"), dry: order(u, "vong_trieu") })) as Blow["footing"],
+    });
+  };
+  const hurt = (u: Unit, hits: readonly number[], weight: number) => u.lines.forEach((l, i) => { l.count = Math.max(0, l.count - hits[i]! * weight); });
+  // Trận dài tối đa maxBeats nhịp tính từ đạo vào sau cùng, để viện binh còn kịp đánh.
+  const last = Math.max(...attackers.map((u) => u.join)) + t.rules.maxBeats;
+  while (beat < last) {
+    const active = attackers.filter((u) => u.join <= beat && !u.fled);
+    const crowd = active.reduce((n, u) => n + total(u.lines), 0);
+    // Tính hết đòn của hai bên trước khi trừ, vì đánh cùng lúc.
+    const out = active.map((u) => ({ u, dealt: blows(u, defender), taken: blows(defender, u), weight: total(u.lines) / crowd }));
+    for (const { u, dealt, taken, weight } of out) { hurt(defender, dealt, 1); hurt(u, taken, weight); }
+    for (const u of active) u.fled = broken(u, [defender]);
+    defender.fled = broken(defender, active);
+    beat++;
+    for (const u of active) if (u.fled) u.fledAt = beat;
+    const there = attackers.filter((u) => u.join < beat && !u.fled);
+    for (const u of attackers) u.history.push([standing(u.lines), standing(defender.lines)]);
+    defender.history.push([standing(defender.lines), there.reduce((n, u) => n + standing(u.lines), 0)]);
+    if (defender.fled || attackers.every((u) => u.fled)) break;
   }
-  const saved = heals(attacker, t);
-  const won = share(1) <= breakAt[1]! && share(0) > share(1);
+  // Đạo đã rút từ nhịp trước thì không được tính thắng nhờ những đạo ở lại.
+  const wins = (u: Unit) => !(u.fled && u.fledAt < beat) && share(defender) <= defender.breakAt && share(u) > share(defender);
+  const winners = attackers.filter(wins);
+  /** chased: phần quân còn đứng gục thêm vì bị đuổi theo. */
+  const result = (u: Unit, won: boolean, chased: number, enemyFled: boolean, enemyLeft: number, foes: readonly Unit[], history: [number, number][]): BattleResult => {
+    const solo = countTroops(u.given.troops) === 0;
+    const saved = heals(u.army, t);
+    const fallen: Troops = {};
+    let revived = 0;
+    for (const l of u.lines) {
+      const gone = u.army.troops[l.key]! - Math.ceil(l.count * (1 - chased) - 1e-9);
+      const down = Math.floor(gone * (1 - saved));
+      if (solo) continue;
+      if (down > 0) fallen[l.key] = down;
+      revived += gone - down;
+    }
+    return {
+      won,
+      beats: beat, history, fallen, ...(revived > 0 && { revived }), broke: [u.fled, enemyFled],
+      left: solo ? standing(u.lines) : u.start - countTroops(fallen), loss: 1 - share(u), enemyLeft,
+      orders: ([u, ...foes] as const).flatMap((each, i) => {
+        const { lead } = each.army;
+        const at = lead ? each.join + lead.beat : 0;
+        return lead && t.leader[lead.chief.id].beats > 0 && orderPower(lead, t) > 0 && at <= beat ? [{ side: i ? 1 as const : 0 as const, general: lead.chief.id, beat: at }] : [];
+      }),
+    };
+  };
   // Mã Phi Vân đuổi theo: địch thua chạy thì gục thêm một phần quân còn đứng.
-  const chased = !won && paired(defender.lead, "ma_phi_van") ? BOND.chase : 0;
-  const fallen: Troops = {};
-  let revived = 0;
-  for (const line of sides[0]!) {
-    const gone = attacker.troops[line.key]! - Math.ceil(line.count * (1 - chased) - 1e-9);
-    const down = Math.floor(gone * (1 - saved));
-    if (solo) continue;
-    if (down > 0) fallen[line.key] = down;
-    revived += gone - down;
-  }
+  const chase = (foes: readonly Unit[]) => (foes.some((f) => paired(f.army.lead, "ma_phi_van")) ? BOND.chase : 0);
+  const still = defender.history.at(-1)![1];
   return {
     // Hết giờ mà chưa ai vỡ thì bên giữ đất ở lại.
-    won,
-    beats: history.length, history, fallen, ...(revived > 0 && { revived }), broke: fled,
-    left: solo ? standing(sides[0]!) : start[0]! - countTroops(fallen), loss: 1 - share(0), enemyLeft: standing(sides[1]!),
-    orders: ([0, 1] as const).flatMap((side) => {
-      const { lead } = armies[side];
-      return lead && t.leader[lead.chief.id].beats > 0 && orderPower(lead, t) > 0 && lead.beat <= history.length ? [{ side, general: lead.chief.id, beat: lead.beat }] : [];
+    parties: attackers.map((u) => {
+      const won = winners.includes(u);
+      return result(u, won, won ? 0 : chase([defender]), defender.fled, standing(defender.lines), [defender], u.history);
     }),
+    defender: result(defender, winners.length === 0, winners.length ? chase(winners) : 0, attackers.every((u) => u.fled), still, attackers, defender.history),
   };
 }
 
