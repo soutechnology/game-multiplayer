@@ -15,6 +15,7 @@ import { PassForm } from "./PassForm.tsx";
 import { RegionalForm } from "./RegionalForm.tsx";
 import { RingForm } from "./RingForm.tsx";
 import { SpiralForm } from "./SpiralForm.tsx";
+import { TitheForm } from "./TitheForm.tsx";
 import { SupplyForm } from "./SupplyForm.tsx";
 import type { PageKey } from "./words.ts";
 
@@ -28,6 +29,7 @@ const FORMS: Record<PageKey, (live: Live, age: number, week: number) => ReactNod
   tai_nguyen: (live) => <SupplyForm {...live.tai_nguyen} />,
   quang_cao: (live) => <AdForm {...live.quang_cao} />,
   vien_tro: (live) => <AidForm {...live.vien_tro} />,
+  lien_minh: (live) => <TitheForm {...live.lien_minh} />,
   nghe: (live) => <CraftForm {...live.nghe} />,
   ngay_mo_vung: (live, age) => <RingForm age={age} {...live.ngay_mo_vung} />,
   cua_ai: (live) => <PassForm {...live.cua_ai} />,
