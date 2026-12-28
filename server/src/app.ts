@@ -6,7 +6,7 @@ import fastifyStatic from "@fastify/static";
 import websocket from "@fastify/websocket";
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from "fastify";
 import { sql } from "kysely";
-import { CHOOSING, ClientMessage, FACTIONS, LoginBody, PasswordBody, RecoverBody, RecoveryBody, RegisterBody, StartBody, type AuthResult, type Command, type FactionsResult, type RecoveryResult, type ServerMessage, type SignupPuzzle } from "@game/shared";
+import { BAD_MESSAGE, CHOOSING, ClientMessage, FACTIONS, LoginBody, PasswordBody, RecoverBody, RecoveryBody, RegisterBody, StartBody, type AuthResult, type Command, type FactionsResult, type RecoveryResult, type ServerMessage, type SignupPuzzle } from "@game/shared";
 import { changePassword, checkLogin, checkRecovery, createSession, deleteSession, findSession, hashPassword, renewRecovery, resetPassword } from "./auth.ts";
 import { createAdminApi } from "./adminApi.ts";
 import { adVerifiers, type AdVerifiers } from "./ads.ts";
@@ -314,7 +314,7 @@ export async function createApp({ databaseUrl, appOrigins = [], logger = false, 
       const message = parse(data.toString());
       if (!message) {
         if (viewer) world.ledger.broken(viewer.playerId);
-        return socket.close(4400, "message");
+        return socket.close(BAD_MESSAGE, "message");
       }
       handle(message).catch((error) => {
         app.log.error(error);

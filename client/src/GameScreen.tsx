@@ -1,5 +1,5 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { CRAFTS, dailyReady, eventsFor, eventReady, beastStats, BATTLE, type Origin,
+import { CRAFTS, dailyReady, yardReady, eventsFor, eventReady, beastStats, BATTLE, type Origin,
   BEAST, BEAST_LEVELS, BOSS, BRANCH, BRANCHES, FACTION_NAME, HOME_LAND, PEOPLE, POINTS, RESOURCES, RESOURCE_NAME, GOOD_NAME, REGIONAL_TRAINING, goodPoints, isMaterial, REGION, regionsWith, STAMINA,
   NEW_BUILDING, BUILDINGS, atMaxSize, campPower, canPay, countTroops, currentQuest, foodHoursLeft, freeBuilders, helpsLeft, homeFaction, isPassable, marksOf, isStanding, nextDemob, questDone, questProgress, ratesPerHour, statsOf, tuning, upgradeBlocked, walkableFrom, worldDay,
   exempt, foodCut, fullMealHours, isShort, isThrifty, regionCenter,
@@ -342,6 +342,8 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
     heard.current = said?.id;
   }, [chat, player.id, client]);
   const run = useCallback<Run>(async (order) => {
+    // Có hàng ở bãi thì là tiếng nhận đồ, chỉ dọn bãi thì là tiếng chặt cây.
+    const before = order.t === "tidy" ? client.campNow() : null;
     const error = await client.order(order);
     if (error) { audio.play("loi"); setNotice(error); }
     else if (order.t === "march") {
@@ -352,7 +354,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
       audio.play("len_duong");
       if (order.leaders) setSpeech({ line: leaderLine(order.leaders.chief, "xuat_quan") });
     }
-    else if (order.t === "tidy") audio.play("chat_cay");
+    else if (order.t === "tidy") audio.play(before && BUILDINGS.some((b) => yardReady(before, b) > 0) ? "nhan_do" : "chat_cay");
     return error === null;
   }, [client]);
   const closePanel = useCallback(() => setPanel(null), []);
@@ -817,7 +819,7 @@ function TargetCard({ spiral, passes, seasonEndsAt, rings, target, site, flag, c
         </> : <p className="muted">Ba đợt: phá cổng, hạ quái thủ thành, rồi giữ cờ {PASS.hold} phút. Cứ {PASS.volley} phút tên bắn và quái xông ra làm lính bị thương. Một mình không qua được.{pass.wall < 1 ? ` Cổng còn ${Math.ceil(pass.wall * 100)}% máu.` : ""}{holder ? " Ải đã có hội giữ thì đánh chiếm lại lúc nào cũng được." : ""}</p>}
         {pass.garrison !== null && <p>Trong ải đang có <b>{pass.garrison}</b> đạo hội bạn đóng giữ. Quân đóng sẵn vẫn thủ ải khi bạn vắng mặt.</p>}
         {now < seasonEndsAt && <p className="muted">Mùa còn {duration((seasonEndsAt - now) / 1000).split(" ").slice(0, 4).join(" ")}.</p>}
-        {pass.door && <fieldset>
+        {pass.door && <fieldset className="door">
           <legend>Ai được qua cổng</legend>
           {[{ id: null, label: "Người cùng phe chưa vào hội", allowed: pass.door.loners }, ...pass.door.allies.map((a) => ({ id: a.id, label: `[${a.tag}] ${a.name} · ${FACTION_NAME[a.faction]}`, allowed: a.allowed }))].map((row) => (
             <label key={row.id ?? "le"}><input type="checkbox" checked={row.allowed} onChange={(e) => void run({ t: "passAllow", gate: pass.gate, ring: pass.ring, ally: row.id, allow: e.target.checked })} /> {row.label}</label>
