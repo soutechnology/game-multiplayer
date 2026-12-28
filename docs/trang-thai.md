@@ -43,7 +43,7 @@
 | Không binh | 12 loại quân bay chia ba vai, Vách Tổ, 3 tướng bay, bay qua đất, nước và núi trong tầm 150 ô, Bồ Nông chở quân, đánh phối hợp ba quân. Quân bay còn mượn hình |
 | Thiên tai | 5 loại theo lịch 10 tuần, còi báo trước 10 giờ, một nút phòng, nhà hư phải sửa, lính ốm phải chữa, cứu trợ và cơ hội sau thiên tai, trần thiệt hại mỗi tuần; bão biển đánh thuyền ở ngoài bến |
 | Vòng xoáy | Lương và sức khỏe của 20 vùng, lịch thiên tai riêng từng phe, chở lương, đưa thuốc, phòng chung, ăn no hay ăn dè, dịch làm lính ốm, Đoàn Chạy Đói, Đám Cướp Đói, đàn Nai Rêu đổi vùng mỗi tuần |
-| Ít chạm hơn | Giao việc cho đạo tự hái hoặc tự săn ở vùng nhà, trinh sát tự bay tới phần mây gần nhất |
+| Ít chạm hơn | Trinh sát tự bay tới phần mây gần nhất |
 | Biển rút | Đáy cạn và Rốn Nước nằm dưới nước tới ngày mở, báo trước 24 giờ rồi đất lộ ra; Biển Sâu và 5 lạch không bao giờ cạn |
 | Trang quản trị | Đăng nhập hai lớp, tìm người chơi, tặng quà, nhật ký tặng, khóa tài khoản, cấm chat, xử lý báo cáo chat, đọc và trả lời góp ý, tự dò dấu hiệu gian lận, sổ của cải từng người, thống kê của cải cả máy chủ, chỉnh chỉ số trận, bảo vệ người mới, ngày mở vùng và số ngày mùa, cửa ải, viện trợ, điểm nghề và giá Bậc Trại, lịch và mức độ thiên tai, giờ mở và máu trùm, gọi thử thiên tai hoặc trùm |
 | Hình và tiếng | Trại, bản đồ, quân, thú và tướng dựng 3D trong Blender theo phong cách đêm lửa trại, có bóng đổ, lửa bập bùng, cờ bay và người đi lại, xem [Hình ảnh](hinh-anh.md). Ba bản nhạc nền, tiếng lính hô, thú gầm |

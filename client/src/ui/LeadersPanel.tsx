@@ -259,3 +259,51 @@ export function LeadPicker({ camp, troops, busy, now, pace, lead, onChange, calm
     </div>
   );
 }
+
+/** Bước đầu của chuyến khai thác: bấm vào chân dung để chọn tướng dẫn đạo, rồi mới tới danh sách lính. */
+export function ChiefStep({ camp, busy, now, pace, lead, onChange, calm, onNext }: { camp: CampState; busy: readonly General[]; now: number; pace: number; lead: Lead | null; onChange: (lead: Lead | null) => void; /** Việc không đánh nhau thì không hỏi lệnh. */ calm: boolean; onNext: () => void }) {
+  const owned = ownedLeaders(camp);
+  const free = owned.filter((g) => !leaderBusy(camp, g, busy, now, pace));
+  const chief = lead && free.includes(lead.chief) ? lead.chief : null;
+  const deputies = free.filter((g) => g !== chief);
+  const { beats } = GENERAL[chief ?? free[0]!];
+  return (
+    <div className="chief-step">
+      <div className="chiefs" role="group" aria-label="Tướng dẫn quân">
+        {owned.map((g) => {
+          const away = leaderBusy(camp, g, busy, now, pace);
+          return (
+            <button key={g} disabled={away !== null} aria-pressed={g === chief} title={away ?? undefined}
+              onClick={() => onChange({ chief: g, beat: lead?.beat ?? 1, ...(lead?.deputy && lead.deputy !== g && { deputy: lead.deputy }) })}>
+              <Portrait general={g} size={72} />
+              <b>{GENERAL[g].name}</b>
+              <small>{away ? (busy.includes(g) ? "Đang đi vắng" : "Chưa đi được") : `Cấp ${camp.leaders.owned[g]!.level}, ${Math.round(leaderHp(camp, g, now, pace))}% máu`}</small>
+            </button>
+          );
+        })}
+      </div>
+      {chief && lead && deputies.length > 0 && <label className="field">Phó tướng
+        <select value={lead.deputy ?? ""} onChange={(e) => onChange({ chief, beat: lead.beat, ...(e.target.value && { deputy: e.target.value as General }) })}>
+          <option value="">Không có</option>
+          {deputies.map((g) => <option key={g} value={g}>{GENERAL[g].name}, cấp {camp.leaders.owned[g]!.level}</option>)}
+        </select>
+      </label>}
+      {!calm && chief && lead && beats > 0 && <label className="field">Ra lệnh {GENERAL[chief].order} ở
+        <select value={lead.beat} onChange={(e) => onChange({ ...lead, beat: Number(e.target.value) })}>{Array.from({ length: BATTLE.maxBeats }, (_, i) => <option key={i} value={i + 1}>nhịp {i + 1}</option>)}</select>
+      </label>}
+      <button className="primary" disabled={!chief} onClick={onNext}>Chọn lính đi theo</button>
+      <button onClick={() => { onChange(null); onNext(); }}>Đi không có tướng</button>
+    </div>
+  );
+}
+
+/** Tướng đã chọn, nằm trên đầu danh sách lính. */
+export function ChiefChosen({ camp, lead, onBack }: { camp: CampState; lead: Lead | null; onBack: () => void }) {
+  return (
+    <div className="chief-chosen">
+      {lead && <Portrait general={lead.chief} size={56} />}
+      <p>{lead ? <><b>{GENERAL[lead.chief].name}</b> <small>cấp {camp.leaders.owned[lead.chief]?.level}{lead.deputy && `, phó tướng ${GENERAL[lead.deputy].name}`}</small></> : "Đạo này đi không có tướng."}</p>
+      <button onClick={onBack}>Đổi tướng</button>
+    </div>
+  );
+}
