@@ -396,11 +396,11 @@ button.nk-head:active:not(:disabled) { scale: none; translate: none; }
 .nk-chips { display: flex; flex-wrap: wrap; gap: 4px 6px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .nk-chips > span { display: inline-flex; align-items: center; gap: 4px; padding: 1px 9px 1px 7px; border-radius: 99px; background: rgb(255 250 240 / 0.8); color: var(--ink); }
 /* Trận dài tới 16 nhịp thì biểu đồ cuộn ngang trong khung của nó, không đẩy cả bảng. */
-.beats { display: flex; gap: 10px; max-width: 100%; overflow-x: auto; padding-bottom: 4px; }
-.beats > div { flex: none; }
-.beats > div { display: grid; justify-items: center; gap: 2px; }
-.beats span { position: relative; display: flex; align-items: flex-end; gap: 2px; height: 56px; }
-.beats i { width: 9px; min-height: 2px; border-radius: 2px 2px 0 0; }
+.beats { display: flex; gap: 10px; width: 100%; justify-self: stretch; align-self: stretch; overflow-x: auto; padding-bottom: 4px; }
+/* Các nhịp chia đều hết bề ngang, nhiều nhịp quá thì giữ bề rộng tối thiểu và cuộn ngang. */
+.beats > div { flex: 1 0 28px; display: grid; justify-items: center; gap: 2px; }
+.beats span { position: relative; justify-self: stretch; display: flex; align-items: flex-end; gap: 2px; height: 56px; }
+.beats i { flex: 1; min-height: 2px; border-radius: 2px 2px 0 0; }
 .beats span::after { content: ""; position: absolute; inset: 50% -2px auto; border-top: 1px dashed currentcolor; opacity: 0.6; }
 .beats .ours { background: var(--tide); } .beats .theirs { background: var(--accent); }
 .beats small { font-size: 12px; color: var(--muted); }
