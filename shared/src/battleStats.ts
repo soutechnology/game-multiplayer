@@ -1,3 +1,4 @@
+import { LOG_KEEP_DAYS } from "./constants.ts";
 import { z } from "zod";
 import { GENERALS, TROOPS, type General, type Troop } from "./balance.ts";
 
@@ -9,7 +10,7 @@ export const BATTLE_GROUPS = ["quan", "tuong", "phe"] as const;
 export type BattleGroup = (typeof BATTLE_GROUPS)[number];
 
 /** Mọi thứ ghi lại về trận đấu, cả báo cáo của người chơi lẫn sổ trận của máy chủ, chỉ giữ chừng này ngày. */
-export const KEEP_BATTLE_DAYS = 7;
+export const KEEP_BATTLE_DAYS = LOG_KEEP_DAYS;
 
 export const BattleStatsQuery = z.object({
   tran: z.enum(BATTLE_SIDES).default("nguoi"),

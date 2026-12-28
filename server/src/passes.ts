@@ -68,7 +68,8 @@ export class Passes {
     for (const gate of FACTIONS) {
       for (const ring of RINGS) {
         const aim = passAim(gate, ring);
-        const [x, y] = terrain.nearest(...aim, (tx, ty) => terrain.onMainland(tx, ty)) ?? aim;
+        // Ô liền đất gần nhất có thể rơi ra ngoài cửa, vào giữa Vực Độc, và ải đó không ai công được. Nên chỉ nhận ô ngoài thân vực.
+        const [x, y] = terrain.nearest(...aim, (tx, ty) => terrain.onMainland(tx, ty) && barrierAt(tx, ty)?.gate !== null) ?? aim;
         this.gates.set(key(gate, ring), { gate, ring, x, y, holder: null, broke: [], ban: [], allow: [], loners: true, wall: 1, assault: null, paidDay: 0, rest: {}, dirty: false });
       }
     }
