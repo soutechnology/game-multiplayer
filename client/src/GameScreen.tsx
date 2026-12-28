@@ -84,6 +84,9 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
   const camp = useMemo(() => client.campNow()!, [client, saved, now]);
   const [view, setView] = useState<"map" | "camp">("camp");
   const [opened, setPanel] = useState<Panel | null>(null);
+  /** Thanh đầu chỉ bày tài nguyên. Bấm mũi tên mới hiện dân, lính và mấy mục nhỏ, máy nhớ cho lần sau. */
+  const [extras, setExtras] = useState(() => localStorage.getItem("trieu-rut.thanh-phu") === "mo");
+  useEffect(() => localStorage.setItem("trieu-rut.thanh-phu", extras ? "mo" : "dong"), [extras]);
   /** Cửa sổ đang hiện, kể cả lúc đang chạy hoạt cảnh đóng. */
   const [panel, phase] = useLinger(opened);
   const [placing, setPlacing] = useState<Building | null>(null);
@@ -577,25 +580,32 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
             <span className="face"><img src={`/tuong/${player.leader}.webp`} alt="" /><b>{marksOf(camp)}</b></span>
             <span className="about"><strong>{player.name}</strong><span><Icon name="tan_cong" size={18} />{num(power)}</span></span>
           </button>
-          <ul className="resources">
-            {RESOURCES.map((r) => {
-              const rate = income[r] - (r === "luong" ? eaten : 0);
-              return (
-                <li key={r} className="main" data-slot={r}>
-                  <button className="res" onClick={() => setNotice(`${RESOURCE_NAME[r]}: trong kho ${num(camp.resources[r])}${(camp.lore.yard?.[r] ?? 0) >= 1 ? `, ở bãi chờ thu ${num(Math.floor(camp.lore.yard![r]!))}` : ""}. Mỗi giờ ${rate < 0 ? "hụt" : "thêm"} ${num(Math.abs(rate))}.`)} aria-label={`${RESOURCE_NAME[r]} ${num(camp.resources[r])}`}>
-                    <Icon key={reward?.bag[r] ? reward.id : 0} name={r} size={32} /><b className={rate < 0 ? "minus" : ""}>{brief(camp.resources[r])}</b>
-                  </button>
-                  <Gained reward={reward} amount={reward?.bag[r]} />
-                </li>
-              );
-            })}
-            <li className="long"><button className="res" onClick={() => setPanel({ kind: "people" })} aria-label={`Dân ${num(camp.people)}, lính ${num(soldiersTotal(camp))}. Bấm để xem và chỉnh`}><Icon name="nghe_quay_quan" size={32} /><span>Dân</span><b>{brief(camp.people)}</b><Icon name="tan_cong" size={28} /><span>Lính</span><b>{brief(soldiersTotal(camp))}</b></button></li>
-            <li><button className="res" onClick={() => setNotice(`Sức bền ${num(camp.stamina)} trên ${STAMINA.max}, dùng để đánh thú.`)} aria-label="Sức bền"><Icon name="suc_ben" size={32} /><b>{num(camp.stamina)}</b></button></li>
-            <li data-slot="phut"><button className="res" onClick={() => setNotice(`Có ${num(camp.speedupMinutes)} phút rút ngắn, dùng khi dựng nhà, luyện lính hoặc chữa thương.`)} aria-label="Phút rút ngắn"><Icon key={reward?.minutes ? reward.id : 0} name="toc_do" size={32} /><b>{num(camp.speedupMinutes)}</b><small>phút</small></button><Gained reward={reward} amount={reward?.minutes} /></li>
-            {flames.bat && <li><button className="res" onClick={() => setPanel({ kind: "flames" })} aria-label="Thưởng quảng cáo"><Icon name="kho_do" size={32} /><small>thưởng</small></button></li>}
-            {(camp.gems > 0 || camp.war.gemGot > 0) && <li><button className="res" onClick={() => setNotice(`Có ${num(camp.gems)} Ngọc Triều, lấy ở mỏ lớn vùng giữa.`)} aria-label="Ngọc Triều"><Icon name="diem_trieu" size={32} /><b>{num(camp.gems)}</b></button></li>}
-            {shield > now && <li className="long"><button className="res" onClick={() => setNotice("Chưa ai đánh được trại bạn. Tự đi đánh người khác thì mất bảo vệ.")} aria-label="Đang được bảo vệ"><Icon name="phong_thu" size={32} /><b>{duration((shield - now) / 1000).split(" ").slice(0, 2).join(" ")}</b></button></li>}
-          </ul>
+          <div className="kho-tren">
+            <ul className="resources">
+              {RESOURCES.map((r) => {
+                const rate = income[r] - (r === "luong" ? eaten : 0);
+                return (
+                  <li key={r} className="main" data-slot={r}>
+                    <button className="res" onClick={() => setNotice(`${RESOURCE_NAME[r]}: trong kho ${num(camp.resources[r])}${(camp.lore.yard?.[r] ?? 0) >= 1 ? `, ở bãi chờ thu ${num(Math.floor(camp.lore.yard![r]!))}` : ""}. Mỗi giờ ${rate < 0 ? "hụt" : "thêm"} ${num(Math.abs(rate))}.`)} aria-label={`${RESOURCE_NAME[r]} ${num(camp.resources[r])}`}>
+                      <Icon key={reward?.bag[r] ? reward.id : 0} name={r} size={32} /><b className={rate < 0 ? "minus" : ""}>{brief(camp.resources[r])}</b>
+                    </button>
+                    <Gained reward={reward} amount={reward?.bag[r]} />
+                  </li>
+                );
+              })}
+              {flames.bat && <li><button className="res" onClick={() => setPanel({ kind: "flames" })} aria-label="Thưởng quảng cáo"><Icon name="kho_do" size={32} /><small>thưởng</small></button></li>}
+              <li><button className="res fold" onClick={() => setExtras(!extras)} aria-expanded={extras} aria-label={extras ? "Thu gọn" : "Xem thêm dân, lính, sức bền"}><i /></button></li>
+            </ul>
+            {extras && (
+              <ul className="resources">
+                <li className="long"><button className="res" onClick={() => setPanel({ kind: "people" })} aria-label={`Dân ${num(camp.people)}, lính ${num(soldiersTotal(camp))}. Bấm để xem và chỉnh`}><Icon name="nghe_quay_quan" size={32} /><b>{brief(camp.people)}</b><Icon name="tan_cong" size={28} /><b>{brief(soldiersTotal(camp))}</b></button></li>
+                <li><button className="res" onClick={() => setNotice(`Sức bền ${num(camp.stamina)} trên ${STAMINA.max}, dùng để đánh thú.`)} aria-label="Sức bền"><Icon name="suc_ben" size={32} /><b>{num(camp.stamina)}</b></button></li>
+                <li data-slot="phut"><button className="res" onClick={() => setNotice(`Có ${num(camp.speedupMinutes)} phút rút ngắn, dùng khi dựng nhà, luyện lính hoặc chữa thương.`)} aria-label="Phút rút ngắn"><Icon key={reward?.minutes ? reward.id : 0} name="toc_do" size={32} /><b>{num(camp.speedupMinutes)}</b><small>phút</small></button><Gained reward={reward} amount={reward?.minutes} /></li>
+                {(camp.gems > 0 || camp.war.gemGot > 0) && <li><button className="res" onClick={() => setNotice(`Có ${num(camp.gems)} Ngọc Triều, lấy ở mỏ lớn vùng giữa.`)} aria-label="Ngọc Triều"><Icon name="diem_trieu" size={32} /><b>{num(camp.gems)}</b></button></li>}
+                {shield > now && <li className="long"><button className="res" onClick={() => setNotice("Chưa ai đánh được trại bạn. Tự đi đánh người khác thì mất bảo vệ.")} aria-label="Đang được bảo vệ"><Icon name="phong_thu" size={32} /><b>{duration((shield - now) / 1000).split(" ").slice(0, 2).join(" ")}</b></button></li>}
+              </ul>
+            )}
+          </div>
         </div>
         {/* Màn rộng thì các thẻ xếp ngang cùng dải trên. Điện thoại thì dồn thành một hàng vuốt ngang, khỏi che trại. */}
         <div className="cards">
