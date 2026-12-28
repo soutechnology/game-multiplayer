@@ -29,6 +29,11 @@ export const FLAG = {
 } as const;
 
 export const RELOCATE = { freeDays: 7, gapHours: 24, trips: 2, campGap: 5 } as const;
+/**
+ * Lệnh Dời Trại: dùng một cái thì dời tới chỗ tự chọn, không cần đất liên minh, không phải chờ và không mất lượt miễn phí.
+ * Chỉ cày mới có: trại mới được `start` cái, chế bằng `trips` chuyến tài nguyên, hoặc nhận `boss` cái khi đủ điều kiện thưởng đánh trùm.
+ */
+export const MOVE_ORDER = { name: "Lệnh Dời Trại", start: 1, trips: 5, boss: 1 } as const;
 
 export const ALLY_LINES = ["cap", "khai_thac", "nghien_cuu", "luyen_binh", "cam_co"] as const;
 export type AllyLine = (typeof ALLY_LINES)[number];

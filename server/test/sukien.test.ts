@@ -24,7 +24,7 @@ describe("sự kiện theo mùa", () => {
     expect(await an.command({ t: "claim_event", event: "hai" })).toBeNull();
     expect(an.camp.speedupMinutes).toBe(before.speedupMinutes + 20);
     expect(an.camp.leaders.shards.su_thi).toBe(before.leaders.shards.su_thi + 3);
-    expect(an.camp.events.used["1"]).toEqual({ chuyen: 6, phut: 20, manh: 3 });
+    expect(an.camp.events.used["1"]).toEqual({ chuyen: 6, phut: 20, manh: 3, lenh: 0 });
   });
 
   it("quản trị viên tạo sự kiện thì người đang chơi thấy ngay, thưởng vượt trần bị từ chối", async () => {
@@ -52,6 +52,8 @@ describe("sự kiện theo mùa", () => {
 
   it("lịch có sẵn của cả bốn mùa lưu được và nằm trong trần mỗi tuần", () => {
     const { tran } = SETTINGS.su_kien.parse(undefined);
+    // Trần lưu từ trước chưa có ô lệnh thì vẫn cho một cái mỗi tuần.
+    expect(SETTINGS.su_kien.parse(setting([])).tran.lenh).toBe(1);
     for (const season of SEASONS) {
       const danh_sach = seasonEvents(season);
       expect(() => SETTINGS.su_kien.parse(setting(danh_sach, tran))).not.toThrow();
@@ -59,7 +61,7 @@ describe("sự kiện theo mùa", () => {
       expect(danh_sach).toHaveLength(18);
       for (let week = 1; week <= 10; week++) {
         const mine = danh_sach.filter((e) => Math.ceil(e.ngay / 7) === week);
-        for (const k of ["chuyen", "phut", "manh"] as const) expect(mine.reduce((n, e) => n + e[k], 0)).toBeLessThanOrEqual(tran[k]);
+        for (const k of ["chuyen", "phut", "manh", "lenh"] as const) expect(mine.reduce((n, e) => n + e[k], 0)).toBeLessThanOrEqual(tran[k]);
       }
     }
   });

@@ -1,6 +1,6 @@
 import { randomInt, randomUUID } from "node:crypto";
 import {
-  BOSS, BOSS_GEAR, BOSS_REWARD, BOSS_RULE, FACTIONS, FLAG, GENERAL_LEVEL, RESOURCES, AIR_REFUSAL, averageStrength, bossBeat, bossDown, bossEarned, bossForecast, bossLeft, bossSlots, bossSupplied, bossTripCost, campForce, campRow, campScale, createMarch, dropGear, gearShare, facesHit, facesNeeded, giveExp, heardAll, isAirborne, isFleet, isHungry, legsLeft, marchAt, newBossFight, openFace,
+  BOSS, BOSS_GEAR, BOSS_REWARD, MOVE_ORDER, BOSS_RULE, FACTIONS, FLAG, GENERAL_LEVEL, RESOURCES, AIR_REFUSAL, averageStrength, bossBeat, bossDown, bossEarned, bossForecast, bossLeft, bossSlots, bossSupplied, bossTripCost, campForce, campRow, campScale, createMarch, dropGear, gearShare, facesHit, facesNeeded, giveExp, heardAll, isAirborne, isFleet, isHungry, legsLeft, marchAt, newBossFight, openFace,
   parseTroop, pathLength, pay, serverWeek, stillWaiting, tideOf, rewardBag, addTroops, canPay,
   type Boss, type BossFight, type BossPart, type BossSquad, type BossView, type BossesView, type Command, type Faction, type March, type Point, type Task, type Troops, tuning } from "@game/shared";
 import { bossStops } from "./bossStops.ts";
@@ -409,9 +409,10 @@ export class Bosses {
         const odds = this.setting.ti_le;
         const gear = { kind, grade: dropGear(camp, kind, roll, odds) };
         draw = { roll, dry, odds };
-        reward = { bag: rewardBag(camp, trips), minutes, shards, gear };
+        reward = { bag: rewardBag(camp, trips), minutes, shards, gear, moveOrders: MOVE_ORDER.boss };
         pay(camp, reward.bag, 1);
         camp.speedupMinutes += minutes;
+        camp.moveOrders += MOVE_ORDER.boss;
         camp.leaders.shards.su_thi += shards.su_thi;
         camp.leaders.shards.huyen_thoai += shards.huyen_thoai;
       }

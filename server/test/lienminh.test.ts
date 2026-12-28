@@ -188,6 +188,34 @@ describe("liên minh", () => {
   });
 });
 
+describe("lệnh dời trại", () => {
+  it("dời tới chỗ tự chọn không cần liên minh, hết lệnh thì chế thêm bằng tài nguyên", async () => {
+    const [an] = await crowd(1, ["Anh", "sa_lu"]) as [Device];
+    expect(an.camp.moveOrders).toBe(1);
+    const home = campOf(an);
+    const { terrain } = await terrainNow();
+    const move = async (): Promise<string | null> => {
+      let error: string | null = "Không tìm được chỗ";
+      for (let a = 0; a < 15 && error !== null; a++) {
+        const [x, y] = terrain.nearest(Math.round(home.x + Math.cos(a) * (12 + a)), Math.round(home.y + Math.sin(a) * (12 + a)), (x, y) => terrain.onMainland(x, y))!;
+        error = await an.command({ t: "relocate", x, y, item: true });
+      }
+      return error;
+    };
+    expect(await move()).toBeNull();
+    await an.until(() => campOf(an).x !== home.x || campOf(an).y !== home.y);
+    expect(an.camp.moveOrders).toBe(0);
+    // Chỗ cũ vừa bỏ trống nên chỉ còn thiếu lệnh.
+    expect(await an.command({ t: "relocate", ...home, item: true })).toMatch(/hết Lệnh Dời Trại/);
+
+    await reboot(() => sql.query("update camps set food = 1000000, wood = 1000000, stone = 1000000, flint = 1000000 where player_id = $1", [idOf(an)]));
+    const again = await login("Anh");
+    expect(await again.command({ t: "moveOrderCraft" })).toBeNull();
+    expect(again.camp.moveOrders).toBe(1);
+    expect(again.camp.resources.go).toBeLessThan(1_000_000);
+  });
+});
+
 describe("cột cờ và đất liên minh", () => {
   it("cắm cờ mở đất cho cả liên minh; dời trại vào đất thì luyện lính nhanh hơn; đứt cờ giữa thì mất phần nối sau", async () => {
     const [an, binh, la] = await crowd(1, ["Anh", "sa_lu"], ["Binh", "sa_lu"], ["LaMat", "lam_uoc"]) as [Device, Device, Device];

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import {
   isOfficer,
-  FACTION_NAME, FLAG, RANK_NAME, RELOCATE, RESOURCES, RESOURCE_NAME, TRADE, homeFaction, isWarLand, maxFlags, ringAt, safeUntil,
+  FACTION_NAME, FLAG, RANK_NAME, MOVE_ORDER, RELOCATE, RESOURCES, RESOURCE_NAME, TRADE, homeFaction, isWarLand, maxFlags, ringAt, safeUntil,
   type AllyNews, type AllyState, type CampState, type FlagView, type OtherEntity, type PlayerInfo,
   Tile,
 } from "@game/shared";
@@ -55,12 +55,14 @@ export function FlagInfo({ flag, now, why, onRemove }: { flag: FlagView; now: nu
 }
 
 /** Cắm cờ và dời trại, hiện khi bấm vào đất trống. */
-export function LandActions({ x, y, client, ally, player, run, onDone }: { x: number; y: number; client: GameClient; ally: AllyState; player: PlayerInfo; run: Run; onDone: () => void }) {
-  const flags = [...client.getSnapshot().flags.values()].filter((f) => f.ally.id === ally.id);
+export function LandActions({ x, y, client, ally, player, camp, run, onDone }: { x: number; y: number; client: GameClient; ally: AllyState | null; player: PlayerInfo; camp: CampState; run: Run; onDone: () => void }) {
+  const flags = ally ? [...client.getSnapshot().flags.values()].filter((f) => f.ally.id === ally.id) : [];
   const price = flagPrice(flags.length);
-  const plant = canPlant(x, y, client.getSnapshot().flags.values(), ally, player);
+  const plant = ally !== null && canPlant(x, y, client.getSnapshot().flags.values(), ally, player);
   const water = client.tile(x, y) === Tile.Water;
-  const relocate = !water && client.inAllyLand(x, y) && (isWarLand(x, y) ? ringAt(x, y) !== "ron_nuoc" : homeFaction(x, y) === player.faction);
+  // Chỉ đoán trước để hiện nút: đất nhà phe mình hoặc vùng giữa, trừ Rốn Nước. Máy chủ kiểm tra lại đầy đủ.
+  const livable = !water && (isWarLand(x, y) ? ringAt(x, y) !== "ron_nuoc" : homeFaction(x, y) === player.faction);
+  const relocate = livable && ally !== null && client.inAllyLand(x, y);
   return (
     <>
       {plant && (
@@ -70,13 +72,16 @@ export function LandActions({ x, y, client, ally, player, run, onDone }: { x: nu
           <p className="muted">{flags.length === 0 ? "Cột đầu tiên miễn phí và không ai hạ được." : `Kho chung trả ${RESOURCES.filter((r) => price[r]).map((r) => `${num(price[r]!)} ${RESOURCE_NAME[r].toLowerCase()}`).join(", ")}.`}</p>
         </>
       )}
+      {livable && isWarLand(x, y) && (relocate || camp.moveOrders > 0) && <p className="warn">Đây là vùng giữa: trại đặt ở đây có thể bị tuyên chiến, bị chiếm, thua nữa thì bị hủy.</p>}
       {relocate && (
         <>
-          {isWarLand(x, y) && <p className="warn">Đây là vùng giữa: trại đặt ở đây có thể bị tuyên chiến, bị chiếm, thua nữa thì bị hủy.</p>}
           <Confirm text="Dời trại tới đây" onYes={async () => { if (await run({ t: "relocate", x, y })) onDone(); }} />
           <p className="muted">Miễn phí {RELOCATE.freeDays} ngày một lần. Dời sớm hơn thì tốn {RELOCATE.trips} chuyến tài nguyên.</p>
         </>
       )}
+      {livable && (camp.moveOrders > 0
+        ? <Confirm text={`Dùng ${MOVE_ORDER.name} (còn ${num(camp.moveOrders)})`} onYes={async () => { if (await run({ t: "relocate", x, y, item: true })) onDone(); }} />
+        : <p className="muted">Muốn dời trại tới đây thì chế {MOVE_ORDER.name} trong Thùng đồ.</p>)}
     </>
   );
 }
