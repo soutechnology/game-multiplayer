@@ -626,7 +626,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
                 );
               })}
               <li className="main" data-slot="lua">
-                <button className="res" onClick={() => (flames.bat ? setPanel({ kind: "flames" }) : setNotice(`${FLAME_NAME}: đang có ${num(camp.flames.held)}, dùng để đặt lại nét riêng của trại. Chỉ có từ xem quảng cáo, máy chủ hiện chưa bật.`))} aria-label={`${FLAME_NAME} ${num(camp.flames.held)}`}>
+                <button className="res" onClick={() => (flames.bat ? setPanel({ kind: "flames" }) : setNotice(`${FLAME_NAME}: đang có ${num(camp.flames.held)}.`))} aria-label={`${FLAME_NAME} ${num(camp.flames.held)}`}>
                   <Icon name="lua_thieng" size={32} /><b>{brief(camp.flames.held)}</b>
                 </button>
               </li>
