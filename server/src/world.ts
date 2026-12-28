@@ -79,7 +79,7 @@ export interface StoredArmy extends Army {
   battle?: BattleResult & {
     /** Mã của trận này trong sổ trận. */
     log?: string;
-    sent?: Troops; foeId?: string; /** Người chơi bên kia. */ foePlayer?: string; loot?: Haul; robbed?: Haul;
+    sent?: Troops; foeId?: string; /** Người chơi bên kia. */ foePlayer?: string; loot?: Haul; robbed?: Haul; /** Thắng thì ở lại chiếm mỏ này: đội bị đánh đang khai thác ở đó. */ seize?: string;
     /** Thua quân Thả Lưới thì về chậm, đánh với quân Thổi Ống thì đi chậm một lúc. */
     netted?: true; darted?: true;
     /** Máu của chủ tướng lúc vào trận. */
@@ -1481,8 +1481,9 @@ export class World {
     const round = Math.floor(camp.gather.count / armies) + 1;
     camp.gather.count++;
     const share = GATHER.rounds.find(([last]) => round <= last)![1];
-    const points = Math.min(carryPoints(camp, countTroops(army.troops)), freePoints(site) + (site.holders.get(unitId) ?? 0));
     const { resource } = task;
+    // Của cướp được đang mang đã chiếm một phần sức khiêng.
+    const points = Math.min(Math.floor(carryPoints(camp, countTroops(army.troops)) - loadPoints(army.load, resource)), freePoints(site) + (site.holders.get(unitId) ?? 0));
     const amount = isMaterial(resource) ? materialHaul(camp, points) : (points * this.gatherRate(camp, player, army, site, resource, now)) / POINTS[resource];
     army.harvest = {
       points, amount: amount * share, round,
@@ -1568,7 +1569,7 @@ export class World {
   private finishTask(draft: Draft, player: Player, unit: UnitChange): void {
     const army = unit.army!;
     const { task } = army;
-    if (task.kind === "duel" && this.finishDuel(draft, unit, army, task)) return;
+    if (task.kind === "duel" && this.finishDuel(draft, player, unit, army, task)) return;
     if (task.kind === "gather") this.harvest(draft, army);
     if (task.kind === "fight") this.finishFight(draft, unit, army, task);
     if (this.vanished(draft, unit)) return;
@@ -1586,8 +1587,12 @@ export class World {
     // Đi lấy tài nguyên thì nhặt kèm ít vật liệu của vùng, đi đánh cá thì vớt kèm xương cá lớn. Đi mỏ vật liệu thì cả chuyến đã là vật liệu.
     const material = site && !isMaterial(task.resource) ? (site.mine?.sea ? "xuong_ca" : regionMaterial(regionAt(site.x, site.y))) : null;
     const count = Math.floor((REGIONAL_TRAINING.perTrip * harvest.points * done) / campRow(draft.camp).trip);
-    army.load = amount > 0 ? {
-      resource: task.resource, amount, round: harvest.round, ...(gems && { gems }), ...(material && count > 0 && { extra: { material, count } }),
+    // Phần cướp được lúc chiếm mỏ về chung với phần tự đào.
+    const carried = army.load?.resource === task.resource ? army.load : null;
+    const total = amount + (carried?.amount ?? 0);
+    const allGems = gems + (carried?.gems ?? 0);
+    army.load = total > 0 ? {
+      resource: task.resource, amount: total, round: harvest.round, ...(allGems && { gems: allGems }), ...(material && count > 0 && { extra: { material, count } }),
     } : null;
     if (!site) return;
     // Một vòng là mọi đạo cùng đi một lượt, nên mỗi đạo được phần của mình. Đạo quá ít người thì điểm giảm theo.
@@ -1755,7 +1760,9 @@ export class World {
         const units = sides.map(([p, u], i) => this.draftUnit(drafts[i]!, p, u.id));
         const [mine, theirs] = units.map((u) => u.army!) as [StoredArmy, StoredArmy];
         const { task } = theirs;
-        if (task.kind === "gather" && task.until !== null) this.harvest(drafts[1]!, theirs);
+        const dug = task.kind === "gather" && task.until !== null ? task.site : undefined;
+        if (dug !== undefined) this.harvest(drafts[1]!, theirs);
+        const seize = mine.task.kind === "raid" ? dug : undefined;
         const ground = this.groundUnder(units[1]!);
         // Ném vào bờ: chỉ thuyền ném tới nơi mới tham gia, và cả hai bên đánh yếu đi vì cách một dải nước.
         const shelling = isFleet(mine.troops) && !isFleet(theirs.troops) && !isAirborne(theirs.troops);
@@ -1782,9 +1789,11 @@ export class World {
           const foe = [theirs, mine][i]!;
           const result = [attack, defend][i]!;
           const before = army.task;
-          const haul = half(result.won ? foe.load : army.load);
+          // Đang khai thác mà thua thì mất hết phần đã đào, còn lại chỉ mất một nửa hàng đang mang.
+          const loser = result.won ? foe : army;
+          const haul = plunder(loser.load, dug !== undefined && loser === theirs ? 1 : LOOT.share);
           army.battle = {
-            ...result, log: entry.id, hp: this.chiefHp(drafts[i]!.camp, army, now), sent: foe.troops, foeId: units[1 - i]!.id, foePlayer: players[1 - i]!.id, ...(haul && { [result.won ? "loot" : "robbed"]: haul }),
+            ...result, log: entry.id, hp: this.chiefHp(drafts[i]!.camp, army, now), sent: foe.troops, foeId: units[1 - i]!.id, foePlayer: players[1 - i]!.id, ...(haul && { [result.won ? "loot" : "robbed"]: haul }), ...(i === 0 && seize !== undefined && { seize }),
             ...(!result.won && hasTrait(foe.troops, "tha_luoi") && { netted: true as const }), ...((hasTrait(foe.troops, "thoi_ong") || hasTrait(foe.troops, "tha_chong")) && { darted: true as const }),
           };
           army.task = {
@@ -1821,7 +1830,7 @@ export class World {
     ({ name: player.name, tag: this.alliances.of(player.id)?.tag ?? null, faction: player.faction, look: mainBranch(army), ...(army.leaders && { leader: army.leaders.chief }), ...(isSolo(army) && { solo: true as const }) });
 
   /** Trả về true khi đạo quân thắng và ở lại. */
-  private finishDuel(draft: Draft, unit: UnitChange, army: StoredArmy, task: Extract<Army["task"], { kind: "duel" }>): boolean {
+  private finishDuel(draft: Draft, player: Player, unit: UnitChange, army: StoredArmy, task: Extract<Army["task"], { kind: "duel" }>): boolean {
     const battle = army.battle!;
     const sent = { ...army.troops };
     const chief = army.leaders?.chief;
@@ -1853,13 +1862,18 @@ export class World {
     const { robbed } = battle;
     if (robbed && army.load) {
       const { amount, gems = 0, ...load } = army.load;
-      army.load = amount > robbed.amount ? { ...load, amount: amount - robbed.amount, ...(gems > robbed.gems && { gems: gems - robbed.gems }) } : null;
+      army.load = amount > robbed.amount || load.extra ? { ...load, amount: amount - robbed.amount, ...(gems > robbed.gems && { gems: gems - robbed.gems }) } : null;
     }
     const looted = battle.loot && !army.load && !solo && task.after.kind !== "rest" ? this.grab(draft, army, battle.loot) : null;
+    const seized = battle.won && battle.seize !== undefined && this.seize(draft, player, unit, army, battle.seize);
     draft.reports.push({
       ...this.place(draft, unit), kind: "duel", ...(battle.log && { battle: battle.log }), foe: task.foe, won: battle.won, ...(battle.broke && { end: battleEnd(battle) }), sent, fallen: battle.fallen, ...(battle.revived && { revived: battle.revived }), enemy: task.battle.start[1], enemyLeft: battle.enemyLeft,
-      dead, orders: battle.orders, ...(chief && { chief }), ...toll, ...(looted && { looted }), ...(robbed && { robbed }),
+      dead, orders: battle.orders, ...(chief && { chief }), ...toll, ...(looted && { looted }), ...(robbed && { robbed }), ...(seized && { seized: true as const }),
     });
+    if (seized) {
+      delete army.battle;
+      return true;
+    }
     const { after } = task;
     const stays = battle.won && !looted && after.kind !== "return"
       && (!("flag" in after) || this.alliances.flag(after.flag) !== undefined) && (after.kind !== "camp" || this.sieges.get(after.siege) !== undefined)
@@ -1869,6 +1883,21 @@ export class World {
     if (!stays) return false;
     delete army.battle;
     army.task = after.kind === "rest" ? { ...after, since: draft.now } : after;
+    return true;
+  }
+
+  /** Đánh bật đội đang khai thác thì vào chỗ đó đào tiếp, mang theo phần vừa cướp. Không đào được thì trả về false để đi về. */
+  private seize(draft: Draft, player: Player, unit: UnitChange, army: StoredArmy, id: string): boolean {
+    const site = this.sites.get(id);
+    // Quân bay và tướng đi một mình không khiêng được, thuyền chỉ lấy được bãi trên biển, ném từ xa thì không đứng ở mỏ.
+    if (!site || site.content.kind !== "node" || site.points <= 0 || isFull(site) || this.sites.opensAt(site, draft.now) !== null) return false;
+    if (Math.floor(unit.x) !== site.x || Math.floor(unit.y) !== site.y) return false;
+    if (!countTroops(army.troops) || isAirborne(army.troops) || isFleet(army.troops) !== Boolean(site.mine?.sea)) return false;
+    const task = { kind: "gather" as const, site: id, resource: site.content.resource, since: null, until: null };
+    if (carryPoints(draft.camp, countTroops(army.troops)) - loadPoints(army.load, task.resource) < 1) return false;
+    army.task = task;
+    this.startGather(draft, player, unit.id, army, task, site);
+    site.holders.set(unit.id, army.harvest!.points);
     return true;
   }
 
@@ -2299,12 +2328,35 @@ export class World {
         if (!change.army) {
           change.march = null;
           findRegion(draft.camp, regionAt(change.x, change.y), this.pace);
+          this.recon(draft, player, change);
           this.spiral.scouted(draft, player, change.x, change.y);
           if (unit.opened >= DEED_LIMIT.cells) earn(draft.camp, "mo_may", this.pace);
         } else if (march) this.reach(draft, player, change);
         else this.finishTask(draft, player, change);
       }, outingReason(unit));
     }).catch(logError).finally(() => { unit.busy = false; });
+  }
+
+  /** Trinh sát tới một mỏ lớn thì báo về: ai phe khác đang đứng đó, bao nhiêu lính, đã đào được bao nhiêu. */
+  private recon(draft: Draft, player: Player, unit: UnitChange): void {
+    const [x, y] = [Math.floor(unit.x), Math.floor(unit.y)];
+    const site = this.sites.get(siteId(x, y));
+    if (!site?.mine || site.content.kind !== "node" || !this.sites.isShown(site, draft.now)) return;
+    const armies: Extract<Report, { kind: "recon" }>["armies"] = [];
+    for (const other of this.players.values()) {
+      if (other.faction === player.faction) continue;
+      for (const { army, march, x: ux, y: uy } of other.units.values()) {
+        if (!army || march || Math.floor(ux) !== x || Math.floor(uy) !== y) continue;
+        const { task, harvest, load } = army;
+        const gathering = task.kind === "gather" && task.until !== null;
+        const done = gathering && harvest ? Math.min(1, (draft.now - task.since!) / (task.until! - task.since!)) : 0;
+        armies.push({
+          name: other.name, tag: this.alliances.of(other.id)?.tag ?? null, faction: other.faction, soldiers: seenSoldiers(army.troops, army.leaders), gathering,
+          held: Math.floor((harvest?.amount ?? 0) * done) + (load?.amount ?? 0),
+        });
+      }
+    }
+    draft.reports.push({ ...this.place(draft, unit), kind: "recon", resource: site.content.resource, armies });
   }
 
   // ---------------------------------------------------------------- Người xem
@@ -2629,9 +2681,9 @@ function duelOf(army: StoredArmy | null): Pick<OtherEntity, "duel"> {
   return { duel: { foeId: army.battle.foeId, foe, since, until, battle } };
 }
 
-/** Thua thì mất một nửa hàng đang mang. */
-function half(load: Army["load"]): Haul | null {
-  const haul = load && { resource: load.resource, amount: Math.floor(load.amount * LOOT.share), gems: Math.floor((load.gems ?? 0) * LOOT.share) };
+/** Phần hàng bị lấy khi thua trận. */
+function plunder(load: Army["load"], share: number): Haul | null {
+  const haul = load && { resource: load.resource, amount: Math.floor(load.amount * share), gems: Math.floor((load.gems ?? 0) * share) };
   return haul && haul.amount > 0 ? haul : null;
 }
 
@@ -2642,6 +2694,9 @@ export const leadersOut = (player: Player, back: ReadonlySet<string> = new Set()
 const round = (n: number, per: number) => Math.round(n * per) / per;
 
 const visionOf = (player: Player, { kind, army }: Unit) => (army ? armyVision(army.troops) : UNIT_STATS[kind].vision) * (1 + quirk(player.state, "mat_cu"));
+
+/** Hàng đang mang chiếm chừng này sức khiêng, tính theo điểm. */
+const loadPoints = (load: Army["load"], resource: Good) => (load?.resource === resource ? load.amount * goodPoints(resource) : 0);
 
 const branchesIn = (troops: Troops): Troop[] => [...new Set(Object.keys(troops).map((key) => parseTroop(key).branch))];
 

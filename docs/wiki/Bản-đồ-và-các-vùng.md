@@ -124,7 +124,7 @@ Nhìn loại đất là biết có vật liệu gì, vì các vùng cùng loại
 - Lúc đầu bạn thấy 60 ô quanh trại. Phần còn lại bị mây che, quân không đi vào được.
 - Bạn có 2 trinh sát, bay thẳng 12 ô mỗi giây và mở mây 10 ô mỗi bên.
 - Bấm **Dò tiếp** rồi bấm chỗ muốn dò trên bản đồ, trinh sát bay tới đó. Trinh sát không tự chọn chỗ.
-- Ở vùng giữa, bãi hay mỏ đang có quân phe khác thu thập thì khung bãi có nút **Đánh cướp**. Thắng thì lấy được một nửa hàng họ đang giữ.
+- Ở vùng giữa, bãi hay mỏ đang có quân phe khác thu thập thì khung bãi có nút **Đánh cướp**. Thắng đội đang khai thác thì lấy hết phần họ đã đào và vào chiếm chỗ, xem [Vùng giữa và chiến tranh](V%C3%B9ng-gi%E1%BB%AFa-v%C3%A0-chi%E1%BA%BFn-tranh).
 - Mây đã mở thì mở luôn. Riêng quân của người khác chỉ thấy khi ở gần trại, đạo quân hoặc cờ của bạn.
 - Mỗi chuyến đi tối đa 600 ô.
 
