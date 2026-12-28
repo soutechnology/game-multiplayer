@@ -27,7 +27,7 @@ async function called(trum: Boss, mau: number, pace: number, ...people: [string,
 
 describe("trận trùm", () => {
   it("hạ Tượng Canh Nứt: chỉ phe đó thấy, giáp vỡ khi đủ mặt, thưởng một lần, quân bị thương nhẹ rồi tự về", async () => {
-    const [an, binh, khach] = await called("tuong_canh_nut", 0.5, 60, ["Anh", "sa_lu"], ["Bình", "sa_lu"], ["Khách", "lam_uoc"]) as [Device, Device, Device];
+    const [an, binh, khach] = await called("tuong_canh_nut", 0.5, 60, ["Anh", "sa_lu"], ["Binh", "sa_lu"], ["Khach", "lam_uoc"]) as [Device, Device, Device];
     expect(boss(an).id).toBe(boss(binh).id);
     expect(boss(khach).id).not.toBe(boss(an).id);
     expect(boss(an)).toMatchObject({ boss: "tuong_canh_nut", faction: "sa_lu", trial: true, left: 1 });
@@ -90,7 +90,7 @@ describe("trận trùm", () => {
   });
 
   it("bật lại máy chủ giữa trận thì máu, phần đã góp và quân vẫn còn; hết giờ thì tính theo máu đã đánh", async () => {
-    let [an] = await called("song_tuong_bun", 3, 60, ["Giữa Chừng", "sa_lu"]) as [Device];
+    let [an] = await called("song_tuong_bun", 3, 60, ["GiuaChung", "sa_lu"]) as [Device];
     const start = boss(an).spots;
     expect(start).toHaveLength(2);
     expect(await send(an, 1)).toBeNull();
@@ -98,12 +98,12 @@ describe("trận trùm", () => {
     expect(boss(an).hp[0]).toBe(1);
     const { id, me } = boss(an);
     await reboot(async () => { await sql.query("delete from server_settings where key = 'goi_trum'"); }, 60);
-    an = await login("Giữa Chừng");
+    an = await login("GiuaChung");
     expect(boss(an)).toMatchObject({ id, spots: start });
     expect(boss(an).hp[1]).toBeLessThan(1);
     expect(boss(an).me.minutes).toBeGreaterThanOrEqual(me.minutes - 1);
     await reboot(() => sql.query("update bosses set body = jsonb_set(body, '{endAt}', to_jsonb($1::bigint))", [Date.now() + 9_000]), 60);
-    an = await login("Giữa Chừng");
+    an = await login("GiuaChung");
     await an.until(() => results(an).length > 0, 30_000);
     const [result] = results(an);
     expect(result!.won).toBe(false);
@@ -115,7 +115,7 @@ describe("trận trùm", () => {
   });
 
   it("bầy cò bay đi thì quân đuổi theo và đánh tiếp", async () => {
-    const [an] = await called("co_muoi", 5, 60, ["Đuổi Cò", "sa_lu"]) as [Device];
+    const [an] = await called("co_muoi", 5, 60, ["DuoiCo", "sa_lu"]) as [Device];
     const [first] = boss(an).spots;
     // Người chơi chỉ biết chỗ đang đậu. Những chỗ sau nằm trong sổ của máy chủ, không gửi đi.
     const { rows: [{ stops }] } = await sql.query("select body->'stops' as stops from bosses where body->>'faction' = 'sa_lu'");
@@ -133,7 +133,7 @@ describe("trận trùm", () => {
   });
 
   it("cua gục thì có lúc cướp hàng, mỗi người một phần có hạn", async () => {
-    const [an] = await called("cua_ganh_cho", 0.05, 20, ["Cướp Chợ", "sa_lu"]) as [Device];
+    const [an] = await called("cua_ganh_cho", 0.05, 20, ["CuopCho", "sa_lu"]) as [Device];
     expect(await an.command({ t: "bossGrab", boss: boss(an).id })).toBe("Chỉ cướp hàng được khi cua vừa gục.");
     expect(await send(an)).toBeNull();
     await an.until(() => boss(an).lootUntil !== null, 40_000);
@@ -149,7 +149,7 @@ describe("trận trùm", () => {
   });
 
   it("Người Giữ Đáy: cả thế giới đánh chung, đổi mặt theo nước xoáy, ngừng tay nghe kể thì thắng", async () => {
-    const [an, mai] = await called("nguoi_giu_day", 0.3, 20, ["Nghe Kể", "sa_lu"], ["Người Rừng", "lam_uoc"]) as [Device, Device];
+    const [an, mai] = await called("nguoi_giu_day", 0.3, 20, ["NgheKe", "sa_lu"], ["NguoiRung", "lam_uoc"]) as [Device, Device];
     expect(boss(an).id).toBe(boss(mai).id);
     expect(boss(an).faction).toBeNull();
     expect(await send(an)).toBeNull();
@@ -167,7 +167,7 @@ describe("trận trùm", () => {
   });
 
   it("lịch thứ Bảy: tới giờ thì báo trước rồi mở cho phe có người", async () => {
-    await crowd(60, ["Đúng Lịch", "sa_lu"]);
+    await crowd(60, ["DungLich", "sa_lu"]);
     // Tìm tốc độ và giờ mở để chừng 8 giây nữa là tới một lượt của tuần thứ hai.
     const now = Date.now();
     let plan: { pace: number; hour: number; opened: number } | undefined;
@@ -182,7 +182,7 @@ describe("trận trùm", () => {
       await set("trum", { bat: true, gio: [hour], mau: 0.05 });
       await sql.query("update lands set opened_at = $1", [new Date(opened)]);
     }, pace);
-    const an = await login("Đúng Lịch");
+    const an = await login("DungLich");
     await an.until(() => bosses(an).list.length > 0);
     expect(boss(an)).toMatchObject({ boss: "tuong_canh_nut", trial: false, left: 1 });
     expect(boss(an).openAt).toBeGreaterThan(now);
@@ -198,7 +198,7 @@ describe("trận trùm", () => {
 
   it("đã nhận thưởng ở lượt trước thì lượt sau chỉ được báo kết quả", async () => {
     const pace = 60;
-    await crowd(pace, ["Hai Lượt", "sa_lu"]);
+    await crowd(pace, ["HaiLuot", "sa_lu"]);
     await reboot(async () => {
       await sql.query(SOLDIERS);
       await set("trum", { bat: false, gio: [12], mau: 0.05 });
@@ -207,7 +207,7 @@ describe("trận trùm", () => {
       const { rows: [old] } = await sql.query("insert into bosses (id, key, opens_at, done, body) values (gen_random_uuid(), $1, now(), true, $2) returning id", [`thu:${luc}`, JSON.stringify({ slot: "cu", faction: "sa_lu", result: { won: false, share: 0.5, heard: false, points: { sa_lu: 1_000 }, at: 1 } })]);
       await sql.query("insert into boss_rewards (player_id, boss_id, key) select id, $1, $2 from players", [old.id, `thu:${luc}`]);
     }, pace);
-    const an = await login("Hai Lượt");
+    const an = await login("HaiLuot");
     await an.until(() => bosses(an).list.length > 0);
     expect(boss(an).me.paid).toBe(true);
     const { speedupMinutes } = an.camp;
@@ -218,7 +218,7 @@ describe("trận trùm", () => {
   });
 
   it("quản trị viên gọi thử thì trùm hiện ngay cho người đang chơi, một lần bấm chỉ ra một lượt, số sai bị từ chối", async () => {
-    const an = await Device.join(await register("Nghe Gầm", "sa_lu"));
+    const an = await Device.join(await register("NgheGam", "sa_lu"));
     const post = await admin();
     expect(await post(change("trum", { bat: true, gio: [20, 12], mau: 1 }))).not.toBe(200);
     expect(await post(change("trum", { bat: false, gio: [12], mau: 1 }))).toBe(200);

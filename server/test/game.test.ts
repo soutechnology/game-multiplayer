@@ -5,12 +5,21 @@ import { createApp } from "../src/app.ts";
 import { app, boot, databaseUrl, Device, post, beyondStart, reboot, register, sql, terrainNow } from "./device.ts";
 
 describe("tài khoản", () => {
+  it("tên mới chỉ nhận chữ không dấu và số, tên có dấu đã tạo từ trước vẫn đăng nhập được", async () => {
+    for (const name of ["Mộc Khê", "moc khe", "moc_khe", "moc.khe", "mộckhê"]) {
+      expect((await post("/api/register", { name, password: "mat-khau-dai", faction: "sa_lu" })).statusCode, name).toBe(400);
+    }
+    await register("TenCu1");
+    await sql.query("update accounts set name = 'Tên Cũ' where name = 'TenCu1'");
+    expect((await post("/api/login", { name: "tên cũ", password: "mat-khau-dai" })).statusCode).toBe(200);
+  });
+
   it("đăng nhập được, không phân biệt hoa thường, sai mật khẩu thì từ chối", async () => {
-    await register("Mộc Khê");
-    expect((await post("/api/login", { name: "mộc khê", password: "mat-khau-dai" })).statusCode).toBe(200);
-    expect((await post("/api/login", { name: "Mộc Khê", password: "sai-mat-khau" })).statusCode).toBe(401);
-    expect((await post("/api/login", { name: "Không Có", password: "mat-khau-dai" })).statusCode).toBe(401);
-    expect((await post("/api/register", { name: "MỘC KHÊ", password: "mat-khau-dai", faction: "sa_lu" })).statusCode).toBe(409);
+    await register("MocKhe");
+    expect((await post("/api/login", { name: "mockhe", password: "mat-khau-dai" })).statusCode).toBe(200);
+    expect((await post("/api/login", { name: "MocKhe", password: "sai-mat-khau" })).statusCode).toBe(401);
+    expect((await post("/api/login", { name: "KhongCo", password: "mat-khau-dai" })).statusCode).toBe(401);
+    expect((await post("/api/register", { name: "MOCKHE", password: "mat-khau-dai", faction: "sa_lu" })).statusCode).toBe(409);
   });
 
   it("chặn token giả, tin sai dạng và trang lạ", async () => {
@@ -19,7 +28,7 @@ describe("tài khoản", () => {
     fake.send({ t: "hello", token: "gia-mao" });
     await fake.until(() => fake.closeCode === 4401);
 
-    const device = await Device.join(await register("Người Thử"));
+    const device = await Device.join(await register("NguoiThu"));
     device.send({ t: "march", unitId: "khong-phai-uuid" });
     await device.until(() => device.closeCode === 4400);
 
@@ -30,7 +39,7 @@ describe("tài khoản", () => {
 
 describe("đồng bộ web và điện thoại", () => {
   it("hai thiết bị cùng tài khoản thấy cùng một chuyến đi", async () => {
-    const token = await register("Hải Triều");
+    const token = await register("HaiTrieu");
     const web = await Device.join(token);
     const phone = await Device.join(token);
     await web.until(() => web.all("devices").at(-1)?.count === 2);
@@ -48,7 +57,7 @@ describe("đồng bộ web và điện thoại", () => {
   });
 
   it("gửi trùng lệnh chỉ tính một lần", async () => {
-    const device = await Device.join(await register("Mạng Yếu"));
+    const device = await Device.join(await register("MangYeu"));
     const scout = device.unit("scout");
     const id = randomUUID();
     const order = { t: "march" as const, id, unitId: scout.id, x: Math.floor(scout.x) + 15, y: Math.floor(scout.y) };
@@ -60,7 +69,7 @@ describe("đồng bộ web và điện thoại", () => {
   });
 
   it("hai lệnh cùng lúc từ hai máy: cả hai máy kết thúc ở cùng trạng thái", async () => {
-    const token = await register("Hai Tay");
+    const token = await register("HaiTay");
     const [web, phone] = [await Device.join(token), await Device.join(token)];
     const { id: unitId, x, y } = web.unit("scout");
     await Promise.all([
@@ -73,8 +82,8 @@ describe("đồng bộ web và điện thoại", () => {
   });
 
   it("không điều khiển được quân của người khác", async () => {
-    const a = await Device.join(await register("Người A"));
-    const b = await Device.join(await register("Người B"));
+    const a = await Device.join(await register("NguoiA"));
+    const b = await Device.join(await register("NguoiB"));
     const scout = a.unit("scout");
     expect(await b.command({ t: "march", unitId: scout.id, x: 0, y: 0 })).toMatch(/Không tìm thấy/);
   });
@@ -88,11 +97,11 @@ describe("tắt máy chủ giữa chừng", () => {
     } finally {
       vi.useRealTimers();
     }
-    expect((await post("/api/register", { name: "Người đầu tiên", password: "mat-khau-dai", faction: "sa_lu" })).statusCode).toBe(200);
+    expect((await post("/api/register", { name: "Nguoidautien", password: "mat-khau-dai", faction: "sa_lu" })).statusCode).toBe(200);
   });
 
   it("bật lại thì chuyến đi tiếp tục và phần đã khám phá còn nguyên", async () => {
-    const token = await register("Bền Bỉ");
+    const token = await register("BenBi");
     const before = await Device.join(token);
     const scout = before.unit("scout");
     await before.command({ t: "march", unitId: scout.id, x: Math.floor(scout.x) + 6, y: Math.floor(scout.y) });
@@ -125,7 +134,7 @@ describe("mây xám", () => {
   const wholeMap = { t: "view", x0: -30, y0: -30, x1: 30, y1: 30 };
 
   it("chỉ gửi địa hình đã khám phá, và gửi thêm khi trinh sát đi", async () => {
-    const token = await register("Tò Mò");
+    const token = await register("ToMo");
     let device = await Device.join(token);
     device.send(wholeMap);
     await device.until(() => device.all("cells").length > 0);
@@ -148,7 +157,7 @@ describe("mây xám", () => {
   });
 
   it("đội quân không đi vào mây, trinh sát thì được", async () => {
-    const device = await Device.join(await register("Thận Trọng"));
+    const device = await Device.join(await register("ThanTrong"));
     const { camp } = device.all("welcome")[0]!.player;
     const target = { x: camp.x, y: camp.y + 100 };
     expect(await device.command({ t: "dispatch", troops: { "vach_da:1": 10 }, ...target })).toMatch(/mây che/);
@@ -156,9 +165,9 @@ describe("mây xám", () => {
   });
 
   it("chỉ thấy người khác khi ở trong tầm nhìn, và không nhận được điểm đến của họ", async () => {
-    const watcher = await Device.join(await register("Người Gác"));
+    const watcher = await Device.join(await register("NguoiGac"));
     const { camp } = watcher.all("welcome")[0]!.player;
-    const walkerToken = await register("Khách Lạ", "sa_lu");
+    const walkerToken = await register("KhachLa", "sa_lu");
     let walker = await Device.join(walkerToken);
     const scoutId = walker.unit("scout").id;
     await new Promise((resolve) => setTimeout(resolve, 600));
@@ -171,7 +180,7 @@ describe("mây xám", () => {
     await sql.query("update units set x = $1, y = $2 where id = $3", [camp.x + 32.5, camp.y + 0.5, scoutId]);
     await boot();
     walker = await Device.join(walkerToken);
-    const login = await post("/api/login", { name: "Người Gác", password: "mat-khau-dai" });
+    const login = await post("/api/login", { name: "NguoiGac", password: "mat-khau-dai" });
     const guard = await Device.join(login.json().token);
     await new Promise((resolve) => setTimeout(resolve, 600));
     expect(guard.all("others")).toEqual([]);
@@ -179,7 +188,7 @@ describe("mây xám", () => {
     await walker.command({ t: "march", unitId: scoutId, x: camp.x - 60, y: camp.y });
     await guard.until(() => guard.all("others").some((m) => m.show.some((e) => e.id === scoutId)));
     const seen = guard.all("others").flatMap((m) => m.show).find((e) => e.id === scoutId)!;
-    expect(seen).toMatchObject({ name: "Khách Lạ", kind: "scout" });
+    expect(seen).toMatchObject({ name: "KhachLa", kind: "scout" });
     expect(seen.until - seen.at).toBeLessThanOrEqual(3_000);
     // Tìm cả cặp toạ độ đích. Tìm một con số trong chuỗi thì trại đứng ở x = 65 là trùng với một phần của số khác.
     const goal = [camp.x - 59.5, camp.y + 0.5];

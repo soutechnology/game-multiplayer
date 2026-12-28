@@ -11,7 +11,7 @@ async function setup(over: object = {}) {
   await app.close();
   await sql.query("insert into server_settings (key, value, updated_at) values ('quang_cao', $1, now()) on conflict (key) do update set value = $1", [JSON.stringify(rules(over))]);
   await boot(1, { ads: adVerifiers(SECRET) });
-  const token = await register("Người Xem");
+  const token = await register("NguoiXem");
   const device = await Device.join(token);
   const welcome = device.log.find((m) => m.t === "welcome")!;
   if (welcome.t !== "welcome") throw new Error("chưa vào game");

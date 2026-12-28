@@ -50,7 +50,7 @@ describe("doanh trại", () => {
   }, 60_000);
 
   it("ở vùng giữa địch đánh thắng quân bên trong thì đốt được, ở vùng rìa thì không ai phá được", async () => {
-    const [an, dich] = await crowd(1, ["Anh", "sa_lu"], ["Địch", "lam_uoc"]) as [Device, Device];
+    const [an, dich] = await crowd(1, ["Anh", "sa_lu"], ["Dich", "lam_uoc"]) as [Device, Device];
     const { x, y } = await openGround();
     const { camp } = an.all("welcome")[0]!.player;
     const { terrain } = await terrainNow();
@@ -65,14 +65,14 @@ describe("doanh trại", () => {
       d = await putArmy(idOf(dich), x + 3, y, 5_000);
       near = await putArmy(idOf(dich), rim[0] + 1, rim[1], 5_000);
     }, 100);
-    const [me, foe] = await Promise.all(["Anh", "Địch"].map(login)) as [Device, Device];
+    const [me, foe] = await Promise.all(["Anh", "Dich"].map(login)) as [Device, Device];
     expect(await foe.command({ t: "march", unitId: near, x: rim[0], y: rim[1] })).toMatch(/an toàn/);
     expect(await foe.command({ t: "march", unitId: d, x, y, raid: a })).toMatch(/phá doanh trại/);
     expect(await foe.command({ t: "march", unitId: d, x, y })).toBeNull();
     await me.until(() => task(me, a) === "duel");
     await me.until(() => outposts(me).length === 1, 30_000);
     expect(outposts(me)[0]).toMatchObject({ x: rim[0], y: rim[1] });
-    expect(notes(me).some((t) => /đã bị Địch đốt/.test(t))).toBe(true);
+    expect(notes(me).some((t) => /đã bị Dich đốt/.test(t))).toBe(true);
     await foe.until(() => notes(foe).some((t) => /Đã đốt doanh trại/.test(t)));
     // Đạo thua trong doanh trại rút về trại chính.
     expect(task(me, a) ?? "return").toBe("return");
@@ -81,7 +81,7 @@ describe("doanh trại", () => {
 
 describe("tướng trên chiến trường", () => {
   it("đi một mình đánh thú được; đánh người ở vùng giữa khi đang trọng thương thì tử trận, tuyển lại từ đầu", async () => {
-    const [an, dich] = await crowd(1, ["Anh", "sa_lu"], ["Địch", "lam_uoc"]) as [Device, Device];
+    const [an, dich] = await crowd(1, ["Anh", "sa_lu"], ["Dich", "lam_uoc"]) as [Device, Device];
     const { x, y } = await openGround();
     expect(ringAt(x, y)).not.toBeNull();
     let [solo, led, far] = ["", "", ""];
@@ -94,7 +94,7 @@ describe("tướng trên chiến trường", () => {
       solo = await putArmy(idOf(an), x, y + 5, 0, { troops: {}, leaders: { chief: "do_thach_kien", beat: 1 } });
       far = await putArmy(idOf(dich), x + 3, y, 5_000);
     }, 20);
-    const [me, foe] = await Promise.all(["Anh", "Địch"].map(login)) as [Device, Device];
+    const [me, foe] = await Promise.all(["Anh", "Dich"].map(login)) as [Device, Device];
     expect(await foe.command({ t: "march", unitId: far, x, y, raid: led })).toBeNull();
     await me.until(() => me.all("report").some(({ report }) => report.kind === "duel"), 40_000);
     expect(me.all("report").find(({ report }) => report.kind === "duel")!.report).toMatchObject({ won: false, chief: "kieu_thanh_moc", lost: ["kieu_thanh_moc"] });
