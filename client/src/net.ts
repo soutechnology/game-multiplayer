@@ -406,9 +406,11 @@ export class GameClient {
       case "outposts":
         this.update({ outposts: message.outposts });
         break;
-      case "renamed":
-        this.update({ player: { ...this.snapshot.player!, name: message.name } });
+      case "renamed": {
+        const player = { ...this.snapshot.player!, name: message.name };
+        this.update({ player, chat: this.snapshot.chat.map((line) => line.from === player.id ? { ...line, name: player.name } : line) });
         break;
+      }
       case "camp":
         this.update({ camp: message.camp });
         break;
