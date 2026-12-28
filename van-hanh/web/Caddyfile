@@ -29,6 +29,14 @@
 		file_server
 	}
 
+	# Cho trang quản trị đặt ở nơi khác (Vercel) gọi vào. Máy chủ game từ chối hết nếu chưa đặt ADMIN_API_KEY hoặc khóa sai.
+	handle_path /cong-quan-tri/* {
+		reverse_proxy game:8090 {
+			# Đánh dấu là đi từ internet. Người gọi tự khai thì bị ghi đè.
+			header_up X-Quan-Tri-Ngoai 1
+		}
+	}
+
 	handle {
 		reverse_proxy game:8080 {
 			# Máy chủ API chỉ nhận yêu cầu có khóa này. Người gọi tự khai thì bị ghi đè.

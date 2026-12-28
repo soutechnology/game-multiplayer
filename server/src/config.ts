@@ -8,6 +8,10 @@ export const config = {
   /** Cổng cho trang quản trị gọi vào. Mặc định chỉ nghe trên chính máy này, đừng bao giờ mở ra internet. */
   adminPort: Number(process.env.ADMIN_PORT ?? 8090),
   adminHost: process.env.ADMIN_HOST ?? "127.0.0.1",
+  /** Đặt thì trang quản trị đăng nhập chỉ bằng mật khẩu này. */
+  adminPassword: process.env.ADMIN_PASSWORD || null,
+  /** Khóa trang quản trị đặt ở nơi khác (Vercel) phải kèm. Bỏ trống thì cổng quản trị không mở ra internet. */
+  adminApiKey: process.env.ADMIN_API_KEY || null,
   /** Chơi thử nhanh: 20 nghĩa là xây, luyện, thu thập nhanh gấp 20 lần, đi đường nhanh tối đa 2 lần. Để 1 khi chạy thật. */
   pace: Math.max(1, Number(process.env.GAME_PACE ?? 1) || 1),
   /** Thế giới đang chơi đầy thì tự mở thế giới kế tiếp, tối đa từng này. Mỗi thế giới dùng riêng một nhân CPU. */
