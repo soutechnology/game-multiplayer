@@ -1,7 +1,7 @@
 import { supply } from "./supply.ts";
 import { tally, type EventProgress } from "./sukien.ts";
 import {
-  BARRACKS, BRANCH, BRANCHES, FLYER, FLYERS, GROUND_NAME, REGIONAL, REGIONALS, REGIONAL_TRAINING, SHIP, SHIPS, TROOPS, isRegional, BRANCH_UNLOCK, BUILDERS, BUILDING, BUILDINGS, HEALING, FREE_FINISH_MINUTES, HOME_LAND, LAND_BONUS, NEW_BUILDING, ORIGIN, PEOPLE, POINTS, PRODUCER, RESOURCES, STAMINA, START, TIER, TIERS, TRAINING, levelRow, plotSize, isMaterial,
+  BARRACKS, BRANCH, BRANCHES, FLYER, FLYERS, GROUND_NAME, REGIONAL, REGIONALS, REGIONAL_TRAINING, SHIP, SHIPS, TROOPS, isRegional, loadOf, BRANCH_UNLOCK, BUILDERS, BUILDING, BUILDINGS, HEALING, FREE_FINISH_MINUTES, HOME_LAND, LAND_BONUS, NEW_BUILDING, ORIGIN, PEOPLE, POINTS, PRODUCER, RESOURCES, STAMINA, START, TIER, TIERS, TRAINING, levelRow, plotSize, isMaterial,
   type Bag, type Barracks, type Building, type Leader, type Origin, type Regional, type Resource, type Tier, type Troop, type Yard, type Good, type Goods, type Material,
 } from "./balance.ts";
 import { FACTION_NAME, type Faction } from "./constants.ts";
@@ -526,10 +526,12 @@ export function gatherBonus(camp: CampState, origin: Origin, land: Faction | nul
   const region = resource === strong ? LAND_BONUS.strong : resource === weak ? LAND_BONUS.weak : 0;
   return 1 + region + (ORIGIN[origin].gather?.[resource] ?? 0) + craftGain(camp, "hai_luom") + quirk(camp, "lung_deo") + boonShare(camp, resource);
 }
-/** Số điểm một nhóm lính mang nổi. Đủ sức chứa thì mang đủ một chuyến. */
-export function carryPoints(camp: CampState, soldiers: number): number {
+/** Tổng sức chở của một nhóm lính, tính bằng số lính thường. */
+export const loadPower = (troops: Troops): number => Object.entries(troops).reduce((n, [key, count]) => n + count * loadOf(parseTroop(key).branch), 0);
+/** Số điểm một nhóm lính mang nổi. Tổng sức chở đủ sức chứa của đạo thì mang đủ một chuyến. */
+export function carryPoints(camp: CampState, troops: Troops): number {
   const { capacity, trip } = campRow(camp);
-  return Math.floor(Math.min(1, soldiers / capacity) * trip * supply().khai_thac);
+  return Math.floor(Math.min(1, loadPower(troops) / capacity) * trip * supply().khai_thac);
 }
 
 const REWARD_SHARE: Bag = { luong: 0.35, go: 0.35, da: 0.2, quang: 0.1 };

@@ -253,11 +253,11 @@ describe("ra bản đồ", () => {
     again.send(whole);
     await again.until(() => again.all("report").length > 0 || again.all("welcome")[0]!.reports.length > 0, 90_000);
     const report = again.all("report")[0]?.report ?? again.all("welcome")[0]!.reports[0]!;
-    // Hải Đăng mạnh về gỗ: 50 lính mang 500 điểm, cộng 30%.
-    expect(report).toMatchObject({ kind: "gather", resource: "go", amount: 650, round: 1 });
+    // Hải Đăng mạnh về gỗ: 50 Vách Da, sức chở 1,2, mang 600 điểm, cộng 30%.
+    expect(report).toMatchObject({ kind: "gather", resource: "go", amount: 780, round: 1 });
     expect(again.camp.stats.trips).toBe(1);
     const left = again.sites.get(node.id);
-    expect(left && left.kind === "node" && left.points).toBe(node.points - 500);
+    expect(left && left.kind === "node" && left.points).toBe(node.points - 600);
   }, 120_000);
 
   it("gọi về giữa chừng thì được phần đã nhặt, và số đạo bị giới hạn theo Bậc Trại", async () => {
