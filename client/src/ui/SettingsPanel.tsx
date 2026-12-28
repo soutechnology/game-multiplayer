@@ -13,10 +13,9 @@ interface ProfileProps {
   client: GameClient;
   name: string;
   rewards: CampState["flames"];
-  onAds: (() => void) | null;
 }
 
-function NicknameForm({ client, name, rewards: { renamed, renameCards }, onAds }: ProfileProps) {
+function NicknameForm({ client, name, rewards: { renamed, renameCards } }: ProfileProps) {
   const [value, setValue] = useState("");
   const [confirm, setConfirm] = useState<{ nickname: string; previous: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -65,14 +64,11 @@ function NicknameForm({ client, name, rewards: { renamed, renameCards }, onAds }
         </>
       ))}
       {error && <p className="warn" role="alert">{error}</p>}
-      {needsCard && (onAds
-        ? <button type="button" onClick={onAds}>Xem quảng cáo để nhận 1 thẻ</button>
-        : <p className="muted">Máy chủ đang tắt quảng cáo nên bạn chưa thể nhận thêm thẻ.</p>)}
     </form>
   );
 }
 
-export function SettingsPanel({ client, name, rewards, onAds, recoverable, devices, onLeave, onClose }: ProfileProps & { recoverable: boolean; devices: number; onLeave: () => void; onClose: () => void }) {
+export function SettingsPanel({ client, name, rewards, recoverable, devices, onLeave, onClose }: ProfileProps & { recoverable: boolean; devices: number; onLeave: () => void; onClose: () => void }) {
   const { on, volume, music, musicOn } = useSyncExternalStore(audio.subscribe, audio.getSettings);
   const choice = useSyncExternalStore(quality.subscribe, quality.getChoice);
   const level = useSyncExternalStore(quality.subscribe, quality.getLevel);
@@ -81,7 +77,7 @@ export function SettingsPanel({ client, name, rewards, onAds, recoverable, devic
     <Sheet title="Cài đặt" icon={<Icon name="cai_dat" size={52} />} onClose={onClose}>
       <div className="cols">
       <div className="col">
-      <NicknameForm client={client} name={name} rewards={rewards} onAds={onAds} />
+      <NicknameForm client={client} name={name} rewards={rewards} />
       <div className="block">
         <h3>Tài khoản</h3>
         <p>{name} đang ở <b>Thế giới {client.world}</b>. Chỉ người cùng thế giới mới gặp nhau trên bản đồ, chat và lập liên minh được.</p>
@@ -121,11 +117,6 @@ export function SettingsPanel({ client, name, rewards, onAds, recoverable, devic
         <p className="muted">Bật giảm chuyển động trong cài đặt của máy thì game tự tắt hoạt cảnh giao diện và chỉ hiện hiệu ứng dạng hình tĩnh.</p>
       </div>
       </div>
-      </div>
-      <div className="block">
-        <h3>Nguồn hình ảnh</h3>
-        <p className="muted">Các tướng dựng từ hai nhân vật mẫu của Blender Foundation (studio.blender.org), đã chỉnh sửa, dùng theo giấy phép CC BY 4.0 (creativecommons.org/licenses/by/4.0):</p>
-        <p className="muted">Rain Rig (CC) Blender Foundation | studio.blender.org<br />Snow Rig (CC) Blender Foundation | studio.blender.org</p>
       </div>
     </Sheet>
   );
