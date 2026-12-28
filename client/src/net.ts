@@ -1,5 +1,5 @@
 import {
-  ALLY_LINE, CHAT, CHOOSING, CHUNK, DEFAULT_TUNING, FLAG, FOG_CELL, applyCraftRules, applyEvents, applyFlameRules, applySupply, applyTuning, craftRules, flameRules, type FlameRules, marchAt, noBosses, settle,
+  ALLY_LINE, BAD_MESSAGE, CHAT, CHOOSING, CHUNK, DEFAULT_TUNING, FLAG, FOG_CELL, applyCraftRules, applyEvents, applyFlameRules, applySupply, applyTuning, craftRules, flameRules, type FlameRules, marchAt, noBosses, settle,
   type AllyLine, type AllyListing, type AllyNews, type AllyState, type BossesView, type AuthResult, type ChatGroup, type ChatLine, type CampState, type ClientMessage, type Command, type CraftRules, type Faction, type FactionsResult, type FlagView, type Leader, type Origin, type OtherEntity, type PassView, type Outpost, type OwnUnit, type PlayerInfo, type RankBoard, type RecoveryResult, type Report, type ServerMessage, type NatureView, type Ring, type SiegeView, type SignupProof, type SignupPuzzle, type TributeView, type Site, type SpiralView, type TradeState, type TradeView, type Tuning,
 } from "@game/shared";
 
@@ -264,7 +264,13 @@ export class GameClient {
     removeEventListener("online", this.reconnectNow);
     document.removeEventListener("visibilitychange", this.reconnectNow);
     this.socket?.close();
-    for (const { resolve } of this.pending.values()) resolve(null);
+    this.dropPending(null);
+  }
+
+  /** Bỏ mọi lệnh đang chờ. Lệnh máy chủ không hiểu mà cứ gửi lại sau mỗi lần nối thì người chơi không bao giờ vào lại được. */
+  private dropPending(error: string | null): void {
+    for (const { resolve } of this.pending.values()) resolve(error);
+    this.pending.clear();
   }
 
   private send(message: ClientMessage): void {
@@ -312,6 +318,7 @@ export class GameClient {
       if (this.socket !== socket || this.closed) return;
       clearInterval(this.pingTimer);
       if (event.code === 4401) return this.update({ status: "signed-out" });
+      if (event.code === BAD_MESSAGE) this.dropPending("Máy chủ không nhận lệnh vừa rồi. Hãy thử lại.");
       if (event.code === CHOOSING) return this.update({ status: "choosing" });
       this.update({ status: "offline" });
       const delay = Math.min(10_000, 500 * 2 ** this.retry++) * (0.7 + Math.random() * 0.6);

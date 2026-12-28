@@ -708,7 +708,12 @@ export class MapView {
       view.livery.root.scale.set(view.size);
       // Số cấp của bãi ngay cạnh không được vẽ đè lên đạo quân đang đánh.
       const crowded = [...fightingAt].some((id) => { const at = this.sites.get(id)?.root; return at !== undefined && Math.hypot(at.x - view.root.x, at.y - view.root.y) < TILE_H * 5 * boost; });
-      view.label.visible = view.badge.visible = view.root.visible && !crowded && scale >= SITE_LABEL_ZOOM;
+      // Quanh trùm cũng vậy: tên, thanh máu và quân đứng dưới chân trùm phải đọc được.
+      const underBoss = [...this.bosses.values()].some(({ root }) => {
+        const [dx, dy] = [Math.abs(root.x - view.root.x), view.root.y - root.y];
+        return dx < TILE_H * 9 * this.bossBoost && dy > -TILE_H * 14 * this.bossBoost && dy < TILE_H * 9 * this.bossBoost;
+      });
+      view.label.visible = view.badge.visible = view.root.visible && !crowded && !underBoss && scale >= SITE_LABEL_ZOOM;
       const text = labelOf(site);
       const grow = Math.max(1, LABEL_SCALE / (boost * scale));
       if (view.label.text !== text || view.label.scale.x !== grow) {
@@ -1028,6 +1033,8 @@ export class MapView {
 
     const { ally, camp, outposts, pace, passes } = this.client.getSnapshot();
     this.showPasses(passes, seconds);
+    // Tên quân đứng trong ải nằm đúng chỗ tên ải nên đè lên nhau. Số đạo đang đóng đã ghi trong thẻ ải.
+    const atGate = ({ x, y }: { x: number; y: number }) => passes.some((p) => Math.hypot(p.x + 0.5 - x, p.y + 0.5 - y) < 2);
     this.barrier.show(passes);
     this.barrier.breathe(seconds);
     this.showCamp("own", player!.camp.x + 0.5, player!.camp.y + 0.5, player!.faction, titled(ally?.tag, player!.name), present, seconds);
@@ -1105,7 +1112,7 @@ export class MapView {
         const fit = countTroops(army.troops);
         const hp = alone ? leaderHp(camp!, army.leaders!.chief, now, pace) : 0;
         actor.setStrength(alone ? hp / 100 : fit / Math.max(1, fit + countTroops(army.wounded)));
-        actor.caption = `${alone ? `${GENERAL[army.leaders!.chief].name} ${Math.round(hp)}%` : `${fit} lính`}${gathering ? " đang thu thập" : ""}`;
+        actor.caption = !unit.march && atGate(at) ? "" : `${alone ? `${GENERAL[army.leaders!.chief].name} ${Math.round(hp)}%` : `${fit} lính`}${gathering ? " đang thu thập" : ""}`;
       }
     }
     for (const other of this.client.others.values()) {
@@ -1147,7 +1154,7 @@ export class MapView {
       actor.work(still && !boss && nodes.has(`${Math.floor(at.x)},${Math.floor(at.y)}`), seconds);
       if (boss) strikeBoss(actor, at, boss, seconds);
       else actor.place(at.x, at.y, other.vx, other.vy, seconds);
-      actor.caption = other.kind === "convoy" ? `Hàng của ${other.name}` : other.cart ? `${other.cart.aid === "luong" ? "Lương" : "Thuốc"} của ${other.name}` : titled(other.tag, other.name);
+      actor.caption = still && atGate(at) ? "" : other.kind === "convoy" ? `Hàng của ${other.name}` : other.cart ? `${other.cart.aid === "luong" ? "Lương" : "Thuốc"} của ${other.name}` : titled(other.tag, other.name);
     }
     this.cues.keep(battles);
     this.numbers.keep(present);

@@ -126,6 +126,7 @@ function OfferForm({ trade, camp, pace, to, run, onDone }: Props & { onDone: () 
   return (
     <form className="block" onSubmit={async (e) => {
       e.preventDefault();
+      if (block !== null || busy) return;
       setBusy(true);
       const done = await run({ t: "tradeOffer", ...bags, days, route, ...(name.trim() && { to: name.trim() }) });
       setBusy(false);

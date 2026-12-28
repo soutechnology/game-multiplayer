@@ -166,7 +166,7 @@ export function Slider({ value, max, onChange, label }: { value: number; max: nu
     <div className="slider">
       <input type="range" min={0} max={max} value={value} onChange={(e) => set(Number(e.target.value))} aria-label={label} disabled={max === 0} />
       <input type="number" inputMode="numeric" min={0} max={max} value={value} onChange={(e) => set(Number(e.target.value))} aria-label={`${label}, nhập số`} disabled={max === 0} />
-      <button onClick={() => set(max)} disabled={max === 0}>Tối đa</button>
+      <button type="button" onClick={() => set(max)} disabled={max === 0}>Tối đa</button>
     </div>
   );
 }
