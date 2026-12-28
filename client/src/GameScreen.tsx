@@ -58,6 +58,9 @@ type Panel = { kind: "building"; building: Building } | { kind: "dispatch"; targ
 /** Dựng lại bản đồ quá chừng này lần trong một phút thì thôi, chờ người chơi bấm. */
 const REBUILD = { tries: 4, within: 60_000 } as const;
 
+/** Câu chat cuối nổi trên màn hình bao lâu. */
+const CHAT_PEEK_MS = 5_000;
+
 export function GameScreen({ token, onSignedOut, onChoosing }: { token: string; onSignedOut: (reason: string | null) => void; /** Tài khoản này chưa chọn phe. */ onChoosing: () => void }) {
   const [client, setClient] = useState<GameClient | null>(null);
   useEffect(() => {
@@ -308,9 +311,9 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
       audio.play(latest.won ? "thang" : "thua");
       if (latest.won) audio.play("ho_thang", 0.5);
       if (latest.won) celebrate(1, true);
-      // T3: bảng kết quả, người chơi tự đóng. Đạo đang được giao việc đánh liên tục thì chỉ báo một dòng.
+      // T3: bảng kết quả, người chơi tự đóng.
       // Chờ cho thấy cảnh bên thua gục và đồ thưởng bay xong rồi mới mở bảng.
-      if (!units.some(({ army }) => army?.chore)) setTimeout(() => setResult(latest), 1_800);
+      setTimeout(() => setResult(latest), 1_800);
       if (latest.chief) setSpeech({ line: leaderLine(latest.chief, latest.won ? "thang" : "thua") });
     } else if (latest.kind === "boss") {
       audio.play(latest.won ? "thang" : "thua");
@@ -523,7 +526,9 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
   const dockNear = (x: number, y: number) => docks.toSorted((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0] ?? null;
   const site = target?.siteId ? client.sites.get(target.siteId) ?? null : null;
   const alarms = activeAlarms([...news, ...(ally?.news ?? [])], flags, now).filter((a) => !hidden.includes(a.id));
-  const lastLine = chat.at(-1);
+  // Câu chat mới chỉ nổi trên màn hình vài giây, xem lại thì mở mục Chat.
+  const said = chat.at(-1);
+  const lastLine = said && now - said.at < CHAT_PEEK_MS ? said : undefined;
   const besieged = sieges.find((s) => s.owner.id === player.id);
   const shield = safeUntil(camp.war);
   const mission = panel?.kind === "dispatch" ? panel.mission : null;
@@ -1084,7 +1089,7 @@ function UnitCard({ unit, name, now, selected, onFocus, run, camp, pace, outpost
   const danger = deathWarning(unit, camp, now, pace);
   return (
     <div className={`unit ${selected ? "selected" : ""}`}>
-      <button className="unit-main" onClick={onFocus}><strong>{name}{army?.chore && " · đang làm việc được giao"}</strong><span>{doing(unit, now)}</span>{army && !army.garrison && <ArmyBars army={army} camp={camp} now={now} pace={pace} />}{danger && <span className="danger">{danger}</span>}</button>
+      <button className="unit-main" onClick={onFocus}><strong>{name}</strong><span>{doing(unit, now)}</span>{army && !army.garrison && <ArmyBars army={army} camp={camp} now={now} pace={pace} />}{danger && <span className="danger">{danger}</span>}</button>
       {shelter && <button className="primary" onClick={() => run({ t: "march", unitId: unit.id, x: shelter.x, y: shelter.y })}>Về doanh trại</button>}
       {fleet && <button className="primary" onClick={() => run({ t: "board", unitId: unit.id, fleet: fleet.id })}>{isAirborne(fleet.army!.troops) ? "Lên giỏ Bồ Nông" : "Lên thuyền"}</button>}
       {army?.task.kind === "fight" && army.task.until !== null && <>

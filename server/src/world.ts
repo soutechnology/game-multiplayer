@@ -2,7 +2,7 @@ import {
   BATTLE, BEAST_REWARD, beastReward, CAMP_VISION, CHUNK, FACTIONS, FOG_CELL, GATHER, GENERAL_LEVEL, MAX_LEVEL, NAVY, ORIGIN, PEOPLE, POINTS, SCOUTS, SITES, STAMINA, START_RADIUS, START_REVEAL, TRAIT, Tile, UNIT_STATS,
   AIR, AIR_REFUSAL, SIEGE, drawStock, JOINT, flightRange, isAirborne, ExploredMap, addTroops, armyVision, bestLeader, cargoCount, cargoRoom, retreatPace, shorePower, shoreReach, soloRole, groundAt, hasTrait, isFleet, leadSide, leaderBusy, orderOf, pathLength, regionAt, rewardWin, seenSoldiers, shareOf, shoreFleet, slowest, squadProblem, OUTPOST, BRANCH, GENERAL, LEADER_NAME, fighters, fullMeter, meterAt, hurtLeaders, isSolo, leadAfter, leaderHp, outpostCost, outpostRefund, squadSpeed, steer, tendWounded, tireArmy, vigorPower, vigorState, VIGOR, LEADER_HP, REGIONAL_TRAINING, battleSeconds, beastSeconds, beastSide, beastTroops, carryPoints, cellKey, countTroops, createMarch, fight, gameDay, gatherBonus, homeFaction, isHungry, marchAt, marchPace, nearestFog, newCamp, parseTroop, pay, addMaterial, goodPoints, isMaterial, materialHaul, regionMaterial,
   PASS, PASS_NAME, barrierAt, RELOCATE, applyFlameRules, applySupply, supply, flameRules, grantView, FLAG, LOOT, MINE, RING, RINGS, DEED_LIMIT, applyCraftRules, campForce, campRow, campScale, craftRules, doneToday, earn, applyEvents, eventSetting, tally, findRegion, marchBoost, marksOf, quirk, worldDay, dropShield, facePoint, newbieDays, ringAt, safeUntil, takeGems, takeLoot, DEFAULT_TUNING, applyTuning, readTuning, tuning, canPay, isWarLand, settle, tripMinutes, tripsToBag, rewardBag, wardCapacity, jobTroops,
-  type Army, battleEnd, type BattleResult, type BattleSide, type Chore, type CampState, type Cell, type Faction, type FogBlock, type General, type Lead, type Leader, type March, type Motion, type Origin, type OtherEntity, type OwnUnit, type PlayerInfo, type Point,
+  type Army, battleEnd, type BattleResult, type BattleSide, type CampState, type Cell, type Faction, type FogBlock, type General, type Lead, type Leader, type March, type Motion, type Origin, type OtherEntity, type OwnUnit, type PlayerInfo, type Point,
   localEvent, natureDue, zoneOf,
   type Ring, type Foe, type Good, type Goods, type Haul, type Tuning, type Report, type Resource, type ServerMessage, type Troop, type Troops, type UnitKind,
 } from "@game/shared";
@@ -60,9 +60,6 @@ const KEEP_REPORTS = 30;
 const DOCK_REVEAL = 14;
 /** Dò tiếp: đi sâu thêm deeper ô vào mây, và cách chỗ trinh sát khác đang tới ít nhất apart ô. */
 const EXPLORE = { deeper: 50, apart: 60 } as const;
-/** Giao việc: tìm chỗ trong reach ô quanh trại, chỉ đánh bầy thú mà còn đứng được từ stand phần quân, và nghỉ khi đạo còn dưới leastCrew phần lúc đầu. */
-const CHORE = { reach: 90, stand: 0.8, leastCrew: 0.5, tries: 6 } as const;
-
 /** Những lệnh tạo ra việc mà đồng minh giúp được. */
 const HELPABLE = new Set<CampOrder["t"]>(["build", "upgrade", "train", "learn", "heal", "study"]);
 /** Khóa của điểm giữ cờ, mỗi ngày tính một lần. */
@@ -124,8 +121,8 @@ export interface Draft {
   readonly alarms: Alarm[];
 }
 
-/** Mục tiêu của một chuyến đi, ngoài chỗ đến. leaders: tướng dẫn quân, chỉ chọn được lúc rời trại. raid: đánh đạo quân này. siege: tới một mặt trại đang bị vây. boss: tới đánh trùm. chore: làm xong thì tự đi tiếp. found: tới nơi thì dựng doanh trại. */
-export interface Goal { found?: boolean | undefined; chore?: boolean | undefined; raid?: string; siege?: { id: string; face: number }; boss?: { id: string; face: number }; leaders?: Lead }
+/** Mục tiêu của một chuyến đi, ngoài chỗ đến. leaders: tướng dẫn quân, chỉ chọn được lúc rời trại. raid: đánh đạo quân này. siege: tới một mặt trại đang bị vây. boss: tới đánh trùm. found: tới nơi thì dựng doanh trại. */
+export interface Goal { found?: boolean | undefined; raid?: string; siege?: { id: string; face: number }; boss?: { id: string; face: number }; leaders?: Lead }
 
 export interface ChangeOptions extends Reason {
   commandId?: string;
@@ -647,13 +644,12 @@ export class World {
 
   dispatch(playerId: string, commandId: string, troops: Troops, x: number, y: number, goal?: Goal): Promise<void> {
     return this.command(playerId, commandId, { why: "dispatch", detail: { quan: troops, x, y, ...goal } }, (draft, player) => {
-      const what = goal?.chore ? this.choreAt(player, x, y) : undefined;
-      this.depart(draft, player, troops, x, y, goal, what && { what, troops });
+      this.depart(draft, player, troops, x, y, goal);
     });
   }
 
-  /** Cho một đạo rời trại. chore: việc được giao, đạo sẽ tự đi tiếp. */
-  private depart(draft: Draft, player: Player, troops: Troops, x: number, y: number, goal?: Goal, chore?: StoredArmy["chore"]): void {
+  /** Cho một đạo rời trại. */
+  private depart(draft: Draft, player: Player, troops: Troops, x: number, y: number, goal?: Goal): void {
     const { camp } = draft;
     requireTroops(camp, troops);
     if (camp.war.occupied && !goal?.siege) throw new CommandError("Trại đang bị chiếm. Quân chỉ ra được để giải vây.");
@@ -668,7 +664,7 @@ export class World {
     const leaders = this.requireLeaders(player, camp, goal?.leaders, draft.now, draft.removed);
 
     const at: Point = isFleet(troops) ? this.berthFor(player, [x, y], draft.now) : [player.camp.x + 0.5, player.camp.y + 2.5];
-    const army: StoredArmy = { troops: { ...troops }, wounded: {}, task: { kind: "hold" }, load: null, food: 0, fedAt: draft.now, vigor: fullMeter(draft.now), ...(leaders && { leaders }), ...(chore && { chore }) };
+    const army: StoredArmy = { troops: { ...troops }, wounded: {}, task: { kind: "hold" }, load: null, food: 0, fedAt: draft.now, vigor: fullMeter(draft.now), ...(leaders && { leaders }) };
     const march = this.sendArmy(player, draft, army, at, x, y, goal);
     addTroops(camp.troops, troops, -1);
     camp.away += countTroops(troops);
@@ -685,7 +681,6 @@ export class World {
       if (unit.army) {
         this.requireFree(unit.army);
         this.bosses.leave(unit.army, draft.now);
-        delete unit.army.chore;
         if (unit.army.load) throw new CommandError("Đạo này đang mang tài nguyên. Hãy cho về trại trước.");
         const { army } = unit;
         const rested = army.task.kind === "rest";
@@ -742,7 +737,6 @@ export class World {
       const { task } = unit.army;
       if (task.kind === "duel" || (task.kind === "fight" && task.until !== null)) throw new CommandError("Trận đã bắt đầu, không rút được nữa.");
       if (task.kind === "gather" && task.until !== null) this.harvest(draft, unit.army);
-      delete unit.army.chore;
       delete unit.army.base;
       this.goHome(player, unit, draft.now);
     });
@@ -766,57 +760,6 @@ export class World {
       task.since = draft.now - Math.round((draft.now - task.since) / 2);
       task.until = draft.now + Math.round(Math.max(0, task.until - draft.now) / 2);
     });
-  }
-
-  // ---------------------------------------------------------------- Giao việc
-
-  /** Việc giao được ở ô này. Chỉ có bãi và bầy thú thường ở vùng nhà, vì ở vùng giữa phải tự tay điều quân. */
-  private choreAt(player: Player, x: number, y: number): Chore {
-    const site = this.sites.get(siteId(x, y));
-    if (!site || site.mine || landOwner(x, y) !== player.faction || (site.content.kind !== "node" && site.content.kind !== "beast") || (site.content.kind === "beast" && site.content.band)) {
-      throw new CommandError("Chỉ giao việc được ở bãi và bầy thú trong vùng nhà của bạn.");
-    }
-    return site.content.kind === "node" ? site.content.resource : "san";
-  }
-
-  /** Đạo vừa về tới trại: đi chuyến nữa nếu còn phần có ích, không thì nghỉ và báo lý do. */
-  private goAgain(draft: Draft, player: Player, unit: UnitChange, chore: NonNullable<StoredArmy["chore"]>, leaders: Lead | undefined): void {
-    const { camp, now } = draft;
-    const rest = (why: string) => { draft.reports.push(this.note(draft, unit, `Việc đã giao xong rồi: ${why} Quân đang nghỉ ở trại.`)); };
-    const troops = Object.fromEntries(Object.entries(chore.troops).map(([key, n]) => [key, Math.min(n, camp.troops[key] ?? 0)] as const).filter(([, n]) => n > 0));
-    if (countTroops(troops) < countTroops(chore.troops) * CHORE.leastCrew) return rest("đạo có quá nhiều người bị thương.");
-    if (chore.what === "san" ? camp.stamina < STAMINA.perFight : !this.worthGathering(camp, now)) return rest(chore.what === "san" ? "đã hết sức bền." : "đã lấy đủ phần có ích của hôm nay.");
-    const lead = leaders && [leaders.chief, ...(leaders.deputy ? [leaders.deputy] : [])].every((g) => !leaderBusy(camp, g, leadersOut(player, draft.removed), now, this.pace)) ? leaders : undefined;
-    if (!countTroops(troops) && !lead) return rest("tướng cần dưỡng thương.");
-    const spot = this.choreSpot(draft, player, chore.what, troops, lead);
-    if (!spot) return rest(chore.what === "san" ? "quanh trại hết bầy thú vừa sức." : "quanh trại hết bãi còn trống.");
-    try {
-      this.depart(draft, player, troops, spot.x, spot.y, lead && { leaders: lead }, chore);
-    } catch (error) {
-      if (!(error instanceof CommandError)) throw error;
-      rest(error.message);
-    }
-  }
-
-  /** Chuyến tới còn được tính đủ. */
-  private worthGathering(camp: CampState, now: number): boolean {
-    const count = camp.gather.day === gameDay(now, this.pace) ? camp.gather.count : 0;
-    return count < GATHER.rounds[0][0] * campRow(camp).armies;
-  }
-
-  /** Bãi gần nhất, hoặc bầy thú lớn nhất mà đạo này thắng nhẹ, trong phần vùng nhà đã khám phá. */
-  private choreSpot({ camp, now }: Draft, player: Player, what: Chore, troops: Troops, leaders: Lead | undefined): SiteState | undefined {
-    const from = player.camp;
-    const far = (s: SiteState) => Math.hypot(s.x - from.x, s.y - from.y);
-    const easy = ({ content, level, x, y }: SiteState): boolean => {
-      if (content.kind !== "beast" || content.band) return false;
-      const result = fight({ troops, hungry: isHungry(camp), lead: leadSide(camp, leaders, now, this.pace), ...campForce(camp) }, beastSide(content.beast, level), groundAt(this.terrain.tile(x, y), x, y));
-      return result.won && (countTroops(troops) ? result.left >= countTroops(troops) * CHORE.stand : result.loss <= 1 - CHORE.stand);
-    };
-    const near = this.sites.near(from.x, from.y, CHORE.reach).filter((s) => !s.mine && !isFull(s) && landOwner(s.x, s.y) === player.faction && player.explored.hasTile(s.x, s.y));
-    const fit = what === "san" ? near.filter(easy).sort((a, b) => b.level - a.level || far(a) - far(b)) : near.filter((s) => s.content.kind === "node" && s.content.resource === what).sort((a, b) => far(a) - far(b));
-    const canWalk = (x: number, y: number) => this.terrain.passable(x, y) && player.explored.hasTile(x, y);
-    return fit.slice(0, CHORE.tries).find((s) => findPath([from.x + 0.5, from.y + 2.5], [s.x, s.y], canWalk));
   }
 
   /** Đạo quân bộ đứng cạnh bờ lên một đoàn thuyền của mình đậu gần đó. */
@@ -1386,7 +1329,6 @@ export class World {
     findRegion(draft.camp, regionAt(unit.x, unit.y), this.pace);
     if (task.kind === "return") {
       this.enterCamp(draft, unit);
-      if (army.chore) this.goAgain(draft, player, unit, army.chore, army.leaders);
       return;
     }
     if (task.kind === "rest") {
