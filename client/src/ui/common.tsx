@@ -112,14 +112,14 @@ export function missing(camp: CampState, cost: Goods): string | null {
 }
 
 /** Cửa sổ đang mở từ đầu, vừa đổi từ cửa sổ khác sang, hay đang đóng. */
-export type SheetPhase = "open" | "switch" | "closing";
+export type SheetPhase = "open" | "switched" | "closing";
 export const SheetPhaseContext = createContext<SheetPhase>("open");
 const CLOSE_MS = 160;
 
 /** Giữ lại cửa sổ vừa đóng thêm một chút để kịp chạy hoạt cảnh đóng, bất kể nó đóng vì lý do gì. */
 export function useLinger<T>(value: T | null): [shown: T | null, phase: SheetPhase] {
   const [kept, setKept] = useState<{ value: T | null; phase: SheetPhase }>({ value, phase: "open" });
-  if (value !== null && value !== kept.value) setKept({ value, phase: kept.value === null || kept.phase === "closing" ? "open" : "switch" });
+  if (value !== null && value !== kept.value) setKept({ value, phase: kept.value === null || kept.phase === "closing" ? "open" : "switched" });
   else if (value === null && kept.value !== null && kept.phase !== "closing") setKept({ ...kept, phase: "closing" });
   const closing = value === null && kept.value !== null;
   useEffect(() => {
