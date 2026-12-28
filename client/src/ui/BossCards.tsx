@@ -5,7 +5,7 @@ import {
   type Boss, type BossesView, type BossView, type CampState, type OwnUnit, type PlayerInfo, type Report,
 } from "@game/shared";
 import { GearImage } from "./Gear.tsx";
-import { CloseButton, Cost, Icon, Progress, Sheet, duration, num, type Run } from "./common.tsx";
+import { CloseButton, Cost, Icon, Progress, Sheet, duration, Prize, num, type Run } from "./common.tsx";
 
 const one = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 1 });
 const clock = new Intl.DateTimeFormat("vi-VN", { weekday: "long", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
@@ -153,12 +153,6 @@ export function BossCard({ boss: b, spot, camp, units, now, run, blocked, waitin
 
 const odd = (share: number) => `${one.format(Math.max(0, share) * 100)}%`;
 const gearOf = (boss: Boss) => { const kind = BOSS_GEAR[boss]; return kind ? GEAR[kind].name.toLowerCase() : "trang bị tự chọn loại"; };
-/** Phần thưởng tính theo cỡ trại lúc này. */
-const rewardText = (camp: CampState) => {
-  const bag = rewardBag(camp, BOSS_REWARD.trips);
-  return `${RESOURCES.filter((r) => bag[r]).map((r) => `${num(bag[r]!)} ${RESOURCE_NAME[r].toLowerCase()}`).join(", ")}, ${BOSS_REWARD.minutes} phút rút ngắn, ${BOSS_REWARD.shards.su_thi} mảnh tướng sử thi và ${BOSS_REWARD.shards.huyen_thoai} mảnh tướng huyền thoại`;
-};
-
 /** Lịch trùm, luật của từng con, phần thưởng và điểm các phe. */
 export function BossPanel({ bosses, camp, player, now, onShow, onClose }: { bosses: BossesView; camp: CampState; player: PlayerInfo; now: number; onShow: (b: BossView) => void; onClose: () => void }) {
   const [shown, setShown] = useState<Boss | null>(null);
@@ -177,7 +171,9 @@ export function BossPanel({ bosses, camp, player, now, onShow, onClose }: { boss
       <p className="muted">Trùm vào thứ Bảy, hai tuần một lần, mỗi lượt kéo dài tối đa {BOSS_RULE.lasts} phút. Quân đánh trùm không chết, chỉ bị thương nhẹ, và không tốn sức bền.</p>
 
       <h3>Phần thưởng</h3>
-      <p>Đánh đủ {BOSS_RULE.fight} phút hoặc chở đủ {BOSS_RULE.trips} chuyến tiếp tế thì được {rewardText(camp)}. Ai cũng được như nhau, mỗi trùm một lần trong tuần, kể cả khi trùm chưa gục.</p>
+      <p>Đánh đủ {BOSS_RULE.fight} phút hoặc chở đủ {BOSS_RULE.trips} chuyến tiếp tế thì được:</p>
+      <Prize bag={rewardBag(camp, BOSS_REWARD.trips)} minutes={BOSS_REWARD.minutes} />
+      <p>Thêm {BOSS_REWARD.shards.su_thi} mảnh tướng sử thi và {BOSS_REWARD.shards.huyen_thoai} mảnh tướng huyền thoại. Ai cũng được như nhau, mỗi trùm một lần trong tuần, kể cả khi trùm chưa gục.</p>
       <p>Kèm theo là một món trang bị cho tướng: {odd(1 - bosses.odds.tot - bosses.odds.quy)} bậc Thường, {odd(bosses.odds.tot)} bậc Tốt, {odd(bosses.odds.quy)} bậc Quý. Nhận {GEAR_RULE.luck} món liền mà chưa có Quý thì món sau chắc chắn Quý. Đeo ở mục Tướng.</p>
 
       <h3>Năm trùm</h3>

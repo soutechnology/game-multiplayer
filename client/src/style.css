@@ -241,13 +241,13 @@ button.stone.quiet { background-image: url("/web/form_phu.webp"); text-shadow: 0
 .row { display: flex; flex-wrap: wrap; gap: 8px; }
 .progress { height: 14px; padding: 2px; border-image: var(--thanh-nen) / 7px stretch; }
 .progress i { display: block; height: 100%; border-image: var(--thanh) / 5px stretch; transition: width 0.4s ease-out; }
-.choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 8px; }
+.choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 8px; }
 .choices button { display: grid; justify-items: center; gap: 2px; padding: 12px 10px 14px; line-height: 1.2; font-size: 14px; border-image: var(--the) / 18px stretch; }
 .choices button { grid-template-columns: minmax(0, 1fr); }
 .choices .branch { max-width: 100%; } .choices .branch > img:first-child { max-width: 100%; height: 68px; }
 .choices button:disabled { filter: grayscale(0.8); opacity: 0.65; }
 .choices.levels { grid-template-columns: repeat(4, 1fr); }
-.choices small { font-weight: 400; font-size: 12px; }
+.choices small { font-weight: 400; font-size: 12px; } .choices small.with-icon { gap: 2px; white-space: nowrap; }
 .choices .on { border-image: var(--the-chon) / 18px stretch; filter: drop-shadow(0 0 7px rgb(255 160 40 / 0.65)); }
 .with-icon { display: flex; align-items: center; gap: 6px; }
 .branch { position: relative; display: block; } .branch > img:first-child { display: block; margin: auto; object-fit: contain; }
@@ -268,6 +268,11 @@ summary { min-height: 44px; display: flex; align-items: center; cursor: pointer;
 .quest { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border-radius: 10px; background: var(--card); }
 .quest > div { flex: 1 1 260px; display: grid; gap: 4px; min-width: 0; }
 .quest > button { flex: none; margin-left: auto; }
+.quest-bar { display: flex; align-items: center; gap: 10px; } .quest-bar .progress { flex: 1; } .quest-bar small { flex: none; font-variant-numeric: tabular-nums; }
+.cost.prize { gap: 4px 12px; font-size: 14px; }
+.sheet-tabs button { position: relative; flex: 1; } .sheet-tabs .dot { top: -2px; right: 4px; }
+/* Hộp này mở đè lên hộp kia thì chỉ hiện hộp trên cùng, không chồng chữ lên nhau. */
+.sheet-back:has(~ .sheet-back:not(.closing)) { visibility: hidden; }
 .quest.claimed { padding: 6px 12px; background: none; color: var(--muted); }
 .reward { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 13px; }
 .reward .cost { gap: 2px 10px; }
@@ -570,3 +575,5 @@ li:has(> .gained) > .icon { animation: bump 0.5s cubic-bezier(0.34, 1.8, 0.64, 1
 /* Tiêu đề hộp thoại thấp nên chỗ ghép góc với cạnh hở ra hai vạch mờ khi phóng lẻ: lót màu nền đặc thay cho hình. */
 .sheet > header { background: linear-gradient(#3d2b20, #3d2b20) center / calc(100% - 16px) calc(100% - 16px) no-repeat border-box; }
 .unit, .res, .last-line { background: url("/ui/ui_vien@2x.webp") center / calc(100% - 4px) calc(100% - 4px) no-repeat border-box; }
+
+.quest.ready { border-image: var(--the-chon) / 18px stretch; background-image: linear-gradient(#f5c362, #f5c362); }

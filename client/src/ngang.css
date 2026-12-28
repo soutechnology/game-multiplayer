@@ -67,8 +67,8 @@
 }
 @media (max-height: 520px) and (orientation: landscape) and (max-width: 740px) { .who .about { display: none; } }
 
-/* Màn hình ngang nào đủ rộng, cả máy tính, cũng bày cửa sổ theo chiều ngang: hai cột, thẻ chuyển trang đứng bên trái. */
-@media (orientation: landscape) and (max-height: 520px), (orientation: landscape) and (min-width: 900px) {
+/* Điện thoại cầm ngang thấp nên bày cửa sổ theo chiều ngang: hai cột, thẻ chuyển trang đứng bên trái. */
+@media (orientation: landscape) and (max-height: 520px) {
   .sheet-body { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
   .sheet-body > :only-child, .sheet-body > p, .sheet-body > h3, .sheet-body > .cost { grid-column: 1 / -1; }
   /* Bảng kết quả chỉ có thẻ trận và nút Đóng: mỗi thứ một dòng, không chia cột. */
@@ -87,9 +87,18 @@
   .craft-list > :not(.craft) { grid-column: 1 / -1; } .craft-list .gain > * { flex-shrink: 1; min-width: 0; }
   .chapter { grid-column: 1 / -1; grid-template-columns: repeat(2, minmax(0, 1fr)); } .chapter > :not(.quest) { grid-column: 1 / -1; } .quest > div { flex-basis: 180px; }
 }
-@media (orientation: landscape) and (min-width: 900px) and (min-height: 521px) {
-  .sheet, .sheet.wide { max-width: 1040px; }
-  .sheet-body { gap: 12px 24px; }
-  .sheet-body:has(> .tabs) { min-height: min(520px, calc(100dvh - 140px)); }
+/* Màn lớn đọc một cột từ trên xuống, thẻ chuyển trang nằm ngang trên đầu: không chia cột tự động vì nội dung bị xé sang hai bên. */
+@media (min-width: 601px) and (min-height: 521px) {
+  .sheet { max-width: 560px; }
+  .sheet.wide { max-width: 680px; }
+  .sheet-body { padding-inline: 14px; }
+  .sheet-body:has(> .sheet-tabs) { display: flex; flex-direction: column; height: min(640px, calc(100dvh - 140px)); }
+  .sheet-body > * { flex-shrink: 0; }
   .lines { height: min(440px, calc(100dvh - 300px)); min-height: 160px; }
+  /* Riêng bảng đưa quân: chọn tướng bên trái, số liệu và nút xuất quân bên phải, khỏi phải cuộn mới thấy nút. */
+  .sheet:has(.sheet-body > .lead) { max-width: 940px; }
+  .sheet-body:has(> .lead) { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 8px 24px; }
+  .sheet-body:has(> .lead) > .lead { grid-row: span 12; }
+  .sheet-body:has(> .lead) > :is(p, button) { grid-column: 2; }
+  .sheet-body:has(> .lead) > .primary { position: sticky; bottom: -6px; }
 }
