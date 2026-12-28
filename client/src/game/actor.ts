@@ -4,6 +4,7 @@ import { quality } from "../fx/quality.ts";
 import { holdSheet, keepImage, type Hold } from "../fx/sheets.ts";
 import { fightLeft } from "./battleClock.ts";
 import { pictureOf } from "./picture.ts";
+import { NEARLY_FULL } from "./gather.ts";
 import { TILE_H, TILE_W } from "./ground.ts";
 import { isRigged, loadRig } from "./rigStage.ts";
 import { RigBody } from "./rigWear.ts";
@@ -47,6 +48,9 @@ type Action = "di" | "dung" | "danh" | "guc";
 const FRAMES: Record<Action, number> = { di: 8, dung: 4, danh: 8, guc: 6 };
 const FPS: Record<Action, number> = { di: 12, dung: 5, danh: 12, guc: 12 };
 /** Gục xong nằm lại một chút rồi mờ đi, tính bằng giây. */
+/** Thanh thu thập dưới tên đạo, tính bằng điểm bản đồ. */
+const GAUGE = { width: 96, height: 14 } as const;
+
 const LIE = 0.7;
 const FADE = 0.4;
 /** Lính 3D ngã chậm và thật hơn, nên nằm lại rồi mờ lâu hơn. */
@@ -153,6 +157,11 @@ export class Actor extends Container {
   private readonly ring = new Graphics();
   private readonly bar = new Graphics();
   private readonly text: Text;
+  /** Thanh đầy dần dưới tên đạo đang thu thập. */
+  private readonly gauge = new Container();
+  private readonly gaugeBar = new Graphics();
+  private readonly gaugeText = label("", 11, 0x26303d);
+  private fill = -1;
   /** Thanh máu đang vẽ và phần vừa mất còn sáng trắng, chạy theo sau. */
   private trail = 1;
   private barKey = "";
@@ -226,7 +235,12 @@ export class Actor extends Container {
     this.cry.anchor.set(0.5, 1);
     this.cry.visible = false;
     this.chief.visible = false;
-    this.addChild(this.chief, this.text, this.cry);
+    this.gaugeText.anchor.set(0.5, 0.5);
+    this.gaugeText.position.set(0, GAUGE.height / 2);
+    this.gauge.addChild(this.gaugeBar, this.gaugeText);
+    this.gauge.position.set(0, this.text.y + 20);
+    this.gauge.visible = false;
+    this.addChild(this.chief, this.text, this.gauge, this.cry);
     if (look.leader) {
       void keepImage(`/tuong/${look.leader}.webp`).then((texture) => {
         if (this.destroyed) return;
@@ -289,6 +303,20 @@ export class Actor extends Container {
   /** Đã khuất hẳn trong chỗ làm. */
   get hidden(): boolean { return this.tucked === 1; }
   set caption(value: string) { if (this.text.text !== value) this.text.text = value; }
+
+  /** Chuyến thu thập đã đầy tới đâu, từ 0 đến 1. null thì ẩn thanh. */
+  setFill(share: number | null): void {
+    this.gauge.visible = share !== null;
+    if (share === null) return;
+    const percent = Math.floor(share * 100);
+    if (percent === this.fill) return;
+    this.fill = percent;
+    const full = share >= NEARLY_FULL;
+    const { width, height } = GAUGE;
+    this.gaugeBar.clear().roundRect(-width / 2 - 2, -2, width + 4, height + 4, (height + 4) / 2).fill({ color: 0x140d08, alpha: 0.85 });
+    if (percent > 0) this.gaugeBar.roundRect(-width / 2, 0, Math.max(height, width * share), height, height / 2).fill(full ? 0xe8912a : 0x3f9e4a);
+    this.gaugeText.text = full ? `Sắp đầy ${percent}%` : `Đầy ${percent}%`;
+  }
 
   /** Phần quân còn đứng được, từ 0 đến 1. Số hình trong đội thưa đi theo. */
   setStrength(share: number): void { this.strength = Math.max(0, Math.min(1, share)); }
@@ -503,7 +531,7 @@ export class Actor extends Container {
   get squad(): boolean { return this.look.squad; }
 
   /** Chữ đi theo quân, bản đồ vẽ lên trên cây và ánh lửa. */
-  get captions(): Container[] { return [this.text, this.cry]; }
+  get captions(): Container[] { return [this.text, this.gauge, this.cry]; }
 
   /** Đang bước đi, để bản đồ thả bụi dưới chân. */
   get marching(): boolean { return this.action === "di"; }

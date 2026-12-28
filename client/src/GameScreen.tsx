@@ -18,6 +18,7 @@ import { battleAt } from "./game/battleClock.ts";
 import { MapView, type MapPlace } from "./game/MapView.ts";
 import { GameClient, logout } from "./net.ts";
 import { cardAside } from "./screen.ts";
+import { ArmyDock } from "./ui/ArmyDock.tsx";
 import { GiftNotice } from "./ui/GiftNotice.tsx";
 import { BossBanner, BossCard, BossPanel, bossHeadline } from "./ui/BossCards.tsx";
 import { AlliancePanel, newsText } from "./ui/AlliancePanel.tsx";
@@ -616,6 +617,18 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
       </header>
 
       {view === "map" && <MiniMap client={client} map={stage} player={player} units={units} flags={flags} />}
+      {armies.length > 0 && <ArmyDock
+        armies={armies} faction={player.faction} now={now} selectedId={selectedId}
+        nameOf={(unit) => `${squadName(unit)} ${armies.indexOf(unit) + 1}`} about={(unit) => doing(unit, now)}
+        onPick={(unit) => {
+          const { x, y } = client.unitPosition(unit);
+          setSelectedId(unit.id);
+          setTarget(null);
+          setPanel(null);
+          setView("map");
+          map.current?.reveal(x, y);
+        }}
+      />}
       {view === "map" && (
         <div className="map-tools">
           <button onClick={() => { setTarget(null); map.current?.focus(player.camp.x, player.camp.y); }}>Về trại</button>

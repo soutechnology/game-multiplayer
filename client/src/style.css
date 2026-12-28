@@ -114,6 +114,28 @@ legend { padding: 0; margin-bottom: 6px; font-weight: 600; }
 .resources .minus { color: #ffb4a3; }
 .map-tools { position: absolute; z-index: var(--z-ban-do); right: calc(10px + env(safe-area-inset-right)); top: 50%; translate: 0 -50%; display: grid; gap: 8px; justify-items: end; }
 .map-tools button { min-width: 48px; font-size: 16px; }
+/* Các đạo đang ở ngoài: một cột hình tròn giữa mép phải. Có cột này thì nút Về trại và phóng to lùi vào trong. */
+.army-dock { position: absolute; z-index: var(--z-ban-do); right: calc(10px + env(safe-area-inset-right)); top: 50%; translate: 0 -50%; display: flex; flex-flow: column wrap-reverse; gap: 6px; max-height: 46%; }
+.game:has(.army-dock) .map-tools { right: calc(76px + env(safe-area-inset-right)); }
+.army-dock .army-pin { display: grid; justify-items: center; gap: 0; width: 58px; min-height: 0; padding: 0; border: 0; border-image-source: none; background: none; box-shadow: none; color: #fff; --tone: #f3dca6; }
+.army-pin .ring { position: relative; display: block; width: 52px; height: 52px; padding: 4px; border-radius: 50%; background: conic-gradient(var(--tone) calc(var(--share) * 1turn), #3b2413 0); box-shadow: 0 0 0 2px #140d08, 0 3px 8px rgb(5 12 24 / 0.55); }
+.army-pin img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; background: #3a2a1a; }
+.army-pin b { position: absolute; left: -3px; top: -3px; min-width: 19px; border-radius: 10px; border: 2px solid #3b2413; background: #f3dca6; color: #3b2413; font: 800 12px/15px var(--title); text-align: center; }
+.army-pin small { margin-top: -5px; position: relative; padding: 0 6px; border-radius: 8px; background: rgb(20 13 8 / 0.88); font: 800 11.5px/16px var(--title); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.army-pin.gathering { --tone: #6fbf5e; }
+.army-pin.nearly { --tone: #ffb02e; } .army-pin.nearly small { background: #a95a08; }
+.army-pin.fighting { --tone: #e8402a; } .army-pin.fighting small { background: #a3271c; }
+.army-pin.selected .ring { box-shadow: 0 0 0 2px #ffc857, 0 0 10px 3px #ffc857; }
+/* Bản đồ nhỏ đang mở thì cột quân nằm dưới nó. */
+.game:has(.mini canvas) .army-dock { top: max(262px, 50% - 150px); translate: none; max-height: calc(100% - 270px); }
+/* Màn thấp: hình nhỏ lại và cột nằm ngay dưới dải tài nguyên, chừa góc dưới cho các nút. */
+@media (max-height: 520px) {
+  .army-dock, .game:has(.mini canvas) .army-dock { top: calc(116px + env(safe-area-inset-top)); translate: none; max-height: calc(100% - 196px); gap: 4px; }
+  /* Mở bản đồ nhỏ thì cột quân né sang bên trái nó. */
+  .game:has(.mini canvas) .army-dock { right: calc(204px + env(safe-area-inset-right)); top: calc(68px + env(safe-area-inset-top)); }
+  .army-dock .army-pin { width: 48px; } .army-pin .ring { width: 40px; height: 40px; padding: 3px; }
+  .game:has(.army-dock) .map-tools { right: calc(64px + env(safe-area-inset-right)); }
+}
 .lost-link { position: absolute; z-index: var(--z-bao-loi); left: 50%; top: calc(80px + env(safe-area-inset-top)); translate: -50% 0; padding: 8px 18px; border-radius: 18px; background: #a3271c; color: #fff; font-weight: 600; box-shadow: 0 3px 10px rgb(8 20 26 / 0.5); }
 /* Số bản luôn hiện ở góc dưới bên trái. Màn thấp thì góc đó là nút Trại, màn dọc hẹp thì là menu và hàng thẻ quân, nên đứng ngay trên chúng. */
 .version { position: absolute; z-index: 5; left: calc(10px + env(safe-area-inset-left)); bottom: calc(6px + env(safe-area-inset-bottom)); color: #fff; opacity: 0.8; font: 600 12px/1 "Be Vietnam Pro", sans-serif; text-shadow: 0 0 3px #000, 0 1px 2px #000; pointer-events: none; }
