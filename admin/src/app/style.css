@@ -28,7 +28,7 @@ h1, h2, h3, p, dl, dd, ul, ol { margin: 0; } ul, ol { padding: 0; list-style: no
 .nav[data-narrow] .nav-title, .nav[data-narrow] .when-wide, .nav[data-narrow] .navlink .mantine-NavLink-body, .nav[data-narrow] .navlink .mantine-NavLink-section[data-position="right"] { display: none; }
 .nav[data-narrow] .navlink { justify-content: center; } .nav[data-narrow] .navlink .mantine-NavLink-section { margin: 0; }
 .main { background: var(--ground); }
-.page { display: flex; flex-direction: column; gap: 12px; width: 100%; max-width: 1400px; padding-bottom: 48px; }
+.page { display: flex; flex-direction: column; gap: 12px; width: 100%; padding-bottom: 48px; }
 .page > * { min-width: 0; }
 .page.lone { padding: 24px; }
 .head-text { min-width: 0; flex: 1 1 260px; }
