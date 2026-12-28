@@ -73,24 +73,24 @@ export const BUILDINGS = [
 export type Building = (typeof BUILDINGS)[number];
 
 /**
- * craft: nghề liên quan, nghề lên cấp thì nới được nhà. marks: Bậc Trại để dựng được, bỏ trống là dựng lúc nào cũng được.
+ * craft: nghề liên quan, nghề lên cấp thì nới được nhà. marks: Bậc Trại để dựng được, bỏ trống là dựng được ngay từ đầu. Nhiệm vụ dựng nhà phải đứng sau nhiệm vụ lên tới bậc đó (có kiểm thử).
  * single: chỉ có một cỡ. cost: hệ số nhân giá và thời gian nới nhà. size: số ô chiếm mỗi chiều trong trại. at: chỗ gợi ý khi dựng.
  */
 export const BUILDING: Record<Building, { name: string; craft?: "hai_luom" | "san_danh" | "che_tac" | "do_duong" | "quay_quan"; marks?: number; single?: true; cost: number; size: number; at: readonly [number, number]; use: string }> = {
   nha_chinh: { name: "Lều Thủ Lĩnh", single: true, cost: 1, size: 4, at: [8, 7], use: "Nơi nâng Bậc Trại. Bậc càng cao thì trại càng to: thêm đạo quân, thêm lính mỗi đạo và thêm chỗ ở." },
-  tuong: { name: "Hàng Rào Cọc", craft: "san_danh", cost: 0.4, size: 4, at: [8, 16], use: "Giữ trại khi bị vây. Rào càng lớn thì địch phá càng lâu." },
+  tuong: { name: "Hàng Rào Cọc", craft: "san_danh", marks: 3, cost: 0.4, size: 4, at: [8, 16], use: "Giữ trại khi bị vây. Rào càng lớn thì địch phá càng lâu." },
   ruong: { name: "Bãi Hái Lượm", craft: "hai_luom", cost: 0.1, size: 3, at: [1, 1], use: "Cho thức ăn đều đặn, cả khi bạn thoát game." },
   xuong_go: { name: "Bãi Đốn Gỗ", craft: "hai_luom", cost: 0.1, size: 3, at: [6, 1], use: "Cho gỗ đều đặn, cả khi bạn thoát game." },
-  mo_da: { name: "Bãi Đá", craft: "hai_luom", cost: 0.1, size: 3, at: [11, 1], use: "Cho đá đều đặn. Từ Bậc Trại 7 thì cần đá." },
+  mo_da: { name: "Bãi Đá", craft: "hai_luom", marks: 4, cost: 0.1, size: 3, at: [11, 1], use: "Cho đá đều đặn. Từ Bậc Trại 7 thì cần đá." },
   mo_quang: { name: "Hố Đá Lửa", craft: "hai_luom", marks: 18, cost: 0.1, size: 3, at: [16, 1], use: "Cho đá lửa, dùng luyện lính bậc 3 trở lên." },
   trai_bo: { name: "Bãi Tập Giáo", craft: "san_danh", cost: 0.25, size: 3, at: [1, 16], use: "Luyện lính bộ. Bãi càng lớn, mỗi mẻ càng nhiều lính." },
-  trai_cung: { name: "Bãi Tập Ném", craft: "san_danh", cost: 0.25, size: 3, at: [16, 16], use: "Luyện lính bắn và ném." },
-  trai_ky: { name: "Bãi Thuần Thú", craft: "san_danh", cost: 0.25, size: 3, at: [16, 11], use: "Luyện lính cưỡi thú." },
-  benh_xa: { name: "Lều Lá Thuốc", craft: "quay_quan", cost: 0.2, size: 3, at: [1, 11], use: "Chỗ nằm cho lính bị thương sau trận." },
-  kho: { name: "Hố Trữ", craft: "hai_luom", cost: 0.15, size: 3, at: [1, 6], use: "Phần của cải không ai cướp được khi có đánh nhau giữa người chơi." },
-  hoc_vien: { name: "Vòng Kể Chuyện", craft: "che_tac", cost: 0.5, size: 3, at: [16, 6], use: "Học bậc lính mới. Vòng càng lớn thì học càng nhanh." },
-  nha_lien_minh: { name: "Lửa Hội", craft: "quay_quan", single: true, cost: 0.15, size: 3, at: [5, 14], use: "Nơi gặp gỡ đồng minh. Bấm nút Liên minh ở cuối màn hình để lập hoặc vào liên minh." },
-  dai_tuong: { name: "Đá Khắc Tên", craft: "do_duong", single: true, cost: 0.15, size: 3, at: [12, 15], use: "Nơi chiêu mộ tướng và rèn kỹ năng cho họ." },
+  trai_cung: { name: "Bãi Tập Ném", craft: "san_danh", marks: 6, cost: 0.25, size: 3, at: [16, 16], use: "Luyện lính bắn và ném." },
+  trai_ky: { name: "Bãi Thuần Thú", craft: "san_danh", marks: 10, cost: 0.25, size: 3, at: [16, 11], use: "Luyện lính cưỡi thú." },
+  benh_xa: { name: "Lều Lá Thuốc", craft: "quay_quan", marks: 2, cost: 0.2, size: 3, at: [1, 11], use: "Chỗ nằm cho lính bị thương sau trận." },
+  kho: { name: "Hố Trữ", craft: "hai_luom", marks: 5, cost: 0.15, size: 3, at: [1, 6], use: "Phần của cải không ai cướp được khi có đánh nhau giữa người chơi." },
+  hoc_vien: { name: "Vòng Kể Chuyện", craft: "che_tac", marks: 6, cost: 0.5, size: 3, at: [16, 6], use: "Học bậc lính mới. Vòng càng lớn thì học càng nhanh." },
+  nha_lien_minh: { name: "Lửa Hội", craft: "quay_quan", marks: 4, single: true, cost: 0.15, size: 3, at: [5, 14], use: "Nơi gặp gỡ đồng minh. Bấm nút Liên minh ở cuối màn hình để lập hoặc vào liên minh." },
+  dai_tuong: { name: "Đá Khắc Tên", craft: "do_duong", marks: 8, single: true, cost: 0.15, size: 3, at: [12, 15], use: "Nơi chiêu mộ tướng và rèn kỹ năng cho họ." },
   vach_to: { name: "Vách Tổ", craft: "san_danh", marks: 24, cost: 0.25, size: 3, at: [12, 10], use: "Vách đá cho thú bay làm tổ. Luyện quân bay ở đây." },
 };
 /** Dựng một nhà mới tốn như nhau cho mọi nhà. */

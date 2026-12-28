@@ -73,7 +73,20 @@ Từ Bậc Trại 61 thì không thêm quân nữa, chỉ được phần thêm 
 
 ## Nhà trong trại
 
-- Dựng nhà nào trước cũng được. Riêng Hố Đá Lửa cần Bậc Trại 18 vì trước đó chưa dùng tới, và Vách Tổ cần Bậc Trại 24.
+- Nhà mở dần theo Bậc Trại. Trại mới chỉ dựng được ba nhà đầu. Nhà đã dựng từ trước khi có luật này vẫn giữ nguyên, và mất trại thì làm lại được ngay.
+
+| Bậc Trại | Dựng được |
+| --- | --- |
+| 0 | Bãi Hái Lượm, Bãi Đốn Gỗ, Bãi Tập Giáo |
+| 2 | Lều Lá Thuốc |
+| 3 | Hàng Rào Cọc |
+| 4 | Bãi Đá, Lửa Hội |
+| 5 | Hố Trữ |
+| 6 | Vòng Kể Chuyện, Bãi Tập Ném |
+| 8 | Đá Khắc Tên |
+| 10 | Bãi Thuần Thú |
+| 18 | Hố Đá Lửa |
+| 24 | Vách Tổ |
 - Mỗi nhà có ba cỡ: nhỏ, vừa, lớn. Nhà nhỏ làm được 50%, nhà vừa 75%, nhà lớn 100% công suất theo Bậc Trại. Lều Thủ Lĩnh, Lửa Hội và Đá Khắc Tên chỉ có một cỡ.
 - **Cỡ vừa** mở khi nghề liên quan tới cấp 3, hoặc trại tới Bậc Trại 15. **Cỡ lớn** mở khi nghề đó tới cấp 7, hoặc trại tới Bậc Trại 36. Có hai đường nên không ai bị kẹt.
 - Vòng Kể Chuyện cỡ nhỏ thì học lâu gấp đôi, cỡ vừa lâu gấp 1,33 lần cỡ lớn.
