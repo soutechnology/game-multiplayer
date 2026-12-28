@@ -114,13 +114,13 @@ function Events({ camp, run, events }: { camp: CampState; run: Run; events: Even
       {events.map((view) => {
         const { event, have, claimed, state, reward } = view;
         const bag: Goods = eventBag(camp, reward.chuyen);
-        const empty = !GOODS.some((r) => bag[r]) && !reward.phut && !reward.manh;
+        const empty = !GOODS.some((r) => bag[r]) && !reward.phut && !reward.manh && !reward.lenh;
         return (
           <Task
             key={`${event.id}@${event.ngay}`} title={<>{event.ten} <small className="muted">{when(view)}</small></>}
             note={`${EVENT_GOAL[event.viec].todo(num(event.moc))}.${empty ? " Tuần này bạn đã nhận đủ thưởng." : ""}`}
             {...(state === "sap_toi" ? {} : { have })} need={event.moc} claimed={claimed}
-            prize={<Prize bag={bag} minutes={reward.phut} shards={reward.manh} />}
+            prize={<Prize bag={bag} minutes={reward.phut} shards={reward.manh} moveOrders={reward.lenh} />}
             action={eventReady(view) && <Claim onClick={() => void run({ t: "claim_event", event: event.id })} />}
           />
         );

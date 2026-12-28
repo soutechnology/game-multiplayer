@@ -140,7 +140,9 @@ export const ClientMessage = z.discriminatedUnion("t", [
   z.object({ t: z.literal("allyStudy"), id, line: z.enum(ALLY_LINES) }),
   z.object({ t: z.literal("flagBuild"), id, x: tile, y: tile }),
   z.object({ t: z.literal("flagRemove"), id, flag: id }),
-  z.object({ t: z.literal("relocate"), id, x: tile, y: tile }),
+  /** item: dùng một Lệnh Dời Trại thay cho lượt dời trong đất liên minh. */
+  z.object({ t: z.literal("relocate"), id, x: tile, y: tile, item: z.boolean().optional() }),
+  z.object({ t: z.literal("moveOrderCraft"), id }),
   /** Tuyên chiến với trại của một người ở vùng giữa. */
   z.object({ t: z.literal("siegeDeclare"), id, player: id }),
   /** Chủ trại bỏ chỗ, dời cả trại về vùng nhà trong những giờ đầu sau khi bị tuyên chiến. */
@@ -284,7 +286,7 @@ export type Report = { id: string; at: number; x: number; y: number } & (
   | { kind: "strike"; event: NatureEvent; level: number; blow: Blow; outside: number; exempt?: string }
   | { kind: "aftermath"; event: NatureEvent; after: Aftermath }
   /** Trận trùm vừa xong. share: phần máu đã đánh được. reward: null khi chưa đủ điều kiện hoặc đã nhận ở lượt trước. */
-  | { kind: "boss"; boss: Boss; won: boolean; share: number; heard: boolean; points: number; part: BossPart; paid: boolean; reward: { bag: Partial<Record<Resource, number>>; minutes: number; shards: Record<Rarity, number>; /** Báo cáo cũ chưa có trang bị. */ gear?: BossGear } | null }
+  | { kind: "boss"; boss: Boss; won: boolean; share: number; heard: boolean; points: number; part: BossPart; paid: boolean; reward: { bag: Partial<Record<Resource, number>>; minutes: number; shards: Record<Rarity, number>; /** Báo cáo cũ chưa có trang bị. */ gear?: BossGear; moveOrders?: number } | null }
 );
 
 export interface PlayerInfo {

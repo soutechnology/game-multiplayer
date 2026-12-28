@@ -8,31 +8,31 @@ import { typed } from "./words.ts";
 
 const NUMBERS = [
   ["moc", "Mốc", 90], ["ngay", "Ngày mở", 80], ["so_ngay", "Số ngày", 70],
-  ["chuyen", "Chuyến", 70], ["phut", "Phút", 70], ["manh", "Mảnh", 70],
+  ["chuyen", "Chuyến", 70], ["phut", "Phút", 70], ["manh", "Mảnh", 70], ["lenh", "Lệnh dời", 70],
 ] as const;
-const CAPS = [["chuyen", "Chuyến tài nguyên", EVENT_MAX.chuyen], ["phut", "Phút rút ngắn", EVENT_MAX.phut], ["manh", "Mảnh tướng sử thi", EVENT_MAX.manh]] as const;
+const CAPS = [["chuyen", "Chuyến tài nguyên", EVENT_MAX.chuyen], ["phut", "Phút rút ngắn", EVENT_MAX.phut], ["manh", "Mảnh tướng sử thi", EVENT_MAX.manh], ["lenh", "Lệnh Dời Trại", EVENT_MAX.lenh]] as const;
 const GOALS = EVENT_GOALS.map((g) => ({ value: g, label: EVENT_GOAL[g].name }));
 
-interface Row { id: string; ten: string; viec: EventGoal; bat: boolean; moc: string; ngay: string; so_ngay: string; chuyen: string; phut: string; manh: string }
-const toRow = (e: SeasonEvent): Row => ({ ...e, moc: String(e.moc), ngay: String(e.ngay), so_ngay: String(e.so_ngay), chuyen: String(e.chuyen), phut: String(e.phut), manh: String(e.manh) });
+interface Row { id: string; ten: string; viec: EventGoal; bat: boolean; moc: string; ngay: string; so_ngay: string; chuyen: string; phut: string; manh: string; lenh: string }
+const toRow = (e: SeasonEvent): Row => ({ ...e, moc: String(e.moc), ngay: String(e.ngay), so_ngay: String(e.so_ngay), chuyen: String(e.chuyen), phut: String(e.phut), manh: String(e.manh), lenh: String(e.lenh) });
 const SEASON_CHOICES = SEASONS.map((s) => ({ value: s, label: `Mùa ${SEASON_NAME[s]}` }));
 
 /** Trần thưởng mỗi tuần và danh sách sự kiện. age: máy chủ đã mở bao nhiêu ngày. */
 export function EventForm({ age, version, value }: { age: number; version: number; value: Setting<"su_kien"> }) {
   const today = Math.floor(age) + 1;
   const [on, setOn] = useState(value.bat);
-  const [cap, setCap] = useState(() => ({ chuyen: String(value.tran.chuyen), phut: String(value.tran.phut), manh: String(value.tran.manh) }));
+  const [cap, setCap] = useState(() => ({ chuyen: String(value.tran.chuyen), phut: String(value.tran.phut), manh: String(value.tran.manh), lenh: String(value.tran.lenh) }));
   const [rows, setRows] = useState<Row[]>(() => value.danh_sach.map(toRow));
   const [season, setSeason] = useState<Season>("ha");
   const [first, setFirst] = useState(String(Math.min(today, SEASON_LAST_START)));
   const start = typed(first);
   const startOk = Number.isInteger(start) && start >= 1 && start <= SEASON_LAST_START;
   const edit = (id: string, part: Partial<Row>) => setRows((all) => all.map((r) => (r.id === id ? { ...r, ...part } : r)));
-  const add = () => setRows((all) => [{ id: `tu_tao_${Date.now().toString(36)}`, ten: "Sự kiện mới", viec: "wins", bat: true, moc: "5", ngay: String(today), so_ngay: "2", chuyen: "1", phut: "10", manh: "0" }, ...all]);
+  const add = () => setRows((all) => [{ id: `tu_tao_${Date.now().toString(36)}`, ten: "Sự kiện mới", viec: "wins", bat: true, moc: "5", ngay: String(today), so_ngay: "2", chuyen: "1", phut: "10", manh: "0", lenh: "0" }, ...all]);
   const draft = {
     bat: on,
-    tran: { chuyen: typed(cap.chuyen), phut: typed(cap.phut), manh: typed(cap.manh) },
-    danh_sach: rows.map((r) => ({ id: r.id, ten: r.ten, viec: r.viec, bat: r.bat, moc: typed(r.moc), ngay: typed(r.ngay), so_ngay: typed(r.so_ngay), chuyen: typed(r.chuyen), phut: typed(r.phut), manh: typed(r.manh) })),
+    tran: { chuyen: typed(cap.chuyen), phut: typed(cap.phut), manh: typed(cap.manh), lenh: typed(cap.lenh) },
+    danh_sach: rows.map((r) => ({ id: r.id, ten: r.ten, viec: r.viec, bat: r.bat, moc: typed(r.moc), ngay: typed(r.ngay), so_ngay: typed(r.so_ngay), chuyen: typed(r.chuyen), phut: typed(r.phut), manh: typed(r.manh), lenh: typed(r.lenh) })),
   };
 
   return (
@@ -40,7 +40,7 @@ export function EventForm({ age, version, value }: { age: number; version: numbe
       <Paper component="section" withBorder className="panel pad">
         <Switch checked={on} onChange={(e) => setOn(e.target.checked)} label="Bật sự kiện" />
         <Title order={2} size="h5" mt="md" mb="xs">Mỗi người nhận tối đa mỗi tuần</Title>
-        <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="md">
+        <SimpleGrid cols={{ base: 1, sm: 4 }} spacing="md">
           {CAPS.map(([k, label, max]) => <TextInput key={k} label={label} type="number" min={0} max={max} value={cap[k]} onChange={(e) => setCap({ ...cap, [k]: e.target.value })} />)}
         </SimpleGrid>
       </Paper>

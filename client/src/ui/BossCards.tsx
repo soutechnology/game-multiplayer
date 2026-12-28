@@ -1,6 +1,6 @@
 import { useState } from "react";
 import {
-  BOSS, BOSSES, BOSS_GEAR, GEAR, GEAR_RULE, gearName, BOSS_REWARD, BOSS_RULE, FACTIONS, FACTION_NAME, LAST_TALE, RESOURCES, RESOURCE_NAME,
+  BOSS, BOSSES, BOSS_GEAR, GEAR, GEAR_RULE, MOVE_ORDER, gearName, BOSS_REWARD, BOSS_RULE, FACTIONS, FACTION_NAME, LAST_TALE, RESOURCES, RESOURCE_NAME,
   bossEarned, bossTripCost, canPay, rewardBag,
   type Boss, type BossesView, type BossView, type CampState, type OwnUnit, type PlayerInfo, type Report,
 } from "@game/shared";
@@ -173,7 +173,7 @@ export function BossPanel({ bosses, camp, player, now, onShow, onClose }: { boss
 
       <h3>Phần thưởng</h3>
       <p>Hạ được trùm thì ai có quân đánh hoặc có chở tiếp tế đều được thưởng. Trùm rút đi mà chưa gục thì phải đánh đủ {BOSS_RULE.fight} phút hoặc chở đủ {BOSS_RULE.trips} chuyến. Phần thưởng gồm:</p>
-      <Prize bag={rewardBag(camp, BOSS_REWARD.trips)} minutes={BOSS_REWARD.minutes} />
+      <Prize bag={rewardBag(camp, BOSS_REWARD.trips)} minutes={BOSS_REWARD.minutes} moveOrders={MOVE_ORDER.boss} />
       <p>Thêm {BOSS_REWARD.shards.su_thi} mảnh tướng sử thi và {BOSS_REWARD.shards.huyen_thoai} mảnh tướng huyền thoại. Ai cũng được như nhau, mỗi trùm một lần trong tuần. Máu trùm tính theo số người còn chơi và sức quân trung bình của cả máy chủ.</p>
       <p>Kèm theo là một món trang bị cho tướng: {odd(1 - bosses.odds.tot - bosses.odds.quy)} bậc Thường, {odd(bosses.odds.tot)} bậc Tốt, {odd(bosses.odds.quy)} bậc Quý. Nhận {GEAR_RULE.luck} món liền mà chưa có Quý thì món sau chắc chắn Quý. Đeo ở mục Tướng.</p>
 
@@ -208,6 +208,7 @@ export function BossReport({ report: { boss, won, share, points, part, paid, rew
       <p>Bạn đã đánh {one.format(part.minutes)} phút và chở {part.trips} chuyến tiếp tế.{points > 0 && ` Phe được ${num(points)} Điểm Triều.`}{!won && ` Trùm mất ${percent(share)} máu.`}</p>
       {reward ? <p>Được {[...RESOURCES.filter((r) => reward.bag[r]).map((r) => `${num(reward.bag[r]!)} ${RESOURCE_NAME[r].toLowerCase()}`), `${reward.minutes} phút rút ngắn`, `${reward.shards.su_thi} mảnh tướng sử thi`].join(", ")} và {reward.shards.huyen_thoai} mảnh tướng huyền thoại.</p>
         : <p className="muted">{paid ? "Tuần này bạn đã nhận thưởng của trùm này rồi." : won ? "Bạn chưa góp sức trong trận này nên không có thưởng." : `Trùm chưa gục nên cần đánh đủ ${BOSS_RULE.fight} phút hoặc chở đủ ${BOSS_RULE.trips} chuyến mới có thưởng.`}</p>}
+      {reward?.moveOrders && <p>Thêm {reward.moveOrders} {MOVE_ORDER.name}.</p>}
       {reward?.gear && <p className="gear-drop"><GearImage {...reward.gear} /><span>Trang bị: <b className={`grade ${reward.gear.grade}`}>{gearName(reward.gear.kind, reward.gear.grade)}</b>. {reward.gear.kind ? "Đeo cho tướng ở mục Tướng." : "Vào mục Tướng, mở Trang bị để chọn loại."}</span></p>}
       {won && <p className="lore">{BOSS[boss].tale}</p>}
     </>
