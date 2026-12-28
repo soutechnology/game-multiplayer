@@ -29,6 +29,7 @@ export function useRead(playerId: string, chat: readonly ChatLine[]) {
 export const speaker = (l: ChatLine) => (l.tag ? `[${l.tag}] ${l.name}` : l.name);
 
 interface Props {
+  wait: number;
   chat: readonly ChatLine[]; groups: readonly ChatGroup[]; blocked: readonly { id: string; name: string }[];
   ally: AllyState | null; player: PlayerInfo; camp: CampState; unread: Record<Channel, number>;
   channel: Channel; onChannel: (channel: Channel) => void; markRead: (channel: Channel) => void;
@@ -64,7 +65,7 @@ export function ChatPanel(props: Props) {
   );
 }
 
-function Room({ channel, group, chat, ally, player, camp, run, onShow, onAlliance, onDone }: Props & { group: ChatGroup | undefined }) {
+function Room({ wait, channel, group, chat, ally, player, camp, run, onShow, onAlliance, onDone }: Props & { group: ChatGroup | undefined }) {
   const lines = chat.filter((l) => l.channel === channel);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
@@ -104,14 +105,14 @@ function Room({ channel, group, chat, ally, player, camp, run, onShow, onAllianc
       {locked ? <p className="warn">Cần Bậc Trại {CHAT.worldMarks} để nói ở kênh thế giới.</p> : (
         <form className="say" onSubmit={async (e) => {
           e.preventDefault();
-          if (!text.trim() || busy) return;
+          if (!text.trim() || busy || wait > 0) return;
           setBusy(true);
           atEnd.current = true;
           if (await run({ t: "say", channel, text })) setText("");
           setBusy(false);
         }}>
           <input value={text} onChange={(e) => setText(e.target.value)} maxLength={CHAT.maxLength} placeholder="Viết gì đó…" aria-label="Lời nhắn" enterKeyHint="send" autoComplete="off" />
-          <button className="primary" disabled={!text.trim() || busy}>Gửi</button>
+          <button className="primary" disabled={!text.trim() || busy || wait > 0}>{wait > 0 ? `Chờ ${wait}s` : "Gửi"}</button>
         </form>
       )}
     </div>

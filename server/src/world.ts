@@ -12,6 +12,7 @@ import { Alliances, type Alarm } from "./alliances.ts";
 import { BATTLE_REPORTS, battleEntry, battlesSince, dropOldBattles, loggedArmy, logFights, type BattleEntry, type BossEvent } from "./battleLog.ts";
 import { Bosses } from "./bosses.ts";
 import { Chat } from "./chat.ts";
+import { CHAT_RATE, FEEDBACK_RATE, SendLimit } from "./sendLimit.ts";
 import { applyOrder, requireTroops, type CampOrder } from "./campOrders.ts";
 import { campToRow, rowToCamp, type Database, type Db } from "./db.ts";
 import { newAccount } from "./auth.ts";
@@ -145,6 +146,8 @@ export interface ChangeOptions extends Reason {
 }
 
 export interface Player extends PlayerInfo {
+  chatLimit: SendLimit;
+  feedbackLimit: SendLimit;
   state: CampState;
   explored: ExploredMap;
   units: Map<string, Unit>;
@@ -437,6 +440,7 @@ export class World {
   private addPlayer(id: string, name: string, faction: Faction, origin: Origin, leader: Leader, campX: number, campY: number, state: CampState): Player {
     const player: Player = {
       id, name, faction, origin, leader, camp: { x: campX, y: campY }, state,
+      chatLimit: new SendLimit(CHAT_RATE), feedbackLimit: new SendLimit(FEEDBACK_RATE),
       explored: new ExploredMap(), units: new Map(), reports: [], scouted: 0, movedAt: 0, version: 0, settling: false, campId: `camp:${id}`, sessions: new Set(), queue: Promise.resolve(),
     };
     this.players.set(id, player);
@@ -2721,7 +2725,8 @@ export class World {
         this.alliances.tellOne(player.id);
         this.alliances.tellSoon(ally);
       }
-      await this.chat.greet(viewer);
+      viewer.send(this.sendLimits(player.id));
+      await Promise.all([this.chat.greet(viewer), this.moderation.greet(viewer)]);
     });
   }
 
@@ -2925,6 +2930,11 @@ export class World {
     const { x, y, vx, vy, segmentEndsAt, halted } = marchAt(unit.march, now);
     // Lẻ hơn một phần trăm ô thì mắt không thấy, mà số dài làm tin nặng thêm một phần tư.
     return { ...base, ...(halted && { halted }), x: round(x, 100), y: round(y, 100), vx: round(vx, 10_000), vy: round(vy, 10_000), until: Math.round(Math.min(segmentEndsAt, now + PREDICT_MS)) };
+  }
+
+  sendLimits(playerId: string): ServerMessage {
+    const { chatLimit, feedbackLimit } = this.players.get(playerId)!;
+    return { t: "sendLimits", chatUntil: chatLimit.until, feedbackUntil: feedbackLimit.until };
   }
 
   sendTo(playerId: string, message: ServerMessage): void {

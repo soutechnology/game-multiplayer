@@ -40,6 +40,13 @@ export function ReportPanel({ reports, onShow, onClose }: { reports: readonly Re
   );
 }
 
+function showOnMap(r: Report): boolean {
+  if (r.kind === "gift") return false;
+  if (r.kind !== "note") return true;
+  // Phản hồi góp ý cũ chỉ có lời nhắn và tọa độ trại mặc định.
+  return r.showOnMap ?? !r.text.startsWith("Ban quản trị trả lời góp ý của bạn:");
+}
+
 function dayName(at: number): string {
   const day = new Date(at).toDateString();
   const yesterday = new Date();
@@ -67,7 +74,7 @@ function Entry({ report: r, open, onToggle, onShow }: { report: Report; open: bo
       {open && (
         <div className="nk-body">
           <Details report={r} />
-          {r.kind !== "gift" && <button className="link" onClick={() => onShow(r.x, r.y)}>Xem trên bản đồ</button>}
+          {showOnMap(r) && <button className="link" onClick={() => onShow(r.x, r.y)}>Xem trên bản đồ</button>}
         </div>
       )}
     </article>

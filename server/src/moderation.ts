@@ -7,7 +7,8 @@ import type { Admin } from "./adminAuth.ts";
 import { issueRecovery } from "./auth.ts";
 import type { Database } from "./db.ts";
 import { CommandError } from "./errors.ts";
-import type { Player, World } from "./world.ts";
+import { FEEDBACK_RATE } from "./sendLimit.ts";
+import type { Player, Viewer, World } from "./world.ts";
 
 const DAY = 86_400_000;
 const PAGE = 100;
@@ -24,6 +25,9 @@ export class Moderation {
   }
 
   async load(): Promise<void> {
+    const recent = await this.world.db.selectFrom("feedback").select(["id", "player_id", "at"])
+      .where("at", ">", new Date(Date.now() - FEEDBACK_RATE.window)).orderBy("at").execute();
+    for (const row of recent) this.world.players.get(row.player_id)?.feedbackLimit.sent(row.id, row.at.getTime());
     for (const row of await this.world.db.selectFrom("penalties").selectAll().execute()) this.remember(row.player_id, { kind: row.kind, until: row.until?.getTime() ?? null, reason: row.reason });
   }
 
@@ -98,7 +102,7 @@ export class Moderation {
   /** Ghi một dòng vào nhật ký trong game của người chơi, cùng giao dịch với việc đang làm. */
   private tell(player: Player, text: string, write: (tx: Transaction<Database>) => Promise<void>): Promise<void> {
     return this.world.enqueue(player, () => this.world.change(player, (draft) => {
-      draft.reports.push({ id: randomUUID(), at: draft.now, ...player.camp, kind: "note", text });
+      draft.reports.push({ id: randomUUID(), at: draft.now, ...player.camp, kind: "note", text, showOnMap: false });
     }, { why: "tin_bao", write }));
   }
 
@@ -155,13 +159,33 @@ export class Moderation {
 
   // ---------------------------------------------------------------- Góp ý và báo lỗi
 
+  private async mailbox(playerId: string) {
+    const rows = await this.world.db.selectFrom("feedback").select(["id", "at", "kind", "text", "closed_at", "reply"])
+      .where("player_id", "=", playerId).orderBy((eb) => eb.fn.coalesce("closed_at", "at"), "desc").limit(FEEDBACK.history).execute();
+    return rows.map(({ id, kind, text, at, closed_at, reply }) => ({
+      id, kind, text, at: at.getTime(), closedAt: closed_at?.getTime() ?? null, reply,
+    }));
+  }
+
+  async greet(viewer: Viewer): Promise<void> {
+    viewer.send({ t: "myFeedback", items: await this.mailbox(viewer.playerId) });
+  }
+
+  private async refreshMailbox(playerId: string): Promise<void> {
+    if (!this.world.players.get(playerId)?.sessions.size) return;
+    this.world.sendTo(playerId, { t: "myFeedback", items: await this.mailbox(playerId) });
+  }
+
   async feedback(playerId: string, { id, kind, text, device }: Extract<Command, { t: "feedback" }>): Promise<void> {
-    const { db } = this.world;
-    await this.world.enqueue(this.world.players.get(playerId)!, async () => {
-      const { n } = await db.selectFrom("feedback").select((eb) => eb.fn.countAll().as("n"))
-        .where("player_id", "=", playerId).where("at", ">", new Date(Date.now() - DAY)).where("id", "!=", id).executeTakeFirstOrThrow();
-      if (Number(n) >= FEEDBACK.perDay) throw new CommandError("Hôm nay bạn đã gửi nhiều rồi. Mai bạn gửi tiếp nhé.");
-      await db.insertInto("feedback").values({ id, player_id: playerId, kind, text, device }).onConflict((oc) => oc.doNothing()).execute();
+    const player = this.world.players.get(playerId)!;
+    await this.world.enqueue(player, async () => {
+      const now = Date.now();
+      if (!player.feedbackLimit.check(id, now)) return;
+      const saved = await this.world.db.insertInto("feedback").values({ id, player_id: playerId, kind, text, device, at: new Date(now) })
+        .onConflict((oc) => oc.column("id").doNothing()).returning("id").executeTakeFirst();
+      if (!saved) return;
+      player.feedbackLimit.sent(id, now);
+      await this.refreshMailbox(playerId);
     });
   }
 
@@ -191,5 +215,6 @@ export class Moderation {
     };
     if (reply) await this.tell(this.world.players.get(row.player_id)!, `Ban quản trị trả lời góp ý của bạn: ${reply}`, close);
     else await this.world.db.transaction().execute(close);
+    await this.refreshMailbox(row.player_id);
   }
 }

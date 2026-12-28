@@ -93,7 +93,7 @@ function Connected({ client, token, onSignedOut, onChoosing }: { client: GameCli
 }
 
 function Playing({ client, player, onLeave }: { client: GameClient; player: PlayerInfo; onLeave: () => void }) {
-  const { status, units, outposts, devices, reports, pace, camp: saved, ally, allies, flags, news, chat, groups, blocked, sieges, tributes, trade, market, ranks, rings, regionalsAt, openedAt, docks, nature, spiral, bosses, passes, seasonEndsAt, tide, recoverable, flames, adRef } = useSyncExternalStore(client.subscribe, client.getSnapshot);
+  const { status, units, outposts, devices, reports, pace, camp: saved, ally, allies, flags, news, chat, myFeedback, chatUntil, feedbackUntil, groups, blocked, sieges, tributes, trade, market, ranks, rings, regionalsAt, openedAt, docks, nature, spiral, bosses, passes, seasonEndsAt, tide, recoverable, flames, adRef } = useSyncExternalStore(client.subscribe, client.getSnapshot);
   const now = useNow(client);
   const day = worldDay(now, openedAt, pace);
   // Tính lại mỗi giây và ngay khi máy chủ gửi trạng thái mới.
@@ -112,6 +112,14 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
   const [target, setTarget] = useState<Target | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [mapError, setMapError] = useState(false);
+  const feedbackKey = "trieu-rut.gop-y." + player.id;
+  const [seenReply, setSeenReply] = useState(() => Number(localStorage.getItem(feedbackKey)) || 0);
+  const latestReply = myFeedback.find((item) => item.reply)?.closedAt ?? 0;
+  const unreadReply = latestReply > seenReply;
+  const readReplies = useCallback((at: number) => {
+    setSeenReply(at);
+    localStorage.setItem(feedbackKey, String(at));
+  }, [feedbackKey]);
   const [seenReport, setSeenReport] = useState(reports[0]?.id);
   const [channel, setChannel] = useState<Channel>("the_gioi");
   const [hidden, setHidden] = useState<readonly string[]>([]);
@@ -568,7 +576,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
     { name: "Chợ", icon: "giao_thuong", dot: Boolean(tradeCalls(trade, player.id)), open: () => setPanel({ kind: "trade" }) },
     { name: "Bảng đua", icon: "bang_dua", open: () => setPanel({ kind: "ranks" }) },
     { name: "Mã quà", icon: "khoa", open: () => setPanel({ kind: "coupon" }) },
-    { name: "Góp ý", icon: "hiep_dinh", open: () => setPanel({ kind: "feedback" }) },
+    { name: "Góp ý", icon: "hiep_dinh", dot: unreadReply, open: () => setPanel({ kind: "feedback" }) },
     { name: "Cài đặt", icon: "cai_dat", dot: !recoverable && marksOf(camp) >= 2, open: () => setPanel({ kind: "settings" }) },
   ];
 
@@ -792,14 +800,17 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
       )}
       {panel?.kind === "chat" && (
         <ChatPanel
-          chat={chat} groups={groups} blocked={blocked} ally={ally} player={player} camp={camp} unread={unread} channel={channel} onChannel={setChannel} markRead={markRead}
+          wait={Math.max(0, Math.ceil((chatUntil - client.now()) / 1000))} chat={chat} groups={groups} blocked={blocked} ally={ally} player={player} camp={camp} unread={unread} channel={channel} onChannel={setChannel} markRead={markRead}
           run={run} onShow={lookAt} onAlliance={() => setPanel({ kind: "alliance" })} onDone={setNotice} onClose={closePanel}
         />
       )}
       {panel?.kind === "settings" && <SettingsPanel client={client} name={player.name} rewards={camp.flames} recoverable={recoverable} devices={devices} onLeave={onLeave} onClose={closePanel} />}
       {panel?.kind === "bag" && <BagPanel camp={camp} run={run} onGather={gather} onLeaders={() => setPanel({ kind: "leaders" })} onClose={closePanel} />}
       {panel?.kind === "coupon" && <CouponPanel run={run} onDone={setNotice} onClose={closePanel} />}
-      {panel?.kind === "feedback" && <FeedbackPanel run={run} onDone={setNotice} onClose={closePanel} />}
+      {panel?.kind === "feedback" && (
+        <FeedbackPanel items={myFeedback} unread={unreadReply} onRead={readReplies} wait={Math.max(0, Math.ceil((feedbackUntil - client.now()) / 1000))}
+          run={run} onDone={setNotice} onClose={closePanel} />
+      )}
       {panel?.kind === "ranks" && <RankPanel ranks={ranks} now={now} onAsk={client.askRanks} onClose={closePanel} />}
       {panel?.kind === "trade" && (
         <TradePanel tributes={tributes} trade={trade} market={market} camp={camp} player={player} now={now} pace={pace} to={panel.to} run={run} onVisit={client.visitMarket} onClose={closePanel} />

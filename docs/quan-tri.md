@@ -22,7 +22,7 @@ Ký hiệu: ✅ đã có trong game · 🟡 có một phần · 📝 mới là k
 | Xử lý tài khoản | Khóa hoặc cấm chat 1, 3, 7, 30 ngày hay không có hạn, gỡ phạt, cấp mã khôi phục. Phải ghi lý do, người chơi đọc được lý do phạt. Mỗi việc có nhật ký ở trang của người đó |
 | Thông báo hệ thống | Viết một thông báo, xác nhận rồi gửi tới kênh Thế giới của mọi người chơi ở mọi thế giới, tô nổi là tin của hệ thống và nổi trên màn hình game 15 giây. Tối đa 500 ký tự, giữ 1 ngày như tin chat. Gỡ được thông báo gửi nhầm |
 | Báo cáo chat | Báo cáo gộp theo từng dòng, xem số lần người đó từng bị xử lý, rồi bỏ qua, xóa dòng, hoặc xóa và cấm chat |
-| Góp ý | Đọc góp ý và báo lỗi gửi từ trong game, kèm bản game và loại máy. Trả lời thì người gửi đọc được trong Nhật ký |
+| Góp ý | Đọc góp ý và báo lỗi gửi từ trong game, kèm bản game và loại máy. Người gửi đọc phản hồi ở **Thêm → Góp ý → Hộp thư** và **Thêm → Nhật ký** |
 | Quà đã tặng | Ai tặng, cho ai, bao nhiêu, vì sao, lúc nào |
 | Mã mời chơi thử | Công tắc chơi thử kín (mặc định bật): chỉ ai giữ mã còn bật mới vào được game, kể cả tài khoản đã có. Tạo nhiều mã một lần, chọn mỗi mã cho mấy tài khoản, xem ai đang giữ. Mỗi tài khoản nhập mã một lần; tắt mã thì người giữ mã bị đẩy ra trong khoảng 10 giây. Người chưa đăng nhập gặp trang gác cổng, nhập đúng mã mới vào trang trong. Đường dẫn trang game kèm `?moi=MÃ` điền sẵn ô mã. Wiki trên GitHub vẫn công khai. Có sẵn mã `BYPASSVN` cho 20 tài khoản; kho mã công khai nên hãy tắt nó khi đã tạo mã riêng |
 | Mã quà tặng | Tạo mã để quảng bá game: tick chọn bất kỳ vật phẩm nào, nhập số lượng tùy ý, đặt số lượt và số ngày dùng được, tự đặt mã hoặc để máy sinh. Tắt và mở lại được. Người chơi nhập ở mục “Mã quà”, mỗi tài khoản một lần. Mã dùng được ở mọi thế giới |
