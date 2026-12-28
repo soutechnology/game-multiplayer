@@ -84,7 +84,7 @@ describe("kho đồ", () => {
     c.leaders.gear.bag = { "bua:quy": 1 };
     wearGear(c, "kieu_thanh_moc", "bua", "quy", [], 0);
     c.leaders.owned.kieu_thanh_moc!.hp = { value: 1, at: 0, rate: 0 };
-    const { dead } = hurtLeaders(c, { chief: "kieu_thanh_moc", beat: 1 }, { won: false, share: 1, war: true, solo: false }, 0, 1);
+    const { dead } = hurtLeaders(c, { chief: "kieu_thanh_moc" }, { won: false, share: 1, war: true, solo: false }, 0, 1);
     expect(dead).toEqual(["kieu_thanh_moc"]);
     expect(c.leaders.gear).toMatchObject({ bag: { "bua:quy": 1 }, worn: {} });
   });
@@ -105,7 +105,7 @@ describe("trang bị trong trận", () => {
     const c = camp();
     c.leaders.owned.do_thach_kien = structuredClone(c.leaders.owned.kieu_thanh_moc!);
     c.leaders.gear.worn = { kieu_thanh_moc: worn };
-    return leadSide(c, as === "chief" ? { chief: "kieu_thanh_moc", beat: 10 } : { chief: "do_thach_kien", deputy: "kieu_thanh_moc", beat: 10 })!;
+    return leadSide(c, as === "chief" ? { chief: "kieu_thanh_moc" } : { chief: "do_thach_kien", deputy: "kieu_thanh_moc" })!;
   };
   const troops = { "vach_da:1": 100_000 };
   /** Số quân hai bên còn sau nhịp đầu. */
@@ -127,7 +127,7 @@ describe("trang bị trong trận", () => {
     const lost = (worn: object) => {
       const c = camp();
       c.leaders.gear.worn = { kieu_thanh_moc: worn };
-      hurtLeaders(c, { chief: "kieu_thanh_moc", beat: 1 }, { won: false, share: 0.5, war: true, solo: false }, 0, 1);
+      hurtLeaders(c, { chief: "kieu_thanh_moc" }, { won: false, share: 0.5, war: true, solo: false }, 0, 1);
       return 100 - c.leaders.owned.kieu_thanh_moc!.hp.value;
     };
     expect(lost({ bua: "quy" }) / lost({})).toBeCloseTo(0.85);

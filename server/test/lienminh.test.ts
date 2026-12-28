@@ -65,6 +65,45 @@ describe("liên minh", () => {
     expect((await sql.query("select 1 from alliances")).rowCount).toBe(0);
   });
 
+  it("cấp bậc R1 đến R5: R3 duyệt người, phó sửa hồ sơ, điều kiện vào, cống hiến còn nguyên sau khi khởi động lại", async () => {
+    const [an, binh, chi, dung] = await crowd(1, ["Anh", "sa_lu"], ["Binh", "sa_lu"], ["Chi", "sa_lu"], ["Dung", "sa_lu"]) as [Device, Device, Device, Device];
+    const ally = await found(an);
+    expect(await binh.command({ t: "allyJoin", ally })).toBeNull();
+    expect(await chi.command({ t: "allyJoin", ally })).toBeNull();
+    await an.until(() => state(an)!.members.length === 3);
+
+    expect(await binh.command({ t: "allyProfile", notice: "x" })).toMatch(/phó/);
+    expect(await an.command({ t: "allyRank", player: idOf(binh), rank: "r3" })).toBeNull();
+    expect(await an.command({ t: "allyOpen", open: false })).toBeNull();
+    expect(await dung.command({ t: "allyJoin", ally })).toBeNull();
+    await binh.until(() => state(binh)?.requests.length === 1);
+    expect(state(chi)!.requests).toEqual([]);
+    expect(await chi.command({ t: "allyAnswer", player: idOf(dung), accept: true })).toMatch(/R3/);
+    expect(await binh.command({ t: "allyKick", player: idOf(chi) })).toMatch(/phó/);
+    expect(await binh.command({ t: "allyAnswer", player: idOf(dung), accept: false })).toBeNull();
+
+    expect(await an.command({ t: "allyRank", player: idOf(binh), rank: "pho" })).toBeNull();
+    expect(await binh.command({ t: "allyRank", player: idOf(chi), rank: "r2" })).toBeNull();
+    expect(await binh.command({ t: "allyRank", player: idOf(chi), rank: "pho" })).toMatch(/không đổi được/);
+    expect(await binh.command({ t: "allyRank", player: idOf(an), rank: "r2" })).toMatch(/không đổi được/);
+    expect(await binh.command({ t: "allyProfile", emblem: 5, intro: "Cày chăm, không bỏ nhau.", notice: "Tối nay góp kho.", minMarks: 60 })).toBeNull();
+    await an.until(() => state(an)!.minMarks === 60);
+    expect(state(an)).toMatchObject({ emblem: 5, notice: "Tối nay góp kho.", intro: "Cày chăm, không bỏ nhau." });
+    expect(state(an)!.power).toBeGreaterThan(0);
+    expect(await dung.command({ t: "allyJoin", ally })).toMatch(/Bậc Trại 60/);
+
+    expect(await chi.command({ t: "allyGive", bag: { go: 1_000 } })).toBeNull();
+    const mine = () => state(chi)!.members.find((m) => m.id === idOf(chi))!;
+    await chi.until(() => mine().weekGiven > 0);
+    const given = mine().given;
+
+    await reboot(async () => {});
+    const again = await login("Chi");
+    await again.until(() => state(again) !== null);
+    expect(state(again)).toMatchObject({ emblem: 5, notice: "Tối nay góp kho.", minMarks: 60, rank: "r2" });
+    expect(state(again)!.members.find((m) => m.id === state(again)!.members.find((x) => x.name.endsWith("Chi"))!.id)).toMatchObject({ given, weekGiven: given });
+  });
+
   it("liên minh làm quen: người đầu đứng ra, người sau vào cùng, không cần Bậc Trại hay tài nguyên", async () => {
     const [an, binh] = await crowd(1, ["MoiMot", "sa_lu"], ["MoiHai", "sa_lu"]) as [Device, Device];
     expect(await an.command({ t: "allyStarter" })).toBeNull();

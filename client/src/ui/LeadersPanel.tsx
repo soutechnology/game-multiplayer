@@ -1,6 +1,6 @@
 import { useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import {
-  BOND, FACTION_NAME, GENERAL, GENERALS, GROUNDS, GROUND_NAME, RARITY_NAME, SHARDS, SKILLS, SKILL_MAX,
+  BOND, FACTION_NAME, GENERAL, GENERALS, GROUNDS, GROUND_NAME, RAGE_BEATS, RARITY_NAME, SHARDS, SKILLS, SKILL_MAX,
   FLAME_NAME, leaderAid,
   bondOf, countTroops, expToNext, favourName, isGrave, leaderBusy, leaderHp, leaderCap, levelForSkill, orderText, ownedLeaders, skillBlocked, skillCost, skillText, unlockBlocked, unlockCost,
   tuning, FORCE_NAME, forceOf,
@@ -225,7 +225,10 @@ function Fit({ general, troops }: { general: General; troops: Troops }) {
   }
 }
 
-/** Chọn tướng chính, phó tướng và nhịp ra lệnh cho đạo quân sắp đi. */
+/** Lệnh tướng tự ra khi nộ đầy, nên chỉ cần nói cho người chơi biết. */
+const rageHint = `Nộ đầy sau ${RAGE_BEATS} nhịp đánh thì tướng tự ra lệnh, nộ về 0 rồi tích tiếp.`;
+
+/** Chọn tướng chính và phó tướng cho đạo quân sắp đi. */
 export function LeadPicker({ camp, troops, busy, now, pace, lead, onChange, calm = false }: { /** Đi việc không đánh nhau thì không hỏi lệnh. */ calm?: boolean; camp: CampState; troops: Troops; busy: readonly General[]; now: number; pace: number; lead: Lead | null; onChange: (lead: Lead | null) => void }) {
   const free = ownedLeaders(camp).filter((g) => !leaderBusy(camp, g, busy, now, pace));
   if (!free.length) return <p className="muted">Không có tướng nào rảnh. Đạo này đi không có tướng.</p>;
@@ -239,20 +242,17 @@ export function LeadPicker({ camp, troops, busy, now, pace, lead, onChange, calm
         <label className="field">Tướng dẫn quân
           <Select value={chief ?? ""} onChange={(v) => {
             const next = v as General | "";
-            onChange(next ? { chief: next, beat: lead?.beat ?? 1, ...(lead?.deputy && lead.deputy !== next && { deputy: lead.deputy }) } : null);
+            onChange(next ? { chief: next, ...(lead?.deputy && lead.deputy !== next && { deputy: lead.deputy }) } : null);
           }}><option value="">Không có tướng</option>{free.map(option)}</Select>
         </label>
         {chief && lead && (
           <>
             {free.length > 1 && <label className="field">Phó tướng
-              <Select value={lead.deputy ?? ""} onChange={(v) => onChange({ chief, beat: lead.beat, ...(v && { deputy: v as General }) })}><option value="">Không có</option>{free.filter((g) => g !== chief).map(option)}</Select>
-            </label>}
-            {!calm && beats > 0 && <label className="field">Ra lệnh {GENERAL[chief].order} ở
-              <Select value={lead.beat} onChange={(v) => onChange({ ...lead, beat: Number(v) })}>{Array.from({ length: tuning().rules.maxBeats }, (_, i) => <option key={i} value={i + 1}>nhịp {i + 1}</option>)}</Select>
+              <Select value={lead.deputy ?? ""} onChange={(v) => onChange({ chief, ...(v && { deputy: v as General }) })}><option value="">Không có</option>{free.filter((g) => g !== chief).map(option)}</Select>
             </label>}
             {!calm && <>
               <Fit general={chief} troops={troops} />
-              <p className="muted">{GENERAL[chief].order}: {orderText(chief, orderScale(camp.leaders.owned[chief]!.skills[0]))}{orderMax(chief, camp.leaders.owned[chief]!.skills[0])}</p>
+              <p className="muted">{GENERAL[chief].order}: {orderText(chief, orderScale(camp.leaders.owned[chief]!.skills[0]))}{orderMax(chief, camp.leaders.owned[chief]!.skills[0])}{beats > 0 && ` ${rageHint}`}</p>
             </>}
           </>
         )}
@@ -275,7 +275,7 @@ export function ChiefStep({ camp, busy, now, pace, lead, onChange, calm, onNext 
           const away = leaderBusy(camp, g, busy, now, pace);
           return (
             <button key={g} disabled={away !== null} aria-pressed={g === chief} title={away ?? undefined}
-              onClick={() => onChange({ chief: g, beat: lead?.beat ?? 1, ...(lead?.deputy && lead.deputy !== g && { deputy: lead.deputy }) })}>
+              onClick={() => onChange({ chief: g, ...(lead?.deputy && lead.deputy !== g && { deputy: lead.deputy }) })}>
               <Portrait general={g} size={72} />
               <b>{GENERAL[g].name}</b>
               <small>{away ? (busy.includes(g) ? "Đang đi vắng" : "Chưa đi được") : `Cấp ${camp.leaders.owned[g]!.level}, ${Math.round(leaderHp(camp, g, now, pace))}% máu`}</small>
@@ -284,14 +284,12 @@ export function ChiefStep({ camp, busy, now, pace, lead, onChange, calm, onNext 
         })}
       </div>
       {chief && lead && deputies.length > 0 && <label className="field">Phó tướng
-        <Select value={lead.deputy ?? ""} onChange={(v) => onChange({ chief, beat: lead.beat, ...(v && { deputy: v as General }) })}>
+        <Select value={lead.deputy ?? ""} onChange={(v) => onChange({ chief, ...(v && { deputy: v as General }) })}>
           <option value="">Không có</option>
           {deputies.map((g) => <option key={g} value={g}>{GENERAL[g].name}, cấp {camp.leaders.owned[g]!.level}</option>)}
         </Select>
       </label>}
-      {!calm && chief && lead && beats > 0 && <label className="field">Ra lệnh {GENERAL[chief].order} ở
-        <Select value={lead.beat} onChange={(v) => onChange({ ...lead, beat: Number(v) })}>{Array.from({ length: tuning().rules.maxBeats }, (_, i) => <option key={i} value={i + 1}>nhịp {i + 1}</option>)}</Select>
-      </label>}
+      {!calm && chief && beats > 0 && <p className="muted">{GENERAL[chief].order}: {rageHint}</p>}
       <button className="primary" disabled={!chief} onClick={onNext}>Chọn lính đi theo</button>
       <button onClick={() => { onChange(null); onNext(); }}>Đi không có tướng</button>
     </div>

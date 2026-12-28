@@ -7,7 +7,7 @@ import { popAt } from "../src/fx/numbers.ts";
 import { onArc } from "../src/fx/overlay.ts";
 import { FrameWatch, Quality, guessLevel, type Level } from "../src/fx/quality.ts";
 import { battleAt } from "../src/game/battleClock.ts";
-import { ORDER_EFFECT } from "../src/game/battleFx.ts";
+import { ORDER_FX } from "../src/game/battleFx.ts";
 
 const assets = new URL("../../assets/", import.meta.url);
 const memory = (start: Record<string, string> = {}) => {
@@ -71,14 +71,27 @@ describe("Hình và tiếng của hiệu ứng", () => {
   });
 
   it("lệnh của từng tướng trỏ đúng hiệu ứng có thật", () => {
-    const orders = new Set(GENERALS.map((g) => GENERAL[g].order));
-    for (const [order, effect] of Object.entries(ORDER_EFFECT)) {
-      expect(orders.has(order), order).toBe(true);
-      expect(EFFECTS).toContain(effect);
-    }
+    const orders = GENERALS.map((g) => GENERAL[g].order);
+    expect(Object.keys(ORDER_FX).sort()).toEqual([...orders].sort());
     // Lệnh nào cũng có hiệu ứng riêng, không mượn cột lửa lên cấp nhà.
-    for (const order of orders) expect(ORDER_EFFECT[order], order).toBeDefined();
-    expect(Object.values(ORDER_EFFECT)).not.toContain("nang_cap");
+    for (const [order, fx] of Object.entries(ORDER_FX))
+      for (const effect of [fx.self, fx.hit ?? fx.self]) {
+        expect(EFFECTS, order).toContain(effect);
+        expect(effect, order).not.toBe("nang_cap");
+      }
+  });
+
+  it("mỗi tướng một dáng chiêu riêng, không hai tướng nào giống nhau", () => {
+    const looks = Object.values(ORDER_FX).map((fx) => JSON.stringify([fx.self, fx.tint, fx.shot, fx.hit]));
+    expect(new Set(looks).size).toBe(looks.length);
+  });
+
+  it("lệnh có tính nhịp trong trận thì có đòn bay sang địch rồi nổ ở đó, lệnh ngoài nhịp thì không", () => {
+    for (const g of GENERALS) {
+      const fx = ORDER_FX[GENERAL[g].order]!;
+      expect(fx.shot !== undefined, g).toBe(GENERAL[g].beats > 0);
+      expect(fx.hit !== undefined, g).toBe(GENERAL[g].beats > 0);
+    }
   });
 
   it("đồ nhận được bay đúng từ chỗ bấm tới ô tài nguyên", () => {

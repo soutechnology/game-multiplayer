@@ -42,8 +42,9 @@ export interface Database {
   alliances: {
     id: string; name: string; tag: string; color: number; faction: Faction; open: boolean;
     treasury: JsonOf<Bag>; levels: JsonOf<AllyLevels>; study: Json<{ line: AllyLine; startAt: number; endAt: number } | null>; created_at: Generated<Date>;
+    emblem: Generated<number>; intro: Generated<string>; notice: Generated<string>; min_marks: Generated<number>;
   };
-  alliance_members: { player_id: string; alliance_id: string; rank: AllyRank; given: number; day: number; given_today: number; joined_at: Generated<Date> };
+  alliance_members: { player_id: string; alliance_id: string; rank: AllyRank; given: number; day: number; given_today: number; joined_at: Generated<Date>; helped: Generated<number>; week: Generated<number>; week_given: Generated<number>; week_helped: Generated<number> };
   alliance_requests: { alliance_id: string; player_id: string };
   flags: { id: string; alliance_id: string; x: number; y: number; first: boolean; anchor: boolean; ready_at: Date; burn: Json<{ by: string; until: number } | null> };
   flag_ruins: { x: number; y: number; alliance_id: string; until: Date };

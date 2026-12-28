@@ -5,7 +5,7 @@ export type Mote = "khoi" | "bui" | "tia" | "la" | "dom" | "tan" | "loe" | "manh
 /** Đồ ném trong trận: tên, lao, đá, bầu lửa. */
 export type Missile = "ten" | "lao" | "da" | "binh";
 interface Grain { sprite: Sprite; kind: Mote; vx: number; vy: number; spin: number; born: number; life: number; size: number; grow: number; sway: number; alpha: number; fall: number }
-interface Shot { sprite: Sprite; kind: Missile; x0: number; y0: number; x1: number; y1: number; high: number; born: number; life: number; unit: number; land: (() => void) | null }
+interface Shot { sprite: Sprite; kind: Missile | Mote; x0: number; y0: number; x1: number; y1: number; high: number; born: number; life: number; unit: number; land: (() => void) | null }
 
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
 const one = (name: string, count: number) => `${name}_${Math.floor(Math.random() * count)}`;
@@ -73,13 +73,17 @@ export class Particles {
     this.live.push({ sprite, kind, born: now, ...shape, vx: shape.vx * k, vy: shape.vy * k, sway: shape.sway * k, size: shape.size * unit, grow: shape.grow * unit, fall: (kind === "manh" ? 780 : 620) * k });
   }
 
-  /** Một vật ném bay vòng cung từ chỗ này sang chỗ kia, tới nơi thì gọi land. */
-  throwAt(kind: Missile, from: readonly [number, number], to: readonly [number, number], high: number, life: number, unit: number, now: number, land: (() => void) | null): void {
-    const texture = this.textures[kind];
+  /**
+   * Một vật bay vòng cung từ chỗ này sang chỗ kia, tới nơi thì gọi land. Đồ ném giữ cỡ của nó,
+   * còn hạt (lá, giọt nước, đốm sáng của đòn tướng) thì cỡ và màu do người gọi chọn.
+   */
+  throwAt(kind: Missile | Mote, from: readonly [number, number], to: readonly [number, number], high: number, life: number, unit: number, now: number, land: (() => void) | null, size?: number, tint = 0xffffff): void {
+    const mote = kind in PICK ? (kind as Mote) : null;
+    const texture = this.textures[mote ? PICK[mote]() : kind];
     if (!texture) return land?.();
-    const sprite = this.sprite(texture, ...from, 0xffffff, false);
+    const sprite = this.sprite(texture, ...from, tint, mote !== null && !SOLID.has(mote));
     sprite.alpha = 1;
-    sprite.scale.set((unit * { ten: 0.42, lao: 0.62, da: 0.4, binh: 0.38 }[kind]) / texture.orig.width);
+    sprite.scale.set((unit * (size ?? { ten: 0.42, lao: 0.62, da: 0.4, binh: 0.38 }[kind as Missile])) / texture.orig.width);
     this.shots.push({ sprite, kind, x0: from[0], y0: from[1], x1: to[0], y1: to[1], high, born: now, life, unit, land });
   }
 

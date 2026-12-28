@@ -83,8 +83,43 @@ export const cssColor = (color: number) => `#${color.toString(16).padStart(6, "0
 /** Vành ngoài là vùng an toàn. Mọi chỗ bên trong là vùng chiến tranh. */
 export const isWarLand = (x: number, y: number) => Math.hypot(x, y) < SITES.homeRadius;
 
-export type AllyRank = "chu" | "pho" | "thanh_vien";
-export const RANK_NAME: Record<AllyRank, string> = { chu: "Chủ liên minh", pho: "Phó", thanh_vien: "Thành viên" };
+/** Năm bậc từ R5 xuống R1. "thanh_vien" là R1, giữ tên cũ để dữ liệu đang có không phải đổi. */
+export const ALLY_RANKS = ["chu", "pho", "r3", "r2", "thanh_vien"] as const;
+export type AllyRank = (typeof ALLY_RANKS)[number];
+export const RANK_NAME: Record<AllyRank, string> = { chu: "Chủ liên minh", pho: "Phó", r3: "Tinh anh", r2: "Nòng cốt", thanh_vien: "Thành viên" };
+export const RANK_LEVEL: Record<AllyRank, number> = { chu: 5, pho: 4, r3: 3, r2: 2, thanh_vien: 1 };
+export const RANK_USE: Record<AllyRank, string> = {
+  chu: "Toàn quyền: nghiên cứu, phong bậc, giao quyền chủ",
+  pho: "Cắm và tháo cờ, tuyên chiến, sửa hồ sơ và thông báo, phong bậc R1 đến R3",
+  r3: "Duyệt người xin vào",
+  r2: "Bậc ghi nhận người góp sức đều",
+  thanh_vien: "Người mới vào",
+};
+/** Phó và chủ: được quyết việc của cả liên minh. */
+export const isOfficer = (rank: AllyRank) => RANK_LEVEL[rank] >= RANK_LEVEL.pho;
+/** Từ R3 được nhận người. */
+export const canRecruit = (rank: AllyRank) => RANK_LEVEL[rank] >= RANK_LEVEL.r3;
+/** Ai phong được cho ai: chủ phong mọi bậc, phó chỉ đổi qua lại giữa R1 đến R3. Không ai tự phong mình. */
+export const canPromote = (by: AllyRank, from: AllyRank, to: AllyRank) =>
+  by === "chu" ? from !== "chu" : by === "pho" && RANK_LEVEL[from] < RANK_LEVEL.pho && RANK_LEVEL[to] < RANK_LEVEL.pho;
+/** Chỉ mời được người bậc thấp hơn mình, và phải từ phó trở lên. */
+export const canKick = (by: AllyRank, target: AllyRank) => isOfficer(by) && RANK_LEVEL[target] < RANK_LEVEL[by];
+
+/** Huy hiệu là một số: hình khiên nhân với dấu hiệu ở giữa. */
+export const EMBLEM = { shapes: 4, signs: 8 } as const;
+export const EMBLEM_COUNT = EMBLEM.shapes * EMBLEM.signs;
+
+export const PROFILE = { name: [3, 24], tag: [2, 4], intro: 120, notice: 300, maxMinMarks: 100 } as const;
+export const LABEL_PATTERN = /^[\p{L}\p{M}\p{N}_ ]+$/u;
+/** Vì sao một tên hay ký hiệu chưa dùng được. null là được. Máy khách báo đúng câu này trước khi gửi. */
+export function labelProblem(text: string, what: string, [min, max]: readonly [number, number]): string | null {
+  const clean = text.trim();
+  if (!clean) return `Hãy nhập ${what}.`;
+  if (!LABEL_PATTERN.test(clean)) return `${what[0]!.toUpperCase()}${what.slice(1)} chỉ được gồm chữ, số, dấu cách và dấu gạch dưới.`;
+  if (clean.length < min) return `${what[0]!.toUpperCase()}${what.slice(1)} cần ít nhất ${min} ký tự.`;
+  if (clean.length > max) return `${what[0]!.toUpperCase()}${what.slice(1)} dài tối đa ${max} ký tự, đang có ${clean.length}.`;
+  return null;
+}
 
 export interface FlagPoint { x: number; y: number; anchor: boolean; readyAt: number }
 
@@ -108,7 +143,7 @@ export function claimAt<T extends { x: number; y: number; since: number; id: str
 export const inLand = (live: readonly FlagPoint[], x: number, y: number) =>
   live.some((f) => Math.hypot(f.x - x, f.y - y) <= FLAG.radius);
 
-export interface AllyBrief { id: string; name: string; tag: string; color: number; faction: Faction }
+export interface AllyBrief { id: string; name: string; tag: string; color: number; faction: Faction; emblem: number }
 
 export interface FlagView {
   id: string; x: number; y: number;
@@ -135,11 +170,24 @@ export type AllyNews = { id: string; at: number } & (
   | { kind: "text"; text: string; x?: number; y?: number }
 );
 
-export interface AllyMember { id: string; name: string; rank: AllyRank; marks: number; given: number; online: boolean; camp: { x: number; y: number }; inLand: boolean }
+export interface AllyMember {
+  id: string; name: string; rank: AllyRank; marks: number; online: boolean; camp: { x: number; y: number }; inLand: boolean;
+  power: number;
+  /** Lần cuối có mặt trong game. */
+  seenAt: number;
+  /** Cống hiến: điểm tài nguyên đã góp kho và số việc đã giúp, tổng từ lúc vào và riêng tuần này. */
+  given: number; helped: number; weekGiven: number; weekHelped: number;
+}
 
 /** Toàn bộ chuyện trong liên minh, chỉ gửi cho thành viên. */
 export interface AllyState extends AllyBrief {
   open: boolean;
+  intro: string;
+  notice: string;
+  /** Bậc Trại tối thiểu để vào. 0 là không đòi. */
+  minMarks: number;
+  /** Lực chiến của liên minh, tính như bảng xếp hạng. */
+  power: number;
   rank: AllyRank;
   treasury: Bag;
   levels: AllyLevels;
@@ -161,7 +209,7 @@ export interface AllyState extends AllyBrief {
   news: AllyNews[];
 }
 
-export interface AllyListing extends AllyBrief { members: number; open: boolean; asked: boolean }
+export interface AllyListing extends AllyBrief { members: number; open: boolean; asked: boolean; leader: string; power: number; intro: string; minMarks: number }
 
 // ------------------------------------------------------------------ Chat
 

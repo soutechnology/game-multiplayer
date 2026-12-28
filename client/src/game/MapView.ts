@@ -3,7 +3,7 @@ import { Viewport } from "pixi-viewport";
 import {
   type Faction,
   type Ring,
-  PASS, PASS_NAME, PASS_STAGES, PASS_STAGE_NAME, type PassView, BEAST, CHUNK, FLAG, FOG_CELL, GENERAL, RING, RINGS, SIEGE, countTroops, facePoint, isSolo, leaderHp, marchAt, meterAt, supply, ringAt, wallLeft, type BattleView, type BossView, type Disaster, type General, type Building, type FlagView, type OtherEntity, type OwnUnit, type Site, barrierAt, OUTPOST, Tile } from "@game/shared";
+  PASS, PASS_NAME, PASS_STAGES, PASS_STAGE_NAME, type PassView, BEAST, CHUNK, FLAG, FOG_CELL, GENERAL, RING, RINGS, SIEGE, countTroops, facePoint, isSolo, leaderHp, marchAt, meterAt, supply, ringAt, wallLeft, type BattleView, type BossView, type Disaster, type General, type Building, type FlagView, type OtherEntity, type OwnUnit, type Site, barrierAt, OUTPOST, Tile, rageAt, tuning } from "@game/shared";
 import { audio, roarOf, type Sound } from "../fx/audio.ts";
 import { reducedMotion } from "../fx/motion.ts";
 import { Numbers } from "../fx/numbers.ts";
@@ -19,7 +19,7 @@ import { Actor, FACTION_COLOR, frameOf, loadModel, type ActorLook, type Model } 
 import { battleAt, fightLeft } from "./battleClock.ts";
 import { mainBranch } from "./branch.ts";
 import { gathered } from "./gather.ts";
-import { ORDER_EFFECT, land, launch } from "./battleFx.ts";
+import { castOrder, land, launch } from "./battleFx.ts";
 import { BOSS_HEIGHT, BossSprite, bossLook } from "./bossSprite.ts";
 import { CampScene, type CampLook } from "./campScene.ts";
 import { closeRigStage, isRigged, openRigStage, rigStage } from "./rigStage.ts";
@@ -339,7 +339,7 @@ export class MapView {
     this.relevel = quality.subscribe(() => this.applyLevel());
     this.applyLevel();
     // Giữ sẵn hình các hiệu ứng hay dùng, để lần đầu không bị trễ rồi bỏ mất.
-    keepEffects(["no", "chem", "soc", "lenh", "nang_cap", "mung", "hoi_phuc", "khien", "trieu"]);
+    keepEffects(["no", "chem", "soc", "lenh", "nang_cap", "mung", "hoi_phuc", "khien", "trieu", "set"]);
     this.viewport.on("clicked", ({ world, screen }) => this.click(world.x, world.y, screen.x, screen.y));
     this.viewport.on("moved", () => this.events.onMove());
     this.app.renderer.on("resize", () => {
@@ -515,20 +515,14 @@ export class MapView {
     this.callOrder(actor, GENERAL.ma_phi_van.order, boost);
   }
 
-  /** Tướng cất tiếng: vòng hô loang ra theo màu phe, lệnh đỡ đòn thì dựng khiên sáng. */
-  private callOrder(actor: Actor, order: string, boost: number): void {
+  /** Tướng cất tiếng: vòng hô loang ra theo màu phe, rồi tung đòn riêng của tướng. toward: hướng quân địch, 0 là không có. */
+  private callOrder(actor: Actor, order: string, boost: number, toward = 0): void {
     const { motes, effects } = this;
     if (!this.active || !motes || !effects) return;
     const seconds = performance.now() / 1000;
     const [x, y] = [actor.x, actor.y - 26 * boost];
     effects.play("lenh", x, y - 60 * boost, { size: 250 * boost });
-    // Mưa Lá là lệnh đánh mạnh hơn: lá rơi phủ quân mình, sóng đỏ cam và tàn lửa bốc lên.
-    const rage = order === GENERAL.kieu_thanh_moc.order;
-    effects.play(ORDER_EFFECT[order] ?? "lenh", x, y, { size: 220 * boost, delay: 160, ...(rage ? { tint: 0xff8a3a } : {}) });
-    if (rage) {
-      for (let i = motes.many(26); i > 0; i--) motes.emit("la", x + (Math.random() - 0.5) * 190 * boost, y - (60 + Math.random() * 90) * boost, 90 * boost, seconds);
-      for (let i = motes.many(20); i > 0; i--) motes.emit("tia", x + (Math.random() - 0.5) * 130 * boost, y, 120 * boost, seconds, 0xff6a2a);
-    }
+    castOrder(motes, effects, order, [x, y], toward * 2 * FIGHT_GAP * boost, boost, seconds);
     motes.emit("loe", x, y - 40 * boost, 130 * boost, seconds, actor.color);
     for (let i = motes.many(22); i > 0; i--) motes.emit("tan", x, y - 50 * boost, 120 * boost, seconds, i % 2 ? actor.color : 0xffe9a8);
     this.shake(5);
@@ -1165,8 +1159,9 @@ export class MapView {
         // Tướng đi một mình thì thanh máu là máu của chính tướng.
         actor.caption = `${fled(counts[0], ours)}${alone ? `${Math.round((counts[0] / Math.max(1, ours)) * hpNow)}% máu` : `${counts[0]} lính`}`;
         const shouts = shoutsAt(task.battle, task.since, task.until, now, [army.leaders?.chief, task.kind === "duel" ? task.foe.leader : undefined]);
-        if (actor.shout(shouts[0], seconds)) this.callOrder(actor, shouts[0]!, boost);
+        if (actor.shout(shouts[0], seconds)) this.callOrder(actor, shouts[0]!, boost, 1);
         actor.setVitals(null, meterAt(army.vigor, now, pace) / 100);
+        actor.setRage(rageNow(task.battle, army.leaders?.chief, task.since, task.until, now));
         const id = `foe:${unit.id}`;
         present.add(id);
         const foe = this.actor(id, { code: enemy.code, faction: enemy.faction, squad: !(task.kind === "duel" && task.foe.solo), label: "", own: false, leader: task.kind === "duel" ? task.foe.leader : undefined });
@@ -1175,8 +1170,9 @@ export class MapView {
         foe.setVitals(null, enemyVitals ? meterAt(enemyVitals.vigor, now, pace) / 100 : null);
         fighters++;
         this.popLoss(id, foe, foe.fight(at.x, at.y, FIGHT_GAP * boost, seconds, { flow: flow[1], start: theirs, lost: lost[1], sinceStrike, strike }), theirs, seconds, task.kind === "duel" && task.foe.solo ? 100 : 0);
+        foe.setRage(rageNow(task.battle, task.kind === "duel" ? task.foe.leader : undefined, task.since, task.until, now));
         foe.caption = `${fled(counts[1], theirs)}${task.kind === "duel" && task.foe.solo ? `${enemy.name} ${Math.round((counts[1] / Math.max(1, theirs)) * 100)}%` : `${enemy.name} ${counts[1]}`}`;
-        if (foe.shout(shouts[1], seconds)) this.callOrder(foe, shouts[1]!, boost);
+        if (foe.shout(shouts[1], seconds)) this.callOrder(foe, shouts[1]!, boost, -1);
         const battle = `${unit.id}:${task.since}`;
         const chief = army.leaders?.chief;
         battles.add(battle);
@@ -1231,9 +1227,10 @@ export class MapView {
         const spot = this.client.others.get(near!) ?? this.client.others.get(far!) ?? other;
         fighters++;
         this.popLoss(other.id, actor, actor.fight(spot.x, spot.y, (other.id === near ? -1 : 1) * FIGHT_GAP * boost, seconds, { flow: flow[0], start: battle.start[0], lost: lost[0], sinceStrike, strike }), battle.start[0], seconds, other.solo ? 100 : 0);
+        actor.setRage(rageNow(battle, other.leader, since, until, now));
         actor.caption = `${other.tag ? `[${other.tag}]` : other.name} ${other.solo ? `${Math.round((counts[0] / Math.max(1, battle.start[0])) * 100)}%` : counts[0]}`;
         const order = shoutsAt(battle, since, until, now)[0];
-        if (actor.shout(order, seconds)) this.callOrder(actor, order!, boost);
+        if (actor.shout(order, seconds)) this.callOrder(actor, order!, boost, other.id === near ? 1 : -1);
         // Hai đạo của cùng một trận dùng chung một mã, nên chỉ phát một lần.
         const key = `${near}:${since}`;
         const foeCode = this.client.others.get(foeId)?.look ?? actor.code;
@@ -1508,6 +1505,13 @@ function drawRings(g: Graphics, width: number, chasms: boolean): void {
 
 /** Thanh máu cạn là vỡ trận dù số lính còn nhiều, nên ghi rõ cạnh con số. */
 const fled = (count: number, start: number) => (fightLeft(count, start) === 0 ? "Vỡ trận! " : "");
+
+/** Thanh nộ của một chủ tướng lúc này, null khi tướng không có lệnh tính theo nhịp. */
+function rageNow(battle: BattleView, chief: General | undefined, since: number, until: number, now: number): { fill: number; casting: boolean } | null {
+  const duration = chief ? tuning().leader[chief].beats : 0;
+  const beats = Math.max(0, Math.min(1, (now - since) / Math.max(1, until - since))) * battle.history.length;
+  return duration > 0 ? rageAt(beats, duration) : null;
+}
 
 /** Tên lệnh tướng hai bên đang hô lúc này, null khi không có. */
 function shoutsAt(battle: BattleView, since: number, until: number, now: number, chiefs: readonly [(General | undefined)?, (General | undefined)?] = []): [string | null, string | null] {
