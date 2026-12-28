@@ -7,8 +7,8 @@ import type { Setting } from "./war.ts";
 export const ALLIANCE = {
   maxMembers: 80,
   create: { marks: 4, cost: { luong: 2_000, go: 2_000 } as Partial<Bag> },
-  /** Mỗi người góp vào kho chung tối đa chừng này chuyến một ngày. Giới hạn viện trợ nằm ở cấu hình vien_tro trong war.ts. */
-  giveTrips: 3, aidSpeed: 2,
+  /** Góp kho không giới hạn, tùy lòng người góp. Giới hạn viện trợ nằm ở cấu hình vien_tro trong war.ts. */
+  aidSpeed: 2,
   keepLog: 50,
 } as const;
 
@@ -194,8 +194,7 @@ export interface AllyState extends AllyBrief {
   study: { line: AllyLine; startAt: number; endAt: number } | null;
   members: AllyMember[];
   requests: { id: string; name: string; marks: number }[];
-  /** Số điểm còn được góp và còn được nhận trong hôm nay. */
-  giveLeft: number;
+  /** Số điểm còn được nhận trong hôm nay. */
   aidLeft: number;
   aidRules: Setting<"vien_tro">;
   /** Số việc của đồng minh đang chờ mình giúp. */

@@ -18,7 +18,7 @@ const MAX_REQUESTS = 50;
 
 export type AllyCommand = Extract<Command, { t: `ally${string}` | "flagBuild" | "flagRemove" }>;
 
-interface Member { rank: AllyRank; given: number; day: number; givenToday: number; helped: number; week: number; weekGiven: number; weekHelped: number }
+interface Member { rank: AllyRank; given: number; helped: number; week: number; weekGiven: number; weekHelped: number }
 interface Flag { id: string; ally: string; x: number; y: number; first: boolean; anchor: boolean; readyAt: number; burn: { by: string; until: number } | null }
 interface Ruin { x: number; y: number; ally: string; until: number }
 interface Aid { id: string; from: string; to: string; bag: Partial<Bag>; points: number; day: number; arriveAt: number; delivered: boolean }
@@ -94,7 +94,7 @@ export class Alliances {
     for (const row of await db.selectFrom("alliance_members").selectAll().orderBy("joined_at").execute()) {
       const ally = this.all.get(row.alliance_id)!;
       ally.members.set(row.player_id, {
-        rank: row.rank, given: row.given, day: row.day, givenToday: row.given_today,
+        rank: row.rank, given: row.given,
         helped: row.helped, week: row.week, weekGiven: row.week_given, weekHelped: row.week_helped,
       });
       this.byPlayer.set(row.player_id, ally);
@@ -445,21 +445,18 @@ export class Alliances {
   private async give(player: Player, bag: Partial<Bag>, commandId: string): Promise<void> {
     const ally = this.mine(player);
     const points = bagPoints(bag);
-    const today = gameDay(Date.now());
     const before = ally.members.get(player.id)!;
-    const givenToday = (before.day === today ? before.givenToday : 0) + points;
     const week = this.week();
-    const member: Member = { ...before, day: today, givenToday, given: before.given + points, week, weekGiven: (before.week === week ? before.weekGiven : 0) + points, weekHelped: before.week === week ? before.weekHelped : 0 };
+    const member: Member = { ...before, given: before.given + points, week, weekGiven: (before.week === week ? before.weekGiven : 0) + points, weekHelped: before.week === week ? before.weekHelped : 0 };
     const treasury = plus(ally.treasury, bag);
     await this.world.holding([player], () => this.world.changeMany([player], ([draft]) => {
       const { camp } = draft!;
-      if (givenToday > tripOf(camp) * ALLIANCE.giveTrips) throw new CommandError(`Mỗi ngày góp tối đa ${ALLIANCE.giveTrips} chuyến tài nguyên.`);
       if (!canPay(camp, bag)) throw new CommandError("Trại không đủ tài nguyên để góp.");
       pay(camp, bag);
     }, {
       why: "allyGive", detail: { lien_minh: ally.name }, commandId, write: async (tx) => {
         await tx.updateTable("alliances").set({ treasury: JSON.stringify(treasury) }).where("id", "=", ally.id).execute();
-        await tx.updateTable("alliance_members").set({ given: member.given, day: today, given_today: givenToday, week, week_given: member.weekGiven, week_helped: member.weekHelped }).where("player_id", "=", player.id).execute();
+        await tx.updateTable("alliance_members").set({ given: member.given, week, week_given: member.weekGiven, week_helped: member.weekHelped }).where("player_id", "=", player.id).execute();
       },
     }));
     ally.treasury = treasury;
@@ -882,7 +879,6 @@ export class Alliances {
     const own = JSON.stringify({
       rank: me.rank,
       requests: !canRecruit(me.rank) ? [] : [...ally.requests].map((id) => ({ id, name: players.get(id)!.name, marks: marksOf(players.get(id)!.state) })),
-      giveLeft: trip * ALLIANCE.giveTrips - (me.day === today ? me.givenToday : 0),
       aidLeft: Math.max(0, trip * this.world.settings.get("vien_tro").trips - this.receivedToday(playerId, today)),
       toHelp: [...ally.members.keys()].reduce((n, id) => n + (id === playerId ? 0 : helpable(players.get(id)!.state, playerId, now).length), 0),
       incoming: this.aid.filter((a) => a.to === playerId && !a.delivered).map((a) => ({ id: a.id, from: players.get(a.from)?.name ?? "", bag: a.bag, arriveAt: a.arriveAt })),
@@ -930,12 +926,12 @@ export class Alliances {
 }
 
 /** Phần khác nhau giữa các thành viên của cùng một liên minh. */
-type OwnPart = "rank" | "requests" | "giveLeft" | "aidLeft" | "toHelp" | "incoming";
+type OwnPart = "rank" | "requests" | "aidLeft" | "toHelp" | "incoming";
 const TELL_MS = 5_000;
 const brief = ({ id, name, tag, color, faction, emblem }: AllyBrief): AllyBrief => ({ id, name, tag, color, faction, emblem });
-const newMember = (rank: AllyRank): Member => ({ rank, given: 0, day: 0, givenToday: 0, helped: 0, week: 0, weekGiven: 0, weekHelped: 0 });
+const newMember = (rank: AllyRank): Member => ({ rank, given: 0, helped: 0, week: 0, weekGiven: 0, weekHelped: 0 });
 const memberRow = (allianceId: string, playerId: string, m: Member) =>
-  ({ player_id: playerId, alliance_id: allianceId, rank: m.rank, given: m.given, day: m.day, given_today: m.givenToday });
+  ({ player_id: playerId, alliance_id: allianceId, rank: m.rank, given: m.given });
 const make = (body: NewsBody): AllyNews => ({ ...body, id: randomUUID(), at: Date.now() }) as AllyNews;
 const plus = (bag: Bag, add: Partial<Bag>, times = 1): Bag =>
   Object.fromEntries(RESOURCES.map((r) => [r, bag[r] + (add[r] ?? 0) * times])) as Bag;
