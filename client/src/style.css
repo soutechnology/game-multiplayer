@@ -91,8 +91,10 @@ legend { padding: 0; margin-bottom: 6px; font-weight: 600; }
 }
 /* Màn hình rộng: các thẻ xếp ngang hàng nhau thay vì chồng thành cột, cột cao thì che mất nhà trong trại. */
 @media (min-width: 900px) and (min-height: 521px) {
-  .top { display: flex; flex-wrap: wrap; align-items: center; align-content: flex-start; }
+  .top { display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; }
   .top > .top-row { flex: 0 0 100%; } .top .food-warning { max-width: 620px; }
+  /* Khung nhiệm vụ luôn đứng góc trái. Dải báo xếp bên phải nó và đủ hẹp để không đè bản đồ nhỏ. */
+  .top > .top-row { order: -2; } .top .hub { order: -1; } .top .alarm { max-width: 420px; }
 }
 .top-row { width: 100%; display: flex; align-items: center; gap: 8px; pointer-events: none; }
 /* Chân dung, tài nguyên và thời hạn nằm gọn trên một dải, chừa chỗ cho cảnh trại. */
@@ -151,7 +153,7 @@ legend { padding: 0; margin-bottom: 6px; font-weight: 600; }
 @keyframes bung { from { scale: 0.7; opacity: 0; } }
 .units { display: flex; gap: 8px; max-width: 100%; overflow-x: auto; }
 /* Màn lớn thì thẻ xuống hàng thay vì tràn khỏi mép, và chừa chỗ cho hình nút menu nhô lên. */
-@media (min-width: 900px) and (min-height: 521px) { .units { flex-wrap: wrap; justify-content: center; overflow: visible; margin-bottom: 30px; } }
+@media (min-width: 900px) and (min-height: 700px) { .units { flex-wrap: wrap; justify-content: center; overflow: visible; margin-bottom: 30px; } }
 .unit { flex: none; display: flex; align-items: center; gap: 4px; padding: 9px 12px 12px 14px; color: #fff3de; border-image: var(--vien) / 27px stretch; }
 .unit button:not(.unit-main) { padding: 2px 14px; font-size: 14px; } .unit button:not(.unit-main) .icon { display: none; }
 .unit.selected { filter: drop-shadow(0 0 5px #ffc857) brightness(1.18); }
