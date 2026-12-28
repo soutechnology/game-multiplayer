@@ -21,7 +21,7 @@ export class Outposts {
 
   async load(): Promise<void> {
     for (const row of await this.world.db.selectFrom("outposts").selectAll().execute()) {
-      this.add({ id: row.id, owner: row.player_id, x: row.x, y: row.y, readyAt: row.ready_at.getTime() });
+      this.add({ id: row.id, owner: row.player_id, x: row.x, y: row.y, readyAt: row.ready_at.getTime(), ...(row.sea && { sea: true as const }) });
     }
   }
 
@@ -46,17 +46,19 @@ export class Outposts {
     return false;
   }
   /** Phần gửi cho chính chủ. */
-  view(playerId: string): Outpost[] { return this.of(playerId).map(({ id, x, y, readyAt }) => ({ id, x, y, readyAt })); }
+  view(playerId: string): Outpost[] { return this.of(playerId).map(({ id, x, y, readyAt, sea }) => ({ id, x, y, readyAt, ...(sea && { sea }) })); }
 
   /** Báo lỗi khi người này không dựng được doanh trại ở đây. */
-  requireSpot(player: Player, camp: CampState, x: number, y: number, now: number): void {
+  requireSpot(player: Player, camp: CampState, x: number, y: number, now: number, fleet = false): void {
     const { world } = this;
     const limit = outpostLimit(camp);
     if (this.of(player.id).length >= limit) {
       throw new CommandError(limit > 1 ? `Bạn đã có ${limit} doanh trại. Nhổ bớt một cái thì mới dựng chỗ khác được.` : `Bạn đã có một doanh trại. Nhổ nó đi, hoặc lên Bậc Trại ${OUTPOST.secondMarks} để dựng được hai.`);
     }
-    if (!world.terrain.passable(x, y) || !world.terrain.onMainland(x, y)) throw new CommandError("Chỗ này không dựng doanh trại được.");
-    world.requireOpen(x, y, now, player);
+    if (fleet ? !world.terrain.onSea(x, y) || world.terrain.passable(x, y) : !world.terrain.passable(x, y) || !world.terrain.onMainland(x, y)) {
+      throw new CommandError(fleet ? "Trại nổi phải dựng trên mặt nước thoáng." : "Chỗ này không dựng doanh trại được.");
+    }
+    world.requireOpen(x, y, now, player, fleet);
     const land = landOwner(x, y);
     if (land && land !== player.faction) throw new CommandError("Đây là vùng nhà của phe khác, không dựng doanh trại được.");
     if (this.near(x, y, OUTPOST.gap)) throw new CommandError("Chỗ này sát doanh trại khác quá.");

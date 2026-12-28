@@ -172,6 +172,15 @@ def lang_tru(g, t, d, r, n=6):
 
 
 @bt
+def lua_thieng():  # viên ngọc lửa đỏ cam nhiều cạnh, ngọn lửa bốc trên đỉnh
+    ngon_lua((.0, .30, .05), .95)
+    for x, y, a, d, r, z in ((-.30, -.62, 112, .92, .25, .05), (.32, -.62, 68, .90, .25, .05), (0, -.82, 90, 1.42, .44, .3)):
+        t = V(math.cos(math.radians(a)), math.sin(math.radians(a)), 0)
+        nan(lang_tru(V(x, y, z), t, d, r), 'san_ho', res=120)
+    nan(gop(*[tang((x, -.80, z), r, i + 2, 11) for i, (x, z, r) in enumerate(((-.56, .3, .25), (0, .62, .22), (.56, .3, .25)))]), 'da_sam')
+
+
+@bt
 def suc_ben():  # bầu nước xanh ngọc đeo dây
     f = gop(bong((0, -.36, 0), (.6, .56, .54)), bong((0, .34, 0), (.34, .33, .32)), que((0, .5, 0), (0, .74, 0), .16, .13), k=.22)
     nan(san(f, .012, 4), 'da_thu', res=130)

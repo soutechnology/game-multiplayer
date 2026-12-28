@@ -1,0 +1,8 @@
+# Ảnh 1: assets/goc/tranh/mau/kieu-chung.png
+# Cỡ: 1168x880
+
+Image 1 shows the finished art direction: stylized 3D cartoon with chunky clean sculpted shapes, hand-painted looking textures, matte materials, warm rich natural colours, soft daylight. Take only the style from image 1, do not include its building. Original design.
+
+Camera: strategy game view, looking down from above at about 38 degrees, no perspective distortion. Whole object centered inside the frame with empty space on every side. Plain flat light grey background with no horizon, no grass, no ground beyond the fort, even daylight, key light from the upper right, no cast shadow. Clear silhouette readable at small size. Stone age materials only: wood, bamboo, rope, reeds, hide, stone, bone. No metal, no people, no text, no border.
+
+Object: a mighty, imposing tribal alliance stronghold for a map object, wide and heavy, clearly big enough to house hundreds of warriors. A round rampart of huge boulder stones topped with a thick palisade of sharpened tree trunks, a large fortified gate with giant curved mammoth tusks, four stout wooden watchtowers with thatched roofs at the corners, inside it long barrack huts and a tall central stone keep. From the top of the keep rises a very thick tall banner pole carrying one huge wide war banner of pure bright saturated blue cloth; two more broad blue banners hang beside the gate and small blue pennants fly on the four towers. All cloth on the fort is the same pure blue and nothing else is blue.

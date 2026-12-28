@@ -52,7 +52,7 @@ Mỗi phe còn có một loại **lính riêng** mà phe khác không luyện đ
 
 ## Các nút trên màn hình
 
-Dưới màn hình có năm nút: **Trại, Bản đồ, Tướng, Liên minh, Thêm**. Các mục còn lại nằm trong **Thêm**.
+Dưới màn hình có năm nút: **Trại, Bản đồ, Tướng, Liên minh, Thêm**. Các mục còn lại nằm trong **Thêm**. Muốn xem mình đang có gì thì mở **Thùng đồ**: tài nguyên, vật liệu, trang bị cho tướng và đồ quý.
 
 | Nút | Dùng để |
 | --- | --- |

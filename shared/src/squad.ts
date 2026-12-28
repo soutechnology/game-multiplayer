@@ -1,4 +1,4 @@
-import { AIR, BATTLE, BOND, BRANCH, FLYER, NAVY, SHIP, TIER, TRAIT, forceOfRole, loadOf, isFlyer, isRegional, isShip, type Force, type Ship, type Troop } from "./balance.ts";
+import { AIR, BATTLE, BOND, BRANCH, FLYER, NAVY, SHIP, TIER, TRAIT, forceOfRole, loadOf, isFlyer, isRegional, isShip, isShooter, type Force, type Ship, type Troop } from "./balance.ts";
 import { hasTrait } from "./battle.ts";
 import { countTroops, loadPower, parseTroop, type Troops } from "./camp.ts";
 import { UNIT_STATS } from "./constants.ts";
@@ -106,6 +106,9 @@ export const shoreFleet = (troops: Troops, away = 0): Troops =>
 const shoreReachOf = (troop: Troop) => (troop === "be_da" ? NAVY.farReach : troop === "be_lao" ? NAVY.reach : -1);
 /** Đoàn này ném xa nhất được mấy ô vào bờ, âm là không ném được. */
 export const shoreReach = (troops: Troops): number => Math.max(-1, ...kinds(troops).map(shoreReachOf));
+/** Những quân bộ bắn ném được xuống thuyền. */
+export const shoreShooters = (troops: Troops): Troops =>
+  Object.fromEntries(Object.entries(troops).filter(([key]) => isShooter(BRANCH[parseTroop(key).branch].role)));
 /** Sức còn lại khi ném vào bờ. */
 export const shorePower = (troops: Troops, lead: Lead | undefined): number => (hasPair(lead, troops, "trinh_bach_lang") ? BOND.shore : NAVY.shorePower);
 /** Đạo thua trận rút về nhanh hơn mấy phần nhờ Thuyền Da và Đặng Yến Ba. */
