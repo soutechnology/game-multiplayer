@@ -6,7 +6,7 @@ import { PASS, passAim } from "./pass.ts";
  * Vực Độc: dải đất chết chắn ngang trước mỗi vành trong. Bộ, thuyền, quân bay và trinh sát đều không qua được,
  * trừ ở cửa của các ải. half: nửa bề rộng dải. door: nửa bề rộng cửa, tính bằng ô dọc theo vòng.
  */
-export const BARRIER = { half: 4, door: 9 } as const;
+export const BARRIER = { half: 4, door: 5 } as const;
 
 export interface BarrierTile {
   ring: Ring;

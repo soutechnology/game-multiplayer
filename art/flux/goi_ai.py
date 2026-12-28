@@ -36,8 +36,8 @@ def main(cuts, assets):
             plate[PAD:-PAD, PAD:-PAD] = small
             plate = tan_mep(plate, 14, cut, (k, PAD - x0 * k, PAD - y0 * k))
             lit, glow, moved = den_len(plate, plate, 0, [to(*f) for f in fires], [])
-            # Điểm neo ở giữa hai chân cổng.
-            foot = np.mean([to(*f)[1] for f in fires])
+            # Điểm neo ở giữa nền pháo đài, để dòng vực tới từ hướng nào cũng chui vào dưới tường.
+            foot = plate.shape[0] * .66
             anchor = float(foot / plate.shape[0])
             name = f'ai_{ring}{state}'
             pictures[name] = (anh(lit), anchor)

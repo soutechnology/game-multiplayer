@@ -3,7 +3,7 @@ import { Viewport } from "pixi-viewport";
 import {
   type Faction,
   type Ring,
-  PASS_NAME, PASS_STAGES, PASS_STAGE_NAME, type PassView, ALLY_COLORS, BEAST, CHUNK, FLAG, FOG_CELL, GENERAL, RING, RINGS, SIEGE, countTroops, facePoint, isSolo, leaderHp, marchAt, ringAt, soloRole, wallLeft, parseTroop, type BattleView, type BossView, type Disaster, type General, type Building, type FlagView, type OtherEntity, type OwnUnit, type Site, type Troops, barrierAt } from "@game/shared";
+  PASS, PASS_NAME, PASS_STAGES, PASS_STAGE_NAME, type PassView, ALLY_COLORS, BEAST, CHUNK, FLAG, FOG_CELL, GENERAL, RING, RINGS, SIEGE, countTroops, facePoint, isSolo, leaderHp, marchAt, ringAt, soloRole, wallLeft, parseTroop, type BattleView, type BossView, type Disaster, type General, type Building, type FlagView, type OtherEntity, type OwnUnit, type Site, type Troops, barrierAt } from "@game/shared";
 import { audio, roarOf, type Sound } from "../fx/audio.ts";
 import { reducedMotion } from "../fx/motion.ts";
 import { Numbers } from "../fx/numbers.ts";
@@ -739,7 +739,7 @@ export class MapView {
       if (moved.length) this.markDirty(moved.map((f) => [Math.floor(f.x / FOG_CELL), Math.floor(f.y / FOG_CELL)]));
       const byAlly = Map.groupBy([...flags.values()].filter((f) => f.state === "live" || f.state === "burning"), (f) => f.ally.id);
       this.landLayer.clear();
-      drawRings(this.landLayer, width);
+      drawRings(this.landLayer, width, this.client.getSnapshot().passes.length > 0);
       for (const group of byAlly.values()) drawTerritory(this.landLayer, group, ALLY_COLORS[group[0]!.ally.color]!, width);
       for (const [id, { root, view, livery }] of this.flags) {
         if (flags.get(id) === view) continue;
@@ -1254,13 +1254,16 @@ export class MapView {
           text, style: { fontFamily: "Nunito", fontWeight: "800", fontSize: 14, fill: 0xffffff, stroke: { color: fight ? 0x8c2f1f : pass.passed ? 0x2f6b4a : 0x4a4540, width: 5, join: "round" } }, resolution: 2,
         });
         label.anchor.set(0.5, 0);
-        label.position.set(0, 46);
+        // Thanh máu và tên nằm ngay dưới chân pháo đài.
+        const under = sprite.height * (1 - sprite.anchor.y);
+        label.position.set(0, under + 22);
         root.addChild(sprite, livery.root);
-        if (health) root.addChild(new Graphics().roundRect(-120, 24, 240, 18, 6).fill({ color: 0x2a2420 }).stroke({ color: 0xf0d9a8, width: 2 }).roundRect(-117, 27, Math.max(1, 234 * hp), 12, 4).fill({ color: 0xe0523a }));
+        if (health) root.addChild(new Graphics().roundRect(-120, under, 240, 18, 6).fill({ color: 0x2a2420 }).stroke({ color: 0xf0d9a8, width: 2 }).roundRect(-117, under + 3, Math.max(1, 234 * hp), 12, 4).fill({ color: 0xe0523a }));
         root.addChild(label);
         this.captions.attach(label);
         root.position.set((pass.x + 0.5) * TILE_W, (pass.y + 0.5) * TILE_H);
-        root.zIndex = root.y;
+        // Quân đứng ở ải vẽ đè lên pháo đài chứ không bị tường che.
+        root.zIndex = root.y - 80;
         this.objectLayer.addChild(root);
         this.clearAround(`pass:${id}`, pass.x + 0.5, pass.y + 0.5, 9);
         gate = { root, livery, text };
@@ -1385,9 +1388,11 @@ function labelOf(site: Site): string {
 }
 
 /** Ranh giới các vành ở vùng giữa. Vành ngoài cùng vẽ đậm vì bước qua là hết an toàn. */
-function drawRings(g: Graphics, width: number): void {
+function drawRings(g: Graphics, width: number, chasms: boolean): void {
   for (const ring of RINGS) {
     const { outer } = RING[ring];
+    // Vành nào Vực Độc nằm ngay ranh giới thì sông đã là vạch chia, không vẽ thêm nét đứt đè cạnh.
+    if (chasms && Math.abs(PASS.radius[ring] - outer) < 10) continue;
     const edge = ring === "bien_vien";
     // Nét đứt dài chừng ba ô, vòng nào cũng cùng độ dài nét.
     const dashes = Math.round((2 * Math.PI * outer) / 5);
