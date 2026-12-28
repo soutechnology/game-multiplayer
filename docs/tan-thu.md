@@ -74,7 +74,7 @@ Tổng cộng 36 nhiệm vụ. Cách nghề và Bậc Trại hoạt động nằ
 
 > 🟡 Game cho chọn tên, phe, một trong năm tướng và sáu xuất thân. Chưa chỉnh được mặt, dáng, trang phục; chưa đổi được xuất thân. Số là **[Đoán]**.
 
-Mặt, dáng người, tóc, trang phục, màu cờ và huy hiệu đều chọn thoải mái, không khóa theo giới tính và không bán món nào. Sửa ngoại hình lúc nào cũng được. Đổi tên 30 ngày một lần để tránh mạo danh.
+Mặt, dáng người, tóc, trang phục, màu cờ và huy hiệu đều chọn thoải mái, không khóa theo giới tính và không bán món nào. Sửa ngoại hình lúc nào cũng được. Tên đăng nhập chỉ dùng cho tài khoản. Mỗi người có sẵn một biệt danh riêng, đổi trong Cài đặt. Lần đầu miễn phí, mỗi lần sau dùng 1 [Thẻ đổi tên](vat-pham-quang-cao.md).
 
 Xuất thân cho một lợi thế nhỏ ngoài chiến đấu, đổi được một lần mỗi 14 ngày. Các mức này chưa nằm trong mô phỏng.
 
@@ -177,7 +177,7 @@ Ngày tính theo nhân vật, không theo thế giới. Làm nhanh được mở
 
 - **Mỗi ngày của chuỗi:** 3 chuyến tài nguyên và 30 phút rút ngắn, chia đều cho năm nhiệm vụ. Riêng ngày 1, phần tài nguyên được thay bằng quà nguyên liệu ở trên.
 - **Hết ngày 3:** 20 mảnh, đủ mở một tướng sử thi tự chọn trong ba tướng.
-- **Hết ngày 7:** một khung tên và một lần đổi tên miễn phí.
+- **Hết ngày 7:** một khung tên.
 
 ### Luật cho người mới
 

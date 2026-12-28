@@ -80,7 +80,7 @@ export class Trades {
   private async offer(player: Player, { id: commandId, give, want, days, route = "thang", to }: Extract<TradeCommand, { t: "tradeOffer" }>): Promise<void> {
     const fault = tradeFault(give, want);
     if (fault) throw new CommandError(fault);
-    const target = to === undefined ? null : [...this.world.players.values()].find((p) => p.name.toLowerCase() === to.toLowerCase());
+    const target = to === undefined ? null : [...this.world.players.values()].find((p) => p.name.toLowerCase() === to.normalize("NFC").toLowerCase());
     if (target === undefined) throw new CommandError(`Không có ai tên ${to}.`);
     if (target === player) throw new CommandError("Không tự đổi hàng với mình được.");
     if (target && this.world.chat.hasBlocked(target.id, player.id)) throw new CommandError(`${target.name} không nhận lời đề nghị của bạn.`);

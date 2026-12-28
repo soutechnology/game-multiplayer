@@ -188,7 +188,8 @@ describe("mây xám", () => {
     await walker.command({ t: "march", unitId: scoutId, x: camp.x - 60, y: camp.y });
     await guard.until(() => guard.all("others").some((m) => m.show.some((e) => e.id === scoutId)));
     const seen = guard.all("others").flatMap((m) => m.show).find((e) => e.id === scoutId)!;
-    expect(seen).toMatchObject({ name: "KhachLa", kind: "scout" });
+    expect(seen).toMatchObject({ name: walker.all("welcome")[0]!.player.name, kind: "scout" });
+    expect(JSON.stringify(guard.log)).not.toContain("KhachLa");
     expect(seen.until - seen.at).toBeLessThanOrEqual(3_000);
     // Tìm cả cặp toạ độ đích. Tìm một con số trong chuỗi thì trại đứng ở x = 65 là trùng với một phần của số khác.
     const goal = [camp.x - 59.5, camp.y + 0.5];

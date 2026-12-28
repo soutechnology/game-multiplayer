@@ -30,13 +30,13 @@ export function RecoverForm({ firstName = "", onSignedIn, onClose }: { firstName
     <form className="auth-panel" onSubmit={submit} noValidate>
       <h2>Lấy lại tài khoản</h2>
       <p>Nhập mã khôi phục bạn đã lưu trong Cài đặt của game, rồi đặt mật khẩu mới.</p>
-      <label>Tên trong game<input value={name} onChange={(e) => setName(e.target.value)} autoComplete="username" maxLength={20} /></label>
+      <label>Tên đăng nhập<input value={name} onChange={(e) => setName(e.target.value)} autoComplete="username" maxLength={20} /></label>
       <label>Mã khôi phục<input value={code} onChange={(e) => setCode(e.target.value)} placeholder="XXXX-XXXX-XXXX-XXXX" autoComplete="off" autoCapitalize="characters" spellCheck={false} maxLength={40} /></label>
       <label>Mật khẩu mới<input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" /></label>
       {error && <p className="error" role="alert">{error}</p>}
       <button className="primary" disabled={busy}>Đặt mật khẩu và vào game</button>
       <p className="muted">
-        Không còn mã? {support ? <a href={support} target="_blank" rel="noreferrer">Nhắn cho ban quản trị</a> : "Hãy nhắn cho ban quản trị"} kèm tên trong game để được cấp mã mới.
+        Không còn mã? {support ? <a href={support} target="_blank" rel="noreferrer">Nhắn cho ban quản trị</a> : "Hãy nhắn cho ban quản trị"} kèm biệt danh trong game để được cấp mã mới.
       </p>
       <button type="button" className="link" onClick={onClose}>Quay lại đăng nhập</button>
     </form>

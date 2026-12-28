@@ -123,6 +123,7 @@ export const ClientMessage = z.discriminatedUnion("t", [
   z.object({ t: z.literal("claim"), id, quest: z.string().max(40) }),
   z.object({ t: z.literal("claim_daily"), id, craft: z.enum(CRAFTS) }),
   z.object({ t: z.literal("claim_event"), id, event: z.string().max(40) }),
+  z.object({ t: z.literal("rename"), id, nickname: z.string().max(80), previous: z.string().max(20) }),
   z.object({ t: z.literal("allyCreate"), id, name: label(3, 24), tag: label(2, 4) }),
   z.object({ t: z.literal("allyJoin"), id, ally: id }),
   z.object({ t: z.literal("allyStarter"), id }),
@@ -335,6 +336,7 @@ export interface OtherEntity {
 
 /** pace: máy chủ chạy nhanh gấp bao nhiêu lần, chỉ khác 1 khi chơi thử. */
 export type ServerMessage =
+  | { t: "renamed"; name: string }
   | { t: "welcome"; now: number; player: PlayerInfo; units: OwnUnit[]; outposts: Outpost[]; camp: CampState; reports: Report[]; pace: number; tuning: Tuning; crafts: CraftRules; supply: Supply; flames: FlameRules; events: EventSetting; /** Mã để mạng quảng cáo gửi kèm khi báo người này đã xem xong. */ adRef: string; /** Lúc máy chủ mở, để tính ngày thứ mấy của thế giới. */ openedAt: number; rings: Record<Ring, number>; regionalsAt: number; /** Lúc mùa này kết thúc. */ seasonEndsAt: number; nature: NatureView; spiral: SpiralView; bosses: BossesView; /** Các cửa ải phe mình đụng tới được. Rỗng khi máy chủ tắt cửa ải. */ passes: PassView[]; /** Các Bến Thuyền của phe mình. */ docks: { x: number; y: number }[]; /** Đã có mã khôi phục, để lấy lại trại khi quên mật khẩu. */ recoverable: boolean }
   /** Quản trị viên vừa đổi chỉ số trận. */
   | { t: "tuning"; tuning: Tuning }

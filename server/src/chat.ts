@@ -249,6 +249,12 @@ export class Chat {
     for (const id of [targetId, ...group.members]) this.sendGroups(id);
   }
 
+  renamed(playerId: string): void {
+    const readers = new Set(this.groupsOf(playerId).flatMap((g) => [...g.members]));
+    for (const [reader, blocked] of this.blocks) if (blocked.has(playerId)) readers.add(reader);
+    for (const reader of readers) this.sendGroups(reader);
+  }
+
   private sendGroups(playerId: string): void {
     const name = (id: string) => this.world.players.get(id)!.name;
     this.world.sendTo(playerId, {
