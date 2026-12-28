@@ -156,17 +156,17 @@ function Quirks({ camp, run }: Props) {
   );
 }
 
-/** Đặt lại toàn bộ nét riêng bằng Lửa Thiêng. Chỉ hiện khi máy chủ đang bật quảng cáo hoặc trại đã đủ Lửa. */
+/** Đặt lại toàn bộ nét riêng bằng Lửa Thiêng. */
 function ResetQuirks({ camp, run, onDone }: Pick<Props, "camp" | "run"> & { onDone: () => void }) {
   const rules = flameRules();
   const [asking, setAsking] = useState(false);
   const { held } = camp.flames;
   const blocked = resetBlocked(camp);
-  if (!camp.craft.quirks.length || (!rules.bat && held < rules.gia_dat_lai)) return null;
   return (
     <div className="study">
       <h3>Đặt lại nét riêng</h3>
-      <p>Bỏ hết {camp.craft.quirks.length} nét đang có để chọn lại từ đầu, được trả cả lượt đổi của mùa này. Tốn {num(rules.gia_dat_lai)} {FLAME_NAME}, đang có {num(held)}.</p>
+      <p>Bỏ hết nét đang có để chọn lại từ đầu, được trả cả lượt đổi của mùa này.</p>
+      <p className="gain"><span><Icon name="lua_thieng" size={24} />Tốn {num(rules.gia_dat_lai)} {FLAME_NAME}</span><span>đang có {num(held)}</span></p>
       {blocked && <p className="muted">{blocked}{rules.bat && rules.lua > 0 && ` Mỗi lượt xem quảng cáo ở nút Thưởng được ${num(rules.lua)} ${FLAME_NAME}.`}</p>}
       {asking && !blocked ? (
         <>

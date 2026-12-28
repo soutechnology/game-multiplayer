@@ -28,6 +28,8 @@ Xem đủ 5 lượt là thêm 15 giờ sản lượng một ngày.
 
 ## Lửa Thiêng
 
+Hiện trên thanh tài nguyên, cạnh thức ăn, gỗ, đá và đá lửa. Không đổi, không cướp và không chuyển cho người khác được.
+
 Dùng ở Lều Thủ Lĩnh, trang *Nét riêng*. Đủ số thì bỏ **toàn bộ** nét đã chọn để chọn lại từ đầu, và được trả lại lượt đổi của mùa. Lửa để dành được, không mất qua ngày. Với số mặc định thì cần 3 lượt xem cho một lần đặt lại.
 
 Lửa **không** còn rút ngắn giờ, học lính hay giúp tướng. Mã của các việc đó còn giữ, tắt bằng `dung_khac`.
