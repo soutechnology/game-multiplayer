@@ -102,7 +102,7 @@ export class Moderation {
   /** Ghi một dòng vào nhật ký trong game của người chơi, cùng giao dịch với việc đang làm. */
   private tell(player: Player, text: string, write: (tx: Transaction<Database>) => Promise<void>): Promise<void> {
     return this.world.enqueue(player, () => this.world.change(player, (draft) => {
-      draft.reports.push({ id: randomUUID(), at: draft.now, ...player.camp, kind: "note", text });
+      draft.reports.push({ id: randomUUID(), at: draft.now, ...player.camp, kind: "note", text, showOnMap: false });
     }, { why: "tin_bao", write }));
   }
 

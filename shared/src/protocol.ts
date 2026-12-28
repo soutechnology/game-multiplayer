@@ -273,7 +273,7 @@ export type Report = { id: string; at: number; x: number; y: number } & (
   | { kind: "gather"; resource: Good; amount: number; round: number; gems?: number; extra?: { material: Material; count: number } }
   /** Quà do quản trị viên tặng, hoặc nhận bằng mã quà (lúc đó có code, và items là các món ngoài tài nguyên và phút). */
   | { kind: "gift"; bag: Partial<Record<Resource, number>>; minutes: number; note: string; code?: string; items?: CouponItems }
-  | { kind: "note"; text: string }
+  | { kind: "note"; text: string; showOnMap?: boolean }
   /** Thiên tai vừa ập tới trại, và tổng kết khi nó qua. outside: lính bị thương ở ngoài trại. */
   | { kind: "strike"; event: NatureEvent; level: number; blow: Blow; outside: number; exempt?: string }
   | { kind: "aftermath"; event: NatureEvent; after: Aftermath }

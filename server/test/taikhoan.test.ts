@@ -280,7 +280,7 @@ describe("góp ý và báo lỗi", () => {
     expect((await call("POST", `/feedback/${id}`, admin, { reply: "Đã sửa ở bản mới, cảm ơn bạn!" })).statusCode).toBe(200);
     expect((await call("POST", `/feedback/${id}`, admin, { reply: "" })).statusCode).toBe(409);
     await device.until(() => device.all("report").length > 0);
-    expect(device.all("report")[0]!.report).toMatchObject({ kind: "note", text: expect.stringContaining("Đã sửa ở bản mới") });
+    expect(device.all("report")[0]!.report).toMatchObject({ kind: "note", showOnMap: false, text: expect.stringContaining("Đã sửa ở bản mới") });
     expect((await call("GET", "/inbox", admin)).json()).toEqual({ reports: 0, feedback: 0, signs: 0 });
     expect((await call("GET", "/feedback?xong=1", admin)).json().rows[0].closed).toMatchObject({ admin: "chu-game" });
     await device.until(() => Boolean(device.all("myFeedback").at(-1)?.items[0]?.reply));
