@@ -2123,14 +2123,16 @@ export class World {
       addTroops(camp.troops, cargo.troops);
       addTroops(army.wounded, cargo.wounded);
     }
-    // Lều Lá Thuốc và giường ở các doanh trại ngoài đều hết chỗ thì người bị thương nghỉ trận, về làm dân. Ở vùng nhà không ai chết vì thú.
+    // Lều Lá Thuốc và giường ở các doanh trại ngoài đều hết chỗ thì người bị thương không có chỗ nằm, không qua khỏi.
     let beds = Math.max(0, this.bedCount(draft, player) - countTroops(camp.wounded) - jobTroops(camp));
+    let lost = 0;
     for (const [key, count] of Object.entries(army.wounded)) {
       const stay = Math.min(beds, count);
       beds -= stay;
       if (stay) addTroops(camp.wounded, { [key]: stay });
-      camp.people += count - stay;
+      lost += count - stay;
     }
+    if (lost) draft.reports.push(this.note(draft, unit, `Hết giường ở Lều Lá Thuốc và doanh trại, ${lost} lính bị thương không qua khỏi.`));
     if (army.load) {
       pay(camp, { [army.load.resource]: army.load.amount }, 1);
       camp.stats.trips++;

@@ -306,6 +306,7 @@ function Ward({ camp, origin, now, pace, run, outposts }: Props) {
     <div className="block">
       <p className="gain"><span>Giường đang dùng</span><span>{num(hurt + jobTroops(camp))} / {num(wardCapacity(camp) + extra)}</span></p>
       {extra > 0 && <p className="muted">Trong đó doanh trại ngoài cộng thêm {num(extra)} giường.</p>}
+      <p className="muted">Lính bị thương về tới mà hết giường thì không qua khỏi.</p>
       {job?.kind === "heal" && <JobLine job={job} title={`Đang chữa ${num(countTroops(job.troops))} lính`} camp={camp} now={now} run={run} />}
       {job?.kind === "heal" && <WardRows troops={job.troops} label="Đang chữa" />}
       {hurt === 0 ? !job && <p className="muted">Không có ai bị thương. Sau mỗi trận, lính gục được đưa về đây.</p> : (

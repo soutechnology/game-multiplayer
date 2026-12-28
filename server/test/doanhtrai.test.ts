@@ -65,7 +65,7 @@ describe("doanh trại", () => {
     expect(me.units.get(a)!.army!.troops).toEqual({ "sao_vot:1": 99 });
   }, 60_000);
 
-  it("Lều Lá Thuốc đầy thì doanh trại ngoài chứa thêm người bị thương của đạo về trại", async () => {
+  it("Lều Lá Thuốc đầy thì doanh trại ngoài chứa thêm người bị thương của đạo về trại, vượt cả số giường thì mất", async () => {
     const [an] = await crowd(1, ["Anh", "sa_lu"]) as [Device];
     const { x, y } = await openGround();
     const { camp } = an.all("welcome")[0]!.player;
@@ -84,7 +84,10 @@ describe("doanh trại", () => {
     expect(await me.command({ t: "recall", unitId: a })).toBeNull();
     await me.until(() => !me.units.has(a), 20_000);
     expect(countTroops(me.camp.wounded)).toBe(beds + extra);
-    expect(me.camp.people).toBeGreaterThanOrEqual(people + 7);
+    // Bảy người không có giường thì chết, không quay về làm dân.
+    expect(me.camp.people).toBeLessThan(people + 7);
+    expect(me.camp.away).toBe(0);
+    expect(notes(me).join()).toContain("7 lính bị thương không qua khỏi");
   }, 60_000);
 
   it("cạn thể lực thì tự rút về doanh trại gần nhất, và kiệt sức thì không đánh được", async () => {
