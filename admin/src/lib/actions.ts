@@ -4,12 +4,15 @@ import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { AdminLoginBody, FeedbackAnswer, GiftBody, PlayerAct, CouponCreate, ReportAnswer, SignAnswer, AnnouncementBody, type AnnouncementResult, type Notices, type SettingChange, type TuningChange } from "@game/shared";
+import { AdminLoginBody, AdminPasswordBody, FeedbackAnswer, GiftBody, PlayerAct, CouponCreate, ReportAnswer, SignAnswer, AnnouncementBody, type AnnouncementResult, type Notices, type SettingChange, type TuningChange } from "@game/shared";
 import { COOKIE, WORLD_COOKIE, call } from "./api.ts";
 
 export async function login(_: string | null, form: FormData): Promise<string | null> {
-  const body = AdminLoginBody.safeParse({ name: form.get("name"), password: form.get("password"), code: String(form.get("code") ?? "").replace(/\s/g, "") });
-  if (!body.success) return "Hãy nhập đủ tên, mật khẩu và mã 6 số.";
+  // Máy chủ đặt mật khẩu sẵn thì ô đăng nhập chỉ có mật khẩu.
+  const body = form.has("name")
+    ? AdminLoginBody.safeParse({ name: form.get("name"), password: form.get("password"), code: String(form.get("code") ?? "").replace(/\s/g, "") })
+    : AdminPasswordBody.safeParse({ password: form.get("password") });
+  if (!body.success) return form.has("name") ? "Hãy nhập đủ tên, mật khẩu và mã 6 số." : "Hãy nhập mật khẩu.";
   const { data, error } = await call<{ token: string }>("/login", body.data);
   if (!data) return error;
   (await cookies()).set(COOKIE, data.token, {

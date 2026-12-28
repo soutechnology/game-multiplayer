@@ -17,6 +17,10 @@ export const AdminLoginBody = z.object({
   code: z.string().trim().regex(/^\d{6}$/),
 });
 
+/** Đăng nhập khi máy chủ đặt ADMIN_PASSWORD. */
+export const AdminPasswordBody = z.object({ password: z.string().min(1).max(200) });
+export interface AdminLoginMode { passwordOnly: boolean }
+
 export const GiftBody = z.object({
   /** Gửi lại cùng id thì chỉ cộng một lần. */
   id: z.uuid(),

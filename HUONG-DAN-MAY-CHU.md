@@ -93,6 +93,25 @@ Như trên thì tra tên miền vẫn ra địa chỉ IP của máy. Muốn gi�
 
 Tên miền từng trỏ thẳng về máy thì IP cũ còn nằm trong các trang lưu lịch sử tên miền. Muốn kín hẳn thì đổi IP sau khi bật, và đừng trỏ tên miền nào khác về IP mới. Muốn thôi thì chạy `sudo bash may-chu.sh an-dia-chi tat` rồi tạo lại bản ghi `A`.
 
+## Đặt trang quản trị trên Vercel
+
+Không bắt buộc. Trang quản trị mặc định chỉ mở được qua SSH. Làm mục này thì mở được từ mọi nơi, đổi lại ai biết địa chỉ cũng thấy ô đăng nhập, và cổng quản trị của máy chủ game có một lối vào từ internet ở `https://tên-miền/cong-quan-tri/`. Lối đó từ chối mọi yêu cầu không kèm khóa, và khóa chỉ nằm ở máy chủ game và ở Vercel.
+
+1. Trên máy chủ, tạo một khóa: `openssl rand -hex 24`.
+2. Thêm hai dòng vào `/opt/trieu-rut/may-chu-rieng/cau-hinh.env`:
+   - `ADMIN_API_KEY=` khóa vừa tạo.
+   - `ADMIN_PASSWORD=` mật khẩu bạn chọn, ít nhất 12 ký tự. Có dòng này thì đăng nhập chỉ cần mật khẩu. Bỏ dòng này thì vẫn đăng nhập bằng tên, mật khẩu và mã 6 số như trước, an toàn hơn.
+3. Chạy `sudo bash may-chu.sh cap-nhat`.
+4. Trên [Vercel](https://vercel.com/new), nhập kho này và đặt **Root Directory** là `admin`.
+5. Thêm hai biến môi trường cho dự án:
+   - `GAME_ADMIN_URL` = `https://tên-miền/cong-quan-tri`
+   - `ADMIN_API_KEY` = đúng khóa ở bước 1
+6. Bấm **Deploy**, rồi mở địa chỉ Vercel đưa ra.
+
+`ADMIN_PASSWORD` chỉ đặt ở máy chủ game, không đặt ở Vercel. Đổi mật khẩu thì sửa dòng đó rồi chạy `sudo bash may-chu.sh bat`, mọi phiên cũ bị đăng xuất. Muốn đóng lối vào từ internet thì xóa dòng `ADMIN_API_KEY` rồi chạy lại lệnh đó.
+
+Gõ sai quá 10 lần trong một phút thì ô đăng nhập khóa một phút, tính chung cho mọi người.
+
 ## 4. Bật báo động
 
 GitHub xem máy chủ mỗi 10 phút và nhắn vào Telegram đang dùng khi game sập, sao lưu hỏng hoặc ổ đĩa sắp đầy. Mỗi chuyện báo một lần, xong thì báo đã ổn. GitHub có lúc chạy trễ, nên tin có thể tới sau vài phút tới hơn nửa giờ.
