@@ -59,7 +59,7 @@ describe("sức máy chủ", () => {
     const token = await register("Anh");
     await Device.join(token);
     await Device.join(token, "mobile");
-    await Device.join(await register("Bình"));
+    await Device.join(await register("Binh"));
     const { name, password, secret } = await newAdmin();
     const { token: pass } = (await app.admin.inject({ method: "POST", url: "/login", payload: { name, password, code: codeAt(secret, stepAt(Date.now())) } })).json();
     const answer = (await app.admin.inject({ url: "/load?ngay=7", headers: { authorization: `Bearer ${pass}` } })).json();

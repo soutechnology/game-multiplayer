@@ -10,7 +10,7 @@ const mineAt = (d: Device, id: string) => { const site = d.sites.get(id); return
 
 describe("mỏ lớn", () => {
   it("nhiều người cùng lấy một mỏ và được Ngọc Triều; cạn thì mọc lại chỗ khác trong cùng vùng, báo trước rồi mới lấy được", async () => {
-    const [an, dich] = await crowd(1, ["Anh", "sa_lu"], ["Địch", "lam_uoc"]) as [Device, Device];
+    const [an, dich] = await crowd(1, ["Anh", "sa_lu"], ["Dich", "lam_uoc"]) as [Device, Device];
     const { terrain, seed, radius } = await terrainNow();
     const inner = (s: Site) => ringAt(s.x, s.y) === "day_can";
     const mine = [...new Sites(terrain, seed, radius, 1).near(0, 0, 295)].find((s) => s.mine?.ring === "day_can" && s.level === 1 && terrain.onMainland(s.x + 2, s.y) && terrain.onMainland(s.x - 2, s.y))!;
@@ -22,7 +22,7 @@ describe("mỏ lớn", () => {
       d = await putArmy(idOf(dich), mine.x - 2, mine.y, 5_000);
       await clearFog();
     }, pace);
-    const [an2, dich2] = await Promise.all(["Anh", "Địch"].map(login)) as [Device, Device];
+    const [an2, dich2] = await Promise.all(["Anh", "Dich"].map(login)) as [Device, Device];
     const view = { t: "view", x0: Math.floor(mine.x / 40) - 1, y0: Math.floor(mine.y / 40) - 1, x1: Math.floor(mine.x / 40) + 1, y1: Math.floor(mine.y / 40) + 1 };
     an2.send(view);
     await an2.until(() => mineAt(an2, mine.id) !== undefined);
@@ -117,9 +117,9 @@ describe("mỏ lớn", () => {
 
 describe("bảo vệ người mới", () => {
   it("bằng một nửa tuổi máy chủ lúc vào, tự đi đánh người khác thì mất", async () => {
-    await register("Đầu Tiên", "sa_lu");
+    await register("DauTien", "sa_lu");
     await reboot(() => sql.query("update lands set opened_at = now() - interval '40 days'"));
-    await register("Đến Sau", "lam_uoc");
+    await register("DenSau", "lam_uoc");
     const { rows } = await sql.query("select name, (war->>'newbieUntil')::float8 as until from camps join accounts on id = player_id order by created_at");
     const days = (ms: number) => (ms - Date.now()) / 86_400_000;
     expect(days(rows[0].until)).toBeCloseTo(3, 1);
@@ -127,11 +127,11 @@ describe("bảo vệ người mới", () => {
 
     // Quản trị viên đổi tỷ lệ thì chỉ người vào sau tính theo số mới.
     await reboot(() => sql.query(`insert into server_settings (key, value) values ('bao_ve_nguoi_moi', '{"share":0.5,"minDays":3,"maxDays":7}')`));
-    await register("Muộn Nhất", "ky_nguyen");
-    const { rows: [late] } = await sql.query("select (war->>'newbieUntil')::float8 as until from camps join accounts on id = player_id where name = 'Muộn Nhất'");
+    await register("MuonNhat", "ky_nguyen");
+    const { rows: [late] } = await sql.query("select (war->>'newbieUntil')::float8 as until from camps join accounts on id = player_id where name = 'MuonNhat'");
     expect(days(late.until)).toBeCloseTo(7, 1);
 
-    const [dau, sau] = await Promise.all(["Đầu Tiên", "Đến Sau"].map(login)) as [Device, Device];
+    const [dau, sau] = await Promise.all(["DauTien", "DenSau"].map(login)) as [Device, Device];
     const spot = await openGround();
     let [a, b] = ["", ""];
     await reboot(async () => {
@@ -139,7 +139,7 @@ describe("bảo vệ người mới", () => {
       b = await putArmy(idOf(sau), spot.x + 4, spot.y, 100);
       await clearFog();
     });
-    const [dau2, sau2] = await Promise.all(["Đầu Tiên", "Đến Sau"].map(login)) as [Device, Device];
+    const [dau2, sau2] = await Promise.all(["DauTien", "DenSau"].map(login)) as [Device, Device];
     expect(await sau2.command({ t: "march", unitId: b, x: spot.x + 5, y: spot.y })).toBeNull();
     expect(sau2.camp.war.newbieUntil).toBeGreaterThan(Date.now());
     await sau2.until(() => sau2.units.get(b)!.march === null, 20_000);

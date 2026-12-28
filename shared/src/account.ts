@@ -12,15 +12,20 @@ const SignupProof = z.object({
 
 const person = { origin: z.enum(ORIGINS).default("hai_luom"), leader: z.enum(LEADERS).default("kieu_thanh_moc") };
 
+/** Tên mới chỉ nhận chữ không dấu và số. Tài khoản cũ có tên khác vẫn đăng nhập được. */
+export const NAME_PLAIN = /^[A-Za-z0-9]*$/;
+export const NAME_RULE = "Tên chỉ gồm chữ không dấu và số, không có dấu cách hay ký tự đặc biệt.";
+
 export const RegisterBody = z.object({
-  name: z.string().trim().min(3, "Tên cần ít nhất 3 ký tự.").max(20, "Tên dài tối đa 20 ký tự.")
-    .regex(/^[\p{L}\p{M}\p{N}_ ]+$/u, "Tên chỉ gồm chữ, số, dấu cách và gạch dưới."),
+  name: z.string().trim().min(3, "Tên cần ít nhất 3 ký tự.").max(20, "Tên dài tối đa 20 ký tự.").regex(NAME_PLAIN, NAME_RULE),
   password: newPassword,
   proof: SignupProof.optional(),
   /** Bỏ trống thì chỉ tạo tài khoản, người chơi chọn phe sau bằng StartBody. Có thì dựng trại luôn. */
   faction: z.enum(FACTIONS).optional(),
   ...person,
 });
+/** Thế giới 1 gửi sang thế giới mới một tài khoản đã có sẵn, tên có thể được đặt từ trước khi siết quy tắc. */
+export const MovedBody = RegisterBody.extend({ name: z.string().trim().min(1).max(20) });
 /** Chọn phe và dựng trại cho tài khoản vừa tạo. */
 export const StartBody = z.object({ faction: z.enum(FACTIONS), ...person });
 export const LoginBody = z.object({ name: z.string().trim().min(1).max(20), password: z.string().min(1).max(200) });

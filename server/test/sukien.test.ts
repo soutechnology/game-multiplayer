@@ -29,19 +29,19 @@ describe("sự kiện theo mùa", () => {
 
   it("quản trị viên tạo sự kiện thì người đang chơi thấy ngay, thưởng vượt trần bị từ chối", async () => {
     const chu = await admin();
-    await register("Bình");
-    const binh = await login("Bình");
+    await register("Binh");
+    const binh = await login("Binh");
     expect(await chu(change("su_kien", setting([{ ...event, chuyen: 7 }])))).toBe(400);
     expect(await chu(change("su_kien", setting([event])))).toBe(200);
     await binh.until(() => binh.all("opening").at(-1)?.events.danh_sach.length === 1);
   });
 
   it("vào hay rời liên minh không được tính là giúp đồng minh", async () => {
-    await register("Chủ");
-    await register("Cày");
+    await register("Chu");
+    await register("Cay");
     await restart(async () => { await set(setting([{ ...event, viec: "friends", moc: 3 }])); });
-    const chu = await login("Chủ");
-    const cay = await login("Cày");
+    const chu = await login("Chu");
+    const cay = await login("Cay");
     expect(await chu.command({ t: "allyStarter" })).toBeNull();
     for (let i = 0; i < 3; i++) {
       expect(await cay.command({ t: "allyStarter" })).toBeNull();

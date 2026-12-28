@@ -18,9 +18,9 @@ beforeEach(async () => { await sql.query("truncate admins, gifts cascade"); });
 
 describe("thiên tai", () => {
   it("ập tới mọi trại kể cả người vắng mặt, sửa và chữa được, rồi có cứu trợ và cơ hội", async () => {
-    await crowd(1, ["Có Mặt", "sa_lu"], ["Đi Vắng", "sa_lu"]);
+    await crowd(1, ["CoMat", "sa_lu"], ["DiVang", "sa_lu"]);
     await reboot(async () => { await sql.query(TROOPS); await plan("giong_set"); }, 20_000);
-    const device = await login("Có Mặt");
+    const device = await login("CoMat");
     expect(device.all("welcome")[0]!.nature.events[0]).toMatchObject({ kind: "giong_set" });
     await device.until(() => reports(device, "strike").length === 1);
     const { blow, level } = reports(device, "strike")[0]!;
@@ -35,10 +35,10 @@ describe("thiên tai", () => {
   });
 
   it("đã phòng thì nhẹ hơn, sửa nhà và chữa bệnh chạy đúng", async () => {
-    await crowd(1, ["Cẩn Thận", "sa_lu"]);
+    await crowd(1, ["CanThan", "sa_lu"]);
     let event!: NatureEvent;
     await reboot(async () => { await sql.query(TROOPS); event = await plan("giong_set", {}, 6_000, 60_000); });
-    const device = await login("Cẩn Thận");
+    const device = await login("CanThan");
     expect(await device.command({ t: "guard", at: event.strikeAt + 1 })).toMatch(/vừa đổi/);
     expect(await device.command({ t: "repair" })).toMatch(/Không có nhà/);
     expect(await device.command({ t: "cure" })).toMatch(/Không có ai ốm/);
@@ -56,49 +56,49 @@ describe("thiên tai", () => {
   });
 
   it("bật lại máy chủ giữa đợt thì không ai bị hai lần", async () => {
-    await crowd(1, ["Một Lần", "sa_lu"]);
+    await crowd(1, ["MotLan", "sa_lu"]);
     await reboot(async () => { await sql.query(TROOPS); await plan("sat_lo", {}, 500, 60_000); });
-    const device = await login("Một Lần");
+    const device = await login("MotLan");
     await device.until(() => reports(device, "strike").length === 1);
     const { sick } = device.camp.nature;
     await reboot(async () => {});
-    const again = await login("Một Lần");
+    const again = await login("MotLan");
     await new Promise((done) => setTimeout(done, 1_800));
     expect(reports(again, "strike")).toHaveLength(1);
     expect(again.camp.nature.sick).toEqual(sick);
   });
 
   it("người mới được miễn đợt theo lịch, và đợt bị bỏ thì trả lại vật liệu phòng", async () => {
-    await crowd(1, ["Người Mới", "sa_lu"]);
+    await crowd(1, ["NguoiMoi", "sa_lu"]);
     let event!: NatureEvent;
     await reboot(async () => { await sql.query(TROOPS); event = await plan("giong_set", { week: 6 }, 4_000, 60_000); });
-    const device = await login("Người Mới");
+    const device = await login("NguoiMoi");
     expect(await device.command({ t: "guard", at: event.strikeAt })).toMatch(/9 ngày đầu/);
     await device.until(() => reports(device, "strike").length === 1);
     expect(reports(device, "strike")[0]).toMatchObject({ exempt: expect.stringMatching(/được miễn/), blow: { goods: {}, buildings: [], sick: 0 } });
 
     await reboot(async () => { await sql.query("truncate disasters"); event = await plan("ret_muon", {}, 60_000); });
-    const back = await login("Người Mới");
+    const back = await login("NguoiMoi");
     const wood = back.camp.resources.go;
     expect(await back.command({ t: "guard", at: event.strikeAt })).toBeNull();
     const paid = back.camp.nature.ready!.paid.go!;
     await reboot(() => sql.query("truncate disasters"));
-    const last = await login("Người Mới");
+    const last = await login("NguoiMoi");
     await last.until(() => last.camp.nature.ready === null);
     expect(paid).toBeGreaterThan(0);
     expect(last.camp.resources.go).toBeGreaterThanOrEqual(wood - 1);
   });
 
   it("đang có thiên tai thì không dời trại được", async () => {
-    await crowd(1, ["Chạy Lũ", "sa_lu"]);
+    await crowd(1, ["ChayLu", "sa_lu"]);
     await reboot(() => plan("lu_tuyet_tan", {}, 60_000));
-    const device = await login("Chạy Lũ");
+    const device = await login("ChayLu");
     const { camp } = device.all("welcome")[0]!.player;
     expect(await device.command({ t: "relocate", x: camp.x + 20, y: camp.y })).toMatch(/Lũ Tuyết Tan đang tới/);
   });
 
   it("thuyền ở ngoài bến trúng bão, thuyền trong bến thì không, và mỗi đoàn chỉ trúng một lần", async () => {
-    await crowd(1, ["Thuyền Trưởng", "sa_lu"]);
+    await crowd(1, ["ThuyenTruong", "sa_lu"]);
     const { terrain } = await terrainNow();
     const { berth } = terrain.docks.find((d) => d.faction === "sa_lu")!;
     const out = terrain.nearest(145, 0, (x, y) => terrain.onSea(x, y) && terrain.tile(x, y) === Tile.Water)!;
@@ -111,7 +111,7 @@ describe("thiên tai", () => {
       await sql.query("update camps set away = 200");
       await plan("sat_lo", { storm: true, levels: { nha: 0, bien_vien: 0, day_can: 0, ron_nuoc: 0 } }, 300, 60_000);
     });
-    const device = await login("Thuyền Trưởng");
+    const device = await login("ThuyenTruong");
     await device.until(() => reports(device, "note").length === 1);
     await new Promise((done) => setTimeout(done, 1_500));
     const fleets = [...device.units.values()].filter((u) => u.army && isFleet(u.army.troops));
@@ -122,7 +122,7 @@ describe("thiên tai", () => {
 
 describe("quản trị viên", () => {
   it("gọi thử một đợt thì còi kêu ngay, và một lần bấm chỉ ra một đợt", async () => {
-    const device = await Device.join(await register("Nghe Còi"));
+    const device = await Device.join(await register("NgheCoi"));
     const post = await admin();
     expect(await post(change("goi_thien_tai", { luc: 123, loai: "mua_dam", cap: 1 }))).toBe(200);
     await device.until(() => device.all("nature").some((m) => m.nature.events[0]?.week === 0));
@@ -135,7 +135,7 @@ describe("quản trị viên", () => {
   });
 
   it("tắt lịch hoặc đổi lịch thì người đang chơi thấy ngay, số sai thì bị từ chối", async () => {
-    const device = await Device.join(await register("Xem Lịch"));
+    const device = await Device.join(await register("XemLich"));
     expect(device.all("welcome")[0]!.nature.events).toHaveLength(SEASON_WEEKS);
     const post = await admin();
     const value = { bat: true, muc: 1, tran_chuyen: 15, tran_linh: 0.05, mien_ngay: 9, lich: SPRING };
@@ -148,7 +148,7 @@ describe("quản trị viên", () => {
 
 describe("biển rút", () => {
   it("vành chưa mở nằm dưới nước, tới lúc mở thì đất lộ ra, thuyền lùi về nước và người đang xem thấy ngay", async () => {
-    await crowd(1, ["Chờ Triều", "sa_lu"]);
+    await crowd(1, ["ChoTrieu", "sa_lu"]);
     const { terrain } = await terrainNow();
     const dry = terrain.nearest(230, 0, (x, y) => terrain.onMainland(x, y) && terrain.nearest(x, y, (a, b) => terrain.onSea(a, b), 3) === null)!;
     const { rows: [{ id: owner }] } = await sql.query("select id from players");
@@ -159,7 +159,7 @@ describe("biển rút", () => {
         JSON.stringify({ troops: { "thuyen_khoet:1": 10 }, wounded: {}, task: { kind: "hold" }, load: null, food: 1e6, fedAt: Date.now() })]);
       await sql.query("update camps set away = 10");
     });
-    const device = await login("Chờ Triều");
+    const device = await login("ChoTrieu");
     const tileAt = (x: number, y: number) => {
       const [cx, cy] = [Math.floor(x / FOG_CELL), Math.floor(y / FOG_CELL)];
       const data = device.all("cells").flatMap((m) => m.cells).filter(([a, b]) => a === cx && b === cy).at(-1)?.[2];
@@ -186,16 +186,16 @@ describe("biển rút", () => {
   });
 
   it("đóng lại một vành: không có trại thì nước dâng và quân lên bờ, có trại thì giữ khô", async () => {
-    await crowd(1, ["Lội Nước", "sa_lu"], ["Ở Đáy", "ky_nguyen"]);
+    await crowd(1, ["LoiNuoc", "sa_lu"], ["ODay", "ky_nguyen"]);
     const { terrain } = await terrainNow();
     const spot = terrain.nearest(230, 20, (x, y) => terrain.onMainland(x, y))!;
-    const { rows: [{ id: owner }] } = await sql.query("select id from accounts where name = 'Lội Nước'");
+    const { rows: [{ id: owner }] } = await sql.query("select id from accounts where name = 'LoiNuoc'");
     await reboot(async () => {
       await sql.query("insert into units (id, player_id, kind, x, y, march, army) values ($1, $2, 'army', $3, $4, null, $5)", [randomUUID(), owner, spot[0] + 0.5, spot[1] + 0.5,
         JSON.stringify({ troops: { "vach_da:1": 50 }, wounded: {}, task: { kind: "hold" }, load: null, food: 1e6, fedAt: Date.now() })]);
       await sql.query("update camps set away = 50 where player_id = $1", [owner]);
     });
-    const device = await login("Lội Nước");
+    const device = await login("LoiNuoc");
     const post = await admin();
     expect(await post(change("ngay_mo_vung", { bien_vien: 1, day_can: 29, ron_nuoc: 50 }))).toBe(200);
     await device.until(() => device.all("tide").length === 2);
@@ -208,7 +208,7 @@ describe("biển rút", () => {
     const k = 230 / Math.hypot(ground.x, ground.y);
     const low = terrain.nearest(Math.round(ground.x * k), Math.round(ground.y * k), (x, y) => terrain.onMainland(x, y))!;
     await reboot(() => sql.query("update players set camp_x = $1, camp_y = $2 where id <> $3", [...low, owner]));
-    const later = await login("Lội Nước");
+    const later = await login("LoiNuoc");
     expect(later.all("welcome")[0]!.nature.drowned).toEqual(["ron_nuoc"]);
   });
 });

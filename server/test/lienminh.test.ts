@@ -41,7 +41,7 @@ async function plant(d: Device, near: { x: number; y: number }, from = FLAG.camp
 
 describe("liên minh", () => {
   it("lập, vào, duyệt, giao quyền; mỗi người chỉ ở một liên minh cùng phe", async () => {
-    const [an, binh, chi] = await crowd(1, ["Anh", "sa_lu"], ["Bình", "sa_lu"], ["Chi", "lam_uoc"]) as [Device, Device, Device];
+    const [an, binh, chi] = await crowd(1, ["Anh", "sa_lu"], ["Binh", "sa_lu"], ["Chi", "lam_uoc"]) as [Device, Device, Device];
     const ally = await found(an);
     expect(state(an)).toMatchObject({ tag: "LUA", rank: "chu", open: true });
     expect(await an.command({ t: "allyCreate", name: "Khác", tag: "KH", color: 0 })).toMatch(/đang ở trong/);
@@ -66,7 +66,7 @@ describe("liên minh", () => {
   });
 
   it("liên minh làm quen: người đầu đứng ra, người sau vào cùng, không cần Bậc Trại hay tài nguyên", async () => {
-    const [an, binh] = await crowd(1, ["Mới Một", "sa_lu"], ["Mới Hai", "sa_lu"]) as [Device, Device];
+    const [an, binh] = await crowd(1, ["MoiMot", "sa_lu"], ["MoiHai", "sa_lu"]) as [Device, Device];
     expect(await an.command({ t: "allyStarter" })).toBeNull();
     expect(state(an)).toMatchObject({ tag: "LQ5", rank: "chu", open: true });
     expect(await binh.command({ t: "allyStarter" })).toBeNull();
@@ -75,14 +75,14 @@ describe("liên minh", () => {
   });
 
   it("không ai tự đặt được ký hiệu hay tên dành cho liên minh làm quen", async () => {
-    const [khach, moi] = await crowd(1, ["Phe Khác", "lam_uoc"], ["Mới", "sa_lu"]) as [Device, Device];
+    const [khach, moi] = await crowd(1, ["PheKhac", "lam_uoc"], ["Moi", "sa_lu"]) as [Device, Device];
     for (const tag of ["LQ5", "lq1", "LQ5B"]) expect(await khach.command({ t: "allyCreate", name: "Giữ Chỗ", tag, color: 1 })).toMatch(/dành riêng/);
     expect(await khach.command({ t: "allyCreate", name: "Làm Quen Sa Lữ", tag: "GIA", color: 1 })).toMatch(/dành riêng/);
     expect(await moi.command({ t: "allyStarter" })).toBeNull();
   });
 
   it("liên minh làm quen đầy thì người sau được vào liên minh làm quen kế tiếp", async () => {
-    const [an, binh, chi] = await crowd(1, ["Mới Một", "sa_lu"], ["Mới Hai", "sa_lu"], ["Mới Ba", "sa_lu"]) as [Device, Device, Device];
+    const [an, binh, chi] = await crowd(1, ["MoiMot", "sa_lu"], ["MoiHai", "sa_lu"], ["MoiBa", "sa_lu"]) as [Device, Device, Device];
     expect(await an.command({ t: "allyStarter" })).toBeNull();
     const full = ALLIANCE.maxMembers;
     Object.assign(ALLIANCE, { maxMembers: 1 });
@@ -100,7 +100,7 @@ describe("liên minh", () => {
   });
 
   it("góp kho có mức trần, chỉ chủ liên minh được nghiên cứu, còn nguyên sau khi khởi động lại", async () => {
-    const [an, binh] = await crowd(FAST, ["Anh", "sa_lu"], ["Bình", "sa_lu"]) as [Device, Device];
+    const [an, binh] = await crowd(FAST, ["Anh", "sa_lu"], ["Binh", "sa_lu"]) as [Device, Device];
     const ally = await found(an);
     expect(await binh.command({ t: "allyJoin", ally })).toBeNull();
     const id = randomUUID();
@@ -122,7 +122,7 @@ describe("liên minh", () => {
   });
 
   it("gửi tài nguyên cho đồng minh: trừ ngay, tới sau, mất phí, có trần mỗi ngày", async () => {
-    const [an, binh, chi] = await crowd(1, ["Anh", "sa_lu"], ["Bình", "sa_lu"], ["Chi", "sa_lu"]) as [Device, Device, Device];
+    const [an, binh, chi] = await crowd(1, ["Anh", "sa_lu"], ["Binh", "sa_lu"], ["Chi", "sa_lu"]) as [Device, Device, Device];
     const ally = await found(an);
     expect(await binh.command({ t: "allyJoin", ally })).toBeNull();
     expect(await an.command({ t: "allyAid", player: idOf(chi), bag: { go: 100 } })).toMatch(/trong liên minh/);
@@ -134,16 +134,16 @@ describe("liên minh", () => {
     expect(await an.command({ t: "allyAid", player: idOf(binh), bag: { go: 10_000 } })).toMatch(/chỉ nhận thêm/);
 
     await reboot(() => sql.query("update aid set arrive_at = now()"));
-    await login("Bình");
+    await login("Binh");
     await expect.poll(async () => (await sql.query("select body->>'text' as text from reports")).rows[0]?.text).toMatch(/của Anh đã tới/);
     expect((await sql.query("select count(*)::int as n from aid where delivered")).rows[0].n).toBe(1);
   });
 
   it("dưới Bậc Trại 18 chưa gửi được, còn nhận thì vẫn được", async () => {
-    const [an, binh] = await crowd(1, ["Anh", "sa_lu"], ["Bình", "sa_lu"]) as [Device, Device];
+    const [an, binh] = await crowd(1, ["Anh", "sa_lu"], ["Binh", "sa_lu"]) as [Device, Device];
     expect(await binh.command({ t: "allyJoin", ally: await found(an) })).toBeNull();
     await reboot(() => sql.query("update camps set craft = jsonb_set(craft, '{ranks,quay_quan}', '17') where player_id = $1", [idOf(binh)]));
-    const [an2, binh2] = await Promise.all(["Anh", "Bình"].map(login)) as [Device, Device];
+    const [an2, binh2] = await Promise.all(["Anh", "Binh"].map(login)) as [Device, Device];
     expect(await binh2.command({ t: "allyAid", player: idOf(an2), bag: { go: 100 } })).toMatch(/Cần Bậc Trại 18 để gửi/);
     expect(await an2.command({ t: "allyAid", player: idOf(binh2), bag: { go: 100 } })).toBeNull();
   });
@@ -151,7 +151,7 @@ describe("liên minh", () => {
 
 describe("cột cờ và đất liên minh", () => {
   it("cắm cờ mở đất cho cả liên minh; dời trại vào đất thì luyện lính nhanh hơn; đứt cờ giữa thì mất phần nối sau", async () => {
-    const [an, binh, la] = await crowd(1, ["Anh", "sa_lu"], ["Bình", "sa_lu"], ["Lạ Mặt", "lam_uoc"]) as [Device, Device, Device];
+    const [an, binh, la] = await crowd(1, ["Anh", "sa_lu"], ["Binh", "sa_lu"], ["LaMat", "lam_uoc"]) as [Device, Device, Device];
     const ally = await found(an);
     expect(await binh.command({ t: "allyJoin", ally })).toBeNull();
     expect(await binh.command({ t: "flagBuild", ...campOf(binh) })).toMatch(/Chỉ chủ liên minh và phó/);
@@ -169,7 +169,7 @@ describe("cột cờ và đất liên minh", () => {
       await sql.query("update flags set ready_at = now()");
       await sql.query(`update alliances set levels = '{"khai_thac":0,"nghien_cuu":0,"luyen_binh":10,"cam_co":0}', treasury = '{"luong":0,"go":900000,"da":900000,"quang":0}'`);
     });
-    const [an2, binh2, la2] = await Promise.all(["Anh", "Bình", "Lạ Mặt"].map(login)) as [Device, Device, Device];
+    const [an2, binh2, la2] = await Promise.all(["Anh", "Binh", "LaMat"].map(login)) as [Device, Device, Device];
     await binh2.until(() => flagsSeen(binh2).some((f) => f.state === "live"));
     expect(la.closeCode).not.toBe(0);
     expect(flagsSeen(la2)).toEqual([]);
@@ -195,7 +195,7 @@ describe("cột cờ và đất liên minh", () => {
   });
 
   it("vùng giữa: báo động, thủ quân đánh trả, cờ cháy, bên thắng dựng cờ của mình; vùng rìa không hạ được", async () => {
-    const [an, binh, dich] = await crowd(1, ["Anh", "sa_lu"], ["Bình", "sa_lu"], ["Địch", "lam_uoc"]) as [Device, Device, Device];
+    const [an, binh, dich] = await crowd(1, ["Anh", "sa_lu"], ["Binh", "sa_lu"], ["Dich", "lam_uoc"]) as [Device, Device, Device];
     const ally = await found(an);
     expect(await binh.command({ t: "allyJoin", ally })).toBeNull();
     const theirs = await found(dich, "Rừng Sâu", "RUNG");
@@ -217,7 +217,7 @@ describe("cột cờ và đất liên minh", () => {
       await sql.query("insert into units (id, player_id, kind, x, y, march, army) values ($1, $2, 'army', $3, $4, null, $5)", [units.lost, idOf(dich), home.x + 1.5, home.y + 0.5, troops(5)]);
       await clearFog();
     }, 200);
-    const [an2, binh2, dich2] = await Promise.all(["Anh", "Bình", "Địch"].map(login)) as [Device, Device, Device];
+    const [an2, binh2, dich2] = await Promise.all(["Anh", "Binh", "Dich"].map(login)) as [Device, Device, Device];
     await dich2.until(() => flagsSeen(dich2).some((f) => f.x === spot.x));
 
     expect(await binh2.command({ t: "march", unitId: units.guard, ...spot })).toBeNull();
@@ -226,7 +226,7 @@ describe("cột cờ và đất liên minh", () => {
     expect(await dich2.command({ t: "march", unitId: units.siege, ...spot })).toBeNull();
 
     // Cả liên minh được báo ngay khi địch xuất phát, kể cả người không giữ cờ.
-    await an2.until(() => an2.all("news").some(({ news }) => news.kind === "alarm" && news.attacker === "[RUNG] Địch" && news.x === spot.x && news.soldiers === 1000));
+    await an2.until(() => an2.all("news").some(({ news }) => news.kind === "alarm" && news.attacker === "[RUNG] Dich" && news.x === spot.x && news.soldiers === 1000));
     await binh2.until(() => binh2.units.get(units.guard)?.army?.task.kind === "duel");
     await dich2.until(() => dich2.units.get(units.siege)?.army?.task.kind === "duel");
     const mine = binh2.units.get(units.guard)!.army!.task;
@@ -260,7 +260,7 @@ describe("cột cờ và đất liên minh", () => {
   }, 120_000);
 
   it("vùng giữa: đánh được quân phe khác đang đứng, cướp được hàng; cùng phe hoặc ở vùng rìa thì không", async () => {
-    const [an, dich, ban] = await crowd(1, ["Anh", "sa_lu"], ["Địch", "lam_uoc"], ["Bạn Cũ", "sa_lu"]) as [Device, Device, Device];
+    const [an, dich, ban] = await crowd(1, ["Anh", "sa_lu"], ["Dich", "lam_uoc"], ["BanCu", "sa_lu"]) as [Device, Device, Device];
     const spot = await openGround();
     const army = (n: number, load: object | null) => JSON.stringify({ troops: { "sao_vot:1": n }, wounded: {}, task: { kind: "hold" }, load, food: 1e6, fedAt: Date.now() });
     const [a, d, b] = [randomUUID(), randomUUID(), randomUUID()];
@@ -274,7 +274,7 @@ describe("cột cờ và đất liên minh", () => {
       await sql.query("insert into tunings (id, admin_name, note, body, at) values (3, 'chu-game', '', $1, now())", [JSON.stringify(DEFAULT_TUNING)]);
       await clearFog();
     }, 500);
-    const [an2, dich2, ban2] = await Promise.all(["Anh", "Địch", "Bạn Cũ"].map(login)) as [Device, Device, Device];
+    const [an2, dich2, ban2] = await Promise.all(["Anh", "Dich", "BanCu"].map(login)) as [Device, Device, Device];
     expect(await ban2.command({ t: "march", unitId: b, ...spot, raid: a })).toMatch(/cùng phe/);
     expect(await dich2.command({ t: "march", unitId: d, ...spot, raid: a })).toBeNull();
     await an2.until(() => an2.all("news").some(({ news }) => news.kind === "alarm" && news.target === "quan" && news.victim === "Anh"));
@@ -334,7 +334,7 @@ describe("cột cờ và đất liên minh", () => {
 
 describe("chat", () => {
   it("thế giới, liên minh, nhóm: đúng người mới thấy, gửi lại không trùng, vào lại vẫn còn", async () => {
-    const [an, binh, chi] = await crowd(1, ["Anh", "sa_lu"], ["Bình", "sa_lu"], ["Chi", "lam_uoc"]) as [Device, Device, Device];
+    const [an, binh, chi] = await crowd(1, ["Anh", "sa_lu"], ["Binh", "sa_lu"], ["Chi", "lam_uoc"]) as [Device, Device, Device];
     const ally = await found(an);
     expect(await binh.command({ t: "allyJoin", ally })).toBeNull();
     const id = randomUUID();
@@ -351,7 +351,7 @@ describe("chat", () => {
 
     const group = randomUUID();
     expect(await chi.command({ t: "groupCreate", id: group, name: "Hội Săn" })).toBeNull();
-    expect(await chi.command({ t: "groupAdd", group, name: "bình" })).toBeNull();
+    expect(await chi.command({ t: "groupAdd", group, name: "binh" })).toBeNull();
     expect(await say(an, group, "chen vào")).toMatch(/không ở trong nhóm/);
     expect(await say(chi, group, "đi săn không")).toBeNull();
     await binh.until(() => said(binh).some((l) => l.channel === group));
@@ -362,7 +362,7 @@ describe("chat", () => {
     await sleep(1_100);
     expect(await say(chi, group, "còn đó không")).toBeNull();
     expect(await chi.command({ t: "reportLine", line: said(binh)[0]!.id })).toBeNull();
-    const again = await login("Bình");
+    const again = await login("Binh");
     await again.until(() => again.all("chat").length > 0);
     expect(said(again).map((l) => l.text).sort()).toEqual(["Chào mọi người", "chuyện riêng"]);
     expect(again.all("groups").at(-1)!.blocked).toEqual([{ id: idOf(chi), name: "Chi" }]);

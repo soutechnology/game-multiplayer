@@ -37,7 +37,7 @@ describe("sổ của cải", () => {
   });
 
   it("viện trợ ghi cả hai đầu, và trang quản trị đọc được", async () => {
-    const [an, binh] = await crowd(1, ["Anh", "sa_lu"], ["Bình", "sa_lu"]) as [Device, Device];
+    const [an, binh] = await crowd(1, ["Anh", "sa_lu"], ["Binh", "sa_lu"]) as [Device, Device];
     expect(await an.command({ t: "allyCreate", name: "Gió Lớn", tag: "GIO", color: 1 })).toBeNull();
     await an.until(() => an.all("alliance").at(-1)?.state != null);
     const ally = an.all("alliance").at(-1)!.state!.id;
@@ -54,9 +54,9 @@ describe("sổ của cải", () => {
     expect((await ask(`/players/${idOf(binh)}/ledger?nhom=linh`)).lines).toEqual([]);
     expect((await ask(`/players/${idOf(binh)}/ledger?truoc=${page.lines[0].id}`)).lines.every((l: { id: string }) => Number(l.id) < Number(page.lines[0].id))).toBe(true);
     const file = await ask(`/players/${idOf(an)}/dossier`);
-    expect(file.partners).toMatchObject([{ name: "Bình", got: 0, sameNetwork: true }]);
+    expect(file.partners).toMatchObject([{ name: "Binh", got: 0, sameNetwork: true }]);
     expect(file.partners[0].given).toBeGreaterThan(0);
-    expect(file.neighbours).toMatchObject([{ name: "Bình" }]);
+    expect(file.neighbours).toMatchObject([{ name: "Binh" }]);
     expect(file.days[0]).toMatchObject({ commands: 2, halfHours: 1 });
     const world = await ask("/economy?ngay=7");
     expect(world.rows).toContainEqual(expect.objectContaining({ why: "allyAid", item: "go", up: 0, down: 10_000 }));
@@ -90,12 +90,12 @@ describe("dò gian lận", () => {
 
   it("một người dồn của cho người khác, chung mạng thì nặng hơn, xem xong thì thôi báo", async () => {
     crooked.yes = true;
-    const [an, binh] = await crowd(1, ["Anh", "sa_lu"], ["Bình", "sa_lu"]) as [Device, Device];
+    const [an, binh] = await crowd(1, ["Anh", "sa_lu"], ["Binh", "sa_lu"]) as [Device, Device];
     await sql.query("insert into ledger (player_id, at, why, other_id, up, down, changes, remains) select $1, now() - n * interval '1 day', 'nhan_vien_tro', $2, 400000, 0, '{\"go\": 400000}', '{}' from generate_series(1, 5) n", [idOf(binh), idOf(an)]);
     const ask = await admin();
     expect(await ask("/signs/scan", {})).toEqual({ waiting: 1 });
     const [sign] = await signs(ask);
-    expect(sign).toMatchObject({ kind: "don_cua", level: 3, player: "Anh", other: { name: "Bình" }, facts: { da_dua: 2_000_000, nhan_lai: 0, so_lan: 5, chung_mang: true } });
+    expect(sign).toMatchObject({ kind: "don_cua", level: 3, player: "Anh", other: { name: "Binh" }, facts: { da_dua: 2_000_000, nhan_lai: 0, so_lan: 5, chung_mang: true } });
     // Cả hai người đều thấy đúng các dòng đưa của là đáng ngờ, xem xong thì trở lại bình thường.
     await sql.query("insert into ledger (player_id, at, why, up, down, changes, remains) values ($1, now(), 'claim', 100, 0, '{\"go\": 100}', '{}')", [idOf(binh)]);
     const lines = async (query = "") => (await ask(`/players/${idOf(binh)}/ledger${query}`)).lines.map((l: { why: string; odd: string[] }) => [l.why, l.odd]);
@@ -108,7 +108,7 @@ describe("dò gian lận", () => {
   });
 
   it("gửi tin mà game không bao giờ gửi thì bị ghi lại", async () => {
-    const token = await register("Tò Mò");
+    const token = await register("ToMo");
     for (let i = 0; i < WATCH.broken; i++) {
       const device = await Device.join(token);
       device.send({ t: "cho_tao_vang", so: 999 });
@@ -116,7 +116,7 @@ describe("dò gian lận", () => {
     }
     const ask = await admin();
     await ask("/signs/scan", {});
-    expect(await signs(ask)).toMatchObject([{ kind: "goi_tin_hong", player: "Tò Mò", facts: { so_tin_hong_hom_nay: 3 } }]);
+    expect(await signs(ask)).toMatchObject([{ kind: "goi_tin_hong", player: "ToMo", facts: { so_tin_hong_hom_nay: 3 } }]);
   });
 
   it("phân biệt được máy bấm và người bấm", () => {
@@ -147,12 +147,12 @@ describe("dò gian lận", () => {
   });
 
   it("chỉ ra ai được nhiều nhất nhờ một việc trong một ngày", async () => {
-    const [an, binh] = [await Device.join(await register("Anh")), await Device.join(await register("Bình"))];
+    const [an, binh] = [await Device.join(await register("Anh")), await Device.join(await register("Binh"))];
     const day = (id: string, up: object) => sql.query("insert into player_days (player_id, day, up, down, soldiers_up, soldiers_down, commands, refused, broken, half_hours) values ($1, '2026-01-05', $2, '{}', 0, 0, 0, 0, 0, repeat('0', 48))", [id, JSON.stringify(up)]);
     await day(idOf(an), { claim: 500, qua: 9_000 });
     await day(idOf(binh), { claim: 700 });
     const ask = await admin();
-    expect(await ask("/economy/gainers?ngay=2026-01-05&viec=claim")).toMatchObject([{ name: "Bình", gained: 700 }, { name: "Anh", gained: 500 }]);
+    expect(await ask("/economy/gainers?ngay=2026-01-05&viec=claim")).toMatchObject([{ name: "Binh", gained: 700 }, { name: "Anh", gained: 500 }]);
     expect(await ask("/economy/gainers?ngay=2026-01-06&viec=claim")).toEqual([]);
   });
 
