@@ -67,12 +67,15 @@ async function solvePuzzle(): Promise<SignupProof> {
 
 export interface Character { faction: Faction; origin: Origin; leader: Leader }
 /** Chỉ tạo tài khoản. Chọn phe và dựng trại sau, bằng start. */
-export const register = async (name: string, password: string): Promise<AuthResult> =>
-  request("register", { name, password, proof: await solvePuzzle() });
+export const register = async (name: string, password: string, invite?: string): Promise<AuthResult> =>
+  request("register", { name, password, invite, proof: await solvePuzzle() });
+/** Giờ mở máy chủ và có cần mã mời không, null khi chưa hỏi được. */
+export const opening = (): Promise<{ opensAt: number; open: boolean; invite: boolean } | null> =>
+  fetch(`${SERVER}/api/opening`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
 export const factions = (token: string): Promise<FactionsResult> => request("factions", {}, token);
 /** Trả về mã phiên mới, vì thế giới đầu hết chỗ thì tài khoản dọn sang thế giới sau. */
 export const start = (token: string, character: Character): Promise<AuthResult> => request("start", character, token);
-export const login = (name: string, password: string): Promise<AuthResult> => request("login", { name, password });
+export const login = (name: string, password: string, invite?: string): Promise<AuthResult> => request("login", { name, password, invite });
 export const recover = (name: string, code: string, password: string): Promise<AuthResult> => request("recover", { name, code, password });
 /** Chỗ nhắn cho ban quản trị, null khi máy chủ chưa đặt. */
 export const supportUrl = (): Promise<string | null> => fetch(`${SERVER}/api/support`).then(async (r) => (r.ok ? (await r.json()).url : null)).catch(() => null);

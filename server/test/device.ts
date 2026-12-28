@@ -23,7 +23,7 @@ let port = 0;
 export const open: Device[] = [];
 
 export async function boot(pace = 1, more: Partial<AppOptions> = {}): Promise<void> {
-  app = await createApp({ databaseUrl, pace, signupGuard: false, ...more });
+  app = await createApp({ databaseUrl, pace, signupGuard: false, inviteGate: false, ...more });
   await app.listen({ port: 0 });
   port = (app.server.address() as { port: number }).port;
 }

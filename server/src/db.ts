@@ -73,6 +73,9 @@ export interface Database {
   passes: { gate: Faction; ring: Ring; body: JsonOf<StoredGate> };
   coupons: { code: string; items: JsonOf<CouponItems>; note: string; max_uses: number; expires_at: Date; active: Generated<boolean>; admin_name: string; created_at: Generated<Date> };
   coupon_uses: { code: string; player_id: string; at: Date };
+  invite_gate: { id: Generated<boolean>; required: boolean };
+  invite_codes: { code: string; note: string; max_uses: number; active: Generated<boolean>; admin_name: string; created_at: Generated<Date> };
+  invite_uses: { id: Generated<string>; code: string; name: string; at: Generated<Date> };
   ad_views: { network: string; tx: string; player_id: string; flames: number; at: Date };
   server_settings: { key: string; value: JsonOf<unknown>; updated_at: Date };
   setting_changes: { key: string; version: number; admin_id: string | null; admin_name: string; note: string; before: JsonOf<unknown>; after: JsonOf<unknown>; at: Date };
