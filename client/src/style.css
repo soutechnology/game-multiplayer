@@ -333,6 +333,9 @@ button.stone.quiet { background-image: url("/web/form_phu.webp"); text-shadow: 0
 .chiefs b { font-size: 14px; } .chiefs small { font-size: 12px; }
 .chief-chosen { display: flex; align-items: center; gap: 10px; }
 .chief-chosen p { flex: 1; min-width: 0; }
+/* Hai cột của bảng đưa quân. Màn dọc thì nối nhau thành một cột. */
+.march-troops, .march-side { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 12px; }
+.march-troops > *, .march-side > * { min-width: 0; }
 .quick-fill { display: flex; gap: 8px; } .quick-fill button { flex: 1; }
 .troop { display: grid; grid-template-columns: 48px 1fr; align-items: center; gap: 10px; }
 .troop > img { width: 48px; object-fit: contain; } .troop .branch > img:first-child { max-width: 48px; }

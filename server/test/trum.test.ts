@@ -60,7 +60,7 @@ describe("trận trùm", () => {
     expect(await binh.command({ t: "gearWear", general: mine, kind: "giap", grade })).toBeNull();
     expect(binh.camp.leaders.gear).toMatchObject({ bag: {}, worn: { [mine!]: { giap: grade } } });
     // Đang dẫn quân ở ngoài thì không đổi được, về trại thì tháo ra tách được.
-    expect(await binh.command({ t: "dispatch", troops: { "vach_da:1": 100 }, x: Math.floor(binh.all("welcome")[0]!.player.camp.x) + 2, y: Math.floor(binh.all("welcome")[0]!.player.camp.y) + 2, leaders: { chief: mine, beat: 1 } })).toBeNull();
+    expect(await binh.command({ t: "dispatch", troops: { "vach_da:1": 100 }, x: Math.floor(binh.all("welcome")[0]!.player.camp.x) + 2, y: Math.floor(binh.all("welcome")[0]!.player.camp.y) + 2, leaders: { chief: mine } })).toBeNull();
     expect(await binh.command({ t: "gearWear", general: mine, kind: "giap", grade: null })).toContain("đang ở ngoài");
     await an.until(() => [...an.units.values()].every((u) => !u.army), 100_000);
     // Không ai chết: người bị thương vào lều thuốc hoặc về làm dân.
