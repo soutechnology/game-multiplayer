@@ -6,7 +6,7 @@ Dành cho máy chủ Ubuntu 22.04 hoặc 24.04 trở lên. Người làm chỉ c
 
 ## 1. Chuẩn bị
 
-1. **Tên miền:** ở nơi mua tên miền, tạo một bản ghi loại `A` trỏ về địa chỉ IPv4 của máy chủ. Không tạo bản ghi `AAAA`. Dùng Cloudflare thì để biểu tượng đám mây màu xám. Định [giấu địa chỉ máy chủ](#giấu-địa-chỉ-máy-chủ) ngay từ đầu thì đừng tạo bản ghi nào, cứ cài game rồi làm mục đó, IP sẽ không bao giờ lộ qua tên miền.
+1. **Tên miền:** ở nơi mua tên miền, tạo một bản ghi loại `A` trỏ về địa chỉ IPv4 của máy chủ. Không tạo bản ghi `AAAA`. Dùng Cloudflare thì để đám mây màu xám, hoặc màu cam nếu làm theo mục [Bật proxy của Cloudflare](#bật-proxy-của-cloudflare). Định [giấu địa chỉ máy chủ](#giấu-địa-chỉ-máy-chủ) ngay từ đầu thì đừng tạo bản ghi nào, cứ cài game rồi làm mục đó, IP sẽ không bao giờ lộ qua tên miền.
 2. **Cổng mạng:** mở cổng TCP 80 và 443, và UDP 443, trong bảng điều khiển của nhà cung cấp máy chủ. Không mở cổng nào khác ngoài SSH.
 3. **Docker:** vào máy chủ rồi chạy:
 
@@ -58,6 +58,17 @@ Người chơi chỉ thấy tên miền của game. Caddy nhận mọi yêu cầ
 
 App điện thoại cũng đi qua tên miền này. Không nhúng khóa vào app, vì ai có tệp cài cũng lấy ra được.
 
+### Bật proxy của Cloudflare
+
+Dùng khi muốn giữ bản ghi `A` và để đám mây màu cam. Người chơi tra tên miền chỉ thấy Cloudflare, và đoạn từ Cloudflare về máy cũng có HTTPS được kiểm chứng chỉ.
+
+1. Cài game như [mục 2](#2-cài-game), trả lời `khong` ở câu hỏi web khác. Xong bước 3 thì tên miền mới vào được.
+2. Trong Cloudflare, vào **SSL/TLS → Origin Server → Create Certificate**. Giữ các lựa chọn có sẵn, kiểm tra tên miền của game có trong danh sách. Để trang đó mở, vì khóa chỉ hiện một lần.
+3. Trên máy chủ, chạy `sudo bash may-chu.sh chung-chi`, dán Origin Certificate rồi dán Private Key. Không gửi khóa này cho ai.
+4. Trong Cloudflare, chọn **SSL/TLS → Full (strict)**, bật **Always Use HTTPS**, và để **Network → WebSockets** ở On.
+
+Chứng chỉ này chỉ Cloudflare tin, nên đám mây phải luôn màu cam. Muốn chuyển về màu xám thì chạy `sudo bash may-chu.sh chung-chi tat`. Cổng 80 và 443 vẫn mở, nên ai biết IP vẫn gọi thẳng được vào máy. Muốn đóng hẳn thì dùng đường hầm ở mục dưới.
+
 ### Giấu địa chỉ máy chủ
 
 Như trên thì tra tên miền vẫn ra địa chỉ IP của máy. Muốn giấu cả IP để tránh bị tấn công thẳng vào máy thì cho game đi qua đường hầm của Cloudflare. Máy tự gọi ra Cloudflare, nên không cần mở cổng web nào.
@@ -105,6 +116,7 @@ sudo bash may-chu.sh mo-cua "2027-01-10 19:00"
 | Tra dấu hiệu gian lận | `sudo bash may-chu.sh tra-cuu bat-thuong`, xem [Sổ của cải](docs/so-cua-cai.md) |
 | Quên mật khẩu quản trị | `sudo bash may-chu.sh mat-khau-quan-tri` |
 | Giấu địa chỉ IP | `sudo bash may-chu.sh an-dia-chi`, xem [mục 3](#giấu-địa-chỉ-máy-chủ) |
+| Dùng chứng chỉ Cloudflare | `sudo bash may-chu.sh chung-chi`, xem [mục 3](#bật-proxy-của-cloudflare) |
 | Tắt, bật | `sudo bash may-chu.sh tat`, `sudo bash may-chu.sh bat` |
 
 `cap-nhat` dựng bản mới xong mới tắt bản cũ và có sao lưu trước. Trong lúc đổi, người chơi thấy trang "đang nghỉ một lát" rồi tự vào lại.

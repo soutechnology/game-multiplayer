@@ -8,6 +8,7 @@
 #   bash may-chu.sh tra-cuu …                       tra sổ của cải và dấu hiệu gian lận, xem docs/so-cua-cai.md
 #   bash may-chu.sh sao-luu | khoi-phuc [tệp]      sao lưu ngay, hoặc quay về một bản sao lưu
 #   bash may-chu.sh an-dia-chi [tat]              giấu địa chỉ IP của máy này sau Cloudflare
+#   bash may-chu.sh chung-chi [tat]                dùng Origin Certificate khi bật proxy của Cloudflare
 #   bash may-chu.sh bat | tat                      bật, tắt, giữ nguyên dữ liệu
 set -uo pipefail
 cd "$(dirname "$0")" || exit 1
@@ -83,7 +84,7 @@ cai_dat() {
     done
   fi
 
-  mkdir -p "$RIENG/rclone" sao-luu && chmod 700 "$RIENG" sao-luu
+  mkdir -p "$RIENG/rclone" "$RIENG/chung-chi" sao-luu && chmod 700 "$RIENG" sao-luu
   umask 077
   {
     echo "DB_PASSWORD=$(ngau_nhien)"
@@ -193,10 +194,54 @@ an_dia_chi() {
     dung_lai "Chưa nối được tới Cloudflare. Game vẫn chạy như cũ."
   fi
   if [ "$(doc DIA_CHI)" != http://:80 ]; then
-    dat DIA_CHI http://:80; dat CONG_HTTP 127.0.0.1:8088; dat CONG_HTTPS 127.0.0.1:8444; dat CUA_CU 1
+    dat CHUNG_CHI ""; dat DIA_CHI http://:80; dat CONG_HTTP 127.0.0.1:8088; dat CONG_HTTPS 127.0.0.1:8444; dat CUA_CU 1
   fi
   bat
   printf '\nĐường hầm đã nối, cổng web của máy này đã đóng.\nCòn một bước ở Cloudflare: xóa bản ghi A cũ của %s, rồi thêm tên miền đó vào đường hầm với Service URL là http://web:80\n\n' "$(doc TEN_MIEN)"
+}
+
+# Đọc một khối PEM dán vào, tới hết dòng END.
+doc_pem() {
+  local dong
+  while IFS= read -rs dong; do
+    dong="${dong%$'\r'}"
+    printf '%s\n' "$dong"
+    [[ "$dong" != -----END* ]] || return 0
+  done
+  return 1
+}
+
+chung_chi() {
+  local thu_muc=$RIENG/chung-chi tam ten_mien
+  ten_mien=$(doc TEN_MIEN)
+  if [ "${1:-}" = tat ]; then
+    [ -n "$(doc CHUNG_CHI)" ] || dung_lai "Máy này chưa dùng Origin Certificate."
+    dat CHUNG_CHI ""
+    bat
+    printf '\nĐã quay về tự xin chứng chỉ. Hãy chuyển đám mây của %s sang màu xám.\n\n' "$ten_mien"
+    return
+  fi
+  [ "$(doc DIA_CHI)" != http://:80 ] || dung_lai "Máy này đang đi qua đường hầm hoặc web khác lo HTTPS, nên không cần lệnh này."
+  command -v openssl >/dev/null || dung_lai "Máy chưa có openssl. Chạy: sudo apt-get install -y openssl"
+  mkdir -p "$thu_muc" && chmod 700 "$thu_muc"
+  tam=$(mktemp -d "$RIENG/tam.XXXXXX") || dung_lai "Chưa ghi được vào $RIENG."
+  # Dừng giữa chừng thì không để khóa sót lại.
+  # shellcheck disable=SC2064 # Điền đường dẫn ngay, vì lúc thoát thì biến này không còn.
+  trap "rm -rf '$tam'" EXIT
+  umask 077
+  echo "Dán Origin Certificate của $ten_mien rồi nhấn Enter. Chữ dán vào không hiện ra."
+  doc_pem > "$tam/goc.pem" || dung_lai "Chưa đọc đủ chứng chỉ. Chưa có gì thay đổi."
+  echo "Dán Private Key rồi nhấn Enter."
+  doc_pem > "$tam/goc.key" || dung_lai "Chưa đọc đủ khóa. Chưa có gì thay đổi."
+  openssl x509 -in "$tam/goc.pem" -noout -checkend 86400 >/dev/null 2>&1 || dung_lai "Chứng chỉ chưa đúng hoặc đã hết hạn. Chưa có gì thay đổi."
+  openssl x509 -in "$tam/goc.pem" -noout -checkhost "$ten_mien" 2>/dev/null | grep -q 'does match' || dung_lai "Chứng chỉ này không dành cho $ten_mien. Chưa có gì thay đổi."
+  [ "$(openssl x509 -in "$tam/goc.pem" -noout -pubkey 2>/dev/null)" = "$(openssl pkey -in "$tam/goc.key" -pubout 2>/dev/null </dev/null)" ] || dung_lai "Khóa không đi cùng chứng chỉ này. Chưa có gì thay đổi."
+  mv "$tam/goc.pem" "$tam/goc.key" "$thu_muc/" || dung_lai "Chưa lưu được chứng chỉ."
+  dat CHUNG_CHI "tls /chung-chi/goc.pem /chung-chi/goc.key"
+  bat
+  # Thay chứng chỉ mới mà cấu hình không đổi thì phải ép Caddy đọc lại.
+  dc exec -T web caddy reload --force --config /etc/caddy/Caddyfile >/dev/null 2>&1 || dc restart web
+  printf '\nĐã dùng Origin Certificate cho %s. Ở Cloudflare, chọn SSL/TLS là Full (strict) và để đám mây màu cam.\n\n' "$ten_mien"
 }
 
 quan_tri() {
@@ -223,7 +268,7 @@ trang_thai() {
 
 LENH="${1:-}"
 case "$LENH" in
-  cai-dat | cap-nhat | mo-cua | trang-thai | nhat-ky | quan-tri | mat-khau-quan-tri | tra-cuu | sao-luu | khoi-phuc | an-dia-chi | bat | tat) ;;
+  cai-dat | cap-nhat | mo-cua | trang-thai | nhat-ky | quan-tri | mat-khau-quan-tri | tra-cuu | sao-luu | khoi-phuc | an-dia-chi | chung-chi | bat | tat) ;;
   *) sed -n '2,/^set /{/^#/s/^# \{0,1\}//p}' "$0"; exit 1 ;;
 esac
 can_docker
@@ -240,6 +285,7 @@ case "$LENH" in
   sao-luu) sao_luu ;;
   khoi-phuc) khoi_phuc "${2:-}" ;;
   an-dia-chi) an_dia_chi "${2:-}" ;;
+  chung-chi) chung_chi "${2:-}" ;;
   bat) bat && echo "Game đang chạy ở https://$(doc TEN_MIEN)" ;;
   tat) dc --profile quan-tri stop && echo "Đã tắt. Dữ liệu vẫn còn." ;;
 esac
