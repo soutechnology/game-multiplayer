@@ -183,9 +183,9 @@ const LAIR_HEADINGS = { dn: Math.PI / 4, n: Math.PI / 2, d: 0 } as const;
 
 /** Chiều cao phần dưới màn hình mà thẻ trinh sát, thẻ đạo quân và menu che. */
 const CARDS = 250;
-/** Giữ chừng này thì nhấc được đạo quân lên. Trong lúc đó tay trượt quá HOLD_SLIP điểm thì là kéo bản đồ. */
+/** Giữ chừng này, hay trượt tay quá HOLD_SLIP điểm khi đang đè lên quân, thì nhấc được đạo quân lên. */
 const HOLD_MS = 300;
-const HOLD_SLIP = 12;
+const HOLD_SLIP = 8;
 /** Ngón tay cách mép chừng này điểm thì bản đồ cuộn theo, nhanh nhất EDGE_SPEED điểm một giây. */
 const EDGE = 60;
 const EDGE_SPEED = 700;
@@ -637,7 +637,7 @@ export class MapView {
     return { drop: { kind: "ground", x, y }, open: () => (region ? this.events.onRegion(x, y) : this.events.onGround(x, y, sx, sy)) };
   }
 
-  /** Nhấn giữ một đạo của mình thì kéo được nó đi. Kéo ngay không giữ thì vẫn là kéo bản đồ. */
+  /** Đè lên một đạo của mình rồi kéo thì đạo đó đi theo tay. Kéo từ chỗ khác mới là kéo bản đồ. */
   private listenDrag(): void {
     const canvas = this.app.canvas;
     canvas.addEventListener("pointerdown", (e) => {
@@ -654,7 +654,8 @@ export class MapView {
       const { press } = this;
       if (!press || e.pointerId !== press.pointer) return;
       [press.x, press.y] = [e.offsetX, e.offsetY];
-      if (!press.held && Math.hypot(press.x - press.from.x, press.y - press.from.y) > HOLD_SLIP) this.endDrag();
+      // Đè lên quân rồi kéo đi ngay, không đợi, thì vẫn là kéo quân chứ không kéo bản đồ.
+      if (!press.held && Math.hypot(press.x - press.from.x, press.y - press.from.y) > HOLD_SLIP) this.grab();
     });
     canvas.addEventListener("pointerup", (e) => {
       const { press } = this;
@@ -677,10 +678,13 @@ export class MapView {
     const reach = 40 / Math.min(1, this.viewport.scale.x);
     let best: { unit: OwnUnit; distance: number } | null = null;
     for (const unit of this.client.getSnapshot().units) {
-      if (!canDrag(unit) || this.sheltered.has(unit.id) || this.inFort(unit)) continue;
+      if (!unit.army || unit.army.garrison || this.sheltered.has(unit.id) || this.inFort(unit)) continue;
       const { x, y } = this.client.unitPosition(unit);
       const distance = Math.hypot(x * TILE_W - at.x, (y * TILE_H - 14 - at.y) * 1.3);
-      if (distance < reach && distance < (best?.distance ?? Infinity)) best = { unit, distance };
+      // Bấm trúng đâu trên hình cũng được, kể cả đầu tướng hay lính đứng rìa, không riêng dưới chân.
+      const drawn = this.actors.get(unit.id)?.getBounds();
+      const onPicture = drawn !== undefined && sx >= drawn.x && sx <= drawn.x + drawn.width && sy >= drawn.y && sy <= drawn.y + drawn.height;
+      if ((onPicture || distance < reach) && distance < (best?.distance ?? Infinity)) best = { unit, distance };
     }
     return best?.unit ?? null;
   }
@@ -717,8 +721,8 @@ export class MapView {
     if (!press?.held) return;
     const { units, player } = this.client.getSnapshot();
     const unit = units.find((u) => u.id === press.unit.id);
-    // Đang kéo mà đạo vào trận thì thôi. Về tới trại thì vẫn giữ, buông ra là xuất quân lại.
-    if (unit && !canDrag(unit)) return this.endDrag();
+    // Đạo đang bận thì giữ được nhưng không kéo đường, buông ra sẽ được báo lý do. Về tới trại thì vẫn giữ.
+    if (unit && !canDrag(unit)) return void this.dragLayer.clear();
     const { width, height } = this.app.screen;
     const push = (at: number, size: number, near: number, far: number) => (at < near ? at / near - 1 : at > size - far ? 1 - (size - at) / far : 0);
     const [dx, dy] = [push(press.x, width, EDGE, EDGE), push(press.y, height, EDGE * 2, EDGE * 2)];

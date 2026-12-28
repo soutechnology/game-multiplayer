@@ -49,7 +49,7 @@ function NicknameForm({ client, name, rewards: { renamed, renameCards } }: Profi
       {error && <p className="warn" role="alert">{error}</p>}
       {saved === name && <p role="status">Đã đổi biệt danh thành <b>{name}</b>.</p>}
       <p>Người khác thấy bạn là <b>{name}</b>. Đổi biệt danh không làm thay đổi tên đăng nhập.</p>
-      <p>{renamed ? "Mỗi lần đổi cần 1 Thẻ đổi tên." : "Lần đổi đầu tiên miễn phí."} Bạn có <b>{renameCards}</b> thẻ.</p>
+      <p className="card-count">{renamed ? "Mỗi lần đổi cần 1 Thẻ đổi tên." : "Lần đổi đầu tiên miễn phí."} Bạn có <Icon name="the_doi_ten" /> <b>{renameCards}</b> thẻ.</p>
       {!needsCard && saved !== name && (confirm && confirm.previous === name ? (
         <>
           <p>Đổi thành <b>{confirm.nickname}</b> và {renamed ? "dùng 1 Thẻ đổi tên" : "dùng lượt miễn phí"}?</p>

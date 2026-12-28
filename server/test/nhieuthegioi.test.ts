@@ -9,7 +9,7 @@ import { Device, app, boot, databaseUrl, login, newAdmin, post, register, sql } 
 
 /** Chỉ thế giới 1 chạy trong tiến trình này, nên chỉ nó bị coi là hết chỗ. */
 const fillFirst = () => vi.spyOn(World.prototype as never as { requireSeat: () => void }, "requireSeat").mockImplementation(() => { throw new NoSeat("hết chỗ"); });
-const signUp = (name: string, faction = "hai_dang") => post("/api/register", { name, password: "mat-khau-dai", faction });
+const signUp = (name: string, faction = "hai_dang") => post("/api/register", { terms: "vn-1", privacy: true, name, password: "mat-khau-dai", faction });
 const bearer = (token: string) => ({ authorization: `Bearer ${token}` });
 
 /** Bỏ các thế giới mở thêm, kể cả của lượt chạy trước bị ngắt giữa chừng. */
@@ -127,7 +127,7 @@ it("không được mở thêm thế giới thì báo hết chỗ, và mở máy
 });
 
 it("tạo tài khoản ở thế giới 1 rồi mới chọn phe mà thế giới 1 đã đầy thì dọn sang thế giới 2, mật khẩu giữ nguyên", async () => {
-  const { token } = (await post("/api/register", { name: "ChonSau", password: "mat-khau-dai" })).json();
+  const { token } = (await post("/api/register", { terms: "vn-1", privacy: true, name: "ChonSau", password: "mat-khau-dai" })).json();
   expect(worldOfToken(token)).toBe(1);
   // Tài khoản đặt tên có dấu từ trước khi siết quy tắc vẫn dọn sang được.
   await sql.query("update accounts set name = 'Chọn Sau'");
