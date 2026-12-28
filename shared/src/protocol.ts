@@ -31,6 +31,8 @@ const squad = z.record(z.string().refine(isTroopKey), count).refine((t) => Objec
 const troops = squad.refine((t) => Object.keys(t).length > 0);
 /** Tài nguyên góp hoặc gửi đi. */
 const bag = z.partialRecord(z.enum(RESOURCES), count).refine((b) => Object.keys(b).length > 0);
+/** Góp kho và viện trợ kéo được cả kho trại, nên trần rộng hơn hẳn. Trại không đủ thì máy chủ từ chối bằng lời. */
+const wholeBag = z.partialRecord(z.enum(RESOURCES), z.number().int().min(1).max(1_000_000_000)).refine((b) => Object.keys(b).length > 0);
 /** Hàng đem đổi, có cả vật liệu. */
 const goods = z.partialRecord(z.enum(GOODS), count).refine((b) => Object.keys(b).length > 0);
 const label = (min: number, max: number) => z.string().trim().min(min).max(max).regex(LABEL_PATTERN);
@@ -135,8 +137,8 @@ export const ClientMessage = z.discriminatedUnion("t", [
   z.object({ t: z.literal("allyKick"), id, player: id }),
   z.object({ t: z.literal("allyRank"), id, player: id, rank: z.enum(ALLY_RANKS) }),
   z.object({ t: z.literal("allyOpen"), id, open: z.boolean() }),
-  z.object({ t: z.literal("allyGive"), id, bag }),
-  z.object({ t: z.literal("allyAid"), id, player: id, bag }),
+  z.object({ t: z.literal("allyGive"), id, bag: wholeBag }),
+  z.object({ t: z.literal("allyAid"), id, player: id, bag: wholeBag }),
   /** Giúp mọi việc đang chạy của đồng minh mà mình chưa giúp. */
   z.object({ t: z.literal("allyHelp"), id }),
   z.object({ t: z.literal("allyStudy"), id, line: z.enum(ALLY_LINES) }),

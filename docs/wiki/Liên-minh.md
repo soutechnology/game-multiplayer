@@ -12,7 +12,7 @@ Liên minh giúp xây nhanh hơn, mở đất, dời trại và được báo đ
 ## Việc nên làm mỗi ngày
 
 - **Giúp hết:** một chạm là giúp mọi việc của đồng minh. Mỗi lần giúp bớt 1% thời gian, ít nhất 30 giây. Một việc nhận tối đa 10 lần. Bạn được 2 điểm Quây quần mỗi việc, tối đa 10 việc mỗi ngày.
-- **Góp vào kho:** tối đa 3 chuyến mỗi ngày. Kho dùng để nâng cấp liên minh, nghiên cứu và cắm cờ. Khai thác trên đất liên minh thì kho cũng được thêm 8%, bạn vẫn mang về đủ.
+- **Góp vào kho:** không giới hạn, tùy lòng hảo tâm. Kho dùng để nâng cấp liên minh, nghiên cứu và cắm cờ. Khai thác trên đất liên minh thì kho cũng được thêm 8%, bạn vẫn mang về đủ.
 - **Gửi tài nguyên** cho đồng minh: từ Bậc Trại 18. Mỗi người nhận tối đa 1 chuyến mỗi ngày, hao 5% dọc đường.
 
 ## Cột cờ

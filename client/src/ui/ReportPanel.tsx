@@ -57,20 +57,19 @@ function dayName(at: number): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-/** Một dòng nhật ký: thu gọn chỉ còn việc gì, kết quả và giờ, bấm vào mới bày chi tiết. Không có onToggle thì mở sẵn. */
-function Entry({ report: r, open, onToggle, onShow }: { report: Report; open: boolean; onToggle?: () => void; onShow: (x: number, y: number) => void }) {
+/** Một dòng nhật ký: thu gọn chỉ còn việc gì, kết quả và giờ, bấm vào mới bày chi tiết. */
+export function Entry({ report: r, open, onToggle, onShow }: { report: Report; open: boolean; onToggle: () => void; onShow: (x: number, y: number) => void }) {
   const { icon, title, tag, tone = "", summary } = digest(r);
-  const Head = onToggle ? "button" : "div";
   return (
     <article className={`nk ${tone}`}>
-      <Head className="nk-head" {...(onToggle && { onClick: onToggle, "aria-expanded": open })}>
+      <button className="nk-head" onClick={onToggle} aria-expanded={open}>
         <span className="nk-icon"><Icon name={icon} size={30} /></span>
         <span className="nk-text">
           <span className="nk-title">{tag && <b className="nk-tag">{tag}</b>}<strong>{title}</strong></span>
           <span className="nk-sum">{summary}</span>
         </span>
-        <span className="nk-side"><time>{clock.format(r.at)}</time>{onToggle && <i />}</span>
-      </Head>
+        <span className="nk-side"><time>{clock.format(r.at)}</time><i /></span>
+      </button>
       {open && (
         <div className="nk-body">
           <Details report={r} />
@@ -114,16 +113,6 @@ function Details({ report: r }: { report: Report }) {
   if (r.kind === "gift") return <p>{r.note}</p>;
   if (r.kind === "gather" && r.round > 3) return <p className="muted">Đã quá ba vòng hôm nay nên được ít hơn.</p>;
   return null;
-}
-
-/** Bảng kết quả hiện giữa màn ngay sau trận, cùng số liệu với Nhật ký. Chỉ đóng khi người chơi bấm. */
-export function ResultSheet({ report, onShow, onClose }: { report: Report; onShow: (x: number, y: number) => void; onClose: () => void }) {
-  return (
-    <Sheet title="Kết quả trận đánh" icon={<Icon name="tan_cong" size={52} />} onClose={onClose} wide>
-      <Entry report={report} open onShow={onShow} />
-      <button className="primary" onClick={onClose}>Đóng</button>
-    </Sheet>
-  );
 }
 
 interface Chip { text: string; icon?: string; label?: string }

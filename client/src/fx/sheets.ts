@@ -14,10 +14,20 @@ const images = new Map<string, Promise<Texture>>();
 const SWEEP_MS = 3_000;
 let sweeping = 0;
 
-async function bitmap(src: string, half: boolean): Promise<{ image: ImageBitmap; shrink: number }> {
+async function decode(src: string): Promise<ImageBitmap> {
   const res = await fetch(src);
   if (!res.ok) throw new Error(`Không tải được ${src}: ${res.status}`);
-  const full = await createImageBitmap(await res.blob());
+  return createImageBitmap(await res.blob());
+}
+
+async function bitmap(src: string, half: boolean): Promise<{ image: ImageBitmap; shrink: number }> {
+  const small = half && typeof __SMALL_TEXTURES__ !== "undefined" && __SMALL_TEXTURES__[src];
+  if (small) {
+    // Khi máy chủ vừa cập nhật, bản nhỏ của phiên cũ có thể không còn.
+    const image = await decode(small[0]).catch(() => null);
+    if (image) return { image, shrink: image.width / small[1] };
+  }
+  const full = await decode(src);
   if (!half) return { image: full, shrink: 1 };
   const image = await createImageBitmap(full, { resizeWidth: Math.ceil(full.width / 2), resizeHeight: Math.ceil(full.height / 2), resizeQuality: "medium" });
   const shrink = image.width / full.width;
