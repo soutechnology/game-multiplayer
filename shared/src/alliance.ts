@@ -1,3 +1,4 @@
+import { LOG_KEEP_DAYS } from "./constants.ts";
 import { SITES, type Bag, type Troop } from "./balance.ts";
 import type { Faction } from "./constants.ts";
 import type { Setting } from "./war.ts";
@@ -113,9 +114,12 @@ export interface AllyListing extends AllyBrief { members: number; open: boolean;
 
 // ------------------------------------------------------------------ Chat
 
-export const CHAT = { maxLength: 200, reportsPerDay: 30, history: 50, perMinute: 12, gapMs: 1_000, worldMarks: 2, keepDays: 7, maxGroups: 10, groupSize: 50 } as const;
+export const CHAT = { maxLength: 200, reportsPerDay: 30, history: 50, perMinute: 12, gapMs: 1_000, worldMarks: 2, keepDays: LOG_KEEP_DAYS, maxGroups: 10, groupSize: 50, noticeLength: 500, noticeHistory: 5 } as const;
 
 /** "the_gioi", "lien_minh" hoặc mã của một nhóm. */
 export type Channel = string;
-export interface ChatLine { id: string; seq: number; channel: Channel; from: string; name: string; tag: string | null; faction: Faction; at: number; text: string }
+/** system: thông báo của ban quản trị, không có người gửi nên from rỗng và faction null. */
+export interface ChatLine { id: string; seq: number; channel: Channel; from: string; name: string; tag: string | null; faction: Faction | null; at: number; text: string; system?: true }
+/** Tên người gửi của thông báo hệ thống. */
+export const SYSTEM_NAME = "Hệ thống";
 export interface ChatGroup { id: string; name: string; owner: string; members: { id: string; name: string }[] }

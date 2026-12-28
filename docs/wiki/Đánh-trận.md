@@ -40,7 +40,7 @@ Sát thương chia cho từng loại quân của địch theo tỷ lệ số lí
 | Gặp nhau ngoài đồng | 1,5 giây |
 | Giành cờ, vây trại | 2,5 giây |
 
-Trận với thú và trận ngoài đồng luôn diễn ít nhất 6 giây để bạn kịp xem, đánh thú không quá 12 giây. Đang đánh thú có thể bấm **Nhanh x2** hoặc **Bỏ qua trận**, thắng thua không đổi. Xong trận có bảng kết quả, báo cáo trận cũng nằm trong Nhật ký và được giữ 7 ngày.
+Trận với thú và trận ngoài đồng luôn diễn ít nhất 6 giây để bạn kịp xem, đánh thú không quá 12 giây. Đang đánh thú có thể bấm **Nhanh x2** hoặc **Bỏ qua trận**, thắng thua không đổi. Xong trận có bảng kết quả, báo cáo trận cũng nằm trong Nhật ký và được giữ 1 ngày.
 
 ## Lính gục đi đâu
 
