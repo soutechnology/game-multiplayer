@@ -1,6 +1,7 @@
 "use client";
 
 import { Alert, Anchor, Badge, Button, Group, Paper, Text, Title, type ButtonProps, type ElementProps, type AnchorProps } from "@mantine/core";
+import { LinkProgress } from "./Loading.tsx";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Icon } from "./Icon.tsx";
@@ -55,7 +56,7 @@ export function LinkTabs({ label, items }: { label: string; items: readonly { hr
   return (
     <nav aria-label={label}>
       <Group gap={4}>
-        {items.map((i) => <Button key={i.href} component={Link} href={i.href} size="xs" variant={i.active ? "filled" : "default"} aria-current={i.active ? "page" : undefined}>{i.name}</Button>)}
+        {items.map((i) => <Button key={i.href} component={Link} href={i.href} size="xs" variant={i.active ? "filled" : "default"} aria-current={i.active ? "page" : undefined}><LinkProgress />{i.name}</Button>)}
       </Group>
     </nav>
   );
