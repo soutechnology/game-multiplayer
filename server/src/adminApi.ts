@@ -4,14 +4,15 @@ import Fastify, { type FastifyInstance, type FastifyRequest } from "fastify";
 import type { Selectable } from "kysely";
 import { z } from "zod";
 import {
-  AdminLoginBody, BattleStatsQuery, CODE_PATTERN, CouponCreate, CouponSwitch, SuggestQuery, DEFAULT_TUNING, FeedbackAnswer, GiftBody, ITEM_GROUPS, PLAYER_FILTERS, PlayerAct, RESOURCES, ReportAnswer, SETTINGS, SettingChange, SignAnswer, TuningChange, WHY, marksOf, pay, readTuning, settle, soldiersTotal,
-  type BattleStats, type CouponLine, type Suggestion, type Dossier, type Economy, type Gainer, type FeedbackLine, type GiftLine, type Inbox, type ItemGroup, type LedgerPage, type Listing, type LoadStats, type Notices, type PlayerDetail, type PlayerList, type PlayerRow, type ReportLine, type SeasonPlan, type ServerSettings, type SettingKey, type SettingLine, type SuspicionLine, type TuningList, type Why, type WorldRow,
+  AdminLoginBody, AdminPasswordBody, BattleStatsQuery, CODE_PATTERN, CouponCreate, CouponSwitch, SuggestQuery, DEFAULT_TUNING, FeedbackAnswer, GiftBody, ITEM_GROUPS, PLAYER_FILTERS, PlayerAct, RESOURCES, ReportAnswer, SETTINGS, SettingChange, SignAnswer, TuningChange, WHY, marksOf, pay, readTuning, settle, soldiersTotal,
+  type AdminLoginMode, type BattleStats, type CouponLine, type Suggestion, type Dossier, type Economy, type Gainer, type FeedbackLine, type GiftLine, type Inbox, type ItemGroup, type LedgerPage, type Listing, type LoadStats, type Notices, type PlayerDetail, type PlayerList, type PlayerRow, type ReportLine, type SeasonPlan, type ServerSettings, type SettingKey, type SettingLine, type SuspicionLine, type TuningList, type Why, type WorldRow,
 } from "@game/shared";
-import { adminLogin, adminLogout, findAdmin, knowAdmin, type Admin } from "./adminAuth.ts";
+import { adminLogin, adminLogout, findAdmin, knowAdmin, passwordLogin, PASSWORD_ADMIN, syncPasswordAdmin, type Admin } from "./adminAuth.ts";
 import { battleStats } from "./battleStats.ts";
 import { createCoupon, listCoupons, switchCoupon } from "./coupons.ts";
 import type { Database, Db } from "./db.ts";
 import { CommandError } from "./errors.ts";
+import { sameKey } from "./gate.ts";
 import { dossier, economy, fullStory, gainers, ledgerPage, suspicions } from "./ledgerRead.ts";
 import { markSeen, noteEvent, notices } from "./notices.ts";
 import { powerOf } from "./ranks.ts";
@@ -34,16 +35,31 @@ declare module "fastify" {
   }
 }
 
+/** Caddy gắn dấu này vào mọi yêu cầu đi từ internet tới cổng quản trị, người gọi không gỡ được. */
+const OUTSIDE_HEADER = "x-quan-tri-ngoai";
+const KEY_HEADER = "x-khoa-quan-tri";
+
+export interface AdminApiOptions {
+  adminDb: Db;
+  worlds: Worlds | null;
+  /** Đặt thì mọi yêu cầu phải kèm khóa này, và chỉ khi đó trang quản trị đặt ở nơi khác mới gọi vào được. */
+  apiKey?: string | null;
+  /** Đặt thì đăng nhập chỉ bằng mật khẩu này, thay cho tên, mật khẩu và mã 6 số. */
+  password?: string | null;
+}
+
 /**
- * Cổng riêng cho trang quản trị, không bao giờ mở ra internet: chỉ máy chủ Next.js gọi vào đây.
- * Mọi đường dẫn đều phải có phiên quản trị, trừ đường dẫn tự khai `open`.
+ * Cổng riêng cho trang quản trị: chỉ máy chủ Next.js gọi vào đây, trình duyệt không bao giờ gọi thẳng.
+ * Chưa đặt `apiKey` thì không mở ra internet. Mọi đường dẫn đều phải có phiên quản trị, trừ đường dẫn tự khai `open`.
  */
-export async function createAdminApi(db: Db, world: World, logger: boolean, { adminDb, worlds }: { adminDb: Db; worlds: Worlds | null }): Promise<FastifyInstance> {
+export async function createAdminApi(db: Db, world: World, logger: boolean, { adminDb, worlds, apiKey = null, password = null }: AdminApiOptions): Promise<FastifyInstance> {
   const app = Fastify({ logger, bodyLimit: 16 * 1024 });
   app.decorateRequest("admin", null);
   await app.register(rateLimit, { global: false });
 
   app.addHook("onRequest", async (request, reply) => {
+    const outside = request.headers[OUTSIDE_HEADER] !== undefined;
+    if (apiKey ? !sameKey(request.headers[KEY_HEADER], apiKey) : outside) return reply.code(403).send({ error: "Trang quản trị này chưa được phép gọi máy chủ game. Kiểm tra ADMIN_API_KEY ở hai bên." });
     if (request.routeOptions.config?.open) return;
     const token = bearer(request);
     request.admin = token ? await findAdmin(adminDb, token) : null;
@@ -68,16 +84,27 @@ export async function createAdminApi(db: Db, world: World, logger: boolean, { ad
     return reply.code(500).send({ error: "Máy chủ game gặp lỗi. Thử lại sau ít phút." });
   });
 
+  // Danh sách quản trị viên nằm ở thế giới 1.
+  if (adminDb === db) await syncPasswordAdmin(adminDb, password);
+
   // Mọi yêu cầu đều đến từ máy chủ Next.js, nên đếm chung một chỗ thay vì đếm theo địa chỉ mạng.
   const loginLimit = { open: true, rateLimit: { max: 10, timeWindow: "1 minute", keyGenerator: () => "login" } };
-  app.post("/login", { config: loginLimit }, async (request, reply) => {
-    const body = AdminLoginBody.safeParse(request.body);
-    const session = body.success ? await adminLogin(adminDb, body.data.name, body.data.password, body.data.code) : null;
+  app.get("/login", { config: { open: true } }, async (): Promise<AdminLoginMode> => ({ passwordOnly: password !== null }));
+  const signIn = async (given: unknown): Promise<{ session: { token: string; name: string } | null; name: string }> => {
+    if (password !== null) {
+      const body = AdminPasswordBody.safeParse(given);
+      return { session: body.success ? await passwordLogin(adminDb, body.data.password) : null, name: PASSWORD_ADMIN };
+    }
+    const body = AdminLoginBody.safeParse(given);
+    if (!body.success) return { session: null, name: "" };
     // Tên gõ vào là của người lạ nên chỉ giữ một đoạn ngắn. Mật khẩu và mã không bao giờ được ghi.
-    const name = body.success ? body.data.name.slice(0, 40) : "";
+    return { session: await adminLogin(adminDb, body.data.name, body.data.password, body.data.code), name: body.data.name.slice(0, 40) };
+  };
+  app.post("/login", { config: loginLimit }, async (request, reply) => {
+    const { session, name } = await signIn(request.body);
     if (session) await noteEvent(adminDb, "dang_nhap", 1, `${session.name} đăng nhập trang quản trị`);
     else await noteEvent(adminDb, "bao_mat", 2, "Đăng nhập quản trị sai", name && `Tên đã gõ: ${name}`);
-    return session ?? reply.code(401).send({ error: "Tên, mật khẩu hoặc mã 6 số chưa đúng. Mỗi mã chỉ dùng được một lần." });
+    return session ?? reply.code(401).send({ error: password !== null ? "Mật khẩu chưa đúng." : "Tên, mật khẩu hoặc mã 6 số chưa đúng. Mỗi mã chỉ dùng được một lần." });
   });
   app.get("/health", { config: { open: true } }, async () => ({ ok: true }));
   app.post("/logout", { config: { shared: true } }, async (request, reply) => {

@@ -49,6 +49,10 @@ export interface AppOptions {
   trustProxy?: string[];
   /** Khóa bí mật chỉ máy đứng trước biết. Có nó thì ai gọi thẳng vào đây, không qua máy đó, đều bị từ chối. */
   gateKey?: string | null;
+  /** Mật khẩu vào trang quản trị, thay cho tên và mã 6 số. Ít nhất 12 ký tự. */
+  adminPassword?: string | null;
+  /** Khóa trang quản trị phải kèm khi gọi cổng quản trị, ít nhất 32 ký tự. */
+  adminApiKey?: string | null;
   /** Chống máy tạo tài khoản hàng loạt. Chỉ tắt khi kiểm thử. */
   signupGuard?: boolean;
   /** Số của thế giới này. Từ 2 trở đi là thế giới phụ, do thế giới 1 bật lên. */
@@ -66,7 +70,10 @@ export interface AppOptions {
 /** Các đường dẫn để vào chơi. */
 const PLAY_ROUTES = /^\/(ws|api\/(register|start|login|signup-puzzle|factions))(\?|$|\/)/;
 
-export async function createApp({ databaseUrl, appOrigins = [], logger = false, pace = 1, signupGuard = true, supportUrl = null, phonePlay = false, trustProxy = [], gateKey = null, world: number = 1, maxWorlds = 1, ads = adVerifiers() }: AppOptions): Promise<FastifyInstance> {
+export async function createApp({ databaseUrl, appOrigins = [], logger = false, pace = 1, signupGuard = true, supportUrl = null, phonePlay = false, trustProxy = [], gateKey = null, adminPassword = null, adminApiKey = null, world: number = 1, maxWorlds = 1, ads = adVerifiers() }: AppOptions): Promise<FastifyInstance> {
+  // Kiểm trước khi mở gì, để sai cấu hình thì dừng ngay.
+  if (adminPassword && adminPassword.length < 12) throw new Error("ADMIN_PASSWORD phải dài ít nhất 12 ký tự.");
+  if (adminApiKey && adminApiKey.length < 32) throw new Error("ADMIN_API_KEY phải dài ít nhất 32 ký tự.");
   const db = connect(databaseUrl, number);
   const lock = await holdWorldLock(databaseUrl, number);
   const world = await World.load(db, pace).catch(async (error: unknown) => {
@@ -83,7 +90,7 @@ export async function createApp({ databaseUrl, appOrigins = [], logger = false, 
   // Quản trị viên chỉ có một danh sách, nằm ở thế giới 1.
   const adminDb = number === 1 ? db : connect(databaseUrl);
   await noteEvent(adminDb, "he_thong", 1, number === 1 ? "Máy chủ game vừa bật" : `Thế giới ${number} vừa bật`);
-  app.decorate("admin", await createAdminApi(db, world, logger, { adminDb, worlds }));
+  app.decorate("admin", await createAdminApi(db, world, logger, { adminDb, worlds, apiKey: adminApiKey, password: adminPassword }));
   const originAllowed = (request: FastifyRequest): boolean => {
     const { origin, host } = request.headers;
     if (!origin) return true;

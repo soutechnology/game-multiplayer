@@ -37,6 +37,10 @@ services:
       MAX_WORLDS: ${MAX_WORLDS:-}
       # Cổng 8090 cho trang quản trị, chỉ mở trong mạng nội bộ của Docker. Đừng thêm nó vào ports.
       ADMIN_HOST: 0.0.0.0
+      # Đặt thì trang quản trị đăng nhập chỉ bằng mật khẩu này, ít nhất 12 ký tự.
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      # Đặt thì trang quản trị ở nơi khác (Vercel) gọi vào được, ít nhất 32 ký tự. Xem HUONG-DAN-MAY-CHU.md.
+      ADMIN_API_KEY: ${ADMIN_API_KEY:-}
     ports:
       - "${GAME_PORT:-8080}:8080"
     healthcheck:
@@ -53,6 +57,7 @@ services:
     init: true
     environment:
       GAME_ADMIN_URL: http://game:8090
+      ADMIN_API_KEY: ${ADMIN_API_KEY:-}
     ports:
       - "127.0.0.1:${ADMIN_WEB_PORT:-3000}:3000"
     healthcheck:

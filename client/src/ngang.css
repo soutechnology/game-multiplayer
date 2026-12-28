@@ -25,12 +25,11 @@
 
   /* Hai cụm nút ở hai góc, không còn thanh chạy ngang. */
   .bottom { padding: 0; bottom: var(--le-duoi); gap: 5px; }
-  .bottom > :not(.menu, .more, .more-back, .target) { max-width: min(520px, calc(100% - var(--le-trai) - var(--le-phai) - 340px)); margin-right: 64px; }
-  /* Lời nhắn thì nằm đúng giữa, không né cụm nút bên phải như các thứ khác ở đáy. */
+  .bottom > :not(.menu, .more, .more-back, .target) { max-width: min(520px, calc(100% - var(--le-trai) - var(--le-phai) - 428px)); margin-right: 0; }
   .bottom > .notice { max-width: min(520px, calc(100% - 428px)); margin-right: 0; }
   .menu { position: absolute; bottom: 0; left: 0; display: flex; gap: 4px; max-width: none; height: 74px; padding: 0 var(--le-phai) 0 var(--le-trai); border-image-source: none; pointer-events: none; filter: none; }
   .menu button { flex: none; width: 66px; padding: 0; font-size: 12px; pointer-events: auto; text-shadow: 0 0 3px #2b1a0e, 0 1px 2px #2b1a0e, 0 0 5px #2b1a0e; }
-  .menu button:nth-child(3) { margin-left: auto; }
+  .menu button:nth-child(4) { margin-left: auto; }
   .menu .icon { width: 58px; height: 58px; margin: 0; filter: drop-shadow(0 3px 5px rgb(8 14 24 / 0.5)); } .menu button.on .icon { translate: 0 -2px; scale: 1.08; }
   .menu .dot { top: 0; right: 4px; }
   .more { position: fixed; inset: 0; margin: auto; width: min(410px, calc(100% - 20px)); height: fit-content; transform-origin: 50% 50%; grid-template-columns: repeat(5, 1fr); gap: 8px 2px; padding: 16px 18px 20px; }
@@ -76,7 +75,7 @@
   .block + .block { border-top: 0; padding-top: 0; }
   /* Đưa quân: tướng ở cột trái, số liệu và nút xuất quân ở cột phải để không phải cuộn mới thấy. */
   /* Ô chọn tướng co theo bề ngang cột, không đẩy khung tràn khỏi bảng. */
-  .lead > div, .lead .field { grid-template-columns: minmax(0, 1fr); min-width: 0; } .lead select { width: 100%; min-width: 0; }
+  .lead > div, .lead .field { grid-template-columns: minmax(0, 1fr); min-width: 0; } .lead .sel { width: 100%; min-width: 0; }
   .sheet-body > .lead { min-width: 0; }
   /* Nút xuất quân dính đáy có nền riêng, chữ cuộn phía sau không lẫn vào. */
   .sheet-body:has(> .lead) > .primary { z-index: 2; box-shadow: 0 0 0 6px #e4d4b2, 0 12px 0 6px #e4d4b2; }

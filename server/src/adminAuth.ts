@@ -8,6 +8,9 @@ const SESSION_HOURS = 12;
 export interface Admin { id: string; name: string }
 export interface NewAdmin { name: string; password: string; key: string; uri: string }
 
+/** Tài khoản đứng tên khi đăng nhập bằng mật khẩu đặt sẵn trong ADMIN_PASSWORD. */
+export const PASSWORD_ADMIN = "chu-may-chu";
+
 /** Tạo quản trị viên, hoặc cấp lại mật khẩu và khóa xác thực nếu tên đã có. Mọi phiên cũ của tên đó bị đăng xuất. */
 export async function issueAdmin(db: Db, name: string): Promise<NewAdmin> {
   const password = randomBytes(12).toString("base64url");
@@ -25,13 +28,37 @@ export async function issueAdmin(db: Db, name: string): Promise<NewAdmin> {
 
 export async function adminLogin(db: Db, name: string, password: string, code: string, now = Date.now()): Promise<{ token: string; name: string } | null> {
   const admin = await db.selectFrom("admins").selectAll().where((eb) => eb(eb.fn("lower", ["name"]), "=", name.toLowerCase())).executeTakeFirst();
-  const known = await verifyPassword(password, admin?.password_hash ?? (await decoy));
-  const step = admin && known ? matchStep(admin.totp_secret, code, now) : null;
+  const known = await verifyPassword(password, admin?.password_hash || (await decoy));
+  // Tài khoản không có khóa xác thực thì không đăng nhập được bằng mã.
+  const step = admin && known && admin.totp_secret.length ? matchStep(admin.totp_secret, code, now) : null;
   if (!admin || step === null) return null;
   // Đổi mốc ngay trong câu lệnh so sánh, nên hai người gửi cùng một mã thì chỉ một người vào được.
   const claimed = await db.updateTable("admins").set({ totp_step: String(step) })
     .where("id", "=", admin.id).where("totp_step", "<", String(step)).returning("id").executeTakeFirst();
   if (!claimed) return null;
+  return openSession(db, admin, now);
+}
+
+export async function passwordLogin(db: Db, password: string, now = Date.now()): Promise<{ token: string; name: string } | null> {
+  const admin = await db.selectFrom("admins").selectAll().where("name", "=", PASSWORD_ADMIN).executeTakeFirstOrThrow();
+  return (await verifyPassword(password, admin.password_hash)) ? openSession(db, admin, now) : null;
+}
+
+/**
+ * Gọi lúc bật máy chủ, để tài khoản khớp với ADMIN_PASSWORD đang đặt. Đổi hoặc bỏ mật khẩu thì mọi phiên cũ bị đăng xuất.
+ * password: null khi không đặt.
+ */
+export async function syncPasswordAdmin(db: Db, password: string | null): Promise<void> {
+  const old = await db.selectFrom("admins").select(["id", "password_hash"]).where("name", "=", PASSWORD_ADMIN).executeTakeFirst();
+  if (!old && !password) return;
+  if (old && password && old.password_hash && await verifyPassword(password, old.password_hash)) return;
+  const fresh = { password_hash: password ? await hashPassword(password) : "", totp_secret: Buffer.alloc(0) };
+  if (!old) return void await db.insertInto("admins").values({ name: PASSWORD_ADMIN, ...fresh }).execute();
+  await db.updateTable("admins").set(fresh).where("id", "=", old.id).execute();
+  await db.deleteFrom("admin_sessions").where("admin_id", "=", old.id).execute();
+}
+
+async function openSession(db: Db, admin: Admin, now: number): Promise<{ token: string; name: string }> {
   await db.deleteFrom("admin_sessions").where("expires_at", "<", new Date(now)).execute();
   const token = randomBytes(32).toString("base64url");
   await db.insertInto("admin_sessions").values({ token_hash: hashToken(token), admin_id: admin.id, expires_at: new Date(now + SESSION_HOURS * 3_600_000) }).execute();

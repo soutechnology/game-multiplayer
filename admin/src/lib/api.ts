@@ -2,6 +2,8 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
 const SERVER = process.env.GAME_ADMIN_URL ?? "http://127.0.0.1:8090";
+/** Khớp với ADMIN_API_KEY của máy chủ game. Chỉ máy chủ Next.js đọc được, không nằm trong mã gửi xuống trình duyệt. */
+const KEY = process.env.ADMIN_API_KEY;
 export const COOKIE = "quan-tri";
 /** Thế giới đang xem, ghi nhớ trên trình duyệt. */
 export const WORLD_COOKIE = "the-gioi";
@@ -17,7 +19,7 @@ export async function call<T>(path: string, body?: unknown, method = body === un
   try {
     response = await fetch(SERVER + path, {
       method, cache: "no-store", signal: AbortSignal.timeout(10_000),
-      headers: { ...(token && { authorization: `Bearer ${token}` }), ...(world && { "x-the-gioi": world }), ...(body !== undefined && { "content-type": "application/json" }) },
+      headers: { ...(KEY && { "x-khoa-quan-tri": KEY }), ...(token && { authorization: `Bearer ${token}` }), ...(world && { "x-the-gioi": world }), ...(body !== undefined && { "content-type": "application/json" }) },
       ...(body !== undefined && { body: JSON.stringify(body) }),
     });
   } catch {

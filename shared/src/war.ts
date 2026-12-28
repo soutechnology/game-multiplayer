@@ -60,9 +60,8 @@ const CREW_RULE = `Số người cùng công ải phải là số nguyên từ 1
 const crew = z.number(CREW_RULE).int(CREW_RULE).min(1, CREW_RULE).max(MAX_PASS_CREW, CREW_RULE);
 const TOUGH_RULE = `Độ bền cổng phải từ 1 đến ${MAX_PASS_MINUTES} phút.`;
 const toughness = z.number(TOUGH_RULE).min(1, TOUGH_RULE).max(MAX_PASS_MINUTES, TOUGH_RULE);
-export const MAX_AID_TRIPS = 20;
 export const MAX_AID_FEE = 0.9;
-const AID_TRIPS_RULE = `Số chuyến viện trợ phải từ 0 đến ${MAX_AID_TRIPS}.`;
+const AID_TRIPS_RULE = "Số chuyến viện trợ phải là số từ 0 trở lên.";
 const AID_FEE_RULE = `Phần hao dọc đường phải từ 0 đến ${MAX_AID_FEE * 100}%.`;
 export const MAX_TITHE = 0.3;
 const TITHE_RULE = "Phần liên minh hưởng phải từ 0 đến 30%.";
@@ -88,7 +87,7 @@ export const SETTINGS = {
     .default({ bat: true, nguoi: 3, khung_gio: true, phut: { bien_vien: 12, day_can: 24, ron_nuoc: 40 } }),
   /** Viện trợ đồng minh: mỗi ngày nhận tối đa trips chuyến (0 là tắt), hao fee dọc đường, trại từ Bậc Trại marks mới gửi được. */
   vien_tro: z.object({
-    trips: z.number(AID_TRIPS_RULE).min(0, AID_TRIPS_RULE).max(MAX_AID_TRIPS, AID_TRIPS_RULE),
+    trips: z.number(AID_TRIPS_RULE).min(0, AID_TRIPS_RULE),
     fee: z.number(AID_FEE_RULE).min(0, AID_FEE_RULE).max(MAX_AID_FEE, AID_FEE_RULE),
     marks: z.number(AID_MARKS_RULE).int(AID_MARKS_RULE).min(0, AID_MARKS_RULE).max(MAX_MARKS, AID_MARKS_RULE),
   }).default({ trips: 1, fee: 0.05, marks: 18 }),
