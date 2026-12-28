@@ -4,12 +4,15 @@ import { ratesPerHour, stockWithYard,
   FLAME_NAME, flamesToStudy,
   atMaxSize, batchLimit, branchesOf, branchUnlocked, buildJobs, campRow, canPay, countTroops, freeBuilders, healPrice, housing, inTraining, isBarracks, isStanding, jobTroops, levelRow, marchPace, marksOf, parseTroop,
   REGIONAL, REGIONAL_TRAINING, AIR, SHIP, TRAIT, FLYER, isFlyer, isFlyerRole, roleName, isRegional, isShip, isShipRole, learnPrice, regionalBlocked, regionalsOf, troopKey, MATERIALS, GOOD_NAME, REGION, regionsWith, materialsNeeded, troopMaterial, stockOf,
-  recruitLimit, soldiersTotal, statsOf, studyPrice, trainPrice, tuning, upgradeBlocked, upgradePrice, wardCapacity,
+  recruitLimit, statsOf, studyPrice, trainPrice, tuning, upgradeBlocked, upgradePrice, wardCapacity,
   type Branch, type Building, type CampState, type Goods, type Origin, type Tier, type Troop, type Troops, type Yard,
 } from "@game/shared";
 import { duration, BoostContext, Cost, FactionContext, GatherContext, Icon, homeOf, Lack, LoreContext, Sheet, Slider, StatRow, num, type Run } from "./common.tsx";
 import { CraftPanel, Tidy } from "./CraftPanel.tsx";
 import { JobLine } from "./JobLine.tsx";
+import { People, listTroops, troopName } from "./PeoplePanel.tsx";
+
+export { listTroops, troopName };
 
 interface Props { building: Building; camp: CampState; origin: Origin; now: number; pace: number; day: number; run: Run; onOpen: (building: Building) => void; onPlace: (building: Building) => void; onLeaders: () => void; onClose: () => void }
 
@@ -269,12 +272,6 @@ export function BranchIcon({ branch }: { branch: Troop }) {
   );
 }
 
-export const troopName = (key: string) => {
-  const { branch, tier } = parseTroop(key);
-  return `${BRANCH[branch].name}${tier > 1 ? ` bậc ${tier}` : ""}`;
-};
-export const listTroops = (troops: Troops) => Object.entries(troops).map(([k, n]) => `${num(n)} ${troopName(k)}`).join(", ");
-
 function Ward({ camp, origin, now, pace, run }: Props) {
   const job = camp.jobs.find((j) => j.kind === "heal");
   const hurt = countTroops(camp.wounded);
@@ -316,29 +313,6 @@ function Academy({ camp, now, pace, run }: Props) {
           )}
         </div>
       )}
-    </div>
-  );
-}
-
-function People({ camp, run }: { camp: CampState; run: Run }) {
-  const [picked, setPicked] = useState<Troops>({});
-  const total = countTroops(picked);
-  return (
-    <div className="block">
-      <p className="gain"><span>Dân</span><span>{num(camp.people)}</span></p>
-      <p className="gain"><span>Lính, kể cả ở ngoài trại</span><span>{num(soldiersTotal(camp))}</span></p>
-      <p className="gain"><span>Chỗ ở</span><span>{num(housing(camp))}</span></p>
-      <details>
-        <summary>Cho lính về làm dân</summary>
-        <p className="muted">Mỗi lính về làm dân bớt ăn {PEOPLE.soldierEatsPerDay} và làm thêm {PEOPLE.workPerDay} điểm mỗi ngày.</p>
-        {Object.entries(camp.troops).map(([key, have]) => (
-          <div key={key}><p>{troopName(key)}</p><Slider value={Math.min(picked[key] ?? 0, have)} max={have} label={troopName(key)} onChange={(n) => setPicked({ ...picked, [key]: n })} /></div>
-        ))}
-        <button disabled={total === 0} onClick={async () => {
-          const troops = Object.fromEntries(Object.entries(picked).filter(([, n]) => n > 0));
-          if (await run({ t: "dismiss", troops })) setPicked({});
-        }}>Cho {num(total)} lính về làm dân</button>
-      </details>
     </div>
   );
 }
