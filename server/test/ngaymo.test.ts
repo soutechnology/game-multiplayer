@@ -44,7 +44,7 @@ it("trước giờ mở không ai vào được, và lịch mùa 1 tính từ gi
   const lines = await whileOff((db) => openServer(db, opensAt));
   expect(lines.map((l) => Math.round((l.at - opensAt) / DAY) + 1)).toEqual([1, 8, 16, 31, 46]);
 
-  expect((await app.inject("/api/opening")).json()).toEqual({ opensAt, open: false });
+  expect((await app.inject("/api/opening")).json()).toEqual({ opensAt, open: false, invite: false });
   const early = await signUp("DenSom");
   expect(early.statusCode).toBe(409);
   expect(early.json().error).toContain(vietnamTime(opensAt));

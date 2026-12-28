@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { LoginBody, NAME_PLAIN, NAME_RULE, NAME_TAKEN, RegisterBody, type AuthResult } from "@game/shared";
+import { INVITE_NEEDED, INVITE_WRONG, LoginBody, NAME_PLAIN, NAME_RULE, NAME_TAKEN, RegisterBody, type AuthResult } from "@game/shared";
 import { audio } from "../fx/audio.ts";
 import { login, register } from "../net.ts";
 import { phoneBlocked, phoneWords } from "../screen.ts";
 import { RecoverForm } from "../ui/RecoverForm.tsx";
 import { reducedMotion } from "./gl.ts";
 
-interface Entry { onSignedIn: (result: AuthResult) => void; onCharge: () => void }
+/** onRefused: mã đã nhập ở cổng không còn dùng được, quay ra cổng. */
+interface Entry { onSignedIn: (result: AuthResult) => void; onCharge: () => void; onRefused: (message: string) => void }
 /** Mật khẩu dài tới đâu thì thêm một vạch lửa. */
 const STRENGTH = [8, 10, 12, 15];
 const STRENGTH_WORD = ["", "Đủ dùng", "Khá", "Chắc", "Rất chắc"];
@@ -66,7 +67,7 @@ function Secret({ value, onChange, fresh }: { value: string; onChange: (value: s
 }
 
 /** Ghi danh chỉ cần tên và mật khẩu. Tạo xong tài khoản thì sang trang chọn phe. */
-function Enlist({ onSignedIn, onCharge }: Entry) {
+function Enlist({ onSignedIn, onCharge, onRefused }: Entry) {
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<{ text: string; about?: "name" | "password" } | null>(null);
@@ -96,6 +97,7 @@ function Enlist({ onSignedIn, onCharge }: Entry) {
       setTimeout(() => onSignedIn(result), reducedMotion() ? 0 : 1300);
     } catch (cause) {
       const { message } = cause as Error;
+      if (message === INVITE_NEEDED || message === INVITE_WRONG) return onRefused(message);
       complain(message, message === NAME_TAKEN ? "name" : undefined);
       setBusy(false);
     }
@@ -114,7 +116,7 @@ function Enlist({ onSignedIn, onCharge }: Entry) {
   );
 }
 
-function Return({ onSignedIn, onCharge }: Entry) {
+function Return({ onSignedIn, onCharge, onRefused }: Entry) {
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");
   const [recovering, setRecovering] = useState(false);
@@ -132,7 +134,9 @@ function Return({ onSignedIn, onCharge }: Entry) {
       onCharge();
       setTimeout(() => onSignedIn(result), reducedMotion() ? 0 : 1100);
     } catch (cause) {
-      complain((cause as Error).message);
+      const { message } = cause as Error;
+      if (message === INVITE_NEEDED || message === INVITE_WRONG) return onRefused(message);
+      complain(message);
       setBusy(false);
     }
   };
@@ -149,7 +153,7 @@ function Return({ onSignedIn, onCharge }: Entry) {
 }
 
 /** Màn đầu: tên game và bảng đá ghi danh treo giữa cảnh hai tướng đỡ đá, hai tướng giao đấu. `returning` là đang ở mặt đăng nhập của bảng. */
-export function Muster({ returning, onSignedIn, onCharge }: Entry & { returning: boolean }) {
+export function Muster({ returning, onSignedIn, onCharge, onRefused }: Entry & { returning: boolean }) {
   const waiting = useOpening();
   const [phone] = useState(phoneBlocked);
   return (
@@ -164,9 +168,9 @@ export function Muster({ returning, onSignedIn, onCharge }: Entry & { returning:
                 <a href="#" aria-current={returning ? undefined : "page"}>Ghi danh</a>
                 <a href="#dang-nhap" aria-current={returning ? "page" : undefined}>Đăng nhập</a>
               </nav>
-              {returning ? <Return onSignedIn={onSignedIn} onCharge={onCharge} />
+              {returning ? <Return onSignedIn={onSignedIn} onCharge={onCharge} onRefused={onRefused} />
                 : waiting ? <div className="notice"><p>Máy chủ mở sau</p><b>{waiting}</b></div>
-                : <Enlist onSignedIn={onSignedIn} onCharge={onCharge} />}
+                : <Enlist onSignedIn={onSignedIn} onCharge={onCharge} onRefused={onRefused} />}
             </>
           )}
       </section>
