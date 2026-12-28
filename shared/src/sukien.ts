@@ -42,22 +42,71 @@ export const SeasonEvent = Reward.extend({
 });
 export type SeasonEvent = z.infer<typeof SeasonEvent>;
 
-/** Mỗi tuần một cặp: ngày 3 đến 4 và ngày 5 đến 6 của tuần. Cặp sau thêm mảnh tướng. Tuần 10 không có, để không ai dồn của trước khi chốt hạng. */
-const SPRING: readonly (readonly [string, EventGoal, number, string, EventGoal, number])[] = [
-  ["Mưa Ngược", "wins", 5, "Dọn Bãi Đón Tiệc", "tidied", 2],
-  ["Gom Của Đầu Mùa", "trips", 5, "Dò Đường Cổ", "scouted", 30],
-  ["Đoàn Buôn Lạc", "trips", 6, "Mưa Ngược", "wins", 8],
-  ["Thao Luyện Sân Muối", "trained", 150, "Bãi Đá Lửa Lộ", "trips", 6],
-  ["Dò Phố Chìm", "scouted", 40, "Săn Kho Cổ", "wins", 8],
-  ["Thao Luyện Sân Muối", "trained", 200, "Cổng Vọng", "wins", 10],
-  ["Chợ Phiên Trên Mai", "friends", 3, "Săn Kho Cổ", "trips", 8],
-  ["Đoàn Buôn Lạc", "trips", 8, "Cổng Vọng", "wins", 10],
-  ["Tiếng Dưới Đáy", "trained", 200, "Đấu Sân Muối", "wins", 10],
-];
-export const SPRING_EVENTS: SeasonEvent[] = SPRING.flatMap(([ten, viec, moc, ten2, viec2, moc2], i) => [
-  { id: `xuan_${i + 1}a`, ten, viec, moc, ngay: 7 * i + 3, so_ngay: 2, chuyen: 3, phut: 20, manh: 0, bat: true },
-  { id: `xuan_${i + 1}b`, ten: ten2, viec: viec2, moc: moc2, ngay: 7 * i + 5, so_ngay: 2, chuyen: 3, phut: 20, manh: 3, bat: true },
-]);
+export const SEASONS = ["xuan", "ha", "thu", "dong"] as const;
+export type Season = (typeof SEASONS)[number];
+export const SEASON_NAME: Record<Season, string> = { xuan: "Xuân", ha: "Hạ", thu: "Thu", dong: "Đông" };
+
+/**
+ * Lịch có sẵn của bốn mùa, tuần 1 đến 9. Mỗi tuần một cặp: ngày 3 đến 4 và ngày 5 đến 6 của tuần, cặp sau thêm mảnh tướng.
+ * Tuần 10 không có, để không ai dồn của trước khi chốt hạng.
+ */
+type Week = readonly [string, EventGoal, number, string, EventGoal, number];
+const CALENDAR: Record<Season, readonly Week[]> = {
+  xuan: [
+    ["Mưa Ngược", "wins", 5, "Dọn Bãi Đón Tiệc", "tidied", 2],
+    ["Gom Của Đầu Mùa", "trips", 5, "Dò Đường Cổ", "scouted", 30],
+    ["Đoàn Buôn Lạc", "trips", 6, "Mưa Ngược", "wins", 8],
+    ["Thao Luyện Sân Muối", "trained", 150, "Bãi Đá Lửa Lộ", "trips", 6],
+    ["Dò Phố Chìm", "scouted", 40, "Săn Kho Cổ", "wins", 8],
+    ["Thao Luyện Sân Muối", "trained", 200, "Cổng Vọng", "wins", 10],
+    ["Chợ Phiên Trên Mai", "friends", 3, "Săn Kho Cổ", "trips", 8],
+    ["Đoàn Buôn Lạc", "trips", 8, "Cổng Vọng", "wins", 10],
+    ["Tiếng Dưới Đáy", "trained", 200, "Đấu Sân Muối", "wins", 10],
+  ],
+  ha: [
+    ["Hội Đào Giếng", "trips", 5, "Thuần Thú Con", "wins", 6],
+    ["Đêm Đom Đóm", "scouted", 20, "Đua Thuyền Đêm", "trips", 5],
+    ["Hội Đào Giếng", "trips", 6, "Thuần Thú Con", "wins", 8],
+    ["Đêm Đom Đóm", "scouted", 30, "Đua Thuyền Đêm", "trips", 6],
+    ["Hội Đào Giếng", "trips", 6, "Thuần Thú Con", "wins", 10],
+    ["Đêm Đom Đóm", "scouted", 30, "Đua Thuyền Đêm", "trips", 8],
+    ["Hội Đào Giếng", "trips", 8, "Thuần Thú Con", "trained", 200],
+    ["Đêm Đom Đóm", "scouted", 20, "Đua Thuyền Đêm", "trips", 8],
+    ["Hội Mưa Đầu", "trained", 250, "Săn Đàn Cuối Hạ", "wins", 10],
+  ],
+  thu: [
+    ["Hội Hạt Giống", "trips", 5, "Đêm Hun Khói", "trained", 150],
+    ["Chợ Đổi Mùa", "friends", 3, "Tiếng Trong Sương", "scouted", 20],
+    ["Hội Hạt Giống", "trips", 6, "Đêm Hun Khói", "trained", 200],
+    ["Chợ Đổi Mùa", "friends", 3, "Tiếng Trong Sương", "scouted", 30],
+    ["Hội Hạt Giống", "trips", 6, "Đêm Hun Khói", "wins", 8],
+    ["Chợ Đổi Mùa", "friends", 4, "Tiếng Trong Sương", "scouted", 30],
+    ["Hội Hạt Giống", "trips", 8, "Đêm Hun Khói", "trained", 250],
+    ["Chợ Đổi Mùa", "friends", 4, "Tiếng Trong Sương", "scouted", 20],
+    ["Gom Kho Cuối Thu", "trips", 8, "Săn Trước Ngày Rét", "wins", 10],
+  ],
+  dong: [
+    ["Đêm Sưởi Chung", "tidied", 2, "Câu Dưới Băng", "trips", 5],
+    ["Đua Xe Trượt", "wins", 6, "Tìm Người Lạc", "scouted", 20],
+    ["Đêm Sưởi Chung", "trained", 150, "Câu Dưới Băng", "trips", 6],
+    ["Đua Xe Trượt", "wins", 8, "Tìm Người Lạc", "scouted", 30],
+    ["Đêm Sưởi Chung", "healed", 30, "Câu Dưới Băng", "trips", 6],
+    ["Đua Xe Trượt", "wins", 10, "Tìm Người Lạc", "scouted", 30],
+    ["Đêm Sưởi Chung", "trained", 200, "Câu Dưới Băng", "trips", 8],
+    ["Đua Xe Trượt", "wins", 10, "Tìm Người Lạc", "scouted", 20],
+    ["Giữ Lửa Cuối Đông", "trained", 250, "Phá Băng Đón Xuân", "wins", 10],
+  ],
+};
+/** Ngày đầu mùa trễ nhất còn xếp đủ lịch trong phạm vi ngày được nhập. */
+export const SEASON_LAST_START = 365 - 7 * 8 - 4;
+/** Lịch của một mùa bắt đầu vào ngày thứ `start` của máy chủ. */
+export const seasonEvents = (season: Season, start = 1): SeasonEvent[] => CALENDAR[season].flatMap(([ten, viec, moc, ten2, viec2, moc2], i) => {
+  const common = { so_ngay: 2, chuyen: 3, phut: 20, bat: true };
+  return [
+    { ...common, id: `${season}_${i + 1}a`, ten, viec, moc, ngay: start + 7 * i + 2, manh: 0 },
+    { ...common, id: `${season}_${i + 1}b`, ten: ten2, viec: viec2, moc: moc2, ngay: start + 7 * i + 4, manh: 3 },
+  ];
+});
 
 const EVENT_CAP = { chuyen: 6, phut: 40, manh: 3 };
 export const EventSetting = z.object({
@@ -67,7 +116,7 @@ export const EventSetting = z.object({
   danh_sach: z.array(SeasonEvent).max(EVENT_MAX.list, `Tối đa ${EVENT_MAX.list} sự kiện.`)
     .refine((list) => new Set(list.map((e) => e.id)).size === list.length, "Hai sự kiện đang trùng mã."),
 }).refine((s) => s.danh_sach.every((e) => e.chuyen <= s.tran.chuyen && e.phut <= s.tran.phut && e.manh <= s.tran.manh), "Thưởng của một sự kiện không được vượt trần mỗi tuần.")
-  .default({ bat: true, tran: EVENT_CAP, danh_sach: SPRING_EVENTS });
+  .default({ bat: true, tran: EVENT_CAP, danh_sach: seasonEvents("xuan") });
 export type EventSetting = z.infer<typeof EventSetting>;
 
 /** Tiến độ và phần đã nhận của một người. got theo mã sự kiện kèm ngày mở, used theo tuần của máy chủ. */
