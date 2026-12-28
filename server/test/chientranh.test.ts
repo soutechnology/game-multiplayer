@@ -72,6 +72,87 @@ describe("mỏ lớn", () => {
     expect(await an4.command({ t: "march", unitId: a, x: moved.x, y: moved.y })).toBeNull();
   }, 60_000);
 
+  it("trinh sát đếm được quân giữ mỏ; đánh thắng thì lấy trọn phần đã đào và vào đào tiếp", async () => {
+    const [an, dich] = await crowd(1, ["Anh", "sa_lu"], ["Dich", "lam_uoc"]) as [Device, Device];
+    const { terrain, seed, radius } = await terrainNow();
+    const mine = [...new Sites(terrain, seed, radius, 1).near(0, 0, 295)].find((s) => s.mine?.ring === "day_can" && !s.mine.sea && s.level === 1 && terrain.onMainland(s.x + 2, s.y))!;
+    let [a, d, scout] = ["", "", an.unit("scout").id];
+    await reboot(async () => {
+      a = await putArmy(idOf(an), mine.x + 2, mine.y, 3_000);
+      d = await putArmy(idOf(dich), mine.x, mine.y, 200);
+      await sql.query("update units set x = $2, y = $3 where id = $1", [scout, mine.x + 2.5, mine.y + 0.5]);
+      await clearFog();
+    });
+    const dich2 = await login("Dich");
+    expect(await dich2.command({ t: "march", unitId: d, x: mine.x, y: mine.y })).toBeNull();
+    await dich2.until(() => dich2.units.get(d)?.army?.load === null && dich2.units.get(d)!.army!.task.kind === "gather" && dich2.units.get(d)!.march === null);
+    // Coi như đã đào được một nửa chuyến.
+    await reboot(() => sql.query(`update units set army = jsonb_set(jsonb_set(army, '{task,since}', to_jsonb($2::bigint)), '{task,until}', to_jsonb($3::bigint)) where id = $1`, [d, Date.now() - 3_600_000, Date.now() + 3_600_000]));
+    const [an2, dich3] = await Promise.all(["Anh", "Dich"].map(login)) as [Device, Device];
+    const reports = (who: Device) => who.all("report").map((m) => m.report);
+
+    expect(await an2.command({ t: "march", unitId: scout, x: mine.x, y: mine.y })).toBeNull();
+    await an2.until(() => reports(an2).some((r) => r.kind === "recon"));
+    const recon = reports(an2).find((r) => r.kind === "recon")!;
+    expect(recon).toMatchObject({ x: mine.x, y: mine.y, armies: [{ name: "Dich", soldiers: 200, gathering: true }] });
+    const held = recon.kind === "recon" ? recon.armies[0]!.held : 0;
+    expect(held).toBeGreaterThan(0);
+
+    expect(await an2.command({ t: "march", unitId: a, x: mine.x, y: mine.y, raid: d })).toBeNull();
+    await an2.until(() => reports(an2).some((r) => r.kind === "duel"), 40_000);
+    const won = reports(an2).find((r) => r.kind === "duel")!;
+    expect(won).toMatchObject({ won: true, seized: true });
+    const looted = won.kind === "duel" ? won.looted!.amount : 0;
+    // Cả phần đã đào về tay bên thắng, không chỉ một nửa.
+    expect(looted).toBeGreaterThanOrEqual(held);
+    expect(looted).toBeLessThan(held * 1.1);
+    await dich3.until(() => reports(dich3).some((r) => r.kind === "duel"), 10_000);
+    const lost = reports(dich3).find((r) => r.kind === "duel")!;
+    expect(lost).toMatchObject({ won: false, robbed: { amount: looted } });
+    await an2.until(() => an2.units.get(a)?.army?.task.kind === "gather");
+    expect(an2.units.get(a)!.army!.load).toMatchObject({ amount: looted });
+    expect(dich3.units.get(d)?.army?.load ?? null).toBeNull();
+
+    // Gọi về: mang cả phần cướp lẫn phần tự đào.
+    await new Promise((resolve) => setTimeout(resolve, 2_000));
+    expect(await an2.command({ t: "recall", unitId: a })).toBeNull();
+    await an2.until(() => an2.units.get(a)?.army?.task.kind === "return");
+    expect(an2.units.get(a)!.army!.load!.amount).toBeGreaterThanOrEqual(looted);
+  }, 90_000);
+
+  it("đội đang đào đánh thắng thì ở lại đào tiếp cho đủ sức khiêng, không tính thêm chuyến", async () => {
+    const [an, dich] = await crowd(1, ["Anh", "sa_lu"], ["Dich", "lam_uoc"]) as [Device, Device];
+    const { terrain, seed, radius } = await terrainNow();
+    const mine = [...new Sites(terrain, seed, radius, 1).near(0, 0, 295)].find((s) => s.mine?.ring === "day_can" && !s.mine.sea && s.level === 1 && terrain.onMainland(s.x + 2, s.y))!;
+    let [a, d] = ["", ""];
+    await reboot(async () => {
+      a = await putArmy(idOf(an), mine.x + 2, mine.y, 100);
+      d = await putArmy(idOf(dich), mine.x, mine.y, 3_000);
+      await clearFog();
+    });
+    const dich2 = await login("Dich");
+    expect(await dich2.command({ t: "march", unitId: d, x: mine.x, y: mine.y })).toBeNull();
+    await dich2.until(() => dich2.units.get(d)?.army?.task.kind === "gather" && dich2.units.get(d)!.march === null);
+    await reboot(() => sql.query(`update units set army = jsonb_set(jsonb_set(army, '{task,since}', to_jsonb($2::bigint)), '{task,until}', to_jsonb($3::bigint)) where id = $1`, [d, Date.now() - 3_600_000, Date.now() + 3_600_000]));
+    const [an2, dich3] = await Promise.all(["Anh", "Dich"].map(login)) as [Device, Device];
+    const duel = (who: Device) => who.all("report").map((m) => m.report).find((r) => r.kind === "duel");
+    const rounds = dich3.camp.gather.count;
+
+    expect(await an2.command({ t: "march", unitId: a, x: mine.x, y: mine.y, raid: d })).toBeNull();
+    await dich3.until(() => duel(dich3) !== undefined, 40_000);
+    expect(duel(dich3)).toMatchObject({ won: true, seized: true });
+    await dich3.until(() => { const t = dich3.units.get(d)?.army?.task; return t?.kind === "gather" && t.until !== null; });
+    const held = dich3.units.get(d)!.army!.load!.amount;
+    expect(held).toBeGreaterThan(0);
+    expect(dich3.camp.gather.count).toBe(rounds);
+
+    // Đào xong phần còn lại thì tự về, mang cả hai phần.
+    await reboot(() => sql.query(`update units set army = jsonb_set(army, '{task,until}', to_jsonb($2::bigint)) where id = $1`, [d, Date.now() + 1_000]));
+    const dich4 = await login("Dich");
+    await dich4.until(() => dich4.units.get(d)?.army?.task.kind === "return");
+    expect(dich4.units.get(d)!.army!.load!.amount).toBeGreaterThan(held);
+  }, 90_000);
+
   it("mỏ mọc lại sát mép vùng vẫn nằm đúng vành của nó", async () => {
     const { terrain, seed, radius } = await terrainNow();
     const sites = new Sites(terrain, seed, radius, 1);
