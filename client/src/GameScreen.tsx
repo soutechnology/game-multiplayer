@@ -58,6 +58,9 @@ type Panel = { kind: "building"; building: Building } | { kind: "dispatch"; targ
 /** Dựng lại bản đồ quá chừng này lần trong một phút thì thôi, chờ người chơi bấm. */
 const REBUILD = { tries: 4, within: 60_000 } as const;
 
+/** Câu chat cuối nổi trên màn hình bao lâu. */
+const CHAT_PEEK_MS = 5_000;
+
 export function GameScreen({ token, onSignedOut, onChoosing }: { token: string; onSignedOut: (reason: string | null) => void; /** Tài khoản này chưa chọn phe. */ onChoosing: () => void }) {
   const [client, setClient] = useState<GameClient | null>(null);
   useEffect(() => {
@@ -514,7 +517,9 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
   const dockNear = (x: number, y: number) => docks.toSorted((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0] ?? null;
   const site = target?.siteId ? client.sites.get(target.siteId) ?? null : null;
   const alarms = activeAlarms([...news, ...(ally?.news ?? [])], flags, now).filter((a) => !hidden.includes(a.id));
-  const lastLine = chat.at(-1);
+  // Câu chat mới chỉ nổi trên màn hình vài giây, xem lại thì mở mục Chat.
+  const said = chat.at(-1);
+  const lastLine = said && now - said.at < CHAT_PEEK_MS ? said : undefined;
   const besieged = sieges.find((s) => s.owner.id === player.id);
   const shield = safeUntil(camp.war);
   const mission = panel?.kind === "dispatch" ? panel.mission : null;
