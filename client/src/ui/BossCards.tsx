@@ -88,10 +88,10 @@ function faceNote(b: BossView, i: number): string {
 }
 
 /** Thẻ của một con trùm: đang thế nào, cần làm gì ngay, và các nút. */
-export function BossCard({ boss: b, spot, camp, units, now, run, blocked, waiting, nameOf, onFace, onDispatch, onMarch, onClose }: {
+export function BossCard({ boss: b, spot, camp, units, now, run, nameOf, onFace, onDispatch, onClose }: {
   boss: BossView; /** Tướng vừa bấm vào, chỉ có nghĩa với Song Tướng Bùn. */ spot: number | null; camp: CampState; units: readonly OwnUnit[]; now: number; run: Run;
-  /** Đã hết lượt cử đạo thì ghi lý do. */ blocked: React.ReactNode; waiting: readonly OwnUnit[]; nameOf: (u: OwnUnit) => string;
-  /** Vừa chọn một chỗ đứng. */ onFace: (face: number) => void; onDispatch: (face: number) => void; onMarch: (unitId: string, face: number) => void; onClose: () => void;
+  nameOf: (u: OwnUnit) => string;
+  /** Vừa chọn một chỗ đứng. */ onFace: (face: number) => void; onDispatch: (face: number) => void; onClose: () => void;
 }) {
   const { name, faces, rule } = BOSS[b.boss];
   const [picked, setPicked] = useState(spot);
@@ -135,8 +135,7 @@ export function BossCard({ boss: b, spot, camp, units, now, run, blocked, waitin
         ? <button className="primary" disabled={me.grabs >= BOSS_RULE.grabs} onClick={() => void run({ t: "bossGrab", boss: b.id })}><Icon name="kho_do" />{me.grabs >= BOSS_RULE.grabs ? "Đã cướp đủ phần" : `Cướp ${RESOURCE_NAME[RESOURCES[me.grabs % RESOURCES.length]!].toLowerCase()} (${me.grabs}/${BOSS_RULE.grabs})`}</button>
         : <p className="muted">Chỉ người đã đánh hoặc tiếp tế mới trèo lên mai cua được.</p>) : (
         <>
-          {blocked ? mine.length === 0 && blocked : <button className={mine.length ? "" : "primary"} onClick={() => onDispatch(face)}><Icon name="tan_cong" />{mine.length ? "Cử thêm một đạo" : "Chọn quân đi đánh"}</button>}
-          {waiting.length > 0 && <div className="row">{waiting.map((u) => <button key={u.id} onClick={() => onMarch(u.id, face)}>Điều {nameOf(u).toLowerCase()} tới</button>)}</div>}
+          <button className={mine.length ? "" : "primary"} onClick={() => onDispatch(face)}><Icon name="tan_cong" />{mine.length ? "Cử thêm một đạo" : "Chọn quân đi đánh"}</button>
           {open && (
             <div className="aid-row">
               <button disabled={me.tripAt !== null || !canPay(camp, cost)} onClick={() => void run({ t: "bossSupply", boss: b.id })}><Icon name="hanh_quan" />{me.tripAt !== null ? `Đang chở, còn ${left(me.tripAt, now)}` : "Chở tiếp tế"}</button>

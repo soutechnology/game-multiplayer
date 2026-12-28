@@ -71,17 +71,15 @@
   .sheet-body { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
   .sheet-body > :only-child, .sheet-body > p, .sheet-body > h3, .sheet-body > .cost { grid-column: 1 / -1; }
   /* Bảng kết quả chỉ có thẻ trận và nút Đóng: mỗi thứ một dòng, không chia cột. */
-  .sheet-body > article.report, .sheet-body > article.report + button { grid-column: 1 / -1; }
+  .sheet-body > article.nk, .sheet-body > article.nk + button { grid-column: 1 / -1; }
   .block + .block { border-top: 0; padding-top: 0; }
-  /* Đưa quân: tướng ở cột trái, số liệu và nút xuất quân ở cột phải để không phải cuộn mới thấy. */
+  /* Đưa quân: lính ở cột trái, tướng cùng số liệu và nút xuất quân ở cột phải. */
   /* Ô chọn tướng co theo bề ngang cột, không đẩy khung tràn khỏi bảng. */
   .lead > div, .lead .field { grid-template-columns: minmax(0, 1fr); min-width: 0; } .lead .sel { width: 100%; min-width: 0; }
-  .sheet-body > .lead { min-width: 0; }
+  .march-troops, .march-side { gap: 6px; }
   /* Nút xuất quân dính đáy có nền riêng, chữ cuộn phía sau không lẫn vào. */
-  .sheet-body:has(> .lead) > .primary { z-index: 2; box-shadow: 0 0 0 6px #e4d4b2, 0 12px 0 6px #e4d4b2; }
-  .sheet-body > .lead { grid-row: span 12; } .sheet-body:has(> .lead) { gap: 6px 18px; } .sheet-body:has(> .lead) > :is(p, button) { grid-column: 2; } .sheet-body:has(> .lead) > .primary { position: sticky; bottom: -6px; }
-  /* Có thẻ chuyển trang thì chỉ còn một cột. Ép nút vào cột 2 sẽ đẻ thêm cột, làm các dòng lính chồng lên nhau. */
-  .sheet-body:has(> .tabs):has(> .lead) > :is(p, button, .lead) { grid-column: 1; grid-row: auto; }
+  .march-side > .primary { position: sticky; z-index: 2; bottom: -6px; box-shadow: 0 0 0 6px #e4d4b2, 0 12px 0 6px #e4d4b2; }
+  .sheet-body:has(> .march-side) > .tabs ~ :is(.march-troops, .march-side) { grid-column: 1; }
   /* Có thẻ chuyển trang thì thẻ đứng dọc bên trái. */
   .sheet-body:has(> .tabs) { grid-template-columns: minmax(0, 1fr); align-content: start; padding-left: 182px; }
   .sheet-body > .tabs { position: sticky; z-index: 1; top: 0; display: grid; gap: 4px; width: 158px; height: 0; margin: 0 0 -8px -176px; }
@@ -95,20 +93,19 @@
   .sheet:has(.cols, .luoi, .chapter, .sheet-body > .tabs) { max-width: 960px; }
   .sheet-body { padding-inline: 14px; align-content: start; }
   /* Có thẻ chuyển trang thì thẻ đứng dọc bên trái, khung cao cố định để đổi trang không nhảy. */
-  .sheet-body:has(> .tabs):not(:has(> .lead)) { height: min(600px, calc(100dvh - 140px)); padding-left: 190px; }
-  .sheet-body:not(:has(> .lead)) > .tabs { position: sticky; z-index: 1; top: 0; display: grid; gap: 6px; width: 162px; height: 0; margin: 0 0 -12px -176px; align-content: start; }
-  .sheet-body:not(:has(> .lead)) > .tabs button { width: 100%; padding-inline: 10px; }
+  .sheet-body:has(> .tabs):not(:has(> .march-side)) { height: min(600px, calc(100dvh - 140px)); padding-left: 190px; }
+  .sheet-body:not(:has(> .march-side)) > .tabs { position: sticky; z-index: 1; top: 0; display: grid; gap: 6px; width: 162px; height: 0; margin: 0 0 -12px -176px; align-content: start; }
+  .sheet-body:not(:has(> .march-side)) > .tabs button { width: 100%; padding-inline: 10px; }
   /* Trò chuyện cao bằng khung: danh sách lời nhắn giãn ra, ô viết nằm sát đáy. */
   .sheet-body:has(.room) { grid-template-rows: auto minmax(0, 1fr); align-content: stretch; }
   .tab-page:has(> .room) { grid-template-rows: minmax(0, 1fr); }
   .room { display: flex; flex-direction: column; min-height: 0; }
   .room > .lines { flex: 1; height: 0; min-height: 160px; }
-  /* Riêng bảng đưa quân: chọn tướng bên trái, số liệu và nút xuất quân bên phải, khỏi phải cuộn mới thấy nút. */
-  .sheet:has(.sheet-body > .lead) { max-width: 940px; }
-  .sheet-body:has(> .lead) { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 8px 24px; }
-  .sheet-body:has(> .lead) > .lead { grid-row: span 12; }
-  .sheet-body:has(> .lead) > :is(p, button) { grid-column: 2; }
-  .sheet-body:has(> .lead) > .primary { position: sticky; bottom: -6px; }
+  /* Riêng bảng đưa quân: lính bên trái, tướng cùng số liệu và nút xuất quân bên phải, khỏi phải cuộn mới thấy nút. */
+  .sheet:has(.sheet-body > .march-side) { max-width: 940px; }
+  .sheet-body:has(> .march-side) { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 8px 24px; }
+  .sheet-body:has(> .march-side) > :not(.march-troops, .march-side) { grid-column: 1 / -1; }
+  .march-side > .primary { position: sticky; bottom: -6px; }
 }
 /* Cửa sổ đủ ngang (máy tính, máy bảng, điện thoại cầm ngang) thì hai cột và lưới thẻ. */
 @media (min-width: 760px), (orientation: landscape) and (max-height: 520px) {

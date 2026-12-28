@@ -3,7 +3,7 @@ import { tuning,
   BEAST, BOSS_RULE, BRANCH, GATHER, GENERAL, NAVY, Tile, tripMinutes, GROUND_NAME, POINTS, STAMINA, GOOD_NAME, isMaterial, materialHaul,
   beastSide, carryPoints, countTroops, inReach, RING, campForce, campRow, campScale, fight, gameDay, gatherBonus, homeFaction, ringAt, isHungry, loadOf, loadPower, marchBoost, isWarLand, marchPace, matchup, parseTroop, UNIT_STATS,
   flightRange, forceOfRole, fullestSquad, strongestSquad, leaderBusy, ownedLeaders, groundAt, leadSide, leaderFor, orderOf, shareOf, squadProblem, shoreReach, squadSpeed,
-  type CampState, type General, type Ground, type Lead, type PlayerInfo, type Site, type Troops,
+  type Army, type CampState, type General, type Ground, type Lead, type PlayerInfo, type Site, type Troops,
   isShooter,
 } from "@game/shared";
 import { BranchIcon, troopName } from "./BuildingPanel.tsx";
@@ -14,7 +14,9 @@ import { OUT_OF_REACH, BoostContext, Icon, Sheet, Slider, duration, num, type Ru
 
 import { SHORE_HINT } from "./shore.ts";
 
-interface Props { camp: CampState; player: PlayerInfo; x: number; y: number; found: boolean; site: Site | null; foodCut: number; title: string | null; raid: string | null; siege: { id: string; face: number } | null; boss: { id: string; face: number } | null; warning: string | null; tile: number | undefined; fleet: boolean; /** Việc phải đứng dưới đất, quân bay không làm được. */ grounded: boolean; /** Trại và các doanh trại đã dựng xong, quân bay chỉ đi được quanh đây. */ bases: readonly { x: number; y: number }[]; dock: { x: number; y: number } | null; busy: readonly General[]; now: number; pace: number; run: Run; onClose: () => void; onTrain: () => void }
+interface Props { camp: CampState; player: PlayerInfo; x: number; y: number; found: boolean; site: Site | null; foodCut: number; title: string | null; raid: string | null; siege: { id: string; face: number } | null; boss: { id: string; face: number } | null; warning: string | null; tile: number | undefined; fleet: boolean; /** Việc phải đứng dưới đất, quân bay không làm được. */ grounded: boolean; /** Trại và các doanh trại đã dựng xong, quân bay chỉ đi được quanh đây. */ bases: readonly { x: number; y: number }[]; dock: { x: number; y: number } | null; busy: readonly General[]; now: number; pace: number; run: Run; onClose: () => void; onTrain: () => void; /** Các đạo đang ở ngoài cũng đi được việc này. */ field: readonly FieldArmy[]; onField: (unitId: string) => Promise<boolean>; /** Đã hết lượt lập đạo mới thì ghi lý do. */ full: React.ReactNode }
+
+export interface FieldArmy { id: string; name: string; army: Army; note: string }
 
 /** Đội hình gợi ý: đi thu thập thì mang được nhiều nhất, còn lại thì lực chiến cao nhất, bằng nhau thì loại khắc đối thủ và địa hình đi trước. */
 function suggest(camp: CampState, site: Site | null, ground: Ground | undefined, fits: (key: string) => boolean): Troops {
@@ -25,7 +27,7 @@ function suggest(camp: CampState, site: Site | null, ground: Ground | undefined,
   return strongestSquad(home, capacity, foe ? (key) => matchup(key, foe, ground) : undefined);
 }
 
-export function DispatchPanel({ camp, player, x, y, found, site, foodCut, title: mission, raid, siege, boss, warning, tile, fleet: sail, grounded, bases, dock, busy: away, now, pace, run, onClose, onTrain }: Props) {
+export function DispatchPanel({ camp, player, x, y, found, site, foodCut, title: mission, raid, siege, boss, warning, tile, fleet: sail, grounded, bases, dock, busy: away, now, pace, run, onClose, onTrain, field, onField, full }: Props) {
   const ground = boss ? undefined : groundAt(tile, x, y);
   const airborne = (key: string) => forceOfRole(BRANCH[parseTroop(key).branch].role) === "khong";
   const canFly = !grounded && !found && !siege && !boss && site?.kind !== "node" && Object.keys(camp.troops).some(airborne);
@@ -41,7 +43,7 @@ export function DispatchPanel({ camp, player, x, y, found, site, foodCut, title:
   const [troops, setTroops] = useState<Troops>(() => suggest(camp, site, ground, fits));
   const [leaders, setLeaders] = useState<Lead | null>(() => {
     const chief = leaderFor(camp, troops, away, now, pace);
-    return chief ? { chief, beat: 1 } : null;
+    return chief ? { chief } : null;
   });
   const [busy, setBusy] = useState(false);
   /** Đi khai thác thì làm hai bước như nhau: chọn tướng trước, rồi chọn lính đi theo tướng đó. */
@@ -103,10 +105,38 @@ export function DispatchPanel({ camp, player, x, y, found, site, foodCut, title:
       seconds: ((points / trip) * tripMinutes(campScale(camp)) * 60) / pace / (1 + boost("khai_thac", site)) };
   }
 
+  /** Đạo ở ngoài đánh bầy mà biết trước là thua. */
+  const loses = (army: Army) => {
+    if (site?.kind !== "beast") return false;
+    const side = leadSide(camp, army.leaders, now, pace, army.troops);
+    return !fight({ troops: army.troops, hungry: isHungry(camp), ...campForce(camp), ...(side && { lead: side }) }, beastSide(site.beast, site.level), ground).won;
+  };
+  const [armed, setArmed] = useState<string | null>(null);
+  const sendField = async ({ id, army }: FieldArmy) => {
+    if (loses(army) && armed !== id) return setArmed(id);
+    setBusy(true);
+    if (!(await onField(id))) setBusy(false);
+  };
+
   return (
     <Sheet title={title} onClose={onClose}>
-      {choosing ? <ChiefStep camp={camp} busy={away} now={now} pace={pace} lead={leaders} onChange={setLeaders} calm={calm} onNext={() => setChoosing(false)} /> : <>
-      {(raid || site?.kind === "beast") && !inReach(x, y, bases) && <p className="warn">{OUT_OF_REACH}</p>}
+      {field.length > 0 && <div className="field-crew">
+        {(raid || site?.kind === "beast") && !inReach(x, y, bases) && <p className="warn">{OUT_OF_REACH}</p>}
+        <h3>Đạo đang ở ngoài</h3>
+        {field.map((one) => (
+          <div key={one.id} className="field-row">
+            <div>
+              <p><b>{one.name}</b>{one.army.leaders && ` · ${GENERAL[one.army.leaders.chief].name}`} · {num(countTroops(one.army.troops))} lính</p>
+              <small>{one.note}</small>
+              {armed === one.id && <p className="warn">Đạo này đi là thua, nhiều lính sẽ bị thương.</p>}
+            </div>
+            <button className="primary" disabled={busy} onClick={() => void sendField(one)}>{armed === one.id ? "Vẫn đi" : "Cử đạo này"}</button>
+          </div>
+        ))}
+        <h3>Lập đạo mới ở {sail ? "bến" : "trại"}</h3>
+      </div>}
+      {full ?? (choosing ? <ChiefStep camp={camp} busy={away} now={now} pace={pace} lead={leaders} onChange={setLeaders} calm={calm} onNext={() => setChoosing(false)} /> : <>
+      {field.length === 0 && (raid || site?.kind === "beast") && !inReach(x, y, bases) && <p className="warn">{OUT_OF_REACH}</p>}
       {canFly && <div className="tabs">{[false, true].map((air) => (
         <button key={String(air)} className={air === flying ? "on" : ""} onClick={() => {
           if (air === flying) return;
@@ -114,55 +144,60 @@ export function DispatchPanel({ camp, player, x, y, found, site, foodCut, title:
           setFlying(air);
           setTroops(next);
           const chief = leaderFor(camp, next, away, now, pace);
-          setLeaders(chief ? { chief, beat: 1 } : null);
+          setLeaders(chief ? { chief } : null);
         }}>{air ? "Quân bay" : sail ? "Thuyền" : "Quân bộ"}</button>
       ))}</div>}
       {home.length === 0 && !(canSolo && leaders) ? (
         <><p>{shelling ? "Chỉ Bè Lao và Bè Đá ném được vào bờ, mà bến chưa có bè nào." : volley ? "Chỉ Cung Búp, Lao Dây và Quăng Lửa bắn xuống thuyền được, mà trại chưa có." : fleet ? "Bến chưa có thuyền nào." : canSolo ? "Trong trại không còn lính và không có tướng nào rảnh." : "Trong trại không còn lính nào."}</p><button className="primary" onClick={onTrain}>{fleet ? "Tới Bến Thuyền" : "Tới Bãi Tập Giáo"}</button></>
       ) : (
         <>
-          {gathering && ownedLeaders(camp).length > 0 && <ChiefChosen camp={camp} lead={leaders} onBack={() => setChoosing(true)} />}
-          {home.length > 0 && <div className="quick-fill">
-            <button onClick={() => setTroops(suggest(camp, site, ground, fits))}>Xếp đầy đạo</button>
-            <button disabled={count === 0} onClick={() => setTroops({})}>Bỏ chọn hết</button>
-          </div>}
-          {home.map((key) => [key, camp.troops[key]!] as const).map(([key, have]) => (
-            <div key={key} className="troop">
-              <BranchIcon branch={parseTroop(key).branch} />
-              <div>
-                <p><b>{troopName(key)}</b> <small>có {num(have)}{gathering && ` · sức chở ${loadOf(parseTroop(key).branch).toLocaleString("vi-VN")}`}</small></p>
-                <Slider value={picked[key] ?? 0} label={troopName(key)} max={Math.min(have, capacity - count + (picked[key] ?? 0))} onChange={(n) => setTroops({ ...picked, [key]: n })} />
+          {/* Máy tính thì hai cột: lính bên trái, tướng cùng số liệu và nút xuất quân bên phải. */}
+          <div className="march-troops">
+            {gathering && ownedLeaders(camp).length > 0 && <ChiefChosen camp={camp} lead={leaders} onBack={() => setChoosing(true)} />}
+            {home.length > 0 && <div className="quick-fill">
+              <button onClick={() => setTroops(suggest(camp, site, ground, fits))}>Xếp đầy đạo</button>
+              <button disabled={count === 0} onClick={() => setTroops({})}>Bỏ chọn hết</button>
+            </div>}
+            {home.map((key) => [key, camp.troops[key]!] as const).map(([key, have]) => (
+              <div key={key} className="troop">
+                <BranchIcon branch={parseTroop(key).branch} />
+                <div>
+                  <p><b>{troopName(key)}</b> <small>có {num(have)}{gathering && ` · sức chở ${loadOf(parseTroop(key).branch).toLocaleString("vi-VN")}`}</small></p>
+                  <Slider value={picked[key] ?? 0} label={troopName(key)} max={Math.min(have, capacity - count + (picked[key] ?? 0))} onChange={(n) => setTroops({ ...picked, [key]: n })} />
+                </div>
               </div>
-            </div>
-          ))}
-          {!gathering && <LeadPicker camp={camp} troops={picked} busy={away} now={now} pace={pace} lead={leaders} onChange={setLeaders} calm={calm} />}
-          {canSolo && leaders && (solo
-            ? <p className="muted">{GENERAL[leaders.chief].name} đi một mình, nhanh hơn dẫn quân. Tướng tự chịu đòn nên mất máu theo trận.</p>
-            : <button onClick={() => setTroops({})}><Icon name="tuong" />Để {GENERAL[leaders.chief].name} đi một mình</button>)}
-          <p className="gain"><span>Lính trong đạo</span><span>{num(count)} / {num(capacity)}</span></p>
-          {gathering && <p className="gain"><span>Sức chở</span><span>{num(Math.floor(loadPower(picked)))} / {num(capacity)} một chuyến đầy</span></p>}
-          <p className="gain"><span>Đi tới nơi</span><span>khoảng {duration(travel)}</span></p>
-          {ground && <p className="gain"><span>Đất ở đây</span><span>{GROUND_NAME[ground]}</span></p>}
-          {haul && <p className="gain"><span>Mang về</span><span>{num(haul.amount)} {GOOD_NAME[site!.kind === "node" ? site!.resource : "go"].toLowerCase()}{haul.gems > 0 && ` và ${haul.gems} Ngọc Triều`}, nhặt trong {duration(haul.seconds)}</span></p>}
-          {raid && <p className="muted">{site?.kind === "node" && site.mine ? "Thắng đội đang khai thác thì lấy hết phần họ đã đào và ở lại khai thác tiếp. Đội không khai thác thì mất một nửa hàng." : "Thắng thì lấy được một nửa số hàng họ đang giữ, lính của bạn khiêng về."}</p>}
-          {haul && foodCut > 0 && site?.kind === "node" && site.resource === "luong" && <p className="warn">Vùng này đang thiếu lương nên hái được ít hơn {Math.round(foodCut * 100)}%.</p>}
-          {site?.kind === "beast" && <p className="gain"><span>Sức bền</span><span>tốn {STAMINA.perFight}, đang có {num(camp.stamina)}</span></p>}
-          {(shelling || volley) && <p className="muted">{shelling ? SHORE_HINT.sea : SHORE_HINT.land}</p>}
-          {outlook && <p className={`outlook ${outlook.tone}`}>{outlook.text}</p>}
-          {preview && <p className="muted">{preview}</p>}
-          {boss && <p className="muted">Quân đánh trùm không chết, chỉ bị thương nhẹ, và không tốn sức bền.</p>}
-          {warning && <p className="warn">{warning}</p>}
-          {tooFar && <p className="warn">Quân bay chỉ đi được trong vòng {num(range)} ô quanh trại hoặc doanh trại của bạn.</p>}
-          {problem && <p className="warn">{problem}</p>}
-          {tired && <p className="warn">Chưa đủ sức bền. Sức bền tự hồi {num(STAMINA.perHour * pace)} mỗi giờ.</p>}
-          {sure && outlook?.tone === "bad" && <div className="outlook bad" role="alert">
-            <p>Đi là thua.{expected && ` ${expected}`} Bạn vẫn muốn đi?</p>
-            <button onClick={() => setSure(false)}>Thôi</button>
-          </div>}
-          <button className="primary" disabled={(count === 0 && !solo) || problem !== null || tooFar || tired || busy} onClick={() => void send()}><Icon name="hanh_quan" />{sure && outlook?.tone === "bad" ? "Vẫn đi" : gathering ? "Thu thập tài nguyên" : "Xuất phát"}</button>
+            ))}
+          </div>
+          <div className="march-side">
+            {!gathering && <LeadPicker camp={camp} troops={picked} busy={away} now={now} pace={pace} lead={leaders} onChange={setLeaders} calm={calm} />}
+            {canSolo && leaders && (solo
+              ? <p className="muted">{GENERAL[leaders.chief].name} đi một mình, nhanh hơn dẫn quân. Tướng tự chịu đòn nên mất máu theo trận.</p>
+              : <button onClick={() => setTroops({})}><Icon name="tuong" />Để {GENERAL[leaders.chief].name} đi một mình</button>)}
+            <p className="gain"><span>Lính trong đạo</span><span>{num(count)} / {num(capacity)}</span></p>
+            {gathering && <p className="gain"><span>Sức chở</span><span>{num(Math.floor(loadPower(picked)))} / {num(capacity)} một chuyến đầy</span></p>}
+            <p className="gain"><span>Đi tới nơi</span><span>khoảng {duration(travel)}</span></p>
+            {ground && <p className="gain"><span>Đất ở đây</span><span>{GROUND_NAME[ground]}</span></p>}
+            {haul && <p className="gain"><span>Mang về</span><span>{num(haul.amount)} {GOOD_NAME[site!.kind === "node" ? site!.resource : "go"].toLowerCase()}{haul.gems > 0 && ` và ${haul.gems} Ngọc Triều`}, nhặt trong {duration(haul.seconds)}</span></p>}
+            {raid && <p className="muted">{site?.kind === "node" && site.mine ? "Thắng đội đang khai thác thì lấy hết phần họ đã đào và ở lại khai thác tiếp. Đội không khai thác thì mất một nửa hàng." : "Thắng thì lấy được một nửa số hàng họ đang giữ, lính của bạn khiêng về."}</p>}
+            {haul && foodCut > 0 && site?.kind === "node" && site.resource === "luong" && <p className="warn">Vùng này đang thiếu lương nên hái được ít hơn {Math.round(foodCut * 100)}%.</p>}
+            {site?.kind === "beast" && <p className="gain"><span>Sức bền</span><span>tốn {STAMINA.perFight}, đang có {num(camp.stamina)}</span></p>}
+            {(shelling || volley) && <p className="muted">{shelling ? SHORE_HINT.sea : SHORE_HINT.land}</p>}
+            {outlook && <p className={`outlook ${outlook.tone}`}>{outlook.text}</p>}
+            {preview && <p className="muted">{preview}</p>}
+            {boss && <p className="muted">Quân đánh trùm không chết, chỉ bị thương nhẹ, và không tốn sức bền.</p>}
+            {warning && <p className="warn">{warning}</p>}
+            {tooFar && <p className="warn">Quân bay chỉ đi được trong vòng {num(range)} ô quanh trại hoặc doanh trại của bạn.</p>}
+            {problem && <p className="warn">{problem}</p>}
+            {tired && <p className="warn">Chưa đủ sức bền. Sức bền tự hồi {num(STAMINA.perHour * pace)} mỗi giờ.</p>}
+            {sure && outlook?.tone === "bad" && <div className="outlook bad" role="alert">
+              <p>Đi là thua.{expected && ` ${expected}`} Bạn vẫn muốn đi?</p>
+              <button onClick={() => setSure(false)}>Thôi</button>
+            </div>}
+            <button className="primary" disabled={(count === 0 && !solo) || problem !== null || tooFar || tired || busy} onClick={() => void send()}><Icon name="hanh_quan" />{sure && outlook?.tone === "bad" ? "Vẫn đi" : gathering ? "Thu thập tài nguyên" : "Xuất phát"}</button>
+          </div>
         </>
       )}
-      </>}
+      </>)}
     </Sheet>
   );
 }

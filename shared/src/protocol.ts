@@ -1,5 +1,4 @@
 import type { Supply } from "./supply.ts";
-import { ORDER_BEATS } from "./tuning.ts";
 import type { EventSetting } from "./sukien.ts";
 import type { FlameRules } from "./flame.ts";
 import type { CouponItems } from "./coupon.ts";
@@ -41,8 +40,8 @@ const siege = z.object({ id, face: z.number().int().min(0).max(FACES.length - 1)
 /** Đem quân tới đánh một trùm. Máy chủ tự chọn chỗ đứng quanh mặt đã chọn. */
 const face = z.number().int().min(0).max(2);
 const boss = z.object({ id, face }).optional();
-/** Tướng dẫn quân. beat: nhịp ra lệnh tướng. */
-const leaders = z.object({ chief: z.enum(GENERALS), deputy: z.enum(GENERALS).optional(), beat: z.number().int().min(1).max(ORDER_BEATS[1]) }).optional();
+/** Tướng dẫn quân. */
+const leaders = z.object({ chief: z.enum(GENERALS), deputy: z.enum(GENERALS).optional() }).optional();
 const chunk = z.number().int().min(-128).max(128);
 
 export const ClientMessage = z.discriminatedUnion("t", [
@@ -240,8 +239,6 @@ export interface Army {
   cargo?: Cargo;
   /** Trúng kim Thổi Ống nên đi chậm tới lúc này. */
   slowUntil?: number;
-  /** Đang đi trong lúc đã cạn thể lực, chỉ còn nửa tốc độ. */
-  crawl?: true;
   /** Vừa thua ở doanh trại này: nó bị phá thì người bị thương để lại đó coi như mất. */
   fled?: string;
 }
@@ -321,6 +318,8 @@ export interface OtherEntity {
   /** Tướng dẫn đạo này. */
   leader?: General;
   solo?: true;
+  /** Đang đứng giữa đường chờ hồi sức, chưa đánh được vì vẫn đang trên đường. */
+  halted?: true;
   x: number;
   y: number;
   vx: number;
