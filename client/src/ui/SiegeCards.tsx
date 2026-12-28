@@ -1,5 +1,5 @@
 import {
-  FACES, PLEAS, RING, SIEGE, SURRENDER, isWarLand, marksOf, nextWindow, ringAt, safeUntil, wallLeft,
+  FACES, LOOT, PLEAS, RESOURCE_NAME, RING, SIEGE, SURRENDER, isWarLand, marksOf, nextWindow, ringAt, safeUntil, tributeBag, wallLeft,
   type AllyState, type CampState, type OtherEntity, type Plea, type PlayerInfo, type SiegeView, type TributeView,
 } from "@game/shared";
 import { Confirm } from "./AlliancePanel.tsx";
@@ -12,9 +12,13 @@ const fighting = (s: SiegeView, now: number) => now >= s.opensAt && now < s.clos
 /** Mình ở bên giữ rào hay bên phá rào. Bị chiếm rồi thì hai bên đổi vai. */
 export const holding = (s: SiegeView) => (s.stage === "declared") === (s.mine === "owner");
 
-/** Dải báo ở đầu màn hình cho chủ trại đang bị vây hoặc bị chiếm. */
+/** Dải báo ở đầu màn hình cho chủ trại đang bị vây hoặc bị chiếm, và cho bên đi vây lúc đang đánh hoặc đang có quân ở đó. */
 export function SiegeBanner({ siege, now, onShow }: { siege: SiegeView; now: number; onShow: () => void }) {
-  const text = siege.stage === "occupied"
+  const text = siege.mine === "by"
+    ? siege.stage === "occupied"
+      ? fighting(siege, now) ? `${siege.owner.name} đang đánh giải vây, giữ thêm ${left(siege.closesAt, now)}.` : `Hội bạn đang chiếm trại ${siege.owner.name}. Họ được đánh giải vây sau ${left(siege.opensAt, now)}.`
+      : fighting(siege, now) ? `Đang vây trại ${siege.owner.name}, còn ${left(siege.closesAt, now)}.` : `Đã tuyên chiến ${siege.owner.name}. Giờ Chiến mở sau ${left(siege.opensAt, now)}.`
+    : siege.stage === "occupied"
     ? fighting(siege, now) ? `Trại đang bị ${siege.by.name} chiếm. Phá hai mặt trong ${left(siege.closesAt, now)} nữa để giải vây.` : `Trại đang bị ${siege.by.name} chiếm. Còn ${left(siege.opensAt, now)} thì được đánh giải vây.`
     : fighting(siege, now) ? `${siege.by.name} đang đánh trại bạn, còn ${left(siege.closesAt, now)}.` : `${siege.by.name} đã tuyên chiến. Giờ Chiến mở sau ${left(siege.opensAt, now)}.`;
   return <div className="alarm" role="alert"><span>{text}</span><button onClick={onShow}>Xem trận</button></div>;
@@ -22,15 +26,21 @@ export function SiegeBanner({ siege, now, onShow }: { siege: SiegeView; now: num
 
 const PLEA: Record<Plea, string> = { rut: "rút về vùng nhà", o_lai: "ở lại và nộp cống" };
 
+/** Cống một ngày tính theo kho hiện giờ, nói bằng số hàng cho dễ hiểu. */
+function tributeText(camp: CampState): string {
+  const parts = Object.entries(tributeBag(camp)).filter(([, n]) => n > 0).map(([r, n]) => `${num(n)} ${RESOURCE_NAME[r as keyof typeof RESOURCE_NAME].toLowerCase()}`);
+  return parts.length ? `khoảng ${parts.join(", ")} (theo kho hiện giờ)` : "một phần của cải ngoài Hố Trữ (hiện kho không có gì phải nộp)";
+}
+
 /** Xin đầu hàng và trả lời, chỉ khi trại đã bị chiếm. */
-function Surrender({ siege, leader, now, run }: { siege: SiegeView; leader: boolean; now: number; run: Run }) {
+function Surrender({ siege, leader, camp, now, run }: { siege: SiegeView; leader: boolean; camp: CampState; now: number; run: Run }) {
   const { plea, refused, owner } = siege;
   if (siege.mine === "by") {
     if (!plea) return null;
     return (
       <div className="block">
         <p className="warn">{owner.name} xin đầu hàng, {PLEA[plea]}. Không trả lời trước khi hết Giờ Chiến thì coi như đồng ý.</p>
-        {plea === "o_lai" && <p className="muted">Mỗi ngày những người đã đánh trận này được chia tối đa {SURRENDER.tributeTrips.toLocaleString("vi-VN")} chuyến của {owner.name}, trong {SURRENDER.days} ngày. Hai bên không đánh nhau tới khi hết hạn.</p>}
+        {plea === "o_lai" && <p className="muted">Trong {SURRENDER.days} ngày, mỗi ngày những người đã đánh trận này được chia một phần của cải ngoài Hố Trữ của {owner.name}, tối đa bằng {SURRENDER.tributeTrips * 100}% một chuyến chở của họ. Hai bên không đánh nhau tới khi hết hạn.</p>}
         {leader ? <div className="row"><Confirm text="Đồng ý" onYes={() => run({ t: "siegeAnswer", siege: siege.id, yes: true })} /><Confirm text="Từ chối" onYes={() => run({ t: "siegeAnswer", siege: siege.id, yes: false })} /></div>
           : <p className="muted">Chủ liên minh hoặc phó trả lời được.</p>}
       </div>
@@ -43,7 +53,7 @@ function Surrender({ siege, leader, now, run }: { siege: SiegeView; leader: bool
       {leader && now < siege.opensAt && (
         <>
           <div className="row">{PLEAS.filter((p) => p !== plea && !refused.includes(p)).map((p) => <Confirm key={p} text={`Xin ${PLEA[p]}`} onYes={() => run({ t: "siegePlea", how: p })} />)}</div>
-          <p className="muted">Rút về thì trại còn nguyên, {SURRENDER.exileDays} ngày sau mới quay lại vùng giữa được. Ở lại thì mỗi ngày nộp tối đa {SURRENDER.tributeTrips.toLocaleString("vi-VN")} chuyến trong {SURRENDER.days} ngày, đổi lại {siege.by.name} không đánh bạn được.</p>
+          <p className="muted">Rút về thì trại còn nguyên, {SURRENDER.exileDays} ngày sau mới quay lại vùng giữa được. Ở lại thì trong {SURRENDER.days} ngày, mỗi ngày nộp {tributeText(camp)}, đổi lại {siege.by.name} không đánh bạn được.</p>
         </>
       )}
     </div>
@@ -51,8 +61,8 @@ function Surrender({ siege, leader, now, run }: { siege: SiegeView; leader: bool
 }
 
 /** Tình hình ba mặt trại và những việc bên mình làm được. */
-export function SiegePanel({ siege, me, ally, now, run, armies, onSend, onMove }: {
-  siege: SiegeView; me: string; ally: AllyState | null; now: number; run: Run;
+export function SiegePanel({ siege, me, ally, camp, now, run, armies, onSend, onMove }: {
+  camp: CampState; siege: SiegeView; me: string; ally: AllyState | null; now: number; run: Run;
   /** Những đạo đang rảnh ở ngoài. */
   armies: readonly { id: string; name: string }[];
   onSend: (face: number) => void; onMove: (unitId: string, face: number) => void;
@@ -87,13 +97,14 @@ export function SiegePanel({ siege, me, ally, now, run, armies, onSend, onMove }
       </ul>
       {siege.mine === "owner" && siege.stage === "declared" && <p className="muted">Lính trong trại tự ra giữ mặt không có ai. Muốn chắc hơn thì gọi liên minh tới.</p>}
       {siege.leaveUntil > now && siege.stage === "declared" && siege.mine === "owner" && ally === null && <p className="muted">Bạn chưa có liên minh nên không có ai tới giúp.</p>}
-      {siege.stage === "occupied" && <Surrender siege={siege} leader={siege.mine === "by" ? leader : siege.owner.id === me} now={now} run={run} />}
+      {siege.stage === "occupied" && <Surrender siege={siege} camp={camp} leader={siege.mine === "by" ? leader : siege.owner.id === me} now={now} run={run} />}
       {leader && siege.stage === "occupied" && (
         <div className="row">
           {siege.raze ? <button onClick={() => run({ t: "siegeRaze", siege: siege.id, on: false })}>Bỏ lệnh hủy</button> : <Confirm text="Hủy trại này" onYes={() => run({ t: "siegeRaze", siege: siege.id, on: true })} />}
           <Confirm text="Thả cho về vùng nhà" onYes={() => run({ t: "siegeRelease", siege: siege.id })} />
         </div>
       )}
+      {leader && siege.stage === "occupied" && <p className="muted">Hủy trại: nếu hết Giờ Chiến mà họ không giải vây được thì mọi nhà của họ tụt về cỡ nhỏ và mất tối đa {LOOT.razeTrips} chuyến của cải ngoài Hố Trữ. Bậc Trại, nghề và quân còn nguyên.</p>}
     </>
   );
 }

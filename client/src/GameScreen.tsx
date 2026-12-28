@@ -578,6 +578,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
         {/* Màn rộng thì các thẻ xếp ngang cùng dải trên. Điện thoại thì dồn thành một hàng vuốt ngang, khỏi che trại. */}
         <div className="cards">
         {besieged && <SiegeBanner siege={besieged} now={now} onShow={() => lookAtSiege(besieged)} />}
+        {sieges.filter((s) => s.mine === "by" && ((now >= s.opensAt && now < s.closesAt) || units.some((u) => u.army?.task.kind === "camp" && u.army.task.siege === s.id))).map((s) => <SiegeBanner key={s.id} siege={s} now={now} onShow={() => lookAtSiege(s)} />)}
         {ally && ally.rank !== "thanh_vien" && sieges.filter((s) => s.mine === "by" && s.plea).map((s) => (
           <div key={s.id} className="alarm" role="status"><span>{s.owner.name} xin đầu hàng, đang chờ bạn trả lời.</span><button onClick={() => lookAtSiege(s)}>Trả lời</button></div>
         ))}
@@ -837,7 +838,7 @@ function TargetCard({ spiral, passes, seasonEndsAt, rings, target, site, flag, c
   const siege = sieges.find((s) => s.id === target.siegeId || `camp:${s.owner.id}` === target.otherId);
   const battle = siege && (
     <SiegePanel
-      siege={siege} me={player.id} ally={ally} now={now} run={run} armies={waiting.map((u) => ({ id: u.id, name: `Đạo ${armies.indexOf(u) + 1}` }))}
+      siege={siege} me={player.id} ally={ally} camp={camp} now={now} run={run} armies={waiting.map((u) => ({ id: u.id, name: `Đạo ${armies.indexOf(u) + 1}` }))}
       onSend={(face) => onDispatch({ title: `${holding(siege) ? "Giữ" : "Đánh"} trại của ${siege.owner.name}`, siege: { id: siege.id, face }, attacking: siege.mine === "by" })}
       onMove={(unitId, face) => onMarch(unitId, { siege: { id: siege.id, face } })}
     />

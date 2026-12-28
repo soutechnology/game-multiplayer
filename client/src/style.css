@@ -150,6 +150,8 @@ legend { padding: 0; margin-bottom: 6px; font-weight: 600; }
 .menu { z-index: 2; }
 @keyframes bung { from { scale: 0.7; opacity: 0; } }
 .units { display: flex; gap: 8px; max-width: 100%; overflow-x: auto; }
+/* Màn lớn thì thẻ xuống hàng thay vì tràn khỏi mép, và chừa chỗ cho hình nút menu nhô lên. */
+@media (min-width: 900px) and (min-height: 521px) { .units { flex-wrap: wrap; justify-content: center; overflow: visible; margin-bottom: 30px; } }
 .unit { flex: none; display: flex; align-items: center; gap: 4px; padding: 9px 12px 12px 14px; color: #fff3de; border-image: var(--vien) / 27px stretch; }
 .unit button:not(.unit-main) { padding: 2px 14px; font-size: 14px; } .unit button:not(.unit-main) .icon { display: none; }
 .unit.selected { filter: drop-shadow(0 0 5px #ffc857) brightness(1.18); }
@@ -239,7 +241,8 @@ button.stone.quiet { background-image: url("/web/form_phu.webp"); text-shadow: 0
 .job { display: grid; gap: 6px; padding: 10px 12px; border-radius: 10px; background: #e9e3d6; }
 .job-head { display: flex; justify-content: space-between; gap: 12px; font-variant-numeric: tabular-nums; }
 .row { display: flex; flex-wrap: wrap; gap: 8px; }
-.progress { height: 14px; padding: 2px; border-image: var(--thanh-nen) / 7px stretch; }
+/* Rãnh nền màu nhạt, để thanh còn rỗng không trông như đã đầy. */
+.progress { height: 14px; padding: 2px; border: 1px solid #8a6238; border-radius: 7px; background: #f3e6c6; box-shadow: inset 0 1px 3px rgb(60 36 16 / 0.35); }
 .progress i { display: block; height: 100%; border-image: var(--thanh) / 5px stretch; transition: width 0.4s ease-out; }
 .choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 8px; }
 .choices button { display: grid; justify-items: center; gap: 2px; padding: 12px 10px 14px; line-height: 1.2; font-size: 14px; border-image: var(--the) / 18px stretch; }
