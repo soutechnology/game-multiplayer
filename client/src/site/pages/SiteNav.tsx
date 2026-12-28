@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { Policy } from "../Policy.tsx";
 
 export const SITE_PAGES = {
   "#phe-phai": "Phe phái", "#tuong-linh": "Tướng lĩnh", "#binh-linh": "Binh lính", "#loi-choi": "Lối chơi", "#vat-pham": "Vật phẩm", "#thu-vien": "Thư viện",
@@ -36,6 +37,8 @@ export function SiteFooter() {
     <footer className="site-foot">
       <ul>{Object.entries(SITE_PAGES).map(([hash, label]) => <li key={hash}><a href={hash}>{label}</a></li>)}</ul>
       <p>Kỷ Nguyên Bá Chủ đang trong giai đoạn thử nghiệm. Để báo lỗi hoặc gửi đề xuất, hãy vào <b>Thêm → Góp ý</b> trong game.</p>
+      <Policy />
+      <p>Chưa công bố phân loại độ tuổi. Chơi quá 180 phút một ngày sẽ ảnh hưởng xấu đến sức khỏe.</p>
       <details className="site-credits">
         <summary>Nguồn và giấy phép</summary>
         <a href="https://studio.blender.org/characters/rain/v4/" target="_blank" rel="noreferrer">Rain Rig (CC) Blender Foundation | studio.blender.org</a>

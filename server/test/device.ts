@@ -112,7 +112,7 @@ export async function post(path: string, payload: object) {
   return app.inject({ method: "POST", url: path, payload, remoteAddress: `10.0.${Math.floor(Math.random() * 255)}.${Math.floor(Math.random() * 255)}` });
 }
 export async function register(name: string, faction = "hai_dang"): Promise<string> {
-  const response = await post("/api/register", { name, password: "mat-khau-dai", faction });
+  const response = await post("/api/register", { terms: "vn-1", privacy: true, name, password: "mat-khau-dai", faction });
   expect(response.statusCode, response.body).toBe(200);
   return response.json().token;
 }
