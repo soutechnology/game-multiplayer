@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { NAVY, REGIONAL_TRAINING, Tile, countTroops, ringAt, type Report } from "@game/shared";
+import { DEFAULT_SUPPLY, NAVY, REGIONAL_TRAINING, Tile, countTroops, ringAt, type Report } from "@game/shared";
 import { Sites } from "../src/sites.ts";
 import type { Terrain } from "../src/terrain.ts";
 import { Terrain as Land } from "../src/terrain.ts";
@@ -384,7 +384,11 @@ describe("quân bay", () => {
     expect(device.camp.buildings.vach_to.level).toBe(0);
     const order = { t: "train", barracks: "vach_to", tier: 1, count: 20 } as const;
     expect(await device.command({ ...order, branch: "cuoi_en" })).not.toBeNull();
-    await reboot(() => give("PhiCong", {}, `, buildings = jsonb_set(buildings, '{vach_to,level}', '1'), lore = '{"region": "moc_khe", "since": 0, "materials": {"nhua_cay": 5}}'`), pace);
+    await reboot(async () => {
+      await give("PhiCong", {}, `, buildings = jsonb_set(buildings, '{vach_to,level}', '1'), lore = '{"region": "moc_khe", "since": 0, "materials": {"nhua_cay": 5}}'`);
+      // Bài này thử tầm bay, không thử thể lực: cho đội bay ít mệt để khỏi phải chờ nó dừng lấy sức giữa đường.
+      await sql.query("insert into server_settings (key, value, updated_at) values ('tai_nguyen', $1, now()) on conflict (key) do update set value = excluded.value", [JSON.stringify({ ...DEFAULT_SUPPLY, met_di: 0.1 })]);
+    }, pace);
     device = await login("PhiCong");
     expect(await device.command({ ...order, branch: "vach_da" })).toMatch(/không luyện/);
     expect(await device.command({ ...order, branch: "dieu_lon" })).toMatch(/Cần Bậc Trại 42/);
