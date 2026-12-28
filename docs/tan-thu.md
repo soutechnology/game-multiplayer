@@ -122,7 +122,7 @@ Chuỗi có 35 nhiệm vụ trong 7 ngày, dạy đủ mọi hệ thống theo t
 Lúc đầu bạn chỉ có **Lều Thủ Lĩnh**, một khoảng đất trống, 50 người cầm vũ khí và ít thức ăn, gỗ. Mười ba nhà còn lại phải tự dựng.
 
 - **Dựng nhà mới:** tốn 50 thức ăn và 150 gỗ, mất 10 giây, giống nhau cho mọi nhà. Người chơi tự chọn chỗ đặt.
-- **Không theo thứ tự nào:** thích dựng nhà nào trước cũng được. Riêng Hố Đá Lửa cần Bậc Trại 18. Nhiệm vụ chỉ gợi ý một thứ tự dễ đi.
+- **Mở dần theo Bậc Trại:** trại mới chỉ dựng được Bãi Hái Lượm, Bãi Đốn Gỗ và Bãi Tập Giáo. Các nhà khác mở khi lên bậc, xem [Phát triển trại](phat-trien-trai.md#nhà-trong-trại).
 - **Vừa dựng là có tác dụng ngay:** chưa có Bãi Hái Lượm thì trại không tự ra thức ăn, chưa có Bãi Tập Giáo thì chưa luyện được lính bộ.
 - **Nới nhà:** mỗi nhà có cỡ nhỏ, vừa, lớn. Điều kiện nằm ở [Phát triển trại](phat-trien-trai.md#nhà-trong-trại).
 
