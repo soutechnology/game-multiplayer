@@ -1,6 +1,6 @@
-import { AIR, BATTLE, BOND, BRANCH, FLYER, NAVY, SHIP, TRAIT, forceOfRole, isFlyer, isRegional, isShip, type Force, type Ship, type Troop } from "./balance.ts";
+import { AIR, BATTLE, BOND, BRANCH, FLYER, NAVY, SHIP, TRAIT, forceOfRole, loadOf, isFlyer, isRegional, isShip, type Force, type Ship, type Troop } from "./balance.ts";
 import { hasTrait } from "./battle.ts";
-import { countTroops, parseTroop, type Troops } from "./camp.ts";
+import { countTroops, loadPower, parseTroop, type Troops } from "./camp.ts";
 import { UNIT_STATS } from "./constants.ts";
 import { hasPair, type Lead } from "./leaders.ts";
 import type { Army } from "./protocol.ts";
@@ -24,15 +24,17 @@ export function squadProblem(troops: Troops): string | null {
 }
 
 /**
- * Đội hình mang được nhiều nhất cho một chuyến thu thập. Người lính nào cũng khiêng như nhau, nên đó là tổ hợp binh chủng đông người nhất.
- * boost: loại quân làm cả đạo lấy được nhiều hơn theo tỷ lệ của nó trong đạo, ví dụ Thuyền Khoét đánh cá.
+ * Đội hình mang được nhiều nhất cho một chuyến thu thập: chọn tổ hợp binh chủng có tổng sức chở lớn nhất, loại chở khỏe vào trước,
+ * rồi các loại khác vào cho đầy đạo. boost: loại quân làm cả đạo lấy được nhiều hơn theo tỷ lệ của nó trong đạo, ví dụ Thuyền Khoét đánh cá.
  */
 export function fullestSquad(home: Troops, capacity: number, boost?: { branch: Troop; gain: number }): Troops {
   const boosted = (key: string) => (parseTroop(key).branch === boost?.branch ? 1 : 0);
-  const order = Object.keys(home).filter((key) => home[key]! > 0).sort((a, b) => boosted(b) - boosted(a) || parseTroop(b).tier - parseTroop(a).tier);
+  const load = (key: string) => loadOf(parseTroop(key).branch);
+  const order = Object.keys(home).filter((key) => home[key]! > 0).sort((a, b) => boosted(b) - boosted(a) || load(b) - load(a) || parseTroop(b).tier - parseTroop(a).tier);
   const branches = [...new Set(order.map((key) => parseTroop(key).branch))];
   let best: Troops = {};
   let most = 0;
+  let size = 0;
   const tryWith = (chosen: readonly string[], from: number): void => {
     let room = capacity;
     const out: Troops = {};
@@ -44,8 +46,8 @@ export function fullestSquad(home: Troops, capacity: number, boost?: { branch: T
       extra += boosted(key) * out[key]!;
     }
     const total = capacity - room;
-    const worth = total ? total * (1 + (boost?.gain ?? 0) * (extra / total)) : 0;
-    if (worth > most && !squadProblem(out)) [best, most] = [out, worth];
+    const worth = total ? Math.min(capacity, loadPower(out)) * (1 + (boost?.gain ?? 0) * (extra / total)) : 0;
+    if ((worth > most || (worth === most && total > size)) && !squadProblem(out)) [best, most, size] = [out, worth, total];
     if (chosen.length < BATTLE.branches) for (let i = from; i < branches.length; i++) tryWith([...chosen, branches[i]!], i + 1);
   };
   tryWith([], 0);

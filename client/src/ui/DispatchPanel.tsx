@@ -1,7 +1,7 @@
 import { useContext, useState } from "react";
 import {
   BATTLE, BEAST, BOSS_RULE, BRANCH, GATHER, GENERAL, NAVY, Tile, tripMinutes, GROUND_NAME, POINTS, STAMINA, GOOD_NAME, isMaterial, materialHaul,
-  beastSide, carryPoints, countTroops, RING, campForce, campRow, campScale, fight, gameDay, gatherBonus, homeFaction, ringAt, isHungry, marchBoost, isWarLand, marchPace, matchup, parseTroop, UNIT_STATS,
+  beastSide, carryPoints, countTroops, RING, campForce, campRow, campScale, fight, gameDay, gatherBonus, homeFaction, ringAt, isHungry, loadOf, loadPower, marchBoost, isWarLand, marchPace, matchup, parseTroop, UNIT_STATS,
   flightRange, forceOfRole, fullestSquad, leaderBusy, ownedLeaders, groundAt, leadSide, leaderFor, orderOf, shareOf, squadProblem, shoreReach, squadSpeed,
   type CampState, type General, type Ground, type Lead, type PlayerInfo, type Site, type Troops,
 } from "@game/shared";
@@ -97,7 +97,7 @@ export function DispatchPanel({ camp, player, x, y, found, site, foodCut, title:
   }
   let haul: { amount: number; seconds: number; gems: number } | null = null;
   if (site?.kind === "node" && count && !raid) {
-    const points = Math.min(carryPoints(camp, count), site.points);
+    const points = Math.min(carryPoints(camp, picked), site.points);
     const day = gameDay(camp.at, pace);
     const round = Math.floor((camp.gather.day === day ? camp.gather.count : 0) / armies) + 1;
     const share = GATHER.rounds.find(([last]) => round <= last)![1];
@@ -134,7 +134,7 @@ export function DispatchPanel({ camp, player, x, y, found, site, foodCut, title:
             <div key={key} className="troop">
               <BranchIcon branch={parseTroop(key).branch} />
               <div>
-                <p><b>{troopName(key)}</b> <small>có {num(have)}</small></p>
+                <p><b>{troopName(key)}</b> <small>có {num(have)}{gathering && ` · sức chở ${loadOf(parseTroop(key).branch).toLocaleString("vi-VN")}`}</small></p>
                 <Slider value={picked[key] ?? 0} label={troopName(key)} max={Math.min(have, capacity - count + (picked[key] ?? 0))} onChange={(n) => setTroops({ ...picked, [key]: n })} />
               </div>
             </div>
@@ -144,6 +144,7 @@ export function DispatchPanel({ camp, player, x, y, found, site, foodCut, title:
             ? <p className="muted">{GENERAL[leaders.chief].name} đi một mình, nhanh hơn dẫn quân. Tướng tự chịu đòn nên mất máu theo trận.</p>
             : <button onClick={() => setTroops({})}><Icon name="tuong" />Để {GENERAL[leaders.chief].name} đi một mình</button>)}
           <p className="gain"><span>Lính trong đạo</span><span>{num(count)} / {num(capacity)}</span></p>
+          {gathering && <p className="gain"><span>Sức chở</span><span>{num(Math.floor(loadPower(picked)))} / {num(capacity)} một chuyến đầy</span></p>}
           <p className="gain"><span>Đi tới nơi</span><span>khoảng {duration(travel)}</span></p>
           {ground && <p className="gain"><span>Đất ở đây</span><span>{GROUND_NAME[ground]}</span></p>}
           {haul && <p className="gain"><span>Mang về</span><span>{num(haul.amount)} {GOOD_NAME[site!.kind === "node" ? site!.resource : "go"].toLowerCase()}{haul.gems > 0 && ` và ${haul.gems} Ngọc Triều`}, nhặt trong {duration(haul.seconds)}</span></p>}
