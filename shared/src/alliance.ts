@@ -1,3 +1,4 @@
+import { LOG_KEEP_DAYS } from "./constants.ts";
 import { SITES, type Bag, type Troop } from "./balance.ts";
 import type { Faction } from "./constants.ts";
 import type { Setting } from "./war.ts";
@@ -113,7 +114,7 @@ export interface AllyListing extends AllyBrief { members: number; open: boolean;
 
 // ------------------------------------------------------------------ Chat
 
-export const CHAT = { maxLength: 200, reportsPerDay: 30, history: 50, perMinute: 12, gapMs: 1_000, worldMarks: 2, keepDays: 7, maxGroups: 10, groupSize: 50, noticeLength: 500, noticeHistory: 5 } as const;
+export const CHAT = { maxLength: 200, reportsPerDay: 30, history: 50, perMinute: 12, gapMs: 1_000, worldMarks: 2, keepDays: LOG_KEEP_DAYS, maxGroups: 10, groupSize: 50, noticeLength: 500, noticeHistory: 5 } as const;
 
 /** "the_gioi", "lien_minh" hoặc mã của một nhóm. */
 export type Channel = string;
