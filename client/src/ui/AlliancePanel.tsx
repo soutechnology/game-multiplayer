@@ -291,7 +291,7 @@ function Contribution({ ally, player, camp, run }: PageProps) {
         <h3>Kho chung</h3>
         <p>Dùng để nghiên cứu và cắm cờ. Tài nguyên góp vào không rút ra được.</p>
         <ul className="cost">{RESOURCES.map((r) => <li key={r} aria-label={RESOURCE_NAME[r]}><Icon name={r} size={24} />{num(ally.treasury[r])}</li>)}</ul>
-        <BagForm camp={camp} limit={ally.giveLeft} title="Góp vào kho" action="Góp" hint={`Mỗi ngày góp được tối đa ${ALLIANCE.giveTrips} chuyến, tính lại lúc 5 giờ sáng.`} onSend={(bag) => run({ t: "allyGive", bag })} />
+        <BagForm camp={camp} limit={Infinity} title="Góp vào kho" action="Góp" hint="Góp bao nhiêu tùy lòng hảo tâm, không giới hạn mỗi ngày." onSend={(bag) => run({ t: "allyGive", bag })} />
       </div>
       <div className="col">
         <h3>Bảng cống hiến</h3>
