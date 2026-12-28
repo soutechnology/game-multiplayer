@@ -69,7 +69,7 @@ export interface Database {
   admin_sessions: { token_hash: Buffer; admin_id: string; expires_at: Date };
   gifts: {
     id: string; admin_id: string | null; admin_name: string; player_id: string | null; player_name: string;
-    bag: JsonOf<Partial<Bag>>; minutes: number; note: string; reason: string; at: Date;
+    bag: JsonOf<Partial<Bag>>; minutes: number; items: JsonOf<CouponItems>; note: string; reason: string; at: Date;
   };
   passes: { gate: Faction; ring: Ring; body: JsonOf<StoredGate> };
   coupons: { code: string; items: JsonOf<CouponItems>; note: string; max_uses: number; expires_at: Date; active: Generated<boolean>; admin_name: string; created_at: Generated<Date> };
