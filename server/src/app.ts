@@ -29,6 +29,10 @@ const BRANCH_DOWN_MS = 120_000;
 const MAX_BUFFERED = 8 * 1024 * 1024;
 /** Số tin tối đa một kết nối được gửi trong một giây. */
 const MAX_MESSAGES_PER_SECOND = 30;
+/** Một người mở cùng lúc tối đa chừng này máy hoặc tab. Dư cho kết nối cũ chưa kịp đóng khi rớt mạng. */
+const MAX_SOCKETS_PER_PLAYER = 8;
+/** Mỗi địa chỉ giữ tối đa chừng này kết nối chưa chào. Máy thật chào ngay khi nối, nên nhiều nhà chung một địa chỉ cũng không chạm tới. */
+const MAX_UNGREETED_PER_IP = 50;
 
 declare module "fastify" {
   /** Cổng riêng cho trang quản trị, dùng chung thế giới đang chạy với game. */
@@ -250,10 +254,24 @@ export async function createApp({ databaseUrl, appOrigins = [], logger = false, 
     reply.raw.detachSocket(socket);
     worlds.hand(home, socket, request.raw);
   };
+  const ungreeted = new Map<string, number>();
   app.get("/ws", { websocket: true, preValidation: toHomeWorld }, (socket, request) => {
+    const waiting = ungreeted.get(request.ip) ?? 0;
+    if (waiting >= MAX_UNGREETED_PER_IP) {
+      socket.on("error", () => socket.terminate());
+      return socket.close(4429, "many");
+    }
+    ungreeted.set(request.ip, waiting + 1);
     const wire = request.raw.socket;
     let viewer: Viewer | null = null;
     let greeted = false;
+    const greet = () => {
+      if (greeted) return;
+      greeted = true;
+      const left = ungreeted.get(request.ip)! - 1;
+      if (left) ungreeted.set(request.ip, left);
+      else ungreeted.delete(request.ip);
+    };
     let alive = true;
     let budget = MAX_MESSAGES_PER_SECOND;
     let corked = false;
@@ -282,6 +300,7 @@ export async function createApp({ databaseUrl, appOrigins = [], logger = false, 
     socket.on("pong", () => { alive = true; });
     socket.on("error", () => socket.terminate());
     socket.on("close", () => {
+      greet();
       clearTimeout(helloTimer);
       clearInterval(refill);
       clearInterval(heartbeat);
@@ -307,12 +326,13 @@ export async function createApp({ databaseUrl, appOrigins = [], logger = false, 
       if (message.t === "ping") return send({ t: "pong", c: message.c, now: Date.now() });
       if (message.t === "hello") {
         if (greeted) return;
-        greeted = true;
+        greet();
         const playerId = await findSession(db, message.token);
         // Phiên của người bị khóa đã xóa cùng lúc khóa. Hỏi lại trong bộ nhớ để người vừa nối vào đúng lúc đó cũng không lọt.
         if (!playerId || world.moderation.lockText(playerId)) return socket.close(4401, "token");
         if (!world.players.has(playerId)) return socket.close(CHOOSING, "choosing");
         if (socket.readyState !== socket.OPEN) return;
+        if ([...world.viewers].filter((v) => v.playerId === playerId).length >= MAX_SOCKETS_PER_PLAYER) return socket.close(4429, "many");
         viewer = {
           playerId, token: message.token, device: message.device ?? "web", send, sendText, isOpen: () => socket.readyState === socket.OPEN,
           expel: (text) => { send({ t: "bye", text }); socket.close(4401, "bye"); },

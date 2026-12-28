@@ -1,6 +1,6 @@
 import {
   BEASTS, FACTIONS, FOG_CELL, MINE, RING, RINGS, ringAt, homeFaction, minePoints, RESOURCES, SITES, START_REVEAL, REGION, cellKey, regionAt, regionMaterial, walkableFrom,
-  type Beast, type Faction, type Good, type Ring, type Site,
+  type Beast, type Faction, type Good, type Ring, type Site, barrierAt
 } from "@game/shared";
 import { SEA, hash, type Terrain } from "./terrain.ts";
 
@@ -346,6 +346,7 @@ export function publicSite(site: SiteState, opensAt: number | null): Site {
 }
 
 function roomy(terrain: Terrain, x: number, y: number): boolean {
+  if (barrierAt(x, y)) return false;
   for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (!terrain.onMainland(x + dx, y + dy)) return false;
   return true;
 }

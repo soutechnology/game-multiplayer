@@ -1,7 +1,7 @@
 import {
   BATTLE, BEAST_REWARD, beastReward, CAMP_VISION, CHUNK, FACTIONS, FOG_CELL, GATHER, GENERAL_LEVEL, MAX_LEVEL, NAVY, ORIGIN, PEOPLE, POINTS, SCOUTS, SITES, STAMINA, START_RADIUS, START_REVEAL, TRAIT, Tile, UNIT_STATS,
   AIR, AIR_REFUSAL, JOINT, flightRange, isAirborne, ExploredMap, addTroops, armyVision, bestLeader, cargoCount, cargoRoom, retreatPace, shorePower, shoreReach, soloRole, groundAt, hasTrait, isFleet, leadSide, leaderBusy, orderOf, pathLength, regionAt, rewardWin, seenSoldiers, shareOf, shoreFleet, slowest, squadProblem, OUTPOST, BRANCH, GENERAL, LEADER_NAME, fighters, fullMeter, meterAt, hurtLeaders, isSolo, leadAfter, leaderHp, outpostCost, outpostRefund, squadSpeed, steer, tendWounded, tireArmy, vigorPower, vigorState, VIGOR, LEADER_HP, REGIONAL_TRAINING, battleSeconds, beastSeconds, beastSide, beastTroops, carryPoints, cellKey, countTroops, createMarch, fight, gameDay, gatherBonus, homeFaction, isHungry, marchAt, marchPace, nearestFog, newCamp, parseTroop, pay, addMaterial, goodPoints, isMaterial, materialHaul, regionMaterial,
-  PASS, PASS_NAME, RELOCATE, applyFlameRules, applySupply, supply, flameRules, grantView, FLAG, LOOT, MINE, RING, RINGS, DEED_LIMIT, applyCraftRules, campForce, campRow, campScale, craftRules, doneToday, earn, applyEvents, eventSetting, tally, findRegion, marchBoost, marksOf, quirk, worldDay, dropShield, facePoint, newbieDays, ringAt, safeUntil, takeGems, takeLoot, DEFAULT_TUNING, applyTuning, readTuning, tuning, canPay, isWarLand, settle, tripMinutes, tripsToBag, rewardBag, wardCapacity, jobTroops,
+  PASS, PASS_NAME, barrierAt, RELOCATE, applyFlameRules, applySupply, supply, flameRules, grantView, FLAG, LOOT, MINE, RING, RINGS, DEED_LIMIT, applyCraftRules, campForce, campRow, campScale, craftRules, doneToday, earn, applyEvents, eventSetting, tally, findRegion, marchBoost, marksOf, quirk, worldDay, dropShield, facePoint, newbieDays, ringAt, safeUntil, takeGems, takeLoot, DEFAULT_TUNING, applyTuning, readTuning, tuning, canPay, isWarLand, settle, tripMinutes, tripsToBag, rewardBag, wardCapacity, jobTroops,
   type Army, battleEnd, type BattleResult, type BattleSide, type Chore, type CampState, type Cell, type Faction, type FogBlock, type General, type Lead, type Leader, type March, type Motion, type Origin, type OtherEntity, type OwnUnit, type PlayerInfo, type Point,
   localEvent, natureDue, zoneOf,
   type Ring, type Foe, type Good, type Goods, type Haul, type Tuning, type Report, type Resource, type ServerMessage, type Troop, type Troops, type UnitKind,
@@ -24,7 +24,7 @@ import { vietnamTime } from "./opening.ts";
 import { Ranks } from "./ranks.ts";
 import { Trades } from "./trades.ts";
 import { Treaties } from "./treaties.ts";
-import { findPath } from "./pathfind.ts";
+import { clearLine, findPath } from "./pathfind.ts";
 import { Settings } from "./settings.ts";
 import { LoadMeter, SAMPLE_MS, recordLoad } from "./serverLoad.ts";
 import { Sieges, pickGuard } from "./sieges.ts";
@@ -455,6 +455,7 @@ export class World {
 
   /** fleet: thuyền đi được trên cả vùng biển ngay khi biên viễn mở, vì các vành trong khi đó còn là nước. */
   requireOpen(x: number, y: number, now: number, player?: Player, fleet = false): void {
+    if (!fleet && this.settings.get("cua_ai").bat && barrierAt(x, y)?.gate === null) throw new CommandError("Chỗ này là Vực Độc, không làm gì được ở đây.");
     const at = ringAt(x, y);
     const ring = at && fleet && this.nature.isDrowned(at) ? "bien_vien" : at;
     if (ring && this.sites.ringOpensAt[ring] > now) throw new CommandError(`${RING[ring].name} chưa mở. Vùng này mở vào ngày thứ ${this.settings.get("ngay_mo_vung")[ring]} của máy chủ.`);
@@ -699,7 +700,7 @@ export class World {
         }
       } else {
         this.requireRange(at, x, y);
-        unit.march = createMarch([at, [x + 0.5, y + 0.5]], UNIT_STATS.scout.speed * marchPace(this.pace), draft.now);
+        unit.march = createMarch(this.scoutPath(player, at, [x + 0.5, y + 0.5]), UNIT_STATS.scout.speed * marchPace(this.pace), draft.now);
       }
     });
   }
@@ -711,14 +712,17 @@ export class World {
       if (unit.army) throw new CommandError("Chỉ trinh sát mới đi dò mây được.");
       const at: Point = [unit.x, unit.y];
       const taken = [...player.units.values()].flatMap((u) => (u.id !== unitId && u.kind === "scout" && u.march ? [u.march.path.at(-1)!] : []));
-      const known = (cx: number, cy: number) => player.explored.hasCell(cx, cy) || taken.some(([x, y]) => Math.hypot((cx + 0.5) * FOG_CELL - x, (cy + 0.5) * FOG_CELL - y) < EXPLORE.apart);
+      const through = this.passes.crossing(player, at);
+      // Mây sau vực mà chưa qua ải thì coi như không dò được.
+      const shut = (cx: number, cy: number) => !clearLine(at, [(cx + 0.5) * FOG_CELL, (cy + 0.5) * FOG_CELL], through);
+      const known = (cx: number, cy: number) => player.explored.hasCell(cx, cy) || shut(cx, cy) || taken.some(([x, y]) => Math.hypot((cx + 0.5) * FOG_CELL - x, (cy + 0.5) * FOG_CELL - y) < EXPLORE.apart);
       const near = nearestFog(at, START_RADIUS, known);
       if (!near) throw new CommandError("Không còn chỗ mây nào để dò.");
       const share = 1 + EXPLORE.deeper / Math.max(1, Math.hypot(near[0] - at[0], near[1] - at[1]));
       const deep: Point = [at[0] + (near[0] - at[0]) * share, at[1] + (near[1] - at[1]) * share];
       const goal = Math.hypot(...deep) < START_RADIUS && !known(Math.floor(deep[0] / FOG_CELL), Math.floor(deep[1] / FOG_CELL)) ? deep : near;
       this.requireRange(at, ...goal);
-      unit.march = createMarch([at, goal], UNIT_STATS.scout.speed * marchPace(this.pace), draft.now);
+      unit.march = createMarch(this.scoutPath(player, at, goal), UNIT_STATS.scout.speed * marchPace(this.pace), draft.now);
     });
   }
 
@@ -1105,13 +1109,30 @@ export class World {
   // ---------------------------------------------------------------- Đạo quân
 
   /** Những ô mà đạo này đi được trong phần đất đã khám phá. */
-  private walk = (player: Player, { troops, wounded }: StoredArmy) => {
+  private walk = (player: Player, { troops, wounded }: StoredArmy, from: Point, leaving = false) => {
     const all = { ...troops, ...wounded };
-    // Đội bay qua được mọi thứ, chỉ không vào được chỗ còn mây che.
-    if (isAirborne(all)) return (x: number, y: number) => player.explored.hasTile(x, y);
-    const ok = isFleet(all) ? (x: number, y: number) => this.terrain.onSea(x, y) : (x: number, y: number) => this.terrain.passable(x, y);
-    return (x: number, y: number) => ok(x, y) && player.explored.hasTile(x, y);
+    const fleet = isFleet(all);
+    const through = this.passes.crossing(player, from, { fleet, leaving });
+    // Đội bay qua được mọi địa hình, nhưng không qua được chỗ còn mây che và vực.
+    if (isAirborne(all)) return (x: number, y: number) => through(x, y) && player.explored.hasTile(x, y);
+    const ok = fleet ? (x: number, y: number) => this.terrain.onSea(x, y) : (x: number, y: number) => this.terrain.passable(x, y);
+    return (x: number, y: number) => ok(x, y) && through(x, y) && player.explored.hasTile(x, y);
   };
+
+  /** Đường bộ tới chỗ ai cũng biết (ải, trùm): không cần mở mây, nhưng vẫn phải qua cửa ải. */
+  private openWalk(player: Player, from: Point, leaving = false) {
+    const through = this.passes.crossing(player, from, { leaving });
+    return (x: number, y: number) => this.terrain.passable(x, y) && through(x, y);
+  }
+
+  /** Đường của trinh sát: bay thẳng, gặp vực thì phải vòng qua cửa ải. */
+  private scoutPath(player: Player, from: Point, to: Point): Point[] {
+    const through = this.passes.crossing(player, from);
+    if (clearLine(from, to, through)) return [from, to];
+    const path = findPath(from, [Math.floor(to[0]), Math.floor(to[1])], through);
+    if (!path) throw new CommandError("Vực Độc chắn lối. Chỉ vào được qua cửa ải mà bạn đã được qua.");
+    return path;
+  }
 
   /** Chỗ thuyền đậu ở Bến Thuyền gần nhất của phe mình. */
   private nearestBerth(player: Player, [x, y]: Point): readonly [number, number] {
@@ -1131,13 +1152,19 @@ export class World {
     const solo = isSolo(army);
     const air = isAirborne({ ...army.troops, ...army.wounded });
     if (solo && (siege || boss)) throw new CommandError(boss ? "Đánh trùm phải có lính đi cùng tướng." : "Vây và giữ rào trại phải có lính đi cùng tướng.");
-    if (boss) return this.sendToBoss(player, army, at, this.bosses.aim(player, army, boss, now), now);
+    if (boss) {
+      const aimed = this.bosses.aim(player, army, boss, now);
+      // Trùm ở vành trong thì cũng phải qua được ải mới đưa quân tới.
+      this.requireOpen(Math.floor(aimed.spot[0]), Math.floor(aimed.spot[1]), now, player);
+      return this.sendToBoss(player, army, at, aimed, now);
+    }
     const gate = !raid && !siege && !found ? this.passes.at(player.faction, x, y) : undefined;
     if (gate) {
       // Cả phe đều biết đường tới ải của mình, nên không cần mở mây trước.
       this.requireOpen(x, y, now, player);
       army.task = this.passes.aim(player, army, gate);
-      const path = findPath(at, [x, y], (tx, ty) => this.terrain.passable(tx, ty)) ?? [at, [x + 0.5, y + 0.5]];
+      const path = findPath(at, [x, y], this.openWalk(player, at));
+      if (!path) throw new CommandError("Vực Độc chắn lối. Hãy phá ải vòng ngoài trước.");
       const speed = this.armySpeed(player, army, now, false);
       return createMarch(path, leaders ? this.rush(camp, leaders, army.troops, path, speed) : speed, now);
     }
@@ -1188,7 +1215,7 @@ export class World {
         army.task = { kind: "gather", site: site.id, resource: site.content.resource, since: null, until: null };
       }
     }
-    const path = findPath(at, [x, y], this.walk(player, army));
+    const path = findPath(at, [x, y], this.walk(player, army, at));
     if (!path) throw new CommandError(`Chưa tìm thấy đường đi trong phần ${fleet ? "nước" : "đất"} bạn đã khám phá.`);
     const speed = this.armySpeed(player, army, now, isWarLand(x, y));
     const march = createMarch(path, leaders ? this.rush(camp, leaders, army.troops, path, speed) : speed, now);
@@ -1217,8 +1244,10 @@ export class World {
     return this.bossMarch(player, army, at, spot, now, within);
   }
   private bossMarch(player: Player, army: StoredArmy, at: Point, to: Point, now: number, within = this.bosses.walk): March {
-    const path = findPath(at, [Math.floor(to[0]), Math.floor(to[1])], (x, y) => this.terrain.passable(x, y)) ?? [at, to];
-    return createMarch(path, Math.max(this.armySpeed(player, army, now, false), (pathLength(path) / within) * 1_000), now);
+    const path = findPath(at, [Math.floor(to[0]), Math.floor(to[1])], this.openWalk(player, at, army.task.kind !== "boss"));
+    if (!path && army.task.kind === "boss") throw new CommandError("Vực Độc chắn lối tới chỗ trùm. Phải qua ải trước.");
+    const way = path ?? [at, to];
+    return createMarch(way, Math.max(this.armySpeed(player, army, now, false), (pathLength(way) / within) * 1_000), now);
   }
 
   /** Chỉ đánh được đạo quân đang đứng yên, mình nhìn thấy, của phe khác, ở vùng chiến tranh. */
@@ -1330,7 +1359,7 @@ export class World {
     const at: Point = [unit.x, unit.y];
     // Đạo lấy doanh trại làm chỗ về thì xong việc quay lại đó nghỉ. Mang tài nguyên thì phải về trại chính để cất.
     const base = army.base && !army.load ? this.outposts.get(army.base) : undefined;
-    const back = base && findPath(at, [base.x, base.y], this.walk(player, army));
+    const back = base && findPath(at, [base.x, base.y], this.walk(player, army, at, true));
     if (base && back) {
       army.task = { kind: "rest", outpost: base.id, since: null };
       unit.march = createMarch(back, this.armySpeed(player, army, now, isWarLand(unit.x, unit.y)) * pace, now);
@@ -1342,7 +1371,7 @@ export class World {
       unit.march = this.bossMarch(player, army, at, [gate[0] + 0.5, gate[1] + 0.5], now);
       return;
     }
-    const path = findPath(at, gate, this.walk(player, army));
+    const path = findPath(at, gate, this.walk(player, army, at, true));
     // Nhánh đi thẳng để đạo quân không bao giờ bị kẹt ngoài trại, ví dụ khi trại vừa phải dời về vùng nhà xa.
     unit.march = createMarch(path ?? [at, [gate[0] + 0.5, gate[1] + 0.5]], this.armySpeed(player, army, now, isWarLand(unit.x, unit.y)) * pace, now);
   }
