@@ -1464,7 +1464,7 @@ export class World {
     const share = GATHER.rounds.find(([last]) => round <= last)![1];
     const { resource } = task;
     // Của cướp được đang mang đã chiếm một phần sức khiêng.
-    const points = Math.min(Math.floor(carryPoints(camp, countTroops(army.troops)) - loadPoints(army.load, resource)), freePoints(site) + (site.holders.get(unitId) ?? 0));
+    const points = Math.min(Math.floor(carryPoints(camp, army.troops) - loadPoints(army.load, resource)), freePoints(site) + (site.holders.get(unitId) ?? 0));
     const amount = isMaterial(resource) ? materialHaul(camp, points) : (points * this.gatherRate(camp, player, army, site, resource, now)) / POINTS[resource];
     army.harvest = {
       points, amount: amount * share, round,
@@ -1698,7 +1698,7 @@ export class World {
       const draft = drafts[0]!;
       const unit = this.draftUnit(draft, player, unitId);
       const army = unit.army!;
-      const room = Math.floor(carryPoints(draft.camp, countTroops(army.troops)) / goodPoints(resource));
+      const room = Math.floor(carryPoints(draft.camp, army.troops) / goodPoints(resource));
       const taken = this.grab(draft, army, { resource, amount: Math.min(amount, room), gems: 0 });
       if (!taken) throw new CommandError("Không còn nhận thêm được hàng hôm nay.");
       this.goHome(player, unit, draft.now);
@@ -1888,7 +1888,7 @@ export class World {
     const task = { kind: "gather" as const, site: id, resource: site.content.resource, since: null, until: null };
     // Một đạo chỉ mang được một loại hàng.
     if (army.load && army.load.resource !== task.resource) return false;
-    if (carryPoints(draft.camp, countTroops(army.troops)) - loadPoints(army.load, task.resource) < 1) return false;
+    if (carryPoints(draft.camp, army.troops) - loadPoints(army.load, task.resource) < 1) return false;
     army.task = task;
     this.startGather(draft, player, unit.id, army, task, site, resume);
     site.holders.set(unit.id, army.harvest!.points);

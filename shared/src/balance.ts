@@ -284,6 +284,12 @@ const infoOf = (troop: Troop): TroopInfo => {
   return { ...COMMON[role], name, role, ...(spring !== undefined && { spring }), ...(hp !== undefined && { hp }) };
 };
 export const BRANCH = Object.fromEntries(TROOPS.map((t) => [t, infoOf(t)])) as Record<Troop, TroopInfo>;
+/**
+ * Sức chở khi đi thu thập và khuân đồ cướp được, tính theo vai. Vai không ghi ở đây là 1. Đạo mang đầy một chuyến khi tổng sức chở bằng sức chứa của đạo,
+ * nên không loại nào chở ít hơn trước, và một đạo không bao giờ mang quá một chuyến: loại chở khỏe chỉ cần ít người hơn.
+ */
+const LOAD: Partial<Record<Role, number>> = { keo_luy: 1.5, cuoi_mai: 1.4, bay_ho: 1.3, vach_da: 1.2, sao_vot: 1.1, loi_bun: 1.1, be_huc: 1.5, be_lao: 1.2 };
+export const loadOf = (troop: Troop): number => LOAD[BRANCH[troop].role] ?? 1;
 /** Bậc Trại để mở binh chủng thứ nhất, hai, ba, tư của mỗi bãi tập. */
 export const BRANCH_UNLOCK = [0, 6, 14, 22] as const;
 
