@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { FLAG, Tile, barrierAt, type FlagView, type OwnUnit, type PlayerInfo, cssColor } from "@game/shared";
 import type { MapView } from "../game/MapView.ts";
 import { TILE_H, TILE_W } from "../game/ground.ts";
 import type { GameClient } from "../net.ts";
+import { WorldMap } from "./WorldMap.tsx";
 
 /** Bề ngang khung nhìn của bản đồ nhỏ, tính bằng ô. */
 const SPAN = 220;
@@ -13,11 +15,11 @@ const LAND: Record<number, string> = {
   [Tile.Sand]: "#c2a262", [Tile.Frontier]: "#806b4e", [Tile.Drained]: "#7d6f55", [Tile.Basin]: "#4d5a5a", [Tile.Mountain]: "#5a5550", [Tile.Bridge]: "#9a7444",
 };
 
-/** Bản đồ nhỏ: phần đất đã tải quanh chỗ đang nhìn, trại và quân của mình. Bấm vào đâu thì bản đồ lớn tới đó. */
+/** Bản đồ nhỏ: phần đất đã tải quanh chỗ đang nhìn, trại và quân của mình. Bấm vào là mở bản đồ toàn thế giới. */
 export function MiniMap({ client, map, player, units, flags }: { client: GameClient; map: MapView | null; player: PlayerInfo; units: readonly OwnUnit[]; flags: ReadonlyMap<string, FlagView> }) {
   const [open, setOpen] = useState(() => innerWidth >= 900 && innerHeight > 600);
   const canvas = useRef<HTMLCanvasElement>(null);
-  const centre = useRef({ x: player.camp.x, y: player.camp.y });
+  const [world, setWorld] = useState(false);
   const scale = WIDTH / SPAN;
   const squash = TILE_H / TILE_W;
   const data = useRef({ units, flags });
@@ -30,7 +32,6 @@ export function MiniMap({ client, map, player, units, flags }: { client: GameCli
       const seen = map.seen;
       if (!g || !seen) return;
       const at = { x: seen.x + seen.width / 2, y: seen.y + seen.height / 2 };
-      centre.current = at;
       const toX = (x: number) => (x - at.x) * scale + WIDTH / 2;
       const toY = (y: number) => (y - at.y) * scale * squash + HEIGHT / 2;
       g.fillStyle = "#141c2b";
@@ -76,15 +77,12 @@ export function MiniMap({ client, map, player, units, flags }: { client: GameCli
   return (
     <div className="mini">
       {open && <canvas
-        ref={canvas} width={WIDTH} height={HEIGHT} role="img" aria-label="Bản đồ nhỏ"
-        onClick={(e) => {
-          const box = e.currentTarget.getBoundingClientRect();
-          const x = centre.current.x + (((e.clientX - box.left) / box.width) * WIDTH - WIDTH / 2) / scale;
-          const y = centre.current.y + (((e.clientY - box.top) / box.height) * HEIGHT - HEIGHT / 2) / (scale * squash);
-          map?.focus(x, y);
-        }}
+        ref={canvas} width={WIDTH} height={HEIGHT} role="button" tabIndex={0} aria-label="Bản đồ nhỏ, bấm để xem toàn thế giới"
+        onClick={() => setWorld(true)}
+        onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setWorld(true); } }}
       />}
       <button aria-pressed={open} onClick={() => setOpen(!open)}>{open ? "Ẩn bản đồ nhỏ" : "Bản đồ nhỏ"}</button>
+      {world && createPortal(<WorldMap client={client} onClose={() => setWorld(false)} onGo={(x, y) => { setWorld(false); map?.focus(x, y); }} />, document.body)}
     </div>
   );
 }
