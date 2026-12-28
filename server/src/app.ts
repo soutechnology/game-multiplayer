@@ -14,7 +14,7 @@ import { noteEvent } from "./notices.ts";
 import { connect } from "./db.ts";
 import { CommandError, NoSeat } from "./errors.ts";
 import { guardGate } from "./gate.ts";
-import { admit, barred, inviteRequired, withInvite } from "./invites.ts";
+import { admit, barred, checkCode, inviteRequired, withInvite } from "./invites.ts";
 import { frontPage, phoneRefused } from "./page.ts";
 import { SignupGuard } from "./signup.ts";
 import { World, type Viewer } from "./world.ts";
@@ -156,6 +156,13 @@ export async function createApp({ databaseUrl, appOrigins = [], logger = false, 
   }, gateSweepMs);
   app.addHook("onClose", async () => { if (sweeping) clearInterval(sweeping); });
 
+  /** Trang gác cổng hỏi mã còn bật không. Không tính lượt: lượt chỉ tính lúc gắn mã vào tài khoản. */
+  app.post("/api/gate", { config: { rateLimit: { max: 20, timeWindow: "1 minute" } } }, async (request) => {
+    const { code } = (request.body ?? {}) as { code?: unknown };
+    if (inviteGate) await checkCode(db, typeof code === "string" ? code.slice(0, 40) : "");
+    return { ok: true };
+  });
+
   app.post("/api/signup-puzzle", { config: { rateLimit: { max: 30, timeWindow: "1 minute" } } }, async (request): Promise<SignupPuzzle> => guard.puzzle(request.ip));
 
   app.post("/api/register", authLimit, async (request, reply): Promise<AuthResult> => {
@@ -238,7 +245,7 @@ export async function createApp({ databaseUrl, appOrigins = [], logger = false, 
     if (!id || !(await resetPassword(db, id, code, password))) return reply.code(401).send({ error: "Tên hoặc mã khôi phục chưa đúng. Mỗi mã chỉ dùng được một lần." });
     world.kick(id, "Mật khẩu vừa được đặt lại bằng mã khôi phục. Bạn đăng nhập lại bằng mật khẩu mới nhé.");
     // Mã khôi phục đã dùng xong, nên chỉ báo người chưa giữ mã mời sang đăng nhập để nhập mã.
-    if (inviteGate && (await barred(db, [id])).length) throw new CommandError("Đã đổi mật khẩu. Bạn đăng nhập bằng mật khẩu mới và nhập mã mời được cấp nhé.");
+    if (inviteGate && (await barred(db, [id])).length) throw new CommandError("Đã đổi mật khẩu. Bạn đăng nhập bằng mật khẩu mới nhé.");
     return enter(id);
   });
 

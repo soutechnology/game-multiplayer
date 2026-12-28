@@ -16,6 +16,13 @@ export async function requireInvites(db: Db, required: boolean): Promise<void> {
   await shared(db).updateTable("invite_gate").set({ required }).execute();
 }
 
+/** Mã có còn bật không. Mã đã hết lượt vẫn qua, vì người đang giữ nó còn phải vào được từ máy khác. */
+export async function checkCode(db: Db, typed: string): Promise<void> {
+  if (!(await inviteRequired(db))) return;
+  const found = await shared(db).selectFrom("invite_codes").select("active").where("code", "=", readCode(typed)).executeTakeFirst();
+  if (!found?.active) throw new CommandError(INVITE_WRONG);
+}
+
 /** Trong các tên này, ai đang giữ một mã còn bật. Trả về tên viết thường. */
 async function holders(db: Db, names: string[]): Promise<Set<string>> {
   const rows = await shared(db).selectFrom("invite_uses").innerJoin("invite_codes", "invite_codes.code", "invite_uses.code")

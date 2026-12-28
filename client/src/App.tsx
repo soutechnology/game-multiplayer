@@ -3,6 +3,7 @@ import type { AuthResult } from "@game/shared";
 import { audio, installAudio } from "./fx/audio.ts";
 import { preloadImages } from "./fx/preload.ts";
 import { choosingFaction, savedToken } from "./net.ts";
+import { GatePage, useGate } from "./site/GatePage.tsx";
 import { isApp, phoneBlocked } from "./screen.ts";
 import { FactionPage } from "./site/FactionPage.tsx";
 import { Intro, introDue, thriftyLine } from "./site/Intro.tsx";
@@ -65,6 +66,9 @@ export function App() {
   const outside = !token || choosing;
   useEffect(() => { if (outside) audio.scene(intro || thriftyLine() ? [] : ["nhac_mo_dau"]); }, [outside, intro]);
 
+  /** Chơi thử kín: chưa đăng nhập thì phải qua cổng mã mời mới thấy trang trong. */
+  const gate = useGate(!token);
+
   if (token && choosing) return <FactionPage token={token} onStarted={(result) => { savedToken.set(result.token); setToken(result.token); mark(false); }} onSignedOut={signedOut} />;
   if (token) {
     return (
@@ -81,6 +85,14 @@ export function App() {
     setToken(result.token);
     setCharge(false);
   };
+  if (gate.state !== "open") {
+    return (
+      <>
+        <GatePage checking={gate.state === "checking"} message={farewell ?? gate.message} onPass={() => { setFarewell(null); gate.pass(); }} />
+        <SoundToggle />
+      </>
+    );
+  }
   if (info) {
     return (
       <>
@@ -89,7 +101,7 @@ export function App() {
       </>
     );
   }
-  const muster = <Muster returning={page === "login"} onSignedIn={signedIn} onCharge={() => setCharge(true)} />;
+  const muster = <Muster returning={page === "login"} onSignedIn={signedIn} onCharge={() => setCharge(true)} onRefused={gate.refuse} />;
   return (
     <div className={arriving ? "arriving" : undefined} onFocus={blocked ? undefined : prepareGame}>
       <KeyArt charge={charge} still={intro === "on"} />

@@ -70,6 +70,17 @@ describe("mã mời chơi thử", () => {
     expect((await login("BiThu", second)).statusCode).toBe(200);
   });
 
+  it("cổng ngoài chỉ cho mã còn bật đi qua, và không tính lượt", async () => {
+    const call = await adminCall();
+    const [code] = (await call("POST", "/moi", { count: 1, maxUses: 1, note: "" })).json().codes;
+    const knock = (typed: string) => post("/api/gate", { code: typed });
+    expect((await knock("MOI-SAI")).json()).toEqual({ error: INVITE_WRONG });
+    expect((await knock(code.toLowerCase())).statusCode).toBe(200);
+    expect((await call("GET", "/moi")).json().codes[0].usedBy).toEqual([]);
+    await call("POST", `/moi/${code}`, { active: false });
+    expect((await knock(code)).statusCode).toBe(409);
+  });
+
   it("chỉ quản trị viên xem, tạo và bật tắt được", async () => {
     for (const url of ["/moi", "/moi/cong-tac"]) expect((await app.admin.inject({ method: "POST", url, payload: {} })).statusCode).toBe(401);
     expect((await app.admin.inject({ url: "/moi" })).statusCode).toBe(401);

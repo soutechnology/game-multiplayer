@@ -14,7 +14,7 @@ export default async function Page() {
   return (
     <>
       <PageHead title="Mã mời chơi thử" />
-      <Text c="dimmed">Khi bật, chỉ ai giữ mã còn bật mới vào được game, kể cả tài khoản đã có. Mỗi tài khoản nhập mã một lần. Tắt một mã thì những người giữ mã đó bị đẩy ra trong khoảng 10 giây. Gửi cho người được mời đường dẫn trang game kèm ?moi=MÃ thì ô mã được điền sẵn.</Text>
+      <Text c="dimmed">Khi bật, chỉ ai giữ mã còn bật mới vào được game, kể cả tài khoản đã có. Mỗi tài khoản nhập mã một lần. Tắt một mã thì những người giữ mã đó bị đẩy ra trong khoảng 10 giây. Người chưa đăng nhập phải nhập mã ở trang gác cổng mới xem được trang trong. Gửi cho người được mời đường dẫn trang game kèm ?moi=MÃ thì ô mã được điền sẵn.</Text>
       {error && <Say tone="bad">{error}</Say>}
       {data && (
         <Panel pad>
