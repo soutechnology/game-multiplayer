@@ -27,6 +27,7 @@ Liên minh giúp xây nhanh hơn, mở đất, dời trại và được báo đ
 | Thời gian dựng | 30 phút |
 
 - Chủ liên minh và Phó cắm cờ. Cột đầu tiên phải ở vùng nhà của phe mình.
+- Cột sau cắm được cả trên mặt nước, xem [Thuyền và biển](Thuy%E1%BB%81n-v%C3%A0-bi%E1%BB%83n#%C4%91%E1%BA%A5t-bi%E1%BB%83n-c%E1%BB%A7a-li%C3%AAn-minh).
 - Mất một cột thì phần đất phía sau, nếu đứt khỏi cột gốc, cũng tắt theo.
 - Cờ mở mây quanh nó cho mọi thành viên. Quân đứng trong đất liên minh được tiếp tế thức ăn.
 - Muốn hạ cờ phe khác, xem [Vùng giữa và chiến tranh](V%C3%B9ng-gi%E1%BB%AFa-v%C3%A0-chi%E1%BA%BFn-tranh).

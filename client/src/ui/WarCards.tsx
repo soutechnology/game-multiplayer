@@ -2,6 +2,7 @@ import { useState } from "react";
 import {
   FACTION_NAME, FLAG, RANK_NAME, RELOCATE, RESOURCES, RESOURCE_NAME, TRADE, homeFaction, isWarLand, maxFlags, ringAt, safeUntil,
   type AllyNews, type AllyState, type CampState, type FlagView, type OtherEntity, type PlayerInfo,
+  Tile,
 } from "@game/shared";
 import type { GameClient } from "../net.ts";
 import { AidForm, AllyTag, Confirm, FLAG_STATE, flagPrice, newsText } from "./AlliancePanel.tsx";
@@ -54,12 +55,14 @@ export function LandActions({ x, y, client, ally, player, run, onDone }: { x: nu
   const flags = [...client.getSnapshot().flags.values()].filter((f) => f.ally.id === ally.id);
   const price = flagPrice(flags.length);
   const plant = canPlant(x, y, flags, ally, player);
-  const relocate = client.inAllyLand(x, y) && (isWarLand(x, y) ? ringAt(x, y) !== "ron_nuoc" : homeFaction(x, y) === player.faction);
+  const water = client.tile(x, y) === Tile.Water;
+  const relocate = !water && client.inAllyLand(x, y) && (isWarLand(x, y) ? ringAt(x, y) !== "ron_nuoc" : homeFaction(x, y) === player.faction);
   return (
     <>
       {plant && (
         <>
-          <button className="primary" onClick={async () => { if (await run({ t: "flagBuild", x, y })) onDone(); }}>Cắm cờ liên minh</button>
+          <button className="primary" onClick={async () => { if (await run({ t: "flagBuild", x, y })) onDone(); }}>{water ? "Cắm cờ trên biển" : "Cắm cờ liên minh"}</button>
+          {water && <p className="muted">Cờ trên biển giữ vùng nước và bờ quanh nó như cờ trên đất. Chỉ thuyền giữ và hạ được.</p>}
           <p className="muted">{flags.length === 0 ? "Cột đầu tiên miễn phí và không ai hạ được." : `Kho chung trả ${RESOURCES.filter((r) => price[r]).map((r) => `${num(price[r]!)} ${RESOURCE_NAME[r].toLowerCase()}`).join(", ")}.`}</p>
         </>
       )}

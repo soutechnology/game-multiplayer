@@ -227,6 +227,20 @@ export const NAVY = {
 } as const;
 
 /**
+ * Đánh qua mép nước: một bên là thuyền, một bên là quân bộ.
+ * Chỉ thuyền vai Ném và quân bắn ném (shooters) đánh đủ sức, còn lại chỉ đánh được weak phần sức vì không với tới nhau.
+ * surprise: thuyền đánh vào bờ mạnh thêm ở nhịp đầu. height: quân bờ bắn xuống thuyền mạnh thêm suốt trận.
+ * shield: Vách Da đỡ được chừng này phần đòn từ thuyền. beats: cặp khắc chế chỉ có ở mép nước, cộng thêm như khắc chế thường.
+ */
+export const SHORE = {
+  weak: 0.15, surprise: 0.25, height: 0.2, shield: 0.3,
+  shooters: ["cung_bup", "lao_day", "quang_lua"],
+  beats: { cung_bup: ["thuyen_khoet"], lao_day: ["be_lao"], quang_lua: ["be_huc"], be_lao: ["cuoi_gio", "cuoi_mai", "keo_luy"] } as Partial<Record<Role, readonly Role[]>>,
+} as const;
+/** Quân bộ loại này bắn hoặc ném được xuống thuyền. */
+export const isShooter = (role: Role): boolean => (SHORE.shooters as readonly Role[]).includes(role);
+
+/**
  * Quân bay chia vào ba vai: săn khắc thả, thả khắc đỡ, đỡ khắc săn. Bay qua cả đất, nước và núi.
  * carry, marks, needs, use: như ở SHIP. Máu cân cùng một lần mô phỏng với thuyền.
  */

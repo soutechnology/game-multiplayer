@@ -4,12 +4,15 @@ import {
   beastSide, carryPoints, countTroops, RING, campForce, campRow, campScale, fight, gameDay, gatherBonus, homeFaction, ringAt, isHungry, marchBoost, isWarLand, marchPace, matchup, parseTroop, UNIT_STATS,
   flightRange, forceOfRole, leaderBusy, ownedLeaders, groundAt, leadSide, leaderFor, orderOf, shareOf, squadProblem, shoreReach, squadSpeed,
   type CampState, type General, type Ground, type Lead, type PlayerInfo, type Site, type Troops,
+  isShooter,
 } from "@game/shared";
 import { BranchIcon, troopName } from "./BuildingPanel.tsx";
 import { foeName } from "./ReportPanel.tsx";
 import { winText } from "./beastPreview.ts";
 import { ChiefChosen, ChiefStep, LeadPicker } from "./LeadersPanel.tsx";
 import { BoostContext, Icon, Sheet, Slider, duration, num, type Run } from "./common.tsx";
+
+import { SHORE_HINT } from "./shore.ts";
 
 interface Props { camp: CampState; player: PlayerInfo; x: number; y: number; found: boolean; site: Site | null; foodCut: number; title: string | null; raid: string | null; siege: { id: string; face: number } | null; boss: { id: string; face: number } | null; warning: string | null; tile: number | undefined; fleet: boolean; /** Việc phải đứng dưới đất, quân bay không làm được. */ grounded: boolean; /** Trại và các doanh trại đã dựng xong, quân bay chỉ đi được quanh đây. */ bases: readonly { x: number; y: number }[]; dock: { x: number; y: number } | null; busy: readonly General[]; now: number; pace: number; run: Run; onClose: () => void; onTrain: () => void }
 
@@ -37,7 +40,9 @@ export function DispatchPanel({ camp, player, x, y, found, site, foodCut, title:
   const force = flying ? "khong" : fleet ? "thuy" : "bo";
   /** Ném vào bờ thì chỉ Bè Lao và Bè Đá có ích. */
   const shelling = fleet && raid !== null && tile !== Tile.Water;
-  const fits = (key: string) => { return forceOfRole(BRANCH[parseTroop(key).branch].role) === force && (!shelling || shoreReach({ [key]: 1 }) >= 0); };
+  /** Đứng trên bờ bắn xuống thuyền thì chỉ quân bắn ném tham gia. */
+  const volley = !fleet && !flying && raid !== null && tile === Tile.Water;
+  const fits = (key: string) => { return forceOfRole(BRANCH[parseTroop(key).branch].role) === force && (!shelling || shoreReach({ [key]: 1 }) >= 0) && (!volley || isShooter(BRANCH[parseTroop(key).branch].role)); };
   const home = Object.keys(camp.troops).filter(fits);
   const [troops, setTroops] = useState<Troops>(() => suggest(camp, site, ground, fits));
   const [leaders, setLeaders] = useState<Lead | null>(() => {
@@ -54,7 +59,7 @@ export function DispatchPanel({ camp, player, x, y, found, site, foodCut, title:
   const count = countTroops(picked);
   const lead = leadSide(camp, leaders ?? undefined, now, pace, picked);
   /** Tướng đi một mình: đánh và đi lại được, nhưng không khiêng đồ, không vây trại và không đánh trùm. */
-  const canSolo = !fleet && !flying && !siege && !boss && site?.kind !== "node";
+  const canSolo = !fleet && !flying && !volley && !siege && !boss && site?.kind !== "node";
   const solo = canSolo && count === 0 && leaders !== null;
   const speed = (count || solo ? squadSpeed(picked, leaders ?? undefined) : UNIT_STATS.army.speed) * (1 + orderOf(lead, "ma_phi_van")) * (1 + marchBoost(camp, isWarLand(x, y)));
   const from = (fleet ? dock : null) ?? { x: player.camp.x, y: player.camp.y + 2 };
@@ -67,7 +72,7 @@ export function DispatchPanel({ camp, player, x, y, found, site, foodCut, title:
   const tired = site?.kind === "beast" && camp.stamina < STAMINA.perFight;
 
   const boost = useContext(BoostContext);
-  const title = mission ?? (site?.kind === "beast" ? `Đánh ${foeName(site)} cấp ${site.level}` : site?.kind === "node" && site.mine?.sea && site.resource === "luong" ? "Đánh cá" : site?.kind === "node" ? `Thu thập ${GOOD_NAME[site.resource].toLowerCase()}` : found ? "Dựng doanh trại" : fleet ? "Cho thuyền ra khơi" : "Đóng quân");
+  const title = mission ?? (site?.kind === "beast" ? `Đánh ${foeName(site)} cấp ${site.level}` : site?.kind === "node" && site.mine?.sea && site.resource === "luong" ? "Đánh cá" : site?.kind === "node" ? `Thu thập ${GOOD_NAME[site.resource].toLowerCase()}` : found ? (fleet ? "Dựng trại nổi" : "Dựng doanh trại") : fleet ? "Cho thuyền ra khơi" : "Đóng quân");
   /** Đã bấm một lần dù biết sẽ thua, chờ bấm xác nhận. */
   const [sure, setSure] = useState(false);
   const send = async () => {
@@ -118,7 +123,7 @@ export function DispatchPanel({ camp, player, x, y, found, site, foodCut, title:
         }}>{air ? "Quân bay" : sail ? "Thuyền" : "Quân bộ"}</button>
       ))}</div>}
       {home.length === 0 && !(canSolo && leaders) ? (
-        <><p>{shelling ? "Chỉ Bè Lao và Bè Đá ném được vào bờ, mà bến chưa có bè nào." : fleet ? "Bến chưa có thuyền nào." : canSolo ? "Trong trại không còn lính và không có tướng nào rảnh." : "Trong trại không còn lính nào."}</p><button className="primary" onClick={onTrain}>{fleet ? "Tới Bến Thuyền" : "Tới Bãi Tập Giáo"}</button></>
+        <><p>{shelling ? "Chỉ Bè Lao và Bè Đá ném được vào bờ, mà bến chưa có bè nào." : volley ? "Chỉ Cung Búp, Lao Dây và Quăng Lửa bắn xuống thuyền được, mà trại chưa có." : fleet ? "Bến chưa có thuyền nào." : canSolo ? "Trong trại không còn lính và không có tướng nào rảnh." : "Trong trại không còn lính nào."}</p><button className="primary" onClick={onTrain}>{fleet ? "Tới Bến Thuyền" : "Tới Bãi Tập Giáo"}</button></>
       ) : (
         <>
           {gathering && ownedLeaders(camp).length > 0 && <ChiefChosen camp={camp} lead={leaders} onBack={() => setChoosing(true)} />}
@@ -146,6 +151,7 @@ export function DispatchPanel({ camp, player, x, y, found, site, foodCut, title:
           {raid && <p className="muted">Thắng thì lấy được một nửa số hàng họ đang giữ, lính của bạn khiêng về.</p>}
           {haul && foodCut > 0 && site?.kind === "node" && site.resource === "luong" && <p className="warn">Vùng này đang thiếu lương nên hái được ít hơn {Math.round(foodCut * 100)}%.</p>}
           {site?.kind === "beast" && <p className="gain"><span>Sức bền</span><span>tốn {STAMINA.perFight}, đang có {num(camp.stamina)}</span></p>}
+          {(shelling || volley) && <p className="muted">{shelling ? SHORE_HINT.sea : SHORE_HINT.land}</p>}
           {outlook && <p className={`outlook ${outlook.tone}`}>{outlook.text}</p>}
           {preview && <p className="muted">{preview}</p>}
           {boss && <p className="muted">Quân đánh trùm không chết, chỉ bị thương nhẹ, và không tốn sức bền.</p>}

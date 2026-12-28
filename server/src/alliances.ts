@@ -489,7 +489,13 @@ export class Alliances {
     if (owner && owner !== ally.faction) throw new CommandError("Đây là vùng nhà của phe khác.");
     if (!owner) this.world.requireOpen(x, y, now, player);
     if (own.length === 0 && !owner) throw new CommandError("Cột cờ đầu tiên phải cắm ở vùng an toàn của phe mình.");
-    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (!terrain.onMainland(x + dx, y + dy)) throw new CommandError("Chỗ này vướng nước hoặc núi.");
+    // Cờ cắm gọn trên đất liền, hoặc gọn trên mặt nước thuyền tới được. Cờ trên nước thì chỉ thuyền giữ và hạ được.
+    const afloat = terrain.onSea(x, y) && !terrain.passable(x, y);
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      if (afloat ? !terrain.onSea(x + dx, y + dy) || terrain.passable(x + dx, y + dy) : !terrain.onMainland(x + dx, y + dy)) {
+        throw new CommandError(afloat ? "Cờ trên biển phải cắm nơi nước thoáng, không sát bờ hay gầm cầu." : "Chỗ này vướng nước hoặc núi.");
+      }
+    }
     if (sites.near(x, y, 2.5).length) throw new CommandError("Chỗ này sát bãi tài nguyên hoặc bầy thú quá.");
     if ([...this.world.players.values()].some((p) => Math.hypot(p.camp.x - x, p.camp.y - y) < FLAG.campGap)) throw new CommandError("Chỗ này sát trại người chơi quá.");
     const others = [...[...this.flags.values()].filter((f) => f.ally !== ally.id), ...this.ruins.filter((r) => r.ally !== ally.id && r.until > now)];

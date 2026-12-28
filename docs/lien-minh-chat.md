@@ -31,6 +31,7 @@ Ký hiệu: ✅ đã có trong game · 🟡 có một phần · 📝 mới là k
 | Thời gian dựng | 30 phút |
 
 - Cột đầu tiên phải cắm ở vùng nhà của phe mình. Không cắm được vào vùng nhà của phe khác.
+- Cắm được trên mặt nước thoáng (đủ 3×3 ô). Cờ trên biển chỉ thuyền giữ và hạ được. Đất quanh cờ gồm cả nước lẫn bờ.
 - Mất một cột thì phần đất phía sau bị đứt khỏi cột gốc cũng tắt theo.
 - Cột cờ mở mây quanh nó cho mọi thành viên.
 - Trong đất liên minh, quân được tiếp tế thức ăn từ trại.

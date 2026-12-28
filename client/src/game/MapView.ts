@@ -3,7 +3,8 @@ import { Viewport } from "pixi-viewport";
 import {
   type Faction,
   type Ring,
-  PASS, PASS_NAME, PASS_STAGES, PASS_STAGE_NAME, type PassView, ALLY_COLORS, BEAST, CHUNK, FLAG, FOG_CELL, GENERAL, RING, RINGS, SIEGE, countTroops, facePoint, isSolo, leaderHp, marchAt, ringAt, soloRole, wallLeft, parseTroop, type BattleView, type BossView, type Disaster, type General, type Building, type FlagView, type OtherEntity, type OwnUnit, type Site, type Troops, barrierAt } from "@game/shared";
+  PASS, PASS_NAME, PASS_STAGES, PASS_STAGE_NAME, type PassView, ALLY_COLORS, BEAST, CHUNK, FLAG, FOG_CELL, GENERAL, RING, RINGS, SIEGE, countTroops, facePoint, isSolo, leaderHp, marchAt, ringAt, soloRole, wallLeft, parseTroop, type BattleView, type BossView, type Disaster, type General, type Building, type FlagView, type OtherEntity, type OwnUnit, type Site, type Troops, barrierAt, Tile,
+} from "@game/shared";
 import { audio, roarOf, type Sound } from "../fx/audio.ts";
 import { reducedMotion } from "../fx/motion.ts";
 import { Numbers } from "../fx/numbers.ts";
@@ -34,6 +35,15 @@ const MAX_ZOOM = 1.8;
 /** Thu nhỏ quá mức này thì bỏ cây cỏ, vì không còn nhìn ra mà vẫn tốn máy. */
 const DECOR_ZOOM = 0.34;
 const CAMP_CLEARING = 5.2;
+/** Bè kê dưới cờ và sàn dưới trại dựng trên mặt nước, vẽ bằng art/flux/ve_be.py. Tranh cỡ gấp đôi. lift: mặt sàn nằm cao hơn tâm tranh chừng này. */
+function raft(texture: Texture, lift: number): Sprite {
+  const sprite = new Sprite(texture);
+  sprite.anchor.set(0.5);
+  sprite.scale.set(0.5);
+  sprite.position.set(0, lift);
+  return sprite;
+}
+
 const CAMP_SCALE = 0.95;
 const OUTPOST_CLEARING = 2.6;
 const OUTPOST_SCALE = 0.9;
@@ -61,7 +71,7 @@ interface SiteView { root: Container; label: Text; /** Nền của số cấp. *
 /** Trại chính, hoặc doanh trại dựng ngoài bản đồ. */
 interface CampView { root: Container; sprite: Sprite; label: Text; livery: Livery; look: string }
 
-interface FlagSprite { view: FlagView; root: Container; livery: Livery }
+interface FlagSprite { view: FlagView; root: Container; livery: Livery; float: Sprite }
 
 interface Chunk { ground: GroundChunk; decor: Decor; dirty: boolean; decorDirty: boolean }
 
@@ -255,7 +265,7 @@ export class MapView {
     this.app.canvas.addEventListener("webglcontextlost", () => this.giveUp());
     openRigStage(this.app.renderer);
     const ground = (name: string) => keepImage(`/nen/${name}.webp`, true);
-    const [map, glows, piles, pileGlows, pileSpots, lairs, lairGlows, poles, poleGlows, tents, tentGlows, spots, poleSpots, tentSpots, gates, gateGlows, gateSpots, chasm, chasmFloor, bits, thrown, grounds, wave, food, health] = await Promise.all([
+    const [map, glows, piles, pileGlows, pileSpots, lairs, lairGlows, poles, poleGlows, tents, tentGlows, spots, poleSpots, tentSpots, gates, gateGlows, gateSpots, chasm, chasmFloor, bits, thrown, grounds, wave, food, health, flagRaft, campRaft] = await Promise.all([
       keepSheet("/canh/ban_do@2x.json"),
       keepSheet("/canh/ban_do_den@2x.json"),
       keepSheet("/canh/vat_lieu@2x.json"),
@@ -281,9 +291,12 @@ export class MapView {
       ground(WAVE_TEXTURE),
       keepImage("/bieu_tuong/luong.webp"),
       keepImage("/bieu_tuong/benh.webp"),
+      keepImage("/canh/be_co.webp"),
+      keepImage("/canh/be_trai.webp"),
       document.fonts.load("800 13px 'Nunito'", "Đội quân"),
     ]);
     if (this.destroyed) return this.app.destroy(true);
+    this.rafts = { flag: flagRaft, camp: campRaft };
     const specks = { ...bits.textures, ...thrown.textures };
     this.textures = { ...map.textures, ...piles.textures, ...lairs.textures, ...poles.textures, ...tents.textures, ...gates.textures };
     this.art = { textures: this.textures, glows: { ...glows.textures, ...pileGlows.textures, ...lairGlows.textures, ...poleGlows.textures, ...tentGlows.textures, ...gateGlows.textures }, spots: { ...spots, ...pileSpots, ...poleSpots, ...tentSpots, ...gateSpots }, bits: bits.textures };
@@ -751,12 +764,16 @@ export class MapView {
       for (const view of flags.values()) if (!this.flags.has(view.id)) this.flags.set(view.id, this.createFlag(view));
     }
     const size = Math.max(1, 0.5 / scale);
-    for (const { root, livery } of this.flags.values()) {
+    for (const { root, livery, view, float } of this.flags.values()) {
+      float.visible = this.afloat(view.x, view.y);
       root.scale.set(size);
       livery.update(root.x, root.y, size, root.alpha, seconds, 230 * size);
       livery.root.scale.set(1);
     }
   }
+
+  private rafts!: { flag: Texture; camp: Texture };
+  private afloat(x: number, y: number): boolean { return this.client.tile(x, y) === Tile.Water; }
 
   private createFlag(flag: FlagView): FlagSprite {
     const root = new Container();
@@ -764,7 +781,9 @@ export class MapView {
     const color = ALLY_COLORS[flag.ally.color]!;
     const body = new Sprite(this.textures[name]);
     const livery = new Livery(name, this.art, this.lights, color, (flag.x * 7 + flag.y * 13) % 31);
-    root.addChild(body, livery.root);
+    // Bè nằm sẵn dưới cờ, chỉ hiện khi chân cờ là nước: mảnh bản đồ có thể tải sau, và nước còn dâng rút.
+    const float = raft(this.rafts.flag, 2);
+    root.addChild(float, body, livery.root);
     if (flag.state === "cut") body.alpha = livery.root.alpha = 0.6;
     if (flag.state === "burning") {
       const frames = Array.from({ length: 20 }, (_, i) => this.art.bits[`lua_${String(i).padStart(2, "0")}`]).filter((t) => t !== undefined);
@@ -789,7 +808,7 @@ export class MapView {
     // Quân đứng ngay chân cột: cho cột nổi lên trước để không bị che mất.
     root.zIndex = root.y + 1;
     this.objectLayer.addChild(root);
-    return { view: flag, root, livery };
+    return { view: flag, root, livery, float };
   }
 
   private createSite(site: Site): SiteView {
@@ -1284,11 +1303,13 @@ export class MapView {
     present.add(id);
     // Vào vùng giữa là có thể bị vây, nên trại ở đó mang hình thành có lũy và chòi canh.
     const fort = ringAt(x, y) !== null;
+    // Nước đổi chỗ thì vẽ lại, để bè hiện hoặc mất theo.
     const look = outpost ? `${outpost}_${faction}` : `thanh_${faction}_${fort ? 2 : 1}`;
+    const key = outpost && this.afloat(Math.floor(x), Math.floor(y)) ? `${look}_noi` : look;
     const size = outpost ? OUTPOST_SCALE : CAMP_SCALE;
     this.clearAround(id, x, y, outpost ? OUTPOST_CLEARING : fort ? CAMP_CLEARING * 1.25 : CAMP_CLEARING);
     let camp = this.camps.get(id);
-    if (camp && camp.look !== look) {
+    if (camp && camp.look !== key) {
       camp.livery.destroy();
       camp.root.destroy({ children: true });
       camp = undefined;
@@ -1306,10 +1327,11 @@ export class MapView {
       label.anchor.set(0.5, 0);
       label.position.set(0, ((sprite.texture.trim?.y ?? 0) - sprite.texture.orig.height * sprite.anchor.y) * size + 2);
       const livery = new Livery(look, this.art, this.lights, FACTION_COLOR[faction], (x * 7 + y * 13) % 31);
+      if (outpost && this.afloat(Math.floor(x), Math.floor(y))) root.addChild(raft(this.rafts.camp, 6));
       root.addChild(sprite, livery.root, label);
       this.objectLayer.addChild(root);
       this.captions.attach(label);
-      camp = { root, sprite, label, livery, look };
+      camp = { root, sprite, label, livery, look: key };
       this.camps.set(id, camp);
     }
     // Trại có thể dời chỗ, tên có thể thêm ký hiệu liên minh.

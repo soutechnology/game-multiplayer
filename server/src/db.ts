@@ -80,7 +80,7 @@ export interface Database {
   wanderers: { id: string; body: JsonOf<StoredWanderer> };
   bosses: { id: string; key: string; opens_at: Date; done: Generated<boolean>; body: JsonOf<StoredBoss> };
   boss_rewards: { player_id: string; boss_id: string; key: string | null };
-  outposts: { id: string; player_id: string; x: number; y: number; ready_at: Date };
+  outposts: { id: string; player_id: string; x: number; y: number; ready_at: Date; sea: Generated<boolean> };
   mines: { slot: number; x: number; y: number; points: number; opens_at: Date; touched_at: Date | null };
   sieges: { id: string; owner_id: string; alliance_id: string; body: JsonOf<StoredSiege> };
   tributes: { id: string; player_id: string; alliance_id: string; takers: JsonOf<string[]>; paid: number; next_at: Date };
