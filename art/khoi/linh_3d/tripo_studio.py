@@ -22,7 +22,7 @@ URL = os.environ.get("TRIPO_MCP_URL", "https://msapi.tripo3d.ai/mcp")
 CONG = 8765
 VE = f"http://localhost:{CONG}/callback"
 KHO = Path.home() / ".tripo-studio-mcp.json"
-QUYEN = "asset:read asset:download asset:upload asset:create asset:edit task:read task:cancel"
+QUYEN = "asset:read asset:download asset:upload asset:create asset:edit task:read task:cancel offline_access"
 CAM = re.compile(r"buy|purchase|upgrade|subscri|recharge|top_?up|payment|billing", re.I)
 
 
