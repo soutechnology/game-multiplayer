@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FLAG, claimAt, freeColor, garrisonMax, inLand, liveFlags, maxFlags, noLevels } from "../src/index.ts";
+import { FLAG, claimAt, randomColor, garrisonMax, inLand, liveFlags, maxFlags, noLevels } from "../src/index.ts";
 
 it("mất một cột ở giữa thì phần đất phía sau tắt, cột gốc mới thì tự đứng được", () => {
   const at = (x: number, anchor = false, readyAt = 0) => ({ x, y: 0, anchor, readyAt });
@@ -25,8 +25,15 @@ describe("địa bàn và cấp liên minh", () => {
     expect(maxFlags({ ...noLevels(), cap: 2, cam_co: 1 })).toBe(FLAG.baseCount + 7);
     expect(garrisonMax({ ...noLevels(), cap: 2 })).toBe(FLAG.garrison + 2 * FLAG.garrisonPerCap);
   });
-  it("mỗi liên minh một màu", () => {
-    expect(freeColor(1, new Set())).toBe(1);
-    expect(freeColor(1, new Set([0, 1]))).toBe(2);
+  it("màu liên minh bốc ngẫu nhiên, không trùng và đủ sáng tối để nhìn", () => {
+    const taken: number[] = [];
+    for (let i = 0; i < 40; i++) taken.push(randomColor(taken));
+    expect(new Set(taken).size).toBe(40);
+    for (const c of taken) {
+      const parts = [c >> 16, (c >> 8) & 255, c & 255];
+      const light = (Math.max(...parts) + Math.min(...parts)) / 510;
+      expect(light).toBeGreaterThan(0.36);
+      expect(light).toBeLessThan(0.62);
+    }
   });
 });

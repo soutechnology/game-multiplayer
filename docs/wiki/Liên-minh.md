@@ -14,7 +14,7 @@ Liên minh giúp xây nhanh hơn, mở đất, dời trại và được báo đ
 
 ## Cột cờ
 
-Mỗi cột cờ là một thành lũy nhỏ. Đưa quân tới cờ của liên minh mình là quân vào trong thành. Đất của mỗi liên minh có một màu riêng, hai vùng chồng nhau thì thuộc về bên cắm cờ trước.
+Mỗi cột cờ là một thành lũy nhỏ. Đưa quân tới cờ của liên minh mình là quân vào trong thành. Đất của mỗi liên minh có một màu riêng bốc ngẫu nhiên lúc lập, hai vùng chồng nhau thì thuộc về bên cắm cờ trước.
 
 | Luật | Con số |
 | --- | --- |

@@ -3,7 +3,7 @@ import { Viewport } from "pixi-viewport";
 import {
   type Faction,
   type Ring,
-  PASS, PASS_NAME, PASS_STAGES, PASS_STAGE_NAME, type PassView, ALLY_COLORS, BEAST, CHUNK, FLAG, FOG_CELL, GENERAL, RING, RINGS, SIEGE, countTroops, facePoint, isSolo, leaderHp, marchAt, meterAt, supply, ringAt, wallLeft, type BattleView, type BossView, type Disaster, type General, type Building, type FlagView, type OtherEntity, type OwnUnit, type Site, barrierAt, OUTPOST, Tile } from "@game/shared";
+  PASS, PASS_NAME, PASS_STAGES, PASS_STAGE_NAME, type PassView, BEAST, CHUNK, FLAG, FOG_CELL, GENERAL, RING, RINGS, SIEGE, countTroops, facePoint, isSolo, leaderHp, marchAt, meterAt, supply, ringAt, wallLeft, type BattleView, type BossView, type Disaster, type General, type Building, type FlagView, type OtherEntity, type OwnUnit, type Site, barrierAt, OUTPOST, Tile } from "@game/shared";
 import { audio, roarOf, type Sound } from "../fx/audio.ts";
 import { reducedMotion } from "../fx/motion.ts";
 import { Numbers } from "../fx/numbers.ts";
@@ -817,7 +817,7 @@ export class MapView {
 
   private createFlag(flag: FlagView): FlagSprite {
     const root = new Container();
-    const color = ALLY_COLORS[flag.ally.color]!;
+    const { color } = flag.ally;
     // Thành cờ gốc to hơn một chút. Vải trên thành tô bằng màu liên minh.
     const scale = flag.first ? 0.62 : 0.54;
     const fort = new Container();

@@ -20,7 +20,7 @@ const campOf = (d: Device) => d.all("moved").at(-1)?.camp ?? d.all("welcome")[0]
 const idOf = (d: Device) => d.all("welcome")[0]!.player.id;
 
 async function found(chief: Device, name = "Người Giữ Lửa", tag = "lua"): Promise<string> {
-  expect(await chief.command({ t: "allyCreate", name, tag, color: 1 })).toBeNull();
+  expect(await chief.command({ t: "allyCreate", name, tag })).toBeNull();
   await chief.until(() => state(chief) !== null);
   return state(chief)!.id;
 }
@@ -44,8 +44,8 @@ describe("liên minh", () => {
     const [an, binh, chi] = await crowd(1, ["Anh", "sa_lu"], ["Binh", "sa_lu"], ["Chi", "lam_uoc"]) as [Device, Device, Device];
     const ally = await found(an);
     expect(state(an)).toMatchObject({ tag: "LUA", rank: "chu", open: true });
-    expect(await an.command({ t: "allyCreate", name: "Khác", tag: "KH", color: 0 })).toMatch(/đang ở trong/);
-    expect(await binh.command({ t: "allyCreate", name: "người giữ lửa", tag: "KH", color: 0 })).toMatch(/đã có người dùng/);
+    expect(await an.command({ t: "allyCreate", name: "Khác", tag: "KH" })).toMatch(/đang ở trong/);
+    expect(await binh.command({ t: "allyCreate", name: "người giữ lửa", tag: "KH" })).toMatch(/đã có người dùng/);
     expect(await chi.command({ t: "allyJoin", ally })).toMatch(/cùng phe/);
 
     expect(await an.command({ t: "allyOpen", open: false })).toBeNull();
@@ -76,8 +76,8 @@ describe("liên minh", () => {
 
   it("không ai tự đặt được ký hiệu hay tên dành cho liên minh làm quen", async () => {
     const [khach, moi] = await crowd(1, ["PheKhac", "lam_uoc"], ["Moi", "sa_lu"]) as [Device, Device];
-    for (const tag of ["LQ5", "lq1", "LQ5B"]) expect(await khach.command({ t: "allyCreate", name: "Giữ Chỗ", tag, color: 1 })).toMatch(/dành riêng/);
-    expect(await khach.command({ t: "allyCreate", name: "Làm Quen Sa Lữ", tag: "GIA", color: 1 })).toMatch(/dành riêng/);
+    for (const tag of ["LQ5", "lq1", "LQ5B"]) expect(await khach.command({ t: "allyCreate", name: "Giữ Chỗ", tag })).toMatch(/dành riêng/);
+    expect(await khach.command({ t: "allyCreate", name: "Làm Quen Sa Lữ", tag: "GIA" })).toMatch(/dành riêng/);
     expect(await moi.command({ t: "allyStarter" })).toBeNull();
   });
 

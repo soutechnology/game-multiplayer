@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { FLAG, Tile, barrierAt, type FlagView, type OwnUnit, type PlayerInfo, ALLY_COLORS } from "@game/shared";
+import { FLAG, Tile, barrierAt, type FlagView, type OwnUnit, type PlayerInfo, cssColor } from "@game/shared";
 import type { MapView } from "../game/MapView.ts";
 import { TILE_H, TILE_W } from "../game/ground.ts";
 import type { GameClient } from "../net.ts";
@@ -57,12 +57,12 @@ export function MiniMap({ client, map, player, units, flags }: { client: GameCli
       };
       // Địa bàn từng liên minh, vẽ cột cắm sau trước để cột cắm trước đè lên.
       for (const flag of [...data.current.flags.values()].filter((f) => f.state === "live" || f.state === "burning").sort((a, b) => b.since - a.since)) {
-        g.fillStyle = `#${ALLY_COLORS[flag.ally.color]!.toString(16).padStart(6, "0")}99`;
+        g.fillStyle = `${cssColor(flag.ally.color)}99`;
         g.beginPath();
         g.ellipse(toX(flag.x), toY(flag.y), FLAG.radius * scale, FLAG.radius * scale * squash, 0, 0, 7);
         g.fill();
       }
-      for (const flag of data.current.flags.values()) dot(flag.x, flag.y, 2.5, `#${ALLY_COLORS[flag.ally.color]!.toString(16).padStart(6, "0")}`);
+      for (const flag of data.current.flags.values()) dot(flag.x, flag.y, 2.5, cssColor(flag.ally.color));
       for (const unit of data.current.units) { const p = client.unitPosition(unit); dot(p.x, p.y, 2.5, "#ffe27a"); }
       dot(player.camp.x, player.camp.y, 4, "#ffffff");
       g.strokeStyle = "#ffffff";

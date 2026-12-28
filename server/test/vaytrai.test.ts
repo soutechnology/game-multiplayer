@@ -13,8 +13,8 @@ const endProtection = () => sql.query("update camps set war = war || '{\"newbieU
 /** An (sa_lu) có trại ở vùng giữa, Địch (lam_uoc) và Ba (lam_uoc) ở liên minh khác. */
 async function besieged(pace: number, guards: number, armies: [who: "an" | "dich", dx: number, dy: number, count: number][]) {
   const [an, dich] = await crowd(1, ["Anh", "sa_lu"], ["Dich", "lam_uoc"]) as [Device, Device];
-  expect(await an.command({ t: "allyCreate", name: "Người Giữ Lửa", tag: "LUA", color: 1 })).toBeNull();
-  expect(await dich.command({ t: "allyCreate", name: "Rừng Sâu", tag: "RUNG", color: 2 })).toBeNull();
+  expect(await an.command({ t: "allyCreate", name: "Người Giữ Lửa", tag: "LUA" })).toBeNull();
+  expect(await dich.command({ t: "allyCreate", name: "Rừng Sâu", tag: "RUNG" })).toBeNull();
   const spot = await openGround();
   const ids: string[] = [];
   const ready = async () => {

@@ -49,7 +49,7 @@ describe("năm nghề và Bậc Trại", () => {
 
   it("giúp đồng minh thì việc của họ nhanh hơn, mỗi người giúp một việc một lần, và được điểm Quây quần", async () => {
     const [an, binh] = await crowd(1, ["Anh", "sa_lu"], ["Binh", "sa_lu"]) as [Device, Device];
-    expect(await an.command({ t: "allyCreate", name: "Người Giữ Lửa", tag: "lua", color: 1 })).toBeNull();
+    expect(await an.command({ t: "allyCreate", name: "Người Giữ Lửa", tag: "lua" })).toBeNull();
     await an.until(() => state(an) !== null);
     expect(await binh.command({ t: "allyJoin", ally: state(an)!.id })).toBeNull();
     expect(await binh.command({ t: "allyHelp" })).toMatch(/chưa có việc nào/);
