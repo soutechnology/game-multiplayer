@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SETTINGS } from "@game/shared";
+import { SEASONS, SEASON_LAST_START, SETTINGS, seasonEvents } from "@game/shared";
 import { admin, change, login, register, restart, sql } from "./device.ts";
 
 const event = { id: "thu", ten: "Thử", viec: "tidied", moc: 1, ngay: 1, so_ngay: 2, chuyen: 2, phut: 15, manh: 3, bat: true };
@@ -36,11 +36,17 @@ describe("sự kiện theo mùa", () => {
     await binh.until(() => binh.all("opening").at(-1)?.events.danh_sach.length === 1);
   });
 
-  it("lịch mùa Xuân có sẵn nằm trong trần mỗi tuần", () => {
-    const { tran, danh_sach } = SETTINGS.su_kien.parse(undefined);
-    for (let week = 1; week <= 10; week++) {
-      const mine = danh_sach.filter((e) => Math.ceil(e.ngay / 7) === week);
-      for (const k of ["chuyen", "phut", "manh"] as const) expect(mine.reduce((n, e) => n + e[k], 0)).toBeLessThanOrEqual(tran[k]);
+  it("lịch có sẵn của cả bốn mùa lưu được và nằm trong trần mỗi tuần", () => {
+    const { tran } = SETTINGS.su_kien.parse(undefined);
+    for (const season of SEASONS) {
+      const danh_sach = seasonEvents(season);
+      expect(() => SETTINGS.su_kien.parse(setting(danh_sach, tran))).not.toThrow();
+      expect(() => SETTINGS.su_kien.parse(setting(seasonEvents(season, SEASON_LAST_START), tran))).not.toThrow();
+      expect(danh_sach).toHaveLength(18);
+      for (let week = 1; week <= 10; week++) {
+        const mine = danh_sach.filter((e) => Math.ceil(e.ngay / 7) === week);
+        for (const k of ["chuyen", "phut", "manh"] as const) expect(mine.reduce((n, e) => n + e[k], 0)).toBeLessThanOrEqual(tran[k]);
+      }
     }
   });
 });
