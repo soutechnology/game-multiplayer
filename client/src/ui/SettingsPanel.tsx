@@ -24,11 +24,6 @@ export function SettingsPanel({ client, name, recoverable, devices, onLeave, onC
         <button onClick={onLeave}>Đăng xuất</button>
         <p className="muted">{devices > 1 ? `Đang mở trên ${devices} thiết bị. ` : ""}Kỷ Nguyên Bá Chủ bản {__VERSION__}</p>
       </div>
-      <div className="block">
-        <h3>Nguồn hình ảnh</h3>
-        <p className="muted">Các tướng dựng từ hai nhân vật mẫu của Blender Foundation (studio.blender.org), đã chỉnh sửa, dùng theo giấy phép CC BY 4.0 (creativecommons.org/licenses/by/4.0):</p>
-        <p className="muted">Rain Rig (CC) Blender Foundation | studio.blender.org<br />Snow Rig (CC) Blender Foundation | studio.blender.org</p>
-      </div>
       </div>
       <div className="col">
       <div className="block">
@@ -61,6 +56,11 @@ export function SettingsPanel({ client, name, recoverable, devices, onLeave, onC
         <p className="muted">Bật giảm chuyển động trong cài đặt của máy thì game tự tắt hoạt cảnh giao diện và chỉ hiện hiệu ứng dạng hình tĩnh.</p>
       </div>
       </div>
+      </div>
+      <div className="block">
+        <h3>Nguồn hình ảnh</h3>
+        <p className="muted">Các tướng dựng từ hai nhân vật mẫu của Blender Foundation (studio.blender.org), đã chỉnh sửa, dùng theo giấy phép CC BY 4.0 (creativecommons.org/licenses/by/4.0):</p>
+        <p className="muted">Rain Rig (CC) Blender Foundation | studio.blender.org<br />Snow Rig (CC) Blender Foundation | studio.blender.org</p>
       </div>
     </Sheet>
   );
