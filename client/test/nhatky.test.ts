@@ -8,7 +8,7 @@ const note = { kind: "note", id: "1", at: 0, x: 12, y: 34 } as const;
 
 function journal(report: Report) {
   return renderToStaticMarkup(createElement(Entry, {
-    report, open: true, onShow: () => undefined, onToggle: () => undefined,
+    report, open: true, onToggle: () => undefined, onShow: () => undefined,
   }));
 }
 
