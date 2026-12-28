@@ -1,7 +1,7 @@
 import { randomInt, randomUUID } from "node:crypto";
 import {
   BOSS, BOSS_GEAR, BOSS_REWARD, BOSS_RULE, FACTIONS, FLAG, GENERAL_LEVEL, RESOURCES, TIER,
-  AIR_REFUSAL, bossBeat, bossDown, bossEarned, bossForecast, bossLeft, bossSlots, bossSupplied, bossTripCost, campForce, campRow, campScale, createMarch, dropGear, gearShare, facesHit, facesNeeded, giveExp, heardAll, isAirborne, isFleet, isHungry, legsLeft, marchAt, newBossFight, openFace,
+  AIR_REFUSAL, averageStrength, bossBeat, bossDown, bossEarned, bossForecast, bossLeft, bossSlots, bossSupplied, bossTripCost, campForce, campRow, campScale, createMarch, dropGear, gearShare, facesHit, facesNeeded, giveExp, heardAll, isAirborne, isFleet, isHungry, legsLeft, marchAt, newBossFight, openFace,
   parseTroop, pathLength, pay, serverWeek, stillWaiting, tideOf, rewardBag, addTroops, canPay,
   type Boss, type BossFight, type BossPart, type BossSquad, type BossView, type BossesView, type Command, type Faction, type March, type Point, type Task, type Troops,
 } from "@game/shared";
@@ -31,7 +31,7 @@ type BossTask = Extract<Task, { kind: "boss" }>;
 
 interface Person extends BossPart { rest: boolean; tripAt: number | null; grabs: number }
 interface Result { won: boolean; share: number; heard: boolean; points: Partial<Record<Faction, number>>; at: number }
-/** body trong cơ sở dữ liệu. reference: sức một đạo đầy đủ của người trung vị, lúc trùm mở. result: đã xong, đang trả thưởng. */
+/** body trong cơ sở dữ liệu. reference: sức trung bình của một đạo đầy đủ trên cả máy chủ, lúc trùm mở. result: đã xong, đang trả thưởng. */
 export interface StoredBoss {
   boss: Boss; faction: Faction | null; slot: string; openAt: number; endAt: number;
   fight: BossFight; reference: number;
@@ -45,7 +45,6 @@ interface Live extends StoredBoss { id: string; key: string }
 const newcomer = (): Person => ({ minutes: 0, trips: 0, rest: false, tripAt: null, grabs: 0 });
 /** Sức của một nhóm lính khi đánh trùm, theo bậc lính. */
 const might = (troops: Troops): number => Object.entries(troops).reduce((n, [key, count]) => n + TIER[parseTroop(key).tier].power * count, 0);
-const median = (list: number[]): number => list.sort((a, b) => a - b)[Math.floor(list.length / 2)] ?? 0;
 const fraction = (n: number, digits = 3) => Math.round(n * 10 ** digits) / 10 ** digits;
 
 /**
@@ -299,7 +298,7 @@ export class Bosses {
     const id = randomUUID();
     const body: StoredBoss = {
       boss, faction, slot, openAt: Math.round(at), endAt: Math.round(at + this.span(BOSS_RULE.lasts)),
-      fight: newBossFight(boss, crew, this.setting.mau), reference: Math.max(1, median(people.map((p) => this.strongest(p)).filter((n) => n > 0))),
+      fight: newBossFight(boss, crew, this.setting.mau), reference: averageStrength(this.active(null, now).map((p) => this.strongest(p))),
       stops, at: 0, move: null, movesAt: null, lootUntil: null, people: {}, result: null,
     };
     if (boss === "co_muoi" || boss === "cua_ganh_cho") body.movesAt = body.openAt + this.stay(body, 0);
@@ -354,7 +353,9 @@ export class Bosses {
     if (b.result) return;
     const won = bossDown(b.fight);
     const share = won ? 1 : 1 - bossLeft(b.fight);
-    const joined = new Set(Object.entries(b.people).filter(([, p]) => bossEarned(p)).flatMap(([id]) => this.world.players.get(id)?.faction ?? []));
+    // Trùm gục lúc chuyến tiếp tế còn trên đường thì chuyến đó vẫn được tính công.
+    if (won) for (const person of Object.values(b.people)) if (person.tripAt !== null) Object.assign(person, { tripAt: null, trips: person.trips + 1 });
+    const joined = new Set(Object.entries(b.people).filter(([, p]) => bossEarned(p, won)).flatMap(([id]) => this.world.players.get(id)?.faction ?? []));
     const points = Object.fromEntries((b.faction ? [b.faction] : FACTIONS).filter((f) => joined.has(f)).map((f) => [f, Math.round(BOSS[b.boss].points * share)]));
     const result: Result = { won, share, heard: heardAll(b.fight), points, at: now };
     await this.save({ ...b, result }, false);
@@ -385,7 +386,7 @@ export class Bosses {
     const { won, share, heard, points } = b.result!;
     const mark = `${player.id}:${b.key}`;
     const paid = this.paid.has(mark);
-    const earned = part !== undefined && bossEarned(part) && !paid;
+    const earned = part !== undefined && bossEarned(part, won) && !paid;
     await this.world.change(player, (draft) => {
       const { camp, now } = draft;
       for (const id of this.unitsOf(b, player)) {
