@@ -12,7 +12,7 @@ test("mặc định không đổi số nào", () => {
 
 test("tỷ lệ áp vào sản xuất, chuyến đi mỏ, phần thưởng và quà người mới, không áp vào giá", () => {
   const before = { camp: camp(), made: ratesPerHour(camp()).income, carry: carryPoints(camp(), 1_000), bag: rewardBag(camp(), 1), price: tripsToBag(camp(), 1) };
-  applySupply({ san_xuat: { luong: 1, go: 0.5, da: 1, quang: 1 }, khai_thac: 0.5, thuong: 0.5, khoi_dau: 0.5, di_duong: 0.4 });
+  applySupply({ ...DEFAULT_SUPPLY, san_xuat: { luong: 1, go: 0.5, da: 1, quang: 1 }, khai_thac: 0.5, thuong: 0.5, khoi_dau: 0.5, di_duong: 0.4 });
   expect(marchPace(1)).toBeCloseTo(0.4);
   const made = ratesPerHour(before.camp).income;
   expect(made.go).toBeCloseTo(before.made.go / 2);
