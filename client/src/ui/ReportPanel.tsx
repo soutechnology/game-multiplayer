@@ -58,7 +58,7 @@ function dayName(at: number): string {
 }
 
 /** Một dòng nhật ký: thu gọn chỉ còn việc gì, kết quả và giờ, bấm vào mới bày chi tiết. */
-function Entry({ report: r, open, onToggle, onShow }: { report: Report; open: boolean; onToggle: () => void; onShow: (x: number, y: number) => void }) {
+export function Entry({ report: r, open, onToggle, onShow }: { report: Report; open: boolean; onToggle: () => void; onShow: (x: number, y: number) => void }) {
   const { icon, title, tag, tone = "", summary } = digest(r);
   return (
     <article className={`nk ${tone}`}>
