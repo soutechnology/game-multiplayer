@@ -60,7 +60,7 @@ describe("cửa ải", () => {
     expect(await start(an, outer)).toContain("trong hội");
     await found(an, binh);
     expect(await send(an, outer)).toContain("chưa có lệnh công");
-    expect(await start(binh, outer)).toContain("chủ hoặc phó hội");
+    expect(await start(binh, outer)).toContain("Minh chủ hoặc Phó minh chủ");
     expect(await start(an, gate(an, "day_can"))).toContain("chưa phá Ải Ngoài");
     expect(await start(an, outer)).toBeNull();
     expect(await send(le, outer)).toContain("trong hội");
@@ -89,7 +89,7 @@ describe("cửa ải", () => {
     // Hội đứng tên cấm người lẻ thì người lẻ hết qua được, cho lại thì qua.
     const door = (d: Device, allow: boolean) => d.command({ t: "passAllow", gate: outer.gate, ring: outer.ring, ally: null, allow });
     expect(await door(le, false)).toContain("đứng tên");
-    expect(await door(binh, false)).toContain("chủ hoặc phó hội");
+    expect(await door(binh, false)).toContain("Minh chủ hoặc Phó minh chủ");
     expect(await door(an, false)).toBeNull();
     expect(await enter(le)).toContain("chưa cho bạn qua");
     expect(await enter(binh)).toBeNull();

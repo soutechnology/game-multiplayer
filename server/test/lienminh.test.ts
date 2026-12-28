@@ -55,7 +55,7 @@ describe("liên minh", () => {
     expect(await an.command({ t: "allyAnswer", player: idOf(binh), accept: true })).toBeNull();
     await binh.until(() => state(binh)?.members.length === 2);
 
-    expect(await binh.command({ t: "allyKick", player: idOf(an) })).toMatch(/Chỉ chủ liên minh/);
+    expect(await binh.command({ t: "allyKick", player: idOf(an) })).toMatch(/Chỉ Minh chủ/);
     expect(await an.command({ t: "allyLeave" })).toMatch(/giao quyền/);
     expect(await an.command({ t: "allyRank", player: idOf(binh), rank: "chu" })).toBeNull();
     await binh.until(() => state(binh)!.rank === "chu");
@@ -65,21 +65,21 @@ describe("liên minh", () => {
     expect((await sql.query("select 1 from alliances")).rowCount).toBe(0);
   });
 
-  it("cấp bậc R1 đến R5: R3 duyệt người, phó sửa hồ sơ, điều kiện vào, cống hiến còn nguyên sau khi khởi động lại", async () => {
+  it("chức danh liên minh: Trưởng lão duyệt người, phó sửa hồ sơ, điều kiện vào, cống hiến còn nguyên sau khi khởi động lại", async () => {
     const [an, binh, chi, dung] = await crowd(1, ["Anh", "sa_lu"], ["Binh", "sa_lu"], ["Chi", "sa_lu"], ["Dung", "sa_lu"]) as [Device, Device, Device, Device];
     const ally = await found(an);
     expect(await binh.command({ t: "allyJoin", ally })).toBeNull();
     expect(await chi.command({ t: "allyJoin", ally })).toBeNull();
     await an.until(() => state(an)!.members.length === 3);
 
-    expect(await binh.command({ t: "allyProfile", notice: "x" })).toMatch(/phó/);
+    expect(await binh.command({ t: "allyProfile", notice: "x" })).toMatch(/Phó minh chủ/);
     expect(await an.command({ t: "allyRank", player: idOf(binh), rank: "r3" })).toBeNull();
     expect(await an.command({ t: "allyOpen", open: false })).toBeNull();
     expect(await dung.command({ t: "allyJoin", ally })).toBeNull();
     await binh.until(() => state(binh)?.requests.length === 1);
     expect(state(chi)!.requests).toEqual([]);
-    expect(await chi.command({ t: "allyAnswer", player: idOf(dung), accept: true })).toMatch(/R3/);
-    expect(await binh.command({ t: "allyKick", player: idOf(chi) })).toMatch(/phó/);
+    expect(await chi.command({ t: "allyAnswer", player: idOf(dung), accept: true })).toMatch(/Trưởng lão/);
+    expect(await binh.command({ t: "allyKick", player: idOf(chi) })).toMatch(/Phó minh chủ/);
     expect(await binh.command({ t: "allyAnswer", player: idOf(dung), accept: false })).toBeNull();
 
     expect(await an.command({ t: "allyRank", player: idOf(binh), rank: "pho" })).toBeNull();
@@ -138,7 +138,7 @@ describe("liên minh", () => {
     }
   });
 
-  it("góp kho có mức trần, chỉ chủ liên minh được nghiên cứu, còn nguyên sau khi khởi động lại", async () => {
+  it("góp kho có mức trần, chỉ minh chủ được nghiên cứu, còn nguyên sau khi khởi động lại", async () => {
     const [an, binh] = await crowd(FAST, ["Anh", "sa_lu"], ["Binh", "sa_lu"]) as [Device, Device];
     const ally = await found(an);
     expect(await binh.command({ t: "allyJoin", ally })).toBeNull();
@@ -150,7 +150,7 @@ describe("liên minh", () => {
     expect(await an.command({ t: "allyGive", bag: { luong: 40_000 } })).toMatch(/tối đa 3 chuyến/);
     expect(await an.command({ t: "allyStudy", line: "luyen_binh" })).toMatch(/chưa đủ/);
     expect(await binh.command({ ...give })).toBeNull();
-    expect(await binh.command({ t: "allyStudy", line: "luyen_binh" })).toMatch(/Chỉ chủ liên minh/);
+    expect(await binh.command({ t: "allyStudy", line: "luyen_binh" })).toMatch(/Chỉ Minh chủ/);
     expect(await an.command({ t: "allyStudy", line: "luyen_binh" })).toBeNull();
     await binh.until(() => state(binh)!.levels.luyen_binh === 1);
     expect(state(binh)!.study).toBeNull();
@@ -221,7 +221,7 @@ describe("cột cờ và đất liên minh", () => {
     const [an, binh, la] = await crowd(1, ["Anh", "sa_lu"], ["Binh", "sa_lu"], ["LaMat", "lam_uoc"]) as [Device, Device, Device];
     const ally = await found(an);
     expect(await binh.command({ t: "allyJoin", ally })).toBeNull();
-    expect(await binh.command({ t: "flagBuild", ...campOf(binh) })).toMatch(/Chỉ chủ liên minh và phó/);
+    expect(await binh.command({ t: "flagBuild", ...campOf(binh) })).toMatch(/Chỉ Minh chủ và Phó minh chủ/);
     const first = await plant(an, campOf(an));
     expect(flagsSeen(an)[0]).toMatchObject({ state: "building", first: true });
     expect(await binh.command({ t: "relocate", ...first })).toMatch(/trong đất liên minh/);
