@@ -15,6 +15,10 @@
 
 Thú không được lợi cũng không bị hại vì địa hình.
 
+## Đổi hướng đạo đang ở ngoài
+
+Nhấn giữ đạo quân trên bản đồ rồi kéo tới bãi thú, mỏ hay chỗ đất mới và buông ra, đạo đó đi luôn, không cần về trại trước. Trận có thể thua thì game hỏi lại, trong lúc đó đạo vẫn đi như cũ. Đạo đang mang tài nguyên thì chỉ kéo đi đánh được, muốn đi lấy tiếp phải về cất trước.
+
 ## Cấp bầy thú
 
 | Cấp | Số con | Sức ngang lính bậc |
@@ -52,8 +56,8 @@ Thú không được lợi cũng không bị hại vì địa hình.
 
 Khung bầy thú trên bản đồ ghi sẵn phần thưởng, giá chữa số lính sẽ bị thương, lời hay lỗ và lính khắc bầy đó mà bạn luyện được.
 
-## Sức bền
+## Thể lực
 
-Mỗi trận tốn 10 sức bền. Tối đa 240, hồi 10 mỗi giờ, tức là đầy lại sau 24 giờ.
+Đánh thú không giới hạn số trận. Thứ cần để ý là thanh thể lực dưới thanh máu của đạo quân: đi và đánh thì tụt, đứng yên hay nghỉ trong doanh trại thì hồi. Thể lực xuống thấp thì quân đánh yếu đi.
 
 Bầy bị hạ mọc lại sau 2 giờ.

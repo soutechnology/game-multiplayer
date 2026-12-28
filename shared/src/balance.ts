@@ -326,7 +326,6 @@ export const PEOPLE = {
   rationHours: 48, holdHours: 12, starvedRetreatHours: 12,
 } as const;
 
-export const STAMINA = { max: 240, perHour: 10, perFight: 10 } as const;
 
 // ------------------------------------------------------------------ Trận đánh
 

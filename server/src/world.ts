@@ -1,6 +1,6 @@
 import {
-  BATTLE, BEAST_REWARD, beastReward, CAMP_VISION, CHUNK, FACTIONS, FOG_CELL, GATHER, GENERAL_LEVEL, MAX_LEVEL, NAVY, ORIGIN, PEOPLE, POINTS, SCOUTS, SITES, STAMINA, START_RADIUS, START_REVEAL, TRAIT, Tile, UNIT_STATS,
-  AIR, AIR_REFUSAL, SIEGE, drawStock, JOINT, flightRange, isAirborne, ExploredMap, addTroops, armyVision, bestLeader, cargoCount, cargoRoom, retreatPace, shorePower, shoreReach, shoreShooters, soloRole, groundAt, hasTrait, isFleet, leadSide, leaderBusy, orderOf, pathLength, regionAt, rewardWin, seenSoldiers, shareOf, shoreFleet, slowest, squadProblem, OUTPOST, BRANCH, GENERAL, LEADER_NAME, fighters, fullMeter, meterAt, hurtLeaders, isSolo, leadAfter, leaderHp, outpostCost, outpostRefund, squadSpeed, steer, tendWounded, tireArmy, vigorPower, vigorState, VIGOR, vigorRate, type Exertion, healDue, inReach, outpostBeds, LEADER_HP, REGIONAL_TRAINING, battleSeconds, beastSeconds, beastSide, beastTroops, carryPoints, cellKey, countTroops, breatherFor, createMarch, fight, fightGroup, gameDay, gatherBonus, homeFaction, isHungry, marchAt, marchPace, nearestFog, newCamp, parseTroop, pay, addMaterial, goodPoints, isMaterial, materialHaul, regionMaterial,
+  BATTLE, BEAST_REWARD, beastReward, CAMP_VISION, CHUNK, FACTIONS, FOG_CELL, GATHER, GENERAL_LEVEL, MAX_LEVEL, NAVY, ORIGIN, PEOPLE, POINTS, SCOUTS, SITES, START_RADIUS, START_REVEAL, TRAIT, Tile, UNIT_STATS,
+  AIR, AIR_REFUSAL, SIEGE, drawStock, JOINT, flightRange, isAirborne, ExploredMap, addTroops, armyVision, bestLeader, cargoCount, cargoRoom, retreatPace, shorePower, shoreReach, shoreShooters, soloRole, groundAt, hasTrait, isFleet, leadSide, leaderBusy, orderOf, pathLength, regionAt, rewardWin, seenSoldiers, shareOf, shoreFleet, slowest, squadProblem, OUTPOST, BRANCH, GENERAL, LEADER_NAME, fighters, fullMeter, meterAt, hurtLeaders, isSolo, leadAfter, leaderHp, outpostCost, outpostRefund, squadSpeed, steer, tendWounded, tireArmy, vigorPower, vigorState, VIGOR, vigorRate, type Exertion, healDue, inReach, outpostBeds, LEADER_HP, REGIONAL_TRAINING, battleSeconds, beastSeconds, beastSide, beastTroops, carryPoints, cellKey, countTroops, breatherFor, vigorRecovery, createMarch, fight, fightGroup, gameDay, gatherBonus, homeFaction, isHungry, marchAt, marchPace, nearestFog, newCamp, parseTroop, pay, addMaterial, goodPoints, isMaterial, materialHaul, regionMaterial,
   PASS, PASS_NAME, barrierAt, RELOCATE, MOVE_ORDER, applyFlameRules, applySupply, supply, flameRules, grantView, FLAG, LOOT, MINE, RING, RINGS, DEED_LIMIT, applyCraftRules, campForce, campRow, campScale, craftRules, doneToday, earn, applyEvents, eventSetting, tally, findRegion, marchBoost, marksOf, quirk, worldDay, dropShield, facePoint, newbieDays, ringAt, safeUntil, takeGems, takeLoot, DEFAULT_TUNING, applyTuning, readTuning, tuning, canPay, isWarLand, settle, tripMinutes, tripsToBag, rewardBag, wardCapacity, jobTroops,
   Nickname, type Army, type Bag, battleEnd, type BattleResult, type BattleSide, type CampState, type Cell, type Faction, type FogBlock, type General, type Lead, type Leader, type March, type Motion, type Origin, type OtherEntity, type OwnUnit, type PlayerInfo, type Point,
   localEvent, natureDue, zoneOf,
@@ -361,7 +361,7 @@ export class World {
       // Tính lại tốc độ theo luật đang chạy, phòng dữ liệu lưu từ bản trước.
       if (row.army) {
         const resting = row.army.task.kind === "rest" && !row.march && row.army.task.since !== null && row.army.task.since <= Date.now();
-        row.army.vigor = steer(row.army.vigor, vigorRate(exertion(row.army, row.march, resting, Date.now()), pace), Date.now(), pace);
+        row.army.vigor = steer(row.army.vigor, vigorRate(exertion(row.army, row.march, resting, Date.now(), vigorRecovery(world.players.get(row.player_id)!.state)), pace), Date.now(), pace);
       }
       const unit = world.addUnit(world.players.get(row.player_id)!, row);
       const task = unit.army?.task;
@@ -870,7 +870,7 @@ export class World {
       army.food -= food;
       delete army.cargo;
       const id = randomUUID();
-      draft.units.set(id, { id, kind: "army", x: x + 0.5, y: y + 0.5, march: null, army: { ...cargo, task: { kind: "hold" }, load: null, food, fedAt: draft.now, vigor: steer(army.vigor, vigorRate({}, this.pace), draft.now, this.pace) } });
+      draft.units.set(id, { id, kind: "army", x: x + 0.5, y: y + 0.5, march: null, army: { ...cargo, task: { kind: "hold" }, load: null, food, fedAt: draft.now, vigor: steer(army.vigor, vigorRate({ recover: vigorRecovery(draft.camp) }, this.pace), draft.now, this.pace) } });
     });
   }
 
@@ -970,7 +970,7 @@ export class World {
     for (const { id, army, march } of units) {
       if (!army) continue;
       const from = army.task.kind === "rest" && !march ? army.task.since : null;
-      if (draft.units.has(id)) army.vigor = steer(army.vigor, vigorRate(exertion(army, march, from !== null, now), this.pace), now, this.pace, from ?? now);
+      if (draft.units.has(id)) army.vigor = steer(army.vigor, vigorRate(exertion(army, march, from !== null, now, vigorRecovery(camp)), this.pace), now, this.pace, from ?? now);
       for (const lead of [army.leaders, army.cargo?.leaders]) for (const g of lead ? [lead.chief, lead.deputy] : []) if (g) outside.set(g, { rate: from === null ? 0 : LEADER_HP.campPerHour, from: from ?? now });
     }
     for (const [general, own] of Object.entries(camp.leaders.owned) as [General, NonNullable<CampState["leaders"]["owned"][General]>][]) {
@@ -1169,7 +1169,7 @@ export class World {
       const path = findPath(at, [x, y], this.openWalk(player, at), FAR_VISITED);
       if (!path) throw new CommandError("Vực Độc chắn lối. Hãy phá ải vòng ngoài trước.");
       const speed = this.armySpeed(player, army, now, false);
-      return this.armyMarch(army, path, leaders ? this.rush(camp, leaders, army.troops, path, speed) : speed, now);
+      return this.armyMarch(camp, army, path, leaders ? this.rush(camp, leaders, army.troops, path, speed) : speed, now);
     }
     if (air && siege) throw new CommandError(AIR_REFUSAL.siege);
     if (air) this.requireFlight(player, army, x, y, now);
@@ -1216,7 +1216,6 @@ export class World {
       if (this.sites.opensAt(site, now) !== null) throw new CommandError("Mỏ này chưa mọc xong.");
       if (isFull(site) && !this.huntOpen(player, site)) throw new CommandError(site.mine ? "Mỏ này đã đủ đội." : "Đang có đạo quân khác ở chỗ này.");
       if (site.content.kind === "beast") {
-        if (camp.stamina < STAMINA.perFight) throw new CommandError("Chưa đủ sức bền để đánh. Sức bền tự hồi 10 mỗi giờ.");
         army.task = { kind: "fight", site: site.id, beast: site.content.beast, ...(site.content.band && { bandit: true as const }), level: site.level, since: null, until: null, battle: null };
       } else {
         if (air) throw new CommandError(AIR_REFUSAL.gather);
@@ -1227,7 +1226,7 @@ export class World {
     const path = findPath(at, [x, y], this.walk(player, army, at));
     if (!path) throw new CommandError(`Chưa tìm thấy đường đi trong phần ${fleet ? "nước" : "đất"} bạn đã khám phá.`);
     const speed = this.armySpeed(player, army, now, isWarLand(x, y));
-    const march = this.armyMarch(army, path, leaders ? this.rush(camp, leaders, army.troops, path, speed) : speed, now);
+    const march = this.armyMarch(camp, army, path, leaders ? this.rush(camp, leaders, army.troops, path, speed) : speed, now);
     const { task } = army;
     if (task.kind === "raid" || task.kind === "siege") {
       draft.alarms.push({
@@ -1336,9 +1335,9 @@ export class World {
   }
 
   /** Đánh trùm và công ải là trận chung có giờ, đường lại xa nên không dừng giữa đường. */
-  private armyMarch(army: StoredArmy, path: Point[], speed: number, now: number): March {
+  private armyMarch(camp: CampState, army: StoredArmy, path: Point[], speed: number, now: number): March {
     const { kind } = army.task;
-    return createMarch(path, speed, now, kind === "boss" || kind === "pass" ? undefined : breatherFor(meterAt(army.vigor, now, this.pace)));
+    return createMarch(path, speed, now, kind === "boss" || kind === "pass" ? undefined : breatherFor(meterAt(army.vigor, now, this.pace), vigorRecovery(camp)));
   }
 
   private requireRange(at: Point, x: number, y: number): void {
@@ -1413,7 +1412,7 @@ export class World {
     const back = base && findPath(at, [base.x, base.y], this.walk(player, army, at, true));
     if (base && back) {
       army.task = { kind: "rest", outpost: base.id, since: null };
-      unit.march = this.armyMarch(army, back, this.armySpeed(player, army, now, isWarLand(unit.x, unit.y)) * pace, now);
+      unit.march = this.armyMarch(player.state, army, back, this.armySpeed(player, army, now, isWarLand(unit.x, unit.y)) * pace, now);
       return;
     }
     delete army.base;
@@ -1424,7 +1423,7 @@ export class World {
     }
     const path = findPath(at, gate, this.walk(player, army, at, true));
     // Nhánh đi thẳng để đạo quân không bao giờ bị kẹt ngoài trại, ví dụ khi trại vừa phải dời về vùng nhà xa.
-    unit.march = this.armyMarch(army, path ?? [at, [gate[0] + 0.5, gate[1] + 0.5]], this.armySpeed(player, army, now, isWarLand(unit.x, unit.y)) * pace, now);
+    unit.march = this.armyMarch(player.state, army, path ?? [at, [gate[0] + 0.5, gate[1] + 0.5]], this.armySpeed(player, army, now, isWarLand(unit.x, unit.y)) * pace, now);
   }
 
   private reach(draft: Draft, player: Player, unit: UnitChange): void {
@@ -1459,12 +1458,11 @@ export class World {
       return;
     }
     if (task.kind === "pass") {
-      const why = this.passes.refusal(player, task, draft.camp.stamina);
+      const why = this.passes.refusal(player, task);
       if (why) {
         draft.reports.push(this.note(draft, unit, `${why} Quân đang quay về.`));
         return this.goHome(player, unit, draft.now);
       }
-      draft.camp.stamina -= PASS.stamina;
       task.since = draft.now;
       return;
     }
@@ -1586,11 +1584,6 @@ export class World {
 
   private startFight(draft: Draft, player: Player, unit: UnitChange, army: StoredArmy, task: Extract<Army["task"], { kind: "fight" }>): boolean {
     const { camp, now } = draft;
-    if (camp.stamina < STAMINA.perFight) {
-      draft.reports.push(this.note(draft, unit, "Không còn đủ sức bền để đánh. Quân đang quay về."));
-      return false;
-    }
-    camp.stamina -= STAMINA.perFight;
     const enemy = beastSide(task.beast, task.level);
     const side = this.sideOf(camp, army, now);
     const ground = this.groundUnder(unit);
@@ -1759,11 +1752,6 @@ export class World {
           return;
         }
         const rally = host!.unit.army!.battle!.rally!;
-        if (draft.camp.stamina < STAMINA.perFight) {
-          draft.reports.push(this.note(draft, change, "Không còn đủ sức bền để đánh. Quân đang quay về."));
-          return this.goHome(player, change, draft.now);
-        }
-        draft.camp.stamina -= STAMINA.perFight;
         const seat: Seat = { unit: unit.id, player: player.id, side: this.sideOf(draft.camp, mine, draft.now), join: beat!, log: randomUUID(), support: 0 };
         this.regroup(players, drafts, { ...rally, seats: [...rally.seats, seat] }, seat);
       }, { why: "vao_tran", detail: { dao: [unit.id] } });
@@ -2570,7 +2558,7 @@ export class World {
         if (unit.march) {
           this.revealAlong(player, unit, now);
           if (now >= unit.march.arriveAt) this.milestone(player, unit);
-          else if (unit.army && unit.army.vigor.rate !== vigorRate(exertion(unit.army, unit.march, false, now), this.pace)) this.breathe(player, unit, unit.march);
+          else if (unit.army && unit.army.vigor.rate !== vigorRate(exertion(unit.army, unit.march, false, now, vigorRecovery(player.state)), this.pace)) this.breathe(player, unit, unit.march);
         } else if (unit.army && this.isDue(player, unit, unit.army, now)) {
           this.milestone(player, unit);
         } else if (unit.army && healDue(unit.army, player.state, now, this.pace)) {
@@ -2954,8 +2942,8 @@ export class World {
 }
 
 /** Đạo đang làm gì, để biết thể lực lên hay xuống nhanh chừng nào. */
-const exertion = ({ task }: StoredArmy, march: Unit["march"], resting: boolean, now: number): Exertion =>
-  march ? (marchAt(march, now).halted ? {} : { march: march.speed }) : task.kind === "duel" || (task.kind === "fight" && task.until !== null) ? { fighting: true } : { resting };
+const exertion = ({ task }: StoredArmy, march: Unit["march"], resting: boolean, now: number, recover: number): Exertion =>
+  march ? (marchAt(march, now).halted ? { recover } : { march: march.speed }) : task.kind === "duel" || (task.kind === "fight" && task.until !== null) ? { fighting: true } : { resting, recover };
 
 function vitalsOf(army: StoredArmy | null): Pick<OtherEntity, "vitals"> {
   if (!army) return {};

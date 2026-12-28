@@ -169,7 +169,7 @@ export function BossPanel({ bosses, camp, player, now, onShow, onClose }: { boss
         </article>
       ))}
       {next ? <p><b>Lượt tới:</b> {BOSS[next.boss].name}, {clock.format(next.at)}, còn {left(next.at, now)}.{bosses.next.length > 1 && ` Sau đó: ${bosses.next.slice(1).map((s) => clock.format(s.at)).join("; ")}.`}</p> : bosses.list.length === 0 && <p className="muted">Chưa có lượt trùm nào sắp tới.</p>}
-      <p className="muted">Trùm vào thứ Bảy, hai tuần một lần, mỗi lượt kéo dài tối đa {BOSS_RULE.lasts} phút. Quân đánh trùm không chết, chỉ bị thương nhẹ, và không tốn sức bền.</p>
+      <p className="muted">Trùm vào thứ Bảy, hai tuần một lần, mỗi lượt kéo dài tối đa {BOSS_RULE.lasts} phút. Quân đánh trùm không chết, chỉ bị thương nhẹ.</p>
 
       <h3>Phần thưởng</h3>
       <p>Hạ được trùm thì ai có quân đánh hoặc có chở tiếp tế đều được thưởng. Trùm rút đi mà chưa gục thì phải đánh đủ {BOSS_RULE.fight} phút hoặc chở đủ {BOSS_RULE.trips} chuyến. Phần thưởng gồm:</p>

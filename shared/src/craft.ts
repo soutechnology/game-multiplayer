@@ -234,7 +234,7 @@ export const QUIRK: Record<Quirk, { marks: (typeof QUIRK_MARKS)[number]; name: s
   mat_cu: { marks: 15, name: "Mắt cú", use: "Quân và trinh sát nhìn xa hơn 15%", value: 0.15 },
   trong_suong: { marks: 15, name: "Trại trong sương", use: "Báo động của địch chỉ thấy số quân ước chừng", value: 1 },
   lung_deo: { marks: 25, name: "Lưng dẻo", use: "Mỗi chuyến mang về thêm 5%", value: 0.05 },
-  ban_thu: { marks: 25, name: "Bạn của thú", use: "Sức bền hồi nhanh hơn 15%", value: 0.15 },
+  ban_thu: { marks: 25, name: "Bạn của thú", use: "Thể lực của quân hồi nhanh hơn 15%", value: 0.15 },
   tay_la: { marks: 25, name: "Tay thầy lá", use: "Chữa lính rẻ hơn 20%", value: 0.2 },
   rao_gai: { marks: 35, name: "Rào gai", use: "Hàng Rào Cọc bền hơn 10%", value: 0.1 },
   danh_up: { marks: 35, name: "Đánh úp", use: "Nhịp đầu mỗi trận đánh mạnh hơn 3%", value: 0.03 },

@@ -71,17 +71,17 @@ export const vigorState = (value: number): VigorState => (value < VIGOR.spent ? 
 /** Nhân vào sức đánh. */
 export const vigorPower = (value: number): number => ({ fresh: 1, tired: VIGOR.tiredPower, spent: VIGOR.spentPower })[vigorState(value)];
 /** Đạo đang làm gì. march: tốc độ đang đi, số ô mỗi giây. */
-export interface Exertion { march?: number; fighting?: boolean; resting?: boolean }
+export interface Exertion { march?: number; fighting?: boolean; resting?: boolean; /** Nét riêng làm hồi sức nhanh hơn, 1 là bình thường. */ recover?: number }
 /** Thể lực đổi bao nhiêu mỗi giờ chơi. Chia cho tốc độ máy chủ vì meterAt nhân lại. */
-export const vigorRate = ({ march, fighting, resting }: Exertion, pace = 1): number => {
+export const vigorRate = ({ march, fighting, resting, recover = 1 }: Exertion, pace = 1): number => {
   const perSecond = march ? -march * VIGOR.perTile * supply().met_di
-    : fighting ? -VIGOR.fightPerSecond : (resting ? VIGOR.restPerSecond : VIGOR.idlePerSecond) * supply().hoi_suc;
+    : fighting ? -VIGOR.fightPerSecond : (resting ? VIGOR.restPerSecond : VIGOR.idlePerSecond) * supply().hoi_suc * recover;
   return (perSecond * 3_600) / pace;
 };
 /** Với sức đang còn thì đi được mấy ô mới phải dừng, dừng bao lâu. */
-export const breatherFor = (vigor: number): Breather => {
+export const breatherFor = (vigor: number, recover = 1): Breather => {
   const perTile = VIGOR.perTile * supply().met_di;
-  return { first: vigor / perTile, every: VIGOR.resume / perTile, ms: (VIGOR.resume / (VIGOR.idlePerSecond * supply().hoi_suc)) * 1_000 };
+  return { first: vigor / perTile, every: VIGOR.resume / perTile, ms: (VIGOR.resume / (VIGOR.idlePerSecond * supply().hoi_suc * recover)) * 1_000 };
 };
 /** Trận xong: thể lực dừng ở mức lúc hết trận, máy chủ xử lý muộn cũng không trừ thêm. */
 export const tireArmy = (army: Army, now: number, pace: number): void => {

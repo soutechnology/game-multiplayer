@@ -66,11 +66,9 @@ describe("cửa ải", () => {
     expect(await send(le, outer)).toContain("trong hội");
 
     // Một người thì cổng không nhúc nhích.
-    const stamina = an.camp.stamina;
     expect(await send(an, outer)).toBeNull();
     await an.until(() => gate(an).assault?.crew === 1, 120_000);
     expect(gate(an).assault).toMatchObject({ stage: "cong", left: 1, need: 2, side: "attack" });
-    expect(an.camp.stamina).toBeLessThanOrEqual(stamina - PASS.stamina + 1);
     expect(await an.command({ t: "pass", gate: outer.gate, ring: outer.ring, order: "dung_khien" })).toBeNull();
 
     expect(await send(binh, outer)).toBeNull();

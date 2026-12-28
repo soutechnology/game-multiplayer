@@ -1,6 +1,6 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { CRAFTS, dailyReady, yardReady, eventsFor, eventReady, beastStats, type Origin,
-  BEAST, BEAST_LEVELS, BOSS, BRANCH, BRANCHES, FACTION_NAME, FLAME_NAME, HOME_LAND, PEOPLE, POINTS, RESOURCES, RESOURCE_NAME, GOOD_NAME, REGIONAL_TRAINING, goodPoints, isMaterial, REGION, regionsWith, STAMINA,
+  BEAST, BEAST_LEVELS, BOSS, BRANCH, BRANCHES, FACTION_NAME, FLAME_NAME, HOME_LAND, PEOPLE, POINTS, RESOURCES, RESOURCE_NAME, GOOD_NAME, REGIONAL_TRAINING, goodPoints, isMaterial, REGION, regionsWith,
   NEW_BUILDING, BUILDINGS, atMaxSize, campPower, canPay, countTroops, currentQuest, soldiersTotal, foodHoursLeft, freeBuilders, helpsLeft, homeFaction, isPassable, marchAt, marksOf, isStanding, nextDemob, questDone, questProgress, ratesPerHour, statsOf, tuning, upgradeBlocked, walkableFrom, worldDay,
   exempt, foodCut, fullMealHours, isShort, isThrifty, regionCenter,
   NAVY, RING, SHIPS, isAirborne, isFlyer, Tile, cargoCount, cargoRoom, isFleet, isSolo, isShip, parseTroop, regionAt, campRow, facePoint, isWarLand, ringAt, safeUntil, shoreReach, shoreShooters,
@@ -17,6 +17,7 @@ import { GameEvents, bossMoments } from "./fx/events.ts";
 import { bossLine, leaderLine, type Line } from "./fx/lines.ts";
 import { battleAt } from "./game/battleClock.ts";
 import { MapView, type MapPlace } from "./game/MapView.ts";
+import { canDrag, commandFor, planDrop, type Drop, type MarchOrder } from "./game/dragOrder.ts";
 import { GameClient, logout } from "./net.ts";
 import { cardAside } from "./screen.ts";
 import { ArmyDock } from "./ui/ArmyDock.tsx";
@@ -110,6 +111,9 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
   /** Trinh sát đang chờ người chơi bấm chỗ muốn dò trên bản đồ. */
   const [scouting, setScouting] = useState<string | null>(null);
   const [target, setTarget] = useState<Target | null>(null);
+  /** Vừa kéo quân vào chỗ có thể thua, chờ người chơi quyết. Đạo quân vẫn đi tiếp như cũ tới khi đồng ý. */
+  const [asking, setAsking] = useState<{ unit: OwnUnit; order: MarchOrder; text: string } | null>(null);
+  const dragged = useRef<(unit: OwnUnit, drop: Drop, open: () => void) => void>(() => {});
   const [notice, setNotice] = useState<string | null>(null);
   const [mapError, setMapError] = useState(false);
   const feedbackKey = "trieu-rut.gop-y." + player.id;
@@ -192,6 +196,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
       onGround: (x, y) => setTarget((open) => (open ? null : { x, y, siteId: null })),
       onRegion: (x, y) => setTarget((open) => (open ? null : { x, y, siteId: null, region: regionAt(x, y) })),
       onOrder: (chief, low) => setSpeech({ line: leaderLine(chief, "ra_lenh"), top: low }),
+      onDrag: (unit, drop, open) => dragged.current(unit, drop, open),
       onMove: () => {},
       onLost: rebuild,
     });
@@ -306,8 +311,15 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
   useEffect(() => map.current?.select(selectedId), [selectedId, stage]);
   useEffect(() => {
     const free = target && !target.siteId && !target.flagId && !target.outpostId && !target.otherId && !target.siegeId && !target.bossId && !target.pass && !target.region && client.tile(target.x, target.y) !== undefined;
-    map.current?.showTarget(target, Boolean(free && ally && canPlant(target.x, target.y, flags.values(), ally, player)), Boolean(target?.home || target?.outpostId));
-  }, [target, ally, flags, client, player, stage]);
+    map.current?.showTarget(asking?.order ?? target, !asking && Boolean(free && ally && canPlant(target.x, target.y, flags.values(), ally, player)), !asking && Boolean(target?.home || target?.outpostId));
+  }, [target, asking, ally, flags, client, player, stage]);
+  // Đạo vướng vào trận khác thì câu hỏi không còn nghĩa.
+  const askedUnit = asking && units.find((u) => u.id === asking.unit.id);
+  useEffect(() => {
+    if (askedUnit && !canDrag(askedUnit)) setAsking(null);
+  }, [askedUnit]);
+  // Bấm sang chỗ khác là thôi.
+  useEffect(() => { if (target || view !== "map") setAsking(null); }, [target, view]);
   useEffect(() => {
     if (!notice) return;
     const timer = setTimeout(() => setNotice(null), 5_000);
@@ -397,6 +409,30 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
     return error === null;
   }, [client]);
   const closePanel = useCallback(() => setPanel(null), []);
+  const sendHeld = (order: MarchOrder, held: OwnUnit) => {
+    const out = client.getSnapshot().units.find((u) => u.id === held.id);
+    void run(commandFor(order, out ?? held, out !== undefined));
+  };
+  dragged.current = (held, drop, open) => {
+    const out = client.getSnapshot().units.find((u) => u.id === held.id);
+    const unit = out ?? held;
+    if (!canDrag(unit)) return;
+    setSelectedId(unit.id);
+    setTarget(null);
+    setAsking(null);
+    const plan = planDrop(unit, drop, {
+      camp, faction: player.faction, now: client.now(), pace,
+      tile: (x, y) => client.tile(x, y), site: (id) => client.sites.get(id), other: (id) => client.others.get(id),
+      ownOutpost: (id) => outposts.some((o) => o.id === id),
+    });
+    if (plan.kind === "send") sendHeld(plan.order, unit);
+    else if (plan.kind === "home") { if (out && (out.army!.task.kind !== "return" || !out.march)) void run({ t: "recall", unitId: out.id }); }
+    else if (plan.kind === "card") { open(); setNotice("Chỗ này cần chọn thêm. Đạo vẫn đi như cũ, bấm nút trên thẻ để điều quân."); }
+    else {
+      const danger = plan.order.raid ? middleWarning(camp, plan.order.x, plan.order.y, true, client.now()) : null;
+      setAsking({ unit, order: plan.order, text: danger ? `${plan.text} ${danger}` : plan.text });
+    }
+  };
   const [more, setMore] = useState(false);
 
   const place = (building: Building) => { setPanel(null); setTarget(null); setView("camp"); setPlacing(building); };
@@ -635,12 +671,11 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
                 </button>
               </li>
               {flames.bat && <li><button className="res" onClick={() => setPanel({ kind: "flames" })} aria-label="Thưởng quảng cáo"><Icon name="kho_do" size={32} /><small>thưởng</small></button></li>}
-              <li><button className="res fold" onClick={() => setExtras(!extras)} aria-expanded={extras} aria-label={extras ? "Thu gọn" : "Xem thêm dân, lính, sức bền"}><i /></button></li>
+              <li><button className="res fold" onClick={() => setExtras(!extras)} aria-expanded={extras} aria-label={extras ? "Thu gọn" : "Xem thêm dân và lính"}><i /></button></li>
             </ul>
             {extras && (
               <ul className="resources">
                 <li className="long"><button className="res" onClick={() => setPanel({ kind: "people" })} aria-label={`Dân ${num(camp.people)}, lính ${num(soldiersTotal(camp))}. Bấm để xem và chỉnh`}><Icon name="dan" size={32} /><b>{brief(camp.people)}</b><Icon name="tan_cong" size={28} /><b>{brief(soldiersTotal(camp))}</b></button></li>
-                <li><button className="res" onClick={() => setNotice(`Sức bền ${num(camp.stamina)} trên ${STAMINA.max}, dùng để đánh thú.`)} aria-label="Sức bền"><Icon name="suc_ben" size={32} /><b>{num(camp.stamina)}</b></button></li>
                 <li data-slot="phut"><button className="res" onClick={() => setNotice(`Có ${num(camp.speedupMinutes)} phút rút ngắn, dùng khi dựng nhà, luyện lính hoặc chữa thương.`)} aria-label="Phút rút ngắn"><Icon key={reward?.minutes ? reward.id : 0} name="toc_do" size={32} /><b>{num(camp.speedupMinutes)}</b><small>phút</small></button><Gained reward={reward} amount={reward?.minutes} /></li>
                 {(camp.gems > 0 || camp.war.gemGot > 0) && <li><button className="res" onClick={() => setNotice(`Có ${num(camp.gems)} Ngọc Triều, lấy ở mỏ lớn vùng giữa.`)} aria-label="Ngọc Triều"><Icon name="diem_trieu" size={32} /><b>{num(camp.gems)}</b></button></li>}
                 {shield > now && <li className="long"><button className="res" onClick={() => setNotice("Chưa ai đánh được trại bạn. Tự đi đánh người khác thì mất bảo vệ.")} aria-label="Đang được bảo vệ"><Icon name="phong_thu" size={32} /><b>{duration((shield - now) / 1000).split(" ").slice(0, 2).join(" ")}</b></button></li>}
@@ -726,7 +761,16 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
             onEnter={() => { setTarget(null); setView("camp"); }}
           />
         )}
-        {view === "map" && !target && shown && (
+        {view === "map" && asking && (
+          <div className="target" role="alertdialog" aria-label="Xác nhận đi đánh">
+            <header><h2>Có thể thua</h2><CloseButton onClick={() => setAsking(null)} /></header>
+            <p className="outlook bad">{asking.text}</p>
+            <p className="muted">{askedUnit ? "Đạo quân vẫn đi như cũ cho tới khi bạn đồng ý." : "Đạo đã về tới trại. Đồng ý thì xuất quân lại đúng lính và tướng đó."}</p>
+            <button className="primary" onClick={() => { setAsking(null); sendHeld(asking.order, asking.unit); }}><Icon name="tan_cong" />Vẫn đánh</button>
+            <button onClick={() => setAsking(null)}>Thôi</button>
+          </div>
+        )}
+        {view === "map" && !target && !asking && shown && (
           <nav className="units" aria-label="Đội đang chọn">
             <UnitCard
               key={shown.id} unit={shown} now={now} name={unitName(shown)}
@@ -915,8 +959,8 @@ function TargetCard({ spiral, passes, seasonEndsAt, rings, target, site, flag, c
         {fight?.side === "attack" && pass.leads && <div>{PASS_ORDERS.map((o) => <button key={o} className={fight.order === o ? "primary" : ""} onClick={() => order(o)}>{PASS_ORDER_NAME[o]}</button>)}</div>}
         {shut ? <p className="warn">{shut}</p>
           : !ally ? <p className="warn">Chỉ người trong hội mới công ải được.</p>
-          : joins ? <button className="primary" onClick={() => onDispatch({ title: `${fight.side === "attack" ? "Công" : "Thủ"} ${name}`, grounded: true, crew: ids(waiting) })}><Icon name="tan_cong" />Chọn quân {fight.side === "attack" ? "công" : "thủ"} ải ({PASS.stamina} sức bền)</button>
-          : !fight && holder?.id === ally.id ? <button className="primary" onClick={() => onDispatch({ title: `Giữ ${name}`, grounded: true, crew: ids(waiting) })}><Icon name="phong_thu" />Chọn quân giữ ải ({PASS.stamina} sức bền)</button>
+          : joins ? <button className="primary" onClick={() => onDispatch({ title: `${fight.side === "attack" ? "Công" : "Thủ"} ${name}`, grounded: true, crew: ids(waiting) })}><Icon name="tan_cong" />Chọn quân {fight.side === "attack" ? "công" : "thủ"} ải</button>
+          : !fight && holder?.id === ally.id ? <button className="primary" onClick={() => onDispatch({ title: `Giữ ${name}`, grounded: true, crew: ids(waiting) })}><Icon name="phong_thu" />Chọn quân giữ ải</button>
           : !fight && (pass.leads ? <button className="primary" onClick={() => order("start")}><Icon name="tan_cong" />Phát lệnh công ải</button> : <p className="muted">Chờ Minh chủ hoặc Phó minh chủ phát lệnh công.</p>)}
       </div>
     );

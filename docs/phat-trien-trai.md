@@ -66,7 +66,7 @@ Từ Bậc Trại 61 thì không thêm quân nữa, chỉ được phần thêm 
 | --- | --- | --- | --- |
 | 5 | Bếp lửa lớn: chỗ ở +5% | Hố sâu: phần kho được giữ +10% | Tay khéo: nới nhà rẻ hơn 10% |
 | 15 | Chân nhanh: quân đi nhanh hơn 5% | Mắt cú: nhìn xa hơn 15% | Trại trong sương: báo động của địch chỉ thấy số quân ước chừng |
-| 25 | Lưng dẻo: mỗi chuyến +5% | Bạn của thú: sức bền hồi nhanh hơn 15% | Tay thầy lá: chữa lính rẻ hơn 20% |
+| 25 | Lưng dẻo: mỗi chuyến +5% | Bạn của thú: thể lực của quân hồi nhanh hơn 15% | Tay thầy lá: chữa lính rẻ hơn 20% |
 | 35 | Rào gai: rào bền hơn 10% | Đánh úp: nhịp đầu mạnh hơn 3% | Quen đường về: quân về trại nhanh hơn 20% |
 | 45 | Chợ nhỏ: hàng đổi về chỉ hao 3% | Bãi rộng: mỗi mẻ luyện +10% | Người gác đêm: báo động cho biết địch mang những loại quân nào |
 | 55 | Sao dẫn lối: đi nhanh hơn 5% ở vùng tranh chấp | Kho hai tầng: phần kho được giữ +10% | Lời thề: quân vỡ trận muộn hơn 2% |
@@ -122,7 +122,7 @@ Muốn lên bậc lính thì vẫn phải học ở Vòng Kể Chuyện như cũ
 ## Ba cách chơi khác nhau
 
 - **Người hái lượm:** cho quân đi lấy đồ ba vòng, dọn bãi, đổi hàng với phe bên, giúp đồng minh. Không đánh trận nào mà trại vẫn đủ lính để giữ cờ khi liên minh gọi.
-- **Thợ săn:** dồn sức bền đánh thú, tối ra vùng tranh chấp. Nghề Săn đánh lên rất nhanh lúc đầu rồi chạm cấp 20, muốn trại lớn tiếp thì phải làm thêm nghề khác.
+- **Thợ săn:** dồn quân đi đánh thú, tối ra vùng tranh chấp. Nghề Săn đánh lên rất nhanh lúc đầu rồi chạm cấp 20, muốn trại lớn tiếp thì phải làm thêm nghề khác.
 - **Người dò đường:** mở mây, đi tới vùng đất mới. Quân đi nhanh nhất vùng nên hay được giao việc cứu viện.
 
 ## Kết quả mô phỏng

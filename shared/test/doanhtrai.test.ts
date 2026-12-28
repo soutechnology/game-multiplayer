@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   LEADER_HP, OUTPOST, SOLO, VIGOR, addTroops, beastSide, campRow, countTroops, fight, fullMeter, healTime, hurtLeaders, isGrave, isSolo, leadAfter, leadSide, leaderBusy, leaderHp, meterAt, newCamp,
-  outpostCost, inReach, outpostRefund, squadSpeed, steer, tendWounded, unlockLeader, tireArmy, vigorPower, vigorRate, vigorState, type Army, type CampState, type General,
+  outpostCost, inReach, outpostRefund, squadSpeed, steer, tendWounded, unlockLeader, tireArmy, vigorPower, vigorRate, vigorRecovery, breatherFor, vigorState, type Army, type CampState, type General,
 } from "../src/index.ts";
 
 const T0 = 1_700_000_000_000;
@@ -38,6 +38,15 @@ describe("sức quân và máu tướng", () => {
       expect(after({}, 10)).toBeCloseTo(60);
       expect(after({ resting: true }, 10)).toBeCloseTo(70);
     }
+  });
+
+  it("nét Bạn của thú làm quân hồi thể lực nhanh hơn 15%, còn đi và đánh vẫn tốn như cũ", () => {
+    const recover = vigorRecovery({ craft: { quirks: ["ban_thu"] } } as unknown as CampState);
+    expect(vigorRate({ recover })).toBeCloseTo(vigorRate({}) * 1.15);
+    expect(vigorRate({ resting: true, recover })).toBeCloseTo(vigorRate({ resting: true }) * 1.15);
+    expect(vigorRate({ fighting: true, recover })).toBe(vigorRate({ fighting: true }));
+    expect(vigorRate({ march: 2, recover })).toBe(vigorRate({ march: 2 }));
+    expect(breatherFor(100, recover).ms).toBeCloseTo(breatherFor(100).ms / 1.15);
   });
 
   it("trận xong thì thể lực dừng ở mức lúc hết trận, dù máy chủ xử lý muộn", () => {
