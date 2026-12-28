@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { LEADER_HP, countTroops, inReach, meterAt, outpostBeds, outpostCost, ringAt, wardCapacity, type General, type Meter } from "@game/shared";
+import { LEADER_HP, countTroops, inReach, meterAt, outpostBeds, outpostCost, ringAt, wardCapacity, type General, type Meter, VIGOR, marchAt } from "@game/shared";
 import { Device, clearFog, crowd, login, openGround, putArmy, reboot, sql, terrainNow } from "./device.ts";
 
 const idOf = (d: Device) => d.all("welcome")[0]!.player.id;
@@ -90,7 +90,7 @@ describe("doanh trại", () => {
     expect(notes(me).join()).toContain("7 lính bị thương không qua khỏi");
   }, 60_000);
 
-  it("cạn thể lực thì tự rút về doanh trại gần nhất, và kiệt sức thì không đánh được", async () => {
+  it("cạn thể lực giữa đường thì đứng lại hồi rồi đi tiếp, kiệt sức vẫn đánh được", async () => {
     const [an, dich] = await crowd(1, ["Anh", "sa_lu"], ["Dich", "lam_uoc"]) as [Device, Device];
     const { x, y } = await openGround();
     let [a, foe] = ["", ""];
@@ -101,10 +101,30 @@ describe("doanh trại", () => {
       foe = await putArmy(idOf(dich), x + 4, y + 3, 100);
     }, 100);
     const me = await login("Anh");
-    await me.until(() => task(me, a) === "rest", 20_000);
-    const seen = [...me.all("welcome")[0]!.reports.flatMap((r) => (r.kind === "note" ? [r.text] : [])), ...notes(me)];
-    expect(seen.some((t) => /cạn thể lực/.test(t))).toBe(true);
-    expect(await me.command({ t: "march", unitId: a, x: x + 4, y: y + 3, raid: foe })).toMatch(/kiệt sức/);
+    const before = Date.now();
+    expect(await me.command({ t: "march", unitId: a, x: x + 4, y: y + 3, raid: foe })).toBeNull();
+    await me.until(() => me.units.get(a)?.march !== null);
+    const march = me.units.get(a)!.march!;
+    expect(march.breather?.first).toBeCloseTo(0, 0);
+    // Đứng nguyên chờ hồi từ 0 lên mức đi lại được rồi mới bước.
+    expect(march.arriveAt - before).toBeGreaterThan((VIGOR.resume / VIGOR.idlePerSecond) * 1_000);
+    expect(marchAt(march, march.departAt + 5_000)).toMatchObject({ halted: true, vx: 0 });
+    await me.until(() => me.all("report").some(({ report }) => report.kind === "duel"), 60_000);
+  }, 90_000);
+
+  it("đạo đang mang hàng về vẫn quay sang đánh được, nhưng không đi làm việc khác", async () => {
+    const [an, dich] = await crowd(1, ["Anh", "sa_lu"], ["Dich", "lam_uoc"]) as [Device, Device];
+    const { x, y } = await openGround();
+    let [a, foe] = ["", ""];
+    await reboot(async () => {
+      await clearFog();
+      a = await putArmy(idOf(an), x, y, 100, { task: { kind: "return" }, load: { resource: "go", amount: 5, round: 1 } });
+      foe = await putArmy(idOf(dich), x, y + 3, 100);
+    }, 100);
+    const me = await login("Anh");
+    expect(await me.command({ t: "march", unitId: a, x: x + 2, y })).toMatch(/mang tài nguyên/);
+    expect(await me.command({ t: "march", unitId: a, x, y: y + 3, raid: foe })).toBeNull();
+    await me.until(() => task(me, a) === "raid");
   }, 60_000);
 
   it("dựng bao nhiêu doanh trại cũng được, đạo đang trên đường về vẫn đi dựng được", async () => {

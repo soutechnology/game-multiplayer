@@ -61,11 +61,9 @@ function Surrender({ siege, leader, camp, now, run }: { siege: SiegeView; leader
 }
 
 /** Tình hình ba mặt trại và những việc bên mình làm được. */
-export function SiegePanel({ siege, me, ally, camp, now, run, armies, onSend, onMove }: {
+export function SiegePanel({ siege, me, ally, camp, now, run, onSend }: {
   camp: CampState; siege: SiegeView; me: string; ally: AllyState | null; now: number; run: Run;
-  /** Những đạo đang rảnh ở ngoài. */
-  armies: readonly { id: string; name: string }[];
-  onSend: (face: number) => void; onMove: (unitId: string, face: number) => void;
+  onSend: (face: number) => void;
 }) {
   const open = fighting(siege, now);
   const keep = holding(siege);
@@ -88,9 +86,8 @@ export function SiegePanel({ siege, me, ally, camp, now, run, armies, onSend, on
             <li key={name} className={face.left <= 0 ? "broken" : face.until ? "hot" : ""}>
               <div className="face">
                 <div><p><strong>{name}</strong> <small>{state}</small></p><Progress share={face.left <= 0 ? 0 : wall} /><small>Phá: {num(face.attackers)} đạo · Giữ: {num(face.defenders)} đạo</small></div>
-                {face.left > 0 && broken < SIEGE.facesToBreak && <button className="primary" onClick={() => onSend(i)}><Icon name={keep ? "phong_thu" : "tan_cong"} />{keep ? "Đưa quân giữ" : "Đưa quân đánh"}</button>}
+                {face.left > 0 && broken < SIEGE.facesToBreak && <button className="primary" onClick={() => onSend(i)}><Icon name={keep ? "phong_thu" : "tan_cong"} />{keep ? "Chọn quân giữ" : "Chọn quân đánh"}</button>}
               </div>
-              {face.left > 0 && broken < SIEGE.facesToBreak && armies.length > 0 && <div className="row">{armies.map((a) => <button key={a.id} onClick={() => onMove(a.id, i)}>Điều {a.name.toLowerCase()}</button>)}</div>}
             </li>
           );
         })}

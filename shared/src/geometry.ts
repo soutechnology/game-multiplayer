@@ -9,7 +9,10 @@ export interface March {
   arriveAt: number;
   /** Số ô mỗi giây. */
   speed: number;
+  /** Cạn sức giữa đường thì đứng lại: lần đầu sau `first` ô, rồi cứ mỗi `every` ô, mỗi lần `ms`. */
+  breather?: Breather;
 }
+export interface Breather { first: number; every: number; ms: number }
 
 export function pathLength(path: readonly Point[]): number {
   let total = 0;
@@ -19,8 +22,24 @@ export function pathLength(path: readonly Point[]): number {
   return total;
 }
 
-export function createMarch(path: Point[], speed: number, departAt: number): March {
-  return { path, speed, departAt, arriveAt: Math.ceil(departAt + (pathLength(path) / speed) * 1000) };
+export function createMarch(path: Point[], speed: number, departAt: number, breather?: Breather): March {
+  const length = pathLength(path);
+  const stops = breather ? Math.max(0, Math.ceil((length - breather.first) / breather.every)) : 0;
+  const arriveAt = Math.ceil(departAt + (length / speed) * 1000 + stops * (breather?.ms ?? 0));
+  return { path, speed, departAt, arriveAt, ...(breather && stops > 0 && { breather }) };
+}
+
+/** Lúc `now` đã đi được bao nhiêu ô, đang dừng nghỉ không, và mốc đổi kế tiếp giữa đi với nghỉ. */
+function progress({ speed, departAt, breather }: March, now: number): { walked: number; halted: boolean; turnAt: number } {
+  const elapsed = Math.max(0, now - departAt);
+  if (!breather) return { walked: (elapsed / 1000) * speed, halted: false, turnAt: Infinity };
+  const { first, every, ms } = breather;
+  for (let done = 0; ; done++) {
+    const stop = first + done * every;
+    const start = (stop / speed) * 1000 + done * ms;
+    if (elapsed < start) return { walked: ((elapsed - done * ms) / 1000) * speed, halted: false, turnAt: departAt + start };
+    if (elapsed < start + ms) return { walked: stop, halted: true, turnAt: departAt + start + ms };
+  }
 }
 
 export interface MarchState {
@@ -30,15 +49,18 @@ export interface MarchState {
   vx: number;
   vy: number;
   segment: number;
-  /** Thời điểm hết đoạn thẳng đang đi. */
+  /** Thời điểm hết đoạn thẳng đang đi, hoặc lúc dừng nghỉ hay đi tiếp nếu tới trước. */
   segmentEndsAt: number;
+  /** Đang đứng giữa đường chờ hồi sức. */
+  halted?: true;
 }
 
 /** Vị trí tại một thời điểm, tính từ giờ xuất phát. Máy chủ và mọi client ra cùng một kết quả. */
 export function marchAt(march: March, now: number): MarchState {
   const { path, speed, departAt, arriveAt } = march;
   const last = path[path.length - 1]!;
-  let left = Math.max(0, ((now - departAt) / 1000) * speed);
+  const { walked: gone, halted, turnAt } = progress(march, now);
+  let left = gone;
   let walked = 0;
   if (now < arriveAt) {
     for (let i = 1; i < path.length; i++) {
@@ -50,10 +72,11 @@ export function marchAt(march: March, now: number): MarchState {
         return {
           x: ax + (bx - ax) * k,
           y: ay + (by - ay) * k,
-          vx: ((bx - ax) / length) * speed,
-          vy: ((by - ay) / length) * speed,
+          vx: halted ? 0 : ((bx - ax) / length) * speed,
+          vy: halted ? 0 : ((by - ay) / length) * speed,
           segment: i - 1,
-          segmentEndsAt: departAt + ((walked + length) / speed) * 1000,
+          segmentEndsAt: halted ? turnAt : Math.min(turnAt, now + ((walked + length - gone) / speed) * 1000),
+          ...(halted && { halted }),
         };
       }
       left -= length;
