@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { BOSS, BOSSES, BOSS_GEAR, GEAR, GEAR_KINDS, GEAR_RULE, GRADES, GRADE_NAME, LAND_MATERIAL, MATERIALS, MATERIAL_NAME, RESOURCES, RESOURCE_NAME, TROOPS, BRANCH, GROUND_NAME, troopMaterial, type Ground } from "@game/shared";
+import { MOVE_ORDER, FLAME_NAME, BOSS, BOSSES, BOSS_GEAR, GEAR, GEAR_KINDS, GEAR_RULE, GRADES, GRADE_NAME, LAND_MATERIAL, MATERIALS, MATERIAL_NAME, RESOURCES, RESOURCE_NAME, TROOPS, BRANCH, GROUND_NAME, troopMaterial, type Ground } from "@game/shared";
 import { iconSrc } from "../../ui/common.tsx";
 
 const KINDS = { het: "Tất cả", tai: "Tài nguyên", vat: "Vật liệu", do: "Trang bị tướng", khac: "Đồ quý" } as const;
@@ -28,6 +28,9 @@ const ITEMS: readonly Item[] = [
   }))),
   { id: "ngoc_trieu", kind: "khac", name: "Ngọc Triều", picture: iconSrc("diem_trieu"), text: "Tài nguyên quý chỉ có ở Đáy cạn và Rốn Nước. Hiện mới để dành, chưa dùng để mua gì.", facts: [["Lấy ở", "Mỏ lớn ở Đáy cạn và Rốn Nước"], ["Trần", "20 viên mỗi tuần"]] },
   { id: "manh_tuong", kind: "khac", name: "Mảnh tướng", picture: iconSrc("tuong"), text: "Chiêu mộ tướng và rèn kỹ năng. Có hai loại: mảnh sử thi và mảnh huyền thoại.", facts: [["Lấy ở", "Đánh thú, trận thắng đầu tiên mỗi ngày cho nhiều nhất, và trùm thứ Bảy"], ["Chiêu mộ", "20 mảnh sử thi hoặc 40 mảnh huyền thoại"]] },
+  { id: "lenh_doi", kind: "khac", name: MOVE_ORDER.name, picture: iconSrc("trai"), text: "Dời trại đến một ô đất trống hợp lệ ngoài hoặc trong lãnh thổ liên minh. Không thể dời vào vùng nhà của phe khác, vùng chưa mở hoặc Rốn Nước.", facts: [["Khi lập trại", `${MOVE_ORDER.start} lệnh`], ["Chế trong Thùng đồ", `${MOVE_ORDER.trips} chuyến tài nguyên`], ["Nhận thêm", "Thưởng đánh trùm và một số sự kiện"]] },
+  { id: "the_doi_ten", kind: "khac", name: "Thẻ đổi tên", picture: iconSrc("cai_dat"), text: "Đổi biệt danh mà vẫn giữ nguyên tên đăng nhập. Lần đổi đầu tiên không cần thẻ.", facts: [["Cách dùng", "Thêm → Cài đặt → Biệt danh"], ["Từ lần thứ hai", "1 thẻ mỗi lần đổi"], ["Cách nhận", "1 thẻ mỗi lượt xem quảng cáo hợp lệ khi máy chủ bật tính năng này"]] },
+  { id: "lua_thieng", kind: "khac", name: FLAME_NAME, picture: iconSrc("lua_thieng"), text: "Đặt lại nét riêng của trại để chọn hướng phát triển khác.", facts: [["Cách nhận", "Xem quảng cáo khi máy chủ có thưởng Lửa Thiêng"]] },
 ];
 
 /** Sổ vật phẩm: lưới ô đồ bên trái, tờ ghi chép của món đang chọn bên phải. */
