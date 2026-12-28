@@ -189,11 +189,13 @@ describe("trận trùm", () => {
     expect((await sql.query("select count(*)::int as n from bosses")).rows).toEqual([{ n: 1 }]);
     expect(await send(an)).toBeNull();
     await an.until(() => results(an).length > 0, 30_000);
-    // Hạ quá nhanh thì chưa đủ 5 phút, nên phe chưa có điểm.
-    const [{ won, part, points }] = results(an) as [Extract<Report, { kind: "boss" }>];
+    // Hạ nhanh, chưa đủ 5 phút, vẫn được thưởng và phe vẫn có điểm.
+    const [{ won, points, reward }] = results(an) as [Extract<Report, { kind: "boss" }>];
     expect(won).toBe(true);
-    expect(points).toBe(part.minutes >= BOSS_RULE.fight ? BOSS.tuong_canh_nut.points : 0);
-    expect(bosses(an).points.sa_lu).toBe(points);
+    expect(points).toBe(BOSS.tuong_canh_nut.points);
+    expect(reward).toMatchObject({ minutes: BOSS_REWARD.minutes });
+    // Bảng điểm được gửi ở nhịp sau báo cáo.
+    await an.until(() => bosses(an).points.sa_lu === points);
   });
 
   it("đã nhận thưởng ở lượt trước thì lượt sau chỉ được báo kết quả", async () => {

@@ -145,7 +145,7 @@ export function BossCard({ boss: b, spot, camp, units, now, run, blocked, waitin
           )}
         </>
       )}
-      {open && <p className="muted">{me.paid ? "Tuần này bạn đã nhận thưởng của trùm này rồi." : bossEarned(me) ? "Bạn đã đủ phần nhận thưởng." : `Bạn đã đánh ${one.format(me.minutes)}/${BOSS_RULE.fight} phút, chở ${me.trips}/${BOSS_RULE.trips} chuyến. Đủ một trong hai là có thưởng.`} {num(b.fighters)} người đang đánh.</p>}
+      {open && <p className="muted">{me.paid ? "Tuần này bạn đã nhận thưởng của trùm này rồi." : bossEarned(me, b.lootUntil !== null) ? "Bạn đã đủ phần nhận thưởng." : `Hạ được trùm thì ai góp sức cũng có thưởng. Nếu trùm rút đi thì phải đánh đủ ${BOSS_RULE.fight} phút (đã được ${one.format(me.minutes)}) hoặc chở đủ ${BOSS_RULE.trips} chuyến (đã được ${me.trips}).`} {num(b.fighters)} người đang đánh.</p>}
       {!open && <p className="muted">{rule}</p>}
     </div>
   );
@@ -171,9 +171,9 @@ export function BossPanel({ bosses, camp, player, now, onShow, onClose }: { boss
       <p className="muted">Trùm vào thứ Bảy, hai tuần một lần, mỗi lượt kéo dài tối đa {BOSS_RULE.lasts} phút. Quân đánh trùm không chết, chỉ bị thương nhẹ, và không tốn sức bền.</p>
 
       <h3>Phần thưởng</h3>
-      <p>Đánh đủ {BOSS_RULE.fight} phút hoặc chở đủ {BOSS_RULE.trips} chuyến tiếp tế thì được:</p>
+      <p>Hạ được trùm thì ai có quân đánh hoặc có chở tiếp tế đều được thưởng. Trùm rút đi mà chưa gục thì phải đánh đủ {BOSS_RULE.fight} phút hoặc chở đủ {BOSS_RULE.trips} chuyến. Phần thưởng gồm:</p>
       <Prize bag={rewardBag(camp, BOSS_REWARD.trips)} minutes={BOSS_REWARD.minutes} />
-      <p>Thêm {BOSS_REWARD.shards.su_thi} mảnh tướng sử thi và {BOSS_REWARD.shards.huyen_thoai} mảnh tướng huyền thoại. Ai cũng được như nhau, mỗi trùm một lần trong tuần, kể cả khi trùm chưa gục.</p>
+      <p>Thêm {BOSS_REWARD.shards.su_thi} mảnh tướng sử thi và {BOSS_REWARD.shards.huyen_thoai} mảnh tướng huyền thoại. Ai cũng được như nhau, mỗi trùm một lần trong tuần. Máu trùm tính theo số người còn chơi và sức quân trung bình của cả máy chủ.</p>
       <p>Kèm theo là một món trang bị cho tướng: {odd(1 - bosses.odds.tot - bosses.odds.quy)} bậc Thường, {odd(bosses.odds.tot)} bậc Tốt, {odd(bosses.odds.quy)} bậc Quý. Nhận {GEAR_RULE.luck} món liền mà chưa có Quý thì món sau chắc chắn Quý. Đeo ở mục Tướng.</p>
 
       <h3>Năm trùm</h3>
@@ -202,7 +202,7 @@ export function BossReport({ report: { boss, won, share, points, part, paid, rew
     <>
       <p>Bạn đã đánh {one.format(part.minutes)} phút và chở {part.trips} chuyến tiếp tế.{points > 0 && ` Phe được ${num(points)} Điểm Triều.`}{!won && ` Trùm mất ${percent(share)} máu.`}</p>
       {reward ? <p>Được {[...RESOURCES.filter((r) => reward.bag[r]).map((r) => `${num(reward.bag[r]!)} ${RESOURCE_NAME[r].toLowerCase()}`), `${reward.minutes} phút rút ngắn`, `${reward.shards.su_thi} mảnh tướng sử thi`].join(", ")} và {reward.shards.huyen_thoai} mảnh tướng huyền thoại.</p>
-        : <p className="muted">{paid ? "Tuần này bạn đã nhận thưởng của trùm này rồi." : `Chưa đủ phần nhận thưởng: cần đánh ${BOSS_RULE.fight} phút hoặc chở ${BOSS_RULE.trips} chuyến.`}</p>}
+        : <p className="muted">{paid ? "Tuần này bạn đã nhận thưởng của trùm này rồi." : won ? "Bạn chưa góp sức trong trận này nên không có thưởng." : `Trùm chưa gục nên cần đánh đủ ${BOSS_RULE.fight} phút hoặc chở đủ ${BOSS_RULE.trips} chuyến mới có thưởng.`}</p>}
       {reward?.gear && <p className="gear-drop"><GearImage {...reward.gear} /><span>Trang bị: <b className={`grade ${reward.gear.grade}`}>{gearName(reward.gear.kind, reward.gear.grade)}</b>. {reward.gear.kind ? "Đeo cho tướng ở mục Tướng." : "Vào mục Tướng, mở Trang bị để chọn loại."}</span></p>}
       {won && <p className="lore">{BOSS[boss].tale}</p>}
     </>

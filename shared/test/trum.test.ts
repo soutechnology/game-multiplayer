@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  BOSS, BOSSES, BOSS_RULE, SETTINGS, bossBeat, bossDown, bossEarned, bossForecast, bossLeft, bossSlots, bossSupplied, facesNeeded, heardAll, legsLeft, newBossFight, openFace, serverWeek, tideOf,
+  BOSS, BOSSES, BOSS_RULE, SETTINGS, averageStrength, bossBeat, bossDown, bossEarned, bossForecast, bossLeft, bossSlots, bossSupplied, facesNeeded, heardAll, legsLeft, newBossFight, openFace, serverWeek, tideOf,
   type BossFight, type BossSquad,
 } from "../src/index.ts";
 
@@ -109,12 +109,19 @@ describe("luật từng trùm", () => {
     expect(heardAll(deaf)).toBe(false);
   });
 
-  it("tiếp tế không tự hạ gục trùm; đánh 5 phút hoặc giao 3 chuyến là đủ điều kiện", () => {
+  it("tiếp tế không tự hạ gục trùm; trùm rút đi thì cần 5 phút hoặc 3 chuyến, hạ được thì ai góp sức cũng có thưởng", () => {
     for (const boss of BOSSES) {
       const fight = newBossFight(boss, 1, 0.05);
       for (let i = 0; i < 50; i++) bossSupplied(fight);
       expect(bossDown(fight), boss).toBe(false);
     }
-    expect([{ minutes: 5, trips: 0 }, { minutes: 0, trips: 3 }, { minutes: 4.9, trips: 2 }].map(bossEarned)).toEqual([true, true, false]);
+    expect([{ minutes: 5, trips: 0 }, { minutes: 0, trips: 3 }, { minutes: 4.9, trips: 2 }].map((p) => bossEarned(p, false))).toEqual([true, true, false]);
+    expect([{ minutes: 0.1, trips: 0 }, { minutes: 0, trips: 1 }, { minutes: 0, trips: 0 }].map((p) => bossEarned(p, true))).toEqual([true, true, false]);
+  });
+
+  it("mốc sức là trung bình của máy chủ, người quá mạnh chỉ tính tới một mức, người chưa có quân thì bỏ qua", () => {
+    expect(averageStrength([100, 200, 600, 0])).toBe(300);
+    expect(averageStrength([100, 100, 100, 100, 1_000_000])).toBe((400 + 100 * BOSS_RULE.player) / 5);
+    expect(averageStrength([])).toBe(1);
   });
 });
