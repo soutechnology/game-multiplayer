@@ -442,7 +442,7 @@ input.upper { text-transform: uppercase; }
 .luoi > .ally-banner, .luoi > .ally-notice, .luoi > .outlook { grid-column: 1 / -1; }
 .rank-group { display: grid; gap: 6px; }
 .rank-group > header { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 10px; background: linear-gradient(#5a3a1f, #3f2812); color: #ffe9b8; }
-.rank-group > header b { padding: 1px 9px; border-radius: 6px; background: linear-gradient(#ffd98f, #d29748); color: #3d1d05; } .rank-group > header h3 { flex: 1; font-size: 16px; } .rank-group > header span { font-size: 13px; }
+.rank-group > header h3 { flex: 1; font-size: 16px; } .rank-group > header span { font-size: 13px; }
 .line > .ally-figure { flex: none; justify-items: end; text-align: right; }
 .line > .ally-place { flex: none; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; background: #e8d7b2; font-size: 13px; }
 .line > .ally-place.p1 { background: #ffd256; } .line > .ally-place.p2 { background: #d5dde3; } .line > .ally-place.p3 { background: #e2a878; }

@@ -913,7 +913,7 @@ function TargetCard({ spiral, passes, seasonEndsAt, rings, target, site, flag, c
           : !ally ? <p className="warn">Chỉ người trong hội mới công ải được.</p>
           : joins ? <button className="primary" onClick={() => onDispatch({ title: `${fight.side === "attack" ? "Công" : "Thủ"} ${name}`, grounded: true, crew: ids(waiting) })}><Icon name="tan_cong" />Chọn quân {fight.side === "attack" ? "công" : "thủ"} ải ({PASS.stamina} sức bền)</button>
           : !fight && holder?.id === ally.id ? <button className="primary" onClick={() => onDispatch({ title: `Giữ ${name}`, grounded: true, crew: ids(waiting) })}><Icon name="phong_thu" />Chọn quân giữ ải ({PASS.stamina} sức bền)</button>
-          : !fight && (pass.leads ? <button className="primary" onClick={() => order("start")}><Icon name="tan_cong" />Phát lệnh công ải</button> : <p className="muted">Chờ chủ hoặc phó hội phát lệnh công.</p>)}
+          : !fight && (pass.leads ? <button className="primary" onClick={() => order("start")}><Icon name="tan_cong" />Phát lệnh công ải</button> : <p className="muted">Chờ Minh chủ hoặc Phó minh chủ phát lệnh công.</p>)}
       </div>
     );
   }

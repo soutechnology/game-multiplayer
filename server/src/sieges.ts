@@ -126,7 +126,7 @@ export class Sieges {
 
   private commander(player: Player): Alliance {
     const ally = this.world.alliances.of(player.id);
-    if (!ally || !isOfficer(ally.members.get(player.id)!.rank)) throw new CommandError("Chỉ chủ liên minh và phó mới làm được việc này.");
+    if (!ally || !isOfficer(ally.members.get(player.id)!.rank)) throw new CommandError("Chỉ Minh chủ và Phó minh chủ mới làm được việc này.");
     return ally;
   }
 
@@ -200,7 +200,7 @@ export class Sieges {
     if (siege.plea === how) return this.record(siege, player, commandId);
     await this.record({ ...siege, plea: how }, player, commandId);
     siege.plea = how;
-    await this.tell(siege, `${player.name} xin đầu hàng, ${how === "rut" ? "dời về vùng nhà" : `ở lại và nộp cống ${SURRENDER.days} ngày`}. Chủ liên minh hoặc phó bên chiếm trại trả lời được. Hết Giờ Chiến mà không trả lời thì coi như đồng ý.`);
+    await this.tell(siege, `${player.name} xin đầu hàng, ${how === "rut" ? "dời về vùng nhà" : `ở lại và nộp cống ${SURRENDER.days} ngày`}. Minh chủ hoặc Phó minh chủ bên chiếm trại trả lời được. Hết Giờ Chiến mà không trả lời thì coi như đồng ý.`);
   }
 
   private async answer(player: Player, siegeId: string, yes: boolean, commandId: string): Promise<void> {

@@ -230,8 +230,8 @@ export class Alliances {
     const ally = this.of(player.id);
     if (!ally) throw new CommandError("Bạn chưa vào liên minh nào.");
     if (ranks.length && !ranks.includes(ally.members.get(player.id)!.rank)) {
-      throw new CommandError(ranks.includes("r3") ? "Phải từ bậc R3 mới làm được việc này."
-        : ranks.includes("pho") ? "Chỉ chủ liên minh và phó mới làm được việc này." : "Chỉ chủ liên minh mới làm được việc này.");
+      throw new CommandError(ranks.includes("r3") ? "Phải từ bậc Trưởng lão mới làm được việc này."
+        : ranks.includes("pho") ? "Chỉ Minh chủ và Phó minh chủ mới làm được việc này." : "Chỉ Minh chủ mới làm được việc này.");
     }
     return ally;
   }
@@ -350,7 +350,7 @@ export class Alliances {
   private async leave(player: Player, commandId: string): Promise<void> {
     const ally = this.mine(player);
     if (ally.members.size === 1) return this.disband(player, ally, commandId);
-    if (ally.members.get(player.id)!.rank === "chu") throw new CommandError("Hãy giao quyền chủ liên minh cho người khác trước khi rời đi.");
+    if (ally.members.get(player.id)!.rank === "chu") throw new CommandError("Hãy giao quyền minh chủ cho người khác trước khi rời đi.");
     await this.drop(ally, player, player, `${player.name} đã rời liên minh.`, commandId);
   }
 
@@ -404,8 +404,8 @@ export class Alliances {
     const name = this.world.players.get(targetId)!.name;
     const news = make({
       kind: "text",
-      text: rank === "chu" ? `${name} là chủ liên minh mới.`
-        : `${name} ${RANK_LEVEL[rank] > RANK_LEVEL[target.rank] ? "được phong" : "chuyển xuống"} R${RANK_LEVEL[rank]} ${RANK_NAME[rank]}.`,
+      text: rank === "chu" ? `${name} là Minh chủ mới.`
+        : `${name} ${RANK_LEVEL[rank] > RANK_LEVEL[target.rank] ? "được phong" : "chuyển xuống"} ${RANK_NAME[rank]}.`,
     });
     const set = (tx: Transaction<Database>, id: string, value: AllyRank) => tx.updateTable("alliance_members").set({ rank: value }).where("player_id", "=", id).execute();
     await this.save(player, commandId, async (tx) => {

@@ -9,18 +9,18 @@ Ký hiệu: ✅ đã có trong game · 🟡 có một phần · 📝 mới là k
 ## ✅ Lập và quản lý liên minh
 
 - Cần Bậc Trại 4, tốn 2.000 thức ăn và 2.000 gỗ. Chọn tên và ký hiệu 2 đến 4 chữ. Màu địa bàn được bốc ngẫu nhiên.
-- Chỉ nhận người cùng phe, tối đa 80 người. Chủ liên minh chọn cho vào tự do hoặc phải duyệt.
+- Chỉ nhận người cùng phe, tối đa 80 người. Minh chủ chọn cho vào tự do hoặc phải duyệt.
 - Tên 3 đến 24 ký tự, ký hiệu 2 đến 4 ký tự. Nhập sai thì màn lập liên minh nói rõ sai ở đâu.
-- **Huy hiệu:** 4 hình khiên, 8 dấu hiệu, chủ và phó đổi được.
+- **Huy hiệu:** 4 hình khiên, 8 dấu hiệu, minh chủ và Phó minh chủ đổi được.
 - **Hồ sơ:** thông báo cho thành viên (tối đa 300 ký tự), giới thiệu cho người ngoài đọc (tối đa 120 ký tự), Bậc Trại tối thiểu để vào.
 
-| Bậc | Chức | Được làm |
-| --- | --- | --- |
-| R5 | Chủ liên minh | Toàn quyền. Muốn rời đi thì phải giao quyền trước |
-| R4 | Phó | Cắm và tháo cờ, tuyên chiến, sửa hồ sơ, phong bậc R1 đến R3, mời người bậc thấp hơn ra |
-| R3 | Tinh anh | Duyệt người xin vào |
-| R2 | Nòng cốt | Bậc ghi nhận |
-| R1 | Thành viên | Người mới vào |
+| Chức danh | Quyền hạn |
+| --- | --- |
+| Minh chủ | Toàn quyền. Muốn rời đi thì phải giao quyền trước |
+| Phó minh chủ | Cắm và tháo cờ, tuyên chiến, sửa hồ sơ, đổi chức danh cho ba bậc dưới mình, mời người bậc thấp hơn ra |
+| Trưởng lão | Duyệt người xin vào |
+| Trụ cột | Bậc ghi nhận |
+| Thành viên | Người mới vào |
 
 - **Cống hiến:** bảng xếp theo điểm tài nguyên đã góp và số việc đã giúp, có bảng tuần (tính lại 22 giờ tối Chủ nhật) và bảng tổng. Chưa đổi được thành thưởng.
 - **Lực chiến liên minh:** cộng 50 người cao nhất, như bảng xếp hạng.
@@ -43,7 +43,7 @@ Mỗi cột cờ là một thành lũy nhỏ. Đất của mỗi liên minh tô 
 | Cách cột liên minh khác | Ít nhất 21 ô, tức ngoài vòng đất quanh cột của họ, trừ chỗ vừa hạ cờ của họ |
 | Số cột | Cấp liên minh 1 được 5, mỗi cấp thêm 3, thêm 1 cho mỗi cấp nghiên cứu Nối cờ |
 | Quân trong thành | 6 đạo, mỗi cấp liên minh thêm 2. Đánh từ trong thành thủ thêm 20%, không bị đánh lẻ |
-| Tháo cột | Chủ và phó tháo được mọi cột trừ cột gốc và cột đang cháy, không hoàn tài nguyên |
+| Tháo cột | Minh chủ và Phó minh chủ tháo được mọi cột trừ cột gốc và cột đang cháy, không hoàn tài nguyên |
 | Giá | Cột đầu miễn phí. Sau đó cột thứ n tốn n × 8.000 gỗ và n × 3.000 đá, không tính cột đầu |
 | Thời gian dựng | 30 phút |
 
@@ -64,7 +64,7 @@ Cờ ở vùng rìa không ai hạ được.
 
 ## ✅ Nghiên cứu chung
 
-Chủ liên minh và Phó chọn, mỗi lúc một nhánh, tối đa 10 cấp mỗi nhánh.
+Minh chủ chọn, mỗi lúc một nhánh, tối đa 10 cấp mỗi nhánh.
 
 | Nhánh | Mỗi cấp cho |
 | --- | --- |

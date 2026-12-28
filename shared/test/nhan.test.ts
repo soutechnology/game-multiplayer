@@ -10,7 +10,7 @@ describe("tên, ký hiệu và cấp bậc liên minh", () => {
     expect(tag("LUAHONG")).toBe("Ký hiệu dài tối đa 4 ký tự, đang có 7.");
     expect(tag("A-B")).toMatch(/chỉ được gồm/);
   });
-  it("phó chỉ đổi bậc trong R1 đến R3, không ai động được người trên mình", () => {
+  it("phó chỉ đổi bậc trong ba bậc thấp nhất, không ai động được người trên mình", () => {
     expect(canPromote("pho", "thanh_vien", "r3")).toBe(true);
     expect(canPromote("pho", "r3", "pho")).toBe(false);
     expect(canPromote("chu", "pho", "chu")).toBe(true);

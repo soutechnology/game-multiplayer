@@ -5,8 +5,8 @@ Liên minh giúp xây nhanh hơn, mở đất, dời trại và được báo đ
 - Lập cần Bậc Trại 4, tốn 2.000 thức ăn, 2.000 gỗ.
 - Chỉ nhận người cùng phe, tối đa 80 người. Vào liên minh có sẵn thì không cần Bậc Trại.
 - Ký hiệu 2 đến 4 ký tự, tên 3 đến 24 ký tự. Lúc lập chọn huy hiệu.
-- Năm bậc: R5 Chủ liên minh, R4 Phó, R3 Tinh anh, R2 Nòng cốt, R1 Thành viên. R3 trở lên duyệt người xin vào. Phó phong được R1 đến R3. Chủ muốn rời đi phải giao quyền trước.
-- Chủ và Phó viết thông báo, lời giới thiệu và đặt Bậc Trại tối thiểu để vào, ở mục Quản lý.
+- Từ cao xuống thấp gồm Minh chủ, Phó minh chủ, Trưởng lão, Trụ cột và Thành viên. Từ Trưởng lão trở lên được duyệt người xin vào. Phó minh chủ được thay đổi ba chức danh dưới mình. Minh chủ phải chuyển quyền trước khi rời liên minh.
+- Minh chủ và Phó minh chủ viết thông báo, lời giới thiệu và đặt Bậc Trại tối thiểu để vào, ở mục Quản lý.
 - Mục Cống hiến xếp hạng ai góp kho và giúp đồng minh nhiều nhất trong tuần và từ trước tới nay.
 
 ## Việc nên làm mỗi ngày
@@ -30,9 +30,9 @@ Mỗi cột cờ là một thành lũy nhỏ. Đưa quân tới cờ của liên
 | Giá | Cột đầu miễn phí. Cột thứ hai 8.000 gỗ, 3.000 đá, mỗi cột sau đắt thêm chừng đó |
 | Thời gian dựng | 30 phút |
 
-- Chủ liên minh và Phó cắm cờ. Cột đầu tiên phải ở vùng nhà của phe mình.
+- Minh chủ và Phó minh chủ cắm cờ. Cột đầu tiên phải ở vùng nhà của phe mình.
 - Cột sau cắm được cả trên mặt nước, xem [Thuyền và biển](Thuy%E1%BB%81n-v%C3%A0-bi%E1%BB%83n#%C4%91%E1%BA%A5t-bi%E1%BB%83n-c%E1%BB%A7a-li%C3%AAn-minh).
-- Chủ và Phó tháo được cột không còn cần, trừ cột gốc, để cắm chỗ khác.
+- Minh chủ và Phó minh chủ tháo được cột không còn cần, trừ cột gốc, để cắm chỗ khác.
 - Mất một cột thì phần đất phía sau, nếu đứt khỏi cột gốc, cũng tắt theo.
 - Cờ mở mây quanh nó cho mọi thành viên. Quân đứng trong đất liên minh được tiếp tế thức ăn.
 - Muốn hạ cờ phe khác, xem [Vùng giữa và chiến tranh](V%C3%B9ng-gi%E1%BB%AFa-v%C3%A0-chi%E1%BA%BFn-tranh).

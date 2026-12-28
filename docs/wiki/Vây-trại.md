@@ -2,7 +2,7 @@ Chỉ trại đặt trong vùng giữa mới bị vây. Trại ở vùng nhà kh
 
 ## Diễn biến
 
-1. **Tuyên chiến.** Chủ liên minh hoặc Phó bấm. Báo trước ít nhất 24 giờ.
+1. **Tuyên chiến.** Minh chủ hoặc Phó minh chủ bấm. Báo trước ít nhất 24 giờ.
 2. **Chủ trại có 12 giờ** để bỏ chỗ, dời về vùng nhà và giữ nguyên mọi thứ.
 3. **Giờ Chiến** là 19 đến 22 giờ thứ Ba, thứ Năm và Chủ nhật, giờ Việt Nam. Trại có ba mặt, vỡ 2 mặt là mất trại.
 4. **Giữ được** thì trại có khiên 48 giờ, và liên minh kia phải chờ 3 ngày mới tuyên chiến lại được.

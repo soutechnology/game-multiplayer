@@ -43,7 +43,7 @@ function Surrender({ siege, leader, camp, now, run }: { siege: SiegeView; leader
         <p className="warn">{owner.name} xin đầu hàng, {PLEA[plea]}. Không trả lời trước khi hết Giờ Chiến thì coi như đồng ý.</p>
         {plea === "o_lai" && <p className="muted">Trong {SURRENDER.days} ngày, mỗi ngày những người đã đánh trận này được chia một phần của cải ngoài Hố Trữ của {owner.name}, tối đa bằng {SURRENDER.tributeTrips * 100}% một chuyến chở của họ. Hai bên không đánh nhau tới khi hết hạn.</p>}
         {leader ? <div className="row"><Confirm text="Đồng ý" onYes={() => run({ t: "siegeAnswer", siege: siege.id, yes: true })} /><Confirm text="Từ chối" onYes={() => run({ t: "siegeAnswer", siege: siege.id, yes: false })} /></div>
-          : <p className="muted">Chủ liên minh hoặc phó trả lời được.</p>}
+          : <p className="muted">Minh chủ hoặc Phó minh chủ trả lời được.</p>}
       </div>
     );
   }
@@ -126,7 +126,7 @@ export function DeclareCard({ other, tribute, ally, camp, player, now, pace, run
   const { marks, safeUntil: safe, siege } = other.camp;
   if (siege) return <p className="muted">{siege === "occupied" ? "Trại này đang bị một liên minh chiếm." : "Trại này đang bị một liên minh tuyên chiến."}</p>;
   if (safe > now) return <p className="muted">Trại này còn được bảo vệ {left(safe, now)}, chưa đánh được.</p>;
-  if (!ally || !isOfficer(ally.rank)) return <p className="muted">Chủ liên minh hoặc phó mới tuyên chiến được với trại này.</p>;
+  if (!ally || !isOfficer(ally.rank)) return <p className="muted">Minh chủ hoặc Phó minh chủ mới tuyên chiến được với trại này.</p>;
   if (marksOf(camp) - marks > SIEGE.marksGap) return <p className="muted">Trại này kém bạn quá {SIEGE.marksGap} Bậc Trại nên không tuyên chiến được.</p>;
   const { opensAt } = nextWindow(now + (SIEGE.noticeHours * 3_600_000) / pace, pace);
   return (
