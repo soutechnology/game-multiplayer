@@ -87,7 +87,7 @@ export function Play() {
           <dt>Thứ Hai</dt><dd>Xem lịch thiên tai và phòng trước.</dd>
           <dt>Thứ Tư</dt><dd>Thiên tai ập tới, từ 6 giờ sáng tới 6 giờ chiều.</dd>
           <dt>Thứ Bảy, hai tuần một lần</dt><dd>Trùm hiện lúc 12, 20 và 22 giờ.</dd>
-          <dt>Mỗi ngày</dt><dd>Nhận thưởng nhiệm vụ, giúp đồng minh, thắng một bầy thú, giao việc cho các đạo, luyện một mẻ lính.</dd>
+          <dt>Mỗi ngày</dt><dd>Nhận thưởng nhiệm vụ, giúp đồng minh, thắng một bầy thú, cử các đạo đi thu thập, luyện một mẻ lính.</dd>
         </dl>
       </section>
     </>

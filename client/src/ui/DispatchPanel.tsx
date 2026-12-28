@@ -68,14 +68,12 @@ export function DispatchPanel({ camp, player, x, y, found, site, foodCut, title:
 
   const boost = useContext(BoostContext);
   const title = mission ?? (site?.kind === "beast" ? `Đánh ${foeName(site)} cấp ${site.level}` : site?.kind === "node" && site.mine?.sea && site.resource === "luong" ? "Đánh cá" : site?.kind === "node" ? `Thu thập ${GOOD_NAME[site.resource].toLowerCase()}` : found ? "Dựng doanh trại" : fleet ? "Cho thuyền ra khơi" : "Đóng quân");
-  /** Bãi và bầy thú thường ở vùng nhà thì giao việc được, đạo tự đi tiếp tới hết phần có ích của ngày. */
-  const canChore = (site?.kind === "node" ? !site.mine : site?.kind === "beast" && !site.bandit) && !isWarLand(x, y) && homeFaction(x, y) === player.faction;
   /** Đã bấm một lần dù biết sẽ thua, chờ bấm xác nhận. */
   const [sure, setSure] = useState(false);
-  const send = async (chore: boolean) => {
+  const send = async () => {
     if (outlook?.tone === "bad" && !sure) return setSure(true);
     setBusy(true);
-    if (await run({ t: "dispatch", troops: picked, x, y, ...(raid && { raid }), ...(siege && { siege }), ...(boss && { boss }), ...(leaders && { leaders }), ...(found && { found }), ...(chore && { chore }) })) onClose();
+    if (await run({ t: "dispatch", troops: picked, x, y, ...(raid && { raid }), ...(siege && { siege }), ...(boss && { boss }), ...(leaders && { leaders }), ...(found && { found }) })) onClose();
     else setBusy(false);
   };
   let outlook: { text: string; tone: string } | null = null;
@@ -159,11 +157,7 @@ export function DispatchPanel({ camp, player, x, y, found, site, foodCut, title:
             <p>Đi là thua.{expected && ` ${expected}`} Bạn vẫn muốn đi?</p>
             <button onClick={() => setSure(false)}>Thôi</button>
           </div>}
-          <button className="primary" disabled={(count === 0 && !solo) || problem !== null || tooFar || tired || busy} onClick={() => void send(false)}><Icon name="hanh_quan" />{sure && outlook?.tone === "bad" ? "Vẫn đi" : canChore ? "Đi một chuyến" : "Xuất phát"}</button>
-          {canChore && <>
-            <button disabled={(count === 0 && !solo) || problem !== null || tooFar || tired || busy || outlook?.tone === "bad"} onClick={() => void send(true)}><Icon name="thoi_gian" />Giao việc cả ngày</button>
-            <p className="muted">{site?.kind === "beast" ? "Đạo tự săn hết bầy này tới bầy khác vừa sức quanh trại, tới khi hết sức bền." : `Đạo tự đi lấy ${GOOD_NAME[site!.kind === "node" ? site!.resource : "go"].toLowerCase()} hết chuyến này tới chuyến khác, tới khi đủ phần có ích của hôm nay.`} Xong thì tự về nghỉ.</p>
-          </>}
+          <button className="primary" disabled={(count === 0 && !solo) || problem !== null || tooFar || tired || busy} onClick={() => void send()}><Icon name="hanh_quan" />{sure && outlook?.tone === "bad" ? "Vẫn đi" : gathering ? "Thu thập tài nguyên" : "Xuất phát"}</button>
         </>
       )}
       </>}

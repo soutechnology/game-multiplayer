@@ -56,6 +56,4 @@ Khung bầy thú trên bản đồ ghi sẵn phần thưởng, giá chữa số 
 
 Mỗi trận tốn 10 sức bền. Tối đa 240, hồi 10 mỗi giờ, tức là đầy lại sau 24 giờ.
 
-**Giao việc cả ngày** thì đạo tự săn hết bầy này tới bầy khác quanh trại, chỉ chọn bầy mà còn giữ được từ 80% quân. Đạo nghỉ khi hết sức bền hoặc quá nhiều người bị thương.
-
 Bầy bị hạ mọc lại sau 2 giờ.

@@ -80,5 +80,5 @@ Dưới màn hình có năm nút: **Trại, Bản đồ, Tướng, Liên minh, T
 - **Xây hoặc học còn dưới 5 phút** thì chạm là xong ngay, không tốn gì.
 - **Vùng rìa không ai đánh được bạn.** Chỉ khi quân hoặc trại vào [vùng giữa](V%C3%B9ng-gi%E1%BB%AFa-v%C3%A0-chi%E1%BA%BFn-tranh) mới có rủi ro.
 - **Đừng để lính nhiều hơn mức nuôi nổi.** Xem [Dân số và thức ăn](D%C3%A2n-s%E1%BB%91-v%C3%A0-th%E1%BB%A9c-%C4%83n).
-- **Bấm Giao việc cả ngày** để một đạo tự đi hái hoặc đi săn hết chuyến này tới chuyến khác.
+- **Đạo đi về rồi thì cử tiếp.** Đạo không tự đi chuyến nữa.
 - **Trại mới được gấp đôi điểm nghề** trong 3 ngày đầu, nên ba ngày này lên Bậc Trại nhanh nhất.

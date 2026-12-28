@@ -57,7 +57,7 @@ Xem hình ở [Bản đồ và các vùng](B%E1%BA%A3n-%C4%91%E1%BB%93-v%C3%A0-c
 
 1. Nhận thưởng nhiệm vụ, dọn bãi trong trại, bấm **Giúp hết** cho đồng minh.
 2. Thắng một bầy thú. Trận thắng đầu tiên mỗi ngày cho nhiều mảnh tướng nhất.
-3. Bấm **Giao việc cả ngày** cho các đạo. Ba vòng đầu mỗi ngày được đủ 100%.
+3. Cử các đạo đi bấm **Thu thập tài nguyên**. Ba vòng đầu mỗi ngày được đủ 100%.
 4. Luyện một mẻ lính ở mỗi bãi tập, bấm **Dò tiếp** rồi chọn chỗ cho trinh sát dò.
 5. Làm hai hoặc ba nghề khác nhau, vì mỗi nghề chỉ 100 điểm đầu trong ngày được tính đủ.
 
