@@ -1,12 +1,16 @@
-import { useState } from "react";
+import { useContext, useEffect, useState } from "react";
 import {
   FLAME_NAME, GEAR, GEAR_KINDS, GEAR_RULE, GRADES, GRADE_NAME, MATERIALS, MATERIAL_NAME, RESOURCES, RESOURCE_NAME, TROOPS, BRANCH, gearName, gearShare, troopMaterial,
   type CampState, type Good, type Grade,
 } from "@game/shared";
-import { Icon, Sheet, homeOf, iconSrc, num, brief } from "./common.tsx";
+import { CloseButton, Icon, SheetPhaseContext, homeOf, iconSrc, num, brief } from "./common.tsx";
 
-const KINDS = { het: "Tất cả", tai: "Tài nguyên", vat: "Vật liệu", do: "Trang bị", quy: "Đồ quý" } as const;
+const KINDS = {
+  het: ["Tất cả", "kho_do"], tai: ["Tài nguyên", "luong"], vat: ["Vật liệu", "go_noi"], do: ["Trang bị", "tan_cong"], quy: ["Đồ quý", "diem_trieu"],
+} as const;
 type Kind = keyof typeof KINDS;
+/** Thùng luôn đủ chừng này ô, ít đồ thì vẫn ra cái thùng chứ không trống hoác. */
+const SLOTS = 30;
 
 interface Item {
   id: string; kind: Exclude<Kind, "het">; name: string; picture: string; count: number; grade?: Grade; text: string;
@@ -57,18 +61,27 @@ function holdings(camp: CampState, gather: (good: Good) => void, leaders: () => 
   return [...items, ...rare.filter((i) => i.count > 0)];
 }
 
-/** Thùng đồ: các ô đồ bên trái, ghi chép về món đang chọn bên phải. */
+/** Thùng đồ: khung đá như phòng tướng. Bên trái chọn ngăn, giữa là các ô đồ, bên phải soi món đang chọn. */
 export function BagPanel({ camp, onGather, onLeaders, onClose }: { camp: CampState; onGather: (good: Good) => void; onLeaders: () => void; onClose: () => void }) {
+  const phase = useContext(SheetPhaseContext);
   const [kind, setKind] = useState<Kind>("het");
   const [chosen, setChosen] = useState("luong");
-  const found = holdings(camp, onGather, onLeaders).filter((i) => kind === "het" || i.kind === kind);
+  useEffect(() => {
+    const close = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    addEventListener("keydown", close);
+    return () => removeEventListener("keydown", close);
+  }, [onClose]);
+  const all = holdings(camp, onGather, onLeaders);
+  const found = all.filter((i) => kind === "het" || i.kind === kind);
   const item = found.find((i) => i.id === chosen) ?? found[0];
   return (
-    <Sheet title="Thùng đồ" icon={<Icon name="kho_do" size={52} />} onClose={onClose} wide>
-      <div className="bag-kinds" role="group" aria-label="Nhóm đồ">
-        {(Object.keys(KINDS) as Kind[]).map((k) => <button key={k} type="button" className={k === kind ? "primary" : ""} aria-pressed={k === kind} onClick={() => setKind(k)}>{KINDS[k]}</button>)}
-      </div>
-      <div className="cols bag-room">
+    <div className={`sheet-back ${phase}`} onPointerDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <section className="bag" role="dialog" aria-label="Thùng đồ">
+        <header><Icon name="kho_do" size={52} /><h2>Thùng đồ</h2></header>
+        <CloseButton onClick={onClose} />
+        <nav className="bag-kinds" aria-label="Ngăn đồ">
+          {(Object.keys(KINDS) as Kind[]).map((k) => <button key={k} type="button" aria-pressed={k === kind} onClick={() => setKind(k)}><Icon name={KINDS[k][1]} size={30} />{KINDS[k][0]}</button>)}
+        </nav>
         <ul className="bag-grid">
           {found.map((i) => (
             <li key={i.id}>
@@ -78,17 +91,18 @@ export function BagPanel({ camp, onGather, onLeaders, onClose }: { camp: CampSta
               </button>
             </li>
           ))}
+          {Array.from({ length: Math.max(0, SLOTS - found.length) }, (_, n) => <li key={n} className="hollow" aria-hidden="true" />)}
         </ul>
         {item ? (
-          <article className="bag-note" aria-live="polite">
-            <img src={item.picture} alt="" />
+          <article className={`bag-note ${item.grade ?? ""}`} aria-live="polite">
+            <div className="bag-show" key={item.id}><img src={item.picture} alt="" /></div>
             <h3>{item.name}</h3>
-            <p>Đang có <b>{num(item.count)}</b></p>
-            <p>{item.text}</p>
-            {item.go && <button type="button" className="primary" onClick={item.go.run}>{item.go.label}</button>}
+            <p className="bag-count">Đang có <b>{num(item.count)}</b></p>
+            <p className="bag-text">{item.text}</p>
+            {item.go && <button type="button" className="stone" onClick={item.go.run}>{item.go.label}</button>}
           </article>
-        ) : <p className="muted">Chưa có món nào thuộc nhóm này. Đánh trùm và đánh thú để kiếm thêm.</p>}
-      </div>
-    </Sheet>
+        ) : <article className="bag-note"><p className="bag-text">Ngăn này còn trống. Đánh trùm và đánh thú để kiếm thêm.</p></article>}
+      </section>
+    </div>
   );
 }
