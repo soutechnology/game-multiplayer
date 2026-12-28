@@ -5,6 +5,7 @@ import { login, register } from "../net.ts";
 import { phoneBlocked, phoneWords } from "../screen.ts";
 import { RecoverForm } from "../ui/RecoverForm.tsx";
 import { reducedMotion } from "./gl.ts";
+import { Policy } from "./Policy.tsx";
 
 /** onRefused: mã đã nhập ở cổng không còn dùng được, quay ra cổng. */
 interface Entry { onSignedIn: (result: AuthResult) => void; onCharge: () => void; onRefused: (message: string) => void }
@@ -66,8 +67,10 @@ function Secret({ value, onChange, fresh }: { value: string; onChange: (value: s
   );
 }
 
-/** Ghi danh chỉ cần tên và mật khẩu. Tạo xong tài khoản thì sang trang chọn phe. */
+/** Xác nhận riêng điều khoản và xử lý dữ liệu trước khi ghi danh. */
 function Enlist({ onSignedIn, onCharge, onRefused }: Entry) {
+  const [terms, setTerms] = useState(false);
+  const [privacy, setPrivacy] = useState(false);
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<{ text: string; about?: "name" | "password" } | null>(null);
@@ -86,12 +89,13 @@ function Enlist({ onSignedIn, onCharge, onRefused }: Entry) {
   };
   const submit = async (event: FormEvent) => {
     event.preventDefault();
+    if (busy || !terms || !privacy) return;
     if (!nameCheck.success) return complain(name ? nameCheck.error.issues[0]!.message : "Bạn đặt tên đăng nhập nhé.", "name");
     if (!passwordCheck.success) return complain(password ? passwordCheck.error.issues[0]!.message : "Bạn đặt mật khẩu nhé.", "password");
     setError(null);
     setBusy(true);
     try {
-      const result = await register(name, password);
+      const result = await register(name, password, terms, privacy);
       audio.play("trieu");
       onCharge();
       setTimeout(() => onSignedIn(result), reducedMotion() ? 0 : 1300);
@@ -111,7 +115,15 @@ function Enlist({ onSignedIn, onCharge, onRefused }: Entry) {
         <Secret fresh value={password} onChange={(v) => { setPassword(v); setError(null); }} />
       </Slot>
       {shownError && <p className="error" role="alert">{shownError}</p>}
-      <div className="deeds"><button className="forge" disabled={busy}>{busy ? "Đang ghi tên…" : "Ghi danh"}</button></div>
+      <div className="consent">
+        <input type="checkbox" id="agree-terms" aria-label="Tôi đồng ý với Điều khoản sử dụng" required checked={terms} disabled={busy} onChange={(e) => { setTerms(e.target.checked); setError(null); }} />
+        <span><label htmlFor="agree-terms">Tôi đồng ý với </label><Policy start={1} label="Điều khoản sử dụng" />.</span>
+      </div>
+      <div className="consent">
+        <input type="checkbox" id="agree-privacy" aria-label="Tôi đồng ý cho xử lý dữ liệu theo Chính sách dữ liệu cá nhân" required checked={privacy} disabled={busy} onChange={(e) => { setPrivacy(e.target.checked); setError(null); }} />
+        <span><label htmlFor="agree-privacy">Tôi đồng ý cho xử lý dữ liệu theo </label><Policy start={2} label="Chính sách dữ liệu cá nhân" />.</span>
+      </div>
+      <div className="deeds"><button className="forge" disabled={busy || !terms || !privacy}>{busy ? "Đang ghi tên…" : "Ghi danh"}</button></div>
     </form>
   );
 }

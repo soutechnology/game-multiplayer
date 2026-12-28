@@ -21,7 +21,10 @@ export const Nickname = z.string().transform((s) => s.normalize("NFC").trim().re
   .pipe(z.string().min(3, "Biệt danh cần ít nhất 3 ký tự.").max(20, "Biệt danh dài tối đa 20 ký tự.")
     .regex(/^[\p{L}\p{N}]+(?: [\p{L}\p{N}]+)*$/u, "Chỉ dùng chữ, số và khoảng trắng."));
 
+export const TERMS_VERSION = "vn-1";
 export const RegisterBody = z.object({
+  terms: z.literal(TERMS_VERSION, { error: "Hãy đọc và đồng ý với điều khoản hiện hành trước khi ghi danh." }),
+  privacy: z.literal(true, { error: "Hãy xác nhận chính sách dữ liệu trước khi ghi danh." }),
   name: z.string().trim().min(3, "Tên cần ít nhất 3 ký tự.").max(20, "Tên dài tối đa 20 ký tự.").regex(NAME_PLAIN, NAME_RULE),
   password: newPassword,
   proof: SignupProof.optional(),
@@ -32,7 +35,7 @@ export const RegisterBody = z.object({
   ...person,
 });
 /** Thế giới 1 gửi sang thế giới mới một tài khoản đã có sẵn, tên có thể được đặt từ trước khi siết quy tắc. */
-export const MovedBody = RegisterBody.extend({ name: z.string().trim().min(1).max(20) });
+export const MovedBody = RegisterBody.omit({ terms: true, privacy: true }).extend({ name: z.string().trim().min(1).max(20) }).transform((data) => ({ ...data, terms: null, privacy: null }));
 /** Chọn phe và dựng trại cho tài khoản vừa tạo. */
 export const StartBody = z.object({ faction: z.enum(FACTIONS), ...person });
 export const LoginBody = z.object({ name: z.string().trim().min(1).max(20), password: z.string().min(1).max(200), invite: z.string().max(40).optional() });

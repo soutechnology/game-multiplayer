@@ -113,7 +113,7 @@ describe("mã khôi phục", () => {
 });
 
 describe("tạo tài khoản trước, chọn phe sau", () => {
-  const signUp = (name: string) => post("/api/register", { name, password: OLD });
+  const signUp = (name: string) => post("/api/register", { terms: "vn-1", privacy: true, name, password: OLD });
   const start = (token: string, payload: object = { faction: "sa_lu", origin: "thay_la", leader: "sa_nhuoc_lan" }) =>
     app.inject({ method: "POST", url: "/api/start", headers: { authorization: `Bearer ${token}` }, payload });
 
@@ -153,7 +153,7 @@ describe("tạo tài khoản trước, chọn phe sau", () => {
 describe("chống đăng ký bằng máy", () => {
   const solved = async (remoteAddress: string) => solve((await app.inject({ method: "POST", url: "/api/signup-puzzle", remoteAddress })).json() as SignupPuzzle);
   const join = (name: string, proof: object | undefined, remoteAddress = "203.0.113.7") =>
-    app.inject({ method: "POST", url: "/api/register", payload: { name, password: OLD, faction: "hai_dang", proof }, remoteAddress });
+    app.inject({ method: "POST", url: "/api/register", payload: { terms: "vn-1", privacy: true, name, password: OLD, faction: "hai_dang", proof }, remoteAddress });
 
   it("không có lời giải, sửa đề, giải của mạng khác hay dùng lại đều bị từ chối", async () => {
     await app.close();

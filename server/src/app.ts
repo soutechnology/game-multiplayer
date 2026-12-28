@@ -171,9 +171,9 @@ export async function createApp({ databaseUrl, appOrigins = [], logger = false, 
     const { name, password, faction, origin, leader, proof, invite } = body.data;
     const here = async () => {
       const hash = await hashPassword(password);
-      return createSession(db, faction ? await world.register(name, hash, faction, origin, leader) : await world.signUp(name, hash), prefix);
+      return createSession(db, faction ? await world.register(name, hash, faction, origin, leader, body.data.terms) : await world.signUp(name, hash, body.data.terms), prefix);
     };
-    const enrol = () => (!worlds ? here() : faction ? worlds.register(body.data, request.ip, here) : worlds.signUp(name, here));
+    const enrol = () => (!worlds || body.data.terms === null ? here() : faction ? worlds.register(body.data, request.ip, here) : worlds.signUp(name, here));
     // Thế giới phụ chỉ nhận tài khoản do thế giới 1 gửi sang, nên mã mời đã được kiểm rồi.
     const create = () => (inviteGate && number === 1 ? withInvite(db, invite, name, enrol) : enrol());
     const token = await (signupGuard ? guard.pass(request.ip, proof, create) : create());

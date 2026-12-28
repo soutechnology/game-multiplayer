@@ -205,7 +205,7 @@ export class Worlds {
 
   /** Dựng trại cho tài khoản ở thế giới 1. Thế giới 1 hết chỗ thì tài khoản dọn hẳn sang thế giới mới, giữ nguyên tên và mật khẩu. */
   async start(id: string, body: Start, ip: string, here: () => Promise<string>): Promise<string> {
-    const { name, password_hash, recovery_hash } = await this.db.selectFrom("accounts").select(["name", "password_hash", "recovery_hash"]).where("id", "=", id).executeTakeFirstOrThrow();
+    const { name, password_hash, recovery_hash, terms_version, terms_accepted_at } = await this.db.selectFrom("accounts").select(["name", "password_hash", "recovery_hash", "terms_version", "terms_accepted_at"]).where("id", "=", id).executeTakeFirstOrThrow();
     return this.holding(name, () => this.settle(here, async (world) => {
       const there = this.db.withSchema(schemaOf(world));
       const named = () => there.selectFrom("accounts").select("id").where((eb) => eb(eb.fn("lower", ["name"]), "=", name.toLowerCase())).executeTakeFirst();
@@ -213,7 +213,7 @@ export class Worlds {
       const done = await named();
       const token = done ? await createSession(there, done.id, `${world}.`) : await this.registerAt(world, { ...body, name, password: randomBytes(24).toString("hex") }, ip, true);
       await this.db.transaction().execute(async (tx) => {
-        await tx.withSchema(schemaOf(world)).updateTable("accounts").set({ password_hash, recovery_hash })
+        await tx.withSchema(schemaOf(world)).updateTable("accounts").set({ password_hash, recovery_hash, terms_version, terms_accepted_at })
           .where((eb) => eb(eb.fn("lower", ["name"]), "=", name.toLowerCase())).execute();
         await tx.deleteFrom("accounts").where("id", "=", id).execute();
       });
@@ -243,7 +243,7 @@ export class Worlds {
     }
   }
 
-  private async registerAt(world: number, { proof: _, ...body }: Signup, ip: string, moved = false): Promise<string> {
+  private async registerAt(world: number, { proof: _, ...body }: Signup | Omit<Signup, "terms" | "privacy">, ip: string, moved = false): Promise<string> {
     const { status, text } = await this.call(world, "/api/register", { method: "POST", ip, body, moved });
     const answer = JSON.parse(text) as AuthResult & { error: string; full?: boolean };
     if (status === 200) return answer.token;
