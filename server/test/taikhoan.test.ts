@@ -43,30 +43,6 @@ describe("đổi mật khẩu", () => {
   });
 });
 
-describe("đổi tên", () => {
-  it("đổi tên đăng nhập, báo cho mọi máy, và phải đợi mới đổi tiếp được", async () => {
-    const token = await register("TenCu");
-    await register("DaCoNguoi");
-    const device = await Device.join(token);
-    const rename = (name: string, password = OLD) => send("/api/rename", token, { name, password });
-
-    expect((await rename("TenMoi", "sai-mat-khau")).statusCode).toBe(409);
-    expect((await rename("có dấu")).statusCode).toBe(400);
-    expect((await rename("dacongUOI")).json().error).toContain("đã có người dùng");
-
-    expect((await rename("TenMoi")).json()).toEqual({ name: "TenMoi" });
-    await device.until(() => device.all("renamed").length > 0);
-    expect(device.all("renamed")[0]!.name).toBe("TenMoi");
-    expect((await Device.join(token)).all("welcome")[0]!.player.name).toBe("TenMoi");
-    expect((await login("TenCu", OLD)).statusCode).toBe(401);
-    expect((await login("tenmoi", OLD)).statusCode).toBe(200);
-
-    expect((await rename("TenKhac")).json().error).toContain("7 ngày");
-    await sql.query("update name_changes set at = at - interval '8 days'");
-    expect((await rename("TenKhac")).statusCode).toBe(200);
-  });
-});
-
 describe("mã khôi phục", () => {
   it("lấy lại được tài khoản đúng một lần, và mọi máy cũ bị đăng xuất", async () => {
     const token = await register("QuenTruoc");

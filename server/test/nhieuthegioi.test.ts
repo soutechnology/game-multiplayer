@@ -141,17 +141,3 @@ it("tạo tài khoản ở thế giới 1 rồi mới chọn phe mà thế giớ
   expect(worldOfToken(back.json().token)).toBe(2);
   expect(back.json().choosing).toBeUndefined();
 });
-
-it("người ở thế giới 2 đổi tên được, nhưng không lấy được tên đã có ở thế giới khác", async () => {
-  await register("OThuNhat");
-  fillFirst();
-  const token = (await signUp("OThuHai")).json().token as string;
-  expect(worldOfToken(token)).toBe(2);
-  const rename = (name: string) => app.inject({ method: "POST", url: "/api/rename", payload: { name, password: "mat-khau-dai" }, headers: bearer(token) });
-
-  expect((await rename("othunhat")).statusCode).toBe(409);
-  expect((await rename("TenMoiHai")).json()).toEqual({ name: "TenMoiHai" });
-  const signIn = (name: string) => post("/api/login", { name, password: "mat-khau-dai" });
-  expect((await signIn("OThuHai")).statusCode).toBe(401);
-  expect(worldOfToken((await signIn("TenMoiHai")).json().token)).toBe(2);
-});

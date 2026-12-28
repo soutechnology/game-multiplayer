@@ -1,6 +1,6 @@
 import {
   ALLY_LINE, claimAt, BAD_MESSAGE, CHAT, CHOOSING, CHUNK, DEFAULT_TUNING, FOG_CELL, applyCraftRules, applyEvents, applyFlameRules, applySupply, applyTuning, craftRules, flameRules, type FlameRules, marchAt, noBosses, settle,
-  type AllyLine, type AllyListing, type AllyNews, type AllyState, type BossesView, type AuthResult, type ChatGroup, type ChatLine, type CampState, type ClientMessage, type Command, type CraftRules, type Faction, type FactionsResult, type FlagView, type Leader, type Origin, type OtherEntity, type PassView, type Outpost, type OwnUnit, type PlayerInfo, type RankBoard, type RecoveryResult, type RenameResult, type Report, type ServerMessage, type NatureView, type Ring, type SiegeView, type SignupProof, type SignupPuzzle, type TributeView, type Site, type SpiralView, type TradeState, type TradeView, type Tuning,
+  type AllyLine, type AllyListing, type AllyNews, type AllyState, type BossesView, type AuthResult, type ChatGroup, type ChatLine, type CampState, type ClientMessage, type Command, type CraftRules, type Faction, type FactionsResult, type FlagView, type Leader, type Origin, type OtherEntity, type PassView, type Outpost, type OwnUnit, type PlayerInfo, type RankBoard, type RecoveryResult, type Report, type ServerMessage, type NatureView, type Ring, type SiegeView, type SignupProof, type SignupPuzzle, type TributeView, type Site, type SpiralView, type TradeState, type TradeView, type Tuning,
 } from "@game/shared";
 
 /** App đóng gói đặt VITE_SERVER_URL; bản web dùng chính địa chỉ đang mở. */
@@ -231,9 +231,6 @@ export class GameClient {
 
   changePassword = (old: string, password: string): Promise<void> => request("password", { old, password }, this.token);
 
-  /** Máy chủ tự báo tên mới cho mọi máy đang mở. */
-  rename = (name: string, password: string): Promise<RenameResult> => request("rename", { name, password }, this.token);
-
   async renewRecovery(password: string): Promise<string> {
     const { code } = await request<RecoveryResult>("recovery", { password }, this.token);
     this.update({ recoverable: true });
@@ -461,9 +458,6 @@ export class GameClient {
       case "result":
         this.pending.get(message.id)?.resolve(message.error);
         this.pending.delete(message.id);
-        break;
-      case "renamed":
-        this.update({ player: { ...this.snapshot.player!, name: message.name } });
         break;
       case "devices":
         this.update({ devices: message.count });

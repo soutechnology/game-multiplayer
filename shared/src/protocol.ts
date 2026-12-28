@@ -386,6 +386,4 @@ export type ServerMessage =
       closesAt?: number; last?: { place: number; name: string; score: number }[] }
   | { t: "result"; id: string; error: string | null }
   | { t: "devices"; count: number }
-  /** Người chơi vừa đổi tên, báo cho mọi máy của chính họ. */
-  | { t: "renamed"; name: string }
   | { t: "pong"; c: number; now: number };
