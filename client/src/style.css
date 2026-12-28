@@ -27,6 +27,14 @@ body { background: #0f1830; overscroll-behavior: none; }
 p, h1, h2, h3, ul, fieldset { margin: 0; padding: 0; border: 0; }
 h1, h2, h3 { font-family: var(--title); font-weight: 800; line-height: 1.15; }
 button, input { font: inherit; color: inherit; }
+/* Thanh cuộn: rãnh tối như gỗ cháy, con trượt đồng bo tròn, đọc được cả trên nền giấy lẫn nền gỗ. */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: rgb(36 20 8 / 0.28); border-radius: 8px; }
+::-webkit-scrollbar-thumb { min-height: 34px; border: 2px solid #3b2413; border-radius: 8px; background: linear-gradient(90deg, #e9bd73, #b97f3d 55%, #8d5a27); box-shadow: inset 0 1px 0 rgb(255 236 190 / 0.65); }
+::-webkit-scrollbar-thumb:hover { background: linear-gradient(90deg, #ffd98f, #d29748 55%, #a46c30); }
+::-webkit-scrollbar-corner { background: transparent; }
+/* Firefox không có ::-webkit-scrollbar thì dùng màu chuẩn. Không đặt chung, Chrome sẽ bỏ qua phần trên. */
+@supports not selector(::-webkit-scrollbar) { * { scrollbar-color: #b97f3d rgb(36 20 8 / 0.28); scrollbar-width: thin; } }
 /* Khung và nút cắt 9 mảnh từ hình 2x trong assets/ui. Số trước dấu / là lề trên hình 2x, số sau là lề trên màn hình. */
 :root {
   --khung: url("/ui/ui_khung@2x.webp") 62 fill;
