@@ -6,11 +6,11 @@ from PIL import Image
 from scipy import ndimage as nd
 from dua_vao import mang, anh, co_anh, hop, tan_mep, den_len, gop
 
-WIDE = 380  # bề ngang cổng trong tấm hình, hai điểm hình là một điểm bản đồ
+WIDE = 720  # bề ngang pháo đài trong tấm hình, hai điểm hình là một điểm bản đồ
 PAD = 28
 # Chỗ hai chậu lửa và chỗ treo cờ, điểm ảnh trên tranh gốc 1168x880: (x, y, cỡ).
-FIRES = {'bien_vien': [(335, 540, 40), (778, 570, 40)], 'day_can': [(315, 582, 40), (823, 615, 40)], 'ron_nuoc': [(225, 605, 40), (920, 625, 40)]}
-FLAG = {'bien_vien': (584, 325, 110), 'day_can': (584, 268, 110), 'ron_nuoc': (584, 305, 110)}
+FIRES = {'bien_vien': [(468, 640, 34), (762, 630, 34)], 'day_can': [(469, 609, 28), (714, 610, 28)], 'ron_nuoc': [(478, 680, 36), (770, 685, 36)]}
+FLAG = {'bien_vien': (615, 385, 80), 'day_can': (590, 380, 80), 'ron_nuoc': (595, 450, 80)}
 
 def holes(cut, painting):
     """Nền xám còn kẹt trong lòng cổng, giữa các song: cùng màu với nền ngoài thì bỏ."""

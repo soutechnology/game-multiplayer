@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { FACTIONS, PASS, SETTINGS, barrierAt, passAim, ringAt, warWindow, type Faction, type PassView, type Report, type Ring } from "@game/shared";
 import { Device, clearFog, crowd, login, reboot, sql, terrainNow } from "./device.ts";
 import { findPath } from "../src/pathfind.ts";
+import { Passes } from "../src/passes.ts";
+import type { Player, World } from "../src/world.ts";
 
 const passes = (d: Device): PassView[] => d.all("passes").at(-1)?.passes ?? d.all("welcome")[0]!.passes;
 /** Ải của cụm phe Sa Lữ ở một vành, nhìn từ máy này. */
@@ -69,7 +71,10 @@ describe("cửa ải", () => {
     await an.until(() => gate(an).passed, 60_000);
     expect(gate(an)).toMatchObject({ assault: null, holder: { tag: "RONG", faction: "sa_lu" } });
     await binh.until(() => notes(binh).some((n) => n.includes("Phần công của bạn đã về trại")), 40_000);
-    await an.until(() => [...an.units.values()].every((u) => !u.army), 40_000);
+    // Quân vừa chiếm ải ở lại đóng giữ, gọi về lúc nào cũng được.
+    await an.until(() => gate(an).garrison === 2, 40_000);
+    for (const d of [an, binh]) for (const u of d.units.values()) if (u.army) expect(await d.command({ t: "recall", unitId: u.id })).toBeNull();
+    await an.until(() => [...an.units.values()].every((u) => !u.army), 120_000);
     // Người cùng phe không vào hội cũng qua được, phe khác thì không.
     await le.until(() => gate(le).passed, 40_000);
     expect(await enter(le)).toBeNull();
@@ -95,7 +100,31 @@ describe("cửa ải", () => {
     const again = await login("Anh");
     expect(gate(again)).toMatchObject({ passed: true, holder: { tag: "RONG" } });
     expect(await start(again, outer)).toContain("đang giữ ải này");
+    // Hội đang giữ đóng quân sẵn trong ải dù không có trận nào.
+    expect(await send(again, gate(again))).toBeNull();
+    await again.until(() => gate(again).garrison === 1, 120_000);
+    // Ải đã có hội giữ thì hội khác đánh chiếm lại lúc nào cũng được, không đợi Khung Giờ Chiến.
+    await reboot(() => settings(OPEN, { ...EASY, khung_gio: true }), 30);
+    const rival = await login("Văn Lẻ");
+    expect(await start(rival, gate(rival))).toBeNull();
+    expect(gate(rival).garrison).toBeNull();
   }, 360_000);
+
+  it("ải phía sau đã mất thì quân ở trong phải phá vây mới về được", () => {
+    const passes = new Passes({
+      terrain: { nearest: () => null }, settings: { get: () => ({ bat: true }) }, alliances: { of: () => undefined },
+    } as unknown as World);
+    const [x, y] = passAim("sa_lu", "bien_vien");
+    const player = { id: "a", faction: "sa_lu", camp: { x: Math.round(x * 1.1), y: Math.round(y * 1.1) } } as unknown as Player;
+    const within: [number, number] = [x * 0.9, y * 0.9];
+    expect(passes.breakout(player, within)).toBe("bien_vien");
+    // Đứng ngay ở ải hay còn ở ngoài thì không phải phá vây.
+    expect(passes.breakout(player, [x, y])).toBeUndefined();
+    expect(passes.breakout(player, [x * 1.05, y * 1.05])).toBeUndefined();
+    // Ải còn mở cho phe mình thì về thong thả.
+    for (const g of (passes as unknown as { gates: Map<string, { gate: string; ring: string; broke: string[] }> }).gates.values()) if (g.ring === "bien_vien") g.broke.push("sa_lu");
+    expect(passes.breakout(player, within)).toBeUndefined();
+  });
 
   it("mùa ngắn lại giữa chừng thì hết công ải, và ngày mở ải phải nằm trong mùa", async () => {
     const [an] = await ready(OPEN, EASY, ["Anh", "sa_lu"]) as [Device];

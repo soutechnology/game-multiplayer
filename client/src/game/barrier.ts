@@ -7,7 +7,7 @@ const at = (angle: number, radius: number): [number, number] => [Math.cos(angle)
 const jitter = (n: number) => Math.abs(Math.sin(n * 127.1) * 43758.5453) % 1;
 
 /**
- * Vực Độc vẽ trên bản đồ: miệng vực lát tranh đá, chông đá nhọn và khí độc, hở ra ở cửa của những ải mình tới được.
+ * Vực Độc vẽ trên bản đồ: sông nước độc giữa hai bờ đá tảng, hở ra ở cửa của những ải mình tới được.
  * Nằm trên mặt đất, kể cả chỗ còn mây, để từ xa đã thấy là không đi ngang được.
  */
 export class Barrier {
@@ -16,7 +16,7 @@ export class Barrier {
   private drawn = "";
   private art: { textures: Record<string, Texture>; floor: Texture } | null = null;
 
-  /** Tranh của vực: gói canh/vuc và mặt vực lát kín được. */
+  /** Hình của vực: đá bờ, lũy đá và khí trong gói canh/vuc, mặt nước độc lát kín được. */
   load(textures: Record<string, Texture>, floor: Texture): void {
     this.art = { textures, floor };
   }
@@ -58,13 +58,13 @@ export class Barrier {
       .map((f) => { const [x, y] = passAim(f, ring); return (Math.atan2(y, x) + 2 * Math.PI) % (2 * Math.PI); })
       .sort((a, b) => a - b);
     const gap = door / radius;
-    // Cửa chưa được qua thì có hàng rào cọc nhọn nối từ hai bờ vực vào tới ải.
+    // Cửa chưa được qua thì có lũy đá dày nối từ hai bờ vực vào tới pháo đài.
     for (const pass of passes.filter((p) => p.ring === ring && !p.passed)) {
       const [x, y] = passAim(pass.gate, ring);
       const middle = Math.atan2(y, x);
-      for (let off = -door; off <= door + 1; off += 1.05) {
-        if (Math.abs(off) < 3.2) continue;
-        things.push(this.sprite("rao", at(middle + off / radius, radius)));
+      for (let off = -door - 0.5; off <= door + 0.5; off += 0.8) {
+        if (Math.abs(off) < 4.5) continue;
+        things.push(this.sprite("luy", at(middle + off / radius, radius), 0.85));
       }
     }
     const arcs: [number, number][] = doors.length ? doors.map((d, i) => [d + gap, (doors[i + 1] ?? doors[0]! + 2 * Math.PI) - gap]) : [[0, 2 * Math.PI]];
@@ -73,17 +73,32 @@ export class Barrier {
       const angle = (i: number) => from + ((to - from) * i) / steps;
       const line = (r: number, rough: number) => Array.from({ length: steps + 1 }, (_, i) => at(angle(i), r + (i && i < steps ? (jitter(i + r) - 0.5) * rough : 0)));
       const band = (width: number, rough: number) => [...line(radius + width, rough), ...line(radius - width, rough).reverse()].flat();
-      g.poly(band(half + 0.6, 1.6)).fill({ texture: this.art!.floor, textureSpace: "global" }).stroke({ color: 0x1b1218, width: 7, join: "round" });
-      // Chông đá so le hai bờ, khí độc bốc lên từ lòng vực.
+      const water = half - 0.6;
+      g.poly(band(water, 1.2)).fill({ texture: this.art!.floor, textureSpace: "global" });
+      // Mép nước tối như bờ đá dốc xuống, viền sáng mỏng là bọt độc.
+      for (const side of [-1, 1]) {
+        const edge = line(radius + side * water, 1.2).flat();
+        g.poly(edge, false).stroke({ color: 0x25304a, width: 14, join: "round", cap: "round" });
+        const foam = line(radius + side * (water - 0.6), 1.2).flat();
+        g.poly(foam, false).stroke({ color: 0x9ed65a, width: 3, alpha: 0.45, join: "round", cap: "round" });
+      }
       for (let i = 1; i < steps; i++) {
-        const side = i % 2 ? 1 : -1;
-        const spot = at(angle(i) + (jitter(i * side) - 0.5) / radius, radius + side * (half - 1.2 - jitter(i * 7)));
-        const spike = this.sprite(jitter(i + side) < 0.5 ? "chong_1" : "chong_2", spot, 0.85 + jitter(i * 11) * 0.45);
-        if (jitter(i * 13) < 0.5) spike.scale.x *= -1;
-        things.push(spike);
-        if (i % 2) continue;
-        const fume = this.sprite("khi", at(angle(i + 0.5), radius + (jitter(i * 3) - 0.5) * half), 0.7 + jitter(i * 5) * 0.8);
-        fume.alpha = 0.6 + jitter(i * 9) * 0.3;
+        // Đá tảng xếp dọc hai bờ.
+        for (const side of [-1, 1]) {
+          for (const part of [0, 0.5]) {
+            const seed = i * side + part * 977;
+            const spot = at(angle(i + part) + (jitter(seed) - 0.5) / radius, radius + side * (water + 0.1 + jitter(seed + 3) * 0.6));
+            const rock = this.sprite("bo", spot, 0.7 + jitter(seed + 7) * 0.45);
+            if (jitter(seed + 9) < 0.5) rock.scale.x *= -1;
+            things.push(rock);
+          }
+        }
+        // Bọt nổi lên từ lòng sông, thỉnh thoảng có đám khí độc.
+        const [bx, by] = at(angle(i + 0.3), radius + (jitter(i * 3) - 0.5) * water);
+        g.circle(bx, by, 3 + jitter(i * 5) * 4).fill({ color: 0xc4ee76, alpha: 0.75 }).circle(bx + 11, by + 5, 2 + jitter(i * 7) * 2).fill({ color: 0xc4ee76, alpha: 0.55 });
+        if (i % 4) continue;
+        const fume = this.sprite("khi", at(angle(i + 0.6), radius + (jitter(i * 11) - 0.5) * water), 0.45 + jitter(i * 13) * 0.3);
+        fume.alpha = 0.4 + jitter(i * 17) * 0.2;
         this.fumes.addChild(fume);
       }
       for (let along = 14; along < (to - from) * radius; along += 30) {

@@ -803,7 +803,8 @@ function TargetCard({ spiral, passes, seasonEndsAt, rings, target, site, flag, c
         {fight ? <>
           <p>Hội <b>[{fight.by.tag}]</b> đang công. Đợt {PASS_STAGES.indexOf(fight.stage) + 1}/3, {PASS_STAGE_NAME[fight.stage].toLowerCase()}: còn <b>{Math.ceil(fight.left * 100)}%</b>. Hết giờ sau {duration(Math.max(0, fight.closesAt - now) / 1000)}.</p>
           <p className={fight.crew < fight.need ? "warn" : "muted"}>Đang có {fight.crew} người công, cần ít nhất {fight.need}.{fight.order ? ` Lệnh: ${PASS_ORDER_NAME[fight.order]}.` : ""}</p>
-        </> : <p className="muted">Ba đợt: phá cổng, hạ tướng giữ ải, rồi giữ cờ {PASS.hold} phút. Cứ {PASS.volley} phút một đợt tên làm lính bị thương. Một mình không qua được.</p>}
+        </> : <p className="muted">Ba đợt: phá cổng, hạ quái thủ thành, rồi giữ cờ {PASS.hold} phút. Cứ {PASS.volley} phút tên bắn và quái xông ra làm lính bị thương. Một mình không qua được.{pass.wall < 1 ? ` Cổng còn ${Math.ceil(pass.wall * 100)}% máu.` : ""}{holder ? " Ải đã có hội giữ thì đánh chiếm lại lúc nào cũng được." : ""}</p>}
+        {pass.garrison !== null && <p>Trong ải đang có <b>{pass.garrison}</b> đạo hội bạn đóng giữ. Quân đóng sẵn vẫn thủ ải khi bạn vắng mặt.</p>}
         {now < seasonEndsAt && <p className="muted">Mùa còn {duration((seasonEndsAt - now) / 1000).split(" ").slice(0, 4).join(" ")}.</p>}
         {pass.door && <fieldset>
           <legend>Ai được qua cổng</legend>
@@ -815,7 +816,8 @@ function TargetCard({ spiral, passes, seasonEndsAt, rings, target, site, flag, c
         {shut ? <p className="warn">{shut}</p>
           : !ally ? <p className="warn">Chỉ người trong hội mới công ải được.</p>
           : joins ? <>{go ?? <button className="primary" onClick={() => onDispatch({ title: `${fight.side === "attack" ? "Công" : "Thủ"} ${name}`, grounded: true })}><Icon name="tan_cong" />Chọn quân {fight.side === "attack" ? "công" : "thủ"} ải ({PASS.stamina} sức bền)</button>}{move(undefined, waiting)}</>
-          : !fight && holder?.id !== ally.id && (pass.leads ? <button className="primary" onClick={() => order("start")}><Icon name="tan_cong" />Phát lệnh công ải</button> : <p className="muted">Chờ chủ hoặc phó hội phát lệnh công.</p>)}
+          : !fight && holder?.id === ally.id ? <>{go ?? <button className="primary" onClick={() => onDispatch({ title: `Giữ ${name}`, grounded: true })}><Icon name="phong_thu" />Đóng quân giữ ải ({PASS.stamina} sức bền)</button>}{move(undefined, waiting)}</>
+          : !fight && (pass.leads ? <button className="primary" onClick={() => order("start")}><Icon name="tan_cong" />Phát lệnh công ải</button> : <p className="muted">Chờ chủ hoặc phó hội phát lệnh công.</p>)}
       </div>
     );
   }
@@ -1063,7 +1065,7 @@ function doing({ army, march }: OwnUnit, now: number): string {
   const { task, load } = army;
   if (task.kind === "return") return `${load ? `Mang ${num(load.amount)} ${GOOD_NAME[load.resource].toLowerCase()}${load.gems ? ` và ${load.gems} ngọc` : ""} về` : "Đang về"}, còn ${left}`;
   if (task.kind === "found") return `Đi dựng doanh trại, còn ${left}`;
-  if (task.kind === "pass") return march ? `Đi tới ${PASS_NAME[task.ring]}, còn ${left}` : `Đang đánh ở ${PASS_NAME[task.ring]}`;
+  if (task.kind === "pass") return march ? `Đi tới ${PASS_NAME[task.ring]}, còn ${left}` : `Đang đóng ở ${PASS_NAME[task.ring]}`;
   if (task.kind === "rest") return march ? `Về doanh trại, còn ${left}` : (task.since ?? 0) > now ? `Đang dựng doanh trại, còn ${duration((task.since! - now) / 1000)}` : `Đang nghỉ trong doanh trại${countTroops(army.wounded) ? ", chữa thương" : ""}`;
   if (task.kind === "storm") return march ? `Đi phá doanh trại địch, còn ${left}` : "Đang phá doanh trại địch";
   const aboard = cargoCount(army) ? `, chở ${num(cargoCount(army))} lính` : "";

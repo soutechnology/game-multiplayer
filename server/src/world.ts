@@ -1347,6 +1347,13 @@ export class World {
   goHome(player: Player, unit: UnitChange, now: number, camp = player.camp): void {
     const army = unit.army!;
     const fromBoss = this.bosses.leave(army, now);
+    const lost = army.task.kind !== "return" ? this.passes.breakout(player, [unit.x, unit.y]) : undefined;
+    if (lost) {
+      const hurt = Object.fromEntries(Object.entries(army.troops).map(([k, n]) => [k, Math.ceil(n * PASS.breakout)] as const).filter(([, n]) => n > 0));
+      addTroops(army.troops, hurt, -1);
+      addTroops(army.wounded, hurt);
+      this.passes.cutOff(player, lost, countTroops(hurt), [unit.x, unit.y]);
+    }
     army.task = { kind: "return" };
     const beaten = army.battle?.won === false;
     const pace = (army.battle?.netted ? 1 - TRAIT.slowReturn : 1) * (beaten ? retreatPace({ ...army.wounded, ...army.troops }, army.leaders) : 1) * (1 + quirk(player.state, "duong_ve"));
