@@ -35,7 +35,7 @@ Thời gian nhặt một chuyến đầy, chưa tính đi đường:
 | 33 đến 47 | 60 phút |
 | Từ 48 | 90 phút |
 
-- **Giao việc cả ngày:** đạo tự đi hết chuyến này tới chuyến khác cho đủ ba vòng rồi về nghỉ. Chỉ dùng được ở vùng nhà của phe mình.
+- **Mỗi chuyến tự cử:** bấm vào bãi, chọn tướng, chọn lính rồi bấm **Thu thập tài nguyên**. Đạo lấy xong thì về trại, muốn đi nữa thì cử lại.
 - **Bãi cạn** thì biến mất, 1 đến 3 giờ sau một bãi cùng loại mọc ở chỗ khác trong cùng vùng. Bãi lấy dở mà 24 giờ không ai tới cũng dời đi.
 - **Bãi thức ăn bị hái quá 80%** thì mọc lại chậm gấp 3 lần.
 - **Vùng đang thiếu lương** thì hái được ít thức ăn hơn. Xem [Đói dịch và cướp](%C4%90%C3%B3i-d%E1%BB%8Bch-v%C3%A0-c%C6%B0%E1%BB%9Bp).
