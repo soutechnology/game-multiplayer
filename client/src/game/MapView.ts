@@ -3,7 +3,7 @@ import { Viewport } from "pixi-viewport";
 import {
   type Faction,
   type Ring,
-  PASS, PASS_NAME, PASS_STAGES, PASS_STAGE_NAME, type PassView, ALLY_COLORS, BEAST, CHUNK, FLAG, FOG_CELL, GENERAL, RING, RINGS, SIEGE, countTroops, facePoint, isSolo, leaderHp, marchAt, meterAt, supply, ringAt, wallLeft, type BattleView, type BossView, type Disaster, type General, type Building, type FlagView, type OtherEntity, type OwnUnit, type Site, barrierAt, OUTPOST, Tile } from "@game/shared";
+  PASS, PASS_NAME, PASS_STAGES, PASS_STAGE_NAME, type PassView, ALLY_COLORS, BEAST, CHUNK, FLAG, FOG_CELL, GENERAL, RING, RINGS, SIEGE, countTroops, facePoint, isSolo, leaderHp, marchAt, meterAt, supply, ringAt, wallLeft, type BattleView, type BossView, type Disaster, type General, type Building, type FlagView, type OtherEntity, type OwnUnit, type Site, barrierAt, OUTPOST, Tile, rageAt, tuning } from "@game/shared";
 import { audio, roarOf, type Sound } from "../fx/audio.ts";
 import { reducedMotion } from "../fx/motion.ts";
 import { Numbers } from "../fx/numbers.ts";
@@ -1167,6 +1167,7 @@ export class MapView {
         const shouts = shoutsAt(task.battle, task.since, task.until, now, [army.leaders?.chief, task.kind === "duel" ? task.foe.leader : undefined]);
         if (actor.shout(shouts[0], seconds)) this.callOrder(actor, shouts[0]!, boost);
         actor.setVitals(null, meterAt(army.vigor, now, pace) / 100);
+        actor.setRage(rageNow(task.battle, army.leaders?.chief, task.since, task.until, now));
         const id = `foe:${unit.id}`;
         present.add(id);
         const foe = this.actor(id, { code: enemy.code, faction: enemy.faction, squad: !(task.kind === "duel" && task.foe.solo), label: "", own: false, leader: task.kind === "duel" ? task.foe.leader : undefined });
@@ -1175,6 +1176,7 @@ export class MapView {
         foe.setVitals(null, enemyVitals ? meterAt(enemyVitals.vigor, now, pace) / 100 : null);
         fighters++;
         this.popLoss(id, foe, foe.fight(at.x, at.y, FIGHT_GAP * boost, seconds, { flow: flow[1], start: theirs, lost: lost[1], sinceStrike, strike }), theirs, seconds, task.kind === "duel" && task.foe.solo ? 100 : 0);
+        foe.setRage(rageNow(task.battle, task.kind === "duel" ? task.foe.leader : undefined, task.since, task.until, now));
         foe.caption = `${fled(counts[1], theirs)}${task.kind === "duel" && task.foe.solo ? `${enemy.name} ${Math.round((counts[1] / Math.max(1, theirs)) * 100)}%` : `${enemy.name} ${counts[1]}`}`;
         if (foe.shout(shouts[1], seconds)) this.callOrder(foe, shouts[1]!, boost);
         const battle = `${unit.id}:${task.since}`;
@@ -1231,6 +1233,7 @@ export class MapView {
         const spot = this.client.others.get(near!) ?? this.client.others.get(far!) ?? other;
         fighters++;
         this.popLoss(other.id, actor, actor.fight(spot.x, spot.y, (other.id === near ? -1 : 1) * FIGHT_GAP * boost, seconds, { flow: flow[0], start: battle.start[0], lost: lost[0], sinceStrike, strike }), battle.start[0], seconds, other.solo ? 100 : 0);
+        actor.setRage(rageNow(battle, other.leader, since, until, now));
         actor.caption = `${other.tag ? `[${other.tag}]` : other.name} ${other.solo ? `${Math.round((counts[0] / Math.max(1, battle.start[0])) * 100)}%` : counts[0]}`;
         const order = shoutsAt(battle, since, until, now)[0];
         if (actor.shout(order, seconds)) this.callOrder(actor, order!, boost);
@@ -1508,6 +1511,13 @@ function drawRings(g: Graphics, width: number, chasms: boolean): void {
 
 /** Thanh máu cạn là vỡ trận dù số lính còn nhiều, nên ghi rõ cạnh con số. */
 const fled = (count: number, start: number) => (fightLeft(count, start) === 0 ? "Vỡ trận! " : "");
+
+/** Thanh nộ của một chủ tướng lúc này, null khi tướng không có lệnh tính theo nhịp. */
+function rageNow(battle: BattleView, chief: General | undefined, since: number, until: number, now: number): { fill: number; casting: boolean } | null {
+  const duration = chief ? tuning().leader[chief].beats : 0;
+  const beats = Math.max(0, Math.min(1, (now - since) / Math.max(1, until - since))) * battle.history.length;
+  return duration > 0 ? rageAt(beats, duration) : null;
+}
 
 /** Tên lệnh tướng hai bên đang hô lúc này, null khi không có. */
 function shoutsAt(battle: BattleView, since: number, until: number, now: number, chiefs: readonly [(General | undefined)?, (General | undefined)?] = []): [string | null, string | null] {

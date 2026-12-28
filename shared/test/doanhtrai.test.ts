@@ -50,7 +50,7 @@ describe("sức quân và máu tướng", () => {
 
   it("tướng còn khỏe thì không bao giờ chết ngay trong một trận, dù thua sạch", () => {
     const camp = withLeaders(LEADER_HP.grave + 1, "kieu_thanh_moc");
-    const lead = { chief: "kieu_thanh_moc" as const, beat: 1 };
+    const lead = { chief: "kieu_thanh_moc" as const };
     expect(hurtLeaders(camp, lead, { won: false, share: 1, war: true, solo: false }, T0, 1)).toEqual({ dead: [], grave: ["kieu_thanh_moc"] });
     expect(isGrave(leaderHp(camp, "kieu_thanh_moc", T0, 1))).toBe(true);
     expect(leaderBusy(camp, "kieu_thanh_moc", [], T0, 1)).toMatch(/trọng thương/);
@@ -58,11 +58,11 @@ describe("sức quân và máu tướng", () => {
 
   it("đã trọng thương mà đánh tiếp ở vùng giữa thì tử trận: mất cấp, tuyển lại từ đầu", () => {
     const camp = withLeaders(20, "kieu_thanh_moc", "cat_tham");
-    const lead = { chief: "kieu_thanh_moc" as const, deputy: "cat_tham" as const, beat: 1 };
+    const lead = { chief: "kieu_thanh_moc" as const, deputy: "cat_tham" as const };
     const { dead } = hurtLeaders(camp, lead, { won: false, share: 0.2, war: true, solo: false }, T0, 1);
     // Phó tướng chỉ chịu một nửa nên còn sống và lên thay.
     expect(dead).toEqual(["kieu_thanh_moc"]);
-    expect(leadAfter(lead, dead)).toEqual({ chief: "cat_tham", beat: 1 });
+    expect(leadAfter(lead, dead)).toEqual({ chief: "cat_tham" });
     expect(camp.leaders.owned.kieu_thanh_moc).toBeUndefined();
     expect(camp.leaders.fallen.kieu_thanh_moc).toEqual({ level: 20, at: T0 });
     expect(leaderBusy(camp, "kieu_thanh_moc", [], T0, 1)).toMatch(/tử trận/);
@@ -75,7 +75,7 @@ describe("sức quân và máu tướng", () => {
 
   it("vùng rìa an toàn: thua mấy trận cũng không chết", () => {
     const camp = withLeaders(20, "kieu_thanh_moc");
-    for (let i = 0; i < 5; i++) hurtLeaders(camp, { chief: "kieu_thanh_moc", beat: 1 }, { won: false, share: 1, war: false, solo: i % 2 === 0 }, T0, 1);
+    for (let i = 0; i < 5; i++) hurtLeaders(camp, { chief: "kieu_thanh_moc" }, { won: false, share: 1, war: false, solo: i % 2 === 0 }, T0, 1);
     expect(leaderHp(camp, "kieu_thanh_moc", T0, 1)).toBeGreaterThan(0);
   });
 });
@@ -83,7 +83,7 @@ describe("sức quân và máu tướng", () => {
 describe("tướng đi một mình", () => {
   it("tự đánh được thú, càng yếu máu càng đánh yếu, và mất máu đúng bằng phần tụt trong trận", () => {
     const camp = withLeaders(100, "do_thach_kien");
-    const lead = { chief: "do_thach_kien" as const, beat: 1 };
+    const lead = { chief: "do_thach_kien" as const };
     expect(isSolo({ troops: {}, leaders: lead })).toBe(true);
     const battle = fight({ troops: {}, lead: leadSide(camp, lead, T0, 1) }, beastSide("cua_dat", 1), undefined);
     expect(battle).toMatchObject({ won: true, fallen: {} });
@@ -95,7 +95,7 @@ describe("tướng đi một mình", () => {
   });
 
   it("đi nhanh hơn khi dẫn quân, và quân có tướng nhanh hơn quân không tướng", () => {
-    const lead = { chief: "do_thach_kien" as const, beat: 1 };
+    const lead = { chief: "do_thach_kien" as const };
     const troops = { "vach_da:1": 10 };
     expect(squadSpeed(troops, lead)).toBeGreaterThan(squadSpeed(troops, undefined));
     expect(squadSpeed({}, lead)).toBeGreaterThan(squadSpeed(troops, lead));

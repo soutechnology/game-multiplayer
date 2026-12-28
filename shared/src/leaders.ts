@@ -31,13 +31,12 @@ export interface LeaderState {
   gear: GearState;
 }
 
-/** Tướng dẫn một đạo quân. beat: nhịp mà chủ tướng ra lệnh, đặt sẵn trước khi đi. */
-export interface Lead { chief: General; deputy?: General; beat: number }
+/** Tướng dẫn một đạo quân. */
+export interface Lead { chief: General; deputy?: General }
 /** Bản chụp của tướng lúc vào trận, đủ để tính trận mà không cần biết gì thêm về trại. */
 export interface LeadSide {
   chief: { id: General; skills: OwnedLeader["skills"]; ground: Ground | null; /** Cấp và máu, chỉ dùng khi tướng đi một mình. */ level?: number; hp?: number; /** Trang bị đang đeo. Chỉ đồ của tướng chính có tác dụng. */ gear?: Worn };
   deputy?: { id: General; skills: OwnedLeader["skills"] };
-  beat: number;
   /** Hợp với đạo đang dẫn tới đâu, xem bondOf. Bỏ trống là cùng quân chủng nhưng không phải quân ruột. */
   bond?: Bond;
 }
@@ -159,7 +158,7 @@ export function leadSide(camp: CampState, command: Lead | undefined, now = 0, pa
   const gear = camp.leaders.gear.worn[command.chief];
   return {
     chief: { id: command.chief, skills: [...chief.skills], ground: chief.ground, level: chief.level, hp: meterAt(chief.hp, now, pace), ...(gear && { gear: { ...gear } }) },
-    ...(deputy && { deputy: { id: command.deputy!, skills: [...deputy.skills] } }), beat: command.beat,
+    ...(deputy && { deputy: { id: command.deputy!, skills: [...deputy.skills] } }),
     ...(troops && { bond: bondOf(command.chief, troops) }),
   };
 }

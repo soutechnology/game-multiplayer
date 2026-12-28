@@ -91,7 +91,7 @@ describe("thuyền", () => {
     await reboot(async () => {
       await clearFog();
       boat = await put(idOf(device), ...water, { "be_huc:1": 100 });
-      army = await put(idOf(device), ...shore, { "vach_da:1": 350 }, { wounded: { "vach_da:1": 20 }, leaders: { chief: "kieu_thanh_moc", beat: 2 } });
+      army = await put(idOf(device), ...shore, { "vach_da:1": 350 }, { wounded: { "vach_da:1": 20 }, leaders: { chief: "kieu_thanh_moc" } });
       await sql.query("update camps set away = away + 20");
     });
     const after = await login("ChoQuan");
@@ -99,9 +99,9 @@ describe("thuyền", () => {
     expect(await after.command({ t: "board", unitId: boat, fleet: army })).toMatch(/Chỉ quân bộ/);
     expect(await after.command({ t: "board", unitId: army, fleet: boat })).toBeNull();
     expect(after.units.has(army)).toBe(false);
-    expect(after.units.get(boat)!.army!.cargo).toEqual({ troops: { "vach_da:1": 350 }, wounded: { "vach_da:1": 20 }, leaders: { chief: "kieu_thanh_moc", beat: 2 } });
+    expect(after.units.get(boat)!.army!.cargo).toEqual({ troops: { "vach_da:1": 350 }, wounded: { "vach_da:1": 20 }, leaders: { chief: "kieu_thanh_moc" } });
     expect(after.camp.away).toBe(away);
-    expect(await after.command({ t: "dispatch", troops: { "vach_da:1": 5 }, x: after.all("welcome")[0]!.player.camp.x, y: after.all("welcome")[0]!.player.camp.y + 3, leaders: { chief: "kieu_thanh_moc", beat: 1 } })).toMatch(/đang dẫn đạo khác/);
+    expect(await after.command({ t: "dispatch", troops: { "vach_da:1": 5 }, x: after.all("welcome")[0]!.player.camp.x, y: after.all("welcome")[0]!.player.camp.y + 3, leaders: { chief: "kieu_thanh_moc" } })).toMatch(/đang dẫn đạo khác/);
     expect(await after.command({ t: "land", unitId: boat, x: water[0], y: water[1] })).toMatch(/không đứng được/);
     expect(await after.command({ t: "land", unitId: boat, x: shore[0], y: shore[1] })).toBeNull();
     const landed = [...after.units.values()].find((u) => u.army && u.id !== boat)!;
@@ -336,11 +336,11 @@ describe("quân vùng", () => {
 });
 
 describe("tướng", () => {
-  it("dẫn quân đi đánh thú: được kinh nghiệm, mảnh, và lệnh hiện trong trận. Thua thì mất máu", async () => {
+  it("dẫn quân đi đánh thú: được kinh nghiệm, mảnh. Trận chóng vánh thì nộ chưa kịp đầy. Thua thì mất máu", async () => {
     const [first] = await crowd(1, ["ChuTuong", "lam_uoc"]) as [Device];
     const { terrain, seed, radius } = await terrainNow();
     const [beast, other] = new Sites(terrain, seed, radius, 1).near(0, 520, 120).filter((s) => s.content.kind === "beast" && terrain.onMainland(s.x, s.y));
-    const leaders = { chief: "kieu_thanh_moc", beat: 1 };
+    const leaders = { chief: "kieu_thanh_moc" };
     let [strong, weak] = ["", ""];
     await reboot(async () => {
       await clearFog();
@@ -349,14 +349,14 @@ describe("tướng", () => {
     }, 200);
     const device = await login("ChuTuong");
     const { camp } = device.all("welcome")[0]!.player;
-    expect(await device.command({ t: "dispatch", troops: { "vach_da:1": 5 }, x: camp.x, y: camp.y + 3, leaders: { chief: "cat_tham", beat: 1 } })).toMatch(/chưa có tướng/);
+    expect(await device.command({ t: "dispatch", troops: { "vach_da:1": 5 }, x: camp.x, y: camp.y + 3, leaders: { chief: "cat_tham" } })).toMatch(/chưa có tướng/);
     const fights = async (unitId: string, { x, y }: { x: number; y: number }) => {
       const before = device.all("report").length;
       expect(await device.command({ t: "march", unitId, x, y })).toBeNull();
       await device.until(() => device.all("report").length > before, 20_000);
       return last(device);
     };
-    expect(await fights(strong, beast!)).toMatchObject({ kind: "battle", chief: "kieu_thanh_moc", won: true, shards: { su_thi: 6, huyen_thoai: 3 }, orders: [{ side: 0, general: "kieu_thanh_moc", beat: 1 }] });
+    expect(await fights(strong, beast!)).toMatchObject({ kind: "battle", chief: "kieu_thanh_moc", won: true, shards: { su_thi: 6, huyen_thoai: 3 }, orders: [] });
     expect(device.camp.leaders.owned.kieu_thanh_moc!.level).toBeGreaterThan(1);
     expect(await fights(weak, other!)).toMatchObject({ kind: "battle", won: false });
     // Vùng nhà là vùng an toàn: thua thì mất máu, không chết.

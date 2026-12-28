@@ -186,8 +186,8 @@ describe("tướng trên chiến trường", () => {
       await own("do_thach_kien", 100);
       await own("kieu_thanh_moc", LEADER_HP.grave - 15);
       await sql.query(`update camps set leaders = jsonb_set(leaders, '{shards,su_thi}', '1000'), buildings = jsonb_set(buildings, '{dai_tuong,level}', '1')`);
-      led = await putArmy(idOf(an), x, y, 10, { leaders: { chief: "kieu_thanh_moc", beat: 1 } });
-      solo = await putArmy(idOf(an), x, y + 5, 0, { troops: {}, leaders: { chief: "do_thach_kien", beat: 1 } });
+      led = await putArmy(idOf(an), x, y, 10, { leaders: { chief: "kieu_thanh_moc" } });
+      solo = await putArmy(idOf(an), x, y + 5, 0, { troops: {}, leaders: { chief: "do_thach_kien" } });
       far = await putArmy(idOf(dich), x + 3, y, 5_000);
     }, 20);
     const [me, foe] = await Promise.all(["Anh", "Dich"].map(login)) as [Device, Device];
@@ -214,7 +214,7 @@ describe("tướng trên chiến trường", () => {
     const beast = () => [...me.sites.values()].filter((s) => s.kind === "beast" && s.level <= 2).sort((p, q) => Math.hypot(p.x - camp.x, p.y - camp.y) - Math.hypot(q.x - camp.x, q.y - camp.y));
     await me.until(() => beast().length > 0);
     let error: string | null = "";
-    for (const s of beast().slice(0, 5)) if ((error = await me.command({ t: "dispatch", troops: {}, x: s.x, y: s.y, leaders: { chief: "do_thach_kien", beat: 1 } })) === null) break;
+    for (const s of beast().slice(0, 5)) if ((error = await me.command({ t: "dispatch", troops: {}, x: s.x, y: s.y, leaders: { chief: "do_thach_kien" } })) === null) break;
     expect(error).toBeNull();
     await me.until(() => me.all("report").some(({ report }) => report.kind === "battle"), 40_000);
     const { report } = me.all("report").find(({ report: r }) => r.kind === "battle")!;

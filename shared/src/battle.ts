@@ -1,4 +1,4 @@
-import { AIR, BATTLE, BEAST, BEAST_LEVELS, BEAST_TIER, BOND, BRANCH, NAVY, PEOPLE, REGIONAL, TRAIT, isFlyerRole, isRegional, type Beast, type CombatStats, type General, type Ground, type Role, type Tier, type Troop, SHORE, isShipRole, isShooter } from "./balance.ts";
+import { AIR, BATTLE, RAGE_BEATS, BEAST, BEAST_LEVELS, BEAST_TIER, BOND, BRANCH, NAVY, PEOPLE, REGIONAL, TRAIT, isFlyerRole, isRegional, type Beast, type CombatStats, type General, type Ground, type Role, type Tier, type Troop, SHORE, isShipRole, isShooter } from "./balance.ts";
 import { bondOf, leadBonus, orderOf, orderPower, soloTroops, type LeadSide } from "./leaders.ts";
 import { gearShare } from "./gear.ts";
 import { tuning, type Tuning } from "./tuning.ts";
@@ -40,6 +40,15 @@ export function lossReason({ broke: [mine, theirs], loss }: BattleEnd, solo = fa
   return `Đánh hết ${BATTLE.maxBeats} nhịp mà chưa phá được đối thủ (${half}). Người đi đánh phải làm địch vỡ trận mới thắng.`;
 }
 export interface BattleOrder { side: 0 | 1; general: General; beat: number }
+
+/**
+ * Thanh nộ sau chừng này nhịp đánh, tính được cả phần lẻ. duration: số nhịp lệnh có hiệu lực.
+ * fill từ 0 tới 1. casting: đang trong lúc ra lệnh, thanh vơi dần theo hiệu lực còn lại.
+ */
+export function rageAt(beats: number, duration: number): { fill: number; casting: boolean } {
+  const at = beats % (RAGE_BEATS + duration);
+  return at < RAGE_BEATS ? { fill: at / RAGE_BEATS, casting: false } : { fill: 1 - (at - RAGE_BEATS) / duration, casting: true };
+}
 
 /** Quân thật sự vào trận: tướng đi một mình thì tính như một tốp lính. */
 export const fighters = ({ troops, lead }: BattleSide): Troops => (countTroops(troops) || !lead ? troops : soloTroops(lead));
@@ -116,8 +125,9 @@ export function fight(ours: BattleSide, theirs: BattleSide, ground: Ground | und
   /** Sức của lệnh này ở nhịp đang đánh, 0 nếu bên đó không có hoặc lệnh không còn hiệu lực. */
   const order = (s: number, general: General) => {
     const { lead } = armies[s]!;
-    const at = history.length + 1;
-    return lead && at >= lead.beat && at < lead.beat + t.leader[lead.chief.id].beats ? orderOf(lead, general, t) : 0;
+    if (!lead) return 0;
+    const { beats } = t.leader[lead.chief.id];
+    return beats > 0 && rageAt(history.length, beats).casting ? orderOf(lead, general, t) : 0;
   };
   const nets = armies.map((s) => hasTrait(s.troops, "tha_luoi"));
   const hooked = armies.map((s) => hasTrait(s.troops, "be_moc"));
@@ -163,7 +173,11 @@ export function fight(ours: BattleSide, theirs: BattleSide, ground: Ground | und
     left: solo ? standing(sides[0]!) : start[0]! - countTroops(fallen), loss: 1 - share(0), enemyLeft: standing(sides[1]!),
     orders: ([0, 1] as const).flatMap((side) => {
       const { lead } = armies[side];
-      return lead && t.leader[lead.chief.id].beats > 0 && orderPower(lead, t) > 0 && lead.beat <= history.length ? [{ side, general: lead.chief.id, beat: lead.beat }] : [];
+      const duration = lead ? t.leader[lead.chief.id].beats : 0;
+      if (!lead || duration <= 0 || orderPower(lead, t) <= 0) return [];
+      const casts: BattleOrder[] = [];
+      for (let beat = RAGE_BEATS + 1; beat <= history.length; beat += RAGE_BEATS + duration) casts.push({ side, general: lead.chief.id, beat });
+      return casts;
     }),
   };
 }

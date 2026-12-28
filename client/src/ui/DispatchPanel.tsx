@@ -41,7 +41,7 @@ export function DispatchPanel({ camp, player, x, y, found, site, foodCut, title:
   const [troops, setTroops] = useState<Troops>(() => suggest(camp, site, ground, fits));
   const [leaders, setLeaders] = useState<Lead | null>(() => {
     const chief = leaderFor(camp, troops, away, now, pace);
-    return chief ? { chief, beat: 1 } : null;
+    return chief ? { chief } : null;
   });
   const [busy, setBusy] = useState(false);
   /** Đi khai thác thì làm hai bước như nhau: chọn tướng trước, rồi chọn lính đi theo tướng đó. */
@@ -114,52 +114,57 @@ export function DispatchPanel({ camp, player, x, y, found, site, foodCut, title:
           setFlying(air);
           setTroops(next);
           const chief = leaderFor(camp, next, away, now, pace);
-          setLeaders(chief ? { chief, beat: 1 } : null);
+          setLeaders(chief ? { chief } : null);
         }}>{air ? "Quân bay" : sail ? "Thuyền" : "Quân bộ"}</button>
       ))}</div>}
       {home.length === 0 && !(canSolo && leaders) ? (
         <><p>{shelling ? "Chỉ Bè Lao và Bè Đá ném được vào bờ, mà bến chưa có bè nào." : volley ? "Chỉ Cung Búp, Lao Dây và Quăng Lửa bắn xuống thuyền được, mà trại chưa có." : fleet ? "Bến chưa có thuyền nào." : canSolo ? "Trong trại không còn lính và không có tướng nào rảnh." : "Trong trại không còn lính nào."}</p><button className="primary" onClick={onTrain}>{fleet ? "Tới Bến Thuyền" : "Tới Bãi Tập Giáo"}</button></>
       ) : (
         <>
-          {gathering && ownedLeaders(camp).length > 0 && <ChiefChosen camp={camp} lead={leaders} onBack={() => setChoosing(true)} />}
-          {home.length > 0 && <div className="quick-fill">
-            <button onClick={() => setTroops(suggest(camp, site, ground, fits))}>Xếp đầy đạo</button>
-            <button disabled={count === 0} onClick={() => setTroops({})}>Bỏ chọn hết</button>
-          </div>}
-          {home.map((key) => [key, camp.troops[key]!] as const).map(([key, have]) => (
-            <div key={key} className="troop">
-              <BranchIcon branch={parseTroop(key).branch} />
-              <div>
-                <p><b>{troopName(key)}</b> <small>có {num(have)}{gathering && ` · sức chở ${loadOf(parseTroop(key).branch).toLocaleString("vi-VN")}`}</small></p>
-                <Slider value={picked[key] ?? 0} label={troopName(key)} max={Math.min(have, capacity - count + (picked[key] ?? 0))} onChange={(n) => setTroops({ ...picked, [key]: n })} />
+          {/* Máy tính thì hai cột: lính bên trái, tướng cùng số liệu và nút xuất quân bên phải. */}
+          <div className="march-troops">
+            {gathering && ownedLeaders(camp).length > 0 && <ChiefChosen camp={camp} lead={leaders} onBack={() => setChoosing(true)} />}
+            {home.length > 0 && <div className="quick-fill">
+              <button onClick={() => setTroops(suggest(camp, site, ground, fits))}>Xếp đầy đạo</button>
+              <button disabled={count === 0} onClick={() => setTroops({})}>Bỏ chọn hết</button>
+            </div>}
+            {home.map((key) => [key, camp.troops[key]!] as const).map(([key, have]) => (
+              <div key={key} className="troop">
+                <BranchIcon branch={parseTroop(key).branch} />
+                <div>
+                  <p><b>{troopName(key)}</b> <small>có {num(have)}{gathering && ` · sức chở ${loadOf(parseTroop(key).branch).toLocaleString("vi-VN")}`}</small></p>
+                  <Slider value={picked[key] ?? 0} label={troopName(key)} max={Math.min(have, capacity - count + (picked[key] ?? 0))} onChange={(n) => setTroops({ ...picked, [key]: n })} />
+                </div>
               </div>
-            </div>
-          ))}
-          {!gathering && <LeadPicker camp={camp} troops={picked} busy={away} now={now} pace={pace} lead={leaders} onChange={setLeaders} calm={calm} />}
-          {canSolo && leaders && (solo
-            ? <p className="muted">{GENERAL[leaders.chief].name} đi một mình, nhanh hơn dẫn quân. Tướng tự chịu đòn nên mất máu theo trận.</p>
-            : <button onClick={() => setTroops({})}><Icon name="tuong" />Để {GENERAL[leaders.chief].name} đi một mình</button>)}
-          <p className="gain"><span>Lính trong đạo</span><span>{num(count)} / {num(capacity)}</span></p>
-          {gathering && <p className="gain"><span>Sức chở</span><span>{num(Math.floor(loadPower(picked)))} / {num(capacity)} một chuyến đầy</span></p>}
-          <p className="gain"><span>Đi tới nơi</span><span>khoảng {duration(travel)}</span></p>
-          {ground && <p className="gain"><span>Đất ở đây</span><span>{GROUND_NAME[ground]}</span></p>}
-          {haul && <p className="gain"><span>Mang về</span><span>{num(haul.amount)} {GOOD_NAME[site!.kind === "node" ? site!.resource : "go"].toLowerCase()}{haul.gems > 0 && ` và ${haul.gems} Ngọc Triều`}, nhặt trong {duration(haul.seconds)}</span></p>}
-          {raid && <p className="muted">{site?.kind === "node" && site.mine ? "Thắng đội đang khai thác thì lấy hết phần họ đã đào và ở lại khai thác tiếp. Đội không khai thác thì mất một nửa hàng." : "Thắng thì lấy được một nửa số hàng họ đang giữ, lính của bạn khiêng về."}</p>}
-          {haul && foodCut > 0 && site?.kind === "node" && site.resource === "luong" && <p className="warn">Vùng này đang thiếu lương nên hái được ít hơn {Math.round(foodCut * 100)}%.</p>}
-          {site?.kind === "beast" && <p className="gain"><span>Sức bền</span><span>tốn {STAMINA.perFight}, đang có {num(camp.stamina)}</span></p>}
-          {(shelling || volley) && <p className="muted">{shelling ? SHORE_HINT.sea : SHORE_HINT.land}</p>}
-          {outlook && <p className={`outlook ${outlook.tone}`}>{outlook.text}</p>}
-          {preview && <p className="muted">{preview}</p>}
-          {boss && <p className="muted">Quân đánh trùm không chết, chỉ bị thương nhẹ, và không tốn sức bền.</p>}
-          {warning && <p className="warn">{warning}</p>}
-          {tooFar && <p className="warn">Quân bay chỉ đi được trong vòng {num(range)} ô quanh trại hoặc doanh trại của bạn.</p>}
-          {problem && <p className="warn">{problem}</p>}
-          {tired && <p className="warn">Chưa đủ sức bền. Sức bền tự hồi {num(STAMINA.perHour * pace)} mỗi giờ.</p>}
-          {sure && outlook?.tone === "bad" && <div className="outlook bad" role="alert">
-            <p>Đi là thua.{expected && ` ${expected}`} Bạn vẫn muốn đi?</p>
-            <button onClick={() => setSure(false)}>Thôi</button>
-          </div>}
-          <button className="primary" disabled={(count === 0 && !solo) || problem !== null || tooFar || tired || busy} onClick={() => void send()}><Icon name="hanh_quan" />{sure && outlook?.tone === "bad" ? "Vẫn đi" : gathering ? "Thu thập tài nguyên" : "Xuất phát"}</button>
+            ))}
+          </div>
+          <div className="march-side">
+            {!gathering && <LeadPicker camp={camp} troops={picked} busy={away} now={now} pace={pace} lead={leaders} onChange={setLeaders} calm={calm} />}
+            {canSolo && leaders && (solo
+              ? <p className="muted">{GENERAL[leaders.chief].name} đi một mình, nhanh hơn dẫn quân. Tướng tự chịu đòn nên mất máu theo trận.</p>
+              : <button onClick={() => setTroops({})}><Icon name="tuong" />Để {GENERAL[leaders.chief].name} đi một mình</button>)}
+            <p className="gain"><span>Lính trong đạo</span><span>{num(count)} / {num(capacity)}</span></p>
+            {gathering && <p className="gain"><span>Sức chở</span><span>{num(Math.floor(loadPower(picked)))} / {num(capacity)} một chuyến đầy</span></p>}
+            <p className="gain"><span>Đi tới nơi</span><span>khoảng {duration(travel)}</span></p>
+            {ground && <p className="gain"><span>Đất ở đây</span><span>{GROUND_NAME[ground]}</span></p>}
+            {haul && <p className="gain"><span>Mang về</span><span>{num(haul.amount)} {GOOD_NAME[site!.kind === "node" ? site!.resource : "go"].toLowerCase()}{haul.gems > 0 && ` và ${haul.gems} Ngọc Triều`}, nhặt trong {duration(haul.seconds)}</span></p>}
+            {raid && <p className="muted">{site?.kind === "node" && site.mine ? "Thắng đội đang khai thác thì lấy hết phần họ đã đào và ở lại khai thác tiếp. Đội không khai thác thì mất một nửa hàng." : "Thắng thì lấy được một nửa số hàng họ đang giữ, lính của bạn khiêng về."}</p>}
+            {haul && foodCut > 0 && site?.kind === "node" && site.resource === "luong" && <p className="warn">Vùng này đang thiếu lương nên hái được ít hơn {Math.round(foodCut * 100)}%.</p>}
+            {site?.kind === "beast" && <p className="gain"><span>Sức bền</span><span>tốn {STAMINA.perFight}, đang có {num(camp.stamina)}</span></p>}
+            {(shelling || volley) && <p className="muted">{shelling ? SHORE_HINT.sea : SHORE_HINT.land}</p>}
+            {outlook && <p className={`outlook ${outlook.tone}`}>{outlook.text}</p>}
+            {preview && <p className="muted">{preview}</p>}
+            {boss && <p className="muted">Quân đánh trùm không chết, chỉ bị thương nhẹ, và không tốn sức bền.</p>}
+            {warning && <p className="warn">{warning}</p>}
+            {tooFar && <p className="warn">Quân bay chỉ đi được trong vòng {num(range)} ô quanh trại hoặc doanh trại của bạn.</p>}
+            {problem && <p className="warn">{problem}</p>}
+            {tired && <p className="warn">Chưa đủ sức bền. Sức bền tự hồi {num(STAMINA.perHour * pace)} mỗi giờ.</p>}
+            {sure && outlook?.tone === "bad" && <div className="outlook bad" role="alert">
+              <p>Đi là thua.{expected && ` ${expected}`} Bạn vẫn muốn đi?</p>
+              <button onClick={() => setSure(false)}>Thôi</button>
+            </div>}
+            <button className="primary" disabled={(count === 0 && !solo) || problem !== null || tooFar || tired || busy} onClick={() => void send()}><Icon name="hanh_quan" />{sure && outlook?.tone === "bad" ? "Vẫn đi" : gathering ? "Thu thập tài nguyên" : "Xuất phát"}</button>
+          </div>
         </>
       )}
       </>}

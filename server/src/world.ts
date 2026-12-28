@@ -821,13 +821,13 @@ export class World {
 
   private requireLeaders(player: Player, camp: CampState, leaders: Lead | undefined, now: number, back: ReadonlySet<string> = new Set()): Lead | undefined {
     if (!leaders) return undefined;
-    const { chief, deputy, beat } = leaders;
+    const { chief, deputy } = leaders;
     if (chief === deputy) throw new CommandError("Tướng chính và phó tướng phải là hai người.");
     for (const general of deputy ? [chief, deputy] : [chief]) {
       const busy = leaderBusy(camp, general, leadersOut(player, back), now, this.pace);
       if (busy) throw new CommandError(busy);
     }
-    return { chief, ...(deputy && { deputy }), beat };
+    return { chief, ...(deputy && { deputy }) };
   }
 
   /** Mọi thay đổi trong trại và đội quân đi qua đây: tính tới hiện tại, sửa trên bản nháp, ghi, rồi mới áp dụng. */
@@ -1983,7 +1983,7 @@ export class World {
       const chief = bestLeader(camp, leadersOut(owner), now, this.pace);
       draft.units.set(id, {
         id, kind: "army", x: x + 0.5, y: y + 0.5, march: null,
-        army: { troops, wounded: {}, task: { kind: "camp", siege, face }, load: null, food, fedAt: now, vigor: fullMeter(now), garrison: true, ...(chief && { leaders: { chief, beat: 1 } }) },
+        army: { troops, wounded: {}, task: { kind: "camp", siege, face }, load: null, food, fedAt: now, vigor: fullMeter(now), garrison: true, ...(chief && { leaders: { chief } }) },
       });
       sent = true;
     }, { why: "giu_rao", detail: { vay: siege, mat: face } }));
