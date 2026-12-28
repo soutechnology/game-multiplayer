@@ -3,7 +3,7 @@ import { Viewport } from "pixi-viewport";
 import {
   type Faction,
   type Ring,
-  PASS, PASS_NAME, PASS_STAGES, PASS_STAGE_NAME, type PassView, ALLY_COLORS, BEAST, CHUNK, FLAG, FOG_CELL, GENERAL, RING, RINGS, SIEGE, countTroops, facePoint, isSolo, leaderHp, marchAt, ringAt, wallLeft, type BattleView, type BossView, type Disaster, type General, type Building, type FlagView, type OtherEntity, type OwnUnit, type Site, barrierAt } from "@game/shared";
+  PASS, PASS_NAME, PASS_STAGES, PASS_STAGE_NAME, type PassView, ALLY_COLORS, BEAST, CHUNK, FLAG, FOG_CELL, GENERAL, RING, RINGS, SIEGE, countTroops, facePoint, isSolo, leaderHp, marchAt, ringAt, wallLeft, type BattleView, type BossView, type Disaster, type General, type Building, type FlagView, type OtherEntity, type OwnUnit, type Site, barrierAt, OUTPOST } from "@game/shared";
 import { audio, roarOf, type Sound } from "../fx/audio.ts";
 import { reducedMotion } from "../fx/motion.ts";
 import { Numbers } from "../fx/numbers.ts";
@@ -58,12 +58,13 @@ const FISH = { frames: 12, fps: 9 };
 /** Gió chỉ thổi khi nhìn đủ gần để thấy, đỡ tốn máy. */
 const SWAY_ZOOM = 0.45;
 
+import { createBuildBar, type BuildBar } from "./buildBar.ts";
 interface SiteView { root: Container; label: Text; /** Nền của số cấp. */ badge: Graphics; /** Thú có hoạt cảnh đứng thở, cá quẫy. */ play?: (seconds: number) => void; livery: Livery; size: number }
 
 /** Trại chính, hoặc doanh trại dựng ngoài bản đồ. */
-interface CampView { root: Container; sprite: Sprite; label: Text; livery: Livery; look: string }
+interface CampView { root: Container; sprite: Sprite; label: Text; livery: Livery; look: string; bar?: BuildBar }
 
-interface FlagSprite { view: FlagView; root: Container; livery: Livery }
+interface FlagSprite { view: FlagView; root: Container; livery: Livery; bar?: BuildBar }
 
 interface Chunk { ground: GroundChunk; decor: Decor; dirty: boolean; decorDirty: boolean }
 
@@ -758,7 +759,10 @@ export class MapView {
       for (const view of flags.values()) if (!this.flags.has(view.id)) this.flags.set(view.id, this.createFlag(view));
     }
     const size = Math.max(1, 0.5 / scale);
-    for (const { root, livery } of this.flags.values()) {
+    const now = this.client.now();
+    const { pace } = this.client.getSnapshot();
+    for (const { root, livery, view, bar } of this.flags.values()) {
+      if (bar && view.until !== null) bar.set(1 - ((view.until - now) / 1000 * pace) / FLAG.buildSeconds, (view.until - now) / 1000);
       root.scale.set(size);
       livery.update(root.x, root.y, size, root.alpha, seconds, 230 * size);
       livery.root.scale.set(1);
@@ -796,7 +800,14 @@ export class MapView {
     // Quân đứng ngay chân cột: cho cột nổi lên trước để không bị che mất.
     root.zIndex = root.y + 1;
     this.objectLayer.addChild(root);
-    return { view: flag, root, livery };
+    let bar: BuildBar | undefined;
+    if (flag.state === "building" && flag.until !== null) {
+      bar = createBuildBar();
+      bar.root.position.set(0, label.y - label.height - 20);
+      root.addChild(bar.root);
+      this.captions.attach(bar.root);
+    }
+    return { view: flag, root, livery, ...(bar && { bar }) };
   }
 
   private createSite(site: Site): SiteView {
@@ -1057,6 +1068,17 @@ export class MapView {
     const pitch = (id: string, x: number, y: number, readyAt: number, faction: OtherEntity["faction"], owner: string) => {
       const count = inside.get(`${Math.floor(x)},${Math.floor(y)}`);
       this.showCamp(id, x, y, faction, `${owner}${readyAt > now ? ", đang dựng" : count ? `, ${count} đạo nghỉ` : ""}`, present, seconds, readyAt > now ? "doanh_trai_dung" : "doanh_trai");
+      const site = this.camps.get(id)!;
+      if (readyAt > now) {
+        if (!site.bar) {
+          site.bar = createBuildBar();
+          site.bar.root.position.set(0, site.label.y + site.label.height + 1);
+          site.root.addChild(site.bar.root);
+          this.captions.attach(site.bar.root);
+        }
+        const left = (readyAt - now) / 1000;
+        site.bar.set(1 - (left * pace) / (OUTPOST.minutes * 60), left);
+      }
     };
     for (const { id, x, y, readyAt } of outposts) pitch(id, x + 0.5, y + 0.5, readyAt, player!.faction, "Doanh trại");
     for (const o of foreign) pitch(o.id, o.x, o.y, o.readyAt ?? 0, o.faction, `Doanh trại của ${titled(o.tag, o.name)}`);
