@@ -29,7 +29,7 @@
 | Đánh người | Đánh đạo quân, hạ cột cờ, tuyên chiến và vây trại phe khác trong vùng giữa; chiếm đóng, giải vây, hủy thành; vùng rìa an toàn |
 | Bảo vệ người mới | 50% tuổi máy chủ, ít nhất 3 ngày, đổi được theo từng máy chủ; đi đánh người khác thì mất |
 | Liên minh | Lập, duyệt người, chức vụ, kho chung, viện trợ, giúp việc nhau, nghiên cứu, cắm cờ mở đất, báo động |
-| Tài khoản | Đổi mật khẩu, mã khôi phục dùng một lần khi quên mật khẩu, không cần email; máy tự giải một bài toán nhỏ lúc đăng ký để chặn tạo tài khoản hàng loạt; góp ý và báo lỗi trong game |
+| Tài khoản | Đổi tên trong game (miễn phí, 7 ngày một lần), đổi mật khẩu, mã khôi phục dùng một lần khi quên mật khẩu, không cần email; máy tự giải một bài toán nhỏ lúc đăng ký để chặn tạo tài khoản hàng loạt; góp ý và báo lỗi trong game |
 | Chat | Kênh thế giới, liên minh, nhóm riêng; chặn và báo cáo |
 | Giao thương | Chợ đổi hàng, gửi lời đề nghị riêng, hiệp định giao thương 2 đến 7 ngày có đặt cọc và Dấu Bội Ước |
 | Cướp đoàn hàng | Đoàn hàng hiện trên bản đồ, đi thẳng hoặc đi vòng. Quân đứng chờ ở vùng giữa lấy tối đa một nửa |

@@ -1,5 +1,5 @@
 import { createHash, randomBytes, randomInt, scrypt, timingSafeEqual } from "node:crypto";
-import { CODE } from "@game/shared";
+import { CODE, RENAME } from "@game/shared";
 import type { Db } from "./db.ts";
 import { NAME_TAKEN } from "@game/shared";
 import { CommandError } from "./errors.ts";
@@ -75,6 +75,25 @@ export async function changePassword(db: Db, accountId: string, token: string, o
     await tx.updateTable("accounts").set({ password_hash }).where("id", "=", accountId).execute();
     await tx.deleteFrom("sessions").where("account_id", "=", accountId).where("token_hash", "!=", hashToken(token)).execute();
   });
+}
+
+/** Đổi tên đăng nhập, cũng là tên trong game. Các máy đang đăng nhập vẫn giữ phiên. */
+export async function renameAccount(db: Db, accountId: string, password: string, name: string): Promise<void> {
+  await requirePassword(db, accountId, password);
+  try {
+    await db.transaction().execute(async (tx) => {
+      // Khóa dòng tài khoản, để hai máy bấm cùng lúc cũng chỉ đổi được một lần.
+      const { name: old } = await tx.selectFrom("accounts").select("name").where("id", "=", accountId).forUpdate().executeTakeFirstOrThrow();
+      if (old === name) throw new CommandError("Đây đang là tên của bạn.");
+      const last = await tx.selectFrom("name_changes").select("at").where("account_id", "=", accountId).orderBy("at", "desc").limit(1).executeTakeFirst();
+      const wait = last ? last.at.getTime() + RENAME.days * 86_400_000 - Date.now() : 0;
+      if (wait > 0) throw new CommandError(`Mỗi ${RENAME.days} ngày chỉ đổi tên được một lần. Còn ${Math.ceil(wait / 86_400_000)} ngày nữa bạn đổi được.`);
+      await tx.updateTable("accounts").set({ name }).where("id", "=", accountId).execute();
+      await tx.insertInto("name_changes").values({ account_id: accountId, old_name: old, new_name: name }).execute();
+    });
+  } catch (error) {
+    throw (error as { constraint?: string }).constraint === "accounts_name_key" ? new CommandError(NAME_TAKEN) : error;
+  }
 }
 
 /** Cấp mã khôi phục mới, mã cũ hết dùng được. Mã đủ dài để không ai đoán nổi, nên chỉ cần băm nhanh. */

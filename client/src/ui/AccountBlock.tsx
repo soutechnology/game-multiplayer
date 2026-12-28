@@ -1,16 +1,17 @@
 import { useState, type FormEvent } from "react";
-import { PasswordBody, showCode } from "@game/shared";
+import { PasswordBody, RENAME, RenameBody, showCode } from "@game/shared";
 import type { GameClient } from "../net.ts";
 
-type Open = "password" | "recovery" | null;
+type Open = "name" | "password" | "recovery" | null;
 
-/** Phần tài khoản trong Cài đặt: mã khôi phục và đổi mật khẩu. */
+/** Phần tài khoản trong Cài đặt: đổi tên, mã khôi phục và đổi mật khẩu. */
 export function AccountBlock({ client, name, recoverable }: { client: GameClient; name: string; recoverable: boolean }) {
   const [open, setOpen] = useState<Open>(null);
   const [done, setDone] = useState<string | null>(null);
   const [code, setCode] = useState<string | null>(null);
 
   if (code) return <CodeCard name={name} code={code} onClose={() => setCode(null)} />;
+  if (open === "name") return <RenameForm client={client} name={name} onBack={() => setOpen(null)} onDone={(next) => { setOpen(null); setDone(`Đã đổi tên thành ${next}. Từ giờ bạn đăng nhập bằng tên này.`); }} />;
   if (open === "password") return <PasswordForm client={client} onBack={() => setOpen(null)} onDone={() => { setOpen(null); setDone("Đã đổi mật khẩu. Các máy khác đã bị đăng xuất."); }} />;
   if (open === "recovery") return <RecoveryForm client={client} again={recoverable} onBack={() => setOpen(null)} onCode={(next) => { setOpen(null); setCode(next); }} />;
   return (
@@ -21,6 +22,7 @@ export function AccountBlock({ client, name, recoverable }: { client: GameClient
       {done && <p role="status">{done}</p>}
       <div className="row">
         <button className={recoverable ? "" : "primary"} onClick={() => { setDone(null); setOpen("recovery"); }}>{recoverable ? "Lấy mã mới" : "Lấy mã khôi phục"}</button>
+        <button onClick={() => { setDone(null); setOpen("name"); }}>Đổi tên</button>
         <button onClick={() => { setDone(null); setOpen("password"); }}>Đổi mật khẩu</button>
       </div>
     </>
@@ -57,6 +59,26 @@ function PasswordForm({ client, onBack, onDone }: { client: GameClient; onBack: 
       <p className="muted">Đổi xong thì mọi máy khác đang đăng nhập sẽ bị đăng xuất.</p>
       {error}
       <div className="row"><button className="primary" disabled={busy}>Đổi mật khẩu</button><button type="button" onClick={onBack}>Quay lại</button></div>
+    </form>
+  );
+}
+
+function RenameForm({ client, name, onBack, onDone }: { client: GameClient; name: string; onBack: () => void; onDone: (name: string) => void }) {
+  const [next, setNext] = useState(name);
+  const [password, setPassword] = useState("");
+  const { error, busy, submit } = useSend(async () => {
+    const checked = RenameBody.safeParse({ name: next, password });
+    if (!checked.success) throw new Error(checked.error.issues[0]!.message);
+    await client.rename(checked.data.name, password);
+    onDone(checked.data.name);
+  });
+  return (
+    <form className="block" onSubmit={submit} noValidate>
+      <label className="field">Tên mới<input value={next} onChange={(e) => setNext(e.target.value)} autoComplete="username" maxLength={20} autoFocus /></label>
+      <label className="field">Mật khẩu hiện tại<input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" /></label>
+      <p className="muted">Tên mới cũng là tên đăng nhập. Đổi miễn phí, mỗi {RENAME.days} ngày một lần.</p>
+      {error}
+      <div className="row"><button className="primary" disabled={busy}>Đổi tên</button><button type="button" onClick={onBack}>Quay lại</button></div>
     </form>
   );
 }

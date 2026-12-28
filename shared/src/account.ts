@@ -29,6 +29,10 @@ export const MovedBody = RegisterBody.extend({ name: z.string().trim().min(1).ma
 /** Chọn phe và dựng trại cho tài khoản vừa tạo. */
 export const StartBody = z.object({ faction: z.enum(FACTIONS), ...person });
 export const LoginBody = z.object({ name: z.string().trim().min(1).max(20), password: z.string().min(1).max(200) });
+/** Đổi tên trong game cũng là đổi tên đăng nhập, nên hỏi lại mật khẩu. Miễn phí, mỗi `days` ngày một lần. */
+export const RENAME = { days: 7 } as const;
+export const RenameBody = z.object({ name: RegisterBody.shape.name, password: anyPassword });
+export interface RenameResult { name: string }
 export const PasswordBody = z.object({ old: anyPassword, password: newPassword });
 export const RecoveryBody = z.object({ password: anyPassword });
 export const RecoverBody = z.object({

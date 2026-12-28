@@ -14,7 +14,7 @@ import { Bosses } from "./bosses.ts";
 import { Chat } from "./chat.ts";
 import { applyOrder, requireTroops, type CampOrder } from "./campOrders.ts";
 import { campToRow, rowToCamp, type Database, type Db } from "./db.ts";
-import { newAccount } from "./auth.ts";
+import { newAccount, renameAccount } from "./auth.ts";
 import { CommandError, NoSeat } from "./errors.ts";
 import { Ledger, type Reason } from "./ledger.ts";
 import { Coupons } from "./coupons.ts";
@@ -2512,6 +2512,22 @@ export class World {
     applyTuning(next);
     this.tuningVersion = version;
     this.broadcast({ t: "tuning", tuning: next });
+  }
+
+  /** Đổi tên, rồi báo cho chính họ và cho những ai đang thấy trại, quân hay liên minh của họ. */
+  async rename(playerId: string, password: string, name: string): Promise<void> {
+    const player = this.players.get(playerId);
+    if (!player) throw new CommandError("Bạn chọn phe và dựng trại trước rồi mới đổi tên được.");
+    await this.enqueue(player, async () => {
+      await renameAccount(this.db, playerId, password, name);
+      player.name = name;
+      player.version++;
+      for (const unit of player.units.values()) unit.version++;
+      for (const { viewer } of player.sessions) viewer.send({ t: "renamed", name });
+      this.alliances.tellSoon(this.alliances.of(playerId));
+      this.sieges.publish();
+      this.passes.publish();
+    });
   }
 
   /** Ngắt mọi máy đang mở của một người, trừ máy đang dùng phiên `keep`. */

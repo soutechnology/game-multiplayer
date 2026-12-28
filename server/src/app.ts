@@ -6,7 +6,7 @@ import fastifyStatic from "@fastify/static";
 import websocket from "@fastify/websocket";
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from "fastify";
 import { sql } from "kysely";
-import { BAD_MESSAGE, CHOOSING, ClientMessage, FACTIONS, LoginBody, MovedBody, PasswordBody, RecoverBody, RecoveryBody, RegisterBody, StartBody, type AuthResult, type Command, type FactionsResult, type RecoveryResult, type ServerMessage, type SignupPuzzle } from "@game/shared";
+import { BAD_MESSAGE, CHOOSING, ClientMessage, FACTIONS, LoginBody, MovedBody, PasswordBody, RecoverBody, RecoveryBody, RegisterBody, RenameBody, StartBody, type AuthResult, type Command, type FactionsResult, type RecoveryResult, type RenameResult, type ServerMessage, type SignupPuzzle } from "@game/shared";
 import { changePassword, checkLogin, checkRecovery, createSession, deleteSession, findSession, hashPassword, renewRecovery, resetPassword } from "./auth.ts";
 import { createAdminApi } from "./adminApi.ts";
 import { adVerifiers, type AdVerifiers } from "./ads.ts";
@@ -134,7 +134,8 @@ export async function createApp({ databaseUrl, appOrigins = [], logger = false, 
   // Người đã đăng nhập ở thế giới khác: chuyển cả yêu cầu sang đó.
   app.addHook("preHandler", async (request, reply) => {
     const home = worldOfToken(request.headers.authorization?.replace(/^Bearer /, "") ?? "");
-    if (worlds && home > 1 && worlds.has(home)) return worlds.forward(home, request, reply);
+    // Đổi tên thì thế giới 1 phải xem trước tên mới đã có ai dùng ở thế giới nào chưa, rồi mới chuyển đi.
+    if (worlds && home > 1 && worlds.has(home) && request.routeOptions.url !== "/api/rename") return worlds.forward(home, request, reply);
   });
   const authLimit = { config: { rateLimit: { max: 10, timeWindow: "1 minute" } } };
 
@@ -199,6 +200,21 @@ export async function createApp({ databaseUrl, appOrigins = [], logger = false, 
     await changePassword(db, playerId, token, body.data.old, body.data.password);
     world.kick(playerId, "Mật khẩu vừa được đổi ở máy khác. Bạn đăng nhập lại bằng mật khẩu mới nhé.", token);
     return reply.code(204).send();
+  });
+
+  app.post("/api/rename", authLimit, async (request, reply): Promise<RenameResult> => {
+    const body = RenameBody.safeParse(request.body);
+    if (!body.success) return reply.code(400).send({ error: body.error.issues[0]!.message });
+    const { name, password } = body.data;
+    const here = async (): Promise<RenameResult> => {
+      const [, playerId] = await signedIn(request);
+      if (!playerId) return reply.code(401).send({ error: "Phiên đăng nhập đã hết. Bạn đăng nhập lại nhé." });
+      await world.rename(playerId, password, name);
+      return { name };
+    };
+    if (!worlds) return here();
+    const home = worldOfToken(request.headers.authorization?.replace(/^Bearer /, "") ?? "");
+    return worlds.rename(name, home, async () => (home > 1 && worlds.has(home) ? worlds.forward(home, request, reply) as never : here()));
   });
 
   app.post("/api/recovery", authLimit, async (request, reply): Promise<RecoveryResult> => {

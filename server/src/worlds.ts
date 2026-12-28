@@ -203,6 +203,15 @@ export class Worlds {
     });
   }
 
+  /** Đổi tên một tài khoản đang ở thế giới `at`: giữ chỗ tên mới và chắc rằng thế giới khác chưa ai dùng. Trùng trong cùng thế giới thì thế giới đó tự báo. */
+  rename<T>(name: string, at: number, job: () => Promise<T>): Promise<T> {
+    return this.holding(name, async () => {
+      const found = await this.home(name);
+      if (found && found !== at) throw new CommandError(NAME_TAKEN);
+      return job();
+    });
+  }
+
   /** Dựng trại cho tài khoản ở thế giới 1. Thế giới 1 hết chỗ thì tài khoản dọn hẳn sang thế giới mới, giữ nguyên tên và mật khẩu. */
   async start(id: string, body: Start, ip: string, here: () => Promise<string>): Promise<string> {
     const { name, password_hash, recovery_hash } = await this.db.selectFrom("accounts").select(["name", "password_hash", "recovery_hash"]).where("id", "=", id).executeTakeFirstOrThrow();

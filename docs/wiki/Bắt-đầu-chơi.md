@@ -72,6 +72,7 @@ Dưới màn hình có năm nút: **Trại, Bản đồ, Tướng, Liên minh, T
 
 - Vào Thêm, Cài đặt, bấm **Lấy mã khôi phục** rồi chép lại mã. Quên mật khẩu thì bấm "Quên mật khẩu?" ở màn đăng nhập và nhập mã này.
 - Mỗi mã dùng được một lần. Dùng xong hoặc lấy mã mới thì mã cũ hết hiệu lực.
+- Đổi tên trong game cũng ở Cài đặt, miễn phí, 7 ngày một lần. Tên mới là tên đăng nhập.
 - Đổi mật khẩu cũng ở Cài đặt. Đổi xong thì các máy khác bị đăng xuất.
 - Ban quản trị không bao giờ hỏi mật khẩu hay mã khôi phục của bạn.
 
