@@ -25,10 +25,10 @@ export function FlamePanel({ camp, adRef, now, pace, onClose }: { camp: CampStat
   };
   return (
     <Sheet title="Thưởng quảng cáo" icon={<Icon name="thoi_gian" size={52} />} onClose={onClose}>
-      <p className="muted">Xem hết một quảng cáo thì được thêm tài nguyên. Trại càng làm ra nhiều, mỗi lượt càng được nhiều.</p>
+      <p className="muted">Mỗi lượt xem hợp lệ tặng 1 Thẻ đổi tên. Bạn có {camp.flames.renameCards} thẻ. Trại càng làm ra nhiều, mỗi lượt càng được nhiều.</p>
       {rules.bat && (
         <>
-          <p>Mỗi lượt được {gain}.</p>
+          {gain && <p>Tài nguyên nhận thêm mỗi lượt: {gain}.</p>}
           <p>Hôm nay đã xem {viewsToday(camp, now, pace)} / {rules.toi_da_ngay} lượt.</p>
           {!window.gameAds ? <p className="warn">Bản này chưa nối mạng quảng cáo nên chưa xem được.</p> : blocked && <p className="warn">{blocked}</p>}
           {failed && <p className="warn">Quảng cáo chưa mở được. Bạn thử lại sau.</p>}

@@ -1,6 +1,13 @@
 # Thưởng xem quảng cáo
 
-Xem hết một quảng cáo chỉ được **tài nguyên**. Không trang bị, vũ khí, mảnh hay vật phẩm nào khác. Đang **tắt**. Loại nào, bao nhiêu và mấy lượt một ngày chỉnh ở trang quản trị, mục *Cài đặt, Thưởng xem quảng cáo*.
+Mỗi lượt xem hợp lệ nhận **1 Thẻ đổi tên** và tài nguyên. Mặc định **tắt**. Loại nào, bao nhiêu và mấy lượt một ngày chỉnh ở trang quản trị, mục *Cài đặt, Thưởng xem quảng cáo*.
+
+## Biệt danh trong game
+
+- Cả tài khoản cũ và mới đều có biệt danh tự động. Tên đăng nhập không đổi, vẫn dùng khi đăng nhập và khôi phục tài khoản.
+- Vào **Cài đặt → Biệt danh**. Dùng 3–20 ký tự gồm chữ, số và khoảng trắng. Biệt danh phải khác tên đăng nhập của mình và không trùng biệt danh khác trong thế giới, kể cả khác hoa thường.
+- Lần đầu miễn phí, kể cả khi đã có thẻ. Mỗi lần sau dùng 1 thẻ. Thẻ được tích lũy và không mất khi qua ngày. Đổi không thành công thì không mất lượt hoặc thẻ.
+- Thẻ chỉ được cộng khi máy chủ xác nhận một lượt hợp lệ, theo cùng hạn mức với tài nguyên. Khi tắt quảng cáo, vẫn dùng được lượt miễn phí và thẻ đã có.
 
 ## Số mặc định
 

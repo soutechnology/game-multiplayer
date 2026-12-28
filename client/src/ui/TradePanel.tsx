@@ -161,7 +161,7 @@ function OfferForm({ trade, camp, pace, to, run, onDone }: Props & { onDone: () 
           <Cost cost={deposit} camp={camp} />
         </>
       )}
-      <label className="field">Gửi riêng cho ai<input value={name} onChange={(e) => setName(e.target.value)} maxLength={20} placeholder="Bỏ trống là treo ở chợ" /></label>
+      <label className="field">Biệt danh người nhận<input value={name} onChange={(e) => setName(e.target.value)} maxLength={20} placeholder="Bỏ trống là treo ở chợ" /></label>
       <button className="primary" disabled={block !== null || busy}>{block ?? (name.trim() ? `Gửi cho ${name.trim()}` : "Treo ở chợ")}</button>
     </form>
   );

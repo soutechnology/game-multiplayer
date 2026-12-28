@@ -26,7 +26,7 @@ export function AdForm({ version, value }: { version: number; value: Setting<"qu
           <TextInput label="Số lượt mỗi ngày" type="number" min={0} value={views} onChange={(e) => setViews(e.target.value)} />
           <TextInput label="Hai lượt cách nhau, phút" type="number" min={0} value={wait} onChange={(e) => setWait(e.target.value)} />
         </SimpleGrid>
-        <Text size="sm" mt="md" mb="xs">Mỗi lượt được số phút sản lượng của chính trại người xem, không dưới mức tối thiểu. Để cả hai ô là 0 thì không tặng loại đó.</Text>
+        <Text size="sm" mt="md" mb="xs">Mỗi lượt hợp lệ tặng 1 Thẻ đổi tên và số phút sản lượng của chính trại người xem, không dưới mức tối thiểu. Để cả hai ô là 0 thì không tặng loại đó.</Text>
         <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="sm">
           {RESOURCES.flatMap((r) => [
             <TextInput key={`p${r}`} label={`${RESOURCE_NAME[r]}: số phút sản lượng`} type="number" min={0} value={minutes[r]} onChange={(e) => setMinutes({ ...minutes, [r]: e.target.value })} />,

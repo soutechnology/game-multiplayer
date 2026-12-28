@@ -76,7 +76,7 @@ export const PAGE: Pages = {
   },
   quang_cao: {
     name: "Thưởng xem quảng cáo", group: "Người chơi", short: "Được tài nguyên gì, bao nhiêu, mấy lượt một ngày", on: (s) => s.bat, brief: (s) => `${s.toi_da_ngay} lượt mỗi ngày`,
-    about: "Phần thưởng chỉ là tài nguyên. Mặc định tắt: bật lên khi đã có tài khoản mạng quảng cáo, đã đặt AD_CALLBACK_SECRET cho máy chủ và đã gắn SDK vào web hay app.",
+    about: "Mỗi lượt nhận 1 Thẻ đổi tên và tài nguyên. Mặc định tắt: bật lên khi đã có tài khoản mạng quảng cáo, đã đặt AD_CALLBACK_SECRET cho máy chủ và đã gắn SDK vào web hay app.",
   },
   vien_tro: {
     name: "Viện trợ đồng minh", group: "Người chơi", short: "Mỗi ngày nhận được bao nhiêu hàng từ đồng minh", on: (s) => s.trips > 0, brief: (s) => `${number.format(s.trips)} chuyến mỗi ngày`,

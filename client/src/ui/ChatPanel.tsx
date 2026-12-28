@@ -126,7 +126,7 @@ function NewGroup({ run, onBack }: { run: Run; onBack: () => void }) {
   return (
     <form className="block" onSubmit={async (e) => { e.preventDefault(); if (await run({ t: "groupCreate", name: name.trim() })) onBack(); }}>
       <label className="field">Tên nhóm<input value={name} onChange={(e) => setName(e.target.value)} minLength={2} maxLength={24} required pattern="[\p{L}\p{M}\p{N}_ ]+" title="Chỉ gồm chữ, số, dấu cách" /></label>
-      <p className="muted">Lập xong thì mời bạn bè bằng tên nhân vật. Khác phe vẫn vào chung nhóm được, tối đa {CHAT.groupSize} người.</p>
+      <p className="muted">Lập xong thì mời bạn bè bằng biệt danh. Khác phe vẫn vào chung nhóm được, tối đa {CHAT.groupSize} người.</p>
       <div className="row"><button className="primary">Lập nhóm</button><button type="button" onClick={onBack}>Quay lại</button></div>
     </form>
   );
@@ -138,7 +138,7 @@ function GroupBar({ group, player, run }: { group: ChatGroup; player: PlayerInfo
     <details>
       <summary>{group.members.length} người trong nhóm, bấm để mời thêm</summary>
       <form className="say" onSubmit={async (e) => { e.preventDefault(); if (await run({ t: "groupAdd", group: group.id, name: name.trim() })) setName(""); }}>
-        <input value={name} onChange={(e) => setName(e.target.value)} maxLength={20} placeholder="Tên nhân vật" aria-label="Tên nhân vật muốn mời" autoComplete="off" />
+        <input value={name} onChange={(e) => setName(e.target.value)} maxLength={20} placeholder="Biệt danh" aria-label="Biệt danh muốn mời" autoComplete="off" />
         <button disabled={!name.trim()}>Mời</button>
       </form>
       {group.members.map((m) => (

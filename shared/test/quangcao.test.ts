@@ -15,7 +15,7 @@ describe("luật Lửa Thiêng", () => {
     expect(viewBlocked(camp, now + 2 * DAY, 1, { ...on, bat: false })).toContain("tắt");
   });
 
-  it("chỉ thưởng tài nguyên, theo sản lượng nhưng không dưới mức tối thiểu, loại để 0 thì không tặng", () => {
+  it("tặng một thẻ và tài nguyên theo sản lượng nhưng không dưới mức tối thiểu, loại để 0 thì không tặng", () => {
     const now = Date.UTC(2027, 0, 10, 3);
     const camp = newCamp(now);
     expect(viewBag(camp, on)).toEqual(on.toi_thieu);
@@ -24,6 +24,7 @@ describe("luật Lửa Thiêng", () => {
     expect(viewBag(camp, { ...on, san_xuat: { ...on.san_xuat, quang: 0 }, toi_thieu: { ...on.toi_thieu, quang: 0 } }).quang).toBeUndefined();
     const before = structuredClone({ leaders: camp.leaders, flames: camp.flames.held });
     grantView(camp, now, 1, on);
+    expect(camp.flames.renameCards).toBe(1);
     expect({ leaders: camp.leaders, flames: camp.flames.held }).toEqual(before);
   });
 

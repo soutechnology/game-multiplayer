@@ -6,7 +6,7 @@ import { fullMeter, meterAt } from "./field.ts";
 import { freshLeader } from "./leaders.ts";
 
 /**
- * Thưởng xem quảng cáo chỉ gồm tài nguyên. Loại nào, bao nhiêu và mấy lượt một ngày đều chỉnh được trong quản trị, số ở đây là mặc định.
+ * Mỗi lượt hợp lệ tặng một Thẻ đổi tên và tài nguyên. Loại nào, bao nhiêu và mấy lượt một ngày đều chỉnh được trong quản trị, số ở đây là mặc định.
  * Lửa Thiêng không còn được phát. Ai đang có thì vẫn dùng được, giá dùng vẫn nằm trong luật này.
  */
 export const FLAME_NAME = "Lửa Thiêng";
@@ -42,8 +42,8 @@ export const flameRules = (): FlameRules => live;
 export function applyFlameRules(next: FlameRules): void { live = next; }
 
 /** held: đang có. day, views: số lượt đã xem trong ngày game đó. last: lúc nhận lượt gần nhất. */
-export interface Flames { held: number; day: number; views: number; last: number }
-export const noFlames = (): Flames => ({ held: 0, day: 0, views: 0, last: 0 });
+export interface Flames { renameCards: number; renamed: boolean; held: number; day: number; views: number; last: number }
+export const noFlames = (): Flames => ({ renameCards: 0, renamed: false, held: 0, day: 0, views: 0, last: 0 });
 
 export const viewsToday = ({ flames }: CampState, now: number, pace: number): number => (flames.day === gameDay(now, pace) ? flames.views : 0);
 
@@ -63,7 +63,7 @@ export function viewBag(camp: CampState, rules = live): Partial<Bag> {
 export function grantView(camp: CampState, now: number, pace: number, rules = live): boolean {
   if (viewBlocked(camp, now, pace, rules)) return false;
   pay(camp, viewBag(camp, rules), 1);
-  camp.flames = { ...camp.flames, day: gameDay(now, pace), views: viewsToday(camp, now, pace) + 1, last: now };
+  camp.flames = { ...camp.flames, renameCards: camp.flames.renameCards + 1, day: gameDay(now, pace), views: viewsToday(camp, now, pace) + 1, last: now };
   return true;
 }
 

@@ -1,9 +1,46 @@
+import { readFile } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import { beforeEach, describe, expect, it } from "vitest";
 import { solve, type ChatLine, type SignupPuzzle } from "@game/shared";
 import { SIGNUP, SignupGuard, networkOf } from "../src/signup.ts";
 import { codeAt, stepAt } from "../src/totp.ts";
 import { Device, app, boot, crowd, newAdmin, post, reboot, register, restart, sql } from "./device.ts";
+
+it("chuyển tên trong dữ liệu cũ sang biệt danh mà giữ tên đăng nhập và nội dung không liên quan", async () => {
+  const migration = await readFile(new URL("../migrations/0031_biet_danh.sql", import.meta.url), "utf8");
+  await sql.query("begin");
+  try {
+    await sql.query(`
+      create temp table accounts (id uuid default gen_random_uuid(), name text);
+      insert into accounts(name) values ('TenCu99'), ('Tên Cũ');
+      create temp table ruins as select name from accounts;
+      create temp table reports (body jsonb);
+      insert into reports values ('{"kind":"note","text":"TenCu99 đã giúp Tên Cũ."}'),
+        ('{"kind":"duel","foe":{"name":"TenCu99"}}'), ('{"kind":"recon","armies":[{"name":"Tên Cũ"},{"name":"TenCu99"}]}');
+      create temp table units as select jsonb_build_object('task', body) as army from reports where body->>'kind' = 'duel';
+      create temp table alliance_news (body jsonb);
+      insert into alliance_news values ('{"kind":"alarm","victim":"TenCu99","attacker":"[LUA] Tên Cũ"}');
+      create temp table season_boards as select 'nguoi' as board, jsonb_agg(to_jsonb(accounts)) as rows from accounts;
+    `);
+    await sql.query(migration);
+    const { rows: accounts } = await sql.query("select name, nickname from accounts");
+    const [a, b] = ["TenCu99", "Tên Cũ"].map((name) => accounts.find((u) => u.name === name).nickname);
+    expect(a).not.toBe(b);
+    const { rows } = await sql.query("select body from reports");
+    expect(rows.map((r) => r.body)).toEqual(expect.arrayContaining([
+      { kind: "note", text: `${a} đã giúp ${b}.` },
+      { kind: "duel", foe: { name: a } }, { kind: "recon", armies: [{ name: b }, { name: a }] },
+    ]));
+    expect((await sql.query("select body from alliance_news")).rows[0].body).toEqual({ kind: "alarm", victim: a, attacker: `[LUA] ${b}` });
+    for (const table of ["ruins", "units", "season_boards"]) {
+      const serialized = JSON.stringify((await sql.query(`select * from ${table}`)).rows);
+      expect(serialized).toContain(a);
+      expect(serialized).not.toMatch(/TenCu99|Tên Cũ/);
+    }
+  } finally {
+    await sql.query("rollback");
+  }
+});
 
 const OLD = "mat-khau-dai";
 const NEW = "mat-khau-moi-hon";
@@ -61,7 +98,7 @@ describe("mã khôi phục", () => {
     await device.until(() => device.closeCode === 4401);
     expect((await login("QuenTruoc", OLD)).statusCode).toBe(401);
     const back = await Device.join(answers.find((a) => a.statusCode === 200)!.json().token);
-    expect(back.all("welcome")[0]!).toMatchObject({ recoverable: false, player: { name: "QuenTruoc" } });
+    expect(back.all("welcome")[0]!).toMatchObject({ recoverable: false, player: { name: device.all("welcome")[0]!.player.name } });
     expect((await recover()).statusCode).toBe(401);
   });
 
@@ -93,13 +130,13 @@ describe("tạo tài khoản trước, chọn phe sau", () => {
     await restart(async () => {});
     const again = (await post("/api/login", { name: "NguoiChuaChon", password: OLD })).json();
     expect(again.choosing).toBe(true);
-    expect((await app.inject({ method: "POST", url: "/api/factions", headers: { authorization: `Bearer ${again.token}` } })).json()).toEqual({ name: "NguoiChuaChon", closed: [] });
+    expect((await app.inject({ method: "POST", url: "/api/factions", headers: { authorization: `Bearer ${again.token}` } })).json()).toEqual({ name: expect.stringMatching(/^Dân /), closed: [] });
     expect((await start(again.token, { faction: "phe_la" })).statusCode).toBe(400);
     const [first, second] = [await start(again.token), await start(again.token, { faction: "lam_uoc" })];
     expect(first.json()).toEqual({ token: again.token });
     expect(second.statusCode).toBe(200);
     const joined = await Device.join(again.token);
-    expect(joined.all("welcome")[0]!.player).toMatchObject({ name: "NguoiChuaChon", faction: "sa_lu", origin: "thay_la" });
+    expect(joined.all("welcome")[0]!.player).toMatchObject({ name: expect.stringMatching(/^Dân /), faction: "sa_lu", origin: "thay_la" });
     expect((await post("/api/login", { name: "NguoiChuaChon", password: OLD })).json().choosing).toBeUndefined();
     expect((await start("sai")).statusCode).toBe(401);
   });
@@ -238,7 +275,7 @@ describe("báo cáo chat", () => {
     expect((await call("GET", "/inbox", admin)).json()).toEqual({ reports: 2, feedback: 0, signs: 0 });
     const open = (await call("GET", "/reports", admin)).json();
     expect(open.total).toBe(2);
-    expect(open.rows.find((r: { line: string }) => r.line === bad)).toMatchObject({ text: "lời rất tục", player: "NoiBay", channel: "the_gioi", reporters: ["TotBung", "NguoiBa"], before: 0, closed: null });
+    expect(open.rows.find((r: { line: string }) => r.line === bad)).toMatchObject({ text: "lời rất tục", player: "Tộc NoiBay", channel: "the_gioi", reporters: ["Tộc TotBung", "Tộc NguoiBa"], before: 0, closed: null });
 
     expect((await call("POST", `/reports/${fine}`, admin, { verdict: "bo_qua" })).statusCode).toBe(200);
     const punish = { verdict: "cam_chat", days: 1, reason: "Nói tục ở kênh thế giới" };
@@ -272,7 +309,7 @@ describe("góp ý và báo lỗi", () => {
     expect(await device.command({ ...report, id })).toBeNull();
     const { total, rows } = (await call("GET", "/feedback", admin)).json();
     expect(total).toBe(1);
-    expect(rows[0]).toMatchObject({ id, kind: "loi", player: "HayGopY", device: "0.20.0 · 390x844", closed: null });
+    expect(rows[0]).toMatchObject({ id, kind: "loi", player: device.all("welcome")[0]!.player.name, device: "0.20.0 · 390x844", closed: null });
 
     expect((await call("POST", `/feedback/${id}`, admin, { reply: "Đã sửa ở bản mới, cảm ơn bạn!" })).statusCode).toBe(200);
     expect((await call("POST", `/feedback/${id}`, admin, { reply: "" })).statusCode).toBe(409);

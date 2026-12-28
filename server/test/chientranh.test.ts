@@ -94,7 +94,7 @@ describe("mỏ lớn", () => {
     expect(await an2.command({ t: "march", unitId: scout, x: mine.x, y: mine.y })).toBeNull();
     await an2.until(() => reports(an2).some((r) => r.kind === "recon"));
     const recon = reports(an2).find((r) => r.kind === "recon")!;
-    expect(recon).toMatchObject({ x: mine.x, y: mine.y, armies: [{ name: "Dich", soldiers: 200, gathering: true }] });
+    expect(recon).toMatchObject({ x: mine.x, y: mine.y, armies: [{ name: "Tộc Dich", soldiers: 200, gathering: true }] });
     const held = recon.kind === "recon" ? recon.armies[0]!.held : 0;
     expect(held).toBeGreaterThan(0);
 

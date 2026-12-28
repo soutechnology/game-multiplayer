@@ -23,7 +23,7 @@ interface CampRow {
 }
 
 export interface Database {
-  accounts: { id: Generated<string>; name: string; password_hash: string; created_at: Generated<Date>; recovery_hash: Generated<Buffer | null> };
+  accounts: { id: Generated<string>; name: string; nickname: Generated<string>; password_hash: string; created_at: Generated<Date>; recovery_hash: Generated<Buffer | null> };
   penalties: { player_id: string; kind: PenaltyKind; until: Date | null; reason: string };
   player_acts: { id: string; admin_id: string | null; admin_name: string; player_id: string; act: ActKind; until: Date | null; reason: string; at: Date };
   feedback: { id: string; player_id: string; kind: FeedbackKind; text: string; device: string; at: Generated<Date>; closed_at: Generated<Date | null>; closed_by: Generated<string | null>; reply: Generated<string> };

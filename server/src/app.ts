@@ -161,7 +161,7 @@ export async function createApp({ databaseUrl, appOrigins = [], logger = false, 
   app.post("/api/factions", async (request, reply): Promise<FactionsResult> => {
     const [, playerId] = await signedIn(request);
     if (!playerId) return reply.code(401).send({ error: "Phiên đăng nhập đã hết. Bạn đăng nhập lại nhé." });
-    const { name } = await db.selectFrom("accounts").select("name").where("id", "=", playerId).executeTakeFirstOrThrow();
+    const { name } = await db.selectFrom("accounts").select("nickname as name").where("id", "=", playerId).executeTakeFirstOrThrow();
     return { name, closed: FACTIONS.filter((f) => world.factionIsFull(f)) };
   });
 
@@ -399,6 +399,7 @@ function run(world: World, playerId: string, command: Command): Promise<void> {
     case "hurry": return world.hurry(playerId, command.id, command.unitId);
     case "board": return world.board(playerId, command.id, command.unitId, command.fleet);
     case "land": return world.land(playerId, command.id, command.unitId, command.x, command.y);
+    case "rename": return world.rename(playerId, command.id, command.nickname, command.previous);
     case "dispatch": return world.dispatch(playerId, command.id, command.troops, command.x, command.y, command);
     case "relocate": return world.relocate(playerId, command.id, command.x, command.y);
     case "allyCreate": case "allyStarter": case "allyJoin": case "allyAnswer": case "allyLeave": case "allyKick": case "allyRank": case "allyOpen":

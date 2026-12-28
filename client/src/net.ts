@@ -382,6 +382,9 @@ export class GameClient {
       case "outposts":
         this.update({ outposts: message.outposts });
         break;
+      case "renamed":
+        this.update({ player: { ...this.snapshot.player!, name: message.name } });
+        break;
       case "camp":
         this.update({ camp: message.camp });
         break;
