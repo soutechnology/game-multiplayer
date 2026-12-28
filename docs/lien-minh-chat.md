@@ -76,9 +76,11 @@ Khi có quân kéo tới đánh cờ hoặc đánh đạo quân của thành vi�
 | Độ dài một câu | 200 ký tự |
 | Tốc độ gửi | Tối đa 12 câu mỗi phút |
 | Nhóm riêng | Mỗi người tối đa 10 nhóm, mỗi nhóm 50 người |
-| Lưu tin | 7 ngày |
+| Lưu tin | 1 ngày |
 
 Người chơi chặn được người khác và báo cáo từng câu. Mỗi người báo cáo tối đa 30 dòng một ngày. Quản trị viên xử lý trong [trang quản trị](quan-tri.md): bỏ qua, xóa dòng, hoặc xóa và cấm chat.
+
+Ban quản trị gửi được **thông báo hệ thống** lên kênh thế giới. Tin này được tô nổi, người chơi không chặn hay báo cáo được, và người vào sau vẫn đọc được dù kênh đã trôi nhiều câu.
 
 ## 📝 Kế hoạch tiếp
 

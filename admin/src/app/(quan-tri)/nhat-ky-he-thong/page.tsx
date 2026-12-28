@@ -13,7 +13,7 @@ export default async function Page() {
   const rows = data?.rows.filter((r) => r.kind === "he_thong" || r.kind === "dang_nhap" || (r.kind === "bao_mat" && r.to === "/nhat-ky-he-thong")) ?? [];
   return (
     <>
-      <PageHead title="Nhật ký hệ thống" lead="Máy chủ bật, lỗi và đăng nhập trang quản trị trong 14 ngày gần đây, mới nhất đứng đầu." />
+      <PageHead title="Nhật ký hệ thống" lead="Máy chủ bật, lỗi và đăng nhập trang quản trị trong 24 giờ gần đây, mới nhất đứng đầu." />
       {!data ? <Say tone="bad">{error}</Say> : (
         <Panel>
           {rows.length === 0 ? <Empty>Chưa có gì.</Empty> : (
