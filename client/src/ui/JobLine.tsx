@@ -59,7 +59,7 @@ function FinishAsk({ job, title, camp, now, run, onClose }: { job: Job; title: s
   const enough = camp.speedupMinutes * 60 >= Math.ceil(left);
   const minutes = enough ? need : Math.floor(camp.speedupMinutes);
   const full = flamesToFinish(job, now);
-  const flames = Math.min(full, camp.flames.held);
+  const flames = flameRules().dung_khac ? Math.min(full, camp.flames.held) : 0;
   const free = canFinishFree(camp, job, now);
   const send = (order: Parameters<Run>[0]) => { onClose(); void run(order); };
   return (

@@ -297,7 +297,7 @@ Tổng 50 mảnh cả mùa, đúng mức 5 mảnh mỗi tuần mà tài liệu C
 
 ### Luật không tiền bạc
 
-- Không có cửa hàng thu tiền, vé mùa trả phí hay quà theo mã mua ngoài. Quản trị viên tặng quà được cho người chơi được chọn, ví dụ người giới thiệu game. Quà này có nhật ký và không bao giờ bán. Quảng cáo đổi thưởng chỉ cho tài nguyên, có trần mỗi ngày, và đang tắt. Xem [vat-pham-quang-cao.md](vat-pham-quang-cao.md).
+- Không có cửa hàng thu tiền, vé mùa trả phí hay quà theo mã mua ngoài. Quản trị viên tặng quà được cho người chơi được chọn, ví dụ người giới thiệu game. Quà này có nhật ký và không bao giờ bán. Quảng cáo đổi thưởng chỉ cho tài nguyên và Lửa Thiêng để đặt lại nét riêng, có trần mỗi ngày, và đang tắt. Xem [vat-pham-quang-cao.md](vat-pham-quang-cao.md).
 - Không có rương ngẫu nhiên cho sức mạnh. Mọi phần thưởng hiện rõ trước khi làm.
 - Đồ trang trí không cộng chỉ số.
 - Vật phẩm và tướng gắn với tài khoản. Viện trợ tài nguyên chỉ trong liên minh và có trần mỗi ngày.
