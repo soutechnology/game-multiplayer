@@ -254,12 +254,14 @@ describe("đánh qua mép nước và đất biển", () => {
 
   it("liên minh cắm được cờ trên biển nối với cờ trên đất, và thuyền đến giữ cờ", async () => {
     const [an] = await crowd(1, ["Anh", "sa_lu"]) as [Device];
-    const { terrain } = await terrainNow();
+    const { terrain, seed, radius } = await terrainNow();
+    const sites = new Sites(terrain, seed, radius, 1);
     const { berth } = terrain.docks.find((d) => d.faction === "sa_lu")!;
     const clear = (x: number, y: number, ok: (a: number, b: number) => boolean) => [-1, 0, 1].every((dy) => [-1, 0, 1].every((dx) => ok(x + dx, y + dy)));
     const wet = (x: number, y: number) => terrain.onSea(x, y) && !terrain.passable(x, y);
     // Biển Sâu và các lạch đều nằm trong vùng chiến tranh, nên cờ trên biển nối từ một cờ trên bờ.
-    const sea = terrain.nearest(...berth, (x, y) => clear(x, y, wet), 40)!;
+    // Cờ không cắm được sát bãi tài nguyên hay bầy thú, mà chỗ của chúng đổi theo từng bản đồ.
+    const sea = terrain.nearest(...berth, (x, y) => clear(x, y, wet) && sites.near(x, y, 3.5).length === 0, 40)!;
     const solid = (x: number, y: number) => clear(x, y, (a, b) => terrain.onMainland(a, b));
     const land = terrain.nearest(...sea, (x, y) => solid(x, y) && Math.hypot(x - sea[0], y - sea[1]) >= 16, 38)!;
     const edge = terrain.nearest(...sea, (x, y) => wet(x, y) && !clear(x, y, wet) && Math.hypot(x - land[0], y - land[1]) >= 12, 30)!;

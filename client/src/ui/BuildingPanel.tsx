@@ -286,6 +286,17 @@ export function BranchIcon({ branch }: { branch: Troop }) {
   );
 }
 
+/** Mỗi loại lính một dòng, khỏi phải đọc một câu dài. */
+function WardRows({ troops, label }: { troops: Troops; label: string }) {
+  return (
+    <ul className="ward-list" aria-label={label}>
+      {Object.entries(troops).filter(([, n]) => n > 0).map(([key, n]) => (
+        <li key={key}><BranchIcon branch={parseTroop(key).branch} /><span>{troopName(key)}</span><b>{num(n)}</b></li>
+      ))}
+    </ul>
+  );
+}
+
 function Ward({ camp, origin, now, pace, run, outposts }: Props) {
   const extra = outposts * outpostBeds(camp);
   const job = camp.jobs.find((j) => j.kind === "heal");
@@ -295,10 +306,13 @@ function Ward({ camp, origin, now, pace, run, outposts }: Props) {
     <div className="block">
       <p className="gain"><span>Giường đang dùng</span><span>{num(hurt + jobTroops(camp))} / {num(wardCapacity(camp) + extra)}</span></p>
       {extra > 0 && <p className="muted">Trong đó doanh trại ngoài cộng thêm {num(extra)} giường.</p>}
-      {job?.kind === "heal" && <JobLine job={job} title={`Đang chữa ${listTroops(job.troops)}`} camp={camp} now={now} run={run} />}
+      <p className="muted">Lính bị thương về tới mà hết giường thì không qua khỏi.</p>
+      {job?.kind === "heal" && <JobLine job={job} title={`Đang chữa ${num(countTroops(job.troops))} lính`} camp={camp} now={now} run={run} />}
+      {job?.kind === "heal" && <WardRows troops={job.troops} label="Đang chữa" />}
       {hurt === 0 ? !job && <p className="muted">Không có ai bị thương. Sau mỗi trận, lính gục được đưa về đây.</p> : (
         <>
-          <p>{listTroops(camp.wounded)} đang chờ chữa.</p>
+          <p className="gain"><span>Đang chờ chữa</span><span>{num(hurt)} lính</span></p>
+          <WardRows troops={camp.wounded} label="Đang chờ chữa" />
           <Cost cost={price.cost} camp={camp} seconds={price.seconds / pace} />
           <Lack camp={camp} cost={price.cost} />
           <button className="primary" disabled={Boolean(job) || !canPay(camp, price.cost)} onClick={() => run({ t: "heal" })}>

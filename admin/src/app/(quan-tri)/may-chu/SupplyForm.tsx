@@ -15,8 +15,8 @@ const OTHERS = [
 const FIELD = [
   ["giuong_trai", "Giường mỗi doanh trại, %", `100% là thêm ${OUTPOST.beds * 100}% số giường Lều Lá Thuốc`],
   ["chua_trai", "Tốc độ lành, %", `100% là mỗi giờ lành ${OUTPOST.healPerHour * 100}% sức chứa của đạo`],
-  ["met_di", "Mất sức khi đi, %", `100% là mất ${VIGOR.marchPerHour} thể lực mỗi giờ`],
-  ["hoi_suc", "Tốc độ hồi sức, %", `100% là đứng yên hồi ${VIGOR.idlePerHour}, ở doanh trại hồi ${VIGOR.restPerHour} mỗi giờ`],
+  ["met_di", "Mất sức khi đi, %", `100% là đi mỗi ô mất ${VIGOR.perTile} thể lực`],
+  ["hoi_suc", "Tốc độ hồi sức, %", `100% là đứng yên hồi ${VIGOR.idlePerSecond}, ở doanh trại hồi ${VIGOR.restPerSecond} mỗi giây`],
   ["tam_cuu", "Tầm cứu người gục, %", `100% là ${OUTPOST.reach} ô quanh trại chính và mỗi doanh trại`],
 ] as const;
 

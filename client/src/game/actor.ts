@@ -66,6 +66,8 @@ const TUCK = 1.2;
 const DEEP = 16;
 /** Bán kính huy hiệu mang mặt tướng, nổi phía trên đạo quân. */
 const BADGE = 21;
+/** Bề rộng thanh máu lớn lúc đang đánh. */
+const BAR_WIDTH = 76;
 
 export interface Model { body: Record<string, Texture>; tint: Record<string, Texture>; left: "chua" | "dang_tai" | "xong"; /** Các gói hình đang mượn, trả lại khi không còn ai mặc. */ holds: Hold[]; gone: boolean }
 const models = new Map<string, { loading: Promise<Model>; wearers: number }>();
@@ -326,22 +328,27 @@ export class Actor extends Container {
   /** Phần quân còn đứng được, từ 0 đến 1. Số hình trong đội thưa đi theo. */
   setStrength(share: number): void { this.strength = Math.max(0, Math.min(1, share)); }
 
-  /** Thanh máu và thể lực trên đầu đạo, từ 0 đến 1. null thì ẩn thanh đó; đang đánh thì đã có thanh máu lớn. */
+  /** Thanh máu và thể lực trên đầu đạo, từ 0 đến 1. null thì ẩn thanh đó.
+   * Đang đánh thì đã có thanh máu lớn, thanh thể lực nằm sát ngay dưới và dài bằng nó. */
   setVitals(health: number | null, vigor: number | null): void {
-    const width = 56;
+    const fighting = this.bar.visible;
+    if (fighting) health = null;
+    const width = fighting ? BAR_WIDTH : 56;
     const wide = (part: number) => Math.max(part > 0 ? 3 : 0, Math.round(width * Math.max(0, Math.min(1, part))));
-    const key = `${health === null ? "" : wide(health)}:${vigor === null ? "" : wide(vigor)}:${this.top}`;
+    const key = `${health === null ? "" : wide(health)}:${vigor === null ? "" : wide(vigor)}:${this.top}:${width}`;
     this.vitals.visible = health !== null || vigor !== null;
     if (key === this.vitalsKey) return;
     this.vitalsKey = key;
     this.vitals.clear();
+    // Viền của thanh lớn rộng 2, của thanh nhỏ rộng 1, để hai khung ngoài bằng nhau.
+    const edge = fighting ? 2 : 1;
     const row = (part: number, y: number, color: number) => {
-      this.vitals.roundRect(-width / 2 - 1, y - 1, width + 2, 7, 3).fill({ color: 0x26303d, alpha: 0.9 });
+      this.vitals.roundRect(-width / 2 - edge, y - 1, width + edge * 2, 7, 3).fill({ color: 0x26303d, alpha: 0.9 });
       if (part > 0) this.vitals.roundRect(-width / 2, y, wide(part), 5, 2).fill(color);
     };
     const y = this.top + 26;
     if (health !== null) row(health, y, health > 0.5 ? 0x4fa35a : health > 0.2 ? 0xe0a01f : 0xc9402c);
-    if (vigor !== null) row(vigor, y + 9, vigor >= 0.2 ? 0x4aa3d8 : 0xc9402c);
+    if (vigor !== null) row(vigor, fighting ? this.top + 11 : y + 9, vigor >= 0.2 ? 0x4aa3d8 : 0xc9402c);
   }
 
   place(x: number, y: number, vx: number, vy: number, seconds: number): void {
@@ -566,7 +573,7 @@ export class Actor extends Container {
     this.lastDraw = seconds;
     this.trail = Math.max(share, this.trail - (0.05 + (this.trail - share) * 2.2) * dt);
     this.bar.visible = true;
-    const width = 76;
+    const width = BAR_WIDTH;
     const wide = (part: number) => Math.round(width * part * 2) / 2;
     // Chỉ vẽ lại khi thanh dài ngắn khác đi nửa điểm.
     const key = `${wide(share)}:${wide(this.trail)}`;
