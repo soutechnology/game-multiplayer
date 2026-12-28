@@ -158,6 +158,9 @@ export class Actor extends Container {
   private readonly members: Member[] = [];
   private readonly ring = new Graphics();
   private readonly bar = new Graphics();
+  /** Thanh nộ của chủ tướng, dưới thanh máu và thể lực lúc đang đánh. */
+  private readonly rage = new Graphics();
+  private rageKey = "";
   /** Thanh máu và thể lực nhỏ lúc không đánh. */
   private readonly vitals = new Graphics();
   private vitalsKey = "";
@@ -230,7 +233,7 @@ export class Actor extends Container {
     });
     this.members.push(...men);
     this.company.addChild(...[...men].sort((a, b) => a.baseY - b.baseY).map((m) => m.root));
-    this.addChild(this.company, this.bar, this.vitals);
+    this.addChild(this.company, this.bar, this.rage, this.vitals);
 
     this.text = label(look.label, 13, 0x26303d);
     this.text.anchor.set(0.5, 0);
@@ -351,6 +354,21 @@ export class Actor extends Container {
     if (vigor !== null) row(vigor, fighting ? this.top + 11 : y + 9, vigor >= 0.2 ? 0x4aa3d8 : 0xc9402c);
   }
 
+  /** Nộ đầy dần, tướng ra lệnh thì về 0 rồi đầy lại. null: đạo này không có lệnh tính theo nhịp. Gọi sau fight mỗi khung hình. */
+  setRage(rage: { fill: number } | null): void {
+    this.rage.visible = rage !== null;
+    if (!rage) return;
+    const width = BAR_WIDTH;
+    const wide = Math.round(width * rage.fill * 2) / 2;
+    const key = `${wide}:${this.top}`;
+    if (key === this.rageKey) return;
+    this.rageKey = key;
+    // Nằm dưới thanh thể lực, thanh này đã sát ngay dưới thanh máu.
+    const y = this.top + 20;
+    this.rage.clear().roundRect(-width / 2 - 2, y - 1.5, width + 4, 8, 4).fill({ color: 0x26303d, alpha: 0.9 });
+    if (wide > 0) this.rage.roundRect(-width / 2, y, Math.max(3, wide), 5, 2.5).fill(0xe8721f);
+  }
+
   place(x: number, y: number, vx: number, vy: number, seconds: number): void {
     this.position.set(x * TILE_W, y * TILE_H);
     this.zIndex = this.y;
@@ -362,7 +380,7 @@ export class Actor extends Container {
     if (moving) this.direction = (Math.round((Math.atan2(vy * TILE_H, vx * TILE_W) / Math.PI) * 4) + 8) % 8;
     // Đang đi vào chỗ làm thì chân vẫn bước.
     this.action = moving || (this.working && this.tucked !== null && this.tucked < 1) ? "di" : "dung";
-    this.bar.visible = this.cry.visible = false;
+    this.bar.visible = this.rage.visible = this.cry.visible = false;
     this.trail = 1;
     this.draw(seconds);
   }

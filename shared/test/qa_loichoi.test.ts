@@ -24,7 +24,7 @@ test("số bị thương khớp với quân còn lại trên biểu đồ", () =
 });
 
 test("có hồi lính thì số bị thương cộng số hồi lại khớp với biểu đồ", () => {
-  const lead = { chief: { id: "le_hai_trieu" as const, level: 40, skills: [5, 5, 5, 5], gear: {} }, beat: 1, bond: "cung" as const } as unknown as NonNullable<BattleSide["lead"]>;
+  const lead = { chief: { id: "le_hai_trieu" as const, level: 40, skills: [5, 5, 5, 5], gear: {} }, bond: "cung" as const } as unknown as NonNullable<BattleSide["lead"]>;
   const result = fight({ troops: { "vach_da:1": 450, "keo_luy:1": 10 }, lead }, beastSide("cua_dat", 5), undefined);
   expect(result.revived).toBeGreaterThan(0);
   expect(460 - countTroops(result.fallen) - result.revived!).toBe(result.history.at(-1)![0]);
