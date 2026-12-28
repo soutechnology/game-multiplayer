@@ -10,7 +10,7 @@ import { Numbers } from "../fx/numbers.ts";
 import { Particles } from "../fx/particles.ts";
 import { FrameWatch, quality } from "../fx/quality.ts";
 import { keepImage, keepSheet } from "../fx/sheets.ts";
-import { EffectPlayer, keepEffects, type Effect } from "../fx/effects.ts";
+import { GROUND_AT, EffectPlayer, keepEffects, type Effect } from "../fx/effects.ts";
 import { BattleCues } from "../fx/events.ts";
 import type { GameClient } from "../net.ts";
 import { LOW } from "../screen.ts";
@@ -445,7 +445,8 @@ export class MapView {
 
   playAtCamp(name: Effect): void {
     const { x, y } = this.client.getSnapshot().player!.camp;
-    this.effects?.play(name, (x + 0.5) * TILE_W, (y + 0.5) * TILE_H - 24, { size: 260 * Math.max(1, 0.5 / this.viewport.scale.x) });
+    const size = 260 * Math.max(1, 0.5 / this.viewport.scale.x);
+    this.effects?.play(name, (x + 0.5) * TILE_W, (y + 0.5) * TILE_H - size * GROUND_AT, { size });
   }
 
   /** Trận đang thấy trên màn hình: lao vào nhau thì va chạm, rồi lần lượt từng bên chém trúng bên kia. */
