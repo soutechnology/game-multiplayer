@@ -598,7 +598,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
             </ul>
             {extras && (
               <ul className="resources">
-                <li className="long"><button className="res" onClick={() => setPanel({ kind: "people" })} aria-label={`Dân ${num(camp.people)}, lính ${num(soldiersTotal(camp))}. Bấm để xem và chỉnh`}><Icon name="nghe_quay_quan" size={32} /><b>{brief(camp.people)}</b><Icon name="tan_cong" size={28} /><b>{brief(soldiersTotal(camp))}</b></button></li>
+                <li className="long"><button className="res" onClick={() => setPanel({ kind: "people" })} aria-label={`Dân ${num(camp.people)}, lính ${num(soldiersTotal(camp))}. Bấm để xem và chỉnh`}><Icon name="dan" size={32} /><b>{brief(camp.people)}</b><Icon name="tan_cong" size={28} /><b>{brief(soldiersTotal(camp))}</b></button></li>
                 <li><button className="res" onClick={() => setNotice(`Sức bền ${num(camp.stamina)} trên ${STAMINA.max}, dùng để đánh thú.`)} aria-label="Sức bền"><Icon name="suc_ben" size={32} /><b>{num(camp.stamina)}</b></button></li>
                 <li data-slot="phut"><button className="res" onClick={() => setNotice(`Có ${num(camp.speedupMinutes)} phút rút ngắn, dùng khi dựng nhà, luyện lính hoặc chữa thương.`)} aria-label="Phút rút ngắn"><Icon key={reward?.minutes ? reward.id : 0} name="toc_do" size={32} /><b>{num(camp.speedupMinutes)}</b><small>phút</small></button><Gained reward={reward} amount={reward?.minutes} /></li>
                 {(camp.gems > 0 || camp.war.gemGot > 0) && <li><button className="res" onClick={() => setNotice(`Có ${num(camp.gems)} Ngọc Triều, lấy ở mỏ lớn vùng giữa.`)} aria-label="Ngọc Triều"><Icon name="diem_trieu" size={32} /><b>{num(camp.gems)}</b></button></li>}
