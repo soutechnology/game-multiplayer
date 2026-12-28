@@ -42,6 +42,7 @@ describe("mã quà tặng", () => {
     expect(await redeem(device, "TATCA")).toBeNull();
     await device.until(() => device.camp.gems === many);
     expect(device.camp.flames).toMatchObject({ held: many, renameCards: many });
+    expect(device.camp.moveOrders).toBeGreaterThanOrEqual(many);
     expect(device.camp.leaders.gear).toMatchObject({ pieces: many, choice: { quy: many }, bag: { "bua:quy": many } });
     expect(device.camp.speedupMinutes).toBeGreaterThanOrEqual(many);
 

@@ -12,7 +12,7 @@ import type { Command } from "./protocol.ts";
 // ------------------------------------------------------------------ Món
 
 /** Tên một món trong sổ: tài nguyên và vật liệu dùng thẳng tên của chúng, món khác có tên nhóm đứng trước, ví dụ "linh:giao:2". */
-export type Item = Good | "ngoc" | "phut" | "lua" | "cap_linh" | `linh:${string}` | `tuong:${string}` | `ky_nang:${string}` | `manh:${string}` | `nha:${string}` | `nghe:${string}` | `trang_bi:${string}` | "manh_trang_bi";
+export type Item = Good | "ngoc" | "phut" | "lua" | "cap_linh" | `linh:${string}` | `tuong:${string}` | `ky_nang:${string}` | `manh:${string}` | `nha:${string}` | `nghe:${string}` | `trang_bi:${string}` | "manh_trang_bi" | "lenh_doi";
 /** Số đang có của từng món. Món bằng 0 thì bỏ trống. */
 export type Holdings = Partial<Record<Item, number>>;
 
@@ -41,6 +41,7 @@ export function itemName(item: string): string {
     case "ngoc": return "Ngọc Triều";
     case "phut": return "Phút rút ngắn";
     case "lua": return "Lửa Thiêng";
+    case "lenh_doi": return "Lệnh Dời Trại";
     default: return GOOD_NAME[item as Good] ?? item;
   }
 }
@@ -54,6 +55,7 @@ export function holdings(camp: CampState, armies: Iterable<{ troops: Troops; wou
   for (const [good, n] of Object.entries(camp.lore.materials)) put(good as Good, n);
   put("ngoc", camp.gems);
   put("phut", camp.speedupMinutes);
+  put("lenh_doi", camp.moveOrders);
   put("lua", camp.flames.held);
   put("cap_linh", camp.tier);
   soldiers(camp.troops);
@@ -131,7 +133,7 @@ export type AutoWhy =
 export type Why = Command["t"] | AutoWhy;
 
 /** Thứ được phép tăng nhờ việc này. Việc khác mà tăng là sổ có chuyện, vì không có nguồn nào hợp lệ. */
-type Gain = "tai_nguyen" | "ngoc" | "phut" | "lua" | "linh" | "tuong" | "manh" | "nha" | "nghe" | "trang_bi";
+type Gain = "tai_nguyen" | "ngoc" | "phut" | "lua" | "linh" | "tuong" | "manh" | "nha" | "nghe" | "trang_bi" | "lenh_doi";
 export interface WhyInfo {
   name: string;
   gains?: readonly Gain[];
@@ -150,13 +152,13 @@ export const WHY: Partial<Record<Why, WhyInfo>> = {
   gearWear: { name: "Đổi trang bị cho tướng" }, gearPick: { name: "Chọn loại trang bị", gains: ["trang_bi"] }, gearBreak: { name: "Tách trang bị ra mảnh", gains: ["trang_bi"] }, gearTrade: { name: "Đổi mảnh lấy trang bị", gains: ["trang_bi"] },
   carve: { name: "Khắc cấp nghề", gains: ["nghe"] }, quirk: { name: "Chọn nét riêng" }, quirkReset: { name: "Đặt lại nét riêng" }, tidy: { name: "Thu tài nguyên và dọn bãi", gains: ["tai_nguyen"], free: true }, resplit: { name: "Chia lại cấp nghề", gains: ["nghe"] },
   claim: { name: "Nhận thưởng nhiệm vụ", gains: ["tai_nguyen", "phut", "manh"] },
-  claim_event: { name: "Nhận thưởng sự kiện", gains: ["tai_nguyen", "phut", "manh"] },
-  coupon: { name: "Nhập mã quà", gains: ["tai_nguyen", "phut", "ngoc", "lua", "manh", "trang_bi"], free: true },
+  claim_event: { name: "Nhận thưởng sự kiện", gains: ["tai_nguyen", "phut", "manh", "lenh_doi"] },
+  coupon: { name: "Nhập mã quà", gains: ["tai_nguyen", "phut", "ngoc", "lua", "manh", "trang_bi", "lenh_doi"], free: true },
   claim_daily: { name: "Nhận thưởng việc hôm nay", gains: ["tai_nguyen", "phut"] },
   guard: { name: "Phòng thiên tai" }, repair: { name: "Sửa trại sau thiên tai" }, cure: { name: "Chữa dịch" }, meal: { name: "Đổi cách ăn" },
   aid: { name: "Cứu trợ vùng đất" }, band: { name: "Giúp đoàn chạy đói" },
   dispatch: { name: "Đưa quân ra khỏi trại" }, march: { name: "Điều quân" }, explore: { name: "Cho trinh sát dò mây" }, stop: { name: "Cho quân dừng" }, recall: { name: "Gọi quân về" }, skip: { name: "Bỏ qua phần xem trận" }, hurry: { name: "Xem trận nhanh gấp đôi" },
-  board: { name: "Lên thuyền" }, land: { name: "Xuống thuyền" }, strike: { name: "Nhổ doanh trại", gains: ["tai_nguyen"] }, relocate: { name: "Dời trại" },
+  board: { name: "Lên thuyền" }, land: { name: "Xuống thuyền" }, strike: { name: "Nhổ doanh trại", gains: ["tai_nguyen"] }, relocate: { name: "Dời trại" }, moveOrderCraft: { name: "Chế Lệnh Dời Trại", gains: ["lenh_doi"] },
   pass: { name: "Ra lệnh công ải" }, passAllow: { name: "Duyệt hội qua ải" }, bossFace: { name: "Đổi mặt đánh trùm" }, bossRest: { name: "Nghe trùm kể" }, bossSupply: { name: "Tiếp tế đánh trùm" }, bossGrab: { name: "Cướp hàng trên mai cua", gains: ["tai_nguyen"] },
   allyCreate: { name: "Lập liên minh" }, allyGive: { name: "Góp kho liên minh" }, allyAid: { name: "Gửi viện trợ cho đồng minh", passes: true }, allyHelp: { name: "Giúp việc cho đồng minh" },
   allyJoin: { name: "Vào liên minh" }, allyAnswer: { name: "Duyệt người vào liên minh" },
@@ -178,14 +180,14 @@ export const WHY: Partial<Record<Why, WhyInfo>> = {
   den_coc: { name: "Bội ước, tiền cọc về bên kia", gains: ["tai_nguyen"], passes: true, free: true },
   cuop_hang: { name: "Cướp đoàn hàng" }, bi_cuop_hang: { name: "Đoàn hàng bị chặn" },
   cong_nop: { name: "Cống nộp sau khi đầu hàng", gains: ["tai_nguyen"], passes: true }, mat_trai: { name: "Trại bị chiếm" }, huy_trai: { name: "Trại bị hủy, bên thắng chia của", gains: ["tai_nguyen"], passes: true },
-  thuong_trum: { name: "Thưởng đánh trùm", gains: [...HUNT, "trang_bi"] }, trum_doi_cho: { name: "Trùm đổi chỗ" },
+  thuong_trum: { name: "Thưởng đánh trùm", gains: [...HUNT, "trang_bi", "lenh_doi"] }, trum_doi_cho: { name: "Trùm đổi chỗ" },
   cong_ai: { name: "Công ải" }, thuong_ai: { name: "Thưởng và cống từ cửa ải", gains: ["tai_nguyen", "phut"] },
   thien_tai: { name: "Thiên tai" }, sau_thien_tai: { name: "Hết thiên tai", gains: ["phut", "tai_nguyen"] }, tra_do_phong: { name: "Trả lại đồ phòng thiên tai", gains: ["tai_nguyen"], free: true }, dich_benh: { name: "Dịch bệnh" },
-  qua: { name: "Quà của quản trị viên", gains: ["tai_nguyen", "phut", "ngoc", "lua", "manh", "trang_bi"], free: true }, nuoc_dang: { name: "Nước đổi chỗ" },
+  qua: { name: "Quà của quản trị viên", gains: ["tai_nguyen", "phut", "ngoc", "lua", "manh", "trang_bi", "lenh_doi"], free: true }, nuoc_dang: { name: "Nước đổi chỗ" },
 };
 export const whyName = (why: string): string => WHY[why as Why]?.name ?? why;
 
-const GAIN_OF: Record<string, Gain> = { ngoc: "ngoc", phut: "phut", lua: "lua", linh: "linh", tuong: "tuong", ky_nang: "tuong", manh: "manh", nha: "nha", nghe: "nghe", cap_linh: "nha", trang_bi: "trang_bi", manh_trang_bi: "trang_bi" };
+const GAIN_OF: Record<string, Gain> = { ngoc: "ngoc", phut: "phut", lua: "lua", linh: "linh", tuong: "tuong", ky_nang: "tuong", manh: "manh", nha: "nha", nghe: "nghe", cap_linh: "nha", trang_bi: "trang_bi", manh_trang_bi: "trang_bi", lenh_doi: "lenh_doi" };
 /** Những món tăng lên mà việc này không thể làm tăng. */
 export function strayGains(why: Why, changes: Holdings): Holdings {
   const allowed = WHY[why]?.gains ?? [];

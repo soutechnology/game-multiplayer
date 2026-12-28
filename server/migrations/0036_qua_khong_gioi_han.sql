@@ -3,8 +3,10 @@
 ALTER TABLE gifts ADD COLUMN items jsonb NOT NULL DEFAULT '{}';
 ALTER TABLE gifts ALTER COLUMN minutes TYPE double precision;
 ALTER TABLE camps ALTER COLUMN gems TYPE double precision;
+ALTER TABLE camps ALTER COLUMN move_orders TYPE double precision;
 
 -- Down Migration
+ALTER TABLE camps ALTER COLUMN move_orders TYPE integer;
 ALTER TABLE camps ALTER COLUMN gems TYPE integer;
 ALTER TABLE gifts ALTER COLUMN minutes TYPE integer;
 ALTER TABLE gifts DROP COLUMN items;

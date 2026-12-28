@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { MATERIALS, MATERIAL_NAME, RESOURCES, RESOURCE_NAME, type Material, type Rarity, type Resource } from "./balance.ts";
 import { pay, type CampState } from "./camp.ts";
+import { MOVE_ORDER } from "./alliance.ts";
 import { GEAR_KINDS, GRADES, gearName, type GearKey, type Grade } from "./gear.ts";
 
 /** Mã quà tặng để quảng bá game: quản trị viên tick chọn vật phẩm, người chơi nhập mã để nhận, mỗi tài khoản một lần. */
@@ -9,7 +10,7 @@ export const COUPON = { minLength: 4, maxLength: 24, maxUses: 1_000_000, noteLen
 /**
  * Mọi món quản trị viên tặng được, bằng quà cho một người hoặc bằng mã. Thêm món mới vào game thì thêm một dòng ở COUPON_CHOICES và cách cộng ở grantCoupon.
  */
-export type CouponItem = Resource | "phut" | Material | GearKey | `chon:${Grade}` | `manh:${Rarity}` | "manh_trang_bi" | "ngoc" | "lua" | "the_doi_ten";
+export type CouponItem = Resource | "phut" | Material | GearKey | `chon:${Grade}` | `manh:${Rarity}` | "manh_trang_bi" | "lenh_doi" | "ngoc" | "lua" | "the_doi_ten";
 export const COUPON_GROUPS = ["Tài nguyên", "Rút ngắn thời gian", "Đồ quý", "Vật liệu", "Trang bị tướng", "Mảnh tướng"] as const;
 export interface CouponChoice { id: CouponItem; group: (typeof COUPON_GROUPS)[number]; name: string }
 /** Quản trị viên nhập bao nhiêu tùy ý. Trần một nghìn tỷ chỉ để số không lớn tới mức máy tính cộng sai. */
@@ -19,6 +20,7 @@ export const COUPON_CHOICES: readonly CouponChoice[] = [
   ...RESOURCES.map((id): CouponChoice => ({ id, group: "Tài nguyên", name: RESOURCE_NAME[id] })),
   { id: "phut", group: "Rút ngắn thời gian", name: "Phút rút ngắn" },
   { id: "ngoc", group: "Đồ quý", name: "Ngọc Triều" },
+  { id: "lenh_doi", group: "Đồ quý", name: MOVE_ORDER.name },
   { id: "lua", group: "Đồ quý", name: "Lửa Thiêng" },
   { id: "the_doi_ten", group: "Đồ quý", name: "Thẻ đổi tên" },
   ...MATERIALS.map((id): CouponChoice => ({ id, group: "Vật liệu", name: MATERIAL_NAME[id] })),
@@ -80,6 +82,7 @@ export function grantCoupon(camp: CampState, items: CouponItems): void {
   const { gear, shards } = camp.leaders;
   for (const [{ id }, n] of couponEntries(items)) {
     if (id === "phut") camp.speedupMinutes += n;
+    else if (id === "lenh_doi") camp.moveOrders += n;
     else if (id === "ngoc") camp.gems += n;
     else if (id === "lua") camp.flames.held += n;
     else if (id === "the_doi_ten") camp.flames.renameCards += n;

@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import { BUILDING, GOODS, GOOD_NAME, GROUND_NAME, REGION, marksOf, regionsWith, stockOf, type AllyLine, type Bag, type Building, type CampState, type Faction, type Good, type Goods, type Material, type CombatStats, type LearnRules } from "@game/shared";
+import { MOVE_ORDER, BUILDING, GOODS, GOOD_NAME, GROUND_NAME, REGION, marksOf, regionsWith, stockOf, type AllyLine, type Bag, type Building, type CampState, type Faction, type Good, type Goods, type Material, type CombatStats, type LearnRules } from "@game/shared";
 import { reducedMotion } from "../fx/motion.ts";
 import type { GameClient, Order } from "../net.ts";
 
@@ -74,12 +74,13 @@ export function Cost({ cost, camp, seconds }: { cost: Goods; camp: CampState; se
 }
 
 /** Phần thưởng viết bằng hình cho liếc là thấy. */
-export function Prize({ bag, minutes, shards }: { bag: Goods; minutes?: number | undefined; shards?: number | undefined }) {
+export function Prize({ bag, minutes, shards, moveOrders }: { bag: Goods; minutes?: number | undefined; shards?: number | undefined; moveOrders?: number | undefined }) {
   return (
     <ul className="cost prize" aria-label="Phần thưởng">
       {GOODS.filter((r) => bag[r]).map((r) => <li key={r}><Icon name={r} size={20} />{num(bag[r]!)}</li>)}
       {Boolean(minutes) && <li><Icon name="thoi_gian" size={20} />{minutes} phút</li>}
       {Boolean(shards) && <li>+{shards} mảnh tướng sử thi</li>}
+      {Boolean(moveOrders) && <li>+{moveOrders} {MOVE_ORDER.name}</li>}
     </ul>
   );
 }

@@ -134,4 +134,15 @@ Nhìn loại đất là biết có vật liệu gì, vì các vùng cùng loại
 - Miễn phí mỗi 7 ngày một lần. Dời sớm hơn thì tốn 2 chuyến tài nguyên. Hai lần cách nhau ít nhất 24 giờ.
 - Mọi đạo quân phải ở nhà. Đang bị vây, hoặc thiên tai sắp ập tới, thì không dời được.
 
+### Lệnh Dời Trại
+
+Dùng một Lệnh Dời Trại thì dời tới chỗ tự chọn trên bản đồ: không cần đất liên minh, không phải chờ 24 giờ, không mất lượt miễn phí. Vẫn không được vào vùng nhà phe khác, vùng chưa mở hay Rốn Nước.
+
+Bấm vào một ô đất trống rồi bấm **Dùng Lệnh Dời Trại**. Có lệnh bằng cách cày:
+
+- Trại nào cũng có sẵn 1 cái.
+- Chế trong **Thùng đồ**, tốn 5 chuyến tài nguyên.
+- Đủ điều kiện nhận thưởng đánh trùm thì được thêm 1.
+- Một số sự kiện thưởng, mỗi tuần tối đa 1.
+
 > Trại đặt ở Biên viễn hoặc Đáy cạn có thể bị vây. Đọc [Vây trại](V%C3%A2y-tr%E1%BA%A1i) trước khi dời vào.
