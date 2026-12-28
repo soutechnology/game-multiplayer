@@ -354,10 +354,46 @@ summary { min-height: 44px; display: flex; align-items: center; cursor: pointer;
 .reward .cost { gap: 2px 10px; }
 .report { display: grid; justify-items: start; gap: 6px; padding: 10px 12px; border-radius: 10px; background: var(--card); }
 .report header { width: 100%; display: flex; justify-content: space-between; gap: 12px; }
-.report time { color: var(--muted); font-size: 13px; white-space: nowrap; }
-.report.won strong { color: #27703f; } .report.lost strong { color: #a3271c; }
-.report .link { padding: 0; min-height: 32px; }
-.beats { display: flex; gap: 10px; }
+/* Nhật ký: chia theo ngày, mỗi tin một dòng gọn, bấm vào mới bày chi tiết. */
+.nk-list { grid-column: 1 / -1; display: grid; gap: 12px; align-content: start; justify-self: center; width: 100%; max-width: 640px; min-width: 0; }
+/* Bốn ngăn lọc đứng một hàng cả trên điện thoại cầm dọc. */
+.sheet-body:has(> .nk-list) > .tabs button { padding-inline: 4px; white-space: nowrap; font-size: 14px; }
+.nk-day { display: grid; gap: 6px; }
+.nk-day h3 { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 13px; }
+.nk-day h3::after { content: ""; flex: 1; border-top: 2px solid var(--line); }
+.nk { border-radius: 10px; }
+.nk-head { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 0; border: 0; border-image: none; background: none; color: inherit; text-shadow: none; text-align: left; line-height: 1.35; font-weight: 400; }
+button.nk-head:active:not(:disabled) { scale: none; translate: none; }
+.nk-icon { flex: none; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 12px; background: #d8c49c; box-shadow: inset 0 2px 3px rgb(90 50 15 / 0.3); }
+.nk.won .nk-icon { background: #b9d6b4; } .nk.lost .nk-icon { background: #ecc0b4; }
+.nk-text { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.nk-title { display: block; }
+.nk-tag { display: inline-block; margin-right: 7px; padding: 0 8px; border-radius: 6px; background: var(--muted); color: #fff; font-size: 12px; line-height: 19px; }
+.nk.won .nk-tag { background: #27703f; } .nk.lost .nk-tag { background: #a3271c; }
+.nk-sum { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; color: var(--muted); font-size: 13.5px; }
+.nk-head[aria-expanded="true"] .nk-sum { -webkit-line-clamp: none; }
+.nk-side { flex: none; display: grid; justify-items: end; gap: 6px; align-self: stretch; align-content: center; }
+.nk-side time { color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.nk-side i { width: 8px; height: 8px; margin-right: 3px; border: solid var(--muted); border-width: 0 2px 2px 0; rotate: 45deg; }
+.nk-head[aria-expanded="true"] .nk-side i { rotate: -135deg; }
+.nk-body { display: grid; justify-items: start; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid #c9ad7a; font-size: 14px; }
+.nk-body > * { min-width: 0; max-width: 100%; }
+.nk-body .stars { justify-self: center; font-size: 26px; }
+.nk-body h4 { margin: 0; font-size: 13px; color: var(--muted); }
+.nk-body .link { padding: 0; min-height: 32px; justify-self: end; }
+.nk-sides { justify-self: stretch; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.nk-sides > div { padding: 6px 10px 8px; border-radius: 10px; background: rgb(255 250 240 / 0.65); border-top: 3px solid var(--tide); }
+.nk-sides > .theirs { border-top-color: var(--accent); }
+.nk-sides h4 { margin: 0 0 2px; color: var(--ink); font-size: 14px; }
+.nk-sides dl { margin: 0; } .nk-sides dl > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 8px; }
+.nk-sides dt { color: var(--muted); } .nk-sides dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+.nk-loot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.nk-loot > b { color: #27703f; } .nk-loot.bad > b { color: #a3271c; }
+.nk-chips { display: flex; flex-wrap: wrap; gap: 4px 6px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.nk-chips > span { display: inline-flex; align-items: center; gap: 4px; padding: 1px 9px 1px 7px; border-radius: 99px; background: rgb(255 250 240 / 0.8); color: var(--ink); }
+/* Trận dài tới 16 nhịp thì biểu đồ cuộn ngang trong khung của nó, không đẩy cả bảng. */
+.beats { display: flex; gap: 10px; max-width: 100%; overflow-x: auto; padding-bottom: 4px; }
+.beats > div { flex: none; }
 .beats > div { display: grid; justify-items: center; gap: 2px; }
 .beats span { position: relative; display: flex; align-items: flex-end; gap: 2px; height: 56px; }
 .beats i { width: 9px; min-height: 2px; border-radius: 2px 2px 0 0; }
@@ -670,7 +706,7 @@ li:has(> .gained) > .icon { animation: bump 0.5s cubic-bezier(0.34, 1.8, 0.64, 1
 .world-regions image { pointer-events: none; } .world-regions .me { fill: #fff; stroke: var(--ink); stroke-width: 8; pointer-events: none; }
 
 /* Các ô trong bảng đều là viên phồng, cùng một hình. */
-.quest, .skill, .craft, .lead, .job, .report, .line, .deal, .faces li { background: none; box-shadow: none; border-image: var(--the) / 18px stretch; padding: 12px 16px 17px; }
+.quest, .skill, .craft, .lead, .job, .report, .nk, .line, .deal, .faces li { background: none; box-shadow: none; border-image: var(--the) / 18px stretch; padding: 12px 16px 17px; }
 .faces li { padding: 9px 11px 14px; } .craft.ready, .rank.me { border-image: var(--the-chon) / 18px stretch; }
 /* Trùm */
 .boss-banner.danger { border-image-source: url("/ui/ui_nut_dong@2x.webp"); }
@@ -703,7 +739,7 @@ li:has(> .gained) > .icon { animation: bump 0.5s cubic-bezier(0.34, 1.8, 0.64, 1
 /* Màn hình phóng lẻ (125%, 150%) làm chín mảnh của khung hở đường chỉ. Lót một lớp màu ruột khung bên dưới, thụt vào trong viền. */
 .sheet, .target, .gift-notice > div, .season .speech { background: linear-gradient(#e9dec0, #e9dec0) center / calc(100% - 28px) calc(100% - 28px) no-repeat border-box; }
 .speech:not(.season .speech), .more { background: linear-gradient(#2f2116, #2f2116) center / calc(100% - 24px) calc(100% - 24px) no-repeat border-box; }
-.food-warning, .choices button, .disaster, .quest, .skill, .craft, .lead, .job, .report, .line, .deal, .faces li { background: linear-gradient(#e4d4b2, #e4d4b2) center / calc(100% - 18px) calc(100% - 18px) no-repeat border-box; }
+.food-warning, .choices button, .disaster, .quest, .skill, .craft, .lead, .job, .report, .nk, .line, .deal, .faces li { background: linear-gradient(#e4d4b2, #e4d4b2) center / calc(100% - 18px) calc(100% - 18px) no-repeat border-box; }
 .choices .on, .disaster.here, .craft.ready, .rank.me { background-image: linear-gradient(#f5c362, #f5c362); }
 
 .stars { margin: 0; text-align: center; font-size: 30px; line-height: 1; letter-spacing: 4px; color: #e29a12; text-shadow: 0 1px 2px rgb(60 30 0 / 0.55); } .stars span { opacity: 0.25; }
@@ -779,3 +815,9 @@ li:has(> .gained) > .icon { animation: bump 0.5s cubic-bezier(0.34, 1.8, 0.64, 1
   .bag-show { grid-row: span 2; height: 84px; } .bag-show > img { width: 62px; height: 62px; }
   .bag-note h3 { font-size: 19px; } .bag-count { border: 0; padding: 0; } .bag-text, .bag-note > .stone { grid-column: 1 / -1; }
 }
+
+/* Chọn đạo đang ở ngoài, chung một bảng với lập đạo mới. */
+.field-crew h3 { margin: 10px 0 4px; font-size: 14px; }
+.field-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 0; border-bottom: 1px solid rgb(0 0 0 / 12%); }
+.field-row p { margin: 0; }
+.field-row button { flex: none; width: auto; margin: 0; }

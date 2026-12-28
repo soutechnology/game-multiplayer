@@ -243,8 +243,6 @@ export interface Army {
   cargo?: Cargo;
   /** Trúng kim Thổi Ống nên đi chậm tới lúc này. */
   slowUntil?: number;
-  /** Đang đi trong lúc đã cạn thể lực, chỉ còn nửa tốc độ. */
-  crawl?: true;
   /** Vừa thua ở doanh trại này: nó bị phá thì người bị thương để lại đó coi như mất. */
   fled?: string;
 }
@@ -324,6 +322,8 @@ export interface OtherEntity {
   /** Tướng dẫn đạo này. */
   leader?: General;
   solo?: true;
+  /** Đang đứng giữa đường chờ hồi sức, chưa đánh được vì vẫn đang trên đường. */
+  halted?: true;
   x: number;
   y: number;
   vx: number;
