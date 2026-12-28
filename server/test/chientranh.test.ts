@@ -73,7 +73,7 @@ describe("mỏ lớn", () => {
   }, 60_000);
 
   it("trinh sát đếm được quân giữ mỏ; đánh thắng thì lấy trọn phần đã đào và vào đào tiếp", async () => {
-    const [an, dich] = await crowd(1, ["Anh", "sa_lu"], ["Địch", "lam_uoc"]) as [Device, Device];
+    const [an, dich] = await crowd(1, ["Anh", "sa_lu"], ["Dich", "lam_uoc"]) as [Device, Device];
     const { terrain, seed, radius } = await terrainNow();
     const mine = [...new Sites(terrain, seed, radius, 1).near(0, 0, 295)].find((s) => s.mine?.ring === "day_can" && !s.mine.sea && s.level === 1 && terrain.onMainland(s.x + 2, s.y))!;
     let [a, d, scout] = ["", "", an.unit("scout").id];
@@ -83,18 +83,18 @@ describe("mỏ lớn", () => {
       await sql.query("update units set x = $2, y = $3 where id = $1", [scout, mine.x + 2.5, mine.y + 0.5]);
       await clearFog();
     });
-    const dich2 = await login("Địch");
+    const dich2 = await login("Dich");
     expect(await dich2.command({ t: "march", unitId: d, x: mine.x, y: mine.y })).toBeNull();
     await dich2.until(() => dich2.units.get(d)?.army?.load === null && dich2.units.get(d)!.army!.task.kind === "gather" && dich2.units.get(d)!.march === null);
     // Coi như đã đào được một nửa chuyến.
     await reboot(() => sql.query(`update units set army = jsonb_set(jsonb_set(army, '{task,since}', to_jsonb($2::bigint)), '{task,until}', to_jsonb($3::bigint)) where id = $1`, [d, Date.now() - 3_600_000, Date.now() + 3_600_000]));
-    const [an2, dich3] = await Promise.all(["Anh", "Địch"].map(login)) as [Device, Device];
+    const [an2, dich3] = await Promise.all(["Anh", "Dich"].map(login)) as [Device, Device];
     const reports = (who: Device) => who.all("report").map((m) => m.report);
 
     expect(await an2.command({ t: "march", unitId: scout, x: mine.x, y: mine.y })).toBeNull();
     await an2.until(() => reports(an2).some((r) => r.kind === "recon"));
     const recon = reports(an2).find((r) => r.kind === "recon")!;
-    expect(recon).toMatchObject({ x: mine.x, y: mine.y, armies: [{ name: "Địch", soldiers: 200, gathering: true }] });
+    expect(recon).toMatchObject({ x: mine.x, y: mine.y, armies: [{ name: "Dich", soldiers: 200, gathering: true }] });
     const held = recon.kind === "recon" ? recon.armies[0]!.held : 0;
     expect(held).toBeGreaterThan(0);
 
