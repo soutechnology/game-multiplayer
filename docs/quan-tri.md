@@ -18,13 +18,13 @@ Ký hiệu: ✅ đã có trong game · 🟡 có một phần · 📝 mới là k
 | Nhật ký hệ thống | Máy chủ bật, lỗi, đăng nhập quản trị đúng và sai trong 24 giờ gần đây |
 | Bố cục | Menu bên trái gom bốn nhóm (Theo dõi, Người chơi và gian lận, Hỗ trợ người chơi, Chỉnh game), thu gọn thành cột biểu tượng để trang rộng hơn. Dùng thư viện Mantine, chữ cỡ 12px |
 | Xem một người chơi | Tài nguyên, phút rút ngắn, số lính, số dân và quà đã nhận |
-| Tặng quà | Thức ăn, gỗ, đá, đá lửa và phút rút ngắn, kèm lời nhắn. Phải ghi lý do |
+| Tặng quà | Tick chọn bất kỳ vật phẩm nào, kèm lời nhắn. Phải ghi lý do |
 | Xử lý tài khoản | Khóa hoặc cấm chat 1, 3, 7, 30 ngày hay không có hạn, gỡ phạt, cấp mã khôi phục. Phải ghi lý do, người chơi đọc được lý do phạt. Mỗi việc có nhật ký ở trang của người đó |
 | Thông báo hệ thống | Viết một thông báo, xác nhận rồi gửi tới kênh Thế giới của mọi người chơi ở mọi thế giới, tô nổi là tin của hệ thống và nổi trên màn hình game 15 giây. Tối đa 500 ký tự, giữ 1 ngày như tin chat. Gỡ được thông báo gửi nhầm |
 | Báo cáo chat | Báo cáo gộp theo từng dòng, xem số lần người đó từng bị xử lý, rồi bỏ qua, xóa dòng, hoặc xóa và cấm chat |
 | Góp ý | Đọc góp ý và báo lỗi gửi từ trong game, kèm bản game và loại máy. Trả lời thì người gửi đọc được trong Nhật ký |
 | Quà đã tặng | Ai tặng, cho ai, bao nhiêu, vì sao, lúc nào |
-| Mã quà tặng | Tạo mã để quảng bá game: tick chọn vật phẩm (tài nguyên, phút rút ngắn, vật liệu, trang bị tướng, mảnh tướng), đặt số lượt và số ngày dùng được, tự đặt mã hoặc để máy sinh. Tắt và mở lại được. Người chơi nhập ở mục “Mã quà”, mỗi tài khoản một lần. Mã dùng được ở mọi thế giới |
+| Mã quà tặng | Tạo mã để quảng bá game: tick chọn bất kỳ vật phẩm nào, nhập số lượng tùy ý, đặt số lượt và số ngày dùng được, tự đặt mã hoặc để máy sinh. Tắt và mở lại được. Người chơi nhập ở mục “Mã quà”, mỗi tài khoản một lần. Mã dùng được ở mọi thế giới |
 | Điều tra gian lận | Máy tự dò chín dấu hiệu bất thường, gom theo người, nặng nhất đứng đầu, kèm hai thanh so sánh và việc nên làm. Xem xong thì ghi lại kết quả. Xem [Sổ của cải](so-cua-cai.md) |
 | Sổ của cải | Dòng đáng ngờ tô màu và đứng trên, dòng bình thường gập lại. Ghi mọi lần tài nguyên, lính, tướng của từng người tăng giảm: lúc nào, vì việc gì, với ai, còn lại bao nhiêu. Kèm ai chung mạng, đưa và nhận của ai, tổng từng ngày, và nút tải hồ sơ cho AI đọc |
 | Thống kê của cải | Cả máy chủ mỗi ngày sinh ra và mất đi bao nhiêu, vì việc gì, ai giàu nhất, ai được nhiều nhất hôm nay. Việc nào tăng vọt so với ngày thường thì báo trên cùng |
@@ -34,13 +34,13 @@ Ký hiệu: ✅ đã có trong game · 🟡 có một phần · 📝 mới là k
 | Chọn thế giới | Có từ hai thế giới thì hiện ô chọn ở đầu trang, kèm số việc chờ của từng thế giới. Mọi trang là của thế giới đang chọn, kể cả chỉ số trận và cấu hình |
 | Cài đặt máy chủ | Mỗi mục một trang riêng: thời gian bảo vệ người mới và ngày mở từng vành của vùng giữa, ngày học quân vùng, giới hạn viện trợ, tỷ lệ tài nguyên theo từng nguồn và tốc độ đi đường, lịch và mức độ thiên tai, gọi thử một đợt, kèm nhật ký trước và sau |
 
-- Mỗi lần tặng tối đa 10 triệu mỗi loại tài nguyên và 100.000 phút rút ngắn, để gõ nhầm số không làm hỏng máy chủ.
+- Tặng tay và mã quà phát được mọi vật phẩm (tài nguyên, phút rút ngắn, Ngọc Triều, Lửa Thiêng, Thẻ đổi tên, vật liệu, trang bị, mảnh), số lượng tùy ý tới một nghìn tỷ. Quà không lấy lại được, nên xem kỹ số trước khi bấm.
 - Bấm hai lần hay mất mạng giữa chừng cũng chỉ cộng một lần.
 - Người bị khóa bị ngắt ngay ở mọi máy. Trại vẫn nằm trên bản đồ và vẫn bị đánh được.
 - Chỉ cấp mã khôi phục khi chắc đúng là chủ tài khoản, vì ai có mã cũng đặt được mật khẩu mới.
 - Quà dùng để tặng người chơi được chọn, ví dụ người giới thiệu game. Không bao giờ bán.
 - Có sẵn bốn mã để quảng bá (TANTHU, BACHU, THANTOC, TUONGTAI, mỗi mã có đuôi ngẫu nhiên), hạn 90 ngày kể từ lúc cập nhật. Xem mã đầy đủ ở mục Mã quà tặng.
-- Gõ sai mã 5 lần thì tài khoản đó phải đợi 10 phút. Mã không có Lửa Thiêng và Ngọc Triều.
+- Gõ sai mã 5 lần thì tài khoản đó phải đợi 10 phút.
 - Mở trang bằng `bash chay-game.sh quan-tri`, xem [Hướng dẫn lập trình](phat-trien.md#chạy-trang-quản-trị).
 - Chưa có: phân quyền, người thứ hai duyệt, thu hồi quà và các mục khác ở bảng dưới.
 

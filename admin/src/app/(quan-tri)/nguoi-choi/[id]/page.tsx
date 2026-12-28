@@ -20,7 +20,7 @@ export default async function Page({ params }: PageProps<"/nguoi-choi/[id]">) {
   const back = <Back href="/nguoi-choi">Người chơi</Back>;
   if (!p) return <>{back}<Say tone="bad">{error}</Say></>;
   const history = [
-    ...p.gifts.map((g) => ({ id: g.id, at: g.at, admin: g.admin, icon: "tang_qua" as IconName, title: `Tặng ${giftText(g.bag, g.minutes)}`, reason: g.reason })),
+    ...p.gifts.map((g) => ({ id: g.id, at: g.at, admin: g.admin, icon: "tang_qua" as IconName, title: `Tặng ${giftText(g.bag, g.minutes, g.items)}`, reason: g.reason })),
     ...p.acts.map((a) => ({ id: a.id, at: a.at, admin: a.admin, icon: "bao_cao" as IconName, title: ACT_NAME[a.act] + (a.act === "khoa" || a.act === "cam_chat" ? `, ${until(a.until)}` : ""), reason: a.reason })),
   ].sort((a, b) => b.at - a.at);
   const facts: [string, string | number][] = [

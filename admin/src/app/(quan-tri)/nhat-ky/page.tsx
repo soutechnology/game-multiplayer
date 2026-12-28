@@ -20,7 +20,7 @@ export default async function Page() {
               {data.map((g) => (
                 <li key={g.id} className="row">
                   <Icon name="tang_qua" />
-                  <div><b>{g.playerId ? <TextLink href={`/nguoi-choi/${g.playerId}`}>{g.player}</TextLink> : g.player} nhận {g.items ? couponText(g.items) : giftText(g.bag, g.minutes)}</b><Text>{g.reason}</Text></div>
+                  <div><b>{g.playerId ? <TextLink href={`/nguoi-choi/${g.playerId}`}>{g.player}</TextLink> : g.player} nhận {g.code ? couponText(g.items!) : giftText(g.bag, g.minutes, g.items)}</b><Text>{g.reason}</Text></div>
                   <Text c="dimmed" className="meta">{g.code ? `Mã của ${g.admin}` : g.admin}, {when(g.at)}</Text>
                 </li>
               ))}

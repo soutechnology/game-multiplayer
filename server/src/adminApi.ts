@@ -4,7 +4,7 @@ import Fastify, { type FastifyInstance, type FastifyRequest } from "fastify";
 import type { Selectable } from "kysely";
 import { z } from "zod";
 import {
-  AdminLoginBody, AdminPasswordBody, AnnouncementBody, BattleStatsQuery, CODE_PATTERN, CouponCreate, CouponSwitch, SuggestQuery, DEFAULT_TUNING, FeedbackAnswer, GiftBody, ITEM_GROUPS, PLAYER_FILTERS, PlayerAct, RESOURCES, ReportAnswer, SETTINGS, SettingChange, SignAnswer, TuningChange, WHY, marksOf, pay, readTuning, settle, soldiersTotal,
+  AdminLoginBody, AdminPasswordBody, AnnouncementBody, COUPON_CHOICES, BattleStatsQuery, CODE_PATTERN, CouponCreate, CouponSwitch, SuggestQuery, DEFAULT_TUNING, FeedbackAnswer, GiftBody, ITEM_GROUPS, PLAYER_FILTERS, PlayerAct, RESOURCES, ReportAnswer, SETTINGS, SettingChange, SignAnswer, TuningChange, WHY, marksOf, grantCoupon, readTuning, settle, soldiersTotal,
   type AdminLoginMode, type Announcement, type AnnouncementResult, type BattleStats, type CouponLine, type Suggestion, type Dossier, type Economy, type Gainer, type FeedbackLine, type GiftLine, type Inbox, type ItemGroup, type LedgerPage, type Listing, type LoadStats, type Notices, type PlayerDetail, type PlayerList, type PlayerRow, type ReportLine, type SeasonPlan, type ServerSettings, type SettingKey, type SettingLine, type SuspicionLine, type TuningList, type Why, type WorldRow,
 } from "@game/shared";
 import { adminLogin, adminLogout, findAdmin, knowAdmin, passwordLogin, PASSWORD_ADMIN, syncPasswordAdmin, type Admin } from "./adminAuth.ts";
@@ -347,26 +347,25 @@ export async function createAdminApi(db: Db, world: World, logger: boolean, { ad
 }
 
 /** Cộng quà, ghi nhật ký và báo cho người chơi trong một giao dịch: hoặc có đủ cả ba, hoặc không có gì. */
-function give(db: Db, world: World, admin: Admin, player: Player, { id, bag, minutes, note, reason }: GiftBody): Promise<void> {
+function give(db: Db, world: World, admin: Admin, player: Player, { id, bag, minutes, items, note, reason }: GiftBody): Promise<void> {
   return world.enqueue(player, async () => {
     const before = await db.selectFrom("gifts").selectAll().where("id", "=", id).executeTakeFirst();
     if (before) {
-      const same = before.player_id === player.id && before.minutes === minutes && RESOURCES.every((r) => before.bag[r] === bag[r]);
+      const same = before.player_id === player.id && before.minutes === minutes && RESOURCES.every((r) => before.bag[r] === bag[r]) && COUPON_CHOICES.every((c) => before.items[c.id] === items[c.id]);
       if (same) return;
       throw new CommandError("Lần bấm trước đã tặng xong với số khác. Hãy tải lại trang và xem lịch sử tặng.");
     }
     const at = new Date();
     const said = note || DEFAULT_NOTE;
     await world.changeMany([player], ([draft]) => {
-      pay(draft!.camp, bag, 1);
-      draft!.camp.speedupMinutes += minutes;
-      draft!.reports.push({ id: randomUUID(), at: at.getTime(), ...player.camp, kind: "gift", bag, minutes, note: said });
+      grantCoupon(draft!.camp, { ...items, ...bag, ...(minutes && { phut: minutes }) });
+      draft!.reports.push({ id: randomUUID(), at: at.getTime(), ...player.camp, kind: "gift", bag, minutes, items, note: said });
     }, {
       why: "qua", detail: { ly_do: reason, nguoi_tang: admin.name, ma_qua: id },
       write: async (tx) => {
         await tx.insertInto("gifts").values({
           id, admin_id: admin.id, admin_name: admin.name, player_id: player.id, player_name: player.name,
-          bag: JSON.stringify(bag), minutes, note: said, reason, at,
+          bag: JSON.stringify(bag), minutes, items: JSON.stringify(items), note: said, reason, at,
         }).execute();
       },
     });
@@ -404,5 +403,5 @@ function rowOf(world: World, player: Player): PlayerRow {
 
 const lineOf = (row: Selectable<Database["gifts"]>): GiftLine => ({
   id: row.id, at: row.at.getTime(), admin: row.admin_name, playerId: row.player_id, player: row.player_name,
-  bag: row.bag, minutes: row.minutes, note: row.note, reason: row.reason,
+  bag: row.bag, minutes: row.minutes, items: row.items, note: row.note, reason: row.reason,
 });

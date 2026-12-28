@@ -151,7 +151,7 @@ export const WHY: Partial<Record<Why, WhyInfo>> = {
   carve: { name: "Khắc cấp nghề", gains: ["nghe"] }, quirk: { name: "Chọn nét riêng" }, quirkReset: { name: "Đặt lại nét riêng" }, tidy: { name: "Thu tài nguyên và dọn bãi", gains: ["tai_nguyen"], free: true }, resplit: { name: "Chia lại cấp nghề", gains: ["nghe"] },
   claim: { name: "Nhận thưởng nhiệm vụ", gains: ["tai_nguyen", "phut", "manh"] },
   claim_event: { name: "Nhận thưởng sự kiện", gains: ["tai_nguyen", "phut", "manh"] },
-  coupon: { name: "Nhập mã quà", gains: ["tai_nguyen", "phut", "manh", "trang_bi"], free: true },
+  coupon: { name: "Nhập mã quà", gains: ["tai_nguyen", "phut", "ngoc", "lua", "manh", "trang_bi"], free: true },
   claim_daily: { name: "Nhận thưởng việc hôm nay", gains: ["tai_nguyen", "phut"] },
   guard: { name: "Phòng thiên tai" }, repair: { name: "Sửa trại sau thiên tai" }, cure: { name: "Chữa dịch" }, meal: { name: "Đổi cách ăn" },
   aid: { name: "Cứu trợ vùng đất" }, band: { name: "Giúp đoàn chạy đói" },
@@ -181,7 +181,7 @@ export const WHY: Partial<Record<Why, WhyInfo>> = {
   thuong_trum: { name: "Thưởng đánh trùm", gains: [...HUNT, "trang_bi"] }, trum_doi_cho: { name: "Trùm đổi chỗ" },
   cong_ai: { name: "Công ải" }, thuong_ai: { name: "Thưởng và cống từ cửa ải", gains: ["tai_nguyen", "phut"] },
   thien_tai: { name: "Thiên tai" }, sau_thien_tai: { name: "Hết thiên tai", gains: ["phut", "tai_nguyen"] }, tra_do_phong: { name: "Trả lại đồ phòng thiên tai", gains: ["tai_nguyen"], free: true }, dich_benh: { name: "Dịch bệnh" },
-  qua: { name: "Quà của quản trị viên", gains: ["tai_nguyen", "phut"], free: true }, nuoc_dang: { name: "Nước đổi chỗ" },
+  qua: { name: "Quà của quản trị viên", gains: ["tai_nguyen", "phut", "ngoc", "lua", "manh", "trang_bi"], free: true }, nuoc_dang: { name: "Nước đổi chỗ" },
 };
 export const whyName = (why: string): string => WHY[why as Why]?.name ?? why;
 
