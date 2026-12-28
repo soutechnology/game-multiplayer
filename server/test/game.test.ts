@@ -5,9 +5,18 @@ import { createApp } from "../src/app.ts";
 import { app, boot, databaseUrl, Device, post, beyondStart, reboot, register, sql, terrainNow } from "./device.ts";
 
 describe("tài khoản", () => {
+  it("chỉ ghi danh sau khi xác nhận điều khoản hiện hành và xử lý dữ liệu", async () => {
+    const user = { name: "DieuKhoan", password: "mat-khau-dai" };
+    for (const data of [{}, { terms: "cu", privacy: true }, { terms: "vn-1", privacy: false }]) {
+      expect((await post("/api/register", { ...user, ...data })).statusCode).toBe(400);
+    }
+    expect((await post("/api/register", { ...user, terms: "vn-1", privacy: true })).statusCode).toBe(200);
+    const { rows } = await sql.query("select terms_version, terms_accepted_at from accounts where name = $1", [user.name]);
+    expect(rows[0]).toMatchObject({ terms_version: "vn-1", terms_accepted_at: expect.any(Date) });
+  });
   it("tên mới chỉ nhận chữ không dấu và số, tên có dấu đã tạo từ trước vẫn đăng nhập được", async () => {
     for (const name of ["Mộc Khê", "moc khe", "moc_khe", "moc.khe", "mộckhê"]) {
-      expect((await post("/api/register", { name, password: "mat-khau-dai", faction: "sa_lu" })).statusCode, name).toBe(400);
+      expect((await post("/api/register", { terms: "vn-1", privacy: true, name, password: "mat-khau-dai", faction: "sa_lu" })).statusCode, name).toBe(400);
     }
     await register("TenCu1");
     await sql.query("update accounts set name = 'Tên Cũ' where name = 'TenCu1'");
@@ -19,7 +28,7 @@ describe("tài khoản", () => {
     expect((await post("/api/login", { name: "mockhe", password: "mat-khau-dai" })).statusCode).toBe(200);
     expect((await post("/api/login", { name: "MocKhe", password: "sai-mat-khau" })).statusCode).toBe(401);
     expect((await post("/api/login", { name: "KhongCo", password: "mat-khau-dai" })).statusCode).toBe(401);
-    expect((await post("/api/register", { name: "MOCKHE", password: "mat-khau-dai", faction: "sa_lu" })).statusCode).toBe(409);
+    expect((await post("/api/register", { terms: "vn-1", privacy: true, name: "MOCKHE", password: "mat-khau-dai", faction: "sa_lu" })).statusCode).toBe(409);
   });
 
   it("chặn token giả, tin sai dạng và trang lạ", async () => {
@@ -97,7 +106,7 @@ describe("tắt máy chủ giữa chừng", () => {
     } finally {
       vi.useRealTimers();
     }
-    expect((await post("/api/register", { name: "Nguoidautien", password: "mat-khau-dai", faction: "sa_lu" })).statusCode).toBe(200);
+    expect((await post("/api/register", { terms: "vn-1", privacy: true, name: "Nguoidautien", password: "mat-khau-dai", faction: "sa_lu" })).statusCode).toBe(200);
   });
 
   it("bật lại thì chuyến đi tiếp tục và phần đã khám phá còn nguyên", async () => {
