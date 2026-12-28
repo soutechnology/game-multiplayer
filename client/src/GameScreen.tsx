@@ -789,7 +789,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
           run={run} onShow={lookAt} onAlliance={() => setPanel({ kind: "alliance" })} onDone={setNotice} onClose={closePanel}
         />
       )}
-      {panel?.kind === "settings" && <SettingsPanel client={client} name={player.name} recoverable={recoverable} devices={devices} onLeave={onLeave} onClose={closePanel} />}
+      {panel?.kind === "settings" && <SettingsPanel client={client} name={player.name} rewards={camp.flames} onAds={flames.bat ? () => setPanel({ kind: "flames" }) : null} recoverable={recoverable} devices={devices} onLeave={onLeave} onClose={closePanel} />}
       {panel?.kind === "bag" && <BagPanel camp={camp} onGather={gather} onLeaders={() => setPanel({ kind: "leaders" })} onClose={closePanel} />}
       {panel?.kind === "coupon" && <CouponPanel run={run} onDone={setNotice} onClose={closePanel} />}
       {panel?.kind === "feedback" && <FeedbackPanel run={run} onDone={setNotice} onClose={closePanel} />}

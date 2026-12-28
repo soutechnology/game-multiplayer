@@ -130,12 +130,12 @@ describe("liên minh", () => {
     expect(await an.command({ t: "allyAid", player: idOf(binh), bag: { go: 10_000 } })).toBeNull();
     expect(an.camp.resources.go).toBeLessThan(before - 9_900);
     await binh.until(() => state(binh)?.incoming.length === 1);
-    expect(state(binh)!.incoming[0]).toMatchObject({ from: "Anh", bag: { go: 9_500 } });
+    expect(state(binh)!.incoming[0]).toMatchObject({ from: "Tộc Anh", bag: { go: 9_500 } });
     expect(await an.command({ t: "allyAid", player: idOf(binh), bag: { go: 10_000 } })).toMatch(/chỉ nhận thêm/);
 
     await reboot(() => sql.query("update aid set arrive_at = now()"));
     await login("Binh");
-    await expect.poll(async () => (await sql.query("select body->>'text' as text from reports")).rows[0]?.text).toMatch(/của Anh đã tới/);
+    await expect.poll(async () => (await sql.query("select body->>'text' as text from reports")).rows[0]?.text).toMatch(/của Tộc Anh đã tới/);
     expect((await sql.query("select count(*)::int as n from aid where delivered")).rows[0].n).toBe(1);
   });
 
@@ -250,7 +250,7 @@ describe("cột cờ và đất liên minh", () => {
     expect(await dich2.command({ t: "march", unitId: units.siege, ...spot })).toBeNull();
 
     // Cả liên minh được báo ngay khi địch xuất phát, kể cả người không giữ cờ.
-    await an2.until(() => an2.all("news").some(({ news }) => news.kind === "alarm" && news.attacker === "[RUNG] Dich" && news.x === spot.x && news.soldiers === 1000));
+    await an2.until(() => an2.all("news").some(({ news }) => news.kind === "alarm" && news.attacker === "[RUNG] Tộc Dich" && news.x === spot.x && news.soldiers === 1000));
     await binh2.until(() => binh2.units.get(units.guard)?.army?.task.kind === "duel");
     await dich2.until(() => dich2.units.get(units.siege)?.army?.task.kind === "duel");
     const mine = binh2.units.get(units.guard)!.army!.task;
@@ -303,7 +303,7 @@ describe("cột cờ và đất liên minh", () => {
     const [an2, dich2, ban2] = await Promise.all(["Anh", "Dich", "BanCu"].map(login)) as [Device, Device, Device];
     expect(await ban2.command({ t: "march", unitId: b, ...spot, raid: a })).toMatch(/cùng phe/);
     expect(await dich2.command({ t: "march", unitId: d, ...spot, raid: a })).toBeNull();
-    await an2.until(() => an2.all("news").some(({ news }) => news.kind === "alarm" && news.target === "quan" && news.victim === "Anh"));
+    await an2.until(() => an2.all("news").some(({ news }) => news.kind === "alarm" && news.target === "quan" && news.victim === "Tộc Anh"));
     await dich2.until(() => (dich2.units.get(d)?.army?.load?.amount ?? 0) === 388, 40_000);
     expect(dich2.units.get(d)!.army!.task.kind).toBe("return");
     // Thua thì mất một nửa hàng, và một phần quân gục là chết hẳn.
@@ -368,7 +368,7 @@ describe("chat", () => {
     expect(await say(an, "the_gioi", "  Chào \n mọi người ", id)).toBeNull();
     expect(await say(an, "the_gioi", "  Chào \n mọi người ", id)).toBeNull();
     await chi.until(() => said(chi).length === 1);
-    expect(said(chi)[0]).toMatchObject({ channel: "the_gioi", name: "Anh", tag: "LUA", text: "Chào mọi người" });
+    expect(said(chi)[0]).toMatchObject({ channel: "the_gioi", name: "Tộc Anh", tag: "LUA", text: "Chào mọi người" });
     expect(await say(an, "the_gioi", "nữa")).toMatch(/nhanh quá/);
 
     expect(await say(chi, "lien_minh", "có ai không")).toMatch(/chưa vào liên minh/);
@@ -377,7 +377,7 @@ describe("chat", () => {
 
     const group = randomUUID();
     expect(await chi.command({ t: "groupCreate", id: group, name: "Hội Săn" })).toBeNull();
-    expect(await chi.command({ t: "groupAdd", group, name: "binh" })).toBeNull();
+    expect(await chi.command({ t: "groupAdd", group, name: "Tộc binh" })).toBeNull();
     expect(await say(an, group, "chen vào")).toMatch(/không ở trong nhóm/);
     expect(await say(chi, group, "đi săn không")).toBeNull();
     await binh.until(() => said(binh).some((l) => l.channel === group));
@@ -391,7 +391,7 @@ describe("chat", () => {
     const again = await login("Binh");
     await again.until(() => again.all("chat").length > 0);
     expect(said(again).map((l) => l.text).sort()).toEqual(["Chào mọi người", "chuyện riêng"]);
-    expect(again.all("groups").at(-1)!.blocked).toEqual([{ id: idOf(chi), name: "Chi" }]);
+    expect(again.all("groups").at(-1)!.blocked).toEqual([{ id: idOf(chi), name: "Tộc Chi" }]);
 
     expect(await chi.command({ t: "groupRemove", group, player: idOf(chi) })).toBeNull();
     await binh.until(() => binh.all("groups").at(-1)!.groups[0]?.owner === idOf(binh));

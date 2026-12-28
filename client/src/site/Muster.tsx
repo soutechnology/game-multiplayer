@@ -85,7 +85,7 @@ function Enlist({ onSignedIn, onCharge }: Entry) {
   };
   const submit = async (event: FormEvent) => {
     event.preventDefault();
-    if (!nameCheck.success) return complain(name ? nameCheck.error.issues[0]!.message : "Bạn đặt tên trong game nhé.", "name");
+    if (!nameCheck.success) return complain(name ? nameCheck.error.issues[0]!.message : "Bạn đặt tên đăng nhập nhé.", "name");
     if (!passwordCheck.success) return complain(password ? passwordCheck.error.issues[0]!.message : "Bạn đặt mật khẩu nhé.", "password");
     setError(null);
     setBusy(true);
@@ -102,8 +102,8 @@ function Enlist({ onSignedIn, onCharge }: Entry) {
   };
   return (
     <form ref={form} className="enlist" onSubmit={(e) => void submit(e)} noValidate>
-      <Slot label="Tên trong game" mark={NAME_MARK} note={name && `${[...name].length}/20`} state={odd || error?.about === "name" ? "bad" : nameCheck.success ? "good" : ""}>
-        <input id="ten-moi" value={name} onChange={(e) => { setName(e.target.value); setError(null); }} autoComplete="username" maxLength={20} placeholder="Tên trong game" />
+      <Slot label="Tên đăng nhập" mark={NAME_MARK} note={name && `${[...name].length}/20`} state={odd || error?.about === "name" ? "bad" : nameCheck.success ? "good" : ""}>
+        <input id="ten-moi" value={name} onChange={(e) => { setName(e.target.value); setError(null); }} autoComplete="username" maxLength={20} placeholder="Tên đăng nhập" />
       </Slot>
       <Slot label="Mật khẩu" mark={LOCK_MARK} note={password && <i className="notches" title={STRENGTH_WORD[strength]}>{STRENGTH.map((n, i) => <i key={n} className={i < strength ? "lit" : ""} />)}</i>} state={error?.about === "password" ? "bad" : passwordCheck.success ? "good" : ""}>
         <Secret fresh value={password} onChange={(v) => { setPassword(v); setError(null); }} />
@@ -139,7 +139,7 @@ function Return({ onSignedIn, onCharge }: Entry) {
   if (recovering) return <RecoverForm firstName={name} onSignedIn={onSignedIn} onClose={() => setRecovering(false)} />;
   return (
     <form className="return" onSubmit={(e) => void submit(e)} noValidate>
-      <Slot label="Tên trong game" mark={NAME_MARK}><input value={name} onChange={(e) => { setName(e.target.value); setError(null); }} autoComplete="username" maxLength={20} placeholder="Tên trong game" autoFocus /></Slot>
+      <Slot label="Tên đăng nhập" mark={NAME_MARK}><input value={name} onChange={(e) => { setName(e.target.value); setError(null); }} autoComplete="username" maxLength={20} placeholder="Tên đăng nhập" autoFocus /></Slot>
       <Slot label="Mật khẩu" mark={LOCK_MARK}><Secret value={password} onChange={(v) => { setPassword(v); setError(null); }} /></Slot>
       {error && <p className="error" role="alert">{error}</p>}
       <div className="deeds"><button className="forge" disabled={busy}>{busy ? "Đang vào…" : "Đăng nhập"}</button></div>
