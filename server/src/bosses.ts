@@ -1,10 +1,8 @@
 import { randomInt, randomUUID } from "node:crypto";
 import {
-  BOSS, BOSS_GEAR, BOSS_REWARD, BOSS_RULE, FACTIONS, FLAG, GENERAL_LEVEL, RESOURCES, TIER,
-  AIR_REFUSAL, averageStrength, bossBeat, bossDown, bossEarned, bossForecast, bossLeft, bossSlots, bossSupplied, bossTripCost, campForce, campRow, campScale, createMarch, dropGear, gearShare, facesHit, facesNeeded, giveExp, heardAll, isAirborne, isFleet, isHungry, legsLeft, marchAt, newBossFight, openFace,
+  BOSS, BOSS_GEAR, BOSS_REWARD, BOSS_RULE, FACTIONS, FLAG, GENERAL_LEVEL, RESOURCES, AIR_REFUSAL, averageStrength, bossBeat, bossDown, bossEarned, bossForecast, bossLeft, bossSlots, bossSupplied, bossTripCost, campForce, campRow, campScale, createMarch, dropGear, gearShare, facesHit, facesNeeded, giveExp, heardAll, isAirborne, isFleet, isHungry, legsLeft, marchAt, newBossFight, openFace,
   parseTroop, pathLength, pay, serverWeek, stillWaiting, tideOf, rewardBag, addTroops, canPay,
-  type Boss, type BossFight, type BossPart, type BossSquad, type BossView, type BossesView, type Command, type Faction, type March, type Point, type Task, type Troops,
-} from "@game/shared";
+  type Boss, type BossFight, type BossPart, type BossSquad, type BossView, type BossesView, type Command, type Faction, type March, type Point, type Task, type Troops, tuning } from "@game/shared";
 import { bossStops } from "./bossStops.ts";
 import { writeBossEvents, type BossEvent } from "./battleLog.ts";
 import { CommandError } from "./errors.ts";
@@ -44,7 +42,7 @@ interface Live extends StoredBoss { id: string; key: string }
 
 const newcomer = (): Person => ({ minutes: 0, trips: 0, rest: false, tripAt: null, grabs: 0 });
 /** Sức của một nhóm lính khi đánh trùm, theo bậc lính. */
-const might = (troops: Troops): number => Object.entries(troops).reduce((n, [key, count]) => n + TIER[parseTroop(key).tier].power * count, 0);
+const might = (troops: Troops): number => Object.entries(troops).reduce((n, [key, count]) => n + tuning().power[parseTroop(key).tier] * count, 0);
 const fraction = (n: number, digits = 3) => Math.round(n * 10 ** digits) / 10 ** digits;
 
 /**

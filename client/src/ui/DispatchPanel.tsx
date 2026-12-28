@@ -1,6 +1,6 @@
 import { useContext, useState } from "react";
-import {
-  BATTLE, BEAST, BOSS_RULE, BRANCH, GATHER, GENERAL, NAVY, Tile, tripMinutes, GROUND_NAME, POINTS, STAMINA, GOOD_NAME, isMaterial, materialHaul,
+import { tuning,
+  BEAST, BOSS_RULE, BRANCH, GATHER, GENERAL, NAVY, Tile, tripMinutes, GROUND_NAME, POINTS, STAMINA, GOOD_NAME, isMaterial, materialHaul,
   beastSide, carryPoints, countTroops, inReach, RING, campForce, campRow, campScale, fight, gameDay, gatherBonus, homeFaction, ringAt, isHungry, loadOf, loadPower, marchBoost, isWarLand, marchPace, matchup, parseTroop, UNIT_STATS,
   flightRange, forceOfRole, fullestSquad, strongestSquad, leaderBusy, ownedLeaders, groundAt, leadSide, leaderFor, orderOf, shareOf, squadProblem, shoreReach, squadSpeed,
   type CampState, type General, type Ground, type Lead, type PlayerInfo, type Site, type Troops,
@@ -87,7 +87,7 @@ export function DispatchPanel({ camp, player, x, y, found, site, foodCut, title:
       : result.left / count > 0.8 ? { text: "Nắm chắc phần thắng.", tone: "good" } : { text: "Thắng được nhưng nhiều người bị thương.", tone: "mid" };
     if (result.won) preview = `${solo ? "" : `Dự kiến khoảng ${num(countTroops(result.fallen))} lính bị thương. `}${winText(camp, site.level, solo ? undefined : { fallen: result.fallen, origin: player.origin })}`;
     // P4: hết giờ mà chưa bên nào vỡ thì bên đánh thua, nói trước để khỏi tưởng là ngang sức.
-    if (!result.won && !result.broke[0] && !result.broke[1]) outlook = { text: `Không hạ được bầy trong ${BATTLE.maxBeats} nhịp, tính là thua. Đem thêm lính.`, tone: "bad" };
+    if (!result.won && !result.broke[0] && !result.broke[1]) outlook = { text: `Không hạ được bầy trong ${tuning().rules.maxBeats} nhịp, tính là thua. Đem thêm lính.`, tone: "bad" };
     if (!result.won) expected = solo ? `Tướng dự kiến mất khoảng ${num(result.loss * 100)}% máu.` : `Dự kiến khoảng ${num(countTroops(result.fallen))} trên ${num(count)} lính bị thương.`;
   }
   let haul: { amount: number; seconds: number; gems: number } | null = null;

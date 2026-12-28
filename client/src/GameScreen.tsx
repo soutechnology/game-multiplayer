@@ -1,5 +1,5 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { CRAFTS, dailyReady, yardReady, eventsFor, eventReady, beastStats, BATTLE, type Origin,
+import { CRAFTS, dailyReady, yardReady, eventsFor, eventReady, beastStats, type Origin,
   BEAST, BEAST_LEVELS, BOSS, BRANCH, BRANCHES, FACTION_NAME, FLAME_NAME, HOME_LAND, PEOPLE, POINTS, RESOURCES, RESOURCE_NAME, GOOD_NAME, REGIONAL_TRAINING, goodPoints, isMaterial, REGION, regionsWith, STAMINA,
   NEW_BUILDING, BUILDINGS, atMaxSize, campPower, canPay, countTroops, inReach, currentQuest, soldiersTotal, foodHoursLeft, freeBuilders, helpsLeft, homeFaction, isPassable, marksOf, isStanding, nextDemob, questDone, questProgress, ratesPerHour, statsOf, tuning, upgradeBlocked, walkableFrom, worldDay,
   exempt, foodCut, fullMealHours, isShort, isThrifty, regionCenter,
@@ -1114,7 +1114,7 @@ function beastOdds(camp: CampState, site: Extract<Site, { kind: "beast" }>, grou
   const result = fight({ troops: crew, hungry: isHungry(camp), ...campForce(camp) }, beastSide(site.beast, site.level), ground);
   if (result.won) return `Đem ${num(count)} lính ở trại: thắng, khoảng ${num(countTroops(result.fallen))} bị thương. ${winText(camp, site.level, { fallen: result.fallen, origin })}`;
   const late = !result.broke[0] && !result.broke[1];
-  return `Đem ${num(count)} lính ở trại (chưa tính tướng): thua${late ? `, vì không hạ được bầy trong ${BATTLE.maxBeats} nhịp` : ""}. ${winText(camp, site.level)}`;
+  return `Đem ${num(count)} lính ở trại (chưa tính tướng): thua${late ? `, vì không hạ được bầy trong ${tuning().rules.maxBeats} nhịp` : ""}. ${winText(camp, site.level)}`;
 }
 
 /** Mỏ vật liệu đếm theo món mà mỗi trại nhặt một kiểu, nên chỉ nói còn mấy phần. */
