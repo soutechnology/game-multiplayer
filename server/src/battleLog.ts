@@ -35,6 +35,8 @@ export interface LoggedArmy {
   /** Nhịp đầu mạnh thêm, và vỡ trận muộn hơn. */
   first: number;
   hold: number;
+  /** Chỉ có khi trận đánh qua mép nước. */
+  shore?: BattleSide["shore"];
 }
 export interface LoggedBeast { beast: Beast; level: number; bandit: boolean; troops: Troops; start: number; left: number }
 
@@ -63,7 +65,7 @@ export const loggedArmy = (
   who: Pick<LoggedArmy, "player" | "unit" | "faction" | "alliance" | "vigor" | "support">, side: BattleSide, result: BattleResult,
 ): LoggedArmy => ({
   ...who, troops: side.troops, fallen: result.fallen, start: countTroops(fighters(side)), left: result.left, solo: countTroops(side.troops) === 0,
-  lead: side.lead ?? null, hungry: side.hungry ?? false, power: side.power ?? 1, first: side.first ?? 0, hold: side.hold ?? 0,
+  lead: side.lead ?? null, hungry: side.hungry ?? false, power: side.power ?? 1, first: side.first ?? 0, hold: side.hold ?? 0, ...(side.shore && { shore: side.shore }),
 });
 
 export const battleEntry = (
