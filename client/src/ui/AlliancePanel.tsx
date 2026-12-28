@@ -53,7 +53,8 @@ function Outside({ allies, camp, run, onBrowse }: Props) {
   useEffect(onBrowse, [onBrowse]);
   if (creating) return <Create camp={camp} run={run} onBack={() => setCreating(false)} />;
   return (
-    <>
+    <div className="cols">
+      <div className="col">
       <p>Cùng liên minh thì được báo ngay khi có người bị đánh, gửi tài nguyên cho nhau, và làm nhanh hơn khi ở trong đất liên minh.</p>
       {allies !== null && (() => {
         const asked = allies.some((a) => a.asked && a.tag.startsWith("LQ") && a.name.startsWith("Làm Quen"));
@@ -67,6 +68,8 @@ function Outside({ allies, camp, run, onBrowse }: Props) {
         );
       })()}
       <button onClick={() => setCreating(true)}>Lập liên minh mới</button>
+      </div>
+      <div className="col">
       <h3>Liên minh trong phe của bạn</h3>
       {allies === null ? <p className="muted">Đang tải…</p> : allies.length === 0 && <p className="muted">Phe bạn chưa có liên minh nào. Hãy là người đầu tiên.</p>}
       {allies?.map((a) => (
@@ -78,7 +81,8 @@ function Outside({ allies, camp, run, onBrowse }: Props) {
           </button>
         </div>
       ))}
-    </>
+      </div>
+    </div>
   );
 }
 
@@ -128,7 +132,7 @@ function News({ ally, player, camp, now, pace, run, onShow }: PageProps) {
   const me = ally.members.find((m) => m.id === player.id);
   const boosts = ALLY_LINES.filter((l) => l !== "cam_co" && ally.levels[l]);
   return (
-    <div className="block">
+    <div className="block luoi">
       <p className={`outlook ${me?.inLand ? "good" : "mid"}`}>
         {me?.inLand
           ? boosts.length ? `Trại bạn nằm trong đất liên minh: ${boosts.map((l) => `${{ khai_thac: "thu thập", nghien_cuu: "học", luyen_binh: "luyện lính" }[l as "khai_thac"]} nhanh hơn ${percent(ally.levels[l] * ALLY_LINE[l].step)}`).join(", ")}.` : "Trại bạn nằm trong đất liên minh. Chủ liên minh nâng nghiên cứu thì bạn được làm nhanh hơn."
@@ -164,7 +168,7 @@ function Members({ ally, player, camp, run, onShow }: PageProps) {
     return <AidForm ally={ally} camp={camp} to={aiding} run={run} onBack={() => setAiding(null)} />;
   }
   return (
-    <div className="block">
+    <div className="block luoi">
       {officer && ally.requests.map((r) => (
         <div key={r.id} className="line">
           <div><strong>{r.name}</strong><small>Bậc Trại {r.marks}, xin vào</small></div>
@@ -204,9 +208,11 @@ function Members({ ally, player, camp, run, onShow }: PageProps) {
 
 function Treasury({ ally, camp, run }: PageProps) {
   return (
-    <div className="block">
+    <div className="cols">
+      <div className="col">
       <p>Kho chung dùng để nghiên cứu và cắm cờ. Tài nguyên góp vào không rút ra được.</p>
       <ul className="cost">{RESOURCES.map((r) => <li key={r} aria-label={RESOURCE_NAME[r]}><Icon name={r} size={24} />{num(ally.treasury[r])}</li>)}</ul>
+      </div>
       <BagForm camp={camp} limit={ally.giveLeft} title="Góp vào kho" action="Góp" hint={`Mỗi ngày góp được tối đa ${ALLIANCE.giveTrips} chuyến, tính lại lúc 5 giờ sáng.`} onSend={(bag) => run({ t: "allyGive", bag })} />
     </div>
   );
@@ -215,7 +221,7 @@ function Treasury({ ally, camp, run }: PageProps) {
 function Studies({ ally, now, pace, run }: PageProps) {
   const { study } = ally;
   return (
-    <div className="block">
+    <div className="block luoi">
       {study && (
         <div className="job">
           <div className="job-head"><strong>Đang nghiên cứu {ALLY_LINE[study.line].name}</strong><span>Còn {duration((study.endAt - now) / 1000)}</span></div>
@@ -263,7 +269,8 @@ function Flags({ ally, flags, now, onShow, onPlant, pace }: PageProps) {
   const own = [...flags.values()].filter((f) => f.ally.id === ally.id);
   const max = maxFlags(ally.levels);
   return (
-    <div className="block">
+    <div className="cols">
+      <div className="col">
       <p>Mỗi cột cờ giữ đất quanh nó {FLAG.radius} ô. Cột mới phải cách một cột đang giữ đất không quá {FLAG.link} ô, nên đất nở dần ra. Mất một cột thì những cột đứt khỏi gốc cũng thôi giữ đất.</p>
       <p>Ở vùng giữa, phe khác đem quân tới đốt cờ trong {duration(FLAG.burnSeconds / pace)} thì cờ mất và chỗ đó thuộc về họ. Cờ ở vùng rìa thì an toàn.</p>
       <p className="gain"><span>Cột cờ</span><span>{own.length} / {max}</span></p>
@@ -273,6 +280,8 @@ function Flags({ ally, flags, now, onShow, onPlant, pace }: PageProps) {
           <button className="primary" onClick={onPlant}>Chọn chỗ cắm cờ trên bản đồ</button>
         </>
       ))}
+      </div>
+      <div className="col">
       {ally.ruins.map((r) => (
         <div key={`${r.x},${r.y}`} className="line">
           <div><strong>Nền cờ vừa chiếm được</strong><small>Giữ chỗ cho liên minh mình thêm {duration((r.until - now) / 1000)}</small></div>
@@ -285,6 +294,7 @@ function Flags({ ally, flags, now, onShow, onPlant, pace }: PageProps) {
           <button onClick={() => onShow(f.x, f.y)}>Xem</button>
         </div>
       ))}
+      </div>
     </div>
   );
 }

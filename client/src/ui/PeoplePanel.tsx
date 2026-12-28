@@ -28,6 +28,8 @@ export function PeoplePanel({ camp, run, onOpen, onBuild, onClose }: { camp: Cam
   const home = countTroops(camp.troops);
   return (
     <Sheet title="Dân và lính" onClose={onClose}>
+      <div className="cols">
+      <div className="col">
       <div className="block">
         <Row name="Dân" value={camp.people} />
         <Row name="Lính" value={soldiersTotal(camp)} />
@@ -41,6 +43,8 @@ export function PeoplePanel({ camp, run, onOpen, onBuild, onClose }: { camp: Cam
         {places.filter(([, n]) => n > 0).map(([name, n]) => <Row key={name} name={name} value={n} />)}
         {inTraining(camp) > 0 && <p className="gain"><span>Đang luyện, chưa tính là lính</span><span>{num(inTraining(camp))}</span></p>}
       </div>
+      </div>
+      <div className="col">
       <div className="block">
         <h3>Thêm lính</h3>
         <p className="muted">{free > 0 ? `Còn luyện thêm được ${num(free)} lính. Mỗi lính mới lấy một người từ dân.` : "Lính đã bằng số dân, chưa luyện thêm được."}</p>
@@ -51,6 +55,8 @@ export function PeoplePanel({ camp, run, onOpen, onBuild, onClose }: { camp: Cam
       <div className="block">
         <h3>Cho lính về làm dân</h3>
         <Dismiss camp={camp} run={run} />
+      </div>
+      </div>
       </div>
     </Sheet>
   );
