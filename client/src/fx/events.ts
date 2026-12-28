@@ -3,6 +3,9 @@ import { marksOf, questReward, type Bag, type Boss, type BossesView, type Buildi
 /** Chuyện vừa xảy ra, đủ để chọn hiệu ứng và âm thanh. */
 export type GameEvent =
   | { kind: "buildStarted"; building: Building }
+  | { kind: "trainStarted" }
+  /** Một mẻ lính vừa luyện xong. */
+  | { kind: "trained" }
   | { kind: "leveled"; building: Building; level: number }
   | { kind: "studied" }
   /** Vừa lên một Bậc Trại. */
@@ -51,7 +54,9 @@ export class GameEvents {
   private jobs(before: CampState, { camp, now }: Moment): GameEvent[] {
     const events: GameEvent[] = [];
     for (const job of camp.jobs) {
-      if (this.once(`start:${job.id}`) && job.kind === "build" && now - job.startAt < FRESH_MS) events.push({ kind: "buildStarted", building: job.building });
+      if (!this.once(`start:${job.id}`) || now - job.startAt >= FRESH_MS) continue;
+      if (job.kind === "build") events.push({ kind: "buildStarted", building: job.building });
+      else if (job.kind === "train") events.push({ kind: "trainStarted" });
     }
     for (const job of before.jobs) {
       if (camp.jobs.some((j) => j.id === job.id)) continue;
@@ -61,6 +66,8 @@ export class GameEvents {
         if (level > before.buildings[job.building].level && this.once(`done:${job.id}`)) events.push({ kind: "leveled", building: job.building, level });
       } else if (job.kind === "heal") {
         if (camp.stats.healed > before.stats.healed && this.once(`done:${job.id}`)) events.push({ kind: "healed" });
+      } else if (job.kind === "train") {
+        if (camp.stats.trained > before.stats.trained && this.once(`done:${job.id}`)) events.push({ kind: "trained" });
       } else if (job.kind === "study") {
         if (camp.tier > before.tier && this.once(`done:${job.id}`)) events.push({ kind: "studied" });
       }

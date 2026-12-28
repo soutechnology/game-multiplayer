@@ -194,6 +194,14 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
     if (panelKind || hadPanel.current) audio.play(panelKind ? "mo" : "dong");
     hadPanel.current = panelKind !== undefined;
   }, [panelKind]);
+  const seenView = useRef(view);
+  useEffect(() => {
+    if (view !== seenView.current) audio.play("chuyen_canh");
+    seenView.current = view;
+  }, [view]);
+  /** Đổi từ chỗ này sang chỗ khác cũng kêu, chọn lại đúng chỗ đang mở thì thôi. */
+  const touchedSpot = target && `${target.x},${target.y}`;
+  useEffect(() => { if (touchedSpot) audio.play("cham_dat"); }, [touchedSpot]);
   /** Ở trại thì phát ngay trên ngôi nhà, ở bản đồ thì phát trên trại của mình. Đang mở cửa sổ khác che nhà thì chỉ có tiếng. */
   const showEffect = (name: Effect, building: Building, big = false) => {
     if (view === "map") return map.current?.playAtCamp(name);
@@ -238,6 +246,8 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
     for (const event of events.current.next({ camp, reports, now: client.now(), live: status === "online" && !document.hidden })) {
       switch (event.kind) {
         case "buildStarted": audio.play("xay_dung"); break;
+        case "trainStarted": audio.play("luyen_quan"); break;
+        case "trained": audio.play("quan_xong"); break;
         case "leveled": audio.play("nang_cap"); showEffect("nang_cap", event.building, event.building === "nha_chinh" || event.level % 5 === 0); break;
         case "studied": audio.play("nang_cap"); showEffect("nang_cap", "hoc_vien", true); break;
         case "marked": audio.play("nang_cap"); showEffect("nang_cap", "nha_chinh", true); celebrate(3); setNotice(`Trại đã lên Bậc Trại ${event.marks}.`); // Bắn pháo xong mới mở bảng, không thì pháo che chữ.
