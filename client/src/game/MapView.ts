@@ -1280,7 +1280,8 @@ export class MapView {
       present.add(unit.id);
       const { army } = unit;
       const alone = army !== null && isSolo(army);
-      const actor = this.actor(unit.id, { code: army ? mainBranch(army.troops, army.wounded, army.leaders?.chief) : "trinh_sat", faction: player!.faction, squad: army !== null && !alone, label: "Trinh sát", own: true, leader: army?.leaders?.chief });
+      const actor = this.actor(unit.id, { code: army ? mainBranch(army.troops, army.wounded, army.leaders?.chief) : "trinh_sat", faction: player!.faction, squad: army !== null && !alone, label: "Trinh sát", own: true, leader: army?.leaders?.chief, deputy: army?.leaders?.deputy });
+      actor.lead(army?.leaders?.chief, army?.leaders?.deputy);
       const at = this.client.unitPosition(unit);
       actor.selected = unit.id === this.selectedId;
       actor.scale.set(army ? boost : boost * SCOUT_SCALE);

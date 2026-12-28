@@ -787,6 +787,17 @@ li:has(> .gained) > .icon { animation: bump 0.5s cubic-bezier(0.34, 1.8, 0.64, 1
 :root { --z-ban-do: 4; --z-hop-thoai: 20; --z-bao-loi: 30; }
 .mini { position: absolute; z-index: var(--z-ban-do); right: calc(10px + env(safe-area-inset-right)); top: calc(68px + env(safe-area-inset-top)); display: grid; gap: 4px; justify-items: end; }
 .mini canvas { border: 3px solid #c9ad7a; border-radius: 10px; box-shadow: 0 4px 12px rgb(5 12 24 / 0.55); cursor: pointer; }
+/* Điện thoại cầm dọc: khung nhiệm vụ che mất góc trên, nên bản đồ nhỏ xuống góc trái dưới, trên thanh nút. */
+@media (max-width: 600px) and (min-height: 521px) {
+  .mini { top: auto; right: auto; left: calc(10px + env(safe-area-inset-left)); bottom: calc(170px + env(safe-area-inset-bottom)); justify-items: start; }
+  .game:has(.mini canvas) .army-dock { top: 50%; translate: 0 -50%; max-height: 46%; }
+}
+/* Bản đồ toàn thế giới vuông, vừa cả bề ngang lẫn bề cao màn hình. */
+.sheet.wide:has(.world-map) { max-width: 760px; }
+.world-map { justify-self: center; width: min(100%, calc(100dvh - 230px)); min-width: min(100%, 280px); height: auto; aspect-ratio: 1; border-radius: 12px; cursor: pointer; }
+.world-marks { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; margin: 0; padding: 0; list-style: none; font-size: 13px; }
+.world-marks li { display: flex; align-items: center; gap: 5px; }
+.world-marks i { width: 10px; height: 10px; border: 1px solid #10141f; border-radius: 50%; }
 /* Khung nhiệm vụ: nhiệm vụ đang làm ở trên, việc đang chờ và lịch sắp tới xếp dọc bên dưới. */
 .hub { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; width: min(340px, 100%); padding: 10px 12px 12px; border-image: var(--khung-toi) / 26px stretch; color: #fff; pointer-events: auto; }
 .hub .quest-chip { max-width: none; min-height: 0; margin: 0; padding: 4px 4px 4px 6px; border: 0; border-image-source: none; background: none; filter: none; border-radius: 10px; }

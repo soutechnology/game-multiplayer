@@ -66,6 +66,8 @@ const TUCK = 1.2;
 const DEEP = 16;
 /** Bán kính huy hiệu mang mặt tướng, nổi phía trên đạo quân. */
 const BADGE = 21;
+/** Huy hiệu phó tướng nhỏ hơn, nép bên phải và sau lưng huy hiệu tướng chính. */
+const DEPUTY = { radius: 15, x: 35, y: 7 } as const;
 /** Bề rộng thanh máu lớn lúc đang đánh. */
 const BAR_WIDTH = 76;
 
@@ -151,6 +153,8 @@ export interface ActorLook {
   own: boolean;
   /** Tướng dẫn đạo, đứng ở hàng đầu. */
   leader?: General | undefined;
+  /** Phó tướng đi cùng. Chỉ quân mình mới biết. */
+  deputy?: General | undefined;
 }
 
 /** Một đội trên bản đồ: vài nhân vật đứng thành khối để có chiều sâu, kèm vòng chọn, tên và thanh máu. */
@@ -194,6 +198,7 @@ export class Actor extends Container {
   private cardTexture: Texture | null = null;
   private readonly flat: Texture | undefined;
   private readonly chief = new Container();
+  private leadKey = "";
   /** Vòng dưới chân và cả đội, gom lại để cùng đi khuất vào chỗ làm. */
   private readonly company = new Container();
   /** Đã đi vào chỗ làm được bao nhiêu phần: 0 đứng ngoài, 1 khuất hẳn. null là chưa vẽ lần nào. */
@@ -242,27 +247,13 @@ export class Actor extends Container {
     this.cry.style.fill = 0xffe08a;
     this.cry.anchor.set(0.5, 1);
     this.cry.visible = false;
-    this.chief.visible = false;
     this.gaugeText.anchor.set(0.5, 0.5);
     this.gaugeText.position.set(0, GAUGE.height / 2);
     this.gauge.addChild(this.gaugeBar, this.gaugeText);
     this.gauge.position.set(0, this.text.y + 20);
     this.gauge.visible = false;
     this.addChild(this.chief, this.text, this.gauge, this.cry);
-    if (look.leader) {
-      void keepImage(`/tuong/${look.leader}.webp`).then((texture) => {
-        if (this.destroyed) return;
-        const face = new Sprite(texture);
-        face.anchor.set(0.5, 0.46);
-        face.scale.set((BADGE * 2.5) / texture.height);
-        const hole = new Graphics().circle(0, 0, BADGE).fill(0xffffff);
-        face.mask = hole;
-        const back = new Graphics().ellipse(0, BADGE + 11, 9, 3).fill({ color: 0x0b2129, alpha: 0.28 })
-          .poly([-7, BADGE, 7, BADGE, 0, BADGE + 10]).fill(0x3b2413).circle(0, 0, BADGE + 4.5).fill(0x3b2413).circle(0, 0, BADGE + 2.8).fill(0xf3dca6).circle(0, 0, BADGE).fill(color);
-        this.chief.addChild(back, face, hole);
-        this.chief.visible = true;
-      }, () => undefined);
-    }
+    this.lead(look.leader, look.deputy);
     if (this.card) {
       void keepImage(`/hinh/${look.code}_${look.faction ?? "lam_uoc"}.webp`).then((texture) => {
         if (!this.destroyed) this.cardTexture = texture;
@@ -291,6 +282,36 @@ export class Actor extends Container {
         this.rigged = true;
       }, flat);
     }
+  }
+
+  /** Đổi mặt tướng trên huy hiệu. Tướng chính mất thì phó tướng lên thay, nên đạo đang đi cũng đổi được. */
+  lead(chief: General | undefined, deputy: General | undefined): void {
+    const key = `${chief ?? ""}:${deputy ?? ""}`;
+    if (key === this.leadKey) return;
+    this.leadKey = key;
+    for (const old of this.chief.removeChildren()) old.destroy({ children: true });
+    if (!chief) return;
+    const color = this.look.faction ? FACTION_COLOR[this.look.faction] : 0xb5532a;
+    const badge = (general: General, radius: number, x: number, y: number, pointer: boolean) => {
+      const holder = new Container();
+      holder.position.set(x, y);
+      // Chỗ giữ sẵn theo thứ tự, để phó tướng luôn nằm sau dù ảnh nào tải xong trước.
+      this.chief.addChild(holder);
+      void keepImage(`/tuong/${general}.webp`).then((texture) => {
+        if (holder.destroyed) return;
+        const face = new Sprite(texture);
+        face.anchor.set(0.5, 0.46);
+        face.scale.set((radius * 2.5) / texture.height);
+        const hole = new Graphics().circle(0, 0, radius).fill(0xffffff);
+        face.mask = hole;
+        const back = new Graphics();
+        if (pointer) back.ellipse(0, radius + 11, 9, 3).fill({ color: 0x0b2129, alpha: 0.28 }).poly([-7, radius, 7, radius, 0, radius + 10]).fill(0x3b2413);
+        back.circle(0, 0, radius + 4.5).fill(0x3b2413).circle(0, 0, radius + 2.8).fill(0xf3dca6).circle(0, 0, radius).fill(color);
+        holder.addChild(back, face, hole);
+      }, () => undefined);
+    };
+    if (deputy) badge(deputy, DEPUTY.radius, DEPUTY.x, DEPUTY.y, false);
+    badge(chief, BADGE, 0, 0, true);
   }
 
   set selected(value: boolean) { this.ring.visible = value; }
