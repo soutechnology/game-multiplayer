@@ -30,7 +30,7 @@ const ITEMS: readonly Item[] = [
   { id: "manh_tuong", kind: "khac", name: "Mảnh tướng", picture: iconSrc("tuong"), text: "Chiêu mộ tướng và rèn kỹ năng. Có hai loại: mảnh sử thi và mảnh huyền thoại.", facts: [["Lấy ở", "Đánh thú, trận thắng đầu tiên mỗi ngày cho nhiều nhất, và trùm thứ Bảy"], ["Chiêu mộ", "20 mảnh sử thi hoặc 40 mảnh huyền thoại"]] },
   { id: "lenh_doi", kind: "khac", name: MOVE_ORDER.name, picture: iconSrc("trai"), text: "Dời trại đến một ô đất trống hợp lệ ngoài hoặc trong lãnh thổ liên minh. Không thể dời vào vùng nhà của phe khác, vùng chưa mở hoặc Rốn Nước.", facts: [["Khi lập trại", `${MOVE_ORDER.start} lệnh`], ["Chế trong Thùng đồ", `${MOVE_ORDER.trips} chuyến tài nguyên`], ["Nhận thêm", "Thưởng đánh trùm và một số sự kiện"]] },
   { id: "the_doi_ten", kind: "khac", name: "Thẻ đổi tên", picture: iconSrc("cai_dat"), text: "Đổi biệt danh mà vẫn giữ nguyên tên đăng nhập. Lần đổi đầu tiên không cần thẻ.", facts: [["Cách dùng", "Thêm → Cài đặt → Biệt danh"], ["Từ lần thứ hai", "1 thẻ mỗi lần đổi"], ["Cách nhận", "1 thẻ mỗi lượt xem quảng cáo hợp lệ khi máy chủ bật tính năng này"]] },
-  { id: "lua_thieng", kind: "khac", name: FLAME_NAME, picture: iconSrc("lua_thieng"), text: "Đặt lại nét riêng của trại để chọn hướng phát triển khác.", facts: [["Cách nhận", "Xem quảng cáo khi máy chủ có thưởng Lửa Thiêng"]] },
+  { id: "lua_thieng", kind: "khac", name: FLAME_NAME, picture: iconSrc("lua_thieng"), text: "Vật phẩm đặc biệt giúp bạn chọn lại toàn bộ nét riêng của trại để theo đuổi hướng phát triển mới.", facts: [["Nơi sử dụng", "Lều Thủ Lĩnh → Đặt lại nét riêng"], ["Hiệu quả", "Hoàn lại cả lượt đổi nét riêng của mùa này."]] },
 ];
 
 /** Sổ vật phẩm: lưới ô đồ bên trái, tờ ghi chép của món đang chọn bên phải. */
