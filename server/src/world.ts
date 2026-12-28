@@ -2436,6 +2436,8 @@ export class World {
   private isExhausted({ march, army }: Unit, now: number): boolean {
     if (!army || army.garrison || ("until" in army.task && army.task.until !== null)) return false;
     const { task } = army;
+    // Đánh trùm và công ải là trận chung có giờ, đường lại xa: cạn sức vẫn đi tới, không tự quay về.
+    if (task.kind === "boss" || task.kind === "pass") return false;
     if (march ? army.crawl : task.kind === "rest" || task.kind === "return") return false;
     return meterAt(army.vigor, now, this.pace) < VIGOR.empty;
   }
