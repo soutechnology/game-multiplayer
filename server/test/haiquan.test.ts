@@ -45,9 +45,9 @@ describe("biển và bến", () => {
   });
 
   it("trại cũ nằm đúng chỗ biển mới thì được dời lên bờ khi bật máy chủ", async () => {
-    await crowd(1, ["Trại Cũ", "sa_lu"]);
+    await crowd(1, ["TraiCu", "sa_lu"]);
     await reboot(() => sql.query("update players set camp_x = 0, camp_y = 145"));
-    const { player } = (await login("Trại Cũ")).all("welcome")[0]!;
+    const { player } = (await login("TraiCu")).all("welcome")[0]!;
     expect((await terrainNow()).terrain.onMainland(player.camp.x, player.camp.y)).toBe(true);
     expect(Math.hypot(player.camp.x, player.camp.y - 145)).toBeLessThan(80);
   });
@@ -55,9 +55,9 @@ describe("biển và bến", () => {
 
 describe("thuyền", () => {
   it("đóng thuyền, ra khơi từ bến phe mình, đánh cá rồi về bến", async () => {
-    await crowd(1, ["Ngư Dân", "hai_dang"]);
+    await crowd(1, ["NguDan", "hai_dang"]);
     await reboot(clearFog, pace);
-    const device = await login("Ngư Dân");
+    const device = await login("NguDan");
     const ship = { t: "train", barracks: "ben", branch: "thuyen_khoet", tier: 1, count: 40 } as const;
     expect(await device.command({ ...ship, barracks: "trai_bo" })).toMatch(/không luyện/);
     expect(await device.command(ship)).toBeNull();
@@ -82,7 +82,7 @@ describe("thuyền", () => {
   });
 
   it("quân bộ lên thuyền rồi đổ bộ, đếm quân không lệch, và vẫn tính là một đạo", async () => {
-    const [device] = await crowd(1, ["Chở Quân", "ky_nguyen"]) as [Device];
+    const [device] = await crowd(1, ["ChoQuan", "ky_nguyen"]) as [Device];
     const { terrain } = await terrainNow();
     const { water, shore } = channelSpot(terrain, "ky_nguyen");
     let [boat, army] = ["", ""];
@@ -92,7 +92,7 @@ describe("thuyền", () => {
       army = await put(idOf(device), ...shore, { "vach_da:1": 350 }, { wounded: { "vach_da:1": 20 }, leaders: { chief: "kieu_thanh_moc", beat: 2 } });
       await sql.query("update camps set away = away + 20");
     });
-    const after = await login("Chở Quân");
+    const after = await login("ChoQuan");
     const { away } = after.camp;
     expect(await after.command({ t: "board", unitId: boat, fleet: army })).toMatch(/Chỉ quân bộ/);
     expect(await after.command({ t: "board", unitId: army, fleet: boat })).toBeNull();
@@ -109,7 +109,7 @@ describe("thuyền", () => {
   });
 
   it("thuyền đánh thuyền: bên thua mất cả một phần quân đang chở. Quân bộ không đánh được thuyền", async () => {
-    const [an, dich] = await crowd(1, ["Anh", "sa_lu"], ["Địch", "lam_uoc"]) as [Device, Device];
+    const [an, dich] = await crowd(1, ["Anh", "sa_lu"], ["Dich", "lam_uoc"]) as [Device, Device];
     const { terrain } = await terrainNow();
     const { water, shore } = channelSpot(terrain, "sa_lu");
     let [mine, walkers, enemy] = ["", "", ""];
@@ -120,7 +120,7 @@ describe("thuyền", () => {
       enemy = await put(idOf(dich), water[0], water[1], { "be_huc:1": 300 }, { cargo: { troops: { "sao_vot:1": 1_000 }, wounded: {} } });
       await sql.query("update camps set away = away + 1000 where player_id = $1", [idOf(dich)]);
     }, 200);
-    const [a, d] = await Promise.all(["Anh", "Địch"].map(login)) as [Device, Device];
+    const [a, d] = await Promise.all(["Anh", "Dich"].map(login)) as [Device, Device];
     const away = d.camp.away;
     expect(await a.command({ t: "march", unitId: walkers, x: water[0], y: water[1], raid: enemy })).toMatch(/không đánh được thuyền/);
     expect(await a.command({ t: "march", unitId: mine, x: water[0], y: water[1], raid: enemy })).toBeNull();
@@ -135,7 +135,7 @@ describe("thuyền", () => {
   }, 40_000);
 
   it("Bè Lao ném lao vào quân đứng sát bờ, thuyền khác thì không", async () => {
-    const [an, dich] = await crowd(1, ["Anh", "sa_lu"], ["Địch", "lam_uoc"]) as [Device, Device];
+    const [an, dich] = await crowd(1, ["Anh", "sa_lu"], ["Dich", "lam_uoc"]) as [Device, Device];
     const { terrain } = await terrainNow();
     const { water, shore } = channelSpot(terrain, "sa_lu");
     let [throwers, others, camped] = ["", "", ""];
@@ -145,7 +145,7 @@ describe("thuyền", () => {
       others = await put(idOf(an), water[0], water[1], { "be_huc:1": 50 });
       camped = await put(idOf(dich), shore[0], shore[1], { "cung_bup:1": 100 });
     }, 200);
-    const [a, d] = await Promise.all(["Anh", "Địch"].map(login)) as [Device, Device];
+    const [a, d] = await Promise.all(["Anh", "Dich"].map(login)) as [Device, Device];
     const raid = { t: "march", x: shore[0], y: shore[1], raid: camped } as const;
     expect(await a.command({ ...raid, unitId: others })).toMatch(/Chỉ Bè Lao/);
     expect(await a.command({ ...raid, unitId: throwers })).toBeNull();
@@ -157,12 +157,12 @@ describe("thuyền", () => {
   }, 40_000);
 
   it("đóng thuyền lớn cần Bậc Trại riêng và vật liệu. Đánh cá thì vớt được xương cá lớn", async () => {
-    await crowd(1, ["Thợ Bè", "hai_dang"]);
+    await crowd(1, ["ThoBe", "hai_dang"]);
     await reboot(async () => {
       await clearFog();
-      await give("Thợ Bè", { "thuyen_khoet:1": 1500 }, `, craft = jsonb_set(craft, '{ranks,do_duong}', '14')`);
+      await give("ThoBe", { "thuyen_khoet:1": 1500 }, `, craft = jsonb_set(craft, '{ranks,do_duong}', '14')`);
     }, pace);
-    const device = await login("Thợ Bè");
+    const device = await login("ThoBe");
     const order = { t: "train", barracks: "ben", tier: 1, count: 20 } as const;
     expect(await device.command({ ...order, branch: "be_moc" })).toMatch(/Cần 2 xương cá lớn/);
     const { terrain, seed, radius } = await terrainNow();
@@ -180,7 +180,7 @@ describe("thuyền", () => {
   }, 40_000);
 
   it("Bè Đá ném tới chỗ Bè Lao không tới, Thuyền Sậy đậu sát bờ thì phe khác không thấy", async () => {
-    const [an, dich] = await crowd(1, ["Anh", "sa_lu"], ["Địch", "lam_uoc"]) as [Device, Device];
+    const [an, dich] = await crowd(1, ["Anh", "sa_lu"], ["Dich", "lam_uoc"]) as [Device, Device];
     const { terrain } = await terrainNow();
     const { water } = channelSpot(terrain, "sa_lu");
     const gap = (x: number, y: number) => { const w = terrain.nearest(x, y, (a, b) => terrain.onSea(a, b), 8); return w ? Math.hypot(w[0] - x, w[1] - y) : 99; };
@@ -194,7 +194,7 @@ describe("thuyền", () => {
       reeds = await put(idOf(dich), water[0], water[1], { "thuyen_say:1": 60, "be_lao:1": 40 });
       seenShip = await put(idOf(dich), water[0], water[1], { "thuyen_say:1": 40, "be_lao:1": 60 });
     }, 200);
-    const [a] = await Promise.all(["Anh", "Địch"].map(login)) as [Device, Device];
+    const [a] = await Promise.all(["Anh", "Dich"].map(login)) as [Device, Device];
     const seen = () => new Set(a.all("others").flatMap((m) => m.show.map((o) => o.id)));
     await a.until(() => seen().has(seenShip) && seen().has(camped));
     expect(seen().has(reeds)).toBe(false);
@@ -208,11 +208,11 @@ describe("thuyền", () => {
 
 describe("quân vùng", () => {
   it("cho lính chung học lên, hủy giữa chừng thì lính về đủ", async () => {
-    await crowd(1, ["Học Trò", "lam_uoc"]);
+    await crowd(1, ["HocTro", "lam_uoc"]);
     await reboot(async () => {
-      await give("Học Trò", { "cung_bup:1": 100 }, `, buildings = jsonb_set(buildings, '{trai_cung,level}', '3'), lore = '{"region": "moc_khe", "since": 0, "materials": {"nhua_cay": 5}}'`);
+      await give("HocTro", { "cung_bup:1": 100 }, `, buildings = jsonb_set(buildings, '{trai_cung,level}', '3'), lore = '{"region": "moc_khe", "since": 0, "materials": {"nhua_cay": 5}}'`);
     });
-    let device = await login("Học Trò");
+    let device = await login("HocTro");
     const learn = { t: "learn", branch: "leo_tan", tier: 1 } as const;
     expect(await device.command({ ...learn, count: 90 })).toMatch(/Cần 9 nhựa cây/);
     expect(await device.command({ t: "train", barracks: "trai_cung", branch: "lan_da", tier: 1, count: 10 })).toMatch(/Chỉ người phe Thạch Trấn/);
@@ -225,14 +225,14 @@ describe("quân vùng", () => {
     expect(device.camp.troops["cung_bup:1"]).toBe(100);
     expect(Math.floor(device.camp.lore.materials.nhua_cay!)).toBe(3);
     await reboot(async () => {}, 5_000);
-    device = await login("Học Trò");
+    device = await login("HocTro");
     expect(await device.command({ ...learn, count: 10 })).toBeNull();
     await device.until(() => device.camp.troops["leo_tan:1"] === 10);
     expect(REGIONAL_TRAINING.marks).toBe(14);
   });
 
   it("Leo Tán đứng yên trong rừng thì phe khác không thấy, cử trinh sát tới gần thì thấy", async () => {
-    const [an, dich] = await crowd(1, ["Anh", "sa_lu"], ["Địch", "lam_uoc"]) as [Device, Device];
+    const [an, dich] = await crowd(1, ["Anh", "sa_lu"], ["Dich", "lam_uoc"]) as [Device, Device];
     const { terrain } = await terrainNow();
     const spot = terrain.nearest(0, 330, (x, y) => terrain.onMainland(x, y) && terrain.tile(x, y) === Tile.Forest && terrain.onMainland(x + 4, y))!;
     let [hidden, plain, mine] = ["", "", ""];
@@ -256,7 +256,7 @@ describe("quân vùng", () => {
 
 describe("tướng", () => {
   it("dẫn quân đi đánh thú: được kinh nghiệm, mảnh, và lệnh hiện trong trận. Thua thì mất máu", async () => {
-    const [first] = await crowd(1, ["Chủ Tướng", "lam_uoc"]) as [Device];
+    const [first] = await crowd(1, ["ChuTuong", "lam_uoc"]) as [Device];
     const { terrain, seed, radius } = await terrainNow();
     const [beast, other] = new Sites(terrain, seed, radius, 1).near(0, 520, 120).filter((s) => s.content.kind === "beast" && terrain.onMainland(s.x, s.y));
     const leaders = { chief: "kieu_thanh_moc", beat: 1 };
@@ -266,7 +266,7 @@ describe("tướng", () => {
       strong = await put(idOf(first), beast!.x, beast!.y, { "vach_da:2": 6_000 }, { leaders });
       weak = await put(idOf(first), other!.x, other!.y, { "vach_da:1": 1 }, { leaders });
     }, 200);
-    const device = await login("Chủ Tướng");
+    const device = await login("ChuTuong");
     const { camp } = device.all("welcome")[0]!.player;
     expect(await device.command({ t: "dispatch", troops: { "vach_da:1": 5 }, x: camp.x, y: camp.y + 3, leaders: { chief: "cat_tham", beat: 1 } })).toMatch(/chưa có tướng/);
     const fights = async (unitId: string, { x, y }: { x: number; y: number }) => {
@@ -291,18 +291,18 @@ describe("quân bay", () => {
   };
 
   it("luyện ở Vách Tổ, bay thẳng qua nước, chỉ trong tầm quanh trại, và không làm việc dưới đất", async () => {
-    await crowd(1, ["Phi Công", "hai_dang"]);
+    await crowd(1, ["PhiCong", "hai_dang"]);
     await reboot(async () => {
       await clearFog();
-      await give("Phi Công", { "vach_da:1": 50 }, `, craft = jsonb_set(craft, '{ranks,san_danh}', '14'), buildings = jsonb_set(buildings - 'vach_to', '{hoc_vien,level}', '1')`);
+      await give("PhiCong", { "vach_da:1": 50 }, `, craft = jsonb_set(craft, '{ranks,san_danh}', '14'), buildings = jsonb_set(buildings - 'vach_to', '{hoc_vien,level}', '1')`);
     }, pace);
     // Trại lưu từ trước khi có Vách Tổ vẫn đọc được, và nhà này coi như chưa dựng.
-    let device = await login("Phi Công");
+    let device = await login("PhiCong");
     expect(device.camp.buildings.vach_to.level).toBe(0);
     const order = { t: "train", barracks: "vach_to", tier: 1, count: 20 } as const;
     expect(await device.command({ ...order, branch: "cuoi_en" })).not.toBeNull();
-    await reboot(() => give("Phi Công", {}, `, buildings = jsonb_set(buildings, '{vach_to,level}', '1'), lore = '{"region": "moc_khe", "since": 0, "materials": {"nhua_cay": 5}}'`), pace);
-    device = await login("Phi Công");
+    await reboot(() => give("PhiCong", {}, `, buildings = jsonb_set(buildings, '{vach_to,level}', '1'), lore = '{"region": "moc_khe", "since": 0, "materials": {"nhua_cay": 5}}'`), pace);
+    device = await login("PhiCong");
     expect(await device.command({ ...order, branch: "vach_da" })).toMatch(/không luyện/);
     expect(await device.command({ ...order, branch: "dieu_lon" })).toMatch(/Cần Bậc Trại 42/);
     expect(await device.command({ ...order, branch: "cuoi_en" })).toBeNull();
@@ -333,7 +333,7 @@ describe("quân bay", () => {
   }, 60_000);
 
   it("đánh được cả quân bộ lẫn thuyền, quân bộ không với tới quân bay trên nước, và có quân đậu gần thì mạnh thêm", async () => {
-    const [an, dich] = await crowd(1, ["Anh", "sa_lu"], ["Địch", "lam_uoc"]) as [Device, Device];
+    const [an, dich] = await crowd(1, ["Anh", "sa_lu"], ["Dich", "lam_uoc"]) as [Device, Device];
     const { terrain } = await terrainNow();
     const { water, shore } = channelSpot(terrain, "sa_lu");
     let [wings, ships, walkers, foe] = ["", "", "", ""];
@@ -347,7 +347,7 @@ describe("quân bay", () => {
       ships = await put(idOf(dich), water[0], water[1], { "thuyen_khoet:1": 100 });
       foe = await put(idOf(dich), water[0], water[1], { "cuoi_ken:1": 50 });
     }, 200);
-    const [a] = await Promise.all(["Anh", "Địch"].map(login)) as [Device, Device];
+    const [a] = await Promise.all(["Anh", "Dich"].map(login)) as [Device, Device];
     for (const [target, [x, y]] of [[walkers, shore], [ships, water], [foe, water]] as const) {
       const before = duels(a).length;
       expect(await a.command({ t: "march", unitId: wings, x, y, raid: target })).toBeNull();
@@ -357,7 +357,7 @@ describe("quân bay", () => {
   }, 60_000);
 
   it("Bồ Nông chở quân bộ qua nước rồi thả ở vùng giữa, không thả sát trại người khác", async () => {
-    const [device] = await crowd(1, ["Chở Quân", "ky_nguyen"]) as [Device];
+    const [device] = await crowd(1, ["ChoQuan", "ky_nguyen"]) as [Device];
     const { terrain } = await terrainNow();
     const { water, shore } = channelSpot(terrain, "ky_nguyen");
     let [birds, scouts, army] = ["", "", ""];
@@ -367,7 +367,7 @@ describe("quân bay", () => {
       scouts = await put(idOf(device), ...shore, { "cuoi_en:1": 100 });
       army = await put(idOf(device), ...shore, { "vach_da:1": 180 });
     });
-    const after = await login("Chở Quân");
+    const after = await login("ChoQuan");
     const { away } = after.camp;
     expect(await after.command({ t: "board", unitId: army, fleet: scouts })).toMatch(/Chỉ quân bộ/);
     expect(await after.command({ t: "board", unitId: scouts, fleet: birds })).toMatch(/Chỉ quân bộ/);
@@ -380,7 +380,7 @@ describe("quân bay", () => {
   });
 
   it("Cưỡi Dơi bay lại gần thì thấy quân đang ẩn", async () => {
-    const [an, dich] = await crowd(1, ["Anh", "sa_lu"], ["Địch", "lam_uoc"]) as [Device, Device];
+    const [an, dich] = await crowd(1, ["Anh", "sa_lu"], ["Dich", "lam_uoc"]) as [Device, Device];
     const { terrain } = await terrainNow();
     const spot = terrain.nearest(0, 330, (x, y) => terrain.onMainland(x, y) && terrain.tile(x, y) === Tile.Forest && terrain.onMainland(x + 8, y))!;
     let hidden = "";

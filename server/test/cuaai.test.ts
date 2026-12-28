@@ -46,7 +46,7 @@ describe("cửa ải", () => {
   });
 
   it("chỉ hội công được, đủ người mới phá, chiếm xong thì cả phe qua còn phe khác vẫn bị chặn", async () => {
-    const [an, binh, le, khach] = await ready(OPEN, EASY, ["Anh", "sa_lu"], ["Bình", "sa_lu"], ["Văn Lẻ", "sa_lu"], ["Khách", "lam_uoc"]) as [Device, Device, Device, Device];
+    const [an, binh, le, khach] = await ready(OPEN, EASY, ["Anh", "sa_lu"], ["Binh", "sa_lu"], ["VanLe", "sa_lu"], ["Khach", "lam_uoc"]) as [Device, Device, Device, Device];
     const outer = gate(an);
     expect(await enter(an)).toContain("chưa phá Ải Ngoài");
     expect(await start(an, outer)).toContain("trong hội");
@@ -105,7 +105,7 @@ describe("cửa ải", () => {
     await again.until(() => gate(again).garrison === 1, 120_000);
     // Ải đã có hội giữ thì hội khác đánh chiếm lại lúc nào cũng được, không đợi Khung Giờ Chiến.
     await reboot(() => settings(OPEN, { ...EASY, khung_gio: true }), 30);
-    const rival = await login("Văn Lẻ");
+    const rival = await login("VanLe");
     expect(await start(rival, gate(rival))).toBeNull();
     expect(gate(rival).garrison).toBeNull();
   }, 360_000);
@@ -151,7 +151,7 @@ describe("cửa ải", () => {
   }, 60_000);
 
   it("phát lệnh công rồi không đủ người tới thì tự hủy, người vừa phát lệnh phải đợi mới phát lại được", async () => {
-    const [troll, real] = await ready(OPEN, EASY, ["Phá", "sa_lu"], ["Thật", "sa_lu"]) as [Device, Device];
+    const [troll, real] = await ready(OPEN, EASY, ["Pha", "sa_lu"], ["That", "sa_lu"]) as [Device, Device];
     expect(await troll.command({ t: "allyStarter" })).toBeNull();
     expect(await real.command({ t: "allyCreate", name: "Hội Thật", tag: "THAT", color: 2 })).toBeNull();
     const outer = gate(troll);
@@ -170,7 +170,7 @@ describe("cửa ải", () => {
   }, 120_000);
 
   it("hội đang công giải tán thì ải được nhả ngay", async () => {
-    const [troll, real] = await ready(OPEN, EASY, ["Phá", "sa_lu"], ["Thật", "sa_lu"]) as [Device, Device];
+    const [troll, real] = await ready(OPEN, EASY, ["Pha", "sa_lu"], ["That", "sa_lu"]) as [Device, Device];
     expect(await troll.command({ t: "allyStarter" })).toBeNull();
     expect(await real.command({ t: "allyCreate", name: "Hội Thật", tag: "THAT", color: 2 })).toBeNull();
     const outer = gate(troll);

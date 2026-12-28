@@ -12,6 +12,8 @@ import { CommandError, NoSeat } from "./errors.ts";
 import { noteEvent } from "./notices.ts";
 
 type Signup = z.infer<typeof RegisterBody>;
+/** Đầu thư báo đây là tài khoản chuyển sang, chỉ thế giới phụ mới nghe. Đường chuyển tiếp yêu cầu của người chơi không mang đầu thư này theo. */
+export const MOVED = "x-moved-account";
 type Start = z.infer<typeof StartBody>;
 
 const BRANCH = new URL("./the-gioi.ts", import.meta.url);
@@ -209,7 +211,7 @@ export class Worlds {
       const named = () => there.selectFrom("accounts").select("id").where((eb) => eb(eb.fn("lower", ["name"]), "=", name.toLowerCase())).executeTakeFirst();
       // Lần trước dựng xong trại mà chưa kịp dọn tài khoản cũ thì chỉ làm nốt phần dọn.
       const done = await named();
-      const token = done ? await createSession(there, done.id, `${world}.`) : await this.registerAt(world, { ...body, name, password: randomBytes(24).toString("hex") }, ip);
+      const token = done ? await createSession(there, done.id, `${world}.`) : await this.registerAt(world, { ...body, name, password: randomBytes(24).toString("hex") }, ip, true);
       await this.db.transaction().execute(async (tx) => {
         await tx.withSchema(schemaOf(world)).updateTable("accounts").set({ password_hash, recovery_hash })
           .where((eb) => eb(eb.fn("lower", ["name"]), "=", name.toLowerCase())).execute();
@@ -241,8 +243,8 @@ export class Worlds {
     }
   }
 
-  private async registerAt(world: number, { proof: _, ...body }: Signup, ip: string): Promise<string> {
-    const { status, text } = await this.call(world, "/api/register", { method: "POST", ip, body });
+  private async registerAt(world: number, { proof: _, ...body }: Signup, ip: string, moved = false): Promise<string> {
+    const { status, text } = await this.call(world, "/api/register", { method: "POST", ip, body, moved });
     const answer = JSON.parse(text) as AuthResult & { error: string; full?: boolean };
     if (status === 200) return answer.token;
     throw answer.full ? new NoSeat(answer.error) : new CommandError(answer.error);
@@ -276,13 +278,13 @@ export class Worlds {
     return null;
   }
 
-  async call(world: number, path: string, { method, ip, body, token, admin = false }: { method: string; ip?: string; body?: unknown; token?: string; admin?: boolean }): Promise<{ status: number; text: string }> {
+  async call(world: number, path: string, { method, ip, body, token, admin = false, moved = false }: { method: string; ip?: string; body?: unknown; token?: string; admin?: boolean; moved?: boolean }): Promise<{ status: number; text: string }> {
     const branch = this.branches.get(world);
     if (!branch) throw new CommandError("Không tìm thấy thế giới này.");
     const { port, adminPort } = await branch.place();
     const response = await fetch(`http://127.0.0.1:${admin ? adminPort : port}${path}`, {
       method, signal: AbortSignal.timeout(WAIT_MS),
-      headers: { ...(ip && { "x-forwarded-for": ip }), ...(token && { authorization: `Bearer ${token}` }), ...(body != null && { "content-type": "application/json" }) },
+      headers: { ...(moved && { [MOVED]: "1" }), ...(ip && { "x-forwarded-for": ip }), ...(token && { authorization: `Bearer ${token}` }), ...(body != null && { "content-type": "application/json" }) },
       ...(body != null && { body: JSON.stringify(body) }),
     }).catch((error: unknown) => {
       this.log.error(error);

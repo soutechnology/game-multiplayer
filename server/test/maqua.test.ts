@@ -18,7 +18,7 @@ describe("mã quà tặng", () => {
   it("nhận đủ các món, mỗi tài khoản một lần, gõ thường hay thừa dấu cách đều được", async () => {
     const call = await adminCall();
     expect((await call("POST", "/coupons", coupon())).json()).toEqual({ code: "CHAOBAN" });
-    const device = await Device.join(await register("Nhận Quà"));
+    const device = await Device.join(await register("NhanQua"));
     const before = structuredClone(device.camp);
     expect(await redeem(device, " chao ban ")).toBeNull();
     await device.until(() => device.all("report").length === 1 && device.camp.speedupMinutes === before.speedupMinutes + 30);
@@ -38,7 +38,7 @@ describe("mã quà tặng", () => {
     await call("POST", "/coupons", coupon({ code: "HETHAN" }));
     await sql.query("update coupons set expires_at = now() - interval '1 second' where code = 'HETHAN'");
     expect((await call("POST", "/coupons/DATAT", { active: false })).statusCode).toBe(200);
-    const [a, b] = [await Device.join(await register("Người Một")), await Device.join(await register("Người Hai"))];
+    const [a, b] = [await Device.join(await register("NguoiMot")), await Device.join(await register("NguoiHai"))];
     const both = await Promise.all([redeem(a, "MOTLUOT"), redeem(b, "MOTLUOT")]);
     expect(both.filter((e) => e === null)).toHaveLength(1);
     expect(both.filter((e) => e === "Mã này đã hết lượt nhận.")).toHaveLength(1);
@@ -48,7 +48,7 @@ describe("mã quà tặng", () => {
   it("gõ sai nhiều lần thì phải chờ, kể cả khi sau đó gõ đúng", async () => {
     const call = await adminCall();
     await call("POST", "/coupons", coupon());
-    const device = await Device.join(await register("Dò Mã"));
+    const device = await Device.join(await register("DoMa"));
     for (let i = 0; i < 5; i++) expect(await redeem(device, `SAI-${i}${randomUUID().slice(0, 4)}`)).toBe("Mã không đúng hoặc không còn dùng được.");
     expect(await redeem(device, "CHAOBAN")).toMatch("Đợi ít phút");
   });
