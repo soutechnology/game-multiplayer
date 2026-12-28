@@ -73,6 +73,17 @@ export function Cost({ cost, camp, seconds }: { cost: Goods; camp: CampState; se
   );
 }
 
+/** Phần thưởng viết bằng hình cho liếc là thấy. */
+export function Prize({ bag, minutes, shards }: { bag: Goods; minutes?: number | undefined; shards?: number | undefined }) {
+  return (
+    <ul className="cost prize" aria-label="Phần thưởng">
+      {GOODS.filter((r) => bag[r]).map((r) => <li key={r}><Icon name={r} size={20} />{num(bag[r]!)}</li>)}
+      {Boolean(minutes) && <li><Icon name="thoi_gian" size={20} />{minutes} phút</li>}
+      {Boolean(shards) && <li>+{shards} mảnh tướng sử thi</li>}
+    </ul>
+  );
+}
+
 /** Loại đất có vật liệu này, viết ngắn. */
 export const homeOf = (material: Material): string => { const [region] = regionsWith(material); return region ? GROUND_NAME[REGION[region].land] : "biển"; };
 
@@ -117,6 +128,15 @@ export function useLinger<T>(value: T | null): [shown: T | null, phase: SheetPha
     return () => clearTimeout(timer);
   }, [closing]);
   return [value ?? kept.value, closing ? "closing" : kept.phase];
+}
+
+/** Thẻ chuyển trang trong hộp thoại. Phần tử thứ ba là chấm đỏ: trang đó đang có việc chờ. */
+export function Tabs<T extends string>({ value, options, onChange }: { value: T; options: readonly (readonly [T, string, boolean?])[]; onChange: (value: T) => void }) {
+  return (
+    <div className="tabs sheet-tabs">
+      {options.map(([id, label, dot]) => <button key={id} className={id === value ? "on" : ""} aria-pressed={id === value} onClick={() => onChange(id)}>{label}{dot && <i className="dot" />}</button>)}
+    </div>
+  );
 }
 
 export function Sheet({ title, icon, onClose, children, wide }: { title: string; icon?: ReactNode; onClose: () => void; children: ReactNode; wide?: boolean }) {

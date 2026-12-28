@@ -43,7 +43,7 @@ export function BuildingPanel(props: Props) {
       {building === "dai_tuong" && <button className="primary" onClick={props.onLeaders}>Xem và rèn tướng</button>}
       {building === "kho" && <Store camp={camp} />}
       {PRODUCER[building] && <Tidy camp={camp} pace={props.pace} run={run} />}
-      {building === "nha_chinh" && <><CraftPanel {...props} /><People camp={camp} run={run} /></>}
+      {building === "nha_chinh" && <CraftPanel {...props}><People camp={camp} run={run} /></CraftPanel>}
       {!info.single && <Upgrade {...props} now={now} />}
     </Sheet>
   );

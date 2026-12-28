@@ -1,10 +1,10 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import {
   AIR, ALLIANCE, BRANCH, BRANCHES, BRANCH_UNLOCK, BUILDING, BUILDINGS, CHAT, CRAFT, CRAFTS, NAVY, PRODUCER, QUIRK, QUIRKS, QUIRK_MARKS, RANK_MAX, REGIONAL_TRAINING, SCALE_MARKS, SIZE, TIER, TIERS, TRADE,
   branchesOf, openQuirks, NEED_DEED, campRow, campScale, carveBlocked, craftRules, doneToday, untidyYards, housing, levelRow, markPrice, marksOf, pointsToday, quirkAt, quirkBlocked,
   type CampState, type Craft,
 } from "@game/shared";
-import { Cost, Icon, Lack, Progress, duration, num, type Run } from "./common.tsx";
+import { Cost, Icon, Lack, Progress, Tabs, duration, num, type Run } from "./common.tsx";
 
 interface Props { camp: CampState; now: number; pace: number; /** Ngày thứ mấy của thế giới. */ day: number; run: Run }
 
@@ -25,38 +25,48 @@ const MILESTONES: [marks: number, text: string][] = (() => {
   return out.sort((a, b) => a[0] - b[0]);
 })();
 
-/** Bảng của Lều Thủ Lĩnh: năm nghề, giá Bậc Trại kế tiếp, nét riêng. */
-export function CraftPanel(props: Props) {
+/** Bảng của Lều Thủ Lĩnh, ba trang: lên Bậc Trại bằng năm nghề, nét riêng, và trại (children thêm phần dân). */
+export function CraftPanel(props: Props & { children?: ReactNode }) {
   const { camp, now, day } = props;
   const marks = marksOf(camp);
   const price = markPrice(marks, day);
   const next = MILESTONES.filter(([m]) => m > marks);
   const soon = next.filter(([m]) => m === next[0]?.[0]);
   const { doubleUntil } = camp.craft;
-  /** Có nét chưa chọn thì đưa lên đầu để không bỏ sót. */
-  const choosing = openQuirks(camp).length > 0;
+  const [page, setPage] = useState<"len" | "net" | "trai">("len");
   return (
     <>
       {camp.craft.resplit && <Resplit {...props} />}
-      {choosing && <Quirks {...props} />}
-      <div className="block craft-list">
-        <h3>Năm nghề</h3>
-        <p className="muted">Làm việc nào thì nghề đó được điểm. Nghề nào đủ {num(price.points)} điểm cũng đưa trại lên Bậc Trại {marks + 1} được.</p>
-        <p className="gain"><span>Giá lên Bậc Trại {marks + 1}</span></p>
-        <Cost cost={price.cost} camp={camp} />
-        {camp.craft.resting && <p className="warn">{NEED_DEED}</p>}
-        {price.off > 0 && <p className="outlook good">Đuổi Kịp: thế giới đã đi trước, nên bậc này được giảm {share(price.off)} cả điểm lẫn tài nguyên.</p>}
-        {doubleUntil > now && <p className="outlook good">Trại mới được điểm gấp đôi, còn {duration((doubleUntil - now) / 1000)}.</p>}
-        {CRAFTS.map((id) => <CraftRow key={id} id={id} points={price.points} {...props} />)}
-        <Lack camp={camp} cost={price.cost} />
-      </div>
-      {!choosing && <Quirks {...props} />}
-      <Size camp={camp} />
-      {soon.length > 0 && <p className="gain"><span>Sắp mở ở Bậc Trại {soon[0]![0]}</span><span>{soon.map(([, text]) => text).join(". ")}</span></p>}
-      <details>
-        <summary>Mỗi Bậc Trại mở ra những gì</summary>
-        {MILESTONES.map(([m, text]) => <p key={`${m}${text}`} className={`gain ${m <= marks ? "muted" : ""}`}><span>Bậc Trại {m}</span><span>{text}{m <= marks && ", đã có"}</span></p>)}
-      </details>
+      <Tabs value={page} options={[["len", "Lên bậc"], ["net", "Nét riêng", openQuirks(camp).length > 0], ["trai", "Trại"]]} onChange={setPage} />
+      {page === "len" && (
+        <>
+          <div className="study">
+            <h3>Lên Bậc Trại {marks + 1}</h3>
+            <p className="muted">Một nghề bất kỳ đủ {num(price.points)} điểm, cộng giá:</p>
+            <Cost cost={price.cost} camp={camp} />
+            {soon.length > 0 && <p>Mở ở Bậc Trại {soon[0]![0]}: {soon.map(([, text]) => text).join(". ")}.</p>}
+            {camp.craft.resting && <p className="warn">{NEED_DEED}</p>}
+            {price.off > 0 && <p className="outlook good">Đuổi Kịp: thế giới đã đi trước, nên bậc này được giảm {share(price.off)} cả điểm lẫn tài nguyên.</p>}
+            {doubleUntil > now && <p className="outlook good">Trại mới được điểm gấp đôi, còn {duration((doubleUntil - now) / 1000)}.</p>}
+            <Lack camp={camp} cost={price.cost} />
+          </div>
+          <div className="block craft-list">
+            <h3>Năm nghề</h3>
+            {CRAFTS.map((id) => <CraftRow key={id} id={id} points={price.points} {...props} />)}
+          </div>
+        </>
+      )}
+      {page === "net" && <Quirks {...props} />}
+      {page === "trai" && (
+        <>
+          <Size camp={camp} />
+          {props.children}
+          <details>
+            <summary>Mỗi Bậc Trại mở ra những gì</summary>
+            {MILESTONES.map(([m, text]) => <p key={`${m}${text}`} className={`gain ${m <= marks ? "muted" : ""}`}><span>Bậc Trại {m}</span><span>{text}{m <= marks && ", đã có"}</span></p>)}
+          </details>
+        </>
+      )}
     </>
   );
 }

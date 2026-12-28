@@ -1,4 +1,4 @@
-import { useMemo, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import {
   BUILDING, DISASTER, HOME_LAND, ILLNESS, NATURE, RESOURCES, RESOURCE_NAME, RING, SEASON_WEEKS, ZONES, ZONE_NAME,
   canPay, countTroops, curePrice, cureBlocked, eventName, exempt, guardBlocked, guardPrice, localEvent, moveLocked, regionAt, repairBlocked, sicknessName, ringAt, sickCount, soldiersTotal, sufferedThisWeek, zoneOf,
@@ -6,7 +6,7 @@ import {
 } from "@game/shared";
 import { RegionToday } from "./SpiralCards.tsx";
 import { hitsText } from "./regionText.ts";
-import { Cost, Icon, Lack, Progress, Sheet, duration, num, type Run } from "./common.tsx";
+import { Cost, Icon, Lack, Progress, Sheet, Tabs, duration, num, type Run } from "./common.tsx";
 
 const clock = new Intl.DateTimeFormat("vi-VN", { weekday: "long", hour: "2-digit", minute: "2-digit" });
 const day = new Intl.DateTimeFormat("vi-VN", { weekday: "short", day: "2-digit", month: "2-digit" });
@@ -27,11 +27,11 @@ function placesOf({ kind, levels, storm, regions }: NatureEvent): string {
   return `${text.charAt(0).toUpperCase()}${text.slice(1)}${storm ? ", kèm bão biển" : ""}`;
 }
 
-/** Bản ngắn cho thẻ của đợt này, còn lịch phía dưới mới kể tên từng vùng. */
+/** Bản ngắn cho thẻ của đợt này, còn trang Lịch mới kể tên từng vùng. */
 function placesHere(event: NatureEvent, mine: RegionView | undefined): string {
   if (!event.regions) return placesOf(event);
   const others = Object.keys(event.regions).filter((r) => r !== mine?.region).length;
-  return `Cùng đợt có ${others} vùng khác bị${event.storm ? ", kèm bão biển" : ""}. Xem tên ở lịch bên dưới.`;
+  return `Cùng đợt có ${others} vùng khác bị${event.storm ? ", kèm bão biển" : ""}. Xem tên ở trang Lịch.`;
 }
 
 /** Đợt cần để ý nhất lúc này: đang diễn ra, hoặc đã có còi báo. */
@@ -99,19 +99,24 @@ export function NaturePanel({ nature: whole, spiral, rings, camp, player, now, p
   const { boon } = camp.nature;
   const suffered = sufferedThisWeek(camp, now, pace);
   const deadMax = Math.floor(soldiersTotal(camp) * nature.capDead);
+  const [page, setPage] = useState<"nay" | "vung" | "lich">("nay");
+  const hurt = camp.nature.damaged.length > 0 || sickCount(camp) > 0;
   return (
     <Sheet title={`Mùa Xuân, tuần ${nature.week}/${SEASON_WEEKS}`} icon={<Icon name="mua_xuan" size={52} />} onClose={onClose} wide>
+      <Tabs value={page} options={[["nay", "Đợt này", hurt], ["vung", "Vùng"], ["lich", "Lịch"]]} onChange={setPage} />
+      {page === "nay" && <>
       <p><b>Lợi:</b> {name} thu thập {RESOURCE_NAME[strong].toLowerCase()} +30%.{boon && boon.until > now && ` Sau thiên tai, ${RESOURCE_NAME[boon.resource].toLowerCase()} được thêm ${NATURE.boon.share * 100}% trong ${duration((boon.until - now) / 1000)} nữa.`}</p>
       <p><b>Hại:</b> {RESOURCE_NAME[weak].toLowerCase()} −20%.{nature.on ? " Mỗi thứ Tư có thể có thiên tai." : ""}</p>
 
       {active && <EventCard event={active} zone={zone} places={placesHere(whole.events[nature.events.indexOf(active)]!, mine)} title={`${eventName(active)} đang diễn ra`}><p className="muted">Qua lúc {clock.format(active.endAt)}.{moveLocked(active, [zone], now) && " Từ giờ tới lúc đó chưa dời trại được."}</p></EventCard>}
       {next ? <NextEvent event={next} places={placesHere(whole.events[nature.events.indexOf(next)]!, mine)} mine={mine} zone={zone} nature={nature} camp={camp} now={now} pace={pace} run={run} /> : <p className="muted">{nature.on ? "Lịch chưa có thiên tai nào sắp tới." : "Máy chủ này đang tắt thiên tai theo lịch."}</p>}
 
-      {spiral.on && <RegionToday spiral={spiral} camp={camp} player={player} now={now} pace={pace} run={run} onOpen={onRegion} onShow={onShow} />}
-
       <Damage camp={camp} now={now} run={run} />
       <Sick camp={camp} now={now} pace={pace} run={run} onCured={onCured} />
+      </>}
 
+      {page === "vung" && <>
+      {spiral.on && <RegionToday spiral={spiral} camp={camp} player={player} now={now} pace={pace} run={run} onOpen={onRegion} onShow={onShow} />}
       <h3>Sức chịu đựng tuần này</h3>
       <p className="gain"><span>Tài nguyên đã mất</span><span>{suffered.trips.toFixed(1).replace(".", ",")} / {num(nature.capTrips)} chuyến</span></p>
       <Progress share={nature.capTrips ? suffered.trips / nature.capTrips : 1} />
@@ -119,6 +124,9 @@ export function NaturePanel({ nature: whole, spiral, rings, camp, player, now, p
       <Progress share={deadMax ? suffered.dead / deadMax : 0} />
       <p className="muted">Đầy thanh thì thiên tai và bệnh không lấy thêm gì của bạn nữa. Thanh trở về 0 lúc 5 giờ sáng thứ Hai.</p>
 
+      </>}
+
+      {page === "lich" && <>
       {nature.events.length > 0 && <>
         <h3>Lịch thiên tai</h3>
         <ul className="forecast">
@@ -136,6 +144,7 @@ export function NaturePanel({ nature: whole, spiral, rings, camp, player, now, p
       {nature.drowned.length === 0 && <p>Nước đã rút khỏi mọi vành đất ở giữa.</p>}
       {nature.drowned.map((r) => <p key={r}><b>{RING[r].name}</b> còn nằm dưới nước, sẽ lộ ra lúc {clock.format(rings[r])}, {day.format(rings[r])}.</p>)}
       <p className="muted">Biển Sâu ở giữa bản đồ và năm con lạch không bao giờ cạn, nên thuyền luôn có đường đi.</p>
+      </>}
     </Sheet>
   );
 }
