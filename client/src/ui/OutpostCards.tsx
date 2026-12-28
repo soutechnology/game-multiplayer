@@ -23,7 +23,7 @@ export function ArmyBars({ army, camp, now, pace }: { army: Army; camp: CampStat
     <span className="bars">
       {share !== null && <Bar label="Thu thập" value={share * 100} tone={share >= NEARLY_FULL ? "mid" : "good"} note={share >= NEARLY_FULL ? `Sắp đầy ${Math.floor(share * 100)}%` : `${Math.floor(share * 100)}%`} />}
       <Bar label="Thể lực" value={vigor} tone={state === "fresh" ? "good" : state === "tired" ? "mid" : "bad"} note={`${VIGOR_NAME[state]} ${Math.floor(vigor)}%`} />
-      {state === "spent" && <small>Kiệt sức, chưa đánh được</small>}
+      {state === "spent" && <small>Kiệt sức, đánh yếu đi</small>}
       {countTroops(army.wounded) > 0 && <small>Bị thương {num(countTroops(army.wounded))} / {num(countTroops(army.troops) + countTroops(army.wounded))} lính</small>}
       {chiefs.map(({ name, hp }) => <Bar key={name} label={name} value={hp} tone={isGrave(hp) ? "bad" : hp < 70 ? "mid" : "good"} note={isGrave(hp) ? "Trọng thương" : `${Math.round(hp)}%`} />)}
     </span>
@@ -40,9 +40,9 @@ export function deathWarning({ army }: OwnUnit, camp: CampState, now: number, pa
   return grave && army.task.kind !== "rest" ? "Đánh nữa là có thể mất tướng!" : null;
 }
 
-export function OutpostCard({ outpost, units, camp, now, pace, run, blocked, nameOf, onSend, onDispatch, onClose }: {
-  outpost: Outpost; units: readonly OwnUnit[]; camp: CampState; now: number; pace: number; run: Run; blocked: React.ReactNode; nameOf: (unit: OwnUnit) => string;
-  onSend: (unitId: string) => void; onDispatch: () => void; onClose: () => void;
+export function OutpostCard({ outpost, units, camp, now, pace, run, nameOf, onDispatch, onClose }: {
+  outpost: Outpost; units: readonly OwnUnit[]; camp: CampState; now: number; pace: number; run: Run; nameOf: (unit: OwnUnit) => string;
+  /** Kèm các đạo ở ngoài đi tới đây được. */ onDispatch: (coming: string[]) => void; onClose: () => void;
 }) {
   const inside = units.filter((u) => restsAt(u, outpost.id));
   const coming = units.filter((u) => canRest(u) && !(u.army!.task.kind === "rest" && u.army!.task.outpost === outpost.id)
@@ -64,8 +64,7 @@ export function OutpostCard({ outpost, units, camp, now, pace, run, blocked, nam
           </div>
         );
       })}
-      {coming.map((u) => <button key={u.id} className="primary" onClick={() => onSend(u.id)}>Cho {nameOf(u).toLowerCase()} về đây nghỉ</button>)}
-      {blocked ?? <button onClick={onDispatch}><Icon name="hanh_quan" />{outpost.sea ? "Đưa thêm thuyền từ bến tới" : "Đưa thêm quân từ trại tới"}</button>}
+      <button className="primary" onClick={() => onDispatch(coming.map((u) => u.id))}><Icon name="hanh_quan" />{outpost.sea ? "Chọn thuyền tới đây" : "Chọn quân tới đây"}</button>
       {!building && <p className="muted">{REACH_NOTE}</p>}
       <p className="muted">{isWarLand(outpost.x, outpost.y) ? "Chỗ này ở vùng giữa: phe khác đánh thắng quân bên trong là đốt được doanh trại." : "Chỗ này ở vùng an toàn, không ai phá được."}</p>
       <Confirm text="Nhổ trại" onYes={async () => { if (await run({ t: "strike", outpost: outpost.id })) onClose(); }} />
@@ -90,8 +89,8 @@ export function OtherOutpost({ other, player, guarded, now, attack, onClose }: {
 }
 
 /** Dựng doanh trại, hiện khi bấm vào đất trống. Máy chủ vẫn kiểm tra lại đầy đủ. */
-export function FoundActions({ x, y, water, camp, player, crew, blocked, nameOf, onFound, onDispatch }: {
-  x: number; y: number; water: boolean; camp: CampState; player: PlayerInfo; crew: readonly OwnUnit[]; blocked: boolean; nameOf: (unit: OwnUnit) => string; onFound: (unitId: string) => void; onDispatch: () => void;
+export function FoundActions({ x, y, water, camp, player, onDispatch }: {
+  x: number; y: number; water: boolean; camp: CampState; player: PlayerInfo; onDispatch: () => void;
 }) {
   if ((!isWarLand(x, y) && homeFaction(x, y) !== player.faction) || Math.hypot(player.camp.x - x, player.camp.y - y) < OUTPOST.gap) return null;
   const cost = outpostCost(camp);
@@ -100,10 +99,7 @@ export function FoundActions({ x, y, water, camp, player, crew, blocked, nameOf,
     <div className="found">
       <p><b>{water ? "Dựng trại nổi ở đây" : "Dựng doanh trại ở đây"}</b> <small>{bagText(cost)}</small></p>
       <p className="muted">{water ? "Thuyền" : "Quân"} về đây được ăn, nghỉ và chữa thương mà không phải {water ? "về bến" : "đi tới trại chính"}.{ringAt(x, y) && " Ở vùng giữa thì phe khác phá được."}</p>
-      {poor ? <p className="warn">Chưa đủ vật liệu.</p> : <>
-        {crew.map((u) => <button key={u.id} className="primary" onClick={() => onFound(u.id)}>Cho {nameOf(u).toLowerCase()} tới dựng</button>)}
-        {!blocked && <button className={crew.length ? "" : "primary"} onClick={onDispatch}><Icon name="xay_dung" />{water ? "Đưa thuyền từ bến tới dựng" : "Đưa quân từ trại tới dựng"}</button>}
-      </>}
+      {poor ? <p className="warn">Chưa đủ vật liệu.</p> : <button className="primary" onClick={onDispatch}><Icon name="xay_dung" />{water ? "Chọn thuyền đi dựng" : "Chọn quân đi dựng"}</button>}
     </div>
   );
 }

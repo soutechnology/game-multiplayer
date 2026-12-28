@@ -40,3 +40,21 @@ describe("ExploredMap", () => {
     expect(map.takeDirty()).toEqual([]);
   });
 });
+
+describe("cạn sức giữa đường", () => {
+  // Đi 2 ô mỗi giây, còn sức đi 4 ô, sau đó cứ 6 ô nghỉ 10 giây.
+  const march = createMarch([[0, 0], [15, 0]], 2, 0, { first: 4, every: 6, ms: 10_000 });
+
+  it("đứng lại đúng ô đó, hồi xong đi tiếp", () => {
+    expect(march.arriveAt).toBe(27_500);
+    expect(marchAt(march, 1_000)).toMatchObject({ x: 2, vx: 2, segmentEndsAt: 2_000 });
+    expect(marchAt(march, 2_000)).toMatchObject({ x: 4, vx: 0, halted: true, segmentEndsAt: 12_000 });
+    expect(marchAt(march, 12_000)).toMatchObject({ x: 4, vx: 2, segmentEndsAt: 15_000 });
+    expect(marchAt(march, 20_000)).toMatchObject({ x: 10, halted: true });
+    expect(marchAt(march, 27_500)).toMatchObject({ x: 15, vx: 0 });
+  });
+
+  it("đủ sức đi hết đường thì không dừng", () => {
+    expect(createMarch([[0, 0], [4, 0]], 2, 0, { first: 4, every: 6, ms: 10_000 }).breather).toBeUndefined();
+  });
+});
