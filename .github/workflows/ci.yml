@@ -135,16 +135,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
-      # Tên miền giả nên Caddy tự ký chứng chỉ.
-      CADDY_TUY_CHON: local_certs
       # Có một lượt trên GitHub báo cổng 443 đang bận mà chưa rõ ai giữ, nên bài này dùng cổng riêng và in các cổng đang mở.
       CONG_HTTP: 18080
       CONG_HTTPS: 18443
     steps:
       - uses: actions/checkout@v7
       - run: sudo ss -ltnp
+      # Tên miền giả nên cài như khi đứng sau proxy của Cloudflare, máy tự ký chứng chỉ.
       # Không in kết quả ra nhật ký công việc, vì trong đó có mật khẩu quản trị.
-      - run: printf 'game.test\nkhong\n' | bash may-chu.sh cai-dat > /dev/null
+      - run: printf 'game.test\nkhong\nco\n' | bash may-chu.sh cai-dat > /dev/null
       - run: |
           thu() { curl --fail --silent --show-error --insecure --retry 5 --retry-all-errors --resolve game.test:18443:127.0.0.1 "$@"; }
           thu https://game.test:18443/api/health

@@ -8,7 +8,7 @@
 #   bash may-chu.sh tra-cuu …                       tra sổ của cải và dấu hiệu gian lận, xem docs/so-cua-cai.md
 #   bash may-chu.sh sao-luu | khoi-phuc [tệp]      sao lưu ngay, hoặc quay về một bản sao lưu
 #   bash may-chu.sh an-dia-chi [tat]              giấu địa chỉ IP của máy này sau Cloudflare
-#   bash may-chu.sh chung-chi [tat]                dùng Origin Certificate khi bật proxy của Cloudflare
+#   bash may-chu.sh chung-chi [tu-ky | tat]        đổi chứng chỉ khi dùng proxy của Cloudflare
 #   bash may-chu.sh bat | tat                      bật, tắt, giữ nguyên dữ liệu
 set -uo pipefail
 cd "$(dirname "$0")" || exit 1
@@ -69,7 +69,7 @@ chay_rieng() { dc run --rm -T --no-deps "$@" </dev/null; }
 sao_luu() { chay_rieng van-hanh sao-luu "${1:-}"; }
 
 cai_dat() {
-  local ten_mien sau cong giu
+  local ten_mien sau cong giu cam=khong
   [ ! -f "$CAU_HINH" ] || dung_lai "Máy này cài rồi. Lần trước cài dở, hoặc muốn đổi tên miền trong $CAU_HINH, thì chạy: bash may-chu.sh bat. Tài khoản quản trị lấy bằng: bash may-chu.sh quan-tri"
   echo "Tên miền của game, ví dụ choi.tenmien.vn. Tên miền phải trỏ sẵn về máy chủ này."
   read -rp "Tên miền: " ten_mien
@@ -78,6 +78,8 @@ cai_dat() {
   case "$sau" in co | khong) ;; *) dung_lai "Hãy gõ co hoặc khong." ;; esac
 
   if [ "$sau" = khong ]; then
+    read -rp "Tên miền có bật proxy của Cloudflare (đám mây màu cam) không? (co/khong): " cam
+    case "$cam" in co | khong) ;; *) dung_lai "Hãy gõ co hoặc khong." ;; esac
     for cong in "${CONG_HTTP:-80}" "${CONG_HTTPS:-443}"; do
       giu=$(ai_giu_cong "$cong")
       [ -z "$giu" ] || dung_lai "Cổng $cong đang bị $giu dùng. Nếu đó là web khác của bạn thì chạy lại và trả lời co. Nếu không cần nó thì tắt đi rồi chạy lại."
@@ -93,6 +95,8 @@ cai_dat() {
       printf 'DIA_CHI=http://:80\nCONG_HTTP=127.0.0.1:8088\nCONG_HTTPS=127.0.0.1:8444\n'
     else
       echo "DIA_CHI=$ten_mien"
+      # Cloudflare lo chứng chỉ cho người chơi. Đoạn từ Cloudflare về đây dùng chứng chỉ máy tự ký, hợp với chế độ Full.
+      [ "$cam" = khong ] || echo "CHUNG_CHI=tls internal"
     fi
     echo "TEN_MIEN=$ten_mien"
     echo "# Nơi chép bản sao lưu ra ngoài máy, xem HUONG-DAN-MAY-CHU.md"
@@ -111,6 +115,8 @@ cai_dat() {
   if [ "$sau" = co ]; then
     cong=$(doc CONG_HTTP)
     echo "Còn một bước: cho web có sẵn chuyển tên miền này vào http://$cong, xem mục \"Máy đã có web khác\" trong HUONG-DAN-MAY-CHU.md."
+  elif [ "$cam" = co ]; then
+    echo "Ở Cloudflare, chọn SSL/TLS là Full. Không phải làm gì thêm về chứng chỉ."
   else
     echo "Lần mở đầu tiên có thể phải đợi một phút để xin chứng chỉ HTTPS."
   fi
@@ -215,13 +221,19 @@ chung_chi() {
   local thu_muc=$RIENG/chung-chi tam ten_mien
   ten_mien=$(doc TEN_MIEN)
   if [ "${1:-}" = tat ]; then
-    [ -n "$(doc CHUNG_CHI)" ] || dung_lai "Máy này chưa dùng Origin Certificate."
+    [ -n "$(doc CHUNG_CHI)" ] || dung_lai "Máy này đang tự xin chứng chỉ rồi."
     dat CHUNG_CHI ""
     bat
     printf '\nĐã quay về tự xin chứng chỉ. Hãy chuyển đám mây của %s sang màu xám.\n\n' "$ten_mien"
     return
   fi
   [ "$(doc DIA_CHI)" != http://:80 ] || dung_lai "Máy này đang đi qua đường hầm hoặc web khác lo HTTPS, nên không cần lệnh này."
+  if [ "${1:-}" = tu-ky ]; then
+    dat CHUNG_CHI "tls internal"
+    bat
+    printf '\nĐã dùng chứng chỉ tự ký. Ở Cloudflare, chọn SSL/TLS là Full và để đám mây của %s màu cam.\n\n' "$ten_mien"
+    return
+  fi
   command -v openssl >/dev/null || dung_lai "Máy chưa có openssl. Chạy: sudo apt-get install -y openssl"
   mkdir -p "$thu_muc" && chmod 700 "$thu_muc"
   tam=$(mktemp -d "$RIENG/tam.XXXXXX") || dung_lai "Chưa ghi được vào $RIENG."

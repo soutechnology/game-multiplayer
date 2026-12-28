@@ -30,7 +30,7 @@ services:
     environment:
       DIA_CHI: ${DIA_CHI:?Chưa có tên miền. Chạy bash may-chu.sh cai-dat trước.}
       CADDY_TUY_CHON: ${CADDY_TUY_CHON:-}
-      # Có dòng này sau lệnh chung-chi: dùng Origin Certificate của Cloudflare thay vì tự xin chứng chỉ.
+      # Khi đứng sau proxy của Cloudflare: chứng chỉ tự ký, hoặc Origin Certificate sau lệnh chung-chi. Trống thì tự xin chứng chỉ.
       CHUNG_CHI: ${CHUNG_CHI:-}
       GATE_KEY: ${GATE_KEY:-}
     ports:

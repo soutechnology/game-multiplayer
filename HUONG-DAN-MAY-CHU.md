@@ -23,7 +23,7 @@ cd /opt/trieu-rut
 sudo bash may-chu.sh cai-dat
 ```
 
-Lệnh hỏi tên miền và hỏi máy đã có web khác chưa, rồi tự làm hết phần còn lại: tạo mật khẩu ngẫu nhiên, dựng game, bật HTTPS. Cuối cùng nó in tài khoản quản trị **một lần duy nhất**, hãy lưu lại ngay.
+Lệnh hỏi tên miền, hỏi máy đã có web khác chưa và tên miền có bật proxy của Cloudflare không, rồi tự làm hết phần còn lại: tạo mật khẩu ngẫu nhiên, dựng game, bật HTTPS. Cuối cùng nó in tài khoản quản trị **một lần duy nhất**, hãy lưu lại ngay.
 
 Mở `https://tên-miền` trên máy tính. Vào được game là xong. Máy khởi động lại thì game tự chạy lại.
 
@@ -60,14 +60,16 @@ App điện thoại cũng đi qua tên miền này. Không nhúng khóa vào app
 
 ### Bật proxy của Cloudflare
 
-Dùng khi muốn giữ bản ghi `A` và để đám mây màu cam. Người chơi tra tên miền chỉ thấy Cloudflare, và đoạn từ Cloudflare về máy cũng có HTTPS được kiểm chứng chỉ.
+Dùng khi muốn giữ bản ghi `A` và để đám mây màu cam. Cloudflare lo chứng chỉ cho người chơi, máy chủ tự lo đoạn còn lại, không phải dán gì.
 
-1. Cài game như [mục 2](#2-cài-game), trả lời `khong` ở câu hỏi web khác. Xong bước 3 thì tên miền mới vào được.
-2. Trong Cloudflare, vào **SSL/TLS → Origin Server → Create Certificate**. Giữ các lựa chọn có sẵn, kiểm tra tên miền của game có trong danh sách. Để trang đó mở, vì khóa chỉ hiện một lần.
-3. Trên máy chủ, chạy `sudo bash may-chu.sh chung-chi`, dán Origin Certificate rồi dán Private Key. Không gửi khóa này cho ai.
-4. Trong Cloudflare, chọn **SSL/TLS → Full (strict)**, bật **Always Use HTTPS**, và để **Network → WebSockets** ở On.
+1. Cài game như [mục 2](#2-cài-game), trả lời `co` khi lệnh hỏi về proxy của Cloudflare.
+2. Trong Cloudflare, chọn **SSL/TLS → Full**. Đừng chọn Flexible, trang sẽ chuyển hướng vòng mãi. Để **Network → WebSockets** ở On.
 
-Chứng chỉ này chỉ Cloudflare tin, nên đám mây phải luôn màu cam. Muốn chuyển về màu xám thì chạy `sudo bash may-chu.sh chung-chi tat`. Cổng 80 và 443 vẫn mở, nên ai biết IP vẫn gọi thẳng được vào máy. Muốn đóng hẳn thì dùng đường hầm ở mục dưới.
+Máy đã cài mà chưa trả lời `co` thì chạy `sudo bash may-chu.sh chung-chi tu-ky`. Muốn chuyển đám mây về màu xám thì chạy `sudo bash may-chu.sh chung-chi tat`.
+
+**Không bắt buộc, chặt hơn:** muốn Cloudflare kiểm cả chứng chỉ của máy chủ thì vào **SSL/TLS → Origin Server → Create Certificate**, chạy `sudo bash may-chu.sh chung-chi`, dán Origin Certificate rồi Private Key, sau đó chọn **Full (strict)**. Không gửi khóa này cho ai.
+
+Cổng 80 và 443 vẫn mở, nên ai biết IP vẫn gọi thẳng được vào máy. Muốn đóng hẳn thì dùng đường hầm ở mục dưới.
 
 ### Giấu địa chỉ máy chủ
 
@@ -116,7 +118,7 @@ sudo bash may-chu.sh mo-cua "2027-01-10 19:00"
 | Tra dấu hiệu gian lận | `sudo bash may-chu.sh tra-cuu bat-thuong`, xem [Sổ của cải](docs/so-cua-cai.md) |
 | Quên mật khẩu quản trị | `sudo bash may-chu.sh mat-khau-quan-tri` |
 | Giấu địa chỉ IP | `sudo bash may-chu.sh an-dia-chi`, xem [mục 3](#giấu-địa-chỉ-máy-chủ) |
-| Dùng chứng chỉ Cloudflare | `sudo bash may-chu.sh chung-chi`, xem [mục 3](#bật-proxy-của-cloudflare) |
+| Đổi chứng chỉ khi dùng Cloudflare | `sudo bash may-chu.sh chung-chi`, xem [mục 3](#bật-proxy-của-cloudflare) |
 | Tắt, bật | `sudo bash may-chu.sh tat`, `sudo bash may-chu.sh bat` |
 
 `cap-nhat` dựng bản mới xong mới tắt bản cũ và có sao lưu trước. Trong lúc đổi, người chơi thấy trang "đang nghỉ một lát" rồi tự vào lại.
