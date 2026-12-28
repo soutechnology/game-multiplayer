@@ -30,6 +30,7 @@ import { BoostContext, FactionContext, CloseButton, GatherContext, Icon, LoreCon
 import { DispatchPanel } from "./ui/DispatchPanel.tsx";
 import { DockPanel } from "./ui/DockPanel.tsx";
 import { FirstLoading } from "./ui/FirstLoading.tsx";
+import { Maintenance } from "./ui/Maintenance.tsx";
 import { FeedbackPanel } from "./ui/FeedbackPanel.tsx";
 import { CouponPanel } from "./ui/CouponPanel.tsx";
 import { LeadersPanel } from "./ui/LeadersPanel.tsx";
@@ -76,8 +77,14 @@ export function GameScreen({ token, onSignedOut, onChoosing }: { token: string; 
 function Connected({ client, token, onSignedOut, onChoosing }: { client: GameClient; token: string; onSignedOut: (reason: string | null) => void; onChoosing: () => void }) {
   const { status, farewell, player, camp } = useSyncExternalStore(client.subscribe, client.getSnapshot);
   useEffect(() => { if (status === "signed-out") onSignedOut(farewell); else if (status === "choosing") onChoosing(); }, [status, farewell, onSignedOut, onChoosing]);
-  if (!player || !camp) return <FirstLoading text={status === "offline" ? "Chưa nối được máy chủ. Đang thử lại…" : "Đang vào thế giới…"} />;
-  return <Playing client={client} player={player} onLeave={() => { void logout(token); onSignedOut(null); }} />;
+  return (
+    <>
+      {!player || !camp
+        ? <FirstLoading text={status === "offline" ? "Chưa nối được máy chủ. Đang thử lại…" : "Đang vào thế giới…"} />
+        : <Playing client={client} player={player} onLeave={() => { void logout(token); onSignedOut(null); }} />}
+      <Maintenance offline={status === "offline"} />
+    </>
+  );
 }
 
 function Playing({ client, player, onLeave }: { client: GameClient; player: PlayerInfo; onLeave: () => void }) {
