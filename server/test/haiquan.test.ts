@@ -22,9 +22,11 @@ async function put(owner: string, x: number, y: number, troops: Record<string, n
 function channelSpot(terrain: Terrain, faction: string): { water: [number, number]; shore: [number, number] } {
   const { berth } = terrain.docks.find((d) => d.faction === faction)!;
   const k = 330 / Math.hypot(...berth);
+  // nearest quét theo vòng vuông, nên góc (3, 3) cách 4,24 ô, ngoài tầm bắn từ bờ.
+  const bank = (x: number, y: number) => terrain.nearest(x, y, (a, b) => terrain.onMainland(a, b) && Math.hypot(a - x, b - y) <= NAVY.reach, 3);
   const water = terrain.nearest(Math.round(berth[0] * k), Math.round(berth[1] * k), (x, y) => terrain.onSea(x, y) && terrain.tile(x, y) === Tile.Water
-    && terrain.nearest(x, y, (a, b) => terrain.onMainland(a, b), 3) !== null)!;
-  return { water, shore: terrain.nearest(...water, (x, y) => terrain.onMainland(x, y), 3)! };
+    && bank(x, y) !== null)!;
+  return { water, shore: bank(...water)! };
 }
 
 describe("biển và bến", () => {
