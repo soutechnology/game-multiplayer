@@ -144,7 +144,8 @@ export class Terrain {
 
   /** Dọn lối đi xuyên tâm qua cửa của mọi ải, để núi hay hồ không bịt mất đường duy nhất qua vực. */
   private carveDoors(): void {
-    const reach = BARRIER.half + BARRIER.door;
+    // Dọn địa hình xa hơn bề rộng cửa vực, để đường tới ải không bị núi hay hồ bịt.
+    const reach = BARRIER.half + 9;
     for (const faction of FACTIONS) {
       for (const ring of RINGS) {
         const [gx, gy] = passAim(faction, ring);
