@@ -40,7 +40,7 @@ async function sign(an: Device, binh: Device, days: number): Promise<string> {
 }
 
 describe("đổi hàng một lần", () => {
-  it("rao ở chợ thì giữ hàng ngay, khác phe nhận được, hai bên có hàng ngay và mất phí 5%", async () => {
+  it("rao ở chợ thì giữ hàng ngay, khác phe nhận được, hai bên có hàng ngay và mất phí 20%", async () => {
     const [an, binh, chi] = await crowd(1, "Anh", "Binh", "Chi") as [Device, Device, Device];
     const offer = { t: "tradeOffer" as const, id: randomUUID(), give: { go: 3_000 }, want: { da: 2_000 }, days: 1 };
     const before = an.camp.resources.go;
@@ -58,16 +58,26 @@ describe("đổi hàng một lần", () => {
     expect(await binh.command(accept)).toBeNull();
     expect(await chi.command({ t: "tradeAccept", trade: seen!.id })).toMatch(/không còn/);
     await an.until(() => notes(an).some((n) => /Tộc Binh đã nhận tin rao/.test(n)));
-    expect(state(an)).toMatchObject({ offers: [], pacts: [], used: 3_000 });
+    expect(state(an)).toMatchObject({ offers: [], pacts: [] });
     // Đổi tay ngay: không có đoàn hàng nào lên đường.
     expect((await sql.query("select 1 from convoys")).rowCount).toBe(0);
-    await expect.poll(() => Math.round(an.camp.resources.da)).toBe(5_000_000 + 1_900);
-    expect(Math.round(binh.camp.resources.go)).toBe(5_000_000 + 2_850);
+    await expect.poll(() => Math.round(an.camp.resources.da)).toBe(5_000_000 + 1_600);
+    expect(Math.round(binh.camp.resources.go)).toBe(5_000_000 + 2_400);
     expect(Math.round(binh.camp.resources.da)).toBe(5_000_000 - 2_000);
     // Sổ ghi đúng người ở đầu bên kia, không báo được thêm của vô lý.
     const ledger = await sql.query("select count(*)::int as n from ledger where why = 'tradeAccept' and other_id is not null and up > 0");
     expect(ledger.rows[0].n).toBe(2);
     expect((await sql.query("select 1 from suspicions")).rowCount).toBe(0);
+  });
+
+  it("phí chợ lấy theo cài đặt của máy chủ", async () => {
+    const [an, binh] = await crowd(1, "Anh", "Binh") as [Device, Device];
+    await reboot(() => sql.query(`insert into server_settings (key, value, updated_at) values ('cho', '{"phi": 0.1}', now())`));
+    const [an2, binh2] = await Promise.all(["Anh", "Binh"].map(login)) as [Device, Device];
+    expect(state(an2).fee).toBe(0.1);
+    expect(await an2.command({ t: "tradeOffer", give: { go: 3_000 }, want: { da: 2_000 }, days: 1 })).toBeNull();
+    expect(await binh2.command({ t: "tradeAccept", trade: (await market(binh2))[0]!.id })).toBeNull();
+    await expect.poll(() => Math.round(binh2.camp.resources.go)).toBe(5_000_000 + 2_700);
   });
 
   it("đoàn hàng đi dở từ bản cũ và lời gửi riêng cũ được giải quyết ngay khi mở máy chủ", async () => {
@@ -89,11 +99,14 @@ describe("đổi hàng một lần", () => {
     expect((await sql.query("select 1 from trades")).rowCount).toBe(0);
   });
 
-  it("chặn giá quá lệch, quá mức trong ngày và trại còn nhỏ; người đã chặn mình không thấy tin", async () => {
+  it("số lượng tùy ý trong số đang có; trại còn nhỏ thì chưa đổi được; người đã chặn mình không thấy tin", async () => {
     const [an, binh] = await crowd(1, "Anh", "Binh") as [Device, Device];
     const base = { t: "tradeOffer" as const, give: { go: 3_000 }, want: { da: 2_000 }, days: 1 };
-    expect(await an.command({ ...base, want: { da: 1_000 } })).toMatch(/20%/);
-    expect(await an.command({ ...base, give: { go: 90_000 }, want: { da: 60_000 } })).toMatch(/tối đa 3 chuyến/);
+    expect(await an.command({ ...base, give: { go: 6_000_000 } })).toMatch(/không đủ hàng/);
+    // Lệch giá bao nhiêu cũng được, và không còn mức trần trong ngày.
+    expect(await an.command({ ...base, give: { go: 2_000_000 }, want: { da: 1 } })).toBeNull();
+    expect(await binh.command({ t: "tradeAccept", trade: (await market(binh))[0]!.id })).toBeNull();
+    await expect.poll(() => Math.round(binh.camp.resources.go)).toBe(5_000_000 + 1_600_000);
     expect(await an.command(base)).toBeNull();
     // Người đã chặn mình thì không thấy tin của mình.
     expect(await binh.command({ t: "block", player: idOf(an), on: true })).toBeNull();
@@ -135,8 +148,8 @@ describe("hiệp định giao thương", () => {
     const [an2, binh2] = await Promise.all(["Anh", "Binh"].map(login)) as [Device, Device];
     // Ba lần trả 3.000 gỗ, tiền cọc đã về nên không mất gì thêm.
     expect(Math.round(an2.camp.resources.go)).toBe(5_000_000 - 9_000);
-    expect(Math.round(an2.camp.resources.da)).toBe(5_000_000 + 5_700);
-    expect(Math.round(binh2.camp.resources.go)).toBe(5_000_000 + 8_550);
+    expect(Math.round(an2.camp.resources.da)).toBe(5_000_000 + 4_800);
+    expect(Math.round(binh2.camp.resources.go)).toBe(5_000_000 + 7_200);
   }, 45_000);
 
   it("hủy ngang thì mất cọc cho bên kia, mang dấu, mất phí gấp đôi và chưa ký được hiệp định mới", async () => {
@@ -155,8 +168,8 @@ describe("hiệp định giao thương", () => {
     expect(seen!.from.marked).toBe(true);
     const stone = an.camp.resources.da;
     expect(await binh.command({ t: "tradeAccept", trade: seen!.id })).toBeNull();
-    // Anh đang mang dấu nên chỉ nhận 180 trong số 200 đá.
-    await expect.poll(() => an.camp.resources.da - stone).toBeCloseTo(180, 0);
+    // Anh đang mang dấu nên chỉ nhận 120 trong số 200 đá.
+    await expect.poll(() => an.camp.resources.da - stone).toBeCloseTo(120, 0);
 
     await reboot(() => sql.query("update trade_marks set until = now()"));
     const free = await login("Anh");

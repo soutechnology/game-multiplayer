@@ -258,6 +258,7 @@ export class World {
       if (JSON.stringify(this.sites.ringOpensAt) !== before) this.nature.retime();
       this.alliances.tellAll();
       this.passes.publish();
+      for (const { viewer } of this.sessions.values()) this.trades.greet(viewer);
       for (const { viewer } of this.sessions.values()) viewer.send({ t: "opening", rings: this.sites.ringOpensAt, regionalsAt: this.regionalsAt, seasonEndsAt: this.seasonEndsAt, crafts: craftRules(), supply: supply(), flames: flameRules(), events: eventSetting() });
     });
     this.trades = new Trades(this);

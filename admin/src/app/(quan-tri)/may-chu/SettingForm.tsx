@@ -7,6 +7,7 @@ import { AdForm } from "./AdForm.tsx";
 import { AidForm } from "./AidForm.tsx";
 import { BossCallForm, BossForm } from "./BossForm.tsx";
 import { CallForm } from "./CallForm.tsx";
+import { ChoForm } from "./ChoForm.tsx";
 import { CraftForm } from "./CraftForm.tsx";
 import { EventForm } from "./EventForm.tsx";
 import { NatureForm } from "./NatureForm.tsx";
@@ -29,6 +30,7 @@ const FORMS: Record<PageKey, (live: Live, age: number, week: number) => ReactNod
   tai_nguyen: (live) => <SupplyForm {...live.tai_nguyen} />,
   quang_cao: (live) => <AdForm {...live.quang_cao} />,
   vien_tro: (live) => <AidForm {...live.vien_tro} />,
+  cho: (live) => <ChoForm {...live.cho} />,
   lien_minh: (live) => <TitheForm {...live.lien_minh} />,
   nghe: (live) => <CraftForm {...live.nghe} />,
   ngay_mo_vung: (live, age) => <RingForm age={age} {...live.ngay_mo_vung} />,

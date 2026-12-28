@@ -2,9 +2,8 @@ Vùng nào cũng dư thứ này và thiếu thứ kia, nên đổi hàng với p
 
 | Luật | Con số |
 | --- | --- |
-| Mức đổi mỗi ngày | 3 chuyến |
-| Phí chợ, trừ vào phần mỗi bên nhận | 5%, nét riêng Chợ nhỏ còn 3% |
-| Giá hai bên lệch nhau | Tối đa 20% |
+| Số lượng và giá | Người đăng tự đặt, chỉ cần trại đủ hàng để trả |
+| Phí chợ, trừ vào phần mỗi bên nhận | 20% (quản trị viên chỉnh được), nét riêng Chợ nhỏ thấp hơn 40% |
 | Vật liệu | Đổi được như tài nguyên, một món tính bằng 400 điểm |
 | Tin rao sống | 24 giờ, mỗi người rao tối đa 5 tin |
 
@@ -12,7 +11,7 @@ Mỗi lần đổi được 10 điểm Quây quần, mỗi người đổi cùng
 
 ## Cách đổi
 
-1. Vào **Đăng tin**, chọn thứ bạn trả và thứ bạn muốn nhận. Hàng được giữ ngay khi đăng.
+1. Vào **Đăng tin**, chọn thứ bạn trả, thứ bạn muốn nhận và số lượng mỗi bên. Hàng được giữ ngay khi đăng.
 2. Tin hiện ở mục **Rao vặt** cho mọi người, kể cả khác phe.
 3. Ai bấm **Đổi ngay** thì hàng của hai bên vào kho luôn. Không có đoàn hàng đi đường, nên không ai cướp được.
 

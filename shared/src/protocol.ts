@@ -8,7 +8,7 @@ import { z } from "zod";
 import { BUILDINGS, GENERALS, GROUNDS, GOODS, REGIONALS, RESOURCES, SKILLS, TROOPS, YARDS, type Beast, type General, type Good, type Leader, type Material, type Origin, type Rarity, type Resource, type Troop } from "./balance.ts";
 import { ALLY_LINES, CHAT, type AllyListing, type AllyNews, type AllyState, type ChatGroup, type ChatLine, type FlagView } from "./alliance.ts";
 import { RANKS, RANK_BOARDS, type RankBoard, type RankRow } from "./rank.ts";
-import { TRADE, type TradeState, type TradeView } from "./trade.ts";
+import { MAX_TRADE_AMOUNT, TRADE, type TradeState, type TradeView } from "./trade.ts";
 import { isTroopKey, type CampState, type Troops } from "./camp.ts";
 import { CRAFTS, QUIRKS, RANK_MAX, type Craft, type CraftRules } from "./craft.ts";
 import { FACTIONS, type Faction, type UnitKind } from "./constants.ts";
@@ -33,7 +33,7 @@ const troops = squad.refine((t) => Object.keys(t).length > 0);
 /** Tài nguyên góp hoặc gửi đi. */
 const bag = z.partialRecord(z.enum(RESOURCES), count).refine((b) => Object.keys(b).length > 0);
 /** Hàng đem đổi, có cả vật liệu. */
-const goods = z.partialRecord(z.enum(GOODS), count).refine((b) => Object.keys(b).length > 0);
+const goods = z.partialRecord(z.enum(GOODS), z.number().int().min(1).max(MAX_TRADE_AMOUNT)).refine((b) => Object.keys(b).length > 0);
 const label = (min: number, max: number) => z.string().trim().min(min).max(max).regex(/^[\p{L}\p{M}\p{N}_ ]+$/u);
 const channel = z.union([z.literal("the_gioi"), z.literal("lien_minh"), id]);
 /** Đem quân tới một mặt trại đang bị vây. Máy chủ tự biết mình đánh hay giữ, và tự chọn chỗ đứng. */

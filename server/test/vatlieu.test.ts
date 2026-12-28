@@ -79,14 +79,14 @@ describe("đi lấy vật liệu", () => {
     await reboot(() => sql.query(`update camps set lore = jsonb_set(lore, '{materials}', '{"nhua_cay": 20}')`));
     const [seller, buyer] = [await login("BanNhua"), await login("MuaNhua")];
     const held = (d: typeof seller) => Math.floor(d.camp.lore.materials.nhua_cay ?? 0);
-    expect(await seller.command({ t: "tradeOffer", give: { nhua_cay: 21 }, want: { go: 8_400 }, days: 1 })).toMatch(/không đủ hàng|mức/);
+    expect(await seller.command({ t: "tradeOffer", give: { nhua_cay: 21 }, want: { go: 8_400 }, days: 1 })).toMatch(/không đủ hàng/);
     expect(await seller.command({ t: "tradeOffer", give: { nhua_cay: 2 }, want: { go: 800 }, days: 1 })).toBeNull();
     expect(held(seller)).toBe(18);
     const before = buyer.all("market").length;
     buyer.send({ t: "market" });
     await buyer.until(() => buyer.all("market").length > before);
     expect(await buyer.command({ t: "tradeAccept", trade: buyer.all("market").at(-1)!.list[0]!.id })).toBeNull();
-    // 2 món, mất phí 5% và làm tròn xuống còn 1.
+    // 2 món, mất phí 20% và làm tròn xuống còn 1.
     await buyer.until(() => held(buyer) === 21);
   });
 });

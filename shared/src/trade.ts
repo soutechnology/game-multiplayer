@@ -1,18 +1,15 @@
 import { GOODS, goodPoints, type Bag, type Good, type Goods } from "./balance.ts";
 import type { CampState } from "./camp.ts";
-import { campRow, quirk } from "./craft.ts";
+import { quirk } from "./craft.ts";
 import type { Faction } from "./constants.ts";
+
+/** Chặn trên của một món trong một tin, chỉ để số không tràn. */
+export const MAX_TRADE_AMOUNT = 1_000_000_000;
 
 /** Mọi con số của giao thương. Tất cả là ước đoán từ bản thiết kế, chờ chơi thử để chỉnh. */
 export const TRADE = {
   /** Bậc Trại cần có để đổi hàng. */
   marks: 4,
-  /** Mỗi người đổi tối đa chừng này chuyến một ngày. */
-  trips: 3,
-  /** Phí chợ, trừ vào phần mỗi bên nhận. Người mang Dấu Bội Ước chịu gấp đôi. */
-  fee: 0.05,
-  /** Bên lời được lời tối đa chừng này, để không ai giả buôn bán mà cho không tài nguyên. */
-  tolerance: 0.2,
   offerHours: 24, maxOffers: 5,
   /** Đổi từ hai ngày trở lên là hiệp định: mỗi ngày đổi một lần theo giá đã chốt, hai bên cùng đặt cọc. */
   maxDays: 7, depositTrips: 1,
@@ -25,21 +22,15 @@ export const bagPoints = (bag: Goods): number => GOODS.reduce((n, good) => n + (
 export const addBags = <B extends Goods>(...bags: B[]): B =>
   Object.fromEntries(GOODS.map((good) => [good, bags.reduce((n, b) => n + (b[good] ?? 0), 0)]).filter(([, n]) => n)) as B;
 
-/** Phí chợ của người nhận. Nét riêng Chợ nhỏ làm phí thấp hơn. */
-export const tradeFee = (camp: CampState, marked: boolean): number => (quirk(camp, "cho_nho") || TRADE.fee) * (marked ? 2 : 1);
+/** Phí chợ của người nhận, tính từ mức phí máy chủ đang đặt. Nét riêng Chợ nhỏ làm phí thấp hơn. */
+export const tradeFee = (camp: CampState, marked: boolean, base: number): number => base * (1 - quirk(camp, "cho_nho")) * (marked ? 2 : 1);
 /** Phần về tới trại sau khi trừ phí chợ. */
 export const afterFee = (bag: Goods, fee: number): Goods =>
   Object.fromEntries(Object.entries(bag).map(([good, n]) => [good, Math.floor(n * (1 - fee))]));
 
-/** Giá trị tính vào mức đổi trong ngày của cả hai bên. */
-export const tradeValue = ({ give, want }: { give: Goods; want: Goods }): number => Math.max(bagPoints(give), bagPoints(want));
-export const tradeLimit = (camp: CampState): number => campRow(camp).trip * TRADE.trips;
-
-/** Vì sao không đổi được theo giá này. null là được. */
+/** Vì sao không đăng được tin này. null là được. Số lượng và giá do người đăng tự đặt, chỉ cần trại đủ hàng để trả. */
 export function tradeFault(give: Goods, want: Goods): string | null {
-  if (GOODS.some((good) => give[good] && want[good])) return "Hai bên phải đổi hai thứ khác nhau.";
-  const [low, high] = [bagPoints(give), bagPoints(want)].sort((a, b) => a - b) as [number, number];
-  return high > low * (1 + TRADE.tolerance) ? `Giá trị hai bên chỉ được lệch nhau tối đa ${TRADE.tolerance * 100}%.` : null;
+  return GOODS.some((good) => give[good] && want[good]) ? "Hai bên phải đổi hai thứ khác nhau." : null;
 }
 
 export interface Trader { id: string; name: string; tag: string | null; faction: Faction; marked: boolean }
@@ -69,7 +60,7 @@ export interface TradeState {
   /** Tin mình đang rao. */
   offers: TradeView[];
   pacts: TradeView[];
-  /** Số điểm đã dùng trong mức đổi hôm nay. */
-  used: number;
+  /** Mức phí chợ máy chủ đang đặt, chưa tính nét riêng hay Dấu Bội Ước. */
+  fee: number;
   markUntil: number | null;
 }

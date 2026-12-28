@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import {
-  TRADE, addBags, afterFee, canPay, gameDay, marksOf, pay, earn, tradeFault, tradeFee, tradeLimit, tradeValue, tripsToBag,
+  TRADE, addBags, afterFee, canPay, gameDay, marksOf, pay, earn, tradeFault, tradeFee, tripsToBag,
   type Bag, type Command, type Goods, type Trader, type TradeView,
   tally,
 } from "@game/shared";
@@ -21,7 +21,7 @@ export type TradeCommand = Extract<Command, { t: `trade${string}` }>;
 interface Trade {
   id: string; from: string; to: string | null;
   give: Goods; want: Goods; days: number; deposit: Partial<Bag>;
-  /** done: đã đổi xong, chỉ giữ lại tới hết ngày để tính mức đổi trong ngày. */
+  /** done: đã đổi xong, hết ngày thì xóa. */
   stage: "offer" | "pact" | "done";
   sent: number; day: number; nextAt: number; endsAt: number | null; lateAt: number | null;
 }
@@ -83,7 +83,6 @@ export class Trades {
     if (fault) throw new CommandError(fault);
     if ([...this.all.values()].filter((t) => t.stage === "offer" && t.from === player.id).length >= TRADE.maxOffers) throw new CommandError(`Mỗi người treo tối đa ${TRADE.maxOffers} lời đề nghị cùng lúc.`);
     this.requireReady(player, days);
-    this.requireRoom(player, tradeValue({ give, want }));
     const trade: Trade = {
       id: randomUUID(), from: player.id, to: null, give, want, days, deposit: days > 1 ? tripsToBag(player.state, TRADE.depositTrips) : {},
       stage: "offer", sent: 0, day: 0, nextAt: Date.now() + this.span(TRADE.offerHours * HOUR), endsAt: null, lateAt: null,
@@ -100,7 +99,6 @@ export class Trades {
     const from = this.world.players.get(trade.from)!;
     this.requireReady(player, trade.days);
     if (trade.days > 1 && this.isMarked(from.id)) throw new CommandError(`${from.name} vừa bội ước nên chưa ký được hiệp định mới.`);
-    this.requireRoom(player, tradeValue(trade));
     const now = Date.now();
     const next: Trade = { ...trade, to: player.id, stage: trade.days > 1 ? "pact" : "done", sent: 1, day: this.today(now), nextAt: now + this.span(DAY) };
     await this.change([player, from], ([mine, theirs]) => {
@@ -179,21 +177,6 @@ export class Trades {
     if (days > 1 && this.isMarked(player.id)) throw new CommandError("Bạn đang mang Dấu Bội Ước nên chưa ký được hiệp định mới.");
   }
 
-  private requireRoom(player: Player, value: number): void {
-    if (this.used(player.id) + value > tradeLimit(player.state)) throw new CommandError(`Mỗi ngày đổi tối đa ${TRADE.trips} chuyến tài nguyên, tính cả hàng đang treo và hiệp định đang chạy.`);
-  }
-
-  /** Hiệp định đang chạy ngày nào cũng tính, nên ký nhiều hiệp định không vượt được mức trong ngày. */
-  private used(playerId: string): number {
-    const today = this.today();
-    let sum = 0;
-    for (const t of this.all.values()) {
-      if (t.from !== playerId && (t.to !== playerId || t.stage === "offer")) continue;
-      if (t.stage !== "done" || t.day === today) sum += tradeValue(t);
-    }
-    return sum;
-  }
-
   private today = (now = Date.now()) => gameDay(now, this.world.pace);
   private span = (ms: number) => ms / this.world.pace;
 
@@ -204,7 +187,7 @@ export class Trades {
 
   /** Phần hàng nhận được vào thẳng kho, đã trừ phí chợ. */
   private receive(draft: Draft, player: Player, other: Player, bag: Goods): void {
-    pay(draft.camp, afterFee(bag, tradeFee(player.state, this.isMarked(player.id))), 1);
+    pay(draft.camp, afterFee(bag, tradeFee(player.state, this.isMarked(player.id), this.fee())), 1);
     earn(draft.camp, "doi_hang", this.world.pace, { once: `hang:${other.id}` });
     draft.camp.stats.friends++;
     tally(draft.camp, "friends", 1);
@@ -339,6 +322,9 @@ export class Trades {
     viewer.send({ t: "market", list });
   }
 
+  private fee = (): number => this.world.settings.get("cho").phi;
+
+  /** Phí chợ vừa đổi thì ai đang chơi cũng thấy số mới ngay. */
   greet(viewer: Viewer): void {
     viewer.send({ t: "trade", state: this.stateOf(viewer.playerId) });
   }
@@ -357,7 +343,7 @@ export class Trades {
     return {
       offers: own.filter((t) => t.stage === "offer").map((t) => this.view(t)),
       pacts: own.filter((t) => t.stage === "pact").map((t) => this.view(t)),
-      used: this.used(playerId), markUntil: this.isMarked(playerId) ? this.marks.get(playerId)! : null,
+      fee: this.fee(), markUntil: this.isMarked(playerId) ? this.marks.get(playerId)! : null,
     };
   }
 

@@ -98,6 +98,14 @@ Cùng chỗ đó có ô đặt ngày bắt đầu học được quân vùng, m�
 | Hao dọc đường | 5% | Phần mất đi khi hàng tới nơi |
 | Bậc Trại mấy mới được gửi | Bậc Trại 18 | Chặn lập nick phụ để nuôi nick chính |
 
+### Phí chợ rao vặt
+
+> ✅ Đã có trong game, ở mục Cài đặt máy chủ.
+
+| Ô cấu hình | Mặc định | Ý nghĩa |
+| --- | --- | --- |
+| Phí chợ | 20% | Trừ vào phần mỗi bên nhận khi đổi hàng. Từ 0 đến 50%. Trại có nét riêng Chợ nhỏ trả ít hơn 40%, người mang Dấu Bội Ước trả gấp đôi |
+
 ### Nghề và Bậc Trại
 
 > ✅ Đã có trong game, ở mục Cài đặt máy chủ.

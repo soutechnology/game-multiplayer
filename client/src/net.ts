@@ -160,7 +160,7 @@ export class GameClient {
     status: "connecting", farewell: null, recoverable: true, player: null, units: [], outposts: [], camp: null, reports: [], pace: 1, tuning: DEFAULT_TUNING, devices: 1,
     ally: null, allies: null, flags: new Map(), news: [], chat: [], groups: [], blocked: [], sieges: [], tributes: [], rings: { bien_vien: 0, day_can: 0, ron_nuoc: 0 }, regionalsAt: 0, openedAt: 0, crafts: craftRules(), flames: flameRules(), adRef: "", docks: [],
     nature: { on: false, week: 1, events: [], severity: 1, capTrips: 0, capDead: 0, exemptDays: 0, drowned: [] }, spiral: { on: false, regions: [], bands: [] }, bosses: noBosses(), passes: [], seasonEndsAt: 0, tide: null,
-    trade: { offers: [], pacts: [], used: 0, markUntil: null }, market: null, ranks: null,
+    trade: { offers: [], pacts: [], fee: 0.2, markUntil: null }, market: null, ranks: null,
   };
   private readonly listeners = new Set<() => void>();
   private readonly pending = new Map<string, Pending>();
