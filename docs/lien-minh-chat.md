@@ -8,7 +8,7 @@ Ký hiệu: ✅ đã có trong game · 🟡 có một phần · 📝 mới là k
 
 ## ✅ Lập và quản lý liên minh
 
-- Cần Bậc Trại 4, tốn 2.000 thức ăn và 2.000 gỗ. Chọn tên, ký hiệu 2 đến 4 chữ và một trong 8 màu.
+- Cần Bậc Trại 4, tốn 2.000 thức ăn và 2.000 gỗ. Chọn tên và ký hiệu 2 đến 4 chữ. Màu địa bàn được bốc ngẫu nhiên.
 - Chỉ nhận người cùng phe, tối đa 80 người. Chủ liên minh chọn cho vào tự do hoặc phải duyệt.
 - Có ba chức: Chủ liên minh, Phó và Thành viên. Chủ muốn rời đi thì phải giao quyền trước.
 

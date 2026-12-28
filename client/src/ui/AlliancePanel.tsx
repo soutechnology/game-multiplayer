@@ -1,12 +1,11 @@
 import { useEffect, useState, type ReactNode } from "react";
 import {
-  ALLIANCE, ALLY_COLORS, GOODS, GOOD_NAME, ALLY_LINE, ALLY_LINES, ALLY_MAX_LEVEL, BRANCH, FLAG, HELP, POINTS, RANK_NAME, RESOURCES, RESOURCE_NAME,
-  allyPrice, allyLevel, canPay, garrisonMax, helpsLeft, isWarLand, marksOf, maxFlags,
+  ALLIANCE, GOODS, GOOD_NAME, ALLY_LINE, ALLY_LINES, ALLY_MAX_LEVEL, BRANCH, FLAG, HELP, POINTS, RANK_NAME, RESOURCES, RESOURCE_NAME,
+  allyPrice, allyLevel, canPay, cssColor, garrisonMax, helpsLeft, isWarLand, marksOf, maxFlags,
   type AllyBrief, type AllyListing, type AllyMember, type AllyNews, type AllyState, type Bag, type Goods, type CampState, type FlagView, type PlayerInfo,
 } from "@game/shared";
 import { Cost, Icon, Progress, Sheet, Slider, duration, num, type Run } from "./common.tsx";
 
-export const cssColor = (index: number) => `#${ALLY_COLORS[index]!.toString(16).padStart(6, "0")}`;
 export const AllyTag = ({ ally }: { ally: Pick<AllyBrief, "tag" | "color"> }) => <b className="ally-tag" style={{ background: cssColor(ally.color) }}>{ally.tag}</b>;
 
 const time = new Intl.DateTimeFormat("vi-VN", { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit" });
@@ -89,16 +88,13 @@ function Outside({ allies, camp, run, onBrowse }: Props) {
 function Create({ camp, run, onBack }: { camp: CampState; run: Run; onBack: () => void }) {
   const [name, setName] = useState("");
   const [tag, setTag] = useState("");
-  const [color, setColor] = useState(0);
   const { marks, cost } = ALLIANCE.create;
   const block = marksOf(camp) < marks ? `Cần Bậc Trại ${marks}.` : canPay(camp, cost) ? null : "Chưa đủ tài nguyên.";
   return (
-    <form className="block" onSubmit={(e) => { e.preventDefault(); void run({ t: "allyCreate", name: name.trim(), tag: tag.trim(), color }); }}>
+    <form className="block" onSubmit={(e) => { e.preventDefault(); void run({ t: "allyCreate", name: name.trim(), tag: tag.trim() }); }}>
       <label className="field">Tên liên minh<input value={name} onChange={(e) => setName(e.target.value)} minLength={3} maxLength={24} required pattern="[\p{L}\p{M}\p{N}_ ]+" title="Chỉ gồm chữ, số, dấu cách" /></label>
       <label className="field">Ký hiệu, 2 đến 4 ký tự<input value={tag} onChange={(e) => setTag(e.target.value.toUpperCase())} minLength={2} maxLength={4} required pattern="[\p{L}\p{M}\p{N}_ ]+" title="Chỉ gồm chữ và số" /></label>
-      <fieldset className="swatches" aria-label="Màu cờ">
-        {ALLY_COLORS.map((_, i) => <button key={i} type="button" className={i === color ? "on" : ""} style={{ background: cssColor(i) }} onClick={() => setColor(i)} aria-label={`Màu ${i + 1}`} aria-pressed={i === color} />)}
-      </fieldset>
+      <p className="muted">Màu địa bàn của liên minh được bốc ngẫu nhiên lúc lập.</p>
       <Cost cost={cost} camp={camp} />
       {block && <p className="warn">{block}</p>}
       <div className="row"><button className="primary" disabled={block !== null}>Lập liên minh</button><button type="button" onClick={onBack}>Quay lại</button></div>

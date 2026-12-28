@@ -1,3 +1,4 @@
+import type { CouponItems } from "./coupon.ts";
 import { z } from "zod";
 import { CHAT } from "./alliance.ts";
 import { RESOURCES, type Bag, type Origin } from "./balance.ts";
@@ -46,6 +47,8 @@ export interface GiftLine {
   /** null khi tài khoản người chơi đã bị xóa. */
   playerId: string | null; player: string;
   bag: Partial<Bag>; minutes: number; note: string; reason: string;
+  /** Chỉ có ở lượt người chơi nhập mã quà: mã đã nhập và các món của mã. Khi đó `bag` và `minutes` để trống. */
+  code?: string; items?: CouponItems;
 }
 
 export interface PlayerRow {

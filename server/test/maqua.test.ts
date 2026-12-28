@@ -29,6 +29,7 @@ describe("mã quà tặng", () => {
     expect(device.all("report")[0]!.report).toMatchObject({ kind: "gift", code: "CHAOBAN", note: "Quà PR" });
     expect(await redeem(device, "CHAOBAN")).toBe("Bạn đã nhận quà của mã này rồi.");
     expect((await call("GET", "/coupons")).json()).toMatchObject([{ code: "CHAOBAN", used: 1, active: true }]);
+    expect((await call("GET", "/gifts")).json()).toMatchObject([{ player: expect.any(String), playerId: expect.any(String), code: "CHAOBAN", items: { luong: 500, phut: 30, nhua_cay: 4 }, reason: "Nhập mã quà CHAOBAN" }]);
   });
 
   it("hết lượt, hết hạn hoặc bị tắt thì không nhận được", async () => {

@@ -339,7 +339,7 @@ Từ bản 0.35.0, chân dung và hình cả người của 16 tướng vẽ b�
 
 ### Bộ tướng dựng bằng Blender (`art/khoi`)
 
-Bộ này là mẫu thiết kế cho bộ FLUX. Cả 16 tướng dựng bằng `tuong_hoa_si.py`, `tuong_nam.py` và `tuong_nu.py` trên hai thân người mẫu Rain và Snow của Blender Foundation (CC BY 4.0, lấy ở studio.blender.org, không để trong kho). Hai dòng ghi nguồn nằm ở bảng Cài đặt, mục Nguồn hình ảnh, và phải giữ lại chừng nào game còn dùng các tướng này hoặc hình vẽ lại từ chúng.
+Bộ này là mẫu thiết kế cho bộ FLUX. Cả 16 tướng dựng bằng `tuong_hoa_si.py`, `tuong_nam.py` và `tuong_nu.py` trên hai thân người mẫu Rain và Snow của Blender Foundation (CC BY 4.0, lấy ở studio.blender.org, không để trong kho). Giấy phép này yêu cầu ghi nguồn chừng nào game còn dùng các tướng này hoặc hình vẽ lại từ chúng. Bảng Cài đặt không còn hiện ghi nguồn (chủ dự án quyết định ngày 28/12/2026), nên khi phát hành cần đặt hai dòng này ở chỗ khác người chơi xem được: `Rain Rig (CC) Blender Foundation | studio.blender.org` và `Snow Rig (CC) Blender Foundation | studio.blender.org`.
 
 - `dong_tuong.py <mã> <thư mục khung>` chụp 20 khung cả người và 20 khung chân dung.
 - `dong_goi_tuong.py` gói thành bốn thư mục: `tuong/` 512 đứng yên, `tuong_toan_than/` 720x953 đứng yên, `tuong_dong/` 512 cử động có nền, `tuong_dung/` 720x953 cử động nền trong suốt. Thư mục này dành cho trang giới thiệu, bảng tướng trong game không đọc.

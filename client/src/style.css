@@ -369,6 +369,11 @@ summary { min-height: 44px; display: flex; align-items: center; cursor: pointer;
 .alarm { display: flex; align-items: center; gap: 8px; max-width: 520px; min-height: 54px; padding: 6px 10px 11px 20px; border-image: var(--do) / 27px stretch; color: #fff; font-weight: 600; }
 .alarm span { flex: 1; min-width: 0; }
 .alarm button { flex: none; } .alarm .close { min-width: 40px; }
+.ward-list { list-style: none; display: grid; }
+.ward-list li { display: flex; align-items: center; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.ward-list .branch { flex: none; width: 48px; } .ward-list .branch > img:first-child { max-width: 48px; height: 44px; }
+.ward-list span:not(.branch) { flex: 1; min-width: 0; }
+.ward-list b { font-variant-numeric: tabular-nums; }
 .faces { list-style: none; display: grid; gap: 6px; }
 .faces li { display: grid; gap: 6px; padding: 6px 8px; border-radius: 10px; background: var(--card); }
 .face { display: flex; align-items: center; gap: 10px; } .face > div { flex: 1; min-width: 0; display: grid; gap: 3px; } .face > button { flex: none; }
@@ -386,8 +391,6 @@ summary { min-height: 44px; display: flex; align-items: center; cursor: pointer;
 .member { display: grid; gap: 6px; } .member > .row { padding: 0 4px 6px; }
 .line > .online, .line > .away { flex: none; width: 10px; height: 10px; border-radius: 50%; background: #3fa065; } .line > .away { background: #b9b2a3; }
 .field { display: grid; gap: 6px; font-weight: 600; }
-.swatches { display: flex; flex-wrap: wrap; gap: 8px; }
-.swatches button { width: 44px; padding: 0; border: 3px solid transparent; } .swatches .on { border-color: var(--ink); }
 button.sure { filter: saturate(1.9) brightness(1.05); animation: nudge 0.3s; }
 .count { min-width: 20px; margin-left: 6px; padding: 0 5px; display: inline-block; border-radius: 10px; background: var(--accent); color: #fff; font-style: normal; font-size: 12px; line-height: 20px; }
 .room { display: grid; gap: 10px; }
