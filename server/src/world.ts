@@ -24,7 +24,7 @@ import { vietnamTime } from "./opening.ts";
 import { Ranks } from "./ranks.ts";
 import { Trades } from "./trades.ts";
 import { Treaties } from "./treaties.ts";
-import { clearLine, findPath } from "./pathfind.ts";
+import { clearLine, findPath, FAR_VISITED } from "./pathfind.ts";
 import { Settings } from "./settings.ts";
 import { LoadMeter, SAMPLE_MS, recordLoad } from "./serverLoad.ts";
 import { Sieges, pickGuard } from "./sieges.ts";
@@ -1160,7 +1160,7 @@ export class World {
       // Cả phe đều biết đường tới ải của mình, nên không cần mở mây trước.
       this.requireOpen(x, y, now, player);
       army.task = this.passes.aim(player, army, gate);
-      const path = findPath(at, [x, y], this.openWalk(player, at));
+      const path = findPath(at, [x, y], this.openWalk(player, at), FAR_VISITED);
       if (!path) throw new CommandError("Vực Độc chắn lối. Hãy phá ải vòng ngoài trước.");
       const speed = this.armySpeed(player, army, now, false);
       return createMarch(path, leaders ? this.rush(camp, leaders, army.troops, path, speed) : speed, now);
@@ -1241,7 +1241,7 @@ export class World {
     return this.bossMarch(player, army, at, spot, now, within);
   }
   private bossMarch(player: Player, army: StoredArmy, at: Point, to: Point, now: number, within = this.bosses.walk): March {
-    const path = findPath(at, [Math.floor(to[0]), Math.floor(to[1])], this.openWalk(player, at, army.task.kind !== "boss"));
+    const path = findPath(at, [Math.floor(to[0]), Math.floor(to[1])], this.openWalk(player, at, army.task.kind !== "boss"), FAR_VISITED);
     if (!path && army.task.kind === "boss") throw new CommandError("Vực Độc chắn lối tới chỗ trùm. Phải qua ải trước.");
     const way = path ?? [at, to];
     return createMarch(way, Math.max(this.armySpeed(player, army, now, false), (pathLength(way) / within) * 1_000), now);
