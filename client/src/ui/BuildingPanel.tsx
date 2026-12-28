@@ -205,7 +205,7 @@ export function Training({ barracks, camp, now, pace, run }: Pick<Props, "camp" 
       <h3>{barracks === "ben" ? "Đóng thuyền" : "Luyện lính"}</h3>
       <div className="choices">
         {options.map(({ branch: b, marks }) => (
-          <button key={b} className={b === branch ? "on" : ""} disabled={!isRegional(b) && !isShip(b) && !isFlyer(b) && !branchUnlocked(camp, b)} onClick={() => setBranch(b)}>
+          <button key={b} className={`${b === branch ? "on" : ""} ${branchUnlocked(camp, b) ? "" : "locked"}`} disabled={!isRegional(b) && !isShip(b) && !isFlyer(b) && !branchUnlocked(camp, b)} onClick={() => setBranch(b)}>
             <BranchIcon branch={b} /><span>{BRANCH[b].name}</span>{!branchUnlocked(camp, b) ? <small className="with-icon"><Icon name="khoa" size={16} />Bậc Trại {marks}</small> : isRegional(b) ? <small>{REGIONAL[b].faction ? "Lính riêng" : "Quân vùng"}</small> : roleName(BRANCH[b].role) && <small>Vai {roleName(BRANCH[b].role)}</small>}
           </button>
         ))}

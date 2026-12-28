@@ -294,11 +294,20 @@ button.stone.quiet { background-image: url("/web/form_phu.webp"); text-shadow: 0
 /* Rãnh nền màu nhạt, để thanh còn rỗng không trông như đã đầy. */
 .progress { height: 14px; padding: 2px; border: 1px solid #8a6238; border-radius: 7px; background: #f3e6c6; box-shadow: inset 0 1px 3px rgb(60 36 16 / 0.35); }
 .progress i { display: block; height: 100%; border-image: var(--thanh) / 5px stretch; transition: width 0.4s ease-out; }
+/* Thanh tiến độ của một việc, kèm đồng hồ cát và dấu X ở bên phải. */
+.job-bar { display: flex; align-items: center; gap: 8px; min-width: 0; } .job-bar > .progress { flex: 1; }
+.job-bar > .job-act { flex: none; display: grid; place-items: center; width: 40px; height: 40px; min-height: 0; padding: 0; border: 2px solid #3b2413; border-image-source: none; border-radius: 50%; background: radial-gradient(circle at 50% 28%, #ffe3a3, #d18f3c); box-shadow: 0 2px 4px rgb(36 20 8 / 0.45); }
+.job-bar > .job-act.no { background: radial-gradient(circle at 50% 28%, #ff9a7a, #b93a24); }
+.job-act svg { width: 22px; height: 22px; fill: none; stroke: #3b2413; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; } .job-act.no svg { stroke: #fff; stroke-width: 3; }
+.ask h1 { font-size: 20px; }
 .choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 8px; }
 .choices button { display: grid; justify-items: center; gap: 2px; padding: 12px 10px 14px; line-height: 1.2; font-size: 14px; border-image: var(--the) / 18px stretch; }
 .choices button { grid-template-columns: minmax(0, 1fr); }
 .choices .branch { max-width: 100%; } .choices .branch > img:first-child { max-width: 100%; height: 68px; }
 .choices button:disabled { filter: grayscale(0.8); opacity: 0.65; }
+/* Lính chưa mở mà vẫn bấm xem được (quân vùng, thuyền, quân bay) cũng phải xám như lính khóa khác. */
+.choices button.locked:not(.on) { filter: grayscale(0.8); opacity: 0.65; }
+.choices button.locked.on > .branch, .choices button.locked.on > img { filter: grayscale(0.8); opacity: 0.65; }
 .choices.levels { grid-template-columns: repeat(4, 1fr); }
 .choices small { font-weight: 400; font-size: 12px; } .choices small.with-icon { gap: 2px; white-space: nowrap; }
 .choices .on { border-image: var(--the-chon) / 18px stretch; filter: drop-shadow(0 0 7px rgb(255 160 40 / 0.65)); }
@@ -418,6 +427,8 @@ button.sure { filter: saturate(1.9) brightness(1.05); animation: nudge 0.3s; }
 .pick:disabled { background: #7d8890; }
 .pick svg { width: 24px; height: 24px; fill: none; stroke: #fff; stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
 button.bubble { padding: 0; cursor: pointer; pointer-events: auto; }
+/* Kiểu nhấn chung dời nút đi 3px và đè mất phép căn giữa, làm bong bóng nhảy khỏi ngón tay nên cú bấm bị mất. */
+.bubble:active:not(:disabled) { translate: -50% -60%; scale: 0.92; }
 @media (prefers-reduced-motion: reduce) { .bubble { animation: none; } }
 /* Bảng Dựng nhà: lưới hình và tên, bên cạnh là lời giải thích của nhà đang chọn. */
 .sheet.wide:has(.build) { max-width: 820px; }
