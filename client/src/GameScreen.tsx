@@ -42,7 +42,7 @@ import { QuestPanel } from "./ui/QuestPanel.tsx";
 import { FlamePanel } from "./ui/FlamePanel.tsx";
 import { RankPanel } from "./ui/RankPanel.tsx";
 import { TradePanel, tradeCalls } from "./ui/TradePanel.tsx";
-import { ReportPanel, ResultSheet, foeName, ReconList } from "./ui/ReportPanel.tsx";
+import { ReportPanel, foeName, ReconList } from "./ui/ReportPanel.tsx";
 import { Hub, type HubRow } from "./ui/Hub.tsx";
 import { MiniMap } from "./ui/MiniMap.tsx";
 import { RankUp } from "./ui/RankUp.tsx";
@@ -140,8 +140,6 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
   /** Lời đang nói. foe: lời của trùm. */
   const [speech, setSpeech] = useState<{ line: Line; foe?: boolean; top?: boolean } | null>(null);
   const [reward, setReward] = useState<Reward | null>(null);
-  /** Trận vừa đánh xong, hiện bảng kết quả tới khi người chơi đóng. */
-  const [result, setResult] = useState<Report | null>(null);
   /** Cỡ trại ngay trước lần lên bậc vừa rồi, để màn giới thiệu so trước sau. */
   const row = useRef(campRow(camp));
   const [rankUp, setRankUp] = useState<ReturnType<typeof levelRow> | null>(null);
@@ -335,9 +333,6 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
       audio.play(latest.won ? "thang" : "thua");
       if (latest.won) audio.play("ho_thang", 0.5);
       if (latest.won) celebrate(1, true);
-      // T3: bảng kết quả, người chơi tự đóng.
-      // Chờ cho thấy cảnh bên thua gục và đồ thưởng bay xong rồi mới mở bảng.
-      setTimeout(() => setResult(latest), 1_800);
       if (latest.chief) setSpeech({ line: leaderLine(latest.chief, latest.won ? "thang" : "thua") });
     } else if (latest.kind === "boss") {
       audio.play(latest.won ? "thang" : "thua");
@@ -815,8 +810,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
         <TradePanel tributes={tributes} trade={trade} market={market} camp={camp} player={player} now={now} pace={pace} run={run} onVisit={client.visitMarket} onClose={closePanel} />
       )}
       </SheetPhaseContext>
-      {result && <ResultSheet report={result} onShow={(x, y) => { setResult(null); showOnMap(x, y); }} onClose={() => setResult(null)} />}
-      {rankUp && !result && <RankUp camp={camp} before={rankUp} onClose={() => setRankUp(null)} />}
+      {rankUp && <RankUp camp={camp} before={rankUp} onClose={() => setRankUp(null)} />}
       <GiftNotice reports={reports} playerId={player.id} />
       <SeasonNotice playerId={player.id} faction={player.faction} leader={player.leader} world={client.world} />
     </div>
