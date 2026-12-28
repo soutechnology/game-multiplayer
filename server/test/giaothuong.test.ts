@@ -243,7 +243,7 @@ describe("bảng đua lực chiến", () => {
         select gen_random_uuid(), 'chu-game', id, name, '{}', 5, '', 'thử', now() from accounts where name = 'Binh'`);
     });
     const [an, , chi] = await Promise.all(names.map(login)) as [Device, Device, Device];
-    expect(await an.command({ t: "allyCreate", name: "Người Giữ Lửa", tag: "lua", color: 1 })).toBeNull();
+    expect(await an.command({ t: "allyCreate", name: "Người Giữ Lửa", tag: "lua" })).toBeNull();
     await an.until(() => an.all("alliance").at(-1)?.state != null);
     expect(await chi.command({ t: "allyJoin", ally: an.all("alliance").at(-1)!.state!.id })).toBeNull();
 

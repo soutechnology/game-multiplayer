@@ -1,4 +1,4 @@
-import { ALLY_COLORS, FLAG, type FlagView } from "@game/shared";
+import { FLAG, type FlagView } from "@game/shared";
 import type { Graphics } from "pixi.js";
 import { TILE_H, TILE_W } from "./ground.ts";
 
@@ -40,7 +40,7 @@ export function drawTerritory(g: Graphics, flags: readonly FlagView[], lineWidth
   }
   for (const [color, pieces] of land) {
     for (const [row, [from, to]] of pieces) g.rect(from * TILE_W, (row / 2) * TILE_H, (to - from) * TILE_W, TILE_H / 2);
-    g.fill({ color: ALLY_COLORS[color]!, alpha: 0.3 });
+    g.fill({ color, alpha: 0.3 });
   }
 
   ordered.forEach((flag, index) => {
@@ -58,6 +58,6 @@ export function drawTerritory(g: Graphics, flags: readonly FlagView[], lineWidth
       else if (drawing) g.lineTo(px, py);
       else { g.moveTo(px, py); drawing = true; }
     }
-    g.stroke({ color: ALLY_COLORS[flag.ally.color]!, width: lineWidth * 2, alpha: 1, cap: "round", join: "round" });
+    g.stroke({ color: flag.ally.color, width: lineWidth * 2, alpha: 1, cap: "round", join: "round" });
   });
 }
