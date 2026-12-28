@@ -3,6 +3,7 @@ import {
   type Army, type Bag, type CampState, type OtherEntity, type Outpost, type OwnUnit, type PlayerInfo,
 } from "@game/shared";
 import { Confirm } from "./AlliancePanel.tsx";
+import { NEARLY_FULL, gathered } from "../game/gather.ts";
 import { CloseButton, Icon, duration, num, type Run } from "./common.tsx";
 
 const bagText = (bag: Partial<Bag>) => RESOURCES.filter((r) => bag[r]).map((r) => `${num(bag[r]!)} ${RESOURCE_NAME[r].toLowerCase()}`).join(", ");
@@ -16,9 +17,11 @@ export function ArmyBars({ army, camp, now, pace }: { army: Army; camp: CampStat
   const vigor = meterAt(army.vigor, now, pace);
   const state = vigorState(vigor);
   const { leaders } = army;
+  const share = gathered(army, now);
   const chiefs = leaders ? [leaders.chief, ...(leaders.deputy ? [leaders.deputy] : [])].filter((g) => camp.leaders.owned[g]).map((g) => ({ name: GENERAL[g].name, hp: leaderHp(camp, g, now, pace) })) : [];
   return (
     <span className="bars">
+      {share !== null && <Bar label="Thu thập" value={share * 100} tone={share >= NEARLY_FULL ? "mid" : "good"} note={share >= NEARLY_FULL ? `Sắp đầy ${Math.floor(share * 100)}%` : `${Math.floor(share * 100)}%`} />}
       <Bar label="Thể lực" value={vigor} tone={state === "fresh" ? "good" : state === "tired" ? "mid" : "bad"} note={VIGOR_NAME[state]} />
       {countTroops(army.wounded) > 0 && <small>Bị thương {num(countTroops(army.wounded))} / {num(countTroops(army.troops) + countTroops(army.wounded))} lính</small>}
       {chiefs.map(({ name, hp }) => <Bar key={name} label={name} value={hp} tone={isGrave(hp) ? "bad" : hp < 70 ? "mid" : "good"} note={isGrave(hp) ? "Trọng thương" : `${Math.round(hp)}%`} />)}
