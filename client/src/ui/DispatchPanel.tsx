@@ -9,6 +9,7 @@ import { tuning,
 import { BranchIcon, troopName } from "./BuildingPanel.tsx";
 import { foeName } from "./ReportPanel.tsx";
 import { winText } from "./beastPreview.ts";
+import { beastForecast } from "../game/dragOrder.ts";
 import { ChiefChosen, ChiefStep, LeadPicker } from "./LeadersPanel.tsx";
 import { OUT_OF_REACH, BoostContext, Icon, Sheet, Slider, duration, num, type Run } from "./common.tsx";
 
@@ -107,9 +108,7 @@ export function DispatchPanel({ camp, player, x, y, found, site, foodCut, title:
 
   /** Đạo ở ngoài đánh bầy mà biết trước là thua. */
   const loses = (army: Army) => {
-    if (site?.kind !== "beast") return false;
-    const side = leadSide(camp, army.leaders, now, pace, army.troops);
-    return !fight({ troops: army.troops, hungry: isHungry(camp), ...campForce(camp), ...(side && { lead: side }) }, beastSide(site.beast, site.level), ground).won;
+    return site?.kind === "beast" && !beastForecast(camp, army, site, ground, now, pace).won;
   };
   const [armed, setArmed] = useState<string | null>(null);
   const sendField = async ({ id, army }: FieldArmy) => {

@@ -18,6 +18,7 @@ import { Barrier } from "./barrier.ts";
 import { Actor, FACTION_COLOR, frameOf, loadModel, type ActorLook, type Model } from "./actor.ts";
 import { battleAt, fightLeft } from "./battleClock.ts";
 import { mainBranch } from "./branch.ts";
+import { canDrag, type Drop } from "./dragOrder.ts";
 import { gathered } from "./gather.ts";
 import { castOrder, land, launch } from "./battleFx.ts";
 import { BOSS_HEIGHT, BossSprite, bossLook } from "./bossSprite.ts";
@@ -83,6 +84,8 @@ interface FlagSprite { view: FlagView; root: Container; float: Sprite; label: Te
 interface Chunk { ground: GroundChunk; decor: Decor; dirty: boolean; decorDirty: boolean }
 
 export interface MapEvents {
+  /** Nhấn giữ đạo quân của mình rồi kéo tới chỗ khác và buông ra. open: mở thẻ của chỗ vừa buông, như khi bấm vào. */
+  onDrag(unit: OwnUnit, drop: Drop, open: () => void): void;
   onGround(x: number, y: number, screenX: number, screenY: number): void;
   /** Bấm vào đất lúc bản đồ đang thu nhỏ và tô màu từng vùng. */
   onRegion(x: number, y: number): void;
@@ -180,6 +183,12 @@ const LAIR_HEADINGS = { dn: Math.PI / 4, n: Math.PI / 2, d: 0 } as const;
 
 /** Chiều cao phần dưới màn hình mà thẻ trinh sát, thẻ đạo quân và menu che. */
 const CARDS = 250;
+/** Giữ chừng này thì nhấc được đạo quân lên. Trong lúc đó tay trượt quá HOLD_SLIP điểm thì là kéo bản đồ. */
+const HOLD_MS = 300;
+const HOLD_SLIP = 12;
+/** Ngón tay cách mép chừng này điểm thì bản đồ cuộn theo, nhanh nhất EDGE_SPEED điểm một giây. */
+const EDGE = 60;
+const EDGE_SPEED = 700;
 export class MapView {
   private readonly app = new Application();
   private viewport!: Viewport;
@@ -226,6 +235,9 @@ export class MapView {
   private tremor = 0;
   private relevel = () => {};
   private readonly marker = new Graphics();
+  private readonly dragLayer = new Graphics();
+  /** Ngón tay đang đè lên một đạo của mình. held: đã giữ đủ lâu, đang kéo đạo đó đi. */
+  private press: { pointer: number; unit: OwnUnit; x: number; y: number; from: { x: number; y: number }; timer: number; held: boolean } | null = null;
   private readonly gates = new Map<string, { root: Container; livery: Livery; text: string }>();
   private readonly uniforms = new UniformGroup({ uTime: { value: 0, type: "f32" }, uLod: { value: 0, type: "f32" } });
   private readonly geometry = createChunkGeometry();
@@ -324,7 +336,8 @@ export class MapView {
     this.effects = new EffectPlayer();
     this.motes = new Particles(specks);
     this.viewport.addChild(this.motes.layer, this.motes.glow);
-    this.viewport.addChild(this.effects.layer, this.numbers.layer);
+    this.viewport.addChild(this.effects.layer, this.numbers.layer, this.dragLayer);
+    this.listenDrag();
     this.setActive(this.active);
     this.app.stage.addChild(this.viewport);
     this.viewport.setZoom(host.clientWidth < 700 || host.clientHeight <= LOW ? 0.75 : 1);
@@ -361,6 +374,7 @@ export class MapView {
 
   destroy(): void {
     this.destroyed = true;
+    this.endDrag();
     this.relevel();
     this.effects?.clear();
     this.skyBursts?.clear();
@@ -378,6 +392,7 @@ export class MapView {
     if (this.viewport) this.viewport.visible = active;
     if (this.camp) this.camp.root.visible = !active;
     if (!active) {
+      this.endDrag();
       this.effects?.clear();
       this.clearMovers();
       this.numbers.clear();
@@ -582,38 +597,154 @@ export class MapView {
   }
 
   private click(wx: number, wy: number, sx: number, sy: number): void {
+    this.find(wx, wy, sx, sy).open();
+  }
+
+  /** Thứ nằm dưới điểm (wx, wy) và việc mở thẻ của nó. dragged: đang kéo đạo này đi, nên bỏ qua đạo quân của mình. */
+  private find(wx: number, wy: number, sx: number, sy: number, dragged = false): { drop: Drop; open: () => void } {
     const reach = 40 / Math.min(1, this.viewport.scale.x);
-    let nearest: { distance: number; open: () => void } | null = null;
-    const offer = (x: number, y: number, lift: number, within: number, open: () => void) => {
+    let nearest: { distance: number; drop: Drop; open: () => void } | null = null;
+    const offer = (x: number, y: number, lift: number, within: number, kind: Drop["kind"], id: string | undefined, open: () => void) => {
       const distance = Math.hypot(x * TILE_W - wx, (y * TILE_H - lift - wy) * 1.3);
-      if (distance < within && distance < (nearest?.distance ?? Infinity)) nearest = { distance, open };
+      if (distance < within && distance < (nearest?.distance ?? Infinity)) nearest = { distance, open, drop: { kind, id, x: Math.floor(x), y: Math.floor(y) } };
     };
     const { units, player, flags } = this.client.getSnapshot();
-    for (const flag of flags.values()) offer(flag.x + 0.5, flag.y + 0.5, 56, Math.max(72, reach), () => this.events.onFlag(flag.id));
-    for (const { id, x, y } of this.client.getSnapshot().outposts) offer(x + 0.5, y + 0.5, 20, Math.max(50, reach), () => this.events.onOutpost(id));
+    for (const flag of flags.values()) offer(flag.x + 0.5, flag.y + 0.5, 56, Math.max(72, reach), "flag", flag.id, () => this.events.onFlag(flag.id));
+    for (const { id, x, y } of this.client.getSnapshot().outposts) offer(x + 0.5, y + 0.5, 20, Math.max(50, reach), "outpost", id, () => this.events.onOutpost(id));
     for (const other of this.client.others.values()) {
       if (other.kind === "scout" || this.sheltered.has(other.id)) continue;
       const { x, y } = predict(other, this.client.now());
       const built = other.kind === "camp" || other.kind === "outpost";
-      offer(x, y, built ? 30 : 14, built ? 60 : reach, () => this.events.onOther(other.id));
+      offer(x, y, built ? 30 : 14, built ? 60 : reach, "other", other.id, () => this.events.onOther(other.id));
     }
-    for (const unit of units) {
+    for (const unit of dragged ? [] : units) {
       if (this.sheltered.has(unit.id) || this.inFort(unit)) continue;
       const { x, y } = this.client.unitPosition(unit);
-      offer(x, y, 14, reach, () => this.events.onUnit(unit.id));
+      offer(x, y, 14, reach, "unit", unit.id, () => this.events.onUnit(unit.id));
     }
     if (this.viewport.scale.x >= SITE_ZOOM) {
-      for (const site of this.client.sites.values()) offer(site.x + 0.5, site.y + 0.5, 16, Math.max(44, reach), () => this.events.onSite(site.id));
+      for (const site of this.client.sites.values()) offer(site.x + 0.5, site.y + 0.5, 16, Math.max(44, reach), "site", site.id, () => this.events.onSite(site.id));
     }
-    for (const pass of this.client.getSnapshot().passes) offer(pass.x + 0.5, pass.y + 0.5, 140, Math.max(150, reach), () => this.events.onPass(pass.gate, pass.ring));
+    for (const pass of this.client.getSnapshot().passes) offer(pass.x + 0.5, pass.y + 0.5, 140, Math.max(150, reach), "pass", undefined, () => this.events.onPass(pass.gate, pass.ring));
     for (const boss of this.client.getSnapshot().bosses.list) {
       const size = this.bossBoost;
-      for (const [i, [x, y]] of bossSpots(boss, this.client.now()).entries()) offer(x, y, (BOSS_HEIGHT / 2) * size, Math.max(105 * size, reach), () => this.events.onBoss(boss.id, i));
+      for (const [i, [x, y]] of bossSpots(boss, this.client.now()).entries()) offer(x, y, (BOSS_HEIGHT / 2) * size, Math.max(105 * size, reach), "boss", boss.id, () => this.events.onBoss(boss.id, i));
     }
-    offer(player!.camp.x + 0.5, player!.camp.y + 0.5, 30, 70, () => this.events.onCamp());
-    if (nearest) (nearest as { open: () => void }).open();
-    else if (this.viewport.scale.x < REGION_ZOOM && this.client.getSnapshot().spiral.on) this.events.onRegion(Math.floor(wx / TILE_W), Math.floor(wy / TILE_H));
-    else this.events.onGround(Math.floor(wx / TILE_W), Math.floor(wy / TILE_H), sx, sy);
+    offer(player!.camp.x + 0.5, player!.camp.y + 0.5, 30, 70, "camp", undefined, () => this.events.onCamp());
+    if (nearest) return nearest;
+    const [x, y] = [Math.floor(wx / TILE_W), Math.floor(wy / TILE_H)];
+    const region = this.viewport.scale.x < REGION_ZOOM && this.client.getSnapshot().spiral.on;
+    return { drop: { kind: "ground", x, y }, open: () => (region ? this.events.onRegion(x, y) : this.events.onGround(x, y, sx, sy)) };
+  }
+
+  /** Nhấn giữ một đạo của mình thì kéo được nó đi. Kéo ngay không giữ thì vẫn là kéo bản đồ. */
+  private listenDrag(): void {
+    const canvas = this.app.canvas;
+    canvas.addEventListener("pointerdown", (e) => {
+      // Ngón thứ hai là đang chụm để phóng to, thôi việc kéo quân.
+      if (!e.isPrimary) return this.endDrag();
+      if (e.button !== 0 || !this.active) return;
+      this.endDrag();
+      const unit = this.draggableAt(e.offsetX, e.offsetY);
+      if (!unit) return;
+      const press = { pointer: e.pointerId, unit, x: e.offsetX, y: e.offsetY, from: { x: e.offsetX, y: e.offsetY } };
+      this.press = { ...press, timer: window.setTimeout(() => this.grab(), HOLD_MS), held: false };
+    });
+    canvas.addEventListener("pointermove", (e) => {
+      const { press } = this;
+      if (!press || e.pointerId !== press.pointer) return;
+      [press.x, press.y] = [e.offsetX, e.offsetY];
+      if (!press.held && Math.hypot(press.x - press.from.x, press.y - press.from.y) > HOLD_SLIP) this.endDrag();
+    });
+    canvas.addEventListener("pointerup", (e) => {
+      const { press } = this;
+      if (!press || e.pointerId !== press.pointer) return;
+      this.endDrag();
+      if (!press.held) return;
+      const at = this.viewport.toWorld(e.offsetX, e.offsetY);
+      // Giữ rồi buông tại chỗ thì như bấm vào.
+      if (Math.hypot(e.offsetX - press.from.x, e.offsetY - press.from.y) <= HOLD_SLIP) return this.click(at.x, at.y, e.offsetX, e.offsetY);
+      const { drop, open } = this.find(at.x, at.y, e.offsetX, e.offsetY, true);
+      this.events.onDrag(press.unit, drop, open);
+    });
+    canvas.addEventListener("pointercancel", () => this.endDrag());
+    // Điện thoại nhấn giữ lâu thì hiện bảng chọn của trình duyệt, chặn đi.
+    canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+  }
+
+  private draggableAt(sx: number, sy: number): OwnUnit | null {
+    const at = this.viewport.toWorld(sx, sy);
+    const reach = 40 / Math.min(1, this.viewport.scale.x);
+    let best: { unit: OwnUnit; distance: number } | null = null;
+    for (const unit of this.client.getSnapshot().units) {
+      if (!canDrag(unit) || this.sheltered.has(unit.id) || this.inFort(unit)) continue;
+      const { x, y } = this.client.unitPosition(unit);
+      const distance = Math.hypot(x * TILE_W - at.x, (y * TILE_H - 14 - at.y) * 1.3);
+      if (distance < reach && distance < (best?.distance ?? Infinity)) best = { unit, distance };
+    }
+    return best?.unit ?? null;
+  }
+
+  private grab(): void {
+    if (!this.press || !this.active) return;
+    this.press.held = true;
+    // Đứng bản đồ lại để ngón tay kéo quân chứ không kéo đất.
+    this.viewport.pause = true;
+    this.app.canvas.setPointerCapture(this.press.pointer);
+    navigator.vibrate?.(30);
+    audio.play("cham_dat");
+  }
+
+  private endDrag(): void {
+    const { press } = this;
+    if (!press) return;
+    this.press = null;
+    clearTimeout(press.timer);
+    this.dragLayer.clear();
+    if (!press.held) return;
+    // Đợi khung nhìn bỏ qua xong lần buông tay này rồi mới cho nó nghe lại, kẻo thành một lần bấm.
+    setTimeout(() => {
+      if (this.destroyed || this.press?.held) return;
+      this.viewport.input.clear();
+      this.viewport.plugins.get("drag", true)?.resume();
+      this.viewport.pause = false;
+    });
+  }
+
+  /** Đường nối từ đạo đang kéo tới ngón tay, và cuộn bản đồ khi ngón tay sát mép. */
+  private drawDrag(dt: number): void {
+    const { press } = this;
+    if (!press?.held) return;
+    const { units, player } = this.client.getSnapshot();
+    const unit = units.find((u) => u.id === press.unit.id);
+    // Đang kéo mà đạo vào trận thì thôi. Về tới trại thì vẫn giữ, buông ra là xuất quân lại.
+    if (unit && !canDrag(unit)) return this.endDrag();
+    const { width, height } = this.app.screen;
+    const push = (at: number, size: number, near: number, far: number) => (at < near ? at / near - 1 : at > size - far ? 1 - (size - at) / far : 0);
+    const [dx, dy] = [push(press.x, width, EDGE, EDGE), push(press.y, height, EDGE * 2, EDGE * 2)];
+    const scale = this.viewport.scale.x;
+    if (Math.hypot(press.x - press.from.x, press.y - press.from.y) > HOLD_SLIP && (dx || dy)) {
+      const { x, y } = this.viewport.center;
+      this.viewport.moveCenter(x + (dx * EDGE_SPEED * dt) / scale, y + (dy * EDGE_SPEED * dt) / scale);
+      this.events.onMove();
+    }
+    const at = this.viewport.toWorld(press.x, press.y);
+    const { drop } = this.find(at.x, at.y, press.x, press.y, true);
+    const snapped = drop.kind !== "ground";
+    const end = snapped ? { x: (drop.x + 0.5) * TILE_W, y: (drop.y + 0.5) * TILE_H } : at;
+    const position = unit ? this.client.unitPosition(unit) : { x: player!.camp.x + 0.5, y: player!.camp.y + 2.5 };
+    const [fromX, fromY] = [position.x * TILE_W, position.y * TILE_H];
+    const color = snapped ? 0xffd75e : 0xffffff;
+    const line = this.dragLayer.clear();
+    const length = Math.hypot(end.x - fromX, end.y - fromY);
+    const dash = 18 / scale;
+    for (let done = 0; done < length; done += dash * 1.7) {
+      const [a, b] = [done / length, Math.min(1, (done + dash) / length)];
+      line.moveTo(fromX + (end.x - fromX) * a, fromY + (end.y - fromY) * a).lineTo(fromX + (end.x - fromX) * b, fromY + (end.y - fromY) * b);
+    }
+    line.stroke({ color, width: 5 / scale, alpha: 0.95, cap: "round" });
+    line.ellipse(fromX, fromY, 40 / scale, 24 / scale).stroke({ color, width: 4 / scale });
+    line.ellipse(end.x, end.y, 44 / scale, 27 / scale).fill({ color, alpha: 0.25 }).stroke({ color, width: 4 / scale });
   }
 
   private addSpots(sites: readonly Site[]): void {
@@ -673,6 +804,7 @@ export class MapView {
     this.updateSites(scale, seconds);
     this.updateBosses(seconds);
     this.updateActors(seconds, scale);
+    this.drawDrag(dt);
     rigStage()?.flush();
     this.drawWalls(scale);
     this.effects?.update();
