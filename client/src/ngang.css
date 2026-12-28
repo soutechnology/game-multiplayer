@@ -25,12 +25,11 @@
 
   /* Hai cụm nút ở hai góc, không còn thanh chạy ngang. */
   .bottom { padding: 0; bottom: var(--le-duoi); gap: 5px; }
-  .bottom > :not(.menu, .more, .more-back, .target) { max-width: min(520px, calc(100% - var(--le-trai) - var(--le-phai) - 340px)); margin-right: 64px; }
-  /* Lời nhắn thì nằm đúng giữa, không né cụm nút bên phải như các thứ khác ở đáy. */
+  .bottom > :not(.menu, .more, .more-back, .target) { max-width: min(520px, calc(100% - var(--le-trai) - var(--le-phai) - 428px)); margin-right: 0; }
   .bottom > .notice { max-width: min(520px, calc(100% - 428px)); margin-right: 0; }
   .menu { position: absolute; bottom: 0; left: 0; display: flex; gap: 4px; max-width: none; height: 74px; padding: 0 var(--le-phai) 0 var(--le-trai); border-image-source: none; pointer-events: none; filter: none; }
   .menu button { flex: none; width: 66px; padding: 0; font-size: 12px; pointer-events: auto; text-shadow: 0 0 3px #2b1a0e, 0 1px 2px #2b1a0e, 0 0 5px #2b1a0e; }
-  .menu button:nth-child(3) { margin-left: auto; }
+  .menu button:nth-child(4) { margin-left: auto; }
   .menu .icon { width: 58px; height: 58px; margin: 0; filter: drop-shadow(0 3px 5px rgb(8 14 24 / 0.5)); } .menu button.on .icon { translate: 0 -2px; scale: 1.08; }
   .menu .dot { top: 0; right: 4px; }
   .more { position: fixed; inset: 0; margin: auto; width: min(410px, calc(100% - 20px)); height: fit-content; transform-origin: 50% 50%; grid-template-columns: repeat(5, 1fr); gap: 8px 2px; padding: 16px 18px 20px; }
@@ -51,7 +50,7 @@
   .arrange-hint { top: calc(var(--le-tren) + 40px); bottom: auto; padding: 6px 22px 11px; font-size: 13.5px; }
 
   /* Cửa sổ trải gần hết màn hình, chia cột để ít phải cuộn. */
-  .sheet-back { place-items: center; padding: var(--le-tren) var(--le-phai) var(--le-duoi) var(--le-trai); }
+  .sheet-back { align-items: center; padding: var(--le-tren) var(--le-phai) var(--le-duoi) var(--le-trai); }
   .sheet, .sheet.wide { max-width: 800px; padding: 0; } .sheet { border-image-width: 28px; }
   .sheet > header { min-height: 50px; margin: 0 2px; padding: 3px 10px 7px 16px; border-image-width: 23px; } .sheet h2 { font-size: 18px; } .sheet h3 { font-size: 16px; }
   .sheet-icon { width: 46px; height: 46px; margin: -4px 0; } .sheet > header > .icon { width: 38px; height: 38px; } .sheet .close { height: 38px; }
@@ -87,18 +86,18 @@
   .sheet-body:has(> .tabs) { grid-template-columns: minmax(0, 1fr); align-content: start; padding-left: 182px; }
   .sheet-body > .tabs { position: sticky; z-index: 1; top: 0; display: grid; gap: 4px; width: 158px; height: 0; margin: 0 0 -8px -176px; }
   .sheet-body > .tabs button { width: 100%; padding-inline: 10px; }
-  /* Năm nghề xếp ba cột, khỏi thành một dải dài bên trái. */
-  .sheet-body > .craft-list { grid-column: 1 / -1; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .craft-list > :not(.craft) { grid-column: 1 / -1; } .craft-list .gain > * { flex-shrink: 1; min-width: 0; }
-  .chapter { grid-column: 1 / -1; grid-template-columns: repeat(2, minmax(0, 1fr)); } .chapter > :not(.quest) { grid-column: 1 / -1; } .quest > div { flex-basis: 180px; }
+  .sheet-body > :is(.cols, .luoi, .chapter) { grid-column: 1 / -1; } .quest > div { flex-basis: 180px; }
 }
-/* Màn lớn đọc một cột từ trên xuống, thẻ chuyển trang nằm ngang trên đầu: không chia cột tự động vì nội dung bị xé sang hai bên. */
-@media (min-width: 601px) and (min-height: 521px) {
+/* Máy tính và máy bảng: cửa sổ nằm ngang. Phần nào đi với phần nào thì xếp sẵn thành cột trong mã (.cols), không để lưới tự chia rồi xé nội dung sang hai bên. */
+@media (min-width: 760px) and (min-height: 521px) {
   .sheet { max-width: 560px; }
   .sheet.wide { max-width: 680px; }
-  .sheet-body { padding-inline: 14px; }
-  .sheet-body:has(> .sheet-tabs) { display: flex; flex-direction: column; height: min(640px, calc(100dvh - 140px)); }
-  .sheet-body > * { flex-shrink: 0; }
+  .sheet:has(.cols, .luoi, .chapter, .sheet-body > .tabs) { max-width: 960px; }
+  .sheet-body { padding-inline: 14px; align-content: start; }
+  /* Có thẻ chuyển trang thì thẻ đứng dọc bên trái, khung cao cố định để đổi trang không nhảy. */
+  .sheet-body:has(> .tabs):not(:has(> .lead)) { height: min(600px, calc(100dvh - 140px)); padding-left: 190px; }
+  .sheet-body:not(:has(> .lead)) > .tabs { position: sticky; z-index: 1; top: 0; display: grid; gap: 6px; width: 162px; height: 0; margin: 0 0 -12px -176px; align-content: start; }
+  .sheet-body:not(:has(> .lead)) > .tabs button { width: 100%; padding-inline: 10px; }
   .lines { height: min(440px, calc(100dvh - 300px)); min-height: 160px; }
   /* Riêng bảng đưa quân: chọn tướng bên trái, số liệu và nút xuất quân bên phải, khỏi phải cuộn mới thấy nút. */
   .sheet:has(.sheet-body > .lead) { max-width: 940px; }
@@ -106,4 +105,12 @@
   .sheet-body:has(> .lead) > .lead { grid-row: span 12; }
   .sheet-body:has(> .lead) > :is(p, button) { grid-column: 2; }
   .sheet-body:has(> .lead) > .primary { position: sticky; bottom: -6px; }
+}
+/* Cửa sổ đủ ngang (máy tính, máy bảng, điện thoại cầm ngang) thì hai cột và lưới thẻ. */
+@media (min-width: 760px), (orientation: landscape) and (max-height: 520px) {
+  .cols { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 24px; }
+  .cols > .block + .block, .cols > .col + .block { border-top: 0; padding-top: 0; }
+  .luoi, .chapter { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; align-content: start; }
+  .luoi > :is(h3, p, details, form, .study, .job, .row, button), .chapter > :not(.quest) { grid-column: 1 / -1; }
+  .craft-list .gain > * { flex-shrink: 1; min-width: 0; }
 }
