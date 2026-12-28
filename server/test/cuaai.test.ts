@@ -105,6 +105,51 @@ describe("cửa ải", () => {
     expect(await start(await login("Anh"), outer)).toContain("đã kết thúc");
   });
 
+  it("phát lệnh công rồi không đủ người tới thì tự hủy, người vừa phát lệnh phải đợi mới phát lại được", async () => {
+    const [troll, real] = await ready(OPEN, EASY, ["Phá", "sa_lu"], ["Thật", "sa_lu"]) as [Device, Device];
+    expect(await troll.command({ t: "allyStarter" })).toBeNull();
+    expect(await real.command({ t: "allyCreate", name: "Hội Thật", tag: "THAT", color: 2 })).toBeNull();
+    const outer = gate(troll);
+    expect(await start(troll, outer)).toBeNull();
+    expect(await start(real, outer)).toContain("đang công ải này");
+    // Rút còn 1 phút cho bài thử đỡ phải ngồi chờ. Đường đi chơi thử nhanh gấp đôi nên là 30 giây.
+    const { muster } = PASS;
+    Object.assign(PASS, { muster: 1 });
+    try {
+      await real.until(() => gate(real).assault === null, 60_000);
+    } finally {
+      Object.assign(PASS, { muster });
+    }
+    expect(await start(troll, outer)).toContain("Đợi");
+    expect(await start(real, outer)).toBeNull();
+  }, 120_000);
+
+  it("hội đang công giải tán thì ải được nhả ngay", async () => {
+    const [troll, real] = await ready(OPEN, EASY, ["Phá", "sa_lu"], ["Thật", "sa_lu"]) as [Device, Device];
+    expect(await troll.command({ t: "allyStarter" })).toBeNull();
+    expect(await real.command({ t: "allyCreate", name: "Hội Thật", tag: "THAT", color: 2 })).toBeNull();
+    const outer = gate(troll);
+    expect(await start(troll, outer)).toBeNull();
+    expect(await troll.command({ t: "allyLeave" })).toBeNull();
+    await real.until(() => gate(real).assault === null, 10_000);
+    expect(await start(real, outer)).toBeNull();
+    // Lập lại hội làm quen cũng không phát lệnh lại được ngay.
+    expect(await troll.command({ t: "allyStarter" })).toBeNull();
+    expect(await real.command({ t: "allyLeave" })).toBeNull();
+    await troll.until(() => gate(troll).assault === null, 10_000);
+    expect(await start(troll, outer)).toContain("Đợi");
+  });
+
+  it("chưa phá Ải Ngoài thì không đưa quân đánh trùm trong Biên viễn được", async () => {
+    await ready(OPEN, EASY, ["Anh", "sa_lu"]);
+    const set = (key: string, value: unknown) => sql.query("insert into server_settings (key, value) values ($1, $2) on conflict (key) do update set value = excluded.value", [key, JSON.stringify(value)]);
+    await reboot(async () => { await set("trum", { bat: false, gio: [12], mau: 1 }); await set("goi_trum", { luc: Date.now(), trum: "co_muoi" }); }, 30);
+    const again = await login("Anh");
+    const list = () => again.all("bosses").at(-1)?.bosses.list ?? again.all("welcome")[0]!.bosses.list;
+    await again.until(() => list().length > 0, 40_000);
+    expect(await again.command({ t: "dispatch", troops: { "vach_da:1": 100 }, x: 0, y: 0, boss: { id: list()[0]!.id, face: 0 } })).toContain("chưa phá Ải Ngoài");
+  });
+
   it("Khung Giờ Chiến theo giờ Việt Nam", () => {
     // Thứ Ba 05/01/2027.
     const at = (time: string) => Date.parse(`2027-01-05T${time}:00+07:00`);
