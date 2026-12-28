@@ -2,13 +2,13 @@ import type { Report } from "@game/shared";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
-import { ResultSheet } from "../src/ui/ReportPanel.tsx";
+import { Entry } from "../src/ui/ReportPanel.tsx";
 
 const note = { kind: "note", id: "1", at: 0, x: 12, y: 34 } as const;
 
 function journal(report: Report) {
-  return renderToStaticMarkup(createElement(ResultSheet, {
-    report, onShow: () => undefined, onClose: () => undefined,
+  return renderToStaticMarkup(createElement(Entry, {
+    report, open: true, onToggle: () => undefined, onShow: () => undefined,
   }));
 }
 
