@@ -64,54 +64,69 @@ function Store({ camp }: { camp: CampState }) {
 }
 
 /** Nhà chưa có hoặc đang dựng. */
-function NewBuilding({ building, camp, origin, now, pace, run, onOpen, onPlace, onClose }: Props) {
-  const { name, use } = BUILDING[building];
-  const job = buildJobs(camp).find((j) => j.kind === "build" && j.building === building);
-  const price = upgradePrice(camp, building, origin);
-  const blocked = upgradeBlocked(camp, building);
-  const busy = freeBuilders(camp) <= 0;
+function NewBuilding(props: Props) {
+  const { name, use } = BUILDING[props.building];
   return (
-    <Sheet title={name} icon={<img className="sheet-icon" src={`/cong_trinh/icon_${building}.webp`} alt="" />} onClose={onClose}>
+    <Sheet title={name} icon={<img className="sheet-icon" src={`/cong_trinh/icon_${props.building}.webp`} alt="" />} onClose={props.onClose}>
       <p className="muted">{use}</p>
-      {job ? <JobLine job={job} title="Đang dựng" camp={camp} now={now} run={run} /> : (
-        <div className="block">
-          {benefits(building, camp, 1).map(([label, value]) => <p key={label} className="gain"><span>{label}</span><b>{value}</b></p>)}
-          <Cost cost={price.cost} camp={camp} seconds={price.seconds / pace} />
-          {blocked ? (
-            <>
-              <p className="warn">{blocked}</p>
-              <button className="primary" onClick={() => onOpen("nha_chinh")}>Xem các nghề</button>
-            </>
-          ) : (
-            <>
-              {busy ? <p className="warn">Cả hai đội xây đều đang bận.</p> : <Lack camp={camp} cost={price.cost} />}
-              <button className="primary" disabled={busy || !canPay(camp, price.cost)} onClick={() => onPlace(building)}><Icon name="xay_dung" />Chọn chỗ dựng</button>
-            </>
-          )}
-        </div>
-      )}
+      <BuildSteps {...props} />
     </Sheet>
   );
 }
 
-/** Danh sách nhà chưa dựng. Dựng nhà nào trước cũng được, nhà chưa mở thì hiện mờ và ghi còn thiếu gì. */
-export function BuildMenu({ camp, pace, onOpen, onPlace, onClose }: Pick<Props, "camp" | "pace" | "onOpen" | "onPlace" | "onClose">) {
+/** Những gì cần để dựng một nhà: công dụng bằng số, giá và nút chọn chỗ. */
+function BuildSteps({ building, camp, origin, now, pace, run, onOpen, onPlace }: Pick<Props, "building" | "camp" | "origin" | "now" | "pace" | "run" | "onOpen" | "onPlace">) {
+  const job = buildJobs(camp).find((j) => j.kind === "build" && j.building === building);
+  if (job) return <JobLine job={job} title="Đang dựng" camp={camp} now={now} run={run} />;
+  const price = upgradePrice(camp, building, origin);
+  const blocked = upgradeBlocked(camp, building);
+  const busy = freeBuilders(camp) <= 0;
+  return (
+    <div className="block">
+      {benefits(building, camp, 1).map(([label, value]) => <p key={label} className="gain"><span>{label}</span><b>{value}</b></p>)}
+      <Cost cost={price.cost} camp={camp} seconds={price.seconds / pace} />
+      {blocked ? (
+        <>
+          <p className="warn">{blocked}</p>
+          <button className="primary" onClick={() => onOpen("nha_chinh")}>Xem các nghề</button>
+        </>
+      ) : (
+        <>
+          {busy ? <p className="warn">Cả hai đội xây đều đang bận.</p> : <Lack camp={camp} cost={price.cost} />}
+          <button className="primary" disabled={busy || !canPay(camp, price.cost)} onClick={() => onPlace(building)}><Icon name="xay_dung" />Chọn chỗ dựng</button>
+        </>
+      )}
+    </div>
+  );
+}
+
+/** Nhà chưa dựng xếp thành lưới hình và tên, bấm vào nhà nào thì xem công dụng và giá của nhà đó. Nhà chưa mở thì hiện mờ và đứng sau. */
+export function BuildMenu(props: Pick<Props, "camp" | "origin" | "now" | "pace" | "run" | "onOpen" | "onPlace" | "onClose">) {
+  const { camp, onClose } = props;
   const waiting = BUILDINGS.filter((b) => !isStanding(camp, b)).sort((a, b) => Number(upgradeBlocked(camp, a) !== null) - Number(upgradeBlocked(camp, b) !== null));
-  const ready = freeBuilders(camp) > 0 && canPay(camp, NEW_BUILDING.cost);
+  const [picked, setPicked] = useState<Building | null>(null);
+  const chosen = picked && waiting.includes(picked) ? picked : waiting[0];
   return (
     <Sheet title="Dựng nhà" icon={<Icon name="xay_dung" size={52} />} onClose={onClose} wide>
-      {freeBuilders(camp) <= 0 && <p className="warn">Cả hai đội xây đều đang bận.</p>}
-      {waiting.map((b) => {
-        const need = upgradeBlocked(camp, b);
-        return (
-          <article key={b} className={`plan ${need ? "locked" : ""}`}>
-            <span className="plan-pic"><img src={`/cong_trinh/icon_${b}.webp`} alt="" />{need && <Icon name="khoa" size={24} />}</span>
-            <div><strong>{BUILDING[b].name}</strong><p className="muted">{BUILDING[b].use}</p><Cost cost={NEW_BUILDING.cost} camp={camp} seconds={NEW_BUILDING.seconds / pace} />{need && <p className="warn">{need}</p>}</div>
-            {need ? <button onClick={() => onOpen("nha_chinh")}>Xem</button> : <button className="primary" disabled={!ready} onClick={() => onPlace(b)}>Dựng</button>}
+      {chosen ? (
+        <div className="build">
+          <div className="choices build-grid">
+            {waiting.map((b) => {
+              const locked = upgradeBlocked(camp, b) !== null;
+              return (
+                <button key={b} className={`${b === chosen ? "on" : ""} ${locked ? "locked" : ""}`} aria-pressed={b === chosen} onClick={() => setPicked(b)}>
+                  <img src={`/cong_trinh/icon_${b}.webp`} alt="" />{BUILDING[b].name}{locked && <Icon name="khoa" size={20} />}
+                </button>
+              );
+            })}
+          </div>
+          <article className="build-info" aria-live="polite">
+            <header><img src={`/cong_trinh/icon_${chosen}.webp`} alt="" /><h3>{BUILDING[chosen].name}</h3></header>
+            <p>{BUILDING[chosen].use}</p>
+            <BuildSteps {...props} building={chosen} />
           </article>
-        );
-      })}
-      {waiting.length === 0 && <p>Bạn đã dựng đủ mọi loại nhà.</p>}
+        </div>
+      ) : <p>Bạn đã dựng đủ mọi loại nhà.</p>}
     </Sheet>
   );
 }
