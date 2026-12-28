@@ -3,8 +3,7 @@ import { Viewport } from "pixi-viewport";
 import {
   type Faction,
   type Ring,
-  PASS, PASS_NAME, PASS_STAGES, PASS_STAGE_NAME, type PassView, ALLY_COLORS, BEAST, CHUNK, FLAG, FOG_CELL, GENERAL, RING, RINGS, SIEGE, countTroops, facePoint, isSolo, leaderHp, marchAt, ringAt, soloRole, wallLeft, parseTroop, type BattleView, type BossView, type Disaster, type General, type Building, type FlagView, type OtherEntity, type OwnUnit, type Site, type Troops, barrierAt, Tile,
-} from "@game/shared";
+  PASS, PASS_NAME, PASS_STAGES, PASS_STAGE_NAME, type PassView, ALLY_COLORS, BEAST, CHUNK, FLAG, FOG_CELL, GENERAL, RING, RINGS, SIEGE, countTroops, facePoint, isSolo, leaderHp, marchAt, ringAt, wallLeft, type BattleView, type BossView, type Disaster, type General, type Building, type FlagView, type OtherEntity, type OwnUnit, type Site, barrierAt } from "@game/shared";, Tile,
 import { audio, roarOf, type Sound } from "../fx/audio.ts";
 import { reducedMotion } from "../fx/motion.ts";
 import { Numbers } from "../fx/numbers.ts";
@@ -18,6 +17,8 @@ import { LOW } from "../screen.ts";
 import { Barrier } from "./barrier.ts";
 import { Actor, FACTION_COLOR, frameOf, loadModel, type ActorLook, type Model } from "./actor.ts";
 import { battleAt, fightLeft } from "./battleClock.ts";
+import { mainBranch } from "./branch.ts";
+import { gathered } from "./gather.ts";
 import { ORDER_EFFECT, land, launch } from "./battleFx.ts";
 import { BOSS_HEIGHT, BossSprite, bossLook } from "./bossSprite.ts";
 import { CampScene, type CampLook } from "./campScene.ts";
@@ -525,6 +526,11 @@ export class MapView {
   /** aside: bề rộng phần bên phải đang bị thẻ che, tính bằng điểm màn hình. Chỗ cần xem nằm giữa phần còn lại. */
   focus(x: number, y: number, aside = 0): void {
     if (this.viewport) this.viewport.moveCenter(x * TILE_W + aside / 2 / this.viewport.scale.x, y * TILE_H);
+  }
+
+  /** Như focus, nhưng đặt chỗ cần xem cao hơn giữa màn, khỏi bị thẻ đạo quân ở đáy che. */
+  reveal(x: number, y: number): void {
+    if (this.viewport) this.focus(x, y + Math.min(CARDS, this.viewport.screenHeight * 0.4) / 2 / this.viewport.scale.y / TILE_H);
   }
 
   /** Phóng to hay thu nhỏ quanh giữa màn hình, cho nút trên bản đồ. */
@@ -1132,6 +1138,7 @@ export class MapView {
         const fit = countTroops(army.troops);
         const hp = alone ? leaderHp(camp!, army.leaders!.chief, now, pace) : 0;
         actor.setStrength(alone ? hp / 100 : fit / Math.max(1, fit + countTroops(army.wounded)));
+        actor.setFill(gathering ? gathered(army, now) : null);
         actor.caption = !unit.march && atGate(at) ? "" : `${alone ? `${GENERAL[army.leaders!.chief].name} ${Math.round(hp)}%` : `${fit} lính`}${gathering ? " đang thu thập" : ""}`;
       }
     }
@@ -1455,13 +1462,6 @@ function orderAt(battle: BattleView, chief: General, since: number, until: numbe
 }
 
 const titled = (tag: string | null | undefined, name: string) => (tag ? `[${tag}] ${name}` : name);
-
-/** Binh chủng đông nhất quyết định hình của cả đạo. */
-function mainBranch(troops: Troops, wounded: Troops, chief?: General): string {
-  const all = { ...wounded, ...troops };
-  const [first] = Object.keys(all).sort((a, b) => all[b]! - all[a]!);
-  return first ? parseTroop(first).branch : chief ? soloRole(chief) : "vach_da";
-}
 
 /** Đoán chỗ đứng trong vài giây máy chủ cho phép, hết hạn thì đứng yên chờ tin mới. */
 function predict({ x, y, vx, vy, at, until }: OtherEntity, now: number): { x: number; y: number } {

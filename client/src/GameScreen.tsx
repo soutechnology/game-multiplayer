@@ -18,6 +18,7 @@ import { battleAt } from "./game/battleClock.ts";
 import { MapView, type MapPlace } from "./game/MapView.ts";
 import { GameClient, logout } from "./net.ts";
 import { cardAside } from "./screen.ts";
+import { ArmyDock } from "./ui/ArmyDock.tsx";
 import { GiftNotice } from "./ui/GiftNotice.tsx";
 import { BossBanner, BossCard, BossPanel, bossHeadline } from "./ui/BossCards.tsx";
 import { AlliancePanel, newsText } from "./ui/AlliancePanel.tsx";
@@ -509,6 +510,12 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
     return view && !exempt(camp, { strikeAt: now, week: 1 }, nature.exemptDays, pace) ? foodCut(view.luong) : 0;
   };
   const armies = units.filter((u) => u.army && !u.army.garrison);
+  const unitName = (unit: OwnUnit) => unit.army?.garrison ? "Đội giữ rào" : unit.army ? `${squadName(unit)} ${armies.indexOf(unit) + 1}` : `Trinh sát ${units.filter((u) => !u.army).indexOf(unit) + 1}`;
+  /** Đội đang hiện thẻ ở đáy. Không chọn đội nào thì đáy để trống cho bản đồ. */
+  const shown = units.find((u) => u.id === selectedId);
+  // Vào trận thì mở sẵn thẻ của đạo đó, để thấy nút Nhanh x2 và Bỏ qua trận.
+  const inFight = units.find(({ army }) => (army?.task.kind === "fight" || army?.task.kind === "duel") && army.task.until !== null)?.id;
+  useEffect(() => { if (inFight) setSelectedId(inFight); }, [inFight]);
   const power = campPower(camp, units.flatMap(({ army }) => (army ? [army.troops, army.wounded, ...(army.cargo ? [army.cargo.troops, army.cargo.wounded] : [])] : [])));
   const leading = units.flatMap(({ army }) => [army?.leaders, army?.cargo?.leaders]).flatMap((l): General[] => (l ? [l.chief, ...(l.deputy ? [l.deputy] : [])] : []));
   const lore = useMemo(() => ({
@@ -629,6 +636,18 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
       </header>
 
       {view === "map" && <MiniMap client={client} map={stage} player={player} units={units} flags={flags} />}
+      {units.length > 0 && <ArmyDock
+        units={units} faction={player.faction} now={now} selectedId={selectedId} nameOf={unitName} about={(unit) => doing(unit, now)}
+        inDanger={(unit) => deathWarning(unit, camp, now, pace) !== null}
+        onPick={(unit) => {
+          const { x, y } = client.unitPosition(unit);
+          setSelectedId(unit.id);
+          setTarget(null);
+          setPanel(null);
+          setView("map");
+          map.current?.reveal(x, y);
+        }}
+      />}
       {view === "map" && (
         <div className="map-tools">
           <button onClick={() => { setTarget(null); map.current?.focus(player.camp.x, player.camp.y); }}>Về trại</button>
@@ -669,21 +688,15 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
             onMarch={async (unitId, goal) => { setTarget(null); await run({ t: "march", unitId, x: target.x, y: target.y, ...goal }); }}
           />
         )}
-        {view === "map" && !target && (
-          <nav className="units" aria-label="Các đội">
-            {units.map((unit, i) => (
-              <UnitCard
-                key={unit.id} unit={unit} now={now} selected={unit.id === selectedId}
-                name={unit.army?.garrison ? "Đội giữ rào" : unit.army ? `${squadName(unit)} ${armies.indexOf(unit) + 1}` : `Trinh sát ${units.slice(0, i + 1).filter((u) => !u.army).length}`}
-                onScout={() => { setTarget(null); setSelectedId(unit.id); setScouting(unit.id); }}
-                onFocus={() => {
-                  setSelectedId(unit.id);
-                  const { x, y } = client.unitPosition(unit);
-                  map.current?.focus(x, y);
-                }}
-                run={run} camp={camp} pace={pace} outposts={outposts} home={player.camp} fleet={unit.army && !isFleet(unit.army.troops) && !isAirborne(unit.army.troops) ? boatFor(unit, units) : undefined}
-              />
-            ))}
+        {view === "map" && !target && shown && (
+          <nav className="units" aria-label="Đội đang chọn">
+            <UnitCard
+              key={shown.id} unit={shown} now={now} name={unitName(shown)}
+              onScout={() => { setTarget(null); setScouting(shown.id); }}
+              onFocus={() => { const { x, y } = client.unitPosition(shown); map.current?.reveal(x, y); }}
+              onClose={() => setSelectedId(null)}
+              run={run} camp={camp} pace={pace} outposts={outposts} home={player.camp} fleet={shown.army && !isFleet(shown.army.troops) && !isAirborne(shown.army.troops) ? boatFor(shown, units) : undefined}
+            />
           </nav>
         )}
         {!target && lastLine && (
@@ -1078,8 +1091,8 @@ function boatFor(unit: OwnUnit, units: readonly OwnUnit[]): OwnUnit | undefined 
     && Math.hypot(u.x - unit.x, u.y - unit.y) <= NAVY.reach + 1 && cargoRoom(u.army.troops, u.army.leaders) >= count);
 }
 
-function UnitCard({ unit, name, now, selected, onFocus, run, camp, pace, outposts, home, fleet, onScout }: {
-  unit: OwnUnit; name: string; now: number; selected: boolean; onFocus: () => void; run: Run; camp: CampState; pace: number; outposts: readonly Outpost[]; home: { x: number; y: number }; fleet: OwnUnit | undefined; onScout: () => void;
+function UnitCard({ unit, name, now, onFocus, onClose, run, camp, pace, outposts, home, fleet, onScout }: {
+  unit: OwnUnit; name: string; now: number; onFocus: () => void; onClose: () => void; run: Run; camp: CampState; pace: number; outposts: readonly Outpost[]; home: { x: number; y: number }; fleet: OwnUnit | undefined; onScout: () => void;
 }) {
   const { army, march } = unit;
   const working = army && "until" in army.task && army.task.until !== null;
@@ -1090,7 +1103,7 @@ function UnitCard({ unit, name, now, selected, onFocus, run, camp, pace, outpost
   const shelter = near && army && canRest(unit) && army.task.kind !== "rest" ? near : undefined;
   const danger = deathWarning(unit, camp, now, pace);
   return (
-    <div className={`unit ${selected ? "selected" : ""}`}>
+    <div className="unit selected">
       <button className="unit-main" onClick={onFocus}><strong>{name}</strong><span>{doing(unit, now)}</span>{army && !army.garrison && <ArmyBars army={army} camp={camp} now={now} pace={pace} />}{danger && <span className="danger">{danger}</span>}</button>
       {shelter && <button className="primary" onClick={() => run({ t: "march", unitId: unit.id, x: shelter.x, y: shelter.y })}>Về doanh trại</button>}
       {fleet && <button className="primary" onClick={() => run({ t: "board", unitId: unit.id, fleet: fleet.id })}>{isAirborne(fleet.army!.troops) ? "Lên giỏ Bồ Nông" : "Lên thuyền"}</button>}
@@ -1101,6 +1114,7 @@ function UnitCard({ unit, name, now, selected, onFocus, run, camp, pace, outpost
       {army?.garrison ? null : army ? (army.task.kind !== "return" || !march) && !fighting && <button onClick={() => run({ t: "recall", unitId: unit.id })}>{isFleet(army.troops) ? <><Icon name="hoi_quan" />Về bến</> : <><Icon name="hoi_quan" />Về trại</>}</button>
         : march ? <button onClick={() => run({ t: "stop", unitId: unit.id })}>Dừng</button>
         : <><button className="primary" onClick={onScout}><Icon name="do_tham" />Dò tiếp</button><button onClick={() => run({ t: "march", unitId: unit.id, x: home.x, y: home.y + 2 })}><Icon name="hoi_quan" />Về trại</button></>}
+      <CloseButton onClick={onClose} />
     </div>
   );
 }
