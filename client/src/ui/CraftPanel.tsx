@@ -183,7 +183,7 @@ export function Tidy({ camp, pace, run }: Pick<Props, "camp" | "pace" | "run">) 
   const waiting = untidyYards(camp, pace).length;
   return (
     <div className="block">
-      <button className={waiting ? "primary" : ""} disabled={!waiting} onClick={() => run({ t: "tidy" })}>{waiting ? `Dọn ${waiting} bãi trong trại` : "Hôm nay đã dọn xong các bãi"}</button>
+      <button className={waiting ? "primary" : ""} disabled={!waiting} onClick={() => run({ t: "tidy" })}>{waiting ? `Thu tài nguyên và dọn ${waiting} bãi` : "Hôm nay đã dọn xong các bãi"}</button>
       {waiting > 0 && <p className="muted">Mỗi bãi được {num(craftRules().points.don_bai)} điểm Hái lượm, mỗi ngày một lần.</p>}
     </div>
   );

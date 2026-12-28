@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import {
   FLAME_NAME, aidLeader, flameRules, flamesToFinish, flamesToStudy, leaderAid,
   DAILY_REWARD, claimEvent, tally, dailyClaimed, dailyReady, markDaily, rewardBag,
-  BRANCH, FLYER, GENERAL, SHIP, REGIONAL_TRAINING, TIER, TRAINING, addTroops, batchLimit, breakGear, pickGear, tradeGear, wearGear, batchPart, branchUnlocked, canFinishFree, canPay, canPlace, carve, carveBlocked, chooseQuirk, countTroops, craftSpeed, isShort, thriftPace, cureBlocked, guardBlocked, guardPrice, prepareCamp, repairBlocked, startCure, startRepair, doneToday, untidyYards, earn, freeBuilders, healPrice, isFlyer, isRegional, isShip, isStanding, learnPrice, raiseSkill, regionalBlocked, skillBlocked, troopKey, unlockBlocked, unlockLeader, openChapters, CHAPTERS, pay, questDone, questReward, quirkBlocked, recruitLimit, resplitBlocked, studyPrice, trainPrice, upgradeBlocked, upgradePrice, PRODUCER, BUILDINGS, MATERIAL_NAME, returnMaterials, materialsHeld, materialsNeeded, takeMaterials, troopMaterial,
+  BRANCH, FLYER, GENERAL, SHIP, REGIONAL_TRAINING, TIER, TRAINING, addTroops, batchLimit, breakGear, pickGear, tradeGear, wearGear, batchPart, branchUnlocked, canFinishFree, canPay, canPlace, carve, carveBlocked, chooseQuirk, countTroops, craftSpeed, isShort, thriftPace, cureBlocked, guardBlocked, guardPrice, prepareCamp, repairBlocked, startCure, startRepair, collectYards, doneToday, untidyYards, earn, freeBuilders, healPrice, isFlyer, isRegional, isShip, isStanding, learnPrice, raiseSkill, regionalBlocked, skillBlocked, troopKey, unlockBlocked, unlockLeader, openChapters, CHAPTERS, pay, questDone, questReward, quirkBlocked, recruitLimit, resplitBlocked, studyPrice, trainPrice, upgradeBlocked, upgradePrice, PRODUCER, BUILDINGS, MATERIAL_NAME, returnMaterials, materialsHeld, materialsNeeded, takeMaterials, troopMaterial,
   type Barracks, type Branch, type CampState, type Command, type General, type Job, type LearnRules, type NatureEvent, type Zone, type Origin, type Price, type Regional, type Tier, type Troop, type Troops, type Yard, type Materials,
 } from "@game/shared";
 import { CommandError } from "./errors.ts";
@@ -246,10 +246,15 @@ export function applyOrder(camp: CampState, order: CampOrder, origin: Origin, bo
     }
     case "tidy": {
       const waiting = untidyYards(camp, pace);
-      if (!waiting.length) throw new CommandError("Hôm nay các bãi đã dọn xong rồi.");
+      const held = Object.values(camp.lore.yard ?? {}).some((n) => n >= 1);
+      if (!waiting.length && !held) throw new CommandError("Hôm nay các bãi đã dọn xong rồi, chưa có gì để thu.");
+      collectYards(camp);
+      // Điểm nghề vẫn chỉ tính lần đầu mỗi ngày.
       for (const b of waiting) earn(camp, "don_bai", pace, { once: `don:${b}` });
-      camp.stats.tidied++;
-      tally(camp, "tidied", 1);
+      if (waiting.length) {
+        camp.stats.tidied++;
+        tally(camp, "tidied", 1);
+      }
       return;
     }
     case "resplit": {
