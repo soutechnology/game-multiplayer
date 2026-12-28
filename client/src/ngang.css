@@ -71,7 +71,7 @@
   .sheet-body { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
   .sheet-body > :only-child, .sheet-body > p, .sheet-body > h3, .sheet-body > .cost { grid-column: 1 / -1; }
   /* Bảng kết quả chỉ có thẻ trận và nút Đóng: mỗi thứ một dòng, không chia cột. */
-  .sheet-body > article.report, .sheet-body > article.report + button { grid-column: 1 / -1; }
+  .sheet-body > article.nk, .sheet-body > article.nk + button { grid-column: 1 / -1; }
   .block + .block { border-top: 0; padding-top: 0; }
   /* Đưa quân: lính ở cột trái, tướng cùng số liệu và nút xuất quân ở cột phải. */
   /* Ô chọn tướng co theo bề ngang cột, không đẩy khung tràn khỏi bảng. */
