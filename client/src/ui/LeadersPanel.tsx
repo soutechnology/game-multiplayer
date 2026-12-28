@@ -10,6 +10,7 @@ import { leaderLine } from "../fx/lines.ts";
 import { hpWait } from "./OutpostCards.tsx";
 import { GearTab, WornCells, livePick, type Pick } from "./Gear.tsx";
 import { CloseButton, Icon, Progress, SheetPhaseContext, duration, num, type Run } from "./common.tsx";
+import { Select } from "./Select.tsx";
 
 const portrait = (general: General) => `/tuong/${general}.webp`;
 export const Portrait = ({ general, size = 56 }: { general: General; size?: number }) => <img className="portrait" src={portrait(general)} alt="" width={size} height={size} loading="lazy" />;
@@ -236,18 +237,18 @@ export function LeadPicker({ camp, troops, busy, now, pace, lead, onChange, calm
       {chief && <Portrait general={chief} size={64} />}
       <div>
         <label className="field">Tướng dẫn quân
-          <select value={chief ?? ""} onChange={(e) => {
-            const next = e.target.value as General | "";
+          <Select value={chief ?? ""} onChange={(v) => {
+            const next = v as General | "";
             onChange(next ? { chief: next, beat: lead?.beat ?? 1, ...(lead?.deputy && lead.deputy !== next && { deputy: lead.deputy }) } : null);
-          }}><option value="">Không có tướng</option>{free.map(option)}</select>
+          }}><option value="">Không có tướng</option>{free.map(option)}</Select>
         </label>
         {chief && lead && (
           <>
             {free.length > 1 && <label className="field">Phó tướng
-              <select value={lead.deputy ?? ""} onChange={(e) => onChange({ chief, beat: lead.beat, ...(e.target.value && { deputy: e.target.value as General }) })}><option value="">Không có</option>{free.filter((g) => g !== chief).map(option)}</select>
+              <Select value={lead.deputy ?? ""} onChange={(v) => onChange({ chief, beat: lead.beat, ...(v && { deputy: v as General }) })}><option value="">Không có</option>{free.filter((g) => g !== chief).map(option)}</Select>
             </label>}
             {!calm && beats > 0 && <label className="field">Ra lệnh {GENERAL[chief].order} ở
-              <select value={lead.beat} onChange={(e) => onChange({ ...lead, beat: Number(e.target.value) })}>{Array.from({ length: BATTLE.maxBeats }, (_, i) => <option key={i} value={i + 1}>nhịp {i + 1}</option>)}</select>
+              <Select value={lead.beat} onChange={(v) => onChange({ ...lead, beat: Number(v) })}>{Array.from({ length: BATTLE.maxBeats }, (_, i) => <option key={i} value={i + 1}>nhịp {i + 1}</option>)}</Select>
             </label>}
             {!calm && <>
               <Fit general={chief} troops={troops} />
@@ -283,13 +284,13 @@ export function ChiefStep({ camp, busy, now, pace, lead, onChange, calm, onNext 
         })}
       </div>
       {chief && lead && deputies.length > 0 && <label className="field">Phó tướng
-        <select value={lead.deputy ?? ""} onChange={(e) => onChange({ chief, beat: lead.beat, ...(e.target.value && { deputy: e.target.value as General }) })}>
+        <Select value={lead.deputy ?? ""} onChange={(v) => onChange({ chief, beat: lead.beat, ...(v && { deputy: v as General }) })}>
           <option value="">Không có</option>
           {deputies.map((g) => <option key={g} value={g}>{GENERAL[g].name}, cấp {camp.leaders.owned[g]!.level}</option>)}
-        </select>
+        </Select>
       </label>}
       {!calm && chief && lead && beats > 0 && <label className="field">Ra lệnh {GENERAL[chief].order} ở
-        <select value={lead.beat} onChange={(e) => onChange({ ...lead, beat: Number(e.target.value) })}>{Array.from({ length: BATTLE.maxBeats }, (_, i) => <option key={i} value={i + 1}>nhịp {i + 1}</option>)}</select>
+        <Select value={lead.beat} onChange={(v) => onChange({ ...lead, beat: Number(v) })}>{Array.from({ length: BATTLE.maxBeats }, (_, i) => <option key={i} value={i + 1}>nhịp {i + 1}</option>)}</Select>
       </label>}
       <button className="primary" disabled={!chief} onClick={onNext}>Chọn lính đi theo</button>
       <button onClick={() => { onChange(null); onNext(); }}>Đi không có tướng</button>
