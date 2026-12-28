@@ -1,9 +1,9 @@
 import { useContext, useEffect, useState } from "react";
 import {
-  FLAME_NAME, GEAR, GEAR_KINDS, GEAR_RULE, GRADES, GRADE_NAME, MATERIALS, MATERIAL_NAME, RESOURCES, RESOURCE_NAME, TROOPS, BRANCH, gearName, gearShare, troopMaterial,
+  FLAME_NAME, GEAR, GEAR_KINDS, GEAR_RULE, GRADES, GRADE_NAME, MATERIALS, MATERIAL_NAME, RESOURCES, RESOURCE_NAME, TROOPS, BRANCH, gearName, gearShare, troopMaterial, MOVE_ORDER, moveOrderPrice,
   type CampState, type Good, type Grade,
 } from "@game/shared";
-import { CloseButton, Icon, SheetPhaseContext, homeOf, iconSrc, num, brief } from "./common.tsx";
+import { CloseButton, Icon, SheetPhaseContext, homeOf, iconSrc, num, brief, type Run } from "./common.tsx";
 
 const KINDS = {
   het: ["Tất cả", "kho_do"], tai: ["Tài nguyên", "luong"], vat: ["Vật liệu", "go_noi"], do: ["Trang bị", "tan_cong"], quy: ["Đồ quý", "diem_trieu"],
@@ -27,7 +27,7 @@ const RESOURCE_USE: Record<(typeof RESOURCES)[number], string> = {
 const percent = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 1 });
 
 /** Mọi thứ trại đang giữ. Tài nguyên và vật liệu luôn hiện, kể cả khi bằng 0, để biết còn thiếu gì mà đi lấy. */
-function holdings(camp: CampState, gather: (good: Good) => void, leaders: () => void): Item[] {
+function holdings(camp: CampState, gather: (good: Good) => void, leaders: () => void, craftMove: () => void): Item[] {
   const { gear, shards } = camp.leaders;
   const wear = { label: "Mở phòng tướng", run: leaders };
   const items: Item[] = [
@@ -36,6 +36,11 @@ function holdings(camp: CampState, gather: (good: Good) => void, leaders: () => 
       go: { label: "Đi lấy", run: () => gather(r) },
     })),
     { id: "phut", kind: "tai", name: "Phút rút ngắn", picture: iconSrc("toc_do"), count: Math.floor(camp.speedupMinutes), text: "Dùng khi dựng nhà, luyện lính hoặc chữa thương để xong sớm hơn." },
+    {
+      id: "lenh_doi", kind: "quy", name: MOVE_ORDER.name, picture: iconSrc("hanh_quan"), count: camp.moveOrders,
+      text: `Bấm vào một chỗ đất trống trên bản đồ để dời trại tới đó, không cần đất liên minh. Đánh trùm được thưởng thêm. Chế một cái tốn ${RESOURCES.filter((r) => moveOrderPrice(camp)[r]).map((r) => `${num(moveOrderPrice(camp)[r]!)} ${RESOURCE_NAME[r].toLowerCase()}`).join(", ")}.`,
+      go: { label: "Chế thêm", run: craftMove },
+    },
     ...MATERIALS.map((m): Item => ({
       id: m, kind: "vat", name: MATERIAL_NAME[m], picture: iconSrc(m), count: Math.floor(camp.lore.materials[m] ?? 0),
       text: `Có ở ${homeOf(m).toLowerCase()}. Dùng để luyện ${TROOPS.filter((t) => troopMaterial(t) === m).map((t) => BRANCH[t].name).join(", ")}. Không ai cướp được vật liệu trong trại.`,
@@ -62,7 +67,7 @@ function holdings(camp: CampState, gather: (good: Good) => void, leaders: () => 
 }
 
 /** Thùng đồ: khung đá như phòng tướng. Bên trái chọn ngăn, giữa là các ô đồ, bên phải soi món đang chọn. */
-export function BagPanel({ camp, onGather, onLeaders, onClose }: { camp: CampState; onGather: (good: Good) => void; onLeaders: () => void; onClose: () => void }) {
+export function BagPanel({ camp, run, onGather, onLeaders, onClose }: { camp: CampState; run: Run; onGather: (good: Good) => void; onLeaders: () => void; onClose: () => void }) {
   const phase = useContext(SheetPhaseContext);
   const [kind, setKind] = useState<Kind>("het");
   const [chosen, setChosen] = useState("luong");
@@ -71,7 +76,7 @@ export function BagPanel({ camp, onGather, onLeaders, onClose }: { camp: CampSta
     addEventListener("keydown", close);
     return () => removeEventListener("keydown", close);
   }, [onClose]);
-  const all = holdings(camp, onGather, onLeaders);
+  const all = holdings(camp, onGather, onLeaders, () => void run({ t: "moveOrderCraft" }));
   const found = all.filter((i) => kind === "het" || i.kind === kind);
   const item = found.find((i) => i.id === chosen) ?? found[0];
   return (

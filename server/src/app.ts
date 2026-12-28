@@ -6,7 +6,7 @@ import fastifyStatic from "@fastify/static";
 import websocket from "@fastify/websocket";
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from "fastify";
 import { sql } from "kysely";
-import { BAD_MESSAGE, CHOOSING, ClientMessage, FACTIONS, LoginBody, MovedBody, PasswordBody, RecoverBody, RecoveryBody, RegisterBody, StartBody, type AuthResult, type Command, type FactionsResult, type RecoveryResult, type ServerMessage, type SignupPuzzle } from "@game/shared";
+import { BAD_MESSAGE, CHOOSING, INVITE_GONE, ClientMessage, FACTIONS, LoginBody, MovedBody, PasswordBody, RecoverBody, RecoveryBody, RegisterBody, StartBody, type AuthResult, type Command, type FactionsResult, type RecoveryResult, type ServerMessage, type SignupPuzzle } from "@game/shared";
 import { changePassword, checkLogin, checkRecovery, createSession, deleteSession, findSession, hashPassword, renewRecovery, resetPassword } from "./auth.ts";
 import { createAdminApi } from "./adminApi.ts";
 import { adVerifiers, type AdVerifiers } from "./ads.ts";
@@ -14,6 +14,7 @@ import { noteEvent } from "./notices.ts";
 import { connect } from "./db.ts";
 import { CommandError, NoSeat } from "./errors.ts";
 import { guardGate } from "./gate.ts";
+import { admit, barred, checkCode, inviteRequired, withInvite } from "./invites.ts";
 import { frontPage, phoneRefused } from "./page.ts";
 import { SignupGuard } from "./signup.ts";
 import { World, type Viewer } from "./world.ts";
@@ -55,6 +56,10 @@ export interface AppOptions {
   adminApiKey?: string | null;
   /** Chống máy tạo tài khoản hàng loạt. Chỉ tắt khi kiểm thử. */
   signupGuard?: boolean;
+  /** Theo công tắc mã mời ở trang quản trị. Chỉ tắt khi kiểm thử. */
+  inviteGate?: boolean;
+  /** Bao lâu một lần đẩy người đang chơi mà không còn giữ mã ra ngoài. */
+  gateSweepMs?: number;
   /** Số của thế giới này. Từ 2 trở đi là thế giới phụ, do thế giới 1 bật lên. */
   world?: number;
   /** Mở tối đa bao nhiêu thế giới khi đông người. Để 1 thì không tự mở thêm. */
@@ -70,7 +75,7 @@ export interface AppOptions {
 /** Các đường dẫn để vào chơi. */
 const PLAY_ROUTES = /^\/(ws|api\/(register|start|login|signup-puzzle|factions))(\?|$|\/)/;
 
-export async function createApp({ databaseUrl, appOrigins = [], logger = false, pace = 1, signupGuard = true, supportUrl = null, phonePlay = false, trustProxy = [], gateKey = null, adminPassword = null, adminApiKey = null, world: number = 1, maxWorlds = 1, ads = adVerifiers() }: AppOptions): Promise<FastifyInstance> {
+export async function createApp({ databaseUrl, appOrigins = [], logger = false, pace = 1, signupGuard = true, inviteGate = true, gateSweepMs = 10_000, supportUrl = null, phonePlay = false, trustProxy = [], gateKey = null, adminPassword = null, adminApiKey = null, world: number = 1, maxWorlds = 1, ads = adVerifiers() }: AppOptions): Promise<FastifyInstance> {
   // Kiểm trước khi mở gì, để sai cấu hình thì dừng ngay.
   if (adminPassword && adminPassword.length < 12) throw new Error("ADMIN_PASSWORD phải dài ít nhất 12 ký tự.");
   if (adminApiKey && adminApiKey.length < 32) throw new Error("ADMIN_API_KEY phải dài ít nhất 32 ký tự.");
@@ -86,7 +91,7 @@ export async function createApp({ databaseUrl, appOrigins = [], logger = false, 
 
   const app = Fastify({ logger, bodyLimit: 16 * 1024, trustProxy: trustProxy.length > 0 && trustProxy });
   // Thế giới 1 đứng ra đón mọi người chơi rồi đưa ai về thế giới nấy.
-  const worlds = number === 1 ? new Worlds(db, { databaseUrl, appOrigins, pace, supportUrl, trustProxy, logger }, maxWorlds, app.log) : null;
+  const worlds = number === 1 ? new Worlds(db, { databaseUrl, appOrigins, pace, supportUrl, trustProxy, logger, inviteGate }, maxWorlds, app.log) : null;
   // Quản trị viên chỉ có một danh sách, nằm ở thế giới 1.
   const adminDb = number === 1 ? db : connect(databaseUrl);
   await noteEvent(adminDb, "he_thong", 1, number === 1 ? "Máy chủ game vừa bật" : `Thế giới ${number} vừa bật`);
@@ -134,7 +139,8 @@ export async function createApp({ databaseUrl, appOrigins = [], logger = false, 
   // Người đã đăng nhập ở thế giới khác: chuyển cả yêu cầu sang đó.
   app.addHook("preHandler", async (request, reply) => {
     const home = worldOfToken(request.headers.authorization?.replace(/^Bearer /, "") ?? "");
-    if (worlds && home > 1 && worlds.has(home)) return worlds.forward(home, request, reply);
+    // Ghi danh luôn làm ở thế giới 1: mã mời và bài toán đăng ký đều kiểm ở đây.
+    if (worlds && home > 1 && worlds.has(home) && request.routeOptions.url !== "/api/register") return worlds.forward(home, request, reply);
   });
   const authLimit = { config: { rateLimit: { max: 10, timeWindow: "1 minute" } } };
 
@@ -142,17 +148,34 @@ export async function createApp({ databaseUrl, appOrigins = [], logger = false, 
   const pruning = setInterval(() => guard.prune(), 3_600_000);
   app.addHook("onClose", async () => clearInterval(pruning));
 
+  // Tắt một mã hay bật cổng thì người đang chơi mà không còn mã cũng phải ra. Mỗi thế giới tự rà người của mình.
+  const sweeping = inviteGate && setInterval(() => {
+    barred(db, [...new Set([...world.viewers].map((v) => v.playerId))])
+      .then((ids) => ids.forEach((id) => world.kick(id, INVITE_GONE)))
+      .catch((error) => app.log.error(error));
+  }, gateSweepMs);
+  app.addHook("onClose", async () => { if (sweeping) clearInterval(sweeping); });
+
+  /** Trang gác cổng hỏi mã còn bật không. Không tính lượt: lượt chỉ tính lúc gắn mã vào tài khoản. */
+  app.post("/api/gate", { config: { rateLimit: { max: 20, timeWindow: "1 minute" } } }, async (request) => {
+    const { code } = (request.body ?? {}) as { code?: unknown };
+    if (inviteGate) await checkCode(db, typeof code === "string" ? code.slice(0, 40) : "");
+    return { ok: true };
+  });
+
   app.post("/api/signup-puzzle", { config: { rateLimit: { max: 30, timeWindow: "1 minute" } } }, async (request): Promise<SignupPuzzle> => guard.puzzle(request.ip));
 
   app.post("/api/register", authLimit, async (request, reply): Promise<AuthResult> => {
     const body = (prefix && request.headers[MOVED] ? MovedBody : RegisterBody).safeParse(request.body);
     if (!body.success) return reply.code(400).send({ error: body.error.issues[0]!.message });
-    const { name, password, faction, origin, leader, proof } = body.data;
+    const { name, password, faction, origin, leader, proof, invite } = body.data;
     const here = async () => {
       const hash = await hashPassword(password);
       return createSession(db, faction ? await world.register(name, hash, faction, origin, leader) : await world.signUp(name, hash), prefix);
     };
-    const create = () => (!worlds ? here() : faction ? worlds.register(body.data, request.ip, here) : worlds.signUp(name, here));
+    const enrol = () => (!worlds ? here() : faction ? worlds.register(body.data, request.ip, here) : worlds.signUp(name, here));
+    // Thế giới phụ chỉ nhận tài khoản do thế giới 1 gửi sang, nên mã mời đã được kiểm rồi.
+    const create = () => (inviteGate && number === 1 ? withInvite(db, invite, name, enrol) : enrol());
     const token = await (signupGuard ? guard.pass(request.ip, proof, create) : create());
     return faction ? { token } : { token, choosing: true };
   });
@@ -171,6 +194,7 @@ export async function createApp({ databaseUrl, appOrigins = [], logger = false, 
     const body = StartBody.safeParse(request.body);
     if (!body.success) return reply.code(400).send({ error: body.error.issues[0]!.message });
     const { faction, origin, leader } = body.data;
+    if (inviteGate && (await barred(db, [playerId])).length) throw new CommandError(INVITE_GONE);
     const here = async () => { await world.chooseFaction(playerId, faction, origin, leader); return token; };
     return { token: await (worlds && !world.players.has(playerId) ? worlds.start(playerId, body.data, request.ip, here) : here()) };
   });
@@ -182,6 +206,7 @@ export async function createApp({ databaseUrl, appOrigins = [], logger = false, 
     const id = body.success ? await checkLogin(db, body.data.name, body.data.password) : null;
     if (!id) return reply.code(401).send({ error: "Tên hoặc mật khẩu chưa đúng." });
     requireUnlocked(id);
+    if (inviteGate) await admit(db, id, body.data!.invite);
     return enter(id);
   });
 
@@ -219,6 +244,8 @@ export async function createApp({ databaseUrl, appOrigins = [], logger = false, 
     if (id) requireUnlocked(id);
     if (!id || !(await resetPassword(db, id, code, password))) return reply.code(401).send({ error: "Tên hoặc mã khôi phục chưa đúng. Mỗi mã chỉ dùng được một lần." });
     world.kick(id, "Mật khẩu vừa được đặt lại bằng mã khôi phục. Bạn đăng nhập lại bằng mật khẩu mới nhé.");
+    // Mã khôi phục đã dùng xong, nên chỉ báo người chưa giữ mã mời sang đăng nhập để nhập mã.
+    if (inviteGate && (await barred(db, [id])).length) throw new CommandError("Đã đổi mật khẩu. Bạn đăng nhập bằng mật khẩu mới nhé.");
     return enter(id);
   });
 
@@ -250,7 +277,7 @@ export async function createApp({ databaseUrl, appOrigins = [], logger = false, 
   });
 
   /** Để trang web đếm ngược tới giờ mở máy chủ. */
-  app.get("/api/opening", async () => ({ opensAt: world.openedAt, open: world.openedAt <= Date.now() }));
+  app.get("/api/opening", async () => ({ opensAt: world.openedAt, open: world.openedAt <= Date.now(), invite: inviteGate && (await inviteRequired(adminDb)) }));
 
   // Client ghi số thế giới ngay trên đường dẫn, nên giao được đường nối trước khi bắt tay.
   const toHomeWorld = async (request: FastifyRequest, reply: FastifyReply) => {
@@ -337,6 +364,10 @@ export async function createApp({ databaseUrl, appOrigins = [], logger = false, 
         const playerId = await findSession(db, message.token);
         // Phiên của người bị khóa đã xóa cùng lúc khóa. Hỏi lại trong bộ nhớ để người vừa nối vào đúng lúc đó cũng không lọt.
         if (!playerId || world.moderation.lockText(playerId)) return socket.close(4401, "token");
+        if (inviteGate && (await barred(db, [playerId])).length) {
+          send({ t: "bye", text: INVITE_GONE });
+          return socket.close(4401, "bye");
+        }
         if (!world.players.has(playerId)) return socket.close(CHOOSING, "choosing");
         if (socket.readyState !== socket.OPEN) return;
         if ([...world.viewers].filter((v) => v.playerId === playerId).length >= MAX_SOCKETS_PER_PLAYER) return socket.close(4429, "many");
@@ -401,7 +432,7 @@ function run(world: World, playerId: string, command: Command): Promise<void> {
     case "land": return world.land(playerId, command.id, command.unitId, command.x, command.y);
     case "rename": return world.rename(playerId, command.id, command.nickname, command.previous);
     case "dispatch": return world.dispatch(playerId, command.id, command.troops, command.x, command.y, command);
-    case "relocate": return world.relocate(playerId, command.id, command.x, command.y);
+    case "relocate": return world.relocate(playerId, command.id, command.x, command.y, command.item);
     case "allyCreate": case "allyStarter": case "allyJoin": case "allyAnswer": case "allyLeave": case "allyKick": case "allyRank": case "allyOpen": case "allyProfile":
     case "allyGive": case "allyAid": case "allyHelp": case "allyStudy": case "flagBuild": case "flagRemove":
       return world.alliances.run(playerId, command);

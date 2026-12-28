@@ -105,7 +105,8 @@ describe("doanh trại", () => {
     expect(await me.command({ t: "march", unitId: a, x: x + 4, y: y + 3, raid: foe })).toBeNull();
     await me.until(() => me.units.get(a)?.march !== null);
     const march = me.units.get(a)!.march!;
-    expect(march.breather?.first).toBeCloseTo(0, 0);
+    // Sức hồi 1 mỗi giây ngay cả lúc máy chủ đang bật lại, nên máy chậm thì đạo đã hồi được chút ít.
+    expect(march.breather?.first).toBeLessThan(5);
     // Đứng nguyên chờ hồi từ 0 lên mức đi lại được rồi mới bước.
     expect(march.arriveAt - before).toBeGreaterThan((VIGOR.resume / VIGOR.idlePerSecond) * 1_000);
     expect(marchAt(march, march.departAt + 5_000)).toMatchObject({ halted: true, vx: 0 });

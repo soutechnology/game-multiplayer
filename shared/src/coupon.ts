@@ -1,14 +1,15 @@
 import { z } from "zod";
 import { MATERIALS, MATERIAL_NAME, RESOURCES, RESOURCE_NAME, type Material, type Rarity, type Resource } from "./balance.ts";
 import { pay, type CampState } from "./camp.ts";
+import { MOVE_ORDER } from "./alliance.ts";
 import { GEAR_KINDS, GRADES, gearName, type GearKey } from "./gear.ts";
 
 /** Mã quà tặng để quảng bá game: quản trị viên tick chọn vật phẩm, người chơi nhập mã để nhận, mỗi tài khoản một lần. */
 export const COUPON = { minLength: 4, maxLength: 24, maxUses: 1_000_000, noteLength: 200 } as const;
 
 /** Không có Lửa Thiêng (không còn phát) và Ngọc Triều (có trần tuần). */
-export type CouponItem = Resource | "phut" | Material | GearKey | `manh:${Rarity}`;
-export const COUPON_GROUPS = ["Tài nguyên", "Rút ngắn thời gian", "Vật liệu", "Trang bị tướng", "Mảnh tướng"] as const;
+export type CouponItem = Resource | "phut" | "lenh_doi" | Material | GearKey | `manh:${Rarity}`;
+export const COUPON_GROUPS = ["Tài nguyên", "Rút ngắn thời gian", "Vật liệu", "Trang bị tướng", "Mảnh tướng", "Đồ đặc biệt"] as const;
 export interface CouponChoice { id: CouponItem; group: (typeof COUPON_GROUPS)[number]; name: string; /** Nhiều nhất trong một mã. */ max: number }
 
 export const COUPON_CHOICES: readonly CouponChoice[] = [
@@ -18,6 +19,7 @@ export const COUPON_CHOICES: readonly CouponChoice[] = [
   ...GEAR_KINDS.flatMap((kind) => GRADES.map((grade): CouponChoice => ({ id: `${kind}:${grade}`, group: "Trang bị tướng", name: gearName(kind, grade), max: 5 }))),
   { id: "manh:su_thi", group: "Mảnh tướng", name: "Mảnh tướng sử thi", max: 100 },
   { id: "manh:huyen_thoai", group: "Mảnh tướng", name: "Mảnh tướng huyền thoại", max: 100 },
+  { id: "lenh_doi", group: "Đồ đặc biệt", name: MOVE_ORDER.name, max: 20 },
 ];
 const CHOICE = new Map(COUPON_CHOICES.map((c) => [c.id, c]));
 
@@ -59,6 +61,7 @@ export const couponText = (items: CouponItems): string => couponEntries(items).m
 export function grantCoupon(camp: CampState, items: CouponItems): void {
   for (const [{ id }, n] of couponEntries(items)) {
     if (id === "phut") camp.speedupMinutes += n;
+    else if (id === "lenh_doi") camp.moveOrders += n;
     else if (id.startsWith("manh:")) camp.leaders.shards[id.slice(5) as Rarity] += n;
     else if (id.includes(":")) camp.leaders.gear.bag[id as GearKey] = (camp.leaders.gear.bag[id as GearKey] ?? 0) + n;
     else pay(camp, { [id]: n }, 1);
