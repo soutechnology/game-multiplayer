@@ -1,6 +1,6 @@
 import {
   BEASTS, FACTIONS, FOG_CELL, MINE, RING, RINGS, ringAt, homeFaction, minePoints, RESOURCES, SITES, START_REVEAL, REGION, cellKey, regionAt, regionMaterial, walkableFrom,
-  type Beast, type Faction, type Good, type Ring, type Site, barrierAt
+  type Beast, type Faction, type Good, type Ring, type Site, barrierAt, passAim
 } from "@game/shared";
 import { SEA, hash, type Terrain } from "./terrain.ts";
 
@@ -345,8 +345,12 @@ export function publicSite(site: SiteState, opensAt: number | null): Site {
   return { ...base, ...content, points, max, ...(mine && { mine: { teams: holders.size, slots: slotsOf(site), opensAt, ...(mine.sea && { sea: true as const }) } }) };
 }
 
+const GATES = FACTIONS.flatMap((faction) => RINGS.map((ring) => passAim(faction, ring)));
+
 function roomy(terrain: Terrain, x: number, y: number): boolean {
   if (barrierAt(x, y)) return false;
+  // Chừa đất quanh pháo đài giữ ải, để bãi và bầy thú không mọc đè lên.
+  if (GATES.some(([gx, gy]) => Math.hypot(x - gx, y - gy) < 11)) return false;
   for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (!terrain.onMainland(x + dx, y + dy)) return false;
   return true;
 }
