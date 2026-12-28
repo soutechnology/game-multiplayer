@@ -1,6 +1,6 @@
 import {
   BATTLE, BEAST_REWARD, beastReward, CAMP_VISION, CHUNK, FACTIONS, FOG_CELL, GATHER, GENERAL_LEVEL, MAX_LEVEL, NAVY, ORIGIN, PEOPLE, POINTS, SCOUTS, SITES, STAMINA, START_RADIUS, START_REVEAL, TRAIT, Tile, UNIT_STATS,
-  AIR, AIR_REFUSAL, SIEGE, drawStock, JOINT, flightRange, isAirborne, ExploredMap, addTroops, armyVision, bestLeader, cargoCount, cargoRoom, retreatPace, shorePower, shoreReach, shoreShooters, soloRole, groundAt, hasTrait, isFleet, leadSide, leaderBusy, orderOf, pathLength, regionAt, rewardWin, seenSoldiers, shareOf, shoreFleet, slowest, squadProblem, OUTPOST, BRANCH, GENERAL, LEADER_NAME, fighters, fullMeter, meterAt, hurtLeaders, isSolo, leadAfter, leaderHp, outpostCost, outpostRefund, squadSpeed, steer, tendWounded, tireArmy, vigorPower, vigorState, VIGOR, vigorRate, healDue, inReach, outpostBeds, LEADER_HP, REGIONAL_TRAINING, battleSeconds, beastSeconds, beastSide, beastTroops, carryPoints, cellKey, countTroops, createMarch, fight, gameDay, gatherBonus, homeFaction, isHungry, marchAt, marchPace, nearestFog, newCamp, parseTroop, pay, addMaterial, goodPoints, isMaterial, materialHaul, regionMaterial,
+  AIR, AIR_REFUSAL, SIEGE, drawStock, JOINT, flightRange, isAirborne, ExploredMap, addTroops, armyVision, bestLeader, cargoCount, cargoRoom, retreatPace, shorePower, shoreReach, shoreShooters, soloRole, groundAt, hasTrait, isFleet, leadSide, leaderBusy, orderOf, pathLength, regionAt, rewardWin, seenSoldiers, shareOf, shoreFleet, slowest, squadProblem, OUTPOST, BRANCH, GENERAL, LEADER_NAME, fighters, fullMeter, meterAt, hurtLeaders, isSolo, leadAfter, leaderHp, outpostCost, outpostRefund, squadSpeed, steer, tendWounded, tireArmy, vigorPower, vigorState, VIGOR, vigorRate, type Exertion, healDue, inReach, outpostBeds, LEADER_HP, REGIONAL_TRAINING, battleSeconds, beastSeconds, beastSide, beastTroops, carryPoints, cellKey, countTroops, createMarch, fight, gameDay, gatherBonus, homeFaction, isHungry, marchAt, marchPace, nearestFog, newCamp, parseTroop, pay, addMaterial, goodPoints, isMaterial, materialHaul, regionMaterial,
   PASS, PASS_NAME, barrierAt, RELOCATE, applyFlameRules, applySupply, supply, flameRules, grantView, FLAG, LOOT, MINE, RING, RINGS, DEED_LIMIT, applyCraftRules, campForce, campRow, campScale, craftRules, doneToday, earn, applyEvents, eventSetting, tally, findRegion, marchBoost, marksOf, quirk, worldDay, dropShield, facePoint, newbieDays, ringAt, safeUntil, takeGems, takeLoot, DEFAULT_TUNING, applyTuning, readTuning, tuning, canPay, isWarLand, settle, tripMinutes, tripsToBag, rewardBag, wardCapacity, jobTroops,
   type Army, type Bag, battleEnd, type BattleResult, type BattleSide, type CampState, type Cell, type Faction, type FogBlock, type General, type Lead, type Leader, type March, type Motion, type Origin, type OtherEntity, type OwnUnit, type PlayerInfo, type Point,
   localEvent, natureDue, zoneOf,
@@ -344,7 +344,11 @@ export class World {
       // Đạo lưu từ bản chưa có sức quân thì coi như đang sung sức.
       if (row.army) row.army.vigor ??= fullMeter(Date.now());
       // Bản cũ cho thể lực tụt cả khi đứng yên.
-      if (row.army && !row.march && row.army.task.kind !== "rest" && row.army.vigor.rate < 0) row.army.vigor = steer(row.army.vigor, vigorRate(false, false), Date.now(), pace);
+      // Tính lại tốc độ theo luật đang chạy, phòng dữ liệu lưu từ bản trước.
+      if (row.army) {
+        const resting = row.army.task.kind === "rest" && !row.march && row.army.task.since !== null && row.army.task.since <= Date.now();
+        row.army.vigor = steer(row.army.vigor, vigorRate(exertion(row.army, row.march, resting), pace), Date.now(), pace);
+      }
       const unit = world.addUnit(world.players.get(row.player_id)!, row);
       const task = unit.army?.task;
       // Trận đánh dở từ bản cũ còn mang giờ kết thúc cũ: rút lại theo thời lượng hiện tại.
@@ -815,7 +819,7 @@ export class World {
       army.food -= food;
       delete army.cargo;
       const id = randomUUID();
-      draft.units.set(id, { id, kind: "army", x: x + 0.5, y: y + 0.5, march: null, army: { ...cargo, task: { kind: "hold" }, load: null, food, fedAt: draft.now, vigor: steer(army.vigor, vigorRate(false, false), draft.now, this.pace) } });
+      draft.units.set(id, { id, kind: "army", x: x + 0.5, y: y + 0.5, march: null, army: { ...cargo, task: { kind: "hold" }, load: null, food, fedAt: draft.now, vigor: steer(army.vigor, vigorRate({}, this.pace), draft.now, this.pace) } });
     });
   }
 
@@ -915,7 +919,7 @@ export class World {
     for (const { id, army, march } of units) {
       if (!army) continue;
       const from = army.task.kind === "rest" && !march ? army.task.since : null;
-      if (draft.units.has(id)) army.vigor = steer(army.vigor, vigorRate(Boolean(march), from !== null, this.pace), now, this.pace, from ?? now);
+      if (draft.units.has(id)) army.vigor = steer(army.vigor, vigorRate(exertion(army, march, from !== null), this.pace), now, this.pace, from ?? now);
       for (const lead of [army.leaders, army.cargo?.leaders]) for (const g of lead ? [lead.chief, lead.deputy] : []) if (g) outside.set(g, { rate: from === null ? 0 : LEADER_HP.campPerHour, from: from ?? now });
     }
     for (const [general, own] of Object.entries(camp.leaders.owned) as [General, NonNullable<CampState["leaders"]["owned"][General]>][]) {
@@ -2725,6 +2729,10 @@ export class World {
     this.sendTo(player.id, { t: "devices", count: player.sessions.size });
   }
 }
+
+/** Đạo đang làm gì, để biết thể lực lên hay xuống nhanh chừng nào. */
+const exertion = ({ task }: StoredArmy, march: Unit["march"], resting: boolean): Exertion =>
+  march ? { march: march.speed } : task.kind === "duel" || (task.kind === "fight" && task.until !== null) ? { fighting: true } : { resting };
 
 function vitalsOf(army: StoredArmy | null): Pick<OtherEntity, "vitals"> {
   if (!army) return {};

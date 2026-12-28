@@ -30,9 +30,9 @@ describe("doanh trại", () => {
     expect(outposts(me)[0]).toMatchObject({ x: x + 2, y });
     expect(me.camp.resources.go).toBeLessThan(wood - outpostCost(me.camp).go! * 0.9);
     expect(task(me, a)).toBe("rest");
-    // Mỗi giờ hồi 25 sức và chữa một phần mười sức chứa. Ở tốc độ này một giờ là sáu giây.
+    // Trong doanh trại mỗi giây hồi 2 sức. Mỗi giờ chơi chữa một phần mười sức chứa, ở tốc độ này là sáu giây.
     await new Promise((done) => setTimeout(done, 5_000));
-    expect(meterAt(me.units.get(a)!.army!.vigor, Date.now(), pace)).toBeGreaterThan(50);
+    expect(meterAt(me.units.get(a)!.army!.vigor, Date.now(), pace)).toBeGreaterThan(42);
     expect(await me.command({ t: "march", unitId: a, x, y: y + 2 })).toBeNull();
     expect(me.units.get(a)!.army).toMatchObject({ troops: { "sao_vot:1": 300 }, wounded: {} });
     await me.until(() => me.units.get(a)!.march === null);
