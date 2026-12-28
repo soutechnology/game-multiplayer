@@ -1,5 +1,6 @@
-import { AIR, BATTLE, BOND, BRANCH, FLYER, NAVY, SHIP, TIER, TRAIT, forceOfRole, loadOf, isFlyer, isRegional, isShip, isShooter, type Force, type Ship, type Troop } from "./balance.ts";
+import { AIR, BATTLE, BOND, BRANCH, FLYER, NAVY, SHIP, TRAIT, forceOfRole, loadOf, isFlyer, isRegional, isShip, isShooter, type Force, type Ship, type Troop } from "./balance.ts";
 import { hasTrait } from "./battle.ts";
+import { tuning } from "./tuning.ts";
 import { countTroops, loadPower, parseTroop, type Troops } from "./camp.ts";
 import { UNIT_STATS } from "./constants.ts";
 import { hasPair, type Lead } from "./leaders.ts";
@@ -59,7 +60,7 @@ export function fullestSquad(home: Troops, capacity: number, boost?: { branch: T
  * counter: lính cùng lực chiến thì loại khắc đối thủ hơn (điểm cao hơn) được vào trước.
  */
 export function strongestSquad(home: Troops, capacity: number, counter: (key: string) => number = () => 0): Troops {
-  const power = (key: string) => TIER[parseTroop(key).tier].power;
+  const power = (key: string) => tuning().power[parseTroop(key).tier];
   const order = Object.keys(home).filter((key) => home[key]! > 0).sort((a, b) => power(b) - power(a) || counter(b) - counter(a));
   const branches = [...new Set(order.map((key) => parseTroop(key).branch))];
   let best: Troops = {};
@@ -85,7 +86,7 @@ export function strongestSquad(home: Troops, capacity: number, counter: (key: st
 }
 
 /** Đạo đi chậm theo loại quân chậm nhất. */
-export const slowest = (troops: Troops) => Math.min(...kinds(troops).map((b) => BRANCH[b].speed));
+export const slowest = (troops: Troops) => Math.min(...kinds(troops).map((b) => tuning().speed[b]));
 
 const carryOf = (troop: Troop) => (isShip(troop) ? SHIP[troop].carry : isFlyer(troop) ? FLYER[troop].carry : 0);
 /** Đoàn thuyền hoặc đội bay chở thêm được bao nhiêu lính bộ. */
