@@ -20,7 +20,7 @@ import type { March } from "./geometry.ts";
 import type { Blow, Aftermath, NatureEvent, NatureView } from "./nature.ts";
 import type { Aid, SpiralView } from "./spiral.ts";
 import type { Boss, BossGear, BossPart, BossesView } from "./boss.ts";
-import { FEEDBACK } from "./account.ts";
+import { FEEDBACK, type MyFeedback } from "./account.ts";
 import { FACES, PLEAS, type Ring, type SiegeView, type TributeView } from "./war.ts";
 import type { PassView } from "./pass.ts";
 
@@ -376,6 +376,8 @@ export type ServerMessage =
       closedAt?: number;
       /** Chỉ có ở bảng tuần: lúc chốt, và ba người đứng đầu tuần vừa rồi. own ở trên là nhóm của mình trong bảng tăng trưởng. */
       closesAt?: number; last?: { place: number; name: string; score: number }[] }
+  | { t: "sendLimits"; chatUntil: number; feedbackUntil: number }
+  | { t: "myFeedback"; items: MyFeedback[] }
   | { t: "result"; id: string; error: string | null }
   | { t: "devices"; count: number }
   | { t: "pong"; c: number; now: number };

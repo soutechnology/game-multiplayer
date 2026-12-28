@@ -74,11 +74,24 @@ Khi có quân kéo tới đánh cờ hoặc đánh đạo quân của thành vi�
 | Kênh | Thế giới, liên minh, nhóm riêng |
 | Nói ở kênh thế giới | Cần Bậc Trại 2 |
 | Độ dài một câu | 200 ký tự |
-| Tốc độ gửi | Tối đa 12 câu mỗi phút |
+| Tốc độ gửi | Mỗi câu cách nhau ít nhất 1 giây, tối đa 12 câu trong 60 giây trên tất cả các kênh |
 | Nhóm riêng | Mỗi người tối đa 10 nhóm, mỗi nhóm 50 người |
 | Lưu tin | 7 ngày |
 
 Người chơi chặn được người khác và báo cáo từng câu. Mỗi người báo cáo tối đa 30 dòng một ngày. Quản trị viên xử lý trong [trang quản trị](quan-tri.md): bỏ qua, xóa dòng, hoặc xóa và cấm chat.
+
+## Hộp thư góp ý và giới hạn gửi
+
+Trong **Thêm → Góp ý → Hộp thư**, người chơi xem 20 góp ý hoặc báo lỗi của mình được cập nhật gần nhất. Khi có phản hồi mới, mục Góp ý có chấm báo và mở thẳng Hộp thư. Dấu đã đọc được nhớ riêng trên từng máy. Phản hồi vẫn có trong **Thêm → Nhật ký**.
+
+Máy chủ tính theo tài khoản, dùng chung giữa các thiết bị và tính theo thời gian thực. Chat và góp ý có bộ đếm riêng. Góp ý và báo lỗi dùng cùng một hạn mức.
+
+| Loại | Khoảng cách ban đầu | Khi tiếp tục gửi quá sớm | Hạn mức |
+| --- | --- | --- | --- |
+| Chat | 1 giây | 2, 4, 8, 16, 32, tối đa 60 giây | 12 tin trong 60 giây |
+| Góp ý, báo lỗi | 10 giây | 20, 40, 80, 160, tối đa 300 giây | 20 mục trong 24 giờ |
+
+Nút Gửi đếm ngược. Máy chủ từ chối tin gửi quá sớm, không xếp hàng để gửi sau. Chờ đủ rồi gửi thành công thì thời gian chờ trở về mức ban đầu, trừ khi đã chạm hạn mức. Gửi lại cùng mã của tin đã lưu khi nối lại không tăng thời gian chờ.
 
 ## 📝 Kế hoạch tiếp
 

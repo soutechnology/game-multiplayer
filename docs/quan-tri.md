@@ -21,7 +21,7 @@ Ký hiệu: ✅ đã có trong game · 🟡 có một phần · 📝 mới là k
 | Tặng quà | Thức ăn, gỗ, đá, đá lửa và phút rút ngắn, kèm lời nhắn. Phải ghi lý do |
 | Xử lý tài khoản | Khóa hoặc cấm chat 1, 3, 7, 30 ngày hay không có hạn, gỡ phạt, cấp mã khôi phục. Phải ghi lý do, người chơi đọc được lý do phạt. Mỗi việc có nhật ký ở trang của người đó |
 | Báo cáo chat | Báo cáo gộp theo từng dòng, xem số lần người đó từng bị xử lý, rồi bỏ qua, xóa dòng, hoặc xóa và cấm chat |
-| Góp ý | Đọc góp ý và báo lỗi gửi từ trong game, kèm bản game và loại máy. Trả lời thì người gửi đọc được trong Nhật ký |
+| Góp ý | Đọc góp ý và báo lỗi gửi từ trong game, kèm bản game và loại máy. Người gửi đọc phản hồi ở **Thêm → Góp ý → Hộp thư** và **Thêm → Nhật ký** |
 | Quà đã tặng | Ai tặng, cho ai, bao nhiêu, vì sao, lúc nào |
 | Mã quà tặng | Tạo mã để quảng bá game: tick chọn vật phẩm (tài nguyên, phút rút ngắn, vật liệu, trang bị tướng, mảnh tướng), đặt số lượt và số ngày dùng được, tự đặt mã hoặc để máy sinh. Tắt và mở lại được. Người chơi nhập ở mục “Mã quà”, mỗi tài khoản một lần. Mã dùng được ở mọi thế giới |
 | Điều tra gian lận | Máy tự dò chín dấu hiệu bất thường, gom theo người, nặng nhất đứng đầu, kèm hai thanh so sánh và việc nên làm. Xem xong thì ghi lại kết quả. Xem [Sổ của cải](so-cua-cai.md) |

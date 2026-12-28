@@ -1,6 +1,6 @@
 import {
   ALLY_LINE, BAD_MESSAGE, CHAT, CHOOSING, CHUNK, DEFAULT_TUNING, FLAG, FOG_CELL, applyCraftRules, applyEvents, applyFlameRules, applySupply, applyTuning, craftRules, flameRules, type FlameRules, marchAt, noBosses, settle,
-  type AllyLine, type AllyListing, type AllyNews, type AllyState, type BossesView, type AuthResult, type ChatGroup, type ChatLine, type CampState, type ClientMessage, type Command, type CraftRules, type Faction, type FactionsResult, type FlagView, type Leader, type Origin, type OtherEntity, type PassView, type Outpost, type OwnUnit, type PlayerInfo, type RankBoard, type RecoveryResult, type Report, type ServerMessage, type NatureView, type Ring, type SiegeView, type SignupProof, type SignupPuzzle, type TributeView, type Site, type SpiralView, type TradeState, type TradeView, type Tuning,
+  type MyFeedback, type AllyLine, type AllyListing, type AllyNews, type AllyState, type BossesView, type AuthResult, type ChatGroup, type ChatLine, type CampState, type ClientMessage, type Command, type CraftRules, type Faction, type FactionsResult, type FlagView, type Leader, type Origin, type OtherEntity, type PassView, type Outpost, type OwnUnit, type PlayerInfo, type RankBoard, type RecoveryResult, type Report, type ServerMessage, type NatureView, type Ring, type SiegeView, type SignupProof, type SignupPuzzle, type TributeView, type Site, type SpiralView, type TradeState, type TradeView, type Tuning,
 } from "@game/shared";
 
 /** App đóng gói đặt VITE_SERVER_URL; bản web dùng chính địa chỉ đang mở. */
@@ -105,6 +105,9 @@ export interface Snapshot {
   news: readonly AllyNews[];
   /** Mọi kênh chung một danh sách, cũ trước mới sau. */
   chat: readonly ChatLine[];
+  myFeedback: readonly MyFeedback[];
+  chatUntil: number;
+  feedbackUntil: number;
   groups: readonly ChatGroup[];
   blocked: readonly { id: string; name: string }[];
   /** Các cuộc vây có mặt mình hoặc liên minh mình. */
@@ -158,7 +161,7 @@ export class GameClient {
 
   private snapshot: Snapshot = {
     status: "connecting", farewell: null, recoverable: true, player: null, units: [], outposts: [], camp: null, reports: [], pace: 1, tuning: DEFAULT_TUNING, devices: 1,
-    ally: null, allies: null, flags: new Map(), news: [], chat: [], groups: [], blocked: [], sieges: [], tributes: [], rings: { bien_vien: 0, day_can: 0, ron_nuoc: 0 }, regionalsAt: 0, openedAt: 0, crafts: craftRules(), flames: flameRules(), adRef: "", docks: [],
+    ally: null, allies: null, flags: new Map(), news: [], chat: [], myFeedback: [], chatUntil: 0, feedbackUntil: 0, groups: [], blocked: [], sieges: [], tributes: [], rings: { bien_vien: 0, day_can: 0, ron_nuoc: 0 }, regionalsAt: 0, openedAt: 0, crafts: craftRules(), flames: flameRules(), adRef: "", docks: [],
     nature: { on: false, week: 1, events: [], severity: 1, capTrips: 0, capDead: 0, exemptDays: 0, drowned: [] }, spiral: { on: false, regions: [], bands: [] }, bosses: noBosses(), passes: [], seasonEndsAt: 0, tide: null,
     trade: { offers: [], pacts: [], incoming: [], used: 0, markUntil: null }, market: null, ranks: null,
   };
@@ -222,6 +225,15 @@ export class GameClient {
 
   /** Lệnh chưa có trả lời được gửi lại sau khi nối lại, cùng mã nên không chạy hai lần. Trả về lỗi, hoặc null khi xong. */
   order(order: Order): Promise<string | null> {
+    // Cả nút chia sẻ vị trí lẫn ô nhập chat đều đi qua đây. Không dồn tin khi đang mất mạng.
+    if (order.t === "say" || order.t === "feedback") {
+      const until = order.t === "say" ? this.snapshot.chatUntil : this.snapshot.feedbackUntil;
+      const left = Math.ceil((until - this.now()) / 1000);
+      if (left > 0) return Promise.resolve(`Đợi ${left} giây nữa nhé.`);
+      for (const pending of this.pending.values()) {
+        if (pending.message.t === order.t) return Promise.resolve("Đang gửi, bạn đợi một chút nhé.");
+      }
+    }
     const message = { ...order, id: newId() } as Command;
     return new Promise((resolve) => {
       this.pending.set(message.id, { message, resolve });
@@ -454,6 +466,12 @@ export class GameClient {
         break;
       case "ranks":
         this.update({ ranks: message });
+        break;
+      case "sendLimits":
+        this.update({ chatUntil: message.chatUntil, feedbackUntil: message.feedbackUntil });
+        break;
+      case "myFeedback":
+        this.update({ myFeedback: message.items });
         break;
       case "result":
         this.pending.get(message.id)?.resolve(message.error);
