@@ -137,3 +137,34 @@ tr.now { background: var(--mantine-color-yellow-0); font-weight: 600; }
   .row .end { max-width: none; flex-basis: 100%; justify-content: flex-start; text-align: left; order: 3; }
   .save { bottom: 6px; }
 }
+
+/* Phản hồi khi chuyển trang, lọc và cập nhật nền */
+.load-track { position: fixed; inset: 0 0 auto; height: 3px; overflow: hidden; pointer-events: none; z-index: 500; background: var(--mantine-color-brand-1); }
+.load-track::before { content: ""; display: block; height: 100%; width: 38%; background: var(--mantine-color-brand-7); animation: load-slide 1.2s ease-in-out infinite; }
+.load-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+@keyframes load-slide { from { transform: translateX(-100%); } to { transform: translateX(265%); } }
+.load-box { background: white; border: 1px solid var(--line); border-radius: var(--mantine-radius-md); overflow: hidden; }
+.load-box i, .load-title i { display: block; height: 13px; border-radius: 5px; background: var(--mantine-color-gray-2); animation: load-pulse 1s ease-in-out infinite alternate; }
+@keyframes load-pulse { to { opacity: .48; } }
+.load-title, .load-cards .load-box, .load-fields > div { display: grid; gap: 10px; }
+.load-title i:first-child { width: min(220px, 60%); height: 27px; }
+.load-title i:last-child { width: min(440px, 85%); }
+.load-cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.load-cards .load-box, .load-fields { padding: 16px; }
+.load-cards i:first-child { height: 26px; width: 35%; }
+.load-cards i:last-child, .load-row:nth-child(even) i:first-child { width: 65%; }
+.load-row { display: grid; grid-template-columns: 2fr repeat(4, 1fr); gap: 6%; padding: 15px 16px; }
+.load-row:first-child { background: var(--ground); }
+.load-row + .load-row { border-top: 1px solid var(--line); }
+.load-box .load-chart { height: 220px; margin: 16px; }
+.load-fields > div { max-width: 480px; margin-bottom: 22px; }
+.load-fields i:first-child { width: 32%; }
+.load-fields i:last-child { height: 36px; }
+@media (max-width: 62em) { .load-cards { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 48em) {
+  .load-row { grid-template-columns: 2fr 1fr 1fr; }
+  .load-row i:nth-child(n+4) { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .load-track::before, .load-box i, .load-title i { animation: none; }
+}

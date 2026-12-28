@@ -28,6 +28,7 @@ Không dùng máy lệnh thì mở file trên trang GitHub rồi bấm nút tả
 | `tranh/vuc/` | Đá bờ, mặt nước và khí độc của Vực Độc. Gói bằng `art/flux/goi_vuc.py` | `assets/canh/vuc*` |
 | `tranh/vat-pham/` | 13 vật phẩm | `assets/hinh/`, `assets/bieu_tuong/` |
 | `tranh/trang-bi/` | 9 món trang bị của tướng, hình tĩnh. Gói bằng `art/flux/goi_trang_bi.py` | `assets/trang_bi/` |
+| `tranh/xin-loi/` | Hai tướng cúi đầu tạ lỗi ở màn bảo trì, kèm câu lệnh vẽ. Tách nền bằng `art/flux/tach_nen.py` | `assets/web/xin_loi_*.webp` |
 | `tranh/chon-phe/` | Cảnh năm phe ở trang chọn phe, `*_trong` là cảnh không có người để đặt tướng 3D lên | `assets/web/phe_*` |
 | `tranh/trang-mo-dau/` | Tranh trang mở đầu, máy tính và điện thoại, `*_trong` là cảnh không có người | `assets/web/bia_*` |
 | `tranh/logo/` | Logo và biểu tượng app. Logo dựng bằng `logo.py` trong Blender | |
