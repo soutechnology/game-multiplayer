@@ -155,7 +155,7 @@ describe("nét riêng", () => {
   });
 
   it("Đánh úp và Lời thề giúp trong trận, số quân ước chừng làm tròn về 1, 2 hoặc 5", () => {
-    const run = (extra: object) => fight({ troops: { "vach_da:1": 1_000 }, ...extra }, { troops: { "vach_da:1": 1_000 } }, undefined).enemyLeft;
+    const run = (extra: object) => fight({ troops: { "vach_da:1": 10_000 }, ...extra }, { troops: { "vach_da:1": 10_000 } }, undefined).enemyLeft;
     expect(run({ first: 0.03 })).toBeLessThan(run({}));
     expect([3, 14, 180, 3_200, 8_000].map(roughly)).toEqual([2, 10, 200, 2_000, 10_000]);
   });
