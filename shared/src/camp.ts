@@ -1,4 +1,5 @@
 import { supply } from "./supply.ts";
+import { tuning } from "./tuning.ts";
 import { tally, type EventProgress } from "./sukien.ts";
 import {
   BARRACKS, BRANCH, BRANCHES, FLYER, FLYERS, GROUND_NAME, REGIONAL, REGIONALS, REGIONAL_TRAINING, SHIP, SHIPS, TROOPS, isRegional, loadOf, BRANCH_UNLOCK, BUILDERS, BUILDING, BUILDINGS, HEALING, FREE_FINISH_MINUTES, HOME_LAND, LAND_BONUS, NEW_BUILDING, ORIGIN, PEOPLE, POINTS, PRODUCER, RESOURCES, STAMINA, START, TIER, TIERS, TRAINING, levelRow, plotSize, isMaterial,
@@ -551,7 +552,7 @@ export function campPower(camp: CampState, outside: readonly Troops[]): number {
   const all: Troops = {};
   for (const troops of [camp.troops, camp.wounded, ...camp.nature.sick.map((s) => s.troops), ...outside, ...camp.jobs.flatMap((j) => (j.kind === "heal" ? [j.troops] : j.kind === "learn" ? [j.from] : []))]) addTroops(all, troops);
   let power = leadersPower(camp) + [0, 0, 1_000, 5_000, 17_000, 47_000][camp.tier]!;
-  for (const [key, count] of Object.entries(all)) power += TIER[parseTroop(key).tier].power * count;
+  for (const [key, count] of Object.entries(all)) power += tuning().power[parseTroop(key).tier] * count;
   for (const b of BUILDINGS) power += 40 * campScale(camp) ** 2 * BUILDING[b].cost * (b === "nha_chinh" ? 1 : buildingShare(camp, b));
   return Math.round(power);
 }

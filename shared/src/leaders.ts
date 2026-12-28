@@ -210,7 +210,7 @@ export const ledSpeed = (lead: Lead | undefined): number => {
 };
 /** Tốc độ của cả đạo, chưa nhân mức chung của bản đồ. */
 export const squadSpeed = (troops: Troops, lead: Lead | undefined): number =>
-  (countTroops(troops) || !lead ? slowest(troops) : BRANCH[soloRole(lead.chief)].speed * SOLO.speed) * (1 + ledSpeed(lead));
+  (countTroops(troops) || !lead ? slowest(troops) : tuning().speed[soloRole(lead.chief)] * SOLO.speed) * (1 + ledSpeed(lead));
 
 /** Lệnh tướng ở kỹ năng cấp 1 mạnh bằng một nửa cấp 5, mỗi cấp thêm một phần tám. */
 export const orderPower = (lead: LeadSide, t: Tuning = tuning()) => Math.min(1, t.leader[lead.chief.id].power * (0.5 + ((lead.chief.skills[0] - 1) * 0.5) / (SKILL_MAX - 1))
