@@ -621,6 +621,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
         </div>
       )}
 
+      <small className="version">v{__VERSION__}</small>
       {status !== "online" && <div className="lost-link" role="status">Mất kết nối, đang nối lại</div>}
 
       <div className="bottom">

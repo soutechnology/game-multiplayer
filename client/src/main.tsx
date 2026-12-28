@@ -15,5 +15,6 @@ import "./site/faction.css";
 import { createRoot } from "react-dom/client";
 import { App } from "./App.tsx";
 import { Rescue } from "./ui/Rescue.tsx";
+import { UpdateNotice } from "./ui/UpdateNotice.tsx";
 
-createRoot(document.getElementById("root")!).render(<Rescue><App /></Rescue>);
+createRoot(document.getElementById("root")!).render(<><Rescue><App /></Rescue><UpdateNotice /></>);
