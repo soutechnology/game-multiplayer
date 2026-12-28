@@ -448,9 +448,9 @@ Vùng giữa bản đồ là vùng chiến tranh, có mỏ lớn và tài nguyê
 
 ## Một trận đánh
 
-> ✅ Công thức, chỉ số, 10 nhịp và mốc vỡ trận 50% đã có trong game.
+> ✅ Công thức, chỉ số, 16 nhịp và mốc vỡ trận 50% đã có trong game.
 
-Trận chia thành nhiều nhịp, tối đa 10 nhịp. Mỗi nhịp hai bên gây sát thương cùng lúc. Nhịp nhanh hay chậm tùy loại trận, còn cách tính thắng thua thì như nhau.
+Trận chia thành nhiều nhịp, tối đa 16 nhịp (trước là 10, hai đạo giáp dày hay hết giờ khi chưa ai núng). Mỗi nhịp hai bên gây sát thương cùng lúc. Nhịp nhanh hay chậm tùy loại trận, còn cách tính thắng thua thì như nhau.
 
 Mỗi loại quân và mỗi loài thú có năm chỉ số riêng. Trận dài hay ngắn là do các chỉ số này, không đặt sẵn.
 
@@ -494,7 +494,7 @@ Nhờ bước 2, giáp dày cản đòn nhỏ rất tốt nhưng cản đòn n�
 | Thú: Cua đất | 44 | 0,5 | 10 | 8 | 300 |
 | Thú: Thú gió | 17 | 2,0 | 0 | 3 | 300 |
 
-Quân vùng và quân mùa dùng chỉ số của vai mình. Bậc cao có vũ khí và giáp tốt hơn: tấn công, giáp, xuyên giáp và máu nhân 1 / 1,3 / 1,6 / 1,95 / 2,3 cho bậc 1 đến 5. Tốc độ đánh giữ nguyên. Thuyền có chỉ số riêng, xem [Quân riêng từng vùng và hải quân](#quân-riêng-từng-vùng-và-hải-quân).
+Quân vùng và quân mùa dùng chỉ số của vai mình. Bậc cao có vũ khí và giáp tốt hơn: tấn công, giáp, xuyên giáp và máu nhân 1 / 1,4 / 1,9 / 2,5 / 3,2 cho bậc 1 đến 5 (thú vẫn 1 / 1,3 / 1,6 / 1,95 / 2,3). Tốc độ đánh giữ nguyên. Lực chiến mỗi lính bám theo đúng hệ số này, nên 1.000 lính bậc 5 hiện 3.200 lực chiến, không còn là 7.000. Thuyền có chỉ số riêng, xem [Quân riêng từng vùng và hải quân](#quân-riêng-từng-vùng-và-hải-quân).
 
 ### Ví dụ tính sẵn
 
@@ -502,11 +502,11 @@ Cung Búp bắn Vách Da, cùng bậc 1: giáp còn 10 - 4 = 6. Một đòn = 25
 
 | Trận ngoài đồng, 1.000 đấu 1.000 | Thời gian | Quân còn lại |
 | --- | --- | --- |
-| Vách Da đấu Vách Da, cùng bậc 1, hai bên giáp dày | 30 giây, hết giờ | 74% và 74% |
-| Vách Da đấu Cung Búp, cùng bậc 1 | 21 giây | 64% và 44% |
-| Cung Búp đấu Cung Búp, cùng bậc 1, hai bên giáp mỏng | 12 giây | 49% và 49% |
-| Cung Búp bậc 5 đấu Vách Da bậc 1, dù bị khắc | 9 giây | 90% và 43% |
-| Cung Búp bậc 5 đấu Cung Búp bậc 1 | 6 giây | 89% và 28% |
+| Vách Da đấu Vách Da, cùng bậc 1, hai bên giáp dày | 24 giây, hết giờ | 61% và 61% |
+| Vách Da đấu Cung Búp, cùng bậc 1 | 10,5 giây | 61% và 48% |
+| Cung Búp đấu Cung Búp, cùng bậc 1, hai bên giáp mỏng | 6 giây | 49% và 49% |
+| Cung Búp bậc 5 đấu Vách Da bậc 1, dù bị khắc | 6 giây | 96% và 42% |
+| Cung Búp bậc 5 đấu Cung Búp bậc 1 | 6 giây | 95% và 48% |
 
 | 50 lính bậc 1 đánh bầy thú cấp 1, 20 con | Vách Da | Cung Búp | Quăng Lửa |
 | --- | --- | --- | --- |
@@ -521,9 +521,9 @@ Các ví dụ trên chưa tính địa hình và mùa.
 
 ### Chỉnh trong trang quản trị
 
-> ✅ Đã có ở trang Chỉ số trận, gồm cả quân vùng, thuyền và tướng. Mức khắc chế và số nhịp tối đa vẫn sửa trong mã.
+> ✅ Đã có ở trang Chỉ số trận, gồm cả quân vùng, thuyền và tướng.
 
-- **Chỉnh được hết:** năm chỉ số của từng loại quân và thú, mức nhân theo bậc, mức khắc chế, số nhịp tối đa và số giây mỗi nhịp.
+- **Chỉnh được hết:** năm chỉ số và tốc độ đi của từng loại quân, năm chỉ số của thú, mức nhân và lực chiến theo bậc, mức khắc chế, địa hình, mùa, mốc vỡ trận, số nhịp tối đa và số giây mỗi nhịp. Tốc độ đi đường chung của cả bản đồ chỉnh ở trang Máy chủ.
 - **Thử trước khi lưu:** chọn hai đạo quân, trang quản trị hiện ngay thời gian trận và số quân còn lại, đặt cạnh kết quả của số cũ.
 - **Không đụng trận đang đánh:** số mới chỉ dùng cho trận bắt đầu sau khi lưu.
 
@@ -534,8 +534,8 @@ Các ví dụ trên chưa tính địa hình và mùa.
 | Loại trận | Mỗi nhịp | Cả trận |
 | --- | --- | --- |
 | Đánh thú, đánh quái | 0,75 giây | Cấp 1 tối đa 1,5 giây, cấp cao tối đa 7,1 giây, có nút xem kết quả ngay |
-| Gặp nhau ngoài đồng, giành mỏ, chặn hàng | 1,5 giây | 1,5 đến 15 giây |
-| Đánh thành, tháp, cửa ải, mỗi cặp đạo | 2,5 giây | Khoảng 15 giây, tối đa 25 giây |
+| Gặp nhau ngoài đồng, giành mỏ, chặn hàng | 1,5 giây | 6 đến 24 giây |
+| Đánh thành, tháp, cửa ải, mỗi cặp đạo | 2,5 giây | Khoảng 20 giây, tối đa 40 giây |
 | Cả một mặt thành, 3 đạo đấu 3 đạo | 2,5 giây | Khoảng 1 phút 15 giây |
 | Cả một mặt thành, 10 đạo đấu 10 đạo | 2,5 giây | Khoảng 5 phút |
 
@@ -545,7 +545,7 @@ Các ví dụ trên chưa tính địa hình và mùa.
 
 * Sát thương chia đều theo tỷ lệ từng binh chủng trong đạo địch.
 * Đạo nào còn 50% quân thì vỡ trận và tự rút. Vì vậy không trận nào xóa sạch một đạo quân.
-* Hết 10 nhịp mà chưa ai vỡ thì bên giữ đất ở lại, bên công lui về cuối hàng.
+* Hết 16 nhịp mà chưa ai vỡ thì bên giữ đất ở lại, bên công lui về cuối hàng.
 * Bậc cao có lợi rõ nhưng số đông vẫn gỡ được. Để hòa một đạo bậc 5, đạo bậc 4 cần đông hơn khoảng 21%, đạo bậc 1 cần đông gấp 2,6 lần.
 
 ### Quân gục đi về đâu
@@ -643,7 +643,7 @@ Vọng Triều, tướng của mùa 1, không chuyên binh chủng nào. Lệnh 
 
 > ✅ Đã có. Số ở mục này là **[Đoán]**.
 
-- **Sức quân** (thể lực) đi mỗi ô mất 1, đang đánh mỗi giây mất 1, đứng yên mỗi giây hồi 1, nghỉ trong doanh trại mỗi giây hồi 2. Dưới 50 là mỏi, đánh yếu đi 10%. Dưới 20 là kiệt sức: yếu đi 20%, số lính chết hẳn ở vùng giữa nhân đôi và không ra lệnh đánh được. Cạn hẳn thì đạo tự rút về doanh trại hoặc trại chính gần nhất, đi chậm một nửa.
+- **Sức quân** (thể lực) đi mỗi ô mất 1, đang đánh mỗi giây mất 1, đứng yên mỗi giây hồi 1, nghỉ trong doanh trại mỗi giây hồi 2. Dưới 50 là mỏi, đánh yếu đi 10%. Dưới 20 là kiệt sức: yếu đi 20%, số lính chết hẳn ở vùng giữa nhân đôi, nhưng vẫn ra lệnh đánh được. Đang đi mà cạn hẳn thì đạo đứng lại tại ô đó, hồi lên 20 rồi đi tiếp. Đường tới trùm và cửa ải thì không dừng. Đạo đang trên đường về vẫn cử đi đánh tiếp được, kể cả khi đang mang hàng.
 - Mang người bị thương mà còn đánh ở vùng giữa thì mỗi trận một phần tư số đó không qua khỏi.
 - **Doanh trại** dựng được trên đất trống ở vùng rìa phe mình và vùng giữa, tốn nửa chuyến tài nguyên, mất 10 phút. Không giới hạn số cái. Mỗi cái đã dựng xong cộng thêm số giường bằng nửa Lều Lá Thuốc. Lính bị thương về tới trại chính mà hết giường thì chết.
 - Quân nghỉ trong đó ăn lương từ kho trại, hồi 25 sức mỗi giờ, và mỗi giờ chữa lành số người bằng 10% sức chứa của đạo. Đánh xong thì đạo tự quay về doanh trại, trừ khi đang mang tài nguyên. Doanh trại bị đốt thì người bị thương nằm ở đó mất luôn.
