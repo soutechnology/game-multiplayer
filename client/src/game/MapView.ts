@@ -3,7 +3,7 @@ import { Viewport } from "pixi-viewport";
 import {
   type Faction,
   type Ring,
-  PASS_NAME, type PassView, ALLY_COLORS, BEAST, CHUNK, FLAG, FOG_CELL, GENERAL, RING, RINGS, SIEGE, countTroops, facePoint, isSolo, leaderHp, marchAt, ringAt, soloRole, wallLeft, parseTroop, type BattleView, type BossView, type Disaster, type General, type Building, type FlagView, type OtherEntity, type OwnUnit, type Site, type Troops } from "@game/shared";
+  PASS_NAME, type PassView, ALLY_COLORS, BEAST, CHUNK, FLAG, FOG_CELL, GENERAL, RING, RINGS, SIEGE, countTroops, facePoint, isSolo, leaderHp, marchAt, ringAt, soloRole, wallLeft, parseTroop, type BattleView, type BossView, type Disaster, type General, type Building, type FlagView, type OtherEntity, type OwnUnit, type Site, type Troops, barrierAt } from "@game/shared";
 import { audio, roarOf, type Sound } from "../fx/audio.ts";
 import { reducedMotion } from "../fx/motion.ts";
 import { Numbers } from "../fx/numbers.ts";
@@ -287,7 +287,7 @@ export class MapView {
     const specks = { ...bits.textures, ...thrown.textures };
     this.textures = { ...map.textures, ...piles.textures, ...lairs.textures, ...poles.textures, ...tents.textures, ...gates.textures };
     this.art = { textures: this.textures, glows: { ...glows.textures, ...pileGlows.textures, ...lairGlows.textures, ...poleGlows.textures, ...tentGlows.textures, ...gateGlows.textures }, spots: { ...spots, ...pileSpots, ...poleSpots, ...tentSpots, ...gateSpots }, bits: bits.textures };
-    this.barrier.load(chasm.textures, chasmFloor);
+    this.barrier.load({ ...this.textures, ...chasm.textures }, chasmFloor);
     this.grounds = grounds;
     this.wave = wave;
 
@@ -916,7 +916,7 @@ export class MapView {
         }
         if (showDecor && chunk.decorDirty && decorBudget-- > 0) {
           this.clearDecor(chunk);
-          chunk.decor = createDecor(cx, cy, this.tileAt, this.textures, this.art.glows, this.nearCamp);
+          chunk.decor = createDecor(cx, cy, this.tileAt, this.textures, this.art.glows, this.noDecorHere);
           if (chunk.decor.sprites.length) this.objectLayer.addChild(...chunk.decor.sprites);
           if (chunk.decor.lights.length) this.lights.lit.addChild(...chunk.decor.lights.map(({ sprite }) => sprite));
           chunk.decorDirty = false;
@@ -942,6 +942,9 @@ export class MapView {
     for (const spot of this.campSpots.values()) if (Math.hypot(x - spot.x, y - spot.y - 1.2) < spot.clear) return true;
     return false;
   };
+
+  /** Không rải cây đá quanh trại, và trong lòng Vực Độc. */
+  private noDecorHere = (x: number, y: number): boolean => barrierAt(x, y) !== null || this.nearCamp(x, y);
 
   /** Trại mới thấy hay vừa dời: dọn cây chỗ mới, cho cây mọc lại chỗ cũ. */
   private clearAround(id: string, x: number, y: number, clear: number): void {

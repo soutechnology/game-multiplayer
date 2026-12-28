@@ -1,7 +1,0 @@
-# Ảnh 1: assets/goc/tranh/mau/nha-chinh.png
-
-Image 1 shows the finished art direction: stylized 3D cartoon with chunky clean sculpted shapes, hand-painted looking textures, matte materials, warm rich natural colours. Take only the style from image 1, do not include its building. Original design. Draw a new map object for a strategy game: a second cluster of deadly rock spikes.
-
-Object: three thick crooked fang-like spikes of dark purple-black rock, one much taller than the others and hooked, on a low mound of cracked dark rock with glowing sickly green cracks, thorny dead roots wrapped around them.
-
-Camera: strategy game view, looking down from above at about 38 degrees, no perspective distortion. Whole object inside the frame with empty space on every side. Plain flat light grey background with no horizon, even daylight, key light from the upper right, only a soft contact shadow, no ground slab, no floor tile. Clear silhouette readable at small size. No people, no banners, no flags, no text, no border.
