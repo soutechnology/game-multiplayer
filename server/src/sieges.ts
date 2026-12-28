@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import {
+  isOfficer,
   FACES, GENERAL_LEVEL, LEADER_NAME, LOOT, RESOURCES, RESOURCE_NAME, SIEGE, SURRENDER, addTroops, breachSeconds, captureLeader, campRow, freeLeaders, isFlyer, isRegional, isShip, leadSide, countTroops, dropShield, isWarLand, marksOf, nextWindow, parseTroop, pay, razeCamp, safeUntil, takeLoot, wallLeft, wallStrength,
   type Bag, type CampState, type Command, type FaceView, type Plea, type SiegeView, type Troop, type Troops,
 } from "@game/shared";
@@ -125,7 +126,7 @@ export class Sieges {
 
   private commander(player: Player): Alliance {
     const ally = this.world.alliances.of(player.id);
-    if (!ally || ally.members.get(player.id)!.rank === "thanh_vien") throw new CommandError("Chỉ chủ liên minh và phó mới làm được việc này.");
+    if (!ally || !isOfficer(ally.members.get(player.id)!.rank)) throw new CommandError("Chỉ chủ liên minh và phó mới làm được việc này.");
     return ally;
   }
 
@@ -463,7 +464,7 @@ export class Sieges {
     const ally = this.world.alliances.byId(siege.ally)!;
     return {
       id, ...owner.camp, stage, mine, leaveUntil, opensAt, closesAt, raze, plea, refused, faces, owner: { id: owner.id, name: owner.name },
-      by: { id: ally.id, name: ally.name, tag: ally.tag, color: ally.color, faction: ally.faction },
+      by: { id: ally.id, name: ally.name, tag: ally.tag, color: ally.color, faction: ally.faction, emblem: ally.emblem },
     };
   }
 }
