@@ -797,7 +797,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
         />
       )}
       {panel?.kind === "settings" && <SettingsPanel client={client} name={player.name} rewards={camp.flames} recoverable={recoverable} devices={devices} onLeave={onLeave} onClose={closePanel} />}
-      {panel?.kind === "bag" && <BagPanel camp={camp} onGather={gather} onLeaders={() => setPanel({ kind: "leaders" })} onClose={closePanel} />}
+      {panel?.kind === "bag" && <BagPanel camp={camp} run={run} onGather={gather} onLeaders={() => setPanel({ kind: "leaders" })} onClose={closePanel} />}
       {panel?.kind === "coupon" && <CouponPanel run={run} onDone={setNotice} onClose={closePanel} />}
       {panel?.kind === "feedback" && <FeedbackPanel run={run} onDone={setNotice} onClose={closePanel} />}
       {panel?.kind === "ranks" && <RankPanel ranks={ranks} now={now} onAsk={client.askRanks} onClose={closePanel} />}
@@ -1074,7 +1074,7 @@ function TargetCard({ spiral, passes, seasonEndsAt, rings, target, site, flag, c
       {hidden ? <p className="muted">Đội quân chỉ đi được khi trinh sát đã mở mây.</p> : <button onClick={() => onDispatch({ ...plain, crew: others })}>{water ? "Chọn thuyền tới đây" : "Chọn quân tới đóng ở đây"}</button>}
       {ashore}
       {!hidden && tile !== Tile.Bridge && <FoundActions x={target.x} y={target.y} water={water} camp={camp} player={player} onDispatch={() => onDispatch({ title: water ? "Dựng trại nổi" : "Dựng doanh trại", found: true, fleet: water, crew: ids(empty(water ? boats : founders)) })} />}
-      {!hidden && tile !== Tile.Bridge && ally && <LandActions x={target.x} y={target.y} client={client} ally={ally} player={player} run={run} onDone={onClose} />}
+      {!hidden && tile !== Tile.Bridge && <LandActions x={target.x} y={target.y} client={client} ally={ally} player={player} camp={camp} run={run} onDone={onClose} />}
       {ally && <button onClick={async () => { if (await run({ t: "say", channel: "lien_minh", text: `Mọi người xem chỗ này (${target.x}, ${target.y})` })) onClose(); }}>Chỉ chỗ này cho liên minh</button>}
     </div>
   );

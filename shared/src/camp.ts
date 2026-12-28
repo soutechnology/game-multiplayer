@@ -12,6 +12,7 @@ import { boonShare, calmNature, natureDue, settleNature, sickCount, working, typ
 import { REGION, regionMaterial, troopMaterial, type Region } from "./regions.ts";
 import { SIEGE, peacefulWar, type WarState } from "./war.ts";
 import { noFlames, type Flames } from "./flame.ts";
+import { MOVE_ORDER } from "./alliance.ts";
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
@@ -79,6 +80,8 @@ export interface CampState {
   hungryHours: number;
   stamina: number;
   speedupMinutes: number;
+  /** Số Lệnh Dời Trại đang giữ. Xem MOVE_ORDER. */
+  moveOrders: number;
   /** Lửa Thiêng, chỉ có từ xem quảng cáo. Xem flame.ts. */
   flames: Flames;
   /** level là cỡ nhà: 0 chưa dựng, 1 nhỏ, 2 vừa, 3 lớn. */
@@ -107,7 +110,7 @@ export function newCamp(now: number, region: Region = "moc_khe", leader?: Leader
   const craft = newCraft(now + (DEED_LIMIT.doubleDays * DAY) / pace, [region]);
   return {
     at: now, seenAt: now, resources: startResources(), people: housing({ craft }) - countTroops(troops), away: 0, hungryHours: 0,
-    stamina: STAMINA.max, speedupMinutes: START.speedupMinutes, flames: noFlames(),
+    stamina: STAMINA.max, speedupMinutes: START.speedupMinutes, moveOrders: MOVE_ORDER.start, flames: noFlames(),
     buildings: Object.fromEntries(BUILDINGS.map((b) => [b, { level: b === "nha_chinh" ? 1 : 0, x: BUILDING[b].at[0], y: BUILDING[b].at[1] }])) as CampState["buildings"],
     troops, wounded: {}, jobs: [], tier: 1, craft,
     stats: { trained: 0, trainedTier2: 0, healed: 0, wins: 0, bestBeast: 0, trips: 0, scouted: 0, armiesOut: 0, tidied: 0, friends: 0, web: 0, mobile: 0 },
@@ -541,6 +544,8 @@ export const materialHaul = (camp: CampState, points: number): number => (REGION
 
 /** Phần thưởng ghi bằng chuyến, đã tính tỷ lệ thưởng của máy chủ. Giá phải trả thì dùng tripsToBag. */
 export const rewardBag = (camp: CampState, trips: number, share?: Partial<Bag>): Partial<Bag> => tripsToBag(camp, trips * supply().thuong, share);
+
+export const moveOrderPrice = (camp: CampState): Partial<Bag> => tripsToBag(camp, MOVE_ORDER.trips);
 
 /** Đổi phần thưởng ghi bằng chuyến ra tài nguyên, theo cỡ trại của người nhận. */
 export function tripsToBag(camp: CampState, trips: number, share: Partial<Bag> = REWARD_SHARE): Partial<Bag> {
