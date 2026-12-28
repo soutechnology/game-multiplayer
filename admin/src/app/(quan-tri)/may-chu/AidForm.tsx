@@ -2,7 +2,7 @@
 
 import { Paper, SimpleGrid, TextInput } from "@mantine/core";
 import { useState } from "react";
-import { MAX_AID_FEE, MAX_AID_TRIPS, MAX_MARKS, type Setting } from "@game/shared";
+import { MAX_AID_FEE, MAX_MARKS, type Setting } from "@game/shared";
 import { SaveBar } from "./SaveBar.tsx";
 import { typed } from "./words.ts";
 
@@ -16,7 +16,7 @@ export function AidForm({ version, value }: { version: number; value: Setting<"v
     <>
       <Paper component="section" withBorder className="panel pad">
       <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="md">
-        <TextInput label="Mỗi ngày nhận tối đa, chuyến" type="number" min={0} max={MAX_AID_TRIPS} step="any" value={trips} onChange={(e) => setTrips(e.target.value)}
+        <TextInput label="Mỗi ngày nhận tối đa, chuyến" type="number" min={0} step="any" value={trips} onChange={(e) => setTrips(e.target.value)}
           description={draft.trips === 0 ? "Đang tắt viện trợ" : "Để 0 là tắt viện trợ"} />
         <TextInput label="Hao dọc đường, %" type="number" min={0} max={MAX_AID_FEE * 100} step="any" value={fee} onChange={(e) => setFee(e.target.value)}
           description={draft.fee >= 0 && draft.fee <= MAX_AID_FEE ? `Gửi 1.000 thì tới ${new Intl.NumberFormat("vi-VN").format(Math.floor(1_000 * (1 - draft.fee)))}` : undefined} />
