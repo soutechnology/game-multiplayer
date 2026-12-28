@@ -1,4 +1,5 @@
-import { useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore, type FormEvent } from "react";
+import { Nickname, type CampState } from "@game/shared";
 import { audio } from "../fx/audio.ts";
 import { CHOICES, quality, type Choice } from "../fx/quality.ts";
 import type { GameClient } from "../net.ts";
@@ -8,7 +9,66 @@ import { Icon, Sheet } from "./common.tsx";
 const EFFECT_NAME: Record<Choice, string> = { tu_dong: "Tự động", day_du: "Đầy đủ", vua: "Vừa", nhe: "Nhẹ" };
 const LEVEL_NAME = ["nhẹ", "vừa", "đầy đủ"] as const;
 
-export function SettingsPanel({ client, name, recoverable, devices, onLeave, onClose }: { client: GameClient; name: string; recoverable: boolean; devices: number; onLeave: () => void; onClose: () => void }) {
+interface ProfileProps {
+  client: GameClient;
+  name: string;
+  rewards: CampState["flames"];
+}
+
+function NicknameForm({ client, name, rewards: { renamed, renameCards } }: ProfileProps) {
+  const [value, setValue] = useState("");
+  const [confirm, setConfirm] = useState<{ nickname: string; previous: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
+  const needsCard = renamed && renameCards === 0;
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    if (busy || needsCard) return;
+    setSaved(false);
+    setError(null);
+    const checked = Nickname.safeParse(value);
+    if (!checked.success) return setError(checked.error.issues[0]!.message);
+    if (!confirm || confirm.previous !== name) return setConfirm({ nickname: checked.data, previous: name });
+    setBusy(true);
+    const message = await client.order({ t: "rename", ...confirm });
+    setBusy(false);
+    setConfirm(null);
+    if (message) return setError(message);
+    setValue("");
+    setSaved(true);
+  }
+
+  return (
+    <form className="block" onSubmit={submit}>
+      <h3>Biệt danh</h3>
+      <p>Người khác thấy bạn là <b>{name}</b>. Đổi biệt danh không làm thay đổi tên đăng nhập.</p>
+      <p>{renamed ? "Mỗi lần đổi cần 1 Thẻ đổi tên." : "Lần đổi đầu tiên miễn phí."} Bạn có <b>{renameCards}</b> thẻ.</p>
+      {saved && <p role="status">Đã lưu biệt danh mới.</p>}
+      {!needsCard && (confirm && confirm.previous === name ? (
+        <>
+          <p>Đổi thành <b>{confirm.nickname}</b> và {renamed ? "dùng 1 Thẻ đổi tên" : "dùng lượt miễn phí"}?</p>
+          <div className="row">
+            <button type="button" disabled={busy} onClick={() => setConfirm(null)}>Quay lại</button>
+            <button type="submit" className="primary" disabled={busy}>{busy ? "Đang lưu…" : "Xác nhận đổi"}</button>
+          </div>
+        </>
+      ) : (
+        <>
+          <label className="field">Biệt danh mới
+            <input autoComplete="off" maxLength={20} placeholder="3–20 ký tự, khác tên đăng nhập" value={value}
+              onChange={(e) => { setValue(e.target.value); setConfirm(null); setError(null); setSaved(false); }} />
+          </label>
+          <button type="submit" disabled={busy || !value.trim()}>Đổi biệt danh</button>
+        </>
+      ))}
+      {error && <p className="warn" role="alert">{error}</p>}
+    </form>
+  );
+}
+
+export function SettingsPanel({ client, name, rewards, recoverable, devices, onLeave, onClose }: ProfileProps & { recoverable: boolean; devices: number; onLeave: () => void; onClose: () => void }) {
   const { on, volume, music, musicOn } = useSyncExternalStore(audio.subscribe, audio.getSettings);
   const choice = useSyncExternalStore(quality.subscribe, quality.getChoice);
   const level = useSyncExternalStore(quality.subscribe, quality.getLevel);
@@ -17,6 +77,7 @@ export function SettingsPanel({ client, name, recoverable, devices, onLeave, onC
     <Sheet title="Cài đặt" icon={<Icon name="cai_dat" size={52} />} onClose={onClose}>
       <div className="cols">
       <div className="col">
+      <NicknameForm client={client} name={name} rewards={rewards} />
       <div className="block">
         <h3>Tài khoản</h3>
         <p>{name} đang ở <b>Thế giới {client.world}</b>. Chỉ người cùng thế giới mới gặp nhau trên bản đồ, chat và lập liên minh được.</p>
@@ -56,11 +117,6 @@ export function SettingsPanel({ client, name, recoverable, devices, onLeave, onC
         <p className="muted">Bật giảm chuyển động trong cài đặt của máy thì game tự tắt hoạt cảnh giao diện và chỉ hiện hiệu ứng dạng hình tĩnh.</p>
       </div>
       </div>
-      </div>
-      <div className="block">
-        <h3>Nguồn hình ảnh</h3>
-        <p className="muted">Các tướng dựng từ hai nhân vật mẫu của Blender Foundation (studio.blender.org), đã chỉnh sửa, dùng theo giấy phép CC BY 4.0 (creativecommons.org/licenses/by/4.0):</p>
-        <p className="muted">Rain Rig (CC) Blender Foundation | studio.blender.org<br />Snow Rig (CC) Blender Foundation | studio.blender.org</p>
       </div>
     </Sheet>
   );

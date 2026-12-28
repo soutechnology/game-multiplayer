@@ -9,7 +9,7 @@ import {
 } from "@game/shared";
 import { adminLogin, adminLogout, findAdmin, knowAdmin, passwordLogin, PASSWORD_ADMIN, syncPasswordAdmin, type Admin } from "./adminAuth.ts";
 import { battleStats } from "./battleStats.ts";
-import { createCoupon, listCoupons, switchCoupon } from "./coupons.ts";
+import { createCoupon, listCoupons, listRedeemed, switchCoupon } from "./coupons.ts";
 import type { Database, Db } from "./db.ts";
 import { CommandError } from "./errors.ts";
 import { sameKey } from "./gate.ts";
@@ -274,8 +274,13 @@ export async function createAdminApi(db: Db, world: World, logger: boolean, { ad
     return suggest(db, target, ngay);
   });
 
-  app.get("/gifts", async (): Promise<GiftLine[]> =>
-    (await db.selectFrom("gifts").selectAll().orderBy("at", "desc").limit(200).execute()).map(lineOf));
+  app.get("/gifts", async (): Promise<GiftLine[]> => {
+    const [given, redeemed] = await Promise.all([
+      db.selectFrom("gifts").selectAll().orderBy("at", "desc").limit(200).execute(),
+      listRedeemed(db, world.players, 200),
+    ]);
+    return [...given.map(lineOf), ...redeemed].sort((a, b) => b.at - a.at).slice(0, 200);
+  });
 
   app.get("/tuning", async (): Promise<TuningList> => {
     const rows = await db.selectFrom("tunings").selectAll().orderBy("id", "desc").limit(KEEP_VERSIONS).execute();

@@ -9,3 +9,13 @@ test("kiểu của trang giới thiệu không đè lên thanh sức quân, mặ
     expect(selectors.filter((s) => /^\.(bar|face|pips|notice)(?![\w-])/.test(s)), file).toEqual([]);
   }
 });
+
+/** Nhịp của cửa sổ thành tên lớp trên nền cửa sổ; trùng tên một kiểu khác thì mọi ô nhập trong cửa sổ lãnh kiểu đó. */
+test("tên nhịp cửa sổ không trùng kiểu của món nào trong game", () => {
+  const read = (file: string) => readFileSync(new URL(`../src/${file}`, import.meta.url), "utf8");
+  const phases = [.../type SheetPhase =([^;]+);/.exec(read("ui/common.tsx"))![1]!.matchAll(/"(\w+)"/g)].map((m) => m[1]!);
+  const css = read("style.css").replace(/\/\*.*?\*\//gs, "");
+  const selectors = [...css.matchAll(/([^{}]+)\{/g)].flatMap((m) => m[1]!.split(",").map((s) => s.trim()));
+  expect(phases.length).toBe(3);
+  for (const phase of phases) expect(selectors.filter((s) => new RegExp(`^\\.${phase}(?![\\w-])`).test(s)), phase).toEqual([]);
+});

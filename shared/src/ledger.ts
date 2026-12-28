@@ -164,6 +164,7 @@ export const WHY: Partial<Record<Why, WhyInfo>> = {
   siegeDeclare: { name: "Tuyên chiến" }, siegeAnswer: { name: "Trả lời xin hàng" }, siegePlea: { name: "Xin hàng" },
   flameJob: { name: "Dùng Lửa Thiêng rút ngắn" }, flameStudy: { name: "Học bậc lính bằng Lửa Thiêng" }, flameLeader: { name: "Dùng Lửa Thiêng cho tướng", gains: ["tuong"] },
   // Máy chủ tự làm
+  rename: { name: "Đổi biệt danh" },
   quang_cao: { name: "Xem quảng cáo nhận thưởng", gains: ["tai_nguyen", "lua"], free: true },
   tu_nhien: { name: "Bãi sản xuất, dân làm và ăn", gains: ["tai_nguyen"], free: true },
   viec_xong: { name: "Việc trong trại tới giờ xong", gains: ["linh", "nha", "tuong", "phut", "tai_nguyen"], free: true },

@@ -16,6 +16,11 @@ const person = { origin: z.enum(ORIGINS).default("hai_luom"), leader: z.enum(LEA
 export const NAME_PLAIN = /^[A-Za-z0-9]*$/;
 export const NAME_RULE = "Tên chỉ gồm chữ không dấu và số, không có dấu cách hay ký tự đặc biệt.";
 
+/** Tên công khai của nhân vật. Dùng chung ở Cài đặt và máy chủ. */
+export const Nickname = z.string().transform((s) => s.normalize("NFC").trim().replace(/ +/g, " "))
+  .pipe(z.string().min(3, "Biệt danh cần ít nhất 3 ký tự.").max(20, "Biệt danh dài tối đa 20 ký tự.")
+    .regex(/^[\p{L}\p{N}]+(?: [\p{L}\p{N}]+)*$/u, "Chỉ dùng chữ, số và khoảng trắng."));
+
 export const RegisterBody = z.object({
   name: z.string().trim().min(3, "Tên cần ít nhất 3 ký tự.").max(20, "Tên dài tối đa 20 ký tự.").regex(NAME_PLAIN, NAME_RULE),
   password: newPassword,
@@ -32,7 +37,7 @@ export const LoginBody = z.object({ name: z.string().trim().min(1).max(20), pass
 export const PasswordBody = z.object({ old: anyPassword, password: newPassword });
 export const RecoveryBody = z.object({ password: anyPassword });
 export const RecoverBody = z.object({
-  name: z.string().trim().min(1, "Bạn điền tên trong game nhé.").max(20),
+  name: z.string().trim().min(1, "Bạn điền tên đăng nhập nhé.").max(20),
   code: z.string().max(60).transform(plainCode).refine((c) => c.length === CODE.length, "Mã khôi phục gồm 16 chữ và số, xem lại mã bạn đã lưu nhé."),
   password: newPassword,
 });

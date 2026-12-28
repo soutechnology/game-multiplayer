@@ -626,7 +626,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
                 );
               })}
               <li className="main" data-slot="lua">
-                <button className="res" onClick={() => (flames.bat ? setPanel({ kind: "flames" }) : setNotice(`${FLAME_NAME}: đang có ${num(camp.flames.held)}, dùng để đặt lại nét riêng của trại. Chỉ có từ xem quảng cáo, máy chủ hiện chưa bật.`))} aria-label={`${FLAME_NAME} ${num(camp.flames.held)}`}>
+                <button className="res" onClick={() => (flames.bat ? setPanel({ kind: "flames" }) : setNotice(`${FLAME_NAME}: đang có ${num(camp.flames.held)}.`))} aria-label={`${FLAME_NAME} ${num(camp.flames.held)}`}>
                   <Icon name="lua_thieng" size={32} /><b>{brief(camp.flames.held)}</b>
                 </button>
               </li>
@@ -789,7 +789,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
           run={run} onShow={lookAt} onAlliance={() => setPanel({ kind: "alliance" })} onDone={setNotice} onClose={closePanel}
         />
       )}
-      {panel?.kind === "settings" && <SettingsPanel client={client} name={player.name} recoverable={recoverable} devices={devices} onLeave={onLeave} onClose={closePanel} />}
+      {panel?.kind === "settings" && <SettingsPanel client={client} name={player.name} rewards={camp.flames} recoverable={recoverable} devices={devices} onLeave={onLeave} onClose={closePanel} />}
       {panel?.kind === "bag" && <BagPanel camp={camp} onGather={gather} onLeaders={() => setPanel({ kind: "leaders" })} onClose={closePanel} />}
       {panel?.kind === "coupon" && <CouponPanel run={run} onDone={setNotice} onClose={closePanel} />}
       {panel?.kind === "feedback" && <FeedbackPanel run={run} onDone={setNotice} onClose={closePanel} />}
