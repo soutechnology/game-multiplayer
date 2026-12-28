@@ -51,12 +51,12 @@ describe("mỏ theo vùng", () => {
 describe("đi lấy vật liệu", () => {
   it("một chuyến đầy được 30 món vào kho vật liệu, tài nguyên không đổi, đem đổi được", async () => {
     const PACE = 400;
-    await crowd(1, ["Lấy Cát", "sa_lu"]);
+    await crowd(1, ["LayCat", "sa_lu"]);
     await reboot(async () => {
       await sql.query(`update camps set troops = '{"vach_da:1": 3000}', people = 6000`);
       await clearFog();
     }, PACE);
-    const device = await login("Lấy Cát");
+    const device = await login("LayCat");
     device.send({ t: "view", x0: -20, y0: -20, x1: 20, y1: 20 });
     const { camp: home } = device.all("welcome")[0]!.player;
     const find = () => [...device.sites.values()].filter((s) => s.kind === "node" && s.resource === "cat_min" && !s.mine && !s.busy && landOwner(s.x, s.y) === "sa_lu")
@@ -75,18 +75,18 @@ describe("đi lấy vật liệu", () => {
   }, 90_000);
 
   it("treo bán vật liệu ở chợ, người khác mua thì hàng tới nơi vào đúng kho", async () => {
-    await crowd(1, ["Bán Nhựa", "ky_nguyen"], ["Mua Nhựa", "ky_nguyen"]);
+    await crowd(1, ["BanNhua", "ky_nguyen"], ["MuaNhua", "ky_nguyen"]);
     await reboot(() => sql.query(`update camps set lore = jsonb_set(lore, '{materials}', '{"nhua_cay": 20}')`));
-    const [seller, buyer] = [await login("Bán Nhựa"), await login("Mua Nhựa")];
+    const [seller, buyer] = [await login("BanNhua"), await login("MuaNhua")];
     const held = (d: typeof seller) => Math.floor(d.camp.lore.materials.nhua_cay ?? 0);
-    expect(await seller.command({ t: "tradeOffer", give: { nhua_cay: 21 }, want: { go: 8_400 }, days: 1, to: "Mua Nhựa" })).toMatch(/không đủ hàng|mức/);
-    expect(await seller.command({ t: "tradeOffer", give: { nhua_cay: 2 }, want: { go: 800 }, days: 1, to: "Mua Nhựa" })).toBeNull();
+    expect(await seller.command({ t: "tradeOffer", give: { nhua_cay: 21 }, want: { go: 8_400 }, days: 1, to: "MuaNhua" })).toMatch(/không đủ hàng|mức/);
+    expect(await seller.command({ t: "tradeOffer", give: { nhua_cay: 2 }, want: { go: 800 }, days: 1, to: "MuaNhua" })).toBeNull();
     expect(held(seller)).toBe(18);
     const offers = () => buyer.all("trade").at(-1)?.state.offers ?? [];
     await buyer.until(() => offers().length === 1);
     expect(await buyer.command({ t: "tradeAccept", trade: offers()[0]!.id })).toBeNull();
     await reboot(() => sql.query("update convoys set arrive_at = now()"));
-    const again = await login("Mua Nhựa");
+    const again = await login("MuaNhua");
     await again.until(() => held(again) === 21);
   });
 });
@@ -94,7 +94,7 @@ describe("đi lấy vật liệu", () => {
 describe("đổi đặc sản cũ sang vật liệu", () => {
   const [up, down] = readFileSync(new URL("../migrations/0018_vat_lieu.sql", import.meta.url), "utf8").split("-- Down Migration") as [string, string];
   it("cộng dồn đồ đang có, mẻ đang học và đồ quân đang mang về, không mất món nào", async () => {
-    await crowd(1, ["Đồ Cũ", "ky_nguyen"]);
+    await crowd(1, ["DoCu", "ky_nguyen"]);
     await reboot(async () => {
       await sql.query(`update camps set lore = (lore - 'materials') || '{"specials": {"moc_khe": 12.5, "suong_lam": 7, "co_dong": 3, "pho_chim": 1, "bien": 6}}',
         jobs = '[{"id": "a", "kind": "build"}, {"id": "b", "kind": "learn", "specials": {"moc_khe": 2, "suong_lam": 3}}]'`);
@@ -113,6 +113,6 @@ describe("đổi đặc sản cũ sang vật liệu", () => {
       await sql.query("delete from units where army is not null; delete from reports; update camps set jobs = '[]'");
       await sql.query(up.replaceAll("CREATE FUNCTION", "CREATE OR REPLACE FUNCTION"));
     });
-    expect((await login("Đồ Cũ")).camp.lore.materials.nhua_cay).toBeGreaterThanOrEqual(19.5);
+    expect((await login("DoCu")).camp.lore.materials.nhua_cay).toBeGreaterThanOrEqual(19.5);
   });
 });

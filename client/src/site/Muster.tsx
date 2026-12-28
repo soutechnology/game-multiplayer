@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { LoginBody, NAME_TAKEN, RegisterBody, type AuthResult } from "@game/shared";
+import { LoginBody, NAME_PLAIN, NAME_RULE, NAME_TAKEN, RegisterBody, type AuthResult } from "@game/shared";
 import { audio } from "../fx/audio.ts";
 import { login, register } from "../net.ts";
 import { phoneBlocked, phoneWords } from "../screen.ts";
@@ -74,6 +74,9 @@ function Enlist({ onSignedIn, onCharge }: Entry) {
   const form = useRef<HTMLFormElement>(null);
   const nameCheck = RegisterBody.shape.name.safeParse(name);
   const passwordCheck = RegisterBody.shape.password.safeParse(password);
+  // Báo ngay khi vừa gõ dấu hay ký tự lạ. Không tự xóa chữ, vì bộ gõ tiếng Việt đang ghép dấu sẽ bị loạn.
+  const odd = !NAME_PLAIN.test(name.trim());
+  const shownError = error?.text ?? (odd ? NAME_RULE : "");
   const strength = passwordCheck.success ? STRENGTH.filter((n) => password.length >= n).length : 0;
   const complain = (text: string, about?: "name" | "password") => {
     setError({ text, about });
@@ -99,13 +102,13 @@ function Enlist({ onSignedIn, onCharge }: Entry) {
   };
   return (
     <form ref={form} className="enlist" onSubmit={(e) => void submit(e)} noValidate>
-      <Slot label="Tên trong game" mark={NAME_MARK} note={name && `${[...name].length}/20`} state={error?.about === "name" ? "bad" : nameCheck.success ? "good" : ""}>
+      <Slot label="Tên trong game" mark={NAME_MARK} note={name && `${[...name].length}/20`} state={odd || error?.about === "name" ? "bad" : nameCheck.success ? "good" : ""}>
         <input id="ten-moi" value={name} onChange={(e) => { setName(e.target.value); setError(null); }} autoComplete="username" maxLength={20} placeholder="Tên trong game" />
       </Slot>
       <Slot label="Mật khẩu" mark={LOCK_MARK} note={password && <i className="notches" title={STRENGTH_WORD[strength]}>{STRENGTH.map((n, i) => <i key={n} className={i < strength ? "lit" : ""} />)}</i>} state={error?.about === "password" ? "bad" : passwordCheck.success ? "good" : ""}>
         <Secret fresh value={password} onChange={(v) => { setPassword(v); setError(null); }} />
       </Slot>
-      {error && <p className="error" role="alert">{error.text}</p>}
+      {shownError && <p className="error" role="alert">{shownError}</p>}
       <div className="deeds"><button className="forge" disabled={busy}>{busy ? "Đang ghi tên…" : "Ghi danh"}</button></div>
     </form>
   );

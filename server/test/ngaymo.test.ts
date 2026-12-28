@@ -45,7 +45,7 @@ it("trước giờ mở không ai vào được, và lịch mùa 1 tính từ gi
   expect(lines.map((l) => Math.round((l.at - opensAt) / DAY) + 1)).toEqual([1, 8, 16, 31, 46]);
 
   expect((await app.inject("/api/opening")).json()).toEqual({ opensAt, open: false });
-  const early = await signUp("Đến Sớm");
+  const early = await signUp("DenSom");
   expect(early.statusCode).toBe(409);
   expect(early.json().error).toContain(vietnamTime(opensAt));
   // Tắt bật lại trong lúc chờ mở vẫn chạy.
@@ -54,7 +54,7 @@ it("trước giờ mở không ai vào được, và lịch mùa 1 tính từ gi
 });
 
 it("đã có người chơi thì phải xóa sạch mới hẹn lại được, và quản trị viên cùng cấu hình còn nguyên", async () => {
-  await register("Chơi Thử");
+  await register("ChoiThu");
   await newAdmin();
   await sql.query("insert into server_settings (key, value, updated_at) values ('ngay_quan_vung', '{\"ngay\": 5}', now())");
   const opensAt = Date.now() + HOUR;
@@ -71,11 +71,11 @@ it("đã có người chơi thì phải xóa sạch mới hẹn lại được, 
   expect((await sql.query("select 1 from admins")).rowCount).toBeGreaterThan(0);
 
   await reboot(() => sql.query("update lands set opened_at = now()"));
-  expect((await signUp("Chơi Thử")).statusCode).toBe(200);
+  expect((await signUp("ChoiThu")).statusCode).toBe(200);
 });
 
 it("đặt khóa cửa thì chỉ yêu cầu qua máy đứng trước mới vào được", async () => {
-  const token = await register("Người Qua Cửa");
+  const token = await register("NguoiQuaCua");
   const key = "k".repeat(48);
   await app.close();
   await boot(1, { gateKey: key });
