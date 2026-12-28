@@ -420,7 +420,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
   dragged.current = (held, drop, open) => {
     const out = client.getSnapshot().units.find((u) => u.id === held.id);
     const unit = out ?? held;
-    if (!canDrag(unit)) return;
+    if (!canDrag(unit)) { setSelectedId(unit.id); return setNotice(unit.army?.task.kind === "gather" ? "Đạo này đang thu thập. Gọi về trại rồi mới đi chỗ khác được." : "Đạo này đang đánh, chưa kéo đi được."); }
     setSelectedId(unit.id);
     setTarget(null);
     setAsking(null);
