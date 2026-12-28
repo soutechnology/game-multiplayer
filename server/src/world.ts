@@ -2,7 +2,7 @@ import {
   BATTLE, BEAST_REWARD, beastReward, CAMP_VISION, CHUNK, FACTIONS, FOG_CELL, GATHER, GENERAL_LEVEL, MAX_LEVEL, NAVY, ORIGIN, PEOPLE, POINTS, SCOUTS, SITES, STAMINA, START_RADIUS, START_REVEAL, TRAIT, Tile, UNIT_STATS,
   AIR, AIR_REFUSAL, SIEGE, drawStock, JOINT, flightRange, isAirborne, ExploredMap, addTroops, armyVision, bestLeader, cargoCount, cargoRoom, retreatPace, shorePower, shoreReach, shoreShooters, soloRole, groundAt, hasTrait, isFleet, leadSide, leaderBusy, orderOf, pathLength, regionAt, rewardWin, seenSoldiers, shareOf, shoreFleet, slowest, squadProblem, OUTPOST, BRANCH, GENERAL, LEADER_NAME, fighters, fullMeter, meterAt, hurtLeaders, isSolo, leadAfter, leaderHp, outpostCost, outpostRefund, squadSpeed, steer, tendWounded, tireArmy, vigorPower, vigorState, VIGOR, vigorRate, healDue, inReach, outpostBeds, LEADER_HP, REGIONAL_TRAINING, battleSeconds, beastSeconds, beastSide, beastTroops, carryPoints, cellKey, countTroops, createMarch, fight, gameDay, gatherBonus, homeFaction, isHungry, marchAt, marchPace, nearestFog, newCamp, parseTroop, pay, addMaterial, goodPoints, isMaterial, materialHaul, regionMaterial,
   PASS, PASS_NAME, barrierAt, RELOCATE, applyFlameRules, applySupply, supply, flameRules, grantView, FLAG, LOOT, MINE, RING, RINGS, DEED_LIMIT, applyCraftRules, campForce, campRow, campScale, craftRules, doneToday, earn, applyEvents, eventSetting, tally, findRegion, marchBoost, marksOf, quirk, worldDay, dropShield, facePoint, newbieDays, ringAt, safeUntil, takeGems, takeLoot, DEFAULT_TUNING, applyTuning, readTuning, tuning, canPay, isWarLand, settle, tripMinutes, tripsToBag, rewardBag, wardCapacity, jobTroops,
-  type Army, type Bag, battleEnd, type BattleResult, type BattleSide, type CampState, type Cell, type Faction, type FogBlock, type General, type Lead, type Leader, type March, type Motion, type Origin, type OtherEntity, type OwnUnit, type PlayerInfo, type Point,
+  Nickname, type Army, type Bag, battleEnd, type BattleResult, type BattleSide, type CampState, type Cell, type Faction, type FogBlock, type General, type Lead, type Leader, type March, type Motion, type Origin, type OtherEntity, type OwnUnit, type PlayerInfo, type Point,
   localEvent, natureDue, zoneOf,
   type Ring, type Foe, type Good, type Goods, type Haul, type Tuning, type Report, type Resource, type ServerMessage, type Troop, type Troops, type UnitKind, LOG_KEEP_DAYS,
 } from "@game/shared";
@@ -306,7 +306,7 @@ export class World {
     const camps = new Map(rows.map((row) => [row.player_id, row]));
     const unprotected = new Set(rows.filter((row) => row.war.newbieUntil === undefined).map((row) => row.player_id));
     const players = await db.selectFrom("players").innerJoin("accounts", "accounts.id", "players.id")
-      .select(["players.id", "name", "faction", "origin", "leader", "camp_x", "camp_y", "moved_at", "accounts.created_at"]).execute();
+      .select(["players.id", "accounts.nickname as name", "faction", "origin", "leader", "camp_x", "camp_y", "moved_at", "accounts.created_at"]).execute();
     for (const row of players) {
       // Biển và lạch mới đào ở vùng giữa có thể nằm đúng chỗ một trại cũ: dời trại lên chỗ đất gần nhất.
       if (!terrain.onMainland(row.camp_x, row.camp_y)) {
@@ -507,17 +507,16 @@ export class World {
   }
 
   register(name: string, passwordHash: string, faction: Faction, origin: Origin, leader: Leader): Promise<string> {
-    return this.foundCamp(name, (tx) => newAccount(tx, name, passwordHash), faction, origin, leader);
+    return this.foundCamp((tx) => newAccount(tx, name, passwordHash), faction, origin, leader);
   }
 
   /** Dựng trại cho tài khoản đã tạo mà chưa chọn phe. Bấm hai lần thì lần sau không làm gì. */
   async chooseFaction(id: string, faction: Faction, origin: Origin, leader: Leader): Promise<void> {
     if (this.players.has(id)) return;
-    const { name } = await this.db.selectFrom("accounts").select("name").where("id", "=", id).executeTakeFirstOrThrow();
-    await this.foundCamp(name, async () => ({ id }), faction, origin, leader);
+    await this.foundCamp((tx) => tx.selectFrom("accounts").select(["id", "nickname"]).where("id", "=", id).executeTakeFirstOrThrow(), faction, origin, leader);
   }
 
-  private async foundCamp(name: string, accountIn: (tx: Db) => Promise<{ id: string }>, faction: Faction, origin: Origin, leader: Leader): Promise<string> {
+  private async foundCamp(accountIn: (tx: Db) => Promise<{ id: string; nickname: string }>, faction: Faction, origin: Origin, leader: Leader): Promise<string> {
     this.requireOpened();
     this.requireSeat(faction);
     if (this.factionIsFull(faction)) throw new CommandError("Phe này đang đông hơn các phe khác. Bạn chọn phe khác nhé.");
@@ -529,16 +528,16 @@ export class World {
       const state = newCamp(Date.now(), regionAt(x, y), leader, this.pace);
       state.war.newbieUntil = this.newbieUntil(state.at);
       try {
-        const { id, units } = await this.db.transaction().execute(async (tx) => {
+        const { id, nickname, units } = await this.db.transaction().execute(async (tx) => {
           const account = await accountIn(tx);
           await tx.insertInto("players").values({ id: account.id, faction, origin, leader, camp_x: x, camp_y: y }).execute();
           await tx.insertInto("camps").values(campToRow(account.id, state)).execute();
           await writeExplored(tx, explored.takeDirty().map((block) => ({ playerId: account.id, block })));
           const scouts = Array.from({ length: SCOUTS }, (_, i) => this.newScout(account.id, { x, y }, i));
           const units = await tx.insertInto("units").values(scouts).returningAll().execute();
-          return { id: account.id, units };
+          return { ...account, units };
         });
-        const player = this.addPlayer(id, name, faction, origin, leader, x, y, state);
+        const player = this.addPlayer(id, nickname, faction, origin, leader, x, y, state);
         player.explored.reveal(x + 0.5, y + 0.5, START_REVEAL);
         this.openDocks(player.explored, faction);
         player.explored.takeDirty();
@@ -623,6 +622,42 @@ export class World {
         // Cột flames còn từ lúc quảng cáo tặng Lửa Thiêng, nay luôn là 0. Số tài nguyên được cộng nằm trong sổ của cải.
         write: async (trx) => { await trx.insertInto("ad_views").values({ network, tx, player_id: playerId, flames: 0, at: new Date() }).execute(); },
       });
+    });
+  }
+
+  /** Tên công khai, thẻ và mã lệnh phải cùng được ghi hoặc cùng bị hủy. */
+  rename(playerId: string, commandId: string, raw: string, previous: string): Promise<void> {
+    const player = this.players.get(playerId)!;
+    return this.enqueue(player, async () => {
+      if (await this.db.selectFrom("commands").select("id").where("player_id", "=", playerId).where("id", "=", commandId).executeTakeFirst()) return;
+      const checked = Nickname.safeParse(raw);
+      if (!checked.success) throw new CommandError(checked.error.issues[0]!.message);
+      const nickname = checked.data;
+      if (previous !== player.name) throw new CommandError("Biệt danh đã thay đổi trên thiết bị khác. Hãy kiểm tra lại.");
+      if (nickname.toLowerCase() === player.name.toLowerCase()) throw new CommandError("Bạn đang dùng biệt danh này.");
+      const { name } = await this.db.selectFrom("accounts").select("name").where("id", "=", playerId).executeTakeFirstOrThrow();
+      if (nickname.toLowerCase() === name.normalize("NFC").toLowerCase()) throw new CommandError("Hãy chọn biệt danh khác tên đăng nhập.");
+      try {
+        await this.change(player, ({ camp: { flames } }) => {
+          if (flames.renamed) {
+            if (flames.renameCards < 1) throw new CommandError("Bạn cần 1 Thẻ đổi tên.");
+            flames.renameCards--;
+          }
+          flames.renamed = true;
+        }, {
+          commandId, why: "rename", detail: { the: player.state.flames.renamed ? 1 : 0 },
+          write: async (tx) => { await tx.updateTable("accounts").set({ nickname }).where("id", "=", playerId).executeTakeFirstOrThrow(); },
+        });
+      } catch (error) {
+        if ((error as { constraint?: string }).constraint === "accounts_nickname_key") throw new CommandError("Biệt danh này đã có người dùng.");
+        throw error;
+      }
+      player.name = nickname;
+      player.version++;
+      for (const unit of player.units.values()) unit.version++;
+      this.sendTo(playerId, { t: "renamed", name: nickname });
+      this.alliances.tell(this.alliances.of(playerId));
+      this.chat.renamed(playerId);
     });
   }
 
@@ -2620,8 +2655,8 @@ export class World {
       }
     }
     for (const { id, owner, x, y, readyAt } of this.outposts.each()) {
-      const { name, faction } = this.players.get(owner)!;
-      place({ id, owner, version: 0, x: x + 0.5, y: y + 0.5, hides: undefined, checked: null, entity: () => ({ id, kind: "outpost", readyAt, name, faction, tag: this.alliances.of(owner)?.tag ?? null, x: x + 0.5, y: y + 0.5, vx: 0, vy: 0, at: now, until: now }) });
+      const { name, faction, version } = this.players.get(owner)!;
+      place({ id, owner, version, x: x + 0.5, y: y + 0.5, hides: undefined, checked: null, entity: () => ({ id, kind: "outpost", readyAt, name, faction, tag: this.alliances.of(owner)?.tag ?? null, x: x + 0.5, y: y + 0.5, vx: 0, vy: 0, at: now, until: now }) });
     }
     for (const { id, x, y, entity } of [...this.trades.onRoad(now), ...this.spiral.onRoad(now)]) place({ id, owner: "", version: 0, x, y, hides: undefined, checked: null, entity });
 

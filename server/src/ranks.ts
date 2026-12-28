@@ -211,7 +211,9 @@ export class Ranks {
     const closed = isSeasonBoard(board) && this.finalDays === this.seasonDays && this.final.size > 0 && Date.now() >= this.world.seasonEndsAt;
     const source = closed ? this.final.get(board === "nghe" ? `nghe:${bracket}` : board) ?? []
       : board === "nguoi" ? this.people : board === "lien_minh" ? this.allies : board === "quan" ? this.soldiers() : board === "nghe" ? this.crafted(CRAFTS[bracket]!) : this.weekly(board, bracket);
-    const rows = source.filter((r) => !faction || r.faction === faction).map((r, i) => ({ ...r, rank: i + 1 }));
+    const rows = source.filter((r) => !faction || r.faction === faction).map((r, i) => ({ ...r, rank: i + 1,
+      name: board === "lien_minh" ? r.name : this.world.players.get(r.id)?.name ?? r.name,
+    }));
     const me = board === "lien_minh" ? this.world.alliances.of(viewer.playerId)?.id : viewer.playerId;
     viewer.send({
       t: "ranks", board, faction, bracket, own, rows: rows.slice(0, RANKS.rows), mine: rows.find((r) => r.id === me) ?? null, total: rows.length,

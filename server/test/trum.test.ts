@@ -169,12 +169,17 @@ describe("trận trùm", () => {
   it("lịch thứ Bảy: tới giờ thì báo trước rồi mở cho phe có người", async () => {
     await crowd(60, ["DungLich", "sa_lu"]);
     // Tìm tốc độ và giờ mở để chừng 8 giây nữa là tới một lượt của tuần thứ hai.
-    const now = Date.now();
+    // Có những khoảnh khắc ngắn không tốc độ nào khớp, lúc đó đợi một chút rồi tìm lại.
+    let now = Date.now();
     let plan: { pace: number; hour: number; opened: number } | undefined;
-    for (let pace = 50; !plan && pace < 80; pace += 0.001) {
-      const opened = now - (8 * DAY) / pace;
-      const hour = Array.from({ length: 18 }, (_, i) => i + 6).find((h) => bossSlots(2, opened, pace, [h]).some((s) => s.at - now > 7_500 && s.at - now < 9_000));
-      if (hour) plan = { pace, hour, opened };
+    while (!plan) {
+      now = Date.now();
+      for (let pace = 50; !plan && pace < 80; pace += 0.001) {
+        const opened = now - (8 * DAY) / pace;
+        const hour = Array.from({ length: 18 }, (_, i) => i + 6).find((h) => bossSlots(2, opened, pace, [h]).some((s) => s.at - now > 7_500 && s.at - now < 9_000));
+        if (hour) plan = { pace, hour, opened };
+      }
+      if (!plan) await new Promise((resolve) => setTimeout(resolve, 200));
     }
     const { pace, hour, opened } = plan!;
     await reboot(async () => {

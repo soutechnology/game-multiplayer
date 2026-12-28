@@ -136,7 +136,7 @@ export async function admin(): Promise<(payload: object) => Promise<number>> {
 }
 
 /** Bậc Trại 18 và đủ tài nguyên để thử mọi thứ. */
-const RICH = "update camps set food = 5000000, wood = 5000000, stone = 5000000, flint = 100000, buildings = jsonb_set(buildings, '{trai_bo,level}', '3'), craft = jsonb_set(craft, '{ranks,quay_quan}', '18')";
+const RICH = "update accounts set nickname = 'Tộc ' || name; update camps set food = 5000000, wood = 5000000, stone = 5000000, flint = 100000, buildings = jsonb_set(buildings, '{trai_bo,level}', '3'), craft = jsonb_set(craft, '{ranks,quay_quan}', '18')";
 
 /** Quân đi nhanh gấp sáu, để bài thử không phải ngồi đợi đường xa. */
 const FAST_MARCH = `insert into server_settings (key, value) values ('tai_nguyen', '{"san_xuat": {"luong": 1, "go": 1, "da": 1, "quang": 1}, "khai_thac": 1, "thuong": 1, "khoi_dau": 1, "di_duong": 6}') on conflict (key) do update set value = excluded.value`;
