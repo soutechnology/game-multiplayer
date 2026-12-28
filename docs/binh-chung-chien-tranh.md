@@ -108,6 +108,7 @@ Mọi con số và tên trong phần này là [Đoán].
 - **Biểu tượng vai hiện trên đầu quân.** Gặp quân lạ, người chơi nhìn biểu tượng là biết dùng gì để đánh.
 - **Mỗi đạo mang tối đa một loại quân vùng** trong ba loại quân của đạo.
 - **Thuyền đánh với thuyền và quân bay,** theo vòng ba vai riêng. Quân bay đánh được mọi quân, nhưng cung, lao và thuyền ném khắc quân bay.
+- **Đánh qua mép nước:** quân bắn ném trên bờ bắn được xuống thuyền, mạnh thêm 20%. Thuyền vai Ném đánh vào bờ, nhịp đầu mạnh thêm 25%. Bên không với tới nhau chỉ đánh 15% sức. Cung khắc thuyền Nhanh, lao khắc thuyền Ném, lửa khắc thuyền Nặng, thuyền Ném khắc quân cưỡi và Kéo Lũy, Vách Da đỡ 30% đòn từ thuyền. Con số ở `SHORE` trong `shared/src/balance.ts`, chưa qua chơi thử.
 
 ### Tám loại quân vùng
 

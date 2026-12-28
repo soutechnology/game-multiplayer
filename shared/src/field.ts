@@ -164,7 +164,8 @@ export function leadAfter(lead: Lead, dead: readonly General[]): Lead | undefine
 // ------------------------------------------------------------------ Doanh trại
 
 /** readyAt: dựng xong lúc nào. */
-export interface Outpost { id: string; x: number; y: number; readyAt: number }
+/** sea: trại nổi dựng trên mặt nước, chỉ thuyền tới được. */
+export interface Outpost { id: string; x: number; y: number; readyAt: number; sea?: true }
 /** Chỗ này có đưa được người bị thương về không. bases: trại chính và các doanh trại đã dựng xong. */
 export const inReach = (x: number, y: number, bases: readonly { x: number; y: number }[]): boolean =>
   bases.some((b) => Math.hypot(b.x - x, b.y - y) <= OUTPOST.reach * supply().tam_cuu);

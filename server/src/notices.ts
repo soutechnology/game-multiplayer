@@ -1,10 +1,10 @@
 import { sql } from "kysely";
-import { LOAD_NAME, type Notice, type NoticeKind, type Notices } from "@game/shared";
+import { LOAD_NAME, LOG_KEEP_DAYS, type Notice, type NoticeKind, type Notices } from "@game/shared";
 import type { Db } from "./db.ts";
 import { loadStats } from "./serverLoad.ts";
 
 const HOUR = 3_600_000;
-const KEEP_MS = 90 * 24 * HOUR;
+const KEEP_MS = LOG_KEEP_DAYS * 24 * HOUR;
 /** Chuông chỉ nhìn lại chừng này, và hiện nhiều nhất chừng này dòng. */
 const BACK_MS = 14 * 24 * HOUR;
 const MOST = 60;
@@ -24,7 +24,7 @@ export async function notices(db: Db, adminId: string, now = Date.now()): Promis
   const since = new Date(now - BACK_MS);
   const [admin, events, gifts, acts, settings, tunings, signs, stats] = await Promise.all([
     db.selectFrom("admins").select("notices_seen_at").where("id", "=", adminId).executeTakeFirstOrThrow(),
-    db.selectFrom("admin_events").selectAll().where("at", ">", since).orderBy("at", "desc").limit(MOST).execute(),
+    db.selectFrom("admin_events").selectAll().where("at", ">", new Date(now - KEEP_MS)).orderBy("at", "desc").limit(MOST).execute(),
     db.selectFrom("gifts").selectAll().where("at", ">", since).orderBy("at", "desc").limit(MOST).execute(),
     db.selectFrom("player_acts").selectAll().where("at", ">", since).orderBy("at", "desc").limit(MOST).execute(),
     db.selectFrom("setting_changes").selectAll().where("at", ">", since).orderBy("at", "desc").limit(MOST).execute(),

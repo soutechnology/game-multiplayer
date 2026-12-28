@@ -50,9 +50,37 @@ Giá và bậc của thuyền giống lính trên bờ, xem [Lính và binh ch�
 
 ## Đánh trên nước
 
-- Thuyền đánh với thuyền. Quân bộ không đánh được thuyền, còn [quân bay](Qu%C3%A2n-bay) thì đánh được.
+- Thuyền đánh với thuyền. [Quân bay](Qu%C3%A2n-bay) và quân bắn ném đứng trên bờ cũng đánh được thuyền.
 - Thuyền vai Ném khắc quân bay.
-- Chỉ **Bè Lao** và **Bè Đá** ném được vào quân đứng trên bờ. Bè Lao ném trong vòng 4 ô, Bè Đá trong vòng 6 ô. Khi đó cả hai bên chỉ đánh bằng 50% sức.
+- Chỉ **Bè Lao** và **Bè Đá** ném được vào quân đứng trên bờ. Bè Lao ném trong vòng 4 ô, Bè Đá trong vòng 6 ô.
+
+## Đánh qua mép nước
+
+Hai bên cách nhau một dải nước nên không phải ai cũng với tới ai.
+
+| | Thuyền đánh vào bờ | Quân bờ bắn xuống thuyền |
+| --- | --- | --- |
+| Ai tham gia bên đánh | Bè Lao, Bè Đá ném tới nơi | Cung Búp, Lao Dây, Quăng Lửa (kể cả quân vùng cùng vai) |
+| Ai đánh đủ sức | Thuyền vai Ném và quân bắn ném: 50% sức thường | Như bên trái |
+| Còn lại | Chỉ 15% sức | Chỉ 15% sức |
+| Lợi thế bên đánh | Nhịp đầu mạnh thêm 25% | Mạnh thêm 20% suốt trận |
+| Đứng cách tối đa | 4 ô, Bè Đá 6 ô | 4 ô từ thuyền |
+
+Khắc chế riêng ở mép nước, mạnh thêm 30%:
+
+- **Cung Búp** khắc thuyền vai Nhanh.
+- **Lao Dây** khắc thuyền vai Ném.
+- **Quăng Lửa** khắc thuyền vai Nặng.
+- **Thuyền vai Ném** khắc Cưỡi Gió, Cưỡi Mai và Kéo Lũy.
+- **Vách Da** đỡ được 30% đòn từ thuyền.
+
+Muốn giữ bờ thì phải có quân bắn ném. Muốn thuyền an toàn thì đậu cách bờ quá 4 ô.
+
+## Đất biển của liên minh
+
+- Cắm được [cột cờ](Li%C3%AAn-minh) trên mặt nước thoáng. Vùng quanh cờ, cả nước lẫn bờ, là đất liên minh. Chỉ thuyền giữ và hạ được cờ trên biển.
+- Đoàn thuyền dựng được **trại nổi**, giống doanh trại trên đất: thuyền về đó ăn, nghỉ, chữa thương, và đánh trả mạnh hơn. Giá và số trại tính chung với doanh trại.
+- Biển Sâu và các lạch đều ở vùng giữa, nên cờ và trại nổi có thể bị phe khác đánh.
 
 ## Chở quân và đổ bộ
 

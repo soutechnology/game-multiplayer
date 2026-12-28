@@ -115,6 +115,7 @@ export const ClientMessage = z.discriminatedUnion("t", [
   /** Nâng nghề này một cấp, trại cũng lên một Bậc Trại. */
   z.object({ t: z.literal("carve"), id, craft: z.enum(CRAFTS) }),
   z.object({ t: z.literal("quirk"), id, quirk: z.enum(QUIRKS) }),
+  z.object({ t: z.literal("quirkReset"), id }),
   /** Dọn mọi bãi sản xuất chưa dọn hôm nay. */
   z.object({ t: z.literal("tidy"), id }),
   /** Trại chuyển từ cách cũ sang: chia lại cấp cho năm nghề, một lần. */
@@ -136,6 +137,7 @@ export const ClientMessage = z.discriminatedUnion("t", [
   z.object({ t: z.literal("allyHelp"), id }),
   z.object({ t: z.literal("allyStudy"), id, line: z.enum(ALLY_LINES) }),
   z.object({ t: z.literal("flagBuild"), id, x: tile, y: tile }),
+  z.object({ t: z.literal("flagRemove"), id, flag: id }),
   z.object({ t: z.literal("relocate"), id, x: tile, y: tile }),
   /** Tuyên chiến với trại của một người ở vùng giữa. */
   z.object({ t: z.literal("siegeDeclare"), id, player: id }),
