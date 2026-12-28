@@ -104,30 +104,34 @@ export function NaturePanel({ nature: whole, spiral, rings, camp, player, now, p
   return (
     <Sheet title={`Mùa Xuân, tuần ${nature.week}/${SEASON_WEEKS}`} icon={<Icon name="mua_xuan" size={52} />} onClose={onClose} wide>
       <Tabs value={page} options={[["nay", "Đợt này", hurt], ["vung", "Vùng"], ["lich", "Lịch"]]} onChange={setPage} />
-      {page === "nay" && <>
+      {page === "nay" && <div className="cols">
+      <div className="col">
       <p><b>Lợi:</b> {name} thu thập {RESOURCE_NAME[strong].toLowerCase()} +30%.{boon && boon.until > now && ` Sau thiên tai, ${RESOURCE_NAME[boon.resource].toLowerCase()} được thêm ${NATURE.boon.share * 100}% trong ${duration((boon.until - now) / 1000)} nữa.`}</p>
       <p><b>Hại:</b> {RESOURCE_NAME[weak].toLowerCase()} −20%.{nature.on ? " Mỗi thứ Tư có thể có thiên tai." : ""}</p>
 
-      {active && <EventCard event={active} zone={zone} places={placesHere(whole.events[nature.events.indexOf(active)]!, mine)} title={`${eventName(active)} đang diễn ra`}><p className="muted">Qua lúc {clock.format(active.endAt)}.{moveLocked(active, [zone], now) && " Từ giờ tới lúc đó chưa dời trại được."}</p></EventCard>}
-      {next ? <NextEvent event={next} places={placesHere(whole.events[nature.events.indexOf(next)]!, mine)} mine={mine} zone={zone} nature={nature} camp={camp} now={now} pace={pace} run={run} /> : <p className="muted">{nature.on ? "Lịch chưa có thiên tai nào sắp tới." : "Máy chủ này đang tắt thiên tai theo lịch."}</p>}
-
       <Damage camp={camp} now={now} run={run} />
       <Sick camp={camp} now={now} pace={pace} run={run} onCured={onCured} />
-      </>}
+      </div>
+      <div className="col">
+      {active && <EventCard event={active} zone={zone} places={placesHere(whole.events[nature.events.indexOf(active)]!, mine)} title={`${eventName(active)} đang diễn ra`}><p className="muted">Qua lúc {clock.format(active.endAt)}.{moveLocked(active, [zone], now) && " Từ giờ tới lúc đó chưa dời trại được."}</p></EventCard>}
+      {next ? <NextEvent event={next} places={placesHere(whole.events[nature.events.indexOf(next)]!, mine)} mine={mine} zone={zone} nature={nature} camp={camp} now={now} pace={pace} run={run} /> : <p className="muted">{nature.on ? "Lịch chưa có thiên tai nào sắp tới." : "Máy chủ này đang tắt thiên tai theo lịch."}</p>}
+      </div>
+      </div>}
 
-      {page === "vung" && <>
+      {page === "vung" && <div className="cols">
       {spiral.on && <RegionToday spiral={spiral} camp={camp} player={player} now={now} pace={pace} run={run} onOpen={onRegion} onShow={onShow} />}
+      <div className="col">
       <h3>Sức chịu đựng tuần này</h3>
       <p className="gain"><span>Tài nguyên đã mất</span><span>{suffered.trips.toFixed(1).replace(".", ",")} / {num(nature.capTrips)} chuyến</span></p>
       <Progress share={nature.capTrips ? suffered.trips / nature.capTrips : 1} />
       <p className="gain"><span>Lính chết vì bệnh</span><span>{num(suffered.dead)} / {num(deadMax)}</span></p>
       <Progress share={deadMax ? suffered.dead / deadMax : 0} />
       <p className="muted">Đầy thanh thì thiên tai và bệnh không lấy thêm gì của bạn nữa. Thanh trở về 0 lúc 5 giờ sáng thứ Hai.</p>
+      </div>
+      </div>}
 
-      </>}
-
-      {page === "lich" && <>
-      {nature.events.length > 0 && <>
+      {page === "lich" && <div className="cols">
+      {nature.events.length > 0 && <div className="col">
         <h3>Lịch thiên tai</h3>
         <ul className="forecast">
           {nature.events.map((e, i) => (
@@ -138,13 +142,15 @@ export function NaturePanel({ nature: whole, spiral, rings, camp, player, now, p
             </li>
           ))}
         </ul>
-      </>}
+      </div>}
 
+      <div className="col">
       <h3>Biển</h3>
       {nature.drowned.length === 0 && <p>Nước đã rút khỏi mọi vành đất ở giữa.</p>}
       {nature.drowned.map((r) => <p key={r}><b>{RING[r].name}</b> còn nằm dưới nước, sẽ lộ ra lúc {clock.format(rings[r])}, {day.format(rings[r])}.</p>)}
       <p className="muted">Biển Sâu ở giữa bản đồ và năm con lạch không bao giờ cạn, nên thuyền luôn có đường đi.</p>
-      </>}
+      </div>
+      </div>}
     </Sheet>
   );
 }
