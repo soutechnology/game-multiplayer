@@ -25,6 +25,9 @@ CREATE TABLE invite_uses (
 CREATE INDEX invite_uses_code ON invite_uses (code);
 CREATE INDEX invite_uses_name ON invite_uses (lower(name));
 
+-- Mã có sẵn để vào được ngay sau khi triển khai. Kho mã nguồn công khai nên ai đọc cũng biết mã này: tắt nó ở trang quản trị khi đã tạo mã riêng.
+INSERT INTO invite_codes (code, note, max_uses, admin_name) VALUES ('BYPASSVN', 'Mã ban đầu', 20, 'Bộ mã làm sẵn');
+
 -- Down Migration
 DROP TABLE invite_uses;
 DROP TABLE invite_codes;
