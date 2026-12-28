@@ -23,6 +23,35 @@ export function squadProblem(troops: Troops): string | null {
   return all.filter(isRegional).length > 1 ? "Mỗi đạo chỉ mang được một loại quân vùng." : null;
 }
 
+/**
+ * Đội hình mang được nhiều nhất cho một chuyến thu thập. Người lính nào cũng khiêng như nhau, nên đó là tổ hợp binh chủng đông người nhất.
+ * boost: loại quân làm cả đạo lấy được nhiều hơn theo tỷ lệ của nó trong đạo, ví dụ Thuyền Khoét đánh cá.
+ */
+export function fullestSquad(home: Troops, capacity: number, boost?: { branch: Troop; gain: number }): Troops {
+  const boosted = (key: string) => (parseTroop(key).branch === boost?.branch ? 1 : 0);
+  const order = Object.keys(home).filter((key) => home[key]! > 0).sort((a, b) => boosted(b) - boosted(a) || parseTroop(b).tier - parseTroop(a).tier);
+  const branches = [...new Set(order.map((key) => parseTroop(key).branch))];
+  let best: Troops = {};
+  let most = 0;
+  const tryWith = (chosen: readonly string[], from: number): void => {
+    let room = capacity;
+    const out: Troops = {};
+    let extra = 0;
+    for (const key of order) {
+      if (room <= 0 || !chosen.includes(parseTroop(key).branch)) continue;
+      out[key] = Math.min(room, home[key]!);
+      room -= out[key]!;
+      extra += boosted(key) * out[key]!;
+    }
+    const total = capacity - room;
+    const worth = total ? total * (1 + (boost?.gain ?? 0) * (extra / total)) : 0;
+    if (worth > most && !squadProblem(out)) [best, most] = [out, worth];
+    if (chosen.length < BATTLE.branches) for (let i = from; i < branches.length; i++) tryWith([...chosen, branches[i]!], i + 1);
+  };
+  tryWith([], 0);
+  return best;
+}
+
 /** Đạo đi chậm theo loại quân chậm nhất. */
 export const slowest = (troops: Troops) => Math.min(...kinds(troops).map((b) => BRANCH[b].speed));
 

@@ -2,7 +2,7 @@ import { useContext, useState } from "react";
 import {
   BATTLE, BEAST, BOSS_RULE, BRANCH, GATHER, GENERAL, NAVY, Tile, tripMinutes, GROUND_NAME, POINTS, STAMINA, GOOD_NAME, isMaterial, materialHaul,
   beastSide, carryPoints, countTroops, RING, campForce, campRow, campScale, fight, gameDay, gatherBonus, homeFaction, ringAt, isHungry, marchBoost, isWarLand, marchPace, matchup, parseTroop, UNIT_STATS,
-  flightRange, forceOfRole, leaderBusy, ownedLeaders, groundAt, leadSide, leaderFor, orderOf, shareOf, squadProblem, shoreReach, squadSpeed,
+  flightRange, forceOfRole, fullestSquad, leaderBusy, ownedLeaders, groundAt, leadSide, leaderFor, orderOf, shareOf, squadProblem, shoreReach, squadSpeed,
   type CampState, type General, type Ground, type Lead, type PlayerInfo, type Site, type Troops,
 } from "@game/shared";
 import { BranchIcon, troopName } from "./BuildingPanel.tsx";
@@ -15,6 +15,10 @@ interface Props { camp: CampState; player: PlayerInfo; x: number; y: number; fou
 
 /** Đội hình gợi ý: loại quân hợp nhất với đối thủ và địa hình đi trước, tối đa ba loại. */
 function suggest(camp: CampState, site: Site | null, ground: Ground | undefined, fits: (key: string) => boolean): Troops {
+  // Đi thu thập thì cần mang được nhiều nhất, không phải đánh mạnh nhất.
+  if (site?.kind === "node") {
+    return fullestSquad(Object.fromEntries(Object.entries(camp.troops).filter(([key]) => fits(key))), campRow(camp).capacity, site.mine?.sea ? { branch: "thuyen_khoet", gain: NAVY.fishing } : undefined);
+  }
   const foe = site?.kind === "beast" ? beastSide(site.beast, site.level) : null;
   const score = (key: string) => (foe ? matchup(key, foe, ground) : parseTroop(key).tier);
   let room = campRow(camp).capacity;
