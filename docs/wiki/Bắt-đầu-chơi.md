@@ -47,7 +47,7 @@ Mỗi phe còn có một loại **lính riêng** mà phe khác không luyện đ
 1. Dựng **Bãi Hái Lượm**, **Bãi Đốn Gỗ**, rồi **Bãi Tập Giáo**. Mỗi nhà mới tốn 50 thức ăn, 150 gỗ và 10 giây. Nhà nằm trong nhiệm vụ thì được trả lại đúng số đó.
 2. Luyện 20 lính.
 3. Mở **Bản đồ**, chọn một bầy thú cấp 1 gần trại rồi bấm **Chọn quân đi đánh**. Đội hình được chọn sẵn, và game báo trước bạn có thắng nổi không.
-4. Chọn một bãi tài nguyên rồi bấm **Chọn quân đi lấy**.
+4. Chọn một bãi tài nguyên rồi bấm **Chọn quân đi lấy**. Bấm chân dung tướng dẫn đạo trước, rồi chọn số lính đi theo tướng đó.
 5. Về Lều Thủ Lĩnh, bấm **Lên Bậc Trại** khi một nghề đã đủ điểm.
 
 ## Các nút trên màn hình
