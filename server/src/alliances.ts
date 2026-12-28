@@ -178,17 +178,25 @@ export class Alliances {
     });
   }
 
-  /** Liên minh làm quen của phe: có rồi thì vào, chưa có thì người đầu tiên đứng ra, không cần Bậc Trại hay tài nguyên. */
+  /** Liên minh làm quen của phe: còn chỗ thì vào, chưa có hoặc đã đầy hết thì người đầu tiên đứng ra lập cái kế tiếp, không cần Bậc Trại hay tài nguyên. */
   private starter(player: Player, commandId: string): Promise<void> {
     const at = FACTIONS.indexOf(player.faction);
-    const tag = `LQ${at + 1}`;
-    const ally = [...this.all.values()].find((a) => a.faction === player.faction && a.tag === tag);
-    if (ally) return this.join(player, ally.id, commandId);
-    return this.create(player, { t: "allyCreate", id: commandId, name: `Làm Quen ${FACTION_NAME[player.faction]}`, tag, color: at % ALLY_COLORS.length }, true);
+    for (let i = 0; i < 26; i++) {
+      const suffix = i ? String.fromCharCode(65 + i) : "";
+      const tag = `LQ${at + 1}${suffix}`;
+      const ally = [...this.all.values()].find((a) => a.faction === player.faction && a.tag === tag);
+      if (!ally) return this.create(player, { t: "allyCreate", id: commandId, name: `Làm Quen ${FACTION_NAME[player.faction]}${i ? ` ${i + 1}` : ""}`, tag, color: at % ALLY_COLORS.length }, true);
+      if (ally.members.size < ALLIANCE.maxMembers) return this.join(player, ally.id, commandId);
+    }
+    throw new CommandError("Các liên minh làm quen đều đã đầy. Hãy vào một liên minh khác.");
   }
 
   private async create(player: Player, { id: commandId, name, tag, color }: Extract<AllyCommand, { t: "allyCreate" }>, free = false): Promise<void> {
     if (this.of(player.id)) throw new CommandError("Bạn đang ở trong một liên minh rồi.");
+    // Người chơi giữ mất ký hiệu này thì người mới của một phe không còn liên minh làm quen.
+    if (!free && (/^lq[1-5][a-z]?$/i.test(tag) || name.normalize("NFC").toLowerCase().startsWith("làm quen"))) {
+      throw new CommandError("Tên và ký hiệu này dành riêng cho liên minh làm quen.");
+    }
     const { marks, cost } = ALLIANCE.create;
     const ally: Alliance = {
       id: randomUUID(), name, tag: tag.toUpperCase(), color, faction: player.faction, open: true,
@@ -203,7 +211,6 @@ export class Alliances {
           pay(draft!.camp, cost);
         }
         draft!.camp.stats.friends++;
-        tally(draft!.camp, "friends", 1);
       }, {
         why: "allyCreate", detail: { ten: name }, commandId, write: async (tx) => {
           const { treasury, levels, faction, open } = ally;
@@ -249,7 +256,7 @@ export class Alliances {
     ally.members.set(player.id, member);
     this.enter(ally, player);
     this.publish(ally, news);
-    await this.world.holding([player], () => this.world.changeMany([player], ([draft]) => { draft!.camp.stats.friends++; tally(draft!.camp, "friends", 1); }, { why: "allyJoin" }));
+    await this.world.holding([player], () => this.world.changeMany([player], ([draft]) => { draft!.camp.stats.friends++; }, { why: "allyJoin" }));
   }
 
   private enter(ally: Alliance, player: Player): void {
