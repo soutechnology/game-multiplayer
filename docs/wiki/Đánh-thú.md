@@ -17,7 +17,7 @@ Thú không được lợi cũng không bị hại vì địa hình.
 
 ## Đổi hướng đạo đang ở ngoài
 
-Nhấn giữ đạo quân trên bản đồ rồi kéo tới bãi thú, mỏ hay chỗ đất mới và buông ra, đạo đó đi luôn, không cần về trại trước. Trận có thể thua thì game hỏi lại, trong lúc đó đạo vẫn đi như cũ. Đạo đang mang tài nguyên thì chỉ kéo đi đánh được, muốn đi lấy tiếp phải về cất trước.
+Đè lên đạo quân trên bản đồ rồi kéo tới bãi thú, mỏ hay chỗ đất mới và buông ra, đạo đó đi luôn, không cần về trại trước. Trận có thể thua thì game hỏi lại, trong lúc đó đạo vẫn đi như cũ. Đạo đang mang tài nguyên thì chỉ kéo đi đánh được, muốn đi lấy tiếp phải về cất trước.
 
 ## Cấp bầy thú
 
