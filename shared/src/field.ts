@@ -140,7 +140,8 @@ export function leadAfter(lead: Lead, dead: readonly General[]): Lead | undefine
 // ------------------------------------------------------------------ Doanh trại
 
 /** readyAt: dựng xong lúc nào. */
-export interface Outpost { id: string; x: number; y: number; readyAt: number }
+/** sea: trại nổi dựng trên mặt nước, chỉ thuyền tới được. */
+export interface Outpost { id: string; x: number; y: number; readyAt: number; sea?: true }
 export const outpostLimit = (camp: CampState): number => (marksOf(camp) >= OUTPOST.secondMarks ? 2 : 1);
 export const outpostCost = (camp: CampState): Partial<Bag> => tripsToBag(camp, OUTPOST.trips, OUTPOST.share);
 export const outpostRefund = (camp: CampState): Partial<Bag> =>

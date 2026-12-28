@@ -1,5 +1,5 @@
 import {
-  ALLY_LINE, BAD_MESSAGE, CHAT, CHOOSING, CHUNK, DEFAULT_TUNING, FLAG, FOG_CELL, applyCraftRules, applyEvents, applyFlameRules, applySupply, applyTuning, craftRules, flameRules, type FlameRules, marchAt, noBosses, settle,
+  ALLY_LINE, claimAt, BAD_MESSAGE, CHAT, CHOOSING, CHUNK, DEFAULT_TUNING, FOG_CELL, applyCraftRules, applyEvents, applyFlameRules, applySupply, applyTuning, craftRules, flameRules, type FlameRules, marchAt, noBosses, settle,
   type AllyLine, type AllyListing, type AllyNews, type AllyState, type BossesView, type AuthResult, type ChatGroup, type ChatLine, type CampState, type ClientMessage, type Command, type CraftRules, type Faction, type FactionsResult, type FlagView, type Leader, type Origin, type OtherEntity, type PassView, type Outpost, type OwnUnit, type PlayerInfo, type RankBoard, type RecoveryResult, type Report, type ServerMessage, type NatureView, type Ring, type SiegeView, type SignupProof, type SignupPuzzle, type TributeView, type Site, type SpiralView, type TradeState, type TradeView, type Tuning,
 } from "@game/shared";
 
@@ -248,7 +248,7 @@ export class GameClient {
 
   inAllyLand(x: number, y: number): boolean {
     const { ally, flags } = this.snapshot;
-    return ally !== null && [...flags.values()].some((f) => f.ally.id === ally.id && (f.state === "live" || f.state === "burning") && Math.hypot(f.x - x, f.y - y) <= FLAG.radius);
+    return ally !== null && claimAt([...flags.values()].filter((f) => f.state === "live" || f.state === "burning"), x, y)?.ally.id === ally.id;
   }
 
   /** Phần nhanh thêm nhờ liên minh tại một chỗ, cùng cách tính với máy chủ. */

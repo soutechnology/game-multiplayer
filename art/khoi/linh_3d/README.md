@@ -47,4 +47,17 @@ Dáng đứng, đi, ngã lấy từ Universal Animation Library 1 và 2 của Qu
 
 `web/phim8.html` xem tám lính trong trình duyệt, `web/chup8.js` và `ghep_phim8.py` quay phim.
 
+## Vẽ bằng credit Tripo Studio (gói Pro)
+
+`tripo.py` trừ ví API. Credit của gói Pro nằm ở Studio và chỉ đi qua Tripo Studio MCP, chỉ nhận tài khoản cá nhân. Khi không thêm được connector vào Claude, chạy `tripo_studio.py` trên máy mình:
+
+```sh
+pip install "mcp>=2.3,<3"
+python3 art/khoi/linh_3d/tripo_studio.py ds    # đăng nhập trên trình duyệt, liệt kê công cụ
+python3 art/khoi/linh_3d/tripo_studio.py goi tripo_multiview_to_model '{"front":"@truoc.png","left":"@ben.png","back":"@sau.png"}'
+python3 art/khoi/linh_3d/tripo_studio.py goi tripo_export_model '{"model_id":"...","format":"glb"}' --ra assets/goc/mo-hinh/<mã>
+```
+
+Tên tham số đúng theo `ds`, ví dụ trên chỉ là mẫu. Lệnh nào không phải chỉ đọc đều hỏi trước khi gửi. Model tạo xong lấy `model_id` rồi mới xuất ra tệp.
+
 Bẫy đã gặp: phải đặt khóa cho xương `root` nếu không thân mất phần dịch chuyển khi xuất; hướng khuỷu phải theo trục gập tự nhiên nếu không da tay bị xoắn.

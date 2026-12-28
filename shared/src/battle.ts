@@ -1,14 +1,16 @@
-import { AIR, BATTLE, BEAST, BEAST_LEVELS, BEAST_TIER, BOND, BRANCH, NAVY, PEOPLE, REGIONAL, TRAIT, isFlyerRole, isRegional, type Beast, type CombatStats, type General, type Ground, type Role, type Tier, type Troop } from "./balance.ts";
+import { AIR, BATTLE, BEAST, BEAST_LEVELS, BEAST_TIER, BOND, BRANCH, NAVY, PEOPLE, REGIONAL, TRAIT, isFlyerRole, isRegional, type Beast, type CombatStats, type General, type Ground, type Role, type Tier, type Troop, SHORE, isShipRole, isShooter } from "./balance.ts";
 import { bondOf, leadBonus, orderOf, orderPower, soloTroops, type LeadSide } from "./leaders.ts";
 import { gearShare } from "./gear.ts";
 import { tuning, type Tuning } from "./tuning.ts";
 import { countTroops, parseTroop, troopKey, type Troops } from "./camp.ts";
 
 /** Một loại quân trong trận, chỉ số đã nhân theo bậc. land, season: phần cộng trừ do địa hình và do mùa. bonus: phần sức đánh nhờ tướng. */
-interface Line extends CombatStats { key: string; branch: Troop; role: Role; count: number; land: number; season: number; bonus: number; beast: boolean }
+interface Line extends CombatStats { key: string; branch: Troop; role: Role; count: number; land: number; season: number; bonus: number; beast: boolean; shore?: ShoreSide }
 
 /** beast: bên này là bầy thú, dùng chỉ số của loài đó thay cho chỉ số lính. power: nhân vào sức đánh, bỏ trống là 1. first: nhịp đầu mạnh thêm. hold: vỡ trận muộn hơn. */
-export interface BattleSide { troops: Troops; hungry?: boolean; beast?: Beast; lead?: LeadSide; power?: number; first?: number; hold?: number }
+/** Bên này đang đánh qua mép nước. role: đánh sang hay bị đánh. power: phần sức còn lại của quân ném tới được bên kia. */
+export interface ShoreSide { role: "attack" | "defend"; power: number }
+export interface BattleSide { troops: Troops; hungry?: boolean; beast?: Beast; lead?: LeadSide; power?: number; first?: number; hold?: number; shore?: ShoreSide }
 export interface BattleResult {
   won: boolean;
   beats: number;
@@ -104,7 +106,7 @@ export function fight(ours: BattleSide, theirs: BattleSide, ground: Ground | und
   const solo = countTroops(ours.troops) === 0;
   const armies = [attacker, defender] as const;
   const sides = armies.map((s) => Object.entries(s.troops).map(([key, count]) => {
-    const l = line(key, count, s.beast, ground, t, s.lead);
+    const l = { ...line(key, count, s.beast, ground, t, s.lead), ...(s.shore && { shore: s.shore }) };
     return paired(s.lead, "ho_ne_sinh") ? { ...l, land: Math.max(0, l.land) } : l;
   }));
   const start = sides.map(total);
@@ -208,6 +210,14 @@ const RANGED: ReadonlySet<Role> = new Set(["cung_bup", "lao_day", "quang_lua", "
 /** Nhịp đầu đánh mạnh thêm, và nhịp đầu chịu đòn nhẹ hơn. */
 const OPENING: Partial<Record<Troop, number>> = { leo_tan: TRAIT.volley, lua_bay: TRAIT.charge, cuoi_cat: TRAIT.firstBeat };
 const SHELTER: Partial<Record<Troop, number>> = { vui_cat: TRAIT.burrow, vo_oc: TRAIT.firstBeat, thuyen_mai: TRAIT.firstBeat, canh_da: TRAIT.firstBeat };
+/** Sức của một đòn qua mép nước, 1 khi hai bên gặp nhau bình thường. */
+function shoreEdge({ role, shore }: Line, target: Line, first: boolean): number {
+  if (!shore) return 1;
+  const afloat = isShipRole(role);
+  const power = (afloat ? role === "be_lao" : isShooter(role)) ? shore.power : SHORE.weak;
+  const edge = shore.role !== "attack" ? 1 : afloat ? (first ? 1 + SHORE.surprise : 1) : 1 + SHORE.height;
+  return power * edge * (afloat && target.role === "vach_da" ? 1 - SHORE.shield : 1);
+}
 interface Footing { bog: number; dry: number }
 const FIRM: Footing = { bog: 0, dry: 0 };
 const PLAIN: Blow = { power: 1, first: false, biggest: 0, riders: 0, stunned: 0, swift: 0, bare: 0, cover: 0, volley: 0, antiAir: 0, counter: 0, footing: [FIRM, FIRM] };
@@ -225,7 +235,7 @@ function strike(from: readonly Line[], to: readonly Line[], blow: Blow): number[
     for (const l of from) {
       // Quân bay đánh quân bay theo vai. Thú thì với tới được, nên chỉ quân đánh gần của người chơi bị yếu đi.
       const skyward = isFlyerRole(target.role) && !isFlyerRole(l.role) && !l.beast;
-      const counter = BRANCH[l.branch].beats.includes(target.role) || (skyward && ANTI_AIR.has(l.role)) ? BATTLE.counter + blow.counter : 0;
+      const counter = BRANCH[l.branch].beats.includes(target.role) || (skyward && ANTI_AIR.has(l.role)) || (l.shore && SHORE.beats[l.role]?.includes(target.role)) ? BATTLE.counter + blow.counter : 0;
       const aim = !skyward ? 1 : RANGED.has(l.role) ? 1 + blow.antiAir + (l.branch === "be_cung" ? AIR.bows : 0) : AIR.melee;
       const rider = l.role === "cuoi_gio" || l.role === "cuoi_mai" ? 1 - blow.riders : 1;
       const charge = blow.first ? 1 + (OPENING[l.branch] ?? 0) : 1;
@@ -233,7 +243,7 @@ function strike(from: readonly Line[], to: readonly Line[], blow: Blow): number[
       const swift = l.role === "thuyen_khoet" ? 1 - blow.swift : 1;
       const blaze = l.branch === "be_lua" && target === crowd ? 1 + NAVY.blaze : 1;
       const bare = blow.first && l.branch === "tho_lan" ? 1 : blow.bare;
-      harm += l.count * l.rate * hit(l, bare ? { ...target, armor: target.armor * (1 - bare) } : target) * swift * blaze * (RANGED.has(l.role) ? 1 - blow.volley : 1) * aim * footing(l, blow.footing[0]) * (1 + counter) * (1 + l.bonus) * rider * charge * crush * (l === stunned ? 1 - blow.stunned : 1);
+      harm += shoreEdge(l, target, blow.first) * l.count * l.rate * hit(l, bare ? { ...target, armor: target.armor * (1 - bare) } : target) * swift * blaze * (RANGED.has(l.role) ? 1 - blow.volley : 1) * aim * footing(l, blow.footing[0]) * (1 + counter) * (1 + l.bonus) * rider * charge * crush * (l === stunned ? 1 - blow.stunned : 1);
     }
     const shell = (blow.first ? 1 - (SHELTER[target.branch] ?? 0) : 1) * (RANGED.has(target.role) ? 1 - blow.cover : 1);
     return (harm * blow.power * shell * (target === crowd ? 1 + blow.biggest : 1) * (target.count / all)) / (target.hp * footing(target, blow.footing[1]));
