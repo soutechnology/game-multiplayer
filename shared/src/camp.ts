@@ -38,8 +38,7 @@ export function addTroops(into: Troops, from: Troops, sign: 1 | -1 = 1): void {
 /** Số món của từng vật liệu. */
 export type Materials = Partial<Record<Material, number>>;
 /** Trại đang ở vùng nào từ lúc nào, và kho vật liệu. */
-/** yard: thứ bốn bãi sản xuất đã làm ra mà chưa thu vào kho. */
-export interface Lore { region: Region; since: number; materials: Materials; yard?: Partial<Bag> }
+export interface Lore { region: Region; since: number; materials: Materials }
 
 /** helpers: những đồng minh đã giúp việc này. */
 export type Job = { id: string; startAt: number; endAt: number; paid: Partial<Bag>; helpers?: string[] } & (
@@ -163,37 +162,19 @@ function mealTurn(camp: CampState): number {
 }
 
 /** Mức tăng giảm mỗi giờ của từng loại tài nguyên, tính bằng đơn vị tài nguyên. */
-/** yards là phần của income do bãi sản xuất làm, phần này dồn ở bãi chờ thu. */
-export function ratesPerHour(camp: CampState, at = camp.at): { income: Bag; eaten: number; yards: Bag } {
+export function ratesPerHour(camp: CampState, at = camp.at): { income: Bag; eaten: number } {
   const absent = at - camp.seenAt;
   const income = {} as Bag;
-  const yards = Object.fromEntries(RESOURCES.map((r) => [r, 0])) as Bag;
   for (const resource of RESOURCES) {
     income[resource] = (camp.people * PEOPLE.workPerDay) / 24 / RESOURCES.length / POINTS[resource] * supply().san_xuat[resource];
   }
   if (absent < PEOPLE.producerStoresHours * HOUR) {
     for (const [building, resource] of Object.entries(PRODUCER) as [Building, Resource][]) {
-      const made = ((campRow(camp).output * buildingShare(camp, building) * working(camp, building)) / POINTS[resource]) * (camp.war.occupied ? 0.5 : 1) * supply().san_xuat[resource];
-      income[resource] += made;
-      yards[resource] += made;
+      income[resource] += ((campRow(camp).output * buildingShare(camp, building) * working(camp, building)) / POINTS[resource]) * (camp.war.occupied ? 0.5 : 1) * supply().san_xuat[resource];
     }
   }
   const soldiersEat = soldiersHome(camp) * PEOPLE.soldierEatsPerDay * (absent >= PEOPLE.awayHours * HOUR ? PEOPLE.awayEats : 1);
-  return { income, eaten: ((camp.people * PEOPLE.eatPerDay + soldiersEat) / 24) * (isThrifty(camp) ? THRIFT.eats : 1), yards };
-}
-
-/** Bãi này đã dồn đủ để thu: ít nhất mười phút làm việc. */
-export function yardReady(camp: CampState, building: Building): number {
-  const resource = PRODUCER[building];
-  if (!resource || camp.buildings[building].level === 0) return 0;
-  const held = camp.lore.yard?.[resource] ?? 0;
-  return held >= Math.max(1, ratesPerHour(camp).yards[resource] / 6) ? Math.floor(held) : 0;
-}
-
-/** Chuyển mọi thứ đang dồn ở bãi vào kho. */
-export function collectYards(camp: CampState): void {
-  for (const resource of RESOURCES) camp.resources[resource] += camp.lore.yard?.[resource] ?? 0;
-  delete camp.lore.yard;
+  return { income, eaten: ((camp.people * PEOPLE.eatPerDay + soldiersEat) / 24) * (isThrifty(camp) ? THRIFT.eats : 1) };
 }
 
 /** Còn bao nhiêu giờ thì hết thức ăn. Infinity khi thu nhiều hơn ăn. */
@@ -242,16 +223,8 @@ export function settle(camp: CampState, now: number, online: boolean, pace = 1):
       ...[PEOPLE.awayHours, PEOPLE.producerStoresHours].map((h) => camp.seenAt + h * HOUR).filter((t) => t > camp.at),
     );
     const hours = (next - camp.at) / HOUR;
-    const { income, eaten, yards } = ratesPerHour(camp);
-    for (const resource of RESOURCES) {
-      // Bãi lương nuôi miệng ăn trước, chỉ phần dư mới dồn lại, nên không ai đói chỉ vì quên thu.
-      const piled = Math.max(0, Math.min(yards[resource] * hours, resource === "luong" ? (income.luong - eaten) * hours : Infinity));
-      camp.resources[resource] += income[resource] * hours - piled;
-      if (piled > 0) {
-        const held = camp.lore.yard?.[resource] ?? 0;
-        (camp.lore.yard ??= {})[resource] = Math.min(held + piled, Math.max(held, yards[resource] * PEOPLE.producerStoresHours));
-      }
-    }
+    const { income, eaten } = ratesPerHour(camp);
+    for (const resource of RESOURCES) camp.resources[resource] += income[resource] * hours;
     camp.resources.luong = Math.max(0, camp.resources.luong - eaten * hours);
     const room = housing(camp);
     const free = room - camp.people - soldiersTotal(camp);
