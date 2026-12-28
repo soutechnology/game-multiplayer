@@ -75,6 +75,11 @@
   .sheet-body > article.report, .sheet-body > article.report + button { grid-column: 1 / -1; }
   .block + .block { border-top: 0; padding-top: 0; }
   /* Đưa quân: tướng ở cột trái, số liệu và nút xuất quân ở cột phải để không phải cuộn mới thấy. */
+  /* Ô chọn tướng co theo bề ngang cột, không đẩy khung tràn khỏi bảng. */
+  .lead > div, .lead .field { grid-template-columns: minmax(0, 1fr); min-width: 0; } .lead select { width: 100%; min-width: 0; }
+  .sheet-body > .lead { min-width: 0; }
+  /* Nút xuất quân dính đáy có nền riêng, chữ cuộn phía sau không lẫn vào. */
+  .sheet-body:has(> .lead) > .primary { z-index: 2; box-shadow: 0 0 0 6px #e4d4b2, 0 12px 0 6px #e4d4b2; }
   .sheet-body > .lead { grid-row: span 12; } .sheet-body:has(> .lead) { gap: 6px 18px; } .sheet-body:has(> .lead) > :is(p, button) { grid-column: 2; } .sheet-body:has(> .lead) > .primary { position: sticky; bottom: -6px; }
   /* Có thẻ chuyển trang thì chỉ còn một cột. Ép nút vào cột 2 sẽ đẻ thêm cột, làm các dòng lính chồng lên nhau. */
   .sheet-body:has(> .tabs):has(> .lead) > :is(p, button, .lead) { grid-column: 1; grid-row: auto; }
