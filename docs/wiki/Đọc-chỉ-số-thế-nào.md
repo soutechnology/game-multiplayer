@@ -89,7 +89,6 @@ Loại nào hợp đất nào xem ở [Lính và binh chủng](L%C3%ADnh-v%C3%A0
 
 | Tên | Từ đâu tới đâu | Hiểu là |
 | --- | --- | --- |
-| **Sức bền** | 0 đến 240 | Vé đi săn. Mỗi trận thú tốn 10, mỗi giờ hồi 10 |
 | **Sức quân** | 0 đến 100 | Độ khỏe của một đạo. Ở ngoài mỗi giờ mất 2, mỗi trận mất 20. Nghỉ trong doanh trại mỗi giờ hồi 25. Dưới 50 thì đánh yếu 10%, dưới 20 thì yếu 20% |
 | **Máu tướng** | 0 đến 100 | Từ 35 trở xuống là trọng thương, phải về nghỉ. Xem [Tướng](T%C6%B0%E1%BB%9Bng#m%C3%A1u-t%C6%B0%E1%BB%9Bng-v%C3%A0-t%E1%BB%AD-tr%E1%BA%ADn) |
 | **Cấp tướng** | 1 đến 50 | Không vượt Bậc Trại. Mở các cấp kỹ năng ở cấp 10, 20, 30, 40 |

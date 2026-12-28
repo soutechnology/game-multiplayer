@@ -166,15 +166,14 @@ export class Passes {
     if (this.holds(g, player.id)) { /* Hội đang giữ đóng quân lúc nào cũng được. */ }
     else if (!g.assault) throw new CommandError(`${PASS_NAME[g.ring]} chưa có lệnh công. Minh minh chủ hoặc Phó minh chủ phải phát lệnh trước.`);
     else if (this.sideOf(g, player.id) === "watch") throw new CommandError(`Hội [${g.assault.by.tag}] đang công ải này. Hội bạn chờ trận này xong.`);
-    if (player.state.stamina < PASS.stamina) throw new CommandError(`Cần ${PASS.stamina} sức bền để vào trận công ải. Sức bền tự hồi theo giờ.`);
     return { kind: "pass", gate: g.gate, ring: g.ring, since: null };
   }
 
   /** Vì sao đạo vừa tới không vào trận được, null là vào được. */
-  refusal(player: Player, task: PassTask, stamina: number): string | null {
+  refusal(player: Player, task: PassTask): string | null {
     const g = this.gates.get(key(task.gate, task.ring))!;
     if (!this.holds(g, player.id) && (!g.assault || this.sideOf(g, player.id) === "watch")) return `Trận ở ${PASS_NAME[task.ring]} đã xong.`;
-    return stamina < PASS.stamina ? "Không còn đủ sức bền để công ải." : null;
+    return null;
   }
 
   // ---------------------------------------------------------------- Lệnh của người chỉ huy

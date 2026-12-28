@@ -2,7 +2,7 @@ import { supply } from "./supply.ts";
 import { tuning } from "./tuning.ts";
 import { tally, type EventProgress } from "./sukien.ts";
 import {
-  BARRACKS, BRANCH, BRANCHES, FLYER, FLYERS, GROUND_NAME, REGIONAL, REGIONALS, REGIONAL_TRAINING, SHIP, SHIPS, TROOPS, isRegional, loadOf, BRANCH_UNLOCK, BUILDERS, BUILDING, BUILDINGS, HEALING, FREE_FINISH_MINUTES, HOME_LAND, LAND_BONUS, NEW_BUILDING, ORIGIN, PEOPLE, POINTS, PRODUCER, RESOURCES, STAMINA, START, TIER, TIERS, TRAINING, levelRow, plotSize, isMaterial,
+  BARRACKS, BRANCH, BRANCHES, FLYER, FLYERS, GROUND_NAME, REGIONAL, REGIONALS, REGIONAL_TRAINING, SHIP, SHIPS, TROOPS, isRegional, loadOf, BRANCH_UNLOCK, BUILDERS, BUILDING, BUILDINGS, HEALING, FREE_FINISH_MINUTES, HOME_LAND, LAND_BONUS, NEW_BUILDING, ORIGIN, PEOPLE, POINTS, PRODUCER, RESOURCES, START, TIER, TIERS, TRAINING, levelRow, plotSize, isMaterial,
   type Bag, type Barracks, type Building, type Leader, type Origin, type Regional, type Resource, type Tier, type Troop, type Yard, type Good, type Goods, type Material,
 } from "./balance.ts";
 import { FACTION_NAME, type Faction } from "./constants.ts";
@@ -78,7 +78,6 @@ export interface CampState {
   away: number;
   /** Đã hết thức ăn liền bao nhiêu giờ, tính từ lần gần nhất có lính phải về làm dân. */
   hungryHours: number;
-  stamina: number;
   speedupMinutes: number;
   /** Số Lệnh Dời Trại đang giữ. Xem MOVE_ORDER. */
   moveOrders: number;
@@ -110,7 +109,7 @@ export function newCamp(now: number, region: Region = "moc_khe", leader?: Leader
   const craft = newCraft(now + (DEED_LIMIT.doubleDays * DAY) / pace, [region]);
   return {
     at: now, seenAt: now, resources: startResources(), people: housing({ craft }) - countTroops(troops), away: 0, hungryHours: 0,
-    stamina: STAMINA.max, speedupMinutes: START.speedupMinutes, moveOrders: MOVE_ORDER.start, flames: noFlames(),
+    speedupMinutes: START.speedupMinutes, moveOrders: MOVE_ORDER.start, flames: noFlames(),
     buildings: Object.fromEntries(BUILDINGS.map((b) => [b, { level: b === "nha_chinh" ? 1 : 0, x: BUILDING[b].at[0], y: BUILDING[b].at[1] }])) as CampState["buildings"],
     troops, wounded: {}, jobs: [], tier: 1, craft,
     stats: { trained: 0, trainedTier2: 0, healed: 0, wins: 0, bestBeast: 0, trips: 0, scouted: 0, armiesOut: 0, tidied: 0, friends: 0, web: 0, mobile: 0 },
@@ -240,7 +239,7 @@ export function nextDemob(camp: CampState): Troops {
 /**
  * Đưa trại tới thời điểm `now`: cộng tài nguyên, trừ thức ăn, dân sinh thêm, việc nào xong thì hoàn thành đúng giờ của nó.
  * Máy chủ và client cùng chạy hàm này, nên con số trên màn hình khớp với máy chủ mà không cần gửi liên tục.
- * pace: tốc độ chơi thử, làm sức bền hồi, dân tăng và lính đói về làm dân nhanh theo.
+ * pace: tốc độ chơi thử, làm dân tăng và lính đói về làm dân nhanh theo.
  * Trả về lính vừa phải về làm dân vì hết thức ăn.
  */
 export function settle(camp: CampState, now: number, online: boolean, pace = 1): Troops {
@@ -274,7 +273,6 @@ export function settle(camp: CampState, now: number, online: boolean, pace = 1):
     const room = housing(camp);
     const free = room - camp.people - soldiersTotal(camp);
     if (free > 0) camp.people += Math.min(free, room * PEOPLE.growthPerDay * (hours / 24) * pace);
-    camp.stamina = Math.min(STAMINA.max, camp.stamina + staminaPerHour(camp) * hours * pace);
     const local = regionMaterial(camp.lore.region);
     if (local) addMaterial(camp, local, (REGIONAL_TRAINING.campPerDay * hours * pace) / 24);
     camp.at = next;
@@ -328,8 +326,8 @@ function finishJobs(camp: CampState, pace: number): void {
   }
 }
 
-/** Sức bền hồi mỗi giờ. */
-export const staminaPerHour = (camp: Pick<CampState, "craft">) => STAMINA.perHour * (1 + quirk(camp, "ban_thu"));
+/** Thể lực của quân hồi nhanh gấp mấy lần khi đứng yên hay nghỉ. */
+export const vigorRecovery = (camp: Pick<CampState, "craft">) => 1 + quirk(camp, "ban_thu");
 
 // ------------------------------------------------------------------ Chi phí và điều kiện
 

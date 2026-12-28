@@ -1,6 +1,6 @@
 import { useContext, useState } from "react";
 import { tuning,
-  BEAST, BOSS_RULE, BRANCH, GATHER, GENERAL, NAVY, Tile, tripMinutes, GROUND_NAME, POINTS, STAMINA, GOOD_NAME, isMaterial, materialHaul,
+  BEAST, BOSS_RULE, BRANCH, GATHER, GENERAL, NAVY, Tile, tripMinutes, GROUND_NAME, POINTS, GOOD_NAME, isMaterial, materialHaul,
   beastSide, carryPoints, countTroops, inReach, RING, campForce, campRow, campScale, fight, gameDay, gatherBonus, homeFaction, ringAt, isHungry, loadOf, loadPower, marchBoost, isWarLand, marchPace, matchup, parseTroop, UNIT_STATS,
   flightRange, forceOfRole, fullestSquad, strongestSquad, leaderBusy, ownedLeaders, groundAt, leadSide, leaderFor, orderOf, shareOf, squadProblem, shoreReach, squadSpeed,
   type Army, type CampState, type General, type Ground, type Lead, type PlayerInfo, type Site, type Troops,
@@ -66,7 +66,6 @@ export function DispatchPanel({ camp, player, x, y, found, site, foodCut, title:
   const problem = squadProblem(picked);
   const range = flightRange(picked, leaders ?? undefined);
   const tooFar = flying && !bases.some((b) => Math.hypot(b.x - x, b.y - y) <= range);
-  const tired = site?.kind === "beast" && camp.stamina < STAMINA.perFight;
 
   const boost = useContext(BoostContext);
   const title = mission ?? (site?.kind === "beast" ? `Đánh ${foeName(site)} cấp ${site.level}` : site?.kind === "node" && site.mine?.sea && site.resource === "luong" ? "Đánh cá" : site?.kind === "node" ? `Thu thập ${GOOD_NAME[site.resource].toLowerCase()}` : found ? (fleet ? "Dựng trại nổi" : "Dựng doanh trại") : fleet ? "Cho thuyền ra khơi" : "Đóng quân");
@@ -179,20 +178,18 @@ export function DispatchPanel({ camp, player, x, y, found, site, foodCut, title:
             {haul && <p className="gain"><span>Mang về</span><span>{num(haul.amount)} {GOOD_NAME[site!.kind === "node" ? site!.resource : "go"].toLowerCase()}{haul.gems > 0 && ` và ${haul.gems} Ngọc Triều`}, nhặt trong {duration(haul.seconds)}</span></p>}
             {raid && <p className="muted">{site?.kind === "node" && site.mine ? "Thắng đội đang khai thác thì lấy hết phần họ đã đào và ở lại khai thác tiếp. Đội không khai thác thì mất một nửa hàng." : "Thắng thì lấy được một nửa số hàng họ đang giữ, lính của bạn khiêng về."}</p>}
             {haul && foodCut > 0 && site?.kind === "node" && site.resource === "luong" && <p className="warn">Vùng này đang thiếu lương nên hái được ít hơn {Math.round(foodCut * 100)}%.</p>}
-            {site?.kind === "beast" && <p className="gain"><span>Sức bền</span><span>tốn {STAMINA.perFight}, đang có {num(camp.stamina)}</span></p>}
             {(shelling || volley) && <p className="muted">{shelling ? SHORE_HINT.sea : SHORE_HINT.land}</p>}
             {outlook && <p className={`outlook ${outlook.tone}`}>{outlook.text}</p>}
             {preview && <p className="muted">{preview}</p>}
-            {boss && <p className="muted">Quân đánh trùm không chết, chỉ bị thương nhẹ, và không tốn sức bền.</p>}
+            {boss && <p className="muted">Quân đánh trùm không chết, chỉ bị thương nhẹ.</p>}
             {warning && <p className="warn">{warning}</p>}
             {tooFar && <p className="warn">Quân bay chỉ đi được trong vòng {num(range)} ô quanh trại hoặc doanh trại của bạn.</p>}
             {problem && <p className="warn">{problem}</p>}
-            {tired && <p className="warn">Chưa đủ sức bền. Sức bền tự hồi {num(STAMINA.perHour * pace)} mỗi giờ.</p>}
             {sure && outlook?.tone === "bad" && <div className="outlook bad" role="alert">
               <p>Đi là thua.{expected && ` ${expected}`} Bạn vẫn muốn đi?</p>
               <button onClick={() => setSure(false)}>Thôi</button>
             </div>}
-            <button className="primary" disabled={(count === 0 && !solo) || problem !== null || tooFar || tired || busy} onClick={() => void send()}><Icon name="hanh_quan" />{sure && outlook?.tone === "bad" ? "Vẫn đi" : gathering ? "Thu thập tài nguyên" : "Xuất phát"}</button>
+            <button className="primary" disabled={(count === 0 && !solo) || problem !== null || tooFar || busy} onClick={() => void send()}><Icon name="hanh_quan" />{sure && outlook?.tone === "bad" ? "Vẫn đi" : gathering ? "Thu thập tài nguyên" : "Xuất phát"}</button>
           </div>
         </>
       )}

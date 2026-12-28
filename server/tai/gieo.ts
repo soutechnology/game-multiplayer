@@ -47,7 +47,7 @@ if (full.size) console.log(`Dừng ở ${made} người:`, Object.fromEntries(fu
 await db.destroy();
 
 // Trại cỡ giữa mùa: ba đạo, đủ lính và lương để ra ngoài liên tục.
-await sql.query(`update camps set food = 5e6, wood = 5e6, stone = 5e6, flint = 1e5, stamina = 100,
+await sql.query(`update camps set food = 5e6, wood = 5e6, stone = 5e6, flint = 1e5,
   buildings = jsonb_set(jsonb_set(buildings, '{trai_bo,level}', '3'), '{nha_lien_minh,level}', '1'),
   craft = jsonb_set(craft, '{ranks,quay_quan}', '18'), troops = '{"sao_vot:1": 600}'`);
 // Mỗi người đã dò được một khoảng quanh trại.

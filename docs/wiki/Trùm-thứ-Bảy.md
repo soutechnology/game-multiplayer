@@ -33,7 +33,7 @@ Mỗi lượt trùm hiện ra ở **một chỗ ngẫu nhiên** trong vùng ghi 
 ## Đi đánh
 
 - Bấm **Tới đánh** ở dải báo đầu màn hình, chọn chỗ đứng rồi chọn quân. Quân tới nơi trong tối đa 3 phút, không cần mở mây trước.
-- Quân đánh trùm **không chết**, chỉ bị thương nhẹ, nhiều nhất 10%. Không tốn sức bền. Quanh chỗ trùm không ai đánh nhau.
+- Quân đánh trùm **không chết**, chỉ bị thương nhẹ, nhiều nhất 10%. Quanh chỗ trùm không ai đánh nhau.
 - Có tướng dẫn thì đánh mạnh hơn 10%, thêm phó tướng thì thêm 5%, và tướng được kinh nghiệm.
 - Thuyền không đánh trùm được.
 - Yếu quân thì bấm **Chở tiếp tế**: mỗi chuyến đi 1 phút, tốn một ít thức ăn và gỗ, có ích bằng một người đánh một phút.

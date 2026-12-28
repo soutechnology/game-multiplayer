@@ -6,7 +6,7 @@
 
 Ký hiệu: ✅ đã có trong game · 🟡 có một phần · 📝 mới là kế hoạch · ❓ chưa quyết. **[Đoán]** là con số ước đoán, chưa qua chơi thử. Bảng đầy đủ ở [Trạng thái](trang-thai.md).
 
-**Trong game hiện nay:** bốn tài nguyên, thu thập, 14 loại nhà, năm nghề và Bậc Trại, luyện lính, nghiên cứu, dân số và lương thực, phút rút ngắn, sức bền. Ngọc Triều lấy được từ mỏ lớn. Tướng đã gom mảnh và rèn được. Đào kho, Ấp, nhiệm vụ ngày và tuần, sự kiện chưa làm. Bảng đua đã có top lực chiến, top liên minh, top tăng trưởng tuần và top thợ săn; top khai quật và top cống hiến chưa làm.
+**Trong game hiện nay:** bốn tài nguyên, thu thập, 14 loại nhà, năm nghề và Bậc Trại, luyện lính, nghiên cứu, dân số và lương thực, phút rút ngắn. Ngọc Triều lấy được từ mỏ lớn. Tướng đã gom mảnh và rèn được. Đào kho, Ấp, nhiệm vụ ngày và tuần, sự kiện chưa làm. Bảng đua đã có top lực chiến, top liên minh, top tăng trưởng tuần và top thợ săn; top khai quật và top cống hiến chưa làm.
 
 ## Tóm tắt
 
@@ -33,7 +33,7 @@ Ba luật tạo ra kết quả này:
 
 ## Tài nguyên và cách kiếm
 
-> 🟡 Bốn tài nguyên, sức bền và phút rút ngắn đã có. Mảnh tướng và sách kinh nghiệm chưa.
+> 🟡 Bốn tài nguyên và phút rút ngắn đã có. Mảnh tướng và sách kinh nghiệm chưa.
 
 Game có bốn tài nguyên thường và bốn vật phẩm tiến trình. Tất cả đều kiếm bằng chơi.
 
@@ -43,7 +43,6 @@ Game có bốn tài nguyên thường và bốn vật phẩm tiến trình. Tấ
 | Gỗ | Xây, luyện quân | Xưởng gỗ, mỏ, quái, nhiệm vụ | Có trần |
 | Đá | Xây từ cấp 5 | Mỏ đá, mỏ trên bản đồ, nhiệm vụ | Có trần |
 | Quặng | Quân bậc 3 trở lên | Mỏ quặng, mỏ trên bản đồ, nhiệm vụ | Có trần |
-| Sức Bền | Đánh quái và trại | Tự hồi 10 mỗi giờ, tối đa 240 | Không |
 | Rút ngắn | Giảm giờ xây, nghiên cứu, luyện lính | Quái, nhiệm vụ, trùm | Không |
 | Mảnh tướng | Mở và nâng tướng | Nhiệm vụ, trùm, truyện | Không |
 | Sách kinh nghiệm | Lên cấp tướng | Quái, nhiệm vụ | Không |
@@ -203,7 +202,7 @@ Bản đồ mở rộng theo số người chơi. Vùng chưa ai tới bị mây
 | Tốc độ | 12 ô mỗi giây, mở mây 10 ô mỗi bên đường đi |
 | Một lượt | 3,5 phút đi, mở tối đa khoảng 25.000 ô |
 | Thưởng mỗi lượt | 0,1 chuyến, chỉ khi mở đất mình chưa từng thấy |
-| Chi phí | Không tốn Sức Bền hay tài nguyên |
+| Chi phí | Không tốn tài nguyên |
 
 - Đất đã mở thì không bị che lại trong mùa đó. Mỗi người tự khám phá; chia sẻ bản đồ trong liên minh có hỗ trợ nhưng mặc định tắt.
 - Dò hết bản đồ lúc đầu cần khoảng 58 lượt. Kể cả khi mở đủ bốn vành mới, tổng thưởng do thám vẫn dưới 1% thu nhập cả mùa, nên không cần giới hạn số lượt mỗi ngày.
@@ -288,9 +287,9 @@ Luôn có việc làm trong lúc chờ:
 - **Hàng chờ:** mỗi đội xây xếp sẵn được 2 việc, mỗi trại luyện xếp sẵn 1 mẻ. Đi ngủ thì việc vẫn chạy tiếp.
 - **Đào kho:** đội đào về sau 3 phút, dò trật cả 5 lần thì 10 phút.
 - **Do thám:** một lượt đi khoảng 3,5 phút, nhanh gấp ba trước.
-- **Đánh quái:** đủ Sức Bền cho 24 trận mỗi ngày. Một trận dài 1,5 đến 7 giây theo tài liệu Binh chủng và chiến tranh.
+- **Đánh quái:** không giới hạn số trận (đã bỏ Sức Bền). Một trận dài 1,5 đến 7 giây theo tài liệu Binh chủng và chiến tranh.
 
-Giới hạn thật là luật Đủ sức và Sức Bền, không phải đồng hồ. Chuyến thu thập ngắn hơn không cho thêm tài nguyên trong ngày, chỉ giúp làm xong sớm trong một lần chơi.
+Giới hạn thật là luật Đủ sức, không phải đồng hồ. Chuyến thu thập ngắn hơn không cho thêm tài nguyên trong ngày, chỉ giúp làm xong sớm trong một lần chơi.
 
 ### Nhà chính
 
@@ -773,7 +772,7 @@ Vào muộn 6 tuần thì cấp nhà theo kịp nhưng quân thì chưa. Đề x
 
 ## Hạn chế bot và nhiều tài khoản
 
-> 🟡 Đã có luật Đủ sức, sức bền và luật viện trợ (quản trị viên đổi được số). Phần phát hiện bot chưa làm.
+> 🟡 Đã có luật Đủ sức và luật viện trợ (quản trị viên đổi được số). Phần phát hiện bot chưa làm.
 
 Cách chính là làm cho bot và tài khoản phụ ít có lợi, sau đó mới tới phát hiện và khóa. Trong mô phỏng, bot chạy 24 giờ chỉ thu bằng 85% người thật chơi 3 giờ sau 10 tuần. Giả định ở đây là bot không đào kho, không đánh trùm và không phòng thiên tai.
 
@@ -784,7 +783,6 @@ Cách chính là làm cho bot và tài khoản phụ ít có lợi, sau đó m�
 | Luật | Con số | Chặn gì |
 | --- | --- | --- |
 | Đủ sức | Từ vòng 7 chỉ còn 20% | Bot thu thập suốt ngày |
-| Sức Bền không mua, không tặng | 240 mỗi ngày | Bot đánh quái |
 | Viện trợ có trần nhận | 1 chuyến mỗi ngày, tính từ mọi người gửi | Tài khoản phụ nuôi tài khoản chính |
 | Hao viện trợ dọc đường | 5% | Như trên |
 | Điều kiện gửi viện trợ | Bậc Trại 18 | Tạo hàng loạt tài khoản |
@@ -801,7 +799,7 @@ Luật này không chặn được một bot thay người chơi 3 giờ. Phần
 
 Cùng một tài khoản chơi trên web và mobile, tiến trình đồng bộ. Vì vậy mọi giới hạn phải đếm theo tài khoản ở máy chủ:
 
-- Vòng thu thập, Sức Bền, điểm ngày và viện trợ tính chung hai nền tảng. Đổi máy không được thêm lượt.
+- Vòng thu thập, điểm ngày và viện trợ tính chung hai nền tảng. Đổi máy không được thêm lượt.
 - Mở cùng lúc trên hai máy được, và cả hai cùng thấy một trạng thái. Lệnh nào tới máy chủ trước thì tính trước.
 - Máy chủ tính giờ và kết quả. Ứng dụng chỉ gửi lệnh, nên sửa đồng hồ hoặc sửa mã trang web không có tác dụng.
 - Đăng nhập luân phiên trên hai thiết bị là bình thường và không bị coi là dấu hiệu bot.
@@ -900,7 +898,7 @@ ROK kéo dài tiến trình bằng thời gian chờ rất lớn ở các cấp 
 | Đội xây thứ hai | Vĩnh viễn từ [VIP 6, cần 11.500 điểm](https://riseofkingdoms.fandom.com/wiki/VIP?oldid=3308) | Có từ đầu cho mọi người |
 | Mua điểm VIP | [1 gem đổi 1 điểm](https://heaven-guardian.com/rise-of-kingdoms-vip-guide-level-up-fast-get-rewards/) | Không có VIP |
 | Tướng huyền thoại đủ kỹ năng | [690 mảnh](https://riseofkingdomsguides.com/rise-of-kingdoms-sculptures-guide/) | 400 mảnh, tính cả mở khóa |
-| Đánh một trại quái | [50 điểm hành động](https://riseofkingdoms.fandom.com/wiki/Barbarians?oldid=9546) | 10 Sức Bền |
+| Đánh một trại quái | [50 điểm hành động](https://riseofkingdoms.fandom.com/wiki/Barbarians?oldid=9546) | Không tốn gì, đã bỏ Sức Bền |
 | Gửi tài nguyên cho đồng minh | [Phí 35% ở cấp 1, còn 8% ở cấp 25](https://riseofkingdoms.fandom.com/wiki/Buildings/Trading_Post) | Hao 5%, có trần nhận mỗi ngày |
 | Tài khoản phụ | [Hai nhân vật mỗi vương quốc](https://riseofkingdoms.fandom.com/wiki/Frequently_Asked_Questions), hay dùng để [nuôi tài khoản chính](https://riseofkingdomsguides.com/rise-of-kingdoms-farm-account/) | Một nhân vật mỗi thế giới |
 
@@ -922,7 +920,7 @@ Mỗi món ROK bán được đổi thành một hoạt động, hoặc bỏ h�
 | Quỹ tăng trưởng | Quà mốc nhà chính 5, 10, 15, 20, 25 | 5 chuyến mỗi mốc |
 | Vé mùa trả phí | Một đường thưởng mùa duy nhất, miễn phí | Người 1 giờ mở hết |
 | Vật liệu rèn | Trang bị rớt từ trùm, món thừa tách ra mảnh rồi đổi theo giá cố định | Mỗi trùm một món |
-| Bình điểm hành động | Sức Bền chỉ tự hồi | 240 mỗi ngày |
+| Bình điểm hành động | Đã bỏ Sức Bền | Không giới hạn |
 | Trang phục thành | Thành tích, hạng mùa, truyện | Chỉ đổi hình ảnh |
 
 **Uy danh chỉ cho tiện ích, không cho sức mạnh:** thêm chỗ chờ xây, thêm mẫu đội hình, thêm dấu trên bản đồ, khung tên. Nhờ vậy nó không thành một VIP mới.
