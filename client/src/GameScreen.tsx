@@ -32,6 +32,7 @@ import { DockPanel } from "./ui/DockPanel.tsx";
 import { FirstLoading } from "./ui/FirstLoading.tsx";
 import { Maintenance } from "./ui/Maintenance.tsx";
 import { FeedbackPanel } from "./ui/FeedbackPanel.tsx";
+import { BagPanel } from "./ui/BagPanel.tsx";
 import { CouponPanel } from "./ui/CouponPanel.tsx";
 import { LeadersPanel } from "./ui/LeadersPanel.tsx";
 import { NatureBanner, NaturePanel, Siren, isRain, skyNow, natureHeadline, natureHere, natureIcon, natureText } from "./ui/NaturePanel.tsx";
@@ -56,7 +57,7 @@ import { AlarmBanner, FlagInfo, LandActions, OtherInfo, activeAlarms, canPlant, 
 interface Target { x: number; y: number; siteId: string | null; flagId?: string; outpostId?: string; otherId?: string; siegeId?: string; region?: Region; bossId?: string; /** Tướng vừa bấm vào ở trận Song Tướng Bùn. */ spot?: number; pass?: { gate: Faction; ring: Ring } }
 /** Nơi đạo quân sắp đi tới. fleet: đi bằng thuyền. raid: đánh đạo quân này của người khác. */
 interface Mission { title: string | null; /** Quân bay không làm được việc này. */ grounded?: boolean; /** Tới nơi thì dựng doanh trại. */ found?: boolean; fleet?: boolean; raid?: string; siege?: { id: string; face: number }; boss?: { id: string; face: number }; attacking?: boolean }
-type Panel = { kind: "building"; building: Building } | { kind: "dispatch"; target: Target; mission: Mission } | { kind: "quests" } | { kind: "reports" } | { kind: "alliance" } | { kind: "chat" } | { kind: "buildMenu" } | { kind: "leaders" } | { kind: "flames" } | { kind: "dock" } | { kind: "ranks" } | { kind: "nature" } | { kind: "bosses" } | { kind: "settings" } | { kind: "feedback" } | { kind: "coupon" } | { kind: "people" } | { kind: "trade"; to?: string };
+type Panel = { kind: "building"; building: Building } | { kind: "dispatch"; target: Target; mission: Mission } | { kind: "quests" } | { kind: "reports" } | { kind: "alliance" } | { kind: "chat" } | { kind: "buildMenu" } | { kind: "leaders" } | { kind: "flames" } | { kind: "dock" } | { kind: "ranks" } | { kind: "nature" } | { kind: "bosses" } | { kind: "settings" } | { kind: "feedback" } | { kind: "coupon" } | { kind: "bag" } | { kind: "people" } | { kind: "trade"; to?: string };
 
 /** Dựng lại bản đồ quá chừng này lần trong một phút thì thôi, chờ người chơi bấm. */
 const REBUILD = { tries: 4, within: 60_000 } as const;
@@ -557,6 +558,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
   const questReady = Boolean(quest && questDone(camp, quest)) || CRAFTS.some((id) => dailyReady(camp, id, pace)) || eventsFor(camp, Date.now()).some(eventReady);
   /** Các mục ít bấm hơn, mở từ nút Thêm. */
   const others: { name: string; icon: Parameters<typeof Icon>[0]["name"]; dot?: boolean; open: () => void }[] = [
+    { name: "Thùng đồ", icon: "kho_do", open: () => setPanel({ kind: "bag" }) },
     { name: "Nhật ký", icon: "kham_pha", dot: Boolean(latest && latest.id !== seenReport), open: () => { setSeenReport(latest?.id); setPanel({ kind: "reports" }); } },
     { name: "Chat", icon: "chat", dot: Object.keys(unread).length > 0, open: () => openChat() },
     { name: "Mùa", icon: natureHere(nature, player).events[0] ? natureIcon(natureHere(nature, player).events[0]) : "mua", open: () => setPanel({ kind: "nature" }) },
@@ -564,7 +566,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
     { name: "Bến", icon: "ben", open: () => setPanel({ kind: "dock" }) },
     { name: "Chợ", icon: "giao_thuong", dot: Boolean(tradeCalls(trade, player.id)), open: () => setPanel({ kind: "trade" }) },
     { name: "Bảng đua", icon: "bang_dua", open: () => setPanel({ kind: "ranks" }) },
-    { name: "Mã quà", icon: "kho_do", open: () => setPanel({ kind: "coupon" }) },
+    { name: "Mã quà", icon: "khoa", open: () => setPanel({ kind: "coupon" }) },
     { name: "Góp ý", icon: "hiep_dinh", open: () => setPanel({ kind: "feedback" }) },
     { name: "Cài đặt", icon: "cai_dat", dot: !recoverable && marksOf(camp) >= 2, open: () => setPanel({ kind: "settings" }) },
   ];
@@ -782,6 +784,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
         />
       )}
       {panel?.kind === "settings" && <SettingsPanel client={client} name={player.name} recoverable={recoverable} devices={devices} onLeave={onLeave} onClose={closePanel} />}
+      {panel?.kind === "bag" && <BagPanel camp={camp} onGather={gather} onLeaders={() => setPanel({ kind: "leaders" })} onClose={closePanel} />}
       {panel?.kind === "coupon" && <CouponPanel run={run} onDone={setNotice} onClose={closePanel} />}
       {panel?.kind === "feedback" && <FeedbackPanel run={run} onDone={setNotice} onClose={closePanel} />}
       {panel?.kind === "ranks" && <RankPanel ranks={ranks} now={now} onAsk={client.askRanks} onClose={closePanel} />}
