@@ -13,8 +13,8 @@ const HOUR = 3_600_000;
  * Vùng rìa an toàn: tướng thua thì mất máu nhưng không chết. Tướng chỉ chết ở vùng giữa, và chỉ khi đã trọng thương từ trước trận.
  */
 export const VIGOR = {
-  /** Mất mỗi giờ hành quân và mỗi trận. Đứng yên ngoài đồng thì hồi chậm, nghỉ trong doanh trại thì hồi nhanh. */
-  marchPerHour: 120, perBattle: 20, idlePerHour: 8, restPerHour: 25,
+  /** Đi mất theo ô, đánh mất theo giây. Đứng yên thì hồi theo giây, nghỉ trong doanh trại hồi gấp đôi. Giây là giây thật, không theo tốc độ máy chủ. */
+  perTile: 1, fightPerSecond: 1, idlePerSecond: 1, restPerSecond: 2,
   /** Tụt xuống dưới mức này là cạn sức, đạo quân tự rút về chỗ nghỉ gần nhất. */
   empty: 1,
   /** Đã cạn sức thì đi chỉ còn chừng này tốc độ. */
@@ -71,13 +71,20 @@ export type VigorState = keyof typeof VIGOR_NAME;
 export const vigorState = (value: number): VigorState => (value < VIGOR.spent ? "spent" : value < VIGOR.tired ? "tired" : "fresh");
 /** Nhân vào sức đánh. */
 export const vigorPower = (value: number): number => ({ fresh: 1, tired: VIGOR.tiredPower, spent: VIGOR.spentPower })[vigorState(value)];
-/**
- * Thể lực đổi bao nhiêu mỗi giờ. resting: đang nghỉ trong doanh trại.
- * Mất sức khi đi tính theo quãng đường: máy chủ chạy nhanh thì quân cũng chỉ đi nhanh gấp đôi, nên không mất sức nhanh hơn thế.
- */
-export const vigorRate = (marching: boolean, resting: boolean, pace = 1): number =>
-  (marching ? (-VIGOR.marchPerHour * supply().met_di * Math.min(2, pace)) / pace : (resting ? VIGOR.restPerHour : VIGOR.idlePerHour) * supply().hoi_suc);
-export const tireArmy = (army: Army, now: number, pace: number): void => { army.vigor = drop(army.vigor, VIGOR.perBattle, now, pace); };
+/** Đạo đang làm gì. march: tốc độ đang đi, số ô mỗi giây. */
+export interface Exertion { march?: number; fighting?: boolean; resting?: boolean }
+/** Thể lực đổi bao nhiêu mỗi giờ chơi. Chia cho tốc độ máy chủ vì meterAt nhân lại. */
+export const vigorRate = ({ march, fighting, resting }: Exertion, pace = 1): number => {
+  const perSecond = march ? -march * VIGOR.perTile * supply().met_di
+    : fighting ? -VIGOR.fightPerSecond : (resting ? VIGOR.restPerSecond : VIGOR.idlePerSecond) * supply().hoi_suc;
+  return (perSecond * 3_600) / pace;
+};
+/** Trận xong: thể lực dừng ở mức lúc hết trận, máy chủ xử lý muộn cũng không trừ thêm. */
+export const tireArmy = (army: Army, now: number, pace: number): void => {
+  const { task } = army;
+  const end = (task.kind === "fight" || task.kind === "duel") && task.until !== null ? Math.min(now, task.until) : now;
+  army.vigor = { value: meterAt(army.vigor, end, pace), at: now, rate: 0 };
+};
 
 const healPerMs = (camp: CampState, pace: number): number => (campRow(camp).capacity * OUTPOST.healPerHour * supply().chua_trai * pace) / HOUR;
 

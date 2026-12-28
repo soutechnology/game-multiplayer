@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   LEADER_HP, OUTPOST, SOLO, VIGOR, addTroops, beastSide, campRow, countTroops, fight, fullMeter, healTime, hurtLeaders, isGrave, isSolo, leadAfter, leadSide, leaderBusy, leaderHp, meterAt, newCamp,
-  outpostCost, inReach, outpostRefund, squadSpeed, steer, tendWounded, unlockLeader, vigorPower, vigorRate, vigorState, type Army, type CampState, type General,
+  outpostCost, inReach, outpostRefund, squadSpeed, steer, tendWounded, unlockLeader, tireArmy, vigorPower, vigorRate, vigorState, type Army, type CampState, type General,
 } from "../src/index.ts";
 
 const T0 = 1_700_000_000_000;
@@ -28,12 +28,23 @@ describe("sức quân và máu tướng", () => {
     expect(meterAt(steer(out, 25, T0 + 3 * HOUR, 1, T0 + 5 * HOUR), T0 + 5 * HOUR, 1)).toBe(70);
   });
 
-  it("hành quân thì mất sức, đứng yên hồi chậm, nghỉ trong doanh trại hồi nhanh", () => {
-    expect(vigorRate(true, false)).toBe(-VIGOR.marchPerHour);
-    // Máy chủ chạy nhanh 100 lần thì quân chỉ đi nhanh gấp đôi, mất sức theo quãng đường.
-    expect(vigorRate(true, false, 100)).toBe(-VIGOR.marchPerHour / 50);
-    expect(vigorRate(false, false)).toBe(VIGOR.idlePerHour);
-    expect(vigorRate(false, true)).toBeGreaterThan(vigorRate(false, false));
+  it("đi mỗi ô mất 1, đánh mỗi giây mất 1, đứng yên mỗi giây hồi 1, trong trại hồi gấp đôi", () => {
+    // Máy chủ chạy nhanh hay chậm thì các con số theo giây thật vẫn vậy.
+    for (const pace of [1, 100]) {
+      const after = (doing: Parameters<typeof vigorRate>[0], seconds: number) => meterAt(steer({ value: 50, at: T0, rate: 0 }, vigorRate(doing, pace), T0, pace), T0 + seconds * 1_000, pace);
+      // Đi 1,4 ô mỗi giây trong 10 giây là 14 ô.
+      expect(after({ march: 1.4 }, 10)).toBeCloseTo(36);
+      expect(after({ fighting: true }, 10)).toBeCloseTo(40);
+      expect(after({}, 10)).toBeCloseTo(60);
+      expect(after({ resting: true }, 10)).toBeCloseTo(70);
+    }
+  });
+
+  it("trận xong thì thể lực dừng ở mức lúc hết trận, dù máy chủ xử lý muộn", () => {
+    const task = { kind: "fight", site: "s", beast: "cua_dat", level: 1, since: T0, until: T0 + 7_000, battle: null } as Army["task"];
+    const army = resting({ task, vigor: { value: 100, at: T0, rate: vigorRate({ fighting: true }) } });
+    tireArmy(army, T0 + 60_000, 1);
+    expect(meterAt(army.vigor, T0 + 60_000, 1)).toBeCloseTo(93);
   });
 
   it("chỉ cứu được người gục ở gần trại hoặc doanh trại của mình", () => {

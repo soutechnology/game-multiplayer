@@ -372,6 +372,11 @@ summary { min-height: 44px; display: flex; align-items: center; cursor: pointer;
 .alarm { display: flex; align-items: center; gap: 8px; max-width: 520px; min-height: 54px; padding: 6px 10px 11px 20px; border-image: var(--do) / 27px stretch; color: #fff; font-weight: 600; }
 .alarm span { flex: 1; min-width: 0; }
 .alarm button { flex: none; } .alarm .close { min-width: 40px; }
+.ward-list { list-style: none; display: grid; }
+.ward-list li { display: flex; align-items: center; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.ward-list .branch { flex: none; width: 48px; } .ward-list .branch > img:first-child { max-width: 48px; height: 44px; }
+.ward-list span:not(.branch) { flex: 1; min-width: 0; }
+.ward-list b { font-variant-numeric: tabular-nums; }
 .faces { list-style: none; display: grid; gap: 6px; }
 .faces li { display: grid; gap: 6px; padding: 6px 8px; border-radius: 10px; background: var(--card); }
 .face { display: flex; align-items: center; gap: 10px; } .face > div { flex: 1; min-width: 0; display: grid; gap: 3px; } .face > button { flex: none; }

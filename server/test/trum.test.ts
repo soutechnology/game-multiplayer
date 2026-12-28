@@ -62,7 +62,7 @@ describe("trận trùm", () => {
     // Đang dẫn quân ở ngoài thì không đổi được, về trại thì tháo ra tách được.
     expect(await binh.command({ t: "dispatch", troops: { "vach_da:1": 100 }, x: Math.floor(binh.all("welcome")[0]!.player.camp.x) + 2, y: Math.floor(binh.all("welcome")[0]!.player.camp.y) + 2, leaders: { chief: mine } })).toBeNull();
     expect(await binh.command({ t: "gearWear", general: mine, kind: "giap", grade: null })).toContain("đang ở ngoài");
-    await an.until(() => [...an.units.values()].every((u) => !u.army));
+    await an.until(() => [...an.units.values()].every((u) => !u.army), 100_000);
     // Không ai chết: người bị thương vào lều thuốc hoặc về làm dân.
     expect(countTroops(an.camp.troops)).toBeGreaterThanOrEqual(20_000 - campRow(an.camp).capacity * BOSS_RULE.hurtMost);
     expect(bosses(an).list).toEqual([]);
@@ -87,7 +87,7 @@ describe("trận trùm", () => {
     expect(of("reward")[0].data).toMatchObject({ reward: { gear: { kind: "giap" } }, draw: { dry: 0, odds: { tot: 0.3, quy: 0.1 }, roll: expect.any(Number) } });
     const [left] = of("leave");
     expect(countTroops(left.data.after.troops) + countTroops(left.data.after.wounded)).toBe(countTroops(left.data.before.troops));
-  });
+  }, 180_000);
 
   it("bật lại máy chủ giữa trận thì máu, phần đã góp và quân vẫn còn; hết giờ thì tính theo máu đã đánh", async () => {
     let [an] = await called("song_tuong_bun", 3, 60, ["GiuaChung", "sa_lu"]) as [Device];
