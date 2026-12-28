@@ -20,13 +20,13 @@ function NicknameForm({ client, name, rewards: { renamed, renameCards } }: Profi
   const [confirm, setConfirm] = useState<{ nickname: string; previous: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [saved, setSaved] = useState(false);
+  const [saved, setSaved] = useState<string | null>(null);
   const needsCard = renamed && renameCards === 0;
 
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (busy || needsCard) return;
-    setSaved(false);
+    setSaved(null);
     setError(null);
     const checked = Nickname.safeParse(value);
     if (!checked.success) return setError(checked.error.issues[0]!.message);
@@ -34,23 +34,27 @@ function NicknameForm({ client, name, rewards: { renamed, renameCards } }: Profi
     setBusy(true);
     const message = await client.order({ t: "rename", ...confirm });
     setBusy(false);
-    setConfirm(null);
     if (message) return setError(message);
+    if (client.getSnapshot().player?.name !== confirm.nickname) {
+      return setError("Chưa xác nhận được biệt danh mới. Hãy kiểm tra lại tên hiện tại trước khi thử lại.");
+    }
+    setConfirm(null);
     setValue("");
-    setSaved(true);
+    setSaved(confirm.nickname);
   }
 
   return (
     <form className="block" onSubmit={submit}>
       <h3>Biệt danh</h3>
+      {error && <p className="warn" role="alert">{error}</p>}
+      {saved === name && <p role="status">Đã đổi biệt danh thành <b>{name}</b>.</p>}
       <p>Người khác thấy bạn là <b>{name}</b>. Đổi biệt danh không làm thay đổi tên đăng nhập.</p>
       <p>{renamed ? "Mỗi lần đổi cần 1 Thẻ đổi tên." : "Lần đổi đầu tiên miễn phí."} Bạn có <b>{renameCards}</b> thẻ.</p>
-      {saved && <p role="status">Đã lưu biệt danh mới.</p>}
-      {!needsCard && (confirm && confirm.previous === name ? (
+      {!needsCard && saved !== name && (confirm && confirm.previous === name ? (
         <>
           <p>Đổi thành <b>{confirm.nickname}</b> và {renamed ? "dùng 1 Thẻ đổi tên" : "dùng lượt miễn phí"}?</p>
           <div className="row">
-            <button type="button" disabled={busy} onClick={() => setConfirm(null)}>Quay lại</button>
+            <button type="button" disabled={busy} onClick={() => { setConfirm(null); setError(null); }}>Sửa tên</button>
             <button type="submit" className="primary" disabled={busy}>{busy ? "Đang lưu…" : "Xác nhận đổi"}</button>
           </div>
         </>
@@ -58,12 +62,12 @@ function NicknameForm({ client, name, rewards: { renamed, renameCards } }: Profi
         <>
           <label className="field">Biệt danh mới
             <input autoComplete="off" maxLength={20} placeholder="3–20 ký tự, khác tên đăng nhập" value={value}
-              onChange={(e) => { setValue(e.target.value); setConfirm(null); setError(null); setSaved(false); }} />
+              onChange={(e) => { setValue(e.target.value); setConfirm(null); setError(null); setSaved(null); }} />
           </label>
           <button type="submit" disabled={busy || !value.trim()}>Đổi biệt danh</button>
         </>
       ))}
-      {error && <p className="warn" role="alert">{error}</p>}
+      {!needsCard && saved === name && <button type="button" onClick={() => setSaved(null)}>Đổi lần nữa</button>}
     </form>
   );
 }
