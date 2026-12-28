@@ -4,7 +4,8 @@
 #   bash may-chu.sh cap-nhat                       tải bản mới, sao lưu rồi mới đổi
 #   bash may-chu.sh mo-cua "2027-01-10 19:00"      hẹn giờ mở beta, giờ Việt Nam
 #   bash may-chu.sh trang-thai | nhat-ky           xem đang chạy ra sao
-#   bash may-chu.sh quan-tri | mat-khau-quan-tri   trang quản trị
+#   bash may-chu.sh quan-tri [tat] | mat-khau-quan-tri   trang quản trị
+#   bash may-chu.sh quan-tri-domain [tat]         mở trang quản trị ở tên miền riêng, khóa bằng Cloudflare Access
 #   bash may-chu.sh tra-cuu …                       tra sổ của cải và dấu hiệu gian lận, xem docs/so-cua-cai.md
 #   bash may-chu.sh sao-luu | khoi-phuc [tệp]      sao lưu ngay, hoặc quay về một bản sao lưu
 #   bash may-chu.sh an-dia-chi [tat]              giấu địa chỉ IP của máy này sau Cloudflare
@@ -18,7 +19,8 @@ CAU_HINH=$RIENG/cau-hinh.env
 dung_lai() { printf '\n%s\n\n' "$1" >&2; exit 1; }
 dc() {
   local them=()
-  [ -z "$(doc TUNNEL_TOKEN)" ] || them=(--profile an-dia-chi)
+  [ -z "$(doc TUNNEL_TOKEN)" ] || them+=(--profile an-dia-chi)
+  [ -z "$(doc ADMIN_TUNNEL_TOKEN)" ] || them+=(--profile quan-tri --profile quan-tri-domain)
   docker compose --env-file "$CAU_HINH" -f compose.yaml -f compose.may-chu.yaml "${them[@]}" "$@"
 }
 # Đọc từng dòng thay vì `source`, để ký tự lạ trong tệp không bị chạy như lệnh.
@@ -55,6 +57,7 @@ bat() {
   # Khóa giữa Caddy và máy chủ API. Muốn đổi khóa thì xóa dòng này trong tệp cấu hình rồi chạy lại lệnh bat.
   [ -n "$(doc GATE_KEY)" ] || dat GATE_KEY "$(ngau_nhien)"
   [ -z "$(doc TUNNEL_TOKEN)" ] || viec+=(duong-ham)
+  [ -z "$(doc ADMIN_TUNNEL_TOKEN)" ] || viec+=(admin duong-ham-quan-tri)
   dc up -d --wait db || { dc logs --tail 20 db; dung_lai "Chưa bật được cơ sở dữ liệu."; }
   # Mật khẩu chỉ được đặt lúc tạo dữ liệu lần đầu. Đặt lại mỗi lần bật để tệp cấu hình luôn đúng, kể cả khi máy từng chạy bản chơi thử.
   printf "alter user game password '%s';\n" "$(doc DB_PASSWORD)" | dc exec -T db psql -q -v ON_ERROR_STOP=1 -U game -d game >/dev/null || dung_lai "Chưa đặt được mật khẩu cơ sở dữ liệu."
@@ -193,6 +196,13 @@ khoi_phuc() {
   printf '\nĐã khôi phục.%s\n\n' "${cu:+ Muốn quay lại như trước: bash may-chu.sh khoi-phuc $cu}"
 }
 
+# Hỏi mã đường hầm, để vào biến ma. Dán nguyên câu lệnh Cloudflare đưa cũng được, mã là từ cuối.
+hoi_ma() {
+  read -rsp "Mã: " ma; echo
+  ma="${ma%"${ma##*[![:space:]]}"}"; ma="${ma##* }"
+  [[ "$ma" =~ ^[A-Za-z0-9+/=_-]{50,}$ ]] || dung_lai "Mã chưa đúng. Chưa có gì thay đổi."
+}
+
 an_dia_chi() {
   local ma cong_http cong_https cc
   if [ "${1:-}" = tat ]; then
@@ -209,10 +219,7 @@ an_dia_chi() {
     return
   fi
   echo "Dán mã đường hầm lấy ở Cloudflare, xem mục \"Giấu địa chỉ máy chủ\" trong HUONG-DAN-MAY-CHU.md. Chữ dán vào không hiện ra."
-  read -rsp "Mã: " ma; echo
-  # Dán nguyên câu lệnh Cloudflare đưa cũng được, mã là từ cuối.
-  ma="${ma%"${ma##*[![:space:]]}"}"; ma="${ma##* }"
-  [[ "$ma" =~ ^[A-Za-z0-9+/=_-]{50,}$ ]] || dung_lai "Mã chưa đúng. Chưa có gì thay đổi."
+  hoi_ma
   dat TUNNEL_TOKEN "$ma"
   # Đường hầm nối được rồi mới đóng cổng web.
   if ! dc up -d --wait --no-deps duong-ham; then
@@ -281,6 +288,12 @@ chung_chi() {
 
 quan_tri() {
   local cong
+  if [ "${1:-}" = tat ]; then
+    [ -z "$(doc ADMIN_TUNNEL_TOKEN)" ] || dung_lai "Trang quản trị đang mở ở tên miền riêng. Hãy đóng bằng: bash may-chu.sh quan-tri-domain tat"
+    dc --profile quan-tri stop admin
+    printf '\nĐã tắt trang quản trị. Game vẫn chạy.\n\n'
+    return
+  fi
   dang_chay game || dung_lai "Game chưa chạy. Hãy chạy: bash may-chu.sh bat"
   dc up -d --build --wait --no-deps admin || dung_lai "Chưa bật được trang quản trị."
   dc exec -T game node server/src/tao-quan-tri.ts --neu-chua-co
@@ -295,6 +308,39 @@ Giữ cửa sổ đó mở, rồi vào http://localhost:3000
 HET
 }
 
+# Cloudflare Access chặn ngay ở phía Cloudflare, nên phải thấy nó chuyển sang trang đăng nhập rồi mới nối máy này vào.
+da_khoa() { curl -sS -o /dev/null -m 15 -w '%{redirect_url}' "https://$1/" | grep -qE '^https://[a-z0-9-]+\.cloudflareaccess\.com/'; }
+
+quan_tri_domain() {
+  local ten_mien ma
+  if [ "${1:-}" = tat ]; then
+    [ -n "$(doc ADMIN_TUNNEL_TOKEN)" ] || dung_lai "Trang quản trị chưa mở ở tên miền nào."
+    dc rm -sf duong-ham-quan-tri
+    dc stop admin
+    dat ADMIN_TUNNEL_TOKEN ""
+    printf '\nĐã đóng. Trang quản trị chỉ còn mở được qua SSH: bash may-chu.sh quan-tri\n\n'
+    return
+  fi
+  dang_chay game || dung_lai "Game chưa chạy. Hãy chạy: bash may-chu.sh bat"
+  echo "Tên miền của trang quản trị, đã khóa bằng Cloudflare Access. Xem mục \"Mở trang quản trị ở tên miền riêng\" trong HUONG-DAN-MAY-CHU.md."
+  read -rp "Tên miền: " ten_mien
+  [[ "$ten_mien" =~ ^([a-z0-9-]+\.)+[a-z]{2,}$ ]] || dung_lai "Tên miền chưa đúng. Chỉ gõ tên, chữ thường, không có https:// và dấu gạch chéo."
+  [ "$ten_mien" != "$(doc TEN_MIEN)" ] || dung_lai "Đây là tên miền của game. Trang quản trị cần một tên miền khác."
+  da_khoa "$ten_mien" || dung_lai "Chưa thấy Cloudflare Access chặn ở $ten_mien, nên chưa mở. Kiểm lại khóa Access và tên miền trong đường hầm, đợi một phút rồi chạy lại."
+  echo "Đã thấy khóa Access. Dán mã đường hầm của trang quản trị. Chữ dán vào không hiện ra."
+  hoi_ma
+  [ "$ma" != "$(doc TUNNEL_TOKEN)" ] || dung_lai "Đây là đường hầm của game. Hãy tạo đường hầm riêng cho trang quản trị."
+  dat ADMIN_TUNNEL_TOKEN "$ma"
+  if ! dc up -d --build --wait admin duong-ham-quan-tri; then
+    dc logs --tail 10 duong-ham-quan-tri
+    dc rm -sf duong-ham-quan-tri
+    dat ADMIN_TUNNEL_TOKEN ""
+    dung_lai "Chưa mở được. Trang quản trị vẫn chỉ vào được qua SSH."
+  fi
+  dc exec -T game node server/src/tao-quan-tri.ts --neu-chua-co
+  printf '\nTrang quản trị đã mở ở https://%s\n\n' "$ten_mien"
+}
+
 trang_thai() {
   dc ps --format 'table {{.Service}}\t{{.Status}}'
   echo
@@ -305,7 +351,7 @@ trang_thai() {
 
 LENH="${1:-}"
 case "$LENH" in
-  cai-dat | cap-nhat | mo-cua | trang-thai | nhat-ky | quan-tri | mat-khau-quan-tri | tra-cuu | sao-luu | khoi-phuc | an-dia-chi | chung-chi | bat | tat) ;;
+  cai-dat | cap-nhat | mo-cua | trang-thai | nhat-ky | quan-tri | quan-tri-domain | mat-khau-quan-tri | tra-cuu | sao-luu | khoi-phuc | an-dia-chi | chung-chi | bat | tat) ;;
   *) sed -n '2,/^set /{/^#/s/^# \{0,1\}//p}' "$0"; exit 1 ;;
 esac
 can_docker
@@ -316,7 +362,8 @@ case "$LENH" in
   mo-cua) mo_cua "${2:-}" ;;
   trang-thai) trang_thai ;;
   nhat-ky) dc logs --tail 200 -f game web van-hanh ;;
-  quan-tri) quan_tri ;;
+  quan-tri) quan_tri "${2:-}" ;;
+  quan-tri-domain) quan_tri_domain "${2:-}" ;;
   mat-khau-quan-tri) dc exec -T game node server/src/tao-quan-tri.ts admin ;;
   tra-cuu) dc exec -T game node server/src/tra-cuu.ts "${@:2}" ;;
   sao-luu) sao_luu ;;
