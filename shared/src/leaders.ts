@@ -262,6 +262,14 @@ export const skillText = (general: General, skill: number, level: number, t: Tun
     default: return `Khi làm chủ tướng, nhận thêm ${pct(t.lead.pair * share)} sở trường của phó tướng.`;
   }
 };
+/** Tác dụng ở cấp kế. null là đã cao nhất, chuỗi rỗng là lên cấp cũng không đổi gì. */
+export function nextSkillText(general: General, skill: number, level: number, t: Tuning = tuning()): string | null {
+  if (level >= SKILL_MAX) return null;
+  const next = skillText(general, skill, level + 1, t);
+  if (next === skillText(general, skill, level, t)) return "";
+  // Tên lệnh đã nằm ở dòng cấp đang có.
+  return SKILLS[skill] === "Lệnh tướng" ? next.slice(GENERAL[general].order.length + 2) : next;
+}
 
 // ------------------------------------------------------------------ Bị bắt
 

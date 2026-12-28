@@ -233,9 +233,11 @@ describe("đánh qua mép nước và đất biển", () => {
 
   it("thuyền dựng được trại nổi trên mặt nước, quân bộ không dựng ở đó được", async () => {
     const [an] = await crowd(1, ["Anh", "sa_lu"]) as [Device];
-    const { terrain } = await terrainNow();
+    const { terrain, seed, radius } = await terrainNow();
+    const sites = new Sites(terrain, seed, radius, 1);
     const { water, shore } = channelSpot(terrain, "sa_lu");
-    const open = terrain.nearest(...water, (x, y) => terrain.onSea(x, y) && terrain.tile(x, y) === Tile.Water && terrain.nearest(x, y, (a, b) => terrain.passable(a, b), 3) === null, 30) ?? water;
+    // Trại không dựng được sát bãi tài nguyên hay bầy thú, mà chỗ của chúng đổi theo từng bản đồ.
+    const open = terrain.nearest(...water, (x, y) => terrain.onSea(x, y) && terrain.tile(x, y) === Tile.Water && terrain.nearest(x, y, (a, b) => terrain.passable(a, b), 3) === null && sites.near(x, y, 2).length === 0, 30) ?? water;
     let [boat, walkers] = ["", ""];
     await reboot(async () => {
       await clearFog();
