@@ -1,0 +1,18 @@
+.site-foot .policy-link, .gate-page .policy-link, .slab .policy-link {
+  grid-column: 1 / -1; color: #ffde92; font: inherit; text-decoration: underline; text-underline-offset: 3px;
+  min-height: 0; width: auto; height: auto; padding: 0; border: 0; background: none; box-shadow: none; cursor: pointer;
+}
+.gate-page .policy-link { background: #140d09df; border-radius: 8px; padding: 6px; justify-self: center; font-size: 14px; }
+.policy { width: min(650px, 94vw); max-height: 86dvh; padding: 0; color: #f9ebd6; background: #261a15; border: 1px solid #ad824d; border-radius: 16px; font: 400 16px/1.6 "Be Vietnam Pro", sans-serif; overscroll-behavior: contain; }
+.policy::backdrop { background: #080504bf; }
+.policy header { position: sticky; top: 0; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 20px; background: #39251a; color: #ffde92; font-size: 14px; }
+.policy header button { background: #ffe0a0; color: #341f14; padding: 8px 14px; font: inherit; border: none; border-radius: 8px; cursor: pointer; }
+.policy article { padding: 0 clamp(16px, 5vw, 32px) 18px; }
+.policy section { scroll-margin-top: 85px; }
+.policy h2 { color: #ffda8e; font-size: 20px; line-height: 1.3; margin: 24px 0 10px; }
+.policy p { margin: 0 0 12px; }
+.policy a { color: #ffde92; }
+.slab .consent { display: flex; align-items: flex-start; gap: 8px; font: 500 14px/1.5 "Be Vietnam Pro", sans-serif; color: #fff5e1; text-align: left; }
+.slab .consent input[type="checkbox"] { appearance: auto; flex: none; width: 18px; height: 18px; padding: 0; margin: 2px 0; accent-color: #f7c567; }
+.slab .consent input:focus-visible { outline: 2px solid #ffde92; }
+.consent label { cursor: pointer; }
