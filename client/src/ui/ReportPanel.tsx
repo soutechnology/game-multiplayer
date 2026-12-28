@@ -3,7 +3,6 @@ import { BossReport, bossHeadline } from "./BossCards.tsx";
 import { listTroops } from "./BuildingPanel.tsx";
 import { giftText } from "./GiftNotice.tsx";
 import { natureHeadline, natureText } from "./NaturePanel.tsx";
-import { Replay } from "./Replay.tsx";
 import { Icon, Sheet, num } from "./common.tsx";
 
 const time = new Intl.DateTimeFormat("vi-VN", { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit" });
@@ -118,7 +117,6 @@ function BattleReport({ report: r }: { report: Extract<Report, { kind: "battle" 
           </div>
         ))}
       </div>
-      <Replay beats={beats.slice(1)} ours={{ name: r.solo ? LEADER_NAME[r.chief!] : "Quân bạn", start: start[0] }} theirs={{ name: foeName(r), start: start[1] }} orders={r.orders} />
       {r.won && <Stars lost={r.solo ? r.solo.loss / 100 : countTroops(r.fallen) / Math.max(1, start[0])} />}
       <p className="muted">Vạch đứt là mức vỡ trận: cột tụt tới đó thì bên ấy bỏ chạy.</p>
       {!r.won && <p className="warn">{lossReason(r.end ?? oldEnd(r.history, start), Boolean(r.solo))}</p>}

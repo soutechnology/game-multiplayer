@@ -323,7 +323,7 @@ export class GameClient {
     switch (message.t) {
       case "welcome":
         this.retry = 0;
-        if (this.snapshot.player) void reloadIfOutdated();
+        void checkVersion();
         this.others.clear();
         this.sites.clear();
         if (this.bestRoundTrip === Infinity) this.clockOffset = message.now - Date.now();
@@ -480,14 +480,24 @@ export class GameClient {
   }
 }
 
-/** Máy chủ vừa bật lại bản mới thì trang đang mở phải nạp lại, nếu không sẽ chơi tiếp bằng mã cũ. */
-async function reloadIfOutdated(): Promise<void> {
-  if (SERVER !== location.origin) return;
+/** Máy chủ đã có bản mới hơn bản đang mở. Đã lên true thì chỉ tải lại trang mới hết, xem ui/UpdateNotice.tsx. */
+let outdated = false;
+const watchers = new Set<() => void>();
+export const update = {
+  subscribe: (watch: () => void) => { watchers.add(watch); return () => { watchers.delete(watch); }; },
+  waiting: () => outdated,
+};
+
+/** Đưa bản mới lên thì máy chủ phải bật lại, nên lần nối nào cũng hỏi xem trang đang mở còn là bản mới nhất không. */
+export async function checkVersion(): Promise<void> {
+  if (outdated || SERVER !== location.origin) return;
   const running = document.querySelector<HTMLScriptElement>('script[type="module"][src^="/app/"]')?.getAttribute("src");
   if (!running) return;
   try {
     const page = await fetch("/", { cache: "no-store" });
-    if (page.ok && !(await page.text()).includes(running)) location.reload();
+    if (!page.ok || (await page.text()).includes(running)) return;
+    outdated = true;
+    for (const watch of watchers) watch();
   } catch {
     // Mạng lại rớt: lần nối sau sẽ kiểm tra tiếp.
   }

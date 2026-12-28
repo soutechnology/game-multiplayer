@@ -115,7 +115,7 @@ export class Bosses {
     const sided = BOSS[b.boss].faces.length === 3;
     const angle = (sided ? [0.5, 1.02, -0.02][face]! + (Math.random() - 0.5) * 0.28 : 0.5 + (Math.random() - 0.5) * 1.1) * Math.PI;
     const [tx, ty] = [Math.floor(x + Math.cos(angle) * STAND.x), Math.floor(y + Math.sin(angle) * STAND.y)];
-    const spot = this.world.terrain.nearest(tx, ty, (ax, ay) => this.world.terrain.passable(ax, ay), 20) ?? [tx, ty];
+    const spot = this.world.terrain.nearest(tx, ty, (ax, ay) => this.world.terrain.onMainland(ax, ay), 20) ?? [tx, ty];
     return [spot[0] + 0.5, spot[1] + 0.5];
   }
 

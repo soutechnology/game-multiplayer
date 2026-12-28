@@ -194,6 +194,14 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
     if (panelKind || hadPanel.current) audio.play(panelKind ? "mo" : "dong");
     hadPanel.current = panelKind !== undefined;
   }, [panelKind]);
+  const seenView = useRef(view);
+  useEffect(() => {
+    if (view !== seenView.current) audio.play("chuyen_canh");
+    seenView.current = view;
+  }, [view]);
+  /** Đổi từ chỗ này sang chỗ khác cũng kêu, chọn lại đúng chỗ đang mở thì thôi. */
+  const touchedSpot = target && `${target.x},${target.y}`;
+  useEffect(() => { if (touchedSpot) audio.play("cham_dat"); }, [touchedSpot]);
   /** Ở trại thì phát ngay trên ngôi nhà, ở bản đồ thì phát trên trại của mình. Đang mở cửa sổ khác che nhà thì chỉ có tiếng. */
   const showEffect = (name: Effect, building: Building, big = false) => {
     if (view === "map") return map.current?.playAtCamp(name);
@@ -238,6 +246,8 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
     for (const event of events.current.next({ camp, reports, now: client.now(), live: status === "online" && !document.hidden })) {
       switch (event.kind) {
         case "buildStarted": audio.play("xay_dung"); break;
+        case "trainStarted": audio.play("luyen_quan"); break;
+        case "trained": audio.play("quan_xong"); break;
         case "leveled": audio.play("nang_cap"); showEffect("nang_cap", event.building, event.building === "nha_chinh" || event.level % 5 === 0); break;
         case "studied": audio.play("nang_cap"); showEffect("nang_cap", "hoc_vien", true); break;
         case "marked": audio.play("nang_cap"); showEffect("nang_cap", "nha_chinh", true); celebrate(3); setNotice(`Trại đã lên Bậc Trại ${event.marks}.`); // Bắn pháo xong mới mở bảng, không thì pháo che chữ.
@@ -561,7 +571,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
               const rate = income[r] - (r === "luong" ? eaten : 0);
               return (
                 <li key={r} className="main" data-slot={r}>
-                  <button className="res" onClick={() => setNotice(`${RESOURCE_NAME[r]}: đang có ${num(camp.resources[r])}, mỗi giờ ${rate < 0 ? "hụt" : "thêm"} ${num(Math.abs(rate))}.`)} aria-label={`${RESOURCE_NAME[r]} ${num(camp.resources[r])}`}>
+                  <button className="res" onClick={() => setNotice(`${RESOURCE_NAME[r]}: trong kho ${num(camp.resources[r])}${(camp.lore.yard?.[r] ?? 0) >= 1 ? `, ở bãi chờ thu ${num(Math.floor(camp.lore.yard![r]!))}` : ""}. Mỗi giờ ${rate < 0 ? "hụt" : "thêm"} ${num(Math.abs(rate))}.`)} aria-label={`${RESOURCE_NAME[r]} ${num(camp.resources[r])}`}>
                     <Icon key={reward?.bag[r] ? reward.id : 0} name={r} size={32} /><b className={rate < 0 ? "minus" : ""}>{brief(camp.resources[r])}</b>
                   </button>
                   <Gained reward={reward} amount={reward?.bag[r]} />
@@ -605,12 +615,13 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
       {view === "map" && <MiniMap client={client} map={stage} player={player} units={units} flags={flags} />}
       {view === "map" && (
         <div className="map-tools">
-          <button onClick={() => map.current?.focus(player.camp.x, player.camp.y)}>Về trại</button>
+          <button onClick={() => { setTarget(null); map.current?.focus(player.camp.x, player.camp.y); }}>Về trại</button>
           <button aria-label="Phóng to" onClick={() => map.current?.zoom(1.3)}>+</button>
           <button aria-label="Thu nhỏ" onClick={() => map.current?.zoom(1 / 1.3)}>−</button>
         </div>
       )}
 
+      <small className="version">v{__VERSION__}</small>
       {status !== "online" && <div className="lost-link" role="status">Mất kết nối, đang nối lại</div>}
 
       <div className="bottom">
@@ -673,7 +684,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
         )}
         <nav className="menu" aria-label="Màn hình chính" onClick={() => setMore(false)}>
           <button className={view === "camp" ? "on" : ""} onClick={() => { setView("camp"); setTarget(null); }}><Icon name="trai" size={50} />Trại</button>
-          <button className={view === "map" ? "on" : ""} onClick={() => { if (view === "map") map.current?.focus(player.camp.x, player.camp.y); setView("map"); }}><Icon name="ban_do" size={50} />Bản đồ</button>
+          <button className={view === "map" ? "on" : ""} onClick={() => { if (view === "map") { setTarget(null); map.current?.focus(player.camp.x, player.camp.y); } setView("map"); }}><Icon name="ban_do" size={50} />Bản đồ</button>
           <button onClick={() => setPanel({ kind: "leaders" })}><Icon name="tuong" size={50} />Tướng</button>
           <button onClick={() => setPanel({ kind: "alliance" })}><Icon name="lien_minh" size={50} />Liên minh{ally && (ally.requests.length > 0 || (ally.toHelp > 0 && helpsLeft(camp, pace) > 0)) && <i className="dot" />}</button>
           <button aria-expanded={more} onClick={(e) => { e.stopPropagation(); setMore(!more); }}><Icon name="kho_do" size={50} />Thêm{others.some((o) => o.dot) && <i className="dot" />}</button>
@@ -758,7 +769,7 @@ function TargetCard({ spiral, passes, seasonEndsAt, rings, target, site, flag, c
   const [boats, wings] = [idle.filter((u) => isFleet(u.army!.troops)), idle.filter((u) => isAirborne(u.army!.troops))];
   const waiting = idle.filter((u) => !boats.includes(u) && !wings.includes(u));
   const go = tooMany(armies.length, limit);
-  const move = (raid?: string, crew = [...(water ? boats : waiting), ...wings]) => crew.map((u) => <button key={u.id} onClick={() => onMarch(u.id, raid ? { raid } : {})}>Điều {squadName(u).toLowerCase()} {armies.indexOf(u) + 1} tới</button>);
+  const move = (raid?: string, crew = [...(water ? boats : waiting), ...wings]) => crew.map((u) => <button key={u.id} onClick={() => onMarch(u.id, raid ? { raid } : {})}>{raid ? "Cho" : "Điều"} {squadName(u).toLowerCase()} {armies.indexOf(u) + 1} {raid ? "đánh cướp" : "tới"}</button>);
   const others = move();
   /** Đạo đã bấm một lần dù biết sẽ thua. */
   const [sure, setSure] = useState<string | null>(null);

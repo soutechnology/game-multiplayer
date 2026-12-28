@@ -9,7 +9,7 @@
  * Thêm --the-gioi=2 ở cuối để tra thế giới khác.
  */
 import { sql } from "kysely";
-import { LOADS, LOAD_NAME, battleVerdict, type Load } from "@game/shared";
+import { KEEP_BATTLE_DAYS, LOADS, LOAD_NAME, battleVerdict, type Load } from "@game/shared";
 import { battleStats } from "./battleStats.ts";
 import { config } from "./config.ts";
 import { connect } from "./db.ts";
@@ -41,7 +41,7 @@ async function answer(): Promise<unknown> {
       };
     }
     case "can-bang": {
-      const { total, rows } = await battleStats(db, "nguoi", Math.min(100, Math.max(1, Number(ask) || 30)));
+      const { total, rows } = await battleStats(db, "nguoi", Math.min(KEEP_BATTLE_DAYS, Math.max(1, Number(ask) || KEEP_BATTLE_DAYS)));
       return { so_tran: total, ket_qua: rows.map((r) => ({ ...r, danh_gia: battleVerdict(r) })) };
     }
     case "sql": return db.transaction().setAccessMode("read only").execute(async (tx) => {

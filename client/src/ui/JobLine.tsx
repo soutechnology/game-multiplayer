@@ -20,10 +20,10 @@ export function JobLine({ job, title, camp, now, run }: { job: Job; title: strin
       <Progress share={waiting ? 0 : 1 - (job.endAt - now) / (job.endAt - job.startAt)} />
       <div className="row">
         {canFinishFree(camp, job, now) ? (
-          <button className="primary" onClick={() => run({ t: "finish", jobId: job.id })}>Xong ngay, miễn phí</button>
+          <button className="primary" onClick={() => run({ t: "finish", jobId: job.id })}>Xong ngay</button>
         ) : !waiting && (
           <button disabled={minutes < 1} onClick={() => run({ t: "speedup", jobId: job.id, minutes })}>
-            {enough ? `Xong ngay, tốn ${duration(Math.ceil(left))}` : minutes < 1 ? "Hết phút rút ngắn" : `Rút ngắn ${minutes} phút`}
+            {enough ? "Xong ngay" : minutes < 1 ? "Hết phút rút ngắn" : `Rút ngắn ${minutes} phút`}
           </button>
         )}
         {!waiting && flames > 0 && !canFinishFree(camp, job, now) && (
