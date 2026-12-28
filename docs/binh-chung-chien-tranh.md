@@ -838,7 +838,7 @@ Minh Ước giữa hai phe từ ngày 43 giữ đúng luật trong Kịch bản 
 
 Mỗi vùng chỉ giàu một vài tài nguyên trong suốt mùa, nên không phe nào tự đủ mọi thứ. Đó là lý do để buôn bán với cả phe đối địch.
 
-- Tối đa 3 chuyến mỗi ngày mỗi người, phí 5%, giá trị hai bên lệch nhau không quá 20%.
+- Số lượng và giá do người đăng tự đặt trong số đang có. Phí 20%, quản trị viên chỉnh được.
 - Hàng đi bằng đoàn xe thật trên Đường Cổ. Phe thứ ba chặn được và cướp tối đa một nửa số hàng. [Đoán]
 - Đoàn xe đi trong vùng hai bên cùng giữ thì an toàn. Đường ngắn mà nguy hiểm, hay đường dài mà yên, là do người buôn chọn.
 

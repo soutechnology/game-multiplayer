@@ -98,5 +98,5 @@ Muốn làm lại cả bộ thì bấm **Đặt lại toàn bộ** ở Lều Th�
 | 15 | **Chân nhanh:** quân đi nhanh hơn 5% | **Mắt cú:** quân và trinh sát nhìn xa hơn 15% | **Trại trong sương:** báo động của địch chỉ thấy số quân ước chừng |
 | 25 | **Lưng dẻo:** mỗi chuyến mang về thêm 5% | **Bạn của thú:** thể lực của quân hồi nhanh hơn 15% | **Tay thầy lá:** chữa lính rẻ hơn 20% |
 | 35 | **Rào gai:** hàng Rào Cọc bền hơn 10% | **Đánh úp:** nhịp đầu mỗi trận đánh mạnh hơn 3% | **Quen đường về:** quân về trại nhanh hơn 20% |
-| 45 | **Chợ nhỏ:** hàng đổi về chỉ hao 3% dọc đường | **Bãi rộng:** mỗi mẻ luyện được thêm 10% lính | **Người gác đêm:** báo động cho biết địch mang những loại quân nào |
+| 45 | **Chợ nhỏ:** phí chợ thấp hơn 40% | **Bãi rộng:** mỗi mẻ luyện được thêm 10% lính | **Người gác đêm:** báo động cho biết địch mang những loại quân nào |
 | 55 | **Sao dẫn lối:** đi nhanh hơn 5% ở vùng tranh chấp | **Kho hai tầng:** phần của cải Hố Trữ giữ được thêm 10% | **Lời thề:** quân vỡ trận muộn hơn 2% |

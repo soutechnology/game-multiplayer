@@ -162,7 +162,7 @@ export const WHY: Partial<Record<Why, WhyInfo>> = {
   pass: { name: "Ra lệnh công ải" }, passAllow: { name: "Duyệt hội qua ải" }, bossFace: { name: "Đổi mặt đánh trùm" }, bossRest: { name: "Nghe trùm kể" }, bossSupply: { name: "Tiếp tế đánh trùm" }, bossGrab: { name: "Cướp hàng trên mai cua", gains: ["tai_nguyen"] },
   allyCreate: { name: "Lập liên minh" }, allyGive: { name: "Góp kho liên minh" }, allyAid: { name: "Gửi viện trợ cho đồng minh", passes: true }, allyHelp: { name: "Giúp việc cho đồng minh" },
   allyJoin: { name: "Vào liên minh" }, allyAnswer: { name: "Duyệt người vào liên minh" },
-  tradeOffer: { name: "Treo hàng để đổi" }, tradeAccept: { name: "Nhận đổi hàng", passes: true }, tradeDrop: { name: "Rút lời đổi hàng", gains: ["tai_nguyen"], free: true }, tradeEnd: { name: "Thôi hiệp định giao thương", gains: ["tai_nguyen"], free: true },
+  tradeOffer: { name: "Treo hàng để đổi" }, tradeAccept: { name: "Đổi hàng ở chợ", gains: ["tai_nguyen"], passes: true, free: true }, tradeDrop: { name: "Rút lời đổi hàng", gains: ["tai_nguyen"], free: true }, tradeEnd: { name: "Thôi hiệp định giao thương", gains: ["tai_nguyen"], free: true },
   siegeDeclare: { name: "Tuyên chiến" }, siegeAnswer: { name: "Trả lời xin hàng" }, siegePlea: { name: "Xin hàng" },
   flameJob: { name: "Dùng Lửa Thiêng rút ngắn" }, flameStudy: { name: "Học bậc lính bằng Lửa Thiêng" }, flameLeader: { name: "Dùng Lửa Thiêng cho tướng", gains: ["tuong"] },
   // Máy chủ tự làm

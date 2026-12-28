@@ -78,7 +78,6 @@ Hai cách đầu đều được 10 điểm Quây quần. Mỗi người giúp t
 | Đám Cướp Đói | Cướp cầm đuốc |
 
 - Đoàn không ai giúp có 40% khả năng thành cướp. Nếu không, họ ở lại vùng mới, làm vùng đó bớt 1 lương, và bớt 1 sức khỏe nếu mang bệnh.
-- Cướp lấy tối đa 25% món đáng giá nhất của đoàn hàng đi qua trong vòng 15 ô, kể cả ở vùng rìa.
 - Cướp **không bao giờ đánh trại**, và tự tan sau 3 ngày.
 
 ## Vùng nhà được che chở

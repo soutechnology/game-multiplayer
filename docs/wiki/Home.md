@@ -56,7 +56,7 @@ Kỷ Nguyên Bá Chủ là game chiến thuật nhiều người chơi, chơi tr
 ## Chơi với người khác
 
 - [Liên minh](Li%C3%AAn-minh): giúp nhau, cắm cờ, nghiên cứu
-- [Giao thương](Giao-th%C6%B0%C6%A1ng): chợ, đoàn hàng, hiệp định
+- [Giao thương](Giao-th%C6%B0%C6%A1ng): chợ rao vặt, hiệp định
 - [Vùng giữa và chiến tranh](V%C3%B9ng-gi%E1%BB%AFa-v%C3%A0-chi%E1%BA%BFn-tranh): mỏ lớn, Ngọc Triều, hạ cờ
 - [Vây trại](V%C3%A2y-tr%E1%BA%A1i): tuyên chiến, chiếm, đầu hàng
 - [Bảng đua](B%E1%BA%A3ng-%C4%91ua): các bảng xếp hạng và tổng kết mùa

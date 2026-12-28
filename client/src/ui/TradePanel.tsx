@@ -1,44 +1,38 @@
 import { useEffect, useState } from "react";
 import {
-  FACTION_NAME, GOODS, GOOD_NAME, goodPoints, stockOf, SURRENDER, TRADE,
-  addBags, afterFee, canPay, marksOf, tradeFee, tradeLimit, tradeValue, tripsToBag,
-  type Goods as GoodsBag, type CampState, type PlayerInfo, type Good, type Route, type TradeState, type TradeView, type Trader, type TributeView,
+  FACTION_NAME, GOODS, GOOD_NAME, stockOf, SURRENDER, TRADE,
+  MAX_TRADE_AMOUNT, addBags, afterFee, canPay, marksOf, tradeFee, tripsToBag,
+  type Goods as GoodsBag, type CampState, type PlayerInfo, type Good, type TradeState, type TradeView, type Trader, type TributeView,
 } from "@game/shared";
 import { Confirm, listBag } from "./AlliancePanel.tsx";
 import { Cost, Icon, Sheet, Slider, duration, num, type Run } from "./common.tsx";
 import { Select } from "./Select.tsx";
 
-/** Có việc cần người chơi quyết: lời gửi riêng, hoặc hiệp định đang thiếu hàng. */
-export const tradeCalls = (trade: TradeState, playerId: string): boolean =>
-  trade.offers.some((o) => o.from.id !== playerId) || trade.pacts.some((p) => p.lateUntil !== null);
+/** Có việc cần người chơi quyết: hiệp định đang thiếu hàng. */
+export const tradeCalls = (trade: TradeState): boolean => trade.pacts.some((p) => p.lateUntil !== null);
 
 type Tab = "cho" | "dat" | "cua_toi";
-const TABS: Record<Tab, string> = { cho: "Chợ", dat: "Đặt đổi hàng", cua_toi: "Của tôi" };
+const TABS: Record<Tab, string> = { cho: "Rao vặt", dat: "Đăng tin", cua_toi: "Của tôi" };
 
 interface Props {
   trade: TradeState; tributes: readonly TributeView[]; market: readonly TradeView[] | null; camp: CampState; player: PlayerInfo; now: number; pace: number;
-  /** Mở sẵn chỗ đặt hàng gửi cho người này. */
-  to: string | undefined;
   run: Run; onVisit: () => void; onClose: () => void;
 }
 
 export function TradePanel(props: Props) {
-  const { trade, camp, player, now, to, onClose } = props;
-  const waiting = trade.offers.filter((o) => o.from.id !== player.id).length;
-  const [tab, setTab] = useState<Tab>(to ? "dat" : tradeCalls(trade, player.id) ? "cua_toi" : "cho");
-  const limit = tradeLimit(camp);
+  const { trade, camp, now, onClose } = props;
+  const [tab, setTab] = useState<Tab>(tradeCalls(trade) ? "cua_toi" : "cho");
   return (
-    <Sheet title="Chợ đổi hàng" icon={<Icon name="giao_thuong" size={52} />} onClose={onClose} wide>
+    <Sheet title="Chợ rao vặt" icon={<Icon name="giao_thuong" size={52} />} onClose={onClose} wide>
       <div className="tabs" role="tablist">
         {(Object.keys(TABS) as Tab[]).map((t) => (
-          <button key={t} role="tab" aria-selected={t === tab} className={t === tab ? "on" : ""} onClick={() => setTab(t)}>{TABS[t]}{t === "cua_toi" && waiting > 0 && <i className="count">{waiting}</i>}</button>
+          <button key={t} role="tab" aria-selected={t === tab} className={t === tab ? "on" : ""} onClick={() => setTab(t)}>{TABS[t]}</button>
         ))}
       </div>
       {marksOf(camp) < TRADE.marks && <p className="warn">Cần Bậc Trại {TRADE.marks} để đổi hàng.</p>}
-      {trade.markUntil && <p className="warn">Bạn đang mang Dấu Bội Ước, còn {duration((trade.markUntil - now) / 1000)}. Trong lúc đó hàng hao gấp đôi và chưa ký được hiệp định mới.</p>}
-      <p className="gain"><span>Mức đổi còn lại hôm nay</span><span>{num(Math.max(0, limit - trade.used))} / {num(limit)} điểm</span></p>
+      {trade.markUntil && <p className="warn">Bạn đang mang Dấu Bội Ước, còn {duration((trade.markUntil - now) / 1000)}. Trong lúc đó phí chợ gấp đôi và chưa ký được hiệp định mới.</p>}
       <div key={tab} className="tab-page">
-        {tab === "cho" && <Market {...props} />}
+        {tab === "cho" && <Market {...props} onPost={() => setTab("dat")} />}
         {tab === "dat" && <OfferForm {...props} onDone={() => setTab("cua_toi")} />}
         {tab === "cua_toi" && <Mine {...props} />}
       </div>
@@ -48,126 +42,149 @@ export function TradePanel(props: Props) {
 
 const title = (t: Trader) => (t.tag ? `[${t.tag}] ${t.name}` : t.name);
 
-function Market(props: Props) {
-  const { market, onVisit } = props;
+function Market(props: Props & { onPost: () => void }) {
+  const { market, trade, camp, onVisit, onPost } = props;
+  const [wanted, setWanted] = useState<Good | "">("");
+  const [ready, setReady] = useState(false);
   useEffect(() => {
     onVisit();
     const timer = setInterval(onVisit, 10_000);
     return () => clearInterval(timer);
   }, [onVisit]);
+  if (market === null) return <p className="muted">Đang tải…</p>;
+  if (!market.length) return (
+    <div className="cho-trong">
+      <Icon name="giao_thuong" size={88} />
+      <strong>Chợ đang vắng</strong>
+      <p className="muted">Chưa ai rao gì. Đăng tin đầu tiên để người khác tới đổi.</p>
+      <button className="primary" onClick={onPost}>Đăng tin</button>
+    </div>
+  );
+  const shown = market.filter((t) => (!wanted || t.give[wanted]) && (!ready || canPay(camp, addBags(t.want, t.deposit))));
   return (
-    <div className="block luoi">
-      {market === null ? <p className="muted">Đang tải…</p> : market.length === 0 && <p className="muted">Chưa ai treo hàng ở chợ. Hãy đặt đổi hàng để người khác thấy.</p>}
-      {market?.map((t) => <Offer key={t.id} {...props} offer={t} onDone={onVisit} />)}
+    <div className="cho-ds">
+      <div className="cho-loc">
+        <label>Bạn cần
+          <Select value={wanted} onChange={(v) => setWanted(v as Good | "")}>
+            <option value="">Mọi món</option>
+            {GOODS.map((r) => <option key={r} value={r}>{GOOD_NAME[r]}</option>)}
+          </Select>
+        </label>
+        <label className="cho-tick"><input type="checkbox" checked={ready} onChange={(e) => setReady(e.target.checked)} />Chỉ tin tôi đủ hàng</label>
+        <small>Phí chợ {percent(tradeFee(camp, trade.markUntil !== null, trade.fee))}</small>
+      </div>
+      {!shown.length && <p className="muted">Không có tin nào khớp. Thử chọn món khác.</p>}
+      {shown.map((t) => <Offer key={t.id} {...props} offer={t} onDone={onVisit} />)}
     </div>
   );
 }
 
-/** Lời đề nghị của người khác, viết theo phía mình: mình trả gì, mình nhận gì. */
+const percent = (share: number) => `${Math.round(share * 1_000) / 10}%`;
+
+/** Một phía của cuộc đổi: hình to, số to, thiếu hàng thì tô đỏ. */
+const Side = ({ label, bag, camp }: { label: string; bag: GoodsBag; camp?: CampState }) => (
+  <div className="cho-ve">
+    <small>{label}</small>
+    {GOODS.filter((r) => bag[r] !== undefined).map((r) => (
+      <div key={r} className={camp && stockOf(camp, r) < bag[r]! ? "cho-mon thieu" : "cho-mon"}>
+        <Icon name={r} size={40} /><span><b>{num(bag[r]!)}</b><em>{GOOD_NAME[r]}</em></span>
+      </div>
+    ))}
+  </div>
+);
+const Exchange = ({ pay, get, days, camp }: { pay: GoodsBag; get: GoodsBag; days: number; camp?: CampState }) => (
+  <div className="cho-doi">
+    <Side label={days > 1 ? "Bạn nhận mỗi ngày" : "Bạn nhận"} bag={get} />
+    <Icon name="giao_thuong" size={34} />
+    <Side label={days > 1 ? "Bạn trả mỗi ngày" : "Bạn trả"} bag={pay} {...(camp && { camp })} />
+  </div>
+);
+
+/** Tin rao của người khác, viết theo phía mình: mình trả gì, mình nhận gì. */
 function Offer({ offer, trade, camp, now, run, onDone }: Props & { offer: TradeView; onDone?: () => void }) {
   const { from, give, want, days, deposit } = offer;
   const price = addBags(want, deposit);
   const block = marksOf(camp) < TRADE.marks ? `Cần Bậc Trại ${TRADE.marks}`
     : days > 1 && trade.markUntil ? "Đang mang Dấu Bội Ước"
-    : trade.used + tradeValue(offer) > tradeLimit(camp) ? "Hết mức đổi hôm nay"
     : canPay(camp, price) ? null : "Chưa đủ hàng";
   return (
-    <article className="deal">
-      <header><strong>{title(from)}</strong><small><span className={`name ${from.faction}`}>{FACTION_NAME[from.faction]}</span>, còn {duration((offer.nextAt - now) / 1000)}</small></header>
-      {from.marked && <p className="warn">Đang mang Dấu Bội Ước vì đã phá một hiệp định.</p>}
-      <Swap pay={want} get={afterFee(give, tradeFee(camp, trade.markUntil !== null))} days={days} />
-      <p className="muted">Hàng {offer.route === "vong" ? "đi vòng vùng rìa, lâu hơn mà yên" : "đi thẳng, qua vùng giữa thì có thể bị cướp"}.</p>
+    <article className="cho-tin">
+      <header>
+        <strong>{title(from)}</strong>
+        <span className={`name ${from.faction}`}>{FACTION_NAME[from.faction]}</span>
+        <small>Còn {duration((offer.nextAt - now) / 1000)}</small>
+      </header>
+      <Exchange pay={want} get={afterFee(give, tradeFee(camp, trade.markUntil !== null, trade.fee))} days={days} camp={camp} />
+      <button className="primary" disabled={block !== null} onClick={async () => { if (await run({ t: "tradeAccept", trade: offer.id })) onDone?.(); }}>{block ?? (days > 1 ? "Ký hiệp định" : "Đổi ngay")}</button>
       {days > 1 && <p className="muted">Hiệp định {days} ngày. Hai bên cùng cọc {listBag(deposit)}, xong thì được trả lại.</p>}
-      <div className="row">
-        <button className="primary" disabled={block !== null} onClick={async () => { if (await run({ t: "tradeAccept", trade: offer.id })) onDone?.(); }}><Icon name={days > 1 ? "hiep_dinh" : "giao_thuong"} />{block ?? (days > 1 ? "Ký hiệp định" : "Đổi")}</button>
-        {offer.to && <button onClick={() => run({ t: "tradeDrop", trade: offer.id })}>Từ chối</button>}
-      </div>
+      {from.marked && <p className="warn">Người này đang mang Dấu Bội Ước vì đã phá một hiệp định.</p>}
     </article>
   );
 }
 
-const Goods = ({ bag }: { bag: GoodsBag }) => (
-  <ul className="cost">{GOODS.filter((r) => bag[r]).map((r) => <li key={r} aria-label={`${num(bag[r]!)} ${GOOD_NAME[r]}`}><Icon name={r} size={24} />{num(bag[r]!)}</li>)}</ul>
-);
-const Swap = ({ pay, get, days }: { pay: GoodsBag; get: GoodsBag; days: number }) => (
-  <div className="swap">
-    <div><small>Bạn trả{days > 1 && " mỗi ngày"}</small><Goods bag={pay} /></div>
-    <div><small>Bạn nhận{days > 1 && " mỗi ngày"}</small><Goods bag={get} /></div>
-  </div>
-);
-
 // ------------------------------------------------------------------ Đặt hàng
 
-function OfferForm({ trade, camp, pace, to, run, onDone }: Props & { onDone: () => void }) {
+/** Mười hai món xếp ô, chọn một. */
+const Picker = ({ label, value, onPick }: { label: string; value: Good; onPick: (r: Good) => void }) => (
+  <fieldset className="choices cho-o" aria-label={label}>
+    {GOODS.map((r) => <button key={r} type="button" aria-pressed={r === value} className={r === value ? "on" : ""} onClick={() => onPick(r)}><Icon name={r} size={30} /><span>{GOOD_NAME[r]}</span></button>)}
+  </fieldset>
+);
+
+function OfferForm({ trade, camp, pace, run, onDone }: Props & { onDone: () => void }) {
   const [give, setGive] = useState<Good>("go");
   const [want, setWant] = useState<Good>("da");
   const [amount, setAmount] = useState(0);
-  /** Giá trị phần nhận so với phần trả, tính bằng phần trăm. */
-  const [price, setPrice] = useState(100);
+  const [asked, setAsked] = useState(0);
   const [days, setDays] = useState(1);
-  const [route, setRoute] = useState<Route>("thang");
-  const [name, setName] = useState(to ?? "");
   const [busy, setBusy] = useState(false);
   const deposit = days > 1 ? tripsToBag(camp, TRADE.depositTrips) : {};
-  const room = Math.max(0, tradeLimit(camp) - trade.used);
-  const max = Math.max(0, Math.floor(Math.min(stockOf(camp, give) - ((deposit as GoodsBag)[give] ?? 0), room / Math.max(1, price / 100) / goodPoints(give))));
+  const max = Math.max(0, Math.floor(stockOf(camp, give) - ((deposit as GoodsBag)[give] ?? 0)));
   const paid = Math.min(amount, max);
-  const got = Math.floor((paid * goodPoints(give) * price) / 100 / goodPoints(want));
-  const bags = { give: { [give]: paid } as GoodsBag, want: { [want]: got } as GoodsBag };
-  const [least, most] = [Math.ceil(100 / (1 + TRADE.tolerance)), Math.floor(100 * (1 + TRADE.tolerance))];
+  const bags = { give: { [give]: paid } as GoodsBag, want: { [want]: asked } as GoodsBag };
+  const fee = tradeFee(camp, trade.markUntil !== null, trade.fee);
+  const got = afterFee(bags.want, fee)[want] ?? 0;
   const block = marksOf(camp) < TRADE.marks ? `Cần Bậc Trại ${TRADE.marks}`
     : days > 1 && trade.markUntil ? "Đang mang Dấu Bội Ước"
     : !canPay(camp, addBags(bags.give, deposit)) ? "Chưa đủ hàng"
-    : paid === 0 || got === 0 ? "Hãy chọn số lượng" : null;
-  const pick = (label: string, value: Good, other: Good, set: (r: Good) => void, swap: (r: Good) => void) => (
-    <fieldset className="choices goods" aria-label={label}>
-      {GOODS.map((r) => <button key={r} type="button" aria-pressed={r === value} className={r === value ? "on" : ""} onClick={() => { if (r === other) swap(value); set(r); }}><Icon name={r} size={32} />{GOOD_NAME[r]}</button>)}
-    </fieldset>
-  );
+    : paid === 0 || asked === 0 ? "Hãy chọn số lượng" : null;
   return (
-    <form className="cols" onSubmit={async (e) => {
+    <form className="cho-dang" onSubmit={async (e) => {
       e.preventDefault();
       if (block !== null || busy) return;
       setBusy(true);
-      const done = await run({ t: "tradeOffer", ...bags, days, route, ...(name.trim() && { to: name.trim() }) });
+      const done = await run({ t: "tradeOffer", ...bags, days });
       setBusy(false);
       if (done) onDone();
     }}>
-      <div className="col">
-      <h3>Bạn trả</h3>
-      {pick("Bạn trả", give, want, setGive, setWant)}
-      <Slider value={paid} max={max} label={`Số ${GOOD_NAME[give].toLowerCase()} trả đi`} onChange={setAmount} />
-      <h3>Bạn muốn nhận</h3>
-      {pick("Bạn muốn nhận", want, give, setWant, setGive)}
-      <label className="field">{price === 100 ? "Ngang giá" : price > 100 ? `Bạn lời ${price - 100}%` : `Bên kia lời ${Math.round((100 / price - 1) * 100)}%`}
-        <input type="range" min={least} max={most} value={price} onChange={(e) => setPrice(Number(e.target.value))} aria-label="Giá đổi" />
-      </label>
-      <Swap pay={bags.give} get={afterFee(bags.want, tradeFee(camp, trade.markUntil !== null))} days={days} />
-      <p className="muted">Dọc đường hao {TRADE.fee * (trade.markUntil ? 200 : 100)}%, đã trừ vào số bạn nhận.</p>
-      <label className="field">Đổi trong bao lâu
-        <Select value={days} onChange={(v) => setDays(Number(v))}>
-          <option value={1}>Một lần</option>
-          {Array.from({ length: TRADE.maxDays - 1 }, (_, i) => i + 2).map((n) => <option key={n} value={n}>Hiệp định {n} ngày, mỗi ngày một lần</option>)}
-        </Select>
-      </label>
+      <section className="cho-phia">
+        <header><h3>Bạn trả</h3><small>Trong kho {num(stockOf(camp, give))} {GOOD_NAME[give].toLowerCase()}</small></header>
+        <Picker label="Bạn trả" value={give} onPick={(r) => { if (r === want) setWant(give); setGive(r); }} />
+        <Slider value={paid} max={max} label={`Số ${GOOD_NAME[give].toLowerCase()} trả đi`} onChange={setAmount} />
+      </section>
+      <section className="cho-phia">
+        <header><h3>Bạn muốn nhận</h3><small>Trong kho {num(stockOf(camp, want))} {GOOD_NAME[want].toLowerCase()}</small></header>
+        <Picker label="Bạn muốn nhận" value={want} onPick={(r) => { if (r === give) setGive(want); setWant(r); }} />
+        <input type="number" inputMode="numeric" min={0} max={MAX_TRADE_AMOUNT} value={asked || ""} placeholder={`Nhập số ${GOOD_NAME[want].toLowerCase()}`} aria-label={`Số ${GOOD_NAME[want].toLowerCase()} muốn nhận`}
+          onChange={(e) => setAsked(Math.max(0, Math.min(MAX_TRADE_AMOUNT, Math.round(Number(e.target.value)) || 0)))} />
+      </section>
+      <div className="cho-chot">
+        <Exchange pay={bags.give} get={{ [want]: got }} days={days} />
+        <label>Đổi trong bao lâu
+          <Select value={days} onChange={(v) => setDays(Number(v))}>
+            <option value={1}>Một lần</option>
+            {Array.from({ length: TRADE.maxDays - 1 }, (_, i) => i + 2).map((n) => <option key={n} value={n}>Hiệp định {n} ngày</option>)}
+          </Select>
+        </label>
+        <button className="primary" disabled={block !== null || busy}>{block ?? "Đăng tin rao"}</button>
+        <p className="muted">Có người nhận là đổi ngay. Số bạn nhận đã trừ phí chợ {percent(fee)}.</p>
       </div>
-      <div className="col">
-      <label className="field">Đường đi của hàng
-        <Select value={route} onChange={(v) => setRoute(v as Route)}>
-          <option value="thang">Đi thẳng, nhanh</option>
-          <option value="vong">Đi vòng vùng rìa, lâu hơn</option>
-        </Select>
-      </label>
-      <p className="muted">{route === "thang" ? "Nếu đường thẳng đi qua vùng giữa, phe thứ ba chặn được và lấy tối đa một nửa số hàng." : "Hàng tránh vùng giữa nên không bị cướp, trừ khi một trong hai trại nằm ở vùng giữa."}</p>
       {days > 1 && (
-        <>
-          <p>Hai bên cùng đặt cọc, đổi đủ {days} lần thì được trả lại. Tới giờ mà trại thiếu hàng quá {duration((TRADE.graceHours * 3_600) / pace)}, hoặc hủy ngang, thì mất cọc và mang Dấu Bội Ước.</p>
+        <div className="cho-coc">
+          <p>Mỗi ngày đổi một lần. Hai bên cùng đặt cọc, đổi đủ {days} lần thì được trả lại. Tới giờ mà trại thiếu hàng quá {duration((TRADE.graceHours * 3_600) / pace)}, hoặc hủy ngang, thì mất cọc và mang Dấu Bội Ước.</p>
           <Cost cost={deposit} camp={camp} />
-        </>
+        </div>
       )}
-      <label className="field">Biệt danh người nhận<input value={name} onChange={(e) => setName(e.target.value)} maxLength={20} placeholder="Bỏ trống là treo ở chợ" /></label>
-      <button className="primary" disabled={block !== null || busy}>{block ?? (name.trim() ? `Gửi cho ${name.trim()}` : "Treo ở chợ")}</button>
-      </div>
     </form>
   );
 }
@@ -176,12 +193,13 @@ function OfferForm({ trade, camp, pace, to, run, onDone }: Props & { onDone: () 
 
 function Mine(props: Props) {
   const { trade, tributes, camp, player, now, run, pace } = props;
-  const [asked, own] = [trade.offers.filter((o) => o.from.id !== player.id), trade.offers.filter((o) => o.from.id === player.id)];
-  if (!trade.offers.length && !trade.pacts.length && !trade.incoming.length && !tributes.length) return <p className="muted">Bạn chưa đổi hàng với ai.</p>;
+  const own = trade.offers;
+  if (!own.length && !trade.pacts.length && !tributes.length) return (
+    <div className="cho-trong"><Icon name="giao_thuong" size={88} /><strong>Chưa có gì ở đây</strong><p className="muted">Tin bạn đang rao và hiệp định đang chạy sẽ hiện ở mục này.</p></div>
+  );
   return (
     <>
-      {asked.length > 0 && <div className="block luoi"><h3>Gửi riêng cho bạn</h3>{asked.map((o) => <Offer key={o.id} {...props} offer={o} />)}</div>}
-      {trade.pacts.length > 0 && <div className="block luoi"><h3>Hiệp định đang chạy</h3>{trade.pacts.map((p) => <Pact camp={camp} key={p.id} pact={p} me={player.id} marked={trade.markUntil !== null} now={now} pace={pace} run={run} />)}</div>}
+      {trade.pacts.length > 0 && <div className="block cho-ds"><h3>Hiệp định đang chạy</h3>{trade.pacts.map((p) => <Pact camp={camp} fee={trade.fee} key={p.id} pact={p} me={player.id} marked={trade.markUntil !== null} now={now} pace={pace} run={run} />)}</div>}
       {tributes.length > 0 && (
         <div className="block luoi">
           <h3>Hiệp định đầu hàng</h3>
@@ -194,21 +212,15 @@ function Mine(props: Props) {
           ))}
         </div>
       )}
-      {trade.incoming.length > 0 && (
-        <div className="block luoi">
-          <h3>Hàng đang tới</h3>
-          {trade.incoming.map((c) => <div key={c.id} className="job"><div className="job-head"><strong>{c.from} gửi {listBag(c.bag)}</strong><span>Còn {duration((c.arriveAt - now) / 1000)}</span></div></div>)}
-        </div>
-      )}
       {own.length > 0 && (
-        <div className="block luoi">
-          <h3>Bạn đang treo</h3>
+        <div className="block cho-ds">
+          <h3>Tin bạn đang rao</h3>
           {own.map((o) => (
-            <article key={o.id} className="deal">
-              <header><strong>{o.to ? `Gửi ${title(o.to)}` : "Ở chợ"}</strong><small>còn {duration((o.nextAt - now) / 1000)}</small></header>
-              <Swap pay={o.give} get={afterFee(o.want, tradeFee(camp, trade.markUntil !== null))} days={o.days} />
+            <article key={o.id} className="cho-tin">
+              <header><strong>Đang rao</strong><small>Còn {duration((o.nextAt - now) / 1000)}</small></header>
+              <Exchange pay={o.give} get={afterFee(o.want, tradeFee(camp, trade.markUntil !== null, trade.fee))} days={o.days} />
+              <button onClick={() => run({ t: "tradeDrop", trade: o.id })}>Gỡ tin</button>
               {o.days > 1 && <p className="muted">Hiệp định {o.days} ngày, đang giữ cọc {listBag(o.deposit)}.</p>}
-              <button onClick={() => run({ t: "tradeDrop", trade: o.id })}>Rút về, trả lại đủ</button>
             </article>
           ))}
         </div>
@@ -217,13 +229,13 @@ function Mine(props: Props) {
   );
 }
 
-function Pact({ pact, camp, me, marked, now, pace, run }: { pact: TradeView; camp: CampState; me: string; marked: boolean; now: number; pace: number; run: Run }) {
+function Pact({ pact, camp, fee, me, marked, now, pace, run }: { pact: TradeView; camp: CampState; fee: number; me: string; marked: boolean; now: number; pace: number; run: Run }) {
   const first = pact.from.id === me;
   const [pay, get] = first ? [pact.give, pact.want] : [pact.want, pact.give];
   return (
-    <article className="deal">
+    <article className="cho-tin">
       <header><strong>{title(first ? pact.to! : pact.from)}</strong><small>đã đổi {pact.sent}/{pact.days} lần</small></header>
-      <Swap pay={pay} get={afterFee(get, tradeFee(camp, marked))} days={pact.days} />
+      <Exchange pay={pay} get={afterFee(get, tradeFee(camp, marked, fee))} days={pact.days} />
       {pact.lateUntil ? <p className="warn">Đã tới giờ mà có bên chưa đủ hàng. Còn {duration((pact.lateUntil - now) / 1000)} để gom đủ.</p> : <p>Lần kế sau {duration((pact.nextAt - now) / 1000)}. Hàng tự trừ ở trại, bạn không cần có mặt.</p>}
       {pact.endsAt && <p className="muted">Đã báo trước, kết thúc sau {duration((pact.endsAt - now) / 1000)}.</p>}
       <div className="row">

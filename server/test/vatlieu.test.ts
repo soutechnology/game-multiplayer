@@ -66,28 +66,29 @@ describe("đi lấy vật liệu", () => {
     for (const site of find().slice(0, 8)) if (await device.command({ t: "dispatch", troops: { "vach_da:1": campRow(device.camp).capacity }, x: site.x, y: site.y }) === null) { sent = site; break; }
     expect(sent).toMatchObject({ kind: "node", resource: "cat_min" });
     const gathered = () => device.all("report").map((r) => r.report).find((r): r is Extract<Report, { kind: "gather" }> => r.kind === "gather");
-    await device.until(() => gathered() !== undefined, 60_000);
+    // Bãi gần nhất xa hay gần tùy chỗ trại được cấp, có khi cả chuyến đi về mất hơn một phút.
+    await device.until(() => gathered() !== undefined, 150_000);
     const { trip } = campRow(device.camp);
     const full = Math.min(trip, sent!.kind === "node" ? sent!.points : 0) / trip;
     expect(gathered()).toMatchObject({ resource: "cat_min", amount: Math.floor(30 * full) });
     expect(gathered()!.extra).toBeUndefined();
     expect(device.camp.lore.materials.cat_min).toBeGreaterThanOrEqual(Math.floor(30 * full));
-  }, 90_000);
+  }, 180_000);
 
-  it("treo bán vật liệu ở chợ, người khác mua thì hàng tới nơi vào đúng kho", async () => {
+  it("treo bán vật liệu ở chợ, người khác mua thì vào đúng kho ngay", async () => {
     await crowd(1, ["BanNhua", "ky_nguyen"], ["MuaNhua", "ky_nguyen"]);
     await reboot(() => sql.query(`update camps set lore = jsonb_set(lore, '{materials}', '{"nhua_cay": 20}')`));
     const [seller, buyer] = [await login("BanNhua"), await login("MuaNhua")];
     const held = (d: typeof seller) => Math.floor(d.camp.lore.materials.nhua_cay ?? 0);
-    expect(await seller.command({ t: "tradeOffer", give: { nhua_cay: 21 }, want: { go: 8_400 }, days: 1, to: "Tộc MuaNhua" })).toMatch(/không đủ hàng|mức/);
-    expect(await seller.command({ t: "tradeOffer", give: { nhua_cay: 2 }, want: { go: 800 }, days: 1, to: "Tộc MuaNhua" })).toBeNull();
+    expect(await seller.command({ t: "tradeOffer", give: { nhua_cay: 21 }, want: { go: 8_400 }, days: 1 })).toMatch(/không đủ hàng/);
+    expect(await seller.command({ t: "tradeOffer", give: { nhua_cay: 2 }, want: { go: 800 }, days: 1 })).toBeNull();
     expect(held(seller)).toBe(18);
-    const offers = () => buyer.all("trade").at(-1)?.state.offers ?? [];
-    await buyer.until(() => offers().length === 1);
-    expect(await buyer.command({ t: "tradeAccept", trade: offers()[0]!.id })).toBeNull();
-    await reboot(() => sql.query("update convoys set arrive_at = now()"));
-    const again = await login("MuaNhua");
-    await again.until(() => held(again) === 21);
+    const before = buyer.all("market").length;
+    buyer.send({ t: "market" });
+    await buyer.until(() => buyer.all("market").length > before);
+    expect(await buyer.command({ t: "tradeAccept", trade: buyer.all("market").at(-1)!.list[0]!.id })).toBeNull();
+    // 2 món, mất phí 20% và làm tròn xuống còn 1.
+    await buyer.until(() => held(buyer) === 21);
   });
 });
 

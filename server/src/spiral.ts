@@ -385,11 +385,6 @@ export class Spiral {
   /** Cướp vừa bị đánh tan. Dòng trong cơ sở dữ liệu đã xóa cùng giao dịch của trận đánh. */
   routed(id: string): void { this.wanderers.delete(id); }
 
-  /** Những đám cướp đang đứng đâu, để biết đoàn hàng nào đi qua. */
-  bandits(): Point[] {
-    return !this.rules.bat ? [] : [...this.wanderers.values()].flatMap((w) => (w.kind === "band" && w.site ? [[w.site.x, w.site.y] as Point] : []));
-  }
-
   // ---------------------------------------------------------------- Trinh sát báo tin
 
   /** Trinh sát vừa tới một vùng đang có chuyện: người chơi thấy các đoàn ở đó trong một ngày. */

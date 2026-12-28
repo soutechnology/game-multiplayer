@@ -293,7 +293,7 @@ Mức thiệt hại dùng chung [bảng của mùa Xuân](thien-nhien.md#thiệt
 | --- | --- | --- |
 | Hội Hạt Giống | Mỗi người tìm 8 loại hạt ở 8 loại đất | Đủ bộ thì được một luống cây trang trí trong trại, giữ mãi |
 | Đêm Hun Khói | Liên minh cùng góp gỗ giữ lửa suốt 2 giờ | Cả liên minh hun khói không tốn gỗ trong 24 giờ |
-| Chợ Đổi Mùa | Đổi hàng giữa các phe, phí giao thương bằng 0 trong ngày đó | Vẫn theo trần 3 chuyến mỗi ngày |
+| Chợ Đổi Mùa | Đổi hàng giữa các phe, phí giao thương bằng 0 trong ngày đó | Vẫn chỉ đổi được số đang có |
 | Lần Theo Tiếng Trong Sương | Trinh sát nghe tiếng gõ để tìm người lạc, không đánh nhau | Mỗi người lạc đưa về được thưởng 0,5 chuyến |
 
 #### Thông báo chuẩn bị sang mùa Thu

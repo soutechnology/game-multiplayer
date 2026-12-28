@@ -182,8 +182,8 @@ export const BAND = {
   walkHours: 12, waitHours: 48,
   /** Không ai đón thì vùng mới bớt chừng này lương, và bớt chừng này sức khỏe nếu đoàn mang bệnh. Tiễn về thì vùng cũ thêm chừng này lương. */
   eats: 1, infects: 1, returns: 1,
-  /** Cướp đứng cách đường không quá reach ô thì lấy được share số hàng, và tự tan sau chừng này giờ. */
-  reach: 15, share: 0.25, banditHours: 72,
+  /** Cướp tự tan sau chừng này giờ. */
+  banditHours: 72,
 } as const;
 export type BandAct = keyof typeof BAND.trips;
 export const bandPrice = (camp: CampState, act: BandAct): Partial<Bag> => tripsToBag(camp, BAND.trips[act], { luong: 1 });

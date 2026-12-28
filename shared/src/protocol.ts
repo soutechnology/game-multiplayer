@@ -7,7 +7,7 @@ import { z } from "zod";
 import { BUILDINGS, GENERALS, GROUNDS, GOODS, REGIONALS, RESOURCES, SKILLS, TROOPS, YARDS, type Beast, type General, type Good, type Leader, type Material, type Origin, type Rarity, type Resource, type Troop } from "./balance.ts";
 import { ALLY_LINES, ALLY_RANKS, CHAT, EMBLEM_COUNT, LABEL_PATTERN, PROFILE, type AllyListing, type AllyNews, type AllyState, type ChatGroup, type ChatLine, type FlagView } from "./alliance.ts";
 import { RANKS, RANK_BOARDS, type RankBoard, type RankRow } from "./rank.ts";
-import { ROUTES, TRADE, type TradeState, type TradeView } from "./trade.ts";
+import { MAX_TRADE_AMOUNT, TRADE, type TradeState, type TradeView } from "./trade.ts";
 import { isTroopKey, type CampState, type Troops } from "./camp.ts";
 import { CRAFTS, QUIRKS, RANK_MAX, type Craft, type CraftRules } from "./craft.ts";
 import { FACTIONS, type Faction, type UnitKind } from "./constants.ts";
@@ -34,7 +34,7 @@ const bag = z.partialRecord(z.enum(RESOURCES), count).refine((b) => Object.keys(
 /** Góp kho và viện trợ kéo được cả kho trại, nên trần rộng hơn hẳn. Trại không đủ thì máy chủ từ chối bằng lời. */
 const wholeBag = z.partialRecord(z.enum(RESOURCES), z.number().int().min(1).max(1_000_000_000)).refine((b) => Object.keys(b).length > 0);
 /** Hàng đem đổi, có cả vật liệu. */
-const goods = z.partialRecord(z.enum(GOODS), count).refine((b) => Object.keys(b).length > 0);
+const goods = z.partialRecord(z.enum(GOODS), z.number().int().min(1).max(MAX_TRADE_AMOUNT)).refine((b) => Object.keys(b).length > 0);
 const label = (min: number, max: number) => z.string().trim().min(min).max(max).regex(LABEL_PATTERN);
 const emblem = z.number().int().min(0).max(EMBLEM_COUNT - 1);
 const channel = z.union([z.literal("the_gioi"), z.literal("lien_minh"), id]);
@@ -157,10 +157,10 @@ export const ClientMessage = z.discriminatedUnion("t", [
   /** Chủ trại bị chiếm xin đầu hàng, và bên chiếm trả lời. Không trả lời tới hết Giờ Chiến thì coi như đồng ý. */
   z.object({ t: z.literal("siegePlea"), id, how: z.enum(PLEAS) }),
   z.object({ t: z.literal("siegeAnswer"), id, siege: id, yes: z.boolean() }),
-  /** Đổi hàng. days từ 2 trở lên là hiệp định, mỗi ngày đổi một lần. to: tên người nhận, bỏ trống là treo ở chợ. */
-  z.object({ t: z.literal("tradeOffer"), id, give: goods, want: goods, days: z.number().int().min(1).max(TRADE.maxDays), route: z.enum(ROUTES).optional(), to: z.string().trim().min(1).max(20).optional() }),
+  /** Rao đổi hàng ở chợ. Có người nhận là đổi ngay. days từ 2 trở lên là hiệp định, mỗi ngày đổi một lần. */
+  z.object({ t: z.literal("tradeOffer"), id, give: goods, want: goods, days: z.number().int().min(1).max(TRADE.maxDays) }),
   z.object({ t: z.literal("tradeAccept"), id, trade: id }),
-  /** Rút lời đề nghị của mình hoặc từ chối lời gửi cho mình. */
+  /** Gỡ tin mình đang rao. */
   z.object({ t: z.literal("tradeDrop"), id, trade: id }),
   /** Thôi hiệp định. now: hủy ngang ngay và chịu phạt, thay vì báo trước. */
   z.object({ t: z.literal("tradeEnd"), id, trade: id, now: z.boolean() }),
@@ -309,8 +309,8 @@ export interface PlayerInfo {
 export type Motion = [id: string, x: number, y: number, vx: number, vy: number, at: number, until: number];
 export interface OtherEntity {
   id: string;
-  /** convoy: đoàn hàng của người này gửi đi. cart: xe lương, xe thuốc. band: Đoàn Chạy Đói. outpost: doanh trại ngoài bản đồ. */
-  kind: UnitKind | "camp" | "convoy" | "cart" | "band" | "outpost";
+  /** cart: xe lương, xe thuốc. band: Đoàn Chạy Đói. outpost: doanh trại ngoài bản đồ. */
+  kind: UnitKind | "camp" | "cart" | "band" | "outpost";
   cart?: { aid: Aid; region: Region };
   band?: { from: Region; sick: boolean };
   /** Doanh trại này dựng xong lúc nào. */

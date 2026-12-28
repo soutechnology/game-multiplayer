@@ -1348,7 +1348,7 @@ export class MapView {
       if (other.duel && own.has(other.duel.foeId)) continue;
       present.add(other.id);
       const at = predict(other, now);
-      const actor = this.actor(other.id, { code: other.kind === "convoy" || other.kind === "cart" ? "doan_hang" : other.look ?? "trinh_sat", faction: other.faction, squad: other.kind === "army" && !other.solo, label: titled(other.tag, other.name), own: false, leader: other.leader });
+      const actor = this.actor(other.id, { code: other.kind === "cart" ? "doan_hang" : other.look ?? "trinh_sat", faction: other.faction, squad: other.kind === "army" && !other.solo, label: titled(other.tag, other.name), own: false, leader: other.leader });
       actor.scale.set(other.kind === "scout" ? boost * SCOUT_SCALE : boost);
       actor.setVitals(other.duel ? null : other.vitals?.health ?? null, other.vitals ? meterAt(other.vitals.vigor, now, pace) / 100 : null);
       if (other.duel) {
@@ -1376,7 +1376,7 @@ export class MapView {
       actor.work(still && !boss && nodes.has(`${Math.floor(at.x)},${Math.floor(at.y)}`), seconds);
       if (boss) strikeBoss(actor, at, boss, seconds);
       else actor.place(at.x, at.y, other.vx, other.vy, seconds);
-      actor.caption = still && atGate(at) ? "" : other.kind === "convoy" ? `Hàng của ${other.name}` : other.cart ? `${other.cart.aid === "luong" ? "Lương" : "Thuốc"} của ${other.name}` : titled(other.tag, other.name);
+      actor.caption = still && atGate(at) ? "" : other.cart ? `${other.cart.aid === "luong" ? "Lương" : "Thuốc"} của ${other.name}` : titled(other.tag, other.name);
     }
     this.cues.keep(battles);
     this.numbers.keep(present);

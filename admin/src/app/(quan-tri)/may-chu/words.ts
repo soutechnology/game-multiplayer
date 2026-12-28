@@ -22,6 +22,7 @@ const SAY: { [K in SettingKey]: (value: Setting<K>) => string } = {
   quang_cao: (s) => `${s.bat ? "Bật" : "Tắt"}, ${s.toi_da_ngay} lượt mỗi ngày, cách nhau ${s.cach_phut} phút. Đặt lại nét riêng tốn ${s.gia_dat_lai} Lửa Thiêng. Mỗi lượt: ${s.lua} Lửa Thiêng; ${RESOURCES.map((r) => `${RESOURCE_NAME[r].toLowerCase()} ${s.san_xuat[r]} phút sản lượng, ít nhất ${number.format(s.toi_thieu[r])}`).join("; ")}`,
   ngay_quan_vung: (s) => `Từ ngày ${s.ngay}`,
   vien_tro: (s) => s.trips === 0 ? "Tắt" : `${number.format(s.trips)} chuyến mỗi ngày, hao ${number.format(s.fee * 100)}%, Bậc Trại ${s.marks} mới được gửi`,
+  cho: (s) => `Phí chợ ${percent(s.phi)}`,
   lien_minh: (s) => `Liên minh hưởng ${percent(s.phan)} tài nguyên khai thác trên đất mình`,
   tai_nguyen: (s) => `Sản xuất ${RESOURCES.map((r) => `${RESOURCE_NAME[r].toLowerCase()} ${percent(s.san_xuat[r])}`).join(", ")}; khai thác ${percent(s.khai_thac)}; phần thưởng ${percent(s.thuong)}; quà người mới ${percent(s.khoi_dau)}; tốc độ đi đường ${percent(s.di_duong)}; giường doanh trại ${percent(s.giuong_trai)}, lành ${percent(s.chua_trai)}; mất sức khi đi ${percent(s.met_di)}, hồi sức ${percent(s.hoi_suc)}; tầm cứu ${percent(s.tam_cuu)}`,
   nghe: (s) => [
@@ -82,6 +83,10 @@ export const PAGE: Pages = {
   vien_tro: {
     name: "Viện trợ đồng minh", group: "Người chơi", short: "Mỗi ngày nhận được bao nhiêu hàng từ đồng minh", on: (s) => s.trips > 0, brief: (s) => `${number.format(s.trips)} chuyến mỗi ngày`,
     about: "Giới hạn này để chặn nick phụ nuôi nick chính. Một chuyến là số tài nguyên một đạo quân mang về được, tính theo Bậc Trại của người nhận.",
+  },
+  cho: {
+    name: "Chợ rao vặt", group: "Người chơi", short: "Đổi hàng ở chợ thì mất bao nhiêu phí", brief: (s) => `Phí ${percent(s.phi)}`,
+    about: "Phí trừ vào phần mỗi bên nhận. Trại có nét riêng Chợ nhỏ trả ít hơn 40%, người mang Dấu Bội Ước trả gấp đôi. Số mới áp dụng ngay, kể cả cho tin đang rao và hiệp định đang chạy.",
   },
   lien_minh: {
     name: "Đất liên minh", group: "Người chơi", short: "Liên minh được hưởng bao nhiêu từ việc khai thác", brief: (s) => `${number.format(s.phan * 100)}%`,

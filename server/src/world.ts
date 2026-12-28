@@ -271,6 +271,7 @@ export class World {
       if (JSON.stringify(this.sites.ringOpensAt) !== before) this.nature.retime();
       this.alliances.tellAll();
       this.passes.publish();
+      for (const { viewer } of this.sessions.values()) this.trades.greet(viewer);
       for (const { viewer } of this.sessions.values()) viewer.send({ t: "opening", rings: this.sites.ringOpensAt, regionalsAt: this.regionalsAt, seasonEndsAt: this.seasonEndsAt, crafts: craftRules(), supply: supply(), flames: flameRules(), events: eventSetting() });
     });
     this.trades = new Trades(this);
@@ -2834,7 +2835,7 @@ export class World {
       const { name, faction, version } = this.players.get(owner)!;
       place({ id, owner, version, x: x + 0.5, y: y + 0.5, hides: undefined, checked: null, entity: () => ({ id, kind: "outpost", readyAt, name, faction, tag: this.alliances.of(owner)?.tag ?? null, x: x + 0.5, y: y + 0.5, vx: 0, vy: 0, at: now, until: now }) });
     }
-    for (const { id, x, y, entity } of [...this.trades.onRoad(now), ...this.spiral.onRoad(now)]) place({ id, owner: "", version: 0, x, y, hides: undefined, checked: null, entity });
+    for (const { id, x, y, entity } of this.spiral.onRoad(now)) place({ id, owner: "", version: 0, x, y, hides: undefined, checked: null, entity });
 
     const placed = performance.now();
     for (const session of this.sessions.values()) {

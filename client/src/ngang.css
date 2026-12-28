@@ -113,3 +113,9 @@
   .luoi > :is(h3, p, details, form, .study, .job, .row, button), .chapter > :not(.quest) { grid-column: 1 / -1; }
   .craft-list .gain > * { flex-shrink: 1; min-width: 0; }
 }
+@media (max-height: 520px) and (orientation: landscape) {
+  .sheet-body .choices.cho-o { grid-template-columns: repeat(6, minmax(0, 1fr)); } .choices.cho-o span { display: none; } .sheet-body .choices.cho-o button { min-height: 40px; }
+  .cho-phia { gap: 5px; padding: 6px; } .cho-chot { grid-template-columns: minmax(0, 1fr) 132px 132px; gap: 4px 8px; padding: 6px 8px; }
+  .cho-mon b { font-size: 17px; } .cho-mon .icon { width: 30px; height: 30px; } .cho-tin { grid-template-columns: minmax(0, 1fr) 148px; padding: 6px 10px 8px; } .cho-trong { min-height: 180px; }
+  .cho-phia .slider input[type="number"] { width: 76px; }
+}
