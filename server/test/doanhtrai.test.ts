@@ -167,7 +167,7 @@ describe("doanh trại", () => {
     await me.until(() => task(me, a) === "duel");
     await me.until(() => outposts(me).length === 1, 30_000);
     expect(outposts(me)[0]).toMatchObject({ x: rim[0], y: rim[1] });
-    expect(notes(me).some((t) => /đã bị Dich đốt/.test(t))).toBe(true);
+    expect(notes(me).some((t) => /đã bị Tộc Dich đốt/.test(t))).toBe(true);
     await foe.until(() => notes(foe).some((t) => /Đã đốt doanh trại/.test(t)));
     // Người bị thương nằm ở doanh trại vừa mất không đi được.
     expect(notes(me).some((t) => /coi như mất/.test(t))).toBe(true);

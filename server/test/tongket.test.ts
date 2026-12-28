@@ -26,7 +26,7 @@ describe("tổng kết mùa", () => {
     await an.until(() => told(an).length === 1, 40_000);
     const quan = await ask(an, "quan");
     expect(quan.closedAt).toBeGreaterThan(0);
-    expect(quan.rows[0]!.name).toBe("Binh");
+    expect(quan.rows[0]!.name).toBe("Tộc Binh");
     expect(quan.rows[0]!.score).toBe(500);
     for (const board of ["nguoi", "lien_minh"] as const) expect((await ask(an, board)).closedAt).toBe(quan.closedAt);
     // Cả năm người đều có Quây quần cấp 18 từ dữ liệu thử.

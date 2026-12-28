@@ -32,9 +32,9 @@ export async function verifyPassword(password: string, stored: string): Promise<
 }
 
 /** Trùng tên thì báo cho người chơi biết. */
-export async function newAccount(db: Db, name: string, passwordHash: string): Promise<{ id: string }> {
+export async function newAccount(db: Db, name: string, passwordHash: string): Promise<{ id: string; nickname: string }> {
   try {
-    return await db.insertInto("accounts").values({ name, password_hash: passwordHash }).returning("id").executeTakeFirstOrThrow();
+    return await db.insertInto("accounts").values({ name, password_hash: passwordHash }).returning(["id", "nickname"]).executeTakeFirstOrThrow();
   } catch (error) {
     throw (error as { constraint?: string }).constraint === "accounts_name_key" ? new CommandError(NAME_TAKEN) : error;
   }

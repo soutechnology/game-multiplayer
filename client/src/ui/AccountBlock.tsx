@@ -82,12 +82,12 @@ function CodeCard({ name, code, onClose }: { name: string; code: string; onClose
   const shown = showCode(code);
   return (
     <div className="block">
-      <p>Mã khôi phục của <b>{name}</b>:</p>
+      <p>Mã khôi phục cho biệt danh <b>{name}</b>. Khi khôi phục, hãy nhập tên đăng nhập ban đầu.</p>
       <output className="recovery-code">{shown}</output>
       <p className="warn">Mã chỉ hiện một lần này. Chụp màn hình hoặc chép ra giấy, và đừng đưa cho ai.</p>
       <div className="row">
         {/* Trình duyệt chỉ cho chép khi mở qua HTTPS. */}
-        {navigator.clipboard && <button onClick={() => void navigator.clipboard.writeText(`Kỷ Nguyên Bá Chủ, ${name}: ${shown}`).then(() => setCopied(true), () => {})}>{copied ? "Đã chép" : "Chép mã"}</button>}
+        {navigator.clipboard && <button onClick={() => void navigator.clipboard.writeText(`Kỷ Nguyên Bá Chủ, biệt danh ${name}: ${shown}`).then(() => setCopied(true), () => {})}>{copied ? "Đã chép" : "Chép mã"}</button>}
         <button className="primary" onClick={onClose}>Tôi đã lưu mã</button>
       </div>
     </div>
