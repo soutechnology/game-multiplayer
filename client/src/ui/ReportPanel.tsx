@@ -179,7 +179,11 @@ function Losses({ lost = [], grave = [] }: { lost?: General[] | undefined; grave
 
 /** Lệnh tướng đã ra trong trận. */
 function Orders({ orders = [] }: { orders?: BattleOrder[] | undefined }) {
-  return orders.map((o) => <p key={o.side} className="muted">Nhịp {o.beat}, {GENERAL[o.general].name} {o.side ? "bên kia" : "của bạn"} ra lệnh {GENERAL[o.general].order}.</p>);
+  return ([0, 1] as const).map((side) => {
+    const casts = orders.filter((o) => o.side === side);
+    const { general } = casts[0] ?? {};
+    return general && <p key={side} className="muted">Nhịp {casts.map((o) => o.beat).join(", ")}: {GENERAL[general].name} {side ? "bên kia" : "của bạn"} đầy nộ, ra lệnh {GENERAL[general].order}.</p>;
+  });
 }
 
 /** Bầy thú, hoặc Đám Cướp Đói. */

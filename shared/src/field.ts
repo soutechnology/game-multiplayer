@@ -169,7 +169,7 @@ export function hurtLeaders(camp: CampState, lead: Lead | undefined, battle: { w
 /** Tướng còn sống để dẫn tiếp. Tướng chính mất thì phó tướng lên thay. */
 export function leadAfter(lead: Lead, dead: readonly General[]): Lead | undefined {
   const [chief, deputy] = [lead.chief, lead.deputy].filter((g): g is General => g !== undefined && !dead.includes(g));
-  return chief && { chief, ...(deputy && { deputy }), beat: lead.beat };
+  return chief && { chief, ...(deputy && { deputy }) };
 }
 
 // ------------------------------------------------------------------ Doanh trại

@@ -10,8 +10,8 @@ import { num } from "../../../lib/format.ts";
 import { forceClash } from "./draft.ts";
 
 interface Troop { kind: Kind; tier: Tier; count: string; general: General | "" }
-/** Đánh thử với tướng có mọi kỹ năng cấp 5, chưa chọn loại đất quen, ra lệnh ngay nhịp đầu. */
-const leading = (general: General | ""): { lead?: LeadSide } => (general ? { lead: { chief: { id: general, skills: [SKILL_MAX, SKILL_MAX, SKILL_MAX, SKILL_MAX], ground: null }, beat: 1 } } : {});
+/** Đánh thử với tướng có mọi kỹ năng cấp 5, chưa chọn loại đất quen. Lệnh tự ra khi nộ đầy, như trong trận thật. */
+const leading = (general: General | ""): { lead?: LeadSide } => (general ? { lead: { chief: { id: general, skills: [SKILL_MAX, SKILL_MAX, SKILL_MAX, SKILL_MAX], ground: null } } } : {});
 type Foe = { side: "troop" } & Troop | { side: "beast"; kind: Beast; level: number };
 const seconds = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 1 });
 const count = (text: string) => Math.min(1_000_000, Math.max(0, Math.floor(Number(text.replace(/\D/g, "")))));
