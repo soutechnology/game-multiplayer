@@ -251,7 +251,9 @@ export class Actor extends Container {
     if (!isRigged(this.picture)) flat();
     else {
       // Mô hình 3D nặng, tải vài giây: trong lúc chờ thì đứng bằng hình vẽ, để quân không chỉ là cái vòng.
-      void keepImage(`/hinh/${look.code}_${look.faction ?? "lam_uoc"}.webp`).catch(() => keepImage(`/hinh/${look.code}.webp`)).then((texture) => {
+      // Loại không có hình vẽ (trinh sát chẳng hạn) thì đứng chờ mô hình, không xin tệp không có.
+      const stand = [`${look.code}_${look.faction ?? "lam_uoc"}`, look.code].find((n) => __PICTURES__.includes(n));
+      if (stand) void keepImage(`/hinh/${stand}.webp`).then((texture) => {
         if (!this.destroyed && !this.rigged) this.cardTexture = texture;
       }, () => undefined);
       loadRig(this.picture, this).then((troop) => {
