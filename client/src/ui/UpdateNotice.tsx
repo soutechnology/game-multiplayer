@@ -18,7 +18,6 @@ export function UpdateNotice() {
       <div>
         <h1>Game có bản mới</h1>
         <p>Bạn cần tải lại để chơi tiếp. Trại và quân của bạn vẫn nguyên trên máy chủ.</p>
-        <p className="muted">Bản đang mở: {__VERSION__}</p>
         <button className="primary" autoFocus disabled={loading} onClick={() => { setLoading(true); location.reload(); }}>{loading ? "Đang tải lại…" : "Tải lại game"}</button>
       </div>
     </dialog>
