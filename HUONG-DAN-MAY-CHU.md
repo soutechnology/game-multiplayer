@@ -125,6 +125,8 @@ sudo bash may-chu.sh mo-cua "2027-01-10 19:00"
 | Xem có ổn không | `sudo bash may-chu.sh trang-thai` |
 | Xem nhật ký lỗi | `sudo bash may-chu.sh nhat-ky` |
 | Mở trang quản trị | `sudo bash may-chu.sh quan-tri` |
+| Tắt trang quản trị | `sudo bash may-chu.sh quan-tri tat` |
+| Mở trang quản trị ở tên miền riêng | `sudo bash may-chu.sh quan-tri-domain`, xem [bên dưới](#mở-trang-quản-trị-ở-tên-miền-riêng) |
 | Tra dấu hiệu gian lận | `sudo bash may-chu.sh tra-cuu bat-thuong`, xem [Sổ của cải](docs/so-cua-cai.md) |
 | Quên mật khẩu quản trị | `sudo bash may-chu.sh mat-khau-quan-tri` |
 | Giấu địa chỉ IP | `sudo bash may-chu.sh an-dia-chi`, xem [mục 3](#giấu-địa-chỉ-máy-chủ) |
@@ -132,6 +134,17 @@ sudo bash may-chu.sh mo-cua "2027-01-10 19:00"
 | Tắt, bật | `sudo bash may-chu.sh tat`, `sudo bash may-chu.sh bat` |
 
 `cap-nhat` dựng bản mới xong mới tắt bản cũ và có sao lưu trước. Trong lúc đổi, người chơi thấy trang "đang nghỉ một lát" rồi tự vào lại.
+
+### Mở trang quản trị ở tên miền riêng
+
+Mặc định trang quản trị chỉ vào được qua SSH. Muốn vào thẳng bằng trình duyệt thì cho nó đi qua đường hầm riêng của Cloudflare, khóa bằng Cloudflare Access để chỉ email của bạn vào được. Không phải mở cổng nào trên máy chủ. **Khóa trước, mở sau**, theo đúng thứ tự này:
+
+1. **Bật mã đăng nhập qua email:** trong Cloudflare, vào **Zero Trust → Integrations → Identity providers → Add new identity provider → One-time PIN**.
+2. **Tạo khóa:** vào **Zero Trust → Access controls → Applications → Create new application → Self-hosted and private**. Chọn **Add public hostname**, ghi tên miền của trang quản trị, ví dụ `admin.tenmien.vn`, để trống đường dẫn. Tạo một policy loại **Allow**, phần **Include** chọn **Emails** rồi ghi đúng email của bạn.
+3. **Tạo đường hầm:** vào **Networking → Tunnels → Create Tunnel**, chép câu lệnh có mã nhưng đừng chạy. Mở đường hầm đó, chọn **Add route → Published application**, ghi cùng tên miền và Service URL `http://admin:3000`. Không dùng chung đường hầm với game.
+4. **Nối máy chủ:** chạy `sudo bash may-chu.sh quan-tri-domain`, gõ tên miền rồi dán câu lệnh vừa chép. Chưa thấy khóa Access thì lệnh từ chối mở.
+
+Từ đó mở tên miền ấy, nhập email, gõ mã nhận trong thư, rồi đăng nhập bằng tài khoản quản trị như cũ. Đừng xóa khóa Access khi đường hầm còn chạy. Muốn đóng thì chạy `sudo bash may-chu.sh quan-tri-domain tat` trước.
 
 ## 7. Sao lưu và khôi phục
 

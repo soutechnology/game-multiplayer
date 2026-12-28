@@ -80,7 +80,7 @@ Game đọc hình thẳng từ `assets`. Thêm gói hình khối vào `assets/qu
 - Ghi vào PostgreSQL trước, rồi mới đổi bộ nhớ và báo cho người chơi.
 - Mỗi lệnh có mã riêng, gửi lại bao nhiêu lần cũng chỉ tính một lần.
 - Tọa độ đã phát hành không bao giờ đổi. Mở rộng bản đồ là nối thêm vành đất ở mép ngoài.
-- Cổng quản trị 8090 chỉ dành cho máy chủ Next.js, không bao giờ mở ra ngoài. Trên máy chủ thật, trang quản trị chỉ mở qua SSH. Muốn cho nó ra internet thì cần HTTPS, tên miền riêng, chỉ cho địa chỉ mạng đã duyệt, và máy đứng trước phải gửi `X-Forwarded-Proto`.
+- Cổng quản trị 8090 chỉ dành cho máy chủ Next.js, không bao giờ mở ra ngoài. Trên máy chủ thật, trang quản trị mở qua SSH, hoặc ở [tên miền riêng khóa bằng Cloudflare Access](../HUONG-DAN-MAY-CHU.md#mở-trang-quản-trị-ở-tên-miền-riêng). Máy đứng trước phải gửi `X-Forwarded-Proto`.
 - Trình duyệt và app chỉ gọi tên miền của game. Máy chủ API nằm sau Caddy và chỉ nhận yêu cầu có khóa `GATE_KEY`. Khóa này không bao giờ được đưa vào mã client hay app.
 - Khi chạy thật, đặt sau Caddy hoặc nginx có HTTPS và không mở cổng PostgreSQL ra internet. Đặt `TRUST_PROXY` để giới hạn đăng nhập tính theo từng người chơi.
 - Kho công khai: không ghi tên miền, địa chỉ máy hay mật khẩu của máy chủ thật vào mã, issue hoặc PR.
