@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { CRAFT, CRAFTS, FACTIONS, FACTION_NAME, RANKS, isWeekBoard, type Faction, type RankBoard, type RankRow, type ServerMessage } from "@game/shared";
 import { Icon, Sheet, duration, num } from "./common.tsx";
+import { Select } from "./Select.tsx";
 
 const BOARDS: Record<RankBoard, string> = { nguoi: "Lực chiến", lien_minh: "Liên minh", quan: "Quân số", nghe: "Nghề", tang_truong: "Tăng trưởng tuần", tho_san: "Thợ săn tuần" };
 const percent = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 1 });
@@ -34,23 +35,23 @@ export function RankPanel({ ranks, now, onAsk, onClose }: {
         {(Object.keys(BOARDS) as RankBoard[]).map((b) => <button key={b} role="tab" aria-selected={b === board} className={b === board ? "on" : ""} onClick={() => { setBoard(b); setBracket(null); }}>{BOARDS[b]}</button>)}
       </div>
       <label className="field">Phe
-        <select value={faction ?? ""} onChange={(e) => setFaction((e.target.value || null) as Faction | null)}>
+        <Select value={faction ?? ""} onChange={(v) => setFaction((v || null) as Faction | null)}>
           <option value="">Tất cả các phe</option>
           {FACTIONS.map((f) => <option key={f} value={f}>{FACTION_NAME[f]}</option>)}
-        </select>
+        </Select>
       </label>
       {board === "tang_truong" && (
         <label className="field">Nhóm Bậc Trại
-          <select value={bracket ?? shown?.bracket ?? 0} onChange={(e) => setBracket(Number(e.target.value))}>
+          <Select value={bracket ?? shown?.bracket ?? 0} onChange={(v) => setBracket(Number(v))}>
             {RANKS.brackets.map(([from, to], i) => <option key={from} value={i}>Bậc Trại {from} đến {to}{shown?.own === i && ", nhóm của bạn"}</option>)}
-          </select>
+          </Select>
         </label>
       )}
       {board === "nghe" && (
         <label className="field">Nghề
-          <select value={bracket ?? 0} onChange={(e) => setBracket(Number(e.target.value))}>
+          <Select value={bracket ?? 0} onChange={(v) => setBracket(Number(v))}>
             {CRAFTS.map((c, i) => <option key={c} value={i}>{CRAFT[c].name}</option>)}
-          </select>
+          </Select>
         </label>
       )}
       {!shown ? <p className="muted">Đang tải…</p> : (
