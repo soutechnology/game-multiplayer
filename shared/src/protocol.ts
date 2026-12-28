@@ -5,7 +5,7 @@ import type { CouponItems } from "./coupon.ts";
 import { GEAR_KINDS, GRADES, TRADE_GRADES } from "./gear.ts";
 import { z } from "zod";
 import { BUILDINGS, GENERALS, GROUNDS, GOODS, REGIONALS, RESOURCES, SKILLS, TROOPS, YARDS, type Beast, type General, type Good, type Leader, type Material, type Origin, type Rarity, type Resource, type Troop } from "./balance.ts";
-import { ALLY_LINES, CHAT, type AllyListing, type AllyNews, type AllyState, type ChatGroup, type ChatLine, type FlagView } from "./alliance.ts";
+import { ALLY_LINES, ALLY_RANKS, CHAT, EMBLEM_COUNT, LABEL_PATTERN, PROFILE, type AllyListing, type AllyNews, type AllyState, type ChatGroup, type ChatLine, type FlagView } from "./alliance.ts";
 import { RANKS, RANK_BOARDS, type RankBoard, type RankRow } from "./rank.ts";
 import { ROUTES, TRADE, type TradeState, type TradeView } from "./trade.ts";
 import { isTroopKey, type CampState, type Troops } from "./camp.ts";
@@ -33,7 +33,8 @@ const troops = squad.refine((t) => Object.keys(t).length > 0);
 const bag = z.partialRecord(z.enum(RESOURCES), count).refine((b) => Object.keys(b).length > 0);
 /** Hàng đem đổi, có cả vật liệu. */
 const goods = z.partialRecord(z.enum(GOODS), count).refine((b) => Object.keys(b).length > 0);
-const label = (min: number, max: number) => z.string().trim().min(min).max(max).regex(/^[\p{L}\p{M}\p{N}_ ]+$/u);
+const label = (min: number, max: number) => z.string().trim().min(min).max(max).regex(LABEL_PATTERN);
+const emblem = z.number().int().min(0).max(EMBLEM_COUNT - 1);
 const channel = z.union([z.literal("the_gioi"), z.literal("lien_minh"), id]);
 /** Đem quân tới một mặt trại đang bị vây. Máy chủ tự biết mình đánh hay giữ, và tự chọn chỗ đứng. */
 const siege = z.object({ id, face: z.number().int().min(0).max(FACES.length - 1) }).optional();
@@ -124,13 +125,15 @@ export const ClientMessage = z.discriminatedUnion("t", [
   z.object({ t: z.literal("claim_daily"), id, craft: z.enum(CRAFTS) }),
   z.object({ t: z.literal("claim_event"), id, event: z.string().max(40) }),
   z.object({ t: z.literal("rename"), id, nickname: z.string().max(80), previous: z.string().max(20) }),
-  z.object({ t: z.literal("allyCreate"), id, name: label(3, 24), tag: label(2, 4) }),
+  z.object({ t: z.literal("allyCreate"), id, name: label(...PROFILE.name), tag: label(...PROFILE.tag), emblem: emblem.optional() }),
+  /** Hồ sơ liên minh, chỉ gửi phần muốn đổi. */
+  z.object({ t: z.literal("allyProfile"), id, emblem: emblem.optional(), intro: z.string().trim().max(PROFILE.intro).optional(), notice: z.string().trim().max(PROFILE.notice).optional(), minMarks: z.number().int().min(0).max(PROFILE.maxMinMarks).optional() }),
   z.object({ t: z.literal("allyJoin"), id, ally: id }),
   z.object({ t: z.literal("allyStarter"), id }),
   z.object({ t: z.literal("allyAnswer"), id, player: id, accept: z.boolean() }),
   z.object({ t: z.literal("allyLeave"), id }),
   z.object({ t: z.literal("allyKick"), id, player: id }),
-  z.object({ t: z.literal("allyRank"), id, player: id, rank: z.enum(["chu", "pho", "thanh_vien"]) }),
+  z.object({ t: z.literal("allyRank"), id, player: id, rank: z.enum(ALLY_RANKS) }),
   z.object({ t: z.literal("allyOpen"), id, open: z.boolean() }),
   z.object({ t: z.literal("allyGive"), id, bag }),
   z.object({ t: z.literal("allyAid"), id, player: id, bag }),

@@ -1,4 +1,5 @@
 import {
+  isOfficer,
   FACES, LOOT, PLEAS, RESOURCE_NAME, RING, SIEGE, SURRENDER, isWarLand, marksOf, nextWindow, ringAt, safeUntil, tributeBag, wallLeft,
   type AllyState, type CampState, type OtherEntity, type Plea, type PlayerInfo, type SiegeView, type TributeView,
 } from "@game/shared";
@@ -67,7 +68,7 @@ export function SiegePanel({ siege, me, ally, camp, now, run, onSend }: {
 }) {
   const open = fighting(siege, now);
   const keep = holding(siege);
-  const leader = siege.mine === "by" && ally !== null && ally.rank !== "thanh_vien";
+  const leader = siege.mine === "by" && ally !== null && isOfficer(ally.rank);
   const broken = siege.faces.filter((f) => f.left <= 0).length;
   return (
     <>
@@ -125,7 +126,7 @@ export function DeclareCard({ other, tribute, ally, camp, player, now, pace, run
   const { marks, safeUntil: safe, siege } = other.camp;
   if (siege) return <p className="muted">{siege === "occupied" ? "Trại này đang bị một liên minh chiếm." : "Trại này đang bị một liên minh tuyên chiến."}</p>;
   if (safe > now) return <p className="muted">Trại này còn được bảo vệ {left(safe, now)}, chưa đánh được.</p>;
-  if (!ally || ally.rank === "thanh_vien") return <p className="muted">Chủ liên minh hoặc phó mới tuyên chiến được với trại này.</p>;
+  if (!ally || !isOfficer(ally.rank)) return <p className="muted">Chủ liên minh hoặc phó mới tuyên chiến được với trại này.</p>;
   if (marksOf(camp) - marks > SIEGE.marksGap) return <p className="muted">Trại này kém bạn quá {SIEGE.marksGap} Bậc Trại nên không tuyên chiến được.</p>;
   const { opensAt } = nextWindow(now + (SIEGE.noticeHours * 3_600_000) / pace, pace);
   return (

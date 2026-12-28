@@ -1,13 +1,14 @@
 import { randomUUID } from "node:crypto";
 import {
   ALLIANCE, ALLY_LINE, FACTIONS, FACTION_NAME, ALLY_MAX_LEVEL, FLAG, HELP, RESOURCES,
-  allyPrice, canPay, gameDay, inLand, claimAt, randomColor, garrisonMax, noLevels, isWarLand, campRow, earn, liveFlags, marksOf, marchPace, quirk, roughly, maxFlags, pay, bagPoints,
+  RANKS, RANK_LEVEL, RANK_NAME, allyPrice, canKick, canPay, canPromote, canRecruit, isOfficer, rankWeek, gameDay, inLand, claimAt, randomColor, garrisonMax, noLevels, isWarLand, campRow, earn, liveFlags, marksOf, marchPace, quirk, roughly, maxFlags, pay, bagPoints,
   type AllyBrief, type AllyLevels, type AllyLine, type AllyNews, type AllyRank, type AllyState, type Bag, type CampState, type Job, type Troop, type Command, type Faction, type FlagView,
   tally,
 } from "@game/shared";
 import type { Transaction } from "kysely";
 import { hasten } from "./campOrders.ts";
 import type { Database } from "./db.ts";
+import { powerOf } from "./ranks.ts";
 import { CommandError } from "./errors.ts";
 import { landOwner } from "./sites.ts";
 import { logError, type Player, type Session, type Viewer, type World } from "./world.ts";
@@ -17,13 +18,16 @@ const MAX_REQUESTS = 50;
 
 export type AllyCommand = Extract<Command, { t: `ally${string}` | "flagBuild" | "flagRemove" }>;
 
-interface Member { rank: AllyRank; given: number; day: number; givenToday: number }
+interface Member { rank: AllyRank; given: number; day: number; givenToday: number; helped: number; week: number; weekGiven: number; weekHelped: number }
 interface Flag { id: string; ally: string; x: number; y: number; first: boolean; anchor: boolean; readyAt: number; burn: { by: string; until: number } | null }
 interface Ruin { x: number; y: number; ally: string; until: number }
 interface Aid { id: string; from: string; to: string; bag: Partial<Bag>; points: number; day: number; arriveAt: number; delivered: boolean }
 
 export interface Alliance extends AllyBrief {
   open: boolean;
+  intro: string;
+  notice: string;
+  minMarks: number;
   treasury: Bag;
   levels: AllyLevels;
   study: { line: AllyLine; startAt: number; endAt: number } | null;
@@ -77,6 +81,7 @@ export class Alliances {
     for (const row of await db.selectFrom("alliances").selectAll().execute()) {
       this.all.set(row.id, {
         id: row.id, name: row.name, tag: row.tag, color: row.color, faction: row.faction, open: row.open,
+        emblem: row.emblem, intro: row.intro, notice: row.notice, minMarks: row.min_marks,
         treasury: row.treasury, levels: { ...noLevels(), ...row.levels }, study: row.study, members: new Map(), requests: new Set(), news: [],
       });
     }
@@ -88,7 +93,10 @@ export class Alliances {
     }
     for (const row of await db.selectFrom("alliance_members").selectAll().orderBy("joined_at").execute()) {
       const ally = this.all.get(row.alliance_id)!;
-      ally.members.set(row.player_id, { rank: row.rank, given: row.given, day: row.day, givenToday: row.given_today });
+      ally.members.set(row.player_id, {
+        rank: row.rank, given: row.given, day: row.day, givenToday: row.given_today,
+        helped: row.helped, week: row.week, weekGiven: row.week_given, weekHelped: row.week_helped,
+      });
       this.byPlayer.set(row.player_id, ally);
     }
     for (const row of await db.selectFrom("alliance_requests").selectAll().execute()) this.all.get(row.alliance_id)!.requests.add(row.player_id);
@@ -207,6 +215,7 @@ export class Alliances {
         case "allyKick": return this.kick(player, command.player, id);
         case "allyRank": return this.setRank(player, command.player, command.rank, id);
         case "allyOpen": return this.setOpen(player, command.open, id);
+        case "allyProfile": return this.setProfile(player, command, id);
         case "allyGive": return this.give(player, command.bag, id);
         case "allyAid": return this.sendAid(player, command.player, command.bag, id);
         case "allyHelp": return this.help(player, id);
@@ -221,7 +230,8 @@ export class Alliances {
     const ally = this.of(player.id);
     if (!ally) throw new CommandError("Bạn chưa vào liên minh nào.");
     if (ranks.length && !ranks.includes(ally.members.get(player.id)!.rank)) {
-      throw new CommandError(ranks.includes("pho") ? "Chỉ chủ liên minh và phó mới làm được việc này." : "Chỉ chủ liên minh mới làm được việc này.");
+      throw new CommandError(ranks.includes("r3") ? "Phải từ bậc R3 mới làm được việc này."
+        : ranks.includes("pho") ? "Chỉ chủ liên minh và phó mới làm được việc này." : "Chỉ chủ liên minh mới làm được việc này.");
     }
     return ally;
   }
@@ -242,12 +252,12 @@ export class Alliances {
       const tag = `LQ${at + 1}${suffix}`;
       const ally = [...this.all.values()].find((a) => a.faction === player.faction && a.tag === tag);
       if (!ally) return this.create(player, { t: "allyCreate", id: commandId, name: `Làm Quen ${FACTION_NAME[player.faction]}${i ? ` ${i + 1}` : ""}`, tag }, true);
-      if (ally.members.size < ALLIANCE.maxMembers) return this.join(player, ally.id, commandId);
+      if (ally.members.size < ALLIANCE.maxMembers && marksOf(player.state) >= ally.minMarks) return this.join(player, ally.id, commandId);
     }
     throw new CommandError("Các liên minh làm quen đều đã đầy. Hãy vào một liên minh khác.");
   }
 
-  private async create(player: Player, { id: commandId, name, tag }: Extract<AllyCommand, { t: "allyCreate" }>, free = false): Promise<void> {
+  private async create(player: Player, { id: commandId, name, tag, emblem = 0 }: Extract<AllyCommand, { t: "allyCreate" }>, free = false): Promise<void> {
     if (this.of(player.id)) throw new CommandError("Bạn đang ở trong một liên minh rồi.");
     // Người chơi giữ mất ký hiệu này thì người mới của một phe không còn liên minh làm quen.
     if (!free && (/^lq[1-5][a-z]?$/i.test(tag) || name.normalize("NFC").toLowerCase().startsWith("làm quen"))) {
@@ -255,7 +265,7 @@ export class Alliances {
     }
     const { marks, cost } = ALLIANCE.create;
     const ally: Alliance = {
-      id: randomUUID(), name, tag: tag.toUpperCase(), color: this.newColor(), faction: player.faction, open: true,
+      id: randomUUID(), name, tag: tag.toUpperCase(), color: this.newColor(), faction: player.faction, open: true, emblem, intro: "", notice: "", minMarks: 0,
       treasury: { luong: 0, go: 0, da: 0, quang: 0 }, levels: noLevels(),
       study: null, members: new Map([[player.id, newMember("chu")]]), requests: new Set(), news: [],
     };
@@ -270,7 +280,7 @@ export class Alliances {
       }, {
         why: "allyCreate", detail: { ten: name }, commandId, write: async (tx) => {
           const { treasury, levels, faction, open } = ally;
-          await tx.insertInto("alliances").values({ id: ally.id, name, tag: ally.tag, color: ally.color, faction, open, treasury: JSON.stringify(treasury), levels: JSON.stringify(levels), study: null }).execute();
+          await tx.insertInto("alliances").values({ id: ally.id, name, tag: ally.tag, color: ally.color, faction, open, emblem, treasury: JSON.stringify(treasury), levels: JSON.stringify(levels), study: null }).execute();
           await tx.insertInto("alliance_members").values(memberRow(ally.id, player.id, ally.members.get(player.id)!)).execute();
           await tx.deleteFrom("alliance_requests").where("player_id", "=", player.id).execute();
         },
@@ -291,6 +301,7 @@ export class Alliances {
     const ally = this.all.get(allyId);
     if (!ally) throw new CommandError("Liên minh này không còn nữa.");
     if (ally.faction !== player.faction) throw new CommandError("Liên minh chỉ nhận người cùng phe.");
+    if (marksOf(player.state) < ally.minMarks) throw new CommandError(`Liên minh này chỉ nhận người từ Bậc Trại ${ally.minMarks}.`);
     if (ally.open) return this.admit(ally, player, player, commandId);
     if (ally.requests.size >= MAX_REQUESTS) throw new CommandError("Liên minh này đang có quá nhiều người chờ duyệt.");
     if (!ally.requests.has(player.id)) {
@@ -327,7 +338,7 @@ export class Alliances {
   }
 
   private async answer(player: Player, applicantId: string, accept: boolean, commandId: string): Promise<void> {
-    const ally = this.mine(player, "chu", "pho");
+    const ally = this.mine(player, "chu", "pho", "r3");
     const applicant = this.world.players.get(applicantId);
     if (!applicant || !ally.requests.has(applicantId)) throw new CommandError("Người này không còn chờ duyệt.");
     if (accept) return this.admit(ally, applicant, player, commandId);
@@ -347,7 +358,7 @@ export class Alliances {
     const ally = this.mine(player, "chu", "pho");
     const target = ally.members.get(targetId);
     if (!target || targetId === player.id) throw new CommandError("Người này không ở trong liên minh.");
-    if (target.rank === "chu" || (target.rank === "pho" && ally.members.get(player.id)!.rank !== "chu")) throw new CommandError("Bạn không mời được người này ra.");
+    if (!canKick(ally.members.get(player.id)!.rank, target.rank)) throw new CommandError("Bạn không mời được người này ra.");
     const gone = this.world.players.get(targetId)!;
     await this.drop(ally, gone, player, `${player.name} đã mời ${gone.name} ra khỏi liên minh.`, commandId);
   }
@@ -384,17 +395,42 @@ export class Alliances {
   }
 
   private async setRank(player: Player, targetId: string, rank: AllyRank, commandId: string): Promise<void> {
-    const ally = this.mine(player, "chu");
+    const ally = this.mine(player, "chu", "pho");
     const target = ally.members.get(targetId);
     if (!target || targetId === player.id) throw new CommandError("Hãy chọn một thành viên khác.");
+    const mine = ally.members.get(player.id)!;
+    if (!canPromote(mine.rank, target.rank, rank)) throw new CommandError("Bạn không đổi được bậc của người này.");
+    if (target.rank === rank) return this.save(player, commandId, async () => {});
+    const name = this.world.players.get(targetId)!.name;
+    const news = make({
+      kind: "text",
+      text: rank === "chu" ? `${name} là chủ liên minh mới.`
+        : `${name} ${RANK_LEVEL[rank] > RANK_LEVEL[target.rank] ? "được phong" : "chuyển xuống"} R${RANK_LEVEL[rank]} ${RANK_NAME[rank]}.`,
+    });
     const set = (tx: Transaction<Database>, id: string, value: AllyRank) => tx.updateTable("alliance_members").set({ rank: value }).where("player_id", "=", id).execute();
     await this.save(player, commandId, async (tx) => {
       if (rank === "chu") await set(tx, player.id, "pho");
       await set(tx, targetId, rank);
+      await writeNews(tx, ally.id, news);
     });
     target.rank = rank;
-    if (rank === "chu") ally.members.get(player.id)!.rank = "pho";
-    this.tell(ally);
+    if (rank === "chu") mine.rank = "pho";
+    this.publish(ally, news);
+  }
+
+  private async setProfile(player: Player, command: Extract<AllyCommand, { t: "allyProfile" }>, commandId: string): Promise<void> {
+    const ally = this.mine(player, "chu", "pho");
+    const { emblem = ally.emblem, intro = ally.intro, notice = ally.notice, minMarks = ally.minMarks } = command;
+    const news = notice && notice !== ally.notice ? make({ kind: "text", text: `${player.name} vừa đổi thông báo liên minh.` }) : null;
+    await this.save(player, commandId, async (tx) => {
+      await tx.updateTable("alliances").set({ emblem, intro, notice, min_marks: minMarks }).where("id", "=", ally.id).execute();
+      if (news) await writeNews(tx, ally.id, news);
+    });
+    const redraw = emblem !== ally.emblem;
+    Object.assign(ally, { emblem, intro, notice, minMarks });
+    if (redraw) this.refreshFlags();
+    if (news) this.publish(ally, news);
+    else this.tell(ally);
   }
 
   private async setOpen(player: Player, open: boolean, commandId: string): Promise<void> {
@@ -412,7 +448,8 @@ export class Alliances {
     const today = gameDay(Date.now());
     const before = ally.members.get(player.id)!;
     const givenToday = (before.day === today ? before.givenToday : 0) + points;
-    const member: Member = { ...before, day: today, givenToday, given: before.given + points };
+    const week = this.week();
+    const member: Member = { ...before, day: today, givenToday, given: before.given + points, week, weekGiven: (before.week === week ? before.weekGiven : 0) + points, weekHelped: before.week === week ? before.weekHelped : 0 };
     const treasury = plus(ally.treasury, bag);
     await this.world.holding([player], () => this.world.changeMany([player], ([draft]) => {
       const { camp } = draft!;
@@ -422,12 +459,20 @@ export class Alliances {
     }, {
       why: "allyGive", detail: { lien_minh: ally.name }, commandId, write: async (tx) => {
         await tx.updateTable("alliances").set({ treasury: JSON.stringify(treasury) }).where("id", "=", ally.id).execute();
-        await tx.updateTable("alliance_members").set({ given: member.given, day: today, given_today: givenToday }).where("player_id", "=", player.id).execute();
+        await tx.updateTable("alliance_members").set({ given: member.given, day: today, given_today: givenToday, week, week_given: member.weekGiven, week_helped: member.weekHelped }).where("player_id", "=", player.id).execute();
       },
     }));
     ally.treasury = treasury;
     ally.members.set(player.id, member);
     this.tell(ally);
+  }
+
+  /** Tuần cống hiến, đổi cùng lúc với tuần đua của bảng xếp hạng. */
+  private week(): number { return rankWeek(Date.now(), this.world.pace); }
+
+  private power(ally: Alliance): number {
+    return [...ally.members.keys()].map((id) => powerOf(this.world.players.get(id)!)).sort((a, b) => b - a)
+      .slice(0, RANKS.allyTop).reduce((n, p) => n + p, 0);
   }
 
   private receivedToday(playerId: string, today: number): number {
@@ -480,6 +525,9 @@ export class Alliances {
     const friends = [...ally.members.keys()].filter((id) => id !== player.id).map((id) => this.world.players.get(id)!)
       .filter((p) => helpable(p.state, player.id, now).length);
     const all = [player, ...friends];
+    const week = this.week();
+    const before = ally.members.get(player.id)!;
+    let member = before;
     await this.world.holding(all, () => this.world.changeMany(all, ([mine, ...theirs]) => {
       const { camp } = mine!;
       let helped = 0;
@@ -494,7 +542,14 @@ export class Alliances {
       if (!helped) throw new CommandError("Đồng minh chưa có việc nào cần giúp.");
       camp.stats.friends += helped;
       tally(camp, "friends", helped);
-    }, { why: "allyHelp", commandId }));
+      const same = before.week === week;
+      member = { ...before, helped: before.helped + helped, week, weekGiven: same ? before.weekGiven : 0, weekHelped: (same ? before.weekHelped : 0) + helped };
+    }, {
+      why: "allyHelp", commandId, write: async (tx) => {
+        await tx.updateTable("alliance_members").set({ helped: member.helped, week, week_given: member.weekGiven, week_helped: member.weekHelped }).where("player_id", "=", player.id).execute();
+      },
+    }));
+    ally.members.set(player.id, member);
     this.tell(ally);
   }
 
@@ -758,7 +813,10 @@ export class Alliances {
     viewer.send({
       t: "alliances",
       list: [...this.all.values()].filter((a) => a.faction === faction).sort((a, b) => b.members.size - a.members.size).slice(0, 100)
-        .map((a) => ({ ...brief(a), members: a.members.size, open: a.open, asked: a.requests.has(viewer.playerId) })),
+        .map((a) => ({
+          ...brief(a), members: a.members.size, open: a.open, asked: a.requests.has(viewer.playerId),
+          leader: this.world.players.get([...a.members].find(([, m]) => m.rank === "chu")?.[0] ?? "")?.name ?? "", power: this.power(a), intro: a.intro, minMarks: a.minMarks,
+        })),
     });
   }
 
@@ -788,11 +846,17 @@ export class Alliances {
   private sharedText(ally: Alliance): string {
     const now = Date.now();
     const live = this.live.get(ally.id) ?? [];
+    const week = this.week();
     return JSON.stringify({
       ...brief(ally), open: ally.open, treasury: ally.treasury, levels: ally.levels, study: ally.study,
-      members: [...ally.members].map(([id, { rank, given }]) => {
+      intro: ally.intro, notice: ally.notice, minMarks: ally.minMarks, power: this.power(ally),
+      members: [...ally.members].map(([id, { rank, given, helped, week: at, weekGiven, weekHelped }]) => {
         const p = this.world.players.get(id)!;
-        return { id, name: p.name, rank, given, marks: marksOf(p.state), online: this.world.isOnline(p), camp: p.camp, inLand: inLand(live, p.camp.x, p.camp.y) };
+        const fresh = at === week;
+        return {
+          id, name: p.name, rank, marks: marksOf(p.state), power: powerOf(p), online: this.world.isOnline(p), seenAt: p.state.seenAt, camp: p.camp, inLand: inLand(live, p.camp.x, p.camp.y),
+          given, helped, weekGiven: fresh ? weekGiven : 0, weekHelped: fresh ? weekHelped : 0,
+        };
       }),
       aidRules: this.world.settings.get("vien_tro"),
       flagCount: this.flagsOf(ally.id).length,
@@ -817,7 +881,7 @@ export class Alliances {
     const trip = tripOf(players.get(playerId)!.state);
     const own = JSON.stringify({
       rank: me.rank,
-      requests: me.rank === "thanh_vien" ? [] : [...ally.requests].map((id) => ({ id, name: players.get(id)!.name, marks: marksOf(players.get(id)!.state) })),
+      requests: !canRecruit(me.rank) ? [] : [...ally.requests].map((id) => ({ id, name: players.get(id)!.name, marks: marksOf(players.get(id)!.state) })),
       giveLeft: trip * ALLIANCE.giveTrips - (me.day === today ? me.givenToday : 0),
       aidLeft: Math.max(0, trip * this.world.settings.get("vien_tro").trips - this.receivedToday(playerId, today)),
       toHelp: [...ally.members.keys()].reduce((n, id) => n + (id === playerId ? 0 : helpable(players.get(id)!.state, playerId, now).length), 0),
@@ -868,8 +932,8 @@ export class Alliances {
 /** Phần khác nhau giữa các thành viên của cùng một liên minh. */
 type OwnPart = "rank" | "requests" | "giveLeft" | "aidLeft" | "toHelp" | "incoming";
 const TELL_MS = 5_000;
-const brief = ({ id, name, tag, color, faction }: { id: string; name: string; tag: string; color: number; faction: Faction }): AllyBrief => ({ id, name, tag, color, faction });
-const newMember = (rank: AllyRank): Member => ({ rank, given: 0, day: 0, givenToday: 0 });
+const brief = ({ id, name, tag, color, faction, emblem }: AllyBrief): AllyBrief => ({ id, name, tag, color, faction, emblem });
+const newMember = (rank: AllyRank): Member => ({ rank, given: 0, day: 0, givenToday: 0, helped: 0, week: 0, weekGiven: 0, weekHelped: 0 });
 const memberRow = (allianceId: string, playerId: string, m: Member) =>
   ({ player_id: playerId, alliance_id: allianceId, rank: m.rank, given: m.given, day: m.day, given_today: m.givenToday });
 const make = (body: NewsBody): AllyNews => ({ ...body, id: randomUUID(), at: Date.now() }) as AllyNews;
