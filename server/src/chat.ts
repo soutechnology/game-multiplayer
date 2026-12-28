@@ -1,4 +1,4 @@
-import { CHAT, marksOf, type Channel, type ChatLine, type Command, type ServerMessage } from "@game/shared";
+import { CHAT, SYSTEM_NAME, marksOf, type Announcement, type Channel, type ChatLine, type Command, type ServerMessage } from "@game/shared";
 import { CHAT_RATE } from "./sendLimit.ts";
 import { CommandError } from "./errors.ts";
 import type { Player, Viewer, World } from "./world.ts";
@@ -8,8 +8,14 @@ export type ChatCommand = Extract<Command, { t: "say" | "groupCreate" | "groupAd
 interface Group { id: string; name: string; owner: string; members: Set<string> }
 
 const WORLD = "the_gioi";
+const ERASED = "(nội dung đã xóa vì quá hạn lưu)";
 const SHOUT_MS = 1_000;
 const DAY = 86_400_000;
+
+/** Bỏ ký tự điều khiển và đảo chiều chữ, gộp khoảng trắng: mỗi dòng chat chỉ là một dòng. */
+const clean = (raw: string) => raw.replace(/[\p{Cc}\p{Zl}\p{Zp}\u202a-\u202e\u2066-\u2069]+/gu, " ").replace(/\s+/g, " ").trim();
+const systemLine = (r: { id: string; seq: string; at: Date; text: string }): ChatLine =>
+  ({ id: r.id, seq: Number(r.seq), channel: WORLD, from: "", name: SYSTEM_NAME, tag: null, faction: null, at: r.at.getTime(), text: r.text, system: true });
 
 export class Chat {
   private readonly groups = new Map<string, Group>();
@@ -24,7 +30,9 @@ export class Chat {
     const { db } = this.world;
     const recent = await db.selectFrom("chat_lines").select(["id", "player_id", "at"])
       .where("at", ">", new Date(Date.now() - CHAT_RATE.window)).orderBy("at").execute();
-    for (const row of recent) this.world.players.get(row.player_id)?.chatLimit.sent(row.id, row.at.getTime());
+    for (const row of recent) {
+      if (row.player_id !== null) this.world.players.get(row.player_id)?.chatLimit.sent(row.id, row.at.getTime());
+    }
     for (const row of await db.selectFrom("chat_groups").selectAll().execute()) {
       this.groups.set(row.id, { id: row.id, name: row.name, owner: row.owner_id, members: new Set() });
     }
@@ -33,8 +41,14 @@ export class Chat {
   }
 
   async prune(): Promise<void> {
-    await this.world.db.deleteFrom("chat_lines").where("at", "<", new Date(Date.now() - CHAT.keepDays * DAY)).execute();
+    const old = this.kept();
+    await this.world.db.deleteFrom("chat_lines").where("at", "<", old).execute();
+    // Báo cáo đã xử lý vẫn đếm số lần vi phạm, nhưng lời chat chép kèm thì không giữ quá hạn.
+    await this.world.db.updateTable("chat_reports").set({ text: ERASED }).where("at", "<", old).where("closed_at", "is not", null).where("text", "!=", ERASED).execute();
   }
+
+  /** Dòng cũ hơn mốc này đã hết hạn. Việc dọn chạy theo giờ, nên lúc đọc cũng phải lọc. */
+  private kept = (): Date => new Date(Date.now() - CHAT.keepDays * DAY);
 
   run(playerId: string, command: ChatCommand): Promise<void> {
     const player = this.world.players.get(playerId)!;
@@ -56,7 +70,7 @@ export class Chat {
   // ---------------------------------------------------------------- Gửi và nhận
 
   private async say(player: Player, id: string, channel: Channel, raw: string): Promise<void> {
-    const text = raw.replace(/[\p{Cc}\p{Zl}\p{Zp}\u202a-\u202e\u2066-\u2069]+/gu, " ").replace(/\s+/g, " ").trim();
+    const text = clean(raw);
     if (!text) throw new CommandError("Bạn chưa viết gì.");
     if (text.length > CHAT.maxLength) throw new CommandError(`Mỗi dòng dài tối đa ${CHAT.maxLength} ký tự.`);
     const scope = this.scopeOf(player, channel);
@@ -131,8 +145,15 @@ export class Chat {
   }
 
   private async history(reader: Player, scope: string, channel: Channel): Promise<ChatLine[]> {
-    const rows = await this.world.db.selectFrom("chat_lines").selectAll().where("scope", "=", scope).orderBy("seq", "desc").limit(CHAT.history).execute();
-    return rows.reverse().filter((r) => !this.blocks.get(reader.id)?.has(r.player_id)).map((r) => {
+    const rows = await this.world.db.selectFrom("chat_lines").selectAll().where("scope", "=", scope).where("at", ">=", this.kept()).orderBy("seq", "desc").limit(CHAT.history).execute();
+    // Thông báo hệ thống không được trôi mất chỉ vì mọi người nói nhiều.
+    if (scope === WORLD && rows.length === CHAT.history) {
+      const older = await this.world.db.selectFrom("chat_lines").selectAll().where("scope", "=", WORLD).where("player_id", "is", null).where("at", ">=", this.kept())
+        .where("seq", "<", rows.at(-1)!.seq).orderBy("seq", "desc").limit(CHAT.noticeHistory).execute();
+      rows.push(...older);
+    }
+    return rows.reverse().filter((r) => !r.player_id || !this.blocks.get(reader.id)?.has(r.player_id)).map((r) => {
+      if (!r.player_id) return systemLine(r);
       const from = this.world.players.get(r.player_id)!;
       return { id: r.id, seq: Number(r.seq), channel, from: from.id, name: from.name, tag: r.tag, faction: from.faction, at: r.at.getTime(), text: r.text };
     });
@@ -147,6 +168,29 @@ export class Chat {
   allyChanged(playerId: string): void {
     const ally = this.world.alliances.of(playerId);
     if (ally) this.sendHistory(this.world.players.get(playerId)!, `lm:${ally.id}`, "lien_minh").catch((error) => console.error(error));
+  }
+
+  // ---------------------------------------------------------------- Thông báo hệ thống
+
+  /** Quản trị viên báo cho mọi người chơi: lưu như một dòng ở kênh thế giới và gửi ngay tới ai đang mở game. */
+  async announce(id: string, raw: string): Promise<void> {
+    const text = clean(raw);
+    if (!text) throw new CommandError("Hãy viết nội dung thông báo.");
+    const row = await this.world.db.insertInto("chat_lines").values({ id, scope: WORLD, player_id: null, tag: null, at: new Date(), text })
+      .onConflict((oc) => oc.column("id").doNothing()).returning(["id", "seq", "at", "text"]).executeTakeFirst();
+    if (row) this.world.broadcast({ t: "chat", lines: [systemLine(row)] });
+  }
+
+  /** Các thông báo người chơi còn đọc được, mới nhất đứng đầu. */
+  async announcements(): Promise<Announcement[]> {
+    const rows = await this.world.db.selectFrom("chat_lines").select(["id", "at", "text"]).where("player_id", "is", null).where("at", ">=", this.kept()).orderBy("seq", "desc").limit(50).execute();
+    return rows.map((r) => ({ id: r.id, at: r.at.getTime(), text: r.text }));
+  }
+
+  /** Gỡ một thông báo. Chỉ đụng tới dòng của hệ thống: lời của người chơi phải qua mục Báo cáo chat. */
+  async retract(id: string): Promise<void> {
+    const found = await this.world.db.selectFrom("chat_lines").select("id").where("id", "=", id).where("player_id", "is", null).executeTakeFirst();
+    if (found) await this.erase(id);
   }
 
   // ---------------------------------------------------------------- Nhóm
@@ -206,6 +250,12 @@ export class Chat {
     for (const id of [targetId, ...group.members]) this.sendGroups(id);
   }
 
+  renamed(playerId: string): void {
+    const readers = new Set(this.groupsOf(playerId).flatMap((g) => [...g.members]));
+    for (const [reader, blocked] of this.blocks) if (blocked.has(playerId)) readers.add(reader);
+    for (const reader of readers) this.sendGroups(reader);
+  }
+
   private sendGroups(playerId: string): void {
     const name = (id: string) => this.world.players.get(id)!.name;
     this.world.sendTo(playerId, {
@@ -239,6 +289,7 @@ export class Chat {
     const { db } = this.world;
     const line = await db.selectFrom("chat_lines").selectAll().where("id", "=", lineId).executeTakeFirst();
     if (!line || !this.canRead(player, line.scope)) throw new CommandError("Dòng này không còn nữa.");
+    if (!line.player_id) throw new CommandError("Đây là thông báo của hệ thống.");
     const { n } = await db.selectFrom("chat_reports").select((eb) => eb.fn.countAll().as("n"))
       .where("reporter_id", "=", player.id).where("at", ">", new Date(Date.now() - DAY)).executeTakeFirstOrThrow();
     if (Number(n) >= CHAT.reportsPerDay) throw new CommandError("Hôm nay bạn đã báo cáo nhiều rồi. Bạn chặn người đó để khỏi thấy lời họ nhé.");

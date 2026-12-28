@@ -60,9 +60,9 @@ describe("trận trùm", () => {
     expect(await binh.command({ t: "gearWear", general: mine, kind: "giap", grade })).toBeNull();
     expect(binh.camp.leaders.gear).toMatchObject({ bag: {}, worn: { [mine!]: { giap: grade } } });
     // Đang dẫn quân ở ngoài thì không đổi được, về trại thì tháo ra tách được.
-    expect(await binh.command({ t: "dispatch", troops: { "vach_da:1": 100 }, x: Math.floor(binh.all("welcome")[0]!.player.camp.x) + 2, y: Math.floor(binh.all("welcome")[0]!.player.camp.y) + 2, leaders: { chief: mine, beat: 1 } })).toBeNull();
+    expect(await binh.command({ t: "dispatch", troops: { "vach_da:1": 100 }, x: Math.floor(binh.all("welcome")[0]!.player.camp.x) + 2, y: Math.floor(binh.all("welcome")[0]!.player.camp.y) + 2, leaders: { chief: mine } })).toBeNull();
     expect(await binh.command({ t: "gearWear", general: mine, kind: "giap", grade: null })).toContain("đang ở ngoài");
-    await an.until(() => [...an.units.values()].every((u) => !u.army));
+    await an.until(() => [...an.units.values()].every((u) => !u.army), 100_000);
     // Không ai chết: người bị thương vào lều thuốc hoặc về làm dân.
     expect(countTroops(an.camp.troops)).toBeGreaterThanOrEqual(20_000 - campRow(an.camp).capacity * BOSS_RULE.hurtMost);
     expect(bosses(an).list).toEqual([]);
@@ -87,7 +87,7 @@ describe("trận trùm", () => {
     expect(of("reward")[0].data).toMatchObject({ reward: { gear: { kind: "giap" } }, draw: { dry: 0, odds: { tot: 0.3, quy: 0.1 }, roll: expect.any(Number) } });
     const [left] = of("leave");
     expect(countTroops(left.data.after.troops) + countTroops(left.data.after.wounded)).toBe(countTroops(left.data.before.troops));
-  });
+  }, 180_000);
 
   it("bật lại máy chủ giữa trận thì máu, phần đã góp và quân vẫn còn; hết giờ thì tính theo máu đã đánh", async () => {
     let [an] = await called("song_tuong_bun", 3, 60, ["GiuaChung", "sa_lu"]) as [Device];
@@ -169,12 +169,17 @@ describe("trận trùm", () => {
   it("lịch thứ Bảy: tới giờ thì báo trước rồi mở cho phe có người", async () => {
     await crowd(60, ["DungLich", "sa_lu"]);
     // Tìm tốc độ và giờ mở để chừng 8 giây nữa là tới một lượt của tuần thứ hai.
-    const now = Date.now();
+    // Có những khoảnh khắc ngắn không tốc độ nào khớp, lúc đó đợi một chút rồi tìm lại.
+    let now = Date.now();
     let plan: { pace: number; hour: number; opened: number } | undefined;
-    for (let pace = 50; !plan && pace < 80; pace += 0.001) {
-      const opened = now - (8 * DAY) / pace;
-      const hour = Array.from({ length: 18 }, (_, i) => i + 6).find((h) => bossSlots(2, opened, pace, [h]).some((s) => s.at - now > 7_500 && s.at - now < 9_000));
-      if (hour) plan = { pace, hour, opened };
+    while (!plan) {
+      now = Date.now();
+      for (let pace = 50; !plan && pace < 80; pace += 0.001) {
+        const opened = now - (8 * DAY) / pace;
+        const hour = Array.from({ length: 18 }, (_, i) => i + 6).find((h) => bossSlots(2, opened, pace, [h]).some((s) => s.at - now > 7_500 && s.at - now < 9_000));
+        if (hour) plan = { pace, hour, opened };
+      }
+      if (!plan) await new Promise((resolve) => setTimeout(resolve, 200));
     }
     const { pace, hour, opened } = plan!;
     await reboot(async () => {
@@ -189,11 +194,13 @@ describe("trận trùm", () => {
     expect((await sql.query("select count(*)::int as n from bosses")).rows).toEqual([{ n: 1 }]);
     expect(await send(an)).toBeNull();
     await an.until(() => results(an).length > 0, 30_000);
-    // Hạ quá nhanh thì chưa đủ 5 phút, nên phe chưa có điểm.
-    const [{ won, part, points }] = results(an) as [Extract<Report, { kind: "boss" }>];
+    // Hạ nhanh, chưa đủ 5 phút, vẫn được thưởng và phe vẫn có điểm.
+    const [{ won, points, reward }] = results(an) as [Extract<Report, { kind: "boss" }>];
     expect(won).toBe(true);
-    expect(points).toBe(part.minutes >= BOSS_RULE.fight ? BOSS.tuong_canh_nut.points : 0);
-    expect(bosses(an).points.sa_lu).toBe(points);
+    expect(points).toBe(BOSS.tuong_canh_nut.points);
+    expect(reward).toMatchObject({ minutes: BOSS_REWARD.minutes });
+    // Bảng điểm được gửi ở nhịp sau báo cáo.
+    await an.until(() => bosses(an).points.sa_lu === points);
   });
 
   it("đã nhận thưởng ở lượt trước thì lượt sau chỉ được báo kết quả", async () => {

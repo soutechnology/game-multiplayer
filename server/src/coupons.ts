@@ -1,6 +1,6 @@
 import { randomInt, randomUUID } from "node:crypto";
-import type { Selectable } from "kysely";
-import { CODE_PATTERN, RESOURCES, couponEntries, grantCoupon, readCode, type Command, type CouponCreate, type CouponItems, type CouponLine } from "@game/shared";
+import { sql, type Selectable } from "kysely";
+import { CODE_PATTERN, RESOURCES, couponEntries, grantCoupon, readCode, type Command, type CouponCreate, type CouponItems, type CouponLine, type GiftLine } from "@game/shared";
 import type { Database, Db } from "./db.ts";
 import { CommandError } from "./errors.ts";
 import type { World } from "./world.ts";
@@ -70,6 +70,17 @@ export async function listCoupons(db: Db): Promise<CouponLine[]> {
   ]);
   const used = new Map(uses.map((u) => [u.code, Number(u.n)]));
   return rows.map((r) => lineOf(r, used.get(r.code) ?? 0));
+}
+
+/** Các lượt nhập mã của người chơi ở thế giới này, mới nhất đứng đầu, để hiện chung trong sổ quà. */
+export async function listRedeemed(db: Db, players: ReadonlyMap<string, { name: string }>, limit: number): Promise<GiftLine[]> {
+  const rows = await shared(db).selectFrom("coupon_uses").innerJoin("coupons", "coupons.code", "coupon_uses.code")
+    .select(["coupons.code", "player_id", "at", "items", "note", "admin_name"])
+    .where("player_id", "=", sql<string>`any(${[...players.keys()]})`).orderBy("at", "desc").limit(limit).execute();
+  return rows.map((r) => ({
+    id: `${r.code}:${r.player_id}`, at: r.at.getTime(), admin: r.admin_name, playerId: r.player_id, player: players.get(r.player_id)!.name,
+    bag: {}, minutes: 0, note: r.note, reason: `Nhập mã quà ${r.code}`, code: r.code, items: r.items,
+  }));
 }
 
 export async function createCoupon(db: Db, adminName: string, { code, items, maxUses, expiresAt, note }: CouponCreate): Promise<string> {

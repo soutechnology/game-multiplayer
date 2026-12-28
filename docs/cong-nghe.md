@@ -216,7 +216,7 @@ Một lệnh hành quân đi qua bốn bước:
 
 ### Nhịp trận đánh
 
-Một trận có tối đa 10 nhịp. Số giây mỗi nhịp là ô cấu hình trên trang quản trị, mặc định đánh thú 0,75 giây, đánh ngoài đồng 1,5 giây, đánh thành, tháp và cửa ải 2,5 giây.
+Một trận có tối đa 16 nhịp, chỉnh được trên trang quản trị. Số giây mỗi nhịp là ô cấu hình trên trang quản trị, mặc định đánh thú 0,75 giây, đánh ngoài đồng 1,5 giây, đánh thành, tháp và cửa ải 2,5 giây.
 
 - **Tính trước cả trận:** máy chủ tính hết các nhịp lúc trận bắt đầu, nên không phải xử lý từng nhịp cho mọi trận đang diễn ra.
 - **Gửi từng nhịp đúng giờ:** client chỉ nhận nhịp đã diễn ra. Nếu gửi cả trận từ đầu, người sửa client sẽ biết trước kết quả và rút quân kịp lúc.

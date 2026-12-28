@@ -48,8 +48,8 @@ it("thế giới đầy thì tự mở thế giới mới, ai ở đâu về đ�
 
   // Vào chơi và ra lệnh ở cả hai thế giới.
   const [old, young] = [await Device.join(first), await Device.join(token)];
-  expect(old.all("welcome")[0]!.player.name).toBe("NguoiCu");
-  expect(young.all("welcome")[0]!.player.name).toBe("MoiMot");
+  expect(old.all("welcome")[0]!.player.name).toMatch(/^Dân /);
+  expect(young.all("welcome")[0]!.player.name).toMatch(/^Dân /);
   for (const device of [old, young]) expect(await device.command({ t: "explore", unitId: device.unit("scout").id })).toBeNull();
 
   // Đăng nhập, đổi mật khẩu, mã khôi phục và đăng xuất đều tự tới thế giới 2.
@@ -77,7 +77,7 @@ it("bật lại thì mọi thế giới cùng chạy lại, và một thế gi�
   // Thế giới 1 còn chỗ trở lại thì người mới vẫn vào thế giới đang mở gần nhất.
   expect(worldOfToken((await signUp("ToiSau")).json().token)).toBe(2);
   const before = await Device.join(token);
-  expect(before.all("welcome")[0]!.player.name).toBe("OHai");
+  expect(before.all("welcome")[0]!.player.name).toMatch(/^Dân /);
 
   await sql.query("select pg_terminate_backend(pid) from pg_locks where locktype = 'advisory' and objid = 7260002 and database = (select oid from pg_database where datname = current_database())");
   await before.until(() => before.closeCode !== 0);
@@ -92,9 +92,9 @@ it("quản trị viên xem và xử lý từng thế giới bằng một tài kh
   const { token } = (await app.admin.inject({ method: "POST", url: "/login", payload: { name, password, code: codeAt(secret, stepAt(Date.now())) } })).json();
   const ask = (url: string, world?: number, payload?: object) => app.admin.inject({ method: payload ? "POST" : "GET", url, headers: { ...bearer(token), ...(world && { "x-the-gioi": String(world) }) }, ...(payload && { payload }) });
   expect((await ask("/the-gioi", 2)).json()).toEqual([1, 2].map((world) => ({ world, up: true, total: 1, online: 0, waiting: 0 })));
-  expect((await ask("/players")).json().players[0].name).toBe("OMot");
+  expect((await ask("/players")).json().players[0].name).toMatch(/^Dân /);
   const there = (await ask("/players", 2)).json().players[0];
-  expect(there.name).toBe("OHai");
+  expect(there.name).toMatch(/^Dân /);
   const locked = await ask(`/players/${there.id}/acts`, 2, { act: "khoa", days: 1, reason: "thử" });
   expect(locked.statusCode, locked.body).toBe(200);
   expect((await post("/api/login", { name: "OHai", password: "mat-khau-dai" })).statusCode).toBe(409);
@@ -102,6 +102,13 @@ it("quản trị viên xem và xử lý từng thế giới bằng một tài kh
   expect((await sql.query("select admin_name from the_gioi_2.setting_changes")).rows).toEqual([{ admin_name: name }]);
   expect((await sql.query("select 1 from setting_changes")).rowCount).toBe(0);
   expect((await ask("/players", 3)).statusCode).toBe(409);
+  // Thông báo hệ thống đăng một lần là tới cả hai thế giới, dù đang xem thế giới nào.
+  const id = "0b0c6c2e-3f2a-4a55-9c0e-6c2b0f8a1d11";
+  expect((await ask("/thong-bao", 2, { id, text: "Bảo trì" })).json()).toEqual({ missed: [] });
+  for (const schema of ["public", "the_gioi_2"]) expect((await sql.query(`select text from ${schema}.chat_lines where id = $1`, [id])).rows).toEqual([{ text: "Bảo trì" }]);
+  expect((await sql.query("select count(*)::int as n from admin_events where title like '%gửi thông báo%'")).rows[0].n).toBe(1);
+  expect((await ask(`/thong-bao/${id}/go`, undefined, {})).json()).toEqual({ missed: [] });
+  expect((await sql.query("select 1 from the_gioi_2.chat_lines where id = $1", [id])).rowCount).toBe(0);
   expect((await app.admin.inject({ url: "/players", headers: { "x-the-gioi": "2" } })).statusCode).toBe(401);
 });
 
@@ -129,7 +136,7 @@ it("tạo tài khoản ở thế giới 1 rồi mới chọn phe mà thế giớ
   expect(started.statusCode, started.body).toBe(200);
   expect(worldOfToken(started.json().token)).toBe(2);
   expect((await sql.query("select count(*)::int as n from accounts")).rows[0].n).toBe(0);
-  expect((await Device.join(started.json().token)).all("welcome")[0]!.player).toMatchObject({ name: "Chọn Sau", faction: "sa_lu" });
+  expect((await Device.join(started.json().token)).all("welcome")[0]!.player).toMatchObject({ name: expect.stringMatching(/^Dân /), faction: "sa_lu" });
   const back = await post("/api/login", { name: "Chọn Sau", password: "mat-khau-dai" });
   expect(worldOfToken(back.json().token)).toBe(2);
   expect(back.json().choosing).toBeUndefined();

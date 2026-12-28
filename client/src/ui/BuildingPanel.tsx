@@ -1,11 +1,11 @@
-import { useContext, useState } from "react";
+import { useContext, useState, type ReactNode } from "react";
 import { ratesPerHour, stockWithYard,
   BRANCH, BUILDING, BUILDINGS, FACTION_NAME, GROUND_NAME, NEW_BUILDING, PEOPLE, PRODUCER, POINTS, RESOURCE_NAME, SIZE, SIZE_NAME, TIER, TIERS, TRAINING, VAULT,
   FLAME_NAME, flamesToStudy,
-  atMaxSize, batchLimit, branchesOf, branchUnlocked, buildJobs, campRow, canPay, countTroops, freeBuilders, healPrice, housing, inTraining, isBarracks, isStanding, jobTroops, levelRow, marchPace, marksOf, parseTroop,
-  REGIONAL, REGIONAL_TRAINING, AIR, SHIP, TRAIT, FLYER, isFlyer, isFlyerRole, roleName, isRegional, isShip, isShipRole, learnPrice, regionalBlocked, regionalsOf, troopKey, MATERIALS, GOOD_NAME, REGION, regionsWith, materialsNeeded, troopMaterial, stockOf,
+  atMaxSize, batchLimit, branchesOf, branchUnlocked, buildJobs, campRow, canPay, countTroops, freeBuilders, healPrice, housing, inTraining, isBarracks, isStanding, jobTroops, levelRow, marchPace, marksOf, outpostBeds, parseTroop,
+  REGIONAL, REGIONAL_TRAINING, AIR, SHIP, TRAIT, FLYER, isFlyer, isFlyerRole, roleName, isRegional, loadOf, isShip, isShipRole, learnPrice, regionalBlocked, regionalsOf, troopKey, MATERIALS, GOOD_NAME, REGION, regionsWith, materialsNeeded, troopMaterial, stockOf,
   recruitLimit, statsOf, studyPrice, trainPrice, tuning, upgradeBlocked, upgradePrice, wardCapacity,
-  type Branch, type Building, type CampState, type Goods, type Origin, type Tier, type Troop, type Troops, type Yard,
+  type Branch, type Building, type CampState, type Goods, type Origin, type Tier, type Troop, type Troops, type Yard, flameRules
 } from "@game/shared";
 import { duration, BoostContext, Cost, FactionContext, GatherContext, Icon, homeOf, Lack, LoreContext, Sheet, Slider, StatRow, num, type Run } from "./common.tsx";
 import { CraftPanel, Tidy } from "./CraftPanel.tsx";
@@ -14,7 +14,7 @@ import { People, listTroops, troopName } from "./PeoplePanel.tsx";
 
 export { listTroops, troopName };
 
-interface Props { building: Building; camp: CampState; origin: Origin; now: number; pace: number; day: number; run: Run; onOpen: (building: Building) => void; onPlace: (building: Building) => void; onLeaders: () => void; onClose: () => void }
+interface Props { building: Building; camp: CampState; origin: Origin; now: number; pace: number; day: number; run: Run; onOpen: (building: Building) => void; onPlace: (building: Building) => void; onLeaders: () => void; onClose: () => void; /** Số doanh trại ngoài đã dựng xong. */ outposts: number }
 
 /** Con số một nhà mang lại ở một cỡ, tính theo Bậc Trại đang có. */
 function benefits(building: Building, camp: CampState, size: number): [string, string][] {
@@ -37,17 +37,21 @@ export function BuildingPanel(props: Props) {
   const info = BUILDING[building];
   const { level } = camp.buildings[building];
   if (level === 0) return <NewBuilding {...props} />;
+  /** Việc chính làm ở nhà này. Có thêm phần nới nhà thì hai phần đứng cạnh nhau. */
+  const main = building === "benh_xa" ? <Ward {...props} />
+    : building === "hoc_vien" ? <Academy {...props} />
+    : building === "dai_tuong" ? <button className="primary" onClick={props.onLeaders}>Xem và rèn tướng</button>
+    : building === "kho" ? <Store camp={camp} />
+    : PRODUCER[building] ? <Tidy camp={camp} pace={props.pace} run={run} />
+    : null;
   return (
     <Sheet title={building === "nha_chinh" ? `${info.name} · Bậc Trại ${marksOf(camp)}` : info.single ? info.name : `${info.name} · cỡ ${SIZE_NAME[level as 1]}`} icon={<img className="sheet-icon" src={`/cong_trinh/icon_${building}.webp`} alt="" />} onClose={onClose}>
       <p className="muted">{info.use}</p>
-      {isBarracks(building) && <Training camp={camp} now={now} pace={props.pace} run={run} barracks={building} />}
-      {building === "benh_xa" && <Ward {...props} />}
-      {building === "hoc_vien" && <Academy {...props} />}
-      {building === "dai_tuong" && <button className="primary" onClick={props.onLeaders}>Xem và rèn tướng</button>}
-      {building === "kho" && <Store camp={camp} />}
-      {PRODUCER[building] && <Tidy camp={camp} pace={props.pace} run={run} />}
       {building === "nha_chinh" && <CraftPanel {...props}><People camp={camp} run={run} /></CraftPanel>}
-      {!info.single && <Upgrade {...props} now={now} />}
+      {isBarracks(building)
+        ? <Training camp={camp} now={now} pace={props.pace} run={run} barracks={building}>{!info.single && <Upgrade {...props} now={now} />}</Training>
+        : main && !info.single ? <div className="cols"><div className="col">{main}</div><Upgrade {...props} now={now} /></div>
+        : <>{main}{!info.single && <Upgrade {...props} now={now} />}</>}
     </Sheet>
   );
 }
@@ -169,7 +173,7 @@ function Upgrade({ building, camp, origin, now, pace, run, onOpen }: Props) {
 const Now = ({ building, camp }: Pick<Props, "building" | "camp">) => benefits(building, camp, camp.buildings[building].level).map(([name, value]) => <p key={name} className="gain"><span>{name}</span><b>{value}</b></p>);
 
 /** Luyện quân ở một trại hoặc đóng thuyền ở bến, và học lên quân vùng. */
-export function Training({ barracks, camp, now, pace, run }: Pick<Props, "camp" | "now" | "pace" | "run"> & { barracks: Yard }) {
+export function Training({ barracks, camp, now, pace, run, children }: Pick<Props, "camp" | "now" | "pace" | "run"> & { barracks: Yard; children?: ReactNode }) {
   const faster = 1 + useContext(BoostContext)("luyen_binh");
   const lore = useContext(LoreContext);
   const options = [...branchesOf(barracks), ...regionalsOf(barracks, lore.faction).map((branch) => ({ branch, marks: REGIONAL_TRAINING.marks }))];
@@ -198,7 +202,8 @@ export function Training({ barracks, camp, now, pace, run }: Pick<Props, "camp" 
   const withMaterial = (cost: Goods, n: number): Goods => (material ? { ...cost, [material]: materialsNeeded(n) } : cost);
   const info = BRANCH[branch];
   return (
-    <div className="block">
+    <div className="cols">
+      <div className="block">
       {jobs.map((job) => (job.kind === "train" || job.kind === "learn") && (
         <JobLine key={job.id} job={job} title={`${job.count} ${BRANCH[job.branch].name} bậc ${job.tier}${job.kind === "learn" ? " đang học" : ""}`} camp={camp} now={now} run={run} />
       ))}
@@ -211,9 +216,10 @@ export function Training({ barracks, camp, now, pace, run }: Pick<Props, "camp" 
         ))}
       </div>
       <StatRow stats={statsOf(tuning().branch[branch], tier)} />
+      {!isFlyer(branch) && <p className="gain"><span>Sức chở khi thu thập</span><span>{loadOf(branch).toLocaleString("vi-VN")}</span></p>}
       {tier > 1 && <p className="muted">Bậc {tier} mạnh gấp {(tuning().tier[tier] / tuning().tier[1]).toLocaleString("vi-VN", { maximumFractionDigits: 1 })} lính bậc 1 mà ăn như nhau, giá tài nguyên cho mỗi phần sức không đắt hơn.</p>}
       <p className="muted">
-        Đi {(info.speed * marchPace(pace)).toLocaleString("vi-VN", { maximumFractionDigits: 1 })} ô mỗi giây. Khắc {info.beats.map((b) => (isShipRole(b) ? `thuyền vai ${roleName(b)}` : isFlyerRole(b) ? `quân bay vai ${roleName(b)}` : BRANCH[b].name)).join(", ")}.{info.strong.length > 0 && ` Mạnh ở ${info.strong.map((g) => GROUND_NAME[g]).join(", ")}.`}
+        Đi {(tuning().speed[branch] * marchPace(pace)).toLocaleString("vi-VN", { maximumFractionDigits: 1 })} ô mỗi giây. Khắc {info.beats.map((b) => (isShipRole(b) ? `thuyền vai ${roleName(b)}` : isFlyerRole(b) ? `quân bay vai ${roleName(b)}` : BRANCH[b].name)).join(", ")}.{info.strong.length > 0 && ` Mạnh ở ${info.strong.map((g) => GROUND_NAME[g]).join(", ")}.`}
       </p>
       {isShip(branch) && <p>{SHIP[branch].who}. {SHIP[branch].use}</p>}
       {isShip(branch) && <p className="muted">Thuyền chỉ đánh với thuyền, đi trên Biển Sâu và các con lạch.</p>}
@@ -225,11 +231,16 @@ export function Training({ barracks, camp, now, pace, run }: Pick<Props, "camp" 
           <p className="muted">
             Cùng vai với {BRANCH[role].name}. Đánh trên đất {GROUND_NAME[REGIONAL[regional].land]} mạnh hơn {num((REGIONAL[regional].faction ? tuning().land.own : tuning().land.home) * 100)}%{REGIONAL[regional].faction ? `. Chỉ người phe ${FACTION_NAME[REGIONAL[regional].faction]} luyện được, trại ở đâu cũng luyện được` : `, ở nơi khác yếu đi ${num(tuning().land.away * 100)}%`}. Tài riêng của cả đạo cần quân này chiếm ít nhất {num(TRAIT.minShare * 100)}%. Mỗi đạo chỉ mang được một loại quân vùng.
           </p>
-          {blocked === null && <div className="tabs">
-            <button className={learning ? "on" : ""} onClick={() => setLearning(true)}>Cho {BRANCH[role].name} học lên</button>
-            <button className={learning ? "" : "on"} onClick={() => setLearning(false)}>Luyện từ đầu</button>
-          </div>}
         </>
+      )}
+      </div>
+      <div className="col">
+      <div className="block">
+      {regional && blocked === null && (
+        <div className="tabs">
+          <button className={learning ? "on" : ""} onClick={() => setLearning(true)}>Cho {BRANCH[role].name} học lên</button>
+          <button className={learning ? "" : "on"} onClick={() => setLearning(false)}>Luyện từ đầu</button>
+        </div>
       )}
       {camp.tier > 1 && (
         <div className="tabs tiers">{TIERS.filter((t) => t <= camp.tier).map((t) => <button key={t} className={t === tier ? "on" : ""} onClick={() => setTier(t)}>Bậc {t}</button>)}</div>
@@ -252,6 +263,9 @@ export function Training({ barracks, camp, now, pace, run }: Pick<Props, "camp" 
           </button>
         </>
       )}
+      </div>
+      {children}
+      </div>
     </div>
   );
 }
@@ -272,17 +286,33 @@ export function BranchIcon({ branch }: { branch: Troop }) {
   );
 }
 
-function Ward({ camp, origin, now, pace, run }: Props) {
+/** Mỗi loại lính một dòng, khỏi phải đọc một câu dài. */
+function WardRows({ troops, label }: { troops: Troops; label: string }) {
+  return (
+    <ul className="ward-list" aria-label={label}>
+      {Object.entries(troops).filter(([, n]) => n > 0).map(([key, n]) => (
+        <li key={key}><BranchIcon branch={parseTroop(key).branch} /><span>{troopName(key)}</span><b>{num(n)}</b></li>
+      ))}
+    </ul>
+  );
+}
+
+function Ward({ camp, origin, now, pace, run, outposts }: Props) {
+  const extra = outposts * outpostBeds(camp);
   const job = camp.jobs.find((j) => j.kind === "heal");
   const hurt = countTroops(camp.wounded);
   const price = healPrice(camp, camp.wounded, origin);
   return (
     <div className="block">
-      <p className="gain"><span>Giường đang dùng</span><span>{num(hurt + jobTroops(camp))} / {num(wardCapacity(camp))}</span></p>
-      {job?.kind === "heal" && <JobLine job={job} title={`Đang chữa ${listTroops(job.troops)}`} camp={camp} now={now} run={run} />}
+      <p className="gain"><span>Giường đang dùng</span><span>{num(hurt + jobTroops(camp))} / {num(wardCapacity(camp) + extra)}</span></p>
+      {extra > 0 && <p className="muted">Trong đó doanh trại ngoài cộng thêm {num(extra)} giường.</p>}
+      <p className="muted">Lính bị thương về tới mà hết giường thì không qua khỏi.</p>
+      {job?.kind === "heal" && <JobLine job={job} title={`Đang chữa ${num(countTroops(job.troops))} lính`} camp={camp} now={now} run={run} />}
+      {job?.kind === "heal" && <WardRows troops={job.troops} label="Đang chữa" />}
       {hurt === 0 ? !job && <p className="muted">Không có ai bị thương. Sau mỗi trận, lính gục được đưa về đây.</p> : (
         <>
-          <p>{listTroops(camp.wounded)} đang chờ chữa.</p>
+          <p className="gain"><span>Đang chờ chữa</span><span>{num(hurt)} lính</span></p>
+          <WardRows troops={camp.wounded} label="Đang chờ chữa" />
           <Cost cost={price.cost} camp={camp} seconds={price.seconds / pace} />
           <Lack camp={camp} cost={price.cost} />
           <button className="primary" disabled={Boolean(job) || !canPay(camp, price.cost)} onClick={() => run({ t: "heal" })}>
@@ -298,7 +328,7 @@ function Academy({ camp, now, pace, run }: Props) {
   const faster = 1 + useContext(BoostContext)("nghien_cuu");
   const job = camp.jobs.find((j) => j.kind === "study");
   const price = studyPrice(camp);
-  const flames = camp.flames.held > 0 ? flamesToStudy(camp) : null;
+  const flames = flameRules().dung_khac && camp.flames.held > 0 ? flamesToStudy(camp) : null;
   return (
     <div className="block">
       {job && <JobLine job={job} title={`Đang học ${TIER[(camp.tier + 1) as Tier].name}`} camp={camp} now={now} run={run} />}

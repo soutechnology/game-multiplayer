@@ -1,5 +1,5 @@
 import {
-  ALLY_LINE, BAD_MESSAGE, CHAT, CHOOSING, CHUNK, DEFAULT_TUNING, FLAG, FOG_CELL, applyCraftRules, applyEvents, applyFlameRules, applySupply, applyTuning, craftRules, flameRules, type FlameRules, marchAt, noBosses, settle,
+  ALLY_LINE, claimAt, BAD_MESSAGE, CHAT, CHOOSING, CHUNK, DEFAULT_TUNING, FOG_CELL, applyCraftRules, applyEvents, applyFlameRules, applySupply, applyTuning, craftRules, flameRules, type FlameRules, marchAt, noBosses, settle,
   type MyFeedback, type AllyLine, type AllyListing, type AllyNews, type AllyState, type BossesView, type AuthResult, type ChatGroup, type ChatLine, type CampState, type ClientMessage, type Command, type CraftRules, type Faction, type FactionsResult, type FlagView, type Leader, type Origin, type OtherEntity, type PassView, type Outpost, type OwnUnit, type PlayerInfo, type RankBoard, type RecoveryResult, type Report, type ServerMessage, type NatureView, type Ring, type SiegeView, type SignupProof, type SignupPuzzle, type TributeView, type Site, type SpiralView, type TradeState, type TradeView, type Tuning,
 } from "@game/shared";
 
@@ -68,11 +68,23 @@ async function solvePuzzle(): Promise<SignupProof> {
 export interface Character { faction: Faction; origin: Origin; leader: Leader }
 /** Chỉ tạo tài khoản. Chọn phe và dựng trại sau, bằng start. */
 export const register = async (name: string, password: string): Promise<AuthResult> =>
-  request("register", { name, password, proof: await solvePuzzle() });
+  request("register", { name, password, invite: savedInvite.get() ?? undefined, proof: await solvePuzzle() });
+/** Mã mời đã qua cổng, giữ trên máy để lần sau vào thẳng và gửi kèm lúc ghi danh, đăng nhập. */
+const INVITE_KEY = "trieu-rut.ma-moi";
+export const savedInvite = {
+  get: (): string | null => { try { return localStorage.getItem(INVITE_KEY); } catch { return null; } },
+  set: (code: string): void => { try { localStorage.setItem(INVITE_KEY, code); } catch { /* Không lưu được thì lần sau nhập lại. */ } },
+  clear: (): void => { try { localStorage.removeItem(INVITE_KEY); } catch { /* Không lưu được thì cũng không có gì để xóa. */ } },
+};
+/** Cổng hỏi mã còn bật không. Mã sai thì ném lỗi kèm lời của máy chủ. */
+export const checkInvite = (code: string): Promise<{ ok: true }> => request("gate", { code });
+/** Giờ mở máy chủ và có cần mã mời không, null khi chưa hỏi được. */
+export const opening = (): Promise<{ opensAt: number; open: boolean; invite: boolean } | null> =>
+  fetch(`${SERVER}/api/opening`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
 export const factions = (token: string): Promise<FactionsResult> => request("factions", {}, token);
 /** Trả về mã phiên mới, vì thế giới đầu hết chỗ thì tài khoản dọn sang thế giới sau. */
 export const start = (token: string, character: Character): Promise<AuthResult> => request("start", character, token);
-export const login = (name: string, password: string): Promise<AuthResult> => request("login", { name, password });
+export const login = (name: string, password: string): Promise<AuthResult> => request("login", { name, password, invite: savedInvite.get() ?? undefined });
 export const recover = (name: string, code: string, password: string): Promise<AuthResult> => request("recover", { name, code, password });
 /** Chỗ nhắn cho ban quản trị, null khi máy chủ chưa đặt. */
 export const supportUrl = (): Promise<string | null> => fetch(`${SERVER}/api/support`).then(async (r) => (r.ok ? (await r.json()).url : null)).catch(() => null);
@@ -260,7 +272,7 @@ export class GameClient {
 
   inAllyLand(x: number, y: number): boolean {
     const { ally, flags } = this.snapshot;
-    return ally !== null && [...flags.values()].some((f) => f.ally.id === ally.id && (f.state === "live" || f.state === "burning") && Math.hypot(f.x - x, f.y - y) <= FLAG.radius);
+    return ally !== null && claimAt([...flags.values()].filter((f) => f.state === "live" || f.state === "burning"), x, y)?.ally.id === ally.id;
   }
 
   /** Phần nhanh thêm nhờ liên minh tại một chỗ, cùng cách tính với máy chủ. */
@@ -393,6 +405,9 @@ export class GameClient {
         break;
       case "outposts":
         this.update({ outposts: message.outposts });
+        break;
+      case "renamed":
+        this.update({ player: { ...this.snapshot.player!, name: message.name } });
         break;
       case "camp":
         this.update({ camp: message.camp });

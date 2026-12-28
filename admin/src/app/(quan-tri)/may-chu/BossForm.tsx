@@ -20,7 +20,7 @@ export function BossForm({ version, value }: { version: number; value: Setting<"
       <Switch checked={on} onChange={(e) => setOn(e.target.checked)} label="Bật trùm theo lịch" />
       <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md">
         <TextInput label="Giờ mở trong ngày" value={hours} onChange={(e) => setHours(e.target.value)} description="Giờ Việt Nam, cách nhau bằng dấu phẩy. Mỗi người chỉ nhận thưởng một lần trong tuần" />
-        <TextInput label="Máu trùm (%)" type="number" min={5} max={500} value={health} onChange={(e) => setHealth(e.target.value)} description="100 là như kịch bản, máu tự tính theo số người còn chơi" />
+        <TextInput label="Máu trùm (%)" type="number" min={5} max={500} value={health} onChange={(e) => setHealth(e.target.value)} description="100 là như kịch bản, máu tự tính theo số người còn chơi và sức quân trung bình của máy chủ" />
         <TextInput label="Trang bị rớt ra bậc Tốt (%)" type="number" step="any" min={0} max={100} value={good} onChange={(e) => setGood(e.target.value)} description="Phần còn lại sau Tốt và Quý là bậc Thường" />
         <TextInput label="Trang bị rớt ra bậc Quý (%)" type="number" step="any" min={0} max={100} value={rare} onChange={(e) => setRare(e.target.value)} description="Bốn món liền chưa có Quý thì món thứ năm chắc chắn Quý" />
       </SimpleGrid>

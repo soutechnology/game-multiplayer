@@ -4,15 +4,17 @@ import Fastify, { type FastifyInstance, type FastifyRequest } from "fastify";
 import type { Selectable } from "kysely";
 import { z } from "zod";
 import {
-  AdminLoginBody, AdminPasswordBody, BattleStatsQuery, CODE_PATTERN, CouponCreate, CouponSwitch, SuggestQuery, DEFAULT_TUNING, FeedbackAnswer, GiftBody, ITEM_GROUPS, PLAYER_FILTERS, PlayerAct, RESOURCES, ReportAnswer, SETTINGS, SettingChange, SignAnswer, TuningChange, WHY, marksOf, pay, readTuning, settle, soldiersTotal,
-  type AdminLoginMode, type BattleStats, type CouponLine, type Suggestion, type Dossier, type Economy, type Gainer, type FeedbackLine, type GiftLine, type Inbox, type ItemGroup, type LedgerPage, type Listing, type LoadStats, type Notices, type PlayerDetail, type PlayerList, type PlayerRow, type ReportLine, type SeasonPlan, type ServerSettings, type SettingKey, type SettingLine, type SuspicionLine, type TuningList, type Why, type WorldRow,
+  AdminLoginBody, AdminPasswordBody, AnnouncementBody, COUPON_CHOICES, BattleStatsQuery, CODE_PATTERN, CouponCreate, CouponSwitch, SuggestQuery, DEFAULT_TUNING, FeedbackAnswer, GiftBody, ITEM_GROUPS, PLAYER_FILTERS, PlayerAct, RESOURCES, ReportAnswer, SETTINGS, SettingChange, SignAnswer, TuningChange, WHY, marksOf, grantCoupon, readTuning, settle, soldiersTotal,
+  type AdminLoginMode, type Announcement, type AnnouncementResult, type BattleStats, type CouponLine, type Suggestion, type Dossier, type Economy, type Gainer, type FeedbackLine, type GiftLine, type Inbox, type ItemGroup, type LedgerPage, type Listing, type LoadStats, type Notices, type PlayerDetail, type PlayerList, type PlayerRow, type ReportLine, type SeasonPlan, type ServerSettings, type SettingKey, type SettingLine, type SuspicionLine, type TuningList, type Why, type WorldRow,
+  InviteCreate, InviteSwitch, InviteGateSwitch, type Invites,
 } from "@game/shared";
 import { adminLogin, adminLogout, findAdmin, knowAdmin, passwordLogin, PASSWORD_ADMIN, syncPasswordAdmin, type Admin } from "./adminAuth.ts";
 import { battleStats } from "./battleStats.ts";
-import { createCoupon, listCoupons, switchCoupon } from "./coupons.ts";
+import { createCoupon, listCoupons, listRedeemed, switchCoupon } from "./coupons.ts";
 import type { Database, Db } from "./db.ts";
 import { CommandError } from "./errors.ts";
 import { sameKey } from "./gate.ts";
+import { createInvites, listInvites, requireInvites, switchInvite } from "./invites.ts";
 import { dossier, economy, fullStory, gainers, ledgerPage, suspicions } from "./ledgerRead.ts";
 import { markSeen, noteEvent, notices } from "./notices.ts";
 import { powerOf } from "./ranks.ts";
@@ -173,6 +175,54 @@ export async function createAdminApi(db: Db, world: World, logger: boolean, { ad
     return { ok: true };
   });
 
+  // Mã mời chung cho mọi thế giới nên luôn làm ở thế giới 1.
+  app.get("/moi", { config: { shared: true } }, async (): Promise<Invites> => listInvites(adminDb));
+  app.post("/moi", { config: { shared: true } }, async (request): Promise<{ codes: string[] }> => {
+    const codes = await createInvites(adminDb, request.admin!.name, InviteCreate.parse(request.body));
+    await noteEvent(adminDb, "he_thong", 1, `${request.admin!.name} tạo ${codes.length} mã mời`);
+    return { codes };
+  });
+  app.post("/moi/cong-tac", { config: { shared: true } }, async (request): Promise<{ ok: true }> => {
+    const { required } = InviteGateSwitch.parse(request.body);
+    await requireInvites(adminDb, required);
+    await noteEvent(adminDb, "he_thong", 2, `${request.admin!.name} ${required ? "bật" : "tắt"} yêu cầu mã mời để vào game`);
+    return { ok: true };
+  });
+  app.post("/moi/:code", { config: { shared: true } }, async (request): Promise<{ ok: true }> => {
+    const { code } = z.object({ code: z.string().regex(CODE_PATTERN, "Địa chỉ này không đúng.") }).parse(request.params);
+    const { active } = InviteSwitch.parse(request.body);
+    await switchInvite(adminDb, code, active);
+    await noteEvent(adminDb, "he_thong", 1, `${request.admin!.name} ${active ? "mở lại" : "tắt"} mã mời ${code}`);
+    return { ok: true };
+  });
+
+  // Thông báo hệ thống tới người chơi ở mọi thế giới: thế giới 1 đăng rồi chuyển y nguyên sang các thế giới phụ.
+  const everyWorld = async (request: FastifyRequest, here: () => Promise<void>): Promise<AnnouncementResult> => {
+    await here();
+    const missed: number[] = [];
+    await Promise.all((worlds?.numbers ?? []).filter((n) => n > 1).map(async (n) => {
+      const answer = await worlds!.call(n, request.url, { method: "POST", body: request.body ?? {}, token: bearer(request)!, admin: true }).catch(() => null);
+      if (answer?.status !== 200) missed.push(n);
+    }));
+    return { missed: missed.sort((a, b) => a - b) };
+  };
+  app.get("/thong-bao", { config: { shared: true } }, async (): Promise<Announcement[]> => world.chat.announcements());
+  app.post("/thong-bao", { config: { shared: true } }, async (request): Promise<AnnouncementResult> => {
+    const { id, text } = AnnouncementBody.parse(request.body);
+    return everyWorld(request, async () => {
+      await world.chat.announce(id, text);
+      // Thế giới phụ cũng chạy đường này, nhưng chỉ thế giới 1 ghi nhật ký.
+      if (adminDb === db) await noteEvent(adminDb, "he_thong", 1, `${request.admin!.name} gửi thông báo cho người chơi`, text.slice(0, 200));
+    });
+  });
+  app.post("/thong-bao/:id/go", { config: { shared: true } }, async (request): Promise<AnnouncementResult> => {
+    const { id } = z.object({ id: z.string().uuid("Địa chỉ này không đúng.") }).parse(request.params);
+    return everyWorld(request, async () => {
+      await world.chat.retract(id);
+      if (adminDb === db) await noteEvent(adminDb, "he_thong", 1, `${request.admin!.name} gỡ một thông báo`);
+    });
+  });
+
   app.get("/inbox", async (): Promise<Inbox> => ({ ...(await world.moderation.inbox()), signs: world.ledger.waiting }));
   const Closed = z.object({ xong: z.literal("1").optional() });
   app.get("/reports", async (request): Promise<Listing<ReportLine>> => world.moderation.reports(Closed.parse(request.query).xong !== undefined));
@@ -247,8 +297,13 @@ export async function createAdminApi(db: Db, world: World, logger: boolean, { ad
     return suggest(db, target, ngay);
   });
 
-  app.get("/gifts", async (): Promise<GiftLine[]> =>
-    (await db.selectFrom("gifts").selectAll().orderBy("at", "desc").limit(200).execute()).map(lineOf));
+  app.get("/gifts", async (): Promise<GiftLine[]> => {
+    const [given, redeemed] = await Promise.all([
+      db.selectFrom("gifts").selectAll().orderBy("at", "desc").limit(200).execute(),
+      listRedeemed(db, world.players, 200),
+    ]);
+    return [...given.map(lineOf), ...redeemed].sort((a, b) => b.at - a.at).slice(0, 200);
+  });
 
   app.get("/tuning", async (): Promise<TuningList> => {
     const rows = await db.selectFrom("tunings").selectAll().orderBy("id", "desc").limit(KEEP_VERSIONS).execute();
@@ -315,26 +370,25 @@ export async function createAdminApi(db: Db, world: World, logger: boolean, { ad
 }
 
 /** Cộng quà, ghi nhật ký và báo cho người chơi trong một giao dịch: hoặc có đủ cả ba, hoặc không có gì. */
-function give(db: Db, world: World, admin: Admin, player: Player, { id, bag, minutes, note, reason }: GiftBody): Promise<void> {
+function give(db: Db, world: World, admin: Admin, player: Player, { id, bag, minutes, items, note, reason }: GiftBody): Promise<void> {
   return world.enqueue(player, async () => {
     const before = await db.selectFrom("gifts").selectAll().where("id", "=", id).executeTakeFirst();
     if (before) {
-      const same = before.player_id === player.id && before.minutes === minutes && RESOURCES.every((r) => before.bag[r] === bag[r]);
+      const same = before.player_id === player.id && before.minutes === minutes && RESOURCES.every((r) => before.bag[r] === bag[r]) && COUPON_CHOICES.every((c) => before.items[c.id] === items[c.id]);
       if (same) return;
       throw new CommandError("Lần bấm trước đã tặng xong với số khác. Hãy tải lại trang và xem lịch sử tặng.");
     }
     const at = new Date();
     const said = note || DEFAULT_NOTE;
     await world.changeMany([player], ([draft]) => {
-      pay(draft!.camp, bag, 1);
-      draft!.camp.speedupMinutes += minutes;
-      draft!.reports.push({ id: randomUUID(), at: at.getTime(), ...player.camp, kind: "gift", bag, minutes, note: said });
+      grantCoupon(draft!.camp, { ...items, ...bag, ...(minutes && { phut: minutes }) });
+      draft!.reports.push({ id: randomUUID(), at: at.getTime(), ...player.camp, kind: "gift", bag, minutes, items, note: said });
     }, {
       why: "qua", detail: { ly_do: reason, nguoi_tang: admin.name, ma_qua: id },
       write: async (tx) => {
         await tx.insertInto("gifts").values({
           id, admin_id: admin.id, admin_name: admin.name, player_id: player.id, player_name: player.name,
-          bag: JSON.stringify(bag), minutes, note: said, reason, at,
+          bag: JSON.stringify(bag), minutes, items: JSON.stringify(items), note: said, reason, at,
         }).execute();
       },
     });
@@ -372,5 +426,5 @@ function rowOf(world: World, player: Player): PlayerRow {
 
 const lineOf = (row: Selectable<Database["gifts"]>): GiftLine => ({
   id: row.id, at: row.at.getTime(), admin: row.admin_name, playerId: row.player_id, player: row.player_name,
-  bag: row.bag, minutes: row.minutes, note: row.note, reason: row.reason,
+  bag: row.bag, minutes: row.minutes, items: row.items, note: row.note, reason: row.reason,
 });

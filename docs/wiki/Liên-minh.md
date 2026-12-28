@@ -4,29 +4,35 @@ Liên minh giúp xây nhanh hơn, mở đất, dời trại và được báo đ
 
 - Lập cần Bậc Trại 4, tốn 2.000 thức ăn, 2.000 gỗ.
 - Chỉ nhận người cùng phe, tối đa 80 người. Vào liên minh có sẵn thì không cần Bậc Trại.
-- Có Chủ liên minh, Phó và Thành viên. Chủ muốn rời đi phải giao quyền trước.
+- Ký hiệu 2 đến 4 ký tự, tên 3 đến 24 ký tự. Lúc lập chọn huy hiệu.
+- Năm bậc: R5 Chủ liên minh, R4 Phó, R3 Tinh anh, R2 Nòng cốt, R1 Thành viên. R3 trở lên duyệt người xin vào. Phó phong được R1 đến R3. Chủ muốn rời đi phải giao quyền trước.
+- Chủ và Phó viết thông báo, lời giới thiệu và đặt Bậc Trại tối thiểu để vào, ở mục Quản lý.
+- Mục Cống hiến xếp hạng ai góp kho và giúp đồng minh nhiều nhất trong tuần và từ trước tới nay.
 
 ## Việc nên làm mỗi ngày
 
 - **Giúp hết:** một chạm là giúp mọi việc của đồng minh. Mỗi lần giúp bớt 1% thời gian, ít nhất 30 giây. Một việc nhận tối đa 10 lần. Bạn được 2 điểm Quây quần mỗi việc, tối đa 10 việc mỗi ngày.
-- **Góp vào kho:** tối đa 3 chuyến mỗi ngày. Kho dùng để nghiên cứu và cắm cờ.
+- **Góp vào kho:** tối đa 3 chuyến mỗi ngày. Kho dùng để nâng cấp liên minh, nghiên cứu và cắm cờ. Khai thác trên đất liên minh thì kho cũng được thêm 8%, bạn vẫn mang về đủ.
 - **Gửi tài nguyên** cho đồng minh: từ Bậc Trại 18. Mỗi người nhận tối đa 1 chuyến mỗi ngày, hao 5% dọc đường.
 
 ## Cột cờ
 
-<img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/vat-co_lm.webp" alt="Cột cờ liên minh" width="160">
+Mỗi cột cờ là một thành lũy nhỏ. Đưa quân tới cờ của liên minh mình là quân vào trong thành. Đất của mỗi liên minh có một màu riêng bốc ngẫu nhiên lúc lập, hai vùng chồng nhau thì thuộc về bên cắm cờ trước.
 
 | Luật | Con số |
 | --- | --- |
 | Đất quanh mỗi cột | 20 ô |
 | Hai cột nối được với nhau | Cách nhau không quá 40 ô |
 | Cách cột của mình | Ít nhất 12 ô |
-| Cách cột liên minh khác | Ít nhất 41 ô |
-| Số cột lúc đầu | 5 |
+| Cách cột liên minh khác | Ít nhất 21 ô |
+| Số cột | Liên minh cấp 1 được 5, mỗi cấp thêm 3 |
+| Quân trong thành | 6 đạo, mỗi cấp thêm 2. Thủ trong thành mạnh thêm 20% |
 | Giá | Cột đầu miễn phí. Cột thứ hai 8.000 gỗ, 3.000 đá, mỗi cột sau đắt thêm chừng đó |
 | Thời gian dựng | 30 phút |
 
 - Chủ liên minh và Phó cắm cờ. Cột đầu tiên phải ở vùng nhà của phe mình.
+- Cột sau cắm được cả trên mặt nước, xem [Thuyền và biển](Thuy%E1%BB%81n-v%C3%A0-bi%E1%BB%83n#%C4%91%E1%BA%A5t-bi%E1%BB%83n-c%E1%BB%A7a-li%C3%AAn-minh).
+- Chủ và Phó tháo được cột không còn cần, trừ cột gốc, để cắm chỗ khác.
 - Mất một cột thì phần đất phía sau, nếu đứt khỏi cột gốc, cũng tắt theo.
 - Cờ mở mây quanh nó cho mọi thành viên. Quân đứng trong đất liên minh được tiếp tế thức ăn.
 - Muốn hạ cờ phe khác, xem [Vùng giữa và chiến tranh](V%C3%B9ng-gi%E1%BB%AFa-v%C3%A0-chi%E1%BA%BFn-tranh).
@@ -37,6 +43,7 @@ Mỗi lúc một nhánh, mỗi nhánh tối đa 10 cấp.
 
 | Nhánh | Tác dụng | Mỗi cấp |
 | --- | --- | --- |
+| Cấp liên minh | Thêm cờ và thêm chỗ trong thành | +3 cờ, +2 đạo |
 | Gùi chung | Thu thập trong đất liên minh nhanh hơn | +2% |
 | Kể chuyện chung | Học nhanh hơn khi trại nằm trong đất liên minh | +2% |
 | Tập chung | Luyện lính nhanh hơn khi trại nằm trong đất liên minh | +2% |
@@ -47,6 +54,7 @@ Cấp 1 tốn 20.000 thức ăn, 20.000 gỗ, 8.000 đá và 1 giờ. Cấp sau 
 ## Chat
 
 - Có kênh thế giới, kênh liên minh và nhóm riêng. Kênh thế giới cần Bậc Trại 2.
-- Mỗi câu tối đa 200 ký tự, 12 câu mỗi phút. Tin giữ 7 ngày.
+- Mỗi câu tối đa 200 ký tự, 12 câu mỗi phút. Tin giữ 1 ngày.
 - Mỗi người ở tối đa 10 nhóm, mỗi nhóm 50 người.
 - Bạn chặn được người khác và báo cáo từng câu.
+- Tin nền vàng ghi "Thông báo hệ thống" là của ban quản trị game gửi.

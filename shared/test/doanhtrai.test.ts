@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   LEADER_HP, OUTPOST, SOLO, VIGOR, addTroops, beastSide, campRow, countTroops, fight, fullMeter, healTime, hurtLeaders, isGrave, isSolo, leadAfter, leadSide, leaderBusy, leaderHp, meterAt, newCamp,
-  outpostCost, outpostLimit, outpostRefund, squadSpeed, steer, tendWounded, unlockLeader, vigorPower, vigorState, type Army, type CampState, type General,
+  outpostCost, inReach, outpostRefund, squadSpeed, steer, tendWounded, unlockLeader, tireArmy, vigorPower, vigorRate, vigorState, type Army, type CampState, type General,
 } from "../src/index.ts";
 
 const T0 = 1_700_000_000_000;
@@ -28,6 +28,32 @@ describe("sức quân và máu tướng", () => {
     expect(meterAt(steer(out, 25, T0 + 3 * HOUR, 1, T0 + 5 * HOUR), T0 + 5 * HOUR, 1)).toBe(70);
   });
 
+  it("đi mỗi ô mất 1, đánh mỗi giây mất 1, đứng yên mỗi giây hồi 1, trong trại hồi gấp đôi", () => {
+    // Máy chủ chạy nhanh hay chậm thì các con số theo giây thật vẫn vậy.
+    for (const pace of [1, 100]) {
+      const after = (doing: Parameters<typeof vigorRate>[0], seconds: number) => meterAt(steer({ value: 50, at: T0, rate: 0 }, vigorRate(doing, pace), T0, pace), T0 + seconds * 1_000, pace);
+      // Đi 1,4 ô mỗi giây trong 10 giây là 14 ô.
+      expect(after({ march: 1.4 }, 10)).toBeCloseTo(36);
+      expect(after({ fighting: true }, 10)).toBeCloseTo(40);
+      expect(after({}, 10)).toBeCloseTo(60);
+      expect(after({ resting: true }, 10)).toBeCloseTo(70);
+    }
+  });
+
+  it("trận xong thì thể lực dừng ở mức lúc hết trận, dù máy chủ xử lý muộn", () => {
+    const task = { kind: "fight", site: "s", beast: "cua_dat", level: 1, since: T0, until: T0 + 7_000, battle: null } as Army["task"];
+    const army = resting({ task, vigor: { value: 100, at: T0, rate: vigorRate({ fighting: true }) } });
+    tireArmy(army, T0 + 60_000, 1);
+    expect(meterAt(army.vigor, T0 + 60_000, 1)).toBeCloseTo(93);
+  });
+
+  it("chỉ cứu được người gục ở gần trại hoặc doanh trại của mình", () => {
+    const home = { x: 0, y: 0 };
+    expect(inReach(OUTPOST.reach, 0, [home])).toBe(true);
+    expect(inReach(OUTPOST.reach + 1, 0, [home])).toBe(false);
+    expect(inReach(OUTPOST.reach + 1, 0, [home, { x: 100, y: 0 }])).toBe(true);
+  });
+
   it("quân càng mỏi đánh càng yếu", () => {
     expect([80, 40, 10].map(vigorState)).toEqual(["fresh", "tired", "spent"]);
     expect([80, 40, 10].map(vigorPower)).toEqual([1, VIGOR.tiredPower, VIGOR.spentPower]);
@@ -35,7 +61,7 @@ describe("sức quân và máu tướng", () => {
 
   it("tướng còn khỏe thì không bao giờ chết ngay trong một trận, dù thua sạch", () => {
     const camp = withLeaders(LEADER_HP.grave + 1, "kieu_thanh_moc");
-    const lead = { chief: "kieu_thanh_moc" as const, beat: 1 };
+    const lead = { chief: "kieu_thanh_moc" as const };
     expect(hurtLeaders(camp, lead, { won: false, share: 1, war: true, solo: false }, T0, 1)).toEqual({ dead: [], grave: ["kieu_thanh_moc"] });
     expect(isGrave(leaderHp(camp, "kieu_thanh_moc", T0, 1))).toBe(true);
     expect(leaderBusy(camp, "kieu_thanh_moc", [], T0, 1)).toMatch(/trọng thương/);
@@ -43,11 +69,11 @@ describe("sức quân và máu tướng", () => {
 
   it("đã trọng thương mà đánh tiếp ở vùng giữa thì tử trận: mất cấp, tuyển lại từ đầu", () => {
     const camp = withLeaders(20, "kieu_thanh_moc", "cat_tham");
-    const lead = { chief: "kieu_thanh_moc" as const, deputy: "cat_tham" as const, beat: 1 };
+    const lead = { chief: "kieu_thanh_moc" as const, deputy: "cat_tham" as const };
     const { dead } = hurtLeaders(camp, lead, { won: false, share: 0.2, war: true, solo: false }, T0, 1);
     // Phó tướng chỉ chịu một nửa nên còn sống và lên thay.
     expect(dead).toEqual(["kieu_thanh_moc"]);
-    expect(leadAfter(lead, dead)).toEqual({ chief: "cat_tham", beat: 1 });
+    expect(leadAfter(lead, dead)).toEqual({ chief: "cat_tham" });
     expect(camp.leaders.owned.kieu_thanh_moc).toBeUndefined();
     expect(camp.leaders.fallen.kieu_thanh_moc).toEqual({ level: 20, at: T0 });
     expect(leaderBusy(camp, "kieu_thanh_moc", [], T0, 1)).toMatch(/tử trận/);
@@ -60,7 +86,7 @@ describe("sức quân và máu tướng", () => {
 
   it("vùng rìa an toàn: thua mấy trận cũng không chết", () => {
     const camp = withLeaders(20, "kieu_thanh_moc");
-    for (let i = 0; i < 5; i++) hurtLeaders(camp, { chief: "kieu_thanh_moc", beat: 1 }, { won: false, share: 1, war: false, solo: i % 2 === 0 }, T0, 1);
+    for (let i = 0; i < 5; i++) hurtLeaders(camp, { chief: "kieu_thanh_moc" }, { won: false, share: 1, war: false, solo: i % 2 === 0 }, T0, 1);
     expect(leaderHp(camp, "kieu_thanh_moc", T0, 1)).toBeGreaterThan(0);
   });
 });
@@ -68,7 +94,7 @@ describe("sức quân và máu tướng", () => {
 describe("tướng đi một mình", () => {
   it("tự đánh được thú, càng yếu máu càng đánh yếu, và mất máu đúng bằng phần tụt trong trận", () => {
     const camp = withLeaders(100, "do_thach_kien");
-    const lead = { chief: "do_thach_kien" as const, beat: 1 };
+    const lead = { chief: "do_thach_kien" as const };
     expect(isSolo({ troops: {}, leaders: lead })).toBe(true);
     const battle = fight({ troops: {}, lead: leadSide(camp, lead, T0, 1) }, beastSide("cua_dat", 1), undefined);
     expect(battle).toMatchObject({ won: true, fallen: {} });
@@ -80,7 +106,7 @@ describe("tướng đi một mình", () => {
   });
 
   it("đi nhanh hơn khi dẫn quân, và quân có tướng nhanh hơn quân không tướng", () => {
-    const lead = { chief: "do_thach_kien" as const, beat: 1 };
+    const lead = { chief: "do_thach_kien" as const };
     const troops = { "vach_da:1": 10 };
     expect(squadSpeed(troops, lead)).toBeGreaterThan(squadSpeed(troops, undefined));
     expect(squadSpeed({}, lead)).toBeGreaterThan(squadSpeed(troops, lead));
@@ -107,11 +133,8 @@ describe("doanh trại", () => {
     expect(countTroops(building.wounded)).toBe(5);
   });
 
-  it("Bậc Trại 18 mới dựng được hai cái, nhổ trại thì lấy lại một nửa", () => {
+  it("nhổ trại thì lấy lại một nửa", () => {
     const camp = newCamp(T0);
-    expect(outpostLimit(camp)).toBe(1);
-    camp.craft.ranks.quay_quan = OUTPOST.secondMarks;
-    expect(outpostLimit(camp)).toBe(2);
     expect(campRow(camp).capacity).toBeGreaterThan(0);
     expect(outpostCost(camp).go!).toBeGreaterThan(0);
     expect(outpostRefund(camp).go).toBe(Math.floor(outpostCost(camp).go! / 2));

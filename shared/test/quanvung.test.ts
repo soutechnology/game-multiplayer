@@ -6,7 +6,9 @@ import {
 
 const HOUR = 3_600_000;
 const T0 = 1_800_000_000_000;
-const lead = (id: General, level = 5, beat = 1): LeadSide => ({ chief: { id, skills: [level, 1, 1, 1], ground: null }, beat });
+const lead = (id: General, level = 5): LeadSide => ({ chief: { id, skills: [level, 1, 1, 1], ground: null } });
+/** Bộ chỉ số mà lệnh của tướng này không bao giờ ra, để tách riêng tác dụng của lệnh khỏi các kỹ năng luôn bật. */
+const mute = (id: General) => { const t = structuredClone(DEFAULT_TUNING); t.leader[id].beats = 0; return t; };
 const army = (troops: Troops, by?: LeadSide) => ({ troops, ...(by && { lead: by }) });
 
 describe("quân vùng", () => {
@@ -240,7 +242,7 @@ describe("quân bay", () => {
     const saved = (troop: string, by?: LeadSide) => { const r = fight(army({ [`${troop}:1`]: 100_000 }, by), only("vach_da", 90_000), undefined); return 1 - Object.values(r.fallen).reduce((a, b) => a + b, 0) / (100_000 - r.history.at(-1)![0]); };
     expect(saved("canh_da")).toBeCloseTo(0, 2);
     expect(saved("cuoi_ken")).toBeCloseTo(AIR.heal, 2);
-    expect(saved("cuoi_ken", { ...lead("ta_nhiet_van", 5, 9), bond: "ruot" })).toBeCloseTo(1 - (1 - AIR.heal) * (1 - BOND.heal), 2);
+    expect(saved("cuoi_ken", { ...lead("ta_nhiet_van"), bond: "ruot" })).toBeCloseTo(1 - (1 - AIR.heal) * (1 - BOND.heal), 2);
     const lowest = Math.min(...Array.from({ length: 60 }, (_, i) => fight(only("cung_bup", 700 + i * 20), only("dieu_lon"), undefined).history.slice(0, -1).map(([, left]) => left)).flat());
     expect(lowest).toBeLessThanOrEqual(500);
     expect(lowest).toBeGreaterThanOrEqual(450);
@@ -264,16 +266,17 @@ describe("quân bay", () => {
     expect(bondOf("mac_ung_phong", { "cung_bup:1": 50 })).toBe("khac");
     expect(bondOf("kieu_thanh_moc", { "cuoi_en:1": 50 })).toBe("khac");
     expect(flightRange({ "cuoi_en:1": 1 }, undefined)).toBe(AIR.range);
-    expect(flightRange({ "cuoi_en:1": 1 }, { chief: "mac_ung_phong", beat: 1 })).toBeCloseTo(AIR.range * 1.15);
-    expect(flightRange({ "quap_da:1": 1 }, { chief: "mac_ung_phong", beat: 1 })).toBe(AIR.range);
+    expect(flightRange({ "cuoi_en:1": 1 }, { chief: "mac_ung_phong" })).toBeCloseTo(AIR.range * 1.15);
+    expect(flightRange({ "quap_da:1": 1 }, { chief: "mac_ung_phong" })).toBe(AIR.range);
     const wings = { "cuoi_en:1": 1_000 };
     const bows = only("cung_bup");
-    expect(fight(army(wings, lead("mac_ung_phong")), bows, undefined).history[0]![0]).toBeGreaterThan(fight(army(wings), bows, undefined).history[0]![0]);
+    const dive = (t = DEFAULT_TUNING) => fight(army(wings, lead("mac_ung_phong")), bows, undefined, t).history[2]![0];
+    expect(dive()).toBeGreaterThan(dive(mute("mac_ung_phong")));
     const ends = (by?: LeadSide) => Math.min(...Array.from({ length: 40 }, (_, i) => fight(army({ "canh_da:1": 1_000 }, by), only("cung_bup", 1_000 + i * 50), undefined).history.slice(0, -1).map(([left]) => left)).flat());
     expect(ends()).toBeGreaterThan(500);
     expect(ends(lead("ta_nhiet_van"))).toBeLessThanOrEqual(480);
-    const eagle = fight(army({ "cung_bup:1": 1_000 }, { ...lead("kieu_thanh_moc", 5, 9), bond: "ruot" }), only("cuoi_en"), undefined).history[0]![1];
-    expect(eagle).toBeLessThan(fight(army({ "cung_bup:1": 1_000 }, { ...lead("cat_tham", 5, 9) }), only("cuoi_en"), undefined).history[0]![1]);
+    const eagle = fight(army({ "cung_bup:1": 1_000 }, { ...lead("kieu_thanh_moc"), bond: "ruot" }), only("cuoi_en"), undefined).history[0]![1];
+    expect(eagle).toBeLessThan(fight(army({ "cung_bup:1": 1_000 }, lead("cat_tham")), only("cuoi_en"), undefined).history[0]![1]);
   });
 });
 
@@ -284,20 +287,19 @@ describe("tướng trong trận", () => {
   it("lệnh nào đánh theo nhịp cũng có lợi cho bên có tướng, và chỉ từ nhịp ra lệnh", () => {
     const riders = { "cuoi_gio:1": 1_000, "vach_da:1": 1_000 };
     for (const g of GENERALS.filter((g) => GENERAL[g].beats > 0 && g !== "vong_trieu" && g !== "trinh_bach_lang" && g !== "bui_cu_moc" && g !== "mac_ung_phong" && g !== "ta_nhiet_van")) {
-      const plain = fight(army(riders), army(riders), "dong_co");
       const helped = fight(army(riders, lead(g)), army(riders), "dong_co");
-      const [mine, theirs] = helped.history[0]!;
-      expect(mine - theirs, g).toBeGreaterThan(plain.history[0]![0] - plain.history[0]![1]);
-      expect(helped.orders).toEqual([{ side: 0, general: g, beat: 1 }]);
-      const late = fight(army(riders, lead(g, 5, 3)), army(riders), "dong_co");
-      // Chưa ra lệnh thì chỉ có các kỹ năng luôn bật, như khi lệnh để tới nhịp cuối.
-      expect(late.history.slice(0, 2), g).toEqual(fight(army(riders, lead(g, 5, 99)), army(riders), "dong_co").history.slice(0, 2));
+      const quiet = fight(army(riders, lead(g)), army(riders), "dong_co", mute(g));
+      const [mine, theirs] = helped.history[2]!;
+      expect(mine - theirs, g).toBeGreaterThan(quiet.history[2]![0] - quiet.history[2]![1]);
+      expect(helped.orders[0], g).toEqual({ side: 0, general: g, beat: 3 });
+      // Nộ chưa đầy thì chỉ có các kỹ năng luôn bật.
+      expect(helped.history.slice(0, 2), g).toEqual(quiet.history.slice(0, 2));
     }
   });
 
   it("hai bên nhìn cùng một trận thì ra cùng một kết quả", () => {
     const a = army(same, lead("kieu_thanh_moc"));
-    const b = army({ "lao_day:1": 1_900 }, lead("do_thach_kien", 3, 2));
+    const b = army({ "lao_day:1": 1_900 }, lead("do_thach_kien", 3));
     const seen = fight(a, b, "rung");
     const other = fight(b, a, "rung");
     expect(other.history).toEqual(seen.history.map(([x, y]) => [y, x]));
@@ -321,7 +323,7 @@ describe("tướng trong trận", () => {
   it("kỹ năng cấp 1 mạnh bằng một nửa cấp 5, và ba kỹ năng còn lại không vượt trần", () => {
     expect(orderPower(lead("kieu_thanh_moc", 1))).toBeCloseTo(0.1);
     expect(orderPower(lead("kieu_thanh_moc", 5))).toBeCloseTo(0.2);
-    const full: LeadSide = { chief: { id: "kieu_thanh_moc", skills: [5, 5, 5, 5], ground: "rung" }, deputy: { id: "kieu_thanh_moc", skills: [5, 5, 5, 5] }, beat: 1 };
+    const full: LeadSide = { chief: { id: "kieu_thanh_moc", skills: [5, 5, 5, 5], ground: "rung" }, deputy: { id: "kieu_thanh_moc", skills: [5, 5, 5, 5] } };
     expect(leadBonus(full, "cung_bup", "rung")).toBeCloseTo(0.2);
     // Loại khác cùng quân bộ được 4%, phó tướng góp thêm một nửa phần của mình. Thuyền thì không được gì.
     expect(leadBonus(full, "vach_da", "rung")).toBeCloseTo(0.05 + 0.04 + 0.02);
@@ -352,30 +354,30 @@ describe("tướng hợp quân", () => {
 
   it("tướng thủy ra lệnh trên nước: bỏ qua giáp, hoặc làm thuyền nhanh của địch yếu đi", () => {
     const fleet = { "thuyen_khoet:1": 1_000, "be_huc:1": 1_000 };
-    const plain = fight(army(fleet), army(fleet), undefined).history[0]!;
-    expect(fight(army(fleet, lead("dang_yen_ba")), army(fleet), undefined).history[0]![1]).toBeLessThan(plain[1]);
-    expect(fight(army(fleet, lead("bui_cu_moc")), army(fleet), undefined).history[0]![0]).toBeGreaterThan(plain[0]);
+    const third = (id: General, t = DEFAULT_TUNING) => fight(army(fleet, lead(id)), army(fleet), undefined, t).history[2]!;
+    expect(third("dang_yen_ba")[1]).toBeLessThan(third("dang_yen_ba", mute("dang_yen_ba"))[1]);
+    expect(third("bui_cu_moc")[0]).toBeGreaterThan(third("bui_cu_moc", mute("bui_cu_moc"))[0]);
   });
 
   it("tài cặp ruột chỉ có khi quân ruột chiếm nửa đạo", () => {
     const foe = army({ "vach_da:1": 1_000 });
-    const first = (id: General, troops: Troops) => fight(army(troops, lead(id, 5, 9)), foe, undefined).history[0]!;
+    const first = (id: General, troops: Troops) => fight(army(troops, lead(id)), foe, undefined).history[0]!;
     const crabs = { "cuoi_mai:1": 1_000 };
-    // Lệnh để tới nhịp 9 nên nhịp đầu chỉ khác nhau ở tài cặp ruột và sở trường.
+    // Nhịp đầu nộ chưa đầy nên chỉ khác nhau ở tài cặp ruột và sở trường.
     const hit = (id: General, troops: Troops) => 1_000 - first(id, troops)[1];
     expect(hit("quach_mai", crabs) / hit("cat_tham", crabs)).toBeGreaterThan(1.09);
     expect(1_000 - first("lam_truc_vi", { "sao_vot:1": 1_000 })[0]).toBeLessThan((1_000 - first("cat_tham", { "sao_vot:1": 1_000 })[0]) * 0.92);
-    expect(cargoRoom({ "be_huc:1": 10 }, { chief: "bui_cu_moc", beat: 1 })).toBe(50);
-    expect(cargoRoom({ "be_huc:1": 4, "be_lao:1": 6 }, { chief: "bui_cu_moc", beat: 1 })).toBe(22);
-    expect(seenSoldiers({ "bay_ho:1": 100 }, { chief: "cat_tham", beat: 1 })).toBe(75);
-    expect(seenSoldiers({ "vach_da:1": 100 }, { chief: "cat_tham", beat: 1 })).toBe(100);
+    expect(cargoRoom({ "be_huc:1": 10 }, { chief: "bui_cu_moc" })).toBe(50);
+    expect(cargoRoom({ "be_huc:1": 4, "be_lao:1": 6 }, { chief: "bui_cu_moc" })).toBe(22);
+    expect(seenSoldiers({ "bay_ho:1": 100 }, { chief: "cat_tham" })).toBe(75);
+    expect(seenSoldiers({ "vach_da:1": 100 }, { chief: "cat_tham" })).toBe(100);
   });
 });
 
 describe("chiêu mộ và rèn tướng", () => {
   it("thắng thú thì có kinh nghiệm và mảnh, trận đầu ngày được nhiều hơn", () => {
     const camp = newCamp(T0, "moc_khe", "kieu_thanh_moc");
-    expect(rewardWin(camp, { chief: "kieu_thanh_moc", beat: 1 }, T0, 1)).toEqual({ su_thi: SHARDS.daily.su_thi, huyen_thoai: SHARDS.daily.huyen_thoai });
+    expect(rewardWin(camp, { chief: "kieu_thanh_moc" }, T0, 1)).toEqual({ su_thi: SHARDS.daily.su_thi, huyen_thoai: SHARDS.daily.huyen_thoai });
     expect(rewardWin(camp, undefined, T0 + 1, 1)).toEqual({ su_thi: 0, huyen_thoai: 0 });
     expect(camp.leaders.owned.kieu_thanh_moc!.exp).toBe(60);
     for (let i = 3; i < 8; i++) rewardWin(camp, undefined, T0 + i, 1);
@@ -407,7 +409,7 @@ describe("chiêu mộ và rèn tướng", () => {
     expect(skillBlocked(camp, "cat_tham", 0)).toBeNull();
     raiseSkill(camp, "cat_tham", 0);
     expect(camp.leaders).toMatchObject({ shards: { huyen_thoai: 0 }, owned: { cat_tham: { skills: [2, 1, 1, 1] } } });
-    expect(leadSide(camp, { chief: "cat_tham", beat: 4 })).toMatchObject({ chief: { id: "cat_tham", skills: [2, 1, 1, 1] }, beat: 4 });
+    expect(leadSide(camp, { chief: "cat_tham" })).toMatchObject({ chief: { id: "cat_tham", skills: [2, 1, 1, 1] } });
     expect(freshLeader().skills).toEqual([1, 1, 1, 1]);
   });
 

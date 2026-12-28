@@ -17,6 +17,19 @@ Có bốn loại tài nguyên. Game quy đổi ra **điểm** để so giá tr�
 
 ## Đi lấy tài nguyên
 
+Mỗi loại lính có **sức chở** riêng. Đạo mang đầy một chuyến khi tổng sức chở bằng sức chứa của đạo, nên loại chở khỏe cần ít người hơn. Đạo không mang quá một chuyến.
+
+| Quân | Sức chở |
+| --- | --- |
+| Kéo Lũy, Gọi Triều, thuyền vai nặng | 1,5 |
+| Cưỡi Mai | 1,4 |
+| Bẫy Hố, Vùi Cát | 1,3 |
+| Vách Da, Vỏ Ốc, thuyền vai ném | 1,2 |
+| Sào Vót, Lội Bùn, Thổi Ống | 1,1 |
+| Các loại còn lại | 1 |
+
+Nút **Xếp đầy đạo** lấy loại chở khỏe trước, rồi mới tới loại khác.
+
 Phần nhận được giảm dần theo số vòng đi trong ngày, làm mới lúc 5 giờ sáng. Một vòng là mọi đạo cùng đi một lượt.
 
 | Vòng trong ngày | Nhận được |

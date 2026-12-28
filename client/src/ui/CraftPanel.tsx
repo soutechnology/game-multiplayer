@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import {
   AIR, ALLIANCE, BRANCH, BRANCHES, BRANCH_UNLOCK, BUILDING, BUILDINGS, CHAT, CRAFT, CRAFTS, NAVY, PRODUCER, QUIRK, QUIRKS, QUIRK_MARKS, RANK_MAX, REGIONAL_TRAINING, SCALE_MARKS, SIZE, TIER, TIERS, TRADE,
-  branchesOf, openQuirks, NEED_DEED, campRow, campScale, carveBlocked, craftRules, doneToday, untidyYards, yardReady, housing, levelRow, markPrice, marksOf, pointsToday, quirkAt, quirkBlocked,
+  branchesOf, openQuirks, FLAME_NAME, flameRules, resetBlocked, NEED_DEED, campRow, campScale, carveBlocked, craftRules, doneToday, untidyYards, yardReady, housing, levelRow, markPrice, marksOf, pointsToday, quirkAt, quirkBlocked,
   type CampState, type Craft,
 } from "@game/shared";
 import { Cost, Icon, Lack, Progress, Tabs, duration, num, type Run } from "./common.tsx";
@@ -39,7 +39,7 @@ export function CraftPanel(props: Props & { children?: ReactNode }) {
       {camp.craft.resplit && <Resplit {...props} />}
       <Tabs value={page} options={[["len", "Lên bậc"], ["net", "Nét riêng", openQuirks(camp).length > 0], ["trai", "Trại"]]} onChange={setPage} />
       {page === "len" && (
-        <>
+        <div className="cols">
           <div className="study">
             <h3>Lên Bậc Trại {marks + 1}</h3>
             <p className="muted">Một nghề bất kỳ đủ {num(price.points)} điểm, cộng giá:</p>
@@ -54,18 +54,20 @@ export function CraftPanel(props: Props & { children?: ReactNode }) {
             <h3>Năm nghề</h3>
             {CRAFTS.map((id) => <CraftRow key={id} id={id} points={price.points} {...props} />)}
           </div>
-        </>
+        </div>
       )}
       {page === "net" && <Quirks {...props} />}
       {page === "trai" && (
-        <>
-          <Size camp={camp} />
-          {props.children}
+        <div className="cols">
+          <div className="col">
+            <Size camp={camp} />
+            {props.children}
+          </div>
           <details>
             <summary>Mỗi Bậc Trại mở ra những gì</summary>
             {MILESTONES.map(([m, text]) => <p key={`${m}${text}`} className={`gain ${m <= marks ? "muted" : ""}`}><span>Bậc Trại {m}</span><span>{text}{m <= marks && ", đã có"}</span></p>)}
           </details>
-        </>
+        </div>
       )}
     </>
   );
@@ -122,7 +124,7 @@ function Quirks({ camp, run }: Props) {
   const later = QUIRK_MARKS.find((m) => marks < m);
   const [changing, setChanging] = useState<number | null>(null);
   return (
-    <div className="block">
+    <div className="block luoi">
       <h3>Nét riêng của trại</h3>
       {open.length === 0 && <p className="muted">Tới Bậc Trại {QUIRK_MARKS[0]} thì chọn nét riêng đầu tiên, một trong ba.</p>}
       {open.map((m) => {
@@ -136,7 +138,7 @@ function Quirks({ camp, run }: Props) {
           );
         }
         return (
-          <div key={m} className="study">
+          <div key={m} className="study luoi">
             <p>{own ? "Đổi sang nét khác. Mỗi mùa chỉ đổi được một lần, cho cả trại." : `Bậc Trại ${m}: chọn một nét, có ngay lập tức.`}</p>
             {QUIRKS.filter((q) => QUIRK[q].marks === m && q !== own).map((q) => (
               <div key={q} className="skill">
@@ -149,6 +151,32 @@ function Quirks({ camp, run }: Props) {
         );
       })}
       {open.length > 0 && later && <p className="muted">Nét kế tiếp ở Bậc Trại {later}.</p>}
+      <ResetQuirks camp={camp} run={run} onDone={() => setChanging(null)} />
+    </div>
+  );
+}
+
+/** Đặt lại toàn bộ nét riêng bằng Lửa Thiêng. */
+function ResetQuirks({ camp, run, onDone }: Pick<Props, "camp" | "run"> & { onDone: () => void }) {
+  const rules = flameRules();
+  const [asking, setAsking] = useState(false);
+  const { held } = camp.flames;
+  const blocked = resetBlocked(camp);
+  return (
+    <div className="study">
+      <h3>Đặt lại nét riêng</h3>
+      <p>Bỏ hết nét đang có để chọn lại từ đầu, được trả cả lượt đổi của mùa này.</p>
+      <p className="gain"><span><Icon name="lua_thieng" size={24} />Tốn {num(rules.gia_dat_lai)} {FLAME_NAME}</span><span>đang có {num(held)}</span></p>
+      {blocked && <p className="muted">{blocked}{rules.bat && rules.lua > 0 && ` Mỗi lượt xem quảng cáo ở nút Thưởng được ${num(rules.lua)} ${FLAME_NAME}.`}</p>}
+      {asking && !blocked ? (
+        <>
+          <p className="warn">Bỏ xong thì các nét mất tác dụng cho tới khi bạn chọn lại.</p>
+          <div className="row">
+            <button className="primary" onClick={async () => { if (await run({ t: "quirkReset" })) { setAsking(false); onDone(); } }}>Đặt lại ngay</button>
+            <button onClick={() => setAsking(false)}>Để sau</button>
+          </div>
+        </>
+      ) : <button disabled={blocked !== null} onClick={() => setAsking(true)}>Đặt lại toàn bộ</button>}
     </div>
   );
 }

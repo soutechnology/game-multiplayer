@@ -38,7 +38,7 @@ describe("sổ của cải", () => {
 
   it("viện trợ ghi cả hai đầu, và trang quản trị đọc được", async () => {
     const [an, binh] = await crowd(1, ["Anh", "sa_lu"], ["Binh", "sa_lu"]) as [Device, Device];
-    expect(await an.command({ t: "allyCreate", name: "Gió Lớn", tag: "GIO", color: 1 })).toBeNull();
+    expect(await an.command({ t: "allyCreate", name: "Gió Lớn", tag: "GIO" })).toBeNull();
     await an.until(() => an.all("alliance").at(-1)?.state != null);
     const ally = an.all("alliance").at(-1)!.state!.id;
     expect(await binh.command({ t: "allyJoin", ally })).toBeNull();

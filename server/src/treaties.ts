@@ -92,9 +92,9 @@ export class Treaties {
     const { players, alliances, pace } = this.world;
     const own = alliances.of(playerId)?.id;
     return [...this.all.values()].filter((t) => t.payer === playerId || t.ally === own).map((t) => {
-      const { id, name, tag, color, faction } = alliances.byId(t.ally)!;
+      const { id, name, tag, color, faction, emblem } = alliances.byId(t.ally)!;
       return {
-        id: t.id, payer: { id: t.payer, name: players.get(t.payer)!.name }, to: { id, name, tag, color, faction }, taking: t.takers.includes(playerId),
+        id: t.id, payer: { id: t.payer, name: players.get(t.payer)!.name }, to: { id, name, tag, color, faction, emblem }, taking: t.takers.includes(playerId),
         paid: t.paid, nextAt: t.nextAt, until: t.nextAt + ((SURRENDER.days - t.paid - 1) * DAY) / pace,
       };
     });

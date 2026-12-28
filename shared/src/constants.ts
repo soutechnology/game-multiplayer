@@ -61,3 +61,6 @@ export function isPassable(tile: number): boolean {
 /** Thuyền đi được trên nước và dưới cầu. */
 export const isSailable = (tile: number): boolean => tile === Tile.Water || tile === Tile.Bridge;
 export const SCOUTS = 2;
+
+/** Chat, sổ trận, Nhật ký của người chơi và nhật ký hệ thống chỉ giữ chừng này ngày. */
+export const LOG_KEEP_DAYS = 1;

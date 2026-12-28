@@ -31,13 +31,12 @@ export interface LeaderState {
   gear: GearState;
 }
 
-/** Tướng dẫn một đạo quân. beat: nhịp mà chủ tướng ra lệnh, đặt sẵn trước khi đi. */
-export interface Lead { chief: General; deputy?: General; beat: number }
+/** Tướng dẫn một đạo quân. */
+export interface Lead { chief: General; deputy?: General }
 /** Bản chụp của tướng lúc vào trận, đủ để tính trận mà không cần biết gì thêm về trại. */
 export interface LeadSide {
   chief: { id: General; skills: OwnedLeader["skills"]; ground: Ground | null; /** Cấp và máu, chỉ dùng khi tướng đi một mình. */ level?: number; hp?: number; /** Trang bị đang đeo. Chỉ đồ của tướng chính có tác dụng. */ gear?: Worn };
   deputy?: { id: General; skills: OwnedLeader["skills"] };
-  beat: number;
   /** Hợp với đạo đang dẫn tới đâu, xem bondOf. Bỏ trống là cùng quân chủng nhưng không phải quân ruột. */
   bond?: Bond;
 }
@@ -159,7 +158,7 @@ export function leadSide(camp: CampState, command: Lead | undefined, now = 0, pa
   const gear = camp.leaders.gear.worn[command.chief];
   return {
     chief: { id: command.chief, skills: [...chief.skills], ground: chief.ground, level: chief.level, hp: meterAt(chief.hp, now, pace), ...(gear && { gear: { ...gear } }) },
-    ...(deputy && { deputy: { id: command.deputy!, skills: [...deputy.skills] } }), beat: command.beat,
+    ...(deputy && { deputy: { id: command.deputy!, skills: [...deputy.skills] } }),
     ...(troops && { bond: bondOf(command.chief, troops) }),
   };
 }
@@ -211,7 +210,7 @@ export const ledSpeed = (lead: Lead | undefined): number => {
 };
 /** Tốc độ của cả đạo, chưa nhân mức chung của bản đồ. */
 export const squadSpeed = (troops: Troops, lead: Lead | undefined): number =>
-  (countTroops(troops) || !lead ? slowest(troops) : BRANCH[soloRole(lead.chief)].speed * SOLO.speed) * (1 + ledSpeed(lead));
+  (countTroops(troops) || !lead ? slowest(troops) : tuning().speed[soloRole(lead.chief)] * SOLO.speed) * (1 + ledSpeed(lead));
 
 /** Lệnh tướng ở kỹ năng cấp 1 mạnh bằng một nửa cấp 5, mỗi cấp thêm một phần tám. */
 export const orderPower = (lead: LeadSide, t: Tuning = tuning()) => Math.min(1, t.leader[lead.chief.id].power * (0.5 + ((lead.chief.skills[0] - 1) * 0.5) / (SKILL_MAX - 1))
@@ -263,6 +262,14 @@ export const skillText = (general: General, skill: number, level: number, t: Tun
     default: return `Khi làm chủ tướng, nhận thêm ${pct(t.lead.pair * share)} sở trường của phó tướng.`;
   }
 };
+/** Tác dụng ở cấp kế. null là đã cao nhất, chuỗi rỗng là lên cấp cũng không đổi gì. */
+export function nextSkillText(general: General, skill: number, level: number, t: Tuning = tuning()): string | null {
+  if (level >= SKILL_MAX) return null;
+  const next = skillText(general, skill, level + 1, t);
+  if (next === skillText(general, skill, level, t)) return "";
+  // Tên lệnh đã nằm ở dòng cấp đang có.
+  return SKILLS[skill] === "Lệnh tướng" ? next.slice(GENERAL[general].order.length + 2) : next;
+}
 
 // ------------------------------------------------------------------ Bị bắt
 

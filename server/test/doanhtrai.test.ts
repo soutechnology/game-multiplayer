@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { LEADER_HP, meterAt, outpostCost, ringAt, type General, type Meter } from "@game/shared";
+import { LEADER_HP, countTroops, inReach, meterAt, outpostBeds, outpostCost, ringAt, wardCapacity, type General, type Meter, VIGOR, marchAt } from "@game/shared";
 import { Device, clearFog, crowd, login, openGround, putArmy, reboot, sql, terrainNow } from "./device.ts";
 
 const idOf = (d: Device) => d.all("welcome")[0]!.player.id;
@@ -30,9 +30,9 @@ describe("doanh trại", () => {
     expect(outposts(me)[0]).toMatchObject({ x: x + 2, y });
     expect(me.camp.resources.go).toBeLessThan(wood - outpostCost(me.camp).go! * 0.9);
     expect(task(me, a)).toBe("rest");
-    // Mỗi giờ hồi 25 sức và chữa một phần mười sức chứa. Ở tốc độ này một giờ là sáu giây.
+    // Trong doanh trại mỗi giây hồi 2 sức. Mỗi giờ chơi chữa một phần mười sức chứa, ở tốc độ này là sáu giây.
     await new Promise((done) => setTimeout(done, 5_000));
-    expect(meterAt(me.units.get(a)!.army!.vigor, Date.now(), pace)).toBeGreaterThan(50);
+    expect(meterAt(me.units.get(a)!.army!.vigor, Date.now(), pace)).toBeGreaterThan(42);
     expect(await me.command({ t: "march", unitId: a, x, y: y + 2 })).toBeNull();
     expect(me.units.get(a)!.army).toMatchObject({ troops: { "sao_vot:1": 300 }, wounded: {} });
     await me.until(() => me.units.get(a)!.march === null);
@@ -49,6 +49,121 @@ describe("doanh trại", () => {
     expect((await sql.query("select count(*)::int as n from outposts")).rows[0].n).toBe(0);
   }, 60_000);
 
+  it("người bị thương nghỉ trong doanh trại tự lành, không cần ra lệnh gì", async () => {
+    const [an] = await crowd(1, ["Anh", "sa_lu"]) as [Device];
+    const { x, y } = await openGround();
+    let a = "";
+    await reboot(async () => {
+      await clearFog();
+      const outpost = randomUUID();
+      await sql.query("insert into outposts (id, player_id, x, y, ready_at) values ($1, $2, $3, $4, now())", [outpost, idOf(an), x, y]);
+      a = await putArmy(idOf(an), x, y, 90, { wounded: { "sao_vot:1": 9 }, task: { kind: "rest", outpost, since: Date.now() }, base: outpost });
+      await sql.query("update camps set away = away + 9 where player_id = $1", [idOf(an)]);
+    }, 600);
+    const me = await login("Anh");
+    await me.until(() => countTroops(me.units.get(a)!.army!.wounded) === 0, 20_000);
+    expect(me.units.get(a)!.army!.troops).toEqual({ "sao_vot:1": 99 });
+  }, 60_000);
+
+  it("Lều Lá Thuốc đầy thì doanh trại ngoài chứa thêm người bị thương của đạo về trại, vượt cả số giường thì mất", async () => {
+    const [an] = await crowd(1, ["Anh", "sa_lu"]) as [Device];
+    const { x, y } = await openGround();
+    const { camp } = an.all("welcome")[0]!.player;
+    const beds = wardCapacity(an.camp);
+    const extra = outpostBeds(an.camp);
+    expect(extra).toBeGreaterThan(0);
+    let a = "";
+    await reboot(async () => {
+      await clearFog();
+      await pitch(idOf(an), x, y);
+      a = await putArmy(idOf(an), camp.x, camp.y + 6, 10, { wounded: { "sao_vot:1": beds + extra + 7 } });
+      await sql.query("update camps set away = away + $2 where player_id = $1", [idOf(an), beds + extra + 7]);
+    }, 100);
+    const me = await login("Anh");
+    const people = me.camp.people;
+    expect(await me.command({ t: "recall", unitId: a })).toBeNull();
+    await me.until(() => !me.units.has(a), 20_000);
+    expect(countTroops(me.camp.wounded)).toBe(beds + extra);
+    // Bảy người không có giường thì chết, không quay về làm dân.
+    expect(me.camp.people).toBeLessThan(people + 7);
+    expect(me.camp.away).toBe(0);
+    expect(notes(me).join()).toContain("7 lính bị thương không qua khỏi");
+  }, 60_000);
+
+  it("cạn thể lực giữa đường thì đứng lại hồi rồi đi tiếp, kiệt sức vẫn đánh được", async () => {
+    const [an, dich] = await crowd(1, ["Anh", "sa_lu"], ["Dich", "lam_uoc"]) as [Device, Device];
+    const { x, y } = await openGround();
+    let [a, foe] = ["", ""];
+    await reboot(async () => {
+      await clearFog();
+      await pitch(idOf(an), x, y);
+      a = await putArmy(idOf(an), x + 4, y, 100, { vigor: { value: 0, at: Date.now(), rate: 0 } });
+      foe = await putArmy(idOf(dich), x + 4, y + 3, 100);
+    }, 100);
+    const me = await login("Anh");
+    const before = Date.now();
+    expect(await me.command({ t: "march", unitId: a, x: x + 4, y: y + 3, raid: foe })).toBeNull();
+    await me.until(() => me.units.get(a)?.march !== null);
+    const march = me.units.get(a)!.march!;
+    // Sức hồi 1 mỗi giây ngay cả lúc máy chủ đang bật lại, nên máy chậm thì đạo đã hồi được chút ít.
+    expect(march.breather?.first).toBeLessThan(5);
+    // Đứng nguyên chờ hồi từ 0 lên mức đi lại được rồi mới bước.
+    expect(march.arriveAt - before).toBeGreaterThan((VIGOR.resume / VIGOR.idlePerSecond) * 1_000);
+    expect(marchAt(march, march.departAt + 5_000)).toMatchObject({ halted: true, vx: 0 });
+    await me.until(() => me.all("report").some(({ report }) => report.kind === "duel"), 60_000);
+  }, 90_000);
+
+  it("đạo đang mang hàng về vẫn quay sang đánh được, nhưng không đi làm việc khác", async () => {
+    const [an, dich] = await crowd(1, ["Anh", "sa_lu"], ["Dich", "lam_uoc"]) as [Device, Device];
+    const { x, y } = await openGround();
+    let [a, foe] = ["", ""];
+    await reboot(async () => {
+      await clearFog();
+      a = await putArmy(idOf(an), x, y, 100, { task: { kind: "return" }, load: { resource: "go", amount: 5, round: 1 } });
+      foe = await putArmy(idOf(dich), x, y + 3, 100);
+    }, 100);
+    const me = await login("Anh");
+    expect(await me.command({ t: "march", unitId: a, x: x + 2, y })).toMatch(/mang tài nguyên/);
+    expect(await me.command({ t: "march", unitId: a, x, y: y + 3, raid: foe })).toBeNull();
+    await me.until(() => task(me, a) === "raid");
+  }, 60_000);
+
+  it("dựng bao nhiêu doanh trại cũng được, đạo đang trên đường về vẫn đi dựng được", async () => {
+    const [an] = await crowd(1, ["Anh", "sa_lu"]) as [Device];
+    const { x, y } = await openGround();
+    let a = "";
+    await reboot(async () => {
+      await clearFog();
+      await pitch(idOf(an), x - 12, y);
+      await pitch(idOf(an), x + 12, y);
+      a = await putArmy(idOf(an), x, y, 50, { task: { kind: "return" } });
+    }, 100);
+    const me = await login("Anh");
+    expect(await me.command({ t: "march", unitId: a, x, y: y + 1, found: true })).toBeNull();
+    await me.until(() => outposts(me).length === 3, 20_000);
+  }, 60_000);
+
+  it("đánh ngoài tầm cứu thì lính gục mất luôn, không có ai bị thương để chữa", async () => {
+    const [an, dich] = await crowd(1, ["Anh", "sa_lu"], ["Dich", "lam_uoc"]) as [Device, Device];
+    const { x, y } = await openGround();
+    const { camp } = an.all("welcome")[0]!.player;
+    expect(inReach(x, y, [camp])).toBe(false);
+    let [a, d] = ["", ""];
+    await reboot(async () => {
+      await clearFog();
+      a = await putArmy(idOf(an), x, y, 100);
+      d = await putArmy(idOf(dich), x + 3, y, 5_000);
+    }, 100);
+    const [me, foe] = await Promise.all(["Anh", "Dich"].map(login)) as [Device, Device];
+    expect(await foe.command({ t: "march", unitId: d, x, y, raid: a })).toBeNull();
+    await me.until(() => me.all("report").some(({ report }) => report.kind === "duel"), 40_000);
+    const { report } = me.all("report").find(({ report }) => report.kind === "duel")!;
+    const fallen = report.kind === "duel" ? countTroops(report.fallen) : 0;
+    expect(fallen).toBeGreaterThan(0);
+    expect(report).toMatchObject({ dead: fallen });
+    expect(countTroops(me.units.get(a)?.army?.wounded ?? {})).toBe(0);
+  }, 90_000);
+
   it("ở vùng giữa địch đánh thắng quân bên trong thì đốt được, ở vùng rìa thì không ai phá được", async () => {
     const [an, dich] = await crowd(1, ["Anh", "sa_lu"], ["Dich", "lam_uoc"]) as [Device, Device];
     const { x, y } = await openGround();
@@ -61,7 +176,8 @@ describe("doanh trại", () => {
       await pitch(idOf(an), x, y);
       await pitch(idOf(an), ...rim);
       const { rows: [{ id }] } = await sql.query("select id from outposts where x = $1 and y = $2", [x, y]);
-      a = await putArmy(idOf(an), x, y, 100, { task: { kind: "rest", outpost: id, since: Date.now() }, base: id });
+      a = await putArmy(idOf(an), x, y, 100, { task: { kind: "rest", outpost: id, since: Date.now() }, base: id, wounded: { "sao_vot:1": 30 } });
+      await sql.query("update camps set away = away + 30 where player_id = $1", [idOf(an)]);
       d = await putArmy(idOf(dich), x + 3, y, 5_000);
       near = await putArmy(idOf(dich), rim[0] + 1, rim[1], 5_000);
     }, 100);
@@ -72,8 +188,12 @@ describe("doanh trại", () => {
     await me.until(() => task(me, a) === "duel");
     await me.until(() => outposts(me).length === 1, 30_000);
     expect(outposts(me)[0]).toMatchObject({ x: rim[0], y: rim[1] });
-    expect(notes(me).some((t) => /đã bị Dich đốt/.test(t))).toBe(true);
+    expect(notes(me).some((t) => /đã bị Tộc Dich đốt/.test(t))).toBe(true);
     await foe.until(() => notes(foe).some((t) => /Đã đốt doanh trại/.test(t)));
+    // Người bị thương nằm ở doanh trại vừa mất không đi được.
+    expect(notes(me).some((t) => /coi như mất/.test(t))).toBe(true);
+    expect(countTroops(me.units.get(a)?.army?.wounded ?? {})).toBe(0);
+    expect(countTroops(me.camp.wounded)).toBe(0);
     // Đạo thua trong doanh trại rút về trại chính.
     expect(task(me, a) ?? "return").toBe("return");
   }, 60_000);
@@ -90,8 +210,8 @@ describe("tướng trên chiến trường", () => {
       await own("do_thach_kien", 100);
       await own("kieu_thanh_moc", LEADER_HP.grave - 15);
       await sql.query(`update camps set leaders = jsonb_set(leaders, '{shards,su_thi}', '1000'), buildings = jsonb_set(buildings, '{dai_tuong,level}', '1')`);
-      led = await putArmy(idOf(an), x, y, 10, { leaders: { chief: "kieu_thanh_moc", beat: 1 } });
-      solo = await putArmy(idOf(an), x, y + 5, 0, { troops: {}, leaders: { chief: "do_thach_kien", beat: 1 } });
+      led = await putArmy(idOf(an), x, y, 10, { leaders: { chief: "kieu_thanh_moc" } });
+      solo = await putArmy(idOf(an), x, y + 5, 0, { troops: {}, leaders: { chief: "do_thach_kien" } });
       far = await putArmy(idOf(dich), x + 3, y, 5_000);
     }, 20);
     const [me, foe] = await Promise.all(["Anh", "Dich"].map(login)) as [Device, Device];
@@ -118,7 +238,7 @@ describe("tướng trên chiến trường", () => {
     const beast = () => [...me.sites.values()].filter((s) => s.kind === "beast" && s.level <= 2).sort((p, q) => Math.hypot(p.x - camp.x, p.y - camp.y) - Math.hypot(q.x - camp.x, q.y - camp.y));
     await me.until(() => beast().length > 0);
     let error: string | null = "";
-    for (const s of beast().slice(0, 5)) if ((error = await me.command({ t: "dispatch", troops: {}, x: s.x, y: s.y, leaders: { chief: "do_thach_kien", beat: 1 } })) === null) break;
+    for (const s of beast().slice(0, 5)) if ((error = await me.command({ t: "dispatch", troops: {}, x: s.x, y: s.y, leaders: { chief: "do_thach_kien" } })) === null) break;
     expect(error).toBeNull();
     await me.until(() => me.all("report").some(({ report }) => report.kind === "battle"), 40_000);
     const { report } = me.all("report").find(({ report: r }) => r.kind === "battle")!;

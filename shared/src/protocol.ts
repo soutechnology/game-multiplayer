@@ -4,8 +4,8 @@ import type { FlameRules } from "./flame.ts";
 import type { CouponItems } from "./coupon.ts";
 import { GEAR_KINDS, GRADES, TRADE_GRADES } from "./gear.ts";
 import { z } from "zod";
-import { BATTLE, BUILDINGS, GENERALS, GROUNDS, GOODS, REGIONALS, RESOURCES, SKILLS, TROOPS, YARDS, type Beast, type General, type Good, type Leader, type Material, type Origin, type Rarity, type Resource, type Troop } from "./balance.ts";
-import { ALLY_COLORS, ALLY_LINES, CHAT, type AllyListing, type AllyNews, type AllyState, type ChatGroup, type ChatLine, type FlagView } from "./alliance.ts";
+import { BUILDINGS, GENERALS, GROUNDS, GOODS, REGIONALS, RESOURCES, SKILLS, TROOPS, YARDS, type Beast, type General, type Good, type Leader, type Material, type Origin, type Rarity, type Resource, type Troop } from "./balance.ts";
+import { ALLY_LINES, ALLY_RANKS, CHAT, EMBLEM_COUNT, LABEL_PATTERN, PROFILE, type AllyListing, type AllyNews, type AllyState, type ChatGroup, type ChatLine, type FlagView } from "./alliance.ts";
 import { RANKS, RANK_BOARDS, type RankBoard, type RankRow } from "./rank.ts";
 import { ROUTES, TRADE, type TradeState, type TradeView } from "./trade.ts";
 import { isTroopKey, type CampState, type Troops } from "./camp.ts";
@@ -33,15 +33,16 @@ const troops = squad.refine((t) => Object.keys(t).length > 0);
 const bag = z.partialRecord(z.enum(RESOURCES), count).refine((b) => Object.keys(b).length > 0);
 /** Hàng đem đổi, có cả vật liệu. */
 const goods = z.partialRecord(z.enum(GOODS), count).refine((b) => Object.keys(b).length > 0);
-const label = (min: number, max: number) => z.string().trim().min(min).max(max).regex(/^[\p{L}\p{M}\p{N}_ ]+$/u);
+const label = (min: number, max: number) => z.string().trim().min(min).max(max).regex(LABEL_PATTERN);
+const emblem = z.number().int().min(0).max(EMBLEM_COUNT - 1);
 const channel = z.union([z.literal("the_gioi"), z.literal("lien_minh"), id]);
 /** Đem quân tới một mặt trại đang bị vây. Máy chủ tự biết mình đánh hay giữ, và tự chọn chỗ đứng. */
 const siege = z.object({ id, face: z.number().int().min(0).max(FACES.length - 1) }).optional();
 /** Đem quân tới đánh một trùm. Máy chủ tự chọn chỗ đứng quanh mặt đã chọn. */
 const face = z.number().int().min(0).max(2);
 const boss = z.object({ id, face }).optional();
-/** Tướng dẫn quân. beat: nhịp ra lệnh tướng. */
-const leaders = z.object({ chief: z.enum(GENERALS), deputy: z.enum(GENERALS).optional(), beat: z.number().int().min(1).max(BATTLE.maxBeats) }).optional();
+/** Tướng dẫn quân. */
+const leaders = z.object({ chief: z.enum(GENERALS), deputy: z.enum(GENERALS).optional() }).optional();
 const chunk = z.number().int().min(-128).max(128);
 
 export const ClientMessage = z.discriminatedUnion("t", [
@@ -115,6 +116,7 @@ export const ClientMessage = z.discriminatedUnion("t", [
   /** Nâng nghề này một cấp, trại cũng lên một Bậc Trại. */
   z.object({ t: z.literal("carve"), id, craft: z.enum(CRAFTS) }),
   z.object({ t: z.literal("quirk"), id, quirk: z.enum(QUIRKS) }),
+  z.object({ t: z.literal("quirkReset"), id }),
   /** Dọn mọi bãi sản xuất chưa dọn hôm nay. */
   z.object({ t: z.literal("tidy"), id }),
   /** Trại chuyển từ cách cũ sang: chia lại cấp cho năm nghề, một lần. */
@@ -122,13 +124,16 @@ export const ClientMessage = z.discriminatedUnion("t", [
   z.object({ t: z.literal("claim"), id, quest: z.string().max(40) }),
   z.object({ t: z.literal("claim_daily"), id, craft: z.enum(CRAFTS) }),
   z.object({ t: z.literal("claim_event"), id, event: z.string().max(40) }),
-  z.object({ t: z.literal("allyCreate"), id, name: label(3, 24), tag: label(2, 4), color: z.number().int().min(0).max(ALLY_COLORS.length - 1) }),
+  z.object({ t: z.literal("rename"), id, nickname: z.string().max(80), previous: z.string().max(20) }),
+  z.object({ t: z.literal("allyCreate"), id, name: label(...PROFILE.name), tag: label(...PROFILE.tag), emblem: emblem.optional() }),
+  /** Hồ sơ liên minh, chỉ gửi phần muốn đổi. */
+  z.object({ t: z.literal("allyProfile"), id, emblem: emblem.optional(), intro: z.string().trim().max(PROFILE.intro).optional(), notice: z.string().trim().max(PROFILE.notice).optional(), minMarks: z.number().int().min(0).max(PROFILE.maxMinMarks).optional() }),
   z.object({ t: z.literal("allyJoin"), id, ally: id }),
   z.object({ t: z.literal("allyStarter"), id }),
   z.object({ t: z.literal("allyAnswer"), id, player: id, accept: z.boolean() }),
   z.object({ t: z.literal("allyLeave"), id }),
   z.object({ t: z.literal("allyKick"), id, player: id }),
-  z.object({ t: z.literal("allyRank"), id, player: id, rank: z.enum(["chu", "pho", "thanh_vien"]) }),
+  z.object({ t: z.literal("allyRank"), id, player: id, rank: z.enum(ALLY_RANKS) }),
   z.object({ t: z.literal("allyOpen"), id, open: z.boolean() }),
   z.object({ t: z.literal("allyGive"), id, bag }),
   z.object({ t: z.literal("allyAid"), id, player: id, bag }),
@@ -136,7 +141,10 @@ export const ClientMessage = z.discriminatedUnion("t", [
   z.object({ t: z.literal("allyHelp"), id }),
   z.object({ t: z.literal("allyStudy"), id, line: z.enum(ALLY_LINES) }),
   z.object({ t: z.literal("flagBuild"), id, x: tile, y: tile }),
-  z.object({ t: z.literal("relocate"), id, x: tile, y: tile }),
+  z.object({ t: z.literal("flagRemove"), id, flag: id }),
+  /** item: dùng một Lệnh Dời Trại thay cho lượt dời trong đất liên minh. */
+  z.object({ t: z.literal("relocate"), id, x: tile, y: tile, item: z.boolean().optional() }),
+  z.object({ t: z.literal("moveOrderCraft"), id }),
   /** Tuyên chiến với trại của một người ở vùng giữa. */
   z.object({ t: z.literal("siegeDeclare"), id, player: id }),
   /** Chủ trại bỏ chỗ, dời cả trại về vùng nhà trong những giờ đầu sau khi bị tuyên chiến. */
@@ -236,6 +244,8 @@ export interface Army {
   cargo?: Cargo;
   /** Trúng kim Thổi Ống nên đi chậm tới lúc này. */
   slowUntil?: number;
+  /** Vừa thua ở doanh trại này: nó bị phá thì người bị thương để lại đó coi như mất. */
+  fled?: string;
 }
 export interface Cargo { troops: Troops; wounded: Troops; leaders?: Lead }
 
@@ -278,7 +288,7 @@ export type Report = { id: string; at: number; x: number; y: number } & (
   | { kind: "strike"; event: NatureEvent; level: number; blow: Blow; outside: number; exempt?: string }
   | { kind: "aftermath"; event: NatureEvent; after: Aftermath }
   /** Trận trùm vừa xong. share: phần máu đã đánh được. reward: null khi chưa đủ điều kiện hoặc đã nhận ở lượt trước. */
-  | { kind: "boss"; boss: Boss; won: boolean; share: number; heard: boolean; points: number; part: BossPart; paid: boolean; reward: { bag: Partial<Record<Resource, number>>; minutes: number; shards: Record<Rarity, number>; /** Báo cáo cũ chưa có trang bị. */ gear?: BossGear } | null }
+  | { kind: "boss"; boss: Boss; won: boolean; share: number; heard: boolean; points: number; part: BossPart; paid: boolean; reward: { bag: Partial<Record<Resource, number>>; minutes: number; shards: Record<Rarity, number>; /** Báo cáo cũ chưa có trang bị. */ gear?: BossGear; moveOrders?: number } | null }
 );
 
 export interface PlayerInfo {
@@ -313,6 +323,8 @@ export interface OtherEntity {
   /** Tướng dẫn đạo này. */
   leader?: General;
   solo?: true;
+  /** Đang đứng giữa đường chờ hồi sức, chưa đánh được vì vẫn đang trên đường. */
+  halted?: true;
   x: number;
   y: number;
   vx: number;
@@ -321,12 +333,15 @@ export interface OtherEntity {
   until: number;
   /** Trận đang đánh, để người đứng xem cũng thấy hai bên và số quân. foeId: đạo bên kia. */
   duel?: { foeId: string; foe: Foe; since: number; until: number; battle: BattleView };
+  /** Máu (phần quân còn đứng) và thể lực của đạo, chỉ gửi cho người đang đánh đạo này. */
+  vitals?: { health: number; vigor: Meter };
   /** Chỉ có ở trại: Bậc Trại, giờ hết được che chở, và trại có đang bị vây hay bị chiếm. */
   camp?: { marks: number; safeUntil: number; siege: SiegeView["stage"] | null };
 }
 
 /** pace: máy chủ chạy nhanh gấp bao nhiêu lần, chỉ khác 1 khi chơi thử. */
 export type ServerMessage =
+  | { t: "renamed"; name: string }
   | { t: "welcome"; now: number; player: PlayerInfo; units: OwnUnit[]; outposts: Outpost[]; camp: CampState; reports: Report[]; pace: number; tuning: Tuning; crafts: CraftRules; supply: Supply; flames: FlameRules; events: EventSetting; /** Mã để mạng quảng cáo gửi kèm khi báo người này đã xem xong. */ adRef: string; /** Lúc máy chủ mở, để tính ngày thứ mấy của thế giới. */ openedAt: number; rings: Record<Ring, number>; regionalsAt: number; /** Lúc mùa này kết thúc. */ seasonEndsAt: number; nature: NatureView; spiral: SpiralView; bosses: BossesView; /** Các cửa ải phe mình đụng tới được. Rỗng khi máy chủ tắt cửa ải. */ passes: PassView[]; /** Các Bến Thuyền của phe mình. */ docks: { x: number; y: number }[]; /** Đã có mã khôi phục, để lấy lại trại khi quên mật khẩu. */ recoverable: boolean }
   /** Quản trị viên vừa đổi chỉ số trận. */
   | { t: "tuning"; tuning: Tuning }

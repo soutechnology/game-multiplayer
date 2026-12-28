@@ -227,6 +227,20 @@ export const NAVY = {
 } as const;
 
 /**
+ * Đánh qua mép nước: một bên là thuyền, một bên là quân bộ.
+ * Chỉ thuyền vai Ném và quân bắn ném (shooters) đánh đủ sức, còn lại chỉ đánh được weak phần sức vì không với tới nhau.
+ * surprise: thuyền đánh vào bờ mạnh thêm ở nhịp đầu. height: quân bờ bắn xuống thuyền mạnh thêm suốt trận.
+ * shield: Vách Da đỡ được chừng này phần đòn từ thuyền. beats: cặp khắc chế chỉ có ở mép nước, cộng thêm như khắc chế thường.
+ */
+export const SHORE = {
+  weak: 0.15, surprise: 0.25, height: 0.2, shield: 0.3,
+  shooters: ["cung_bup", "lao_day", "quang_lua"],
+  beats: { cung_bup: ["thuyen_khoet"], lao_day: ["be_lao"], quang_lua: ["be_huc"], be_lao: ["cuoi_gio", "cuoi_mai", "keo_luy"] } as Partial<Record<Role, readonly Role[]>>,
+} as const;
+/** Quân bộ loại này bắn hoặc ném được xuống thuyền. */
+export const isShooter = (role: Role): boolean => (SHORE.shooters as readonly Role[]).includes(role);
+
+/**
  * Quân bay chia vào ba vai: săn khắc thả, thả khắc đỡ, đỡ khắc săn. Bay qua cả đất, nước và núi.
  * carry, marks, needs, use: như ở SHIP. Máu cân cùng một lần mô phỏng với thuyền.
  */
@@ -270,18 +284,24 @@ const infoOf = (troop: Troop): TroopInfo => {
   return { ...COMMON[role], name, role, ...(spring !== undefined && { spring }), ...(hp !== undefined && { hp }) };
 };
 export const BRANCH = Object.fromEntries(TROOPS.map((t) => [t, infoOf(t)])) as Record<Troop, TroopInfo>;
+/**
+ * Sức chở khi đi thu thập và khuân đồ cướp được, tính theo vai. Vai không ghi ở đây là 1. Đạo mang đầy một chuyến khi tổng sức chở bằng sức chứa của đạo,
+ * nên không loại nào chở ít hơn trước, và một đạo không bao giờ mang quá một chuyến: loại chở khỏe chỉ cần ít người hơn.
+ */
+const LOAD: Partial<Record<Role, number>> = { keo_luy: 1.5, cuoi_mai: 1.4, bay_ho: 1.3, vach_da: 1.2, sao_vot: 1.1, loi_bun: 1.1, be_huc: 1.5, be_lao: 1.2 };
+export const loadOf = (troop: Troop): number => LOAD[BRANCH[troop].role] ?? 1;
 /** Bậc Trại để mở binh chủng thứ nhất, hai, ba, tư của mỗi bãi tập. */
 export const BRANCH_UNLOCK = [0, 6, 14, 22] as const;
 
 export const TIERS = [1, 2, 3, 4, 5] as const;
 export type Tier = (typeof TIERS)[number];
-/** Chi phí luyện một lính theo bậc. stat: hệ số nhân tấn công, giáp, xuyên giáp và máu, không nhân tốc độ đánh; power: điểm lực chiến. food cũng là số gỗ. marks: Bậc Trại để học bậc này; craft: Săn đánh hoặc Chế tác phải tới cấp này; row: giá học lấy theo dòng này của bảng trại, nhân study và studyTime. */
+/** Chi phí luyện một lính theo bậc. stat: hệ số nhân tấn công, giáp, xuyên giáp và máu, không nhân tốc độ đánh; power: điểm lực chiến mỗi lính, bám theo stat để lực chiến đúng với sức đánh thật. food cũng là số gỗ. marks: Bậc Trại để học bậc này; craft: Săn đánh hoặc Chế tác phải tới cấp này; row: giá học lấy theo dòng này của bảng trại, nhân study và studyTime. */
 export const TIER: Record<Tier, { food: number; flint: number; seconds: number; power: number; stat: number; marks: number; craft: number; row: number; study: number; studyTime: number; name: string }> = {
   1: { food: 50, flint: 0, seconds: 2, power: 1, stat: 1, marks: 0, craft: 0, row: 1, study: 0, studyTime: 0, name: "" },
-  2: { food: 68, flint: 0, seconds: 3, power: 2, stat: 1.4, marks: 10, craft: 0, row: 6, study: 1, studyTime: 1, name: "Ghè đá" },
-  3: { food: 88, flint: 8, seconds: 4, power: 3, stat: 1.9, marks: 22, craft: 0, row: 12, study: 1.5, studyTime: 1, name: "Gắn cán" },
-  4: { food: 112, flint: 16, seconds: 5, power: 5, stat: 2.5, marks: 36, craft: 7, row: 17, study: 2, studyTime: 1.25, name: "Keo nhựa cây" },
-  5: { food: 140, flint: 30, seconds: 6, power: 7, stat: 3.2, marks: 51, craft: 10, row: 22, study: 2.5, studyTime: 1.5, name: "Mài đá" },
+  2: { food: 68, flint: 0, seconds: 3, power: 1.4, stat: 1.4, marks: 10, craft: 0, row: 6, study: 1, studyTime: 1, name: "Ghè đá" },
+  3: { food: 88, flint: 8, seconds: 4, power: 1.9, stat: 1.9, marks: 22, craft: 0, row: 12, study: 1.5, studyTime: 1, name: "Gắn cán" },
+  4: { food: 112, flint: 16, seconds: 5, power: 2.5, stat: 2.5, marks: 36, craft: 7, row: 17, study: 2, studyTime: 1.25, name: "Keo nhựa cây" },
+  5: { food: 140, flint: 30, seconds: 6, power: 3.2, stat: 3.2, marks: 51, craft: 10, row: 22, study: 2.5, studyTime: 1.5, name: "Mài đá" },
 };
 /** Bầy thú giữ hệ số bậc riêng, để chỉnh lính bậc cao đáng tiền hơn không làm bầy thú mạnh theo. */
 export const BEAST_TIER: Record<Tier, number> = { 1: 1, 2: 1.3, 3: 1.6, 4: 1.95, 5: 2.3 };
@@ -314,7 +334,10 @@ export const STAMINA = { max: 240, perHour: 10, perFight: 10 } as const;
  * beatSeconds: số giây mỗi nhịp khi đánh thú, gặp nhau ngoài đồng, đánh thành hay cửa ải. Trận dài nhất maxBeats nhịp.
  * Một đòn gây attack² / (attack + giáp còn lại sau khi trừ xuyên giáp). counter, ground, season cộng thêm vào sức đánh.
  */
-export const BATTLE = { beatSeconds: { beast: 0.75, field: 1.5, siege: 2.5 }, maxBeats: 10, breakAt: 0.5, counter: 0.3, ground: 0.15, season: 0.05, branches: 3, wagonHeals: 0.1 } as const;
+export const BATTLE = { beatSeconds: { beast: 0.75, field: 1.5, siege: 2.5 }, maxBeats: 16, breakAt: 0.5, counter: 0.3, ground: 0.15, season: 0.05, crew: 5, branches: 3, wagonHeals: 0.1 } as const;
+
+/** Số nhịp đánh để thanh nộ của chủ tướng đầy. Đầy thì tướng tự ra lệnh, nộ về 0 rồi tích tiếp. */
+export const RAGE_BEATS = 2;
 
 export const GROUND_NAME: Record<Ground, string> = {
   rung: "rừng", doi_nui: "đồi núi", ven_nuoc: "ven nước", dong_co: "đồng cỏ", cat: "cát", dam_bun: "đầm bùn", san_ho: "san hô", ron: "Rốn Nước",

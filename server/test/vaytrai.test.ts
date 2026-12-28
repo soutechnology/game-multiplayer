@@ -13,8 +13,8 @@ const endProtection = () => sql.query("update camps set war = war || '{\"newbieU
 /** An (sa_lu) có trại ở vùng giữa, Địch (lam_uoc) và Ba (lam_uoc) ở liên minh khác. */
 async function besieged(pace: number, guards: number, armies: [who: "an" | "dich", dx: number, dy: number, count: number][]) {
   const [an, dich] = await crowd(1, ["Anh", "sa_lu"], ["Dich", "lam_uoc"]) as [Device, Device];
-  expect(await an.command({ t: "allyCreate", name: "Người Giữ Lửa", tag: "LUA", color: 1 })).toBeNull();
-  expect(await dich.command({ t: "allyCreate", name: "Rừng Sâu", tag: "RUNG", color: 2 })).toBeNull();
+  expect(await an.command({ t: "allyCreate", name: "Người Giữ Lửa", tag: "LUA" })).toBeNull();
+  expect(await dich.command({ t: "allyCreate", name: "Rừng Sâu", tag: "RUNG" })).toBeNull();
   const spot = await openGround();
   const ids: string[] = [];
   const ready = async () => {
@@ -32,7 +32,7 @@ async function besieged(pace: number, guards: number, armies: [who: "an" | "dich
   expect(await dich3.command({ t: "siegeDeclare", player: idOf(an) })).toBeNull();
   expect(await dich3.command({ t: "siegeDeclare", player: idOf(an) })).toMatch(/đang bị vây/);
   await an3.until(() => siegeOf(an3) !== undefined);
-  expect(siegeOf(an3)).toMatchObject({ mine: "owner", stage: "declared", owner: { name: "Anh" }, by: { tag: "RUNG" }, ...spot });
+  expect(siegeOf(an3)).toMatchObject({ mine: "owner", stage: "declared", owner: { name: "Tộc Anh" }, by: { tag: "RUNG" }, ...spot });
   await dich3.until(() => siegeOf(dich3)?.mine === "by");
   const { opensAt, closesAt } = siegeOf(an3)!;
   expect(opensAt - Date.now()).toBeGreaterThan(24 * 3_600_000 - 5_000);
@@ -75,7 +75,7 @@ describe("vây trại", () => {
     await openWindow(300, 0);
     const [an2, dich2] = await Promise.all(["Anh", "Dich"].map(login)) as [Device, Device];
     await expect.poll(async () => (await sql.query("select 1 from sieges")).rowCount, { timeout: 15_000 }).toBe(0);
-    await expect.poll(async () => (await sql.query("select x, y, name, by_name from ruins")).rows).toEqual([{ ...spot, name: "Anh", by_name: "Rừng Sâu" }]);
+    await expect.poll(async () => (await sql.query("select x, y, name, by_name from ruins")).rows).toEqual([{ ...spot, name: "Tộc Anh", by_name: "Rừng Sâu" }]);
     const { rows: [row] } = await sql.query("select camp_x, camp_y, buildings, craft, war, troops, food, away from camps join players on id = player_id where player_id = $1", [anId]);
     expect(Math.hypot(row.camp_x, row.camp_y)).toBeGreaterThan(470);
     // Trại bị hủy thì nhà về cỡ nhỏ, còn Bậc Trại giữ nguyên.
@@ -161,7 +161,7 @@ describe("vây trại", () => {
     expect(await an.command({ t: "siegeAnswer", siege: id, yes: true })).toMatch(/không chiếm trại này/);
     expect(await dich.command({ t: "siegeAnswer", siege: id, yes: true })).toBeNull();
     await an.until(() => siegeOf(an) === undefined && an.all("sieges").at(-1)!.tributes.length === 1);
-    expect(an.all("sieges").at(-1)!.tributes[0]).toMatchObject({ payer: { name: "Anh" }, to: { tag: "RUNG" }, taking: false, paid: 0 });
+    expect(an.all("sieges").at(-1)!.tributes[0]).toMatchObject({ payer: { name: "Tộc Anh" }, to: { tag: "RUNG" }, taking: false, paid: 0 });
     expect(campOf(an)).toEqual(spot);
     expect(an.camp.war.occupied).toBe(false);
 
@@ -173,7 +173,7 @@ describe("vây trại", () => {
     const [an2, dich2] = await Promise.all(["Anh", "Dich"].map(login)) as [Device, Device];
     expect(await dich2.command({ t: "siegeDeclare", player: anId })).toMatch(/hiệp định đầu hàng/);
     const [before, mine] = [an2.camp.resources.go, dich2.camp.resources.go];
-    await dich2.until(() => notes(dich2).some((t) => t.startsWith("Anh nộp cống ngày 7 trên 7")), 15_000);
+    await dich2.until(() => notes(dich2).some((t) => t.startsWith("Tộc Anh nộp cống ngày 7 trên 7")), 15_000);
     await an2.until(() => notes(an2).some((t) => t.includes("đã hết hạn")));
     expect(dich2.camp.war.lootPoints).toBeGreaterThan(0);
     expect(an2.camp.resources.go).toBeLessThan(before);

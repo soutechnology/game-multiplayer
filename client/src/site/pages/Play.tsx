@@ -50,7 +50,7 @@ export function Play() {
           <li><b>Chọn quân khắc.</b> Đánh loại mình khắc thì mạnh hơn 30%.</li>
           <li><b>Mất nửa quân là thua.</b> Mỗi trận tối đa mười nhịp.</li>
           <li><b>Người đi đánh phải phá được đối thủ.</b> Hết nhịp mà chưa ai vỡ thì bên giữ đất thắng.</li>
-          <li><b>Lính gục phần lớn chỉ bị thương.</b> Chữa ở Lều Lá Thuốc rẻ bằng một phần mười luyện mới.</li>
+          <li><b>Lính gục gần trại phần lớn chỉ bị thương.</b> Chữa ở Lều Lá Thuốc rẻ bằng một phần mười luyện mới. Đánh xa thì dựng doanh trại trước, ngoài tầm cứu là mất luôn.</li>
         </ul>
         <div className="triangle">
           {[["vach_da", "Vách Da", "khắc Cung Búp, Cưỡi Gió, Sào Vót"], ["cung_bup", "Cung Búp", "khắc Sào Vót, Lội Bùn, Bẫy Hố"], ["cuoi_gio", "Cưỡi Gió", "khắc Quăng Lửa, Lao Dây, Kéo Lũy"]].map(([id, name, beats]) => (

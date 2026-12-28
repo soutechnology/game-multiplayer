@@ -11,7 +11,7 @@ export const BOSSES = ["tuong_canh_nut", "co_muoi", "cua_ganh_cho", "song_tuong_
 export type Boss = (typeof BOSSES)[number];
 
 /**
- * week: tuần của mùa, trùm luôn vào thứ Bảy. hp: số phút một người trung vị phải đánh, tính cho mỗi người dự kiến tham gia.
+ * week: tuần của mùa, trùm luôn vào thứ Bảy. hp: số phút một người có sức trung bình của máy chủ phải đánh, tính cho mỗi người dự kiến tham gia.
  * points: Điểm Triều tối đa mỗi phe. world: cả thế giới đánh chung một con. faces: những chỗ chọn đứng.
  */
 export const BOSS: Record<Boss, { name: string; week: number; place: string; hp: number; points: number; world?: true; faces: readonly string[]; rule: string; tale: string }> = {
@@ -55,13 +55,13 @@ export const BOSS_RULE = {
   /** Máu tính theo phần này của số người vào chơi trong activeDays ngày. */
   crew: 0.4, activeDays: 7,
   notice: 10, callNotice: 2, lasts: 40,
-  /** Đủ điều kiện nhận thưởng: đánh chừng này phút, hoặc giao chừng này chuyến tiếp tế. */
+  /** Trùm rút đi mà chưa gục thì phải đánh chừng này phút, hoặc giao chừng này chuyến tiếp tế, mới có thưởng. */
   fight: 5, trips: 3,
   /** Một chuyến tiếp tế đi mất chừng này phút, tốn chừng này chuyến tài nguyên, và có ích bằng một người đánh một phút. */
   tripTakes: 1, tripCost: { trips: 0.03, share: { luong: 0.5, go: 0.5 } as Partial<Bag> }, tripHits: 1,
   /** Quân đi tới chỗ trùm và về trại không lâu hơn chừng này. */
   walk: 3,
-  /** Sức của một đạo và của một người so với người trung vị, không tính quá mức này. */
+  /** Sức của một đạo và của một người so với mức trung bình của máy chủ, không tính quá mức này. */
   army: 1.5, player: 3,
   /** Quân đánh trùm chỉ bị thương nhẹ: phần mỗi phút, và nhiều nhất. */
   hurt: 0.004, hurtMost: 0.1,
@@ -130,7 +130,7 @@ export function bossForecast(now: number, openedAt: number, pace: number, hours:
 // ------------------------------------------------------------------ Trận đánh
 
 export type Tide = "dang" | "xoay" | "dung";
-/** Phần của trận thay đổi theo từng nhịp. Mốc giờ tính bằng mili giây thật, máu tính bằng số phút đánh của người trung vị. */
+/** Phần của trận thay đổi theo từng nhịp. Mốc giờ tính bằng mili giây thật, máu tính bằng số phút đánh của người có sức trung bình. */
 export interface BossFight {
   boss: Boss;
   /** Số người dự kiến tham gia. */
@@ -145,9 +145,16 @@ export interface BossFight {
   /** Số phút đã nghe kể. */
   heard: number;
 }
-/** Quân của một người ở một mặt. rate: sức đánh so với người trung vị. rest: đang ngừng tay để nghe. */
+/** Quân của một người ở một mặt. rate: sức đánh so với mức trung bình của máy chủ. rest: đang ngừng tay để nghe. */
 export interface BossSquad { face: number; rate: number; rest: boolean; online: boolean }
 
+/** Sức trung bình của máy chủ, dùng làm mốc cho máu trùm. Người quá mạnh chỉ tính bằng BOSS_RULE.player lần người đứng giữa, để vài người không kéo trùm lên quá sức cả máy chủ. */
+export function averageStrength(strengths: readonly number[]): number {
+  const list = strengths.filter((n) => n > 0).sort((a, b) => a - b);
+  if (!list.length) return 1;
+  const most = list[Math.floor(list.length / 2)]! * BOSS_RULE.player;
+  return Math.max(1, sum(list.map((n) => Math.min(n, most))) / list.length);
+}
 export function newBossFight(boss: Boss, crew: number, scale: number): BossFight {
   const hp = Math.max(1, crew) * BOSS[boss].hp * scale;
   const { leg, legs } = BOSS_RULE;
@@ -245,8 +252,8 @@ export const heardAll = (f: BossFight): boolean => f.heard >= BOSS_RULE.listen -
 export const bossTripCost = (camp: CampState): Partial<Bag> => tripsToBag(camp, BOSS_RULE.tripCost.trips, BOSS_RULE.tripCost.share);
 
 export interface BossPart { minutes: number; trips: number }
-/** Đã đủ điều kiện nhận thưởng. */
-export const bossEarned = ({ minutes: fought, trips }: BossPart): boolean => fought >= BOSS_RULE.fight - 1e-6 || trips >= BOSS_RULE.trips;
+/** Đủ điều kiện nhận thưởng. Hạ được trùm thì ai góp sức cũng có phần, dù trận xong nhanh tới đâu. */
+export const bossEarned = ({ minutes: fought, trips }: BossPart, won: boolean): boolean => (won ? fought > 0 || trips > 0 : fought >= BOSS_RULE.fight - 1e-6 || trips >= BOSS_RULE.trips);
 
 // ------------------------------------------------------------------ Gửi cho người chơi
 

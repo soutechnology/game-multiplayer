@@ -60,7 +60,7 @@ Từ Bậc Trại 61 thì không thêm quân nữa, chỉ được phần thêm 
 
 ## Nét riêng của trại
 
-Ở sáu mốc, chọn 1 trong 3 nét. Mỗi mùa được đổi lại một lần. Mốc cách nhau 10 Bậc Trại thay vì 5 như bản đề xuất, để mỗi lần chọn đáng nhớ hơn và không phải làm quá nhiều nét.
+Ở sáu mốc, chọn 1 trong 3 nét. Mỗi mùa được đổi lại một lần. Muốn làm lại cả bộ thì đặt lại bằng [Lửa Thiêng](vat-pham-quang-cao.md), có từ xem quảng cáo. Mốc cách nhau 10 Bậc Trại thay vì 5 như bản đề xuất, để mỗi lần chọn đáng nhớ hơn và không phải làm quá nhiều nét.
 
 | Bậc Trại | Nét 1 | Nét 2 | Nét 3 |
 | --- | --- | --- | --- |

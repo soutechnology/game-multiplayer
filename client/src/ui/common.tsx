@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import { BUILDING, GOODS, GOOD_NAME, GROUND_NAME, REGION, marksOf, regionsWith, stockOf, type AllyLine, type Bag, type Building, type CampState, type Faction, type Good, type Goods, type Material, type CombatStats, type LearnRules } from "@game/shared";
+import { MOVE_ORDER, BUILDING, GOODS, GOOD_NAME, GROUND_NAME, REGION, marksOf, regionsWith, stockOf, type AllyLine, type Bag, type Building, type CampState, type Faction, type Good, type Goods, type Material, type CombatStats, type LearnRules } from "@game/shared";
 import { reducedMotion } from "../fx/motion.ts";
 import type { GameClient, Order } from "../net.ts";
 
@@ -74,12 +74,13 @@ export function Cost({ cost, camp, seconds }: { cost: Goods; camp: CampState; se
 }
 
 /** Phần thưởng viết bằng hình cho liếc là thấy. */
-export function Prize({ bag, minutes, shards }: { bag: Goods; minutes?: number | undefined; shards?: number | undefined }) {
+export function Prize({ bag, minutes, shards, moveOrders }: { bag: Goods; minutes?: number | undefined; shards?: number | undefined; moveOrders?: number | undefined }) {
   return (
     <ul className="cost prize" aria-label="Phần thưởng">
       {GOODS.filter((r) => bag[r]).map((r) => <li key={r}><Icon name={r} size={20} />{num(bag[r]!)}</li>)}
       {Boolean(minutes) && <li><Icon name="thoi_gian" size={20} />{minutes} phút</li>}
       {Boolean(shards) && <li>+{shards} mảnh tướng sử thi</li>}
+      {Boolean(moveOrders) && <li>+{moveOrders} {MOVE_ORDER.name}</li>}
     </ul>
   );
 }
@@ -112,14 +113,14 @@ export function missing(camp: CampState, cost: Goods): string | null {
 }
 
 /** Cửa sổ đang mở từ đầu, vừa đổi từ cửa sổ khác sang, hay đang đóng. */
-export type SheetPhase = "open" | "switch" | "closing";
+export type SheetPhase = "open" | "switched" | "closing";
 export const SheetPhaseContext = createContext<SheetPhase>("open");
 const CLOSE_MS = 160;
 
 /** Giữ lại cửa sổ vừa đóng thêm một chút để kịp chạy hoạt cảnh đóng, bất kể nó đóng vì lý do gì. */
 export function useLinger<T>(value: T | null): [shown: T | null, phase: SheetPhase] {
   const [kept, setKept] = useState<{ value: T | null; phase: SheetPhase }>({ value, phase: "open" });
-  if (value !== null && value !== kept.value) setKept({ value, phase: kept.value === null || kept.phase === "closing" ? "open" : "switch" });
+  if (value !== null && value !== kept.value) setKept({ value, phase: kept.value === null || kept.phase === "closing" ? "open" : "switched" });
   else if (value === null && kept.value !== null && kept.phase !== "closing") setKept({ ...kept, phase: "closing" });
   const closing = value === null && kept.value !== null;
   useEffect(() => {
@@ -176,3 +177,6 @@ export function StatRow({ stats }: { stats: CombatStats }) {
   const cells = [["Tấn công", stats.attack], ["Tốc độ đánh", stats.rate], ["Giáp", stats.armor], ["Xuyên giáp", stats.pierce], ["Máu", stats.hp]] as const;
   return <dl className="stats">{cells.map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{short.format(value)}</dd></div>)}</dl>;
 }
+
+export const OUT_OF_REACH = "Chỗ này ngoài tầm cứu của trại chính và doanh trại: lính gục là mất luôn. Dựng một doanh trại gần đó trước.";
+export const REACH_NOTE = "Vòng xanh là tầm cứu: lính gục trong vòng được đưa về bệnh viện, ra ngoài vòng mà gục là mất luôn.";

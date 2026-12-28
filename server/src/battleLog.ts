@@ -35,6 +35,8 @@ export interface LoggedArmy {
   /** Nhịp đầu mạnh thêm, và vỡ trận muộn hơn. */
   first: number;
   hold: number;
+  /** Chỉ có khi trận đánh qua mép nước. */
+  shore?: BattleSide["shore"];
 }
 export interface LoggedBeast { beast: Beast; level: number; bandit: boolean; troops: Troops; start: number; left: number }
 
@@ -63,7 +65,7 @@ export const loggedArmy = (
   who: Pick<LoggedArmy, "player" | "unit" | "faction" | "alliance" | "vigor" | "support">, side: BattleSide, result: BattleResult,
 ): LoggedArmy => ({
   ...who, troops: side.troops, fallen: result.fallen, start: countTroops(fighters(side)), left: result.left, solo: countTroops(side.troops) === 0,
-  lead: side.lead ?? null, hungry: side.hungry ?? false, power: side.power ?? 1, first: side.first ?? 0, hold: side.hold ?? 0,
+  lead: side.lead ?? null, hungry: side.hungry ?? false, power: side.power ?? 1, first: side.first ?? 0, hold: side.hold ?? 0, ...(side.shore && { shore: side.shore }),
 });
 
 export const battleEntry = (
@@ -78,7 +80,11 @@ async function writeBattles(db: Db, entries: readonly BattleEntry[]): Promise<vo
   if (!entries.length) return;
   await db.insertInto("battle_log").values(entries.map(({ at, ends_at, attacker, defender, ...row }) => (
     { ...row, at: new Date(at), ends_at: new Date(ends_at), attacker: JSON.stringify(attacker), defender: JSON.stringify(defender) }
-  ))).execute();
+  )))
+    // Có viện binh nhập trận thì trận được tính lại: dòng cũ đổi theo, giữ lúc bắt đầu.
+    .onConflict((oc) => oc.column("id").doUpdateSet((eb) => ({
+      ends_at: eb.ref("excluded.ends_at"), won: eb.ref("excluded.won"), beats: eb.ref("excluded.beats"), attacker: eb.ref("excluded.attacker"), defender: eb.ref("excluded.defender"),
+    }))).execute();
 }
 
 /** Đạo quân trong phần kết, bỏ những gì máy chủ chỉ dùng để vẽ hay tính tạm. */

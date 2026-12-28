@@ -20,7 +20,7 @@ const campOf = (d: Device) => d.all("moved").at(-1)?.camp ?? d.all("welcome")[0]
 const idOf = (d: Device) => d.all("welcome")[0]!.player.id;
 
 async function found(chief: Device, name = "Người Giữ Lửa", tag = "lua"): Promise<string> {
-  expect(await chief.command({ t: "allyCreate", name, tag, color: 1 })).toBeNull();
+  expect(await chief.command({ t: "allyCreate", name, tag })).toBeNull();
   await chief.until(() => state(chief) !== null);
   return state(chief)!.id;
 }
@@ -44,8 +44,8 @@ describe("liên minh", () => {
     const [an, binh, chi] = await crowd(1, ["Anh", "sa_lu"], ["Binh", "sa_lu"], ["Chi", "lam_uoc"]) as [Device, Device, Device];
     const ally = await found(an);
     expect(state(an)).toMatchObject({ tag: "LUA", rank: "chu", open: true });
-    expect(await an.command({ t: "allyCreate", name: "Khác", tag: "KH", color: 0 })).toMatch(/đang ở trong/);
-    expect(await binh.command({ t: "allyCreate", name: "người giữ lửa", tag: "KH", color: 0 })).toMatch(/đã có người dùng/);
+    expect(await an.command({ t: "allyCreate", name: "Khác", tag: "KH" })).toMatch(/đang ở trong/);
+    expect(await binh.command({ t: "allyCreate", name: "người giữ lửa", tag: "KH" })).toMatch(/đã có người dùng/);
     expect(await chi.command({ t: "allyJoin", ally })).toMatch(/cùng phe/);
 
     expect(await an.command({ t: "allyOpen", open: false })).toBeNull();
@@ -65,6 +65,45 @@ describe("liên minh", () => {
     expect((await sql.query("select 1 from alliances")).rowCount).toBe(0);
   });
 
+  it("cấp bậc R1 đến R5: R3 duyệt người, phó sửa hồ sơ, điều kiện vào, cống hiến còn nguyên sau khi khởi động lại", async () => {
+    const [an, binh, chi, dung] = await crowd(1, ["Anh", "sa_lu"], ["Binh", "sa_lu"], ["Chi", "sa_lu"], ["Dung", "sa_lu"]) as [Device, Device, Device, Device];
+    const ally = await found(an);
+    expect(await binh.command({ t: "allyJoin", ally })).toBeNull();
+    expect(await chi.command({ t: "allyJoin", ally })).toBeNull();
+    await an.until(() => state(an)!.members.length === 3);
+
+    expect(await binh.command({ t: "allyProfile", notice: "x" })).toMatch(/phó/);
+    expect(await an.command({ t: "allyRank", player: idOf(binh), rank: "r3" })).toBeNull();
+    expect(await an.command({ t: "allyOpen", open: false })).toBeNull();
+    expect(await dung.command({ t: "allyJoin", ally })).toBeNull();
+    await binh.until(() => state(binh)?.requests.length === 1);
+    expect(state(chi)!.requests).toEqual([]);
+    expect(await chi.command({ t: "allyAnswer", player: idOf(dung), accept: true })).toMatch(/R3/);
+    expect(await binh.command({ t: "allyKick", player: idOf(chi) })).toMatch(/phó/);
+    expect(await binh.command({ t: "allyAnswer", player: idOf(dung), accept: false })).toBeNull();
+
+    expect(await an.command({ t: "allyRank", player: idOf(binh), rank: "pho" })).toBeNull();
+    expect(await binh.command({ t: "allyRank", player: idOf(chi), rank: "r2" })).toBeNull();
+    expect(await binh.command({ t: "allyRank", player: idOf(chi), rank: "pho" })).toMatch(/không đổi được/);
+    expect(await binh.command({ t: "allyRank", player: idOf(an), rank: "r2" })).toMatch(/không đổi được/);
+    expect(await binh.command({ t: "allyProfile", emblem: 5, intro: "Cày chăm, không bỏ nhau.", notice: "Tối nay góp kho.", minMarks: 60 })).toBeNull();
+    await an.until(() => state(an)!.minMarks === 60);
+    expect(state(an)).toMatchObject({ emblem: 5, notice: "Tối nay góp kho.", intro: "Cày chăm, không bỏ nhau." });
+    expect(state(an)!.power).toBeGreaterThan(0);
+    expect(await dung.command({ t: "allyJoin", ally })).toMatch(/Bậc Trại 60/);
+
+    expect(await chi.command({ t: "allyGive", bag: { go: 1_000 } })).toBeNull();
+    const mine = () => state(chi)!.members.find((m) => m.id === idOf(chi))!;
+    await chi.until(() => mine().weekGiven > 0);
+    const given = mine().given;
+
+    await reboot(async () => {});
+    const again = await login("Chi");
+    await again.until(() => state(again) !== null);
+    expect(state(again)).toMatchObject({ emblem: 5, notice: "Tối nay góp kho.", minMarks: 60, rank: "r2" });
+    expect(state(again)!.members.find((m) => m.id === state(again)!.members.find((x) => x.name.endsWith("Chi"))!.id)).toMatchObject({ given, weekGiven: given });
+  });
+
   it("liên minh làm quen: người đầu đứng ra, người sau vào cùng, không cần Bậc Trại hay tài nguyên", async () => {
     const [an, binh] = await crowd(1, ["MoiMot", "sa_lu"], ["MoiHai", "sa_lu"]) as [Device, Device];
     expect(await an.command({ t: "allyStarter" })).toBeNull();
@@ -76,8 +115,8 @@ describe("liên minh", () => {
 
   it("không ai tự đặt được ký hiệu hay tên dành cho liên minh làm quen", async () => {
     const [khach, moi] = await crowd(1, ["PheKhac", "lam_uoc"], ["Moi", "sa_lu"]) as [Device, Device];
-    for (const tag of ["LQ5", "lq1", "LQ5B"]) expect(await khach.command({ t: "allyCreate", name: "Giữ Chỗ", tag, color: 1 })).toMatch(/dành riêng/);
-    expect(await khach.command({ t: "allyCreate", name: "Làm Quen Sa Lữ", tag: "GIA", color: 1 })).toMatch(/dành riêng/);
+    for (const tag of ["LQ5", "lq1", "LQ5B"]) expect(await khach.command({ t: "allyCreate", name: "Giữ Chỗ", tag })).toMatch(/dành riêng/);
+    expect(await khach.command({ t: "allyCreate", name: "Làm Quen Sa Lữ", tag: "GIA" })).toMatch(/dành riêng/);
     expect(await moi.command({ t: "allyStarter" })).toBeNull();
   });
 
@@ -130,12 +169,12 @@ describe("liên minh", () => {
     expect(await an.command({ t: "allyAid", player: idOf(binh), bag: { go: 10_000 } })).toBeNull();
     expect(an.camp.resources.go).toBeLessThan(before - 9_900);
     await binh.until(() => state(binh)?.incoming.length === 1);
-    expect(state(binh)!.incoming[0]).toMatchObject({ from: "Anh", bag: { go: 9_500 } });
+    expect(state(binh)!.incoming[0]).toMatchObject({ from: "Tộc Anh", bag: { go: 9_500 } });
     expect(await an.command({ t: "allyAid", player: idOf(binh), bag: { go: 10_000 } })).toMatch(/chỉ nhận thêm/);
 
     await reboot(() => sql.query("update aid set arrive_at = now()"));
     await login("Binh");
-    await expect.poll(async () => (await sql.query("select body->>'text' as text from reports")).rows[0]?.text).toMatch(/của Anh đã tới/);
+    await expect.poll(async () => (await sql.query("select body->>'text' as text from reports")).rows[0]?.text).toMatch(/của Tộc Anh đã tới/);
     expect((await sql.query("select count(*)::int as n from aid where delivered")).rows[0].n).toBe(1);
   });
 
@@ -146,6 +185,34 @@ describe("liên minh", () => {
     const [an2, binh2] = await Promise.all(["Anh", "Binh"].map(login)) as [Device, Device];
     expect(await binh2.command({ t: "allyAid", player: idOf(an2), bag: { go: 100 } })).toMatch(/Cần Bậc Trại 18 để gửi/);
     expect(await an2.command({ t: "allyAid", player: idOf(binh2), bag: { go: 100 } })).toBeNull();
+  });
+});
+
+describe("lệnh dời trại", () => {
+  it("dời tới chỗ tự chọn không cần liên minh, hết lệnh thì chế thêm bằng tài nguyên", async () => {
+    const [an] = await crowd(1, ["Anh", "sa_lu"]) as [Device];
+    expect(an.camp.moveOrders).toBe(1);
+    const home = campOf(an);
+    const { terrain } = await terrainNow();
+    const move = async (): Promise<string | null> => {
+      let error: string | null = "Không tìm được chỗ";
+      for (let a = 0; a < 15 && error !== null; a++) {
+        const [x, y] = terrain.nearest(Math.round(home.x + Math.cos(a) * (12 + a)), Math.round(home.y + Math.sin(a) * (12 + a)), (x, y) => terrain.onMainland(x, y))!;
+        error = await an.command({ t: "relocate", x, y, item: true });
+      }
+      return error;
+    };
+    expect(await move()).toBeNull();
+    await an.until(() => campOf(an).x !== home.x || campOf(an).y !== home.y);
+    expect(an.camp.moveOrders).toBe(0);
+    // Chỗ cũ vừa bỏ trống nên chỉ còn thiếu lệnh.
+    expect(await an.command({ t: "relocate", ...home, item: true })).toMatch(/hết Lệnh Dời Trại/);
+
+    await reboot(() => sql.query("update camps set food = 1000000, wood = 1000000, stone = 1000000, flint = 1000000 where player_id = $1", [idOf(an)]));
+    const again = await login("Anh");
+    expect(await again.command({ t: "moveOrderCraft" })).toBeNull();
+    expect(again.camp.moveOrders).toBe(1);
+    expect(again.camp.resources.go).toBeLessThan(1_000_000);
   });
 });
 
@@ -194,6 +261,30 @@ describe("cột cờ và đất liên minh", () => {
     expect(Math.hypot(second.x - first.x, second.y - first.y)).toBeLessThanOrEqual(FLAG.link);
   });
 
+  it("thành cờ chứa quân tới mức trần, liên minh được hưởng phần khai thác trên đất mình, cột gốc không tháo được", async () => {
+    const [an] = await crowd(1, ["Anh", "sa_lu"]) as [Device];
+    const ally = await found(an);
+    const home = await plant(an, campOf(an));
+    const guard = { troops: { "sao_vot:1": 10 }, wounded: {}, task: { kind: "hold" }, load: null, food: 1e6, fedAt: Date.now() };
+    const extra = randomUUID();
+    await reboot(async () => {
+      const { rows: [flag] } = await sql.query("update flags set ready_at = now() returning id");
+      const put = (id: string, army: object) => sql.query("insert into units (id, player_id, kind, x, y, march, army) values ($1, $2, 'army', $3, $4, null, $5)", [id, idOf(an), home.x + 0.5, home.y + 0.5, JSON.stringify(army)]);
+      for (let i = 0; i < FLAG.garrison; i++) await put(randomUUID(), { ...guard, task: { kind: "guard", flag: flag.id } });
+      await put(extra, guard);
+      // Một chuyến khai thác trên đất liên minh vừa xong. Đạo này về trại ngay, nên lương mang theo phải ít như thật, không thì sổ của cải báo động.
+      await put(randomUUID(), { ...guard, task: { kind: "gather", site: "0,0", resource: "luong", since: Date.now() - 2_000, until: Date.now() - 1_000 }, food: 1_000, harvest: { points: 10, amount: 1_000, round: 1, gems: 0, land: ally } });
+      await sql.query("update camps set away = $2 where player_id = $1", [idOf(an), 10 * (FLAG.garrison + 2)]);
+      await clearFog();
+    }, 1);
+    const an2 = await login("Anh");
+    await an2.until(() => state(an2)?.treasury.luong === 80, 20_000);
+    await an2.until(() => flagsSeen(an2)[0]?.garrison === FLAG.garrison, 20_000);
+    expect(state(an2)!.tiles).toBeGreaterThan(1_000);
+    expect(await an2.command({ t: "march", unitId: extra, ...home })).toMatch(/Thành cờ đã đủ quân/);
+    expect(await an2.command({ t: "flagRemove", flag: flagsSeen(an2)[0]!.id })).toMatch(/cột cờ gốc/);
+  });
+
   it("vùng giữa: báo động, thủ quân đánh trả, cờ cháy, bên thắng dựng cờ của mình; vùng rìa không hạ được", async () => {
     const [an, binh, dich] = await crowd(1, ["Anh", "sa_lu"], ["Binh", "sa_lu"], ["Dich", "lam_uoc"]) as [Device, Device, Device];
     const ally = await found(an);
@@ -226,7 +317,7 @@ describe("cột cờ và đất liên minh", () => {
     expect(await dich2.command({ t: "march", unitId: units.siege, ...spot })).toBeNull();
 
     // Cả liên minh được báo ngay khi địch xuất phát, kể cả người không giữ cờ.
-    await an2.until(() => an2.all("news").some(({ news }) => news.kind === "alarm" && news.attacker === "[RUNG] Dich" && news.x === spot.x && news.soldiers === 1000));
+    await an2.until(() => an2.all("news").some(({ news }) => news.kind === "alarm" && news.attacker === "[RUNG] Tộc Dich" && news.x === spot.x && news.soldiers === 1000));
     await binh2.until(() => binh2.units.get(units.guard)?.army?.task.kind === "duel");
     await dich2.until(() => dich2.units.get(units.siege)?.army?.task.kind === "duel");
     const mine = binh2.units.get(units.guard)!.army!.task;
@@ -272,12 +363,14 @@ describe("cột cờ và đất liên minh", () => {
       await put(b, idOf(ban), 4, army(900, null));
       await sql.query("update camps set away = 1000");
       await sql.query("insert into tunings (id, admin_name, note, body, at) values (3, 'chu-game', '', $1, now())", [JSON.stringify(DEFAULT_TUNING)]);
+      // Trận gần doanh trại của Anh nên người gục còn đưa về được.
+      await sql.query("insert into outposts (id, player_id, x, y, ready_at) values ($1, $2, $3, $4, now())", [randomUUID(), idOf(an), spot.x - 8, spot.y]);
       await clearFog();
     }, 500);
     const [an2, dich2, ban2] = await Promise.all(["Anh", "Dich", "BanCu"].map(login)) as [Device, Device, Device];
     expect(await ban2.command({ t: "march", unitId: b, ...spot, raid: a })).toMatch(/cùng phe/);
     expect(await dich2.command({ t: "march", unitId: d, ...spot, raid: a })).toBeNull();
-    await an2.until(() => an2.all("news").some(({ news }) => news.kind === "alarm" && news.target === "quan" && news.victim === "Anh"));
+    await an2.until(() => an2.all("news").some(({ news }) => news.kind === "alarm" && news.target === "quan" && news.victim === "Tộc Anh"));
     await dich2.until(() => (dich2.units.get(d)?.army?.load?.amount ?? 0) === 388, 40_000);
     expect(dich2.units.get(d)!.army!.task.kind).toBe("return");
     // Thua thì mất một nửa hàng, và một phần quân gục là chết hẳn.
@@ -316,7 +409,7 @@ describe("cột cờ và đất liên minh", () => {
     const side = ({ troops, hungry, lead, power, first, hold }: LoggedArmy) => ({ troops, hungry, power, first, hold, ...(lead && { lead }) });
     const replay = fight(side(entry.attacker), side(entry.defender), entry.ground, DEFAULT_TUNING);
     expect([replay.won, replay.beats, replay.fallen, replay.left]).toEqual([entry.won, entry.beats, entry.attacker.fallen, entry.attacker.left]);
-    // Báo cáo của người chơi và sổ trận đều mất sau một tuần.
+    // Báo cáo của người chơi và sổ trận đều mất sau một ngày.
     const age = (days: number) => reboot(async () => { for (const [table, at] of [["reports", "created_at"], ["battle_log", "at"], ["battle_ends", "at"]]) await sql.query(`update ${table} set ${at} = now() - make_interval(days => $1)`, [days]); });
     const duels = async () => (await sql.query("select id from reports where body->>'kind' = 'duel'")).rows;
     await age(KEEP_BATTLE_DAYS - 1);
@@ -342,7 +435,7 @@ describe("chat", () => {
     expect(await say(an, "the_gioi", "  Chào \n mọi người ", id)).toBeNull();
     expect(await say(an, "the_gioi", "  Chào \n mọi người ", id)).toBeNull();
     await chi.until(() => said(chi).length === 1);
-    expect(said(chi)[0]).toMatchObject({ channel: "the_gioi", name: "Anh", tag: "LUA", text: "Chào mọi người" });
+    expect(said(chi)[0]).toMatchObject({ channel: "the_gioi", name: "Tộc Anh", tag: "LUA", text: "Chào mọi người" });
     expect(await say(an, "the_gioi", "nữa")).toMatch(/nhanh quá/);
 
     expect(await say(chi, "lien_minh", "có ai không")).toMatch(/chưa vào liên minh/);
@@ -351,7 +444,7 @@ describe("chat", () => {
 
     const group = randomUUID();
     expect(await chi.command({ t: "groupCreate", id: group, name: "Hội Săn" })).toBeNull();
-    expect(await chi.command({ t: "groupAdd", group, name: "binh" })).toBeNull();
+    expect(await chi.command({ t: "groupAdd", group, name: "Tộc binh" })).toBeNull();
     expect(await say(an, group, "chen vào")).toMatch(/không ở trong nhóm/);
     expect(await say(chi, group, "đi săn không")).toBeNull();
     await binh.until(() => said(binh).some((l) => l.channel === group));
@@ -365,7 +458,7 @@ describe("chat", () => {
     const again = await login("Binh");
     await again.until(() => again.all("chat").length > 0);
     expect(said(again).map((l) => l.text).sort()).toEqual(["Chào mọi người", "chuyện riêng"]);
-    expect(again.all("groups").at(-1)!.blocked).toEqual([{ id: idOf(chi), name: "Chi" }]);
+    expect(again.all("groups").at(-1)!.blocked).toEqual([{ id: idOf(chi), name: "Tộc Chi" }]);
 
     expect(await chi.command({ t: "groupRemove", group, player: idOf(chi) })).toBeNull();
     await binh.until(() => binh.all("groups").at(-1)!.groups[0]?.owner === idOf(binh));

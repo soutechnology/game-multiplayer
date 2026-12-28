@@ -1,4 +1,6 @@
+import { ITEM_MAX, ItemsSchema, type CouponItems } from "./coupon.ts";
 import { z } from "zod";
+import { CHAT } from "./alliance.ts";
 import { RESOURCES, type Bag, type Origin } from "./balance.ts";
 import { TuningBody, type Tuning } from "./tuning.ts";
 import type { Boss } from "./boss.ts";
@@ -7,8 +9,7 @@ import type { FeedbackKind } from "./account.ts";
 import type { Faction } from "./constants.ts";
 import { SETTINGS, type Setting, type SettingKey } from "./war.ts";
 
-/** Trần của một lần tặng, để gõ thừa số không cũng không làm hỏng máy chủ. */
-export const GIFT = { maxResource: 10_000_000, maxMinutes: 100_000, noteLength: 200 } as const;
+export const GIFT = { noteLength: 200 } as const;
 
 export const AdminLoginBody = z.object({
   name: z.string().trim().min(1).max(40), password: z.string().min(1).max(200),
@@ -23,18 +24,32 @@ export interface AdminLoginMode { passwordOnly: boolean }
 export const GiftBody = z.object({
   /** Gửi lại cùng id thì chỉ cộng một lần. */
   id: z.uuid(),
-  bag: z.partialRecord(z.enum(RESOURCES), z.number().int().min(1).max(GIFT.maxResource, "Mỗi loại tài nguyên tặng tối đa 10 triệu một lần.")),
-  minutes: z.number().int().min(0).max(GIFT.maxMinutes, "Tặng tối đa 100.000 phút rút ngắn một lần."),
+  bag: z.partialRecord(z.enum(RESOURCES), z.number().int().min(1).max(ITEM_MAX, "Số quá lớn.")),
+  minutes: z.number().int().min(0).max(ITEM_MAX, "Số quá lớn."),
+  /** Các món ngoài tài nguyên và phút rút ngắn. */
+  items: ItemsSchema.refine((items) => !["phut", ...RESOURCES].some((id) => id in items), "Tài nguyên và phút rút ngắn gửi ở ô riêng.").default({}),
   note: z.string().trim().max(GIFT.noteLength, "Lời nhắn dài tối đa 200 ký tự."),
   reason: z.string().trim().min(3, "Hãy ghi lý do tặng, ít nhất 3 ký tự.").max(GIFT.noteLength, "Lý do dài tối đa 200 ký tự."),
-}).refine((g) => g.minutes > 0 || Object.keys(g.bag).length > 0, "Hãy nhập ít nhất một thứ để tặng.");
+}).refine((g) => g.minutes > 0 || Object.keys(g.bag).length > 0 || Object.keys(g.items).length > 0, "Hãy nhập ít nhất một thứ để tặng.");
 export type GiftBody = z.infer<typeof GiftBody>;
+
+/** Thông báo hệ thống gửi lên kênh thế giới. id do trang quản trị sinh, nên gửi lại không thành hai dòng. */
+export const AnnouncementBody = z.object({
+  id: z.string().uuid(),
+  text: z.string().trim().min(1, "Hãy viết nội dung thông báo.").max(CHAT.noticeLength, `Thông báo dài tối đa ${CHAT.noticeLength} ký tự.`),
+});
+export type AnnouncementBody = z.infer<typeof AnnouncementBody>;
+export interface Announcement { id: string; at: number; text: string }
+/** missed: các thế giới chưa nhận được, gửi lại thì chỉ tới những nơi đó thêm một lần. */
+export interface AnnouncementResult { missed: number[] }
 
 export interface GiftLine {
   id: string; at: number; admin: string;
   /** null khi tài khoản người chơi đã bị xóa. */
   playerId: string | null; player: string;
   bag: Partial<Bag>; minutes: number; note: string; reason: string;
+  /** items: quà tay thì là các món ngoài `bag` và `minutes`. Lượt nhập mã (có code) thì là cả mã, còn `bag` và `minutes` để trống. */
+  code?: string; items?: CouponItems;
 }
 
 export interface PlayerRow {

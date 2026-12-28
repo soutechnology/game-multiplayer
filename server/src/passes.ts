@@ -1,7 +1,6 @@
 import { BARRIER, barrierAt,
-  BOSS_RULE, FACTIONS, PASS, PASS_NAME, PASS_STAGE_NAME, RINGS, TIER, addTroops, campForce, countTroops, gameDay, gearShare, isAirborne, isFleet, isHungry, parseTroop, passAim, passesBefore, pay, rewardBag, ringAt, warWindow,
-  type Command, type Faction, type PassOrder, type PassSide, type PassStage, type PassView, type Ring, type Task,
-} from "@game/shared";
+  BOSS_RULE, FACTIONS, PASS, PASS_NAME, PASS_STAGE_NAME, RINGS, addTroops, campForce, countTroops, gameDay, gearShare, isAirborne, isFleet, isHungry, parseTroop, passAim, passesBefore, pay, rewardBag, ringAt, warWindow,
+  type Command, type Faction, type PassOrder, type PassSide, type PassStage, type PassView, type Ring, type Task, tuning } from "@game/shared";
 import { randomUUID } from "node:crypto";
 import { CommandError } from "./errors.ts";
 import { logError, type Player, type StoredArmy, type Unit, type Viewer, type World } from "./world.ts";
@@ -68,7 +67,8 @@ export class Passes {
     for (const gate of FACTIONS) {
       for (const ring of RINGS) {
         const aim = passAim(gate, ring);
-        const [x, y] = terrain.nearest(...aim, (tx, ty) => terrain.onMainland(tx, ty)) ?? aim;
+        // Ô liền đất gần nhất có thể rơi ra ngoài cửa, vào giữa Vực Độc, và ải đó không ai công được. Nên chỉ nhận ô ngoài thân vực.
+        const [x, y] = terrain.nearest(...aim, (tx, ty) => terrain.onMainland(tx, ty) && barrierAt(tx, ty)?.gate !== null) ?? aim;
         this.gates.set(key(gate, ring), { gate, ring, x, y, holder: null, broke: [], ban: [], allow: [], loners: true, wall: 1, assault: null, paidDay: 0, rest: {}, dirty: false });
       }
     }
@@ -271,7 +271,7 @@ export class Passes {
     const mine = new Map<Player, number>();
     for (const [player, { army }] of units) {
       const { leaders, troops, food } = army!;
-      const might = Object.entries(troops).reduce((n, [k, count]) => n + TIER[parseTroop(k).tier].power * count, 0);
+      const might = Object.entries(troops).reduce((n, [k, count]) => n + tuning().power[parseTroop(k).tier] * count, 0);
       const lead = 1 + (leaders ? BOSS_RULE.chief + (leaders.deputy ? BOSS_RULE.deputy : 0) + gearShare(player.state.leaders.gear.worn[leaders.chief], "vu_khi") : 0);
       const strength = might * campForce(player.state).power * (isHungry(player.state) || food < 0 ? 0.9 : 1) * lead;
       mine.set(player, (mine.get(player) ?? 0) + strength / reference);

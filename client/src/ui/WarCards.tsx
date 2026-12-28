@@ -1,7 +1,9 @@
 import { useState } from "react";
 import {
-  FACTION_NAME, FLAG, RANK_NAME, RELOCATE, RESOURCES, RESOURCE_NAME, TRADE, homeFaction, isWarLand, maxFlags, ringAt, safeUntil,
+  isOfficer,
+  FACTION_NAME, FLAG, RANK_NAME, MOVE_ORDER, RELOCATE, RESOURCES, RESOURCE_NAME, TRADE, homeFaction, isWarLand, maxFlags, ringAt, safeUntil,
   type AllyNews, type AllyState, type CampState, type FlagView, type OtherEntity, type PlayerInfo,
+  Tile,
 } from "@game/shared";
 import type { GameClient } from "../net.ts";
 import { AidForm, AllyTag, Confirm, FLAG_STATE, flagPrice, newsText } from "./AlliancePanel.tsx";
@@ -39,46 +41,58 @@ export function flagStance(flag: FlagView, ally: AllyState | null, player: Playe
   return { can: "siege", why: "Hạ cờ này rồi thì chỗ đó dành cho liên minh bạn dựng cờ." };
 }
 
-export function FlagInfo({ flag, now, why }: { flag: FlagView; now: number; why: string }) {
+export function FlagInfo({ flag, now, why, onRemove }: { flag: FlagView; now: number; why: string; onRemove?: (() => void) | undefined }) {
   return (
     <>
       <p><AllyTag ally={flag.ally} /> {flag.ally.name}, phe {FACTION_NAME[flag.ally.faction]}</p>
       <p>Cột cờ {FLAG_STATE[flag.state]}{flag.until && `, còn ${duration((flag.until - now) / 1000)}`}.</p>
+      <p>Trong thành có {flag.garrison} trên {flag.room} đạo quân. Đánh từ trong thành thì sức thủ thêm {FLAG.guard * 100}%, và không ai đánh lẻ được quân trong thành.</p>
+      <p>Liên minh đang giữ {num(flag.tiles)} ô đất.</p>
       <p className="muted">{why}</p>
+      {onRemove && <Confirm text="Tháo cột cờ này" onYes={onRemove} />}
     </>
   );
 }
 
 /** Cắm cờ và dời trại, hiện khi bấm vào đất trống. */
-export function LandActions({ x, y, client, ally, player, run, onDone }: { x: number; y: number; client: GameClient; ally: AllyState; player: PlayerInfo; run: Run; onDone: () => void }) {
-  const flags = [...client.getSnapshot().flags.values()].filter((f) => f.ally.id === ally.id);
+export function LandActions({ x, y, client, ally, player, camp, run, onDone }: { x: number; y: number; client: GameClient; ally: AllyState | null; player: PlayerInfo; camp: CampState; run: Run; onDone: () => void }) {
+  const flags = ally ? [...client.getSnapshot().flags.values()].filter((f) => f.ally.id === ally.id) : [];
   const price = flagPrice(flags.length);
-  const plant = canPlant(x, y, flags, ally, player);
-  const relocate = client.inAllyLand(x, y) && (isWarLand(x, y) ? ringAt(x, y) !== "ron_nuoc" : homeFaction(x, y) === player.faction);
+  const plant = ally !== null && canPlant(x, y, client.getSnapshot().flags.values(), ally, player);
+  const water = client.tile(x, y) === Tile.Water;
+  // Chỉ đoán trước để hiện nút: đất nhà phe mình hoặc vùng giữa, trừ Rốn Nước. Máy chủ kiểm tra lại đầy đủ.
+  const livable = !water && (isWarLand(x, y) ? ringAt(x, y) !== "ron_nuoc" : homeFaction(x, y) === player.faction);
+  const relocate = livable && ally !== null && client.inAllyLand(x, y);
   return (
     <>
       {plant && (
         <>
-          <button className="primary" onClick={async () => { if (await run({ t: "flagBuild", x, y })) onDone(); }}>Cắm cờ liên minh</button>
+          <button className="primary" onClick={async () => { if (await run({ t: "flagBuild", x, y })) onDone(); }}>{water ? "Cắm cờ trên biển" : "Cắm cờ liên minh"}</button>
+          {water && <p className="muted">Cờ trên biển giữ vùng nước và bờ quanh nó như cờ trên đất. Chỉ thuyền giữ và hạ được.</p>}
           <p className="muted">{flags.length === 0 ? "Cột đầu tiên miễn phí và không ai hạ được." : `Kho chung trả ${RESOURCES.filter((r) => price[r]).map((r) => `${num(price[r]!)} ${RESOURCE_NAME[r].toLowerCase()}`).join(", ")}.`}</p>
         </>
       )}
+      {livable && isWarLand(x, y) && (relocate || camp.moveOrders > 0) && <p className="warn">Đây là vùng giữa: trại đặt ở đây có thể bị tuyên chiến, bị chiếm, thua nữa thì bị hủy.</p>}
       {relocate && (
         <>
-          {isWarLand(x, y) && <p className="warn">Đây là vùng giữa: trại đặt ở đây có thể bị tuyên chiến, bị chiếm, thua nữa thì bị hủy.</p>}
           <Confirm text="Dời trại tới đây" onYes={async () => { if (await run({ t: "relocate", x, y })) onDone(); }} />
           <p className="muted">Miễn phí {RELOCATE.freeDays} ngày một lần. Dời sớm hơn thì tốn {RELOCATE.trips} chuyến tài nguyên.</p>
         </>
       )}
+      {livable && (camp.moveOrders > 0
+        ? <Confirm text={`Dùng ${MOVE_ORDER.name} (còn ${num(camp.moveOrders)})`} onYes={async () => { if (await run({ t: "relocate", x, y, item: true })) onDone(); }} />
+        : <p className="muted">Muốn dời trại tới đây thì chế {MOVE_ORDER.name} trong Thùng đồ.</p>)}
     </>
   );
 }
 
 /** Chỉ đoán trước để hiện nút, máy chủ vẫn kiểm tra lại đầy đủ. */
-export function canPlant(x: number, y: number, own: readonly FlagView[], ally: AllyState, player: PlayerInfo): boolean {
-  if (ally.rank === "thanh_vien" || own.length >= maxFlags(ally.levels)) return false;
+export function canPlant(x: number, y: number, all: Iterable<FlagView>, ally: AllyState, player: PlayerInfo): boolean {
+  const own = [...all].filter((f) => f.ally.id === ally.id);
+  if (!isOfficer(ally.rank) || own.length >= maxFlags(ally.levels)) return false;
   if (own.length === 0) return !isWarLand(x, y) && homeFaction(x, y) === player.faction;
   if (ally.ruins.some((r) => r.x === x && r.y === y)) return true;
+  if ([...all].some((f) => f.ally.id !== ally.id && Math.hypot(f.x - x, f.y - y) < FLAG.foreignGap)) return false;
   const gaps = own.map((f) => ({ gap: Math.hypot(f.x - x, f.y - y), holds: f.state === "live" || f.state === "burning" }));
   return gaps.every((g) => g.gap >= FLAG.ownGap) && gaps.some((g) => g.holds && g.gap <= FLAG.link);
 }

@@ -17,8 +17,8 @@ type Item = [path: string, icon: IconName, name: string, waiting?: Waiting];
 /** Mỗi nhóm là một việc người quản trị hay làm. */
 const GROUPS: [name: string, items: Item[]][] = [
   ["Theo dõi", [["/", "tong_quan", "Tổng quan"], ["/suc-may", "suc_may", "Trực tuyến và sức máy"], ["/thong-ke", "thong_ke", "Thống kê của cải"], ["/nhat-ky-he-thong", "quan_tri", "Nhật ký hệ thống"]]],
-  ["Người chơi và gian lận", [["/nguoi-choi", "nguoi_choi", "Người chơi"], ["/dieu-tra", "dieu_tra", "Điều tra gian lận", "signs"]]],
-  ["Hỗ trợ người chơi", [["/bao-cao", "bao_cao", "Báo cáo chat", "reports"], ["/gop-y", "gop_y", "Góp ý, báo lỗi", "feedback"], ["/ma-qua", "tang_qua", "Mã quà tặng"], ["/nhat-ky", "tang_qua", "Quà đã tặng"]]],
+  ["Người chơi và gian lận", [["/nguoi-choi", "nguoi_choi", "Người chơi"], ["/ma-moi", "nguoi_choi", "Mã mời chơi thử"], ["/dieu-tra", "dieu_tra", "Điều tra gian lận", "signs"]]],
+  ["Hỗ trợ người chơi", [["/thong-bao", "loa", "Thông báo hệ thống"], ["/bao-cao", "bao_cao", "Báo cáo chat", "reports"], ["/gop-y", "gop_y", "Góp ý, báo lỗi", "feedback"], ["/ma-qua", "tang_qua", "Mã quà tặng"], ["/nhat-ky", "tang_qua", "Quà đã tặng"]]],
   ["Chỉnh game", [["/may-chu", "cai_dat", "Cài đặt máy chủ"], ["/chi-so", "chi_so", "Chỉ số trận"]]],
 ];
 export function Shell({ waiting, startNarrow, worlds, chosen, name, notices, children }: {

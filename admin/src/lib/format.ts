@@ -1,13 +1,14 @@
-import { RESOURCES, RESOURCE_NAME, type ActKind, type Bag } from "@game/shared";
+import { RESOURCES, RESOURCE_NAME, type ActKind, type Bag, couponText, type CouponItems } from "@game/shared";
 
 const whole = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 0 });
 export const num = (n: number) => whole.format(Math.floor(n));
 const clock = new Intl.DateTimeFormat("vi-VN", { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Asia/Ho_Chi_Minh" });
 export const when = (at: number) => clock.format(at);
 
-export function giftText(bag: Partial<Bag>, minutes: number): string {
+export function giftText(bag: Partial<Bag>, minutes: number, items: CouponItems = {}): string {
   const parts = RESOURCES.filter((r) => bag[r]).map((r) => `${num(bag[r]!)} ${RESOURCE_NAME[r].toLowerCase()}`);
   if (minutes) parts.push(`${num(minutes)} phút rút ngắn`);
+  if (Object.keys(items).length) parts.push(couponText(items));
   return parts.join(", ");
 }
 

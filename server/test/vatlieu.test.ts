@@ -79,8 +79,8 @@ describe("đi lấy vật liệu", () => {
     await reboot(() => sql.query(`update camps set lore = jsonb_set(lore, '{materials}', '{"nhua_cay": 20}')`));
     const [seller, buyer] = [await login("BanNhua"), await login("MuaNhua")];
     const held = (d: typeof seller) => Math.floor(d.camp.lore.materials.nhua_cay ?? 0);
-    expect(await seller.command({ t: "tradeOffer", give: { nhua_cay: 21 }, want: { go: 8_400 }, days: 1, to: "MuaNhua" })).toMatch(/không đủ hàng|mức/);
-    expect(await seller.command({ t: "tradeOffer", give: { nhua_cay: 2 }, want: { go: 800 }, days: 1, to: "MuaNhua" })).toBeNull();
+    expect(await seller.command({ t: "tradeOffer", give: { nhua_cay: 21 }, want: { go: 8_400 }, days: 1, to: "Tộc MuaNhua" })).toMatch(/không đủ hàng|mức/);
+    expect(await seller.command({ t: "tradeOffer", give: { nhua_cay: 2 }, want: { go: 800 }, days: 1, to: "Tộc MuaNhua" })).toBeNull();
     expect(held(seller)).toBe(18);
     const offers = () => buyer.all("trade").at(-1)?.state.offers ?? [];
     await buyer.until(() => offers().length === 1);

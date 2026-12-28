@@ -58,6 +58,20 @@ services:
       interval: 3s
       timeout: 5s
       retries: 20
+  # Đường hầm riêng cho trang quản trị, chỉ bật sau lệnh quan-tri-domain. Không mở cổng nào trên máy này.
+  duong-ham-quan-tri:
+    <<: *chung
+    profiles: [quan-tri-domain]
+    image: cloudflare/cloudflared:2026.12.2
+    command: tunnel --no-autoupdate --metrics 127.0.0.1:2000 run
+    depends_on: [admin]
+    environment:
+      TUNNEL_TOKEN: ${ADMIN_TUNNEL_TOKEN:-}
+    healthcheck:
+      test: ["CMD", "cloudflared", "tunnel", "--metrics", "127.0.0.1:2000", "ready"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
   van-hanh:
     <<: *chung
     build: van-hanh

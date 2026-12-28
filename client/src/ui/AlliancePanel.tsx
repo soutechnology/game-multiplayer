@@ -1,12 +1,12 @@
 import { useEffect, useState, type ReactNode } from "react";
 import {
-  ALLIANCE, ALLY_COLORS, GOODS, GOOD_NAME, ALLY_LINE, ALLY_LINES, ALLY_MAX_LEVEL, BRANCH, FLAG, HELP, POINTS, RANK_NAME, RESOURCES, RESOURCE_NAME,
-  allyPrice, canPay, helpsLeft, isWarLand, marksOf, maxFlags,
+  ALLIANCE, ALLY_RANKS, GOODS, GOOD_NAME, ALLY_LINE, ALLY_LINES, ALLY_MAX_LEVEL, BRANCH, EMBLEM_COUNT, FLAG, HELP, POINTS, PROFILE, RANK_LEVEL, RANK_NAME, RANK_USE, RESOURCES, RESOURCE_NAME,
+  allyPrice, allyLevel, canKick, canPay, canPromote, canRecruit, cssColor, garrisonMax, helpsLeft, isOfficer, isWarLand, labelProblem, marksOf, maxFlags,
   type AllyBrief, type AllyListing, type AllyMember, type AllyNews, type AllyState, type Bag, type Goods, type CampState, type FlagView, type PlayerInfo,
 } from "@game/shared";
 import { Cost, Icon, Progress, Sheet, Slider, duration, num, type Run } from "./common.tsx";
+import { Emblem, EmblemPicker } from "./Emblem.tsx";
 
-export const cssColor = (index: number) => `#${ALLY_COLORS[index]!.toString(16).padStart(6, "0")}`;
 export const AllyTag = ({ ally }: { ally: Pick<AllyBrief, "tag" | "color"> }) => <b className="ally-tag" style={{ background: cssColor(ally.color) }}>{ally.tag}</b>;
 
 const time = new Intl.DateTimeFormat("vi-VN", { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit" });
@@ -28,19 +28,19 @@ export function newsText(n: AllyNews): string {
   }
 }
 
-type Tab = "chung" | "nguoi" | "kho" | "hoc" | "co";
-const TABS: Record<Tab, string> = { chung: "Tin tức", nguoi: "Thành viên", kho: "Kho chung", hoc: "Nghiên cứu", co: "Cột cờ" };
+type Tab = "chung" | "nguoi" | "kho" | "hoc" | "co" | "tin" | "hoso";
+const TABS: Record<Tab, string> = { chung: "Tổng quan", nguoi: "Thành viên", kho: "Cống hiến", hoc: "Nghiên cứu", co: "Cột cờ", tin: "Tin tức", hoso: "Quản lý" };
 
 interface Props {
   ally: AllyState | null; allies: readonly AllyListing[] | null; flags: ReadonlyMap<string, FlagView>;
   camp: CampState; player: PlayerInfo; now: number; pace: number; run: Run;
-  onBrowse: () => void; onShow: (x: number, y: number) => void; onPlant: () => void; onClose: () => void;
+  onBrowse: () => void; onShow: (x: number, y: number) => void; onPlant: () => void; onChat: () => void; onClose: () => void;
 }
 
 export function AlliancePanel(props: Props) {
   const { ally, onClose } = props;
   return (
-    <Sheet title={ally ? ally.name : "Liên minh"} icon={ally ? <AllyTag ally={ally} /> : <Icon name="lien_minh" size={52} />} onClose={onClose} wide>
+    <Sheet title={ally ? `[${ally.tag}] ${ally.name}` : "Liên minh"} icon={ally ? <Emblem emblem={ally.emblem} color={ally.color} /> : <Icon name="lien_minh" size={52} />} onClose={onClose} wide>
       {ally ? <Inside {...props} ally={ally} /> : <Outside {...props} />}
     </Sheet>
   );
@@ -50,10 +50,15 @@ export function AlliancePanel(props: Props) {
 
 function Outside({ allies, camp, run, onBrowse }: Props) {
   const [creating, setCreating] = useState(false);
+  const [search, setSearch] = useState("");
   useEffect(onBrowse, [onBrowse]);
   if (creating) return <Create camp={camp} run={run} onBack={() => setCreating(false)} />;
+  const mine = marksOf(camp);
+  const wanted = search.trim().toLowerCase();
+  const found = [...(allies ?? [])].filter((a) => !wanted || a.name.toLowerCase().includes(wanted) || a.tag.toLowerCase().includes(wanted)).sort((a, b) => b.power - a.power);
   return (
-    <>
+    <div className="cols">
+      <div className="col">
       <p>Cùng liên minh thì được báo ngay khi có người bị đánh, gửi tài nguyên cho nhau, và làm nhanh hơn khi ở trong đất liên minh.</p>
       {allies !== null && (() => {
         const asked = allies.some((a) => a.asked && a.tag.startsWith("LQ") && a.name.startsWith("Làm Quen"));
@@ -67,34 +72,51 @@ function Outside({ allies, camp, run, onBrowse }: Props) {
         );
       })()}
       <button onClick={() => setCreating(true)}>Lập liên minh mới</button>
+      </div>
+      <div className="col">
       <h3>Liên minh trong phe của bạn</h3>
-      {allies === null ? <p className="muted">Đang tải…</p> : allies.length === 0 && <p className="muted">Phe bạn chưa có liên minh nào. Hãy là người đầu tiên.</p>}
-      {allies?.map((a) => (
-        <div key={a.id} className="line">
-          <AllyTag ally={a} />
-          <div><strong>{a.name}</strong><small>{a.members}/{ALLIANCE.maxMembers} người, {a.open ? "vào tự do" : "phải chờ duyệt"}</small></div>
-          <button disabled={a.asked || a.members >= ALLIANCE.maxMembers} onClick={async () => { if (await run({ t: "allyJoin", ally: a.id })) onBrowse(); }}>
-            {a.asked ? "Đang chờ duyệt" : a.members >= ALLIANCE.maxMembers ? "Đã đủ người" : a.open ? "Vào" : "Xin vào"}
-          </button>
-        </div>
-      ))}
-    </>
+      {allies !== null && allies.length > 5 && <label className="field">Tìm theo tên hay ký hiệu<input value={search} onChange={(e) => setSearch(e.target.value)} /></label>}
+      {allies === null ? <p className="muted">Đang tải…</p> : allies.length === 0 ? <p className="muted">Phe bạn chưa có liên minh nào. Hãy là người đầu tiên.</p> : found.length === 0 && <p className="muted">Không có liên minh nào khớp.</p>}
+      {found.map((a) => {
+        const full = a.members >= ALLIANCE.maxMembers, low = mine < a.minMarks;
+        return (
+          <article key={a.id} className="ally-card">
+            <Emblem emblem={a.emblem} color={a.color} size={52} />
+            <div>
+              <strong>[{a.tag}] {a.name}</strong>
+              <small>Chủ: {a.leader}. {a.members}/{ALLIANCE.maxMembers} người, lực chiến {num(a.power)}</small>
+              <small className={low ? "warn" : ""}>{a.open ? "Vào tự do" : "Phải chờ duyệt"}{a.minMarks > 0 && `, từ Bậc Trại ${a.minMarks}`}</small>
+              {a.intro && <p>{a.intro}</p>}
+            </div>
+            <button className="primary" disabled={a.asked || full || low} onClick={async () => { if (await run({ t: "allyJoin", ally: a.id })) onBrowse(); }}>
+              {a.asked ? "Đang chờ duyệt" : full ? "Đã đủ người" : low ? "Chưa đủ bậc" : a.open ? "Vào" : "Xin vào"}
+            </button>
+          </article>
+        );
+      })}
+      </div>
+    </div>
   );
 }
 
 function Create({ camp, run, onBack }: { camp: CampState; run: Run; onBack: () => void }) {
   const [name, setName] = useState("");
   const [tag, setTag] = useState("");
-  const [color, setColor] = useState(0);
+  const [emblem, setEmblem] = useState(() => Math.floor(Math.random() * EMBLEM_COUNT));
+  const [tried, setTried] = useState(false);
   const { marks, cost } = ALLIANCE.create;
   const block = marksOf(camp) < marks ? `Cần Bậc Trại ${marks}.` : canPay(camp, cost) ? null : "Chưa đủ tài nguyên.";
+  const badName = labelProblem(name, "tên liên minh", PROFILE.name);
+  const badTag = labelProblem(tag, "ký hiệu", PROFILE.tag);
+  // Đang gõ thì chỉ báo khi đã nhập gì đó; bấm lập rồi thì báo cả ô còn trống.
+  const show = (value: string, problem: string | null) => (value.trim() || tried) && problem ? <small className="warn" role="alert">{problem}</small> : null;
   return (
-    <form className="block" onSubmit={(e) => { e.preventDefault(); void run({ t: "allyCreate", name: name.trim(), tag: tag.trim(), color }); }}>
-      <label className="field">Tên liên minh<input value={name} onChange={(e) => setName(e.target.value)} minLength={3} maxLength={24} required pattern="[\p{L}\p{M}\p{N}_ ]+" title="Chỉ gồm chữ, số, dấu cách" /></label>
-      <label className="field">Ký hiệu, 2 đến 4 ký tự<input value={tag} onChange={(e) => setTag(e.target.value.toUpperCase())} minLength={2} maxLength={4} required pattern="[\p{L}\p{M}\p{N}_ ]+" title="Chỉ gồm chữ và số" /></label>
-      <fieldset className="swatches" aria-label="Màu cờ">
-        {ALLY_COLORS.map((_, i) => <button key={i} type="button" className={i === color ? "on" : ""} style={{ background: cssColor(i) }} onClick={() => setColor(i)} aria-label={`Màu ${i + 1}`} aria-pressed={i === color} />)}
-      </fieldset>
+    <form className="block" noValidate onSubmit={(e) => { e.preventDefault(); setTried(true); if (!badName && !badTag && !block) void run({ t: "allyCreate", name: name.trim(), tag: tag.trim(), emblem }); }}>
+      {/* Không dùng maxLength và không đổi chữ lúc đang gõ: bộ gõ tiếng Việt làm cả hai sai. */}
+      <label className="field">Tên liên minh, {PROFILE.name[0]} đến {PROFILE.name[1]} ký tự<input value={name} onChange={(e) => setName(e.target.value)} aria-invalid={Boolean(name && badName)} />{show(name, badName)}</label>
+      <label className="field">Ký hiệu, {PROFILE.tag[0]} đến {PROFILE.tag[1]} ký tự<input className="upper" value={tag} onChange={(e) => setTag(e.target.value)} aria-invalid={Boolean(tag && badTag)} />{show(tag, badTag)}</label>
+      <p>Huy hiệu. Màu địa bàn được bốc ngẫu nhiên lúc lập.</p>
+      <EmblemPicker value={emblem} color={0x8a6a3a} onChange={setEmblem} />
       <Cost cost={cost} camp={camp} />
       {block && <p className="warn">{block}</p>}
       <div className="row"><button className="primary" disabled={block !== null}>Lập liên minh</button><button type="button" onClick={onBack}>Quay lại</button></div>
@@ -107,13 +129,14 @@ function Create({ camp, run, onBack }: { camp: CampState; run: Run; onBack: () =
 function Inside(props: Props & { ally: AllyState }) {
   const [tab, setTab] = useState<Tab>("chung");
   const { ally } = props;
-  const Page = { chung: News, nguoi: Members, kho: Treasury, hoc: Studies, co: Flags }[tab];
+  const officer = isOfficer(ally.rank);
+  const Page = { chung: Overview, nguoi: Members, kho: Contribution, hoc: Studies, co: Flags, tin: News, hoso: Manage }[tab];
   return (
     <>
       <div className="tabs" role="tablist">
-        {(Object.keys(TABS) as Tab[]).map((t) => (
+        {(Object.keys(TABS) as Tab[]).filter((t) => t !== "hoso" || officer).map((t) => (
           <button key={t} role="tab" aria-selected={t === tab} className={t === tab ? "on" : ""} onClick={() => setTab(t)}>
-            {TABS[t]}{t === "nguoi" && ally.requests.length > 0 && ` (${ally.requests.length} chờ)`}
+            {TABS[t]}{t === "nguoi" && ally.requests.length > 0 && <i className="count">{ally.requests.length}</i>}
           </button>
         ))}
       </div>
@@ -124,90 +147,195 @@ function Inside(props: Props & { ally: AllyState }) {
 
 type PageProps = Props & { ally: AllyState };
 
-function News({ ally, player, camp, now, pace, run, onShow }: PageProps) {
+function Overview({ ally, player, camp, pace, now, run, onShow, onChat }: PageProps) {
   const me = ally.members.find((m) => m.id === player.id);
-  const boosts = ALLY_LINES.filter((l) => l !== "cam_co" && ally.levels[l]);
+  const boosts = ALLY_LINES.filter((l) => l !== "cam_co" && l !== "cap" && ally.levels[l]);
+  const leader = ally.members.find((m) => m.rank === "chu");
+  const top = ally.members.filter((m) => m.weekGiven || m.weekHelped).sort((a, b) => b.weekGiven - a.weekGiven || b.weekHelped - a.weekHelped).slice(0, 3);
+  const stats: [string, string][] = [
+    ["Lực chiến", num(ally.power)],
+    ["Thành viên", `${ally.members.length}/${ALLIANCE.maxMembers}`],
+    ["Đang chơi", num(ally.members.filter((m) => m.online).length)],
+    ["Đất giữ", `${num(ally.tiles)} ô`],
+  ];
   return (
-    <div className="block">
+    <div className="block luoi">
+      <div className="ally-banner" style={{ borderColor: cssColor(ally.color) }}>
+        <Emblem emblem={ally.emblem} color={ally.color} size={88} />
+        <div>
+          <h3>{ally.name}</h3>
+          <small>Liên minh cấp {allyLevel(ally.levels)}. Chủ: {leader?.name}. Bạn là R{RANK_LEVEL[ally.rank]} {RANK_NAME[ally.rank]}.</small>
+          {ally.intro && <p>{ally.intro}</p>}
+        </div>
+        <dl className="stats">{stats.map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>
+      </div>
+      <div className="ally-notice">
+        <strong>Thông báo</strong>
+        <p>{ally.notice || <span className="muted">Chưa có thông báo nào. {isOfficer(ally.rank) && "Viết ở mục Quản lý."}</span>}</p>
+      </div>
+      <div className="row">
+        <button className="primary" disabled={ally.toHelp === 0} onClick={() => run({ t: "allyHelp" })}>
+          <Icon name="lien_minh" />{ally.toHelp ? `Giúp hết (${ally.toHelp})` : "Chưa có việc cần giúp"}
+        </button>
+        <button onClick={onChat}><Icon name="chat" />Chat liên minh</button>
+      </div>
+      {ally.toHelp > 0 && <p className="muted">Mỗi việc nhanh thêm {percent(HELP.share)}. Còn được điểm nghề cho {Math.max(0, helpsLeft(camp, pace))} việc hôm nay.</p>}
       <p className={`outlook ${me?.inLand ? "good" : "mid"}`}>
         {me?.inLand
           ? boosts.length ? `Trại bạn nằm trong đất liên minh: ${boosts.map((l) => `${{ khai_thac: "thu thập", nghien_cuu: "học", luyen_binh: "luyện lính" }[l as "khai_thac"]} nhanh hơn ${percent(ally.levels[l] * ALLY_LINE[l].step)}`).join(", ")}.` : "Trại bạn nằm trong đất liên minh. Chủ liên minh nâng nghiên cứu thì bạn được làm nhanh hơn."
           : "Trại bạn đang ở ngoài đất liên minh nên chưa được làm nhanh hơn. Hãy bấm vào một chỗ trống trong đất liên minh trên bản đồ để dời trại tới."}
       </p>
-      {ally.toHelp > 0 && (
-        <div className="job">
-          <div className="job-head"><strong>Đồng minh đang có {ally.toHelp} việc cần giúp</strong><span>Còn được điểm {Math.max(0, helpsLeft(camp, pace))} việc hôm nay</span></div>
-          <p className="muted">Mỗi việc nhanh thêm {percent(HELP.share)}, ít nhất {HELP.leastSeconds} giây. Bạn được điểm nghề Quây quần.</p>
-          <button className="primary" onClick={() => run({ t: "allyHelp" })}><Icon name="lien_minh" />Giúp hết</button>
-        </div>
-      )}
       {ally.incoming.map((a) => (
         <div key={a.id} className="job"><div className="job-head"><strong>{a.from} gửi {listBag(a.bag)}</strong><span>Còn {duration((a.arriveAt - now) / 1000)}</span></div></div>
       ))}
-      {ally.news.length === 0 && <p className="muted">Chưa có tin gì. Khi có người bị đánh hoặc cờ bị đốt, cả liên minh sẽ thấy ở đây.</p>}
-      {ally.news.map((n) => (
-        <article key={n.id} className={`report ${n.kind === "alarm" || n.kind === "burning" || n.kind === "lost" ? "lost" : n.kind === "text" ? "" : "won"}`}>
-          <header><span>{newsText(n)}</span><time>{time.format(n.at)}</time></header>
-          {"x" in n && n.x !== undefined && n.y !== undefined && <button className="link" onClick={() => onShow(n.x!, n.y!)}>Xem trên bản đồ</button>}
-        </article>
-      ))}
+      <div>
+        <h3>Góp sức nhiều nhất tuần này</h3>
+        {top.length === 0 && <p className="muted">Tuần này chưa ai góp hay giúp.</p>}
+        {top.map((m, i) => <div key={m.id} className="line"><b className={`ally-place p${i + 1}`}>{i + 1}</b><div><strong>{m.name}</strong><small>Góp {num(m.weekGiven)}, giúp {num(m.weekHelped)} việc</small></div></div>)}
+      </div>
+      <div>
+        <h3>Tin mới</h3>
+        {ally.news.length === 0 && <p className="muted">Chưa có tin gì.</p>}
+        {ally.news.slice(0, 3).map((n) => <NewsItem key={n.id} n={n} onShow={onShow} />)}
+      </div>
     </div>
   );
 }
 
-function Members({ ally, player, camp, run, onShow }: PageProps) {
+function NewsItem({ n, onShow }: { n: AllyNews; onShow: Props["onShow"] }) {
+  return (
+    <article className={`report ${n.kind === "alarm" || n.kind === "burning" || n.kind === "lost" ? "lost" : n.kind === "text" ? "" : "won"}`}>
+      <header><span>{newsText(n)}</span><time>{time.format(n.at)}</time></header>
+      {"x" in n && n.x !== undefined && n.y !== undefined && <button className="link" onClick={() => onShow(n.x!, n.y!)}>Xem trên bản đồ</button>}
+    </article>
+  );
+}
+
+function News({ ally, onShow }: PageProps) {
+  return (
+    <div className="block">
+      {ally.news.length === 0 && <p className="muted">Chưa có tin gì. Khi có người bị đánh hoặc cờ bị đốt, cả liên minh sẽ thấy ở đây.</p>}
+      {ally.news.map((n) => <NewsItem key={n.id} n={n} onShow={onShow} />)}
+    </div>
+  );
+}
+
+const seen = (m: AllyMember, now: number) => m.online ? "đang chơi" : `vắng ${now - m.seenAt < 3_600_000 ? "dưới 1 giờ" : now - m.seenAt < 86_400_000 ? `${Math.floor((now - m.seenAt) / 3_600_000)} giờ` : `${Math.floor((now - m.seenAt) / 86_400_000)} ngày`}`;
+
+function Members({ ally, player, camp, now, run, onShow }: PageProps) {
   const [opened, setOpened] = useState<string | null>(null);
   const [aiding, setAiding] = useState<AllyMember | null>(null);
-  const officer = ally.rank !== "thanh_vien";
-  const order = { chu: 0, pho: 1, thanh_vien: 2 };
   if (aiding) {
     return <AidForm ally={ally} camp={camp} to={aiding} run={run} onBack={() => setAiding(null)} />;
   }
   return (
     <div className="block">
-      {officer && ally.requests.map((r) => (
-        <div key={r.id} className="line">
-          <div><strong>{r.name}</strong><small>Bậc Trại {r.marks}, xin vào</small></div>
-          <button className="primary" onClick={() => run({ t: "allyAnswer", player: r.id, accept: true })}>Nhận</button>
-          <button onClick={() => run({ t: "allyAnswer", player: r.id, accept: false })}>Từ chối</button>
-        </div>
-      ))}
-      <p className="muted">{ally.members.length}/{ALLIANCE.maxMembers} người, {ally.members.filter((m) => m.online).length} đang chơi. {ally.open ? "Ai cùng phe cũng vào được." : "Người mới phải chờ duyệt."}</p>
-      {officer && <button onClick={() => run({ t: "allyOpen", open: !ally.open })}>{ally.open ? "Chuyển sang phải duyệt" : "Cho vào tự do"}</button>}
-      {[...ally.members].sort((a, b) => order[a.rank] - order[b.rank] || Number(b.online) - Number(a.online) || b.given - a.given).map((m) => (
-        <div key={m.id} className="member">
-          <button className="line" aria-expanded={opened === m.id} onClick={() => setOpened(opened === m.id ? null : m.id)}>
-            <i className={m.online ? "online" : "away"} title={m.online ? "Đang chơi" : "Không trực tuyến"} />
-            <span><strong>{m.name}</strong><small>{RANK_NAME[m.rank]}, Bậc Trại {m.marks}, {m.inLand ? "trong đất liên minh" : "ngoài đất liên minh"}</small></span>
-            <small>góp {num(m.given)}</small>
-          </button>
-          {opened === m.id && (
-            <div className="row">
-              <button onClick={() => onShow(m.camp.x, m.camp.y)}>Xem trại</button>
-              {m.id !== player.id && <button className="primary" onClick={() => setAiding(m)}>Gửi tài nguyên</button>}
-              {m.id !== player.id && ally.rank === "chu" && (
-                <>
-                  <button onClick={() => run({ t: "allyRank", player: m.id, rank: m.rank === "pho" ? "thanh_vien" : "pho" })}>{m.rank === "pho" ? "Thôi làm phó" : "Cho làm phó"}</button>
-                  <Confirm text="Giao quyền chủ" onYes={() => run({ t: "allyRank", player: m.id, rank: "chu" })} />
-                </>
-              )}
-              {m.id !== player.id && (ally.rank === "chu" || (ally.rank === "pho" && m.rank === "thanh_vien")) && <Confirm text="Mời ra" onYes={() => run({ t: "allyKick", player: m.id })} />}
+      {canRecruit(ally.rank) && ally.requests.length > 0 && (
+        <>
+          <h3>Đang xin vào</h3>
+          {ally.requests.map((r) => (
+            <div key={r.id} className="line">
+              <div><strong>{r.name}</strong><small>Bậc Trại {r.marks}</small></div>
+              <button className="primary" onClick={() => run({ t: "allyAnswer", player: r.id, accept: true })}>Nhận</button>
+              <button onClick={() => run({ t: "allyAnswer", player: r.id, accept: false })}>Từ chối</button>
             </div>
-          )}
-        </div>
-      ))}
+          ))}
+        </>
+      )}
+      {ALLY_RANKS.map((rank) => {
+        const group = ally.members.filter((m) => m.rank === rank).sort((a, b) => Number(b.online) - Number(a.online) || b.power - a.power);
+        if (!group.length) return null;
+        return (
+          <section key={rank} className="rank-group">
+            <header><b>R{RANK_LEVEL[rank]}</b><h3>{RANK_NAME[rank]}</h3><span>{group.length} người</span></header>
+            <p className="muted">{RANK_USE[rank]}</p>
+            {group.map((m) => (
+              <div key={m.id} className="member">
+                <button className="line" aria-expanded={opened === m.id} onClick={() => setOpened(opened === m.id ? null : m.id)}>
+                  <i className={m.online ? "online" : "away"} title={m.online ? "Đang chơi" : "Không trực tuyến"} />
+                  <span><strong>{m.name}{m.id === player.id && " (bạn)"}</strong><small>Bậc Trại {m.marks}, {seen(m, now)}{!m.inLand && ", ngoài đất"}</small></span>
+                  <span className="ally-figure"><strong>{num(m.power)}</strong><small>lực chiến</small></span>
+                </button>
+                {opened === m.id && (
+                  <>
+                    <p className="muted">Đã góp {num(m.given)}, giúp {num(m.helped)} việc. {m.inLand ? "Trại trong đất liên minh." : "Trại ngoài đất liên minh."}</p>
+                    <div className="row">
+                      <button onClick={() => onShow(m.camp.x, m.camp.y)}>Xem trại</button>
+                      {m.id !== player.id && <button className="primary" onClick={() => setAiding(m)}>Gửi tài nguyên</button>}
+                      {m.id !== player.id && ALLY_RANKS.filter((to) => to !== "chu" && to !== m.rank && canPromote(ally.rank, m.rank, to)).map((to) => (
+                        <button key={to} onClick={() => run({ t: "allyRank", player: m.id, rank: to })}>{RANK_LEVEL[to] > RANK_LEVEL[m.rank] ? "Lên" : "Xuống"} R{RANK_LEVEL[to]}</button>
+                      ))}
+                      {m.id !== player.id && ally.rank === "chu" && <Confirm text="Giao quyền chủ" onYes={() => run({ t: "allyRank", player: m.id, rank: "chu" })} />}
+                      {m.id !== player.id && canKick(ally.rank, m.rank) && <Confirm text="Mời ra" onYes={() => run({ t: "allyKick", player: m.id })} />}
+                    </div>
+                  </>
+                )}
+              </div>
+            ))}
+          </section>
+        );
+      })}
       <Confirm text={ally.members.length === 1 ? "Giải tán liên minh" : "Rời liên minh"} onYes={() => run({ t: "allyLeave" })} />
       {ally.members.length === 1 && <p className="muted">Bạn là người cuối cùng. Rời đi thì liên minh mất, cả cờ và kho chung.</p>}
     </div>
   );
 }
 
-function Treasury({ ally, camp, run }: PageProps) {
+function Contribution({ ally, player, camp, run }: PageProps) {
+  const [all, setAll] = useState(false);
+  const value = (m: AllyMember) => (all ? [m.given, m.helped] : [m.weekGiven, m.weekHelped]) as [number, number];
+  const board = [...ally.members].sort((a, b) => value(b)[0] - value(a)[0] || value(b)[1] - value(a)[1]);
   return (
-    <div className="block">
-      <p>Kho chung dùng để nghiên cứu và cắm cờ. Tài nguyên góp vào không rút ra được.</p>
-      <ul className="cost">{RESOURCES.map((r) => <li key={r} aria-label={RESOURCE_NAME[r]}><Icon name={r} size={24} />{num(ally.treasury[r])}</li>)}</ul>
-      <BagForm camp={camp} limit={ally.giveLeft} title="Góp vào kho" action="Góp" hint={`Mỗi ngày góp được tối đa ${ALLIANCE.giveTrips} chuyến, tính lại lúc 5 giờ sáng.`} onSend={(bag) => run({ t: "allyGive", bag })} />
+    <div className="cols">
+      <div className="col">
+        <h3>Kho chung</h3>
+        <p>Dùng để nghiên cứu và cắm cờ. Tài nguyên góp vào không rút ra được.</p>
+        <ul className="cost">{RESOURCES.map((r) => <li key={r} aria-label={RESOURCE_NAME[r]}><Icon name={r} size={24} />{num(ally.treasury[r])}</li>)}</ul>
+        <BagForm camp={camp} limit={ally.giveLeft} title="Góp vào kho" action="Góp" hint={`Mỗi ngày góp được tối đa ${ALLIANCE.giveTrips} chuyến, tính lại lúc 5 giờ sáng.`} onSend={(bag) => run({ t: "allyGive", bag })} />
+      </div>
+      <div className="col">
+        <h3>Bảng cống hiến</h3>
+        <div className="row">
+          <button className={all ? "" : "primary"} aria-pressed={!all} onClick={() => setAll(false)}>Tuần này</button>
+          <button className={all ? "primary" : ""} aria-pressed={all} onClick={() => setAll(true)}>Từ trước tới nay</button>
+        </div>
+        {!all && <p className="muted">Tính lại lúc 22 giờ tối Chủ nhật.</p>}
+        {board.map((m, i) => (
+          <div key={m.id} className={`line ${m.id === player.id ? "me" : ""}`}>
+            <b className={`ally-place p${i + 1}`}>{i + 1}</b>
+            <div><strong>{m.name}</strong><small>R{RANK_LEVEL[m.rank]} {RANK_NAME[m.rank]}</small></div>
+            <span className="ally-figure"><strong>{num(value(m)[0])}</strong><small>giúp {num(value(m)[1])}</small></span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function Manage({ ally, run }: PageProps) {
+  const [notice, setNotice] = useState(ally.notice);
+  const [intro, setIntro] = useState(ally.intro);
+  const [minMarks, setMinMarks] = useState(String(ally.minMarks));
+  const marks = Number(minMarks);
+  const badMarks = !Number.isInteger(marks) || marks < 0 || marks > PROFILE.maxMinMarks ? `Bậc Trại là số nguyên từ 0 đến ${PROFILE.maxMinMarks}.` : null;
+  const over = (text: string, max: number) => text.trim().length > max;
+  const changed = notice.trim() !== ally.notice || intro.trim() !== ally.intro || marks !== ally.minMarks;
+  const count = (text: string, max: number) => <small className={over(text, max) ? "warn" : "muted"}>{text.trim().length}/{max} ký tự{over(text, max) && ", hãy bớt lại"}</small>;
+  return (
+    <div className="cols">
+      <form className="col" noValidate onSubmit={(e) => { e.preventDefault(); void run({ t: "allyProfile", notice: notice.trim(), intro: intro.trim(), minMarks: marks }); }}>
+        <label className="field">Thông báo cho thành viên<textarea rows={4} value={notice} onChange={(e) => setNotice(e.target.value)} />{count(notice, PROFILE.notice)}</label>
+        <label className="field">Giới thiệu, người ngoài đọc được<textarea rows={2} value={intro} onChange={(e) => setIntro(e.target.value)} />{count(intro, PROFILE.intro)}</label>
+        <label className="field">Bậc Trại tối thiểu để vào, 0 là không đòi<input type="number" inputMode="numeric" value={minMarks} onChange={(e) => setMinMarks(e.target.value)} />{badMarks && <small className="warn" role="alert">{badMarks}</small>}</label>
+        <button className="primary" disabled={!changed || badMarks !== null || over(notice, PROFILE.notice) || over(intro, PROFILE.intro)}>{changed ? "Lưu hồ sơ" : "Đã lưu"}</button>
+      </form>
+      <div className="col">
+        <h3>Cách vào liên minh</h3>
+        <p>{ally.open ? "Ai cùng phe cũng vào được." : "Người mới phải chờ R3 trở lên duyệt."}</p>
+        <button onClick={() => run({ t: "allyOpen", open: !ally.open })}>{ally.open ? "Chuyển sang phải duyệt" : "Cho vào tự do"}</button>
+        <h3>Huy hiệu</h3>
+        <EmblemPicker value={ally.emblem} color={ally.color} onChange={(emblem) => void run({ t: "allyProfile", emblem })} />
+      </div>
     </div>
   );
 }
@@ -215,7 +343,7 @@ function Treasury({ ally, camp, run }: PageProps) {
 function Studies({ ally, now, pace, run }: PageProps) {
   const { study } = ally;
   return (
-    <div className="block">
+    <div className="block luoi">
       {study && (
         <div className="job">
           <div className="job-head"><strong>Đang nghiên cứu {ALLY_LINE[study.line].name}</strong><span>Còn {duration((study.endAt - now) / 1000)}</span></div>
@@ -226,7 +354,11 @@ function Studies({ ally, now, pace, run }: PageProps) {
       {ALLY_LINES.map((line) => {
         const { name, use, step } = ALLY_LINE[line];
         const level = ally.levels[line];
-        const show = (n: number) => (line === "cam_co" ? `${FLAG.baseCount + n} cột` : `nhanh hơn ${percent(n * step)}`);
+        const show = (n: number) => {
+          const next = { ...ally.levels, [line]: n };
+          if (line === "cap") return `liên minh cấp ${allyLevel(next)}: ${maxFlags(next)} cột cờ, mỗi thành chứa ${garrisonMax(next)} đạo`;
+          return line === "cam_co" ? `${maxFlags(next)} cột cờ` : `nhanh hơn ${percent(n * step)}`;
+        };
         const { cost, seconds } = allyPrice(level + 1);
         const short = RESOURCES.some((r) => ally.treasury[r] < (cost[r] ?? 0));
         return (
@@ -263,16 +395,22 @@ function Flags({ ally, flags, now, onShow, onPlant, pace }: PageProps) {
   const own = [...flags.values()].filter((f) => f.ally.id === ally.id);
   const max = maxFlags(ally.levels);
   return (
-    <div className="block">
+    <div className="cols">
+      <div className="col">
       <p>Mỗi cột cờ giữ đất quanh nó {FLAG.radius} ô. Cột mới phải cách một cột đang giữ đất không quá {FLAG.link} ô, nên đất nở dần ra. Mất một cột thì những cột đứt khỏi gốc cũng thôi giữ đất.</p>
       <p>Ở vùng giữa, phe khác đem quân tới đốt cờ trong {duration(FLAG.burnSeconds / pace)} thì cờ mất và chỗ đó thuộc về họ. Cờ ở vùng rìa thì an toàn.</p>
+      <p className="gain"><span>Cấp liên minh</span><span>{allyLevel(ally.levels)}</span></p>
       <p className="gain"><span>Cột cờ</span><span>{own.length} / {max}</span></p>
-      {own.length < max && (ally.rank === "thanh_vien" ? <p className="muted">Chủ liên minh và phó mới cắm được cờ.</p> : (
+      <p className="gain"><span>Đất đang giữ</span><span>{num(ally.tiles)} ô</span></p>
+      <p className="muted">Đất hai liên minh chồng nhau thì thuộc về bên cắm cờ trước. Thành viên khai thác trên đất mình thì kho chung được thêm {percent(ally.share)}.</p>
+      {own.length < max && (!isOfficer(ally.rank) ? <p className="muted">Chủ liên minh và phó mới cắm được cờ.</p> : (
         <>
           <p className="gain"><span>Giá cột kế tiếp, trả từ kho chung</span><span>{own.length === 0 ? "miễn phí" : listBag(flagPrice(own.length))}</span></p>
           <button className="primary" onClick={onPlant}>Chọn chỗ cắm cờ trên bản đồ</button>
         </>
       ))}
+      </div>
+      <div className="col">
       {ally.ruins.map((r) => (
         <div key={`${r.x},${r.y}`} className="line">
           <div><strong>Nền cờ vừa chiếm được</strong><small>Giữ chỗ cho liên minh mình thêm {duration((r.until - now) / 1000)}</small></div>
@@ -285,6 +423,7 @@ function Flags({ ally, flags, now, onShow, onPlant, pace }: PageProps) {
           <button onClick={() => onShow(f.x, f.y)}>Xem</button>
         </div>
       ))}
+      </div>
     </div>
   );
 }

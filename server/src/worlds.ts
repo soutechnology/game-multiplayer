@@ -23,7 +23,7 @@ const RESTART_MS = 3_000;
 const STOP_MS = 40_000;
 
 /** Phần cấu hình mà thế giới phụ nhận từ thế giới 1. */
-export interface BranchOptions { databaseUrl: string; appOrigins: string[]; pace: number; supportUrl: string | null; trustProxy: string[]; logger: boolean }
+export interface BranchOptions { databaseUrl: string; appOrigins: string[]; pace: number; supportUrl: string | null; trustProxy: string[]; logger: boolean; inviteGate: boolean }
 export type ToBranch =
   | { t: "start"; world: number; options: BranchOptions }
   | { t: "socket"; url: string; headers: IncomingMessage["headers"] }

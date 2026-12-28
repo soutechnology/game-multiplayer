@@ -66,6 +66,8 @@ const TUCK = 1.2;
 const DEEP = 16;
 /** Bán kính huy hiệu mang mặt tướng, nổi phía trên đạo quân. */
 const BADGE = 21;
+/** Bề rộng thanh máu lớn lúc đang đánh. */
+const BAR_WIDTH = 76;
 
 export interface Model { body: Record<string, Texture>; tint: Record<string, Texture>; left: "chua" | "dang_tai" | "xong"; /** Các gói hình đang mượn, trả lại khi không còn ai mặc. */ holds: Hold[]; gone: boolean }
 const models = new Map<string, { loading: Promise<Model>; wearers: number }>();
@@ -156,6 +158,12 @@ export class Actor extends Container {
   private readonly members: Member[] = [];
   private readonly ring = new Graphics();
   private readonly bar = new Graphics();
+  /** Thanh nộ của chủ tướng, dưới thanh máu và thể lực lúc đang đánh. */
+  private readonly rage = new Graphics();
+  private rageKey = "";
+  /** Thanh máu và thể lực nhỏ lúc không đánh. */
+  private readonly vitals = new Graphics();
+  private vitalsKey = "";
   private readonly text: Text;
   /** Thanh đầy dần dưới tên đạo đang thu thập. */
   private readonly gauge = new Container();
@@ -225,7 +233,7 @@ export class Actor extends Container {
     });
     this.members.push(...men);
     this.company.addChild(...[...men].sort((a, b) => a.baseY - b.baseY).map((m) => m.root));
-    this.addChild(this.company, this.bar);
+    this.addChild(this.company, this.bar, this.rage, this.vitals);
 
     this.text = label(look.label, 13, 0x26303d);
     this.text.anchor.set(0.5, 0);
@@ -323,6 +331,44 @@ export class Actor extends Container {
   /** Phần quân còn đứng được, từ 0 đến 1. Số hình trong đội thưa đi theo. */
   setStrength(share: number): void { this.strength = Math.max(0, Math.min(1, share)); }
 
+  /** Thanh máu và thể lực trên đầu đạo, từ 0 đến 1. null thì ẩn thanh đó.
+   * Đang đánh thì đã có thanh máu lớn, thanh thể lực nằm sát ngay dưới và dài bằng nó. */
+  setVitals(health: number | null, vigor: number | null): void {
+    const fighting = this.bar.visible;
+    if (fighting) health = null;
+    const width = fighting ? BAR_WIDTH : 56;
+    const wide = (part: number) => Math.max(part > 0 ? 3 : 0, Math.round(width * Math.max(0, Math.min(1, part))));
+    const key = `${health === null ? "" : wide(health)}:${vigor === null ? "" : wide(vigor)}:${this.top}:${width}`;
+    this.vitals.visible = health !== null || vigor !== null;
+    if (key === this.vitalsKey) return;
+    this.vitalsKey = key;
+    this.vitals.clear();
+    // Viền của thanh lớn rộng 2, của thanh nhỏ rộng 1, để hai khung ngoài bằng nhau.
+    const edge = fighting ? 2 : 1;
+    const row = (part: number, y: number, color: number) => {
+      this.vitals.roundRect(-width / 2 - edge, y - 1, width + edge * 2, 7, 3).fill({ color: 0x26303d, alpha: 0.9 });
+      if (part > 0) this.vitals.roundRect(-width / 2, y, wide(part), 5, 2).fill(color);
+    };
+    const y = this.top + 26;
+    if (health !== null) row(health, y, health > 0.5 ? 0x4fa35a : health > 0.2 ? 0xe0a01f : 0xc9402c);
+    if (vigor !== null) row(vigor, fighting ? this.top + 11 : y + 9, vigor >= 0.2 ? 0x4aa3d8 : 0xc9402c);
+  }
+
+  /** Nộ đầy dần, tướng ra lệnh thì về 0 rồi đầy lại. null: đạo này không có lệnh tính theo nhịp. Gọi sau fight mỗi khung hình. */
+  setRage(rage: { fill: number } | null): void {
+    this.rage.visible = rage !== null;
+    if (!rage) return;
+    const width = BAR_WIDTH;
+    const wide = Math.round(width * rage.fill * 2) / 2;
+    const key = `${wide}:${this.top}`;
+    if (key === this.rageKey) return;
+    this.rageKey = key;
+    // Nằm dưới thanh thể lực, thanh này đã sát ngay dưới thanh máu.
+    const y = this.top + 20;
+    this.rage.clear().roundRect(-width / 2 - 2, y - 1.5, width + 4, 8, 4).fill({ color: 0x26303d, alpha: 0.9 });
+    if (wide > 0) this.rage.roundRect(-width / 2, y, Math.max(3, wide), 5, 2.5).fill(0xe8721f);
+  }
+
   place(x: number, y: number, vx: number, vy: number, seconds: number): void {
     this.position.set(x * TILE_W, y * TILE_H);
     this.zIndex = this.y;
@@ -334,7 +380,7 @@ export class Actor extends Container {
     if (moving) this.direction = (Math.round((Math.atan2(vy * TILE_H, vx * TILE_W) / Math.PI) * 4) + 8) % 8;
     // Đang đi vào chỗ làm thì chân vẫn bước.
     this.action = moving || (this.working && this.tucked !== null && this.tucked < 1) ? "di" : "dung";
-    this.bar.visible = this.cry.visible = false;
+    this.bar.visible = this.rage.visible = this.cry.visible = false;
     this.trail = 1;
     this.draw(seconds);
   }
@@ -545,7 +591,7 @@ export class Actor extends Container {
     this.lastDraw = seconds;
     this.trail = Math.max(share, this.trail - (0.05 + (this.trail - share) * 2.2) * dt);
     this.bar.visible = true;
-    const width = 76;
+    const width = BAR_WIDTH;
     const wide = (part: number) => Math.round(width * part * 2) / 2;
     // Chỉ vẽ lại khi thanh dài ngắn khác đi nửa điểm.
     const key = `${wide(share)}:${wide(this.trail)}`;

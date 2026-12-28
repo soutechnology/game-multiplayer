@@ -1,7 +1,8 @@
 import { supply } from "./supply.ts";
+import { tuning } from "./tuning.ts";
 import { tally, type EventProgress } from "./sukien.ts";
 import {
-  BARRACKS, BRANCH, BRANCHES, FLYER, FLYERS, GROUND_NAME, REGIONAL, REGIONALS, REGIONAL_TRAINING, SHIP, SHIPS, TROOPS, isRegional, BRANCH_UNLOCK, BUILDERS, BUILDING, BUILDINGS, HEALING, FREE_FINISH_MINUTES, HOME_LAND, LAND_BONUS, NEW_BUILDING, ORIGIN, PEOPLE, POINTS, PRODUCER, RESOURCES, STAMINA, START, TIER, TIERS, TRAINING, levelRow, plotSize, isMaterial,
+  BARRACKS, BRANCH, BRANCHES, FLYER, FLYERS, GROUND_NAME, REGIONAL, REGIONALS, REGIONAL_TRAINING, SHIP, SHIPS, TROOPS, isRegional, loadOf, BRANCH_UNLOCK, BUILDERS, BUILDING, BUILDINGS, HEALING, FREE_FINISH_MINUTES, HOME_LAND, LAND_BONUS, NEW_BUILDING, ORIGIN, PEOPLE, POINTS, PRODUCER, RESOURCES, STAMINA, START, TIER, TIERS, TRAINING, levelRow, plotSize, isMaterial,
   type Bag, type Barracks, type Building, type Leader, type Origin, type Regional, type Resource, type Tier, type Troop, type Yard, type Good, type Goods, type Material,
 } from "./balance.ts";
 import { FACTION_NAME, type Faction } from "./constants.ts";
@@ -11,6 +12,7 @@ import { boonShare, calmNature, natureDue, settleNature, sickCount, working, typ
 import { REGION, regionMaterial, troopMaterial, type Region } from "./regions.ts";
 import { SIEGE, peacefulWar, type WarState } from "./war.ts";
 import { noFlames, type Flames } from "./flame.ts";
+import { MOVE_ORDER } from "./alliance.ts";
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
@@ -78,6 +80,8 @@ export interface CampState {
   hungryHours: number;
   stamina: number;
   speedupMinutes: number;
+  /** Số Lệnh Dời Trại đang giữ. Xem MOVE_ORDER. */
+  moveOrders: number;
   /** Lửa Thiêng, chỉ có từ xem quảng cáo. Xem flame.ts. */
   flames: Flames;
   /** level là cỡ nhà: 0 chưa dựng, 1 nhỏ, 2 vừa, 3 lớn. */
@@ -106,7 +110,7 @@ export function newCamp(now: number, region: Region = "moc_khe", leader?: Leader
   const craft = newCraft(now + (DEED_LIMIT.doubleDays * DAY) / pace, [region]);
   return {
     at: now, seenAt: now, resources: startResources(), people: housing({ craft }) - countTroops(troops), away: 0, hungryHours: 0,
-    stamina: STAMINA.max, speedupMinutes: START.speedupMinutes, flames: noFlames(),
+    stamina: STAMINA.max, speedupMinutes: START.speedupMinutes, moveOrders: MOVE_ORDER.start, flames: noFlames(),
     buildings: Object.fromEntries(BUILDINGS.map((b) => [b, { level: b === "nha_chinh" ? 1 : 0, x: BUILDING[b].at[0], y: BUILDING[b].at[1] }])) as CampState["buildings"],
     troops, wounded: {}, jobs: [], tier: 1, craft,
     stats: { trained: 0, trainedTier2: 0, healed: 0, wins: 0, bestBeast: 0, trips: 0, scouted: 0, armiesOut: 0, tidied: 0, friends: 0, web: 0, mobile: 0 },
@@ -526,10 +530,12 @@ export function gatherBonus(camp: CampState, origin: Origin, land: Faction | nul
   const region = resource === strong ? LAND_BONUS.strong : resource === weak ? LAND_BONUS.weak : 0;
   return 1 + region + (ORIGIN[origin].gather?.[resource] ?? 0) + craftGain(camp, "hai_luom") + quirk(camp, "lung_deo") + boonShare(camp, resource);
 }
-/** Số điểm một nhóm lính mang nổi. Đủ sức chứa thì mang đủ một chuyến. */
-export function carryPoints(camp: CampState, soldiers: number): number {
+/** Tổng sức chở của một nhóm lính, tính bằng số lính thường. */
+export const loadPower = (troops: Troops): number => Object.entries(troops).reduce((n, [key, count]) => n + count * loadOf(parseTroop(key).branch), 0);
+/** Số điểm một nhóm lính mang nổi. Tổng sức chở đủ sức chứa của đạo thì mang đủ một chuyến. */
+export function carryPoints(camp: CampState, troops: Troops): number {
   const { capacity, trip } = campRow(camp);
-  return Math.floor(Math.min(1, soldiers / capacity) * trip * supply().khai_thac);
+  return Math.floor(Math.min(1, loadPower(troops) / capacity) * trip * supply().khai_thac);
 }
 
 const REWARD_SHARE: Bag = { luong: 0.35, go: 0.35, da: 0.2, quang: 0.1 };
@@ -538,6 +544,8 @@ export const materialHaul = (camp: CampState, points: number): number => (REGION
 
 /** Phần thưởng ghi bằng chuyến, đã tính tỷ lệ thưởng của máy chủ. Giá phải trả thì dùng tripsToBag. */
 export const rewardBag = (camp: CampState, trips: number, share?: Partial<Bag>): Partial<Bag> => tripsToBag(camp, trips * supply().thuong, share);
+
+export const moveOrderPrice = (camp: CampState): Partial<Bag> => tripsToBag(camp, MOVE_ORDER.trips);
 
 /** Đổi phần thưởng ghi bằng chuyến ra tài nguyên, theo cỡ trại của người nhận. */
 export function tripsToBag(camp: CampState, trips: number, share: Partial<Bag> = REWARD_SHARE): Partial<Bag> {
@@ -549,7 +557,7 @@ export function campPower(camp: CampState, outside: readonly Troops[]): number {
   const all: Troops = {};
   for (const troops of [camp.troops, camp.wounded, ...camp.nature.sick.map((s) => s.troops), ...outside, ...camp.jobs.flatMap((j) => (j.kind === "heal" ? [j.troops] : j.kind === "learn" ? [j.from] : []))]) addTroops(all, troops);
   let power = leadersPower(camp) + [0, 0, 1_000, 5_000, 17_000, 47_000][camp.tier]!;
-  for (const [key, count] of Object.entries(all)) power += TIER[parseTroop(key).tier].power * count;
+  for (const [key, count] of Object.entries(all)) power += tuning().power[parseTroop(key).tier] * count;
   for (const b of BUILDINGS) power += 40 * campScale(camp) ** 2 * BUILDING[b].cost * (b === "nha_chinh" ? 1 : buildingShare(camp, b));
   return Math.round(power);
 }

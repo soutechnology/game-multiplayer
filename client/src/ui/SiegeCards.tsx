@@ -1,4 +1,5 @@
 import {
+  isOfficer,
   FACES, LOOT, PLEAS, RESOURCE_NAME, RING, SIEGE, SURRENDER, isWarLand, marksOf, nextWindow, ringAt, safeUntil, tributeBag, wallLeft,
   type AllyState, type CampState, type OtherEntity, type Plea, type PlayerInfo, type SiegeView, type TributeView,
 } from "@game/shared";
@@ -61,15 +62,13 @@ function Surrender({ siege, leader, camp, now, run }: { siege: SiegeView; leader
 }
 
 /** Tình hình ba mặt trại và những việc bên mình làm được. */
-export function SiegePanel({ siege, me, ally, camp, now, run, armies, onSend, onMove }: {
+export function SiegePanel({ siege, me, ally, camp, now, run, onSend }: {
   camp: CampState; siege: SiegeView; me: string; ally: AllyState | null; now: number; run: Run;
-  /** Những đạo đang rảnh ở ngoài. */
-  armies: readonly { id: string; name: string }[];
-  onSend: (face: number) => void; onMove: (unitId: string, face: number) => void;
+  onSend: (face: number) => void;
 }) {
   const open = fighting(siege, now);
   const keep = holding(siege);
-  const leader = siege.mine === "by" && ally !== null && ally.rank !== "thanh_vien";
+  const leader = siege.mine === "by" && ally !== null && isOfficer(ally.rank);
   const broken = siege.faces.filter((f) => f.left <= 0).length;
   return (
     <>
@@ -88,9 +87,8 @@ export function SiegePanel({ siege, me, ally, camp, now, run, armies, onSend, on
             <li key={name} className={face.left <= 0 ? "broken" : face.until ? "hot" : ""}>
               <div className="face">
                 <div><p><strong>{name}</strong> <small>{state}</small></p><Progress share={face.left <= 0 ? 0 : wall} /><small>Phá: {num(face.attackers)} đạo · Giữ: {num(face.defenders)} đạo</small></div>
-                {face.left > 0 && broken < SIEGE.facesToBreak && <button className="primary" onClick={() => onSend(i)}><Icon name={keep ? "phong_thu" : "tan_cong"} />{keep ? "Đưa quân giữ" : "Đưa quân đánh"}</button>}
+                {face.left > 0 && broken < SIEGE.facesToBreak && <button className="primary" onClick={() => onSend(i)}><Icon name={keep ? "phong_thu" : "tan_cong"} />{keep ? "Chọn quân giữ" : "Chọn quân đánh"}</button>}
               </div>
-              {face.left > 0 && broken < SIEGE.facesToBreak && armies.length > 0 && <div className="row">{armies.map((a) => <button key={a.id} onClick={() => onMove(a.id, i)}>Điều {a.name.toLowerCase()}</button>)}</div>}
             </li>
           );
         })}
@@ -128,7 +126,7 @@ export function DeclareCard({ other, tribute, ally, camp, player, now, pace, run
   const { marks, safeUntil: safe, siege } = other.camp;
   if (siege) return <p className="muted">{siege === "occupied" ? "Trại này đang bị một liên minh chiếm." : "Trại này đang bị một liên minh tuyên chiến."}</p>;
   if (safe > now) return <p className="muted">Trại này còn được bảo vệ {left(safe, now)}, chưa đánh được.</p>;
-  if (!ally || ally.rank === "thanh_vien") return <p className="muted">Chủ liên minh hoặc phó mới tuyên chiến được với trại này.</p>;
+  if (!ally || !isOfficer(ally.rank)) return <p className="muted">Chủ liên minh hoặc phó mới tuyên chiến được với trại này.</p>;
   if (marksOf(camp) - marks > SIEGE.marksGap) return <p className="muted">Trại này kém bạn quá {SIEGE.marksGap} Bậc Trại nên không tuyên chiến được.</p>;
   const { opensAt } = nextWindow(now + (SIEGE.noticeHours * 3_600_000) / pace, pace);
   return (

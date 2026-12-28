@@ -14,32 +14,34 @@ Ký hiệu: ✅ đã có trong game · 🟡 có một phần · 📝 mới là k
 | Tìm người chơi | Theo tên, xem đang chơi hay không, cấp trại, lực chiến |
 | Tổng quan | Trang mở đầu: bốn ô số (người đang chơi, chuyện bất thường, báo cáo và góp ý chờ, sức máy chủ), chuyện bất thường, người trực tuyến 24 giờ qua, sự kiện sắp tới, lịch mười tuần của mùa |
 | Trực tuyến và sức máy | Số người trực tuyến, đông nhất hôm nay và từ trước tới nay, so với giờ này hôm qua. CPU cả máy, nhân CPU chạy game, RAM, ổ đĩa, kèm biểu đồ 24 giờ, 7 ngày hoặc 30 ngày. Một thứ ở trên 70% tổng cộng từ 30 phút trong 3 ngày thì nhắc chuẩn bị nâng máy, trên 90% thì nhắc nâng ngay, nói rõ nên nâng gì. Hai ngưỡng này là **[Đoán]**. Số bắt đầu được ghi từ lúc cập nhật bản có mục này |
-| Chuông thông báo | Ở đầu mọi trang, hiện số chuyện chưa xem của riêng từng quản trị viên: máy chủ vừa bật, lỗi, thế giới bị sập, máy quá tải, đăng nhập quản trị đúng và sai, dấu hiệu gian lận nặng, việc quản trị đã làm. Một danh sách chung, bấm vào chuyện nào thì mở trang của chuyện đó. Giữ 14 ngày, tự hỏi lại mỗi phút |
-| Nhật ký hệ thống | Máy chủ bật, lỗi, đăng nhập quản trị đúng và sai trong 14 ngày gần đây |
+| Chuông thông báo | Ở đầu mọi trang, hiện số chuyện chưa xem của riêng từng quản trị viên: máy chủ vừa bật, lỗi, thế giới bị sập, máy quá tải, đăng nhập quản trị đúng và sai, dấu hiệu gian lận nặng, việc quản trị đã làm. Một danh sách chung, bấm vào chuyện nào thì mở trang của chuyện đó. Chuyện của máy chủ và đăng nhập giữ 1 ngày, việc quản trị đã làm hiện 14 ngày, tự hỏi lại mỗi phút |
+| Nhật ký hệ thống | Máy chủ bật, lỗi, đăng nhập quản trị đúng và sai trong 24 giờ gần đây |
 | Bố cục | Menu bên trái gom bốn nhóm (Theo dõi, Người chơi và gian lận, Hỗ trợ người chơi, Chỉnh game), thu gọn thành cột biểu tượng để trang rộng hơn. Dùng thư viện Mantine, chữ cỡ 12px |
 | Xem một người chơi | Tài nguyên, phút rút ngắn, số lính, số dân và quà đã nhận |
-| Tặng quà | Thức ăn, gỗ, đá, đá lửa và phút rút ngắn, kèm lời nhắn. Phải ghi lý do |
+| Tặng quà | Tick chọn bất kỳ vật phẩm nào, kèm lời nhắn. Phải ghi lý do |
 | Xử lý tài khoản | Khóa hoặc cấm chat 1, 3, 7, 30 ngày hay không có hạn, gỡ phạt, cấp mã khôi phục. Phải ghi lý do, người chơi đọc được lý do phạt. Mỗi việc có nhật ký ở trang của người đó |
+| Thông báo hệ thống | Viết một thông báo, xác nhận rồi gửi tới kênh Thế giới của mọi người chơi ở mọi thế giới, tô nổi là tin của hệ thống và nổi trên màn hình game 15 giây. Tối đa 500 ký tự, giữ 1 ngày như tin chat. Gỡ được thông báo gửi nhầm |
 | Báo cáo chat | Báo cáo gộp theo từng dòng, xem số lần người đó từng bị xử lý, rồi bỏ qua, xóa dòng, hoặc xóa và cấm chat |
 | Góp ý | Đọc góp ý và báo lỗi gửi từ trong game, kèm bản game và loại máy. Người gửi đọc phản hồi ở **Thêm → Góp ý → Hộp thư** và **Thêm → Nhật ký** |
 | Quà đã tặng | Ai tặng, cho ai, bao nhiêu, vì sao, lúc nào |
-| Mã quà tặng | Tạo mã để quảng bá game: tick chọn vật phẩm (tài nguyên, phút rút ngắn, vật liệu, trang bị tướng, mảnh tướng), đặt số lượt và số ngày dùng được, tự đặt mã hoặc để máy sinh. Tắt và mở lại được. Người chơi nhập ở mục “Mã quà”, mỗi tài khoản một lần. Mã dùng được ở mọi thế giới |
+| Mã mời chơi thử | Công tắc chơi thử kín (mặc định bật): chỉ ai giữ mã còn bật mới vào được game, kể cả tài khoản đã có. Tạo nhiều mã một lần, chọn mỗi mã cho mấy tài khoản, xem ai đang giữ. Mỗi tài khoản nhập mã một lần; tắt mã thì người giữ mã bị đẩy ra trong khoảng 10 giây. Người chưa đăng nhập gặp trang gác cổng, nhập đúng mã mới vào trang trong. Đường dẫn trang game kèm `?moi=MÃ` điền sẵn ô mã. Wiki trên GitHub vẫn công khai. Có sẵn mã `BYPASSVN` cho 20 tài khoản; kho mã công khai nên hãy tắt nó khi đã tạo mã riêng |
+| Mã quà tặng | Tạo mã để quảng bá game: tick chọn bất kỳ vật phẩm nào, nhập số lượng tùy ý, đặt số lượt và số ngày dùng được, tự đặt mã hoặc để máy sinh. Tắt và mở lại được. Người chơi nhập ở mục “Mã quà”, mỗi tài khoản một lần. Mã dùng được ở mọi thế giới |
 | Điều tra gian lận | Máy tự dò chín dấu hiệu bất thường, gom theo người, nặng nhất đứng đầu, kèm hai thanh so sánh và việc nên làm. Xem xong thì ghi lại kết quả. Xem [Sổ của cải](so-cua-cai.md) |
 | Sổ của cải | Dòng đáng ngờ tô màu và đứng trên, dòng bình thường gập lại. Ghi mọi lần tài nguyên, lính, tướng của từng người tăng giảm: lúc nào, vì việc gì, với ai, còn lại bao nhiêu. Kèm ai chung mạng, đưa và nhận của ai, tổng từng ngày, và nút tải hồ sơ cho AI đọc |
 | Thống kê của cải | Cả máy chủ mỗi ngày sinh ra và mất đi bao nhiêu, vì việc gì, ai giàu nhất, ai được nhiều nhất hôm nay. Việc nào tăng vọt so với ngày thường thì báo trên cùng |
 | Chỉ số trận | Chỉnh quân, quân vùng, thuyền, thú, lệnh của từng tướng, hệ số bậc và thời gian trận, đánh thử, quay lại bản cũ |
-| Sổ trận | Máy chủ ghi mọi trận để cân bằng quân và tra lỗi. `battle_log`: mỗi trận đánh người hoặc đánh thú một dòng, đủ hai bên lúc vào trận. `battle_ends`: đạo quân trước và sau khi trận kết thúc, kèm thưởng và mất mát. `boss_log`: từng việc trong trận trùm. Cả ba bảng và báo cáo trận của người chơi chỉ giữ 7 ngày. Nghĩa từng cột ghi ngay trong cơ sở dữ liệu. Báo cáo của người chơi mang mã trận |
-| Thống kê trận | Trong mục Chỉ số trận. Tỉ lệ thắng của từng loại quân, tướng và phe khi hai bên ngang sức, phần quân gục, và so với bản chỉ số trước, tính trên các trận trong 7 ngày qua. Chỗ mất cân bằng hiện lên đầu bằng lời, số liệu đầy đủ gập ở dưới. Chỉ báo khi có từ 30 lượt của ít nhất 5 người. Nút Gợi ý chỉnh đánh lại các trận thật với nhiều số mới, mỗi lần đổi một chỉ số nhiều nhất 15%, rồi điền sẵn số tốt nhất để bạn xem và áp dụng. Game không bao giờ tự đổi số |
+| Sổ trận | Máy chủ ghi mọi trận để cân bằng quân và tra lỗi. `battle_log`: mỗi trận đánh người hoặc đánh thú một dòng, đủ hai bên lúc vào trận. `battle_ends`: đạo quân trước và sau khi trận kết thúc, kèm thưởng và mất mát. `boss_log`: từng việc trong trận trùm. Cả ba bảng và báo cáo trận của người chơi chỉ giữ 1 ngày. Nghĩa từng cột ghi ngay trong cơ sở dữ liệu. Báo cáo của người chơi mang mã trận |
+| Thống kê trận | Trong mục Chỉ số trận. Tỉ lệ thắng của từng loại quân, tướng và phe khi hai bên ngang sức, phần quân gục, và so với bản chỉ số trước, tính trên các trận trong 1 ngày qua. Chỗ mất cân bằng hiện lên đầu bằng lời, số liệu đầy đủ gập ở dưới. Chỉ báo khi có từ 30 lượt của ít nhất 5 người. Nút Gợi ý chỉnh đánh lại các trận thật với nhiều số mới, mỗi lần đổi một chỉ số nhiều nhất 15%, rồi điền sẵn số tốt nhất để bạn xem và áp dụng. Game không bao giờ tự đổi số |
 | Chọn thế giới | Có từ hai thế giới thì hiện ô chọn ở đầu trang, kèm số việc chờ của từng thế giới. Mọi trang là của thế giới đang chọn, kể cả chỉ số trận và cấu hình |
 | Cài đặt máy chủ | Mỗi mục một trang riêng: thời gian bảo vệ người mới và ngày mở từng vành của vùng giữa, ngày học quân vùng, giới hạn viện trợ, tỷ lệ tài nguyên theo từng nguồn và tốc độ đi đường, lịch và mức độ thiên tai, gọi thử một đợt, kèm nhật ký trước và sau |
 
-- Mỗi lần tặng tối đa 10 triệu mỗi loại tài nguyên và 100.000 phút rút ngắn, để gõ nhầm số không làm hỏng máy chủ.
+- Tặng tay và mã quà phát được mọi vật phẩm (tài nguyên, phút rút ngắn, Ngọc Triều, Lửa Thiêng, Thẻ đổi tên, vật liệu, trang bị, mảnh), số lượng tùy ý tới một nghìn tỷ. Quà không lấy lại được, nên xem kỹ số trước khi bấm.
 - Bấm hai lần hay mất mạng giữa chừng cũng chỉ cộng một lần.
 - Người bị khóa bị ngắt ngay ở mọi máy. Trại vẫn nằm trên bản đồ và vẫn bị đánh được.
 - Chỉ cấp mã khôi phục khi chắc đúng là chủ tài khoản, vì ai có mã cũng đặt được mật khẩu mới.
 - Quà dùng để tặng người chơi được chọn, ví dụ người giới thiệu game. Không bao giờ bán.
 - Có sẵn bốn mã để quảng bá (TANTHU, BACHU, THANTOC, TUONGTAI, mỗi mã có đuôi ngẫu nhiên), hạn 90 ngày kể từ lúc cập nhật. Xem mã đầy đủ ở mục Mã quà tặng.
-- Gõ sai mã 5 lần thì tài khoản đó phải đợi 10 phút. Mã không có Lửa Thiêng và Ngọc Triều.
+- Gõ sai mã 5 lần thì tài khoản đó phải đợi 10 phút.
 - Mở trang bằng `bash chay-game.sh quan-tri`, xem [Hướng dẫn lập trình](phat-trien.md#chạy-trang-quản-trị).
 - Chưa có: phân quyền, người thứ hai duyệt, thu hồi quà và các mục khác ở bảng dưới.
 

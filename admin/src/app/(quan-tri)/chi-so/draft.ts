@@ -1,5 +1,5 @@
 import {
-  GEAR, GEAR_KINDS, GRADES, GRADE_NAME, BATTLE_KINDS, BATTLE_KIND_NAME, BEAST, BEASTS, BRANCH, BATTLE, GENERAL, GENERALS, LAND_KEYS, LEAD_KEYS, ORDER_BEATS, SHARE_RANGE, TROOPS, isFlyer, isShip, type Troop, STAT_KEYS, STAT_NAME, STAT_RANGE, TIERS, TIER_RANGE, TIME_RANGE, TuningBody, fight,
+  GEAR, GEAR_KINDS, GRADES, GRADE_NAME, BATTLE_KINDS, BATTLE_KIND_NAME, BEAST, BEASTS, BRANCH, GENERAL, GENERALS, LAND_KEYS, LEAD_KEYS, ORDER_BEATS, POWER_RANGE, RULE_KEYS, RULE_RANGE, SHARE_RANGE, SPEED_RANGE, type RuleKey, TROOPS, isFlyer, isShip, type Troop, STAT_KEYS, STAT_NAME, STAT_RANGE, TIERS, TIER_RANGE, TIME_RANGE, TuningBody, fight,
   type BattleTime, type LandKey, type LeadKey, type Tuning,
 } from "@game/shared";
 
@@ -12,6 +12,11 @@ export const TIME_KEYS = ["beat", "min", "max"] as const;
 export const LEAD_NAME: Record<LeadKey, string> = { own: "Sở trường với quân ruột", kin: "Sở trường với loại khác cùng quân chủng", land: "Quen đất", pair: "Phần sở trường của phó tướng", cap: "Trần tổng ba kỹ năng" };
 export const LAND_NAME: Record<LandKey, string> = { home: "Trên đất của mình, mạnh thêm", away: "Ở đất khác, yếu đi", own: "Lính riêng của phe trên đất của mình, mạnh thêm" };
 
+export const RULE_NAME: Record<RuleKey, string> = {
+  counter: "Đánh trúng loại mình khắc, mạnh thêm (%)", ground: "Đất hợp thì mạnh thêm, đất kỵ thì yếu đi (%)", season: "Mùa Xuân cộng trừ (%)",
+  breakAt: "Vỡ trận khi quân còn lại (%)", maxBeats: "Số nhịp tối đa của một trận", crew: "Số đạo tối đa cùng đánh hội đồng một mục tiêu",
+};
+
 /** percent: trong game lưu phần đơn vị, ở ô nhập ghi phần trăm. */
 interface Field { name: string; range: readonly [number, number]; percent?: true }
 const share = (name: string): Field => ({ name, range: SHARE_RANGE.map((n) => n * 100) as [number, number], percent: true });
@@ -20,6 +25,10 @@ export const FIELDS: ReadonlyMap<string, Field> = new Map<string, Field>([
   ...TROOPS.flatMap((b) => STAT_KEYS.map((k) => [`branch.${b}.${k}`, { name: `${BRANCH[b].name}, ${STAT_NAME[k].toLowerCase()}`, range: STAT_RANGE[k] }] as const)),
   ...BEASTS.flatMap((b) => STAT_KEYS.map((k) => [`beast.${b}.${k}`, { name: `${BEAST[b].name}, ${STAT_NAME[k].toLowerCase()}`, range: STAT_RANGE[k] }] as const)),
   ...TIERS.map((t) => [`tier.${t}`, { name: `Hệ số bậc ${t}`, range: TIER_RANGE }] as const),
+  ...TIERS.map((t) => [`power.${t}`, { name: `Lực chiến một lính bậc ${t}`, range: POWER_RANGE }] as const),
+  ...TROOPS.map((b) => [`speed.${b}`, { name: `${BRANCH[b].name}, tốc độ đi`, range: SPEED_RANGE }] as const),
+  ...RULE_KEYS.map((k): [string, Field] => [`rules.${k}`, k === "maxBeats" || k === "crew" ? { name: RULE_NAME[k], range: RULE_RANGE[k] }
+    : { name: RULE_NAME[k], range: RULE_RANGE[k].map((n) => n * 100) as [number, number], percent: true }]),
   ...BATTLE_KINDS.flatMap((k) => TIME_KEYS.map((t) => [`time.${k}.${t}`, { name: `${BATTLE_KIND_NAME[k]}, ${TIME_NAME[t].toLowerCase()}`, range: TIME_RANGE[t] }] as const)),
   ...GENERALS.flatMap((g) => [
     [`leader.${g}.power`, share(`${GENERAL[g].order} của ${GENERAL[g].name}, sức (%)`)],
@@ -74,7 +83,7 @@ export function stalemates(tuning: Tuning): string[] {
       if (forceClash(a, b)) continue;
       const { history } = fight({ troops: { [`${a}:1`]: 1_000 } }, { troops: { [`${b}:1`]: 1_000 } }, undefined, tuning);
       const [left, right] = history.at(-1)!;
-      if (Math.min(left, right) > 1_000 * BATTLE.breakAt) found.push(a === b ? `${BRANCH[a].name} với chính nó` : `${BRANCH[a].name} với ${BRANCH[b].name}`);
+      if (Math.min(left, right) > 1_000 * tuning.rules.breakAt) found.push(a === b ? `${BRANCH[a].name} với chính nó` : `${BRANCH[a].name} với ${BRANCH[b].name}`);
     }
   });
   return found;

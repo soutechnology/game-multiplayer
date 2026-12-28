@@ -667,7 +667,6 @@ Mỗi trận quái rơi 1 Muối Cổ, gấp đôi trong sự kiện nhân đôi
 | --- | --- | --- |
 | Mảnh cổ vật tự chọn | 80 | 1 mỗi tuần |
 | Biểu cảm hoặc màu cờ | 100 | Không |
-| Đổi tên | 200 | Không |
 | Khung tên theo mùa | 400 | 1 mỗi mùa |
 | Hình dáng thành theo mùa | 900 | 1 mỗi mùa |
 

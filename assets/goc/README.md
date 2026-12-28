@@ -17,6 +17,7 @@ Không dùng máy lệnh thì mở file trên trang GitHub rồi bấm nút tả
 
 | Thư mục | Là gì | Hình tương ứng trong game |
 |---|---|---|
+| `tranh/moi/` | Trang gác cổng khi chơi thử kín (`trang_*`, ngang và dọc) và thẻ mời, kèm câu lệnh vẽ. `cong.png` là tranh làm mẫu | `assets/web/cong_*.webp`, `moi_the.webp` |
 | `tranh/tuong/` | 16 tướng, cả người | `assets/tuong_toan_than/` |
 | `tranh/tuong-chan-dung/` | 16 tướng, chân dung | `assets/tuong/`, `assets/tuong_dong/` |
 | `tranh/linh/` | 8 lính cơ bản | Chưa vào game, làm mẫu dựng 3D |
@@ -24,6 +25,7 @@ Không dùng máy lệnh thì mở file trên trang GitHub rồi bấm nút tả
 | `tranh/thu-trum/` | 4 thú, 6 trùm | Chưa vào game, làm mẫu dựng 3D |
 | `tranh/nha/` | Nhà trong trại, đủ các cấp | `assets/cong_trinh/` |
 | `tranh/ban-do/` | Trại, mỏ, hang thú, cây đá, cờ | `assets/canh/` |
+| `tranh/ban-do/be_co`, `be_trai` | Bè kê cờ liên minh và sàn trại nổi trên mặt nước. Vẽ và gói bằng `python art/flux/ve_be.py <isnet.onnx> --ve` | `assets/canh/be_*.webp` |
 | `tranh/ai/` | Ba cửa ải trên bản đồ, đóng và mở (`_mo`). Gói bằng `art/flux/goi_ai.py` | `assets/canh/ai*` |
 | `tranh/vuc/` | Đá bờ, mặt nước và khí độc của Vực Độc. Gói bằng `art/flux/goi_vuc.py` | `assets/canh/vuc*` |
 | `tranh/vat-pham/` | 13 vật phẩm | `assets/hinh/`, `assets/bieu_tuong/` |

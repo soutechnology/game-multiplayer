@@ -16,14 +16,14 @@ type JsonOf<T> = ColumnType<T, string, string>;
 interface CampRow {
   player_id: string; at: Date; seen_at: Date;
   food: number; wood: number; stone: number; flint: number;
-  people: number; away: number; hungry_hours: Generated<number>; stamina: number; speedup_minutes: number; tier: Tier;
+  people: number; away: number; hungry_hours: Generated<number>; stamina: number; speedup_minutes: number; move_orders: number; tier: Tier;
   buildings: JsonOf<CampState["buildings"]>; troops: JsonOf<CampState["troops"]>; wounded: JsonOf<CampState["wounded"]>;
   jobs: JsonOf<CampState["jobs"]>; stats: JsonOf<CampState["stats"]>; claimed: JsonOf<string[]>; events: JsonOf<Partial<CampState["events"]>>; gather: JsonOf<CampState["gather"]>;
   flames: JsonOf<Partial<CampState["flames"]>>; gems: number; war: JsonOf<Partial<CampState["war"]>>; lore: JsonOf<Partial<CampState["lore"]>>; leaders: JsonOf<Partial<CampState["leaders"]>>; craft: JsonOf<CampState["craft"]>; nature: JsonOf<Partial<CampState["nature"]>>;
 }
 
 export interface Database {
-  accounts: { id: Generated<string>; name: string; password_hash: string; created_at: Generated<Date>; recovery_hash: Generated<Buffer | null> };
+  accounts: { id: Generated<string>; name: string; nickname: Generated<string>; password_hash: string; created_at: Generated<Date>; recovery_hash: Generated<Buffer | null> };
   penalties: { player_id: string; kind: PenaltyKind; until: Date | null; reason: string };
   player_acts: { id: string; admin_id: string | null; admin_name: string; player_id: string; act: ActKind; until: Date | null; reason: string; at: Date };
   feedback: { id: string; player_id: string; kind: FeedbackKind; text: string; device: string; at: Generated<Date>; closed_at: Generated<Date | null>; closed_by: Generated<string | null>; reply: Generated<string> };
@@ -38,11 +38,13 @@ export interface Database {
   battle_ends: { battle_id: string; unit: string; player: string; at: Date; before: JsonOf<SeenArmy>; after: Json<SeenArmy | null>; report: Json<Report | null> };
   boss_log: { seq: Generated<string>; boss_id: string; at: Date; event: BossEvent["event"]; player: string | null; unit: string | null; data: JsonOf<object> };
   explored: { player_id: string; bx: number; by: number; bits: Buffer };
+  alliance_income: { id: Generated<string>; alliance_id: string; bag: JsonOf<Partial<Bag>> };
   alliances: {
     id: string; name: string; tag: string; color: number; faction: Faction; open: boolean;
     treasury: JsonOf<Bag>; levels: JsonOf<AllyLevels>; study: Json<{ line: AllyLine; startAt: number; endAt: number } | null>; created_at: Generated<Date>;
+    emblem: Generated<number>; intro: Generated<string>; notice: Generated<string>; min_marks: Generated<number>;
   };
-  alliance_members: { player_id: string; alliance_id: string; rank: AllyRank; given: number; day: number; given_today: number; joined_at: Generated<Date> };
+  alliance_members: { player_id: string; alliance_id: string; rank: AllyRank; given: number; day: number; given_today: number; joined_at: Generated<Date>; helped: Generated<number>; week: Generated<number>; week_given: Generated<number>; week_helped: Generated<number> };
   alliance_requests: { alliance_id: string; player_id: string };
   flags: { id: string; alliance_id: string; x: number; y: number; first: boolean; anchor: boolean; ready_at: Date; burn: Json<{ by: string; until: number } | null> };
   flag_ruins: { x: number; y: number; alliance_id: string; until: Date };
@@ -59,7 +61,7 @@ export interface Database {
   rank_winners: { week: number; board: WeekBoard; bracket: number; place: number; player_id: string; score: number };
   chat_groups: { id: string; name: string; owner_id: string };
   chat_group_members: { group_id: string; player_id: string; joined_at: Generated<Date> };
-  chat_lines: { id: string; seq: Generated<string>; scope: string; player_id: string; tag: string | null; at: Date; text: string };
+  chat_lines: { id: string; seq: Generated<string>; scope: string; player_id: string | null; tag: string | null; at: Date; text: string };
   chat_blocks: { player_id: string; blocked_id: string };
   chat_reports: { line_id: string; reporter_id: string; player_id: string; text: string; at: Generated<Date>; scope: string | null; closed_at: Generated<Date | null>; closed_by: Generated<string | null>; verdict: Generated<Verdict | null> };
   admins: { id: Generated<string>; name: string; password_hash: string; totp_secret: Buffer; totp_step: Generated<string>; created_at: Generated<Date>; notices_seen_at: Generated<Date> };
@@ -67,11 +69,14 @@ export interface Database {
   admin_sessions: { token_hash: Buffer; admin_id: string; expires_at: Date };
   gifts: {
     id: string; admin_id: string | null; admin_name: string; player_id: string | null; player_name: string;
-    bag: JsonOf<Partial<Bag>>; minutes: number; note: string; reason: string; at: Date;
+    bag: JsonOf<Partial<Bag>>; minutes: number; items: JsonOf<CouponItems>; note: string; reason: string; at: Date;
   };
   passes: { gate: Faction; ring: Ring; body: JsonOf<StoredGate> };
   coupons: { code: string; items: JsonOf<CouponItems>; note: string; max_uses: number; expires_at: Date; active: Generated<boolean>; admin_name: string; created_at: Generated<Date> };
   coupon_uses: { code: string; player_id: string; at: Date };
+  invite_gate: { id: Generated<boolean>; required: boolean };
+  invite_codes: { code: string; note: string; max_uses: number; active: Generated<boolean>; admin_name: string; created_at: Generated<Date> };
+  invite_uses: { id: Generated<string>; code: string; name: string; at: Generated<Date> };
   ad_views: { network: string; tx: string; player_id: string; flames: number; at: Date };
   server_settings: { key: string; value: JsonOf<unknown>; updated_at: Date };
   setting_changes: { key: string; version: number; admin_id: string | null; admin_name: string; note: string; before: JsonOf<unknown>; after: JsonOf<unknown>; at: Date };
@@ -80,7 +85,7 @@ export interface Database {
   wanderers: { id: string; body: JsonOf<StoredWanderer> };
   bosses: { id: string; key: string; opens_at: Date; done: Generated<boolean>; body: JsonOf<StoredBoss> };
   boss_rewards: { player_id: string; boss_id: string; key: string | null };
-  outposts: { id: string; player_id: string; x: number; y: number; ready_at: Date };
+  outposts: { id: string; player_id: string; x: number; y: number; ready_at: Date; sea: Generated<boolean> };
   mines: { slot: number; x: number; y: number; points: number; opens_at: Date; touched_at: Date | null };
   sieges: { id: string; owner_id: string; alliance_id: string; body: JsonOf<StoredSiege> };
   tributes: { id: string; player_id: string; alliance_id: string; takers: JsonOf<string[]>; paid: number; next_at: Date };
@@ -119,7 +124,7 @@ export function campToRow(playerId: string, camp: CampState) {
   return {
     player_id: playerId, at: new Date(camp.at), seen_at: new Date(camp.seenAt),
     food: camp.resources.luong, wood: camp.resources.go, stone: camp.resources.da, flint: camp.resources.quang,
-    people: camp.people, away: camp.away, hungry_hours: camp.hungryHours, stamina: camp.stamina, speedup_minutes: camp.speedupMinutes, flames: JSON.stringify(camp.flames), tier: camp.tier,
+    people: camp.people, away: camp.away, hungry_hours: camp.hungryHours, stamina: camp.stamina, speedup_minutes: camp.speedupMinutes, move_orders: camp.moveOrders, flames: JSON.stringify(camp.flames), tier: camp.tier,
     buildings: JSON.stringify(camp.buildings), troops: JSON.stringify(camp.troops), wounded: JSON.stringify(camp.wounded),
     jobs: JSON.stringify(camp.jobs), stats: JSON.stringify(camp.stats), claimed: JSON.stringify(camp.claimed), events: JSON.stringify(camp.events), gather: JSON.stringify(camp.gather),
     gems: camp.gems, war: JSON.stringify(camp.war), lore: JSON.stringify(camp.lore), leaders: JSON.stringify(camp.leaders), craft: JSON.stringify(camp.craft), nature: JSON.stringify(camp.nature),
@@ -144,7 +149,7 @@ export function rowToCamp(row: Selectable<CampRow>, before: { region: Region; si
   return makeRoom({
     at: row.at.getTime(), seenAt: row.seen_at.getTime(),
     resources: { luong: row.food, go: row.wood, da: row.stone, quang: row.flint },
-    people: row.people, away: row.away, hungryHours: row.hungry_hours, stamina: row.stamina, speedupMinutes: row.speedup_minutes, flames: { ...noFlames(), ...row.flames }, tier: row.tier,
+    people: row.people, away: row.away, hungryHours: row.hungry_hours, stamina: row.stamina, speedupMinutes: row.speedup_minutes, moveOrders: row.move_orders, flames: { ...noFlames(), ...row.flames }, tier: row.tier,
     buildings: { ...NEW_HOMES, ...row.buildings }, troops: row.troops, wounded: row.wounded, jobs: row.jobs, stats: row.stats, claimed: row.claimed, events: { got: {}, used: {}, ...row.events }, gather: row.gather,
     gems: row.gems, war: { ...peacefulWar(), ...row.war },
     lore: { region: before.region, since: before.since, materials: {}, ...row.lore }, leaders: withHp({ ...newLeaders(before.leader), ...row.leaders }, row.at.getTime()), craft: row.craft,
