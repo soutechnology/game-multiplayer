@@ -160,6 +160,8 @@ export function BossPanel({ bosses, camp, player, now, onShow, onClose }: { boss
   const ranked = FACTIONS.toSorted((a, b) => bosses.points[b] - bosses.points[a]);
   return (
     <Sheet title="Trùm mùa này" icon={<Icon name="trum" size={52} />} onClose={onClose} wide>
+      <div className="cols">
+      <div className="col">
       {bosses.list.map((b) => (
         <article key={b.id} className="report">
           <header><strong>{BOSS[b.boss].name}</strong><span>{now < b.openAt ? `tới sau ${left(b.openAt, now)}` : `còn ${percent(b.left)} máu`}</span></header>
@@ -176,6 +178,8 @@ export function BossPanel({ bosses, camp, player, now, onShow, onClose }: { boss
       <p>Thêm {BOSS_REWARD.shards.su_thi} mảnh tướng sử thi và {BOSS_REWARD.shards.huyen_thoai} mảnh tướng huyền thoại. Ai cũng được như nhau, mỗi trùm một lần trong tuần, kể cả khi trùm chưa gục.</p>
       <p>Kèm theo là một món trang bị cho tướng: {odd(1 - bosses.odds.tot - bosses.odds.quy)} bậc Thường, {odd(bosses.odds.tot)} bậc Tốt, {odd(bosses.odds.quy)} bậc Quý. Nhận {GEAR_RULE.luck} món liền mà chưa có Quý thì món sau chắc chắn Quý. Đeo ở mục Tướng.</p>
 
+      </div>
+      <div className="col">
       <h3>Năm trùm</h3>
       {BOSSES.map((id) => {
         const { name, week, place, rule, points } = BOSS[id];
@@ -189,6 +193,8 @@ export function BossPanel({ bosses, camp, player, now, onShow, onClose }: { boss
 
       <h3>Điểm Triều từ trùm</h3>
       <ol className="boss-points">{ranked.map((f) => <li key={f} className={f === player.faction ? "own" : ""}><span>{FACTION_NAME[f]}{f === player.faction && " (phe bạn)"}</span><b>{num(bosses.points[f])}</b></li>)}</ol>
+      </div>
+      </div>
     </Sheet>
   );
 }
