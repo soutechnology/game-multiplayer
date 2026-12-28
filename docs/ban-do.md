@@ -60,7 +60,7 @@ Bản đồ có một ranh giới duy nhất là đường tròn bán kính 470 
 
 - **Ở vùng an toàn:** không ai đánh được trại, đạo quân, đội chở hàng hay đội khai thác của người khác. Quái, thiên tai và bệnh vẫn có.
 - **Ở vùng PvP:** đạo quân, đội khai thác và đội chở hàng đều có thể bị đánh. Trại đặt ở đây có thể bị vây và hủy.
-- **Mỏ lớn:** nhiều đội cùng khai thác một lúc. Đội nào bị đánh bại thì mất một nửa số hàng đang chở.
+- **Mỏ lớn:** nhiều đội cùng khai thác một lúc. Đội đang khai thác mà bị đánh bại thì mất hết phần đã đào, bên thắng vào chiếm chỗ. Đội đang khai thác mà thắng thì đào tiếp tới khi đủ sức khiêng của số lính còn lại rồi về. Đội không khai thác thì mất một nửa số hàng đang chở. Trinh sát tới mỏ thì đếm được quân đang đứng ở đó.
 - **Trại ở rìa, quân vào giữa:** trại vẫn an toàn, chỉ đội đã qua ranh giới mới có thể bị đánh.
 - **Không núp sau ranh giới:** đội đang đánh dở phải xong trận, hoặc dùng lệnh Rút và chịu thua trận đó, rồi mới về được vùng an toàn.
 - **Báo trước khi vào:** lần đầu qua ranh giới, game hiện cảnh báo. Trên bản đồ, ranh giới luôn là một đường đậm.

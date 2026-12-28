@@ -16,7 +16,6 @@ export function UpdateNotice() {
       ref={(box) => { if (box && !box.open) box.showModal(); }} onCancel={(e) => e.preventDefault()} onClose={(e) => e.currentTarget.showModal()}
     >
       <div>
-        <h1>Game có bản mới</h1>
         <p>Bạn cần tải lại để chơi tiếp. Trại và quân của bạn vẫn nguyên trên máy chủ.</p>
         <button className="primary" autoFocus disabled={loading} onClick={() => { setLoading(true); location.reload(); }}>{loading ? "Đang tải lại…" : "Tải lại game"}</button>
       </div>
