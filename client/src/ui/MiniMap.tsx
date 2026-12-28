@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Tile, type FlagView, type OwnUnit, type PlayerInfo, ALLY_COLORS } from "@game/shared";
+import { Tile, barrierAt, type FlagView, type OwnUnit, type PlayerInfo, ALLY_COLORS } from "@game/shared";
 import type { MapView } from "../game/MapView.ts";
 import { TILE_H, TILE_W } from "../game/ground.ts";
 import type { GameClient } from "../net.ts";
@@ -38,9 +38,12 @@ export function MiniMap({ client, map, player, units, flags }: { client: GameCli
       // Mỗi ô 2x2 điểm lấy một mẫu: đủ thấy bờ biển và vùng đã mở mà vẫn nhẹ.
       for (let py = 0; py < HEIGHT; py += 2) {
         for (let px = 0; px < WIDTH; px += 2) {
-          const tile = client.tile(Math.floor(at.x + (px - WIDTH / 2) / scale), Math.floor(at.y + (py - HEIGHT / 2) / (scale * squash)));
-          if (tile === undefined) continue;
-          g.fillStyle = LAND[tile] ?? "#4f7a45";
+          const [x, y] = [Math.floor(at.x + (px - WIDTH / 2) / scale), Math.floor(at.y + (py - HEIGHT / 2) / (scale * squash))];
+          // Vực hiện cả ở chỗ còn mây, để biết đường vào trong bị chắn ở đâu.
+          const chasm = client.getSnapshot().passes.length ? barrierAt(x, y) : null;
+          const tile = client.tile(x, y);
+          if (tile === undefined && !(chasm && !chasm.gate)) continue;
+          g.fillStyle = chasm && !chasm.gate ? "#a5301f" : LAND[tile!] ?? "#4f7a45";
           g.fillRect(px, py, 2, 2);
         }
       }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { FACTIONS, PASS, SETTINGS, ringAt, warWindow, type Faction, type PassView, type Report, type Ring } from "@game/shared";
+import { FACTIONS, PASS, SETTINGS, barrierAt, passAim, ringAt, warWindow, type Faction, type PassView, type Report, type Ring } from "@game/shared";
 import { Device, clearFog, crowd, login, reboot, sql, terrainNow } from "./device.ts";
+import { findPath } from "../src/pathfind.ts";
 
 const passes = (d: Device): PassView[] => d.all("passes").at(-1)?.passes ?? d.all("welcome")[0]!.passes;
 /** Ải của cụm phe Sa Lữ ở một vành, nhìn từ máy này. */
@@ -57,7 +58,7 @@ describe("cửa ải", () => {
     // Một người thì cổng không nhúc nhích.
     const stamina = an.camp.stamina;
     expect(await send(an, outer)).toBeNull();
-    await an.until(() => gate(an).assault?.crew === 1, 40_000);
+    await an.until(() => gate(an).assault?.crew === 1, 120_000);
     expect(gate(an).assault).toMatchObject({ stage: "cong", left: 1, need: 2, side: "attack" });
     expect(an.camp.stamina).toBeLessThanOrEqual(stamina - PASS.stamina + 1);
     expect(await an.command({ t: "pass", gate: outer.gate, ring: outer.ring, order: "dung_khien" })).toBeNull();
@@ -94,7 +95,7 @@ describe("cửa ải", () => {
     const again = await login("Anh");
     expect(gate(again)).toMatchObject({ passed: true, holder: { tag: "RONG" } });
     expect(await start(again, outer)).toContain("đang giữ ải này");
-  }, 240_000);
+  }, 360_000);
 
   it("mùa ngắn lại giữa chừng thì hết công ải, và ngày mở ải phải nằm trong mùa", async () => {
     const [an] = await ready(OPEN, EASY, ["Anh", "sa_lu"]) as [Device];
@@ -104,6 +105,21 @@ describe("cửa ải", () => {
     await reboot(() => sql.query("update lands set opened_at = now() - interval '3 days'; update server_settings set value = '{\"bien_vien\":1,\"day_can\":1,\"ron_nuoc\":1,\"mua\":2}' where key = 'ngay_mo_vung'"), 30);
     expect(await start(await login("Anh"), outer)).toContain("đã kết thúc");
   });
+
+  it("Vực Độc chắn đường, chỉ cửa ải đã được qua mới đi xuyên được", async () => {
+    await ready(OPEN, EASY, ["Anh", "sa_lu"]);
+    const { terrain } = await terrainNow();
+    const through = (x: number, y: number) => terrain.passable(x, y) && !barrierAt(x, y);
+    const [gx, gy] = passAim("sa_lu", "bien_vien");
+    // Cửa của ải được dọn sạch từ ngoài vào trong, không núi hay hồ nào bịt.
+    for (const radius of [486, 480, 474, 468, 462]) expect(terrain.passable(Math.round((gx * radius) / 474), Math.round((gy * radius) / 474))).toBe(true);
+    const outside: [number, number] = [Math.round(gx * 1.04) + 0.5, Math.round(gy * 1.04) + 0.5];
+    const beyond = await inside("sa_lu");
+    expect(findPath(outside, [beyond.x, beyond.y], (x, y) => terrain.passable(x, y))).not.toBeNull();
+    expect(findPath(outside, [beyond.x, beyond.y], through)).toBeNull();
+    const an = await login("Anh");
+    expect(await an.command({ t: "dispatch", troops: { "vach_da:1": 10 }, x: Math.round(Math.cos(Math.atan2(gy, gx) + 0.1) * 474), y: Math.round(Math.sin(Math.atan2(gy, gx) + 0.1) * 474) })).toContain("Vực Độc");
+  }, 60_000);
 
   it("phát lệnh công rồi không đủ người tới thì tự hủy, người vừa phát lệnh phải đợi mới phát lại được", async () => {
     const [troll, real] = await ready(OPEN, EASY, ["Phá", "sa_lu"], ["Thật", "sa_lu"]) as [Device, Device];

@@ -4,6 +4,8 @@ Mọi chỗ cách tâm dưới 470 ô là vùng giữa. Ở đây có mỏ lớn
 
 Vùng giữa có ba lớp, mỗi lớp một ải: **Ải Ngoài**, **Ải Đáy**, **Ải Rốn**. Ải mở cùng ngày cho mọi người, mặc định ngày 16, 31 và 46 của mùa.
 
+Trước mỗi lớp là **Vực Độc**, hiện đỏ trên bản đồ. Không đi bộ, đi thuyền hay bay ngang qua được. Chỉ vào được qua cửa ải mà bạn đã được qua.
+
 1. Phải ở trong một liên minh. Chủ hoặc phó hội bấm vào ải và phát lệnh công, trong Khung Giờ Chiến (19:00 đến 22:00 thứ Ba, thứ Năm, Chủ nhật).
 2. Thành viên bấm vào ải và gửi quân. Cần ít nhất 3 người cùng đánh.
 3. Qua ba đợt: phá cổng, hạ tướng giữ ải, giữ cờ 10 phút.
