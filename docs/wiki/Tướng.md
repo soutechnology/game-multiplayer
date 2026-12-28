@@ -131,7 +131,7 @@ Trang bị chỉ đến từ [trùm thứ Bảy](Tr%C3%B9m-th%E1%BB%A9-B%E1%BA%A
 
 ## Trong trận
 
-Chủ tướng có **thanh nộ**. Thanh đầy dần theo từng nhịp đánh, sau 2 nhịp thì tướng tự tung lệnh ở nhịp kế tiếp. Lệnh hết hiệu lực thì nộ tích lại từ đầu, nên trận dài tướng ra lệnh được nhiều lần, trận quá ngắn thì chưa kịp ra. Lệnh có tác dụng ngoài trận (Thúc Gió) hoặc sau trận (Đèn Về) không cần nộ.
+Chủ tướng có **thanh nộ**. Thanh đầy dần theo từng nhịp đánh, sau 2 nhịp thì tướng tự tung lệnh ở nhịp kế tiếp. Tung xong nộ về 0 và tích lại ngay, nên cứ 2 nhịp tướng ra lệnh một lần, trận quá ngắn thì chưa kịp ra. Lệnh có tác dụng ngoài trận (Thúc Gió) hoặc sau trận (Đèn Về) không cần nộ.
 
 Mất trại thì một tướng đang ở nhà bị bắt, được thả sau tối đa 48 giờ.
 

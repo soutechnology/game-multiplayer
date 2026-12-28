@@ -347,18 +347,18 @@ export class Actor extends Container {
     if (vigor !== null) row(vigor, y + 9, vigor >= 0.2 ? 0x4aa3d8 : 0xc9402c);
   }
 
-  /** Nộ đầy dần rồi vàng rực lúc tướng ra lệnh. null: đạo này không có lệnh tính theo nhịp. Gọi sau fight mỗi khung hình. */
-  setRage(rage: { fill: number; casting: boolean } | null): void {
+  /** Nộ đầy dần, tướng ra lệnh thì về 0 rồi đầy lại. null: đạo này không có lệnh tính theo nhịp. Gọi sau fight mỗi khung hình. */
+  setRage(rage: { fill: number } | null): void {
     this.rage.visible = rage !== null;
     if (!rage) return;
     const width = 76;
     const wide = Math.round(width * rage.fill * 2) / 2;
-    const key = `${wide}:${rage.casting}:${this.top}`;
+    const key = `${wide}:${this.top}`;
     if (key === this.rageKey) return;
     this.rageKey = key;
     const y = this.top + 12;
     this.rage.clear().roundRect(-width / 2 - 2, y - 1.5, width + 4, 8, 4).fill({ color: 0x26303d, alpha: 0.9 });
-    if (wide > 0) this.rage.roundRect(-width / 2, y, Math.max(3, wide), 5, 2.5).fill(rage.casting ? 0xffd84a : 0xe8721f);
+    if (wide > 0) this.rage.roundRect(-width / 2, y, Math.max(3, wide), 5, 2.5).fill(0xe8721f);
   }
 
   place(x: number, y: number, vx: number, vy: number, seconds: number): void {

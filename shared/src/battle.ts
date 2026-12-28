@@ -43,11 +43,12 @@ export interface BattleOrder { side: 0 | 1; general: General; beat: number }
 
 /**
  * Thanh nộ sau chừng này nhịp đánh, tính được cả phần lẻ. duration: số nhịp lệnh có hiệu lực.
- * fill từ 0 tới 1. casting: đang trong lúc ra lệnh, thanh vơi dần theo hiệu lực còn lại.
+ * Đầy thì tướng ra lệnh, nộ về 0 ngay rồi tích tiếp qua từng nhịp, kể cả lúc lệnh còn hiệu lực.
+ * fill từ 0 tới 1. casting: lệnh đang có tác dụng.
  */
 export function rageAt(beats: number, duration: number): { fill: number; casting: boolean } {
-  const at = beats % (RAGE_BEATS + duration);
-  return at < RAGE_BEATS ? { fill: at / RAGE_BEATS, casting: false } : { fill: 1 - (at - RAGE_BEATS) / duration, casting: true };
+  const since = beats % RAGE_BEATS;
+  return { fill: since / RAGE_BEATS, casting: beats >= RAGE_BEATS && since < duration };
 }
 
 /** Quân thật sự vào trận: tướng đi một mình thì tính như một tốp lính. */
@@ -176,7 +177,7 @@ export function fight(ours: BattleSide, theirs: BattleSide, ground: Ground | und
       const duration = lead ? t.leader[lead.chief.id].beats : 0;
       if (!lead || duration <= 0 || orderPower(lead, t) <= 0) return [];
       const casts: BattleOrder[] = [];
-      for (let beat = RAGE_BEATS + 1; beat <= history.length; beat += RAGE_BEATS + duration) casts.push({ side, general: lead.chief.id, beat });
+      for (let beat = RAGE_BEATS + 1; beat <= history.length; beat += RAGE_BEATS) casts.push({ side, general: lead.chief.id, beat });
       return casts;
     }),
   };

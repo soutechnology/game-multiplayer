@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import {
-  ALLIANCE, ALLY_COLORS, ALLY_LINE, FACTIONS, FACTION_NAME, ALLY_MAX_LEVEL, FLAG, HELP, RESOURCES,
-  allyPrice, canPay, gameDay, inLand, claimAt, freeColor, garrisonMax, noLevels, isWarLand, campRow, earn, liveFlags, marksOf, marchPace, quirk, roughly, maxFlags, pay, bagPoints,
+  ALLIANCE, ALLY_LINE, FACTIONS, FACTION_NAME, ALLY_MAX_LEVEL, FLAG, HELP, RESOURCES,
+  allyPrice, canPay, gameDay, inLand, claimAt, randomColor, garrisonMax, noLevels, isWarLand, campRow, earn, liveFlags, marksOf, marchPace, quirk, roughly, maxFlags, pay, bagPoints,
   type AllyBrief, type AllyLevels, type AllyLine, type AllyNews, type AllyRank, type AllyState, type Bag, type CampState, type Job, type Troop, type Command, type Faction, type FlagView,
   tally,
 } from "@game/shared";
@@ -80,15 +80,11 @@ export class Alliances {
         treasury: row.treasury, levels: { ...noLevels(), ...row.levels }, study: row.study, members: new Map(), requests: new Set(), news: [],
       });
     }
-    // Liên minh lập trước đây có thể trùng màu địa bàn: cái lập sau đổi sang màu còn trống.
-    const taken = new Set<number>();
-    for (const row of await db.selectFrom("alliances").select("id").orderBy("created_at").execute()) {
-      const ally = this.all.get(row.id)!;
-      const color = freeColor(ally.color, taken);
-      taken.add(color);
-      if (color === ally.color) continue;
-      ally.color = color;
-      await db.updateTable("alliances").set({ color }).where("id", "=", ally.id).execute();
+    // Liên minh lập trước đây lưu số thứ tự trong bảng màu cũ (0 đến 15): bốc cho một màu ngẫu nhiên.
+    for (const ally of this.all.values()) {
+      if (ally.color >= 16) continue;
+      ally.color = this.newColor();
+      await db.updateTable("alliances").set({ color: ally.color }).where("id", "=", ally.id).execute();
     }
     for (const row of await db.selectFrom("alliance_members").selectAll().orderBy("joined_at").execute()) {
       const ally = this.all.get(row.alliance_id)!;
@@ -107,6 +103,10 @@ export class Alliances {
         .orderBy("at", "desc").limit(ALLIANCE.keepLog).execute()).map((r) => r.body);
       for (const id of ally.members.keys()) this.showLand(ally, id);
     }
+  }
+
+  private newColor(): number {
+    return randomColor([...this.all.values()].map((a) => a.color).filter((c) => c >= 16));
   }
 
   // ---------------------------------------------------------------- Tra cứu
@@ -241,13 +241,13 @@ export class Alliances {
       const suffix = i ? String.fromCharCode(65 + i) : "";
       const tag = `LQ${at + 1}${suffix}`;
       const ally = [...this.all.values()].find((a) => a.faction === player.faction && a.tag === tag);
-      if (!ally) return this.create(player, { t: "allyCreate", id: commandId, name: `Làm Quen ${FACTION_NAME[player.faction]}${i ? ` ${i + 1}` : ""}`, tag, color: at % ALLY_COLORS.length }, true);
+      if (!ally) return this.create(player, { t: "allyCreate", id: commandId, name: `Làm Quen ${FACTION_NAME[player.faction]}${i ? ` ${i + 1}` : ""}`, tag }, true);
       if (ally.members.size < ALLIANCE.maxMembers) return this.join(player, ally.id, commandId);
     }
     throw new CommandError("Các liên minh làm quen đều đã đầy. Hãy vào một liên minh khác.");
   }
 
-  private async create(player: Player, { id: commandId, name, tag, color }: Extract<AllyCommand, { t: "allyCreate" }>, free = false): Promise<void> {
+  private async create(player: Player, { id: commandId, name, tag }: Extract<AllyCommand, { t: "allyCreate" }>, free = false): Promise<void> {
     if (this.of(player.id)) throw new CommandError("Bạn đang ở trong một liên minh rồi.");
     // Người chơi giữ mất ký hiệu này thì người mới của một phe không còn liên minh làm quen.
     if (!free && (/^lq[1-5][a-z]?$/i.test(tag) || name.normalize("NFC").toLowerCase().startsWith("làm quen"))) {
@@ -255,7 +255,7 @@ export class Alliances {
     }
     const { marks, cost } = ALLIANCE.create;
     const ally: Alliance = {
-      id: randomUUID(), name, tag: tag.toUpperCase(), color: freeColor(color, new Set([...this.all.values()].map((a) => a.color))), faction: player.faction, open: true,
+      id: randomUUID(), name, tag: tag.toUpperCase(), color: this.newColor(), faction: player.faction, open: true,
       treasury: { luong: 0, go: 0, da: 0, quang: 0 }, levels: noLevels(),
       study: null, members: new Map([[player.id, newMember("chu")]]), requests: new Set(), news: [],
     };

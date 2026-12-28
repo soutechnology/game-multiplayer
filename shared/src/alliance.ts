@@ -50,17 +50,30 @@ export const allyLevel = (levels: AllyLevels) => 1 + levels.cap;
 export const garrisonMax = (levels: AllyLevels) => FLAG.garrison + levels.cap * FLAG.garrisonPerCap;
 export const noLevels = (): AllyLevels => ({ cap: 0, khai_thac: 0, nghien_cuu: 0, luyen_binh: 0, cam_co: 0 });
 
-/** Mỗi liên minh một màu địa bàn. Tám màu đầu giữ nguyên chỗ, vì liên minh cũ lưu số thứ tự. */
-export const ALLY_COLORS = [
-  0xd9483b, 0xe08a1e, 0xd6b93a, 0x4b9b57, 0x2f9c9c, 0x3b78c9, 0x7a56c2, 0xc24f95,
-  0x8fd13f, 0x46d9e6, 0xf2f2f2, 0x2b2b33, 0x8a4b2a, 0xff8fa3, 0x1f3f99, 0x14664a,
-] as const;
-/** Màu người lập chọn mà đã có liên minh khác dùng thì lấy màu còn trống đầu tiên. Hết màu thì đành dùng trùng. */
-export function freeColor(wanted: number, taken: ReadonlySet<number>): number {
-  if (!taken.has(wanted)) return wanted;
-  const free = ALLY_COLORS.findIndex((_, i) => !taken.has(i));
-  return free < 0 ? wanted : free;
+/**
+ * Màu địa bàn của một liên minh, dạng 0xRRGGBB, bốc ngẫu nhiên. Bốc nhiều lần rồi lấy màu khác xa các màu đang dùng nhất.
+ * Độ đậm và độ sáng giữ trong khoảng nhìn rõ trên bản đồ, chữ trắng đặt lên vẫn đọc được.
+ */
+export function randomColor(taken: Iterable<number>, random: () => number = Math.random): number {
+  const used = [...taken].map(rgb);
+  let best = 0, far = -1;
+  for (let i = 0; i < 24; i++) {
+    const color = hsl(random() * 360, 0.55 + random() * 0.4, 0.38 + random() * 0.22);
+    const [r, g, b] = rgb(color);
+    const gap = Math.min(...used.map(([x, y, z]) => Math.hypot(r - x, g - y, b - z)));
+    if (gap > far) [best, far] = [color, gap];
+  }
+  return best;
 }
+const rgb = (c: number) => [c >> 16, (c >> 8) & 255, c & 255] as const;
+function hsl(h: number, s: number, l: number): number {
+  const part = (n: number) => {
+    const k = (n + h / 30) % 12;
+    return Math.round(255 * (l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1))));
+  };
+  return (part(0) << 16) | (part(8) << 8) | part(4);
+}
+export const cssColor = (color: number) => `#${color.toString(16).padStart(6, "0")}`;
 
 /** Vành ngoài là vùng an toàn. Mọi chỗ bên trong là vùng chiến tranh. */
 export const isWarLand = (x: number, y: number) => Math.hypot(x, y) < SITES.homeRadius;

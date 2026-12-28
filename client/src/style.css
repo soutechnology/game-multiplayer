@@ -389,8 +389,6 @@ summary { min-height: 44px; display: flex; align-items: center; cursor: pointer;
 .member { display: grid; gap: 6px; } .member > .row { padding: 0 4px 6px; }
 .line > .online, .line > .away { flex: none; width: 10px; height: 10px; border-radius: 50%; background: #3fa065; } .line > .away { background: #b9b2a3; }
 .field { display: grid; gap: 6px; font-weight: 600; }
-.swatches { display: flex; flex-wrap: wrap; gap: 8px; }
-.swatches button { width: 44px; padding: 0; border: 3px solid transparent; } .swatches .on { border-color: var(--ink); }
 button.sure { filter: saturate(1.9) brightness(1.05); animation: nudge 0.3s; }
 .count { min-width: 20px; margin-left: 6px; padding: 0 5px; display: inline-block; border-radius: 10px; background: var(--accent); color: #fff; font-style: normal; font-size: 12px; line-height: 20px; }
 .room { display: grid; gap: 10px; }

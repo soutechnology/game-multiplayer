@@ -336,7 +336,7 @@ export const STAMINA = { max: 240, perHour: 10, perFight: 10 } as const;
  */
 export const BATTLE = { beatSeconds: { beast: 0.75, field: 1.5, siege: 2.5 }, maxBeats: 10, breakAt: 0.5, counter: 0.3, ground: 0.15, season: 0.05, branches: 3, wagonHeals: 0.1 } as const;
 
-/** Số nhịp đánh để thanh nộ của chủ tướng đầy. Đầy thì tướng tự ra lệnh, hết hiệu lực lại tích từ đầu. */
+/** Số nhịp đánh để thanh nộ của chủ tướng đầy. Đầy thì tướng tự ra lệnh, nộ về 0 rồi tích tiếp. */
 export const RAGE_BEATS = 2;
 
 export const GROUND_NAME: Record<Ground, string> = {
