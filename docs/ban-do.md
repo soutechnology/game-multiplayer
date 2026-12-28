@@ -86,6 +86,7 @@ Mỏ bị lấy hết thì biến mất, rồi một mỏ cùng loại mọc ở
 
 Vùng giữa không còn vào thẳng được. Mỗi phe có một cụm ba ải, phải qua lần lượt từ ngoài vào: **Ải Ngoài** (vào biên viễn), **Ải Đáy** (vào đáy cạn), **Ải Rốn** (vào Rốn Nước). Ải Ngoài chỉ người trong phe đánh. Hai ải trong cả năm phe cùng tranh.
 
+- **Vực Độc:** trước mỗi vành trong là một dải đất chết chạy quanh cả bản đồ, chỉ hở ở cửa các ải. Quân bộ, trinh sát và quân bay đều phải đi qua cửa mà mình đã được qua. Thuyền qua được chỗ lạch cắt vực khi đã qua ải của vành đó. Đường về nhà lúc nào cũng đi ra được. Tắt cửa ải trong trang quản trị thì vực cũng tắt.
 - **Lịch chung:** ải mở cho mọi người vào cùng một ngày của mùa, mặc định ngày 16, 31 và 46, tức là có 15 ngày chuẩn bị mỗi chặng. Mùa mặc định dài 70 ngày. Quản trị viên đổi được cả bốn số.
 - **Phải có hội:** chủ hoặc phó hội phát lệnh công ải trong Khung Giờ Chiến (19:00 đến 22:00 thứ Ba, thứ Năm, Chủ nhật), rồi thành viên gửi quân tới ải. Cần ít nhất 3 người khác nhau cùng đánh, thiếu thì cổng tự vá lại.
 - **Ba đợt:** phá cổng, hạ tướng giữ ải, giữ cờ 10 phút. Ải bắn tên làm một phần quân bị thương, không ai chết. Người dẫn chọn **Dồn cổng** (đánh mạnh hơn, bị thương nhiều hơn) hoặc **Dựng khiên** (ngược lại).

@@ -1,4 +1,4 @@
-import {
+import { BARRIER, barrierAt,
   BOSS_RULE, FACTIONS, PASS, PASS_NAME, PASS_STAGE_NAME, RINGS, TIER, addTroops, campForce, countTroops, gameDay, gearShare, isAirborne, isFleet, isHungry, parseTroop, passAim, passesBefore, pay, rewardBag, ringAt, warWindow,
   type Command, type Faction, type PassOrder, type PassSide, type PassStage, type PassView, type Ring, type Task,
 } from "@game/shared";
@@ -96,6 +96,24 @@ export class Passes {
   at(faction: Faction, x: number, y: number): { gate: Faction; ring: Ring } | undefined {
     if (!this.setting.bat) return undefined;
     return [...this.gates.values()].find((g) => g.x === x && g.y === y && this.reachable(g, faction));
+  }
+
+  /**
+   * Người này đi qua được những ô nào của vực. from: chỗ xuất phát, đang đứng trong vực thì vẫn bước ra được.
+   * fleet: thuyền qua được ở chỗ lạch cắt vực khi đã qua ải của vành đó. leaving: đường về, lúc nào cũng đi ra được.
+   */
+  crossing(player: Player, from: readonly [number, number], { fleet = false, leaving = false } = {}): (x: number, y: number) => boolean {
+    if (!this.setting.bat) return () => true;
+    return (x, y) => {
+      const at = barrierAt(x, y);
+      if (!at || Math.hypot(x + 0.5 - from[0], y + 0.5 - from[1]) <= BARRIER.half * 3) return true;
+      if (leaving) return fleet || at.gate !== null;
+      // Trại đã nằm sẵn bên trong vực này thì không bị chặn.
+      const inside = Math.hypot(player.camp.x, player.camp.y) < PASS.radius[at.ring] - BARRIER.half;
+      if (fleet) return inside || this.passed(player, at.ring);
+      if (at.gate === null) return false;
+      return inside || at.outer || this.opens(this.gates.get(key(at.gate, at.ring))!, player);
+    };
   }
 
   /** Báo lỗi khi phe chưa phá đủ ải để vào vành này. Trại đã nằm sẵn trong đó thì không bị chặn. */

@@ -23,7 +23,7 @@ export const PASS_ORDER_NAME: Record<PassOrder, string> = { don_cong: "Dồn c�
  * open: phút mỗi trận kéo dài khi máy chủ không theo Khung Giờ Chiến.
  */
 export const PASS = {
-  radius: { bien_vien: 488, day_can: 318, ron_nuoc: 190 },
+  radius: { bien_vien: 474, day_can: 299, ron_nuoc: 180 },
   turn: 0.26, stamina: 20, army: 1.2, captain: 0.5, hold: 10, regen: 0.1, keep: 0.5, volley: 1, open: 60, activeDays: 7,
   loss: { bien_vien: 0.02, day_can: 0.03, ron_nuoc: 0.04 },
   order: { don_cong: { damage: 1.35, loss: 1.6 }, dung_khien: { damage: 0.7, loss: 0.5 } },

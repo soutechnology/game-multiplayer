@@ -1,4 +1,4 @@
-import { FACTIONS, RING, homeFaction, isPassable, isSailable, ringAt, Tile, type Faction, type Ring } from "@game/shared";
+import { BARRIER, FACTIONS, RING, RINGS, homeFaction, passAim, isPassable, isSailable, ringAt, Tile, type Faction, type Ring } from "@game/shared";
 
 export interface Land {
   id: number;
@@ -98,6 +98,7 @@ export class Terrain {
     this.radius = Math.max(0, ...lands.map((l) => l.outerRadius));
     for (const land of inOrder) this.fill(land);
     if (inOrder[0]) this.carveSea(inOrder[0].seed);
+    if (inOrder[0]) this.carveDoors();
     this.labelComponents();
     this.dry = this.tiles.slice();
   }
@@ -139,6 +140,26 @@ export class Terrain {
 
   private set(x: number, y: number, tile: number): void {
     if (this.inside(x, y)) this.tiles[this.index(x, y)] = tile;
+  }
+
+  /** Dọn lối đi xuyên tâm qua cửa của mọi ải, để núi hay hồ không bịt mất đường duy nhất qua vực. */
+  private carveDoors(): void {
+    const reach = BARRIER.half + BARRIER.door;
+    for (const faction of FACTIONS) {
+      for (const ring of RINGS) {
+        const [gx, gy] = passAim(faction, ring);
+        const length = Math.hypot(gx, gy);
+        const [cos, sin] = [gx / length, gy / length];
+        for (let along = -reach; along <= reach; along++) {
+          for (let off = -3; off <= 3; off++) {
+            const x = Math.round(gx + along * cos - off * sin);
+            const y = Math.round(gy + along * sin + off * cos);
+            const tile = this.tile(x, y);
+            if (!isPassable(tile)) this.set(x, y, tile === Tile.Water ? Tile.Shore : Tile.Stone);
+          }
+        }
+      }
+    }
   }
 
   /** Đào biển, bắc cầu và dựng bến. Mọi thứ tính từ hạt giống nên lần nào khởi động cũng ra như nhau. */

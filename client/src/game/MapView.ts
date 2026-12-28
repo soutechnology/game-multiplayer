@@ -14,6 +14,7 @@ import { EffectPlayer, keepEffects, type Effect } from "../fx/effects.ts";
 import { BattleCues } from "../fx/events.ts";
 import type { GameClient } from "../net.ts";
 import { LOW } from "../screen.ts";
+import { Barrier } from "./barrier.ts";
 import { Actor, FACTION_COLOR, frameOf, loadModel, type ActorLook, type Model } from "./actor.ts";
 import { battleAt, fightLeft } from "./battleClock.ts";
 import { ORDER_EFFECT, land, launch } from "./battleFx.ts";
@@ -167,6 +168,7 @@ export class MapView {
   private viewport!: Viewport;
   private readonly groundLayer = new Container();
   private readonly landLayer = new Graphics();
+  private readonly barrier = new Barrier();
   private readonly pathLayer = new Graphics();
   private readonly objectLayer = new Container({ sortableChildren: true });
   private readonly lights = new LightLayers();
@@ -287,7 +289,7 @@ export class MapView {
     this.viewport = new Viewport({ screenWidth: host.clientWidth, screenHeight: host.clientHeight, events: this.app.renderer.events });
     this.viewport.drag().pinch().wheel({ smooth: 4 }).decelerate({ friction: 0.93 }).clampZoom({ minScale: MIN_ZOOM, maxScale: MAX_ZOOM });
     this.regions = new RegionLayer({ food, health });
-    this.viewport.addChild(this.groundLayer, this.regions.tint, this.landLayer, this.pathLayer, this.marker, this.lights.pools, this.objectLayer, this.lights.lit, this.captions, this.wallLayer, this.regions.names);
+    this.viewport.addChild(this.groundLayer, this.regions.tint, this.landLayer, this.barrier.root, this.pathLayer, this.marker, this.lights.pools, this.objectLayer, this.lights.lit, this.captions, this.wallLayer, this.regions.names);
     this.effects = new EffectPlayer();
     this.motes = new Particles(specks);
     this.viewport.addChild(this.motes.layer, this.motes.glow);
@@ -1016,6 +1018,8 @@ export class MapView {
 
     const { ally, camp, outposts, pace, passes } = this.client.getSnapshot();
     this.showPasses(passes);
+    this.barrier.show(passes);
+    this.barrier.breathe(seconds);
     this.showCamp("own", player!.camp.x + 0.5, player!.camp.y + 0.5, player!.faction, titled(ally?.tag, player!.name), present, seconds);
     this.sheltered.clear();
     /** Số đạo đang nghỉ ở mỗi doanh trại, theo ô. */
