@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { SURRENDER, addBags, pay, takeLoot, tributeBag, type Bag, type TributeView } from "@game/shared";
+import { RESOURCES, SURRENDER, addBags, drawStock, pay, takeLoot, tributeBag, type Bag, type TributeView } from "@game/shared";
 import type { Transaction } from "kysely";
 import type { Alliance } from "./alliances.ts";
 import type { Database } from "./db.ts";
@@ -75,7 +75,7 @@ export class Treaties {
         sum = addBags(sum, got);
         draft.reports.push(note(draft, takers[i]!.camp, `${payer.name} nộp cống ngày ${next.paid} trên ${SURRENDER.days}: bạn nhận ${list(got)}.`));
       });
-      pay(from!.camp, sum);
+      for (const r of RESOURCES) drawStock(from!.camp, r, sum[r] ?? 0);
       from!.reports.push(note(from!, payer.camp, `Đã nộp cống cho ${ally.name} ngày ${next.paid} trên ${SURRENDER.days}: ${list(sum)}.${done ? " Hiệp định đầu hàng đã hết hạn, hai bên đánh nhau được trở lại." : ""}`));
     }, {
       why: "cong_nop", detail: { ngay: next.paid, lien_minh_nhan: ally.name }, write: async (tx) => {

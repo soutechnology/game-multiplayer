@@ -291,7 +291,7 @@ export function CampScreen({ camp, faction, origin, now, day, pace, run, placing
                   {level > 0 && !single && <span className="pips">{[1, 2, 3].map((n) => <s key={n} className={n <= level ? "on" : ""} />)}</span>}
                 </span>
                 {!arranging && !placing && (house.broken ? <i className="bubble bad" title="Đang hư, chỉ làm được một nửa">Hư</i>
-                  : yardReady(camp, id) || (untidy.includes(id) && !job) ? <button className="bubble tidy" onClick={tidy} aria-label="Thu tài nguyên" title={yardReady(camp, id) ? `Thu ${num(yardReady(camp, id))} ${GOOD_NAME[PRODUCER[id]!].toLowerCase()}` : "Dọn bãi"}>{yardReady(camp, id) ? <Icon name={PRODUCER[id]!} size={28} /> : <Icon name="nghe_hai_luom" size={28} />}</button>
+                  : !job && (yardReady(camp, id) || untidy.includes(id)) ? <button className="bubble tidy" onClick={tidy} aria-label="Thu tài nguyên" title={yardReady(camp, id) ? `Thu ${num(yardReady(camp, id))} ${GOOD_NAME[PRODUCER[id]!].toLowerCase()}` : "Dọn bãi"}>{yardReady(camp, id) ? <Icon name={PRODUCER[id]!} size={28} /> : <Icon name="nghe_hai_luom" size={28} />}</button>
                   : hurt ? <i className="bubble" title="Có lính cần chữa"><Icon name="benh" size={26} /></i>
                   : ready && <i className="bubble up" title={id === "nha_chinh" ? "Lên Bậc Trại hoặc chọn nét riêng được" : "Nới nhà được"}><Icon name="nang_cap" size={26} /></i>)}
                 {job && <span className="timer"><i style={{ width: `${Math.min(1, 1 - (job.endAt - now) / (job.endAt - job.startAt)) * 100}%` }} /><em>{duration((job.endAt - now) / 1000)}</em></span>}

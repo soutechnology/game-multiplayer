@@ -1,6 +1,6 @@
 import {
   BATTLE, BEAST_REWARD, beastReward, CAMP_VISION, CHUNK, FACTIONS, FOG_CELL, GATHER, GENERAL_LEVEL, MAX_LEVEL, NAVY, ORIGIN, PEOPLE, POINTS, SCOUTS, SITES, STAMINA, START_RADIUS, START_REVEAL, TRAIT, Tile, UNIT_STATS,
-  AIR, AIR_REFUSAL, JOINT, flightRange, isAirborne, ExploredMap, addTroops, armyVision, bestLeader, cargoCount, cargoRoom, retreatPace, shorePower, shoreReach, soloRole, groundAt, hasTrait, isFleet, leadSide, leaderBusy, orderOf, pathLength, regionAt, rewardWin, seenSoldiers, shareOf, shoreFleet, slowest, squadProblem, OUTPOST, BRANCH, GENERAL, LEADER_NAME, fighters, fullMeter, meterAt, hurtLeaders, isSolo, leadAfter, leaderHp, outpostCost, outpostRefund, squadSpeed, steer, tendWounded, tireArmy, vigorPower, vigorState, VIGOR, LEADER_HP, REGIONAL_TRAINING, battleSeconds, beastSeconds, beastSide, beastTroops, carryPoints, cellKey, countTroops, createMarch, fight, gameDay, gatherBonus, homeFaction, isHungry, marchAt, marchPace, nearestFog, newCamp, parseTroop, pay, addMaterial, goodPoints, isMaterial, materialHaul, regionMaterial,
+  AIR, AIR_REFUSAL, drawStock, JOINT, flightRange, isAirborne, ExploredMap, addTroops, armyVision, bestLeader, cargoCount, cargoRoom, retreatPace, shorePower, shoreReach, soloRole, groundAt, hasTrait, isFleet, leadSide, leaderBusy, orderOf, pathLength, regionAt, rewardWin, seenSoldiers, shareOf, shoreFleet, slowest, squadProblem, OUTPOST, BRANCH, GENERAL, LEADER_NAME, fighters, fullMeter, meterAt, hurtLeaders, isSolo, leadAfter, leaderHp, outpostCost, outpostRefund, squadSpeed, steer, tendWounded, tireArmy, vigorPower, vigorState, VIGOR, LEADER_HP, REGIONAL_TRAINING, battleSeconds, beastSeconds, beastSide, beastTroops, carryPoints, cellKey, countTroops, createMarch, fight, gameDay, gatherBonus, homeFaction, isHungry, marchAt, marchPace, nearestFog, newCamp, parseTroop, pay, addMaterial, goodPoints, isMaterial, materialHaul, regionMaterial,
   PASS, PASS_NAME, barrierAt, RELOCATE, applyFlameRules, applySupply, supply, flameRules, grantView, FLAG, LOOT, MINE, RING, RINGS, DEED_LIMIT, applyCraftRules, campForce, campRow, campScale, craftRules, doneToday, earn, applyEvents, eventSetting, tally, findRegion, marchBoost, marksOf, quirk, worldDay, dropShield, facePoint, newbieDays, ringAt, safeUntil, takeGems, takeLoot, DEFAULT_TUNING, applyTuning, readTuning, tuning, canPay, isWarLand, settle, tripMinutes, tripsToBag, rewardBag, wardCapacity, jobTroops,
   type Army, battleEnd, type BattleResult, type BattleSide, type Chore, type CampState, type Cell, type Faction, type FogBlock, type General, type Lead, type Leader, type March, type Motion, type Origin, type OtherEntity, type OwnUnit, type PlayerInfo, type Point,
   localEvent, natureDue, zoneOf,
@@ -672,8 +672,7 @@ export class World {
     const march = this.sendArmy(player, draft, army, at, x, y, goal);
     addTroops(camp.troops, troops, -1);
     camp.away += countTroops(troops);
-    army.food = Math.min(camp.resources.luong, (countTroops(troops) * PEOPLE.soldierEatsPerDay * this.rationHours(army, march)) / 24);
-    camp.resources.luong -= army.food;
+    army.food = drawStock(camp, "luong", (countTroops(troops) * PEOPLE.soldierEatsPerDay * this.rationHours(army, march)) / 24);
     camp.stats.armiesOut = Math.max(camp.stats.armiesOut, out + 1);
     const id = randomUUID();
     draft.units.set(id, { id, kind: "army", x: at[0], y: at[1], march, army });
@@ -694,9 +693,7 @@ export class World {
         // Rời doanh trại thì mang theo lương mới, lấy từ kho của trại chính.
         if (rested) {
           const need = this.armyEatsPerHour(army) * this.rationHours(army, unit.march) - army.food;
-          const taken = Math.max(0, Math.min(draft.camp.resources.luong, need));
-          army.food += taken;
-          draft.camp.resources.luong -= taken;
+          army.food += drawStock(draft.camp, "luong", need);
         }
       } else {
         this.requireRange(at, x, y);
@@ -1334,8 +1331,7 @@ export class World {
     const eaten = (this.armyEatsPerHour(army) * Math.max(0, draft.now - army.fedAt)) / HOUR;
     army.food -= eaten;
     if (army.food < 0 && this.isSupplied(player, x, y)) {
-      const supplied = Math.min(draft.camp.resources.luong, -army.food);
-      draft.camp.resources.luong -= supplied;
+      drawStock(draft.camp, "luong", -army.food);
       army.food = 0;
     }
     army.fedAt = draft.now;
@@ -1887,10 +1883,9 @@ export class World {
       const count = countTroops(troops);
       if (!count) return;
       const [x, y] = facePoint(owner.camp, face);
-      const food = Math.min(camp.resources.luong, (count * PEOPLE.soldierEatsPerDay) / 24);
+      const food = drawStock(camp, "luong", (count * PEOPLE.soldierEatsPerDay) / 24);
       addTroops(camp.troops, troops, -1);
       camp.away += count;
-      camp.resources.luong -= food;
       const id = randomUUID();
       const chief = bestLeader(camp, leadersOut(owner), now, this.pace);
       draft.units.set(id, {

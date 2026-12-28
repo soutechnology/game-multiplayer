@@ -140,7 +140,7 @@ export const thriftPace = (camp: Pick<CampState, "nature">): number => (isThrift
 export function fullMealHours(camp: CampState): number {
   const { income, eaten } = ratesPerHour(camp);
   const full = eaten / (isThrifty(camp) ? THRIFT.eats : 1);
-  return full <= income.luong ? Infinity : camp.resources.luong / (full - income.luong);
+  return full <= income.luong ? Infinity : stockWithYard(camp, "luong") / (full - income.luong);
 }
 /** Thức ăn còn chưa đủ một ngày. */
 export const isShort = (camp: CampState): boolean => fullMealHours(camp) < THRIFT.hours;
@@ -157,7 +157,7 @@ function mealTurn(camp: CampState): number {
   const full = eaten / (isThrifty(camp) ? THRIFT.eats : 1);
   const gain = income.luong - eaten;
   const target = (camp.nature.meal ? 2 : 1) * THRIFT.hours * (full - income.luong);
-  const hours = gain === 0 ? Infinity : (target - camp.resources.luong) / gain;
+  const hours = gain === 0 ? Infinity : (target - stockWithYard(camp, "luong")) / gain;
   const waits = camp.seenAt + THRIFT_AFTER - camp.at;
   return Math.min(hours > 0 ? hours * HOUR : Infinity, waits > 0 ? waits : Infinity);
 }
@@ -196,12 +196,26 @@ export function collectYards(camp: CampState): void {
   delete camp.lore.yard;
 }
 
-/** Còn bao nhiêu giờ thì hết thức ăn. Infinity khi thu nhiều hơn ăn. */
+/** Của trong kho cộng phần đang dồn ở bãi. */
+export const stockWithYard = (camp: CampState, resource: Resource): number => camp.resources[resource] + (camp.lore.yard?.[resource] ?? 0);
+
+/** Lấy tối đa chừng này: kho trước, thiếu thì lấy ở bãi. Trả về số đã lấy. */
+export function drawStock(camp: CampState, resource: Resource, amount: number): number {
+  const want = Math.max(0, amount);
+  const fromStore = Math.min(want, Math.max(0, camp.resources[resource]));
+  const { yard } = camp.lore;
+  const fromYard = Math.min(want - fromStore, yard?.[resource] ?? 0);
+  camp.resources[resource] -= fromStore;
+  if (yard && fromYard > 0) yard[resource] = yard[resource]! - fromYard;
+  return fromStore + fromYard;
+}
+
+/** Còn bao nhiêu giờ thì hết thức ăn, tính cả phần ở bãi. Infinity khi thu nhiều hơn ăn. */
 export function foodHoursLeft(camp: CampState): number {
   const { income, eaten } = ratesPerHour(camp);
-  return eaten <= income.luong ? Infinity : camp.resources.luong / (eaten - income.luong);
+  return eaten <= income.luong ? Infinity : stockWithYard(camp, "luong") / (eaten - income.luong);
 }
-export const isHungry = (camp: CampState) => camp.resources.luong <= 0 && foodHoursLeft(camp) === 0;
+export const isHungry = (camp: CampState) => stockWithYard(camp, "luong") <= 0 && foodHoursLeft(camp) === 0;
 
 /** Lính nhiều hơn dân nuôi được. */
 export const surplusSoldiers = (camp: CampState) => Math.max(0, Math.ceil((soldiersTotal(camp) - camp.people) / 2));
@@ -244,7 +258,7 @@ export function settle(camp: CampState, now: number, online: boolean, pace = 1):
     const hours = (next - camp.at) / HOUR;
     const { income, eaten, yards } = ratesPerHour(camp);
     for (const resource of RESOURCES) {
-      // Bãi lương nuôi miệng ăn trước, chỉ phần dư mới dồn lại, nên không ai đói chỉ vì quên thu.
+      // Bãi lương nuôi miệng ăn trước, chỉ phần dư mới dồn lại. Kho cạn thì ăn tiếp phần đã dồn, nên không ai đói chỉ vì quên thu.
       const piled = Math.max(0, Math.min(yards[resource] * hours, resource === "luong" ? (income.luong - eaten) * hours : Infinity));
       camp.resources[resource] += income[resource] * hours - piled;
       if (piled > 0) {
@@ -252,7 +266,7 @@ export function settle(camp: CampState, now: number, online: boolean, pace = 1):
         (camp.lore.yard ??= {})[resource] = Math.min(held + piled, Math.max(held, yards[resource] * PEOPLE.producerStoresHours));
       }
     }
-    camp.resources.luong = Math.max(0, camp.resources.luong - eaten * hours);
+    drawStock(camp, "luong", eaten * hours);
     const room = housing(camp);
     const free = room - camp.people - soldiersTotal(camp);
     if (free > 0) camp.people += Math.min(free, room * PEOPLE.growthPerDay * (hours / 24) * pace);

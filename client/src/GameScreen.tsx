@@ -561,7 +561,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
               const rate = income[r] - (r === "luong" ? eaten : 0);
               return (
                 <li key={r} className="main" data-slot={r}>
-                  <button className="res" onClick={() => setNotice(`${RESOURCE_NAME[r]}: đang có ${num(camp.resources[r])}, mỗi giờ ${rate < 0 ? "hụt" : "thêm"} ${num(Math.abs(rate))}.`)} aria-label={`${RESOURCE_NAME[r]} ${num(camp.resources[r])}`}>
+                  <button className="res" onClick={() => setNotice(`${RESOURCE_NAME[r]}: trong kho ${num(camp.resources[r])}${(camp.lore.yard?.[r] ?? 0) >= 1 ? `, ở bãi chờ thu ${num(Math.floor(camp.lore.yard![r]!))}` : ""}. Mỗi giờ ${rate < 0 ? "hụt" : "thêm"} ${num(Math.abs(rate))}.`)} aria-label={`${RESOURCE_NAME[r]} ${num(camp.resources[r])}`}>
                     <Icon key={reward?.bag[r] ? reward.id : 0} name={r} size={32} /><b className={rate < 0 ? "minus" : ""}>{brief(camp.resources[r])}</b>
                   </button>
                   <Gained reward={reward} amount={reward?.bag[r]} />
@@ -605,7 +605,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
       {view === "map" && <MiniMap client={client} map={stage} player={player} units={units} flags={flags} />}
       {view === "map" && (
         <div className="map-tools">
-          <button onClick={() => map.current?.focus(player.camp.x, player.camp.y)}>Về trại</button>
+          <button onClick={() => { setTarget(null); map.current?.focus(player.camp.x, player.camp.y); }}>Về trại</button>
           <button aria-label="Phóng to" onClick={() => map.current?.zoom(1.3)}>+</button>
           <button aria-label="Thu nhỏ" onClick={() => map.current?.zoom(1 / 1.3)}>−</button>
         </div>
@@ -673,7 +673,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
         )}
         <nav className="menu" aria-label="Màn hình chính" onClick={() => setMore(false)}>
           <button className={view === "camp" ? "on" : ""} onClick={() => { setView("camp"); setTarget(null); }}><Icon name="trai" size={50} />Trại</button>
-          <button className={view === "map" ? "on" : ""} onClick={() => { if (view === "map") map.current?.focus(player.camp.x, player.camp.y); setView("map"); }}><Icon name="ban_do" size={50} />Bản đồ</button>
+          <button className={view === "map" ? "on" : ""} onClick={() => { if (view === "map") { setTarget(null); map.current?.focus(player.camp.x, player.camp.y); } setView("map"); }}><Icon name="ban_do" size={50} />Bản đồ</button>
           <button onClick={() => setPanel({ kind: "leaders" })}><Icon name="tuong" size={50} />Tướng</button>
           <button onClick={() => setPanel({ kind: "alliance" })}><Icon name="lien_minh" size={50} />Liên minh{ally && (ally.requests.length > 0 || (ally.toHelp > 0 && helpsLeft(camp, pace) > 0)) && <i className="dot" />}</button>
           <button aria-expanded={more} onClick={(e) => { e.stopPropagation(); setMore(!more); }}><Icon name="kho_do" size={50} />Thêm{others.some((o) => o.dot) && <i className="dot" />}</button>

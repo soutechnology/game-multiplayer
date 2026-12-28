@@ -1,7 +1,7 @@
 /** Màn hình thấp hơn chừng này là điện thoại cầm ngang. Cùng con số với điều kiện trong ngang.css. */
 export const LOW = 520;
 /** Thẻ nằm giữa màn hình nên bản đồ đẩy chỗ cần xem sang trái thẻ. Trả về bề rộng phải chừa, màn dọc hẹp thì 0. */
-export const cardAside = (): number => (innerHeight <= LOW && innerWidth > innerHeight ? 420 : innerWidth >= 900 ? 520 : 0);
+export const cardAside = (): number => (innerHeight <= LOW && innerWidth > innerHeight ? 420 : innerWidth >= 900 ? 680 : 0);
 
 /**
  * Máy chủ đã mở cho app điện thoại chưa, đặt bằng PHONE_PLAY=app. Máy chủ ghi vào thẻ html, xem server/src/page.ts.

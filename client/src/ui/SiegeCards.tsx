@@ -29,7 +29,7 @@ const PLEA: Record<Plea, string> = { rut: "rút về vùng nhà", o_lai: "ở l�
 /** Cống một ngày tính theo kho hiện giờ, nói bằng số hàng cho dễ hiểu. */
 function tributeText(camp: CampState): string {
   const parts = Object.entries(tributeBag(camp)).filter(([, n]) => n > 0).map(([r, n]) => `${num(n)} ${RESOURCE_NAME[r as keyof typeof RESOURCE_NAME].toLowerCase()}`);
-  return parts.length ? `khoảng ${parts.join(", ")} (theo kho hiện giờ)` : "một phần của cải ngoài Hố Trữ (hiện kho không có gì phải nộp)";
+  return parts.length ? `khoảng ${parts.join(", ")} (theo kho và bãi hiện giờ)` : "một phần của cải ngoài Hố Trữ (hiện kho không có gì phải nộp)";
 }
 
 /** Xin đầu hàng và trả lời, chỉ khi trại đã bị chiếm. */

@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import {
   AIR, ALLIANCE, BRANCH, BRANCHES, BRANCH_UNLOCK, BUILDING, BUILDINGS, CHAT, CRAFT, CRAFTS, NAVY, PRODUCER, QUIRK, QUIRKS, QUIRK_MARKS, RANK_MAX, REGIONAL_TRAINING, SCALE_MARKS, SIZE, TIER, TIERS, TRADE,
-  branchesOf, openQuirks, NEED_DEED, campRow, campScale, carveBlocked, craftRules, doneToday, untidyYards, housing, levelRow, markPrice, marksOf, pointsToday, quirkAt, quirkBlocked,
+  branchesOf, openQuirks, NEED_DEED, campRow, campScale, carveBlocked, craftRules, doneToday, untidyYards, yardReady, housing, levelRow, markPrice, marksOf, pointsToday, quirkAt, quirkBlocked,
   type CampState, type Craft,
 } from "@game/shared";
 import { Cost, Icon, Lack, Progress, Tabs, duration, num, type Run } from "./common.tsx";
@@ -191,9 +191,10 @@ function Resplit({ camp, run }: Props) {
 /** Dọn mọi bãi trong trại, mỗi bãi mỗi ngày được điểm một lần. */
 export function Tidy({ camp, pace, run }: Pick<Props, "camp" | "pace" | "run">) {
   const waiting = untidyYards(camp, pace).length;
+  const held = BUILDINGS.some((b) => yardReady(camp, b) > 0);
   return (
     <div className="block">
-      <button className={waiting ? "primary" : ""} disabled={!waiting} onClick={() => run({ t: "tidy" })}>{waiting ? `Thu tài nguyên và dọn ${waiting} bãi` : "Hôm nay đã dọn xong các bãi"}</button>
+      <button className={waiting || held ? "primary" : ""} disabled={!waiting && !held} onClick={() => run({ t: "tidy" })}>{waiting ? `Thu tài nguyên và dọn ${waiting} bãi` : held ? "Thu tài nguyên các bãi" : "Hôm nay đã thu và dọn xong các bãi"}</button>
       {waiting > 0 && <p className="muted">Mỗi bãi được {num(craftRules().points.don_bai)} điểm Hái lượm, mỗi ngày một lần.</p>}
     </div>
   );
