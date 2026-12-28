@@ -8,9 +8,12 @@ export type BattleSides = (typeof BATTLE_SIDES)[number];
 export const BATTLE_GROUPS = ["quan", "tuong", "phe"] as const;
 export type BattleGroup = (typeof BATTLE_GROUPS)[number];
 
+/** Mọi thứ ghi lại về trận đấu, cả báo cáo của người chơi lẫn sổ trận của máy chủ, chỉ giữ chừng này ngày. */
+export const KEEP_BATTLE_DAYS = 7;
+
 export const BattleStatsQuery = z.object({
   tran: z.enum(BATTLE_SIDES).default("nguoi"),
-  ngay: z.coerce.number().int().min(1).max(100).default(30),
+  ngay: z.coerce.number().int().min(1).max(KEEP_BATTLE_DAYS).default(KEEP_BATTLE_DAYS),
 });
 
 /** Hỏi gợi ý chỉnh cho một loại quân hoặc một tướng. Phe không có chỉ số riêng nên không gợi ý được. */

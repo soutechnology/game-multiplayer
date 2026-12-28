@@ -547,12 +547,6 @@ li:has(> .gained) > .icon { animation: bump 0.5s cubic-bezier(0.34, 1.8, 0.64, 1
 .choices .on, .disaster.here, .craft.ready, .rank.me { background-image: linear-gradient(#f5c362, #f5c362); }
 
 .stars { margin: 0; text-align: center; font-size: 30px; line-height: 1; letter-spacing: 4px; color: #e29a12; text-shadow: 0 1px 2px rgb(60 30 0 / 0.55); } .stars span { opacity: 0.25; }
-/* Xem lại trận trong Nhật ký và bảng kết quả. */
-.replay { display: grid; gap: 6px; }
-.replay-side { display: grid; grid-template-columns: 110px minmax(0, 1fr) 44px; align-items: center; gap: 8px; }
-.replay-bar { height: 12px; border-radius: 6px; background: rgb(0 0 0 / 0.35); overflow: hidden; }
-.replay-bar i { display: block; height: 100%; }
-.replay-bar .ours { background: var(--tide); } .replay-bar .theirs { background: var(--accent); }
 
 /* Thứ tự xếp lớp, dùng chung để khung mới không che nhau. Xem docs/giao-dien.md. */
 :root { --z-ban-do: 4; --z-hop-thoai: 20; --z-bao-loi: 30; }
