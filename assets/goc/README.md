@@ -17,6 +17,7 @@ Không dùng máy lệnh thì mở file trên trang GitHub rồi bấm nút tả
 
 | Thư mục | Là gì | Hình tương ứng trong game |
 |---|---|---|
+| `tranh/moi/` | Trang gác cổng khi chơi thử kín (`trang_*`, ngang và dọc) và thẻ mời, kèm câu lệnh vẽ. `cong.png` là tranh làm mẫu | `assets/web/cong_*.webp`, `moi_the.webp` |
 | `tranh/tuong/` | 16 tướng, cả người | `assets/tuong_toan_than/` |
 | `tranh/tuong-chan-dung/` | 16 tướng, chân dung | `assets/tuong/`, `assets/tuong_dong/` |
 | `tranh/linh/` | 8 lính cơ bản | Chưa vào game, làm mẫu dựng 3D |

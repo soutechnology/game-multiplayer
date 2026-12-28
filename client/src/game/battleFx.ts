@@ -55,7 +55,7 @@ export const ORDER_FX: Record<string, OrderFx> = {
   [GENERAL.dang_yen_ba.order]: { self: "trieu", tint: 0x52e0c4, aura: "nuoc", shot: { kind: "nuoc", count: 20, high: 46, life: 0.45, size: 0.16 }, hit: "chem", spray: "nuoc" },
   [GENERAL.bui_cu_moc.order]: { self: "khien", tint: 0x8fd48f, aura: "manh", shot: { kind: "manh", count: 9, high: 60, life: 0.45, size: 0.36 }, hit: "no", spray: "manh" },
   // Tên từ trên cao bổ xuống.
-  [GENERAL.mac_ung_phong.order]: { self: "soc", tint: 0xd6ecff, aura: "tia", shot: { kind: "ten", count: 12, high: 170, life: 0.55, size: 0.5 }, hit: "chem", spray: "tan" },
+  [GENERAL.mac_ung_phong.order]: { self: "soc", tint: 0xd6ecff, aura: "tia", shot: { kind: "ten", count: 12, high: 170, life: 0.55, size: 0.85 }, hit: "chem", spray: "tan" },
   [GENERAL.dinh_lac_nham.order]: { self: "no", tint: 0xb9b2a8, aura: "bui", shot: { kind: "da", count: 7, high: 210, life: 0.65, size: 0.46 }, hit: "no", spray: "bui" },
   [GENERAL.ta_nhiet_van.order]: { self: "hoi_phuc", tint: 0xffc04a, aura: "boc", shot: { kind: "tia", count: 16, high: 80, life: 0.55, size: 0.2 }, hit: "set", spray: "tia" },
 };
@@ -75,7 +75,8 @@ export function castOrder(motes: Particles, effects: EffectPlayer, order: string
   const [atX, toward] = [x + reach, Math.sign(reach)];
   const land = () => {
     const now = performance.now() / 1000;
-    effects.play(hit, atX, y, { size: 260 * boost, tint, flip: toward > 0 });
+    // Vệt chém nằm lệch một bên khung hình, phải đẩy về phía địch kẻo đè lên quân mình.
+    effects.play(hit, atX + (hit === "chem" ? toward * 55 * boost : 0), y, { size: 220 * boost, tint, flip: toward > 0 });
     motes.emit("loe", atX, y - 10 * boost, 150 * boost, now, tint);
     if (spray) for (let i = motes.many(22); i > 0; i--) motes.emit(spray, atX + near(70 * boost), y + near(30 * boost), 100 * boost, now, tint);
   };

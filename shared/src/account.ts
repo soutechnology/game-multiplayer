@@ -25,6 +25,8 @@ export const RegisterBody = z.object({
   name: z.string().trim().min(3, "Tên cần ít nhất 3 ký tự.").max(20, "Tên dài tối đa 20 ký tự.").regex(NAME_PLAIN, NAME_RULE),
   password: newPassword,
   proof: SignupProof.optional(),
+  /** Chỉ cần khi máy chủ đang bật chơi thử kín. */
+  invite: z.string().max(40).optional(),
   /** Bỏ trống thì chỉ tạo tài khoản, người chơi chọn phe sau bằng StartBody. Có thì dựng trại luôn. */
   faction: z.enum(FACTIONS).optional(),
   ...person,
@@ -33,7 +35,7 @@ export const RegisterBody = z.object({
 export const MovedBody = RegisterBody.extend({ name: z.string().trim().min(1).max(20) });
 /** Chọn phe và dựng trại cho tài khoản vừa tạo. */
 export const StartBody = z.object({ faction: z.enum(FACTIONS), ...person });
-export const LoginBody = z.object({ name: z.string().trim().min(1).max(20), password: z.string().min(1).max(200) });
+export const LoginBody = z.object({ name: z.string().trim().min(1).max(20), password: z.string().min(1).max(200), invite: z.string().max(40).optional() });
 export const PasswordBody = z.object({ old: anyPassword, password: newPassword });
 export const RecoveryBody = z.object({ password: anyPassword });
 export const RecoverBody = z.object({

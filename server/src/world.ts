@@ -1,7 +1,7 @@
 import {
   BATTLE, BEAST_REWARD, beastReward, CAMP_VISION, CHUNK, FACTIONS, FOG_CELL, GATHER, GENERAL_LEVEL, MAX_LEVEL, NAVY, ORIGIN, PEOPLE, POINTS, SCOUTS, SITES, STAMINA, START_RADIUS, START_REVEAL, TRAIT, Tile, UNIT_STATS,
   AIR, AIR_REFUSAL, SIEGE, drawStock, JOINT, flightRange, isAirborne, ExploredMap, addTroops, armyVision, bestLeader, cargoCount, cargoRoom, retreatPace, shorePower, shoreReach, shoreShooters, soloRole, groundAt, hasTrait, isFleet, leadSide, leaderBusy, orderOf, pathLength, regionAt, rewardWin, seenSoldiers, shareOf, shoreFleet, slowest, squadProblem, OUTPOST, BRANCH, GENERAL, LEADER_NAME, fighters, fullMeter, meterAt, hurtLeaders, isSolo, leadAfter, leaderHp, outpostCost, outpostRefund, squadSpeed, steer, tendWounded, tireArmy, vigorPower, vigorState, VIGOR, vigorRate, type Exertion, healDue, inReach, outpostBeds, LEADER_HP, REGIONAL_TRAINING, battleSeconds, beastSeconds, beastSide, beastTroops, carryPoints, cellKey, countTroops, breatherFor, createMarch, fight, gameDay, gatherBonus, homeFaction, isHungry, marchAt, marchPace, nearestFog, newCamp, parseTroop, pay, addMaterial, goodPoints, isMaterial, materialHaul, regionMaterial,
-  PASS, PASS_NAME, barrierAt, RELOCATE, applyFlameRules, applySupply, supply, flameRules, grantView, FLAG, LOOT, MINE, RING, RINGS, DEED_LIMIT, applyCraftRules, campForce, campRow, campScale, craftRules, doneToday, earn, applyEvents, eventSetting, tally, findRegion, marchBoost, marksOf, quirk, worldDay, dropShield, facePoint, newbieDays, ringAt, safeUntil, takeGems, takeLoot, DEFAULT_TUNING, applyTuning, readTuning, tuning, canPay, isWarLand, settle, tripMinutes, tripsToBag, rewardBag, wardCapacity, jobTroops,
+  PASS, PASS_NAME, barrierAt, RELOCATE, MOVE_ORDER, applyFlameRules, applySupply, supply, flameRules, grantView, FLAG, LOOT, MINE, RING, RINGS, DEED_LIMIT, applyCraftRules, campForce, campRow, campScale, craftRules, doneToday, earn, applyEvents, eventSetting, tally, findRegion, marchBoost, marksOf, quirk, worldDay, dropShield, facePoint, newbieDays, ringAt, safeUntil, takeGems, takeLoot, DEFAULT_TUNING, applyTuning, readTuning, tuning, canPay, isWarLand, settle, tripMinutes, tripsToBag, rewardBag, wardCapacity, jobTroops,
   Nickname, type Army, type Bag, battleEnd, type BattleResult, type BattleSide, type CampState, type Cell, type Faction, type FogBlock, type General, type Lead, type Leader, type March, type Motion, type Origin, type OtherEntity, type OwnUnit, type PlayerInfo, type Point,
   localEvent, natureDue, zoneOf,
   type Ring, type Foe, type Good, type Goods, type Haul, type Tuning, type Report, type Resource, type ServerMessage, type Troop, type Troops, type UnitKind, LOG_KEEP_DAYS,
@@ -2029,11 +2029,11 @@ export class World {
 
   // ---------------------------------------------------------------- Dời trại
 
-  relocate(playerId: string, commandId: string, x: number, y: number): Promise<void> {
+  relocate(playerId: string, commandId: string, x: number, y: number, item = false): Promise<void> {
     return this.councilCommand(playerId, commandId, (player) => this.holding([player], async () => {
       const now = Date.now();
       const since = now - player.movedAt;
-      if (since * this.pace < RELOCATE.gapHours * HOUR) throw new CommandError(`Hai lần dời trại phải cách nhau ${RELOCATE.gapHours} giờ.`);
+      if (!item && since * this.pace < RELOCATE.gapHours * HOUR) throw new CommandError(`Hai lần dời trại phải cách nhau ${RELOCATE.gapHours} giờ.`);
       if ([...player.units.values()].some((u) => u.army)) throw new CommandError("Hãy gọi hết các đạo quân về trước khi dời trại.");
       if (this.sieges.of(playerId)) throw new CommandError("Trại đang bị vây, không dời đi chỗ khác được.");
       this.nature.requireCalm(player, x, y, now);
@@ -2044,7 +2044,7 @@ export class World {
         if (ringAt(x, y) === "ron_nuoc") throw new CommandError("Không đặt trại trong Rốn Nước được.");
         if (player.state.war.exileUntil > now) throw new CommandError("Bạn vừa rời vùng giữa, chưa quay lại đặt trại được.");
       }
-      if (!this.alliances.holdsLand(playerId, x, y)) throw new CommandError("Hãy chọn một chỗ trong đất liên minh của bạn.");
+      if (!item && !this.alliances.holdsLand(playerId, x, y)) throw new CommandError("Hãy chọn một chỗ trong đất liên minh của bạn.");
       if (!this.hasRoomForCamp(x, y)) throw new CommandError("Chỗ này quá chật, vướng nước hoặc núi.");
       if ([...this.players.values()].some((p) => p !== player && Math.hypot(p.camp.x - x, p.camp.y - y) < RELOCATE.campGap)) throw new CommandError("Chỗ này sát trại người khác quá.");
       if (this.alliances.flagNear(x, y, FLAG.campGap)) throw new CommandError("Chỗ này sát cột cờ quá.");
@@ -2055,18 +2055,21 @@ export class World {
       const camp = { x, y };
       try {
         await this.change(player, (draft) => {
-          if (since * this.pace < RELOCATE.freeDays * DAY) {
+          if (item) {
+            if (draft.camp.moveOrders < 1) throw new CommandError(`Bạn đã hết ${MOVE_ORDER.name}. Chế thêm trong Thùng đồ.`);
+            draft.camp.moveOrders--;
+          } else if (since * this.pace < RELOCATE.freeDays * DAY) {
             const cost = tripsToBag(draft.camp, RELOCATE.trips);
             if (!canPay(draft.camp, cost)) throw new CommandError(`Lượt miễn phí chưa hồi. Dời lúc này tốn ${RELOCATE.trips} chuyến tài nguyên, trại chưa đủ.`);
             pay(draft.camp, cost);
           }
           this.followCamp(draft, player, camp);
-        }, { why: "relocate", detail: { x, y }, commandId, write: async (tx) => { await tx.updateTable("players").set({ camp_x: x, camp_y: y, moved_at: new Date(now) }).where("id", "=", playerId).execute(); } });
+        }, { why: "relocate", detail: { x, y, ...(item && { lenh: 1 }) }, commandId, write: async (tx) => { await tx.updateTable("players").set({ camp_x: x, camp_y: y, ...(!item && { moved_at: new Date(now) }) }).where("id", "=", playerId).execute(); } });
       } catch (error) {
         if ((error as { constraint?: string }).constraint === "players_camp_x_camp_y_key") throw new CommandError("Chỗ này vừa có người dựng trại.");
         throw error;
       }
-      player.movedAt = now;
+      if (!item) player.movedAt = now;
       this.settleCamp(player, camp, CAMP_VISION);
     }));
   }

@@ -1,0 +1,20 @@
+/* Trang gác cổng khi chơi thử kín: tranh phủ kín, tên game trên nền trời, ô mã nằm trên nền đá dưới chân người gác. */
+.gate-page { position: fixed; inset: 0; overflow: hidden auto; background: #0b0f1d; color: #f3e6d0; font: 500 15px/1.4 "Be Vietnam Pro", system-ui, sans-serif; }
+.gate-page .scene { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 68%; transform-origin: 50% 62%; transition: transform 0.7s cubic-bezier(0.5, 0, 0.8, 0.4), opacity 0.7s; }
+.gate-page.leaving .scene { transform: scale(1.5); opacity: 0; }
+.gate-page h1 { position: absolute; left: 50%; top: 1svh; translate: -50% 0; width: min(280px, 33svh, 60vw); margin: 0; } .gate-page h1 img { display: block; width: 100%; height: auto; }
+.gate-page form { position: absolute; left: 50%; bottom: max(2.5svh, env(safe-area-inset-bottom)); translate: -50% 0; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px 10px; width: min(560px, 94vw); transition: opacity 0.3s; }
+.gate-page.leaving form { opacity: 0; }
+.gate-page p { grid-column: 1 / -1; margin: 0; text-align: center; text-wrap: balance; text-shadow: 0 1px 3px #000, 0 0 10px #000; }
+.gate-page p.bad { justify-self: center; padding: 6px 14px; border-left: 3px solid #ff6a4c; background: rgb(110 22 14 / 0.88); font-weight: 600; }
+.gate-page label { display: flex; align-items: center; gap: 4px; min-width: 0; height: 56px; padding: 0 16px; background: url("/web/form_ranh.webp") 0 0 / 100% 100% no-repeat; }
+.gate-page label:focus-within { filter: drop-shadow(0 0 8px #ffbe5a); }
+.gate-page label img { width: 26px; height: 34px; object-fit: contain; }
+.gate-page input { flex: 1; width: 100%; min-width: 0; height: 40px; padding: 0 10px; border: 0; border-radius: 4px; outline: 0; background: rgb(22 15 11 / 0.85); color: #fff6e4; caret-color: #ffbe5a; font: 700 17px/1 "Be Vietnam Pro", system-ui, sans-serif; letter-spacing: 0.06em; } .gate-page input::placeholder { color: #b9b0a1; font-weight: 400; letter-spacing: 0; }
+.gate-page button { min-height: 56px; padding: 0 30px 2px; border: 0; background: url("/web/form_nut.webp") 50% / 100% 100% no-repeat; color: #fff3d4; font: 700 20px/1 var(--khac); white-space: nowrap; text-shadow: 0 1px 2px rgb(50 6 0 / 0.95); filter: drop-shadow(0 4px 3px rgb(0 0 0 / 0.5)); cursor: pointer; }
+.gate-page button:hover:not(:disabled) { filter: brightness(1.2) drop-shadow(0 0 10px #ffbe5a); } .gate-page button:disabled { filter: grayscale(0.7); }
+@media (max-aspect-ratio: 1/1) {
+  .gate-page .scene { object-position: 50% 50%; } .gate-page h1 { top: 5svh; width: min(300px, 70vw, 30svh); }
+  .gate-page form { grid-template-columns: 1fr; bottom: max(8svh, env(safe-area-inset-bottom)); width: min(340px, 88vw); }
+}
+@media (prefers-reduced-motion: reduce) { .gate-page * { transition: none !important; } }

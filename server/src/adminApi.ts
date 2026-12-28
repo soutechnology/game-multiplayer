@@ -6,6 +6,7 @@ import { z } from "zod";
 import {
   AdminLoginBody, AdminPasswordBody, AnnouncementBody, BattleStatsQuery, CODE_PATTERN, CouponCreate, CouponSwitch, SuggestQuery, DEFAULT_TUNING, FeedbackAnswer, GiftBody, ITEM_GROUPS, PLAYER_FILTERS, PlayerAct, RESOURCES, ReportAnswer, SETTINGS, SettingChange, SignAnswer, TuningChange, WHY, marksOf, pay, readTuning, settle, soldiersTotal,
   type AdminLoginMode, type Announcement, type AnnouncementResult, type BattleStats, type CouponLine, type Suggestion, type Dossier, type Economy, type Gainer, type FeedbackLine, type GiftLine, type Inbox, type ItemGroup, type LedgerPage, type Listing, type LoadStats, type Notices, type PlayerDetail, type PlayerList, type PlayerRow, type ReportLine, type SeasonPlan, type ServerSettings, type SettingKey, type SettingLine, type SuspicionLine, type TuningList, type Why, type WorldRow,
+  InviteCreate, InviteSwitch, InviteGateSwitch, type Invites,
 } from "@game/shared";
 import { adminLogin, adminLogout, findAdmin, knowAdmin, passwordLogin, PASSWORD_ADMIN, syncPasswordAdmin, type Admin } from "./adminAuth.ts";
 import { battleStats } from "./battleStats.ts";
@@ -13,6 +14,7 @@ import { createCoupon, listCoupons, listRedeemed, switchCoupon } from "./coupons
 import type { Database, Db } from "./db.ts";
 import { CommandError } from "./errors.ts";
 import { sameKey } from "./gate.ts";
+import { createInvites, listInvites, requireInvites, switchInvite } from "./invites.ts";
 import { dossier, economy, fullStory, gainers, ledgerPage, suspicions } from "./ledgerRead.ts";
 import { markSeen, noteEvent, notices } from "./notices.ts";
 import { powerOf } from "./ranks.ts";
@@ -170,6 +172,27 @@ export async function createAdminApi(db: Db, world: World, logger: boolean, { ad
     const { active } = CouponSwitch.parse(request.body);
     await switchCoupon(adminDb, code, active);
     await noteEvent(adminDb, "he_thong", 1, `${request.admin!.name} ${active ? "mở lại" : "tắt"} mã quà ${code}`);
+    return { ok: true };
+  });
+
+  // Mã mời chung cho mọi thế giới nên luôn làm ở thế giới 1.
+  app.get("/moi", { config: { shared: true } }, async (): Promise<Invites> => listInvites(adminDb));
+  app.post("/moi", { config: { shared: true } }, async (request): Promise<{ codes: string[] }> => {
+    const codes = await createInvites(adminDb, request.admin!.name, InviteCreate.parse(request.body));
+    await noteEvent(adminDb, "he_thong", 1, `${request.admin!.name} tạo ${codes.length} mã mời`);
+    return { codes };
+  });
+  app.post("/moi/cong-tac", { config: { shared: true } }, async (request): Promise<{ ok: true }> => {
+    const { required } = InviteGateSwitch.parse(request.body);
+    await requireInvites(adminDb, required);
+    await noteEvent(adminDb, "he_thong", 2, `${request.admin!.name} ${required ? "bật" : "tắt"} yêu cầu mã mời để vào game`);
+    return { ok: true };
+  });
+  app.post("/moi/:code", { config: { shared: true } }, async (request): Promise<{ ok: true }> => {
+    const { code } = z.object({ code: z.string().regex(CODE_PATTERN, "Địa chỉ này không đúng.") }).parse(request.params);
+    const { active } = InviteSwitch.parse(request.body);
+    await switchInvite(adminDb, code, active);
+    await noteEvent(adminDb, "he_thong", 1, `${request.admin!.name} ${active ? "mở lại" : "tắt"} mã mời ${code}`);
     return { ok: true };
   });
 

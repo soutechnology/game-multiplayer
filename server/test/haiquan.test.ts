@@ -413,11 +413,12 @@ describe("quân bay", () => {
       const { path } = flight.march!;
       const length = path.slice(1).reduce((n, [x, y], i) => n + Math.hypot(x - path[i]![0], y - path[i]![1]), 0);
       expect(length).toBeLessThan(Math.hypot(water[0] - camp.x, water[1] - camp.y) * 1.15 + 4);
-      await device.until(() => device.units.get(flight.id)?.march === null, 15_000);
+      // Trại đặt ngẫu nhiên nên nước có thể cách tới 140 ô, mỗi lượt bay khi đó mất chừng 25 giây.
+      await device.until(() => device.units.get(flight.id)?.march === null, 40_000);
       expect(await device.command({ t: "recall", unitId: flight.id })).toBeNull();
-      await device.until(() => device.camp.troops["cuoi_en:1"] === 20, 15_000);
+      await device.until(() => device.camp.troops["cuoi_en:1"] === 20, 40_000);
     }
-  }, 60_000);
+  }, 120_000);
 
   it("đánh được cả quân bộ lẫn thuyền, quân bộ không với tới quân bay trên nước, và có quân đậu gần thì mạnh thêm", async () => {
     const [an, dich] = await crowd(1, ["Anh", "sa_lu"], ["Dich", "lam_uoc"]) as [Device, Device];
