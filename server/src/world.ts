@@ -76,7 +76,7 @@ export interface StoredArmy extends Army {
   battle?: BattleResult & {
     /** Mã của trận này trong sổ trận. */
     log?: string;
-    sent?: Troops; foeId?: string; /** Người chơi bên kia. */ foePlayer?: string; loot?: Haul; robbed?: Haul; /** Thắng thì ở lại chiếm mỏ này: đội bị đánh đang khai thác ở đó. */ seize?: string;
+    sent?: Troops; foeId?: string; /** Người chơi bên kia. */ foePlayer?: string; loot?: Haul; robbed?: Haul; /** Thắng thì ở lại đào mỏ này: đội bị đánh đang khai thác ở đó. resume: đội đó tự giữ được chỗ, đào tiếp chuyến dở. */ seize?: string; resume?: true;
     /** Thua quân Thả Lưới thì về chậm, đánh với quân Thổi Ống thì đi chậm một lúc. */
     netted?: true; darted?: true;
     /** Máu của chủ tướng lúc vào trận. */
@@ -1415,13 +1415,13 @@ export class World {
     });
   }
 
-  private startGather({ camp, now }: Draft, player: Player, unitId: string, army: StoredArmy, task: Extract<Army["task"], { kind: "gather" }>, site: SiteState): void {
+  private startGather({ camp, now }: Draft, player: Player, unitId: string, army: StoredArmy, task: Extract<Army["task"], { kind: "gather" }>, site: SiteState, resume?: true): void {
     const day = gameDay(now, this.pace);
     if (camp.gather.day !== day) camp.gather = { day, count: 0 };
     const { trip } = campRow(camp);
     const { armies } = campRow(camp);
-    const round = Math.floor(camp.gather.count / armies) + 1;
-    camp.gather.count++;
+    // Đào tiếp chuyến bị đánh ngắt thì không tính thêm một chuyến trong ngày.
+    const round = resume && army.harvest ? army.harvest.round : Math.floor(camp.gather.count++ / armies) + 1;
     const share = GATHER.rounds.find(([last]) => round <= last)![1];
     const { resource } = task;
     // Của cướp được đang mang đã chiếm một phần sức khiêng.
@@ -1533,8 +1533,9 @@ export class World {
     const carried = army.load?.resource === task.resource ? army.load : null;
     const total = amount + (carried?.amount ?? 0);
     const allGems = gems + (carried?.gems ?? 0);
+    const extra = material ? count + (carried?.extra?.count ?? 0) : 0;
     army.load = total > 0 ? {
-      resource: task.resource, amount: total, round: harvest.round, ...(allGems && { gems: allGems }), ...(material && count > 0 && { extra: { material, count } }),
+      resource: task.resource, amount: total, round: harvest.round, ...(allGems && { gems: allGems }), ...(material && extra > 0 && { extra: { material, count: extra } }),
     } : null;
     if (!site) return;
     // Một vòng là mọi đạo cùng đi một lượt, nên mỗi đạo được phần của mình. Đạo quá ít người thì điểm giảm theo.
@@ -1735,7 +1736,7 @@ export class World {
           const loser = result.won ? foe : army;
           const haul = plunder(loser.load, dug !== undefined && loser === theirs ? 1 : LOOT.share);
           army.battle = {
-            ...result, log: entry.id, hp: this.chiefHp(drafts[i]!.camp, army, now), sent: foe.troops, foeId: units[1 - i]!.id, foePlayer: players[1 - i]!.id, ...(haul && { [result.won ? "loot" : "robbed"]: haul }), ...(i === 0 && seize !== undefined && { seize }),
+            ...result, log: entry.id, hp: this.chiefHp(drafts[i]!.camp, army, now), sent: foe.troops, foeId: units[1 - i]!.id, foePlayer: players[1 - i]!.id, ...(haul && { [result.won ? "loot" : "robbed"]: haul }), ...(i === 0 && seize !== undefined && { seize }), ...(i === 1 && dug !== undefined && { seize: dug, resume: true as const }),
             ...(!result.won && hasTrait(foe.troops, "tha_luoi") && { netted: true as const }), ...((hasTrait(foe.troops, "thoi_ong") || hasTrait(foe.troops, "tha_chong")) && { darted: true as const }),
           };
           army.task = {
@@ -1807,7 +1808,7 @@ export class World {
       army.load = amount > robbed.amount || load.extra ? { ...load, amount: amount - robbed.amount, ...(gems > robbed.gems && { gems: gems - robbed.gems }) } : null;
     }
     const looted = battle.loot && !army.load && !solo && task.after.kind !== "rest" ? this.grab(draft, army, battle.loot) : null;
-    const seized = battle.won && battle.seize !== undefined && this.seize(draft, player, unit, army, battle.seize);
+    const seized = battle.won && battle.seize !== undefined && this.seize(draft, player, unit, army, battle.seize, battle.resume);
     draft.reports.push({
       ...this.place(draft, unit), kind: "duel", ...(battle.log && { battle: battle.log }), foe: task.foe, won: battle.won, ...(battle.broke && { end: battleEnd(battle) }), sent, fallen: battle.fallen, ...(battle.revived && { revived: battle.revived }), enemy: task.battle.start[1], enemyLeft: battle.enemyLeft,
       dead, orders: battle.orders, ...(chief && { chief }), ...toll, ...(looted && { looted }), ...(robbed && { robbed }), ...(seized && { seized: true as const }),
@@ -1828,17 +1829,19 @@ export class World {
     return true;
   }
 
-  /** Đánh bật đội đang khai thác thì vào chỗ đó đào tiếp, mang theo phần vừa cướp. Không đào được thì trả về false để đi về. */
-  private seize(draft: Draft, player: Player, unit: UnitChange, army: StoredArmy, id: string): boolean {
+  /** Thắng trận ở mỏ thì đào tiếp, mang theo phần đang có, tới khi đủ sức khiêng của số lính còn lại. Không đào thêm được thì trả về false để đi về. */
+  private seize(draft: Draft, player: Player, unit: UnitChange, army: StoredArmy, id: string, resume?: true): boolean {
     const site = this.sites.get(id);
     // Quân bay và tướng đi một mình không khiêng được, thuyền chỉ lấy được bãi trên biển, ném từ xa thì không đứng ở mỏ.
     if (!site || site.content.kind !== "node" || site.points <= 0 || isFull(site) || this.sites.opensAt(site, draft.now) !== null) return false;
     if (Math.floor(unit.x) !== site.x || Math.floor(unit.y) !== site.y) return false;
     if (!countTroops(army.troops) || isAirborne(army.troops) || isFleet(army.troops) !== Boolean(site.mine?.sea)) return false;
     const task = { kind: "gather" as const, site: id, resource: site.content.resource, since: null, until: null };
+    // Một đạo chỉ mang được một loại hàng.
+    if (army.load && army.load.resource !== task.resource) return false;
     if (carryPoints(draft.camp, countTroops(army.troops)) - loadPoints(army.load, task.resource) < 1) return false;
     army.task = task;
-    this.startGather(draft, player, unit.id, army, task, site);
+    this.startGather(draft, player, unit.id, army, task, site, resume);
     site.holders.set(unit.id, army.harvest!.points);
     return true;
   }
