@@ -24,28 +24,28 @@ beforeEach(async () => { await sql.query("truncate admins cascade"); });
 
 describe("đổi mật khẩu", () => {
   it("cần đúng mật khẩu cũ, giữ máy đang dùng và đăng xuất các máy khác", async () => {
-    const here = await register("An Nhiên");
-    const there = (await login("An Nhiên", OLD)).json().token as string;
+    const here = await register("AnNhien");
+    const there = (await login("AnNhien", OLD)).json().token as string;
     const [mine, other] = [await Device.join(here), await Device.join(there)];
 
     expect((await send("/api/password", here, { old: "sai-mat-khau", password: NEW })).statusCode).toBe(409);
     expect((await send("/api/password", here, { old: OLD, password: "ngan" })).statusCode).toBe(400);
     expect((await send("/api/password", "gia-mao", { old: OLD, password: NEW })).statusCode).toBe(401);
-    expect((await login("An Nhiên", OLD)).statusCode).toBe(200);
+    expect((await login("AnNhien", OLD)).statusCode).toBe(200);
 
     expect((await send("/api/password", here, { old: OLD, password: NEW })).statusCode).toBe(204);
     await other.until(() => other.closeCode === 4401);
     expect(other.all("bye")[0]!.text).toContain("Mật khẩu vừa được đổi");
     expect(mine.closeCode).toBe(0);
     expect(await mine.command({ t: "heal" })).not.toContain("Máy chủ");
-    expect((await login("An Nhiên", OLD)).statusCode).toBe(401);
-    expect((await login("An Nhiên", NEW)).statusCode).toBe(200);
+    expect((await login("AnNhien", OLD)).statusCode).toBe(401);
+    expect((await login("AnNhien", NEW)).statusCode).toBe(200);
   });
 });
 
 describe("mã khôi phục", () => {
   it("lấy lại được tài khoản đúng một lần, và mọi máy cũ bị đăng xuất", async () => {
-    const token = await register("Quên Trước");
+    const token = await register("QuenTruoc");
     const device = await Device.join(token);
     expect(device.all("welcome")[0]!.recoverable).toBe(false);
     expect((await send("/api/recovery", token, { password: "sai-mat-khau" })).statusCode).toBe(409);
@@ -53,25 +53,25 @@ describe("mã khôi phục", () => {
     expect(code).toMatch(/^[0-9A-Z]{16}$/);
     expect(JSON.stringify((await sql.query("select * from accounts")).rows)).not.toContain(code);
 
-    const recover = (over: object = {}) => post("/api/recover", { name: "quên trước", code, password: NEW, ...over });
+    const recover = (over: object = {}) => post("/api/recover", { name: "quentruoc", code, password: NEW, ...over });
     expect((await recover({ code: "0000-0000-0000-0000" })).statusCode).toBe(401);
-    expect((await recover({ name: "Không Có Ai" })).statusCode).toBe(401);
+    expect((await recover({ name: "KhongCoAi" })).statusCode).toBe(401);
     const answers = await Promise.all([recover({ code: code.toLowerCase() }), recover()]);
     expect(answers.map((a) => a.statusCode).sort()).toEqual([200, 401]);
     await device.until(() => device.closeCode === 4401);
-    expect((await login("Quên Trước", OLD)).statusCode).toBe(401);
+    expect((await login("QuenTruoc", OLD)).statusCode).toBe(401);
     const back = await Device.join(answers.find((a) => a.statusCode === 200)!.json().token);
-    expect(back.all("welcome")[0]!).toMatchObject({ recoverable: false, player: { name: "Quên Trước" } });
+    expect(back.all("welcome")[0]!).toMatchObject({ recoverable: false, player: { name: "QuenTruoc" } });
     expect((await recover()).statusCode).toBe(401);
   });
 
   it("lấy mã mới thì mã cũ hết dùng, người chưa lấy mã thì không ai khôi phục được", async () => {
-    const token = await register("Hai Mã");
-    expect((await post("/api/recover", { name: "Hai Mã", code: "0".repeat(16), password: NEW })).statusCode).toBe(401);
+    const token = await register("HaiMa");
+    expect((await post("/api/recover", { name: "HaiMa", code: "0".repeat(16), password: NEW })).statusCode).toBe(401);
     const first = await recoveryCode(token);
     const second = await recoveryCode(token);
-    expect((await post("/api/recover", { name: "Hai Mã", code: first, password: NEW })).statusCode).toBe(401);
-    expect((await post("/api/recover", { name: "Hai Mã", code: second, password: NEW })).statusCode).toBe(200);
+    expect((await post("/api/recover", { name: "HaiMa", code: first, password: NEW })).statusCode).toBe(401);
+    expect((await post("/api/recover", { name: "HaiMa", code: second, password: NEW })).statusCode).toBe(200);
   });
 });
 
@@ -81,32 +81,32 @@ describe("tạo tài khoản trước, chọn phe sau", () => {
     app.inject({ method: "POST", url: "/api/start", headers: { authorization: `Bearer ${token}` }, payload });
 
   it("chưa chọn phe thì chưa có trại, thoát ra đăng nhập lại vẫn về đúng bước chọn phe", async () => {
-    const made = await signUp("Người Chưa Chọn");
+    const made = await signUp("NguoiChuaChon");
     expect(made.json()).toMatchObject({ choosing: true });
     expect((await sql.query("select count(*)::int as n from players")).rows[0].n).toBe(0);
-    expect((await signUp("người chưa chọn")).json().error).toContain("đã có người dùng");
+    expect((await signUp("nguoichuachon")).json().error).toContain("đã có người dùng");
     const device = new Device();
     await new Promise((resolve) => device.socket.once("open", resolve));
     device.send({ t: "hello", token: made.json().token });
     await device.until(() => device.closeCode === 4403);
 
     await restart(async () => {});
-    const again = (await post("/api/login", { name: "Người Chưa Chọn", password: OLD })).json();
+    const again = (await post("/api/login", { name: "NguoiChuaChon", password: OLD })).json();
     expect(again.choosing).toBe(true);
-    expect((await app.inject({ method: "POST", url: "/api/factions", headers: { authorization: `Bearer ${again.token}` } })).json()).toEqual({ name: "Người Chưa Chọn", closed: [] });
+    expect((await app.inject({ method: "POST", url: "/api/factions", headers: { authorization: `Bearer ${again.token}` } })).json()).toEqual({ name: "NguoiChuaChon", closed: [] });
     expect((await start(again.token, { faction: "phe_la" })).statusCode).toBe(400);
     const [first, second] = [await start(again.token), await start(again.token, { faction: "lam_uoc" })];
     expect(first.json()).toEqual({ token: again.token });
     expect(second.statusCode).toBe(200);
     const joined = await Device.join(again.token);
-    expect(joined.all("welcome")[0]!.player).toMatchObject({ name: "Người Chưa Chọn", faction: "sa_lu", origin: "thay_la" });
-    expect((await post("/api/login", { name: "Người Chưa Chọn", password: OLD })).json().choosing).toBeUndefined();
+    expect(joined.all("welcome")[0]!.player).toMatchObject({ name: "NguoiChuaChon", faction: "sa_lu", origin: "thay_la" });
+    expect((await post("/api/login", { name: "NguoiChuaChon", password: OLD })).json().choosing).toBeUndefined();
     expect((await start("sai")).statusCode).toBe(401);
   });
 
   it("phe quá đông thì báo trước và không nhận", async () => {
-    for (let i = 0; i < 11; i++) await register(`Đông Người ${i}`);
-    const { token } = (await signUp("Đến Sau")).json();
+    for (let i = 0; i < 11; i++) await register(`DongNguoi${i}`);
+    const { token } = (await signUp("DenSau")).json();
     expect((await app.inject({ method: "POST", url: "/api/factions", headers: { authorization: `Bearer ${token}` } })).json().closed).toEqual(["hai_dang"]);
     expect((await start(token, { faction: "hai_dang" })).json().error).toContain("đông hơn");
     expect((await start(token)).statusCode).toBe(200);
@@ -122,14 +122,14 @@ describe("chống đăng ký bằng máy", () => {
     await app.close();
     await boot(1, { signupGuard: true });
     const proof = await solved("203.0.113.7");
-    expect((await join("Máy Một", undefined)).statusCode).toBe(409);
-    expect((await join("Máy Hai", { ...proof, bits: 0 })).statusCode).toBe(409);
-    expect((await join("Máy Ba", proof, "203.0.113.8")).statusCode).toBe(409);
-    expect((await join("Người Thật", proof)).statusCode).toBe(200);
-    expect((await join("Dùng Lại", proof)).statusCode).toBe(409);
+    expect((await join("MayMot", undefined)).statusCode).toBe(409);
+    expect((await join("MayHai", { ...proof, bits: 0 })).statusCode).toBe(409);
+    expect((await join("MayBa", proof, "203.0.113.8")).statusCode).toBe(409);
+    expect((await join("NguoiThat", proof)).statusCode).toBe(200);
+    expect((await join("DungLai", proof)).statusCode).toBe(409);
     const next = await solved("203.0.113.7");
-    expect((await join("Người Thật", next)).json().error).toContain("đã có người dùng");
-    expect((await join("Tên Khác", next)).statusCode).toBe(200);
+    expect((await join("NguoiThat", next)).json().error).toContain("đã có người dùng");
+    expect((await join("TenKhac", next)).statusCode).toBe(200);
   });
 
   it("một mạng tạo nhiều thì bài khó dần rồi phải đợi, mạng khác không bị vạ lây", async () => {
@@ -157,31 +157,31 @@ describe("chống đăng ký bằng máy", () => {
 describe("khóa tài khoản", () => {
   it("ngắt ngay, chặn mọi đường vào và nói rõ lý do; mở khóa thì vào lại được", async () => {
     const admin = await signIn();
-    const token = await register("Phá Game");
+    const token = await register("PhaGame");
     const code = await recoveryCode(token);
     const device = await Device.join(token);
-    const id = await idOf("Phá Game");
+    const id = await idOf("PhaGame");
     expect((await call("POST", `/players/${id}/acts`, admin, { act: "khoa", days: 3, reason: " " })).statusCode).toBe(400);
     expect((await call("POST", `/players/${id}/acts`, token, { act: "khoa", days: 3, reason: "Dùng máy cày" })).statusCode).toBe(401);
     expect((await call("POST", `/players/${id}/acts`, admin, { act: "khoa", days: 3, reason: "Dùng máy cày" })).statusCode).toBe(200);
     await device.until(() => device.closeCode === 4401);
     expect(device.all("bye")[0]!.text).toContain("Lý do: Dùng máy cày");
-    for (const answer of [await login("Phá Game", OLD), await post("/api/recover", { name: "Phá Game", code, password: NEW })]) {
+    for (const answer of [await login("PhaGame", OLD), await post("/api/recover", { name: "PhaGame", code, password: NEW })]) {
       expect(answer.statusCode).toBe(409);
       expect(answer.json().error).toContain("Dùng máy cày");
     }
-    expect((await login("Phá Game", "sai-mat-khau")).statusCode).toBe(401);
+    expect((await login("PhaGame", "sai-mat-khau")).statusCode).toBe(401);
     expect((await call("GET", "/players", admin)).json().players[0]).toMatchObject({ locked: true, muted: false });
 
     await reboot(async () => {});
-    expect((await login("Phá Game", OLD)).statusCode).toBe(409);
+    expect((await login("PhaGame", OLD)).statusCode).toBe(409);
     await reboot(() => sql.query("update penalties set until = now() - interval '1 second'"));
-    expect((await login("Phá Game", OLD)).statusCode).toBe(200);
+    expect((await login("PhaGame", OLD)).statusCode).toBe(200);
 
     await call("POST", `/players/${id}/acts`, admin, { act: "khoa", days: null, reason: "Tái phạm" });
-    expect((await login("Phá Game", OLD)).json().error).toContain("không có hạn");
+    expect((await login("PhaGame", OLD)).json().error).toContain("không có hạn");
     await call("POST", `/players/${id}/acts`, admin, { act: "mo_khoa", reason: "Đã xin lỗi" });
-    expect((await login("Phá Game", OLD)).statusCode).toBe(200);
+    expect((await login("PhaGame", OLD)).statusCode).toBe(200);
     expect((await call("GET", `/players/${id}`, admin)).json()).toMatchObject({
       penalties: [], recoverable: true, acts: [{ act: "mo_khoa", admin: "chu-game" }, { act: "khoa", until: null }, { act: "khoa", reason: "Dùng máy cày" }],
     });
@@ -189,17 +189,17 @@ describe("khóa tài khoản", () => {
 
   it("quản trị viên cấp mã khôi phục cho người mất hết, mật khẩu cũ vẫn dùng được tới khi mã được dùng", async () => {
     const admin = await signIn();
-    await register("Mất Hết");
-    const { code } = (await call("POST", `/players/${await idOf("Mất Hết")}/acts`, admin, { act: "cap_ma", reason: "Đã đối chiếu liên minh" })).json();
-    expect((await login("Mất Hết", OLD)).statusCode).toBe(200);
-    expect((await post("/api/recover", { name: "Mất Hết", code, password: NEW })).statusCode).toBe(200);
-    expect((await login("Mất Hết", NEW)).statusCode).toBe(200);
+    await register("MatHet");
+    const { code } = (await call("POST", `/players/${await idOf("MatHet")}/acts`, admin, { act: "cap_ma", reason: "Đã đối chiếu liên minh" })).json();
+    expect((await login("MatHet", OLD)).statusCode).toBe(200);
+    expect((await post("/api/recover", { name: "MatHet", code, password: NEW })).statusCode).toBe(200);
+    expect((await login("MatHet", NEW)).statusCode).toBe(200);
   });
 });
 
 describe("giới hạn kết nối", () => {
   it("một tài khoản chỉ mở được chừng này máy một lúc, đóng bớt thì vào lại được", async () => {
-    const token = await register("Nhiều Máy");
+    const token = await register("NhieuMay");
     const mine = await Promise.all(Array.from({ length: 8 }, () => Device.join(token)));
     const extra = new Device();
     await new Promise((resolve) => extra.socket.once("open", resolve));
@@ -225,7 +225,7 @@ describe("giới hạn kết nối", () => {
 describe("báo cáo chat", () => {
   it("gộp theo dòng; xử lý thì xóa dòng ở mọi máy và cấm chat, bỏ qua thì để nguyên", async () => {
     const admin = await signIn();
-    const [xau, tot, ba] = await crowd(1, ["Nói Bậy", "hai_dang"], ["Tốt Bụng", "sa_lu"], ["Người Ba", "sa_lu"]) as [Device, Device, Device];
+    const [xau, tot, ba] = await crowd(1, ["NoiBay", "hai_dang"], ["TotBung", "sa_lu"], ["NguoiBa", "sa_lu"]) as [Device, Device, Device];
     const speak = async (text: string) => {
       expect(await xau.command({ t: "say", channel: "the_gioi", text })).toBeNull();
       await tot.until(() => said(tot).some((l) => l.text === text));
@@ -238,7 +238,7 @@ describe("báo cáo chat", () => {
     expect((await call("GET", "/inbox", admin)).json()).toEqual({ reports: 2, feedback: 0, signs: 0 });
     const open = (await call("GET", "/reports", admin)).json();
     expect(open.total).toBe(2);
-    expect(open.rows.find((r: { line: string }) => r.line === bad)).toMatchObject({ text: "lời rất tục", player: "Nói Bậy", channel: "the_gioi", reporters: ["Tốt Bụng", "Người Ba"], before: 0, closed: null });
+    expect(open.rows.find((r: { line: string }) => r.line === bad)).toMatchObject({ text: "lời rất tục", player: "NoiBay", channel: "the_gioi", reporters: ["TotBung", "NguoiBa"], before: 0, closed: null });
 
     expect((await call("POST", `/reports/${fine}`, admin, { verdict: "bo_qua" })).statusCode).toBe(200);
     const punish = { verdict: "cam_chat", days: 1, reason: "Nói tục ở kênh thế giới" };
@@ -249,15 +249,15 @@ describe("báo cáo chat", () => {
     await xau.until(() => xau.all("report").length > 0);
     expect(xau.all("report")[0]!.report).toMatchObject({ kind: "note", text: expect.stringContaining("Nói tục ở kênh thế giới") });
     expect(await xau.command({ t: "say", channel: "the_gioi", text: "sao lại cấm" })).toContain("cấm chat");
-    expect(await xau.command({ t: "groupCreate", name: "Nhóm Tục" })).toContain("cấm chat");
-    const again = await Device.join((await login("Tốt Bụng", OLD)).json().token);
+    expect(await xau.command({ t: "groupCreate", name: "NhomTuc" })).toContain("cấm chat");
+    const again = await Device.join((await login("TotBung", OLD)).json().token);
     await again.until(() => again.all("chat").length > 0);
     expect(said(again).map((l) => l.text)).toEqual(["chào cả nhà"]);
     expect((await call("GET", "/reports", admin)).json()).toEqual({ total: 0, rows: [] });
     expect((await call("GET", "/reports?xong=1", admin)).json().total).toBe(2);
-    expect((await call("GET", `/players/${await idOf("Nói Bậy")}`, admin)).json().acts).toHaveLength(1);
+    expect((await call("GET", `/players/${await idOf("NoiBay")}`, admin)).json().acts).toHaveLength(1);
 
-    await call("POST", `/players/${await idOf("Nói Bậy")}/acts`, admin, { act: "cho_chat", reason: "Đã nhắc nhở" });
+    await call("POST", `/players/${await idOf("NoiBay")}/acts`, admin, { act: "cho_chat", reason: "Đã nhắc nhở" });
     expect(await xau.command({ t: "say", channel: "the_gioi", text: "xin lỗi mọi người" })).toBeNull();
   });
 });
@@ -265,14 +265,14 @@ describe("báo cáo chat", () => {
 describe("góp ý và báo lỗi", () => {
   it("gửi lại không trùng, quản trị viên trả lời thì người gửi đọc được trong game", async () => {
     const admin = await signIn();
-    const device = await Device.join(await register("Hay Góp Ý"));
+    const device = await Device.join(await register("HayGopY"));
     const report = { t: "feedback", kind: "loi", text: "Bấm vào mỏ đá thì màn hình đen", device: "0.20.0 · 390x844" } as const;
     const id = randomUUID();
     expect(await device.command({ ...report, id })).toBeNull();
     expect(await device.command({ ...report, id })).toBeNull();
     const { total, rows } = (await call("GET", "/feedback", admin)).json();
     expect(total).toBe(1);
-    expect(rows[0]).toMatchObject({ id, kind: "loi", player: "Hay Góp Ý", device: "0.20.0 · 390x844", closed: null });
+    expect(rows[0]).toMatchObject({ id, kind: "loi", player: "HayGopY", device: "0.20.0 · 390x844", closed: null });
 
     expect((await call("POST", `/feedback/${id}`, admin, { reply: "Đã sửa ở bản mới, cảm ơn bạn!" })).statusCode).toBe(200);
     expect((await call("POST", `/feedback/${id}`, admin, { reply: "" })).statusCode).toBe(409);
@@ -283,7 +283,7 @@ describe("góp ý và báo lỗi", () => {
   });
 
   it("mỗi người gửi tối đa 20 mục một ngày", async () => {
-    const device = await Device.join(await register("Gửi Nhiều"));
+    const device = await Device.join(await register("GuiNhieu"));
     for (let i = 0; i < 20; i++) expect(await device.command({ t: "feedback", kind: "gop_y", text: `Góp ý số ${i} của tôi`, device: "" })).toBeNull();
     expect(await device.command({ t: "feedback", kind: "gop_y", text: "Góp ý số 21 của tôi", device: "" })).toContain("Hôm nay");
   });

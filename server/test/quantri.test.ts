@@ -48,7 +48,7 @@ describe("đăng nhập quản trị", () => {
   });
 
   it("người chơi không vào được cổng quản trị, và cổng game không có đường quản trị", async () => {
-    const player = await register("Tò Mò");
+    const player = await register("ToMo");
     for (const token of [undefined, player, "gia-mao"]) {
       for (const url of ["/players", "/gifts", "/me", `/players/${randomUUID()}`]) expect((await call("GET", url, token)).statusCode, url).toBe(401);
       expect((await call("POST", `/players/${randomUUID()}/gifts`, token, gift())).statusCode).toBe(401);
@@ -70,15 +70,15 @@ describe("đăng nhập quản trị", () => {
 describe("tổng quan và danh sách", () => {
   it("lọc được người đang chơi và người đang bị phạt", async () => {
     const admin = await signIn();
-    const device = await Device.join(await register("Đang Vào"));
-    await register("Đang Vắng");
+    const device = await Device.join(await register("DangVao"));
+    await register("DangVang");
     const list = async (query: string) => (await call("GET", `/players?${query}`, admin)).json();
     expect(await list("")).toMatchObject({ found: 2, total: 2, online: 1 });
-    expect(await list("loc=dang_choi")).toMatchObject({ found: 1, total: 2, players: [{ name: "Đang Vào" }] });
+    expect(await list("loc=dang_choi")).toMatchObject({ found: 1, total: 2, players: [{ name: "DangVao" }] });
     expect(await list("loc=bi_phat")).toMatchObject({ found: 0, players: [] });
     const { id } = (await list("q=vang")).players[0];
     expect((await call("POST", `/players/${id}/acts`, admin, { act: "cam_chat", days: 1, reason: "Nói tục" })).statusCode).toBe(200);
-    expect(await list("loc=bi_phat")).toMatchObject({ found: 1, players: [{ name: "Đang Vắng", muted: true }] });
+    expect(await list("loc=bi_phat")).toMatchObject({ found: 1, players: [{ name: "DangVang", muted: true }] });
     expect((await call("GET", "/players?loc=la", admin)).statusCode).toBe(400);
   });
 
@@ -109,10 +109,10 @@ describe("tổng quan và danh sách", () => {
 describe("tặng quà", () => {
   it("cộng ngay cho người đang chơi, báo trong game và ghi nhật ký", async () => {
     const admin = await signIn();
-    const device = await Device.join(await register("Đặng Quảng Cáo"));
+    const device = await Device.join(await register("DangQuangCao"));
     const { resources, speedupMinutes } = device.camp;
-    const list = (await call("GET", "/players?q=dang%20quang", admin)).json();
-    expect(list).toMatchObject({ total: 1, online: 1, players: [{ name: "Đặng Quảng Cáo", online: true, marks: 0 }] });
+    const list = (await call("GET", "/players?q=dangquang", admin)).json();
+    expect(list).toMatchObject({ total: 1, online: 1, players: [{ name: "DangQuangCao", online: true, marks: 0 }] });
     const { id } = list.players[0];
 
     expect((await call("POST", `/players/${id}/gifts`, admin, gift())).statusCode).toBe(200);
@@ -122,13 +122,13 @@ describe("tặng quà", () => {
     expect(device.camp.resources.da - resources.da).toBeCloseTo(200, 0);
     expect(device.camp.resources.luong - resources.luong).toBeGreaterThan(4_990);
 
-    expect((await call("GET", "/gifts", admin)).json()).toMatchObject([{ admin: "chu-game", playerId: id, player: "Đặng Quảng Cáo", minutes: 60, reason: "Đăng video" }]);
+    expect((await call("GET", "/gifts", admin)).json()).toMatchObject([{ admin: "chu-game", playerId: id, player: "DangQuangCao", minutes: 60, reason: "Đăng video" }]);
     expect((await call("GET", `/players/${id}`, admin)).json()).toMatchObject({ minutes: speedupMinutes + 60, gifts: [{ reason: "Đăng video" }] });
   });
 
   it("gửi trùng chỉ cộng một lần, kể cả khi gửi cùng lúc; cùng mã mà khác số thì từ chối", async () => {
     const admin = await signIn();
-    await register("Bấm Đúp");
+    await register("BamDup");
     const { id } = (await call("GET", "/players", admin)).json().players[0];
     const before = (await call("GET", `/players/${id}`, admin)).json().minutes;
     const one = gift();
@@ -142,7 +142,7 @@ describe("tặng quà", () => {
 
   it("người vắng mặt vẫn nhận, và quà còn nguyên sau khi máy chủ khởi động lại", async () => {
     const admin = await signIn();
-    const token = await register("Đi Vắng");
+    const token = await register("DiVang");
     const { id } = (await call("GET", "/players", admin)).json().players[0];
     expect((await call("POST", `/players/${id}/gifts`, admin, gift({ note: "" }))).statusCode).toBe(200);
     await reboot(async () => {});
@@ -153,7 +153,7 @@ describe("tặng quà", () => {
 
   it("từ chối số âm, số lẻ, số quá lớn, quà rỗng, thiếu lý do và người không có thật", async () => {
     const admin = await signIn();
-    await register("Người Thử");
+    await register("NguoiThu");
     const { id } = (await call("GET", "/players", admin)).json().players[0];
     for (const bad of [{ bag: { luong: -5 } }, { bag: { luong: 1.5 } }, { bag: { luong: 10_000_001 } }, { bag: { vang: 5 } }, { minutes: -1 }, { bag: {}, minutes: 0 }, { reason: " " }]) {
       expect((await call("POST", `/players/${id}/gifts`, admin, gift(bad))).statusCode, JSON.stringify(bad)).toBe(400);
@@ -164,11 +164,11 @@ describe("tặng quà", () => {
 
   it("xóa tài khoản người chơi thì dòng nhật ký vẫn còn", async () => {
     const admin = await signIn();
-    await register("Sắp Xóa");
+    await register("SapXoa");
     const { id } = (await call("GET", "/players", admin)).json().players[0];
     await call("POST", `/players/${id}/gifts`, admin, gift());
     await reboot(() => sql.query("delete from accounts where id = $1", [id]));
-    expect((await call("GET", "/gifts", admin)).json()).toMatchObject([{ playerId: null, player: "Sắp Xóa" }]);
+    expect((await call("GET", "/gifts", admin)).json()).toMatchObject([{ playerId: null, player: "SapXoa" }]);
   });
 });
 
@@ -178,7 +178,7 @@ describe("chỉ số trận", () => {
 
   it("áp dụng thì trận và người đang chơi dùng số mới ngay, khởi động lại vẫn còn", async () => {
     const admin = await signIn();
-    const token = await register("Đang Chơi");
+    const token = await register("DangChoi");
     const device = await Device.join(token);
     expect(device.all("welcome")[0]!.tuning).toEqual(DEFAULT_TUNING);
     const battle = () => fight({ troops: { "vach_da:1": 100 } }, { troops: { "sao_vot:1": 100 } }, undefined);
@@ -226,12 +226,12 @@ describe("cấu hình máy chủ", () => {
   it("đổi bảo vệ thì người vào sau tính theo số mới, người cũ giữ nguyên, có nhật ký trước và sau", async () => {
     const admin = await signIn();
     await reboot(() => sql.query("update lands set opened_at = now() - interval '40 days'"));
-    await register("Vào Trước");
+    await register("VaoTruoc");
     expect((await call("GET", "/settings", admin)).json()).toMatchObject({ age: expect.closeTo(40, 1), live: { bao_ve_nguoi_moi: { version: 0 } }, changes: [] });
     expect((await call("POST", "/settings", admin, change())).json()).toEqual({ version: 1 });
-    await register("Vào Sau");
-    expect(await protectedDays("Vào Trước")).toBeCloseTo(20, 1);
-    expect(await protectedDays("Vào Sau")).toBeCloseTo(7, 1);
+    await register("VaoSau");
+    expect(await protectedDays("VaoTruoc")).toBeCloseTo(20, 1);
+    expect(await protectedDays("VaoSau")).toBeCloseTo(7, 1);
 
     await reboot(async () => {});
     expect((await call("GET", "/settings", admin)).json()).toMatchObject({
@@ -242,7 +242,7 @@ describe("cấu hình máy chủ", () => {
 
   it("đổi ngày mở vùng có tác dụng ngay", async () => {
     const admin = await signIn();
-    const opensIn = async () => (await Device.join(await register(`Người ${randomUUID().slice(0, 6)}`))).all("welcome")[0]!.rings.bien_vien - Date.now();
+    const opensIn = async () => (await Device.join(await register(`Nguoi${randomUUID().slice(0, 6)}`))).all("welcome")[0]!.rings.bien_vien - Date.now();
     expect(await opensIn()).toBeLessThan(0);
     await call("POST", "/settings", admin, change({ key: "ngay_mo_vung", value: { bien_vien: 15, day_can: 29, ron_nuoc: 50 } }));
     expect(await opensIn() / 86_400_000).toBeCloseTo(14, 1);
@@ -250,7 +250,7 @@ describe("cấu hình máy chủ", () => {
 
   it("đổi ngày học quân vùng thì người đang chơi được báo ngay", async () => {
     const admin = await signIn();
-    const device = await Device.join(await register("Đang Xem"));
+    const device = await Device.join(await register("DangXem"));
     expect((await call("POST", "/settings", admin, change({ key: "ngay_quan_vung", value: { ngay: 8 } }))).json()).toEqual({ version: 1 });
     await device.until(() => device.all("opening").length === 1);
     expect((device.all("opening")[0]!.regionalsAt - Date.now()) / 86_400_000).toBeCloseTo(7, 1);
@@ -258,7 +258,7 @@ describe("cấu hình máy chủ", () => {
   });
 
   it("đổi luật viện trợ thì có tác dụng ngay và cả liên minh thấy", async () => {
-    const [an, binh] = await crowd(1, ["Anh", "sa_lu"], ["Bình", "sa_lu"]) as [Device, Device];
+    const [an, binh] = await crowd(1, ["Anh", "sa_lu"], ["Binh", "sa_lu"]) as [Device, Device];
     const admin = await signIn();
     const state = (d: Device) => d.all("alliance").at(-1)!.state!;
     expect(await an.command({ t: "allyCreate", name: "Người Giữ Lửa", tag: "LUA", color: 0 })).toBeNull();
@@ -345,7 +345,7 @@ describe("thống kê trận", () => {
     expect(beasts.total).toBe(1);
     expect(beasts.rows.map((r: { key: string }) => r.key)).not.toContain("oc_bun");
     expect((await call("GET", "/battle-stats?ngay=999", admin)).statusCode).toBe(400);
-    expect((await call("GET", "/battle-stats", await register("Tò Mò"))).statusCode).toBe(401);
+    expect((await call("GET", "/battle-stats", await register("ToMo"))).statusCode).toBe(401);
   });
 
   it("gợi ý số mới từ trận thật của bản đang dùng, vừa đổi số thì chờ có trận mới", async () => {
@@ -378,6 +378,6 @@ describe("thống kê trận", () => {
     await tune(2, DEFAULT_TUNING);
     expect((await ask("theo=quan&ma=cung_bup")).json()).toEqual({ version: 2, even: 0, state: "it" });
     for (const bad of ["theo=phe&ma=sa_lu", "theo=quan&ma=khong_co", "theo=tuong&ma=cung_bup"]) expect((await ask(bad)).statusCode, bad).toBe(400);
-    expect((await call("GET", "/battle-suggest?theo=quan&ma=cung_bup", await register("Hóng Chuyện"))).statusCode).toBe(401);
+    expect((await call("GET", "/battle-suggest?theo=quan&ma=cung_bup", await register("HongChuyen"))).statusCode).toBe(401);
   });
 });

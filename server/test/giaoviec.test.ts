@@ -33,11 +33,11 @@ async function freshDay(): Promise<void> {
 
 describe("giao việc", () => {
   it("đạo tự đi lấy tiếp tới khi hết phần có ích của ngày, rồi ở lại trại", async () => {
-    const device = await ready("Lấy Gỗ", `, gather = '{"day": ${gameDay(Date.now(), PACE)}, "count": 0}'`);
+    const device = await ready("LayGo", `, gather = '{"day": ${gameDay(Date.now(), PACE)}, "count": 0}'`);
     const { armies } = campRow(device.camp);
     await freshDay();
     await reboot(() => sql.query("update camps set gather = $1", [JSON.stringify({ day: gameDay(Date.now(), PACE), count: 3 * armies - 2 })]), PACE);
-    const back = await login("Lấy Gỗ");
+    const back = await login("LayGo");
     back.send({ t: "view", x0: -20, y0: -20, x1: 20, y1: 20 });
     await back.until(() => back.sites.size > 0);
     const site = nearest(back, (s) => s.kind === "node" && s.resource === "go");
@@ -50,7 +50,7 @@ describe("giao việc", () => {
   }, 150_000);
 
   it("săn quanh trại tới khi hết sức bền", async () => {
-    const device = await ready("Săn Thú", `, stamina = ${STAMINA.perFight * 1.5}`);
+    const device = await ready("SanThu", `, stamina = ${STAMINA.perFight * 1.5}`);
     const site = nearest(device, (s) => s.kind === "beast" && s.level <= 2);
     expect(await device.command({ t: "dispatch", troops: TROOPS, x: site.x, y: site.y, chore: true })).toBeNull();
     await device.until(() => of(device, "battle").length === 1, 60_000);
@@ -60,7 +60,7 @@ describe("giao việc", () => {
   }, 130_000);
 
   it("gọi về thì thôi việc, và chỉ giao được ở vùng nhà", async () => {
-    const device = await ready("Thôi Việc");
+    const device = await ready("ThoiViec");
     const site = nearest(device, (s) => s.kind === "node" && s.resource === "luong");
     expect(await device.command({ t: "dispatch", troops: TROOPS, x: site.x, y: site.y, chore: true })).toBeNull();
     const { id } = army(device)!;
@@ -69,7 +69,7 @@ describe("giao việc", () => {
     await device.until(() => !device.units.has(id), 30_000);
     expect(army(device)).toBeUndefined();
     await reboot(clearFog, PACE);
-    const again = await login("Thôi Việc");
+    const again = await login("ThoiViec");
     const { x, y } = await openGround();
     expect(await again.command({ t: "dispatch", troops: TROOPS, x, y, chore: true })).toMatch(/vùng nhà/);
   }, 60_000);
@@ -77,7 +77,7 @@ describe("giao việc", () => {
 
 describe("dò tiếp", () => {
   it("trinh sát tự bay tới phần mây gần nhất, hai trinh sát không dò trùng chỗ", async () => {
-    const device = await ready("Dò Mây");
+    const device = await ready("DoMay");
     const scouts = [...device.units.values()].filter((u) => u.kind === "scout");
     for (const { id } of scouts) expect(await device.command({ t: "explore", unitId: id })).toBeNull();
     const goals = scouts.map(({ id }) => device.units.get(id)!.march!.path.at(-1)!);

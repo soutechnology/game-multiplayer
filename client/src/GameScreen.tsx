@@ -355,7 +355,14 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
       audio.play("len_duong");
       if (order.leaders) setSpeech({ line: leaderLine(order.leaders.chief, "xuat_quan") });
     }
-    else if (order.t === "tidy") audio.play(before && BUILDINGS.some((b) => yardReady(before, b) > 0) ? "nhan_do" : "chat_cay");
+    else if (order.t === "tidy" && before) {
+      audio.play(BUILDINGS.some((b) => yardReady(before, b) > 0) ? "nhan_do" : "chat_cay");
+      // Thu được gì thì cho bay về thanh tài nguyên kèm con số, không có gì thì nói rõ là chỉ dọn.
+      const bag: Partial<Bag> = {};
+      for (const r of RESOURCES) if ((before.lore.yard?.[r] ?? 0) >= 1) bag[r] = Math.floor(before.lore.yard![r]!);
+      if (Object.keys(bag).length) collect(bag, 0);
+      else setNotice("Đã dọn bãi. Các bãi chưa dồn được gì để thu.");
+    }
     return error === null;
   }, [client]);
   const closePanel = useCallback(() => setPanel(null), []);
