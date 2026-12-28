@@ -238,6 +238,10 @@ export interface Army {
   cargo?: Cargo;
   /** Trúng kim Thổi Ống nên đi chậm tới lúc này. */
   slowUntil?: number;
+  /** Đang đi trong lúc đã cạn thể lực, chỉ còn nửa tốc độ. */
+  crawl?: true;
+  /** Vừa thua ở doanh trại này: nó bị phá thì người bị thương để lại đó coi như mất. */
+  fled?: string;
 }
 export interface Cargo { troops: Troops; wounded: Troops; leaders?: Lead }
 
@@ -323,6 +327,8 @@ export interface OtherEntity {
   until: number;
   /** Trận đang đánh, để người đứng xem cũng thấy hai bên và số quân. foeId: đạo bên kia. */
   duel?: { foeId: string; foe: Foe; since: number; until: number; battle: BattleView };
+  /** Máu (phần quân còn đứng) và thể lực của đạo, chỉ gửi cho người đang đánh đạo này. */
+  vitals?: { health: number; vigor: Meter };
   /** Chỉ có ở trại: Bậc Trại, giờ hết được che chở, và trại có đang bị vây hay bị chiếm. */
   camp?: { marks: number; safeUntil: number; siege: SiegeView["stage"] | null };
 }

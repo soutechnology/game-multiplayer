@@ -2,7 +2,7 @@ import { useContext, useState, type ReactNode } from "react";
 import { ratesPerHour, stockWithYard,
   BRANCH, BUILDING, BUILDINGS, FACTION_NAME, GROUND_NAME, NEW_BUILDING, PEOPLE, PRODUCER, POINTS, RESOURCE_NAME, SIZE, SIZE_NAME, TIER, TIERS, TRAINING, VAULT,
   FLAME_NAME, flamesToStudy,
-  atMaxSize, batchLimit, branchesOf, branchUnlocked, buildJobs, campRow, canPay, countTroops, freeBuilders, healPrice, housing, inTraining, isBarracks, isStanding, jobTroops, levelRow, marchPace, marksOf, parseTroop,
+  atMaxSize, batchLimit, branchesOf, branchUnlocked, buildJobs, campRow, canPay, countTroops, freeBuilders, healPrice, housing, inTraining, isBarracks, isStanding, jobTroops, levelRow, marchPace, marksOf, outpostBeds, parseTroop,
   REGIONAL, REGIONAL_TRAINING, AIR, SHIP, TRAIT, FLYER, isFlyer, isFlyerRole, roleName, isRegional, loadOf, isShip, isShipRole, learnPrice, regionalBlocked, regionalsOf, troopKey, MATERIALS, GOOD_NAME, REGION, regionsWith, materialsNeeded, troopMaterial, stockOf,
   recruitLimit, statsOf, studyPrice, trainPrice, tuning, upgradeBlocked, upgradePrice, wardCapacity,
   type Branch, type Building, type CampState, type Goods, type Origin, type Tier, type Troop, type Troops, type Yard, flameRules
@@ -14,7 +14,7 @@ import { People, listTroops, troopName } from "./PeoplePanel.tsx";
 
 export { listTroops, troopName };
 
-interface Props { building: Building; camp: CampState; origin: Origin; now: number; pace: number; day: number; run: Run; onOpen: (building: Building) => void; onPlace: (building: Building) => void; onLeaders: () => void; onClose: () => void }
+interface Props { building: Building; camp: CampState; origin: Origin; now: number; pace: number; day: number; run: Run; onOpen: (building: Building) => void; onPlace: (building: Building) => void; onLeaders: () => void; onClose: () => void; /** Số doanh trại ngoài đã dựng xong. */ outposts: number }
 
 /** Con số một nhà mang lại ở một cỡ, tính theo Bậc Trại đang có. */
 function benefits(building: Building, camp: CampState, size: number): [string, string][] {
@@ -286,13 +286,15 @@ export function BranchIcon({ branch }: { branch: Troop }) {
   );
 }
 
-function Ward({ camp, origin, now, pace, run }: Props) {
+function Ward({ camp, origin, now, pace, run, outposts }: Props) {
+  const extra = outposts * outpostBeds(camp);
   const job = camp.jobs.find((j) => j.kind === "heal");
   const hurt = countTroops(camp.wounded);
   const price = healPrice(camp, camp.wounded, origin);
   return (
     <div className="block">
-      <p className="gain"><span>Giường đang dùng</span><span>{num(hurt + jobTroops(camp))} / {num(wardCapacity(camp))}</span></p>
+      <p className="gain"><span>Giường đang dùng</span><span>{num(hurt + jobTroops(camp))} / {num(wardCapacity(camp) + extra)}</span></p>
+      {extra > 0 && <p className="muted">Trong đó doanh trại ngoài cộng thêm {num(extra)} giường.</p>}
       {job?.kind === "heal" && <JobLine job={job} title={`Đang chữa ${listTroops(job.troops)}`} camp={camp} now={now} run={run} />}
       {hurt === 0 ? !job && <p className="muted">Không có ai bị thương. Sau mỗi trận, lính gục được đưa về đây.</p> : (
         <>

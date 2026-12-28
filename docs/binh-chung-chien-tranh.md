@@ -643,10 +643,11 @@ Vọng Triều, tướng của mùa 1, không chuyên binh chủng nào. Lệnh 
 
 > ✅ Đã có. Số ở mục này là **[Đoán]**.
 
-- **Sức quân** mất 2 mỗi giờ ở ngoài và 20 mỗi trận. Dưới 50 là mỏi, đánh yếu đi 10%. Dưới 20 là kiệt sức, yếu đi 20% và số lính chết hẳn ở vùng giữa nhân đôi.
+- **Sức quân** (thể lực) mất 120 mỗi giờ hành quân và 20 mỗi trận, đứng yên hồi 8 mỗi giờ. Dưới 50 là mỏi, đánh yếu đi 10%. Dưới 20 là kiệt sức: yếu đi 20%, số lính chết hẳn ở vùng giữa nhân đôi và không ra lệnh đánh được. Cạn hẳn thì đạo tự rút về doanh trại hoặc trại chính gần nhất, đi chậm một nửa.
 - Mang người bị thương mà còn đánh ở vùng giữa thì mỗi trận một phần tư số đó không qua khỏi.
-- **Doanh trại** dựng được trên đất trống ở vùng rìa phe mình và vùng giữa, tốn nửa chuyến tài nguyên, mất 10 phút. Mỗi người một cái, từ Bậc Trại 18 được hai cái.
-- Quân nghỉ trong đó ăn lương từ kho trại, hồi 25 sức mỗi giờ, và mỗi giờ chữa lành số người bằng 10% sức chứa của đạo. Đánh xong thì đạo tự quay về doanh trại, trừ khi đang mang tài nguyên.
+- **Doanh trại** dựng được trên đất trống ở vùng rìa phe mình và vùng giữa, tốn nửa chuyến tài nguyên, mất 10 phút. Không giới hạn số cái. Mỗi cái đã dựng xong cộng thêm số giường bằng nửa Lều Lá Thuốc.
+- Quân nghỉ trong đó ăn lương từ kho trại, hồi 25 sức mỗi giờ, và mỗi giờ chữa lành số người bằng 10% sức chứa của đạo. Đánh xong thì đạo tự quay về doanh trại, trừ khi đang mang tài nguyên. Doanh trại bị đốt thì người bị thương nằm ở đó mất luôn.
+- **Tầm cứu:** lính gục khi đánh thú hay đánh người ở cách trại chính và mọi doanh trại của mình quá 60 ô thì mất luôn. Bấm vào trại hoặc doanh trại trên bản đồ để xem vòng. Các số này quản trị viên chỉnh được.
 - Ở vùng giữa, phe khác đánh thắng quân bên trong là đốt được. Quân giữ đánh mạnh hơn 10%. Ở vùng rìa không ai phá được. Tự nhổ thì lấy lại một nửa vật liệu.
 
 ## Điều phối quân

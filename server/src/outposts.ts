@@ -1,4 +1,4 @@
-import { FLAG, OUTPOST, RING, isWarLand, outpostLimit, ringAt, type CampState, type Outpost } from "@game/shared";
+import { FLAG, OUTPOST, RING, isWarLand, ringAt, type Outpost } from "@game/shared";
 import { CommandError } from "./errors.ts";
 import { landOwner } from "./sites.ts";
 import type { Player, World } from "./world.ts";
@@ -49,12 +49,8 @@ export class Outposts {
   view(playerId: string): Outpost[] { return this.of(playerId).map(({ id, x, y, readyAt, sea }) => ({ id, x, y, readyAt, ...(sea && { sea }) })); }
 
   /** Báo lỗi khi người này không dựng được doanh trại ở đây. */
-  requireSpot(player: Player, camp: CampState, x: number, y: number, now: number, fleet = false): void {
+  requireSpot(player: Player, x: number, y: number, now: number, fleet = false): void {
     const { world } = this;
-    const limit = outpostLimit(camp);
-    if (this.of(player.id).length >= limit) {
-      throw new CommandError(limit > 1 ? `Bạn đã có ${limit} doanh trại. Nhổ bớt một cái thì mới dựng chỗ khác được.` : `Bạn đã có một doanh trại. Nhổ nó đi, hoặc lên Bậc Trại ${OUTPOST.secondMarks} để dựng được hai.`);
-    }
     if (fleet ? !world.terrain.onSea(x, y) || world.terrain.passable(x, y) : !world.terrain.passable(x, y) || !world.terrain.onMainland(x, y)) {
       throw new CommandError(fleet ? "Trại nổi phải dựng trên mặt nước thoáng." : "Chỗ này không dựng doanh trại được.");
     }

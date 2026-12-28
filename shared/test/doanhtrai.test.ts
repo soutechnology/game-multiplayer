@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   LEADER_HP, OUTPOST, SOLO, VIGOR, addTroops, beastSide, campRow, countTroops, fight, fullMeter, healTime, hurtLeaders, isGrave, isSolo, leadAfter, leadSide, leaderBusy, leaderHp, meterAt, newCamp,
-  outpostCost, outpostLimit, outpostRefund, squadSpeed, steer, tendWounded, unlockLeader, vigorPower, vigorState, type Army, type CampState, type General,
+  outpostCost, inReach, outpostRefund, squadSpeed, steer, tendWounded, unlockLeader, vigorPower, vigorRate, vigorState, type Army, type CampState, type General,
 } from "../src/index.ts";
 
 const T0 = 1_700_000_000_000;
@@ -26,6 +26,21 @@ describe("sức quân và máu tướng", () => {
     expect(meterAt(back, T0 + 9 * HOUR, 1)).toBe(100);
     // Doanh trại chưa dựng xong thì chưa hồi.
     expect(meterAt(steer(out, 25, T0 + 3 * HOUR, 1, T0 + 5 * HOUR), T0 + 5 * HOUR, 1)).toBe(70);
+  });
+
+  it("hành quân thì mất sức, đứng yên hồi chậm, nghỉ trong doanh trại hồi nhanh", () => {
+    expect(vigorRate(true, false)).toBe(-VIGOR.marchPerHour);
+    // Máy chủ chạy nhanh 100 lần thì quân chỉ đi nhanh gấp đôi, mất sức theo quãng đường.
+    expect(vigorRate(true, false, 100)).toBe(-VIGOR.marchPerHour / 50);
+    expect(vigorRate(false, false)).toBe(VIGOR.idlePerHour);
+    expect(vigorRate(false, true)).toBeGreaterThan(vigorRate(false, false));
+  });
+
+  it("chỉ cứu được người gục ở gần trại hoặc doanh trại của mình", () => {
+    const home = { x: 0, y: 0 };
+    expect(inReach(OUTPOST.reach, 0, [home])).toBe(true);
+    expect(inReach(OUTPOST.reach + 1, 0, [home])).toBe(false);
+    expect(inReach(OUTPOST.reach + 1, 0, [home, { x: 100, y: 0 }])).toBe(true);
   });
 
   it("quân càng mỏi đánh càng yếu", () => {
@@ -107,11 +122,8 @@ describe("doanh trại", () => {
     expect(countTroops(building.wounded)).toBe(5);
   });
 
-  it("Bậc Trại 18 mới dựng được hai cái, nhổ trại thì lấy lại một nửa", () => {
+  it("nhổ trại thì lấy lại một nửa", () => {
     const camp = newCamp(T0);
-    expect(outpostLimit(camp)).toBe(1);
-    camp.craft.ranks.quay_quan = OUTPOST.secondMarks;
-    expect(outpostLimit(camp)).toBe(2);
     expect(campRow(camp).capacity).toBeGreaterThan(0);
     expect(outpostCost(camp).go!).toBeGreaterThan(0);
     expect(outpostRefund(camp).go).toBe(Math.floor(outpostCost(camp).go! / 2));

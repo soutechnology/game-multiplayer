@@ -3,7 +3,7 @@ import { Viewport } from "pixi-viewport";
 import {
   type Faction,
   type Ring,
-  PASS, PASS_NAME, PASS_STAGES, PASS_STAGE_NAME, type PassView, ALLY_COLORS, BEAST, CHUNK, FLAG, FOG_CELL, GENERAL, RING, RINGS, SIEGE, countTroops, facePoint, isSolo, leaderHp, marchAt, ringAt, wallLeft, type BattleView, type BossView, type Disaster, type General, type Building, type FlagView, type OtherEntity, type OwnUnit, type Site, barrierAt, OUTPOST, Tile } from "@game/shared";
+  PASS, PASS_NAME, PASS_STAGES, PASS_STAGE_NAME, type PassView, ALLY_COLORS, BEAST, CHUNK, FLAG, FOG_CELL, GENERAL, RING, RINGS, SIEGE, countTroops, facePoint, isSolo, leaderHp, marchAt, meterAt, supply, ringAt, wallLeft, type BattleView, type BossView, type Disaster, type General, type Building, type FlagView, type OtherEntity, type OwnUnit, type Site, barrierAt, OUTPOST, Tile } from "@game/shared";
 import { audio, roarOf, type Sound } from "../fx/audio.ts";
 import { reducedMotion } from "../fx/motion.ts";
 import { Numbers } from "../fx/numbers.ts";
@@ -250,6 +250,8 @@ export class MapView {
   private wave!: Texture;
   private textures: Record<string, Texture> = {};
   private selectedId: string | null = null;
+  /** Chỗ đang vẽ vòng tầm cứu, để chỉ thu nhỏ một lần. */
+  private reachAt = "";
   private lastViewAt = 0;
   private destroyed = false;
   private readonly client: GameClient;
@@ -559,9 +561,24 @@ export class MapView {
   }
 
   /** land: vẽ thêm phần đất sẽ có nếu cắm cờ ở đây. */
-  showTarget(target: { x: number; y: number } | null, land = false): void {
+  /** reach: vẽ vòng tầm cứu quanh trại hoặc doanh trại của mình. */
+  showTarget(target: { x: number; y: number } | null, land = false, reach = false): void {
     this.marker.clear();
+    const framed = target && reach ? `${target.x},${target.y}` : "";
+    const fresh = framed !== "" && framed !== this.reachAt;
+    this.reachAt = framed;
     if (!target) return;
+    if (reach) {
+      const radius = OUTPOST.reach * supply().tam_cuu;
+      this.marker.ellipse((target.x + 0.5) * TILE_W, (target.y + 0.5) * TILE_H, radius * TILE_W, radius * TILE_H)
+        .fill({ color: 0x6fd08c, alpha: 0.1 }).stroke({ color: 0x6fd08c, width: 14, alpha: 0.9 });
+      // Vòng rộng hơn màn hình, nên lúc vừa bấm thì thu nhỏ cho thấy trọn. Người chơi phóng lại được.
+      if (fresh && this.viewport) {
+        const fit = Math.min(this.viewport.screenWidth / (2.2 * radius * TILE_W), this.viewport.screenHeight / (2.4 * radius * TILE_H));
+        this.viewport.setZoom(Math.max(MIN_ZOOM, Math.min(this.viewport.scale.x, fit)), true);
+        this.focus(target.x + 0.5, target.y + 0.5);
+      }
+    }
     if (land) {
       this.marker.ellipse((target.x + 0.5) * TILE_W, (target.y + 0.5) * TILE_H, FLAG.radius * TILE_W, FLAG.radius * TILE_H)
         .fill({ color: 0xffffff, alpha: 0.1 }).stroke({ color: 0xffffff, width: 3, alpha: 0.7 });
@@ -1149,10 +1166,13 @@ export class MapView {
         actor.caption = `${fled(counts[0], ours)}${alone ? `${Math.round((counts[0] / Math.max(1, ours)) * hpNow)}% máu` : `${counts[0]} lính`}`;
         const shouts = shoutsAt(task.battle, task.since, task.until, now, [army.leaders?.chief, task.kind === "duel" ? task.foe.leader : undefined]);
         if (actor.shout(shouts[0], seconds)) this.callOrder(actor, shouts[0]!, boost);
+        actor.setVitals(null, meterAt(army.vigor, now, pace) / 100);
         const id = `foe:${unit.id}`;
         present.add(id);
         const foe = this.actor(id, { code: enemy.code, faction: enemy.faction, squad: !(task.kind === "duel" && task.foe.solo), label: "", own: false, leader: task.kind === "duel" ? task.foe.leader : undefined });
         foe.scale.set(boost);
+        const enemyVitals = [...this.client.others.values()].find((o) => o.duel?.foeId === unit.id)?.vitals;
+        foe.setVitals(null, enemyVitals ? meterAt(enemyVitals.vigor, now, pace) / 100 : null);
         fighters++;
         this.popLoss(id, foe, foe.fight(at.x, at.y, FIGHT_GAP * boost, seconds, { flow: flow[1], start: theirs, lost: lost[1], sinceStrike, strike }), theirs, seconds, task.kind === "duel" && task.foe.solo ? 100 : 0);
         foe.caption = `${fled(counts[1], theirs)}${task.kind === "duel" && task.foe.solo ? `${enemy.name} ${Math.round((counts[1] / Math.max(1, theirs)) * 100)}%` : `${enemy.name} ${counts[1]}`}`;
@@ -1183,6 +1203,7 @@ export class MapView {
         const hp = alone ? leaderHp(camp!, army.leaders!.chief, now, pace) : 0;
         actor.setStrength(alone ? hp / 100 : fit / Math.max(1, fit + countTroops(army.wounded)));
         actor.setFill(gathering ? gathered(army, now) : null);
+        actor.setVitals(alone ? hp / 100 : fit / Math.max(1, fit + countTroops(army.wounded)), meterAt(army.vigor, now, pace) / 100);
         actor.caption = !unit.march && atGate(at) ? "" : `${alone ? `${GENERAL[army.leaders!.chief].name} ${Math.round(hp)}%` : `${fit} lính`}${gathering ? " đang thu thập" : ""}`;
       }
     }
@@ -1201,6 +1222,7 @@ export class MapView {
       const at = predict(other, now);
       const actor = this.actor(other.id, { code: other.kind === "convoy" || other.kind === "cart" ? "doan_hang" : other.look ?? "trinh_sat", faction: other.faction, squad: other.kind === "army" && !other.solo, label: titled(other.tag, other.name), own: false, leader: other.leader });
       actor.scale.set(other.kind === "scout" ? boost * SCOUT_SCALE : boost);
+      actor.setVitals(other.duel ? null : other.vitals?.health ?? null, other.vitals ? meterAt(other.vitals.vigor, now, pace) / 100 : null);
       if (other.duel) {
         // Trận của hai người khác: người đứng xem cũng thấy thanh máu và quân thưa dần của cả hai bên.
         const { foeId, battle, since, until } = other.duel;

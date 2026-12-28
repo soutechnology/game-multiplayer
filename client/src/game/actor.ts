@@ -156,6 +156,9 @@ export class Actor extends Container {
   private readonly members: Member[] = [];
   private readonly ring = new Graphics();
   private readonly bar = new Graphics();
+  /** Thanh máu và thể lực nhỏ lúc không đánh. */
+  private readonly vitals = new Graphics();
+  private vitalsKey = "";
   private readonly text: Text;
   /** Thanh đầy dần dưới tên đạo đang thu thập. */
   private readonly gauge = new Container();
@@ -225,7 +228,7 @@ export class Actor extends Container {
     });
     this.members.push(...men);
     this.company.addChild(...[...men].sort((a, b) => a.baseY - b.baseY).map((m) => m.root));
-    this.addChild(this.company, this.bar);
+    this.addChild(this.company, this.bar, this.vitals);
 
     this.text = label(look.label, 13, 0x26303d);
     this.text.anchor.set(0.5, 0);
@@ -322,6 +325,24 @@ export class Actor extends Container {
 
   /** Phần quân còn đứng được, từ 0 đến 1. Số hình trong đội thưa đi theo. */
   setStrength(share: number): void { this.strength = Math.max(0, Math.min(1, share)); }
+
+  /** Thanh máu và thể lực trên đầu đạo, từ 0 đến 1. null thì ẩn thanh đó; đang đánh thì đã có thanh máu lớn. */
+  setVitals(health: number | null, vigor: number | null): void {
+    const width = 56;
+    const wide = (part: number) => Math.max(part > 0 ? 3 : 0, Math.round(width * Math.max(0, Math.min(1, part))));
+    const key = `${health === null ? "" : wide(health)}:${vigor === null ? "" : wide(vigor)}:${this.top}`;
+    this.vitals.visible = health !== null || vigor !== null;
+    if (key === this.vitalsKey) return;
+    this.vitalsKey = key;
+    this.vitals.clear();
+    const row = (part: number, y: number, color: number) => {
+      this.vitals.roundRect(-width / 2 - 1, y - 1, width + 2, 7, 3).fill({ color: 0x26303d, alpha: 0.9 });
+      if (part > 0) this.vitals.roundRect(-width / 2, y, wide(part), 5, 2).fill(color);
+    };
+    const y = this.top + 26;
+    if (health !== null) row(health, y, health > 0.5 ? 0x4fa35a : health > 0.2 ? 0xe0a01f : 0xc9402c);
+    if (vigor !== null) row(vigor, y + 9, vigor >= 0.2 ? 0x4aa3d8 : 0xc9402c);
+  }
 
   place(x: number, y: number, vx: number, vy: number, seconds: number): void {
     this.position.set(x * TILE_W, y * TILE_H);

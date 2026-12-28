@@ -23,7 +23,7 @@ const SAY: { [K in SettingKey]: (value: Setting<K>) => string } = {
   ngay_quan_vung: (s) => `Từ ngày ${s.ngay}`,
   vien_tro: (s) => s.trips === 0 ? "Tắt" : `${number.format(s.trips)} chuyến mỗi ngày, hao ${number.format(s.fee * 100)}%, Bậc Trại ${s.marks} mới được gửi`,
   lien_minh: (s) => `Liên minh hưởng ${percent(s.phan)} tài nguyên khai thác trên đất mình`,
-  tai_nguyen: (s) => `Sản xuất ${RESOURCES.map((r) => `${RESOURCE_NAME[r].toLowerCase()} ${percent(s.san_xuat[r])}`).join(", ")}; khai thác ${percent(s.khai_thac)}; phần thưởng ${percent(s.thuong)}; quà người mới ${percent(s.khoi_dau)}; tốc độ đi đường ${percent(s.di_duong)}`,
+  tai_nguyen: (s) => `Sản xuất ${RESOURCES.map((r) => `${RESOURCE_NAME[r].toLowerCase()} ${percent(s.san_xuat[r])}`).join(", ")}; khai thác ${percent(s.khai_thac)}; phần thưởng ${percent(s.thuong)}; quà người mới ${percent(s.khoi_dau)}; tốc độ đi đường ${percent(s.di_duong)}; giường doanh trại ${percent(s.giuong_trai)}, lành ${percent(s.chua_trai)}; mất sức khi đi ${percent(s.met_di)}, hồi sức ${percent(s.hoi_suc)}; tầm cứu ${percent(s.tam_cuu)}`,
   nghe: (s) => [
     `Tính đủ ${exact.format(s.daily)} điểm mỗi nghề mỗi ngày`, `giá Bậc Trại ${percent(s.markPoints)} điểm và ${percent(s.markCost)} tài nguyên`,
     ...DEEDS.filter((d) => s.points[d] !== DEFAULT_CRAFT_RULES.points[d]).map((d) => `${DEED[d].name.split(",")[0]!.toLowerCase()} ${exact.format(s.points[d])} điểm`),

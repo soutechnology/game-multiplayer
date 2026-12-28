@@ -1,7 +1,8 @@
 import { gearShare, returnGear } from "./gear.ts";
 import { BOND, type Bag, type General } from "./balance.ts";
-import { addTroops, countTroops, tripsToBag, type CampState, type Troops } from "./camp.ts";
-import { campRow, marksOf } from "./craft.ts";
+import { addTroops, countTroops, tripsToBag, wardCapacity, type CampState, type Troops } from "./camp.ts";
+import { campRow } from "./craft.ts";
+import { supply } from "./supply.ts";
 import { bondOf, type Lead } from "./leaders.ts";
 import type { Army } from "./protocol.ts";
 
@@ -12,8 +13,12 @@ const HOUR = 3_600_000;
  * Vùng rìa an toàn: tướng thua thì mất máu nhưng không chết. Tướng chỉ chết ở vùng giữa, và chỉ khi đã trọng thương từ trước trận.
  */
 export const VIGOR = {
-  /** Mất mỗi giờ ở ngoài và mỗi trận. Nghỉ trong doanh trại thì hồi. */
-  perHour: 2, perBattle: 20, restPerHour: 25,
+  /** Mất mỗi giờ hành quân và mỗi trận. Đứng yên ngoài đồng thì hồi chậm, nghỉ trong doanh trại thì hồi nhanh. */
+  marchPerHour: 120, perBattle: 20, idlePerHour: 8, restPerHour: 25,
+  /** Tụt xuống dưới mức này là cạn sức, đạo quân tự rút về chỗ nghỉ gần nhất. */
+  empty: 1,
+  /** Đã cạn sức thì đi chỉ còn chừng này tốc độ. */
+  crawl: 0.5,
   /** Dưới tired thì mỏi, dưới spent thì kiệt sức: đánh yếu đi, và kiệt sức thì số lính chết hẳn nhân lên. */
   tired: 50, spent: 20, tiredPower: 0.9, spentPower: 0.8, spentDead: 2,
   /** Đánh tiếp ở vùng giữa mà còn mang theo người bị thương thì mỗi trận chừng này phần của họ không qua khỏi. */
@@ -35,8 +40,10 @@ export const OUTPOST = {
   refund: 0.5,
   /** Mỗi giờ chừng này phần sức chứa của đạo được chữa lành. */
   healPerHour: 0.1,
-  /** Từ Bậc Trại này thì dựng được hai doanh trại cùng lúc. */
-  secondMarks: 18,
+  /** Mỗi doanh trại đã dựng xong cộng thêm chừng này phần số giường của Lều Lá Thuốc cho người bị thương của đạo về trại chính. */
+  beds: 0.5,
+  /** Lính gục xa hơn chừng này ô tính từ trại chính và mọi doanh trại của mình thì không ai cứu được. */
+  reach: 60,
   /** Cách doanh trại khác, trại và cờ ít nhất chừng này ô. */
   gap: 5,
   vision: 14,
@@ -64,13 +71,21 @@ export type VigorState = keyof typeof VIGOR_NAME;
 export const vigorState = (value: number): VigorState => (value < VIGOR.spent ? "spent" : value < VIGOR.tired ? "tired" : "fresh");
 /** Nhân vào sức đánh. */
 export const vigorPower = (value: number): number => ({ fresh: 1, tired: VIGOR.tiredPower, spent: VIGOR.spentPower })[vigorState(value)];
+/**
+ * Thể lực đổi bao nhiêu mỗi giờ. resting: đang nghỉ trong doanh trại.
+ * Mất sức khi đi tính theo quãng đường: máy chủ chạy nhanh thì quân cũng chỉ đi nhanh gấp đôi, nên không mất sức nhanh hơn thế.
+ */
+export const vigorRate = (marching: boolean, resting: boolean, pace = 1): number =>
+  (marching ? (-VIGOR.marchPerHour * supply().met_di * Math.min(2, pace)) / pace : (resting ? VIGOR.restPerHour : VIGOR.idlePerHour) * supply().hoi_suc);
 export const tireArmy = (army: Army, now: number, pace: number): void => { army.vigor = drop(army.vigor, VIGOR.perBattle, now, pace); };
+
+const healPerMs = (camp: CampState, pace: number): number => (campRow(camp).capacity * OUTPOST.healPerHour * supply().chua_trai * pace) / HOUR;
 
 /** Quân đang nghỉ trong doanh trại đã dựng xong: người bị thương lành dần rồi quay về hàng. */
 export function tendWounded(army: Army, camp: CampState, now: number, pace: number): void {
   const { task, wounded } = army;
   if (task.kind !== "rest" || task.since === null || task.since >= now) return;
-  const perMs = (campRow(camp).capacity * OUTPOST.healPerHour * pace) / HOUR;
+  const perMs = healPerMs(camp, pace);
   const hurt = countTroops(wounded);
   const able = Math.floor((now - task.since) * perMs);
   if (hurt <= able) {
@@ -93,7 +108,16 @@ export function tendWounded(army: Army, camp: CampState, now: number, pace: numb
   task.since += able / perMs;
 }
 /** Còn bao nhiêu mili giây nữa thì mọi người bị thương trong đạo lành hết. */
-export const healTime = (hurt: number, camp: CampState, pace: number): number => (hurt * HOUR) / (campRow(camp).capacity * OUTPOST.healPerHour * pace);
+export const healTime = (hurt: number, camp: CampState, pace: number): number => hurt / healPerMs(camp, pace);
+/** Máy chủ tự ghi phần vừa lành: khi cả đạo lành hết, hoặc đã có người lành và lần ghi trước cách đây vài giây. */
+export function healDue({ task, wounded }: Army, camp: CampState, now: number, pace: number): boolean {
+  if (task.kind !== "rest" || task.since === null) return false;
+  const hurt = countTroops(wounded);
+  const able = Math.floor((now - task.since) * healPerMs(camp, pace));
+  return hurt > 0 && (able >= hurt || (able >= 1 && now - task.since >= 5_000));
+}
+/** Số giường một doanh trại ngoài cộng thêm. */
+export const outpostBeds = (camp: CampState): number => Math.floor(wardCapacity(camp) * OUTPOST.beds * supply().giuong_trai);
 
 // ------------------------------------------------------------------ Máu tướng
 
@@ -142,7 +166,9 @@ export function leadAfter(lead: Lead, dead: readonly General[]): Lead | undefine
 /** readyAt: dựng xong lúc nào. */
 /** sea: trại nổi dựng trên mặt nước, chỉ thuyền tới được. */
 export interface Outpost { id: string; x: number; y: number; readyAt: number; sea?: true }
-export const outpostLimit = (camp: CampState): number => (marksOf(camp) >= OUTPOST.secondMarks ? 2 : 1);
+/** Chỗ này có đưa được người bị thương về không. bases: trại chính và các doanh trại đã dựng xong. */
+export const inReach = (x: number, y: number, bases: readonly { x: number; y: number }[]): boolean =>
+  bases.some((b) => Math.hypot(b.x - x, b.y - y) <= OUTPOST.reach * supply().tam_cuu);
 export const outpostCost = (camp: CampState): Partial<Bag> => tripsToBag(camp, OUTPOST.trips, OUTPOST.share);
 export const outpostRefund = (camp: CampState): Partial<Bag> =>
   Object.fromEntries(Object.entries(outpostCost(camp)).map(([r, n]) => [r, Math.floor(n * OUTPOST.refund)]));

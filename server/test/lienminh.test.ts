@@ -296,6 +296,8 @@ describe("cột cờ và đất liên minh", () => {
       await put(b, idOf(ban), 4, army(900, null));
       await sql.query("update camps set away = 1000");
       await sql.query("insert into tunings (id, admin_name, note, body, at) values (3, 'chu-game', '', $1, now())", [JSON.stringify(DEFAULT_TUNING)]);
+      // Trận gần doanh trại của Anh nên người gục còn đưa về được.
+      await sql.query("insert into outposts (id, player_id, x, y, ready_at) values ($1, $2, $3, $4, now())", [randomUUID(), idOf(an), spot.x - 8, spot.y]);
       await clearFog();
     }, 500);
     const [an2, dich2, ban2] = await Promise.all(["Anh", "Dich", "BanCu"].map(login)) as [Device, Device, Device];

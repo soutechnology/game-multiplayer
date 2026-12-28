@@ -1,7 +1,7 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { CRAFTS, dailyReady, yardReady, eventsFor, eventReady, beastStats, BATTLE, type Origin,
   BEAST, BEAST_LEVELS, BOSS, BRANCH, BRANCHES, FACTION_NAME, FLAME_NAME, HOME_LAND, PEOPLE, POINTS, RESOURCES, RESOURCE_NAME, GOOD_NAME, REGIONAL_TRAINING, goodPoints, isMaterial, REGION, regionsWith, STAMINA,
-  NEW_BUILDING, BUILDINGS, atMaxSize, campPower, canPay, countTroops, currentQuest, soldiersTotal, foodHoursLeft, freeBuilders, helpsLeft, homeFaction, isPassable, marksOf, isStanding, nextDemob, questDone, questProgress, ratesPerHour, statsOf, tuning, upgradeBlocked, walkableFrom, worldDay,
+  NEW_BUILDING, BUILDINGS, atMaxSize, campPower, canPay, countTroops, inReach, currentQuest, soldiersTotal, foodHoursLeft, freeBuilders, helpsLeft, homeFaction, isPassable, marksOf, isStanding, nextDemob, questDone, questProgress, ratesPerHour, statsOf, tuning, upgradeBlocked, walkableFrom, worldDay,
   exempt, foodCut, fullMealHours, isShort, isThrifty, regionCenter,
   NAVY, RING, SHIPS, isAirborne, isFlyer, Tile, cargoCount, cargoRoom, isFleet, isSolo, isShip, parseTroop, regionAt, campRow, facePoint, isWarLand, ringAt, safeUntil, shoreReach, shoreShooters,
   beastSide, campForce, fight, groundAt, isHungry, leadSide, BUILDING, levelRow,
@@ -26,7 +26,7 @@ import { BuildMenu, BuildingPanel, listTroops } from "./ui/BuildingPanel.tsx";
 import { PeoplePanel } from "./ui/PeoplePanel.tsx";
 import { CampScreen } from "./ui/CampScreen.tsx";
 import { ChatPanel, speaker, useRead } from "./ui/ChatPanel.tsx";
-import { BoostContext, FactionContext, CloseButton, GatherContext, Icon, LoreContext, SheetPhaseContext, StatRow, brief, duration, num, useLinger, useNow, type Run } from "./ui/common.tsx";
+import { OUT_OF_REACH, REACH_NOTE, BoostContext, FactionContext, CloseButton, GatherContext, Icon, LoreContext, SheetPhaseContext, StatRow, brief, duration, num, useLinger, useNow, type Run } from "./ui/common.tsx";
 import { DispatchPanel } from "./ui/DispatchPanel.tsx";
 import { DockPanel } from "./ui/DockPanel.tsx";
 import { FirstLoading } from "./ui/FirstLoading.tsx";
@@ -55,7 +55,7 @@ import { DeclareCard, LeaveButton, SiegeBanner, SiegePanel, holding, middleWarni
 import { SHORE_HINT } from "./ui/shore.ts";
 import { AlarmBanner, FlagInfo, LandActions, OtherInfo, activeAlarms, canPlant, flagStance } from "./ui/WarCards.tsx";
 
-interface Target { x: number; y: number; siteId: string | null; flagId?: string; outpostId?: string; otherId?: string; siegeId?: string; region?: Region; bossId?: string; /** Tướng vừa bấm vào ở trận Song Tướng Bùn. */ spot?: number; pass?: { gate: Faction; ring: Ring } }
+interface Target { x: number; y: number; siteId: string | null; flagId?: string; outpostId?: string; otherId?: string; siegeId?: string; region?: Region; bossId?: string; /** Tướng vừa bấm vào ở trận Song Tướng Bùn. */ spot?: number; pass?: { gate: Faction; ring: Ring }; /** Trại của chính mình. */ home?: true }
 /** Nơi đạo quân sắp đi tới. fleet: đi bằng thuyền. raid: đánh đạo quân này của người khác. */
 interface Mission { title: string | null; /** Quân bay không làm được việc này. */ grounded?: boolean; /** Tới nơi thì dựng doanh trại. */ found?: boolean; fleet?: boolean; raid?: string; siege?: { id: string; face: number }; boss?: { id: string; face: number }; attacking?: boolean }
 type Panel = { kind: "building"; building: Building } | { kind: "dispatch"; target: Target; mission: Mission } | { kind: "quests" } | { kind: "reports" } | { kind: "alliance" } | { kind: "chat" } | { kind: "buildMenu" } | { kind: "leaders" } | { kind: "flames" } | { kind: "dock" } | { kind: "ranks" } | { kind: "nature" } | { kind: "bosses" } | { kind: "settings" } | { kind: "feedback" } | { kind: "coupon" } | { kind: "bag" } | { kind: "people" } | { kind: "trade"; to?: string };
@@ -181,7 +181,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
         const boss = client.getSnapshot().bosses.list.find((b) => b.id === id);
         if (boss) setTarget({ ...tileOf(boss.spots[spot]!), siteId: null, bossId: id, ...(boss.spots.length > 1 && { spot }) });
       },
-      onCamp: () => setView("camp"),
+      onCamp: () => { const { camp: home } = client.getSnapshot().player!; setTarget({ x: home.x, y: home.y, siteId: null, home: true }); },
       onGround: (x, y) => setTarget((open) => (open ? null : { x, y, siteId: null })),
       onRegion: (x, y) => setTarget((open) => (open ? null : { x, y, siteId: null, region: regionAt(x, y) })),
       onOrder: (chief, low) => setSpeech({ line: leaderLine(chief, "ra_lenh"), top: low }),
@@ -299,7 +299,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
   useEffect(() => map.current?.select(selectedId), [selectedId, stage]);
   useEffect(() => {
     const free = target && !target.siteId && !target.flagId && !target.outpostId && !target.otherId && !target.siegeId && !target.bossId && !target.pass && !target.region && client.tile(target.x, target.y) !== undefined;
-    map.current?.showTarget(target, Boolean(free && ally && canPlant(target.x, target.y, flags.values(), ally, player)));
+    map.current?.showTarget(target, Boolean(free && ally && canPlant(target.x, target.y, flags.values(), ally, player)), Boolean(target?.home || target?.outpostId));
   }, [target, ally, flags, client, player, stage]);
   useEffect(() => {
     if (!notice) return;
@@ -722,6 +722,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
             onTrade={(to) => { setPanel({ kind: "trade", to }); setTarget(null); }}
             onDispatch={(mission) => { setPanel({ kind: "dispatch", target, mission }); setTarget(null); }}
             onMarch={async (unitId, goal) => { setTarget(null); await run({ t: "march", unitId, x: target.x, y: target.y, ...goal }); }}
+            onEnter={() => { setTarget(null); setView("camp"); }}
           />
         )}
         {view === "map" && !target && shown && (
@@ -759,7 +760,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
 
       <SheetPhaseContext value={phase}>
       {panel?.kind === "building" && (
-        <BuildingPanel key={panel.building} building={panel.building} camp={camp} origin={player.origin} now={now} pace={pace} day={day} run={run} onOpen={(building) => setPanel({ kind: "building", building })} onPlace={place} onLeaders={() => setPanel({ kind: "leaders" })} onClose={closePanel} />
+        <BuildingPanel key={panel.building} building={panel.building} camp={camp} origin={player.origin} now={now} pace={pace} day={day} run={run} onOpen={(building) => setPanel({ kind: "building", building })} onPlace={place} onLeaders={() => setPanel({ kind: "leaders" })} onClose={closePanel} outposts={outposts.filter((o) => o.readyAt <= now).length} />
       )}
       {panel?.kind === "people" && <PeoplePanel camp={camp} run={run} onOpen={(building) => setPanel({ kind: "building", building })} onBuild={() => setPanel({ kind: "buildMenu" })} onClose={closePanel} />}
       {panel?.kind === "leaders" && <LeadersPanel camp={camp} busy={leading} now={now} pace={pace} run={run} onBuild={() => setPanel({ kind: "building", building: "dai_tuong" })} onClose={closePanel} />}
@@ -821,10 +822,10 @@ function QuestChip({ camp, quest, onOpen, onGo, onClaim }: { camp: CampState; qu
   );
 }
 
-function TargetCard({ spiral, passes, seasonEndsAt, rings, target, site, flag, client, camp, units, reports, outposts, ally, player, now, run, pace, sieges, tributes, onClose, onDock, onTrade, onDispatch, onMarch }: {
+function TargetCard({ spiral, passes, seasonEndsAt, rings, target, site, flag, client, camp, units, reports, outposts, ally, player, now, run, pace, sieges, tributes, onClose, onDock, onTrade, onDispatch, onMarch, onEnter }: {
   spiral: SpiralView; passes: readonly PassView[]; seasonEndsAt: number; rings: Record<Ring, number>; target: Target; site: Site | null; flag: FlagView | null; client: GameClient; camp: CampState; units: readonly OwnUnit[]; reports: readonly Report[]; outposts: readonly Outpost[];
   ally: AllyState | null; player: PlayerInfo; now: number; run: Run; pace: number; sieges: readonly SiegeView[]; tributes: readonly TributeView[];
-  onClose: () => void; onDock: () => void; onTrade: (to: string) => void; onDispatch: (mission: Mission) => void; onMarch: (unitId: string, goal?: Pick<Mission, "raid" | "siege" | "found">) => void;
+  onClose: () => void; onDock: () => void; onTrade: (to: string) => void; onDispatch: (mission: Mission) => void; onMarch: (unitId: string, goal?: Pick<Mission, "raid" | "siege" | "found">) => void; onEnter: () => void;
 }) {
   const hidden = client.tile(target.x, target.y) === undefined;
   const limit = campRow(camp).armies;
@@ -837,7 +838,11 @@ function TargetCard({ spiral, passes, seasonEndsAt, rings, target, site, flag, c
   const [boats, wings] = [idle.filter((u) => isFleet(u.army!.troops)), idle.filter((u) => isAirborne(u.army!.troops))];
   const waiting = idle.filter((u) => !boats.includes(u) && !wings.includes(u));
   const go = tooMany(armies.length, limit);
-  const move = (raid?: string, crew = [...(water ? boats : waiting), ...wings]) => crew.map((u) => <button key={u.id} onClick={() => onMarch(u.id, raid ? { raid } : {})}>{raid ? "Cho" : "Điều"} {squadName(u).toLowerCase()} {armies.indexOf(u) + 1} {raid ? "đánh cướp" : "tới"}</button>);
+  // Dựng doanh trại thì đạo nào đang ở ngoài và rảnh tay cũng đi được, kể cả đang trên đường về.
+  const founders = armies.filter((u) => canRest(u) && !isFleet(u.army!.troops) && !isAirborne(u.army!.troops) && countTroops(u.army!.troops) > 0);
+  /** Đánh ở ngoài tầm cứu thì lính gục là mất, nói trước khi đưa quân đi. */
+  const tooFar = !inReach(target.x, target.y, [player.camp, ...outposts.filter((o) => o.readyAt <= now)]) && <p className="warn">{OUT_OF_REACH}</p>;
+  const move = (raid?: string, crew = [...(water ? boats : waiting), ...wings]) => [(raid || site?.kind === "beast") && crew.length > 0 && <Fragment key="far">{tooFar}</Fragment>, ...crew.map((u) => <button key={u.id} onClick={() => onMarch(u.id, raid ? { raid } : {})}>{raid ? "Cho" : "Điều"} {squadName(u).toLowerCase()} {armies.indexOf(u) + 1} {raid ? "đánh cướp" : "tới"}</button>)];
   const others = move();
   /** Đạo đã bấm một lần dù biết sẽ thua. */
   const [sure, setSure] = useState<string | null>(null);
@@ -865,6 +870,15 @@ function TargetCard({ spiral, passes, seasonEndsAt, rings, target, site, flag, c
   ));
 
   const nameOf = (u: OwnUnit) => `${squadName(u)} ${armies.indexOf(u) + 1}`;
+  if (target.home) {
+    return (
+      <div className="target">
+        <header><h2>Trại của bạn</h2><small>{target.x}, {target.y}</small><CloseButton onClick={onClose} /></header>
+        <p>{REACH_NOTE}</p>
+        <button className="primary" onClick={onEnter}>Vào trại</button>
+      </div>
+    );
+  }
   if (target.pass) {
     const pass = passes.find((p) => p.gate === target.pass!.gate && p.ring === target.pass!.ring);
     if (!pass) return null;
@@ -1078,7 +1092,7 @@ function TargetCard({ spiral, passes, seasonEndsAt, rings, target, site, flag, c
       {hidden ? <p className="muted">Đội quân chỉ đi được khi trinh sát đã mở mây.</p> : go ?? <button onClick={() => onDispatch(plain)}>{water ? "Cho thuyền tới đây" : "Đưa quân tới đóng ở đây"}</button>}
       {ashore}
       {!hidden && others}
-      {!hidden && tile !== Tile.Bridge && <FoundActions x={target.x} y={target.y} water={water} outposts={outposts} camp={camp} player={player} crew={water ? boats : waiting} blocked={go !== null} nameOf={nameOf} onFound={(id) => onMarch(id, { found: true })} onDispatch={() => onDispatch({ title: water ? "Dựng trại nổi" : "Dựng doanh trại", found: true, fleet: water })} />}
+      {!hidden && tile !== Tile.Bridge && <FoundActions x={target.x} y={target.y} water={water} camp={camp} player={player} crew={water ? boats : founders} blocked={go !== null} nameOf={nameOf} onFound={(id) => onMarch(id, { found: true })} onDispatch={() => onDispatch({ title: water ? "Dựng trại nổi" : "Dựng doanh trại", found: true, fleet: water })} />}
       {!hidden && tile !== Tile.Bridge && ally && <LandActions x={target.x} y={target.y} client={client} ally={ally} player={player} run={run} onDone={onClose} />}
       {ally && <button onClick={async () => { if (await run({ t: "say", channel: "lien_minh", text: `Mọi người xem chỗ này (${target.x}, ${target.y})` })) onClose(); }}>Chỉ chỗ này cho liên minh</button>}
     </div>
