@@ -25,7 +25,7 @@ Bốn điều vẫn giữ: không bán sức mạnh, người chơi 1 giờ mỗ
 | Quây quần | Giúp một việc của đồng minh 2 điểm, tối đa 10 việc một ngày; nhận một chuyến đổi hàng 10 điểm | Chỗ ở cho dân và lính thêm 1% | +20% |
 
 - **Một vòng thu thập** là mọi đạo quân cùng đi một lượt. Trại có ba đạo mà chỉ gửi một đạo thì được một phần ba số điểm.
-- **Thu tài nguyên và dọn bãi:** phần bốn bãi sản xuất làm ra dồn tại bãi, chứa tối đa 48 giờ, bấm một nút là thu hết vào kho. Bãi lương nuôi miệng ăn trong trại trước, chỉ phần dư mới dồn lại. Lần thu đầu mỗi ngày tính luôn là dọn bãi và được điểm Hái lượm.
+- **Thu tài nguyên và dọn bãi:** phần bốn bãi sản xuất làm ra dồn tại bãi, chứa tối đa 48 giờ, bấm một nút là thu hết vào kho. Bãi lương nuôi miệng ăn trong trại trước, chỉ phần dư mới dồn lại; kho cạn thì cả trại và quân ngoài đồng ăn tiếp phần đã dồn. Trại bị hủy hoặc phải nộp cống thì phần ở bãi cũng tính như của trong kho. Lần thu đầu mỗi ngày tính luôn là dọn bãi và được điểm Hái lượm.
 - **Giúp đồng minh:** mỗi lần giúp bớt 1% thời gian của việc đó, ít nhất 30 giây. Một việc nhận tối đa 10 lần giúp.
 - 📝 Đào kho và trùm liên minh sẽ cho điểm khi hai phần đó có trong game: đào kho 5 điểm cho Dò đường, trùm 10 điểm cho Quây quần.
 - Mỗi nghề có 20 cấp.

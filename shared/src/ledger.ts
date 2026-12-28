@@ -148,7 +148,7 @@ export const WHY: Partial<Record<Why, WhyInfo>> = {
   speedup: { name: "Dùng phút rút ngắn" }, dismiss: { name: "Cho lính về làm dân" }, heal: { name: "Chữa thương" }, study: { name: "Học bậc lính" },
   leaderUnlock: { name: "Chiêu mộ tướng", gains: ["tuong"] }, leaderSkill: { name: "Nâng kỹ năng tướng", gains: ["tuong"] }, leaderGround: { name: "Đổi đất quen của tướng" },
   gearWear: { name: "Đổi trang bị cho tướng" }, gearPick: { name: "Chọn loại trang bị", gains: ["trang_bi"] }, gearBreak: { name: "Tách trang bị ra mảnh", gains: ["trang_bi"] }, gearTrade: { name: "Đổi mảnh lấy trang bị", gains: ["trang_bi"] },
-  carve: { name: "Khắc cấp nghề", gains: ["nghe"] }, quirk: { name: "Chọn nét riêng" }, tidy: { name: "Dọn bãi" }, resplit: { name: "Chia lại cấp nghề", gains: ["nghe"] },
+  carve: { name: "Khắc cấp nghề", gains: ["nghe"] }, quirk: { name: "Chọn nét riêng" }, tidy: { name: "Thu tài nguyên và dọn bãi", gains: ["tai_nguyen"], free: true }, resplit: { name: "Chia lại cấp nghề", gains: ["nghe"] },
   claim: { name: "Nhận thưởng nhiệm vụ", gains: ["tai_nguyen", "phut", "manh"] },
   claim_event: { name: "Nhận thưởng sự kiện", gains: ["tai_nguyen", "phut", "manh"] },
   coupon: { name: "Nhập mã quà", gains: ["tai_nguyen", "phut", "manh", "trang_bi"], free: true },

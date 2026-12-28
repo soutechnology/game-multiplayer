@@ -326,22 +326,22 @@ describe("thống kê trận", () => {
     // Đạo trộn đều ba loại thì không có quân chính.
     await put(1, true, side("a", { "vach_da:1": 34, "sao_vot:1": 33, "loi_bun:1": 33 }), cung());
     await put(1, true, da(), { beast: "oc_bun", level: 1, bandit: false, troops: { "vach_da:1": 100 }, start: 100, left: 0 }, "beast");
-    await put(1, true, da(), cung(), "field", 20);
+    await put(1, true, da(), cung(), "field", 5);
 
     const stats = async (query: string) => (await call("GET", `/battle-stats?${query}`, admin)).json();
-    const week = await stats("ngay=7");
-    expect(week.total).toBe(8);
-    expect(week.versions).toEqual([{ version: 1, fights: 7 }, { version: 0, fights: 1 }]);
+    const recent = await stats("ngay=3");
+    expect(recent.total).toBe(8);
+    expect(recent.versions).toEqual([{ version: 1, fights: 7 }, { version: 0, fights: 1 }]);
     const row = (list: { tuning: number | null; group: string; key: string }[], key: string, tuning: number | null = null) => list.find((r) => r.key === key && r.tuning === tuning);
-    expect(row(week.rows, "vach_da")).toMatchObject({ group: "quan", fights: 7, even: 3, players: 2, won: 2 });
-    expect(row(week.rows, "vach_da", 0)).toMatchObject({ fights: 1, even: 1, won: 1, lost: 0.5 });
-    expect(row(week.rows, "vach_da", 1)).toMatchObject({ even: 2, won: 1, lost: 0.75 });
-    expect(row(week.rows, "cung_bup")).toMatchObject({ fights: 7, even: 4, won: 1 });
-    expect(row(week.rows, "sao_vot")).toBeUndefined();
-    expect(row(week.rows, "ma_phi_van")).toMatchObject({ group: "tuong", fights: 1, even: 0 });
-    expect(row(week.rows, "lam_uoc")).toMatchObject({ group: "phe" });
+    expect(row(recent.rows, "vach_da")).toMatchObject({ group: "quan", fights: 7, even: 3, players: 2, won: 2 });
+    expect(row(recent.rows, "vach_da", 0)).toMatchObject({ fights: 1, even: 1, won: 1, lost: 0.5 });
+    expect(row(recent.rows, "vach_da", 1)).toMatchObject({ even: 2, won: 1, lost: 0.75 });
+    expect(row(recent.rows, "cung_bup")).toMatchObject({ fights: 7, even: 4, won: 1 });
+    expect(row(recent.rows, "sao_vot")).toBeUndefined();
+    expect(row(recent.rows, "ma_phi_van")).toMatchObject({ group: "tuong", fights: 1, even: 0 });
+    expect(row(recent.rows, "lam_uoc")).toMatchObject({ group: "phe" });
     expect((await stats("")).total).toBe(9);
-    const beasts = await stats("tran=thu&ngay=7");
+    const beasts = await stats("tran=thu&ngay=3");
     expect(beasts.total).toBe(1);
     expect(beasts.rows.map((r: { key: string }) => r.key)).not.toContain("oc_bun");
     expect((await call("GET", "/battle-stats?ngay=999", admin)).statusCode).toBe(400);

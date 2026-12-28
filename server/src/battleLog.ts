@@ -1,12 +1,13 @@
 import { randomUUID } from "node:crypto";
-import { countTroops, fighters, ringAt, type BattleResult, type BattleSide, type Beast, type Faction, type Ground, type LeadSide, type Report, type Ring, type Troops } from "@game/shared";
+import { KEEP_BATTLE_DAYS, countTroops, fighters, ringAt, type BattleResult, type BattleSide, type Beast, type Faction, type Ground, type LeadSide, type Report, type Ring, type Troops } from "@game/shared";
+import { sql } from "kysely";
 import type { Db } from "./db.ts";
 import type { Draft, StoredArmy } from "./world.ts";
 
-/** Hơn một mùa 70 ngày một tháng, để đầu mùa sau còn so được với mùa trước. */
-export const KEEP_BATTLE_DAYS = 100;
-/** Phần kết chỉ để tra lỗi và nặng hơn nhiều, nên giữ ngắn hơn. */
-export const KEEP_END_DAYS = 30;
+/** Trận xong trước lúc này thì không giữ nữa. */
+export const battlesSince = (now = Date.now()): number => now - KEEP_BATTLE_DAYS * 86_400_000;
+/** Báo cáo trận trong Nhật ký của người chơi. */
+export const BATTLE_REPORTS = ["battle", "duel", "boss"] as const satisfies readonly Report["kind"][];
 
 /** Một bên là người chơi, đúng như lúc vào trận. */
 export interface LoggedArmy {
@@ -127,8 +128,9 @@ export async function logFights(db: Db, player: string, draft: Draft): Promise<v
   await writeBossEvents(db, [...events, ...draft.bossEvents.map((e) => ({ ...e, at: draft.now, player }))]);
 }
 
-export async function dropOldBattles(db: Db): Promise<void> {
-  await db.deleteFrom("battle_ends").where("at", "<", new Date(Date.now() - KEEP_END_DAYS * 86_400_000)).execute();
-  await db.deleteFrom("boss_log").where("at", "<", new Date(Date.now() - KEEP_BATTLE_DAYS * 86_400_000)).execute();
-  await db.deleteFrom("battle_log").where("at", "<", new Date(Date.now() - KEEP_BATTLE_DAYS * 86_400_000)).execute();
+export async function dropOldBattles(db: Db, weekOpened: number): Promise<void> {
+  const since = new Date(battlesSince());
+  for (const table of ["battle_ends", "boss_log", "battle_log"] as const) await db.deleteFrom(table).where("at", "<", since).execute();
+  // Bảng đua săn thú đọc báo cáo của cả tuần, nên tuần chưa chốt thì chưa xóa báo cáo của tuần đó.
+  await db.deleteFrom("reports").where("created_at", "<", new Date(Math.min(since.getTime(), weekOpened))).where(sql<string>`body->>'kind'`, "in", BATTLE_REPORTS).execute();
 }

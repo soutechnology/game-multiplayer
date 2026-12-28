@@ -1,6 +1,6 @@
 import {
   BATTLE, BEAST_REWARD, beastReward, CAMP_VISION, CHUNK, FACTIONS, FOG_CELL, GATHER, GENERAL_LEVEL, MAX_LEVEL, NAVY, ORIGIN, PEOPLE, POINTS, SCOUTS, SITES, STAMINA, START_RADIUS, START_REVEAL, TRAIT, Tile, UNIT_STATS,
-  AIR, AIR_REFUSAL, JOINT, flightRange, isAirborne, ExploredMap, addTroops, armyVision, bestLeader, cargoCount, cargoRoom, retreatPace, shorePower, shoreReach, soloRole, groundAt, hasTrait, isFleet, leadSide, leaderBusy, orderOf, pathLength, regionAt, rewardWin, seenSoldiers, shareOf, shoreFleet, slowest, squadProblem, OUTPOST, BRANCH, GENERAL, LEADER_NAME, fighters, fullMeter, meterAt, hurtLeaders, isSolo, leadAfter, leaderHp, outpostCost, outpostRefund, squadSpeed, steer, tendWounded, tireArmy, vigorPower, vigorState, VIGOR, LEADER_HP, REGIONAL_TRAINING, battleSeconds, beastSeconds, beastSide, beastTroops, carryPoints, cellKey, countTroops, createMarch, fight, gameDay, gatherBonus, homeFaction, isHungry, marchAt, marchPace, nearestFog, newCamp, parseTroop, pay, addMaterial, goodPoints, isMaterial, materialHaul, regionMaterial,
+  AIR, AIR_REFUSAL, SIEGE, drawStock, JOINT, flightRange, isAirborne, ExploredMap, addTroops, armyVision, bestLeader, cargoCount, cargoRoom, retreatPace, shorePower, shoreReach, soloRole, groundAt, hasTrait, isFleet, leadSide, leaderBusy, orderOf, pathLength, regionAt, rewardWin, seenSoldiers, shareOf, shoreFleet, slowest, squadProblem, OUTPOST, BRANCH, GENERAL, LEADER_NAME, fighters, fullMeter, meterAt, hurtLeaders, isSolo, leadAfter, leaderHp, outpostCost, outpostRefund, squadSpeed, steer, tendWounded, tireArmy, vigorPower, vigorState, VIGOR, LEADER_HP, REGIONAL_TRAINING, battleSeconds, beastSeconds, beastSide, beastTroops, carryPoints, cellKey, countTroops, createMarch, fight, gameDay, gatherBonus, homeFaction, isHungry, marchAt, marchPace, nearestFog, newCamp, parseTroop, pay, addMaterial, goodPoints, isMaterial, materialHaul, regionMaterial,
   PASS, PASS_NAME, barrierAt, RELOCATE, applyFlameRules, applySupply, supply, flameRules, grantView, FLAG, LOOT, MINE, RING, RINGS, DEED_LIMIT, applyCraftRules, campForce, campRow, campScale, craftRules, doneToday, earn, applyEvents, eventSetting, tally, findRegion, marchBoost, marksOf, quirk, worldDay, dropShield, facePoint, newbieDays, ringAt, safeUntil, takeGems, takeLoot, DEFAULT_TUNING, applyTuning, readTuning, tuning, canPay, isWarLand, settle, tripMinutes, tripsToBag, rewardBag, wardCapacity, jobTroops,
   type Army, battleEnd, type BattleResult, type BattleSide, type Chore, type CampState, type Cell, type Faction, type FogBlock, type General, type Lead, type Leader, type March, type Motion, type Origin, type OtherEntity, type OwnUnit, type PlayerInfo, type Point,
   localEvent, natureDue, zoneOf,
@@ -9,7 +9,7 @@ import {
 import { randomInt, randomUUID } from "node:crypto";
 import { sql, type Transaction } from "kysely";
 import { Alliances, type Alarm } from "./alliances.ts";
-import { battleEntry, dropOldBattles, loggedArmy, logFights, type BattleEntry, type BossEvent } from "./battleLog.ts";
+import { BATTLE_REPORTS, battleEntry, battlesSince, dropOldBattles, loggedArmy, logFights, type BattleEntry, type BossEvent } from "./battleLog.ts";
 import { Bosses } from "./bosses.ts";
 import { Chat } from "./chat.ts";
 import { applyOrder, requireTroops, type CampOrder } from "./campOrders.ts";
@@ -24,7 +24,7 @@ import { vietnamTime } from "./opening.ts";
 import { Ranks } from "./ranks.ts";
 import { Trades } from "./trades.ts";
 import { Treaties } from "./treaties.ts";
-import { clearLine, findPath } from "./pathfind.ts";
+import { clearLine, findPath, FAR_VISITED } from "./pathfind.ts";
 import { Settings } from "./settings.ts";
 import { LoadMeter, SAMPLE_MS, recordLoad } from "./serverLoad.ts";
 import { Sieges, pickGuard } from "./sieges.ts";
@@ -672,8 +672,7 @@ export class World {
     const march = this.sendArmy(player, draft, army, at, x, y, goal);
     addTroops(camp.troops, troops, -1);
     camp.away += countTroops(troops);
-    army.food = Math.min(camp.resources.luong, (countTroops(troops) * PEOPLE.soldierEatsPerDay * this.rationHours(army, march)) / 24);
-    camp.resources.luong -= army.food;
+    army.food = drawStock(camp, "luong", (countTroops(troops) * PEOPLE.soldierEatsPerDay * this.rationHours(army, march)) / 24);
     camp.stats.armiesOut = Math.max(camp.stats.armiesOut, out + 1);
     const id = randomUUID();
     draft.units.set(id, { id, kind: "army", x: at[0], y: at[1], march, army });
@@ -694,9 +693,7 @@ export class World {
         // Rời doanh trại thì mang theo lương mới, lấy từ kho của trại chính.
         if (rested) {
           const need = this.armyEatsPerHour(army) * this.rationHours(army, unit.march) - army.food;
-          const taken = Math.max(0, Math.min(draft.camp.resources.luong, need));
-          army.food += taken;
-          draft.camp.resources.luong -= taken;
+          army.food += drawStock(draft.camp, "luong", need);
         }
       } else {
         this.requireRange(at, x, y);
@@ -1163,7 +1160,7 @@ export class World {
       // Cả phe đều biết đường tới ải của mình, nên không cần mở mây trước.
       this.requireOpen(x, y, now, player);
       army.task = this.passes.aim(player, army, gate);
-      const path = findPath(at, [x, y], this.openWalk(player, at));
+      const path = findPath(at, [x, y], this.openWalk(player, at), FAR_VISITED);
       if (!path) throw new CommandError("Vực Độc chắn lối. Hãy phá ải vòng ngoài trước.");
       const speed = this.armySpeed(player, army, now, false);
       return createMarch(path, leaders ? this.rush(camp, leaders, army.troops, path, speed) : speed, now);
@@ -1244,7 +1241,7 @@ export class World {
     return this.bossMarch(player, army, at, spot, now, within);
   }
   private bossMarch(player: Player, army: StoredArmy, at: Point, to: Point, now: number, within = this.bosses.walk): March {
-    const path = findPath(at, [Math.floor(to[0]), Math.floor(to[1])], this.openWalk(player, at, army.task.kind !== "boss"));
+    const path = findPath(at, [Math.floor(to[0]), Math.floor(to[1])], this.openWalk(player, at, army.task.kind !== "boss"), FAR_VISITED);
     if (!path && army.task.kind === "boss") throw new CommandError("Vực Độc chắn lối tới chỗ trùm. Phải qua ải trước.");
     const way = path ?? [at, to];
     return createMarch(way, Math.max(this.armySpeed(player, army, now, false), (pathLength(way) / within) * 1_000), now);
@@ -1334,8 +1331,7 @@ export class World {
     const eaten = (this.armyEatsPerHour(army) * Math.max(0, draft.now - army.fedAt)) / HOUR;
     army.food -= eaten;
     if (army.food < 0 && this.isSupplied(player, x, y)) {
-      const supplied = Math.min(draft.camp.resources.luong, -army.food);
-      draft.camp.resources.luong -= supplied;
+      drawStock(draft.camp, "luong", -army.food);
       army.food = 0;
     }
     army.fedAt = draft.now;
@@ -1894,10 +1890,9 @@ export class World {
       const count = countTroops(troops);
       if (!count) return;
       const [x, y] = facePoint(owner.camp, face);
-      const food = Math.min(camp.resources.luong, (count * PEOPLE.soldierEatsPerDay) / 24);
+      const food = drawStock(camp, "luong", (count * PEOPLE.soldierEatsPerDay) / 24);
       addTroops(camp.troops, troops, -1);
       camp.away += count;
-      camp.resources.luong -= food;
       const id = randomUUID();
       const chief = bestLeader(camp, leadersOut(owner), now, this.pace);
       draft.units.set(id, {
@@ -2088,7 +2083,7 @@ export class World {
     }
     await this.db.deleteFrom("commands").where("created_at", "<", new Date(Date.now() - DAY)).execute();
     await this.db.deleteFrom("reports").where("created_at", "<", new Date(Date.now() - 14 * DAY)).execute();
-    await dropOldBattles(this.db);
+    await dropOldBattles(this.db, this.ranks.weekOpened);
   }
 
   // ---------------------------------------------------------------- Bãi và bầy thú
@@ -2332,7 +2327,7 @@ export class World {
       viewer.send({
         t: "welcome", now: Date.now(), pace: this.pace,
         player: { id, name, faction, origin, leader, camp },
-        units: [...player.units.values()].map(ownUnit), passes: this.passes.view(player), outposts: this.outposts.view(player.id), camp: player.state, reports: player.reports, tuning: tuning(), crafts: craftRules(), supply: supply(), flames: flameRules(), events: eventSetting(), adRef: `${this.number}.${player.id}`, openedAt: this.openedAt, rings: this.sites.ringOpensAt, regionalsAt: this.regionalsAt, seasonEndsAt: this.seasonEndsAt, nature: this.nature.view(), spiral: this.spiral.view(player), bosses: this.bosses.view(player),
+        units: [...player.units.values()].map(ownUnit), passes: this.passes.view(player), outposts: this.outposts.view(player.id), camp: player.state, reports: player.reports.filter((r) => r.at >= battlesSince() || !BATTLE_REPORTS.some((kind) => kind === r.kind)), tuning: tuning(), crafts: craftRules(), supply: supply(), flames: flameRules(), events: eventSetting(), adRef: `${this.number}.${player.id}`, openedAt: this.openedAt, rings: this.sites.ringOpensAt, regionalsAt: this.regionalsAt, seasonEndsAt: this.seasonEndsAt, nature: this.nature.view(), spiral: this.spiral.view(player), bosses: this.bosses.view(player),
         docks: this.terrain.docks.filter((d) => d.faction === faction).map(({ x, y }) => ({ x, y })), recoverable: recovery_hash !== null,
       });
       this.sendDevices(player);
@@ -2509,7 +2504,7 @@ export class World {
     this.sightParts += Math.sign(wanted - parts);
   }
 
-  /** Những vòng tròn người chơi đang nhìn thấy: quanh trại, quanh các đội và quanh cờ liên minh. scout: mắt của trinh sát, thấy cả quân đang nấp. */
+  /** Những vòng tròn người chơi đang nhìn thấy: quanh trại, quanh các đội quanh cờ liên minh và quanh trại đang bị vây mà mình tham gia. scout: mắt của trinh sát, thấy cả quân đang nấp. */
   private eyes(player: Player, now: number): Eye[] {
     return [
       [player.camp.x + 0.5, player.camp.y + 0.5, CAMP_VISION],
@@ -2518,6 +2513,7 @@ export class World {
       ...[...player.units.values()].filter((u) => u.army && hasTrait(u.army.troops, "cuoi_doi")).map((u): Eye => [...this.position(u, now), AIR.spot, true]),
       ...this.outposts.of(player.id).map((o): Eye => [o.x + 0.5, o.y + 0.5, OUTPOST.vision]),
       ...this.alliances.liveOf(player.id, now).map((f): Eye => [f.x + 0.5, f.y + 0.5, FLAG.radius]),
+      ...this.sieges.watched(player).map(({ camp }): Eye => [camp.x + 0.5, camp.y + 0.5, SIEGE.sight]),
     ];
   }
 

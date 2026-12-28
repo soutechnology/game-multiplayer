@@ -10,9 +10,9 @@ import { TuningEditor } from "./TuningEditor.tsx";
 export const metadata: Metadata = { title: "Chỉ số trận" };
 
 export default async function Page({ searchParams }: PageProps<"/chi-so">) {
-  const { nhom, "goi-y": target, ngay } = await searchParams;
+  const { nhom, "goi-y": target } = await searchParams;
   const theo = nhom === "tuong" ? "tuong" : "quan";
-  const asked = typeof target === "string" ? new URLSearchParams({ theo, ma: target, ...(typeof ngay === "string" && { ngay }) }) : null;
+  const asked = typeof target === "string" ? new URLSearchParams({ theo, ma: target }) : null;
   const [{ data, error }, advice] = await Promise.all([load<TuningList>("/tuning"), asked && load<Suggestion>(`/battle-suggest?${asked}`)]);
   // Bản vừa đổi giữa hai lần đọc thì bỏ gợi ý, vì nó tính trên số cũ.
   const suggestion = advice?.data && advice.data.version === data?.live ? advice.data : null;

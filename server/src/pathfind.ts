@@ -7,6 +7,8 @@ const STEPS: readonly (readonly [number, number, number])[] = [
 ];
 /** Chặn trên để một lệnh khó không giữ máy chủ quá lâu. */
 const MAX_VISITED = 150_000;
+/** Đường tới trùm và cửa ải đi gần hết bản đồ, nên được dò nhiều ô hơn. Dò ít thì chưa thấy đường đã báo nhầm là bị vực chắn. */
+export const FAR_VISITED = 400_000;
 
 type CanWalk = (x: number, y: number) => boolean;
 
@@ -118,7 +120,7 @@ export function clearLine([ax, ay]: Point, [bx, by]: Point, canWalk: CanWalk): b
 }
 
 /** A* theo ô rồi kéo thẳng đường, để đội quân không đi zíc zắc. Trả null nếu không có đường. */
-export function findPath(start: Point, goal: readonly [number, number], canWalk: CanWalk): Point[] | null {
+export function findPath(start: Point, goal: readonly [number, number], canWalk: CanWalk, limit = MAX_VISITED): Point[] | null {
   const [gx, gy] = goal;
   const end: Point = [gx + 0.5, gy + 0.5];
   if (!canWalk(gx, gy)) return null;
@@ -158,7 +160,7 @@ export function findPath(start: Point, goal: readonly [number, number], canWalk:
     // Đã có đường ngắn hơn tới ô này từ lúc nó được xếp hàng.
     if (spent > cost[tile]!) continue;
     if (tile === last) return straighten(start, end, last, canStep);
-    if (++visited > MAX_VISITED) return null;
+    if (++visited > limit) return null;
     const tx = (tile % SIZE) - HALF;
     const ty = Math.floor(tile / SIZE) - HALF;
     for (const [dx, dy, length] of STEPS) {

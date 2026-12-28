@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { Tile } from "@game/shared";
-import { clearLine, findPath } from "../src/pathfind.ts";
+import { clearLine, findPath, FAR_VISITED } from "../src/pathfind.ts";
 import { Terrain } from "../src/terrain.ts";
 
 vi.unmock("../src/terrain.ts");
@@ -38,6 +38,14 @@ describe("findPath", () => {
 describe("Terrain", () => {
   const start = { id: 0, seed: 42, innerRadius: 0, outerRadius: 680 };
   const before = new Terrain([start]);
+
+  it("đường từ trại xa vào vùng giữa dài vẫn dò ra, không báo nhầm là bị chắn", () => {
+    // Bản đồ này từng làm người ở rìa không gửi quân tới Người Giữ Đáy được.
+    const map = new Terrain([{ ...start, seed: 747688136 }]);
+    const walk = (x: number, y: number) => map.passable(x, y);
+    expect(findPath([622.5, 108.5], [-62, -48], walk)).toBeNull();
+    expect(findPath([622.5, 108.5], [-62, -48], walk, FAR_VISITED)).not.toBeNull();
+  });
 
   it("cỡ gần một vương quốc ROK và phần lớn đi bộ thông nhau", () => {
     expect(before.landTiles()).toBeGreaterThan(1_100_000);

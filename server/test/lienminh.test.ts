@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { ALLIANCE, DEFAULT_TUNING, FLAG, countTroops, fight, ringAt, type AllyState, type ChatLine, type FlagView } from "@game/shared";
-import { KEEP_BATTLE_DAYS, type LoggedArmy } from "../src/battleLog.ts";
+import { ALLIANCE, DEFAULT_TUNING, FLAG, KEEP_BATTLE_DAYS, countTroops, fight, ringAt, type AllyState, type ChatLine, type FlagView } from "@game/shared";
+import type { LoggedArmy } from "../src/battleLog.ts";
 import { Device, clearFog, crowd, login, openGround, reboot, sql, terrainNow } from "./device.ts";
 
 const FAST = 2_000;
@@ -316,16 +316,19 @@ describe("cột cờ và đất liên minh", () => {
     const side = ({ troops, hungry, lead, power, first, hold }: LoggedArmy) => ({ troops, hungry, power, first, hold, ...(lead && { lead }) });
     const replay = fight(side(entry.attacker), side(entry.defender), entry.ground, DEFAULT_TUNING);
     expect([replay.won, replay.beats, replay.fallen, replay.left]).toEqual([entry.won, entry.beats, entry.attacker.fallen, entry.attacker.left]);
-    // Báo cáo của người chơi mất sau 14 ngày, còn sổ trận giữ hơn một mùa.
+    // Báo cáo của người chơi và sổ trận đều mất sau một tuần.
     const age = (days: number) => reboot(async () => { for (const [table, at] of [["reports", "created_at"], ["battle_log", "at"], ["battle_ends", "at"]]) await sql.query(`update ${table} set ${at} = now() - make_interval(days => $1)`, [days]); });
+    const duels = async () => (await sql.query("select id from reports where body->>'kind' = 'duel'")).rows;
     await age(KEEP_BATTLE_DAYS - 1);
     await reboot(async () => {});
-    expect((await sql.query("select id from reports")).rows).toEqual([]);
     expect(await logged()).toHaveLength(1);
-    expect((await sql.query("select unit from battle_ends")).rows).toEqual([]);
+    expect((await sql.query("select unit from battle_ends")).rows).toHaveLength(2);
+    expect(await duels()).toHaveLength(2);
     await age(KEEP_BATTLE_DAYS + 1);
     await reboot(async () => {});
     expect(await logged()).toEqual([]);
+    expect((await sql.query("select unit from battle_ends")).rows).toEqual([]);
+    expect(await duels()).toEqual([]);
   }, 60_000);
 });
 

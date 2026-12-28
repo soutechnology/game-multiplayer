@@ -4,7 +4,7 @@ import { bagPoints } from "./trade.ts";
 import { DEFAULT_FLAME_RULES, FlameRules } from "./flame.ts";
 import { CRAFTS, CraftRules, DEFAULT_CRAFT_RULES, RANK_MAX, buildingShare, campRow, quirk } from "./craft.ts";
 import { DEFAULT_SUPPLY, Supply } from "./supply.ts";
-import { addTroops, parseTroop, ratesPerHour, type CampState, type Troops } from "./camp.ts";
+import { addTroops, drawStock, parseTroop, ratesPerHour, stockWithYard, type CampState, type Troops } from "./camp.ts";
 import { CallSetting, NatureSetting, working } from "./nature.ts";
 import { SpiralSetting } from "./spiral.ts";
 import { EventSetting } from "./sukien.ts";
@@ -200,6 +200,8 @@ export const SIEGE = {
   marksGap: 12,
   shieldHours: 48, truceDays: 3, exileHours: 72, razeGapDays: 14, absentHours: 72,
   facesToBreak: 2, queue: 10,
+  /** Hai bên luôn nhìn thấy trại đang bị vây và ba mặt rào trong bán kính này. */
+  sight: 6,
   /** Một đạo lính thường đầy sức chứa cùng cỡ trại phá một mặt rào trong chừng này nhịp. */
   wallBeats: 30, beatSeconds: 2.5,
   /** Trại tự cử ra tối đa số đội giữ rào bằng chừng này lần số đạo, tính cho mỗi khung. */
@@ -245,7 +247,7 @@ export type Plea = (typeof PLEAS)[number];
 
 /** Cống một ngày, chia đều theo của cải nằm ngoài phần Hố Trữ giữ. Trại ít của thì nộp ít. */
 export function tributeBag(camp: CampState): Partial<Bag> {
-  const open = Object.fromEntries(RESOURCES.map((r) => [r, Math.max(0, camp.resources[r] - safeStock(camp, r))])) as Bag;
+  const open = Object.fromEntries(RESOURCES.map((r) => [r, Math.max(0, stockWithYard(camp, r) - safeStock(camp, r))])) as Bag;
   const k = Math.min(1, (campRow(camp).trip * SURRENDER.tributeTrips) / Math.max(1, bagPoints(open)));
   return Object.fromEntries(RESOURCES.map((r) => [r, Math.floor(open[r] * k)]));
 }
@@ -281,10 +283,10 @@ export interface SiegeView {
  * Bậc Trại, nghề, quân, người bị thương, bậc lính đã học, Ngọc Triều và phút rút ngắn còn nguyên.
  */
 export function razeCamp(camp: CampState, now: number, pace: number): Partial<Bag> {
-  const open = Object.fromEntries(RESOURCES.map((r) => [r, Math.max(0, camp.resources[r] - safeStock(camp, r))])) as Bag;
+  const open = Object.fromEntries(RESOURCES.map((r) => [r, Math.max(0, stockWithYard(camp, r) - safeStock(camp, r))])) as Bag;
   const k = Math.min(1, (campRow(camp).trip * LOOT.razeTrips) / Math.max(1, bagPoints(open)));
   const lost = Object.fromEntries(RESOURCES.map((r) => [r, Math.floor(open[r] * k)])) as Bag;
-  for (const r of RESOURCES) camp.resources[r] -= lost[r];
+  for (const r of RESOURCES) drawStock(camp, r, lost[r]);
 
   const { war } = camp;
   for (const b of BUILDINGS) {

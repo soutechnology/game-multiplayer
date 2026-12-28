@@ -1,5 +1,5 @@
 import { useContext, useState } from "react";
-import { ratesPerHour,
+import { ratesPerHour, stockWithYard,
   BRANCH, BUILDING, BUILDINGS, FACTION_NAME, GROUND_NAME, NEW_BUILDING, PEOPLE, PRODUCER, POINTS, RESOURCE_NAME, SIZE, SIZE_NAME, TIER, TIERS, TRAINING, VAULT,
   FLAME_NAME, flamesToStudy,
   atMaxSize, batchLimit, branchesOf, branchUnlocked, buildJobs, campRow, canPay, countTroops, freeBuilders, healPrice, housing, inTraining, isBarracks, isStanding, jobTroops, levelRow, marchPace, marksOf, parseTroop,
@@ -241,7 +241,7 @@ function FoodAfter({ camp, more }: { camp: CampState; more: number }) {
   const { income, eaten } = ratesPerHour(camp);
   const net = income.luong - eaten - (more * PEOPLE.soldierEatsPerDay) / 24;
   if (net >= 0) return <p className="muted">Luyện xong, thức ăn vẫn tăng {num(Math.floor(net))} mỗi giờ.</p>;
-  return <p className="warn">Luyện xong, thức ăn sẽ giảm {num(Math.ceil(-net))} mỗi giờ, kho đủ {duration((camp.resources.luong / -net) * 3600)}. Nhớ cho quân đi lấy thêm.</p>;
+  return <p className="warn">Luyện xong, thức ăn sẽ giảm {num(Math.ceil(-net))} mỗi giờ, kho đủ {duration((stockWithYard(camp, "luong") / -net) * 3600)}. Nhớ cho quân đi lấy thêm.</p>;
 }
 
 export function BranchIcon({ branch }: { branch: Troop }) {

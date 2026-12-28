@@ -9,7 +9,7 @@ const EFFECT_NAME: Record<Choice, string> = { tu_dong: "Tự động", day_du: "
 const LEVEL_NAME = ["nhẹ", "vừa", "đầy đủ"] as const;
 
 export function SettingsPanel({ client, name, recoverable, devices, onLeave, onClose }: { client: GameClient; name: string; recoverable: boolean; devices: number; onLeave: () => void; onClose: () => void }) {
-  const { on, volume, music } = useSyncExternalStore(audio.subscribe, audio.getSettings);
+  const { on, volume, music, musicOn } = useSyncExternalStore(audio.subscribe, audio.getSettings);
   const choice = useSyncExternalStore(quality.subscribe, quality.getChoice);
   const level = useSyncExternalStore(quality.subscribe, quality.getLevel);
   const percent = Math.round(volume * 100);
@@ -28,8 +28,12 @@ export function SettingsPanel({ client, name, recoverable, devices, onLeave, onC
           <span>Bật âm thanh</span>
           <input type="checkbox" role="switch" checked={on} onChange={(e) => { audio.set({ on: e.target.checked }); audio.play("nut"); }} />
         </label>
+        <label className="switch">
+          <span>Bật nhạc nền</span>
+          <input type="checkbox" role="switch" checked={musicOn} disabled={!on} onChange={(e) => audio.set({ musicOn: e.target.checked })} />
+        </label>
         <label className="field">Nhạc nền {Math.round(music * 100)}%
-          <input type="range" min={0} max={100} value={Math.round(music * 100)} disabled={!on} onChange={(e) => audio.set({ music: Number(e.target.value) / 100 })} />
+          <input type="range" min={0} max={100} value={Math.round(music * 100)} disabled={!on || !musicOn} onChange={(e) => audio.set({ music: Number(e.target.value) / 100 })} />
         </label>
         <label className="field">Tiếng động {percent}%
           <input

@@ -49,6 +49,13 @@ describe("Nhận biết chuyện vừa xảy ra", () => {
     expect(events.next(moment(change(idle, (c) => { c.stats.healed = 5; })))).toEqual([{ kind: "healed" }]);
   });
 
+  it("luyện lính báo lúc bắt đầu và lúc xong", () => {
+    const events = new GameEvents();
+    events.next(moment(idle));
+    expect(events.next(moment(change(idle, (c) => { c.jobs = [job("t", { kind: "train" })]; })))).toEqual([{ kind: "trainStarted" }]);
+    expect(events.next(moment(change(idle, (c) => { c.stats.trained = 5; })))).toEqual([{ kind: "trained" }]);
+  });
+
   it("thưởng nhiệm vụ và hàng về trại mỗi thứ báo một lần, dòng cũ thì bỏ qua", () => {
     const events = new GameEvents();
     const report = (id: string, at: number) => ({ id, at, x: 0, y: 0, kind: "gather", resource: "go", amount: 40, round: 1 }) as Report;
@@ -79,10 +86,12 @@ describe("AudioManager", () => {
   const setup = async (saved?: string, sounds = true) => {
     started = [];
     const store = new Map(saved ? [["trieu-rut.am-thanh", saved]] : []);
+    const limiter = () => ({ threshold: { value: 0 }, knee: { value: 0 }, ratio: { value: 0 }, attack: { value: 0 }, release: { value: 0 }, connect: (to: unknown) => to });
     const gains: { gain: { value: number } }[] = [];
     const context = {
       currentTime: 0, state: "running", destination: {}, resume: async () => {}, suspend: async () => {},
       createGain: () => { const node = { gain: { value: 1, cancelScheduledValues() {}, setValueAtTime() {}, linearRampToValueAtTime() {} }, connect: (to: unknown) => to, disconnect() {} }; gains.push(node); return node; },
+      createDynamicsCompressor: limiter,
       createBufferSource: () => new Source(), decodeAudioData: async (data: ArrayBuffer) => ({ from: new TextDecoder().decode(data) }),
     };
     globalThis.fetch = (async (url: string) => new Response(url)) as unknown as typeof fetch;
@@ -136,16 +145,30 @@ describe("AudioManager", () => {
 
   it("nhớ lựa chọn, tắt là im ngay", async () => {
     const { audio, store, master } = await setup('{"on":true,"volume":0.5}');
-    expect(audio.getSettings()).toEqual({ on: true, volume: 0.5, music: 0.5 });
-    expect(master.gain.value).toBeCloseTo(0.25);
+    expect(audio.getSettings()).toEqual({ on: true, volume: 0.5, music: 0.5, musicOn: true });
+    expect(master.gain.value).toBe(0.5);
     audio.set({ on: false });
     expect(audio.play("nut")).toBe(false);
     expect(master.gain.value).toBe(0);
-    expect(JSON.parse(store.get("trieu-rut.am-thanh")!)).toEqual({ on: false, volume: 0.5, music: 0.5 });
+    expect(JSON.parse(store.get("trieu-rut.am-thanh")!)).toEqual({ on: false, volume: 0.5, music: 0.5, musicOn: true });
+  });
+
+  it("tắt riêng nhạc thì tiếng động vẫn còn, bật lại thì nhạc chạy tiếp", async () => {
+    const { audio, context } = await setup('{"musicOn":false}');
+    const wait = () => new Promise((resolve) => setTimeout(resolve, 20));
+    audio.scene(["nhac_trai", "mt_rung"]);
+    await wait();
+    const loops = () => started.map((s) => (s.buffer as { from: string }).from);
+    expect(loops()).toEqual(["/am_thanh/mt_rung.mp3"]);
+    context.currentTime = 1;
+    expect(audio.play("nut")).toBe(true);
+    audio.set({ musicOn: true });
+    await wait();
+    expect(loops()).toContain("/am_thanh/nhac_trai.mp3");
   });
 
   it("dữ liệu lưu bị hỏng thì dùng mặc định", async () => {
-    expect((await setup("{hỏng")).audio.getSettings()).toEqual({ on: true, volume: 0.6, music: 0.5 });
+    expect((await setup("{hỏng")).audio.getSettings()).toEqual({ on: true, volume: 0.6, music: 0.5, musicOn: true });
   });
 });
 
