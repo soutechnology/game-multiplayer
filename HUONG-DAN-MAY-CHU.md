@@ -6,7 +6,7 @@ Dành cho máy chủ Ubuntu 22.04 hoặc 24.04 trở lên. Người làm chỉ c
 
 ## 1. Chuẩn bị
 
-1. **Tên miền:** ở nơi mua tên miền, tạo một bản ghi loại `A` trỏ về địa chỉ IPv4 của máy chủ. Không tạo bản ghi `AAAA`. Dùng Cloudflare thì để biểu tượng đám mây màu xám. Định [giấu địa chỉ máy chủ](#giấu-địa-chỉ-máy-chủ) ngay từ đầu thì đừng tạo bản ghi nào, cứ cài game rồi làm mục đó, IP sẽ không bao giờ lộ qua tên miền.
+1. **Tên miền:** ở nơi mua tên miền, tạo một bản ghi loại `A` trỏ về địa chỉ IPv4 của máy chủ. Không tạo bản ghi `AAAA`. Dùng Cloudflare thì để đám mây màu xám, hoặc màu cam nếu làm theo mục [Bật proxy của Cloudflare](#bật-proxy-của-cloudflare). Định [giấu địa chỉ máy chủ](#giấu-địa-chỉ-máy-chủ) ngay từ đầu thì đừng tạo bản ghi nào, cứ cài game rồi làm mục đó, IP sẽ không bao giờ lộ qua tên miền.
 2. **Cổng mạng:** mở cổng TCP 80 và 443, và UDP 443, trong bảng điều khiển của nhà cung cấp máy chủ. Không mở cổng nào khác ngoài SSH.
 3. **Docker:** vào máy chủ rồi chạy:
 
@@ -23,7 +23,7 @@ cd /opt/trieu-rut
 sudo bash may-chu.sh cai-dat
 ```
 
-Lệnh hỏi tên miền và hỏi máy đã có web khác chưa, rồi tự làm hết phần còn lại: tạo mật khẩu ngẫu nhiên, dựng game, bật HTTPS. Cuối cùng nó in tài khoản quản trị **một lần duy nhất**, hãy lưu lại ngay.
+Lệnh hỏi tên miền, hỏi máy đã có web khác chưa và tên miền có bật proxy của Cloudflare không, rồi tự làm hết phần còn lại: tạo mật khẩu ngẫu nhiên, dựng game, bật HTTPS. Cuối cùng nó in tài khoản quản trị **một lần duy nhất**, hãy lưu lại ngay.
 
 Mở `https://tên-miền` trên máy tính. Vào được game là xong. Máy khởi động lại thì game tự chạy lại.
 
@@ -35,7 +35,9 @@ Lúc đầu game chỉ mở trên máy tính, người vào bằng điện tho�
 
 ### Máy đã có web khác
 
-Trả lời `co` thì game chỉ nghe ở `127.0.0.1:8088` và không đụng tới web đang có. Web đó phải lo HTTPS và chuyển tên miền của game vào đây. Với nginx:
+Tên miền có bật proxy của Cloudflare thì không cần mục này, xem [Bật proxy của Cloudflare](#bật-proxy-của-cloudflare).
+
+Trả lời `co` rồi `khong` thì game chỉ nghe ở `127.0.0.1:8088` và không đụng tới web đang có. Web đó phải lo HTTPS và chuyển tên miền của game vào đây. Với nginx:
 
 ```nginx
 location / {
@@ -57,6 +59,27 @@ Thiếu `X-Forwarded-For` thì mọi người chơi bị tính chung một giớ
 Người chơi chỉ thấy tên miền của game. Caddy nhận mọi yêu cầu ở đó rồi chuyển vào máy chủ API nằm trong mạng riêng của Docker, kèm một khóa bí mật. Yêu cầu nào không có khóa thì máy chủ API từ chối. Khóa được tạo tự động lúc cài, nằm ở dòng `GATE_KEY=` trong `may-chu-rieng/cau-hinh.env`, không bao giờ xuống trình duyệt hay app. Lộ khóa thì xóa dòng đó rồi chạy `sudo bash may-chu.sh bat` để có khóa mới.
 
 App điện thoại cũng đi qua tên miền này. Không nhúng khóa vào app, vì ai có tệp cài cũng lấy ra được.
+
+### Bật proxy của Cloudflare
+
+Dùng khi muốn giữ bản ghi `A` và để đám mây màu cam. Cloudflare lo chứng chỉ cho người chơi, máy chủ tự lo đoạn còn lại, không phải dán gì.
+
+1. Cài game như [mục 2](#2-cài-game), trả lời `co` khi lệnh hỏi về proxy của Cloudflare.
+2. Trong Cloudflare, chọn **SSL/TLS → Full**. Đừng chọn Flexible, trang sẽ chuyển hướng vòng mãi. Để **Network → WebSockets** ở On.
+
+**Máy đã có web khác giữ cổng 80 và 443:** trả lời `co` cả hai câu. Game mở cổng riêng, thường là 8443, và không đụng tới web kia. Lệnh cài in ra số cổng. Làm thêm:
+
+1. Mở cổng TCP đó trong bảng điều khiển của nhà cung cấp máy chủ.
+2. Trong Cloudflare, vào **Rules → Origin Rules → Create rule**. Chọn điều kiện **Hostname equals** tên miền của game, phần **Destination Port** chọn **Rewrite to** rồi ghi số cổng đó. Gói miễn phí dùng được.
+3. Bật **Always Use HTTPS** cho tên miền, vì cổng này chỉ nhận HTTPS.
+
+Chế độ SSL/TLS áp dụng cho cả tên miền gốc. Web kia dùng chung tên miền gốc và đang để Full (strict) thì đừng hạ xuống Full, hãy dán Origin Certificate cho game như phần dưới.
+
+Máy đã cài mà chưa trả lời `co` thì chạy `sudo bash may-chu.sh chung-chi tu-ky`. Muốn chuyển đám mây về màu xám thì chạy `sudo bash may-chu.sh chung-chi tat`.
+
+**Không bắt buộc, chặt hơn:** muốn Cloudflare kiểm cả chứng chỉ của máy chủ thì vào **SSL/TLS → Origin Server → Create Certificate**, chạy `sudo bash may-chu.sh chung-chi`, dán Origin Certificate rồi Private Key, sau đó chọn **Full (strict)**. Không gửi khóa này cho ai.
+
+Cổng 80 và 443 vẫn mở, nên ai biết IP vẫn gọi thẳng được vào máy. Muốn đóng hẳn thì dùng đường hầm ở mục dưới.
 
 ### Giấu địa chỉ máy chủ
 
@@ -105,6 +128,7 @@ sudo bash may-chu.sh mo-cua "2027-01-10 19:00"
 | Tra dấu hiệu gian lận | `sudo bash may-chu.sh tra-cuu bat-thuong`, xem [Sổ của cải](docs/so-cua-cai.md) |
 | Quên mật khẩu quản trị | `sudo bash may-chu.sh mat-khau-quan-tri` |
 | Giấu địa chỉ IP | `sudo bash may-chu.sh an-dia-chi`, xem [mục 3](#giấu-địa-chỉ-máy-chủ) |
+| Đổi chứng chỉ khi dùng Cloudflare | `sudo bash may-chu.sh chung-chi`, xem [mục 3](#bật-proxy-của-cloudflare) |
 | Tắt, bật | `sudo bash may-chu.sh tat`, `sudo bash may-chu.sh bat` |
 
 `cap-nhat` dựng bản mới xong mới tắt bản cũ và có sao lưu trước. Trong lúc đổi, người chơi thấy trang "đang nghỉ một lát" rồi tự vào lại.

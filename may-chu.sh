@@ -8,6 +8,7 @@
 #   bash may-chu.sh tra-cuu …                       tra sổ của cải và dấu hiệu gian lận, xem docs/so-cua-cai.md
 #   bash may-chu.sh sao-luu | khoi-phuc [tệp]      sao lưu ngay, hoặc quay về một bản sao lưu
 #   bash may-chu.sh an-dia-chi [tat]              giấu địa chỉ IP của máy này sau Cloudflare
+#   bash may-chu.sh chung-chi [tu-ky | tat]        đổi chứng chỉ khi dùng proxy của Cloudflare
 #   bash may-chu.sh bat | tat                      bật, tắt, giữ nguyên dữ liệu
 set -uo pipefail
 cd "$(dirname "$0")" || exit 1
@@ -68,7 +69,7 @@ chay_rieng() { dc run --rm -T --no-deps "$@" </dev/null; }
 sao_luu() { chay_rieng van-hanh sao-luu "${1:-}"; }
 
 cai_dat() {
-  local ten_mien sau cong giu
+  local ten_mien sau cong giu cam cong_cf=443 cong_qt
   [ ! -f "$CAU_HINH" ] || dung_lai "Máy này cài rồi. Lần trước cài dở, hoặc muốn đổi tên miền trong $CAU_HINH, thì chạy: bash may-chu.sh bat. Tài khoản quản trị lấy bằng: bash may-chu.sh quan-tri"
   echo "Tên miền của game, ví dụ choi.tenmien.vn. Tên miền phải trỏ sẵn về máy chủ này."
   read -rp "Tên miền: " ten_mien
@@ -76,24 +77,40 @@ cai_dat() {
   read -rp "Máy này đã có web khác chạy ở cổng 80 và 443 chưa? (co/khong): " sau
   case "$sau" in co | khong) ;; *) dung_lai "Hãy gõ co hoặc khong." ;; esac
 
+  read -rp "Tên miền có bật proxy của Cloudflare (đám mây màu cam) không? (co/khong): " cam
+  case "$cam" in co | khong) ;; *) dung_lai "Hãy gõ co hoặc khong." ;; esac
+
   if [ "$sau" = khong ]; then
     for cong in "${CONG_HTTP:-80}" "${CONG_HTTPS:-443}"; do
       giu=$(ai_giu_cong "$cong")
       [ -z "$giu" ] || dung_lai "Cổng $cong đang bị $giu dùng. Nếu đó là web khác của bạn thì chạy lại và trả lời co. Nếu không cần nó thì tắt đi rồi chạy lại."
     done
+  elif [ "$cam" = co ]; then
+    # Cloudflare gọi thẳng vào cổng riêng này, nên không phải sửa gì ở web có sẵn.
+    for cong_cf in 8443 9443 10443 ""; do
+      [ -n "$cong_cf" ] || dung_lai "Các cổng 8443, 9443 và 10443 đều đang bận. Hãy giải phóng một cổng rồi chạy lại."
+      [ -n "$(ai_giu_cong "$cong_cf")" ] || break
+    done
   fi
+  # Trang quản trị chỉ mở trên chính máy này. Cổng 3000 hay bị web khác dùng.
+  for cong_qt in 3000 3001 3002 3003; do [ -n "$(ai_giu_cong "$cong_qt")" ] || break; done
 
-  mkdir -p "$RIENG/rclone" sao-luu && chmod 700 "$RIENG" sao-luu
+  mkdir -p "$RIENG/rclone" "$RIENG/chung-chi" sao-luu && chmod 700 "$RIENG" sao-luu
   umask 077
   {
     echo "DB_PASSWORD=$(ngau_nhien)"
-    if [ "$sau" = co ]; then
+    if [ "$sau" = co ] && [ "$cam" = co ]; then
+      printf 'DIA_CHI=%s\nCONG_HTTP=127.0.0.1:8088\nCONG_HTTPS=%s\nCHUNG_CHI=tls internal\n' "$ten_mien" "$cong_cf"
+    elif [ "$sau" = co ]; then
       # Web có sẵn lo HTTPS rồi chuyển vào đây. Chỉ nghe trên chính máy này.
       printf 'DIA_CHI=http://:80\nCONG_HTTP=127.0.0.1:8088\nCONG_HTTPS=127.0.0.1:8444\n'
     else
       echo "DIA_CHI=$ten_mien"
+      # Cloudflare lo chứng chỉ cho người chơi. Đoạn từ Cloudflare về đây dùng chứng chỉ máy tự ký, hợp với chế độ Full.
+      [ "$cam" = khong ] || echo "CHUNG_CHI=tls internal"
     fi
     echo "TEN_MIEN=$ten_mien"
+    echo "ADMIN_WEB_PORT=$cong_qt"
     echo "# Nơi chép bản sao lưu ra ngoài máy, xem HUONG-DAN-MAY-CHU.md"
     echo "SAO_LUU_XA="
     echo "# Đường dẫn để người chơi nhắn ban quản trị khi quên mật khẩu, ví dụ nhóm Telegram hay Facebook"
@@ -107,9 +124,16 @@ cai_dat() {
   bat
   dc exec -T game node server/src/tao-quan-tri.ts --neu-chua-co
   printf '\nGame đã chạy ở https://%s\n' "$ten_mien"
-  if [ "$sau" = co ]; then
+  if [ "$sau" = co ] && [ "$cam" = co ]; then
+    echo "Còn hai bước:"
+    echo "1. Mở cổng TCP $cong_cf trong bảng điều khiển của nhà cung cấp máy chủ."
+    echo "2. Ở Cloudflare, tạo Origin Rule cho $ten_mien chuyển sang cổng $cong_cf, chọn SSL/TLS là Full và bật Always Use HTTPS."
+    echo "Xem mục \"Bật proxy của Cloudflare\" trong HUONG-DAN-MAY-CHU.md."
+  elif [ "$sau" = co ]; then
     cong=$(doc CONG_HTTP)
     echo "Còn một bước: cho web có sẵn chuyển tên miền này vào http://$cong, xem mục \"Máy đã có web khác\" trong HUONG-DAN-MAY-CHU.md."
+  elif [ "$cam" = co ]; then
+    echo "Ở Cloudflare, chọn SSL/TLS là Full. Không phải làm gì thêm về chứng chỉ."
   else
     echo "Lần mở đầu tiên có thể phải đợi một phút để xin chứng chỉ HTTPS."
   fi
@@ -127,7 +151,8 @@ cap_nhat() {
   bat
   # Tệp cấu hình của Caddy đổi thì nó không tự đọc lại.
   dc exec -T web caddy reload --config /etc/caddy/Caddyfile >/dev/null 2>&1 || dc restart web
-  docker image prune -f >/dev/null
+  # Chỉ dọn bản cũ của game, không đụng ảnh của ứng dụng Docker khác trên máy.
+  docker image prune -f --filter label=com.docker.compose.project=trieu-rut >/dev/null
   printf '\nĐã cập nhật lên bản %s (%s → %s).\n\n' "$(sed -n 's/^  "version": "\(.*\)",$/\1/p' package.json)" "$cu" "$(git rev-parse --short HEAD 2>/dev/null)"
 }
 
@@ -169,14 +194,18 @@ khoi_phuc() {
 }
 
 an_dia_chi() {
-  local ma
+  local ma cong_http cong_https cc
   if [ "${1:-}" = tat ]; then
     [ -n "$(doc TUNNEL_TOKEN)" ] || dung_lai "Máy này chưa bật đường hầm."
     dc rm -sf duong-ham
     dat TUNNEL_TOKEN ""
-    if [ -n "$(doc CUA_CU)" ]; then dat DIA_CHI "$(doc TEN_MIEN)"; dat CONG_HTTP 80; dat CONG_HTTPS 443; dat CUA_CU ""; fi
+    if [ -n "$(doc CUA_CU)" ]; then
+      IFS='|' read -r cong_http cong_https cc <<< "$(doc CUA_CU)"
+      [ "$cong_http" != 1 ] || cong_http=80
+      dat DIA_CHI "$(doc TEN_MIEN)"; dat CONG_HTTP "${cong_http:-80}"; dat CONG_HTTPS "${cong_https:-443}"; dat CHUNG_CHI "$cc"; dat CUA_CU ""
+    fi
     bat
-    printf '\nĐã tắt đường hầm. Hãy trỏ tên miền về lại máy này, đám mây màu xám.\n\n'
+    printf '\nĐã tắt đường hầm. Hãy trỏ tên miền về lại máy này, đám mây màu %s.\n\n' "$([ -n "$(doc CHUNG_CHI)" ] && echo cam || echo xám)"
     return
   fi
   echo "Dán mã đường hầm lấy ở Cloudflare, xem mục \"Giấu địa chỉ máy chủ\" trong HUONG-DAN-MAY-CHU.md. Chữ dán vào không hiện ra."
@@ -193,21 +222,74 @@ an_dia_chi() {
     dung_lai "Chưa nối được tới Cloudflare. Game vẫn chạy như cũ."
   fi
   if [ "$(doc DIA_CHI)" != http://:80 ]; then
-    dat DIA_CHI http://:80; dat CONG_HTTP 127.0.0.1:8088; dat CONG_HTTPS 127.0.0.1:8444; dat CUA_CU 1
+    dat CUA_CU "$(doc CONG_HTTP)|$(doc CONG_HTTPS)|$(doc CHUNG_CHI)"
+    dat CHUNG_CHI ""; dat DIA_CHI http://:80; dat CONG_HTTP 127.0.0.1:8088; dat CONG_HTTPS 127.0.0.1:8444
   fi
   bat
   printf '\nĐường hầm đã nối, cổng web của máy này đã đóng.\nCòn một bước ở Cloudflare: xóa bản ghi A cũ của %s, rồi thêm tên miền đó vào đường hầm với Service URL là http://web:80\n\n' "$(doc TEN_MIEN)"
 }
 
+# Đọc một khối PEM dán vào, tới hết dòng END.
+doc_pem() {
+  local dong
+  while IFS= read -rs dong; do
+    dong="${dong%$'\r'}"
+    printf '%s\n' "$dong"
+    [[ "$dong" != -----END* ]] || return 0
+  done
+  return 1
+}
+
+chung_chi() {
+  local thu_muc=$RIENG/chung-chi tam ten_mien
+  ten_mien=$(doc TEN_MIEN)
+  if [ "${1:-}" = tat ]; then
+    [ -n "$(doc CHUNG_CHI)" ] || dung_lai "Máy này đang tự xin chứng chỉ rồi."
+    dat CHUNG_CHI ""
+    bat
+    printf '\nĐã quay về tự xin chứng chỉ. Hãy chuyển đám mây của %s sang màu xám.\n\n' "$ten_mien"
+    return
+  fi
+  [ "$(doc DIA_CHI)" != http://:80 ] || dung_lai "Máy này đang đi qua đường hầm hoặc web khác lo HTTPS, nên không cần lệnh này."
+  if [ "${1:-}" = tu-ky ]; then
+    dat CHUNG_CHI "tls internal"
+    bat
+    printf '\nĐã dùng chứng chỉ tự ký. Ở Cloudflare, chọn SSL/TLS là Full và để đám mây của %s màu cam.\n\n' "$ten_mien"
+    return
+  fi
+  command -v openssl >/dev/null || dung_lai "Máy chưa có openssl. Chạy: sudo apt-get install -y openssl"
+  mkdir -p "$thu_muc" && chmod 700 "$thu_muc"
+  tam=$(mktemp -d "$RIENG/tam.XXXXXX") || dung_lai "Chưa ghi được vào $RIENG."
+  # Dừng giữa chừng thì không để khóa sót lại.
+  # shellcheck disable=SC2064 # Điền đường dẫn ngay, vì lúc thoát thì biến này không còn.
+  trap "rm -rf '$tam'" EXIT
+  umask 077
+  echo "Dán Origin Certificate của $ten_mien rồi nhấn Enter. Chữ dán vào không hiện ra."
+  doc_pem > "$tam/goc.pem" || dung_lai "Chưa đọc đủ chứng chỉ. Chưa có gì thay đổi."
+  echo "Dán Private Key rồi nhấn Enter."
+  doc_pem > "$tam/goc.key" || dung_lai "Chưa đọc đủ khóa. Chưa có gì thay đổi."
+  openssl x509 -in "$tam/goc.pem" -noout -checkend 86400 >/dev/null 2>&1 || dung_lai "Chứng chỉ chưa đúng hoặc đã hết hạn. Chưa có gì thay đổi."
+  openssl x509 -in "$tam/goc.pem" -noout -checkhost "$ten_mien" 2>/dev/null | grep -q 'does match' || dung_lai "Chứng chỉ này không dành cho $ten_mien. Chưa có gì thay đổi."
+  [ "$(openssl x509 -in "$tam/goc.pem" -noout -pubkey 2>/dev/null)" = "$(openssl pkey -in "$tam/goc.key" -pubout 2>/dev/null </dev/null)" ] || dung_lai "Khóa không đi cùng chứng chỉ này. Chưa có gì thay đổi."
+  mv "$tam/goc.pem" "$tam/goc.key" "$thu_muc/" || dung_lai "Chưa lưu được chứng chỉ."
+  dat CHUNG_CHI "tls /chung-chi/goc.pem /chung-chi/goc.key"
+  bat
+  # Thay chứng chỉ mới mà cấu hình không đổi thì phải ép Caddy đọc lại.
+  dc exec -T web caddy reload --force --config /etc/caddy/Caddyfile >/dev/null 2>&1 || dc restart web
+  printf '\nĐã dùng Origin Certificate cho %s. Ở Cloudflare, chọn SSL/TLS là Full (strict) và để đám mây màu cam.\n\n' "$ten_mien"
+}
+
 quan_tri() {
+  local cong
   dang_chay game || dung_lai "Game chưa chạy. Hãy chạy: bash may-chu.sh bat"
   dc up -d --build --wait --no-deps admin || dung_lai "Chưa bật được trang quản trị."
   dc exec -T game node server/src/tao-quan-tri.ts --neu-chua-co
-  cat <<'HET'
+  cong=$(doc ADMIN_WEB_PORT)
+  cat <<HET
 
 Trang quản trị chỉ mở được từ chính máy chủ, không ra internet.
 Trên máy tính của bạn, mở Terminal và chạy, thay ten và dia-chi bằng cách bạn vẫn vào máy chủ:
-  ssh -L 3000:localhost:3000 ten@dia-chi
+  ssh -L 3000:localhost:${cong:-3000} ten@dia-chi
 Giữ cửa sổ đó mở, rồi vào http://localhost:3000
 
 HET
@@ -223,7 +305,7 @@ trang_thai() {
 
 LENH="${1:-}"
 case "$LENH" in
-  cai-dat | cap-nhat | mo-cua | trang-thai | nhat-ky | quan-tri | mat-khau-quan-tri | tra-cuu | sao-luu | khoi-phuc | an-dia-chi | bat | tat) ;;
+  cai-dat | cap-nhat | mo-cua | trang-thai | nhat-ky | quan-tri | mat-khau-quan-tri | tra-cuu | sao-luu | khoi-phuc | an-dia-chi | chung-chi | bat | tat) ;;
   *) sed -n '2,/^set /{/^#/s/^# \{0,1\}//p}' "$0"; exit 1 ;;
 esac
 can_docker
@@ -240,6 +322,7 @@ case "$LENH" in
   sao-luu) sao_luu ;;
   khoi-phuc) khoi_phuc "${2:-}" ;;
   an-dia-chi) an_dia_chi "${2:-}" ;;
+  chung-chi) chung_chi "${2:-}" ;;
   bat) bat && echo "Game đang chạy ở https://$(doc TEN_MIEN)" ;;
   tat) dc --profile quan-tri stop && echo "Đã tắt. Dữ liệu vẫn còn." ;;
 esac

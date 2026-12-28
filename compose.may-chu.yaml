@@ -30,6 +30,8 @@ services:
     environment:
       DIA_CHI: ${DIA_CHI:?Chưa có tên miền. Chạy bash may-chu.sh cai-dat trước.}
       CADDY_TUY_CHON: ${CADDY_TUY_CHON:-}
+      # Khi đứng sau proxy của Cloudflare: chứng chỉ tự ký, hoặc Origin Certificate sau lệnh chung-chi. Trống thì tự xin chứng chỉ.
+      CHUNG_CHI: ${CHUNG_CHI:-}
       GATE_KEY: ${GATE_KEY:-}
     ports:
       - "${CONG_HTTP:-80}:80"
@@ -38,6 +40,7 @@ services:
     volumes:
       # Gắn cả thư mục: gắn riêng một tệp thì sau khi cập nhật Caddy vẫn thấy tệp cũ.
       - ./van-hanh/web:/etc/caddy:ro
+      - ./may-chu-rieng/chung-chi:/chung-chi:ro
       - tinh-trang:/srv/tinh-trang:ro
       # Chứng chỉ HTTPS. Mất thì phải xin lại, mà mỗi tuần chỉ được xin vài lần.
       - caddy:/data
