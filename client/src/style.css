@@ -276,6 +276,17 @@ button.stone.quiet { background-image: url("/web/form_phu.webp"); text-shadow: 0
 .slider { display: flex; align-items: center; gap: 8px; }
 .slider input[type="range"] { flex: 1; min-width: 0; height: 44px; }
 .slider input[type="number"] { width: 84px; padding: 0 6px; text-align: center; text-overflow: clip; font-weight: 700; font-variant-numeric: tabular-nums; }
+/* Đi khai thác: bước chọn tướng bằng chân dung, rồi tướng đã chọn nằm trên danh sách lính. */
+.chief-step, .chief-chosen, .quick-fill { grid-column: 1 / -1; }
+.chief-step { display: grid; gap: 12px; }
+.chiefs { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 8px; }
+.sheet-body .chiefs button { display: grid; justify-items: center; align-content: start; gap: 2px; min-width: 0; padding: 8px 4px; line-height: 1.2; }
+.chiefs button[aria-pressed="true"] { outline: 3px solid #d98e1f; outline-offset: -3px; }
+.chiefs button:disabled .portrait { filter: grayscale(1); }
+.chiefs b { font-size: 14px; } .chiefs small { font-size: 12px; }
+.chief-chosen { display: flex; align-items: center; gap: 10px; }
+.chief-chosen p { flex: 1; min-width: 0; }
+.quick-fill { display: flex; gap: 8px; } .quick-fill button { flex: 1; }
 .troop { display: grid; grid-template-columns: 48px 1fr; align-items: center; gap: 10px; }
 .troop > img { width: 48px; object-fit: contain; } .troop .branch > img:first-child { max-width: 48px; }
 .outlook { padding: 10px 14px 12px; border-radius: 14px; box-shadow: inset 0 3px 2px rgb(255 255 255 / 0.65), inset 0 -4px 4px rgb(60 40 10 / 0.18), 0 2px 4px rgb(80 45 15 / 0.25); font-weight: 600; background: #f3d9a4; }

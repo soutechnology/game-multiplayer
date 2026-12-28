@@ -97,7 +97,7 @@ describe("xây trại", () => {
     expect(await device.command({ t: "build", building: "ruong", x: 1, y: 1 })).toBeNull();
     await device.until(() => device.camp.buildings.ruong.level === 1, 20_000);
     await device.until(() => device.camp.craft.today.che_tac >= 20, 20_000);
-    expect(await device.command({ t: "build", building: "kho", x: 6, y: 1 })).toBeNull();
+    expect(await device.command({ t: "build", building: "xuong_go", x: 6, y: 1 })).toBeNull();
     await device.until(() => device.camp.craft.today.che_tac >= 30, 20_000);
     const minutes = device.camp.speedupMinutes;
     expect(await device.command({ t: "claim_daily", craft: "che_tac" })).toBeNull();

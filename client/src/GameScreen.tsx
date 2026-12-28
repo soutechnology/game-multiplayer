@@ -304,9 +304,9 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
       audio.play(latest.won ? "thang" : "thua");
       if (latest.won) audio.play("ho_thang", 0.5);
       if (latest.won) celebrate(1, true);
-      // T3: bảng kết quả, người chơi tự đóng. Đạo đang được giao việc đánh liên tục thì chỉ báo một dòng.
+      // T3: bảng kết quả, người chơi tự đóng.
       // Chờ cho thấy cảnh bên thua gục và đồ thưởng bay xong rồi mới mở bảng.
-      if (!units.some(({ army }) => army?.chore)) setTimeout(() => setResult(latest), 1_800);
+      setTimeout(() => setResult(latest), 1_800);
       if (latest.chief) setSpeech({ line: leaderLine(latest.chief, latest.won ? "thang" : "thua") });
     } else if (latest.kind === "boss") {
       audio.play(latest.won ? "thang" : "thua");
@@ -1079,7 +1079,7 @@ function UnitCard({ unit, name, now, selected, onFocus, run, camp, pace, outpost
   const danger = deathWarning(unit, camp, now, pace);
   return (
     <div className={`unit ${selected ? "selected" : ""}`}>
-      <button className="unit-main" onClick={onFocus}><strong>{name}{army?.chore && " · đang làm việc được giao"}</strong><span>{doing(unit, now)}</span>{army && !army.garrison && <ArmyBars army={army} camp={camp} now={now} pace={pace} />}{danger && <span className="danger">{danger}</span>}</button>
+      <button className="unit-main" onClick={onFocus}><strong>{name}</strong><span>{doing(unit, now)}</span>{army && !army.garrison && <ArmyBars army={army} camp={camp} now={now} pace={pace} />}{danger && <span className="danger">{danger}</span>}</button>
       {shelter && <button className="primary" onClick={() => run({ t: "march", unitId: unit.id, x: shelter.x, y: shelter.y })}>Về doanh trại</button>}
       {fleet && <button className="primary" onClick={() => run({ t: "board", unitId: unit.id, fleet: fleet.id })}>{isAirborne(fleet.army!.troops) ? "Lên giỏ Bồ Nông" : "Lên thuyền"}</button>}
       {army?.task.kind === "fight" && army.task.until !== null && <>

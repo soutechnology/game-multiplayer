@@ -103,10 +103,11 @@ function BuildSteps({ building, camp, origin, now, pace, run, onOpen, onPlace }:
   );
 }
 
-/** Nhà chưa dựng xếp thành lưới hình và tên, bấm vào nhà nào thì xem công dụng và giá của nhà đó. Nhà chưa mở thì hiện mờ và đứng sau. */
+/** Nhà chưa dựng xếp thành lưới hình và tên, bấm vào nhà nào thì xem công dụng và giá của nhà đó. Nhà chưa mở thì hiện mờ, ghi Bậc Trại cần có và đứng sau theo thứ tự sẽ mở. */
 export function BuildMenu(props: Pick<Props, "camp" | "origin" | "now" | "pace" | "run" | "onOpen" | "onPlace" | "onClose">) {
   const { camp, onClose } = props;
-  const waiting = BUILDINGS.filter((b) => !isStanding(camp, b)).sort((a, b) => Number(upgradeBlocked(camp, a) !== null) - Number(upgradeBlocked(camp, b) !== null));
+  const opensAt = (b: Building) => (upgradeBlocked(camp, b) === null ? 0 : BUILDING[b].marks ?? 0);
+  const waiting = BUILDINGS.filter((b) => !isStanding(camp, b)).sort((a, b) => opensAt(a) - opensAt(b));
   const [picked, setPicked] = useState<Building | null>(null);
   const chosen = picked && waiting.includes(picked) ? picked : waiting[0];
   return (
@@ -118,7 +119,7 @@ export function BuildMenu(props: Pick<Props, "camp" | "origin" | "now" | "pace" 
               const locked = upgradeBlocked(camp, b) !== null;
               return (
                 <button key={b} className={`${b === chosen ? "on" : ""} ${locked ? "locked" : ""}`} aria-pressed={b === chosen} onClick={() => setPicked(b)}>
-                  <img src={`/cong_trinh/icon_${b}.webp`} alt="" />{BUILDING[b].name}{locked && <Icon name="khoa" size={20} />}
+                  <img src={`/cong_trinh/icon_${b}.webp`} alt="" />{BUILDING[b].name}{locked && <><small>Bậc Trại {BUILDING[b].marks}</small><Icon name="khoa" size={20} /></>}
                 </button>
               );
             })}
