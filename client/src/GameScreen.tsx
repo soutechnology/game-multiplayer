@@ -552,9 +552,9 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
   const mission = panel?.kind === "dispatch" ? panel.mission : null;
   const [toX, toY] = mission?.siege ? facePoint(sieges.find((s) => s.id === mission.siege!.id) ?? player.camp, mission.siege.face) : panel?.kind === "dispatch" ? [panel.target.x, panel.target.y] : [0, 0];
 
-  /** Các mục ít bấm hơn, mở từ nút Thêm để thanh dưới chỉ còn năm nút. */
+  const questReady = Boolean(quest && questDone(camp, quest)) || CRAFTS.some((id) => dailyReady(camp, id, pace)) || eventsFor(camp, Date.now()).some(eventReady);
+  /** Các mục ít bấm hơn, mở từ nút Thêm. */
   const others: { name: string; icon: Parameters<typeof Icon>[0]["name"]; dot?: boolean; open: () => void }[] = [
-    { name: "Nhiệm vụ", icon: "nhiem_vu", dot: Boolean(quest && questDone(camp, quest)) || CRAFTS.some((id) => dailyReady(camp, id, pace)) || eventsFor(camp, Date.now()).some(eventReady), open: () => setPanel({ kind: "quests" }) },
     { name: "Nhật ký", icon: "kham_pha", dot: Boolean(latest && latest.id !== seenReport), open: () => { setSeenReport(latest?.id); setPanel({ kind: "reports" }); } },
     { name: "Chat", icon: "chat", dot: Object.keys(unread).length > 0, open: () => openChat() },
     { name: "Mùa", icon: natureHere(nature, player).events[0] ? natureIcon(natureHere(nature, player).events[0]) : "mua", open: () => setPanel({ kind: "nature" }) },
@@ -741,6 +741,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
         <nav className="menu" aria-label="Màn hình chính" onClick={() => setMore(false)}>
           <button className={view === "camp" ? "on" : ""} onClick={() => { setView("camp"); setTarget(null); }}><Icon name="trai" size={50} />Trại</button>
           <button className={view === "map" ? "on" : ""} onClick={() => { if (view === "map") { setTarget(null); map.current?.focus(player.camp.x, player.camp.y); } setView("map"); }}><Icon name="ban_do" size={50} />Bản đồ</button>
+          <button onClick={() => setPanel({ kind: "quests" })}><Icon name="nhiem_vu" size={50} />Nhiệm vụ{questReady && <i className="dot" />}</button>
           <button onClick={() => setPanel({ kind: "leaders" })}><Icon name="tuong" size={50} />Tướng</button>
           <button onClick={() => setPanel({ kind: "alliance" })}><Icon name="lien_minh" size={50} />Liên minh{ally && (ally.requests.length > 0 || (ally.toHelp > 0 && helpsLeft(camp, pace) > 0)) && <i className="dot" />}</button>
           <button aria-expanded={more} onClick={(e) => { e.stopPropagation(); setMore(!more); }}><Icon name="kho_do" size={50} />Thêm{others.some((o) => o.dot) && <i className="dot" />}</button>
