@@ -38,6 +38,7 @@ export interface Database {
   battle_ends: { battle_id: string; unit: string; player: string; at: Date; before: JsonOf<SeenArmy>; after: Json<SeenArmy | null>; report: Json<Report | null> };
   boss_log: { seq: Generated<string>; boss_id: string; at: Date; event: BossEvent["event"]; player: string | null; unit: string | null; data: JsonOf<object> };
   explored: { player_id: string; bx: number; by: number; bits: Buffer };
+  alliance_income: { id: Generated<string>; alliance_id: string; bag: JsonOf<Partial<Bag>> };
   alliances: {
     id: string; name: string; tag: string; color: number; faction: Faction; open: boolean;
     treasury: JsonOf<Bag>; levels: JsonOf<AllyLevels>; study: Json<{ line: AllyLine; startAt: number; endAt: number } | null>; created_at: Generated<Date>;

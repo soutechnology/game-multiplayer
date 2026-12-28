@@ -280,9 +280,8 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
   }, [reward]);
   useEffect(() => map.current?.select(selectedId), [selectedId, stage]);
   useEffect(() => {
-    const own = ally ? [...flags.values()].filter((f) => f.ally.id === ally.id) : [];
     const free = target && !target.siteId && !target.flagId && !target.outpostId && !target.otherId && !target.siegeId && !target.bossId && !target.pass && !target.region && client.tile(target.x, target.y) !== undefined;
-    map.current?.showTarget(target, Boolean(free && ally && canPlant(target.x, target.y, own, ally, player)));
+    map.current?.showTarget(target, Boolean(free && ally && canPlant(target.x, target.y, flags.values(), ally, player)));
   }, [target, ally, flags, client, player, stage]);
   useEffect(() => {
     if (!notice) return;
@@ -884,7 +883,7 @@ function TargetCard({ spiral, passes, seasonEndsAt, rings, target, site, flag, c
     return (
       <div className="target">
         <header><img src={`/hinh/co_${flag.ally.faction}.webp`} alt="" /><h2>{flag.first ? "Cột cờ gốc" : "Cột cờ liên minh"}</h2><small>{flag.x}, {flag.y}</small><CloseButton onClick={onClose} /></header>
-        <FlagInfo flag={flag} now={now} why={why} />
+        <FlagInfo flag={flag} now={now} why={why} onRemove={flag.ally.id === ally?.id && ally.rank !== "thanh_vien" && !flag.first && flag.state !== "burning" ? async () => { if (await run({ t: "flagRemove", flag: flag.id })) onClose(); } : undefined} />
         {water && <p className="muted">Cờ trên biển: chỉ thuyền giữ và hạ được. Đất biển quanh cờ tính như đất liên minh.</p>}
         {can && (go ?? <button className="primary" onClick={() => onDispatch({ title: can === "guard" ? "Giữ cờ liên minh" : `Hạ cờ của ${flag.ally.name}`, grounded: true, fleet: water, attacking: can === "siege" })}><Icon name={can === "guard" ? "phong_thu" : "tan_cong"} />{can === "guard" ? "Đưa quân tới giữ cờ" : "Đem quân đi hạ cờ"}</button>)}
         {can && walkers}

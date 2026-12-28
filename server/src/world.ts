@@ -2,7 +2,7 @@ import {
   BATTLE, BEAST_REWARD, beastReward, CAMP_VISION, CHUNK, FACTIONS, FOG_CELL, GATHER, GENERAL_LEVEL, MAX_LEVEL, NAVY, ORIGIN, PEOPLE, POINTS, SCOUTS, SITES, STAMINA, START_RADIUS, START_REVEAL, TRAIT, Tile, UNIT_STATS,
   AIR, AIR_REFUSAL, SIEGE, drawStock, JOINT, flightRange, isAirborne, ExploredMap, addTroops, armyVision, bestLeader, cargoCount, cargoRoom, retreatPace, shorePower, shoreReach, shoreShooters, soloRole, groundAt, hasTrait, isFleet, leadSide, leaderBusy, orderOf, pathLength, regionAt, rewardWin, seenSoldiers, shareOf, shoreFleet, slowest, squadProblem, OUTPOST, BRANCH, GENERAL, LEADER_NAME, fighters, fullMeter, meterAt, hurtLeaders, isSolo, leadAfter, leaderHp, outpostCost, outpostRefund, squadSpeed, steer, tendWounded, tireArmy, vigorPower, vigorState, VIGOR, LEADER_HP, REGIONAL_TRAINING, battleSeconds, beastSeconds, beastSide, beastTroops, carryPoints, cellKey, countTroops, createMarch, fight, gameDay, gatherBonus, homeFaction, isHungry, marchAt, marchPace, nearestFog, newCamp, parseTroop, pay, addMaterial, goodPoints, isMaterial, materialHaul, regionMaterial,
   PASS, PASS_NAME, barrierAt, RELOCATE, applyFlameRules, applySupply, supply, flameRules, grantView, FLAG, LOOT, MINE, RING, RINGS, DEED_LIMIT, applyCraftRules, campForce, campRow, campScale, craftRules, doneToday, earn, applyEvents, eventSetting, tally, findRegion, marchBoost, marksOf, quirk, worldDay, dropShield, facePoint, newbieDays, ringAt, safeUntil, takeGems, takeLoot, DEFAULT_TUNING, applyTuning, readTuning, tuning, canPay, isWarLand, settle, tripMinutes, tripsToBag, rewardBag, wardCapacity, jobTroops,
-  type Army, battleEnd, type BattleResult, type BattleSide, type CampState, type Cell, type Faction, type FogBlock, type General, type Lead, type Leader, type March, type Motion, type Origin, type OtherEntity, type OwnUnit, type PlayerInfo, type Point,
+  type Army, type Bag, battleEnd, type BattleResult, type BattleSide, type CampState, type Cell, type Faction, type FogBlock, type General, type Lead, type Leader, type March, type Motion, type Origin, type OtherEntity, type OwnUnit, type PlayerInfo, type Point,
   localEvent, natureDue, zoneOf,
   type Ring, type Foe, type Good, type Goods, type Haul, type Tuning, type Report, type Resource, type ServerMessage, type Troop, type Troops, type UnitKind,
 } from "@game/shared";
@@ -82,7 +82,7 @@ export interface StoredArmy extends Army {
     /** Máu của chủ tướng lúc vào trận. */
     hp?: number;
   };
-  harvest?: { points: number; amount: number; round: number; gems: number };
+  harvest?: { points: number; amount: number; round: number; gems: number; /** Liên minh giữ đất chỗ khai thác, lúc bắt đầu. */ land?: string | undefined };
 }
 
 export interface Unit extends OwnUnit {
@@ -119,6 +119,8 @@ export interface Draft {
   readonly bossEvents: Omit<BossEvent, "at" | "player">[];
   /** Báo cho bên sắp bị đánh, chỉ gửi khi lệnh đã ghi xong. */
   readonly alarms: Alarm[];
+  /** Phần kho liên minh được hưởng từ chuyến khai thác. */
+  readonly income: { alliance: string; bag: Partial<Bag> }[];
 }
 
 /** Mục tiêu của một chuyến đi, ngoài chỗ đến. leaders: tướng dẫn quân, chỉ chọn được lúc rời trại. raid: đánh đạo quân này. siege: tới một mặt trại đang bị vây. boss: tới đánh trùm. found: tới nơi thì dựng doanh trại. */
@@ -864,7 +866,7 @@ export class World {
     const now = Date.now();
     const old = players.map((player) => this.ledger.count(player, player.state));
     const drafts = players.map((player): Draft => {
-      const draft: Draft = { now, camp: structuredClone(player.state), units: new Map(), removed: new Set(), sites: [], founded: [], struck: new Set(), reports: [], battles: [], before: player.units, bossEvents: [], alarms: [] };
+      const draft: Draft = { now, camp: structuredClone(player.state), units: new Map(), removed: new Set(), sites: [], founded: [], struck: new Set(), reports: [], battles: [], before: player.units, bossEvents: [], alarms: [], income: [] };
       const gone = countTroops(settle(draft.camp, now, this.isOnline(player), this.pace));
       if (gone) draft.reports.push({ id: randomUUID(), at: now, ...player.camp, kind: "note", text: `Hết thức ăn mà lính nhiều hơn dân, nên ${gone} lính đã về làm dân.` });
       const { week, dead } = player.state.nature;
@@ -955,6 +957,7 @@ export class World {
     }
     this.sendTo(player.id, { t: "camp", camp: player.state });
     for (const alarm of draft.alarms) this.alliances.alarm(alarm).catch(logError);
+    if (draft.income.length) this.alliances.income = true;
   }
 
   /** Bản nháp của một đội, đứng ở vị trí hiện tại và đã trừ phần lương ăn dọc đường. */
@@ -1133,7 +1136,11 @@ export class World {
     }
     if (joined) army.task = { kind: "camp", siege: siege!.id, face: siege!.face };
     else if (aim) army.task = aim;
-    else if (flag) army.task = { kind: this.alliances.stanceAt(player, flag), flag: flag.id };
+    else if (flag) {
+      const kind = this.alliances.stanceAt(player, flag);
+      if (kind === "guard" && this.garrisonOf(flag.id, [...draft.units.values()].find((u) => u.army === army)?.id) >= this.alliances.roomIn(flag.id)) throw new CommandError("Thành cờ đã đủ quân. Nâng Cấp liên minh để thành chứa thêm.");
+      army.task = { kind, flag: flag.id };
+    }
     else if (outpost) {
       const refusal = own ? null : this.outposts.refusal(player, outpost);
       if (refusal) throw new CommandError(refusal);
@@ -1192,6 +1199,27 @@ export class World {
   }
 
   /** Chỉ đánh được đạo quân đang đứng yên, mình nhìn thấy, của phe khác, ở vùng chiến tranh. */
+  /** Số đạo đã đứng trong thành hoặc đang trên đường vào, không tính đạo `except`. */
+  private garrisonOf(flagId: string, except: string | undefined): number {
+    let n = 0;
+    for (const player of this.players.values()) {
+      for (const { id, army } of player.units.values()) {
+        const task = army?.task;
+        if (id === except || !task) continue;
+        const held = task.kind === "duel" ? task.after : task;
+        if (held.kind === "guard" && held.flag === flagId) n++;
+      }
+    }
+    return n;
+  }
+
+  /** Đạo đang ở trong thành cờ của liên minh mình: người ngoài không thấy, muốn đánh thì đánh thành. */
+  private inFort(player: Player, { march, army }: Unit): boolean {
+    if (march || army?.task.kind !== "guard") return false;
+    const flag = this.alliances.flag(army.task.flag);
+    return flag !== undefined && flag.ally === this.alliances.of(player.id)?.id;
+  }
+
   private aimAt(player: Player, army: StoredArmy, unitId: string, x: number, y: number, now: number): Army["task"] {
     const target = this.ownerOf(unitId);
     if (!target?.unit.army || target.unit.march || !this.canSee(player, target.player, target.unit, now)) throw new CommandError("Không còn thấy đạo quân này đứng ở đó.");
@@ -1200,6 +1228,7 @@ export class World {
     if (refusal) throw new CommandError(refusal);
     if (!isWarLand(x, y)) throw new CommandError("Đây là vùng an toàn, không ai đánh nhau được.");
     if (target.unit.army.task.kind === "boss") throw new CommandError("Đạo này đang đánh trùm. Quanh chỗ trùm không ai đánh nhau.");
+    if (this.inFort(target.player, target.unit)) throw new CommandError("Đạo này đang ở trong thành cờ. Muốn đánh thì đem quân hạ cờ đó.");
     if (target.unit.army.task.kind === "rest") throw new CommandError("Đạo này đang ở trong doanh trại. Muốn đánh thì phá doanh trại đó.");
     const [ours, theirs] = [army, target.unit.army].map((a) => isFleet(a.troops));
     // Đội bay đánh được ai cũng được, và ai với tới cũng đánh trả được.
@@ -1438,6 +1467,7 @@ export class World {
     army.harvest = {
       points, amount: amount * share, round,
       gems: site.mine ? RING[site.mine.ring].gems * (points / trip) * share : 0,
+      land: this.alliances.landOfMember(player.id, site.x, site.y),
     };
     task.since = now;
     const faster = 1 + this.alliances.boost(player.id, "khai_thac", site);
@@ -1534,6 +1564,9 @@ export class World {
     const amount = Math.floor(harvest.amount * done);
     const gems = Math.floor((harvest.gems ?? 0) * done + 1e-6);
     const site = this.sites.get(task.site);
+    // Kho liên minh được thêm một phần, không trừ của người khai thác.
+    const share = harvest.land && !isMaterial(task.resource) ? Math.floor(amount * this.settings.get("lien_minh").phan) : 0;
+    if (share > 0) draft.income.push({ alliance: harvest.land!, bag: { [task.resource]: share } });
     // Đi lấy tài nguyên thì nhặt kèm ít vật liệu của vùng, đi đánh cá thì vớt kèm xương cá lớn. Đi mỏ vật liệu thì cả chuyến đã là vật liệu.
     const material = site && !isMaterial(task.resource) ? (site.mine?.sea ? "xuong_ca" : regionMaterial(regionAt(site.x, site.y))) : null;
     const count = Math.floor((REGIONAL_TRAINING.perTrip * harvest.points * done) / campRow(draft.camp).trip);
@@ -1613,7 +1646,8 @@ export class World {
     for (const [player, unit, targetId] of raids) {
       const target = this.ownerOf(targetId);
       const there = target?.unit.army && !target.unit.march && isWarLand(target.unit.x, target.unit.y)
-        && Math.hypot(target.unit.x - unit.x, target.unit.y - unit.y) < this.strikeReach(unit.army!.troops, target.unit.army.troops) && !this.refusal(player, target.player);
+        && Math.hypot(target.unit.x - unit.x, target.unit.y - unit.y) < this.strikeReach(unit.army!.troops, target.unit.army.troops) && !this.refusal(player, target.player)
+        && !this.inFort(target.player, target.unit);
       if (!there || target.unit.army!.task.kind === "boss") await this.sendHome(player, unit, "Tới nơi thì đạo quân kia đã đi. Quân đang quay về.");
       else if (target.unit.army!.task.kind !== "duel") await this.duel([player, unit], [target.player, target.unit]);
     }
@@ -1719,7 +1753,7 @@ export class World {
           const troops = i !== 0 ? a.troops : shelling ? shoreFleet(a.troops, away) : volley ? shoreShooters(a.troops) : a.troops;
           const shore = shelling || volley
             ? { shore: { role: i === 0 ? "attack" as const : "defend" as const, power: isFleet(a.troops) ? shorePower(a.troops, a.leaders) : NAVY.shorePower } } : {};
-          return { ...side, ...shore, troops, power: side.power * (a.task.kind === "rest" ? 1 + OUTPOST.guard : 1) * (1 + support[i]!)
+          return { ...side, ...shore, troops, power: side.power * (a.task.kind === "rest" ? 1 + OUTPOST.guard : a.task.kind === "guard" ? 1 + FLAG.guard : 1) * (1 + support[i]!)
             // Quắp Đá thả đá vào quân đang đứng ở rào trại.
             * (i === 0 && theirs.task.kind === "camp" && hasTrait(a.troops, "quap_da") ? 1 + AIR.walls : 1) };
         });
@@ -2211,6 +2245,7 @@ export class World {
     this.spiral.tick(now);
     this.bosses.tick(now);
     this.passes.tick(now);
+    this.countGarrisons();
     if (!this.warring && this.hasWar()) {
       this.warring = true;
       this.inCouncil(() => this.warStep()).catch(logError).finally(() => { this.warring = false; });
@@ -2219,6 +2254,17 @@ export class World {
       this.sieges.publish();
       this.updateSight(now);
     }
+  }
+
+  private countGarrisons(): void {
+    const inside = new Map<string, number>();
+    for (const player of this.players.values()) {
+      for (const unit of player.units.values()) {
+        const task = unit.army?.task;
+        if (task?.kind === "guard" && this.inFort(player, unit)) inside.set(task.flag, (inside.get(task.flag) ?? 0) + 1);
+      }
+    }
+    this.alliances.setGarrisons(inside);
   }
 
   private hasWar(): boolean {
@@ -2406,6 +2452,7 @@ export class World {
       });
       for (const unit of player.units.values()) {
         const [x, y] = this.position(unit, now);
+        if (this.inFort(player, unit)) continue;
         place({ id: unit.id, owner: player.id, version: unit.version, x, y, hides: this.isHidden(unit) ? faction : undefined, checked: null, entity: () => this.describe(unit, player, now) });
       }
     }
@@ -2534,6 +2581,7 @@ async function writeDraft(tx: Transaction<Database>, playerId: string, draft: Dr
   }
   for (const { id, x, y, readyAt, sea } of draft.founded) await tx.insertInto("outposts").values({ id, player_id: playerId, x, y, ready_at: new Date(readyAt), sea: sea ?? false }).execute();
   if (draft.struck.size) await tx.deleteFrom("outposts").where("id", "in", [...draft.struck]).execute();
+  for (const { alliance, bag } of draft.income) await tx.insertInto("alliance_income").values({ alliance_id: alliance, bag: JSON.stringify(bag) }).execute();
   if (draft.removed.size) await tx.deleteFrom("units").where("id", "in", [...draft.removed]).execute();
   for (const { site, taken, backAt } of draft.sites) {
     if (site.content.kind === "beast" && site.content.band) {

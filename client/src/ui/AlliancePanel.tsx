@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import {
   ALLIANCE, ALLY_COLORS, GOODS, GOOD_NAME, ALLY_LINE, ALLY_LINES, ALLY_MAX_LEVEL, BRANCH, FLAG, HELP, POINTS, RANK_NAME, RESOURCES, RESOURCE_NAME,
-  allyPrice, canPay, helpsLeft, isWarLand, marksOf, maxFlags,
+  allyPrice, allyLevel, canPay, garrisonMax, helpsLeft, isWarLand, marksOf, maxFlags,
   type AllyBrief, type AllyListing, type AllyMember, type AllyNews, type AllyState, type Bag, type Goods, type CampState, type FlagView, type PlayerInfo,
 } from "@game/shared";
 import { Cost, Icon, Progress, Sheet, Slider, duration, num, type Run } from "./common.tsx";
@@ -126,7 +126,7 @@ type PageProps = Props & { ally: AllyState };
 
 function News({ ally, player, camp, now, pace, run, onShow }: PageProps) {
   const me = ally.members.find((m) => m.id === player.id);
-  const boosts = ALLY_LINES.filter((l) => l !== "cam_co" && ally.levels[l]);
+  const boosts = ALLY_LINES.filter((l) => l !== "cam_co" && l !== "cap" && ally.levels[l]);
   return (
     <div className="block">
       <p className={`outlook ${me?.inLand ? "good" : "mid"}`}>
@@ -226,7 +226,11 @@ function Studies({ ally, now, pace, run }: PageProps) {
       {ALLY_LINES.map((line) => {
         const { name, use, step } = ALLY_LINE[line];
         const level = ally.levels[line];
-        const show = (n: number) => (line === "cam_co" ? `${FLAG.baseCount + n} cột` : `nhanh hơn ${percent(n * step)}`);
+        const show = (n: number) => {
+          const next = { ...ally.levels, [line]: n };
+          if (line === "cap") return `liên minh cấp ${allyLevel(next)}: ${maxFlags(next)} cột cờ, mỗi thành chứa ${garrisonMax(next)} đạo`;
+          return line === "cam_co" ? `${maxFlags(next)} cột cờ` : `nhanh hơn ${percent(n * step)}`;
+        };
         const { cost, seconds } = allyPrice(level + 1);
         const short = RESOURCES.some((r) => ally.treasury[r] < (cost[r] ?? 0));
         return (
@@ -266,7 +270,10 @@ function Flags({ ally, flags, now, onShow, onPlant, pace }: PageProps) {
     <div className="block">
       <p>Mỗi cột cờ giữ đất quanh nó {FLAG.radius} ô. Cột mới phải cách một cột đang giữ đất không quá {FLAG.link} ô, nên đất nở dần ra. Mất một cột thì những cột đứt khỏi gốc cũng thôi giữ đất.</p>
       <p>Ở vùng giữa, phe khác đem quân tới đốt cờ trong {duration(FLAG.burnSeconds / pace)} thì cờ mất và chỗ đó thuộc về họ. Cờ ở vùng rìa thì an toàn.</p>
+      <p className="gain"><span>Cấp liên minh</span><span>{allyLevel(ally.levels)}</span></p>
       <p className="gain"><span>Cột cờ</span><span>{own.length} / {max}</span></p>
+      <p className="gain"><span>Đất đang giữ</span><span>{num(ally.tiles)} ô</span></p>
+      <p className="muted">Đất hai liên minh chồng nhau thì thuộc về bên cắm cờ trước. Thành viên khai thác trên đất mình thì kho chung được thêm {percent(ally.share)}.</p>
       {own.length < max && (ally.rank === "thanh_vien" ? <p className="muted">Chủ liên minh và phó mới cắm được cờ.</p> : (
         <>
           <p className="gain"><span>Giá cột kế tiếp, trả từ kho chung</span><span>{own.length === 0 ? "miễn phí" : listBag(flagPrice(own.length))}</span></p>

@@ -40,12 +40,15 @@ export function flagStance(flag: FlagView, ally: AllyState | null, player: Playe
   return { can: "siege", why: "Hạ cờ này rồi thì chỗ đó dành cho liên minh bạn dựng cờ." };
 }
 
-export function FlagInfo({ flag, now, why }: { flag: FlagView; now: number; why: string }) {
+export function FlagInfo({ flag, now, why, onRemove }: { flag: FlagView; now: number; why: string; onRemove?: (() => void) | undefined }) {
   return (
     <>
       <p><AllyTag ally={flag.ally} /> {flag.ally.name}, phe {FACTION_NAME[flag.ally.faction]}</p>
       <p>Cột cờ {FLAG_STATE[flag.state]}{flag.until && `, còn ${duration((flag.until - now) / 1000)}`}.</p>
+      <p>Trong thành có {flag.garrison} trên {flag.room} đạo quân. Đánh từ trong thành thì sức thủ thêm {FLAG.guard * 100}%, và không ai đánh lẻ được quân trong thành.</p>
+      <p>Liên minh đang giữ {num(flag.tiles)} ô đất.</p>
       <p className="muted">{why}</p>
+      {onRemove && <Confirm text="Tháo cột cờ này" onYes={onRemove} />}
     </>
   );
 }
@@ -54,7 +57,7 @@ export function FlagInfo({ flag, now, why }: { flag: FlagView; now: number; why:
 export function LandActions({ x, y, client, ally, player, run, onDone }: { x: number; y: number; client: GameClient; ally: AllyState; player: PlayerInfo; run: Run; onDone: () => void }) {
   const flags = [...client.getSnapshot().flags.values()].filter((f) => f.ally.id === ally.id);
   const price = flagPrice(flags.length);
-  const plant = canPlant(x, y, flags, ally, player);
+  const plant = canPlant(x, y, client.getSnapshot().flags.values(), ally, player);
   const water = client.tile(x, y) === Tile.Water;
   const relocate = !water && client.inAllyLand(x, y) && (isWarLand(x, y) ? ringAt(x, y) !== "ron_nuoc" : homeFaction(x, y) === player.faction);
   return (
@@ -78,10 +81,12 @@ export function LandActions({ x, y, client, ally, player, run, onDone }: { x: nu
 }
 
 /** Chỉ đoán trước để hiện nút, máy chủ vẫn kiểm tra lại đầy đủ. */
-export function canPlant(x: number, y: number, own: readonly FlagView[], ally: AllyState, player: PlayerInfo): boolean {
+export function canPlant(x: number, y: number, all: Iterable<FlagView>, ally: AllyState, player: PlayerInfo): boolean {
+  const own = [...all].filter((f) => f.ally.id === ally.id);
   if (ally.rank === "thanh_vien" || own.length >= maxFlags(ally.levels)) return false;
   if (own.length === 0) return !isWarLand(x, y) && homeFaction(x, y) === player.faction;
   if (ally.ruins.some((r) => r.x === x && r.y === y)) return true;
+  if ([...all].some((f) => f.ally.id !== ally.id && Math.hypot(f.x - x, f.y - y) < FLAG.foreignGap)) return false;
   const gaps = own.map((f) => ({ gap: Math.hypot(f.x - x, f.y - y), holds: f.state === "live" || f.state === "burning" }));
   return gaps.every((g) => g.gap >= FLAG.ownGap) && gaps.some((g) => g.holds && g.gap <= FLAG.link);
 }

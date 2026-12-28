@@ -64,6 +64,8 @@ export const MAX_AID_TRIPS = 20;
 export const MAX_AID_FEE = 0.9;
 const AID_TRIPS_RULE = `Số chuyến viện trợ phải từ 0 đến ${MAX_AID_TRIPS}.`;
 const AID_FEE_RULE = `Phần hao dọc đường phải từ 0 đến ${MAX_AID_FEE * 100}%.`;
+export const MAX_TITHE = 0.3;
+const TITHE_RULE = "Phần liên minh hưởng phải từ 0 đến 30%.";
 export const MAX_MARKS = CRAFTS.length * RANK_MAX;
 const AID_MARKS_RULE = `Bậc Trại phải là số nguyên từ 0 đến ${MAX_MARKS}.`;
 export const SETTINGS = {
@@ -90,6 +92,8 @@ export const SETTINGS = {
     fee: z.number(AID_FEE_RULE).min(0, AID_FEE_RULE).max(MAX_AID_FEE, AID_FEE_RULE),
     marks: z.number(AID_MARKS_RULE).int(AID_MARKS_RULE).min(0, AID_MARKS_RULE).max(MAX_MARKS, AID_MARKS_RULE),
   }).default({ trips: 1, fee: 0.05, marks: 18 }),
+  /** Thành viên khai thác trên đất liên minh thì kho liên minh được thêm phần này, không trừ của người khai thác. */
+  lien_minh: z.object({ phan: z.number(TITHE_RULE).min(0, TITHE_RULE).max(MAX_TITHE, TITHE_RULE) }).default({ phan: 0.08 }),
   /** Điểm từng việc của năm nghề, mức tính đủ mỗi ngày và giá Bậc Trại. */
   nghe: CraftRules.default(DEFAULT_CRAFT_RULES),
   /** Người chơi nhận được nhiều hay ít tài nguyên, theo từng nguồn. */

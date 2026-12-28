@@ -22,6 +22,7 @@ const SAY: { [K in SettingKey]: (value: Setting<K>) => string } = {
   quang_cao: (s) => `${s.bat ? "Bật" : "Tắt"}, ${s.toi_da_ngay} lượt mỗi ngày, cách nhau ${s.cach_phut} phút. Mỗi lượt: ${RESOURCES.map((r) => `${RESOURCE_NAME[r].toLowerCase()} ${s.san_xuat[r]} phút sản lượng, ít nhất ${number.format(s.toi_thieu[r])}`).join("; ")}`,
   ngay_quan_vung: (s) => `Từ ngày ${s.ngay}`,
   vien_tro: (s) => s.trips === 0 ? "Tắt" : `${number.format(s.trips)} chuyến mỗi ngày, hao ${number.format(s.fee * 100)}%, Bậc Trại ${s.marks} mới được gửi`,
+  lien_minh: (s) => `Liên minh hưởng ${percent(s.phan)} tài nguyên khai thác trên đất mình`,
   tai_nguyen: (s) => `Sản xuất ${RESOURCES.map((r) => `${RESOURCE_NAME[r].toLowerCase()} ${percent(s.san_xuat[r])}`).join(", ")}; khai thác ${percent(s.khai_thac)}; phần thưởng ${percent(s.thuong)}; quà người mới ${percent(s.khoi_dau)}; tốc độ đi đường ${percent(s.di_duong)}`,
   nghe: (s) => [
     `Tính đủ ${exact.format(s.daily)} điểm mỗi nghề mỗi ngày`, `giá Bậc Trại ${percent(s.markPoints)} điểm và ${percent(s.markCost)} tài nguyên`,
@@ -81,6 +82,10 @@ export const PAGE: Pages = {
   vien_tro: {
     name: "Viện trợ đồng minh", group: "Người chơi", short: "Mỗi ngày nhận được bao nhiêu hàng từ đồng minh", on: (s) => s.trips > 0, brief: (s) => `${number.format(s.trips)} chuyến mỗi ngày`,
     about: "Giới hạn này để chặn nick phụ nuôi nick chính. Một chuyến là số tài nguyên một đạo quân mang về được, tính theo Bậc Trại của người nhận.",
+  },
+  lien_minh: {
+    name: "Đất liên minh", group: "Người chơi", short: "Liên minh được hưởng bao nhiêu từ việc khai thác", brief: (s) => `${number.format(s.phan * 100)}%`,
+    about: "Thành viên khai thác ở bãi nằm trên đất liên minh thì kho liên minh được thêm phần này. Người khai thác vẫn mang về đủ. Đổi số chỉ tính cho chuyến về sau lúc đổi.",
   },
   nghe: {
     name: "Nghề và Bậc Trại", group: "Người chơi", short: "Lên nghề, lên Bậc Trại nhanh hay chậm", brief: (s) => `Cần ${percent(s.markPoints)} điểm, ${percent(s.markCost)} tài nguyên`,

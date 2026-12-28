@@ -14,19 +14,23 @@ Ký hiệu: ✅ đã có trong game · 🟡 có một phần · 📝 mới là k
 
 ## ✅ Kho chung và viện trợ
 
-- Mỗi người góp vào kho chung tối đa 3 chuyến tài nguyên một ngày. Kho dùng để nghiên cứu và cắm cờ.
+- Mỗi người góp vào kho chung tối đa 3 chuyến tài nguyên một ngày. Kho dùng để nâng cấp liên minh, nghiên cứu và cắm cờ. Thành viên khai thác ở bãi trên đất mình thì kho được thêm 8%, không trừ của người khai thác. Quản trị viên chỉnh từ 0 đến 30% ở mục Đất liên minh.
 - Mỗi người nhận viện trợ tối đa 1 chuyến một ngày, hao 5%. Từ Bậc Trại 18 mới gửi được, để chặn nick phụ. Quản trị viên đổi được cả ba số trong [trang quản trị](quan-tri.md), mục Cài đặt máy chủ. Hàng tới sau một lúc tùy quãng đường, nhanh gấp đôi quân thường.
 - **Giúp đồng minh:** bấm một nút là giúp mọi việc đang chạy của cả liên minh. Mỗi lần giúp bớt 1% thời gian, ít nhất 30 giây, một việc nhận tối đa 10 lần. Người giúp được điểm nghề Quây quần.
 
 ## ✅ Cột cờ và lãnh thổ
+
+Mỗi cột cờ là một thành lũy nhỏ. Đất của mỗi liên minh tô một màu riêng trên bản đồ và bản đồ nhỏ. Hai vùng chồng nhau thì phần chồng thuộc về bên cắm cờ trước. Thẻ cờ và bảng liên minh ghi đang giữ bao nhiêu ô.
 
 | Luật | Con số |
 | --- | --- |
 | Đất quanh mỗi cột | Bán kính 20 ô |
 | Hai cột nối được với nhau | Cách nhau không quá 40 ô |
 | Cách cột cùng liên minh | Ít nhất 12 ô |
-| Cách cột liên minh khác | Ít nhất 41 ô, trừ chỗ vừa hạ cờ của họ |
-| Số cột lúc đầu | 5, thêm 1 cho mỗi cấp nghiên cứu Nối cờ |
+| Cách cột liên minh khác | Ít nhất 21 ô, tức ngoài vòng đất quanh cột của họ, trừ chỗ vừa hạ cờ của họ |
+| Số cột | Cấp liên minh 1 được 5, mỗi cấp thêm 3, thêm 1 cho mỗi cấp nghiên cứu Nối cờ |
+| Quân trong thành | 6 đạo, mỗi cấp liên minh thêm 2. Đánh từ trong thành thủ thêm 20%, không bị đánh lẻ |
+| Tháo cột | Chủ và phó tháo được mọi cột trừ cột gốc và cột đang cháy, không hoàn tài nguyên |
 | Giá | Cột đầu miễn phí. Sau đó cột thứ n tốn n × 8.000 gỗ và n × 3.000 đá, không tính cột đầu |
 | Thời gian dựng | 30 phút |
 
@@ -51,6 +55,7 @@ Chủ liên minh và Phó chọn, mỗi lúc một nhánh, tối đa 10 cấp m�
 
 | Nhánh | Mỗi cấp cho |
 | --- | --- |
+| Cấp liên minh | Thêm 3 cột cờ và 2 chỗ đóng quân trong mỗi thành |
 | Gùi chung | Thu thập trong đất liên minh nhanh hơn 2% |
 | Kể chuyện chung | Học nhanh hơn 2% khi trại nằm trong đất liên minh |
 | Tập chung | Luyện lính nhanh hơn 2% khi trại nằm trong đất liên minh |
