@@ -2,20 +2,21 @@
 
 import { Alert, Badge, Button, Group, Paper, Table, TableScrollContainer, TableTbody, TableTd, TableTh, TableThead, TableTr, Text, TextInput } from "@mantine/core";
 import { useMemo, useState, useTransition, type ReactNode } from "react";
-import { BATTLE_KINDS, BATTLE_KIND_NAME, BEAST, BEASTS, BRANCH, BRANCHES, FLYERS, GEAR, GEAR_KINDS, GRADES, GRADE_NAME, GENERAL, GENERALS, GIFT, LAND_KEYS, LEAD_KEYS, REGIONALS, SHIPS, STAT_KEYS, STAT_NAME, TIERS, orderText, type Troop, type TuningList } from "@game/shared";
+import { BATTLE_KINDS, BATTLE_KIND_NAME, BEAST, BEASTS, BRANCH, BRANCHES, FLYERS, GEAR, GEAR_KINDS, GRADES, GRADE_NAME, GENERAL, GENERALS, GIFT, LAND_KEYS, LEAD_KEYS, REGIONALS, RULE_KEYS, SHIPS, STAT_KEYS, STAT_NAME, TIERS, orderText, type Troop, type TuningList } from "@game/shared";
 import { retune } from "../../../lib/actions.ts";
 import { when } from "../../../lib/format.ts";
-import { FIELDS, LAND_NAME, LEAD_NAME, TIME_KEYS, TIME_NAME, changesOf, fromDraft, inCell, isBad, stalemates, toDraft } from "./draft.ts";
+import { FIELDS, LAND_NAME, LEAD_NAME, RULE_NAME, TIME_KEYS, TIME_NAME, changesOf, fromDraft, inCell, isBad, stalemates, toDraft } from "./draft.ts";
 import { Trial } from "./Trial.tsx";
 
 const GROUPS = [
-  { id: "quan", name: "Quân", has: BRANCHES.map((b) => `branch.${b}.`) },
-  { id: "quan_vung", name: "Quân vùng", has: [...REGIONALS.map((b) => `branch.${b}.`), "land."] },
-  { id: "thuyen", name: "Thuyền", has: SHIPS.map((b) => `branch.${b}.`) },
-  { id: "quan_bay", name: "Quân bay", has: FLYERS.map((b) => `branch.${b}.`) },
+  { id: "quan", name: "Quân", has: BRANCHES.flatMap((b) => [`branch.${b}.`, `speed.${b}`]) },
+  { id: "quan_vung", name: "Quân vùng", has: [...REGIONALS.flatMap((b) => [`branch.${b}.`, `speed.${b}`]), "land."] },
+  { id: "thuyen", name: "Thuyền", has: SHIPS.flatMap((b) => [`branch.${b}.`, `speed.${b}`]) },
+  { id: "quan_bay", name: "Quân bay", has: FLYERS.flatMap((b) => [`branch.${b}.`, `speed.${b}`]) },
   { id: "tuong", name: "Tướng", has: ["leader.", "lead.", "gear."] },
   { id: "thu", name: "Thú", has: ["beast."] },
-  { id: "bac", name: "Bậc quân", has: ["tier."] },
+  { id: "bac", name: "Bậc quân", has: ["tier.", "power."] },
+  { id: "luat", name: "Luật trận", has: ["rules."] },
   { id: "thoi_gian", name: "Thời gian trận", has: ["time."] },
   { id: "danh_thu", name: "Đánh thử", has: [] },
   { id: "ban_cu", name: "Các bản đã dùng", has: [] },
@@ -61,8 +62,8 @@ export function TuningEditor({ list, open, suggested }: { list: TuningList; open
       </Table>
     </TableScrollContainer>
   );
-  const troops = (kinds: readonly Troop[]) => grid(["Loại quân", ...STAT_KEYS.map((k) => STAT_NAME[k])],
-    kinds.map((b) => <TableTr key={b}><TableTh>{BRANCH[b].name}{BRANCH[b].role !== b && ` (${BRANCH[BRANCH[b].role].name})`}</TableTh>{STAT_KEYS.map((k) => cell(`branch.${b}.${k}`))}</TableTr>));
+  const troops = (kinds: readonly Troop[]) => grid(["Loại quân", ...STAT_KEYS.map((k) => STAT_NAME[k]), "Tốc độ đi (ô/giây)"],
+    kinds.map((b) => <TableTr key={b}><TableTh>{BRANCH[b].name}{BRANCH[b].role !== b && ` (${BRANCH[BRANCH[b].role].name})`}</TableTh>{STAT_KEYS.map((k) => cell(`branch.${b}.${k}`))}{cell(`speed.${b}`)}</TableTr>));
   const send = () => start(async () => {
     if (!tuning) return;
     const result = await retune({ base: list.live, tuning, note }).catch(() => ({ error: "Mất kết nối. Tải lại trang để xem đã áp dụng chưa." }));
@@ -90,10 +91,25 @@ export function TuningEditor({ list, open, suggested }: { list: TuningList; open
       </>
     ),
     thu: () => <>{hint("Số của thú bậc 1.")}{grid(["Loài", ...STAT_KEYS.map((k) => STAT_NAME[k])], BEASTS.map((b) => <TableTr key={b}><TableTh>{BEAST[b].name}</TableTh>{STAT_KEYS.map((k) => cell(`beast.${b}.${k}`))}</TableTr>))}</>,
-    bac: () => <>{hint("Nhân vào tấn công, giáp, xuyên giáp và máu của cả quân lẫn thú. Tốc độ đánh giữ nguyên.")}{grid(TIERS.map((t) => `Bậc ${t}`), <TableTr>{TIERS.map((t) => cell(`tier.${t}`))}</TableTr>)}</>,
+    bac: () => (
+      <>
+        {hint("Hệ số nhân vào tấn công, giáp, xuyên giáp và máu của cả quân lẫn thú. Tốc độ đánh giữ nguyên.")}
+        {grid(["", ...TIERS.map((t) => `Bậc ${t}`)], <>
+          <TableTr><TableTh>Hệ số sức</TableTh>{TIERS.map((t) => cell(`tier.${t}`))}</TableTr>
+          <TableTr><TableTh>Lực chiến một lính</TableTh>{TIERS.map((t) => cell(`power.${t}`))}</TableTr>
+        </>)}
+        {hint("Lực chiến chỉ để hiển thị, xếp hạng và gợi ý đội hình, không đổi thắng thua. Để gần với hệ số sức thì con số mới đúng với sức đánh thật.")}
+      </>
+    ),
+    luat: () => (
+      <>
+        {hint("Áp cho mọi trận. Chỉ số giáp, tấn công, máu của từng loại quân chỉnh ở các mục quân.")}
+        {grid(["Luật", "Giá trị"], RULE_KEYS.map((k) => <TableTr key={k}><TableTh>{RULE_NAME[k]}</TableTh>{cell(`rules.${k}`)}</TableTr>))}
+      </>
+    ),
     thoi_gian: () => (
       <>
-        {hint("Tính bằng giây. Một trận có tối đa 10 nhịp. Khi đánh thú, mức dài nhất là cho thú cấp 15, cấp thấp ngắn hơn theo tỷ lệ.")}
+        {hint("Tính bằng giây. Số nhịp tối đa của một trận chỉnh ở mục Luật trận, mức dài nhất ở đây phải đủ cho số nhịp đó. Khi đánh thú, mức dài nhất là cho thú cấp 15, cấp thấp ngắn hơn theo tỷ lệ.")}
         {grid(["Loại trận", ...TIME_KEYS.map((k) => TIME_NAME[k])], BATTLE_KINDS.map((b) => <TableTr key={b}><TableTh>{BATTLE_KIND_NAME[b]}</TableTh>{TIME_KEYS.map((k) => cell(`time.${b}.${k}`))}</TableTr>))}
       </>
     ),
@@ -123,7 +139,7 @@ export function TuningEditor({ list, open, suggested }: { list: TuningList; open
       {changes.length > 0 && (
         <section className="save" aria-label="Áp dụng thay đổi">
           {error && <Alert color="red" py={8} role="alert">{error}</Alert>}
-          {newlyStuck.length > 0 && <Alert color="yellow" py={8}>Với số này, {newlyStuck.length} cặp quân ngang số đánh hết 10 nhịp vẫn chưa ngã ngũ, nên bên giữ luôn thắng: {newlyStuck.slice(0, 6).join("; ")}{newlyStuck.length > 6 && "; và các cặp khác"}. Tăng tấn công hoặc giảm máu, giáp.</Alert>}
+          {newlyStuck.length > 0 && <Alert color="yellow" py={8}>Với số này, {newlyStuck.length} cặp quân ngang số đánh hết {tuning!.rules.maxBeats} nhịp vẫn chưa ngã ngũ, nên bên giữ luôn thắng: {newlyStuck.slice(0, 6).join("; ")}{newlyStuck.length > 6 && "; và các cặp khác"}. Tăng tấn công hoặc giảm máu, giáp.</Alert>}
           {failed && <Alert color="red" py={8} role="alert">{failed}</Alert>}
           {checking && <Text fw={600}>Mọi người đang chơi sẽ dùng số mới ngay. Trận đang đánh giữ kết quả cũ. Bạn quay lại bản cũ được.</Text>}
           <details><summary>{changes.length} chỗ đã sửa, chưa áp dụng</summary><ul>{changes.map((c) => <li key={c.path}>{c.name}: {plain.format(c.before)} thành <strong>{plain.format(c.after)}</strong></li>)}</ul></details>

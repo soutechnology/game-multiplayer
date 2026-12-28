@@ -1,4 +1,4 @@
-import { BEAST, GENERAL, LEADER_NAME, RESOURCES, RESOURCE_NAME, countTroops, lossReason, BATTLE, GOOD_NAME, REGION, type General, type BattleEnd, type BattleOrder, type Beast, type Haul, type Report } from "@game/shared";
+import { tuning, BEAST, GENERAL, LEADER_NAME, RESOURCES, RESOURCE_NAME, countTroops, lossReason, GOOD_NAME, REGION, type General, type BattleEnd, type BattleOrder, type Beast, type Haul, type Report } from "@game/shared";
 import { BossReport, bossHeadline } from "./BossCards.tsx";
 import { listTroops } from "./BuildingPanel.tsx";
 import { giftText } from "./GiftNotice.tsx";
@@ -106,8 +106,8 @@ function headline(r: Report): string {
 /** Trận ghi từ trước chưa lưu cách trận dừng, nên suy từ số quân còn lại. */
 function oldEnd(history: [number, number][], [mine, theirs]: readonly [number, number]): BattleEnd {
   const [a, b] = history.at(-1) ?? [0, 0];
-  const fled = (left: number, start: number) => left <= start * BATTLE.breakAt;
-  return { broke: [fled(a, mine) || history.length < BATTLE.maxBeats, fled(b, theirs)], loss: Math.round((1 - a / Math.max(1, mine)) * 100) };
+  const fled = (left: number, start: number) => left <= start * tuning().rules.breakAt;
+  return { broke: [fled(a, mine) || history.length < tuning().rules.maxBeats, fled(b, theirs)], loss: Math.round((1 - a / Math.max(1, mine)) * 100) };
 }
 
 /** Quân hai bên còn lại sau từng nhịp, vẽ từ đúng số máy chủ đã tính. */
