@@ -14,7 +14,7 @@ export const LAND_NAME: Record<LandKey, string> = { home: "Trên đất của m�
 
 export const RULE_NAME: Record<RuleKey, string> = {
   counter: "Đánh trúng loại mình khắc, mạnh thêm (%)", ground: "Đất hợp thì mạnh thêm, đất kỵ thì yếu đi (%)", season: "Mùa Xuân cộng trừ (%)",
-  breakAt: "Vỡ trận khi quân còn lại (%)", maxBeats: "Số nhịp tối đa của một trận",
+  breakAt: "Vỡ trận khi quân còn lại (%)", maxBeats: "Số nhịp tối đa của một trận", crew: "Số đạo tối đa cùng đánh hội đồng một mục tiêu",
 };
 
 /** percent: trong game lưu phần đơn vị, ở ô nhập ghi phần trăm. */
@@ -27,7 +27,7 @@ export const FIELDS: ReadonlyMap<string, Field> = new Map<string, Field>([
   ...TIERS.map((t) => [`tier.${t}`, { name: `Hệ số bậc ${t}`, range: TIER_RANGE }] as const),
   ...TIERS.map((t) => [`power.${t}`, { name: `Lực chiến một lính bậc ${t}`, range: POWER_RANGE }] as const),
   ...TROOPS.map((b) => [`speed.${b}`, { name: `${BRANCH[b].name}, tốc độ đi`, range: SPEED_RANGE }] as const),
-  ...RULE_KEYS.map((k): [string, Field] => [`rules.${k}`, k === "maxBeats" ? { name: RULE_NAME[k], range: RULE_RANGE[k] }
+  ...RULE_KEYS.map((k): [string, Field] => [`rules.${k}`, k === "maxBeats" || k === "crew" ? { name: RULE_NAME[k], range: RULE_RANGE[k] }
     : { name: RULE_NAME[k], range: RULE_RANGE[k].map((n) => n * 100) as [number, number], percent: true }]),
   ...BATTLE_KINDS.flatMap((k) => TIME_KEYS.map((t) => [`time.${k}.${t}`, { name: `${BATTLE_KIND_NAME[k]}, ${TIME_NAME[t].toLowerCase()}`, range: TIME_RANGE[t] }] as const)),
   ...GENERALS.flatMap((g) => [

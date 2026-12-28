@@ -548,6 +548,21 @@ Các ví dụ trên chưa tính địa hình và mùa.
 * Hết 16 nhịp mà chưa ai vỡ thì bên giữ đất ở lại, bên công lui về cuối hàng.
 * Bậc cao có lợi rõ nhưng số đông vẫn gỡ được. Để hòa một đạo bậc 5, đạo bậc 4 cần đông hơn khoảng 21%, đạo bậc 1 cần đông gấp 2,6 lần.
 
+### Đánh hội đồng
+
+> ✅ Đã có khi đánh bầy thú và khi đánh đạo quân người chơi đang giữa trận.
+
+Nhiều đạo cùng đánh một đối thủ thì đòn cộng dồn vào một thanh quân, nên đối thủ vỡ nhanh hơn. Đạo tới sau nhập vào trận đang đánh. Những nhịp đã đánh giữ nguyên, từ nhịp đang đánh trở đi mới tính thêm đạo mới.
+
+- **Đòn của bên bị đánh** chia cho các đạo đang đánh theo số quân, nên mỗi đạo mất ít hơn đánh một mình.
+- **Khắc chế tính riêng** cho từng đạo. Đạo mang quân bị khắc vẫn mất nhiều hơn đạo đứng cạnh.
+- **Vỡ trận tính riêng.** Đạo nào còn dưới mốc vỡ thì rút, các đạo khác đánh tiếp.
+- **Đánh thú:** đạo của mình hoặc của đồng minh mới nhập được. Thưởng chia theo số quân góp vào, trận thắng chỉ tính một lần cho mỗi người.
+- **Đánh người:** đạo nào được phép đánh đạo đó thì nhập được. Hàng cướp được chia theo số quân giữa các đạo thắng.
+- **Giới hạn:** tối đa 5 đạo cùng đánh một mục tiêu, chỉnh được ở nhóm Luật trận trên trang Chỉ số trận.
+
+Trận đánh bầy thú rất ngắn, nên đạo thứ hai phải tới sát nhau mới kịp. Muốn rộng thời gian hơn thì tăng thời gian tối thiểu của trận đánh thú trên trang quản trị. Đánh cờ và bão thành vẫn đấu từng cặp.
+
 ### Quân gục đi về đâu
 
 > 📝 Trong game lính gục trong tầm cứu được đưa về Lều Lá Thuốc. Đạo về tới trại mà hết giường (kể cả giường ở doanh trại) thì số dư không qua khỏi. Số là **[Đoán]**.
