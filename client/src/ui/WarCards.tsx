@@ -1,5 +1,6 @@
 import { useState } from "react";
 import {
+  isOfficer,
   FACTION_NAME, FLAG, RANK_NAME, RELOCATE, RESOURCES, RESOURCE_NAME, TRADE, homeFaction, isWarLand, maxFlags, ringAt, safeUntil,
   type AllyNews, type AllyState, type CampState, type FlagView, type OtherEntity, type PlayerInfo,
   Tile,
@@ -83,7 +84,7 @@ export function LandActions({ x, y, client, ally, player, run, onDone }: { x: nu
 /** Chỉ đoán trước để hiện nút, máy chủ vẫn kiểm tra lại đầy đủ. */
 export function canPlant(x: number, y: number, all: Iterable<FlagView>, ally: AllyState, player: PlayerInfo): boolean {
   const own = [...all].filter((f) => f.ally.id === ally.id);
-  if (ally.rank === "thanh_vien" || own.length >= maxFlags(ally.levels)) return false;
+  if (!isOfficer(ally.rank) || own.length >= maxFlags(ally.levels)) return false;
   if (own.length === 0) return !isWarLand(x, y) && homeFaction(x, y) === player.faction;
   if (ally.ruins.some((r) => r.x === x && r.y === y)) return true;
   if ([...all].some((f) => f.ally.id !== ally.id && Math.hypot(f.x - x, f.y - y) < FLAG.foreignGap)) return false;

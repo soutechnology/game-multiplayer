@@ -10,7 +10,20 @@ Ký hiệu: ✅ đã có trong game · 🟡 có một phần · 📝 mới là k
 
 - Cần Bậc Trại 4, tốn 2.000 thức ăn và 2.000 gỗ. Chọn tên và ký hiệu 2 đến 4 chữ. Màu địa bàn được bốc ngẫu nhiên.
 - Chỉ nhận người cùng phe, tối đa 80 người. Chủ liên minh chọn cho vào tự do hoặc phải duyệt.
-- Có ba chức: Chủ liên minh, Phó và Thành viên. Chủ muốn rời đi thì phải giao quyền trước.
+- Tên 3 đến 24 ký tự, ký hiệu 2 đến 4 ký tự. Nhập sai thì màn lập liên minh nói rõ sai ở đâu.
+- **Huy hiệu:** 4 hình khiên, 8 dấu hiệu, chủ và phó đổi được.
+- **Hồ sơ:** thông báo cho thành viên (tối đa 300 ký tự), giới thiệu cho người ngoài đọc (tối đa 120 ký tự), Bậc Trại tối thiểu để vào.
+
+| Bậc | Chức | Được làm |
+| --- | --- | --- |
+| R5 | Chủ liên minh | Toàn quyền. Muốn rời đi thì phải giao quyền trước |
+| R4 | Phó | Cắm và tháo cờ, tuyên chiến, sửa hồ sơ, phong bậc R1 đến R3, mời người bậc thấp hơn ra |
+| R3 | Tinh anh | Duyệt người xin vào |
+| R2 | Nòng cốt | Bậc ghi nhận |
+| R1 | Thành viên | Người mới vào |
+
+- **Cống hiến:** bảng xếp theo điểm tài nguyên đã góp và số việc đã giúp, có bảng tuần (tính lại 22 giờ tối Chủ nhật) và bảng tổng. Chưa đổi được thành thưởng.
+- **Lực chiến liên minh:** cộng 50 người cao nhất, như bảng xếp hạng.
 
 ## ✅ Kho chung và viện trợ
 
