@@ -117,11 +117,11 @@ function Enlist({ onSignedIn, onCharge, onRefused }: Entry) {
       {shownError && <p className="error" role="alert">{shownError}</p>}
       <div className="consent">
         <input type="checkbox" id="agree-terms" aria-label="Tôi đồng ý với Điều khoản sử dụng" required checked={terms} disabled={busy} onChange={(e) => { setTerms(e.target.checked); setError(null); }} />
-        <span><label htmlFor="agree-terms">Tôi đồng ý với </label><Policy label="Điều khoản sử dụng" />.</span>
+        <span><label htmlFor="agree-terms">Tôi đồng ý với </label><Policy start={1} label="Điều khoản sử dụng" />.</span>
       </div>
       <div className="consent">
         <input type="checkbox" id="agree-privacy" aria-label="Tôi đồng ý cho xử lý dữ liệu theo Chính sách dữ liệu cá nhân" required checked={privacy} disabled={busy} onChange={(e) => { setPrivacy(e.target.checked); setError(null); }} />
-        <span><label htmlFor="agree-privacy">Tôi đồng ý cho xử lý dữ liệu theo </label><Policy privacy label="Chính sách dữ liệu cá nhân" />.</span>
+        <span><label htmlFor="agree-privacy">Tôi đồng ý cho xử lý dữ liệu theo </label><Policy start={2} label="Chính sách dữ liệu cá nhân" />.</span>
       </div>
       <div className="deeds"><button className="forge" disabled={busy || !terms || !privacy}>{busy ? "Đang ghi tên…" : "Ghi danh"}</button></div>
     </form>
