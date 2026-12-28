@@ -1,11 +1,11 @@
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from "react";
-import { BUILDING, BUILDINGS, NEW_BUILDING, canPay, canPlace, countTroops, freeBuilders, freeSpot, isStanding, campScale, marksOf, parseTroop, plotSize, upgradeBlocked, upgradePrice, atMaxSize, carveBlocked, openQuirks, isShip, isFlyer, type Troop, CRAFTS, SIZE_NAME, sickCount, untidyYards, type Building, type CampState, type Faction, type Origin } from "@game/shared";
+import { BUILDING, BUILDINGS, NEW_BUILDING, canPay, canPlace, countTroops, freeBuilders, freeSpot, isStanding, campScale, marksOf, parseTroop, plotSize, upgradeBlocked, upgradePrice, atMaxSize, carveBlocked, openQuirks, isShip, isFlyer, type Troop, CRAFTS, SIZE_NAME, sickCount, untidyYards, yardReady, PRODUCER, GOOD_NAME, type Building, type CampState, type Faction, type Origin } from "@game/shared";
 import { audio } from "../fx/audio.ts";
 import { LOW } from "../screen.ts";
 import { CAMP_FLAT } from "../game/campGround.ts";
 import type { CampHouse } from "../game/campScene.ts";
 import type { MapView } from "../game/MapView.ts";
-import { Icon, buildingLook, duration, type Run } from "./common.tsx";
+import { Icon, buildingLook, duration, num, type Run } from "./common.tsx";
 
 interface Props { camp: CampState; faction: Faction; origin: Origin; now: number; /** Ngày thứ mấy của thế giới. */ day: number; /** Tốc độ chơi thử, để tính sang ngày mới. */ pace: number; run: Run; placing: Building | null; onPlaced: () => void; onBuildMenu: () => void; onOpen: (building: Building) => void; /** Nơi vẽ cảnh trại. */ stage: MapView | null; /** Máy không vẽ được cảnh thì hiện hình tĩnh. */ flat: boolean }
 interface Drag { building: Building; x: number; y: number; offsetX: number; offsetY: number }
@@ -233,9 +233,10 @@ export function CampScreen({ camp, faction, origin, now, day, pace, run, placing
     }
   };
   const untidy = untidyYards(camp, pace);
-  // Một lần bấm là dọn hết các bãi, bụi tung ở từng bãi.
+  // Một lần bấm là thu và dọn hết các bãi, bụi tung ở từng bãi.
   const tidy = async () => {
-    if (await run({ t: "tidy" })) for (const b of untidy) stage?.puffCamp(b);
+    const done = BUILDINGS.filter((b) => yardReady(camp, b) || untidy.includes(b));
+    if (await run({ t: "tidy" })) for (const b of done) stage?.puffCamp(b);
   };
   const unbuilt = BUILDINGS.filter((b) => !isStanding(camp, b));
   const growing = openQuirks(camp).length > 0 || CRAFTS.some((c) => carveBlocked(camp, c, day) === null);
@@ -290,7 +291,7 @@ export function CampScreen({ camp, faction, origin, now, day, pace, run, placing
                   {level > 0 && !single && <span className="pips">{[1, 2, 3].map((n) => <s key={n} className={n <= level ? "on" : ""} />)}</span>}
                 </span>
                 {!arranging && !placing && (house.broken ? <i className="bubble bad" title="Đang hư, chỉ làm được một nửa">Hư</i>
-                  : untidy.includes(id) && !job ? <button className="bubble tidy" onClick={tidy} aria-label="Dọn các bãi" title="Dọn các bãi"><Icon name="nghe_hai_luom" size={28} /></button>
+                  : yardReady(camp, id) || (untidy.includes(id) && !job) ? <button className="bubble tidy" onClick={tidy} aria-label="Thu tài nguyên" title={yardReady(camp, id) ? `Thu ${num(yardReady(camp, id))} ${GOOD_NAME[PRODUCER[id]!].toLowerCase()}` : "Dọn bãi"}>{yardReady(camp, id) ? <Icon name={PRODUCER[id]!} size={28} /> : <Icon name="nghe_hai_luom" size={28} />}</button>
                   : hurt ? <i className="bubble" title="Có lính cần chữa"><Icon name="benh" size={26} /></i>
                   : ready && <i className="bubble up" title={id === "nha_chinh" ? "Lên Bậc Trại hoặc chọn nét riêng được" : "Nới nhà được"}><Icon name="nang_cap" size={26} /></i>)}
                 {job && <span className="timer"><i style={{ width: `${Math.min(1, 1 - (job.endAt - now) / (job.endAt - job.startAt)) * 100}%` }} /><em>{duration((job.endAt - now) / 1000)}</em></span>}
