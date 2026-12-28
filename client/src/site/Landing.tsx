@@ -5,7 +5,7 @@ import { Army } from "./pages/Army.tsx";
 import { Hall, SHOWN_GENERALS } from "./pages/Hall.tsx";
 import { Depths } from "./pages/Play.tsx";
 import { SiteFooter, SiteNav, enlist } from "./pages/SiteNav.tsx";
-import { bossFigures, figure, thumb } from "./pictures.ts";
+import { bossFigures, thumb } from "./pictures.ts";
 import "./pages/pages.css";
 
 export function Landing({ children }: { children: ReactNode }) {
@@ -51,12 +51,6 @@ export function Landing({ children }: { children: ReactNode }) {
           <h2>Càng xuống sâu, đất càng dữ</h2>
           <Depths />
           <p className="see-more"><a href="#loi-choi">Cách chơi từ đầu tới cuối</a></p>
-        </section>
-
-        <section className="fair">
-          <img src={figure("trum_cua_ganh_cho")} alt="" loading="lazy" />
-          <h2>Không bán gì bằng tiền thật</h2>
-          <p>Không gói nạp, không tiền mua được, không quay thưởng. Lực chiến của mỗi người đều do chính họ cày ra.</p>
         </section>
 
         <section className="fire">
