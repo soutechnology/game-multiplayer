@@ -39,7 +39,7 @@ export function CraftPanel(props: Props & { children?: ReactNode }) {
       {camp.craft.resplit && <Resplit {...props} />}
       <Tabs value={page} options={[["len", "Lên bậc"], ["net", "Nét riêng", openQuirks(camp).length > 0], ["trai", "Trại"]]} onChange={setPage} />
       {page === "len" && (
-        <>
+        <div className="cols">
           <div className="study">
             <h3>Lên Bậc Trại {marks + 1}</h3>
             <p className="muted">Một nghề bất kỳ đủ {num(price.points)} điểm, cộng giá:</p>
@@ -54,18 +54,20 @@ export function CraftPanel(props: Props & { children?: ReactNode }) {
             <h3>Năm nghề</h3>
             {CRAFTS.map((id) => <CraftRow key={id} id={id} points={price.points} {...props} />)}
           </div>
-        </>
+        </div>
       )}
       {page === "net" && <Quirks {...props} />}
       {page === "trai" && (
-        <>
-          <Size camp={camp} />
-          {props.children}
+        <div className="cols">
+          <div className="col">
+            <Size camp={camp} />
+            {props.children}
+          </div>
           <details>
             <summary>Mỗi Bậc Trại mở ra những gì</summary>
             {MILESTONES.map(([m, text]) => <p key={`${m}${text}`} className={`gain ${m <= marks ? "muted" : ""}`}><span>Bậc Trại {m}</span><span>{text}{m <= marks && ", đã có"}</span></p>)}
           </details>
-        </>
+        </div>
       )}
     </>
   );
@@ -122,7 +124,7 @@ function Quirks({ camp, run }: Props) {
   const later = QUIRK_MARKS.find((m) => marks < m);
   const [changing, setChanging] = useState<number | null>(null);
   return (
-    <div className="block">
+    <div className="block luoi">
       <h3>Nét riêng của trại</h3>
       {open.length === 0 && <p className="muted">Tới Bậc Trại {QUIRK_MARKS[0]} thì chọn nét riêng đầu tiên, một trong ba.</p>}
       {open.map((m) => {
@@ -136,7 +138,7 @@ function Quirks({ camp, run }: Props) {
           );
         }
         return (
-          <div key={m} className="study">
+          <div key={m} className="study luoi">
             <p>{own ? "Đổi sang nét khác. Mỗi mùa chỉ đổi được một lần, cho cả trại." : `Bậc Trại ${m}: chọn một nét, có ngay lập tức.`}</p>
             {QUIRKS.filter((q) => QUIRK[q].marks === m && q !== own).map((q) => (
               <div key={q} className="skill">

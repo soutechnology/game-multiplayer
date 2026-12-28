@@ -11,7 +11,7 @@ export function ReportPanel({ reports, onShow, onClose }: { reports: readonly Re
   return (
     <Sheet title="Nhật ký" icon={<Icon name="kham_pha" size={52} />} onClose={onClose} wide>
       {reports.length === 0 && <p className="muted">Chưa có gì. Trận đánh và chuyến thu thập sẽ được ghi lại ở đây.</p>}
-      {reports.map((r) => <Entry key={r.id} report={r} onShow={onShow} />)}
+      <div className="luoi">{reports.map((r) => <Entry key={r.id} report={r} onShow={onShow} />)}</div>
     </Sheet>
   );
 }
