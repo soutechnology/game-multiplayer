@@ -1152,7 +1152,12 @@ export class World {
     const solo = isSolo(army);
     const air = isAirborne({ ...army.troops, ...army.wounded });
     if (solo && (siege || boss)) throw new CommandError(boss ? "Đánh trùm phải có lính đi cùng tướng." : "Vây và giữ rào trại phải có lính đi cùng tướng.");
-    if (boss) return this.sendToBoss(player, army, at, this.bosses.aim(player, army, boss, now), now);
+    if (boss) {
+      const aimed = this.bosses.aim(player, army, boss, now);
+      // Trùm ở vành trong thì cũng phải qua được ải mới đưa quân tới.
+      this.requireOpen(Math.floor(aimed.spot[0]), Math.floor(aimed.spot[1]), now, player);
+      return this.sendToBoss(player, army, at, aimed, now);
+    }
     const gate = !raid && !siege && !found ? this.passes.at(player.faction, x, y) : undefined;
     if (gate) {
       // Cả phe đều biết đường tới ải của mình, nên không cần mở mây trước.

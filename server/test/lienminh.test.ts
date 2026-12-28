@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { DEFAULT_TUNING, FLAG, countTroops, fight, ringAt, type AllyState, type ChatLine, type FlagView } from "@game/shared";
+import { ALLIANCE, DEFAULT_TUNING, FLAG, countTroops, fight, ringAt, type AllyState, type ChatLine, type FlagView } from "@game/shared";
 import { KEEP_BATTLE_DAYS, type LoggedArmy } from "../src/battleLog.ts";
 import { Device, clearFog, crowd, login, openGround, reboot, sql, terrainNow } from "./device.ts";
 
@@ -72,6 +72,31 @@ describe("liên minh", () => {
     expect(await binh.command({ t: "allyStarter" })).toBeNull();
     await binh.until(() => state(binh)?.members.length === 2);
     expect(await binh.command({ t: "allyStarter" })).toMatch(/đang ở trong/);
+  });
+
+  it("không ai tự đặt được ký hiệu hay tên dành cho liên minh làm quen", async () => {
+    const [khach, moi] = await crowd(1, ["Phe Khác", "lam_uoc"], ["Mới", "sa_lu"]) as [Device, Device];
+    for (const tag of ["LQ5", "lq1", "LQ5B"]) expect(await khach.command({ t: "allyCreate", name: "Giữ Chỗ", tag, color: 1 })).toMatch(/dành riêng/);
+    expect(await khach.command({ t: "allyCreate", name: "Làm Quen Sa Lữ", tag: "GIA", color: 1 })).toMatch(/dành riêng/);
+    expect(await moi.command({ t: "allyStarter" })).toBeNull();
+  });
+
+  it("liên minh làm quen đầy thì người sau được vào liên minh làm quen kế tiếp", async () => {
+    const [an, binh, chi] = await crowd(1, ["Mới Một", "sa_lu"], ["Mới Hai", "sa_lu"], ["Mới Ba", "sa_lu"]) as [Device, Device, Device];
+    expect(await an.command({ t: "allyStarter" })).toBeNull();
+    const full = ALLIANCE.maxMembers;
+    Object.assign(ALLIANCE, { maxMembers: 1 });
+    try {
+      expect(await binh.command({ t: "allyStarter" })).toBeNull();
+      await binh.until(() => state(binh) !== null);
+      expect(state(binh)).toMatchObject({ tag: "LQ5B", rank: "chu" });
+      Object.assign(ALLIANCE, { maxMembers: 2 });
+      expect(await chi.command({ t: "allyStarter" })).toBeNull();
+      await chi.until(() => state(chi) !== null);
+      expect(state(chi)).toMatchObject({ tag: "LQ5", rank: "thanh_vien" });
+    } finally {
+      Object.assign(ALLIANCE, { maxMembers: full });
+    }
   });
 
   it("góp kho có mức trần, chỉ chủ liên minh được nghiên cứu, còn nguyên sau khi khởi động lại", async () => {

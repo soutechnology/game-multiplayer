@@ -36,6 +36,20 @@ describe("sự kiện theo mùa", () => {
     await binh.until(() => binh.all("opening").at(-1)?.events.danh_sach.length === 1);
   });
 
+  it("vào hay rời liên minh không được tính là giúp đồng minh", async () => {
+    await register("Chủ");
+    await register("Cày");
+    await restart(async () => { await set(setting([{ ...event, viec: "friends", moc: 3 }])); });
+    const chu = await login("Chủ");
+    const cay = await login("Cày");
+    expect(await chu.command({ t: "allyStarter" })).toBeNull();
+    for (let i = 0; i < 3; i++) {
+      expect(await cay.command({ t: "allyStarter" })).toBeNull();
+      expect(await cay.command({ t: "allyLeave" })).toBeNull();
+    }
+    expect(await cay.command({ t: "claim_event", event: "thu" })).toBe("Bạn chưa đạt mốc của sự kiện này.");
+  });
+
   it("lịch có sẵn của cả bốn mùa lưu được và nằm trong trần mỗi tuần", () => {
     const { tran } = SETTINGS.su_kien.parse(undefined);
     for (const season of SEASONS) {

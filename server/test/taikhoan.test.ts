@@ -197,6 +197,31 @@ describe("khóa tài khoản", () => {
   });
 });
 
+describe("giới hạn kết nối", () => {
+  it("một tài khoản chỉ mở được chừng này máy một lúc, đóng bớt thì vào lại được", async () => {
+    const token = await register("Nhiều Máy");
+    const mine = await Promise.all(Array.from({ length: 8 }, () => Device.join(token)));
+    const extra = new Device();
+    await new Promise((resolve) => extra.socket.once("open", resolve));
+    extra.send({ t: "hello", token, device: "web" });
+    await extra.until(() => extra.closeCode === 4429);
+    mine[0]!.socket.close();
+    await mine[0]!.until(() => mine[0]!.closeCode !== 0);
+    await expect.poll(async () => {
+      const retry = new Device();
+      await new Promise((resolve) => retry.socket.once("open", resolve));
+      retry.send({ t: "hello", token, device: "web" });
+      await retry.until(() => retry.closeCode !== 0 || retry.all("welcome").length > 0);
+      return retry.closeCode;
+    }).toBe(0);
+  });
+
+  it("một địa chỉ không giữ được quá nhiều kết nối chưa chào", async () => {
+    const idle = Array.from({ length: 60 }, () => new Device());
+    await expect.poll(() => idle.filter((d) => d.closeCode === 4429).length).toBe(10);
+  });
+});
+
 describe("báo cáo chat", () => {
   it("gộp theo dòng; xử lý thì xóa dòng ở mọi máy và cấm chat, bỏ qua thì để nguyên", async () => {
     const admin = await signIn();
