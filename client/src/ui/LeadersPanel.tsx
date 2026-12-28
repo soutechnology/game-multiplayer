@@ -2,7 +2,7 @@ import { useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import {
   BOND, FACTION_NAME, GENERAL, GENERALS, GROUNDS, GROUND_NAME, RAGE_BEATS, RARITY_NAME, SHARDS, SKILLS, SKILL_MAX,
   FLAME_NAME, leaderAid,
-  bondOf, countTroops, expToNext, favourName, isGrave, leaderBusy, leaderHp, leaderCap, levelForSkill, orderText, ownedLeaders, skillBlocked, skillCost, skillText, unlockBlocked, unlockCost,
+  bondOf, countTroops, expToNext, favourName, isGrave, leaderBusy, leaderHp, leaderCap, levelForSkill, nextSkillText, orderText, ownedLeaders, skillBlocked, skillCost, skillText, unlockBlocked, unlockCost,
   tuning, FORCE_NAME, forceOf,
   type CampState, type General, type Ground, type Lead, type OwnedLeader, type Troops, flameRules
 } from "@game/shared";
@@ -138,12 +138,14 @@ const NeedStone = ({ camp, onBuild }: { camp: CampState; onBuild: () => void }) 
   ? <div className="need-stone"><p className="stop">Dựng Đá Khắc Tên thì mới chiêu mộ và rèn kỹ năng được.</p><button className="stone quiet" onClick={onBuild}>Xem Đá Khắc Tên</button></div> : null);
 
 function Skill({ general, index, level, children }: { general: General; index: number; level: number; children?: ReactNode }) {
+  const next = nextSkillText(general, index, level);
   return (
     <div className="skill-stone">
       <span className="cell"><Icon name={SKILL_ICON[index]!} size={40} /></span>
-      <div><strong>{SKILLS[index]}</strong><i className="gems" role="img" aria-label={`Cấp ${level} trên ${SKILL_MAX}`}>{Array.from({ length: SKILL_MAX }, (_, i) => <i key={i} className={i < level ? "" : "off"} />)}</i></div>
+      <div><strong>{SKILLS[index]}</strong><span className="skill-level">Cấp {level}/{SKILL_MAX}</span><i className="gems" role="img" aria-label={`Cấp ${level} trên ${SKILL_MAX}`}>{Array.from({ length: SKILL_MAX }, (_, i) => <i key={i} className={i < level ? "" : "off"} />)}</i></div>
       {children}
       <p>{skillText(general, index, level)}{index === 0 && orderMax(general, level)}</p>
+      {next !== null && <p className="skill-next">{next ? <><b>Cấp {level + 1}:</b> {next}</> : "Kỹ năng này lên cấp không mạnh thêm."}</p>}
     </div>
   );
 }
@@ -159,7 +161,7 @@ function Skills({ general, own, camp, run, onBuild }: { general: General; own: O
         const early = cost !== null && own.level < levelForSkill(level + 1);
         return (
           <Skill key={title} general={general} index={i} level={level}>
-            {cost === null ? <small>Cao nhất</small> : early ? <small>Cần tướng cấp {levelForSkill(level + 1)}</small>
+            {cost === null ? <small>Cao nhất</small> : early ? <small>Cần tướng cấp {levelForSkill(level + 1)}<br />và {cost} mảnh</small>
               : <button className="stone" disabled={skillBlocked(camp, general, i) !== null} onClick={() => void run({ t: "leaderSkill", general, skill: i })}>Rèn, {cost} mảnh</button>}
             {i === GROUND_SKILL && (
               <div className="grounds" role="group" aria-label="Loại đất quen đánh">
@@ -209,6 +211,7 @@ function Recruit({ general, camp, busy, now, pace, run, onBuild }: { general: Ge
         </>
       )}
       <Bond general={general} />
+      <p className="help">Chiêu mộ xong mới rèn được. Kỹ năng bắt đầu ở cấp 1, rèn bằng mảnh tướng, và cần tướng cấp {levelForSkill(2)}, {levelForSkill(3)}, {levelForSkill(4)}, {levelForSkill(5)} để lên cấp 2, 3, 4, 5.</p>
       {SKILLS.map((title, i) => <Skill key={title} general={general} index={i} level={1} />)}
       <ShardHelp />
     </div>
