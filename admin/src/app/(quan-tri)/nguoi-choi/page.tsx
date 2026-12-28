@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import { TableLoading } from "../../../lib/Loading.tsx";
 import { Button, Group, Table, TableScrollContainer, TableTbody, TableTd, TableTh, TableThead, TableTr, Text, TextInput } from "@mantine/core";
 import type { Metadata } from "next";
 import Form from "next/form";
@@ -16,7 +18,6 @@ export default async function Page({ searchParams }: PageProps<"/nguoi-choi">) {
   const query = typeof q === "string" ? q.slice(0, 40) : "";
   const filter = PLAYER_FILTERS.find((f) => f === loc) ?? "tat_ca";
   const path = (f: PlayerFilter) => `?${new URLSearchParams({ ...(query && { q: query }), ...(f !== "tat_ca" && { loc: f }) })}`;
-  const { data, error } = await load<PlayerList>(`/players${path(filter)}`);
   return (
     <>
       <PageHead title="Người chơi">
@@ -29,6 +30,17 @@ export default async function Page({ searchParams }: PageProps<"/nguoi-choi">) {
         </Form>
       </PageHead>
       <LinkTabs label="Lọc" items={PLAYER_FILTERS.map((f) => ({ href: `/nguoi-choi${path(f)}`, name: FILTER[f], active: f === filter }))} />
+      <Suspense key={path(filter)} fallback={<TableLoading />}>
+        <Results search={path(filter)} query={query} filter={filter} />
+      </Suspense>
+    </>
+  );
+}
+
+async function Results({ search, query, filter }: { search: string; query: string; filter: PlayerFilter }) {
+  const { data, error } = await load<PlayerList>(`/players${search}`);
+  return (
+    <>
       {error && <Say tone="bad">{error}</Say>}
       {data && (
         <Panel>

@@ -1,6 +1,7 @@
 "use client";
 
 import { ActionIcon, AppShell, AppShellHeader, AppShellMain, AppShellNavbar, AppShellSection, Badge, Burger, Group, Indicator, Menu, MenuDropdown, MenuItem, MenuTarget, NativeSelect, NavLink, ScrollArea, Stack, Text, Tooltip, Button } from "@mantine/core";
+import { LinkProgress, Progress } from "./Loading.tsx";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, useTransition, type ReactNode } from "react";
@@ -39,7 +40,7 @@ export function Shell({ waiting, startNarrow, worlds, chosen, name, notices, chi
       <NavLink key={to} component={Link} href={to} active={active} variant="filled" className="navlink" onClick={() => setOpen(false)} aria-current={active ? "page" : undefined}
         aria-label={count ? `${label}, ${count} việc chờ` : label}
         label={<span className="when-wide">{label}</span>}
-        leftSection={<Indicator disabled={!count} color="yellow" size={8} className="only-narrow-dot"><Icon name={icon} size={18} /></Indicator>}
+        leftSection={<><LinkProgress /><Indicator disabled={!count} color="yellow" size={8} className="only-narrow-dot"><Icon name={icon} size={18} /></Indicator></>}
         rightSection={count ? <Badge className="when-wide" color="yellow.4" c="dark" size="sm">{count}</Badge> : null}
       />
     );
@@ -52,6 +53,7 @@ export function Shell({ waiting, startNarrow, worlds, chosen, name, notices, chi
       padding={{ base: "sm", sm: "md" }}
     >
       <AppShellHeader>
+        {pending && <Progress label="Đang xử lý…" />}
         <Group h="100%" px="sm" justify="space-between" wrap="nowrap" gap="xs">
           <Group wrap="nowrap" gap="xs" miw={0}>
             <Indicator disabled={open || !total} color="yellow" size={9} hiddenFrom="sm"><Burger opened={open} onClick={() => setOpen(!open)} size="sm" hiddenFrom="sm" aria-label={open ? "Đóng menu" : "Mở menu"} /></Indicator>

@@ -6,6 +6,7 @@ import {
 } from "@game/shared";
 import { Confirm, listBag } from "./AlliancePanel.tsx";
 import { Cost, Icon, Sheet, Slider, duration, num, type Run } from "./common.tsx";
+import { Select } from "./Select.tsx";
 
 /** Có việc cần người chơi quyết: lời gửi riêng, hoặc hiệp định đang thiếu hàng. */
 export const tradeCalls = (trade: TradeState, playerId: string): boolean =>
@@ -143,16 +144,16 @@ function OfferForm({ trade, camp, pace, to, run, onDone }: Props & { onDone: () 
       <Swap pay={bags.give} get={afterFee(bags.want, tradeFee(camp, trade.markUntil !== null))} days={days} />
       <p className="muted">Dọc đường hao {TRADE.fee * (trade.markUntil ? 200 : 100)}%, đã trừ vào số bạn nhận.</p>
       <label className="field">Đổi trong bao lâu
-        <select value={days} onChange={(e) => setDays(Number(e.target.value))}>
+        <Select value={days} onChange={(v) => setDays(Number(v))}>
           <option value={1}>Một lần</option>
           {Array.from({ length: TRADE.maxDays - 1 }, (_, i) => i + 2).map((n) => <option key={n} value={n}>Hiệp định {n} ngày, mỗi ngày một lần</option>)}
-        </select>
+        </Select>
       </label>
       <label className="field">Đường đi của hàng
-        <select value={route} onChange={(e) => setRoute(e.target.value as Route)}>
+        <Select value={route} onChange={(v) => setRoute(v as Route)}>
           <option value="thang">Đi thẳng, nhanh</option>
           <option value="vong">Đi vòng vùng rìa, lâu hơn</option>
-        </select>
+        </Select>
       </label>
       <p className="muted">{route === "thang" ? "Nếu đường thẳng đi qua vùng giữa, phe thứ ba chặn được và lấy tối đa một nửa số hàng." : "Hàng tránh vùng giữa nên không bị cướp, trừ khi một trong hai trại nằm ở vùng giữa."}</p>
       {days > 1 && (

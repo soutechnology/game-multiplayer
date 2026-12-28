@@ -27,7 +27,7 @@ npm run tao-quan-tri -- ten-quan-tri   # in mật khẩu và mã QR một lần;
 npm run dev:admin                      # http://localhost:3000, máy chủ game phải đang chạy
 ```
 
-Đăng nhập cần mật khẩu và mã 6 số từ ứng dụng xác thực. Phiên dài 12 giờ. Biến `GAME_ADMIN_URL` là địa chỉ cổng quản trị nếu hai bên chạy khác máy.
+Đăng nhập cần mật khẩu và mã 6 số từ ứng dụng xác thực. Đặt `ADMIN_PASSWORD` cho máy chủ game thì chỉ cần mật khẩu đó. Phiên dài 12 giờ. Biến `GAME_ADMIN_URL` là địa chỉ cổng quản trị nếu hai bên chạy khác máy.
 
 Trang quản trị không đụng thẳng vào cơ sở dữ liệu mà gọi cổng quản trị (8090) của máy chủ game, vì thế giới đang chạy nằm trong bộ nhớ của máy chủ đó. Các việc làm được trên trang nằm ở [Trang quản trị](quan-tri.md).
 
