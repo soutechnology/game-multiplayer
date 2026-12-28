@@ -66,13 +66,14 @@ describe("đi lấy vật liệu", () => {
     for (const site of find().slice(0, 8)) if (await device.command({ t: "dispatch", troops: { "vach_da:1": campRow(device.camp).capacity }, x: site.x, y: site.y }) === null) { sent = site; break; }
     expect(sent).toMatchObject({ kind: "node", resource: "cat_min" });
     const gathered = () => device.all("report").map((r) => r.report).find((r): r is Extract<Report, { kind: "gather" }> => r.kind === "gather");
-    await device.until(() => gathered() !== undefined, 60_000);
+    // Bãi gần nhất xa hay gần tùy chỗ trại được cấp, có khi cả chuyến đi về mất hơn một phút.
+    await device.until(() => gathered() !== undefined, 150_000);
     const { trip } = campRow(device.camp);
     const full = Math.min(trip, sent!.kind === "node" ? sent!.points : 0) / trip;
     expect(gathered()).toMatchObject({ resource: "cat_min", amount: Math.floor(30 * full) });
     expect(gathered()!.extra).toBeUndefined();
     expect(device.camp.lore.materials.cat_min).toBeGreaterThanOrEqual(Math.floor(30 * full));
-  }, 90_000);
+  }, 180_000);
 
   it("treo bán vật liệu ở chợ, người khác mua thì vào đúng kho ngay", async () => {
     await crowd(1, ["BanNhua", "ky_nguyen"], ["MuaNhua", "ky_nguyen"]);
