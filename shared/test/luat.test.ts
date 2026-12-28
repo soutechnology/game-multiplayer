@@ -133,8 +133,6 @@ describe("số khớp bản thiết kế", () => {
     expect(income.luong).toBe(income.go);
     expect(canPlace(camp, "ruong", 1, 5)).toBe(true);
     expect(canPlace(camp, "ruong", 8, 7)).toBe(false);
-    // Dựng nhà nào trước cũng được, trừ Hố Đá Lửa và Vách Tổ.
-    expect(BUILDINGS.filter((b) => b !== "nha_chinh" && upgradeBlocked(camp, b))).toEqual(["mo_quang", "vach_to"]);
   });
 
   it("nhà nào cũng lên được cỡ lớn nhất, bằng nghề liên quan hoặc bằng Bậc Trại", () => {
@@ -225,6 +223,16 @@ describe("nhiệm vụ tân thủ", () => {
     expect(QUESTS.some((q) => questDone(camp, q))).toBe(false);
     camp.craft.ranks.do_duong = 4;
     expect(QUESTS.filter((q) => questDone(camp, q)).map((q) => q.id)).toEqual(["marks_1", "marks_2", "marks_4"]);
+  });
+
+  it("trại mới chỉ dựng được ba nhà đầu, và nhiệm vụ không bao giờ chỉ tới nhà còn khoá", () => {
+    const camp = newCamp(T0);
+    expect(BUILDINGS.filter((b) => !isStanding(camp, b) && upgradeBlocked(camp, b) === null)).toEqual(["ruong", "xuong_go", "trai_bo"]);
+    let reached = 0;
+    for (const { goal, title } of QUESTS) {
+      if (goal.kind === "marks") reached = goal.count;
+      if (goal.kind === "building") expect(BUILDING[goal.building].marks ?? 0, title).toBeLessThanOrEqual(reached);
+    }
   });
 
   it("làm lần lượt tới Bậc Trại 6 thì quà luôn đủ, không cần đi lấy thêm", () => {

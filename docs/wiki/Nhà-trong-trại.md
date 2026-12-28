@@ -1,4 +1,4 @@
-Lúc đầu chỉ có Lều Thủ Lĩnh. Mười bốn nhà còn lại bạn tự dựng, thích nhà nào trước cũng được và đặt đâu cũng được. Vị trí không ảnh hưởng sức mạnh, dời nhà lúc nào cũng miễn phí bằng nút **Sắp xếp trại**.
+Lúc đầu chỉ có Lều Thủ Lĩnh. Mười bốn nhà còn lại bạn tự dựng và đặt đâu cũng được. Trại mới chỉ dựng được Bãi Hái Lượm, Bãi Đốn Gỗ và Bãi Tập Giáo, các nhà khác mở dần khi lên Bậc Trại. Vị trí không ảnh hưởng sức mạnh, dời nhà lúc nào cũng miễn phí bằng nút **Sắp xếp trại**.
 
 - Dựng nhà mới: 50 thức ăn, 150 gỗ, 10 giây.
 - Có 2 đội xây, nên làm được hai nhà cùng lúc.
@@ -21,20 +21,20 @@ Lúc đầu chỉ có Lều Thủ Lĩnh. Mười bốn nhà còn lại bạn t�
 | Nhà | Dùng để | Nghề giúp nới |
 | --- | --- | --- |
 | **Lều Thủ Lĩnh** | Nơi nâng Bậc Trại. Bậc càng cao thì trại càng to: thêm đạo quân, thêm lính mỗi đạo và thêm chỗ ở. | Chỉ có một cỡ |
-| **Hàng Rào Cọc** | Giữ trại khi bị vây. Rào càng lớn thì địch phá càng lâu. | Săn đánh |
+| **Hàng Rào Cọc** (cần Bậc Trại 3) | Giữ trại khi bị vây. Rào càng lớn thì địch phá càng lâu. | Săn đánh |
 | **Bãi Hái Lượm** | Cho thức ăn đều đặn, cả khi bạn thoát game. | Hái lượm |
 | **Bãi Đốn Gỗ** | Cho gỗ đều đặn, cả khi bạn thoát game. | Hái lượm |
-| **Bãi Đá** | Cho đá đều đặn. Từ Bậc Trại 7 thì cần đá. | Hái lượm |
+| **Bãi Đá** (cần Bậc Trại 4) | Cho đá đều đặn. Từ Bậc Trại 7 thì cần đá. | Hái lượm |
 | **Hố Đá Lửa** (cần Bậc Trại 18) | Cho đá lửa, dùng luyện lính bậc 3 trở lên. | Hái lượm |
 | **Bãi Tập Giáo** | Luyện lính bộ. Bãi càng lớn, mỗi mẻ càng nhiều lính. | Săn đánh |
-| **Bãi Tập Ném** | Luyện lính bắn và ném. | Săn đánh |
-| **Bãi Thuần Thú** | Luyện lính cưỡi thú. | Săn đánh |
+| **Bãi Tập Ném** (cần Bậc Trại 6) | Luyện lính bắn và ném. | Săn đánh |
+| **Bãi Thuần Thú** (cần Bậc Trại 10) | Luyện lính cưỡi thú. | Săn đánh |
 | **Vách Tổ** (cần Bậc Trại 24) | Luyện [quân bay](Qu%C3%A2n-bay). | Săn đánh |
-| **Lều Lá Thuốc** | Chỗ nằm cho lính bị thương sau trận. | Quây quần |
-| **Hố Trữ** | Phần của cải không ai cướp được khi có đánh nhau giữa người chơi. | Hái lượm |
-| **Vòng Kể Chuyện** | Học bậc lính mới. Vòng càng lớn thì học càng nhanh. | Chế tác |
-| **Lửa Hội** | Nơi gặp gỡ đồng minh. | Chỉ có một cỡ |
-| **Đá Khắc Tên** | Nơi chiêu mộ tướng và rèn kỹ năng cho họ. | Chỉ có một cỡ |
+| **Lều Lá Thuốc** (cần Bậc Trại 2) | Chỗ nằm cho lính bị thương sau trận. | Quây quần |
+| **Hố Trữ** (cần Bậc Trại 5) | Phần của cải không ai cướp được khi có đánh nhau giữa người chơi. | Hái lượm |
+| **Vòng Kể Chuyện** (cần Bậc Trại 6) | Học bậc lính mới. Vòng càng lớn thì học càng nhanh. | Chế tác |
+| **Lửa Hội** (cần Bậc Trại 4) | Nơi gặp gỡ đồng minh. | Chỉ có một cỡ |
+| **Đá Khắc Tên** (cần Bậc Trại 8) | Nơi chiêu mộ tướng và rèn kỹ năng cho họ. | Chỉ có một cỡ |
 
 ## Ba cỡ nhà
 
