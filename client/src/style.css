@@ -580,7 +580,7 @@ input[type="range"]:disabled { opacity: 0.5; cursor: default; }
 /* Chuyển động. Chỉ dùng opacity, scale và translate để máy yếu vẫn mượt. */
 .sheet-back.open { animation: fade 0.18s ease-out; }
 .sheet-back.open > .sheet, .gift-notice > div { animation: pop 0.24s cubic-bezier(0.2, 1.3, 0.4, 1); }
-.sheet-back.swap > .sheet { animation: slide 0.18s ease-out; }
+.sheet-back.switched > .sheet { animation: slide 0.18s ease-out; }
 .sheet-back.closing { pointer-events: none; animation: fade 0.16s ease-in reverse forwards; }
 .sheet-back.closing > .sheet { animation: sink 0.16s ease-in forwards; }
 .tab-page { display: grid; gap: 12px; min-width: 0; animation: slide 0.2s ease-out; }
@@ -716,7 +716,7 @@ li:has(> .gained) > .icon { animation: bump 0.5s cubic-bezier(0.34, 1.8, 0.64, 1
 .quest.ready { border-image: var(--the-chon) / 18px stretch; background-image: linear-gradient(#f5c362, #f5c362); }
 /* Thùng đồ: khung đá buộc dây như phòng tướng. Ngăn đồ bên trái, ô đồ ở giữa, món đang soi bên phải. */
 .bag { position: relative; display: grid; grid-template: auto minmax(0, 1fr) / 156px minmax(0, 1fr) 286px; gap: 12px 14px; width: 100%; max-width: 940px; height: min(100%, 580px); padding: 30px 30px 30px; border-image: url("/ui/ui_khung_da@2x.webp") 128 fill / 64px stretch; border-radius: 18px; color: #e9dcc2; box-shadow: 0 14px 26px rgb(6 5 10 / 0.7); }
-.sheet-back.open > .bag, .sheet-back.swap > .bag { animation: pop 0.24s cubic-bezier(0.2, 1.3, 0.4, 1); }
+.sheet-back.open > .bag, .sheet-back.switched > .bag { animation: pop 0.24s cubic-bezier(0.2, 1.3, 0.4, 1); }
 .sheet-back.closing > .bag { animation: sink 0.16s ease-in forwards; }
 .bag::before { content: ""; position: absolute; left: 50%; top: 0; width: 184px; height: 32px; translate: -50% 0; background: url("/ui/ui_nga@2x.webp") 50% / 100% 100%; pointer-events: none; }
 .bag > .close { position: absolute; z-index: 1; top: 1px; right: 1px; }
