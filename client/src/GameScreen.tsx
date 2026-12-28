@@ -1,7 +1,7 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { CRAFTS, dailyReady, yardReady, eventsFor, eventReady, beastStats, BATTLE, type Origin,
   BEAST, BEAST_LEVELS, BOSS, BRANCH, BRANCHES, FACTION_NAME, HOME_LAND, PEOPLE, POINTS, RESOURCES, RESOURCE_NAME, GOOD_NAME, REGIONAL_TRAINING, goodPoints, isMaterial, REGION, regionsWith, STAMINA,
-  NEW_BUILDING, BUILDINGS, atMaxSize, campPower, canPay, countTroops, currentQuest, foodHoursLeft, freeBuilders, helpsLeft, homeFaction, isPassable, marksOf, isStanding, nextDemob, questDone, questProgress, ratesPerHour, statsOf, tuning, upgradeBlocked, walkableFrom, worldDay,
+  NEW_BUILDING, BUILDINGS, atMaxSize, campPower, canPay, countTroops, currentQuest, soldiersTotal, foodHoursLeft, freeBuilders, helpsLeft, homeFaction, isPassable, marksOf, isStanding, nextDemob, questDone, questProgress, ratesPerHour, statsOf, tuning, upgradeBlocked, walkableFrom, worldDay,
   exempt, foodCut, fullMealHours, isShort, isThrifty, regionCenter,
   NAVY, RING, SHIPS, isAirborne, isFlyer, Tile, cargoCount, cargoRoom, isFleet, isSolo, isShip, parseTroop, regionAt, campRow, facePoint, isWarLand, ringAt, safeUntil, shoreReach,
   beastSide, campForce, fight, groundAt, isHungry, leadSide, BUILDING, levelRow,
@@ -22,6 +22,7 @@ import { GiftNotice } from "./ui/GiftNotice.tsx";
 import { BossBanner, BossCard, BossPanel, bossHeadline } from "./ui/BossCards.tsx";
 import { AlliancePanel, newsText } from "./ui/AlliancePanel.tsx";
 import { BuildMenu, BuildingPanel, listTroops } from "./ui/BuildingPanel.tsx";
+import { PeoplePanel } from "./ui/PeoplePanel.tsx";
 import { CampScreen } from "./ui/CampScreen.tsx";
 import { ChatPanel, speaker, useRead } from "./ui/ChatPanel.tsx";
 import { BoostContext, FactionContext, CloseButton, GatherContext, Icon, LoreContext, SheetPhaseContext, StatRow, brief, duration, num, useLinger, useNow, type Run } from "./ui/common.tsx";
@@ -53,7 +54,7 @@ import { AlarmBanner, FlagInfo, LandActions, OtherInfo, activeAlarms, canPlant, 
 interface Target { x: number; y: number; siteId: string | null; flagId?: string; outpostId?: string; otherId?: string; siegeId?: string; region?: Region; bossId?: string; /** Tướng vừa bấm vào ở trận Song Tướng Bùn. */ spot?: number; pass?: { gate: Faction; ring: Ring } }
 /** Nơi đạo quân sắp đi tới. fleet: đi bằng thuyền. raid: đánh đạo quân này của người khác. */
 interface Mission { title: string | null; /** Quân bay không làm được việc này. */ grounded?: boolean; /** Tới nơi thì dựng doanh trại. */ found?: boolean; fleet?: boolean; raid?: string; siege?: { id: string; face: number }; boss?: { id: string; face: number }; attacking?: boolean }
-type Panel = { kind: "building"; building: Building } | { kind: "dispatch"; target: Target; mission: Mission } | { kind: "quests" } | { kind: "reports" } | { kind: "alliance" } | { kind: "chat" } | { kind: "buildMenu" } | { kind: "leaders" } | { kind: "flames" } | { kind: "dock" } | { kind: "ranks" } | { kind: "nature" } | { kind: "bosses" } | { kind: "settings" } | { kind: "feedback" } | { kind: "coupon" } | { kind: "trade"; to?: string };
+type Panel = { kind: "building"; building: Building } | { kind: "dispatch"; target: Target; mission: Mission } | { kind: "quests" } | { kind: "reports" } | { kind: "alliance" } | { kind: "chat" } | { kind: "buildMenu" } | { kind: "leaders" } | { kind: "flames" } | { kind: "dock" } | { kind: "ranks" } | { kind: "nature" } | { kind: "bosses" } | { kind: "settings" } | { kind: "feedback" } | { kind: "coupon" } | { kind: "people" } | { kind: "trade"; to?: string };
 
 /** Dựng lại bản đồ quá chừng này lần trong một phút thì thôi, chờ người chơi bấm. */
 const REBUILD = { tries: 4, within: 60_000 } as const;
@@ -581,6 +582,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
                 </li>
               );
             })}
+            <li className="long"><button className="res" onClick={() => setPanel({ kind: "people" })} aria-label={`Dân ${num(camp.people)}, lính ${num(soldiersTotal(camp))}. Bấm để xem và chỉnh`}><Icon name="nghe_quay_quan" size={32} /><span>Dân</span><b>{brief(camp.people)}</b><Icon name="tan_cong" size={28} /><span>Lính</span><b>{brief(soldiersTotal(camp))}</b></button></li>
             <li><button className="res" onClick={() => setNotice(`Sức bền ${num(camp.stamina)} trên ${STAMINA.max}, dùng để đánh thú.`)} aria-label="Sức bền"><Icon name="suc_ben" size={32} /><b>{num(camp.stamina)}</b></button></li>
             <li data-slot="phut"><button className="res" onClick={() => setNotice(`Có ${num(camp.speedupMinutes)} phút rút ngắn, dùng khi dựng nhà, luyện lính hoặc chữa thương.`)} aria-label="Phút rút ngắn"><Icon key={reward?.minutes ? reward.id : 0} name="toc_do" size={32} /><b>{num(camp.speedupMinutes)}</b><small>phút</small></button><Gained reward={reward} amount={reward?.minutes} /></li>
             {flames.bat && <li><button className="res" onClick={() => setPanel({ kind: "flames" })} aria-label="Thưởng quảng cáo"><Icon name="kho_do" size={32} /><small>thưởng</small></button></li>}
@@ -698,6 +700,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
       {panel?.kind === "building" && (
         <BuildingPanel key={panel.building} building={panel.building} camp={camp} origin={player.origin} now={now} pace={pace} day={day} run={run} onOpen={(building) => setPanel({ kind: "building", building })} onPlace={place} onLeaders={() => setPanel({ kind: "leaders" })} onClose={closePanel} />
       )}
+      {panel?.kind === "people" && <PeoplePanel camp={camp} run={run} onOpen={(building) => setPanel({ kind: "building", building })} onBuild={() => setPanel({ kind: "buildMenu" })} onClose={closePanel} />}
       {panel?.kind === "leaders" && <LeadersPanel camp={camp} busy={leading} now={now} pace={pace} run={run} onBuild={() => setPanel({ kind: "building", building: "dai_tuong" })} onClose={closePanel} />}
       {panel?.kind === "nature" && <NaturePanel nature={nature} spiral={spiral} onRegion={openRegion} onShow={showBand} rings={rings} camp={camp} player={player} now={now} pace={pace} run={run} onCured={() => audio.play("hoi_phuc")} onClose={closePanel} />}
       {panel?.kind === "bosses" && <BossPanel bosses={bosses} camp={camp} player={player} now={now} onShow={(b) => lookAtBoss(b)} onClose={closePanel} />}

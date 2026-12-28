@@ -111,6 +111,7 @@ legend { padding: 0; margin-bottom: 6px; font-weight: 600; }
 .res { position: relative; display: flex; align-items: center; justify-content: flex-start; gap: 5px; min-height: 38px; padding: 0 14px 3px 5px; border-image: var(--vien) / 17px stretch; font: 800 16px/1 var(--title); }
 .res .icon { width: 32px; height: 32px; margin: -4px 0 -4px -4px; filter: drop-shadow(0 2px 2px rgb(0 0 0 / 0.45)); }
 .res small { color: #f0d3a8; font: 600 11.5px/1 "Be Vietnam Pro", sans-serif; }
+.res .icon ~ .icon { margin-left: 5px; }
 .resources .minus { color: #ffb4a3; }
 .map-tools { position: absolute; z-index: var(--z-ban-do); right: calc(10px + env(safe-area-inset-right)); top: 50%; translate: 0 -50%; display: grid; gap: 8px; justify-items: end; }
 .map-tools button { min-width: 48px; font-size: 16px; }
