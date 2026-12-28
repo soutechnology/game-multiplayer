@@ -26,7 +26,7 @@ const SETS: readonly { name: string; note: string; shots: readonly Shot[]; cut?:
       { src: "/web/anh/ban-do-dia-hinh.webp", text: "Bản đồ địa hình" },
     ],
   },
-  { name: "Tướng lĩnh", note: "Mười lăm tướng.", cut: true, shots: SHOWN_GENERALS.map((g) => ({ src: figure(g), small: thumb(g), text: GENERAL[g].name })) },
+  { name: "Tướng lĩnh", note: `${SHOWN_GENERALS.length} tướng.`, cut: true, shots: SHOWN_GENERALS.map((g) => ({ src: figure(g), small: thumb(g), text: GENERAL[g].name })) },
 ];
 
 export function Gallery() {

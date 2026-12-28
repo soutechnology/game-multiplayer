@@ -1,11 +1,28 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { BEASTS, BOSSES, BUILDINGS, GEAR_KINDS, GRADES, MATERIALS, RESOURCES, TROOPS, GENERALS } from "@game/shared";
 import { describe, expect, it } from "vitest";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { SiteFooter } from "../src/site/pages/SiteNav.tsx";
+import { Items } from "../src/site/pages/Items.tsx";
 import { bossFigures, figure, thumb } from "../src/site/pictures.ts";
 
 const asset = (path: string) => existsSync(new URL(`../../assets${path}`, import.meta.url));
 
 describe("trang giới thiệu", () => {
+  it("ghi công cả hai tác phẩm và dẫn tới giấy phép", () => {
+    const html = renderToStaticMarkup(createElement(SiteFooter));
+    for (const name of ["Rain", "Snow"]) {
+      expect(html).toContain(`${name} Rig (CC) Blender Foundation | studio.blender.org`);
+      expect(html).toContain(`https://studio.blender.org/characters/${name.toLowerCase()}/`);
+    }
+    expect(html).toContain("đã được chỉnh sửa");
+    expect(html).toContain("https://creativecommons.org/licenses/by/4.0/");
+  });
+  it("liệt kê vật phẩm dời trại, đổi tên và đặt lại nét riêng", () => {
+    const html = renderToStaticMarkup(createElement(Items));
+    for (const name of ["Lệnh Dời Trại", "Thẻ đổi tên", "Lửa Thiêng"]) expect(html).toContain(name);
+  });
   it("mọi tướng, quân, thú và trùm đều có hình lớn và hình nhỏ", () => {
     const all = [...GENERALS, ...TROOPS, ...BEASTS, ...BOSSES.flatMap(bossFigures)];
     expect(all.flatMap((id) => [figure(id), thumb(id)]).filter((p) => !asset(p))).toEqual([]);

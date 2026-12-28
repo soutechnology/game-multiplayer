@@ -33,7 +33,14 @@ export function Play() {
   return (
     <>
       <section className="band">
-        <h2>Một vòng chơi</h2>
+        <h2>Những bước đầu tiên</h2>
+        <ul className="rules">
+          <li><b>Ghi danh.</b> Nếu trang yêu cầu mã mời, hãy nhập mã được cấp để vào chơi thử. Tạo tài khoản rồi chọn phe để lập trại.</li>
+          <li><b>Chọn biệt danh.</b> Vào Thêm → Cài đặt → Biệt danh để đổi tên hiển thị. Bạn có sẵn một lượt đổi. Từ lần thứ hai, mỗi lần cần một Thẻ đổi tên. Tên đăng nhập vẫn giữ nguyên.</li>
+          <li><b>Nhận nhiệm vụ.</b> Mở Nhiệm vụ trên thanh menu ở Trại hoặc Bản đồ để xem mục tiêu và nhận thưởng.</li>
+          <li><b>Dời trại.</b> Chọn một ô đất trống hợp lệ trên bản đồ, rồi chọn Dùng Lệnh Dời Trại. Bạn vẫn giữ lượt dời định kỳ trong đất liên minh.</li>
+        </ul>
+        <h2>Phát triển trại</h2>
         <ol className="loop">
           {LOOP.map((s, i) => (
             <li key={s.name}>
@@ -45,7 +52,7 @@ export function Play() {
       </section>
 
       <section className="band alt">
-        <h2>Đánh nhau trong bốn câu</h2>
+        <h2>Quy tắc giao chiến</h2>
         <ul className="rules">
           <li><b>Chọn quân khắc.</b> Đánh loại mình khắc thì mạnh hơn 30%.</li>
           <li><b>Mất nửa quân là thua.</b> Mỗi trận tối đa mười nhịp.</li>

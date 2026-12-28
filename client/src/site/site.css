@@ -25,9 +25,6 @@
 @keyframes rung { 20% { translate: -7px 5px; } 40% { translate: 6px -4px; } 60% { translate: -4px 3px; } 80% { translate: 3px -2px; } }
 @keyframes gam { 0% { transform: none; } 22% { transform: scale(1.03, 0.94); } 42%, 66% { transform: scale(1.09, 1.09); } 100% { transform: none; } }
 
-.fair { padding: clamp(70px, 11vw, 170px) max(20px, 6vw); background: linear-gradient(#7a150f, #4c0d0b); color: #ffe9c4; }
-.fair h2 { max-width: 12em; color: #ffd68a; font-size: clamp(42px, 8.6vw, 124px); line-height: 1.12; }
-.fair p { margin-top: 22px; font-size: clamp(17px, 1.6vw, 22px); font-weight: 600; }
 
 .fire { min-height: min(60svh, 520px); display: grid; align-content: start; justify-items: center; gap: 22px; padding: clamp(48px, 7vw, 90px) 20px 30px; text-align: center; background: linear-gradient(rgb(14 13 18 / 0.9), rgb(14 13 18 / 0.25) 45%, rgb(14 13 18 / 0.92)), var(--deep) var(--bia) 50% 80% / cover; }
 

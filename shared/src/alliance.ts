@@ -83,23 +83,23 @@ export const cssColor = (color: number) => `#${color.toString(16).padStart(6, "0
 /** Vành ngoài là vùng an toàn. Mọi chỗ bên trong là vùng chiến tranh. */
 export const isWarLand = (x: number, y: number) => Math.hypot(x, y) < SITES.homeRadius;
 
-/** Năm bậc từ R5 xuống R1. "thanh_vien" là R1, giữ tên cũ để dữ liệu đang có không phải đổi. */
+/** Năm bậc từ Minh chủ xuống Thành viên. "thanh_vien" là bậc đầu tiên, giữ tên cũ để dữ liệu đang có không phải đổi. */
 export const ALLY_RANKS = ["chu", "pho", "r3", "r2", "thanh_vien"] as const;
 export type AllyRank = (typeof ALLY_RANKS)[number];
-export const RANK_NAME: Record<AllyRank, string> = { chu: "Chủ liên minh", pho: "Phó", r3: "Tinh anh", r2: "Nòng cốt", thanh_vien: "Thành viên" };
+export const RANK_NAME: Record<AllyRank, string> = { chu: "Minh chủ", pho: "Phó minh chủ", r3: "Trưởng lão", r2: "Trụ cột", thanh_vien: "Thành viên" };
 export const RANK_LEVEL: Record<AllyRank, number> = { chu: 5, pho: 4, r3: 3, r2: 2, thanh_vien: 1 };
 export const RANK_USE: Record<AllyRank, string> = {
-  chu: "Toàn quyền: nghiên cứu, phong bậc, giao quyền chủ",
-  pho: "Cắm và tháo cờ, tuyên chiến, sửa hồ sơ và thông báo, phong bậc R1 đến R3",
+  chu: "Toàn quyền: nghiên cứu, phong bậc, giao quyền minh chủ",
+  pho: "Cắm và tháo cờ, tuyên chiến, sửa hồ sơ và thông báo, đổi chức danh cho ba bậc dưới mình",
   r3: "Duyệt người xin vào",
   r2: "Bậc ghi nhận người góp sức đều",
   thanh_vien: "Người mới vào",
 };
 /** Phó và chủ: được quyết việc của cả liên minh. */
 export const isOfficer = (rank: AllyRank) => RANK_LEVEL[rank] >= RANK_LEVEL.pho;
-/** Từ R3 được nhận người. */
+/** Từ Trưởng lão được nhận người. */
 export const canRecruit = (rank: AllyRank) => RANK_LEVEL[rank] >= RANK_LEVEL.r3;
-/** Ai phong được cho ai: chủ phong mọi bậc, phó chỉ đổi qua lại giữa R1 đến R3. Không ai tự phong mình. */
+/** Ai phong được cho ai: chủ phong mọi bậc, phó chỉ đổi qua lại giữa ba bậc thấp nhất. Không ai tự phong mình. */
 export const canPromote = (by: AllyRank, from: AllyRank, to: AllyRank) =>
   by === "chu" ? from !== "chu" : by === "pho" && RANK_LEVEL[from] < RANK_LEVEL.pho && RANK_LEVEL[to] < RANK_LEVEL.pho;
 /** Chỉ mời được người bậc thấp hơn mình, và phải từ phó trở lên. */

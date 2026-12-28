@@ -6,7 +6,7 @@ Vùng giữa có ba lớp, mỗi lớp một ải: **Ải Ngoài**, **Ải Đáy
 
 Trước mỗi lớp là **Vực Độc**, hiện đỏ trên bản đồ. Không đi bộ, đi thuyền hay bay ngang qua được. Chỉ vào được qua cửa ải mà bạn đã được qua.
 
-1. Phải ở trong một liên minh. Chủ hoặc phó hội bấm vào ải và phát lệnh công, trong Khung Giờ Chiến (19:00 đến 22:00 thứ Ba, thứ Năm, Chủ nhật).
+1. Phải ở trong một liên minh. Minh minh chủ hoặc Phó minh chủ bấm vào ải và phát lệnh công, trong Khung Giờ Chiến (19:00 đến 22:00 thứ Ba, thứ Năm, Chủ nhật).
 2. Thành viên bấm vào ải và gửi quân. Cần ít nhất 3 người cùng đánh.
 3. Qua ba đợt: phá cổng, hạ quái thủ thành, giữ cờ 10 phút.
 4. Hội giữ ải đóng quân trong ải để thủ sẵn. Hội khác giành lại được mọi lúc. Mất ải khi quân còn ở trong thì phải phá vây về, bị thương thêm 30% lính.

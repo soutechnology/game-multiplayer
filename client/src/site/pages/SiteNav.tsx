@@ -35,11 +35,13 @@ export function SiteFooter() {
   return (
     <footer className="site-foot">
       <ul>{Object.entries(SITE_PAGES).map(([hash, label]) => <li key={hash}><a href={hash}>{label}</a></li>)}</ul>
-      <p>Kỷ Nguyên Bá Chủ đang ở bản beta, các con số trong game còn được chỉnh theo người chơi thật. Game không bán gì bằng tiền thật.</p>
-      <small>
-        Cảnh trên trang chọn phe có dùng hai nhân vật mẫu của Blender Foundation, đã chỉnh sửa, theo giấy phép <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>:
-        Rain Rig (CC) Blender Foundation | studio.blender.org, Snow Rig (CC) Blender Foundation | studio.blender.org
-      </small>
+      <p>Kỷ Nguyên Bá Chủ đang trong giai đoạn thử nghiệm. Để báo lỗi hoặc gửi đề xuất, hãy vào <b>Thêm → Góp ý</b> trong game.</p>
+      <details className="site-credits">
+        <summary>Nguồn và giấy phép</summary>
+        <a href="https://studio.blender.org/characters/rain/v4/" target="_blank" rel="noreferrer">Rain Rig (CC) Blender Foundation | studio.blender.org</a>
+        <a href="https://studio.blender.org/characters/snow/v4/" target="_blank" rel="noreferrer">Snow Rig (CC) Blender Foundation | studio.blender.org</a>
+        <span>Cả hai tác phẩm đã được chỉnh sửa và được sử dụng theo giấy phép <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>.</span>
+      </details>
     </footer>
   );
 }

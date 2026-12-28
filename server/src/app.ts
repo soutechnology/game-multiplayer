@@ -392,6 +392,7 @@ export async function createApp({ databaseUrl, appOrigins = [], logger = false, 
         else world.ledger.refused(viewer.playerId);
         error = cause instanceof CommandError ? cause.message : "Máy chủ chưa lưu được lệnh. Bạn thử lại nhé.";
       }
+      if (message.t === "say" || message.t === "feedback") world.sendTo(viewer.playerId, world.sendLimits(viewer.playerId));
       send({ t: "result", id: message.id, error });
     };
   });

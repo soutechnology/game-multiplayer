@@ -164,7 +164,7 @@ export class Passes {
     if (!countTroops(army.troops)) throw new CommandError("Công ải phải có lính còn khỏe đi cùng.");
     if (!this.world.alliances.of(player.id)) throw new CommandError("Chỉ người trong hội mới công ải được. Hãy vào một liên minh.");
     if (this.holds(g, player.id)) { /* Hội đang giữ đóng quân lúc nào cũng được. */ }
-    else if (!g.assault) throw new CommandError(`${PASS_NAME[g.ring]} chưa có lệnh công. Chủ hoặc phó hội phải phát lệnh trước.`);
+    else if (!g.assault) throw new CommandError(`${PASS_NAME[g.ring]} chưa có lệnh công. Minh minh chủ hoặc Phó minh chủ phải phát lệnh trước.`);
     else if (this.sideOf(g, player.id) === "watch") throw new CommandError(`Hội [${g.assault.by.tag}] đang công ải này. Hội bạn chờ trận này xong.`);
     if (player.state.stamina < PASS.stamina) throw new CommandError(`Cần ${PASS.stamina} sức bền để vào trận công ải. Sức bền tự hồi theo giờ.`);
     return { kind: "pass", gate: g.gate, ring: g.ring, since: null };
@@ -188,7 +188,7 @@ export class Passes {
     const ally = this.world.alliances.of(player.id);
     if (!this.setting.bat || !this.reachable(g, player.faction)) throw new CommandError("Không có ải này.");
     if (!ally) throw new CommandError("Chỉ người trong hội mới công ải được.");
-    if (!["chu", "pho"].includes(ally.members.get(player.id)!.rank)) throw new CommandError("Chỉ chủ hoặc phó hội mới ra lệnh công ải được.");
+    if (!["chu", "pho"].includes(ally.members.get(player.id)!.rank)) throw new CommandError("Chỉ Minh chủ hoặc Phó minh chủ mới ra lệnh công ải được.");
     const now = Date.now();
     if (order !== "start") {
       if (g.assault?.by.id !== ally.id) throw new CommandError("Hội bạn không công ải này.");
@@ -425,7 +425,7 @@ export class Passes {
     const g = this.gates.get(key(gate, ring))!;
     const mine = this.world.alliances.of(player.id);
     if (!mine || g.holder?.id !== mine.id) throw new CommandError("Chỉ hội đang đứng tên ải mới duyệt được.");
-    if (!["chu", "pho"].includes(mine.members.get(player.id)!.rank)) throw new CommandError("Chỉ chủ hoặc phó hội mới duyệt được.");
+    if (!["chu", "pho"].includes(mine.members.get(player.id)!.rank)) throw new CommandError("Chỉ Minh chủ hoặc Phó minh chủ mới duyệt được.");
     if (target === null) g.loners = allow;
     else {
       const other = this.world.alliances.byId(target);
