@@ -67,6 +67,9 @@ export class Ranks {
     await this.loadFinal();
   }
 
+  /** Lúc bắt đầu tuần chưa chốt. */
+  get weekOpened(): number { return weekStart(this.week, this.world.pace); }
+
   private get seasonDays(): number {
     return this.world.settings.get("ngay_mo_vung").mua;
   }

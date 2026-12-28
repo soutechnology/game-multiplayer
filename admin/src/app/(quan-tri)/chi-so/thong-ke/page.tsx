@@ -1,7 +1,7 @@
 import { Table, TableScrollContainer, TableTbody, TableTd, TableTh, TableThead, TableTr, Text } from "@mantine/core";
 import type { Metadata } from "next";
 import {
-  BATTLE_GROUPS, BATTLE_STATS, FLYERS, REGIONALS, SHIPS, battleVerdict, winRange, type Balance, type BattleGroup, type BattleRow, type BattleSides, type BattleStats,
+  BATTLE_GROUPS, BATTLE_STATS, FLYERS, KEEP_BATTLE_DAYS, REGIONALS, SHIPS, battleVerdict, winRange, type Balance, type BattleGroup, type BattleRow, type BattleSides, type BattleStats,
 } from "@game/shared";
 import { load } from "../../../../lib/api.ts";
 import { num } from "../../../../lib/format.ts";
@@ -11,7 +11,6 @@ import { Views } from "../Views.tsx";
 
 export const metadata: Metadata = { title: "Thống kê trận" };
 
-const SPANS = [7, 30, 100];
 const SIDE_NAME: Record<BattleSides, string> = { nguoi: "Đánh người", thu: "Đánh thú" };
 const GROUP_NAME: Record<BattleGroup, string> = { quan: "Loại quân", tuong: "Tướng", phe: "Phe" };
 const VERDICT: Record<Balance, { name: string; color: string }> = {
@@ -44,9 +43,8 @@ function story(r: BattleRow, was: BattleRow | undefined): string {
 export default async function Page({ searchParams }: PageProps<"/chi-so/thong-ke">) {
   const asked = await searchParams;
   const sides: BattleSides = asked.tran === "thu" ? "thu" : "nguoi";
-  const span = SPANS.find((s) => String(s) === asked.ngay) ?? 30;
   const group = BATTLE_GROUPS.find((g) => g === asked.theo) ?? "quan";
-  const read = (s: BattleSides) => load<BattleStats>(`/battle-stats?tran=${s}&ngay=${span}`);
+  const read = (s: BattleSides) => load<BattleStats>(`/battle-stats?tran=${s}`);
   const [fought, hunted] = await Promise.all([read("nguoi"), sides === "thu" ? read("thu") : null]);
   const { data, error } = hunted ?? fought;
 
@@ -62,8 +60,8 @@ export default async function Page({ searchParams }: PageProps<"/chi-so/thong-ke
   const known = (fought.data?.rows ?? []).some((r) => r.tuning === current && battleVerdict(r) !== "it");
 
   const version = asked.ban === "tat_ca" ? null : data?.versions.find((v) => String(v.version) === asked.ban)?.version ?? newest(data);
-  const path = (change: Partial<Record<"tran" | "ngay" | "theo" | "ban", string>>) =>
-    `/chi-so/thong-ke?${new URLSearchParams({ tran: sides, ngay: String(span), theo: group, ...(typeof asked.ban === "string" && { ban: asked.ban }), ...change })}#so-lieu`;
+  const path = (change: Partial<Record<"tran" | "theo" | "ban", string>>) =>
+    `/chi-so/thong-ke?${new URLSearchParams({ tran: sides, theo: group, ...(typeof asked.ban === "string" && { ban: asked.ban }), ...change })}#so-lieu`;
   const people = sides === "nguoi";
   const before = previous(data, version);
   const pick = (tuning: number | null) => (data?.rows ?? []).filter((r) => r.group === group && r.tuning === tuning);
@@ -78,7 +76,7 @@ export default async function Page({ searchParams }: PageProps<"/chi-so/thong-ke
       </PageHead>
       {fought.error && <Say tone="bad">{fought.error}</Say>}
       {fought.data && alerts.length > 0 && (
-        <Panel title={`${alerts.length} chỗ mất cân bằng`} aside={<Text c="dimmed">{num(fought.data.versions[0]!.fights)} trận trong {span} ngày qua</Text>}>
+        <Panel title={`${alerts.length} chỗ mất cân bằng`} aside={<Text c="dimmed">{num(fought.data.versions[0]!.fights)} trận trong {KEEP_BATTLE_DAYS} ngày qua</Text>}>
           <ul className="alerts">
             {alerts.map((r) => {
               const tune = tuneAt(r.group, r.key);
@@ -86,7 +84,7 @@ export default async function Page({ searchParams }: PageProps<"/chi-so/thong-ke
                 <li key={`${r.group}:${r.key}`} data-level={r.off >= SERIOUS ? 3 : 2}>
                   <Tag level={r.off >= SERIOUS ? 3 : 2}>{r.off >= SERIOUS ? "Nặng" : "Nhẹ"}</Tag>
                   <div><b>{r.group === "quan" ? "" : `${GROUP_NAME[r.group]} `}{nameOf(r.group, r.key)} đang quá {r.verdict === "manh" ? "mạnh" : "yếu"}</b><Text c="dimmed">{story(r, r.was)}</Text></div>
-                  {tune ? <LinkButton size="xs" href={`/chi-so?nhom=${tune}&goi-y=${r.key}&ngay=${span}`}>Gợi ý chỉnh</LinkButton> : <Text c="dimmed">Phe không có chỉ số riêng</Text>}
+                  {tune ? <LinkButton size="xs" href={`/chi-so?nhom=${tune}&goi-y=${r.key}`}>Gợi ý chỉnh</LinkButton> : <Text c="dimmed">Phe không có chỉ số riêng</Text>}
                 </li>
               );
             })}
@@ -102,12 +100,11 @@ export default async function Page({ searchParams }: PageProps<"/chi-so/thong-ke
         <div className="filters">
           <LinkTabs label="Loại trận" items={(["nguoi", "thu"] as const).map((s) => ({ href: path({ tran: s }), name: SIDE_NAME[s], active: s === sides }))} />
           <LinkTabs label="So theo" items={BATTLE_GROUPS.map((g) => ({ href: path({ theo: g }), name: GROUP_NAME[g], active: g === group }))} />
-          <LinkTabs label="Khoảng thời gian" items={SPANS.map((s) => ({ href: path({ ngay: String(s) }), name: `${s} ngày`, active: s === span }))} />
           {data && data.versions.length > 1 && (
             <LinkTabs label="Bản chỉ số" items={[...data.versions.slice(0, 8).map((v) => ({ href: path({ ban: String(v.version) }), name: versionName(v.version), active: v.version === version })), { href: path({ ban: "tat_ca" }), name: "Gộp mọi bản", active: version === null }]} />
           )}
         </div>
-        {error ? <Say tone="bad">{error}</Say> : rows.length === 0 ? <Empty>Chưa có trận nào trong khoảng này.</Empty> : (
+        {error ? <Say tone="bad">{error}</Say> : rows.length === 0 ? <Empty>Chưa có trận nào trong {KEEP_BATTLE_DAYS} ngày qua.</Empty> : (
           <TableScrollContainer minWidth={640}>
             <Table className="fights" horizontalSpacing="md" tabularNums>
               <TableThead><TableTr><TableTh>{GROUP_NAME[group]}</TableTh><TableTh w="40%">Thắng khi ngang sức</TableTh>{before !== undefined && <TableTh>Trước đó, {versionName(before).toLowerCase()}</TableTh>}<TableTh>Quân gục mỗi trận</TableTh><TableTh>Mọi lượt ra trận</TableTh></TableTr></TableThead>
@@ -137,6 +134,7 @@ export default async function Page({ searchParams }: PageProps<"/chi-so/thong-ke
         <details className="inner">
           <summary>Cách tính</summary>
           <ul className="how">
+            <li>Chỉ tính các trận trong {KEEP_BATTLE_DAYS} ngày qua, vì sổ trận không giữ lâu hơn.</li>
             <li>Hai bên ngang sức là khi sức chênh nhau không quá {percent(BATTLE_STATS.even - 1)}, đã tính số lính, bậc lính, đói, mỏi và các phần cộng sức. Chưa tính tướng. Tướng đi một mình thì không tính.</li>
             <li>{people ? "Bỏ những lượt hai bên cùng loại, vì lúc đó luôn một thắng một thua." : "Thú không có tướng và phe, nên bảng này chỉ cho biết đánh thú bằng gì thì dễ hơn."}</li>
             {group === "quan" && <li>Mỗi đạo tính theo loại quân chiếm từ một nửa trở lên. Các loại quân khắc nhau, nên loại hay gặp đúng kèo khắc sẽ có tỉ lệ cao hơn.</li>}
