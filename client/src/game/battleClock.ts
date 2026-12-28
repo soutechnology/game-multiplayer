@@ -8,6 +8,8 @@ export interface BattleMoment {
   counts: [number, number];
   /** Cũng là số đó nhưng chảy liên tục giữa hai đòn, để thanh máu tụt mượt. */
   flow: [number, number];
+  /** Quân còn đứng của hai bên lúc trận xong. */
+  end: [number, number];
   /** Số gục ở đòn vừa rồi. */
   lost: [number, number];
   /** Đòn vừa rồi đánh cách đây bao nhiêu giây. */
@@ -27,14 +29,21 @@ export function battleAt(battle: BattleView, since: number, until: number, now: 
   const counts = standing(battle, strike / strikes);
   const before = standing(battle, Math.max(0, strike - 1) / strikes);
   return {
-    counts, strike, flow: standing(battle, Math.min(1, Math.max(0, now - since) / total), false),
+    counts, strike, end: standing(battle, 1), flow: standing(battle, Math.min(1, Math.max(0, now - since) / total), false),
     lost: strike ? [before[0] - counts[0], before[1] - counts[1]] : [0, 0],
     sinceStrike: Math.max(0, now - since - strike * every) / 1000,
   };
 }
 
-/** Sức còn lại để đánh tiếp, từ 1 về 0. Về 0 là mất đủ quân để vỡ trận và bỏ chạy, không phải chết hết. */
-export const fightLeft = (count: number, start: number) => Math.max(0, (count / start - tuning().rules.breakAt) / (1 - tuning().rules.breakAt));
+/**
+ * Sức còn lại để đánh tiếp, từ 1 về 0. Về 0 là mất đủ quân để vỡ trận và bỏ chạy, không phải chết hết.
+ * end: số quân lúc trận xong. Đòn cuối thường đánh lố qua mốc vỡ trận, còn bên bị giữ chân thì quá mốc vẫn đánh tiếp,
+ * nên bên thua lấy số này làm đáy, để thanh máu chỉ cạn đúng lúc trận xong.
+ */
+export function fightLeft(count: number, start: number, end: number): number {
+  const floor = Math.min(start * tuning().rules.breakAt, end);
+  return Math.max(0, (count - floor) / (start - floor));
+}
 
 function standing({ start, history }: BattleView, progress: number, whole = true): [number, number] {
   const at = progress * history.length;
