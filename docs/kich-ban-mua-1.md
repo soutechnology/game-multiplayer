@@ -154,14 +154,14 @@ Máu trùm tính bằng D, tức sát thương một người chơi trung vị g
 
 - Trùm mở lúc 12:00, 20:00 và 22:00. Mỗi người nhận thưởng một lần cho mỗi trùm.
 - Mỗi lượt trùm mở ở một chỗ ngẫu nhiên trong đúng vùng của nó, tránh trại, cờ và bãi. Máy chủ chỉ bốc chỗ lúc báo trước 10 phút. Bầy cò và cua còn đổi chỗ giữa trận thì chỗ kế tiếp chỉ hiện khi chúng bắt đầu đi.
-- Đủ điều kiện nhận thưởng khi đánh 5 phút **hoặc** giao 3 chuyến tiếp tế. Người yếu quân vẫn nhận đủ.
+- Hạ được trùm thì ai góp sức cũng có thưởng. Trùm rút đi thì cần đánh 5 phút **hoặc** giao 3 chuyến tiếp tế. Người yếu quân vẫn nhận đủ.
 - Máu tự co theo số người hoạt động trong 7 ngày: trùm 1 đến 4 tính 40% số người của phe, trùm 5 tính 40% cả thế giới.
 - Thời gian hạ dự kiến là 15 đến 25 phút. Quá 40 phút thì trùm rút và phe nhận phần theo máu đã đánh.
 
 **Trong game làm khác kế hoạch ở những chỗ sau**, vì phần liên quan chưa có:
 
 - Tháp Triều chưa có, nên cờ liên minh của phe trong 60 ô giữ bầy cò lại 8 phút.
-- Máu tính bằng số phút đánh của người trung vị, lần lượt 20, 27, 33, 33 và 27 phút cho mỗi người dự kiến tham gia. Phe ít hơn ba người thì Tượng Canh Nứt cần ít mặt hơn.
+- Máu tính bằng số phút đánh của người có sức quân trung bình của cả máy chủ (người quá mạnh chỉ tính bằng ba lần người đứng giữa), lần lượt 20, 27, 33, 33 và 27 phút cho mỗi người dự kiến tham gia. Phe ít hơn ba người thì Tượng Canh Nứt cần ít mặt hơn.
 - Các phần khác của trận trùm chưa làm: quân rêu giữ ải yếu đi, thấy trước tháp, Chợ Phiên đủ hàng, sửa tháp rẻ hơn, Điểm Hành Trình, chơi lại trong Ký Ức Nước và bỏ phiếu kết truyện.
 
 ### Sự kiện nhỏ
