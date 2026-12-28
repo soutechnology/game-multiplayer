@@ -758,7 +758,7 @@ function TargetCard({ spiral, passes, seasonEndsAt, rings, target, site, flag, c
   const [boats, wings] = [idle.filter((u) => isFleet(u.army!.troops)), idle.filter((u) => isAirborne(u.army!.troops))];
   const waiting = idle.filter((u) => !boats.includes(u) && !wings.includes(u));
   const go = tooMany(armies.length, limit);
-  const move = (raid?: string, crew = [...(water ? boats : waiting), ...wings]) => crew.map((u) => <button key={u.id} onClick={() => onMarch(u.id, raid ? { raid } : {})}>Điều {squadName(u).toLowerCase()} {armies.indexOf(u) + 1} tới</button>);
+  const move = (raid?: string, crew = [...(water ? boats : waiting), ...wings]) => crew.map((u) => <button key={u.id} onClick={() => onMarch(u.id, raid ? { raid } : {})}>{raid ? "Cho" : "Điều"} {squadName(u).toLowerCase()} {armies.indexOf(u) + 1} {raid ? "đánh cướp" : "tới"}</button>);
   const others = move();
   /** Đạo đã bấm một lần dù biết sẽ thua. */
   const [sure, setSure] = useState<string | null>(null);

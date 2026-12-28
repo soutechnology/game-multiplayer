@@ -200,6 +200,8 @@ export const SIEGE = {
   marksGap: 12,
   shieldHours: 48, truceDays: 3, exileHours: 72, razeGapDays: 14, absentHours: 72,
   facesToBreak: 2, queue: 10,
+  /** Hai bên luôn nhìn thấy trại đang bị vây và ba mặt rào trong bán kính này. */
+  sight: 6,
   /** Một đạo lính thường đầy sức chứa cùng cỡ trại phá một mặt rào trong chừng này nhịp. */
   wallBeats: 30, beatSeconds: 2.5,
   /** Trại tự cử ra tối đa số đội giữ rào bằng chừng này lần số đạo, tính cho mỗi khung. */

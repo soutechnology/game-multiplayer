@@ -43,7 +43,7 @@ describe("thu tài nguyên ở bãi", () => {
 
   it("kho cạn thì ăn tiếp phần ở bãi, hết cả hai mới đói", () => {
     const c = camp();
-    c.troops = { "giao:1": 3_000 };
+    c.troops = { "lao_day:1": 3_000 };
     c.resources.luong = 0;
     const { income, eaten } = ratesPerHour(c);
     const gap = eaten - income.luong;

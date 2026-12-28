@@ -73,6 +73,8 @@ export class Sieges {
     if (player.id === siege.owner || (ally && ally === this.world.alliances.of(siege.owner)?.id)) return "owner";
     return ally === siege.ally ? "by" : null;
   }
+  /** Những trại đang bị vây mà người này ở một trong hai bên, trừ trại mình. Bấm "Xem trận" thì phải thấy trại dù chưa có quân ở đó. */
+  watched = (player: Player): Player[] => [...this.all.values()].filter((s) => s.owner !== player.id && this.side(player, s)).map((s) => this.owner(s));
   private holder = (siege: Siege): Side => (siege.stage === "declared" ? "owner" : "by");
   private owner = (siege: Siege): Player => this.world.players.get(siege.owner)!;
 

@@ -46,6 +46,11 @@ const openWindow = (pace: number, seconds = 600) => reboot(() => sql.query(
   "update sieges set body = body || jsonb_build_object('opensAt', $1::float8, 'closesAt', $2::float8)", [Date.now(), Date.now() + seconds * 1_000]), pace);
 
 describe("vây trại", () => {
+  it("bên đi vây chưa đưa quân tới vẫn thấy trại đang bị vây", async () => {
+    const { dich, anId } = await besieged(1, 0, []);
+    await dich.until(() => dich.all("others").some((m) => m.show.some((o) => o.kind === "camp" && o.id.includes(anId))), 5_000);
+  });
+
   it("lính trong trại tự ra giữ, vỡ hai mặt thì bị chiếm, có lệnh thì trại bị hủy: để lại phế tích, về vùng nhà, còn quân", async () => {
     const { spot, ids, an, dich, anId, dichId } = await besieged(300, 60, [["dich", 6, 0, 4_000], ["dich", 0, 6, 4_000]]);
     const id = siegeOf(dich)?.id ?? (await dich.until(() => siegeOf(dich) !== undefined), siegeOf(dich)!.id);
