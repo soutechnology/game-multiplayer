@@ -35,7 +35,9 @@ Lúc đầu game chỉ mở trên máy tính, người vào bằng điện tho�
 
 ### Máy đã có web khác
 
-Trả lời `co` thì game chỉ nghe ở `127.0.0.1:8088` và không đụng tới web đang có. Web đó phải lo HTTPS và chuyển tên miền của game vào đây. Với nginx:
+Tên miền có bật proxy của Cloudflare thì không cần mục này, xem [Bật proxy của Cloudflare](#bật-proxy-của-cloudflare).
+
+Trả lời `co` rồi `khong` thì game chỉ nghe ở `127.0.0.1:8088` và không đụng tới web đang có. Web đó phải lo HTTPS và chuyển tên miền của game vào đây. Với nginx:
 
 ```nginx
 location / {
@@ -64,6 +66,14 @@ Dùng khi muốn giữ bản ghi `A` và để đám mây màu cam. Cloudflare l
 
 1. Cài game như [mục 2](#2-cài-game), trả lời `co` khi lệnh hỏi về proxy của Cloudflare.
 2. Trong Cloudflare, chọn **SSL/TLS → Full**. Đừng chọn Flexible, trang sẽ chuyển hướng vòng mãi. Để **Network → WebSockets** ở On.
+
+**Máy đã có web khác giữ cổng 80 và 443:** trả lời `co` cả hai câu. Game mở cổng riêng, thường là 8443, và không đụng tới web kia. Lệnh cài in ra số cổng. Làm thêm:
+
+1. Mở cổng TCP đó trong bảng điều khiển của nhà cung cấp máy chủ.
+2. Trong Cloudflare, vào **Rules → Origin Rules → Create rule**. Chọn điều kiện **Hostname equals** tên miền của game, phần **Destination Port** chọn **Rewrite to** rồi ghi số cổng đó. Gói miễn phí dùng được.
+3. Bật **Always Use HTTPS** cho tên miền, vì cổng này chỉ nhận HTTPS.
+
+Chế độ SSL/TLS áp dụng cho cả tên miền gốc. Web kia dùng chung tên miền gốc và đang để Full (strict) thì đừng hạ xuống Full, hãy dán Origin Certificate cho game như phần dưới.
 
 Máy đã cài mà chưa trả lời `co` thì chạy `sudo bash may-chu.sh chung-chi tu-ky`. Muốn chuyển đám mây về màu xám thì chạy `sudo bash may-chu.sh chung-chi tat`.
 
