@@ -96,7 +96,11 @@
   .sheet-body:has(> .tabs):not(:has(> .march-side)) { height: min(600px, calc(100dvh - 140px)); padding-left: 190px; }
   .sheet-body:not(:has(> .march-side)) > .tabs { position: sticky; z-index: 1; top: 0; display: grid; gap: 6px; width: 162px; height: 0; margin: 0 0 -12px -176px; align-content: start; }
   .sheet-body:not(:has(> .march-side)) > .tabs button { width: 100%; padding-inline: 10px; }
-  .lines { height: min(440px, calc(100dvh - 300px)); min-height: 160px; }
+  /* Trò chuyện cao bằng khung: danh sách lời nhắn giãn ra, ô viết nằm sát đáy. */
+  .sheet-body:has(.room) { grid-template-rows: auto minmax(0, 1fr); align-content: stretch; }
+  .tab-page:has(> .room) { grid-template-rows: minmax(0, 1fr); }
+  .room { display: flex; flex-direction: column; min-height: 0; }
+  .room > .lines { flex: 1; height: 0; min-height: 160px; }
   /* Riêng bảng đưa quân: lính bên trái, tướng cùng số liệu và nút xuất quân bên phải, khỏi phải cuộn mới thấy nút. */
   .sheet:has(.sheet-body > .march-side) { max-width: 940px; }
   .sheet-body:has(> .march-side) { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 8px 24px; }
