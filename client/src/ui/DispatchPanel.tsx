@@ -2,7 +2,7 @@ import { useContext, useState } from "react";
 import {
   BATTLE, BEAST, BOSS_RULE, BRANCH, GATHER, GENERAL, NAVY, Tile, tripMinutes, GROUND_NAME, POINTS, STAMINA, GOOD_NAME, isMaterial, materialHaul,
   beastSide, carryPoints, countTroops, RING, campForce, campRow, campScale, fight, gameDay, gatherBonus, homeFaction, ringAt, isHungry, loadOf, loadPower, marchBoost, isWarLand, marchPace, matchup, parseTroop, UNIT_STATS,
-  flightRange, forceOfRole, fullestSquad, leaderBusy, ownedLeaders, groundAt, leadSide, leaderFor, orderOf, shareOf, squadProblem, shoreReach, squadSpeed,
+  flightRange, forceOfRole, fullestSquad, strongestSquad, leaderBusy, ownedLeaders, groundAt, leadSide, leaderFor, orderOf, shareOf, squadProblem, shoreReach, squadSpeed,
   type CampState, type General, type Ground, type Lead, type PlayerInfo, type Site, type Troops,
 } from "@game/shared";
 import { BranchIcon, troopName } from "./BuildingPanel.tsx";
@@ -13,23 +13,13 @@ import { BoostContext, Icon, Sheet, Slider, duration, num, type Run } from "./co
 
 interface Props { camp: CampState; player: PlayerInfo; x: number; y: number; found: boolean; site: Site | null; foodCut: number; title: string | null; raid: string | null; siege: { id: string; face: number } | null; boss: { id: string; face: number } | null; warning: string | null; tile: number | undefined; fleet: boolean; /** Việc phải đứng dưới đất, quân bay không làm được. */ grounded: boolean; /** Trại và các doanh trại đã dựng xong, quân bay chỉ đi được quanh đây. */ bases: readonly { x: number; y: number }[]; dock: { x: number; y: number } | null; busy: readonly General[]; now: number; pace: number; run: Run; onClose: () => void; onTrain: () => void }
 
-/** Đội hình gợi ý: loại quân hợp nhất với đối thủ và địa hình đi trước, tối đa ba loại. */
+/** Đội hình gợi ý: đi thu thập thì mang được nhiều nhất, còn lại thì lực chiến cao nhất, bằng nhau thì loại khắc đối thủ và địa hình đi trước. */
 function suggest(camp: CampState, site: Site | null, ground: Ground | undefined, fits: (key: string) => boolean): Troops {
-  // Đi thu thập thì cần mang được nhiều nhất, không phải đánh mạnh nhất.
-  if (site?.kind === "node") {
-    return fullestSquad(Object.fromEntries(Object.entries(camp.troops).filter(([key]) => fits(key))), campRow(camp).capacity, site.mine?.sea ? { branch: "thuyen_khoet", gain: NAVY.fishing } : undefined);
-  }
+  const home = Object.fromEntries(Object.entries(camp.troops).filter(([key]) => fits(key)));
+  const { capacity } = campRow(camp);
+  if (site?.kind === "node") return fullestSquad(home, capacity, site.mine?.sea ? { branch: "thuyen_khoet", gain: NAVY.fishing } : undefined);
   const foe = site?.kind === "beast" ? beastSide(site.beast, site.level) : null;
-  const score = (key: string) => (foe ? matchup(key, foe, ground) : parseTroop(key).tier);
-  let room = campRow(camp).capacity;
-  const out: Troops = {};
-  for (const key of Object.keys(camp.troops).filter(fits).sort((a, b) => score(b) - score(a))) {
-    if (room <= 0) break;
-    if (squadProblem({ ...out, [key]: 1 })) continue;
-    out[key] = Math.min(room, camp.troops[key]!);
-    room -= out[key]!;
-  }
-  return out;
+  return strongestSquad(home, capacity, foe ? (key) => matchup(key, foe, ground) : undefined);
 }
 
 export function DispatchPanel({ camp, player, x, y, found, site, foodCut, title: mission, raid, siege, boss, warning, tile, fleet: sail, grounded, bases, dock, busy: away, now, pace, run, onClose, onTrain }: Props) {
@@ -126,7 +116,7 @@ export function DispatchPanel({ camp, player, x, y, found, site, foodCut, title:
       ) : (
         <>
           {gathering && ownedLeaders(camp).length > 0 && <ChiefChosen camp={camp} lead={leaders} onBack={() => setChoosing(true)} />}
-          {gathering && <div className="quick-fill">
+          {home.length > 0 && <div className="quick-fill">
             <button onClick={() => setTroops(suggest(camp, site, ground, fits))}>Xếp đầy đạo</button>
             <button disabled={count === 0} onClick={() => setTroops({})}>Bỏ chọn hết</button>
           </div>}

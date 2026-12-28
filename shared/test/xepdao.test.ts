@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { campRow, carryPoints, countTroops, fullestSquad, newCamp, squadProblem } from "../src/index.ts";
+import { campRow, carryPoints, countTroops, fullestSquad, newCamp, squadProblem, strongestSquad } from "../src/index.ts";
 
 describe("xếp đầy đạo đi thu thập", () => {
   it("lấy hết loại chở khỏe trước, rồi loại khác cho đầy đạo", () => {
@@ -35,5 +35,22 @@ describe("sức chở", () => {
     expect(carryPoints(camp, { "cung_bup:1": capacity })).toBe(trip);
     expect(carryPoints(camp, { "keo_luy:1": capacity })).toBe(trip);
     expect(carryPoints(camp, { "keo_luy:1": capacity / 2 })).toBeGreaterThan(carryPoints(camp, { "cung_bup:1": capacity / 2 }));
+  });
+});
+
+describe("xếp đạo đi đánh", () => {
+  it("lính bậc cao vào trước, kể cả loại ít người", () => {
+    const squad = strongestSquad({ "vach_da:3": 30, "sao_vot:1": 500, "cung_bup:2": 40, "keo_luy:1": 70 }, 100);
+    expect(squad).toEqual({ "vach_da:3": 30, "cung_bup:2": 40, "sao_vot:1": 30 });
+  });
+
+  it("chỉ ba binh chủng, chọn tổ hợp tổng lực chiến lớn nhất", () => {
+    const squad = strongestSquad({ "vach_da:5": 20, "sao_vot:1": 90, "cung_bup:1": 80, "keo_luy:1": 70 }, 1_000);
+    expect(squad).toEqual({ "vach_da:5": 20, "sao_vot:1": 90, "cung_bup:1": 80 });
+  });
+
+  it("cùng lực chiến thì loại khắc đối thủ vào trước", () => {
+    const squad = strongestSquad({ "sao_vot:1": 100, "cung_bup:1": 100 }, 100, (key) => (key === "cung_bup:1" ? 2 : 1));
+    expect(squad).toEqual({ "cung_bup:1": 100 });
   });
 });

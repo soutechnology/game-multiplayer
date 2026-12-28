@@ -1,4 +1,4 @@
-import { AIR, BATTLE, BOND, BRANCH, FLYER, NAVY, SHIP, TRAIT, forceOfRole, loadOf, isFlyer, isRegional, isShip, type Force, type Ship, type Troop } from "./balance.ts";
+import { AIR, BATTLE, BOND, BRANCH, FLYER, NAVY, SHIP, TIER, TRAIT, forceOfRole, loadOf, isFlyer, isRegional, isShip, type Force, type Ship, type Troop } from "./balance.ts";
 import { hasTrait } from "./battle.ts";
 import { countTroops, loadPower, parseTroop, type Troops } from "./camp.ts";
 import { UNIT_STATS } from "./constants.ts";
@@ -48,6 +48,36 @@ export function fullestSquad(home: Troops, capacity: number, boost?: { branch: T
     const total = capacity - room;
     const worth = total ? Math.min(capacity, loadPower(out)) * (1 + (boost?.gain ?? 0) * (extra / total)) : 0;
     if ((worth > most || (worth === most && total > size)) && !squadProblem(out)) [best, most, size] = [out, worth, total];
+    if (chosen.length < BATTLE.branches) for (let i = from; i < branches.length; i++) tryWith([...chosen, branches[i]!], i + 1);
+  };
+  tryWith([], 0);
+  return best;
+}
+
+/**
+ * Đội hình đi đánh: tổ hợp binh chủng có tổng lực chiến lớn nhất, lính bậc cao vào trước.
+ * counter: lính cùng lực chiến thì loại khắc đối thủ hơn (điểm cao hơn) được vào trước.
+ */
+export function strongestSquad(home: Troops, capacity: number, counter: (key: string) => number = () => 0): Troops {
+  const power = (key: string) => TIER[parseTroop(key).tier].power;
+  const order = Object.keys(home).filter((key) => home[key]! > 0).sort((a, b) => power(b) - power(a) || counter(b) - counter(a));
+  const branches = [...new Set(order.map((key) => parseTroop(key).branch))];
+  let best: Troops = {};
+  let most = 0;
+  let edge = 0;
+  const tryWith = (chosen: readonly string[], from: number): void => {
+    let room = capacity;
+    const out: Troops = {};
+    let total = 0;
+    let countered = 0;
+    for (const key of order) {
+      if (room <= 0 || !chosen.includes(parseTroop(key).branch)) continue;
+      out[key] = Math.min(room, home[key]!);
+      room -= out[key]!;
+      total += power(key) * out[key]!;
+      countered += counter(key) * out[key]!;
+    }
+    if ((total > most || (total === most && countered > edge)) && !squadProblem(out)) [best, most, edge] = [out, total, countered];
     if (chosen.length < BATTLE.branches) for (let i = from; i < branches.length; i++) tryWith([...chosen, branches[i]!], i + 1);
   };
   tryWith([], 0);
