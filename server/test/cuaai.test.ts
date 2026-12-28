@@ -82,7 +82,6 @@ describe("cửa ải", () => {
     // Quân vừa chiếm ải ở lại đóng giữ, gọi về lúc nào cũng được.
     await an.until(() => gate(an).garrison === 2, 40_000);
     for (const d of [an, binh]) for (const u of d.units.values()) if (u.army) expect(await d.command({ t: "recall", unitId: u.id })).toBeNull();
-    await an.until(() => [...an.units.values()].every((u) => !u.army), 120_000);
     // Người cùng phe không vào hội cũng qua được, phe khác thì không.
     await le.until(() => gate(le).passed, 40_000);
     expect(await enter(le)).toBeNull();
@@ -104,7 +103,8 @@ describe("cửa ải", () => {
     expect(await an.command({ t: "passAllow", gate: outer.gate, ring: outer.ring, ally: tiger!.id, allow: false })).toBeNull();
     expect(await enter(le)).toContain("chưa cho bạn qua");
     // Bật lại máy chủ vẫn còn, và hội đang giữ không tự công lại.
-    await reboot(async () => {}, 30);
+    // Đường từ ải về xa, đạo quân phải dừng lấy sức nhiều chặng, nên dọn luôn thay vì ngồi chờ về tới.
+    await reboot(() => sql.query("delete from units; update camps set away = 0"), 30);
     const again = await login("Anh");
     expect(gate(again)).toMatchObject({ passed: true, holder: { tag: "RONG" } });
     expect(await start(again, outer)).toContain("đang giữ ải này");

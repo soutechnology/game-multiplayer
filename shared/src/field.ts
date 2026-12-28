@@ -1,3 +1,4 @@
+import type { Breather } from "./geometry.ts";
 import { gearShare, returnGear } from "./gear.ts";
 import { BOND, type Bag, type General } from "./balance.ts";
 import { addTroops, countTroops, tripsToBag, wardCapacity, type CampState, type Troops } from "./camp.ts";
@@ -15,10 +16,8 @@ const HOUR = 3_600_000;
 export const VIGOR = {
   /** Đi mất theo ô, đánh mất theo giây. Đứng yên thì hồi theo giây, nghỉ trong doanh trại hồi gấp đôi. Giây là giây thật, không theo tốc độ máy chủ. */
   perTile: 1, fightPerSecond: 1, idlePerSecond: 1, restPerSecond: 2,
-  /** Tụt xuống dưới mức này là cạn sức, đạo quân tự rút về chỗ nghỉ gần nhất. */
-  empty: 1,
-  /** Đã cạn sức thì đi chỉ còn chừng này tốc độ. */
-  crawl: 0.5,
+  /** Đang đi mà cạn sức thì đứng lại tại ô đó, hồi lên mức này rồi mới đi tiếp. */
+  resume: 20,
   /** Dưới tired thì mỏi, dưới spent thì kiệt sức: đánh yếu đi, và kiệt sức thì số lính chết hẳn nhân lên. */
   tired: 50, spent: 20, tiredPower: 0.9, spentPower: 0.8, spentDead: 2,
   /** Đánh tiếp ở vùng giữa mà còn mang theo người bị thương thì mỗi trận chừng này phần của họ không qua khỏi. */
@@ -78,6 +77,11 @@ export const vigorRate = ({ march, fighting, resting }: Exertion, pace = 1): num
   const perSecond = march ? -march * VIGOR.perTile * supply().met_di
     : fighting ? -VIGOR.fightPerSecond : (resting ? VIGOR.restPerSecond : VIGOR.idlePerSecond) * supply().hoi_suc;
   return (perSecond * 3_600) / pace;
+};
+/** Với sức đang còn thì đi được mấy ô mới phải dừng, dừng bao lâu. */
+export const breatherFor = (vigor: number): Breather => {
+  const perTile = VIGOR.perTile * supply().met_di;
+  return { first: vigor / perTile, every: VIGOR.resume / perTile, ms: (VIGOR.resume / (VIGOR.idlePerSecond * supply().hoi_suc)) * 1_000 };
 };
 /** Trận xong: thể lực dừng ở mức lúc hết trận, máy chủ xử lý muộn cũng không trừ thêm. */
 export const tireArmy = (army: Army, now: number, pace: number): void => {
