@@ -89,7 +89,9 @@ Vùng giữa không còn vào thẳng được. Mỗi phe có một cụm ba ả
 - **Vực Độc:** trước mỗi vành trong là một dải đất chết chạy quanh cả bản đồ, chỉ hở ở cửa các ải. Quân bộ, trinh sát và quân bay đều phải đi qua cửa mà mình đã được qua. Thuyền qua được chỗ lạch cắt vực khi đã qua ải của vành đó. Đường về nhà lúc nào cũng đi ra được. Tắt cửa ải trong trang quản trị thì vực cũng tắt.
 - **Lịch chung:** ải mở cho mọi người vào cùng một ngày của mùa, mặc định ngày 16, 31 và 46, tức là có 15 ngày chuẩn bị mỗi chặng. Mùa mặc định dài 70 ngày. Quản trị viên đổi được cả bốn số.
 - **Phải có hội:** chủ hoặc phó hội phát lệnh công ải trong Khung Giờ Chiến (19:00 đến 22:00 thứ Ba, thứ Năm, Chủ nhật), rồi thành viên gửi quân tới ải. Cần ít nhất 3 người khác nhau cùng đánh, thiếu thì cổng tự vá lại. Thiếu người 15 phút liền, hoặc hội phát lệnh giải tán, thì lệnh công bị hủy, và hội cùng người phát lệnh phải đợi 30 phút mới phát lại được ở ải đó.
-- **Ba đợt:** phá cổng, hạ tướng giữ ải, giữ cờ 10 phút. Ải bắn tên làm một phần quân bị thương, không ai chết. Người dẫn chọn **Dồn cổng** (đánh mạnh hơn, bị thương nhiều hơn) hoặc **Dựng khiên** (ngược lại).
+- **Ba đợt:** phá cổng, hạ quái thủ thành, giữ cờ 10 phút. Ải bắn tên làm một phần quân bị thương, không ai chết. Người dẫn chọn **Dồn cổng** (đánh mạnh hơn, bị thương nhiều hơn) hoặc **Dựng khiên** (ngược lại).
+- **Giữ và giành lại:** hội giữ ải đóng quân sẵn trong ải bất cứ lúc nào, quân đó thủ ải cả khi chủ vắng mặt. Ải đã có hội giữ thì hội khác công lại được mọi lúc, không đợi Khung Giờ Chiến.
+- **Phá vây:** đạo đang ở trong mà ải phía sau đã mất thì về trại bị thương thêm 30% lính khỏe.
 - **Có đối thủ:** khi ải đã có hội giữ, hội đó gửi quân tới ải để thủ.
 - **Hội giữ ải:** tên hội đứng trên ải, người góp công nhận thưởng, người của hội nhận cống mỗi ngày tới hết mùa.
 - **Quyền qua cổng:** người cùng phe được qua mặc định, hội giữ ải cấm được từng hội. Hội phe khác chỉ qua được khi hội giữ ải cho phép. Hội giữ ải cũng quyết định người cùng phe không vào hội có được qua không. Đổi chủ thì danh sách làm lại.

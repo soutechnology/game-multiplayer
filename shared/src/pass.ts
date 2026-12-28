@@ -7,10 +7,10 @@ import { RINGS, type Ring } from "./war.ts";
 /** Mỗi phe có một cụm ba ải. Ải vào vành nào thì nằm ở vành ngay ngoài vành đó, nên phải phá lần lượt từ ngoài vào. */
 export const PASS_NAME: Record<Ring, string> = { bien_vien: "Ải Ngoài", day_can: "Ải Đáy", ron_nuoc: "Ải Rốn" };
 
-/** Ba đợt của một trận công ải: phá cổng, hạ tướng giữ ải, rồi giữ cờ. */
+/** Ba đợt của một trận công ải: phá cổng, hạ quái thủ thành, rồi giữ cờ. */
 export const PASS_STAGES = ["cong", "tuong", "co"] as const;
 export type PassStage = (typeof PASS_STAGES)[number];
-export const PASS_STAGE_NAME: Record<PassStage, string> = { cong: "Phá cổng", tuong: "Hạ tướng giữ ải", co: "Giữ cờ" };
+export const PASS_STAGE_NAME: Record<PassStage, string> = { cong: "Phá cổng", tuong: "Hạ quái thủ thành", co: "Giữ cờ" };
 export const PASS_ORDERS = ["don_cong", "dung_khien"] as const;
 export type PassOrder = (typeof PASS_ORDERS)[number];
 export const PASS_ORDER_NAME: Record<PassOrder, string> = { don_cong: "Dồn cổng", dung_khien: "Dựng khiên" };
@@ -20,6 +20,7 @@ export const PASS_ORDER_NAME: Record<PassOrder, string> = { don_cong: "Dồn c�
  * stamina: sức bền để một đạo vào trận. Cứ volley phút thì một đợt tên, mỗi đạo có loss phần lính bị thương, không ai chết.
  * army: một đạo mạnh đến mấy, một người gửi mấy đạo, cũng chỉ tính tối đa chừng này đạo đầy. captain: tướng giữ ải bằng chừng này phần cổng.
  * hold: số phút giữ cờ. regen: phần cổng tự vá mỗi phút khi không đủ người. keep: công chưa xong thì cổng hồi lại, chỉ giữ phần này của công đã phá.
+ * beast: quái thủ thành làm mỗi đợt tên đau thêm bao nhiêu lần ở từng đợt. breakout: phần lính khỏe bị thương khi phải phá vây về vì ải phía sau đã mất.
  * open: phút mỗi trận kéo dài khi máy chủ không theo Khung Giờ Chiến.
  */
 export const PASS = {
@@ -28,6 +29,7 @@ export const PASS = {
   /** Lệnh công mà chừng này phút liền không đủ người đứng công thì tự hủy, để không ai giữ chỗ cho tới hết khung giờ. Hội và người phát lệnh phải đợi `rest` phút mới phát lại được ở ải đó. */
   muster: 15, rest: 30,
   loss: { bien_vien: 0.02, day_can: 0.03, ron_nuoc: 0.04 },
+  beast: { cong: 1, tuong: 1.5, co: 1.5 }, breakout: 0.3,
   order: { don_cong: { damage: 1.35, loss: 1.6 }, dung_khien: { damage: 0.7, loss: 0.5 } },
   /** Thưởng cho mỗi người góp công khi chiếm được ải, và cống mỗi ngày cho người của hội đang giữ: tính bằng chuyến tài nguyên. */
   reward: { trips: 3, minutes: 60, fight: 1 }, tribute: 1,
@@ -58,6 +60,10 @@ export interface PassView {
   /** Người xem đi qua ải này vào vành trong được. */
   passed: boolean;
   holder: PassSide | null;
+  /** Phần cổng còn lại khi chưa ai công, từ 1 về 0. */
+  wall: number;
+  /** Số đạo đang đóng trong ải. Chỉ người của hội đang giữ thấy, người khác nhận null. */
+  garrison: number | null;
   assault: {
     by: PassSide; side: "attack" | "defend" | "watch"; stage: PassStage;
     /** Phần còn lại của đợt đang đánh, từ 1 về 0. */
