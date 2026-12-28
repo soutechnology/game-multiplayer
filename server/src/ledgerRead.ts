@@ -156,7 +156,7 @@ export async function fullStory(db: Db, playerId: string, since?: number) {
   const [file, book, acts, gifts] = await Promise.all([
     dossier(db, playerId), ledgerPage(db, playerId, { limit: EXPORT_LINES, ...(since && { since }) }),
     db.selectFrom("player_acts").select(["act", "reason", "admin_name", "at"]).where("player_id", "=", playerId).orderBy("at", "desc").execute(),
-    db.selectFrom("gifts").select(["bag", "minutes", "reason", "admin_name", "at"]).where("player_id", "=", playerId).orderBy("at", "desc").execute(),
+    db.selectFrom("gifts").select(["bag", "minutes", "items", "reason", "admin_name", "at"]).where("player_id", "=", playerId).orderBy("at", "desc").execute(),
   ]);
   return {
     cach_doc: GUIDE, nguoi_choi: { ten: name, ma: playerId, tao_luc: at(created_at.getTime()) },
@@ -165,7 +165,7 @@ export async function fullStory(db: Db, playerId: string, since?: number) {
     qua_lai_voi: file.partners.map((p) => ({ ten: p.name, diem_da_dua: Math.round(p.given), diem_da_nhan: Math.round(p.got), chung_mang: p.sameNetwork })),
     chung_mang_voi: file.neighbours.map((n) => ({ ten: n.name, gan_nhat: at(n.lastAt) })),
     quan_tri_da_lam: acts.map((a) => ({ luc: at(a.at.getTime()), viec: a.act, ly_do: a.reason, ai: a.admin_name })),
-    qua_da_nhan: gifts.map((g) => ({ luc: at(g.at.getTime()), qua: g.bag, phut: g.minutes, ly_do: g.reason, ai: g.admin_name })),
+    qua_da_nhan: gifts.map((g) => ({ luc: at(g.at.getTime()), qua: g.bag, phut: g.minutes, vat_pham: g.items, ly_do: g.reason, ai: g.admin_name })),
     con_dong_cu_hon: book.more, so_cua_cai: book.lines.map(readableLine),
   };
 }
