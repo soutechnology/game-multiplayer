@@ -138,7 +138,7 @@ describe("liên minh", () => {
     }
   });
 
-  it("góp kho có mức trần, chỉ minh chủ được nghiên cứu, còn nguyên sau khi khởi động lại", async () => {
+  it("góp kho không giới hạn, chỉ minh chủ được nghiên cứu, còn nguyên sau khi khởi động lại", async () => {
     const [an, binh] = await crowd(FAST, ["Anh", "sa_lu"], ["Binh", "sa_lu"]) as [Device, Device];
     const ally = await found(an);
     expect(await binh.command({ t: "allyJoin", ally })).toBeNull();
@@ -147,7 +147,8 @@ describe("liên minh", () => {
     expect(await an.command({ ...give, id })).toBeNull();
     expect(await an.command({ ...give, id })).toBeNull();
     expect(state(an)!.treasury).toMatchObject({ luong: 10_000, da: 5_000 });
-    expect(await an.command({ t: "allyGive", bag: { luong: 40_000 } })).toMatch(/tối đa 3 chuyến/);
+    // Không có trần mỗi ngày: kéo hết kho trại vào kho chung cũng được, miễn là trại có.
+    expect(await an.command({ t: "allyGive", bag: { luong: 9_000_000 } })).toMatch(/không đủ tài nguyên/);
     expect(await an.command({ t: "allyStudy", line: "luyen_binh" })).toMatch(/chưa đủ/);
     expect(await binh.command({ ...give })).toBeNull();
     expect(await binh.command({ t: "allyStudy", line: "luyen_binh" })).toMatch(/Chỉ Minh chủ/);
