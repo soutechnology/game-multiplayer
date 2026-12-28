@@ -4,13 +4,13 @@ import type { Beast } from "@game/shared";
 export const SOUNDS = {
   /** gap: hai lần phát cách nhau ít nhất chừng này mili giây. voices: tối đa mấy tiếng cùng lúc.
    * takes: có mấy bản thu, phát xoay vòng cho đỡ lặp. Bản đầu là <tên>.mp3, các bản sau là <tên>_2.mp3, <tên>_3.mp3… */
-  nut: { gap: 50, voices: 2, gain: 0.45 },
-  nhan_do: { gap: 400, voices: 1, gain: 0.9 },
-  xay_dung: { gap: 500, voices: 1, gain: 0.8 },
+  nut: { gap: 50, voices: 2, gain: 0.9 },
+  nhan_do: { gap: 400, voices: 1, gain: 1.8 },
+  xay_dung: { gap: 500, voices: 1, gain: 1 },
   va_cham: { gap: 350, voices: 2, gain: 0.7, takes: 3 },
-  trieu: { gap: 1_000, voices: 1, gain: 0.9 },
+  trieu: { gap: 1_000, voices: 1, gain: 1.5 },
   chem: { gap: 350, voices: 2, gain: 0.5, takes: 3 },
-  hoi_phuc: { gap: 800, voices: 1, gain: 0.8 },
+  hoi_phuc: { gap: 800, voices: 1, gain: 1.4 },
   nang_cap: { gap: 800, voices: 1, gain: 0.9 },
   mo: { gap: 120, voices: 1, gain: 0.45 },
   dong: { gap: 120, voices: 1, gain: 0.4 },
@@ -26,7 +26,13 @@ export const SOUNDS = {
   sam: { gap: 1_800, voices: 2, gain: 0.7 },
   tin_nhan: { gap: 1_500, voices: 1, gain: 0.4 },
   ngoc: { gap: 800, voices: 1, gain: 0.7 },
-  chat_cay: { gap: 800, voices: 1, gain: 0.6 },
+  chat_cay: { gap: 800, voices: 1, gain: 0.8 },
+  /** Bắt đầu một mẻ luyện, và lúc lính luyện xong ra xếp hàng. */
+  luyen_quan: { gap: 700, voices: 1, gain: 0.55 },
+  quan_xong: { gap: 1_500, voices: 1, gain: 0.55 },
+  /** Đổi giữa trại và bản đồ, và chạm vào một chỗ trên bản đồ. */
+  chuyen_canh: { gap: 400, voices: 1, gain: 0.35 },
+  cham_dat: { gap: 120, voices: 1, gain: 0.4 },
   /** Lính hô lúc xông vào và lúc thắng trận. */
   ho_xung_tran: { gap: 2_500, voices: 1, gain: 0.7 },
   ho_thang: { gap: 3_000, voices: 1, gain: 0.6 },
@@ -57,13 +63,13 @@ export const roarOf = ({ beast, bandit }: { beast: Beast; bandit?: true }): Soun
  * Năm bài nhac_ là nhạc Suno, độ dài do assets/goc/am-thanh/nhac.py in ra.
  */
 export const LOOPS = {
-  nhac_mo_dau: { intro: 42.3, seconds: 74.165, gain: 0.8, music: true },
-  nhac_trai: { intro: 12.63, seconds: 83.57, gain: 0.8, music: true },
-  nhac_ban_do: { intro: 20.61, seconds: 57.787, gain: 0.8, music: true },
-  nhac_tran: { intro: 14.08, seconds: 51.586, gain: 0.8, music: true },
-  nhac_trum: { intro: 6.16, seconds: 84.806, gain: 0.8, music: true },
-  mt_rung: { seconds: 40, gain: 0.55, music: false },
-  mt_bien: { seconds: 36, gain: 0.5, music: false },
+  nhac_mo_dau: { intro: 42.3, seconds: 74.165, gain: 1.1, music: true },
+  nhac_trai: { intro: 12.63, seconds: 83.57, gain: 1.1, music: true },
+  nhac_ban_do: { intro: 20.61, seconds: 57.787, gain: 1.1, music: true },
+  nhac_tran: { intro: 14.08, seconds: 51.586, gain: 1.1, music: true },
+  nhac_trum: { intro: 6.16, seconds: 84.806, gain: 1.1, music: true },
+  mt_rung: { seconds: 40, gain: 0.7, music: false },
+  mt_bien: { seconds: 36, gain: 0.6, music: false },
   mt_mua: { seconds: 20, gain: 0.6, music: false },
 } as const;
 export type Loop = keyof typeof LOOPS;
@@ -75,17 +81,17 @@ const FADE = 1.6;
 const MAX_VOICES = 7;
 const KEY = "trieu-rut.am-thanh";
 
-/** volume: âm hành động và môi trường. music: nhạc nền. */
-export interface AudioSettings { on: boolean; volume: number; music: number }
+/** on: công tắc chung. volume: âm hành động và môi trường. music: nhạc nền, musicOn là công tắc riêng của nhạc, tắt thì vẫn nhớ mức to nhỏ. */
+export interface AudioSettings { on: boolean; volume: number; music: number; musicOn: boolean }
 type Store = Pick<Storage, "getItem" | "setItem">;
 
 function load(store: Store): AudioSettings {
   try {
-    const { on, volume, music } = JSON.parse(store.getItem(KEY) ?? "{}");
+    const { on, volume, music, musicOn } = JSON.parse(store.getItem(KEY) ?? "{}");
     const share = (n: unknown, usual: number) => (typeof n === "number" && n >= 0 && n <= 1 ? n : usual);
-    return { on: on !== false, volume: share(volume, 0.6), music: share(music, 0.5) };
+    return { on: on !== false, volume: share(volume, 0.6), music: share(music, 0.5), musicOn: musicOn !== false };
   } catch {
-    return { on: true, volume: 0.6, music: 0.5 };
+    return { on: true, volume: 0.6, music: 0.5, musicOn: true };
   }
 }
 
@@ -152,10 +158,18 @@ export class AudioManager {
       }
       this.master = this.context.createGain();
       this.master.gain.value = this.level();
-      this.master.connect(this.context.destination);
+      // Nhiều tiếng to dồn một lúc thì ghìm lại cho khỏi vỡ. Tiếng thường ngày nằm dưới ngưỡng nên không đổi.
+      const limiter = this.context.createDynamicsCompressor();
+      limiter.threshold.value = -6;
+      limiter.knee.value = 0;
+      limiter.ratio.value = 20;
+      limiter.attack.value = 0.002;
+      limiter.release.value = 0.2;
+      limiter.connect(this.context.destination);
+      this.master.connect(limiter);
       this.musicMaster = this.context.createGain();
       this.musicMaster.gain.value = this.musicLevel();
-      this.musicMaster.connect(this.context.destination);
+      this.musicMaster.connect(limiter);
       if (this.wantSounds) for (const name of TAKES) void this.decode(name);
       this.tuneLoops();
     }
@@ -201,7 +215,7 @@ export class AudioManager {
     this.tuneLoops();
   }
 
-  private audible = (name: Loop) => this.settings.on && (LOOPS[name].music ? this.settings.music : this.settings.volume) > 0;
+  private audible = (name: Loop) => this.settings.on && (LOOPS[name].music ? this.musicLevel() : this.settings.volume) > 0;
 
   /** Tắt dần bản không còn cần, bật dần bản cần. Bản đã tắt thì bỏ hẳn, vì nhạc đã giải mã chiếm cả chục MB. */
   private tuneLoops(): void {
@@ -246,9 +260,9 @@ export class AudioManager {
     this.loops.set(name, { source, level });
   }
 
-  private musicLevel = () => (this.settings.on ? this.settings.music ** 2 : 0);
-  /** Tai nghe âm lượng theo lũy thừa, nên bình phương để thanh kéo thấy đều tay. */
-  private level = () => (this.settings.on ? this.settings.volume ** 2 : 0);
+  private musicLevel = () => (this.settings.on && this.settings.musicOn ? this.settings.music : 0);
+  /** Dùng thẳng số trên thanh kéo. Bình phương lên thì ở mức mặc định nhạc nhỏ tới mức loa máy tính gần như không nghe thấy. */
+  private level = () => (this.settings.on ? this.settings.volume : 0);
 
   private file(name: string): Promise<ArrayBuffer | null> {
     let file = this.files.get(name);
