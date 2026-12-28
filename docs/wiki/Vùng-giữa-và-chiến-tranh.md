@@ -8,7 +8,8 @@ Trước mỗi lớp là **Vực Độc**, hiện đỏ trên bản đồ. Khôn
 
 1. Phải ở trong một liên minh. Chủ hoặc phó hội bấm vào ải và phát lệnh công, trong Khung Giờ Chiến (19:00 đến 22:00 thứ Ba, thứ Năm, Chủ nhật).
 2. Thành viên bấm vào ải và gửi quân. Cần ít nhất 3 người cùng đánh.
-3. Qua ba đợt: phá cổng, hạ tướng giữ ải, giữ cờ 10 phút.
+3. Qua ba đợt: phá cổng, hạ quái thủ thành, giữ cờ 10 phút.
+4. Hội giữ ải đóng quân trong ải để thủ sẵn. Hội khác giành lại được mọi lúc. Mất ải khi quân còn ở trong thì phải phá vây về, bị thương thêm 30% lính.
 
 Hội chiếm được thì được ghi tên trên ải, nhận thưởng và cống mỗi ngày, và **quyết định ai được qua**. Người cùng phe qua được trừ hội bị cấm. Phe khác phải được hội giữ ải cho phép.
 

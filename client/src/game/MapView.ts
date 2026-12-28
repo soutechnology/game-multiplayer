@@ -3,7 +3,7 @@ import { Viewport } from "pixi-viewport";
 import {
   type Faction,
   type Ring,
-  PASS_NAME, type PassView, ALLY_COLORS, BEAST, CHUNK, FLAG, FOG_CELL, GENERAL, RING, RINGS, SIEGE, countTroops, facePoint, isSolo, leaderHp, marchAt, ringAt, soloRole, wallLeft, parseTroop, type BattleView, type BossView, type Disaster, type General, type Building, type FlagView, type OtherEntity, type OwnUnit, type Site, type Troops, barrierAt } from "@game/shared";
+  PASS_NAME, PASS_STAGES, PASS_STAGE_NAME, type PassView, ALLY_COLORS, BEAST, CHUNK, FLAG, FOG_CELL, GENERAL, RING, RINGS, SIEGE, countTroops, facePoint, isSolo, leaderHp, marchAt, ringAt, soloRole, wallLeft, parseTroop, type BattleView, type BossView, type Disaster, type General, type Building, type FlagView, type OtherEntity, type OwnUnit, type Site, type Troops, barrierAt } from "@game/shared";
 import { audio, roarOf, type Sound } from "../fx/audio.ts";
 import { reducedMotion } from "../fx/motion.ts";
 import { Numbers } from "../fx/numbers.ts";
@@ -287,7 +287,7 @@ export class MapView {
     const specks = { ...bits.textures, ...thrown.textures };
     this.textures = { ...map.textures, ...piles.textures, ...lairs.textures, ...poles.textures, ...tents.textures, ...gates.textures };
     this.art = { textures: this.textures, glows: { ...glows.textures, ...pileGlows.textures, ...lairGlows.textures, ...poleGlows.textures, ...tentGlows.textures, ...gateGlows.textures }, spots: { ...spots, ...pileSpots, ...poleSpots, ...tentSpots, ...gateSpots }, bits: bits.textures };
-    this.barrier.load({ ...this.textures, ...chasm.textures }, chasmFloor);
+    this.barrier.load(chasm.textures, chasmFloor);
     this.grounds = grounds;
     this.wave = wave;
 
@@ -565,7 +565,7 @@ export class MapView {
     if (this.viewport.scale.x >= SITE_ZOOM) {
       for (const site of this.client.sites.values()) offer(site.x + 0.5, site.y + 0.5, 16, Math.max(44, reach), () => this.events.onSite(site.id));
     }
-    for (const pass of this.client.getSnapshot().passes) offer(pass.x + 0.5, pass.y + 0.5, 34, Math.max(64, reach), () => this.events.onPass(pass.gate, pass.ring));
+    for (const pass of this.client.getSnapshot().passes) offer(pass.x + 0.5, pass.y + 0.5, 140, Math.max(150, reach), () => this.events.onPass(pass.gate, pass.ring));
     for (const boss of this.client.getSnapshot().bosses.list) {
       const size = this.bossBoost;
       for (const [i, [x, y]] of bossSpots(boss, this.client.now()).entries()) offer(x, y, (BOSS_HEIGHT / 2) * size, Math.max(105 * size, reach), () => this.events.onBoss(boss.id, i));
@@ -1228,7 +1228,10 @@ export class MapView {
       const id = `${pass.gate}:${pass.ring}`;
       const fight = pass.assault;
       const held = pass.holder ? ` [${pass.holder.tag}]` : "";
-      const text = fight ? `${PASS_NAME[pass.ring]}${held}: [${fight.by.tag}] đang công ${Math.ceil(fight.left * 100)}%` : `${PASS_NAME[pass.ring]}${held}${pass.passed ? ", đã mở" : ""}`;
+      // Máu cửa ải: đang công thì theo đợt, không thì phần cổng chưa vá xong.
+      const hp = fight ? fight.left : pass.wall;
+      const health = fight ? `Đợt ${PASS_STAGES.indexOf(fight.stage) + 1}/3 ${PASS_STAGE_NAME[fight.stage].toLowerCase()}: ${Math.ceil(hp * 100)}%` : hp < 1 ? `Cổng: ${Math.ceil(hp * 100)}%` : "";
+      const text = `${PASS_NAME[pass.ring]}${held}${fight ? `: [${fight.by.tag}] đang công` : pass.passed ? ", đã mở" : ""}${health ? `\n${health}` : ""}`;
       let gate = this.gates.get(id);
       if (gate?.text !== text) {
         gate?.livery.destroy();
@@ -1244,15 +1247,15 @@ export class MapView {
           text, style: { fontFamily: "Nunito", fontWeight: "800", fontSize: 14, fill: 0xffffff, stroke: { color: fight ? 0x8c2f1f : pass.passed ? 0x2f6b4a : 0x4a4540, width: 5, join: "round" } }, resolution: 2,
         });
         label.anchor.set(0.5, 0);
-        label.position.set(0, 24);
+        label.position.set(0, 46);
         root.addChild(sprite, livery.root);
-        if (fight) root.addChild(new Graphics().roundRect(-40, 14, 80, 7, 3).fill({ color: 0x2a2420 }).roundRect(-39, 15, 78 * fight.left, 5, 2).fill({ color: 0xe0523a }));
+        if (health) root.addChild(new Graphics().roundRect(-120, 24, 240, 18, 6).fill({ color: 0x2a2420 }).stroke({ color: 0xf0d9a8, width: 2 }).roundRect(-117, 27, Math.max(1, 234 * hp), 12, 4).fill({ color: 0xe0523a }));
         root.addChild(label);
         this.captions.attach(label);
         root.position.set((pass.x + 0.5) * TILE_W, (pass.y + 0.5) * TILE_H);
         root.zIndex = root.y;
         this.objectLayer.addChild(root);
-        this.clearAround(`pass:${id}`, pass.x + 0.5, pass.y + 0.5, 5);
+        this.clearAround(`pass:${id}`, pass.x + 0.5, pass.y + 0.5, 9);
         gate = { root, livery, text };
         this.gates.set(id, gate);
       }

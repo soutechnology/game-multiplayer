@@ -1,0 +1,3 @@
+# Ảnh 1: assets/nen/nen_nuoc.webp, ảnh 2: assets/nen/nen_dem_da.webp
+
+Draw a seamless tileable ground texture for a stylized cartoon strategy game, seen straight from above, filling the whole square edge to edge: the surface of a river of thick poisonous liquid. Match exactly the clean, flat, hand-painted, low-detail style, scale of detail and soft lighting of images 1 and 2. Image 1 shows how the game paints water; keep that calm rippled look but in deep emerald and acid green, with a few small round bubbles and thin swirls of brighter yellow-green scum. Evenly spread, no focal point, no banks, no rocks, no border, no vignette, no text.

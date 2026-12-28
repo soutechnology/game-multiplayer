@@ -1,0 +1,5 @@
+# Ảnh 1: assets/goc/tranh/ban-do/da_1.png
+
+Image 1 shows the exact style, stone colour and level of detail of the rocks in the game. Original design. Draw a new map object in the same style: a short row of chunky grey boulders forming the rocky bank of a river, rounded and irregular, packed tightly together, three or four big stones with a few small ones, a little moss stained acid green at the foot.
+
+Camera: strategy game view, looking down from above at about 38 degrees, no perspective distortion. Whole object inside the frame with empty space on every side. Plain flat light grey background with no horizon, even daylight, key light from the upper right, only a soft contact shadow. No water, no plants, no text, no border.

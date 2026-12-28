@@ -7,7 +7,7 @@ const at = (angle: number, radius: number): [number, number] => [Math.cos(angle)
 const jitter = (n: number) => Math.abs(Math.sin(n * 127.1) * 43758.5453) % 1;
 
 /**
- * Vực Độc vẽ trên bản đồ: sông nước độc giữa hai bờ đá, dùng chính mặt nước và đá tảng của bản đồ, hở ra ở cửa của những ải mình tới được.
+ * Vực Độc vẽ trên bản đồ: sông nước độc giữa hai bờ đá tảng, hở ra ở cửa của những ải mình tới được.
  * Nằm trên mặt đất, kể cả chỗ còn mây, để từ xa đã thấy là không đi ngang được.
  */
 export class Barrier {
@@ -16,7 +16,7 @@ export class Barrier {
   private drawn = "";
   private art: { textures: Record<string, Texture>; floor: Texture } | null = null;
 
-  /** Hình của vực: đá tảng của bản đồ, cọc rào và khí trong gói canh/vuc, mặt nước độc lát kín được. */
+  /** Hình của vực: đá bờ, lũy đá và khí trong gói canh/vuc, mặt nước độc lát kín được. */
   load(textures: Record<string, Texture>, floor: Texture): void {
     this.art = { textures, floor };
   }
@@ -58,13 +58,13 @@ export class Barrier {
       .map((f) => { const [x, y] = passAim(f, ring); return (Math.atan2(y, x) + 2 * Math.PI) % (2 * Math.PI); })
       .sort((a, b) => a - b);
     const gap = door / radius;
-    // Cửa chưa được qua thì có hàng rào cọc nhọn nối từ hai bờ vực vào tới ải.
+    // Cửa chưa được qua thì có lũy đá dày nối từ hai bờ vực vào tới pháo đài.
     for (const pass of passes.filter((p) => p.ring === ring && !p.passed)) {
       const [x, y] = passAim(pass.gate, ring);
       const middle = Math.atan2(y, x);
-      for (let off = -door; off <= door + 1; off += 1.05) {
-        if (Math.abs(off) < 3.2) continue;
-        things.push(this.sprite("rao", at(middle + off / radius, radius)));
+      for (let off = -door - 0.5; off <= door + 0.5; off += 0.8) {
+        if (Math.abs(off) < 4.5) continue;
+        things.push(this.sprite("luy", at(middle + off / radius, radius), 0.85));
       }
     }
     const arcs: [number, number][] = doors.length ? doors.map((d, i) => [d + gap, (doors[i + 1] ?? doors[0]! + 2 * Math.PI) - gap]) : [[0, 2 * Math.PI]];
@@ -83,12 +83,12 @@ export class Barrier {
         g.poly(foam, false).stroke({ color: 0x9ed65a, width: 3, alpha: 0.45, join: "round", cap: "round" });
       }
       for (let i = 1; i < steps; i++) {
-        // Đá tảng xếp dọc hai bờ, cùng loại đá rải trên bản đồ.
+        // Đá tảng xếp dọc hai bờ.
         for (const side of [-1, 1]) {
           for (const part of [0, 0.5]) {
             const seed = i * side + part * 977;
             const spot = at(angle(i + part) + (jitter(seed) - 0.5) / radius, radius + side * (water + 0.1 + jitter(seed + 3) * 0.6));
-            const rock = this.sprite(jitter(seed + 5) < 0.5 ? "da_1" : "da_3", spot, 0.75 + jitter(seed + 7) * 0.4);
+            const rock = this.sprite("bo", spot, 0.7 + jitter(seed + 7) * 0.45);
             if (jitter(seed + 9) < 0.5) rock.scale.x *= -1;
             things.push(rock);
           }

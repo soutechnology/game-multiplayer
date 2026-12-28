@@ -25,7 +25,7 @@ Không dùng máy lệnh thì mở file trên trang GitHub rồi bấm nút tả
 | `tranh/nha/` | Nhà trong trại, đủ các cấp | `assets/cong_trinh/` |
 | `tranh/ban-do/` | Trại, mỏ, hang thú, cây đá, cờ | `assets/canh/` |
 | `tranh/ai/` | Ba cửa ải trên bản đồ, đóng và mở (`_mo`). Gói bằng `art/flux/goi_ai.py` | `assets/canh/ai*` |
-| `tranh/vuc/` | Cọc rào và khí độc của Vực Độc. Gói bằng `art/flux/goi_vuc.py` | `assets/canh/vuc*` |
+| `tranh/vuc/` | Lũy đá và khí độc của Vực Độc. Gói bằng `art/flux/goi_vuc.py` | `assets/canh/vuc*` |
 | `tranh/vat-pham/` | 13 vật phẩm | `assets/hinh/`, `assets/bieu_tuong/` |
 | `tranh/trang-bi/` | 9 món trang bị của tướng, hình tĩnh. Gói bằng `art/flux/goi_trang_bi.py` | `assets/trang_bi/` |
 | `tranh/chon-phe/` | Cảnh năm phe ở trang chọn phe, `*_trong` là cảnh không có người để đặt tướng 3D lên | `assets/web/phe_*` |
