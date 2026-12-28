@@ -115,6 +115,7 @@ export const ClientMessage = z.discriminatedUnion("t", [
   /** Nâng nghề này một cấp, trại cũng lên một Bậc Trại. */
   z.object({ t: z.literal("carve"), id, craft: z.enum(CRAFTS) }),
   z.object({ t: z.literal("quirk"), id, quirk: z.enum(QUIRKS) }),
+  z.object({ t: z.literal("quirkReset"), id }),
   /** Dọn mọi bãi sản xuất chưa dọn hôm nay. */
   z.object({ t: z.literal("tidy"), id }),
   /** Trại chuyển từ cách cũ sang: chia lại cấp cho năm nghề, một lần. */

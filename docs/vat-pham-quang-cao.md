@@ -1,6 +1,6 @@
 # Thưởng xem quảng cáo
 
-Xem hết một quảng cáo chỉ được **tài nguyên**. Không trang bị, vũ khí, mảnh hay vật phẩm nào khác. Đang **tắt**. Loại nào, bao nhiêu và mấy lượt một ngày chỉnh ở trang quản trị, mục *Cài đặt, Thưởng xem quảng cáo*.
+Xem hết một quảng cáo được **tài nguyên** và **Tro Quên**. Không trang bị, vũ khí, mảnh hay vật phẩm nào khác. Đang **tắt**. Loại nào, bao nhiêu và mấy lượt một ngày chỉnh ở trang quản trị, mục *Cài đặt, Thưởng xem quảng cáo*.
 
 ## Số mặc định
 
@@ -10,6 +10,8 @@ Xem hết một quảng cáo chỉ được **tài nguyên**. Không trang bị,
 | Hai lượt cách nhau | ít nhất 5 phút |
 | Mỗi lượt, từng loại | 3 giờ sản lượng của chính trại mình |
 | Tối thiểu mỗi lượt | thức ăn 2.000, gỗ 2.000, đá 800, đá lửa 300 |
+| Tro Quên mỗi lượt | 1 |
+| Đặt lại nét riêng | 3 Tro Quên |
 
 ## Ví dụ mỗi lượt
 
@@ -23,6 +25,10 @@ Số của trại mẫu, bãi sản xuất nhỏ tới Bậc 10, vừa ở Bậc
 | 45 | 27.100 | 27.100 | 18.100 | 13.600 | khoảng 1 chuyến |
 
 Xem đủ 5 lượt là thêm 15 giờ sản lượng một ngày.
+
+## Tro Quên
+
+Dùng ở Lều Thủ Lĩnh, trang *Nét riêng*. Đủ số thì bỏ **toàn bộ** nét đã chọn để chọn lại từ đầu, và được trả lại lượt đổi của mùa. Tro để dành được, không mất qua ngày. Với số mặc định thì cần 3 lượt xem cho một lần đặt lại.
 
 ## Lửa Thiêng
 

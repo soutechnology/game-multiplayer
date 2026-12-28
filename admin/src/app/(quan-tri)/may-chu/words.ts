@@ -19,7 +19,7 @@ const sayRow = ({ loai, cap, bao_bien }: Setting<"thien_tai">["lich"][number]) =
 const SAY: { [K in SettingKey]: (value: Setting<K>) => string } = {
   bao_ve_nguoi_moi: (s) => fixedDays(s) !== null ? `Luôn ${days(s.minDays)}`
     : `${number.format(s.share * 100)}% tuổi máy chủ, tối thiểu ${days(s.minDays)}, ${s.maxDays === null ? "không có trần" : `tối đa ${days(s.maxDays)}`}`,
-  quang_cao: (s) => `${s.bat ? "Bật" : "Tắt"}, ${s.toi_da_ngay} lượt mỗi ngày, cách nhau ${s.cach_phut} phút. Mỗi lượt: ${RESOURCES.map((r) => `${RESOURCE_NAME[r].toLowerCase()} ${s.san_xuat[r]} phút sản lượng, ít nhất ${number.format(s.toi_thieu[r])}`).join("; ")}`,
+  quang_cao: (s) => `${s.bat ? "Bật" : "Tắt"}, ${s.toi_da_ngay} lượt mỗi ngày, cách nhau ${s.cach_phut} phút. Đặt lại nét riêng tốn ${s.gia_dat_lai} Tro Quên. Mỗi lượt: ${s.tro} Tro Quên; ${RESOURCES.map((r) => `${RESOURCE_NAME[r].toLowerCase()} ${s.san_xuat[r]} phút sản lượng, ít nhất ${number.format(s.toi_thieu[r])}`).join("; ")}`,
   ngay_quan_vung: (s) => `Từ ngày ${s.ngay}`,
   vien_tro: (s) => s.trips === 0 ? "Tắt" : `${number.format(s.trips)} chuyến mỗi ngày, hao ${number.format(s.fee * 100)}%, Bậc Trại ${s.marks} mới được gửi`,
   tai_nguyen: (s) => `Sản xuất ${RESOURCES.map((r) => `${RESOURCE_NAME[r].toLowerCase()} ${percent(s.san_xuat[r])}`).join(", ")}; khai thác ${percent(s.khai_thac)}; phần thưởng ${percent(s.thuong)}; quà người mới ${percent(s.khoi_dau)}; tốc độ đi đường ${percent(s.di_duong)}`,
@@ -75,8 +75,8 @@ export const PAGE: Pages = {
     about: "100% là số gốc của game, 70% là chỉ còn bảy phần. Giá xây và luyện giữ nguyên. Số mới áp dụng ngay, kể cả cho phần sản lượng chưa cộng của người đang vắng mặt. Tài nguyên đã có trong kho không bị trừ. Đội đang trên đường giữ tốc độ cũ cho tới khi tới nơi.",
   },
   quang_cao: {
-    name: "Thưởng xem quảng cáo", group: "Người chơi", short: "Được tài nguyên gì, bao nhiêu, mấy lượt một ngày", on: (s) => s.bat, brief: (s) => `${s.toi_da_ngay} lượt mỗi ngày`,
-    about: "Phần thưởng chỉ là tài nguyên. Mặc định tắt: bật lên khi đã có tài khoản mạng quảng cáo, đã đặt AD_CALLBACK_SECRET cho máy chủ và đã gắn SDK vào web hay app.",
+    name: "Thưởng xem quảng cáo", group: "Người chơi", short: "Được gì, bao nhiêu, mấy lượt một ngày", on: (s) => s.bat, brief: (s) => `${s.toi_da_ngay} lượt mỗi ngày`,
+    about: "Phần thưởng là tài nguyên và Tro Quên để đặt lại nét riêng của trại. Mặc định tắt: bật lên khi đã có tài khoản mạng quảng cáo, đã đặt AD_CALLBACK_SECRET cho máy chủ và đã gắn SDK vào web hay app.",
   },
   vien_tro: {
     name: "Viện trợ đồng minh", group: "Người chơi", short: "Mỗi ngày nhận được bao nhiêu hàng từ đồng minh", on: (s) => s.trips > 0, brief: (s) => `${number.format(s.trips)} chuyến mỗi ngày`,

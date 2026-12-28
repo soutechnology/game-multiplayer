@@ -6,10 +6,12 @@ import { fullMeter, meterAt } from "./field.ts";
 import { freshLeader } from "./leaders.ts";
 
 /**
- * Thưởng xem quảng cáo chỉ gồm tài nguyên. Loại nào, bao nhiêu và mấy lượt một ngày đều chỉnh được trong quản trị, số ở đây là mặc định.
+ * Thưởng xem quảng cáo gồm tài nguyên và Tro Quên, thứ duy nhất dùng để đặt lại nét riêng của trại. Loại nào, bao nhiêu và mấy lượt một ngày đều chỉnh được trong quản trị, số ở đây là mặc định.
  * Lửa Thiêng không còn được phát. Ai đang có thì vẫn dùng được, giá dùng vẫn nằm trong luật này.
  */
 export const FLAME_NAME = "Lửa Thiêng";
+/** Chỉ có từ xem quảng cáo. Đủ số thì đặt lại toàn bộ nét riêng của trại, xem resetBlocked. */
+export const ASH_NAME = "Tro Quên";
 
 const int = (min: number, max: number, what: string) => {
   const rule = `${what} phải là số nguyên từ ${min} đến ${max}.`;
@@ -19,6 +21,7 @@ const perResource = (value: z.ZodNumber) => z.object({ luong: value, go: value, 
 /**
  * bat: cho xem quảng cáo để nhận. toi_da_ngay: số lượt mỗi ngày. cach_phut: hai lượt cách nhau ít nhất.
  * Mỗi lượt, mỗi loại tài nguyên được `san_xuat` phút sản lượng của chính trại đó, nhưng không dưới `toi_thieu`. Cả hai là 0 thì không tặng loại đó.
+ * tro: số Tro Quên mỗi lượt xem. gia_dat_lai: số Tro Quên cho một lần đặt lại nét riêng.
  * phut, nghien_cuu, mau_tuong, hoi_sinh: giá dùng Lửa Thiêng còn lại, xem flamesToFinish, flamesToStudy và leaderAid.
  */
 export const FlameRules = z.object({
@@ -26,6 +29,7 @@ export const FlameRules = z.object({
   toi_da_ngay: int(0, 30, "Số lượt mỗi ngày"), cach_phut: int(0, 240, "Phút giữa hai lượt"),
   san_xuat: perResource(int(0, 1_440, "Số phút sản lượng")).default({ luong: 180, go: 180, da: 180, quang: 180 }),
   toi_thieu: perResource(int(0, 10_000_000, "Mức tối thiểu")).default({ luong: 2_000, go: 2_000, da: 800, quang: 300 }),
+  tro: int(0, 10, "Số Tro Quên mỗi lượt").default(1), gia_dat_lai: int(1, 100, "Giá đặt lại nét riêng").default(3),
   phut: int(1, 60, "Số phút mỗi Lửa"), nghien_cuu: int(0, 10, "Số chuyến mỗi Lửa"), mau_tuong: int(0, 100, "Máu mỗi Lửa"),
   hoi_sinh: z.object({ su_thi: int(0, 1_000, "Giá gọi tướng sử thi"), huyen_thoai: int(0, 1_000, "Giá gọi tướng huyền thoại") }),
 });
@@ -33,6 +37,7 @@ export type FlameRules = z.infer<typeof FlameRules>;
 export const DEFAULT_FLAME_RULES: FlameRules = {
   bat: false, toi_da_ngay: 5, cach_phut: 5,
   san_xuat: { luong: 180, go: 180, da: 180, quang: 180 }, toi_thieu: { luong: 2_000, go: 2_000, da: 800, quang: 300 },
+  tro: 1, gia_dat_lai: 3,
   phut: 10, nghien_cuu: 1, mau_tuong: 10, hoi_sinh: { su_thi: 30, huyen_thoai: 60 },
 };
 
@@ -41,9 +46,9 @@ let live = DEFAULT_FLAME_RULES;
 export const flameRules = (): FlameRules => live;
 export function applyFlameRules(next: FlameRules): void { live = next; }
 
-/** held: đang có. day, views: số lượt đã xem trong ngày game đó. last: lúc nhận lượt gần nhất. */
-export interface Flames { held: number; day: number; views: number; last: number }
-export const noFlames = (): Flames => ({ held: 0, day: 0, views: 0, last: 0 });
+/** held: Lửa Thiêng đang có. ash: Tro Quên đang có. day, views: số lượt đã xem trong ngày game đó. last: lúc nhận lượt gần nhất. */
+export interface Flames { held: number; ash: number; day: number; views: number; last: number }
+export const noFlames = (): Flames => ({ held: 0, ash: 0, day: 0, views: 0, last: 0 });
 
 export const viewsToday = ({ flames }: CampState, now: number, pace: number): number => (flames.day === gameDay(now, pace) ? flames.views : 0);
 
@@ -63,8 +68,21 @@ export function viewBag(camp: CampState, rules = live): Partial<Bag> {
 export function grantView(camp: CampState, now: number, pace: number, rules = live): boolean {
   if (viewBlocked(camp, now, pace, rules)) return false;
   pay(camp, viewBag(camp, rules), 1);
-  camp.flames = { ...camp.flames, day: gameDay(now, pace), views: viewsToday(camp, now, pace) + 1, last: now };
+  camp.flames = { ...camp.flames, ash: camp.flames.ash + rules.tro, day: gameDay(now, pace), views: viewsToday(camp, now, pace) + 1, last: now };
   return true;
+}
+
+/** Vì sao chưa đặt lại được nét riêng, null là được. */
+export function resetBlocked(camp: CampState, rules = live): string | null {
+  if (!camp.craft.quirks.length) return "Trại chưa chọn nét riêng nào.";
+  const short = rules.gia_dat_lai - camp.flames.ash;
+  return short > 0 ? `Còn thiếu ${short} ${ASH_NAME}.` : null;
+}
+/** Bỏ hết nét đã chọn để chọn lại từ đầu, lượt đổi của mùa cũng được trả lại. */
+export function resetQuirks(camp: CampState, rules = live): void {
+  camp.flames.ash -= rules.gia_dat_lai;
+  camp.craft.quirks = [];
+  camp.craft.swapped = false;
 }
 
 /** Số Lửa để việc này xong ngay. */

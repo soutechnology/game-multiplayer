@@ -49,6 +49,20 @@ describe("thưởng xem quảng cáo", () => {
     expect((await campOf(ref)).flames.views).toBe(1);
   });
 
+  it("Tro Quên từ quảng cáo đặt lại được nét riêng, thiếu thì bị từ chối", async () => {
+    const { token, ref } = await setup({ tro: 2, gia_dat_lai: 3 });
+    await app.close();
+    await sql.query("update camps set craft = jsonb_set(jsonb_set(craft, '{ranks,hai_luom}', '8'), '{quirks}', '[\"bep_lua\"]')");
+    await boot(1, { ads: adVerifiers(SECRET) });
+    const again = await Device.join(token);
+    await callback(ref, "r1");
+    expect(await again.command({ t: "quirkReset" })).toContain("Còn thiếu 1 Tro Quên");
+    await callback(ref, "r2");
+    expect(await again.command({ t: "quirkReset" })).toBeNull();
+    expect((await campOf(ref)).flames.ash).toBe(1);
+    expect((await sql.query("select craft from camps where player_id = $1", [ref.split(".")[1]])).rows[0].craft.quirks).toEqual([]);
+  });
+
   it("Lửa Thiêng đang có vẫn dùng được, không trừ quá số cần", async () => {
     const { token, ref } = await setup();
     await app.close();

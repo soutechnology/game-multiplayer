@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { RESOURCES, RESOURCE_NAME, flameRules, viewBag, viewBlocked, viewsToday, type CampState } from "@game/shared";
+import { ASH_NAME, RESOURCES, RESOURCE_NAME, flameRules, viewBag, viewBlocked, viewsToday, type CampState } from "@game/shared";
 import { Icon, Sheet, num } from "./common.tsx";
 
 /**
@@ -26,9 +26,10 @@ export function FlamePanel({ camp, adRef, now, pace, onClose }: { camp: CampStat
   return (
     <Sheet title="Thưởng quảng cáo" icon={<Icon name="thoi_gian" size={52} />} onClose={onClose}>
       <p className="muted">Xem hết một quảng cáo thì được thêm tài nguyên. Trại càng làm ra nhiều, mỗi lượt càng được nhiều.</p>
+      {(rules.tro > 0 || camp.flames.ash > 0) && <p className="muted">{ASH_NAME} dùng để đặt lại toàn bộ nét riêng, ở Lều Thủ Lĩnh, trang Nét riêng. Đủ {num(rules.gia_dat_lai)} là đặt lại được, bạn đang có {num(camp.flames.ash)}.</p>}
       {rules.bat && (
         <>
-          <p>Mỗi lượt được {gain}.</p>
+          <p>Mỗi lượt được {gain}{rules.tro > 0 && `, kèm ${num(rules.tro)} ${ASH_NAME}`}.</p>
           <p>Hôm nay đã xem {viewsToday(camp, now, pace)} / {rules.toi_da_ngay} lượt.</p>
           {!window.gameAds ? <p className="warn">Bản này chưa nối mạng quảng cáo nên chưa xem được.</p> : blocked && <p className="warn">{blocked}</p>}
           {failed && <p className="warn">Quảng cáo chưa mở được. Bạn thử lại sau.</p>}

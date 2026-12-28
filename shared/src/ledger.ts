@@ -12,7 +12,7 @@ import type { Command } from "./protocol.ts";
 // ------------------------------------------------------------------ Món
 
 /** Tên một món trong sổ: tài nguyên và vật liệu dùng thẳng tên của chúng, món khác có tên nhóm đứng trước, ví dụ "linh:giao:2". */
-export type Item = Good | "ngoc" | "phut" | "lua" | "cap_linh" | `linh:${string}` | `tuong:${string}` | `ky_nang:${string}` | `manh:${string}` | `nha:${string}` | `nghe:${string}` | `trang_bi:${string}` | "manh_trang_bi";
+export type Item = Good | "ngoc" | "phut" | "lua" | "tro" | "cap_linh" | `linh:${string}` | `tuong:${string}` | `ky_nang:${string}` | `manh:${string}` | `nha:${string}` | `nghe:${string}` | `trang_bi:${string}` | "manh_trang_bi";
 /** Số đang có của từng món. Món bằng 0 thì bỏ trống. */
 export type Holdings = Partial<Record<Item, number>>;
 
@@ -41,6 +41,7 @@ export function itemName(item: string): string {
     case "ngoc": return "Ngọc Triều";
     case "phut": return "Phút rút ngắn";
     case "lua": return "Lửa Thiêng";
+    case "tro": return "Tro Quên";
     default: return GOOD_NAME[item as Good] ?? item;
   }
 }
@@ -55,6 +56,7 @@ export function holdings(camp: CampState, armies: Iterable<{ troops: Troops; wou
   put("ngoc", camp.gems);
   put("phut", camp.speedupMinutes);
   put("lua", camp.flames.held);
+  put("tro", camp.flames.ash);
   put("cap_linh", camp.tier);
   soldiers(camp.troops);
   soldiers(camp.wounded);
@@ -131,7 +133,7 @@ export type AutoWhy =
 export type Why = Command["t"] | AutoWhy;
 
 /** Thứ được phép tăng nhờ việc này. Việc khác mà tăng là sổ có chuyện, vì không có nguồn nào hợp lệ. */
-type Gain = "tai_nguyen" | "ngoc" | "phut" | "lua" | "linh" | "tuong" | "manh" | "nha" | "nghe" | "trang_bi";
+type Gain = "tai_nguyen" | "ngoc" | "phut" | "lua" | "tro" | "linh" | "tuong" | "manh" | "nha" | "nghe" | "trang_bi";
 export interface WhyInfo {
   name: string;
   gains?: readonly Gain[];
@@ -148,7 +150,7 @@ export const WHY: Partial<Record<Why, WhyInfo>> = {
   speedup: { name: "Dùng phút rút ngắn" }, dismiss: { name: "Cho lính về làm dân" }, heal: { name: "Chữa thương" }, study: { name: "Học bậc lính" },
   leaderUnlock: { name: "Chiêu mộ tướng", gains: ["tuong"] }, leaderSkill: { name: "Nâng kỹ năng tướng", gains: ["tuong"] }, leaderGround: { name: "Đổi đất quen của tướng" },
   gearWear: { name: "Đổi trang bị cho tướng" }, gearPick: { name: "Chọn loại trang bị", gains: ["trang_bi"] }, gearBreak: { name: "Tách trang bị ra mảnh", gains: ["trang_bi"] }, gearTrade: { name: "Đổi mảnh lấy trang bị", gains: ["trang_bi"] },
-  carve: { name: "Khắc cấp nghề", gains: ["nghe"] }, quirk: { name: "Chọn nét riêng" }, tidy: { name: "Thu tài nguyên và dọn bãi", gains: ["tai_nguyen"], free: true }, resplit: { name: "Chia lại cấp nghề", gains: ["nghe"] },
+  carve: { name: "Khắc cấp nghề", gains: ["nghe"] }, quirk: { name: "Chọn nét riêng" }, quirkReset: { name: "Đặt lại nét riêng" }, tidy: { name: "Thu tài nguyên và dọn bãi", gains: ["tai_nguyen"], free: true }, resplit: { name: "Chia lại cấp nghề", gains: ["nghe"] },
   claim: { name: "Nhận thưởng nhiệm vụ", gains: ["tai_nguyen", "phut", "manh"] },
   claim_event: { name: "Nhận thưởng sự kiện", gains: ["tai_nguyen", "phut", "manh"] },
   coupon: { name: "Nhập mã quà", gains: ["tai_nguyen", "phut", "manh", "trang_bi"], free: true },
@@ -164,7 +166,7 @@ export const WHY: Partial<Record<Why, WhyInfo>> = {
   siegeDeclare: { name: "Tuyên chiến" }, siegeAnswer: { name: "Trả lời xin hàng" }, siegePlea: { name: "Xin hàng" },
   flameJob: { name: "Dùng Lửa Thiêng rút ngắn" }, flameStudy: { name: "Học bậc lính bằng Lửa Thiêng" }, flameLeader: { name: "Dùng Lửa Thiêng cho tướng", gains: ["tuong"] },
   // Máy chủ tự làm
-  quang_cao: { name: "Xem quảng cáo nhận thưởng", gains: ["tai_nguyen"], free: true },
+  quang_cao: { name: "Xem quảng cáo nhận thưởng", gains: ["tai_nguyen", "tro"], free: true },
   tu_nhien: { name: "Bãi sản xuất, dân làm và ăn", gains: ["tai_nguyen"], free: true },
   viec_xong: { name: "Việc trong trại tới giờ xong", gains: ["linh", "nha", "tuong", "phut", "tai_nguyen"], free: true },
   ve_trai: { name: "Quân về tới trại", gains: ["tai_nguyen", "ngoc", "phut", "manh"] },
