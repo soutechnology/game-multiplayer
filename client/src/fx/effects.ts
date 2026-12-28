@@ -7,6 +7,8 @@ export const EFFECTS = ["trieu", "chem", "hoi_phuc", "nang_cap", "no", "lenh", "
 export type Effect = (typeof EFFECTS)[number];
 
 export const FRAMES = 12;
+/** Vòng dưới chân của hiệu ứng nâng cấp và hồi phục nằm thấp hơn tâm khung hình chừng này cạnh khung. */
+export const GROUND_AT = 0.27;
 /** Đòn đánh phải nhanh và gọn, còn lên cấp, hồi phục và triều dâng thì thong thả. */
 export const FPS: Record<Effect, number> = { chem: 26, no: 20, nang_cap: 13, hoi_phuc: 13, trieu: 13, lenh: 17, soc: 17, mung: 9, set: 22, khien: 10 };
 /** Giảm chuyển động: chỉ hiện một khung rồi mờ đi. */

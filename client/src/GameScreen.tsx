@@ -8,7 +8,7 @@ import { CRAFTS, dailyReady, yardReady, eventsFor, eventReady, beastStats, BATTL
   type AllyState, type Bag, type BandView, type Report, type BattleEnd, type BattleView, lossReason, type BossView, type Building, type CampState, type Channel, type FlagView, type General, type OtherEntity, type Outpost, type OwnUnit, type PlayerInfo, type PassView, type Quest, type Ring, RINGS, type Faction, PASS, PASS_NAME, PASS_ORDERS, PASS_ORDER_NAME, PASS_STAGES, PASS_STAGE_NAME, passesBefore, type PassOrder, type Region, type SiegeView, type Site, type SpiralView, type TributeView, type Troops, type Good,
 } from "@game/shared";
 import { audio, roarOf } from "./fx/audio.ts";
-import type { Effect } from "./fx/effects.ts";
+import { GROUND_AT, type Effect } from "./fx/effects.ts";
 import { EffectOverlay } from "./fx/overlay.ts";
 import { quality, watchDevice } from "./fx/quality.ts";
 import { sweep } from "./fx/sheets.ts";
@@ -208,10 +208,11 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
     if (!opened && name === "nang_cap" && !mapError) return map.current?.cheerCamp(building, big);
     const spot = document.querySelector(opened ? ".sheet-icon" : `[data-building="${building}"]`)?.getBoundingClientRect();
     if (!spot || (opened && !(opened.kind === "building" && opened.building === building))) return;
-    // Chỗ phát nằm sát mép (biểu tượng ở đầu cửa sổ) thì đẩy vào trong cho thấy trọn.
+    const [x, y] = [spot.x + spot.width / 2, spot.y + spot.height / 2];
+    // Các hiệu ứng này là vòng lửa vẽ dưới chân nhà, đặt lên biểu tượng ở đầu cửa sổ thì vòng rơi đè lên chữ. Ở đó chỉ bắn tàn sáng.
+    if (opened) return overlay.current?.burst(x, y, 30, 55);
     const size = Math.max(170, spot.width * 2.2);
-    const inside = (n: number, most: number) => Math.max(size / 2, Math.min(most - size / 2, n));
-    overlay.current?.play(name, inside(spot.x + spot.width / 2, innerWidth), inside(spot.y + spot.height / 2, innerHeight), { size });
+    overlay.current?.play(name, x, y - size * GROUND_AT, { size });
   };
   /** Mừng thắng trận, lên bậc: pháo tàn lửa giữa màn hình. */
   const celebrate = (rounds: number, battle = false) => {
