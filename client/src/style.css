@@ -117,9 +117,10 @@ legend { padding: 0; margin-bottom: 6px; font-weight: 600; }
 /* Các đạo đang ở ngoài: một cột hình tròn giữa mép phải. Có cột này thì nút Về trại và phóng to lùi vào trong. */
 .army-dock { position: absolute; z-index: var(--z-ban-do); right: calc(10px + env(safe-area-inset-right)); top: 50%; translate: 0 -50%; display: flex; flex-flow: column wrap-reverse; gap: 6px; max-height: 46%; }
 .game:has(.army-dock) .map-tools { right: calc(76px + env(safe-area-inset-right)); }
-.army-dock .army-pin { display: grid; justify-items: center; gap: 0; width: 58px; min-height: 0; padding: 0; border: 0; border-image-source: none; background: none; box-shadow: none; color: #fff; --tone: #f3dca6; }
-.army-pin .ring { position: relative; display: block; width: 52px; height: 52px; padding: 4px; border-radius: 50%; background: conic-gradient(var(--tone) calc(var(--share) * 1turn), #3b2413 0); box-shadow: 0 0 0 2px #140d08, 0 3px 8px rgb(5 12 24 / 0.55); }
-.army-pin img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; background: #3a2a1a; }
+.army-dock .army-pin { display: grid; justify-items: center; gap: 0; width: 54px; min-height: 0; padding: 0; border: 0; border-image-source: none; background: none; box-shadow: none; color: #fff; --tone: #f3dca6; }
+.army-pin .ring { position: relative; display: block; width: 46px; height: 46px; padding: 4px; border-radius: 50%; background: conic-gradient(var(--tone) calc(var(--share) * 1turn), #3b2413 0); box-shadow: 0 0 0 2px #140d08, 0 3px 8px rgb(5 12 24 / 0.55); }
+.army-pin .ring > .icon { width: 100%; height: 100%; border-radius: 50%; background: #3a2a1a; }
+.army-pin img:not(.icon) { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; background: #3a2a1a; }
 .army-pin b { position: absolute; left: -3px; top: -3px; min-width: 19px; border-radius: 10px; border: 2px solid #3b2413; background: #f3dca6; color: #3b2413; font: 800 12px/15px var(--title); text-align: center; }
 .army-pin small { margin-top: -5px; position: relative; padding: 0 6px; border-radius: 8px; background: rgb(20 13 8 / 0.88); font: 800 11.5px/16px var(--title); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .army-pin.gathering { --tone: #6fbf5e; }
@@ -135,6 +136,8 @@ legend { padding: 0; margin-bottom: 6px; font-weight: 600; }
   .game:has(.mini canvas) .army-dock { right: calc(204px + env(safe-area-inset-right)); top: calc(68px + env(safe-area-inset-top)); }
   .army-dock .army-pin { width: 48px; } .army-pin .ring { width: 40px; height: 40px; padding: 3px; }
   .game:has(.army-dock) .map-tools { right: calc(64px + env(safe-area-inset-right)); }
+  /* Từ bốn đội trở lên thì cột quân thành hai hàng dọc. */
+  .game:has(.army-pin:nth-child(4)) .map-tools { right: calc(116px + env(safe-area-inset-right)); }
 }
 .lost-link { position: absolute; z-index: var(--z-bao-loi); left: 50%; top: calc(80px + env(safe-area-inset-top)); translate: -50% 0; padding: 8px 18px; border-radius: 18px; background: #a3271c; color: #fff; font-weight: 600; box-shadow: 0 3px 10px rgb(8 20 26 / 0.5); }
 /* Số bản luôn hiện ở góc dưới bên trái. Màn thấp thì góc đó là nút Trại, màn dọc hẹp thì là menu và hàng thẻ quân, nên đứng ngay trên chúng. */
@@ -181,7 +184,7 @@ legend { padding: 0; margin-bottom: 6px; font-weight: 600; }
 /* Màn lớn thì thẻ xuống hàng thay vì tràn khỏi mép, và chừa chỗ cho hình nút menu nhô lên. */
 @media (min-width: 900px) and (min-height: 700px) { .units { flex-wrap: wrap; justify-content: center; overflow: visible; margin-bottom: 30px; } }
 .unit { flex: none; display: flex; align-items: center; gap: 4px; padding: 9px 12px 12px 14px; color: #fff3de; border-image: var(--vien) / 27px stretch; }
-.unit button:not(.unit-main) { padding: 2px 14px; font-size: 14px; } .unit button:not(.unit-main) .icon { display: none; }
+.unit button:not(.unit-main, .close) { padding: 2px 14px; font-size: 14px; } .unit button:not(.unit-main, .close) .icon { display: none; }
 .unit.selected { filter: drop-shadow(0 0 5px #ffc857) brightness(1.18); }
 .unit-main { min-height: 44px; display: grid; gap: 1px; justify-content: start; justify-items: start; align-content: center; padding: 0 8px; text-align: left; line-height: 1.25; }
 .unit-main span { font-weight: 400; font-size: 13px; color: #ecd2b3; font-variant-numeric: tabular-nums; }
@@ -579,6 +582,9 @@ li:has(> .gained) > .icon { animation: bump 0.5s cubic-bezier(0.34, 1.8, 0.64, 1
 .unit-main .danger { color: #ffb09c; font-weight: 700; white-space: nowrap; }
 .resting, .found { display: grid; gap: 6px; }
 .unit:has(.bars) { padding-top: 15px; }
+/* Thẻ đội đang chọn: một thẻ duy nhất, không rộng quá màn hình, nút không đủ chỗ thì xuống hàng. */
+.units .unit { flex: 0 1 auto; flex-wrap: wrap; justify-content: center; min-width: 0; max-width: 100%; }
+.unit .bar { grid-template-columns: 74px minmax(56px, 1fr) auto; }
 
 /* Màn hình phóng lẻ (125%, 150%) làm chín mảnh của khung hở đường chỉ. Lót một lớp màu ruột khung bên dưới, thụt vào trong viền. */
 .sheet, .target, .gift-notice > div, .season .speech { background: linear-gradient(#e9dec0, #e9dec0) center / calc(100% - 28px) calc(100% - 28px) no-repeat border-box; }
