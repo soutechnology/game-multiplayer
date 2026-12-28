@@ -255,7 +255,7 @@ export class MapView {
     this.app.canvas.addEventListener("webglcontextlost", () => this.giveUp());
     openRigStage(this.app.renderer);
     const ground = (name: string) => keepImage(`/nen/${name}.webp`, true);
-    const [map, glows, piles, pileGlows, pileSpots, lairs, lairGlows, poles, poleGlows, tents, tentGlows, spots, poleSpots, tentSpots, gates, gateGlows, gateSpots, bits, thrown, grounds, wave, food, health] = await Promise.all([
+    const [map, glows, piles, pileGlows, pileSpots, lairs, lairGlows, poles, poleGlows, tents, tentGlows, spots, poleSpots, tentSpots, gates, gateGlows, gateSpots, chasm, chasmFloor, bits, thrown, grounds, wave, food, health] = await Promise.all([
       keepSheet("/canh/ban_do@2x.json"),
       keepSheet("/canh/ban_do_den@2x.json"),
       keepSheet("/canh/vat_lieu@2x.json"),
@@ -273,6 +273,8 @@ export class MapView {
       keepSheet("/canh/ai@2x.json"),
       keepSheet("/canh/ai_den@2x.json"),
       fetch("/canh/ai_diem.json").then((res) => res.json() as Promise<Record<string, Spots>>),
+      keepSheet("/canh/vuc@2x.json"),
+      keepImage("/canh/vuc_mat.webp", true),
       keepSheet("/hieu_ung/hat@2x.json"),
       keepSheet("/hieu_ung/dan@2x.json"),
       Promise.all(GROUND_TEXTURES.map(ground)),
@@ -285,6 +287,7 @@ export class MapView {
     const specks = { ...bits.textures, ...thrown.textures };
     this.textures = { ...map.textures, ...piles.textures, ...lairs.textures, ...poles.textures, ...tents.textures, ...gates.textures };
     this.art = { textures: this.textures, glows: { ...glows.textures, ...pileGlows.textures, ...lairGlows.textures, ...poleGlows.textures, ...tentGlows.textures, ...gateGlows.textures }, spots: { ...spots, ...pileSpots, ...poleSpots, ...tentSpots, ...gateSpots }, bits: bits.textures };
+    this.barrier.load(chasm.textures, chasmFloor);
     this.grounds = grounds;
     this.wave = wave;
 

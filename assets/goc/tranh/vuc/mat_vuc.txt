@@ -1,0 +1,3 @@
+# Ảnh 1: assets/goc/tranh/mau/nha-chinh.png
+
+Image 1 shows the art style only: stylized 3D cartoon, hand-painted textures, matte. Do not include its building. Original design. Draw a flat ground texture for a strategy game map, seen straight from above, filling the whole square edge to edge: the depth of a bottomless poisonous chasm. Very dark almost black rock walls falling away into shadow, ledges of broken purple-grey stone, thin veins and small pools of sickly green glowing venom far below, faint green mist. Dark overall, low contrast, evenly spread detail with no single focal point so it can be tiled. No frame, no border, no vignette, no text, no objects, no horizon.
