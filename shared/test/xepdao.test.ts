@@ -45,8 +45,8 @@ describe("xếp đạo đi đánh", () => {
   });
 
   it("chỉ ba binh chủng, chọn tổ hợp tổng lực chiến lớn nhất", () => {
-    const squad = strongestSquad({ "vach_da:5": 20, "sao_vot:1": 90, "cung_bup:1": 80, "keo_luy:1": 70 }, 1_000);
-    expect(squad).toEqual({ "vach_da:5": 20, "sao_vot:1": 90, "cung_bup:1": 80 });
+    const squad = strongestSquad({ "vach_da:5": 30, "sao_vot:1": 90, "cung_bup:1": 80, "keo_luy:1": 70 }, 1_000);
+    expect(squad).toEqual({ "vach_da:5": 30, "sao_vot:1": 90, "cung_bup:1": 80 });
   });
 
   it("cùng lực chiến thì loại khắc đối thủ vào trước", () => {

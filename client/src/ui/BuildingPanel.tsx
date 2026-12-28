@@ -219,7 +219,7 @@ export function Training({ barracks, camp, now, pace, run, children }: Pick<Prop
       {!isFlyer(branch) && <p className="gain"><span>Sức chở khi thu thập</span><span>{loadOf(branch).toLocaleString("vi-VN")}</span></p>}
       {tier > 1 && <p className="muted">Bậc {tier} mạnh gấp {(tuning().tier[tier] / tuning().tier[1]).toLocaleString("vi-VN", { maximumFractionDigits: 1 })} lính bậc 1 mà ăn như nhau, giá tài nguyên cho mỗi phần sức không đắt hơn.</p>}
       <p className="muted">
-        Đi {(info.speed * marchPace(pace)).toLocaleString("vi-VN", { maximumFractionDigits: 1 })} ô mỗi giây. Khắc {info.beats.map((b) => (isShipRole(b) ? `thuyền vai ${roleName(b)}` : isFlyerRole(b) ? `quân bay vai ${roleName(b)}` : BRANCH[b].name)).join(", ")}.{info.strong.length > 0 && ` Mạnh ở ${info.strong.map((g) => GROUND_NAME[g]).join(", ")}.`}
+        Đi {(tuning().speed[branch] * marchPace(pace)).toLocaleString("vi-VN", { maximumFractionDigits: 1 })} ô mỗi giây. Khắc {info.beats.map((b) => (isShipRole(b) ? `thuyền vai ${roleName(b)}` : isFlyerRole(b) ? `quân bay vai ${roleName(b)}` : BRANCH[b].name)).join(", ")}.{info.strong.length > 0 && ` Mạnh ở ${info.strong.map((g) => GROUND_NAME[g]).join(", ")}.`}
       </p>
       {isShip(branch) && <p>{SHIP[branch].who}. {SHIP[branch].use}</p>}
       {isShip(branch) && <p className="muted">Thuyền chỉ đánh với thuyền, đi trên Biển Sâu và các con lạch.</p>}

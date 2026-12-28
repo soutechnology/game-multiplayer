@@ -1,6 +1,6 @@
 import { useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import {
-  BATTLE, BOND, FACTION_NAME, GENERAL, GENERALS, GROUNDS, GROUND_NAME, RARITY_NAME, SHARDS, SKILLS, SKILL_MAX,
+  BOND, FACTION_NAME, GENERAL, GENERALS, GROUNDS, GROUND_NAME, RARITY_NAME, SHARDS, SKILLS, SKILL_MAX,
   FLAME_NAME, leaderAid,
   bondOf, countTroops, expToNext, favourName, isGrave, leaderBusy, leaderHp, leaderCap, levelForSkill, orderText, ownedLeaders, skillBlocked, skillCost, skillText, unlockBlocked, unlockCost,
   tuning, FORCE_NAME, forceOf,
@@ -248,7 +248,7 @@ export function LeadPicker({ camp, troops, busy, now, pace, lead, onChange, calm
               <Select value={lead.deputy ?? ""} onChange={(v) => onChange({ chief, beat: lead.beat, ...(v && { deputy: v as General }) })}><option value="">Không có</option>{free.filter((g) => g !== chief).map(option)}</Select>
             </label>}
             {!calm && beats > 0 && <label className="field">Ra lệnh {GENERAL[chief].order} ở
-              <Select value={lead.beat} onChange={(v) => onChange({ ...lead, beat: Number(v) })}>{Array.from({ length: BATTLE.maxBeats }, (_, i) => <option key={i} value={i + 1}>nhịp {i + 1}</option>)}</Select>
+              <Select value={lead.beat} onChange={(v) => onChange({ ...lead, beat: Number(v) })}>{Array.from({ length: tuning().rules.maxBeats }, (_, i) => <option key={i} value={i + 1}>nhịp {i + 1}</option>)}</Select>
             </label>}
             {!calm && <>
               <Fit general={chief} troops={troops} />
@@ -290,7 +290,7 @@ export function ChiefStep({ camp, busy, now, pace, lead, onChange, calm, onNext 
         </Select>
       </label>}
       {!calm && chief && lead && beats > 0 && <label className="field">Ra lệnh {GENERAL[chief].order} ở
-        <Select value={lead.beat} onChange={(v) => onChange({ ...lead, beat: Number(v) })}>{Array.from({ length: BATTLE.maxBeats }, (_, i) => <option key={i} value={i + 1}>nhịp {i + 1}</option>)}</Select>
+        <Select value={lead.beat} onChange={(v) => onChange({ ...lead, beat: Number(v) })}>{Array.from({ length: tuning().rules.maxBeats }, (_, i) => <option key={i} value={i + 1}>nhịp {i + 1}</option>)}</Select>
       </label>}
       <button className="primary" disabled={!chief} onClick={onNext}>Chọn lính đi theo</button>
       <button onClick={() => { onChange(null); onNext(); }}>Đi không có tướng</button>

@@ -352,7 +352,7 @@ export class World {
       const unit = world.addUnit(world.players.get(row.player_id)!, row);
       const task = unit.army?.task;
       // Trận đánh dở từ bản cũ còn mang giờ kết thúc cũ: rút lại theo thời lượng hiện tại.
-      if (task?.kind === "fight" && task.until !== null) task.until = Math.min(task.until, task.since! + battleSeconds("beast", task.battle?.history.length ?? BATTLE.maxBeats, task.level) * 1_000);
+      if (task?.kind === "fight" && task.until !== null) task.until = Math.min(task.until, task.since! + battleSeconds("beast", task.battle?.history.length ?? tuning().rules.maxBeats, task.level) * 1_000);
       if (task?.kind === "duel" && typeof task.after === "string") {
         // Bản cũ chỉ ghi tên việc, cờ nằm riêng một ô.
         const { after, flag } = task as unknown as { after: "guard" | "siege" | "hold" | "return"; flag: string | null };
