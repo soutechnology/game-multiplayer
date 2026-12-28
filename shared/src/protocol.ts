@@ -1,5 +1,4 @@
 import type { Supply } from "./supply.ts";
-import { ORDER_BEATS } from "./tuning.ts";
 import type { EventSetting } from "./sukien.ts";
 import type { FlameRules } from "./flame.ts";
 import type { CouponItems } from "./coupon.ts";
@@ -41,8 +40,8 @@ const siege = z.object({ id, face: z.number().int().min(0).max(FACES.length - 1)
 /** Đem quân tới đánh một trùm. Máy chủ tự chọn chỗ đứng quanh mặt đã chọn. */
 const face = z.number().int().min(0).max(2);
 const boss = z.object({ id, face }).optional();
-/** Tướng dẫn quân. beat: nhịp ra lệnh tướng. */
-const leaders = z.object({ chief: z.enum(GENERALS), deputy: z.enum(GENERALS).optional(), beat: z.number().int().min(1).max(ORDER_BEATS[1]) }).optional();
+/** Tướng dẫn quân. */
+const leaders = z.object({ chief: z.enum(GENERALS), deputy: z.enum(GENERALS).optional() }).optional();
 const chunk = z.number().int().min(-128).max(128);
 
 export const ClientMessage = z.discriminatedUnion("t", [
