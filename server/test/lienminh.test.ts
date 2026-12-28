@@ -205,8 +205,8 @@ describe("cột cờ và đất liên minh", () => {
       const put = (id: string, army: object) => sql.query("insert into units (id, player_id, kind, x, y, march, army) values ($1, $2, 'army', $3, $4, null, $5)", [id, idOf(an), home.x + 0.5, home.y + 0.5, JSON.stringify(army)]);
       for (let i = 0; i < FLAG.garrison; i++) await put(randomUUID(), { ...guard, task: { kind: "guard", flag: flag.id } });
       await put(extra, guard);
-      // Một chuyến khai thác trên đất liên minh vừa xong.
-      await put(randomUUID(), { ...guard, task: { kind: "gather", site: "0,0", resource: "luong", since: Date.now() - 2_000, until: Date.now() - 1_000 }, harvest: { points: 10, amount: 1_000, round: 1, gems: 0, land: ally } });
+      // Một chuyến khai thác trên đất liên minh vừa xong. Đạo này về trại ngay, nên lương mang theo phải ít như thật, không thì sổ của cải báo động.
+      await put(randomUUID(), { ...guard, task: { kind: "gather", site: "0,0", resource: "luong", since: Date.now() - 2_000, until: Date.now() - 1_000 }, food: 1_000, harvest: { points: 10, amount: 1_000, round: 1, gems: 0, land: ally } });
       await sql.query("update camps set away = $2 where player_id = $1", [idOf(an), 10 * (FLAG.garrison + 2)]);
       await clearFog();
     }, 1);

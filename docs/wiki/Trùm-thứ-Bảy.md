@@ -40,7 +40,9 @@ Mỗi lượt trùm hiện ra ở **một chỗ ngẫu nhiên** trong vùng ghi 
 
 ## Phần thưởng
 
-Đánh đủ **5 phút** hoặc chở đủ **3 chuyến** tiếp tế là có thưởng, kể cả khi trùm chưa gục. Ai cũng nhận như nhau, mỗi trùm một lần trong tuần:
+Máu trùm tự tính lúc báo giờ, theo số người còn chơi và **sức quân trung bình của cả máy chủ**: máy chủ mạnh lên thì trùm mạnh theo. Người quá mạnh chỉ được tính tới một mức, nên không kéo trùm lên quá sức người khác.
+
+**Hạ được trùm** thì ai có quân đánh hoặc có chở tiếp tế đều được thưởng, dù trận xong nhanh. **Trùm rút đi mà chưa gục** thì phải đánh đủ **5 phút** hoặc chở đủ **3 chuyến** mới có thưởng. Ai cũng nhận như nhau, mỗi trùm một lần trong tuần:
 
 - tài nguyên bằng 1,5 chuyến thu thập
 - 60 phút rút ngắn
