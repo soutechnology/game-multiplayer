@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { INVITE_WRONG } from "@game/shared";
 import { audio } from "../fx/audio.ts";
 import { checkInvite, opening, savedInvite } from "../net.ts";
+import { Policy } from "./Policy.tsx";
 
 type State = "checking" | "shut" | "open";
 
@@ -76,6 +77,7 @@ export function GatePage({ checking, message, onPass }: { checking: boolean; mes
               <input aria-label="Mã mời" value={code} onChange={(e) => { setCode(e.target.value.toUpperCase()); setError(null); }} autoComplete="off" autoCapitalize="characters" spellCheck={false} maxLength={40} placeholder="Nhập mã mời" autoFocus />
             </label>
             <button disabled={busy}>{busy ? "Đang mở…" : "Qua cổng"}</button>
+            <Policy />
           </form>
         </>
       )}

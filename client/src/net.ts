@@ -1,10 +1,10 @@
 import {
-  ALLY_LINE, claimAt, BAD_MESSAGE, CHAT, CHOOSING, CHUNK, DEFAULT_TUNING, FOG_CELL, applyCraftRules, applyEvents, applyFlameRules, applySupply, applyTuning, craftRules, flameRules, type FlameRules, marchAt, noBosses, settle,
+  TERMS_VERSION, ALLY_LINE, claimAt, BAD_MESSAGE, CHAT, CHOOSING, CHUNK, DEFAULT_TUNING, FOG_CELL, applyCraftRules, applyEvents, applyFlameRules, applySupply, applyTuning, craftRules, flameRules, type FlameRules, marchAt, noBosses, settle,
   type MyFeedback, type AllyLine, type AllyListing, type AllyNews, type AllyState, type BossesView, type AuthResult, type ChatGroup, type ChatLine, type CampState, type ClientMessage, type Command, type CraftRules, type Faction, type FactionsResult, type FlagView, type Leader, type Origin, type OtherEntity, type PassView, type Outpost, type OwnUnit, type PlayerInfo, type RankBoard, type RecoveryResult, type Report, type ServerMessage, type NatureView, type Ring, type SiegeView, type SignupProof, type SignupPuzzle, type TributeView, type Site, type SpiralView, type TradeState, type TradeView, type Tuning,
 } from "@game/shared";
 
 /** App đóng gói đặt VITE_SERVER_URL; bản web dùng chính địa chỉ đang mở. */
-const SERVER = (import.meta.env.VITE_SERVER_URL as string | undefined) ?? location.origin;
+const SERVER = (import.meta.env.VITE_SERVER_URL as string | undefined) ?? globalThis.location?.origin;
 const TOKEN_KEY = "trieu-rut.token";
 
 export const savedToken = {
@@ -67,8 +67,8 @@ async function solvePuzzle(): Promise<SignupProof> {
 
 export interface Character { faction: Faction; origin: Origin; leader: Leader }
 /** Chỉ tạo tài khoản. Chọn phe và dựng trại sau, bằng start. */
-export const register = async (name: string, password: string): Promise<AuthResult> =>
-  request("register", { name, password, invite: savedInvite.get() ?? undefined, proof: await solvePuzzle() });
+export const register = async (name: string, password: string, terms: boolean, privacy: boolean): Promise<AuthResult> =>
+  request("register", { name, password, terms: terms ? TERMS_VERSION : null, privacy, invite: savedInvite.get() ?? undefined, proof: await solvePuzzle() });
 /** Mã mời đã qua cổng, giữ trên máy để lần sau vào thẳng và gửi kèm lúc ghi danh, đăng nhập. */
 const INVITE_KEY = "trieu-rut.ma-moi";
 export const savedInvite = {

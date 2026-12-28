@@ -84,6 +84,7 @@ legend { padding: 0; margin-bottom: 6px; font-weight: 600; }
 .loading.first i { width: min(300px, 70vw); height: 12px; border-radius: 6px; border: 2px solid #f3dca6; background: linear-gradient(90deg, transparent, #ffc857, transparent) 0 0 / 45% 100% no-repeat #0f1830; animation: cho 1.3s ease-in-out infinite alternate; }
 @keyframes cho { from { background-position: -20% 0; } to { background-position: 120% 0; } }
 .icon { display: block; object-fit: contain; flex: none; }
+.card-count .icon { display: inline-block; vertical-align: middle; }
 .muted { color: var(--muted); font-size: 14px; }
 .warn { color: #9a3412; font-weight: 600; font-size: 14px; }
 

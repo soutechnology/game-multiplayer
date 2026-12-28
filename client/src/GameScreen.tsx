@@ -115,6 +115,10 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
   const [asking, setAsking] = useState<{ unit: OwnUnit; order: MarchOrder; text: string } | null>(null);
   const dragged = useRef<(unit: OwnUnit, drop: Drop, open: () => void) => void>(() => {});
   const [notice, setNotice] = useState<string | null>(null);
+  useEffect(() => {
+    const timer = setInterval(() => setNotice("Chơi quá 180 phút một ngày sẽ ảnh hưởng xấu đến sức khỏe."), 30 * 60_000);
+    return () => clearInterval(timer);
+  }, []);
   const [mapError, setMapError] = useState(false);
   const feedbackKey = "trieu-rut.gop-y." + player.id;
   const [seenReply, setSeenReply] = useState(() => Number(localStorage.getItem(feedbackKey)) || 0);

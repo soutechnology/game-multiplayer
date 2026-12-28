@@ -18,7 +18,7 @@ async function adminCall() {
   return (method: "GET" | "POST", url: string, payload?: object) => app.admin.inject({ method, url, headers, ...(payload && { payload }) });
 }
 const login = (name: string, invite?: string) => post("/api/login", { name, password: "mat-khau-dai", ...(invite && { invite }) });
-const join = (name: string, invite?: string) => post("/api/register", { name, password: "mat-khau-dai", ...(invite && { invite }) });
+const join = (name: string, invite?: string) => post("/api/register", { terms: "vn-1", privacy: true, name, password: "mat-khau-dai", ...(invite && { invite }) });
 
 describe("mã mời chơi thử", () => {
   it("không có mã hoặc mã sai thì không ghi danh được, mỗi mã dùng đúng số lượt", async () => {
@@ -60,7 +60,7 @@ describe("mã mời chơi thử", () => {
   it("tắt mã thì người đang chơi bị đẩy ra và không vào lại được, mã khác thì vào lại", async () => {
     const call = await adminCall();
     const [first, second] = (await call("POST", "/moi", { count: 2, maxUses: 1, note: "" })).json().codes;
-    const token = (await post("/api/register", { name: "BiThu", password: "mat-khau-dai", faction: "hai_dang", invite: first })).json().token;
+    const token = (await post("/api/register", { terms: "vn-1", privacy: true, name: "BiThu", password: "mat-khau-dai", faction: "hai_dang", invite: first })).json().token;
     const device = await Device.join(token);
     await call("POST", `/moi/${first}`, { active: false });
     await device.until(() => device.closeCode === 4401);
