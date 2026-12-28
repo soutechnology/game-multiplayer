@@ -24,6 +24,7 @@ Không dùng máy lệnh thì mở file trên trang GitHub rồi bấm nút tả
 | `tranh/thu-trum/` | 4 thú, 6 trùm | Chưa vào game, làm mẫu dựng 3D |
 | `tranh/nha/` | Nhà trong trại, đủ các cấp | `assets/cong_trinh/` |
 | `tranh/ban-do/` | Trại, mỏ, hang thú, cây đá, cờ | `assets/canh/` |
+| `tranh/ai/` | Ba cửa ải trên bản đồ, đóng và mở (`_mo`). Gói bằng `art/flux/goi_ai.py` | `assets/canh/ai*` |
 | `tranh/vat-pham/` | 13 vật phẩm | `assets/hinh/`, `assets/bieu_tuong/` |
 | `tranh/trang-bi/` | 9 món trang bị của tướng, hình tĩnh. Gói bằng `art/flux/goi_trang_bi.py` | `assets/trang_bi/` |
 | `tranh/chon-phe/` | Cảnh năm phe ở trang chọn phe, `*_trong` là cảnh không có người để đặt tướng 3D lên | `assets/web/phe_*` |
