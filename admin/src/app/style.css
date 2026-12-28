@@ -1,6 +1,10 @@
-/* Phần riêng của trang quản trị. Nút, ô nhập, bảng, hộp và khung trang đều là của Mantine. */
+/* Phần riêng của trang quản trị. Nút, ô nhập, bảng, hộp và khung trang đều là của Mantine, ô nhập chỉnh thêm cho dễ thấy. */
 :root { --line: var(--mantine-color-gray-3); --ground: var(--mantine-color-gray-0); --muted: var(--mantine-color-gray-7); --bad: var(--mantine-color-red-8); }
 body { background: var(--ground); }
+.mantine-InputWrapper-label { margin-bottom: 4px; font-weight: 600; }
+.mantine-Input-input:not([data-error], :disabled) { border-color: var(--mantine-color-gray-5); background-color: var(--mantine-color-gray-0); box-shadow: inset 0 1px 2px rgb(20 33 43 / 0.08); transition: border-color 0.15s, box-shadow 0.15s, background-color 0.15s; }
+.mantine-Input-input:not([data-error], :disabled, :focus, :focus-within):hover { border-color: var(--mantine-color-brand-4); }
+.mantine-Input-input:not([data-error], :disabled):is(:focus, :focus-within) { border-color: var(--mantine-color-brand-7); background-color: var(--mantine-color-white); box-shadow: 0 0 0 3px rgb(12 97 114 / 0.2); }
 h1, h2, h3, p, dl, dd, ul, ol { margin: 0; } ul, ol { padding: 0; list-style: none; }
 .icon { flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .brand { min-width: 0; line-height: 1.2; }

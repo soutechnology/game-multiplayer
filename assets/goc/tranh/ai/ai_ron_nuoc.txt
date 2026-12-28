@@ -1,0 +1,7 @@
+# Ảnh 1: assets/goc/tranh/mau/nha-chinh.png
+
+Image 1 shows the finished art direction: stylized 3D cartoon with chunky clean sculpted shapes, hand-painted looking textures, matte materials, warm rich natural colours. Take only the style from image 1, do not include its building. Original design. Draw a new map object for a strategy game: a fortified pass gate that blocks a road, much wider than tall.
+
+Object: the last and greatest gate at the navel of the sea: two massive carved dark basalt pillars with spiral water patterns and inlaid white and turquoise shells, a huge stone lintel with a giant spiral shell on top, a closed double door of dark carved stone, short jagged rock walls on each side, one lit stone fire bowl standing in front of each pillar.
+
+Camera: strategy game view, looking down from above at about 38 degrees, no perspective distortion, the gateway faces the viewer straight on. Whole object inside the frame with empty space on every side. Plain flat light grey background with no horizon, even daylight, key light from the upper right, only a soft contact shadow, no ground slab, no floor tile. Clear silhouette readable at small size. Stone age materials only: stone, bone, hide, wood, straw, rope, leaves, clay, shell. No metal, no wheels, no glass, no people, no banners, no flags, no text, no border.
