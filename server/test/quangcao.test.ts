@@ -26,7 +26,7 @@ describe("thưởng xem quảng cáo", () => {
     expect((await callback("1.x", "a")).statusCode).toBe(404);
   });
 
-  it("chỉ cộng tài nguyên khi chữ ký đúng, mỗi lượt một lần, không quá trần ngày", async () => {
+  it("chỉ cộng thưởng khi chữ ký đúng, mỗi lượt một lần, không quá trần ngày", async () => {
     const { ref } = await setup({ toi_da_ngay: 2, toi_thieu: { luong: 100_000, go: 0, da: 0, quang: 0 } });
     const before = (await campOf(ref)).food;
     expect((await callback(ref, "t1", "0".repeat(64))).statusCode).toBe(403);
@@ -38,7 +38,7 @@ describe("thưởng xem quảng cáo", () => {
     await callback(ref, "t3");
     const after = await campOf(ref);
     expect(after.food - before).toBeLessThan(201_000);
-    expect(after.flames).toMatchObject({ held: 0, views: 2 });
+    expect(after.flames).toMatchObject({ held: 2, views: 2 });
     expect((await sql.query("select tx from ad_views order by tx")).rows).toEqual([{ tx: "t1" }, { tx: "t2" }, { tx: "t3" }]);
   });
 
@@ -49,21 +49,21 @@ describe("thưởng xem quảng cáo", () => {
     expect((await campOf(ref)).flames.views).toBe(1);
   });
 
-  it("Tro Quên từ quảng cáo đặt lại được nét riêng, thiếu thì bị từ chối", async () => {
-    const { token, ref } = await setup({ tro: 2, gia_dat_lai: 3 });
+  it("Lửa Thiêng từ quảng cáo đặt lại được nét riêng, thiếu thì bị từ chối", async () => {
+    const { token, ref } = await setup({ lua: 2, gia_dat_lai: 3 });
     await app.close();
     await sql.query("update camps set craft = jsonb_set(jsonb_set(craft, '{ranks,hai_luom}', '8'), '{quirks}', '[\"bep_lua\"]')");
     await boot(1, { ads: adVerifiers(SECRET) });
     const again = await Device.join(token);
     await callback(ref, "r1");
-    expect(await again.command({ t: "quirkReset" })).toContain("Còn thiếu 1 Tro Quên");
+    expect(await again.command({ t: "quirkReset" })).toContain("Còn thiếu 1 Lửa Thiêng");
     await callback(ref, "r2");
     expect(await again.command({ t: "quirkReset" })).toBeNull();
-    expect((await campOf(ref)).flames.ash).toBe(1);
+    expect((await campOf(ref)).flames.held).toBe(1);
     expect((await sql.query("select craft from camps where player_id = $1", [ref.split(".")[1]])).rows[0].craft.quirks).toEqual([]);
   });
 
-  it("Lửa Thiêng đang có vẫn dùng được, không trừ quá số cần", async () => {
+  it("Lửa chỉ để đặt lại; bật lại công dụng cũ thì không trừ quá số cần", async () => {
     const { token, ref } = await setup();
     await app.close();
     await sql.query("update camps set flames = jsonb_set(flames, '{held}', '20')");
@@ -71,8 +71,13 @@ describe("thưởng xem quảng cáo", () => {
     const again = await Device.join(token);
     expect(await again.command({ t: "build", building: "ruong", x: 1, y: 1 })).toBeNull();
     const [job] = (await campOf(ref)).jobs;
-    expect(await again.command({ t: "flameJob", jobId: job!.id, count: 20 })).toBeNull();
+    expect(await again.command({ t: "flameJob", jobId: job!.id, count: 20 })).toContain("chỉ dùng để đặt lại");
+    await app.close();
+    await sql.query("update server_settings set value = jsonb_set(value::jsonb, '{dung_khac}', 'true') where key = 'quang_cao'");
+    await boot();
+    const open = await Device.join(token);
+    expect(await open.command({ t: "flameJob", jobId: job!.id, count: 20 })).toBeNull();
     expect((await campOf(ref)).flames.held).toBe(19);
-    expect(await again.command({ t: "flameJob", jobId: randomUUID(), count: 1 })).toContain("đã xong");
+    expect(await open.command({ t: "flameJob", jobId: randomUUID(), count: 1 })).toContain("đã xong");
   });
 });

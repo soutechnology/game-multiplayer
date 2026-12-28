@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import {
   AIR, ALLIANCE, BRANCH, BRANCHES, BRANCH_UNLOCK, BUILDING, BUILDINGS, CHAT, CRAFT, CRAFTS, NAVY, PRODUCER, QUIRK, QUIRKS, QUIRK_MARKS, RANK_MAX, REGIONAL_TRAINING, SCALE_MARKS, SIZE, TIER, TIERS, TRADE,
-  branchesOf, openQuirks, ASH_NAME, flameRules, resetBlocked, NEED_DEED, campRow, campScale, carveBlocked, craftRules, doneToday, untidyYards, yardReady, housing, levelRow, markPrice, marksOf, pointsToday, quirkAt, quirkBlocked,
+  branchesOf, openQuirks, FLAME_NAME, flameRules, resetBlocked, NEED_DEED, campRow, campScale, carveBlocked, craftRules, doneToday, untidyYards, yardReady, housing, levelRow, markPrice, marksOf, pointsToday, quirkAt, quirkBlocked,
   type CampState, type Craft,
 } from "@game/shared";
 import { Cost, Icon, Lack, Progress, Tabs, duration, num, type Run } from "./common.tsx";
@@ -154,18 +154,18 @@ function Quirks({ camp, run }: Props) {
   );
 }
 
-/** Đặt lại toàn bộ nét riêng bằng Tro Quên. Chỉ hiện khi máy chủ đang bật quảng cáo hoặc trại đã đủ tro. */
+/** Đặt lại toàn bộ nét riêng bằng Lửa Thiêng. Chỉ hiện khi máy chủ đang bật quảng cáo hoặc trại đã đủ Lửa. */
 function ResetQuirks({ camp, run, onDone }: Pick<Props, "camp" | "run"> & { onDone: () => void }) {
   const rules = flameRules();
   const [asking, setAsking] = useState(false);
-  const { ash } = camp.flames;
+  const { held } = camp.flames;
   const blocked = resetBlocked(camp);
-  if (!camp.craft.quirks.length || (!rules.bat && ash < rules.gia_dat_lai)) return null;
+  if (!camp.craft.quirks.length || (!rules.bat && held < rules.gia_dat_lai)) return null;
   return (
     <div className="study">
       <h3>Đặt lại nét riêng</h3>
-      <p>Bỏ hết {camp.craft.quirks.length} nét đang có để chọn lại từ đầu, được trả cả lượt đổi của mùa này. Tốn {num(rules.gia_dat_lai)} {ASH_NAME}, đang có {num(ash)}.</p>
-      {blocked && <p className="muted">{blocked}{rules.bat && rules.tro > 0 && ` Mỗi lượt xem quảng cáo ở nút Thưởng được ${num(rules.tro)} ${ASH_NAME}.`}</p>}
+      <p>Bỏ hết {camp.craft.quirks.length} nét đang có để chọn lại từ đầu, được trả cả lượt đổi của mùa này. Tốn {num(rules.gia_dat_lai)} {FLAME_NAME}, đang có {num(held)}.</p>
+      {blocked && <p className="muted">{blocked}{rules.bat && rules.lua > 0 && ` Mỗi lượt xem quảng cáo ở nút Thưởng được ${num(rules.lua)} ${FLAME_NAME}.`}</p>}
       {asking && !blocked ? (
         <>
           <p className="warn">Bỏ xong thì các nét mất tác dụng cho tới khi bạn chọn lại.</p>

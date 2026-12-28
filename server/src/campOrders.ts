@@ -296,8 +296,13 @@ export function applyOrder(camp: CampState, order: CampOrder, origin: Origin, bo
 }
 
 function spendFlames(camp: CampState, count: number): void {
+  requireFlameUses();
   if (camp.flames.held < count) throw new CommandError(`Bạn không đủ ${FLAME_NAME}.`);
   camp.flames.held -= count;
+}
+
+function requireFlameUses(): void {
+  if (!flameRules().dung_khac) throw new CommandError(`${FLAME_NAME} giờ chỉ dùng để đặt lại nét riêng.`);
 }
 
 export function requireTroops(camp: CampState, troops: Troops): void {

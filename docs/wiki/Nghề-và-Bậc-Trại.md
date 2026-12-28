@@ -90,7 +90,7 @@ Trại to thêm ở các bậc 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 27, 3
 
 Ở sáu mốc, bạn chọn một trong ba nét. Mỗi mùa cả trại chỉ được đổi một nét, một lần.
 
-Muốn làm lại cả bộ thì bấm **Đặt lại toàn bộ** ở Lều Thủ Lĩnh, trang *Nét riêng*. Mỗi lần tốn 3 **Tro Quên**, chỉ có từ xem quảng cáo (mỗi lượt được 1). Đặt lại xong bạn chọn lại mọi mốc và được trả lượt đổi của mùa. Máy chủ chưa bật quảng cáo thì chưa có tro.
+Muốn làm lại cả bộ thì bấm **Đặt lại toàn bộ** ở Lều Thủ Lĩnh, trang *Nét riêng*. Mỗi lần tốn 3 **Lửa Thiêng**, chỉ có từ xem quảng cáo (mỗi lượt được 1). Đặt lại xong bạn chọn lại mọi mốc và được trả lượt đổi của mùa. Máy chủ chưa bật quảng cáo thì chưa có Lửa.
 
 | Bậc Trại | Nét 1 | Nét 2 | Nét 3 |
 | --- | --- | --- | --- |
