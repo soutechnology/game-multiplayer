@@ -9,6 +9,8 @@ export async function migrate(databaseUrl: string, world = 1): Promise<void> {
     dir: fileURLToPath(new URL("../migrations", import.meta.url)),
     direction: "up",
     migrationsTable: "migrations",
+    // Hai nhánh làm song song có thể gộp ngược thứ tự số, nên tệp số nhỏ hơn mà tới sau vẫn phải chạy được.
+    checkOrder: false,
     log: () => {},
     ...(world > 1 && { schema: schemaOf(world), createSchema: true, migrationsSchema: schemaOf(world) }),
   });

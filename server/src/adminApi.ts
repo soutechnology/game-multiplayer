@@ -4,8 +4,8 @@ import Fastify, { type FastifyInstance, type FastifyRequest } from "fastify";
 import type { Selectable } from "kysely";
 import { z } from "zod";
 import {
-  AdminLoginBody, AdminPasswordBody, BattleStatsQuery, CODE_PATTERN, CouponCreate, CouponSwitch, SuggestQuery, DEFAULT_TUNING, FeedbackAnswer, GiftBody, ITEM_GROUPS, PLAYER_FILTERS, PlayerAct, RESOURCES, ReportAnswer, SETTINGS, SettingChange, SignAnswer, TuningChange, WHY, marksOf, pay, readTuning, settle, soldiersTotal,
-  type AdminLoginMode, type BattleStats, type CouponLine, type Suggestion, type Dossier, type Economy, type Gainer, type FeedbackLine, type GiftLine, type Inbox, type ItemGroup, type LedgerPage, type Listing, type LoadStats, type Notices, type PlayerDetail, type PlayerList, type PlayerRow, type ReportLine, type SeasonPlan, type ServerSettings, type SettingKey, type SettingLine, type SuspicionLine, type TuningList, type Why, type WorldRow,
+  AdminLoginBody, AdminPasswordBody, AnnouncementBody, BattleStatsQuery, CODE_PATTERN, CouponCreate, CouponSwitch, SuggestQuery, DEFAULT_TUNING, FeedbackAnswer, GiftBody, ITEM_GROUPS, PLAYER_FILTERS, PlayerAct, RESOURCES, ReportAnswer, SETTINGS, SettingChange, SignAnswer, TuningChange, WHY, marksOf, pay, readTuning, settle, soldiersTotal,
+  type AdminLoginMode, type Announcement, type AnnouncementResult, type BattleStats, type CouponLine, type Suggestion, type Dossier, type Economy, type Gainer, type FeedbackLine, type GiftLine, type Inbox, type ItemGroup, type LedgerPage, type Listing, type LoadStats, type Notices, type PlayerDetail, type PlayerList, type PlayerRow, type ReportLine, type SeasonPlan, type ServerSettings, type SettingKey, type SettingLine, type SuspicionLine, type TuningList, type Why, type WorldRow,
 } from "@game/shared";
 import { adminLogin, adminLogout, findAdmin, knowAdmin, passwordLogin, PASSWORD_ADMIN, syncPasswordAdmin, type Admin } from "./adminAuth.ts";
 import { battleStats } from "./battleStats.ts";
@@ -171,6 +171,33 @@ export async function createAdminApi(db: Db, world: World, logger: boolean, { ad
     await switchCoupon(adminDb, code, active);
     await noteEvent(adminDb, "he_thong", 1, `${request.admin!.name} ${active ? "mở lại" : "tắt"} mã quà ${code}`);
     return { ok: true };
+  });
+
+  // Thông báo hệ thống tới người chơi ở mọi thế giới: thế giới 1 đăng rồi chuyển y nguyên sang các thế giới phụ.
+  const everyWorld = async (request: FastifyRequest, here: () => Promise<void>): Promise<AnnouncementResult> => {
+    await here();
+    const missed: number[] = [];
+    await Promise.all((worlds?.numbers ?? []).filter((n) => n > 1).map(async (n) => {
+      const answer = await worlds!.call(n, request.url, { method: "POST", body: request.body ?? {}, token: bearer(request)!, admin: true }).catch(() => null);
+      if (answer?.status !== 200) missed.push(n);
+    }));
+    return { missed: missed.sort((a, b) => a - b) };
+  };
+  app.get("/thong-bao", { config: { shared: true } }, async (): Promise<Announcement[]> => world.chat.announcements());
+  app.post("/thong-bao", { config: { shared: true } }, async (request): Promise<AnnouncementResult> => {
+    const { id, text } = AnnouncementBody.parse(request.body);
+    return everyWorld(request, async () => {
+      await world.chat.announce(id, text);
+      // Thế giới phụ cũng chạy đường này, nhưng chỉ thế giới 1 ghi nhật ký.
+      if (adminDb === db) await noteEvent(adminDb, "he_thong", 1, `${request.admin!.name} gửi thông báo cho người chơi`, text.slice(0, 200));
+    });
+  });
+  app.post("/thong-bao/:id/go", { config: { shared: true } }, async (request): Promise<AnnouncementResult> => {
+    const { id } = z.object({ id: z.string().uuid("Địa chỉ này không đúng.") }).parse(request.params);
+    return everyWorld(request, async () => {
+      await world.chat.retract(id);
+      if (adminDb === db) await noteEvent(adminDb, "he_thong", 1, `${request.admin!.name} gỡ một thông báo`);
+    });
   });
 
   app.get("/inbox", async (): Promise<Inbox> => ({ ...(await world.moderation.inbox()), signs: world.ledger.waiting }));

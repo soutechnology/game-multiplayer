@@ -316,7 +316,7 @@ describe("cột cờ và đất liên minh", () => {
     const side = ({ troops, hungry, lead, power, first, hold }: LoggedArmy) => ({ troops, hungry, power, first, hold, ...(lead && { lead }) });
     const replay = fight(side(entry.attacker), side(entry.defender), entry.ground, DEFAULT_TUNING);
     expect([replay.won, replay.beats, replay.fallen, replay.left]).toEqual([entry.won, entry.beats, entry.attacker.fallen, entry.attacker.left]);
-    // Báo cáo của người chơi và sổ trận đều mất sau một tuần.
+    // Báo cáo của người chơi và sổ trận đều mất sau một ngày.
     const age = (days: number) => reboot(async () => { for (const [table, at] of [["reports", "created_at"], ["battle_log", "at"], ["battle_ends", "at"]]) await sql.query(`update ${table} set ${at} = now() - make_interval(days => $1)`, [days]); });
     const duels = async () => (await sql.query("select id from reports where body->>'kind' = 'duel'")).rows;
     await age(KEEP_BATTLE_DAYS - 1);
