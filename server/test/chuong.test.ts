@@ -33,7 +33,7 @@ describe("chuông báo của trang quản trị", () => {
     expect((await app.admin.inject({ url: "/notices" })).statusCode).toBe(401);
   });
 
-  it("chuyện lặp lại sau hơn một giờ thì thành dòng mới, quá 90 ngày thì xóa", async () => {
+  it("chuyện lặp lại sau hơn một giờ thì thành dòng mới, quá một ngày thì xóa", async () => {
     const db = connect(databaseUrl);
     try {
       const rows = () => db.selectFrom("admin_events").select("times").where("title", "=", "Thử").orderBy("id").execute();

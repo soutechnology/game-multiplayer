@@ -4,7 +4,7 @@ import {
   PASS, PASS_NAME, barrierAt, RELOCATE, applyFlameRules, applySupply, supply, flameRules, grantView, FLAG, LOOT, MINE, RING, RINGS, DEED_LIMIT, applyCraftRules, campForce, campRow, campScale, craftRules, doneToday, earn, applyEvents, eventSetting, tally, findRegion, marchBoost, marksOf, quirk, worldDay, dropShield, facePoint, newbieDays, ringAt, safeUntil, takeGems, takeLoot, DEFAULT_TUNING, applyTuning, readTuning, tuning, canPay, isWarLand, settle, tripMinutes, tripsToBag, rewardBag, wardCapacity, jobTroops,
   type Army, type Bag, battleEnd, type BattleResult, type BattleSide, type CampState, type Cell, type Faction, type FogBlock, type General, type Lead, type Leader, type March, type Motion, type Origin, type OtherEntity, type OwnUnit, type PlayerInfo, type Point,
   localEvent, natureDue, zoneOf,
-  type Ring, type Foe, type Good, type Goods, type Haul, type Tuning, type Report, type Resource, type ServerMessage, type Troop, type Troops, type UnitKind,
+  type Ring, type Foe, type Good, type Goods, type Haul, type Tuning, type Report, type Resource, type ServerMessage, type Troop, type Troops, type UnitKind, LOG_KEEP_DAYS,
 } from "@game/shared";
 import { randomInt, randomUUID } from "node:crypto";
 import { sql, type Transaction } from "kysely";
@@ -366,6 +366,7 @@ export class World {
         world.addUnit(player, await db.insertInto("units").values(world.newScout(player.id, player.camp, i)).returningAll().executeTakeFirstOrThrow());
       }
       player.reports = (await db.selectFrom("reports").select("body").where("player_id", "=", player.id)
+        .where("created_at", ">=", new Date(Date.now() - LOG_KEEP_DAYS * DAY))
         .orderBy("created_at", "desc").limit(KEEP_REPORTS).execute()).map((r) => r.body);
     }
     await world.outposts.load();
@@ -2104,7 +2105,9 @@ export class World {
       }));
     }
     await this.db.deleteFrom("commands").where("created_at", "<", new Date(Date.now() - DAY)).execute();
-    await this.db.deleteFrom("reports").where("created_at", "<", new Date(Date.now() - 14 * DAY)).execute();
+    // Trận thắng thú của tuần chưa chốt còn ở lại cho bảng đua, dropOldBattles lo phần đó.
+    await this.db.deleteFrom("reports").where("created_at", "<", new Date(Date.now() - LOG_KEEP_DAYS * DAY))
+      .where(sql<string>`body->>'kind'`, "not in", [...BATTLE_REPORTS]).execute();
     await dropOldBattles(this.db, this.ranks.weekOpened);
   }
 

@@ -56,7 +56,7 @@ function Market(props: Props) {
     return () => clearInterval(timer);
   }, [onVisit]);
   return (
-    <div className="block">
+    <div className="block luoi">
       {market === null ? <p className="muted">Đang tải…</p> : market.length === 0 && <p className="muted">Chưa ai treo hàng ở chợ. Hãy đặt đổi hàng để người khác thấy.</p>}
       {market?.map((t) => <Offer key={t.id} {...props} offer={t} onDone={onVisit} />)}
     </div>
@@ -125,7 +125,7 @@ function OfferForm({ trade, camp, pace, to, run, onDone }: Props & { onDone: () 
     </fieldset>
   );
   return (
-    <form className="block" onSubmit={async (e) => {
+    <form className="cols" onSubmit={async (e) => {
       e.preventDefault();
       if (block !== null || busy) return;
       setBusy(true);
@@ -133,6 +133,7 @@ function OfferForm({ trade, camp, pace, to, run, onDone }: Props & { onDone: () 
       setBusy(false);
       if (done) onDone();
     }}>
+      <div className="col">
       <h3>Bạn trả</h3>
       {pick("Bạn trả", give, want, setGive, setWant)}
       <Slider value={paid} max={max} label={`Số ${GOOD_NAME[give].toLowerCase()} trả đi`} onChange={setAmount} />
@@ -149,6 +150,8 @@ function OfferForm({ trade, camp, pace, to, run, onDone }: Props & { onDone: () 
           {Array.from({ length: TRADE.maxDays - 1 }, (_, i) => i + 2).map((n) => <option key={n} value={n}>Hiệp định {n} ngày, mỗi ngày một lần</option>)}
         </Select>
       </label>
+      </div>
+      <div className="col">
       <label className="field">Đường đi của hàng
         <Select value={route} onChange={(v) => setRoute(v as Route)}>
           <option value="thang">Đi thẳng, nhanh</option>
@@ -164,6 +167,7 @@ function OfferForm({ trade, camp, pace, to, run, onDone }: Props & { onDone: () 
       )}
       <label className="field">Gửi riêng cho ai<input value={name} onChange={(e) => setName(e.target.value)} maxLength={20} placeholder="Bỏ trống là treo ở chợ" /></label>
       <button className="primary" disabled={block !== null || busy}>{block ?? (name.trim() ? `Gửi cho ${name.trim()}` : "Treo ở chợ")}</button>
+      </div>
     </form>
   );
 }
@@ -176,10 +180,10 @@ function Mine(props: Props) {
   if (!trade.offers.length && !trade.pacts.length && !trade.incoming.length && !tributes.length) return <p className="muted">Bạn chưa đổi hàng với ai.</p>;
   return (
     <>
-      {asked.length > 0 && <div className="block"><h3>Gửi riêng cho bạn</h3>{asked.map((o) => <Offer key={o.id} {...props} offer={o} />)}</div>}
-      {trade.pacts.length > 0 && <div className="block"><h3>Hiệp định đang chạy</h3>{trade.pacts.map((p) => <Pact camp={camp} key={p.id} pact={p} me={player.id} marked={trade.markUntil !== null} now={now} pace={pace} run={run} />)}</div>}
+      {asked.length > 0 && <div className="block luoi"><h3>Gửi riêng cho bạn</h3>{asked.map((o) => <Offer key={o.id} {...props} offer={o} />)}</div>}
+      {trade.pacts.length > 0 && <div className="block luoi"><h3>Hiệp định đang chạy</h3>{trade.pacts.map((p) => <Pact camp={camp} key={p.id} pact={p} me={player.id} marked={trade.markUntil !== null} now={now} pace={pace} run={run} />)}</div>}
       {tributes.length > 0 && (
-        <div className="block">
+        <div className="block luoi">
           <h3>Hiệp định đầu hàng</h3>
           {tributes.map((t) => (
             <article key={t.id} className="deal">
@@ -191,13 +195,13 @@ function Mine(props: Props) {
         </div>
       )}
       {trade.incoming.length > 0 && (
-        <div className="block">
+        <div className="block luoi">
           <h3>Hàng đang tới</h3>
           {trade.incoming.map((c) => <div key={c.id} className="job"><div className="job-head"><strong>{c.from} gửi {listBag(c.bag)}</strong><span>Còn {duration((c.arriveAt - now) / 1000)}</span></div></div>)}
         </div>
       )}
       {own.length > 0 && (
-        <div className="block">
+        <div className="block luoi">
           <h3>Bạn đang treo</h3>
           {own.map((o) => (
             <article key={o.id} className="deal">

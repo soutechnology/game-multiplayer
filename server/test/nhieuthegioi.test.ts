@@ -102,6 +102,13 @@ it("quản trị viên xem và xử lý từng thế giới bằng một tài kh
   expect((await sql.query("select admin_name from the_gioi_2.setting_changes")).rows).toEqual([{ admin_name: name }]);
   expect((await sql.query("select 1 from setting_changes")).rowCount).toBe(0);
   expect((await ask("/players", 3)).statusCode).toBe(409);
+  // Thông báo hệ thống đăng một lần là tới cả hai thế giới, dù đang xem thế giới nào.
+  const id = "0b0c6c2e-3f2a-4a55-9c0e-6c2b0f8a1d11";
+  expect((await ask("/thong-bao", 2, { id, text: "Bảo trì" })).json()).toEqual({ missed: [] });
+  for (const schema of ["public", "the_gioi_2"]) expect((await sql.query(`select text from ${schema}.chat_lines where id = $1`, [id])).rows).toEqual([{ text: "Bảo trì" }]);
+  expect((await sql.query("select count(*)::int as n from admin_events where title like '%gửi thông báo%'")).rows[0].n).toBe(1);
+  expect((await ask(`/thong-bao/${id}/go`, undefined, {})).json()).toEqual({ missed: [] });
+  expect((await sql.query("select 1 from the_gioi_2.chat_lines where id = $1", [id])).rowCount).toBe(0);
   expect((await app.admin.inject({ url: "/players", headers: { "x-the-gioi": "2" } })).statusCode).toBe(401);
 });
 

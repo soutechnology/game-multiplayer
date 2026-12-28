@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { FACTIONS, PASS, SETTINGS, barrierAt, passAim, ringAt, warWindow, type Faction, type PassView, type Report, type Ring } from "@game/shared";
+import { FACTIONS, PASS, SETTINGS, START_RADIUS, barrierAt, passAim, ringAt, warWindow, type Faction, type PassView, type Report, type Ring } from "@game/shared";
 import { Device, clearFog, crowd, login, reboot, sql, terrainNow } from "./device.ts";
 import { findPath } from "../src/pathfind.ts";
 import { Passes } from "../src/passes.ts";
+import { Terrain } from "../src/terrain.ts";
 import type { Player, World } from "../src/world.ts";
 
 const passes = (d: Device): PassView[] => d.all("passes").at(-1)?.passes ?? d.all("welcome")[0]!.passes;
@@ -37,6 +38,13 @@ async function found(chief: Device, ...members: Device[]) {
 }
 
 describe("cửa ải", () => {
+  it("không ải nào bị đặt vào giữa Vực Độc, kể cả ở bản đồ có đất liền lệch khỏi cửa", () => {
+    // Bản đồ này từng đặt ải Đáy Cạn của Sa Lữ vào thân vực.
+    const terrain = new Terrain([{ id: 0, seed: 696872, innerRadius: 0, outerRadius: START_RADIUS }]);
+    const built = new Passes({ terrain } as unknown as World) as unknown as { gates: Map<string, { x: number; y: number }> };
+    for (const { x, y } of built.gates.values()) expect(barrierAt(x, y)?.gate, `${x},${y}`).not.toBeNull();
+  });
+
   it("chưa tới ngày mở thì chưa ai phát lệnh công được, Ải Ngoài của phe khác không thấy", async () => {
     const [an] = await ready({ bien_vien: 16, day_can: 31, ron_nuoc: 46 }, EASY, ["Anh", "sa_lu"]) as [Device];
     await found(an);
