@@ -302,11 +302,14 @@ describe("báo cáo chat", () => {
 describe("góp ý và báo lỗi", () => {
   it("gửi lại không trùng, quản trị viên trả lời thì người gửi đọc được trong game", async () => {
     const admin = await signIn();
-    const device = await Device.join(await register("HayGopY"));
+    const token = await register("HayGopY");
+    const device = await Device.join(token);
+    const other = await Device.join(await register("KhacNha", "lam_uoc"));
     const report = { t: "feedback", kind: "loi", text: "Bấm vào mỏ đá thì màn hình đen", device: "0.20.0 · 390x844" } as const;
     const id = randomUUID();
     expect(await device.command({ ...report, id })).toBeNull();
     expect(await device.command({ ...report, id })).toBeNull();
+    expect(device.all("myFeedback").at(-1)!.items).toMatchObject([{ id, text: report.text, closedAt: null, reply: "" }]);
     const { total, rows } = (await call("GET", "/feedback", admin)).json();
     expect(total).toBe(1);
     expect(rows[0]).toMatchObject({ id, kind: "loi", player: device.all("welcome")[0]!.player.name, device: "0.20.0 · 390x844", closed: null });
@@ -314,14 +317,53 @@ describe("góp ý và báo lỗi", () => {
     expect((await call("POST", `/feedback/${id}`, admin, { reply: "Đã sửa ở bản mới, cảm ơn bạn!" })).statusCode).toBe(200);
     expect((await call("POST", `/feedback/${id}`, admin, { reply: "" })).statusCode).toBe(409);
     await device.until(() => device.all("report").length > 0);
-    expect(device.all("report")[0]!.report).toMatchObject({ kind: "note", text: expect.stringContaining("Đã sửa ở bản mới") });
+    expect(device.all("report")[0]!.report).toMatchObject({ kind: "note", showOnMap: false, text: expect.stringContaining("Đã sửa ở bản mới") });
     expect((await call("GET", "/inbox", admin)).json()).toEqual({ reports: 0, feedback: 0, signs: 0 });
     expect((await call("GET", "/feedback?xong=1", admin)).json().rows[0].closed).toMatchObject({ admin: "chu-game" });
+    await device.until(() => Boolean(device.all("myFeedback").at(-1)?.items[0]?.reply));
+    const items = device.all("myFeedback").at(-1)!.items;
+    expect(items).toEqual([{ id, kind: "loi", text: report.text, at: expect.any(Number), closedAt: expect.any(Number), reply: "Đã sửa ở bản mới, cảm ơn bạn!" }]);
+    expect(other.all("myFeedback").flatMap((m) => m.items)).toEqual([]);
+    const again = await Device.join(token);
+    await again.until(() => again.all("myFeedback").length > 0);
+    expect(again.all("myFeedback")[0]!.items).toEqual(items);
+  });
+
+  it("tăng gấp đôi khi gửi dồn từ hai máy, không phạt lệnh trùng hay chặn nhầm kênh khác", async () => {
+    const token = await register("ThuLienTiep");
+    const a = await Device.join(token);
+    const b = await Device.join(token);
+    const send = { t: "feedback", kind: "gop_y", text: "Góp ý gửi nhanh", device: "" } as const;
+    const id = randomUUID();
+    expect(await a.command({ ...send, id })).toBeNull();
+    expect(await b.command(send)).toContain("20 giây");
+    expect(await a.command({ ...send, id })).toBeNull();
+    expect(await a.command(send)).toContain("40 giây");
+    const group = randomUUID();
+    expect(await a.command({ t: "groupCreate", id: group, name: "Nhắn riêng" })).toBeNull();
+    const chat = { t: "say", channel: group, text: "Một tin" } as const;
+    expect(await a.command(chat)).toBeNull();
+    expect(await b.command(chat)).toContain("2 giây");
+    expect(await a.command(chat)).toContain("4 giây");
+    const latest = a.all("sendLimits").at(-1)!;
+    await b.until(() => b.all("sendLimits").at(-1)?.chatUntil === latest.chatUntil);
+    expect(b.all("sendLimits").at(-1)).toEqual(latest);
+    const again = await Device.join(token);
+    await again.until(() => again.all("sendLimits").length > 0);
+    expect(again.all("sendLimits")[0]).toEqual(latest);
+    expect((await sql.query("select count(*)::int as n from feedback")).rows[0].n).toBe(1);
+    expect((await sql.query("select count(*)::int as n from chat_lines")).rows[0].n).toBe(1);
   });
 
   it("mỗi người gửi tối đa 20 mục một ngày", async () => {
-    const device = await Device.join(await register("GuiNhieu"));
-    for (let i = 0; i < 20; i++) expect(await device.command({ t: "feedback", kind: "gop_y", text: `Góp ý số ${i} của tôi`, device: "" })).toBeNull();
+    const token = await register("GuiNhieu");
+    const player = await idOf("GuiNhieu");
+    await restart(() => sql.query(`insert into feedback(id, player_id, kind, text, device, at)
+      select gen_random_uuid(), $1, 'gop_y', 'Nội dung góp ý', '', now() - n * interval '1 minute' from generate_series(1,19) n`, [player]));
+    const device = await Device.join(token);
+    const last = { t: "feedback", kind: "gop_y", text: "Góp ý số 20 của tôi", device: "", id: randomUUID() } as const;
+    expect(await device.command(last)).toBeNull();
+    expect(await device.command(last)).toBeNull();
     expect(await device.command({ t: "feedback", kind: "gop_y", text: "Góp ý số 21 của tôi", device: "" })).toContain("Hôm nay");
   });
 });

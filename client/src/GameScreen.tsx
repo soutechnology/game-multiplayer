@@ -42,7 +42,7 @@ import { QuestPanel } from "./ui/QuestPanel.tsx";
 import { FlamePanel } from "./ui/FlamePanel.tsx";
 import { RankPanel } from "./ui/RankPanel.tsx";
 import { TradePanel, tradeCalls } from "./ui/TradePanel.tsx";
-import { ReportPanel, ResultSheet, foeName, ReconList } from "./ui/ReportPanel.tsx";
+import { ReportPanel, foeName, ReconList } from "./ui/ReportPanel.tsx";
 import { Hub, type HubRow } from "./ui/Hub.tsx";
 import { MiniMap } from "./ui/MiniMap.tsx";
 import { RankUp } from "./ui/RankUp.tsx";
@@ -93,7 +93,7 @@ function Connected({ client, token, onSignedOut, onChoosing }: { client: GameCli
 }
 
 function Playing({ client, player, onLeave }: { client: GameClient; player: PlayerInfo; onLeave: () => void }) {
-  const { status, units, outposts, devices, reports, pace, camp: saved, ally, allies, flags, news, chat, groups, blocked, sieges, tributes, trade, market, ranks, rings, regionalsAt, openedAt, docks, nature, spiral, bosses, passes, seasonEndsAt, tide, recoverable, flames, adRef } = useSyncExternalStore(client.subscribe, client.getSnapshot);
+  const { status, units, outposts, devices, reports, pace, camp: saved, ally, allies, flags, news, chat, myFeedback, chatUntil, feedbackUntil, groups, blocked, sieges, tributes, trade, market, ranks, rings, regionalsAt, openedAt, docks, nature, spiral, bosses, passes, seasonEndsAt, tide, recoverable, flames, adRef } = useSyncExternalStore(client.subscribe, client.getSnapshot);
   const now = useNow(client);
   const day = worldDay(now, openedAt, pace);
   // Tính lại mỗi giây và ngay khi máy chủ gửi trạng thái mới.
@@ -112,6 +112,14 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
   const [target, setTarget] = useState<Target | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [mapError, setMapError] = useState(false);
+  const feedbackKey = "trieu-rut.gop-y." + player.id;
+  const [seenReply, setSeenReply] = useState(() => Number(localStorage.getItem(feedbackKey)) || 0);
+  const latestReply = myFeedback.find((item) => item.reply)?.closedAt ?? 0;
+  const unreadReply = latestReply > seenReply;
+  const readReplies = useCallback((at: number) => {
+    setSeenReply(at);
+    localStorage.setItem(feedbackKey, String(at));
+  }, [feedbackKey]);
   const [seenReport, setSeenReport] = useState(reports[0]?.id);
   const [channel, setChannel] = useState<Channel>("the_gioi");
   const [hidden, setHidden] = useState<readonly string[]>([]);
@@ -132,8 +140,6 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
   /** Lời đang nói. foe: lời của trùm. */
   const [speech, setSpeech] = useState<{ line: Line; foe?: boolean; top?: boolean } | null>(null);
   const [reward, setReward] = useState<Reward | null>(null);
-  /** Trận vừa đánh xong, hiện bảng kết quả tới khi người chơi đóng. */
-  const [result, setResult] = useState<Report | null>(null);
   /** Cỡ trại ngay trước lần lên bậc vừa rồi, để màn giới thiệu so trước sau. */
   const row = useRef(campRow(camp));
   const [rankUp, setRankUp] = useState<ReturnType<typeof levelRow> | null>(null);
@@ -327,9 +333,6 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
       audio.play(latest.won ? "thang" : "thua");
       if (latest.won) audio.play("ho_thang", 0.5);
       if (latest.won) celebrate(1, true);
-      // T3: bảng kết quả, người chơi tự đóng.
-      // Chờ cho thấy cảnh bên thua gục và đồ thưởng bay xong rồi mới mở bảng.
-      setTimeout(() => setResult(latest), 1_800);
       if (latest.chief) setSpeech({ line: leaderLine(latest.chief, latest.won ? "thang" : "thua") });
     } else if (latest.kind === "boss") {
       audio.play(latest.won ? "thang" : "thua");
@@ -568,7 +571,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
     { name: "Chợ", icon: "giao_thuong", dot: Boolean(tradeCalls(trade, player.id)), open: () => setPanel({ kind: "trade" }) },
     { name: "Bảng đua", icon: "bang_dua", open: () => setPanel({ kind: "ranks" }) },
     { name: "Mã quà", icon: "khoa", open: () => setPanel({ kind: "coupon" }) },
-    { name: "Góp ý", icon: "hiep_dinh", open: () => setPanel({ kind: "feedback" }) },
+    { name: "Góp ý", icon: "hiep_dinh", dot: unreadReply, open: () => setPanel({ kind: "feedback" }) },
     { name: "Cài đặt", icon: "cai_dat", dot: !recoverable && marksOf(camp) >= 2, open: () => setPanel({ kind: "settings" }) },
   ];
 
@@ -791,21 +794,23 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
       )}
       {panel?.kind === "chat" && (
         <ChatPanel
-          chat={chat} groups={groups} blocked={blocked} ally={ally} player={player} camp={camp} unread={unread} channel={channel} onChannel={setChannel} markRead={markRead}
+          wait={Math.max(0, Math.ceil((chatUntil - client.now()) / 1000))} chat={chat} groups={groups} blocked={blocked} ally={ally} player={player} camp={camp} unread={unread} channel={channel} onChannel={setChannel} markRead={markRead}
           run={run} onShow={lookAt} onAlliance={() => setPanel({ kind: "alliance" })} onDone={setNotice} onClose={closePanel}
         />
       )}
       {panel?.kind === "settings" && <SettingsPanel client={client} name={player.name} rewards={camp.flames} recoverable={recoverable} devices={devices} onLeave={onLeave} onClose={closePanel} />}
       {panel?.kind === "bag" && <BagPanel camp={camp} run={run} onGather={gather} onLeaders={() => setPanel({ kind: "leaders" })} onClose={closePanel} />}
       {panel?.kind === "coupon" && <CouponPanel run={run} onDone={setNotice} onClose={closePanel} />}
-      {panel?.kind === "feedback" && <FeedbackPanel run={run} onDone={setNotice} onClose={closePanel} />}
+      {panel?.kind === "feedback" && (
+        <FeedbackPanel items={myFeedback} unread={unreadReply} onRead={readReplies} wait={Math.max(0, Math.ceil((feedbackUntil - client.now()) / 1000))}
+          run={run} onDone={setNotice} onClose={closePanel} />
+      )}
       {panel?.kind === "ranks" && <RankPanel ranks={ranks} now={now} onAsk={client.askRanks} onClose={closePanel} />}
       {panel?.kind === "trade" && (
         <TradePanel tributes={tributes} trade={trade} market={market} camp={camp} player={player} now={now} pace={pace} to={panel.to} run={run} onVisit={client.visitMarket} onClose={closePanel} />
       )}
       </SheetPhaseContext>
-      {result && <ResultSheet report={result} onShow={(x, y) => { setResult(null); showOnMap(x, y); }} onClose={() => setResult(null)} />}
-      {rankUp && !result && <RankUp camp={camp} before={rankUp} onClose={() => setRankUp(null)} />}
+      {rankUp && <RankUp camp={camp} before={rankUp} onClose={() => setRankUp(null)} />}
       <GiftNotice reports={reports} playerId={player.id} />
       <SeasonNotice playerId={player.id} faction={player.faction} leader={player.leader} world={client.world} />
     </div>
@@ -912,7 +917,7 @@ function TargetCard({ spiral, passes, seasonEndsAt, rings, target, site, flag, c
           : !ally ? <p className="warn">Chỉ người trong hội mới công ải được.</p>
           : joins ? <button className="primary" onClick={() => onDispatch({ title: `${fight.side === "attack" ? "Công" : "Thủ"} ${name}`, grounded: true, crew: ids(waiting) })}><Icon name="tan_cong" />Chọn quân {fight.side === "attack" ? "công" : "thủ"} ải</button>
           : !fight && holder?.id === ally.id ? <button className="primary" onClick={() => onDispatch({ title: `Giữ ${name}`, grounded: true, crew: ids(waiting) })}><Icon name="phong_thu" />Chọn quân giữ ải</button>
-          : !fight && (pass.leads ? <button className="primary" onClick={() => order("start")}><Icon name="tan_cong" />Phát lệnh công ải</button> : <p className="muted">Chờ chủ hoặc phó hội phát lệnh công.</p>)}
+          : !fight && (pass.leads ? <button className="primary" onClick={() => order("start")}><Icon name="tan_cong" />Phát lệnh công ải</button> : <p className="muted">Chờ Minh chủ hoặc Phó minh chủ phát lệnh công.</p>)}
       </div>
     );
   }

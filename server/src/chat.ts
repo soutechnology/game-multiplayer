@@ -1,4 +1,5 @@
 import { CHAT, SYSTEM_NAME, marksOf, type Announcement, type Channel, type ChatLine, type Command, type ServerMessage } from "@game/shared";
+import { CHAT_RATE } from "./sendLimit.ts";
 import { CommandError } from "./errors.ts";
 import type { Player, Viewer, World } from "./world.ts";
 
@@ -19,8 +20,6 @@ const systemLine = (r: { id: string; seq: string; at: Date; text: string }): Cha
 export class Chat {
   private readonly groups = new Map<string, Group>();
   private readonly blocks = new Map<string, Set<string>>();
-  /** Giờ gửi các dòng gần đây của từng người, để chặn gửi dồn dập. */
-  private readonly recent = new Map<string, number[]>();
   private readonly world: World;
 
   constructor(world: World) {
@@ -29,6 +28,11 @@ export class Chat {
 
   async load(): Promise<void> {
     const { db } = this.world;
+    const recent = await db.selectFrom("chat_lines").select(["id", "player_id", "at"])
+      .where("at", ">", new Date(Date.now() - CHAT_RATE.window)).orderBy("at").execute();
+    for (const row of recent) {
+      if (row.player_id !== null) this.world.players.get(row.player_id)?.chatLimit.sent(row.id, row.at.getTime());
+    }
     for (const row of await db.selectFrom("chat_groups").selectAll().execute()) {
       this.groups.set(row.id, { id: row.id, name: row.name, owner: row.owner_id, members: new Set() });
     }
@@ -41,7 +45,6 @@ export class Chat {
     await this.world.db.deleteFrom("chat_lines").where("at", "<", old).execute();
     // Báo cáo đã xử lý vẫn đếm số lần vi phạm, nhưng lời chat chép kèm thì không giữ quá hạn.
     await this.world.db.updateTable("chat_reports").set({ text: ERASED }).where("at", "<", old).where("closed_at", "is not", null).where("text", "!=", ERASED).execute();
-    this.recent.clear();
   }
 
   /** Dòng cũ hơn mốc này đã hết hạn. Việc dọn chạy theo giờ, nên lúc đọc cũng phải lọc. */
@@ -73,16 +76,14 @@ export class Chat {
     const scope = this.scopeOf(player, channel);
     if (channel === WORLD && marksOf(player.state) < CHAT.worldMarks) throw new CommandError(`Cần Bậc Trại ${CHAT.worldMarks} để nói ở kênh thế giới.`);
     const { db } = this.world;
-    // Gửi lại sau khi rớt mạng: dòng này đã có rồi.
-    if (await db.selectFrom("chat_lines").select("id").where("id", "=", id).executeTakeFirst()) return;
     const now = Date.now();
-    const recent = (this.recent.get(player.id) ?? []).filter((t) => t > now - 60_000);
-    if (recent.length >= CHAT.perMinute || now - (recent.at(-1) ?? 0) < CHAT.gapMs) throw new CommandError("Bạn gửi nhanh quá. Đợi một chút nhé.");
-    this.recent.set(player.id, [...recent, now]);
-
+    if (!player.chatLimit.check(id, now)) return;
     const tag = this.world.alliances.of(player.id)?.tag ?? null;
-    const { seq } = await db.insertInto("chat_lines").values({ id, scope, player_id: player.id, tag, at: new Date(now), text }).returning("seq").executeTakeFirstOrThrow();
-    const line: Omit<ChatLine, "channel"> = { id, seq: Number(seq), from: player.id, name: player.name, tag, faction: player.faction, at: now, text };
+    const saved = await db.insertInto("chat_lines").values({ id, scope, player_id: player.id, tag, at: new Date(now), text })
+      .onConflict((oc) => oc.column("id").doNothing()).returning("seq").executeTakeFirst();
+    if (!saved) return;
+    player.chatLimit.sent(id, now);
+    const line: Omit<ChatLine, "channel"> = { id, seq: Number(saved.seq), from: player.id, name: player.name, tag, faction: player.faction, at: now, text };
     if (scope === WORLD) return this.shout({ ...line, channel });
     const packet = JSON.stringify({ t: "chat", lines: [{ ...line, channel }] } satisfies ServerMessage);
     for (const { player: reader, viewer } of this.world.sessions.values()) {

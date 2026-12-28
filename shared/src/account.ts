@@ -64,6 +64,10 @@ export function plainCode(typed: string): string {
   return typed.toUpperCase().replace(/[\s-]/g, "").replaceAll("O", "0").replace(/[IL]/g, "1");
 }
 
-export const FEEDBACK = { kinds: ["loi", "gop_y"], minLength: 10, maxLength: 1_000, perDay: 20 } as const;
+export const FEEDBACK = { kinds: ["loi", "gop_y"], minLength: 10, maxLength: 1_000, perDay: 20, history: 20 } as const;
 export type FeedbackKind = (typeof FEEDBACK.kinds)[number];
+/** Bản riêng cho người gửi, không kèm tên quản trị viên hay thông tin thiết bị. */
+export interface MyFeedback {
+  id: string; kind: FeedbackKind; text: string; at: number; closedAt: number | null; reply: string;
+}
 export const FEEDBACK_NAME: Record<FeedbackKind, string> = { loi: "Báo lỗi", gop_y: "Góp ý" };
