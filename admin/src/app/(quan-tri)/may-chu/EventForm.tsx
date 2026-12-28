@@ -2,7 +2,7 @@
 
 import { ActionIcon, Button, Checkbox, Group, NativeSelect, Paper, SimpleGrid, Switch, Table, TableScrollContainer, TableTbody, TableTd, TableTh, TableThead, TableTr, Text, TextInput, Title } from "@mantine/core";
 import { useState } from "react";
-import { EVENT_GOAL, EVENT_GOALS, EVENT_MAX, type EventGoal, type Setting } from "@game/shared";
+import { EVENT_GOAL, EVENT_GOALS, EVENT_MAX, SEASONS, SEASON_LAST_START, SEASON_NAME, seasonEvents, type Season, type SeasonEvent, type EventGoal, type Setting } from "@game/shared";
 import { SaveBar } from "./SaveBar.tsx";
 import { typed } from "./words.ts";
 
@@ -14,13 +14,19 @@ const CAPS = [["chuyen", "Chuyến tài nguyên", EVENT_MAX.chuyen], ["phut", "P
 const GOALS = EVENT_GOALS.map((g) => ({ value: g, label: EVENT_GOAL[g].name }));
 
 interface Row { id: string; ten: string; viec: EventGoal; bat: boolean; moc: string; ngay: string; so_ngay: string; chuyen: string; phut: string; manh: string }
+const toRow = (e: SeasonEvent): Row => ({ ...e, moc: String(e.moc), ngay: String(e.ngay), so_ngay: String(e.so_ngay), chuyen: String(e.chuyen), phut: String(e.phut), manh: String(e.manh) });
+const SEASON_CHOICES = SEASONS.map((s) => ({ value: s, label: `Mùa ${SEASON_NAME[s]}` }));
 
 /** Trần thưởng mỗi tuần và danh sách sự kiện. age: máy chủ đã mở bao nhiêu ngày. */
 export function EventForm({ age, version, value }: { age: number; version: number; value: Setting<"su_kien"> }) {
   const today = Math.floor(age) + 1;
   const [on, setOn] = useState(value.bat);
   const [cap, setCap] = useState(() => ({ chuyen: String(value.tran.chuyen), phut: String(value.tran.phut), manh: String(value.tran.manh) }));
-  const [rows, setRows] = useState<Row[]>(() => value.danh_sach.map((e) => ({ ...e, moc: String(e.moc), ngay: String(e.ngay), so_ngay: String(e.so_ngay), chuyen: String(e.chuyen), phut: String(e.phut), manh: String(e.manh) })));
+  const [rows, setRows] = useState<Row[]>(() => value.danh_sach.map(toRow));
+  const [season, setSeason] = useState<Season>("ha");
+  const [first, setFirst] = useState(String(Math.min(today, SEASON_LAST_START)));
+  const start = typed(first);
+  const startOk = Number.isInteger(start) && start >= 1 && start <= SEASON_LAST_START;
   const edit = (id: string, part: Partial<Row>) => setRows((all) => all.map((r) => (r.id === id ? { ...r, ...part } : r)));
   const add = () => setRows((all) => [{ id: `tu_tao_${Date.now().toString(36)}`, ten: "Sự kiện mới", viec: "wins", bat: true, moc: "5", ngay: String(today), so_ngay: "2", chuyen: "1", phut: "10", manh: "0" }, ...all]);
   const draft = {
@@ -43,6 +49,12 @@ export function EventForm({ age, version, value }: { age: number; version: numbe
           <Text c="dimmed">Hôm nay là ngày {today} của máy chủ. Muốn mở ngay thì để ngày mở là {today}.</Text>
           <Button variant="default" onClick={add} disabled={rows.length >= EVENT_MAX.list}>Thêm sự kiện</Button>
         </Group>
+        <Group align="end" gap="xs" mb="sm">
+          <NativeSelect label="Lịch có sẵn" value={season} onChange={(e) => setSeason(e.target.value as Season)} data={SEASON_CHOICES} />
+          <TextInput label="Ngày đầu mùa" type="number" min={1} max={SEASON_LAST_START} w={130} value={first} onChange={(e) => setFirst(e.target.value)} />
+          <Button variant="default" disabled={!startOk} onClick={() => setRows(seasonEvents(season, start).map(toRow))}>Thay danh sách bằng lịch này</Button>
+        </Group>
+        <Text c="dimmed" size="sm" mb="sm">Thay xong vẫn sửa được. Chỉ áp dụng khi bấm Lưu.</Text>
         <TableScrollContainer minWidth={980}>
           <Table verticalSpacing={4} horizontalSpacing={6}>
             <TableThead>
