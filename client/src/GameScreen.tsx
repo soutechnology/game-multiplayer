@@ -596,8 +596,10 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
             <button onClick={() => setPanel({ kind: "building", building: "nha_chinh" })}>Cho lính về làm dân</button>
           </div>
         )}
-        {quest && <QuestChip camp={camp} quest={quest} onOpen={() => setPanel({ kind: "quests" })} onGo={() => goTo(quest)} onClaim={() => run({ t: "claim", quest: quest.id })} />}
-        {!target && <Hub waiting={waitingRows} soon={soonRows} />}
+        <Hub
+          quest={quest && <QuestChip camp={camp} quest={quest} onOpen={() => setPanel({ kind: "quests" })} onGo={() => goTo(quest)} onClaim={() => run({ t: "claim", quest: quest.id })} />}
+          waiting={target ? [] : waitingRows} soon={target ? [] : soonRows}
+        />
         </div>
       </header>
 
