@@ -67,6 +67,11 @@ export class Livery {
     if (this.warmth) layers.pools.addChild(this.warmth);
   }
 
+  /** Nhuộm lại lá cờ, khi cờ không theo màu quầng sáng. */
+  dye(color: number): void {
+    for (const { dye } of this.flags) dye.tint = color;
+  }
+
   /** scale: cỡ của hình đứng yên mà phần này đi kèm. */
   update(x: number, y: number, scale: number, alpha: number, seconds: number, haloWidth = 0): void {
     const { bits, textures } = this.art;

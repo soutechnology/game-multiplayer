@@ -18,26 +18,29 @@
   .nature-banner, .alarm, .quest-chip { min-height: 44px; margin: 0; padding: 4px 10px 8px 14px; border-image-width: 21px; font-size: 12.5px; line-height: 1.25; }
   .nature-banner .nature-text { min-height: 32px; } .nature-text > span { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; padding-top: 3px; line-height: 1.3; } .nature-text > .icon { width: 24px; height: 24px; }
   .quest-chip > .icon { width: 28px; height: 28px; } .quest-text { min-height: 32px; } .quest-text strong { font-size: 13.5px; } .quest-text span { display: none; }
+  .hub { width: 296px; padding: 5px 9px 7px; border-image-width: 20px; gap: 2px; }
+  .hub .quest-chip { min-height: 0; padding: 2px 4px; } .hub .hub-row { min-height: 34px; } .hub-list { max-height: 30vh; }
   .food-warning { gap: 4px 8px; padding: 8px 14px 13px; font-size: 12.5px; line-height: 1.3; } .food-warning > span { flex: 1 1 100%; }
   .nature-banner button:not(.nature-text), .alarm button:not(.close), .quest-chip button:not(.quest-text), .food-warning button { min-height: 32px; padding: 1px 13px 4px; border-image-width: 16px; font-size: 12.5px; }
 
   /* Hai cụm nút ở hai góc, không còn thanh chạy ngang. */
   .bottom { padding: 0; bottom: var(--le-duoi); gap: 5px; }
   .bottom > :not(.menu, .more, .more-back, .target) { max-width: min(520px, calc(100% - var(--le-trai) - var(--le-phai) - 340px)); margin-right: 64px; }
+  /* Lời nhắn thì nằm đúng giữa, không né cụm nút bên phải như các thứ khác ở đáy. */
+  .bottom > .notice { max-width: min(520px, calc(100% - 428px)); margin-right: 0; }
   .menu { position: absolute; bottom: 0; left: 0; display: flex; gap: 4px; max-width: none; height: 74px; padding: 0 var(--le-phai) 0 var(--le-trai); border-image-source: none; pointer-events: none; filter: none; }
   .menu button { flex: none; width: 66px; padding: 0; font-size: 12px; pointer-events: auto; text-shadow: 0 0 3px #2b1a0e, 0 1px 2px #2b1a0e, 0 0 5px #2b1a0e; }
   .menu button:nth-child(3) { margin-left: auto; }
   .menu .icon { width: 58px; height: 58px; margin: 0; filter: drop-shadow(0 3px 5px rgb(8 14 24 / 0.5)); } .menu button.on .icon { translate: 0 -2px; scale: 1.08; }
   .menu .dot { top: 0; right: 4px; }
-  .more { position: absolute; right: var(--le-phai); bottom: 82px; grid-template-columns: repeat(5, 1fr); gap: 8px 2px; max-width: 410px; margin: 0; padding: 16px 18px 20px; }
+  .more { position: fixed; inset: 0; margin: auto; width: min(410px, calc(100% - 20px)); height: fit-content; transform-origin: 50% 50%; grid-template-columns: repeat(5, 1fr); gap: 8px 2px; padding: 16px 18px 20px; }
   .more button { min-height: 70px; font-size: 12.5px; } .more .icon { width: 56px; height: 56px; }
   .units { width: 100%; gap: 4px; scrollbar-width: none; }
   .unit { gap: 2px; padding: 5px 7px 8px 8px; border-image-width: 21px; } .unit-main { min-height: 36px; padding: 0 4px; font-size: 13.5px; } .unit-main span { font-size: 12px; } .unit button:not(.unit-main) { min-height: 34px; padding: 1px 10px 4px; border-image-width: 17px; font-size: 12.5px; white-space: nowrap; }
   .last-line { min-height: 32px; padding: 1px 16px 4px; font-size: 13px; }
   .notice { padding: 9px 22px 13px; font-size: 13.5px; line-height: 1.3; } .speech { padding: 9px 20px 13px 14px; } .speech img { width: 48px; height: 48px; } .speech p { font-size: 14px; }
 
-  /* Thẻ của chỗ vừa bấm nằm sát mép phải, bản đồ bên trái vẫn thấy. */
-  .bottom > .target, .bottom > .target.war { position: fixed; z-index: 6; right: var(--le-phai); bottom: var(--le-duoi); width: 326px; max-width: none; max-height: calc(100dvh - var(--le-tren) - var(--le-duoi) - 40px); overflow-y: auto; overscroll-behavior: contain; gap: 6px; padding: 14px 20px 20px; font-size: 14px; animation: slide 0.18s ease-out; }
+  .bottom > .target { width: 326px; max-height: calc(100dvh - var(--le-tren) - var(--le-duoi) - 40px); gap: 6px; padding: 14px 20px 20px; font-size: 14px; }
   .target button:not(.close) { min-height: 40px; } .target .close { height: 38px; } .target header img { width: 44px; height: 36px; }
 
   .game:has(.bottom > .target) .top > :not(.top-row, .alarm) { display: none; }
@@ -60,10 +63,6 @@
 }
 /* Máy tính phóng to 150% thì màn thấp: thẻ và nút thu gọn để trại còn chỗ. */
 @media (max-height: 520px) and (orientation: landscape) and (pointer: fine) {
-  .top > .hub { width: auto; }
-  /* Thẻ xếp cột sát mép trái, không thành hàng ngang đè lên tên nhà hàng trên của trại. */
-  .hub-chips { flex-direction: column; align-items: flex-start; }
-  .hub-title { display: none; }
   .menu { height: 60px; } .menu button { width: 54px; font-size: 11px; } .menu .icon { width: 44px; height: 44px; }
 }
 @media (max-height: 520px) and (orientation: landscape) and (max-width: 740px) { .who .about { display: none; } }
