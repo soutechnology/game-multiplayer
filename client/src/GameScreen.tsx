@@ -62,6 +62,8 @@ const REBUILD = { tries: 4, within: 60_000 } as const;
 
 /** Câu chat cuối nổi trên màn hình bao lâu. */
 const CHAT_PEEK_MS = 5_000;
+/** Thông báo hệ thống nổi lâu hơn, và không bị câu chat mới hơn đè mất. */
+const NOTICE_PEEK_MS = 15_000;
 
 export function GameScreen({ token, onSignedOut, onChoosing }: { token: string; onSignedOut: (reason: string | null) => void; /** Tài khoản này chưa chọn phe. */ onChoosing: () => void }) {
   const [client, setClient] = useState<GameClient | null>(null);
@@ -539,7 +541,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
   const alarms = activeAlarms([...news, ...(ally?.news ?? [])], flags, now).filter((a) => !hidden.includes(a.id));
   // Câu chat mới chỉ nổi trên màn hình vài giây, xem lại thì mở mục Chat.
   const said = chat.at(-1);
-  const lastLine = said && now - said.at < CHAT_PEEK_MS ? said : undefined;
+  const lastLine = chat.findLast((l) => l.system && now - l.at < NOTICE_PEEK_MS) ?? (said && now - said.at < CHAT_PEEK_MS ? said : undefined);
   const besieged = sieges.find((s) => s.owner.id === player.id);
   const shield = safeUntil(camp.war);
   const mission = panel?.kind === "dispatch" ? panel.mission : null;
@@ -720,8 +722,8 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
           </nav>
         )}
         {!target && lastLine && (
-          <button className="last-line" onClick={() => openChat(lastLine.channel)}>
-            <small>{lastLine.channel === "the_gioi" ? "Thế giới" : lastLine.channel === "lien_minh" ? "Liên minh" : groups.find((g) => g.id === lastLine.channel)?.name}</small>
+          <button className={lastLine.system ? "last-line system" : "last-line"} onClick={() => openChat(lastLine.channel)}>
+            <small>{lastLine.system ? "Thông báo" : lastLine.channel === "the_gioi" ? "Thế giới" : lastLine.channel === "lien_minh" ? "Liên minh" : groups.find((g) => g.id === lastLine.channel)?.name}</small>
             <span><b>{speaker(lastLine)}:</b> {lastLine.text}</span>
           </button>
         )}

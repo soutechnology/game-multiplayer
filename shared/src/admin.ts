@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { CHAT } from "./alliance.ts";
 import { RESOURCES, type Bag, type Origin } from "./balance.ts";
 import { TuningBody, type Tuning } from "./tuning.ts";
 import type { Boss } from "./boss.ts";
@@ -25,6 +26,16 @@ export const GiftBody = z.object({
   reason: z.string().trim().min(3, "Hãy ghi lý do tặng, ít nhất 3 ký tự.").max(GIFT.noteLength, "Lý do dài tối đa 200 ký tự."),
 }).refine((g) => g.minutes > 0 || Object.keys(g.bag).length > 0, "Hãy nhập ít nhất một thứ để tặng.");
 export type GiftBody = z.infer<typeof GiftBody>;
+
+/** Thông báo hệ thống gửi lên kênh thế giới. id do trang quản trị sinh, nên gửi lại không thành hai dòng. */
+export const AnnouncementBody = z.object({
+  id: z.string().uuid(),
+  text: z.string().trim().min(1, "Hãy viết nội dung thông báo.").max(CHAT.noticeLength, `Thông báo dài tối đa ${CHAT.noticeLength} ký tự.`),
+});
+export type AnnouncementBody = z.infer<typeof AnnouncementBody>;
+export interface Announcement { id: string; at: number; text: string }
+/** missed: các thế giới chưa nhận được, gửi lại thì chỉ tới những nơi đó thêm một lần. */
+export interface AnnouncementResult { missed: number[] }
 
 export interface GiftLine {
   id: string; at: number; admin: string;

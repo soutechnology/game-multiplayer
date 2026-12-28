@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { AdminLoginBody, FeedbackAnswer, GiftBody, PlayerAct, CouponCreate, ReportAnswer, SignAnswer, type Notices, type SettingChange, type TuningChange } from "@game/shared";
+import { AdminLoginBody, FeedbackAnswer, GiftBody, PlayerAct, CouponCreate, ReportAnswer, SignAnswer, AnnouncementBody, type AnnouncementResult, type Notices, type SettingChange, type TuningChange } from "@game/shared";
 import { COOKIE, WORLD_COOKIE, call } from "./api.ts";
 
 export async function login(_: string | null, form: FormData): Promise<string | null> {
@@ -124,4 +124,23 @@ export async function switchCoupon(code: string, active: boolean): Promise<{ err
   if (status === 401) redirect("/dang-nhap");
   if (error) return { error };
   revalidatePath("/ma-qua");
+}
+
+/** Gửi thông báo hệ thống tới người chơi ở mọi thế giới. */
+export async function announce(body: AnnouncementBody): Promise<{ error: string } | AnnouncementResult> {
+  const checked = AnnouncementBody.safeParse(body);
+  if (!checked.success) return { error: checked.error.issues[0]!.message };
+  const { status, data, error } = await call<AnnouncementResult>("/thong-bao", checked.data);
+  if (status === 401) redirect("/dang-nhap");
+  if (!data) return { error: error ?? "Máy chủ game trả lời lạ. Thử lại sau." };
+  revalidatePath("/thong-bao");
+  return data;
+}
+
+export async function retract(id: string): Promise<{ error: string } | AnnouncementResult> {
+  const { status, data, error } = await call<AnnouncementResult>(`/thong-bao/${encodeURIComponent(id)}/go`, undefined, "POST");
+  if (status === 401) redirect("/dang-nhap");
+  if (!data) return { error: error ?? "Máy chủ game trả lời lạ. Thử lại sau." };
+  revalidatePath("/thong-bao");
+  return data;
 }

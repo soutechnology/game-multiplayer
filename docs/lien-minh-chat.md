@@ -80,6 +80,8 @@ Khi có quân kéo tới đánh cờ hoặc đánh đạo quân của thành vi�
 
 Người chơi chặn được người khác và báo cáo từng câu. Mỗi người báo cáo tối đa 30 dòng một ngày. Quản trị viên xử lý trong [trang quản trị](quan-tri.md): bỏ qua, xóa dòng, hoặc xóa và cấm chat.
 
+Ban quản trị gửi được **thông báo hệ thống** lên kênh thế giới. Tin này được tô nổi, người chơi không chặn hay báo cáo được, và người vào sau vẫn đọc được dù kênh đã trôi nhiều câu.
+
 ## 📝 Kế hoạch tiếp
 
 - Trùm liên minh, đại khai quật, Đêm Hội: xem [Cày cuốc](cay-cuoc.md).

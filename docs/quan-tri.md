@@ -20,6 +20,7 @@ Ký hiệu: ✅ đã có trong game · 🟡 có một phần · 📝 mới là k
 | Xem một người chơi | Tài nguyên, phút rút ngắn, số lính, số dân và quà đã nhận |
 | Tặng quà | Thức ăn, gỗ, đá, đá lửa và phút rút ngắn, kèm lời nhắn. Phải ghi lý do |
 | Xử lý tài khoản | Khóa hoặc cấm chat 1, 3, 7, 30 ngày hay không có hạn, gỡ phạt, cấp mã khôi phục. Phải ghi lý do, người chơi đọc được lý do phạt. Mỗi việc có nhật ký ở trang của người đó |
+| Thông báo hệ thống | Viết một thông báo, xác nhận rồi gửi tới kênh Thế giới của mọi người chơi ở mọi thế giới, tô nổi là tin của hệ thống và nổi trên màn hình game 15 giây. Tối đa 500 ký tự, giữ 7 ngày như tin chat. Gỡ được thông báo gửi nhầm |
 | Báo cáo chat | Báo cáo gộp theo từng dòng, xem số lần người đó từng bị xử lý, rồi bỏ qua, xóa dòng, hoặc xóa và cấm chat |
 | Góp ý | Đọc góp ý và báo lỗi gửi từ trong game, kèm bản game và loại máy. Trả lời thì người gửi đọc được trong Nhật ký |
 | Quà đã tặng | Ai tặng, cho ai, bao nhiêu, vì sao, lúc nào |

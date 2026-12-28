@@ -50,3 +50,4 @@ Cấp 1 tốn 20.000 thức ăn, 20.000 gỗ, 8.000 đá và 1 giờ. Cấp sau 
 - Mỗi câu tối đa 200 ký tự, 12 câu mỗi phút. Tin giữ 7 ngày.
 - Mỗi người ở tối đa 10 nhóm, mỗi nhóm 50 người.
 - Bạn chặn được người khác và báo cáo từng câu.
+- Tin nền vàng ghi "Thông báo hệ thống" là của ban quản trị game gửi.

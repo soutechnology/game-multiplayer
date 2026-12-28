@@ -59,7 +59,7 @@ export interface Database {
   rank_winners: { week: number; board: WeekBoard; bracket: number; place: number; player_id: string; score: number };
   chat_groups: { id: string; name: string; owner_id: string };
   chat_group_members: { group_id: string; player_id: string; joined_at: Generated<Date> };
-  chat_lines: { id: string; seq: Generated<string>; scope: string; player_id: string; tag: string | null; at: Date; text: string };
+  chat_lines: { id: string; seq: Generated<string>; scope: string; player_id: string | null; tag: string | null; at: Date; text: string };
   chat_blocks: { player_id: string; blocked_id: string };
   chat_reports: { line_id: string; reporter_id: string; player_id: string; text: string; at: Generated<Date>; scope: string | null; closed_at: Generated<Date | null>; closed_by: Generated<string | null>; verdict: Generated<Verdict | null> };
   admins: { id: Generated<string>; name: string; password_hash: string; totp_secret: Buffer; totp_step: Generated<string>; created_at: Generated<Date>; notices_seen_at: Generated<Date> };
