@@ -17,7 +17,7 @@ export const PASS_ORDER_NAME: Record<PassOrder, string> = { don_cong: "Dồn c�
 
 /**
  * radius: ải nằm cách tâm chừng này. turn: lệch bao nhiêu trong phần đất của phe, chừa con lạch ở giữa.
- * stamina: sức bền để một đạo vào trận. Cứ volley phút thì một đợt tên, mỗi đạo có loss phần lính bị thương, không ai chết.
+ * Cứ volley phút thì một đợt tên, mỗi đạo có loss phần lính bị thương, không ai chết.
  * army: một đạo mạnh đến mấy, một người gửi mấy đạo, cũng chỉ tính tối đa chừng này đạo đầy. captain: tướng giữ ải bằng chừng này phần cổng.
  * hold: số phút giữ cờ. regen: phần cổng tự vá mỗi phút khi không đủ người. keep: công chưa xong thì cổng hồi lại, chỉ giữ phần này của công đã phá.
  * beast: quái thủ thành làm mỗi đợt tên đau thêm bao nhiêu lần ở từng đợt. breakout: phần lính khỏe bị thương khi phải phá vây về vì ải phía sau đã mất.
@@ -25,7 +25,7 @@ export const PASS_ORDER_NAME: Record<PassOrder, string> = { don_cong: "Dồn c�
  */
 export const PASS = {
   radius: { bien_vien: 474, day_can: 299, ron_nuoc: 180 },
-  turn: 0.26, stamina: 20, army: 1.2, captain: 0.5, hold: 10, regen: 0.1, keep: 0.5, volley: 1, open: 60, activeDays: 7,
+  turn: 0.26, army: 1.2, captain: 0.5, hold: 10, regen: 0.1, keep: 0.5, volley: 1, open: 60, activeDays: 7,
   /** Lệnh công mà chừng này phút liền không đủ người đứng công thì tự hủy, để không ai giữ chỗ cho tới hết khung giờ. Hội và người phát lệnh phải đợi `rest` phút mới phát lại được ở ải đó. */
   muster: 15, rest: 30,
   loss: { bien_vien: 0.02, day_can: 0.03, ron_nuoc: 0.04 },

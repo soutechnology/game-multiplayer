@@ -52,8 +52,8 @@ Thú không được lợi cũng không bị hại vì địa hình.
 
 Khung bầy thú trên bản đồ ghi sẵn phần thưởng, giá chữa số lính sẽ bị thương, lời hay lỗ và lính khắc bầy đó mà bạn luyện được.
 
-## Sức bền
+## Thể lực
 
-Mỗi trận tốn 10 sức bền. Tối đa 240, hồi 10 mỗi giờ, tức là đầy lại sau 24 giờ.
+Đánh thú không giới hạn số trận. Thứ cần để ý là thanh thể lực dưới thanh máu của đạo quân: đi và đánh thì tụt, đứng yên hay nghỉ trong doanh trại thì hồi. Thể lực xuống thấp thì quân đánh yếu đi.
 
 Bầy bị hạ mọc lại sau 2 giờ.

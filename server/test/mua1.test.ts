@@ -322,7 +322,7 @@ describe("mỏ cạn", () => {
   }, 60_000);
 });
 
-describe("dữ liệu cũ và luật sức bền", () => {
+describe("dữ liệu cũ và luật xuất quân", () => {
   it("tài khoản từ bước 1 chưa có trại vẫn vào được và nhận trại mới", async () => {
     const { token } = await newcomer("NguoiCu");
     await reboot(async () => {
@@ -345,15 +345,15 @@ describe("dữ liệu cũ và luật sức bền", () => {
     expect(again.camp.stats.wins).toBe(1);
   }, 90_000);
 
-  it("hết sức bền thì không đánh được, và mỗi đạo không vượt sức chứa", async () => {
+  it("trại cũ đã cạn sức bền vẫn đi đánh thú được, và mỗi đạo không vượt sức chứa", async () => {
     const { token, home } = await newcomer("KietSuc");
-    await reboot(() => sql.query("update camps set stamina = 3, troops = '{\"vach_da:1\": 700}'"));
+    await reboot(() => sql.query("update camps set stamina = 0, troops = '{\"vach_da:1\": 700}'"));
     const device = await Device.join(token);
     device.send(whole);
     await device.until(() => device.sites.size > 0 && device.all("cells").length > 0);
     const beast = nearest(device, home, (s) => s.kind === "beast");
     const go = (count: number) => device.command({ t: "dispatch", troops: { "vach_da:1": count }, x: beast.x, y: beast.y });
     expect(await go(301)).toMatch(new RegExp(`${levelRow(1).capacity} lính`));
-    expect(await go(100)).toMatch(/sức bền/);
+    expect(await go(100)).toBeNull();
   });
 });
