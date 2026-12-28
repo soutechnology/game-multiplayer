@@ -57,12 +57,12 @@ it("mọi cấp nhà cũ đổi sang mà không yếu đi, tài sản và quân 
   for (let main = 1; main <= 25; main++) for (const level of new Set([1, Math.ceil(main / 2), Math.max(1, main - 2), main])) {
     camps.push({ main, level, id: await old(`Trại ${main}-${level}`, main, Object.fromEntries(BUILDINGS.map((b) => [b, level])), { economy: studied(main) }) });
   }
-  const razed = await old("Bị Hủy", 1, {}, { war: { best: { nha_chinh: 15, ruong: 15, trai_bo: 6 }, command: { level: 15, until: NOW + 1e9 }, shieldUntil: 77 } });
-  const busy = await old("Đang Bận", 9, { ruong: 9, hoc_vien: 5, trai_bo: 9 }, { economy: 1, jobs: [
+  const razed = await old("BiHuy", 1, {}, { war: { best: { nha_chinh: 15, ruong: 15, trai_bo: 6 }, command: { level: 15, until: NOW + 1e9 }, shieldUntil: 77 } });
+  const busy = await old("DangBan", 9, { ruong: 9, hoc_vien: 5, trai_bo: 9 }, { economy: 1, jobs: [
     job("build", { building: "nha_chinh" }), job("build", { building: "kho" }), job("study", { study: "doi_song" }), job("study", { study: "bac_linh" }),
     job("train", { barracks: "trai_bo", branch: "vach_da", tier: 1, count: 10 }),
   ] });
-  const learner = await old("Tân Thủ", 3, { ruong: 1 }, { claimed: ["ruong_1", "xuong_go_1", "tuong_1", "nha_chinh_2", "trai_bo_1", "trained_20", "wins_1", "trips_1", "trai_bo_2", "tuong_2", "benh_xa_1"] });
+  const learner = await old("TanThu", 3, { ruong: 1 }, { claimed: ["ruong_1", "xuong_go_1", "tuong_1", "nha_chinh_2", "trai_bo_1", "trained_20", "wins_1", "trips_1", "trai_bo_2", "tuong_2", "benh_xa_1"] });
   await db.query(`insert into server_settings (key, value) values ('vien_tro', '{"trips": 2, "fee": 0.1, "level": 13}')`);
   await db.query(`insert into setting_changes (key, version, admin_name, note, before, after, at) values ('vien_tro', 1, 'a', '', '{"trips": 1, "fee": 0.05, "level": 10}', '{"trips": 2, "fee": 0.1, "level": 13}', now())`);
   await db.query("insert into rank_weeks (player_id, week, base, peak) select player_id, 1, 100000, 100000 from camps");

@@ -49,7 +49,7 @@ async function attackNearest(device: Device, home: { x: number; y: number }): Pr
 describe("xây trại", () => {
   it("bắt đầu chỉ có Lều Thủ Lĩnh, tự dựng từng nhà, thưởng nhận một lần, cả hai máy cùng thấy", async () => {
     await fastBoot();
-    const { device: web, token } = await newcomer("Thợ Dựng");
+    const { device: web, token } = await newcomer("ThoDung");
     const phone = await Device.join(token, "mobile");
     const level = (d: Device) => (b: Building) => d.camp.buildings[b].level;
     expect(BUILDINGS.filter((b) => level(web)(b) > 0)).toEqual(["nha_chinh"]);
@@ -78,12 +78,12 @@ describe("xây trại", () => {
   });
 
   it("nhà mới phải đợi dựng xong, còn nới nhà dưới 5 phút thì chạm là xong", async () => {
-    const { device } = await newcomer("Vội Dựng");
+    const { device } = await newcomer("VoiDung");
     expect(await device.command({ t: "build", building: "ruong", x: 1, y: 1 })).toBeNull();
     const [job] = device.camp.jobs;
     expect(job!.endAt - job!.startAt).toBe(10_000);
     expect(await device.command({ t: "finish", jobId: job!.id })).toMatch(/chưa xong ngay/);
-    const { device: builder } = await settled("Nâng Nhanh");
+    const { device: builder } = await settled("NangNhanh");
     const minutes = builder.camp.speedupMinutes;
     expect(await builder.command({ t: "upgrade", building: "ruong" })).toBeNull();
     expect(await builder.command({ t: "finish", jobId: builder.camp.jobs[0]!.id })).toBeNull();
@@ -92,7 +92,7 @@ describe("xây trại", () => {
   }, 30_000);
 
   it("việc hôm nay: chưa đủ điểm thì không nhận được", async () => {
-    const { device } = await newcomer("Việc Ngày");
+    const { device } = await newcomer("ViecNgay");
     expect(await device.command({ t: "claim_daily", craft: "che_tac" })).toMatch(/chưa xong/);
     expect(await device.command({ t: "build", building: "ruong", x: 1, y: 1 })).toBeNull();
     await device.until(() => device.camp.buildings.ruong.level === 1, 20_000);
@@ -106,7 +106,7 @@ describe("xây trại", () => {
   }, 60_000);
 
   it("rút ngắn chỉ trừ đúng số giây việc đó còn lại", async () => {
-    const { device } = await newcomer("Trừ Giây");
+    const { device } = await newcomer("TruGiay");
     const before = device.camp.speedupMinutes;
     expect(await device.command({ t: "build", building: "ruong", x: 1, y: 1 })).toBeNull();
     expect(await device.command({ t: "speedup", jobId: device.camp.jobs[0]!.id, minutes: 1 })).toBeNull();
@@ -117,9 +117,9 @@ describe("xây trại", () => {
   }, 30_000);
 
   it("dời nhà được, nhưng không đè lên nhà khác và không dời được nhà chưa dựng", async () => {
-    const { device: fresh } = await newcomer("Chưa Dựng");
+    const { device: fresh } = await newcomer("ChuaDung");
     expect(await fresh.command({ t: "place", building: "kho", x: 5, y: 10 })).toMatch(/chưa dựng/);
-    const { device } = await settled("Sắp Xếp");
+    const { device } = await settled("SapXep");
     expect(await device.command({ t: "place", building: "kho", x: 8, y: 7 })).toMatch(/không đặt vừa/);
     expect(await device.command({ t: "place", building: "kho", x: 5, y: 10 })).toBeNull();
     expect(device.camp.buildings.kho).toEqual({ level: 1, x: 5, y: 10 });
@@ -128,7 +128,7 @@ describe("xây trại", () => {
 
 describe("luyện lính", () => {
   it("một mẻ luyện, một mẻ chờ; hủy thì trả đủ; rút ngắn kéo cả mẻ sau", async () => {
-    const { device } = await settled("Huấn Luyện");
+    const { device } = await settled("HuanLuyen");
     const train = (count: number) => device.command({ t: "train", barracks: "trai_bo", branch: "vach_da", tier: 1, count });
     const food = device.camp.resources.luong;
     expect(await train(500)).toMatch(/tối đa 100/);
@@ -153,7 +153,7 @@ describe("luyện lính", () => {
   });
 
   it("cho lính về làm dân thì tổng số người không đổi", async () => {
-    const { device } = await newcomer("Cho Về");
+    const { device } = await newcomer("ChoVe");
     const total = device.camp.people + soldiersTotal(device.camp);
     expect(await device.command({ t: "dismiss", troops: { "vach_da:1": 60 } })).toMatch(/không đủ/);
     expect(await device.command({ t: "dismiss", troops: { "vach_da:1": 20 } })).toBeNull();
@@ -164,7 +164,7 @@ describe("luyện lính", () => {
 
 describe("ra bản đồ", () => {
   it("bãi và bầy thú dưới mây không bao giờ được gửi về", async () => {
-    const { device, home } = await newcomer("Mắt Tinh");
+    const { device, home } = await newcomer("MatTinh");
     const cells = new Set(device.all("cells").flatMap((m) => m.cells.map(([x, y]) => `${x},${y}`)));
     expect([...device.sites.values()].filter((s) => s.kind === "beast" && s.level === 1).length).toBeGreaterThan(0);
     const beyond = beyondStart((await terrainNow()).terrain, home, "hai_dang");
@@ -176,7 +176,7 @@ describe("ra bản đồ", () => {
   });
 
   it("đánh thú: hai máy thấy cùng diễn biến, thắng thì có thưởng, người bị thương về lều rồi chữa khỏi", async () => {
-    const { device: web, token, home } = await settled("Thợ Săn", 60);
+    const { device: web, token, home } = await settled("ThoSan", 60);
     const phone = await Device.join(token, "mobile");
     const beast = await attackNearest(web, home);
     expect(web.camp.troops).toEqual({});
@@ -239,7 +239,7 @@ describe("ra bản đồ", () => {
 
   it("thu thập: tắt máy chủ giữa chừng vẫn mang đủ về, bãi vơi đi đúng phần đã lấy", async () => {
     await fastBoot(2_000);
-    const { device, token, home } = await newcomer("Tiều Phu");
+    const { device, token, home } = await newcomer("TieuPhu");
     // Trại có khi ở sát ranh giới, bãi gần nhất lại thuộc đất phe khác nên không được cộng phần của Hải Đăng.
     const node = nearest(device, home, (s) => s.kind === "node" && s.resource === "go" && landOwner(s.x, s.y) === "hai_dang");
     if (node.kind !== "node") throw new Error("Không có bãi gỗ");
@@ -263,7 +263,7 @@ describe("ra bản đồ", () => {
   it("gọi về giữa chừng thì được phần đã nhặt, và số đạo bị giới hạn theo Bậc Trại", async () => {
     // 30 lính nhặt đầy trong một phút, chia 10 còn 6 giây: đủ dài để gọi về giữa chừng cả trên máy chậm.
     await fastBoot(10);
-    const { device, home } = await newcomer("Vội Vàng");
+    const { device, home } = await newcomer("VoiVang");
     const node = nearest(device, home, (s) => s.kind === "node" && s.resource === "go");
     const id = randomUUID();
     const order = { t: "dispatch" as const, id, troops: { "vach_da:1": 30 }, x: node.x, y: node.y };
@@ -288,7 +288,7 @@ describe("mỏ cạn", () => {
   const kindOf = (s: Site) => (s.kind === "node" ? { resource: s.resource, level: s.level } : null);
 
   it("nhặt hết thì mọc lại đầy ở chỗ khác, khởi động lại vẫn nằm chỗ mới", async () => {
-    const { device: before, token, home } = await newcomer("Dời Mỏ");
+    const { device: before, token, home } = await newcomer("DoiMo");
     const node = nearest(before, home, isNode);
     await reboot(() => sql.query("insert into sites (x, y, points, back_at) values ($1, $2, 300, now() + interval '1 day')", [node.x, node.y]), FAST);
     const device = await Device.join(token);
@@ -315,7 +315,7 @@ describe("mỏ cạn", () => {
   }, 150_000);
 
   it("lấy dở mà để lâu không ai tới thì cũng dời đi", async () => {
-    const { device: before, home } = await newcomer("Bỏ Dở");
+    const { device: before, home } = await newcomer("BoDo");
     const node = nearest(before, home, isNode);
     await reboot(() => sql.query("insert into sites (x, y, points, back_at) values ($1, $2, 300, now())", [node.x, node.y]), FAST);
     await expect.poll(async () => (await sql.query("select at_x from sites where x = $1 and y = $2", [node.x, node.y])).rows[0].at_x, { timeout: 30_000 }).not.toBeNull();
@@ -324,7 +324,7 @@ describe("mỏ cạn", () => {
 
 describe("dữ liệu cũ và luật sức bền", () => {
   it("tài khoản từ bước 1 chưa có trại vẫn vào được và nhận trại mới", async () => {
-    const { token } = await newcomer("Người Cũ");
+    const { token } = await newcomer("NguoiCu");
     await reboot(async () => {
       await sql.query("delete from camps");
       await sql.query("delete from units where id = (select max(id::text)::uuid from units)");
@@ -335,7 +335,7 @@ describe("dữ liệu cũ và luật sức bền", () => {
   });
 
   it("trận đánh dở từ bản cũ, còn hẹn hai phút nữa mới xong, thì xong ngay khi bật bản mới", async () => {
-    const { device, token, home } = await newcomer("Đánh Dở");
+    const { device, token, home } = await newcomer("DanhDo");
     await attackNearest(device, home);
     const fighting = () => { const t = army(device)?.army?.task; return t?.kind === "fight" && t.until !== null; };
     await device.until(fighting, 60_000);
@@ -346,7 +346,7 @@ describe("dữ liệu cũ và luật sức bền", () => {
   }, 90_000);
 
   it("hết sức bền thì không đánh được, và mỗi đạo không vượt sức chứa", async () => {
-    const { token, home } = await newcomer("Kiệt Sức");
+    const { token, home } = await newcomer("KietSuc");
     await reboot(() => sql.query("update camps set stamina = 3, troops = '{\"vach_da:1\": 700}'"));
     const device = await Device.join(token);
     device.send(whole);

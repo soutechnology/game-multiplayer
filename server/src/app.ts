@@ -6,7 +6,7 @@ import fastifyStatic from "@fastify/static";
 import websocket from "@fastify/websocket";
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from "fastify";
 import { sql } from "kysely";
-import { BAD_MESSAGE, CHOOSING, ClientMessage, FACTIONS, LoginBody, PasswordBody, RecoverBody, RecoveryBody, RegisterBody, StartBody, type AuthResult, type Command, type FactionsResult, type RecoveryResult, type ServerMessage, type SignupPuzzle } from "@game/shared";
+import { BAD_MESSAGE, CHOOSING, ClientMessage, FACTIONS, LoginBody, MovedBody, PasswordBody, RecoverBody, RecoveryBody, RegisterBody, StartBody, type AuthResult, type Command, type FactionsResult, type RecoveryResult, type ServerMessage, type SignupPuzzle } from "@game/shared";
 import { changePassword, checkLogin, checkRecovery, createSession, deleteSession, findSession, hashPassword, renewRecovery, resetPassword } from "./auth.ts";
 import { createAdminApi } from "./adminApi.ts";
 import { adVerifiers, type AdVerifiers } from "./ads.ts";
@@ -18,7 +18,7 @@ import { frontPage, phoneRefused } from "./page.ts";
 import { SignupGuard } from "./signup.ts";
 import { World, type Viewer } from "./world.ts";
 import { holdWorldLock } from "./worldLock.ts";
-import { Worlds, worldOfToken } from "./worlds.ts";
+import { MOVED, Worlds, worldOfToken } from "./worlds.ts";
 
 const CLIENT_DIR = fileURLToPath(new URL("../../client/dist", import.meta.url));
 const BUILT = join(CLIENT_DIR, "app") + sep;
@@ -138,7 +138,7 @@ export async function createApp({ databaseUrl, appOrigins = [], logger = false, 
   app.post("/api/signup-puzzle", { config: { rateLimit: { max: 30, timeWindow: "1 minute" } } }, async (request): Promise<SignupPuzzle> => guard.puzzle(request.ip));
 
   app.post("/api/register", authLimit, async (request, reply): Promise<AuthResult> => {
-    const body = RegisterBody.safeParse(request.body);
+    const body = (prefix && request.headers[MOVED] ? MovedBody : RegisterBody).safeParse(request.body);
     if (!body.success) return reply.code(400).send({ error: body.error.issues[0]!.message });
     const { name, password, faction, origin, leader, proof } = body.data;
     const here = async () => {
