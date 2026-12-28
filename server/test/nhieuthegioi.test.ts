@@ -32,10 +32,10 @@ it("thế giới đầy thì tự mở thế giới mới, ai ở đâu về đ�
   // Bỏ hai dòng cấu hình mà device.ts đặt sẵn, để chỉ còn những dòng bài này tự ghi.
   await sql.query("delete from server_settings");
   await sql.query("insert into server_settings (key, value, updated_at) values ('ngay_quan_vung', '{\"ngay\": 5}', now()), ('goi_trum', 'null', now())");
-  const first = await register("Người Cũ");
+  const first = await register("NguoiCu");
   fillFirst();
   // Nhiều người cùng gặp lúc hết chỗ thì cũng chỉ mở một thế giới.
-  const answers = await Promise.all(["Mới Một", "Mới Hai", "Mới Ba"].map((name) => signUp(name)));
+  const answers = await Promise.all(["MoiMot", "MoiHai", "MoiBa"].map((name) => signUp(name)));
   expect(answers.map((a) => a.statusCode), answers[0]!.body).toEqual([200, 200, 200]);
   const token = answers[0]!.json().token as string;
   expect(answers.map((a) => worldOfToken(a.json().token))).toEqual([2, 2, 2]);
@@ -48,16 +48,16 @@ it("thế giới đầy thì tự mở thế giới mới, ai ở đâu về đ�
 
   // Vào chơi và ra lệnh ở cả hai thế giới.
   const [old, young] = [await Device.join(first), await Device.join(token)];
-  expect(old.all("welcome")[0]!.player.name).toBe("Người Cũ");
-  expect(young.all("welcome")[0]!.player.name).toBe("Mới Một");
+  expect(old.all("welcome")[0]!.player.name).toBe("NguoiCu");
+  expect(young.all("welcome")[0]!.player.name).toBe("MoiMot");
   for (const device of [old, young]) expect(await device.command({ t: "explore", unitId: device.unit("scout").id })).toBeNull();
 
   // Đăng nhập, đổi mật khẩu, mã khôi phục và đăng xuất đều tự tới thế giới 2.
-  expect((await login("mới một")).all("welcome")).toHaveLength(1);
+  expect((await login("moimot")).all("welcome")).toHaveLength(1);
   const code = await app.inject({ method: "POST", url: "/api/recovery", headers: bearer(token), payload: { password: "mat-khau-dai" } });
   expect(code.statusCode, code.body).toBe(200);
-  expect((await post("/api/login", { name: "Mới Hai", password: "sai-mat-khau" })).statusCode).toBe(401);
-  const recovered = await post("/api/recover", { name: "Mới Một", code: code.json().code, password: "mat-khau-khac" });
+  expect((await post("/api/login", { name: "MoiHai", password: "sai-mat-khau" })).statusCode).toBe(401);
+  const recovered = await post("/api/recover", { name: "MoiMot", code: code.json().code, password: "mat-khau-khac" });
   expect(recovered.statusCode, recovered.body).toBe(200);
   await young.until(() => young.closeCode === 4401);
   const fresh = recovered.json().token as string;
@@ -65,39 +65,39 @@ it("thế giới đầy thì tự mở thế giới mới, ai ở đâu về đ�
   expect((await app.inject({ method: "POST", url: "/api/recovery", headers: bearer(fresh), payload: { password: "mat-khau-khac" } })).statusCode).toBe(401);
 
   // Tên chỉ dùng được một lần trong mọi thế giới.
-  for (const name of ["người cũ", "MỚI HAI"]) expect((await signUp(name)).json().error).toContain("đã có người dùng");
+  for (const name of ["nguoicu", "MOIHAI"]) expect((await signUp(name)).json().error).toContain("đã có người dùng");
 });
 
 it("bật lại thì mọi thế giới cùng chạy lại, và một thế giới sập thì tự bật lên", async () => {
   fillFirst();
-  const token = (await signUp("Ở Hai")).json().token as string;
+  const token = (await signUp("OHai")).json().token as string;
   vi.restoreAllMocks();
   await app.close();
   await boot(1, { maxWorlds: 2 });
   // Thế giới 1 còn chỗ trở lại thì người mới vẫn vào thế giới đang mở gần nhất.
-  expect(worldOfToken((await signUp("Tới Sau")).json().token)).toBe(2);
+  expect(worldOfToken((await signUp("ToiSau")).json().token)).toBe(2);
   const before = await Device.join(token);
-  expect(before.all("welcome")[0]!.player.name).toBe("Ở Hai");
+  expect(before.all("welcome")[0]!.player.name).toBe("OHai");
 
   await sql.query("select pg_terminate_backend(pid) from pg_locks where locktype = 'advisory' and objid = 7260002 and database = (select oid from pg_database where datname = current_database())");
   await before.until(() => before.closeCode !== 0);
-  await expect.poll(async () => (await login("Ở Hai").catch(() => null))?.all("welcome").length, { timeout: 30_000, interval: 1_000 }).toBe(1);
+  await expect.poll(async () => (await login("OHai").catch(() => null))?.all("welcome").length, { timeout: 30_000, interval: 1_000 }).toBe(1);
 });
 
 it("quản trị viên xem và xử lý từng thế giới bằng một tài khoản", async () => {
-  await register("Ở Một");
+  await register("OMot");
   fillFirst();
-  await signUp("Ở Hai");
+  await signUp("OHai");
   const { name, password, secret } = await newAdmin();
   const { token } = (await app.admin.inject({ method: "POST", url: "/login", payload: { name, password, code: codeAt(secret, stepAt(Date.now())) } })).json();
   const ask = (url: string, world?: number, payload?: object) => app.admin.inject({ method: payload ? "POST" : "GET", url, headers: { ...bearer(token), ...(world && { "x-the-gioi": String(world) }) }, ...(payload && { payload }) });
   expect((await ask("/the-gioi", 2)).json()).toEqual([1, 2].map((world) => ({ world, up: true, total: 1, online: 0, waiting: 0 })));
-  expect((await ask("/players")).json().players[0].name).toBe("Ở Một");
+  expect((await ask("/players")).json().players[0].name).toBe("OMot");
   const there = (await ask("/players", 2)).json().players[0];
-  expect(there.name).toBe("Ở Hai");
+  expect(there.name).toBe("OHai");
   const locked = await ask(`/players/${there.id}/acts`, 2, { act: "khoa", days: 1, reason: "thử" });
   expect(locked.statusCode, locked.body).toBe(200);
-  expect((await post("/api/login", { name: "Ở Hai", password: "mat-khau-dai" })).statusCode).toBe(409);
+  expect((await post("/api/login", { name: "OHai", password: "mat-khau-dai" })).statusCode).toBe(409);
   expect((await ask("/settings", 2, { key: "ngay_quan_vung", base: 0, value: { ngay: 3 }, note: "" })).statusCode).toBe(200);
   expect((await sql.query("select admin_name from the_gioi_2.setting_changes")).rows).toEqual([{ admin_name: name }]);
   expect((await sql.query("select 1 from setting_changes")).rowCount).toBe(0);
@@ -107,7 +107,7 @@ it("quản trị viên xem và xử lý từng thế giới bằng một tài kh
 
 it("không được mở thêm thế giới thì báo hết chỗ, và mở máy chủ lại từ đầu thì bỏ các thế giới mở thêm", async () => {
   fillFirst();
-  await signUp("Ở Hai");
+  await signUp("OHai");
   await app.close();
   const db = connect(databaseUrl);
   expect(await countPlayers(db)).toBe(1);
@@ -116,12 +116,14 @@ it("không được mở thêm thế giới thì báo hết chỗ, và mở máy
   expect(await countPlayers(db)).toBe(0);
   await db.destroy();
   await boot(1, { maxWorlds: 1 });
-  expect((await signUp("Ở Hai")).json().error).toBe("hết chỗ");
+  expect((await signUp("OHai")).json().error).toBe("hết chỗ");
 });
 
 it("tạo tài khoản ở thế giới 1 rồi mới chọn phe mà thế giới 1 đã đầy thì dọn sang thế giới 2, mật khẩu giữ nguyên", async () => {
-  const { token } = (await post("/api/register", { name: "Chọn Sau", password: "mat-khau-dai" })).json();
+  const { token } = (await post("/api/register", { name: "ChonSau", password: "mat-khau-dai" })).json();
   expect(worldOfToken(token)).toBe(1);
+  // Tài khoản đặt tên có dấu từ trước khi siết quy tắc vẫn dọn sang được.
+  await sql.query("update accounts set name = 'Chọn Sau'");
   fillFirst();
   const started = await app.inject({ method: "POST", url: "/api/start", headers: bearer(token), payload: { faction: "sa_lu", origin: "thay_la", leader: "sa_nhuoc_lan" } });
   expect(started.statusCode, started.body).toBe(200);
