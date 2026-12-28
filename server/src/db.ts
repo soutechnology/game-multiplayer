@@ -1,7 +1,7 @@
 import { Kysely, PostgresDialect, type ColumnType, type Generated, type Selectable } from "kysely";
 import pg from "pg";
 import type { StoredGate } from "./passes.ts";
-import { BUILDING, calmNature, fullMeter, newLeaders, noFlames, canPlace, peacefulWar, type ActKind, type AllyLevels, type AllyNews, type AllyRank, type AllyLine, type Bag, type CampState, type Facts, type Faction, type FeedbackKind, type Holdings, type Leader, type Left, type Level, type March, type NatureEvent, type Origin, type PenaltyKind, type PlayerDay, type Region, type Report, type Route, type SuspicionKind, type Tier, type Tuning, type UnitKind, type Verdict, type WeekBoard, type Why, type CouponItems, type Ring, type RankRow } from "@game/shared";
+import { BUILDING, calmNature, fullMeter, newLeaders, noFlames, canPlace, peacefulWar, type ActKind, type AllyLevels, type AllyNews, type AllyRank, type AllyLine, type Bag, type CampState, type Facts, type Faction, type FeedbackKind, type Holdings, type Leader, type Left, type Level, type March, type NatureEvent, type Origin, type PenaltyKind, type PlayerDay, type Region, type Report, type SuspicionKind, type Tier, type Tuning, type UnitKind, type Verdict, type WeekBoard, type Why, type CouponItems, type Ring, type RankRow } from "@game/shared";
 import type { BattleEntry, BossEvent, SeenArmy } from "./battleLog.ts";
 import type { StoredSiege } from "./sieges.ts";
 import type { StoredRegion, StoredWanderer } from "./spiral.ts";
@@ -51,7 +51,7 @@ export interface Database {
   aid: { id: string; from_id: string; to_id: string; bag: JsonOf<Partial<Bag>>; points: number; day: number; arrive_at: Date; delivered: Generated<boolean> };
   trades: {
     id: string; from_id: string; to_id: string | null; give: JsonOf<Partial<Bag>>; want: JsonOf<Partial<Bag>>; days: number; deposit: JsonOf<Partial<Bag>>;
-    stage: "offer" | "pact" | "done"; sent: number; day: number; next_at: Date; ends_at: Date | null; late_at: Date | null; route: Generated<Route>;
+    stage: "offer" | "pact" | "done"; sent: number; day: number; next_at: Date; ends_at: Date | null; late_at: Date | null;
   };
   convoys: { id: string; from_id: string; to_id: string; bag: JsonOf<Partial<Bag>>; arrive_at: Date; march: Json<March>; robbed: Generated<boolean> };
   trade_marks: { player_id: string; until: Date };

@@ -2666,7 +2666,7 @@ export class World {
       const { name, faction, version } = this.players.get(owner)!;
       place({ id, owner, version, x: x + 0.5, y: y + 0.5, hides: undefined, checked: null, entity: () => ({ id, kind: "outpost", readyAt, name, faction, tag: this.alliances.of(owner)?.tag ?? null, x: x + 0.5, y: y + 0.5, vx: 0, vy: 0, at: now, until: now }) });
     }
-    for (const { id, x, y, entity } of [...this.trades.onRoad(now), ...this.spiral.onRoad(now)]) place({ id, owner: "", version: 0, x, y, hides: undefined, checked: null, entity });
+    for (const { id, x, y, entity } of this.spiral.onRoad(now)) place({ id, owner: "", version: 0, x, y, hides: undefined, checked: null, entity });
 
     const placed = performance.now();
     for (const session of this.sessions.values()) {

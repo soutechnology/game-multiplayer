@@ -7,7 +7,7 @@ const LOOP = [
   { name: "Xây trại", text: "Bắt đầu từ một túp lều, tự dựng mười ba nhà còn lại rồi lên Bậc Trại để có thêm đạo quân và thêm lính.", picture: "/web/canh_trai.webp" },
   { name: "Luyện quân", text: "Luyện lính từ dân trong trại, chọn loại khắc địch, rồi đem đi đánh thú.", picture: "/web/anh/tran-3d.webp" },
   { name: "Rèn tướng", text: "Thắng thú được mảnh tướng. Chiêu mộ thêm tướng và rèn lệnh, sở trường, quen đất, phối hợp.", figure: "kieu_thanh_moc" },
-  { name: "Đánh trùm và tranh vùng giữa", text: "Cùng liên minh cắm cờ, lấy mỏ lớn, chặn đoàn hàng, vây trại phe khác, và cùng cả phe hạ trùm thứ Bảy.", figure: "trum_nguoi_giu_day" },
+  { name: "Đánh trùm và tranh vùng giữa", text: "Cùng liên minh cắm cờ, lấy mỏ lớn, vây trại phe khác, và cùng cả phe hạ trùm thứ Bảy.", figure: "trum_nguoi_giu_day" },
 ];
 
 const DEPTHS = [

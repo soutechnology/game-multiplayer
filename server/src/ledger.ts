@@ -293,7 +293,7 @@ export class Ledger {
   /** Ai dồn của cho ai trong tuần qua. Chỉ tính viện trợ và đổi hàng, vì cống nộp và chia của là luật chiến tranh. */
   private async scanFunnels(now: number): Promise<void> {
     const flows = await this.db.selectFrom("ledger").select(["player_id", "other_id", sql<number>`sum(up)`.as("points"), sql<number>`count(*)::int`.as("times")])
-      .where("other_id", "is not", null).where("up", ">", 0).where("why", "in", ["nhan_vien_tro", "nhan_hang"]).where("at", ">", new Date(now - WATCH.funnel.days * DAY))
+      .where("other_id", "is not", null).where("up", ">", 0).where("why", "in", ["nhan_vien_tro", "nhan_hang", "tradeAccept", "giao_hang"]).where("at", ">", new Date(now - WATCH.funnel.days * DAY))
       .groupBy(["player_id", "other_id"]).execute();
     const passed = new Map(flows.map((f) => [`${f.other_id}>${f.player_id}`, f]));
     const shared = await this.sharedNetworks();

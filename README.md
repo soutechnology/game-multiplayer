@@ -59,8 +59,8 @@ Phe nào cũng khởi đầu như nhau. Khác biệt nằm ở vùng đất nhà
 | **Chiêu mộ tướng** | Mỗi đạo có chủ tướng và phó tướng. Tướng lên cấp, có kỹ năng, đeo trang bị và có thể tử trận |
 | **Khám phá** | Đất chưa tới bị mây xám che. Trinh sát tìm mỏ, bầy thú và đường đi |
 | **Săn trùm** | Năm trùm mở vào thứ Bảy, mỗi con một cách đánh, rớt trang bị cho tướng |
-| **Liên minh** | Cắm cờ mở đất, viện trợ, nghiên cứu chung, chat, chợ đổi hàng và hiệp định giao thương |
-| **Chiến tranh** | Ở vùng giữa: tranh mỏ lớn, cướp đoàn hàng, tuyên chiến, vây trại, chiếm đóng, đầu hàng |
+| **Liên minh** | Cắm cờ mở đất, viện trợ, nghiên cứu chung, chat, chợ rao vặt đổi hàng và hiệp định giao thương |
+| **Chiến tranh** | Ở vùng giữa: tranh mỏ lớn, tuyên chiến, vây trại, chiếm đóng, đầu hàng |
 
 <table>
   <tr>

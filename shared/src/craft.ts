@@ -239,7 +239,7 @@ export const QUIRK: Record<Quirk, { marks: (typeof QUIRK_MARKS)[number]; name: s
   rao_gai: { marks: 35, name: "Rào gai", use: "Hàng Rào Cọc bền hơn 10%", value: 0.1 },
   danh_up: { marks: 35, name: "Đánh úp", use: "Nhịp đầu mỗi trận đánh mạnh hơn 3%", value: 0.03 },
   duong_ve: { marks: 35, name: "Quen đường về", use: "Quân về trại nhanh hơn 20%", value: 0.2 },
-  cho_nho: { marks: 45, name: "Chợ nhỏ", use: "Hàng đổi về chỉ hao 3% dọc đường", value: 0.03 },
+  cho_nho: { marks: 45, name: "Chợ nhỏ", use: "Đổi hàng ở chợ chỉ mất phí 3%", value: 0.03 },
   bai_rong: { marks: 45, name: "Bãi rộng", use: "Mỗi mẻ luyện được thêm 10% lính", value: 0.1 },
   gac_dem: { marks: 45, name: "Người gác đêm", use: "Báo động cho biết địch mang những loại quân nào", value: 1 },
   sao_dan: { marks: 55, name: "Sao dẫn lối", use: "Đi nhanh hơn 5% ở vùng tranh chấp", value: 0.05 },

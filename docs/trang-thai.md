@@ -31,8 +31,7 @@
 | Liên minh | Lập, duyệt người, chức vụ, kho chung, viện trợ, giúp việc nhau, nghiên cứu, cắm cờ mở đất, báo động |
 | Tài khoản | Đổi mật khẩu, mã khôi phục dùng một lần khi quên mật khẩu, không cần email; máy tự giải một bài toán nhỏ lúc đăng ký để chặn tạo tài khoản hàng loạt; góp ý và báo lỗi trong game |
 | Chat | Kênh thế giới, liên minh, nhóm riêng; chặn và báo cáo |
-| Giao thương | Chợ đổi hàng, gửi lời đề nghị riêng, hiệp định giao thương 2 đến 7 ngày có đặt cọc và Dấu Bội Ước |
-| Cướp đoàn hàng | Đoàn hàng hiện trên bản đồ, đi thẳng hoặc đi vòng. Quân đứng chờ ở vùng giữa lấy tối đa một nửa |
+| Giao thương | Chợ rao vặt, nhận là đổi ngay, hiệp định giao thương 2 đến 7 ngày có đặt cọc và Dấu Bội Ước |
 | Hiệp định đầu hàng | Trại bị chiếm xin rút về, hoặc xin ở lại nộp cống 7 ngày và hai bên không đánh nhau |
 | Bảng đua | Top lực chiến người chơi và liên minh, top tăng trưởng tuần và top thợ săn tuần, danh hiệu cho người đứng đầu, lọc theo phe |
 | Dời trại | Về đất liên minh trong vùng nhà |

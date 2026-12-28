@@ -98,7 +98,7 @@ Mỗi người nhận được tối đa hai đoàn mỗi ngày. Đoàn từ vù
 ### 4. Loạn
 
 - Đoàn không ai giúp có 40% khả năng thành **Đám Cướp Đói**, là quân của game.
-- Cướp đứng cạnh đường, lấy tối đa một phần tư hàng của đoàn hàng đi qua, và tự tan sau ba ngày.
+- Cướp đứng cạnh đường và tự tan sau ba ngày. Chợ đổi tay ngay nên cướp không lấy được hàng của ai.
 - Đánh thắng thì cho thưởng như một bầy thú, được 10 điểm Săn đánh, và đoàn đó trở về làm dân ở vùng.
 - Cướp có thể ở vùng rìa, nhưng không bao giờ đánh trại. Luật người chơi không đánh nhau ở vùng rìa giữ nguyên.
 - **Với người thích chiến tranh:** ở vùng giữa, trại nằm trong vùng đói hoặc có dịch thì yếu đi thật, nên đói và dịch cho biết nên đánh đâu và lúc nào.
