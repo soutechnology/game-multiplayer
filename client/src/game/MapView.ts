@@ -207,7 +207,7 @@ export class MapView {
   private tremor = 0;
   private relevel = () => {};
   private readonly marker = new Graphics();
-  private readonly gates = new Map<string, { root: Container; text: string }>();
+  private readonly gates = new Map<string, { root: Container; livery: Livery; text: string }>();
   private readonly uniforms = new UniformGroup({ uTime: { value: 0, type: "f32" }, uLod: { value: 0, type: "f32" } });
   private readonly geometry = createChunkGeometry();
   private readonly chunks = new Map<string, Chunk>();
@@ -253,7 +253,7 @@ export class MapView {
     this.app.canvas.addEventListener("webglcontextlost", () => this.giveUp());
     openRigStage(this.app.renderer);
     const ground = (name: string) => keepImage(`/nen/${name}.webp`, true);
-    const [map, glows, piles, pileGlows, pileSpots, lairs, lairGlows, poles, poleGlows, tents, tentGlows, spots, poleSpots, tentSpots, bits, thrown, grounds, wave, food, health] = await Promise.all([
+    const [map, glows, piles, pileGlows, pileSpots, lairs, lairGlows, poles, poleGlows, tents, tentGlows, spots, poleSpots, tentSpots, gates, gateGlows, gateSpots, bits, thrown, grounds, wave, food, health] = await Promise.all([
       keepSheet("/canh/ban_do@2x.json"),
       keepSheet("/canh/ban_do_den@2x.json"),
       keepSheet("/canh/vat_lieu@2x.json"),
@@ -268,6 +268,9 @@ export class MapView {
       fetch("/canh/ban_do_diem.json").then((res) => res.json() as Promise<Record<string, Spots>>),
       fetch("/canh/co_lm_diem.json").then((res) => res.json() as Promise<Record<string, Spots>>),
       fetch("/canh/doanh_trai_diem.json").then((res) => res.json() as Promise<Record<string, Spots>>),
+      keepSheet("/canh/ai@2x.json"),
+      keepSheet("/canh/ai_den@2x.json"),
+      fetch("/canh/ai_diem.json").then((res) => res.json() as Promise<Record<string, Spots>>),
       keepSheet("/hieu_ung/hat@2x.json"),
       keepSheet("/hieu_ung/dan@2x.json"),
       Promise.all(GROUND_TEXTURES.map(ground)),
@@ -278,8 +281,8 @@ export class MapView {
     ]);
     if (this.destroyed) return this.app.destroy(true);
     const specks = { ...bits.textures, ...thrown.textures };
-    this.textures = { ...map.textures, ...piles.textures, ...lairs.textures, ...poles.textures, ...tents.textures };
-    this.art = { textures: this.textures, glows: { ...glows.textures, ...pileGlows.textures, ...lairGlows.textures, ...poleGlows.textures, ...tentGlows.textures }, spots: { ...spots, ...pileSpots, ...poleSpots, ...tentSpots }, bits: bits.textures };
+    this.textures = { ...map.textures, ...piles.textures, ...lairs.textures, ...poles.textures, ...tents.textures, ...gates.textures };
+    this.art = { textures: this.textures, glows: { ...glows.textures, ...pileGlows.textures, ...lairGlows.textures, ...poleGlows.textures, ...tentGlows.textures, ...gateGlows.textures }, spots: { ...spots, ...pileSpots, ...poleSpots, ...tentSpots, ...gateSpots }, bits: bits.textures };
     this.grounds = grounds;
     this.wave = wave;
 
@@ -654,6 +657,7 @@ export class MapView {
     }
     for (const { root, sprite, livery } of this.camps.values()) if (view.contains(root.x, root.y)) livery.smoke(motes, root.x, root.y, sprite.scale.x, seconds, dt);
     for (const { root, livery, size } of this.sites.values()) if (root.visible && view.contains(root.x, root.y)) livery.smoke(motes, root.x, root.y, size * root.scale.x, seconds, dt);
+    for (const { root, livery } of this.gates.values()) if (view.contains(root.x, root.y)) livery.smoke(motes, root.x, root.y, 1, seconds, dt);
     // Sương đêm trôi ngang khung nhìn.
     if (often(0.9)) motes.emit("suong", view.x + (Math.random() * 1.2 - 0.3) * view.width, view.y + Math.random() * view.height, 130 / Math.max(scale, 0.5), seconds, 0xb8cdf0);
     if (often(5)) motes.emit("dom", view.x + Math.random() * view.width, view.y + Math.random() * view.height, 60 / Math.max(scale, 0.6), seconds, 0xc8ff7a);
@@ -1015,7 +1019,7 @@ export class MapView {
     const present = new Set<string>();
 
     const { ally, camp, outposts, pace, passes } = this.client.getSnapshot();
-    this.showPasses(passes);
+    this.showPasses(passes, seconds);
     this.showCamp("own", player!.camp.x + 0.5, player!.camp.y + 0.5, player!.faction, titled(ally?.tag, player!.name), present, seconds);
     this.sheltered.clear();
     /** Số đạo đang nghỉ ở mỗi doanh trại, theo ô. */
@@ -1208,43 +1212,45 @@ export class MapView {
     return actor;
   }
 
-  /** Cổng ải: hai trụ đá và xà ngang treo cờ hội đang giữ. Phe mình qua được rồi thì cổng mở toang. */
-  private showPasses(passes: readonly PassView[]): void {
+  /** Cổng ải: hình vẽ theo vành, treo cờ hội đang giữ. Phe mình qua được rồi thì cổng mở toang. */
+  private showPasses(passes: readonly PassView[], seconds: number): void {
     for (const pass of passes) {
       const id = `${pass.gate}:${pass.ring}`;
       const fight = pass.assault;
       const held = pass.holder ? ` [${pass.holder.tag}]` : "";
       const text = fight ? `${PASS_NAME[pass.ring]}${held}: [${fight.by.tag}] đang công ${Math.ceil(fight.left * 100)}%` : `${PASS_NAME[pass.ring]}${held}${pass.passed ? ", đã mở" : ""}`;
       let gate = this.gates.get(id);
-      if (gate?.text === text) continue;
-      gate?.root.destroy({ children: true });
-      const root = new Container();
-      const g = new Graphics();
-      const stone = { color: 0x8d857a };
-      const edge = { color: 0x3d362f, width: 3 };
-      g.ellipse(0, 4, 58, 16).fill({ color: 0x000000, alpha: 0.25 });
-      for (const side of [-1, 1]) g.roundRect(side * 34 - 13, -62, 26, 68, 6).fill(stone).stroke(edge).roundRect(side * 34 - 16, -72, 32, 14, 4).fill(stone).stroke(edge);
-      if (!pass.passed || fight) {
-        g.rect(-21, -40, 42, 44).fill({ color: 0x5b4330 }).stroke(edge);
-        g.roundRect(-52, -66, 104, 16, 4).fill({ color: 0x6f5238 }).stroke(edge);
+      if (gate?.text !== text) {
+        gate?.livery.destroy();
+        gate?.root.destroy({ children: true });
+        const look = `ai_${pass.ring}${pass.passed && !fight ? "_mo" : ""}`;
+        const root = new Container();
+        const sprite = new Sprite(this.textures[look]);
+        // Chưa hội nào giữ thì không treo cờ.
+        const art = pass.holder ? this.art : { ...this.art, spots: { [look]: { ...this.art.spots[look], co: [] } } };
+        const livery = new Livery(look, art, this.lights, null, (pass.x + pass.y) % 31);
+        if (pass.holder) livery.dye(FACTION_COLOR[pass.holder.faction]);
+        const label = new Text({
+          text, style: { fontFamily: "Nunito", fontWeight: "800", fontSize: 14, fill: 0xffffff, stroke: { color: fight ? 0x8c2f1f : pass.passed ? 0x2f6b4a : 0x4a4540, width: 5, join: "round" } }, resolution: 2,
+        });
+        label.anchor.set(0.5, 0);
+        label.position.set(0, 24);
+        root.addChild(sprite, livery.root);
+        if (fight) root.addChild(new Graphics().roundRect(-40, 14, 80, 7, 3).fill({ color: 0x2a2420 }).roundRect(-39, 15, 78 * fight.left, 5, 2).fill({ color: 0xe0523a }));
+        root.addChild(label);
+        this.captions.attach(label);
+        root.position.set((pass.x + 0.5) * TILE_W, (pass.y + 0.5) * TILE_H);
+        root.zIndex = root.y;
+        this.objectLayer.addChild(root);
+        this.clearAround(`pass:${id}`, pass.x + 0.5, pass.y + 0.5, 5);
+        gate = { root, livery, text };
+        this.gates.set(id, gate);
       }
-      if (pass.holder) g.poly([-14, -50, 14, -50, 14, -22, 0, -30, -14, -22]).fill({ color: FACTION_COLOR[pass.holder.faction] }).stroke(edge);
-      if (fight) g.roundRect(-40, 10, 80, 7, 3).fill({ color: 0x2a2420 }).roundRect(-39, 11, 78 * fight.left, 5, 2).fill({ color: 0xe0523a });
-      const label = new Text({
-        text, style: { fontFamily: "Nunito", fontWeight: "800", fontSize: 14, fill: 0xffffff, stroke: { color: fight ? 0x8c2f1f : pass.passed ? 0x2f6b4a : 0x4a4540, width: 5, join: "round" } }, resolution: 2,
-      });
-      label.anchor.set(0.5, 0);
-      label.position.set(0, 20);
-      root.addChild(g, label);
-      this.captions.attach(label);
-      root.position.set((pass.x + 0.5) * TILE_W, (pass.y + 0.5) * TILE_H);
-      root.zIndex = root.y;
-      this.objectLayer.addChild(root);
-      this.clearAround(`pass:${id}`, pass.x + 0.5, pass.y + 0.5, 4);
-      this.gates.set(id, { root, text });
+      gate.livery.update(gate.root.x, gate.root.y, 1, 1, seconds);
     }
     for (const [id, gate] of this.gates) {
       if (passes.some((p) => `${p.gate}:${p.ring}` === id)) continue;
+      gate.livery.destroy();
       gate.root.destroy({ children: true });
       this.gates.delete(id);
     }
