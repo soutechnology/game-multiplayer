@@ -1,29 +1,29 @@
-/* Cảnh Điều binh dùng cùng cách trình bày toàn màn hình với Viện Nghiên Cứu. */
-.sheet-back:has(.dispatch-orders) { padding: 0; }
+/* Sa bàn và đội hình nằm trong cùng một cửa sổ. Nội dung cuộn giữa tiêu đề và lệnh. */
+.sheet-back:has(.dispatch-orders) { align-items: center; padding: 12px; }
 .sheet:has(> .dispatch-orders) {
-  --dispatch-pad: clamp(12px, 4vw, 64px);
+  --dispatch-pad: clamp(10px, 2vw, 20px);
   --dispatch-edge: #af89584f;
-  width: 100%; max-width: none; height: 100dvh; max-height: none;
+  width: 100%; max-width: 950px; max-height: calc(100dvh - 24px); overflow: hidden; padding: 0;
   display: grid; grid-template-rows: auto minmax(0, 1fr) auto;
-  border: 0; border-image: none; border-radius: 0;
+  border: 1px solid #a07a4d; border-image: none; border-radius: 12px;
   background: linear-gradient(180deg, #100e0be0, #171612ad), url("/web/dieu_binh.webp") center / cover #171c16;
   color: #fff0cb;
 }
 .sheet:has(> .dispatch-orders) > header {
-  margin: 0; min-height: 56px; border-image: none; border-bottom: 1px solid var(--dispatch-edge);
+  margin: 0; min-height: 48px; border-image: none; border-bottom: 1px solid var(--dispatch-edge);
   padding: max(8px, env(safe-area-inset-top)) var(--dispatch-pad) 8px;
   background: #17140f;
 }
 .sheet:has(> .dispatch-orders) .sheet-body {
-  width: min(100%, 1520px); margin: 0 auto; min-height: 0; overflow-y: auto;
+  width: 100%; margin: 0 auto; min-height: 0; overflow-y: auto;
   grid-template-columns: minmax(0, 1.28fr) minmax(312px, 1fr);
   grid-auto-rows: min-content; align-content: start; align-items: start;
-  gap: 14px; padding: 16px var(--dispatch-pad) 24px;
+  gap: 9px; padding: 9px var(--dispatch-pad) 11px;
 }
 .sheet:has(> .dispatch-orders) .sheet-body > :not(.march-troops, .march-side) { grid-column: 1 / -1; }
 .dispatch-briefing {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
-  gap: 8px 16px; padding: 10px 14px; border-block: 1px solid var(--dispatch-edge);
+  gap: 5px 12px; padding: 5px 10px; border-block: 1px solid var(--dispatch-edge);
   background: linear-gradient(90deg, #272016ed, #211b127a);
 }
 .dispatch-briefing > div { display: flex; align-items: center; gap: 9px; }
@@ -35,7 +35,7 @@
 .dispatch-verdict[data-tone="bad"] { color: #ffc2a3; }
 .dispatch-navigation { display: none; }
 .sheet:has(> .dispatch-orders) :is(.march-troops, .march-side) {
-  padding: clamp(10px, 1.4vw, 20px); border-radius: 10px;
+  gap: 8px; padding: 9px 10px; border-radius: 8px;
   border: 1px solid var(--dispatch-edge); background: #221c14f5;
 }
 .dispatch-section-title { margin: 0; color: #ffe2a1; }
@@ -52,7 +52,7 @@
 }
 .dispatch-table {
   position: relative; isolation: isolate; overflow: hidden;
-  display: grid; align-items: end; aspect-ratio: 3 / 2; background: #2b2418;
+  display: grid; align-items: end; height: clamp(145px, 26vh, 220px); background: #2b2418;
 }
 .dispatch-table::after {
   content: ""; position: absolute; pointer-events: none; inset: 0; z-index: -1;
@@ -60,8 +60,8 @@
 }
 .dispatch-table-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; }
 .dispatch-unit-portrait {
-  position: absolute; left: 36.5%; bottom: 46%; translate: -50% 0;
-  width: 47%; height: 44%; object-fit: contain; object-position: center bottom;
+  position: absolute; left: 36.5%; bottom: 45%; translate: -50% 0;
+  width: 47%; height: 60%; object-fit: contain; object-position: center bottom;
   filter: brightness(.93) saturate(.91) drop-shadow(5px 7px 4px #1a100dc4);
   animation: dispatch-arrival .2s ease-out both;
 }
@@ -80,9 +80,9 @@
   overflow-x: auto; padding: 1px 1px 4px; scrollbar-width: thin; scrollbar-color: #916c42 #281e14;
 }
 .sheet .dispatch-roster button {
-  min-width: 0; min-height: 87px; padding: 5px;
+  min-width: 0; min-height: 69px; padding: 4px;
   border-radius: 5px; border: 1px solid var(--dispatch-edge); border-image: none;
-  display: grid; grid-template-rows: 37px 1fr auto; justify-items: center; align-items: center;
+  display: grid; grid-template-rows: 28px 1fr auto; justify-items: center; align-items: center;
   color: #f5e2be; background: linear-gradient(160deg, #3e3120, #221b13); text-shadow: none;
   font-size: 11px; line-height: 1.2; text-align: center; overflow-wrap: anywhere;
 }
@@ -90,16 +90,19 @@
   border-color: #edc47a; background: radial-gradient(ellipse at center top, #785832, #302218);
   box-shadow: inset 0 -2px #edc47a;
 }
-.dispatch-roster img { width: 53px; height: 37px; object-fit: contain; }
+.dispatch-roster img { width: 49px; height: 28px; object-fit: contain; }
 .dispatch-roster strong { color: #d9c3a1; }
 .dispatch-roster strong[data-in-formation="true"] { color: #ffdb8b; }
-.dispatch-brief { display: grid; gap: 7px; padding-top: 10px; border-top: 1px solid var(--dispatch-edge); }
+.dispatch-brief { display: grid; gap: 5px; padding-top: 7px; border-top: 1px solid var(--dispatch-edge); }
 .sheet:has(> .dispatch-orders) .muted, .sheet:has(> .dispatch-orders) .lead-order { color: #e5cfae; }
 .sheet:has(> .dispatch-orders) .warn { color: #ffc2a3; }
 .sheet:has(> .dispatch-orders) .outlook { color: #332411; }
 .sheet:has(> .dispatch-orders) :is(.lead-order b, .pair-head > span) { color: #ffe2a1; }
 .sheet:has(> .dispatch-orders) .sheet-body > .tabs { position: static; display: flex; width: auto; height: auto; margin: 0; }
 .sheet:has(> .dispatch-orders) .sheet-body > .tabs ~ :is(.march-troops, .march-side) { grid-column: auto; }
+.dispatch-extra summary { color: #ffe1a7; font-size: 13px; cursor: pointer; }
+.dispatch-extra[open] summary { margin-bottom: 5px; }
+.dispatch-extra p { margin: 0; }
 .dispatch-orders {
   position: relative; z-index: 3; display: grid; grid-template-columns: 1fr auto;
   align-items: center; gap: 6px 14px; padding: 9px var(--dispatch-pad) max(8px, env(safe-area-inset-bottom));
@@ -111,6 +114,9 @@
 .dispatch-orders > .outlook { grid-row: 1; grid-column: 1 / -1; }
 .dispatch-orders > .primary { min-width: min(32vw, 290px); }
 @media (max-width: 759px) {
+  .sheet-back:has(.dispatch-orders) { padding: 6px; }
+  .sheet:has(> .dispatch-orders) { max-height: calc(100dvh - 12px); }
+  .dispatch-table { height: clamp(132px, 25vh, 185px); }
   .sheet:has(> .dispatch-orders) .sheet-body { grid-template-columns: minmax(0, 1fr); gap: 9px; }
   .dispatch-navigation { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
   .sheet .dispatch-navigation button {

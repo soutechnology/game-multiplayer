@@ -297,7 +297,10 @@ export function LeadPicker({ company, troops, lead, onChange, calm, run }: Leade
       <OfficerSlots company={company} lead={lead} onChange={onChange} pairs={camp.leaders.pairs} />
       {!calm && chief && skill != null && <div className="lead-order">
         <Fit general={chief} troops={troops} />
-        <p><b>{GENERAL[chief].order}</b> · {orderText(chief, orderScale(skill))}{orderMax(chief, skill)}{GENERAL[chief].beats > 0 && ` ${rageHint}`}</p>
+        <details className="dispatch-extra">
+          <summary>Tuyệt chiêu {GENERAL[chief].order}</summary>
+          <p>{orderText(chief, orderScale(skill))}{orderMax(chief, skill)}{GENERAL[chief].beats > 0 && ` ${rageHint}`}</p>
+        </details>
       </div>}
     </div>
   );
