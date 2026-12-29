@@ -6,9 +6,7 @@ import { CRAFTS, dailyReady, yardReady, eventsFor, eventReady, beastStats, type 
   NAVY, RING, SHIPS, isAirborne, isFlyer, Tile, cargoCount, cargoRoom, isFleet, isSolo, isShip, parseTroop, regionAt, campRow, facePoint, isWarLand, ringAt, safeUntil, shoreReach, shoreShooters,
   beastSide, campForce, fight, groundAt, isHungry, leadSide, BUILDING, levelRow,
   isOfficer,
-  type AllyState, type Bag, type BandView, type Report, type BattleEnd, type BattleView, lossReason, type BossView, type Building, type CampState, type Channel, type FlagView, type General, type OtherEntity, type Outpost, type OwnUnit, type PlayerInfo, type PassView, type Quest, type Ring, RINGS, type Faction, PASS, PASS_NAME, PASS_ORDERS, PASS_ORDER_NAME, PASS_STAGES, PASS_STAGE_NAME, passesBefore, type PassOrder, type Region, type SiegeView, type Site, type SpiralView, type TributeView, type Troops, type Good, SITES,
-  GOODS,
-} from "@game/shared";
+  type AllyState, type Bag, type BandView, type Report, type BattleEnd, type BattleView, lossReason, type BossView, type Building, type CampState, type Channel, type FlagView, type General, type OtherEntity, type Outpost, type OwnUnit, type PlayerInfo, type PassView, type Quest, type Ring, RINGS, type Faction, PASS, PASS_NAME, PASS_ORDERS, PASS_ORDER_NAME, PASS_STAGES, PASS_STAGE_NAME, passesBefore, type PassOrder, type Region, type SiegeView, type Site, type SpiralView, type TributeView, type Troops, type Good, } from "@game/shared";
 import { audio, roarOf } from "./fx/audio.ts";
 import { GROUND_AT, type Effect } from "./fx/effects.ts";
 import { EffectOverlay } from "./fx/overlay.ts";
@@ -51,7 +49,7 @@ import { RankUp } from "./ui/RankUp.tsx";
 import { counterHint, winText } from "./ui/beastPreview.ts";
 import { Gained, type Reward } from "./ui/Rewards.tsx";
 import { SeasonNotice } from "./ui/SeasonNotice.tsx";
-import { Select } from "./ui/Select.tsx";
+import { SearchIcon, SearchPanel, type Finding } from "./ui/SearchPanel.tsx";
 import { SettingsPanel } from "./ui/SettingsPanel.tsx";
 import { Speech } from "./ui/Speech.tsx";
 import { BandCard, CartCard, MealQuestion, RegionCard } from "./ui/SpiralCards.tsx";
@@ -113,7 +111,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
   /** Trinh sát đang chờ người chơi bấm chỗ muốn dò trên bản đồ. */
   const [scouting, setScouting] = useState<string | null>(null);
   /** Bảng tìm: loại tài nguyên (null là bầy quái) và cấp đang chọn. null: bảng đang đóng. */
-  const [finding, setFinding] = useState<{ good: Good | null; level: number } | null>(null);
+  const [finding, setFinding] = useState<Finding | null>(null);
   const [target, setTarget] = useState<Target | null>(null);
   /** Vừa kéo quân vào chỗ có thể thua, chờ người chơi quyết. Đạo quân vẫn đi tiếp như cũ tới khi đồng ý. */
   const [asking, setAsking] = useState<{ unit: OwnUnit; order: MarchOrder; text: string } | null>(null);
@@ -527,8 +525,6 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
   }, [client]);
   /** Cấp bầy nên đánh tiếp. */
   const beastGoal = () => Math.min(camp.stats.bestBeast + 1, BEAST_LEVELS.length);
-  /** Bãi có ít cấp hơn bầy. */
-  const findTop = finding?.good ? SITES.nodePoints.length : BEAST_LEVELS.length;
   const openFind = () => {
     setTarget(null);
     setFinding(finding === null ? { good: null, level: beastGoal() } : null);
@@ -756,7 +752,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
       {view === "map" && (
         <div className="map-tools">
           <button onClick={() => { setTarget(null); map.current?.focus(player.camp.x, player.camp.y); }}>Về trại</button>
-          <button aria-expanded={finding !== null} onClick={openFind}>Tìm</button>
+          <button aria-expanded={finding !== null} onClick={openFind} className="find-open" aria-label="Tìm trên bản đồ" title="Tìm trên bản đồ"><SearchIcon /></button>
           <button aria-label="Phóng to" onClick={() => map.current?.zoom(1.3)}>+</button>
           <button aria-label="Thu nhỏ" onClick={() => map.current?.zoom(1 / 1.3)}>−</button>
         </div>
@@ -770,24 +766,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
         {view === "map" && scouting && <div className="notice" role="status">Bấm vào chỗ trên bản đồ mà bạn muốn trinh sát dò. <button onClick={() => setScouting(null)}>Thôi</button></div>}
         {notice && <div className="notice" role="alert">{notice}</div>}
         {view === "map" && finding !== null && !target && !asking && (
-          <div className="target" role="dialog" aria-label="Tìm trên bản đồ">
-            <header><h2>Tìm gần trại</h2><CloseButton onClick={() => setFinding(null)} /></header>
-            <div className="tabs">
-              <button className={finding.good ? "" : "on"} onClick={() => setFinding({ good: null, level: beastGoal() })}>Bầy quái</button>
-              <button className={finding.good ? "on" : ""} onClick={() => setFinding({ good: finding.good ?? "luong", level: 1 })}>Tài nguyên</button>
-            </div>
-            {finding.good && (
-              <Select value={finding.good} onChange={(v) => setFinding({ ...finding, good: v as Good })}>
-                {GOODS.map((g) => <option key={g} value={g}>{GOOD_NAME[g]}</option>)}
-              </Select>
-            )}
-            <div className="find-level">
-              <button aria-label="Giảm cấp" disabled={finding.level <= 1} onClick={() => setFinding({ ...finding, level: finding.level - 1 })}>−</button>
-              <strong>Cấp {finding.level}</strong>
-              <button aria-label="Tăng cấp" disabled={finding.level >= findTop} onClick={() => setFinding({ ...finding, level: finding.level + 1 })}>+</button>
-            </div>
-            <button className="primary" onClick={() => client.find(finding.level, finding.good ?? undefined)}>Tìm</button>
-          </div>
+          <SearchPanel finding={finding} beastLevel={beastGoal()} onChange={setFinding} onClose={() => setFinding(null)} onFind={() => client.find(finding.level, finding.good ?? undefined)} />
         )}
         {view === "map" && target?.region && (
           <RegionCard

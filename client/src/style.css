@@ -212,8 +212,19 @@ legend { padding: 0; margin-bottom: 6px; font-weight: 600; }
 .target header, .sheet header { display: flex; align-items: center; gap: 10px; }
 .target header img { width: 52px; height: 44px; object-fit: contain; }
 .target h2 { flex: 1; font-size: 17px; }
-.find-level { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.find-level button { min-width: 56px; font-size: 20px; }
+/* Bảng tìm: lưới ô hình, chọn ô nào thì ô đó sáng khung. Chuột khó kéo ngang nên mọi ô đều hiện, màn thấp mới dồn một hàng (ngang.css). */
+.target.finder { max-width: 600px; }
+.bottom > .target.finder { width: min(600px, calc(100% - 20px)); }
+.find-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 6px; min-width: 0; }
+.target .find-tiles .find-tile { display: grid; justify-items: center; align-content: start; gap: 2px; min-height: 86px; padding: 6px 2px 8px; border-image: var(--the) / 16px stretch; background: none; color: inherit; text-shadow: none; font-size: 12px; line-height: 1.15; }
+.target .find-tiles .find-tile[aria-pressed="true"] { border-image-source: url("/ui/ui_the_chon@2x.webp"); }
+.find-tile img { width: 56px; height: 48px; object-fit: contain; filter: drop-shadow(0 2px 2px rgb(30 15 0 / 0.35)); }
+.find-about { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 10px; }
+.find-about span { font-size: 13px; opacity: 0.8; }
+.finder .slider button { min-width: 48px; font-size: 20px; }
+.find-go { min-height: 50px; font-size: 17px; }
+.find-go svg { width: 22px; height: 22px; }
+.map-tools button.find-open { width: 56px; min-width: 56px; height: 56px; padding: 0 0 4px; }
 /* Thẻ của chỗ vừa bấm nằm giữa màn hình, như mọi hộp thoại khác. Chừa đáy cho thanh nút. */
 .bottom > .target { position: fixed; z-index: 6; inset: 0; margin: auto; width: min(400px, calc(100% - 20px)); height: fit-content; max-height: calc(100dvh - 180px); overflow-y: auto; overscroll-behavior: contain; }
 .close { flex: none; min-width: 44px; padding: 0; } .close { height: 44px; background: url("/ui/ui_nut_dong@2x.webp") 50% / 48px no-repeat; } .close .icon { width: 22px; height: 22px; filter: brightness(0) invert(1) drop-shadow(0 1px 1px rgb(80 0 0 / 0.6)); scale: 0.72; transition: rotate 0.2s; } .close:active .icon { rotate: 90deg; }
