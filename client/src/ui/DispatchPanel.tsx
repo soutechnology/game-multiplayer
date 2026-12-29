@@ -240,21 +240,22 @@ export function DispatchPanel({ camp, player, x, y, found, site, foodCut, title:
             {canSolo && leaders && (solo
               ? <p className="muted">{GENERAL[leaders.chief].name} đi một mình, nhanh hơn dẫn quân. Tướng tự chịu đòn nên mất máu theo trận.</p>
               : <button onClick={() => setTroops({})}><Icon name="tuong" />Để {GENERAL[leaders.chief].name} đi một mình</button>)}
-            <section className="dispatch-brief" aria-label="Kế hoạch hành quân">
+            {(gathering || haul || raid || shelling || volley || preview || boss || warning || tooFar || problem) && <section className="dispatch-brief" aria-label="Kế hoạch hành quân">
             <h3 className="dispatch-section-title">Kế hoạch hành quân</h3>
             {gathering && <p className="gain"><span>Sức chở</span><span>{num(Math.floor(loadPower(picked)))} / {num(capacity)} một chuyến đầy</span></p>}
             {haul && <p className="gain"><span>Mang về</span><span>{num(haul.amount)} {GOOD_NAME[site!.kind === "node" ? site!.resource : "go"].toLowerCase()}{haul.gems > 0 && ` và ${haul.gems} Ngọc Triều`}, nhặt trong {duration(haul.seconds)}</span></p>}
             {raid && <p className="muted">{site?.kind === "node" && site.mine ? "Thắng đội đang khai thác thì lấy hết phần họ đã đào và ở lại khai thác tiếp. Đội không khai thác thì mất một nửa hàng." : "Thắng thì lấy được một nửa số hàng họ đang giữ, lính của bạn khiêng về."}</p>}
             {haul && foodCut > 0 && site?.kind === "node" && site.resource === "luong" && <p className="warn">Vùng này đang thiếu lương nên hái được ít hơn {Math.round(foodCut * 100)}%.</p>}
             {(shelling || volley) && <p className="muted">{shelling ? SHORE_HINT.sea : SHORE_HINT.land}</p>}
-            {preview && <p className="muted">{preview}</p>}
+            {preview && <details className="dispatch-extra">
+              <summary>Thương vong và phần thưởng</summary>
+              <p className="muted">{preview}</p>
+            </details>}
             {boss && <p className="muted">Quân đánh trùm không chết, chỉ bị thương nhẹ.</p>}
             {warning && <p className="warn">{warning}</p>}
             {tooFar && <p className="warn">Quân bay chỉ đi được trong vòng {num(range)} ô quanh trại hoặc doanh trại của bạn.</p>}
             {problem && <p className="warn">{problem}</p>}
-            {!outlook && !preview && !haul && <p className="gain"><span>Thời gian di chuyển</span><strong>{duration(travel)}</strong></p>}
-            </section>
-
+            </section>}
           </div>
         </>
       )}
