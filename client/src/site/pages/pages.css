@@ -25,6 +25,8 @@
 .doors a { position: relative; isolation: isolate; display: grid; align-content: end; justify-items: center; gap: 6px; height: clamp(360px, 42vw, 560px); padding: 14px 12px 22px; overflow: hidden; border-bottom: 5px solid var(--c); color: #fbeed8; text-align: center; text-decoration: none; }
 .lam_uoc { --c: #57b56f; } .thach_tran { --c: #a58af0; } .hai_dang { --c: #5db4ec; } .ky_nguyen { --c: #f0708a; } .sa_lu { --c: #f0b73a; }
 .door-land { position: absolute; z-index: -2; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: scale 0.5s; } .doors a:hover .door-land, .doors a:focus-visible .door-land { scale: 1.07; }
+/* Tranh ngang, người đứng lệch trái: mỗi phe kéo khung dọc về đúng chỗ người đứng. */
+.doors .lam_uoc .door-land { object-position: 15% 50%; } .doors .ky_nguyen .door-land { object-position: 22% 50%; } .doors .hai_dang .door-land { object-position: 19% 50%; } .doors .thach_tran .door-land { object-position: 6% 50%; } .doors .sa_lu .door-land { object-position: 19% 50%; }
 .doors a::after { content: ""; position: absolute; z-index: -1; inset: 30% 0 0; background: linear-gradient(transparent, rgb(12 10 12 / 0.94) 75%); }
 .door-crest { width: 84px; height: auto; } .doors b { font: 700 26px/1.15 var(--khac); color: #ffe9c4; } .doors span { font-size: 14px; line-height: 1.4; }
 
