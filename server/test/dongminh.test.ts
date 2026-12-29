@@ -64,4 +64,18 @@ describe("đồng minh", () => {
     await dich1.until(() => state(dich1) !== null);
     expect(await an1.command({ t: "march", unitId: a, x: spot.x, y: spot.y, raid: d })).toMatch(/cùng liên minh/);
   }, 60_000);
+
+  it("cùng phe mà khác liên minh: vòng trong đánh được nhau", async () => {
+    const [an, ban] = await crowd(1, ["Anh", "sa_lu"], ["BanCu", "sa_lu"]) as [Device, Device];
+    const spot = await openGround();
+    let [a, b] = ["", ""];
+    await reboot(async () => {
+      a = await putArmy(idOf(an), spot.x + 1, spot.y, 100);
+      b = await putArmy(idOf(ban), spot.x, spot.y, 100);
+      await clearFog();
+    });
+    const [an1, ban1] = await Promise.all(["Anh", "BanCu"].map(login)) as [Device, Device];
+    expect(await ban1.command({ t: "march", unitId: b, x: spot.x + 1, y: spot.y, raid: a })).toBeNull();
+    await an1.until(() => an1.units.get(a)?.army?.task.kind === "duel" || duel(an1) !== undefined, 40_000);
+  }, 60_000);
 });

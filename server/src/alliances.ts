@@ -194,7 +194,7 @@ export class Alliances {
   }
 
   canSiege(player: Player, flag: Flag): boolean {
-    return this.of(player.id) !== undefined && player.faction !== this.all.get(flag.ally)!.faction && !flag.first && !this.friendly(this.of(player.id)!.id, flag.ally) && isWarLand(flag.x, flag.y) && !this.world.treaties.bound(player.id, flag.ally);
+    return this.of(player.id) !== undefined && !flag.first && !this.friendly(this.of(player.id)!.id, flag.ally) && isWarLand(flag.x, flag.y) && !this.world.treaties.bound(player.id, flag.ally);
   }
 
   /** Quân tới chỗ có cờ thì giữ cờ hay hạ cờ. */
@@ -202,7 +202,6 @@ export class Alliances {
     const ally = this.of(player.id);
     if (ally?.id === flag.ally) return "guard";
     if (!isWarLand(flag.x, flag.y)) throw new CommandError("Cờ này ở vùng an toàn, không ai hạ được.");
-    if (this.all.get(flag.ally)!.faction === player.faction) throw new CommandError("Không hạ được cờ của liên minh cùng phe.");
     if (!ally) throw new CommandError("Phải vào một liên minh mới đi hạ cờ được.");
     if (this.allied(ally.id, flag.ally)) throw new CommandError("Đây là cờ của đồng minh, không hạ được.");
     if (this.world.treaties.bound(player.id, flag.ally)) throw new CommandError("Bạn đang có hiệp định đầu hàng với liên minh này, chưa hạ cờ của họ được.");
@@ -222,8 +221,8 @@ export class Alliances {
     return (a !== undefined && a === b) || this.allied(a, b);
   }
   friends = (a: string, b: string): boolean => this.friendly(this.of(a)?.id, this.of(b)?.id);
-  /** Có đồng minh, hoặc có liên minh nhiều phe: chỉ khi đó mới có thể đang đánh nhau với người phe mình. */
-  hasMixed = (): boolean => [...this.all.values()].some((a) => a.bloc || [...a.members.keys()].some((id) => this.world.players.get(id)!.faction !== a.faction));
+  /** Có liên minh từ hai người hoặc có đồng minh: chỉ khi đó mới có hai bên đang đánh nhau mà thành một phía được. */
+  hasTies = (): boolean => [...this.all.values()].some((a) => a.bloc || a.members.size > 1);
   private blocOf(ally: Alliance): Alliance[] { return ally.bloc ? [...this.all.values()].filter((a) => a.bloc === ally.bloc) : [ally]; }
 
   private async offerPact(player: Player, targetId: string, commandId: string): Promise<void> {

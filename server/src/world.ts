@@ -1415,7 +1415,7 @@ export class World {
 
   /** Chỗ duy nhất quyết định người này có được đánh người kia không: null là được, không thì là lý do. */
   refusal(player: Player, target: Player): string | null {
-    if (player.faction === target.faction) return "Không đánh được người cùng phe.";
+    if (player === target) return "Không đánh được chính mình.";
     if (this.alliances.friends(player.id, target.id)) return "Người cùng liên minh hoặc đồng minh thì không đánh nhau được.";
     return this.treaties.peace(player, target) ? "Hai bên đang có hiệp định đầu hàng, chưa đánh nhau được." : null;
   }
@@ -2789,7 +2789,7 @@ export class World {
     this.bosses.tick(now);
     this.passes.tick(now);
     this.countGarrisons();
-    if (!this.warring && (this.hasWar() || this.alliances.hasMixed())) {
+    if (!this.warring && (this.hasWar() || this.alliances.hasTies())) {
       this.warring = true;
       this.inCouncil(() => this.warStep()).catch(logError).finally(() => { this.warring = false; });
     }
@@ -2879,7 +2879,7 @@ export class World {
     if (!site?.mine || site.content.kind !== "node" || !this.sites.isShown(site, draft.now)) return;
     const armies: Extract<Report, { kind: "recon" }>["armies"] = [];
     for (const other of this.players.values()) {
-      if (other.faction === player.faction || this.alliances.friends(player.id, other.id)) continue;
+      if (other === player || this.alliances.friends(player.id, other.id)) continue;
       for (const { army, march, x: ux, y: uy } of other.units.values()) {
         if (!army || march || Math.floor(ux) !== x || Math.floor(uy) !== y) continue;
         const { task, harvest, load } = army;
@@ -3030,8 +3030,8 @@ export class World {
 
   /** Chạy bốn lần mỗi giây, nên đây là chỗ tốn máy nhất khi đông người. */
   private updateSight(now: number): void {
-    /** hides: đang nấp, chỉ người cùng phe này hoặc trinh sát tới gần mới thấy. checked: người xem gần nhất đã xét xong vật này. */
-    interface Item { id: string; owner: string; version: number; x: number; y: number; hides: Faction | undefined; entity: () => OtherEntity; vitals?: () => Pick<OtherEntity, "vitals">; checked: Session | null }
+    /** hides: đang nấp, chỉ người cùng bên với chủ hoặc trinh sát tới gần mới thấy. checked: người xem gần nhất đã xét xong vật này. */
+    interface Item { id: string; owner: string; version: number; x: number; y: number; hides: Player | undefined; entity: () => OtherEntity; vitals?: () => Pick<OtherEntity, "vitals">; checked: Session | null }
     const began = performance.now();
     const round = ++this.sightRound;
     const parts = this.sightParts;
@@ -3053,7 +3053,7 @@ export class World {
       for (const unit of player.units.values()) {
         const [x, y] = this.position(unit, now);
         if (this.inFort(player, unit)) continue;
-        place({ id: unit.id, owner: player.id, version: unit.version, x, y, hides: this.isHidden(unit) ? faction : undefined, checked: null, entity: () => this.describe(unit, player, now), vitals: () => vitalsOf(unit.army) });
+        place({ id: unit.id, owner: player.id, version: unit.version, x, y, hides: this.isHidden(unit) ? player : undefined, checked: null, entity: () => this.describe(unit, player, now), vitals: () => vitalsOf(unit.army) });
       }
     }
     for (const { id, owner, x, y, readyAt } of this.outposts.each()) {
@@ -3071,9 +3071,9 @@ export class World {
       const show: OtherEntity[] = [];
       const move: Motion[] = [];
       let visible = 0;
-      // Chỗ đã mở mây thì ai đứng đó cũng hiện. Đạo đang nấp thì phải cùng phe, hoặc có trinh sát tới gần.
+      // Chỗ đã mở mây thì ai đứng đó cũng hiện. Đạo đang nấp thì phải cùng bên, hoặc có trinh sát tới gần.
       const look = (item: Item, scout: boolean) => {
-        if (item.checked === session || item.owner === player.id || (item.hides && item.hides !== player.faction && !scout) || !player.explored.hasTile(Math.floor(item.x), Math.floor(item.y))) return;
+        if (item.checked === session || item.owner === player.id || (item.hides && !scout && !this.sharesCover(player, item.hides, item.x, item.y)) || !player.explored.hasTile(Math.floor(item.x), Math.floor(item.y))) return;
         item.checked = session;
         visible++;
         const last = seen.get(item.id);
@@ -3140,12 +3140,16 @@ export class World {
   /** Còn mây che thì không thấy gì, dù có nằm trong tầm mắt. */
   seesPoint = (player: Player, x: number, y: number, now: number): boolean => player.explored.hasTile(Math.floor(x), Math.floor(y)) && this.eyes(player, now).some(([ex, ey, radius]) => Math.hypot(ex - x, ey - y) <= radius);
 
-  /** Đã mở mây chỗ đạo đó đứng là thấy. Đạo đang nấp thì phải có trinh sát tới gần, trừ khi cùng phe. */
+  /** Đã mở mây chỗ đạo đó đứng là thấy. Đạo đang nấp thì phải có trinh sát tới gần, trừ khi cùng bên. */
   private canSee(player: Player, owner: Player, unit: Unit, now: number): boolean {
     if (!player.explored.hasTile(Math.floor(unit.x), Math.floor(unit.y))) return false;
-    if (player.faction === owner.faction || !this.isHidden(unit)) return true;
+    if (this.sharesCover(player, owner, unit.x, unit.y) || !this.isHidden(unit)) return true;
     return this.eyes(player, now).some(([ex, ey, radius, scout]) => scout && Math.hypot(ex - unit.x, ey - unit.y) <= radius);
   }
+
+  /** Người này thấy được đạo đang nấp của chủ đó mà không cần trinh sát. Ở vùng chiến tranh, cùng phe chưa chắc cùng bên. */
+  private sharesCover = (player: Player, owner: Player, x: number, y: number): boolean =>
+    player === owner || this.alliances.friends(player.id, owner.id) || (player.faction === owner.faction && !isWarLand(x, y));
 
   /** Đạo Leo Tán đứng yên trong rừng, hoặc đoàn Thuyền Sậy đậu sát bờ. Đang đánh nhau thì lộ. */
   private isHidden = ({ army, march, x, y }: Unit): boolean => {
