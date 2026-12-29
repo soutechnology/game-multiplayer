@@ -263,7 +263,7 @@ describe("cột cờ và đất liên minh", () => {
     expect((slow.endAt - slow.startAt) / (fast.endAt - fast.startAt)).toBeCloseTo(1.2, 2);
 
     const second = await plant(an2, first, 16);
-    expect(state(an2)!.treasury.go).toBe(900_000 - 8_000);
+    expect(state(an2)!.treasury.go).toBe(900_000 - FLAG.cost.go!);
     expect(await an2.command({ t: "flagBuild", x: first.x, y: first.y - 3 })).not.toBeNull();
     expect(Math.hypot(second.x - first.x, second.y - first.y)).toBeLessThanOrEqual(FLAG.link);
   });
@@ -287,7 +287,7 @@ describe("cột cờ và đất liên minh", () => {
     const an2 = await login("Anh");
     await an2.until(() => state(an2)?.treasury.luong === 80, 20_000);
     await an2.until(() => flagsSeen(an2)[0]?.garrison === FLAG.garrison, 20_000);
-    expect(state(an2)!.tiles).toBeGreaterThan(1_000);
+    expect(state(an2)!.tiles).toBeGreaterThan(3 * FLAG.radius ** 2 - 50);
     expect(await an2.command({ t: "march", unitId: extra, ...home })).toMatch(/Thành cờ đã đủ quân/);
     expect(await an2.command({ t: "flagRemove", flag: flagsSeen(an2)[0]!.id })).toMatch(/cột cờ gốc/);
   });
