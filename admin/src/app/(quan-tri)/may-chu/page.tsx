@@ -1,11 +1,13 @@
 import { Text } from "@mantine/core";
 import type { Metadata } from "next";
 import Link from "next/link";
-import type { ServerSettings, Setting } from "@game/shared";
+import type { ServerSettings, Setting, WorldRow } from "@game/shared";
 import { Icon } from "../../../lib/Icon.tsx";
 import { load } from "../../../lib/api.ts";
 import { when } from "../../../lib/format.ts";
 import { PageHead, Panel, Say, Tag, TextLink } from "../../../lib/ui.tsx";
+import { OpenWorldForm } from "./OpenWorldForm.tsx";
+import { SkipDayForm } from "./SkipDayForm.tsx";
 import { GROUPS, PAGE, PAGES, SETTING, pageOf, type Page, type PageKey } from "./words.ts";
 
 export const metadata: Metadata = { title: "Cài đặt máy chủ" };
@@ -23,7 +25,7 @@ function Row<K extends PageKey>({ name, value }: { name: K; value: Setting<K> })
 }
 
 export default async function Settings() {
-  const { data, error } = await load<ServerSettings>("/settings");
+  const [{ data, error }, worlds] = await Promise.all([load<ServerSettings>("/settings"), load<WorldRow[]>("/the-gioi")]);
   return (
     <>
       <PageHead title="Cài đặt máy chủ" lead={<>{data && `Hôm nay là ngày thứ ${Math.floor(data.age) + 1} của máy chủ. `}Chọn mục cần đổi. Bấm lưu là có tác dụng ngay, không phải tắt game.</>} />
@@ -33,6 +35,8 @@ export default async function Settings() {
           <ul className="list">{PAGES.filter((k) => PAGE[k].group === group).map((k) => <Row key={k} name={k} value={data.live[k].value} />)}</ul>
         </Panel>
       ))}
+      {worlds.data && <OpenWorldForm count={worlds.data.length} />}
+      {data && <SkipDayForm today={Math.floor(data.age) + 1} />}
       {data && data.changes.length > 0 && (
         <Panel title="Đổi gần đây">
           <ul className="list">

@@ -29,6 +29,7 @@ Không dùng máy lệnh thì mở file trên trang GitHub rồi bấm nút tả
 | `tranh/ban-do/be_co`, `be_trai` | Bè kê cờ liên minh và sàn trại nổi trên mặt nước. Vẽ và gói bằng `python art/flux/ve_be.py <isnet.onnx> --ve` | `assets/canh/be_*.webp` |
 | `tranh/ai/` | Ba cửa ải trên bản đồ, đóng và mở (`_mo`). Gói bằng `art/flux/goi_ai.py` | `assets/canh/ai*` |
 | `tranh/vuc/` | Đá bờ, mặt nước và khí độc của Vực Độc. Gói bằng `art/flux/goi_vuc.py` | `assets/canh/vuc*` |
+| `tranh/chon-the-gioi/` | Năm hòn đảo làm thẻ thế giới và dải biển đầu bảng chọn, vẽ bằng `tranh/ve.py` kèm `assets/web/xuat_quan.webp` làm mẫu | `assets/web/the_gioi_*.webp` |
 | `tranh/vat-pham/` | 13 vật phẩm | `assets/hinh/`, `assets/bieu_tuong/` |
 | `tranh/trang-bi/` | 9 món trang bị của tướng, hình tĩnh. Gói bằng `art/flux/goi_trang_bi.py` | `assets/trang_bi/` |
 | `tranh/xin-loi/` | Hai tướng cúi đầu tạ lỗi ở màn bảo trì, kèm câu lệnh vẽ. Tách nền bằng `art/flux/tach_nen.py` | `assets/web/xin_loi_*.webp` |

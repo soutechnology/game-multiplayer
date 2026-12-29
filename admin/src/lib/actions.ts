@@ -70,6 +70,21 @@ export async function changeSetting(change: SettingChange): Promise<{ error: str
   revalidatePath("/may-chu");
 }
 
+export async function openWorld(): Promise<{ error: string } | { world: number }> {
+  const { status, data, error } = await call<{ world: number }>("/the-gioi", {});
+  if (status === 401) redirect("/dang-nhap");
+  if (!data) return { error: error ?? "Máy chủ game trả lời lạ. Thử lại sau." };
+  revalidatePath("/", "layout");
+  return data;
+}
+
+export async function skipToDay(day: number): Promise<{ error: string } | undefined> {
+  const { status, error } = await call("/tua-ngay", { day });
+  if (status === 401) redirect("/dang-nhap");
+  if (error) return { error };
+  revalidatePath("/", "layout");
+}
+
 /** Khóa, cấm chat, gỡ phạt hoặc cấp mã. code: mã khôi phục vừa cấp, chỉ thấy một lần. */
 export async function act(playerId: string, order: PlayerAct): Promise<{ error: string } | { code: string | null }> {
   const body = PlayerAct.safeParse(order);

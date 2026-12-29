@@ -6,7 +6,7 @@ import fastifyStatic from "@fastify/static";
 import websocket from "@fastify/websocket";
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from "fastify";
 import { sql } from "kysely";
-import { BAD_MESSAGE, CHOOSING, INVITE_GONE, ClientMessage, FACTIONS, LoginBody, MovedBody, PasswordBody, RecoverBody, RecoveryBody, RegisterBody, StartBody, type AuthResult, type Command, type FactionsResult, type RecoveryResult, type ServerMessage, type SignupPuzzle } from "@game/shared";
+import { BAD_MESSAGE, CHOOSING, INVITE_GONE, ClientMessage, FACTIONS, LoginBody, MovedBody, PasswordBody, RecoverBody, RecoveryBody, RegisterBody, StartBody, type AuthResult, type Command, type FactionsResult, type RecoveryResult, type ServerMessage, type ServerList, type ServerRow, type SignupPuzzle } from "@game/shared";
 import { changePassword, checkLogin, checkRecovery, createSession, deleteSession, findSession, hashPassword, renewRecovery, resetPassword } from "./auth.ts";
 import { createAdminApi } from "./adminApi.ts";
 import { adVerifiers, type AdVerifiers } from "./ads.ts";
@@ -71,6 +71,9 @@ export interface AppOptions {
   /** Các mạng quảng cáo được phép báo đã xem xong. Mặc định đọc từ biến môi trường, không đặt gì thì không có mạng nào. */
   ads?: AdVerifiers;
 }
+
+/** Danh sách thế giới được giữ lại chừng này trước khi hỏi lại. */
+const SERVER_LIST_MS = 3_000;
 
 /** Các đường dẫn để vào chơi. */
 const PLAY_ROUTES = /^\/(ws|api\/(register|start|login|signup-puzzle|factions))(\?|$|\/)/;
@@ -276,6 +279,33 @@ export async function createApp({ databaseUrl, appOrigins = [], logger = false, 
     if (worlds?.down(BRANCH_DOWN_MS)) return reply.code(503).send({ ok: false });
     return { ok: true };
   });
+
+  /** Thế giới này đang ra sao, để thế giới 1 gom lại thành màn chọn. */
+  const serverRow = (): ServerRow => ({
+    world: number, up: true, day: world.openedAt > Date.now() ? 0 : Math.floor(world.ageDays(Date.now())) + 1,
+    closed: FACTIONS.filter((f) => world.factionIsFull(f)),
+  });
+  app.get("/api/server-info", async () => serverRow());
+  // Màn đầu ai cũng hỏi, nên giữ câu trả lời vài giây thay vì gọi mọi thế giới mỗi lượt.
+  let listed: { at: number; list: Promise<ServerList> } | null = null;
+  const listServers = async (): Promise<ServerList> => ({
+    servers: await Promise.all((worlds?.numbers ?? [number]).map(async (n): Promise<ServerRow> => {
+      if (n === number) return serverRow();
+      const down: ServerRow = { world: n, day: 0, up: false, closed: [] };
+      if (!worlds!.up(n)) return down;
+      const answer = await worlds!.call(n, "/api/server-info", { method: "GET" }).catch(() => null);
+      return answer?.status === 200 ? JSON.parse(answer.text) as ServerRow : down;
+    })),
+  });
+  app.get("/api/servers", async (): Promise<ServerList> => {
+    const size = worlds?.numbers.length;
+    if (!listed || Date.now() - listed.at > SERVER_LIST_MS || size !== listedSize) {
+      listed = { at: Date.now(), list: listServers() };
+      listedSize = size;
+    }
+    return listed.list;
+  });
+  let listedSize: number | undefined;
 
   /** Để trang web đếm ngược tới giờ mở máy chủ. */
   app.get("/api/opening", async () => ({ opensAt: world.openedAt, open: world.openedAt <= Date.now(), invite: inviteGate && (await inviteRequired(adminDb)) }));
