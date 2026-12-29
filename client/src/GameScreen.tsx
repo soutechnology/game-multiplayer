@@ -6,7 +6,7 @@ import { CRAFTS, dailyReady, yardReady, eventsFor, eventReady, beastStats, type 
   NAVY, RING, SHIPS, isAirborne, isFlyer, Tile, cargoCount, cargoRoom, isFleet, isSolo, isShip, parseTroop, regionAt, campRow, facePoint, isWarLand, ringAt, safeUntil, shoreReach, shoreShooters,
   beastSide, campForce, fight, groundAt, isHungry, leadSide, BUILDING, levelRow,
   isOfficer,
-  type AllyState, type Bag, type BandView, type Report, type BattleEnd, type BattleView, lossReason, type BossView, type Building, type CampState, type Channel, type FlagView, type General, type OtherEntity, type Outpost, type OwnUnit, type PlayerInfo, type PassView, type Quest, type Ring, RINGS, type Faction, PASS, PASS_NAME, PASS_ORDERS, PASS_ORDER_NAME, passesBefore, type PassOrder, type Region, type SiegeView, type Site, type SpiralView, type TributeView, type Troops, type Good, } from "@game/shared";
+  type AllyState, type Bag, type BandView, type Report, type BattleEnd, type BattleView, lossReason, type BossView, bossName, type Building, type CampState, type Channel, type FlagView, type General, type OtherEntity, type Outpost, type OwnUnit, type PlayerInfo, type PassView, type Quest, type Ring, RINGS, type Faction, PASS, PASS_NAME, PASS_ORDERS, PASS_ORDER_NAME, passesBefore, type PassOrder, type Region, type SiegeView, type Site, type SpiralView, type TributeView, type Troops, type Good, } from "@game/shared";
 import { audio, roarOf } from "./fx/audio.ts";
 import { GROUND_AT, type Effect } from "./fx/effects.ts";
 import { EffectOverlay } from "./fx/overlay.ts";
@@ -666,7 +666,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
   const gate = passes.find((p) => p.assault && p.assault.side !== "watch") ?? RINGS.flatMap((ring) => (passes.some((p) => p.ring === ring && p.passed) ? [] : passes.filter((p) => p.ring === ring)))[0];
   const soonRows: HubRow[] = [
     ...(gate ? [{ key: "ai", icon: "tan_cong" as const, title: gate.assault && gate.assault.side !== "watch" ? `Đang ${gate.assault.side === "attack" ? "công" : "thủ"} ${PASS_NAME[gate.ring]}` : rings[gate.ring] > now ? `${PASS_NAME[gate.ring]} mở sau` : `Công ${PASS_NAME[gate.ring]}`, note: gate.assault && gate.assault.side !== "watch" ? `Thành còn ${Math.ceil(gate.assault.left * 100)}%` : rings[gate.ring] > now ? duration((rings[gate.ring] - now) / 1000).split(" ").slice(0, 4).join(" ") : "cần cả hội", open: () => lookAtPass(gate) }] : []),
-    ...(boss && boss.at > now && !bosses.list.length ? [{ key: "trum", icon: "trum" as const, title: `${BOSS[boss.boss].name} tới sau`, note: duration((boss.at - now) / 1000).split(" ").slice(0, 4).join(" "), open: () => setPanel({ kind: "bosses" }) }] : []),
+    ...(boss && boss.at > now && !bosses.list.length ? [{ key: "trum", icon: "trum" as const, title: `${bossName(boss.boss, boss.mini)} tới sau`, note: duration((boss.at - now) / 1000).split(" ").slice(0, 4).join(" "), open: () => setPanel({ kind: "bosses" }) }] : []),
     ...(storm && nature.on ? [{ key: "troi", icon: "mua" as const, title: "Thiên tai sau", note: duration((storm.strikeAt - now) / 1000).split(" ").slice(0, 4).join(" "), open: () => setPanel({ kind: "nature" }) }] : []),
     // Người mới dễ thấy game vắng: chỉ đường vào liên minh sau vài nhiệm vụ đầu.
     ...(!ally && camp.claimed.length >= 3 ? [{ key: "lien-minh", icon: "lien_minh" as const, title: "Chưa có liên minh.", note: "Vào một nhóm để được giúp", open: () => setPanel({ kind: "alliance" }) }] : []),
@@ -789,7 +789,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
           <BossCard
             key={targetBoss.id} boss={targetBoss} spot={target?.spot ?? null} camp={camp} units={units} now={now} run={run} onClose={() => setTarget(null)} onFace={(i) => { if (targetBoss.spots.length > 1) lookAtBoss(targetBoss, i); }}
             nameOf={(u) => `Đạo ${armies.indexOf(u) + 1}`}
-            onDispatch={(face) => { setPanel({ kind: "dispatch", target: target!, mission: { title: `Đánh ${BOSS[targetBoss.boss].name}`, boss: { id: targetBoss.id, face }, at: tileOf(targetBoss.spots[0]!), crew: armies.filter((u) => canSend(u) && !isFleet(u.army!.troops) && !isAirborne(u.army!.troops)).map((u) => u.id) } }); }}
+            onDispatch={(face) => { setPanel({ kind: "dispatch", target: target!, mission: { title: `Đánh ${bossName(targetBoss.boss, targetBoss.mini)}`, boss: { id: targetBoss.id, face }, at: tileOf(targetBoss.spots[0]!), crew: armies.filter((u) => canSend(u) && !isFleet(u.army!.troops) && !isAirborne(u.army!.troops)).map((u) => u.id) } }); }}
           />
         )}
         {view === "map" && target && !target.region && !target.bossId && (

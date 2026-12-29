@@ -548,6 +548,8 @@ button.bubble { padding: 0; cursor: pointer; pointer-events: auto; }
 dialog.gift-notice { width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; border: 0; color: inherit; }
 .gift-notice > .gift-box { max-height: calc(100dvh - 40px); grid-template-rows: auto minmax(0, 1fr) auto auto; }
 .gift-box header { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.gift-list .icon[data-item^="manh:"] { border: 2px solid #8944b4; background: #e1c4ef; border-radius: 7px; }
+.gift-list .icon[data-item="manh:huyen_thoai"] { border-color: #ba730c; background: #ffdc86; }
 .gift-list { display: grid; align-content: start; gap: 14px; overflow-y: auto; overscroll-behavior: contain; }
 @media (max-height: 460px) {
   .gift-notice { padding: 8px; }

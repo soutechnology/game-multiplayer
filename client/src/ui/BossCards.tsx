@@ -1,6 +1,6 @@
 import { useState } from "react";
 import {
-  BOSS, BOSSES, BOSS_GEAR, GEAR, GEAR_RULE, MOVE_ORDER, gearName, BOSS_REWARD, BOSS_RULE, FACTIONS, FACTION_NAME, LAST_TALE, RESOURCES, RESOURCE_NAME,
+  BOSS, BOSSES, BOSS_GEAR, GEAR, GEAR_RULE, MOVE_ORDER, gearName, BOSS_REWARD, BOSS_RULE, ROAM, bossName, FACTIONS, FACTION_NAME, LAST_TALE, RESOURCES, RESOURCE_NAME,
   bossEarned, bossTripCost, canPay, rewardBag,
   type Boss, type BossesView, type BossView, type CampState, type OwnUnit, type PlayerInfo, type Report,
 } from "@game/shared";
@@ -54,7 +54,7 @@ const joined = ({ me }: BossView) => me.minutes > 0 || me.trips > 0 || me.tripAt
 /** Dải báo ở đầu màn hình khi có trùm. */
 export function BossBanner({ bosses, open, now, onShow }: { bosses: BossesView; /** Thẻ của trùm này đang mở thì thôi báo, vì thẻ đã nói đủ. */ open: string | undefined; now: number; onShow: (b: BossView) => void }) {
   return bosses.list.filter((b) => b.id !== open).map((b) => {
-    const { name } = BOSS[b.boss];
+    const name = bossName(b.boss, b.mini);
     const { text, urgent } = advice(b, now);
     return (
       <div key={b.id} className={`nature-banner boss-banner ${urgent && joined(b) ? "danger" : ""}`} role="status">
@@ -93,7 +93,8 @@ export function BossCard({ boss: b, spot, camp, units, now, run, nameOf, onFace,
   nameOf: (u: OwnUnit) => string;
   /** Vừa chọn một chỗ đứng. */ onFace: (face: number) => void; onDispatch: (face: number) => void; onClose: () => void;
 }) {
-  const { name, faces, rule } = BOSS[b.boss];
+  const { faces, rule } = BOSS[b.boss];
+  const name = bossName(b.boss, b.mini);
   const [picked, setPicked] = useState(spot);
   const mine = units.filter((u) => u.army?.task.kind === "boss" && u.army.task.boss === b.id);
   const faceOf = (u: OwnUnit) => (u.army!.task.kind === "boss" ? u.army!.task.face : 0);
@@ -144,7 +145,7 @@ export function BossCard({ boss: b, spot, camp, units, now, run, nameOf, onFace,
           )}
         </>
       )}
-      {open && <p className="muted">{me.paid ? "Tuần này bạn đã nhận thưởng của trùm này rồi." : bossEarned(me, b.lootUntil !== null) ? "Bạn đã đủ phần nhận thưởng." : `Hạ được trùm thì ai góp sức cũng có thưởng. Nếu trùm rút đi thì phải đánh đủ ${BOSS_RULE.fight} phút (đã được ${one.format(me.minutes)}) hoặc chở đủ ${BOSS_RULE.trips} chuyến (đã được ${me.trips}).`} {num(b.fighters)} người đang đánh.</p>}
+      {open && <p className="muted">{me.paid ? (b.mini ? "Bạn đã nhận thưởng lượt này rồi." : "Tuần này bạn đã nhận thưởng của trùm này rồi.") : bossEarned(me, b.lootUntil !== null) ? "Bạn đã đủ phần nhận thưởng." : `Hạ được trùm thì ai góp sức cũng có thưởng. Nếu trùm rút đi thì phải đánh đủ ${BOSS_RULE.fight} phút (đã được ${one.format(me.minutes)}) hoặc chở đủ ${BOSS_RULE.trips} chuyến (đã được ${me.trips}).`} {num(b.fighters)} người đang đánh.</p>}
       {!open && <p className="muted">{rule}</p>}
     </div>
   );
@@ -163,18 +164,19 @@ export function BossPanel({ bosses, camp, player, now, onShow, onClose }: { boss
       <div className="col">
       {bosses.list.map((b) => (
         <article key={b.id} className="report">
-          <header><strong>{BOSS[b.boss].name}</strong><span>{now < b.openAt ? `tới sau ${left(b.openAt, now)}` : `còn ${percent(b.left)} máu`}</span></header>
+          <header><strong>{bossName(b.boss, b.mini)}</strong><span>{now < b.openAt ? `tới sau ${left(b.openAt, now)}` : `còn ${percent(b.left)} máu`}</span></header>
           <p>{advice(b, now).text}</p>
           <button className="primary" onClick={() => onShow(b)}>Tới chỗ trùm</button>
         </article>
       ))}
-      {next ? <p><b>Lượt tới:</b> {BOSS[next.boss].name}, {clock.format(next.at)}, còn {left(next.at, now)}.{bosses.next.length > 1 && ` Sau đó: ${bosses.next.slice(1).map((s) => clock.format(s.at)).join("; ")}.`}</p> : bosses.list.length === 0 && <p className="muted">Chưa có lượt trùm nào sắp tới.</p>}
-      <p className="muted">Trùm vào thứ Bảy, hai tuần một lần, mỗi lượt kéo dài tối đa {BOSS_RULE.lasts} phút. Quân đánh trùm không chết, chỉ bị thương nhẹ.</p>
+      {next ? <p><b>Lượt tới:</b> {bossName(next.boss, next.mini)}, {clock.format(next.at)}, còn {left(next.at, now)}.{bosses.next.length > 1 && ` Sau đó: ${bosses.next.slice(1).map((s) => clock.format(s.at)).join("; ")}.`}</p> : bosses.list.length === 0 && <p className="muted">Chưa có lượt trùm nào sắp tới.</p>}
+      <p className="muted">Trùm lớn vào thứ Bảy, hai tuần một lần. Ngày thường có tàn ảnh trùm dạo ở vòng ngoài, máu ít hơn. Mỗi lượt kéo dài tối đa {BOSS_RULE.lasts} phút. Quân đánh trùm không chết, chỉ bị thương nhẹ.</p>
 
       <h3>Phần thưởng</h3>
       <p>Hạ được trùm thì ai có quân đánh hoặc có chở tiếp tế đều được thưởng. Trùm rút đi mà chưa gục thì phải đánh đủ {BOSS_RULE.fight} phút hoặc chở đủ {BOSS_RULE.trips} chuyến. Phần thưởng gồm:</p>
       <Prize bag={rewardBag(camp, BOSS_REWARD.trips)} minutes={BOSS_REWARD.minutes} moveOrders={MOVE_ORDER.boss} />
       <p>Thêm {BOSS_REWARD.shards.su_thi} mảnh tướng sử thi và {BOSS_REWARD.shards.huyen_thoai} mảnh tướng huyền thoại. Ai cũng được như nhau, mỗi trùm một lần trong tuần. Máu trùm tính theo số người còn chơi và sức quân trung bình của cả máy chủ.</p>
+      <p><b>Trùm dạo</b> thưởng nhỏ hơn, mỗi lượt một lần: khoảng {Math.round((ROAM.trips / BOSS_REWARD.trips) * 100)}% tài nguyên của trùm lớn, {ROAM.minutes} phút rút ngắn, {ROAM.shards.su_thi} mảnh sử thi và {ROAM.shards.huyen_thoai} mảnh huyền thoại. Không có trang bị và Điểm Triều.</p>
       <p>Kèm theo là một món trang bị cho tướng: {odd(1 - bosses.odds.tot - bosses.odds.quy)} bậc Thường, {odd(bosses.odds.tot)} bậc Tốt, {odd(bosses.odds.quy)} bậc Quý. Nhận {GEAR_RULE.luck} món liền mà chưa có Quý thì món sau chắc chắn Quý. Đeo ở mục Tướng.</p>
 
       </div>
@@ -199,18 +201,18 @@ export function BossPanel({ bosses, camp, player, now, onShow, onClose }: { boss
 }
 
 type BossReportData = Extract<Report, { kind: "boss" }>;
-export const bossHeadline = ({ boss, won, heard, share }: BossReportData): string =>
-  heard ? `Người Giữ Đáy buông xiên và rút đi` : won ? `Đã hạ ${BOSS[boss].name}` : `${BOSS[boss].name} rút đi, đã đánh ${percent(share)} máu`;
+export const bossHeadline = ({ boss, mini, won, heard, share }: BossReportData): string =>
+  heard ? `Người Giữ Đáy buông xiên và rút đi` : won ? `Đã hạ ${bossName(boss, mini)}` : `${bossName(boss, mini)} rút đi, đã đánh ${percent(share)} máu`;
 
-export function BossReport({ report: { boss, won, share, points, part, paid, reward } }: { report: BossReportData }) {
+export function BossReport({ report: { boss, mini, won, share, points, part, paid, reward } }: { report: BossReportData }) {
   return (
     <>
       <p>Bạn đã đánh {one.format(part.minutes)} phút và chở {part.trips} chuyến tiếp tế.{points > 0 && ` Phe được ${num(points)} Điểm Triều.`}{!won && ` Trùm mất ${percent(share)} máu.`}</p>
       {reward ? <p>Được {[...RESOURCES.filter((r) => reward.bag[r]).map((r) => `${num(reward.bag[r]!)} ${RESOURCE_NAME[r].toLowerCase()}`), `${reward.minutes} phút rút ngắn`, `${reward.shards.su_thi} mảnh tướng sử thi`].join(", ")} và {reward.shards.huyen_thoai} mảnh tướng huyền thoại.</p>
-        : <p className="muted">{paid ? "Tuần này bạn đã nhận thưởng của trùm này rồi." : won ? "Bạn chưa góp sức trong trận này nên không có thưởng." : `Trùm chưa gục nên cần đánh đủ ${BOSS_RULE.fight} phút hoặc chở đủ ${BOSS_RULE.trips} chuyến mới có thưởng.`}</p>}
+        : <p className="muted">{paid ? (mini ? "Bạn đã nhận thưởng lượt này rồi." : "Tuần này bạn đã nhận thưởng của trùm này rồi.") : won ? "Bạn chưa góp sức trong trận này nên không có thưởng." : `Trùm chưa gục nên cần đánh đủ ${BOSS_RULE.fight} phút hoặc chở đủ ${BOSS_RULE.trips} chuyến mới có thưởng.`}</p>}
       {reward?.moveOrders && <p>Thêm {reward.moveOrders} {MOVE_ORDER.name}.</p>}
       {reward?.gear && <p className="gear-drop"><GearImage {...reward.gear} /><span>Trang bị: <b className={`grade ${reward.gear.grade}`}>{gearName(reward.gear.kind, reward.gear.grade)}</b>. {reward.gear.kind ? "Đeo cho tướng ở mục Tướng." : "Vào mục Tướng, mở Trang bị để chọn loại."}</span></p>}
-      {won && <p className="lore">{BOSS[boss].tale}</p>}
+      {won && !mini && <p className="lore">{BOSS[boss].tale}</p>}
     </>
   );
 }

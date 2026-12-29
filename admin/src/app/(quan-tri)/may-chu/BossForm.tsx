@@ -7,10 +7,11 @@ import { changeSetting } from "../../../lib/actions.ts";
 import { SaveBar } from "./SaveBar.tsx";
 import { typed } from "./words.ts";
 
-/** Giờ mở và máu của các trùm thứ Bảy. */
+/** Giờ mở và máu của trùm thứ Bảy và trùm dạo. */
 export function BossForm({ version, value }: { version: number; value: Setting<"trum"> }) {
   const [on, setOn] = useState(value.bat);
   const [hours, setHours] = useState(value.gio.join(", "));
+  const [roam, setRoam] = useState(value.gio_dao.join(", "));
   const [health, setHealth] = useState(String(Math.round(value.mau * 100)));
   const [good, setGood] = useState(String(Math.round(value.ti_le.tot * 1000) / 10));
   const [rare, setRare] = useState(String(Math.round(value.ti_le.quy * 1000) / 10));
@@ -20,12 +21,13 @@ export function BossForm({ version, value }: { version: number; value: Setting<"
       <Switch checked={on} onChange={(e) => setOn(e.target.checked)} label="Bật trùm theo lịch" />
       <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md">
         <TextInput label="Giờ mở trong ngày" value={hours} onChange={(e) => setHours(e.target.value)} description="Giờ Việt Nam, cách nhau bằng dấu phẩy. Mỗi người chỉ nhận thưởng một lần trong tuần" />
+        <TextInput label="Giờ trùm dạo mỗi ngày" value={roam} onChange={(e) => setRoam(e.target.value)} description="Tàn ảnh trùm vòng ngoài, thưởng nhỏ mỗi lượt. Ngày có trùm thứ Bảy thì nghỉ. Để trống là tắt" />
         <TextInput label="Máu trùm (%)" type="number" min={5} max={500} value={health} onChange={(e) => setHealth(e.target.value)} description="100 là như kịch bản, máu tự tính theo số người còn chơi và sức quân trung bình của máy chủ" />
         <TextInput label="Trang bị rớt ra bậc Tốt (%)" type="number" step="any" min={0} max={100} value={good} onChange={(e) => setGood(e.target.value)} description="Phần còn lại sau Tốt và Quý là bậc Thường" />
         <TextInput label="Trang bị rớt ra bậc Quý (%)" type="number" step="any" min={0} max={100} value={rare} onChange={(e) => setRare(e.target.value)} description="Bốn món liền chưa có Quý thì món thứ năm chắc chắn Quý" />
       </SimpleGrid>
       </Paper>
-      <SaveBar name="trum" version={version} value={value} draft={{ bat: on, gio: hours.split(",").map(typed), mau: typed(health) / 100, ti_le: { tot: typed(good) / 100, quy: typed(rare) / 100 } }} />
+      <SaveBar name="trum" version={version} value={value} draft={{ bat: on, gio: hours.split(",").map(typed), gio_dao: roam.trim() ? roam.split(",").map(typed) : [], mau: typed(health) / 100, ti_le: { tot: typed(good) / 100, quy: typed(rare) / 100 } }} />
     </>
   );
 }
