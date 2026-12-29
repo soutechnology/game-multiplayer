@@ -1,6 +1,6 @@
 import {
   TERMS_VERSION, ALLY_LINE, claimAt, BAD_MESSAGE, CHAT, CHOOSING, CHUNK, DEFAULT_TUNING, FOG_CELL, applyCraftRules, applyEvents, applyFlameRules, applySupply, applyTuning, craftRules, flameRules, type FlameRules, marchAt, noBosses, settle,
-  type MyFeedback, type AllyLine, type AllyListing, type AllyNews, type AllyState, type BossesView, type AuthResult, type ChatGroup, type ChatLine, type CampState, type ClientMessage, type Command, type CraftRules, type Faction, type FactionsResult, type FlagView, type Leader, type Origin, type OtherEntity, type PassView, type Outpost, type Wharf, type OwnUnit, type PlayerInfo, type RankBoard, type RecoveryResult, type Report, type ServerList, type ServerMessage, type NatureView, type Ring, type SiegeView, type SignupProof, type SignupPuzzle, type TributeView, type Good, type Site, type SpiralView, type TradeState, type TradeView, type Tuning,
+  type MyFeedback, type AllyLine, type AllyListing, type AllyNews, type AllyState, type BossesView, type AuthResult, type ChatGroup, type ChatLine, type CampState, type ClientMessage, type Command, type CraftRules, type Faction, type FerryTransfer, type FactionsResult, type FlagView, type Leader, type Origin, type OtherEntity, type PassView, type Outpost, type Wharf, type OwnUnit, type PlayerInfo, type RankBoard, type RecoveryResult, type Report, type ServerList, type ServerMessage, type NatureView, type Ring, type SiegeView, type SignupProof, type SignupPuzzle, type TributeView, type Good, type Site, type SpiralView, type TradeState, type TradeView, type Tuning,
 } from "@game/shared";
 
 /** App đóng gói đặt VITE_SERVER_URL; bản web dùng chính địa chỉ đang mở. */
@@ -173,6 +173,12 @@ interface Pending {
 
 /** Bản sao trạng thái máy chủ gửi về. Client chỉ hiển thị, không tự tính kết quả. */
 export class GameClient {
+  private readonly ferryTransfers: { transfer: FerryTransfer; received: number }[] = [];
+
+  takeFerryTransfers() {
+    return this.ferryTransfers.splice(0).filter(({ received }) => performance.now() - received < 1200);
+  }
+
   readonly others = new Map<string, OtherEntity>();
   readonly sites = new Map<string, Site>();
   readonly cells = new Map<string, Uint8Array>();
@@ -366,6 +372,7 @@ export class GameClient {
       case "welcome":
         this.retry = 0;
         void checkVersion();
+        this.ferryTransfers.length = 0;
         this.others.clear();
         this.sites.clear();
         if (this.bestRoundTrip === Infinity) this.clockOffset = message.now - Date.now();
@@ -410,6 +417,10 @@ export class GameClient {
             ? this.snapshot.units.map((u) => (u.id === message.unit.id ? message.unit : u))
             : [...this.snapshot.units, message.unit],
         });
+        break;
+      case "ferryTransfer":
+        this.ferryTransfers.push({ transfer: message.transfer, received: performance.now() });
+        if (this.ferryTransfers.length > 12) this.ferryTransfers.shift();
         break;
       case "unitGone":
         this.update({ units: this.snapshot.units.filter((u) => u.id !== message.id) });
