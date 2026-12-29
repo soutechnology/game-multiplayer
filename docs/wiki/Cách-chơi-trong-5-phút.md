@@ -17,7 +17,7 @@ Mỗi việc bạn làm đều cho điểm một trong năm nghề. Đủ điể
 | Bậc Trại | Bạn có | Nên làm |
 | --- | --- | --- |
 | 0 đến 5 | 1 đạo, 300 lính trở lên | Dựng Bãi Hái Lượm, Bãi Đốn Gỗ, Bãi Tập Giáo. Làm theo ô nhiệm vụ. Vào liên minh |
-| 6 đến 13 | 2 đạo | Có Sào Vót, Lao Dây, Cưỡi Mai để chọn quân khắc chế. Dựng Vòng Kể Chuyện, học lính bậc 2 ở Bậc Trại 10 |
+| 6 đến 13 | 2 đạo | Có Sào Vót, Lao Dây, Cưỡi Mai để chọn quân khắc chế. Dựng Hang Bí Truyền, học lính bậc 2 ở Bậc Trại 10 |
 | 14 đến 23 | 2 rồi 3 đạo | Đóng thuyền, luyện quân vùng, bắt đầu thử Biên viễn. Lính bậc 3 ở Bậc Trại 22 |
 | 24 đến 35 | 3 rồi 4 đạo | Dựng Vách Tổ để có quân bay, vào Đáy cạn lấy mỏ lớn |
 | Từ 36 | 4 rồi 5 đạo | Lính bậc 4 và bậc 5, tranh Rốn Nước cùng cả phe |

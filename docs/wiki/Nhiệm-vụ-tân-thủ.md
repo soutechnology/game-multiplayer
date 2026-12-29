@@ -38,7 +38,7 @@ Có 36 nhiệm vụ trong 4 chương. Chương sau mở khi đã nhận hết th
 
 | Số | Việc | Vì sao | Quà riêng |
 | --- | --- | --- | --- |
-| 21 | Dựng Vòng Kể Chuyện | Thú lớn mạnh hơn quân mình. Người già biết cách ghè đá sắc hơn. | 50 thức ăn, 150 gỗ |
+| 21 | Dựng Hang Bí Truyền | Thú lớn mạnh hơn quân mình. Người già biết cách ghè đá sắc hơn. | 50 thức ăn, 150 gỗ |
 | 22 | Dựng Bãi Tập Ném | Đánh gần thì bị khắc chế. Cần người đánh được từ xa. | 50 thức ăn, 150 gỗ |
 | 23 | Dựng Hàng Rào Trại | Trại trống trải, đêm đến thú vào được. | 50 thức ăn, 150 gỗ |
 | 24 | Lên Bậc Trại 10 | Trại đủ lớn mới nuôi được lính bậc 2. | 7.000 thức ăn, 7.000 gỗ, 3.500 đá |
