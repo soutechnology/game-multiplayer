@@ -133,7 +133,7 @@ sudo bash may-chu.sh mo-cua "2027-01-10 19:00"
 
 - Giờ ghi theo giờ Việt Nam. Trước giờ đó chưa ai đăng ký được.
 - Nếu đã có nhân vật chơi thử, lệnh hỏi lại rồi **xóa sạch** để mọi người bắt đầu bằng nhau. Quản trị viên và cấu hình được giữ, và có một bản sao lưu trước khi xóa.
-- Lịch mùa 1 tính từ giờ mở: ngày 8 học được quân vùng, ngày 16 mở ải vào Biên viễn, ngày 31 ải vào Đáy cạn, ngày 46 ải vào Rốn Nước, mùa dài 70 ngày. Mục nào đã tự chỉnh trong trang quản trị thì giữ số đã chỉnh. Lệnh in ra ngày giờ cụ thể.
+- Lịch mùa 1 tính từ giờ mở: ngày 8 học được quân vùng, ngày 11 mở ải vào Biên viễn, ngày 21 ải vào Đáy cạn, ngày 31 ải vào Rốn Nước, mùa dài 70 ngày. Mục nào đã tự chỉnh trong trang quản trị thì giữ số đã chỉnh. Lệnh in ra ngày giờ cụ thể.
 - Chưa tới ngày mở thì chạy lại lệnh để dời ngày.
 
 ## 6. Việc hằng ngày
