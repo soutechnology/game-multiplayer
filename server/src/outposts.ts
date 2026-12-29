@@ -55,6 +55,7 @@ export class Outposts {
       throw new CommandError(fleet ? "Trại nổi phải dựng trên mặt nước thoáng." : "Chỗ này không dựng doanh trại được.");
     }
     world.requireOpen(x, y, now, player, fleet);
+    world.passes.requireClear(x, y);
     const land = landOwner(x, y);
     if (land && land !== player.faction) throw new CommandError("Đây là vùng nhà của phe khác, không dựng doanh trại được.");
     if (this.near(x, y, OUTPOST.gap)) throw new CommandError("Chỗ này sát doanh trại khác quá.");

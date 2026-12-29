@@ -54,6 +54,19 @@ describe("cửa ải", () => {
     }
   });
 
+  it("đất quanh pháo đài là của cửa ải: không dời trại hay dựng doanh trại đè lên được", async () => {
+    const [an] = await ready(OPEN, EASY, ["Anh", "sa_lu"]) as [Device];
+    const at = gate(an);
+    const { terrain } = await terrainNow();
+    // Ngay ô của ải, và một ô cạnh ải về phía vùng nhà.
+    const out = 1 + 7 / Math.hypot(at.x, at.y);
+    const [bx, by] = terrain.nearest(Math.round(at.x * out), Math.round(at.y * out), (tx, ty) => terrain.onMainland(tx, ty))!;
+    for (const [x, y] of [[at.x, at.y], [bx, by]] as const) {
+      expect(await an.command({ t: "relocate", x, y, item: true }), `${x},${y}`).toContain("đất của Ải Ngoài");
+      expect(await an.command({ t: "dispatch", troops: { "vach_da:1": 100 }, x, y, found: true }), `${x},${y}`).toContain("đất của Ải Ngoài");
+    }
+  });
+
   it("chưa tới ngày mở thì chưa ai phát lệnh công được, Ải Ngoài của phe khác không thấy", async () => {
     const [an] = await ready({ bien_vien: 16, day_can: 31, ron_nuoc: 46 }, EASY, ["Anh", "sa_lu"]) as [Device];
     await found(an);
