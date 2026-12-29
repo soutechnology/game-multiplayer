@@ -78,7 +78,7 @@ Khi làm tiếp thì sửa game theo thiết kế, trừ dòng ghi khác.
 
 | Chỗ khác | Thiết kế | Game đang chạy |
 | --- | --- | --- |
-| Mở vùng giữa | Ngày 15, 29, 50 | Ải mở ngày 16, 31, 46 và phải có hội chiếm mới qua được. Đổi được bằng cấu hình `ngay_mo_vung` và `cua_ai` |
+| Mở vùng giữa | Ngày 15, 29, 50 | Ải mở ngày 11, 21, 31 và phải có hội chiếm mới qua được. Đổi được bằng cấu hình `ngay_mo_vung` và `cua_ai` |
 | Quân vùng | Học từ ngày 8 | Học được ngay để chơi thử, đổi được trong trang quản trị, mục Cài đặt máy chủ |
 | Mảnh tướng | Từ nhiệm vụ ngày, tuần, trùm, truyện | Trận thắng thú đầu tiên mỗi ngày cho 6 mảnh sử thi và 3 mảnh huyền thoại, mỗi trùm cho 10 và 5 mảnh, tạm thay các nguồn chưa có |
 | Mặt biển | Rộng rồi rút dần vào ngày 29 và 50 lúc 20:00 | Rút đúng lúc vành mở. Mặc định mọi vành mở ngay để chơi thử, nên muốn thấy biển rút thì đặt ngày mở trong mục Cài đặt máy chủ |

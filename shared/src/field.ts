@@ -45,6 +45,8 @@ export const OUTPOST = {
   reach: 60,
   /** Cách doanh trại khác, trại và cờ ít nhất chừng này ô. */
   gap: 5,
+  /** Và cách mỏ, bãi, bầy thú hơn chừng này ô. */
+  siteGap: 2,
   vision: 14,
   /** Quân nghỉ trong doanh trại đánh trả mạnh hơn chừng này. */
   guard: 0.1,
