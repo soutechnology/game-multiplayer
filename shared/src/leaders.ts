@@ -25,6 +25,8 @@ export interface LeaderState {
   /** Đã tử trận, chờ tuyển lại. level: cấp lúc mất, chỉ để ghi nhớ, vì tuyển lại là làm lại từ cấp 1. */
   fallen: Partial<Record<General, { level: number; at: number }>>;
   shards: Record<Rarity, number>;
+  /** Ngày chơi gần nhất đã nhận mảnh từ bầy đầu đàn. */
+  alphaDay?: number;
   /** Số trận thắng thú để tính mảnh, và ngày đã nhận quà trận thắng đầu tiên. */
   wins: number;
   day: number;
