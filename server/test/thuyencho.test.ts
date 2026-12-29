@@ -54,9 +54,17 @@ describe("thuyền chở quân", () => {
     expect(Math.hypot(ferry!.x - water[0] - 0.5, ferry!.y - water[1] - 0.5)).toBeLessThan(3);
     expect(await after.command({ t: "board", unitId: army, fleet: ferry!.id })).toBeNull();
     expect(after.units.get(ferry!.id)!.army!.cargo!.troops).toEqual({ "vach_da:1": 5000 });
+    expect(after.all("ferryTransfer").at(-1)?.transfer).toMatchObject({
+      kind: "board", unitId: army, branch: "vach_da",
+      from: { x: land[0] + 0.5, y: land[1] + 0.5 }, to: { x: ferry!.x, y: ferry!.y },
+    });
     expect(await after.command({ t: "land", unitId: ferry!.id, x: land[0], y: land[1] })).toBeNull();
     const landed = [...after.units.values()].find((u) => u.kind === "army")!;
     expect(landed.army).toMatchObject({ troops: { "vach_da:1": 5000 }, crossed: true });
+    expect(after.all("ferryTransfer").at(-1)?.transfer).toMatchObject({
+      kind: "land", unitId: landed.id, branch: "vach_da",
+      from: { x: ferry!.x, y: ferry!.y }, to: { x: landed.x, y: landed.y },
+    });
     expect(ferries(after)).toHaveLength(2);
   }, 60_000);
 

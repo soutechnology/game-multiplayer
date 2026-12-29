@@ -4,7 +4,7 @@ import {
   PASS, PASS_NAME, BARRIER, FERRY, barrierAt, RELOCATE, MOVE_ORDER, applyFlameRules, applySupply, supply, flameRules, grantView, FLAG, LOOT, MINE, RING, RINGS, DEED_LIMIT, applyCraftRules, campForce, campRow, campScale, craftRules, doneToday, earn, applyEvents, eventSetting, tally, findRegion, marchBoost, marksOf, quirk, worldDay, dropShield, FACES, facePoint, newbieDays, ringAt, safeUntil, takeGems, NEARBY, ALPHA, huntLimit, homeDepth, DEFAULT_TUNING, applyTuning, readTuning, tuning, canPay, isWarLand, settle, starvedFrom, tripMinutes, tripsToBag, rewardBag, wardCapacity, jobTroops,
   Nickname, type Army, type Bag, battleEnd, type BattleResult, type BattleSide, type CampState, type Cell, type Faction, type FogBlock, type General, type Lead, type Leader, type March, type Motion, type Origin, type OtherEntity, type OwnUnit, type PlayerInfo, type Point,
   localEvent, natureDue, zoneOf,
-  type Ring, type Foe, type Ground, type Good, type Goods, type Haul, type Tuning, type Report, type Resource, type ServerMessage, type Troop, type Troops, type UnitKind, LOG_KEEP_DAYS, plunderBag, bagPoints, addBags, RESOURCES, RESOURCE_NAME,
+  type FerryTransfer, type Ring, type Foe, type Ground, type Good, type Goods, type Haul, type Tuning, type Report, type Resource, type ServerMessage, type Troop, type Troops, type UnitKind, LOG_KEEP_DAYS, plunderBag, bagPoints, addBags, RESOURCES, RESOURCE_NAME,
 } from "@game/shared";
 import { randomInt, randomUUID } from "node:crypto";
 import { sql, type Transaction } from "kysely";
@@ -127,6 +127,7 @@ export interface Draft {
   readonly camp: CampState;
   readonly units: Map<string, UnitChange>;
   readonly removed: Set<string>;
+  ferryTransfer?: FerryTransfer;
   /** taken: số điểm lấy bớt ở mỗi chỗ. */
   readonly sites: { site: SiteState; taken: number; backAt: number }[];
   /** Doanh trại vừa dựng và vừa mất. */
@@ -878,6 +879,11 @@ export class World {
       fleet.army.food += army.food;
       draft.units.delete(unit.id);
       draft.removed.add(unit.id);
+      if (ferry) draft.ferryTransfer = {
+        kind: "board", unitId: unit.id, branch: mainBranch(army),
+        ...(leaders && { chief: leaders.chief }),
+        from: { x: unit.x, y: unit.y }, to: { x: fleet.x, y: fleet.y },
+      };
     });
   }
 
@@ -903,7 +909,13 @@ export class World {
       delete army.cargo;
       if (army.ferry) army.ferry = { hp: army.ferry.hp, max: army.ferry.max, readyAt: army.ferry.readyAt };
       const id = randomUUID();
-      draft.units.set(id, { id, kind: "army", x: x + 0.5, y: y + 0.5, march: null, army: { ...cargo, ...(army.ferry && { crossed: true as const }), task: { kind: "hold" }, load: null, food, vigor: steer(army.vigor, vigorRate({ recover: vigorRecovery(draft.camp) }, this.pace), draft.now, this.pace) } });
+      const landed: StoredArmy = { ...cargo, ...(army.ferry && { crossed: true }), task: { kind: "hold" }, load: null, food, vigor: steer(army.vigor, vigorRate({ recover: vigorRecovery(draft.camp) }, this.pace), draft.now, this.pace) };
+      draft.units.set(id, { id, kind: "army", x: x + 0.5, y: y + 0.5, march: null, army: landed });
+      if (army.ferry) draft.ferryTransfer = {
+        kind: "land", unitId: id, branch: mainBranch(landed),
+        ...(cargo.leaders && { chief: cargo.leaders.chief }),
+        from: { x: fleet.x, y: fleet.y }, to: { x: x + 0.5, y: y + 0.5 },
+      };
     });
   }
 
@@ -1044,6 +1056,7 @@ export class World {
       this.releaseSites(id, null);
       this.sendTo(player.id, { t: "unitGone", id });
     }
+    if (draft.ferryTransfer) this.sendTo(player.id, { t: "ferryTransfer", transfer: draft.ferryTransfer });
     this.showSites(draft.sites.map((s) => s.site));
     for (const { site } of draft.sites) {
       if (site.content.kind !== "beast" || !site.content.band) continue;
