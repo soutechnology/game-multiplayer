@@ -426,6 +426,8 @@ export const ORIGIN: Record<Origin, { name: string; perk: string; gather?: Parti
 /** Năm tướng chọn được lúc tạo nhân vật. */
 export const LEADERS = ["kieu_thanh_moc", "do_thach_kien", "le_hai_trieu", "ma_phi_van", "sa_nhuoc_lan"] as const;
 export type Leader = (typeof LEADERS)[number];
+/** Ô cài cặp tướng thứ i mở khi Bậc Trại tới mức này. */
+export const PAIR_SLOT_MARKS = [0, 5, 10, 15, 20, 30] as const;
 export const GENERALS = [...LEADERS, "lam_truc_vi", "ho_ne_sinh", "trinh_bach_lang", "quach_mai", "cat_tham", "vong_trieu", "dang_yen_ba", "bui_cu_moc", "mac_ung_phong", "dinh_lac_nham", "ta_nhiet_van"] as const;
 export type General = (typeof GENERALS)[number];
 export type Rarity = "su_thi" | "huyen_thoai";

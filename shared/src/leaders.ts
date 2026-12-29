@@ -1,4 +1,4 @@
-import { BOND, BRANCH, GENERAL, GENERALS, GENERAL_LEVEL, SHARDS, SKILLS, SKILL_MAX, gameDay, forceOfRole, isFlyerRole, isShipRole, roleName, type Force, type General, type Ground, type Branch, type Leader, type Rarity, type Role, type Tier } from "./balance.ts";
+import { BOND, BRANCH, GENERAL, GENERALS, GENERAL_LEVEL, SHARDS, SKILLS, SKILL_MAX, gameDay, PAIR_SLOT_MARKS, forceOfRole, isFlyerRole, isShipRole, roleName, type Force, type General, type Ground, type Branch, type Leader, type Rarity, type Role, type Tier } from "./balance.ts";
 import type { CampState, Troops } from "./camp.ts";
 import { countTroops, parseTroop, troopKey } from "./camp.ts";
 import { forceOf, slowest } from "./squad.ts";
@@ -29,6 +29,8 @@ export interface LeaderState {
   wins: number;
   day: number;
   gear: GearState;
+  /** Cặp tướng người chơi cài sẵn để xuất quân, theo thứ tự ưu tiên. */
+  pairs: Lead[];
 }
 
 /** Tướng dẫn một đạo quân. */
@@ -43,12 +45,27 @@ export interface LeadSide {
 
 export const freshLeader = (): OwnedLeader => ({ level: 1, exp: 0, skills: [1, 1, 1, 1], ground: null, hp: fullMeter(0), heldUntil: 0 });
 export const newLeaders = (first?: Leader): LeaderState => ({
-  owned: first ? { [first]: freshLeader() } : {}, fallen: {}, shards: { su_thi: 0, huyen_thoai: 0 }, wins: 0, day: 0, gear: noGear(),
+  owned: first ? { [first]: freshLeader() } : {}, fallen: {}, shards: { su_thi: 0, huyen_thoai: 0 }, wins: 0, day: 0, gear: noGear(), pairs: [],
 });
 export const ownedLeaders = (camp: CampState) => GENERALS.filter((g) => camp.leaders.owned[g]);
 
 // ------------------------------------------------------------------ Chiêu mộ và rèn
 
+/** Số ô cài cặp tướng đang mở. */
+export const pairSlots = (camp: CampState) => PAIR_SLOT_MARKS.filter((m) => marksOf(camp) >= m).length;
+export function pairsBlocked(camp: CampState, pairs: readonly Lead[]): string | null {
+  if (pairs.length > pairSlots(camp)) return `Bậc Trại hiện chỉ cài được ${pairSlots(camp)} cặp tướng.`;
+  const seen = new Set<string>();
+  for (const { chief, deputy } of pairs) {
+    if (chief === deputy) return "Tướng chính và phó tướng phải là hai người.";
+    const missing = [chief, deputy].find((g) => g && !camp.leaders.owned[g] && !camp.leaders.fallen[g]);
+    if (missing) return `Bạn chưa có ${GENERAL[missing].name}.`;
+    const key = `${chief}:${deputy ?? ""}`;
+    if (seen.has(key)) return "Cặp này đã có trong danh sách.";
+    seen.add(key);
+  }
+  return null;
+}
 const shardCost = (general: General, legend: number) => Math.ceil(legend * (GENERAL[general].rarity === "su_thi" ? SHARDS.epicShare : 1));
 export const unlockCost = (general: General) => shardCost(general, SHARDS.unlock);
 /** Số mảnh để kỹ năng này lên cấp kế. null là đã cao nhất. */

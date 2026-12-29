@@ -76,6 +76,16 @@ Quân ruột là binh chủng ghi ở bảng trên, tính cả quân vùng cùng
 
 Vọng Triều không có quân ruột, dẫn quân nào cũng được đủ sức lệnh. Lệnh không bao giờ vượt quá 100%.
 
+## Cặp tướng cài sẵn
+
+Bấm **Cài cặp tướng** trong phòng Tướng, hoặc **Cài cặp** ngay lúc chọn quân, để ghép sẵn tướng nào đi với phó tướng nào. Mỗi cặp sửa hoặc xóa được, bỏ trống phó tướng là đi solo. Lúc xuất quân chỉ cần bấm vào cặp. Đổi tướng chính sang người đã có cặp thì phó tướng đi theo.
+
+Số ô cài cặp mở theo Bậc Trại:
+
+| Ô | 1 | 2 | 3 | 4 | 5 | 6 |
+| --- | --- | --- | --- | --- | --- | --- |
+| Bậc Trại | 0 | 5 | 10 | 15 | 20 | 30 |
+
 ## Mảnh tướng
 
 Cần dựng **Đá Khắc Tên** để chiêu mộ và rèn. Mảnh sử thi dùng chung cho mọi tướng sử thi, mảnh huyền thoại cũng vậy. Mảnh lấy từ [Đánh thú](%C4%90%C3%A1nh-th%C3%BA), trận thắng đầu tiên mỗi ngày cho nhiều nhất.
