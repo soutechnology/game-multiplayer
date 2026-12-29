@@ -38,6 +38,16 @@ Mỗi cột cờ là một thành lũy nhỏ. Đưa quân tới cờ của liên
 - Quân đứng trong đất liên minh được tiếp tế thức ăn.
 - Muốn hạ cờ phe khác, xem [Vùng giữa và chiến tranh](V%C3%B9ng-gi%E1%BB%AFa-v%C3%A0-chi%E1%BA%BFn-tranh).
 
+## Kỹ năng liên minh
+
+Mỗi thành viên tự luyện ở thẻ **Kỹ năng** trong bảng Liên minh, trả bằng **công**.
+
+- **Kiếm công:** góp kho được 20 công mỗi chuyến đầy, giúp đồng minh được 2 công mỗi việc. Mỗi ngày nhận nhiều nhất 200.
+- **Năm kỹ năng, mỗi cái 10 cấp:** Đồng lòng ra trận (đánh mạnh hơn 1% mỗi cấp), Chung sức gùi về (thu thập 2%), Tiếp bước nhau (đi nhanh 1,5%), Chung tay (xây và luyện 1%), Che chở (chữa thương 2%).
+- **Giá:** cấp n tốn 50 × n công.
+- **Trần:** bằng hai lần cấp liên minh, nhiều nhất 10.
+- Rời liên minh thì kỹ năng tạm ngưng, công và cấp đã luyện vẫn còn.
+
 ## Nghiên cứu chung
 
 Mỗi lúc một nhánh, mỗi nhánh tối đa 10 cấp.

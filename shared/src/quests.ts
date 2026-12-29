@@ -67,7 +67,7 @@ export const CHAPTERS: readonly Chapter[] = [
     stat("armiesOut", 2, "Cho hai đạo quân ở ngoài trại cùng lúc", "Khi chọn quân, chỉ gửi một nửa đi hái quả, nửa còn lại đi đánh thú."),
   ] },
   { name: "Quân mạnh hơn", trips: 3, quests: [
-    build("hoc_vien", "Dựng Vòng Kể Chuyện", "Thú lớn mạnh hơn quân mình. Người già biết cách ghè đá sắc hơn."),
+    build("hoc_vien", "Dựng Hang Bí Truyền", "Thú lớn mạnh hơn quân mình. Người già biết cách ghè đá sắc hơn."),
     build("trai_cung", "Dựng Bãi Tập Ném", "Đánh gần thì bị khắc chế. Cần người đánh được từ xa."),
     build("tuong", "Dựng Hàng Rào Trại", "Trại trống trải, đêm đến thú vào được."),
     marks(10, "Lên Bậc Trại 10", "Trại đủ lớn mới nuôi được lính bậc 2.", { luong: 7_000, go: 7_000, da: 3_500 }),

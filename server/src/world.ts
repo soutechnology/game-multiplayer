@@ -66,7 +66,7 @@ const EXPLORE = { deeper: 50, apart: 60 } as const;
 /** Những lệnh tạo ra việc mà đồng minh giúp được. */
 /** Những việc tính là đem quân đi đánh. */
 const ATTACKS = new Set<Army["task"]["kind"]>(["fight", "raid", "storm", "siege", "boss", "pass"]);
-const HELPABLE = new Set<CampOrder["t"]>(["build", "upgrade", "train", "learn", "heal", "study"]);
+const HELPABLE = new Set<CampOrder["t"]>(["build", "upgrade", "train", "learn", "heal", "study", "research"]);
 /** Khóa của điểm giữ cờ, mỗi ngày tính một lần. */
 const FLAG_KEY = "giu_co";
 

@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import { FLAME_NAME, REGIONAL_TRAINING, canFinishFree, flameRules, flamesToFinish, type CampState, type Goods, type Job } from "@game/shared";
 import { Icon, Prize, Progress, duration, num, type Run } from "./common.tsx";
 
-const JOB_ICON: Record<Job["kind"], string> = { build: "tho_xay", train: "toc_do", learn: "kinh_nghiem", heal: "benh", study: "kinh_nghiem" };
+const JOB_ICON: Record<Job["kind"], string> = { build: "tho_xay", train: "toc_do", learn: "kinh_nghiem", heal: "benh", study: "kinh_nghiem", research: "kinh_nghiem" };
 
 /** Một việc đang chạy. Đồng hồ cát để xong ngay, dấu X để hủy mẻ lính, cả hai đều hỏi lại trước khi làm. */
 export function JobLine({ job, title, camp, now, run }: { job: Job; title: string; camp: CampState; now: number; run: Run }) {

@@ -4,7 +4,7 @@ import { ratesPerHour, stockWithYard,
   FLAME_NAME, flamesToStudy,
   atMaxSize, batchLimit, branchesOf, branchUnlocked, buildJobs, campRow, canPay, countTroops, freeBuilders, healPrice, housing, inTraining, isBarracks, isStanding, jobTroops, levelRow, marchPace, marksOf, outpostBeds, parseTroop,
   REGIONAL, REGIONAL_TRAINING, AIR, SHIP, TRAIT, FLYER, isFlyer, isFlyerRole, roleName, isRegional, loadOf, isShip, isShipRole, learnPrice, regionalBlocked, regionalsOf, troopKey, MATERIALS, GOOD_NAME, REGION, regionsWith, materialsNeeded, troopMaterial, stockOf,
-  recruitLimit, statsOf, studyPrice, trainPrice, tuning, upgradeBlocked, upgradePrice, wardCapacity,
+  recruitLimit, statsOf, studyPrice, perk, researchPrice, TECH, TECHS, TECH_MAX, trainPrice, tuning, upgradeBlocked, upgradePrice, wardCapacity,
   type Branch, type Building, type CampState, type Goods, type Origin, type Tier, type Troop, type Troops, type Yard, flameRules
 } from "@game/shared";
 import { duration, BoostContext, Cost, FactionContext, GatherContext, Icon, homeOf, Lack, LoreContext, Sheet, Slider, num, type Run } from "./common.tsx";
@@ -174,7 +174,7 @@ const Now = ({ building, camp }: Pick<Props, "building" | "camp">) => benefits(b
 
 /** Luyện quân ở một trại hoặc đóng thuyền ở bến, và học lên quân vùng. */
 export function Training({ barracks, camp, now, pace, run, children }: Pick<Props, "camp" | "now" | "pace" | "run"> & { barracks: Yard; children?: ReactNode }) {
-  const faster = 1 + useContext(BoostContext)("luyen_binh");
+  const faster = (1 + useContext(BoostContext)("luyen_binh")) * (1 + perk(camp, "train"));
   const lore = useContext(LoreContext);
   const options = [...branchesOf(barracks), ...regionalsOf(barracks, lore.faction).map((branch) => ({ branch, marks: REGIONAL_TRAINING.marks }))];
   const [branch, setBranch] = useState<Troop>(options[0]!.branch);
@@ -355,6 +355,38 @@ function Ward({ camp, origin, now, pace, run, outposts }: Props) {
   );
 }
 
+/** Cây nghiên cứu của trại, mỗi lúc học một thứ, chạy song song với việc học bậc lính. */
+function Research({ camp, now, pace, run, faster }: Pick<Props, "camp" | "now" | "pace" | "run"> & { faster: number }) {
+  const job = camp.jobs.find((j) => j.kind === "research");
+  return (
+    <>
+      <h3>Nghiên cứu kỹ năng</h3>
+      {job?.kind === "research" && <JobLine job={job} title={`Đang nghiên cứu ${TECH[job.tech].name}`} camp={camp} now={now} run={run} />}
+      {TECHS.map((tech) => {
+        const { name, use, step } = TECH[tech];
+        const level = camp.tech?.[tech] ?? 0;
+        const price = researchPrice(camp, tech);
+        return (
+          <div key={tech} className="study">
+            <h3 className="with-icon"><Icon name={`cn_${tech}`} size={44} />{name}, cấp {level}/{TECH_MAX}</h3>
+            <p>{use}. Đang thêm {gain(level * step)}{price && `, cấp sau ${gain(price.level * step)}`}.</p>
+            {!price ? <p className="muted">Đã hết cấp.</p> : (
+              <>
+                <Cost cost={price.cost} camp={camp} seconds={price.seconds / pace / faster} />
+                {price.blocked && <p className="warn">{price.blocked}</p>}
+                <button className="primary" disabled={Boolean(job) || price.blocked !== null || !canPay(camp, price.cost)} onClick={() => run({ t: "research", tech })}>
+                  {job ? "Đang nghiên cứu thứ khác" : price.blocked ? "Chưa mở" : canPay(camp, price.cost) ? "Nghiên cứu" : "Chưa đủ tài nguyên"}
+                </button>
+              </>
+            )}
+          </div>
+        );
+      })}
+    </>
+  );
+}
+const gain = (share: number) => `${(share * 100).toLocaleString("vi-VN", { maximumFractionDigits: 1 })}%`;
+
 function Academy({ camp, now, pace, run }: Props) {
   const faster = 1 + useContext(BoostContext)("nghien_cuu");
   const job = camp.jobs.find((j) => j.kind === "study");
@@ -374,6 +406,7 @@ function Academy({ camp, now, pace, run }: Props) {
           )}
         </div>
       )}
+      <Research camp={camp} now={now} pace={pace} run={run} faster={faster} />
     </div>
   );
 }

@@ -107,7 +107,7 @@ describe("số khớp bản thiết kế", () => {
     expect(wall.cost.go).toBe(Math.round(levelRow(13).food * BUILDING.tuong.cost));
     expect(wall.seconds).toBe(Math.round(levelRow(13).seconds * BUILDING.tuong.cost));
     expect(trainPrice(3, 1000)).toEqual({ cost: { luong: 88_000, go: 88_000, quang: 8_000 }, seconds: 4_000 });
-    expect(studyPrice(camp)!.blocked).toMatch(/Vòng Kể Chuyện/);
+    expect(studyPrice(camp)!.blocked).toMatch(/Hang Bí Truyền/);
     camp.buildings.hoc_vien.level = 1;
     expect(studyPrice(camp)).toMatchObject({ cost: { luong: 3_400, da: 1_700 }, blocked: "Cần Bậc Trại 10." });
     camp.craft.ranks = { hai_luom: 8, san_danh: 5, che_tac: 0, do_duong: 5, quay_quan: 0 };

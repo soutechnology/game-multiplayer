@@ -1,4 +1,5 @@
 import type { Supply } from "./supply.ts";
+import { OATHS, TECHS } from "./tech.ts";
 import type { EventSetting } from "./sukien.ts";
 import type { FlameRules } from "./flame.ts";
 import type { CouponItems } from "./coupon.ts";
@@ -115,6 +116,9 @@ export const ClientMessage = z.discriminatedUnion("t", [
   /** Hội đứng tên ải cho hay không cho một hội khác qua cổng, ally bỏ trống là người cùng phe không vào hội. */
   z.object({ t: z.literal("passAllow"), id, gate: z.enum(FACTIONS), ring: z.enum(["bien_vien", "day_can", "ron_nuoc"]), ally: id.nullable(), allow: z.boolean() }),
   z.object({ t: z.literal("study"), id }),
+  /** Nghiên cứu cấp kế ở Hang Bí Truyền, và luyện một kỹ năng liên minh bằng công. */
+  z.object({ t: z.literal("research"), id, tech: z.enum(TECHS) }),
+  z.object({ t: z.literal("oathTrain"), id, skill: z.enum(OATHS) }),
   /** Nâng nghề này một cấp, trại cũng lên một Bậc Trại. */
   z.object({ t: z.literal("carve"), id, craft: z.enum(CRAFTS) }),
   z.object({ t: z.literal("quirk"), id, quirk: z.enum(QUIRKS) }),

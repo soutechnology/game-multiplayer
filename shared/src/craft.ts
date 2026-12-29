@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { perk, type Learned } from "./tech.ts";
 import { BUILDING, BUILDINGS, PRODUCER, RESOURCES, gameDay, levelRow, type Bag, type Building } from "./balance.ts";
 import type { CampState } from "./camp.ts";
 import type { Region } from "./regions.ts";
@@ -13,7 +14,7 @@ export type Craft = (typeof CRAFTS)[number];
 export const CRAFT: Record<Craft, { name: string; step: number; gain: string; how: string }> = {
   hai_luom: { name: "Hái lượm", step: 0.015, gain: "Mang về nhiều hơn", how: "Cho quân đi thu thập và dọn bãi trong trại." },
   san_danh: { name: "Săn đánh", step: 0.005, gain: "Đánh mạnh hơn", how: "Thắng bầy thú, thắng người chơi ở vùng tranh chấp, giữ cờ liên minh." },
-  che_tac: { name: "Chế tác", step: 0.015, gain: "Xây, luyện, học nhanh hơn", how: "Luyện lính, dựng và nới nhà, học ở Vòng Kể Chuyện." },
+  che_tac: { name: "Chế tác", step: 0.015, gain: "Xây, luyện, học nhanh hơn", how: "Luyện lính, dựng và nới nhà, học ở Hang Bí Truyền." },
   do_duong: { name: "Dò đường", step: 0.01, gain: "Quân đi nhanh hơn", how: "Cử trinh sát mở mây, đưa quân tới vùng đất mới." },
   quay_quan: { name: "Quây quần", step: 0.01, gain: "Thêm chỗ ở cho dân và lính", how: "Giúp đồng minh và đổi hàng với người khác." },
 };
@@ -267,9 +268,9 @@ export function chooseQuirk(camp: CampState, id: Quirk): void {
 // ------------------------------------------------------------------ Phần thêm dùng ở nhiều chỗ
 
 /** Quân đi nhanh thêm bao nhiêu. war: đang ở vùng tranh chấp. */
-export const marchBoost = (camp: Crafted, war: boolean): number => craftGain(camp, "do_duong") + quirk(camp, "chan_nhanh") + (war ? quirk(camp, "sao_dan") : 0);
+export const marchBoost = (camp: Crafted & Learned, war: boolean): number => craftGain(camp, "do_duong") + quirk(camp, "chan_nhanh") + (war ? quirk(camp, "sao_dan") : 0) + perk(camp, "march");
 /** Phần của trại trong một trận: sức đánh, nhịp đầu và lúc vỡ trận. */
-export const campForce = (camp: Pick<CampState, "craft" | "nature">) => ({ power: (1 + craftGain(camp, "san_danh")) * (camp.nature.meal === "de" ? 0.95 : 1), first: quirk(camp, "danh_up"), hold: quirk(camp, "loi_the") });
+export const campForce = (camp: Pick<CampState, "craft" | "nature"> & Learned) => ({ power: (1 + craftGain(camp, "san_danh")) * (1 + perk(camp, "attack")) * (camp.nature.meal === "de" ? 0.95 : 1), first: quirk(camp, "danh_up"), hold: quirk(camp, "loi_the") });
 
 // ------------------------------------------------------------------ Ba cỡ nhà
 

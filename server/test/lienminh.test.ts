@@ -40,6 +40,22 @@ async function plant(d: Device, near: { x: number; y: number }, from = FLAG.camp
 }
 
 describe("liên minh", () => {
+  it("góp kho được công, luyện kỹ năng liên minh, rời ra thì kỹ năng tạm ngưng", async () => {
+    const [an, binh] = await crowd(1, ["Anh", "sa_lu"], ["Binh", "sa_lu"]) as [Device, Device];
+    const ally = await found(an);
+    expect(await binh.command({ t: "oathTrain", skill: "dong_long" })).toMatch(/liên minh/);
+    expect(await binh.command({ t: "allyJoin", ally })).toBeNull();
+    await binh.until(() => binh.camp.oath?.cap === 2);
+    const { go } = binh.camp.resources;
+    expect(await binh.command({ t: "allyGive", bag: { go: Math.floor(go) } })).toBeNull();
+    await binh.until(() => binh.camp.oath!.merit > 0);
+    const merit = binh.camp.oath!.merit;
+    if (merit >= 50) expect(await binh.command({ t: "oathTrain", skill: "dong_long" })).toBeNull();
+    else expect(await binh.command({ t: "oathTrain", skill: "dong_long" })).toMatch(/công/);
+    expect(await binh.command({ t: "allyLeave" })).toBeNull();
+    await binh.until(() => binh.camp.oath!.cap === 0);
+  });
+
   it("lập, vào, duyệt, giao quyền; mỗi người chỉ ở một liên minh cùng phe", async () => {
     const [an, binh, chi] = await crowd(1, ["Anh", "sa_lu"], ["Binh", "sa_lu"], ["Chi", "lam_uoc"]) as [Device, Device, Device];
     const ally = await found(an);
