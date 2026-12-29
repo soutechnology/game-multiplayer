@@ -292,9 +292,11 @@ describe("cột cờ và đất liên minh", () => {
     expect(state(an2)!.treasury.go).toBe(900_000 - FLAG.cost.go!);
     expect(await an2.command({ t: "flagBuild", x: first.x, y: first.y - 3 })).not.toBeNull();
     expect(Math.hypot(second.x - first.x, second.y - first.y)).toBeLessThanOrEqual(FLAG.link);
+    const root = flagsSeen(an2).find((f) => f.first)!;
+    expect(await an2.command({ t: "flagRemove", flag: root.id })).toMatch(/tháo hết các cột khác/);
   });
 
-  it("thành cờ chứa quân tới mức trần, liên minh được hưởng phần khai thác trên đất mình, cột gốc không tháo được", async () => {
+  it("thành cờ không giới hạn quân, liên minh được hưởng phần khai thác trên đất mình, cột gốc tháo được khi là cột cuối", async () => {
     const [an] = await crowd(1, ["Anh", "sa_lu"]) as [Device];
     const ally = await found(an);
     const home = await plant(an, campOf(an));
@@ -303,19 +305,23 @@ describe("cột cờ và đất liên minh", () => {
     await reboot(async () => {
       const { rows: [flag] } = await sql.query("update flags set ready_at = now() returning id");
       const put = (id: string, army: object) => sql.query("insert into units (id, player_id, kind, x, y, march, army) values ($1, $2, 'army', $3, $4, null, $5)", [id, idOf(an), home.x + 0.5, home.y + 0.5, JSON.stringify(army)]);
-      for (let i = 0; i < FLAG.garrison; i++) await put(randomUUID(), { ...guard, task: { kind: "guard", flag: flag.id } });
+      for (let i = 0; i < 12; i++) await put(randomUUID(), { ...guard, task: { kind: "guard", flag: flag.id } });
       await put(extra, guard);
       // Một chuyến khai thác trên đất liên minh vừa xong. Đạo này về trại ngay, nên lương mang theo phải ít như thật, không thì sổ của cải báo động.
       await put(randomUUID(), { ...guard, task: { kind: "gather", site: "0,0", resource: "luong", since: Date.now() - 2_000, until: Date.now() - 1_000 }, food: 1_000, harvest: { points: 10, amount: 1_000, round: 1, gems: 0, land: ally } });
-      await sql.query("update camps set away = $2 where player_id = $1", [idOf(an), 10 * (FLAG.garrison + 2)]);
+      await sql.query("update camps set away = $2 where player_id = $1", [idOf(an), 10 * 14]);
       await clearFog();
     }, 1);
     const an2 = await login("Anh");
     await an2.until(() => state(an2)?.treasury.luong === 80, 20_000);
-    await an2.until(() => flagsSeen(an2)[0]?.garrison === FLAG.garrison, 20_000);
+    await an2.until(() => flagsSeen(an2)[0]?.garrison === 12, 20_000);
     expect(state(an2)!.tiles).toBeGreaterThan(3 * FLAG.radius ** 2 - 50);
-    expect(await an2.command({ t: "march", unitId: extra, ...home })).toMatch(/Thành cờ đã đủ quân/);
-    expect(await an2.command({ t: "flagRemove", flag: flagsSeen(an2)[0]!.id })).toMatch(/cột cờ gốc/);
+    expect(await an2.command({ t: "march", unitId: extra, ...home })).toBeNull();
+    await an2.until(() => flagsSeen(an2)[0]?.garrison === 13, 20_000);
+    expect(await an2.command({ t: "flagRemove", flag: flagsSeen(an2)[0]!.id })).toBeNull();
+    await an2.until(() => flagsSeen(an2).length === 0);
+    await plant(an2, campOf(an2));
+    await an2.until(() => flagsSeen(an2)[0]?.first === true);
   });
 
   it("vùng giữa: báo động, thủ quân đánh trả, cờ cháy, bên thắng dựng cờ của mình; vùng rìa không hạ được", async () => {
