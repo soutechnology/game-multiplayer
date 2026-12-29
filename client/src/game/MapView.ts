@@ -18,6 +18,7 @@ import { LOW } from "../screen.ts";
 import { Barrier } from "./barrier.ts";
 import { Actor, FACTION_COLOR, frameOf, loadModel, type ActorLook, type Model } from "./actor.ts";
 import { battleAt, fightLeft } from "./battleClock.ts";
+import { dockFleet, homeDock, moorings } from "./dockFleet.ts";
 import { mainBranch } from "./branch.ts";
 import { DragGuide } from "./dragGuide.ts";
 import { canDrag, type DragTag, type Drop } from "./dragOrder.ts";
@@ -1026,20 +1027,6 @@ export class MapView {
       sprite.visible = false;
       root.addChild(bandits.root);
     }
-    if (site.kind === "dock") {
-      // Thuyền đậu cạnh cầu lấy từ gói hình quân, tải sau cũng được.
-      void loadModel("thuyen_khoet", root)?.then((model) => {
-        const boat = model.body.thuyen_khoet_dung_dn_00;
-        if (root.destroyed || !boat) return;
-        for (const [texture, tint] of [[boat, 0xffffff], [model.tint.thuyen_khoet_dung_dn_00_mau, FACTION_COLOR[site.faction]]] as const) {
-          if (!texture) continue;
-          const part = new Sprite({ texture, tint, x: 26, y: 16 });
-          part.anchor.copyFrom(texture.defaultAnchor ?? { x: 0.5, y: 0.8 });
-          part.scale.set(1.1);
-          root.addChildAt(part, root.getChildIndex(sprite) + (tint === 0xffffff ? 1 : 2));
-        }
-      }, () => undefined);
-    }
     const size = { node: site.kind === "node" && site.mine?.sea ? 1.15 : big ? 0.95 : 1, ruin: 0.62, dock: 0.8, beast: 1 }[site.kind];
     sprite.scale.set(size);
     if (site.kind === "ruin") {
@@ -1061,6 +1048,42 @@ export class MapView {
     root.zIndex = root.y;
     this.objectLayer.addChild(root);
     const view: SiteView = { root, label, badge, livery, size };
+    if (site.kind === "dock") {
+      const fleet = new Container();
+      root.addChildAt(fleet, root.getChildIndex(badge));
+      let previous: ReturnType<GameClient["getSnapshot"]>["camp"] | undefined;
+      let lastBerth: { x: number; y: number } | undefined;
+      let signature = "";
+      let boats: { actor: Actor; x: number; y: number }[] = [];
+      view.play = (seconds) => {
+        const { camp, player, docks } = this.client.getSnapshot();
+        const berth = player ? homeDock(docks, player.camp) : undefined;
+        if (previous !== camp || berth !== lastBerth) {
+          previous = camp;
+          lastBerth = berth;
+          const kinds = camp && player && site.faction === player.faction && berth?.x === site.x && berth?.y === site.y
+            ? dockFleet(camp.troops).slice(0, 3) : [];
+          const key = kinds.map(([branch, count]) => `${branch}:${count}`).join();
+          if (key !== signature) {
+            signature = key;
+            for (const boat of boats) boat.actor.destroy({ children: true });
+            boats = moorings(site.x, site.y, (x, y) => this.afloat(x, y)).slice(0, kinds.length).map((spot, i) => {
+              const [code, count] = kinds[i]!;
+              const actor = new Actor({ code, faction: site.faction, own: true, squad: false, label: "" }, this.textures);
+              actor.scale.set(0.86);
+              actor.caption = `${count} thuyền`;
+              fleet.addChild(actor);
+              return { actor, x: spot.x - site.x, y: spot.y - site.y };
+            });
+          }
+        }
+        const still = reducedMotion();
+        for (const { actor, x, y } of boats) {
+          const time = still ? 0 : seconds;
+          actor.place(x / root.scale.x, y / root.scale.y + Math.sin(time * 1.6 + x) * 0.065, 0, 0, time);
+        }
+      };
+    }
     if (fish) {
       view.play = (seconds) => {
         const texture = this.textures[`bai_ca_${String(Math.floor(seconds * FISH.fps + Math.abs(site.x)) % FISH.frames).padStart(2, "0")}`];
