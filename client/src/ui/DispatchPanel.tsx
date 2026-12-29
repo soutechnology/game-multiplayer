@@ -163,15 +163,23 @@ export function DispatchPanel({ camp, player, x, y, found, site, foodCut, title:
         <><p>{shelling ? "Chỉ Bè Lao và Bè Đá ném được vào bờ, mà bến chưa có bè nào." : volley ? "Chỉ Cung Búp, Lao Dây và Quăng Lửa bắn xuống thuyền được, mà trại chưa có." : fleet ? "Bến chưa có thuyền nào." : canSolo ? "Trong trại không còn lính và không có tướng nào rảnh." : "Trong trại không còn lính nào."}</p><button className="primary" onClick={onTrain}>{fleet ? "Tới Bến Thuyền" : "Tới Bãi Tập Giáo"}</button></>
       ) : (
         <>
+          <section className="dispatch-banner" aria-label="Thông tin hành quân">
+            <dl>
+              <div><dt>Đội hình</dt><dd>{num(count)} / {num(capacity)} lính</dd></div>
+              <div><dt>Đường đi</dt><dd>{duration(travel)}</dd></div>
+              {ground && <div><dt>Địa hình</dt><dd>{GROUND_NAME[ground]}</dd></div>}
+            </dl>
+          </section>
           {/* Máy tính thì hai cột: lính bên trái, tướng cùng số liệu và nút xuất quân bên phải. */}
           <div className="march-troops">
+            <h3 className="dispatch-section-title">Chọn quân</h3>
             {stepped && ownedLeaders(camp).length > 0 && <ChiefChosen camp={camp} lead={leaders} onBack={() => setChoosing(true)} />}
             {home.length > 0 && <div className="quick-fill">
               <button onClick={() => setTroops(suggest(camp, site, ground, fits))}>Xếp đầy đạo</button>
               <button disabled={count === 0} onClick={() => setTroops({})}>Bỏ chọn hết</button>
             </div>}
             {home.map((key) => [key, camp.troops[key]!] as const).map(([key, have]) => (
-              <div key={key} className="troop">
+              <div key={key} className="troop" data-selected={Boolean(picked[key])}>
                 <BranchIcon {...parseTroop(key)} />
                 <div>
                   <p><b>{troopName(key)}</b> <small>có {num(have)}{gathering && ` · sức chở ${loadOf(parseTroop(key).branch).toLocaleString("vi-VN")}`}</small></p>
@@ -181,14 +189,12 @@ export function DispatchPanel({ camp, player, x, y, found, site, foodCut, title:
             ))}
           </div>
           <div className="march-side">
+            <h3 className="dispatch-section-title">Chỉ huy</h3>
             {!stepped && <LeadPicker run={run} company={company} troops={picked} lead={leaders} onChange={setLeaders} calm={calm} />}
             {canSolo && leaders && (solo
               ? <p className="muted">{GENERAL[leaders.chief].name} đi một mình, nhanh hơn dẫn quân. Tướng tự chịu đòn nên mất máu theo trận.</p>
               : <button onClick={() => setTroops({})}><Icon name="tuong" />Để {GENERAL[leaders.chief].name} đi một mình</button>)}
-            <p className="gain"><span>Lính trong đạo</span><span>{num(count)} / {num(capacity)}</span></p>
             {gathering && <p className="gain"><span>Sức chở</span><span>{num(Math.floor(loadPower(picked)))} / {num(capacity)} một chuyến đầy</span></p>}
-            <p className="gain"><span>Đi tới nơi</span><span>khoảng {duration(travel)}</span></p>
-            {ground && <p className="gain"><span>Đất ở đây</span><span>{GROUND_NAME[ground]}</span></p>}
             {haul && <p className="gain"><span>Mang về</span><span>{num(haul.amount)} {GOOD_NAME[site!.kind === "node" ? site!.resource : "go"].toLowerCase()}{haul.gems > 0 && ` và ${haul.gems} Ngọc Triều`}, nhặt trong {duration(haul.seconds)}</span></p>}
             {raid && <p className="muted">{site?.kind === "node" && site.mine ? "Thắng đội đang khai thác thì lấy hết phần họ đã đào và ở lại khai thác tiếp. Đội không khai thác thì mất một nửa hàng." : "Thắng thì lấy được một nửa số hàng họ đang giữ, lính của bạn khiêng về."}</p>}
             {haul && foodCut > 0 && site?.kind === "node" && site.resource === "luong" && <p className="warn">Vùng này đang thiếu lương nên hái được ít hơn {Math.round(foodCut * 100)}%.</p>}

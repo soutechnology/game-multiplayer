@@ -943,3 +943,46 @@ li:has(> .gained) > .icon { animation: bump 0.5s cubic-bezier(0.34, 1.8, 0.64, 1
   .drill-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px 16px; font-size: 12px; } .drill-stats > div { grid-template-columns: minmax(0, 1fr) auto; gap: 0 6px; } .drill-stats .bar { grid-column: 1 / -1; grid-row: 2; height: 4px; }
   .drill-order { gap: 8px; }
 }
+
+.dispatch-banner {
+  grid-column: 1 / -1;
+  min-height: 124px;
+  display: grid;
+  align-items: end;
+  padding: 14px;
+  overflow: hidden;
+  border: 1px solid #aa8050;
+  border-radius: 10px;
+  background: linear-gradient(90deg, #17211bf5 0%, #18241ca6 44%, #18241c12 100%), #1d2c23 url("/web/dieu_binh.webp") center / cover;
+}
+.dispatch-banner dl { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
+.dispatch-banner dl > div {
+  min-width: min(116px, 100%);
+  padding: 6px 12px;
+  border: 1px solid #debe8266;
+  border-radius: 7px;
+  color: #fff4dc;
+  background: #142218e8;
+}
+.dispatch-banner dt { font-size: 12px; color: #efd3a4; }
+.dispatch-banner dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
+.dispatch-section-title { margin: 0; font-size: 18px; color: #584026; }
+.sheet:has(.dispatch-banner) .march-troops > .troop {
+  padding: 6px 8px;
+  border: 1px solid #9b7b514d;
+  border-left: 3px solid #957f624d;
+  border-radius: 8px;
+  background: #fff2d979;
+}
+.sheet:has(.dispatch-banner) .march-troops > .troop[data-selected="true"] {
+  border-left-color: #9d671e;
+  background: #e5c68c42;
+}
+.sheet:has(.dispatch-banner) .march-troops .troop p { margin: 0 0 4px; }
+.sheet:has(.dispatch-banner) .march-side > .primary { z-index: 2; }
+@media (max-width: 520px) {
+  .dispatch-banner { min-height: 106px; padding: 8px; }
+  .dispatch-banner dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; width: 100%; }
+  .dispatch-banner dl > div { min-width: 0; padding: 5px; }
+  .dispatch-banner dd { font-size: 12px; overflow-wrap: anywhere; }
+}
