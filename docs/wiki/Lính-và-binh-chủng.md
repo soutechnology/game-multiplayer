@@ -71,7 +71,7 @@ Mỗi cột nghĩa là gì, kèm ví dụ tính thử, xem [Đọc chỉ số th
 
 ## Bậc lính
 
-Bậc cao thì tấn công, giáp, xuyên giáp và máu đều nhân lên. Tốc độ đánh giữ nguyên. Muốn lên bậc thì học ở **Vòng Kể Chuyện**.
+Bậc cao thì tấn công, giáp, xuyên giáp và máu đều nhân lên. Tốc độ đánh giữ nguyên. Muốn mở bậc mới thì học ở **Vòng Kể Chuyện**. Lính cũ nâng lên bậc cao được ngay ở trại luyện, chỉ trả phần tài nguyên chênh giữa hai bậc.
 
 | Bậc | Bài học | Cần | Chỉ số nhân | Giá một lính | Thời gian một lính |
 | --- | --- | --- | --- | --- | --- |

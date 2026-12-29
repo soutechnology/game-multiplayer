@@ -70,7 +70,7 @@ const CAMP_GUARD = "cuop:";
 /** Đứng trong tầm này quanh trại thì coi như đã tới cổng. */
 const CAMP_REACH = 6;
 const ATTACKS = new Set<Army["task"]["kind"]>(["fight", "raid", "plunder", "storm", "siege", "boss", "pass"]);
-const HELPABLE = new Set<CampOrder["t"]>(["build", "upgrade", "train", "learn", "heal", "study"]);
+const HELPABLE = new Set<CampOrder["t"]>(["build", "upgrade", "train", "learn", "promote", "heal", "study"]);
 /** Khóa của điểm giữ cờ, mỗi ngày tính một lần. */
 const FLAG_KEY = "giu_co";
 
