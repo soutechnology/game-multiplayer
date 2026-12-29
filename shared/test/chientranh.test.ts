@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  BUILDINGS, GEMS, LOOT, SETTINGS, SIEGE, breachSeconds, campRow, dropShield, gatherBonus, levelRow, maxSize, minePoints, newCamp, newbieDays, nextWindow, bagPoints, ratesPerHour, razeCamp, ringAt, safeStock, safeUntil, takeGems, takeLoot, upgradeBlocked, upgradePrice, vaultHold, VAULT, POINTS,
+  BUILDINGS, GEMS, LOOT, SETTINGS, SIEGE, breachSeconds, campRow, dropShield, gatherBonus, levelRow, maxSize, minePoints, newCamp, newbieDays, nextWindow, bagPoints, ratesPerHour, razeCamp, ringAt, safeStock, safeUntil, takeGems, plunderBag, upgradeBlocked, upgradePrice, vaultHold, VAULT, POINTS,
 } from "../src/index.ts";
 
 const HOUR = 3_600_000;
@@ -123,11 +123,12 @@ describe("vây trại", () => {
     expect(vaultHold(camp, "quang", 0.5)).toBe((trip * VAULT.trips) / POINTS.quang / 2);
   });
 
-  it("của cướp được có mức trần mỗi ngày", () => {
+  it("cướp trại lấy vừa sức chở, chia đều theo phần nằm ngoài Hố Trữ, không đụng vào Hố", () => {
     const camp = bigCamp();
-    const { trip } = levelRow(12);
-    expect(bagPoints(takeLoot(camp, { luong: trip * 5 }, T0, 1))).toBeCloseTo(trip, -1);
-    expect(bagPoints(takeLoot(camp, { luong: trip }, T0, 1))).toBeLessThanOrEqual(1);
-    expect(bagPoints(takeLoot(camp, { luong: trip }, T0 + DAY, 1))).toBeCloseTo(trip, -1);
+    const small = plunderBag(camp, 10_000);
+    expect(bagPoints(small)).toBeGreaterThan(9_900);
+    expect(bagPoints(small)).toBeLessThanOrEqual(10_000);
+    const all = plunderBag(camp, Number.MAX_SAFE_INTEGER);
+    expect(all.go).toBe(Math.floor(900_000 - safeStock(camp, "go")));
   });
 });
