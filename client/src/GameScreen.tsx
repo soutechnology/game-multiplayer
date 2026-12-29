@@ -6,7 +6,7 @@ import { CRAFTS, dailyReady, yardReady, eventsFor, eventReady, beastStats, type 
   NAVY, RING, SHIPS, isAirborne, isFlyer, Tile, cargoCount, cargoRoom, isFleet, isSolo, isShip, parseTroop, regionAt, campRow, facePoint, isWarLand, ringAt, safeUntil, shoreReach, shoreShooters,
   beastSide, campForce, fight, groundAt, isHungry, leadSide, BUILDING, levelRow,
   isOfficer,
-  type AllyState, type Bag, type BandView, type Report, type BattleEnd, type BattleView, lossReason, type BossView, type Building, type CampState, type Channel, type FlagView, type General, type OtherEntity, type Outpost, type OwnUnit, type PlayerInfo, type PassView, type Quest, type Ring, RINGS, type Faction, PASS, PASS_NAME, PASS_ORDERS, PASS_ORDER_NAME, PASS_STAGES, PASS_STAGE_NAME, passesBefore, type PassOrder, type Region, type SiegeView, type Site, type SpiralView, type TributeView, type Troops, type Good, } from "@game/shared";
+  type AllyState, type Bag, type BandView, type Report, type BattleEnd, type BattleView, lossReason, type BossView, bossName, type Building, type CampState, type Channel, type FlagView, type General, type OtherEntity, type Outpost, type OwnUnit, type PlayerInfo, type PassView, type Quest, type Ring, RINGS, type Faction, PASS, PASS_NAME, PASS_ORDERS, PASS_ORDER_NAME, PASS_STAGES, PASS_STAGE_NAME, passesBefore, type PassOrder, type Region, type SiegeView, type Site, type SpiralView, type TributeView, type Troops, type Good, } from "@game/shared";
 import { audio, roarOf } from "./fx/audio.ts";
 import { GROUND_AT, type Effect } from "./fx/effects.ts";
 import { EffectOverlay } from "./fx/overlay.ts";
@@ -144,6 +144,13 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
   /** Cùng một bản đồ, giữ thêm ở đây để màn trại vẽ lại ngay khi bản đồ dựng xong. */
   const [stage, setStage] = useState<MapView | null>(null);
   const screen = useRef<HTMLDivElement>(null);
+  // Dải tài nguyên cao thấp tùy bề ngang và lúc mở thêm dân lính: đo đáy của nó để cột nút bản đồ luôn đứng ngay dưới.
+  const belowStock = useCallback((stock: HTMLDivElement | null) => {
+    if (!stock) return;
+    const watch = new ResizeObserver(() => screen.current?.style.setProperty("--duoi-kho", `${stock.offsetTop + stock.offsetHeight + 6}px`));
+    watch.observe(stock);
+    return () => watch.disconnect();
+  }, []);
   const overlay = useRef<EffectOverlay | null>(null);
   /** Tăng lên một là dựng lại bản đồ từ đầu, sau khi mất card đồ họa. */
   const [life, setLife] = useState(0);
@@ -658,7 +665,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
   const gate = passes.find((p) => p.assault && p.assault.side !== "watch") ?? RINGS.flatMap((ring) => (passes.some((p) => p.ring === ring && p.passed) ? [] : passes.filter((p) => p.ring === ring)))[0];
   const soonRows: HubRow[] = [
     ...(gate ? [{ key: "ai", icon: "tan_cong" as const, title: gate.assault && gate.assault.side !== "watch" ? `Đang ${gate.assault.side === "attack" ? "công" : "thủ"} ${PASS_NAME[gate.ring]}` : rings[gate.ring] > now ? `${PASS_NAME[gate.ring]} mở sau` : `Công ${PASS_NAME[gate.ring]}`, note: gate.assault && gate.assault.side !== "watch" ? PASS_STAGE_NAME[gate.assault.stage] : rings[gate.ring] > now ? duration((rings[gate.ring] - now) / 1000).split(" ").slice(0, 4).join(" ") : "cần cả hội", open: () => lookAtPass(gate) }] : []),
-    ...(boss && boss.at > now && !bosses.list.length ? [{ key: "trum", icon: "trum" as const, title: `${BOSS[boss.boss].name} tới sau`, note: duration((boss.at - now) / 1000).split(" ").slice(0, 4).join(" "), open: () => setPanel({ kind: "bosses" }) }] : []),
+    ...(boss && boss.at > now && !bosses.list.length ? [{ key: "trum", icon: "trum" as const, title: `${bossName(boss.boss, boss.mini)} tới sau`, note: duration((boss.at - now) / 1000).split(" ").slice(0, 4).join(" "), open: () => setPanel({ kind: "bosses" }) }] : []),
     ...(storm && nature.on ? [{ key: "troi", icon: "mua" as const, title: "Thiên tai sau", note: duration((storm.strikeAt - now) / 1000).split(" ").slice(0, 4).join(" "), open: () => setPanel({ kind: "nature" }) }] : []),
     // Người mới dễ thấy game vắng: chỉ đường vào liên minh sau vài nhiệm vụ đầu.
     ...(!ally && camp.claimed.length >= 3 ? [{ key: "lien-minh", icon: "lien_minh" as const, title: "Chưa có liên minh.", note: "Vào một nhóm để được giúp", open: () => setPanel({ kind: "alliance" }) }] : []),
@@ -682,7 +689,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
             <span className="face"><img src={`/tuong/${player.leader}.webp`} alt="" /><b>{marksOf(camp)}</b></span>
             <span className="about"><strong>{player.name}</strong><span><Icon name="tan_cong" size={18} />{magnified(power)}</span></span>
           </button>
-          <div className="kho-tren">
+          <div className="kho-tren" ref={belowStock}>
             <ul className="resources">
               {RESOURCES.map((r) => {
                 const rate = income[r] - (r === "luong" ? eaten : 0);
@@ -740,7 +747,6 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
         </div>
       </header>
 
-      {view === "map" && <MiniMap client={client} map={stage} player={player} units={units} flags={flags} />}
       {units.length > 0 && <ArmyDock
         units={units} faction={player.faction} now={now} selectedId={selectedId} nameOf={unitName} about={(unit) => doing(unit, now)}
         inDanger={(unit) => deathWarning(unit, camp, now, pace) !== null}
@@ -754,12 +760,12 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
         }}
       />}
       {view === "map" && (
-        <div className="map-tools">
-          <button onClick={() => { setTarget(null); map.current?.focus(player.camp.x, player.camp.y); }}>Về trại</button>
-          <button aria-expanded={finding !== null} onClick={openFind} className="find-open" aria-label="Tìm trên bản đồ" title="Tìm trên bản đồ"><SearchIcon /></button>
-          <button aria-label="Phóng to" onClick={() => map.current?.zoom(1.3)}>+</button>
-          <button aria-label="Thu nhỏ" onClick={() => map.current?.zoom(1 / 1.3)}>−</button>
-        </div>
+        <MiniMap client={client} map={stage} player={player} units={units} flags={flags}>
+          <button aria-label="Về trại" title="Về trại" onClick={() => { setTarget(null); map.current?.focus(player.camp.x, player.camp.y); }}><Icon name="trai" size={28} /></button>
+          <button aria-expanded={finding !== null} onClick={openFind} aria-label="Tìm trên bản đồ" title="Tìm trên bản đồ"><SearchIcon /></button>
+          <button aria-label="Phóng to" title="Phóng to" onClick={() => map.current?.zoom(1.3)}>+</button>
+          <button aria-label="Thu nhỏ" title="Thu nhỏ" onClick={() => map.current?.zoom(1 / 1.3)}>−</button>
+        </MiniMap>
       )}
 
       <small className="version">v{__VERSION__}</small>
@@ -782,7 +788,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
           <BossCard
             key={targetBoss.id} boss={targetBoss} spot={target?.spot ?? null} camp={camp} units={units} now={now} run={run} onClose={() => setTarget(null)} onFace={(i) => { if (targetBoss.spots.length > 1) lookAtBoss(targetBoss, i); }}
             nameOf={(u) => `Đạo ${armies.indexOf(u) + 1}`}
-            onDispatch={(face) => { setPanel({ kind: "dispatch", target: target!, mission: { title: `Đánh ${BOSS[targetBoss.boss].name}`, boss: { id: targetBoss.id, face }, at: tileOf(targetBoss.spots[0]!), crew: armies.filter((u) => canSend(u) && !isFleet(u.army!.troops) && !isAirborne(u.army!.troops)).map((u) => u.id) } }); }}
+            onDispatch={(face) => { setPanel({ kind: "dispatch", target: target!, mission: { title: `Đánh ${bossName(targetBoss.boss, targetBoss.mini)}`, boss: { id: targetBoss.id, face }, at: tileOf(targetBoss.spots[0]!), crew: armies.filter((u) => canSend(u) && !isFleet(u.army!.troops) && !isAirborne(u.army!.troops)).map((u) => u.id) } }); }}
           />
         )}
         {view === "map" && target && !target.region && !target.bossId && (

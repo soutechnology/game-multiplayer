@@ -2,8 +2,7 @@
 export const frontPage = (html: string, phonePlay: boolean): string => (phonePlay ? html.replace("<html ", '<html data-dien-thoai="app" ') : html);
 
 /**
- * Chặn điện thoại ngay ở máy chủ, cùng luật với client/src/screen.ts: trình duyệt điện thoại không vào chơi được,
- * app điện thoại chỉ vào được khi đã mở (PHONE_PLAY=app). Dựa vào tên trình duyệt nên chỉ chặn người dùng thường, không chặn được ai cố giả.
+ * App điện thoại chỉ vào chơi được khi đã mở (PHONE_PLAY=app), cùng luật với client/src/screen.ts. Trình duyệt thì luôn vào được.
+ * Dựa vào tên trình duyệt nên chỉ chặn người dùng thường, không chặn được ai cố giả.
  */
-export const phoneRefused = (agent: string, appOpen: boolean): boolean =>
-  agent.includes("TrieuRutApp/") ? !appOpen : /Android|iPhone|iPad|iPod|Windows Phone|Mobi/i.test(agent);
+export const phoneRefused = (agent: string, appOpen: boolean): boolean => agent.includes("TrieuRutApp/") && !appOpen;
