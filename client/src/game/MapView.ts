@@ -19,6 +19,7 @@ import { Barrier } from "./barrier.ts";
 import { Actor, FACTION_COLOR, frameOf, loadModel, type ActorLook, type Model } from "./actor.ts";
 import { battleAt, fightLeft } from "./battleClock.ts";
 import { dockFleet, homeDock, moorings } from "./dockFleet.ts";
+import { onParts } from "./hit.ts";
 import { ferryTransferFrame } from "./ferryTransfer.ts";
 import { mainBranch } from "./branch.ts";
 import { DragGuide } from "./dragGuide.ts";
@@ -244,7 +245,7 @@ export class MapView {
   private tag: { key: string; at: number; value: DragTag } | null = null;
   /** Ngón tay đang đè lên một đạo của mình. held: đã giữ đủ lâu, đang kéo đạo đó đi. */
   private press: { pointer: number; unit: OwnUnit; x: number; y: number; from: { x: number; y: number }; timer: number; held: boolean } | null = null;
-  private readonly gates = new Map<string, { root: Container; livery: Livery; text: string }>();
+  private readonly gates = new Map<string, { root: Container; livery: Livery; parts: Container[]; text: string }>();
   private readonly uniforms = new UniformGroup({ uTime: { value: 0, type: "f32" }, uLod: { value: 0, type: "f32" } });
   private readonly geometry = createChunkGeometry();
   private readonly chunks = new Map<string, Chunk>();
@@ -653,13 +654,17 @@ export class MapView {
     if (this.viewport.scale.x >= SITE_ZOOM) {
       for (const site of this.client.sites.values()) offer(site.x + 0.5, site.y + 0.5, 16, Math.max(44, reach), "site", site.id, () => this.events.onSite(site.id));
     }
-    for (const pass of this.client.getSnapshot().passes) offer(pass.x + 0.5, pass.y + 0.5, 140, Math.max(150, reach), "pass", undefined, () => this.events.onPass(pass.gate, pass.ring));
     for (const boss of this.client.getSnapshot().bosses.list) {
       const size = this.bossBoost;
       for (const [i, [x, y]] of bossSpots(boss, this.client.now()).entries()) offer(x, y, (BOSS_HEIGHT / 2) * size, Math.max(105 * size, reach), "boss", boss.id, () => this.events.onBoss(boss.id, i));
     }
     offer(player!.camp.x + 0.5, player!.camp.y + 0.5, 30, 70, "camp", undefined, () => this.events.onCamp());
     if (nearest) return nearest;
+    // Ải quá to để đo bằng một vòng tròn: trúng đâu trên hình hay tên đều chọn. Xét sau cùng để quân, trùm đứng đè lên vẫn bấm được.
+    for (const pass of this.client.getSnapshot().passes) {
+      const gate = this.gates.get(`${pass.gate}:${pass.ring}`);
+      if (gate && onParts(gate.root, gate.parts, wx, wy)) return { drop: { kind: "pass", x: pass.x, y: pass.y }, open: () => this.events.onPass(pass.gate, pass.ring) };
+    }
     const [x, y] = [Math.floor(wx / TILE_W), Math.floor(wy / TILE_H)];
     const region = this.viewport.scale.x < REGION_ZOOM && this.client.getSnapshot().spiral.on;
     return { drop: { kind: "ground", x, y }, open: () => (region ? this.events.onRegion(x, y) : this.events.onGround(x, y, sx, sy)) };
@@ -1581,7 +1586,7 @@ export class MapView {
         root.zIndex = root.y - 80;
         this.objectLayer.addChild(root);
         this.clearAround(`pass:${id}`, pass.x + 0.5, pass.y + 0.5, 9);
-        gate = { root, livery, text };
+        gate = { root, livery, parts: [sprite, label], text };
         this.gates.set(id, gate);
       }
       gate.livery.update(gate.root.x, gate.root.y, 1, 1, seconds);
