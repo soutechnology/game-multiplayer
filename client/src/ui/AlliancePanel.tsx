@@ -1,10 +1,11 @@
 import { useEffect, useState, type ReactNode } from "react";
 import {
-  ALLIANCE, ALLY_RANKS, FACTION_NAME, GOODS, GOOD_NAME, ALLY_LINE, ALLY_LINES, ALLY_MAX_LEVEL, BRANCH, EMBLEM_COUNT, FLAG, HELP, POINTS, PROFILE, RANK_LEVEL, RANK_NAME, RANK_USE, RESOURCES, RESOURCE_NAME,
+  ALLIANCE, ALLY_RANKS, FACTION_NAME, GOODS, GOOD_NAME, ALLY_LINE, ALLY_LINES, ALLY_MAX_LEVEL, BRANCH, EMBLEM_COUNT, FLAG, HELP, POINTS, PROFILE, RANK_LEVEL, RANK_NAME, RANK_USE, RESOURCES, RESOURCE_NAME, MERIT, OATH, OATHS, OATH_MAX, gameDay, oathBlocked, oathCap, oathPrice,
   allyPrice, allyLevel, canKick, canPay, canPromote, canRecruit, cssColor, garrisonMax, helpsLeft, isOfficer, isWarLand, labelProblem, marksOf, maxFlags,
   type AllyBrief, type AllyListing, type AllyMember, type AllyNews, type AllyState, type Bag, type Goods, type CampState, type FlagView, type PlayerInfo,
 } from "@game/shared";
 import { Cost, Icon, Progress, Sheet, Slider, duration, num, type Run } from "./common.tsx";
+import { SkillHead, SkillStage } from "./SkillStage.tsx";
 import { Emblem, EmblemPicker } from "./Emblem.tsx";
 import { magnified } from "../show.ts";
 
@@ -29,8 +30,8 @@ export function newsText(n: AllyNews): string {
   }
 }
 
-type Tab = "chung" | "nguoi" | "kho" | "hoc" | "co" | "minh" | "tin" | "hoso";
-const TABS: Record<Tab, string> = { chung: "Tổng quan", nguoi: "Thành viên", kho: "Cống hiến", hoc: "Nghiên cứu", co: "Cột cờ", minh: "Đồng minh", tin: "Tin tức", hoso: "Quản lý" };
+type Tab = "chung" | "nguoi" | "kho" | "hoc" | "luyen" | "co" | "minh" | "tin" | "hoso";
+const TABS: Record<Tab, string> = { chung: "Tổng quan", nguoi: "Thành viên", kho: "Cống hiến", hoc: "Nghiên cứu", luyen: "Kỹ năng", co: "Cột cờ", minh: "Đồng minh", tin: "Tin tức", hoso: "Quản lý" };
 
 interface Props {
   ally: AllyState | null; allies: readonly AllyListing[] | null; flags: ReadonlyMap<string, FlagView>;
@@ -131,7 +132,7 @@ function Inside(props: Props & { ally: AllyState }) {
   const [tab, setTab] = useState<Tab>("chung");
   const { ally } = props;
   const officer = isOfficer(ally.rank);
-  const Page = { chung: Overview, nguoi: Members, kho: Contribution, hoc: Studies, co: Flags, minh: Pacts, tin: News, hoso: Manage }[tab];
+  const Page = { chung: Overview, nguoi: Members, kho: Contribution, hoc: Studies, luyen: Oaths, co: Flags, minh: Pacts, tin: News, hoso: Manage }[tab];
   return (
     <>
       <div className="tabs" role="tablist">
@@ -141,7 +142,7 @@ function Inside(props: Props & { ally: AllyState }) {
           </button>
         ))}
       </div>
-      <div key={tab} className="tab-page"><Page {...props} /></div>
+      <div key={tab} className="tab-page"><Page onBack={() => setTab("chung")} {...props} /></div>
     </>
   );
 }
@@ -402,6 +403,44 @@ function Studies({ ally, now, pace, run }: PageProps) {
         );
       })}
     </div>
+  );
+}
+
+/** Kỹ năng liên minh: mỗi thành viên tự luyện bằng công của mình. */
+function Oaths({ ally, camp, run, onBack }: PageProps & { onBack: () => void }) {
+  const { merit = 0, skills = {}, today = 0, day = 0 } = camp.oath ?? {};
+  const cap = oathCap(allyLevel(ally.levels));
+  const earned = day === gameDay(Date.now()) ? today : 0;
+  const show = (share: number) => `${(share * 100).toLocaleString("vi-VN", { maximumFractionDigits: 1 })}%`;
+  const nodes = OATHS.map((skill) => {
+    const level = skills[skill] ?? 0;
+    return { id: skill, icon: `kn_${skill}`, name: OATH[skill].name, level, max: OATH_MAX, locked: level === 0 && oathBlocked(camp, skill) !== null, ready: oathBlocked(camp, skill) === null };
+  });
+  return (
+    <SkillStage
+        title="Vòng thề liên minh" scene="hoi" nodes={nodes} onClose={onBack}
+        bar={<>
+          <p className="skill-purse"><Emblem emblem={ally.emblem} color={ally.color} size={30} />Công <b>{num(merit)}</b></p>
+          <p className="skill-purse">Hôm nay {num(earned)}/{MERIT.dayLimit}</p>
+          <p className="skill-purse">Luyện tới cấp {cap}</p>
+        </>}
+        detail={(node) => {
+          const { use, step } = OATH[node.id];
+          const blocked = oathBlocked(camp, node.id);
+          return (
+            <>
+              <SkillHead node={node} use={use} now={show(Math.min(node.level, cap) * step)} next={node.level < OATH_MAX ? show((node.level + 1) * step) : null} />
+              {node.level >= OATH_MAX ? <p className="muted">Đã đạt cấp cao nhất.</p> : (
+                <>
+                  {blocked && <p className="warn">{blocked}</p>}
+                  <button className="stone" disabled={blocked !== null} onClick={() => run({ t: "oathTrain", skill: node.id })}>Luyện, {num(oathPrice(node.level + 1))} công</button>
+                </>
+              )}
+              <p className="muted">Góp kho được {MERIT.trip} công mỗi chuyến đầy, giúp đồng minh được {MERIT.help} công mỗi việc.</p>
+            </>
+          );
+        }}
+      />
   );
 }
 

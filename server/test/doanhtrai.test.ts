@@ -259,11 +259,12 @@ describe("tướng trên chiến trường", () => {
     let error: string | null = "";
     for (const s of beast().slice(0, 5)) if ((error = await me.command({ t: "dispatch", troops: {}, x: s.x, y: s.y, leaders: { chief: "do_thach_kien" } })) === null) break;
     expect(error).toBeNull();
-    await me.until(() => me.all("report").some(({ report }) => report.kind === "battle"), 40_000);
+    // Trại này cỡ lớn nên bầy cấp 1, 2 nằm xa, đường đi dài.
+    await me.until(() => me.all("report").some(({ report }) => report.kind === "battle"), 90_000);
     const { report } = me.all("report").find(({ report: r }) => r.kind === "battle")!;
     expect(report).toMatchObject({ won: true, sent: {}, solo: { hp: 100 } });
     const hp = () => me.camp.leaders.owned.do_thach_kien!.hp as Meter;
     expect(hp().value).toBeLessThan(100);
-    await me.until(() => ![...me.units.values()].some((u) => u.kind === "army") && hp().rate === LEADER_HP.homePerHour, 40_000);
-  }, 90_000);
+    await me.until(() => ![...me.units.values()].some((u) => u.kind === "army") && hp().rate === LEADER_HP.homePerHour, 90_000);
+  }, 180_000);
 });

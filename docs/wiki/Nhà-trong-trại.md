@@ -14,9 +14,9 @@ Lúc đầu chỉ có Lều Thủ Lĩnh. Mười bốn nhà còn lại bạn t�
 | :---: | :---: | :---: | :---: | :---: |
 | **Hố Đá Lửa** | **Bãi Tập Giáo** | **Bãi Tập Ném** | **Bãi Thuần Thú** | **Vách Tổ** |
 
-| <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/nha-benh_xa.webp" alt="Lều Lá Thuốc" width="140"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/nha-kho.webp" alt="Hố Trữ" width="140"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/nha-hoc_vien.webp" alt="Vòng Kể Chuyện" width="140"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/nha-nha_lien_minh.webp" alt="Lửa Hội" width="140"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/nha-dai_tuong.webp" alt="Đá Khắc Tên" width="140"> |
+| <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/nha-benh_xa.webp" alt="Lều Lá Thuốc" width="140"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/nha-kho.webp" alt="Hố Trữ" width="140"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/nha-hoc_vien.webp" alt="Hang Bí Truyền" width="140"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/nha-nha_lien_minh.webp" alt="Lửa Hội" width="140"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/nha-dai_tuong.webp" alt="Đá Khắc Tên" width="140"> |
 | :---: | :---: | :---: | :---: | :---: |
-| **Lều Lá Thuốc** | **Hố Trữ** | **Vòng Kể Chuyện** | **Lửa Hội** | **Đá Khắc Tên** |
+| **Lều Lá Thuốc** | **Hố Trữ** | **Hang Bí Truyền** | **Lửa Hội** | **Đá Khắc Tên** |
 
 | Nhà | Dùng để | Nghề giúp nới |
 | --- | --- | --- |
@@ -32,7 +32,7 @@ Lúc đầu chỉ có Lều Thủ Lĩnh. Mười bốn nhà còn lại bạn t�
 | **Vách Tổ** (cần Bậc Trại 24) | Luyện [quân bay](Qu%C3%A2n-bay). | Săn đánh |
 | **Lều Lá Thuốc** (cần Bậc Trại 2) | Chỗ nằm cho lính bị thương sau trận. | Quây quần |
 | **Hố Trữ** (cần Bậc Trại 5) | Phần của cải không ai cướp được khi có đánh nhau giữa người chơi. | Hái lượm |
-| **Vòng Kể Chuyện** (cần Bậc Trại 6) | Học bậc lính mới. Vòng càng lớn thì học càng nhanh. | Chế tác |
+| **Hang Bí Truyền** (cần Bậc Trại 6) | Học bậc lính mới. Vòng càng lớn thì học càng nhanh. | Chế tác |
 | **Lửa Hội** (cần Bậc Trại 4) | Nơi gặp gỡ đồng minh. | Chỉ có một cỡ |
 | **Đá Khắc Tên** (cần Bậc Trại 8) | Nơi chiêu mộ tướng và rèn kỹ năng cho họ. | Chỉ có một cỡ |
 
@@ -61,7 +61,7 @@ Nhà càng lớn thì làm được càng nhiều phần công suất của tr�
 | Vách Tổ | 2.275 thức ăn, 2.275 gỗ, 1.150 đá | 5 phút | 35.000 thức ăn, 35.000 gỗ, 17.000 đá | 45 phút |
 | Lều Lá Thuốc | 1.820 thức ăn, 1.820 gỗ, 920 đá | 4 phút | 28.000 thức ăn, 28.000 gỗ, 13.600 đá | 36 phút |
 | Hố Trữ | 1.365 thức ăn, 1.365 gỗ, 690 đá | 3 phút | 21.000 thức ăn, 21.000 gỗ, 10.200 đá | 27 phút |
-| Vòng Kể Chuyện | 4.550 thức ăn, 4.550 gỗ, 2.300 đá | 10 phút | 70.000 thức ăn, 70.000 gỗ, 34.000 đá | 1,5 giờ |
+| Hang Bí Truyền | 4.550 thức ăn, 4.550 gỗ, 2.300 đá | 10 phút | 70.000 thức ăn, 70.000 gỗ, 34.000 đá | 1,5 giờ |
 
 Nghề Chế tác làm mọi việc xây nhanh hơn. Đồng minh bấm **Giúp hết** cũng rút bớt thời gian.
 
@@ -71,4 +71,20 @@ Nghề Chế tác làm mọi việc xây nhanh hơn. Đồng minh bấm **Giúp 
 2. Bãi Tập Giáo, để có lính đi đánh và đi lấy.
 3. Lều Lá Thuốc, trước khi đánh thú nhiều. Hết giường thì lính bị thương về làm dân.
 4. Bãi Đá, vì từ Bậc Trại 7 trở lên cần đá.
-5. Vòng Kể Chuyện, để kịp học lính bậc 2 ở Bậc Trại 10.
+5. Hang Bí Truyền, để kịp học lính bậc 2 ở Bậc Trại 10.
+
+## Hang Bí Truyền
+
+Ngoài học bậc lính, Hang Bí Truyền còn nghiên cứu kỹ năng cho cả trại. Mỗi lúc một thứ, chạy song song với việc học bậc lính.
+
+| Nghiên cứu | Mỗi cấp |
+| --- | --- |
+| Dao đá hái gặt | Bãi trong trại làm thêm 3% |
+| Gùi đan chắc | Thu thập thêm 2% |
+| Buộc dây dựng lều | Xây nhanh hơn 2% |
+| Tập trận | Luyện lính nhanh hơn 2% |
+| Mài vũ khí | Quân đánh mạnh hơn 1% |
+| Đọc dấu chân | Quân đi nhanh hơn 1,5% |
+| Biết lá thuốc | Chữa thương rẻ và nhanh hơn 2% |
+
+Mỗi thứ 10 cấp. Cấp n cần Bậc Trại 4 + 2n.

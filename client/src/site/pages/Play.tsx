@@ -12,7 +12,7 @@ const LOOP = [
 ];
 
 const DEPTHS = [
-  { id: "canh_trai", alt: "Trại ban đêm với lều thủ lĩnh, bãi tập và vòng kể chuyện quanh những đống lửa", title: "Vành ngoài là nhà", text: "Năm vùng nhà không ai đánh được. Quân và trại của bạn ở đây luôn an toàn." },
+  { id: "canh_trai", alt: "Trại ban đêm với lều thủ lĩnh, bãi tập và hang bí truyền quanh những đống lửa", title: "Vành ngoài là nhà", text: "Năm vùng nhà không ai đánh được. Quân và trại của bạn ở đây luôn an toàn." },
   { id: "canh_tran", alt: "Hai đạo quân giáp chiến trên bản đồ, có thanh máu và quân gục dần", title: "Vùng giữa là chiến trường", text: "Mỏ lớn đủ chỗ cho nhiều đội cùng tranh. Phe khác đánh được quân bạn, và một phần lính gục sẽ chết hẳn." },
   { id: "canh_bien", alt: "Bờ biển đêm, bến thuyền và đáy biển vừa lộ ra", title: "Dưới đáy là thứ ai cũng muốn", text: "Đáy cạn và Rốn Nước nằm dưới biển tới ngày nước rút. Game báo trước 24 giờ, rồi đất lộ ra cùng những mỏ Ngọc Triều lớn nhất." },
 ];

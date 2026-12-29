@@ -321,7 +321,7 @@ describe("quân vùng", () => {
     await reboot(async () => { await give("NangBac", { "vach_da:1": 100, "vach_da:2": 30 }, ", tier = 3, buildings = jsonb_set(buildings, '{trai_bo,level}', '3')"); });
     let device = await login("NangBac");
     const promote = { t: "promote", branch: "vach_da" } as const;
-    expect(await device.command({ ...promote, tier: 4, count: 10 })).toMatch(/Vòng Kể Chuyện/);
+    expect(await device.command({ ...promote, tier: 4, count: 10 })).toMatch(/Hang Bí Truyền/);
     expect(await device.command({ ...promote, tier: 2, count: 101 })).toMatch(/không đủ lính bậc thấp|tối đa/);
     expect(await device.command({ ...promote, tier: 3, count: 40 })).toBeNull();
     expect(device.camp.troops["vach_da:1"]).toBe(90);
@@ -370,11 +370,13 @@ describe("tướng", () => {
   it("dẫn quân đi đánh thú: được kinh nghiệm, mảnh. Trận chóng vánh tướng vẫn kịp ra lệnh. Thua thì mất máu", async () => {
     const [first] = await crowd(1, ["ChuTuong", "lam_uoc"]) as [Device];
     const { terrain, seed, radius } = await terrainNow();
-    const [beast, other] = new Sites(terrain, seed, radius, 1).near(0, 520, 120).filter((s) => s.content.kind === "beast" && terrain.onMainland(s.x, s.y));
+    const [beast, other] = new Sites(terrain, seed, radius, 1).near(0, 520, 120).filter((s) => s.content.kind === "beast" && !s.alpha && terrain.onMainland(s.x, s.y));
     const leaders = { chief: "kieu_thanh_moc" };
     let [strong, weak] = ["", ""];
     await reboot(async () => {
       await clearFog();
+      // Mở sẵn mọi cấp bầy, vì bài này không xét luật mở cấp.
+      await sql.query("update camps set stats = jsonb_set(stats, '{bestBeast}', '15')");
       strong = await put(idOf(first), beast!.x, beast!.y, { "vach_da:2": 6_000 }, { leaders });
       weak = await put(idOf(first), other!.x, other!.y, { "vach_da:1": 1 }, { leaders });
     }, 200);

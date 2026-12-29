@@ -82,14 +82,14 @@ Từ Bậc Trại 61 thì không thêm quân nữa, chỉ được phần thêm 
 | 3 | Hàng Rào Trại |
 | 4 | Bãi Đá, Lửa Hội |
 | 5 | Hố Trữ |
-| 6 | Vòng Kể Chuyện, Bãi Tập Ném |
+| 6 | Hang Bí Truyền, Bãi Tập Ném |
 | 8 | Đá Khắc Tên |
 | 10 | Bãi Thuần Thú |
 | 18 | Hố Đá Lửa |
 | 24 | Vách Tổ |
 - Mỗi nhà có ba cỡ: nhỏ, vừa, lớn. Nhà nhỏ làm được 50%, nhà vừa 75%, nhà lớn 100% công suất theo Bậc Trại. Lều Thủ Lĩnh, Lửa Hội và Đá Khắc Tên chỉ có một cỡ.
 - **Cỡ vừa** mở khi nghề liên quan tới cấp 3, hoặc trại tới Bậc Trại 15. **Cỡ lớn** mở khi nghề đó tới cấp 7, hoặc trại tới Bậc Trại 36. Có hai đường nên không ai bị kẹt.
-- Vòng Kể Chuyện cỡ nhỏ thì học lâu gấp đôi, cỡ vừa lâu gấp 1,33 lần cỡ lớn.
+- Hang Bí Truyền cỡ nhỏ thì học lâu gấp đôi, cỡ vừa lâu gấp 1,33 lần cỡ lớn.
 - Hàng Rào Trại không còn là điều kiện để trại lớn lên.
 
 Giá nới bằng giá dưới đây nhân hệ số của từng nhà ở [Cày cuốc](cay-cuoc.md#hệ-số-công-trình-khác):
@@ -103,7 +103,7 @@ Giá nới bằng giá dưới đây nhân hệ số của từng nhà ở [Cày
 | --- | --- |
 | Hái lượm | Bãi Hái Lượm, Bãi Đốn Gỗ, Bãi Đá, Hố Đá Lửa, Hố Trữ |
 | Săn đánh | Bãi Tập Giáo, Bãi Tập Ném, Bãi Thuần Thú, Hàng Rào Trại |
-| Chế tác | Vòng Kể Chuyện |
+| Chế tác | Hang Bí Truyền |
 | Quây quần | Lều Lá Thuốc |
 
 ## Lính
@@ -117,7 +117,7 @@ Giá nới bằng giá dưới đây nhân hệ số của từng nhà ở [Cày
 
 Mỗi bãi tập có ba hoặc bốn loại quân, mở lần lượt ở Bậc Trại 0, 6, 14 và 22. Quân vùng và thuyền cần Bậc Trại 14, Vách Tổ và quân bay cần Bậc Trại 24.
 
-Muốn lên bậc lính thì vẫn phải học ở Vòng Kể Chuyện như cũ. Người không thích đánh nhau đi đường Chế tác: vũ khí tốt do tay nghề, không do số trận. Mười bậc nghiên cứu đời sống bỏ đi, vì phần thêm của nghề Hái lượm đã thay.
+Muốn lên bậc lính thì vẫn phải học ở Hang Bí Truyền như cũ. Người không thích đánh nhau đi đường Chế tác: vũ khí tốt do tay nghề, không do số trận. Mười bậc nghiên cứu đời sống bỏ đi, vì phần thêm của nghề Hái lượm đã thay.
 
 ## Ba cách chơi khác nhau
 

@@ -483,7 +483,7 @@ Các bảng chi phí trong tài liệu dùng tên chung để dùng lại cho m�
 | Mỏ quặng | Hố Đá Lửa | Đá lửa, cả khi không chơi | 670 điểm mỗi giờ | 8.000 điểm mỗi giờ |
 | Kho | Hố Trữ | Phần không bị cướp, mỗi loại | 28.000 điểm hoặc nửa giá một mốc, lấy số lớn hơn | 360.000 điểm hoặc nửa giá một mốc, lấy số lớn hơn |
 | Bệnh xá | Lều Lá Thuốc | Chỗ nằm cho lính bị thương và lính ốm | 2.000 chỗ | 10.000 chỗ |
-| Học viện | Vòng Kể Chuyện | Nghiên cứu quân và kinh tế | Bậc 2, thu thập +15% | Bậc 5, thu thập +30% |
+| Học viện | Hang Bí Truyền | Nghiên cứu quân và kinh tế | Bậc 2, thu thập +15% | Bậc 5, thu thập +30% |
 | Trại bộ binh | Bãi Tập Giáo | Số lính mỗi mẻ luyện | 500 | 2.500 |
 | Trại cung | Bãi Tập Ném | Số lính mỗi mẻ luyện | 500 | 2.500 |
 | Trại kỵ | Bãi Thuần Thú | Số lính mỗi mẻ luyện | 500 | 2.500 |
