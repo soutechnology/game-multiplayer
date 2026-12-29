@@ -128,7 +128,7 @@ export function pointsOf(changes: Holdings): { up: number; down: number } {
 /** Việc máy chủ tự làm, không phải lệnh người chơi vừa bấm. */
 export type AutoWhy =
   | "tu_nhien" | "viec_xong" | "ve_trai" | "toi_noi" | "xong_viec_ngoai" | "danh_thu" | "danh_nguoi" | "trinh_sat" | "co_mat" | "giu_co" | "giu_rao" | "tin_bao" | "vao_tran"
-  | "quang_cao" | "nhan_vien_tro" | "nhan_hang" | "giao_hang" | "tra_hang" | "tra_coc" | "den_coc" | "cuop_hang" | "bi_cuop_hang" | "cong_nop" | "mat_trai" | "huy_trai" | "thuong_trum" | "trum_doi_cho" | "cong_ai" | "thuong_ai"
+  | "quang_cao" | "nhan_vien_tro" | "nhan_hang" | "giao_hang" | "tra_hang" | "tra_coc" | "den_coc" | "cuop_hang" | "cuop_trai" | "bi_cuop_hang" | "cong_nop" | "mat_trai" | "huy_trai" | "thuong_trum" | "trum_doi_cho" | "cong_ai" | "thuong_ai"
   | "thien_tai" | "sau_thien_tai" | "tra_do_phong" | "dich_benh" | "qua" | "nuoc_dang";
 export type Why = Command["t"] | AutoWhy;
 
@@ -178,7 +178,7 @@ export const WHY: Partial<Record<Why, WhyInfo>> = {
   nhan_vien_tro: { name: "Nhận viện trợ", gains: ["tai_nguyen"], passes: true }, nhan_hang: { name: "Nhận hàng đổi", gains: ["tai_nguyen"], passes: true, free: true },
   giao_hang: { name: "Giao hàng theo hiệp định", gains: ["tai_nguyen"], free: true }, tra_hang: { name: "Hàng treo được trả lại", gains: ["tai_nguyen"], free: true }, tra_coc: { name: "Trả lại tiền cọc", gains: ["tai_nguyen"], free: true },
   den_coc: { name: "Bội ước, tiền cọc về bên kia", gains: ["tai_nguyen"], passes: true, free: true },
-  cuop_hang: { name: "Cướp đoàn hàng" }, bi_cuop_hang: { name: "Đoàn hàng bị chặn" },
+  cuop_hang: { name: "Cướp đoàn hàng" }, cuop_trai: { name: "Cướp trại" }, bi_cuop_hang: { name: "Đoàn hàng bị chặn" },
   cong_nop: { name: "Cống nộp sau khi đầu hàng", gains: ["tai_nguyen"], passes: true }, mat_trai: { name: "Trại bị chiếm" }, huy_trai: { name: "Trại bị hủy, bên thắng chia của", gains: ["tai_nguyen"], passes: true },
   thuong_trum: { name: "Thưởng đánh trùm", gains: [...HUNT, "trang_bi", "lenh_doi"] }, trum_doi_cho: { name: "Trùm đổi chỗ" },
   cong_ai: { name: "Công ải" }, thuong_ai: { name: "Thưởng và cống từ cửa ải", gains: ["tai_nguyen", "phut"] },

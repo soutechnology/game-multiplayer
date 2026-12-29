@@ -16,7 +16,7 @@ import { OUT_OF_REACH, BoostContext, Icon, Sheet, Slider, duration, num, type Ru
 import { firstPair, readyLead } from "./officers.ts";
 import { SHORE_HINT } from "./shore.ts";
 
-interface Props { camp: CampState; player: PlayerInfo; x: number; y: number; found: boolean; site: Site | null; foodCut: number; title: string | null; raid: string | null; siege: { id: string; face: number } | null; boss: { id: string; face: number } | null; warning: string | null; tile: number | undefined; fleet: boolean; /** Việc phải đứng dưới đất, quân bay không làm được. */ grounded: boolean; /** Trại và các doanh trại đã dựng xong, quân bay chỉ đi được quanh đây. */ bases: readonly { x: number; y: number }[]; dock: { x: number; y: number } | null; busy: readonly General[]; now: number; pace: number; run: Run; onClose: () => void; onTrain: () => void; /** Các đạo đang ở ngoài cũng đi được việc này. */ field: readonly FieldArmy[]; onField: (unitId: string) => Promise<boolean>; /** Đã hết lượt lập đạo mới thì ghi lý do. */ full: React.ReactNode }
+interface Props { camp: CampState; player: PlayerInfo; x: number; y: number; found: boolean; site: Site | null; foodCut: number; title: string | null; raid: string | null; plunder: string | null; siege: { id: string; face: number } | null; boss: { id: string; face: number } | null; warning: string | null; tile: number | undefined; fleet: boolean; /** Việc phải đứng dưới đất, quân bay không làm được. */ grounded: boolean; /** Trại và các doanh trại đã dựng xong, quân bay chỉ đi được quanh đây. */ bases: readonly { x: number; y: number }[]; dock: { x: number; y: number } | null; busy: readonly General[]; now: number; pace: number; run: Run; onClose: () => void; onTrain: () => void; /** Các đạo đang ở ngoài cũng đi được việc này. */ field: readonly FieldArmy[]; onField: (unitId: string) => Promise<boolean>; /** Đã hết lượt lập đạo mới thì ghi lý do. */ full: React.ReactNode }
 
 export interface FieldArmy { id: string; name: string; army: Army; note: string }
 
@@ -29,7 +29,7 @@ function suggest(camp: CampState, site: Site | null, ground: Ground | undefined,
   return strongestSquad(home, capacity, foe ? (key) => matchup(key, foe, ground) : undefined);
 }
 
-export function DispatchPanel({ camp, player, x, y, found, site, foodCut, title: mission, raid, siege, boss, warning, tile, fleet: sail, grounded, bases, dock, busy: away, now, pace, run, onClose, onTrain, field, onField, full }: Props) {
+export function DispatchPanel({ camp, player, x, y, found, site, foodCut, title: mission, raid, plunder, siege, boss, warning, tile, fleet: sail, grounded, bases, dock, busy: away, now, pace, run, onClose, onTrain, field, onField, full }: Props) {
   const ground = boss ? undefined : groundAt(tile, x, y);
   const airborne = (key: string) => forceOfRole(BRANCH[parseTroop(key).branch].role) === "khong";
   const canFly = !grounded && !found && !siege && !boss && site?.kind !== "node" && Object.keys(camp.troops).some(airborne);
@@ -70,7 +70,7 @@ export function DispatchPanel({ camp, player, x, y, found, site, foodCut, title:
   const count = countTroops(picked);
   const lead = leadSide(camp, leaders ?? undefined, now, pace, picked);
   /** Tướng đi một mình: đánh và đi lại được, nhưng không khiêng đồ, không vây trại và không đánh trùm. */
-  const canSolo = !fleet && !flying && !volley && !siege && !boss && site?.kind !== "node";
+  const canSolo = !fleet && !flying && !volley && !plunder && !siege && !boss && site?.kind !== "node";
   const solo = canSolo && count === 0 && leaders !== null;
   const speed = (count || solo ? squadSpeed(picked, leaders ?? undefined) : UNIT_STATS.army.speed) * (1 + nenOf(lead, "ma_phi_van")) * (1 + marchBoost(camp, isWarLand(x, y)));
   const from = (fleet ? dock : null) ?? { x: player.camp.x, y: player.camp.y + 2 };
@@ -88,7 +88,7 @@ export function DispatchPanel({ camp, player, x, y, found, site, foodCut, title:
   const send = async () => {
     if (outlook?.tone === "bad" && !sure) return setSure(true);
     setBusy(true);
-    if (await run({ t: "dispatch", troops: picked, x, y, ...(raid && { raid }), ...(siege && { siege }), ...(boss && { boss }), ...(leaders && { leaders }), ...(found && { found }) })) onClose();
+    if (await run({ t: "dispatch", troops: picked, x, y, ...(raid && { raid }), ...(plunder && { plunder }), ...(siege && { siege }), ...(boss && { boss }), ...(leaders && { leaders }), ...(found && { found }) })) onClose();
     else setBusy(false);
   };
   let outlook: { text: string; tone: string } | null = null;
