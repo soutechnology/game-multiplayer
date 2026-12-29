@@ -3,7 +3,7 @@ import { CRAFTS, dailyReady, yardReady, eventsFor, eventReady, beastStats, type 
   BEAST, BEAST_LEVELS, BOSS, BRANCH, BRANCHES, FACTION_NAME, FLAME_NAME, HOME_LAND, PEOPLE, POINTS, RESOURCES, RESOURCE_NAME, GOOD_NAME, REGIONAL_TRAINING, goodPoints, isMaterial, REGION, regionsWith,
   NEW_BUILDING, BUILDINGS, atMaxSize, campPower, canPay, countTroops, currentQuest, homesteadReady, soldiersTotal, foodHoursLeft, freeBuilders, helpsLeft, homeFaction, isPassable, marchAt, marksOf, isStanding, nextDemob, questDone, questProgress, ratesPerHour, statsOf, tuning, upgradeBlocked, walkableFrom, worldDay,
   exempt, foodCut, fullMealHours, isShort, isThrifty, regionCenter,
-  NAVY, RING, SHIPS, isAirborne, isFlyer, Tile, cargoCount, cargoRoom, isFleet, isSolo, isShip, parseTroop, regionAt, campRow, facePoint, isWarLand, ringAt, safeUntil, shoreReach, shoreShooters,
+  NAVY, RING, SHIPS, isAirborne, isFlyer, isPromotion, Tile, cargoCount, cargoRoom, isFleet, isSolo, isShip, parseTroop, regionAt, campRow, facePoint, isWarLand, ringAt, safeUntil, shoreReach, shoreShooters,
   beastSide, campForce, fight, groundAt, isHungry, leadSide, BUILDING, levelRow,
   isOfficer,
   type AllyState, type Bag, type BandView, type Report, type BattleEnd, type BattleView, lossReason, type BossView, bossName, type Building, type CampState, type Channel, type FlagView, type General, type OtherEntity, type Outpost, type OwnUnit, type PlayerInfo, type PassView, type Quest, type Ring, RINGS, type Faction, PASS, PASS_NAME, PASS_ORDERS, PASS_ORDER_NAME, PASS_STAGES, PASS_STAGE_NAME, passesBefore, type PassOrder, type Region, type SiegeView, type Site, type SpiralView, type TributeView, type Troops, type Good, } from "@game/shared";
@@ -651,7 +651,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
   const waitingRows: HubRow[] = [
     ...camp.jobs.map((job): HubRow => {
       const house = job.kind === "build" ? job.building : job.kind === "train" || job.kind === "learn" ? job.barracks : job.kind === "heal" ? "benh_xa" : "hoc_vien";
-      const title = job.kind === "build" ? `Đang xây ${BUILDING[job.building].name}` : job.kind === "train" ? `Đang luyện ${num(job.count)} ${BRANCH[job.branch].name}` : job.kind === "learn" ? `${num(job.count)} lính đang học ${BRANCH[job.branch].name}` : job.kind === "heal" ? `Đang chữa ${num(countTroops(job.troops))} lính` : "Đang học bậc lính mới";
+      const title = job.kind === "build" ? `Đang xây ${BUILDING[job.building].name}` : job.kind === "train" ? `Đang luyện ${num(job.count)} ${BRANCH[job.branch].name}` : job.kind === "learn" ? isPromotion(job) ? `${num(job.count)} ${BRANCH[job.branch].name} đang lên bậc ${job.tier}` : `${num(job.count)} lính đang học ${BRANCH[job.branch].name}` : job.kind === "heal" ? `Đang chữa ${num(countTroops(job.troops))} lính` : "Đang học bậc lính mới";
       return { key: job.id, icon: "thoi_gian", title, note: job.startAt > now ? "Đang chờ tới lượt" : `Còn ${duration(Math.max(0, (job.endAt - now) / 1000))}`, open: () => setPanel(house === "ben" ? { kind: "dock" } : { kind: "building", building: house }) };
     }),
     ...units.filter(({ army, march }) => march || (army && "until" in army.task && army.task.until !== null)).map((unit): HubRow => ({
