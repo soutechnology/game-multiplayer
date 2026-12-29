@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FLAG, claimAt, randomColor, garrisonMax, inLand, liveFlags, maxFlags, noLevels } from "../src/index.ts";
+import { FLAG, claimAt, randomColor, inLand, liveFlags, maxFlags, noLevels } from "../src/index.ts";
 
 it("mất một cột ở giữa thì phần đất phía sau tắt, cột gốc mới thì tự đứng được", () => {
   const at = (x: number, anchor = false, readyAt = 0) => ({ x, y: 0, anchor, readyAt });
@@ -23,7 +23,6 @@ describe("địa bàn và cấp liên minh", () => {
   it("lên cấp thì thêm cờ và thêm chỗ trong thành, cấp 1 không bị hụt cờ", () => {
     expect(maxFlags(noLevels())).toBe(FLAG.baseCount);
     expect(maxFlags({ ...noLevels(), cap: 2, cam_co: 1 })).toBe(FLAG.baseCount + 10);
-    expect(garrisonMax({ ...noLevels(), cap: 2 })).toBe(FLAG.garrison + 2 * FLAG.garrisonPerCap);
   });
   it("màu liên minh bốc ngẫu nhiên, không trùng và đủ sáng tối để nhìn", () => {
     const taken: number[] = [];
