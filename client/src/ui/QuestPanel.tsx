@@ -59,13 +59,14 @@ export function QuestPanel({ camp, pace, run, onGo, onClose }: { camp: CampState
 }
 
 /** Một việc: tên, thanh tiến độ, phần thưởng, và nhiều nhất một nút. */
-function Task({ title, timing, note, have, need, claimed, prize, action }: {
-  title: ReactNode; timing?: string; note?: ReactNode; have?: number; need: number; claimed: boolean; prize?: ReactNode; action?: ReactNode;
+function Task({ tag, title, timing, note, have, need, claimed, prize, action }: {
+  tag?: ReactNode; title: ReactNode; timing?: string; note?: ReactNode; have?: number; need: number; claimed: boolean; prize?: ReactNode; action?: ReactNode;
 }) {
   const ready = have !== undefined && have >= need;
   return (
     <article className="quest quest-entry" data-state={claimed ? "claimed" : ready ? "ready" : have === undefined ? "upcoming" : "active"}>
       <div className="quest-entry-heading">
+        {tag && <div className="quest-entry-tag">{tag}</div>}
         <h4>{title}</h4>
         {claimed ? <span className="quest-entry-timing">Đã nhận</span> : timing && <span className="quest-entry-timing">{timing}</span>}
       </div>
@@ -82,13 +83,13 @@ function Task({ title, timing, note, have, need, claimed, prize, action }: {
 const Claim = ({ onClick }: { onClick: () => void }) => <button className="primary" onClick={onClick}><Icon name="kho_do" />Nhận thưởng</button>;
 
 /** Vẽ một nhiệm vụ, dùng cho cả Việc chính và Khai hoang. */
-const questTask = (camp: CampState, run: Run, onGo: (quest: Quest) => void) => (quest: Quest) => {
+const questTask = (camp: CampState, run: Run, onGo: (quest: Quest) => void) => (quest: Quest, tag?: ReactNode) => {
   const claimed = camp.claimed.includes(quest.id);
   const { have, need } = questProgress(camp, quest);
   const { bag, minutes } = questReward(camp, quest.id);
   return (
     <Task
-      key={quest.id} title={<>{quest.title}{quest.side && <small className="muted"> · làm thêm</small>}</>} note={quest.why}
+      key={quest.id} tag={tag} title={<>{quest.title}{quest.side && <small className="muted"> · làm thêm</small>}</>} note={quest.why}
       have={have} need={need} claimed={claimed} prize={<Prize bag={bag} minutes={minutes} />}
       action={questDone(camp, quest) ? <Claim onClick={() => void run({ t: "claim", quest: quest.id })} /> : quest.goal.kind !== "bothDevices" && <button onClick={() => onGo(quest)}>Đi tới</button>}
     />
@@ -110,7 +111,7 @@ function Chapters({ camp, run, onGo }: { camp: CampState; run: Run; onGo: (quest
         return left.length > 0 && (
           <section key={chapter.name} className="chapter">
             <h3>Chương {i + 1}: {chapter.name}</h3>
-            {left.map(task)}
+            {left.map((q) => task(q))}
           </section>
         );
       })}
@@ -118,7 +119,7 @@ function Chapters({ camp, run, onGo }: { camp: CampState; run: Run; onGo: (quest
       {done.length > 0 && (
         <details>
           <summary>Đã xong {done.length} việc</summary>
-          <section className="chapter">{done.map(task)}</section>
+          <section className="chapter">{done.map((q) => task(q))}</section>
         </details>
       )}
     </>
@@ -135,12 +136,9 @@ function Homestead({ camp, run, onGo }: { camp: CampState; run: Run; onGo: (ques
   return (
     <>
       <p className="muted">Mốc thưởng lớn để dựng trại nhanh trước khi ra vùng giữa. Việc đã làm trước đó vẫn được tính.</p>
-      {lines.map(({ line, quest }) => (
-        <section key={line.name} className="chapter">
-          <h3>{line.name} <small className="muted">mốc {line.quests.indexOf(quest) + 1}/{line.quests.length}</small></h3>
-          {task(quest)}
-        </section>
-      ))}
+      <section className="chapter">
+        {lines.map(({ line, quest }) => task(quest, <><span>{line.name}</span><span>mốc {line.quests.indexOf(quest) + 1}/{line.quests.length}</span></>))}
+      </section>
       {!lines.length && <p className="muted">Bạn đã nhận hết thưởng Khai hoang.</p>}
     </>
   );
@@ -149,8 +147,10 @@ function Homestead({ camp, run, onGo }: { camp: CampState; run: Run; onGo: (ques
 function Daily({ camp, pace, run }: { camp: CampState; pace: number; run: Run }) {
   return (
     <section className="chapter">
-      <p className="muted">Làm mới lúc 5 giờ sáng. Mỗi việc xong được:</p>
-      <Prize bag={rewardBag(camp, DAILY_REWARD.trips)} minutes={DAILY_REWARD.minutes} />
+      <div className="quest-daily-reward">
+        <p>Làm mới lúc 5 giờ sáng. Mỗi việc xong được:</p>
+        <Prize bag={rewardBag(camp, DAILY_REWARD.trips)} minutes={DAILY_REWARD.minutes} />
+      </div>
       {CRAFTS.map((id) => (
         <Task
           key={id} title={`${CRAFT[id].name}: được ${DAILY_GOAL[id]} điểm`} note={CRAFT[id].how}

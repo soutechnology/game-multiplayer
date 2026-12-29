@@ -102,10 +102,15 @@
   font-size: clamp(18px, 2.6vw, 23px);
 }
 
+/* Lưới thẻ dùng chung cho mọi trang: tự chia cột theo bề ngang, thẻ cùng hàng cao bằng nhau. */
 .quest-book .chapter {
+  grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr));
+  align-items: stretch;
   min-width: 0;
   gap: 8px;
 }
+
+.quest-book .chapter > :not(.quest) { grid-column: 1 / -1; }
 
 .quest-book .chapter > h3,
 .quest-book details > summary {
@@ -115,15 +120,13 @@
 
 .quest-book details > summary { cursor: pointer; }
 
-.quest-book .quest-event-list {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: stretch;
-}
-
 .quest-book .quest-entry {
   position: relative;
-  display: grid;
-  align-content: start;
+  display: flex;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  justify-content: flex-start;
   gap: 6px;
   min-width: 0;
   padding: 9px 10px;
@@ -135,6 +138,9 @@
   box-shadow: none;
   color: #f3e0bf;
 }
+
+/* Luật chung .quest > div giãn con 260px theo hàng ngang; thẻ này xếp dọc nên phải tắt, không thì nút cao 260px. */
+.quest-book .quest-entry > div { flex: none; }
 
 .quest-book .quest-entry[data-state="ready"] {
   border-color: #c9873c;
@@ -151,9 +157,24 @@
 
 .quest-book .quest-entry-heading {
   display: grid;
+  flex: none;
   gap: 3px;
   min-width: 0;
 }
+
+/* Tên dãy Khai hoang và mốc đang làm, nằm ngay trong thẻ. */
+.quest-entry-tag {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid #5c432f;
+  color: #e9bc83;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.quest-entry-tag > span:last-child { color: #c6ad8b; font-weight: 400; font-variant-numeric: tabular-nums; }
 
 .quest-entry h4 {
   margin: 0;
@@ -182,7 +203,8 @@
   background: #201913;
 }
 
-.quest-book .quest-entry .quest-bar { display: flex; gap: 8px; }
+/* Thanh tiến độ, thưởng và nút dồn xuống đáy để thẳng hàng giữa các thẻ. */
+.quest-book .quest-entry .quest-bar { display: flex; gap: 8px; margin-top: auto; }
 .quest-book .quest-entry .quest-bar small { color: #ffe0a5; }
 
 .quest-book .prize {
@@ -209,6 +231,16 @@
 
 .quest-book .quest-entry-action button .icon { width: 19px; height: 19px; }
 
+.quest-daily-reward {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+
+.quest-daily-reward > p { margin: 0; color: var(--muted); font-size: 13px; }
+
 .quest-book p.quest-book-tip {
   display: flex;
   align-items: center;
@@ -221,7 +253,7 @@
 }
 
 @media (max-width: 620px) {
-  .sheet:has(.quest-book) .sheet-body { padding: 6px 10px 14px; }
+  .sheet:has(.quest-book) .sheet-body { padding: 6px 17px 14px; }
   .quest-book { grid-template-columns: minmax(0, 1fr); gap: 7px; }
   .quest-book-nav {
     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -240,7 +272,6 @@
   .quest-book-nav > button[aria-pressed="true"] { box-shadow: inset 0 -2px #e0a957; }
   .quest-book-nav > button .icon { display: none; }
   .quest-book-dot { position: absolute; right: 3px; top: 3px; width: 5px; height: 5px; }
-  .quest-book .quest-event-list { grid-template-columns: minmax(0, 1fr); }
   .quest-book-cover { min-height: 47px; }
 }
 
