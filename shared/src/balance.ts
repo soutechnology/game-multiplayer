@@ -412,7 +412,7 @@ export const SITES = {
   /** Mép ngoài của vùng nhà ban đầu, dùng để tính độ sâu. */
   outerRadius: 680,
   /** Ở mép trong của vùng nhà, cấp bầy và bãi nghiêng về cao hơn chừng này, và mỗi chuyến thu thập được thêm phần này. */
-  depthLevel: 0.4, depthGather: 0.25,
+  depthLevel: 0.25, depthGather: 0.25,
   tilesPerNode: 80, tilesPerBeast: 110,
   /** Không đặt gì sát trại người chơi. */
   campClearing: 5,
