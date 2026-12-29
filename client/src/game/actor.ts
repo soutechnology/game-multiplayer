@@ -333,6 +333,12 @@ export class Actor extends Container {
 
   /** Đã khuất hẳn trong chỗ làm. */
   get hidden(): boolean { return this.tucked === 1; }
+  /** Chỗ trống ngay trên đầu đạo, trên cả mặt tướng và tiếng hô đang hiện, tính theo tọa độ của đạo. */
+  get overhead(): number {
+    if (this.cry.visible) return this.top - 104;
+    return this.leadKey ? this.chief.y - BADGE - 8 : this.top - 6;
+  }
+
   set caption(value: string) { if (this.text.text !== value) this.text.text = value; }
 
   /** Chuyến thu thập đã đầy tới đâu, từ 0 đến 1. null thì ẩn thanh. */
