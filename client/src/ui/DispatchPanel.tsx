@@ -11,7 +11,7 @@ import { foeName } from "./ReportPanel.tsx";
 import { winText } from "./beastPreview.ts";
 import { beastForecast } from "../game/dragOrder.ts";
 import { ChiefChosen, ChiefStep, LeadPicker } from "./LeadersPanel.tsx";
-import { thumb } from "../site/pictures.ts";
+import { figure, thumb } from "../site/pictures.ts";
 import "./dispatchStage.css";
 import { OUT_OF_REACH, BoostContext, Icon, Sheet, Slider, duration, num, type Run } from "./common.tsx";
 
@@ -141,6 +141,7 @@ export function DispatchPanel({ camp, player, x, y, found, site, foodCut, title:
       <div>
         <strong>{solo && leaders ? GENERAL[leaders.chief].name : `${num(count)} / ${num(capacity)} lính`}</strong>
         <span>{problem ?? (tooFar ? "Ngoài tầm bay" : `Đến nơi trong ${duration(travel)}`)}</span>
+        {!solo && capacity > 0 && <progress max={capacity} value={count} aria-label="Sức chứa đội hình" />}
       </div>
             {sure && outlook?.tone === "bad" && <div className="outlook bad" role="alert">
               <p>Đi là thua.{expected && ` ${expected}`} Bạn vẫn muốn đi?</p>
@@ -204,9 +205,15 @@ export function DispatchPanel({ camp, player, x, y, found, site, foodCut, title:
             {stepped && ownedLeaders(camp).length > 0 && <ChiefChosen camp={camp} lead={leaders} onBack={() => setChoosing(true)} />}
             {selectedUnit && (
               <section className="dispatch-unit-detail" aria-label="Chỉnh số quân">
-                <img src={thumb(parseTroop(selectedUnit).branch)} alt="" className="dispatch-unit-portrait" />
-                <div>
-                  <h4>{troopName(selectedUnit)}</h4>
+                <div className="dispatch-table">
+                  <img className="dispatch-table-art" src="/web/sa_ban_dieu_binh.webp" alt="" width={1200} height={800} />
+                  <img key={selectedUnit} className="dispatch-unit-portrait" src={figure(parseTroop(selectedUnit).branch)} alt="" />
+                  <div className="dispatch-table-caption">
+                    <h4>{troopName(selectedUnit)}</h4>
+                    <span>{num(picked[selectedUnit] ?? 0)} / {num(camp.troops[selectedUnit] ?? 0)} lính</span>
+                  </div>
+                </div>
+                <div className="dispatch-unit-controls">
                   {gathering && <p>Sức chở mỗi lính {num(loadOf(parseTroop(selectedUnit).branch))}</p>}
                   <Slider value={picked[selectedUnit] ?? 0} label={troopName(selectedUnit)}
                     max={Math.min(camp.troops[selectedUnit] ?? 0, capacity - count + (picked[selectedUnit] ?? 0))}
@@ -221,7 +228,7 @@ export function DispatchPanel({ camp, player, x, y, found, site, foodCut, title:
                   <button key={key} type="button" aria-pressed={selectedUnit === key} onClick={() => focusUnit(key)}>
                     <img src={thumb(branch)} alt="" loading="lazy" />
                     <span>{troopName(key)}</span>
-                    <strong>{num(picked[key] ?? 0)} / {num(camp.troops[key] ?? 0)}</strong>
+                    <strong data-in-formation={Boolean(picked[key])}>{num(picked[key] ?? 0)} / {num(camp.troops[key] ?? 0)}</strong>
                   </button>
                 );
               })}
