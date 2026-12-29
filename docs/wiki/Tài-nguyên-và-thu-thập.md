@@ -91,4 +91,4 @@ Mở **Hố Trữ** để xem đang có bao nhiêu. Bấm vào một thứ thì 
 
 ## Hố Trữ giữ của
 
-Hố Trữ giữ tối đa 2 chuyến mỗi loại ở cỡ lớn, cỡ vừa 75% và cỡ nhỏ 50% của số đó. Phần được giữ không bị cướp và không bị thiên tai làm hỏng. Dù chưa có hố, trại vẫn luôn giữ được thức ăn đủ dùng 12 giờ.
+Ở cỡ lớn, mỗi loại Hố Trữ giữ được số lớn hơn trong hai mức: 2 chuyến chở, hoặc nửa số thức ăn, gỗ, đá của một mốc Bậc Trại đang có (là giá nới Lều Thủ Lĩnh ở mốc đó). Đá lửa thì giữ 2 chuyến. Cỡ vừa giữ 75% và cỡ nhỏ 50% của số đó. Mở Hố Trữ để xem từng loại đang giữ bao nhiêu, hở bao nhiêu. Phần được giữ không bị cướp và không bị thiên tai làm hỏng. Dù chưa có hố, trại vẫn luôn giữ được thức ăn đủ dùng 12 giờ.
