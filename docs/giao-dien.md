@@ -23,4 +23,4 @@ Chụp ở 1280×720, 1440×900, 1920×1080 và một lượt phóng 125%.
 3. Đánh thắng một bầy, đánh thua một bầy, xem báo cáo trong Nhật ký (không có bảng nào tự mở).
 4. Lấy tài nguyên, chữa lính, rút ngắn một việc.
 5. Đăng xuất rồi đăng nhập lại.
-6. Mở trang bằng trình duyệt điện thoại: phải hiện lời mời dùng máy tính hoặc app.
+6. Vào game bằng trình duyệt điện thoại: cầm dọc phải hiện lời bảo xoay ngang, xoay ngang thì chơi được.
