@@ -22,7 +22,7 @@ describe("địa bàn và cấp liên minh", () => {
   });
   it("lên cấp thì thêm cờ và thêm chỗ trong thành, cấp 1 không bị hụt cờ", () => {
     expect(maxFlags(noLevels())).toBe(FLAG.baseCount);
-    expect(maxFlags({ ...noLevels(), cap: 2, cam_co: 1 })).toBe(FLAG.baseCount + 7);
+    expect(maxFlags({ ...noLevels(), cap: 2, cam_co: 1 })).toBe(FLAG.baseCount + 10);
     expect(garrisonMax({ ...noLevels(), cap: 2 })).toBe(FLAG.garrison + 2 * FLAG.garrisonPerCap);
   });
   it("màu liên minh bốc ngẫu nhiên, không trùng và đủ sáng tối để nhìn", () => {

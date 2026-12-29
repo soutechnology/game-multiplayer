@@ -24,6 +24,9 @@ const STALE_CALL = 5 * MINUTE;
 const CAMP_GAP = 12;
 const BOSS_GAP = 20;
 
+/** Cờ của phe trong vòng này giữ bầy cò ở lại lâu hơn. Không tính theo bán kính đất của cờ. */
+const FLAG_HOLDS_FLOCK = 60;
+
 export type BossCommand = Extract<Command, { t: "bossFace" | "bossRest" | "bossSupply" | "bossGrab" }>;
 type BossTask = Extract<Task, { kind: "boss" }>;
 
@@ -318,7 +321,7 @@ export class Bosses {
   /** Ở lại chỗ này bao lâu. Có cờ của phe gần đó thì bầy cò ở lâu hơn. */
   private stay(b: StoredBoss, stop: number): number {
     const [x, y] = b.stops[stop]!;
-    const held = b.boss === "co_muoi" && b.faction !== null && this.world.alliances.factionFlagNear(b.faction, x, y, 3 * FLAG.radius);
+    const held = b.boss === "co_muoi" && b.faction !== null && this.world.alliances.factionFlagNear(b.faction, x, y, FLAG_HOLDS_FLOCK);
     return this.span(held ? BOSS_RULE.held : BOSS_RULE.stay);
   }
 
