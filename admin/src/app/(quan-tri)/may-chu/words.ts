@@ -29,7 +29,7 @@ const SAY: { [K in SettingKey]: (value: Setting<K>) => string } = {
     `Tính đủ ${exact.format(s.daily)} điểm mỗi nghề mỗi ngày`, `giá Bậc Trại ${percent(s.markPoints)} điểm và ${percent(s.markCost)} tài nguyên`,
     ...DEEDS.filter((d) => s.points[d] !== DEFAULT_CRAFT_RULES.points[d]).map((d) => `${DEED[d].name.split(",")[0]!.toLowerCase()} ${exact.format(s.points[d])} điểm`),
   ].join(", "),
-  su_kien: (s) => `${s.bat ? "Bật" : "Tắt"}, trần mỗi tuần ${number.format(s.tran.chuyen)} chuyến, ${s.tran.phut} phút, ${s.tran.manh} mảnh. ${s.danh_sach.map((e) => `${e.ten}${e.bat ? "" : " (tắt)"}: ${EVENT_GOAL[e.viec].todo(exact.format(e.moc)).toLowerCase()}, ngày ${e.ngay} kéo dài ${e.so_ngay} ngày, thưởng ${number.format(e.chuyen)} chuyến ${e.phut} phút ${e.manh} mảnh`).join("; ")}`,
+  su_kien: (s) => `${s.bat ? "Bật" : "Tắt"}, săn kho ${s.hang_ngay.bat ? percent(s.hang_ngay.he_so) : "tắt"}, trần mỗi tuần ${number.format(s.tran.chuyen)} chuyến, ${s.tran.phut} phút, ${s.tran.manh} mảnh. ${s.danh_sach.map((e) => `${e.ten}${e.bat ? "" : " (tắt)"}: ${EVENT_GOAL[e.viec].todo(exact.format(e.moc)).toLowerCase()}, ngày ${e.ngay} kéo dài ${e.so_ngay} ngày, thưởng ${number.format(e.chuyen)} chuyến ${e.phut} phút ${e.manh} mảnh`).join("; ")}`,
   thien_tai: (s) => `${s.bat ? "Bật" : "Tắt"}, mức ${number.format(s.muc * 100)}%, trần ${number.format(s.tran_chuyen)} chuyến và ${number.format(s.tran_linh * 100)}% lính, miễn ${days(s.mien_ngay)}. Lịch: ${s.lich.map((r, i) => `${i + 1}. ${sayRow(r)}`).join("; ")}`,
   vong_xoay: (s) => [
     s.bat ? "Bật" : "Tắt", `lương hồi ${exact.format(s.hoi.luong)}, sức khỏe hồi ${exact.format(s.hoi.khoe)}`, `giúp tối đa ${exact.format(s.giup.luong)} và ${exact.format(s.giup.khoe)}`,

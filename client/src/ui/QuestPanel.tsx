@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { GOODS, CRAFT, CRAFTS, DAILY_GOAL, DAILY_REWARD, dailyClaimed, dailyReady, pointsToday, rewardBag, CHAPTERS, questDone, questProgress, questReward, openChapters, type CampState, type Goods, type Quest, EVENT_GOAL, eventBag, eventDay, eventReady, HOMESTEAD, homesteadReady, nextStep, eventsFor, type EventView } from "@game/shared";
+import { GOODS, CRAFT, CRAFTS, DAILY_GOAL, DAILY_REWARD, dailyClaimed, dailyReady, pointsToday, rewardBag, CHAPTERS, questDone, questProgress, questReward, openChapters, type CampState, type Goods, type Quest, EVENT_GOAL, eventBag, eventDay, eventReady, HOMESTEAD, homesteadReady, nextStep, eventsFor, type EventView, isHunt } from "@game/shared";
 import { Icon, Prize, Progress, Sheet, Tabs, num, type Run } from "./common.tsx";
 
 type Page = "chinh" | "khai_hoang" | "hom_nay" | "su_kien";
@@ -137,16 +137,17 @@ function Events({ camp, run, events }: { camp: CampState; run: Run; events: Even
   };
   return (
     <section className="chapter">
+      {events.some(({ event }) => isHunt(event)) && <p className="muted">Săn kho đổi chủ đề mỗi ngày, làm mới lúc 5 giờ sáng. Gom mảnh trang bị để đổi món ở mục Tướng.</p>}
       {events.map((view) => {
         const { event, have, claimed, state, reward } = view;
         const bag: Goods = eventBag(camp, reward.chuyen);
-        const empty = !GOODS.some((r) => bag[r]) && !reward.phut && !reward.manh && !reward.lenh;
+        const empty = !GOODS.some((r) => bag[r]) && !reward.phut && !reward.manh && !reward.lenh && !reward.do_manh;
         return (
           <Task
             key={`${event.id}@${event.ngay}`} title={<>{event.ten} <small className="muted">{when(view)}</small></>}
             note={`${EVENT_GOAL[event.viec].todo(num(event.moc))}.${empty ? " Tuần này bạn đã nhận đủ thưởng." : ""}`}
             {...(state === "sap_toi" ? {} : { have })} need={event.moc} claimed={claimed}
-            prize={<Prize bag={bag} minutes={reward.phut} shards={reward.manh} moveOrders={reward.lenh} />}
+            prize={<Prize bag={bag} minutes={reward.phut} shards={reward.manh} moveOrders={reward.lenh} gearPieces={reward.do_manh} />}
             action={eventReady(view) && <Claim onClick={() => void run({ t: "claim_event", event: event.id })} />}
           />
         );
