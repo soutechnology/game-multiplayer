@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   LEADER_HP, OUTPOST, SOLO, VIGOR, addTroops, beastSide, campRow, countTroops, fight, fullMeter, healTime, hurtLeaders, isGrave, isSolo, leadAfter, leadSide, leaderBusy, leaderHp, meterAt, newCamp,
-  outpostCost, inReach, outpostRefund, squadSpeed, steer, tendWounded, unlockLeader, tireArmy, vigorPower, vigorRate, vigorRecovery, breatherFor, vigorState, type Army, type CampState, type General,
+  outpostCost, inReach, outpostRefund, squadSpeed, steer, tendWounded, unlockLeader, tireArmy, vigorPower, vigorRate, vigorRecovery, breatherFor, vigorState, ratesPerHour, settle, starvedFrom, type Army, type CampState, type General,
 } from "../src/index.ts";
 
 const T0 = 1_700_000_000_000;
@@ -14,7 +14,7 @@ const withLeaders = (hp: number, ...generals: General[]): CampState => {
   }
   return camp;
 };
-const resting = (over: Partial<Army> = {}): Army => ({ troops: { "vach_da:1": 10 }, wounded: {}, task: { kind: "rest", outpost: "o", since: T0 }, load: null, food: 0, fedAt: T0, vigor: fullMeter(T0), ...over });
+const resting = (over: Partial<Army> = {}): Army => ({ troops: { "vach_da:1": 10 }, wounded: {}, task: { kind: "rest", outpost: "o", since: T0 }, load: null, food: 0, vigor: fullMeter(T0), ...over });
 
 describe("sức quân và máu tướng", () => {
   it("tự chạy theo giờ, đổi tốc độ giữa chừng không mất phần đã tính, không vượt 0 và 100", () => {
@@ -150,5 +150,26 @@ describe("doanh trại", () => {
     const troops = {};
     addTroops(troops, { "vach_da:1": 1 });
     expect(countTroops(troops)).toBe(1);
+  });
+});
+
+describe("thức ăn của quân ngoài trại", () => {
+  it("lính đi ngoài ăn từ kho như lính ở nhà, kho cạn thì ghi lại lúc bắt đầu đói", () => {
+    const camp = newCamp(T0);
+    const eaten = ratesPerHour(camp).eaten;
+    const count = countTroops(camp.troops);
+    addTroops(camp.troops, camp.troops, -1);
+    camp.away += count;
+    expect(ratesPerHour(camp).eaten).toBeCloseTo(eaten);
+    camp.resources.luong = 0;
+    camp.lore.yard = {};
+    camp.away = 100_000;
+    expect(starvedFrom(camp)).toBe(T0);
+    settle(camp, T0 + HOUR, true);
+    expect(camp.lore.starvedAt).toBe(T0);
+    camp.away = 0;
+    camp.resources.luong = 1_000_000;
+    settle(camp, T0 + 2 * HOUR, true);
+    expect(camp.lore.starvedAt).toBeUndefined();
   });
 });

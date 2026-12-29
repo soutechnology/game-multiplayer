@@ -264,10 +264,10 @@ describe("cột cờ và đất liên minh", () => {
       await sql.query(`update alliances set levels = '{"khai_thac":0,"nghien_cuu":0,"luyen_binh":10,"cam_co":0}', treasury = '{"luong":0,"go":900000,"da":900000,"quang":0}'`);
     });
     let [an2, binh2, la2] = await Promise.all(["Anh", "Binh", "LaMat"].map(login)) as [Device, Device, Device];
-    // Cờ của liên minh mình cũng không tự mở mây: chưa dò tới thì không thấy cờ, không có toạ độ trại đồng minh ở chỗ còn mây.
+    // Cờ của liên minh mình cũng không tự mở mây: chưa dò tới thì không thấy cờ. Toạ độ trại đồng minh thì vẫn có, để nút Xem trại dẫn tới đó, còn mây vẫn che.
     await binh2.until(() => state(binh2) !== null);
     expect(flagsSeen(binh2)).toEqual([]);
-    expect(state(binh2)!.camps).toEqual({});
+    expect(state(binh2)!.camps[idOf(an)]).toEqual(campOf(an));
     await reboot(async () => { await clearFog(); await sql.query("delete from explored where player_id = $1", [idOf(la)]); });
     [an2, binh2, la2] = await Promise.all(["Anh", "Binh", "LaMat"].map(login)) as [Device, Device, Device];
     await binh2.until(() => flagsSeen(binh2).some((f) => f.state === "live"));
