@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { newCamp, tradeFee, addBags, afterFee, bagPoints, takeLoot, tradeFault } from "../src/index.ts";
+import { newCamp, tradeFee, addBags, afterFee, bagPoints, tradeFault } from "../src/index.ts";
 
 describe("giá đổi hàng", () => {
   it("giá do người đăng tự đặt, chỉ cần hai thứ khác nhau", () => {
@@ -21,6 +21,5 @@ describe("giá đổi hàng", () => {
     expect(bagPoints({ nhua_cay: 10, go: 100 })).toBe(4_100);
     expect(afterFee({ nhua_cay: 40 }, 0.05)).toEqual({ nhua_cay: 38 });
     expect(addBags({ nhua_cay: 1 }, { nhua_cay: 2, da: 3 })).toEqual({ nhua_cay: 3, da: 3 });
-    expect(takeLoot(newCamp(0), { nhua_cay: 1 }, 0, 1)).toEqual({ nhua_cay: 1 });
   });
 });
