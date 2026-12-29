@@ -64,9 +64,9 @@ export class CampWall {
     run(left, right, back);
     const half = cong.width / PX / 2;
     const middle = (plot / 2) * UNIT;
-    run(left, middle - half * 0.94, front);
-    run(middle + half * 0.94, right, front);
-    if (gate) put(new Sprite({ texture: cong, anchor: { x: 0.5, y: 0.86 }, scale: 1 / PX }), middle, front);
+    run(left, middle - half * 0.88, front);
+    run(middle + half * 0.88, right, front);
+    if (gate) put(new Sprite({ texture: cong, anchor: { x: 0.5, y: 0.93 }, scale: 1 / PX }), middle, front);
     // Mặt đi lại của đoạn dọc cao ngang đỉnh đoạn ngang, nên nâng cả dải lên chừng đó.
     const lift = (doan.height / PX) * 0.55;
     for (const x of [left, right]) {

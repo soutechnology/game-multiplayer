@@ -9,9 +9,11 @@ vao, ra = sys.argv[1:]
 PX = 1.17  # điểm ảnh trên một đơn vị cảnh, một ô là 100 đơn vị
 TRANG = np.array([.66, .74, .90])  # ánh trăng, như nhà trong trại
 # Theo cấp 1, 2, 3: bề cao đoạn ngang, bề ngang đoạn dọc, tháp, cổng (đơn vị cảnh)
-CO = [(130, 100, 170, 620), (160, 120, 210, 700), (195, 140, 250, 760)]
-# Chỗ hai chậu lửa trên tranh cổng, tính theo phần của hình đã cắt sát
-LUA = [[(.22, .72), (.68, .87)], [(.25, .79), (.63, .93)], [(.35, .78), (.63, .86)]]
+CO = [(130, 100, 170, 450), (160, 120, 210, 570), (195, 140, 250, 650)]
+# Chỗ lửa bập bùng trên tranh cổng, tính theo phần của hình đã cắt sát
+# Phần bề ngang giữ lại của tranh cổng: bỏ đoạn tường vẽ kèm hai bên, để đoạn tường thật của game nối thẳng vào cổng
+GIU = [(.14, .86), (.08, .92), (.14, .855)]
+LUA = [[], [], [(.27, .76), (.73, .75)]]
 def mo(ten):
     v = np.asarray(Image.open(f'{vao}/{ten}.png').convert('RGBA')).copy(); lon, n = nd.label(v[..., 3] > 40)
     if n > 1: S = nd.sum(np.ones_like(lon), lon, range(1, n + 1)); v[..., 3] *= np.isin(lon, [i + 1 for i, s in enumerate(S) if s > S.max() * .02] + [0])  # bỏ mảnh vụn còn sót
@@ -33,7 +35,7 @@ for c, (cao, doc, thap, cong) in enumerate(CO, 1):
     ghi(dem(co(mo(f'rao_doan_{c}'), h=cao * PX)), f'canh/rao_{c}_doan')
     ghi(dem(doc_lien(mo(f'rao_doc_{c}'), doc * PX)), f'canh/rao_{c}_doc')
     ghi(dem(co(mo(f'rao_thap_{c}'), w=thap * PX)), f'canh/rao_{c}_thap')
-    g = co(mo(f'rao_cong_{c}'), w=cong * PX); ghi(dem(g), f'cong_trinh/tuong_{c}')
-    M[f'tuong_{c}'] = {'px': round(100 * PX, 2), 'w': g.width, 'h': g.height, 'x': g.width / 2, 'y': round(g.height * .86, 1), 'mau': False, 'lua': [[round(x * g.width, 1), round(y * g.height, 1), 30.0] for x, y in LUA[c - 1]]}
-    if c == 2: ghi(co(mo(f'rao_cong_{c}'), w=288), 'cong_trinh/icon_tuong')
+    v = mo(f'rao_cong_{c}'); a, b = GIU[c - 1]; v = v.crop((round(v.width * a), 0, round(v.width * b), v.height)); v = v.crop(v.getbbox()); g = co(v, w=cong * (b - a) * PX); ghi(dem(g), f'cong_trinh/tuong_{c}')
+    M[f'tuong_{c}'] = {'px': round(100 * PX, 2), 'w': g.width, 'h': g.height, 'x': g.width / 2, 'y': round(g.height * .93, 1), 'mau': False, 'lua': [[round(x * g.width, 1), round(y * g.height, 1), 30.0] for x, y in LUA[c - 1]]}
+    if c == 2: ghi(co(v, w=288), 'cong_trinh/icon_tuong')
 json.dump(M, open(f'{ra}/cong_trinh/cong_trinh.json', 'w'), separators=(',', ':'))
