@@ -69,6 +69,24 @@ describe("Khi đông người", () => {
     }
   });
 
+  it("chỗ đã mở mây mà đang nằm trong khung bản đồ thì trại ở đó hiện ra, dù xa trại và quân mình", async () => {
+    const world = await emptyWorld();
+    // Trại thứ ba nằm trong khung nhưng còn mây che, nên không được hiện.
+    const [seer, near] = [settle(world, "hai_dang", 500, 0), settle(world, "hai_dang", 600, 0), settle(world, "hai_dang", 500, 150)];
+    seer.explored.reveal(600, 0, 40);
+    const heard = watch(world, seer);
+    const shown = () => heard.splice(0).flatMap((m) => (m.t === "others" ? m.show : [])).map((e) => e.id);
+    world["updateSight"](Date.now());
+    expect(shown()).toEqual([]);
+    const session = [...world.sessions.values()][0]!;
+    session.view = { x0: 11, y0: -5, x1: 16, y1: 5 };
+    world["updateSight"](Date.now());
+    expect(shown()).toEqual([near.campId]);
+    session.view = null;
+    world["updateSight"](Date.now());
+    expect(heard.flatMap((m) => (m.t === "others" ? m.hide : []))).toEqual([near.campId]);
+  });
+
   it("chia lượt tính tầm nhìn vẫn báo đủ, mỗi thứ một lần, và báo khi khuất", async () => {
     const world = await emptyWorld();
     const people = [0, 1, 2, 3, 4].map((i) => settle(world, "hai_dang", 500 + i * 5, 0));
