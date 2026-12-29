@@ -55,12 +55,12 @@ button { display: inline-flex; align-items: center; justify-content: center; gap
   transition: scale 0.24s cubic-bezier(0.34, 1.8, 0.64, 1), translate 0.24s cubic-bezier(0.34, 1.8, 0.64, 1), filter 0.15s; }
 button:disabled { cursor: default; }
 /* Nút có khung. Những nút chỉ là một dòng chữ, một ngôi nhà hay một ô trong danh sách thì không. */
-button:where(:not(.link, .bubble, .pick, .close, .more-back, .spot, .quest-text, .nature-text, .unit-main, .line, .last-line, .place, .name, .menu *, .res *, .who, .choices *, .more *, .swatches *, .hub-head, .hub-row)) {
+button:where(:not(.dk, .link, .bubble, .pick, .close, .more-back, .spot, .quest-text, .nature-text, .unit-main, .line, .last-line, .place, .name, .menu *, .res *, .who, .choices *, .more *, .swatches *, .hub-head, .hub-row)) {
   padding: 3px 20px 7px; color: #fff; line-height: 1.15; text-shadow: 0 1px 2px rgb(5 35 40 / 0.75); border-image: var(--nut-phu) / 22px stretch; }
 button.primary, .tabs button.on { color: #4a2407; text-shadow: 0 1px 0 rgb(255 240 190 / 0.7); border-image: var(--nut) / 22px stretch; }
-button:disabled:where(:not(.pick, .name, .spot, .choices *)) { color: #e6eef2; text-shadow: 0 1px 1px rgb(20 40 55 / 0.7); border-image: var(--nut-khoa) / 22px stretch; }
+button:disabled:where(:not(.dk, .pick, .name, .spot, .choices *)) { color: #e6eef2; text-shadow: 0 1px 1px rgb(20 40 55 / 0.7); border-image: var(--nut-khoa) / 22px stretch; }
 /* Lót chính hình nút, kéo giãn, dưới hình chín mảnh: đường chỉ hở khi phóng lẻ sẽ lộ ra màu gần y hệt. :where giữ độ ưu tiên thấp, nút có nền riêng vẫn đè được. */
-button:where(:not(.link, .bubble, .pick, .close, .more-back, .spot, .quest-text, .nature-text, .unit-main, .line, .last-line, .place, .name, .cell, .stone, .mate, .strip-arrow, .grounds *, .menu *, .res *, .who, .choices *, .more *, .swatches *, .hub-head, .hub-row)) {
+button:where(:not(.dk, .link, .bubble, .pick, .close, .more-back, .spot, .quest-text, .nature-text, .unit-main, .line, .last-line, .place, .name, .cell, .stone, .mate, .strip-arrow, .grounds *, .menu *, .res *, .who, .choices *, .more *, .swatches *, .hub-head, .hub-row)) {
   --lot: url("/ui/ui_nut_phu@2x.webp"); background: var(--lot) center / calc(100% - 3px) calc(100% - 3px) no-repeat; }
 button:where(.primary, .tabs button.on) { --lot: url("/ui/ui_nut@2x.webp"); }
 button:where(:disabled) { --lot: url("/ui/ui_nut_khoa@2x.webp"); }
@@ -706,7 +706,7 @@ li:has(> .gained) > .icon { animation: bump 0.5s cubic-bezier(0.34, 1.8, 0.64, 1
 @keyframes gained { 0% { opacity: 0; translate: 0 6px; scale: 0.7; } 15% { opacity: 1; translate: 0 0; scale: 1.1; } 25% { scale: 1; } 75% { opacity: 1; translate: 0 0; } 100% { opacity: 0; translate: 0 -22px; } }
 @media (max-width: 600px) {
   .sheet-back.open > .sheet { animation: rise 0.24s ease-out; }
-  button:where(:not(.link, .bubble, .pick, .close, .more-back, .spot, .quest-text, .nature-text, .unit-main, .line, .last-line, .place, .name, .menu *, .choices *, .more *, .swatches *, .hub-head, .hub-row)) { padding: 4px 21px; }
+  button:where(:not(.dk, .link, .bubble, .pick, .close, .more-back, .spot, .quest-text, .nature-text, .unit-main, .line, .last-line, .place, .name, .menu *, .choices *, .more *, .swatches *, .hub-head, .hub-row)) { padding: 4px 21px; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
@@ -800,6 +800,18 @@ li:has(> .gained) > .icon { animation: bump 0.5s cubic-bezier(0.34, 1.8, 0.64, 1
   .mini { top: auto; right: auto; left: calc(10px + env(safe-area-inset-left)); bottom: calc(170px + env(safe-area-inset-bottom)); justify-items: start; }
   .game:has(.mini canvas) .army-dock { top: 50%; translate: 0 -50%; max-height: 46%; }
 }
+/* Máy rộng và đủ cao: cả mép phải là một cột thẳng lề. Bản đồ nhỏ, hàng nút Về trại và phóng to, rồi tới cột quân. */
+@media (min-width: 601px) and (min-height: 521px) {
+  .game:has(.mini) .map-tools { right: calc(10px + env(safe-area-inset-right)); top: calc(var(--mini-top, 68px) + 48px + env(safe-area-inset-top)); translate: none; grid-auto-flow: column; gap: 6px; }
+  .game:has(.mini canvas) .map-tools { top: calc(var(--mini-top, 68px) + 190px + env(safe-area-inset-top)); }
+  .game:has(.mini) .army-dock { top: calc(var(--mini-top, 68px) + 104px + env(safe-area-inset-top)); translate: none; max-height: calc(100% - var(--mini-top, 68px) - 204px); }
+  .game:has(.mini canvas) .army-dock { top: calc(var(--mini-top, 68px) + 246px + env(safe-area-inset-top)); max-height: calc(100% - var(--mini-top, 68px) - 346px); }
+}
+/* Màn vừa: dải tài nguyên rớt thành hai hàng, cột phải lùi xuống cho khỏi bị che. */
+@media (min-width: 601px) and (max-width: 1099px) and (min-height: 521px) {
+  .game { --mini-top: 112px; }
+  .mini { top: calc(var(--mini-top) + env(safe-area-inset-top)); }
+}
 /* Bản đồ toàn thế giới vuông, vừa cả bề ngang lẫn bề cao màn hình. */
 .sheet.wide:has(.world-map) { max-width: 760px; }
 .world-map { justify-self: center; width: min(100%, calc(100dvh - 230px)); min-width: min(100%, 280px); height: auto; aspect-ratio: 1; border-radius: 12px; cursor: pointer; }
@@ -881,3 +893,59 @@ li:has(> .gained) > .icon { animation: bump 0.5s cubic-bezier(0.34, 1.8, 0.64, 1
 .field-row button { flex: none; width: auto; margin: 0; }
 .field-crew .fresh-army { width: 100%; margin-top: 12px; }
 .fresh-back { grid-column: 1 / -1; }
+
+/* Bảng luyện lính: sân tối có ánh lửa, hình lính lớn đứng giữa; bên trái chọn loại, bên phải ra lệnh. */
+.sheet:has(.drill) { --ink: #f6ead0; --muted: #b9a58c; --line: rgb(255 220 170 / 0.14); --ember: #ffa537; color: var(--ink); border-image: var(--khung-toi) / 34px stretch; background: linear-gradient(#231a15, #231a15) center / calc(100% - 28px) calc(100% - 28px) no-repeat border-box; }
+.drill { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; min-width: 0; }
+.drill .dk { min-width: 0; border: 0; background: rgb(255 232 196 / 0.07); color: var(--ink); border-radius: 10px; cursor: pointer; }
+.drill .dk:disabled { cursor: default; }
+.drill .dk:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+.drill .dk.on { background: rgb(255 165 55 / 0.2); box-shadow: inset 0 0 0 2px var(--ember); }
+.drill small { color: var(--muted); font-size: 12px; font-weight: 400; line-height: 1.2; }
+.drill-rail { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 5px; }
+.drill-rail button { position: relative; display: grid; justify-items: center; align-content: start; gap: 1px; padding: 4px 2px 6px; font-size: 11.5px; font-weight: 600; line-height: 1.2; }
+.drill-rail img { width: 100%; height: 46px; object-fit: contain; }
+.drill-rail small { position: absolute; top: 3px; right: 3px; display: flex; align-items: center; gap: 2px; padding: 0 4px; border-radius: 6px; background: rgb(0 0 0 / 0.65); color: #fff; }
+.drill-rail .locked img, .drill-art.locked img { filter: grayscale(1) brightness(0.75); }
+.drill-stage { display: grid; gap: 8px; align-content: start; min-width: 0; }
+.drill-stage header { display: flex; align-items: baseline; justify-content: center; gap: 10px; }
+.drill-stage header h3 { margin: 0; font-size: 24px; } .drill-stage header span { color: var(--ember); font-size: 13px; font-weight: 600; }
+.drill-art { display: grid; place-items: end center; height: 190px; padding-bottom: 6px; background: radial-gradient(ellipse 46% 17% at 50% 90%, rgb(255 165 55 / 0.55), transparent 100%), radial-gradient(ellipse 60% 70% at 50% 62%, rgb(255 140 40 / 0.17), transparent 100%); }
+.drill-art img { max-width: 100%; height: 184px; object-fit: contain; filter: drop-shadow(0 10px 6px rgb(0 0 0 / 0.55)); }
+.drill-stats { display: grid; gap: 5px; margin: 0; font-size: 13px; }
+.drill-stats > div { display: grid; grid-template-columns: 86px minmax(0, 1fr) 46px; align-items: center; gap: 10px; }
+.drill-stats dt { color: var(--muted); } .drill-stats dd { margin: 0; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+.drill-stats .bar { height: 6px; border-radius: 3px; background: rgb(0 0 0 / 0.45); overflow: hidden; } .drill-stats .bar i { display: block; height: 100%; background: linear-gradient(90deg, #c96a1c, #ffc25c); }
+.drill-more { min-width: 0; font-size: 13.5px; } .drill-more > * + * { margin-top: 8px; }
+.drill summary { cursor: pointer; font-weight: 700; font-size: 13.5px; min-height: 32px; align-content: center; color: var(--ember); }
+.drill summary::after { content: "  ▾"; white-space: pre; } .drill [open] > summary::after { content: " ▴"; }
+.facts { display: grid; gap: 4px; } .facts > div { display: flex; justify-content: space-between; gap: 16px; } .facts dt { flex: none; color: var(--muted); } .facts dd { margin: 0; text-align: right; font-weight: 600; }
+.drill-order { display: grid; gap: 12px; align-content: start; min-width: 0; }
+.drill-tiers, .drill-ways { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 3px; padding: 3px; border-radius: 12px; background: rgb(0 0 0 / 0.35); }
+.drill-tiers button, .drill-ways button { display: grid; justify-items: center; align-content: center; min-height: 46px; padding: 4px; line-height: 1.2; font-size: 14px; background: none; }
+.drill .slider input[type="number"] { width: 72px; min-height: 40px; }
+.drill .cost { justify-content: center; } .drill .cost .short, .drill .warn { color: #ff9a80; } .drill .warn { text-align: center; }
+.drill .primary { min-height: 56px; font-size: 18px; font-weight: 800; }
+.drill .job { color: #33241a; --muted: #6d5a48; }
+.expand { min-width: 0; border-top: 1px solid var(--line); padding-top: 6px; }
+.expand summary span { margin-right: 10px; } .expand summary small { font-size: 13px; }
+.expand .block { padding-top: 8px; border-top: 0; } .expand .block > h3 { display: none; }
+@media (min-width: 760px), (orientation: landscape) and (max-height: 520px) {
+  .sheet:has(.drill) { max-width: 940px; }
+  .drill { grid-template-columns: 96px minmax(0, 1fr) minmax(0, 1.05fr); gap: 20px; }
+  .drill-rail { grid-auto-flow: row; grid-auto-rows: max-content; align-content: start; }
+  .drill-art { height: 236px; } .drill-art img { height: 230px; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .drill { grid-template-columns: 76px minmax(0, 1fr) minmax(0, 1.15fr); gap: 12px; }
+  .drill-rail img { height: 32px; } .drill-stage header h3 { font-size: 18px; }
+  .drill-art { height: 112px; } .drill-art img { height: 108px; }
+  .drill-stats { gap: 2px; font-size: 12px; } .drill-order { gap: 7px; }
+  .drill-tiers button, .drill-ways button { min-height: 40px; } .drill .primary { min-height: 44px; font-size: 16px; }
+}
+/* Điện thoại cầm dọc: thu hình và xếp chỉ số hai cột để nút luyện không tụt khỏi màn. */
+@media (max-width: 759px) and (orientation: portrait) {
+  .drill { gap: 10px; } .drill-stage { gap: 4px; } .drill-art { height: 138px; } .drill-art img { height: 134px; } .drill-stage header h3 { font-size: 19px; }
+  .drill-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px 16px; font-size: 12px; } .drill-stats > div { grid-template-columns: minmax(0, 1fr) auto; gap: 0 6px; } .drill-stats .bar { grid-column: 1 / -1; grid-row: 2; height: 4px; }
+  .drill-order { gap: 8px; }
+}

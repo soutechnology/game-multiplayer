@@ -2864,31 +2864,45 @@ export class World {
       const show: OtherEntity[] = [];
       const move: Motion[] = [];
       let visible = 0;
+      // Chỗ đã mở mây thì ai đứng đó cũng hiện. Đạo đang nấp thì phải cùng phe, hoặc có trinh sát tới gần.
+      const look = (item: Item, scout: boolean) => {
+        if (item.checked === session || item.owner === player.id || (item.hides && item.hides !== player.faction && !scout) || !player.explored.hasTile(Math.floor(item.x), Math.floor(item.y))) return;
+        item.checked = session;
+        visible++;
+        const last = seen.get(item.id);
+        const marked = aimed.has(item.id);
+        if (last && last.version === item.version && last.marked === marked && now < last.until) {
+          last.round = round;
+          return;
+        }
+        const entity = marked ? { ...item.entity(), ...item.vitals?.() } : item.entity();
+        const moving = entity.vx !== 0 || entity.vy !== 0;
+        seen.set(item.id, { version: item.version, marked, until: moving ? entity.until - TICK_MS * parts : Infinity, round });
+        if (last?.version === item.version && last.marked === marked) move.push([entity.id, entity.x, entity.y, entity.vx, entity.vy, entity.at, entity.until]);
+        else show.push(entity);
+      };
       for (const [ex, ey, radius, scout] of this.eyes(player, now)) {
         const reach = radius * radius;
         for (let by = Math.floor((ey - radius) / SIGHT_CELL); by <= Math.floor((ey + radius) / SIGHT_CELL); by++) {
           for (let bx = Math.floor((ex - radius) / SIGHT_CELL); bx <= Math.floor((ex + radius) / SIGHT_CELL); bx++) {
-            const bucket = grid.get(bucketOf(bx, by));
-            if (!bucket) continue;
-            for (const item of bucket) {
-              if (item.checked === session) continue;
+            for (const item of grid.get(bucketOf(bx, by)) ?? []) {
               const [dx, dy] = [item.x - ex, item.y - ey];
-              if (dx * dx + dy * dy > reach || !player.explored.hasTile(Math.floor(item.x), Math.floor(item.y)) || item.owner === player.id || (item.hides && item.hides !== player.faction && !scout)) continue;
-              item.checked = session;
-              visible++;
-              const last = seen.get(item.id);
-              const marked = aimed.has(item.id);
-              if (last && last.version === item.version && last.marked === marked && now < last.until) {
-                last.round = round;
-                continue;
-              }
-              const entity = marked ? { ...item.entity(), ...item.vitals?.() } : item.entity();
-              const moving = entity.vx !== 0 || entity.vy !== 0;
-              seen.set(item.id, { version: item.version, marked, until: moving ? entity.until - TICK_MS * parts : Infinity, round });
-              if (last?.version === item.version && last.marked === marked) move.push([entity.id, entity.x, entity.y, entity.vx, entity.vy, entity.at, entity.until]);
-              else show.push(entity);
+              if (dx * dx + dy * dy <= reach) look(item, scout === true);
             }
           }
+        }
+      }
+      // Phần đang nằm trong khung bản đồ, kể cả xa mọi trại và quân của mình.
+      if (session.view) {
+        const { x0, y0, x1, y1 } = session.view;
+        const [left, top, right, bottom] = [x0 * CHUNK, y0 * CHUNK, (x1 + 1) * CHUNK, (y1 + 1) * CHUNK];
+        const inView = (item: Item) => item.x >= left && item.x < right && item.y >= top && item.y < bottom;
+        const [bx0, by0, bx1, by1] = [left, top, right, bottom].map((n) => Math.floor(n / SIGHT_CELL)) as [number, number, number, number];
+        // Thu nhỏ hết cỡ thì khung có nhiều ô lưới hơn số ô đang có người, nên duyệt theo bên ít hơn.
+        if ((bx1 - bx0 + 1) * (by1 - by0 + 1) > grid.size) {
+          for (const bucket of grid.values()) for (const item of bucket) if (inView(item)) look(item, false);
+        } else {
+          for (let by = by0; by <= by1; by++) for (let bx = bx0; bx <= bx1; bx++) for (const item of grid.get(bucketOf(bx, by)) ?? []) if (inView(item)) look(item, false);
         }
       }
       const hide: string[] = [];
@@ -2919,9 +2933,11 @@ export class World {
   /** Còn mây che thì không thấy gì, dù có nằm trong tầm mắt. */
   seesPoint = (player: Player, x: number, y: number, now: number): boolean => player.explored.hasTile(Math.floor(x), Math.floor(y)) && this.eyes(player, now).some(([ex, ey, radius]) => Math.hypot(ex - x, ey - y) <= radius);
 
+  /** Đã mở mây chỗ đạo đó đứng là thấy. Đạo đang nấp thì phải có trinh sát tới gần, trừ khi cùng phe. */
   private canSee(player: Player, owner: Player, unit: Unit, now: number): boolean {
-    const hidden = player.faction !== owner.faction && this.isHidden(unit);
-    return player.explored.hasTile(Math.floor(unit.x), Math.floor(unit.y)) && this.eyes(player, now).some(([ex, ey, radius, scout]) => Math.hypot(ex - unit.x, ey - unit.y) <= radius && (scout || !hidden));
+    if (!player.explored.hasTile(Math.floor(unit.x), Math.floor(unit.y))) return false;
+    if (player.faction === owner.faction || !this.isHidden(unit)) return true;
+    return this.eyes(player, now).some(([ex, ey, radius, scout]) => scout && Math.hypot(ex - unit.x, ey - unit.y) <= radius);
   }
 
   /** Đạo Leo Tán đứng yên trong rừng, hoặc đoàn Thuyền Sậy đậu sát bờ. Đang đánh nhau thì lộ. */
