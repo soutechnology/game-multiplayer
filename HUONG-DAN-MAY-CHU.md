@@ -112,6 +112,21 @@ Không bắt buộc. Trang quản trị mặc định chỉ mở được qua SS
 
 Gõ sai quá 10 lần trong một phút thì ô đăng nhập khóa một phút, tính chung cho mọi người.
 
+## Tự cập nhật: máy thử và máy chính
+
+- `dev`: mọi thay đổi mở PR vào đây. Kiểm thử xanh thì tự gộp rồi lên **máy thử**.
+- `main`: bản ổn định. Muốn phát hành thì [mở PR từ dev vào main](https://github.com/soutechnology/game-multiplayer/compare/main...dev) rồi gộp. Game lên **máy chính** ngay, không kiểm lại. Đừng đẩy thẳng gì khác vào `main`.
+
+Cần hai máy chủ, vì một máy chỉ chạy được một bản. Cả hai cài theo mục 2. Trên máy thử chạy thêm `cd /opt/trieu-rut && sudo git switch dev`, rồi `sudo bash may-chu.sh cap-nhat`.
+
+Để GitHub tự cập nhật được, làm cho từng máy:
+
+1. Tạo một khóa SSH riêng cho việc này (`ssh-keygen -t ed25519 -f khoa-trien-khai -N ''`), thêm phần công khai vào `~/.ssh/authorized_keys` của một tài khoản trên máy chủ. Tài khoản đó phải chạy được `sudo` không hỏi mật khẩu.
+2. Trên GitHub, vào **Settings → Environments**, tạo `test` (máy thử) và `production` (máy chính). Ở **Deployment branches**, cho `test` chỉ nhánh `dev`, `production` chỉ nhánh `main`.
+3. Trong mỗi môi trường đặt bốn secret: `SSH_HOST`, `SSH_USER`, `SSH_KEY` (phần bí mật của khóa) và `SSH_KNOWN_HOSTS` (kết quả của `ssh-keyscan địa-chỉ-máy`).
+
+Cuối cùng, đổi **Settings → General → Default branch** sang `dev` để PR mới tự nhắm vào đó.
+
 ## 4. Bật báo động
 
 GitHub xem máy chủ mỗi 10 phút và nhắn vào Telegram đang dùng khi game sập, sao lưu hỏng hoặc ổ đĩa sắp đầy. Mỗi chuyện báo một lần, xong thì báo đã ổn. GitHub có lúc chạy trễ, nên tin có thể tới sau vài phút tới hơn nửa giờ.

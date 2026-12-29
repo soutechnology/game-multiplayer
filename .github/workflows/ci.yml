@@ -1,10 +1,13 @@
 name: Kiểm tra
 
-# Nhánh có PR chỉ chạy một lượt, trên mã đã trộn sẵn với main. Nhánh chưa mở PR thì chưa chạy.
+# Chỉ kiểm ở dev: PR vào dev, rồi bản đã gộp trên dev. main chỉ nhận bản đã qua dev nên không kiểm lại.
+# Nhánh chưa mở PR thì chưa chạy.
 on:
   push:
-    branches: [main]
+    branches: [dev]
   pull_request:
+    branches: [dev]
+  workflow_dispatch:
   schedule:
     # 6 giờ sáng giờ Việt Nam, quét lỗ hổng mới công bố dù không ai sửa mã. Lượt này luôn chạy đủ mọi bài.
     - cron: "0 23 * * *"
@@ -12,13 +15,13 @@ on:
 permissions:
   contents: read
 
-# Đẩy thêm mã vào PR thì bỏ lượt cũ đang chạy dở. Lượt trên main không bao giờ bị bỏ, vì tin Telegram dựa vào nó.
+# Đẩy thêm mã vào PR thì bỏ lượt cũ đang chạy dở. Lượt trên dev không bao giờ bị bỏ.
 concurrency:
   group: kiem-tra-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
 
 jobs:
-  # Mã giống hệt một lượt đã đạt thì không kiểm lại, ví dụ khi PR vừa đạt được gộp vào main, hoặc khi chỉ sửa tài liệu.
+  # Mã giống hệt một lượt đã đạt thì không kiểm lại, ví dụ khi PR vừa đạt được gộp vào dev, hoặc khi chỉ sửa tài liệu.
   # Lượt nào đạt hết thì ghi lên commit dấu "Đã kiểm đủ" kèm mã băm của mọi tệp có ảnh hưởng tới game.
   # Ở đây tìm dấu có cùng mã băm trong các commit gần nhất. Muốn ép chạy lại từ đầu thì bấm "Re-run all jobs".
   da-dat:
@@ -186,3 +189,38 @@ jobs:
           gh api "repos/$GITHUB_REPOSITORY/statuses/$DICH" --silent
           -f state=success -f context="Đã kiểm đủ" -f description="$MA"
           -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+
+  # PR vào dev mà xanh thì tự gộp. PR từ kho khác, PR nháp và PR gắn nhãn "giu-lai" thì để người gộp.
+  # PR sửa .github/workflows cũng phải gộp tay, vì GitHub không cho token của Actions làm việc đó.
+  tu-gop:
+    needs: [da-dat, dong-dau]
+    if: >-
+      !cancelled() && !failure() && needs.da-dat.result == 'success' &&
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      !github.event.pull_request.draft &&
+      !contains(github.event.pull_request.labels.*.name, 'giu-lai')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - run: gh pr merge ${{ github.event.pull_request.number }} --merge --match-head-commit ${{ github.event.pull_request.head.sha }}
+      # Gộp bằng token của Actions thì GitHub không tự chạy lượt "push", nên phải gọi.
+      # Lượt đó kiểm bản đã trộn (giống hệt thì bỏ qua) rồi đưa lên máy chủ thử.
+      - run: gh workflow run ci.yml --ref dev
+
+  may-thu:
+    needs: [da-dat, dong-dau]
+    if: >-
+      !cancelled() && !failure() && needs.da-dat.result == 'success' &&
+      github.event_name != 'pull_request' && github.ref == 'refs/heads/dev'
+    uses: ./.github/workflows/trien-khai.yml
+    with:
+      moi-truong: test
+    secrets: inherit

@@ -1,0 +1,21 @@
+name: Phát hành
+
+# Gộp dev vào main là phát hành: đưa thẳng lên máy chủ chính rồi báo Telegram, không kiểm lại.
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  may-chinh:
+    uses: ./.github/workflows/trien-khai.yml
+    with:
+      moi-truong: production
+    secrets: inherit
+
+  bao-tin:
+    needs: may-chinh
+    uses: ./.github/workflows/telegram.yml
+    secrets: inherit

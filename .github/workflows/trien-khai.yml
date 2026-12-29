@@ -1,0 +1,38 @@
+name: Triển khai
+
+# SSH vào máy chủ rồi chạy đúng lệnh cập nhật vẫn làm tay. Máy chủ kéo nhánh nó đang đứng:
+# máy thử đứng ở dev, máy chính đứng ở main.
+# Mỗi môi trường (Settings → Environments: test, production) cần các secret SSH_HOST, SSH_USER, SSH_KEY, SSH_KNOWN_HOSTS.
+# Chưa đặt thì không làm gì.
+on:
+  workflow_call:
+    inputs:
+      moi-truong:
+        type: string
+        required: true
+
+permissions: {}
+
+jobs:
+  len:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: ${{ inputs.moi-truong }}
+    concurrency: trien-khai-${{ inputs.moi-truong }}
+    env:
+      SSH_HOST: ${{ secrets.SSH_HOST }}
+      SSH_USER: ${{ secrets.SSH_USER }}
+      SSH_KEY: ${{ secrets.SSH_KEY }}
+      SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+    steps:
+      - if: env.SSH_HOST == ''
+        run: echo "::notice::Chưa có secret SSH_HOST cho môi trường này nên chưa đưa lên máy nào."
+      # Kho công khai, nhật ký ai cũng đọc được: không in ra những gì máy chủ trả về.
+      - if: env.SSH_HOST != ''
+        run: |
+          install -m 700 -d ~/.ssh
+          (umask 077; printf '%s\n' "$SSH_KEY" > ~/.ssh/khoa)
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          ssh -i ~/.ssh/khoa -o BatchMode=yes "$SSH_USER@$SSH_HOST" \
+            'cd /opt/trieu-rut && sudo -n bash may-chu.sh cap-nhat' > /dev/null 2>&1 ||
+            { echo "::error::Cập nhật máy chủ không thành công. Vào máy chủ chạy: sudo bash may-chu.sh cap-nhat"; exit 1; }
