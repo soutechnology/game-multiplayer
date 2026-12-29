@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BOSS, BOSS_REWARD, BOSS_RULE, bossSlots, campRow, countTroops, regionAt, type Boss, type Report } from "@game/shared";
+import { BOSS, BOSS_REWARD, BOSS_RULE, bossSlots, gameDay, roamSlots, ROAM, campRow, countTroops, regionAt, type Boss, type Report } from "@game/shared";
 import { Device, admin, change, crowd, login, reboot, register, sql } from "./device.ts";
 
 const DAY = 86_400_000;
@@ -202,6 +202,39 @@ describe("trận trùm", () => {
     // Bảng điểm được gửi ở nhịp sau báo cáo.
     await an.until(() => bosses(an).points.sa_lu === points);
   });
+
+  it("trùm dạo: tới giờ thì tự ra, hạ được thì nhận thưởng nhỏ, không trang bị và không Điểm Triều", async () => {
+    await crowd(60, ["DiDao", "sa_lu"]);
+    // Máy chủ mới mở được một ngày (tuần 1 chưa có trùm thứ Bảy), tìm tốc độ và giờ để chừng 8 giây nữa là tới lượt.
+    let now = Date.now();
+    let plan: { pace: number; hour: number; opened: number } | undefined;
+    while (!plan) {
+      now = Date.now();
+      for (let pace = 50; !plan && pace < 80; pace += 0.001) {
+        const opened = now - DAY / pace;
+        const hour = Array.from({ length: 18 }, (_, i) => i + 6).find((h) => roamSlots(gameDay(now, pace), opened, pace, [h]).some((s) => s.at - now > 7_500 && s.at - now < 9_000));
+        if (hour) plan = { pace, hour, opened };
+      }
+      if (!plan) await new Promise((resolve) => setTimeout(resolve, 200));
+    }
+    const { pace, hour, opened } = plan;
+    await reboot(async () => {
+      await sql.query(SOLDIERS);
+      await set("trum", { bat: true, gio: [12], gio_dao: [hour], mau: 0.1 });
+      await sql.query("update lands set opened_at = $1", [new Date(opened)]);
+    }, pace);
+    const an = await login("DiDao");
+    await an.until(() => bosses(an).list.length > 0);
+    expect(boss(an)).toMatchObject({ mini: true, trial: false, left: 1 });
+    expect(ROAM.bosses).toContain(boss(an).boss);
+    const { shards } = an.camp.leaders;
+    expect(await send(an)).toBeNull();
+    await an.until(() => results(an).length > 0, 40_000);
+    expect(results(an)[0]).toMatchObject({ mini: true, won: true, points: 0, reward: { minutes: ROAM.minutes, shards: ROAM.shards, moveOrders: 0 } });
+    expect(results(an)[0]!.reward!.gear).toBeUndefined();
+    expect(an.camp.leaders.shards.su_thi).toBe(shards.su_thi + ROAM.shards.su_thi);
+    expect(an.camp.leaders.gear.bag).toEqual({});
+  }, 60_000);
 
   it("đã nhận thưởng ở lượt trước thì lượt sau chỉ được báo kết quả", async () => {
     const pace = 60;
