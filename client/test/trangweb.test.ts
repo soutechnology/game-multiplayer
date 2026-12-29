@@ -3,6 +3,7 @@ import { BEASTS, BOSSES, BUILDINGS, GEAR_KINDS, GRADES, MATERIALS, RESOURCES, TR
 import { describe, expect, it } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import sharp from "sharp";
 import { SiteFooter } from "../src/site/pages/SiteNav.tsx";
 import { Items } from "../src/site/pages/Items.tsx";
 import { bossFigures, figure, thumb } from "../src/site/pictures.ts";
@@ -26,6 +27,15 @@ describe("trang giới thiệu", () => {
   it("mọi tướng, quân, thú và trùm đều có hình lớn và hình nhỏ", () => {
     const all = [...GENERALS, ...TROOPS, ...BEASTS, ...BOSSES.flatMap(bossFigures)];
     expect(all.flatMap((id) => [figure(id), thumb(id)]).filter((p) => !asset(p))).toEqual([]);
+  });
+  it("ảnh nhân vật có nền trong suốt ở cả hai kích thước", async () => {
+    const dir = new URL("../../assets/web/nv/", import.meta.url);
+    for (const file of readdirSync(dir).filter(name => name.endsWith(".webp"))) {
+      const image = sharp(readFileSync(new URL(file, dir)));
+      const alpha = await image.extractChannel("alpha").raw().toBuffer();
+      expect(alpha.includes(0), file).toBe(true);
+      expect(alpha.includes(255), file).toBe(true);
+    }
   });
   it("sổ vật phẩm và nhà trong trại đủ hình", () => {
     const paths = [

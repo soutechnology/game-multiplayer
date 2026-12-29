@@ -6,11 +6,13 @@ import {
   tuning, FORCE_NAME, forceOf,
   type CampState, type General, type Ground, type Lead, type OwnedLeader, type Troops, flameRules
 } from "@game/shared";
+import { figure } from "../site/pictures.ts";
 import { leaderLine } from "../fx/lines.ts";
 import { hpWait } from "./OutpostCards.tsx";
 import { GearTab, WornCells, livePick, type Pick } from "./Gear.tsx";
 import { CloseButton, Icon, Progress, SheetPhaseContext, duration, num, type Run } from "./common.tsx";
-import { Select } from "./Select.tsx";
+import { OfficerRoster, OfficerSlots, type Company } from "./LeaderCards.tsx";
+import { assignOfficer } from "./officers.ts";
 
 const portrait = (general: General) => `/tuong/${general}.webp`;
 export const Portrait = ({ general, size = 56 }: { general: General; size?: number }) => <img className="portrait" src={portrait(general)} alt="" width={size} height={size} loading="lazy" />;
@@ -52,7 +54,7 @@ export function LeadersPanel({ camp, busy, now, pace, run, onBuild, onClose }: {
         <CloseButton onClick={onClose} />
         <div className={`gear-stage ${own ? "" : "locked"}`}>
           <h2>{GENERAL[open].name}<small>{own ? `Cấp ${own.level}` : camp.leaders.fallen[open] ? "Đã tử trận" : "Chưa có"}</small></h2>
-          <img className="body" src={`/tuong_toan_than/${open}.webp`} alt="" width={880} height={1165} />
+          <img className="body" src={figure(open)} alt="" />
           {own && <WornCells camp={camp} general={open} pick={tab === "trang_bi" ? pick : null} onPick={(next) => { setPicked(next); setTab("trang_bi"); }} />}
         </div>
         <div className="gear-strip">
@@ -232,66 +234,39 @@ function Fit({ general, troops }: { general: General; troops: Troops }) {
 const rageHint = `Vào trận là tướng tự ra lệnh, sau đó cứ ${RAGE_BEATS} nhịp đánh nộ lại đầy và ra lệnh tiếp.`;
 
 /** Chọn tướng chính và phó tướng cho đạo quân sắp đi. */
-export function LeadPicker({ camp, troops, busy, now, pace, lead, onChange, calm = false }: { /** Đi việc không đánh nhau thì không hỏi lệnh. */ calm?: boolean; camp: CampState; troops: Troops; busy: readonly General[]; now: number; pace: number; lead: Lead | null; onChange: (lead: Lead | null) => void }) {
-  const free = ownedLeaders(camp).filter((g) => !leaderBusy(camp, g, busy, now, pace));
-  if (!free.length) return <p className="muted">Không có tướng nào rảnh. Đạo này đi không có tướng.</p>;
-  const chief = lead && camp.leaders.owned[lead.chief] ? lead.chief : null;
-  const { beats } = GENERAL[chief ?? free[0]!];
-  const option = (g: General) => <option key={g} value={g}>{GENERAL[g].name}, cấp {camp.leaders.owned[g]!.level}, {Math.round(leaderHp(camp, g, now, pace))}% máu</option>;
+interface LeaderChoice {
+  company: Company;
+  lead: Lead | null;
+  onChange: (lead: Lead | null) => void;
+  /** Việc không đánh nhau thì không hỏi lệnh. */
+  calm: boolean;
+}
+
+export function LeadPicker({ company, troops, lead, onChange, calm }: LeaderChoice & { troops: Troops }) {
+  const chief = lead?.chief;
+  const { camp } = company;
+  const skill = chief && camp.leaders.owned[chief]?.skills[0];
   return (
     <div className="lead">
-      {chief && <Portrait general={chief} size={64} />}
-      <div>
-        <label className="field">Tướng dẫn quân
-          <Select value={chief ?? ""} onChange={(v) => {
-            const next = v as General | "";
-            onChange(next ? { chief: next, ...(lead?.deputy && lead.deputy !== next && { deputy: lead.deputy }) } : null);
-          }}><option value="">Không có tướng</option>{free.map(option)}</Select>
-        </label>
-        {chief && lead && (
-          <>
-            {free.length > 1 && <label className="field">Phó tướng
-              <Select value={lead.deputy ?? ""} onChange={(v) => onChange({ chief, ...(v && { deputy: v as General }) })}><option value="">Không có</option>{free.filter((g) => g !== chief).map(option)}</Select>
-            </label>}
-            {!calm && <>
-              <Fit general={chief} troops={troops} />
-              <p className="muted">{GENERAL[chief].order}: {orderText(chief, orderScale(camp.leaders.owned[chief]!.skills[0]))}{orderMax(chief, camp.leaders.owned[chief]!.skills[0])}{beats > 0 && ` ${rageHint}`}</p>
-            </>}
-          </>
-        )}
-      </div>
+      <OfficerSlots company={company} lead={lead} onChange={onChange} />
+      {!calm && chief && skill != null && <div className="lead-order">
+        <Fit general={chief} troops={troops} />
+        <p><b>{GENERAL[chief].order}</b> · {orderText(chief, orderScale(skill))}{orderMax(chief, skill)}{GENERAL[chief].beats > 0 && ` ${rageHint}`}</p>
+      </div>}
     </div>
   );
 }
 
 /** Bước đầu của chuyến khai thác và của đạo mới khi đã có đạo ở ngoài: chọn tướng dẫn đạo, rồi mới tới danh sách lính. */
-export function ChiefStep({ freeOnly, camp, busy, now, pace, lead, onChange, calm, onNext }: { /** Chỉ liệt kê tướng đang rảnh. */ freeOnly?: boolean; camp: CampState; busy: readonly General[]; now: number; pace: number; lead: Lead | null; onChange: (lead: Lead | null) => void; /** Việc không đánh nhau thì không hỏi lệnh. */ calm: boolean; onNext: () => void }) {
-  const owned = ownedLeaders(camp);
-  const free = owned.filter((g) => !leaderBusy(camp, g, busy, now, pace));
-  const chief = lead && free.includes(lead.chief) ? lead.chief : null;
-  const deputies = free.filter((g) => g !== chief);
+export function ChiefStep({ freeOnly, company, lead, onChange, calm, onNext }: LeaderChoice & { freeOnly: boolean; onNext: () => void }) {
+  const chief = lead?.chief ?? null;
   const beats = chief ? GENERAL[chief].beats : 0;
   return (
     <div className="chief-step">
-      <div className="chiefs" role="group" aria-label="Tướng dẫn quân">
-        {(freeOnly ? free : owned).map((g) => {
-          const away = leaderBusy(camp, g, busy, now, pace);
-          return (
-            <button key={g} disabled={away !== null} aria-pressed={g === chief} title={away ?? undefined}
-              onClick={() => onChange({ chief: g, ...(lead?.deputy && lead.deputy !== g && { deputy: lead.deputy }) })}>
-              <Portrait general={g} size={72} />
-              <b>{GENERAL[g].name}</b>
-              <small>{away ? (busy.includes(g) ? "Đang đi vắng" : "Chưa đi được") : `Cấp ${camp.leaders.owned[g]!.level}, ${Math.round(leaderHp(camp, g, now, pace))}% máu`}</small>
-            </button>
-          );
-        })}
-      </div>
-      {chief && lead && deputies.length > 0 && <label className="field">Phó tướng
-        <Select value={lead.deputy ?? ""} onChange={(v) => onChange({ chief, ...(v && { deputy: v as General }) })}>
-          <option value="">Không có</option>
-          {deputies.map((g) => <option key={g} value={g}>{GENERAL[g].name}, cấp {camp.leaders.owned[g]!.level}</option>)}
-        </Select>
-      </label>}
+      <h3>Tướng dẫn quân</h3>
+      <OfficerRoster company={company} choices={freeOnly ? company.free : ownedLeaders(company.camp)} current={chief}
+        onPick={g => onChange(assignOfficer(lead, "chief", g))} />
+      {chief && <OfficerSlots deputyOnly company={company} lead={lead} onChange={onChange} />}
       {!calm && chief && beats > 0 && <p className="muted">{GENERAL[chief].order}: {rageHint}</p>}
       <button className="primary" disabled={!chief} onClick={onNext}>Chọn lính đi theo</button>
       <button onClick={() => { onChange(null); onNext(); }}>Đi không có tướng</button>
@@ -303,8 +278,11 @@ export function ChiefStep({ freeOnly, camp, busy, now, pace, lead, onChange, cal
 export function ChiefChosen({ camp, lead, onBack }: { camp: CampState; lead: Lead | null; onBack: () => void }) {
   return (
     <div className="chief-chosen">
-      {lead && <Portrait general={lead.chief} size={56} />}
-      <p>{lead ? <><b>{GENERAL[lead.chief].name}</b> <small>cấp {camp.leaders.owned[lead.chief]?.level}{lead.deputy && `, phó tướng ${GENERAL[lead.deputy].name}`}</small></> : "Đạo này đi không có tướng."}</p>
+      {lead ? <div>
+        {[lead.chief, lead.deputy].map(g => g && <p key={g}><Portrait general={g} size={38} />
+          <span><small>{g === lead.chief ? "Tướng dẫn quân" : "Phó tướng"} · Cấp {camp.leaders.owned[g]?.level}</small><b>{GENERAL[g].name}</b></span>
+        </p>)}
+      </div> : <p>Đạo này đi không có tướng.</p>}
       <button onClick={onBack}>Đổi tướng</button>
     </div>
   );
