@@ -20,8 +20,8 @@ describe("lính 3D", () => {
     const others = ["trinh_sat", "nguoi_lam", "chay_doi_me", "chay_doi_ganh", "cuop", "cuop_duoc"];
     // Tướng chỉ có mô hình khi đã dựng bản Tripo, còn lại đứng bằng tranh.
     const heroes = [...rigs.keys()].filter((code) => code.startsWith("tuong_"));
-    // Thuyền cũng vậy: chiếc nào chưa dựng thì vẽ bằng hình.
-    const boats = [...rigs.keys()].filter((code) => isShip(code as Troop));
+    // Thuyền và quân bay cũng vậy: chiếc nào chưa dựng thì vẽ bằng hình.
+    const boats = [...rigs.keys()].filter((code) => isShip(code as Troop) || isFlyer(code as Troop));
     for (const code of heroes) expect(GENERALS).toContain(code.slice("tuong_".length));
     expect([...rigs.keys()].sort()).toEqual([...units, ...beasts, ...bosses, ...others, ...heroes, ...boats].sort());
     for (const { clips } of rigs.values()) for (const clip of CLIPS) expect(clips[clip].length).toBeGreaterThan(RIG_FPS / 2);
@@ -29,7 +29,7 @@ describe("lính 3D", () => {
 
   it("người đứng thẳng trên mặt đất, cao cỡ người thật", () => {
     for (const [code, rig] of rigs) {
-      if (code in BEAST || code.startsWith("trum_") || isShip(code as Troop) || MOUNTED.has(code)) continue;
+      if (code in BEAST || code.startsWith("trum_") || isShip(code as Troop) || isFlyer(code as Troop) || MOUNTED.has(code)) continue;
       const heights = Array.from(rig.part, (part, v) => (part ? NaN : skinned(rig, v, rig.clips.dung.start)[1])).filter((y) => !Number.isNaN(y));
       expect(Math.min(...heights), code).toBeCloseTo(0, 0);
       expect(Math.max(...heights), code).toBeGreaterThan(1.4);

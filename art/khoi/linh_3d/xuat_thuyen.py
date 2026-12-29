@@ -27,6 +27,21 @@ DONG = dict(
     guc=(1.6, lambda t: (0, -.45 * t * t, muot([(0, 0), (1, 14)], t), muot([(0, 0), (.25, -8), (1, 38)], t))),
 )
 
+def giau(o):
+    """Game đòi có một ảnh đồ nghề: một tam giác tí hon giấu sâu dưới đất."""
+    me = bpy.data.meshes.new('do'); me.from_pydata([(0, 0, -3), (.01, 0, -3), (0, .01, -3)], [], [(0, 1, 2)]); me.uv_layers.new(name=o.data.uv_layers.active.name)
+    d = bpy.data.objects.new('do', me); bpy.context.scene.collection.objects.link(d); md = bpy.data.materials.new('do'); md.use_nodes = True; t = md.node_tree.nodes.new('ShaderNodeTexImage'); t.image = bpy.data.images.new('do', 4, 4); t.image.pack()
+    md.node_tree.links.new(t.outputs[0], md.node_tree.nodes['Principled BSDF'].inputs['Base Color']); me.materials.append(md)
+    return d
+
+def ghi(ma, RA, cham):
+    """Xuất GLB, ghi nhịp đi và lúc đòn chạm đích (không có bàn chân để đo), rồi ghi gọn."""
+    bpy.ops.export_scene.gltf(filepath=RA, export_format='GLB', export_animations=True, export_animation_mode='NLA_TRACKS', export_force_sampling=True, export_optimize_animation_size=True, export_image_format='WEBP', export_image_quality=86, export_yup=True, export_skins=True, export_attributes=False, export_materials='EXPORT')
+    f = open(RA, 'rb').read(); n = struct.unpack('<I', f[12:16])[0]; j = json.loads(f[20:20 + n]); j['asset']['extras'] = dict(pace=1.0, hit=cham)
+    js = json.dumps(j, separators=(',', ':')).encode(); js += b' ' * (-len(js) % 4); rest = f[20 + n:]
+    open(RA, 'wb').write(struct.pack('<III', 0x46546c67, 2, 20 + len(js) + len(rest)) + struct.pack('<II', len(js), 0x4e4f534a) + js + rest)
+    subprocess.run([sys.executable, f'{MA}/../goi_gon.py', RA], check=True); print('XUAT', ma, os.path.getsize(RA), flush=True)
+
 def xuat(ma, RA):
     bpy.ops.wm.read_factory_settings(use_empty=True); s = bpy.context.scene; s.render.fps = 60
     bpy.ops.import_scene.gltf(filepath=f'{GOC}/goc/mo-hinh/{ma}/goc-tripo.glb')
@@ -40,10 +55,7 @@ def xuat(ma, RA):
     mat = o.data.materials[0]; mat.name = 'than'
     for q in bpy.data.images:
         if q.size[0] > 2048: q.scale(2048, 2048)
-    # Game đòi có một ảnh đồ nghề: một tam giác tí hon giấu sâu dưới đất.
-    me = bpy.data.meshes.new('do'); me.from_pydata([(0, 0, -3), (.01, 0, -3), (0, .01, -3)], [], [(0, 1, 2)]); me.uv_layers.new(name=o.data.uv_layers.active.name)
-    d = bpy.data.objects.new('do', me); s.collection.objects.link(d); md = bpy.data.materials.new('do'); md.use_nodes = True; t = md.node_tree.nodes.new('ShaderNodeTexImage'); t.image = bpy.data.images.new('do', 4, 4); t.image.pack()
-    md.node_tree.links.new(t.outputs[0], md.node_tree.nodes['Principled BSDF'].inputs['Base Color']); me.materials.append(md)
+    d = giau(o)
     arm = bpy.data.armatures.new('x'); a = bpy.data.objects.new('x', arm); s.collection.objects.link(a); bpy.context.view_layer.objects.active = a; bpy.ops.object.mode_set(mode='EDIT')
     e = arm.edit_bones.new('thuyen'); e.head = (0, 0, 0); e.tail = (0, 0, .3); bpy.ops.object.mode_set(mode='OBJECT')
     for x in (o, d):
@@ -57,12 +69,7 @@ def xuat(ma, RA):
             b.matrix_basis = nghi.inverted() @ D @ nghi; b.keyframe_insert('rotation_quaternion', frame=i); b.keyframe_insert('location', frame=i)
         tr = a.animation_data.nla_tracks.new(); tr.name = dt; tr.strips.new(dt, 0, ac); a.animation_data.action = None
     b.matrix_basis = Matrix()
-    bpy.ops.export_scene.gltf(filepath=RA, export_format='GLB', export_animations=True, export_animation_mode='NLA_TRACKS', export_force_sampling=True, export_optimize_animation_size=True, export_image_format='WEBP', export_image_quality=86, export_yup=True, export_skins=True, export_attributes=False, export_materials='EXPORT')
-    # Ghi nhịp đi và lúc đòn chạm đích, vì không có bàn chân để đo.
-    f = open(RA, 'rb').read(); n = struct.unpack('<I', f[12:16])[0]; j = json.loads(f[20:20 + n]); j['asset']['extras'] = dict(pace=1.0, hit=CHAM)
-    js = json.dumps(j, separators=(',', ':')).encode(); js += b' ' * (-len(js) % 4); rest = f[20 + n:]
-    open(RA, 'wb').write(struct.pack('<III', 0x46546c67, 2, 20 + len(js) + len(rest)) + struct.pack('<II', len(js), 0x4e4f534a) + js + rest)
-    subprocess.run([sys.executable, f'{MA}/../goi_gon.py', RA], check=True); print('XUAT', ma, os.path.getsize(RA), flush=True)
+    ghi(ma, RA, CHAM)
 
 if __name__ == '__main__':
     for ma in sys.argv[1:] or THUYEN: xuat(ma, f'{GOC}/quan_3d/{ma}.glb')
