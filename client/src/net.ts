@@ -373,9 +373,9 @@ export class GameClient {
       case "opening":
         applyCraftRules(message.crafts);
         applySupply(message.supply);
-        applyEvents(message.events, this.snapshot.openedAt, this.snapshot.pace);
+        applyEvents(message.events, message.openedAt, this.snapshot.pace);
         applyFlameRules(message.flames);
-        this.update({ flames: message.flames, rings: { ...message.rings }, regionalsAt: message.regionalsAt, seasonEndsAt: message.seasonEndsAt, crafts: message.crafts });
+        this.update({ flames: message.flames, openedAt: message.openedAt, rings: { ...message.rings }, regionalsAt: message.regionalsAt, seasonEndsAt: message.seasonEndsAt, crafts: message.crafts });
         break;
       case "nature":
         this.update({ nature: message.nature });

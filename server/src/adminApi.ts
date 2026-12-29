@@ -4,7 +4,7 @@ import Fastify, { type FastifyInstance, type FastifyRequest } from "fastify";
 import type { Selectable } from "kysely";
 import { z } from "zod";
 import {
-  AdminLoginBody, AdminPasswordBody, AnnouncementBody, COUPON_CHOICES, BattleStatsQuery, CODE_PATTERN, CouponCreate, CouponSwitch, SuggestQuery, DEFAULT_TUNING, FeedbackAnswer, GiftBody, ITEM_GROUPS, PLAYER_FILTERS, PlayerAct, RESOURCES, ReportAnswer, SETTINGS, SettingChange, TuningChange, WHY, marksOf, grantCoupon, readTuning, settle, soldiersTotal,
+  AdminLoginBody, AdminPasswordBody, AnnouncementBody, COUPON_CHOICES, BattleStatsQuery, CODE_PATTERN, CouponCreate, CouponSwitch, SuggestQuery, DEFAULT_TUNING, FeedbackAnswer, GiftBody, ITEM_GROUPS, PLAYER_FILTERS, PlayerAct, RESOURCES, ReportAnswer, SETTINGS, SettingChange, SkipDayBody, TuningChange, WHY, marksOf, grantCoupon, readTuning, settle, soldiersTotal,
   type AdminLoginMode, type Announcement, type AnnouncementResult, type BattleStats, type CouponLine, type Suggestion, type Dossier, type Economy, type Gainer, type FeedbackLine, type GiftLine, type Inbox, type ItemGroup, type LedgerPage, type Listing, type LoadStats, type Notices, type PlayerDetail, type PlayerList, type PlayerRow, type ReportLine, type SeasonPlan, type ServerSettings, type SettingKey, type SettingLine, type TuningList, type Why, type WorldRow,
   InviteCreate, InviteSwitch, InviteGateSwitch, type Invites,
 } from "@game/shared";
@@ -128,6 +128,13 @@ export async function createAdminApi(db: Db, world: World, logger: boolean, { ad
   })));
 
   app.get("/lich", async (): Promise<SeasonPlan> => seasonPlan(world, Date.now()));
+
+  app.post("/tua-ngay", async (request): Promise<{ ok: true }> => {
+    const { day } = SkipDayBody.parse(request.body);
+    await world.skipToDay(day);
+    await noteEvent(adminDb, "he_thong", 2, `${request.admin!.name} tua thế giới ${world.number} tới ngày ${day}`);
+    return { ok: true };
+  });
 
   app.get("/players", async (request): Promise<PlayerList> => {
     const { q, loc } = z.object({ q: z.string().max(40).default(""), loc: z.enum(PLAYER_FILTERS).default("tat_ca") }).parse(request.query);

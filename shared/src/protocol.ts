@@ -360,7 +360,7 @@ export type ServerMessage =
   /** Quản trị viên vừa đổi chỉ số trận. */
   | { t: "tuning"; tuning: Tuning }
   /** Quản trị viên vừa đổi cấu hình: giờ mở từng vành, giờ học được quân vùng và luật điểm nghề. */
-  | { t: "opening"; rings: Record<Ring, number>; regionalsAt: number; seasonEndsAt: number; crafts: CraftRules; supply: Supply; flames: FlameRules; events: EventSetting }
+  | { t: "opening"; openedAt: number; rings: Record<Ring, number>; regionalsAt: number; seasonEndsAt: number; crafts: CraftRules; supply: Supply; flames: FlameRules; events: EventSetting }
   /** Lịch thiên tai và tình trạng biển, gửi lại mỗi khi có gì đổi. */
   | { t: "nature"; nature: NatureView }
   /** Tình hình các vùng và những đoàn chạy đói mình biết, gửi lại mỗi khi có gì đổi. */

@@ -248,7 +248,7 @@ export class World {
   readonly terrain: Terrain;
 
   /** Giờ mở máy chủ, để tính tuổi máy chủ. */
-  readonly openedAt: number;
+  openedAt: number;
 
   /** Số của thế giới này, do app.ts đặt. */
   number = 1;
@@ -270,19 +270,7 @@ export class World {
     applySupply(settings.get("tai_nguyen"));
     applyEvents(settings.get("su_kien"), openedAt, this.pace);
     applyFlameRules(settings.get("quang_cao"));
-    settings.onChange(() => {
-      const before = JSON.stringify(this.sites.ringOpensAt);
-      this.openRings();
-      applyCraftRules(settings.get("nghe"));
-      applySupply(settings.get("tai_nguyen"));
-      applyEvents(settings.get("su_kien"), openedAt, this.pace);
-      applyFlameRules(settings.get("quang_cao"));
-      if (JSON.stringify(this.sites.ringOpensAt) !== before) this.nature.retime();
-      this.alliances.tellAll();
-      this.passes.publish();
-      for (const { viewer } of this.sessions.values()) this.trades.greet(viewer);
-      for (const { viewer } of this.sessions.values()) viewer.send({ t: "opening", rings: this.sites.ringOpensAt, regionalsAt: this.regionalsAt, seasonEndsAt: this.seasonEndsAt, crafts: craftRules(), supply: supply(), flames: flameRules(), events: eventSetting() });
-    });
+    settings.onChange(() => this.reapply());
     this.trades = new Trades(this);
     this.treaties = new Treaties(this);
     this.ranks = new Ranks(this);
@@ -481,6 +469,34 @@ export class World {
   private openRings(): void {
     const days = this.settings.get("ngay_mo_vung");
     for (const ring of RINGS) this.sites.ringOpensAt[ring] = this.openedAt + ((days[ring] - 1) * DAY) / this.pace;
+  }
+
+  /** Cấu hình hoặc giờ mở máy chủ vừa đổi: tính lại mọi mốc và báo cho người đang chơi. */
+  private reapply(): void {
+    const { settings } = this;
+    const before = JSON.stringify(this.sites.ringOpensAt);
+    this.openRings();
+    applyCraftRules(settings.get("nghe"));
+    applySupply(settings.get("tai_nguyen"));
+    applyEvents(settings.get("su_kien"), this.openedAt, this.pace);
+    applyFlameRules(settings.get("quang_cao"));
+    if (JSON.stringify(this.sites.ringOpensAt) !== before) this.nature.retime();
+    this.alliances.tellAll();
+    this.passes.publish();
+    for (const { viewer } of this.sessions.values()) this.trades.greet(viewer);
+    for (const { viewer } of this.sessions.values()) viewer.send({ t: "opening", openedAt: this.openedAt, rings: this.sites.ringOpensAt, regionalsAt: this.regionalsAt, seasonEndsAt: this.seasonEndsAt, crafts: craftRules(), supply: supply(), flames: flameRules(), events: eventSetting() });
+  }
+
+  /** Tua máy chủ tới ngày thứ `day` bằng cách lùi giờ mở. Chỉ tua tới, không lùi lại được. */
+  async skipToDay(day: number): Promise<void> {
+    const now = Date.now();
+    if (now < this.openedAt) throw new CommandError("Máy chủ chưa mở nên chưa tua được.");
+    const today = Math.floor(this.ageDays(now)) + 1;
+    if (day <= today) throw new CommandError(`Hôm nay đã là ngày thứ ${today} của máy chủ, chỉ tua tới ngày sau được.`);
+    const openedAt = Math.round(this.openedAt - ((day - today) * DAY) / this.pace);
+    await this.db.updateTable("lands").set({ opened_at: new Date(openedAt) }).where("id", "=", 0).execute();
+    this.openedAt = openedAt;
+    this.reapply();
   }
 
   /** Lúc bắt đầu học được quân vùng. */

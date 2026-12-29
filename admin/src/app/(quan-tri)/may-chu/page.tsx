@@ -6,6 +6,7 @@ import { Icon } from "../../../lib/Icon.tsx";
 import { load } from "../../../lib/api.ts";
 import { when } from "../../../lib/format.ts";
 import { PageHead, Panel, Say, Tag, TextLink } from "../../../lib/ui.tsx";
+import { SkipDayForm } from "./SkipDayForm.tsx";
 import { GROUPS, PAGE, PAGES, SETTING, pageOf, type Page, type PageKey } from "./words.ts";
 
 export const metadata: Metadata = { title: "Cài đặt máy chủ" };
@@ -33,6 +34,7 @@ export default async function Settings() {
           <ul className="list">{PAGES.filter((k) => PAGE[k].group === group).map((k) => <Row key={k} name={k} value={data.live[k].value} />)}</ul>
         </Panel>
       ))}
+      {data && <SkipDayForm today={Math.floor(data.age) + 1} />}
       {data && data.changes.length > 0 && (
         <Panel title="Đổi gần đây">
           <ul className="list">
