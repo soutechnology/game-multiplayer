@@ -89,17 +89,19 @@ export function OtherOutpost({ other, player, guarded, now, attack, onClose }: {
 }
 
 /** Dựng doanh trại, hiện khi bấm vào đất trống. Máy chủ vẫn kiểm tra lại đầy đủ. */
-export function FoundActions({ x, y, water, camp, player, onDispatch }: {
-  x: number; y: number; water: boolean; camp: CampState; player: PlayerInfo; onDispatch: () => void;
+export function FoundActions({ x, y, water, camp, player, sites, onDispatch }: {
+  x: number; y: number; water: boolean; camp: CampState; player: PlayerInfo; sites: Iterable<{ x: number; y: number }>; onDispatch: () => void;
 }) {
   if ((!isWarLand(x, y) && homeFaction(x, y) !== player.faction) || Math.hypot(player.camp.x - x, player.camp.y - y) < OUTPOST.gap) return null;
   const cost = outpostCost(camp);
   const poor = !canPay(camp, cost);
+  // Báo ngay trên thẻ, đừng để chọn quân xong máy chủ mới từ chối.
+  const beside = [...sites].find((s) => Math.hypot(s.x - x, s.y - y) <= OUTPOST.siteGap);
   return (
     <div className="found">
       <p><b>{water ? "Dựng trại nổi ở đây" : "Dựng doanh trại ở đây"}</b> <small>{bagText(cost)}</small></p>
       <p className="muted">{water ? "Thuyền" : "Quân"} về đây được ăn, nghỉ và chữa thương mà không phải {water ? "về bến" : "đi tới trại chính"}.{ringAt(x, y) && " Ở vùng giữa thì phe khác phá được."}</p>
-      {poor ? <p className="warn">Chưa đủ vật liệu.</p> : <button className="primary" onClick={onDispatch}><Icon name="xay_dung" />{water ? "Chọn thuyền đi dựng" : "Chọn quân đi dựng"}</button>}
+      {beside ? <p className="warn">Sát mỏ hoặc bầy thú ở ô {beside.x}, {beside.y}. Bấm chỗ cách nó hơn {OUTPOST.siteGap} ô để dựng.</p> : poor ? <p className="warn">Chưa đủ vật liệu.</p> : <button className="primary" onClick={onDispatch}><Icon name="xay_dung" />{water ? "Chọn thuyền đi dựng" : "Chọn quân đi dựng"}</button>}
     </div>
   );
 }
