@@ -4,8 +4,8 @@ import Fastify, { type FastifyInstance, type FastifyRequest } from "fastify";
 import type { Selectable } from "kysely";
 import { z } from "zod";
 import {
-  AdminLoginBody, AdminPasswordBody, AnnouncementBody, COUPON_CHOICES, BattleStatsQuery, CODE_PATTERN, CouponCreate, CouponSwitch, SuggestQuery, DEFAULT_TUNING, FeedbackAnswer, GiftBody, ITEM_GROUPS, PLAYER_FILTERS, PlayerAct, RESOURCES, ReportAnswer, SETTINGS, SettingChange, SignAnswer, TuningChange, WHY, marksOf, grantCoupon, readTuning, settle, soldiersTotal,
-  type AdminLoginMode, type Announcement, type AnnouncementResult, type BattleStats, type CouponLine, type Suggestion, type Dossier, type Economy, type Gainer, type FeedbackLine, type GiftLine, type Inbox, type ItemGroup, type LedgerPage, type Listing, type LoadStats, type Notices, type PlayerDetail, type PlayerList, type PlayerRow, type ReportLine, type SeasonPlan, type ServerSettings, type SettingKey, type SettingLine, type SuspicionLine, type TuningList, type Why, type WorldRow,
+  AdminLoginBody, AdminPasswordBody, AnnouncementBody, COUPON_CHOICES, BattleStatsQuery, CODE_PATTERN, CouponCreate, CouponSwitch, SuggestQuery, DEFAULT_TUNING, FeedbackAnswer, GiftBody, ITEM_GROUPS, PLAYER_FILTERS, PlayerAct, RESOURCES, ReportAnswer, SETTINGS, SettingChange, TuningChange, WHY, marksOf, grantCoupon, readTuning, settle, soldiersTotal,
+  type AdminLoginMode, type Announcement, type AnnouncementResult, type BattleStats, type CouponLine, type Suggestion, type Dossier, type Economy, type Gainer, type FeedbackLine, type GiftLine, type Inbox, type ItemGroup, type LedgerPage, type Listing, type LoadStats, type Notices, type PlayerDetail, type PlayerList, type PlayerRow, type ReportLine, type SeasonPlan, type ServerSettings, type SettingKey, type SettingLine, type TuningList, type Why, type WorldRow,
   InviteCreate, InviteSwitch, InviteGateSwitch, type Invites,
 } from "@game/shared";
 import { adminLogin, adminLogout, findAdmin, knowAdmin, passwordLogin, PASSWORD_ADMIN, syncPasswordAdmin, type Admin } from "./adminAuth.ts";
@@ -15,7 +15,7 @@ import type { Database, Db } from "./db.ts";
 import { CommandError } from "./errors.ts";
 import { sameKey } from "./gate.ts";
 import { createInvites, listInvites, requireInvites, switchInvite } from "./invites.ts";
-import { dossier, economy, fullStory, gainers, ledgerPage, suspicions } from "./ledgerRead.ts";
+import { dossier, economy, fullStory, gainers, ledgerPage } from "./ledgerRead.ts";
 import { markSeen, noteEvent, notices } from "./notices.ts";
 import { powerOf } from "./ranks.ts";
 import { seasonPlan } from "./seasonPlan.ts";
@@ -223,7 +223,7 @@ export async function createAdminApi(db: Db, world: World, logger: boolean, { ad
     });
   });
 
-  app.get("/inbox", async (): Promise<Inbox> => ({ ...(await world.moderation.inbox()), signs: world.ledger.waiting }));
+  app.get("/inbox", async (): Promise<Inbox> => world.moderation.inbox());
   const Closed = z.object({ xong: z.literal("1").optional() });
   app.get("/reports", async (request): Promise<Listing<ReportLine>> => world.moderation.reports(Closed.parse(request.query).xong !== undefined));
   app.post("/reports/:id", async (request): Promise<{ ok: true }> => {
@@ -236,25 +236,12 @@ export async function createAdminApi(db: Db, world: World, logger: boolean, { ad
     return { ok: true };
   });
 
-  // Sổ của cải và dấu hiệu bất thường.
-  app.get("/signs", async (request): Promise<Listing<SuspicionLine>> => {
-    const closed = Closed.parse(request.query).xong !== undefined;
-    await world.ledger.flush();
-    return suspicions(db, { closed });
-  });
-  app.post("/signs/scan", async (): Promise<{ waiting: number }> => {
-    await world.ledger.scan();
-    return { waiting: world.ledger.waiting };
-  });
-  app.post("/signs/:id", async (request): Promise<{ ok: true }> => {
-    if (!(await world.ledger.close(idOf(request), request.admin!.name, SignAnswer.parse(request.body).note))) throw new CommandError("Dấu hiệu này đã có người xem xong. Hãy tải lại trang.");
-    return { ok: true };
-  });
+  // Sổ của cải.
   app.get("/players/:id/ledger", async (request): Promise<LedgerPage> => {
-    const { nhom, truoc, la } = z.object({ la: z.literal("1").optional(), nhom: z.enum(Object.keys(ITEM_GROUPS) as [ItemGroup, ...ItemGroup[]]).optional(), truoc: z.string().regex(/^\d{1,18}$/).optional() }).parse(request.query);
+    const { nhom, truoc } = z.object({ nhom: z.enum(Object.keys(ITEM_GROUPS) as [ItemGroup, ...ItemGroup[]]).optional(), truoc: z.string().regex(/^\d{1,18}$/).optional() }).parse(request.query);
     const { id } = playerOf(world, request);
     await world.ledger.flush();
-    return ledgerPage(db, id, { group: nhom, before: truoc, odd: la !== undefined });
+    return ledgerPage(db, id, { group: nhom, before: truoc });
   });
   app.get("/players/:id/dossier", async (request): Promise<Dossier> => {
     const { id } = playerOf(world, request);

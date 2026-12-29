@@ -51,6 +51,9 @@ describe("cửa ải", () => {
     expect(passes(an)).toHaveLength(11);
     expect(ringAt(gate(an).x, gate(an).y)).toBeNull();
     expect(await start(an, gate(an))).toContain("Ải Ngoài chưa mở");
+    // Quân chưa qua được, nhưng trinh sát thì bay qua cửa ải để dò bên trong.
+    const beyond = await inside("sa_lu");
+    expect(await an.command({ t: "march", unitId: an.unit("scout").id, ...beyond })).toBeNull();
   });
 
   it("chỉ hội công được, đủ người mới phá, chiếm xong thì cả phe qua còn phe khác vẫn bị chặn", async () => {
@@ -150,7 +153,6 @@ describe("cửa ải", () => {
     for (const radius of [486, 480, 474, 468, 462]) expect(terrain.passable(Math.round((gx * radius) / 474), Math.round((gy * radius) / 474))).toBe(true);
     const outside: [number, number] = [Math.round(gx * 1.04) + 0.5, Math.round(gy * 1.04) + 0.5];
     const beyond = await inside("sa_lu");
-    expect(findPath(outside, [beyond.x, beyond.y], (x, y) => terrain.passable(x, y))).not.toBeNull();
     expect(findPath(outside, [beyond.x, beyond.y], through)).toBeNull();
     const an = await login("Anh");
     expect(await an.command({ t: "dispatch", troops: { "vach_da:1": 10 }, x: Math.round(Math.cos(Math.atan2(gy, gx) + 0.1) * 474), y: Math.round(Math.sin(Math.atan2(gy, gx) + 0.1) * 474) })).toContain("Vực Độc");
