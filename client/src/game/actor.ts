@@ -217,7 +217,7 @@ export class Actor extends Container {
   constructor(look: ActorLook, textures: Record<string, Texture>) {
     super();
     this.look = look;
-    this.card = !__MODELLED__.includes(look.code) && (isShip(look.code as Troop) || isFlyer(look.code as Troop));
+    this.card = !__MODELLED__.includes(look.code) && !isRigged(look.code) && (isShip(look.code as Troop) || isFlyer(look.code as Troop));
     this.picture = this.card ? look.code : pictureOf(look.code);
     this.aloft = look.squad && isFlyer(look.code as Troop);
     this.flat = textures[look.faction ? `${this.picture}_${look.faction}` : this.picture] ?? textures[this.picture];
@@ -236,7 +236,7 @@ export class Actor extends Container {
       this.company.addChild(this.wake);
     }
     this.company.addChild(this.ring);
-    const men = (look.squad ? (this.card ? (this.aloft ? FLIGHT : FLEET) : isRigged(this.picture) ? drill(look.code, this.aloft) : this.aloft ? FLIGHT : isShip(look.code as Troop) ? FLEET : WIDE.has(look.code) ? HERD : SQUAD) : ALONE).map(([x, y]): Member => {
+    const men = (look.squad ? (this.card ? (this.aloft ? FLIGHT : FLEET) : isRigged(this.picture) && !isShip(look.code as Troop) ? drill(look.code, this.aloft) : this.aloft ? FLIGHT : isShip(look.code as Troop) ? FLEET : WIDE.has(look.code) ? HERD : SQUAD) : ALONE).map(([x, y]): Member => {
       const root = new Container();
       const body = new Sprite(this.flat);
       const tint = new Sprite();
@@ -632,7 +632,7 @@ export class Actor extends Container {
       const under = !this.aloft && falling ? Math.min(1, down / 1.4) : 0;
       m.body.texture = under ? this.sinking(texture, under) : texture;
       m.body.anchor.set(0.5, this.aloft ? 0.6 : 1 - (0.28 * texture.height) / m.body.texture.height);
-      const size = (this.card ? CARD_WIDTH[this.aloft ? "fly" : "ship"] / texture.width : CARD_HEIGHT / texture.height) * (this.look.squad ? 1 : 1.3);
+      const size = (this.card || isShip(this.look.code as Troop) ? CARD_WIDTH[this.aloft ? "fly" : "ship"] / texture.width : CARD_HEIGHT / texture.height) * (this.look.squad ? 1 : 1.3);
       m.body.tint = falling ? 0x9a8f8a : up && flinch > 0 ? mix(0xffffff, 0xff8a70, flinch) : 0xffffff;
       const beat = seconds * (this.action === "dung" ? 5 : 8) + m.phase;
       // Mỗi con lao xuống một lần trong một nhịp, lệch nhau để luôn thấy có con đang đánh.
