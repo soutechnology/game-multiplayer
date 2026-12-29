@@ -60,7 +60,11 @@ export class Outposts {
     if (this.near(x, y, OUTPOST.gap)) throw new CommandError("Chỗ này sát doanh trại khác quá.");
     if (world.alliances.flagNear(x, y, FLAG.campGap)) throw new CommandError("Chỗ này sát cột cờ quá.");
     for (const { camp: other } of world.players.values()) if (Math.hypot(other.x - x, other.y - y) < OUTPOST.gap) throw new CommandError("Chỗ này sát trại quá.");
-    if (world.sites.near(x, y, 2).length) throw new CommandError("Chỗ này sát mỏ hoặc bầy thú quá.");
+    const beside = world.sites.near(x, y, OUTPOST.siteGap);
+    // Bãi vừa cạn hay mỏ chưa mọc vẫn giữ chỗ nhưng trên bản đồ không thấy, nên phải nói rõ kẻo trông như báo nhầm.
+    const seen = beside.find((s) => world.sites.isShown(s, now));
+    if (seen) throw new CommandError(`Chỗ này sát mỏ hoặc bầy thú ở ô ${seen.x}, ${seen.y}. Hãy chọn ô cách nó hơn ${OUTPOST.siteGap} ô.`);
+    if (beside.length) throw new CommandError("Chỗ này sát một mỏ hoặc bầy thú đang ẩn, sẽ mọc lại sau. Hãy chọn ô cách ra vài ô.");
   }
 
   /** Vì sao người này không phá được doanh trại đó, null là phá được. */

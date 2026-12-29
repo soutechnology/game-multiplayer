@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { LEADER_HP, countTroops, inReach, meterAt, outpostBeds, outpostCost, ringAt, wardCapacity, type General, type Meter, VIGOR, marchAt } from "@game/shared";
+import { Sites } from "../src/sites.ts";
 import { Device, clearFog, crowd, login, openGround, putArmy, reboot, sql, terrainNow } from "./device.ts";
 
 const idOf = (d: Device) => d.all("welcome")[0]!.player.id;
@@ -48,6 +49,24 @@ describe("doanh trại", () => {
     expect(task(me, a)).toBe("hold");
     expect((await sql.query("select count(*)::int as n from outposts")).rows[0].n).toBe(0);
   }, 60_000);
+
+  it("dựng sát bãi thì báo rõ ô nào, bãi đang ẩn cũng nói là đang ẩn", async () => {
+    const [an] = await crowd(1, ["Anh", "sa_lu"]) as [Device];
+    const { terrain, seed, radius } = await terrainNow();
+    const sites = new Sites(terrain, seed, radius, 1);
+    // Một bãi gần trại, quanh đó hai ô không còn bãi nào khác và ô bên cạnh đứng được.
+    const { camp } = an.all("welcome")[0]!.player;
+    const site = sites.near(camp.x, camp.y, 40).find((s) => s.content.kind === "node" && !s.mine && Math.hypot(s.x - camp.x, s.y - camp.y) > 12 && sites.near(s.x + 1, s.y, 2).length === 1 && terrain.passable(s.x + 1, s.y) && terrain.onMainland(s.x + 1, s.y))!;
+    const [x, y] = [site.x + 1, site.y];
+    let a = "";
+    const place = async () => { await clearFog(); a = await putArmy(idOf(an), x, y, 200); };
+    await reboot(place);
+    let me = await login("Anh");
+    expect(await me.command({ t: "march", unitId: a, x, y, found: true })).toContain(`ở ô ${site.x}, ${site.y}`);
+    await reboot(() => sql.query("insert into sites (x, y, points, back_at) values ($1, $2, 0, now() + interval '1 day')", [site.x, site.y]));
+    me = await login("Anh");
+    expect(await me.command({ t: "march", unitId: a, x, y, found: true })).toMatch(/đang ẩn/);
+  });
 
   it("người bị thương nghỉ trong doanh trại tự lành, không cần ra lệnh gì", async () => {
     const [an] = await crowd(1, ["Anh", "sa_lu"]) as [Device];
