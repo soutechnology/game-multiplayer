@@ -1,9 +1,10 @@
 import { Text } from "@mantine/core";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { cookies } from "next/headers";
 import type { ServerSettings, Setting, WorldRow } from "@game/shared";
 import { Icon } from "../../../lib/Icon.tsx";
-import { load } from "../../../lib/api.ts";
+import { WORLD_COOKIE, load } from "../../../lib/api.ts";
 import { when } from "../../../lib/format.ts";
 import { PageHead, Panel, Say, Tag, TextLink } from "../../../lib/ui.tsx";
 import { OpenWorldForm } from "./OpenWorldForm.tsx";
@@ -36,7 +37,7 @@ export default async function Settings() {
         </Panel>
       ))}
       {worlds.data && <OpenWorldForm count={worlds.data.length} />}
-      {data && <SkipDayForm today={Math.floor(data.age) + 1} />}
+      {worlds.data && <SkipDayForm worlds={worlds.data} viewing={Number((await cookies()).get(WORLD_COOKIE)?.value ?? 1)} />}
       {data && data.changes.length > 0 && (
         <Panel title="Đổi gần đây">
           <ul className="list">
