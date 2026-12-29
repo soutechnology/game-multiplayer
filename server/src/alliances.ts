@@ -979,8 +979,8 @@ export class Alliances {
       aidLeft: Math.max(0, trip * this.world.settings.get("vien_tro").trips - this.receivedToday(playerId, today)),
       toHelp: [...ally.members.keys()].reduce((n, id) => n + (id === playerId ? 0 : helpable(players.get(id)!.state, playerId, now).length), 0),
       incoming: this.aid.filter((a) => a.to === playerId && !a.delivered).map((a) => ({ id: a.id, from: players.get(a.from)?.name ?? "", bag: a.bag, arriveAt: a.arriveAt })),
-      // Chỗ nào người này còn mây che thì không kèm toạ độ.
-      camps: Object.fromEntries([...ally.members.keys()].map((id) => [id, players.get(id)!.camp] as const).filter(([, camp]) => explored.hasTile(camp.x, camp.y))),
+      // Trại đồng minh ở chỗ còn mây vẫn kèm toạ độ để nút Xem trại dẫn tới; mây chỉ mở khi có người dò tới.
+      camps: Object.fromEntries([...ally.members.keys()].map((id) => [id, players.get(id)!.camp] as const)),
       ruins: this.ruins.filter((r) => r.ally === ally.id && r.until > now && explored.hasTile(r.x, r.y)).map(({ x, y, until }) => ({ x, y, until })),
       news: ally.news.map((n) => veiled(n, explored)),
       pact: this.pactView(ally, me.rank),
