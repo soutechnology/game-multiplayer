@@ -1,0 +1,251 @@
+.sheet.wide:has(.quest-book) {
+  max-width: 930px;
+  color: #f3e3c7;
+  --muted: #c6ad8b;
+  border-image: var(--khung-toi) / 34px stretch;
+  background: #241b15;
+}
+
+.sheet:has(.quest-book) .sheet-body {
+  display: block;
+  margin: 0;
+  padding: 12px 15px 19px;
+  min-height: 0;
+  overscroll-behavior: contain;
+}
+
+.quest-book {
+  display: grid;
+  grid-template-columns: clamp(134px, 18vw, 164px) minmax(0, 1fr);
+  align-items: start;
+  gap: 14px;
+}
+
+.quest-book-nav {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: grid;
+  gap: 5px;
+}
+
+.quest-book-nav > button {
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  min-height: 45px;
+  margin: 0;
+  padding: 5px 9px;
+  border: 1px solid #684d36;
+  border-image: none;
+  border-radius: 5px;
+  background: #33251b;
+  color: #ebd0a5;
+  text-shadow: none;
+  text-align: left;
+}
+
+.quest-book-nav > button[aria-pressed="true"] {
+  border-color: #cc9550;
+  background: #624021;
+  color: #fff1ce;
+  box-shadow: inset 3px 0 #e0a957;
+}
+
+.quest-book-nav > button:focus-visible,
+.quest-book .quest-entry-action button:focus-visible,
+.quest-book summary:focus-visible {
+  outline: 2px solid #ffce7f;
+  outline-offset: 2px;
+}
+
+.quest-book-dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin-left: auto;
+  border-radius: 50%;
+  background: #ffc56a;
+  box-shadow: 0 0 6px #ffc56a;
+}
+
+.quest-book-page {
+  display: grid;
+  min-width: 0;
+  align-content: start;
+  gap: 9px;
+}
+
+.quest-book-cover {
+  --quest-cover: url("/web/canh_trai_nho.webp");
+  display: flex;
+  min-height: 62px;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid #94704a;
+  border-radius: 7px;
+  color: #fff0ce;
+  background:
+    linear-gradient(90deg, #271b13 6%, #2e1e15db 49%, #2e1e1538),
+    var(--quest-cover) center 48% / cover no-repeat;
+  text-shadow: 0 2px 3px #21150e;
+}
+
+.quest-book-cover[data-page="khai_hoang"] { --quest-cover: url("/web/canh_bien_nho.webp"); }
+.quest-book-cover[data-page="su_kien"] { --quest-cover: url("/web/sa_ban_dieu_binh.webp"); }
+
+.sheet .quest-book-cover > h3 {
+  margin: 0;
+  font-size: clamp(18px, 2.6vw, 23px);
+}
+
+.quest-book .chapter {
+  min-width: 0;
+  gap: 8px;
+}
+
+.quest-book .chapter > h3,
+.quest-book details > summary {
+  padding-block: 3px;
+  color: #e9bc83;
+}
+
+.quest-book details > summary { cursor: pointer; }
+
+.quest-book .quest-event-list {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+}
+
+.quest-book .quest-entry {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  min-width: 0;
+  padding: 9px 10px;
+  overflow: hidden;
+  border: 1px solid #6e5036;
+  border-image: none;
+  border-radius: 7px;
+  background: linear-gradient(145deg, #39291c, #302219);
+  box-shadow: none;
+  color: #f3e0bf;
+}
+
+.quest-book .quest-entry[data-state="ready"] {
+  border-color: #c9873c;
+  background: linear-gradient(130deg, #4d3120, #352319 75%);
+  box-shadow: inset 3px 0 #dd9f43;
+}
+
+.quest-book .quest-entry[data-state="upcoming"] {
+  border-style: dashed;
+  background: #2c241c;
+}
+
+.quest-book .quest-entry[data-state="claimed"] { color: #d0b78e; }
+
+.quest-book .quest-entry-heading {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.quest-entry h4 {
+  margin: 0;
+  color: #ffe8b7;
+  font-size: 15px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.quest-entry-timing {
+  color: #dfb984;
+  font-size: 11.5px;
+}
+
+.quest-entry-note {
+  margin: 0;
+  color: #d4bea2;
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.quest-book .quest-entry .progress {
+  height: 8px;
+  border: 1px solid #876748;
+  border-radius: 5px;
+  background: #201913;
+}
+
+.quest-book .quest-entry .quest-bar { display: flex; gap: 8px; }
+.quest-book .quest-entry .quest-bar small { color: #ffe0a5; }
+
+.quest-book .prize {
+  gap: 3px 9px;
+  margin: 0;
+  padding: 6px 7px;
+  border-radius: 4px;
+  background: #231a13;
+  color: #f3d8ab;
+  font-size: 12px;
+}
+
+.quest-book .quest-entry-action {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 2px;
+}
+
+.quest-book .quest-entry-action button {
+  min-height: 36px;
+  padding-inline: 11px;
+  font-size: 13px;
+}
+
+.quest-book .quest-entry-action button .icon { width: 19px; height: 19px; }
+
+.quest-book p.quest-book-tip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 5px 7px;
+  color: #dcc39d;
+  font-size: 12px;
+}
+
+@media (max-width: 620px) {
+  .sheet:has(.quest-book) .sheet-body { padding: 6px 10px 14px; }
+  .quest-book { grid-template-columns: minmax(0, 1fr); gap: 7px; }
+  .quest-book-nav {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
+    background: #241b15;
+    padding-block: 2px 4px;
+  }
+  .quest-book-nav > button {
+    position: relative;
+    justify-content: center;
+    min-height: 43px;
+    padding: 5px 3px;
+    font-size: 11.5px;
+    text-align: center;
+  }
+  .quest-book-nav > button[aria-pressed="true"] { box-shadow: inset 0 -2px #e0a957; }
+  .quest-book-nav > button .icon { display: none; }
+  .quest-book-dot { position: absolute; right: 3px; top: 3px; width: 5px; height: 5px; }
+  .quest-book .quest-event-list { grid-template-columns: minmax(0, 1fr); }
+  .quest-book-cover { min-height: 47px; }
+}
+
+@media (max-height: 520px) and (orientation: landscape) {
+  .sheet:has(.quest-book) .sheet-body { padding-top: 7px; }
+  .quest-book-cover { min-height: 45px; }
+  .quest-book-nav > button { min-height: 38px; }
+}
