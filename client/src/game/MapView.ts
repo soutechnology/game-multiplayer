@@ -18,7 +18,8 @@ import { Barrier } from "./barrier.ts";
 import { Actor, FACTION_COLOR, frameOf, loadModel, type ActorLook, type Model } from "./actor.ts";
 import { battleAt, fightLeft } from "./battleClock.ts";
 import { mainBranch } from "./branch.ts";
-import { canDrag, type Drop } from "./dragOrder.ts";
+import { DragGuide } from "./dragGuide.ts";
+import { canDrag, type DragTag, type Drop } from "./dragOrder.ts";
 import { gathered } from "./gather.ts";
 import { castOrder, land, launch } from "./battleFx.ts";
 import { BOSS_HEIGHT, BossSprite, bossLook } from "./bossSprite.ts";
@@ -86,6 +87,8 @@ interface Chunk { ground: GroundChunk; decor: Decor; dirty: boolean; decorDirty:
 export interface MapEvents {
   /** Nhấn giữ đạo quân của mình rồi kéo tới chỗ khác và buông ra. open: mở thẻ của chỗ vừa buông, như khi bấm vào. */
   onDrag(unit: OwnUnit, drop: Drop, open: () => void): void;
+  /** Đang kéo ngang qua chỗ này: bảng tên nên ghi gì. */
+  onDragTag(unit: OwnUnit, drop: Drop): DragTag;
   onGround(x: number, y: number, screenX: number, screenY: number): void;
   /** Bấm vào đất lúc bản đồ đang thu nhỏ và tô màu từng vùng. */
   onRegion(x: number, y: number): void;
@@ -235,7 +238,8 @@ export class MapView {
   private tremor = 0;
   private relevel = () => {};
   private readonly marker = new Graphics();
-  private readonly dragLayer = new Graphics();
+  private readonly guide = new DragGuide();
+  private tag: { key: string; at: number; value: DragTag } | null = null;
   /** Ngón tay đang đè lên một đạo của mình. held: đã giữ đủ lâu, đang kéo đạo đó đi. */
   private press: { pointer: number; unit: OwnUnit; x: number; y: number; from: { x: number; y: number }; timer: number; held: boolean } | null = null;
   private readonly gates = new Map<string, { root: Container; livery: Livery; text: string }>();
@@ -336,7 +340,7 @@ export class MapView {
     this.effects = new EffectPlayer();
     this.motes = new Particles(specks);
     this.viewport.addChild(this.motes.layer, this.motes.glow);
-    this.viewport.addChild(this.effects.layer, this.numbers.layer, this.dragLayer);
+    this.viewport.addChild(this.effects.layer, this.numbers.layer, this.guide);
     this.listenDrag();
     this.setActive(this.active);
     this.app.stage.addChild(this.viewport);
@@ -703,8 +707,9 @@ export class MapView {
     const { press } = this;
     if (!press) return;
     this.press = null;
+    this.tag = null;
     clearTimeout(press.timer);
-    this.dragLayer.clear();
+    this.guide.hide();
     if (!press.held) return;
     // Đợi khung nhìn bỏ qua xong lần buông tay này rồi mới cho nó nghe lại, kẻo thành một lần bấm.
     setTimeout(() => {
@@ -722,7 +727,7 @@ export class MapView {
     const { units, player } = this.client.getSnapshot();
     const unit = units.find((u) => u.id === press.unit.id);
     // Đạo đang bận thì giữ được nhưng không kéo đường, buông ra sẽ được báo lý do. Về tới trại thì vẫn giữ.
-    if (unit && !canDrag(unit)) return void this.dragLayer.clear();
+    if (unit && !canDrag(unit)) return void this.guide.hide();
     const { width, height } = this.app.screen;
     const push = (at: number, size: number, near: number, far: number) => (at < near ? at / near - 1 : at > size - far ? 1 - (size - at) / far : 0);
     const [dx, dy] = [push(press.x, width, EDGE, EDGE), push(press.y, height, EDGE * 2, EDGE * 2)];
@@ -738,17 +743,10 @@ export class MapView {
     const end = snapped ? { x: (drop.x + 0.5) * TILE_W, y: (drop.y + 0.5) * TILE_H } : at;
     const position = unit ? this.client.unitPosition(unit) : { x: player!.camp.x + 0.5, y: player!.camp.y + 2.5 };
     const [fromX, fromY] = [position.x * TILE_W, position.y * TILE_H];
-    const color = snapped ? 0xffd75e : 0xffffff;
-    const line = this.dragLayer.clear();
-    const length = Math.hypot(end.x - fromX, end.y - fromY);
-    const dash = 18 / scale;
-    for (let done = 0; done < length; done += dash * 1.7) {
-      const [a, b] = [done / length, Math.min(1, (done + dash) / length)];
-      line.moveTo(fromX + (end.x - fromX) * a, fromY + (end.y - fromY) * a).lineTo(fromX + (end.x - fromX) * b, fromY + (end.y - fromY) * b);
-    }
-    line.stroke({ color, width: 5 / scale, alpha: 0.95, cap: "round" });
-    line.ellipse(fromX, fromY, 40 / scale, 24 / scale).stroke({ color, width: 4 / scale });
-    line.ellipse(end.x, end.y, 44 / scale, 27 / scale).fill({ color, alpha: 0.25 }).stroke({ color, width: 4 / scale });
+    const key = `${drop.kind}:${drop.id ?? ""}`;
+    const seconds = performance.now() / 1000;
+    if (this.tag?.key !== key || seconds - this.tag.at > 0.5) this.tag = { key, at: seconds, value: this.events.onDragTag(press.unit, drop) };
+    this.guide.draw({ x: fromX, y: fromY }, end, 1 / scale, seconds, this.tag.value);
   }
 
   private addSpots(sites: readonly Site[]): void {
