@@ -212,6 +212,8 @@ legend { padding: 0; margin-bottom: 6px; font-weight: 600; }
 .target header, .sheet header { display: flex; align-items: center; gap: 10px; }
 .target header img { width: 52px; height: 44px; object-fit: contain; }
 .target h2 { flex: 1; font-size: 17px; }
+.find-level { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.find-level button { min-width: 56px; font-size: 20px; }
 /* Thẻ của chỗ vừa bấm nằm giữa màn hình, như mọi hộp thoại khác. Chừa đáy cho thanh nút. */
 .bottom > .target { position: fixed; z-index: 6; inset: 0; margin: auto; width: min(400px, calc(100% - 20px)); height: fit-content; max-height: calc(100dvh - 180px); overflow-y: auto; overscroll-behavior: contain; }
 .close { flex: none; min-width: 44px; padding: 0; } .close { height: 44px; background: url("/ui/ui_nut_dong@2x.webp") 50% / 48px no-repeat; } .close .icon { width: 22px; height: 22px; filter: brightness(0) invert(1) drop-shadow(0 1px 1px rgb(80 0 0 / 0.6)); scale: 0.72; transition: rotate 0.2s; } .close:active .icon { rotate: 90deg; }

@@ -175,6 +175,8 @@ export const ClientMessage = z.discriminatedUnion("t", [
   z.object({ t: z.literal("feedback"), id, kind: z.enum(FEEDBACK.kinds), text: z.string().trim().min(FEEDBACK.minLength).max(FEEDBACK.maxLength), device: z.string().max(240) }),
   /** Xem danh sách liên minh của phe mình. */
   z.object({ t: z.literal("browse") }),
+  /** Tìm bầy thú cấp này gần trại chính nhất, trên phần đất đã mở. */
+  z.object({ t: z.literal("find"), level: z.number().int().min(1).max(15) }),
   /** Xem chợ. */
   z.object({ t: z.literal("market") }),
   z.object({ t: z.literal("ranks"), board: z.enum(RANK_BOARDS), faction: z.enum(FACTIONS).nullable(), bracket: z.number().int().min(0).max(Math.max(RANKS.brackets.length, CRAFTS.length) - 1).nullable().default(null) }),
@@ -373,6 +375,8 @@ export type ServerMessage =
   | { t: "moved"; camp: { x: number; y: number } }
   | { t: "alliance"; state: AllyState | null }
   | { t: "alliances"; list: AllyListing[] }
+  /** Trả lời lệnh tìm bầy. id null: phần đất đã mở không có bầy cấp đó còn trống. Chỗ tìm thấy được gửi trước trong "sites". */
+  | { t: "found"; level: number; id: string | null }
   /** Chuyện vừa xảy ra với liên minh, để hiện ngay. */
   | { t: "news"; news: AllyNews }
   /** Toàn bộ các cuộc vây có mặt mình hoặc liên minh mình. */

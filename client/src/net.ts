@@ -170,6 +170,7 @@ export class GameClient {
   readonly cells = new Map<string, Uint8Array>();
   onCells: (cells: [number, number][]) => void = () => {};
   onSites: (sites: readonly Site[]) => void = () => {};
+  onFound: (level: number, site: Site | null) => void = () => {};
 
   private snapshot: Snapshot = {
     status: "connecting", farewell: null, recoverable: true, player: null, units: [], outposts: [], camp: null, reports: [], pace: 1, tuning: DEFAULT_TUNING, devices: 1,
@@ -266,6 +267,8 @@ export class GameClient {
     this.send({ t: "browse" });
   }
 
+  /** Tìm bầy thú cấp này gần trại chính nhất. Kết quả về qua onFound. */
+  find = (level: number): void => this.send({ t: "find", level });
   /** Xin các tin đang rao ở chợ. */
   visitMarket = (): void => this.send({ t: "market" });
   askRanks = (board: RankBoard, faction: Faction | null, bracket: number | null): void => this.send({ t: "ranks", board, faction, bracket });
@@ -421,6 +424,9 @@ export class GameClient {
         for (const id of message.hide) this.sites.delete(id);
         for (const site of message.show) this.sites.set(site.id, site);
         this.onSites(message.show);
+        break;
+      case "found":
+        this.onFound(message.level, (message.id && this.sites.get(message.id)) || null);
         break;
       case "cells":
         for (const [cx, cy, data] of message.cells) {

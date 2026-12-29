@@ -110,6 +110,8 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
   const [selectedId, setSelectedId] = useState<string | null>(null);
   /** Trinh sát đang chờ người chơi bấm chỗ muốn dò trên bản đồ. */
   const [scouting, setScouting] = useState<string | null>(null);
+  /** Cấp bầy đang chọn trong bảng tìm. null: bảng đang đóng. */
+  const [finding, setFinding] = useState<number | null>(null);
   const [target, setTarget] = useState<Target | null>(null);
   /** Vừa kéo quân vào chỗ có thể thua, chờ người chơi quyết. Đạo quân vẫn đi tiếp như cũ tới khi đồng ý. */
   const [asking, setAsking] = useState<{ unit: OwnUnit; order: MarchOrder; text: string } | null>(null);
@@ -512,6 +514,20 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
     goToSite(isIt, `Chưa thấy bãi ${GOOD_NAME[good].toLowerCase()} nào còn trống. Hãy cử trinh sát mở thêm mây.`);
   };
 
+  useEffect(() => {
+    client.onFound = (level, site) => {
+      if (!site) return setNotice(`Chưa thấy bầy cấp ${level} nào còn trống. Hãy cử trinh sát mở thêm mây.`);
+      setFinding(null);
+      showOnMap(site.x, site.y, cardAside());
+      setTarget({ x: site.x, y: site.y, siteId: site.id });
+    };
+    return () => { client.onFound = () => {}; };
+  }, [client]);
+  const openFind = () => {
+    setTarget(null);
+    setFinding(finding === null ? Math.min(camp.stats.bestBeast + 1, BEAST_LEVELS.length) : null);
+  };
+
   const openRegion = (region: Region) => { const [x, y] = regionCenter(region); showOnMap(x, y, cardAside()); setTarget({ x, y, siteId: null, region }); };
 
   /** Đoàn đang thấy thì mở luôn thẻ của nó, chưa thấy thì chỉ đưa tới chỗ đó. */
@@ -734,6 +750,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
       {view === "map" && (
         <div className="map-tools">
           <button onClick={() => { setTarget(null); map.current?.focus(player.camp.x, player.camp.y); }}>Về trại</button>
+          <button aria-expanded={finding !== null} onClick={openFind}>Tìm bầy</button>
           <button aria-label="Phóng to" onClick={() => map.current?.zoom(1.3)}>+</button>
           <button aria-label="Thu nhỏ" onClick={() => map.current?.zoom(1 / 1.3)}>−</button>
         </div>
@@ -746,6 +763,17 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
         {speech && <Speech {...speech} />}
         {view === "map" && scouting && <div className="notice" role="status">Bấm vào chỗ trên bản đồ mà bạn muốn trinh sát dò. <button onClick={() => setScouting(null)}>Thôi</button></div>}
         {notice && <div className="notice" role="alert">{notice}</div>}
+        {view === "map" && finding !== null && !target && !asking && (
+          <div className="target" role="dialog" aria-label="Tìm bầy thú">
+            <header><h2>Tìm bầy gần trại</h2><CloseButton onClick={() => setFinding(null)} /></header>
+            <div className="find-level">
+              <button aria-label="Giảm cấp" disabled={finding <= 1} onClick={() => setFinding(finding - 1)}>−</button>
+              <strong>Cấp {finding}</strong>
+              <button aria-label="Tăng cấp" disabled={finding >= BEAST_LEVELS.length} onClick={() => setFinding(finding + 1)}>+</button>
+            </div>
+            <button className="primary" onClick={() => client.find(finding)}>Tìm</button>
+          </div>
+        )}
         {view === "map" && target?.region && (
           <RegionCard
             region={target.region} spiral={spiral} camp={camp} player={player} rings={rings} now={now} pace={pace} run={run} onClose={() => setTarget(null)}
@@ -778,7 +806,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
             <button onClick={() => setAsking(null)}>Thôi</button>
           </div>
         )}
-        {view === "map" && !target && !asking && shown && (
+        {view === "map" && !target && !asking && finding === null && shown && (
           <nav className="units" aria-label="Đội đang chọn">
             <UnitCard
               key={shown.id} unit={shown} now={now} name={unitName(shown)}

@@ -257,6 +257,18 @@ export class Sites {
   get(id: string): SiteState | undefined { return this.all.get(id); }
   inCell(cx: number, cy: number): readonly SiteState[] { return this.byCell.get(cellKey(cx, cy)) ?? []; }
 
+  /** Bầy thú đúng cấp, còn trống và hợp điều kiện, gần điểm này nhất. */
+  nearestBeast(x: number, y: number, level: number, ok: (site: SiteState) => boolean): SiteState | undefined {
+    let best: SiteState | undefined;
+    let least = Infinity;
+    for (const site of this.all.values()) {
+      if (site.content.kind !== "beast" || site.level !== level || site.points <= 0 || isFull(site)) continue;
+      const away = Math.hypot(site.x - x, site.y - y);
+      if (away < least && ok(site)) [best, least] = [site, away];
+    }
+    return best;
+  }
+
   near(x: number, y: number, radius: number): SiteState[] {
     const found: SiteState[] = [];
     for (let cy = Math.floor((y - radius) / FOG_CELL); cy <= Math.floor((y + radius) / FOG_CELL); cy++) {

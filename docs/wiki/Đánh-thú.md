@@ -19,6 +19,10 @@ Thú không được lợi cũng không bị hại vì địa hình.
 
 Đè lên đạo quân trên bản đồ rồi kéo tới bãi thú, mỏ hay chỗ đất mới và buông ra, đạo đó đi luôn, không cần về trại trước. Trận có thể thua thì game hỏi lại, trong lúc đó đạo vẫn đi như cũ. Đạo đang mang tài nguyên thì chỉ kéo đi đánh được, muốn đi lấy tiếp phải về cất trước.
 
+## Tìm bầy theo cấp
+
+Trên bản đồ, bấm **Tìm bầy**, chọn cấp rồi bấm **Tìm**. Bản đồ nhảy tới bầy còn trống đúng cấp đó gần trại chính nhất. Bầy ở chỗ còn mây không tìm được, cử trinh sát mở thêm mây trước.
+
 ## Cấp bầy thú
 
 | Cấp | Số con | Sức ngang lính bậc |

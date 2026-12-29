@@ -2765,6 +2765,16 @@ export class World {
     this.sendCells(session, cells);
   }
 
+  /** Tìm bầy gần trại chính nhất. Chỗ còn mây không tính. Chỗ tìm thấy được gửi xuống kèm phần đất của nó, nếu máy này chưa có. */
+  find(viewer: Viewer, level: number): void {
+    const session = this.sessions.get(viewer);
+    if (!session) return;
+    const { camp, explored } = session.player;
+    const site = this.sites.nearestBeast(camp.x, camp.y, level, (s) => explored.hasTile(s.x, s.y));
+    if (site) this.sendCells(session, [[Math.floor(site.x / FOG_CELL), Math.floor(site.y / FOG_CELL)]]);
+    viewer.send({ t: "found", level, id: site?.id ?? null });
+  }
+
   /** Địa hình chỉ rời máy chủ qua hàm này, và chỉ cho khối người chơi đã khám phá. */
   private sendCells(session: Session, cells: readonly Cell[]): void {
     const fresh = cells.filter(([cx, cy]) => {
