@@ -1,13 +1,12 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { CRAFTS, dailyReady, yardReady, eventsFor, eventReady, beastStats, type Origin,
   BEAST, BEAST_LEVELS, BOSS, BRANCH, BRANCHES, FACTION_NAME, FLAME_NAME, HOME_LAND, PEOPLE, POINTS, RESOURCES, RESOURCE_NAME, GOOD_NAME, REGIONAL_TRAINING, goodPoints, isMaterial, REGION, regionsWith,
-  NEW_BUILDING, BUILDINGS, atMaxSize, campPower, canPay, countTroops, currentQuest, soldiersTotal, foodHoursLeft, freeBuilders, helpsLeft, homeFaction, isPassable, marchAt, marksOf, isStanding, nextDemob, questDone, questProgress, ratesPerHour, statsOf, tuning, upgradeBlocked, walkableFrom, worldDay,
+  NEW_BUILDING, BUILDINGS, atMaxSize, campPower, canPay, countTroops, currentQuest, homesteadReady, soldiersTotal, foodHoursLeft, freeBuilders, helpsLeft, homeFaction, isPassable, marchAt, marksOf, isStanding, nextDemob, questDone, questProgress, ratesPerHour, statsOf, tuning, upgradeBlocked, walkableFrom, worldDay,
   exempt, foodCut, fullMealHours, isShort, isThrifty, regionCenter,
   NAVY, RING, SHIPS, isAirborne, isFlyer, Tile, cargoCount, cargoRoom, isFleet, isSolo, isShip, parseTroop, regionAt, campRow, facePoint, isWarLand, ringAt, safeUntil, shoreReach, shoreShooters,
   beastSide, campForce, fight, groundAt, isHungry, leadSide, BUILDING, levelRow,
   isOfficer,
-  type AllyState, type Bag, type BandView, type Report, type BattleEnd, type BattleView, lossReason, type BossView, type Building, type CampState, type Channel, type FlagView, type General, type OtherEntity, type Outpost, type OwnUnit, type PlayerInfo, type PassView, type Quest, type Ring, RINGS, type Faction, PASS, PASS_NAME, PASS_ORDERS, PASS_ORDER_NAME, PASS_STAGES, PASS_STAGE_NAME, passesBefore, type PassOrder, type Region, type SiegeView, type Site, type SpiralView, type TributeView, type Troops, type Good,
-} from "@game/shared";
+  type AllyState, type Bag, type BandView, type Report, type BattleEnd, type BattleView, lossReason, type BossView, type Building, type CampState, type Channel, type FlagView, type General, type OtherEntity, type Outpost, type OwnUnit, type PlayerInfo, type PassView, type Quest, type Ring, RINGS, type Faction, PASS, PASS_NAME, PASS_ORDERS, PASS_ORDER_NAME, PASS_STAGES, PASS_STAGE_NAME, passesBefore, type PassOrder, type Region, type SiegeView, type Site, type SpiralView, type TributeView, type Troops, type Good, } from "@game/shared";
 import { audio, roarOf } from "./fx/audio.ts";
 import { GROUND_AT, type Effect } from "./fx/effects.ts";
 import { EffectOverlay } from "./fx/overlay.ts";
@@ -50,6 +49,7 @@ import { RankUp } from "./ui/RankUp.tsx";
 import { counterHint, winText } from "./ui/beastPreview.ts";
 import { Gained, type Reward } from "./ui/Rewards.tsx";
 import { SeasonNotice } from "./ui/SeasonNotice.tsx";
+import { SearchIcon, SearchPanel, type Finding } from "./ui/SearchPanel.tsx";
 import { SettingsPanel } from "./ui/SettingsPanel.tsx";
 import { Speech } from "./ui/Speech.tsx";
 import { BandCard, CartCard, MealQuestion, RegionCard } from "./ui/SpiralCards.tsx";
@@ -110,6 +110,8 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
   const [selectedId, setSelectedId] = useState<string | null>(null);
   /** Trinh sát đang chờ người chơi bấm chỗ muốn dò trên bản đồ. */
   const [scouting, setScouting] = useState<string | null>(null);
+  /** Bảng tìm: loại tài nguyên (null là bầy quái) và cấp đang chọn. null: bảng đang đóng. */
+  const [finding, setFinding] = useState<Finding | null>(null);
   const [target, setTarget] = useState<Target | null>(null);
   /** Vừa kéo quân vào chỗ có thể thua, chờ người chơi quyết. Đạo quân vẫn đi tiếp như cũ tới khi đồng ý. */
   const [asking, setAsking] = useState<{ unit: OwnUnit; order: MarchOrder; text: string } | null>(null);
@@ -512,6 +514,22 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
     goToSite(isIt, `Chưa thấy bãi ${GOOD_NAME[good].toLowerCase()} nào còn trống. Hãy cử trinh sát mở thêm mây.`);
   };
 
+  useEffect(() => {
+    client.onFound = (level, good, site) => {
+      if (!site) return setNotice(`Chưa thấy ${good ? `bãi ${GOOD_NAME[good].toLowerCase()}` : "bầy"} cấp ${level} nào còn trống. Hãy cử trinh sát mở thêm mây.`);
+      setFinding(null);
+      showOnMap(site.x, site.y, cardAside());
+      setTarget({ x: site.x, y: site.y, siteId: site.id });
+    };
+    return () => { client.onFound = () => {}; };
+  }, [client]);
+  /** Cấp bầy nên đánh tiếp. */
+  const beastGoal = () => Math.min(camp.stats.bestBeast + 1, BEAST_LEVELS.length);
+  const openFind = () => {
+    setTarget(null);
+    setFinding(finding === null ? { good: null, level: beastGoal() } : null);
+  };
+
   const openRegion = (region: Region) => { const [x, y] = regionCenter(region); showOnMap(x, y, cardAside()); setTarget({ x, y, siteId: null, region }); };
 
   /** Đoàn đang thấy thì mở luôn thẻ của nó, chưa thấy thì chỉ đưa tới chỗ đó. */
@@ -603,7 +621,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
   const mission = panel?.kind === "dispatch" ? panel.mission : null;
   const [toX, toY] = mission?.siege ? facePoint(sieges.flatMap(({ id, x, y }) => (id === mission.siege!.id && x !== undefined ? [{ x, y: y! }] : []))[0] ?? player.camp, mission.siege.face) : panel?.kind === "dispatch" ? [panel.target.x, panel.target.y] : [0, 0];
 
-  const questReady = Boolean(quest && questDone(camp, quest)) || CRAFTS.some((id) => dailyReady(camp, id, pace)) || eventsFor(camp, Date.now()).some(eventReady);
+  const questReady = Boolean(quest && questDone(camp, quest)) || homesteadReady(camp) || CRAFTS.some((id) => dailyReady(camp, id, pace)) || eventsFor(camp, Date.now()).some(eventReady);
   /** Các mục ít bấm hơn, mở từ nút Thêm. */
   const others: { name: string; icon: Parameters<typeof Icon>[0]["name"]; dot?: boolean; open: () => void }[] = [
     { name: "Thùng đồ", icon: "kho_do", open: () => setPanel({ kind: "bag" }) },
@@ -734,6 +752,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
       {view === "map" && (
         <div className="map-tools">
           <button onClick={() => { setTarget(null); map.current?.focus(player.camp.x, player.camp.y); }}>Về trại</button>
+          <button aria-expanded={finding !== null} onClick={openFind} className="find-open" aria-label="Tìm trên bản đồ" title="Tìm trên bản đồ"><SearchIcon /></button>
           <button aria-label="Phóng to" onClick={() => map.current?.zoom(1.3)}>+</button>
           <button aria-label="Thu nhỏ" onClick={() => map.current?.zoom(1 / 1.3)}>−</button>
         </div>
@@ -746,6 +765,9 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
         {speech && <Speech {...speech} />}
         {view === "map" && scouting && <div className="notice" role="status">Bấm vào chỗ trên bản đồ mà bạn muốn trinh sát dò. <button onClick={() => setScouting(null)}>Thôi</button></div>}
         {notice && <div className="notice" role="alert">{notice}</div>}
+        {view === "map" && finding !== null && !target && !asking && (
+          <SearchPanel finding={finding} beastLevel={beastGoal()} onChange={setFinding} onClose={() => setFinding(null)} onFind={() => client.find(finding.level, finding.good ?? undefined)} />
+        )}
         {view === "map" && target?.region && (
           <RegionCard
             region={target.region} spiral={spiral} camp={camp} player={player} rings={rings} now={now} pace={pace} run={run} onClose={() => setTarget(null)}
@@ -778,7 +800,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
             <button onClick={() => setAsking(null)}>Thôi</button>
           </div>
         )}
-        {view === "map" && !target && !asking && shown && (
+        {view === "map" && !target && !asking && finding === null && shown && (
           <nav className="units" aria-label="Đội đang chọn">
             <UnitCard
               key={shown.id} unit={shown} now={now} name={unitName(shown)}

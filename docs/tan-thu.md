@@ -6,6 +6,12 @@ Ký hiệu: ✅ đã có trong game · 🟡 có một phần · 📝 mới là k
 
 **Trong game hiện nay:** tạo nhân vật, xây trại tự do từ một túp lều, quà nguyên liệu và 4 chương nhiệm vụ, bảo vệ người mới.
 
+## Khai hoang
+
+> ✅ Đã có trong game, ở `HOMESTEAD` trong `shared/src/quests.ts`. Con số thưởng là **[Đoán]**.
+
+Ngoài 4 chương còn 10 dãy mốc thưởng mở ngay từ đầu, không hết hạn, để người chơi đủ tài nguyên dựng trại trước khi vùng giữa mở. Các mốc nằm ở trang wiki [Nhiệm vụ tân thủ](wiki/Nhiệm-vụ-tân-thủ.md).
+
 ## Đang chạy trong game: 4 chương
 
 > ✅ Đã có trong game. Danh sách này lấy từ `shared/src/quests.ts`.

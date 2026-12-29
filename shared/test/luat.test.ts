@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  BEASTS, DEFAULT_TUNING, readTuning, tuning, BEAST_LEVELS, GROUND_OF, BRANCH, BRANCHES, BUILDINGS, BUILDING, CHAPTERS, PEOPLE, QUESTS, beastSeconds, beastSide, canPay, canPlace, countTroops, currentQuest, openChapters, fight, battleSeconds, foodHoursLeft, healPrice, hit, housing, isStanding, levelRow, newCamp, atMaxSize, marksOf, markPrice, upgradeBlocked,
+  BEASTS, DEFAULT_TUNING, readTuning, tuning, BEAST_LEVELS, GROUND_OF, BRANCH, BRANCHES, BUILDINGS, BUILDING, CHAPTERS, HOMESTEAD, homesteadReady, nextStep, openQuest, PEOPLE, QUESTS, beastSeconds, beastSide, canPay, canPlace, countTroops, currentQuest, openChapters, fight, battleSeconds, foodHoursLeft, healPrice, hit, housing, isStanding, levelRow, newCamp, atMaxSize, marksOf, markPrice, upgradeBlocked,
   pay, plotSize, questDone, questReward, ratesPerHour, recruitLimit, settle, soldiersTotal, studyPrice, trainPrice, statsOf, upgradePrice,
   type Building, type CampState,
 } from "../src/index.ts";
@@ -274,6 +274,27 @@ describe("nhiệm vụ làm thêm", () => {
     camp.claimed = QUESTS.filter((q) => !SIDE.includes(q.id)).map((q) => q.id);
     expect(currentQuest(camp)!.id).toBe("friends_1");
     expect(questReward(camp, "both_devices").minutes).toBeGreaterThan(0);
+  });
+});
+
+describe("Khai hoang", () => {
+  it("mã không đụng nhiệm vụ chương, mốc tăng dần, mở ngay và nhận theo cỡ trại", () => {
+    const all = HOMESTEAD.flatMap((l) => l.quests);
+    expect(new Set([...all, ...QUESTS].map((q) => q.id)).size).toBe(all.length + QUESTS.length);
+    for (const { quests } of HOMESTEAD) {
+      const counts = quests.map((q) => ("count" in q.goal ? q.goal.count : 0));
+      expect(counts).toEqual([...counts].sort((a, b) => a - b));
+    }
+    const camp = newCamp(T0);
+    expect(homesteadReady(camp)).toBe(false);
+    camp.stats.trained = 100;
+    expect(homesteadReady(camp)).toBe(true);
+    expect(openQuest(camp, "kh_trained_100")).toBeDefined();
+    const small = questReward(camp, "kh_trained_100").bag.go!;
+    camp.craft.ranks.hai_luom = 10;
+    expect(questReward(camp, "kh_trained_100").bag.go!).toBeGreaterThan(small);
+    camp.claimed.push("kh_trained_100");
+    expect(nextStep(camp, HOMESTEAD[1]!)!.id).toBe("kh_trained_300");
   });
 });
 
