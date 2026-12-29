@@ -248,9 +248,9 @@ Mặt nước đổi một lần cho cả vùng vào 20:00 ngày 29 và ngày 50
 Cả 10 vùng biên viễn đều giáp Biển Sót. Mỗi vùng có một Bến Thuyền ở đầu lạch nước, nên phe nào cũng có hai bến và bến vẫn dùng được sau khi biển rút.
 
 - **Đóng thuyền:** mùa 1 là thời đồ đá, chỉ có bè và thuyền khoét từ thân cây. Đóng và sửa tại bến.
-- **Đi lại:** trên nước nhanh hơn đi bộ 50%. Chở quân, chở hàng, giao thương giữa các phe đều được.
+- **Đi lại:** trên nước nhanh hơn đi bộ 50%. Chở quân bộ thì dùng Thuyền Chở Quân, không dùng chiến thuyền.
 - **Đánh trên nước:** từ ngày 15. Chỉ chiếm bến và mục tiêu trong Khung Giờ Chiến.
-- **Đổ bộ:** từ nước lên được bờ biên viễn và đáy cạn đã mở. Phe bị khóa cửa ải vì vậy vẫn còn đường nước.
+- **Đổ bộ:** Thuyền Chở Quân đổ quân lên bờ biên viễn và đáy cạn đã mở. Phe bị khóa cửa ải vì vậy vẫn còn đường nước, đổi lại có thể bị chiến thuyền chặn đánh và mất cả đạo.
 - **Vùng nhà:** thuyền không vào được, nên thành ở đất nhà vẫn luôn an toàn.
 - **Cửa ải cấp 4:** là cầu đá bắc qua lạch nước. Thuyền chui qua được, quân giữ cầu ném xuống được.
 - **Bão biển:** thứ Tư của tuần 3, 5 và 9, thuyền còn ở ngoài bến từ 06:00 đến 18:00 sẽ bị hư. Trong game mỗi đoàn trúng một lần mỗi trận bão, 15% số thuyền hư và phải chữa.

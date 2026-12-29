@@ -90,7 +90,8 @@ describe("thuyền", () => {
     let [boat, army] = ["", ""];
     await reboot(async () => {
       await clearFog();
-      boat = await put(idOf(device), ...water, { "be_huc:1": 100 });
+      boat = await put(idOf(device), ...water, {}, { ferry: { hp: 5_000, max: 5_000, readyAt: 0 } });
+      await sql.query("update units set kind = 'ferry' where id = $1", [boat]);
       army = await put(idOf(device), ...shore, { "vach_da:1": 350 }, { wounded: { "vach_da:1": 20 }, leaders: { chief: "kieu_thanh_moc" } });
       await sql.query("update camps set away = away + 20");
     });

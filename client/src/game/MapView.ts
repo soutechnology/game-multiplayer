@@ -3,7 +3,7 @@ import { Viewport } from "pixi-viewport";
 import {
   type Faction,
   type Ring,
-  PASS, PASS_NAME, type PassView, BEAST, CHUNK, FLAG, FOG_CELL, GENERAL, RING, RINGS, SIEGE, countTroops, facePoint, isSolo, leaderHp, marchAt, meterAt, supply, ringAt, wallLeft, type BattleView, type BossView, type Disaster, type General, type Building, type FlagView, type OtherEntity, type OwnUnit, type Site, barrierAt, OUTPOST, Tile, RAGE_OPENING, rageAt, tuning } from "@game/shared";
+  PASS, PASS_NAME, type PassView, BEAST, CHUNK, FLAG, FOG_CELL, GENERAL, RING, RINGS, SIEGE, countTroops, facePoint, isSolo, leaderHp, marchAt, meterAt, supply, ringAt, wallLeft, type BattleView, type BossView, type Disaster, type General, type Building, type FlagView, type OtherEntity, type OwnUnit, type Site, barrierAt, OUTPOST, Tile, RAGE_OPENING, rageAt, tuning, cargoCount } from "@game/shared";
 import { audio, roarOf, type Sound } from "../fx/audio.ts";
 import { reducedMotion } from "../fx/motion.ts";
 import { Numbers } from "../fx/numbers.ts";
@@ -248,6 +248,7 @@ export class MapView {
   private readonly chunks = new Map<string, Chunk>();
   private readonly actors = new Map<string, Actor>();
   private readonly camps = new Map<string, CampView>();
+  private readonly wharves = new Map<string, { root: Container; label: Text }>();
   /** Các đạo đang nghỉ trong doanh trại: không vẽ ra ngoài, bấm vào chỗ đó là mở doanh trại. */
   private readonly sheltered = new Set<string>();
   /** Khoảng đất trống quanh từng trại. Giữ cả trại đã khuất tầm nhìn, để cây không mọc rồi biến mất liên tục. */
@@ -322,6 +323,7 @@ export class MapView {
       keepImage("/canh/be_trai.webp"),
       keepImage("/canh/thanh_co.webp"),
       keepImage("/canh/thanh_co_mau.webp"),
+      keepImage("/canh/ben_cho_quan.webp"),
       document.fonts.load("800 13px 'Nunito'", "Đội quân"),
     ]);
     if (this.destroyed) return this.app.destroy(true);
@@ -630,11 +632,13 @@ export class MapView {
     };
     const { units, player, flags } = this.client.getSnapshot();
     for (const flag of flags.values()) offer(flag.x + 0.5, flag.y + 0.5, 56, Math.max(72, reach), "flag", flag.id, () => this.events.onFlag(flag.id));
+    const { wharf } = this.client.getSnapshot();
+    if (wharf) offer(wharf.x + 0.5, wharf.y + 0.5, 30, Math.max(60, reach), "outpost", wharf.id, () => this.events.onOutpost(wharf.id));
     for (const { id, x, y } of this.client.getSnapshot().outposts) offer(x + 0.5, y + 0.5, 20, Math.max(50, reach), "outpost", id, () => this.events.onOutpost(id));
     for (const other of this.client.others.values()) {
       if (other.kind === "scout" || this.sheltered.has(other.id)) continue;
       const { x, y } = predict(other, this.client.now());
-      const built = other.kind === "camp" || other.kind === "outpost";
+      const built = other.kind === "camp" || other.kind === "outpost" || other.kind === "wharf";
       offer(x, y, built ? 30 : 14, built ? 60 : reach, "other", other.id, () => this.events.onOther(other.id));
     }
     for (const unit of dragged ? [] : units) {
@@ -1250,7 +1254,7 @@ export class MapView {
     const boost = Math.max(1, 0.5 / scale);
     const present = new Set<string>();
 
-    const { ally, camp, outposts, pace, passes } = this.client.getSnapshot();
+    const { ally, camp, outposts, wharf, pace, passes } = this.client.getSnapshot();
     this.showPasses(passes, seconds);
     // Tên quân đứng trong ải nằm đúng chỗ tên ải nên đè lên nhau. Số đạo đang đóng đã ghi trong thẻ ải.
     const atGate = ({ x, y }: { x: number; y: number }) => passes.some((p) => Math.hypot(p.x + 0.5 - x, p.y + 0.5 - y) < 2);
@@ -1280,6 +1284,7 @@ export class MapView {
         site.bar.set(1 - (left * pace) / (OUTPOST.minutes * 60), left);
       }
     };
+    if (wharf) this.showWharf(wharf.id, wharf.x + 0.5, wharf.y + 0.5, player!.faction, wharf.readyAt > now ? "Bến Chở Quân, đang dựng" : "Bến Chở Quân", present);
     for (const { id, x, y, readyAt } of outposts) pitch(id, x + 0.5, y + 0.5, readyAt, player!.faction, "Doanh trại");
     for (const o of foreign) pitch(o.id, o.x, o.y, o.readyAt ?? 0, o.faction, `Doanh trại của ${titled(o.tag, o.name)}`);
     /** Ô có bãi tài nguyên. */
@@ -1294,7 +1299,7 @@ export class MapView {
       present.add(unit.id);
       const { army } = unit;
       const alone = army !== null && isSolo(army);
-      const actor = this.actor(unit.id, { code: army ? mainBranch(army.troops, army.wounded, army.leaders?.chief) : "trinh_sat", faction: player!.faction, squad: army !== null && !alone, label: "Trinh sát", own: true, leader: army?.leaders?.chief, deputy: army?.leaders?.deputy });
+      const actor = this.actor(unit.id, { code: army?.ferry ? "thuyen_cho" : army ? mainBranch(army.troops, army.wounded, army.leaders?.chief) : "trinh_sat", faction: player!.faction, squad: army !== null && !alone && !army.ferry, label: "Trinh sát", own: true, leader: army?.leaders?.chief, deputy: army?.leaders?.deputy });
       actor.lead(army?.leaders?.chief, army?.leaders?.deputy);
       const at = this.client.unitPosition(unit);
       actor.selected = unit.id === this.selectedId;
@@ -1344,7 +1349,13 @@ export class MapView {
       actor.work(gathering, seconds);
       if (boss) strikeBoss(actor, at, boss, seconds);
       else actor.place(at.x, at.y, at.vx, at.vy, seconds);
-      if (army) {
+      if (army?.ferry) {
+        const hull = army.ferry.hp / army.ferry.max;
+        actor.setStrength(1);
+        actor.setFill(null);
+        actor.setVitals(hull, null);
+        actor.caption = `Thuyền chở${army.cargo ? ` ${cargoCount(army)} lính` : ""}`;
+      } else if (army) {
         const fit = countTroops(army.troops);
         const hp = alone ? leaderHp(camp!, army.leaders!.chief, now, pace) : 0;
         actor.setStrength(alone ? hp / 100 : fit / Math.max(1, fit + countTroops(army.wounded)));
@@ -1362,13 +1373,17 @@ export class MapView {
         this.showBand(other, now, seconds, boost, present);
         continue;
       }
+      if (other.kind === "wharf") {
+        this.showWharf(other.id, other.x, other.y, other.faction, `Bến của ${titled(other.tag, other.name)} ${Math.round((other.hull ?? 1) * 100)}%`, present);
+        continue;
+      }
       if (other.kind === "outpost" || this.sheltered.has(other.id)) continue;
       if (other.duel && own.has(other.duel.foeId)) continue;
       present.add(other.id);
       const at = predict(other, now);
-      const actor = this.actor(other.id, { code: other.kind === "cart" ? "doan_hang" : other.look ?? "trinh_sat", faction: other.faction, squad: other.kind === "army" && !other.solo, label: titled(other.tag, other.name), own: false, leader: other.leader });
+      const actor = this.actor(other.id, { code: other.kind === "cart" ? "doan_hang" : other.kind === "ferry" ? "thuyen_cho" : other.look ?? "trinh_sat", faction: other.faction, squad: other.kind === "army" && !other.solo, label: titled(other.tag, other.name), own: false, leader: other.leader });
       actor.scale.set(other.kind === "scout" ? boost * SCOUT_SCALE : boost);
-      actor.setVitals(other.duel ? null : other.vitals?.health ?? null, other.vitals ? meterAt(other.vitals.vigor, now, pace) / 100 : null);
+      actor.setVitals(other.duel ? null : other.hull ?? other.vitals?.health ?? null, other.vitals ? meterAt(other.vitals.vigor, now, pace) / 100 : null);
       if (other.duel) {
         // Trận của hai người khác: người đứng xem cũng thấy thanh máu và quân thưa dần của cả hai bên.
         const { foeId, battle, since, until } = other.duel;
@@ -1408,6 +1423,11 @@ export class MapView {
         map.delete(id);
         this.bandPlay.delete(id);
       }
+    }
+    for (const [id, { root }] of this.wharves) {
+      if (present.has(id)) continue;
+      root.destroy({ children: true });
+      this.wharves.delete(id);
     }
     for (const [id, { root, livery, look }] of this.camps) {
       if (present.has(id)) continue;
@@ -1517,6 +1537,34 @@ export class MapView {
       gate.root.destroy({ children: true });
       this.gates.delete(id);
     }
+  }
+
+  /** Bến Chở Quân: một tấm hình đứng yên, tên ở dưới. */
+  private showWharf(id: string, x: number, y: number, faction: OtherEntity["faction"], name: string, present: Set<string>): void {
+    present.add(id);
+    let wharf = this.wharves.get(id);
+    if (!wharf) {
+      this.clearAround(id, x, y, OUTPOST_CLEARING);
+      const root = new Container();
+      const label = new Text({ text: name, style: { fontFamily: "Nunito", fontWeight: "800", fontSize: 13, fill: 0xffffff, stroke: { color: FACTION_COLOR[faction], width: 5, join: "round" } }, resolution: 2 });
+      label.anchor.set(0.5, 0);
+      label.position.set(0, 34);
+      root.addChild(label);
+      void keepImage("/canh/ben_cho_quan.webp").then((texture) => {
+        if (root.destroyed) return;
+        const sprite = new Sprite({ texture, anchor: { x: 0.5, y: 0.6 } });
+        sprite.scale.set(0.45);
+        root.addChildAt(sprite, 0);
+      }, () => undefined);
+      this.objectLayer.addChild(root);
+      this.captions.attach(label);
+      wharf = { root, label };
+      this.wharves.set(id, wharf);
+    }
+    wharf.root.position.set(x * TILE_W, y * TILE_H);
+    // Bến nằm dưới thuyền và quân đứng cạnh, không che họ.
+    wharf.root.zIndex = wharf.root.y - 2 * TILE_H;
+    if (wharf.label.text !== name) wharf.label.text = name;
   }
 
   private showCamp(id: string, x: number, y: number, faction: OtherEntity["faction"], name: string, present: Set<string>, seconds: number, outpost?: "doanh_trai" | "doanh_trai_dung"): void {

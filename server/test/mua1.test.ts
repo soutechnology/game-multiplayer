@@ -269,7 +269,8 @@ describe("ra bản đồ", () => {
     // 30 lính nhặt đầy trong một phút, chia 10 còn 6 giây: đủ dài để gọi về giữa chừng cả trên máy chậm.
     await fastBoot(10);
     const { device, home } = await newcomer("VoiVang");
-    const node = nearest(device, home, (s) => s.kind === "node" && s.resource === "go");
+    // Trại sát ranh giới thì bãi gần nhất có khi là mỏ lớn bên kia, nhiều đội cùng lấy nên không báo đầy.
+    const node = nearest(device, home, (s) => s.kind === "node" && s.resource === "go" && !s.mine);
     const id = randomUUID();
     const order = { t: "dispatch" as const, id, troops: { "vach_da:1": 30 }, x: node.x, y: node.y };
     expect(await device.command(order)).toBeNull();

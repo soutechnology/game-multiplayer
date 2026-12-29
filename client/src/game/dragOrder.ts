@@ -43,6 +43,8 @@ export function planDrop({ id: unitId, army }: { id: string; army: Army | null }
   const { x, y } = drop;
   const order: MarchOrder = { t: "march", unitId, x, y };
   const send: DropPlan = { kind: "send", order };
+  // Thuyền chở quân chỉ đi, không đánh và không lấy gì.
+  if (army?.ferry && drop.kind !== "camp") return send;
   switch (drop.kind) {
     case "camp": return { kind: "home" };
     case "pass": case "boss": case "flag": return { kind: "card" };
