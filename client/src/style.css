@@ -315,6 +315,22 @@ button.stone.quiet { background-image: url("/web/form_phu.webp"); text-shadow: 0
 .choices.levels { grid-template-columns: repeat(4, 1fr); }
 .choices small { font-weight: 400; font-size: 12px; } .choices small.with-icon { gap: 2px; white-space: nowrap; }
 .choices .on { border-image: var(--the-chon) / 18px stretch; filter: drop-shadow(0 0 7px rgb(255 160 40 / 0.65)); }
+/* Bảng luyện lính: đánh số từng bước, chữ tra cứu gập lại. */
+.train .step { display: flex; align-items: center; gap: 8px; }
+.train .step i { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #3d2b20; color: #fff3d6; font: 800 13px/1 var(--title); font-style: normal; }
+.unit-card { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: rgb(255 250 240 / 0.6); font-size: 14px; }
+.unit-card .name-row { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; } .unit-card h4 { margin: 0; font: 800 17px/1.2 var(--title); } .unit-card .name-row span { color: var(--muted); font-size: 13px; }
+.unit-card .stats { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; margin: 0; text-align: center; } .unit-card .stats > div { display: flex; flex-direction: column; justify-content: space-between; padding: 6px 2px; border-radius: 8px; background: rgb(120 80 30 / 0.1); } .unit-card .stats dt { font-size: 11px; line-height: 1.2; } .unit-card .stats dd { font-size: 16px; font-weight: 800; }
+.unit-card details, .expand { min-width: 0; }
+.unit-card summary, .expand summary { cursor: pointer; font-weight: 700; min-height: 32px; align-content: center; }
+.unit-card details > * + * { margin-top: 8px; }
+.facts { display: grid; gap: 4px; margin: 0; } .facts > div { display: flex; justify-content: space-between; gap: 16px; } .facts dt { flex: none; color: var(--muted); } .facts dd { margin: 0; text-align: right; font-weight: 600; }
+.sheet-body .choices.tier-pick { gap: 5px; } .sheet-body .choices.tier-pick button { gap: 0; padding: 9px 2px 11px; }
+.sheet-body .choices.ways { grid-template-columns: repeat(2, minmax(0, 1fr)); } .sheet-body .choices.ways button { align-content: start; padding: 8px 6px 10px; }
+.swap { display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; max-width: 100%; font-weight: 800; } .swap > .branch { flex: 0 1 auto; min-width: 0; } .choices .swap .branch > img:first-child { height: 44px; max-width: 48px; } .swap .branch .icon { display: none; }
+.expand { border-top: 1px solid var(--line); padding-top: 10px; }
+.expand summary span { margin-right: 10px; } .expand summary small { font-size: 13px; font-weight: 400; color: var(--muted); }
+.expand .block { padding-top: 10px; border-top: 0; } .expand .block > h3 { display: none; }
 .with-icon { display: flex; align-items: center; gap: 6px; }
 .branch { position: relative; display: block; } .branch > img:first-child { display: block; margin: auto; object-fit: contain; }
 .branch .icon { position: absolute; right: -8px; bottom: -2px; }
