@@ -420,9 +420,9 @@ Khoảng 1 lính trên 4 dân thì dân tự nuôi đủ quân. Nhiều hơn m�
 | --- | --- |
 | Trong thành | Trừ thẳng vào kho mỗi giờ. 10.000 lính ăn 100.000 điểm lương thực mỗi ngày |
 | Đang luyện | Chưa ăn phần của lính, vẫn tính là dân |
-| Hành quân, thu thập, đánh quái | Ăn lương mang theo. Lúc rời thành, kho bị trừ đủ ăn cho chuyến đi, tối đa 48 giờ. Về sớm thì phần thừa trả lại kho |
-| Đóng quân cùng vùng với thành mình, hoặc ở tháp phe mình | Được tiếp tế từ kho của thành |
-| Hết lương dọc đường | Đạo đó yếu 10%, sau 12 giờ tự rút về. Không ai chết đói |
+| Hành quân, thu thập, đánh quái | Ăn từ kho của thành, trừ dần theo giờ như lính ở nhà. Lúc rời thành không trừ trước |
+| Đóng quân cùng vùng với thành mình, hoặc ở tháp phe mình | Ăn từ kho của thành, không phải tự rút khi hết lương |
+| Kho của thành hết lương | Toàn quân yếu 10%, đạo đóng ngoài vùng nhà sau 12 giờ tự rút về. Không ai chết đói |
 
 Một đạo 10.000 lính đi đủ 48 giờ mang 200.000 điểm lương thực. Phần này tính riêng, không chiếm chỗ chở tài nguyên. Màn hình gửi quân luôn hiện đạo mang được mấy giờ lương, và báo trước nếu kho không đủ. Lính ngoài thành không ăn thêm ở kho, nên không bị tính hai lần. Luật cắt lương và vây thành nằm ở [Binh chủng và chiến tranh](binh-chung-chien-tranh.md).
 

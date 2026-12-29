@@ -323,7 +323,7 @@ export const PEOPLE = {
   /** Hết thức ăn mà lính nhiều hơn dân: cứ demobHours giờ có demobShare số lính trong trại về làm dân, bậc thấp đi trước. */
   demobHours: 6, demobShare: 0.05,
   warnHours: [24, 12],
-  rationHours: 48, holdHours: 12, starvedRetreatHours: 12,
+  starvedRetreatHours: 12,
 } as const;
 
 

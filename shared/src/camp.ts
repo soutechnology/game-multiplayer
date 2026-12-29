@@ -41,7 +41,7 @@ export function addTroops(into: Troops, from: Troops, sign: 1 | -1 = 1): void {
 export type Materials = Partial<Record<Material, number>>;
 /** Trại đang ở vùng nào từ lúc nào, và kho vật liệu. */
 /** yard: thứ bốn bãi sản xuất đã làm ra mà chưa thu vào kho. */
-export interface Lore { region: Region; since: number; materials: Materials; yard?: Partial<Bag> }
+export interface Lore { region: Region; since: number; materials: Materials; yard?: Partial<Bag>; /** Trại hết sạch thức ăn từ lúc này, không có là đang còn ăn. */ starvedAt?: number }
 
 /** helpers: những đồng minh đã giúp việc này. */
 export type Job = { id: string; startAt: number; endAt: number; paid: Partial<Bag>; helpers?: string[] } & (
@@ -181,7 +181,7 @@ export function ratesPerHour(camp: CampState, at = camp.at): { income: Bag; eate
       yards[resource] += made;
     }
   }
-  const soldiersEat = soldiersHome(camp) * PEOPLE.soldierEatsPerDay * (absent >= PEOPLE.awayHours * HOUR ? PEOPLE.awayEats : 1);
+  const soldiersEat = soldiersTotal(camp) * PEOPLE.soldierEatsPerDay * (absent >= PEOPLE.awayHours * HOUR ? PEOPLE.awayEats : 1);
   return { income, eaten: ((camp.people * PEOPLE.eatPerDay + soldiersEat) / 24) * (isThrifty(camp) ? THRIFT.eats : 1), yards };
 }
 
@@ -219,6 +219,8 @@ export function foodHoursLeft(camp: CampState): number {
   return eaten <= income.luong ? Infinity : stockWithYard(camp, "luong") / (eaten - income.luong);
 }
 export const isHungry = (camp: CampState) => stockWithYard(camp, "luong") <= 0 && foodHoursLeft(camp) === 0;
+/** Lúc trại hết sạch thức ăn: đã đói thì là lúc bắt đầu đói, còn ăn thì là lúc sẽ cạn. Infinity khi không bao giờ cạn. */
+export const starvedFrom = (camp: CampState): number => camp.lore.starvedAt ?? camp.at + foodHoursLeft(camp) * HOUR;
 
 /** Lính nhiều hơn dân nuôi được. */
 export const surplusSoldiers = (camp: CampState) => Math.max(0, Math.ceil((soldiersTotal(camp) - camp.people) / 2));
@@ -250,7 +252,11 @@ export function settle(camp: CampState, now: number, online: boolean, pace = 1):
   while (camp.at < now) {
     chooseMeal(camp);
     const hungry = isHungry(camp);
-    if (!hungry) camp.hungryHours = 0;
+    if (hungry) camp.lore.starvedAt ??= camp.at;
+    else {
+      camp.hungryHours = 0;
+      delete camp.lore.starvedAt;
+    }
     // Dừng đúng lúc hết thức ăn và đúng lúc lính về làm dân, để tính một lần hay nhiều lần đều ra như nhau.
     const turn = hungry ? (PEOPLE.demobHours - camp.hungryHours) / pace : foodHoursLeft(camp);
     const next = Math.min(

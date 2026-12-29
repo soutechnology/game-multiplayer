@@ -247,8 +247,8 @@ describe("ra bản đồ", () => {
     if (node.kind !== "node") throw new Error("Không có bãi gỗ");
     expect(await device.command({ t: "dispatch", troops: { "vach_da:1": 50 }, x: node.x, y: node.y })).toBeNull();
     const unit = army(device)!;
-    const food = unit.army!.food;
-    expect(food).toBeGreaterThan(0);
+    // Ra quân không trừ trước thức ăn.
+    expect(unit.army!.food).toBe(0);
     await reboot(async () => {}, 2_000);
 
     const again = await Device.join(token);
