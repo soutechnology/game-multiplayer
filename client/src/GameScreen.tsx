@@ -17,7 +17,7 @@ import { GameEvents, bossMoments } from "./fx/events.ts";
 import { bossLine, leaderLine, type Line } from "./fx/lines.ts";
 import { battleAt } from "./game/battleClock.ts";
 import { MapView, type MapPlace } from "./game/MapView.ts";
-import { canDrag, commandFor, planDrop, type Drop, type MarchOrder } from "./game/dragOrder.ts";
+import { canDrag, commandFor, dragTag, planDrop, type DragTag, type Drop, type DropContext, type MarchOrder } from "./game/dragOrder.ts";
 import { GameClient, logout } from "./net.ts";
 import { cardAside } from "./screen.ts";
 import { ArmyDock } from "./ui/ArmyDock.tsx";
@@ -114,6 +114,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
   /** Vừa kéo quân vào chỗ có thể thua, chờ người chơi quyết. Đạo quân vẫn đi tiếp như cũ tới khi đồng ý. */
   const [asking, setAsking] = useState<{ unit: OwnUnit; order: MarchOrder; text: string } | null>(null);
   const dragged = useRef<(unit: OwnUnit, drop: Drop, open: () => void) => void>(() => {});
+  const tagged = useRef<(unit: OwnUnit, drop: Drop) => DragTag>(() => ({ title: "", note: "", tone: "move" }));
   const [notice, setNotice] = useState<string | null>(null);
   useEffect(() => {
     const timer = setInterval(() => setNotice("Chơi quá 180 phút một ngày sẽ ảnh hưởng xấu đến sức khỏe."), 30 * 60_000);
@@ -201,6 +202,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
       onRegion: (x, y) => setTarget((open) => (open ? null : { x, y, siteId: null, region: regionAt(x, y) })),
       onOrder: (chief, low) => setSpeech({ line: leaderLine(chief, "ra_lenh"), top: low }),
       onDrag: (unit, drop, open) => dragged.current(unit, drop, open),
+      onDragTag: (unit, drop) => tagged.current(unit, drop),
       onMove: () => {},
       onLost: rebuild,
     });
@@ -417,6 +419,12 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
     const out = client.getSnapshot().units.find((u) => u.id === held.id);
     void run(commandFor(order, out ?? held, out !== undefined));
   };
+  const dropContext = (): DropContext => ({
+    camp, faction: player.faction, now: client.now(), pace,
+    tile: (x, y) => client.tile(x, y), site: (id) => client.sites.get(id), other: (id) => client.others.get(id),
+    ownOutpost: (id) => outposts.some((o) => o.id === id),
+  });
+  tagged.current = (held, drop) => dragTag(client.getSnapshot().units.find((u) => u.id === held.id) ?? held, drop, dropContext());
   dragged.current = (held, drop, open) => {
     const out = client.getSnapshot().units.find((u) => u.id === held.id);
     const unit = out ?? held;
@@ -424,11 +432,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
     setSelectedId(unit.id);
     setTarget(null);
     setAsking(null);
-    const plan = planDrop(unit, drop, {
-      camp, faction: player.faction, now: client.now(), pace,
-      tile: (x, y) => client.tile(x, y), site: (id) => client.sites.get(id), other: (id) => client.others.get(id),
-      ownOutpost: (id) => outposts.some((o) => o.id === id),
-    });
+    const plan = planDrop(unit, drop, dropContext());
     if (plan.kind === "send") sendHeld(plan.order, unit);
     else if (plan.kind === "home") { if (out && (out.army!.task.kind !== "return" || !out.march)) void run({ t: "recall", unitId: out.id }); }
     else if (plan.kind === "card") { open(); setNotice("Chỗ này cần chọn thêm. Đạo vẫn đi như cũ, bấm nút trên thẻ để điều quân."); }

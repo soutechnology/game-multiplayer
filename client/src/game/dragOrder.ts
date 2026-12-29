@@ -1,4 +1,4 @@
-import { beastSide, campForce, countTroops, fight, groundAt, isHungry, leadSide, type Army, type CampState, type Faction, type OtherEntity, type Site } from "@game/shared";
+import { BEAST, GOOD_NAME, beastSide, campForce, countTroops, fight, groundAt, isHungry, leadSide, type Army, type CampState, type Faction, type OtherEntity, type Site } from "@game/shared";
 
 /** Thứ nằm dưới ngón tay lúc buông đạo quân ra. */
 export interface Drop { kind: "ground" | "site" | "other" | "unit" | "camp" | "outpost" | "flag" | "pass" | "boss"; id?: string; x: number; y: number }
@@ -62,4 +62,31 @@ export function planDrop({ id: unitId, army }: { id: string; army: Army | null }
     }
     default: return send;
   }
+}
+
+/** Bảng tên ở chỗ ngón tay đang chỉ tới. go: buông là đi làm việc đó, move: chỉ đi, danger: có thể thua. */
+export interface DragTag { title: string; note: string; tone: "go" | "move" | "danger" }
+
+const PLACE = { outpost: "Doanh trại", flag: "Cờ liên minh", pass: "Cửa ải", boss: "Trùm" } as const;
+
+export function dragTag(unit: { id: string; army: Army | null }, drop: Drop, ctx: DropContext): DragTag {
+  const plan = planDrop(unit, drop, ctx);
+  const tag = (title: string, note: string, tone: DragTag["tone"] = "go"): DragTag => ({ title, note, tone });
+  if (drop.kind === "camp") return tag("Trại của bạn", "Về trại", "move");
+  if (drop.kind === "site") {
+    const site = ctx.site(drop.id!);
+    if (site?.kind === "beast") {
+      const title = `${site.bandit ? "Cướp đói" : BEAST[site.beast].name} cấp ${site.level}`;
+      return plan.kind === "ask" ? tag(title, "Có thể thua", "danger") : tag(title, "Tấn công");
+    }
+    if (site?.kind === "node") return tag(`Mỏ ${GOOD_NAME[site.resource].toLowerCase()} cấp ${site.level}`, "Thu thập");
+  }
+  if (drop.kind === "other") {
+    const other = ctx.other(drop.id!);
+    if (other && plan.kind === "ask") return tag(`Quân của ${other.name}`, "Có thể thua", "danger");
+    if (other) return tag(other.name, "Thả để xem", "move");
+  }
+  if (drop.kind === "outpost" && plan.kind === "send") return tag(PLACE.outpost, "Vào đóng quân", "move");
+  if (drop.kind === "outpost" || drop.kind === "flag" || drop.kind === "pass" || drop.kind === "boss") return tag(PLACE[drop.kind], "Thả để chọn việc", "move");
+  return tag("Đất trống", "Di chuyển tới đây", "move");
 }
