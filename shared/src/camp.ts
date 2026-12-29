@@ -1,4 +1,5 @@
 import { supply } from "./supply.ts";
+import { TECH_MAX, perk, techBase, techMarks, type OathState, type Tech } from "./tech.ts";
 import { tuning } from "./tuning.ts";
 import { tally, type EventProgress } from "./sukien.ts";
 import {
@@ -41,7 +42,7 @@ export function addTroops(into: Troops, from: Troops, sign: 1 | -1 = 1): void {
 export type Materials = Partial<Record<Material, number>>;
 /** Trại đang ở vùng nào từ lúc nào, và kho vật liệu. */
 /** yard: thứ bốn bãi sản xuất đã làm ra mà chưa thu vào kho. */
-export interface Lore { region: Region; since: number; materials: Materials; yard?: Partial<Bag> }
+export interface Lore { region: Region; since: number; materials: Materials; yard?: Partial<Bag>; /** Trại hết sạch thức ăn từ lúc này, không có là đang còn ăn. */ starvedAt?: number }
 
 /** helpers: những đồng minh đã giúp việc này. */
 export type Job = { id: string; startAt: number; endAt: number; paid: Partial<Bag>; helpers?: string[] } & (
@@ -52,6 +53,7 @@ export type Job = { id: string; startAt: number; endAt: number; paid: Partial<Ba
   | { kind: "learn"; barracks: Yard; branch: Troop; tier: Tier; count: number; part?: number; from: Troops; materials: Materials }
   | { kind: "heal"; troops: Troops }
   | { kind: "study" }
+  | { kind: "research"; tech: Tech }
 );
 
 export interface Stats {
@@ -102,6 +104,10 @@ export interface CampState {
   leaders: LeaderState;
   craft: CraftState;
   nature: NatureState;
+  /** Cấp các nghiên cứu ở Hang Bí Truyền. */
+  tech?: Partial<Record<Tech, number>>;
+  /** Công và kỹ năng liên minh. */
+  oath?: OathState;
 }
 
 export function newCamp(now: number, region: Region = "moc_khe", leader?: Leader, pace = 1): CampState {
@@ -176,12 +182,12 @@ export function ratesPerHour(camp: CampState, at = camp.at): { income: Bag; eate
   }
   if (absent < PEOPLE.producerStoresHours * HOUR) {
     for (const [building, resource] of Object.entries(PRODUCER) as [Building, Resource][]) {
-      const made = ((campRow(camp).output * buildingShare(camp, building) * working(camp, building)) / POINTS[resource]) * (camp.war.occupied ? 0.5 : 1) * supply().san_xuat[resource];
+      const made = ((campRow(camp).output * buildingShare(camp, building) * working(camp, building)) / POINTS[resource]) * (camp.war.occupied ? 0.5 : 1) * supply().san_xuat[resource] * (1 + perk(camp, "yield"));
       income[resource] += made;
       yards[resource] += made;
     }
   }
-  const soldiersEat = soldiersHome(camp) * PEOPLE.soldierEatsPerDay * (absent >= PEOPLE.awayHours * HOUR ? PEOPLE.awayEats : 1);
+  const soldiersEat = soldiersTotal(camp) * PEOPLE.soldierEatsPerDay * (absent >= PEOPLE.awayHours * HOUR ? PEOPLE.awayEats : 1);
   return { income, eaten: ((camp.people * PEOPLE.eatPerDay + soldiersEat) / 24) * (isThrifty(camp) ? THRIFT.eats : 1), yards };
 }
 
@@ -219,6 +225,8 @@ export function foodHoursLeft(camp: CampState): number {
   return eaten <= income.luong ? Infinity : stockWithYard(camp, "luong") / (eaten - income.luong);
 }
 export const isHungry = (camp: CampState) => stockWithYard(camp, "luong") <= 0 && foodHoursLeft(camp) === 0;
+/** Lúc trại hết sạch thức ăn: đã đói thì là lúc bắt đầu đói, còn ăn thì là lúc sẽ cạn. Infinity khi không bao giờ cạn. */
+export const starvedFrom = (camp: CampState): number => camp.lore.starvedAt ?? camp.at + foodHoursLeft(camp) * HOUR;
 
 /** Lính nhiều hơn dân nuôi được. */
 export const surplusSoldiers = (camp: CampState) => Math.max(0, Math.ceil((soldiersTotal(camp) - camp.people) / 2));
@@ -250,7 +258,11 @@ export function settle(camp: CampState, now: number, online: boolean, pace = 1):
   while (camp.at < now) {
     chooseMeal(camp);
     const hungry = isHungry(camp);
-    if (!hungry) camp.hungryHours = 0;
+    if (hungry) camp.lore.starvedAt ??= camp.at;
+    else {
+      camp.hungryHours = 0;
+      delete camp.lore.starvedAt;
+    }
     // Dừng đúng lúc hết thức ăn và đúng lúc lính về làm dân, để tính một lần hay nhiều lần đều ra như nhau.
     const turn = hungry ? (PEOPLE.demobHours - camp.hungryHours) / pace : foodHoursLeft(camp);
     const next = Math.min(
@@ -323,6 +335,10 @@ function finishJobs(camp: CampState, pace: number): void {
         camp.tier = (camp.tier + 1) as Tier;
         earn(camp, "hoc_xong", pace);
         break;
+      case "research":
+        (camp.tech ??= {})[job.tech] = (camp.tech[job.tech] ?? 0) + 1;
+        earn(camp, "hoc_xong", pace);
+        break;
     }
   }
 }
@@ -360,7 +376,7 @@ export function upgradePrice(camp: CampState, building: Building, origin: Origin
   const time = BUILDING[building].cost * (again ? SIEGE.rebuildTime : 1);
   return {
     cost: { luong: Math.round(food * cost), go: Math.round(food * cost), da: Math.round(stone * cost) },
-    seconds: Math.max(5, Math.round((seconds * time * (1 - (ORIGIN[origin].build ?? 0))) / craftSpeed(camp) / thriftPace(camp))),
+    seconds: Math.max(5, Math.round((seconds * time * (1 - (ORIGIN[origin].build ?? 0))) / craftSpeed(camp) / thriftPace(camp) / (1 + perk(camp, "build")))),
   };
 }
 
@@ -482,9 +498,21 @@ export function studyPrice(camp: CampState): (Price & { name: string; blocked: s
   return {
     cost: { luong: Math.round(row.food * info.study), go: Math.round(row.food * info.study), da: Math.round(row.stone * info.study) },
     seconds: Math.round((row.seconds * info.studyTime) / (buildingShare(camp, "hoc_vien") || 1) / craftSpeed(camp)), name: `${info.name}: lính bậc ${next}`,
-    blocked: camp.buildings.hoc_vien.level === 0 ? "Cần dựng Vòng Kể Chuyện trước."
+    blocked: camp.buildings.hoc_vien.level === 0 ? "Cần dựng Hang Bí Truyền trước."
       : marksOf(camp) < info.marks ? `Cần Bậc Trại ${info.marks}.`
       : Math.max(san_danh, che_tac) < info.craft ? `Cần Săn đánh hoặc Chế tác cấp ${info.craft}.` : null,
+  };
+}
+
+/** Cấp kế của một nghiên cứu, null là đã cao nhất. blocked: vì sao chưa học được, chưa xét tới tài nguyên. */
+export function researchPrice(camp: CampState, tech: Tech): (Price & { level: number; blocked: string | null }) | null {
+  const level = (camp.tech?.[tech] ?? 0) + 1;
+  if (level > TECH_MAX) return null;
+  const { cost, seconds } = techBase(level);
+  return {
+    level, cost, seconds: Math.max(5, Math.round(seconds / (buildingShare(camp, "hoc_vien") || 1) / craftSpeed(camp))),
+    blocked: camp.buildings.hoc_vien.level === 0 ? "Cần dựng Hang Bí Truyền trước."
+      : marksOf(camp) < techMarks(level) ? `Cần Bậc Trại ${techMarks(level)}.` : null,
   };
 }
 
@@ -499,9 +527,9 @@ export function healPrice(camp: CampState, troops: Troops, origin: Origin): Pric
     for (const r of RESOURCES) cost[r] = (cost[r] ?? 0) + (full.cost[r] ?? 0) * HEALING.cost;
     seconds += full.seconds * HEALING.time;
   }
-  for (const r of RESOURCES) cost[r] = Math.ceil((cost[r] ?? 0) * (1 - quirk(camp, "tay_la")));
+  for (const r of RESOURCES) cost[r] = Math.ceil((cost[r] ?? 0) * (1 - quirk(camp, "tay_la")) * (1 - perk(camp, "heal")));
   const healers = Math.floor((campScale(camp) * buildingShare(camp, "benh_xa")) / 5);
-  return { cost, seconds: Math.max(5, Math.ceil(seconds * (1 - 0.04 * healers) * (1 - (ORIGIN[origin].heal ?? 0)))) };
+  return { cost, seconds: Math.max(5, Math.ceil(seconds * (1 - 0.04 * healers) * (1 - (ORIGIN[origin].heal ?? 0)) * (1 - perk(camp, "heal")))) };
 }
 
 /** Chỗ đặt nhà hợp lệ: nằm trong khu đất và không đè lên nhà khác. */
@@ -545,7 +573,7 @@ const ROOMY = [[2, 3], [1, 2], [0, 0]] as const;
 /** Việc xây hoặc học sắp xong thì được chạm để xong ngay. */
 export const canFinishFree = (camp: CampState, job: Job, now: number): boolean =>
   job.startAt <= now && job.endAt - now <= FREE_FINISH_MINUTES * 60_000
-  && (job.kind === "study" || (job.kind === "build" && camp.buildings[job.building].level > 0));
+  && (job.kind === "study" || job.kind === "research" || (job.kind === "build" && camp.buildings[job.building].level > 0));
 
 // ------------------------------------------------------------------ Thu thập, phần thưởng, lực chiến
 
@@ -553,7 +581,7 @@ export const canFinishFree = (camp: CampState, job: Job, now: number): boolean =
 export function gatherBonus(camp: CampState, origin: Origin, land: Faction | null, resource: Resource): number {
   const { strong, weak } = land ? HOME_LAND[land] : { strong: null, weak: null };
   const region = resource === strong ? LAND_BONUS.strong : resource === weak ? LAND_BONUS.weak : 0;
-  return 1 + region + (ORIGIN[origin].gather?.[resource] ?? 0) + craftGain(camp, "hai_luom") + quirk(camp, "lung_deo") + boonShare(camp, resource);
+  return 1 + region + (ORIGIN[origin].gather?.[resource] ?? 0) + craftGain(camp, "hai_luom") + quirk(camp, "lung_deo") + boonShare(camp, resource) + perk(camp, "gather");
 }
 /** Tổng sức chở của một nhóm lính, tính bằng số lính thường. */
 export const loadPower = (troops: Troops): number => Object.entries(troops).reduce((n, [key, count]) => n + count * loadOf(parseTroop(key).branch), 0);
@@ -582,6 +610,8 @@ export function campPower(camp: CampState, outside: readonly Troops[]): number {
   const all: Troops = {};
   for (const troops of [camp.troops, camp.wounded, ...camp.nature.sick.map((s) => s.troops), ...outside, ...camp.jobs.flatMap((j) => (j.kind === "heal" ? [j.troops] : j.kind === "learn" ? [j.from] : []))]) addTroops(all, troops);
   let power = leadersPower(camp) + [0, 0, 1_000, 5_000, 17_000, 47_000][camp.tier]!;
+  // Mỗi cấp nghiên cứu 500 điểm, mỗi cấp kỹ năng liên minh 200 điểm.
+  power += 500 * Object.values(camp.tech ?? {}).reduce((a, b) => a + b, 0) + 200 * Object.values(camp.oath?.skills ?? {}).reduce((a, b) => a + b, 0);
   for (const [key, count] of Object.entries(all)) power += tuning().power[parseTroop(key).tier] * count;
   for (const b of BUILDINGS) power += 40 * campScale(camp) ** 2 * BUILDING[b].cost * (b === "nha_chinh" ? 1 : buildingShare(camp, b));
   return Math.round(power);

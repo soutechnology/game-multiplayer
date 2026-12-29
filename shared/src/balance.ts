@@ -88,7 +88,7 @@ export const BUILDING: Record<Building, { name: string; craft?: "hai_luom" | "sa
   trai_ky: { name: "Bãi Thuần Thú", craft: "san_danh", marks: 10, cost: 0.25, size: 3, at: [16, 11], use: "Luyện lính cưỡi thú." },
   benh_xa: { name: "Lều Lá Thuốc", craft: "quay_quan", marks: 2, cost: 0.2, size: 3, at: [1, 11], use: "Chỗ nằm cho lính bị thương sau trận." },
   kho: { name: "Hố Trữ", craft: "hai_luom", marks: 5, cost: 0.15, size: 3, at: [1, 6], use: "Phần của cải không ai cướp được khi có đánh nhau giữa người chơi." },
-  hoc_vien: { name: "Vòng Kể Chuyện", craft: "che_tac", marks: 6, cost: 0.5, size: 3, at: [16, 6], use: "Học bậc lính mới. Vòng càng lớn thì học càng nhanh." },
+  hoc_vien: { name: "Hang Bí Truyền", craft: "che_tac", marks: 6, cost: 0.5, size: 3, at: [16, 6], use: "Học bậc lính và nghiên cứu kỹ năng tăng sức mạnh. Hang càng lớn thì học càng nhanh." },
   nha_lien_minh: { name: "Lửa Hội", craft: "quay_quan", marks: 4, single: true, cost: 0.15, size: 3, at: [5, 14], use: "Nơi gặp gỡ đồng minh. Bấm nút Liên minh ở cuối màn hình để lập hoặc vào liên minh." },
   dai_tuong: { name: "Đá Khắc Tên", craft: "do_duong", marks: 8, single: true, cost: 0.15, size: 3, at: [12, 15], use: "Nơi chiêu mộ tướng và rèn kỹ năng cho họ." },
   vach_to: { name: "Vách Tổ", craft: "san_danh", marks: 24, cost: 0.25, size: 3, at: [12, 10], use: "Vách đá cho thú bay làm tổ. Luyện quân bay ở đây." },
@@ -323,7 +323,7 @@ export const PEOPLE = {
   /** Hết thức ăn mà lính nhiều hơn dân: cứ demobHours giờ có demobShare số lính trong trại về làm dân, bậc thấp đi trước. */
   demobHours: 6, demobShare: 0.05,
   warnHours: [24, 12],
-  rationHours: 48, holdHours: 12, starvedRetreatHours: 12,
+  starvedRetreatHours: 12,
 } as const;
 
 
