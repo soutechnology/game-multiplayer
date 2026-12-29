@@ -29,7 +29,10 @@ COPY shared/package.json shared/
 COPY server/package.json server/
 COPY client/package.json client/
 COPY admin/package.json admin/
-RUN npm ci -w client -w shared --include-workspace-root
+# npm bỏ qua gói phụ tải hỏng (như libvips của sharp) mà vẫn báo thành công, rồi Docker nhớ luôn lớp thiếu đó.
+# Nạp thử sharp ngay ở đây để bước này hỏng hẳn, lần chạy sau tải lại.
+RUN npm ci -w client -w shared --include-workspace-root --fetch-retries=5 \
+ && node -e 'import("sharp")'
 COPY assets assets
 COPY shared shared
 COPY client client
