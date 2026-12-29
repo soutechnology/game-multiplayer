@@ -30,6 +30,7 @@ function Face({ company, general, role, reason }: { company: Company; general: G
           <span className="officer-level">Cấp {camp.leaders.owned[general]!.level}</span>
         </span>
         <strong>{name}</strong>
+        <small className="officer-order">Tuyệt chiêu: {GENERAL[general].order}</small>
         {reason ? <small>{reason}</small> :
           <span className="officer-hp" role="img" aria-label={`${hp}% máu`}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21 3 12C-3 5 6-1 12 6 18-1 27 5 21 12Z" /></svg>

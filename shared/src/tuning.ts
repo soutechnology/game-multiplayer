@@ -95,7 +95,10 @@ export function readTuning(saved: unknown): Tuning {
   const fill = (base: unknown, over: unknown): unknown => (typeof base !== "object" || base === null
     ? over ?? base
     : Object.fromEntries(Object.entries(base).map(([k, v]) => [k, fill(v, (over as Record<string, unknown> | undefined)?.[k])])));
-  return TuningBody.parse(fill(DEFAULT_TUNING, saved)) as Tuning;
+  const read = TuningBody.parse(fill(DEFAULT_TUNING, saved)) as Tuning;
+  // Bản lưu từ lúc còn tướng không ra chiêu trong trận (0 nhịp) thì lấy số mới của tướng đó.
+  for (const g of GENERALS) if (read.leader[g].beats === 0) read.leader[g] = { ...DEFAULT_TUNING.leader[g] };
+  return read;
 }
 
 let live = DEFAULT_TUNING;

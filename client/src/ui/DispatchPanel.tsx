@@ -2,7 +2,7 @@ import { useContext, useState } from "react";
 import { tuning,
   BEAST, BOSS_RULE, BRANCH, GATHER, GENERAL, NAVY, Tile, tripMinutes, GROUND_NAME, POINTS, GOOD_NAME, isMaterial, materialHaul,
   beastSide, carryPoints, countTroops, inReach, RING, campForce, campRow, campScale, fight, gameDay, gatherBonus, homeFaction, ringAt, isHungry, loadOf, loadPower, marchBoost, isWarLand, marchPace, matchup, parseTroop, UNIT_STATS,
-  flightRange, forceOfRole, fullestSquad, strongestSquad, leaderBusy, ownedLeaders, groundAt, leadSide, leaderFor, orderOf, shareOf, squadProblem, shoreReach, squadSpeed,
+  flightRange, forceOfRole, fullestSquad, strongestSquad, leaderBusy, ownedLeaders, groundAt, leadSide, leaderFor, nenOf, shareOf, squadProblem, shoreReach, squadSpeed,
   type Army, type CampState, type General, type Ground, type Lead, type PlayerInfo, type Site, type Troops,
   isShooter,
 } from "@game/shared";
@@ -70,7 +70,7 @@ export function DispatchPanel({ camp, player, x, y, found, site, foodCut, title:
   /** Tướng đi một mình: đánh và đi lại được, nhưng không khiêng đồ, không vây trại và không đánh trùm. */
   const canSolo = !fleet && !flying && !volley && !siege && !boss && site?.kind !== "node";
   const solo = canSolo && count === 0 && leaders !== null;
-  const speed = (count || solo ? squadSpeed(picked, leaders ?? undefined) : UNIT_STATS.army.speed) * (1 + orderOf(lead, "ma_phi_van")) * (1 + marchBoost(camp, isWarLand(x, y)));
+  const speed = (count || solo ? squadSpeed(picked, leaders ?? undefined) : UNIT_STATS.army.speed) * (1 + nenOf(lead, "ma_phi_van")) * (1 + marchBoost(camp, isWarLand(x, y)));
   const from = (fleet ? dock : null) ?? { x: player.camp.x, y: player.camp.y + 2 };
   const walk = Math.hypot(x - from.x, y - from.y) / (speed * marchPace(pace));
   // Trùm ở đâu quân cũng tới kịp trận.

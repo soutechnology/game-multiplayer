@@ -213,8 +213,15 @@ export const squadSpeed = (troops: Troops, lead: Lead | undefined): number =>
   (countTroops(troops) || !lead ? slowest(troops) : tuning().speed[soloRole(lead.chief)] * SOLO.speed) * (1 + ledSpeed(lead));
 
 /** Lệnh tướng ở kỹ năng cấp 1 mạnh bằng một nửa cấp 5, mỗi cấp thêm một phần tám. */
-export const orderPower = (lead: LeadSide, t: Tuning = tuning()) => Math.min(1, t.leader[lead.chief.id].power * (0.5 + ((lead.chief.skills[0] - 1) * 0.5) / (SKILL_MAX - 1))
-  * (lead.bond === "ruot" ? 1 + BOND.order : lead.bond === "khac" ? BOND.foreign : 1));
+const strength = (lead: LeadSide) => (0.5 + ((lead.chief.skills[0] - 1) * 0.5) / (SKILL_MAX - 1)) * (lead.bond === "ruot" ? 1 + BOND.order : lead.bond === "khac" ? BOND.foreign : 1);
+export const orderPower = (lead: LeadSide, t: Tuning = tuning()) => Math.min(1, t.leader[lead.chief.id].power * strength(lead));
+/** Sức của kỹ năng nền riêng nếu chủ tướng đúng là người này, không thì 0. Tăng theo cấp tuyệt chiêu. */
+export const nenOf = (lead: LeadSide | undefined, general: General) => (lead?.chief.id === general ? Math.min(1, (GENERAL[general].nen?.power ?? 0) * strength(lead)) : 0);
+/** Lời mô tả kỹ năng nền riêng ở một cấp, null khi tướng không có. */
+export const nenText = (general: General, level: number): string | null => {
+  const { nen } = GENERAL[general];
+  return nen ? nen.text.replace("{p}", String(Math.round(nen.power * (0.5 + ((level - 1) * 0.5) / (SKILL_MAX - 1)) * 1000) / 10).replace(".", ",")) : null;
+};
 /** Sức của lệnh nếu chủ tướng đúng là người này, không thì 0. */
 export const orderOf = (lead: LeadSide | undefined, general: General, t: Tuning = tuning()) => (lead?.chief.id === general ? orderPower(lead, t) : 0);
 
@@ -256,7 +263,7 @@ export const skillText = (general: General, skill: number, level: number, t: Tun
   const share = level / SKILL_MAX;
   const { branch } = GENERAL[general];
   switch (SKILLS[skill]) {
-    case "Lệnh tướng": return `${GENERAL[general].order}. ${orderText(general, 0.5 + ((level - 1) * 0.5) / (SKILL_MAX - 1), t)}`;
+    case "Tuyệt chiêu": return `${GENERAL[general].order}. ${orderText(general, 0.5 + ((level - 1) * 0.5) / (SKILL_MAX - 1), t)}`;
     case "Sở trường": return branch ? `${favourName(general)} đánh mạnh hơn ${pct(t.lead.own * share)}, các loại ${FORCE_NAME[forceOfRole(branch)]} khác mạnh hơn ${pct(t.lead.kin * share)}.` : "Tướng này không chuyên binh chủng nào.";
     case "Quen đất": return `Cả đạo đánh mạnh hơn ${pct(t.lead.land * share)} trên loại đất đã chọn.`;
     default: return `Khi làm chủ tướng, nhận thêm ${pct(t.lead.pair * share)} sở trường của phó tướng.`;
@@ -268,7 +275,7 @@ export function nextSkillText(general: General, skill: number, level: number, t:
   const next = skillText(general, skill, level + 1, t);
   if (next === skillText(general, skill, level, t)) return "";
   // Tên lệnh đã nằm ở dòng cấp đang có.
-  return SKILLS[skill] === "Lệnh tướng" ? next.slice(GENERAL[general].order.length + 2) : next;
+  return SKILLS[skill] === "Tuyệt chiêu" ? next.slice(GENERAL[general].order.length + 2) : next;
 }
 
 // ------------------------------------------------------------------ Bị bắt

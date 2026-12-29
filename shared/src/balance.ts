@@ -435,11 +435,11 @@ export const RARITY_NAME: Record<Rarity, string> = { su_thi: "sử thi", huyen_t
  * order: mô tả lệnh, {p} là phần trăm, {b} là số nhịp. branch: quân ruột, null là không chuyên binh chủng nào. also: vai thuyền cũng là quân ruột.
  * pair: tài cặp ruột, có khi quân ruột chiếm nửa đạo trở lên, luật nằm ở battle.ts, squad.ts và phía máy chủ. seasonal: chỉ có qua sự kiện mùa.
  */
-export const GENERAL: Record<General, { name: string; faction: Faction | null; branch: Role | null; also?: ShipRole; pair: string | null; rarity: Rarity; order: string; text: string; power: number; beats: number; seasonal?: true }> = {
+export const GENERAL: Record<General, { name: string; faction: Faction | null; branch: Role | null; also?: ShipRole; pair: string | null; rarity: Rarity; order: string; text: string; power: number; beats: number; nen?: { name: string; text: string; power: number }; seasonal?: true }> = {
   kieu_thanh_moc: { name: "Kiều Thanh Mộc", faction: "lam_uoc", branch: "cung_bup", pair: "Quân bắn và ném đánh quân bay mạnh thêm 15%.", rarity: "su_thi", order: "Mưa Lá", text: "Quân mình đánh mạnh hơn {p}% trong {b} nhịp.", power: 0.2, beats: 2 },
   do_thach_kien: { name: "Đỗ Thạch Kiên", faction: "thach_tran", branch: "vach_da", pair: "Quân bắn và ném đi cùng chịu đòn nhẹ hơn 5%.", rarity: "su_thi", order: "Dựng Vách", text: "Quân mình chịu đòn nhẹ hơn {p}% trong {b} nhịp.", power: 0.2, beats: 2 },
-  le_hai_trieu: { name: "Lê Hải Triều", faction: "hai_dang", branch: "keo_luy", pair: "Thêm 5% lính gục hồi lại ngay sau trận.", rarity: "su_thi", order: "Đèn Về", text: "{p}% lính gục hồi lại ngay sau trận.", power: 0.1, beats: 0 },
-  ma_phi_van: { name: "Mã Phi Vân", faction: "ky_nguyen", branch: "cuoi_gio", pair: "Địch thua chạy thì gục thêm 3% số quân còn lại.", rarity: "su_thi", order: "Thúc Gió", text: "Rời trại đi nhanh hơn {p}% trong 10 phút đầu.", power: 0.3, beats: 0 },
+  le_hai_trieu: { name: "Lê Hải Triều", faction: "hai_dang", branch: "keo_luy", pair: "Thêm 5% lính gục hồi lại ngay sau trận.", rarity: "su_thi", order: "Đèn Về", text: "{p}% số quân gục đứng dậy lại ngay trong trận, trong {b} nhịp.", power: 0.3, beats: 2, nen: { name: "Đưa Về", text: "{p}% lính gục hồi lại ngay sau trận.", power: 0.1 } },
+  ma_phi_van: { name: "Mã Phi Vân", faction: "ky_nguyen", branch: "cuoi_gio", pair: "Địch thua chạy thì gục thêm 3% số quân còn lại.", rarity: "su_thi", order: "Thúc Gió", text: "Quân mình đánh mạnh hơn {p}%, địch càng mất quân càng mạnh, tới gấp đôi, trong {b} nhịp.", power: 0.15, beats: 2, nen: { name: "Quen Gió", text: "Rời trại đi nhanh hơn {p}% trong 10 phút đầu.", power: 0.3 } },
   sa_nhuoc_lan: { name: "Sa Nhược Lan", faction: "sa_lu", branch: "quang_lua", pair: "Phá rào nhanh thêm 10%.", rarity: "su_thi", order: "Bầu Lửa", text: "Đánh mạnh hơn {p}% vào binh chủng địch đông nhất trong {b} nhịp, và phá rào nhanh hơn {p}%.", power: 0.3, beats: 2 },
   lam_truc_vi: { name: "Lam Trúc Vĩ", faction: "lam_uoc", branch: "sao_vot", pair: "Nhịp đầu cả đạo chịu đòn nhẹ hơn 10%.", rarity: "huyen_thoai", order: "Rừng Sào", text: "Cưỡi Gió và Cưỡi Mai của địch đánh yếu đi {p}% trong {b} nhịp.", power: 0.3, beats: 2 },
   ho_ne_sinh: { name: "Hồ Nê Sinh", faction: "thach_tran", branch: "loi_bun", pair: "Cả đạo không bị trừ sức ở địa hình kỵ.", rarity: "huyen_thoai", order: "Kéo Lún", text: "Địch mất {p}% lợi thế địa hình trong {b} nhịp.", power: 1, beats: 2 },
@@ -455,7 +455,7 @@ export const GENERAL: Record<General, { name: string; faction: Faction | null; b
 };
 export const LEADER_NAME = Object.fromEntries(GENERALS.map((g) => [g, GENERAL[g].name])) as Record<General, string>;
 
-export const SKILLS = ["Lệnh tướng", "Sở trường", "Quen đất", "Phối hợp"] as const;
+export const SKILLS = ["Tuyệt chiêu", "Sở trường", "Quen đất", "Phối hợp"] as const;
 export const SKILL_MAX = 5;
 /**
  * Mức cộng khi kỹ năng đạt cấp 5. own: quân ruột. kin: loại khác nhưng cùng quân chủng, bộ hoặc thủy. pair: phó tướng cho đạo quân chừng này phần sở trường của mình.
