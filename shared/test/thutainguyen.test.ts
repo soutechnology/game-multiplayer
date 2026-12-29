@@ -25,13 +25,16 @@ describe("thu tài nguyên ở bãi", () => {
     expect(yardReady(c, "xuong_go")).toBe(0);
   });
 
-  it("bãi lương nuôi miệng ăn trước, quên thu cũng không đói", () => {
+  it("bãi lương dồn như gỗ dù dân ăn nhiều hơn làm ra, ăn trừ vào kho", () => {
     const c = camp();
+    c.troops = { "lao_day:1": 3_000 };
+    c.resources.luong = 100_000;
     const { income, eaten, yards } = ratesPerHour(c);
-    const food = c.resources.luong;
+    expect(eaten).toBeGreaterThan(income.luong);
     settle(c, T0 + HOUR, true);
-    expect(c.resources.luong).toBeGreaterThanOrEqual(food + Math.min(0, income.luong - eaten) - 1e-6);
-    expect(c.lore.yard?.luong ?? 0).toBeCloseTo(Math.max(0, Math.min(yards.luong, income.luong - eaten)), 3);
+    expect(c.lore.yard!.luong).toBeCloseTo(yards.luong, 3);
+    expect(c.resources.luong).toBeCloseTo(100_000 + income.luong - yards.luong - eaten, 3);
+    expect(yardReady(c, "ruong")).toBeGreaterThan(0);
   });
 
   it("bãi chỉ chứa được 48 giờ làm việc", () => {
