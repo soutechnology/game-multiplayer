@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { FLAME_NAME, REGIONAL_TRAINING, canFinishFree, flameRules, flamesToFinish, type CampState, type Goods, type Job } from "@game/shared";
+import { FLAME_NAME, REGIONAL_TRAINING, canFinishFree, isPromotion, flameRules, flamesToFinish, type CampState, type Goods, type Job } from "@game/shared";
 import { Icon, Prize, Progress, duration, num, type Run } from "./common.tsx";
 
 const JOB_ICON: Record<Job["kind"], string> = { build: "tho_xay", train: "toc_do", learn: "kinh_nghiem", heal: "benh", study: "kinh_nghiem" };
@@ -89,12 +89,13 @@ function FinishAsk({ job, title, camp, now, run, onClose }: { job: Job; title: s
 }
 
 function CancelAsk({ job, title, run, onClose }: { job: Extract<Job, { kind: "train" | "learn" }>; title: string; run: Run; onClose: () => void }) {
-  // Tính như máy chủ: học lên bỏ giữa chừng chỉ lấy lại một phần.
-  const share = job.kind === "learn" ? REGIONAL_TRAINING.refund : 1;
+  // Tính như máy chủ: học quân vùng bỏ giữa chừng chỉ lấy lại một phần, nâng bậc thì đủ.
+  const half = job.kind === "learn" && !isPromotion(job);
+  const share = half ? REGIONAL_TRAINING.refund : 1;
   const back = Object.fromEntries(Object.entries({ ...job.paid, ...job.materials }).map(([r, n]) => [r, Math.floor(n * share)])) as Goods;
   return (
     <Ask title={`Hủy ${title}?`} onClose={onClose}>
-      <p>{job.kind === "learn" ? "Lính đang học về lại như cũ. Trả lại một nửa:" : "Trả lại đủ:"}</p>
+      <p>{half ? "Lính đang đổi về lại như cũ. Trả lại một nửa:" : job.kind === "learn" ? "Lính về lại bậc cũ. Trả lại đủ:" : "Trả lại đủ:"}</p>
       <Prize bag={back} />
       <button className="primary" onClick={() => { onClose(); void run({ t: "cancel", jobId: job.id }); }}>Hủy việc này</button>
     </Ask>

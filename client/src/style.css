@@ -897,17 +897,18 @@ li:has(> .gained) > .icon { animation: bump 0.5s cubic-bezier(0.34, 1.8, 0.64, 1
 .drill small { color: var(--muted); font-size: 12px; font-weight: 400; line-height: 1.2; }
 .drill-rail { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 5px; }
 .drill-rail button { position: relative; display: grid; justify-items: center; align-content: start; gap: 1px; padding: 4px 2px 6px; font-size: 11.5px; font-weight: 600; line-height: 1.2; }
-.drill-rail img { width: 100%; height: 46px; object-fit: contain; }
+.drill-rail button > img { width: 100%; height: 46px; object-fit: contain; }
 .drill-rail small { position: absolute; top: 3px; right: 3px; display: flex; align-items: center; gap: 2px; padding: 0 4px; border-radius: 6px; background: rgb(0 0 0 / 0.65); color: #fff; }
-.drill-rail .locked img, .drill-art.locked img { filter: grayscale(1) brightness(0.75); }
+.drill-rail .locked > img, .drill-art.locked img { filter: grayscale(1) brightness(0.75); }
 .drill-stage { display: grid; gap: 8px; align-content: start; min-width: 0; }
 .drill-stage header { display: flex; align-items: baseline; justify-content: center; gap: 10px; }
 .drill-stage header h3 { margin: 0; font-size: 24px; } .drill-stage header span { color: var(--ember); font-size: 13px; font-weight: 600; }
 .drill-art { display: grid; place-items: end center; height: 190px; padding-bottom: 6px; background: radial-gradient(ellipse 46% 17% at 50% 90%, rgb(255 165 55 / 0.55), transparent 100%), radial-gradient(ellipse 60% 70% at 50% 62%, rgb(255 140 40 / 0.17), transparent 100%); }
 .drill-art img { max-width: 100%; height: 184px; object-fit: contain; filter: drop-shadow(0 10px 6px rgb(0 0 0 / 0.55)); }
 .drill-stats { display: grid; gap: 5px; margin: 0; font-size: 13px; }
-.drill-stats > div { display: grid; grid-template-columns: 86px minmax(0, 1fr) 46px; align-items: center; gap: 10px; }
+.drill-stats > div { display: grid; grid-template-columns: 86px minmax(0, 1fr) 84px; align-items: center; gap: 10px; }
 .drill-stats dt { color: var(--muted); } .drill-stats dd { margin: 0; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+.drill-stats em { margin-right: 6px; color: #9fd67a; font-style: normal; font-size: 12px; }
 .drill-stats .bar { height: 6px; border-radius: 3px; background: rgb(0 0 0 / 0.45); overflow: hidden; } .drill-stats .bar i { display: block; height: 100%; background: linear-gradient(90deg, #c96a1c, #ffc25c); }
 .drill-more { min-width: 0; font-size: 13.5px; } .drill-more > * + * { margin-top: 8px; }
 .drill summary { cursor: pointer; font-weight: 700; font-size: 13.5px; min-height: 32px; align-content: center; color: var(--ember); }
@@ -931,7 +932,7 @@ li:has(> .gained) > .icon { animation: bump 0.5s cubic-bezier(0.34, 1.8, 0.64, 1
 }
 @media (orientation: landscape) and (max-height: 520px) {
   .drill { grid-template-columns: 76px minmax(0, 1fr) minmax(0, 1.15fr); gap: 12px; }
-  .drill-rail img { height: 32px; } .drill-stage header h3 { font-size: 18px; }
+  .drill-rail button > img { height: 32px; } .drill-stage header h3 { font-size: 18px; }
   .drill-art { height: 112px; } .drill-art img { height: 108px; }
   .drill-stats { gap: 2px; font-size: 12px; } .drill-order { gap: 7px; }
   .drill-tiers button, .drill-ways button { min-height: 40px; } .drill .primary { min-height: 44px; font-size: 16px; }

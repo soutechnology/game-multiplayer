@@ -362,7 +362,7 @@ Chênh lệch sức mạnh giữa bậc 5 và bậc 4 là 1,4 lần. ROK là 2,5
 
 ### Luyện lính
 
-> 🟡 Đã có luyện, hủy và một mẻ chờ mỗi trại. Chưa có nâng bậc lính cũ và đổi loại lính. Số là **[Đoán]**.
+> 🟡 Đã có luyện, hủy và một mẻ chờ mỗi trại. Đã có nâng bậc lính cũ. Chưa có đổi loại lính. Số là **[Đoán]**.
 
 Cách luyện giống ROK, để người từng chơi ROK vào là biết làm:
 
@@ -377,7 +377,7 @@ Ví dụ 1.000 lính bậc 3 tốn 150.000 lương, 150.000 gỗ, 10.000 quặng
 - Ba trại luyện cùng lúc. Mỗi trại có một mẻ đang luyện và một mẻ chờ sẵn, để người bận việc không phải canh giờ.
 - Muốn nhanh hơn thì dùng gói rút ngắn cày được từ quái, đào kho, nhiệm vụ và sự kiện. Không có nút trả tiền để xong ngay.
 - Hủy mẻ đang luyện thì được trả lại toàn bộ tài nguyên và dân.
-- Nâng bậc lính cũ: chỉ trả phần tài nguyên chênh giữa hai bậc, thời gian bằng luyện mới ở bậc cao.
+- Nâng bậc lính cũ: chỉ trả phần tài nguyên chênh giữa hai bậc, thời gian bằng luyện mới ở bậc cao. Lính đang lên bậc chưa ra trận được, hủy thì lấy lại đủ.
 - Đổi sang loại lính khác khi qua mùa thì theo giá huấn luyện lại ở [Các mùa sau](cac-mua-sau.md).
 
 Mô phỏng chưa dùng rút ngắn cho luyện lính, tất cả dồn vào xây nhà.
