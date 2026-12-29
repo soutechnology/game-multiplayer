@@ -37,7 +37,7 @@ const MAX_UNGREETED_PER_IP = 50;
 
 declare module "fastify" {
   /** Cổng riêng cho trang quản trị, dùng chung thế giới đang chạy với game. */
-  interface FastifyInstance { admin: FastifyInstance }
+  interface FastifyInstance { admin: FastifyInstance; ledger: World["ledger"] }
 }
 
 export interface AppOptions {
@@ -95,6 +95,7 @@ export async function createApp({ databaseUrl, appOrigins = [], logger = false, 
   // Quản trị viên chỉ có một danh sách, nằm ở thế giới 1.
   const adminDb = number === 1 ? db : connect(databaseUrl);
   await noteEvent(adminDb, "he_thong", 1, number === 1 ? "Máy chủ game vừa bật" : `Thế giới ${number} vừa bật`);
+  app.decorate("ledger", world.ledger);
   app.decorate("admin", await createAdminApi(db, world, logger, { adminDb, worlds, apiKey: adminApiKey, password: adminPassword }));
   const originAllowed = (request: FastifyRequest): boolean => {
     const { origin, host } = request.headers;
