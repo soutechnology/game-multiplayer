@@ -24,6 +24,9 @@ export interface Quest {
   goal: Goal;
   /** Quà riêng của nhiệm vụ này, ngoài phần chia của chương. */
   gift?: Partial<Bag>;
+  /** Thưởng riêng bằng chuyến tài nguyên và phút rút ngắn, chỉ việc Khai hoang dùng. */
+  trips?: number;
+  minutes?: number;
   /** Việc làm thêm: cần có người khác hoặc máy khác, nên không giữ ai lại ở chương này. */
   side?: true;
 }
@@ -85,10 +88,58 @@ export const CHAPTERS: readonly Chapter[] = [
   ] },
 ];
 export const QUESTS: readonly Quest[] = CHAPTERS.flatMap((c) => c.quests);
+
+type Step = readonly [count: number, trips: number, minutes: number];
+export interface Line { name: string; quests: readonly Quest[] }
+const line = (name: string, key: string, goal: (count: number) => Goal, title: (count: string) => string, why: string, steps: readonly Step[]): Line => ({
+  name,
+  quests: steps.map(([count, trips, minutes]) => ({ id: `kh_${key}_${count}`, title: title(count.toLocaleString("vi-VN")), why, goal: goal(count), trips, minutes })),
+});
+const tally = (name: string, key: keyof Stats, title: (count: string) => string, why: string, steps: readonly Step[]): Line =>
+  line(name, key, (count) => ({ kind: "stat", stat: key, count }), title, why, steps);
+
+/**
+ * Khai hoang: nhiều mốc thưởng lớn cho những ngày đầu, để kịp dựng trại và luyện quân trước khi vùng giữa mở.
+ * Mở ngay từ đầu, không đợi chương nào, không hết hạn nên người vào muộn vẫn làm được. Mỗi dãy nhận từ mốc thấp lên.
+ */
+export const HOMESTEAD: readonly Line[] = [
+  line("Lớn trại", "marks", (count) => ({ kind: "marks", count }), (n) => `Đạt Bậc Trại ${n}`, "Trại càng to thì càng nhiều đạo quân và chỗ ở.",
+    [[3, 2, 15], [5, 2, 15], [7, 3, 20], [9, 3, 30], [11, 4, 30], [13, 4, 45], [15, 5, 45]]),
+  tally("Luyện quân", "trained", (n) => `Luyện tổng cộng ${n} lính`, "Vùng giữa mở thì cần quân đông.",
+    [[100, 1, 10], [300, 2, 15], [700, 2, 20], [1_500, 3, 30], [3_000, 4, 30]]),
+  tally("Săn thú", "wins", (n) => `Đánh thắng ${n} bầy thú`, "Quân quen trận và đường đi lấy của yên hơn.",
+    [[5, 1, 10], [10, 2, 15], [20, 3, 20], [35, 3, 30], [50, 4, 30]]),
+  tally("Chở của về", "trips", (n) => `Đưa ${n} chuyến tài nguyên về trại`, "Kho đầy thì thợ không phải ngồi chờ.",
+    [[5, 1, 10], [15, 2, 15], [30, 3, 20], [60, 3, 30], [100, 4, 30]]),
+  tally("Dò đường", "scouted", (n) => `Trinh sát mở ${n} khối mây`, "Thấy xa thì tìm được mỏ tốt trước người khác.",
+    [[150, 1, 10], [400, 2, 15], [900, 2, 20], [1_800, 3, 30]]),
+  tally("Chăm bãi", "tidied", (n) => `Dọn bãi trong trại ${n} lần`, "Mỗi ngày ghé dọn một vòng.",
+    [[3, 1, 10], [7, 2, 20], [14, 3, 30]]),
+  tally("Chữa thương", "healed", (n) => `Chữa khỏi ${n} lính bị thương`, "Chữa rẻ hơn luyện mới.",
+    [[30, 1, 10], [150, 2, 20], [500, 3, 30]]),
+  line("Bầy lớn", "bestBeast", (count) => ({ kind: "stat", stat: "bestBeast", count }), (n) => `Đánh thắng một bầy thú cấp ${n}`, "Bầy càng lớn, quân càng phải đông và đúng loại.",
+    [[3, 2, 15], [7, 3, 30]]),
+  tally("Lính bậc 2", "trainedTier2", (n) => `Luyện ${n} lính bậc 2`, "Đánh người cần giáo bén hơn đánh thú.",
+    [[500, 3, 30], [1_500, 4, 45]]),
+  tally("Quây quần", "friends", (n) => `Giúp đồng minh hoặc đổi hàng ${n} lần`, "Vào liên minh rồi bấm Giúp hết, cả hai cùng được lợi.",
+    [[5, 1, 10], [20, 2, 20], [50, 3, 30]]),
+];
+const HOMESTEAD_QUESTS = HOMESTEAD.flatMap((l) => l.quests);
+/** Việc người chơi đang được nhận thưởng: chương đã mở, và mọi việc Khai hoang. */
+export const openQuest = (camp: CampState, id: string): Quest | undefined =>
+  HOMESTEAD_QUESTS.find((q) => q.id === id) ?? CHAPTERS.slice(0, openChapters(camp)).flatMap((c) => c.quests).find((q) => q.id === id);
+/** Mốc chưa nhận thấp nhất của một dãy, trống khi đã nhận hết. */
+export const nextStep = (camp: CampState, { quests }: Line): Quest | undefined => quests.find((q) => !camp.claimed.includes(q.id));
+export const homesteadReady = (camp: CampState): boolean => HOMESTEAD.some((l) => {
+  const quest = nextStep(camp, l);
+  return quest !== undefined && questDone(camp, quest);
+});
 const CHAPTER_MINUTES = 30;
 
 /** Quà riêng của nhiệm vụ, cộng phần chia của chương. */
 export function questReward(camp: CampState, id: string): { bag: Partial<Bag>; minutes: number } {
+  const own = HOMESTEAD_QUESTS.find((q) => q.id === id);
+  if (own) return { bag: rewardBag(camp, own.trips!), minutes: own.minutes! };
   const { trips, quests } = CHAPTERS.find((c) => c.quests.some((q) => q.id === id))!;
   const parts: Partial<Bag>[] = [trips ? rewardBag(camp, trips / quests.length) : {}, quests.find((q) => q.id === id)!.gift ?? {}];
   const bag = Object.fromEntries(RESOURCES.map((r) => [r, parts.reduce((n, p) => n + (p[r] ?? 0), 0)]).filter(([, n]) => n)) as Partial<Bag>;

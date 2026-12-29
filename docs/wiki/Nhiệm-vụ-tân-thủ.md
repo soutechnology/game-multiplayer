@@ -60,6 +60,25 @@ Có 36 nhiệm vụ trong 4 chương. Chương sau mở khi đã nhận hết th
 | 35 | Lên Bậc Trại 16 | Bậc Trại 16 cho bạn đạo quân thứ ba. | 10.500 thức ăn, 10.500 gỗ, 5.100 đá |
 | 36 | Chọn nét riêng thứ hai | Tới Bậc Trại 15 thì trại có thêm một nét nữa. | — |
 
+## Khai hoang
+
+Trong bảng Nhiệm vụ có thêm mục **Khai hoang**: nhiều mốc thưởng lớn để dựng trại nhanh trước khi ra vùng giữa. Mục này mở ngay từ đầu, không cần xong chương nào, và không hết hạn. Việc đã làm trước đó vẫn được tính.
+
+Mỗi dãy hiện một mốc, nhận xong thì mốc sau hiện ra. Thưởng tính bằng chuyến tài nguyên (thức ăn, gỗ, đá, đá lửa) theo cỡ trại lúc bấm nhận, nên trại càng to nhận càng nhiều.
+
+| Dãy | Việc | Các mốc | Số chuyến từng mốc | Phút rút ngắn từng mốc |
+| --- | --- | --- | --- | --- |
+| Lớn trại | Đạt Bậc Trại … | 3, 5, 7, 9, 11, 13, 15 | 2, 2, 3, 3, 4, 4, 5 | 15, 15, 20, 30, 30, 45, 45 |
+| Luyện quân | Luyện tổng cộng … lính | 100, 300, 700, 1.500, 3.000 | 1, 2, 2, 3, 4 | 10, 15, 20, 30, 30 |
+| Săn thú | Đánh thắng … bầy thú | 5, 10, 20, 35, 50 | 1, 2, 3, 3, 4 | 10, 15, 20, 30, 30 |
+| Chở của về | Đưa … chuyến tài nguyên về trại | 5, 15, 30, 60, 100 | 1, 2, 3, 3, 4 | 10, 15, 20, 30, 30 |
+| Dò đường | Trinh sát mở … khối mây | 150, 400, 900, 1.800 | 1, 2, 2, 3 | 10, 15, 20, 30 |
+| Chăm bãi | Dọn bãi trong trại … lần | 3, 7, 14 | 1, 2, 3 | 10, 20, 30 |
+| Chữa thương | Chữa khỏi … lính bị thương | 30, 150, 500 | 1, 2, 3 | 10, 20, 30 |
+| Bầy lớn | Đánh thắng một bầy thú cấp … | 3, 7 | 2, 3 | 15, 30 |
+| Lính bậc 2 | Luyện … lính bậc 2 | 500, 1.500 | 3, 4 | 30, 45 |
+| Quây quần | Giúp đồng minh hoặc đổi hàng … lần | 5, 20, 50 | 1, 2, 3 | 10, 20, 30 |
+
 ## Việc hôm nay
 
 Trong bảng Nhiệm vụ có mỗi nghề một việc: được đủ số điểm của nghề đó trong ngày thì nhận 0,15 chuyến tài nguyên và 5 phút rút ngắn. Làm mới lúc 5 giờ sáng.

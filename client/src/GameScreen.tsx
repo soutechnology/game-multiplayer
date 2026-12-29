@@ -1,7 +1,7 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { CRAFTS, dailyReady, yardReady, eventsFor, eventReady, beastStats, type Origin,
   BEAST, BEAST_LEVELS, BOSS, BRANCH, BRANCHES, FACTION_NAME, FLAME_NAME, HOME_LAND, PEOPLE, POINTS, RESOURCES, RESOURCE_NAME, GOOD_NAME, REGIONAL_TRAINING, goodPoints, isMaterial, REGION, regionsWith,
-  NEW_BUILDING, BUILDINGS, atMaxSize, campPower, canPay, countTroops, currentQuest, soldiersTotal, foodHoursLeft, freeBuilders, helpsLeft, homeFaction, isPassable, marchAt, marksOf, isStanding, nextDemob, questDone, questProgress, ratesPerHour, statsOf, tuning, upgradeBlocked, walkableFrom, worldDay,
+  NEW_BUILDING, BUILDINGS, atMaxSize, campPower, canPay, countTroops, currentQuest, homesteadReady, soldiersTotal, foodHoursLeft, freeBuilders, helpsLeft, homeFaction, isPassable, marchAt, marksOf, isStanding, nextDemob, questDone, questProgress, ratesPerHour, statsOf, tuning, upgradeBlocked, walkableFrom, worldDay,
   exempt, foodCut, fullMealHours, isShort, isThrifty, regionCenter,
   NAVY, RING, SHIPS, isAirborne, isFlyer, Tile, cargoCount, cargoRoom, isFleet, isSolo, isShip, parseTroop, regionAt, campRow, facePoint, isWarLand, ringAt, safeUntil, shoreReach, shoreShooters,
   beastSide, campForce, fight, groundAt, isHungry, leadSide, BUILDING, levelRow,
@@ -603,7 +603,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
   const mission = panel?.kind === "dispatch" ? panel.mission : null;
   const [toX, toY] = mission?.siege ? facePoint(sieges.flatMap(({ id, x, y }) => (id === mission.siege!.id && x !== undefined ? [{ x, y: y! }] : []))[0] ?? player.camp, mission.siege.face) : panel?.kind === "dispatch" ? [panel.target.x, panel.target.y] : [0, 0];
 
-  const questReady = Boolean(quest && questDone(camp, quest)) || CRAFTS.some((id) => dailyReady(camp, id, pace)) || eventsFor(camp, Date.now()).some(eventReady);
+  const questReady = Boolean(quest && questDone(camp, quest)) || homesteadReady(camp) || CRAFTS.some((id) => dailyReady(camp, id, pace)) || eventsFor(camp, Date.now()).some(eventReady);
   /** Các mục ít bấm hơn, mở từ nút Thêm. */
   const others: { name: string; icon: Parameters<typeof Icon>[0]["name"]; dot?: boolean; open: () => void }[] = [
     { name: "Thùng đồ", icon: "kho_do", open: () => setPanel({ kind: "bag" }) },
