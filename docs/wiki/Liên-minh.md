@@ -3,7 +3,7 @@ Liên minh giúp xây nhanh hơn, mở đất, dời trại và được báo đ
 ## Lập và vào liên minh
 
 - Lập cần Bậc Trại 4, tốn 2.000 thức ăn, 2.000 gỗ.
-- Chỉ nhận người cùng phe, tối đa 80 người. Vào liên minh có sẵn thì không cần Bậc Trại.
+- Phe nào cũng vào được, tối đa 80 người. Người cùng liên minh không đánh được nhau. Vào liên minh có sẵn thì không cần Bậc Trại.
 - Ký hiệu 2 đến 4 ký tự, tên 3 đến 24 ký tự. Lúc lập chọn huy hiệu.
 - Từ cao xuống thấp gồm Minh chủ, Phó minh chủ, Trưởng lão, Trụ cột và Thành viên. Từ Trưởng lão trở lên được duyệt người xin vào. Phó minh chủ được thay đổi ba chức danh dưới mình. Minh chủ phải chuyển quyền trước khi rời liên minh.
 - Minh chủ và Phó minh chủ viết thông báo, lời giới thiệu và đặt Bậc Trại tối thiểu để vào, ở mục Quản lý.

@@ -193,7 +193,7 @@ export class Alliances {
   }
 
   canSiege(player: Player, flag: Flag): boolean {
-    return this.of(player.id) !== undefined && player.faction !== this.all.get(flag.ally)!.faction && !flag.first && !this.allied(this.of(player.id)!.id, flag.ally) && isWarLand(flag.x, flag.y) && !this.world.treaties.bound(player.id, flag.ally);
+    return this.of(player.id) !== undefined && player.faction !== this.all.get(flag.ally)!.faction && !flag.first && !this.friendly(this.of(player.id)!.id, flag.ally) && isWarLand(flag.x, flag.y) && !this.world.treaties.bound(player.id, flag.ally);
   }
 
   /** Quân tới chỗ có cờ thì giữ cờ hay hạ cờ. */
@@ -216,8 +216,13 @@ export class Alliances {
     const bloc = this.all.get(a)?.bloc;
     return Boolean(bloc) && this.all.get(b)?.bloc === bloc;
   }
-  friends = (a: string, b: string): boolean => this.allied(this.of(a)?.id, this.of(b)?.id);
-  hasPacts = (): boolean => [...this.all.values()].some((a) => a.bloc);
+  /** Cùng một liên minh hoặc hai liên minh đồng minh. */
+  friendly(a: string | undefined, b: string | undefined): boolean {
+    return (a !== undefined && a === b) || this.allied(a, b);
+  }
+  friends = (a: string, b: string): boolean => this.friendly(this.of(a)?.id, this.of(b)?.id);
+  /** Có đồng minh, hoặc có liên minh nhiều phe: chỉ khi đó mới có thể đang đánh nhau với người phe mình. */
+  hasMixed = (): boolean => [...this.all.values()].some((a) => a.bloc || [...a.members.keys()].some((id) => this.world.players.get(id)!.faction !== a.faction));
   private blocOf(ally: Alliance): Alliance[] { return ally.bloc ? [...this.all.values()].filter((a) => a.bloc === ally.bloc) : [ally]; }
 
   private async offerPact(player: Player, targetId: string, commandId: string): Promise<void> {
@@ -386,7 +391,6 @@ export class Alliances {
     if (this.of(player.id)) throw new CommandError("Bạn đang ở trong một liên minh rồi.");
     const ally = this.all.get(allyId);
     if (!ally) throw new CommandError("Liên minh này không còn nữa.");
-    if (ally.faction !== player.faction) throw new CommandError("Liên minh chỉ nhận người cùng phe.");
     if (marksOf(player.state) < ally.minMarks) throw new CommandError(`Liên minh này chỉ nhận người từ Bậc Trại ${ally.minMarks}.`);
     if (ally.open) return this.admit(ally, player, player, commandId);
     if (ally.requests.size >= MAX_REQUESTS) throw new CommandError("Liên minh này đang có quá nhiều người chờ duyệt.");
@@ -901,10 +905,9 @@ export class Alliances {
   }
 
   browse(viewer: Viewer): void {
-    const { faction } = this.world.players.get(viewer.playerId)!;
     viewer.send({
       t: "alliances",
-      list: [...this.all.values()].filter((a) => a.faction === faction).sort((a, b) => b.members.size - a.members.size).slice(0, 100)
+      list: [...this.all.values()].sort((a, b) => b.members.size - a.members.size).slice(0, 100)
         .map((a) => ({
           ...brief(a), members: a.members.size, open: a.open, asked: a.requests.has(viewer.playerId),
           leader: this.world.players.get([...a.members].find(([, m]) => m.rank === "chu")?.[0] ?? "")?.name ?? "", power: this.power(a), intro: a.intro, minMarks: a.minMarks,

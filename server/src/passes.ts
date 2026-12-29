@@ -87,13 +87,13 @@ export class Passes {
   private lets(g: Gate, faction: Faction, allyId: string | undefined): boolean {
     const { holder } = g;
     if (!holder) return g.broke.includes(faction);
-    if (allyId === holder.id || this.world.alliances.allied(allyId, holder.id)) return true;
+    if (this.world.alliances.friendly(allyId, holder.id)) return true;
     if (faction !== holder.faction) return allyId !== undefined && g.allow.includes(allyId);
     return allyId === undefined ? g.loners : !g.ban.includes(allyId);
   }
   private opens = (g: Gate, player: Player) => {
     const mine = this.world.alliances.of(player.id)?.id;
-    return (this.reachable(g, player.faction) || this.world.alliances.allied(mine, g.holder?.id)) && this.lets(g, player.faction, mine);
+    return (this.reachable(g, player.faction) || this.world.alliances.friendly(mine, g.holder?.id)) && this.lets(g, player.faction, mine);
   };
   private passed(player: Player, ring: Ring): boolean {
     return FACTIONS.some((gate) => this.opens(this.gates.get(key(gate, ring))!, player));
@@ -383,8 +383,10 @@ export class Passes {
 
   private async capture(g: Gate, now: number, winner: PassSide): Promise<void> {
     const a = g.assault!;
-    g.holder = winner;
-    if (!g.broke.includes(winner.faction)) g.broke.push(winner.faction);
+    // Ải Ngoài luôn thuộc phe của cụm đó, dù hội đứng tên do người phe khác lập, để phe nhà không bị khóa cửa.
+    const holder = g.ring === "bien_vien" ? { ...winner, faction: g.gate } : winner;
+    g.holder = holder;
+    if (!g.broke.includes(holder.faction)) g.broke.push(holder.faction);
     Object.assign(g, { wall: 1, ban: [], allow: [], loners: true });
     g.assault = null;
     g.paidDay = gameDay(now, this.world.pace);
@@ -444,7 +446,7 @@ export class Passes {
     else {
       const other = this.world.alliances.byId(target);
       if (!other || other.id === mine.id || !this.reachable(g, other.faction)) throw new CommandError("Không có hội này để duyệt.");
-      const [list, listed] = other.faction === mine.faction ? [g.ban, !allow] : [g.allow, allow];
+      const [list, listed] = other.faction === g.holder.faction ? [g.ban, !allow] : [g.allow, allow];
       const i = list.indexOf(target);
       if (listed && i < 0) list.push(target);
       else if (!listed && i >= 0) list.splice(i, 1);

@@ -55,7 +55,7 @@ import { Speech } from "./ui/Speech.tsx";
 import { BandCard, CartCard, MealQuestion, RegionCard } from "./ui/SpiralCards.tsx";
 import { DeclareCard, LeaveButton, SiegeBanner, SiegePanel, holding, middleWarning } from "./ui/SiegeCards.tsx";
 import { SHORE_HINT } from "./ui/shore.ts";
-import { AlarmBanner, FlagInfo, LandActions, OtherInfo, activeAlarms, canPlant, flagStance } from "./ui/WarCards.tsx";
+import { AlarmBanner, FlagInfo, LandActions, OtherInfo, activeAlarms, canPlant, flagStance, friendly } from "./ui/WarCards.tsx";
 
 interface Target { x: number; y: number; siteId: string | null; flagId?: string; outpostId?: string; otherId?: string; siegeId?: string; region?: Region; bossId?: string; /** Tướng vừa bấm vào ở trận Song Tướng Bùn. */ spot?: number; pass?: { gate: Faction; ring: Ring }; /** Trại của chính mình. */ home?: true }
 /** Nơi đạo quân sắp đi tới. fleet: đi bằng thuyền. raid: đánh đạo quân này của người khác. */
@@ -428,6 +428,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
     camp, faction: player.faction, now: client.now(), pace,
     tile: (x, y) => client.tile(x, y), site: (id) => client.sites.get(id), other: (id) => client.others.get(id),
     ownOutpost: (id) => outposts.some((o) => o.id === id),
+    friend: (tag) => friendly(tag, ally),
   });
   tagged.current = (held, drop) => dragTag(client.getSnapshot().units.find((u) => u.id === held.id) ?? held, drop, dropContext());
   dragged.current = (held, drop, open) => {
@@ -1037,13 +1038,13 @@ function TargetCard({ spiral, passes, seasonEndsAt, rings, target, site, flag, c
   if (other?.kind === "outpost") {
     const guarded = [...client.others.values()].some((o) => o.kind === "army" && o.vx === 0 && o.vy === 0 && Math.floor(o.x) === target.x && Math.floor(o.y) === target.y);
     return (
-      <OtherOutpost other={other} player={player} guarded={guarded} now={now} onClose={onClose} attack={<>
+      <OtherOutpost ally={ally} other={other} player={player} guarded={guarded} now={now} onClose={onClose} attack={<>
         <button className="primary" onClick={() => onDispatch({ title: `Phá ${water ? "trại nổi" : "doanh trại"} của ${other.name}`, grounded: true, attacking: true, fleet: water, crew: strikers })}><Icon name="tan_cong" />{water ? "Chọn thuyền đi phá" : "Chọn quân đi phá"}</button>
       </>} />
     );
   }
   if (other) {
-    const enemy = other.kind === "army" && other.faction !== player.faction && isWarLand(other.x, other.y);
+    const enemy = other.kind === "army" && other.faction !== player.faction && !friendly(other.tag, ally) && isWarLand(other.x, other.y);
     const still = other.vx === 0 && other.vy === 0 && !other.halted;
     const afloat = other.look !== undefined && isShip(other.look);
     const aloft = other.look !== undefined && isFlyer(other.look);

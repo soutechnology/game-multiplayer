@@ -9,7 +9,7 @@ Ký hiệu: ✅ đã có trong game · 🟡 có một phần · 📝 mới là k
 ## ✅ Lập và quản lý liên minh
 
 - Cần Bậc Trại 4, tốn 2.000 thức ăn và 2.000 gỗ. Chọn tên và ký hiệu 2 đến 4 chữ. Màu địa bàn được bốc ngẫu nhiên.
-- Chỉ nhận người cùng phe, tối đa 80 người. Minh chủ chọn cho vào tự do hoặc phải duyệt.
+- Phe nào cũng vào được, tối đa 80 người. Người cùng liên minh không đánh được nhau. Cờ, đất và phe của liên minh tính theo người lập. Minh chủ chọn cho vào tự do hoặc phải duyệt.
 - Tên 3 đến 24 ký tự, ký hiệu 2 đến 4 ký tự. Nhập sai thì màn lập liên minh nói rõ sai ở đâu.
 - **Huy hiệu:** 4 hình khiên, 8 dấu hiệu, minh chủ và Phó minh chủ đổi được.
 - **Hồ sơ:** thông báo cho thành viên (tối đa 300 ký tự), giới thiệu cho người ngoài đọc (tối đa 120 ký tự), Bậc Trại tối thiểu để vào.

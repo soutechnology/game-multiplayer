@@ -74,9 +74,9 @@ function Outside({ allies, camp, run, onBrowse }: Props) {
       <button onClick={() => setCreating(true)}>Lập liên minh mới</button>
       </div>
       <div className="col">
-      <h3>Liên minh trong phe của bạn</h3>
+      <h3>Các liên minh</h3>
       {allies !== null && allies.length > 5 && <label className="field">Tìm theo tên hay ký hiệu<input value={search} onChange={(e) => setSearch(e.target.value)} /></label>}
-      {allies === null ? <p className="muted">Đang tải…</p> : allies.length === 0 ? <p className="muted">Phe bạn chưa có liên minh nào. Hãy là người đầu tiên.</p> : found.length === 0 && <p className="muted">Không có liên minh nào khớp.</p>}
+      {allies === null ? <p className="muted">Đang tải…</p> : allies.length === 0 ? <p className="muted">Chưa có liên minh nào. Hãy là người đầu tiên.</p> : found.length === 0 && <p className="muted">Không có liên minh nào khớp.</p>}
       {found.map((a) => {
         const full = a.members >= ALLIANCE.maxMembers, low = mine < a.minMarks;
         return (
@@ -84,7 +84,7 @@ function Outside({ allies, camp, run, onBrowse }: Props) {
             <Emblem emblem={a.emblem} color={a.color} size={52} />
             <div>
               <strong>[{a.tag}] {a.name}</strong>
-              <small>Minh chủ: {a.leader}. {a.members}/{ALLIANCE.maxMembers} người, lực chiến {num(a.power)}</small>
+              <small>{FACTION_NAME[a.faction]}. Minh chủ: {a.leader}. {a.members}/{ALLIANCE.maxMembers} người, lực chiến {num(a.power)}</small>
               <small className={low ? "warn" : ""}>{a.open ? "Vào tự do" : "Phải chờ duyệt"}{a.minMarks > 0 && `, từ Bậc Trại ${a.minMarks}`}</small>
               {a.intro && <p>{a.intro}</p>}
             </div>
@@ -357,7 +357,7 @@ function Manage({ ally, run }: PageProps) {
       </form>
       <div className="col">
         <h3>Cách vào liên minh</h3>
-        <p>{ally.open ? "Ai cùng phe cũng vào được." : "Người mới phải chờ Trưởng lão trở lên duyệt."}</p>
+        <p>{ally.open ? "Phe nào cũng vào được." : "Người mới phải chờ Trưởng lão trở lên duyệt."}</p>
         <button onClick={() => run({ t: "allyOpen", open: !ally.open })}>{ally.open ? "Chuyển sang phải duyệt" : "Cho vào tự do"}</button>
         <h3>Huy hiệu</h3>
         <EmblemPicker value={ally.emblem} color={ally.color} onChange={(emblem) => void run({ t: "allyProfile", emblem })} />

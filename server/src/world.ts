@@ -1321,7 +1321,7 @@ export class World {
   /** Chỗ duy nhất quyết định người này có được đánh người kia không: null là được, không thì là lý do. */
   refusal(player: Player, target: Player): string | null {
     if (player.faction === target.faction) return "Không đánh được người cùng phe.";
-    if (this.alliances.friends(player.id, target.id)) return "Hai liên minh đang là đồng minh, không đánh nhau được.";
+    if (this.alliances.friends(player.id, target.id)) return "Người cùng liên minh hoặc đồng minh thì không đánh nhau được.";
     return this.treaties.peace(player, target) ? "Hai bên đang có hiệp định đầu hàng, chưa đánh nhau được." : null;
   }
 
@@ -1877,7 +1877,6 @@ export class World {
 
   /** Đã là đồng minh thì dừng mọi việc đang đánh nhau: trận dở tính tới lúc này, quân đang kéo tới thì quay về. */
   private async truce(): Promise<void> {
-    if (!this.alliances.hasPacts()) return;
     for (const player of this.players.values()) {
       for (const unit of player.units.values()) {
         const army = unit.army;
@@ -1889,7 +1888,7 @@ export class World {
             const mine = change.army!;
             const { task } = mine;
             if (task.kind !== "duel") {
-              draft.reports.push(this.note(draft, change, "Đã kết đồng minh với bên kia. Quân đang quay về."));
+              draft.reports.push(this.note(draft, change, "Bên kia giờ là người cùng liên minh hoặc đồng minh. Quân đang quay về."));
               return this.goHome(player, change, draft.now);
             }
             const { loot: _l, robbed: _r, netted: _n, darted: _d, seize: _s, resume: _m, ...battle } = mine.battle!;
@@ -1917,7 +1916,7 @@ export class World {
     if (!march) return false;
     if (task.kind === "raid") return friend(this.ownerOf(task.unit)?.player.id);
     if (task.kind === "storm") return friend(this.outposts.get(task.outpost)?.owner);
-    if (task.kind === "siege") return this.alliances.allied(this.alliances.of(player.id)?.id, this.alliances.flag(task.flag)?.ally);
+    if (task.kind === "siege") return this.alliances.friendly(this.alliances.of(player.id)?.id, this.alliances.flag(task.flag)?.ally);
     return false;
   }
 
@@ -2662,7 +2661,7 @@ export class World {
     this.bosses.tick(now);
     this.passes.tick(now);
     this.countGarrisons();
-    if (!this.warring && (this.hasWar() || this.alliances.hasPacts())) {
+    if (!this.warring && (this.hasWar() || this.alliances.hasMixed())) {
       this.warring = true;
       this.inCouncil(() => this.warStep()).catch(logError).finally(() => { this.warring = false; });
     }
@@ -2752,7 +2751,7 @@ export class World {
     if (!site?.mine || site.content.kind !== "node" || !this.sites.isShown(site, draft.now)) return;
     const armies: Extract<Report, { kind: "recon" }>["armies"] = [];
     for (const other of this.players.values()) {
-      if (other.faction === player.faction) continue;
+      if (other.faction === player.faction || this.alliances.friends(player.id, other.id)) continue;
       for (const { army, march, x: ux, y: uy } of other.units.values()) {
         if (!army || march || Math.floor(ux) !== x || Math.floor(uy) !== y) continue;
         const { task, harvest, load } = army;

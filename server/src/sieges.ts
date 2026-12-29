@@ -237,7 +237,7 @@ export class Sieges {
 
   async step(now: number): Promise<void> {
     for (const siege of [...this.all.values()]) {
-      if (this.world.alliances.allied(siege.ally, this.world.alliances.of(siege.owner)?.id)) await this.spare(siege, `Đã kết đồng minh, cuộc vây ${name(this.owner(siege))} dừng lại.`, undefined, undefined, false);
+      if (this.world.alliances.friendly(siege.ally, this.world.alliances.of(siege.owner)?.id)) await this.spare(siege, `Hai bên đã về một phía, cuộc vây ${name(this.owner(siege))} dừng lại.`, undefined, undefined, false);
       else if (now >= siege.closesAt) await this.close(siege);
       else if (now >= siege.opensAt) await this.press(siege, now);
     }

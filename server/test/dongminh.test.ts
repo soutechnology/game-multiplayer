@@ -47,4 +47,21 @@ describe("đồng minh", () => {
     await an2.until(() => state(an2)!.pact.leaveAt !== null, 20_000);
     expect(state(an2)!.pact.allies).toHaveLength(1);
   }, 120_000);
+
+  it("phe khác vào chung liên minh thì không đánh nhau được", async () => {
+    const [an, dich] = await crowd(1, ["Anh", "sa_lu"], ["Dich", "lam_uoc"]) as [Device, Device];
+    const spot = await openGround();
+    let [a, d] = ["", ""];
+    await reboot(async () => {
+      a = await putArmy(idOf(an), spot.x + 1, spot.y, 100);
+      d = await putArmy(idOf(dich), spot.x, spot.y, 100);
+      await clearFog();
+    });
+    const [an1, dich1] = await Promise.all(["Anh", "Dich"].map(login)) as [Device, Device];
+    expect(await an1.command({ t: "allyStarter" })).toBeNull();
+    await an1.until(() => state(an1) !== null);
+    expect(await dich1.command({ t: "allyJoin", ally: state(an1)!.id })).toBeNull();
+    await dich1.until(() => state(dich1) !== null);
+    expect(await an1.command({ t: "march", unitId: a, x: spot.x, y: spot.y, raid: d })).toMatch(/cùng liên minh/);
+  }, 60_000);
 });

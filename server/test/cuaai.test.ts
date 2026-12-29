@@ -120,7 +120,7 @@ describe("cửa ải", () => {
 
   it("ải phía sau đã mất thì quân ở trong phải phá vây mới về được", () => {
     const passes = new Passes({
-      terrain: { nearest: () => null }, settings: { get: () => ({ bat: true }) }, alliances: { of: () => undefined, allied: () => false },
+      terrain: { nearest: () => null }, settings: { get: () => ({ bat: true }) }, alliances: { of: () => undefined, friendly: () => false },
     } as unknown as World);
     const [x, y] = passAim("sa_lu", "bien_vien");
     const player = { id: "a", faction: "sa_lu", camp: { x: Math.round(x * 1.1), y: Math.round(y * 1.1) } } as unknown as Player;
