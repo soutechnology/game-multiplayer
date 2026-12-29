@@ -212,7 +212,7 @@ export type Post = { kind: "guard" | "siege"; flag: string } | { kind: "camp"; s
 export type Task =
   /** Đang đi tới để làm việc, hoặc đang làm khi `until` khác null. */
   | { kind: "gather"; site: string; resource: Good; since: number | null; until: number | null }
-  | { kind: "fight"; site: string; beast: Beast; bandit?: true; level: number; since: number | null; until: number | null; battle: BattleView | null }
+  | { kind: "fight"; site: string; beast: Beast; bandit?: true; alpha?: true; level: number; since: number | null; until: number | null; battle: BattleView | null }
   /** Tới giữ cờ của liên minh mình, hoặc tới hạ cờ của phe khác. */
   | { kind: "guard"; flag: string }
   | { kind: "siege"; flag: string }
@@ -279,7 +279,7 @@ export type Site = { id: string; x: number; y: number; level: number; busy: bool
   | { kind: "node"; resource: Good; points: number; max: number; mine?: MineInfo }
   | { kind: "ruin"; name: string; faction: Faction; by: string; at: number }
   /** bandit: Đám Cướp Đói, đánh như một bầy thú. */
-  | { kind: "beast"; beast: Beast; bandit?: true }
+  | { kind: "beast"; beast: Beast; bandit?: true; /** Bầy đầu đàn. */ alpha?: true }
   /** Bến Thuyền chung của một phe. */
   | { kind: "dock"; name: string; faction: Faction }
 );
@@ -289,7 +289,7 @@ export interface Haul { resource: Good; amount: number; gems: number }
 
 export interface Solo { hp: number; loss: number }
 export type Report = { id: string; at: number; x: number; y: number } & (
-  | { kind: "battle"; /** Mã trong sổ trận của máy chủ, để tra lại khi có lỗi. */ /** Gọi quân rút giữa trận. */ truce?: true; battle?: string; /** Tướng đi một mình: máu lúc vào trận và phần máu đã mất. */ solo?: Solo; /** Chủ tướng dẫn đạo quân mình. */ chief?: General; beast: Beast; bandit?: true; level: number; won: boolean; sent: Troops; fallen: Troops; /** Lính gục được hồi lại ngay sau trận. */ revived?: number; enemy: Troops; history: [number, number][]; /** Trận cũ ghi trước bản này không có. */ end?: BattleEnd; reward: Partial<Record<Resource, number>>; minutes: number; shards?: Record<Rarity, number>; orders?: BattleOrder[]; lost?: General[]; grave?: General[] }
+  | { kind: "battle"; /** Mã trong sổ trận của máy chủ, để tra lại khi có lỗi. */ /** Gọi quân rút giữa trận. */ truce?: true; battle?: string; /** Tướng đi một mình: máu lúc vào trận và phần máu đã mất. */ solo?: Solo; /** Chủ tướng dẫn đạo quân mình. */ chief?: General; beast: Beast; bandit?: true; alpha?: true; level: number; won: boolean; sent: Troops; fallen: Troops; /** Lính gục được hồi lại ngay sau trận. */ revived?: number; enemy: Troops; history: [number, number][]; /** Trận cũ ghi trước bản này không có. */ end?: BattleEnd; reward: Partial<Record<Resource, number>>; minutes: number; shards?: Record<Rarity, number>; orders?: BattleOrder[]; lost?: General[]; grave?: General[] }
   | { kind: "duel"; /** Trận dừng giữa chừng vì hai bên đã là đồng minh. */ truce?: true; battle?: string; end?: BattleEnd; solo?: Solo; chief?: General; orders?: BattleOrder[]; foe: Foe; won: boolean; sent: Troops; fallen: Troops; revived?: number; enemy: number; enemyLeft: number; dead?: number; /** Tướng tử trận, và tướng vừa trọng thương. */ lost?: General[]; grave?: General[]; looted?: Haul; robbed?: Haul; /** Thắng xong ở lại khai thác mỏ, dù là bên chiếm hay bên giữ. */ seized?: true }
   /** Trinh sát vừa tới một mỏ lớn. held: số hàng đạo đó đang giữ lúc nhìn. */
   | { kind: "recon"; resource: Good; armies: { name: string; tag: string | null; faction: Faction; soldiers: number; gathering: boolean; held: number }[] }

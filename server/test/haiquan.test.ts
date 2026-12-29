@@ -370,11 +370,13 @@ describe("tướng", () => {
   it("dẫn quân đi đánh thú: được kinh nghiệm, mảnh. Trận chóng vánh tướng vẫn kịp ra lệnh. Thua thì mất máu", async () => {
     const [first] = await crowd(1, ["ChuTuong", "lam_uoc"]) as [Device];
     const { terrain, seed, radius } = await terrainNow();
-    const [beast, other] = new Sites(terrain, seed, radius, 1).near(0, 520, 120).filter((s) => s.content.kind === "beast" && terrain.onMainland(s.x, s.y));
+    const [beast, other] = new Sites(terrain, seed, radius, 1).near(0, 520, 120).filter((s) => s.content.kind === "beast" && !s.alpha && terrain.onMainland(s.x, s.y));
     const leaders = { chief: "kieu_thanh_moc" };
     let [strong, weak] = ["", ""];
     await reboot(async () => {
       await clearFog();
+      // Mở sẵn mọi cấp bầy, vì bài này không xét luật mở cấp.
+      await sql.query("update camps set stats = jsonb_set(stats, '{bestBeast}', '15')");
       strong = await put(idOf(first), beast!.x, beast!.y, { "vach_da:2": 6_000 }, { leaders });
       weak = await put(idOf(first), other!.x, other!.y, { "vach_da:1": 1 }, { leaders });
     }, 200);

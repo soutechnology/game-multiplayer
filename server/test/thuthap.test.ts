@@ -53,3 +53,22 @@ describe("dò tiếp", () => {
     expect(await device.command({ t: "explore", unitId: army(device)!.id })).toBe("Chỉ trinh sát mới đi dò mây được.");
   }, 60_000);
 });
+
+describe("đất lớn theo trại", () => {
+  it("trại cỡ lớn thì bầy và bãi quanh trại lên cấp", async () => {
+    const before = await ready("TraiNho");
+    // Cấp trung bình của bầy quanh trại.
+    const average = (d: Device) => {
+      const { camp } = d.all("welcome")[0]!.player;
+      const near = [...d.sites.values()].filter((s) => s.kind === "beast" && !s.alpha && Math.hypot(s.x - camp.x, s.y - camp.y) < 40);
+      return near.reduce((n, s) => n + s.level, 0) / near.length;
+    };
+    const was = average(before);
+    await reboot(async () => { await sql.query(`update camps set craft = jsonb_set(jsonb_set(craft, '{ranks,quay_quan}', '18'), '{ranks,hai_luom}', '18')`); }, PACE);
+    const after = await login("TraiNho");
+    after.send({ t: "view", x0: -20, y0: -20, x1: 20, y1: 20 });
+    await after.until(() => after.sites.size > 0);
+    // Trại cỡ 17 thì quanh đó chủ yếu là bầy cấp 9 đến 11.
+    expect(average(after)).toBeGreaterThan(Math.max(was + 2, 8));
+  });
+});
