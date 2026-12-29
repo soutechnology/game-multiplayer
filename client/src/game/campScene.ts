@@ -11,6 +11,7 @@ import { isRigged, loadRig, rigStage } from "./rigStage.ts";
 import { RigBody } from "./rigWear.ts";
 import { CAMP_FLAT, CampGround } from "./campGround.ts";
 import { door, walk, workPosts, type Post } from "./campPaths.ts";
+import { CampWall, type WallTier } from "./campWall.ts";
 
 /** Trong cảnh, một ô rộng 100 điểm. Phóng to thu nhỏ bằng cách co cả cảnh. */
 const UNIT = 100;
@@ -42,7 +43,7 @@ export interface CampHouse {
   /** Đang cầm trên tay để đặt chỗ. */
   held: "fits" | "blocked" | null;
 }
-export interface CampLook { plot: number; faction: Faction; houses: readonly CampHouse[]; grid: boolean; /** Mã các loại lính đi lại trong trại. */ people: readonly string[] }
+export interface CampLook { plot: number; faction: Faction; houses: readonly CampHouse[]; grid: boolean; wall: WallTier; /** Mã các loại lính đi lại trong trại. */ people: readonly string[] }
 
 interface House { scaffold?: Sprite[]; root: Container; body: Sprite; ghost: Sprite; tint: Sprite; flames: { sprite: Sprite; phase: number }[]; glows: { sprite: Sprite; phase: number; size: number }[]; light: Sprite | null; banners: { cloth: Sprite; tint: Sprite; phase: number }[]; shot: Shot; key: string; view: CampHouse }
 interface Walker { root: Container; body: Sprite; tint: Sprite; shade: Sprite; code: string; model: Model | null; path: [number, number][]; step: number; rest: number; dir: number; speed: number; phase: number; /** Chỗ làm đang giữ, tới nơi thì vung búa. */ post: (Post & { house: Building }) | null; rig: RigBody | null; heading: number }
@@ -62,6 +63,7 @@ export class CampScene {
   private readonly motes: Particles;
   private readonly ground: CampGround;
   private readonly houses = new Map<Building, House>();
+  private readonly wall = new CampWall(this.things);
   private readonly pending = new Set<string>();
   private scaffold: Texture | null = null;
   private readonly art = new Map<string, Texture>();
@@ -144,7 +146,8 @@ export class CampScene {
 
   show(look: CampLook): void {
     this.look = look;
-    const placed = look.houses.filter((h) => !h.held);
+    this.wall.show(look.plot, look.wall, !look.houses.some((h) => h.id === "tuong"));
+    const placed = look.houses.filter((h) => !h.held && h.id !== "tuong");
     const laid = `${look.plot}|${placed.map((h) => `${h.id},${h.x},${h.y}`).join("|")}`;
     if (laid !== this.laid) {
       this.laid = laid;
@@ -423,6 +426,8 @@ export class CampScene {
         const flip = hash(x, y, 4) > 0.5;
         const size = 0.85 + hash(x, y, 6) * 0.4;
         const south = cy > plot - 1;
+        // Chừa dải đất dưới chân tường.
+        if (cx > -1.5 && cx < plot + 1.5 && cy > -1 && cy < plot + 4.3 && !(cx > 0.1 && cx < plot - 0.1 && cy > 0.2 && cy < plot - 0.2)) continue;
         if (out > (south ? 2.4 : 1.1)) {
           if (roll < 0.34) plant(kinds[Math.floor(hash(x, y, 7) * (out > 2 ? 5 : 8))]!, cx, cy, size, flip);
           else if (roll < 0.52) plant(hash(x, y, 7) > 0.5 ? "bui_1" : "bui_2", cx, cy, size, flip);
@@ -464,7 +469,7 @@ export class CampScene {
   /** Người đi từ cửa nhà này sang cửa nhà khác, tới nơi thì đứng nghỉ một lát. */
   private stroll(w: Walker, now: number, dt: number): void {
     if ((!w.model && !w.rig) || !this.look) return;
-    const houses = this.look.houses.filter((h) => !h.held);
+    const houses = this.look.houses.filter((h) => !h.held && h.id !== "tuong");
     // Nhà dựng xong thì thợ bỏ chỗ đi làm việc khác.
     if (w.post && !houses.some((h) => h.id === w.post!.house && (h.working || YARDS.has(h.id)))) [w.post, w.rest] = [null, 0];
     if (!w.path.length || w.step >= w.path.length - 1) {

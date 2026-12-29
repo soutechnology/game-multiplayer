@@ -78,7 +78,7 @@ export type Building = (typeof BUILDINGS)[number];
  */
 export const BUILDING: Record<Building, { name: string; craft?: "hai_luom" | "san_danh" | "che_tac" | "do_duong" | "quay_quan"; marks?: number; single?: true; cost: number; size: number; at: readonly [number, number]; use: string }> = {
   nha_chinh: { name: "Lều Thủ Lĩnh", single: true, cost: 1, size: 4, at: [8, 7], use: "Nơi nâng Bậc Trại. Bậc càng cao thì trại càng to: thêm đạo quân, thêm lính mỗi đạo và thêm chỗ ở." },
-  tuong: { name: "Hàng Rào Cọc", craft: "san_danh", marks: 3, cost: 0.4, size: 4, at: [8, 16], use: "Giữ trại khi bị vây. Rào càng lớn thì địch phá càng lâu." },
+  tuong: { name: "Hàng Rào Trại", craft: "san_danh", marks: 3, cost: 0.4, size: 4, at: [8, 16], use: "Giữ trại khi bị vây. Rào càng lớn thì địch phá càng lâu." },
   ruong: { name: "Bãi Hái Lượm", craft: "hai_luom", cost: 0.1, size: 3, at: [1, 1], use: "Cho thức ăn đều đặn, cả khi bạn thoát game." },
   xuong_go: { name: "Bãi Đốn Gỗ", craft: "hai_luom", cost: 0.1, size: 3, at: [6, 1], use: "Cho gỗ đều đặn, cả khi bạn thoát game." },
   mo_da: { name: "Bãi Đá", craft: "hai_luom", marks: 4, cost: 0.1, size: 3, at: [11, 1], use: "Cho đá đều đặn. Từ Bậc Trại 7 thì cần đá." },

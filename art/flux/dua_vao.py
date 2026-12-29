@@ -93,6 +93,7 @@ def co_bay(tranh, rong=96):
 def nha(vao, cu, ra):
     M = json.load(open(f'{cu}/cong_trinh/cong_trinh.json')); le = 40; vach_to(vao, cu, M); TEN = {'dai_tuong_1': 'dai_tuong_3', 'nha_lien_minh_1': 'nha_lien_minh_3'}
     for k, s in M.items():
+        if k.startswith('tuong_'): continue  # tường trại do goi_rao.py đóng gói
         t = mang(Image.open(f'{vao}/{TEN.get(k, k)}.png')); c = s.pop('hinh') if 'hinh' in s else mang(Image.open(f'{cu}/cong_trinh/{k}.webp')); iou, R, dt = dat(t, c, le); R = tan_mep(R, 26, t, dt); tr, den, lua = den_len(R, c, le, s.get('lua', []), s.get('sang', []), .22 if k.startswith('mo_quang') else 0); b = hop(tr[..., 3]); o = lambda p: [round(p[0] - b[0], 1), round(p[1] - b[1], 1), p[2]]; cu_lua = s.get('lua', [])
         ghi(anh(tr[b[1]:b[3], b[0]:b[2]]), f'{ra}/cong_trinh/{k}.webp')
         if s['mau']:

@@ -66,7 +66,7 @@ export const CHAPTERS: readonly Chapter[] = [
   { name: "Quân mạnh hơn", trips: 3, quests: [
     build("hoc_vien", "Dựng Vòng Kể Chuyện", "Thú lớn mạnh hơn quân mình. Người già biết cách ghè đá sắc hơn."),
     build("trai_cung", "Dựng Bãi Tập Ném", "Đánh gần thì bị khắc chế. Cần người đánh được từ xa."),
-    build("tuong", "Dựng Hàng Rào Cọc", "Trại trống trải, đêm đến thú vào được."),
+    build("tuong", "Dựng Hàng Rào Trại", "Trại trống trải, đêm đến thú vào được."),
     marks(10, "Lên Bậc Trại 10", "Trại đủ lớn mới nuôi được lính bậc 2.", { luong: 7_000, go: 7_000, da: 3_500 }),
     { id: "tier_2", title: "Học Ghè đá để mở lính bậc 2", why: "Mũi giáo gỗ không xuyên được mai cua đất.", goal: { kind: "tier", tier: 2 } },
     stat("trainedTier2", 200, "Luyện 200 lính bậc 2", "Học xong thì phải tập cho quen tay."),
