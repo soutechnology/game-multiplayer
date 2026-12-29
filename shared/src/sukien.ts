@@ -109,22 +109,56 @@ export const seasonEvents = (season: Season, start = 1): SeasonEvent[] => CALEND
   ];
 });
 
+/**
+ * Săn kho mỗi ngày: xoay vòng bảy chủ đề, mỗi ngày ba mốc. Mảnh trang bị là món đi săn, gom sáu mảnh đổi được một món Tốt.
+ * Để không lạm phát: thưởng mỗi người một ngày là cố định, tài nguyên tính bằng chuyến theo cỡ trại, ngày nào bỏ thì mất, không dồn sang hôm sau.
+ */
+const HUNTS: readonly (readonly [string, EventGoal, readonly [number, number, number]])[] = [
+  ["Ngày Săn Thú", "wins", [3, 6, 12]],
+  ["Ngày Gom Của", "trips", [2, 5, 9]],
+  ["Ngày Điểm Binh", "trained", [30, 100, 250]],
+  ["Ngày Dò Đáy", "scouted", [10, 25, 50]],
+  ["Ngày Trại Sạch", "tidied", [1, 2, 3]],
+  ["Ngày Đoàn Xe", "trips", [3, 6, 12]],
+  ["Ngày Đại Săn", "wins", [5, 10, 18]],
+];
+export const HUNT_TIERS = [
+  { chuyen: 0.3, phut: 5, manh: 0, do_manh: 0 },
+  { chuyen: 0.4, phut: 10, manh: 1, do_manh: 0 },
+  { chuyen: 0.6, phut: 15, manh: 2, do_manh: 1 },
+] as const;
+const HUNT_ID = /^san_\d+_\d$/;
+export const isHunt = (e: Pick<SeasonEvent, "id">): boolean => HUNT_ID.test(e.id);
+type Hunt = SeasonEvent & { do_manh?: number };
+/** Ba mốc của ngày thứ `day` của máy chủ, đã nhân hệ số của quản trị viên. */
+export function huntOf(day: number, scale = 1): Hunt[] {
+  if (day < 1) return [];
+  const [ten, viec, goals] = HUNTS[(day - 1) % HUNTS.length]!;
+  return HUNT_TIERS.map((t, i) => ({
+    id: `san_${day}_${i + 1}`, ten: `${ten}, mốc ${i + 1}`, viec, moc: goals[i]!, ngay: day, so_ngay: 1, bat: true, lenh: 0,
+    chuyen: Math.round(t.chuyen * scale * 100) / 100, phut: Math.round(t.phut * scale), manh: Math.round(t.manh * scale), do_manh: t.do_manh,
+  }));
+}
+const HuntSetting = z.object({ bat: z.boolean(), he_so: range("Hệ số thưởng săn kho", 0.25, 3) }).default({ bat: true, he_so: 1 });
+const hunts = (day: number): Hunt[] => (live.setting.hang_ngay?.bat ? huntOf(day, live.setting.hang_ngay.he_so) : []);
+
 const EVENT_CAP = { chuyen: 6, phut: 40, manh: 3, lenh: 1 };
 export const EventSetting = z.object({
   bat: z.boolean(),
+  hang_ngay: HuntSetting,
   /** Trần mỗi người mỗi tuần, cộng mọi sự kiện. */
   /** Trần cũ lưu từ trước chưa có ô lệnh thì được một cái mỗi tuần. */
   tran: Reward.extend({ lenh: Reward.shape.lenh.unwrap().default(EVENT_CAP.lenh) }),
   danh_sach: z.array(SeasonEvent).max(EVENT_MAX.list, `Tối đa ${EVENT_MAX.list} sự kiện.`)
     .refine((list) => new Set(list.map((e) => e.id)).size === list.length, "Hai sự kiện đang trùng mã."),
 }).refine((s) => s.danh_sach.every((e) => e.chuyen <= s.tran.chuyen && e.phut <= s.tran.phut && e.manh <= s.tran.manh && e.lenh <= s.tran.lenh), "Thưởng của một sự kiện không được vượt trần mỗi tuần.")
-  .default({ bat: true, tran: EVENT_CAP, danh_sach: seasonEvents("xuan") });
+  .default({ bat: true, hang_ngay: { bat: true, he_so: 1 }, tran: EVENT_CAP, danh_sach: seasonEvents("xuan") });
 export type EventSetting = z.infer<typeof EventSetting>;
 
 /** Tiến độ và phần đã nhận của một người. got theo mã sự kiện kèm ngày mở, used theo tuần của máy chủ. */
 export interface EventProgress { got: Record<string, { have: number; claimed?: true }>; used: Record<string, EventReward> }
 
-let live: { setting: EventSetting; openedAt: number; pace: number } = { setting: { bat: false, tran: EVENT_CAP, danh_sach: [] }, openedAt: 0, pace: 1 };
+let live: { setting: EventSetting; openedAt: number; pace: number } = { setting: { bat: false, hang_ngay: { bat: false, he_so: 1 }, tran: EVENT_CAP, danh_sach: [] }, openedAt: 0, pace: 1 };
 /** Máy chủ và máy người chơi gọi khi khởi động và mỗi khi quản trị viên đổi. */
 export function applyEvents(setting: EventSetting, openedAt: number, pace: number): void { live = { setting, openedAt, pace }; }
 export const eventSetting = (): EventSetting => live.setting;
@@ -139,7 +173,12 @@ const running = (e: SeasonEvent, day: number) => day >= e.ngay && day < e.ngay +
 export function tally(camp: CampState, goal: EventGoal, count: number, at = camp.at): void {
   if (!live.setting.bat || count <= 0) return;
   const day = eventDay(at);
-  for (const e of live.setting.danh_sach) {
+  // Săn kho cũ quá hạn nhận thì bỏ, để sổ của trại không dài mãi.
+  for (const key of Object.keys(camp.events.got)) {
+    const [id, opened] = key.split("@");
+    if (HUNT_ID.test(id!) && Number(opened) + EVENT_GRACE < day) delete camp.events.got[key];
+  }
+  for (const e of [...live.setting.danh_sach, ...hunts(day)]) {
     if (!e.bat || e.viec !== goal || !running(e, day)) continue;
     const entry = (camp.events.got[keyOf(e)] ??= { have: 0 });
     entry.have = Math.min(e.moc, entry.have + count);
@@ -149,18 +188,20 @@ export function tally(camp: CampState, goal: EventGoal, count: number, at = camp
 export interface EventView {
   event: SeasonEvent; have: number; claimed: boolean;
   state: "sap_toi" | "dang_mo" | "da_dong";
-  /** Phần còn nhận được sau khi trừ trần tuần. */
-  reward: EventReward;
+  /** Phần còn nhận được sau khi trừ trần tuần. do_manh: mảnh trang bị, chỉ săn kho mỗi ngày có. */
+  reward: EventReward & { do_manh?: number };
 }
 function viewOf(camp: CampState, event: SeasonEvent, day: number): EventView {
   const entry = camp.events.got[keyOf(event)];
   const used = camp.events.used[weekOf(event)] ?? { chuyen: 0, phut: 0, manh: 0, lenh: 0 };
   // Trại lưu từ trước chưa có ô lệnh trong phần đã nhận.
-  const left = (k: keyof EventReward) => Math.max(0, Math.min(event[k], live.setting.tran[k] - (used[k] ?? 0)));
+  // Săn kho có mức cố định mỗi ngày, không tính vào trần tuần.
+  const hunt = isHunt(event);
+  const left = (k: keyof EventReward) => hunt ? event[k] : Math.max(0, Math.min(event[k], live.setting.tran[k] - (used[k] ?? 0)));
   return {
     event, have: Math.min(event.moc, entry?.have ?? 0), claimed: entry?.claimed ?? false,
     state: day < event.ngay ? "sap_toi" : running(event, day) ? "dang_mo" : "da_dong",
-    reward: { chuyen: left("chuyen"), phut: left("phut"), manh: left("manh"), lenh: left("lenh") },
+    reward: { chuyen: left("chuyen"), phut: left("phut"), manh: left("manh"), lenh: left("lenh"), ...(hunt && { do_manh: (event as Hunt).do_manh ?? 0 }) },
   };
 }
 /** Sự kiện đang mở, vừa đóng mà còn thưởng chưa nhận, và vài sự kiện sắp tới. */
@@ -168,8 +209,10 @@ export function eventsFor(camp: CampState, now: number, upcoming = 2): EventView
   if (!live.setting.bat) return [];
   const day = eventDay(now);
   const all = live.setting.danh_sach.filter((e) => e.bat).sort((a, b) => a.ngay - b.ngay).map((e) => viewOf(camp, e, day));
+  const open = (v: EventView) => v.state === "dang_mo" || (v.state === "da_dong" && !v.claimed && v.have >= v.event.moc && day < v.event.ngay + v.event.so_ngay + EVENT_GRACE);
   return [
-    ...all.filter((v) => v.state === "dang_mo" || (v.state === "da_dong" && !v.claimed && v.have >= v.event.moc && day < v.event.ngay + v.event.so_ngay + EVENT_GRACE)),
+    ...[...hunts(day - 1), ...hunts(day)].map((e) => viewOf(camp, e, day)).filter(open),
+    ...all.filter(open),
     ...all.filter((v) => v.state === "sap_toi").slice(0, upcoming),
   ];
 }
@@ -188,7 +231,9 @@ export function claimEvent(camp: CampState, id: string, now: number): string | n
   camp.speedupMinutes += reward.phut;
   camp.leaders.shards.su_thi += reward.manh;
   camp.moveOrders += reward.lenh;
+  camp.leaders.gear.pieces += reward.do_manh ?? 0;
   camp.events.got[keyOf(event)]!.claimed = true;
+  if (isHunt(event)) return null;
   const used = (camp.events.used[weekOf(event)] ??= { chuyen: 0, phut: 0, manh: 0, lenh: 0 });
   used.chuyen += reward.chuyen;
   used.phut += reward.phut;
