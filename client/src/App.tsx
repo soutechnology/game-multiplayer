@@ -10,6 +10,7 @@ import { Landing } from "./site/Landing.tsx";
 import { Muster } from "./site/Muster.tsx";
 import { isSitePage, type SitePage } from "./site/pages/SiteNav.tsx";
 import { SoundToggle } from "./site/SoundToggle.tsx";
+import { Rotate } from "./ui/Rotate.tsx";
 import { FirstLoading } from "./ui/FirstLoading.tsx";
 
 /** Giữ nhạc nền tắt khi tiết kiệm dữ liệu hoặc mạng quá chậm. */
@@ -36,7 +37,7 @@ const PAGES = { "#tham-gia": "join", "#dang-nhap": "login" } as const;
 const pageNow = (): "join" | "login" | "landing" | SitePage => (isSitePage(location.hash) ? location.hash : PAGES[location.hash as keyof typeof PAGES] ?? (isApp(navigator.userAgent) ? "join" : "landing"));
 
 export function App() {
-  /** Điện thoại chưa vào chơi được thì luôn đứng ở trang giới thiệu, bảng ghi danh thành lời báo. */
+  /** App chưa mở thì luôn đứng ở trang giới thiệu, bảng ghi danh thành lời báo. */
   const [blocked] = useState(phoneBlocked);
   const [saved, setToken] = useState(savedToken.get);
   const token = blocked ? null : saved;
@@ -66,12 +67,22 @@ export function App() {
   /** Chơi thử kín: chưa đăng nhập thì phải qua cổng mã mời mới thấy trang trong. */
   const gate = useGate(!token);
 
-  if (token && choosing) return <FactionPage token={token} onStarted={(result) => { savedToken.set(result.token); setToken(result.token); mark(false); }} onSignedOut={signedOut} />;
+  if (token && choosing) {
+    return (
+      <>
+        <FactionPage token={token} onStarted={(result) => { savedToken.set(result.token); setToken(result.token); mark(false); }} onSignedOut={signedOut} />
+        <Rotate />
+      </>
+    );
+  }
   if (token) {
     return (
-      <Suspense fallback={<FirstLoading text="Đang tải trò chơi…" />}>
-        <GameScreen key={token} token={token} onSignedOut={signedOut} onChoosing={mustChoose} />
-      </Suspense>
+      <>
+        <Suspense fallback={<FirstLoading text="Đang tải trò chơi…" />}>
+          <GameScreen key={token} token={token} onSignedOut={signedOut} onChoosing={mustChoose} />
+        </Suspense>
+        <Rotate />
+      </>
     );
   }
   const signedIn = (result: AuthResult) => {

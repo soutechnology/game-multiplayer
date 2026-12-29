@@ -10,7 +10,7 @@
 | --- | --- |
 | Trang giới thiệu | Trang đầu, ghi danh và đăng nhập dùng tranh tĩnh hai đạo quân giao tranh trên bãi triều ban đêm do FLUX 3.1 vẽ, có khung ngang và dọc. Phim mở màn chỉ phát khi người chơi chọn xem trong Thư viện. Người chơi ghi danh bằng tên và mật khẩu, xác nhận điều khoản và chính sách. Phần dưới trang giới thiệu ba vùng độ sâu, năm phe và các loại quân. Có thanh menu tới sáu trang đọc thêm, điện thoại nào cũng xem được: Phe phái, Tướng lĩnh, Binh lính (quân chung, quân vùng, thuyền, quân bay, thú và trùm), Lối chơi, Sổ vật phẩm và Thư viện phim, tranh. Hình nhân vật trên các trang là hình tĩnh ở `assets/web/nv` |
 | Trang chọn phe | Mở sau khi tạo tài khoản. Mỗi phe có thủ lĩnh 3D ra đòn trước cảnh quê nhà cử động (nắng và lá, gió cỏ và bụi, sóng biển, tinh thể, bão cát; máy yếu thì cảnh đứng yên), bảng lợi và hại lấy từ bảng chỉ số, tướng cùng quê, quân hợp đất nhà kèm hình và sức. Phe đang đông thì tạm khóa. Chọn xong phe thì chọn tướng đầu tiên và nghề cũ rồi vào game. Bỏ dở thì lần sau đăng nhập vào lại đúng trang này |
-| Tài khoản | Đăng ký, đăng nhập, chơi cùng lúc trên máy tính và app điện thoại, hai bên thấy như nhau. Beta mở trên máy tính trước: điện thoại chỉ thấy lời báo sẽ mở sau, tới khi máy chủ đặt `PHONE_PLAY=app` |
+| Tài khoản | Đăng ký, đăng nhập, chơi cùng lúc trên máy tính và điện thoại, hai bên thấy như nhau. Điện thoại chơi bằng trình duyệt và phải xoay ngang. App điện thoại chỉ thấy lời báo sẽ mở sau, tới khi máy chủ đặt `PHONE_PLAY=app` |
 | Nhiều thế giới | Thế giới đầy thì tự mở thế giới kế tiếp cho người đăng ký sau, đăng nhập tự về đúng thế giới của mình |
 | Nhân vật | Chọn tên, một trong 5 phe, 5 tướng khởi đầu, 6 xuất thân |
 | Xây trại | Bắt đầu với một túp lều, tự dựng 13 nhà còn lại theo thứ tự nào cũng được, nới nhà qua ba cỡ, dời nhà tự do trong trại |
@@ -23,6 +23,7 @@
 | Bản đồ | Lục địa bán kính 680 ô, mây xám, 2 đội trinh sát, tự tìm đường |
 | Đánh thú | 4 loài, cấp 1 đến 15, trận 1,5 đến 7 giây, thấy máu và quân thưa dần |
 | Trùm thứ Bảy | Năm trùm vào các tuần 2, 4, 6, 8, 10, ba lượt mỗi ngày, mỗi con một cách đánh; quân không chết; chở tiếp tế thay cho đánh; thưởng một lần mỗi tuần; Điểm Triều của phe tính từ trùm |
+| Trùm dạo | Tàn ảnh Tượng Canh Nứt và Bầy Cò Muối ra mỗi ngày lúc 12 và 20 giờ (ngày có trùm thứ Bảy thì nghỉ), máu bằng 40%, thưởng nhỏ mỗi lượt, không trang bị, không Điểm Triều; giờ chỉnh trong trang quản trị |
 | Trang bị cho tướng | Vũ khí, giáp, bùa, ba bậc, rớt từ trùm; đeo, tháo, tách và đổi mảnh; tỉ lệ và mức cộng chỉnh trong trang quản trị |
 | Vùng giữa | Mỏ lớn nhiều đội cùng lấy, Ngọc Triều, mọc lại chỗ khác sau 4, 8, 12 giờ và có báo trước |
 | Đánh người | Đánh đạo quân, hạ cột cờ, tuyên chiến và vây trại phe khác trong vùng giữa; chiếm đóng, giải vây, hủy thành; vùng rìa an toàn |

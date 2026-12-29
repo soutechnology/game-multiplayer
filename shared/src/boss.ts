@@ -81,6 +81,13 @@ export const BOSS_RULE = {
 /** Thưởng mỗi người, một lần cho mỗi trùm. Ai đủ điều kiện cũng nhận như nhau. */
 export const BOSS_REWARD = { trips: 1.5, minutes: 60, shards: { su_thi: 10, huyen_thoai: 5 } as Record<Rarity, number> } as const;
 
+/**
+ * Trùm dạo: tàn ảnh của hai trùm vòng ngoài, ra hằng ngày để lúc chờ trùm thứ Bảy vẫn có cái đánh.
+ * Máu chỉ bằng phần hp của trùm thật, thưởng nhỏ, mỗi lượt một lần, không có trang bị và Điểm Triều.
+ */
+export const ROAM = { bosses: ["tuong_canh_nut", "co_muoi"] as readonly Boss[], hp: 0.4, trips: 0.5, minutes: 15, shards: { su_thi: 3, huyen_thoai: 1 } as Record<Rarity, number> } as const;
+export const bossName = (boss: Boss, mini?: boolean): string => (mini ? `Tàn ảnh ${BOSS[boss].name}` : BOSS[boss].name);
+
 /** Mỗi trùm rớt một loại trang bị, ai đủ điều kiện nhận thưởng cũng được một món. null: người chơi tự chọn loại. */
 export const BOSS_GEAR: Record<Boss, GearKind | null> = { tuong_canh_nut: "giap", co_muoi: "bua", cua_ganh_cho: null, song_tuong_bun: "vu_khi", nguoi_giu_day: null };
 export interface BossGear { kind: GearKind | null; grade: Grade }
@@ -96,10 +103,13 @@ export const BossSetting = z.object({
   bat: z.boolean(),
   gio: z.array(z.number(HOUR_RULE).int(HOUR_RULE).min(6, HOUR_RULE).max(23, HOUR_RULE)).min(1, "Cần ít nhất một giờ mở trùm.").max(4, "Tối đa bốn giờ mở trùm mỗi ngày.")
     .refine((hours) => hours.every((h, i) => i === 0 || h - hours[i - 1]! >= 1), "Các giờ mở trùm phải khác nhau và xếp từ sớm tới muộn."),
+  /** Giờ trùm dạo ra mỗi ngày. Để trống là tắt trùm dạo. */
+  gio_dao: z.array(z.number(HOUR_RULE).int(HOUR_RULE).min(6, HOUR_RULE).max(23, HOUR_RULE)).max(4, "Tối đa bốn lượt trùm dạo mỗi ngày.")
+    .refine((hours) => hours.every((h, i) => i === 0 || h - hours[i - 1]! >= 1), "Các giờ trùm dạo phải khác nhau và xếp từ sớm tới muộn.").default([12, 20]),
   mau: z.number(HP_RULE).min(0.05, HP_RULE).max(5, HP_RULE),
   ti_le: z.object({ tot: z.number(ODDS_RULE).min(0, ODDS_RULE).max(1, ODDS_RULE), quy: z.number(ODDS_RULE).min(0, ODDS_RULE).max(1, ODDS_RULE) })
     .refine(({ tot, quy }) => tot + quy <= 1 + 1e-9, ODDS_RULE).default(ODDS),
-}).default({ bat: true, gio: [12, 20, 22], mau: 1, ti_le: ODDS });
+}).default({ bat: true, gio: [12, 20, 22], gio_dao: [12, 20], mau: 1, ti_le: ODDS });
 export type BossSetting = z.infer<typeof BossSetting>;
 /** Gọi thử một trùm ngay bây giờ. luc: mỗi lần bấm là một số khác nhau, để một lần bấm chỉ ra một lượt. */
 export const BossCall = z.object({ luc: z.number().int().min(1), trum: z.enum(BOSSES) }).nullable().default(null);
@@ -109,7 +119,7 @@ export const BossCall = z.object({ luc: z.number().int().min(1), trum: z.enum(BO
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
 /** Một lượt mở. key: cùng một trùm trong cùng tuần, để mỗi người chỉ nhận thưởng một lần. */
-export interface BossSlot { boss: Boss; week: number; key: string; at: number }
+export interface BossSlot { boss: Boss; week: number; key: string; at: number; mini?: true }
 
 /** Những lượt trùm của tuần thứ `week` kể từ khi mở máy chủ. */
 export function bossSlots(week: number, openedAt: number, pace: number, hours: readonly number[]): BossSlot[] {
@@ -118,8 +128,25 @@ export function bossSlots(week: number, openedAt: number, pace: number, hours: r
   // Cùng cách tính với lịch thiên tai: ngày 0 của lịch máy tính là thứ Năm, nên thứ Bảy của tuần w là ngày 7w + 2.
   const saturday = (Math.floor((gameDay(openedAt, pace) + 3) / 7) + week - 1) * 7 + 2;
   // Ngày chơi bắt đầu lúc 5 giờ sáng, nên chỉ phần sau 5 giờ mới chạy theo tốc độ máy chủ. Nhờ vậy máy chủ chơi thử nhanh vẫn mở đúng thứ Bảy.
+  return hours.map((hour) => ({ boss, week, key: `${boss}:${week}`, at: slotAt(saturday, hour, pace) }));
+}
+/** Lúc mở của giờ `hour` trong ngày chơi `day`. */
+function slotAt(day: number, hour: number, pace: number): number {
   const { resetHourVietnam: dawn } = GATHER;
-  return hours.map((hour) => ({ boss, week, key: `${boss}:${week}`, at: Math.ceil((saturday * DAY + (hour - dawn) * HOUR) / pace - (7 - dawn) * HOUR) }));
+  return Math.ceil((day * DAY + (hour - dawn) * HOUR) / pace - (7 - dawn) * HOUR);
+}
+/** Những lượt trùm dạo của một ngày chơi. Ngày đã có trùm thứ Bảy thì nghỉ. */
+export function roamSlots(day: number, openedAt: number, pace: number, hours: readonly number[]): BossSlot[] {
+  const week = Math.floor((day + 3) / 7) - Math.floor((gameDay(openedAt, pace) + 3) / 7) + 1;
+  if (week < 1 || (day % 7 === 2 && bossSlots(week, openedAt, pace, [12]).length)) return [];
+  // Đổi con theo giờ và theo ngày, để hôm sau cùng giờ gặp con khác.
+  return hours.map((hour, i) => ({ boss: ROAM.bosses[(day + i) % ROAM.bosses.length]!, week, key: `dao:${day}:${hour}`, at: slotAt(day, hour, pace), mini: true }));
+}
+/** Các lượt sắp mở của cả trùm thứ Bảy lẫn trùm dạo. */
+export function nextBosses(now: number, openedAt: number, pace: number, { gio, gio_dao }: Pick<BossSetting, "gio" | "gio_dao">, count = 3): BossSlot[] {
+  const today = gameDay(now, pace);
+  const roam = Array.from({ length: count + 2 }, (_, i) => roamSlots(today + i, openedAt, pace, gio_dao)).flat().filter((s) => s.at > now);
+  return [...bossForecast(now, openedAt, pace, gio, count), ...roam].sort((a, b) => a.at - b.at).slice(0, count);
 }
 /** Các lượt sắp mở, theo thứ tự thời gian. */
 export function bossForecast(now: number, openedAt: number, pace: number, hours: readonly number[], count = 3): BossSlot[] {
@@ -261,6 +288,8 @@ export interface BossView {
   id: string; boss: Boss; faction: Faction | null;
   /** Quản trị viên gọi thử. */
   trial: boolean;
+  /** Trùm dạo hằng ngày. */
+  mini: boolean;
   openAt: number; endAt: number;
   /** Chỗ đứng của trùm. Song Tướng Bùn có hai chỗ. */
   spots: Point[];
@@ -277,5 +306,5 @@ export interface BossView {
   lootUntil: number | null;
   me: BossPart & { tripAt: number | null; rest: boolean; grabs: number; /** Đã nhận thưởng của trùm này trong tuần. */ paid: boolean };
 }
-export interface BossesView { on: boolean; list: BossView[]; next: { boss: Boss; at: number }[]; points: Record<Faction, number>; /** Tỉ lệ rớt trang bị đang dùng, để người chơi xem được. */ odds: GearOdds }
+export interface BossesView { on: boolean; list: BossView[]; next: { boss: Boss; at: number; mini?: true }[]; points: Record<Faction, number>; /** Tỉ lệ rớt trang bị đang dùng, để người chơi xem được. */ odds: GearOdds }
 export const noBosses = (): BossesView => ({ on: false, list: [], next: [], points: Object.fromEntries(FACTIONS.map((f) => [f, 0])) as Record<Faction, number>, odds: ODDS });

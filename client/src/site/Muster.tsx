@@ -30,19 +30,6 @@ function useOpening(): string | null {
   return `${d ? `${d} ngày ` : ""}${h} giờ ${m} phút ${s} giây`;
 }
 
-/** Điện thoại chưa vào chơi được, nút chính thành gửi địa chỉ trang sang máy tính. */
-function SendLink() {
-  const [done, setDone] = useState(false);
-  const url = location.origin + location.pathname;
-  const send = async () => {
-    try {
-      if (navigator.share) await navigator.share({ title: "Kỷ Nguyên Bá Chủ", url });
-      else { await navigator.clipboard.writeText(url); setDone(true); }
-    } catch { /* Người dùng đóng bảng chia sẻ. */ }
-  };
-  return <button className="forge" onClick={() => void send()}>{done ? "Đã chép địa chỉ" : "Gửi link sang máy tính"}</button>;
-}
-
 const NAME_MARK = <path d="M12 12a4.2 4.2 0 1 0 0-8.4 4.2 4.2 0 0 0 0 8.4Zm-8 8.4c.6-4 3.8-6 8-6s7.4 2 8 6" />;
 const LOCK_MARK = <path d="M6 10.5h12v9.6H6zM8.4 10.5V7.4a3.6 3.6 0 0 1 7.2 0v3.1M12 14v3" />;
 
@@ -170,7 +157,7 @@ export function Muster({ returning, onSignedIn, onRefused }: Entry & { returning
       <h1 className="logo"><img src="/web/ten.webp" alt="Kỷ Nguyên Bá Chủ" width={1200} height={902} fetchPriority="high" /></h1>
       <section className="slab">
           {phone ? (
-            <div className="notice"><p>{phoneWords()}</p><SendLink /></div>
+            <div className="notice"><p>{phoneWords()}</p></div>
           ) : (
             <>
               <nav aria-label="Tài khoản">
