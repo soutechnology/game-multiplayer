@@ -444,7 +444,7 @@ Vùng giữa bản đồ là vùng chiến tranh, có mỏ lớn và tài nguyê
 - **Quân vào giữa, thành ở rìa:** chỉ đội quân đã qua ranh giới mới bị đánh, thành vẫn an toàn.
 - **Rút về rìa:** quân về tới vùng rìa thì không bị đuổi đánh nữa. Đội đang đánh dở phải xong trận, hoặc dùng lệnh Rút và chịu thua trận đó, rồi mới về được.
 
-Đạo bị đánh khi đang khai thác ở vùng giữa mất tối đa một nửa số hàng đang chở. Người cướp nhận tối đa 1 chuyến mỗi ngày, tính chung với cống nạp. [Đoán]
+Đạo bị đánh khi đang khai thác ở vùng giữa mất tối đa một nửa số hàng đang chở. Người cướp lấy được bao nhiêu tùy sức chở, không có trần ngày.
 
 ## Một trận đánh
 
@@ -772,7 +772,8 @@ Hủy thành không cho Điểm Triều, lực chiến hay mảnh tướng. Ph�
 - Mỗi liên minh mở tối đa ba lời tuyên chiến cho một Khung Giờ Chiến.
 - Ai không đăng nhập 72 giờ thì thành tự rút về đất nhà trước khi bị vây.
 - Bên thắng không trả lời đề nghị đầu hàng trước 22:00 thì coi như đồng ý. Hết giờ mà không bên nào ra lệnh gì thì thành tự rút về đất nhà.
-- Mỗi người nhận tối đa 1 chuyến mỗi ngày từ cướp và cống nạp, tính chung vào trần viện trợ. Tài khoản phụ vì vậy không thể giả thua để nuôi tài khoản chính.
+- Cướp và cống nạp không có trần ngày (đổi ngày 29/12/2026). Đổi lại, tài khoản phụ giả thua để chuyển của cho tài khoản chính được, nếu hai bên khác phe.
+- **Cướp trại lẻ:** đạo quân bộ đánh thẳng vào một trại ở vùng giữa, không cần liên minh vây. Trại còn lính thì cử một đội ra giữ, thắng đội đó mới vào được. Lính khiêng về phần của cải nằm ngoài Hố Trữ, chia đều theo loại, tối đa bằng sức chở. Đánh liên tiếp được. Không cướp được người cùng phe, trại ở vùng nhà, trại đang có khiên hay bảo vệ người mới, trại đang bị vây, trại kém mình quá 12 Bậc Trại.
 
 ## Người thua còn gì và chơi tiếp thế nào
 
