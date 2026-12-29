@@ -23,6 +23,7 @@
 | Bản đồ | Lục địa bán kính 680 ô, mây xám, 2 đội trinh sát, tự tìm đường |
 | Đánh thú | 4 loài, cấp 1 đến 15, trận 1,5 đến 7 giây, thấy máu và quân thưa dần |
 | Trùm thứ Bảy | Năm trùm vào các tuần 2, 4, 6, 8, 10, ba lượt mỗi ngày, mỗi con một cách đánh; quân không chết; chở tiếp tế thay cho đánh; thưởng một lần mỗi tuần; Điểm Triều của phe tính từ trùm |
+| Trùm dạo | Tàn ảnh Tượng Canh Nứt và Bầy Cò Muối ra mỗi ngày lúc 12 và 20 giờ (ngày có trùm thứ Bảy thì nghỉ), máu bằng 40%, thưởng nhỏ mỗi lượt, không trang bị, không Điểm Triều; giờ chỉnh trong trang quản trị |
 | Trang bị cho tướng | Vũ khí, giáp, bùa, ba bậc, rớt từ trùm; đeo, tháo, tách và đổi mảnh; tỉ lệ và mức cộng chỉnh trong trang quản trị |
 | Vùng giữa | Mỏ lớn nhiều đội cùng lấy, Ngọc Triều, mọc lại chỗ khác sau 4, 8, 12 giờ và có báo trước |
 | Đánh người | Đánh đạo quân, hạ cột cờ, tuyên chiến và vây trại phe khác trong vùng giữa; chiếm đóng, giải vây, hủy thành; vùng rìa an toàn |
