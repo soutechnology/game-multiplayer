@@ -1,6 +1,6 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { BEAST, BOSS, TROOPS, isFlyer, isShip } from "@game/shared";
+import { BEAST, BOSS, GENERALS, TROOPS, isFlyer, isShip } from "@game/shared";
 import { CLIPS, HIDDEN, RIG_FPS, TILT_COS, TILT_SIN, boxOf, readRig, shelve, skinned, turnTo, type Rig } from "../src/game/rig.ts";
 
 /** Người ngồi trên lưng thú, không đo chiều cao như người đứng. */
@@ -18,7 +18,10 @@ describe("lính 3D", () => {
     const beasts = Object.keys(BEAST);
     const bosses = Object.keys(BOSS).flatMap((boss) => (boss === "song_tuong_bun" ? [`trum_${boss}_0`, `trum_${boss}_1`] : [`trum_${boss}`]));
     const others = ["trinh_sat", "nguoi_lam", "chay_doi_me", "chay_doi_ganh", "cuop", "cuop_duoc"];
-    expect([...rigs.keys()].sort()).toEqual([...units, ...beasts, ...bosses, ...others].sort());
+    // Tướng chỉ có mô hình khi đã dựng bản Tripo, còn lại đứng bằng tranh.
+    const heroes = [...rigs.keys()].filter((code) => code.startsWith("tuong_"));
+    for (const code of heroes) expect(GENERALS).toContain(code.slice("tuong_".length));
+    expect([...rigs.keys()].sort()).toEqual([...units, ...beasts, ...bosses, ...others, ...heroes].sort());
     for (const { clips } of rigs.values()) for (const clip of CLIPS) expect(clips[clip].length).toBeGreaterThan(RIG_FPS / 2);
   });
 
