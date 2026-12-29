@@ -1288,13 +1288,13 @@ export class MapView {
       const task = army?.task;
       const enemy = task?.kind === "fight" ? { code: task.bandit ? "cuop" : task.beast, faction: null, name: task.bandit ? "Cướp đói" : BEAST[task.beast].name } : task?.kind === "duel" ? { code: task.foe.look, faction: task.foe.faction, name: task.foe.tag ? `[${task.foe.tag}]` : task.foe.name } : null;
       if (army && enemy && (task?.kind === "fight" || task?.kind === "duel") && task.battle && task.since !== null && task.until !== null) {
-        const { counts, flow, lost, sinceStrike, strike } = battleAt(task.battle, task.since, task.until, now);
+        const { counts, flow, end, lost, sinceStrike, strike } = battleAt(task.battle, task.since, task.until, now);
         const [ours, theirs] = task.battle.start;
         const hpNow = alone ? leaderHp(camp!, army.leaders!.chief, now, pace) : 0;
         fighters++;
-        this.popLoss(unit.id, actor, actor.fight(at.x, at.y, -FIGHT_GAP * boost, seconds, { flow: flow[0], start: ours, lost: lost[0], sinceStrike, strike }), ours, seconds, alone ? hpNow : 0);
+        this.popLoss(unit.id, actor, actor.fight(at.x, at.y, -FIGHT_GAP * boost, seconds, { flow: flow[0], start: ours, end: end[0], lost: lost[0], sinceStrike, strike }), ours, seconds, alone ? hpNow : 0);
         // Tướng đi một mình thì thanh máu là máu của chính tướng.
-        actor.caption = `${fled(counts[0], ours)}${alone ? `${Math.round((counts[0] / Math.max(1, ours)) * hpNow)}% máu` : `${counts[0]} lính`}`;
+        actor.caption = `${fled(counts[0], ours, end[0])}${alone ? `${Math.round((counts[0] / Math.max(1, ours)) * hpNow)}% máu` : `${counts[0]} lính`}`;
         const shouts = shoutsAt(task.battle, task.since, task.until, now, [army.leaders?.chief, task.kind === "duel" ? task.foe.leader : undefined]);
         if (actor.shout(shouts[0], seconds)) this.callOrder(actor, shouts[0]!, boost, 1);
         actor.setVitals(null, meterAt(army.vigor, now, pace) / 100);
@@ -1306,9 +1306,9 @@ export class MapView {
         const enemyVitals = [...this.client.others.values()].find((o) => o.duel?.foeId === unit.id)?.vitals;
         foe.setVitals(null, enemyVitals ? meterAt(enemyVitals.vigor, now, pace) / 100 : null);
         fighters++;
-        this.popLoss(id, foe, foe.fight(at.x, at.y, FIGHT_GAP * boost, seconds, { flow: flow[1], start: theirs, lost: lost[1], sinceStrike, strike }), theirs, seconds, task.kind === "duel" && task.foe.solo ? 100 : 0);
+        this.popLoss(id, foe, foe.fight(at.x, at.y, FIGHT_GAP * boost, seconds, { flow: flow[1], start: theirs, end: end[1], lost: lost[1], sinceStrike, strike }), theirs, seconds, task.kind === "duel" && task.foe.solo ? 100 : 0);
         foe.setRage(rageNow(task.battle, task.kind === "duel" ? task.foe.leader : undefined, task.since, task.until, now));
-        foe.caption = `${fled(counts[1], theirs)}${task.kind === "duel" && task.foe.solo ? `${enemy.name} ${Math.round((counts[1] / Math.max(1, theirs)) * 100)}%` : `${enemy.name} ${counts[1]}`}`;
+        foe.caption = `${fled(counts[1], theirs, end[1])}${task.kind === "duel" && task.foe.solo ? `${enemy.name} ${Math.round((counts[1] / Math.max(1, theirs)) * 100)}%` : `${enemy.name} ${counts[1]}`}`;
         if (foe.shout(shouts[1], seconds)) this.callOrder(foe, shouts[1]!, boost, -1);
         const battle = `${unit.id}:${task.since}`;
         const chief = army.leaders?.chief;
@@ -1359,11 +1359,11 @@ export class MapView {
       if (other.duel) {
         // Trận của hai người khác: người đứng xem cũng thấy thanh máu và quân thưa dần của cả hai bên.
         const { foeId, battle, since, until } = other.duel;
-        const { counts, flow, lost, sinceStrike, strike } = battleAt(battle, since, until, now);
+        const { counts, flow, end, lost, sinceStrike, strike } = battleAt(battle, since, until, now);
         const [near, far] = [other.id, foeId].sort();
         const spot = this.client.others.get(near!) ?? this.client.others.get(far!) ?? other;
         fighters++;
-        this.popLoss(other.id, actor, actor.fight(spot.x, spot.y, (other.id === near ? -1 : 1) * FIGHT_GAP * boost, seconds, { flow: flow[0], start: battle.start[0], lost: lost[0], sinceStrike, strike }), battle.start[0], seconds, other.solo ? 100 : 0);
+        this.popLoss(other.id, actor, actor.fight(spot.x, spot.y, (other.id === near ? -1 : 1) * FIGHT_GAP * boost, seconds, { flow: flow[0], start: battle.start[0], end: end[0], lost: lost[0], sinceStrike, strike }), battle.start[0], seconds, other.solo ? 100 : 0);
         actor.setRage(rageNow(battle, other.leader, since, until, now));
         actor.caption = `${other.tag ? `[${other.tag}]` : other.name} ${other.solo ? `${Math.round((counts[0] / Math.max(1, battle.start[0])) * 100)}%` : counts[0]}`;
         const order = shoutsAt(battle, since, until, now)[0];
@@ -1605,7 +1605,7 @@ function bossSpots({ spots, move }: BossView, now: number): (readonly [number, n
 
 /** Đạo quân quay về phía trùm và đánh. Quân không chết trong trận này, nên đội hình luôn đủ. */
 function strikeBoss(actor: Actor, at: { x: number; y: number }, [bx]: readonly [number, number], seconds: number): void {
-  actor.fight(at.x, at.y, at.x > bx ? 0.01 : -0.01, seconds, { flow: 1, start: 1, lost: 0, sinceStrike: Infinity, strike: 0 });
+  actor.fight(at.x, at.y, at.x > bx ? 0.01 : -0.01, seconds, { flow: 1, start: 1, end: 1, lost: 0, sinceStrike: Infinity, strike: 0 });
 }
 
 /** Bãi ghi cấp, mỏ lớn ghi thêm số đội đang lấy. */
@@ -1641,7 +1641,7 @@ function drawRings(g: Graphics, width: number, chasms: boolean): void {
 }
 
 /** Thanh máu cạn là vỡ trận dù số lính còn nhiều, nên ghi rõ cạnh con số. */
-const fled = (count: number, start: number) => (fightLeft(count, start) === 0 ? "Vỡ trận! " : "");
+const fled = (count: number, start: number, end: number) => (fightLeft(count, start, end) === 0 ? "Vỡ trận! " : "");
 
 /** Thanh nộ của một chủ tướng lúc này, null khi tướng không có lệnh tính theo nhịp. */
 function rageNow(battle: BattleView, chief: General | undefined, since: number, until: number, now: number): { fill: number; casting: boolean } | null {

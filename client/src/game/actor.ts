@@ -407,7 +407,7 @@ export class Actor extends Container {
   }
 
   /** Đang đánh: quay mặt vào nhau, thanh máu tụt, người trúng đòn khựng lại. Trả về số quân vừa mất đúng lúc trúng đòn, không thì 0. */
-  fight(x: number, y: number, offset: number, seconds: number, now: { /** Quân còn lại, chảy liên tục. */ flow: number; start: number; lost: number; sinceStrike: number; strike: number }): number {
+  fight(x: number, y: number, offset: number, seconds: number, now: { /** Quân còn lại, chảy liên tục. */ flow: number; start: number; end: number; lost: number; sinceStrike: number; strike: number }): number {
     this.position.set(x * TILE_W + offset, y * TILE_H);
     // Bị đánh lúc đang làm thì ra ngay.
     this.tucked = 0;
@@ -417,7 +417,7 @@ export class Actor extends Container {
     this.direction = offset < 0 ? FACE_RIGHT : FACE_LEFT;
     this.action = "danh";
     this.heading = offset < 0 ? TOWARD : Math.PI - TOWARD;
-    const left = fightLeft(now.flow, now.start);
+    const left = fightLeft(now.flow, now.start, now.end);
     this.setStrength(left);
     if (now.lost > 0 && now.strike > this.lastStrike) this.stagger(seconds);
     this.draw(seconds, now.lost > 0 ? now.sinceStrike : Infinity);
