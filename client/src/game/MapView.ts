@@ -503,6 +503,18 @@ export class MapView {
     this.effects?.play(name, (x + 0.5) * TILE_W, (y + 0.5) * TILE_H - size * GROUND_AT, { size });
   }
 
+  /**
+   * Pháo mừng thắng trận, bắn ngay trên chỗ vừa đánh. Nằm trong bản đồ nên trôi theo khi kéo,
+   * trận ở ngoài khung nhìn thì không thấy. x, y: ô trong sổ trận. Đang ở trại thì thôi.
+   */
+  cheerBattle(x: number, y: number, rounds: number): void {
+    if (!this.active || !this.viewport) return;
+    const size = 260 * Math.max(1, 0.5 / this.viewport.scale.x);
+    const [px, py] = [(x + 0.5) * TILE_W, (y + 0.5) * TILE_H - size * 0.4];
+    // Chờ số sát thương tắt rồi mới bắn. Đợt sau lệch sang hai bên và nhỏ hơn.
+    for (let i = 0; i < rounds; i++) this.effects?.play("mung", px + [0, -0.4, 0.4][i % 3]! * size, py, { size: i ? size * 0.7 : size, delay: 1_100 + i * 420 });
+  }
+
   /** Trận đang thấy trên màn hình: lao vào nhau thì va chạm, rồi lần lượt từng bên chém trúng bên kia. */
   private battleEffects(key: string, since: number, now: number, strike: number, x: number, y: number, boost: number, sides: readonly [string, string], roar?: Sound): void {
     const { clash, slash } = this.cues.cue(key, since, now, strike);

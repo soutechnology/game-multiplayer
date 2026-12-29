@@ -275,14 +275,12 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
     const size = Math.max(170, spot.width * 2.2);
     overlay.current?.play(name, x, y - size * GROUND_AT, { size });
   };
-  /** Mừng thắng trận, lên bậc: pháo tàn lửa giữa màn hình. */
-  const celebrate = (rounds: number, battle = false) => {
-    const size = Math.min(560, Math.max(innerWidth, innerHeight) * 0.7) * (battle ? 0.5 : 1);
-    // Thắng trận thì chờ số sát thương tắt rồi mới bắn, và bắn hai bên để không che quân.
-    const wait = battle ? 1_100 : 0;
-    const across = battle ? [0.2, 0.8, 0.5] : [0.5, 0.26, 0.74];
-    for (let i = 0; i < rounds; i++) overlay.current?.play("mung", innerWidth * across[i % 3]!, innerHeight * (battle ? 0.26 : i ? 0.36 : 0.42), { size: i ? size * 0.7 : size, delay: wait + i * 420 });
-    if (!battle) overlay.current?.burst(innerWidth / 2, innerHeight * 0.4, 46, 150);
+  /** Mừng lên bậc, mở đường: pháo tàn lửa giữa màn hình. Thắng trận thì bắn trên bản đồ, xem cheerBattle. */
+  const celebrate = (rounds: number) => {
+    const size = Math.min(560, Math.max(innerWidth, innerHeight) * 0.7);
+    const across = [0.5, 0.26, 0.74];
+    for (let i = 0; i < rounds; i++) overlay.current?.play("mung", innerWidth * across[i % 3]!, innerHeight * (i ? 0.36 : 0.42), { size: i ? size * 0.7 : size, delay: i * 420 });
+    overlay.current?.burst(innerWidth / 2, innerHeight * 0.4, 46, 150);
   };
   /** Đồ vừa nhận bay từ chỗ vừa chạm về đúng ô trên thanh tài nguyên, tới nơi thì số mới bật lên. */
   const collect = (bag: Partial<Bag>, minutes: number) => {
@@ -366,12 +364,12 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
     if (latest.kind === "battle" || latest.kind === "duel") {
       audio.play(latest.won ? "thang" : "thua");
       if (latest.won) audio.play("ho_thang", 0.5);
-      if (latest.won) celebrate(1, true);
+      if (latest.won && view === "map") map.current?.cheerBattle(latest.x, latest.y, 1);
       if (latest.chief) setSpeech({ line: leaderLine(latest.chief, latest.won ? "thang" : "thua") });
     } else if (latest.kind === "boss") {
       audio.play(latest.won ? "thang" : "thua");
       if (latest.won) audio.play("ho_thang", 0.5);
-      if (latest.won) celebrate(3, true);
+      if (latest.won && view === "map") map.current?.cheerBattle(latest.x, latest.y, 3);
       setSpeech({ line: bossLine(latest.boss, latest.won ? "guc" : "thang"), foe: true });
     } else if (latest.kind === "gather") audio.play(latest.gems ? "ngoc" : latest.resource === "go" ? "chat_cay" : "nhan_do");
     else audio.play("bao");
