@@ -1,6 +1,6 @@
 import {
   TERMS_VERSION, ALLY_LINE, claimAt, BAD_MESSAGE, CHAT, CHOOSING, CHUNK, DEFAULT_TUNING, FOG_CELL, applyCraftRules, applyEvents, applyFlameRules, applySupply, applyTuning, craftRules, flameRules, type FlameRules, marchAt, noBosses, settle,
-  type MyFeedback, type AllyLine, type AllyListing, type AllyNews, type AllyState, type BossesView, type AuthResult, type ChatGroup, type ChatLine, type CampState, type ClientMessage, type Command, type CraftRules, type Faction, type FactionsResult, type FlagView, type Leader, type Origin, type OtherEntity, type PassView, type Outpost, type OwnUnit, type PlayerInfo, type RankBoard, type RecoveryResult, type Report, type ServerMessage, type NatureView, type Ring, type SiegeView, type SignupProof, type SignupPuzzle, type TributeView, type Good, type Site, type SpiralView, type TradeState, type TradeView, type Tuning,
+  type MyFeedback, type AllyLine, type AllyListing, type AllyNews, type AllyState, type BossesView, type AuthResult, type ChatGroup, type ChatLine, type CampState, type ClientMessage, type Command, type CraftRules, type Faction, type FactionsResult, type FlagView, type Leader, type Origin, type OtherEntity, type PassView, type Outpost, type Wharf, type OwnUnit, type PlayerInfo, type RankBoard, type RecoveryResult, type Report, type ServerMessage, type NatureView, type Ring, type SiegeView, type SignupProof, type SignupPuzzle, type TributeView, type Good, type Site, type SpiralView, type TradeState, type TradeView, type Tuning,
 } from "@game/shared";
 
 /** App đóng gói đặt VITE_SERVER_URL; bản web dùng chính địa chỉ đang mở. */
@@ -102,6 +102,7 @@ export interface Snapshot {
   player: PlayerInfo | null;
   units: readonly OwnUnit[];
   outposts: readonly Outpost[];
+  wharf: Wharf | null;
   /** Trại đúng tại thời điểm máy chủ gửi. Muốn số đang chạy thì gọi campNow. */
   camp: CampState | null;
   reports: readonly Report[];
@@ -173,7 +174,7 @@ export class GameClient {
   onFound: (level: number, good: Good | undefined, site: Site | null) => void = () => {};
 
   private snapshot: Snapshot = {
-    status: "connecting", farewell: null, recoverable: true, player: null, units: [], outposts: [], camp: null, reports: [], pace: 1, tuning: DEFAULT_TUNING, devices: 1,
+    status: "connecting", farewell: null, recoverable: true, player: null, units: [], outposts: [], wharf: null, camp: null, reports: [], pace: 1, tuning: DEFAULT_TUNING, devices: 1,
     ally: null, allies: null, flags: new Map(), news: [], chat: [], myFeedback: [], chatUntil: 0, feedbackUntil: 0, groups: [], blocked: [], sieges: [], tributes: [], rings: { bien_vien: 0, day_can: 0, ron_nuoc: 0 }, regionalsAt: 0, openedAt: 0, crafts: craftRules(), flames: flameRules(), adRef: "", docks: [],
     nature: { on: false, week: 1, events: [], severity: 1, capTrips: 0, capDead: 0, exemptDays: 0, drowned: [] }, spiral: { on: false, regions: [], bands: [] }, bosses: noBosses(), passes: [], seasonEndsAt: 0, tide: null,
     trade: { offers: [], pacts: [], fee: 0.2, markUntil: null }, market: null, ranks: null,
@@ -366,7 +367,7 @@ export class GameClient {
         applySupply(message.supply);
         applyEvents(message.events, message.openedAt, message.pace);
         applyFlameRules(message.flames);
-        this.update({ flames: message.flames, adRef: message.adRef, flags: new Map(), sieges: [], tributes: [], rings: message.rings, regionalsAt: message.regionalsAt, openedAt: message.openedAt, nature: message.nature, spiral: message.spiral, bosses: message.bosses, passes: message.passes, seasonEndsAt: message.seasonEndsAt, crafts: message.crafts, docks: message.docks, recoverable: message.recoverable, chat: [], status: "online", player: message.player, units: message.units, outposts: message.outposts, camp: message.camp, reports: message.reports, pace: message.pace, tuning: message.tuning });
+        this.update({ flames: message.flames, adRef: message.adRef, flags: new Map(), sieges: [], tributes: [], rings: message.rings, regionalsAt: message.regionalsAt, openedAt: message.openedAt, nature: message.nature, spiral: message.spiral, bosses: message.bosses, passes: message.passes, seasonEndsAt: message.seasonEndsAt, crafts: message.crafts, docks: message.docks, recoverable: message.recoverable, chat: [], status: "online", player: message.player, units: message.units, outposts: message.outposts, wharf: message.wharf, camp: message.camp, reports: message.reports, pace: message.pace, tuning: message.tuning });
         if (this.view) this.send(this.view);
         for (const { message: waiting } of this.pending.values()) this.send(waiting);
         break;
@@ -405,6 +406,9 @@ export class GameClient {
         break;
       case "unitGone":
         this.update({ units: this.snapshot.units.filter((u) => u.id !== message.id) });
+        break;
+      case "wharf":
+        this.update({ wharf: message.wharf });
         break;
       case "outposts":
         this.update({ outposts: message.outposts });

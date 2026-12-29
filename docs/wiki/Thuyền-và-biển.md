@@ -12,20 +12,20 @@ Biển Sâu và năm con lạch ở giữa bản đồ không bao giờ cạn. C
 
 Mười hai loại thuyền chia vào ba vai. **Nhanh khắc Ném, Ném khắc Nặng, Nặng khắc Nhanh.** Thuyền khắc vai nào thì khắc mọi loại trong vai đó.
 
-| Thuyền | Vai | Bậc Trại | Vật liệu riêng | Đi, ô mỗi giây | Chở thêm | Tài riêng |
-| --- | --- | --- | --- | --- | --- | --- |
-| **Thuyền Khoét** | Nhanh | 14 | Không | 10,5 | 1 lính | Nhìn xa hơn 50% và đánh cá được nhiều hơn 25%. |
-| **Thuyền Da** | Nhanh | 18 | Sừng thú | 11,4 | 1 lính | Đi nhanh nhất trên nước. Thua trận thì rút về nhanh hơn 30%. |
-| **Thuyền Sậy** | Nhanh | 24 | Bùn đen | 9,6 | 1 lính | Đậu sát bờ thì phe khác không thấy, trừ khi cử trinh sát tới. Thuyền Sậy phải chiếm ít nhất nửa đoàn. |
-| **Thợ Lặn** | Nhanh | 30 | San hô nhọn | 8,4 | 0 lính | Nhịp đầu đục thủng đáy, bỏ qua giáp của địch. |
-| **Bè Lao** | Ném | 14 | Không | 9 | 1 lính | Ném lao được vào quân đứng sát bờ, sức bằng một nửa. |
-| **Bè Cung** | Ném | 18 | Cát mịn | 9,3 | 1 lính | Bắn dày, đánh quân bay mạnh thêm 15%. |
-| **Bè Lửa** | Ném | 24 | Nhựa cây | 8,1 | 1 lính | Loại thuyền đông nhất của địch chịu đòn nặng thêm 10%. |
-| **Bè Đá** | Ném | 30 | Đá phiến | 7,2 | 1 lính | Ném được vào quân đứng cách tới 6 ô, sức bằng một nửa. |
-| **Bè Húc** | Nặng | 14 | Không | 7,8 | 4 lính | Mỗi thủy thủ chở được 4 lính bộ. |
-| **Bè Đôi** | Nặng | 18 | Gỗ nổi | 8,4 | 6 lính | Mỗi thủy thủ chở được 6 lính bộ, nhiều nhất trong các thuyền, nhưng đánh yếu. |
-| **Bè Móc** | Nặng | 24 | Xương cá lớn | 8,1 | 4 lính | Trong 2 nhịp đầu, địch dù vỡ trận cũng không rút được. |
-| **Thuyền Mai** | Nặng | 30 | Xương cá lớn | 7,5 | 4 lính | Nhịp đầu chịu đòn nhẹ hơn 10%. |
+| Thuyền | Vai | Bậc Trại | Vật liệu riêng | Đi, ô mỗi giây | Tài riêng |
+| --- | --- | --- | --- | --- | --- |
+| **Thuyền Khoét** | Nhanh | 14 | Không | 10,5 | Nhìn xa hơn 50% và đánh cá được nhiều hơn 25%. |
+| **Thuyền Da** | Nhanh | 18 | Sừng thú | 11,4 | Đi nhanh nhất trên nước. Thua trận thì rút về nhanh hơn 30%. |
+| **Thuyền Sậy** | Nhanh | 24 | Bùn đen | 9,6 | Đậu sát bờ thì phe khác không thấy, trừ khi cử trinh sát tới. Thuyền Sậy phải chiếm ít nhất nửa đoàn. |
+| **Thợ Lặn** | Nhanh | 30 | San hô nhọn | 8,4 | Nhịp đầu đục thủng đáy, bỏ qua giáp của địch. |
+| **Bè Lao** | Ném | 14 | Không | 9 | Ném lao được vào quân đứng sát bờ, sức bằng một nửa. |
+| **Bè Cung** | Ném | 18 | Cát mịn | 9,3 | Bắn dày, đánh quân bay mạnh thêm 15%. |
+| **Bè Lửa** | Ném | 24 | Nhựa cây | 8,1 | Loại thuyền đông nhất của địch chịu đòn nặng thêm 10%. |
+| **Bè Đá** | Ném | 30 | Đá phiến | 7,2 | Ném được vào quân đứng cách tới 6 ô, sức bằng một nửa. |
+| **Bè Húc** | Nặng | 14 | Không | 7,8 | Giáp dày, mũi sừng húc thuyền nhanh. |
+| **Bè Đôi** | Nặng | 18 | Gỗ nổi | 8,4 | Máu dày nhất trong các thuyền, nhưng đánh yếu. |
+| **Bè Móc** | Nặng | 24 | Xương cá lớn | 8,1 | Trong 2 nhịp đầu, địch dù vỡ trận cũng không rút được. |
+| **Thuyền Mai** | Nặng | 30 | Xương cá lớn | 7,5 | Nhịp đầu chịu đòn nhẹ hơn 10%. |
 
 - Cứ 10 thủy thủ tốn một món vật liệu riêng, lấy như cho [quân vùng](Qu%C3%A2n-v%C3%B9ng).
 - **Xương cá lớn** vớt ở bãi xương, đầy một chuyến được 30 món. Đi đánh cá đầy một chuyến cũng nhặt kèm được 10 món.
@@ -82,13 +82,17 @@ Muốn giữ bờ thì phải có quân bắn ném. Muốn thuyền an toàn th�
 - Đoàn thuyền dựng được **trại nổi**, giống doanh trại trên đất: thuyền về đó ăn, nghỉ, chữa thương, và đánh trả mạnh hơn. Giá và số trại tính chung với doanh trại.
 - Biển Sâu và các lạch đều ở vùng giữa, nên cờ và trại nổi có thể bị phe khác đánh.
 
-## Chở quân và đổ bộ
+## Thuyền Chở Quân
 
-1. Đưa quân bộ tới cách thuyền đang đậu không quá 4 ô, rồi cho lên thuyền.
-2. Cho thuyền tới gần bờ bên kia và đậu lại.
-3. Chọn chỗ trên bờ trong vòng 4 ô để quân xuống.
+Chiến thuyền chỉ để đánh. Muốn đưa quân bộ qua sông, qua biển mà không đi qua cửa ải thì dùng Thuyền Chở Quân.
 
-Mỗi đoàn chở một đạo. Quân trên thuyền không tự đánh được. Thuyền thua thì quân đang chở cũng gục theo, bằng nửa tỷ lệ thuyền mất.
+- **Bến Chở Quân:** Bậc Trại 14 trở lên. Dựng ở một ô đất sát nước, ngoài đất nhà và không sát trại. Mỗi người một bến.
+- **Đóng thuyền:** tối đa 2 chiếc. Thuyền còn sống ngoài bến vẫn tính vào 2 chiếc này.
+- **Chở quân:** đưa quân bộ tới cách thuyền không quá 4 ô rồi cho lên. Mỗi thuyền chở một đạo, không giới hạn lính. Kéo thuyền sang bờ bên kia rồi chọn chỗ thả quân.
+- **Bị chặn đánh:** chiến thuyền phe khác lại gần trong 6 ô thì bám theo đánh tới khi quân lên bờ. Quân trên thuyền không đánh trả. Đồng minh không đánh.
+- **Chìm:** máu thuyền theo Bậc Trại. Hết máu thì mất thuyền, cả đạo quân, tướng và đồ tướng đang đeo.
+- **Sửa:** thuyền về bến của mình thì hồi đầy máu.
+- **Phá bến:** kéo quân bộ tới bến của người khác để đánh. Bến mất thì thuyền vẫn dùng được, muốn đóng thêm thì dựng lại bến.
 
 ## Đánh cá
 

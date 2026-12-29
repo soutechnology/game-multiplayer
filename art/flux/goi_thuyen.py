@@ -1,5 +1,5 @@
 """Đóng gói ba chiếc thuyền trên bản đồ (assets/quan_khoi) từ tranh FLUX đủ năm hướng, đã tách nền.
-python art/flux/goi_thuyen.py <thư mục tranh đã tách nền>
+python art/flux/goi_thuyen.py <thư mục tranh đã tách nền> [mã thuyền…]
 Ba hướng bên trái là ảnh lật của ba hướng bên phải. Động tác là tranh nhấp nhô, chồm tới và chìm xuống, vì thuyền không cần dựng 3D.
 Chỗ vải xanh lam được tách thành lớp `_mau` để game phủ màu phe."""
 import json
@@ -80,7 +80,7 @@ def dong_goi(ten, anh):
     (RA / f'{ten}@2x.json').write_text(json.dumps({'frames': frames, 'animations': dong, 'meta': meta}, separators=(',', ':')))
 
 
-for ma in ('thuyen_khoet', 'be_lao', 'be_huc'):
+for ma in sys.argv[2:] or ('thuyen_khoet', 'be_lao', 'be_huc'):
     tranh = {h: cat(VAO / f'{ma}{duoi}.png') for h, duoi in HUONG.items()}
     he = RONG / tranh['d'].width
     tranh = {h: im.resize((round(im.width * he), round(im.height * he)), Image.LANCZOS) for h, im in tranh.items()}

@@ -189,7 +189,7 @@ export function fightGroup(parties: readonly Party[], theirs: BattleSide, ground
         * (age === 0 ? (paired(from.army.lead, "quach_mai") ? 1 + BOND.opening : 1) * (paired(to.army.lead, "lam_truc_vi") ? 1 - BOND.opening : 1) * (hasTrait(to.army.troops, "rai_cat") ? 1 - AIR.blind : 1) : 1)),
       first: age === 0,
       biggest: order(from, "sa_nhuoc_lan"), riders: order(to, "lam_truc_vi"), swift: order(to, "bui_cu_moc"), bare: order(from, "dang_yen_ba"),
-      cover: paired(to.army.lead, "do_thach_kien") ? BOND.cover : 0, volley: order(to, "mac_ung_phong"),
+      cover: paired(to.army.lead, "do_thach_kien") || paired(to.army.lead, "bui_cu_moc") ? BOND.cover : 0, volley: order(to, "mac_ung_phong"),
       antiAir: paired(from.army.lead, "kieu_thanh_moc") ? BOND.antiAir : 0, counter: paired(from.army.lead, "dinh_lac_nham") ? BOND.counter : 0, stunned: order(to, "cat_tham"),
       footing: [from, to].map((u) => ({ bog: order(u === from ? to : from, "ho_ne_sinh"), dry: order(u, "vong_trieu") })) as Blow["footing"],
     });

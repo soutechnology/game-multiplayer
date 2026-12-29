@@ -69,7 +69,7 @@ Quân ruột là binh chủng ghi ở bảng trên, tính cả quân vùng cùng
 | Quách Mai | Nhịp đầu cả đạo đánh mạnh hơn 10% |
 | Cát Thâm | Địch chỉ đếm được ba phần tư số quân của đạo |
 | Đặng Yến Ba | Thua trận thì rút về nhanh hơn 20% |
-| Bùi Cự Mộc | Mỗi thủy thủ chở thêm được 1 lính bộ |
+| Bùi Cự Mộc | Quân ném đi cùng chịu đòn nhẹ hơn 5% |
 | Mạc Ưng Phong | Bay được xa hơn 15% tính từ trại |
 | Đinh Lạc Nham | Đánh trúng loại mình khắc thì mạnh thêm 5% |
 | Tạ Nhiệt Vân | Thêm 5% lính gục hồi lại ngay sau trận |
