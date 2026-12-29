@@ -22,6 +22,8 @@ const FLEET: readonly (readonly [number, number])[] = [[8, 20], [-46, -8], [50, 
 /** Quân bay sải cánh rộng nên chỉ vẽ ba, bay cao khỏi mặt đất, bóng đổ ở dưới. */
 const FLIGHT: readonly (readonly [number, number])[] = [[6, 18], [-44, -4], [46, -12]];
 const LIFT = 34;
+/** Tướng trên bộ vẽ to hơn lính, để nhìn là nhận ra ai dẫn đạo. */
+const HERO = 1.3;
 /** Thú, quân cưỡi thú và quân kéo luỹ chiếm nhiều chỗ, nên bốn hình là đủ một đội. */
 const HERD: readonly (readonly [number, number])[] = [[-20, 18], [26, 4], [-34, -10], [10, -20]];
 const WIDE: ReadonlySet<string> = new Set(["cuoi_mai", "cuoi_gio", "lua_bay", "keo_luy", "thu_gio", "cua_dat", "oc_bun", "quan_reu"]);
@@ -217,7 +219,7 @@ export class Actor extends Container {
   constructor(look: ActorLook, textures: Record<string, Texture>) {
     super();
     this.look = look;
-    this.card = !__MODELLED__.includes(look.code) && (isShip(look.code as Troop) || isFlyer(look.code as Troop));
+    this.card = !__MODELLED__.includes(look.code) && !isRigged(look.code) && (isShip(look.code as Troop) || isFlyer(look.code as Troop));
     this.picture = this.card ? look.code : pictureOf(look.code);
     this.aloft = look.squad && isFlyer(look.code as Troop);
     this.flat = textures[look.faction ? `${this.picture}_${look.faction}` : this.picture] ?? textures[this.picture];
@@ -236,7 +238,7 @@ export class Actor extends Container {
       this.company.addChild(this.wake);
     }
     this.company.addChild(this.ring);
-    const men = (look.squad ? (this.card ? (this.aloft ? FLIGHT : FLEET) : isRigged(this.picture) ? drill(look.code, this.aloft) : this.aloft ? FLIGHT : isShip(look.code as Troop) ? FLEET : WIDE.has(look.code) ? HERD : SQUAD) : ALONE).map(([x, y]): Member => {
+    const men = (look.squad ? (this.card ? (this.aloft ? FLIGHT : FLEET) : isRigged(this.picture) && !isShip(look.code as Troop) ? drill(look.code, this.aloft) : this.aloft ? FLIGHT : isShip(look.code as Troop) ? FLEET : WIDE.has(look.code) ? HERD : SQUAD) : ALONE).map(([x, y]): Member => {
       const root = new Container();
       const body = new Sprite(this.flat);
       const tint = new Sprite();
@@ -351,7 +353,7 @@ export class Actor extends Container {
       const { x, y } = spots[i]!;
       escort.root.position.set(x, y);
       const clip = this.strength > 0 ? this.action : "guc";
-      escort.show({ clip, heading: this.heading, speed: this.speed / this.scale.y }, seconds, this.x + x * this.scale.x, this.y + y * this.scale.y, this.scale.y, (aboard ? 0.65 : 1) * (i ? 0.92 : 1), lift);
+      escort.show({ clip, heading: this.heading, speed: this.speed / this.scale.y }, seconds, this.x + x * this.scale.x, this.y + y * this.scale.y, this.scale.y, (aboard ? 0.65 : HERO) * (i ? 0.9 : 1), lift);
     });
     // Ai đứng thấp hơn trên màn hình thì vẽ sau.
     const standing = [...this.members.map((m) => m.root), ...this.escorts.map((e) => e.root)].sort((a, b) => a.y - b.y);
@@ -632,7 +634,7 @@ export class Actor extends Container {
       const under = !this.aloft && falling ? Math.min(1, down / 1.4) : 0;
       m.body.texture = under ? this.sinking(texture, under) : texture;
       m.body.anchor.set(0.5, this.aloft ? 0.6 : 1 - (0.28 * texture.height) / m.body.texture.height);
-      const size = (this.card ? CARD_WIDTH[this.aloft ? "fly" : "ship"] / texture.width : CARD_HEIGHT / texture.height) * (this.look.squad ? 1 : 1.3);
+      const size = (this.card || isShip(this.look.code as Troop) ? CARD_WIDTH[this.aloft ? "fly" : "ship"] / texture.width : CARD_HEIGHT / texture.height) * (this.look.squad ? 1 : 1.3);
       m.body.tint = falling ? 0x9a8f8a : up && flinch > 0 ? mix(0xffffff, 0xff8a70, flinch) : 0xffffff;
       const beat = seconds * (this.action === "dung" ? 5 : 8) + m.phase;
       // Mỗi con lao xuống một lần trong một nhịp, lệch nhau để luôn thấy có con đang đánh.

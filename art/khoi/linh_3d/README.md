@@ -71,3 +71,7 @@ git -c lfs.fetchexclude="" lfs pull --include="assets/goc/mo-hinh/<mã>/co-xuong
 MAUDONG=/tmp/mc python art/khoi/linh_3d/xuat_tuong.py <mã>
 python art/khoi/goi_gon.py assets/quan_3d/tuong_<mã>.glb
 ```
+
+## Thuyền và quân bay
+
+Mỗi loại một hình (`ve_thuyen.py`), Tripo dựng thẳng từ hình, không gắn xương. `xuat_thuyen.py` cho cả chiếc bám một xương; `xuat_bay.py` chia thân và hai cánh để vỗ. Loại chưa có tệp trong `assets/quan_3d` thì game vẽ bằng hình như cũ. Diều Lớn, Thuyền Khoét, Bè Lao và Bè Húc chưa dựng.
