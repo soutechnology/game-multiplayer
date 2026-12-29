@@ -97,16 +97,9 @@ td.changed input { border: 2px solid #c97b10; } td small { display: block; color
 .changed-text { color: #8a5200; font-weight: 700; }
 tr.now { background: var(--mantine-color-yellow-0); font-weight: 600; }
 
-/* Sổ của cải, điều tra, thống kê */
-.sign { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 10px 24px; align-items: center; padding: 12px 14px; }
-.sign + .sign, .panel > div + div > .sign { border-top: 1px solid var(--line); }
-.marks { display: flex; flex-direction: column; gap: 8px; } .marks div { display: grid; grid-template-columns: 1fr auto; gap: 0 12px; } .marks dt { color: var(--muted); } .marks dd { font-variant-numeric: tabular-nums; }
-.marks i { grid-column: 1 / -1; height: 10px; min-width: 2px; border-radius: 0 4px 4px 0; background: var(--mantine-color-gray-5); } .marks div:first-child i { background: var(--tone); } .marks div:first-child :is(dt, dd) { color: var(--mantine-color-black); font-weight: 700; }
-.book tr[data-level] { background: var(--mantine-color-yellow-0); box-shadow: inset 4px 0 0 var(--tone); } .book tr[data-level="3"] { background: var(--mantine-color-red-0); } .book tr[data-level="1"] { background: var(--ground); }
-.book tr:not([data-level]) b { font-weight: 500; } .fold .book tbody tr:not([data-level]) { color: var(--muted); }
+/* Sổ của cải, thống kê */
 .book td { vertical-align: top; }
 .changes b { display: inline-block; font-variant-numeric: tabular-nums; } .changes .total { color: var(--muted); }
-.verdict { padding: 8px 14px; background: var(--mantine-color-yellow-0); color: #6d4300; }
 .up { --c: #0088a8; } .down { --c: #c97b10; }
 .reasons td i { display: block; height: 7px; min-width: 2px; margin: 5px 0 2px; border-radius: 0 4px 4px 0; background: var(--c); }
 .filters { display: flex; flex-wrap: wrap; gap: 8px 24px; padding: 10px 14px; }
@@ -131,7 +124,6 @@ tr.now { background: var(--mantine-color-yellow-0); font-weight: 600; }
   .account { display: none; }
   .account-button { padding-inline: 9px; } .account-button .mantine-Button-section { margin: 0; }
   .brand p + p { display: none; }
-  .sign { grid-template-columns: minmax(0, 1fr); }
   /* Sổ trên điện thoại: mỗi dòng xếp dọc, khỏi phải kéo ngang mới thấy tăng giảm. */
   .book thead { position: absolute; clip-path: inset(50%); } .book tbody tr { display: flex; flex-direction: column; } .book tbody td { padding-block: 2px; } .book tbody td:first-child { padding-top: 8px; } .book tbody td:last-child { padding-bottom: 8px; }
   .row .end { max-width: none; flex-basis: 100%; justify-content: flex-start; text-align: left; order: 3; }
