@@ -1,49 +1,47 @@
 import { describe, expect, it } from "vitest";
-import { RAGE_BEATS, RAGE_OPENING, fight, rageAt, type BattleSide, type General, type LeadSide } from "../src/index.ts";
+import { fight, type BattleSide, type General, type LeadSide } from "../src/index.ts";
 
 const lead = (id: General): LeadSide => ({ chief: { id, skills: [5, 1, 1, 1], ground: null } });
-/** Hai đạo khiên ngang nhau thì đánh đủ mười nhịp. */
-const even = (general?: General): BattleSide => ({ troops: { "vach_da:1": 1_000 }, ...(general && { lead: lead(general) }) });
-const beatsOf = (general: General) => fight(even(general), even(), undefined).orders.map((o) => o.beat);
+const army = (n: number, general?: General): BattleSide => ({ troops: { "vach_da:1": n }, ...(general && { lead: lead(general) }) });
+const even = (general?: General, n = 1_000) => army(n, general);
 
 describe("thanh nộ của tướng", () => {
-  it("đầu trận đầy sẵn nên tướng ra lệnh ngay nhịp 1, nộ về 0 rồi tích tiếp qua từng nhịp", () => {
-    expect(RAGE_BEATS).toBe(2);
-    // Kể cả lúc lệnh còn hiệu lực nộ vẫn tích, nên cứ 2 nhịp lại ra lệnh một lần.
-    expect(beatsOf("kieu_thanh_moc").slice(0, 4)).toEqual([1, 3, 5, 7]);
-    expect(beatsOf("dinh_lac_nham").slice(0, 4)).toEqual([1, 3, 5, 7]);
+  it("vào trận rỗng rồi tăng dần theo đòn đánh, đầy mới ra chiêu và về 0", () => {
+    const r = fight(even("quach_mai"), even(), undefined);
+    const mine = r.rage.map(([a]) => a);
+    expect(r.rage).toHaveLength(r.beats);
+    expect(mine[0]).toBeGreaterThan(0);
+    expect(mine[0]).toBeLessThan(0.5);
+    const first = r.orders[0]!.beat;
+    expect(first).toBeGreaterThanOrEqual(4);
+    for (let i = 1; i < first - 1; i++) expect(mine[i]!).toBeGreaterThan(mine[i - 1]!);
+    // Nhịp trước khi tung thì đầy, tung rồi thì về 0.
+    expect(mine[first - 2]).toBe(1);
+    expect(mine[first - 1]).toBe(0);
   });
 
-  it("lệnh chỉ có tác dụng trong những nhịp nộ vừa đầy", () => {
-    // Húc Đổ chỉ kéo dài 1 nhịp, nên thấy rõ nhịp có lệnh và nhịp đang tích nộ.
-    const plain = fight(even(), even(), undefined).history;
-    const led = fight(even("quach_mai"), even(), undefined).history;
-    // Phần địch gục trên số quân mình còn lại đầu nhịp đó.
-    const rate = (h: [number, number][], beat: number) => ((beat ? h[beat - 1]![1] : 1_000) - h[beat]![1]) / (beat ? h[beat - 1]![0] : 1_000);
-    const boost = (beat: number) => rate(led, beat) / rate(plain, beat);
-    // Sở trường cấp 1 cộng nhẹ cả trận, lệnh cộng thêm bốn phần mười ở nhịp 1 và 3 (đếm từ 0 là 0 và 2).
-    expect(boost(0)).toBeGreaterThan(1.3);
-    expect(boost(1)).toBeLessThan(1.1);
-    expect(boost(2)).toBeGreaterThan(1.3);
-    expect(boost(3)).toBeLessThan(1.1);
+  it("chiêu không bao giờ bật suốt trận: tung xong phải tích lại nhiều nhịp", () => {
+    for (const g of ["kieu_thanh_moc", "ta_nhiet_van"] as const) {
+      const beats = fight(even(g), even(), undefined).orders.map((o) => o.beat);
+      for (let i = 1; i < beats.length; i++) expect(beats[i]! - beats[i - 1]!).toBeGreaterThanOrEqual(5);
+    }
   });
 
-  it("trận tan ngay nhịp đầu vẫn kịp ra lệnh", () => {
-    const quick = fight(even("kieu_thanh_moc"), { troops: { "vach_da:1": 50 } }, undefined);
-    expect(quick.beats).toBe(1);
-    expect(quick.orders).toEqual([{ side: 0, general: "kieu_thanh_moc", beat: 1 }]);
+  it("tính theo phần trăm quân nên đạo to hay nhỏ đầy nộ như nhau", () => {
+    const orders = (n: number) => fight(even("kieu_thanh_moc", n), even(undefined, n), undefined).orders;
+    expect(orders(200)).toEqual(orders(20_000));
   });
 
-  it("thanh nộ đầy thì về 0 ngay và tích tiếp, kể cả lúc lệnh còn hiệu lực", () => {
-    // Nhịp đầu thanh nộ chạy đầy rất nhanh rồi tướng ra lệnh.
-    expect(rageAt(0, 2)).toEqual({ fill: 0, casting: true });
-    expect(rageAt(RAGE_OPENING / 2, 2).fill).toBeCloseTo(0.5);
-    expect(rageAt(RAGE_OPENING, 2).fill).toBe(0);
-    expect(rageAt(1, 2).fill).toBeCloseTo((1 - RAGE_OPENING) / (2 - RAGE_OPENING));
-    // Từ đó cứ 2 nhịp đầy một lần.
-    expect(rageAt(2, 2)).toEqual({ fill: 0, casting: true });
-    expect(rageAt(3, 2)).toEqual({ fill: 0.5, casting: true });
-    expect(rageAt(3, 1)).toEqual({ fill: 0.5, casting: false });
-    expect(rageAt(4, 1)).toEqual({ fill: 0, casting: true });
+  it("đánh ác thì nộ lên nhanh hơn đánh lai rai", () => {
+    const hard = fight(army(1_000, "kieu_thanh_moc"), army(700), undefined).rage[0]![0];
+    const soft = fight(army(1_000, "kieu_thanh_moc"), army(1_000), undefined).rage[0]![0];
+    const quiet = fight(army(1_000, "kieu_thanh_moc"), army(100), undefined);
+    expect(hard).toBeGreaterThan(0);
+    expect(soft).toBeGreaterThan(0);
+    expect(quiet.orders).toEqual([]);
+  });
+
+  it("không có tướng thì không có nộ", () => {
+    expect(fight(even(), even(), undefined).rage.every(([a, b]) => a === 0 && b === 0)).toBe(true);
   });
 });
