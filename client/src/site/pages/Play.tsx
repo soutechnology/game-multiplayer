@@ -1,4 +1,4 @@
-import { BUILDING, BUILDINGS, DISASTER, DISASTERS } from "@game/shared";
+import { BUILDING, BUILDINGS, DISASTER, DISASTERS, SEASON_ONE, RINGS, RING } from "@game/shared";
 import { iconSrc } from "../../ui/common.tsx";
 import { thumb } from "../pictures.ts";
 
@@ -29,9 +29,36 @@ export function Depths() {
   );
 }
 
+const schedule = SEASON_ONE.ngay_mo_vung;
+
 export function Play() {
   return (
     <>
+      <section className="band">
+        <h2>Một máy chủ, năm phe, {schedule.mua} ngày tranh đất</h2>
+        <p className="band-lead">Cứ 10 ngày, một vòng đất mới mở ra cho đến khi năm phe chạm tới Rốn Nước. Lịch tính từ ngày máy chủ mở cửa, kể cả khi bạn gia nhập muộn. Các mốc mùa đầu có thể thay đổi khi chơi thử.</p>
+        <ol className="season-road">
+          <li><b>Ngày 1</b><h3>Lập trại</h3><p>Chọn vùng nhà an toàn, luyện quân và tìm đồng minh. Đến ngày {SEASON_ONE.ngay_quan_vung.ngay}, bạn có thể bắt đầu học quân vùng.</p></li>
+          {RINGS.map((key) => {
+            const r = RING[key];
+            return <li key={key}><b>Ngày {schedule[key]}</b><h3>{r.name}</h3>
+              <p>{key === "bien_vien" ? "Lần đầu chạm trán quân phe khác. " : key === "day_can" ? "Nước rút, mỏ Ngọc Triều lộ ra. " : "Các phe dồn về tâm bản đồ. "}
+                Một mỏ lớn đủ chỗ cho {r.slots} đạo quân.{r.gems > 0 && ` Mỗi chuyến đầy mang về ${r.gems} Ngọc Triều.`}</p>
+            </li>;
+          })}
+          <li><b>Ngày {schedule.mua}</b><h3>Chốt mùa</h3><p>Máy chủ ghi lại thứ hạng cuối mùa của người chơi và liên minh. Các bảng thi đua tuần vẫn tiếp tục.</p></li>
+        </ol>
+      </section>
+      <section className="band alt">
+        <h2>PvP · Giữ mỏ hay cứu trại?</h2>
+        <p className="band-lead">Đạo quân mạnh nhất của bạn đang lấy Ngọc Triều ở Rốn Nước thì đồng minh báo trại bị tuyên chiến. Bạn giữ mỏ thêm một chuyến hay rút quân về trước Giờ Chiến?</p>
+        <ul className="rules">
+          <li><b>Phá ải mở đường.</b> Khi máy chủ bật cửa ải, đến ngày mở vùng, liên minh phải phá cổng, hạ quái giữ thành rồi giữ cờ để cả phe có đường tiến vào.</li>
+          <li><b>Tranh mỏ.</b> Ra vùng giữa, quân phe khác có thể đánh đội đang thu thập. Càng vào sâu, cái giá càng lớn. Ở Rốn Nước, {RING.ron_nuoc.dead * 100}% số lính gục chết hẳn.</li>
+          <li><b>Vây trại.</b> Sau lời tuyên chiến, hai bên có thời gian gọi viện binh trước Giờ Chiến. Trại có ba mặt. Lính trong trại tự ra giữ những mặt còn trống.</li>
+          <li><b>Giải vây.</b> Nếu trại đã bị chiếm, hãy cùng đồng minh phá hai mặt trước khi Giờ Chiến kết thúc. Thất bại, bạn có thể bị đẩy về vùng nhà hoặc mất trại nếu đối phương ra lệnh hủy.</li>
+        </ul>
+      </section>
       <section className="band">
         <h2>Những bước đầu tiên</h2>
         <ul className="rules">

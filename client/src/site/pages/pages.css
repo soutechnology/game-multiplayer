@@ -153,3 +153,15 @@
   .entry { top: 54px; bottom: auto; order: 0; max-height: calc(100vh - 62px); }
 }
 @media (prefers-reduced-motion: reduce) { .hall-figure, .yard img { animation: none; } .door-land { transition: none; } }
+
+.season-road { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); max-width: 1120px; margin: 34px auto 0; padding: 0; list-style: none; text-align: left; }
+.season-road li { position: relative; border-top: 2px solid #a77b45; padding: 18px 18px 0 0; }
+.season-road li::before { content: ""; position: absolute; top: -6px; left: 2px; width: 10px; height: 10px; background: #ffce79; transform: rotate(45deg); }
+.season-road b { color: #ffce79; }
+.season-road h3 { margin: 4px 0; font-size: 23px; }
+.season-road p { margin: 0; }
+@media (max-width: 900px) {
+  .season-road { grid-template-columns: 1fr; max-width: 560px; }
+  .season-road li { border-top: none; border-left: 2px solid #a77b45; padding: 0 0 20px 22px; }
+  .season-road li::before { left: -6px; top: 7px; }
+}
