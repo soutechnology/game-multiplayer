@@ -190,7 +190,7 @@ Ba chiếc cơ bản mở ở Bậc Trại 14. Chín chiếc còn lại mở ở
 | 50 đến 70 | Vẫn còn Biển Sâu và 5 lạch | Giữ hoặc cắt Cầu Phao, hộ tống thuyền chở quân vào Rốn Nước | Bè Húc, vì giáp dày và đẩy được thuyền chặn cầu |
 
 - **Mở khóa:** từ ngày 15, đóng thuyền tại mười Bến Thuyền ở biên viễn. Phe nào cũng có hai bến, ai trong phe cũng dùng được dù ở vùng khô.
-- **Đổ bộ:** chỉ Thuyền Chở Quân và giỏ Bồ Nông chở được quân bộ, chiến thuyền không chở. Thuyền Chở Quân đóng ở Bến Chở Quân riêng (tối đa 2), chở cả đạo không giới hạn lính, không cần phá cửa ải. Chiến thuyền phe khác lại gần thì bám đánh tới khi quân lên bờ; hết máu thì mất cả đạo, tướng và đồ đeo. Chi tiết ở [quyết định ngày 29/12/2026](quyet-dinh.md).
+- **Đổ bộ:** chỉ Thuyền Chở Quân và giỏ Bồ Nông chở được quân bộ, chiến thuyền không chở. Thuyền Chở Quân đóng ở Bến Chở Quân riêng (tối đa 2), chở cả đạo không giới hạn lính, không cần phá cửa ải. Chiến thuyền của người ngoài liên minh và không phải đồng minh (kể cả cùng phe) lại gần thì bám đánh tới khi quân lên bờ; hết máu thì mất cả đạo, tướng và đồ đeo. Chi tiết ở [quyết định ngày 29/12/2026](quyet-dinh.md).
 - **Phong tỏa:** thuyền chặn được hàng đi đường nước, nối với cách đánh cắt lương.
 - **Đất nhà:** thuyền không vào được vùng nhà. Biển Ngoài thuộc vùng rìa nên thuyền ở đó cũng không bị đánh.
 - **Bão biển:** thuyền ở ngoài bến khi có bão sẽ bị hư. Đặt sẵn được lệnh tự về bến.

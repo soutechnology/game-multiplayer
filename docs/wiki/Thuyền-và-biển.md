@@ -89,7 +89,7 @@ Chiến thuyền chỉ để đánh. Muốn đưa quân bộ qua sông, qua bi�
 - **Bến Chở Quân:** Bậc Trại 14 trở lên. Dựng ở một ô đất sát nước, ngoài đất nhà và không sát trại. Mỗi người một bến.
 - **Đóng thuyền:** tối đa 2 chiếc. Thuyền còn sống ngoài bến vẫn tính vào 2 chiếc này.
 - **Chở quân:** đưa quân bộ tới cách thuyền không quá 4 ô rồi cho lên. Mỗi thuyền chở một đạo, không giới hạn lính. Kéo thuyền sang bờ bên kia rồi chọn chỗ thả quân.
-- **Bị chặn đánh:** chiến thuyền phe khác lại gần trong 6 ô thì bám theo đánh tới khi quân lên bờ. Quân trên thuyền không đánh trả. Đồng minh không đánh.
+- **Bị chặn đánh:** chiến thuyền của người ngoài liên minh và không phải đồng minh (kể cả cùng phe) lại gần trong 6 ô thì bám theo đánh tới khi quân lên bờ. Quân trên thuyền không đánh trả. Người cùng liên minh và đồng minh không đánh.
 - **Chìm:** máu thuyền theo Bậc Trại. Hết máu thì mất thuyền, cả đạo quân, tướng và đồ tướng đang đeo.
 - **Sửa:** thuyền về bến của mình thì hồi đầy máu.
 - **Phá bến:** kéo quân bộ tới bến của người khác để đánh. Bến mất thì thuyền vẫn dùng được, muốn đóng thêm thì dựng lại bến.

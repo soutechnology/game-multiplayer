@@ -213,14 +213,14 @@ export interface AllyState extends AllyBrief {
   /** Số điểm còn được nhận trong hôm nay. */
   aidLeft: number;
   aidRules: Setting<"vien_tro">;
-  /** Số việc của đồng minh đang chờ mình giúp. */
-  toHelp: number;
+  /** Giờ xong của từng việc đồng minh mình còn giúp được. Việc nào tới giờ thì máy người chơi tự bỏ, khỏi chờ máy chủ báo. */
+  helpEnds: number[];
   /** Viện trợ đang trên đường tới mình. */
   incoming: { id: string; from: string; bag: Partial<Bag>; arriveAt: number }[];
   flagCount: number;
   /** Số ô đất liên minh đang giữ, và phần liên minh được hưởng khi thành viên khai thác trên đó. */
   tiles: number; share: number;
-  /** Trại đồng minh, chỉ những trại nằm ở chỗ mình đã mở mây. */
+  /** Toạ độ trại của mọi thành viên, kể cả trại ở chỗ mình chưa mở mây. */
   camps: Record<string, { x: number; y: number }>;
   ruins: { x: number; y: number; until: number }[];
   news: AllyNews[];
@@ -240,3 +240,6 @@ export interface ChatLine { id: string; seq: number; channel: Channel; from: str
 /** Tên người gửi của thông báo hệ thống. */
 export const SYSTEM_NAME = "Hệ thống";
 export interface ChatGroup { id: string; name: string; owner: string; members: { id: string; name: string }[] }
+
+/** Số việc còn giúp được tại lúc này. */
+export const toHelp = (ally: Pick<AllyState, "helpEnds">, now: number): number => ally.helpEnds.filter((end) => end > now).length;

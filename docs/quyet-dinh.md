@@ -94,7 +94,7 @@ Phần đầu là điều chủ dự án đã chốt. Tài liệu nào nói khá
 - Thuyền Chở Quân để đưa quân bộ qua sông, qua biển mà không cần qua cửa ải. Chiến thuyền không còn chở quân.
 - Bến Chở Quân dựng ngoài trại, ở ô đất sát nước. Mỗi người một bến và 2 thuyền; thuyền còn sống vẫn tính vào 2 chiếc. Bến bị phá thì dựng lại được, thuyền đang có vẫn dùng.
 - Mỗi thuyền chở cả một đạo, không giới hạn lính. Máu thuyền theo Bậc Trại.
-- Quân trên thuyền không đánh trả. Chiến thuyền phe khác (không phải đồng minh) lại gần thì bám đánh tới khi quân lên bờ. Thuyền hết máu thì mất cả đạo, tướng và đồ tướng đang đeo.
+- Quân trên thuyền không đánh trả. Chiến thuyền của người ngoài liên minh và không phải đồng minh (kể cả cùng phe) lại gần thì bám đánh tới khi quân lên bờ. Thuyền hết máu thì mất cả đạo, tướng và đồ tướng đang đeo.
 - Các con số (máu, giá, giờ đóng, tầm chặn) là **[Đoán]**, nằm ở `shared/src/ferry.ts`.
 
 ## Còn chờ chốt

@@ -7,7 +7,7 @@ import type { Boss } from "./boss.ts";
 import type { Disaster } from "./nature.ts";
 import type { FeedbackKind } from "./account.ts";
 import type { Faction } from "./constants.ts";
-import { SETTINGS, type Setting, type SettingKey } from "./war.ts";
+import { MAX_SETTING_DAYS, SETTINGS, type Setting, type SettingKey } from "./war.ts";
 
 export const GIFT = { noteLength: 200 } as const;
 
@@ -106,6 +106,9 @@ export interface ServerSettings {
   /** Mới nhất đứng đầu. */
   changes: SettingLine[];
 }
+
+/** Tua máy chủ tới ngày thứ mấy, ngày mở là 1. */
+export const SkipDayBody = z.object({ day: z.number().int().min(2).max(MAX_SETTING_DAYS, "Số ngày quá lớn.") });
 
 /** Một tuần trong lịch mùa. */
 export interface SeasonWeek { week: number; disaster: Disaster | "dien_tap" | null; storm: boolean; boss: Boss | null; opens: string[] }

@@ -39,7 +39,6 @@ export const friendly = (tag: string | null, ally: AllyState | null): boolean =>
 export function flagStance(flag: FlagView, ally: AllyState | null, player: PlayerInfo): { can: "guard" | "siege" | null; why: string } {
   if (flag.ally.id === ally?.id) return { can: "guard", why: "Đưa quân tới đứng giữ thì không ai đốt được cờ khi quân bạn còn ở đó." };
   if (!isWarLand(flag.x, flag.y)) return { can: null, why: "Cờ này ở vùng an toàn, không ai hạ được." };
-  if (flag.ally.faction === player.faction) return { can: null, why: "Cờ của liên minh cùng phe, không hạ được." };
   if (!ally) return { can: null, why: "Vào một liên minh thì mới đi hạ cờ được." };
   return { can: "siege", why: "Hạ cờ này rồi thì chỗ đó dành cho liên minh bạn dựng cờ." };
 }
@@ -110,8 +109,7 @@ export function OtherInfo({ other, ally, camp, player, run }: { other: OtherEnti
       <p>Phe {FACTION_NAME[other.faction]}{other.camp && `, Bậc Trại ${other.camp.marks}`}{member && `, ${RANK_NAME[member.rank].toLowerCase()} của liên minh bạn`}.</p>
       {member && <button className="primary" onClick={() => setGiving(true)}>Gửi tài nguyên</button>}
       {other.kind === "army" && friendly(other.tag, ally) && <p className="muted">Quân cùng liên minh hoặc đồng minh, không đánh được.</p>}
-      {other.kind === "army" && !friendly(other.tag, ally) && other.faction !== player.faction && !isWarLand(other.x, other.y) && <p className="muted">Đây là vùng an toàn, không ai đánh nhau được.</p>}
-      {other.kind === "army" && !friendly(other.tag, ally) && other.faction === player.faction && <p className="muted">Quân cùng phe, không đánh được.</p>}
+      {other.kind === "army" && !friendly(other.tag, ally) && !isWarLand(other.x, other.y) && <p className="muted">Đây là vùng an toàn, không ai đánh nhau được.</p>}
     </>
   );
 }

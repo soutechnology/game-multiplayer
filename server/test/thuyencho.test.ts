@@ -80,13 +80,20 @@ describe("thuyền chở quân", () => {
     expect((await sql.query("select away from camps where player_id = $1", [idOf(an)])).rows[0].away).toBe(0);
   }, 60_000);
 
-  it("người cùng phe đi ngang thì không đánh", async () => {
+  it("người cùng liên minh đi ngang thì không đánh", async () => {
     const [an, ban] = await crowd(1, ["Anh", "sa_lu"], ["BanBe", "sa_lu"]) as [Device, Device];
     const { terrain } = await terrainNow();
     const { water } = riverside(terrain);
+    await reboot(async () => { await clearFog(); });
+    const chief = await login("Anh");
+    const friend = await login("BanBe");
+    expect(await chief.command({ t: "allyCreate", name: "Người Giữ Lửa", tag: "lua" })).toBeNull();
+    await chief.until(() => chief.all("alliance").some((m) => m.state !== null));
+    expect(await friend.command({ t: "allyJoin", ally: chief.all("alliance").at(-1)!.state!.id })).toBeNull();
+    // Liên minh tự nhận thì lệnh duyệt bị từ chối, không sao.
+    await chief.command({ t: "allyAnswer", player: idOf(ban), accept: true });
     let ferry = "";
     await reboot(async () => {
-      await clearFog();
       ferry = await put(idOf(an), "ferry", ...water, {}, boat(2_000));
       await put(idOf(ban), "army", ...water, { "be_lao:1": 500 });
     });
@@ -94,7 +101,7 @@ describe("thuyền chở quân", () => {
     await new Promise((r) => setTimeout(r, 2_500));
     expect(a.units.get(ferry)!.army!.ferry).toMatchObject({ hp: 2_000 });
     expect(a.units.get(ferry)!.army!.ferry!.hunters).toBeUndefined();
-  }, 40_000);
+  }, 60_000);
 
   it("quân địch phá sập bến, thuyền vẫn còn, dựng lại được", async () => {
     const [an, dich] = await crowd(1, ["Anh", "sa_lu"], ["Dich", "lam_uoc"]) as [Device, Device];

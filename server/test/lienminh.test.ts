@@ -264,10 +264,10 @@ describe("cột cờ và đất liên minh", () => {
       await sql.query(`update alliances set levels = '{"khai_thac":0,"nghien_cuu":0,"luyen_binh":10,"cam_co":0}', treasury = '{"luong":0,"go":900000,"da":900000,"quang":0}'`);
     });
     let [an2, binh2, la2] = await Promise.all(["Anh", "Binh", "LaMat"].map(login)) as [Device, Device, Device];
-    // Cờ của liên minh mình cũng không tự mở mây: chưa dò tới thì không thấy cờ, không có toạ độ trại đồng minh ở chỗ còn mây.
+    // Cờ của liên minh mình cũng không tự mở mây: chưa dò tới thì không thấy cờ. Toạ độ trại đồng minh thì vẫn có, để nút Xem trại dẫn tới đó, còn mây vẫn che.
     await binh2.until(() => state(binh2) !== null);
     expect(flagsSeen(binh2)).toEqual([]);
-    expect(state(binh2)!.camps).toEqual({});
+    expect(state(binh2)!.camps[idOf(an)]).toEqual(campOf(an));
     await reboot(async () => { await clearFog(); await sql.query("delete from explored where player_id = $1", [idOf(la)]); });
     [an2, binh2, la2] = await Promise.all(["Anh", "Binh", "LaMat"].map(login)) as [Device, Device, Device];
     await binh2.until(() => flagsSeen(binh2).some((f) => f.state === "live"));
@@ -383,25 +383,23 @@ describe("cột cờ và đất liên minh", () => {
     await dich2.until(() => flagsSeen(dich2).some((f) => f.x === spot.x && f.state === "live"), 15_000);
   }, 120_000);
 
-  it("vùng giữa: đánh được quân phe khác đang đứng, cướp được hàng; cùng phe hoặc ở vùng rìa thì không", async () => {
-    const [an, dich, ban] = await crowd(1, ["Anh", "sa_lu"], ["Dich", "lam_uoc"], ["BanCu", "sa_lu"]) as [Device, Device, Device];
+  it("vùng giữa: đánh được quân phe khác đang đứng, cướp được hàng; ở vùng rìa thì không", async () => {
+    const [an, dich] = await crowd(1, ["Anh", "sa_lu"], ["Dich", "lam_uoc"]) as [Device, Device];
     const spot = await openGround();
     const army = (n: number, load: object | null) => JSON.stringify({ troops: { "sao_vot:1": n }, wounded: {}, task: { kind: "hold" }, load, food: 1e6, fedAt: Date.now() });
-    const [a, d, b] = [randomUUID(), randomUUID(), randomUUID()];
+    const [a, d] = [randomUUID(), randomUUID()];
     await reboot(async () => {
       const put = (id: string, owner: string, dx: number, body: string) =>
         sql.query("insert into units (id, player_id, kind, x, y, march, army) values ($1, $2, 'army', $3, $4, null, $5)", [id, owner, spot.x + 0.5 + dx, spot.y + 0.5, body]);
       await put(a, idOf(an), 0, army(100, { resource: "go", amount: 777, round: 1 }));
       await put(d, idOf(dich), 5, army(900, null));
-      await put(b, idOf(ban), 4, army(900, null));
       await sql.query("update camps set away = 1000");
       await sql.query("insert into tunings (id, admin_name, note, body, at) values (3, 'chu-game', '', $1, now())", [JSON.stringify(DEFAULT_TUNING)]);
       // Trận gần doanh trại của Anh nên người gục còn đưa về được.
       await sql.query("insert into outposts (id, player_id, x, y, ready_at) values ($1, $2, $3, $4, now())", [randomUUID(), idOf(an), spot.x - 8, spot.y]);
       await clearFog();
     }, 500);
-    const [an2, dich2, ban2] = await Promise.all(["Anh", "Dich", "BanCu"].map(login)) as [Device, Device, Device];
-    expect(await ban2.command({ t: "march", unitId: b, ...spot, raid: a })).toMatch(/cùng phe/);
+    const [an2, dich2] = await Promise.all(["Anh", "Dich"].map(login)) as [Device, Device];
     expect(await dich2.command({ t: "march", unitId: d, ...spot, raid: a })).toBeNull();
     await an2.until(() => an2.all("news").some(({ news }) => news.kind === "alarm" && news.target === "quan" && news.victim === "Tộc Anh"));
     await dich2.until(() => (dich2.units.get(d)?.army?.load?.amount ?? 0) === 388, 40_000);

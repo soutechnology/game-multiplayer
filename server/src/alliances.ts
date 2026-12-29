@@ -194,7 +194,7 @@ export class Alliances {
   }
 
   canSiege(player: Player, flag: Flag): boolean {
-    return this.of(player.id) !== undefined && player.faction !== this.all.get(flag.ally)!.faction && !flag.first && !this.friendly(this.of(player.id)!.id, flag.ally) && isWarLand(flag.x, flag.y) && !this.world.treaties.bound(player.id, flag.ally);
+    return this.of(player.id) !== undefined && !flag.first && !this.friendly(this.of(player.id)!.id, flag.ally) && isWarLand(flag.x, flag.y) && !this.world.treaties.bound(player.id, flag.ally);
   }
 
   /** Quân tới chỗ có cờ thì giữ cờ hay hạ cờ. */
@@ -202,7 +202,6 @@ export class Alliances {
     const ally = this.of(player.id);
     if (ally?.id === flag.ally) return "guard";
     if (!isWarLand(flag.x, flag.y)) throw new CommandError("Cờ này ở vùng an toàn, không ai hạ được.");
-    if (this.all.get(flag.ally)!.faction === player.faction) throw new CommandError("Không hạ được cờ của liên minh cùng phe.");
     if (!ally) throw new CommandError("Phải vào một liên minh mới đi hạ cờ được.");
     if (this.allied(ally.id, flag.ally)) throw new CommandError("Đây là cờ của đồng minh, không hạ được.");
     if (this.world.treaties.bound(player.id, flag.ally)) throw new CommandError("Bạn đang có hiệp định đầu hàng với liên minh này, chưa hạ cờ của họ được.");
@@ -222,8 +221,8 @@ export class Alliances {
     return (a !== undefined && a === b) || this.allied(a, b);
   }
   friends = (a: string, b: string): boolean => this.friendly(this.of(a)?.id, this.of(b)?.id);
-  /** Có đồng minh, hoặc có liên minh nhiều phe: chỉ khi đó mới có thể đang đánh nhau với người phe mình. */
-  hasMixed = (): boolean => [...this.all.values()].some((a) => a.bloc || [...a.members.keys()].some((id) => this.world.players.get(id)!.faction !== a.faction));
+  /** Có liên minh từ hai người hoặc có đồng minh: chỉ khi đó mới có hai bên đang đánh nhau mà thành một phía được. */
+  hasTies = (): boolean => [...this.all.values()].some((a) => a.bloc || a.members.size > 1);
   private blocOf(ally: Alliance): Alliance[] { return ally.bloc ? [...this.all.values()].filter((a) => a.bloc === ally.bloc) : [ally]; }
 
   private async offerPact(player: Player, targetId: string, commandId: string): Promise<void> {
@@ -620,6 +619,11 @@ export class Alliances {
     const now = Date.now();
     const friends = [...ally.members.keys()].filter((id) => id !== player.id).map((id) => this.world.players.get(id)!)
       .filter((p) => helpable(p.state, player.id, now).length);
+    // Nút còn sáng vì máy người chơi cầm số cũ: báo lại số đúng kèm lời từ chối.
+    if (!friends.length) {
+      this.tellPlayer(player.id);
+      throw new CommandError("Đồng minh chưa có việc nào cần giúp.");
+    }
     const all = [player, ...friends];
     const week = this.week();
     const before = ally.members.get(player.id)!;
@@ -1003,10 +1007,10 @@ export class Alliances {
       rank: me.rank,
       requests: !canRecruit(me.rank) ? [] : [...ally.requests].map((id) => ({ id, name: players.get(id)!.name, marks: marksOf(players.get(id)!.state) })),
       aidLeft: Math.max(0, trip * this.world.settings.get("vien_tro").trips - this.receivedToday(playerId, today)),
-      toHelp: [...ally.members.keys()].reduce((n, id) => n + (id === playerId ? 0 : helpable(players.get(id)!.state, playerId, now).length), 0),
+      helpEnds: [...ally.members.keys()].flatMap((id) => (id === playerId ? [] : helpable(players.get(id)!.state, playerId, now).map((j) => j.endAt))),
       incoming: this.aid.filter((a) => a.to === playerId && !a.delivered).map((a) => ({ id: a.id, from: players.get(a.from)?.name ?? "", bag: a.bag, arriveAt: a.arriveAt })),
-      // Chỗ nào người này còn mây che thì không kèm toạ độ.
-      camps: Object.fromEntries([...ally.members.keys()].map((id) => [id, players.get(id)!.camp] as const).filter(([, camp]) => explored.hasTile(camp.x, camp.y))),
+      // Trại đồng minh ở chỗ còn mây vẫn kèm toạ độ để nút Xem trại dẫn tới; mây chỉ mở khi có người dò tới.
+      camps: Object.fromEntries([...ally.members.keys()].map((id) => [id, players.get(id)!.camp] as const)),
       ruins: this.ruins.filter((r) => r.ally === ally.id && r.until > now && explored.hasTile(r.x, r.y)).map(({ x, y, until }) => ({ x, y, until })),
       news: ally.news.map((n) => veiled(n, explored)),
       pact: this.pactView(ally, me.rank),
@@ -1064,7 +1068,7 @@ export class Alliances {
 }
 
 /** Phần khác nhau giữa các thành viên của cùng một liên minh. */
-type OwnPart = "rank" | "requests" | "aidLeft" | "toHelp" | "incoming" | "camps" | "ruins" | "news" | "pact";
+type OwnPart = "rank" | "requests" | "aidLeft" | "helpEnds" | "incoming" | "camps" | "ruins" | "news" | "pact";
 /** Tin có toạ độ ở chỗ người đọc còn mây che thì bỏ toạ độ. */
 function veiled(news: AllyNews, explored: ExploredMap): AllyNews {
   if (!("x" in news) || news.x === undefined || explored.hasTile(news.x, news.y!)) return news;
