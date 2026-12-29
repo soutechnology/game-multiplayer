@@ -249,7 +249,9 @@ describe("tướng trên chiến trường", () => {
 
   it("tướng một mình hạ được bầy thú, báo số máu đã mất và nghỉ ở trại thì hồi", async () => {
     const [an] = await crowd(1, ["Anh", "sa_lu"]) as [Device];
-    await reboot(async () => { await clearFog(); await own("do_thach_kien", 100); }, 60);
+    await reboot(async () => { await clearFog(); await own("do_thach_kien", 100);
+      // Trại nhỏ thì đất quanh giữ nguyên bầy cấp thấp, là thứ tướng đi một mình hạ được.
+      await sql.query("update camps set craft = jsonb_set(craft, '{ranks,quay_quan}', '0')"); }, 60);
     const me = await login("Anh");
     const { camp } = me.all("welcome")[0]!.player;
     const view = { x0: Math.floor(camp.x / 40) - 2, y0: Math.floor(camp.y / 40) - 2, x1: Math.floor(camp.x / 40) + 2, y1: Math.floor(camp.y / 40) + 2 };
