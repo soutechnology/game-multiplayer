@@ -713,6 +713,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
               {flames.bat && <li><button className="res" onClick={() => setPanel({ kind: "flames" })} aria-label="Thưởng quảng cáo"><Icon name="kho_do" size={32} /><small>thưởng</small></button></li>}
               <li><button className="res fold" onClick={() => setExtras(!extras)} aria-expanded={extras} aria-label={extras ? "Thu gọn" : "Xem thêm dân và lính"}><i /></button></li>
             </ul>
+            <p className="server-day"><Icon name="thoi_gian" size={16} /><span>Ngày máy chủ</span><strong>{num(day)}</strong></p>
             {extras && (
               <ul className="resources">
                 <li className="long"><button className="res" onClick={() => setPanel({ kind: "people" })} aria-label={`Dân ${num(camp.people)}, lính ${num(soldiersTotal(camp))}. Bấm để xem và chỉnh`}><Icon name="dan" size={32} /><b>{brief(camp.people)}</b><Icon name="tan_cong" size={28} /><b>{brief(soldiersTotal(camp))}</b></button></li>
@@ -723,30 +724,32 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
             )}
           </div>
         </div>
-        {/* Màn rộng thì các thẻ xếp ngang cùng dải trên. Điện thoại thì dồn thành một hàng vuốt ngang, khỏi che trại. */}
-        <div className="cards">
-        {besieged && <SiegeBanner siege={besieged} now={now} onShow={() => lookAtSiege(besieged)} />}
-        {sieges.filter((s) => s.mine === "by" && ((now >= s.opensAt && now < s.closesAt) || units.some((u) => u.army?.task.kind === "camp" && u.army.task.siege === s.id))).map((s) => <SiegeBanner key={s.id} siege={s} now={now} onShow={() => lookAtSiege(s)} />)}
-        {ally && isOfficer(ally.rank) && sieges.filter((s) => s.mine === "by" && s.plea).map((s) => (
-          <div key={s.id} className="alarm" role="status"><span>{s.owner.name} xin đầu hàng, đang chờ bạn trả lời.</span><button onClick={() => lookAtSiege(s)}>Trả lời</button></div>
-        ))}
-        <AlarmBanner alarms={alarms} now={now} onShow={lookAt} onHide={(id) => setHidden([...hidden, id])} />
-        <BossBanner bosses={bosses} open={view === "map" ? target?.bossId : undefined} now={now} onShow={(b) => lookAtBoss(b)} />
-        <NatureBanner nature={nature} rings={rings} camp={camp} player={player} now={now} pace={pace} run={run} onOpen={() => setPanel({ kind: "nature" })} />
-        {asksMeal && <MealQuestion camp={camp} hours={fullMealHours(camp)} run={run} onDone={setNotice} />}
-        {isThrifty(camp) && hoursLeft > PEOPLE.warnHours[0] && <div className="food-warning" role="status"><span>Trại đang ăn dè: quân yếu hơn, xây và luyện chậm hơn.</span><button onClick={() => void run({ t: "meal", meal: "no" })}>Ăn no lại</button></div>}
-        {!asksMeal && hoursLeft <= PEOPLE.warnHours[0] && (
-          <div className={`food-warning ${hoursLeft <= PEOPLE.warnHours[1] ? "urgent" : ""}`} role="alert">
-            <span>{hoursLeft <= 0 ? "Hết thức ăn. Toàn quân đánh yếu đi 10%." : `Thức ăn chỉ còn đủ ${duration(hoursLeft * 3600)}.`}{leaving && ` Hết sạch thì cứ ${duration((PEOPLE.demobHours * 3600) / pace)} lại có lính về làm dân, lần tới là ${leaving}.`}</span>
-            <button onClick={() => gather("luong")}>Đi hái lượm</button>
-            {!isThrifty(camp) && <button onClick={() => void run({ t: "meal", meal: "de" })}>Ăn dè</button>}
-            <button onClick={() => setPanel({ kind: "building", building: "nha_chinh" })}>Cho lính về làm dân</button>
+        {/* Thông báo chung một cụm để giữ khoảng trống trên bản đồ. */}
+        <div className="map-updates">
+          <div className="cards" aria-label="Thông báo trên bản đồ">
+            {besieged && <SiegeBanner siege={besieged} now={now} onShow={() => lookAtSiege(besieged)} />}
+            {sieges.filter((s) => s.mine === "by" && ((now >= s.opensAt && now < s.closesAt) || units.some((u) => u.army?.task.kind === "camp" && u.army.task.siege === s.id))).map((s) => <SiegeBanner key={s.id} siege={s} now={now} onShow={() => lookAtSiege(s)} />)}
+            {ally && isOfficer(ally.rank) && sieges.filter((s) => s.mine === "by" && s.plea).map((s) => (
+              <div key={s.id} className="alarm" role="status"><span>{s.owner.name} xin đầu hàng, đang chờ bạn trả lời.</span><button onClick={() => lookAtSiege(s)}>Trả lời</button></div>
+            ))}
+            <AlarmBanner alarms={alarms} now={now} onShow={lookAt} onHide={(id) => setHidden([...hidden, id])} />
+            <BossBanner bosses={bosses} open={view === "map" ? target?.bossId : undefined} now={now} onShow={(b) => lookAtBoss(b)} />
+            <NatureBanner nature={nature} rings={rings} camp={camp} player={player} now={now} pace={pace} run={run} onOpen={() => setPanel({ kind: "nature" })} />
+            {asksMeal && <MealQuestion camp={camp} hours={fullMealHours(camp)} run={run} onDone={setNotice} />}
+            {isThrifty(camp) && hoursLeft > PEOPLE.warnHours[0] && <div className="food-warning" role="status"><span>Trại đang ăn dè: quân yếu hơn, xây và luyện chậm hơn.</span><button onClick={() => void run({ t: "meal", meal: "no" })}>Ăn no lại</button></div>}
+            {!asksMeal && hoursLeft <= PEOPLE.warnHours[0] && (
+              <div className={`food-warning ${hoursLeft <= PEOPLE.warnHours[1] ? "urgent" : ""}`} role="alert">
+                <span>{hoursLeft <= 0 ? "Hết thức ăn. Toàn quân đánh yếu đi 10%." : `Thức ăn chỉ còn đủ ${duration(hoursLeft * 3600)}.`}{leaving && ` Hết sạch thì cứ ${duration((PEOPLE.demobHours * 3600) / pace)} lại có lính về làm dân, lần tới là ${leaving}.`}</span>
+                <button onClick={() => gather("luong")}>Đi hái lượm</button>
+                {!isThrifty(camp) && <button onClick={() => void run({ t: "meal", meal: "de" })}>Ăn dè</button>}
+                <button onClick={() => setPanel({ kind: "building", building: "nha_chinh" })}>Cho lính về làm dân</button>
+              </div>
+            )}
           </div>
-        )}
-        <Hub
-          quest={quest && <QuestChip camp={camp} quest={quest} onOpen={() => setPanel({ kind: "quests" })} onGo={() => goTo(quest)} onClaim={() => run({ t: "claim", quest: quest.id })} />}
-          waiting={target ? [] : waitingRows} soon={target ? [] : soonRows}
-        />
+          <Hub
+            quest={quest && <QuestChip camp={camp} quest={quest} onOpen={() => setPanel({ kind: "quests" })} onGo={() => goTo(quest)} onClaim={() => run({ t: "claim", quest: quest.id })} />}
+            waiting={target ? [] : waitingRows} soon={target ? [] : soonRows}
+          />
         </div>
       </header>
 
@@ -856,7 +859,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
       {panel?.kind === "leaders" && <LeadersPanel camp={camp} busy={leading} now={now} pace={pace} run={run} onBuild={() => setPanel({ kind: "building", building: "dai_tuong" })} onClose={closePanel} />}
       {panel?.kind === "nature" && <NaturePanel nature={nature} spiral={spiral} onRegion={openRegion} onShow={showBand} rings={rings} camp={camp} player={player} now={now} pace={pace} run={run} onCured={() => audio.play("hoi_phuc")} onClose={closePanel} />}
       {panel?.kind === "bosses" && <BossPanel bosses={bosses} camp={camp} player={player} now={now} onShow={(b) => lookAtBoss(b)} onClose={closePanel} />}
-      {panel?.kind === "dock" && <DockPanel camp={camp} faction={player.faction} now={now} pace={pace} run={run} onShow={() => { const dock = dockNear(player.camp.x, player.camp.y); if (!dock) return; showOnMap(dock.x, dock.y, cardAside()); setTarget({ ...dock, siteId: `${dock.x},${dock.y}` }); }} onClose={closePanel} />}
+      {panel?.kind === "dock" && <DockPanel camp={camp} units={units} faction={player.faction} now={now} pace={pace} run={run} onShow={() => { const dock = dockNear(player.camp.x, player.camp.y); if (!dock) return; showOnMap(dock.x, dock.y, cardAside()); setTarget({ ...dock, siteId: `${dock.x},${dock.y}` }); }} onClose={closePanel} />}
       {panel?.kind === "buildMenu" && <BuildMenu camp={camp} origin={player.origin} now={now} pace={pace} run={run} onOpen={(building) => setPanel({ kind: "building", building })} onPlace={place} onClose={closePanel} />}
       {panel?.kind === "dispatch" && (
         <DispatchPanel
@@ -1026,10 +1029,14 @@ function TargetCard({ spiral, passes, seasonEndsAt, rings, target, site, flag, c
   }
   if (flag) {
     const { can, why } = flagStance(flag, ally, player);
+    const manage = flag.ally.id === ally?.id && isOfficer(ally.rank);
+    // Cột gốc chỉ tháo được khi là cột cuối. Cột còn trong mây thì máy chủ chặn.
+    const rootHeld = flag.first && [...client.getSnapshot().flags.values()].some((f) => f.ally.id === flag.ally.id && f.id !== flag.id);
     return (
       <div className="target">
         <header><img src={`/hinh/co_${flag.ally.faction}.webp`} alt="" /><h2>{flag.first ? "Cột cờ gốc" : "Cột cờ liên minh"}</h2><small>{flag.x}, {flag.y}</small><CloseButton onClick={onClose} /></header>
-        <FlagInfo flag={flag} now={now} why={why} onRemove={flag.ally.id === ally?.id && isOfficer(ally.rank) && !flag.first && flag.state !== "burning" ? async () => { if (await run({ t: "flagRemove", flag: flag.id })) onClose(); } : undefined} />
+        <FlagInfo flag={flag} now={now} why={why} onRemove={manage && !rootHeld && flag.state !== "burning" ? async () => { if (await run({ t: "flagRemove", flag: flag.id })) onClose(); } : undefined} />
+        {manage && rootHeld && <p className="muted">Muốn tháo cột gốc thì tháo hết các cột khác trước.</p>}
         {water && <p className="muted">Cờ trên biển: chỉ thuyền giữ và hạ được. Đất biển quanh cờ tính như đất liên minh.</p>}
         {can && <button className="primary" onClick={() => onDispatch({ title: can === "guard" ? "Giữ cờ liên minh" : `Hạ cờ của ${flag.ally.name}`, grounded: true, fleet: water, attacking: can === "siege", crew: can === "siege" ? strikers : walkers })}><Icon name={can === "guard" ? "phong_thu" : "tan_cong"} />{can === "guard" ? "Chọn quân giữ cờ" : "Chọn quân hạ cờ"}</button>}
       </div>

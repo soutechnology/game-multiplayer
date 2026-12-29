@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { ExploredMap, cellKey, FOG_CELL, type Cell,
   ALLIANCE, ALLY_LINE, allyLevel, FACTIONS, FACTION_NAME, ALLY_MAX_LEVEL, FLAG, HELP, RESOURCES,
-  RANKS, RANK_LEVEL, RANK_NAME, allyPrice, canKick, canPay, canPromote, canRecruit, isOfficer, rankWeek, gameDay, inLand, claimAt, randomColor, garrisonMax, noLevels, isWarLand, campRow, earn, liveFlags, marksOf, marchPace, quirk, roughly, maxFlags, pay, bagPoints,
+  RANKS, RANK_LEVEL, RANK_NAME, allyPrice, canKick, canPay, canPromote, canRecruit, isOfficer, rankWeek, gameDay, inLand, claimAt, randomColor, noLevels, isWarLand, campRow, earn, liveFlags, marksOf, marchPace, quirk, roughly, maxFlags, pay, bagPoints,
   type AllyBrief, type AllyLevels, type AllyLine, type AllyNews, type AllyPact, type AllyRank, type AllyState, type Bag, type CampState, type Job, type Troop, type Command, type Faction, type FlagView,
   tally, MERIT, earnMerit, oathCap, oathOf,
 } from "@game/shared";
@@ -178,7 +178,6 @@ export class Alliances {
   landOfMember(playerId: string, x: number, y: number): string | undefined {
     return this.holdsLand(playerId, x, y) ? this.of(playerId)!.id : undefined;
   }
-  roomIn(flagId: string): number { return garrisonMax(this.all.get(this.flags.get(flagId)!.ally)!.levels); }
 
   /** World.warStep báo số đạo đang đứng trong từng thành. */
   setGarrisons(next: Map<string, number>): void {
@@ -752,7 +751,7 @@ export class Alliances {
     const ally = this.mine(player, "chu", "pho");
     const flag = this.flags.get(flagId);
     if (!flag || flag.ally !== ally.id) throw new CommandError("Cột cờ này không phải của liên minh bạn.");
-    if (flag.first) throw new CommandError("Không tháo được cột cờ gốc.");
+    if (flag.first && this.flagsOf(ally.id).length > 1) throw new CommandError("Phải tháo hết các cột khác rồi mới tháo được cột cờ gốc.");
     if (flag.burn) throw new CommandError("Cột cờ đang cháy, chưa tháo được.");
     await this.save(player, commandId, (tx) => tx.deleteFrom("flags").where("id", "=", flag.id).execute());
     this.removeFlag(flag);
@@ -1062,7 +1061,7 @@ export class Alliances {
     const ally = this.all.get(flag.ally)!;
     return {
       id, x, y, first, ally: brief(ally), state, until: state === "building" ? readyAt : burn?.until ?? null,
-      since: readyAt, garrison: this.garrisons.get(id) ?? 0, room: garrisonMax(ally.levels), tiles: this.tiles(flag.ally),
+      since: readyAt, garrison: this.garrisons.get(id) ?? 0, tiles: this.tiles(flag.ally),
     };
   }
 }

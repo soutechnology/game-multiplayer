@@ -1,8 +1,15 @@
 import { useState, type ReactNode } from "react";
 import { GOODS, CRAFT, CRAFTS, DAILY_GOAL, DAILY_REWARD, dailyClaimed, dailyReady, pointsToday, rewardBag, CHAPTERS, questDone, questProgress, questReward, openChapters, type CampState, type Goods, type Quest, EVENT_GOAL, eventBag, eventDay, eventReady, HOMESTEAD, homesteadReady, nextStep, eventsFor, type EventView, isHunt } from "@game/shared";
-import { Icon, Prize, Progress, Sheet, Tabs, num, type Run } from "./common.tsx";
+import { Icon, Prize, Progress, Sheet, num, type Run } from "./common.tsx";
+import "./questBook.css";
 
 type Page = "chinh" | "khai_hoang" | "hom_nay" | "su_kien";
+const BOOK_PAGES = {
+  chinh: { title: "Việc chính", icon: "nhiem_vu" },
+  khai_hoang: { title: "Khai hoang", icon: "xay_dung" },
+  hom_nay: { title: "Hôm nay", icon: "thoi_gian" },
+  su_kien: { title: "Sự kiện", icon: "kho_do" },
+} as const;
 
 export function QuestPanel({ camp, pace, run, onGo, onClose }: { camp: CampState; pace: number; run: Run; onGo: (quest: Quest) => void; onClose: () => void }) {
   const open = openChapters(camp);
@@ -15,31 +22,59 @@ export function QuestPanel({ camp, pace, run, onGo, onClose }: { camp: CampState
   };
   // Mở ở trang đang có thưởng chờ nhận, không có thì ở việc chính.
   const [page, setPage] = useState<Page>(() => (["chinh", "khai_hoang", "hom_nay", "su_kien"] as const).find((p) => waiting[p]) ?? "chinh");
-  const pages: [Page, string, boolean][] = [["chinh", "Việc chính", waiting.chinh], ["khai_hoang", "Khai hoang", waiting.khai_hoang], ["hom_nay", "Hôm nay", waiting.hom_nay]];
-  if (events.length) pages.push(["su_kien", "Sự kiện", waiting.su_kien]);
+  const pages: Page[] = ["chinh", "khai_hoang", "hom_nay"];
+  if (events.length) pages.push("su_kien");
+  const active = pages.includes(page) ? page : "chinh";
+  const current = BOOK_PAGES[active];
   return (
     <Sheet title="Nhiệm vụ" icon={<Icon name="nhiem_vu" size={52} />} onClose={onClose} wide>
-      <Tabs value={page} options={pages} onChange={setPage} />
-      {page === "chinh" && <Chapters camp={camp} run={run} onGo={onGo} />}
-      {page === "khai_hoang" && <Homestead camp={camp} run={run} onGo={onGo} />}
-      {page === "hom_nay" && <Daily camp={camp} pace={pace} run={run} />}
-      {page === "su_kien" && <Events camp={camp} run={run} events={events} />}
+      <div className="quest-book">
+        <nav className="quest-book-nav" aria-label="Mục nhiệm vụ">
+          {pages.map((id) => (
+            <button key={id} type="button" aria-pressed={id === active}
+              aria-label={waiting[id] ? `${BOOK_PAGES[id].title}, có thưởng chờ nhận` : undefined}
+              onClick={(event) => {
+                setPage(id);
+                event.currentTarget.closest(".sheet-body")?.scrollTo({ top: 0 });
+              }}>
+              <Icon name={BOOK_PAGES[id].icon} size={26} />
+              <span>{BOOK_PAGES[id].title}</span>
+              {waiting[id] && <i className="quest-book-dot" aria-hidden="true" />}
+            </button>
+          ))}
+        </nav>
+        <div className="quest-book-page" aria-label={current.title}>
+          <div className="quest-book-cover" data-page={active}>
+            <Icon name={current.icon} size={34} />
+            <h3>{current.title}</h3>
+          </div>
+          {active === "chinh" && <Chapters camp={camp} run={run} onGo={onGo} />}
+          {active === "khai_hoang" && <Homestead camp={camp} run={run} onGo={onGo} />}
+          {active === "hom_nay" && <Daily camp={camp} pace={pace} run={run} />}
+          {active === "su_kien" && <Events camp={camp} run={run} events={events} />}
+        </div>
+      </div>
     </Sheet>
   );
 }
 
 /** Một việc: tên, thanh tiến độ, phần thưởng, và nhiều nhất một nút. */
-function Task({ title, note, have, need, claimed, prize, action }: { title: ReactNode; note?: ReactNode; have?: number; need: number; claimed: boolean; prize?: ReactNode; action?: ReactNode }) {
-  if (claimed) return <article className="quest claimed"><span>{title}</span><span className="done">Đã nhận</span></article>;
+function Task({ title, timing, note, have, need, claimed, prize, action }: {
+  title: ReactNode; timing?: string; note?: ReactNode; have?: number; need: number; claimed: boolean; prize?: ReactNode; action?: ReactNode;
+}) {
+  const ready = have !== undefined && have >= need;
   return (
-    <article className={`quest ${have !== undefined && have >= need ? "ready" : ""}`}>
-      <div>
-        <strong>{title}</strong>
-        {note && <p className="muted">{note}</p>}
+    <article className="quest quest-entry" data-state={claimed ? "claimed" : ready ? "ready" : have === undefined ? "upcoming" : "active"}>
+      <div className="quest-entry-heading">
+        <h4>{title}</h4>
+        {claimed ? <span className="quest-entry-timing">Đã nhận</span> : timing && <span className="quest-entry-timing">{timing}</span>}
+      </div>
+      {!claimed && <>
+        {note && <p className="quest-entry-note">{note}</p>}
         {have !== undefined && <div className="quest-bar"><Progress share={have / need} /><small>{num(Math.min(have, need))} / {num(need)}</small></div>}
         {prize}
-      </div>
-      {action}
+        {action && <div className="quest-entry-action">{action}</div>}
+      </>}
     </article>
   );
 }
@@ -136,15 +171,15 @@ function Events({ camp, run, events }: { camp: CampState; run: Run; events: Even
     return left <= 1 ? "Đóng lúc 5 giờ sáng mai" : `Còn ${left} ngày`;
   };
   return (
-    <section className="chapter">
-      {events.some(({ event }) => isHunt(event)) && <p className="muted">Săn kho đổi chủ đề mỗi ngày, làm mới lúc 5 giờ sáng. Gom mảnh trang bị để đổi món ở mục Tướng.</p>}
+    <section className="chapter quest-event-list">
+      {events.some(({ event }) => isHunt(event)) && <p className="quest-book-tip"><Icon name="thoi_gian" size={19} /><span>Săn kho đổi chủ đề lúc 5 giờ sáng mỗi ngày. Gom mảnh trang bị để đổi món ở mục Tướng.</span></p>}
       {events.map((view) => {
         const { event, have, claimed, state, reward } = view;
         const bag: Goods = eventBag(camp, reward.chuyen);
         const empty = !GOODS.some((r) => bag[r]) && !reward.phut && !reward.manh && !reward.lenh && !reward.do_manh;
         return (
           <Task
-            key={`${event.id}@${event.ngay}`} title={<>{event.ten} <small className="muted">{when(view)}</small></>}
+            key={`${event.id}@${event.ngay}`} title={event.ten} timing={when(view)}
             note={`${EVENT_GOAL[event.viec].todo(num(event.moc))}.${empty ? " Tuần này bạn đã nhận đủ thưởng." : ""}`}
             {...(state === "sap_toi" ? {} : { have })} need={event.moc} claimed={claimed}
             prize={<Prize bag={bag} minutes={reward.phut} shards={reward.manh} moveOrders={reward.lenh} gearPieces={reward.do_manh} />}

@@ -277,6 +277,16 @@ export interface Army {
 }
 export interface Cargo { troops: Troops; wounded: Troops; leaders?: Lead }
 
+/** Hình ảnh báo sau khi lệnh lên hoặc xuống thuyền đã hoàn tất. */
+export interface FerryTransfer {
+  kind: "board" | "land";
+  unitId: string;
+  branch: Troop;
+  chief?: General;
+  from: { x: number; y: number };
+  to: { x: number; y: number };
+}
+
 export interface OwnUnit {
   id: string;
   kind: UnitKind;
@@ -388,6 +398,7 @@ export type ServerMessage =
   | { t: "passes"; passes: PassView[] }
   | { t: "unit"; unit: OwnUnit }
   | { t: "unitGone"; id: string }
+  | { t: "ferryTransfer"; transfer: FerryTransfer }
   /** Mọi doanh trại của mình, gửi lại mỗi khi có gì đổi. */
   | { t: "outposts"; outposts: Outpost[] }
   | { t: "wharf"; wharf: Wharf | null }

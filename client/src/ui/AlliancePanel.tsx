@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import {
   ALLIANCE, ALLY_RANKS, FACTION_NAME, GOODS, GOOD_NAME, ALLY_LINE, ALLY_LINES, ALLY_MAX_LEVEL, BRANCH, EMBLEM_COUNT, FLAG, HELP, POINTS, PROFILE, RANK_LEVEL, RANK_NAME, RANK_USE, RESOURCES, RESOURCE_NAME, MERIT, OATH, OATHS, OATH_MAX, gameDay, oathBlocked, oathCap, oathPrice,
-  allyPrice, allyLevel, canKick, canPay, canPromote, canRecruit, cssColor, garrisonMax, helpsLeft, toHelp, isOfficer, isWarLand, labelProblem, marksOf, maxFlags,
+  allyPrice, allyLevel, canKick, canPay, canPromote, canRecruit, cssColor, helpsLeft, toHelp, isOfficer, isWarLand, labelProblem, marksOf, maxFlags,
   type AllyBrief, type AllyListing, type AllyMember, type AllyNews, type AllyState, type Bag, type Goods, type CampState, type FlagView, type PlayerInfo,
 } from "@game/shared";
 import { Cost, Icon, Progress, Sheet, Slider, duration, num, type Run } from "./common.tsx";
@@ -385,7 +385,7 @@ function Studies({ ally, now, pace, run }: PageProps) {
         const level = ally.levels[line];
         const show = (n: number) => {
           const next = { ...ally.levels, [line]: n };
-          if (line === "cap") return `liên minh cấp ${allyLevel(next)}: ${maxFlags(next)} cột cờ, mỗi thành chứa ${garrisonMax(next)} đạo`;
+          if (line === "cap") return `liên minh cấp ${allyLevel(next)}: ${maxFlags(next)} cột cờ`;
           return line === "cam_co" ? `${maxFlags(next)} cột cờ` : `nhanh hơn ${percent(n * step)}`;
         };
         const { cost, seconds } = allyPrice(level + 1);

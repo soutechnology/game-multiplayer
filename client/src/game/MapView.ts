@@ -1,7 +1,7 @@
 import { AnimatedSprite, Application, Container, Graphics, RenderLayer, Sprite, Text, UniformGroup, Texture } from "pixi.js";
 import { Viewport } from "pixi-viewport";
 import {
-  type Faction,
+  type Faction, type FerryTransfer,
   type Ring,
   PASS, PASS_NAME, type PassView, BEAST, CHUNK, FLAG, FOG_CELL, GENERAL, RING, RINGS, SIEGE, countTroops, facePoint, isSolo, leaderHp, marchAt, meterAt, supply, ringAt, wallLeft, type BattleView, type BossView, type Disaster, type General, type Building, type FlagView, type OtherEntity, type OwnUnit, type Site, barrierAt, OUTPOST, Tile, RAGE_OPENING, rageAt, tuning, cargoCount } from "@game/shared";
 import { audio, roarOf, type Sound } from "../fx/audio.ts";
@@ -18,6 +18,8 @@ import { LOW } from "../screen.ts";
 import { Barrier } from "./barrier.ts";
 import { Actor, FACTION_COLOR, frameOf, loadModel, type ActorLook, type Model } from "./actor.ts";
 import { battleAt, fightLeft } from "./battleClock.ts";
+import { dockFleet, homeDock, moorings } from "./dockFleet.ts";
+import { ferryTransferFrame } from "./ferryTransfer.ts";
 import { mainBranch } from "./branch.ts";
 import { DragGuide } from "./dragGuide.ts";
 import { canDrag, type DragTag, type Drop } from "./dragOrder.ts";
@@ -49,8 +51,8 @@ function raft(texture: Texture, lift: number): Sprite {
 }
 
 /** Ký hiệu liên minh, kèm số đạo trong thành. Lúc đang dựng đã có thanh tiến độ riêng. */
-function flagLabel({ ally, garrison, room }: FlagView): string {
-  return garrison ? `${ally.tag} · ${garrison}/${room} đạo` : ally.tag;
+function flagLabel({ ally, garrison }: FlagView): string {
+  return garrison ? `${ally.tag} · ${garrison} đạo` : ally.tag;
 }
 
 const CAMP_SCALE = 0.95;
@@ -247,6 +249,7 @@ export class MapView {
   private readonly geometry = createChunkGeometry();
   private readonly chunks = new Map<string, Chunk>();
   private readonly actors = new Map<string, Actor>();
+  private readonly ferryTransfers = new Map<string, { transfer: FerryTransfer; start: number }>();
   private readonly camps = new Map<string, CampView>();
   private readonly wharves = new Map<string, { root: Container; label: Text }>();
   /** Các đạo đang nghỉ trong doanh trại: không vẽ ra ngoài, bấm vào chỗ đó là mở doanh trại. */
@@ -439,6 +442,7 @@ export class MapView {
       map.clear();
     }
     this.bandPlay.clear();
+    this.ferryTransfers.clear();
     for (const { root, livery } of this.sites.values()) {
       livery.destroy();
       root.destroy({ children: true });
@@ -1026,20 +1030,6 @@ export class MapView {
       sprite.visible = false;
       root.addChild(bandits.root);
     }
-    if (site.kind === "dock") {
-      // Thuyền đậu cạnh cầu lấy từ gói hình quân, tải sau cũng được.
-      void loadModel("thuyen_khoet", root)?.then((model) => {
-        const boat = model.body.thuyen_khoet_dung_dn_00;
-        if (root.destroyed || !boat) return;
-        for (const [texture, tint] of [[boat, 0xffffff], [model.tint.thuyen_khoet_dung_dn_00_mau, FACTION_COLOR[site.faction]]] as const) {
-          if (!texture) continue;
-          const part = new Sprite({ texture, tint, x: 26, y: 16 });
-          part.anchor.copyFrom(texture.defaultAnchor ?? { x: 0.5, y: 0.8 });
-          part.scale.set(1.1);
-          root.addChildAt(part, root.getChildIndex(sprite) + (tint === 0xffffff ? 1 : 2));
-        }
-      }, () => undefined);
-    }
     const size = { node: site.kind === "node" && site.mine?.sea ? 1.15 : big ? 0.95 : 1, ruin: 0.62, dock: 0.8, beast: 1 }[site.kind];
     sprite.scale.set(size);
     if (site.kind === "ruin") {
@@ -1061,6 +1051,42 @@ export class MapView {
     root.zIndex = root.y;
     this.objectLayer.addChild(root);
     const view: SiteView = { root, label, badge, livery, size };
+    if (site.kind === "dock") {
+      const fleet = new Container();
+      root.addChildAt(fleet, root.getChildIndex(badge));
+      let previous: ReturnType<GameClient["getSnapshot"]>["camp"] | undefined;
+      let lastBerth: { x: number; y: number } | undefined;
+      let signature = "";
+      let boats: { actor: Actor; x: number; y: number }[] = [];
+      view.play = (seconds) => {
+        const { camp, player, docks } = this.client.getSnapshot();
+        const berth = player ? homeDock(docks, player.camp) : undefined;
+        if (previous !== camp || berth !== lastBerth) {
+          previous = camp;
+          lastBerth = berth;
+          const kinds = camp && player && site.faction === player.faction && berth?.x === site.x && berth?.y === site.y
+            ? dockFleet(camp.troops).slice(0, 3) : [];
+          const key = kinds.map(([branch, count]) => `${branch}:${count}`).join();
+          if (key !== signature) {
+            signature = key;
+            for (const boat of boats) boat.actor.destroy({ children: true });
+            boats = moorings(site.x, site.y, (x, y) => this.afloat(x, y)).slice(0, kinds.length).map((spot, i) => {
+              const [code, count] = kinds[i]!;
+              const actor = new Actor({ code, faction: site.faction, own: true, squad: false, label: "" }, this.textures);
+              actor.scale.set(0.86);
+              actor.caption = `${count} thuyền`;
+              fleet.addChild(actor);
+              return { actor, x: spot.x - site.x, y: spot.y - site.y };
+            });
+          }
+        }
+        const still = reducedMotion();
+        for (const { actor, x, y } of boats) {
+          const time = still ? 0 : seconds;
+          actor.place(x / root.scale.x, y / root.scale.y + Math.sin(time * 1.6 + x) * 0.065, 0, 0, time);
+        }
+      };
+    }
     if (fish) {
       view.play = (seconds) => {
         const texture = this.textures[`bai_ca_${String(Math.floor(seconds * FISH.fps + Math.abs(site.x)) % FISH.frames).padStart(2, "0")}`];
@@ -1247,12 +1273,41 @@ export class MapView {
     if (lost > 0 && this.active) this.numbers.hit(id, actor.x, actor.y + (actor.top + 56) * actor.scale.y, amount, lost >= start * 0.05, actor.scale.y, this.fighters, seconds, actor.back);
   }
 
+  private showFerryTransfers(seconds: number, boost: number, units: readonly OwnUnit[], faction: Faction, present: Set<string>) {
+    const fresh = this.client.takeFerryTransfers();
+    const hidden = new Set<string>();
+    if (reducedMotion()) {
+      this.ferryTransfers.clear();
+      return hidden;
+    }
+    for (const { transfer } of fresh) this.ferryTransfers.set(transfer.unitId, { transfer, start: seconds });
+    for (const [id, { transfer, start }] of this.ferryTransfers) {
+      const unit = transfer.kind === "land" ? units.find((u) => u.id === id) : undefined;
+      const fraction = (seconds - start) / 1.05;
+      // Lệnh tiếp theo thắng hoạt cảnh nếu người chơi điều lính đi ngay khi cập bờ.
+      if (fraction >= 1 || (transfer.kind === "land" && (!unit || unit.march || unit.army?.task.kind !== "hold"))) {
+        this.ferryTransfers.delete(id);
+        continue;
+      }
+      const key = `ferry-transfer:${id}`;
+      present.add(key);
+      if (unit) hidden.add(id);
+      const actor = this.actor(key, { code: transfer.branch, faction, squad: true, label: "", own: false, leader: transfer.chief });
+      const frame = ferryTransferFrame(transfer, fraction);
+      actor.alpha = frame.alpha;
+      actor.scale.set(boost * frame.scale);
+      actor.place(frame.x, frame.y, transfer.to.x - transfer.from.x, transfer.to.y - transfer.from.y, seconds);
+    }
+    return hidden;
+  }
+
   private updateActors(seconds: number, scale: number): void {
     const { units, player } = this.client.getSnapshot();
     const now = this.client.now();
     // Thu nhỏ bản đồ thì phóng to đội quân lên một phần, để vẫn thấy và bấm trúng.
     const boost = Math.max(1, 0.5 / scale);
     const present = new Set<string>();
+    const boarding = player ? this.showFerryTransfers(seconds, boost, units, player.faction, present) : new Set<string>();
 
     const { ally, camp, outposts, wharf, pace, passes } = this.client.getSnapshot();
     this.showPasses(passes, seconds);
@@ -1295,7 +1350,7 @@ export class MapView {
     let fighters = 0;
     for (const unit of units) {
       // Quân trong thành cờ nằm sau tường, không vẽ ra ngoài.
-      if (this.sheltered.has(unit.id) || this.inFort(unit)) continue;
+      if (boarding.has(unit.id) || this.sheltered.has(unit.id) || this.inFort(unit)) continue;
       present.add(unit.id);
       const { army } = unit;
       const alone = army !== null && isSolo(army);

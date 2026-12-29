@@ -43,7 +43,7 @@ Mỗi cột cờ là một thành lũy nhỏ. Đất của mỗi liên minh tô 
 | Cách cột liên minh khác | Ít nhất 11 ô, tức ngoài vòng đất quanh cột của họ, trừ chỗ vừa hạ cờ của họ |
 | Số cột | Cấp liên minh 1 được 10, mỗi cấp thêm 4, thêm 2 cho mỗi cấp nghiên cứu Nối cờ |
 | Quân trong thành | 6 đạo, mỗi cấp liên minh thêm 2. Đánh từ trong thành thủ thêm 20%, không bị đánh lẻ |
-| Tháo cột | Minh chủ và Phó minh chủ tháo được mọi cột trừ cột gốc và cột đang cháy, không hoàn tài nguyên |
+| Tháo cột | Minh chủ và Phó minh chủ tháo được mọi cột trừ cột đang cháy, cột gốc chỉ tháo được khi là cột cuối, không hoàn tài nguyên |
 | Giá | Cột đầu miễn phí. Sau đó cột thứ n tốn n × 2.000 gỗ và n × 750 đá, không tính cột đầu |
 | Thời gian dựng | 15 phút |
 

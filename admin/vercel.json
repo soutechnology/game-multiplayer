@@ -1,5 +1,11 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
-  "installCommand": "cd .. && npm ci --engine-strict=false -w admin -w shared --include-workspace-root"
+  "installCommand": "cd .. && npm ci --engine-strict=false -w admin -w shared --include-workspace-root",
+  "git": {
+    "deploymentEnabled": {
+      "**": false,
+      "main": true
+    }
+  }
 }
