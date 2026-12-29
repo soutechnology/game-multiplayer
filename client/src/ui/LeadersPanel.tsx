@@ -1,6 +1,6 @@
 import { Fragment, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import {
-  BOND, FACTION_NAME, GENERAL, GENERALS, GROUNDS, GROUND_NAME, RAGE_BEATS, RARITY_NAME, SHARDS, SKILLS, SKILL_MAX,
+  BOND, FACTION_NAME, GENERAL, GENERALS, GROUNDS, GROUND_NAME, RAGE_BEATS, REGION, REGIONS, RARITY_NAME, SHARDS, SKILLS, SKILL_MAX,
   FLAME_NAME, leaderAid,
   bondOf, countTroops, nenText, expToNext, favourName, isGrave, leaderBusy, leaderHp, leaderCap, levelForSkill, nextSkillText, orderText, ownedLeaders, skillBlocked, skillCost, skillText, unlockBlocked, unlockCost,
   tuning, FORCE_NAME, forceOf,
@@ -158,14 +158,15 @@ const ShardHelp = () => <small className="help">Trận thắng thú đầu tiên
 const NeedStone = ({ camp, onBuild }: { camp: CampState; onBuild: () => void }) => (camp.buildings.dai_tuong.level < 1
   ? <div className="need-stone"><p className="stop">Dựng Đá Khắc Tên thì mới chiêu mộ và rèn kỹ năng được.</p><button className="stone quiet" onClick={onBuild}>Xem Đá Khắc Tên</button></div> : null);
 
-function Skill({ general, index, level, children }: { general: General; index: number; level: number; children?: ReactNode }) {
+/** hideText: phần con đã tự nói tác dụng nên không lặp lại. */
+function Skill({ general, index, level, hideText, children }: { general: General; index: number; level: number; hideText?: boolean; children?: ReactNode }) {
   const next = nextSkillText(general, index, level);
   return (
     <div className="skill-stone">
       <span className="cell"><Icon name={SKILL_ICON[index]!} size={40} /></span>
       <div><strong>{SKILLS[index]}</strong><span className="skill-level">Cấp {level}/{SKILL_MAX}</span><i className="gems" role="img" aria-label={`Cấp ${level} trên ${SKILL_MAX}`}>{Array.from({ length: SKILL_MAX }, (_, i) => <i key={i} className={i < level ? "" : "off"} />)}</i></div>
       {children}
-      <p>{skillText(general, index, level)}{index === 0 && orderMax(general, level)}</p>
+      {!hideText && <p>{skillText(general, index, level)}{index === 0 && orderMax(general, level)}</p>}
       {next !== null && <p className="skill-next">{next ? <><b>Cấp {level + 1}:</b> {next}</> : "Kỹ năng này lên cấp không mạnh thêm."}</p>}
     </div>
   );
@@ -181,20 +182,43 @@ function Skills({ general, own, camp, run, onBuild }: { general: General; own: O
         const cost = skillCost(general, i, level);
         const early = cost !== null && own.level < levelForSkill(level + 1);
         return (
-          <Fragment key={title}>{i === 1 && <h3>Kỹ năng nền</h3>}<Skill general={general} index={i} level={level}>
+          <Fragment key={title}>{i === 1 && <h3>Kỹ năng nền</h3>}<Skill general={general} index={i} level={level} hideText={i === GROUND_SKILL}>
             {cost === null ? <small>Cao nhất</small> : early ? <small>Cần tướng cấp {levelForSkill(level + 1)}<br />và {cost} mảnh</small>
               : <button className="stone" disabled={skillBlocked(camp, general, i) !== null} onClick={() => void run({ t: "leaderSkill", general, skill: i })}>Rèn, {cost} mảnh</button>}
             {i === GROUND_SKILL && (
-              <div className="grounds" role="group" aria-label="Loại đất quen đánh">
-                {GROUNDS.map((g) => <button key={g} aria-pressed={own.ground === g} onClick={() => void run({ t: "leaderGround", general, ground: g })}>{GROUND_NAME[g].charAt(0).toUpperCase() + GROUND_NAME[g].slice(1)}</button>)}
-                {!own.ground && <small>Chọn một loại đất thì kỹ năng này mới có tác dụng.</small>}
-              </div>
+              <GroundPick ground={own.ground} level={level} onPick={(ground) => void run({ t: "leaderGround", general, ground })} />
             )}
           </Skill></Fragment>
         );
       })}
       <ShardHelp />
     </>
+  );
+}
+/** Ô địa hình trên bản đồ ứng với từng loại đất. Đất mới lộ ra khi nước rút thì tính theo loại đất của vùng. */
+const GROUND_TILE: Record<Ground, string> = {
+  rung: "ô có cây rừng", doi_nui: "ô đá", ven_nuoc: "ô bờ nước", dong_co: "ô cỏ", cat: "ô cát", dam_bun: "đáy bùn đã rút nước ở giữa bản đồ", san_ho: "", ron: "lòng chảo giữa bản đồ",
+};
+const groundWhere = (ground: Ground) => {
+  const regions = REGIONS.filter((r) => REGION[r].land === ground).map((r) => REGION[r].name).join(", ");
+  return [GROUND_TILE[ground], regions && `đất trống ở vùng ${regions}`].filter(Boolean).join(", và ");
+};
+const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
+/** Chọn đất quen: nói để làm gì, đang chọn gì, đổi có mất gì và đất đó ở đâu. */
+export function GroundPick({ ground, level, onPick }: { ground: Ground | null | undefined; level: number; onPick: (ground: Ground) => void }) {
+  const { land, cap } = tuning().lead;
+  const bonus = `${num(Math.round((land * level * 1000) / SKILL_MAX) / 10)}%`;
+  return (
+    <div className="grounds">
+      <p><strong>Chọn một loại đất.</strong> Khi tướng này làm chủ tướng và trận đánh diễn ra trên đất đó, cả đạo đánh mạnh hơn {bonus}.</p>
+      <div role="group" aria-label="Loại đất quen đánh">
+        {GROUNDS.map((g) => <button key={g} aria-pressed={ground === g} onClick={() => onPick(g)}>{ground === g ? "✓ " : ""}{capital(GROUND_NAME[g])}</button>)}
+      </div>
+      {ground ? <p className="ground-where"><b>Tìm ở đâu:</b> {groundWhere(ground)}. Lúc gửi quân, dòng "Đất ở đây" cho biết chỗ đánh là đất gì.</p>
+        : <p className="stop">Bạn chưa chọn nên kỹ năng này chưa có tác dụng.</p>}
+      <small>Đổi lúc nào cũng được, không mất gì, tính từ trận kế tiếp. Không tính khi đánh trùm và đánh cửa ải. Cộng chung với Sở trường và Phối hợp tối đa {num(cap * 100)}%.</small>
+    </div>
   );
 }
 /** Kỹ năng Quen đất: người chơi chọn loại đất ngay trong thẻ của nó. */
