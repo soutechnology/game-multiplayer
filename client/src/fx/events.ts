@@ -70,6 +70,8 @@ export class GameEvents {
         if (camp.stats.trained > before.stats.trained && this.once(`done:${job.id}`)) events.push({ kind: "trained" });
       } else if (job.kind === "study") {
         if (camp.tier > before.tier && this.once(`done:${job.id}`)) events.push({ kind: "studied" });
+      } else if (job.kind === "research") {
+        if ((camp.tech?.[job.tech] ?? 0) > (before.tech?.[job.tech] ?? 0) && this.once(`done:${job.id}`)) events.push({ kind: "studied" });
       }
     }
     const marks = marksOf(camp);

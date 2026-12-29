@@ -321,7 +321,7 @@ describe("quân vùng", () => {
     await reboot(async () => { await give("NangBac", { "vach_da:1": 100, "vach_da:2": 30 }, ", tier = 3, buildings = jsonb_set(buildings, '{trai_bo,level}', '3')"); });
     let device = await login("NangBac");
     const promote = { t: "promote", branch: "vach_da" } as const;
-    expect(await device.command({ ...promote, tier: 4, count: 10 })).toMatch(/Vòng Kể Chuyện/);
+    expect(await device.command({ ...promote, tier: 4, count: 10 })).toMatch(/Hang Bí Truyền/);
     expect(await device.command({ ...promote, tier: 2, count: 101 })).toMatch(/không đủ lính bậc thấp|tối đa/);
     expect(await device.command({ ...promote, tier: 3, count: 40 })).toBeNull();
     expect(device.camp.troops["vach_da:1"]).toBe(90);

@@ -6,7 +6,7 @@ Trang này giải thích từng con số bằng lời thường, kèm ví dụ t
 | --- | --- | --- |
 | **Cấp nghề** | Từng nghề trong năm nghề, tối đa 20 | Làm việc của nghề đó |
 | **Bậc Trại** | Cả trại | Cộng cấp của năm nghề lại |
-| **Bậc lính** | Vũ khí của lính, từ 1 đến 5 | Học ở Vòng Kể Chuyện |
+| **Bậc lính** | Vũ khí của lính, từ 1 đến 5 | Học ở Hang Bí Truyền |
 
 **Đạo** là một đội quân ra khỏi trại. **Chuyến** là lượng tài nguyên một đạo đầy mang về. Nhiều giá và phần thưởng trong game tính bằng chuyến để luôn vừa cỡ trại của bạn.
 

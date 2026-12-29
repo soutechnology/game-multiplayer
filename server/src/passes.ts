@@ -283,10 +283,10 @@ export class Passes {
   private force(units: readonly [Player, Unit][], reference: number): number {
     const mine = new Map<Player, number>();
     for (const [player, { army }] of units) {
-      const { leaders, troops, food } = army!;
+      const { leaders, troops } = army!;
       const might = Object.entries(troops).reduce((n, [k, count]) => n + tuning().power[parseTroop(k).tier] * count, 0);
       const lead = 1 + (leaders ? BOSS_RULE.chief + (leaders.deputy ? BOSS_RULE.deputy : 0) + gearShare(player.state.leaders.gear.worn[leaders.chief], "vu_khi") : 0);
-      const strength = might * campForce(player.state).power * (isHungry(player.state) || food < 0 ? 0.9 : 1) * lead;
+      const strength = might * campForce(player.state).power * (isHungry(player.state) ? 0.9 : 1) * lead;
       mine.set(player, (mine.get(player) ?? 0) + strength / reference);
     }
     return [...mine.values()].reduce((n, v) => n + Math.min(PASS.army, v), 0);

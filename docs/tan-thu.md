@@ -52,7 +52,7 @@ Mỗi nhiệm vụ nói vấn đề trước rồi mới chỉ cách giải quy�
 
 | Số | Việc cần làm | Vì sao |
 | --- | --- | --- |
-| 21 | Dựng Vòng Kể Chuyện | Thú lớn mạnh hơn quân mình. Người già biết cách ghè đá sắc hơn. |
+| 21 | Dựng Hang Bí Truyền | Thú lớn mạnh hơn quân mình. Người già biết cách ghè đá sắc hơn. |
 | 22 | Dựng Bãi Tập Ném | Đánh gần thì bị khắc chế. Cần người đánh được từ xa. |
 | 23 | Dựng Hàng Rào Trại | Trại trống trải, đêm đến thú vào được. |
 | 24 | Lên Bậc Trại 10 | Trại đủ lớn mới nuôi được lính bậc 2. |
