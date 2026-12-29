@@ -5,6 +5,7 @@ import {
 } from "@game/shared";
 import { Confirm } from "./AlliancePanel.tsx";
 import { Icon, Progress, duration, num, type Run } from "./common.tsx";
+import { friendly } from "./WarCards.tsx";
 
 const clock = new Intl.DateTimeFormat("vi-VN", { weekday: "long", hour: "2-digit", minute: "2-digit" });
 const left = (until: number, now: number) => duration((until - now) / 1000);
@@ -120,7 +121,7 @@ export function LeaveButton({ siege, now, pace, run }: { siege: SiegeView; now: 
 
 /** Trại của người phe khác: đánh được chưa, vì sao, và nút tuyên chiến. */
 export function DeclareCard({ other, tribute, ally, camp, player, now, pace, run }: { other: OtherEntity; tribute: TributeView | null; ally: AllyState | null; camp: CampState; player: PlayerInfo; now: number; pace: number; run: Run }) {
-  if (other.kind !== "camp" || !other.camp || other.faction === player.faction) return null;
+  if (other.kind !== "camp" || !other.camp || other.faction === player.faction || friendly(other.tag, ally)) return null;
   if (!isWarLand(other.x, other.y)) return <p className="muted">Trại ở vùng rìa được an toàn, không ai đánh được.</p>;
   if (tribute) return <p className="muted">Hai bên đang có hiệp định đầu hàng, còn {left(tribute.until, now)} mới đánh nhau được.</p>;
   const { marks, safeUntil: safe, siege } = other.camp;

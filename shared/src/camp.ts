@@ -49,8 +49,8 @@ export type Job = { id: string; startAt: number; endAt: number; paid: Partial<Ba
   | { kind: "build"; building: Building }
   /** part: mẻ nhỏ thì chỉ được một phần điểm nghề. */
   | { kind: "train"; barracks: Yard; branch: Troop; tier: Tier; count: number; part?: number; materials?: Materials }
-  /** Lính chung cùng vai học lên quân vùng. from: những người đang học. */
-  | { kind: "learn"; barracks: Barracks; branch: Regional; tier: Tier; count: number; part?: number; from: Troops; materials: Materials }
+  /** Lính cũ học lên quân vùng, hoặc lên bậc cao hơn của chính loại đó. from: những người đang học. */
+  | { kind: "learn"; barracks: Yard; branch: Troop; tier: Tier; count: number; part?: number; from: Troops; materials: Materials }
   | { kind: "heal"; troops: Troops }
   | { kind: "study" }
   | { kind: "research"; tech: Tech }
@@ -317,6 +317,7 @@ function finishJobs(camp: CampState, pace: number): void {
         break;
       case "learn":
         addTroops(camp.troops, { [troopKey(job.branch, job.tier)]: job.count });
+        if (isPromotion(job) && job.tier >= 2) camp.stats.trainedTier2 += job.count;
         earn(camp, "luyen_me", pace, { share: job.part ?? 1 });
         break;
       case "heal":
@@ -407,6 +408,31 @@ export const trainPrice = (tier: Tier, count: number): Price => ({
   cost: { luong: TIER[tier].food * count, go: TIER[tier].food * count, quang: TIER[tier].flint * count },
   seconds: TIER[tier].seconds * count,
 });
+/** Mẻ này là lính cũ lên bậc, không phải học sang quân vùng. */
+export const isPromotion = (job: { branch: Troop; from: Troops }): boolean => Object.keys(job.from).every((key) => parseTroop(key).branch === job.branch);
+/** Lính bậc thấp hơn đang ở trong trại, nâng lên bậc này được. */
+export const promotable = (camp: CampState, branch: Troop, tier: Tier): number => TIERS.reduce((n, t) => n + (t < tier ? camp.troops[troopKey(branch, t)] ?? 0 : 0), 0);
+/** Chọn ai lên bậc: bậc sát nhất trước vì rẻ nhất. */
+export function promoteFrom(camp: CampState, branch: Troop, tier: Tier, count: number): Troops {
+  const from: Troops = {};
+  let left = count;
+  for (const t of [...TIERS].reverse()) {
+    if (t >= tier || left <= 0) continue;
+    const n = Math.min(left, camp.troops[troopKey(branch, t)] ?? 0);
+    if (n > 0) from[troopKey(branch, t)] = n;
+    left -= n;
+  }
+  return from;
+}
+/** Lên bậc chỉ trả phần tài nguyên chênh giữa hai bậc, thời gian bằng luyện mới ở bậc cao. */
+export function promotePrice(tier: Tier, from: Troops): Price {
+  const { cost, seconds } = trainPrice(tier, countTroops(from));
+  for (const [key, n] of Object.entries(from)) {
+    const paid = trainPrice(parseTroop(key).tier, n).cost;
+    for (const r of RESOURCES) if (cost[r]) cost[r]! -= paid[r] ?? 0;
+  }
+  return { cost, seconds };
+}
 export const batchLimit = (camp: CampState, barracks: Yard) =>
   Math.floor(campRow(camp).capacity * yardShare(camp, barracks) * (barracks === "ben" ? 1 : working(camp, barracks)) * TRAINING.batch * (1 + quirk(camp, "bai_rong")) + 1e-6);
 /** Mẻ này được bao nhiêu phần điểm nghề Chế tác. */

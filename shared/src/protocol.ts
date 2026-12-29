@@ -78,6 +78,8 @@ export const ClientMessage = z.discriminatedUnion("t", [
   z.object({ t: z.literal("train"), id, barracks: z.enum(YARDS), branch: z.enum(TROOPS), tier: z.number().int().min(1).max(5), count }),
   /** Cho lính chung cùng vai học lên quân vùng. */
   z.object({ t: z.literal("learn"), id, branch: z.enum(REGIONALS), tier: z.number().int().min(1).max(5), count }),
+  /** Nâng lính cũ lên bậc cao hơn. tier: bậc muốn tới. */
+  z.object({ t: z.literal("promote"), id, branch: z.enum(TROOPS), tier: z.number().int().min(2).max(5), count }),
   z.object({ t: z.literal("leaderUnlock"), id, general: z.enum(GENERALS) }),
   z.object({ t: z.literal("leaderSkill"), id, general: z.enum(GENERALS), skill: z.number().int().min(0).max(SKILLS.length - 1) }),
   z.object({ t: z.literal("leaderGround"), id, general: z.enum(GENERALS), ground: z.enum(GROUNDS) }),
@@ -148,6 +150,9 @@ export const ClientMessage = z.discriminatedUnion("t", [
   z.object({ t: z.literal("allyAid"), id, player: id, bag: wholeBag }),
   /** Giúp mọi việc đang chạy của đồng minh mà mình chưa giúp. */
   z.object({ t: z.literal("allyHelp"), id }),
+  z.object({ t: z.literal("allyPactOffer"), id, ally: id }),
+  z.object({ t: z.literal("allyPactAnswer"), id, ally: id, accept: z.boolean() }),
+  z.object({ t: z.literal("allyPactLeave"), id }),
   z.object({ t: z.literal("allyStudy"), id, line: z.enum(ALLY_LINES) }),
   z.object({ t: z.literal("flagBuild"), id, x: tile, y: tile }),
   z.object({ t: z.literal("flagRemove"), id, flag: id }),
@@ -287,8 +292,8 @@ export interface Haul { resource: Good; amount: number; gems: number }
 
 export interface Solo { hp: number; loss: number }
 export type Report = { id: string; at: number; x: number; y: number } & (
-  | { kind: "battle"; /** Mã trong sổ trận của máy chủ, để tra lại khi có lỗi. */ battle?: string; /** Tướng đi một mình: máu lúc vào trận và phần máu đã mất. */ solo?: Solo; /** Chủ tướng dẫn đạo quân mình. */ chief?: General; beast: Beast; bandit?: true; level: number; won: boolean; sent: Troops; fallen: Troops; /** Lính gục được hồi lại ngay sau trận. */ revived?: number; enemy: Troops; history: [number, number][]; /** Trận cũ ghi trước bản này không có. */ end?: BattleEnd; reward: Partial<Record<Resource, number>>; minutes: number; shards?: Record<Rarity, number>; orders?: BattleOrder[]; lost?: General[]; grave?: General[] }
-  | { kind: "duel"; battle?: string; end?: BattleEnd; solo?: Solo; chief?: General; orders?: BattleOrder[]; foe: Foe; won: boolean; sent: Troops; fallen: Troops; revived?: number; enemy: number; enemyLeft: number; dead?: number; /** Tướng tử trận, và tướng vừa trọng thương. */ lost?: General[]; grave?: General[]; looted?: Haul; robbed?: Haul; /** Thắng xong ở lại khai thác mỏ, dù là bên chiếm hay bên giữ. */ seized?: true }
+  | { kind: "battle"; /** Mã trong sổ trận của máy chủ, để tra lại khi có lỗi. */ /** Gọi quân rút giữa trận. */ truce?: true; battle?: string; /** Tướng đi một mình: máu lúc vào trận và phần máu đã mất. */ solo?: Solo; /** Chủ tướng dẫn đạo quân mình. */ chief?: General; beast: Beast; bandit?: true; level: number; won: boolean; sent: Troops; fallen: Troops; /** Lính gục được hồi lại ngay sau trận. */ revived?: number; enemy: Troops; history: [number, number][]; /** Trận cũ ghi trước bản này không có. */ end?: BattleEnd; reward: Partial<Record<Resource, number>>; minutes: number; shards?: Record<Rarity, number>; orders?: BattleOrder[]; lost?: General[]; grave?: General[] }
+  | { kind: "duel"; /** Trận dừng giữa chừng vì hai bên đã là đồng minh. */ truce?: true; battle?: string; end?: BattleEnd; solo?: Solo; chief?: General; orders?: BattleOrder[]; foe: Foe; won: boolean; sent: Troops; fallen: Troops; revived?: number; enemy: number; enemyLeft: number; dead?: number; /** Tướng tử trận, và tướng vừa trọng thương. */ lost?: General[]; grave?: General[]; looted?: Haul; robbed?: Haul; /** Thắng xong ở lại khai thác mỏ, dù là bên chiếm hay bên giữ. */ seized?: true }
   /** Trinh sát vừa tới một mỏ lớn. held: số hàng đạo đó đang giữ lúc nhìn. */
   | { kind: "recon"; resource: Good; armies: { name: string; tag: string | null; faction: Faction; soldiers: number; gathering: boolean; held: number }[] }
   | { kind: "gather"; resource: Good; amount: number; round: number; gems?: number; extra?: { material: Material; count: number } }

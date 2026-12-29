@@ -21,7 +21,7 @@ export function PeoplePanel({ camp, run, onOpen, onBuild, onClose }: { camp: Cam
   const places: [string, number][] = [
     ["Bị thương hoặc đang chữa", countTroops(camp.wounded) + jobTroops(camp)],
     ["Đang ốm", sickCount(camp)],
-    ["Đang học lên quân vùng", learners(camp)],
+    ["Đang đổi loại hoặc lên bậc", learners(camp)],
     ["Đang ở ngoài trại", camp.away],
   ];
   const free = recruitLimit(camp);

@@ -146,13 +146,13 @@ const HUNT = ["tai_nguyen", "ngoc", "phut", "tuong", "manh"] as const;
 export const WHY: Partial<Record<Why, WhyInfo>> = {
   // Lệnh người chơi bấm
   build: { name: "Dựng nhà" }, upgrade: { name: "Nới nhà" }, finish: { name: "Bấm xong ngay" }, place: { name: "Dời nhà" },
-  train: { name: "Luyện lính" }, learn: { name: "Cho lính học lên quân vùng" }, cancel: { name: "Hủy mẻ đang luyện", gains: ["tai_nguyen"], free: true },
+  train: { name: "Luyện lính" }, learn: { name: "Cho lính học lên quân vùng" }, promote: { name: "Nâng bậc lính cũ" }, cancel: { name: "Hủy mẻ đang luyện", gains: ["tai_nguyen"], free: true },
   speedup: { name: "Dùng phút rút ngắn" }, dismiss: { name: "Cho lính về làm dân" }, heal: { name: "Chữa thương" }, study: { name: "Học bậc lính" }, research: { name: "Nghiên cứu ở Hang Bí Truyền" }, oathTrain: { name: "Luyện kỹ năng liên minh" },
   leaderUnlock: { name: "Chiêu mộ tướng", gains: ["tuong"] }, leaderSkill: { name: "Nâng kỹ năng tướng", gains: ["tuong"] }, leaderGround: { name: "Đổi đất quen của tướng" }, leaderPairs: { name: "Cài cặp tướng" },
   gearWear: { name: "Đổi trang bị cho tướng" }, gearPick: { name: "Chọn loại trang bị", gains: ["trang_bi"] }, gearBreak: { name: "Tách trang bị ra mảnh", gains: ["trang_bi"] }, gearTrade: { name: "Đổi mảnh lấy trang bị", gains: ["trang_bi"] },
   carve: { name: "Khắc cấp nghề", gains: ["nghe"] }, quirk: { name: "Chọn nét riêng" }, quirkReset: { name: "Đặt lại nét riêng" }, tidy: { name: "Thu tài nguyên và dọn bãi", gains: ["tai_nguyen"], free: true }, resplit: { name: "Chia lại cấp nghề", gains: ["nghe"] },
   claim: { name: "Nhận thưởng nhiệm vụ", gains: ["tai_nguyen", "phut", "manh"] },
-  claim_event: { name: "Nhận thưởng sự kiện", gains: ["tai_nguyen", "phut", "manh", "lenh_doi"] },
+  claim_event: { name: "Nhận thưởng sự kiện", gains: ["tai_nguyen", "phut", "manh", "trang_bi", "lenh_doi"] },
   coupon: { name: "Nhập mã quà", gains: ["tai_nguyen", "phut", "ngoc", "lua", "manh", "trang_bi", "lenh_doi"], free: true },
   claim_daily: { name: "Nhận thưởng việc hôm nay", gains: ["tai_nguyen", "phut"] },
   guard: { name: "Phòng thiên tai" }, repair: { name: "Sửa trại sau thiên tai" }, cure: { name: "Chữa dịch" }, meal: { name: "Đổi cách ăn" },

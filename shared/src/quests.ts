@@ -70,7 +70,7 @@ export const CHAPTERS: readonly Chapter[] = [
     build("hoc_vien", "Dựng Hang Bí Truyền", "Thú lớn mạnh hơn quân mình. Người già biết cách ghè đá sắc hơn."),
     build("trai_cung", "Dựng Bãi Tập Ném", "Đánh gần thì bị khắc chế. Cần người đánh được từ xa."),
     build("tuong", "Dựng Hàng Rào Trại", "Sau này ra vùng giữa, quân phe khác có thể vây trại. Hàng rào giúp bạn cầm cự chờ viện binh."),
-    marks(10, "Lên Bậc Trại 10", "Nâng các nghề ở Lều Thủ Lĩnh đến khi tổng cấp nghề đạt 10. Khi đó Vòng Kể Chuyện mới mở bài Ghè đá.", { luong: 7_000, go: 7_000, da: 3_500 }),
+    marks(10, "Lên Bậc Trại 10", "Nâng các nghề ở Lều Thủ Lĩnh đến khi tổng cấp nghề đạt 10. Khi đó Hang Bí Truyền mới mở bài Ghè đá.", { luong: 7_000, go: 7_000, da: 3_500 }),
     { id: "tier_2", title: "Học Ghè đá để mở lính bậc 2", why: "Mũi giáo gỗ không xuyên được mai cua đất.", goal: { kind: "tier", tier: 2 } },
     stat("trainedTier2", 200, "Luyện 200 lính từ bậc 2 trở lên", "Học xong thì phải tập cho quen tay."),
     build("kho", "Dựng Hố Trữ", "Của để ngoài trời dễ mất. Đào hố mà cất."),

@@ -13,6 +13,7 @@ Chỉ trại đặt trong vùng giữa mới bị vây. Trại ở vùng nhà kh
 
 - Mỗi lúc một đạo đấu một đạo. Mỗi bên đưa tối đa 10 đạo tới một mặt.
 - Hết quân giữ thì mới phá được rào. Lính thường đầy một đạo, cùng cỡ trại, mất 75 giây mỗi mặt khi Hàng Rào Trại ở cỡ lớn.
+- Rào hư không sửa được: lần vây sau đánh tiếp từ mức đó, tới khi trại dời chỗ hoặc bị hủy.
 - **Quăng Lửa** phá nhanh gấp 3, **Bẫy Hố** gấp 2, kể cả quân vùng cùng vai.
 - Không có ai ra giữ thì trại tự cử lính trong trại ra, tối đa 2 lần số đạo mỗi Giờ Chiến.
 
