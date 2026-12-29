@@ -91,7 +91,7 @@ it("quản trị viên xem và xử lý từng thế giới bằng một tài kh
   const { name, password, secret } = await newAdmin();
   const { token } = (await app.admin.inject({ method: "POST", url: "/login", payload: { name, password, code: codeAt(secret, stepAt(Date.now())) } })).json();
   const ask = (url: string, world?: number, payload?: object) => app.admin.inject({ method: payload ? "POST" : "GET", url, headers: { ...bearer(token), ...(world && { "x-the-gioi": String(world) }) }, ...(payload && { payload }) });
-  expect((await ask("/the-gioi", 2)).json()).toEqual([1, 2].map((world) => ({ world, up: true, total: 1, online: 0, waiting: 0 })));
+  expect((await ask("/the-gioi", 2)).json()).toEqual([1, 2].map((world) => ({ world, up: true, day: 1, total: 1, online: 0, waiting: 0 })));
   expect((await ask("/players")).json().players[0].name).toMatch(/^Dân /);
   const there = (await ask("/players", 2)).json().players[0];
   expect(there.name).toMatch(/^Dân /);
@@ -158,4 +158,18 @@ it("quản trị viên mở thêm thế giới, người chơi chọn được t
   expect(await enter("VeMoi", 2)).toBe(2);
   expect(await enter("KhongChon")).toBe(2);
   expect(await enter("LacDuong", 9)).toContain("không còn");
+});
+
+it("tua ngày chỉ đổi đúng thế giới được chọn", async () => {
+  fillFirst();
+  await signUp("OHai");
+  const { name, password, secret } = await newAdmin();
+  const { token } = (await app.admin.inject({ method: "POST", url: "/login", payload: { name, password, code: codeAt(secret, stepAt(Date.now())) } })).json();
+  const days = async () => (await app.admin.inject({ url: "/the-gioi", headers: bearer(token) })).json().map((w: { day: number }) => w.day);
+  const skip = (world: number, day: number) => app.admin.inject({ method: "POST", url: "/tua-ngay", headers: { ...bearer(token), "x-the-gioi": String(world) }, payload: { day } });
+  expect((await skip(2, 12)).statusCode).toBe(200);
+  expect(await days()).toEqual([1, 12]);
+  expect((await skip(1, 5)).statusCode).toBe(200);
+  expect(await days()).toEqual([5, 12]);
+  await sql.query("update lands set opened_at = now() where id = 0");
 });
