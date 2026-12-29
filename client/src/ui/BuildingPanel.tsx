@@ -1,6 +1,6 @@
 import { useContext, useState, type ReactNode } from "react";
 import { ratesPerHour, stockWithYard,
-  BRANCH, BUILDING, BUILDINGS, FACTION_NAME, GROUND_NAME, NEW_BUILDING, PEOPLE, PRODUCER, POINTS, RESOURCE_NAME, SIZE, SIZE_NAME, TIER, TIERS, TRAINING, VAULT,
+  BRANCH, BUILDING, BUILDINGS, FACTION_NAME, GROUND_NAME, NEW_BUILDING, PEOPLE, PRODUCER, POINTS, RESOURCES, RESOURCE_NAME, SIZE, SIZE_NAME, TIER, TIERS, TRAINING, safeStock, vaultHold,
   FLAME_NAME, flamesToStudy,
   atMaxSize, batchLimit, branchesOf, branchUnlocked, buildJobs, campRow, canPay, countTroops, freeBuilders, healPrice, housing, inTraining, isBarracks, isStanding, jobTroops, levelRow, marchPace, marksOf, outpostBeds, parseTroop,
   REGIONAL, REGIONAL_TRAINING, AIR, SHIP, TRAIT, FLYER, isFlyer, isFlyerRole, roleName, isRegional, loadOf, isShip, isShipRole, learnPrice, regionalBlocked, regionalsOf, troopKey, MATERIALS, GOOD_NAME, REGION, regionsWith, materialsNeeded, troopMaterial, stockOf,
@@ -19,13 +19,13 @@ interface Props { building: Building; camp: CampState; origin: Origin; now: numb
 /** Con số một nhà mang lại ở một cỡ, tính theo Bậc Trại đang có. */
 function benefits(building: Building, camp: CampState, size: number): [string, string][] {
   const { share } = SIZE[size]!;
-  const { output, capacity, trip } = campRow(camp);
+  const { output, capacity } = campRow(camp);
   const produces = PRODUCER[building];
   if (produces) return [[`${RESOURCE_NAME[produces]} mỗi giờ`, num((output * share) / POINTS[produces])]];
   if (isBarracks(building)) return [["Lính mỗi mẻ", num(capacity * share * TRAINING.batch)]];
   switch (building) {
     case "benh_xa": return [["Giường cho lính bị thương", num(Math.max(levelRow(1).capacity, capacity * share))]];
-    case "kho": return [["Điểm giữ được mỗi loại", num(trip * share * VAULT.trips)]];
+    case "kho": return RESOURCES.map((r) => [`${RESOURCE_NAME[r]} được giữ`, num(Math.floor(vaultHold(camp, r, share)))]);
     case "tuong": return [["Độ bền của rào", num(Math.max(levelRow(1).capacity, capacity * share))]];
     case "hoc_vien": return [["Tốc độ học", `${share * 100}%`]];
     default: return [];
@@ -56,11 +56,17 @@ export function BuildingPanel(props: Props) {
   );
 }
 
-/** Vật liệu đang có, và nơi lấy từng thứ. */
+/** Của đang được giữ và đang hở, rồi tới vật liệu cùng nơi lấy từng thứ. */
 function Store({ camp }: { camp: CampState }) {
   const gather = useContext(GatherContext);
   return (
     <div className="block">
+      <h3>Của được giữ</h3>
+      <p className="muted">Phần được giữ không bị cướp và không bị thiên tai làm hỏng. Phần hở thì có thể mất.</p>
+      {RESOURCES.map((r) => {
+        const [have, safe] = [Math.floor(stockWithYard(camp, r)), Math.floor(safeStock(camp, r))];
+        return <p key={r} className="gain"><span><Icon name={r} size={20} /> {RESOURCE_NAME[r]}: giữ {num(Math.min(have, safe))} / {num(safe)}</span><b>{have > safe ? `hở ${num(have - safe)}` : "an toàn"}</b></p>;
+      })}
       <h3>Vật liệu</h3>
       <p className="muted">Để luyện quân đặc biệt. Bấm vào một thứ để tìm mỏ gần nhất. Vật liệu trong trại không ai cướp được.</p>
       <div className="choices goods">

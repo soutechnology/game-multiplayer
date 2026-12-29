@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  BUILDINGS, GEMS, LOOT, SETTINGS, SIEGE, breachSeconds, campRow, dropShield, gatherBonus, levelRow, maxSize, minePoints, newCamp, newbieDays, nextWindow, bagPoints, ratesPerHour, razeCamp, ringAt, safeStock, safeUntil, takeGems, takeLoot, upgradeBlocked, upgradePrice,
+  BUILDINGS, GEMS, LOOT, SETTINGS, SIEGE, breachSeconds, campRow, dropShield, gatherBonus, levelRow, maxSize, minePoints, newCamp, newbieDays, nextWindow, bagPoints, ratesPerHour, razeCamp, ringAt, safeStock, safeUntil, takeGems, takeLoot, upgradeBlocked, upgradePrice, vaultHold, VAULT, POINTS,
 } from "../src/index.ts";
 
 const HOUR = 3_600_000;
@@ -110,6 +110,17 @@ describe("vây trại", () => {
     const [cheap, full] = [upgradePrice(camp, "ruong", "hai_luom"), upgradePrice(before, "ruong", "hai_luom")];
     expect(cheap.cost.go! / full.cost.go!).toBeCloseTo(SIEGE.rebuildCost, 2);
     expect(cheap.seconds / full.seconds).toBeCloseTo(SIEGE.rebuildTime, 1);
+  });
+
+  it("Hố Trữ: trại nhỏ giữ 2 chuyến, trại lớn giữ nửa giá một mốc Bậc Trại", () => {
+    const camp = bigCamp();
+    camp.buildings.kho.level = 3;
+    expect(vaultHold(camp, "go", 1)).toBe(levelRow(12).trip * VAULT.trips);
+    Object.assign(camp.craft.ranks, { hai_luom: 12, san_danh: 12, che_tac: 12, do_duong: 12, quay_quan: 12 });
+    const { trip, food, stone } = levelRow(25);
+    expect(vaultHold(camp, "go", 1)).toBe(food * VAULT.price);
+    expect(vaultHold(camp, "da", 1)).toBe(stone * VAULT.price);
+    expect(vaultHold(camp, "quang", 0.5)).toBe((trip * VAULT.trips) / POINTS.quang / 2);
   });
 
   it("của cướp được có mức trần mỗi ngày", () => {
