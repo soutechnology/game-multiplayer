@@ -71,12 +71,11 @@ describe("cửa ải", () => {
     // Một người thì cổng không nhúc nhích.
     expect(await send(an, outer)).toBeNull();
     await an.until(() => gate(an).assault?.crew === 1, 120_000);
-    expect(gate(an).assault).toMatchObject({ stage: "cong", left: 1, need: 2, side: "attack" });
+    expect(gate(an).assault).toMatchObject({ left: 1, need: 2, side: "attack" });
     expect(await an.command({ t: "pass", gate: outer.gate, ring: outer.ring, order: "dung_khien" })).toBeNull();
 
     expect(await send(binh, outer)).toBeNull();
-    await an.until(() => gate(an).assault?.stage === "tuong", 60_000);
-    await an.until(() => gate(an).assault?.stage === "co", 60_000);
+    await an.until(() => (gate(an).assault?.left ?? 1) < 1, 60_000);
     await an.until(() => gate(an).passed, 60_000);
     expect(gate(an)).toMatchObject({ assault: null, holder: { tag: "RONG", faction: "sa_lu" } });
     await binh.until(() => notes(binh).some((n) => n.includes("Phần công của bạn đã về trại")), 40_000);
@@ -121,7 +120,7 @@ describe("cửa ải", () => {
 
   it("ải phía sau đã mất thì quân ở trong phải phá vây mới về được", () => {
     const passes = new Passes({
-      terrain: { nearest: () => null }, settings: { get: () => ({ bat: true }) }, alliances: { of: () => undefined },
+      terrain: { nearest: () => null }, settings: { get: () => ({ bat: true }) }, alliances: { of: () => undefined, allied: () => false },
     } as unknown as World);
     const [x, y] = passAim("sa_lu", "bien_vien");
     const player = { id: "a", faction: "sa_lu", camp: { x: Math.round(x * 1.1), y: Math.round(y * 1.1) } } as unknown as Player;

@@ -1,5 +1,7 @@
 Đánh thú cho tài nguyên, phút rút ngắn, điểm Săn đánh, kinh nghiệm và mảnh tướng.
 
+Đang đánh mà bấm Rút quân thì bầy thú giữ nguyên chỗ máu đã mất rồi lành dần, đầy lại sau 3 phút.
+
 ## Bốn loài thú
 
 | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/thu-oc_bun.webp" alt="Ốc bùn" width="180"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/thu-quan_reu.webp" alt="Quân rêu" width="180"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/thu-cua_dat.webp" alt="Cua đất" width="180"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/thu-thu_gio.webp" alt="Thú gió" width="180"> |

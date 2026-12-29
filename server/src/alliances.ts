@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { ExploredMap, cellKey, FOG_CELL, type Cell,
   ALLIANCE, ALLY_LINE, FACTIONS, FACTION_NAME, ALLY_MAX_LEVEL, FLAG, HELP, RESOURCES,
   RANKS, RANK_LEVEL, RANK_NAME, allyPrice, canKick, canPay, canPromote, canRecruit, isOfficer, rankWeek, gameDay, inLand, claimAt, randomColor, garrisonMax, noLevels, isWarLand, campRow, earn, liveFlags, marksOf, marchPace, quirk, roughly, maxFlags, pay, bagPoints,
-  type AllyBrief, type AllyLevels, type AllyLine, type AllyNews, type AllyRank, type AllyState, type Bag, type CampState, type Job, type Troop, type Command, type Faction, type FlagView,
+  type AllyBrief, type AllyLevels, type AllyLine, type AllyNews, type AllyPact, type AllyRank, type AllyState, type Bag, type CampState, type Job, type Troop, type Command, type Faction, type FlagView,
   tally,
 } from "@game/shared";
 import type { Transaction } from "kysely";
@@ -34,6 +34,11 @@ export interface Alliance extends AllyBrief {
   members: Map<string, Member>;
   requests: Set<string>;
   news: AllyNews[];
+  /** Khối đồng minh đang ở, và lúc rời khối nếu đã báo. */
+  bloc: string | null;
+  leaveAt: number | null;
+  /** Mã những liên minh đang mời mình. */
+  offers: Set<string>;
 }
 
 export type Alarm = { by: Player; soldiers: number; troops: Troop[]; x: number; y: number; arriveAt: number } & ({ victim: Player } | { flag: string }
@@ -83,6 +88,7 @@ export class Alliances {
         id: row.id, name: row.name, tag: row.tag, color: row.color, faction: row.faction, open: row.open,
         emblem: row.emblem, intro: row.intro, notice: row.notice, minMarks: row.min_marks,
         treasury: row.treasury, levels: { ...noLevels(), ...row.levels }, study: row.study, members: new Map(), requests: new Set(), news: [],
+        bloc: row.bloc, leaveAt: row.bloc_leave_at?.getTime() ?? null, offers: new Set(),
       });
     }
     // Liên minh lập trước đây lưu số thứ tự trong bảng màu cũ (0 đến 15): bốc cho một màu ngẫu nhiên.
@@ -100,6 +106,7 @@ export class Alliances {
       this.byPlayer.set(row.player_id, ally);
     }
     for (const row of await db.selectFrom("alliance_requests").selectAll().execute()) this.all.get(row.alliance_id)!.requests.add(row.player_id);
+    for (const row of await db.selectFrom("alliance_offers").selectAll().execute()) this.all.get(row.to_id)!.offers.add(row.from_id);
     for (const row of await db.selectFrom("flags").selectAll().execute()) {
       this.addFlag({ id: row.id, ally: row.alliance_id, x: row.x, y: row.y, first: row.first, anchor: row.anchor, readyAt: row.ready_at.getTime(), burn: row.burn });
     }
@@ -186,7 +193,7 @@ export class Alliances {
   }
 
   canSiege(player: Player, flag: Flag): boolean {
-    return this.of(player.id) !== undefined && player.faction !== this.all.get(flag.ally)!.faction && !flag.first && isWarLand(flag.x, flag.y) && !this.world.treaties.bound(player.id, flag.ally);
+    return this.of(player.id) !== undefined && player.faction !== this.all.get(flag.ally)!.faction && !flag.first && !this.allied(this.of(player.id)!.id, flag.ally) && isWarLand(flag.x, flag.y) && !this.world.treaties.bound(player.id, flag.ally);
   }
 
   /** Quân tới chỗ có cờ thì giữ cờ hay hạ cờ. */
@@ -196,8 +203,85 @@ export class Alliances {
     if (!isWarLand(flag.x, flag.y)) throw new CommandError("Cờ này ở vùng an toàn, không ai hạ được.");
     if (this.all.get(flag.ally)!.faction === player.faction) throw new CommandError("Không hạ được cờ của liên minh cùng phe.");
     if (!ally) throw new CommandError("Phải vào một liên minh mới đi hạ cờ được.");
+    if (this.allied(ally.id, flag.ally)) throw new CommandError("Đây là cờ của đồng minh, không hạ được.");
     if (this.world.treaties.bound(player.id, flag.ally)) throw new CommandError("Bạn đang có hiệp định đầu hàng với liên minh này, chưa hạ cờ của họ được.");
     return "siege";
+  }
+
+  // ---------------------------------------------------------------- Đồng minh
+
+  /** Hai liên minh khác nhau đang chung một khối. */
+  allied(a: string | undefined, b: string | undefined): boolean {
+    if (!a || !b || a === b) return false;
+    const bloc = this.all.get(a)?.bloc;
+    return Boolean(bloc) && this.all.get(b)?.bloc === bloc;
+  }
+  friends = (a: string, b: string): boolean => this.allied(this.of(a)?.id, this.of(b)?.id);
+  hasPacts = (): boolean => [...this.all.values()].some((a) => a.bloc);
+  private blocOf(ally: Alliance): Alliance[] { return ally.bloc ? [...this.all.values()].filter((a) => a.bloc === ally.bloc) : [ally]; }
+
+  private async offerPact(player: Player, targetId: string, commandId: string): Promise<void> {
+    const ally = this.mine(player, "chu", "pho");
+    const target = this.all.get(targetId);
+    if (!target || target.id === ally.id) throw new CommandError("Không tìm thấy liên minh này.");
+    if (this.allied(ally.id, target.id)) throw new CommandError("Hai liên minh đã là đồng minh.");
+    this.requireRoom(ally, target);
+    // Bên kia đã mời mình trước thì coi như đồng ý.
+    if (ally.offers.has(target.id)) return this.answerPact(player, target.id, true, commandId);
+    await this.save(player, commandId, (tx) => tx.insertInto("alliance_offers").values({ from_id: ally.id, to_id: target.id }).onConflict((oc) => oc.doNothing()).execute());
+    target.offers.add(ally.id);
+    await this.announce(target, `[${ally.tag}] ${ally.name} mời kết đồng minh. Minh chủ hoặc Phó minh chủ trả lời ở mục Đồng minh.`);
+    this.tell(ally);
+  }
+
+  /** Không gộp hai khối, để không liên minh nào thành đồng minh của cả một khối họ chưa từng gật. */
+  private requireRoom(a: Alliance, b: Alliance): void {
+    if (a.bloc && b.bloc) throw new CommandError("Liên minh kia đang ở khối đồng minh khác. Một bên phải rời khối trước.");
+    if (this.blocOf(a).length + this.blocOf(b).length > ALLIANCE.pact.max + 1) throw new CommandError(`Mỗi liên minh chỉ có tối đa ${ALLIANCE.pact.max} đồng minh.`);
+  }
+
+  private async answerPact(player: Player, fromId: string, accept: boolean, commandId: string): Promise<void> {
+    const ally = this.mine(player, "chu", "pho");
+    const from = this.all.get(fromId);
+    if (!from || !ally.offers.has(fromId)) throw new CommandError("Lời mời này không còn nữa.");
+    if (accept) this.requireRoom(from, ally);
+    const bloc = from.bloc ?? ally.bloc ?? randomUUID();
+    await this.save(player, commandId, async (tx) => {
+      await tx.deleteFrom("alliance_offers").where((eb) => eb.or([
+        eb.and([eb("from_id", "=", from.id), eb("to_id", "=", ally.id)]), eb.and([eb("from_id", "=", ally.id), eb("to_id", "=", from.id)]),
+      ])).execute();
+      if (accept) await tx.updateTable("alliances").set({ bloc }).where("id", "in", [from.id, ally.id]).execute();
+    });
+    ally.offers.delete(from.id);
+    from.offers.delete(ally.id);
+    if (accept) {
+      from.bloc = ally.bloc = bloc;
+      for (const a of this.blocOf(ally)) await this.announce(a, `[${from.tag}] và [${ally.tag}] đã kết đồng minh. Người trong khối không đánh nhau được, trận đang dở dừng ngay, và qua được ải của nhau.`);
+      this.world.passes.publish();
+    } else await this.announce(from, `[${ally.tag}] ${ally.name} đã từ chối lời mời đồng minh.`);
+    this.tell(ally);
+    this.tell(from);
+  }
+
+  private async leavePact(player: Player, commandId: string): Promise<void> {
+    const ally = this.mine(player, "chu", "pho");
+    if (!ally.bloc) throw new CommandError("Liên minh bạn chưa có đồng minh.");
+    if (ally.leaveAt !== null) throw new CommandError("Đã báo rời khối rồi.");
+    const leaveAt = Math.round(Date.now() + (ALLIANCE.pact.noticeHours * HOUR) / this.world.pace);
+    await this.save(player, commandId, (tx) => tx.updateTable("alliances").set({ bloc_leave_at: new Date(leaveAt) }).where("id", "=", ally.id).execute());
+    ally.leaveAt = leaveAt;
+    for (const a of this.blocOf(ally)) await this.announce(a, `[${ally.tag}] báo rời khối đồng minh. ${ALLIANCE.pact.noticeHours} giờ nữa mới hết hiệu lực.`);
+  }
+
+  /** Tách một liên minh khỏi khối. Khối còn một mình thì tan. */
+  private async split(ally: Alliance): Promise<void> {
+    const rest = this.blocOf(ally).filter((a) => a !== ally);
+    const gone = rest.length === 1 ? [ally, ...rest] : [ally];
+    await this.world.db.updateTable("alliances").set({ bloc: null, bloc_leave_at: null }).where("id", "in", gone.map((a) => a.id)).execute();
+    for (const a of gone) a.bloc = a.leaveAt = null;
+    for (const a of rest) await this.announce(a, `[${ally.tag}] không còn là đồng minh.`);
+    this.tell(ally);
+    this.world.passes.publish();
   }
 
   // ---------------------------------------------------------------- Lệnh
@@ -218,6 +302,9 @@ export class Alliances {
         case "allyGive": return this.give(player, command.bag, id);
         case "allyAid": return this.sendAid(player, command.player, command.bag, id);
         case "allyHelp": return this.help(player, id);
+        case "allyPactOffer": return this.offerPact(player, command.ally, id);
+        case "allyPactAnswer": return this.answerPact(player, command.ally, command.accept, id);
+        case "allyPactLeave": return this.leavePact(player, id);
         case "allyStudy": return this.study(player, command.line, id);
         case "flagBuild": return this.build(player, command.x, command.y, id);
         case "flagRemove": return this.dismantle(player, command.flag, id);
@@ -266,7 +353,7 @@ export class Alliances {
     const ally: Alliance = {
       id: randomUUID(), name, tag: tag.toUpperCase(), color: this.newColor(), faction: player.faction, open: true, emblem, intro: "", notice: "", minMarks: 0,
       treasury: { luong: 0, go: 0, da: 0, quang: 0 }, levels: noLevels(),
-      study: null, members: new Map([[player.id, newMember("chu")]]), requests: new Set(), news: [],
+      study: null, members: new Map([[player.id, newMember("chu")]]), requests: new Set(), news: [], bloc: null, leaveAt: null, offers: new Set(),
     };
     try {
       await this.world.holding([player], () => this.world.changeMany([player], ([draft]) => {
@@ -382,8 +469,10 @@ export class Alliances {
 
   private async disband(player: Player, ally: Alliance, commandId: string): Promise<void> {
     await this.world.sieges.allyGone(ally);
+    if (ally.bloc) await this.split(ally);
     await this.save(player, commandId, (tx) => tx.deleteFrom("alliances").where("id", "=", ally.id).execute());
     this.all.delete(ally.id);
+    for (const other of this.all.values()) if (other.offers.delete(ally.id)) this.tellSoon(other);
     this.world.treaties.allyGone(ally);
     for (const flag of this.flagsOf(ally.id)) this.removeFlag(flag);
     for (const flag of this.flags.values()) if (flag.burn?.by === ally.id) flag.burn = null;
@@ -742,8 +831,8 @@ export class Alliances {
   }
 
   /** Đăng một tin lên bảng tin liên minh. */
-  async announce(ally: Alliance, text: string, { x, y }: { x: number; y: number }): Promise<void> {
-    const news = make({ kind: "text", text, x, y });
+  async announce(ally: Alliance, text: string, at?: { x: number; y: number }): Promise<void> {
+    const news = make({ kind: "text", text, ...(at && { x: at.x, y: at.y }) });
     await writeNews(this.world.db, ally.id, news);
     this.publish(ally, news);
   }
@@ -787,11 +876,13 @@ export class Alliances {
     }
     if (risen.length) this.refreshFlags();
     const income = this.income;
-    if (!studies.length && !arrived.length && !income) return;
+    const leaving = [...this.all.values()].filter((a) => a.leaveAt !== null && a.leaveAt <= now);
+    if (!studies.length && !arrived.length && !income && !leaving.length) return;
     this.ticking = true;
     this.income = false;
     this.world.inCouncil(async () => {
       if (income) await this.collect();
+      for (const ally of leaving) if (ally.leaveAt !== null) await this.split(ally);
       for (const ally of studies) if (this.all.has(ally.id)) await this.finishStudy(ally);
       for (const aid of arrived) await this.deliver(aid);
       const today = gameDay(now);
@@ -889,10 +980,24 @@ export class Alliances {
       camps: Object.fromEntries([...ally.members.keys()].map((id) => [id, players.get(id)!.camp] as const).filter(([, camp]) => explored.hasTile(camp.x, camp.y))),
       ruins: this.ruins.filter((r) => r.ally === ally.id && r.until > now && explored.hasTile(r.x, r.y)).map(({ x, y, until }) => ({ x, y, until })),
       news: ally.news.map((n) => veiled(n, explored)),
+      pact: this.pactView(ally, me.rank),
     } satisfies Pick<AllyState, OwnPart>);
     // Ghép hai nửa của cùng một đối tượng JSON.
     const text = `{"t":"alliance","state":${own.slice(0, -1)},${(shared ?? this.sharedText(ally)).slice(1)}}`;
     for (const { viewer } of players.get(playerId)!.sessions) viewer.sendText(text);
+  }
+
+  private pactView(ally: Alliance, rank: AllyRank): AllyPact {
+    const officer = isOfficer(rank);
+    const all = [...this.all.values()].filter((a) => a !== ally);
+    return {
+      allies: all.filter((a) => this.allied(ally.id, a.id)).map((a) => ({ ...brief(a), leaveAt: a.leaveAt })),
+      leaveAt: ally.leaveAt,
+      offers: officer ? [...ally.offers].map((id) => brief(this.all.get(id)!)) : [],
+      sent: officer ? all.filter((a) => a.offers.has(ally.id)).map(brief) : [],
+      others: officer ? all.filter((a) => !this.allied(ally.id, a.id) && !a.offers.has(ally.id) && !ally.offers.has(a.id))
+        .sort((a, b) => b.members.size - a.members.size).slice(0, 100).map(brief) : [],
+    };
   }
 
   private refreshFlags(): void {
@@ -930,7 +1035,7 @@ export class Alliances {
 }
 
 /** Phần khác nhau giữa các thành viên của cùng một liên minh. */
-type OwnPart = "rank" | "requests" | "aidLeft" | "toHelp" | "incoming" | "camps" | "ruins" | "news";
+type OwnPart = "rank" | "requests" | "aidLeft" | "toHelp" | "incoming" | "camps" | "ruins" | "news" | "pact";
 /** Tin có toạ độ ở chỗ người đọc còn mây che thì bỏ toạ độ. */
 function veiled(news: AllyNews, explored: ExploredMap): AllyNews {
   if (!("x" in news) || news.x === undefined || explored.hasTile(news.x, news.y!)) return news;

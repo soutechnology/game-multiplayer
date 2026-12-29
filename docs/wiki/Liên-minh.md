@@ -52,6 +52,10 @@ Mỗi lúc một nhánh, mỗi nhánh tối đa 10 cấp.
 
 Cấp 1 tốn 20.000 thức ăn, 20.000 gỗ, 8.000 đá và 1 giờ. Cấp sau nhân lên theo số cấp.
 
+## Đồng minh
+
+Liên minh bạn kết được tối đa 5 đồng minh, kể cả khác phe. Đồng minh không đánh nhau được, qua được ải của nhau và cùng giữ ải. Đang đánh dở mà kết đồng minh thì trận dừng ngay. Muốn rời phải báo trước 24 giờ.
+
 ## Chat
 
 - Có kênh thế giới, kênh liên minh và nhóm riêng. Kênh thế giới cần Bậc Trại 2.

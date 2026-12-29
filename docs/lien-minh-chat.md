@@ -76,6 +76,14 @@ Minh chủ chọn, mỗi lúc một nhánh, tối đa 10 cấp mỗi nhánh.
 
 Cấp n tốn n × 20.000 thức ăn, n × 20.000 gỗ, n × 8.000 đá và n giờ.
 
+## ✅ Đồng minh
+
+- Mỗi liên minh có tối đa 5 đồng minh, khác phe cũng kết được. Các đồng minh chung một khối, ai trong khối cũng là đồng minh của nhau.
+- Minh chủ hoặc Phó mời ở mục Đồng minh, bên kia đồng ý thì có hiệu lực. Không gộp hai khối đã có sẵn.
+- Đồng minh không đánh được trại, quân, doanh trại và cờ của nhau. Trận đang đánh dừng ngay, người gục tính tới lúc đó, không bên nào thắng. Quân đang kéo tới đánh thì quay về, cuộc vây thì giải.
+- Đồng minh qua được mọi ải của nhau, cùng công và cùng thủ ải.
+- Rời khối phải báo trước 24 giờ.
+
 ## ✅ Báo động
 
 Khi có quân kéo tới đánh cờ hoặc đánh đạo quân của thành viên, cả liên minh thấy ai đánh, bao nhiêu lính, ở đâu và mấy giờ tới. Người chưa có liên minh thì tự mình nhận tin.

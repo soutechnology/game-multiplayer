@@ -142,6 +142,8 @@ export interface WarState {
   truces: Record<string, number>;
   /** Đang bị chiếm đóng: bãi sản xuất một nửa, không xây, không luyện. */
   occupied: boolean;
+  /** Phần còn lại của ba mặt rào sau những lần bị vây, không sửa được. Dời trại hoặc trại bị hủy thì dựng lại. */
+  walls?: number[];
   /** Cỡ nhà lớn nhất từng có trước khi trại bị hủy. Nới lại tới cỡ đó thì rẻ và nhanh hơn. */
   best: Partial<Record<Building, number>>;
   gemWeek: number; gemGot: number;
@@ -309,6 +311,7 @@ export function razeCamp(camp: CampState, now: number, pace: number): Partial<Ba
   }
   camp.jobs = camp.jobs.filter((j) => j.kind === "study");
   Object.assign(camp.nature, { damaged: [], repair: {}, repairUntil: null });
+  delete war.walls;
   Object.assign(war, {
     occupied: false, razedAt: now, shieldUntil: now + (SIEGE.razedShieldDays * DAY) / pace,
   });

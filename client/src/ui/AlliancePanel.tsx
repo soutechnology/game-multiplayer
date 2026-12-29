@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import {
-  ALLIANCE, ALLY_RANKS, GOODS, GOOD_NAME, ALLY_LINE, ALLY_LINES, ALLY_MAX_LEVEL, BRANCH, EMBLEM_COUNT, FLAG, HELP, POINTS, PROFILE, RANK_LEVEL, RANK_NAME, RANK_USE, RESOURCES, RESOURCE_NAME,
+  ALLIANCE, ALLY_RANKS, FACTION_NAME, GOODS, GOOD_NAME, ALLY_LINE, ALLY_LINES, ALLY_MAX_LEVEL, BRANCH, EMBLEM_COUNT, FLAG, HELP, POINTS, PROFILE, RANK_LEVEL, RANK_NAME, RANK_USE, RESOURCES, RESOURCE_NAME,
   allyPrice, allyLevel, canKick, canPay, canPromote, canRecruit, cssColor, garrisonMax, helpsLeft, isOfficer, isWarLand, labelProblem, marksOf, maxFlags,
   type AllyBrief, type AllyListing, type AllyMember, type AllyNews, type AllyState, type Bag, type Goods, type CampState, type FlagView, type PlayerInfo,
 } from "@game/shared";
@@ -28,8 +28,8 @@ export function newsText(n: AllyNews): string {
   }
 }
 
-type Tab = "chung" | "nguoi" | "kho" | "hoc" | "co" | "tin" | "hoso";
-const TABS: Record<Tab, string> = { chung: "Tổng quan", nguoi: "Thành viên", kho: "Cống hiến", hoc: "Nghiên cứu", co: "Cột cờ", tin: "Tin tức", hoso: "Quản lý" };
+type Tab = "chung" | "nguoi" | "kho" | "hoc" | "co" | "minh" | "tin" | "hoso";
+const TABS: Record<Tab, string> = { chung: "Tổng quan", nguoi: "Thành viên", kho: "Cống hiến", hoc: "Nghiên cứu", co: "Cột cờ", minh: "Đồng minh", tin: "Tin tức", hoso: "Quản lý" };
 
 interface Props {
   ally: AllyState | null; allies: readonly AllyListing[] | null; flags: ReadonlyMap<string, FlagView>;
@@ -130,7 +130,7 @@ function Inside(props: Props & { ally: AllyState }) {
   const [tab, setTab] = useState<Tab>("chung");
   const { ally } = props;
   const officer = isOfficer(ally.rank);
-  const Page = { chung: Overview, nguoi: Members, kho: Contribution, hoc: Studies, co: Flags, tin: News, hoso: Manage }[tab];
+  const Page = { chung: Overview, nguoi: Members, kho: Contribution, hoc: Studies, co: Flags, minh: Pacts, tin: News, hoso: Manage }[tab];
   return (
     <>
       <div className="tabs" role="tablist">
@@ -198,6 +198,32 @@ function Overview({ ally, player, camp, pace, now, run, onShow, onChat }: PagePr
         {ally.news.length === 0 && <p className="muted">Chưa có tin gì.</p>}
         {ally.news.slice(0, 3).map((n) => <NewsItem key={n.id} n={n} onShow={onShow} />)}
       </div>
+    </div>
+  );
+}
+
+function Pacts({ ally, now, run }: PageProps) {
+  const { pact } = ally;
+  const officer = isOfficer(ally.rank);
+  const name = (a: AllyBrief) => <><AllyTag ally={a} /> {a.name} · {FACTION_NAME[a.faction]}</>;
+  const left = (at: number) => duration(Math.max(0, at - now) / 1000);
+  return (
+    <div className="cols">
+      <div className="col">
+        <h3>Đồng minh ({pact.allies.length}/{ALLIANCE.pact.max})</h3>
+        <p className="muted">Đồng minh không đánh được nhau, qua được ải của nhau và cùng công, cùng thủ ải.</p>
+        {pact.allies.length === 0 && <p>Chưa có đồng minh nào.</p>}
+        {pact.allies.map((a) => <p key={a.id}>{name(a)}{a.leaveAt !== null && <span className="warn"> · rời khối sau {left(a.leaveAt)}</span>}</p>)}
+        {pact.leaveAt !== null && <p className="warn">Liên minh bạn rời khối sau {left(pact.leaveAt)}.</p>}
+        {officer && pact.allies.length > 0 && pact.leaveAt === null && <Confirm text={`Rời khối đồng minh (báo trước ${ALLIANCE.pact.noticeHours} giờ)`} onYes={() => run({ t: "allyPactLeave" })} />}
+      </div>
+      {officer && <div className="col">
+        {pact.offers.length > 0 && <h3>Lời mời</h3>}
+        {pact.offers.map((a) => <p key={a.id}>{name(a)} <button className="primary" onClick={() => run({ t: "allyPactAnswer", ally: a.id, accept: true })}>Đồng ý</button> <button onClick={() => run({ t: "allyPactAnswer", ally: a.id, accept: false })}>Từ chối</button></p>)}
+        <h3>Mời kết đồng minh</h3>
+        {pact.sent.map((a) => <p key={a.id}>{name(a)} <span className="muted">đang chờ trả lời</span></p>)}
+        {pact.others.map((a) => <p key={a.id}>{name(a)} <button onClick={() => run({ t: "allyPactOffer", ally: a.id })}>Mời</button></p>)}
+      </div>}
     </div>
   );
 }

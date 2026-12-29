@@ -3,7 +3,7 @@ import { Viewport } from "pixi-viewport";
 import {
   type Faction,
   type Ring,
-  PASS, PASS_NAME, PASS_STAGES, PASS_STAGE_NAME, type PassView, BEAST, CHUNK, FLAG, FOG_CELL, GENERAL, RING, RINGS, SIEGE, countTroops, facePoint, isSolo, leaderHp, marchAt, meterAt, supply, ringAt, wallLeft, type BattleView, type BossView, type Disaster, type General, type Building, type FlagView, type OtherEntity, type OwnUnit, type Site, barrierAt, OUTPOST, Tile, RAGE_OPENING, rageAt, tuning } from "@game/shared";
+  PASS, PASS_NAME, type PassView, BEAST, CHUNK, FLAG, FOG_CELL, GENERAL, RING, RINGS, SIEGE, countTroops, facePoint, isSolo, leaderHp, marchAt, meterAt, supply, ringAt, wallLeft, type BattleView, type BossView, type Disaster, type General, type Building, type FlagView, type OtherEntity, type OwnUnit, type Site, barrierAt, OUTPOST, Tile, RAGE_OPENING, rageAt, tuning } from "@game/shared";
 import { audio, roarOf, type Sound } from "../fx/audio.ts";
 import { reducedMotion } from "../fx/motion.ts";
 import { Numbers } from "../fx/numbers.ts";
@@ -1445,9 +1445,9 @@ export class MapView {
       const id = `${pass.gate}:${pass.ring}`;
       const fight = pass.assault;
       const held = pass.holder ? ` [${pass.holder.tag}]` : "";
-      // Máu cửa ải: đang công thì theo đợt, không thì phần cổng chưa vá xong.
+      // Máu thành ải: đang công thì theo trận, không thì phần chưa hồi xong.
       const hp = fight ? fight.left : pass.wall;
-      const health = fight ? `Đợt ${PASS_STAGES.indexOf(fight.stage) + 1}/3 ${PASS_STAGE_NAME[fight.stage].toLowerCase()}: ${Math.ceil(hp * 100)}%` : hp < 1 ? `Cổng: ${Math.ceil(hp * 100)}%` : "";
+      const health = hp < 1 || fight ? `Thành: ${Math.ceil(hp * 100)}%` : "";
       const text = `${PASS_NAME[pass.ring]}${held}${fight ? `: [${fight.by.tag}] đang công` : pass.passed ? ", đã mở" : ""}${health ? `\n${health}` : ""}`;
       let gate = this.gates.get(id);
       if (gate?.text !== text) {
