@@ -2,7 +2,7 @@ Bạn bắt đầu với một túp lều, 50 lính Vách Da và ít nguyên li�
 
 ## Tạo nhân vật
 
-1. **Tên** dài 3 đến 20 ký tự, mật khẩu ít nhất 8 ký tự. Hiện game chơi trên trình duyệt máy tính, bản điện thoại sẽ mở sau và dùng chung tài khoản này.
+1. **Tên** dài 3 đến 20 ký tự, mật khẩu ít nhất 8 ký tự. Game chơi trên trình duyệt máy tính và điện thoại, trên điện thoại thì xoay ngang máy. App điện thoại sẽ mở sau và dùng chung tài khoản này.
 2. **Phe** quyết định vùng nhà của bạn. Không phe nào được cộng sức mạnh riêng, chỉ khác tài nguyên dễ lấy và khó lấy. Phe đang quá đông thì tạm khóa.
 3. **Người dẫn đầu** là tướng đầu tiên. Thuộc phe nào cũng chọn được cả năm người. Xem [Tướng](T%C6%B0%E1%BB%9Bng).
 4. **Xuất thân** cho một lợi thế nhỏ, không đổi lại được.

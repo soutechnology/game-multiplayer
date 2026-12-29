@@ -29,7 +29,7 @@ Mở `https://tên-miền` trên máy tính. Vào được game là xong. Máy k
 
 Muốn người chơi quên mật khẩu có chỗ để nhắn, ghi đường dẫn nhóm hay trang hỗ trợ vào dòng `SUPPORT_URL=` trong `may-chu-rieng/cau-hinh.env`, rồi chạy `sudo bash may-chu.sh bat`.
 
-Lúc đầu game chỉ mở trên máy tính, người vào bằng điện thoại thấy lời báo sẽ mở sau. Muốn mở cho app điện thoại thì ghi `PHONE_PLAY=app` vào cùng tệp đó rồi chạy lại lệnh trên. Trình duyệt trên điện thoại thì vẫn không chơi được.
+Trình duyệt trên máy tính và điện thoại đều chơi được, điện thoại phải xoay ngang. App điện thoại thì lúc đầu chỉ thấy lời báo sẽ mở sau. Muốn mở cho app thì ghi `PHONE_PLAY=app` vào cùng tệp đó rồi chạy lại lệnh trên.
 
 Đông người tới mức hết chỗ dựng trại thì game tự mở thế giới mới, bạn không phải làm gì. Mặc định mở tối đa bằng số nhân CPU của máy. Muốn ít hơn thì ghi ví dụ `MAX_WORLDS=2` vào cùng tệp đó rồi chạy lại lệnh trên.
 

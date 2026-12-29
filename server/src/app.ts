@@ -112,7 +112,7 @@ export async function createApp({ databaseUrl, appOrigins = [], logger = false, 
     if (!originAllowed(request)) return reply.code(403).send({ error: "Trang này không được phép kết nối tới máy chủ." });
     // Chỉ chặn đường vào chơi. Trang giới thiệu, hình và các câu hỏi chung vẫn mở cho điện thoại.
     if (request.method !== "OPTIONS" && PLAY_ROUTES.test(request.url) && phoneRefused(request.headers["user-agent"] ?? "", phonePlay)) {
-      return reply.code(403).send({ error: phonePlay ? "Trên điện thoại, bạn chơi bằng app Kỷ Nguyên Bá Chủ." : "Hiện game mở trên máy tính. Bản điện thoại sẽ mở sau." });
+      return reply.code(403).send({ error: "App điện thoại sẽ mở sau. Bạn chơi bằng trình duyệt trong lúc chờ." });
     }
     const { origin } = request.headers;
     if (origin && appOrigins.includes(origin)) {
