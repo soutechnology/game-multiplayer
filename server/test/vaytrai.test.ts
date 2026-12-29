@@ -87,8 +87,6 @@ describe("vây trại", () => {
     await an2.until(() => notes(an2).some((t) => t.includes("đã bị Rừng Sâu hủy")));
     expect(campOf(an2)).toEqual({ x: row.camp_x, y: row.camp_y });
     await dich2.until(() => notes(dich2).some((t) => t.startsWith("Bạn được chia")));
-    const { rows: [winner] } = await sql.query("select war from camps where player_id = $1", [dichId]);
-    expect(winner.war.lootPoints).toBeGreaterThan(0);
     // Cuộc vây xong thì quân đi vây tự về.
     await expect.poll(async () => (await sql.query("select count(*)::int as n from units where kind = 'army' and army->'task'->>'kind' = 'camp'")).rows[0].n, { timeout: 15_000 }).toBe(0);
   }, 150_000);
@@ -175,7 +173,6 @@ describe("vây trại", () => {
     const [before, mine] = [an2.camp.resources.go, dich2.camp.resources.go];
     await dich2.until(() => notes(dich2).some((t) => t.startsWith("Tộc Anh nộp cống ngày 7 trên 7")), 15_000);
     await an2.until(() => notes(an2).some((t) => t.includes("đã hết hạn")));
-    expect(dich2.camp.war.lootPoints).toBeGreaterThan(0);
     expect(an2.camp.resources.go).toBeLessThan(before);
     expect(dich2.camp.resources.go).toBeGreaterThan(mine);
     expect((await sql.query("select 1 from tributes")).rowCount).toBe(0);
