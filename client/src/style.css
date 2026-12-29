@@ -130,11 +130,8 @@ legend { padding: 0; margin-bottom: 6px; font-weight: 600; }
 .res small { color: #f0d3a8; font: 600 11.5px/1 "Be Vietnam Pro", sans-serif; }
 .res .icon ~ .icon { margin-left: 5px; }
 .resources .minus { color: #ffb4a3; }
-.map-tools { position: absolute; z-index: var(--z-ban-do); right: calc(10px + env(safe-area-inset-right)); top: 50%; translate: 0 -50%; display: grid; gap: 8px; justify-items: end; }
-.map-tools button { min-width: 48px; font-size: 16px; }
-/* Các đạo đang ở ngoài: một cột hình tròn giữa mép phải. Có cột này thì nút Về trại và phóng to lùi vào trong. */
+/* Các đạo đang ở ngoài: một cột hình tròn giữa mép phải. */
 .army-dock { position: absolute; z-index: var(--z-ban-do); right: calc(10px + env(safe-area-inset-right)); top: 50%; translate: 0 -50%; display: flex; flex-flow: column wrap-reverse; gap: 6px; max-height: 46%; }
-.game:has(.army-dock) .map-tools { right: calc(76px + env(safe-area-inset-right)); }
 .army-dock .army-pin { display: grid; justify-items: center; gap: 0; width: 54px; min-height: 0; padding: 0; border: 0; border-image-source: none; background: none; box-shadow: none; color: #fff; --tone: #f3dca6; }
 .army-pin .ring { position: relative; display: block; width: 46px; height: 46px; padding: 4px; border-radius: 50%; background: conic-gradient(var(--tone) calc(var(--share) * 1turn), #3b2413 0); box-shadow: 0 0 0 2px #140d08, 0 3px 8px rgb(5 12 24 / 0.55); }
 .army-pin .ring > .icon { width: 100%; height: 100%; border-radius: 50%; background: #3a2a1a; }
@@ -145,17 +142,16 @@ legend { padding: 0; margin-bottom: 6px; font-weight: 600; }
 .army-pin.nearly { --tone: #ffb02e; } .army-pin.nearly small { background: #a95a08; }
 .army-pin.fighting { --tone: #e8402a; } .army-pin.fighting small { background: #a3271c; }
 .army-pin.selected .ring { box-shadow: 0 0 0 2px #ffc857, 0 0 10px 3px #ffc857; }
-/* Bản đồ nhỏ đang mở thì cột quân nằm dưới nó. */
-.game:has(.mini canvas) .army-dock { top: max(262px, 50% - 150px); translate: none; max-height: calc(100% - 270px); }
-/* Màn thấp: hình nhỏ lại và cột nằm ngay dưới dải tài nguyên, chừa góc dưới cho các nút. */
+/* Cột quân nằm dưới hàng nút bản đồ, và dưới cả bản đồ nhỏ khi đang mở. */
+.game:has(.mini) .army-dock { top: calc(var(--duoi-kho, 68px) + 48px); translate: none; max-height: calc(100% - var(--duoi-kho, 68px) - 148px); }
+.game:has(.mini canvas) .army-dock { top: calc(var(--duoi-kho, 68px) + 194px); max-height: calc(100% - var(--duoi-kho, 68px) - 294px); }
+/* Màn thấp: hình nhỏ lại, chừa góc dưới cho các nút. */
 @media (max-height: 520px) {
-  .army-dock, .game:has(.mini canvas) .army-dock { top: calc(116px + env(safe-area-inset-top)); translate: none; max-height: calc(100% - 196px); gap: 4px; }
+  .army-dock { top: calc(116px + env(safe-area-inset-top)); translate: none; max-height: calc(100% - 196px); gap: 4px; }
+  .game:has(.mini) .army-dock { max-height: calc(100% - var(--duoi-kho, 68px) - 120px); }
   /* Mở bản đồ nhỏ thì cột quân né sang bên trái nó. */
-  .game:has(.mini canvas) .army-dock { right: calc(204px + env(safe-area-inset-right)); top: calc(68px + env(safe-area-inset-top)); }
+  .game:has(.mini canvas) .army-dock { right: calc(240px + env(safe-area-inset-right)); top: var(--duoi-kho, 68px); }
   .army-dock .army-pin { width: 48px; } .army-pin .ring { width: 40px; height: 40px; padding: 3px; }
-  .game:has(.army-dock) .map-tools { right: calc(64px + env(safe-area-inset-right)); }
-  /* Từ bốn đội trở lên thì cột quân thành hai hàng dọc. */
-  .game:has(.army-pin:nth-child(4)) .map-tools { right: calc(116px + env(safe-area-inset-right)); }
 }
 .lost-link { position: absolute; z-index: var(--z-bao-loi); left: 50%; top: calc(80px + env(safe-area-inset-top)); translate: -50% 0; padding: 8px 18px; border-radius: 18px; background: #a3271c; color: #fff; font-weight: 600; box-shadow: 0 3px 10px rgb(8 20 26 / 0.5); }
 /* Số bản luôn hiện ở góc dưới bên trái. Màn thấp thì góc đó là nút Trại, màn dọc hẹp thì là menu và hàng thẻ quân, nên đứng ngay trên chúng. */
@@ -224,7 +220,6 @@ legend { padding: 0; margin-bottom: 6px; font-weight: 600; }
 .finder .slider button { min-width: 48px; font-size: 20px; }
 .find-go { min-height: 50px; font-size: 17px; }
 .find-go svg { width: 22px; height: 22px; }
-.map-tools button.find-open { width: 56px; min-width: 56px; height: 56px; padding: 0 0 4px; }
 /* Thẻ của chỗ vừa bấm nằm giữa màn hình, như mọi hộp thoại khác. Chừa đáy cho thanh nút. */
 .bottom > .target { position: fixed; z-index: 6; inset: 0; margin: auto; width: min(400px, calc(100% - 20px)); height: fit-content; max-height: calc(100dvh - 180px); overflow-y: auto; overscroll-behavior: contain; }
 .close { flex: none; min-width: 44px; padding: 0; } .close { height: 44px; background: url("/ui/ui_nut_dong@2x.webp") 50% / 48px no-repeat; } .close .icon { width: 22px; height: 22px; filter: brightness(0) invert(1) drop-shadow(0 1px 1px rgb(80 0 0 / 0.6)); scale: 0.72; transition: rotate 0.2s; } .close:active .icon { rotate: 90deg; }
@@ -794,25 +789,20 @@ li:has(> .gained) > .icon { animation: bump 0.5s cubic-bezier(0.34, 1.8, 0.64, 1
 
 /* Thứ tự xếp lớp, dùng chung để khung mới không che nhau. Xem docs/giao-dien.md. */
 :root { --z-ban-do: 4; --z-hop-thoai: 20; --z-bao-loi: 30; }
-.mini { position: absolute; z-index: var(--z-ban-do); right: calc(10px + env(safe-area-inset-right)); top: calc(68px + env(safe-area-inset-top)); display: grid; gap: 4px; justify-items: end; }
+.mini { position: absolute; z-index: var(--z-ban-do); right: calc(10px + env(safe-area-inset-right)); top: var(--duoi-kho, 68px); display: flex; flex-direction: column; gap: 4px; align-items: flex-end; }
 .mini canvas { border: 3px solid #c9ad7a; border-radius: 10px; box-shadow: 0 4px 12px rgb(5 12 24 / 0.55); cursor: pointer; }
-/* Điện thoại cầm dọc: khung nhiệm vụ che mất góc trên, nên bản đồ nhỏ xuống góc trái dưới, trên thanh nút. */
+/* Nút bản đồ: một hàng ô vuông nhỏ chỉ có biểu tượng. */
+.map-tools { display: flex; gap: 5px; }
+.mini .map-tools button { width: 40px; height: 40px; min-width: 0; min-height: 0; padding: 0; border: 2px solid #c9ad7a; border-image: none; border-radius: 10px; background: linear-gradient(#6b4528, #43291a); color: #fff; font-size: 22px; line-height: 1; box-shadow: 0 3px 8px rgb(5 12 24 / 0.5); }
+.mini .map-tools button svg { width: 22px; height: 22px; }
+.mini .map-tools button[aria-pressed="true"], .mini .map-tools button[aria-expanded="true"] { border-color: #ffc857; box-shadow: 0 0 8px 1px #ffc857; }
+/* Điện thoại cầm dọc: khung nhiệm vụ che mất góc trên, nên bản đồ nhỏ xuống góc trái dưới, hàng nút ở dưới cùng. */
 @media (max-width: 600px) and (min-height: 521px) {
-  .mini { top: auto; right: auto; left: calc(10px + env(safe-area-inset-left)); bottom: calc(170px + env(safe-area-inset-bottom)); justify-items: start; }
-  .game:has(.mini canvas) .army-dock { top: 50%; translate: 0 -50%; max-height: 46%; }
+  .mini { top: auto; right: auto; left: calc(10px + env(safe-area-inset-left)); bottom: calc(170px + env(safe-area-inset-bottom)); flex-direction: column-reverse; align-items: flex-start; }
+  .game:has(.mini) .army-dock { top: 50%; translate: 0 -50%; max-height: 46%; }
 }
-/* Máy rộng và đủ cao: cả mép phải là một cột thẳng lề. Bản đồ nhỏ, hàng nút Về trại và phóng to, rồi tới cột quân. */
-@media (min-width: 601px) and (min-height: 521px) {
-  .game:has(.mini) .map-tools { right: calc(10px + env(safe-area-inset-right)); top: calc(var(--mini-top, 68px) + 48px + env(safe-area-inset-top)); translate: none; grid-auto-flow: column; gap: 6px; }
-  .game:has(.mini canvas) .map-tools { top: calc(var(--mini-top, 68px) + 190px + env(safe-area-inset-top)); }
-  .game:has(.mini) .army-dock { top: calc(var(--mini-top, 68px) + 104px + env(safe-area-inset-top)); translate: none; max-height: calc(100% - var(--mini-top, 68px) - 204px); }
-  .game:has(.mini canvas) .army-dock { top: calc(var(--mini-top, 68px) + 246px + env(safe-area-inset-top)); max-height: calc(100% - var(--mini-top, 68px) - 346px); }
-}
-/* Màn vừa: dải tài nguyên rớt thành hai hàng, cột phải lùi xuống cho khỏi bị che. */
-@media (min-width: 601px) and (max-width: 1099px) and (min-height: 521px) {
-  .game { --mini-top: 112px; }
-  .mini { top: calc(var(--mini-top) + env(safe-area-inset-top)); }
-}
+/* Màn vừa: dải thẻ chừa mép phải cho hàng nút bản đồ, không thì nó đè lên và nuốt cú bấm. */
+@media (min-width: 601px) and (max-width: 899px) and (min-height: 521px) { .game:has(.mini) .cards { width: calc(100% - 228px); } }
 /* Bản đồ toàn thế giới vuông, vừa cả bề ngang lẫn bề cao màn hình. */
 .sheet.wide:has(.world-map) { max-width: 760px; }
 .world-map { justify-self: center; width: min(100%, calc(100dvh - 230px)); min-width: min(100%, 280px); height: auto; aspect-ratio: 1; border-radius: 12px; cursor: pointer; }

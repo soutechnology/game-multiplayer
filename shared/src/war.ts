@@ -192,10 +192,20 @@ export function takeLoot<B extends Goods>(camp: CampState, bag: B, now: number, 
   return got;
 }
 
-export const VAULT = { trips: 2, foodHours: 12 } as const;
+export const VAULT = { trips: 2, price: 0.5, foodHours: 12 } as const;
+/**
+ * Hố Trữ cỡ `share` giữ được bao nhiêu của một loại. Lấy số lớn hơn trong hai mức: vài chuyến chở,
+ * hoặc nửa giá một mốc của Bậc Trại đang có, để trại lớn vẫn dành dụm được cho lần nới nhà sau.
+ */
+export function vaultHold(camp: CampState, resource: Resource, share: number): number {
+  const { trip, food, stone } = campRow(camp);
+  const price = { luong: food, go: food, da: stone, quang: 0 }[resource];
+  return share * Math.max((trip * VAULT.trips) / POINTS[resource], price * VAULT.price);
+}
 /** Phần của cải không ai lấy được: Hố Trữ giữ, cộng thức ăn đủ dùng 12 giờ. */
 export function safeStock(camp: CampState, resource: Resource): number {
-  const held = (campRow(camp).trip * buildingShare(camp, "kho") * working(camp, "kho") * VAULT.trips * (1 + quirk(camp, "ho_sau") + quirk(camp, "kho_hai_tang"))) / POINTS[resource];
+  const share = buildingShare(camp, "kho") * working(camp, "kho") * (1 + quirk(camp, "ho_sau") + quirk(camp, "kho_hai_tang"));
+  const held = vaultHold(camp, resource, share);
   return resource === "luong" ? Math.max(held, ratesPerHour(camp).eaten * VAULT.foodHours) : held;
 }
 

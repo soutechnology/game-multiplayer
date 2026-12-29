@@ -6,6 +6,7 @@ import {
 } from "@game/shared";
 import { Cost, Icon, Progress, Sheet, Slider, duration, num, type Run } from "./common.tsx";
 import { Emblem, EmblemPicker } from "./Emblem.tsx";
+import { magnified } from "../show.ts";
 
 export const AllyTag = ({ ally }: { ally: Pick<AllyBrief, "tag" | "color"> }) => <b className="ally-tag" style={{ background: cssColor(ally.color) }}>{ally.tag}</b>;
 
@@ -84,7 +85,7 @@ function Outside({ allies, camp, run, onBrowse }: Props) {
             <Emblem emblem={a.emblem} color={a.color} size={52} />
             <div>
               <strong>[{a.tag}] {a.name}</strong>
-              <small>{FACTION_NAME[a.faction]}. Minh chủ: {a.leader}. {a.members}/{ALLIANCE.maxMembers} người, lực chiến {num(a.power)}</small>
+              <small>{FACTION_NAME[a.faction]}. Minh chủ: {a.leader}. {a.members}/{ALLIANCE.maxMembers} người, lực chiến {magnified(a.power)}</small>
               <small className={low ? "warn" : ""}>{a.open ? "Vào tự do" : "Phải chờ duyệt"}{a.minMarks > 0 && `, từ Bậc Trại ${a.minMarks}`}</small>
               {a.intro && <p>{a.intro}</p>}
             </div>
@@ -153,7 +154,7 @@ function Overview({ ally, player, camp, pace, now, run, onShow, onChat }: PagePr
   const leader = ally.members.find((m) => m.rank === "chu");
   const top = ally.members.filter((m) => m.weekGiven || m.weekHelped).sort((a, b) => b.weekGiven - a.weekGiven || b.weekHelped - a.weekHelped).slice(0, 3);
   const stats: [string, string][] = [
-    ["Lực chiến", num(ally.power)],
+    ["Lực chiến", magnified(ally.power)],
     ["Thành viên", `${ally.members.length}/${ALLIANCE.maxMembers}`],
     ["Đang chơi", num(ally.members.filter((m) => m.online).length)],
     ["Đất giữ", `${num(ally.tiles)} ô`],
@@ -280,7 +281,7 @@ function Members({ ally, player, camp, now, run, onShow }: PageProps) {
                 <button className="line" aria-expanded={opened === m.id} onClick={() => setOpened(opened === m.id ? null : m.id)}>
                   <i className={m.online ? "online" : "away"} title={m.online ? "Đang chơi" : "Không trực tuyến"} />
                   <span><strong>{m.name}{m.id === player.id && " (bạn)"}</strong><small>Bậc Trại {m.marks}, {seen(m, now)}{!m.inLand && ", ngoài đất"}</small></span>
-                  <span className="ally-figure"><strong>{num(m.power)}</strong><small>lực chiến</small></span>
+                  <span className="ally-figure"><strong>{magnified(m.power)}</strong><small>lực chiến</small></span>
                 </button>
                 {opened === m.id && (
                   <>
