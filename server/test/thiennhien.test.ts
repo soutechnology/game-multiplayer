@@ -122,6 +122,12 @@ describe("thiên tai", () => {
 
 describe("quản trị viên", () => {
   it("gọi thử một đợt thì còi kêu ngay, và một lần bấm chỉ ra một đợt", async () => {
+    // Tắt lịch tuần: từ tối thứ Ba còi của đợt thứ Tư đã kêu, và đợt gọi thử phải chờ đợt đó qua.
+    await reboot(async () => {
+      const off = { bat: false, muc: 1, tran_chuyen: 15, tran_linh: 0.05, mien_ngay: 9, lich: SPRING };
+      await sql.query("insert into server_settings (key, value, updated_at) values ('thien_tai', $1, now())", [JSON.stringify(off)]);
+      await sql.query("delete from disasters");
+    });
     const device = await Device.join(await register("NgheCoi"));
     const post = await admin();
     expect(await post(change("goi_thien_tai", { luc: 123, loai: "mua_dam", cap: 1 }))).toBe(200);
