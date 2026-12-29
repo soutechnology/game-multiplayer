@@ -22,8 +22,8 @@ export function homeFaction(x: number, y: number): Faction {
   return FACTIONS[Math.floor(turn * 5) % 5]!;
 }
 
-export type UnitKind = "army" | "scout";
-export const UNIT_NAME: Record<UnitKind, string> = { army: "Đội quân", scout: "Trinh sát" };
+export type UnitKind = "army" | "scout" | "ferry";
+export const UNIT_NAME: Record<UnitKind, string> = { army: "Đội quân", scout: "Trinh sát", ferry: "Thuyền Chở Quân" };
 
 /**
  * Nhân vào tốc độ của mọi đội trên bản đồ. Tăng để bớt chờ đi đường, tương quan nhanh chậm giữa các binh chủng giữ nguyên.
@@ -35,6 +35,7 @@ export const marchPace = (pace: number) => MARCH_SPEED * Math.min(2, pace) * sup
 export const UNIT_STATS: Record<UnitKind, { speed: number; vision: number }> = {
   army: { speed: 1, vision: 12 },
   scout: { speed: 2, vision: 10 },
+  ferry: { speed: 1.2, vision: 10 },
 };
 /** Vòng luôn nhìn thấy quanh trại, và vòng mây mở sẵn lúc mới vào game. */
 export const CAMP_VISION = 30;

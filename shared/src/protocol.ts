@@ -14,6 +14,7 @@ import { CRAFTS, QUIRKS, RANK_MAX, type Craft, type CraftRules } from "./craft.t
 import { FACTIONS, type Faction, type UnitKind } from "./constants.ts";
 import type { BattleEnd, BattleOrder } from "./battle.ts";
 import type { Meter, Outpost } from "./field.ts";
+import type { FerryState, Wharf } from "./ferry.ts";
 import type { Lead } from "./leaders.ts";
 import type { Tuning } from "./tuning.ts";
 import { REGIONS, type Region } from "./regions.ts";
@@ -57,6 +58,10 @@ export const ClientMessage = z.discriminatedUnion("t", [
   z.object({ t: z.literal("march"), id, unitId: id, x: tile, y: tile, raid: id.optional(), plunder: id.optional(), siege, boss, found: z.boolean().optional() }),
   /** Nhổ doanh trại của mình, lấy lại một phần vật liệu. */
   z.object({ t: z.literal("strike"), id, outpost: id }),
+  /** Dựng Bến Chở Quân ở ô này. */
+  z.object({ t: z.literal("wharfBuild"), id, x: tile, y: tile }),
+  /** Đóng một Thuyền Chở Quân ở bến của mình. */
+  z.object({ t: z.literal("ferryBuild"), id }),
   z.object({ t: z.literal("stop"), id, unitId: id }),
   /** Trinh sát tự bay tới phần mây gần nhất. */
   z.object({ t: z.literal("explore"), id, unitId: id }),
@@ -236,6 +241,8 @@ export type Task =
   | { kind: "found" }
   /** Nghỉ trong doanh trại của mình. since: từ lúc nào người bị thương được chữa, null khi còn đang trên đường tới. */
   | { kind: "rest"; outpost: string; since: number | null }
+  /** Tới phá Bến Chở Quân của người khác. at: lúc trừ máu bến lần cuối. */
+  | { kind: "wreck"; wharf: string; at?: number }
   /** Tới phá doanh trại của người khác. */
   | { kind: "storm"; outpost: string }
   | { kind: "hold" }
@@ -259,6 +266,10 @@ export interface Army {
   leaders?: Lead;
   /** Quân bộ đang ở trên đoàn thuyền này. */
   cargo?: Cargo;
+  /** Đạo này là một Thuyền Chở Quân: không có lính riêng, chỉ có máu và quân đang chở. */
+  ferry?: FerryState;
+  /** Được thuyền chở quân đổ xuống: đi sau lưng cửa ải nên lúc về không tính là phá vây. */
+  crossed?: true;
   /** Trúng kim Thổi Ống nên đi chậm tới lúc này. */
   slowUntil?: number;
   /** Vừa thua ở doanh trại này: nó bị phá thì người bị thương để lại đó coi như mất. */
@@ -325,11 +336,13 @@ export type Motion = [id: string, x: number, y: number, vx: number, vy: number, 
 export interface OtherEntity {
   id: string;
   /** cart: xe lương, xe thuốc. band: Đoàn Chạy Đói. outpost: doanh trại ngoài bản đồ. */
-  kind: UnitKind | "camp" | "cart" | "band" | "outpost";
+  kind: UnitKind | "camp" | "cart" | "band" | "outpost" | "wharf";
   cart?: { aid: Aid; region: Region };
   band?: { from: Region; sick: boolean };
   /** Doanh trại này dựng xong lúc nào. */
   readyAt?: number;
+  /** Máu bến hoặc thuyền chở quân, từ 0 tới 1. */
+  hull?: number;
   name: string;
   faction: Faction;
   tag: string | null;
@@ -359,7 +372,7 @@ export interface OtherEntity {
 /** pace: máy chủ chạy nhanh gấp bao nhiêu lần, chỉ khác 1 khi chơi thử. */
 export type ServerMessage =
   | { t: "renamed"; name: string }
-  | { t: "welcome"; now: number; player: PlayerInfo; units: OwnUnit[]; outposts: Outpost[]; camp: CampState; reports: Report[]; pace: number; tuning: Tuning; crafts: CraftRules; supply: Supply; flames: FlameRules; events: EventSetting; /** Mã để mạng quảng cáo gửi kèm khi báo người này đã xem xong. */ adRef: string; /** Lúc máy chủ mở, để tính ngày thứ mấy của thế giới. */ openedAt: number; rings: Record<Ring, number>; regionalsAt: number; /** Lúc mùa này kết thúc. */ seasonEndsAt: number; nature: NatureView; spiral: SpiralView; bosses: BossesView; /** Các cửa ải phe mình đụng tới được. Rỗng khi máy chủ tắt cửa ải. */ passes: PassView[]; /** Các Bến Thuyền của phe mình. */ docks: { x: number; y: number }[]; /** Đã có mã khôi phục, để lấy lại trại khi quên mật khẩu. */ recoverable: boolean }
+  | { t: "welcome"; now: number; player: PlayerInfo; units: OwnUnit[]; outposts: Outpost[]; wharf: Wharf | null; camp: CampState; reports: Report[]; pace: number; tuning: Tuning; crafts: CraftRules; supply: Supply; flames: FlameRules; events: EventSetting; /** Mã để mạng quảng cáo gửi kèm khi báo người này đã xem xong. */ adRef: string; /** Lúc máy chủ mở, để tính ngày thứ mấy của thế giới. */ openedAt: number; rings: Record<Ring, number>; regionalsAt: number; /** Lúc mùa này kết thúc. */ seasonEndsAt: number; nature: NatureView; spiral: SpiralView; bosses: BossesView; /** Các cửa ải phe mình đụng tới được. Rỗng khi máy chủ tắt cửa ải. */ passes: PassView[]; /** Các Bến Thuyền của phe mình. */ docks: { x: number; y: number }[]; /** Đã có mã khôi phục, để lấy lại trại khi quên mật khẩu. */ recoverable: boolean }
   /** Quản trị viên vừa đổi chỉ số trận. */
   | { t: "tuning"; tuning: Tuning }
   /** Quản trị viên vừa đổi cấu hình: giờ mở từng vành, giờ học được quân vùng và luật điểm nghề. */
@@ -377,6 +390,7 @@ export type ServerMessage =
   | { t: "unitGone"; id: string }
   /** Mọi doanh trại của mình, gửi lại mỗi khi có gì đổi. */
   | { t: "outposts"; outposts: Outpost[] }
+  | { t: "wharf"; wharf: Wharf | null }
   | { t: "camp"; camp: CampState }
   | { t: "sites"; show: Site[]; hide: string[] }
   | { t: "report"; report: Report }

@@ -32,7 +32,7 @@ export function ArmyDock({ units, faction, now, selectedId, nameOf, about, inDan
         return (
           <button key={unit.id} className={`army-pin ${tone} ${unit.id === selectedId ? "selected" : ""}`} onClick={() => onPick(unit)} aria-label={label} title={label}>
             <span className="ring" style={{ "--share": share ?? (tone ? 1 : 0) } as React.CSSProperties}>
-              {army ? <img src={chief ? `/tuong/${chief}.webp` : `/hinh/${mainBranch(army.troops, army.wounded)}_${faction}.webp`} alt="" /> : <Icon name="do_tham" size={34} />}
+              {army ? <img src={army.ferry ? "/hinh/thuyen_cho.webp" : chief ? `/tuong/${chief}.webp` : `/hinh/${mainBranch(army.troops, army.wounded)}_${faction}.webp`} alt="" /> : <Icon name="do_tham" size={34} />}
               {!army?.garrison && <b>{name.split(" ").at(-1)}</b>}
             </span>
             <small>{danger ? "Nguy!" : brief(unit, now)}</small>
