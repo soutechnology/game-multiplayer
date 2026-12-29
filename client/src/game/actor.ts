@@ -22,6 +22,8 @@ const FLEET: readonly (readonly [number, number])[] = [[8, 20], [-46, -8], [50, 
 /** Quân bay sải cánh rộng nên chỉ vẽ ba, bay cao khỏi mặt đất, bóng đổ ở dưới. */
 const FLIGHT: readonly (readonly [number, number])[] = [[6, 18], [-44, -4], [46, -12]];
 const LIFT = 34;
+/** Tướng trên bộ vẽ to hơn lính, để nhìn là nhận ra ai dẫn đạo. */
+const HERO = 1.3;
 /** Thú, quân cưỡi thú và quân kéo luỹ chiếm nhiều chỗ, nên bốn hình là đủ một đội. */
 const HERD: readonly (readonly [number, number])[] = [[-20, 18], [26, 4], [-34, -10], [10, -20]];
 const WIDE: ReadonlySet<string> = new Set(["cuoi_mai", "cuoi_gio", "lua_bay", "keo_luy", "thu_gio", "cua_dat", "oc_bun", "quan_reu"]);
@@ -351,7 +353,7 @@ export class Actor extends Container {
       const { x, y } = spots[i]!;
       escort.root.position.set(x, y);
       const clip = this.strength > 0 ? this.action : "guc";
-      escort.show({ clip, heading: this.heading, speed: this.speed / this.scale.y }, seconds, this.x + x * this.scale.x, this.y + y * this.scale.y, this.scale.y, (aboard ? 0.65 : 1) * (i ? 0.92 : 1), lift);
+      escort.show({ clip, heading: this.heading, speed: this.speed / this.scale.y }, seconds, this.x + x * this.scale.x, this.y + y * this.scale.y, this.scale.y, (aboard ? 0.65 : HERO) * (i ? 0.9 : 1), lift);
     });
     // Ai đứng thấp hơn trên màn hình thì vẽ sau.
     const standing = [...this.members.map((m) => m.root), ...this.escorts.map((e) => e.root)].sort((a, b) => a.y - b.y);
