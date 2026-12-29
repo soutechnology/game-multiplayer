@@ -50,8 +50,8 @@ function raft(texture: Texture, lift: number): Sprite {
 }
 
 /** Ký hiệu liên minh, kèm số đạo trong thành. Lúc đang dựng đã có thanh tiến độ riêng. */
-function flagLabel({ ally, garrison, room }: FlagView): string {
-  return garrison ? `${ally.tag} · ${garrison}/${room} đạo` : ally.tag;
+function flagLabel({ ally, garrison }: FlagView): string {
+  return garrison ? `${ally.tag} · ${garrison} đạo` : ally.tag;
 }
 
 const CAMP_SCALE = 0.95;

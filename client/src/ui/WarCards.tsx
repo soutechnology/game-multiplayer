@@ -48,7 +48,7 @@ export function FlagInfo({ flag, now, why, onRemove }: { flag: FlagView; now: nu
     <>
       <p><AllyTag ally={flag.ally} /> {flag.ally.name}, phe {FACTION_NAME[flag.ally.faction]}</p>
       <p>Cột cờ {FLAG_STATE[flag.state]}{flag.until && `, còn ${duration((flag.until - now) / 1000)}`}.</p>
-      <p>Trong thành có {flag.garrison} trên {flag.room} đạo quân. Đánh từ trong thành thì sức thủ thêm {FLAG.guard * 100}%, và không ai đánh lẻ được quân trong thành.</p>
+      <p>Trong thành có {flag.garrison} đạo quân, không giới hạn số đạo. Đánh từ trong thành thì sức thủ thêm {FLAG.guard * 100}%, và không ai đánh lẻ được quân trong thành.</p>
       <p>Liên minh đang giữ {num(flag.tiles)} ô đất.</p>
       <p className="muted">{why}</p>
       {onRemove && <Confirm text="Tháo cột cờ này" onYes={onRemove} />}
