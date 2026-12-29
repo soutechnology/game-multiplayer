@@ -34,7 +34,11 @@ function NicknameForm({ client, name, rewards: { renamed, renameCards } }: Profi
     setBusy(true);
     const message = await client.order({ t: "rename", ...confirm });
     setBusy(false);
-    if (message) return setError(message);
+    // Bị từ chối thì trả về ô nhập, giữ nguyên chữ đã gõ, để thấy ngay lý do và sửa luôn.
+    if (message) {
+      setConfirm(null);
+      return setError(message);
+    }
     if (client.getSnapshot().player?.name !== confirm.nickname) {
       return setError("Chưa xác nhận được biệt danh mới. Hãy kiểm tra lại tên hiện tại trước khi thử lại.");
     }
@@ -46,10 +50,10 @@ function NicknameForm({ client, name, rewards: { renamed, renameCards } }: Profi
   return (
     <form className="block" onSubmit={submit}>
       <h3>Biệt danh</h3>
-      {error && <p className="warn" role="alert">{error}</p>}
       {saved === name && <p role="status">Đã đổi biệt danh thành <b>{name}</b>.</p>}
       <p>Người khác thấy bạn là <b>{name}</b>. Đổi biệt danh không làm thay đổi tên đăng nhập.</p>
       <p className="card-count">{renamed ? "Mỗi lần đổi cần 1 Thẻ đổi tên." : "Lần đổi đầu tiên miễn phí."} Bạn có <Icon name="the_doi_ten" /> <b>{renameCards}</b> thẻ.</p>
+      {error && <p className="warn" role="alert">{error}</p>}
       {!needsCard && saved !== name && (confirm && confirm.previous === name ? (
         <>
           <p>Đổi thành <b>{confirm.nickname}</b> và {renamed ? "dùng 1 Thẻ đổi tên" : "dùng lượt miễn phí"}?</p>
