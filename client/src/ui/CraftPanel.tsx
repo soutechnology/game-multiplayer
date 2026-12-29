@@ -222,7 +222,9 @@ export function Tidy({ camp, pace, run }: Pick<Props, "camp" | "pace" | "run">) 
   const held = BUILDINGS.some((b) => yardReady(camp, b) > 0);
   return (
     <div className="block">
-      <button className={waiting || held ? "primary" : ""} disabled={!waiting && !held} onClick={() => run({ t: "tidy" })}>{waiting ? `Thu tài nguyên và dọn ${waiting} bãi` : held ? "Thu tài nguyên các bãi" : "Hôm nay đã thu và dọn xong các bãi"}</button>
+      {waiting > 0 || held ? (
+        <button className="primary" onClick={() => run({ t: "tidy" })}>{waiting ? `Thu tài nguyên và dọn ${waiting} bãi` : "Thu tài nguyên các bãi"}</button>
+      ) : <p className="yard-done"><span aria-hidden="true">✓</span> Hôm nay đã thu và dọn xong các bãi</p>}
       {waiting > 0 && <p className="muted">Mỗi bãi được {num(craftRules().points.don_bai)} điểm Hái lượm, mỗi ngày một lần.</p>}
     </div>
   );
