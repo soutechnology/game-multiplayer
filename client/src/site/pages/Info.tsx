@@ -23,10 +23,10 @@ export default function Info({ at }: { at: SitePage }) {
   return (
     <div className="site info">
       <SiteNav at={at} />
-      <header className="info-head" style={{ backgroundImage: `url(${scene})` }}>
+      {at !== "#loi-choi" && <header className="info-head" style={{ backgroundImage: `url(${scene})` }}>
         <h1>{title}</h1>
         <p>{lead}</p>
-      </header>
+      </header>}
       <main key={at}>{body()}</main>
       <SiteFooter />
     </div>

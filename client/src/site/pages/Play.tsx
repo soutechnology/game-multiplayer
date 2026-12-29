@@ -1,6 +1,7 @@
-import { BUILDING, BUILDINGS, DISASTER, DISASTERS } from "@game/shared";
+import { useState } from "react";
+import { BUILDING, BUILDINGS, DISASTER, DISASTERS, SEASON_ONE, RINGS, RING } from "@game/shared";
 import { iconSrc } from "../../ui/common.tsx";
-import { thumb } from "../pictures.ts";
+import { figure, thumb } from "../pictures.ts";
 
 const LOOP = [
   { name: "Đi lấy", text: "Cho quân đi hái thức ăn, đốn gỗ, đẽo đá và đá lửa. Trại vẫn làm ra của khi bạn thoát game, mỗi ngày vào vài lần là đủ.", picture: "/web/anh/ban-do-tai-nguyen.webp" },
@@ -29,9 +30,87 @@ export function Depths() {
   );
 }
 
+const schedule = SEASON_ONE.ngay_mo_vung;
+
+const stages = [
+  { day: 1, title: "Lập trại", scene: "phe_lam_uoc_trong", unit: "kieu_thanh_moc", story: `Từ một túp lều ở vùng nhà an toàn, hãy dựng trại và tìm đồng minh. Ngày ${SEASON_ONE.ngay_quan_vung.ngay}, bạn có thể học quân vùng để chuẩn bị cho trận đầu ở Biên viễn.` },
+  ...RINGS.map((key) => {
+    const r = RING[key];
+    const stage = {
+      bien_vien: { scene: "phe_sa_lu_trong", unit: "cuoi_gio", story: "Đụng độ quân phe khác ở vành ngoài. Cử một đạo đi lấy của, giữ một đạo sẵn sàng ứng cứu." },
+      day_can: { scene: "canh_bien", unit: "thuyen_mai", story: "Nước rút để lộ những mỏ Ngọc Triều. Rủ đồng minh cùng chiếm mỏ trước khi quân địch tới." },
+      ron_nuoc: { scene: "nen_day", unit: "trum_nguoi_giu_day", story: "Năm phe cùng tiến vào tâm bản đồ. Ở đây mỏ giàu nhất, nhưng cái giá cho mỗi trận thua cũng cao nhất." },
+    }[key];
+    return { ...stage, day: schedule[key], title: r.name, story: stage.story + ` Mỗi mỏ lớn có ${r.slots} chỗ.` + (r.gems ? ` Một chuyến đầy được ${r.gems} Ngọc Triều.` : "") };
+  }),
+  { day: schedule.mua, title: "Chốt mùa", scene: "phe_hai_dang_trong", unit: "le_hai_trieu", story: "Máy chủ chốt thứ hạng người chơi và liên minh. Những trận giữ mỏ, những lần tiếp viện đã đưa hội của bạn đi xa đến đâu?" },
+];
+
+function Campaign() {
+  const [step, choose] = useState(0);
+  const stage = stages[step]!;
+  return (
+    <section className="campaign" aria-label="Lịch mùa đầu">
+      <div className="frontier" style={{ backgroundImage: `url(/web/${stage.scene}.webp)` }}>
+        <img key={stage.unit} src={figure(stage.unit)} alt="" />
+        <div className="dispatch-story">
+          <strong>Lối chơi　/　Mùa đầu · {schedule.mua} ngày</strong>
+          <h1>Năm phe.<br />Một Rốn Nước.</h1>
+          <div aria-live="polite">
+            <h2>Ngày {stage.day} · {stage.title}</h2>
+            <p>{stage.story}</p>
+          </div>
+        </div>
+      </div>
+      <div className="campaign-nav">
+        <p>Chọn một mốc để khám phá <span>· Cứ 10 ngày mở thêm một vòng đến Rốn Nước</span></p>
+        <ol className="season-road">
+          {stages.map((s, i) => <li key={s.day}><button type="button" aria-pressed={step === i} onClick={() => choose(i)}>
+            <img src={`/web/${s.scene}_nho.webp`} alt="" /><span>Ngày {s.day}</span><b>{s.title}</b>
+          </button></li>)}
+        </ol>
+        <small>Lịch tính từ ngày mở máy chủ. Các mốc có thể thay đổi trong thời gian thử nghiệm.</small>
+      </div>
+    </section>
+  );
+}
+
+function BattleChoice() {
+  const [rescue, setRescue] = useState(false);
+  return (
+    <section className="band crossroads">
+      <div>
+        <strong>PvP · Vùng giữa</strong>
+        <h2>Giữ mỏ hay cứu trại?</h2>
+        <p>Đạo quân mạnh nhất của bạn đang lấy Ngọc Triều ở Rốn Nước thì đồng minh báo trại bị tuyên chiến. Bạn sẽ làm gì?</p>
+        <div className="orders">
+          <button type="button" aria-pressed={!rescue} onClick={() => setRescue(false)}>Giữ mỏ</button>
+          <button type="button" aria-pressed={rescue} onClick={() => setRescue(true)}>Về cứu trại</button>
+        </div>
+        <p aria-live="polite">{rescue ? "Gọi đồng minh chia quân giữ ba mặt trại trước Giờ Chiến. Nếu trại đã bị chiếm, hãy tập trung phá hai mặt để giải vây trước khi hết giờ." : `Thêm một chuyến đầy là ${RING.ron_nuoc.gems} Ngọc Triều. Nhưng phe khác có thể đánh đội thu thập. Ở Rốn Nước, ${RING.ron_nuoc.dead * 100}% số lính gục chết hẳn.`}</p>
+      </div>
+      <figure>
+        <img src={rescue ? "/web/canh_trai.webp" : "/web/anh/ban-do-dia-hinh.webp"} alt={rescue ? "Trại nhìn từ trên cao" : "Bản đồ năm vùng nhà bao quanh Rốn Nước"} />
+        <figcaption>{rescue ? "Giờ Chiến · Phòng thủ ba mặt" : "Rốn Nước · Tâm chiến trường"}</figcaption>
+      </figure>
+    </section>
+  );
+}
+
 export function Play() {
   return (
     <>
+      <Campaign />
+      <BattleChoice />
+      <section className="band alt">
+        <h2>Từ cửa ải đến chiến trường</h2>
+        <ul className="rules">
+          <li><b>Phá ải mở đường.</b> Khi máy chủ bật cửa ải, đến ngày mở vùng, liên minh phải phá cổng, hạ quái giữ thành rồi giữ cờ để cả phe có đường tiến vào.</li>
+          <li><b>Tranh mỏ.</b> Ra vùng giữa, quân phe khác có thể đánh đội đang thu thập. Càng vào sâu, cái giá càng lớn. Ở Rốn Nước, {RING.ron_nuoc.dead * 100}% số lính gục chết hẳn.</li>
+          <li><b>Vây trại.</b> Sau lời tuyên chiến, hai bên có thời gian gọi viện binh trước Giờ Chiến. Trại có ba mặt. Lính trong trại tự ra giữ những mặt còn trống.</li>
+          <li><b>Giải vây.</b> Nếu trại đã bị chiếm, hãy cùng đồng minh phá hai mặt trước khi Giờ Chiến kết thúc. Thất bại, bạn có thể bị đẩy về vùng nhà hoặc mất trại nếu đối phương ra lệnh hủy.</li>
+        </ul>
+      </section>
       <section className="band">
         <h2>Những bước đầu tiên</h2>
         <ul className="rules">
