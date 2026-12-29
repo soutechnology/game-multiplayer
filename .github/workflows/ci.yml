@@ -211,6 +211,11 @@ jobs:
       GH_REPO: ${{ github.repository }}
     steps:
       - run: gh pr merge ${{ github.event.pull_request.number }} --merge --match-head-commit ${{ github.event.pull_request.head.sha }}
+      # Gộp bằng token của Actions thì GitHub cũng không tự xóa nhánh, nên xóa ở đây. Xóa hỏng thì thôi.
+      - if: github.event.pull_request.head.ref != 'dev' && github.event.pull_request.head.ref != 'main'
+        env:
+          NHANH: ${{ github.event.pull_request.head.ref }}
+        run: gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/heads/$NHANH" || echo "::warning::Chưa xóa được nhánh đã gộp."
       # Gộp bằng token của Actions thì GitHub không tự chạy lượt "push", nên phải gọi.
       # Lượt đó kiểm bản đã trộn (giống hệt thì bỏ qua) rồi đưa lên máy chủ thử.
       - run: gh workflow run ci.yml --ref dev
