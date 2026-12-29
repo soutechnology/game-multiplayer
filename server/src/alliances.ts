@@ -713,6 +713,7 @@ export class Alliances {
     const owner = landOwner(x, y);
     if (owner && owner !== ally.faction) throw new CommandError("Đây là vùng nhà của phe khác.");
     if (!owner) this.world.requireOpen(x, y, now, player);
+    this.world.passes.requireClear(x, y);
     if (own.length === 0 && !owner) throw new CommandError("Cột cờ đầu tiên phải cắm ở vùng an toàn của phe mình.");
     // Cờ cắm gọn trên đất liền, hoặc gọn trên mặt nước thuyền tới được. Cờ trên nước thì chỉ thuyền giữ và hạ được.
     const afloat = terrain.onSea(x, y) && !terrain.passable(x, y);

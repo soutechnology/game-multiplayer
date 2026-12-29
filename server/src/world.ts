@@ -635,7 +635,7 @@ export class World {
           const radius = 480 + Math.random() * 160;
           const x = Math.round(Math.cos(angle) * radius);
           const y = Math.round(Math.sin(angle) * radius);
-          if (homeFaction(x, y) !== faction || crowded(x, y, spacing) || !this.hasRoomForCamp(x, y)) continue;
+          if (homeFaction(x, y) !== faction || crowded(x, y, spacing) || this.passes.covering(x, y) || !this.hasRoomForCamp(x, y)) continue;
           if (this.alliances.flagNear(x, y, FLAG.campGap) || this.outposts.near(x, y, OUTPOST.gap)) continue;
           if (wantsWork && !this.sites.suitsNewcomer(x, y, this.terrain)) continue;
           return [x, y];
@@ -2460,6 +2460,7 @@ export class World {
         if (player.state.war.exileUntil > now) throw new CommandError("Bạn vừa rời vùng giữa, chưa quay lại đặt trại được.");
       }
       if (!item && !this.alliances.holdsLand(playerId, x, y)) throw new CommandError("Hãy chọn một chỗ trong đất liên minh của bạn.");
+      this.passes.requireClear(x, y);
       if (!this.hasRoomForCamp(x, y)) throw new CommandError("Chỗ này quá chật, vướng nước hoặc núi.");
       if ([...this.players.values()].some((p) => p !== player && Math.hypot(p.camp.x - x, p.camp.y - y) < RELOCATE.campGap)) throw new CommandError("Chỗ này sát trại người khác quá.");
       if (this.alliances.flagNear(x, y, FLAG.campGap)) throw new CommandError("Chỗ này sát cột cờ quá.");
