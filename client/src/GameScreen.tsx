@@ -143,6 +143,13 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
   /** Cùng một bản đồ, giữ thêm ở đây để màn trại vẽ lại ngay khi bản đồ dựng xong. */
   const [stage, setStage] = useState<MapView | null>(null);
   const screen = useRef<HTMLDivElement>(null);
+  // Dải tài nguyên cao thấp tùy bề ngang và lúc mở thêm dân lính: đo đáy của nó để cột nút bản đồ luôn đứng ngay dưới.
+  const belowStock = useCallback((stock: HTMLDivElement | null) => {
+    if (!stock) return;
+    const watch = new ResizeObserver(() => screen.current?.style.setProperty("--duoi-kho", `${stock.offsetTop + stock.offsetHeight + 6}px`));
+    watch.observe(stock);
+    return () => watch.disconnect();
+  }, []);
   const overlay = useRef<EffectOverlay | null>(null);
   /** Tăng lên một là dựng lại bản đồ từ đầu, sau khi mất card đồ họa. */
   const [life, setLife] = useState(0);
@@ -681,7 +688,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
             <span className="face"><img src={`/tuong/${player.leader}.webp`} alt="" /><b>{marksOf(camp)}</b></span>
             <span className="about"><strong>{player.name}</strong><span><Icon name="tan_cong" size={18} />{num(power)}</span></span>
           </button>
-          <div className="kho-tren">
+          <div className="kho-tren" ref={belowStock}>
             <ul className="resources">
               {RESOURCES.map((r) => {
                 const rate = income[r] - (r === "luong" ? eaten : 0);
@@ -739,7 +746,6 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
         </div>
       </header>
 
-      {view === "map" && <MiniMap client={client} map={stage} player={player} units={units} flags={flags} />}
       {units.length > 0 && <ArmyDock
         units={units} faction={player.faction} now={now} selectedId={selectedId} nameOf={unitName} about={(unit) => doing(unit, now)}
         inDanger={(unit) => deathWarning(unit, camp, now, pace) !== null}
@@ -753,12 +759,12 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
         }}
       />}
       {view === "map" && (
-        <div className="map-tools">
-          <button onClick={() => { setTarget(null); map.current?.focus(player.camp.x, player.camp.y); }}>Về trại</button>
-          <button aria-expanded={finding !== null} onClick={openFind} className="find-open" aria-label="Tìm trên bản đồ" title="Tìm trên bản đồ"><SearchIcon /></button>
-          <button aria-label="Phóng to" onClick={() => map.current?.zoom(1.3)}>+</button>
-          <button aria-label="Thu nhỏ" onClick={() => map.current?.zoom(1 / 1.3)}>−</button>
-        </div>
+        <MiniMap client={client} map={stage} player={player} units={units} flags={flags}>
+          <button aria-label="Về trại" title="Về trại" onClick={() => { setTarget(null); map.current?.focus(player.camp.x, player.camp.y); }}><Icon name="trai" size={28} /></button>
+          <button aria-expanded={finding !== null} onClick={openFind} aria-label="Tìm trên bản đồ" title="Tìm trên bản đồ"><SearchIcon /></button>
+          <button aria-label="Phóng to" title="Phóng to" onClick={() => map.current?.zoom(1.3)}>+</button>
+          <button aria-label="Thu nhỏ" title="Thu nhỏ" onClick={() => map.current?.zoom(1 / 1.3)}>−</button>
+        </MiniMap>
       )}
 
       <small className="version">v{__VERSION__}</small>
