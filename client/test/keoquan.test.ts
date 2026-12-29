@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { newCamp, type Army, type OtherEntity, type Site } from "@game/shared";
-import { canDrag, commandFor, planDrop, type DropContext } from "../src/game/dragOrder.ts";
+import { canDrag, commandFor, dragTag, planDrop, type Drop, type DropContext } from "../src/game/dragOrder.ts";
 
 const NOW = Date.UTC(2026, 0, 1);
 const army = (soldiers: number, task: Army["task"] = { kind: "return" }) => ({ troops: { "vach_da:1": soldiers }, wounded: {}, task, load: null }) as unknown as Army;
@@ -52,5 +52,19 @@ describe("đạo đã về tới trại trong lúc đang kéo hoặc đang hỏi
   });
   it("đạo đã vào trại thì xuất quân lại đúng lính và tướng đang giữ", () => {
     expect(commandFor(order, held, false)).toEqual({ t: "dispatch", troops: { "vach_da:1": 40 }, leaders: { chief: "ma_phi_van" }, x: 10, y: 12, raid: "dich" });
+  });
+});
+
+describe("bảng tên ở chỗ đang kéo tới", () => {
+  const at = (kind: Drop["kind"], id?: string): Drop => ({ kind, id, x: 10, y: 12 });
+  it("nói rõ chỗ đó là gì và buông ra thì làm gì", () => {
+    expect(dragTag(unit(100), at("site", "20,20"), ctx)).toEqual({ title: "Mỏ gỗ cấp 1", note: "Thu thập", tone: "go" });
+    expect(dragTag(unit(300), at("site", "10,12"), beast(1))).toEqual({ title: "Ốc bùn cấp 1", note: "Tấn công", tone: "go" });
+    expect(dragTag(unit(100), at("ground"), ctx)).toEqual({ title: "Đất trống", note: "Di chuyển tới đây", tone: "move" });
+    expect(dragTag(unit(100), at("camp"), ctx)).toMatchObject({ note: "Về trại" });
+  });
+  it("trận có thể thua thì báo đỏ ngay lúc còn đang kéo", () => {
+    expect(dragTag(unit(5), at("site", "10,12"), beast(10))).toEqual({ title: "Ốc bùn cấp 10", note: "Có thể thua", tone: "danger" });
+    expect(dragTag(unit(100), at("other", "dich"), ctx)).toEqual({ title: "Quân của An", note: "Có thể thua", tone: "danger" });
   });
 });
