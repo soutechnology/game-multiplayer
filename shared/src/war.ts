@@ -273,7 +273,9 @@ export interface FaceView {
 }
 /** Một cuộc vây, chỉ gửi cho hai bên trong cuộc. */
 export interface SiegeView {
-  id: string; x: number; y: number;
+  id: string;
+  /** Chỗ trại. Bỏ trống khi người nhận còn mây che ở đó. */
+  x?: number; y?: number;
   /** occupied: trại đã bị chiếm, giờ bên tuyên chiến giữ và bên chủ trại đánh để giải vây. */
   stage: "declared" | "occupied";
   owner: { id: string; name: string }; by: AllyBrief;
