@@ -109,6 +109,17 @@ export class Passes {
     return [...this.gates.values()].find((g) => g.x === x && g.y === y && this.reachable(g, faction));
   }
 
+  /** Báo lỗi khi ô này nằm trên đất của một cửa ải, kể cả ải của phe khác mà người này không thấy. */
+  requireClear(x: number, y: number): void {
+    const g = this.covering(x, y);
+    if (g) throw new CommandError(`Chỗ này là đất của ${PASS_NAME[g.ring]}. Hãy chọn ô cách ải từ ${PASS.clearing} ô trở lên.`);
+  }
+  /** Cửa ải đang chiếm ô này, không có thì undefined. */
+  covering(x: number, y: number): { ring: Ring } | undefined {
+    if (!this.setting.bat) return undefined;
+    return [...this.gates.values()].find((g) => Math.hypot(g.x - x, g.y - y) < PASS.clearing);
+  }
+
   /**
    * Người này đi qua được những ô nào của vực. from: chỗ xuất phát, đang đứng trong vực thì vẫn bước ra được.
    * fleet: thuyền qua được ở chỗ lạch cắt vực khi đã qua ải của vành đó. leaving: đường về, lúc nào cũng đi ra được.

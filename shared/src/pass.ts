@@ -21,6 +21,8 @@ export const PASS_ORDER_NAME: Record<PassOrder, string> = { don_cong: "Dồn c�
  */
 export const PASS = {
   radius: { bien_vien: 474, day_can: 299, ron_nuoc: 180 },
+  /** Đất quanh pháo đài, tính bằng ô, là của cửa ải: không trại, doanh trại, cờ, bãi hay bầy thú nào đè lên. */
+  clearing: 11,
   turn: 0.26, army: 1.2, health: 1.5, regen: 0.1, keep: 0.5, volley: 1, open: 60, activeDays: 7,
   /** Lệnh công mà chừng này phút liền không đủ người đứng công thì tự hủy, để không ai giữ chỗ cho tới hết khung giờ. Hội và người phát lệnh phải đợi `rest` phút mới phát lại được ở ải đó. */
   muster: 15, rest: 30,
