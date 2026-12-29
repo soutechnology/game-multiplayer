@@ -7,6 +7,7 @@ import {
 import { audio, roarOf, type Sound } from "../fx/audio.ts";
 import { reducedMotion } from "../fx/motion.ts";
 import { Numbers } from "../fx/numbers.ts";
+import { magnified } from "../show.ts";
 import { Particles } from "../fx/particles.ts";
 import { FrameWatch, quality } from "../fx/quality.ts";
 import { keepImage, keepSheet } from "../fx/sheets.ts";
@@ -1211,8 +1212,8 @@ export class MapView {
 
   /** hp: máu của tướng lúc vào trận nếu là tướng đi một mình, để số nảy lên cùng đơn vị với phần trăm máu ghi trên đầu. */
   private popLoss(id: string, actor: Actor, lost: number, start: number, seconds: number, hp = 0): void {
-    const shown = hp ? Math.round((lost / Math.max(1, start)) * hp) : lost;
-    if (lost > 0 && this.active) this.numbers.hit(id, actor.x, actor.y + (actor.top + 56) * actor.scale.y, shown, lost >= start * 0.05, actor.scale.y, this.fighters, seconds, actor.back);
+    const amount = hp ? (lost / Math.max(1, start)) * hp : lost;
+    if (lost > 0 && this.active) this.numbers.hit(id, actor.x, actor.y + (actor.top + 56) * actor.scale.y, amount, lost >= start * 0.05, actor.scale.y, this.fighters, seconds, actor.back);
   }
 
   private updateActors(seconds: number, scale: number): void {
@@ -1280,7 +1281,7 @@ export class MapView {
         fighters++;
         this.popLoss(unit.id, actor, actor.fight(at.x, at.y, -FIGHT_GAP * boost, seconds, { flow: flow[0], start: ours, end: end[0], lost: lost[0], sinceStrike, strike }), ours, seconds, alone ? hpNow : 0);
         // Tướng đi một mình thì thanh máu là máu của chính tướng.
-        actor.caption = `${fled(counts[0], ours, end[0])}${alone ? `${Math.round((counts[0] / Math.max(1, ours)) * hpNow)}% máu` : `${counts[0]} lính`}`;
+        actor.caption = `${fled(counts[0], ours, end[0])}${alone ? `${magnified((counts[0] / Math.max(1, ours)) * hpNow)} máu` : `${magnified(counts[0])} máu`}`;
         const shouts = shoutsAt(task.battle, task.since, task.until, now, [army.leaders?.chief, task.kind === "duel" ? task.foe.leader : undefined]);
         if (actor.shout(shouts[0], seconds)) this.callOrder(actor, shouts[0]!, boost, 1);
         actor.setVitals(null, meterAt(army.vigor, now, pace) / 100);
@@ -1294,7 +1295,7 @@ export class MapView {
         fighters++;
         this.popLoss(id, foe, foe.fight(at.x, at.y, FIGHT_GAP * boost, seconds, { flow: flow[1], start: theirs, end: end[1], lost: lost[1], sinceStrike, strike }), theirs, seconds, task.kind === "duel" && task.foe.solo ? 100 : 0);
         foe.setRage(rageNow(task.battle, task.kind === "duel" ? task.foe.leader : undefined, task.since, task.until, now));
-        foe.caption = `${fled(counts[1], theirs, end[1])}${task.kind === "duel" && task.foe.solo ? `${enemy.name} ${Math.round((counts[1] / Math.max(1, theirs)) * 100)}%` : `${enemy.name} ${counts[1]}`}`;
+        foe.caption = `${fled(counts[1], theirs, end[1])}${task.kind === "duel" && task.foe.solo ? `${enemy.name} ${magnified((counts[1] / Math.max(1, theirs)) * 100)} máu` : `${enemy.name} ${magnified(counts[1])} máu`}`;
         if (foe.shout(shouts[1], seconds)) this.callOrder(foe, shouts[1]!, boost, -1);
         const battle = `${unit.id}:${task.since}`;
         const chief = army.leaders?.chief;
@@ -1350,7 +1351,7 @@ export class MapView {
         fighters++;
         this.popLoss(other.id, actor, actor.fight(spot.x, spot.y, (other.id === near ? -1 : 1) * FIGHT_GAP * boost, seconds, { flow: flow[0], start: battle.start[0], end: end[0], lost: lost[0], sinceStrike, strike }), battle.start[0], seconds, other.solo ? 100 : 0);
         actor.setRage(rageNow(battle, other.leader, since, until, now));
-        actor.caption = `${other.tag ? `[${other.tag}]` : other.name} ${other.solo ? `${Math.round((counts[0] / Math.max(1, battle.start[0])) * 100)}%` : counts[0]}`;
+        actor.caption = `${other.tag ? `[${other.tag}]` : other.name} ${other.solo ? `${magnified((counts[0] / Math.max(1, battle.start[0])) * 100)} máu` : `${magnified(counts[0])} máu`}`;
         const order = shoutsAt(battle, since, until, now)[0];
         if (actor.shout(order, seconds)) this.callOrder(actor, order!, boost, other.id === near ? 1 : -1);
         // Hai đạo của cùng một trận dùng chung một mã, nên chỉ phát một lần.
