@@ -229,7 +229,7 @@ function Fit({ general, troops }: { general: General; troops: Troops }) {
 }
 
 /** Lệnh tướng tự ra khi nộ đầy, nên chỉ cần nói cho người chơi biết. */
-const rageHint = `Nộ đầy sau ${RAGE_BEATS} nhịp đánh thì tướng tự ra lệnh, nộ về 0 rồi tích tiếp.`;
+const rageHint = `Vào trận là tướng tự ra lệnh, sau đó cứ ${RAGE_BEATS} nhịp đánh nộ lại đầy và ra lệnh tiếp.`;
 
 /** Chọn tướng chính và phó tướng cho đạo quân sắp đi. */
 export function LeadPicker({ camp, troops, busy, now, pace, lead, onChange, calm = false }: { /** Đi việc không đánh nhau thì không hỏi lệnh. */ calm?: boolean; camp: CampState; troops: Troops; busy: readonly General[]; now: number; pace: number; lead: Lead | null; onChange: (lead: Lead | null) => void }) {

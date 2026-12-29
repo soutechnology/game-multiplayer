@@ -284,16 +284,14 @@ describe("tướng trong trận", () => {
   const same = { "vach_da:1": 1_000, "cung_bup:1": 1_000 };
   const base = fight(army(same), army(same), "dong_co");
 
-  it("lệnh nào đánh theo nhịp cũng có lợi cho bên có tướng, và chỉ từ nhịp ra lệnh", () => {
+  it("lệnh nào đánh theo nhịp cũng có lợi cho bên có tướng, và ra lệnh ngay từ nhịp 1", () => {
     const riders = { "cuoi_gio:1": 1_000, "vach_da:1": 1_000 };
     for (const g of GENERALS.filter((g) => GENERAL[g].beats > 0 && g !== "vong_trieu" && g !== "trinh_bach_lang" && g !== "bui_cu_moc" && g !== "mac_ung_phong" && g !== "ta_nhiet_van")) {
       const helped = fight(army(riders, lead(g)), army(riders), "dong_co");
       const quiet = fight(army(riders, lead(g)), army(riders), "dong_co", mute(g));
       const [mine, theirs] = helped.history[2]!;
       expect(mine - theirs, g).toBeGreaterThan(quiet.history[2]![0] - quiet.history[2]![1]);
-      expect(helped.orders[0], g).toEqual({ side: 0, general: g, beat: 3 });
-      // Nộ chưa đầy thì chỉ có các kỹ năng luôn bật.
-      expect(helped.history.slice(0, 2), g).toEqual(quiet.history.slice(0, 2));
+      expect(helped.orders[0], g).toEqual({ side: 0, general: g, beat: 1 });
     }
   });
 
@@ -361,9 +359,9 @@ describe("tướng hợp quân", () => {
 
   it("tài cặp ruột chỉ có khi quân ruột chiếm nửa đạo", () => {
     const foe = army({ "vach_da:1": 1_000 });
-    const first = (id: General, troops: Troops) => fight(army(troops, lead(id)), foe, undefined).history[0]!;
+    const first = (id: General, troops: Troops) => fight(army(troops, lead(id)), foe, undefined, mute(id)).history[0]!;
     const crabs = { "cuoi_mai:1": 1_000 };
-    // Nhịp đầu nộ chưa đầy nên chỉ khác nhau ở tài cặp ruột và sở trường.
+    // Tắt lệnh tướng để chỉ còn khác nhau ở tài cặp ruột và sở trường.
     const hit = (id: General, troops: Troops) => 1_000 - first(id, troops)[1];
     expect(hit("quach_mai", crabs) / hit("cat_tham", crabs)).toBeGreaterThan(1.09);
     expect(1_000 - first("lam_truc_vi", { "sao_vot:1": 1_000 })[0]).toBeLessThan((1_000 - first("cat_tham", { "sao_vot:1": 1_000 })[0]) * 0.92);
