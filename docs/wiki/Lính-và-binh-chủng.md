@@ -71,7 +71,7 @@ Mỗi cột nghĩa là gì, kèm ví dụ tính thử, xem [Đọc chỉ số th
 
 ## Bậc lính
 
-Bậc cao thì tấn công, giáp, xuyên giáp và máu đều nhân lên. Tốc độ đánh giữ nguyên. Muốn mở bậc mới thì học ở **Vòng Kể Chuyện**. Lính cũ nâng lên bậc cao được ngay ở trại luyện, chỉ trả phần tài nguyên chênh giữa hai bậc.
+Bậc cao thì tấn công, giáp, xuyên giáp và máu đều nhân lên. Tốc độ đánh giữ nguyên. Muốn mở bậc mới thì học ở **Hang Bí Truyền**. Lính cũ nâng lên bậc cao được ngay ở trại luyện, chỉ trả phần tài nguyên chênh giữa hai bậc.
 
 | Bậc | Bài học | Cần | Chỉ số nhân | Giá một lính | Thời gian một lính |
 | --- | --- | --- | --- | --- | --- |
@@ -85,14 +85,14 @@ Lính bậc nào cũng ăn như nhau, và với cùng số tài nguyên, bậc c
 
 Giá học mỗi bài:
 
-| Bài học | Thức ăn | Gỗ | Đá | Thời gian khi Vòng Kể Chuyện cỡ lớn |
+| Bài học | Thức ăn | Gỗ | Đá | Thời gian khi Hang Bí Truyền cỡ lớn |
 | --- | --- | --- | --- | --- |
 | Ghè đá | 3.400 | 3.400 | 1.700 | 5 phút |
 | Gắn cán | 99.000 | 99.000 | 49.500 | 2 giờ |
 | Keo nhựa cây | 1.200.000 | 1.200.000 | 600.000 | 8,8 giờ |
 | Mài đá | 6.250.000 | 6.250.000 | 3.250.000 | 24 giờ |
 
-Vòng Kể Chuyện cỡ nhỏ thì học lâu gấp đôi.
+Hang Bí Truyền cỡ nhỏ thì học lâu gấp đôi.
 
 ## Luyện và chữa
 
