@@ -340,7 +340,7 @@ describe("quân vùng", () => {
 });
 
 describe("tướng", () => {
-  it("dẫn quân đi đánh thú: được kinh nghiệm, mảnh. Trận chóng vánh thì nộ chưa kịp đầy. Thua thì mất máu", async () => {
+  it("dẫn quân đi đánh thú: được kinh nghiệm, mảnh. Trận chóng vánh tướng vẫn kịp ra lệnh. Thua thì mất máu", async () => {
     const [first] = await crowd(1, ["ChuTuong", "lam_uoc"]) as [Device];
     const { terrain, seed, radius } = await terrainNow();
     const [beast, other] = new Sites(terrain, seed, radius, 1).near(0, 520, 120).filter((s) => s.content.kind === "beast" && terrain.onMainland(s.x, s.y));
@@ -360,7 +360,7 @@ describe("tướng", () => {
       await device.until(() => device.all("report").length > before, 20_000);
       return last(device);
     };
-    expect(await fights(strong, beast!)).toMatchObject({ kind: "battle", chief: "kieu_thanh_moc", won: true, shards: { su_thi: 6, huyen_thoai: 3 }, orders: [] });
+    expect(await fights(strong, beast!)).toMatchObject({ kind: "battle", chief: "kieu_thanh_moc", won: true, shards: { su_thi: 6, huyen_thoai: 3 }, orders: [{ side: 0, general: "kieu_thanh_moc", beat: 1 }] });
     expect(device.camp.leaders.owned.kieu_thanh_moc!.level).toBeGreaterThan(1);
     expect(await fights(weak, other!)).toMatchObject({ kind: "battle", won: false });
     // Vùng nhà là vùng an toàn: thua thì mất máu, không chết.

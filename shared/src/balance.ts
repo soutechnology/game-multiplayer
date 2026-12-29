@@ -337,6 +337,8 @@ export const BATTLE = { beatSeconds: { beast: 0.75, field: 1.5, siege: 2.5 }, ma
 
 /** Số nhịp đánh để thanh nộ của chủ tướng đầy. Đầy thì tướng tự ra lệnh, nộ về 0 rồi tích tiếp. */
 export const RAGE_BEATS = 2;
+/** Đầu trận nộ chạy đầy trong chừng này phần của nhịp 1, để trận tan sớm vẫn thấy tướng ra chiêu. */
+export const RAGE_OPENING = 0.4;
 
 export const GROUND_NAME: Record<Ground, string> = {
   rung: "rừng", doi_nui: "đồi núi", ven_nuoc: "ven nước", dong_co: "đồng cỏ", cat: "cát", dam_bun: "đầm bùn", san_ho: "san hô", ron: "Rốn Nước",

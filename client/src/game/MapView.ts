@@ -3,7 +3,7 @@ import { Viewport } from "pixi-viewport";
 import {
   type Faction,
   type Ring,
-  PASS, PASS_NAME, PASS_STAGES, PASS_STAGE_NAME, type PassView, BEAST, CHUNK, FLAG, FOG_CELL, GENERAL, RING, RINGS, SIEGE, countTroops, facePoint, isSolo, leaderHp, marchAt, meterAt, supply, ringAt, wallLeft, type BattleView, type BossView, type Disaster, type General, type Building, type FlagView, type OtherEntity, type OwnUnit, type Site, barrierAt, OUTPOST, Tile, rageAt, tuning } from "@game/shared";
+  PASS, PASS_NAME, PASS_STAGES, PASS_STAGE_NAME, type PassView, BEAST, CHUNK, FLAG, FOG_CELL, GENERAL, RING, RINGS, SIEGE, countTroops, facePoint, isSolo, leaderHp, marchAt, meterAt, supply, ringAt, wallLeft, type BattleView, type BossView, type Disaster, type General, type Building, type FlagView, type OtherEntity, type OwnUnit, type Site, barrierAt, OUTPOST, Tile, RAGE_OPENING, rageAt, tuning } from "@game/shared";
 import { audio, roarOf, type Sound } from "../fx/audio.ts";
 import { reducedMotion } from "../fx/motion.ts";
 import { Numbers } from "../fx/numbers.ts";
@@ -1654,7 +1654,8 @@ function rageNow(battle: BattleView, chief: General | undefined, since: number, 
 function shoutsAt(battle: BattleView, since: number, until: number, now: number, chiefs: readonly [(General | undefined)?, (General | undefined)?] = []): [string | null, string | null] {
   const beat = ((now - since) / Math.max(1, until - since)) * battle.history.length + 1;
   const of = (side: 0 | 1) => {
-    const order = battle.orders?.find((o) => o.side === side && beat >= o.beat && beat < o.beat + 1.2);
+    // Lệnh đầu trận đợi thanh nộ chạy đầy rồi mới hô.
+    const order = battle.orders?.find((o) => o.side === side && beat >= o.beat + (o.beat === 1 ? RAGE_OPENING : 0) && beat < o.beat + 1.2);
     if (order) return GENERAL[order.general].order;
     // Đèn Về không theo nhịp nên trận không ghi: nó cứu lính lúc tan trận, hô ở nhịp cuối.
     return chiefs[side] === "le_hai_trieu" && beat >= battle.history.length ? GENERAL.le_hai_trieu.order : null;
@@ -1665,7 +1666,7 @@ function shoutsAt(battle: BattleView, since: number, until: number, now: number,
 /** Lúc chủ tướng của mình cất tiếng ra lệnh. Lệnh không tính theo nhịp thì hô ngay đầu trận. null: trận xong trước khi kịp ra lệnh. */
 function orderAt(battle: BattleView, chief: General, since: number, until: number): number | null {
   const beat = battle.orders?.find((o) => o.side === 0)?.beat ?? (GENERAL[chief].beats === 0 ? 1 : null);
-  return beat === null ? null : since + ((beat - 1) / Math.max(1, battle.history.length)) * (until - since);
+  return beat === null ? null : since + ((beat - 1 + (beat === 1 && GENERAL[chief].beats > 0 ? RAGE_OPENING : 0)) / Math.max(1, battle.history.length)) * (until - since);
 }
 
 const titled = (tag: string | null | undefined, name: string) => (tag ? `[${tag}] ${name}` : name);

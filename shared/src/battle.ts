@@ -1,4 +1,4 @@
-import { AIR, BATTLE, RAGE_BEATS, BEAST, BEAST_LEVELS, BEAST_TIER, BOND, BRANCH, NAVY, PEOPLE, REGIONAL, TRAIT, isFlyerRole, isRegional, type Beast, type CombatStats, type General, type Ground, type Role, type Tier, type Troop, SHORE, isShipRole, isShooter } from "./balance.ts";
+import { AIR, BATTLE, RAGE_BEATS, RAGE_OPENING, BEAST, BEAST_LEVELS, BEAST_TIER, BOND, BRANCH, NAVY, PEOPLE, REGIONAL, TRAIT, isFlyerRole, isRegional, type Beast, type CombatStats, type General, type Ground, type Role, type Tier, type Troop, SHORE, isShipRole, isShooter } from "./balance.ts";
 import { bondOf, leadBonus, orderOf, orderPower, soloTroops, type LeadSide } from "./leaders.ts";
 import { gearShare } from "./gear.ts";
 import { tuning, type Tuning } from "./tuning.ts";
@@ -44,12 +44,15 @@ export interface BattleOrder { side: 0 | 1; general: General; beat: number }
 
 /**
  * Thanh nộ sau chừng này nhịp đánh, tính được cả phần lẻ. duration: số nhịp lệnh có hiệu lực.
- * Đầy thì tướng ra lệnh, nộ về 0 ngay rồi tích tiếp qua từng nhịp, kể cả lúc lệnh còn hiệu lực.
+ * Đầu trận nộ chạy đầy ngay trong nhịp 1 nên lệnh có tác dụng từ nhịp đó, rồi cứ RAGE_BEATS nhịp đầy một lần.
  * fill từ 0 tới 1. casting: lệnh đang có tác dụng.
  */
 export function rageAt(beats: number, duration: number): { fill: number; casting: boolean } {
   const since = beats % RAGE_BEATS;
-  return { fill: since / RAGE_BEATS, casting: beats >= RAGE_BEATS && since < duration };
+  const fill = beats < RAGE_OPENING ? beats / RAGE_OPENING
+    : beats < RAGE_BEATS ? (beats - RAGE_OPENING) / (RAGE_BEATS - RAGE_OPENING)
+    : since / RAGE_BEATS;
+  return { fill, casting: since < duration };
 }
 
 /** Quân thật sự vào trận: tướng đi một mình thì tính như một tốp lính. */
@@ -215,7 +218,7 @@ export function fightGroup(parties: readonly Party[], theirs: BattleSide, ground
         const { lead } = each.army;
         if (!lead || t.leader[lead.chief.id].beats <= 0 || orderPower(lead, t) <= 0) return [];
         const casts: BattleOrder[] = [];
-        for (let cast = RAGE_BEATS + 1; each.join + cast <= beat; cast += RAGE_BEATS) casts.push({ side: i ? 1 : 0, general: lead.chief.id, beat: each.join + cast });
+        for (let cast = 1; each.join + cast <= beat; cast += RAGE_BEATS) casts.push({ side: i ? 1 : 0, general: lead.chief.id, beat: each.join + cast });
         return casts;
       }),
     };
