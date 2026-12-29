@@ -21,7 +21,7 @@ Thú không được lợi cũng không bị hại vì địa hình.
 
 ## Tìm bầy theo cấp
 
-Trên bản đồ, bấm **Tìm bầy**, chọn cấp rồi bấm **Tìm**. Bản đồ nhảy tới bầy còn trống đúng cấp đó gần trại chính nhất. Bầy ở chỗ còn mây không tìm được, cử trinh sát mở thêm mây trước.
+Trên bản đồ, bấm **Tìm**, chọn **Bầy quái**, chọn cấp rồi bấm **Tìm**. Bản đồ nhảy tới bầy còn trống đúng cấp đó gần trại chính nhất. Bầy ở chỗ còn mây không tìm được, cử trinh sát mở thêm mây trước. Thẻ **Tài nguyên** trong cùng bảng tìm bãi theo loại, cấp 1 đến 5.
 
 ## Cấp bầy thú
 

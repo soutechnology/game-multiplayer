@@ -1,6 +1,6 @@
 import {
   TERMS_VERSION, ALLY_LINE, claimAt, BAD_MESSAGE, CHAT, CHOOSING, CHUNK, DEFAULT_TUNING, FOG_CELL, applyCraftRules, applyEvents, applyFlameRules, applySupply, applyTuning, craftRules, flameRules, type FlameRules, marchAt, noBosses, settle,
-  type MyFeedback, type AllyLine, type AllyListing, type AllyNews, type AllyState, type BossesView, type AuthResult, type ChatGroup, type ChatLine, type CampState, type ClientMessage, type Command, type CraftRules, type Faction, type FactionsResult, type FlagView, type Leader, type Origin, type OtherEntity, type PassView, type Outpost, type OwnUnit, type PlayerInfo, type RankBoard, type RecoveryResult, type Report, type ServerMessage, type NatureView, type Ring, type SiegeView, type SignupProof, type SignupPuzzle, type TributeView, type Site, type SpiralView, type TradeState, type TradeView, type Tuning,
+  type MyFeedback, type AllyLine, type AllyListing, type AllyNews, type AllyState, type BossesView, type AuthResult, type ChatGroup, type ChatLine, type CampState, type ClientMessage, type Command, type CraftRules, type Faction, type FactionsResult, type FlagView, type Leader, type Origin, type OtherEntity, type PassView, type Outpost, type OwnUnit, type PlayerInfo, type RankBoard, type RecoveryResult, type Report, type ServerMessage, type NatureView, type Ring, type SiegeView, type SignupProof, type SignupPuzzle, type TributeView, type Good, type Site, type SpiralView, type TradeState, type TradeView, type Tuning,
 } from "@game/shared";
 
 /** App đóng gói đặt VITE_SERVER_URL; bản web dùng chính địa chỉ đang mở. */
@@ -170,7 +170,7 @@ export class GameClient {
   readonly cells = new Map<string, Uint8Array>();
   onCells: (cells: [number, number][]) => void = () => {};
   onSites: (sites: readonly Site[]) => void = () => {};
-  onFound: (level: number, site: Site | null) => void = () => {};
+  onFound: (level: number, good: Good | undefined, site: Site | null) => void = () => {};
 
   private snapshot: Snapshot = {
     status: "connecting", farewell: null, recoverable: true, player: null, units: [], outposts: [], camp: null, reports: [], pace: 1, tuning: DEFAULT_TUNING, devices: 1,
@@ -267,8 +267,8 @@ export class GameClient {
     this.send({ t: "browse" });
   }
 
-  /** Tìm bầy thú cấp này gần trại chính nhất. Kết quả về qua onFound. */
-  find = (level: number): void => this.send({ t: "find", level });
+  /** Tìm bầy thú, hoặc bãi tài nguyên khi có good, gần trại chính nhất. Kết quả về qua onFound. */
+  find = (level: number, good?: Good): void => this.send({ t: "find", level, ...(good && { good }) });
   /** Xin các tin đang rao ở chợ. */
   visitMarket = (): void => this.send({ t: "market" });
   askRanks = (board: RankBoard, faction: Faction | null, bracket: number | null): void => this.send({ t: "ranks", board, faction, bracket });
@@ -426,7 +426,7 @@ export class GameClient {
         this.onSites(message.show);
         break;
       case "found":
-        this.onFound(message.level, (message.id && this.sites.get(message.id)) || null);
+        this.onFound(message.level, message.good, (message.id && this.sites.get(message.id)) || null);
         break;
       case "cells":
         for (const [cx, cy, data] of message.cells) {

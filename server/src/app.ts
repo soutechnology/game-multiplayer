@@ -383,7 +383,7 @@ export async function createApp({ databaseUrl, appOrigins = [], logger = false, 
       if (message.t === "market") return world.trades.market(viewer);
       if (message.t === "ranks") return world.ranks.show(viewer, message.board, message.faction, message.bracket);
       if (message.t === "browse") return world.alliances.browse(viewer);
-      if (message.t === "find") return world.find(viewer, message.level);
+      if (message.t === "find") return world.find(viewer, message.level, message.good);
 
       let error: string | null = null;
       try {

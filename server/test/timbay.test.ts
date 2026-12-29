@@ -25,5 +25,23 @@ describe("tìm bầy", () => {
     expect(found).toBeGreaterThan(0);
     // Cấp cao thưa, quanh trại còn mây thì phải báo là chưa thấy.
     expect(found).toBeLessThan(15);
+
+    // Bãi tài nguyên: cùng luật, thêm loại, và không tính bãi ngoài nước.
+    // Máy chủ chỉ nhận 30 tin mỗi giây.
+    await new Promise((done) => setTimeout(done, 1_100));
+    let asked = 15;
+    let nodes = 0;
+    for (const good of ["luong", "go", "da", "quang"] as const) {
+      for (let level = 1; level <= 5; level++) {
+        blind.send({ t: "find", level, good });
+        await blind.until(() => blind.all("found").length === asked + 1);
+        const { id } = blind.all("found")[asked++]!;
+        const known = [...all.sites.values()].filter((s) => s.kind === "node" && s.resource === good && s.level === level && !s.busy && !s.mine?.sea && !s.mine?.opensAt);
+        if (!known.length) { expect(id).toBeNull(); continue; }
+        nodes++;
+        expect(away(blind.sites.get(id!)!)).toBe(Math.min(...known.map(away)));
+      }
+    }
+    expect(nodes).toBeGreaterThan(0);
   }, 90_000);
 });
