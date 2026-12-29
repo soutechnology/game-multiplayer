@@ -723,30 +723,32 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
             )}
           </div>
         </div>
-        {/* Màn rộng thì các thẻ xếp ngang cùng dải trên. Điện thoại thì dồn thành một hàng vuốt ngang, khỏi che trại. */}
-        <div className="cards">
-        {besieged && <SiegeBanner siege={besieged} now={now} onShow={() => lookAtSiege(besieged)} />}
-        {sieges.filter((s) => s.mine === "by" && ((now >= s.opensAt && now < s.closesAt) || units.some((u) => u.army?.task.kind === "camp" && u.army.task.siege === s.id))).map((s) => <SiegeBanner key={s.id} siege={s} now={now} onShow={() => lookAtSiege(s)} />)}
-        {ally && isOfficer(ally.rank) && sieges.filter((s) => s.mine === "by" && s.plea).map((s) => (
-          <div key={s.id} className="alarm" role="status"><span>{s.owner.name} xin đầu hàng, đang chờ bạn trả lời.</span><button onClick={() => lookAtSiege(s)}>Trả lời</button></div>
-        ))}
-        <AlarmBanner alarms={alarms} now={now} onShow={lookAt} onHide={(id) => setHidden([...hidden, id])} />
-        <BossBanner bosses={bosses} open={view === "map" ? target?.bossId : undefined} now={now} onShow={(b) => lookAtBoss(b)} />
-        <NatureBanner nature={nature} rings={rings} camp={camp} player={player} now={now} pace={pace} run={run} onOpen={() => setPanel({ kind: "nature" })} />
-        {asksMeal && <MealQuestion camp={camp} hours={fullMealHours(camp)} run={run} onDone={setNotice} />}
-        {isThrifty(camp) && hoursLeft > PEOPLE.warnHours[0] && <div className="food-warning" role="status"><span>Trại đang ăn dè: quân yếu hơn, xây và luyện chậm hơn.</span><button onClick={() => void run({ t: "meal", meal: "no" })}>Ăn no lại</button></div>}
-        {!asksMeal && hoursLeft <= PEOPLE.warnHours[0] && (
-          <div className={`food-warning ${hoursLeft <= PEOPLE.warnHours[1] ? "urgent" : ""}`} role="alert">
-            <span>{hoursLeft <= 0 ? "Hết thức ăn. Toàn quân đánh yếu đi 10%." : `Thức ăn chỉ còn đủ ${duration(hoursLeft * 3600)}.`}{leaving && ` Hết sạch thì cứ ${duration((PEOPLE.demobHours * 3600) / pace)} lại có lính về làm dân, lần tới là ${leaving}.`}</span>
-            <button onClick={() => gather("luong")}>Đi hái lượm</button>
-            {!isThrifty(camp) && <button onClick={() => void run({ t: "meal", meal: "de" })}>Ăn dè</button>}
-            <button onClick={() => setPanel({ kind: "building", building: "nha_chinh" })}>Cho lính về làm dân</button>
+        {/* Thông báo chung một cụm để giữ khoảng trống trên bản đồ. */}
+        <div className="map-updates">
+          <div className="cards" aria-label="Thông báo trên bản đồ">
+            {besieged && <SiegeBanner siege={besieged} now={now} onShow={() => lookAtSiege(besieged)} />}
+            {sieges.filter((s) => s.mine === "by" && ((now >= s.opensAt && now < s.closesAt) || units.some((u) => u.army?.task.kind === "camp" && u.army.task.siege === s.id))).map((s) => <SiegeBanner key={s.id} siege={s} now={now} onShow={() => lookAtSiege(s)} />)}
+            {ally && isOfficer(ally.rank) && sieges.filter((s) => s.mine === "by" && s.plea).map((s) => (
+              <div key={s.id} className="alarm" role="status"><span>{s.owner.name} xin đầu hàng, đang chờ bạn trả lời.</span><button onClick={() => lookAtSiege(s)}>Trả lời</button></div>
+            ))}
+            <AlarmBanner alarms={alarms} now={now} onShow={lookAt} onHide={(id) => setHidden([...hidden, id])} />
+            <BossBanner bosses={bosses} open={view === "map" ? target?.bossId : undefined} now={now} onShow={(b) => lookAtBoss(b)} />
+            <NatureBanner nature={nature} rings={rings} camp={camp} player={player} now={now} pace={pace} run={run} onOpen={() => setPanel({ kind: "nature" })} />
+            {asksMeal && <MealQuestion camp={camp} hours={fullMealHours(camp)} run={run} onDone={setNotice} />}
+            {isThrifty(camp) && hoursLeft > PEOPLE.warnHours[0] && <div className="food-warning" role="status"><span>Trại đang ăn dè: quân yếu hơn, xây và luyện chậm hơn.</span><button onClick={() => void run({ t: "meal", meal: "no" })}>Ăn no lại</button></div>}
+            {!asksMeal && hoursLeft <= PEOPLE.warnHours[0] && (
+              <div className={`food-warning ${hoursLeft <= PEOPLE.warnHours[1] ? "urgent" : ""}`} role="alert">
+                <span>{hoursLeft <= 0 ? "Hết thức ăn. Toàn quân đánh yếu đi 10%." : `Thức ăn chỉ còn đủ ${duration(hoursLeft * 3600)}.`}{leaving && ` Hết sạch thì cứ ${duration((PEOPLE.demobHours * 3600) / pace)} lại có lính về làm dân, lần tới là ${leaving}.`}</span>
+                <button onClick={() => gather("luong")}>Đi hái lượm</button>
+                {!isThrifty(camp) && <button onClick={() => void run({ t: "meal", meal: "de" })}>Ăn dè</button>}
+                <button onClick={() => setPanel({ kind: "building", building: "nha_chinh" })}>Cho lính về làm dân</button>
+              </div>
+            )}
           </div>
-        )}
-        <Hub
-          quest={quest && <QuestChip camp={camp} quest={quest} onOpen={() => setPanel({ kind: "quests" })} onGo={() => goTo(quest)} onClaim={() => run({ t: "claim", quest: quest.id })} />}
-          waiting={target ? [] : waitingRows} soon={target ? [] : soonRows}
-        />
+          <Hub
+            quest={quest && <QuestChip camp={camp} quest={quest} onOpen={() => setPanel({ kind: "quests" })} onGo={() => goTo(quest)} onClaim={() => run({ t: "claim", quest: quest.id })} />}
+            waiting={target ? [] : waitingRows} soon={target ? [] : soonRows}
+          />
         </div>
       </header>
 
