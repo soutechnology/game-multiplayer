@@ -1,5 +1,5 @@
 import { Container, Graphics, Sprite, Text, Texture } from "pixi.js";
-import { BOSS, type BossView } from "@game/shared";
+import { BOSS, bossName, type BossView } from "@game/shared";
 import { loadModel } from "./actor.ts";
 import { TILE_H, TILE_W } from "./ground.ts";
 import { isRigged, loadRig } from "./rigStage.ts";
@@ -36,7 +36,7 @@ export function bossLook(b: BossView, spot: number, now: number): BossLook {
     return null;
   };
   return {
-    name: pair ? faces[spot]! : BOSS[b.boss].name, left: pair ? b.hp[spot]! : b.left, down: looted || (pair && b.hp[spot] === 0),
+    name: pair ? faces[spot]! : bossName(b.boss, b.mini), left: pair ? b.hp[spot]! : b.left, down: looted || (pair && b.hp[spot] === 0),
     fighting: now >= b.openAt && !looted && b.fighters > 0 && b.tide?.phase !== "dung" && !b.move, faces: faces.length === 3 ? faces.map((_, i) => mark(i)) : [],
   };
 }

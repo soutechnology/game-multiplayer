@@ -5,8 +5,8 @@ const PHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 19_0 like Mac OS X) AppleWebKi
 const LAPTOP = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/140.0 Safari/537.36";
 
 describe("chặn điện thoại ở máy chủ", () => {
-  it("trình duyệt điện thoại không vào được, máy tính thì được", () => {
-    expect([phoneRefused(PHONE, false), phoneRefused(PHONE, true), phoneRefused(LAPTOP, false), phoneRefused("", false)]).toEqual([true, true, false, false]);
+  it("trình duyệt máy tính và điện thoại đều vào được", () => {
+    expect([phoneRefused(PHONE, false), phoneRefused(PHONE, true), phoneRefused(LAPTOP, false), phoneRefused("", false)]).toEqual([false, false, false, false]);
   });
 
   it("app điện thoại chỉ vào được khi đã mở", () => {

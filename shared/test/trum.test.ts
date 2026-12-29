@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  BOSS, BOSSES, BOSS_RULE, SETTINGS, averageStrength, bossBeat, bossDown, bossEarned, bossForecast, bossLeft, bossSlots, bossSupplied, facesNeeded, heardAll, legsLeft, newBossFight, openFace, serverWeek, tideOf,
+  BOSS, BOSSES, BOSS_RULE, ROAM, gameDay, nextBosses, roamSlots, SETTINGS, averageStrength, bossBeat, bossDown, bossEarned, bossForecast, bossLeft, bossSlots, bossSupplied, facesNeeded, heardAll, legsLeft, newBossFight, openFace, serverWeek, tideOf,
   type BossFight, type BossSquad,
 } from "../src/index.ts";
 
@@ -34,7 +34,7 @@ describe("lịch trùm", () => {
   });
 
   it("giờ mở phải khác nhau và nằm trong ngày", () => {
-    expect(SETTINGS.trum.parse(undefined)).toEqual({ bat: true, gio: [12, 20, 22], mau: 1, ti_le: { tot: 0.3, quy: 0.1 } });
+    expect(SETTINGS.trum.parse(undefined)).toEqual({ bat: true, gio: [12, 20, 22], gio_dao: [12, 20], mau: 1, ti_le: { tot: 0.3, quy: 0.1 } });
     for (const gio of [[], [20, 12], [12, 12], [24], [12.5]]) expect(SETTINGS.trum.safeParse({ bat: true, gio, mau: 1 }).success).toBe(false);
   });
 });
@@ -123,5 +123,27 @@ describe("luật từng trùm", () => {
     expect(averageStrength([100, 200, 600, 0])).toBe(300);
     expect(averageStrength([100, 100, 100, 100, 1_000_000])).toBe((400 + 100 * BOSS_RULE.player) / 5);
     expect(averageStrength([])).toBe(1);
+  });
+});
+
+describe("trùm dạo", () => {
+  const opened = Date.UTC(2026, 0, 5, 3);
+  const setting = SETTINGS.trum.parse(undefined);
+
+  it("ngày nào cũng ra hai lượt ở vòng ngoài, trừ ngày đã có trùm thứ Bảy", () => {
+    const first = gameDay(opened, 1);
+    const days = Array.from({ length: 70 }, (_, i) => roamSlots(first + i, opened, 1, setting.gio_dao));
+    const busy = new Set(bossForecast(opened, opened, 1, [12], 99).map((s) => gameDay(s.at, 1)));
+    days.forEach((slots, i) => expect(slots.length).toBe(busy.has(first + i) ? 0 : 2));
+    expect(new Set(days.flat().map((s) => s.boss))).toEqual(new Set(ROAM.bosses));
+    expect(new Set(days.flat().map((s) => s.key)).size).toBe(days.flat().length);
+    for (const s of days.flat()) expect(gameDay(s.at, 1)).toBe(Number(s.key.split(":")[1]));
+  });
+
+  it("lượt tới gộp cả hai loại theo thứ tự giờ; để trống giờ thì tắt", () => {
+    const next = nextBosses(opened, opened, 1, setting);
+    expect(next.map((s) => s.mini)).toEqual([true, true, true]);
+    expect(next.map((s) => s.at)).toEqual([...next.map((s) => s.at)].sort((a, b) => a - b));
+    expect(roamSlots(gameDay(opened, 1), opened, 1, [])).toEqual([]);
   });
 });
