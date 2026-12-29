@@ -43,6 +43,12 @@ const FISH = { day_can: { count: 12, bones: 4 }, bien_vien: { count: 10, bones: 
 /** Phần mỏ trên cạn là mỏ vật liệu của vùng. */
 const MATERIAL_SHARE = { home: 0.05, war: 0.1 } as const;
 
+/** Độ co theo chiều dọc khi đo hai chỗ có sát nhau không. */
+const UPRIGHT = 0.8;
+/** Các ô thử lần lượt khi ô gieo đã chật: chính nó, rồi ra dần tới 4 ô. */
+const NUDGES: readonly (readonly [number, number])[] = Array.from({ length: 81 }, (_, i) => [(i % 9) - 4, Math.floor(i / 9) - 4] as const)
+  .sort((a, b) => Math.hypot(...a) - Math.hypot(...b));
+
 /** Số điểm chưa có đạo nào giữ phần. */
 export const freePoints = (site: SiteState) => site.points - [...site.holders.values()].reduce((a, b) => a + b, 0);
 export const slotsOf = ({ mine }: SiteState) => (mine ? RING[mine.ring].slots : 1);
@@ -68,16 +74,18 @@ export class Sites {
     this.terrain = terrain;
     this.seed = seed;
     this.pace = pace;
-    const spaced = new Set<string>();
+    // Bến đặt trước, để bãi và mỏ gieo sau tránh ra.
+    for (const { x, y, faction, name } of terrain.docks) this.addFixed(x, y, { kind: "dock", name, faction });
     for (let y = -outerRadius; y <= outerRadius; y++) {
       for (let x = -outerRadius; x <= outerRadius; x++) {
         const radius = Math.hypot(x, y);
         if (radius < SITES.homeRadius || radius > outerRadius) continue;
         const roll = hash(x, y, seed + 101);
         if (roll >= 1 / SITES.tilesPerNode + 1 / SITES.tilesPerBeast) continue;
-        const spot = `${Math.floor(x / 4)},${Math.floor(y / 4)}`;
-        if (spaced.has(spot) || !roomy(terrain, x, y)) continue;
-        spaced.add(spot);
+        // Ô gieo sát chỗ khác thì xích sang ô trống gần đó, để hình không đè lên nhau mà số bãi vẫn gần như cũ.
+        const at = NUDGES.map(([dx, dy]) => [x + dx, y + dy] as const)
+          .find(([px, py]) => Math.hypot(px, py) >= SITES.homeRadius && Math.hypot(px, py) <= outerRadius && roomy(terrain, px, py) && !this.crowded(px, py));
+        if (!at) continue;
         // Nhân hai số ngẫu nhiên để chỗ cấp thấp nhiều hơn hẳn chỗ cấp cao.
         const rank = hash(x, y, seed + 102) * hash(x, y, seed + 103);
         const pick = hash(x, y, seed + 104);
@@ -88,14 +96,13 @@ export class Sites {
         const level = Math.max(alpha ? ALPHA.level : 1, 1 + Math.floor(rich * (isNode ? SITES.nodePoints.length : BEAST_LEVELS.length)));
         const max = isNode ? SITES.nodePoints[level - 1]! : 1;
         this.add({
-          id: siteId(x, y), x, y, seed: { x, y }, base: level, level, ...(alpha && { alpha }), points: max, max, backAt: 0, holders: new Map(), mine: null,
+          id: siteId(...at), x: at[0], y: at[1], seed: { x: at[0], y: at[1] }, base: level, level, ...(alpha && { alpha }), points: max, max, backAt: 0, holders: new Map(), mine: null,
           content: isNode ? { kind: "node", resource: pickGood(x, y, pick, hash(x, y, seed + 106) < MATERIAL_SHARE.home) } : { kind: "beast", beast: BEASTS[Math.floor(pick * BEASTS.length)]! },
         });
       }
     }
     this.plantMines();
     this.plantFish();
-    for (const { x, y, faction, name } of terrain.docks) this.addFixed(x, y, { kind: "dock", name, faction });
   }
 
   /**
@@ -121,7 +128,6 @@ export class Sites {
   // ---------------------------------------------------------------- Mỏ lớn
 
   private plantMines(): void {
-    const spaced = new Set<string>();
     let slot = 0;
     for (const ring of RINGS) {
       for (let region = 0; region < RING[ring].regions; region++) {
@@ -129,9 +135,7 @@ export class Sites {
           // Thử vài chỗ, vướng nước hay sát mỏ khác hết thì vùng này ít đi một mỏ.
           for (let attempt = 0; attempt < 12; attempt++) {
             const [x, y] = this.spotIn(ring, region, hash(slot, attempt, this.seed + 201), hash(slot, attempt, this.seed + 202));
-            const spot = `${Math.floor(x / 4)},${Math.floor(y / 4)}`;
-            if (ringAt(x, y) !== ring || spaced.has(spot) || !roomy(this.terrain, x, y)) continue;
-            spaced.add(spot);
+            if (ringAt(x, y) !== ring || !roomy(this.terrain, x, y) || this.crowded(x, y)) continue;
             this.addMine({ slot, ring, region, opensAt: 0, touchedAt: null, told: "hidden" }, x, y);
             break;
           }
@@ -302,6 +306,14 @@ export class Sites {
     return best;
   }
 
+  /**
+   * Đặt thêm ở ô này thì hình có đè lên chỗ đang có không. Hình cao hơn bề rộng ô nên theo chiều dọc phải cách xa hơn.
+   * except: chỗ không tính, là chính nó.
+   */
+  crowded(x: number, y: number, except?: SiteState): boolean {
+    return this.near(x, y, SITES.gap / UPRIGHT).some((s) => s !== except && Math.hypot(s.x - x, (s.y - y) * UPRIGHT) < SITES.gap);
+  }
+
   near(x: number, y: number, radius: number): SiteState[] {
     const found: SiteState[] = [];
     for (let cy = Math.floor((y - radius) / FOG_CELL); cy <= Math.floor((y + radius) / FOG_CELL); cy++) {
@@ -330,6 +342,13 @@ export class Sites {
   move(moves: readonly { site: SiteState; x: number; y: number }[]): void {
     for (const { site } of moves) this.remove(site);
     for (const { site, x, y } of moves) this.add(Object.assign(site, { id: siteId(x, y), x, y }));
+    // Chỗ mới lưu từ trước có thể sát một chỗ gieo sẵn: bỏ chỗ gieo sẵn đó.
+    const moved = new Set(moves.map((m) => m.site));
+    for (const { site } of moves) {
+      for (const other of this.near(site.x, site.y, SITES.gap / UPRIGHT)) {
+        if (other.base !== undefined && !moved.has(other) && !other.holders.size && Math.hypot(other.x - site.x, (other.y - site.y) * UPRIGHT) < SITES.gap) this.remove(other);
+      }
+    }
   }
 
   /** Lấy bớt một phần. Mỏ lớn có nhiều đội cùng lấy nên trừ dần thay vì ghi đè. */
@@ -364,7 +383,7 @@ export class Sites {
 
   /** Đủ chỗ cho một mỏ mới: đất liền, không sát mỏ hay bầy thú nào. */
   fits(terrain: Terrain, x: number, y: number): boolean {
-    return roomy(terrain, x, y) && this.near(x, y, SITES.gap).length === 0;
+    return roomy(terrain, x, y) && !this.crowded(x, y);
   }
 
   /** Người mới cần có sẵn việc để làm quanh trại và đi bộ tới được trong phần đã mở mây: bầy thú cấp 1 và ba loại bãi thường dùng. */
