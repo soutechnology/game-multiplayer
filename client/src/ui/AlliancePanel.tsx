@@ -5,7 +5,7 @@ import {
   type AllyBrief, type AllyListing, type AllyMember, type AllyNews, type AllyState, type Bag, type Goods, type CampState, type FlagView, type PlayerInfo,
 } from "@game/shared";
 import { Cost, Icon, Progress, Sheet, Slider, duration, num, type Run } from "./common.tsx";
-import { SkillHead, SkillRing } from "./SkillRing.tsx";
+import { SkillHead, SkillStage } from "./SkillStage.tsx";
 import { Emblem, EmblemPicker } from "./Emblem.tsx";
 import { magnified } from "../show.ts";
 
@@ -142,7 +142,7 @@ function Inside(props: Props & { ally: AllyState }) {
           </button>
         ))}
       </div>
-      <div key={tab} className="tab-page"><Page {...props} /></div>
+      <div key={tab} className="tab-page"><Page onBack={() => setTab("chung")} {...props} /></div>
     </>
   );
 }
@@ -381,7 +381,7 @@ function Studies({ ally, now, pace, run }: PageProps) {
 }
 
 /** Kỹ năng liên minh: mỗi thành viên tự luyện bằng công của mình. */
-function Oaths({ ally, camp, run }: PageProps) {
+function Oaths({ ally, camp, run, onBack }: PageProps & { onBack: () => void }) {
   const { merit = 0, skills = {}, today = 0, day = 0 } = camp.oath ?? {};
   const cap = oathCap(allyLevel(ally.levels));
   const earned = day === gameDay(Date.now()) ? today : 0;
@@ -391,11 +391,13 @@ function Oaths({ ally, camp, run }: PageProps) {
     return { id: skill, icon: `kn_${skill}`, name: OATH[skill].name, level, max: OATH_MAX, locked: level === 0 && oathBlocked(camp, skill) !== null, ready: oathBlocked(camp, skill) === null };
   });
   return (
-    <div className="block">
-      <p className="skill-purse"><span>Công <b>{num(merit)}</b></span><span>Hôm nay {num(earned)}/{MERIT.dayLimit}</span></p>
-      <SkillRing
-        nodes={nodes}
-        core={<><Emblem emblem={ally.emblem} color={ally.color} size={64} />Luyện tới cấp {cap}</>}
+    <SkillStage
+        title="Vòng thề liên minh" scene="hoi" nodes={nodes} onClose={onBack}
+        bar={<>
+          <p className="skill-purse"><Emblem emblem={ally.emblem} color={ally.color} size={30} />Công <b>{num(merit)}</b></p>
+          <p className="skill-purse">Hôm nay {num(earned)}/{MERIT.dayLimit}</p>
+          <p className="skill-purse">Luyện tới cấp {cap}</p>
+        </>}
         detail={(node) => {
           const { use, step } = OATH[node.id];
           const blocked = oathBlocked(camp, node.id);
@@ -408,12 +410,11 @@ function Oaths({ ally, camp, run }: PageProps) {
                   <button className="stone" disabled={blocked !== null} onClick={() => run({ t: "oathTrain", skill: node.id })}>Luyện, {num(oathPrice(node.level + 1))} công</button>
                 </>
               )}
+              <p className="muted">Góp kho được {MERIT.trip} công mỗi chuyến đầy, giúp đồng minh được {MERIT.help} công mỗi việc.</p>
             </>
           );
         }}
       />
-      <p className="muted">Góp kho được {MERIT.trip} công mỗi chuyến đầy, giúp đồng minh được {MERIT.help} công mỗi việc. Rời liên minh thì kỹ năng tạm ngưng, vào lại thì có lại.</p>
-    </div>
   );
 }
 

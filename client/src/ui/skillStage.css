@@ -1,0 +1,55 @@
+/* Cảnh kỹ năng: tranh vẽ phủ kín màn, vòng đá treo trên vách, thẻ đá ở bên cạnh. */
+.skill-stage { position: fixed; z-index: var(--z-hop-thoai); inset: 0; display: grid; grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr) minmax(280px, 350px); gap: 6px 14px; padding: max(10px, env(safe-area-inset-top)) 14px max(12px, env(safe-area-inset-bottom)); color: #fbedcb; background: #140d0a 50% 100% / cover no-repeat; animation: skill-in 0.35s ease-out; }
+.skill-stage.hang { background-image: linear-gradient(rgb(8 4 2 / 0.15), rgb(8 4 2 / 0.15)), url("/web/ky_nang_hang.webp"); }
+.skill-stage.hoi { background-image: linear-gradient(rgb(4 6 20 / 0.15), rgb(4 6 20 / 0.15)), url("/web/ky_nang_hoi.webp"); }
+@keyframes skill-in { from { opacity: 0; scale: 1.04; } }
+.skill-stage > header { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; }
+.skill-stage h2 { padding: 8px 34px 12px; border-image: var(--dau) / 28px stretch; color: #ffe7ad; font: 400 clamp(19px, 3vw, 28px)/1.2 var(--ten); text-shadow: 0 3px 0 #3a1c08; }
+.skill-bar { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; }
+.skill-bar > .job { min-width: min(420px, 100%); padding: 8px 12px; border-radius: 12px; background: rgb(24 14 8 / 0.9); box-shadow: inset 0 0 0 1.5px #8a6a45; }
+.skill-purse { display: flex; align-items: center; gap: 8px; padding: 5px 18px; border-radius: 30px; background: rgb(24 14 8 / 0.88); box-shadow: 0 0 0 2px #c89a55; font: 700 16px/1.3 var(--khac); } .skill-purse b { color: #ffc857; font-size: 22px; }
+.skill-wall { position: relative; min-height: 0; }
+.skill-threads { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; } .skill-threads.tall { display: none; }
+.skill-threads path { fill: none; stroke: #7a5a3a; stroke-width: 2; stroke-dasharray: 2 7; stroke-linecap: round; vector-effect: non-scaling-stroke; opacity: 0.75; }
+.skill-threads path.on { stroke: #ffb13b; stroke-width: 3; opacity: 0.85; filter: drop-shadow(0 0 4px #ff7a18); }
+.skill-threads path.lit { stroke: #ffe9a8; stroke-width: 5; stroke-dasharray: 10 8; opacity: 1; filter: drop-shadow(0 0 6px #ff9a20); animation: skill-flow 0.9s linear infinite; }
+@keyframes skill-flow { to { stroke-dashoffset: -18; } }
+.skill-stage button.skill-node { --d: clamp(74px, min(11vw, 17vh), 128px); position: absolute; left: var(--x); top: var(--y); translate: -50% -50%; display: grid; justify-items: center; width: var(--d); min-height: 0; padding: 0; border: 0; border-image: none; background: none; text-shadow: none; }
+.medal { position: relative; display: grid; place-items: center; width: var(--d); height: var(--d); border-radius: 50%; animation: skill-flash 0.7s ease-out; filter: drop-shadow(0 8px 8px rgb(0 0 0 / 0.7)); }
+@keyframes skill-flash { from { filter: brightness(3) drop-shadow(0 0 30px #ffd36a); scale: 1.3; } }
+.medal .ring { position: absolute; inset: 0; width: 100%; height: 100%; }
+.medal .icon { position: relative; z-index: 1; width: 56%; height: 56%; object-fit: contain; filter: drop-shadow(0 4px 3px rgb(0 0 0 / 0.8)); }
+.skill-node.locked .medal { filter: grayscale(0.9) brightness(0.55); }
+.skill-node > b { position: relative; z-index: 2; margin-top: -14px; padding: 0 9px; border-radius: 10px; border: 2px solid #c89a55; background: #24170e; color: #ffe9b4; font: 700 14px/1.4 var(--khac); }
+.skill-node > small { position: absolute; top: calc(100% + 1px); width: 150%; color: #fff0cc; font: 700 13.5px/1.15 var(--khac); text-align: center; text-shadow: 0 0 4px #000, 0 1px 2px #000, 0 0 8px #000; }
+.skill-node.ready > b { border-color: #9dff8a; background: #1f5a22; color: #fff; box-shadow: 0 0 10px #5be05b; }
+.skill-node[aria-pressed="true"] { scale: 1.16; z-index: 2; }
+.skill-node[aria-pressed="true"]::before { content: ""; position: absolute; z-index: -1; left: 50%; top: calc(var(--d) / 2); width: 170%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; background: repeating-conic-gradient(rgb(255 205 90 / 0.75) 0 7deg, transparent 7deg 30deg); mask: radial-gradient(closest-side, #000 55%, transparent); animation: skill-rays 14s linear infinite; }
+@keyframes skill-rays { to { rotate: 360deg; } }
+.skill-node[aria-pressed="true"] .medal { filter: drop-shadow(0 0 16px #ffb13b); }
+.skill-node.busy .medal { animation: skill-busy 1.3s ease-in-out infinite alternate; }
+@keyframes skill-busy { from { filter: drop-shadow(0 0 4px #46e0d0); } to { filter: drop-shadow(0 0 24px #46e0d0) brightness(1.2); } }
+.skill-node:focus-visible { outline: 3px solid #fff; outline-offset: 6px; border-radius: 50%; }
+.skill-card { align-self: center; display: grid; gap: 10px; max-height: 100%; overflow-y: auto; padding: 14px 10px; border-image: url("/ui/ui_khung_da@2x.webp") 128 fill / 44px stretch; border-width: 26px; border-style: solid; border-color: transparent; text-align: center; }
+.skill-card h3 { color: #ffd98a; font: 400 22px/1.2 var(--ten); text-shadow: 0 2px 0 #000; }
+.skill-card .use, .skill-card .muted { color: #d9c9a4; font-size: 14px; }
+.skill-card .warn { color: #ff9d7d; }
+.skill-card .cost { justify-content: center; } .skill-card .cost .short { color: #ff8f7a; }
+.skill-pips { display: flex; justify-content: center; gap: 5px; }
+.skill-pips i { width: 11px; height: 11px; rotate: 45deg; background: #120c08; box-shadow: 0 0 0 1.5px #8a6a45; }
+.skill-pips i.on { background: #ffc857; box-shadow: 0 0 8px #ffa928; } .skill-pips i.next { box-shadow: 0 0 0 1.5px #7fe08a; }
+.skill-gain { display: flex; justify-content: center; align-items: center; gap: 12px; font: 400 28px/1 var(--ten); }
+.skill-gain span { color: #a8834f; font-size: 14px; } .skill-gain .up { color: #8ef09a; }
+/* Màn dọc: vách ở trên, thẻ đá nằm ngang ở dưới. */
+@media (max-aspect-ratio: 1/1) {
+  .skill-stage { grid-template: auto auto minmax(300px, 1fr) auto / minmax(0, 1fr); }
+  .skill-stage button.skill-node { --d: clamp(68px, 20vw, 110px); left: var(--px); top: var(--py); }
+  .skill-threads.wide { display: none; } .skill-threads.tall { display: block; }
+  .skill-card { max-height: 44vh; border-width: 18px; padding: 6px; }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .skill-stage { grid-template-columns: minmax(0, 1fr) minmax(240px, 290px); }
+  .skill-stage h2 { font-size: 17px; padding-block: 3px 7px; } .skill-stage button.skill-node { --d: 62px; } .skill-node > small { display: none; }
+  .skill-card { align-self: stretch; border-width: 12px; gap: 6px; padding: 4px; }
+}
+@media (prefers-reduced-motion: reduce) { .skill-stage, .skill-stage *, .skill-stage *::before { animation: none !important; } }

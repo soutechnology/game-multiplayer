@@ -8,7 +8,7 @@ import { ratesPerHour, stockWithYard,
   type Branch, type Building, type CampState, type Goods, type Origin, type Tier, type Troop, type Troops, type Yard, flameRules
 } from "@game/shared";
 import { Tabs, duration, BoostContext, Cost, FactionContext, GatherContext, Icon, homeOf, Lack, LoreContext, Sheet, Slider, num, type Run } from "./common.tsx";
-import { SkillHead, SkillRing } from "./SkillRing.tsx";
+import { SkillHead, SkillStage } from "./SkillStage.tsx";
 import { CraftPanel, Tidy } from "./CraftPanel.tsx";
 import { JobLine } from "./JobLine.tsx";
 import { People, listTroops, troopName } from "./PeoplePanel.tsx";
@@ -364,7 +364,7 @@ function Ward({ camp, origin, now, pace, run, outposts }: Props) {
 }
 
 /** Cây nghiên cứu của trại, mỗi lúc học một thứ, chạy song song với việc học bậc lính. */
-function Research({ camp, now, pace, run }: Pick<Props, "camp" | "now" | "pace" | "run">) {
+function Research({ camp, now, pace, run, onClose, onTab }: Pick<Props, "camp" | "now" | "pace" | "run" | "onClose"> & { onTab: (tab: "bac_linh" | "noi") => void }) {
   const faster = 1 + useContext(BoostContext)("nghien_cuu");
   const job = camp.jobs.find((j) => j.kind === "research");
   const nodes = TECHS.map((tech) => {
@@ -377,11 +377,13 @@ function Research({ camp, now, pace, run }: Pick<Props, "camp" | "now" | "pace" 
     };
   });
   return (
-    <>
-      {job?.kind === "research" && <JobLine job={job} title={`Đang nghiên cứu ${TECH[job.tech].name}`} camp={camp} now={now} run={run} />}
-      <SkillRing
-        nodes={nodes}
-        core={<><img src="/cong_trinh/icon_hoc_vien.webp" alt="" />{nodes.reduce((n, x) => n + x.level, 0)}/{TECHS.length * TECH_MAX}</>}
+      <SkillStage
+        title={BUILDING.hoc_vien.name} scene="hang" nodes={nodes} onClose={onClose}
+        bar={<>
+          <button className="stone quiet" onClick={() => onTab("bac_linh")}>Bậc lính</button>
+          <button className="stone quiet" onClick={() => onTab("noi")}>Nới hang</button>
+          {job?.kind === "research" && <JobLine job={job} title={`Đang nghiên cứu ${TECH[job.tech].name}`} camp={camp} now={now} run={run} />}
+        </>}
         detail={(node) => {
           const { use, step } = TECH[node.id];
           const { price } = node;
@@ -401,7 +403,6 @@ function Research({ camp, now, pace, run }: Pick<Props, "camp" | "now" | "pace" 
           );
         }}
       />
-    </>
   );
 }
 const gain = (share: number) => `${(share * 100).toLocaleString("vi-VN", { maximumFractionDigits: 1 })}%`;
@@ -412,7 +413,7 @@ function Academy(props: Props) {
   return (
     <>
       <Tabs value={tab} onChange={setTab} options={[["ky_nang", "Kỹ năng"], ["bac_linh", "Bậc lính"], ["noi", "Nới hang"]]} />
-      {tab === "ky_nang" ? <Research {...props} /> : tab === "bac_linh" ? <Tiers {...props} /> : <Upgrade {...props} />}
+      {tab === "ky_nang" ? <Research {...props} onTab={setTab} /> : tab === "bac_linh" ? <Tiers {...props} /> : <Upgrade {...props} />}
     </>
   );
 }
