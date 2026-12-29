@@ -1,5 +1,5 @@
 import {
-  BEASTS, FACTIONS, FOG_CELL, MINE, RING, RINGS, ringAt, homeFaction, minePoints, RESOURCES, SITES, START_REVEAL, REGION, cellKey, regionAt, regionMaterial, walkableFrom,
+  BEASTS, FACTIONS, FOG_CELL, MINE, RING, RINGS, ringAt, homeFaction, minePoints, RESOURCES, SITES, START_REVEAL, REGION, cellKey, regionAt, regionMaterial, walkableFrom, nearbyLevel, huntCentre, homeDepth, ALPHA, BEAST_LEVELS,
   type Beast, type Faction, type Good, type Ring, type Site, barrierAt, passAim
 } from "@game/shared";
 import { SEA, hash, type Terrain } from "./terrain.ts";
@@ -23,6 +23,9 @@ export interface SiteState {
   id: string; x: number; y: number; level: number;
   /** Chỗ gốc tính từ hạt giống, không đổi, là khóa trong cơ sở dữ liệu của mỏ thường. */
   seed: { x: number; y: number };
+  /** Cấp gốc của bầy thú và bãi ở vùng nhà, thứ được lớn theo trại đứng gần. */
+  base?: number;
+  alpha?: true;
   content: { kind: "node"; resource: Good } | { kind: "beast"; beast: Beast; /** Đám Cướp Đói, kèm mã của nó. */ band?: string } | { kind: "ruin"; name: string; faction: Faction; by: string; at: number } | { kind: "dock"; name: string; faction: Faction };
   /** Bãi: số điểm còn lại. Bầy thú: 1 khi còn, 0 khi đã bị đánh bại. */
   points: number;
@@ -77,10 +80,13 @@ export class Sites {
         const rank = hash(x, y, seed + 102) * hash(x, y, seed + 103);
         const pick = hash(x, y, seed + 104);
         const isNode = roll < 1 / SITES.tilesPerNode;
-        const level = 1 + Math.floor(rank * (isNode ? SITES.nodePoints.length : 15));
+        const alpha = !isNode && hash(x, y, seed + 109) < ALPHA.share;
+        // Số mũ nhỏ dần về phía tâm đẩy cấp lên cao hơn.
+        const rich = rank ** (1 - SITES.depthLevel * homeDepth(x, y));
+        const level = Math.max(alpha ? ALPHA.level : 1, 1 + Math.floor(rich * (isNode ? SITES.nodePoints.length : BEAST_LEVELS.length)));
         const max = isNode ? SITES.nodePoints[level - 1]! : 1;
         this.add({
-          id: siteId(x, y), x, y, seed: { x, y }, level, points: max, max, backAt: 0, holders: new Map(), mine: null,
+          id: siteId(x, y), x, y, seed: { x, y }, base: level, level, ...(alpha && { alpha }), points: max, max, backAt: 0, holders: new Map(), mine: null,
           content: isNode ? { kind: "node", resource: pickGood(x, y, pick, hash(x, y, seed + 106) < MATERIAL_SHARE.home) } : { kind: "beast", beast: BEASTS[Math.floor(pick * BEASTS.length)]! },
         });
       }
@@ -88,6 +94,26 @@ export class Sites {
     this.plantMines();
     this.plantFish();
     for (const { x, y, faction, name } of terrain.docks) this.addFixed(x, y, { kind: "dock", name, faction });
+  }
+
+  /**
+   * Đổi cấp các chỗ ở vùng nhà theo trại đứng gần nhất, trả về những chỗ vừa đổi.
+   * Chỗ đang có đạo quân hoặc đã lấy dở thì giữ nguyên tới khi đầy lại.
+   */
+  adapt(campAt: (x: number, y: number) => { scale: number; best: number }, only: Iterable<SiteState> = this.all.values()): SiteState[] {
+    const changed: SiteState[] = [];
+    for (const site of only) {
+      const { base, content, seed, alpha } = site;
+      if (base === undefined || (content.kind !== "beast" && content.kind !== "node") || site.holders.size || site.points < site.max) continue;
+      const { scale, best } = campAt(site.x, site.y);
+      const level = alpha ? Math.min(BEAST_LEVELS.length, Math.max(base, huntCentre(scale, best) + ALPHA.above))
+        : nearbyLevel(content.kind, base, scale, best, hash(seed.x, seed.y, this.seed + 107), hash(seed.x, seed.y, this.seed + 108));
+      if (level === site.level) continue;
+      site.level = level;
+      if (content.kind === "node") site.points = site.max = SITES.nodePoints[level - 1]!;
+      changed.push(site);
+    }
+    return changed;
   }
 
   // ---------------------------------------------------------------- Mỏ lớn
@@ -267,7 +293,7 @@ export class Sites {
     for (const site of this.all.values()) {
       const { content } = site;
       const wanted = good ? content.kind === "node" && content.resource === good && (!site.mine?.sea || good === "xuong_ca") : content.kind === "beast";
-      if (!wanted || site.level !== level || site.points <= 0 || isFull(site)) continue;
+      if (!wanted || site.alpha || site.level !== level || site.points <= 0 || isFull(site)) continue;
       const away = Math.hypot(site.x - x, site.y - y);
       if (away < least && ok(site)) [best, least] = [site, away];
     }
@@ -348,7 +374,7 @@ export class Sites {
   }
 
   private enough(around: readonly SiteState[]): boolean {
-    return around.some((s) => s.content.kind === "beast" && s.level === 1)
+    return around.some((s) => s.content.kind === "beast" && (s.base ?? s.level) === 1)
       && (["luong", "go", "da"] as const).every((r) => around.some((s) => s.content.kind === "node" && s.content.resource === r));
   }
 }
@@ -357,7 +383,7 @@ export class Sites {
 export function publicSite(site: SiteState, opensAt: number | null): Site {
   const { id, x, y, level, content, points, max, holders, mine } = site;
   const base = { id, x, y, level, busy: isFull(site) };
-  if (content.kind === "beast") return { ...base, kind: "beast", beast: content.beast, ...(content.band && { bandit: true as const }) };
+  if (content.kind === "beast") return { ...base, kind: "beast", beast: content.beast, ...(content.band && { bandit: true as const }), ...(site.alpha && { alpha: true as const }) };
   if (content.kind !== "node") return { ...base, ...content };
   return { ...base, ...content, points, max, ...(mine && { mine: { teams: holders.size, slots: slotsOf(site), opensAt, ...(mine.sea && { sea: true as const }) } }) };
 }

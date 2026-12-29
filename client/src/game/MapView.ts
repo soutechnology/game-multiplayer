@@ -1602,6 +1602,7 @@ function labelOf(site: Site): string {
   if (site.kind === "ruin") return "Phế tích";
   if (site.kind === "dock") return site.name;
   if (site.kind === "beast" && site.bandit) return `Cướp đói ${site.level}`;
+  if (site.kind === "beast" && site.alpha) return `Đầu đàn ${site.level}`;
   const mine = site.kind === "node" ? site.mine : undefined;
   return !mine ? String(site.level) : mine.opensAt ? `Cấp ${site.level}, sắp mọc` : `Cấp ${site.level} (${mine.teams}/${mine.slots})`;
 }

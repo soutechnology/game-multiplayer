@@ -17,7 +17,7 @@ describe("tìm bầy", () => {
       blind.send({ t: "find", level });
       await blind.until(() => blind.all("found").length === level);
       const { id } = blind.all("found")[level - 1]!;
-      const known = [...all.sites.values()].filter((s) => s.kind === "beast" && s.level === level && !s.busy);
+      const known = [...all.sites.values()].filter((s) => s.kind === "beast" && !s.alpha && s.level === level && !s.busy);
       if (!known.length) { expect(id).toBeNull(); continue; }
       found++;
       expect(away(blind.sites.get(id!)!)).toBe(Math.min(...known.map(away)));

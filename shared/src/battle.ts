@@ -1,4 +1,4 @@
-import { AIR, BATTLE, RAGE_BEATS, RAGE_OPENING, BEAST, BEAST_LEVELS, BEAST_TIER, BOND, BRANCH, NAVY, PEOPLE, REGIONAL, TRAIT, isFlyerRole, isRegional, type Beast, type CombatStats, type General, type Ground, type Role, type Tier, type Troop, SHORE, isShipRole, isShooter } from "./balance.ts";
+import { AIR, ALPHA, BATTLE, RAGE_BEATS, RAGE_OPENING, BEAST, BEAST_LEVELS, BEAST_TIER, BOND, BRANCH, NAVY, PEOPLE, REGIONAL, TRAIT, isFlyerRole, isRegional, type Beast, type CombatStats, type General, type Ground, type Role, type Tier, type Troop, SHORE, isShipRole, isShooter } from "./balance.ts";
 import { bondOf, leadBonus, orderOf, nenOf, orderPower, soloTroops, type LeadSide } from "./leaders.ts";
 import { gearShare } from "./gear.ts";
 import { tuning, type Tuning } from "./tuning.ts";
@@ -68,11 +68,11 @@ export function matchup(key: string, foe: BattleSide, ground: Ground | undefined
 }
 
 /** Bầy thú ở một cấp, để đưa vào trận. */
-export const beastSide = (beast: Beast, level: number): BattleSide => ({ troops: beastTroops(beast, level), beast });
+export const beastSide = (beast: Beast, level: number, alpha?: boolean): BattleSide => ({ troops: beastTroops(beast, level, alpha), beast });
 
-export const beastTroops = (beast: Beast, level: number): Troops => {
+export const beastTroops = (beast: Beast, level: number, alpha?: boolean): Troops => {
   const [count, tier] = BEAST_LEVELS[level - 1]!;
-  return { [troopKey(BEAST[beast].like, tier)]: count };
+  return { [troopKey(BEAST[beast].like, tier)]: alpha ? count * ALPHA.troops : count };
 };
 
 /** Phần cộng trừ do địa hình và do mùa Xuân của một loại quân. */

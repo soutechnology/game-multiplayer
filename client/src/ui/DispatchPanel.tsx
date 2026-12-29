@@ -1,7 +1,7 @@
 import { useContext, useState } from "react";
 import { tuning,
   BEAST, BOSS_RULE, BRANCH, GATHER, GENERAL, NAVY, Tile, tripMinutes, GROUND_NAME, POINTS, GOOD_NAME, isMaterial, materialHaul,
-  beastSide, carryPoints, countTroops, inReach, RING, campForce, campRow, campScale, fight, gameDay, gatherBonus, homeFaction, ringAt, isHungry, loadOf, loadPower, marchBoost, isWarLand, marchPace, matchup, parseTroop, UNIT_STATS,
+  beastSide, homeDepth, SITES, carryPoints, countTroops, inReach, RING, campForce, campRow, campScale, fight, gameDay, gatherBonus, homeFaction, ringAt, isHungry, loadOf, loadPower, marchBoost, isWarLand, marchPace, matchup, parseTroop, UNIT_STATS,
   flightRange, forceOfRole, fullestSquad, strongestSquad, leaderBusy, ownedLeaders, groundAt, leadSide, leaderFor, nenOf, shareOf, squadProblem, shoreReach, squadSpeed,
   type Army, type CampState, type General, type Ground, type Lead, type PlayerInfo, type Site, type Troops,
   isShooter,
@@ -25,7 +25,7 @@ function suggest(camp: CampState, site: Site | null, ground: Ground | undefined,
   const home = Object.fromEntries(Object.entries(camp.troops).filter(([key]) => fits(key)));
   const { capacity } = campRow(camp);
   if (site?.kind === "node") return fullestSquad(home, capacity, site.mine?.sea ? { branch: "thuyen_khoet", gain: NAVY.fishing } : undefined);
-  const foe = site?.kind === "beast" ? beastSide(site.beast, site.level) : null;
+  const foe = site?.kind === "beast" ? beastSide(site.beast, site.level, site.alpha) : null;
   return strongestSquad(home, capacity, foe ? (key) => matchup(key, foe, ground) : undefined);
 }
 
@@ -97,7 +97,7 @@ export function DispatchPanel({ camp, player, x, y, found, site, foodCut, title:
   /** Thiệt hại và phần thưởng khi biết trước là thắng. */
   let preview = "";
   if (site?.kind === "beast" && (count || solo)) {
-    const result = fight({ troops: picked, hungry: isHungry(camp), ...campForce(camp), ...(lead && { lead }) }, beastSide(site.beast, site.level), ground);
+    const result = fight({ troops: picked, hungry: isHungry(camp), ...campForce(camp), ...(lead && { lead }) }, beastSide(site.beast, site.level, site.alpha), ground);
     outlook = solo ? (!result.won ? { text: "Quá sức một mình tướng. Hãy cho lính đi cùng.", tone: "bad" } : { text: `Tướng thắng được, mất khoảng ${num(result.loss * 100)}% máu.`, tone: result.loss < 0.35 ? "good" : "mid" })
       : !result.won ? { text: "Quá sức, đạo này sẽ vỡ trận.", tone: "bad" }
       : result.left / count > 0.8 ? { text: "Nắm chắc phần thắng.", tone: "good" } : { text: "Thắng được nhưng nhiều người bị thương.", tone: "mid" };
@@ -115,7 +115,7 @@ export function DispatchPanel({ camp, player, x, y, found, site, foodCut, title:
     const ring = site.mine ? ringAt(x, y) : null;
     haul = {
       gems: ring ? Math.floor(RING[ring].gems * (points / trip) * share + 1e-6) : 0,
-      amount: isMaterial(site.resource) ? materialHaul(camp, points) * share : (points * share * gatherBonus(camp, player.origin, ring ? null : homeFaction(x, y), site.resource) * (site.resource === "luong" ? 1 - foodCut : 1) * (ring ? RING[ring].trip : 1) * (site.mine?.sea ? 1 + NAVY.fishing * shareOf(picked, "thuyen_khoet") : 1)) / POINTS[site.resource],
+      amount: isMaterial(site.resource) ? materialHaul(camp, points) * share : (points * share * gatherBonus(camp, player.origin, ring ? null : homeFaction(x, y), site.resource) * (site.resource === "luong" ? 1 - foodCut : 1) * (ring ? RING[ring].trip : 1 + SITES.depthGather * homeDepth(x, y)) * (site.mine?.sea ? 1 + NAVY.fishing * shareOf(picked, "thuyen_khoet") : 1)) / POINTS[site.resource],
       seconds: ((points / trip) * tripMinutes(campScale(camp)) * 60) / pace / (1 + boost("khai_thac", site)) };
   }
 

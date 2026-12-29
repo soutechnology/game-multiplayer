@@ -32,7 +32,7 @@ export function canDrag({ army }: { army: Army | null }): boolean {
 /** Tính trước trận đánh bầy bằng đúng luật máy chủ dùng. */
 export function beastForecast(camp: CampState, army: Army, site: Extract<Site, { kind: "beast" }>, ground: ReturnType<typeof groundAt>, now: number, pace: number) {
   const lead = leadSide(camp, army.leaders, now, pace, army.troops);
-  return fight({ troops: army.troops, hungry: isHungry(camp), ...campForce(camp), ...(lead && { lead }) }, beastSide(site.beast, site.level), ground);
+  return fight({ troops: army.troops, hungry: isHungry(camp), ...campForce(camp), ...(lead && { lead }) }, beastSide(site.beast, site.level, site.alpha), ground);
 }
 
 const num = (value: number) => Math.floor(value).toLocaleString("vi-VN");
