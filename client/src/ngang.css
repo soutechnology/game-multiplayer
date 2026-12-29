@@ -32,7 +32,7 @@
   .menu button:nth-child(4) { margin-left: auto; }
   .menu .icon { width: 58px; height: 58px; margin: 0; filter: drop-shadow(0 3px 5px rgb(8 14 24 / 0.5)); } .menu button.on .icon { translate: 0 -2px; scale: 1.08; }
   .menu .dot { top: 0; right: 4px; }
-  .more { position: fixed; inset: 0; margin: auto; width: min(410px, calc(100% - 20px)); height: fit-content; transform-origin: 50% 50%; grid-template-columns: repeat(5, 1fr); gap: 8px 2px; padding: 16px 18px 20px; }
+  .more { position: fixed; inset: 0; margin: auto; width: min(480px, calc(100% - 20px)); height: fit-content; transform-origin: 50% 50%; grid-template-columns: repeat(6, 1fr); gap: 8px 2px; padding: 16px 18px 20px; }
   .more button { min-height: 70px; font-size: 12.5px; } .more .icon { width: 56px; height: 56px; }
   .units { width: 100%; gap: 4px; scrollbar-width: none; }
   .unit { gap: 2px; padding: 5px 7px 8px 8px; border-image-width: 21px; } .unit-main { min-height: 36px; padding: 0 4px; font-size: 13.5px; } .unit-main span { font-size: 12px; } .unit button:not(.unit-main, .close) { min-height: 34px; padding: 1px 10px 4px; border-image-width: 17px; font-size: 12.5px; white-space: nowrap; }
@@ -43,8 +43,6 @@
   .target button:not(.close) { min-height: 40px; } .target .close { height: 38px; } .target header img { width: 44px; height: 36px; }
 
   .game:has(.bottom > .target) .top > :not(.top-row, .alarm) { display: none; }
-  /* Bốn nút bản đồ phải vừa dưới nút bản đồ nhỏ. */
-  .map-tools { gap: 4px; } .map-tools button { min-height: 38px; } .map-tools button.find-open { width: 48px; min-width: 48px; height: 44px; }
   .bottom > .target.finder { width: min(460px, calc(100% - 20px)); }
   .find-tiles { display: flex; overflow-x: auto; scroll-snap-type: x proximity; }
   .target .find-tiles .find-tile { flex: none; width: 70px; min-height: 76px; scroll-snap-align: start; } .find-tile img { width: 46px; height: 38px; }
@@ -52,6 +50,12 @@
   .target .choices { grid-template-columns: repeat(auto-fit, minmax(76px, 1fr)); gap: 6px; } .target .choices button { padding: 8px 4px 11px; font-size: 13px; }
 
   .camp-actions { right: var(--le-phai); bottom: calc(var(--le-duoi) + 84px); } .camp-actions button { min-height: 38px; }
+  /* Trình duyệt điện thoại còn thanh địa chỉ nên thấp hơn app: nút ở trại chừa chỗ cho cột đạo quân. */
+  .game:has(.army-dock) .camp-actions { right: calc(var(--le-phai) + 58px); }
+  /* Cửa sổ Tướng chia hai cột kể cả máy ngang hẹp hơn 760, xếp chồng thì dải chọn tướng tụt khỏi khung. */
+  .gear-room { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); max-width: 900px; }
+  /* Thấp quá thì ô thứ ba lọt xuống dưới dải chọn tướng, nên bùa sang bên phải. */
+  .gear-stage > .worn.vu_khi { top: 34px; } .gear-stage > .worn.giap { top: 112px; } .gear-stage > .worn.bua { top: 34px; left: auto; right: 6px; }
   .camp::after { background: linear-gradient(rgb(6 10 24 / 0.5), transparent 64px calc(100% - 90px), rgb(6 10 24 / 0.5)), radial-gradient(ellipse at 50% 48%, transparent 55%, rgb(6 10 26 / 0.45)); }
   .arrange-hint { top: calc(var(--le-tren) + 40px); bottom: auto; padding: 6px 22px 11px; font-size: 13.5px; }
 
@@ -123,3 +127,15 @@
   .cho-mon b { font-size: 17px; } .cho-mon .icon { width: 30px; height: 30px; } .cho-tin { grid-template-columns: minmax(0, 1fr) 148px; padding: 6px 10px 8px; } .cho-trong { min-height: 180px; }
   .cho-phia .slider input[type="number"] { width: 76px; }
 }
+
+/* Đang chơi mà cầm dọc: giấu hết, kể cả hộp thoại và bảng gắn thẳng vào body, chỉ còn lời bảo xoay máy. Chuột thì không tính, cửa sổ máy tính hẹp vẫn chơi được. */
+.xoay-may { display: none; }
+@media (orientation: portrait) and (hover: none) and (pointer: coarse) {
+  body:has(.xoay-may) * { visibility: hidden !important; }
+  body .xoay-may, body .xoay-may * { visibility: visible !important; }
+  .xoay-may { position: fixed; z-index: 2147483647; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; text-align: center; color: #f5ead2; background: #0f1830; }
+  .xoay-may h1 { margin: 0; font-size: 22px; } .xoay-may p { margin: 0; max-width: 280px; font-size: 14px; opacity: 0.8; }
+  .xoay-hinh { width: 56px; height: 96px; margin-bottom: 14px; border: 4px solid #ffd36b; border-radius: 12px; animation: xoay-may 2.4s ease-in-out infinite; }
+}
+@keyframes xoay-may { 0%, 25% { rotate: 0deg; } 60%, 100% { rotate: -90deg; } }
+@media (prefers-reduced-motion: reduce) { .xoay-hinh { animation: none; rotate: -90deg; } }
