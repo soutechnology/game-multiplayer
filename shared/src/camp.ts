@@ -261,8 +261,8 @@ export function settle(camp: CampState, now: number, online: boolean, pace = 1):
     const hours = (next - camp.at) / HOUR;
     const { income, eaten, yards } = ratesPerHour(camp);
     for (const resource of RESOURCES) {
-      // Bãi lương nuôi miệng ăn trước, chỉ phần dư mới dồn lại. Kho cạn thì ăn tiếp phần đã dồn, nên không ai đói chỉ vì quên thu.
-      const piled = Math.max(0, Math.min(yards[resource] * hours, resource === "luong" ? (income.luong - eaten) * hours : Infinity));
+      // Bãi lương dồn như gỗ, đá. Ăn kho trước, kho cạn thì ăn tiếp phần đã dồn, nên không ai đói chỉ vì quên thu.
+      const piled = yards[resource] * hours;
       camp.resources[resource] += income[resource] * hours - piled;
       if (piled > 0) {
         const held = camp.lore.yard?.[resource] ?? 0;
@@ -484,8 +484,9 @@ export function canPlace(camp: CampState, building: Building, x: number, y: numb
   const { size } = BUILDING[building];
   const plot = plotSize(campScale(camp));
   if (x < 0 || y < 0 || x + size > plot || y + size > plot) return false;
-  return BUILDINGS.every((other) => {
-    if (other === building || !isStanding(camp, other)) return true;
+  // Hàng rào chạy vòng ngoài khu đất nên không chiếm ô nào bên trong.
+  return building === "tuong" || BUILDINGS.every((other) => {
+    if (other === building || other === "tuong" || !isStanding(camp, other)) return true;
     const at = camp.buildings[other];
     const s = BUILDING[other].size;
     const [gx, gy] = gap;

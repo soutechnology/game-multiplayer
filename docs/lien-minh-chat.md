@@ -37,20 +37,20 @@ Mỗi cột cờ là một thành lũy nhỏ. Đất của mỗi liên minh tô 
 
 | Luật | Con số |
 | --- | --- |
-| Đất quanh mỗi cột | Bán kính 20 ô |
-| Hai cột nối được với nhau | Cách nhau không quá 40 ô |
-| Cách cột cùng liên minh | Ít nhất 12 ô |
-| Cách cột liên minh khác | Ít nhất 21 ô, tức ngoài vòng đất quanh cột của họ, trừ chỗ vừa hạ cờ của họ |
-| Số cột | Cấp liên minh 1 được 5, mỗi cấp thêm 3, thêm 1 cho mỗi cấp nghiên cứu Nối cờ |
+| Đất quanh mỗi cột | Bán kính 10 ô |
+| Hai cột nối được với nhau | Cách nhau không quá 20 ô |
+| Cách cột cùng liên minh | Ít nhất 6 ô |
+| Cách cột liên minh khác | Ít nhất 11 ô, tức ngoài vòng đất quanh cột của họ, trừ chỗ vừa hạ cờ của họ |
+| Số cột | Cấp liên minh 1 được 10, mỗi cấp thêm 4, thêm 2 cho mỗi cấp nghiên cứu Nối cờ |
 | Quân trong thành | 6 đạo, mỗi cấp liên minh thêm 2. Đánh từ trong thành thủ thêm 20%, không bị đánh lẻ |
 | Tháo cột | Minh chủ và Phó minh chủ tháo được mọi cột trừ cột gốc và cột đang cháy, không hoàn tài nguyên |
-| Giá | Cột đầu miễn phí. Sau đó cột thứ n tốn n × 8.000 gỗ và n × 3.000 đá, không tính cột đầu |
-| Thời gian dựng | 30 phút |
+| Giá | Cột đầu miễn phí. Sau đó cột thứ n tốn n × 2.000 gỗ và n × 750 đá, không tính cột đầu |
+| Thời gian dựng | 15 phút |
 
 - Cột đầu tiên phải cắm ở vùng nhà của phe mình. Không cắm được vào vùng nhà của phe khác.
 - Cắm được trên mặt nước thoáng (đủ 3×3 ô). Cờ trên biển chỉ thuyền giữ và hạ được. Đất quanh cờ gồm cả nước lẫn bờ.
 - Mất một cột thì phần đất phía sau bị đứt khỏi cột gốc cũng tắt theo.
-- Cột cờ mở mây quanh nó cho mọi thành viên.
+- Cờ không tự mở mây. Mây chỉ mở khi trại, quân hay doanh trại của chính bạn đi tới. Ở chỗ còn mây thì không thấy cờ, trại hay quân của bất kỳ ai, kể cả đồng minh. Bản đồ nhỏ và bản đồ thế giới không đánh dấu liên minh khác, để khỏi bị lần theo mà săn.
 - Trong đất liên minh, quân được tiếp tế thức ăn từ trại.
 
 ## ✅ Hạ cờ ở vùng giữa
@@ -68,11 +68,11 @@ Minh chủ chọn, mỗi lúc một nhánh, tối đa 10 cấp mỗi nhánh.
 
 | Nhánh | Mỗi cấp cho |
 | --- | --- |
-| Cấp liên minh | Thêm 3 cột cờ và 2 chỗ đóng quân trong mỗi thành |
+| Cấp liên minh | Thêm 4 cột cờ và 2 chỗ đóng quân trong mỗi thành |
 | Gùi chung | Thu thập trong đất liên minh nhanh hơn 2% |
 | Kể chuyện chung | Học nhanh hơn 2% khi trại nằm trong đất liên minh |
 | Tập chung | Luyện lính nhanh hơn 2% khi trại nằm trong đất liên minh |
-| Nối cờ | Thêm một cột cờ |
+| Nối cờ | Thêm hai cột cờ |
 
 Cấp n tốn n × 20.000 thức ăn, n × 20.000 gỗ, n × 8.000 đá và n giờ.
 

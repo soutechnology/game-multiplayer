@@ -444,13 +444,13 @@ export class Passes {
     const ally = this.world.alliances.of(player.id);
     const leads = ally ? ["chu", "pho"].includes(ally.members.get(player.id)!.rank) : false;
     return [...this.gates.values()].filter((g) => this.reachable(g, player.faction)).map((g) => ({
-      gate: g.gate, ring: g.ring, x: g.x, y: g.y, passed: this.opens(g, player), holder: g.holder, leads, wall: g.wall,
+      gate: g.gate, ring: g.ring, x: g.x, y: g.y, passed: this.opens(g, player), holder: player.explored.hasTile(g.x, g.y) ? g.holder : null, leads, wall: g.wall,
       garrison: this.holds(g, player.id) ? this.stationed.get(key(g.gate, g.ring))?.filter(([p]) => this.holds(g, p.id)).length ?? 0 : null,
       door: leads && g.holder?.id === ally!.id ? this.door(g) : null,
-      assault: g.assault && {
+      assault: g.assault && (player.explored.hasTile(g.x, g.y) || g.assault.by.id === ally?.id) && {
         by: g.assault.by, side: this.sideOf(g, player.id), stage: g.assault.stage, left: Math.ceil(g.assault.left * 100) / 100,
         crew: g.assault.crew, need: this.setting.nguoi, order: g.assault.order, closesAt: g.assault.closesAt,
-      },
+      } || null,
     }));
   }
   /** Chỉ gửi cho người đang chơi, và chỉ khi có gì đổi. */

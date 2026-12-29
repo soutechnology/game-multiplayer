@@ -14,18 +14,18 @@ export const ALLIANCE = {
 
 export const FLAG = {
   /** Bán kính vùng đất quanh mỗi cột, tính bằng ô. */
-  radius: 20,
+  radius: 10,
   /** Hai cột cùng liên minh cách nhau không quá mức này thì đất nối liền. */
-  link: 40,
+  link: 20,
   /** Không cắm được trong vòng đất quanh cột của liên minh khác. Xa hơn thì cắm được, chỗ đất chồng nhau thuộc về cột cắm trước. */
-  foreignGap: 21,
+  foreignGap: 11,
   /** Số đạo quân đứng được trong một thành cờ, thêm mỗi cấp liên minh, và phần sức thủ được cộng khi đánh từ trong thành. */
   garrison: 6, garrisonPerCap: 2, guard: 0.2,
-  ownGap: 12, campGap: 4,
-  baseCount: 5,
+  ownGap: 6, campGap: 4,
+  baseCount: 10,
   /** Giá cột thứ n (không tính cột đầu tiên, miễn phí) bằng n lần số này. */
-  cost: { go: 8_000, da: 3_000 } as Partial<Bag>,
-  buildSeconds: 1_800, burnSeconds: 3_600, ruinHours: 24,
+  cost: { go: 2_000, da: 750 } as Partial<Bag>,
+  buildSeconds: 900, burnSeconds: 3_600, ruinHours: 24,
 } as const;
 
 export const RELOCATE = { freeDays: 7, gapHours: 24, trips: 2, campGap: 5 } as const;
@@ -38,11 +38,11 @@ export const MOVE_ORDER = { name: "Lệnh Dời Trại", start: 1, trips: 5, bos
 export const ALLY_LINES = ["cap", "khai_thac", "nghien_cuu", "luyen_binh", "cam_co"] as const;
 export type AllyLine = (typeof ALLY_LINES)[number];
 export const ALLY_LINE: Record<AllyLine, { name: string; step: number; use: string }> = {
-  cap: { name: "Cấp liên minh", step: 3, use: "Cắm được thêm cờ, mỗi thành cờ chứa thêm quân" },
+  cap: { name: "Cấp liên minh", step: 4, use: "Cắm được thêm cờ, mỗi thành cờ chứa thêm quân" },
   khai_thac: { name: "Gùi chung", step: 0.02, use: "Thu thập trong đất liên minh nhanh hơn" },
   nghien_cuu: { name: "Kể chuyện chung", step: 0.02, use: "Học nhanh hơn khi trại nằm trong đất liên minh" },
   luyen_binh: { name: "Tập chung", step: 0.02, use: "Luyện lính nhanh hơn khi trại nằm trong đất liên minh" },
-  cam_co: { name: "Nối cờ", step: 1, use: "Cắm được thêm cột cờ" },
+  cam_co: { name: "Nối cờ", step: 2, use: "Cắm được thêm cột cờ" },
 };
 export const ALLY_MAX_LEVEL = 10;
 export type AllyLevels = Record<AllyLine, number>;
@@ -163,15 +163,15 @@ export interface FlagView {
 }
 
 export type AllyNews = { id: string; at: number } & (
-  | { kind: "alarm"; target: "co" | "quan" | "trai" | "doanh_trai"; victim: string; attacker: string; soldiers: number; /** Số quân chỉ là ước chừng. */ about?: true; /** Những loại quân địch mang theo, khi có người gác đêm. */ troops?: Troop[]; x: number; y: number; arriveAt: number }
-  | { kind: "burning"; attacker: string; x: number; y: number; until: number }
-  | { kind: "lost" | "taken"; other: string; x: number; y: number }
-  | { kind: "saved"; x: number; y: number }
+  | { kind: "alarm"; target: "co" | "quan" | "trai" | "doanh_trai"; victim: string; attacker: string; soldiers: number; /** Số quân chỉ là ước chừng. */ about?: true; /** Những loại quân địch mang theo, khi có người gác đêm. */ troops?: Troop[]; x?: number; y?: number; arriveAt: number }
+  | { kind: "burning"; attacker: string; x?: number; y?: number; until: number }
+  | { kind: "lost" | "taken"; other: string; x?: number; y?: number }
+  | { kind: "saved"; x?: number; y?: number }
   | { kind: "text"; text: string; x?: number; y?: number }
 );
 
 export interface AllyMember {
-  id: string; name: string; rank: AllyRank; marks: number; online: boolean; camp: { x: number; y: number }; inLand: boolean;
+  id: string; name: string; rank: AllyRank; marks: number; online: boolean; inLand: boolean;
   power: number;
   /** Lần cuối có mặt trong game. */
   seenAt: number;
@@ -204,6 +204,8 @@ export interface AllyState extends AllyBrief {
   flagCount: number;
   /** Số ô đất liên minh đang giữ, và phần liên minh được hưởng khi thành viên khai thác trên đó. */
   tiles: number; share: number;
+  /** Trại đồng minh, chỉ những trại nằm ở chỗ mình đã mở mây. */
+  camps: Record<string, { x: number; y: number }>;
   ruins: { x: number; y: number; until: number }[];
   news: AllyNews[];
 }

@@ -84,7 +84,7 @@ Tất cả là PNG. Hình để trong `hinh_moi/`, đừng sửa thẳng trong `
 | Tên tệp | Là gì | Cỡ nên vẽ | Mô tả cho GPT |
 |---|---|---|---|
 | `ct_nha_chinh.png` | Lều Thủ Lĩnh | 640x704 | lều vòm lớn bằng da thú khâu, hai ngà cong ôm hai bên, vỏ ốc to trên đỉnh, hai đuốc trước cửa |
-| `ct_tuong.png` | Hàng Rào Cọc | 640x416 | một đoạn rào cọc gỗ vót nhọn buộc dây, có cổng nhỏ |
+| `ct_tuong.png` | Hàng Rào Trại | 640x416 | cổng của vòng tường bao trại, ba cấp: rào gỗ, tường gỗ trên nền đá, thành đá |
 | `ct_ruong.png` | Bãi Hái Lượm | 512x272 | bãi cây bụi quả mọng và củ, vài giỏ đan đựng đồ hái |
 | `ct_xuong_go.png` | Bãi Đốn Gỗ | 512x480 | chồng thân cây, gốc cây cắm rìu đá, vài cây non |
 | `ct_mo_da.png` | Bãi Đá | 512x352 | đống đá lớn đang đẽo, búa đá, giá gỗ |

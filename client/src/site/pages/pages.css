@@ -7,7 +7,7 @@
 .site-nav .forge { flex: none; min-height: 40px; font-size: 16px; padding: 0 20px 1px; }
 .site.over-field .site-nav { position: fixed; inset: 0 0 auto; background: linear-gradient(rgb(20 14 10 / 0.92), rgb(20 14 10 / 0.55)); box-shadow: 0 1px 0 rgb(255 205 140 / 0.35); }
 .site.over-field .site-nav .home { visibility: hidden; width: 0; margin-right: -8px; } .site.over-field .site-nav ul { justify-content: safe center; }
-.site.over-field .muster .logo { top: 74px; }
+.site.over-field .muster { --nav-gap: 74px; }
 .site.info ~ .sound-toggle, .site ~ .sound-toggle { top: 10px; }
 
 .info-head { min-height: clamp(220px, 34vh, 380px); display: grid; align-content: end; gap: 8px; padding: 40px max(20px, 6vw) 30px; background: 50% 50% / cover; position: relative; isolation: isolate; }
@@ -139,13 +139,13 @@
 }
 @media (max-width: 700px) {
   .site-nav { height: 54px; gap: 4px; padding-right: 60px; } .site-nav .home { width: 58px; } .site-nav li a { padding: 15px 9px 13px; font-size: 15px; } .site-nav .forge { display: none; }
-  .site.over-field .muster .logo { top: 62px; }
+  .site.over-field .muster { --nav-gap: 62px; }
   .hall-rail, .army-rail { display: flex; flex-wrap: nowrap; overflow-x: auto; padding-bottom: 8px; } .hall-rail { justify-content: flex-start; } .army-rail li { flex: 0 0 92px; }
   .week { grid-template-columns: minmax(0, 1fr); gap: 2px; } .week dd { margin-bottom: 12px; }
 }
 @media (max-height: 520px) and (orientation: landscape) {
   .site-nav { height: 46px; } .site-nav .home { width: 50px; } .site-nav li a { padding: 11px 10px 9px; font-size: 15px; } .site-nav .forge { min-height: 32px; }
-  .site.over-field .muster .logo { top: 50px; width: 28svh; }
+  .site.over-field .muster { --nav-gap: 50px; }
   .info-head { min-height: 190px; padding-top: 16px; }
   .yard { min-height: 250px; } .yard img { height: 220px; } .hall-figure { height: 260px; }
   .hall-stage, .army-stage, .ledger-body { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }

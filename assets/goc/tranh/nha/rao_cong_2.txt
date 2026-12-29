@@ -1,0 +1,6 @@
+# Ảnh 1: assets/goc/tranh/mau/nha-chinh.png
+# Ảnh 2: assets/goc/tranh/nha/rao_doan_2.png
+# Cỡ: 1168x880
+# Tách nền xong thì lấp lại khung cửa: mô hình tách nền hay đục thủng phần trong cửa.
+
+Draw the main gatehouse of a tribal stronghold as a premium hero building for a top-selling strategy game, with exactly the same lush hand-crafted art quality, richness and charm as the hut in image 1. Image 2 shows the wall it belongs to: use the same materials. It must look alive and organic, not stiff: chunky exaggerated proportions, thick tapered posts that lean slightly, curved rooflines, layered thatch and hide roofs, a deep arched entrance with real depth and a heavy wooden door half open with warm firelight inside, giant curved mammoth tusks framing the arch, a horned beast skull trophy, rope lashings, red zigzag painted bands, hanging gourd lamps, small details, clear big-medium-small shape hierarchy. Compact and tall rather than long and flat: only very short wall stubs on the left and right, cut off cleanly. Seen from the front, looking down at about 38 degrees, orthographic. Plain flat light grey background, no ground patch, no grass, no loose objects in front, only a soft contact shadow. Stone age materials only, no metal, no people, no text. Tier 2, strong: big rounded boulder base, two timber watchtowers with sweeping thatched roofs flanking the arch.

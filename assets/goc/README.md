@@ -24,6 +24,7 @@ Không dùng máy lệnh thì mở file trên trang GitHub rồi bấm nút tả
 | `tranh/linh-vung-dan-thuyen/` | Lính vùng, lính cưỡi, trinh sát, dân, cướp. Ba thuyền đủ 5 hướng: tên trơn là chéo xuống, `_xuong`, `_ngang`, `_cheo_len`, `_len`; ba hướng bên trái lật gương | Chưa vào game. Người làm mẫu dựng 3D, thuyền dùng hình phẳng |
 | `tranh/thu-trum/` | 4 thú, 6 trùm | Chưa vào game, làm mẫu dựng 3D |
 | `tranh/nha/` | Nhà trong trại, đủ các cấp | `assets/cong_trinh/` |
+| `tranh/nha/rao_*` | Tường bao trại ba cấp: cổng, đoạn ngang, đoạn dọc, tháp góc. Gói bằng `art/flux/goi_rao.py` | `assets/cong_trinh/tuong_*`, `assets/canh/rao_*` |
 | `tranh/ban-do/` | Trại, mỏ, hang thú, cây đá, cờ | `assets/canh/` |
 | `tranh/ban-do/be_co`, `be_trai` | Bè kê cờ liên minh và sàn trại nổi trên mặt nước. Vẽ và gói bằng `python art/flux/ve_be.py <isnet.onnx> --ve` | `assets/canh/be_*.webp` |
 | `tranh/ai/` | Ba cửa ải trên bản đồ, đóng và mở (`_mo`). Gói bằng `art/flux/goi_ai.py` | `assets/canh/ai*` |

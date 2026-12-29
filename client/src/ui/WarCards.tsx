@@ -16,7 +16,7 @@ export function activeAlarms(news: readonly AllyNews[], flags: ReadonlyMap<strin
     if (seen.has(n.id)) return false;
     seen.add(n.id);
     if (n.kind === "alarm") return n.arriveAt > now;
-    return n.kind === "burning" && n.until > now && [...flags.values()].some((f) => f.x === n.x && f.y === n.y && f.state === "burning");
+    return n.kind === "burning" && n.until > now && (n.x === undefined || [...flags.values()].some((f) => f.x === n.x && f.y === n.y && f.state === "burning"));
   });
 }
 
@@ -26,7 +26,7 @@ export function AlarmBanner({ alarms, now, onShow, onHide }: { alarms: ReturnTyp
   return (
     <div className="alarm" role="alert">
       <span>{newsText(alarm)} <b>Còn {duration(((alarm.kind === "alarm" ? alarm.arriveAt : alarm.until) - now) / 1000)}.</b>{alarms.length > 1 && ` Và ${alarms.length - 1} báo động khác.`}</span>
-      <button onClick={() => onShow(alarm.x, alarm.y)}>Tới xem</button>
+      {alarm.x !== undefined && <button onClick={() => onShow(alarm.x!, alarm.y!)}>Tới xem</button>}
       <CloseButton onClick={() => onHide(alarm.id)} label="Ẩn báo động" />
     </div>
   );

@@ -56,14 +56,16 @@ export function MiniMap({ client, map, player, units, flags }: { client: GameCli
         g.fill();
         g.stroke();
       };
-      // Địa bàn từng liên minh, vẽ cột cắm sau trước để cột cắm trước đè lên.
-      for (const flag of [...data.current.flags.values()].filter((f) => f.state === "live" || f.state === "burning").sort((a, b) => b.since - a.since)) {
+      // Không đánh dấu liên minh khác, để khỏi bị lần theo mà săn. Vẽ cột cắm sau trước để cột cắm trước đè lên.
+      const own = client.getSnapshot().ally?.id;
+      const flags = [...data.current.flags.values()].filter((f) => f.ally.id === own);
+      for (const flag of flags.filter((f) => f.state === "live" || f.state === "burning").sort((a, b) => b.since - a.since)) {
         g.fillStyle = `${cssColor(flag.ally.color)}99`;
         g.beginPath();
         g.ellipse(toX(flag.x), toY(flag.y), FLAG.radius * scale, FLAG.radius * scale * squash, 0, 0, 7);
         g.fill();
       }
-      for (const flag of data.current.flags.values()) dot(flag.x, flag.y, 2.5, cssColor(flag.ally.color));
+      for (const flag of flags) dot(flag.x, flag.y, 2.5, cssColor(flag.ally.color));
       for (const unit of data.current.units) { const p = client.unitPosition(unit); dot(p.x, p.y, 2.5, "#ffe27a"); }
       dot(player.camp.x, player.camp.y, 4, "#ffffff");
       g.strokeStyle = "#ffffff";

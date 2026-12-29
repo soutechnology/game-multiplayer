@@ -1,0 +1,6 @@
+# Ảnh 1: assets/goc/tranh/nha/rao_cong_2.png (tranh cấp 2)
+# Ảnh 2: assets/goc/tranh/nha/rao_doan_3.png
+# Cỡ: 1168x880
+# Tách nền xong thì lấp lại khung cửa: mô hình tách nền hay đục thủng phần trong cửa.
+
+Image 1 is a finished gatehouse of a tribal stronghold in a strategy game. Draw another upgrade level of this same gatehouse in exactly the same art style, quality, camera and framing, clearly a GATE in a wall and not a house or hut. Plain flat light grey background, no ground patch, no grass, no people, no text, no metal. This is the third, mightiest level: all massive dressed grey stone, two tall round stone towers with battlements and pointed hide-and-thatch roofs with horns, between them a high stone arch bridge with battlements, a huge carved stone beast head over a deep entrance with a heavy closed timber door reinforced with bone, giant mammoth tusks framing it, red and ochre painted bands, fire braziers, short stubs of the stone wall of image 2 on both sides. No large straw house roof.

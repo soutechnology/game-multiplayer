@@ -2788,7 +2788,10 @@ export class World {
     // Bãi và bầy thú cũng chỉ lộ ra cùng với phần đất của chúng.
     const sites = fresh.flatMap(([cx, cy]) => this.sites.inCell(cx, cy)).filter((s) => this.sites.isShown(s, Date.now()));
     if (sites.length) this.sendSites(session, sites);
-    if (fresh.length) this.alliances.showFlags(session);
+    if (fresh.length) {
+      this.alliances.showFlags(session);
+      this.alliances.fogOpened(session.player, fresh);
+    }
   }
 
   private encodeCell(cx: number, cy: number): string {
@@ -2855,7 +2858,7 @@ export class World {
             for (const item of bucket) {
               if (item.checked === session) continue;
               const [dx, dy] = [item.x - ex, item.y - ey];
-              if (dx * dx + dy * dy > reach || item.owner === player.id || (item.hides && item.hides !== player.faction && !scout)) continue;
+              if (dx * dx + dy * dy > reach || !player.explored.hasTile(Math.floor(item.x), Math.floor(item.y)) || item.owner === player.id || (item.hides && item.hides !== player.faction && !scout)) continue;
               item.checked = session;
               visible++;
               const last = seen.get(item.id);
@@ -2898,11 +2901,12 @@ export class World {
     ];
   }
 
-  seesPoint = (player: Player, x: number, y: number, now: number): boolean => this.eyes(player, now).some(([ex, ey, radius]) => Math.hypot(ex - x, ey - y) <= radius);
+  /** Còn mây che thì không thấy gì, dù có nằm trong tầm mắt. */
+  seesPoint = (player: Player, x: number, y: number, now: number): boolean => player.explored.hasTile(Math.floor(x), Math.floor(y)) && this.eyes(player, now).some(([ex, ey, radius]) => Math.hypot(ex - x, ey - y) <= radius);
 
   private canSee(player: Player, owner: Player, unit: Unit, now: number): boolean {
     const hidden = player.faction !== owner.faction && this.isHidden(unit);
-    return this.eyes(player, now).some(([ex, ey, radius, scout]) => Math.hypot(ex - unit.x, ey - unit.y) <= radius && (scout || !hidden));
+    return player.explored.hasTile(Math.floor(unit.x), Math.floor(unit.y)) && this.eyes(player, now).some(([ex, ey, radius, scout]) => Math.hypot(ex - unit.x, ey - unit.y) <= radius && (scout || !hidden));
   }
 
   /** Đạo Leo Tán đứng yên trong rừng, hoặc đoàn Thuyền Sậy đậu sát bờ. Đang đánh nhau thì lộ. */

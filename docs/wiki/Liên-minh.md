@@ -21,20 +21,21 @@ Mỗi cột cờ là một thành lũy nhỏ. Đưa quân tới cờ của liên
 
 | Luật | Con số |
 | --- | --- |
-| Đất quanh mỗi cột | 20 ô |
-| Hai cột nối được với nhau | Cách nhau không quá 40 ô |
-| Cách cột của mình | Ít nhất 12 ô |
-| Cách cột liên minh khác | Ít nhất 21 ô |
-| Số cột | Liên minh cấp 1 được 5, mỗi cấp thêm 3 |
+| Đất quanh mỗi cột | 10 ô |
+| Hai cột nối được với nhau | Cách nhau không quá 20 ô |
+| Cách cột của mình | Ít nhất 6 ô |
+| Cách cột liên minh khác | Ít nhất 11 ô |
+| Số cột | Liên minh cấp 1 được 10, mỗi cấp thêm 4. Nối cờ thêm 2 mỗi cấp |
 | Quân trong thành | 6 đạo, mỗi cấp thêm 2. Thủ trong thành mạnh thêm 20% |
-| Giá | Cột đầu miễn phí. Cột thứ hai 8.000 gỗ, 3.000 đá, mỗi cột sau đắt thêm chừng đó |
-| Thời gian dựng | 30 phút |
+| Giá | Cột đầu miễn phí. Cột thứ hai 2.000 gỗ, 750 đá, mỗi cột sau đắt thêm chừng đó |
+| Thời gian dựng | 15 phút |
 
 - Minh chủ và Phó minh chủ cắm cờ. Cột đầu tiên phải ở vùng nhà của phe mình.
 - Cột sau cắm được cả trên mặt nước, xem [Thuyền và biển](Thuy%E1%BB%81n-v%C3%A0-bi%E1%BB%83n#%C4%91%E1%BA%A5t-bi%E1%BB%83n-c%E1%BB%A7a-li%C3%AAn-minh).
 - Minh chủ và Phó minh chủ tháo được cột không còn cần, trừ cột gốc, để cắm chỗ khác.
 - Mất một cột thì phần đất phía sau, nếu đứt khỏi cột gốc, cũng tắt theo.
-- Cờ mở mây quanh nó cho mọi thành viên. Quân đứng trong đất liên minh được tiếp tế thức ăn.
+- Cờ không tự mở mây. Mây chỉ mở khi trại, quân hay doanh trại của chính bạn đi tới. Ở chỗ còn mây thì không thấy cờ, trại hay quân của bất kỳ ai, kể cả đồng minh. Bản đồ nhỏ và bản đồ thế giới không đánh dấu liên minh khác, để khỏi bị lần theo mà săn.
+- Quân đứng trong đất liên minh được tiếp tế thức ăn.
 - Muốn hạ cờ phe khác, xem [Vùng giữa và chiến tranh](V%C3%B9ng-gi%E1%BB%AFa-v%C3%A0-chi%E1%BA%BFn-tranh).
 
 ## Nghiên cứu chung
@@ -43,11 +44,11 @@ Mỗi lúc một nhánh, mỗi nhánh tối đa 10 cấp.
 
 | Nhánh | Tác dụng | Mỗi cấp |
 | --- | --- | --- |
-| Cấp liên minh | Thêm cờ và thêm chỗ trong thành | +3 cờ, +2 đạo |
+| Cấp liên minh | Thêm cờ và thêm chỗ trong thành | +4 cờ, +2 đạo |
 | Gùi chung | Thu thập trong đất liên minh nhanh hơn | +2% |
 | Kể chuyện chung | Học nhanh hơn khi trại nằm trong đất liên minh | +2% |
 | Tập chung | Luyện lính nhanh hơn khi trại nằm trong đất liên minh | +2% |
-| Nối cờ | Cắm được thêm cột cờ | +1 cột |
+| Nối cờ | Cắm được thêm cột cờ | +2 cột |
 
 Cấp 1 tốn 20.000 thức ăn, 20.000 gỗ, 8.000 đá và 1 giờ. Cấp sau nhân lên theo số cấp.
 

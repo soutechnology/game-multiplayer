@@ -1,4 +1,4 @@
-import { FLAG, type FlagView } from "@game/shared";
+import { FLAG, FOG_CELL, type FlagView } from "@game/shared";
 import type { Graphics } from "pixi.js";
 import { TILE_H, TILE_W } from "./ground.ts";
 
@@ -20,8 +20,9 @@ function cut(span: Span, taken: readonly Span[]): Span[] {
 /**
  * Vẽ đất của mọi liên minh, mỗi liên minh một màu. Chỗ chồng nhau thuộc về cột cắm trước.
  * Đường viền chạy quanh mép ngoài, để các vòng cùng liên minh trông như một vùng liền.
+ * known: ô đã mở mây. Phần đất và đường viền nằm trên mây không được vẽ.
  */
-export function drawTerritory(g: Graphics, flags: readonly FlagView[], lineWidth: number): void {
+export function drawTerritory(g: Graphics, flags: readonly FlagView[], lineWidth: number, known: (x: number, y: number) => boolean): void {
   const { radius } = FLAG;
   const ordered = [...flags].sort((a, b) => a.since - b.since || (a.id < b.id ? -1 : 1));
   const taken = new Map<number, Span[]>();
@@ -39,7 +40,13 @@ export function drawTerritory(g: Graphics, flags: readonly FlagView[], lineWidth
     }
   }
   for (const [color, pieces] of land) {
-    for (const [row, [from, to]] of pieces) g.rect(from * TILE_W, (row / 2) * TILE_H, (to - from) * TILE_W, TILE_H / 2);
+    for (const [row, [from, to]] of pieces) {
+      // Mây mở theo từng khối, nên chỉ cần hỏi mỗi khối một lần.
+      for (let x = from, next; x < to; x = next) {
+        next = Math.min(to, (Math.floor(x / FOG_CELL) + 1) * FOG_CELL);
+        if (known(Math.floor(x), Math.floor(row / 2))) g.rect(x * TILE_W, (row / 2) * TILE_H, (next - x) * TILE_W, TILE_H / 2);
+      }
+    }
     g.fill({ color, alpha: 0.3 });
   }
 
@@ -51,7 +58,7 @@ export function drawTerritory(g: Graphics, flags: readonly FlagView[], lineWidth
       const angle = (i / ARC_STEPS) * Math.PI * 2;
       const x = flag.x + Math.cos(angle) * radius;
       const y = flag.y + Math.sin(angle) * radius;
-      const outside = !hiding.some((f) => Math.hypot(f.x - x, f.y - y) < radius - 0.05);
+      const outside = known(Math.floor(x + 0.5), Math.floor(y + 0.5)) && !hiding.some((f) => Math.hypot(f.x - x, f.y - y) < radius - 0.05);
       const px = (x + 0.5) * TILE_W;
       const py = (y + 0.5) * TILE_H;
       if (!outside) drawing = false;

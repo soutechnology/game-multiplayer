@@ -25,7 +25,7 @@ Bốn điều vẫn giữ: không bán sức mạnh, người chơi 1 giờ mỗ
 | Quây quần | Giúp một việc của đồng minh 2 điểm, tối đa 10 việc một ngày; nhận một chuyến đổi hàng 10 điểm | Chỗ ở cho dân và lính thêm 1% | +20% |
 
 - **Một vòng thu thập** là mọi đạo quân cùng đi một lượt. Trại có ba đạo mà chỉ gửi một đạo thì được một phần ba số điểm.
-- **Thu tài nguyên và dọn bãi:** phần bốn bãi sản xuất làm ra dồn tại bãi, chứa tối đa 48 giờ, bấm một nút là thu hết vào kho. Bãi lương nuôi miệng ăn trong trại trước, chỉ phần dư mới dồn lại; kho cạn thì cả trại và quân ngoài đồng ăn tiếp phần đã dồn. Trại bị hủy hoặc phải nộp cống thì phần ở bãi cũng tính như của trong kho. Lần thu đầu mỗi ngày tính luôn là dọn bãi và được điểm Hái lượm.
+- **Thu tài nguyên và dọn bãi:** phần bốn bãi sản xuất làm ra dồn tại bãi, chứa tối đa 48 giờ, bấm một nút là thu hết vào kho. Bãi lương cũng dồn như ba bãi kia; cả trại và quân ngoài đồng ăn trong kho trước, kho cạn thì ăn tiếp phần đã dồn. Trại bị hủy hoặc phải nộp cống thì phần ở bãi cũng tính như của trong kho. Lần thu đầu mỗi ngày tính luôn là dọn bãi và được điểm Hái lượm.
 - **Giúp đồng minh:** mỗi lần giúp bớt 1% thời gian của việc đó, ít nhất 30 giây. Một việc nhận tối đa 10 lần giúp.
 - 📝 Đào kho và trùm liên minh sẽ cho điểm khi hai phần đó có trong game: đào kho 5 điểm cho Dò đường, trùm 10 điểm cho Quây quần.
 - Mỗi nghề có 20 cấp.
@@ -79,7 +79,7 @@ Từ Bậc Trại 61 thì không thêm quân nữa, chỉ được phần thêm 
 | --- | --- |
 | 0 | Bãi Hái Lượm, Bãi Đốn Gỗ, Bãi Tập Giáo |
 | 2 | Lều Lá Thuốc |
-| 3 | Hàng Rào Cọc |
+| 3 | Hàng Rào Trại |
 | 4 | Bãi Đá, Lửa Hội |
 | 5 | Hố Trữ |
 | 6 | Vòng Kể Chuyện, Bãi Tập Ném |
@@ -90,7 +90,7 @@ Từ Bậc Trại 61 thì không thêm quân nữa, chỉ được phần thêm 
 - Mỗi nhà có ba cỡ: nhỏ, vừa, lớn. Nhà nhỏ làm được 50%, nhà vừa 75%, nhà lớn 100% công suất theo Bậc Trại. Lều Thủ Lĩnh, Lửa Hội và Đá Khắc Tên chỉ có một cỡ.
 - **Cỡ vừa** mở khi nghề liên quan tới cấp 3, hoặc trại tới Bậc Trại 15. **Cỡ lớn** mở khi nghề đó tới cấp 7, hoặc trại tới Bậc Trại 36. Có hai đường nên không ai bị kẹt.
 - Vòng Kể Chuyện cỡ nhỏ thì học lâu gấp đôi, cỡ vừa lâu gấp 1,33 lần cỡ lớn.
-- Hàng Rào Cọc không còn là điều kiện để trại lớn lên.
+- Hàng Rào Trại không còn là điều kiện để trại lớn lên.
 
 Giá nới bằng giá dưới đây nhân hệ số của từng nhà ở [Cày cuốc](cay-cuoc.md#hệ-số-công-trình-khác):
 
@@ -102,7 +102,7 @@ Giá nới bằng giá dưới đây nhân hệ số của từng nhà ở [Cày
 | Nghề | Nhà liên quan |
 | --- | --- |
 | Hái lượm | Bãi Hái Lượm, Bãi Đốn Gỗ, Bãi Đá, Hố Đá Lửa, Hố Trữ |
-| Săn đánh | Bãi Tập Giáo, Bãi Tập Ném, Bãi Thuần Thú, Hàng Rào Cọc |
+| Săn đánh | Bãi Tập Giáo, Bãi Tập Ném, Bãi Thuần Thú, Hàng Rào Trại |
 | Chế tác | Vòng Kể Chuyện |
 | Quây quần | Lều Lá Thuốc |
 
