@@ -14,6 +14,7 @@ TUONG = dict(
     bui_cu_moc=(2.1, [('r', .74, .15, (-1, .07), (0, .2), 'nam')]),
     lam_truc_vi=(1.9, [('r', 1.2, .40, None, (.3, .5), 'dung')]),
 )
+GIU = .75  # giữ 75% số mặt Tripo, bản gốc còn nguyên ở assets/goc
 MODE = dict(dung=(1, 'Idle_Loop'), di=(1, 'Walk_Loop'), danh=(1, 'Sword_Attack'), trung=(1, 'Hit_Chest'), guc=(1, 'Death01'))
 
 def mon(tep, dai, u, phan, can):
@@ -24,7 +25,7 @@ def mon(tep, dai, u, phan, can):
         h = bmesh.new(); h.from_mesh(o.data); bmesh.ops.delete(h, geom=[q for q in h.verts if not phan[0] < q.co.y < phan[1]], context='VERTS'); h.to_mesh(o.data); h.free()
     P = np.array([q.co for q in o.data.vertices]); lo, hi = P.min(0), P.max(0); cao = hi[2] - lo[2]; c = P[(P[:, 2] >= lo[2] + can[0] * cao) & (P[:, 2] <= lo[2] + can[1] * cao)]; cx, cy = (c.min(0) + c.max(0))[:2] / 2
     o.data.transform(Matrix.Scale(dai / cao, 4) @ Matrix.Translation((-cx, -cy, -(lo[2] + u * cao))))
-    bpy.context.view_layer.objects.active = o; m = o.modifiers.new('g', 'DECIMATE'); m.ratio = min(1, 2500 / max(1, len(o.data.polygons))); bpy.ops.object.modifier_apply(modifier='g')
+    bpy.context.view_layer.objects.active = o; m = o.modifiers.new('g', 'DECIMATE'); m.ratio = GIU; bpy.ops.object.modifier_apply(modifier='g')
     return o
 
 def xuat(ma, RA):
@@ -36,11 +37,11 @@ def xuat(ma, RA):
     bpy.ops.object.mode_set(mode='OBJECT')
     # Một ảnh chung cho mọi món: các món cắt từ cùng một tệp nên dùng chung ảnh màu.
     goc = vk[0].data.materials[0]; anh = next(q.image for q in goc.node_tree.nodes if q.type == 'TEX_IMAGE' and q.outputs[0].links and any(l.to_socket.name == 'Base Color' for l in q.outputs[0].links))
-    m = bpy.data.materials.new('do'); m.use_nodes = True; p = m.node_tree.nodes['Principled BSDF']; t = m.node_tree.nodes.new('ShaderNodeTexImage'); t.image = anh; m.node_tree.links.new(t.outputs[0], p.inputs['Base Color']); p.inputs['Roughness'].default_value = .85; anh.scale(512, 512); anh.pack()
+    m = bpy.data.materials.new('do'); m.use_nodes = True; p = m.node_tree.nodes['Principled BSDF']; t = m.node_tree.nodes.new('ShaderNodeTexImage'); t.image = anh; m.node_tree.links.new(t.outputs[0], p.inputs['Base Color']); p.inputs['Roughness'].default_value = .85; anh.scale(1024, 1024); anh.pack()
     for i, o in enumerate(vk):
         o.data.materials.clear(); o.data.materials.append(m); o.vertex_groups.clear(); o.vertex_groups.new(name=f'do_{i}').add(list(range(len(o.data.vertices))), 1, 'REPLACE'); o.parent = a; o.modifiers.new('a', 'ARMATURE').object = a
     for o in vk: o.select_set(False)
-    xc.nhe(n, min(1, 16000 / len(n.luoi.data.polygons)), 1024)
+    xc.nhe(n, GIU, 2048)
     a.animation_data_create(); [setattr(q, 'rotation_mode', 'QUATERNION') for q in a.pose.bones]
     for dt, (bo, ten) in MODE.items():
         d = D.K[bo].dai(ten)
