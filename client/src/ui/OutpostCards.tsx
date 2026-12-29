@@ -75,13 +75,13 @@ export function OutpostCard({ outpost, units, camp, now, pace, run, nameOf, onDi
 
 /** Doanh trại của người khác. */
 export function OtherOutpost({ other, ally, player, guarded, now, attack, onClose }: { other: OtherEntity; ally: AllyState | null; player: PlayerInfo; guarded: boolean; now: number; attack: React.ReactNode; onClose: () => void }) {
-  const enemy = other.faction !== player.faction && !friendly(other.tag, ally);
+  const enemy = !friendly(other.tag, ally);
   const war = isWarLand(other.x, other.y);
   return (
     <div className="target">
       <header><h2>Doanh trại của {other.tag ? `[${other.tag}] ` : ""}{other.name}</h2><CloseButton onClick={onClose} /></header>
       <p>{(other.readyAt ?? 0) > now ? "Đang dựng dở. " : ""}{guarded ? "Có quân đang nghỉ bên trong." : "Không thấy quân bên trong."}</p>
-      {!enemy ? <p className="muted">Doanh trại cùng phe hoặc đồng minh, không phá được.</p> : !war ? <p className="muted">Doanh trại ở vùng an toàn, không ai phá được.</p> : (
+      {!enemy ? <p className="muted">Doanh trại cùng liên minh hoặc đồng minh, không phá được.</p> : !war ? <p className="muted">Doanh trại ở vùng an toàn, không ai phá được.</p> : (
         <><p className="muted">{guarded ? "Phải đánh thắng quân bên trong thì mới đốt được. Quân giữ đánh mạnh hơn nhờ có cọc rào." : "Tới nơi là đốt được ngay."}</p>{attack}</>
       )}
     </div>

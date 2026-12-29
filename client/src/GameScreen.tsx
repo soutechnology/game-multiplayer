@@ -203,7 +203,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
         if (!other) return;
         const [x, y] = [Math.floor(other.x), Math.floor(other.y)];
         // Quân phe khác đang đứng trên mỏ lớn thì mở khung mỏ: ở đó có cả thám thính lẫn đánh cướp.
-        const mine = other.kind === "army" && !other.duel && other.faction !== player.faction && other.vx === 0 && other.vy === 0
+        const mine = other.kind === "army" && !other.duel && !friendly(other.tag, ally) && other.vx === 0 && other.vy === 0
           ? [...client.sites.values()].find((s) => s.kind === "node" && s.mine && !s.mine.sea && s.x === x && s.y === y) : undefined;
         setTarget(mine ? { x, y, siteId: mine.id } : { x, y, siteId: null, otherId: id });
       },
@@ -956,7 +956,7 @@ function TargetCard({ spiral, passes, seasonEndsAt, rings, target, site, flag, c
   /** Đoàn thuyền chở quân đang đậu sát chỗ này, để cho quân đổ bộ. */
   const carriers = tile === undefined || !isPassable(tile) ? [] : [...boats, ...wings].filter((u) => u.army!.cargo && !u.march && from(u) <= NAVY.reach + 0.9);
   /** Đạo quân phe khác đang đứng ngay trên bãi hoặc mỏ này. */
-  const squatters = site ? [...client.others.values()].filter((o) => o.kind === "army" && o.faction !== player.faction && o.vx === 0 && o.vy === 0 && !o.halted && Math.floor(o.x) === site.x && Math.floor(o.y) === site.y) : [];
+  const squatters = site ? [...client.others.values()].filter((o) => o.kind === "army" && !friendly(o.tag, ally) && o.vx === 0 && o.vy === 0 && !o.halted && Math.floor(o.x) === site.x && Math.floor(o.y) === site.y) : [];
   const raids = squatters.map((o) => {
     const name = o.tag ? `[${o.tag}] ${o.name}` : o.name;
     if (!isWarLand(o.x, o.y)) return <p key={o.id} className="muted">Quân của {name} đang ở đây. Đây là vùng an toàn, không đánh cướp được.</p>;
@@ -1062,7 +1062,7 @@ function TargetCard({ spiral, passes, seasonEndsAt, rings, target, site, flag, c
     );
   }
   if (other) {
-    const enemy = other.kind === "army" && other.faction !== player.faction && !friendly(other.tag, ally) && isWarLand(other.x, other.y);
+    const enemy = other.kind === "army" && !friendly(other.tag, ally) && isWarLand(other.x, other.y);
     const still = other.vx === 0 && other.vy === 0 && !other.halted;
     const afloat = other.look !== undefined && isShip(other.look);
     const aloft = other.look !== undefined && isFlyer(other.look);
@@ -1074,7 +1074,7 @@ function TargetCard({ spiral, passes, seasonEndsAt, rings, target, site, flag, c
         <header><h2>{other.kind === "camp" ? "Trại" : afloat ? "Thuyền" : aloft ? "Quân bay" : "Quân"} của {name}</h2><CloseButton onClick={onClose} /></header>
         <OtherInfo other={other} ally={ally} camp={camp} player={player} run={run} />
         {battle ?? <DeclareCard tribute={tributes.find((t) => `camp:${t.payer.id}` === other.id || (t.payer.id === player.id && t.to.tag === other.tag)) ?? null} other={other} ally={ally} camp={camp} player={player} now={now} pace={pace} run={run} />}
-        {other.kind === "camp" && !siege && other.faction !== player.faction && !friendly(other.tag, ally) && isWarLand(other.x, other.y) && (other.camp?.safeUntil ?? 0) <= now && other.camp?.siege == null && <>
+        {other.kind === "camp" && !siege && !friendly(other.tag, ally) && isWarLand(other.x, other.y) && (other.camp?.safeUntil ?? 0) <= now && other.camp?.siege == null && <>
           <p className="muted">Cướp trại: thắng đội giữ trại thì lính khiêng về phần của cải nằm ngoài Hố Trữ, được bao nhiêu tùy sức chở. Đánh liên tiếp được. Đi cướp thì mất khiên và bảo vệ người mới.</p>
           <button className="primary" onClick={() => onDispatch({ title: `Cướp trại của ${name}`, plunder: other.id.slice("camp:".length), grounded: true, attacking: true, crew: ids(waiting) })}><Icon name="tan_cong" />Chọn quân đi cướp trại</button>
         </>}
