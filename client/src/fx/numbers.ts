@@ -1,4 +1,5 @@
 import { BitmapText, Container } from "pixi.js";
+import { magnified } from "../show.ts";
 import { lively, quality } from "./quality.ts";
 
 interface Pop { text: BitmapText; x: number; y: number; drift: number; born: number; unit: number; big: boolean }
@@ -33,7 +34,7 @@ export class Numbers {
     const { sum } = tally;
     tally.sum = 0;
     tally.since = seconds;
-    if (sum > 0) this.pop(x, y, `-${sum}`, big, unit, seconds, side);
+    if (sum > 0) this.pop(x, y, `-${magnified(sum)}`, big, unit, seconds, side);
   }
 
   update(seconds: number): void {

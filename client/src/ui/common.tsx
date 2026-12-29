@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 import { MOVE_ORDER, BUILDING, GOODS, GOOD_NAME, GROUND_NAME, REGION, marksOf, regionsWith, stockOf, type AllyLine, type Bag, type Building, type CampState, type Faction, type Good, type Goods, type Material, type CombatStats, type LearnRules } from "@game/shared";
 import { reducedMotion } from "../fx/motion.ts";
 import type { GameClient, Order } from "../net.ts";
+import { SHOW } from "../show.ts";
 
 /** Gửi lệnh, có lỗi thì hiện cho người chơi. Trả về true khi lệnh thành công. */
 export type Run = (order: Order) => Promise<boolean>;
@@ -175,7 +176,7 @@ export function Slider({ value, max, onChange, label }: { value: number; max: nu
 /** Năm chỉ số chiến đấu của một người lính hay một con thú. */
 export function StatRow({ stats }: { stats: CombatStats }) {
   const cells = [["Tấn công", stats.attack], ["Tốc độ đánh", stats.rate], ["Giáp", stats.armor], ["Xuyên giáp", stats.pierce], ["Máu", stats.hp]] as const;
-  return <dl className="stats">{cells.map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{short.format(value)}</dd></div>)}</dl>;
+  return <dl className="stats">{cells.map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{short.format(name === "Tốc độ đánh" ? value : value * SHOW)}</dd></div>)}</dl>;
 }
 
 export const OUT_OF_REACH = "Chỗ này ngoài tầm cứu của trại chính và doanh trại: lính gục là mất luôn. Dựng một doanh trại gần đó trước.";

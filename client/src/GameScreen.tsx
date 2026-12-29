@@ -56,6 +56,7 @@ import { BandCard, CartCard, MealQuestion, RegionCard } from "./ui/SpiralCards.t
 import { DeclareCard, LeaveButton, SiegeBanner, SiegePanel, holding, middleWarning } from "./ui/SiegeCards.tsx";
 import { SHORE_HINT } from "./ui/shore.ts";
 import { AlarmBanner, FlagInfo, LandActions, OtherInfo, activeAlarms, canPlant, flagStance } from "./ui/WarCards.tsx";
+import { magnified } from "./show.ts";
 
 interface Target { x: number; y: number; siteId: string | null; flagId?: string; outpostId?: string; otherId?: string; siegeId?: string; region?: Region; bossId?: string; /** Tướng vừa bấm vào ở trận Song Tướng Bùn. */ spot?: number; pass?: { gate: Faction; ring: Ring }; /** Trại của chính mình. */ home?: true }
 /** Nơi đạo quân sắp đi tới. fleet: đi bằng thuyền. raid: đánh đạo quân này của người khác. */
@@ -674,9 +675,9 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
 
       <header className="top">
         <div className="top-row">
-          <button className={`who ${player.faction}`} onClick={() => setPanel({ kind: "building", building: "nha_chinh" })} aria-label={`${player.name}, phe ${FACTION_NAME[player.faction]}, Bậc Trại ${marksOf(camp)}, lực chiến ${num(power)}`}>
+          <button className={`who ${player.faction}`} onClick={() => setPanel({ kind: "building", building: "nha_chinh" })} aria-label={`${player.name}, phe ${FACTION_NAME[player.faction]}, Bậc Trại ${marksOf(camp)}, lực chiến ${magnified(power)}`}>
             <span className="face"><img src={`/tuong/${player.leader}.webp`} alt="" /><b>{marksOf(camp)}</b></span>
-            <span className="about"><strong>{player.name}</strong><span><Icon name="tan_cong" size={18} />{num(power)}</span></span>
+            <span className="about"><strong>{player.name}</strong><span><Icon name="tan_cong" size={18} />{magnified(power)}</span></span>
           </button>
           <div className="kho-tren">
             <ul className="resources">
