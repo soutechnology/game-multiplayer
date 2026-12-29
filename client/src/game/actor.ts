@@ -435,10 +435,10 @@ export class Actor extends Container {
     const key = `${wide}:${this.top}`;
     if (key === this.rageKey) return;
     this.rageKey = key;
-    // Nằm dưới thanh thể lực, thanh này đã sát ngay dưới thanh máu.
-    const y = this.top + 20;
-    this.rage.clear().roundRect(-width / 2 - 2, y - 2, width + 4, 13, 6).fill({ color: 0x26303d, alpha: 0.9 });
-    if (wide > 0) this.rage.roundRect(-width / 2, y, Math.max(6, wide), 9, 4.5).fill(wide >= width * 0.85 ? 0xffd23a : 0xff7a1a);
+    // Cùng khung và bề dày với thanh thể lực, nằm sát ngay dưới nó.
+    const y = this.top + 19;
+    this.rage.clear().roundRect(-width / 2 - 2, y - 1, width + 4, 7, 3).fill({ color: 0x26303d, alpha: 0.9 });
+    if (wide > 0) this.rage.roundRect(-width / 2, y, Math.max(3, wide), 5, 2).fill(wide >= width * 0.85 ? 0xffd23a : 0xff7a1a);
   }
 
   place(x: number, y: number, vx: number, vy: number, seconds: number): void {

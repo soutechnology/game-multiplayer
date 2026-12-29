@@ -1,4 +1,4 @@
-import { AIR, ALPHA, BATTLE, RAGE_BEATS, RAGE_OPENING, BEAST, BEAST_LEVELS, BEAST_TIER, BOND, BRANCH, NAVY, PEOPLE, REGIONAL, TRAIT, isFlyerRole, isRegional, type Beast, type CombatStats, type General, type Ground, type Role, type Tier, type Troop, SHORE, isShipRole, isShooter } from "./balance.ts";
+import { AIR, ALPHA, BATTLE, RAGE, BEAST, BEAST_LEVELS, BEAST_TIER, BOND, BRANCH, NAVY, PEOPLE, REGIONAL, TRAIT, isFlyerRole, isRegional, type Beast, type CombatStats, type General, type Ground, type Role, type Tier, type Troop, SHORE, isShipRole, isShooter } from "./balance.ts";
 import { bondOf, leadBonus, orderOf, nenOf, orderPower, soloTroops, type LeadSide } from "./leaders.ts";
 import { gearShare } from "./gear.ts";
 import { tuning, type Tuning } from "./tuning.ts";
@@ -26,6 +26,8 @@ export interface BattleResult {
   loss: number;
   /** Lệnh tướng đã ra trong trận. side 0 là bên công. */
   orders: BattleOrder[];
+  /** Thanh nộ [mình, địch] sau từng nhịp, từ 0 tới 1. */
+  rage: [number, number][];
   /** Bên nào đã vỡ trận lúc trận dừng: [công, thủ]. Cả hai false là đánh hết số nhịp. */
   broke: [boolean, boolean];
   /** Trận bị dừng giữa chừng: không bên nào thắng. */
@@ -43,7 +45,7 @@ export function cutBattle(result: BattleResult, start: readonly [number, number]
   const share = start[0] > result.left ? Math.min(1, Math.max(0, start[0] - left) / (start[0] - result.left)) : 0;
   const fallen = Object.fromEntries(Object.entries(result.fallen).map(([k, n]) => [k, Math.floor(n! * share)]).filter(([, n]) => n));
   return {
-    won: false, beats, history, fallen, left, enemyLeft, loss: result.loss * share, broke: [false, false], truce: true,
+    won: false, beats, history, rage: result.rage.slice(0, beats), fallen, left, enemyLeft, loss: result.loss * share, broke: [false, false], truce: true,
     orders: result.orders.filter((o) => o.beat <= beats), ...(result.revived && { revived: Math.floor(result.revived * share) }),
   };
 }
@@ -59,19 +61,6 @@ export function lossReason({ broke: [mine, theirs], loss }: BattleEnd, solo = fa
   return `Đánh hết ${maxBeats} nhịp mà chưa phá được đối thủ (${half}). Người đi đánh phải làm địch vỡ trận mới thắng.`;
 }
 export interface BattleOrder { side: 0 | 1; general: General; beat: number }
-
-/**
- * Thanh nộ sau chừng này nhịp đánh, tính được cả phần lẻ. duration: số nhịp lệnh có hiệu lực.
- * Đầu trận nộ chạy đầy ngay trong nhịp 1 nên lệnh có tác dụng từ nhịp đó, rồi cứ RAGE_BEATS nhịp đầy một lần.
- * fill từ 0 tới 1. casting: lệnh đang có tác dụng.
- */
-export function rageAt(beats: number, duration: number): { fill: number; casting: boolean } {
-  const since = beats % RAGE_BEATS;
-  const fill = beats < RAGE_OPENING ? beats / RAGE_OPENING
-    : beats < RAGE_BEATS ? (beats - RAGE_OPENING) / (RAGE_BEATS - RAGE_OPENING)
-    : since / RAGE_BEATS;
-  return { fill, casting: since < duration };
-}
 
 /** Quân thật sự vào trận: tướng đi một mình thì tính như một tốp lính. */
 export const fighters = ({ troops, lead }: BattleSide): Troops => (countTroops(troops) || !lead ? troops : soloTroops(lead));
@@ -160,19 +149,18 @@ export function fightGroup(parties: readonly Party[], theirs: BattleSide, ground
     const breakAt = t.rules.breakAt
       // Tài giữ quân hạ mốc vỡ trận đúng chừng đó điểm so với mốc chung, dù mốc chung được chỉnh.
       - (hasTrait(army.troops, "goi_trieu") ? BATTLE.breakAt - TRAIT.breakAt : hasTrait(army.troops, "dieu_lon") ? BATTLE.breakAt - AIR.breakAt : 0) - (army.hold ?? 0);
-    return { given, army, join, lines, start: total(lines), breakAt, history: [] as [number, number][], fled: false, fledAt: 0, nets: hasTrait(army.troops, "tha_luoi"), hooked: hasTrait(army.troops, "be_moc") };
+    return { given, army, join, lines, start: total(lines), breakAt, history: [] as [number, number][], rage: 0, casting: 0, casts: [] as number[], gauge: [] as number[], fled: false, fledAt: 0, nets: hasTrait(army.troops, "tha_luoi"), hooked: hasTrait(army.troops, "be_moc") };
   };
   type Unit = ReturnType<typeof unit>;
   const attackers = parties.map((p) => unit(p.side, p.join));
   const defender = unit(theirs, 0);
   let beat = 0;
   const share = (u: Unit) => total(u.lines) / u.start;
-  /** Sức của lệnh này ở nhịp đang đánh, 0 nếu bên đó không có hoặc lệnh không còn hiệu lực. Thanh nộ tính từ lúc đạo đó vào trận. */
+  /** Sức của lệnh này ở nhịp đang đánh, 0 nếu bên đó không có hoặc lệnh không còn hiệu lực. */
   const order = (u: Unit, general: General) => {
     const { lead } = u.army;
     if (!lead) return 0;
-    const { beats } = t.leader[lead.chief.id];
-    return beats > 0 && rageAt(beat - u.join, beats).casting ? orderOf(lead, general, t) : 0;
+    return u.casting > 0 ? orderOf(lead, general, t) : 0;
   };
   /** u đang bị foes giữ lại, chưa rút được. */
   const held = (u: Unit, foes: readonly Unit[]) => foes.some((f) => order(f, "trinh_bach_lang") > 0 || (f.hooked && beat - u.join < NAVY.hookBeats));
@@ -200,6 +188,14 @@ export function fightGroup(parties: readonly Party[], theirs: BattleSide, ground
   while (beat < last) {
     const active = attackers.filter((u) => u.join <= beat && !u.fled);
     const crowd = active.reduce((n, u) => n + total(u.lines), 0);
+    // Nộ đầy từ nhịp trước thì nhịp này tung chiêu.
+    for (const u of [...active, defender]) {
+      const { lead } = u.army;
+      if (!lead || u.rage < 1 || t.leader[lead.chief.id].beats <= 0 || orderPower(lead, t) <= 0) continue;
+      u.rage = 0;
+      u.casting = t.leader[lead.chief.id].beats;
+      u.casts.push(beat + 1);
+    }
     // Tính hết đòn của hai bên trước khi trừ, vì đánh cùng lúc.
     const out = active.map((u) => ({ u, dealt: blows(u, defender), taken: blows(defender, u), weight: total(u.lines) / crowd }));
     const before = [defender, ...active].map((u) => [u, u.lines.map((l) => l.count)] as const);
@@ -211,9 +207,21 @@ export function fightGroup(parties: readonly Party[], theirs: BattleSide, ground
     }
     for (const u of active) u.fled = broken(u, [defender]);
     defender.fled = broken(defender, active);
+    // Tích nộ. Đang tung chiêu thì nộ chưa tích.
+    const lost = new Map(before.map(([u, had]) => [u, had.reduce((n, count, i) => n + count - u.lines[i]!.count, 0)]));
+    const attackersLost = active.reduce((n, u) => n + lost.get(u)!, 0) / active.reduce((n, u) => n + u.start, 0);
+    for (const u of [...active, defender]) {
+      if (u.casting > 0) u.casting--;
+      else if (u.army.lead) {
+        const own = lost.get(u)! / u.start;
+        const dealt = u === defender ? attackersLost : lost.get(defender)! / defender.start;
+        u.rage = Math.min(1, u.rage + RAGE.beat + RAGE.loss * (own + dealt));
+      }
+    }
     beat++;
     for (const u of active) if (u.fled) u.fledAt = beat;
     const there = attackers.filter((u) => u.join < beat && !u.fled);
+    for (const u of [...attackers, defender]) u.gauge.push(Math.round(u.rage * 1_000) / 1_000);
     for (const u of attackers) u.history.push([standing(u.lines), standing(defender.lines)]);
     defender.history.push([standing(defender.lines), there.reduce((n, u) => n + standing(u.lines), 0)]);
     if (defender.fled || attackers.every((u) => u.fled)) break;
@@ -238,13 +246,8 @@ export function fightGroup(parties: readonly Party[], theirs: BattleSide, ground
       won,
       beats: beat, history, fallen, ...(revived > 0 && { revived }), broke: [u.fled, enemyFled],
       left: solo ? standing(u.lines) : u.start - countTroops(fallen), loss: 1 - share(u), enemyLeft,
-      orders: [u, ...foes].flatMap((each, i) => {
-        const { lead } = each.army;
-        if (!lead || t.leader[lead.chief.id].beats <= 0 || orderPower(lead, t) <= 0) return [];
-        const casts: BattleOrder[] = [];
-        for (let cast = 1; each.join + cast <= beat; cast += RAGE_BEATS) casts.push({ side: i ? 1 : 0, general: lead.chief.id, beat: each.join + cast });
-        return casts;
-      }),
+      orders: [u, ...foes].flatMap((each, i) => each.casts.map((at): BattleOrder => ({ side: i ? 1 : 0, general: each.army.lead!.chief.id, beat: at }))),
+      rage: u.gauge.map((mine, i): [number, number] => [mine, foes[0]?.gauge[i] ?? 0]),
     };
   };
   // Mã Phi Vân đuổi theo: địch thua chạy thì gục thêm một phần quân còn đứng.

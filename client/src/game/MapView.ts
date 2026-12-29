@@ -3,7 +3,7 @@ import { Viewport } from "pixi-viewport";
 import {
   type Faction, type FerryTransfer,
   type Ring,
-  PASS, PASS_NAME, type PassView, BEAST, CHUNK, FLAG, FOG_CELL, GENERAL, RING, RINGS, SIEGE, countTroops, facePoint, isSolo, leaderHp, marchAt, meterAt, supply, ringAt, wallLeft, type BattleView, type BossView, type Disaster, type General, type Building, type FlagView, type OtherEntity, type OwnUnit, type Site, barrierAt, OUTPOST, Tile, RAGE_OPENING, rageAt, tuning, cargoCount } from "@game/shared";
+  PASS, PASS_NAME, type PassView, BEAST, CHUNK, FLAG, FOG_CELL, GENERAL, RING, RINGS, SIEGE, countTroops, facePoint, isSolo, leaderHp, marchAt, meterAt, supply, ringAt, wallLeft, type BattleView, type BossView, type Disaster, type General, type Building, type FlagView, type OtherEntity, type OwnUnit, type Site, barrierAt, OUTPOST, Tile, tuning, cargoCount } from "@game/shared";
 import { audio, roarOf, type Sound } from "../fx/audio.ts";
 import { reducedMotion } from "../fx/motion.ts";
 import { Numbers } from "../fx/numbers.ts";
@@ -1377,7 +1377,7 @@ export class MapView {
         const shouts = shoutsAt(task.battle, task.since, task.until, now, [army.leaders?.chief, task.kind === "duel" ? task.foe.leader : undefined]);
         if (actor.shout(shouts[0], seconds)) this.callOrder(actor, shouts[0]!, boost, 1);
         actor.setVitals(null, meterAt(army.vigor, now, pace) / 100);
-        actor.setRage(rageNow(task.battle, army.leaders?.chief, task.since, task.until, now));
+        actor.setRage(rageNow(task.battle, 0, army.leaders?.chief, task.since, task.until, now));
         const id = `foe:${unit.id}`;
         present.add(id);
         const foe = this.actor(id, { code: enemy.code, faction: enemy.faction, squad: !(task.kind === "duel" && task.foe.solo), label: "", own: false, leader: task.kind === "duel" ? task.foe.leader : undefined });
@@ -1386,7 +1386,7 @@ export class MapView {
         foe.setVitals(null, enemyVitals ? meterAt(enemyVitals.vigor, now, pace) / 100 : null);
         fighters++;
         this.popLoss(id, foe, foe.fight(at.x, at.y, FIGHT_GAP * boost, seconds, { flow: flow[1], start: theirs, end: end[1], lost: lost[1], sinceStrike, strike }), theirs, seconds, task.kind === "duel" && task.foe.solo ? 100 : 0);
-        foe.setRage(rageNow(task.battle, task.kind === "duel" ? task.foe.leader : undefined, task.since, task.until, now));
+        foe.setRage(rageNow(task.battle, 1, task.kind === "duel" ? task.foe.leader : undefined, task.since, task.until, now));
         foe.caption = `${fled(counts[1], theirs, end[1])}${task.kind === "duel" && task.foe.solo ? `${enemy.name} ${magnified((counts[1] / Math.max(1, theirs)) * 100)} máu` : `${enemy.name} ${magnified(counts[1])} máu`}`;
         if (foe.shout(shouts[1], seconds)) this.callOrder(foe, shouts[1]!, boost, -1);
         const battle = `${unit.id}:${task.since}`;
@@ -1400,7 +1400,7 @@ export class MapView {
           const height = this.viewport.screenHeight;
           if (screenY() > height - Math.min(CARDS, height * 0.4) && screenY() <= height) this.viewport.moveCenter(this.viewport.center.x, at.y * TILE_H);
         }
-        if (this.active && chief && this.cues.called(battle, orderAt(task.battle, chief, task.since, task.until), now)) this.events.onOrder(chief);
+        if (this.active && chief && this.cues.called(battle, orderAt(task.battle, task.since, task.until), now)) this.events.onOrder(chief);
         this.battleEffects(battle, task.since, now, strike, at.x, at.y, boost, [actor.code, enemy.code], task.kind === "fight" ? roarOf(task) : undefined);
         continue;
       }
@@ -1452,7 +1452,7 @@ export class MapView {
         const spot = this.client.others.get(near!) ?? this.client.others.get(far!) ?? other;
         fighters++;
         this.popLoss(other.id, actor, actor.fight(spot.x, spot.y, (other.id === near ? -1 : 1) * FIGHT_GAP * boost, seconds, { flow: flow[0], start: battle.start[0], end: end[0], lost: lost[0], sinceStrike, strike }), battle.start[0], seconds, other.solo ? 100 : 0);
-        actor.setRage(rageNow(battle, other.leader, since, until, now));
+        actor.setRage(rageNow(battle, 0, other.leader, since, until, now));
         actor.caption = `${other.tag ? `[${other.tag}]` : other.name} ${other.solo ? `${magnified((counts[0] / Math.max(1, battle.start[0])) * 100)} máu` : `${magnified(counts[0])} máu`}`;
         const order = shoutsAt(battle, since, until, now)[0];
         if (actor.shout(order, seconds)) this.callOrder(actor, order!, boost, other.id === near ? 1 : -1);
@@ -1768,28 +1768,29 @@ function drawRings(g: Graphics, width: number, chasms: boolean): void {
 /** Thanh máu cạn là vỡ trận dù số lính còn nhiều, nên ghi rõ cạnh con số. */
 const fled = (count: number, start: number, end: number) => (fightLeft(count, start, end) === 0 ? "Vỡ trận! " : "");
 
-/** Thanh nộ của một chủ tướng lúc này, null khi tướng không có lệnh tính theo nhịp. */
-function rageNow(battle: BattleView, chief: General | undefined, since: number, until: number, now: number): { fill: number; casting: boolean } | null {
-  const duration = chief ? tuning().leader[chief].beats : 0;
-  const beats = Math.max(0, Math.min(1, (now - since) / Math.max(1, until - since))) * battle.history.length;
-  return duration > 0 ? rageAt(beats, duration) : null;
+/** Thanh nộ của một bên lúc này, chạy mượt giữa hai nhịp. null khi bên đó không có chủ tướng. side 0 là mình. */
+function rageNow(battle: BattleView, side: 0 | 1, chief: General | undefined, since: number, until: number, now: number): { fill: number } | null {
+  if (!chief || !battle.rage?.length) return null;
+  const at = Math.max(0, Math.min(1, (now - since) / Math.max(1, until - since))) * battle.rage.length;
+  const beat = Math.min(battle.rage.length - 1, Math.floor(at));
+  const from = beat ? battle.rage[beat - 1]![side] : 0;
+  return { fill: from + (battle.rage[beat]![side] - from) * (at - beat) };
 }
 
 /** Tên lệnh tướng hai bên đang hô lúc này, null khi không có. */
 function shoutsAt(battle: BattleView, since: number, until: number, now: number, chiefs: readonly [(General | undefined)?, (General | undefined)?] = []): [string | null, string | null] {
   const beat = ((now - since) / Math.max(1, until - since)) * battle.history.length + 1;
   const of = (side: 0 | 1) => {
-    // Lệnh đầu trận đợi thanh nộ chạy đầy rồi mới hô.
-    const order = battle.orders?.find((o) => o.side === side && beat >= o.beat + (o.beat === 1 ? RAGE_OPENING : 0) && beat < o.beat + 1.2);
+    const order = battle.orders?.find((o) => o.side === side && beat >= o.beat && beat < o.beat + 1.2);
     return order ? GENERAL[order.general].order : null;
   };
   return [of(0), of(1)];
 }
 
-/** Lúc chủ tướng của mình cất tiếng ra lệnh. Lệnh không tính theo nhịp thì hô ngay đầu trận. null: trận xong trước khi kịp ra lệnh. */
-function orderAt(battle: BattleView, chief: General, since: number, until: number): number | null {
-  const beat = battle.orders?.find((o) => o.side === 0)?.beat ?? (GENERAL[chief].beats === 0 ? 1 : null);
-  return beat === null ? null : since + ((beat - 1 + (beat === 1 && GENERAL[chief].beats > 0 ? RAGE_OPENING : 0)) / Math.max(1, battle.history.length)) * (until - since);
+/** Lúc chủ tướng của mình cất tiếng ra lệnh. null: trận xong trước khi kịp ra lệnh. */
+function orderAt(battle: BattleView, since: number, until: number): number | null {
+  const beat = battle.orders?.find((o) => o.side === 0)?.beat;
+  return beat === undefined ? null : since + ((beat - 1) / Math.max(1, battle.history.length)) * (until - since);
 }
 
 const titled = (tag: string | null | undefined, name: string) => (tag ? `[${tag}] ${name}` : name);

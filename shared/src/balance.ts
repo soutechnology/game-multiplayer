@@ -335,10 +335,11 @@ export const PEOPLE = {
  */
 export const BATTLE = { beatSeconds: { beast: 0.75, field: 1.5, siege: 2.5 }, maxBeats: 16, breakAt: 0.5, counter: 0.3, ground: 0.15, season: 0.05, crew: 5, branches: 3, wagonHeals: 0.1 } as const;
 
-/** Số nhịp đánh để thanh nộ của chủ tướng đầy. Đầy thì tướng tự ra lệnh, nộ về 0 rồi tích tiếp. */
-export const RAGE_BEATS = 2;
-/** Đầu trận nộ chạy đầy trong chừng này phần của nhịp 1, để trận tan sớm vẫn thấy tướng ra chiêu. */
-export const RAGE_OPENING = 0.4;
+/**
+ * Thanh nộ từ 0 tới 1, đầy thì chủ tướng tự ra tuyệt chiêu. Mỗi nhịp được beat, cộng loss nhân phần quân (so với lúc vào trận)
+ * mình mất và phần quân địch mình hạ. Tính theo phần trăm nên đạo to hay nhỏ như nhau, đánh càng ác nộ lên càng nhanh.
+ */
+export const RAGE = { beat: 0.08, loss: 1.2 } as const;
 
 export const GROUND_NAME: Record<Ground, string> = {
   rung: "rừng", doi_nui: "đồi núi", ven_nuoc: "ven nước", dong_co: "đồng cỏ", cat: "cát", dam_bun: "đầm bùn", san_ho: "san hô", ron: "Rốn Nước",
