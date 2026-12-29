@@ -52,8 +52,14 @@ describe("liên minh", () => {
     const merit = binh.camp.oath!.merit;
     if (merit >= 50) expect(await binh.command({ t: "oathTrain", skill: "dong_long" })).toBeNull();
     else expect(await binh.command({ t: "oathTrain", skill: "dong_long" })).toMatch(/công/);
-    expect(await binh.command({ t: "allyLeave" })).toBeNull();
-    await binh.until(() => binh.camp.oath!.cap === 0);
+    // Công, kỹ năng và nghiên cứu phải còn sau khi máy chủ bật lại.
+    await reboot(() => sql.query(`update camps set tech = '{"mai_vu_khi": 3}' where player_id = $1`, [idOf(binh)]));
+    const back = await login("Binh");
+    expect(back.camp.tech).toEqual({ mai_vu_khi: 3 });
+    expect(back.camp.oath).toMatchObject({ cap: 2, today: expect.any(Number) });
+    expect(back.camp.oath!.today).toBeGreaterThan(0);
+    expect(await back.command({ t: "allyLeave" })).toBeNull();
+    await back.until(() => back.camp.oath!.cap === 0);
   });
 
   it("lập, vào, duyệt, giao quyền; mỗi người chỉ ở một liên minh cùng phe", async () => {

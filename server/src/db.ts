@@ -20,6 +20,7 @@ interface CampRow {
   buildings: JsonOf<CampState["buildings"]>; troops: JsonOf<CampState["troops"]>; wounded: JsonOf<CampState["wounded"]>;
   jobs: JsonOf<CampState["jobs"]>; stats: JsonOf<CampState["stats"]>; claimed: JsonOf<string[]>; events: JsonOf<Partial<CampState["events"]>>; gather: JsonOf<CampState["gather"]>;
   flames: JsonOf<Partial<CampState["flames"]>>; gems: number; war: JsonOf<Partial<CampState["war"]>>; lore: JsonOf<Partial<CampState["lore"]>>; leaders: JsonOf<Partial<CampState["leaders"]>>; craft: JsonOf<CampState["craft"]>; nature: JsonOf<Partial<CampState["nature"]>>;
+  tech: JsonOf<NonNullable<CampState["tech"]>>; oath: ColumnType<CampState["oath"] | null, string | null, string | null>;
 }
 
 export interface Database {
@@ -128,6 +129,7 @@ export function campToRow(playerId: string, camp: CampState) {
     buildings: JSON.stringify(camp.buildings), troops: JSON.stringify(camp.troops), wounded: JSON.stringify(camp.wounded),
     jobs: JSON.stringify(camp.jobs), stats: JSON.stringify(camp.stats), claimed: JSON.stringify(camp.claimed), events: JSON.stringify(camp.events), gather: JSON.stringify(camp.gather),
     gems: camp.gems, war: JSON.stringify(camp.war), lore: JSON.stringify(camp.lore), leaders: JSON.stringify(camp.leaders), craft: JSON.stringify(camp.craft), nature: JSON.stringify(camp.nature),
+    tech: JSON.stringify(camp.tech ?? {}), oath: camp.oath ? JSON.stringify(camp.oath) : null,
   };
 }
 
@@ -154,5 +156,6 @@ export function rowToCamp(row: Selectable<CampRow>, before: { region: Region; si
     gems: row.gems, war: { ...peacefulWar(), ...row.war },
     lore: { region: before.region, since: before.since, materials: {}, ...row.lore }, leaders: withHp({ ...newLeaders(before.leader), ...row.leaders }, row.at.getTime()), craft: row.craft,
     nature: { ...calmNature(before.bornAt), ...row.nature },
+    tech: row.tech, ...(row.oath && { oath: row.oath }),
   });
 }

@@ -7,7 +7,8 @@ import { ratesPerHour, stockWithYard,
   recruitLimit, statsOf, studyPrice, perk, researchPrice, TECH, TECHS, TECH_MAX, trainPrice, tuning, upgradeBlocked, upgradePrice, wardCapacity,
   type Branch, type Building, type CampState, type Goods, type Origin, type Tier, type Troop, type Troops, type Yard, flameRules
 } from "@game/shared";
-import { duration, BoostContext, Cost, FactionContext, GatherContext, Icon, homeOf, Lack, LoreContext, Sheet, Slider, num, type Run } from "./common.tsx";
+import { Tabs, duration, BoostContext, Cost, FactionContext, GatherContext, Icon, homeOf, Lack, LoreContext, Sheet, Slider, num, type Run } from "./common.tsx";
+import { SkillHead, SkillRing } from "./SkillRing.tsx";
 import { CraftPanel, Tidy } from "./CraftPanel.tsx";
 import { JobLine } from "./JobLine.tsx";
 import { People, listTroops, troopName } from "./PeoplePanel.tsx";
@@ -39,17 +40,18 @@ export function BuildingPanel(props: Props) {
   if (level === 0) return <NewBuilding {...props} />;
   /** Việc chính làm ở nhà này. Có thêm phần nới nhà thì hai phần đứng cạnh nhau. */
   const main = building === "benh_xa" ? <Ward {...props} />
-    : building === "hoc_vien" ? <Academy {...props} />
+    : building === "hoc_vien" ? <Academy {...props} now={now} />
     : building === "dai_tuong" ? <button className="primary" onClick={props.onLeaders}>Xem và rèn tướng</button>
     : building === "kho" ? <Store camp={camp} />
     : PRODUCER[building] ? <Tidy camp={camp} pace={props.pace} run={run} />
     : null;
   return (
-    <Sheet title={building === "nha_chinh" ? `${info.name} · Bậc Trại ${marksOf(camp)}` : info.single ? info.name : `${info.name} · cỡ ${SIZE_NAME[level as 1]}`} icon={<img className="sheet-icon" src={`/cong_trinh/icon_${building}.webp`} alt="" />} onClose={onClose}>
-      {!isBarracks(building) && <p className="muted">{info.use}</p>}
+    <Sheet title={building === "nha_chinh" ? `${info.name} · Bậc Trại ${marksOf(camp)}` : info.single ? info.name : `${info.name} · cỡ ${SIZE_NAME[level as 1]}`} icon={<img className="sheet-icon" src={`/cong_trinh/icon_${building}.webp`} alt="" />} onClose={onClose} wide={building === "hoc_vien"}>
+      {!isBarracks(building) && building !== "hoc_vien" && <p className="muted">{info.use}</p>}
       {building === "nha_chinh" && <CraftPanel {...props}><People camp={camp} run={run} /></CraftPanel>}
       {isBarracks(building)
         ? <Training camp={camp} now={now} pace={props.pace} run={run} barracks={building}>{!info.single && <Expand {...props} now={now} />}</Training>
+        : building === "hoc_vien" ? main
         : main && !info.single ? <div className="cols"><div className="col">{main}</div><Upgrade {...props} now={now} /></div>
         : <>{main}{!info.single && <Upgrade {...props} now={now} />}</>}
     </Sheet>
@@ -362,38 +364,60 @@ function Ward({ camp, origin, now, pace, run, outposts }: Props) {
 }
 
 /** Cây nghiên cứu của trại, mỗi lúc học một thứ, chạy song song với việc học bậc lính. */
-function Research({ camp, now, pace, run, faster }: Pick<Props, "camp" | "now" | "pace" | "run"> & { faster: number }) {
+function Research({ camp, now, pace, run }: Pick<Props, "camp" | "now" | "pace" | "run">) {
+  const faster = 1 + useContext(BoostContext)("nghien_cuu");
   const job = camp.jobs.find((j) => j.kind === "research");
+  const nodes = TECHS.map((tech) => {
+    const price = researchPrice(camp, tech);
+    const level = camp.tech?.[tech] ?? 0;
+    return {
+      id: tech, icon: `cn_${tech}`, name: TECH[tech].name, level, max: TECH_MAX, price,
+      locked: level === 0 && price?.blocked !== null, busy: job?.kind === "research" && job.tech === tech,
+      ready: !job && price !== null && price.blocked === null && canPay(camp, price.cost),
+    };
+  });
   return (
     <>
-      <h3>Nghiên cứu kỹ năng</h3>
       {job?.kind === "research" && <JobLine job={job} title={`Đang nghiên cứu ${TECH[job.tech].name}`} camp={camp} now={now} run={run} />}
-      {TECHS.map((tech) => {
-        const { name, use, step } = TECH[tech];
-        const level = camp.tech?.[tech] ?? 0;
-        const price = researchPrice(camp, tech);
-        return (
-          <div key={tech} className="study">
-            <h3 className="with-icon"><Icon name={`cn_${tech}`} size={44} />{name}, cấp {level}/{TECH_MAX}</h3>
-            <p>{use}. Đang thêm {gain(level * step)}{price && `, cấp sau ${gain(price.level * step)}`}.</p>
-            {!price ? <p className="muted">Đã hết cấp.</p> : (
-              <>
-                <Cost cost={price.cost} camp={camp} seconds={price.seconds / pace / faster} />
-                {price.blocked && <p className="warn">{price.blocked}</p>}
-                <button className="primary" disabled={Boolean(job) || price.blocked !== null || !canPay(camp, price.cost)} onClick={() => run({ t: "research", tech })}>
-                  {job ? "Đang nghiên cứu thứ khác" : price.blocked ? "Chưa mở" : canPay(camp, price.cost) ? "Nghiên cứu" : "Chưa đủ tài nguyên"}
-                </button>
-              </>
-            )}
-          </div>
-        );
-      })}
+      <SkillRing
+        nodes={nodes}
+        core={<><img src="/cong_trinh/icon_hoc_vien.webp" alt="" />{nodes.reduce((n, x) => n + x.level, 0)}/{TECHS.length * TECH_MAX}</>}
+        detail={(node) => {
+          const { use, step } = TECH[node.id];
+          const { price } = node;
+          return (
+            <>
+              <SkillHead node={node} use={use} now={gain(node.level * step)} next={price && gain(price.level * step)} />
+              {!price ? <p className="muted">Đã đạt cấp cao nhất.</p> : (
+                <>
+                  <Cost cost={price.cost} camp={camp} seconds={price.seconds / pace / faster} />
+                  {price.blocked && <p className="warn">{price.blocked}</p>}
+                  <button className="stone" disabled={!node.ready} onClick={() => run({ t: "research", tech: node.id })}>
+                    {node.busy ? "Đang nghiên cứu" : job ? "Đang bận việc khác" : price.blocked ? "Chưa mở" : node.ready ? "Nghiên cứu" : "Thiếu tài nguyên"}
+                  </button>
+                </>
+              )}
+            </>
+          );
+        }}
+      />
     </>
   );
 }
 const gain = (share: number) => `${(share * 100).toLocaleString("vi-VN", { maximumFractionDigits: 1 })}%`;
 
-function Academy({ camp, now, pace, run }: Props) {
+/** Hang Bí Truyền chia ba thẻ: kỹ năng, bậc lính và nới hang. */
+function Academy(props: Props) {
+  const [tab, setTab] = useState<"ky_nang" | "bac_linh" | "noi">("ky_nang");
+  return (
+    <>
+      <Tabs value={tab} onChange={setTab} options={[["ky_nang", "Kỹ năng"], ["bac_linh", "Bậc lính"], ["noi", "Nới hang"]]} />
+      {tab === "ky_nang" ? <Research {...props} /> : tab === "bac_linh" ? <Tiers {...props} /> : <Upgrade {...props} />}
+    </>
+  );
+}
+
+function Tiers({ camp, now, pace, run }: Props) {
   const faster = 1 + useContext(BoostContext)("nghien_cuu");
   const job = camp.jobs.find((j) => j.kind === "study");
   const price = studyPrice(camp);
@@ -412,7 +436,6 @@ function Academy({ camp, now, pace, run }: Props) {
           )}
         </div>
       )}
-      <Research camp={camp} now={now} pace={pace} run={run} faster={faster} />
     </div>
   );
 }
