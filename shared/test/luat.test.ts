@@ -302,3 +302,12 @@ describe("chỉnh chỉ số trận", () => {
     expect(readTuning({ ...DEFAULT_TUNING, branch })).toEqual(DEFAULT_TUNING);
   });
 });
+
+describe("hàng rào trại", () => {
+  it("chạy vòng ngoài nên không chiếm ô nào trong khu đất", () => {
+    const camp = newCamp(T0);
+    camp.buildings.tuong.level = 1;
+    const { x, y } = camp.buildings.tuong;
+    expect(canPlace(camp, "ruong", x, y)).toBe(true);
+  });
+});

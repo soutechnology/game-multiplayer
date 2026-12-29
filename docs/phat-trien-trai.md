@@ -79,7 +79,7 @@ Từ Bậc Trại 61 thì không thêm quân nữa, chỉ được phần thêm 
 | --- | --- |
 | 0 | Bãi Hái Lượm, Bãi Đốn Gỗ, Bãi Tập Giáo |
 | 2 | Lều Lá Thuốc |
-| 3 | Hàng Rào Cọc |
+| 3 | Hàng Rào Trại |
 | 4 | Bãi Đá, Lửa Hội |
 | 5 | Hố Trữ |
 | 6 | Vòng Kể Chuyện, Bãi Tập Ném |
@@ -90,7 +90,7 @@ Từ Bậc Trại 61 thì không thêm quân nữa, chỉ được phần thêm 
 - Mỗi nhà có ba cỡ: nhỏ, vừa, lớn. Nhà nhỏ làm được 50%, nhà vừa 75%, nhà lớn 100% công suất theo Bậc Trại. Lều Thủ Lĩnh, Lửa Hội và Đá Khắc Tên chỉ có một cỡ.
 - **Cỡ vừa** mở khi nghề liên quan tới cấp 3, hoặc trại tới Bậc Trại 15. **Cỡ lớn** mở khi nghề đó tới cấp 7, hoặc trại tới Bậc Trại 36. Có hai đường nên không ai bị kẹt.
 - Vòng Kể Chuyện cỡ nhỏ thì học lâu gấp đôi, cỡ vừa lâu gấp 1,33 lần cỡ lớn.
-- Hàng Rào Cọc không còn là điều kiện để trại lớn lên.
+- Hàng Rào Trại không còn là điều kiện để trại lớn lên.
 
 Giá nới bằng giá dưới đây nhân hệ số của từng nhà ở [Cày cuốc](cay-cuoc.md#hệ-số-công-trình-khác):
 
@@ -102,7 +102,7 @@ Giá nới bằng giá dưới đây nhân hệ số của từng nhà ở [Cày
 | Nghề | Nhà liên quan |
 | --- | --- |
 | Hái lượm | Bãi Hái Lượm, Bãi Đốn Gỗ, Bãi Đá, Hố Đá Lửa, Hố Trữ |
-| Săn đánh | Bãi Tập Giáo, Bãi Tập Ném, Bãi Thuần Thú, Hàng Rào Cọc |
+| Săn đánh | Bãi Tập Giáo, Bãi Tập Ném, Bãi Thuần Thú, Hàng Rào Trại |
 | Chế tác | Vòng Kể Chuyện |
 | Quây quần | Lều Lá Thuốc |
 

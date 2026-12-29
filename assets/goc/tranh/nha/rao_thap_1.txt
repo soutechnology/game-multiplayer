@@ -1,0 +1,4 @@
+# Ảnh 1: assets/goc/tranh/mau/nha-chinh.png
+# Cỡ: 1168x880
+
+Draw one single corner tower for a camp defensive wall made like this: a simple palisade of sharpened brown logs tied together with two bands of pale rope. A compact tower with a square footprint seen straight from the front, taller than the wall, a small platform on top, no wall sections attached. Stylized 3D cartoon game art with chunky clean sculpted shapes, hand-painted looking materials, matte, warm rich colours, soft daylight, exactly the same art style and quality as image 1 (use image 1 only for style, do not draw its building). Original design. Camera: strategy game view, looking down from above at about 38 degrees, orthographic, no perspective distortion. Plain flat light grey background, no horizon, no ground patch, no grass, only a soft contact shadow. Stone age materials only: stone, bone, hide, wood, rope. No metal, no people, no text, no flags.

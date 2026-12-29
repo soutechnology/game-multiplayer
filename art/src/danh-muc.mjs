@@ -20,7 +20,7 @@ const TEN = {
 };
 // Tên mùa 1, trùng ten_mua_1 trong bảng cân bằng và ten trong chien-tranh.json
 const TEN_DA = { vach_da: 'Vách Da', sao_vot: 'Sào Vót', loi_bun: 'Lội Bùn', bay_ho: 'Bẫy Hố', cung_bup: 'Cung Búp', lao_day: 'Lao Dây', quang_lua: 'Quăng Lửa', cuoi_gio: 'Cưỡi Gió', cuoi_mai: 'Cưỡi Mai', keo_luy: 'Kéo Lũy',
-  nha_chinh: 'Lều Thủ Lĩnh', tuong: 'Hàng Rào Cọc', ruong: 'Bãi Hái Lượm', xuong_go: 'Bãi Đốn Gỗ', mo_da: 'Bãi Đá', mo_quang: 'Hố Đá Lửa', trai_bo: 'Bãi Tập Giáo', trai_cung: 'Bãi Tập Ném', trai_ky: 'Bãi Thuần Thú', benh_xa: 'Lều Lá Thuốc', kho: 'Hố Trữ', nha_lien_minh: 'Lửa Hội', dai_tuong: 'Đá Khắc Tên', hoc_vien: 'Vòng Kể Chuyện', ap: 'Trại Con',
+  nha_chinh: 'Lều Thủ Lĩnh', tuong: 'Hàng Rào Trại', ruong: 'Bãi Hái Lượm', xuong_go: 'Bãi Đốn Gỗ', mo_da: 'Bãi Đá', mo_quang: 'Hố Đá Lửa', trai_bo: 'Bãi Tập Giáo', trai_cung: 'Bãi Tập Ném', trai_ky: 'Bãi Thuần Thú', benh_xa: 'Lều Lá Thuốc', kho: 'Hố Trữ', nha_lien_minh: 'Lửa Hội', dai_tuong: 'Đá Khắc Tên', hoc_vien: 'Vòng Kể Chuyện', ap: 'Trại Con',
   mo_luong: 'Bãi hái lượm', thu_gio: 'Thú gió', cua_dat: 'Cua đất', luong: 'Thức ăn', quang: 'Đá lửa', mua_xuan: 'Mùa xuân', mua_ha: 'Mùa hạ', mua_thu: 'Mùa thu', mua_dong: 'Mùa đông', tt_giong_set: 'Giông sét', tt_lu_tuyet_tan: 'Lũ tuyết tan', tt_ret_muon: 'Rét muộn', tt_sat_lo: 'Sạt lở', tt_mua_dam: 'Mưa dầm', benh: 'Bệnh tật', kham_pha: 'Khám phá', hiep_dinh: 'Hiệp định', giao_thuong: 'Giao thương', dau_hang: 'Đầu hàng' };
 for (const i of [1, 2, 3, 4]) TEN_DA['may_' + i] = 'Mây che, kiểu ' + i;
 for (const i of [1, 2, 3, 4, 5, 6]) TEN_DA['may_tan_' + i] = 'Mây tan, khung ' + i;

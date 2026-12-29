@@ -2,6 +2,7 @@ import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, use
 import { BUILDING, BUILDINGS, NEW_BUILDING, canPay, canPlace, countTroops, freeBuilders, freeSpot, isStanding, campScale, marksOf, parseTroop, plotSize, upgradeBlocked, upgradePrice, atMaxSize, carveBlocked, openQuirks, isShip, isFlyer, type Troop, CRAFTS, SIZE_NAME, sickCount, untidyYards, yardReady, PRODUCER, GOOD_NAME, type Building, type CampState, type Faction, type Origin } from "@game/shared";
 import { audio } from "../fx/audio.ts";
 import { LOW } from "../screen.ts";
+import { gateSpot } from "../game/campWall.ts";
 import { CAMP_FLAT } from "../game/campGround.ts";
 import type { CampHouse } from "../game/campScene.ts";
 import type { MapView } from "../game/MapView.ts";
@@ -167,7 +168,7 @@ export function CampScreen({ camp, faction, origin, now, day, pace, run, placing
     fingers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (fingers.current.size === 1) pressed.current = { x: e.clientX, y: e.clientY, moved: false };
     const building = (e.target as Element).closest<HTMLElement>("[data-building]")?.dataset.building as Building | undefined;
-    if (!building || fingers.current.size > 1 || (!arranging && building !== placing)) return;
+    if (!building || building === "tuong" || fingers.current.size > 1 || (!arranging && building !== placing)) return;
     e.currentTarget.setPointerCapture(e.pointerId);
     const at = tileAt(e.clientX, e.clientY);
     const { x, y } = building === placing && plan ? plan : camp.buildings[building];
@@ -246,13 +247,14 @@ export function CampScreen({ camp, faction, origin, now, day, pace, run, placing
     const held = drag?.building === id;
     const { level } = camp.buildings[id];
     const fresh = id === placing;
-    const { x, y } = held ? drag : fresh && plan ? plan : camp.buildings[id];
+    // Hàng rào bao quanh trại nên cổng của nó luôn ở giữa mặt trước.
+    const { x, y } = id === "tuong" ? gateSpot(plot, BUILDING[id].size) : held ? drag : fresh && plan ? plan : camp.buildings[id];
     const job = camp.jobs.find((j) => (j.kind === "build" && j.building === id) || ((j.kind === "train" || j.kind === "learn") && j.barracks === id && j.startAt <= now) || (j.kind === "heal" && id === "benh_xa") || (j.kind === "study" && id === "hoc_vien"));
     const building = camp.jobs.some((j) => j.kind === "build" && j.building === id);
     const raising = building && level === 0 && job ? Math.max(0.12, Math.min(1, (now - job.startAt) / (job.endAt - job.startAt))) : null;
     const house: CampHouse = {
       id, x, y, size: BUILDING[id].size, look: buildingLook(camp, id), raising, working: building, broken: camp.nature.damaged.includes(id),
-      held: held || fresh ? (canPlace(camp, id, x, y) ? "fits" : "blocked") : null,
+      held: id === "tuong" ? null : held || fresh ? (canPlace(camp, id, x, y) ? "fits" : "blocked") : null,
     };
     return { id, level, fresh, job, building, raising, house };
   });
@@ -260,8 +262,8 @@ export function CampScreen({ camp, faction, origin, now, day, pace, run, placing
     const codes = [...new Set(Object.entries(camp.troops).filter(([, n]) => n > 0).map(([k]) => parseTroop(k).branch as string))].filter((c) => !isShip(c as Troop) && !isFlyer(c as Troop)).slice(0, 4);
     return codes.length ? codes.flatMap((code, i) => [VILLAGERS[i % 2]!, code]) : VILLAGERS;
   }, [camp.troops]);
-  const look = { plot, faction, grid: arranging || placing !== null, people, houses: spots.map((s) => s.house) };
-  ghost.current = placing && plan ? { ...(drag?.building === placing ? drag : plan), size: BUILDING[placing].size } : null;
+  const look = { plot, faction, wall: buildingLook(camp, "tuong"), grid: arranging || placing !== null, people, houses: spots.map((s) => s.house) };
+  ghost.current = placing && plan ? { ...(placing === "tuong" ? gateSpot(plot, BUILDING.tuong.size) : drag?.building === placing ? drag : plan), size: BUILDING[placing].size } : null;
   useLayoutEffect(follow, [plan, placing, drag]);
   const signature = JSON.stringify(look);
   useLayoutEffect(() => { stage?.showCampScene(look); }, [signature, stage]);
@@ -312,7 +314,7 @@ export function CampScreen({ camp, faction, origin, now, day, pace, run, placing
           <button className={arranging ? "primary" : ""} onClick={() => setArranging(!arranging)}>{arranging ? "Xong" : "Sắp xếp trại"}</button>
         </div>
       )}
-      {placing && <p className="arrange-hint">Kéo {BUILDING[placing].name} tới chỗ bạn muốn, rồi bấm ✓.</p>}
+      {placing && <p className="arrange-hint">{placing === "tuong" ? "Cổng nằm sẵn ở mặt trước trại. Bấm ✓ để dựng." : `Kéo ${BUILDING[placing].name} tới chỗ bạn muốn, rồi bấm ✓.`}</p>}
       {arranging && <p className="arrange-hint">Kéo nhà tới chỗ mới. Vị trí không đổi sức mạnh.</p>}
     </div>
   );

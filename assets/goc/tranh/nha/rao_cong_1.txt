@@ -1,0 +1,6 @@
+# Ảnh 1: assets/goc/tranh/nha/rao_cong_2.png (tranh cấp 2)
+# Ảnh 2: assets/goc/tranh/nha/rao_doan_1.png
+# Cỡ: 1168x880
+# Tách nền xong thì lấp lại khung cửa: mô hình tách nền hay đục thủng phần trong cửa.
+
+Image 1 is a finished gatehouse of a tribal stronghold in a strategy game. Draw another upgrade level of this same gatehouse in exactly the same art style, quality, camera and framing, clearly a GATE in a wall and not a house or hut. Plain flat light grey background, no ground patch, no grass, no people, no text, no metal. This is the first, humble level: no side towers, no big roof. Two thick leaning tree-trunk gate posts wrapped in rope and topped with horns, a curved log crossbeam with a small thatch canopy and a horned beast skull, a sturdy double log door, one leaf half open with warm firelight behind, two small hanging gourd lamps, short stubs of sharpened-log palisade on both sides like image 2, a few boulders at the foot of the posts.

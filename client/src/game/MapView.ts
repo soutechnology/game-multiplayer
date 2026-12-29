@@ -363,7 +363,8 @@ export class MapView {
       this.viewport.resize(this.app.screen.width, this.app.screen.height);
       this.camp?.resize(this.app.screen.width, this.app.screen.height);
     });
-    this.client.onCells = (cells) => this.markDirty(cells);
+    // Mở thêm mây thì vẽ lại đất liên minh, vì chỉ vẽ phần đã mở.
+    this.client.onCells = (cells) => { this.drawnLand = null; this.markDirty(cells); };
     this.client.onSites = (sites) => this.addSpots(sites);
     this.addSpots([...this.client.sites.values()]);
     this.app.ticker.add(() => this.guard());
@@ -913,7 +914,7 @@ export class MapView {
       if (moved.length) this.markDirty(moved.map((f) => [Math.floor(f.x / FOG_CELL), Math.floor(f.y / FOG_CELL)]));
       this.landLayer.clear();
       drawRings(this.landLayer, width, this.client.getSnapshot().passes.length > 0);
-      drawTerritory(this.landLayer, [...flags.values()].filter((f) => f.state === "live" || f.state === "burning"), width);
+      drawTerritory(this.landLayer, [...flags.values()].filter((f) => f.state === "live" || f.state === "burning"), width, (x, y) => this.client.tile(x, y) !== undefined);
       for (const [id, { root, view }] of this.flags) {
         if (flags.get(id) === view) continue;
         root.destroy({ children: true });
@@ -1553,7 +1554,10 @@ export class MapView {
     const k = Math.max(1, 0.5 / scale);
     const { sieges } = this.client.getSnapshot();
     if (!sieges.length) this.walls.clear();
-    for (const siege of sieges) {
+    for (const { x: atX, y: atY, ...rest } of sieges) {
+      // Trại còn mây che thì không vẽ rào.
+      if (atX === undefined || atY === undefined) continue;
+      const siege = { ...rest, x: atX, y: atY };
       siege.faces.forEach((face, i) => {
         const key = `${siege.id}:${siege.stage}:${i}`;
         const broken = face.left <= 0;

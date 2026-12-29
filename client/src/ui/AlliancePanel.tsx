@@ -260,7 +260,7 @@ function Members({ ally, player, camp, now, run, onShow }: PageProps) {
                   <>
                     <p className="muted">Đã góp {num(m.given)}, giúp {num(m.helped)} việc. {m.inLand ? "Trại trong đất liên minh." : "Trại ngoài đất liên minh."}</p>
                     <div className="row">
-                      <button onClick={() => onShow(m.camp.x, m.camp.y)}>Xem trại</button>
+                      <button onClick={() => onShow(ally.camps[m.id]!.x, ally.camps[m.id]!.y)}>Xem trại</button>
                       {m.id !== player.id && <button className="primary" onClick={() => setAiding(m)}>Gửi tài nguyên</button>}
                       {m.id !== player.id && ALLY_RANKS.filter((to) => to !== "chu" && to !== m.rank && canPromote(ally.rank, m.rank, to)).map((to) => (
                         <button key={to} onClick={() => run({ t: "allyRank", player: m.id, rank: to })}>{RANK_LEVEL[to] > RANK_LEVEL[m.rank] ? "Phong" : "Hạ xuống"} {RANK_NAME[to]}</button>
@@ -400,12 +400,12 @@ function Flags({ ally, flags, now, onShow, onPlant, pace }: PageProps) {
       <p>Mỗi cột cờ giữ đất quanh nó {FLAG.radius} ô. Cột mới phải cách một cột đang giữ đất không quá {FLAG.link} ô, nên đất nở dần ra. Mất một cột thì những cột đứt khỏi gốc cũng thôi giữ đất.</p>
       <p>Ở vùng giữa, phe khác đem quân tới đốt cờ trong {duration(FLAG.burnSeconds / pace)} thì cờ mất và chỗ đó thuộc về họ. Cờ ở vùng rìa thì an toàn.</p>
       <p className="gain"><span>Cấp liên minh</span><span>{allyLevel(ally.levels)}</span></p>
-      <p className="gain"><span>Cột cờ</span><span>{own.length} / {max}</span></p>
+      <p className="gain"><span>Cột cờ</span><span>{ally.flagCount} / {max}</span></p>
       <p className="gain"><span>Đất đang giữ</span><span>{num(ally.tiles)} ô</span></p>
       <p className="muted">Đất hai liên minh chồng nhau thì thuộc về bên cắm cờ trước. Thành viên khai thác trên đất mình thì kho chung được thêm {percent(ally.share)}.</p>
-      {own.length < max && (!isOfficer(ally.rank) ? <p className="muted">Minh chủ và Phó minh chủ mới cắm được cờ.</p> : (
+      {ally.flagCount < max && (!isOfficer(ally.rank) ? <p className="muted">Minh chủ và Phó minh chủ mới cắm được cờ.</p> : (
         <>
-          <p className="gain"><span>Giá cột kế tiếp, trả từ kho chung</span><span>{own.length === 0 ? "miễn phí" : listBag(flagPrice(own.length))}</span></p>
+          <p className="gain"><span>Giá cột kế tiếp, trả từ kho chung</span><span>{ally.flagCount === 0 ? "miễn phí" : listBag(flagPrice(ally.flagCount))}</span></p>
           <button className="primary" onClick={onPlant}>Chọn chỗ cắm cờ trên bản đồ</button>
         </>
       ))}
@@ -417,6 +417,7 @@ function Flags({ ally, flags, now, onShow, onPlant, pace }: PageProps) {
           <button className="primary" onClick={() => onShow(r.x, r.y)}>Tới dựng cờ</button>
         </div>
       ))}
+      {ally.flagCount > own.length && <p className="muted">{ally.flagCount - own.length} cột cờ nữa nằm ở chỗ bạn chưa mở mây.</p>}
       {own.map((f) => (
         <div key={f.id} className="line">
           <div><strong>{f.first ? "Cột gốc" : "Cột cờ"} ({f.x}, {f.y})</strong><small className={f.state === "burning" || f.state === "cut" ? "warn" : ""}>{isWarLand(f.x, f.y) ? "Vùng giữa" : "Vùng an toàn"}, {FLAG_STATE[f.state]}{f.until && `, còn ${duration((f.until - now) / 1000)}`}</small></div>

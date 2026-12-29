@@ -6,9 +6,9 @@ Lúc đầu chỉ có Lều Thủ Lĩnh. Mười bốn nhà còn lại bạn t�
 
 ## Các nhà
 
-| <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/nha-nha_chinh.webp" alt="Lều Thủ Lĩnh" width="140"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/nha-tuong.webp" alt="Hàng Rào Cọc" width="140"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/nha-ruong.webp" alt="Bãi Hái Lượm" width="140"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/nha-xuong_go.webp" alt="Bãi Đốn Gỗ" width="140"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/nha-mo_da.webp" alt="Bãi Đá" width="140"> |
+| <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/nha-nha_chinh.webp" alt="Lều Thủ Lĩnh" width="140"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/nha-tuong.webp" alt="Hàng Rào Trại" width="140"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/nha-ruong.webp" alt="Bãi Hái Lượm" width="140"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/nha-xuong_go.webp" alt="Bãi Đốn Gỗ" width="140"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/nha-mo_da.webp" alt="Bãi Đá" width="140"> |
 | :---: | :---: | :---: | :---: | :---: |
-| **Lều Thủ Lĩnh** | **Hàng Rào Cọc** | **Bãi Hái Lượm** | **Bãi Đốn Gỗ** | **Bãi Đá** |
+| **Lều Thủ Lĩnh** | **Hàng Rào Trại** | **Bãi Hái Lượm** | **Bãi Đốn Gỗ** | **Bãi Đá** |
 
 | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/nha-mo_quang.webp" alt="Hố Đá Lửa" width="140"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/nha-trai_bo.webp" alt="Bãi Tập Giáo" width="140"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/nha-trai_cung.webp" alt="Bãi Tập Ném" width="140"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/nha-trai_ky.webp" alt="Bãi Thuần Thú" width="140"> | <img src="https://raw.githubusercontent.com/soutechnology/game-multiplayer/main/docs/wiki/hinh/nha-vach_to.webp" alt="Vách Tổ" width="140"> |
 | :---: | :---: | :---: | :---: | :---: |
@@ -21,7 +21,7 @@ Lúc đầu chỉ có Lều Thủ Lĩnh. Mười bốn nhà còn lại bạn t�
 | Nhà | Dùng để | Nghề giúp nới |
 | --- | --- | --- |
 | **Lều Thủ Lĩnh** | Nơi nâng Bậc Trại. Bậc càng cao thì trại càng to: thêm đạo quân, thêm lính mỗi đạo và thêm chỗ ở. | Chỉ có một cỡ |
-| **Hàng Rào Cọc** (cần Bậc Trại 3) | Giữ trại khi bị vây. Rào càng lớn thì địch phá càng lâu. | Săn đánh |
+| **Hàng Rào Trại** (cần Bậc Trại 3) | Giữ trại khi bị vây. Rào càng lớn thì địch phá càng lâu. | Săn đánh |
 | **Bãi Hái Lượm** | Cho thức ăn đều đặn, cả khi bạn thoát game. | Hái lượm |
 | **Bãi Đốn Gỗ** | Cho gỗ đều đặn, cả khi bạn thoát game. | Hái lượm |
 | **Bãi Đá** (cần Bậc Trại 4) | Cho đá đều đặn. Từ Bậc Trại 7 thì cần đá. | Hái lượm |
@@ -50,7 +50,7 @@ Nhà càng lớn thì làm được càng nhiều phần công suất của tr�
 
 | Nhà | Lên cỡ vừa | Thời gian | Lên cỡ lớn | Thời gian |
 | --- | --- | --- | --- | --- |
-| Hàng Rào Cọc | 3.640 thức ăn, 3.640 gỗ, 1.840 đá | 8 phút | 56.000 thức ăn, 56.000 gỗ, 27.200 đá | 1,2 giờ |
+| Hàng Rào Trại | 3.640 thức ăn, 3.640 gỗ, 1.840 đá | 8 phút | 56.000 thức ăn, 56.000 gỗ, 27.200 đá | 1,2 giờ |
 | Bãi Hái Lượm | 910 thức ăn, 910 gỗ, 460 đá | 2 phút | 14.000 thức ăn, 14.000 gỗ, 6.800 đá | 18 phút |
 | Bãi Đốn Gỗ | 910 thức ăn, 910 gỗ, 460 đá | 2 phút | 14.000 thức ăn, 14.000 gỗ, 6.800 đá | 18 phút |
 | Bãi Đá | 910 thức ăn, 910 gỗ, 460 đá | 2 phút | 14.000 thức ăn, 14.000 gỗ, 6.800 đá | 18 phút |
