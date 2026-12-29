@@ -27,7 +27,7 @@ export interface Quest {
   /** Thưởng riêng bằng chuyến tài nguyên và phút rút ngắn, chỉ việc Khai hoang dùng. */
   trips?: number;
   minutes?: number;
-  /** Việc làm thêm: cần có người khác hoặc máy khác, nên không giữ ai lại ở chương này. */
+  /** Việc làm thêm: phụ thuộc tình huống, người chơi hoặc thiết bị khác, nên không giữ ai lại ở chương này. */
   side?: true;
 }
 /** trips: tài nguyên thưởng thêm của cả chương, tính bằng chuyến và chia đều cho các nhiệm vụ. */
@@ -46,45 +46,45 @@ export const CHAPTERS: readonly Chapter[] = [
     build("ruong", "Dựng Bãi Hái Lượm", "Nước vừa rút, cả nhóm chỉ có một túp lều. Dân cần ăn trước đã."),
     build("xuong_go", "Dựng Bãi Đốn Gỗ", "Dựng gì cũng cần gỗ, mà gỗ mang theo sắp hết."),
     build("trai_bo", "Dựng Bãi Tập Giáo", "Thú dữ chặn đường vào rừng. Trại cần chỗ tập cầm vũ khí."),
-    stat("trained", 20, "Luyện 20 lính", "Có bãi tập rồi, hãy gọi thêm người biết cầm giáo."),
-    stat("wins", 1, "Đánh thắng một bầy thú", "Bầy thú quanh trại đang giữ chỗ hái quả. Bắt đầu từ bầy cấp 1."),
-    stat("trips", 1, "Đưa một chuyến tài nguyên về trại", "Ngoài kia có gỗ, quả và đá, chỉ cần người đi lấy."),
+    stat("trained", 20, "Luyện 20 lính", "Đội lính theo bạn lên bờ đang giữ trại. Luyện thêm 20 lính ở Bãi Tập Giáo để lập đội đi săn."),
+    stat("wins", 1, "Đánh thắng một bầy thú", "Trinh sát phát hiện dấu chân thú bên bìa rừng. Chọn một bầy cấp 1 gần trại để thử sức."),
+    stat("trips", 1, "Đưa một chuyến tài nguyên về trại", "Đường đã thông. Chọn một bãi trên bản đồ, cử lính đi lấy và chờ họ mang hàng về trại."),
     marks(1, "Lên Bậc Trại 1", "Dựng nhà, luyện lính, đánh thú, việc nào cũng cho điểm nghề. Đủ điểm thì mở Lều Thủ Lĩnh để lên Bậc Trại.", { luong: 600, go: 600 }),
     marks(2, "Lên Bậc Trại 2", "Làm gì giỏi nấy. Nghề nào đủ điểm cũng nâng được, trại sẽ to thêm.", { luong: 1_200, go: 1_200 }),
   ] },
   { name: "Mỗi người một tay", trips: 3, quests: [
-    stat("tidied", 1, "Dọn các bãi trong trại", "Bãi để lâu thì cỏ mọc. Mỗi ngày dọn một lần được điểm Hái lượm."),
-    build("benh_xa", "Dựng Lều Lá Thuốc", "Người bị thương nằm chờ mà không ai chữa."),
-    stat("healed", 1, "Chữa khỏi lính bị thương", "Mở Lều Lá Thuốc và bấm chữa để họ cầm vũ khí trở lại."),
+    stat("tidied", 1, "Thu và dọn các bãi trong trại", "Mở Bãi Hái Lượm rồi bấm thu và dọn. Mỗi ngày dọn một lần được điểm Hái lượm."),
+    build("benh_xa", "Dựng Lều Lá Thuốc", "Đội đi săn sắp tiến sâu hơn vào rừng. Dựng lều để đón thương binh khi họ trở về."),
+    stat("wins", 3, "Thắng tổng cộng 3 trận săn thú", "Đường đi lấy của vẫn còn thú rình."),
+    { ...stat("healed", 1, "Chữa khỏi một lính bị thương", "Khi có thương binh, vào Lều Lá Thuốc và chờ chữa xong. Nếu mọi người đều bình an, cứ tiếp tục hành trình."), side: true },
     stat("scouted", 60, "Cử trinh sát mở 60 khối mây", "Quanh trại vẫn là mây xám. Người dò đường giỏi thì cả trại đi nhanh hơn."),
     marks(4, "Lên Bậc Trại 4", "Từ Bậc Trại 4, bạn đổi hàng được với trại khác và lập được liên minh.", { luong: 3_500, go: 3_500, da: 500 }),
-    build("mo_da", "Dựng Bãi Đá", "Từ Bậc Trại 7 thì cần đá."),
+    build("mo_da", "Dựng Bãi Đá", "Dựng bãi từ bây giờ để dành đá cho những lần nâng bậc tiếp theo."),
     build("nha_lien_minh", "Dựng Lửa Hội", "Làm một mình quá chậm. Đây là nơi đón đồng minh."),
-    { ...stat("friends", 1, "Vào liên minh, hoặc đổi hàng với một người", "Có người cùng làm thì nghề Quây quần lên nhanh hơn. Mở nút Liên minh để tìm nhóm."), side: true },
-    stat("wins", 3, "Đánh thắng 3 bầy thú", "Đường đi lấy của vẫn còn thú rình."),
-    { id: "quirks_1", title: "Chọn nét riêng đầu tiên", why: "Tới Bậc Trại 5 thì trại có nếp sống riêng. Chọn một trong ba.", goal: { kind: "quirks", count: 1 } },
+    { ...stat("friends", 1, "Lập hoặc vào liên minh, giúp đồng minh hay đổi hàng", "Có người cùng làm thì nghề Quây quần lên nhanh hơn. Mở nút Liên minh để tìm nhóm."), side: true },
+    { id: "quirks_1", title: "Chọn nét riêng đầu tiên", why: "Nâng nghề đến Bậc Trại 5, rồi chọn một trong ba nét riêng ở Lều Thủ Lĩnh.", goal: { kind: "quirks", count: 1 } },
     marks(6, "Lên Bậc Trại 6", "Bậc Trại 6 cho bạn đạo quân thứ hai.", { luong: 4_500, go: 4_500, da: 2_200 }),
-    stat("armiesOut", 2, "Cho hai đạo quân ở ngoài trại cùng lúc", "Khi chọn quân, chỉ gửi một nửa đi hái quả, nửa còn lại đi đánh thú."),
+    stat("armiesOut", 2, "Cho hai đạo quân ở ngoài trại cùng lúc", "Chia lính thành hai đội. Cử đội đầu đi lấy gỗ, rồi cho đội còn lại đi lấy thức ăn trước khi đội đầu về."),
   ] },
   { name: "Quân mạnh hơn", trips: 3, quests: [
     build("hoc_vien", "Dựng Hang Bí Truyền", "Thú lớn mạnh hơn quân mình. Người già biết cách ghè đá sắc hơn."),
     build("trai_cung", "Dựng Bãi Tập Ném", "Đánh gần thì bị khắc chế. Cần người đánh được từ xa."),
-    build("tuong", "Dựng Hàng Rào Trại", "Trại trống trải, đêm đến thú vào được."),
-    marks(10, "Lên Bậc Trại 10", "Trại đủ lớn mới nuôi được lính bậc 2.", { luong: 7_000, go: 7_000, da: 3_500 }),
+    build("tuong", "Dựng Hàng Rào Trại", "Sau này ra vùng giữa, quân phe khác có thể vây trại. Hàng rào giúp bạn cầm cự chờ viện binh."),
+    marks(10, "Lên Bậc Trại 10", "Nâng các nghề ở Lều Thủ Lĩnh đến khi tổng cấp nghề đạt 10. Khi đó Vòng Kể Chuyện mới mở bài Ghè đá.", { luong: 7_000, go: 7_000, da: 3_500 }),
     { id: "tier_2", title: "Học Ghè đá để mở lính bậc 2", why: "Mũi giáo gỗ không xuyên được mai cua đất.", goal: { kind: "tier", tier: 2 } },
-    stat("trainedTier2", 200, "Luyện 200 lính bậc 2", "Học xong thì phải tập cho quen tay."),
+    stat("trainedTier2", 200, "Luyện 200 lính từ bậc 2 trở lên", "Học xong thì phải tập cho quen tay."),
     build("kho", "Dựng Hố Trữ", "Của để ngoài trời dễ mất. Đào hố mà cất."),
-    stat("bestBeast", 5, "Đánh thắng một bầy thú cấp 5", "Bầy lớn nhất vùng đang chắn lối đi xa."),
-    { id: "both_devices", title: "Vào cùng một trại bằng hai máy", why: "Trại của bạn ở đâu cũng là một. Đăng nhập cùng tài khoản trên máy còn lại để thấy.", goal: { kind: "bothDevices" }, side: true },
+    stat("bestBeast", 5, "Thắng một bầy thú từ cấp 5 trở lên", "Dùng lính vừa luyện đi săn. Nếu chưa thấy bầy cấp 5, cử trinh sát mở thêm mây."),
+    { id: "both_devices", title: "Vào trại bằng máy tính và thiết bị cảm ứng", why: "Dùng cùng tài khoản trên máy dùng chuột và trên điện thoại hoặc máy tính bảng. Hai máy cùng kiểu điều khiển chỉ tính một lần.", goal: { kind: "bothDevices" }, side: true },
   ] },
   { name: "Chọn lối của mình", trips: 3, quests: [
-    { id: "craft_5", title: "Đưa một nghề tự chọn lên cấp 5", why: "Không ai giỏi hết mọi thứ. Trại của bạn muốn được biết tới vì điều gì?", goal: { kind: "craft", rank: 5 } },
-    { id: "size_2", title: "Nới một nhà lên cỡ vừa", why: "Nhà nhỏ chỉ làm được một nửa sức của trại. Nghề liên quan tới cấp 3 là nới được.", goal: { kind: "size", size: 2 } },
-    build("trai_ky", "Dựng Bãi Thuần Thú", "Đi bộ mãi thì chậm. Thuần được thú là có người cưỡi."),
     build("dai_tuong", "Dựng Đá Khắc Tên", "Người giỏi cần chỗ để lại tên mình. Đây là nơi chiêu mộ và rèn tướng."),
-    { id: "leaders_2", title: "Chiêu mộ tướng thứ hai", why: "Một tướng chỉ dẫn được một đạo. Thắng thú mỗi ngày để gom mảnh tướng.", goal: { kind: "leaders", count: 2 } },
+    { id: "leaders_2", title: "Chiêu mộ tướng thứ hai", why: "Một tướng chỉ dẫn được một đạo. Gom mảnh từ các trận săn rồi chiêu mộ người dẫn đạo thứ hai ở Đá Khắc Tên.", goal: { kind: "leaders", count: 2 } },
+    { id: "craft_5", title: "Đưa một nghề tự chọn lên cấp 5", why: "Không ai giỏi hết mọi thứ. Trại của bạn muốn được biết tới vì điều gì?", goal: { kind: "craft", rank: 5 } },
+    { id: "size_2", title: "Nới một nhà lên cỡ vừa", why: "Chọn một nhà có thể nới. Cần nghề liên quan cấp 3 hoặc Bậc Trại 15.", goal: { kind: "size", size: 2 } },
+    build("trai_ky", "Dựng Bãi Thuần Thú", "Đi bộ mãi thì chậm. Thuần được thú là có người cưỡi."),
+    { id: "quirks_2", title: "Chọn nét riêng thứ hai", why: "Đạt Bậc Trại 15 rồi về Lều Thủ Lĩnh. Chọn Chân nhanh, Mắt cú hoặc Trại trong sương để chuẩn bị tiến vào vùng giữa.", goal: { kind: "quirks", count: 2 } },
     marks(16, "Lên Bậc Trại 16", "Bậc Trại 16 cho bạn đạo quân thứ ba.", { luong: 10_500, go: 10_500, da: 5_100 }),
-    { id: "quirks_2", title: "Chọn nét riêng thứ hai", why: "Tới Bậc Trại 15 thì trại có thêm một nét nữa.", goal: { kind: "quirks", count: 2 } },
   ] },
 ];
 export const QUESTS: readonly Quest[] = CHAPTERS.flatMap((c) => c.quests);
@@ -119,7 +119,7 @@ export const HOMESTEAD: readonly Line[] = [
     [[30, 1, 10], [150, 2, 20], [500, 3, 30]]),
   line("Bầy lớn", "bestBeast", (count) => ({ kind: "stat", stat: "bestBeast", count }), (n) => `Đánh thắng một bầy thú cấp ${n}`, "Bầy càng lớn, quân càng phải đông và đúng loại.",
     [[3, 2, 15], [7, 3, 30]]),
-  tally("Lính bậc 2", "trainedTier2", (n) => `Luyện ${n} lính bậc 2`, "Đánh người cần giáo bén hơn đánh thú.",
+  tally("Lính bậc 2", "trainedTier2", (n) => `Luyện ${n} lính từ bậc 2 trở lên`, "Đánh người cần giáo bén hơn đánh thú.",
     [[500, 3, 30], [1_500, 4, 45]]),
   tally("Quây quần", "friends", (n) => `Giúp đồng minh hoặc đổi hàng ${n} lần`, "Vào liên minh rồi bấm Giúp hết, cả hai cùng được lợi.",
     [[5, 1, 10], [20, 2, 20], [50, 3, 30]]),
@@ -164,10 +164,10 @@ export const questDone = (camp: CampState, quest: Quest) => {
   const { have, need } = questProgress(camp, quest);
   return have >= need;
 };
-/** Việc chính đi trước, việc làm thêm chỉ được nhắc khi đã hết việc chính. */
+/** Sau việc chính, chỉ nhắc việc làm thêm đã đủ điều kiện nhận quà. */
 export const currentQuest = (camp: CampState): Quest | undefined => {
   const left = QUESTS.filter((q) => !camp.claimed.includes(q.id));
-  return left.find((q) => !q.side) ?? left[0];
+  return left.find((q) => !q.side) ?? left.find((q) => questDone(camp, q));
 };
 /** Chương sau mở khi đã nhận hết thưởng các việc chính của chương trước. */
 export const openChapters = (camp: CampState): number => {

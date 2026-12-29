@@ -160,7 +160,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
   const touched = useRef({ x: 0, y: 0, at: -Infinity });
   const events = useRef(new GameEvents());
   /** Lời đang nói. foe: lời của trùm. */
-  const [speech, setSpeech] = useState<{ line: Line; foe?: boolean; top?: boolean } | null>(null);
+  const [speech, setSpeech] = useState<{ line: Line; foe?: boolean } | null>(null);
   const [reward, setReward] = useState<Reward | null>(null);
   /** Cỡ trại ngay trước lần lên bậc vừa rồi, để màn giới thiệu so trước sau. */
   const row = useRef(campRow(camp));
@@ -213,7 +213,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
       onCamp: () => { const { camp: home } = client.getSnapshot().player!; setTarget({ x: home.x, y: home.y, siteId: null, home: true }); },
       onGround: (x, y) => setTarget((open) => (open ? null : { x, y, siteId: null })),
       onRegion: (x, y) => setTarget((open) => (open ? null : { x, y, siteId: null, region: regionAt(x, y) })),
-      onOrder: (chief, low) => setSpeech({ line: leaderLine(chief, "ra_lenh"), top: low }),
+      onOrder: (chief) => setSpeech({ line: leaderLine(chief, "ra_lenh") }),
       onDrag: (unit, drop, open) => dragged.current(unit, drop, open),
       onDragTag: (unit, drop) => tagged.current(unit, drop),
       onMove: () => {},
@@ -771,8 +771,9 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
       <small className="version">v{__VERSION__}</small>
       {status !== "online" && <div className="lost-link" role="status">Mất kết nối, đang nối lại</div>}
 
+      {speech && <Speech map={stage} {...speech} />}
+
       <div className="bottom">
-        {speech && <Speech {...speech} />}
         {view === "map" && scouting && <div className="notice" role="status">Bấm vào chỗ trên bản đồ mà bạn muốn trinh sát dò. <button onClick={() => setScouting(null)}>Thôi</button></div>}
         {notice && <div className="notice" role="alert">{notice}</div>}
         {view === "map" && finding !== null && !target && !asking && (

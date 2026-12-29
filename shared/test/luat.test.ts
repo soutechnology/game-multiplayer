@@ -260,7 +260,21 @@ describe("nhiệm vụ tân thủ", () => {
 });
 
 describe("nhiệm vụ làm thêm", () => {
-  const SIDE = ["friends_1", "both_devices"];
+  const SIDE = ["healed_1", "friends_1", "both_devices"];
+  it("không cần thương binh để mở chương 3, chữa sau vẫn nhận được đúng quà", () => {
+    const camp = newCamp(T0);
+    camp.claimed = CHAPTERS.slice(0, 2).flatMap((c) => c.quests.filter((q) => !q.side).map((q) => q.id));
+    expect(openChapters(camp)).toBe(3);
+    expect(currentQuest(camp)).toBe(CHAPTERS[2]!.quests[0]);
+    const heal = openQuest(camp, "healed_1")!;
+    expect(questDone(camp, heal)).toBe(false);
+    camp.stats.healed = 1;
+    expect(questDone(camp, heal)).toBe(true);
+    expect(questReward(camp, heal.id).minutes).toBeGreaterThan(0);
+    camp.claimed.push(heal.id);
+    expect(currentQuest(camp)).toBe(CHAPTERS[2]!.quests[0]);
+  });
+
   it("chơi một mình trên một thiết bị vẫn đi hết các chương", () => {
     const camp = newCamp(T0);
     camp.claimed = QUESTS.filter((q) => !SIDE.includes(q.id)).slice(0, -1).map((q) => q.id);
@@ -272,6 +286,8 @@ describe("nhiệm vụ làm thêm", () => {
     const camp = newCamp(T0);
     expect(QUESTS.filter((q) => q.side).map((q) => q.id)).toEqual(SIDE);
     camp.claimed = QUESTS.filter((q) => !SIDE.includes(q.id)).map((q) => q.id);
+    expect(currentQuest(camp)).toBeUndefined();
+    camp.stats.friends = 1;
     expect(currentQuest(camp)!.id).toBe("friends_1");
     expect(questReward(camp, "both_devices").minutes).toBeGreaterThan(0);
   });

@@ -76,7 +76,7 @@ export const SETTINGS = {
     .default({ share: 0.5, minDays: 3, maxDays: null }),
   /** Ngày thứ mấy của máy chủ thì bắt đầu học được quân vùng. Kịch bản mùa 1 là ngày 8. Đang để mở ngay để chơi thử. */
   ngay_quan_vung: z.object({ ngay: day }).default({ ngay: 1 }),
-  /** Ngày thứ mấy của máy chủ thì ải vào từng vành mở cho cả năm phe cùng đánh. Mỗi chặng cách nhau 15 ngày để mọi người chuẩn bị. */
+  /** Ngày thứ mấy của máy chủ thì ải vào từng vành mở cho cả năm phe cùng đánh. Theo lịch mùa đầu, mỗi chặng cách nhau 10 ngày. */
   ngay_mo_vung: z.object({ bien_vien: day, day_can: day, ron_nuoc: day, mua: day.default(SEASON_DAYS) })
     .refine((s) => s.bien_vien <= s.day_can && s.day_can <= s.ron_nuoc, "Vùng phía trong không được mở trước vùng phía ngoài.")
     .refine((s) => s.ron_nuoc <= s.mua, "Ngày mở ải phải nằm trong mùa.")
