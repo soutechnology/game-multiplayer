@@ -6,7 +6,7 @@ import { CRAFTS, dailyReady, yardReady, eventsFor, eventReady, beastStats, type 
   NAVY, RING, SHIPS, isAirborne, isFlyer, Tile, cargoCount, cargoRoom, isFleet, isSolo, isShip, parseTroop, regionAt, campRow, facePoint, isWarLand, ringAt, safeUntil, shoreReach, shoreShooters,
   beastSide, campScale, ALPHA, huntLimit, campForce, fight, groundAt, isHungry, leadSide, BUILDING, levelRow,
   isOfficer,
-  type AllyState, type Bag, type BandView, type Report, type BattleEnd, type BattleView, lossReason, type BossView, type Building, type CampState, type Channel, type FlagView, type General, type OtherEntity, type Outpost, type OwnUnit, type PlayerInfo, type PassView, type Quest, type Ring, RINGS, type Faction, PASS, PASS_NAME, PASS_ORDERS, PASS_ORDER_NAME, PASS_STAGES, PASS_STAGE_NAME, passesBefore, type PassOrder, type Region, type SiegeView, type Site, type SpiralView, type TributeView, type Troops, type Good, } from "@game/shared";
+  type AllyState, type Bag, type BandView, type Report, type BattleEnd, type BattleView, lossReason, type BossView, bossName, type Building, type CampState, type Channel, type FlagView, type General, type OtherEntity, type Outpost, type OwnUnit, type PlayerInfo, type PassView, type Quest, type Ring, RINGS, type Faction, PASS, PASS_NAME, PASS_ORDERS, PASS_ORDER_NAME, PASS_STAGES, PASS_STAGE_NAME, passesBefore, type PassOrder, type Region, type SiegeView, type Site, type SpiralView, type TributeView, type Troops, type Good, } from "@game/shared";
 import { audio, roarOf } from "./fx/audio.ts";
 import { GROUND_AT, type Effect } from "./fx/effects.ts";
 import { EffectOverlay } from "./fx/overlay.ts";
@@ -160,7 +160,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
   const touched = useRef({ x: 0, y: 0, at: -Infinity });
   const events = useRef(new GameEvents());
   /** Lời đang nói. foe: lời của trùm. */
-  const [speech, setSpeech] = useState<{ line: Line; foe?: boolean; top?: boolean } | null>(null);
+  const [speech, setSpeech] = useState<{ line: Line; foe?: boolean } | null>(null);
   const [reward, setReward] = useState<Reward | null>(null);
   /** Cỡ trại ngay trước lần lên bậc vừa rồi, để màn giới thiệu so trước sau. */
   const row = useRef(campRow(camp));
@@ -213,7 +213,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
       onCamp: () => { const { camp: home } = client.getSnapshot().player!; setTarget({ x: home.x, y: home.y, siteId: null, home: true }); },
       onGround: (x, y) => setTarget((open) => (open ? null : { x, y, siteId: null })),
       onRegion: (x, y) => setTarget((open) => (open ? null : { x, y, siteId: null, region: regionAt(x, y) })),
-      onOrder: (chief, low) => setSpeech({ line: leaderLine(chief, "ra_lenh"), top: low }),
+      onOrder: (chief) => setSpeech({ line: leaderLine(chief, "ra_lenh") }),
       onDrag: (unit, drop, open) => dragged.current(unit, drop, open),
       onDragTag: (unit, drop) => tagged.current(unit, drop),
       onMove: () => {},
@@ -665,7 +665,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
   const gate = passes.find((p) => p.assault && p.assault.side !== "watch") ?? RINGS.flatMap((ring) => (passes.some((p) => p.ring === ring && p.passed) ? [] : passes.filter((p) => p.ring === ring)))[0];
   const soonRows: HubRow[] = [
     ...(gate ? [{ key: "ai", icon: "tan_cong" as const, title: gate.assault && gate.assault.side !== "watch" ? `Đang ${gate.assault.side === "attack" ? "công" : "thủ"} ${PASS_NAME[gate.ring]}` : rings[gate.ring] > now ? `${PASS_NAME[gate.ring]} mở sau` : `Công ${PASS_NAME[gate.ring]}`, note: gate.assault && gate.assault.side !== "watch" ? PASS_STAGE_NAME[gate.assault.stage] : rings[gate.ring] > now ? duration((rings[gate.ring] - now) / 1000).split(" ").slice(0, 4).join(" ") : "cần cả hội", open: () => lookAtPass(gate) }] : []),
-    ...(boss && boss.at > now && !bosses.list.length ? [{ key: "trum", icon: "trum" as const, title: `${BOSS[boss.boss].name} tới sau`, note: duration((boss.at - now) / 1000).split(" ").slice(0, 4).join(" "), open: () => setPanel({ kind: "bosses" }) }] : []),
+    ...(boss && boss.at > now && !bosses.list.length ? [{ key: "trum", icon: "trum" as const, title: `${bossName(boss.boss, boss.mini)} tới sau`, note: duration((boss.at - now) / 1000).split(" ").slice(0, 4).join(" "), open: () => setPanel({ kind: "bosses" }) }] : []),
     ...(storm && nature.on ? [{ key: "troi", icon: "mua" as const, title: "Thiên tai sau", note: duration((storm.strikeAt - now) / 1000).split(" ").slice(0, 4).join(" "), open: () => setPanel({ kind: "nature" }) }] : []),
     // Người mới dễ thấy game vắng: chỉ đường vào liên minh sau vài nhiệm vụ đầu.
     ...(!ally && camp.claimed.length >= 3 ? [{ key: "lien-minh", icon: "lien_minh" as const, title: "Chưa có liên minh.", note: "Vào một nhóm để được giúp", open: () => setPanel({ kind: "alliance" }) }] : []),
@@ -771,8 +771,9 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
       <small className="version">v{__VERSION__}</small>
       {status !== "online" && <div className="lost-link" role="status">Mất kết nối, đang nối lại</div>}
 
+      {speech && <Speech map={stage} {...speech} />}
+
       <div className="bottom">
-        {speech && <Speech {...speech} />}
         {view === "map" && scouting && <div className="notice" role="status">Bấm vào chỗ trên bản đồ mà bạn muốn trinh sát dò. <button onClick={() => setScouting(null)}>Thôi</button></div>}
         {notice && <div className="notice" role="alert">{notice}</div>}
         {view === "map" && finding !== null && !target && !asking && (
@@ -788,7 +789,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
           <BossCard
             key={targetBoss.id} boss={targetBoss} spot={target?.spot ?? null} camp={camp} units={units} now={now} run={run} onClose={() => setTarget(null)} onFace={(i) => { if (targetBoss.spots.length > 1) lookAtBoss(targetBoss, i); }}
             nameOf={(u) => `Đạo ${armies.indexOf(u) + 1}`}
-            onDispatch={(face) => { setPanel({ kind: "dispatch", target: target!, mission: { title: `Đánh ${BOSS[targetBoss.boss].name}`, boss: { id: targetBoss.id, face }, at: tileOf(targetBoss.spots[0]!), crew: armies.filter((u) => canSend(u) && !isFleet(u.army!.troops) && !isAirborne(u.army!.troops)).map((u) => u.id) } }); }}
+            onDispatch={(face) => { setPanel({ kind: "dispatch", target: target!, mission: { title: `Đánh ${bossName(targetBoss.boss, targetBoss.mini)}`, boss: { id: targetBoss.id, face }, at: tileOf(targetBoss.spots[0]!), crew: armies.filter((u) => canSend(u) && !isFleet(u.army!.troops) && !isAirborne(u.army!.troops)).map((u) => u.id) } }); }}
           />
         )}
         {view === "map" && target && !target.region && !target.bossId && (

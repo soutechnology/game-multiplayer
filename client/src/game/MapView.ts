@@ -104,8 +104,7 @@ export interface MapEvents {
   onPass(gate: Faction, ring: Ring): void;
   onCamp(): void;
   /** Tướng của mình vừa ra lệnh trong trận đang xem. */
-  /** low: trận nằm ở nửa dưới màn hình, lời nói phải hiện phía trên để không che. */
-  onOrder(chief: General, low: boolean): void;
+  onOrder(chief: General): void;
   onMove(): void;
   /** Card đồ họa bị lấy mất hoặc vẽ lỗi liên tục, phải dựng lại bản đồ. */
   onLost(): void;
@@ -192,6 +191,9 @@ const HOLD_SLIP = 8;
 /** Ngón tay cách mép chừng này điểm thì bản đồ cuộn theo, nhanh nhất EDGE_SPEED điểm một giây. */
 const EDGE = 60;
 const EDGE_SPEED = 700;
+/** Khoảng chừa trên đầu trùm cho tên và thanh máu. */
+const BOSS_HEADROOM = 40;
+
 export class MapView {
   private readonly app = new Application();
   private viewport!: Viewport;
@@ -544,6 +546,31 @@ export class MapView {
   /** Như focus, nhưng đặt chỗ cần xem cao hơn giữa màn, khỏi bị thẻ đạo quân ở đáy che. */
   reveal(x: number, y: number): void {
     if (this.viewport) this.focus(x, y + Math.min(CARDS, this.viewport.screenHeight * 0.4) / 2 / this.viewport.scale.y / TILE_H);
+  }
+
+  /**
+   * Đỉnh đầu của người đang nói trên màn hình, để đặt lời thoại. who: mã tướng của mình hoặc mã trùm.
+   * null: đang không vẽ người đó, hoặc họ ở ngoài khung nhìn.
+   */
+  headOf(who: string): { x: number; y: number } | null {
+    if (!this.viewport || !this.active) return null;
+    const { units, bosses } = this.client.getSnapshot();
+    const heads: { from: Container; y: number }[] = [];
+    for (const { id, army } of units) {
+      const actor = army?.leaders?.chief === who ? this.actors.get(id) : undefined;
+      if (actor && !actor.hidden) heads.push({ from: actor, y: actor.overhead });
+    }
+    for (const boss of bosses.list) {
+      if (boss.boss !== who) continue;
+      for (const [id, { root }] of this.bosses) if (id.startsWith(`boss:${boss.id}:`)) heads.push({ from: root, y: -BOSS_HEIGHT - BOSS_HEADROOM });
+    }
+    const canvas = this.app.canvas.getBoundingClientRect();
+    for (const { from, y } of heads) {
+      const at = from.toGlobal({ x: 0, y });
+      // Đầu vừa ló khỏi mép trên mà người còn trong màn thì vẫn hiện, bong bóng tự lùi xuống.
+      if (at.x >= 0 && at.x <= canvas.width && at.y >= -40 && at.y <= canvas.height) return { x: at.x + canvas.x, y: at.y + canvas.y };
+    }
+    return null;
   }
 
   /** Phóng to hay thu nhỏ quanh giữa màn hình, cho nút trên bản đồ. */
@@ -1308,7 +1335,7 @@ export class MapView {
           const height = this.viewport.screenHeight;
           if (screenY() > height - Math.min(CARDS, height * 0.4) && screenY() <= height) this.viewport.moveCenter(this.viewport.center.x, at.y * TILE_H);
         }
-        if (this.active && chief && this.cues.called(battle, orderAt(task.battle, chief, task.since, task.until), now)) this.events.onOrder(chief, screenY() > this.viewport.screenHeight * 0.55);
+        if (this.active && chief && this.cues.called(battle, orderAt(task.battle, chief, task.since, task.until), now)) this.events.onOrder(chief);
         this.battleEffects(battle, task.since, now, strike, at.x, at.y, boost, [actor.code, enemy.code], task.kind === "fight" ? roarOf(task) : undefined);
         continue;
       }

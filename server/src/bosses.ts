@@ -1,6 +1,6 @@
 import { randomInt, randomUUID } from "node:crypto";
 import {
-  BOSS, BOSS_GEAR, BOSS_REWARD, MOVE_ORDER, BOSS_RULE, FACTIONS, FLAG, GENERAL_LEVEL, RESOURCES, AIR_REFUSAL, averageStrength, bossBeat, bossDown, bossEarned, bossForecast, bossLeft, bossSlots, bossSupplied, bossTripCost, campForce, campRow, campScale, createMarch, dropGear, gearShare, facesHit, facesNeeded, giveExp, heardAll, isAirborne, isFleet, isHungry, legsLeft, marchAt, newBossFight, openFace,
+  BOSS, BOSS_GEAR, BOSS_REWARD, MOVE_ORDER, BOSS_RULE, ROAM, FACTIONS, FLAG, GENERAL_LEVEL, RESOURCES, AIR_REFUSAL, averageStrength, bossBeat, bossDown, bossEarned, bossLeft, bossSlots, nextBosses, roamSlots, gameDay, bossSupplied, bossTripCost, campForce, campRow, campScale, createMarch, dropGear, gearShare, facesHit, facesNeeded, giveExp, heardAll, isAirborne, isFleet, isHungry, legsLeft, marchAt, newBossFight, openFace,
   parseTroop, pathLength, pay, serverWeek, stillWaiting, tideOf, rewardBag, addTroops, canPay,
   type Boss, type BossFight, type BossPart, type BossSquad, type BossView, type BossesView, type Command, type Faction, type March, type Point, type Task, type Troops, tuning } from "@game/shared";
 import { bossStops } from "./bossStops.ts";
@@ -43,6 +43,7 @@ export interface StoredBoss {
 }
 interface Live extends StoredBoss { id: string; key: string }
 
+const isRoam = (b: { key: string }): boolean => b.key.startsWith("dao:");
 const newcomer = (): Person => ({ minutes: 0, trips: 0, rest: false, tripAt: null, grabs: 0 });
 /** Sức của một nhóm lính khi đánh trùm, theo bậc lính. */
 const might = (troops: Troops): number => Object.entries(troops).reduce((n, [key, count]) => n + tuning().power[parseTroop(key).tier] * count, 0);
@@ -257,11 +258,11 @@ export class Bosses {
   /** Những lượt tới giờ báo mà chưa mở cho phe nào đó. */
   private slots(now: number): { boss: Boss; key: string; slot: string; at: number; faction: Faction | null }[] {
     const { pace, openedAt } = this.world;
-    const { bat, gio } = this.setting;
+    const { bat, gio, gio_dao } = this.setting;
     const call = this.world.settings.get("goi_trum");
     const list: { boss: Boss; key: string; slot: string; at: number }[] = [];
     if (bat) {
-      for (const s of bossSlots(Math.max(1, serverWeek(now, openedAt, pace)), openedAt, pace, gio)) {
+      for (const s of [...bossSlots(Math.max(1, serverWeek(now, openedAt, pace)), openedAt, pace, gio), ...roamSlots(gameDay(now, pace), openedAt, pace, gio_dao)]) {
         // Máy chủ tắt qua giờ mở thì bỏ lượt đó, vì không ai được báo trước.
         if (now >= s.at - this.span(BOSS_RULE.notice) && now < s.at && s.at > openedAt) list.push({ ...s, slot: `${s.key}:${s.at}` });
       }
@@ -299,7 +300,7 @@ export class Bosses {
     const id = randomUUID();
     const body: StoredBoss = {
       boss, faction, slot, openAt: Math.round(at), endAt: Math.round(at + this.span(BOSS_RULE.lasts)),
-      fight: newBossFight(boss, crew, this.setting.mau), reference: averageStrength(this.active(null, now).map((p) => this.strongest(p))),
+      fight: newBossFight(boss, crew, this.setting.mau * (key.startsWith("dao:") ? ROAM.hp : 1)), reference: averageStrength(this.active(null, now).map((p) => this.strongest(p))),
       stops, at: 0, move: null, movesAt: null, lootUntil: null, people: {}, result: null,
     };
     if (boss === "co_muoi" || boss === "cua_ganh_cho") body.movesAt = body.openAt + this.stay(body, 0);
@@ -357,7 +358,7 @@ export class Bosses {
     // Trùm gục lúc chuyến tiếp tế còn trên đường thì chuyến đó vẫn được tính công.
     if (won) for (const person of Object.values(b.people)) if (person.tripAt !== null) Object.assign(person, { tripAt: null, trips: person.trips + 1 });
     const joined = new Set(Object.entries(b.people).filter(([, p]) => bossEarned(p, won)).flatMap(([id]) => this.world.players.get(id)?.faction ?? []));
-    const points = Object.fromEntries((b.faction ? [b.faction] : FACTIONS).filter((f) => joined.has(f)).map((f) => [f, Math.round(BOSS[b.boss].points * share)]));
+    const points = Object.fromEntries((isRoam(b) ? [] : b.faction ? [b.faction] : FACTIONS).filter((f) => joined.has(f)).map((f) => [f, Math.round(BOSS[b.boss].points * share)]));
     const result: Result = { won, share, heard: heardAll(b.fight), points, at: now };
     await this.save({ ...b, result }, false);
     b.result = result;
@@ -405,23 +406,25 @@ export class Bosses {
       /** Cách ra bậc của món rớt, ghi vào sổ để kiểm lại được. */
       let draw = null;
       if (earned) {
-        const { trips, minutes, shards } = BOSS_REWARD;
+        const mini = isRoam(b);
+        const { trips, minutes, shards } = mini ? ROAM : BOSS_REWARD;
+        const moveOrders = mini ? 0 : MOVE_ORDER.boss;
         const kind = BOSS_GEAR[b.boss];
         const roll = randomInt(2 ** 32) / 2 ** 32;
         const dry = camp.leaders.gear.dry;
         const odds = this.setting.ti_le;
-        const gear = { kind, grade: dropGear(camp, kind, roll, odds) };
-        draw = { roll, dry, odds };
-        reward = { bag: rewardBag(camp, trips), minutes, shards, gear, moveOrders: MOVE_ORDER.boss };
+        const gear = mini ? undefined : { kind, grade: dropGear(camp, kind, roll, odds) };
+        if (gear) draw = { roll, dry, odds };
+        reward = { bag: rewardBag(camp, trips), minutes, shards, gear, moveOrders };
         pay(camp, reward.bag, 1);
         camp.speedupMinutes += minutes;
-        camp.moveOrders += MOVE_ORDER.boss;
+        camp.moveOrders += moveOrders;
         camp.leaders.shards.su_thi += shards.su_thi;
         camp.leaders.shards.huyen_thoai += shards.huyen_thoai;
       }
       const [x, y] = this.place(b, 0, now);
       draft.reports.push({
-        id: randomUUID(), at: now, x: Math.floor(x), y: Math.floor(y), kind: "boss", boss: b.boss, won, share: fraction(share), heard,
+        id: randomUUID(), at: now, x: Math.floor(x), y: Math.floor(y), kind: "boss", boss: b.boss, mini: isRoam(b), won, share: fraction(share), heard,
         points: points[player.faction] ?? 0, part: { minutes: fraction(part.minutes, 1), trips: part.trips }, paid, reward,
       });
       draft.bossEvents.push({ boss: b.id, event: "reward", data: { earned, paid, part, reward, draw } });
@@ -525,7 +528,7 @@ export class Bosses {
     const turn = this.span(BOSS_RULE.turn);
     const pair = b.boss === "song_tuong_bun";
     return {
-      id: b.id, boss: b.boss, faction: b.faction, trial: b.key.startsWith("thu:"), openAt: b.openAt, endAt: b.endAt,
+      id: b.id, boss: b.boss, faction: b.faction, trial: b.key.startsWith("thu:"), mini: isRoam(b), openAt: b.openAt, endAt: b.endAt,
       spots: pair ? b.stops : [b.stops[b.at]!], move: b.move, movesAt: b.movesAt,
       hp: f.hp.map((n, i) => fraction(n / f.max[i]!)), left: fraction(bossLeft(f)), crew: f.crew, fighters, lootUntil: b.lootUntil,
       ...(b.boss === "tuong_canh_nut" && { faces: { hit: facesHit(f, now, pace), need: facesNeeded(f) } }),
@@ -550,7 +553,7 @@ export class Bosses {
     const fighters = this.squads();
     return {
       list: [...this.live.values()].filter((b) => !b.result).map((b) => ({ b, view: this.common(b, now, new Set(fighters.get(b.id)?.map(([p]) => p.id)).size) })),
-      next: this.setting.bat ? bossForecast(now, this.world.openedAt, this.world.pace, this.setting.gio).map(({ boss, at }) => ({ boss, at })) : [],
+      next: this.setting.bat ? nextBosses(now, this.world.openedAt, this.world.pace, this.setting).map(({ boss, at, mini }) => ({ boss, at, mini })) : [],
       points: this.points(),
       odds: this.setting.ti_le,
     };

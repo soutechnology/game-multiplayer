@@ -3,6 +3,7 @@ import { join } from "node:path";
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
 import { smallTextures } from "./smallTextures.ts";
+import { figureEdges } from "./figureEdges.ts";
 
 const server = process.env.GAME_SERVER ?? "http://localhost:8080";
 /** Quân đã có gói hình khối. Thêm gói vào assets/quan_khoi là game tự dùng, không phải sửa mã. */
@@ -28,7 +29,7 @@ const leaveOutSources: Plugin = {
 };
 
 export default defineConfig({
-  plugins: [react(), leaveOutSources, smallTextures()],
+  plugins: [react(), leaveOutSources, smallTextures(), figureEdges()],
   // Bộ hình dùng chung một chỗ ở thư mục gốc. Mã đóng gói nằm ở /app để không lẫn với hình.
   publicDir: "../assets",
   define: { __VERSION__: JSON.stringify(version), __MODELLED__: JSON.stringify(modelled), __RIGGED__: JSON.stringify(rigged), __ICONS__: JSON.stringify(icons), __PICTURES__: JSON.stringify(pictures) },

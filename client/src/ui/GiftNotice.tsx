@@ -1,6 +1,17 @@
 import { useState } from "react";
-import { RESOURCES, RESOURCE_NAME, couponEntries, couponText, type Report } from "@game/shared";
-import { CloseButton, Icon, num } from "./common.tsx";
+import { RESOURCES, RESOURCE_NAME, couponEntries, couponText, type CouponItem, type Report } from "@game/shared";
+import { CloseButton, Icon, iconSrc, num } from "./common.tsx";
+
+const giftIcons = {
+  phut: "thoi_gian", ngoc: "diem_trieu", lenh_doi: "hanh_quan", lua: "lua_thieng",
+  manh_trang_bi: "nghe_che_tac", manh: "tuong", chon: "kho_do",
+};
+
+export function giftPicture(id: CouponItem): string {
+  const [kind = id, grade] = id.split(":");
+  if (Object.hasOwn(giftIcons, kind)) return iconSrc(giftIcons[kind as keyof typeof giftIcons]);
+  return grade ? `/trang_bi/${kind}_${grade}.webp` : iconSrc(id);
+}
 
 export type Gift = Extract<Report, { kind: "gift" }>;
 
@@ -27,7 +38,12 @@ export function GiftNotice({ reports, playerId }: { reports: readonly Report[]; 
               <ul>
                 {RESOURCES.filter((r) => gift.bag[r]).map((r) => <li key={r}><Icon name={r} size={32} /><b>{num(gift.bag[r]!)}</b> {RESOURCE_NAME[r].toLowerCase()}</li>)}
                 {gift.minutes > 0 && <li><Icon name="thoi_gian" size={32} /><b>{num(gift.minutes)}</b> phút rút ngắn</li>}
-                {couponEntries(gift.items ?? {}).map(([item, n]) => <li key={item.id}><b>{num(n)}</b> {item.name.toLowerCase()}</li>)}
+                {couponEntries(gift.items ?? {}).map(([item, n]) => (
+                  <li key={item.id}>
+                    <img className="icon" data-item={item.id} src={giftPicture(item.id)} alt="" width={32} height={32} draggable={false} />
+                    <b>{num(n)}</b> {item.name.toLowerCase()}
+                  </li>
+                ))}
               </ul>
             </section>
           ))}
