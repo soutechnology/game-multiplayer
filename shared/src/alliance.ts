@@ -220,7 +220,7 @@ export interface AllyState extends AllyBrief {
   flagCount: number;
   /** Số ô đất liên minh đang giữ, và phần liên minh được hưởng khi thành viên khai thác trên đó. */
   tiles: number; share: number;
-  /** Trại đồng minh, chỉ những trại nằm ở chỗ mình đã mở mây. */
+  /** Toạ độ trại của mọi thành viên, kể cả trại ở chỗ mình chưa mở mây. */
   camps: Record<string, { x: number; y: number }>;
   ruins: { x: number; y: number; until: number }[];
   news: AllyNews[];

@@ -34,9 +34,8 @@ Khi đủ thức ăn cho hai ngày thì trại tự ăn no lại.
 
 ## Quân ở ngoài trại
 
-- Quân mang theo thức ăn đủ cho chuyến đi, tối đa 48 giờ.
-- Ở vùng nhà hoặc trong đất liên minh thì được trại tiếp tế.
-- Ở chỗ khác, hết thức ăn mang theo quá 12 giờ thì quân tự rút về.
+- Ra quân không trừ trước thức ăn. Lính ngoài trại ăn từ kho, trừ dần theo giờ như lính ở nhà.
+- Kho hết thức ăn quá 12 giờ thì quân đóng ở ngoài tự rút về. Quân đứng ở vùng nhà hoặc trong đất liên minh thì được ở lại.
 
 ## Khi bạn vắng mặt
 

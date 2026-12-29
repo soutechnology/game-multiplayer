@@ -94,7 +94,7 @@ Tất cả là PNG. Hình để trong `hinh_moi/`, đừng sửa thẳng trong `
 | `ct_trai_ky.png` | Bãi Thuần Thú | 512x448 | chuồng rào cọc, máng nước, một con thú hai chân tai dài |
 | `ct_benh_xa.png` | Lều Lá Thuốc | 512x464 | lều phủ lá xanh, bó lá thuốc phơi, bát đá giã thuốc |
 | `ct_kho.png` | Hố Trữ | 512x416 | hố tròn mái rơm, giỏ và bình đất bên trong |
-| `ct_hoc_vien.png` | Vòng Kể Chuyện | 640x496 | vòng đá quanh bếp lửa, tường đá có hình vẽ cổ |
+| `ct_hoc_vien.png` | Hang Bí Truyền | 640x496 | vòng đá quanh bếp lửa, tường đá có hình vẽ cổ |
 | `ct_nha_lien_minh.png` | Lửa Hội | 640x512 | đống lửa lớn giữa các cột gỗ treo dải da |
 | `ct_dai_tuong.png` | Đá Khắc Tên | 512x592 | phiến đá đứng khắc vạch và xoáy, đặt vòng hoa |
 

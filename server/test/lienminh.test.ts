@@ -40,6 +40,28 @@ async function plant(d: Device, near: { x: number; y: number }, from = FLAG.camp
 }
 
 describe("liên minh", () => {
+  it("góp kho được công, luyện kỹ năng liên minh, rời ra thì kỹ năng tạm ngưng", async () => {
+    const [an, binh] = await crowd(1, ["Anh", "sa_lu"], ["Binh", "sa_lu"]) as [Device, Device];
+    const ally = await found(an);
+    expect(await binh.command({ t: "oathTrain", skill: "dong_long" })).toMatch(/liên minh/);
+    expect(await binh.command({ t: "allyJoin", ally })).toBeNull();
+    await binh.until(() => binh.camp.oath?.cap === 2);
+    const { go } = binh.camp.resources;
+    expect(await binh.command({ t: "allyGive", bag: { go: Math.floor(go) } })).toBeNull();
+    await binh.until(() => binh.camp.oath!.merit > 0);
+    const merit = binh.camp.oath!.merit;
+    if (merit >= 50) expect(await binh.command({ t: "oathTrain", skill: "dong_long" })).toBeNull();
+    else expect(await binh.command({ t: "oathTrain", skill: "dong_long" })).toMatch(/công/);
+    // Công, kỹ năng và nghiên cứu phải còn sau khi máy chủ bật lại.
+    await reboot(() => sql.query(`update camps set tech = '{"mai_vu_khi": 3}' where player_id = $1`, [idOf(binh)]));
+    const back = await login("Binh");
+    expect(back.camp.tech).toEqual({ mai_vu_khi: 3 });
+    expect(back.camp.oath).toMatchObject({ cap: 2, today: expect.any(Number) });
+    expect(back.camp.oath!.today).toBeGreaterThan(0);
+    expect(await back.command({ t: "allyLeave" })).toBeNull();
+    await back.until(() => back.camp.oath!.cap === 0);
+  });
+
   it("lập, vào, duyệt, giao quyền; mỗi người chỉ ở một liên minh, phe nào cũng vào được", async () => {
     const [an, binh, chi] = await crowd(1, ["Anh", "sa_lu"], ["Binh", "sa_lu"], ["Chi", "lam_uoc"]) as [Device, Device, Device];
     const ally = await found(an);
@@ -242,10 +264,10 @@ describe("cột cờ và đất liên minh", () => {
       await sql.query(`update alliances set levels = '{"khai_thac":0,"nghien_cuu":0,"luyen_binh":10,"cam_co":0}', treasury = '{"luong":0,"go":900000,"da":900000,"quang":0}'`);
     });
     let [an2, binh2, la2] = await Promise.all(["Anh", "Binh", "LaMat"].map(login)) as [Device, Device, Device];
-    // Cờ của liên minh mình cũng không tự mở mây: chưa dò tới thì không thấy cờ, không có toạ độ trại đồng minh ở chỗ còn mây.
+    // Cờ của liên minh mình cũng không tự mở mây: chưa dò tới thì không thấy cờ. Toạ độ trại đồng minh thì vẫn có, để nút Xem trại dẫn tới đó, còn mây vẫn che.
     await binh2.until(() => state(binh2) !== null);
     expect(flagsSeen(binh2)).toEqual([]);
-    expect(state(binh2)!.camps).toEqual({});
+    expect(state(binh2)!.camps[idOf(an)]).toEqual(campOf(an));
     await reboot(async () => { await clearFog(); await sql.query("delete from explored where player_id = $1", [idOf(la)]); });
     [an2, binh2, la2] = await Promise.all(["Anh", "Binh", "LaMat"].map(login)) as [Device, Device, Device];
     await binh2.until(() => flagsSeen(binh2).some((f) => f.state === "live"));

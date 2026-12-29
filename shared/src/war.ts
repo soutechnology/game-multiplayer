@@ -311,7 +311,7 @@ export function razeCamp(camp: CampState, now: number, pace: number): Partial<Ba
     if (job.kind === "heal") addTroops(camp.wounded, job.troops);
     if (job.kind === "learn") addTroops(camp.troops, job.from);
   }
-  camp.jobs = camp.jobs.filter((j) => j.kind === "study");
+  camp.jobs = camp.jobs.filter((j) => j.kind === "study" || j.kind === "research");
   Object.assign(camp.nature, { damaged: [], repair: {}, repairUntil: null });
   delete war.walls;
   Object.assign(war, {

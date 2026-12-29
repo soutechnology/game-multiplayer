@@ -1,9 +1,9 @@
 import { randomUUID } from "node:crypto";
 import { ExploredMap, cellKey, FOG_CELL, type Cell,
-  ALLIANCE, ALLY_LINE, FACTIONS, FACTION_NAME, ALLY_MAX_LEVEL, FLAG, HELP, RESOURCES,
+  ALLIANCE, ALLY_LINE, allyLevel, FACTIONS, FACTION_NAME, ALLY_MAX_LEVEL, FLAG, HELP, RESOURCES,
   RANKS, RANK_LEVEL, RANK_NAME, allyPrice, canKick, canPay, canPromote, canRecruit, isOfficer, rankWeek, gameDay, inLand, claimAt, randomColor, garrisonMax, noLevels, isWarLand, campRow, earn, liveFlags, marksOf, marchPace, quirk, roughly, maxFlags, pay, bagPoints,
   type AllyBrief, type AllyLevels, type AllyLine, type AllyNews, type AllyPact, type AllyRank, type AllyState, type Bag, type CampState, type Job, type Troop, type Command, type Faction, type FlagView,
-  tally,
+  tally, MERIT, earnMerit, oathCap, oathOf,
 } from "@game/shared";
 import type { Transaction } from "kysely";
 import { hasten } from "./campOrders.ts";
@@ -68,6 +68,7 @@ export class Alliances {
   /** Tính sẵn các cột còn giữ được đất, tính lại khi cờ thay đổi. */
   private readonly live = new Map<string, Flag[]>();
   private ticking = false;
+  private oathsDue = true;
   /** Số đạo quân đang đứng trong từng thành cờ, World.warStep cập nhật. */
   private garrisons = new Map<string, number>();
   private counted: Map<string, number> | null = null;
@@ -368,6 +369,7 @@ export class Alliances {
           pay(draft!.camp, cost);
         }
         draft!.camp.stats.friends++;
+        oathOf(draft!.camp).cap = oathCap(1);
       }, {
         why: "allyCreate", detail: { ten: name }, commandId, write: async (tx) => {
           const { treasury, levels, faction, open } = ally;
@@ -413,7 +415,10 @@ export class Alliances {
     ally.members.set(player.id, member);
     this.enter(ally, player);
     this.publish(ally, news);
-    await this.world.holding([player], () => this.world.changeMany([player], ([draft]) => { draft!.camp.stats.friends++; }, { why: "allyJoin" }));
+    await this.world.holding([player], () => this.world.changeMany([player], ([draft]) => {
+      draft!.camp.stats.friends++;
+      oathOf(draft!.camp).cap = oathCap(allyLevel(ally.levels));
+    }, { why: "allyJoin" }));
   }
 
   private enter(ally: Alliance, player: Player): void {
@@ -461,6 +466,7 @@ export class Alliances {
     ally.members.delete(gone.id);
     this.exit(gone);
     this.publish(ally, news);
+    await this.syncOaths([gone.id]);
   }
 
   private exit(player: Player): void {
@@ -483,6 +489,7 @@ export class Alliances {
     this.ruins = this.ruins.filter((r) => r.ally !== ally.id);
     this.live.delete(ally.id);
     this.exit(player);
+    await this.syncOaths([...ally.members.keys()]);
   }
 
   private async setRank(player: Player, targetId: string, rank: AllyRank, commandId: string): Promise<void> {
@@ -544,6 +551,7 @@ export class Alliances {
       const { camp } = draft!;
       if (!canPay(camp, bag)) throw new CommandError("Trại không đủ tài nguyên để góp.");
       pay(camp, bag);
+      earnMerit(camp, (points / campRow(camp).trip) * MERIT.trip, gameDay(draft!.now));
     }, {
       why: "allyGive", detail: { lien_minh: ally.name }, commandId, write: async (tx) => {
         await tx.updateTable("alliances").set({ treasury: JSON.stringify(treasury) }).where("id", "=", ally.id).execute();
@@ -633,6 +641,7 @@ export class Alliances {
         }
       }
       if (!helped) throw new CommandError("Đồng minh chưa có việc nào cần giúp.");
+      earnMerit(camp, helped * MERIT.help, gameDay(mine!.now));
       camp.stats.friends += helped;
       tally(camp, "friends", helped);
       const same = before.week === week;
@@ -678,6 +687,19 @@ export class Alliances {
     Object.assign(ally, { levels, study: null });
     this.publish(ally, news);
     this.refreshFlags();
+    if (line === "cap") await this.syncOaths([...ally.members.keys()]);
+  }
+
+  /** Ghi vào trại trần kỹ năng liên minh đang có hiệu lực. Chỉ đụng tới những trại đang lệch. */
+  private async syncOaths(ids: Iterable<string>): Promise<void> {
+    for (const id of ids) {
+      const player = this.world.players.get(id);
+      if (!player) continue;
+      const ally = this.of(id);
+      const cap = ally ? oathCap(allyLevel(ally.levels)) : 0;
+      if ((player.state.oath?.cap ?? 0) === cap) continue;
+      await this.world.holding([player], () => this.world.changeMany([player], ([draft]) => { oathOf(draft!.camp).cap = cap; }, { why: "tran_lien_minh" }));
+    }
   }
 
   // ---------------------------------------------------------------- Cột cờ
@@ -886,10 +908,14 @@ export class Alliances {
     if (risen.length) this.refreshFlags();
     const income = this.income;
     const leaving = [...this.all.values()].filter((a) => a.leaveAt !== null && a.leaveAt <= now);
-    if (!studies.length && !arrived.length && !income && !leaving.length) return;
+    // Liên minh có từ trước khi có kỹ năng liên minh: ghi trần cho thành viên một lần sau khi mở máy chủ.
+    const stale = this.oathsDue;
+    if (!studies.length && !arrived.length && !income && !stale && !leaving.length) return;
     this.ticking = true;
     this.income = false;
+    this.oathsDue = false;
     this.world.inCouncil(async () => {
+      if (stale) await this.syncOaths([...this.byPlayer.keys()]);
       if (income) await this.collect();
       for (const ally of leaving) if (ally.leaveAt !== null) await this.split(ally);
       for (const ally of studies) if (this.all.has(ally.id)) await this.finishStudy(ally);
@@ -984,8 +1010,8 @@ export class Alliances {
       aidLeft: Math.max(0, trip * this.world.settings.get("vien_tro").trips - this.receivedToday(playerId, today)),
       helpEnds: [...ally.members.keys()].flatMap((id) => (id === playerId ? [] : helpable(players.get(id)!.state, playerId, now).map((j) => j.endAt))),
       incoming: this.aid.filter((a) => a.to === playerId && !a.delivered).map((a) => ({ id: a.id, from: players.get(a.from)?.name ?? "", bag: a.bag, arriveAt: a.arriveAt })),
-      // Chỗ nào người này còn mây che thì không kèm toạ độ.
-      camps: Object.fromEntries([...ally.members.keys()].map((id) => [id, players.get(id)!.camp] as const).filter(([, camp]) => explored.hasTile(camp.x, camp.y))),
+      // Trại đồng minh ở chỗ còn mây vẫn kèm toạ độ để nút Xem trại dẫn tới; mây chỉ mở khi có người dò tới.
+      camps: Object.fromEntries([...ally.members.keys()].map((id) => [id, players.get(id)!.camp] as const)),
       ruins: this.ruins.filter((r) => r.ally === ally.id && r.until > now && explored.hasTile(r.x, r.y)).map(({ x, y, until }) => ({ x, y, until })),
       news: ally.news.map((n) => veiled(n, explored)),
       pact: this.pactView(ally, me.rank),
