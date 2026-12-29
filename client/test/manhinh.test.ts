@@ -6,10 +6,10 @@ const chrome = "Mozilla/5.0 (Linux; Android 16) AppleWebKit/537.36 Chrome/143.0 
 
 const inApp = `${chrome} ${app.appendUserAgent}`;
 
-test("máy tính luôn vào chơi được, trình duyệt điện thoại thì không, app thì tuỳ máy chủ", () => {
+test("trình duyệt luôn vào chơi được, app thì tuỳ máy chủ", () => {
   for (const open of [true, false]) {
-    expect(mayPlay("Mozilla/5.0 (Windows NT 10.0) Chrome/143.0", false, open)).toBe(true);
-    expect(mayPlay(chrome, true, open)).toBe(false);
-    expect(mayPlay(inApp, true, open)).toBe(open);
+    expect(mayPlay("Mozilla/5.0 (Windows NT 10.0) Chrome/143.0", open)).toBe(true);
+    expect(mayPlay(chrome, open)).toBe(true);
+    expect(mayPlay(inApp, open)).toBe(open);
   }
 });
