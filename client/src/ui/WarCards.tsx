@@ -32,6 +32,9 @@ export function AlarmBanner({ alarms, now, onShow, onHide }: { alarms: ReturnTyp
   );
 }
 
+/** Người mang ký hiệu này cùng liên minh hoặc đồng minh với mình. */
+export const friendly = (tag: string | null, ally: AllyState | null): boolean => tag !== null && ally !== null && (tag === ally.tag || ally.pact.allies.some((a) => a.tag === tag));
+
 /** Phần thông tin về một cột cờ và việc làm được với nó. */
 export function flagStance(flag: FlagView, ally: AllyState | null, player: PlayerInfo): { can: "guard" | "siege" | null; why: string } {
   if (flag.ally.id === ally?.id) return { can: "guard", why: "Đưa quân tới đứng giữ thì không ai đốt được cờ khi quân bạn còn ở đó." };
@@ -106,8 +109,9 @@ export function OtherInfo({ other, ally, camp, player, run }: { other: OtherEnti
     <>
       <p>Phe {FACTION_NAME[other.faction]}{other.camp && `, Bậc Trại ${other.camp.marks}`}{member && `, ${RANK_NAME[member.rank].toLowerCase()} của liên minh bạn`}.</p>
       {member && <button className="primary" onClick={() => setGiving(true)}>Gửi tài nguyên</button>}
-      {other.kind === "army" && other.faction !== player.faction && !isWarLand(other.x, other.y) && <p className="muted">Đây là vùng an toàn, không ai đánh nhau được.</p>}
-      {other.kind === "army" && other.faction === player.faction && <p className="muted">Quân cùng phe, không đánh được.</p>}
+      {other.kind === "army" && friendly(other.tag, ally) && <p className="muted">Quân cùng liên minh hoặc đồng minh, không đánh được.</p>}
+      {other.kind === "army" && !friendly(other.tag, ally) && other.faction !== player.faction && !isWarLand(other.x, other.y) && <p className="muted">Đây là vùng an toàn, không ai đánh nhau được.</p>}
+      {other.kind === "army" && !friendly(other.tag, ally) && other.faction === player.faction && <p className="muted">Quân cùng phe, không đánh được.</p>}
     </>
   );
 }

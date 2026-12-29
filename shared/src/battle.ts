@@ -28,6 +28,24 @@ export interface BattleResult {
   orders: BattleOrder[];
   /** Bên nào đã vỡ trận lúc trận dừng: [công, thủ]. Cả hai false là đánh hết số nhịp. */
   broke: [boolean, boolean];
+  /** Trận bị dừng giữa chừng: không bên nào thắng. */
+  truce?: true;
+}
+
+/** Bầy thú bị bỏ dở lành hẳn sau chừng này giây. */
+export const BEAST_HEAL_SECONDS = 180;
+
+/** Dừng một trận đã tính sẵn ở phần done (0 tới 1) của nó: chỉ giữ những nhịp đã đánh và phần người gục tương ứng. */
+export function cutBattle(result: BattleResult, start: readonly [number, number], done: number): BattleResult {
+  const beats = Math.floor(Math.min(1, Math.max(0, done)) * result.beats);
+  const history = result.history.slice(0, beats);
+  const [left, enemyLeft] = history.at(-1) ?? start;
+  const share = start[0] > result.left ? Math.min(1, Math.max(0, start[0] - left) / (start[0] - result.left)) : 0;
+  const fallen = Object.fromEntries(Object.entries(result.fallen).map(([k, n]) => [k, Math.floor(n! * share)]).filter(([, n]) => n));
+  return {
+    won: false, beats, history, fallen, left, enemyLeft, loss: result.loss * share, broke: [false, false], truce: true,
+    orders: result.orders.filter((o) => o.beat <= beats), ...(result.revived && { revived: Math.floor(result.revived * share) }),
+  };
 }
 /** Trận dừng thế nào, ghi vào nhật ký để nói được vì sao thắng thua. loss: phần trăm quân mình không còn đánh lúc trận dừng. */
 export interface BattleEnd { broke: [mine: boolean, theirs: boolean]; loss: number }

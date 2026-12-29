@@ -75,12 +75,13 @@ export function Cost({ cost, camp, seconds }: { cost: Goods; camp: CampState; se
 }
 
 /** Phần thưởng viết bằng hình cho liếc là thấy. */
-export function Prize({ bag, minutes, shards, moveOrders }: { bag: Goods; minutes?: number | undefined; shards?: number | undefined; moveOrders?: number | undefined }) {
+export function Prize({ bag, minutes, shards, moveOrders, gearPieces }: { bag: Goods; minutes?: number | undefined; shards?: number | undefined; moveOrders?: number | undefined; gearPieces?: number | undefined }) {
   return (
     <ul className="cost prize" aria-label="Phần thưởng">
       {GOODS.filter((r) => bag[r]).map((r) => <li key={r}><Icon name={r} size={20} />{num(bag[r]!)}</li>)}
       {Boolean(minutes) && <li><Icon name="thoi_gian" size={20} />{minutes} phút</li>}
       {Boolean(shards) && <li><Icon name="tuong" size={20} />+{shards} mảnh tướng sử thi</li>}
+      {Boolean(gearPieces) && <li><Icon name="kho_do" size={20} />+{gearPieces} mảnh trang bị</li>}
       {Boolean(moveOrders) && <li><Icon name="hanh_quan" size={20} />+{moveOrders} {MOVE_ORDER.name}</li>}
     </ul>
   );

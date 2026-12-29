@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SEASONS, SEASON_LAST_START, SETTINGS, seasonEvents } from "@game/shared";
+import { SEASONS, SEASON_LAST_START, SETTINGS, applyEvents, claimEvent, newCamp, seasonEvents, tally } from "@game/shared";
 import { admin, change, login, register, restart, sql } from "./device.ts";
 
 const event = { id: "thu", ten: "Thử", viec: "tidied", moc: 1, ngay: 1, so_ngay: 2, chuyen: 2, phut: 15, manh: 3, bat: true };
@@ -64,5 +64,32 @@ describe("sự kiện theo mùa", () => {
         for (const k of ["chuyen", "phut", "manh", "lenh"] as const) expect(mine.reduce((n, e) => n + e[k], 0)).toBeLessThanOrEqual(tran[k]);
       }
     }
+  });
+});
+
+describe("săn kho mỗi ngày", () => {
+  const start = Date.UTC(2026, 0, 5, 3);
+  const DAY = 86_400_000;
+  const fresh = () => {
+    applyEvents(SETTINGS.su_kien.parse(undefined), start, 1);
+    return newCamp(start);
+  };
+
+  it("mỗi ngày ba mốc cùng một việc, đủ mốc thì nhận được cả mảnh trang bị, không đụng trần tuần", () => {
+    const camp = fresh();
+    tally(camp, "wins", 12, start);
+    for (const i of [1, 2, 3]) expect(claimEvent(camp, `san_1_${i}`, start)).toBeNull();
+    expect(camp.leaders.gear.pieces).toBe(1);
+    expect(camp.speedupMinutes - newCamp(start).speedupMinutes).toBe(30);
+    expect(camp.events.used).toEqual({});
+    expect(claimEvent(camp, "san_1_3", start)).toContain("đã nhận");
+  });
+
+  it("không dồn sang hôm sau: quá một ngày ân hạn thì mất, sổ cũng được dọn", () => {
+    const camp = fresh();
+    tally(camp, "wins", 3, start);
+    expect(claimEvent(camp, "san_1_1", start + 2 * DAY)).not.toBeNull();
+    tally(camp, "trained", 30, start + 2 * DAY);
+    expect(Object.keys(camp.events.got).filter((k) => k.startsWith("san_1_"))).toEqual([]);
   });
 });

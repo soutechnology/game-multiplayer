@@ -86,8 +86,8 @@ interface Digest { icon: string; title: string; summary: ReactNode; tag?: string
 function digest(r: Report): Digest {
   const result = (won: boolean): Pick<Digest, "tag" | "tone"> => (won ? { tag: "Thắng", tone: "won" } : { tag: "Thua", tone: "lost" });
   switch (r.kind) {
-    case "battle": return { icon: "tan_cong", title: `${foeName(r)} cấp ${r.level}`, ...result(r.won), summary: r.solo ? `${LEADER_NAME[r.chief!]} mất ${r.solo.loss}% máu` : hurt(countTroops(r.fallen)) };
-    case "duel": return { icon: "tan_cong", title: `Quân của ${r.foe.tag ? `[${r.foe.tag}] ` : ""}${r.foe.name}`, ...result(r.won), summary: r.solo ? `${LEADER_NAME[r.chief!]} mất ${r.solo.loss}% máu` : hurt(countTroops(r.fallen)) };
+    case "battle": return { icon: "tan_cong", title: `${foeName(r)} cấp ${r.level}`, ...(r.truce ? { tag: "Dừng trận" } : result(r.won)), summary: r.solo ? `${LEADER_NAME[r.chief!]} mất ${r.solo.loss}% máu` : hurt(countTroops(r.fallen)) };
+    case "duel": return { icon: "tan_cong", title: `Quân của ${r.foe.tag ? `[${r.foe.tag}] ` : ""}${r.foe.name}`, ...(r.truce ? { tag: "Dừng trận" } : result(r.won)), summary: r.solo ? `${LEADER_NAME[r.chief!]} mất ${r.solo.loss}% máu` : hurt(countTroops(r.fallen)) };
     case "boss": return { icon: "trum", title: bossHeadline(r), ...(r.won ? { tag: "Thắng", tone: "won" as const } : {}), summary: r.reward ? "Thưởng đã về trại" : "Không có thưởng lượt này" };
     case "gather": return { icon: r.resource, title: "Thu thập về", summary: <Chips items={[
       { icon: r.resource, label: GOOD_NAME[r.resource], text: num(r.amount) },

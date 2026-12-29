@@ -21,6 +21,8 @@ const SEASON_CHOICES = SEASONS.map((s) => ({ value: s, label: `Mùa ${SEASON_NAM
 export function EventForm({ age, version, value }: { age: number; version: number; value: Setting<"su_kien"> }) {
   const today = Math.floor(age) + 1;
   const [on, setOn] = useState(value.bat);
+  const [hunt, setHunt] = useState(value.hang_ngay.bat);
+  const [scale, setScale] = useState(String(Math.round(value.hang_ngay.he_so * 100)));
   const [cap, setCap] = useState(() => ({ chuyen: String(value.tran.chuyen), phut: String(value.tran.phut), manh: String(value.tran.manh), lenh: String(value.tran.lenh) }));
   const [rows, setRows] = useState<Row[]>(() => value.danh_sach.map(toRow));
   const [season, setSeason] = useState<Season>("ha");
@@ -31,6 +33,7 @@ export function EventForm({ age, version, value }: { age: number; version: numbe
   const add = () => setRows((all) => [{ id: `tu_tao_${Date.now().toString(36)}`, ten: "Sự kiện mới", viec: "wins", bat: true, moc: "5", ngay: String(today), so_ngay: "2", chuyen: "1", phut: "10", manh: "0", lenh: "0" }, ...all]);
   const draft = {
     bat: on,
+    hang_ngay: { bat: hunt, he_so: typed(scale) / 100 },
     tran: { chuyen: typed(cap.chuyen), phut: typed(cap.phut), manh: typed(cap.manh), lenh: typed(cap.lenh) },
     danh_sach: rows.map((r) => ({ id: r.id, ten: r.ten, viec: r.viec, bat: r.bat, moc: typed(r.moc), ngay: typed(r.ngay), so_ngay: typed(r.so_ngay), chuyen: typed(r.chuyen), phut: typed(r.phut), manh: typed(r.manh), lenh: typed(r.lenh) })),
   };
@@ -39,6 +42,8 @@ export function EventForm({ age, version, value }: { age: number; version: numbe
     <>
       <Paper component="section" withBorder className="panel pad">
         <Switch checked={on} onChange={(e) => setOn(e.target.checked)} label="Bật sự kiện" />
+        <Switch mt="sm" checked={hunt} onChange={(e) => setHunt(e.target.checked)} label="Săn kho mỗi ngày" />
+        <TextInput mt="xs" w={220} label="Mức thưởng săn kho (%)" type="number" min={25} max={300} value={scale} onChange={(e) => setScale(e.target.value)} description="Nhân vào chuyến, phút và mảnh tướng. Thấy của cải phình nhanh thì hạ xuống" />
         <Title order={2} size="h5" mt="md" mb="xs">Mỗi người nhận tối đa mỗi tuần</Title>
         <SimpleGrid cols={{ base: 1, sm: 4 }} spacing="md">
           {CAPS.map(([k, label, max]) => <TextInput key={k} label={label} type="number" min={0} max={max} value={cap[k]} onChange={(e) => setCap({ ...cap, [k]: e.target.value })} />)}

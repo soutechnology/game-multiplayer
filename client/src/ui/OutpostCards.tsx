@@ -1,7 +1,7 @@
 import {
   GENERAL, LEADER_HP, OUTPOST, RESOURCES, RESOURCE_NAME, VIGOR_NAME, canPay, countTroops, healTime, homeFaction, isGrave, isWarLand, leaderHp, meterAt, outpostBeds, outpostCost, isAirborne, isFleet, outpostRefund, ringAt, vigorState,
-  type Army, type Bag, type CampState, type OtherEntity, type Outpost, type OwnUnit, type PlayerInfo,
-} from "@game/shared";
+  type Army, type Bag, type CampState, type OtherEntity, type Outpost, type OwnUnit, type PlayerInfo, type AllyState } from "@game/shared";
+import { friendly } from "./WarCards.tsx";
 import { Confirm } from "./AlliancePanel.tsx";
 import { NEARLY_FULL, gathered } from "../game/gather.ts";
 import { REACH_NOTE, CloseButton, Icon, duration, num, type Run } from "./common.tsx";
@@ -74,14 +74,14 @@ export function OutpostCard({ outpost, units, camp, now, pace, run, nameOf, onDi
 }
 
 /** Doanh trại của người khác. */
-export function OtherOutpost({ other, player, guarded, now, attack, onClose }: { other: OtherEntity; player: PlayerInfo; guarded: boolean; now: number; attack: React.ReactNode; onClose: () => void }) {
-  const enemy = other.faction !== player.faction;
+export function OtherOutpost({ other, ally, player, guarded, now, attack, onClose }: { other: OtherEntity; ally: AllyState | null; player: PlayerInfo; guarded: boolean; now: number; attack: React.ReactNode; onClose: () => void }) {
+  const enemy = other.faction !== player.faction && !friendly(other.tag, ally);
   const war = isWarLand(other.x, other.y);
   return (
     <div className="target">
       <header><h2>Doanh trại của {other.tag ? `[${other.tag}] ` : ""}{other.name}</h2><CloseButton onClick={onClose} /></header>
       <p>{(other.readyAt ?? 0) > now ? "Đang dựng dở. " : ""}{guarded ? "Có quân đang nghỉ bên trong." : "Không thấy quân bên trong."}</p>
-      {!enemy ? <p className="muted">Doanh trại cùng phe, không phá được.</p> : !war ? <p className="muted">Doanh trại ở vùng an toàn, không ai phá được.</p> : (
+      {!enemy ? <p className="muted">Doanh trại cùng phe hoặc đồng minh, không phá được.</p> : !war ? <p className="muted">Doanh trại ở vùng an toàn, không ai phá được.</p> : (
         <><p className="muted">{guarded ? "Phải đánh thắng quân bên trong thì mới đốt được. Quân giữ đánh mạnh hơn nhờ có cọc rào." : "Tới nơi là đốt được ngay."}</p>{attack}</>
       )}
     </div>

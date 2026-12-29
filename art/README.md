@@ -51,6 +51,8 @@ Trang bị của tướng là hình tĩnh, không có hình cũ để khớp: t�
 
 Hình người, lính, thuyền, quân bay và thú trong các bảng (`assets/hinh`) lấy từ tranh ở `assets/web/nv`: `python art/flux/hinh_nhan_vat.py`. Ba chiếc thuyền trên bản đồ đóng gói từ tranh năm hướng đã tách nền: `python art/flux/goi_thuyen.py <thư mục đã tách>`.
 
+Hình lính theo bậc (`assets/hinh_bac/<mã>_<bậc>.webp`, bậc 1, 2, 4, 5) sửa từ chính tranh đó, tranh đang có là bậc 3: `python art/flux/linh_bac.py ve <thư mục tranh>` rồi `python art/flux/linh_bac.py goi isnet-general-use.onnx <thư mục tranh>`. Vải để xanh lam, game tự nhuộm sang màu phe (`client/src/ui/TroopPicture.tsx`). Thêm loại lính mới thì thêm mã vào đầu `linh_bac.py`.
+
 Khung đá của phòng trang bị cắt từ bảng đá trang chọn phe: `python3 art/khung_da.py`.
 
 ## Quân có chiều sâu

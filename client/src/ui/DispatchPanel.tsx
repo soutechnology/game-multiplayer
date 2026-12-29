@@ -172,7 +172,7 @@ export function DispatchPanel({ camp, player, x, y, found, site, foodCut, title:
             </div>}
             {home.map((key) => [key, camp.troops[key]!] as const).map(([key, have]) => (
               <div key={key} className="troop">
-                <BranchIcon branch={parseTroop(key).branch} />
+                <BranchIcon {...parseTroop(key)} />
                 <div>
                   <p><b>{troopName(key)}</b> <small>có {num(have)}{gathering && ` · sức chở ${loadOf(parseTroop(key).branch).toLocaleString("vi-VN")}`}</small></p>
                   <Slider value={picked[key] ?? 0} label={troopName(key)} max={Math.min(have, capacity - count + (picked[key] ?? 0))} onChange={(n) => setTroops({ ...picked, [key]: n })} />

@@ -21,6 +21,8 @@ export interface DropContext {
   site: (id: string) => Site | undefined;
   other: (id: string) => OtherEntity | undefined;
   ownOutpost: (id: string) => boolean;
+  /** Cùng liên minh hoặc đồng minh, kể cả khác phe. */
+  friend: (tag: string | null) => boolean;
 }
 
 /** Đạo đang đánh, đang thu thập hay đang giữ rào thì máy chủ không cho đi chỗ khác. */
@@ -57,7 +59,7 @@ export function planDrop({ id: unitId, army }: { id: string; army: Army | null }
     case "other": {
       const other = ctx.other(drop.id!);
       if (!other) return send;
-      if (other.kind !== "army" || other.faction === ctx.faction) return { kind: "card" };
+      if (other.kind !== "army" || other.faction === ctx.faction || ctx.friend(other.tag)) return { kind: "card" };
       return { kind: "ask", order: { ...order, raid: other.id }, text: `Đánh quân của ${other.name}: không biết trước thắng thua, có thể thua.` };
     }
     default: return send;
