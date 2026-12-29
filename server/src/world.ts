@@ -689,7 +689,7 @@ export class World {
       if (previous !== player.name) throw new CommandError("Biệt danh đã thay đổi trên thiết bị khác. Hãy kiểm tra lại.");
       if (nickname.toLowerCase() === player.name.toLowerCase()) throw new CommandError("Bạn đang dùng biệt danh này.");
       const { name } = await this.db.selectFrom("accounts").select("name").where("id", "=", playerId).executeTakeFirstOrThrow();
-      if (nickname.toLowerCase() === name.normalize("NFC").toLowerCase()) throw new CommandError("Hãy chọn biệt danh khác tên đăng nhập.");
+      if (nickname.toLowerCase() === name.normalize("NFC").toLowerCase()) throw new CommandError("Biệt danh không được trùng tên đăng nhập. Bạn chọn tên khác nhé.");
       try {
         await this.change(player, ({ camp: { flames } }) => {
           if (flames.renamed) {
