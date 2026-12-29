@@ -2,15 +2,14 @@ import { Alert, Button, Grid, GridCol, Group, SimpleGrid, TextInput, Text } from
 import Form from "next/form";
 import Image from "next/image";
 import Link from "next/link";
-import { BOSS, DISASTER, FEEDBACK_NAME, LEVEL_NAME, LOAD_NAME, SEASON_WEEKS, SUSPICIONS, type FeedbackLine, type Inbox, type Listing, type LoadStats, type PlayerList, type ReportLine, type SeasonPlan, type SuspicionLine, type Upcoming } from "@game/shared";
+import { BOSS, DISASTER, FEEDBACK_NAME, LOAD_NAME, SEASON_WEEKS, type FeedbackLine, type Inbox, type Listing, type LoadStats, type PlayerList, type ReportLine, type SeasonPlan, type Upcoming } from "@game/shared";
 import { AutoRefresh } from "../../lib/AutoRefresh.tsx";
 import { Icon } from "../../lib/Icon.tsx";
 import { LoadChart } from "../../lib/LoadChart.tsx";
 import { load } from "../../lib/api.ts";
-import { evidence } from "../../lib/evidence.ts";
 import { ago, num, onDay } from "../../lib/format.ts";
 import { BOSS_ICON, DISASTER_ICON, MAP_ICON } from "../../lib/icons.ts";
-import { Empty, LinkButton, PageHead, Panel, Say, Tag, TextLink } from "../../lib/ui.tsx";
+import { Empty, LinkButton, PageHead, Panel, Say, TextLink } from "../../lib/ui.tsx";
 
 const KIND: Record<Upcoming["kind"], string> = { thien_tai: "Thiên tai", trum: "Trùm", mo_cua: "Mở cửa" };
 const MOST = 5;
@@ -21,17 +20,14 @@ function Stat({ href, value, name, hint, level }: { href: string; value: string;
 }
 
 export default async function Page() {
-  const [{ data: players, error }, { data: reports }, { data: feedback }, { data: plan }, { data: signs }, { data: power }, { data: inbox }] = await Promise.all([
-    load<PlayerList>("/players"), load<Listing<ReportLine>>("/reports"), load<Listing<FeedbackLine>>("/feedback"), load<SeasonPlan>("/lich"), load<Listing<SuspicionLine>>("/signs"), load<LoadStats>("/load"), load<Inbox>("/inbox"),
+  const [{ data: players, error }, { data: reports }, { data: feedback }, { data: plan }, { data: power }, { data: inbox }] = await Promise.all([
+    load<PlayerList>("/players"), load<Listing<ReportLine>>("/reports"), load<Listing<FeedbackLine>>("/feedback"), load<SeasonPlan>("/lich"), load<LoadStats>("/load"), load<Inbox>("/inbox"),
   ]);
   const waiting = [
     ...(reports?.rows ?? []).map((r) => ({ id: r.line, at: r.at, icon: "bao_cao" as const, to: "/bao-cao", title: `${r.player} bị báo cáo`, text: r.text })),
     ...(feedback?.rows ?? []).map((f) => ({ id: f.id, at: f.at, icon: "gop_y" as const, to: "/gop-y", title: `${f.player}: ${FEEDBACK_NAME[f.kind].toLowerCase()}`, text: f.text })),
   ].sort((a, b) => b.at - a.at);
   const total = (reports?.total ?? 0) + (feedback?.total ?? 0);
-  // Máy chủ trả dấu hiệu nặng trước. Mức "Để ý" chưa phải việc gấp nên chỉ nằm ở trang Điều tra.
-  const odd = (signs?.rows ?? []).filter((s) => s.level > 1);
-  const minor = (signs?.rows.length ?? 0) - odd.length;
   const worst = power?.upgrades[0];
   const iconOf = (event: Upcoming) => event.kind === "trum" ? BOSS_ICON : Object.entries(DISASTER_ICON).find(([kind]) => DISASTER[kind as keyof typeof DISASTER_ICON].name === event.name)?.[1] ?? MAP_ICON;
 
@@ -49,9 +45,8 @@ export default async function Page() {
       {error && <Say tone="bad">{error}</Say>}
 
       {players && (
-        <SimpleGrid cols={{ base: 2, md: 4 }} spacing="sm">
+        <SimpleGrid cols={{ base: 1, xs: 3 }} spacing="sm">
           <Stat href="/suc-may" value={num(players.online)} name="người đang chơi" hint={`${num(players.total)} tài khoản`} />
-          <Stat href="/dieu-tra" value={num(odd.length)} name="chuyện bất thường" hint={[odd.length ? "Nên xem" : "Không có gì gấp", minor > 0 && `thêm ${num(minor)} chuyện nhỏ để ý`].filter(Boolean).join(", ")} level={odd.length ? Math.max(...odd.map((s) => s.level)) : undefined} />
           <Stat href={inbox?.reports || !inbox?.feedback ? "/bao-cao" : "/gop-y"} value={num(total)} name="báo cáo, góp ý chờ" hint={total ? "Cần trả lời" : "Đã xử lý hết"} level={total ? 2 : undefined} />
           <Stat href="/suc-may" value={worst ? (worst.level === 3 ? "Quá tải" : "Hơi nặng") : "Ổn"} name="sức máy chủ" hint={worst ? "Xem lời khuyên nâng cấp" : "Còn dư sức"} level={worst?.level} />
         </SimpleGrid>
@@ -62,16 +57,6 @@ export default async function Page() {
           {power!.upgrades.map((u) => `${LOAD_NAME[u.kind]} có lúc tới ${Math.round(u.top * 100)}%`).join(", ")}. <TextLink href="/suc-may">Xem nên nâng gì</TextLink>
         </Alert>
       )}
-      {signs && (odd.length === 0 ? <Say tone="good">Không thấy người chơi nào có dấu hiệu bất thường.</Say> : (
-        <Panel title={`${num(odd.length)} chuyện bất thường`} aside={<TextLink href="/dieu-tra">Xem tất cả</TextLink>}>
-          <ul className="alerts">
-            {odd.slice(0, MOST).map((s) => (
-              <li key={s.id} data-level={s.level}><Tag level={s.level}>{LEVEL_NAME[s.level]}</Tag><div><b>{s.player}: {SUSPICIONS[s.kind].name.toLowerCase()}</b><Text c="dimmed">{evidence(s)}</Text></div><LinkButton href={`/nguoi-choi/${s.playerId}/so`} size="xs">Xem</LinkButton></li>
-            ))}
-          </ul>
-        </Panel>
-      ))}
-
       <Grid gap="md">
         <GridCol span={{ base: 12, lg: 7 }}>
           {power && <Panel title="Người trực tuyến 24 giờ qua" aside={<TextLink href="/suc-may">Xem thêm CPU, RAM</TextLink>}><LoadChart stats={power} power={false} /></Panel>}

@@ -2,7 +2,7 @@ Mọi chỗ cách tâm dưới 470 ô là vùng giữa. Ở đây có mỏ lớn
 
 ## Qua ải mới vào được
 
-Vùng giữa có ba lớp, mỗi lớp một ải: **Ải Ngoài**, **Ải Đáy**, **Ải Rốn**. Ải mở cùng ngày cho mọi người, mặc định ngày 16, 31 và 46 của mùa.
+Vùng giữa có ba lớp, mỗi lớp một ải: **Ải Ngoài**, **Ải Đáy**, **Ải Rốn**. Ải mở cùng ngày cho mọi người, mặc định ngày 11, 21 và 31 của mùa.
 
 Trước mỗi lớp là **Vực Độc**, hiện đỏ trên bản đồ. Không đi bộ, đi thuyền hay bay ngang qua được. Chỉ vào được qua cửa ải mà bạn đã được qua.
 

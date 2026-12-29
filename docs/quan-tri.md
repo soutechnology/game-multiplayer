@@ -4,7 +4,7 @@
 
 Ký hiệu: ✅ đã có trong game · 🟡 có một phần · 📝 mới là kế hoạch · ❓ chưa quyết. **[Đoán]** là con số ước đoán, chưa qua chơi thử. Bảng đầy đủ ở [Trạng thái](trang-thai.md).
 
-**Trong game hiện nay:** đăng nhập hai lớp, tìm người chơi, tặng quà, nhật ký tặng, khóa tài khoản, cấm chat, xử lý báo cáo chat, đọc góp ý, điều tra gian lận, sổ của cải từng người, thống kê của cải, theo dõi người trực tuyến và sức máy, chuông thông báo, chỉnh chỉ số trận, đặt thời gian bảo vệ người mới và ngày mở vùng giữa, chỉnh lượng tài nguyên và tốc độ đi đường. Các phần khác là kế hoạch.
+**Trong game hiện nay:** đăng nhập hai lớp, tìm người chơi, tặng quà, nhật ký tặng, khóa tài khoản, cấm chat, xử lý báo cáo chat, đọc góp ý, sổ của cải từng người, thống kê của cải, theo dõi người trực tuyến và sức máy, chuông thông báo, chỉnh chỉ số trận, đặt thời gian bảo vệ người mới và ngày mở vùng giữa, chỉnh lượng tài nguyên và tốc độ đi đường. Các phần khác là kế hoạch.
 
 ## Đang có trong game
 
@@ -12,11 +12,11 @@ Ký hiệu: ✅ đã có trong game · 🟡 có một phần · 📝 mới là k
 | --- | --- |
 | Đăng nhập | Tên, mật khẩu và mã 6 số từ ứng dụng xác thực. Phiên dài 12 giờ |
 | Tìm người chơi | Theo tên, xem đang chơi hay không, cấp trại, lực chiến |
-| Tổng quan | Trang mở đầu: bốn ô số (người đang chơi, chuyện bất thường, báo cáo và góp ý chờ, sức máy chủ), chuyện bất thường, người trực tuyến 24 giờ qua, sự kiện sắp tới, lịch mười tuần của mùa |
+| Tổng quan | Trang mở đầu: ba ô số (người đang chơi, báo cáo và góp ý chờ, sức máy chủ), người trực tuyến 24 giờ qua, sự kiện sắp tới, lịch mười tuần của mùa |
 | Trực tuyến và sức máy | Số người trực tuyến, đông nhất hôm nay và từ trước tới nay, so với giờ này hôm qua. CPU cả máy, nhân CPU chạy game, RAM, ổ đĩa, kèm biểu đồ 24 giờ, 7 ngày hoặc 30 ngày. Một thứ ở trên 70% tổng cộng từ 30 phút trong 3 ngày thì nhắc chuẩn bị nâng máy, trên 90% thì nhắc nâng ngay, nói rõ nên nâng gì. Hai ngưỡng này là **[Đoán]**. Số bắt đầu được ghi từ lúc cập nhật bản có mục này |
-| Chuông thông báo | Ở đầu mọi trang, hiện số chuyện chưa xem của riêng từng quản trị viên: máy chủ vừa bật, lỗi, thế giới bị sập, máy quá tải, đăng nhập quản trị đúng và sai, dấu hiệu gian lận nặng, việc quản trị đã làm. Một danh sách chung, bấm vào chuyện nào thì mở trang của chuyện đó. Chuyện của máy chủ và đăng nhập giữ 1 ngày, việc quản trị đã làm hiện 14 ngày, tự hỏi lại mỗi phút |
+| Chuông thông báo | Ở đầu mọi trang, hiện số chuyện chưa xem của riêng từng quản trị viên: máy chủ vừa bật, lỗi, thế giới bị sập, máy quá tải, đăng nhập quản trị đúng và sai, việc quản trị đã làm. Một danh sách chung, bấm vào chuyện nào thì mở trang của chuyện đó. Chuyện của máy chủ và đăng nhập giữ 1 ngày, việc quản trị đã làm hiện 14 ngày, tự hỏi lại mỗi phút |
 | Nhật ký hệ thống | Máy chủ bật, lỗi, đăng nhập quản trị đúng và sai trong 24 giờ gần đây |
-| Bố cục | Menu bên trái gom bốn nhóm (Theo dõi, Người chơi và gian lận, Hỗ trợ người chơi, Chỉnh game), thu gọn thành cột biểu tượng để trang rộng hơn. Dùng thư viện Mantine, chữ cỡ 12px |
+| Bố cục | Menu bên trái gom bốn nhóm (Theo dõi, Người chơi, Hỗ trợ người chơi, Chỉnh game), thu gọn thành cột biểu tượng để trang rộng hơn. Dùng thư viện Mantine, chữ cỡ 12px |
 | Xem một người chơi | Tài nguyên, phút rút ngắn, số lính, số dân và quà đã nhận |
 | Tặng quà | Tick chọn bất kỳ vật phẩm nào, kèm lời nhắn. Phải ghi lý do |
 | Xử lý tài khoản | Khóa hoặc cấm chat 1, 3, 7, 30 ngày hay không có hạn, gỡ phạt, cấp mã khôi phục. Phải ghi lý do, người chơi đọc được lý do phạt. Mỗi việc có nhật ký ở trang của người đó |
@@ -26,8 +26,7 @@ Ký hiệu: ✅ đã có trong game · 🟡 có một phần · 📝 mới là k
 | Quà đã tặng | Ai tặng, cho ai, bao nhiêu, vì sao, lúc nào |
 | Mã mời chơi thử | Công tắc chơi thử kín (mặc định bật): chỉ ai giữ mã còn bật mới vào được game, kể cả tài khoản đã có. Tạo nhiều mã một lần, chọn mỗi mã cho mấy tài khoản, xem ai đang giữ. Mỗi tài khoản nhập mã một lần; tắt mã thì người giữ mã bị đẩy ra trong khoảng 10 giây. Người chưa đăng nhập gặp trang gác cổng, nhập đúng mã mới vào trang trong. Đường dẫn trang game kèm `?moi=MÃ` điền sẵn ô mã. Wiki trên GitHub vẫn công khai. Có sẵn mã `BYPASSVN` cho 20 tài khoản; kho mã công khai nên hãy tắt nó khi đã tạo mã riêng |
 | Mã quà tặng | Tạo mã để quảng bá game: tick chọn bất kỳ vật phẩm nào, nhập số lượng tùy ý, đặt số lượt và số ngày dùng được, tự đặt mã hoặc để máy sinh. Tắt và mở lại được. Người chơi nhập ở mục “Mã quà”, mỗi tài khoản một lần. Mã dùng được ở mọi thế giới |
-| Điều tra gian lận | Máy tự dò chín dấu hiệu bất thường, gom theo người, nặng nhất đứng đầu, kèm hai thanh so sánh và việc nên làm. Xem xong thì ghi lại kết quả. Xem [Sổ của cải](so-cua-cai.md) |
-| Sổ của cải | Dòng đáng ngờ tô màu và đứng trên, dòng bình thường gập lại. Ghi mọi lần tài nguyên, lính, tướng của từng người tăng giảm: lúc nào, vì việc gì, với ai, còn lại bao nhiêu. Kèm ai chung mạng, đưa và nhận của ai, tổng từng ngày, và nút tải hồ sơ cho AI đọc |
+| Sổ của cải | Mọi lần tài nguyên, lính, tướng của từng người tăng giảm: lúc nào, vì việc gì, với ai, còn lại bao nhiêu. Kèm tổng từng ngày và nút tải hồ sơ cho AI đọc. Trang quản trị không có mục điều tra gian lận: việc đó dành cho AI đọc dữ liệu, xem [Sổ của cải](so-cua-cai.md) |
 | Thống kê của cải | Cả máy chủ mỗi ngày sinh ra và mất đi bao nhiêu, vì việc gì, ai giàu nhất, ai được nhiều nhất hôm nay. Việc nào tăng vọt so với ngày thường thì báo trên cùng |
 | Chỉ số trận | Chỉnh quân, quân vùng, thuyền, thú, lệnh của từng tướng, hệ số bậc và thời gian trận, đánh thử, quay lại bản cũ |
 | Sổ trận | Máy chủ ghi mọi trận để cân bằng quân và tra lỗi. `battle_log`: mỗi trận đánh người hoặc đánh thú một dòng, đủ hai bên lúc vào trận. `battle_ends`: đạo quân trước và sau khi trận kết thúc, kèm thưởng và mất mát. `boss_log`: từng việc trong trận trùm. Cả ba bảng và báo cáo trận của người chơi chỉ giữ 1 ngày. Nghĩa từng cột ghi ngay trong cơ sở dữ liệu. Báo cáo của người chơi mang mã trận |
@@ -56,7 +55,6 @@ Trang quản trị viết bằng Next.js 16 và không sửa thẳng dữ liệu
 | Sự kiện và mùa | Lên lịch, xem trước, bật, tắt, xem kết quả |
 | Cấu hình game | Chỉnh số liệu theo phiên bản, quay lại bản cũ khi sai |
 | Bản đồ | Xem trực tiếp khu vực và cửa ải; tạo, xem trước và mở vùng đất mới kèm sự kiện; khóa vùng khi có lỗi |
-| Chống gian lận | Danh sách tài khoản nghi là bot, chuyển tài nguyên bất thường |
 | Thông báo và chat | Gửi thư toàn máy chủ, xử lý báo cáo, lọc từ cấm |
 | Nhật ký | Ai làm gì, lúc nào, giá trị trước và sau |
 
@@ -85,7 +83,7 @@ Các mức gợi ý lấy từ [Tân thủ](tan-thu.md#bảo-vệ-người-mới
 
 > ✅ Đã có trong game, ở mục Cài đặt máy chủ.
 
-Đặt ngày thứ mấy của máy chủ thì ải vào Biên viễn, Đáy cạn và Rốn Nước mở, và mùa dài bao nhiêu ngày. Mặc định là ngày 16, 31, 46 trên mùa 70 ngày. Ngày mở ải không được quá số ngày của mùa. Mục **Cửa ải** bên cạnh bật tắt việc phải chiếm ải, chỉnh số người tối thiểu, có theo Khung Giờ Chiến không, và độ bền từng ải. Vùng trong không được mở trước vùng ngoài. Dời ngày của vùng đang mở thì vùng đó đóng lại, và trang cảnh báo trước khi lưu. Đáy cạn và Rốn Nước nằm dưới biển cho tới ngày mở, trừ khi trong đó đã có trại hay cờ. Người đang chơi thấy ngày mới ngay.
+Đặt ngày thứ mấy của máy chủ thì ải vào Biên viễn, Đáy cạn và Rốn Nước mở, và mùa dài bao nhiêu ngày. Mặc định là ngày 11, 21, 31 trên mùa 70 ngày. Ngày mở ải không được quá số ngày của mùa. Mục **Cửa ải** bên cạnh bật tắt việc phải chiếm ải, chỉnh số người tối thiểu, có theo Khung Giờ Chiến không, và độ bền từng ải. Vùng trong không được mở trước vùng ngoài. Dời ngày của vùng đang mở thì vùng đó đóng lại, và trang cảnh báo trước khi lưu. Đáy cạn và Rốn Nước nằm dưới biển cho tới ngày mở, trừ khi trong đó đã có trại hay cờ. Người đang chơi thấy ngày mới ngay.
 
 Cùng chỗ đó có ô đặt ngày bắt đầu học được quân vùng, mặc định ngày 1, theo kịch bản là ngày 8.
 

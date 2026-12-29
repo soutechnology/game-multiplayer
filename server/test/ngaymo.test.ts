@@ -42,7 +42,7 @@ it("mọi bảng đều được xếp vào nhóm giữ hoặc nhóm xóa", asyn
 it("trước giờ mở không ai vào được, và lịch mùa 1 tính từ giờ mở", async () => {
   const opensAt = Date.now() + 2 * DAY;
   const lines = await whileOff((db) => openServer(db, opensAt));
-  expect(lines.map((l) => Math.round((l.at - opensAt) / DAY) + 1)).toEqual([1, 8, 16, 31, 46]);
+  expect(lines.map((l) => Math.round((l.at - opensAt) / DAY) + 1)).toEqual([1, 8, 11, 21, 31]);
 
   expect((await app.inject("/api/opening")).json()).toEqual({ opensAt, open: false, invite: false });
   const early = await signUp("DenSom");

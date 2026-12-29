@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { AdminLoginBody, AdminPasswordBody, FeedbackAnswer, GiftBody, PlayerAct, CouponCreate, ReportAnswer, SignAnswer, AnnouncementBody, InviteCreate, type AnnouncementResult, type Notices, type SettingChange, type TuningChange } from "@game/shared";
+import { AdminLoginBody, AdminPasswordBody, FeedbackAnswer, GiftBody, PlayerAct, CouponCreate, ReportAnswer, AnnouncementBody, InviteCreate, type AnnouncementResult, type Notices, type SettingChange, type TuningChange } from "@game/shared";
 import { COOKIE, WORLD_COOKIE, call } from "./api.ts";
 
 export async function login(_: string | null, form: FormData): Promise<string | null> {
@@ -91,20 +91,6 @@ export async function answerFeedback(id: string, answer: FeedbackAnswer): Promis
   const body = FeedbackAnswer.safeParse(answer);
   if (!body.success) return { error: body.error.issues[0]!.message };
   return close(`/feedback/${encodeURIComponent(id)}`, body.data);
-}
-
-export async function closeSigns(ids: string[], note: string): Promise<{ error: string } | undefined> {
-  const body = SignAnswer.safeParse({ note });
-  if (!body.success) return { error: body.error.issues[0]!.message };
-  for (const id of ids) {
-    const failed = await close(`/signs/${encodeURIComponent(id)}`, body.data);
-    if (failed) return failed;
-  }
-}
-
-/** Dò lại ngay thay vì chờ tới lượt. */
-export async function scanSigns(): Promise<{ error: string } | undefined> {
-  return close("/signs/scan", {});
 }
 
 async function close(path: string, body: object): Promise<{ error: string } | undefined> {

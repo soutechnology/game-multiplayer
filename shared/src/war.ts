@@ -80,7 +80,7 @@ export const SETTINGS = {
   ngay_mo_vung: z.object({ bien_vien: day, day_can: day, ron_nuoc: day, mua: day.default(SEASON_DAYS) })
     .refine((s) => s.bien_vien <= s.day_can && s.day_can <= s.ron_nuoc, "Vùng phía trong không được mở trước vùng phía ngoài.")
     .refine((s) => s.ron_nuoc <= s.mua, "Ngày mở ải phải nằm trong mùa.")
-    .default({ bien_vien: 16, day_can: 31, ron_nuoc: 46, mua: SEASON_DAYS }),
+    .default({ bien_vien: 11, day_can: 21, ron_nuoc: 31, mua: SEASON_DAYS }),
   /**
    * Cửa ải: bật thì tới ngày mở, một hội còn phải công và chiếm ải thì phe mới vào được. nguoi: ít nhất chừng này người cùng đánh.
    * khung_gio: chỉ công được trong Khung Giờ Chiến. phut: cổng mỗi ải bền bằng chừng này phút đánh của một đạo đầy.
@@ -122,7 +122,7 @@ export type Setting<K extends SettingKey> = z.infer<(typeof SETTINGS)[K]>;
 /** Ngày mở theo kịch bản mùa 1. Mặc định ở trên để mở ngay cho chơi thử, còn máy chủ thật dùng bộ này. */
 export const SEASON_ONE = {
   ngay_quan_vung: { ngay: 8 },
-  ngay_mo_vung: { bien_vien: 16, day_can: 31, ron_nuoc: 46, mua: SEASON_DAYS },
+  ngay_mo_vung: { bien_vien: 11, day_can: 21, ron_nuoc: 31, mua: SEASON_DAYS },
 } as const satisfies { [K in SettingKey]?: Setting<K> };
 
 export function newbieDays(serverDays: number, { share, minDays, maxDays }: Setting<"bao_ve_nguoi_moi">): number {
