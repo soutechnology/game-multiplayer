@@ -22,13 +22,12 @@
 
 /* Cửa năm phe */
 .doors { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 0; padding: 0; list-style: none; }
-.doors a { position: relative; isolation: isolate; display: grid; align-content: end; justify-items: center; gap: 6px; height: clamp(360px, 42vw, 560px); padding: 14px 12px 22px; overflow: hidden; border-bottom: 5px solid var(--c); color: #fbeed8; text-align: center; text-decoration: none; }
+.doors a { display: grid; align-content: start; justify-items: center; gap: 6px; height: 100%; padding: 0 0 22px; overflow: hidden; border-bottom: 5px solid var(--c); background: #141016; color: #fbeed8; text-align: center; text-decoration: none; }
 .lam_uoc { --c: #57b56f; } .thach_tran { --c: #a58af0; } .hai_dang { --c: #5db4ec; } .ky_nguyen { --c: #f0708a; } .sa_lu { --c: #f0b73a; }
-.door-land { position: absolute; z-index: -2; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: scale 0.5s; } .doors a:hover .door-land, .doors a:focus-visible .door-land { scale: 1.07; }
-/* Tranh ngang, người đứng lệch trái: mỗi phe kéo khung dọc về đúng chỗ người đứng. */
-.doors .lam_uoc .door-land { object-position: 15% 50%; } .doors .ky_nguyen .door-land { object-position: 22% 50%; } .doors .hai_dang .door-land { object-position: 19% 50%; } .doors .thach_tran .door-land { object-position: 6% 50%; } .doors .sa_lu .door-land { object-position: 19% 50%; }
-.doors a::after { content: ""; position: absolute; z-index: -1; inset: 30% 0 0; background: linear-gradient(transparent, rgb(12 10 12 / 0.94) 75%); }
-.door-crest { width: 84px; height: auto; } .doors b { font: 700 26px/1.15 var(--khac); color: #ffe9c4; } .doors span { font-size: 14px; line-height: 1.4; }
+.door-land { justify-self: stretch; width: 100%; aspect-ratio: 5 / 7; object-fit: cover; -webkit-mask-image: linear-gradient(#000 86%, transparent); mask-image: linear-gradient(#000 86%, transparent); transition: filter 0.3s; } .doors a:hover .door-land, .doors a:focus-visible .door-land { filter: brightness(1.15); }
+/* Tranh ngang, người đứng lệch trái: khung đủ rộng cho cả người lẫn vũ khí, mỗi phe kéo về đúng chỗ người đứng. */
+.doors .lam_uoc .door-land { object-position: 10% 50%; } .doors .ky_nguyen .door-land { object-position: 23% 50%; } .doors .hai_dang .door-land { object-position: 18% 50%; } .doors .thach_tran .door-land { object-position: 1% 50%; } .doors .sa_lu .door-land { object-position: 15% 50%; }
+.door-crest { position: relative; width: clamp(56px, 6vw, 84px); height: auto; margin-top: -24px; } .doors b, .doors span { padding: 0 12px; } .doors b { font: 700 26px/1.15 var(--khac); color: #ffe9c4; } .doors span { font-size: 14px; line-height: 1.4; }
 
 /* Sảnh tướng */
 .hall-stage { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: center; gap: 20px; max-width: 1100px; margin: 0 auto; }
@@ -128,7 +127,7 @@
 .site-credits > a, .site-credits > span { display: block; padding: 4px 0; }
 
 @media (max-width: 900px) {
-  .doors { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; } .doors li { flex: 0 0 62vw; max-width: 300px; scroll-snap-align: start; } .doors a { height: 400px; }
+  .doors { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; } .doors li { flex: 0 0 62vw; max-width: 300px; scroll-snap-align: start; }
   .army-stage, .ledger-body, .hall-stage { grid-template-columns: minmax(0, 1fr); }
   .yard { min-height: 320px; } .yard img { height: 290px; }
   .hall-figure { height: 380px; }
