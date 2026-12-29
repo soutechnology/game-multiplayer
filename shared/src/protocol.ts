@@ -248,9 +248,8 @@ export interface Army {
   task: Task;
   /** round: vòng thu thập thứ mấy trong ngày. extra: vật liệu của vùng nhặt kèm khi lấy tài nguyên. */
   load: { resource: Good; amount: number; round: number; gems?: number; extra?: { material: Material; count: number }; /** Của cướp ở trại khác, ngoài món chính. */ spoils?: Goods } | null;
-  /** Thức ăn mang theo, tính từ `fedAt`. */
+  /** Thức ăn đã trừ trước theo luật cũ, về trại thì trả lại kho. Đội xuất sau này luôn là 0. */
   food: number;
-  fedAt: number;
   /** Sức quân, từ 0 tới 100, xem field.ts. */
   vigor: Meter;
   /** Doanh trại đang dùng làm chỗ về: xong việc thì về đó thay vì về trại. */
