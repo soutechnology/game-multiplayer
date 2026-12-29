@@ -127,6 +127,13 @@ export async function createAdminApi(db: Db, world: World, logger: boolean, { ad
     return answer?.status === 200 ? { world: n, ...JSON.parse(answer.text) } : { world: n, up: false, total: 0, online: 0, waiting: 0 };
   })));
 
+  app.post("/the-gioi", { config: { shared: true } }, async (request): Promise<{ world: number }> => {
+    if (!worlds) throw new CommandError("Máy chủ này không mở thêm thế giới được.");
+    const opened = await worlds.openNew();
+    await noteEvent(adminDb, "he_thong", 2, `${request.admin!.name} mở thế giới ${opened}`);
+    return { world: opened };
+  });
+
   app.get("/lich", async (): Promise<SeasonPlan> => seasonPlan(world, Date.now()));
 
   app.post("/tua-ngay", async (request): Promise<{ ok: true }> => {

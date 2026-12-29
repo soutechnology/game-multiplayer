@@ -70,6 +70,14 @@ export async function changeSetting(change: SettingChange): Promise<{ error: str
   revalidatePath("/may-chu");
 }
 
+export async function openWorld(): Promise<{ error: string } | { world: number }> {
+  const { status, data, error } = await call<{ world: number }>("/the-gioi", {});
+  if (status === 401) redirect("/dang-nhap");
+  if (!data) return { error: error ?? "Máy chủ game trả lời lạ. Thử lại sau." };
+  revalidatePath("/", "layout");
+  return data;
+}
+
 export async function skipToDay(day: number): Promise<{ error: string } | undefined> {
   const { status, error } = await call("/tua-ngay", { day });
   if (status === 401) redirect("/dang-nhap");

@@ -1,6 +1,6 @@
 import {
   TERMS_VERSION, ALLY_LINE, claimAt, BAD_MESSAGE, CHAT, CHOOSING, CHUNK, DEFAULT_TUNING, FOG_CELL, applyCraftRules, applyEvents, applyFlameRules, applySupply, applyTuning, craftRules, flameRules, type FlameRules, marchAt, noBosses, settle,
-  type MyFeedback, type AllyLine, type AllyListing, type AllyNews, type AllyState, type BossesView, type AuthResult, type ChatGroup, type ChatLine, type CampState, type ClientMessage, type Command, type CraftRules, type Faction, type FactionsResult, type FlagView, type Leader, type Origin, type OtherEntity, type PassView, type Outpost, type OwnUnit, type PlayerInfo, type RankBoard, type RecoveryResult, type Report, type ServerMessage, type NatureView, type Ring, type SiegeView, type SignupProof, type SignupPuzzle, type TributeView, type Good, type Site, type SpiralView, type TradeState, type TradeView, type Tuning,
+  type MyFeedback, type AllyLine, type AllyListing, type AllyNews, type AllyState, type BossesView, type AuthResult, type ChatGroup, type ChatLine, type CampState, type ClientMessage, type Command, type CraftRules, type Faction, type FactionsResult, type FlagView, type Leader, type Origin, type OtherEntity, type PassView, type Outpost, type OwnUnit, type PlayerInfo, type RankBoard, type RecoveryResult, type Report, type ServerList, type ServerMessage, type NatureView, type Ring, type SiegeView, type SignupProof, type SignupPuzzle, type TributeView, type Good, type Site, type SpiralView, type TradeState, type TradeView, type Tuning,
 } from "@game/shared";
 
 /** App đóng gói đặt VITE_SERVER_URL; bản web dùng chính địa chỉ đang mở. */
@@ -65,7 +65,7 @@ async function solvePuzzle(): Promise<SignupProof> {
   }
 }
 
-export interface Character { faction: Faction; origin: Origin; leader: Leader }
+export interface Character { faction: Faction; origin: Origin; leader: Leader; world?: number }
 /** Chỉ tạo tài khoản. Chọn phe và dựng trại sau, bằng start. */
 export const register = async (name: string, password: string, terms: boolean, privacy: boolean): Promise<AuthResult> =>
   request("register", { name, password, terms: terms ? TERMS_VERSION : null, privacy, invite: savedInvite.get() ?? undefined, proof: await solvePuzzle() });
@@ -82,6 +82,13 @@ export const checkInvite = (code: string): Promise<{ ok: true }> => request("gat
 export const opening = (): Promise<{ opensAt: number; open: boolean; invite: boolean } | null> =>
   fetch(`${SERVER}/api/opening`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
 export const factions = (token: string): Promise<FactionsResult> => request("factions", {}, token);
+export const servers = (): Promise<ServerList | null> => fetch(`${SERVER}/api/servers`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+/** Thế giới đã chọn, giữ trên máy từ màn ghi danh tới lúc dựng trại. */
+const WORLD_KEY = "trieu-rut.the-gioi";
+export const savedWorld = {
+  get: (): number | null => { try { return Number(localStorage.getItem(WORLD_KEY)) || null; } catch { return null; } },
+  set: (world: number): void => { try { localStorage.setItem(WORLD_KEY, String(world)); } catch { /* Không lưu được thì chọn lại lúc dựng trại. */ } },
+};
 /** Trả về mã phiên mới, vì thế giới đầu hết chỗ thì tài khoản dọn sang thế giới sau. */
 export const start = (token: string, character: Character): Promise<AuthResult> => request("start", character, token);
 export const login = (name: string, password: string): Promise<AuthResult> => request("login", { name, password, invite: savedInvite.get() ?? undefined });

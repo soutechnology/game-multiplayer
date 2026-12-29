@@ -37,7 +37,8 @@ export const RegisterBody = z.object({
 /** Thế giới 1 gửi sang thế giới mới một tài khoản đã có sẵn, tên có thể được đặt từ trước khi siết quy tắc. */
 export const MovedBody = RegisterBody.omit({ terms: true, privacy: true }).extend({ name: z.string().trim().min(1).max(20) }).transform((data) => ({ ...data, terms: null, privacy: null }));
 /** Chọn phe và dựng trại cho tài khoản vừa tạo. */
-export const StartBody = z.object({ faction: z.enum(FACTIONS), ...person });
+/** world: thế giới người chơi chọn để dựng trại, bỏ trống thì vào thế giới mới nhất còn chỗ. */
+export const StartBody = z.object({ faction: z.enum(FACTIONS), world: z.number().int().min(1).max(999).optional(), ...person });
 export const LoginBody = z.object({ name: z.string().trim().min(1).max(20), password: z.string().min(1).max(200), invite: z.string().max(40).optional() });
 export const PasswordBody = z.object({ old: anyPassword, password: newPassword });
 export const RecoveryBody = z.object({ password: anyPassword });
@@ -56,6 +57,23 @@ export const CHOOSING = 4403;
 export const BAD_MESSAGE = 4400;
 /** closed: phe tạm khóa vì đang đông hơn các phe khác. */
 export interface FactionsResult { name: string; closed: Faction[] }
+/** Một thế giới trên màn chọn. day là 0 khi chưa tới giờ mở. up: false khi đang khởi động lại, lúc đó chưa chọn được. */
+export interface ServerRow { world: number; day: number; up: boolean; closed: Faction[] }
+export interface ServerList { servers: ServerRow[] }
+/** Mỗi cụm chừng này thế giới, theo thứ tự mở. */
+export const CLUSTER_SIZE = 5;
+/** Thế giới mở chưa quá chừng này ngày thì gắn nhãn mới. */
+export const NEW_SERVER_DAYS = 7;
+/** Chia thế giới thành cụm: cụm mới đứng trên, trong cụm thế giới mới đứng trên. */
+export function clusters<T extends { world: number }>(servers: readonly T[]): { cluster: number; servers: T[] }[] {
+  const found = new Map<number, T[]>();
+  for (const server of [...servers].sort((a, b) => b.world - a.world)) {
+    const cluster = Math.ceil(server.world / CLUSTER_SIZE);
+    found.set(cluster, [...(found.get(cluster) ?? []), server]);
+  }
+  return [...found].map(([cluster, list]) => ({ cluster, servers: list }));
+}
+
 /** Mã chỉ hiện đúng một lần, máy chủ không giữ bản đọc được. */
 export interface RecoveryResult { code: string }
 
