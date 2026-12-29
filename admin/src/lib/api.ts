@@ -11,10 +11,11 @@ export const WORLD_COOKIE = "the-gioi";
 export interface Answer<T> { status: number; data: T | null; error: string | null }
 
 /** Gọi thẳng cổng quản trị của máy chủ game. Chỉ chạy trên máy chủ, nên mã phiên không bao giờ tới mã chạy trong trình duyệt. */
-export async function call<T>(path: string, body?: unknown, method = body === undefined ? "GET" : "POST"): Promise<Answer<T>> {
+export async function call<T>(path: string, body?: unknown, method = body === undefined ? "GET" : "POST", at?: number): Promise<Answer<T>> {
   const jar = await cookies();
   const token = jar.get(COOKIE)?.value;
-  const world = jar.get(WORLD_COOKIE)?.value;
+  /** at: làm ở thế giới này thay vì thế giới đang xem. */
+  const world = at === undefined ? jar.get(WORLD_COOKIE)?.value : String(at);
   let response: Response;
   try {
     response = await fetch(SERVER + path, {

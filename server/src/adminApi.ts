@@ -118,13 +118,14 @@ export async function createAdminApi(db: Db, world: World, logger: boolean, { ad
   const summary = async (): Promise<Omit<WorldRow, "world">> => {
     const all = [...world.players.values()];
     const { reports, feedback } = await world.moderation.inbox();
-    return { up: true, total: all.length, online: world.online(), waiting: reports + feedback + world.ledger.waiting };
+    const day = Date.now() < world.openedAt ? 0 : Math.floor(world.ageDays(Date.now())) + 1;
+    return { up: true, day, total: all.length, online: world.online(), waiting: reports + feedback + world.ledger.waiting };
   };
   app.get("/tom-tat", summary);
   app.get("/the-gioi", { config: { shared: true } }, async (request): Promise<WorldRow[]> => Promise.all((worlds?.numbers ?? [1]).map(async (n) => {
     if (n === 1) return { world: n, ...(await summary()) };
     const answer = await worlds!.call(n, "/tom-tat", { method: "GET", token: bearer(request)!, admin: true }).catch(() => null);
-    return answer?.status === 200 ? { world: n, ...JSON.parse(answer.text) } : { world: n, up: false, total: 0, online: 0, waiting: 0 };
+    return answer?.status === 200 ? { world: n, ...JSON.parse(answer.text) } : { world: n, up: false, day: 0, total: 0, online: 0, waiting: 0 };
   })));
 
   app.post("/the-gioi", { config: { shared: true } }, async (request): Promise<{ world: number }> => {
