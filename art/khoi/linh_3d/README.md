@@ -61,3 +61,13 @@ python3 art/khoi/linh_3d/tripo_studio.py goi tripo_export_model '{"model_id":"..
 Tên tham số đúng theo `ds`, ví dụ trên chỉ là mẫu. Lệnh nào không phải chỉ đọc đều hỏi trước khi gửi. Model tạo xong lấy `model_id` rồi mới xuất ra tệp.
 
 Bẫy đã gặp: phải đặt khóa cho xương `root` nếu không thân mất phần dịch chuyển khi xuất; hướng khuỷu phải theo trục gập tự nhiên nếu không da tay bị xoắn.
+
+## Tướng trên bản đồ
+
+`xuat_tuong.py` lấy thân Tripo đã gắn xương và vũ khí của tướng ở `assets/goc/mo-hinh/<mã>/`, xuất `assets/quan_3d/tuong_<mã>.glb` đủ năm động tác. Tướng nào chưa có tệp này thì game cho đứng bằng tranh. Thêm tướng mới thì thêm một dòng vào bảng `TUONG` trong tệp.
+
+```sh
+git -c lfs.fetchexclude="" lfs pull --include="assets/goc/mo-hinh/<mã>/co-xuong.glb,assets/goc/mo-hinh/<mã>/do-cam-tay.glb"
+MAUDONG=/tmp/mc python art/khoi/linh_3d/xuat_tuong.py <mã>
+python art/khoi/goi_gon.py assets/quan_3d/tuong_<mã>.glb
+```

@@ -635,7 +635,7 @@ export class World {
           const radius = 480 + Math.random() * 160;
           const x = Math.round(Math.cos(angle) * radius);
           const y = Math.round(Math.sin(angle) * radius);
-          if (homeFaction(x, y) !== faction || crowded(x, y, spacing) || !this.hasRoomForCamp(x, y)) continue;
+          if (homeFaction(x, y) !== faction || crowded(x, y, spacing) || this.passes.covering(x, y) || !this.hasRoomForCamp(x, y)) continue;
           if (this.alliances.flagNear(x, y, FLAG.campGap) || this.outposts.near(x, y, OUTPOST.gap)) continue;
           if (wantsWork && !this.sites.suitsNewcomer(x, y, this.terrain)) continue;
           return [x, y];
@@ -1718,7 +1718,7 @@ export class World {
     const side = this.sideOf(camp, army, now);
     const ground = this.groundUnder(unit);
     army.battle = { ...fight(side, enemy, ground), hp: this.chiefHp(camp, army, now) };
-    task.battle = { start: [countTroops(fighters(side)), countTroops(enemy.troops)], history: army.battle.history, orders: army.battle.orders };
+    task.battle = { start: [countTroops(fighters(side)), countTroops(enemy.troops)], history: army.battle.history, orders: army.battle.orders, rage: army.battle.rage };
     task.since = now;
     task.until = now + Math.round(battleSeconds("beast", army.battle.beats, task.level) * 1_000);
     const entry = battleEntry(now, task.until, unit, ground, this.tuningVersion, "beast", army.battle, loggedArmy(this.loggedOwner(player, unit.id, army, now, 0), side, army.battle), {
@@ -1981,7 +1981,7 @@ export class World {
         ...(target && !outcome.won && hasTrait(foeTroops, "tha_luoi") && { netted: true as const }),
         ...(target && (hasTrait(foeTroops, "thoi_ong") || hasTrait(foeTroops, "tha_chong")) && { darted: true as const }),
       };
-      const battle = { start: [counts[i]!, foeCount] as [number, number], history: outcome.history, orders: outcome.orders };
+      const battle = { start: [counts[i]!, foeCount] as [number, number], history: outcome.history, orders: outcome.orders, rage: outcome.rage };
       if (target) {
         army.task = before.kind === "duel" ? { ...before, until, battle }
           : { kind: "duel", foe: this.foe(players[prey!.i]!, prey!.unit.army!), since: rally.since, until, battle, after: { kind: "return" } };
@@ -2001,7 +2001,7 @@ export class World {
       const robbed = haul ?? null;
       army.battle = { ...kept, ...result.defender, rally, ...(robbed && { robbed }), ...(taken[0] && { loot: taken[0] }) };
       const task = army.task as Extract<Army["task"], { kind: "duel" }>;
-      army.task = { ...task, until, battle: { start: [foeCount, rally.seats.reduce((n, _, i) => n + (found[i] ? counts[i]! : 0), 0)], history: result.defender.history, orders: result.defender.orders } };
+      army.task = { ...task, until, battle: { start: [foeCount, rally.seats.reduce((n, _, i) => n + (found[i] ? counts[i]! : 0), 0)], history: result.defender.history, orders: result.defender.orders, rage: result.defender.rage } };
     }
     const newcomer = found[rally.seats.indexOf(joiner)]!;
     const draft = drafts[newcomer.i]!;
@@ -2029,7 +2029,7 @@ export class World {
             const { loot: _l, robbed: _r, netted: _n, darted: _d, seize: _s, resume: _m, ...battle } = mine.battle!;
             const cut = cutBattle(battle, task.battle.start, (draft.now - task.since) / (task.until - task.since));
             mine.battle = { ...battle, ...cut, truce: true };
-            mine.task = { ...task, until: draft.now, battle: { ...task.battle, history: cut.history, orders: cut.orders } };
+            mine.task = { ...task, until: draft.now, battle: { ...task.battle, history: cut.history, orders: cut.orders, rage: cut.rage } };
           }, { why: "vao_tran", detail: { dao: [unit.id] } });
         });
       }
@@ -2274,7 +2274,7 @@ export class World {
           };
           army.task = {
             kind: "duel", foe: this.foe(players[1 - i]!, foe), since: now, until,
-            battle: { start: [countTroops(fighters(force[i]!)), countTroops(fighters(force[1 - i]!))], history: result.history, orders: result.orders },
+            battle: { start: [countTroops(fighters(force[i]!)), countTroops(fighters(force[1 - i]!))], history: result.history, orders: result.orders, rage: result.rage },
             after: before.kind === "guard" || before.kind === "siege" || before.kind === "camp" || before.kind === "rest" || before.kind === "storm" || before.kind === "hold" ? before : before.kind === "plunder" ? { ...before, cleared: true } : { kind: "return" },
           };
         });
@@ -2460,6 +2460,7 @@ export class World {
         if (player.state.war.exileUntil > now) throw new CommandError("Bạn vừa rời vùng giữa, chưa quay lại đặt trại được.");
       }
       if (!item && !this.alliances.holdsLand(playerId, x, y)) throw new CommandError("Hãy chọn một chỗ trong đất liên minh của bạn.");
+      this.passes.requireClear(x, y);
       if (!this.hasRoomForCamp(x, y)) throw new CommandError("Chỗ này quá chật, vướng nước hoặc núi.");
       if ([...this.players.values()].some((p) => p !== player && Math.hypot(p.camp.x - x, p.camp.y - y) < RELOCATE.campGap)) throw new CommandError("Chỗ này sát trại người khác quá.");
       if (this.alliances.flagNear(x, y, FLAG.campGap)) throw new CommandError("Chỗ này sát cột cờ quá.");

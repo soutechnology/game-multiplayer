@@ -1,6 +1,6 @@
 import { Fragment, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import {
-  BOND, FACTION_NAME, GENERAL, GENERALS, GROUNDS, GROUND_NAME, RAGE_BEATS, REGION, REGIONS, RARITY_NAME, SHARDS, SKILLS, SKILL_MAX,
+  BOND, FACTION_NAME, GENERAL, GENERALS, GROUNDS, GROUND_NAME, REGION, REGIONS, RARITY_NAME, SHARDS, SKILLS, SKILL_MAX,
   FLAME_NAME, leaderAid,
   bondOf, countTroops, nenText, expToNext, favourName, isGrave, leaderBusy, leaderHp, leaderCap, levelForSkill, nextSkillText, orderText, ownedLeaders, skillBlocked, skillCost, skillText, unlockBlocked, unlockCost,
   tuning, FORCE_NAME, forceOf,
@@ -113,7 +113,7 @@ export function OrderCard({ general, level, children }: { general: General; leve
     <div className="order-card">
       <p className="order-name"><small>Tuyệt chiêu</small><strong>{order}</strong><span className="skill-level">Cấp {level}/{SKILL_MAX}</span></p>
       <p>{orderText(general, orderScale(level))}{orderMax(general, level)}</p>
-      <p className="order-rage">Tung trong trận khi đầy nộ, {beats} nhịp.</p>
+      <p className="order-rage">Tung trong trận khi đầy nộ, kéo dài {beats} nhịp. {rageHint}</p>
       {children}
     </div>
   );
@@ -275,7 +275,7 @@ function Fit({ general, troops }: { general: General; troops: Troops }) {
 }
 
 /** Lệnh tướng tự ra khi nộ đầy, nên chỉ cần nói cho người chơi biết. */
-const rageHint = `Vào trận là tướng tự ra lệnh, sau đó cứ ${RAGE_BEATS} nhịp đánh nộ lại đầy và ra lệnh tiếp.`;
+const rageHint = "Nộ tăng dần khi đánh: hạ địch và chịu đòn càng nhiều càng nhanh đầy. Đầy thì tướng tự ra chiêu.";
 
 /** Chọn tướng chính và phó tướng cho đạo quân sắp đi. */
 interface LeaderChoice {

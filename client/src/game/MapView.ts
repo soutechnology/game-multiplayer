@@ -3,7 +3,7 @@ import { Viewport } from "pixi-viewport";
 import {
   type Faction, type FerryTransfer,
   type Ring,
-  PASS, PASS_NAME, type PassView, BEAST, CHUNK, FLAG, FOG_CELL, GENERAL, RING, RINGS, SIEGE, countTroops, facePoint, isSolo, leaderHp, marchAt, meterAt, supply, ringAt, wallLeft, type BattleView, type BossView, type Disaster, type General, type Building, type FlagView, type OtherEntity, type OwnUnit, type Site, barrierAt, OUTPOST, Tile, RAGE_OPENING, rageAt, tuning, cargoCount } from "@game/shared";
+  PASS, PASS_NAME, type PassView, BEAST, CHUNK, FLAG, FOG_CELL, GENERAL, RING, RINGS, SIEGE, countTroops, facePoint, isSolo, leaderHp, marchAt, meterAt, supply, ringAt, wallLeft, type BattleView, type BossView, type Disaster, type General, type Building, type FlagView, type OtherEntity, type OwnUnit, type Site, barrierAt, OUTPOST, Tile, tuning, cargoCount } from "@game/shared";
 import { audio, roarOf, type Sound } from "../fx/audio.ts";
 import { reducedMotion } from "../fx/motion.ts";
 import { Numbers } from "../fx/numbers.ts";
@@ -19,6 +19,7 @@ import { Barrier } from "./barrier.ts";
 import { Actor, FACTION_COLOR, frameOf, loadModel, type ActorLook, type Model } from "./actor.ts";
 import { battleAt, fightLeft } from "./battleClock.ts";
 import { dockFleet, homeDock, moorings } from "./dockFleet.ts";
+import { onParts } from "./hit.ts";
 import { ferryTransferFrame } from "./ferryTransfer.ts";
 import { mainBranch } from "./branch.ts";
 import { DragGuide } from "./dragGuide.ts";
@@ -244,7 +245,7 @@ export class MapView {
   private tag: { key: string; at: number; value: DragTag } | null = null;
   /** Ngón tay đang đè lên một đạo của mình. held: đã giữ đủ lâu, đang kéo đạo đó đi. */
   private press: { pointer: number; unit: OwnUnit; x: number; y: number; from: { x: number; y: number }; timer: number; held: boolean } | null = null;
-  private readonly gates = new Map<string, { root: Container; livery: Livery; text: string }>();
+  private readonly gates = new Map<string, { root: Container; livery: Livery; parts: Container[]; text: string }>();
   private readonly uniforms = new UniformGroup({ uTime: { value: 0, type: "f32" }, uLod: { value: 0, type: "f32" } });
   private readonly geometry = createChunkGeometry();
   private readonly chunks = new Map<string, Chunk>();
@@ -502,6 +503,18 @@ export class MapView {
     this.effects?.play(name, (x + 0.5) * TILE_W, (y + 0.5) * TILE_H - size * GROUND_AT, { size });
   }
 
+  /**
+   * Pháo mừng thắng trận, bắn ngay trên chỗ vừa đánh. Nằm trong bản đồ nên trôi theo khi kéo,
+   * trận ở ngoài khung nhìn thì không thấy. x, y: ô trong sổ trận. Đang ở trại thì thôi.
+   */
+  cheerBattle(x: number, y: number, rounds: number): void {
+    if (!this.active || !this.viewport) return;
+    const size = 260 * Math.max(1, 0.5 / this.viewport.scale.x);
+    const [px, py] = [(x + 0.5) * TILE_W, (y + 0.5) * TILE_H - size * 0.4];
+    // Chờ số sát thương tắt rồi mới bắn. Đợt sau lệch sang hai bên và nhỏ hơn.
+    for (let i = 0; i < rounds; i++) this.effects?.play("mung", px + [0, -0.4, 0.4][i % 3]! * size, py, { size: i ? size * 0.7 : size, delay: 1_100 + i * 420 });
+  }
+
   /** Trận đang thấy trên màn hình: lao vào nhau thì va chạm, rồi lần lượt từng bên chém trúng bên kia. */
   private battleEffects(key: string, since: number, now: number, strike: number, x: number, y: number, boost: number, sides: readonly [string, string], roar?: Sound): void {
     const { clash, slash } = this.cues.cue(key, since, now, strike);
@@ -653,13 +666,17 @@ export class MapView {
     if (this.viewport.scale.x >= SITE_ZOOM) {
       for (const site of this.client.sites.values()) offer(site.x + 0.5, site.y + 0.5, 16, Math.max(44, reach), "site", site.id, () => this.events.onSite(site.id));
     }
-    for (const pass of this.client.getSnapshot().passes) offer(pass.x + 0.5, pass.y + 0.5, 140, Math.max(150, reach), "pass", undefined, () => this.events.onPass(pass.gate, pass.ring));
     for (const boss of this.client.getSnapshot().bosses.list) {
       const size = this.bossBoost;
       for (const [i, [x, y]] of bossSpots(boss, this.client.now()).entries()) offer(x, y, (BOSS_HEIGHT / 2) * size, Math.max(105 * size, reach), "boss", boss.id, () => this.events.onBoss(boss.id, i));
     }
     offer(player!.camp.x + 0.5, player!.camp.y + 0.5, 30, 70, "camp", undefined, () => this.events.onCamp());
     if (nearest) return nearest;
+    // Ải quá to để đo bằng một vòng tròn: trúng đâu trên hình hay tên đều chọn. Xét sau cùng để quân, trùm đứng đè lên vẫn bấm được.
+    for (const pass of this.client.getSnapshot().passes) {
+      const gate = this.gates.get(`${pass.gate}:${pass.ring}`);
+      if (gate && onParts(gate.root, gate.parts, wx, wy)) return { drop: { kind: "pass", x: pass.x, y: pass.y }, open: () => this.events.onPass(pass.gate, pass.ring) };
+    }
     const [x, y] = [Math.floor(wx / TILE_W), Math.floor(wy / TILE_H)];
     const region = this.viewport.scale.x < REGION_ZOOM && this.client.getSnapshot().spiral.on;
     return { drop: { kind: "ground", x, y }, open: () => (region ? this.events.onRegion(x, y) : this.events.onGround(x, y, sx, sy)) };
@@ -1372,7 +1389,7 @@ export class MapView {
         const shouts = shoutsAt(task.battle, task.since, task.until, now, [army.leaders?.chief, task.kind === "duel" ? task.foe.leader : undefined]);
         if (actor.shout(shouts[0], seconds)) this.callOrder(actor, shouts[0]!, boost, 1);
         actor.setVitals(null, meterAt(army.vigor, now, pace) / 100);
-        actor.setRage(rageNow(task.battle, army.leaders?.chief, task.since, task.until, now));
+        actor.setRage(rageNow(task.battle, 0, army.leaders?.chief, task.since, task.until, now));
         const id = `foe:${unit.id}`;
         present.add(id);
         const foe = this.actor(id, { code: enemy.code, faction: enemy.faction, squad: !(task.kind === "duel" && task.foe.solo), label: "", own: false, leader: task.kind === "duel" ? task.foe.leader : undefined });
@@ -1381,7 +1398,7 @@ export class MapView {
         foe.setVitals(null, enemyVitals ? meterAt(enemyVitals.vigor, now, pace) / 100 : null);
         fighters++;
         this.popLoss(id, foe, foe.fight(at.x, at.y, FIGHT_GAP * boost, seconds, { flow: flow[1], start: theirs, end: end[1], lost: lost[1], sinceStrike, strike }), theirs, seconds, task.kind === "duel" && task.foe.solo ? 100 : 0);
-        foe.setRage(rageNow(task.battle, task.kind === "duel" ? task.foe.leader : undefined, task.since, task.until, now));
+        foe.setRage(rageNow(task.battle, 1, task.kind === "duel" ? task.foe.leader : undefined, task.since, task.until, now));
         foe.caption = `${fled(counts[1], theirs, end[1])}${task.kind === "duel" && task.foe.solo ? `${enemy.name} ${magnified((counts[1] / Math.max(1, theirs)) * 100)} máu` : `${enemy.name} ${magnified(counts[1])} máu`}`;
         if (foe.shout(shouts[1], seconds)) this.callOrder(foe, shouts[1]!, boost, -1);
         const battle = `${unit.id}:${task.since}`;
@@ -1395,7 +1412,7 @@ export class MapView {
           const height = this.viewport.screenHeight;
           if (screenY() > height - Math.min(CARDS, height * 0.4) && screenY() <= height) this.viewport.moveCenter(this.viewport.center.x, at.y * TILE_H);
         }
-        if (this.active && chief && this.cues.called(battle, orderAt(task.battle, chief, task.since, task.until), now)) this.events.onOrder(chief);
+        if (this.active && chief && this.cues.called(battle, orderAt(task.battle, task.since, task.until), now)) this.events.onOrder(chief);
         this.battleEffects(battle, task.since, now, strike, at.x, at.y, boost, [actor.code, enemy.code], task.kind === "fight" ? roarOf(task) : undefined);
         continue;
       }
@@ -1447,7 +1464,7 @@ export class MapView {
         const spot = this.client.others.get(near!) ?? this.client.others.get(far!) ?? other;
         fighters++;
         this.popLoss(other.id, actor, actor.fight(spot.x, spot.y, (other.id === near ? -1 : 1) * FIGHT_GAP * boost, seconds, { flow: flow[0], start: battle.start[0], end: end[0], lost: lost[0], sinceStrike, strike }), battle.start[0], seconds, other.solo ? 100 : 0);
-        actor.setRage(rageNow(battle, other.leader, since, until, now));
+        actor.setRage(rageNow(battle, 0, other.leader, since, until, now));
         actor.caption = `${other.tag ? `[${other.tag}]` : other.name} ${other.solo ? `${magnified((counts[0] / Math.max(1, battle.start[0])) * 100)} máu` : `${magnified(counts[0])} máu`}`;
         const order = shoutsAt(battle, since, until, now)[0];
         if (actor.shout(order, seconds)) this.callOrder(actor, order!, boost, other.id === near ? 1 : -1);
@@ -1581,7 +1598,7 @@ export class MapView {
         root.zIndex = root.y - 80;
         this.objectLayer.addChild(root);
         this.clearAround(`pass:${id}`, pass.x + 0.5, pass.y + 0.5, 9);
-        gate = { root, livery, text };
+        gate = { root, livery, parts: [sprite, label], text };
         this.gates.set(id, gate);
       }
       gate.livery.update(gate.root.x, gate.root.y, 1, 1, seconds);
@@ -1763,28 +1780,29 @@ function drawRings(g: Graphics, width: number, chasms: boolean): void {
 /** Thanh máu cạn là vỡ trận dù số lính còn nhiều, nên ghi rõ cạnh con số. */
 const fled = (count: number, start: number, end: number) => (fightLeft(count, start, end) === 0 ? "Vỡ trận! " : "");
 
-/** Thanh nộ của một chủ tướng lúc này, null khi tướng không có lệnh tính theo nhịp. */
-function rageNow(battle: BattleView, chief: General | undefined, since: number, until: number, now: number): { fill: number; casting: boolean } | null {
-  const duration = chief ? tuning().leader[chief].beats : 0;
-  const beats = Math.max(0, Math.min(1, (now - since) / Math.max(1, until - since))) * battle.history.length;
-  return duration > 0 ? rageAt(beats, duration) : null;
+/** Thanh nộ của một bên lúc này, chạy mượt giữa hai nhịp. null khi bên đó không có chủ tướng. side 0 là mình. */
+function rageNow(battle: BattleView, side: 0 | 1, chief: General | undefined, since: number, until: number, now: number): { fill: number } | null {
+  if (!chief || !battle.rage?.length) return null;
+  const at = Math.max(0, Math.min(1, (now - since) / Math.max(1, until - since))) * battle.rage.length;
+  const beat = Math.min(battle.rage.length - 1, Math.floor(at));
+  const from = beat ? battle.rage[beat - 1]![side] : 0;
+  return { fill: from + (battle.rage[beat]![side] - from) * (at - beat) };
 }
 
 /** Tên lệnh tướng hai bên đang hô lúc này, null khi không có. */
 function shoutsAt(battle: BattleView, since: number, until: number, now: number, chiefs: readonly [(General | undefined)?, (General | undefined)?] = []): [string | null, string | null] {
   const beat = ((now - since) / Math.max(1, until - since)) * battle.history.length + 1;
   const of = (side: 0 | 1) => {
-    // Lệnh đầu trận đợi thanh nộ chạy đầy rồi mới hô.
-    const order = battle.orders?.find((o) => o.side === side && beat >= o.beat + (o.beat === 1 ? RAGE_OPENING : 0) && beat < o.beat + 1.2);
+    const order = battle.orders?.find((o) => o.side === side && beat >= o.beat && beat < o.beat + 1.2);
     return order ? GENERAL[order.general].order : null;
   };
   return [of(0), of(1)];
 }
 
-/** Lúc chủ tướng của mình cất tiếng ra lệnh. Lệnh không tính theo nhịp thì hô ngay đầu trận. null: trận xong trước khi kịp ra lệnh. */
-function orderAt(battle: BattleView, chief: General, since: number, until: number): number | null {
-  const beat = battle.orders?.find((o) => o.side === 0)?.beat ?? (GENERAL[chief].beats === 0 ? 1 : null);
-  return beat === null ? null : since + ((beat - 1 + (beat === 1 && GENERAL[chief].beats > 0 ? RAGE_OPENING : 0)) / Math.max(1, battle.history.length)) * (until - since);
+/** Lúc chủ tướng của mình cất tiếng ra lệnh. null: trận xong trước khi kịp ra lệnh. */
+function orderAt(battle: BattleView, since: number, until: number): number | null {
+  const beat = battle.orders?.find((o) => o.side === 0)?.beat;
+  return beat === undefined ? null : since + ((beat - 1) / Math.max(1, battle.history.length)) * (until - since);
 }
 
 const titled = (tag: string | null | undefined, name: string) => (tag ? `[${tag}] ${name}` : name);

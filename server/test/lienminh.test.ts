@@ -454,7 +454,8 @@ describe("cột cờ và đất liên minh", () => {
     expect(await logged()).toHaveLength(1);
     expect((await sql.query("select unit from battle_ends")).rows).toHaveLength(2);
     expect(await duels()).toHaveLength(2);
-    await age(KEEP_BATTLE_DAYS + 1);
+    // Báo cáo trận còn được giữ tới khi tuần đua chốt, nên phải lùi qua hẳn một tuần, kẻo bài đỏ hay xanh tùy hôm chạy.
+    await age(KEEP_BATTLE_DAYS + 7);
     await reboot(async () => {});
     expect(await logged()).toEqual([]);
     expect((await sql.query("select unit from battle_ends")).rows).toEqual([]);

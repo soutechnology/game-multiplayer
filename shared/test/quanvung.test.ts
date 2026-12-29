@@ -269,8 +269,9 @@ describe("quân bay", () => {
     expect(flightRange({ "cuoi_en:1": 1 }, { chief: "mac_ung_phong" })).toBeCloseTo(AIR.range * 1.15);
     expect(flightRange({ "quap_da:1": 1 }, { chief: "mac_ung_phong" })).toBe(AIR.range);
     const wings = { "cuoi_en:1": 1_000 };
-    const bows = only("cung_bup");
-    const dive = (t = DEFAULT_TUNING) => fight(army(wings, lead("mac_ung_phong")), bows, undefined, t).history[2]![0];
+    const bows = only("cung_bup", 800);
+    const at = castAt(fight(army(wings, lead("mac_ung_phong")), bows, undefined));
+    const dive = (t = DEFAULT_TUNING) => fight(army(wings, lead("mac_ung_phong")), bows, undefined, t).history[at]![0];
     expect(dive()).toBeGreaterThan(dive(mute("mac_ung_phong")));
     const ends = (by?: LeadSide) => Math.min(...Array.from({ length: 40 }, (_, i) => fight(army({ "canh_da:1": 1_000 }, by), only("cung_bup", 1_000 + i * 50), undefined).history.slice(0, -1).map(([left]) => left)).flat());
     expect(ends()).toBeGreaterThan(500);
@@ -280,18 +281,24 @@ describe("quân bay", () => {
   });
 });
 
+/** Nhịp bên công tung chiêu lần đầu, đếm từ 0. */
+function castAt(result: ReturnType<typeof fight>): number {
+  return result.orders.find((o) => o.side === 0)!.beat - 1;
+}
+
 describe("tướng trong trận", () => {
   const same = { "vach_da:1": 1_000, "cung_bup:1": 1_000 };
   const base = fight(army(same), army(same), "dong_co");
 
-  it("lệnh nào đánh theo nhịp cũng có lợi cho bên có tướng, và ra lệnh ngay từ nhịp 1", () => {
+  it("lệnh nào đánh theo nhịp cũng có lợi cho bên có tướng, và ra khi nộ đầy", () => {
     const riders = { "cuoi_gio:1": 1_000, "vach_da:1": 1_000 };
     for (const g of GENERALS.filter((g) => GENERAL[g].beats > 0 && g !== "vong_trieu" && g !== "trinh_bach_lang" && g !== "bui_cu_moc" && g !== "mac_ung_phong" && g !== "ta_nhiet_van")) {
       const helped = fight(army(riders, lead(g)), army(riders), "dong_co");
       const quiet = fight(army(riders, lead(g)), army(riders), "dong_co", mute(g));
-      const [mine, theirs] = helped.history[2]!;
-      expect(mine - theirs, g).toBeGreaterThan(quiet.history[2]![0] - quiet.history[2]![1]);
-      expect(helped.orders[0], g).toEqual({ side: 0, general: g, beat: 1 });
+      const at = castAt(helped);
+      const [mine, theirs] = helped.history[at]!;
+      expect(mine - theirs, g).toBeGreaterThan(quiet.history[at]![0] - quiet.history[at]![1]);
+      expect(helped.orders[0], g).toMatchObject({ side: 0, general: g });
     }
   });
 
@@ -352,7 +359,7 @@ describe("tướng hợp quân", () => {
 
   it("tướng thủy ra lệnh trên nước: bỏ qua giáp, hoặc làm thuyền nhanh của địch yếu đi", () => {
     const fleet = { "thuyen_khoet:1": 1_000, "be_huc:1": 1_000 };
-    const third = (id: General, t = DEFAULT_TUNING) => fight(army(fleet, lead(id)), army(fleet), undefined, t).history[2]!;
+    const third = (id: General, t = DEFAULT_TUNING) => fight(army(fleet, lead(id)), army(fleet), undefined, t).history[castAt(fight(army(fleet, lead(id)), army(fleet), undefined))]!;
     expect(third("dang_yen_ba")[1]).toBeLessThan(third("dang_yen_ba", mute("dang_yen_ba"))[1]);
     expect(third("bui_cu_moc")[0]).toBeGreaterThan(third("bui_cu_moc", mute("bui_cu_moc"))[0]);
   });

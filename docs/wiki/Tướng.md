@@ -141,7 +141,7 @@ Trang bị chỉ đến từ [trùm thứ Bảy](Tr%C3%B9m-th%E1%BB%A9-B%E1%BA%A
 
 ## Trong trận
 
-Chủ tướng có **thanh nộ**. Vào trận thanh chạy đầy ngay trong nhịp 1 và tướng tự tung lệnh, nên trận ngắn mấy cũng ra chiêu. Tung xong nộ về 0 và tích lại, cứ 2 nhịp tướng ra lệnh một lần. Mỗi tướng đúng một tuyệt chiêu tung bằng nộ, các kỹ năng còn lại là kỹ năng nền luôn có tác dụng. Mỗi tướng có một chiêu trông riêng: hình nở trên quân mình, và với lệnh đánh trong trận thì một đòn bay sang nổ trên đầu quân địch.
+Chủ tướng có **thanh nộ**. Vào trận thanh nộ rỗng rồi tăng dần: hạ địch và chịu đòn càng nhiều (tính theo phần trăm quân) thì càng nhanh đầy. Đầy thì tướng tự tung chiêu, nộ về 0 và tích lại. Trận chênh lệch quá, tan trong một hai nhịp thì chưa kịp ra chiêu. Mỗi tướng đúng một tuyệt chiêu tung bằng nộ, các kỹ năng còn lại là kỹ năng nền luôn có tác dụng. Mỗi tướng có một chiêu trông riêng: hình nở trên quân mình, và với lệnh đánh trong trận thì một đòn bay sang nổ trên đầu quân địch.
 
 Mất trại thì một tướng đang ở nhà bị bắt, được thả sau tối đa 48 giờ.
 

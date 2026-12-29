@@ -211,6 +211,8 @@ export interface BattleView {
   history: [number, number][];
   /** Lệnh tướng của hai bên. side 0 là mình. */
   orders?: BattleOrder[];
+  /** Thanh nộ [mình, địch] sau từng nhịp, từ 0 tới 1. Trận tính từ bản cũ không có. */
+  rage?: [number, number][];
 }
 
 export interface Foe { name: string; tag: string | null; faction: Faction; look: Troop; leader?: General; /** Tướng đi một mình. */ solo?: true }

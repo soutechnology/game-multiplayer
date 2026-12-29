@@ -1,7 +1,7 @@
 import { Rectangle, Container, Graphics, Sprite, Text, Texture } from "pixi.js";
 import { isFlyer, isShip, type Faction, type General, type Troop } from "@game/shared";
-import { reducedMotion } from "../fx/motion.ts";
-import { formationFront } from "./formationFront.ts";
+import { Escort } from "./escort.ts";
+import { escortSpots } from "./formationFront.ts";
 import { quality } from "../fx/quality.ts";
 import { holdSheet, keepImage, type Hold } from "../fx/sheets.ts";
 import { fightLeft } from "./battleClock.ts";
@@ -200,9 +200,8 @@ export class Actor extends Container {
   private cardTexture: Texture | null = null;
   private readonly flat: Texture | undefined;
   private readonly chief = new Container();
-  private readonly marcher = new Container({ label: "Tướng đi đầu", visible: false });
-  private marchGeneral: General | undefined;
-  private marchPortrait: Sprite | undefined;
+  /** Chủ tướng rồi phó tướng, đứng trong đội hình. */
+  private escorts: Escort[] = [];
   private readonly wake: Graphics | null;
   private leadKey = "";
   /** Vòng dưới chân và cả đội, gom lại để cùng đi khuất vào chỗ làm. */
@@ -251,7 +250,6 @@ export class Actor extends Container {
     });
     this.members.push(...men);
     this.company.addChild(...[...men].sort((a, b) => a.baseY - b.baseY).map((m) => m.root));
-    this.company.addChild(this.marcher);
     this.addChild(this.company, this.bar, this.rage, this.vitals);
 
     this.text = label(look.label, 13, 0x26303d);
@@ -303,7 +301,7 @@ export class Actor extends Container {
     const key = `${chief ?? ""}:${deputy ?? ""}`;
     if (key === this.leadKey) return;
     this.leadKey = key;
-    this.prepareMarcher(chief);
+    this.enlist(chief, deputy);
     for (const old of this.chief.removeChildren()) old.destroy({ children: true });
     if (!chief) return;
     const color = this.look.faction ? FACTION_COLOR[this.look.faction] : 0xb5532a;
@@ -329,43 +327,36 @@ export class Actor extends Container {
     badge(chief, BADGE, 0, 0, true);
   }
 
-  private prepareMarcher(general: General | undefined): void {
-    if (!this.squad || this.marchGeneral === general) return;
-    this.marchGeneral = general;
-    this.marcher.visible = false;
-    this.marchPortrait = undefined;
-    for (const item of this.marcher.removeChildren()) item.destroy({ children: true });
-    if (!general) return;
-    void keepImage(`/web/nv/${general}_nho.webp`).then((texture) => {
-      if (this.destroyed || this.marchGeneral !== general || this.marchPortrait) return;
-      const portrait = new Sprite(texture);
-      portrait.anchor.set(0.5, 1);
-      const outline = new Graphics().ellipse(0, 0, 13, 4).fill({ color: 0x130c07, alpha: 0.55 })
-        .ellipse(0, 0, 12, 3.5).stroke({ color: 0xeac981, alpha: 0.8, width: 1.1 });
-      outline.visible = !this.aloft && !isShip(this.look.code as Troop);
-      this.marcher.addChild(outline, portrait);
-      this.marchPortrait = portrait;
-    }, () => undefined);
+  /** Thuyền chở và trinh sát không có tướng đứng trên bản đồ. */
+  private enlist(chief: General | undefined, deputy: General | undefined): void {
+    if (this.look.code === "thuyen_cho") return;
+    const wanted = chief ? (deputy ? [chief, deputy] : [chief]) : [];
+    const old = this.escorts;
+    this.escorts = wanted.map((general) => old.find((e) => e.general === general) ?? new Escort(general, this.color));
+    for (const gone of old) if (!this.escorts.includes(gone)) gone.root.destroy({ children: true });
+    for (const { root } of this.escorts) if (!root.parent) this.company.addChild(root);
   }
 
-  private drawMarcher(seconds: number): void {
-    const portrait = this.marchPortrait;
-    this.marcher.visible = Boolean(portrait) && this.action === "di";
-    if (!portrait || !this.marcher.visible) return;
+  /** Tướng đi đầu đội hình, phó tướng theo sau. Đứng lại hay đánh nhau vẫn ở đó. */
+  private drawEscorts(seconds: number): void {
+    if (!this.escorts.length) return;
+    const solo = !this.look.squad;
+    // Tướng đi một mình thì chỉ vẽ tướng, không kèm người lính nào.
+    if (solo) for (const { root } of this.members) root.visible = false;
     const heading = Math.atan2(Math.sin(this.heading) * TILE_H, Math.cos(this.heading) * TILE_W);
     const aboard = this.aloft || isShip(this.look.code as Troop);
-    const front = formationFront(this.members.filter((m) => m.root.visible).map((m) => m.root), heading, aboard ? 5 : 24);
-    this.marcher.position.set(front.x, front.y);
-    // Người ở phía dưới màn hình vẽ sau, kể cả khi cả đạo quay mặt đi lên.
-    const after = this.company.children.findIndex((child) => child !== this.marcher && this.members.some((m) => m.root === child) && child.y > front.y);
-    const current = this.company.getChildIndex(this.marcher);
-    const index = after < 0 ? this.company.children.length - 1 : after - Number(current < after);
-    if (current !== index) this.company.setChildIndex(this.marcher, index);
-    const sway = reducedMotion() ? 0 : Math.sin(seconds * 7);
-    const size = (aboard ? 39 : 72) / portrait.texture.height;
-    portrait.scale.set((Math.cos(heading) < 0 ? -1 : 1) * size, size);
-    portrait.y = (this.aloft ? -LIFT : aboard ? -9 : 0) - Math.abs(sway) * (aboard ? 1 : 3);
-    portrait.rotation = sway * (aboard ? 0.02 : 0.045);
+    const spots = escortSpots(solo ? [] : this.members.filter((m) => m.root.visible).map((m) => m.root), heading);
+    const lift = this.aloft ? LIFT : aboard ? 9 : 0;
+    this.escorts.forEach((escort, i) => {
+      const { x, y } = spots[i]!;
+      escort.root.position.set(x, y);
+      const clip = this.strength > 0 ? this.action : "guc";
+      escort.show({ clip, heading: this.heading, speed: this.speed / this.scale.y }, seconds, this.x + x * this.scale.x, this.y + y * this.scale.y, this.scale.y, (aboard ? 0.65 : 1) * (i ? 0.92 : 1), lift);
+    });
+    // Ai đứng thấp hơn trên màn hình thì vẽ sau.
+    const standing = [...this.members.map((m) => m.root), ...this.escorts.map((e) => e.root)].sort((a, b) => a.y - b.y);
+    const first = this.company.children.length - standing.length;
+    standing.forEach((root, i) => { if (this.company.children[first + i] !== root) this.company.setChildIndex(root, first + i); });
   }
 
   set selected(value: boolean) { this.ring.visible = value; }
@@ -444,10 +435,10 @@ export class Actor extends Container {
     const key = `${wide}:${this.top}`;
     if (key === this.rageKey) return;
     this.rageKey = key;
-    // Nằm dưới thanh thể lực, thanh này đã sát ngay dưới thanh máu.
-    const y = this.top + 20;
-    this.rage.clear().roundRect(-width / 2 - 2, y - 2, width + 4, 13, 6).fill({ color: 0x26303d, alpha: 0.9 });
-    if (wide > 0) this.rage.roundRect(-width / 2, y, Math.max(6, wide), 9, 4.5).fill(wide >= width * 0.85 ? 0xffd23a : 0xff7a1a);
+    // Cùng khung và bề dày với thanh thể lực, nằm sát ngay dưới nó.
+    const y = this.top + 19;
+    this.rage.clear().roundRect(-width / 2 - 2, y - 1, width + 4, 7, 3).fill({ color: 0x26303d, alpha: 0.9 });
+    if (wide > 0) this.rage.roundRect(-width / 2, y, Math.max(3, wide), 5, 2).fill(wide >= width * 0.85 ? 0xffd23a : 0xff7a1a);
   }
 
   place(x: number, y: number, vx: number, vy: number, seconds: number): void {
@@ -464,7 +455,7 @@ export class Actor extends Container {
     this.bar.visible = this.rage.visible = this.cry.visible = false;
     this.trail = 1;
     this.draw(seconds);
-    this.drawMarcher(seconds);
+    this.drawEscorts(seconds);
   }
 
   /** Đang đánh: quay mặt vào nhau, thanh máu tụt, người trúng đòn khựng lại. Trả về số quân vừa mất đúng lúc trúng đòn, không thì 0. */
@@ -477,12 +468,12 @@ export class Actor extends Container {
     this.zIndex = this.y + TILE_H * 4;
     this.direction = offset < 0 ? FACE_RIGHT : FACE_LEFT;
     this.action = "danh";
-    this.marcher.visible = false;
     this.heading = offset < 0 ? TOWARD : Math.PI - TOWARD;
     const left = fightLeft(now.flow, now.start, now.end);
     this.setStrength(left);
     if (now.lost > 0 && now.strike > this.lastStrike) this.stagger(seconds);
     this.draw(seconds, now.lost > 0 ? now.sinceStrike : Infinity);
+    this.drawEscorts(seconds);
     this.drawBar(left, seconds);
     // Vừa thấy trận thì chỉ ghi nhận, không bật lại số của đòn cũ.
     const fresh = this.lastStrike >= 0 && now.strike > this.lastStrike;
@@ -672,7 +663,7 @@ export class Actor extends Container {
   /** Đang bước đi, để bản đồ thả bụi dưới chân. */
   get marching(): boolean { return this.action === "di"; }
 
-  get top(): number { return !this.look.squad ? -52 : this.aloft ? (isRigged(this.picture) ? -146 : -112) : isRigged(this.picture) ? -98 : WIDE.has(this.look.code) ? -88 : -76; }
+  get top(): number { return !this.look.squad ? (this.escorts.length ? -90 : -52) : this.aloft ? (isRigged(this.picture) ? -146 : -112) : isRigged(this.picture) ? -98 : WIDE.has(this.look.code) ? -88 : -76; }
 
   private drawBar(share: number, seconds: number): void {
     const dt = Math.min(0.1, Math.max(0, seconds - this.lastDraw));
