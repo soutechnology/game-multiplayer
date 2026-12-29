@@ -2,7 +2,7 @@ import { useContext, useState } from "react";
 import { tuning,
   BEAST, BOSS_RULE, BRANCH, GATHER, GENERAL, NAVY, Tile, tripMinutes, GROUND_NAME, POINTS, GOOD_NAME, isMaterial, materialHaul,
   beastSide, carryPoints, countTroops, inReach, RING, campForce, campRow, campScale, fight, gameDay, gatherBonus, homeFaction, ringAt, isHungry, loadOf, loadPower, marchBoost, isWarLand, marchPace, matchup, parseTroop, UNIT_STATS,
-  flightRange, forceOfRole, fullestSquad, strongestSquad, leaderBusy, ownedLeaders, groundAt, leadSide, leaderFor, orderOf, shareOf, squadProblem, shoreReach, squadSpeed,
+  flightRange, forceOfRole, fullestSquad, strongestSquad, leaderBusy, ownedLeaders, groundAt, leadSide, leaderFor, nenOf, shareOf, squadProblem, shoreReach, squadSpeed,
   type Army, type CampState, type General, type Ground, type Lead, type PlayerInfo, type Site, type Troops,
   isShooter,
 } from "@game/shared";
@@ -13,7 +13,7 @@ import { beastForecast } from "../game/dragOrder.ts";
 import { ChiefChosen, ChiefStep, LeadPicker } from "./LeadersPanel.tsx";
 import { OUT_OF_REACH, BoostContext, Icon, Sheet, Slider, duration, num, type Run } from "./common.tsx";
 
-import { readyLead } from "./officers.ts";
+import { firstPair, readyLead } from "./officers.ts";
 import { SHORE_HINT } from "./shore.ts";
 
 interface Props { camp: CampState; player: PlayerInfo; x: number; y: number; found: boolean; site: Site | null; foodCut: number; title: string | null; raid: string | null; siege: { id: string; face: number } | null; boss: { id: string; face: number } | null; warning: string | null; tile: number | undefined; fleet: boolean; /** Việc phải đứng dưới đất, quân bay không làm được. */ grounded: boolean; /** Trại và các doanh trại đã dựng xong, quân bay chỉ đi được quanh đây. */ bases: readonly { x: number; y: number }[]; dock: { x: number; y: number } | null; busy: readonly General[]; now: number; pace: number; run: Run; onClose: () => void; onTrain: () => void; /** Các đạo đang ở ngoài cũng đi được việc này. */ field: readonly FieldArmy[]; onField: (unitId: string) => Promise<boolean>; /** Đã hết lượt lập đạo mới thì ghi lý do. */ full: React.ReactNode }
@@ -43,11 +43,13 @@ export function DispatchPanel({ camp, player, x, y, found, site, foodCut, title:
   const fits = (key: string) => { return forceOfRole(BRANCH[parseTroop(key).branch].role) === force && (!shelling || shoreReach({ [key]: 1 }) >= 0) && (!volley || isShooter(BRANCH[parseTroop(key).branch].role)); };
   const home = Object.keys(camp.troops).filter(fits);
   const [troops, setTroops] = useState<Troops>(() => suggest(camp, site, ground, fits));
-  const [chosen, setLeaders] = useState<Lead | null>(() => {
-    const chief = leaderFor(camp, troops, away, now, pace);
-    return chief ? { chief } : null;
-  });
   const free = ownedLeaders(camp).filter(g => !leaderBusy(camp, g, away, now, pace));
+  /** Đội hình điền sẵn: cặp đã cài trước, chưa cài thì chỉ tướng hợp đạo nhất. */
+  const suggestLead = (next: Troops): Lead | null => {
+    const chief = leaderFor(camp, next, away, now, pace);
+    return firstPair(camp.leaders.pairs, free, chief) ?? (chief ? { chief } : null);
+  };
+  const [chosen, setLeaders] = useState<Lead | null>(() => suggestLead(troops));
   const company = { camp, busy: away, now, pace, free };
   const leaders = readyLead(chosen, free);
   const [busy, setBusy] = useState(false);
@@ -70,7 +72,7 @@ export function DispatchPanel({ camp, player, x, y, found, site, foodCut, title:
   /** Tướng đi một mình: đánh và đi lại được, nhưng không khiêng đồ, không vây trại và không đánh trùm. */
   const canSolo = !fleet && !flying && !volley && !siege && !boss && site?.kind !== "node";
   const solo = canSolo && count === 0 && leaders !== null;
-  const speed = (count || solo ? squadSpeed(picked, leaders ?? undefined) : UNIT_STATS.army.speed) * (1 + orderOf(lead, "ma_phi_van")) * (1 + marchBoost(camp, isWarLand(x, y)));
+  const speed = (count || solo ? squadSpeed(picked, leaders ?? undefined) : UNIT_STATS.army.speed) * (1 + nenOf(lead, "ma_phi_van")) * (1 + marchBoost(camp, isWarLand(x, y)));
   const from = (fleet ? dock : null) ?? { x: player.camp.x, y: player.camp.y + 2 };
   const walk = Math.hypot(x - from.x, y - from.y) / (speed * marchPace(pace));
   // Trùm ở đâu quân cũng tới kịp trận.
@@ -146,7 +148,7 @@ export function DispatchPanel({ camp, player, x, y, found, site, foodCut, title:
         {full ?? <button className="fresh-army" disabled={busy} onClick={openFresh}>Cử đạo quân mới</button>}
       </div>}
       {fresh && field.length > 0 && <button className="fresh-back" onClick={() => setFresh(false)}>Quay lại đạo đang ở ngoài</button>}
-      {!listing && (full ?? (choosing ? <ChiefStep freeOnly={fresh} company={company} lead={leaders} onChange={setLeaders} calm={calm} onNext={() => setChoosing(false)} /> : <>
+      {!listing && (full ?? (choosing ? <ChiefStep run={run} freeOnly={fresh} company={company} lead={leaders} onChange={setLeaders} calm={calm} onNext={() => setChoosing(false)} /> : <>
       {(raid || site?.kind === "beast") && !inReach(x, y, bases) && <p className="warn">{OUT_OF_REACH}</p>}
       {canFly && <div className="tabs">{[false, true].map((air) => (
         <button key={String(air)} className={air === flying ? "on" : ""} onClick={() => {
@@ -154,8 +156,7 @@ export function DispatchPanel({ camp, player, x, y, found, site, foodCut, title:
           const next = suggest(camp, site, ground, (key) => forceOfRole(BRANCH[parseTroop(key).branch].role) === (air ? "khong" : sail ? "thuy" : "bo"));
           setFlying(air);
           setTroops(next);
-          const chief = leaderFor(camp, next, away, now, pace);
-          setLeaders(chief ? { chief } : null);
+          setLeaders(suggestLead(next));
         }}>{air ? "Quân bay" : sail ? "Thuyền" : "Quân bộ"}</button>
       ))}</div>}
       {home.length === 0 && !(canSolo && leaders) ? (
@@ -180,7 +181,7 @@ export function DispatchPanel({ camp, player, x, y, found, site, foodCut, title:
             ))}
           </div>
           <div className="march-side">
-            {!stepped && <LeadPicker company={company} troops={picked} lead={leaders} onChange={setLeaders} calm={calm} />}
+            {!stepped && <LeadPicker run={run} company={company} troops={picked} lead={leaders} onChange={setLeaders} calm={calm} />}
             {canSolo && leaders && (solo
               ? <p className="muted">{GENERAL[leaders.chief].name} đi một mình, nhanh hơn dẫn quân. Tướng tự chịu đòn nên mất máu theo trận.</p>
               : <button onClick={() => setTroops({})}><Icon name="tuong" />Để {GENERAL[leaders.chief].name} đi một mình</button>)}

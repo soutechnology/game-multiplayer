@@ -1,7 +1,7 @@
 import { useRef, useState, type KeyboardEvent } from "react";
 import { GENERAL, RARITY_NAME, leaderBusy, leaderHp, type CampState, type General, type Lead } from "@game/shared";
 import { CloseButton } from "./common.tsx";
-import { assignOfficer } from "./officers.ts";
+import { assignOfficer, chooseChief } from "./officers.ts";
 import "./leaderCards.css";
 
 export interface Company {
@@ -10,6 +10,8 @@ export interface Company {
   busy: readonly General[];
   now: number;
   pace: number;
+  /** Đang cài cặp, chưa xuất quân: tướng nào cũng chọn được. */
+  planning?: boolean;
 }
 const roleName = { chief: "Tướng dẫn quân", deputy: "Phó tướng" };
 type Role = keyof typeof roleName;
@@ -30,6 +32,7 @@ function Face({ company, general, role, reason }: { company: Company; general: G
           <span className="officer-level">Cấp {camp.leaders.owned[general]!.level}</span>
         </span>
         <strong>{name}</strong>
+        <small className="officer-order">Tuyệt chiêu: {GENERAL[general].order}</small>
         {reason ? <small>{reason}</small> :
           <span className="officer-hp" role="img" aria-label={`${hp}% máu`}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21 3 12C-3 5 6-1 12 6 18-1 27 5 21 12Z" /></svg>
@@ -62,7 +65,7 @@ export function OfficerRoster({ company, choices, current, onPick }: RosterProps
   return (
     <div className="officer-roster" role="group" aria-label="Danh sách tướng" onKeyDown={moveFocus}>
       {choices.map(g => {
-        const reason = leaderBusy(camp, g, busy, now, pace);
+        const reason = company.planning ? null : leaderBusy(camp, g, busy, now, pace);
         return (
           <button key={g} type="button" className="officer" data-rarity={GENERAL[g].rarity}
             aria-pressed={g === current} title={reason ?? undefined} disabled={!!reason} onClick={() => onPick(g)}>
@@ -80,9 +83,11 @@ interface SlotProps {
   lead: Lead | null;
   onChange: (lead: Lead | null) => void;
   deputyOnly?: boolean;
+  /** Cặp đã cài, để đổi tướng chính thì phó tướng đi theo. */
+  pairs?: readonly Lead[];
 }
 
-export function OfficerSlots({ company, lead, onChange, deputyOnly }: SlotProps) {
+export function OfficerSlots({ company, lead, onChange, deputyOnly, pairs = [] }: SlotProps) {
   const dialog = useRef<HTMLDialogElement | null>(null);
   const [editing, setEditing] = useState<Role | null>(null);
   const { free } = company;
@@ -97,7 +102,7 @@ export function OfficerSlots({ company, lead, onChange, deputyOnly }: SlotProps)
         {g ? <Face company={company} general={g} role={role} /> : <>
           <span className="officer-empty" aria-hidden="true">+</span>
           <span className="officer-info"><strong>{role === "chief" ? "Chọn tướng dẫn quân" : "Thêm phó tướng"}</strong>
-            <small>{role === "chief" ? "Đang đi không có tướng" : "Không bắt buộc"}</small>
+            <small>{role === "deputy" ? "Bỏ trống là đi solo" : company.planning ? "Bắt buộc" : "Đang đi không có tướng"}</small>
           </span>
         </>}
         <svg className="officer-arrow" viewBox="0 0 20 24" aria-hidden="true"><path d="m5 4 8 8-8 8" /></svg>
@@ -106,7 +111,7 @@ export function OfficerSlots({ company, lead, onChange, deputyOnly }: SlotProps)
   };
   const pick = (g: General | null) => {
     dialog.current?.close();
-    if (editing) onChange(assignOfficer(lead, editing, g));
+    if (editing) onChange(editing === "chief" ? chooseChief(lead, g, pairs) : assignOfficer(lead, editing, g));
   };
   const label = editing === "chief" ? "Chọn tướng dẫn quân" : "Chọn phó tướng";
   return (
@@ -127,7 +132,7 @@ export function OfficerSlots({ company, lead, onChange, deputyOnly }: SlotProps)
           <OfficerRoster company={company} choices={editing === "chief" ? free : free.filter(g => g !== chief)}
             current={current[editing]} onPick={pick} />
           <button type="button" className="officer-clear" onClick={() => pick(null)}>
-            {editing === "chief" ? "Đi không có tướng" : "Không dùng phó tướng"}
+            {editing === "deputy" ? "Không dùng phó tướng" : company.planning ? "Bỏ chọn" : "Đi không có tướng"}
           </button>
         </div>
       </dialog>}
