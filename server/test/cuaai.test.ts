@@ -45,6 +45,15 @@ describe("cửa ải", () => {
     for (const { x, y } of built.gates.values()) expect(barrierAt(x, y)?.gate, `${x},${y}`).not.toBeNull();
   });
 
+  it("Ải Ngoài không bao giờ lọt vào trong Biên viễn", () => {
+    // Hai bản đồ này từng đặt một Ải Ngoài vào trong vành, nên phe đó không phát lệnh công được.
+    for (const seed of [838143, 128849]) {
+      const terrain = new Terrain([{ id: 0, seed, innerRadius: 0, outerRadius: START_RADIUS }]);
+      const built = new Passes({ terrain } as unknown as World) as unknown as { gates: Map<string, { ring: Ring; x: number; y: number }> };
+      for (const { ring, x, y } of built.gates.values()) if (ring === "bien_vien") expect(ringAt(x, y), `${seed}: ${x},${y}`).toBeNull();
+    }
+  });
+
   it("chưa tới ngày mở thì chưa ai phát lệnh công được, Ải Ngoài của phe khác không thấy", async () => {
     const [an] = await ready({ bien_vien: 16, day_can: 31, ron_nuoc: 46 }, EASY, ["Anh", "sa_lu"]) as [Device];
     await found(an);
