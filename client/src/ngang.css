@@ -43,9 +43,6 @@
   .target button:not(.close) { min-height: 40px; } .target .close { height: 38px; } .target header img { width: 44px; height: 36px; }
 
   .game:has(.bottom > .target) .top > :not(.top-row, .alarm) { display: none; }
-  /* Bốn nút bản đồ xếp hai cột ngay dưới nút bản đồ nhỏ, một cột thì đè lên nó hoặc lên nút góc dưới. */
-  .game:has(.mini) .map-tools { top: calc(116px + env(safe-area-inset-top)); translate: none; grid-template-columns: auto auto; align-items: center; }
-  .map-tools { gap: 4px; } .map-tools button { min-height: 38px; } .map-tools button.find-open { width: 48px; min-width: 48px; height: 44px; }
   .bottom > .target.finder { width: min(460px, calc(100% - 20px)); }
   .find-tiles { display: flex; overflow-x: auto; scroll-snap-type: x proximity; }
   .target .find-tiles .find-tile { flex: none; width: 70px; min-height: 76px; scroll-snap-align: start; } .find-tile img { width: 46px; height: 38px; }

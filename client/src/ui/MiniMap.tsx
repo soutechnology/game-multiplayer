@@ -4,6 +4,7 @@ import { FLAG, Tile, barrierAt, type FlagView, type OwnUnit, type PlayerInfo, cs
 import type { MapView } from "../game/MapView.ts";
 import { TILE_H, TILE_W } from "../game/ground.ts";
 import type { GameClient } from "../net.ts";
+import { Icon } from "./common.tsx";
 import { WorldMap } from "./WorldMap.tsx";
 
 /** Bề ngang khung nhìn của bản đồ nhỏ, tính bằng ô. */
@@ -16,7 +17,7 @@ const LAND: Record<number, string> = {
 };
 
 /** Bản đồ nhỏ: phần đất đã tải quanh chỗ đang nhìn, trại và quân của mình. Bấm vào là mở bản đồ toàn thế giới. */
-export function MiniMap({ client, map, player, units, flags }: { client: GameClient; map: MapView | null; player: PlayerInfo; units: readonly OwnUnit[]; flags: ReadonlyMap<string, FlagView> }) {
+export function MiniMap({ client, map, player, units, flags, children }: { children?: React.ReactNode; client: GameClient; map: MapView | null; player: PlayerInfo; units: readonly OwnUnit[]; flags: ReadonlyMap<string, FlagView> }) {
   const [open, setOpen] = useState(() => innerWidth >= 900 && innerHeight > 600);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [world, setWorld] = useState(false);
@@ -78,12 +79,15 @@ export function MiniMap({ client, map, player, units, flags }: { client: GameCli
 
   return (
     <div className="mini">
+      <div className="map-tools">
+        <button aria-pressed={open} onClick={() => setOpen(!open)} aria-label={open ? "Ẩn bản đồ nhỏ" : "Bản đồ nhỏ"} title={open ? "Ẩn bản đồ nhỏ" : "Bản đồ nhỏ"}><Icon name="ban_do" size={28} /></button>
+        {children}
+      </div>
       {open && <canvas
         ref={canvas} width={WIDTH} height={HEIGHT} role="button" tabIndex={0} aria-label="Bản đồ nhỏ, bấm để xem toàn thế giới"
         onClick={() => setWorld(true)}
         onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setWorld(true); } }}
       />}
-      <button aria-pressed={open} onClick={() => setOpen(!open)}>{open ? "Ẩn bản đồ nhỏ" : "Bản đồ nhỏ"}</button>
       {world && createPortal(<WorldMap client={client} onClose={() => setWorld(false)} onGo={(x, y) => { setWorld(false); map?.focus(x, y); }} />, document.body)}
     </div>
   );
