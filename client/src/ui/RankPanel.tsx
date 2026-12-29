@@ -2,10 +2,11 @@ import { useEffect, useState } from "react";
 import { CRAFT, CRAFTS, FACTIONS, FACTION_NAME, RANKS, isWeekBoard, type Faction, type RankBoard, type RankRow, type ServerMessage } from "@game/shared";
 import { Icon, Sheet, duration, num } from "./common.tsx";
 import { Select } from "./Select.tsx";
+import { magnified } from "../show.ts";
 
 const BOARDS: Record<RankBoard, string> = { nguoi: "Lực chiến", lien_minh: "Liên minh", quan: "Quân số", nghe: "Nghề", tang_truong: "Tăng trưởng tuần", tho_san: "Thợ săn tuần" };
 const percent = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 1 });
-const scoreText = (board: RankBoard, score: number) => (board === "tang_truong" ? `+${percent.format(score)}%` : board === "tho_san" || board === "nghe" ? `Cấp ${score}` : num(score));
+const scoreText = (board: RankBoard, score: number) => (board === "tang_truong" ? `+${percent.format(score)}%` : board === "tho_san" || board === "nghe" ? `Cấp ${score}` : board === "nguoi" || board === "lien_minh" ? magnified(score) : num(score));
 const NOTE: Record<RankBoard, string> = {
   nguoi: "Lực chiến tính từ lính, nhà và nghiên cứu.",
   lien_minh: `Cộng lực chiến của ${RANKS.allyTop} người cao nhất trong liên minh.`,
