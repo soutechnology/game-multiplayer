@@ -15,7 +15,7 @@ GOC = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../')
 TRANH, CANH = GOC + 'assets/goc/tranh/ban-do/', GOC + 'assets/canh/'
 MAU = GOC + 'assets/goc/tranh/mau/kieu-chung.png'
 # Bề ngang trong game, tính bằng điểm ảnh bản 2x.
-BE = {'be_co': 380, 'be_trai': 400, 'thanh_co': 300}
+BE = {'be_co': 380, 'be_trai': 400, 'thanh_co': 600}
 
 def vai(v):
     """Phần vải xanh lam, đổi thành xám sáng để tô màu."""
