@@ -1246,7 +1246,6 @@ export class World {
     else if (loot) army.task = { kind: "plunder", camp: plunder! };
     else if (flag) {
       const kind = this.alliances.stanceAt(player, flag);
-      if (kind === "guard" && this.garrisonOf(flag.id, [...draft.units.values()].find((u) => u.army === army)?.id) >= this.alliances.roomIn(flag.id)) throw new CommandError("Thành cờ đã đủ quân. Nâng Cấp liên minh để thành chứa thêm.");
       army.task = { kind, flag: flag.id };
     }
     else if (wharf && wharf.owner !== player.id) {
@@ -1335,20 +1334,6 @@ export class World {
   }
 
   /** Chỉ đánh được đạo quân đang đứng yên, mình nhìn thấy, của phe khác, ở vùng chiến tranh. */
-  /** Số đạo đã đứng trong thành hoặc đang trên đường vào, không tính đạo `except`. */
-  private garrisonOf(flagId: string, except: string | undefined): number {
-    let n = 0;
-    for (const player of this.players.values()) {
-      for (const { id, army } of player.units.values()) {
-        const task = army?.task;
-        if (id === except || !task) continue;
-        const held = task.kind === "duel" ? task.after : task;
-        if (held.kind === "guard" && held.flag === flagId) n++;
-      }
-    }
-    return n;
-  }
-
   /** Đạo đang ở trong thành cờ của liên minh mình: người ngoài không thấy, muốn đánh thì đánh thành. */
   private inFort(player: Player, { march, army }: Unit): boolean {
     if (march || army?.task.kind !== "guard") return false;

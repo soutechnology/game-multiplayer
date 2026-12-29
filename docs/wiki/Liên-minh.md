@@ -32,7 +32,7 @@ Mỗi cột cờ là một thành lũy nhỏ. Đưa quân tới cờ của liên
 
 - Minh chủ và Phó minh chủ cắm cờ. Cột đầu tiên phải ở vùng nhà của phe mình.
 - Cột sau cắm được cả trên mặt nước, xem [Thuyền và biển](Thuy%E1%BB%81n-v%C3%A0-bi%E1%BB%83n#%C4%91%E1%BA%A5t-bi%E1%BB%83n-c%E1%BB%A7a-li%C3%AAn-minh).
-- Minh chủ và Phó minh chủ tháo được cột không còn cần, trừ cột gốc, để cắm chỗ khác.
+- Minh chủ và Phó minh chủ tháo được cột không còn cần để cắm chỗ khác. Cột gốc chỉ tháo được sau khi đã tháo hết các cột khác, rồi cắm lại miễn phí ở vùng an toàn.
 - Mất một cột thì phần đất phía sau, nếu đứt khỏi cột gốc, cũng tắt theo.
 - Cờ không tự mở mây. Mây chỉ mở khi trại, quân hay doanh trại của chính bạn đi tới. Ở chỗ còn mây thì không thấy cờ, trại hay quân của bất kỳ ai, kể cả đồng minh. Bản đồ nhỏ và bản đồ thế giới không đánh dấu liên minh khác, để khỏi bị lần theo mà săn. Chỗ đã mở mây thì trại và quân của ai đứng đó đều hiện trên bản đồ lớn; riêng đạo đang nấp vẫn phải cử trinh sát tới gần.
 - Quân đứng trong đất liên minh được tiếp tế thức ăn.

@@ -1026,10 +1026,14 @@ function TargetCard({ spiral, passes, seasonEndsAt, rings, target, site, flag, c
   }
   if (flag) {
     const { can, why } = flagStance(flag, ally, player);
+    const manage = flag.ally.id === ally?.id && isOfficer(ally.rank);
+    // Cột gốc chỉ tháo được khi là cột cuối. Cột còn trong mây thì máy chủ chặn.
+    const rootHeld = flag.first && [...client.getSnapshot().flags.values()].some((f) => f.ally.id === flag.ally.id && f.id !== flag.id);
     return (
       <div className="target">
         <header><img src={`/hinh/co_${flag.ally.faction}.webp`} alt="" /><h2>{flag.first ? "Cột cờ gốc" : "Cột cờ liên minh"}</h2><small>{flag.x}, {flag.y}</small><CloseButton onClick={onClose} /></header>
-        <FlagInfo flag={flag} now={now} why={why} onRemove={flag.ally.id === ally?.id && isOfficer(ally.rank) && !flag.first && flag.state !== "burning" ? async () => { if (await run({ t: "flagRemove", flag: flag.id })) onClose(); } : undefined} />
+        <FlagInfo flag={flag} now={now} why={why} onRemove={manage && !rootHeld && flag.state !== "burning" ? async () => { if (await run({ t: "flagRemove", flag: flag.id })) onClose(); } : undefined} />
+        {manage && rootHeld && <p className="muted">Muốn tháo cột gốc thì tháo hết các cột khác trước.</p>}
         {water && <p className="muted">Cờ trên biển: chỉ thuyền giữ và hạ được. Đất biển quanh cờ tính như đất liên minh.</p>}
         {can && <button className="primary" onClick={() => onDispatch({ title: can === "guard" ? "Giữ cờ liên minh" : `Hạ cờ của ${flag.ally.name}`, grounded: true, fleet: water, attacking: can === "siege", crew: can === "siege" ? strikers : walkers })}><Icon name={can === "guard" ? "phong_thu" : "tan_cong"} />{can === "guard" ? "Chọn quân giữ cờ" : "Chọn quân hạ cờ"}</button>}
       </div>

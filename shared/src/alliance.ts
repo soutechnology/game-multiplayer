@@ -21,8 +21,8 @@ export const FLAG = {
   link: 20,
   /** Không cắm được trong vòng đất quanh cột của liên minh khác. Xa hơn thì cắm được, chỗ đất chồng nhau thuộc về cột cắm trước. */
   foreignGap: 11,
-  /** Số đạo quân đứng được trong một thành cờ, thêm mỗi cấp liên minh, và phần sức thủ được cộng khi đánh từ trong thành. */
-  garrison: 6, garrisonPerCap: 2, guard: 0.2,
+  /** Phần sức thủ được cộng khi đánh từ trong thành cờ. Thành không giới hạn số đạo quân. */
+  guard: 0.2,
   ownGap: 6, campGap: 4,
   baseCount: 10,
   /** Giá cột thứ n (không tính cột đầu tiên, miễn phí) bằng n lần số này. */
@@ -40,7 +40,7 @@ export const MOVE_ORDER = { name: "Lệnh Dời Trại", start: 1, trips: 5, bos
 export const ALLY_LINES = ["cap", "khai_thac", "nghien_cuu", "luyen_binh", "cam_co"] as const;
 export type AllyLine = (typeof ALLY_LINES)[number];
 export const ALLY_LINE: Record<AllyLine, { name: string; step: number; use: string }> = {
-  cap: { name: "Cấp liên minh", step: 4, use: "Cắm được thêm cờ, mỗi thành cờ chứa thêm quân" },
+  cap: { name: "Cấp liên minh", step: 4, use: "Cắm được thêm cờ" },
   khai_thac: { name: "Gùi chung", step: 0.02, use: "Thu thập trong đất liên minh nhanh hơn" },
   nghien_cuu: { name: "Kể chuyện chung", step: 0.02, use: "Học nhanh hơn khi trại nằm trong đất liên minh" },
   luyen_binh: { name: "Tập chung", step: 0.02, use: "Luyện lính nhanh hơn khi trại nằm trong đất liên minh" },
@@ -54,7 +54,6 @@ export const allyPrice = (level: number): { cost: Partial<Bag>; seconds: number 
 /** Số cờ chỉ tăng theo cấp: liên minh cấp 1 đã có đủ số cờ như trước, không ai bị hụt. */
 export const maxFlags = (levels: AllyLevels) => FLAG.baseCount + levels.cap * ALLY_LINE.cap.step + levels.cam_co * ALLY_LINE.cam_co.step;
 export const allyLevel = (levels: AllyLevels) => 1 + levels.cap;
-export const garrisonMax = (levels: AllyLevels) => FLAG.garrison + levels.cap * FLAG.garrisonPerCap;
 export const noLevels = (): AllyLevels => ({ cap: 0, khai_thac: 0, nghien_cuu: 0, luyen_binh: 0, cam_co: 0 });
 
 /**
@@ -158,8 +157,8 @@ export interface FlagView {
   first: boolean;
   /** Lúc cột dựng xong. Đất chồng nhau thuộc về cột nhỏ số này hơn. */
   since: number;
-  /** Số đạo quân đang đứng trong thành và sức chứa. */
-  garrison: number; room: number;
+  /** Số đạo quân đang đứng trong thành. */
+  garrison: number;
   /** Cả liên minh đang giữ bao nhiêu ô. */
   tiles: number;
 }
