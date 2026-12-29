@@ -26,7 +26,7 @@ Hội chiếm được thì được ghi tên trên ải, nhận thưởng và c
 
 ## Đánh quân của phe khác
 
-- Chỉ đánh được trong vùng giữa, và không đánh người cùng phe.
+- Chỉ đánh được trong vùng giữa. Ở đó ai cũng đánh được, kể cả người cùng phe, trừ người cùng liên minh và đồng minh.
 - Thắng thì lấy tối đa 50% số hàng đạo thua đang chở. Mỗi ngày nhận tối đa 1 chuyến từ cướp và cống nạp.
 - **Chiếm mỏ:** đánh thắng đội đang khai thác thì lấy hết phần họ đã đào, không chỉ một nửa, rồi ở lại đào tiếp trên phần còn lại của mỏ. Vẫn theo mức 1 chuyến mỗi ngày ở trên, phần vượt mức thì mất. Quân bay, thuyền đánh lên bờ và tướng đi một mình không chiếm được.
 - **Giữ mỏ:** đội đang đào mà đánh thắng thì ở lại đào tiếp, tới khi đủ số hàng số lính còn lại khiêng được rồi tự về trại. Đang giữ nhiều hơn mức đó thì về luôn. Chuyến đào tiếp không tính thêm vào số chuyến trong ngày.
