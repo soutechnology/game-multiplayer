@@ -77,6 +77,8 @@ export const ClientMessage = z.discriminatedUnion("t", [
   z.object({ t: z.literal("train"), id, barracks: z.enum(YARDS), branch: z.enum(TROOPS), tier: z.number().int().min(1).max(5), count }),
   /** Cho lính chung cùng vai học lên quân vùng. */
   z.object({ t: z.literal("learn"), id, branch: z.enum(REGIONALS), tier: z.number().int().min(1).max(5), count }),
+  /** Nâng lính cũ lên bậc cao hơn. tier: bậc muốn tới. */
+  z.object({ t: z.literal("promote"), id, branch: z.enum(TROOPS), tier: z.number().int().min(2).max(5), count }),
   z.object({ t: z.literal("leaderUnlock"), id, general: z.enum(GENERALS) }),
   z.object({ t: z.literal("leaderSkill"), id, general: z.enum(GENERALS), skill: z.number().int().min(0).max(SKILLS.length - 1) }),
   z.object({ t: z.literal("leaderGround"), id, general: z.enum(GENERALS), ground: z.enum(GROUNDS) }),

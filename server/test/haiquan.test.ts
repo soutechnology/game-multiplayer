@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { DEFAULT_SUPPLY, NAVY, REGIONAL_TRAINING, Tile, countTroops, ringAt, type Report } from "@game/shared";
+import { DEFAULT_SUPPLY, NAVY, REGIONAL_TRAINING, TIER, Tile, countTroops, ringAt, type Report } from "@game/shared";
 import { Sites } from "../src/sites.ts";
 import type { Terrain } from "../src/terrain.ts";
 import { Terrain as Land } from "../src/terrain.ts";
@@ -314,6 +314,33 @@ describe("quân vùng", () => {
     expect(await device.command({ ...learn, count: 10 })).toBeNull();
     await device.until(() => device.camp.troops["leo_tan:1"] === 10);
     expect(REGIONAL_TRAINING.marks).toBe(14);
+  });
+
+  it("nâng lính cũ lên bậc cao: trả phần chênh, bậc sát nhất trước, hủy thì về đủ", async () => {
+    await crowd(1, ["NangBac", "lam_uoc"]);
+    await reboot(async () => { await give("NangBac", { "vach_da:1": 100, "vach_da:2": 30 }, ", tier = 3, buildings = jsonb_set(buildings, '{trai_bo,level}', '3')"); });
+    let device = await login("NangBac");
+    const promote = { t: "promote", branch: "vach_da" } as const;
+    expect(await device.command({ ...promote, tier: 4, count: 10 })).toMatch(/Vòng Kể Chuyện/);
+    expect(await device.command({ ...promote, tier: 2, count: 101 })).toMatch(/không đủ lính bậc thấp|tối đa/);
+    const people = device.camp.people;
+    expect(await device.command({ ...promote, tier: 3, count: 40 })).toBeNull();
+    expect(device.camp.troops["vach_da:1"]).toBe(90);
+    expect(device.camp.troops["vach_da:2"] ?? 0).toBe(0);
+    const [job] = device.camp.jobs;
+    expect(job).toMatchObject({ kind: "learn", branch: "vach_da", tier: 3, count: 40, from: { "vach_da:2": 30, "vach_da:1": 10 } });
+    expect(job!.paid.luong).toBe(30 * (TIER[3].food - TIER[2].food) + 10 * (TIER[3].food - TIER[1].food));
+    expect(job!.paid.quang).toBe(40 * TIER[3].flint);
+    const before = device.camp.resources.quang;
+    expect(await device.command({ t: "cancel", jobId: job!.id })).toBeNull();
+    expect(device.camp.troops).toMatchObject({ "vach_da:1": 100, "vach_da:2": 30 });
+    expect(device.camp.resources.quang - before).toBeGreaterThanOrEqual(40 * TIER[3].flint);
+    await reboot(async () => {}, 5_000);
+    device = await login("NangBac");
+    expect(await device.command({ ...promote, tier: 2, count: 10 })).toBeNull();
+    await device.until(() => device.camp.troops["vach_da:2"] === 40);
+    expect(device.camp.troops["vach_da:1"]).toBe(90);
+    expect(Math.abs(device.camp.people - people)).toBeLessThan(people * 0.05);
   });
 
   it("Leo Tán đứng yên trong rừng thì phe khác không thấy, cử trinh sát tới gần thì thấy", async () => {

@@ -2,13 +2,13 @@ import { randomUUID } from "node:crypto";
 import {
   FLAME_NAME, aidLeader, flameRules, flamesToFinish, flamesToStudy, leaderAid, resetBlocked, resetQuirks,
   DAILY_REWARD, claimEvent, tally, dailyClaimed, dailyReady, markDaily, rewardBag,
-  BRANCH, FLYER, GENERAL, SHIP, REGIONAL_TRAINING, TIER, TRAINING, addTroops, batchLimit, breakGear, pickGear, tradeGear, wearGear, batchPart, branchUnlocked, canFinishFree, canPay, canPlace, carve, carveBlocked, chooseQuirk, countTroops, craftSpeed, isShort, thriftPace, cureBlocked, guardBlocked, guardPrice, prepareCamp, repairBlocked, startCure, startRepair, collectYards, doneToday, untidyYards, earn, freeBuilders, healPrice, isFlyer, isRegional, isShip, isStanding, learnPrice, raiseSkill, pairsBlocked, regionalBlocked, skillBlocked, troopKey, unlockBlocked, unlockLeader, openQuest, pay, questDone, questReward, quirkBlocked, recruitLimit, resplitBlocked, studyPrice, trainPrice, upgradeBlocked, upgradePrice, PRODUCER, BUILDINGS, MATERIAL_NAME, returnMaterials, materialsHeld, materialsNeeded, takeMaterials, troopMaterial, moveOrderPrice,
+  BRANCH, FLYER, GENERAL, SHIP, REGIONAL_TRAINING, TIER, TRAINING, addTroops, batchLimit, breakGear, pickGear, tradeGear, wearGear, batchPart, branchUnlocked, canFinishFree, canPay, canPlace, carve, carveBlocked, chooseQuirk, countTroops, craftSpeed, isShort, thriftPace, cureBlocked, guardBlocked, guardPrice, prepareCamp, repairBlocked, startCure, startRepair, collectYards, doneToday, untidyYards, earn, freeBuilders, healPrice, isFlyer, isRegional, isShip, isStanding, isPromotion, learnPrice, promotable, promoteFrom, promotePrice, raiseSkill, pairsBlocked, regionalBlocked, skillBlocked, troopKey, unlockBlocked, unlockLeader, openQuest, pay, questDone, questReward, quirkBlocked, recruitLimit, resplitBlocked, studyPrice, trainPrice, upgradeBlocked, upgradePrice, PRODUCER, BUILDINGS, MATERIAL_NAME, returnMaterials, materialsHeld, materialsNeeded, takeMaterials, troopMaterial, moveOrderPrice,
   type Barracks, type Branch, type CampState, type Command, type General, type Job, type LearnRules, type NatureEvent, type Zone, type Origin, type Price, type Regional, type Tier, type Troop, type Troops, type Yard, type Materials,
 } from "@game/shared";
 import { CommandError } from "./errors.ts";
 
 /** Lệnh chỉ đụng tới trại, không đụng tới bản đồ. */
-export type CampOrder = Extract<Command, { t: "build" | "upgrade" | "finish" | "place" | "train" | "cancel" | "speedup" | "dismiss" | "heal" | "meal" | "guard" | "repair" | "cure" | "study" | "flameJob" | "flameStudy" | "flameLeader" | "carve" | "quirk" | "quirkReset" | "tidy" | "resplit" | "claim" | "claim_daily" | "claim_event" | "learn" | "leaderUnlock" | "leaderSkill" | "leaderGround" | "leaderPairs" | "gearWear" | "gearPick" | "gearBreak" | "gearTrade" | "moveOrderCraft" }>;
+export type CampOrder = Extract<Command, { t: "build" | "upgrade" | "finish" | "place" | "train" | "cancel" | "speedup" | "dismiss" | "heal" | "meal" | "guard" | "repair" | "cure" | "study" | "flameJob" | "flameStudy" | "flameLeader" | "carve" | "quirk" | "quirkReset" | "tidy" | "resplit" | "claim" | "claim_daily" | "claim_event" | "learn" | "promote" | "leaderUnlock" | "leaderSkill" | "leaderGround" | "leaderPairs" | "gearWear" | "gearPick" | "gearBreak" | "gearTrade" | "moveOrderCraft" }>;
 
 /** Phần nhanh thêm nhờ nghiên cứu liên minh, 0,1 nghĩa là nhanh hơn 10%. */
 export interface Boost { study: number; train: number }
@@ -32,7 +32,7 @@ export function applyOrder(camp: CampState, order: CampOrder, origin: Origin, bo
 
   const trainBoost = (1 + boost.train) * craftSpeed(camp) * thriftPace(camp) - 1;
 
-  if (camp.war.occupied && (order.t === "build" || order.t === "upgrade" || order.t === "train" || order.t === "learn")) throw new CommandError("Trại đang bị chiếm nên không xây và luyện được. Hãy giải vây trước.");
+  if (camp.war.occupied && (order.t === "build" || order.t === "upgrade" || order.t === "train" || order.t === "learn" || order.t === "promote")) throw new CommandError("Trại đang bị chiếm nên không xây và luyện được. Hãy giải vây trước.");
   switch (order.t) {
     case "build":
     case "upgrade": {
@@ -97,6 +97,18 @@ export function applyOrder(camp: CampState, order: CampOrder, origin: Origin, bo
       camp.jobs.push({ kind: "learn", barracks, branch, tier, count, part: batchPart(camp, barracks, count), from, materials: takeMaterials(camp, branch, materialsNeeded(count)), ...job });
       return;
     }
+    case "promote": {
+      const { branch, count } = order;
+      const tier = order.tier as Tier;
+      const barracks = BRANCH[branch].at;
+      requireBatch(camp, barracks, tier, count);
+      if (promotable(camp, branch, tier) < count) throw new CommandError("Trong trại không đủ lính bậc thấp để nâng.");
+      const from = promoteFrom(camp, branch, tier, count);
+      const job = start(promotePrice(tier, from), trainingQueue(camp, barracks).at(-1)?.endAt, trainBoost);
+      addTroops(camp.troops, from, -1);
+      camp.jobs.push({ kind: "learn", barracks, branch, tier, count, part: batchPart(camp, barracks, count), from, materials: {}, ...job });
+      return;
+    }
     case "leaderUnlock": {
       const blocked = unlockBlocked(camp, order.general);
       if (blocked) throw new CommandError(blocked);
@@ -134,8 +146,8 @@ export function applyOrder(camp: CampState, order: CampOrder, origin: Origin, bo
     case "cancel": {
       const job = camp.jobs.find((j) => j.id === order.jobId);
       if (job?.kind !== "train" && job?.kind !== "learn") throw new CommandError("Mẻ luyện này đã xong hoặc không còn.");
-      // Bỏ học giữa chừng thì lính về lại như cũ, nhưng chỉ lấy lại được một phần chi phí.
-      const share = job.kind === "learn" ? REGIONAL_TRAINING.refund : 1;
+      // Bỏ học quân vùng giữa chừng thì lính về lại như cũ, nhưng chỉ lấy lại được một phần chi phí. Nâng bậc thì lấy lại đủ như luyện mới.
+      const share = job.kind === "learn" && !isPromotion(job) ? REGIONAL_TRAINING.refund : 1;
       pay(camp, Object.fromEntries(Object.entries(job.paid).map(([r, n]) => [r, Math.floor(n * share)])), 1);
       returnMaterials(camp, job.materials ?? {}, share);
       if (job.kind === "learn") addTroops(camp.troops, job.from);
