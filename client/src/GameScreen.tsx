@@ -447,8 +447,8 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
   dragged.current = (held, drop, open) => {
     const out = client.getSnapshot().units.find((u) => u.id === held.id);
     const unit = out ?? held;
-    if (!canDrag(unit)) { setSelectedId(unit.id); return setNotice(unit.army?.task.kind === "gather" ? "Đạo này đang thu thập. Gọi về trại rồi mới đi chỗ khác được." : "Đạo này đang đánh, chưa kéo đi được."); }
-    setSelectedId(unit.id);
+    if (!canDrag(unit)) { return setNotice(unit.army?.task.kind === "gather" ? "Đạo này đang thu thập. Gọi về trại rồi mới đi chỗ khác được." : "Đạo này đang đánh, chưa kéo đi được."); }
+    setSelectedId(null);
     setTarget(null);
     setAsking(null);
     const plan = planDrop(unit, drop, dropContext());
@@ -616,11 +616,8 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
   };
   const armies = units.filter((u) => u.army && !u.army.garrison && !u.army.ferry);
   const unitName = (unit: OwnUnit) => unit.army?.garrison ? "Đội giữ rào" : unit.army?.ferry ? `Thuyền chở ${units.filter((u) => u.army?.ferry).indexOf(unit) + 1}` : unit.army ? `${squadName(unit)} ${armies.indexOf(unit) + 1}` : `Trinh sát ${units.filter((u) => !u.army).indexOf(unit) + 1}`;
-  /** Đội đang hiện thẻ ở đáy. Không chọn đội nào thì đáy để trống cho bản đồ. */
+  /** Đội đang hiện thẻ ở đáy. Thẻ chỉ mở khi người chơi bấm vào đội, không tự bật khi kéo đi hay vào trận. */
   const shown = units.find((u) => u.id === selectedId);
-  // Vào trận thì mở sẵn thẻ của đạo đó, để thấy nút Nhanh x2 và Bỏ qua trận.
-  const inFight = units.find(({ army }) => (army?.task.kind === "fight" || army?.task.kind === "duel") && army.task.until !== null)?.id;
-  useEffect(() => { if (inFight) setSelectedId(inFight); }, [inFight]);
   const power = campPower(camp, units.flatMap(({ army }) => (army ? [army.troops, army.wounded, ...(army.cargo ? [army.cargo.troops, army.cargo.wounded] : [])] : [])));
   const leading = units.flatMap(({ army }) => [army?.leaders, army?.cargo?.leaders]).flatMap((l): General[] => (l ? [l.chief, ...(l.deputy ? [l.deputy] : [])] : []));
   const lore = useMemo(() => ({
