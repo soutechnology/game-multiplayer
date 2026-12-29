@@ -51,6 +51,14 @@ export function DispatchPanel({ camp, player, x, y, found, site, foodCut, title:
   const gathering = site?.kind === "node" && !raid;
   const [choosing, setChoosing] = useState(() => gathering && home.length > 0 && ownedLeaders(camp).some((g) => !leaderBusy(camp, g, away, now, pace)));
   const calm = site?.kind === "node" && !isWarLand(x, y);
+  /** Có đạo ở ngoài thì chỉ hiện các đạo đó, bấm mới mở phần lập đạo mới: chọn tướng rảnh trước rồi tới lính. */
+  const [fresh, setFresh] = useState(false);
+  const listing = field.length > 0 && !fresh;
+  const stepped = gathering || (fresh && field.length > 0);
+  const openFresh = () => {
+    setChoosing(ownedLeaders(camp).some((g) => !leaderBusy(camp, g, away, now, pace)));
+    setFresh(true);
+  };
   const { trip, capacity, armies } = campRow(camp);
   const picked = Object.fromEntries(Object.entries(troops).map(([k, n]) => [k, Math.min(n, camp.troops[k] ?? 0)] as const).filter(([, n]) => n > 0));
   const count = countTroops(picked);
@@ -118,7 +126,7 @@ export function DispatchPanel({ camp, player, x, y, found, site, foodCut, title:
 
   return (
     <Sheet title={title} onClose={onClose}>
-      {field.length > 0 && <div className="field-crew">
+      {listing && <div className="field-crew">
         {(raid || site?.kind === "beast") && !inReach(x, y, bases) && <p className="warn">{OUT_OF_REACH}</p>}
         <h3>Đạo đang ở ngoài</h3>
         {field.map((one) => (
@@ -131,10 +139,11 @@ export function DispatchPanel({ camp, player, x, y, found, site, foodCut, title:
             <button className="primary" disabled={busy} onClick={() => void sendField(one)}>{armed === one.id ? "Vẫn đi" : "Cử đạo này"}</button>
           </div>
         ))}
-        <h3>Lập đạo mới ở {sail ? "bến" : "trại"}</h3>
+        {full ?? <button className="fresh-army" disabled={busy} onClick={openFresh}>Cử đạo quân mới</button>}
       </div>}
-      {full ?? (choosing ? <ChiefStep camp={camp} busy={away} now={now} pace={pace} lead={leaders} onChange={setLeaders} calm={calm} onNext={() => setChoosing(false)} /> : <>
-      {field.length === 0 && (raid || site?.kind === "beast") && !inReach(x, y, bases) && <p className="warn">{OUT_OF_REACH}</p>}
+      {fresh && field.length > 0 && <button className="fresh-back" onClick={() => setFresh(false)}>Quay lại đạo đang ở ngoài</button>}
+      {!listing && (full ?? (choosing ? <ChiefStep freeOnly={fresh} camp={camp} busy={away} now={now} pace={pace} lead={leaders} onChange={setLeaders} calm={calm} onNext={() => setChoosing(false)} /> : <>
+      {(raid || site?.kind === "beast") && !inReach(x, y, bases) && <p className="warn">{OUT_OF_REACH}</p>}
       {canFly && <div className="tabs">{[false, true].map((air) => (
         <button key={String(air)} className={air === flying ? "on" : ""} onClick={() => {
           if (air === flying) return;
@@ -151,7 +160,7 @@ export function DispatchPanel({ camp, player, x, y, found, site, foodCut, title:
         <>
           {/* Máy tính thì hai cột: lính bên trái, tướng cùng số liệu và nút xuất quân bên phải. */}
           <div className="march-troops">
-            {gathering && ownedLeaders(camp).length > 0 && <ChiefChosen camp={camp} lead={leaders} onBack={() => setChoosing(true)} />}
+            {stepped && ownedLeaders(camp).length > 0 && <ChiefChosen camp={camp} lead={leaders} onBack={() => setChoosing(true)} />}
             {home.length > 0 && <div className="quick-fill">
               <button onClick={() => setTroops(suggest(camp, site, ground, fits))}>Xếp đầy đạo</button>
               <button disabled={count === 0} onClick={() => setTroops({})}>Bỏ chọn hết</button>
@@ -167,7 +176,7 @@ export function DispatchPanel({ camp, player, x, y, found, site, foodCut, title:
             ))}
           </div>
           <div className="march-side">
-            {!gathering && <LeadPicker camp={camp} troops={picked} busy={away} now={now} pace={pace} lead={leaders} onChange={setLeaders} calm={calm} />}
+            {!stepped && <LeadPicker camp={camp} troops={picked} busy={away} now={now} pace={pace} lead={leaders} onChange={setLeaders} calm={calm} />}
             {canSolo && leaders && (solo
               ? <p className="muted">{GENERAL[leaders.chief].name} đi một mình, nhanh hơn dẫn quân. Tướng tự chịu đòn nên mất máu theo trận.</p>
               : <button onClick={() => setTroops({})}><Icon name="tuong" />Để {GENERAL[leaders.chief].name} đi một mình</button>)}
@@ -193,7 +202,7 @@ export function DispatchPanel({ camp, player, x, y, found, site, foodCut, title:
           </div>
         </>
       )}
-      </>)}
+      </>))}
     </Sheet>
   );
 }

@@ -871,3 +871,5 @@ li:has(> .gained) > .icon { animation: bump 0.5s cubic-bezier(0.34, 1.8, 0.64, 1
 .field-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 0; border-bottom: 1px solid rgb(0 0 0 / 12%); }
 .field-row p { margin: 0; }
 .field-row button { flex: none; width: auto; margin: 0; }
+.field-crew .fresh-army { width: 100%; margin-top: 12px; }
+.fresh-back { grid-column: 1 / -1; }
