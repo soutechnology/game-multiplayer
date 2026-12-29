@@ -65,14 +65,14 @@ const KEEP_REPORTS = 30;
 const DOCK_REVEAL = 14;
 /** Dò tiếp: đi sâu thêm deeper ô vào mây, và cách chỗ trinh sát khác đang tới ít nhất apart ô. */
 const EXPLORE = { deeper: 50, apart: 60 } as const;
-/** Những lệnh tạo ra việc mà đồng minh giúp được. */
+/** Đổi khi một việc đang chạy thêm, bớt, đổi giờ xong hay có người giúp. */
+const jobsKey = ({ jobs }: CampState): string => jobs.map((j) => `${j.id}:${j.endAt}:${j.helpers?.length ?? 0}`).join();
 /** Những việc tính là đem quân đi đánh. */
 /** Đội ra giữ lúc bị cướp ghi mã này thay cho cuộc vây, kèm mã đạo đi cướp. */
 const CAMP_GUARD = "cuop:";
 /** Đứng trong tầm này quanh trại thì coi như đã tới cổng. */
 const CAMP_REACH = 6;
 const ATTACKS = new Set<Army["task"]["kind"]>(["fight", "raid", "plunder", "storm", "siege", "boss", "pass"]);
-const HELPABLE = new Set<CampOrder["t"]>(["build", "upgrade", "train", "learn", "promote", "heal", "study", "research"]);
 /** Khóa của điểm giữ cờ, mỗi ngày tính một lần. */
 const FLAG_KEY = "giu_co";
 
@@ -705,8 +705,6 @@ export class World {
       severity: this.settings.get("thien_tai").muc, exemptDays: this.settings.get("thien_tai").mien_ngay,
       flags: this.alliances.liveOf(playerId, draft.now).map((f) => regionAt(f.x, f.y)),
     }));
-    // Có việc mới thì đồng minh thấy để giúp.
-    if (HELPABLE.has(order.t)) this.alliances.tellSoon(this.alliances.of(playerId));
   }
 
   /** Đợt thiên tai sắp tới, nhìn từ vùng đang đặt trại. */
@@ -991,7 +989,10 @@ export class World {
   private applyDraft(player: Player, draft: Draft): void {
     // Người khác nhìn vào trại thấy Bậc Trại và khiên, nên hai thứ này đổi thì phải báo lại.
     if (marksOf(player.state) !== marksOf(draft.camp) || safeUntil(player.state.war) !== safeUntil(draft.camp.war)) player.version++;
+    // Việc mới, việc hủy, việc xong sớm hay vừa được giúp: đồng minh cần số mới để nút Giúp sáng tắt đúng.
+    const jobsChanged = jobsKey(player.state) !== jobsKey(draft.camp);
     player.state = draft.camp;
+    if (jobsChanged) this.alliances.tellSoon(this.alliances.of(player.id));
     for (const { site, taken, backAt } of draft.sites) this.sites.take(site, taken, backAt, draft.now);
     for (const outpost of draft.founded) {
       this.outposts.add(outpost);

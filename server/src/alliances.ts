@@ -620,6 +620,11 @@ export class Alliances {
     const now = Date.now();
     const friends = [...ally.members.keys()].filter((id) => id !== player.id).map((id) => this.world.players.get(id)!)
       .filter((p) => helpable(p.state, player.id, now).length);
+    // Nút còn sáng vì máy người chơi cầm số cũ: báo lại số đúng kèm lời từ chối.
+    if (!friends.length) {
+      this.tellPlayer(player.id);
+      throw new CommandError("Đồng minh chưa có việc nào cần giúp.");
+    }
     const all = [player, ...friends];
     const week = this.week();
     const before = ally.members.get(player.id)!;
@@ -1003,7 +1008,7 @@ export class Alliances {
       rank: me.rank,
       requests: !canRecruit(me.rank) ? [] : [...ally.requests].map((id) => ({ id, name: players.get(id)!.name, marks: marksOf(players.get(id)!.state) })),
       aidLeft: Math.max(0, trip * this.world.settings.get("vien_tro").trips - this.receivedToday(playerId, today)),
-      toHelp: [...ally.members.keys()].reduce((n, id) => n + (id === playerId ? 0 : helpable(players.get(id)!.state, playerId, now).length), 0),
+      helpEnds: [...ally.members.keys()].flatMap((id) => (id === playerId ? [] : helpable(players.get(id)!.state, playerId, now).map((j) => j.endAt))),
       incoming: this.aid.filter((a) => a.to === playerId && !a.delivered).map((a) => ({ id: a.id, from: players.get(a.from)?.name ?? "", bag: a.bag, arriveAt: a.arriveAt })),
       // Trại đồng minh ở chỗ còn mây vẫn kèm toạ độ để nút Xem trại dẫn tới; mây chỉ mở khi có người dò tới.
       camps: Object.fromEntries([...ally.members.keys()].map((id) => [id, players.get(id)!.camp] as const)),
@@ -1064,7 +1069,7 @@ export class Alliances {
 }
 
 /** Phần khác nhau giữa các thành viên của cùng một liên minh. */
-type OwnPart = "rank" | "requests" | "aidLeft" | "toHelp" | "incoming" | "camps" | "ruins" | "news" | "pact";
+type OwnPart = "rank" | "requests" | "aidLeft" | "helpEnds" | "incoming" | "camps" | "ruins" | "news" | "pact";
 /** Tin có toạ độ ở chỗ người đọc còn mây che thì bỏ toạ độ. */
 function veiled(news: AllyNews, explored: ExploredMap): AllyNews {
   if (!("x" in news) || news.x === undefined || explored.hasTile(news.x, news.y!)) return news;
