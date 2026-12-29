@@ -13,7 +13,8 @@ def nen(v, chac):
         idx = np.flatnonzero(m)[::17]; k = np.linalg.lstsq(A.reshape(-1, 6)[idx], v.reshape(-1, 3)[idx], rcond=None)[0]; B = A @ k; m = chac & (np.abs(v - B).max(-1) < 9)
         if m.sum() < 5000: break
     return B
-def tach(s, im):
+def tach(s, im, chan=True):
+    """chan=False cho cảnh bản đồ: vạt đất dưới đồ vật là của hình, đừng cắt theo mô hình."""
     im = im.convert('RGB'); v = np.asarray(im).astype('f4'); h, w = v.shape[:2]
     u = np.asarray(im.resize((1024, 1024), 2)).astype('f4') / 255 - .5; p = s.run(None, {s.get_inputs()[0].name: u.transpose(2, 0, 1)[None]})[0][0, 0]; p = (p - p.min()) / max(1e-6, p.max() - p.min()); p = np.asarray(Image.fromarray((p * 255).astype('u1')).resize((w, h), 2)).astype('f4') / 255
     B = nen(v, p < .02); k = (v * B).sum(-1) / (B * B).sum(-1); lech = np.abs(v - k[..., None] * B).max(-1)  # lệch màu so với chính nền bị tối đi: bóng đổ thì gần bằng 0
@@ -24,7 +25,7 @@ def tach(s, im):
     a = np.where((nd.gaussian_filter(lech, 1.5) < 9) & (p < .4) & (nd.grey_opening(a, (7, 7)) < .5), 0, a)  # nét mảnh sót lại ở mép bóng
     # Phần chân: mảng sàn dưới bàn chân hay dính lại, nên ở đây chỉ giữ chỗ mô hình tách nền bảo là vật.
     hang = np.flatnonzero((a > .5).any(1)); duoi = np.arange(h)[:, None] > hang[0] + (hang[-1] - hang[0]) * .66
-    a = np.where(duoi, np.minimum(a, np.clip((p - .3) / .4, 0, 1)), a)
+    a = np.where(duoi & chan, np.minimum(a, np.clip((p - .3) / .4, 0, 1)), a)
     a = nd.gaussian_filter(a.astype('f4'), .8); a = np.clip((a - .3) / .6, 0, 1); lon, n = nd.label(a > .3)
     if n > 1: S = nd.sum(a > .3, lon, range(1, n + 1)); bo = np.isin(lon, [i + 1 for i, q in enumerate(S) if q < 60]); a[bo] = 0
     F = np.where(a[..., None] > .02, (v - (1 - a[..., None]) * B) / np.maximum(a[..., None], .02), 0).clip(0, 255)

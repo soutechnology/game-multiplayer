@@ -290,7 +290,7 @@ export class MapView {
     this.app.canvas.addEventListener("webglcontextlost", () => this.giveUp());
     openRigStage(this.app.renderer);
     const ground = (name: string) => keepImage(`/nen/${name}.webp`, true);
-    const [map, glows, piles, pileGlows, pileSpots, lairs, lairGlows, poles, poleGlows, tents, tentGlows, spots, poleSpots, tentSpots, gates, gateGlows, gateSpots, chasm, chasmFloor, bits, thrown, grounds, wave, food, health, flagRaft, campRaft, fort, fortCloth] = await Promise.all([
+    const [map, glows, piles, pileGlows, pileSpots, lairs, lairGlows, poles, poleGlows, tents, tentGlows, spots, poleSpots, tentSpots, gates, gateGlows, gateSpots, towns, chasm, chasmFloor, bits, thrown, grounds, wave, food, health, flagRaft, campRaft, fort, fortCloth] = await Promise.all([
       keepSheet("/canh/ban_do@2x.json"),
       keepSheet("/canh/ban_do_den@2x.json"),
       keepSheet("/canh/vat_lieu@2x.json"),
@@ -308,6 +308,8 @@ export class MapView {
       keepSheet("/canh/ai@2x.json"),
       keepSheet("/canh/ai_den@2x.json"),
       fetch("/canh/ai_diem.json").then((res) => res.json() as Promise<Record<string, Spots>>),
+      // Trại chính bản nét, đè lên bản cũ còn nằm trong gói ban_do.
+      keepSheet("/canh/thanh@2x.json"),
       keepSheet("/canh/vuc@2x.json"),
       keepImage("/canh/vuc_mat.webp", true),
       keepSheet("/hieu_ung/hat@2x.json"),
@@ -326,7 +328,7 @@ export class MapView {
     this.rafts = { flag: flagRaft, camp: campRaft };
     this.fort = { walls: fort, cloth: fortCloth };
     const specks = { ...bits.textures, ...thrown.textures };
-    this.textures = { ...map.textures, ...piles.textures, ...lairs.textures, ...poles.textures, ...tents.textures, ...gates.textures };
+    this.textures = { ...map.textures, ...piles.textures, ...lairs.textures, ...poles.textures, ...tents.textures, ...gates.textures, ...towns.textures };
     this.art = { textures: this.textures, glows: { ...glows.textures, ...pileGlows.textures, ...lairGlows.textures, ...poleGlows.textures, ...tentGlows.textures, ...gateGlows.textures }, spots: { ...spots, ...pileSpots, ...poleSpots, ...tentSpots, ...gateSpots }, bits: bits.textures };
     this.barrier.load(chasm.textures, chasmFloor);
     this.grounds = grounds;
@@ -948,7 +950,7 @@ export class MapView {
     const root = new Container();
     const { color } = flag.ally;
     // Thành cờ gốc to hơn một chút. Vải trên thành tô bằng màu liên minh.
-    const scale = flag.first ? 0.62 : 0.54;
+    const scale = flag.first ? 0.31 : 0.27;
     const fort = new Container();
     for (const [texture, tint] of [[this.fort.walls, 0xffffff], [this.fort.cloth, color]] as const) {
       const sprite = new Sprite(texture);
