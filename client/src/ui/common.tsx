@@ -142,7 +142,7 @@ export function Tabs<T extends string>({ value, options, onChange }: { value: T;
   );
 }
 
-export function Sheet({ title, icon, onClose, children, wide }: { title: string; icon?: ReactNode; onClose: () => void; children: ReactNode; wide?: boolean }) {
+export function Sheet({ title, icon, onClose, children, wide, footer }: { title: string; icon?: ReactNode; onClose: () => void; children: ReactNode; wide?: boolean; footer?: ReactNode }) {
   const phase = useContext(SheetPhaseContext);
   useEffect(() => {
     const close = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
@@ -154,6 +154,7 @@ export function Sheet({ title, icon, onClose, children, wide }: { title: string;
       <section className={`sheet ${wide ? "wide" : ""}`} role="dialog" aria-label={title}>
         <header>{icon}<h2>{title}</h2><CloseButton onClick={onClose} /></header>
         <div className="sheet-body">{children}</div>
+        {footer}
       </section>
     </div>
   );

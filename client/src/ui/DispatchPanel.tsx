@@ -11,6 +11,8 @@ import { foeName } from "./ReportPanel.tsx";
 import { winText } from "./beastPreview.ts";
 import { beastForecast } from "../game/dragOrder.ts";
 import { ChiefChosen, ChiefStep, LeadPicker } from "./LeadersPanel.tsx";
+import { figure, thumb } from "../site/pictures.ts";
+import "./dispatchStage.css";
 import { OUT_OF_REACH, BoostContext, Icon, Sheet, Slider, duration, num, type Run } from "./common.tsx";
 
 import { firstPair, readyLead } from "./officers.ts";
@@ -42,6 +44,9 @@ export function DispatchPanel({ camp, player, x, y, found, site, foodCut, title:
   const volley = !fleet && !flying && raid !== null && tile === Tile.Water;
   const fits = (key: string) => { return forceOfRole(BRANCH[parseTroop(key).branch].role) === force && (!shelling || shoreReach({ [key]: 1 }) >= 0) && (!volley || isShooter(BRANCH[parseTroop(key).branch].role)); };
   const home = Object.keys(camp.troops).filter(fits);
+  const [section, setSection] = useState<"quân" | "tướng">("quân");
+  const [focusedUnit, focusUnit] = useState<string>();
+  const selectedUnit = focusedUnit && home.includes(focusedUnit) ? focusedUnit : home[0];
   const [troops, setTroops] = useState<Troops>(() => suggest(camp, site, ground, fits));
   const free = ownedLeaders(camp).filter(g => !leaderBusy(camp, g, away, now, pace));
   /** Đội hình điền sẵn: cặp đã cài trước, chưa cài thì chỉ tướng hợp đạo nhất. */
@@ -130,8 +135,23 @@ export function DispatchPanel({ camp, player, x, y, found, site, foodCut, title:
     if (!(await onField(id))) setBusy(false);
   };
 
+  const planning = !listing && full == null && !choosing && (home.length > 0 || (canSolo && leaders !== null));
+  const footer = planning ? (
+    <footer className="dispatch-orders">
+      <div>
+        <strong>{solo && leaders ? GENERAL[leaders.chief].name : `${num(count)} / ${num(capacity)} lính`}</strong>
+        <span>{problem ?? (tooFar ? "Ngoài tầm bay" : `Đến nơi trong ${duration(travel)}`)}</span>
+        {!solo && capacity > 0 && <progress max={capacity} value={count} aria-label="Sức chứa đội hình" />}
+      </div>
+            {sure && outlook?.tone === "bad" && <div className="outlook bad" role="alert">
+              <p>Đi là thua.{expected && ` ${expected}`} Bạn vẫn muốn đi?</p>
+              <button onClick={() => setSure(false)}>Thôi</button>
+            </div>}
+            <button className="primary" disabled={(count === 0 && !solo) || problem !== null || tooFar || busy} onClick={() => void send()}><Icon name="hanh_quan" />{sure && outlook?.tone === "bad" ? "Vẫn đi" : gathering ? "Thu thập tài nguyên" : "Xuất phát"}</button>
+    </footer>
+  ) : undefined;
   return (
-    <Sheet title={title} onClose={onClose}>
+    <Sheet title={title} onClose={onClose} footer={footer}>
       {listing && <div className="field-crew">
         {(raid || site?.kind === "beast") && !inReach(x, y, bases) && <p className="warn">{OUT_OF_REACH}</p>}
         <h3>Đạo đang ở ngoài</h3>
@@ -163,47 +183,78 @@ export function DispatchPanel({ camp, player, x, y, found, site, foodCut, title:
         <><p>{shelling ? "Chỉ Bè Lao và Bè Đá ném được vào bờ, mà bến chưa có bè nào." : volley ? "Chỉ Cung Búp, Lao Dây và Quăng Lửa bắn xuống thuyền được, mà trại chưa có." : fleet ? "Bến chưa có thuyền nào." : canSolo ? "Trong trại không còn lính và không có tướng nào rảnh." : "Trong trại không còn lính nào."}</p><button className="primary" onClick={onTrain}>{fleet ? "Tới Bến Thuyền" : "Tới Bãi Tập Giáo"}</button></>
       ) : (
         <>
-          {/* Máy tính thì hai cột: lính bên trái, tướng cùng số liệu và nút xuất quân bên phải. */}
-          <div className="march-troops">
-            {stepped && ownedLeaders(camp).length > 0 && <ChiefChosen camp={camp} lead={leaders} onBack={() => setChoosing(true)} />}
-            {home.length > 0 && <div className="quick-fill">
-              <button onClick={() => setTroops(suggest(camp, site, ground, fits))}>Xếp đầy đạo</button>
-              <button disabled={count === 0} onClick={() => setTroops({})}>Bỏ chọn hết</button>
-            </div>}
-            {home.map((key) => [key, camp.troops[key]!] as const).map(([key, have]) => (
-              <div key={key} className="troop">
-                <BranchIcon {...parseTroop(key)} />
-                <div>
-                  <p><b>{troopName(key)}</b> <small>có {num(have)}{gathering && ` · sức chở ${loadOf(parseTroop(key).branch).toLocaleString("vi-VN")}`}</small></p>
-                  <Slider value={picked[key] ?? 0} label={troopName(key)} max={Math.min(have, capacity - count + (picked[key] ?? 0))} onChange={(n) => setTroops({ ...picked, [key]: n })} />
-                </div>
-              </div>
-            ))}
+          <div className="dispatch-briefing">
+            <div>
+              <Icon name="hanh_quan" size={28} />
+              <div><h3>{flying ? "Quân bay" : fleet ? "Thủy quân" : "Quân bộ"}</h3>{ground && <p>Địa hình · {GROUND_NAME[ground]}</p>}</div>
+            </div>
+            {outlook && <p className="dispatch-verdict" data-tone={outlook.tone}>{outlook.text}</p>}
           </div>
-          <div className="march-side">
+          <nav className="dispatch-navigation" aria-label="Chuẩn bị đội hình">
+            <button type="button" aria-pressed={section === "quân"} onClick={() => setSection("quân")}>Chọn quân</button>
+            <button type="button" aria-pressed={section === "tướng"} onClick={() => setSection("tướng")}>Tướng và dự báo</button>
+          </nav>
+          <div className="march-troops" data-active={section === "quân"}>
+            <div className="dispatch-panel-head">
+              <h3 className="dispatch-section-title">Đội hình</h3>
+              {home.length > 0 && <div className="quick-fill">
+                <button onClick={() => setTroops(suggest(camp, site, ground, fits))}>Xếp đầy đạo</button>
+                <button disabled={count === 0} onClick={() => setTroops({})}>Bỏ chọn hết</button>
+              </div>}
+            </div>
+            {stepped && ownedLeaders(camp).length > 0 && <ChiefChosen camp={camp} lead={leaders} onBack={() => setChoosing(true)} />}
+            {selectedUnit && (
+              <section className="dispatch-unit-detail" aria-label="Chỉnh số quân">
+                <div className="dispatch-table">
+                  <img className="dispatch-table-art" src="/web/sa_ban_dieu_binh.webp" alt="" width={1200} height={800} />
+                  <img key={selectedUnit} className="dispatch-unit-portrait" src={figure(parseTroop(selectedUnit).branch)} alt="" />
+                  <div className="dispatch-table-caption">
+                    <h4>{troopName(selectedUnit)}</h4>
+                    <span>{num(picked[selectedUnit] ?? 0)} / {num(camp.troops[selectedUnit] ?? 0)} lính</span>
+                  </div>
+                </div>
+                <div className="dispatch-unit-controls">
+                  {gathering && <p>Sức chở mỗi lính {num(loadOf(parseTroop(selectedUnit).branch))}</p>}
+                  <Slider value={picked[selectedUnit] ?? 0} label={troopName(selectedUnit)}
+                    max={Math.min(camp.troops[selectedUnit] ?? 0, capacity - count + (picked[selectedUnit] ?? 0))}
+                    onChange={(n) => setTroops({ ...picked, [selectedUnit]: n })} />
+                </div>
+              </section>
+            )}
+            {home.length > 0 && <div className="dispatch-roster" role="group" aria-label="Các loại quân trong trại">
+              {home.map((key) => {
+                const { branch } = parseTroop(key);
+                return (
+                  <button key={key} type="button" aria-pressed={selectedUnit === key} onClick={() => focusUnit(key)}>
+                    <img src={thumb(branch)} alt="" loading="lazy" />
+                    <span>{troopName(key)}</span>
+                    <strong data-in-formation={Boolean(picked[key])}>{num(picked[key] ?? 0)} / {num(camp.troops[key] ?? 0)}</strong>
+                  </button>
+                );
+              })}
+            </div>}
+          </div>
+          <div className="march-side" data-active={section === "tướng"}>
+            <h3 className="dispatch-section-title">Chỉ huy</h3>
             {!stepped && <LeadPicker run={run} company={company} troops={picked} lead={leaders} onChange={setLeaders} calm={calm} />}
             {canSolo && leaders && (solo
               ? <p className="muted">{GENERAL[leaders.chief].name} đi một mình, nhanh hơn dẫn quân. Tướng tự chịu đòn nên mất máu theo trận.</p>
               : <button onClick={() => setTroops({})}><Icon name="tuong" />Để {GENERAL[leaders.chief].name} đi một mình</button>)}
-            <p className="gain"><span>Lính trong đạo</span><span>{num(count)} / {num(capacity)}</span></p>
+            <section className="dispatch-brief" aria-label="Kế hoạch hành quân">
+            <h3 className="dispatch-section-title">Kế hoạch hành quân</h3>
             {gathering && <p className="gain"><span>Sức chở</span><span>{num(Math.floor(loadPower(picked)))} / {num(capacity)} một chuyến đầy</span></p>}
-            <p className="gain"><span>Đi tới nơi</span><span>khoảng {duration(travel)}</span></p>
-            {ground && <p className="gain"><span>Đất ở đây</span><span>{GROUND_NAME[ground]}</span></p>}
             {haul && <p className="gain"><span>Mang về</span><span>{num(haul.amount)} {GOOD_NAME[site!.kind === "node" ? site!.resource : "go"].toLowerCase()}{haul.gems > 0 && ` và ${haul.gems} Ngọc Triều`}, nhặt trong {duration(haul.seconds)}</span></p>}
             {raid && <p className="muted">{site?.kind === "node" && site.mine ? "Thắng đội đang khai thác thì lấy hết phần họ đã đào và ở lại khai thác tiếp. Đội không khai thác thì mất một nửa hàng." : "Thắng thì lấy được một nửa số hàng họ đang giữ, lính của bạn khiêng về."}</p>}
             {haul && foodCut > 0 && site?.kind === "node" && site.resource === "luong" && <p className="warn">Vùng này đang thiếu lương nên hái được ít hơn {Math.round(foodCut * 100)}%.</p>}
             {(shelling || volley) && <p className="muted">{shelling ? SHORE_HINT.sea : SHORE_HINT.land}</p>}
-            {outlook && <p className={`outlook ${outlook.tone}`}>{outlook.text}</p>}
             {preview && <p className="muted">{preview}</p>}
             {boss && <p className="muted">Quân đánh trùm không chết, chỉ bị thương nhẹ.</p>}
             {warning && <p className="warn">{warning}</p>}
             {tooFar && <p className="warn">Quân bay chỉ đi được trong vòng {num(range)} ô quanh trại hoặc doanh trại của bạn.</p>}
             {problem && <p className="warn">{problem}</p>}
-            {sure && outlook?.tone === "bad" && <div className="outlook bad" role="alert">
-              <p>Đi là thua.{expected && ` ${expected}`} Bạn vẫn muốn đi?</p>
-              <button onClick={() => setSure(false)}>Thôi</button>
-            </div>}
-            <button className="primary" disabled={(count === 0 && !solo) || problem !== null || tooFar || busy} onClick={() => void send()}><Icon name="hanh_quan" />{sure && outlook?.tone === "bad" ? "Vẫn đi" : gathering ? "Thu thập tài nguyên" : "Xuất phát"}</button>
+            {!outlook && !preview && !haul && <p className="gain"><span>Thời gian di chuyển</span><strong>{duration(travel)}</strong></p>}
+            </section>
+
           </div>
         </>
       )}

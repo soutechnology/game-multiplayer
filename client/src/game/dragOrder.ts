@@ -59,7 +59,7 @@ export function planDrop({ id: unitId, army }: { id: string; army: Army | null }
     case "other": {
       const other = ctx.other(drop.id!);
       if (!other) return send;
-      if (other.kind !== "army" || other.faction === ctx.faction || ctx.friend(other.tag)) return { kind: "card" };
+      if (other.kind !== "army" || ctx.friend(other.tag)) return { kind: "card" };
       return { kind: "ask", order: { ...order, raid: other.id }, text: `Đánh quân của ${other.name}: không biết trước thắng thua, có thể thua.` };
     }
     default: return send;

@@ -5,6 +5,7 @@ import { login, register } from "../net.ts";
 import { phoneBlocked, phoneWords } from "../screen.ts";
 import { RecoverForm } from "../ui/RecoverForm.tsx";
 import { Policy } from "./Policy.tsx";
+import { ServerPicker, useServers } from "./ServerPicker.tsx";
 
 /** onRefused: mã đã nhập ở cổng không còn dùng được, quay ra cổng. */
 interface Entry { onSignedIn: (result: AuthResult) => void; onRefused: (message: string) => void }
@@ -152,6 +153,7 @@ function Return({ onSignedIn, onRefused }: Entry) {
 export function Muster({ returning, onSignedIn, onRefused }: Entry & { returning: boolean }) {
   const waiting = useOpening();
   const [phone] = useState(phoneBlocked);
+  const worlds = useServers();
   return (
     <header className="muster">
       <h1 className="logo"><img src="/web/ten.webp" alt="Kỷ Nguyên Bá Chủ" width={1200} height={902} fetchPriority="high" /></h1>
@@ -166,7 +168,7 @@ export function Muster({ returning, onSignedIn, onRefused }: Entry & { returning
               </nav>
               {returning ? <Return onSignedIn={onSignedIn} onRefused={onRefused} />
                 : waiting ? <div className="notice"><p>Máy chủ mở sau</p><b>{waiting}</b></div>
-                : <Enlist onSignedIn={onSignedIn} onRefused={onRefused} />}
+                : <><ServerPicker {...worlds} /><Enlist onSignedIn={onSignedIn} onRefused={onRefused} /></>}
             </>
           )}
       </section>

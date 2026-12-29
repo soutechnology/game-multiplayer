@@ -20,6 +20,8 @@ const BRANCH = new URL("./the-gioi.ts", import.meta.url);
 /** Chờ một thế giới đang bật tối đa chừng này rồi báo người chơi thử lại. */
 const WAIT_MS = 20_000;
 const RESTART_MS = 3_000;
+/** Mỗi thế giới là một tiến trình với tới 10 đường nối cơ sở dữ liệu, mà PostgreSQL mặc định chỉ nhận 100. */
+const MANUAL_WORLDS = 8;
 const STOP_MS = 40_000;
 
 /** Phần cấu hình mà thế giới phụ nhận từ thế giới 1. */
@@ -180,6 +182,7 @@ export class Worlds {
   get latest(): number { return Math.max(1, ...this.branches.keys()); }
   get numbers(): number[] { return [1, ...this.branches.keys()]; }
   has(world: number): boolean { return world === 1 || this.branches.has(world); }
+  up(world: number): boolean { return world === 1 || this.branches.get(world)?.downSince === null; }
   /** Có thế giới nào ngừng lâu hơn chừng này không. */
   down(ms: number): boolean { return [...this.branches.values()].some((b) => b.downSince !== null && Date.now() - b.downSince > ms); }
 
@@ -206,7 +209,7 @@ export class Worlds {
   /** Dựng trại cho tài khoản ở thế giới 1. Thế giới 1 hết chỗ thì tài khoản dọn hẳn sang thế giới mới, giữ nguyên tên và mật khẩu. */
   async start(id: string, body: Start, ip: string, here: () => Promise<string>): Promise<string> {
     const { name, password_hash, recovery_hash, terms_version, terms_accepted_at } = await this.db.selectFrom("accounts").select(["name", "password_hash", "recovery_hash", "terms_version", "terms_accepted_at"]).where("id", "=", id).executeTakeFirstOrThrow();
-    return this.holding(name, () => this.settle(here, async (world) => {
+    const move = async (world: number) => {
       const there = this.db.withSchema(schemaOf(world));
       const named = () => there.selectFrom("accounts").select("id").where((eb) => eb(eb.fn("lower", ["name"]), "=", name.toLowerCase())).executeTakeFirst();
       // Lần trước dựng xong trại mà chưa kịp dọn tài khoản cũ thì chỉ làm nốt phần dọn.
@@ -218,7 +221,35 @@ export class Worlds {
         await tx.deleteFrom("accounts").where("id", "=", id).execute();
       });
       return token;
-    }));
+    };
+    const chosen = body.world;
+    if (chosen !== undefined && !this.has(chosen)) throw new CommandError("Thế giới này không còn nữa. Hãy chọn thế giới khác.");
+    return this.holding(name, async () => {
+      // Lần trước dời dở sang một thế giới thì làm nốt ở đó, kẻo một tên có trại ở hai nơi.
+      const half = await this.branchOf(name);
+      if (half) return move(half);
+      // Chọn thế giới mới nhất cũng như không chọn: nó vừa đầy thì mở tiếp thế giới sau.
+      if (chosen === undefined || chosen === this.latest) return this.settle(here, move);
+      return chosen === 1 ? here() : move(chosen);
+    });
+  }
+
+  /** Thế giới phụ đã có tài khoản tên này, null khi chưa. */
+  private async branchOf(name: string): Promise<number | null> {
+    for (const world of this.branches.keys()) {
+      const found = await this.db.withSchema(schemaOf(world)).selectFrom("accounts").select("id").where((eb) => eb(eb.fn("lower", ["name"]), "=", name.toLowerCase())).executeTakeFirst();
+      if (found) return world;
+    }
+    return null;
+  }
+
+  /** Quản trị viên mở thêm thế giới, không chờ thế giới cũ đầy. Trả về số của thế giới mới. */
+  async openNew(): Promise<number> {
+    if (this.opening) throw new CommandError("Đang mở một thế giới rồi. Đợi một chút rồi tải lại trang.");
+    const limit = Math.max(this.most, MANUAL_WORLDS);
+    if (this.latest >= limit) throw new CommandError(`Máy chủ này chỉ chạy được tối đa ${limit} thế giới.`);
+    await this.openNext();
+    return this.latest;
   }
 
   /** Đăng ký vào thế giới mới nhất. Phe họ chọn vừa hết chỗ ở đó thì mở thế giới kế tiếp rồi đăng ký vào đó. */

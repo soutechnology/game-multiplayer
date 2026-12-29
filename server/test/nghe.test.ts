@@ -54,8 +54,8 @@ describe("năm nghề và Bậc Trại", () => {
     expect(await binh.command({ t: "allyJoin", ally: state(an)!.id })).toBeNull();
     expect(await binh.command({ t: "allyHelp" })).toMatch(/chưa có việc nào/);
     expect(await an.command({ t: "train", barracks: "trai_bo", branch: "vach_da", tier: 1, count: 200 })).toBeNull();
-    await binh.until(() => state(binh)?.toHelp === 1);
-    expect(state(an)!.toHelp).toBe(0);
+    await binh.until(() => state(binh)?.helpEnds.length === 1);
+    expect(state(an)!.helpEnds).toEqual([]);
     const before = an.camp.jobs[0]!.endAt;
     const had = binh.camp.craft.points.quay_quan;
     expect(await binh.command({ t: "allyHelp" })).toBeNull();
@@ -64,6 +64,13 @@ describe("năm nghề và Bậc Trại", () => {
     expect(an.camp.jobs[0]!.helpers).toEqual([idOf(binh)]);
     expect(binh.camp.craft.points.quay_quan).toBe(had + 4);
     expect(await binh.command({ t: "allyHelp" })).toMatch(/chưa có việc nào/);
+
+    // Chủ việc hủy thì đồng minh được báo lại, nút Giúp không còn sáng cho một việc đã mất.
+    expect(await an.command({ t: "cancel", jobId: an.camp.jobs[0]!.id })).toBeNull();
+    expect(await an.command({ t: "train", barracks: "trai_bo", branch: "vach_da", tier: 1, count: 200 })).toBeNull();
+    await binh.until(() => state(binh)?.helpEnds.length === 1, 15_000);
+    expect(await an.command({ t: "cancel", jobId: an.camp.jobs[0]!.id })).toBeNull();
+    await binh.until(() => state(binh)?.helpEnds.length === 0, 15_000);
   }, 60_000);
 
   it("luyện xong một mẻ và đi dò đường đều có điểm nghề", async () => {

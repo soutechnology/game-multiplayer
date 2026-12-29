@@ -8,6 +8,7 @@ import { SignedOut, factions, logout, start } from "../net.ts";
 import { iconSrc } from "../ui/common.tsx";
 import { reducedMotion } from "./gl.ts";
 import { startLand } from "./landMotion.ts";
+import { ServerPicker, useServers } from "./ServerPicker.tsx";
 import { SoundToggle } from "./SoundToggle.tsx";
 import { CREED, LAND_OF, LEADER_OF, LINE_UP, groundName, orderText, roleText, strengthOf } from "./lore.ts";
 
@@ -97,8 +98,12 @@ export function FactionPage({ token, onStarted, onSignedOut }: { token: string; 
   const [closed, setClosed] = useState<readonly Faction[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const worlds = useServers();
+  const { current } = worlds;
+  // Đã có danh sách thì phe đông hay không tính theo thế giới đang chọn.
+  const barred = current?.closed ?? closed;
   const land = LAND_OF[faction];
-  const full = closed.includes(faction);
+  const full = barred.includes(faction);
 
   const choose = (next: Faction) => {
     setFaction(next);
@@ -122,7 +127,7 @@ export function FactionPage({ token, onStarted, onSignedOut }: { token: string; 
     setError(null);
     setBusy(true);
     try {
-      const result = await start(token, { faction, origin, leader });
+      const result = await start(token, { faction, origin, leader, ...(current && { world: current.world }) });
       audio.play("trieu");
       onStarted(result);
     } catch (cause) {
@@ -130,6 +135,7 @@ export function FactionPage({ token, onStarted, onSignedOut }: { token: string; 
       setError((cause as Error).message);
       audio.play("loi");
       setBusy(false);
+      worlds.refresh();
       factions(token).then((r) => { setClosed(r.closed); if (r.closed.includes(faction)) setSecond(false); }).catch(() => undefined);
     }
   };
@@ -147,9 +153,9 @@ export function FactionPage({ token, onStarted, onSignedOut }: { token: string; 
       <fieldset className="banners" disabled={second || busy}>
         <legend>Chọn phe</legend>
         {LINE_UP.map((id) => (
-          <label key={id} className={`${id} ${closed.includes(id) ? "closed" : ""}`}>
+          <label key={id} className={`${id} ${barred.includes(id) ? "closed" : ""}`}>
             <input type="radio" name="phe" checked={id === faction} onChange={() => { choose(id); audio.play("mo"); navigator.vibrate?.(20); }} />
-            <img src={`/web/huy_hieu_${id}.webp`} alt="" width={262} height={262} /><b>{FACTION_NAME[id]}</b>{closed.includes(id) && <small>Tạm đông</small>}
+            <img src={`/web/huy_hieu_${id}.webp`} alt="" width={262} height={262} /><b>{FACTION_NAME[id]}</b>{barred.includes(id) && <small>Tạm đông</small>}
           </label>
         ))}
       </fieldset>
@@ -201,6 +207,7 @@ export function FactionPage({ token, onStarted, onSignedOut }: { token: string; 
             </fieldset>
           </>
         )}
+        <ServerPicker {...worlds} />
         {error && <p className="error" role="alert">{error}</p>}
         <footer>
           {second ? <button type="button" className="forge quiet" disabled={busy} onClick={() => { setSecond(false); setError(null); }}>Chọn lại phe</button>

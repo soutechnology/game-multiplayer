@@ -65,14 +65,14 @@ const KEEP_REPORTS = 30;
 const DOCK_REVEAL = 14;
 /** Dò tiếp: đi sâu thêm deeper ô vào mây, và cách chỗ trinh sát khác đang tới ít nhất apart ô. */
 const EXPLORE = { deeper: 50, apart: 60 } as const;
-/** Những lệnh tạo ra việc mà đồng minh giúp được. */
+/** Đổi khi một việc đang chạy thêm, bớt, đổi giờ xong hay có người giúp. */
+const jobsKey = ({ jobs }: CampState): string => jobs.map((j) => `${j.id}:${j.endAt}:${j.helpers?.length ?? 0}`).join();
 /** Những việc tính là đem quân đi đánh. */
 /** Đội ra giữ lúc bị cướp ghi mã này thay cho cuộc vây, kèm mã đạo đi cướp. */
 const CAMP_GUARD = "cuop:";
 /** Đứng trong tầm này quanh trại thì coi như đã tới cổng. */
 const CAMP_REACH = 6;
 const ATTACKS = new Set<Army["task"]["kind"]>(["fight", "raid", "plunder", "storm", "siege", "boss", "pass"]);
-const HELPABLE = new Set<CampOrder["t"]>(["build", "upgrade", "train", "learn", "promote", "heal", "study", "research"]);
 /** Khóa của điểm giữ cờ, mỗi ngày tính một lần. */
 const FLAG_KEY = "giu_co";
 
@@ -248,7 +248,7 @@ export class World {
   readonly terrain: Terrain;
 
   /** Giờ mở máy chủ, để tính tuổi máy chủ. */
-  readonly openedAt: number;
+  openedAt: number;
 
   /** Số của thế giới này, do app.ts đặt. */
   number = 1;
@@ -270,19 +270,7 @@ export class World {
     applySupply(settings.get("tai_nguyen"));
     applyEvents(settings.get("su_kien"), openedAt, this.pace);
     applyFlameRules(settings.get("quang_cao"));
-    settings.onChange(() => {
-      const before = JSON.stringify(this.sites.ringOpensAt);
-      this.openRings();
-      applyCraftRules(settings.get("nghe"));
-      applySupply(settings.get("tai_nguyen"));
-      applyEvents(settings.get("su_kien"), openedAt, this.pace);
-      applyFlameRules(settings.get("quang_cao"));
-      if (JSON.stringify(this.sites.ringOpensAt) !== before) this.nature.retime();
-      this.alliances.tellAll();
-      this.passes.publish();
-      for (const { viewer } of this.sessions.values()) this.trades.greet(viewer);
-      for (const { viewer } of this.sessions.values()) viewer.send({ t: "opening", rings: this.sites.ringOpensAt, regionalsAt: this.regionalsAt, seasonEndsAt: this.seasonEndsAt, crafts: craftRules(), supply: supply(), flames: flameRules(), events: eventSetting() });
-    });
+    settings.onChange(() => this.reapply());
     this.trades = new Trades(this);
     this.treaties = new Treaties(this);
     this.ranks = new Ranks(this);
@@ -481,6 +469,34 @@ export class World {
   private openRings(): void {
     const days = this.settings.get("ngay_mo_vung");
     for (const ring of RINGS) this.sites.ringOpensAt[ring] = this.openedAt + ((days[ring] - 1) * DAY) / this.pace;
+  }
+
+  /** Cấu hình hoặc giờ mở máy chủ vừa đổi: tính lại mọi mốc và báo cho người đang chơi. */
+  private reapply(): void {
+    const { settings } = this;
+    const before = JSON.stringify(this.sites.ringOpensAt);
+    this.openRings();
+    applyCraftRules(settings.get("nghe"));
+    applySupply(settings.get("tai_nguyen"));
+    applyEvents(settings.get("su_kien"), this.openedAt, this.pace);
+    applyFlameRules(settings.get("quang_cao"));
+    if (JSON.stringify(this.sites.ringOpensAt) !== before) this.nature.retime();
+    this.alliances.tellAll();
+    this.passes.publish();
+    for (const { viewer } of this.sessions.values()) this.trades.greet(viewer);
+    for (const { viewer } of this.sessions.values()) viewer.send({ t: "opening", openedAt: this.openedAt, rings: this.sites.ringOpensAt, regionalsAt: this.regionalsAt, seasonEndsAt: this.seasonEndsAt, crafts: craftRules(), supply: supply(), flames: flameRules(), events: eventSetting() });
+  }
+
+  /** Tua máy chủ tới ngày thứ `day` bằng cách lùi giờ mở. Chỉ tua tới, không lùi lại được. */
+  async skipToDay(day: number): Promise<void> {
+    const now = Date.now();
+    if (now < this.openedAt) throw new CommandError("Máy chủ chưa mở nên chưa tua được.");
+    const today = Math.floor(this.ageDays(now)) + 1;
+    if (day <= today) throw new CommandError(`Hôm nay đã là ngày thứ ${today} của máy chủ, chỉ tua tới ngày sau được.`);
+    const openedAt = Math.round(this.openedAt - ((day - today) * DAY) / this.pace);
+    await this.db.updateTable("lands").set({ opened_at: new Date(openedAt) }).where("id", "=", 0).execute();
+    this.openedAt = openedAt;
+    this.reapply();
   }
 
   /** Lúc bắt đầu học được quân vùng. */
@@ -705,8 +721,6 @@ export class World {
       severity: this.settings.get("thien_tai").muc, exemptDays: this.settings.get("thien_tai").mien_ngay,
       flags: this.alliances.liveOf(playerId, draft.now).map((f) => regionAt(f.x, f.y)),
     }));
-    // Có việc mới thì đồng minh thấy để giúp.
-    if (HELPABLE.has(order.t)) this.alliances.tellSoon(this.alliances.of(playerId));
   }
 
   /** Đợt thiên tai sắp tới, nhìn từ vùng đang đặt trại. */
@@ -991,7 +1005,10 @@ export class World {
   private applyDraft(player: Player, draft: Draft): void {
     // Người khác nhìn vào trại thấy Bậc Trại và khiên, nên hai thứ này đổi thì phải báo lại.
     if (marksOf(player.state) !== marksOf(draft.camp) || safeUntil(player.state.war) !== safeUntil(draft.camp.war)) player.version++;
+    // Việc mới, việc hủy, việc xong sớm hay vừa được giúp: đồng minh cần số mới để nút Giúp sáng tắt đúng.
+    const jobsChanged = jobsKey(player.state) !== jobsKey(draft.camp);
     player.state = draft.camp;
+    if (jobsChanged) this.alliances.tellSoon(this.alliances.of(player.id));
     for (const { site, taken, backAt } of draft.sites) this.sites.take(site, taken, backAt, draft.now);
     for (const outpost of draft.founded) {
       this.outposts.add(outpost);
@@ -1398,7 +1415,7 @@ export class World {
 
   /** Chỗ duy nhất quyết định người này có được đánh người kia không: null là được, không thì là lý do. */
   refusal(player: Player, target: Player): string | null {
-    if (player.faction === target.faction) return "Không đánh được người cùng phe.";
+    if (player === target) return "Không đánh được chính mình.";
     if (this.alliances.friends(player.id, target.id)) return "Người cùng liên minh hoặc đồng minh thì không đánh nhau được.";
     return this.treaties.peace(player, target) ? "Hai bên đang có hiệp định đầu hàng, chưa đánh nhau được." : null;
   }
@@ -2772,7 +2789,7 @@ export class World {
     this.bosses.tick(now);
     this.passes.tick(now);
     this.countGarrisons();
-    if (!this.warring && (this.hasWar() || this.alliances.hasMixed())) {
+    if (!this.warring && (this.hasWar() || this.alliances.hasTies())) {
       this.warring = true;
       this.inCouncil(() => this.warStep()).catch(logError).finally(() => { this.warring = false; });
     }
@@ -2862,7 +2879,7 @@ export class World {
     if (!site?.mine || site.content.kind !== "node" || !this.sites.isShown(site, draft.now)) return;
     const armies: Extract<Report, { kind: "recon" }>["armies"] = [];
     for (const other of this.players.values()) {
-      if (other.faction === player.faction || this.alliances.friends(player.id, other.id)) continue;
+      if (other === player || this.alliances.friends(player.id, other.id)) continue;
       for (const { army, march, x: ux, y: uy } of other.units.values()) {
         if (!army || march || Math.floor(ux) !== x || Math.floor(uy) !== y) continue;
         const { task, harvest, load } = army;
@@ -3013,8 +3030,8 @@ export class World {
 
   /** Chạy bốn lần mỗi giây, nên đây là chỗ tốn máy nhất khi đông người. */
   private updateSight(now: number): void {
-    /** hides: đang nấp, chỉ người cùng phe này hoặc trinh sát tới gần mới thấy. checked: người xem gần nhất đã xét xong vật này. */
-    interface Item { id: string; owner: string; version: number; x: number; y: number; hides: Faction | undefined; entity: () => OtherEntity; vitals?: () => Pick<OtherEntity, "vitals">; checked: Session | null }
+    /** hides: đang nấp, chỉ người cùng bên với chủ hoặc trinh sát tới gần mới thấy. checked: người xem gần nhất đã xét xong vật này. */
+    interface Item { id: string; owner: string; version: number; x: number; y: number; hides: Player | undefined; entity: () => OtherEntity; vitals?: () => Pick<OtherEntity, "vitals">; checked: Session | null }
     const began = performance.now();
     const round = ++this.sightRound;
     const parts = this.sightParts;
@@ -3036,7 +3053,7 @@ export class World {
       for (const unit of player.units.values()) {
         const [x, y] = this.position(unit, now);
         if (this.inFort(player, unit)) continue;
-        place({ id: unit.id, owner: player.id, version: unit.version, x, y, hides: this.isHidden(unit) ? faction : undefined, checked: null, entity: () => this.describe(unit, player, now), vitals: () => vitalsOf(unit.army) });
+        place({ id: unit.id, owner: player.id, version: unit.version, x, y, hides: this.isHidden(unit) ? player : undefined, checked: null, entity: () => this.describe(unit, player, now), vitals: () => vitalsOf(unit.army) });
       }
     }
     for (const { id, owner, x, y, readyAt } of this.outposts.each()) {
@@ -3054,9 +3071,9 @@ export class World {
       const show: OtherEntity[] = [];
       const move: Motion[] = [];
       let visible = 0;
-      // Chỗ đã mở mây thì ai đứng đó cũng hiện. Đạo đang nấp thì phải cùng phe, hoặc có trinh sát tới gần.
+      // Chỗ đã mở mây thì ai đứng đó cũng hiện. Đạo đang nấp thì phải cùng bên, hoặc có trinh sát tới gần.
       const look = (item: Item, scout: boolean) => {
-        if (item.checked === session || item.owner === player.id || (item.hides && item.hides !== player.faction && !scout) || !player.explored.hasTile(Math.floor(item.x), Math.floor(item.y))) return;
+        if (item.checked === session || item.owner === player.id || (item.hides && !scout && !this.sharesCover(player, item.hides, item.x, item.y)) || !player.explored.hasTile(Math.floor(item.x), Math.floor(item.y))) return;
         item.checked = session;
         visible++;
         const last = seen.get(item.id);
@@ -3123,12 +3140,16 @@ export class World {
   /** Còn mây che thì không thấy gì, dù có nằm trong tầm mắt. */
   seesPoint = (player: Player, x: number, y: number, now: number): boolean => player.explored.hasTile(Math.floor(x), Math.floor(y)) && this.eyes(player, now).some(([ex, ey, radius]) => Math.hypot(ex - x, ey - y) <= radius);
 
-  /** Đã mở mây chỗ đạo đó đứng là thấy. Đạo đang nấp thì phải có trinh sát tới gần, trừ khi cùng phe. */
+  /** Đã mở mây chỗ đạo đó đứng là thấy. Đạo đang nấp thì phải có trinh sát tới gần, trừ khi cùng bên. */
   private canSee(player: Player, owner: Player, unit: Unit, now: number): boolean {
     if (!player.explored.hasTile(Math.floor(unit.x), Math.floor(unit.y))) return false;
-    if (player.faction === owner.faction || !this.isHidden(unit)) return true;
+    if (this.sharesCover(player, owner, unit.x, unit.y) || !this.isHidden(unit)) return true;
     return this.eyes(player, now).some(([ex, ey, radius, scout]) => scout && Math.hypot(ex - unit.x, ey - unit.y) <= radius);
   }
+
+  /** Người này thấy được đạo đang nấp của chủ đó mà không cần trinh sát. Ở vùng chiến tranh, cùng phe chưa chắc cùng bên. */
+  private sharesCover = (player: Player, owner: Player, x: number, y: number): boolean =>
+    player === owner || this.alliances.friends(player.id, owner.id) || (player.faction === owner.faction && !isWarLand(x, y));
 
   /** Đạo Leo Tán đứng yên trong rừng, hoặc đoàn Thuyền Sậy đậu sát bờ. Đang đánh nhau thì lộ. */
   private isHidden = ({ army, march, x, y }: Unit): boolean => {

@@ -141,3 +141,21 @@ it("tạo tài khoản ở thế giới 1 rồi mới chọn phe mà thế giớ
   expect(worldOfToken(back.json().token)).toBe(2);
   expect(back.json().choosing).toBeUndefined();
 });
+
+it("quản trị viên mở thêm thế giới, người chơi chọn được thế giới cũ hay mới", async () => {
+  const { name, password, secret } = await newAdmin();
+  const { token } = (await app.admin.inject({ method: "POST", url: "/login", payload: { name, password, code: codeAt(secret, stepAt(Date.now())) } })).json();
+  const opened = await app.admin.inject({ method: "POST", url: "/the-gioi", headers: bearer(token), payload: {} });
+  expect(opened.json()).toEqual({ world: 2 });
+  await expect.poll(async () => (await app.inject({ url: "/api/servers" })).json().servers, { timeout: 30_000, interval: 1_000 })
+    .toEqual([1, 2].map((world) => ({ world, day: 1, up: true, closed: [] })));
+  const enter = async (who: string, world?: number) => {
+    const account = (await post("/api/register", { terms: "vn-1", privacy: true, name: who, password: "mat-khau-dai" })).json().token as string;
+    const started = await app.inject({ method: "POST", url: "/api/start", headers: bearer(account), payload: { faction: "sa_lu", ...(world && { world }) } });
+    return started.statusCode === 200 ? worldOfToken(started.json().token) : started.json().error;
+  };
+  expect(await enter("VeCu", 1)).toBe(1);
+  expect(await enter("VeMoi", 2)).toBe(2);
+  expect(await enter("KhongChon")).toBe(2);
+  expect(await enter("LacDuong", 9)).toContain("không còn");
+});
