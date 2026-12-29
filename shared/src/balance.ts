@@ -378,7 +378,7 @@ export const beastReward = (level: number, first: boolean) => ({
  * Bầy quanh một mức vừa sức (huntCentre): weak phần số bầy yếu hơn 2 đến 3 cấp, strong phần mạnh hơn 2 đến 3 cấp, còn lại lệch tối đa 1 cấp.
  * Trại dưới cỡ from và chưa hạ được bầy cấp proven thì đất giữ nguyên. Bãi chỉ lên cấp: một cấp cho mỗi node cỡ trại, lệch tối đa 1, chừa lại keep phần ở cấp gốc.
  */
-export const NEARBY = { reach: 60, from: 8, proven: 5, weak: 0.15, strong: 0.15, beast: 0.6, node: 5, keep: 0.15 } as const;
+export const NEARBY = { reach: 150, from: 8, proven: 5, weak: 0.15, strong: 0.15, beast: 0.6, node: 5, keep: 0.15 } as const;
 
 /** Mức bầy mà cỡ trại này được coi là đánh được, 0 với trại còn nhỏ. */
 const campCentre = (scale: number) => (scale < NEARBY.from ? 0 : Math.round(scale * NEARBY.beast));

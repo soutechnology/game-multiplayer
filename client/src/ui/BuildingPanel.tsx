@@ -38,6 +38,7 @@ function benefits(building: Building, camp: CampState, size: number): [string, s
 export function BuildingPanel(props: Props) {
   const { building, camp, now, run, onClose } = props;
   const info = BUILDING[building];
+  const resource = PRODUCER[building];
   const { level } = camp.buildings[building];
   if (level === 0) return <NewBuilding {...props} />;
   /** Việc chính làm ở nhà này. Có thêm phần nới nhà thì hai phần đứng cạnh nhau. */
@@ -45,16 +46,29 @@ export function BuildingPanel(props: Props) {
     : building === "hoc_vien" ? <Academy {...props} now={now} />
     : building === "dai_tuong" ? <button className="primary" onClick={props.onLeaders}>Xem và rèn tướng</button>
     : building === "kho" ? <Store camp={camp} />
-    : PRODUCER[building] ? <Tidy camp={camp} pace={props.pace} run={run} />
+    : resource ? (
+      <div className="block">
+        <section className="yard-overview" data-resource={resource}>
+          <div>
+            <span>{RESOURCE_NAME[resource]} mỗi giờ</span>
+            <strong><Icon name={resource} size={30} />{benefits(building, camp, level)[0]?.[1]}</strong>
+            <p>{info.use}</p>
+          </div>
+          <img src={`/web/nha/${building}.webp`} alt="" />
+        </section>
+        <Tidy camp={camp} pace={props.pace} run={run} />
+      </div>
+    )
     : null;
   return (
     <Sheet title={building === "nha_chinh" ? `${info.name} · Bậc Trại ${marksOf(camp)}` : info.single ? info.name : `${info.name} · cỡ ${SIZE_NAME[level as 1]}`} icon={<img className="sheet-icon" src={`/cong_trinh/icon_${building}.webp`} alt="" />} onClose={onClose} wide={building === "hoc_vien"}>
-      {!isBarracks(building) && building !== "hoc_vien" && <p className="muted">{info.use}</p>}
+      {!isBarracks(building) && building !== "benh_xa" && building !== "hoc_vien" && !resource && <p className="muted">{info.use}</p>}
+      {building === "benh_xa" && <WardBeds camp={camp} outposts={props.outposts} />}
       {building === "nha_chinh" && <CraftPanel {...props}><People camp={camp} run={run} /></CraftPanel>}
       {isBarracks(building)
         ? <Training key={building} camp={camp} now={now} pace={props.pace} run={run} barracks={building} onStudy={() => { openTiers = true; props.onOpen("hoc_vien"); }}>{!info.single && <Expand {...props} now={now} />}</Training>
         : building === "hoc_vien" ? main
-        : main && !info.single ? <div className="cols"><div className="col">{main}</div><Upgrade {...props} now={now} /></div>
+        : main && !info.single ? <div className={building === "benh_xa" || resource ? "cols facility-layout" : "cols"}><div className="col">{main}</div><div className="col"><Upgrade {...props} now={now} hideCurrent={Boolean(resource)} /></div></div>
         : <>{main}{!info.single && <Upgrade {...props} now={now} />}</>}
     </Sheet>
   );
@@ -149,11 +163,11 @@ export function BuildMenu(props: Pick<Props, "camp" | "origin" | "now" | "pace" 
   );
 }
 
-function Upgrade({ building, camp, origin, now, pace, run, onOpen }: Props) {
+function Upgrade({ building, camp, origin, now, pace, run, onOpen, hideCurrent }: Props & { hideCurrent?: boolean }) {
   const { level } = camp.buildings[building];
   const job = buildJobs(camp).find((j) => j.kind === "build" && j.building === building);
   if (job) return <JobLine job={job} title={`Đang nới lên cỡ ${SIZE_NAME[level + 1]}`} camp={camp} now={now} run={run} />;
-  if (atMaxSize(camp, building)) return <><Now building={building} camp={camp} /><p className="muted">Nhà đã ở cỡ lớn nhất. Lên Bậc Trại thì các số này tăng theo.</p></>;
+  if (atMaxSize(camp, building)) return <>{!hideCurrent && <Now building={building} camp={camp} />}{hideCurrent && <h3>Đã đạt cỡ lớn nhất</h3>}<p className="muted">{!hideCurrent && "Nhà đã ở cỡ lớn nhất. "} Lên Bậc Trại thì các số này tăng theo.</p></>;
   const price = upgradePrice(camp, building, origin);
   const blocked = upgradeBlocked(camp, building);
   const next = benefits(building, camp, level + 1);
@@ -368,21 +382,42 @@ function WardRows({ troops, label }: { troops: Troops; label: string }) {
   );
 }
 
-function Ward({ camp, origin, now, pace, run, outposts }: Props) {
+function WardBeds({ camp, outposts }: Pick<Props, "camp" | "outposts">) {
   const extra = outposts * outpostBeds(camp);
+  const beds = wardCapacity(camp) + extra;
+  const treating = jobTroops(camp);
+  const hurt = countTroops(camp.wounded);
+  const used = hurt + treating;
+  return (
+    <section className="ward-overview" aria-label="Tình hình thương binh">
+      <img className="ward-scene" src={used > 0 ? "/web/leu_la_thuoc_dieu_tri.webp" : "/web/leu_la_thuoc.webp"} alt={used > 0 ? "Lính Sào Vót nằm nghỉ trên giường tre trong lều quân y" : ""} />
+      <div className="ward-heading">
+        <h2>Giường điều trị</h2>
+        <p><strong>{num(used)}</strong> / {num(beds)} giường</p>
+      </div>
+      <meter min={0} max={Math.max(beds, 1)} value={Math.min(used, beds)} aria-label="Giường đang dùng" />
+      <dl className="ward-stats">
+        <div><dt>Đang chữa</dt><dd>{num(treating)}</dd></div>
+        <div><dt>Chờ chữa</dt><dd>{num(hurt)}</dd></div>
+        <div><dt>Giường trống</dt><dd>{num(Math.max(0, beds - used))}</dd></div>
+      </dl>
+      <p className="ward-bed-note">{extra > 0 && <>{num(extra)} giường do doanh trại hỗ trợ. </>}Lính về khi hết giường sẽ không qua khỏi.</p>
+    </section>
+  );
+}
+
+function Ward({ camp, origin, now, pace, run }: Props) {
   const job = camp.jobs.find((j) => j.kind === "heal");
   const hurt = countTroops(camp.wounded);
   const price = healPrice(camp, camp.wounded, origin);
+  const treating = job?.kind === "heal" ? countTroops(job.troops) : 0;
   return (
-    <div className="block">
-      <p className="gain"><span>Giường đang dùng</span><span>{num(hurt + jobTroops(camp))} / {num(wardCapacity(camp) + extra)}</span></p>
-      {extra > 0 && <p className="muted">Trong đó doanh trại ngoài cộng thêm {num(extra)} giường.</p>}
-      <p className="muted">Lính bị thương về tới mà hết giường thì không qua khỏi.</p>
-      {job?.kind === "heal" && <JobLine job={job} title={`Đang chữa ${num(countTroops(job.troops))} lính`} camp={camp} now={now} run={run} />}
+    <div className="block ward">
+      {job && <JobLine job={job} title={`Đang chữa ${num(treating)} lính`} camp={camp} now={now} run={run} />}
       {job?.kind === "heal" && <WardRows troops={job.troops} label="Đang chữa" />}
       {hurt === 0 ? !job && <p className="muted">Không có ai bị thương. Sau mỗi trận, lính gục được đưa về đây.</p> : (
         <>
-          <p className="gain"><span>Đang chờ chữa</span><span>{num(hurt)} lính</span></p>
+          <h3 className="ward-roster-title">Thương binh chờ chữa</h3>
           <WardRows troops={camp.wounded} label="Đang chờ chữa" />
           <Cost cost={price.cost} camp={camp} seconds={price.seconds / pace} />
           <Lack camp={camp} cost={price.cost} />
