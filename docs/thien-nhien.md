@@ -265,4 +265,4 @@ Con số trong bảng là thời gian để về lại cấp cũ, khi không m�
 
 > Số ở mục này là **[Đoán]**.
 
-Giao thương là đổi hàng hai chiều, số lượng và giá do người đăng tự đặt trong số đang có, phí 20%, quản trị viên chỉnh được. Cướp và cống nạp dùng chung một trần theo tài liệu Binh chủng và chiến tranh: người thắng nhận tối đa 1 chuyến mỗi ngày, người thua mất tối đa 3 chuyến cho cả vụ. Nhờ vậy tài khoản phụ không thể giả thua để chuyển tài nguyên.
+Giao thương là đổi hàng hai chiều, số lượng và giá do người đăng tự đặt trong số đang có, phí 20%, quản trị viên chỉnh được. Cướp và cống nạp theo tài liệu Binh chủng và chiến tranh.

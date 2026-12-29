@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { RESOURCES, SURRENDER, addBags, drawStock, pay, takeLoot, tributeBag, type Bag, type TributeView } from "@game/shared";
+import { RESOURCES, SURRENDER, addBags, drawStock, pay, tributeBag, type Bag, type TributeView } from "@game/shared";
 import type { Transaction } from "kysely";
 import type { Alliance } from "./alliances.ts";
 import type { Database } from "./db.ts";
@@ -70,10 +70,9 @@ export class Treaties {
       const share = Object.fromEntries(Object.entries(bag).map(([r, n]) => [r, Math.floor(n / Math.max(1, takers.length))])) as Partial<Bag>;
       let sum: Partial<Bag> = {};
       drafts.forEach((draft, i) => {
-        const got = takeLoot(draft.camp, share, draft.now, pace);
-        pay(draft.camp, got, 1);
-        sum = addBags(sum, got);
-        draft.reports.push(note(draft, takers[i]!.camp, `${payer.name} nộp cống ngày ${next.paid} trên ${SURRENDER.days}: bạn nhận ${list(got)}.`));
+        pay(draft.camp, share, 1);
+        sum = addBags(sum, share);
+        draft.reports.push(note(draft, takers[i]!.camp, `${payer.name} nộp cống ngày ${next.paid} trên ${SURRENDER.days}: bạn nhận ${list(share)}.`));
       });
       for (const r of RESOURCES) drawStock(from!.camp, r, sum[r] ?? 0);
       from!.reports.push(note(from!, payer.camp, `Đã nộp cống cho ${ally.name} ngày ${next.paid} trên ${SURRENDER.days}: ${list(sum)}.${done ? " Hiệp định đầu hàng đã hết hạn, hai bên đánh nhau được trở lại." : ""}`));

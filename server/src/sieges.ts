@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import {
   isOfficer,
-  FACES, GENERAL_LEVEL, LEADER_NAME, LOOT, RESOURCES, RESOURCE_NAME, SIEGE, SURRENDER, addTroops, breachSeconds, captureLeader, campRow, freeLeaders, isFlyer, isRegional, isShip, leadSide, countTroops, dropShield, isWarLand, marksOf, nextWindow, parseTroop, pay, razeCamp, safeUntil, takeLoot, wallLeft, wallStrength,
+  FACES, GENERAL_LEVEL, LEADER_NAME, RESOURCES, RESOURCE_NAME, SIEGE, SURRENDER, addTroops, breachSeconds, captureLeader, campRow, freeLeaders, isFlyer, isRegional, isShip, leadSide, countTroops, dropShield, isWarLand, marksOf, nextWindow, parseTroop, pay, razeCamp, safeUntil, wallLeft, wallStrength,
   type Bag, type CampState, type Command, type FaceView, type Plea, type SiegeView, type Troop, type Troops,
 } from "@game/shared";
 import type { Transaction } from "kysely";
@@ -387,9 +387,8 @@ export class Sieges {
       lost!.reports.push(note(lost!, at, `Trại của bạn đã bị ${ally.name} hủy. Bạn mất ${list(bag)}. Bậc Trại, nghề, quân và Ngọc Triều còn nguyên. Trại dời về vùng nhà, nhà cửa về cỡ nhỏ, nới lại tới cỡ cũ rẻ và nhanh hơn nhiều.`));
       const share = Object.fromEntries(RESOURCES.map((r) => [r, Math.floor((bag[r] ?? 0) / Math.max(1, winners.length))])) as Bag;
       for (const draft of winners) {
-        const got = takeLoot(draft.camp, share, draft.now, world.pace);
-        pay(draft.camp, got, 1);
-        draft.reports.push(note(draft, at, `Bạn được chia ${list(got)} từ ${name(owner)}. Mỗi ngày nhận tối đa ${LOOT.tripsPerDay} chuyến của cướp được.`));
+        pay(draft.camp, share, 1);
+        draft.reports.push(note(draft, at, `Bạn được chia ${list(share)} từ ${name(owner)}.`));
       }
     }, async (tx) => {
       await this.erase(tx, siege);
