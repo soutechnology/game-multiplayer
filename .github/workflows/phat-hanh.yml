@@ -1,6 +1,6 @@
 name: Phát hành
 
-# Gộp dev vào main là phát hành: đưa thẳng lên máy chủ chính rồi báo Telegram, không kiểm lại.
+# Gộp dev vào main là phát hành: chốt số phiên bản, đưa thẳng lên máy chủ chính rồi báo Telegram, không kiểm lại.
 on:
   push:
     branches: [main]
@@ -8,8 +8,38 @@ on:
 permissions:
   contents: read
 
+concurrency: phat-hanh
+
 jobs:
+  phien-ban:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          so=$(bash .github/phat-hanh.sh "${{ github.event.before }}")
+          [ -n "$so" ] || exit 0
+          git push --atomic origin HEAD:main "v$so"
+          gh release create "v$so" --title "Phiên bản $so" --notes-from-tag
+          # Đưa số phiên bản về dev. Vướng thì gộp tay, không chặn việc phát hành.
+          if gh api "repos/$GITHUB_REPOSITORY/merges" -f base=dev -f head=main --silent; then
+            gh workflow run ci.yml --ref dev
+          else
+            echo "::warning::Chưa gộp được main về dev."
+          fi
+
   may-chinh:
+    needs: phien-ban
     uses: ./.github/workflows/trien-khai.yml
     with:
       moi-truong: production

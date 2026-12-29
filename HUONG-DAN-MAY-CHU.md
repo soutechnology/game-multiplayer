@@ -117,6 +117,8 @@ Gõ sai quá 10 lần trong một phút thì ô đăng nhập khóa một phút,
 - `dev`: mọi thay đổi mở PR vào đây. Kiểm thử xanh thì tự gộp rồi lên **máy thử**.
 - `main`: bản ổn định. Muốn phát hành thì [mở PR từ dev vào main](https://github.com/soutechnology/game-multiplayer/compare/main...dev) rồi gộp. Game lên **máy chính** ngay, không kiểm lại. Đừng đẩy thẳng gì khác vào `main`.
 
+Mỗi lần phát hành, GitHub tự chốt số phiên bản, ghi một commit "Phiên bản X.Y.Z" liệt kê mọi thay đổi, tạo [bản phát hành](https://github.com/soutechnology/game-multiplayer/releases) và đưa số đó về `dev`. Có commit bắt đầu bằng `Thêm` hoặc `feat` thì tăng số giữa, không thì tăng số cuối. PR không cần tự nâng số phiên bản nữa.
+
 Cần hai máy chủ, vì một máy chỉ chạy được một bản. Cả hai cài theo mục 2. Trên máy thử chạy thêm `cd /opt/trieu-rut && sudo git switch dev`, rồi `sudo bash may-chu.sh cap-nhat`.
 
 Để GitHub tự cập nhật được, làm cho từng máy:
