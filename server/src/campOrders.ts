@@ -2,13 +2,13 @@ import { randomUUID } from "node:crypto";
 import {
   FLAME_NAME, aidLeader, flameRules, flamesToFinish, flamesToStudy, leaderAid, resetBlocked, resetQuirks,
   DAILY_REWARD, claimEvent, tally, dailyClaimed, dailyReady, markDaily, rewardBag,
-  BRANCH, FLYER, GENERAL, SHIP, REGIONAL_TRAINING, TIER, TRAINING, addTroops, batchLimit, breakGear, pickGear, tradeGear, wearGear, batchPart, branchUnlocked, canFinishFree, canPay, canPlace, carve, carveBlocked, chooseQuirk, countTroops, craftSpeed, isShort, thriftPace, cureBlocked, guardBlocked, guardPrice, prepareCamp, repairBlocked, startCure, startRepair, collectYards, doneToday, untidyYards, earn, freeBuilders, healPrice, isFlyer, isRegional, isShip, isStanding, isPromotion, learnPrice, promotable, promoteFrom, promotePrice, raiseSkill, pairsBlocked, regionalBlocked, skillBlocked, troopKey, unlockBlocked, unlockLeader, openQuest, pay, questDone, questReward, quirkBlocked, recruitLimit, resplitBlocked, studyPrice, trainPrice, upgradeBlocked, upgradePrice, PRODUCER, BUILDINGS, MATERIAL_NAME, returnMaterials, materialsHeld, materialsNeeded, takeMaterials, troopMaterial, moveOrderPrice,
+  BRANCH, FLYER, GENERAL, SHIP, REGIONAL_TRAINING, TIER, TRAINING, addTroops, batchLimit, breakGear, pickGear, tradeGear, wearGear, batchPart, branchUnlocked, canFinishFree, canPay, canPlace, carve, carveBlocked, chooseQuirk, countTroops, craftSpeed, isShort, thriftPace, cureBlocked, guardBlocked, guardPrice, prepareCamp, repairBlocked, startCure, startRepair, collectYards, doneToday, untidyYards, earn, freeBuilders, healPrice, isFlyer, isRegional, isShip, isStanding, isPromotion, learnPrice, promotable, promoteFrom, promotePrice, raiseSkill, pairsBlocked, regionalBlocked, skillBlocked, troopKey, unlockBlocked, unlockLeader, openQuest, pay, questDone, questReward, quirkBlocked, recruitLimit, resplitBlocked, studyPrice, trainPrice, upgradeBlocked, upgradePrice, PRODUCER, BUILDINGS, MATERIAL_NAME, returnMaterials, materialsHeld, materialsNeeded, takeMaterials, troopMaterial, moveOrderPrice, oathBlocked, perk, researchPrice, trainOath,
   type Barracks, type Branch, type CampState, type Command, type General, type Job, type LearnRules, type NatureEvent, type Zone, type Origin, type Price, type Regional, type Tier, type Troop, type Troops, type Yard, type Materials,
 } from "@game/shared";
 import { CommandError } from "./errors.ts";
 
 /** Lệnh chỉ đụng tới trại, không đụng tới bản đồ. */
-export type CampOrder = Extract<Command, { t: "build" | "upgrade" | "finish" | "place" | "train" | "cancel" | "speedup" | "dismiss" | "heal" | "meal" | "guard" | "repair" | "cure" | "study" | "flameJob" | "flameStudy" | "flameLeader" | "carve" | "quirk" | "quirkReset" | "tidy" | "resplit" | "claim" | "claim_daily" | "claim_event" | "learn" | "promote" | "leaderUnlock" | "leaderSkill" | "leaderGround" | "leaderPairs" | "gearWear" | "gearPick" | "gearBreak" | "gearTrade" | "moveOrderCraft" }>;
+export type CampOrder = Extract<Command, { t: "build" | "upgrade" | "finish" | "place" | "train" | "cancel" | "speedup" | "dismiss" | "heal" | "meal" | "guard" | "repair" | "cure" | "study" | "research" | "oathTrain" | "flameJob" | "flameStudy" | "flameLeader" | "carve" | "quirk" | "quirkReset" | "tidy" | "resplit" | "claim" | "claim_daily" | "claim_event" | "learn" | "promote" | "leaderUnlock" | "leaderSkill" | "leaderGround" | "leaderPairs" | "gearWear" | "gearPick" | "gearBreak" | "gearTrade" | "moveOrderCraft" }>;
 
 /** Phần nhanh thêm nhờ nghiên cứu liên minh, 0,1 nghĩa là nhanh hơn 10%. */
 export interface Boost { study: number; train: number }
@@ -30,7 +30,7 @@ export function applyOrder(camp: CampState, order: CampOrder, origin: Origin, bo
     return { id: randomUUID(), startAt: from, endAt: from + Math.ceil((price.seconds * 1000) / pace / (1 + faster)), paid: price.cost };
   };
 
-  const trainBoost = (1 + boost.train) * craftSpeed(camp) * thriftPace(camp) - 1;
+  const trainBoost = (1 + boost.train) * craftSpeed(camp) * thriftPace(camp) * (1 + perk(camp, "train")) - 1;
 
   if (camp.war.occupied && (order.t === "build" || order.t === "upgrade" || order.t === "train" || order.t === "learn" || order.t === "promote")) throw new CommandError("Trại đang bị chiếm nên không xây và luyện được. Hãy giải vây trước.");
   switch (order.t) {
@@ -250,6 +250,20 @@ export function applyOrder(camp: CampState, order: CampOrder, origin: Origin, bo
       camp.jobs.push({ kind: "study", ...start(price, now, boost.study) });
       return;
     }
+    case "research": {
+      if (camp.jobs.some((j) => j.kind === "research")) throw new CommandError("Đang nghiên cứu một thứ khác rồi.");
+      const price = researchPrice(camp, order.tech);
+      if (!price) throw new CommandError("Nghiên cứu này đã lên hết cấp.");
+      if (price.blocked) throw new CommandError(price.blocked);
+      camp.jobs.push({ kind: "research", tech: order.tech, ...start(price, now, boost.study) });
+      return;
+    }
+    case "oathTrain": {
+      const blocked = oathBlocked(camp, order.skill);
+      if (blocked) throw new CommandError(blocked);
+      trainOath(camp, order.skill);
+      return;
+    }
     case "carve": {
       const blocked = carveBlocked(camp, order.craft, rules.worldDay);
       if (blocked) throw new CommandError(blocked);
@@ -337,7 +351,7 @@ export function requireTroops(camp: CampState, troops: Troops): void {
 }
 
 function requireBatch(camp: CampState, barracks: Yard, tier: Tier, count: number): void {
-  if (tier > camp.tier) throw new CommandError(`Cần học ${TIER[tier].name} ở Vòng Kể Chuyện trước.`);
+  if (tier > camp.tier) throw new CommandError(`Cần học ${TIER[tier].name} ở Hang Bí Truyền trước.`);
   if (trainingQueue(camp, barracks).length >= TRAINING.queue) throw new CommandError("Trại này đã có một mẻ đang luyện và một mẻ chờ.");
   if (count > batchLimit(camp, barracks)) throw new CommandError(`Mỗi mẻ tối đa ${batchLimit(camp, barracks)} lính.`);
 }

@@ -86,7 +86,7 @@ export class Ferries {
       const id = randomUUID();
       draft.units.set(id, {
         id, kind: "ferry", x: bx + 0.5, y: by + 0.5, march: null,
-        army: { troops: {}, wounded: {}, task: { kind: "hold" }, load: null, food: 0, fedAt: now, vigor: fullMeter(now), ferry: { hp, max: hp, readyAt: now + (FERRY.boat.minutes * 60_000) / world.pace } },
+        army: { troops: {}, wounded: {}, task: { kind: "hold" }, load: null, food: 0, vigor: fullMeter(now), ferry: { hp, max: hp, readyAt: now + (FERRY.boat.minutes * 60_000) / world.pace } },
       });
     }, { why: "ferryBuild", commandId })));
   }

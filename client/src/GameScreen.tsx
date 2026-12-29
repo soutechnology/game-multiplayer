@@ -1,10 +1,10 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { CRAFTS, dailyReady, yardReady, eventsFor, eventReady, beastStats, type Origin,
   BEAST, BEAST_LEVELS, BOSS, BRANCH, BRANCHES, FACTION_NAME, FLAME_NAME, HOME_LAND, PEOPLE, POINTS, RESOURCES, RESOURCE_NAME, GOOD_NAME, REGIONAL_TRAINING, goodPoints, isMaterial, REGION, regionsWith,
-  NEW_BUILDING, BUILDINGS, atMaxSize, campPower, canPay, countTroops, currentQuest, homesteadReady, soldiersTotal, foodHoursLeft, freeBuilders, helpsLeft, homeFaction, isPassable, marchAt, marksOf, isStanding, nextDemob, questDone, questProgress, ratesPerHour, statsOf, tuning, upgradeBlocked, walkableFrom, worldDay,
+  NEW_BUILDING, TECH, BUILDINGS, atMaxSize, campPower, canPay, countTroops, currentQuest, homesteadReady, soldiersTotal, foodHoursLeft, freeBuilders, helpsLeft, homeFaction, isPassable, marchAt, marksOf, isStanding, nextDemob, questDone, questProgress, ratesPerHour, statsOf, tuning, upgradeBlocked, walkableFrom, worldDay,
   exempt, foodCut, fullMealHours, isShort, isThrifty, regionCenter,
   NAVY, RING, SHIPS, isAirborne, isFlyer, isPromotion, Tile, cargoCount, cargoRoom, isFleet, isSolo, isShip, parseTroop, regionAt, campRow, facePoint, isWarLand, ringAt, safeUntil, shoreReach, shoreShooters,
-  beastSide, campForce, fight, groundAt, isHungry, leadSide, BUILDING, levelRow,
+  beastSide, campScale, ALPHA, huntLimit, campForce, fight, groundAt, isHungry, leadSide, BUILDING, levelRow,
   isOfficer,
   type Wharf, type AllyState, type Bag, type BandView, type Report, type BattleEnd, type BattleView, lossReason, type BossView, bossName, type Building, type CampState, type Channel, type FlagView, type General, type OtherEntity, type Outpost, type OwnUnit, type PlayerInfo, type PassView, type Quest, type Ring, RINGS, type Faction, PASS, PASS_NAME, PASS_ORDERS, PASS_ORDER_NAME, passesBefore, type PassOrder, type Region, type SiegeView, type Site, type SpiralView, type TributeView, type Troops, type Good, } from "@game/shared";
 import { audio, roarOf } from "./fx/audio.ts";
@@ -61,7 +61,7 @@ import { magnified } from "./show.ts";
 
 interface Target { x: number; y: number; siteId: string | null; flagId?: string; outpostId?: string; otherId?: string; siegeId?: string; region?: Region; bossId?: string; /** Tướng vừa bấm vào ở trận Song Tướng Bùn. */ spot?: number; pass?: { gate: Faction; ring: Ring }; /** Trại của chính mình. */ home?: true }
 /** Nơi đạo quân sắp đi tới. fleet: đi bằng thuyền. raid: đánh đạo quân này của người khác. */
-interface Mission { title: string | null; /** Quân bay không làm được việc này. */ grounded?: boolean; /** Tới nơi thì dựng doanh trại. */ found?: boolean; fleet?: boolean; raid?: string; siege?: { id: string; face: number }; boss?: { id: string; face: number }; attacking?: boolean; /** Các đạo đang ở ngoài cũng làm được việc này, chọn chung một chỗ với lập đạo mới. */ crew?: readonly string[]; /** Chỗ tới của đạo ở ngoài, khi không phải ô vừa bấm. */ at?: { x: number; y: number } }
+interface Mission { title: string | null; /** Quân bay không làm được việc này. */ grounded?: boolean; /** Tới nơi thì dựng doanh trại. */ found?: boolean; fleet?: boolean; raid?: string; plunder?: string; siege?: { id: string; face: number }; boss?: { id: string; face: number }; attacking?: boolean; /** Các đạo đang ở ngoài cũng làm được việc này, chọn chung một chỗ với lập đạo mới. */ crew?: readonly string[]; /** Chỗ tới của đạo ở ngoài, khi không phải ô vừa bấm. */ at?: { x: number; y: number } }
 type Panel = { kind: "building"; building: Building } | { kind: "dispatch"; target: Target; mission: Mission } | { kind: "quests" } | { kind: "reports" } | { kind: "alliance" } | { kind: "chat" } | { kind: "buildMenu" } | { kind: "leaders" } | { kind: "flames" } | { kind: "dock" } | { kind: "ranks" } | { kind: "nature" } | { kind: "bosses" } | { kind: "settings" } | { kind: "feedback" } | { kind: "coupon" } | { kind: "bag" } | { kind: "people" } | { kind: "trade" };
 
 /** Dựng lại bản đồ quá chừng này lần trong một phút thì thôi, chờ người chơi bấm. */
@@ -653,7 +653,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
   const waitingRows: HubRow[] = [
     ...camp.jobs.map((job): HubRow => {
       const house = job.kind === "build" ? job.building : job.kind === "train" || job.kind === "learn" ? job.barracks : job.kind === "heal" ? "benh_xa" : "hoc_vien";
-      const title = job.kind === "build" ? `Đang xây ${BUILDING[job.building].name}` : job.kind === "train" ? `Đang luyện ${num(job.count)} ${BRANCH[job.branch].name}` : job.kind === "learn" ? isPromotion(job) ? `${num(job.count)} ${BRANCH[job.branch].name} đang lên bậc ${job.tier}` : `${num(job.count)} lính đang học ${BRANCH[job.branch].name}` : job.kind === "heal" ? `Đang chữa ${num(countTroops(job.troops))} lính` : "Đang học bậc lính mới";
+      const title = job.kind === "build" ? `Đang xây ${BUILDING[job.building].name}` : job.kind === "train" ? `Đang luyện ${num(job.count)} ${BRANCH[job.branch].name}` : job.kind === "learn" ? isPromotion(job) ? `${num(job.count)} ${BRANCH[job.branch].name} đang lên bậc ${job.tier}` : `${num(job.count)} lính đang học ${BRANCH[job.branch].name}` : job.kind === "heal" ? `Đang chữa ${num(countTroops(job.troops))} lính` : job.kind === "research" ? `Đang nghiên cứu ${TECH[job.tech].name}` : "Đang học bậc lính mới";
       return { key: job.id, icon: "thoi_gian", title, note: job.startAt > now ? "Đang chờ tới lượt" : `Còn ${duration(Math.max(0, (job.endAt - now) / 1000))}`, open: () => setPanel(house === "ben" ? { kind: "dock" } : { kind: "building", building: house }) };
     }),
     ...units.filter(({ army, march }) => march || (army && "until" in army.task && army.task.until !== null)).map((unit): HubRow => ({
@@ -860,14 +860,14 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
         <DispatchPanel
           field={(panel.mission.crew ?? []).flatMap((id) => { const u = units.find((one) => one.id === id); return u?.army ? [{ id, name: unitName(u), army: u.army, note: doing(u, now) }] : []; })}
           onField={async (unitId) => {
-            const { raid, siege, boss, found, at } = panel.mission;
-            const ok = await run({ t: "march", unitId, ...(at ?? { x: panel.target.x, y: panel.target.y }), ...(raid && { raid }), ...(siege && { siege }), ...(boss && { boss }), ...(found && { found }) });
+            const { raid, plunder, siege, boss, found, at } = panel.mission;
+            const ok = await run({ t: "march", unitId, ...(at ?? { x: panel.target.x, y: panel.target.y }), ...(raid && { raid }), ...(plunder && { plunder }), ...(siege && { siege }), ...(boss && { boss }), ...(found && { found }) });
             if (ok) closePanel();
             return ok;
           }}
           full={tooMany(units.filter((u) => u.army && !u.army.garrison && (!u.army.ferry || u.army.cargo)).length, campRow(camp).armies)}
           camp={camp} player={player} x={toX} y={toY} found={panel.mission.found ?? false} site={panel.target.siteId ? client.sites.get(panel.target.siteId) ?? null : null}
-          foodCut={cutAt(toX, toY)} title={panel.mission.title} raid={panel.mission.raid ?? null} siege={panel.mission.siege ?? null} boss={panel.mission.boss ?? null}
+          foodCut={cutAt(toX, toY)} title={panel.mission.title} raid={panel.mission.raid ?? null} plunder={panel.mission.plunder ?? null} siege={panel.mission.siege ?? null} boss={panel.mission.boss ?? null}
           warning={panel.mission.boss ? null : middleWarning(camp, toX, toY, panel.mission.attacking ?? false, now)}
           tile={client.tile(toX, toY)} grounded={panel.mission.grounded ?? false} bases={[player.camp, ...outposts.filter((o) => o.readyAt <= now)]} fleet={panel.mission.fleet ?? false} dock={panel.mission.fleet ? dockNear(toX, toY) : null} busy={leading} now={now}
           pace={pace} run={run} onClose={closePanel} onTrain={() => setPanel(panel.mission.fleet ? { kind: "dock" } : { kind: "building", building: "trai_bo" })}
@@ -1073,6 +1073,10 @@ function TargetCard({ spiral, passes, seasonEndsAt, rings, target, site, flag, c
         <header><h2>{other.kind === "camp" ? "Trại" : other.kind === "ferry" ? "Thuyền chở quân" : afloat ? "Thuyền" : aloft ? "Quân bay" : "Quân"} của {name}</h2><CloseButton onClick={onClose} /></header>
         <OtherInfo other={other} ally={ally} camp={camp} player={player} run={run} />
         {battle ?? <DeclareCard tribute={tributes.find((t) => `camp:${t.payer.id}` === other.id || (t.payer.id === player.id && t.to.tag === other.tag)) ?? null} other={other} ally={ally} camp={camp} player={player} now={now} pace={pace} run={run} />}
+        {other.kind === "camp" && !siege && other.faction !== player.faction && !friendly(other.tag, ally) && isWarLand(other.x, other.y) && (other.camp?.safeUntil ?? 0) <= now && other.camp?.siege == null && <>
+          <p className="muted">Cướp trại: thắng đội giữ trại thì lính khiêng về phần của cải nằm ngoài Hố Trữ, được bao nhiêu tùy sức chở. Đánh liên tiếp được. Đi cướp thì mất khiên và bảo vệ người mới.</p>
+          <button className="primary" onClick={() => onDispatch({ title: `Cướp trại của ${name}`, plunder: other.id.slice("camp:".length), grounded: true, attacking: true, crew: ids(waiting) })}><Icon name="tan_cong" />Chọn quân đi cướp trại</button>
+        </>}
         {other.marked && <p className="warn">Người này đang mang Dấu Bội Ước vì đã phá một hiệp định.</p>}
         {enemy && !still && <p className="warn">Đạo này đang đi. Chờ nó đứng lại thì mới đánh được.</p>}
         {enemy && still && <button className="primary" onClick={() => onDispatch({ title: `Đánh ${afloat ? "thuyền" : aloft ? "quân bay" : "quân"} của ${name}`, raid: other.id, attacking: true, fleet: sail, crew: ids([...(sail ? boats : waiting), ...wings]) })}><Icon name="tan_cong" />{sail ? "Chọn thuyền đi đánh" : "Chọn quân đi đánh"}</button>}
@@ -1092,17 +1096,22 @@ function TargetCard({ spiral, passes, seasonEndsAt, rings, target, site, flag, c
   }
 
   if (site?.kind === "beast") {
-    const [count, tier] = BEAST_LEVELS[site.level - 1]!;
+    const [herd, tier] = BEAST_LEVELS[site.level - 1]!;
+    const count = site.alpha ? herd * ALPHA.troops : herd;
+    const limit = huntLimit(campScale(camp), camp.stats.bestBeast);
+    const locked = !site.alpha && !site.bandit && !site.busy && site.level > limit;
     const { like } = BEAST[site.beast];
     return (
       <div className="target">
         <header>{!site.bandit && <img src={`/hinh/${site.beast}.webp`} alt="" />}<h2>{foeName(site)} cấp {site.level}</h2><CloseButton onClick={onClose} /></header>
+        {site.alpha && <p className="warn">Bầy đầu đàn: phải ở trong liên minh và có ít nhất {ALPHA.players} người cùng đánh thì mới hạ được. Thắng được mảnh tướng.</p>}
+        {locked && <p className="warn">Bạn mới đánh được tới bầy cấp {limit}. Hạ một bầy cấp {limit} để mở cấp tiếp theo.</p>}
         {site.bandit && <p>Họ đói quá nên chặn đường cướp hàng. Đánh tan thì họ trở về làm dân.</p>}
         <p>{num(count)} {site.bandit ? "người" : "con"}, sức ngang lính bậc {tier}. Sợ {BRANCHES.filter((b) => BRANCH[b].beats.includes(like)).map((b) => BRANCH[b].name).join(", ")}.</p>
         <StatRow stats={beastStats(site.beast, tier)} />
         {!site.busy && <p className="muted">{beastOdds(camp, site, groundAt(tile, target.x, target.y), player.origin)}</p>}
         {!site.busy && <p className="muted">{counterHint(camp, site.beast, site.level, groundAt(tile, target.x, target.y))}</p>}
-        {site.busy ? <p className="warn">Đang có người đánh.</p> : <button className="primary" onClick={() => onDispatch({ ...plain, crew: ids([...waiting, ...wings]) })}><Icon name="tan_cong" />Chọn quân đi đánh</button>}
+        {site.busy ? <p className="warn">Đang có người đánh.</p> : <button className="primary" disabled={locked} onClick={() => onDispatch({ ...plain, crew: ids([...waiting, ...wings]) })}><Icon name="tan_cong" />Chọn quân đi đánh</button>}
       </div>
     );
   }
@@ -1190,7 +1199,7 @@ function beastOdds(camp: CampState, site: Extract<Site, { kind: "beast" }>, grou
   }
   const count = countTroops(crew);
   if (!count) return `Trại đang không còn lính rảnh. ${winText(camp, site.level)}`;
-  const result = fight({ troops: crew, hungry: isHungry(camp), ...campForce(camp) }, beastSide(site.beast, site.level), ground);
+  const result = fight({ troops: crew, hungry: isHungry(camp), ...campForce(camp) }, beastSide(site.beast, site.level, site.alpha), ground);
   if (result.won) return `Đem ${num(count)} lính ở trại: thắng, khoảng ${num(countTroops(result.fallen))} bị thương. ${winText(camp, site.level, { fallen: result.fallen, origin })}`;
   const late = !result.broke[0] && !result.broke[1];
   return `Đem ${num(count)} lính ở trại (chưa tính tướng): thua${late ? `, vì không hạ được bầy trong ${tuning().rules.maxBeats} nhịp` : ""}. ${winText(camp, site.level)}`;
@@ -1268,7 +1277,7 @@ function doing({ army, march }: OwnUnit, now: number): string {
   if (!army) return march ? `Đang dò, còn ${left}` : "Đứng yên";
   const { task, load } = army;
   if (task.kind === "wreck") return march ? `Đi phá bến địch, còn ${left}` : "Đang phá bến địch";
-  if (task.kind === "return") return `${load ? `Mang ${num(load.amount)} ${GOOD_NAME[load.resource].toLowerCase()}${load.gems ? ` và ${load.gems} ngọc` : ""} về` : "Đang về"}, còn ${left}`;
+  if (task.kind === "return") return `${load ? `Mang ${num(load.amount)} ${GOOD_NAME[load.resource].toLowerCase()}${load.spoils ? " cùng của cướp" : ""}${load.gems ? ` và ${load.gems} ngọc` : ""} về` : "Đang về"}, còn ${left}`;
   if (task.kind === "found") return `Đi dựng doanh trại, còn ${left}`;
   if (task.kind === "pass") return march ? `Đi tới ${PASS_NAME[task.ring]}, còn ${left}` : `Đang đóng ở ${PASS_NAME[task.ring]}`;
   if (task.kind === "rest") return march ? `Về doanh trại, còn ${left}` : (task.since ?? 0) > now ? `Đang dựng doanh trại, còn ${duration((task.since! - now) / 1000)}` : `Đang nghỉ trong doanh trại${countTroops(army.wounded) ? ", chữa thương" : ""}`;
@@ -1281,6 +1290,7 @@ function doing({ army, march }: OwnUnit, now: number): string {
   }
   if (task.kind === "boss") return march ? `Đi đánh ${BOSS[task.code].name}, còn ${left}` : `Đang ở chỗ ${BOSS[task.code].name}`;
   if (task.kind === "camp") return march ? `Tới chỗ vây trại, còn ${left}` : "Đang ở chỗ vây trại";
+  if (task.kind === "plunder") return march ? `Đi cướp trại, còn ${left}` : "Đang ở cổng trại địch";
   if (task.kind === "raid") return march ? `Đi đánh quân địch, còn ${left}` : "Đang vào trận";
   const battling = (battle: BattleView, since: number, until: number) => {
     const { counts } = battleAt(battle, since, until, now);

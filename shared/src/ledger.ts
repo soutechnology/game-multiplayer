@@ -128,8 +128,8 @@ export function pointsOf(changes: Holdings): { up: number; down: number } {
 /** Việc máy chủ tự làm, không phải lệnh người chơi vừa bấm. */
 export type AutoWhy =
   | "tu_nhien" | "viec_xong" | "ve_trai" | "toi_noi" | "xong_viec_ngoai" | "danh_thu" | "danh_nguoi" | "trinh_sat" | "co_mat" | "giu_co" | "giu_rao" | "tin_bao" | "vao_tran"
-  | "quang_cao" | "nhan_vien_tro" | "nhan_hang" | "giao_hang" | "tra_hang" | "tra_coc" | "den_coc" | "cuop_hang" | "bi_cuop_hang" | "cong_nop" | "mat_trai" | "huy_trai" | "thuong_trum" | "trum_doi_cho" | "cong_ai" | "thuong_ai"
-  | "thien_tai" | "sau_thien_tai" | "tra_do_phong" | "dich_benh" | "qua" | "nuoc_dang" | "sunk";
+  | "quang_cao" | "nhan_vien_tro" | "nhan_hang" | "giao_hang" | "tra_hang" | "tra_coc" | "den_coc" | "cuop_hang" | "cuop_trai" | "bi_cuop_hang" | "cong_nop" | "mat_trai" | "huy_trai" | "thuong_trum" | "trum_doi_cho" | "cong_ai" | "thuong_ai"
+  | "tran_lien_minh" | "thien_tai" | "sau_thien_tai" | "tra_do_phong" | "dich_benh" | "qua" | "nuoc_dang" | "sunk";
 export type Why = Command["t"] | AutoWhy;
 
 /** Thứ được phép tăng nhờ việc này. Việc khác mà tăng là sổ có chuyện, vì không có nguồn nào hợp lệ. */
@@ -147,7 +147,7 @@ export const WHY: Partial<Record<Why, WhyInfo>> = {
   // Lệnh người chơi bấm
   build: { name: "Dựng nhà" }, upgrade: { name: "Nới nhà" }, finish: { name: "Bấm xong ngay" }, place: { name: "Dời nhà" },
   train: { name: "Luyện lính" }, learn: { name: "Cho lính học lên quân vùng" }, promote: { name: "Nâng bậc lính cũ" }, cancel: { name: "Hủy mẻ đang luyện", gains: ["tai_nguyen"], free: true },
-  speedup: { name: "Dùng phút rút ngắn" }, dismiss: { name: "Cho lính về làm dân" }, heal: { name: "Chữa thương" }, study: { name: "Học bậc lính" },
+  speedup: { name: "Dùng phút rút ngắn" }, dismiss: { name: "Cho lính về làm dân" }, heal: { name: "Chữa thương" }, study: { name: "Học bậc lính" }, research: { name: "Nghiên cứu ở Hang Bí Truyền" }, oathTrain: { name: "Luyện kỹ năng liên minh" },
   leaderUnlock: { name: "Chiêu mộ tướng", gains: ["tuong"] }, leaderSkill: { name: "Nâng kỹ năng tướng", gains: ["tuong"] }, leaderGround: { name: "Đổi đất quen của tướng" }, leaderPairs: { name: "Cài cặp tướng" },
   gearWear: { name: "Đổi trang bị cho tướng" }, gearPick: { name: "Chọn loại trang bị", gains: ["trang_bi"] }, gearBreak: { name: "Tách trang bị ra mảnh", gains: ["trang_bi"] }, gearTrade: { name: "Đổi mảnh lấy trang bị", gains: ["trang_bi"] },
   carve: { name: "Khắc cấp nghề", gains: ["nghe"] }, quirk: { name: "Chọn nét riêng" }, quirkReset: { name: "Đặt lại nét riêng" }, tidy: { name: "Thu tài nguyên và dọn bãi", gains: ["tai_nguyen"], free: true }, resplit: { name: "Chia lại cấp nghề", gains: ["nghe"] },
@@ -161,7 +161,7 @@ export const WHY: Partial<Record<Why, WhyInfo>> = {
   wharfBuild: { name: "Dựng Bến Chở Quân" }, ferryBuild: { name: "Đóng Thuyền Chở Quân" }, sunk: { name: "Thuyền chở quân bị đánh chìm" }, board: { name: "Lên thuyền" }, land: { name: "Xuống thuyền" }, strike: { name: "Nhổ doanh trại", gains: ["tai_nguyen"] }, relocate: { name: "Dời trại" }, moveOrderCraft: { name: "Chế Lệnh Dời Trại", gains: ["lenh_doi"] },
   pass: { name: "Ra lệnh công ải" }, passAllow: { name: "Duyệt hội qua ải" }, bossFace: { name: "Đổi mặt đánh trùm" }, bossRest: { name: "Nghe trùm kể" }, bossSupply: { name: "Tiếp tế đánh trùm" }, bossGrab: { name: "Cướp hàng trên mai cua", gains: ["tai_nguyen"] },
   allyCreate: { name: "Lập liên minh" }, allyGive: { name: "Góp kho liên minh" }, allyAid: { name: "Gửi viện trợ cho đồng minh", passes: true }, allyHelp: { name: "Giúp việc cho đồng minh" },
-  allyJoin: { name: "Vào liên minh" }, allyAnswer: { name: "Duyệt người vào liên minh" },
+  allyJoin: { name: "Vào liên minh" }, tran_lien_minh: { name: "Trần kỹ năng liên minh đổi" }, allyAnswer: { name: "Duyệt người vào liên minh" },
   tradeOffer: { name: "Treo hàng để đổi" }, tradeAccept: { name: "Đổi hàng ở chợ", gains: ["tai_nguyen"], passes: true, free: true }, tradeDrop: { name: "Rút lời đổi hàng", gains: ["tai_nguyen"], free: true }, tradeEnd: { name: "Thôi hiệp định giao thương", gains: ["tai_nguyen"], free: true },
   siegeDeclare: { name: "Tuyên chiến" }, siegeAnswer: { name: "Trả lời xin hàng" }, siegePlea: { name: "Xin hàng" },
   flameJob: { name: "Dùng Lửa Thiêng rút ngắn" }, flameStudy: { name: "Học bậc lính bằng Lửa Thiêng" }, flameLeader: { name: "Dùng Lửa Thiêng cho tướng", gains: ["tuong"] },
@@ -178,7 +178,7 @@ export const WHY: Partial<Record<Why, WhyInfo>> = {
   nhan_vien_tro: { name: "Nhận viện trợ", gains: ["tai_nguyen"], passes: true }, nhan_hang: { name: "Nhận hàng đổi", gains: ["tai_nguyen"], passes: true, free: true },
   giao_hang: { name: "Giao hàng theo hiệp định", gains: ["tai_nguyen"], free: true }, tra_hang: { name: "Hàng treo được trả lại", gains: ["tai_nguyen"], free: true }, tra_coc: { name: "Trả lại tiền cọc", gains: ["tai_nguyen"], free: true },
   den_coc: { name: "Bội ước, tiền cọc về bên kia", gains: ["tai_nguyen"], passes: true, free: true },
-  cuop_hang: { name: "Cướp đoàn hàng" }, bi_cuop_hang: { name: "Đoàn hàng bị chặn" },
+  cuop_hang: { name: "Cướp đoàn hàng" }, cuop_trai: { name: "Cướp trại" }, bi_cuop_hang: { name: "Đoàn hàng bị chặn" },
   cong_nop: { name: "Cống nộp sau khi đầu hàng", gains: ["tai_nguyen"], passes: true }, mat_trai: { name: "Trại bị chiếm" }, huy_trai: { name: "Trại bị hủy, bên thắng chia của", gains: ["tai_nguyen"], passes: true },
   thuong_trum: { name: "Thưởng đánh trùm", gains: [...HUNT, "trang_bi", "lenh_doi"] }, trum_doi_cho: { name: "Trùm đổi chỗ" },
   cong_ai: { name: "Công ải" }, thuong_ai: { name: "Thưởng và cống từ cửa ải", gains: ["tai_nguyen", "phut"] },

@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { BUILDINGS, SITES, countTroops, levelRow, soldiersTotal, walkableFrom, type Building, type Site } from "@game/shared";
+import { BUILDINGS, SITES, countTroops, levelRow, soldiersTotal, walkableFrom, type Building, type Site, homeDepth, type Report } from "@game/shared";
 import { landOwner } from "../src/sites.ts";
 import { app, beyondStart, boot, Device, reboot, register, sql, terrainNow } from "./device.ts";
 
@@ -247,8 +247,8 @@ describe("ra bản đồ", () => {
     if (node.kind !== "node") throw new Error("Không có bãi gỗ");
     expect(await device.command({ t: "dispatch", troops: { "vach_da:1": 50 }, x: node.x, y: node.y })).toBeNull();
     const unit = army(device)!;
-    const food = unit.army!.food;
-    expect(food).toBeGreaterThan(0);
+    // Ra quân không trừ trước thức ăn.
+    expect(unit.army!.food).toBe(0);
     await reboot(async () => {}, 2_000);
 
     const again = await Device.join(token);
@@ -256,7 +256,10 @@ describe("ra bản đồ", () => {
     await again.until(() => again.all("report").length > 0 || again.all("welcome")[0]!.reports.length > 0, 90_000);
     const report = again.all("report")[0]?.report ?? again.all("welcome")[0]!.reports[0]!;
     // Hải Đăng mạnh về gỗ: 50 Vách Da, sức chở 1,2, mang 600 điểm, cộng 30%.
-    expect(report).toMatchObject({ kind: "gather", resource: "go", amount: 780, round: 1 });
+    expect(report).toMatchObject({ kind: "gather", resource: "go", round: 1 });
+    // Bãi càng gần tâm càng được thêm.
+    const deep = 1 + SITES.depthGather * homeDepth(node.x, node.y);
+    expect(Math.abs((report as Extract<Report, { kind: "gather" }>).amount - 780 * deep)).toBeLessThanOrEqual(1);
     expect(again.camp.stats.trips).toBe(1);
     const left = again.sites.get(node.id);
     expect(left && left.kind === "node" && left.points).toBe(node.points - 600);
@@ -353,7 +356,7 @@ describe("dữ liệu cũ và luật xuất quân", () => {
     const device = await Device.join(token);
     device.send(whole);
     await device.until(() => device.sites.size > 0 && device.all("cells").length > 0);
-    const beast = nearest(device, home, (s) => s.kind === "beast");
+    const beast = nearest(device, home, (s) => s.kind === "beast" && s.level === 1 && !s.alpha);
     const go = (count: number) => device.command({ t: "dispatch", troops: { "vach_da:1": count }, x: beast.x, y: beast.y });
     expect(await go(301)).toMatch(new RegExp(`${levelRow(1).capacity} lính`));
     expect(await go(100)).toBeNull();

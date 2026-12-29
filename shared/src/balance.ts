@@ -88,7 +88,7 @@ export const BUILDING: Record<Building, { name: string; craft?: "hai_luom" | "sa
   trai_ky: { name: "Bãi Thuần Thú", craft: "san_danh", marks: 10, cost: 0.25, size: 3, at: [16, 11], use: "Luyện lính cưỡi thú." },
   benh_xa: { name: "Lều Lá Thuốc", craft: "quay_quan", marks: 2, cost: 0.2, size: 3, at: [1, 11], use: "Chỗ nằm cho lính bị thương sau trận." },
   kho: { name: "Hố Trữ", craft: "hai_luom", marks: 5, cost: 0.15, size: 3, at: [1, 6], use: "Phần của cải không ai cướp được khi có đánh nhau giữa người chơi." },
-  hoc_vien: { name: "Vòng Kể Chuyện", craft: "che_tac", marks: 6, cost: 0.5, size: 3, at: [16, 6], use: "Học bậc lính mới. Vòng càng lớn thì học càng nhanh." },
+  hoc_vien: { name: "Hang Bí Truyền", craft: "che_tac", marks: 6, cost: 0.5, size: 3, at: [16, 6], use: "Học bậc lính và nghiên cứu kỹ năng tăng sức mạnh. Hang càng lớn thì học càng nhanh." },
   nha_lien_minh: { name: "Lửa Hội", craft: "quay_quan", marks: 4, single: true, cost: 0.15, size: 3, at: [5, 14], use: "Nơi gặp gỡ đồng minh. Bấm nút Liên minh ở cuối màn hình để lập hoặc vào liên minh." },
   dai_tuong: { name: "Đá Khắc Tên", craft: "do_duong", marks: 8, single: true, cost: 0.15, size: 3, at: [12, 15], use: "Nơi chiêu mộ tướng và rèn kỹ năng cho họ." },
   vach_to: { name: "Vách Tổ", craft: "san_danh", marks: 24, cost: 0.25, size: 3, at: [12, 10], use: "Vách đá cho thú bay làm tổ. Luyện quân bay ở đây." },
@@ -323,7 +323,7 @@ export const PEOPLE = {
   /** Hết thức ăn mà lính nhiều hơn dân: cứ demobHours giờ có demobShare số lính trong trại về làm dân, bậc thấp đi trước. */
   demobHours: 6, demobShare: 0.05,
   warnHours: [24, 12],
-  rationHours: 48, holdHours: 12, starvedRetreatHours: 12,
+  starvedRetreatHours: 12,
 } as const;
 
 
@@ -363,7 +363,7 @@ export const BEAST_LEVELS: readonly (readonly [count: number, tier: Tier])[] = [
   [840, 2], [820, 3], [980, 3], [1160, 3], [1360, 3],
 ];
 /** Thưởng thắng bầy cấp 1. Mỗi cấp thêm rich phần tài nguyên của cấp 1, điểm nghề và kinh nghiệm tăng thêm growth mỗi cấp. Lần đầu hạ một cấp mới được gấp đôi tài nguyên và thêm firstMinutes phút. */
-export const BEAST_REWARD = { trips: 0.12, minutes: 2, share: { luong: 0.6, go: 0.4 } as Partial<Bag>, rich: 0.6, growth: 0.25, firstMinutes: 5 } as const;
+export const BEAST_REWARD = { trips: 0.12, minutes: 2, share: { luong: 0.6, go: 0.4 } as Partial<Bag>, rich: 0.9, growth: 0.25, firstMinutes: 5 } as const;
 /** Phần thưởng của một bầy. scale: nhân vào điểm nghề và kinh nghiệm tướng. */
 export const beastReward = (level: number, first: boolean) => ({
   trips: BEAST_REWARD.trips * (1 + (level - 1) * BEAST_REWARD.rich) * (first ? 2 : 1),
@@ -373,9 +373,46 @@ export const beastReward = (level: number, first: boolean) => ({
 
 // ------------------------------------------------------------------ Bản đồ
 
+/**
+ * Bầy thú và bãi ở vùng nhà đổi theo trại đứng gần nhất, trong reach ô.
+ * Bầy quanh một mức vừa sức (huntCentre): weak phần số bầy yếu hơn 2 đến 3 cấp, strong phần mạnh hơn 2 đến 3 cấp, còn lại lệch tối đa 1 cấp.
+ * Trại dưới cỡ from và chưa hạ được bầy cấp proven thì đất giữ nguyên. Bãi chỉ lên cấp: một cấp cho mỗi node cỡ trại, lệch tối đa 1, chừa lại keep phần ở cấp gốc.
+ */
+export const NEARBY = { reach: 60, from: 8, proven: 5, weak: 0.15, strong: 0.15, beast: 0.6, node: 5, keep: 0.15 } as const;
+
+/** Mức bầy mà cỡ trại này được coi là đánh được, 0 với trại còn nhỏ. */
+const campCentre = (scale: number) => (scale < NEARBY.from ? 0 : Math.round(scale * NEARBY.beast));
+/** Cấp bầy vừa sức: theo cỡ trại, hoặc theo bầy lớn nhất đã hạ nếu cao hơn. */
+export const huntCentre = (scale: number, best: number) => Math.max(campCentre(scale), best);
+/** Cấp bầy lớn nhất được phép đánh: hơn bầy lớn nhất đã hạ một cấp. Trại lớn được mở sẵn tới mức vừa sức. */
+export const huntLimit = (scale: number, best: number) => Math.max(best + 1, campCentre(scale));
+
+/** Cấp của một chỗ theo trại gần nhất. keep và roll là hai số ngẫu nhiên cố định của chỗ đó, từ 0 tới dưới 1. */
+export function nearbyLevel(kind: "beast" | "node", base: number, scale: number, best: number, keep: number, roll: number): number {
+  if (kind === "node") {
+    if (scale < NEARBY.from || keep < NEARBY.keep) return base;
+    return Math.max(base, Math.min(SITES.nodePoints.length, Math.ceil(scale / NEARBY.node) - 1 + Math.floor(roll * 3)));
+  }
+  if (scale < NEARBY.from && best < NEARBY.proven) return base;
+  const [from, count] = keep < NEARBY.weak ? [-3, 2] : keep >= 1 - NEARBY.strong ? [2, 2] : [-1, 3];
+  return Math.max(1, Math.min(BEAST_LEVELS.length, huntCentre(scale, best) + from + Math.floor(roll * count)));
+}
+
+/**
+ * Bầy đầu đàn: share phần số bầy ở vùng nhà, đông gấp troops lần, chỉ hội viên liên minh đánh được và thắng khi có ít nhất players người cùng đánh.
+ * Người thắng được trips lần thưởng tài nguyên, và trận đầu trong ngày được thêm mảnh tướng.
+ */
+export const ALPHA = { share: 0.03, troops: 3, level: 8, above: 2, players: 2, trips: 3, shards: { su_thi: 6, huyen_thoai: 2 }, backHours: 8 } as const;
+
+/** Vùng nhà càng vào gần tâm càng giàu: 0 ở mép ngoài, 1 ở ranh giới với vùng giữa. */
+export const homeDepth = (x: number, y: number) => Math.max(0, Math.min(1, (SITES.outerRadius - Math.hypot(x, y)) / (SITES.outerRadius - SITES.homeRadius)));
 export const SITES = {
   /** Vùng nhà nằm ngoài bán kính này. Các vành trong mở ở bước sau nên chưa có gì. */
   homeRadius: 470,
+  /** Mép ngoài của vùng nhà ban đầu, dùng để tính độ sâu. */
+  outerRadius: 680,
+  /** Ở mép trong của vùng nhà, cấp bầy và bãi nghiêng về cao hơn chừng này, và mỗi chuyến thu thập được thêm phần này. */
+  depthLevel: 0.25, depthGather: 0.25,
   tilesPerNode: 80, tilesPerBeast: 110,
   /** Không đặt gì sát trại người chơi. */
   campClearing: 5,

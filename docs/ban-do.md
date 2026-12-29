@@ -43,6 +43,15 @@ Mỗi vùng đáy cạn nằm giữa hai phe, nên phe nào cũng có hai láng 
 | 3. Đáy cạn | Ngày 29 | 170 đến 295 | 36.000 | 26 đến 35 | 500 | 350 | Có |
 | 4. Rốn Nước | Ngày 50 | 0 đến 120 | 45.000 | 36 đến 40 | 300 | 200 | Có |
 
+### Quái và mỏ quanh trại
+
+> ✅ Đã có trong game. Con số là đề xuất, chưa cân bằng qua chơi thật.
+
+- **Theo trại đứng gần:** trong 60 ô quanh trại cỡ 8 trở lên (hoặc đã hạ bầy cấp 5), khoảng 70% bầy vừa sức, 15% yếu hơn 2 đến 3 cấp, 15% mạnh hơn 2 đến 3 cấp. Mức vừa sức là 0,6 lần cỡ trại, hoặc bầy lớn nhất đã hạ nếu cao hơn. Bãi tài nguyên lên cấp theo cỡ trại. Hai trại ở gần nhau thì mỗi chỗ theo trại gần nó hơn.
+- **Mở cấp:** đánh được cao hơn bầy lớn nhất đã hạ một cấp. Trại lớn được mở sẵn tới mức 0,6 lần cỡ trại. Thưởng mỗi cấp thêm 90% phần của cấp 1.
+- **Bầy đầu đàn:** khoảng 3% số bầy, đông gấp ba. Phải ở trong liên minh và có ít nhất 2 người cùng đánh, một mình thắng thì bầy chạy thoát. Thưởng tài nguyên gấp ba cho mỗi người, trận đầu trong ngày thêm 6 mảnh sử thi và 2 mảnh huyền thoại. Mọc lại sau 8 giờ.
+- **Càng vào gần tâm càng giàu:** ở vùng nhà, bầy và bãi gần ranh giới PvP có cấp cao hơn, mỗi chuyến thu thập được thêm tới 25%. Vành trong chưa có bầy thú, chỉ có mỏ lớn.
+
 ### Vùng an toàn và vùng PvP
 
 > 🟡 Đã có ranh giới 470 ô: ngoài không đánh được, trong đánh được đạo quân và cột cờ. Mỏ lớn và vây trại cũng đã có.

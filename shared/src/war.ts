@@ -147,10 +147,9 @@ export interface WarState {
   /** Cỡ nhà lớn nhất từng có trước khi trại bị hủy. Nới lại tới cỡ đó thì rẻ và nhanh hơn. */
   best: Partial<Record<Building, number>>;
   gemWeek: number; gemGot: number;
-  lootDay: number; lootPoints: number;
 }
 export const peacefulWar = (): WarState => ({
-  newbieUntil: 0, shieldUntil: 0, razedAt: null, exileUntil: 0, truces: {}, occupied: false, best: {}, gemWeek: 0, gemGot: 0, lootDay: 0, lootPoints: 0,
+  newbieUntil: 0, shieldUntil: 0, razedAt: null, exileUntil: 0, truces: {}, occupied: false, best: {}, gemWeek: 0, gemGot: 0,
 });
 
 /** Trại chưa bị đánh được tới lúc nào, 0 nếu không có gì che chở. */
@@ -176,21 +175,7 @@ export function takeGems(camp: CampState, gems: number, now: number, pace: numbe
   return got;
 }
 
-export const LOOT = { share: 0.5, tripsPerDay: 1, razeTrips: 3 } as const;
-/** Hôm nay còn nhận được bao nhiêu điểm từ cướp và cống nạp. */
-export const lootRoom = (camp: CampState, day: number) =>
-  Math.max(0, campRow(camp).trip * LOOT.tripsPerDay - (camp.war.lootDay === day ? camp.war.lootPoints : 0));
-/** Nhận của cướp được trong mức trần ngày, trả về phần thật sự nhận. */
-export function takeLoot<B extends Goods>(camp: CampState, bag: B, now: number, pace: number): B {
-  const day = gameDay(now, pace);
-  const points = bagPoints(bag);
-  if (points <= 0) return {} as B;
-  const k = Math.min(1, lootRoom(camp, day) / points);
-  const got = Object.fromEntries(Object.entries(bag).map(([good, n]) => [good, Math.floor(n * k)] as const).filter(([, n]) => n > 0)) as B;
-  camp.war.lootPoints = (camp.war.lootDay === day ? camp.war.lootPoints : 0) + bagPoints(got);
-  camp.war.lootDay = day;
-  return got;
-}
+export const LOOT = { share: 0.5, razeTrips: 3 } as const;
 
 export const VAULT = { trips: 2, price: 0.5, foodHours: 12 } as const;
 /**
@@ -207,6 +192,13 @@ export function safeStock(camp: CampState, resource: Resource): number {
   const share = buildingShare(camp, "kho") * working(camp, "kho") * (1 + quirk(camp, "ho_sau") + quirk(camp, "kho_hai_tang"));
   const held = vaultHold(camp, resource, share);
   return resource === "luong" ? Math.max(held, ratesPerHour(camp).eaten * VAULT.foodHours) : held;
+}
+
+/** Của cải lấy được khi cướp trại: phần nằm ngoài Hố Trữ, chia đều theo từng loại cho vừa sức chở `room` điểm. */
+export function plunderBag(camp: CampState, room: number): Partial<Bag> {
+  const open = Object.fromEntries(RESOURCES.map((r) => [r, Math.max(0, stockWithYard(camp, r) - safeStock(camp, r))])) as Bag;
+  const k = Math.min(1, room / Math.max(1, bagPoints(open)));
+  return Object.fromEntries(RESOURCES.map((r) => [r, Math.floor(open[r] * k)] as const).filter(([, n]) => n > 0));
 }
 
 // ------------------------------------------------------------------ Vây trại
@@ -319,7 +311,7 @@ export function razeCamp(camp: CampState, now: number, pace: number): Partial<Ba
     if (job.kind === "heal") addTroops(camp.wounded, job.troops);
     if (job.kind === "learn") addTroops(camp.troops, job.from);
   }
-  camp.jobs = camp.jobs.filter((j) => j.kind === "study");
+  camp.jobs = camp.jobs.filter((j) => j.kind === "study" || j.kind === "research");
   Object.assign(camp.nature, { damaged: [], repair: {}, repairUntil: null });
   delete war.walls;
   Object.assign(war, {

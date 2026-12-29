@@ -1,7 +1,7 @@
 import { useContext, useState } from "react";
 import { tuning,
   BEAST, BOSS_RULE, BRANCH, GATHER, GENERAL, NAVY, Tile, tripMinutes, GROUND_NAME, POINTS, GOOD_NAME, isMaterial, materialHaul,
-  beastSide, carryPoints, countTroops, inReach, RING, campForce, campRow, campScale, fight, gameDay, gatherBonus, homeFaction, ringAt, isHungry, loadOf, loadPower, marchBoost, isWarLand, marchPace, matchup, parseTroop, UNIT_STATS,
+  beastSide, homeDepth, SITES, carryPoints, countTroops, inReach, RING, campForce, campRow, campScale, fight, gameDay, gatherBonus, homeFaction, ringAt, isHungry, loadOf, loadPower, marchBoost, isWarLand, marchPace, matchup, parseTroop, UNIT_STATS,
   flightRange, forceOfRole, fullestSquad, strongestSquad, leaderBusy, ownedLeaders, groundAt, leadSide, leaderFor, nenOf, shareOf, squadProblem, shoreReach, squadSpeed,
   type Army, type CampState, type General, type Ground, type Lead, type PlayerInfo, type Site, type Troops,
   isShooter,
@@ -16,7 +16,7 @@ import { OUT_OF_REACH, BoostContext, Icon, Sheet, Slider, duration, num, type Ru
 import { firstPair, readyLead } from "./officers.ts";
 import { SHORE_HINT } from "./shore.ts";
 
-interface Props { camp: CampState; player: PlayerInfo; x: number; y: number; found: boolean; site: Site | null; foodCut: number; title: string | null; raid: string | null; siege: { id: string; face: number } | null; boss: { id: string; face: number } | null; warning: string | null; tile: number | undefined; fleet: boolean; /** Việc phải đứng dưới đất, quân bay không làm được. */ grounded: boolean; /** Trại và các doanh trại đã dựng xong, quân bay chỉ đi được quanh đây. */ bases: readonly { x: number; y: number }[]; dock: { x: number; y: number } | null; busy: readonly General[]; now: number; pace: number; run: Run; onClose: () => void; onTrain: () => void; /** Các đạo đang ở ngoài cũng đi được việc này. */ field: readonly FieldArmy[]; onField: (unitId: string) => Promise<boolean>; /** Đã hết lượt lập đạo mới thì ghi lý do. */ full: React.ReactNode }
+interface Props { camp: CampState; player: PlayerInfo; x: number; y: number; found: boolean; site: Site | null; foodCut: number; title: string | null; raid: string | null; plunder: string | null; siege: { id: string; face: number } | null; boss: { id: string; face: number } | null; warning: string | null; tile: number | undefined; fleet: boolean; /** Việc phải đứng dưới đất, quân bay không làm được. */ grounded: boolean; /** Trại và các doanh trại đã dựng xong, quân bay chỉ đi được quanh đây. */ bases: readonly { x: number; y: number }[]; dock: { x: number; y: number } | null; busy: readonly General[]; now: number; pace: number; run: Run; onClose: () => void; onTrain: () => void; /** Các đạo đang ở ngoài cũng đi được việc này. */ field: readonly FieldArmy[]; onField: (unitId: string) => Promise<boolean>; /** Đã hết lượt lập đạo mới thì ghi lý do. */ full: React.ReactNode }
 
 export interface FieldArmy { id: string; name: string; army: Army; note: string }
 
@@ -25,11 +25,11 @@ function suggest(camp: CampState, site: Site | null, ground: Ground | undefined,
   const home = Object.fromEntries(Object.entries(camp.troops).filter(([key]) => fits(key)));
   const { capacity } = campRow(camp);
   if (site?.kind === "node") return fullestSquad(home, capacity, site.mine?.sea ? { branch: "thuyen_khoet", gain: NAVY.fishing } : undefined);
-  const foe = site?.kind === "beast" ? beastSide(site.beast, site.level) : null;
+  const foe = site?.kind === "beast" ? beastSide(site.beast, site.level, site.alpha) : null;
   return strongestSquad(home, capacity, foe ? (key) => matchup(key, foe, ground) : undefined);
 }
 
-export function DispatchPanel({ camp, player, x, y, found, site, foodCut, title: mission, raid, siege, boss, warning, tile, fleet: sail, grounded, bases, dock, busy: away, now, pace, run, onClose, onTrain, field, onField, full }: Props) {
+export function DispatchPanel({ camp, player, x, y, found, site, foodCut, title: mission, raid, plunder, siege, boss, warning, tile, fleet: sail, grounded, bases, dock, busy: away, now, pace, run, onClose, onTrain, field, onField, full }: Props) {
   const ground = boss ? undefined : groundAt(tile, x, y);
   const airborne = (key: string) => forceOfRole(BRANCH[parseTroop(key).branch].role) === "khong";
   const canFly = !grounded && !found && !siege && !boss && site?.kind !== "node" && Object.keys(camp.troops).some(airborne);
@@ -70,7 +70,7 @@ export function DispatchPanel({ camp, player, x, y, found, site, foodCut, title:
   const count = countTroops(picked);
   const lead = leadSide(camp, leaders ?? undefined, now, pace, picked);
   /** Tướng đi một mình: đánh và đi lại được, nhưng không khiêng đồ, không vây trại và không đánh trùm. */
-  const canSolo = !fleet && !flying && !volley && !siege && !boss && site?.kind !== "node";
+  const canSolo = !fleet && !flying && !volley && !plunder && !siege && !boss && site?.kind !== "node";
   const solo = canSolo && count === 0 && leaders !== null;
   const speed = (count || solo ? squadSpeed(picked, leaders ?? undefined) : UNIT_STATS.army.speed) * (1 + nenOf(lead, "ma_phi_van")) * (1 + marchBoost(camp, isWarLand(x, y)));
   const from = (fleet ? dock : null) ?? { x: player.camp.x, y: player.camp.y + 2 };
@@ -88,7 +88,7 @@ export function DispatchPanel({ camp, player, x, y, found, site, foodCut, title:
   const send = async () => {
     if (outlook?.tone === "bad" && !sure) return setSure(true);
     setBusy(true);
-    if (await run({ t: "dispatch", troops: picked, x, y, ...(raid && { raid }), ...(siege && { siege }), ...(boss && { boss }), ...(leaders && { leaders }), ...(found && { found }) })) onClose();
+    if (await run({ t: "dispatch", troops: picked, x, y, ...(raid && { raid }), ...(plunder && { plunder }), ...(siege && { siege }), ...(boss && { boss }), ...(leaders && { leaders }), ...(found && { found }) })) onClose();
     else setBusy(false);
   };
   let outlook: { text: string; tone: string } | null = null;
@@ -97,7 +97,7 @@ export function DispatchPanel({ camp, player, x, y, found, site, foodCut, title:
   /** Thiệt hại và phần thưởng khi biết trước là thắng. */
   let preview = "";
   if (site?.kind === "beast" && (count || solo)) {
-    const result = fight({ troops: picked, hungry: isHungry(camp), ...campForce(camp), ...(lead && { lead }) }, beastSide(site.beast, site.level), ground);
+    const result = fight({ troops: picked, hungry: isHungry(camp), ...campForce(camp), ...(lead && { lead }) }, beastSide(site.beast, site.level, site.alpha), ground);
     outlook = solo ? (!result.won ? { text: "Quá sức một mình tướng. Hãy cho lính đi cùng.", tone: "bad" } : { text: `Tướng thắng được, mất khoảng ${num(result.loss * 100)}% máu.`, tone: result.loss < 0.35 ? "good" : "mid" })
       : !result.won ? { text: "Quá sức, đạo này sẽ vỡ trận.", tone: "bad" }
       : result.left / count > 0.8 ? { text: "Nắm chắc phần thắng.", tone: "good" } : { text: "Thắng được nhưng nhiều người bị thương.", tone: "mid" };
@@ -115,7 +115,7 @@ export function DispatchPanel({ camp, player, x, y, found, site, foodCut, title:
     const ring = site.mine ? ringAt(x, y) : null;
     haul = {
       gems: ring ? Math.floor(RING[ring].gems * (points / trip) * share + 1e-6) : 0,
-      amount: isMaterial(site.resource) ? materialHaul(camp, points) * share : (points * share * gatherBonus(camp, player.origin, ring ? null : homeFaction(x, y), site.resource) * (site.resource === "luong" ? 1 - foodCut : 1) * (ring ? RING[ring].trip : 1) * (site.mine?.sea ? 1 + NAVY.fishing * shareOf(picked, "thuyen_khoet") : 1)) / POINTS[site.resource],
+      amount: isMaterial(site.resource) ? materialHaul(camp, points) * share : (points * share * gatherBonus(camp, player.origin, ring ? null : homeFaction(x, y), site.resource) * (site.resource === "luong" ? 1 - foodCut : 1) * (ring ? RING[ring].trip : 1 + SITES.depthGather * homeDepth(x, y)) * (site.mine?.sea ? 1 + NAVY.fishing * shareOf(picked, "thuyen_khoet") : 1)) / POINTS[site.resource],
       seconds: ((points / trip) * tripMinutes(campScale(camp)) * 60) / pace / (1 + boost("khai_thac", site)) };
   }
 

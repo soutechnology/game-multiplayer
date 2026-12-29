@@ -215,10 +215,10 @@ export class Bosses {
   private beat(b: Live, units: readonly [Player, Unit][], now: number, dt: number): void {
     const byPlayer = new Map<Player, { unit: string; face: number; rate: number }[]>();
     for (const [player, { id: unit, army }] of units) {
-      const { leaders, troops, food } = army!;
+      const { leaders, troops } = army!;
       const task = army!.task as BossTask;
       const lead = 1 + (leaders ? BOSS_RULE.chief + (leaders.deputy ? BOSS_RULE.deputy : 0) + gearShare(player.state.leaders.gear.worn[leaders.chief], "vu_khi") : 0);
-      const strength = might(troops) * campForce(player.state).power * (isHungry(player.state) || food < 0 ? 0.9 : 1);
+      const strength = might(troops) * campForce(player.state).power * (isHungry(player.state) ? 0.9 : 1);
       const rate = Math.min(BOSS_RULE.army, strength / b.reference) * lead;
       byPlayer.set(player, [...(byPlayer.get(player) ?? []), { unit, face: task.face, rate }]);
     }
