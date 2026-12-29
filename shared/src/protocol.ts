@@ -5,7 +5,7 @@ import type { FlameRules } from "./flame.ts";
 import type { CouponItems } from "./coupon.ts";
 import { GEAR_KINDS, GRADES, TRADE_GRADES } from "./gear.ts";
 import { z } from "zod";
-import { BUILDINGS, GENERALS, GROUNDS, GOODS, REGIONALS, RESOURCES, SKILLS, TROOPS, YARDS, type Beast, type General, type Good, type Leader, type Material, type Origin, type Rarity, type Resource, type Troop } from "./balance.ts";
+import { BUILDINGS, GENERALS, PAIR_SLOT_MARKS, GROUNDS, GOODS, REGIONALS, RESOURCES, SKILLS, TROOPS, YARDS, type Beast, type General, type Good, type Leader, type Material, type Origin, type Rarity, type Resource, type Troop } from "./balance.ts";
 import { ALLY_LINES, ALLY_RANKS, CHAT, EMBLEM_COUNT, LABEL_PATTERN, PROFILE, type AllyListing, type AllyNews, type AllyState, type ChatGroup, type ChatLine, type FlagView } from "./alliance.ts";
 import { RANKS, RANK_BOARDS, type RankBoard, type RankRow } from "./rank.ts";
 import { MAX_TRADE_AMOUNT, TRADE, type TradeState, type TradeView } from "./trade.ts";
@@ -45,7 +45,8 @@ const siege = z.object({ id, face: z.number().int().min(0).max(FACES.length - 1)
 const face = z.number().int().min(0).max(2);
 const boss = z.object({ id, face }).optional();
 /** Tướng dẫn quân. */
-const leaders = z.object({ chief: z.enum(GENERALS), deputy: z.enum(GENERALS).optional() }).optional();
+const lead = z.object({ chief: z.enum(GENERALS), deputy: z.enum(GENERALS).optional() });
+const leaders = lead.optional();
 const chunk = z.number().int().min(-128).max(128);
 
 export const ClientMessage = z.discriminatedUnion("t", [
@@ -80,6 +81,8 @@ export const ClientMessage = z.discriminatedUnion("t", [
   z.object({ t: z.literal("leaderUnlock"), id, general: z.enum(GENERALS) }),
   z.object({ t: z.literal("leaderSkill"), id, general: z.enum(GENERALS), skill: z.number().int().min(0).max(SKILLS.length - 1) }),
   z.object({ t: z.literal("leaderGround"), id, general: z.enum(GENERALS), ground: z.enum(GROUNDS) }),
+  /** Lưu cả danh sách cặp tướng cài sẵn: thêm, sửa, xóa đều gửi lại danh sách mới. */
+  z.object({ t: z.literal("leaderPairs"), id, pairs: z.array(lead).max(PAIR_SLOT_MARKS.length) }),
   /** Trang bị của tướng: đeo hoặc tháo (grade là null), chọn loại cho món tự chọn, tách ra mảnh, đổi mảnh lấy món. */
   z.object({ t: z.literal("gearWear"), id, general: z.enum(GENERALS), kind: z.enum(GEAR_KINDS), grade: z.enum(GRADES).nullable() }),
   z.object({ t: z.literal("gearPick"), id, kind: z.enum(GEAR_KINDS), grade: z.enum(GRADES) }),

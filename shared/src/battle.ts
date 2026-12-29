@@ -1,5 +1,5 @@
 import { AIR, BATTLE, RAGE_BEATS, RAGE_OPENING, BEAST, BEAST_LEVELS, BEAST_TIER, BOND, BRANCH, NAVY, PEOPLE, REGIONAL, TRAIT, isFlyerRole, isRegional, type Beast, type CombatStats, type General, type Ground, type Role, type Tier, type Troop, SHORE, isShipRole, isShooter } from "./balance.ts";
-import { bondOf, leadBonus, orderOf, orderPower, soloTroops, type LeadSide } from "./leaders.ts";
+import { bondOf, leadBonus, orderOf, nenOf, orderPower, soloTroops, type LeadSide } from "./leaders.ts";
 import { gearShare } from "./gear.ts";
 import { tuning, type Tuning } from "./tuning.ts";
 import { countTroops, parseTroop, troopKey, type Troops } from "./camp.ts";
@@ -104,7 +104,7 @@ const paired = (lead: LeadSide | undefined, general: General) => lead?.bond === 
 const heals = ({ troops, lead }: BattleSide, t: Tuning) => {
   const wagons = Object.keys(troops).some((key) => BRANCH[parseTroop(key).branch].role === "keo_luy") ? BATTLE.wagonHeals : 0;
   const vultures = hasTrait(troops, "cuoi_ken") ? AIR.heal : 0;
-  return 1 - (1 - wagons) * (1 - vultures) * (1 - orderOf(lead, "le_hai_trieu", t)) * (1 - (paired(lead, "le_hai_trieu") || paired(lead, "ta_nhiet_van") ? BOND.heal : 0));
+  return 1 - (1 - wagons) * (1 - vultures) * (1 - nenOf(lead, "le_hai_trieu")) * (1 - (paired(lead, "le_hai_trieu") || paired(lead, "ta_nhiet_van") ? BOND.heal : 0));
 };
 
 /**
@@ -167,7 +167,7 @@ export function fightGroup(parties: readonly Party[], theirs: BattleSide, ground
       power: ((from.army.hungry ? 1 - PEOPLE.hungryWeakness : 1) * (from.army.power ?? 1) * (age === 0 ? 1 + (from.army.first ?? 0) : 1)
         * (1 + gearShare(from.army.lead?.chief.gear, "vu_khi", t)) * (1 - gearShare(to.army.lead?.chief.gear, "giap", t))
         * (to.nets && beat - to.join < TRAIT.netBeats ? 1 - TRAIT.net : 1)
-        * (1 + order(from, "kieu_thanh_moc") + order(from, "quach_mai") + order(from, "dinh_lac_nham")) * (1 - order(to, "do_thach_kien"))
+        * (1 + order(from, "ma_phi_van") * (1 + Math.min(1, (1 - share(to)) / (1 - to.breakAt))) + order(from, "kieu_thanh_moc") + order(from, "quach_mai") + order(from, "dinh_lac_nham")) * (1 - order(to, "do_thach_kien"))
         * (age === 0 ? (paired(from.army.lead, "quach_mai") ? 1 + BOND.opening : 1) * (paired(to.army.lead, "lam_truc_vi") ? 1 - BOND.opening : 1) * (hasTrait(to.army.troops, "rai_cat") ? 1 - AIR.blind : 1) : 1)),
       first: age === 0,
       biggest: order(from, "sa_nhuoc_lan"), riders: order(to, "lam_truc_vi"), swift: order(to, "bui_cu_moc"), bare: order(from, "dang_yen_ba"),
@@ -184,7 +184,13 @@ export function fightGroup(parties: readonly Party[], theirs: BattleSide, ground
     const crowd = active.reduce((n, u) => n + total(u.lines), 0);
     // Tính hết đòn của hai bên trước khi trừ, vì đánh cùng lúc.
     const out = active.map((u) => ({ u, dealt: blows(u, defender), taken: blows(defender, u), weight: total(u.lines) / crowd }));
+    const before = [defender, ...active].map((u) => [u, u.lines.map((l) => l.count)] as const);
     for (const { u, dealt, taken, weight } of out) { hurt(defender, dealt, 1); hurt(u, taken, weight); }
+    // Đèn Về: một phần quân vừa gục trong nhịp này đứng dậy lại.
+    for (const [u, had] of before) {
+      const back = order(u, "le_hai_trieu");
+      if (back > 0) u.lines.forEach((l, i) => { l.count += (had[i]! - l.count) * back; });
+    }
     for (const u of active) u.fled = broken(u, [defender]);
     defender.fled = broken(defender, active);
     beat++;

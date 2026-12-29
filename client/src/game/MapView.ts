@@ -65,7 +65,6 @@ const SCOUT_SCALE = 0.55;
 /** Hai bên đứng cách tâm chừng này khi đánh. */
 const FIGHT_GAP = 62;
 /** Đạo mới rời trại trong chừng này mili giây thì còn hô Thúc Gió. */
-const RUSH_SHOUT_MS = 2_500;
 /** Trùm to nên phải dọn cây rộng hơn trại. Quân đứng trong khoảng này là đang vây trùm. */
 const BOSS_CLEARING = 10;
 
@@ -221,8 +220,6 @@ export class MapView {
   private lastQuiet = 0;
   private motes: Particles | null = null;
   private readonly numbers = new Numbers();
-  /** Các đạo đang hô Thúc Gió. */
-  private readonly rushing = new Map<string, string>();
   /** Số đội đang đánh ở khung hình trước, để biết lúc nào nên gộp số máu. */
   private fighters = 0;
   private lastMote = 0;
@@ -290,7 +287,7 @@ export class MapView {
     this.app.canvas.addEventListener("webglcontextlost", () => this.giveUp());
     openRigStage(this.app.renderer);
     const ground = (name: string) => keepImage(`/nen/${name}.webp`, true);
-    const [map, glows, piles, pileGlows, pileSpots, lairs, lairGlows, poles, poleGlows, tents, tentGlows, spots, poleSpots, tentSpots, gates, gateGlows, gateSpots, chasm, chasmFloor, bits, thrown, grounds, wave, food, health, flagRaft, campRaft, fort, fortCloth] = await Promise.all([
+    const [map, glows, piles, pileGlows, pileSpots, lairs, lairGlows, poles, poleGlows, tents, tentGlows, spots, poleSpots, tentSpots, gates, gateGlows, gateSpots, towns, chasm, chasmFloor, bits, thrown, grounds, wave, food, health, flagRaft, campRaft, fort, fortCloth] = await Promise.all([
       keepSheet("/canh/ban_do@2x.json"),
       keepSheet("/canh/ban_do_den@2x.json"),
       keepSheet("/canh/vat_lieu@2x.json"),
@@ -308,6 +305,8 @@ export class MapView {
       keepSheet("/canh/ai@2x.json"),
       keepSheet("/canh/ai_den@2x.json"),
       fetch("/canh/ai_diem.json").then((res) => res.json() as Promise<Record<string, Spots>>),
+      // Trại chính bản nét, đè lên bản cũ còn nằm trong gói ban_do.
+      keepSheet("/canh/thanh@2x.json"),
       keepSheet("/canh/vuc@2x.json"),
       keepImage("/canh/vuc_mat.webp", true),
       keepSheet("/hieu_ung/hat@2x.json"),
@@ -326,7 +325,7 @@ export class MapView {
     this.rafts = { flag: flagRaft, camp: campRaft };
     this.fort = { walls: fort, cloth: fortCloth };
     const specks = { ...bits.textures, ...thrown.textures };
-    this.textures = { ...map.textures, ...piles.textures, ...lairs.textures, ...poles.textures, ...tents.textures, ...gates.textures };
+    this.textures = { ...map.textures, ...piles.textures, ...lairs.textures, ...poles.textures, ...tents.textures, ...gates.textures, ...towns.textures };
     this.art = { textures: this.textures, glows: { ...glows.textures, ...pileGlows.textures, ...lairGlows.textures, ...poleGlows.textures, ...tentGlows.textures, ...gateGlows.textures }, spots: { ...spots, ...pileSpots, ...poleSpots, ...tentSpots, ...gateSpots }, bits: bits.textures };
     this.barrier.load(chasm.textures, chasmFloor);
     this.grounds = grounds;
@@ -521,18 +520,6 @@ export class MapView {
       audio.play("chem");
       if (heavy) this.shake(4);
     });
-  }
-
-  /** Thúc Gió: đạo có Mã Phi Vân vừa rời trại thì hô lên một lần. */
-  private rushOff({ id, army, march }: OwnUnit, actor: Actor, boost: number, now: number, seconds: number, camp: { x: number; y: number }): void {
-    const from = march?.path[0];
-    const fresh = army?.leaders?.chief === "ma_phi_van" && march && from && now - march.departAt < RUSH_SHOUT_MS && Math.hypot(from[0] - camp.x, from[1] - camp.y) < 3;
-    const key = fresh ? `${id}:${march.departAt}` : "";
-    if (fresh) actor.shout(GENERAL.ma_phi_van.order, seconds);
-    else if (this.rushing.delete(id)) actor.shout(null, seconds);
-    if (!fresh || this.rushing.get(id) === key) return;
-    this.rushing.set(id, key);
-    this.callOrder(actor, GENERAL.ma_phi_van.order, boost);
   }
 
   /** Tướng cất tiếng: vòng hô loang ra theo màu phe, rồi tung đòn riêng của tướng. toward: hướng quân địch, 0 là không có. */
@@ -948,7 +935,7 @@ export class MapView {
     const root = new Container();
     const { color } = flag.ally;
     // Thành cờ gốc to hơn một chút. Vải trên thành tô bằng màu liên minh.
-    const scale = flag.first ? 0.62 : 0.54;
+    const scale = flag.first ? 0.31 : 0.27;
     const fort = new Container();
     for (const [texture, tint] of [[this.fort.walls, 0xffffff], [this.fort.cloth, color]] as const) {
       const sprite = new Sprite(texture);
@@ -1329,7 +1316,6 @@ export class MapView {
       actor.work(gathering, seconds);
       if (boss) strikeBoss(actor, at, boss, seconds);
       else actor.place(at.x, at.y, at.vx, at.vy, seconds);
-      this.rushOff(unit, actor, boost, now, seconds, player!.camp);
       if (army) {
         const fit = countTroops(army.troops);
         const hp = alone ? leaderHp(camp!, army.leaders!.chief, now, pace) : 0;
@@ -1658,9 +1644,7 @@ function shoutsAt(battle: BattleView, since: number, until: number, now: number,
   const of = (side: 0 | 1) => {
     // Lệnh đầu trận đợi thanh nộ chạy đầy rồi mới hô.
     const order = battle.orders?.find((o) => o.side === side && beat >= o.beat + (o.beat === 1 ? RAGE_OPENING : 0) && beat < o.beat + 1.2);
-    if (order) return GENERAL[order.general].order;
-    // Đèn Về không theo nhịp nên trận không ghi: nó cứu lính lúc tan trận, hô ở nhịp cuối.
-    return chiefs[side] === "le_hai_trieu" && beat >= battle.history.length ? GENERAL.le_hai_trieu.order : null;
+    return order ? GENERAL[order.general].order : null;
   };
   return [of(0), of(1)];
 }

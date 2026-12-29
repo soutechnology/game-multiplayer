@@ -86,11 +86,12 @@ describe("Hình và tiếng của hiệu ứng", () => {
     expect(new Set(looks).size).toBe(looks.length);
   });
 
-  it("lệnh có tính nhịp trong trận thì có đòn bay sang địch rồi nổ ở đó, lệnh ngoài nhịp thì không", () => {
+  it("chiêu đánh địch thì có đòn bay sang rồi nổ ở đó, chiêu cứu quân mình thì không", () => {
     for (const g of GENERALS) {
       const fx = ORDER_FX[GENERAL[g].order]!;
-      expect(fx.shot !== undefined, g).toBe(GENERAL[g].beats > 0);
-      expect(fx.hit !== undefined, g).toBe(GENERAL[g].beats > 0);
+      // Đèn Về cứu quân mình, không nhắm vào ai.
+      expect(fx.shot !== undefined, g).toBe(g !== "le_hai_trieu");
+      expect(fx.hit !== undefined, g).toBe(g !== "le_hai_trieu");
     }
   });
 

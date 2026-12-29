@@ -131,6 +131,9 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
     setSeenReply(at);
     localStorage.setItem(feedbackKey, String(at));
   }, [feedbackKey]);
+  /** Chấm đỏ nhắc lấy mã khôi phục chỉ báo tới lần đầu mở Cài đặt, trong đó vẫn còn dòng cảnh báo. */
+  const recoveryKey = "trieu-rut.nhac-ma." + player.id;
+  const [seenRecovery, setSeenRecovery] = useState(() => localStorage.getItem(recoveryKey) !== null);
   const [seenReport, setSeenReport] = useState(reports[0]?.id);
   const [channel, setChannel] = useState<Channel>("the_gioi");
   const [hidden, setHidden] = useState<readonly string[]>([]);
@@ -634,7 +637,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
     { name: "Bảng đua", icon: "bang_dua", open: () => setPanel({ kind: "ranks" }) },
     { name: "Mã quà", icon: "khoa", open: () => setPanel({ kind: "coupon" }) },
     { name: "Góp ý", icon: "hiep_dinh", dot: unreadReply, open: () => setPanel({ kind: "feedback" }) },
-    { name: "Cài đặt", icon: "cai_dat", dot: !recoverable && marksOf(camp) >= 2, open: () => setPanel({ kind: "settings" }) },
+    { name: "Cài đặt", icon: "cai_dat", dot: !recoverable && !seenRecovery && marksOf(camp) >= 2, open: () => { if (marksOf(camp) >= 2) { setSeenRecovery(true); localStorage.setItem(recoveryKey, "1"); } setPanel({ kind: "settings" }); } },
   ];
 
   const waitingRows: HubRow[] = [
@@ -1150,7 +1153,7 @@ function TargetCard({ spiral, passes, seasonEndsAt, rings, target, site, flag, c
       {scout && <button className={hidden ? "primary" : ""} onClick={() => onMarch(scout.id)}><Icon name="do_tham" />Cử trinh sát</button>}
       {hidden ? <p className="muted">Đội quân chỉ đi được khi trinh sát đã mở mây.</p> : <button onClick={() => onDispatch({ ...plain, crew: others })}>{water ? "Chọn thuyền tới đây" : "Chọn quân tới đóng ở đây"}</button>}
       {ashore}
-      {!hidden && tile !== Tile.Bridge && <FoundActions x={target.x} y={target.y} water={water} camp={camp} player={player} onDispatch={() => onDispatch({ title: water ? "Dựng trại nổi" : "Dựng doanh trại", found: true, fleet: water, crew: ids(empty(water ? boats : founders)) })} />}
+      {!hidden && tile !== Tile.Bridge && <FoundActions x={target.x} y={target.y} water={water} camp={camp} player={player} sites={client.sites.values()} onDispatch={() => onDispatch({ title: water ? "Dựng trại nổi" : "Dựng doanh trại", found: true, fleet: water, crew: ids(empty(water ? boats : founders)) })} />}
       {!hidden && tile !== Tile.Bridge && <LandActions x={target.x} y={target.y} client={client} ally={ally} player={player} camp={camp} run={run} onDone={onClose} />}
       {ally && <button onClick={async () => { if (await run({ t: "say", channel: "lien_minh", text: `Mọi người xem chỗ này (${target.x}, ${target.y})` })) onClose(); }}>Chỉ chỗ này cho liên minh</button>}
     </div>

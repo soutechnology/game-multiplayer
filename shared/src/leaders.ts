@@ -1,4 +1,4 @@
-import { BOND, BRANCH, GENERAL, GENERALS, GENERAL_LEVEL, SHARDS, SKILLS, SKILL_MAX, gameDay, forceOfRole, isFlyerRole, isShipRole, roleName, type Force, type General, type Ground, type Branch, type Leader, type Rarity, type Role, type Tier } from "./balance.ts";
+import { BOND, BRANCH, GENERAL, GENERALS, GENERAL_LEVEL, SHARDS, SKILLS, SKILL_MAX, gameDay, PAIR_SLOT_MARKS, forceOfRole, isFlyerRole, isShipRole, roleName, type Force, type General, type Ground, type Branch, type Leader, type Rarity, type Role, type Tier } from "./balance.ts";
 import type { CampState, Troops } from "./camp.ts";
 import { countTroops, parseTroop, troopKey } from "./camp.ts";
 import { forceOf, slowest } from "./squad.ts";
@@ -29,6 +29,8 @@ export interface LeaderState {
   wins: number;
   day: number;
   gear: GearState;
+  /** Cặp tướng người chơi cài sẵn để xuất quân, theo thứ tự ưu tiên. */
+  pairs: Lead[];
 }
 
 /** Tướng dẫn một đạo quân. */
@@ -43,12 +45,27 @@ export interface LeadSide {
 
 export const freshLeader = (): OwnedLeader => ({ level: 1, exp: 0, skills: [1, 1, 1, 1], ground: null, hp: fullMeter(0), heldUntil: 0 });
 export const newLeaders = (first?: Leader): LeaderState => ({
-  owned: first ? { [first]: freshLeader() } : {}, fallen: {}, shards: { su_thi: 0, huyen_thoai: 0 }, wins: 0, day: 0, gear: noGear(),
+  owned: first ? { [first]: freshLeader() } : {}, fallen: {}, shards: { su_thi: 0, huyen_thoai: 0 }, wins: 0, day: 0, gear: noGear(), pairs: [],
 });
 export const ownedLeaders = (camp: CampState) => GENERALS.filter((g) => camp.leaders.owned[g]);
 
 // ------------------------------------------------------------------ Chiêu mộ và rèn
 
+/** Số ô cài cặp tướng đang mở. */
+export const pairSlots = (camp: CampState) => PAIR_SLOT_MARKS.filter((m) => marksOf(camp) >= m).length;
+export function pairsBlocked(camp: CampState, pairs: readonly Lead[]): string | null {
+  if (pairs.length > pairSlots(camp)) return `Bậc Trại hiện chỉ cài được ${pairSlots(camp)} cặp tướng.`;
+  const seen = new Set<string>();
+  for (const { chief, deputy } of pairs) {
+    if (chief === deputy) return "Tướng chính và phó tướng phải là hai người.";
+    const missing = [chief, deputy].find((g) => g && !camp.leaders.owned[g] && !camp.leaders.fallen[g]);
+    if (missing) return `Bạn chưa có ${GENERAL[missing].name}.`;
+    const key = `${chief}:${deputy ?? ""}`;
+    if (seen.has(key)) return "Cặp này đã có trong danh sách.";
+    seen.add(key);
+  }
+  return null;
+}
 const shardCost = (general: General, legend: number) => Math.ceil(legend * (GENERAL[general].rarity === "su_thi" ? SHARDS.epicShare : 1));
 export const unlockCost = (general: General) => shardCost(general, SHARDS.unlock);
 /** Số mảnh để kỹ năng này lên cấp kế. null là đã cao nhất. */
@@ -213,8 +230,15 @@ export const squadSpeed = (troops: Troops, lead: Lead | undefined): number =>
   (countTroops(troops) || !lead ? slowest(troops) : tuning().speed[soloRole(lead.chief)] * SOLO.speed) * (1 + ledSpeed(lead));
 
 /** Lệnh tướng ở kỹ năng cấp 1 mạnh bằng một nửa cấp 5, mỗi cấp thêm một phần tám. */
-export const orderPower = (lead: LeadSide, t: Tuning = tuning()) => Math.min(1, t.leader[lead.chief.id].power * (0.5 + ((lead.chief.skills[0] - 1) * 0.5) / (SKILL_MAX - 1))
-  * (lead.bond === "ruot" ? 1 + BOND.order : lead.bond === "khac" ? BOND.foreign : 1));
+const strength = (lead: LeadSide) => (0.5 + ((lead.chief.skills[0] - 1) * 0.5) / (SKILL_MAX - 1)) * (lead.bond === "ruot" ? 1 + BOND.order : lead.bond === "khac" ? BOND.foreign : 1);
+export const orderPower = (lead: LeadSide, t: Tuning = tuning()) => Math.min(1, t.leader[lead.chief.id].power * strength(lead));
+/** Sức của kỹ năng nền riêng nếu chủ tướng đúng là người này, không thì 0. Tăng theo cấp tuyệt chiêu. */
+export const nenOf = (lead: LeadSide | undefined, general: General) => (lead?.chief.id === general ? Math.min(1, (GENERAL[general].nen?.power ?? 0) * strength(lead)) : 0);
+/** Lời mô tả kỹ năng nền riêng ở một cấp, null khi tướng không có. */
+export const nenText = (general: General, level: number): string | null => {
+  const { nen } = GENERAL[general];
+  return nen ? nen.text.replace("{p}", String(Math.round(nen.power * (0.5 + ((level - 1) * 0.5) / (SKILL_MAX - 1)) * 1000) / 10).replace(".", ",")) : null;
+};
 /** Sức của lệnh nếu chủ tướng đúng là người này, không thì 0. */
 export const orderOf = (lead: LeadSide | undefined, general: General, t: Tuning = tuning()) => (lead?.chief.id === general ? orderPower(lead, t) : 0);
 
@@ -256,7 +280,7 @@ export const skillText = (general: General, skill: number, level: number, t: Tun
   const share = level / SKILL_MAX;
   const { branch } = GENERAL[general];
   switch (SKILLS[skill]) {
-    case "Lệnh tướng": return `${GENERAL[general].order}. ${orderText(general, 0.5 + ((level - 1) * 0.5) / (SKILL_MAX - 1), t)}`;
+    case "Tuyệt chiêu": return `${GENERAL[general].order}. ${orderText(general, 0.5 + ((level - 1) * 0.5) / (SKILL_MAX - 1), t)}`;
     case "Sở trường": return branch ? `${favourName(general)} đánh mạnh hơn ${pct(t.lead.own * share)}, các loại ${FORCE_NAME[forceOfRole(branch)]} khác mạnh hơn ${pct(t.lead.kin * share)}.` : "Tướng này không chuyên binh chủng nào.";
     case "Quen đất": return `Cả đạo đánh mạnh hơn ${pct(t.lead.land * share)} trên loại đất đã chọn.`;
     default: return `Khi làm chủ tướng, nhận thêm ${pct(t.lead.pair * share)} sở trường của phó tướng.`;
@@ -268,7 +292,7 @@ export function nextSkillText(general: General, skill: number, level: number, t:
   const next = skillText(general, skill, level + 1, t);
   if (next === skillText(general, skill, level, t)) return "";
   // Tên lệnh đã nằm ở dòng cấp đang có.
-  return SKILLS[skill] === "Lệnh tướng" ? next.slice(GENERAL[general].order.length + 2) : next;
+  return SKILLS[skill] === "Tuyệt chiêu" ? next.slice(GENERAL[general].order.length + 2) : next;
 }
 
 // ------------------------------------------------------------------ Bị bắt
