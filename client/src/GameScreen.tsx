@@ -6,7 +6,7 @@ import { CRAFTS, dailyReady, yardReady, eventsFor, eventReady, beastStats, type 
   NAVY, RING, SHIPS, isAirborne, isFlyer, isPromotion, Tile, cargoCount, cargoRoom, isFleet, isSolo, isShip, parseTroop, regionAt, campRow, facePoint, isWarLand, ringAt, safeUntil, shoreReach, shoreShooters,
   beastSide, campScale, ALPHA, huntLimit, campForce, fight, groundAt, isHungry, leadSide, BUILDING, levelRow,
   isOfficer,
-  type Wharf, type AllyState, type Bag, type BandView, type Report, type BattleEnd, type BattleView, lossReason, type BossView, bossName, type Building, type CampState, type Channel, type FlagView, type General, type OtherEntity, type Outpost, type OwnUnit, type PlayerInfo, type PassView, type Quest, type Ring, RINGS, type Faction, PASS, PASS_NAME, PASS_ORDERS, PASS_ORDER_NAME, passesBefore, type PassOrder, type Region, type SiegeView, type Site, type SpiralView, type TributeView, type Troops, type Good, } from "@game/shared";
+  type Wharf, type AllyState, type Bag, type BandView, type Report, type BattleEnd, type BattleView, lossReason, type BossView, bossName, type Building, type CampState, type Channel, type FlagView, type General, type OtherEntity, type Outpost, type OwnUnit, type PlayerInfo, type PassView, type Quest, type Ring, RINGS, type Faction, PASS_NAME, passesBefore, type Region, type SiegeView, type Site, type SpiralView, type TributeView, type Troops, type Good, } from "@game/shared";
 import { audio, roarOf } from "./fx/audio.ts";
 import { GROUND_AT, type Effect } from "./fx/effects.ts";
 import { EffectOverlay } from "./fx/overlay.ts";
@@ -39,6 +39,7 @@ import { LeadersPanel } from "./ui/LeadersPanel.tsx";
 import { NatureBanner, NaturePanel, Siren, isRain, skyNow, natureHeadline, natureHere, natureIcon, natureText } from "./ui/NaturePanel.tsx";
 import { BuildWharf, HullBar, OtherWharf, WharfCard } from "./ui/FerryCards.tsx";
 import { ArmyBars, FoundActions, OtherOutpost, OutpostCard, canRest, deathWarning } from "./ui/OutpostCards.tsx";
+import { PassCard } from "./ui/PassCard.tsx";
 import { QuestPanel } from "./ui/QuestPanel.tsx";
 import { FlamePanel } from "./ui/FlamePanel.tsx";
 import { RankPanel } from "./ui/RankPanel.tsx";
@@ -987,37 +988,13 @@ function TargetCard({ spiral, passes, seasonEndsAt, rings, target, site, flag, c
   if (target.pass) {
     const pass = passes.find((p) => p.gate === target.pass!.gate && p.ring === target.pass!.ring);
     if (!pass) return null;
-    const { assault: fight, holder } = pass;
-    const name = PASS_NAME[pass.ring];
     const wait = rings[pass.ring] - now;
     const before = passesBefore(pass.ring).find((r) => r !== pass.ring && !passes.some((p) => p.ring === r && p.passed));
     const shut = now >= seasonEndsAt ? "Mùa này đã kết thúc, không công ải được nữa." : wait > 0 ? `Ải mở cho cả năm phe sau ${duration(wait / 1000)}. Trong lúc chờ hãy luyện quân và gom hội.` : before ? `Phe bạn phải phá ${PASS_NAME[before]} trước.` : null;
-    const order = (value: "start" | PassOrder) => run({ t: "pass", gate: pass.gate, ring: pass.ring, order: value });
-    const joins = fight && fight.side !== "watch";
-    return (
-      <div className="target">
-        <header><img src={`/hinh/co_${holder?.faction ?? player.faction}.webp`} alt="" /><h2>{name} · cụm {FACTION_NAME[pass.gate]}</h2><small>{pass.x}, {pass.y}</small><CloseButton onClick={onClose} /></header>
-        <p>{holder ? <>Hội <b>[{holder.tag}] {holder.name}</b> đang giữ ải.</> : "Quân rêu đang giữ ải."} {pass.passed ? `Bạn đi qua được vào ${RING[pass.ring].name}.` : holder ? "Hội đang giữ chưa cho bạn qua." : `Chiếm được ải thì cả phe vào được ${RING[pass.ring].name}.`}</p>
-        {fight ? <>
-          <p>Hội <b>[{fight.by.tag}]</b> đang công. Máu thành còn <b>{Math.ceil(fight.left * 100)}%</b>. Hết giờ sau {duration(Math.max(0, fight.closesAt - now) / 1000)}.</p>
-          <p className={fight.crew < fight.need ? "warn" : "muted"}>Đang có {fight.crew} người công, cần ít nhất {fight.need}.{fight.order ? ` Lệnh: ${PASS_ORDER_NAME[fight.order]}.` : ""}</p>
-        </> : <p className="muted">Đánh hết máu thành là chiếm được ải. Cứ {PASS.volley} phút tên bắn và quái xông ra làm lính bị thương. Một mình không qua được.{pass.wall < 1 ? ` Thành còn ${Math.ceil(pass.wall * 100)}% máu.` : ""}{holder ? " Ải đã có hội giữ thì đánh chiếm lại lúc nào cũng được." : ""}</p>}
-        {pass.garrison !== null && <p>Trong ải đang có <b>{pass.garrison}</b> đạo hội bạn đóng giữ. Quân đóng sẵn vẫn thủ ải khi bạn vắng mặt.</p>}
-        {now < seasonEndsAt && <p className="muted">Mùa còn {duration((seasonEndsAt - now) / 1000).split(" ").slice(0, 4).join(" ")}.</p>}
-        {pass.door && <fieldset className="door">
-          <legend>Ai được qua cổng</legend>
-          {[{ id: null, label: "Người cùng phe chưa vào hội", allowed: pass.door.loners }, ...pass.door.allies.map((a) => ({ id: a.id, label: `[${a.tag}] ${a.name} · ${FACTION_NAME[a.faction]}`, allowed: a.allowed }))].map((row) => (
-            <label key={row.id ?? "le"}><input type="checkbox" checked={row.allowed} onChange={(e) => void run({ t: "passAllow", gate: pass.gate, ring: pass.ring, ally: row.id, allow: e.target.checked })} /> {row.label}</label>
-          ))}
-        </fieldset>}
-        {fight?.side === "attack" && pass.leads && <div>{PASS_ORDERS.map((o) => <button key={o} className={fight.order === o ? "primary" : ""} onClick={() => order(o)}>{PASS_ORDER_NAME[o]}</button>)}</div>}
-        {shut ? <p className="warn">{shut}</p>
-          : !ally ? <p className="warn">Chỉ người trong hội mới công ải được.</p>
-          : joins ? <button className="primary" onClick={() => onDispatch({ title: `${fight.side === "attack" ? "Công" : "Thủ"} ${name}`, grounded: true, crew: ids(waiting) })}><Icon name="tan_cong" />Chọn quân {fight.side === "attack" ? "công" : "thủ"} ải</button>
-          : !fight && holder?.id === ally.id ? <button className="primary" onClick={() => onDispatch({ title: `Giữ ${name}`, grounded: true, crew: ids(waiting) })}><Icon name="phong_thu" />Chọn quân giữ ải</button>
-          : !fight && (pass.leads ? <button className="primary" onClick={() => order("start")}><Icon name="tan_cong" />Phát lệnh công ải</button> : <p className="muted">Chờ Minh chủ hoặc Phó minh chủ phát lệnh công.</p>)}
-      </div>
-    );
+    return <PassCard pass={pass} faction={player.faction} shut={shut} ally={ally?.id ?? null} left={Math.max(0, seasonEndsAt - now)} now={now} onClose={onClose}
+      onOrder={(order) => void run({ t: "pass", gate: pass.gate, ring: pass.ring, order })}
+      onAllow={(who, allow) => void run({ t: "passAllow", gate: pass.gate, ring: pass.ring, ally: who, allow })}
+      onCrew={(title) => onDispatch({ title, grounded: true, crew: ids(waiting) })} />;
   }
   if (target.outpostId) {
     if (wharf && target.outpostId === wharf.id) return <WharfCard wharf={wharf} camp={camp} units={units} now={now} run={run} onClose={onClose} />;
