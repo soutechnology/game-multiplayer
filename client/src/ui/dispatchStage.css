@@ -61,7 +61,7 @@
 .dispatch-table-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; }
 .dispatch-unit-portrait {
   position: absolute; left: 36.5%; bottom: 45%; translate: -50% 0;
-  width: 47%; height: 60%; object-fit: contain; object-position: center bottom;
+  width: 47%; height: 51%; object-fit: contain; object-position: center bottom;
   filter: brightness(.93) saturate(.91) drop-shadow(5px 7px 4px #1a100dc4);
   animation: dispatch-arrival .2s ease-out both;
 }
