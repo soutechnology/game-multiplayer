@@ -360,7 +360,8 @@ describe("tướng", () => {
       await device.until(() => device.all("report").length > before, 20_000);
       return last(device);
     };
-    expect(await fights(strong, beast!)).toMatchObject({ kind: "battle", chief: "kieu_thanh_moc", won: true, shards: { su_thi: 6, huyen_thoai: 3 }, orders: [{ side: 0, general: "kieu_thanh_moc", beat: 1 }] });
+    // Bầy thú đổi theo hạt giống nên trận dài ngắn khác nhau, trận dài thì tướng ra lệnh thêm lần nữa.
+    expect(await fights(strong, beast!)).toMatchObject({ kind: "battle", chief: "kieu_thanh_moc", won: true, shards: { su_thi: 6, huyen_thoai: 3 }, orders: expect.arrayContaining([{ side: 0, general: "kieu_thanh_moc", beat: 1 }]) });
     expect(device.camp.leaders.owned.kieu_thanh_moc!.level).toBeGreaterThan(1);
     expect(await fights(weak, other!)).toMatchObject({ kind: "battle", won: false });
     // Vùng nhà là vùng an toàn: thua thì mất máu, không chết.

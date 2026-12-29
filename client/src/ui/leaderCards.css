@@ -42,6 +42,7 @@ button.officer::after {
 }
 .officer-rank::before { content: ""; width: 7px; height: 7px; transform: rotate(45deg); background: var(--trim); box-shadow: inset 0 0 0 2px #47220e70, 0 0 0 1px var(--trim); }
 .officer-info strong { font: 700 21px/1.15 var(--khac); overflow-wrap: anywhere; text-wrap: balance; }
+.officer-order { color: #ffd98a; font-size: 13px; line-height: 1.3; }
 .officer-hp { display: flex; align-items: center; gap: 6px; color: #eaffdd; font-size: 13px; font-variant-numeric: tabular-nums; }
 .officer-hp svg { width: 14px; fill: #88e6a4; }
 .officer-hp > span { flex: 1; max-width: 164px; background: #1a120f; padding: 2px; border-radius: 8px; box-shadow: 0 1px 0 #e6c48b77; }

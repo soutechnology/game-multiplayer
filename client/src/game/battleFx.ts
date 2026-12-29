@@ -42,7 +42,7 @@ export const ORDER_FX: Record<string, OrderFx> = {
   // Vách đá dựng lên rồi vỡ, đá tảng lăn sang.
   [GENERAL.do_thach_kien.order]: { self: "khien", tint: 0xd9c7a0, aura: "manh", shot: { kind: "da", count: 3, high: 40, life: 0.5, size: 0.62 }, hit: "no", spray: "manh" },
   [GENERAL.le_hai_trieu.order]: { self: "hoi_phuc", tint: 0x7fe0d0, aura: "boc" },
-  [GENERAL.ma_phi_van.order]: { self: "soc", tint: 0xbfe8ff, aura: "bui" },
+  [GENERAL.ma_phi_van.order]: { self: "soc", tint: 0xbfe8ff, aura: "bui", shot: { kind: "lao", count: 5, high: 4, life: 0.24, size: 0.7 }, hit: "soc", spray: "bui" },
   [GENERAL.sa_nhuoc_lan.order]: { self: "no", tint: 0xff9a3c, aura: "tia", shot: { kind: "binh", count: 3, high: 90, life: 0.5, size: 0.6 }, hit: "no", spray: "tia" },
   // Rặng sào tre phóng ngang tầm ngực.
   [GENERAL.lam_truc_vi.order]: { self: "khien", tint: 0x9fe07a, aura: "la", shot: { kind: "lao", count: 8, high: 8, life: 0.3, size: 0.8 }, hit: "chem", spray: "bui" },

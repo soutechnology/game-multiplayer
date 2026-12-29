@@ -8,12 +8,12 @@ Năm tướng này chọn được lúc tạo nhân vật.
 | :---: | :---: | :---: | :---: | :---: |
 | **Kiều Thanh Mộc** | **Đỗ Thạch Kiên** | **Lê Hải Triều** | **Mã Phi Vân** | **Sa Nhược Lan** |
 
-| Tướng | Phe | Quân ruột | Lệnh tướng | Tác dụng ở kỹ năng cấp 5 |
+| Tướng | Phe | Quân ruột | Tuyệt chiêu | Tác dụng ở kỹ năng cấp 5 |
 | --- | --- | --- | --- | --- |
 | **Kiều Thanh Mộc** | Lâm Ước | Cung Búp | Mưa Lá | Quân mình đánh mạnh hơn 20% trong 2 nhịp. |
 | **Đỗ Thạch Kiên** | Thạch Trấn | Vách Da | Dựng Vách | Quân mình chịu đòn nhẹ hơn 20% trong 2 nhịp. |
-| **Lê Hải Triều** | Hải Đăng | Kéo Lũy | Đèn Về | 10% lính gục hồi lại ngay sau trận. |
-| **Mã Phi Vân** | Kỵ Nguyên | Cưỡi Gió | Thúc Gió | Rời trại đi nhanh hơn 30% trong 10 phút đầu. |
+| **Lê Hải Triều** | Hải Đăng | Kéo Lũy | Đèn Về | 30% số quân gục đứng dậy lại ngay trong trận, trong 2 nhịp. Kỹ năng nền Đưa Về: 10% lính gục hồi lại sau trận. |
+| **Mã Phi Vân** | Kỵ Nguyên | Cưỡi Gió | Thúc Gió | Quân mình đánh mạnh hơn 15%, địch càng mất quân càng mạnh, tới gấp đôi, trong 2 nhịp. Kỹ năng nền Quen Gió: rời trại đi nhanh hơn 30% trong 10 phút đầu. |
 | **Sa Nhược Lan** | Sa Lữ | Quăng Lửa | Bầu Lửa | Đánh mạnh hơn 30% vào binh chủng địch đông nhất trong 2 nhịp, và phá rào nhanh hơn 30%. |
 
 ## Tướng huyền thoại
@@ -30,7 +30,7 @@ Năm tướng này chọn được lúc tạo nhân vật.
 | :---: | :---: | :---: |
 | **Đinh Lạc Nham** | **Tạ Nhiệt Vân** | **Vọng Triều** |
 
-| Tướng | Phe | Quân ruột | Lệnh tướng | Tác dụng ở kỹ năng cấp 5 |
+| Tướng | Phe | Quân ruột | Tuyệt chiêu | Tác dụng ở kỹ năng cấp 5 |
 | --- | --- | --- | --- | --- |
 | **Lam Trúc Vĩ** | Lâm Ước | Sào Vót | Rừng Sào | Cưỡi Gió và Cưỡi Mai của địch đánh yếu đi 30% trong 2 nhịp. |
 | **Hồ Nê Sinh** | Thạch Trấn | Lội Bùn | Kéo Lún | Địch mất 100% lợi thế địa hình trong 2 nhịp. |
@@ -93,7 +93,7 @@ Cần dựng **Đá Khắc Tên** để chiêu mộ và rèn. Mảnh sử thi d�
 |  | Sử thi | Huyền thoại |
 | --- | --- | --- |
 | Chiêu mộ | 20 | 40 |
-| Lệnh tướng, lên cấp 2, 3, 4, 5 | 3, 5, 8, 10 | 5, 10, 15, 20 |
+| Tuyệt chiêu, lên cấp 2, 3, 4, 5 | 3, 5, 8, 10 | 5, 10, 15, 20 |
 | Sở trường, lên cấp 2, 3, 4, 5 | 5, 8, 10, 13 | 10, 15, 20, 25 |
 | Quen đất, lên cấp 2, 3, 4, 5 | 8, 10, 15, 18 | 15, 20, 30, 35 |
 | Phối hợp, lên cấp 2, 3, 4, 5 | 10, 15, 20, 25 | 20, 30, 40, 50 |
@@ -102,7 +102,7 @@ Cần dựng **Đá Khắc Tên** để chiêu mộ và rèn. Mảnh sử thi d�
 
 | Kỹ năng | Tác dụng ở cấp 5 |
 | --- | --- |
-| Lệnh tướng | Như bảng trên. Cấp 1 mạnh bằng một nửa |
+| Tuyệt chiêu | Như bảng trên. Cấp 1 mạnh bằng một nửa |
 | Sở trường | Quân ruột đánh mạnh hơn 10%, loại khác cùng quân chủng mạnh hơn 4% |
 | Quen đất | Cả đạo mạnh hơn 5% trên một loại đất bạn chọn, đổi lúc nào cũng được |
 | Phối hợp | Khi làm tướng chính, nhận thêm 50% sở trường của phó tướng |
@@ -141,7 +141,7 @@ Trang bị chỉ đến từ [trùm thứ Bảy](Tr%C3%B9m-th%E1%BB%A9-B%E1%BA%A
 
 ## Trong trận
 
-Chủ tướng có **thanh nộ**. Vào trận thanh chạy đầy ngay trong nhịp 1 và tướng tự tung lệnh, nên trận ngắn mấy cũng ra chiêu. Tung xong nộ về 0 và tích lại, cứ 2 nhịp tướng ra lệnh một lần. Lệnh có tác dụng ngoài trận (Thúc Gió) hoặc sau trận (Đèn Về) không cần nộ. Mỗi tướng có một chiêu trông riêng: hình nở trên quân mình, và với lệnh đánh trong trận thì một đòn bay sang nổ trên đầu quân địch.
+Chủ tướng có **thanh nộ**. Vào trận thanh chạy đầy ngay trong nhịp 1 và tướng tự tung lệnh, nên trận ngắn mấy cũng ra chiêu. Tung xong nộ về 0 và tích lại, cứ 2 nhịp tướng ra lệnh một lần. Mỗi tướng đúng một tuyệt chiêu tung bằng nộ, các kỹ năng còn lại là kỹ năng nền luôn có tác dụng. Mỗi tướng có một chiêu trông riêng: hình nở trên quân mình, và với lệnh đánh trong trận thì một đòn bay sang nổ trên đầu quân địch.
 
 Mất trại thì một tướng đang ở nhà bị bắt, được thả sau tối đa 48 giờ.
 

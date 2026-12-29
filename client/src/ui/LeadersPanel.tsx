@@ -1,8 +1,8 @@
-import { useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { Fragment, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import {
   BOND, FACTION_NAME, GENERAL, GENERALS, GROUNDS, GROUND_NAME, RAGE_BEATS, RARITY_NAME, SHARDS, SKILLS, SKILL_MAX,
   FLAME_NAME, leaderAid,
-  bondOf, countTroops, expToNext, favourName, isGrave, leaderBusy, leaderHp, leaderCap, levelForSkill, nextSkillText, orderText, ownedLeaders, skillBlocked, skillCost, skillText, unlockBlocked, unlockCost,
+  bondOf, countTroops, nenText, expToNext, favourName, isGrave, leaderBusy, leaderHp, leaderCap, levelForSkill, nextSkillText, orderText, ownedLeaders, skillBlocked, skillCost, skillText, unlockBlocked, unlockCost,
   tuning, FORCE_NAME, forceOf,
   type CampState, type General, type Ground, type Lead, type OwnedLeader, type Troops, flameRules
 } from "@game/shared";
@@ -78,7 +78,7 @@ export function LeadersPanel({ camp, busy, now, pace, run, onBuild, onClose }: {
                 {(Object.keys(TABS) as Tab[]).map((t) => <button key={t} role="tab" className="stone quiet" aria-selected={t === tab} onClick={() => setTab(t)}>{TABS[t]}</button>)}
               </div>
               <div key={`${tab}${tab === "trang_bi" ? "" : open}`} className="room-page">
-                {tab === "tuong" && <><FlameAid general={open} camp={camp} busy={busy} now={now} pace={pace} run={run} /><Person general={open} own={own} camp={camp} busy={busy} now={now} pace={pace} /></>}
+                {tab === "tuong" && <><FlameAid general={open} camp={camp} busy={busy} now={now} pace={pace} run={run} /><Person general={open} own={own} camp={camp} busy={busy} now={now} pace={pace} onSkills={() => setTab("ky_nang")} /></>}
                 {tab === "ky_nang" && <Skills general={open} own={own} camp={camp} run={run} onBuild={onBuild} />}
                 {tab === "trang_bi" && <GearTab camp={camp} general={open} busy={busy} now={now} run={run} pick={pick} onPick={setPicked} />}
               </div>
@@ -106,17 +106,31 @@ function Greeting({ general }: { general: General }) {
   );
 }
 
-function Bond({ general }: { general: General }) {
+/** Tuyệt chiêu của tướng, đứng đầu trang khi mở tướng: tên, tác dụng ở cấp đang có, và có tung trong trận không. */
+export function OrderCard({ general, level, children }: { general: General; level: number; children?: ReactNode }) {
+  const { order, beats } = GENERAL[general];
+  return (
+    <div className="order-card">
+      <p className="order-name"><small>Tuyệt chiêu</small><strong>{order}</strong><span className="skill-level">Cấp {level}/{SKILL_MAX}</span></p>
+      <p>{orderText(general, orderScale(level))}{orderMax(general, level)}</p>
+      <p className="order-rage">Tung trong trận khi đầy nộ, {beats} nhịp.</p>
+      {children}
+    </div>
+  );
+}
+
+function Bond({ general, level }: { general: General; level: number }) {
   const { branch, pair } = GENERAL[general];
   return (
     <>
+      {GENERAL[general].nen && <p><strong>Kỹ năng nền riêng, {GENERAL[general].nen.name}:</strong> {nenText(general, level)}</p>}
       {branch && <p><strong>Quân ruột:</strong> {favourName(general)}. Chiếm từ {num(BOND.share * 100)}% đạo thì lệnh mạnh thêm {num(BOND.order * 100)}% và tướng mất máu ít hơn {num(BOND.hurt * 100)}%.</p>}
       {pair && <p><strong>Tài cặp ruột:</strong> {pair}</p>}
     </>
   );
 }
 
-function Person({ general, own, camp, busy, now, pace }: { general: General; own: OwnedLeader; camp: CampState; busy: readonly General[]; now: number; pace: number }) {
+function Person({ general, own, camp, busy, now, pace, onSkills }: { general: General; own: OwnedLeader; camp: CampState; busy: readonly General[]; now: number; pace: number; onSkills: () => void }) {
   const away = leaderBusy(camp, general, busy, now, pace);
   const hp = leaderHp(camp, general, now, pace);
   /** Còn bao lâu nữa thì ra trận được. Đang ở ngoài thì không đoán, vì tùy nơi đạo quân đứng. */
@@ -124,12 +138,13 @@ function Person({ general, own, camp, busy, now, pace }: { general: General; own
   const cap = leaderCap(camp);
   return (
     <>
+      <OrderCard general={general} level={own.skills[0]!}><button className="stone quiet" onClick={onSkills}>Xem và rèn 4 kỹ năng</button></OrderCard>
       <Greeting general={general} />
       {away && <p className="stop">{away}{wait > 0 && ` Còn ${duration(wait)}.`}</p>}
       <div className="stat hp"><p><strong>Máu</strong><span>{Math.round(hp)}%{isGrave(hp) && ", đang trọng thương"}</span></p><Progress share={hp / 100} /><small>Nghỉ ở trại hoặc trong doanh trại thì hồi. Đã trọng thương mà đánh tiếp ở vùng giữa thì có thể mất tướng.</small></div>
       <div className="stat"><p><strong>Kinh nghiệm</strong><span>{num(own.exp)} / {num(expToNext(own.level))}</span></p><Progress share={own.exp / expToNext(own.level)} />
         <small>{own.level >= cap ? `Bậc Trại hiện cho tướng lên tới cấp ${cap}. ` : ""}Dẫn quân thắng thú thì lên cấp, phó tướng được một nửa.</small></div>
-      <Bond general={general} />
+      <Bond general={general} level={own.skills[0]!} />
     </>
   );
 }
@@ -166,7 +181,7 @@ function Skills({ general, own, camp, run, onBuild }: { general: General; own: O
         const cost = skillCost(general, i, level);
         const early = cost !== null && own.level < levelForSkill(level + 1);
         return (
-          <Skill key={title} general={general} index={i} level={level}>
+          <Fragment key={title}>{i === 1 && <h3>Kỹ năng nền</h3>}<Skill general={general} index={i} level={level}>
             {cost === null ? <small>Cao nhất</small> : early ? <small>Cần tướng cấp {levelForSkill(level + 1)}<br />và {cost} mảnh</small>
               : <button className="stone" disabled={skillBlocked(camp, general, i) !== null} onClick={() => void run({ t: "leaderSkill", general, skill: i })}>Rèn, {cost} mảnh</button>}
             {i === GROUND_SKILL && (
@@ -175,7 +190,7 @@ function Skills({ general, own, camp, run, onBuild }: { general: General; own: O
                 {!own.ground && <small>Chọn một loại đất thì kỹ năng này mới có tác dụng.</small>}
               </div>
             )}
-          </Skill>
+          </Skill></Fragment>
         );
       })}
       <ShardHelp />
@@ -206,6 +221,7 @@ function Recruit({ general, camp, busy, now, pace, run, onBuild }: { general: Ge
   const stone = camp.buildings.dai_tuong.level >= 1;
   return (
     <div className="room-page">
+      <OrderCard general={general} level={1} />
       <Greeting general={general} />
       {lost && <p className="stop">{name} đã tử trận lúc cấp {lost.level}. Tuyển lại thì bắt đầu từ cấp 1 và rèn lại kỹ năng.</p>}
       <FlameAid general={general} camp={camp} busy={busy} now={now} pace={pace} run={run} />
@@ -216,7 +232,7 @@ function Recruit({ general, camp, busy, now, pace, run, onBuild }: { general: Ge
           {stone && <button className="stone" disabled={blocked !== null} onClick={() => void run({ t: "leaderUnlock", general })}>{have < cost ? `Thiếu ${num(cost - have)} mảnh` : `${lost ? "Tuyển lại" : "Chiêu mộ"}, ${num(cost)} mảnh`}</button>}
         </>
       )}
-      <Bond general={general} />
+      <Bond general={general} level={1} />
       <p className="help">Chiêu mộ xong mới rèn được. Kỹ năng bắt đầu ở cấp 1, rèn bằng mảnh tướng, và cần tướng cấp {levelForSkill(2)}, {levelForSkill(3)}, {levelForSkill(4)}, {levelForSkill(5)} để lên cấp 2, 3, 4, 5.</p>
       {SKILLS.map((title, i) => <Skill key={title} general={general} index={i} level={1} />)}
       <ShardHelp />
@@ -266,7 +282,6 @@ export function LeadPicker({ company, troops, lead, onChange, calm, run }: Leade
 /** Bước đầu của chuyến khai thác và của đạo mới khi đã có đạo ở ngoài: chọn tướng dẫn đạo, rồi mới tới danh sách lính. */
 export function ChiefStep({ freeOnly, company, lead, onChange, calm, onNext, run }: LeaderChoice & { freeOnly: boolean; onNext: () => void }) {
   const chief = lead?.chief ?? null;
-  const beats = chief ? GENERAL[chief].beats : 0;
   return (
     <div className="chief-step">
       <PairBar company={company} lead={lead} run={run} onPick={(pair) => { onChange(pair); onNext(); }} />
@@ -274,7 +289,7 @@ export function ChiefStep({ freeOnly, company, lead, onChange, calm, onNext, run
       <OfficerRoster company={company} choices={freeOnly ? company.free : ownedLeaders(company.camp)} current={chief}
         onPick={g => onChange(chooseChief(lead, g, company.camp.leaders.pairs))} />
       {chief && <OfficerSlots deputyOnly company={company} lead={lead} onChange={onChange} />}
-      {!calm && chief && beats > 0 && <p className="muted">{GENERAL[chief].order}: {rageHint}</p>}
+      {chief && <OrderCard general={chief} level={company.camp.leaders.owned[chief]?.skills[0] ?? 1} />}
       <button className="primary" disabled={!chief} onClick={onNext}>Chọn lính đi theo</button>
       <button onClick={() => { onChange(null); onNext(); }}>Đi không có tướng</button>
     </div>
