@@ -1,25 +1,27 @@
 import { useState, type ReactNode } from "react";
-import { GOODS, CRAFT, CRAFTS, DAILY_GOAL, DAILY_REWARD, dailyClaimed, dailyReady, pointsToday, rewardBag, CHAPTERS, questDone, questProgress, questReward, openChapters, type CampState, type Goods, type Quest, EVENT_GOAL, eventBag, eventDay, eventReady, eventsFor, type EventView } from "@game/shared";
+import { GOODS, CRAFT, CRAFTS, DAILY_GOAL, DAILY_REWARD, dailyClaimed, dailyReady, pointsToday, rewardBag, CHAPTERS, questDone, questProgress, questReward, openChapters, type CampState, type Goods, type Quest, EVENT_GOAL, eventBag, eventDay, eventReady, HOMESTEAD, homesteadReady, nextStep, eventsFor, type EventView } from "@game/shared";
 import { Icon, Prize, Progress, Sheet, Tabs, num, type Run } from "./common.tsx";
 
-type Page = "chinh" | "hom_nay" | "su_kien";
+type Page = "chinh" | "khai_hoang" | "hom_nay" | "su_kien";
 
 export function QuestPanel({ camp, pace, run, onGo, onClose }: { camp: CampState; pace: number; run: Run; onGo: (quest: Quest) => void; onClose: () => void }) {
   const open = openChapters(camp);
   const events = eventsFor(camp, Date.now());
   const waiting: Record<Page, boolean> = {
     chinh: CHAPTERS.slice(0, open).some((c) => c.quests.some((q) => !camp.claimed.includes(q.id) && questDone(camp, q))),
+    khai_hoang: homesteadReady(camp),
     hom_nay: CRAFTS.some((id) => dailyReady(camp, id, pace)),
     su_kien: events.some(eventReady),
   };
   // Mở ở trang đang có thưởng chờ nhận, không có thì ở việc chính.
-  const [page, setPage] = useState<Page>(() => (["chinh", "hom_nay", "su_kien"] as const).find((p) => waiting[p]) ?? "chinh");
-  const pages: [Page, string, boolean][] = [["chinh", "Việc chính", waiting.chinh], ["hom_nay", "Hôm nay", waiting.hom_nay]];
+  const [page, setPage] = useState<Page>(() => (["chinh", "khai_hoang", "hom_nay", "su_kien"] as const).find((p) => waiting[p]) ?? "chinh");
+  const pages: [Page, string, boolean][] = [["chinh", "Việc chính", waiting.chinh], ["khai_hoang", "Khai hoang", waiting.khai_hoang], ["hom_nay", "Hôm nay", waiting.hom_nay]];
   if (events.length) pages.push(["su_kien", "Sự kiện", waiting.su_kien]);
   return (
     <Sheet title="Nhiệm vụ" icon={<Icon name="nhiem_vu" size={52} />} onClose={onClose} wide>
       <Tabs value={page} options={pages} onChange={setPage} />
       {page === "chinh" && <Chapters camp={camp} run={run} onGo={onGo} />}
+      {page === "khai_hoang" && <Homestead camp={camp} run={run} onGo={onGo} />}
       {page === "hom_nay" && <Daily camp={camp} pace={pace} run={run} />}
       {page === "su_kien" && <Events camp={camp} run={run} events={events} />}
     </Sheet>
@@ -44,20 +46,23 @@ function Task({ title, note, have, need, claimed, prize, action }: { title: Reac
 
 const Claim = ({ onClick }: { onClick: () => void }) => <button className="primary" onClick={onClick}><Icon name="kho_do" />Nhận thưởng</button>;
 
+/** Vẽ một nhiệm vụ, dùng cho cả Việc chính và Khai hoang. */
+const questTask = (camp: CampState, run: Run, onGo: (quest: Quest) => void) => (quest: Quest) => {
+  const claimed = camp.claimed.includes(quest.id);
+  const { have, need } = questProgress(camp, quest);
+  const { bag, minutes } = questReward(camp, quest.id);
+  return (
+    <Task
+      key={quest.id} title={<>{quest.title}{quest.side && <small className="muted"> · làm thêm</small>}</>} note={quest.why}
+      have={have} need={need} claimed={claimed} prize={<Prize bag={bag} minutes={minutes} />}
+      action={questDone(camp, quest) ? <Claim onClick={() => void run({ t: "claim", quest: quest.id })} /> : quest.goal.kind !== "bothDevices" && <button onClick={() => onGo(quest)}>Đi tới</button>}
+    />
+  );
+};
+
 function Chapters({ camp, run, onGo }: { camp: CampState; run: Run; onGo: (quest: Quest) => void }) {
   const open = openChapters(camp);
-  const task = (quest: Quest) => {
-    const claimed = camp.claimed.includes(quest.id);
-    const { have, need } = questProgress(camp, quest);
-    const { bag, minutes } = questReward(camp, quest.id);
-    return (
-      <Task
-        key={quest.id} title={<>{quest.title}{quest.side && <small className="muted"> · làm thêm</small>}</>} note={quest.why}
-        have={have} need={need} claimed={claimed} prize={<Prize bag={bag} minutes={minutes} />}
-        action={questDone(camp, quest) ? <Claim onClick={() => void run({ t: "claim", quest: quest.id })} /> : quest.goal.kind !== "bothDevices" && <button onClick={() => onGo(quest)}>Đi tới</button>}
-      />
-    );
-  };
+  const task = questTask(camp, run, onGo);
   const opened = CHAPTERS.slice(0, open).flatMap((c) => c.quests);
   const done = opened.filter((q) => camp.claimed.includes(q.id));
   const later = CHAPTERS[open];
@@ -81,6 +86,27 @@ function Chapters({ camp, run, onGo }: { camp: CampState; run: Run; onGo: (quest
           <section className="chapter">{done.map(task)}</section>
         </details>
       )}
+    </>
+  );
+}
+
+function Homestead({ camp, run, onGo }: { camp: CampState; run: Run; onGo: (quest: Quest) => void }) {
+  const task = questTask(camp, run, onGo);
+  // Dãy có thưởng chờ nhận đứng trên cùng, dãy đã nhận hết thì ẩn.
+  const lines = HOMESTEAD.flatMap((line) => {
+    const quest = nextStep(camp, line);
+    return quest ? [{ line, quest }] : [];
+  }).sort((a, b) => Number(questDone(camp, b.quest)) - Number(questDone(camp, a.quest)));
+  return (
+    <>
+      <p className="muted">Mốc thưởng lớn để dựng trại nhanh trước khi ra vùng giữa. Việc đã làm trước đó vẫn được tính.</p>
+      {lines.map(({ line, quest }) => (
+        <section key={line.name} className="chapter">
+          <h3>{line.name} <small className="muted">mốc {line.quests.indexOf(quest) + 1}/{line.quests.length}</small></h3>
+          {task(quest)}
+        </section>
+      ))}
+      {!lines.length && <p className="muted">Bạn đã nhận hết thưởng Khai hoang.</p>}
     </>
   );
 }

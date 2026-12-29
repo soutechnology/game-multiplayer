@@ -73,6 +73,8 @@ describe("xây trại", () => {
     expect(web.camp.resources.go - before).toBeGreaterThanOrEqual(150);
     expect(web.camp.resources.go - before).toBeLessThan(160);
     expect(await web.command({ t: "claim", quest: "tidied_1" })).toMatch(/chưa mở/);
+    // Khai hoang mở ngay từ đầu, chỉ cần đạt mốc.
+    expect(await web.command({ t: "claim", quest: "kh_wins_5" })).toMatch(/chưa xong/);
     expect(await web.command({ t: "upgrade", building: "ruong" })).toMatch(/Hái lượm cấp 3 hoặc Bậc Trại 15/);
     expect(await web.command({ t: "upgrade", building: "nha_chinh" })).not.toBeNull();
   });
