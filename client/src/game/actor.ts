@@ -198,6 +198,7 @@ export class Actor extends Container {
   private cardTexture: Texture | null = null;
   private readonly flat: Texture | undefined;
   private readonly chief = new Container();
+  private readonly wake: Graphics | null;
   private leadKey = "";
   /** Vòng dưới chân và cả đội, gom lại để cùng đi khuất vào chỗ làm. */
   private readonly company = new Container();
@@ -223,6 +224,13 @@ export class Actor extends Container {
     // Vành màu phe luôn hiện dưới chân đạo quân, để quân không lẫn vào rừng.
     // Viền tối lót ngoài để vòng màu vẫn tách khỏi nền cùng tông, như xanh Lâm Ước trên rừng.
     if (look.faction && look.squad) this.company.addChild(new Graphics().ellipse(0, 2, reach, reach * 0.55).stroke({ color: 0x0b1208, width: look.own ? 6 : 5.5, alpha: 0.75 }).ellipse(0, 2, reach, reach * 0.55).fill({ color, alpha: 0.3 }).stroke({ color: look.own ? 0xfff3c8 : color, width: look.own ? 3 : 2.5, alpha: 0.9 }));
+    this.wake = isShip(look.code as Troop) || look.code === "thuyen_cho" ? new Graphics()
+      .moveTo(-6, 0).quadraticCurveTo(-25, -1, -42, -9).stroke({ color: 0xbce9eb, width: 2, alpha: 0.56 })
+      .moveTo(-6, 1).quadraticCurveTo(-25, 3, -43, 12).stroke({ color: 0xbce9eb, width: 2, alpha: 0.5 }) : null;
+    if (this.wake) {
+      this.wake.visible = false;
+      this.company.addChild(this.wake);
+    }
     this.company.addChild(this.ring);
     const men = (look.squad ? (this.card ? (this.aloft ? FLIGHT : FLEET) : isRigged(this.picture) ? drill(look.code, this.aloft) : this.aloft ? FLIGHT : isShip(look.code as Troop) ? FLEET : WIDE.has(look.code) ? HERD : SQUAD) : ALONE).map(([x, y]): Member => {
       const root = new Container();
@@ -494,6 +502,11 @@ export class Actor extends Container {
   }
 
   private draw(seconds: number, sinceHit = Infinity): void {
+    if (this.wake) {
+      this.wake.visible = this.action === "di";
+      this.wake.rotation = Math.atan2(Math.sin(this.heading) * TILE_H, Math.cos(this.heading) * TILE_W);
+      this.wake.alpha = .74 + Math.sin(seconds * 4) * .14;
+    }
     const facing = this.direction >= 3 && this.direction <= 5 ? -1 : 1;
     const flinch = Math.max(0, 1 - sinceHit / 0.35);
     const code = this.picture;
