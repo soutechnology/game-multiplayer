@@ -129,7 +129,7 @@ export function pointsOf(changes: Holdings): { up: number; down: number } {
 export type AutoWhy =
   | "tu_nhien" | "viec_xong" | "ve_trai" | "toi_noi" | "xong_viec_ngoai" | "danh_thu" | "danh_nguoi" | "trinh_sat" | "co_mat" | "giu_co" | "giu_rao" | "tin_bao" | "vao_tran"
   | "quang_cao" | "nhan_vien_tro" | "nhan_hang" | "giao_hang" | "tra_hang" | "tra_coc" | "den_coc" | "cuop_hang" | "cuop_trai" | "bi_cuop_hang" | "cong_nop" | "mat_trai" | "huy_trai" | "thuong_trum" | "trum_doi_cho" | "cong_ai" | "thuong_ai"
-  | "tran_lien_minh" | "thien_tai" | "sau_thien_tai" | "tra_do_phong" | "dich_benh" | "qua" | "nuoc_dang";
+  | "tran_lien_minh" | "thien_tai" | "sau_thien_tai" | "tra_do_phong" | "dich_benh" | "qua" | "nuoc_dang" | "sunk";
 export type Why = Command["t"] | AutoWhy;
 
 /** Thứ được phép tăng nhờ việc này. Việc khác mà tăng là sổ có chuyện, vì không có nguồn nào hợp lệ. */
@@ -158,7 +158,7 @@ export const WHY: Partial<Record<Why, WhyInfo>> = {
   guard: { name: "Phòng thiên tai" }, repair: { name: "Sửa trại sau thiên tai" }, cure: { name: "Chữa dịch" }, meal: { name: "Đổi cách ăn" },
   aid: { name: "Cứu trợ vùng đất" }, band: { name: "Giúp đoàn chạy đói" },
   dispatch: { name: "Đưa quân ra khỏi trại" }, march: { name: "Điều quân" }, explore: { name: "Cho trinh sát dò mây" }, stop: { name: "Cho quân dừng" }, recall: { name: "Gọi quân về" }, skip: { name: "Bỏ qua phần xem trận" }, hurry: { name: "Xem trận nhanh gấp đôi" },
-  board: { name: "Lên thuyền" }, land: { name: "Xuống thuyền" }, strike: { name: "Nhổ doanh trại", gains: ["tai_nguyen"] }, relocate: { name: "Dời trại" }, moveOrderCraft: { name: "Chế Lệnh Dời Trại", gains: ["lenh_doi"] },
+  wharfBuild: { name: "Dựng Bến Chở Quân" }, ferryBuild: { name: "Đóng Thuyền Chở Quân" }, sunk: { name: "Thuyền chở quân bị đánh chìm" }, board: { name: "Lên thuyền" }, land: { name: "Xuống thuyền" }, strike: { name: "Nhổ doanh trại", gains: ["tai_nguyen"] }, relocate: { name: "Dời trại" }, moveOrderCraft: { name: "Chế Lệnh Dời Trại", gains: ["lenh_doi"] },
   pass: { name: "Ra lệnh công ải" }, passAllow: { name: "Duyệt hội qua ải" }, bossFace: { name: "Đổi mặt đánh trùm" }, bossRest: { name: "Nghe trùm kể" }, bossSupply: { name: "Tiếp tế đánh trùm" }, bossGrab: { name: "Cướp hàng trên mai cua", gains: ["tai_nguyen"] },
   allyCreate: { name: "Lập liên minh" }, allyGive: { name: "Góp kho liên minh" }, allyAid: { name: "Gửi viện trợ cho đồng minh", passes: true }, allyHelp: { name: "Giúp việc cho đồng minh" },
   allyJoin: { name: "Vào liên minh" }, tran_lien_minh: { name: "Trần kỹ năng liên minh đổi" }, allyAnswer: { name: "Duyệt người vào liên minh" },

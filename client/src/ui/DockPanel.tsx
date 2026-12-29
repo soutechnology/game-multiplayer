@@ -1,4 +1,4 @@
-import { NAVY, isShip, parseTroop, type CampState, type Faction } from "@game/shared";
+import { isShip, parseTroop, type CampState, type Faction } from "@game/shared";
 import { Training, listTroops } from "./BuildingPanel.tsx";
 import { Sheet, type Run } from "./common.tsx";
 
@@ -11,7 +11,7 @@ export function DockPanel({ camp, faction, now, pace, run, onShow, onClose }: { 
       <p>{Object.keys(docked).length ? `Đang đậu ở bến: ${listTroops(docked)}.` : "Bến chưa có thuyền nào của bạn."}</p>
       <button onClick={onShow}>Xem bến trên bản đồ</button>
       <Training barracks="ben" camp={camp} now={now} pace={pace} run={run} />
-      <p className="muted">Quân bộ đứng trong vòng {NAVY.reach} ô quanh thuyền đang đậu thì lên thuyền được. Thuyền thua trận thì một phần quân đang chở cũng gục theo.</p>
+      <p className="muted">Chiến thuyền chỉ để đánh, không chở quân. Muốn đưa quân bộ qua sông thì dựng Bến Chở Quân ở một ô sát nước ngoài trại.</p>
     </Sheet>
   );
 }

@@ -13,7 +13,7 @@ export const WIPED = [
   "accounts", "sessions", "players", "camps", "units", "explored", "reports", "commands", "gifts", "sites", "mines", "ruins", "regions", "wanderers", "disasters", "passes",
   "alliances", "alliance_members", "alliance_requests", "alliance_offers", "alliance_news", "alliance_income", "flags", "flag_ruins", "aid", "trades", "convoys", "trade_marks", "sieges", "tributes",
   "chat_lines", "chat_groups", "chat_group_members", "chat_blocks", "chat_reports", "rank_weeks", "rank_winners", "season_boards",
-  "penalties", "player_acts", "feedback", "bosses", "boss_rewards", "outposts", "battle_log", "battle_ends", "boss_log",
+  "penalties", "player_acts", "feedback", "bosses", "boss_rewards", "outposts", "wharves", "battle_log", "battle_ends", "boss_log",
   "ad_views", "coupon_uses", "invite_uses", "ledger", "player_days", "economy_days", "wealth_days", "suspicions", "player_networks", "server_loads",
 ];
 

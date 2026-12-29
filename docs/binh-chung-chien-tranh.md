@@ -81,20 +81,20 @@ Mỗi binh chủng khắc đúng ba loại, bị đúng ba loại khắc và nga
 >
 > Chỉ số thuyền bậc 1 [Đoán]:
 >
-> | Thuyền | Vai | Là gì | Tấn công | Tốc độ đánh | Giáp | Xuyên giáp | Máu | Khắc | Chở mỗi người chèo |
-> | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-> | Thuyền Khoét | Nhanh | Thân cây khoét rỗng | 23 | 1,4 | 4 | 5 | 280 | Vai Ném | 1 |
-> | Thuyền Da | Nhanh | Khung sừng căng da thú | 20 | 1,6 | 2 | 4 | 290 | Vai Ném | 1 |
-> | Thuyền Sậy | Nhanh | Bó sậy trát bùn, thấp sát mặt nước | 27 | 1,1 | 3 | 5 | 305 | Vai Ném | 1 |
-> | Thợ Lặn | Nhanh | Người lặn cầm đục san hô | 34 | 0,9 | 1 | 8 | 290 | Vai Ném | 0 |
-> | Bè Lao | Ném | Bè có giàn ném lao | 36 | 0,8 | 4 | 6 | 320 | Vai Nặng | 1 |
-> | Bè Cung | Ném | Bè chở tay cung | 24 | 1,4 | 2 | 4 | 285 | Vai Nặng | 1 |
-> | Bè Lửa | Ném | Bè ném bầu nhựa cháy | 58 | 0,5 | 2 | 8 | 315 | Vai Nặng | 1 |
-> | Bè Đá | Ném | Bè nặng có cần quăng đá | 68 | 0,4 | 5 | 9 | 330 | Vai Nặng | 1 |
-> | Bè Húc | Nặng | Bè nặng, mũi gắn sừng | 30 | 0,8 | 8 | 4 | 350 | Vai Nhanh | 4 |
-> | Bè Đôi | Nặng | Hai thân ghép sàn rộng | 20 | 0,9 | 7 | 3 | 500 | Vai Nhanh | 6 |
-> | Bè Móc | Nặng | Bè có móc xương và dây kéo | 28 | 1 | 6 | 5 | 315 | Vai Nhanh | 4 |
-> | Thuyền Mai | Nặng | Thuyền úp mai cua | 24 | 0,9 | 11 | 3 | 370 | Vai Nhanh | 4 |
+> | Thuyền | Vai | Là gì | Tấn công | Tốc độ đánh | Giáp | Xuyên giáp | Máu | Khắc |
+> | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+> | Thuyền Khoét | Nhanh | Thân cây khoét rỗng | 23 | 1,4 | 4 | 5 | 280 | Vai Ném |
+> | Thuyền Da | Nhanh | Khung sừng căng da thú | 20 | 1,6 | 2 | 4 | 290 | Vai Ném |
+> | Thuyền Sậy | Nhanh | Bó sậy trát bùn, thấp sát mặt nước | 27 | 1,1 | 3 | 5 | 305 | Vai Ném |
+> | Thợ Lặn | Nhanh | Người lặn cầm đục san hô | 34 | 0,9 | 1 | 8 | 290 | Vai Ném |
+> | Bè Lao | Ném | Bè có giàn ném lao | 36 | 0,8 | 4 | 6 | 320 | Vai Nặng |
+> | Bè Cung | Ném | Bè chở tay cung | 24 | 1,4 | 2 | 4 | 285 | Vai Nặng |
+> | Bè Lửa | Ném | Bè ném bầu nhựa cháy | 58 | 0,5 | 2 | 8 | 315 | Vai Nặng |
+> | Bè Đá | Ném | Bè nặng có cần quăng đá | 68 | 0,4 | 5 | 9 | 330 | Vai Nặng |
+> | Bè Húc | Nặng | Bè nặng, mũi gắn sừng | 30 | 0,8 | 8 | 4 | 350 | Vai Nhanh |
+> | Bè Đôi | Nặng | Hai thân ghép sàn rộng | 20 | 0,9 | 7 | 3 | 500 | Vai Nhanh |
+> | Bè Móc | Nặng | Bè có móc xương và dây kéo | 28 | 1 | 6 | 5 | 315 | Vai Nhanh |
+> | Thuyền Mai | Nặng | Thuyền úp mai cua | 24 | 0,9 | 11 | 3 | 370 | Vai Nhanh |
 >
 > Máu cân bằng mô phỏng mọi đạo ba loại thuyền đánh lẫn nhau: loại nào cũng thắng từ 47% đến 53%.
 
@@ -181,16 +181,16 @@ Ba chiếc cơ bản mở ở Bậc Trại 14. Chín chiếc còn lại mở ở
 | --- | --- | --- | --- |
 | Thuyền Khoét | Thân cây khoét rỗng, chèo nhanh | Bè Lao | Do thám và đánh cá |
 | Bè Lao | Bè có giàn ném lao | Bè Húc | Bắn được quân đứng sát bờ, sức bằng một nửa |
-| Bè Húc | Bè nặng, mũi gắn sừng thú | Thuyền Khoét | Chở được nhiều quân bộ nhất |
+| Bè Húc | Bè nặng, mũi gắn sừng thú | Thuyền Khoét | Giáp dày, húc thuyền nhanh |
 
 | Ngày | Mặt nước | Thủy quân làm gì | Thuyền có lợi |
 | --- | --- | --- | --- |
 | 15 đến 28 | Cả vùng biển mở | Tranh 5 Đỉnh Tháp, đánh cá, đổ bộ | Thuyền Khoét, vì biển rộng cần đi nhanh |
 | 29 đến 49 | Còn Biển Sâu và 5 lạch hẹp | Tranh Xác Thuyền Cổ, chặn hàng trong lạch, luồn dưới cầu đá | Bè Lao, vì lạch hẹp bắn tới cả hai bờ |
-| 50 đến 70 | Vẫn còn Biển Sâu và 5 lạch | Giữ hoặc cắt Cầu Phao, chở quân vào Rốn Nước | Bè Húc, vì chở nhiều và đẩy được thuyền chặn cầu |
+| 50 đến 70 | Vẫn còn Biển Sâu và 5 lạch | Giữ hoặc cắt Cầu Phao, hộ tống thuyền chở quân vào Rốn Nước | Bè Húc, vì giáp dày và đẩy được thuyền chặn cầu |
 
 - **Mở khóa:** từ ngày 15, đóng thuyền tại mười Bến Thuyền ở biên viễn. Phe nào cũng có hai bến, ai trong phe cũng dùng được dù ở vùng khô.
-- **Đổ bộ:** thuyền chở quân bộ lên bờ biên viễn hoặc đáy cạn để đánh vòng sau lưng. Lên thuyền và xuống bờ là hai lệnh riêng. Quân bộ trên thuyền không tự đánh được, nên phải có thuyền hộ tống. Đội thuyền vỡ trận thì chở quân bộ chạy về bến gần nhất, và quân bộ gục theo tỉ lệ bằng một nửa tỉ lệ thuyền mất.
+- **Đổ bộ:** chỉ Thuyền Chở Quân và giỏ Bồ Nông chở được quân bộ, chiến thuyền không chở. Thuyền Chở Quân đóng ở Bến Chở Quân riêng (tối đa 2), chở cả đạo không giới hạn lính, không cần phá cửa ải. Chiến thuyền của người ngoài liên minh và không phải đồng minh (kể cả cùng phe) lại gần thì bám đánh tới khi quân lên bờ; hết máu thì mất cả đạo, tướng và đồ đeo. Chi tiết ở [quyết định ngày 29/12/2026](quyet-dinh.md).
 - **Phong tỏa:** thuyền chặn được hàng đi đường nước, nối với cách đánh cắt lương.
 - **Đất nhà:** thuyền không vào được vùng nhà. Biển Ngoài thuộc vùng rìa nên thuyền ở đó cũng không bị đánh.
 - **Bão biển:** thuyền ở ngoài bến khi có bão sẽ bị hư. Đặt sẵn được lệnh tự về bến.
