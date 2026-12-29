@@ -484,8 +484,9 @@ export function canPlace(camp: CampState, building: Building, x: number, y: numb
   const { size } = BUILDING[building];
   const plot = plotSize(campScale(camp));
   if (x < 0 || y < 0 || x + size > plot || y + size > plot) return false;
-  return BUILDINGS.every((other) => {
-    if (other === building || !isStanding(camp, other)) return true;
+  // Hàng rào chạy vòng ngoài khu đất nên không chiếm ô nào bên trong.
+  return building === "tuong" || BUILDINGS.every((other) => {
+    if (other === building || other === "tuong" || !isStanding(camp, other)) return true;
     const at = camp.buildings[other];
     const s = BUILDING[other].size;
     const [gx, gy] = gap;

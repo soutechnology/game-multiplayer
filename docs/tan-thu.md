@@ -48,7 +48,7 @@ Mỗi nhiệm vụ nói vấn đề trước rồi mới chỉ cách giải quy�
 | --- | --- | --- |
 | 21 | Dựng Vòng Kể Chuyện | Thú lớn mạnh hơn quân mình. Người già biết cách ghè đá sắc hơn. |
 | 22 | Dựng Bãi Tập Ném | Đánh gần thì bị khắc chế. Cần người đánh được từ xa. |
-| 23 | Dựng Hàng Rào Cọc | Trại trống trải, đêm đến thú vào được. |
+| 23 | Dựng Hàng Rào Trại | Trại trống trải, đêm đến thú vào được. |
 | 24 | Lên Bậc Trại 10 | Trại đủ lớn mới nuôi được lính bậc 2. |
 | 25 | Học Ghè đá để mở lính bậc 2 | Mũi giáo gỗ không xuyên được mai cua đất. |
 | 26 | Luyện 200 lính bậc 2 | Học xong thì phải tập cho quen tay. |
@@ -109,7 +109,7 @@ Chuỗi có 35 nhiệm vụ trong 7 ngày, dạy đủ mọi hệ thống theo t
 | Phút | Người chơi làm gì | Học được |
 | --- | --- | --- |
 | 0 đến 1 | Chọn phe, xem cảnh mở đầu 30 giây (bỏ qua được). Trại chỉ có Lều Thủ Lĩnh | Bối cảnh |
-| 1 đến 3 | Tự chọn chỗ dựng Bãi Hái Lượm, rồi Bãi Đốn Gỗ và Hàng Rào Cọc | Dựng nhà |
+| 1 đến 3 | Tự chọn chỗ dựng Bãi Hái Lượm, rồi Bãi Đốn Gỗ và Hàng Rào Trại | Dựng nhà |
 | 3 đến 4 | Nâng Lều Thủ Lĩnh lên cấp 2, thấy Bãi Tập Giáo vừa mở khóa | Nâng cấp mở ra nhà mới |
 | 4 đến 6 | Dựng Bãi Tập Giáo, luyện 20 lính, đánh trại quái cấp 1 | Luyện và đánh |
 | 6 đến 8 | Gửi đạo quân đi lấy gỗ, lên Lều cấp 3, dựng Lều Lá Thuốc để chữa người bị thương | Thu thập, chữa thương |

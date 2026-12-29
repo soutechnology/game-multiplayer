@@ -1,0 +1,4 @@
+# Ảnh 1: assets/goc/tranh/nha/rao_doan_1.png
+# Cỡ: 880x1168
+
+Image 1 shows a defensive wall section of a strategy game seen from the front. Draw the same wall, same materials, colours, thickness and art style, but now this straight section runs directly away from the camera: on screen it goes straight up and down, exactly vertical (not diagonal, no vanishing point), seen from above at about 38 degrees with orthographic projection, so we mostly see its top and walkway as a long narrow vertical band of constant width from bottom to top, with only the near end face visible at the bottom. Plain flat light grey background, no ground, no grass, no text.

@@ -233,7 +233,7 @@ export function nextWindow(after: number, pace = 1): { opensAt: number; closesAt
 }
 
 const RAM: Partial<Record<string, number>> = { quang_lua: 3, bay_ho: 2 };
-/** Độ bền của rào, tính bằng số lính phá được nó trong một lượt. Chưa dựng Hàng Rào Cọc thì vẫn còn bờ đất. */
+/** Độ bền của rào, tính bằng số lính phá được nó trong một lượt. Chưa dựng Hàng Rào Trại thì vẫn còn bờ đất. */
 export const wallStrength = (camp: CampState): number => Math.max(levelRow(1).capacity, campRow(camp).capacity * buildingShare(camp, "tuong") * (1 + quirk(camp, "rao_gai")));
 /** Số giây để đạo này phá xong phần rào còn lại (left từ 1 về 0). */
 export function breachSeconds(troops: Troops, wall: number, left: number, lead?: LeadSide): number {
