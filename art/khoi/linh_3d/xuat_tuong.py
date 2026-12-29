@@ -12,6 +12,7 @@ TUONG = dict(
     sa_nhuoc_lan=(1.95, [('r', .90, .36, (.0, 1), (.5, .7), 'dung')]),
     do_thach_kien=(2.1, [('r', .67, .15, None, (.6, 1), 'nam')]),
     bui_cu_moc=(2.1, [('r', .74, .15, (-1, .07), (0, .2), 'nam')]),
+    lam_truc_vi=(1.9, [('r', 1.2, .40, None, (.3, .5), 'dung')]),
 )
 MODE = dict(dung=(1, 'Idle_Loop'), di=(1, 'Walk_Loop'), danh=(1, 'Sword_Attack'), trung=(1, 'Hit_Chest'), guc=(1, 'Death01'))
 
