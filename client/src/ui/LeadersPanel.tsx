@@ -12,7 +12,8 @@ import { hpWait } from "./OutpostCards.tsx";
 import { GearTab, WornCells, livePick, type Pick } from "./Gear.tsx";
 import { CloseButton, Icon, Progress, SheetPhaseContext, duration, num, type Run } from "./common.tsx";
 import { OfficerRoster, OfficerSlots, type Company } from "./LeaderCards.tsx";
-import { assignOfficer } from "./officers.ts";
+import { chooseChief } from "./officers.ts";
+import { PairBar, PairBook } from "./PairCards.tsx";
 
 const portrait = (general: General) => `/tuong/${general}.webp`;
 export const Portrait = ({ general, size = 56 }: { general: General; size?: number }) => <img className="portrait" src={portrait(general)} alt="" width={size} height={size} loading="lazy" />;
@@ -45,6 +46,7 @@ export function LeadersPanel({ camp, busy, now, pace, run, onBuild, onClose }: {
   /** Hàng tướng dài hơn khung thì kéo tới tướng đang xem. */
   const team = useRef<HTMLDivElement>(null);
   useEffect(() => { void team.current?.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: "nearest", inline: "nearest" }); }, [open]);
+  const [pairing, setPairing] = useState(false);
   const scrollTeam = (way: 1 | -1) => team.current?.scrollBy({ left: way * team.current.clientWidth * 0.8, behavior: "smooth" });
   const side = useRef<HTMLDivElement>(null);
   useEffect(() => { side.current?.scrollTo(0, 0); }, [open, tab]);
@@ -69,6 +71,7 @@ export function LeadersPanel({ camp, busy, now, pace, run, onBuild, onClose }: {
         <button className="strip-arrow" aria-label="Xem tướng sau" onClick={() => scrollTeam(1)}>›</button>
         </div>
         <div ref={side} className="gear-side">
+          <button className="stone quiet" onClick={() => setPairing(true)}>Cài cặp tướng</button>
           {own ? (
             <>
               <div className="room-tabs" role="tablist">
@@ -83,6 +86,7 @@ export function LeadersPanel({ camp, busy, now, pace, run, onBuild, onClose }: {
           ) : <Recruit key={open} general={open} camp={camp} busy={busy} now={now} pace={pace} run={run} onBuild={onBuild} />}
         </div>
       </section>
+      {pairing && <PairBook company={{ camp, busy, now, pace, free: ownedLeaders(camp) }} run={run} onClose={() => setPairing(false)} />}
     </div>
   );
 }
@@ -240,15 +244,17 @@ interface LeaderChoice {
   onChange: (lead: Lead | null) => void;
   /** Việc không đánh nhau thì không hỏi lệnh. */
   calm: boolean;
+  run: Run;
 }
 
-export function LeadPicker({ company, troops, lead, onChange, calm }: LeaderChoice & { troops: Troops }) {
+export function LeadPicker({ company, troops, lead, onChange, calm, run }: LeaderChoice & { troops: Troops }) {
   const chief = lead?.chief;
   const { camp } = company;
   const skill = chief && camp.leaders.owned[chief]?.skills[0];
   return (
     <div className="lead">
-      <OfficerSlots company={company} lead={lead} onChange={onChange} />
+      <PairBar company={company} lead={lead} onPick={onChange} run={run} />
+      <OfficerSlots company={company} lead={lead} onChange={onChange} pairs={camp.leaders.pairs} />
       {!calm && chief && skill != null && <div className="lead-order">
         <Fit general={chief} troops={troops} />
         <p><b>{GENERAL[chief].order}</b> · {orderText(chief, orderScale(skill))}{orderMax(chief, skill)}{GENERAL[chief].beats > 0 && ` ${rageHint}`}</p>
@@ -258,14 +264,15 @@ export function LeadPicker({ company, troops, lead, onChange, calm }: LeaderChoi
 }
 
 /** Bước đầu của chuyến khai thác và của đạo mới khi đã có đạo ở ngoài: chọn tướng dẫn đạo, rồi mới tới danh sách lính. */
-export function ChiefStep({ freeOnly, company, lead, onChange, calm, onNext }: LeaderChoice & { freeOnly: boolean; onNext: () => void }) {
+export function ChiefStep({ freeOnly, company, lead, onChange, calm, onNext, run }: LeaderChoice & { freeOnly: boolean; onNext: () => void }) {
   const chief = lead?.chief ?? null;
   const beats = chief ? GENERAL[chief].beats : 0;
   return (
     <div className="chief-step">
+      <PairBar company={company} lead={lead} run={run} onPick={(pair) => { onChange(pair); onNext(); }} />
       <h3>Tướng dẫn quân</h3>
       <OfficerRoster company={company} choices={freeOnly ? company.free : ownedLeaders(company.camp)} current={chief}
-        onPick={g => onChange(assignOfficer(lead, "chief", g))} />
+        onPick={g => onChange(chooseChief(lead, g, company.camp.leaders.pairs))} />
       {chief && <OfficerSlots deputyOnly company={company} lead={lead} onChange={onChange} />}
       {!calm && chief && beats > 0 && <p className="muted">{GENERAL[chief].order}: {rageHint}</p>}
       <button className="primary" disabled={!chief} onClick={onNext}>Chọn lính đi theo</button>
