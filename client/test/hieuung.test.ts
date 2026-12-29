@@ -6,7 +6,7 @@ import { EFFECTS, FRAMES } from "../src/fx/effects.ts";
 import { popAt } from "../src/fx/numbers.ts";
 import { onArc } from "../src/fx/overlay.ts";
 import { FrameWatch, Quality, guessLevel, type Level } from "../src/fx/quality.ts";
-import { battleAt } from "../src/game/battleClock.ts";
+import { battleAt, fightLeft } from "../src/game/battleClock.ts";
 import { ORDER_FX } from "../src/game/battleFx.ts";
 
 const assets = new URL("../../assets/", import.meta.url);
@@ -123,6 +123,22 @@ describe("Số máu và thanh máu trong trận", () => {
       seen = strike;
     }
     expect(sum).toBe(40);
+  });
+
+  it.each([
+    ["vỡ trận ngay trong một nhịp", [[95, 0]]],
+    ["tụt quá nửa ở nhịp cuối", [[98, 60], [96, 45], [94, 5]]],
+    ["còn bị giữ lại đánh thêm dù đã quá mốc vỡ trận", [[95, 38], [90, 20]]],
+  ] as const)("bên thua chỉ cạn thanh máu đúng lúc trận xong: %s", (_, history) => {
+    const fought = { start: [100, 80], history } as unknown as BattleView;
+    const bar = (ms: number) => { const m = battleAt(fought, 0, 4_000, ms); return fightLeft(m.flow[1], 80, m.end[1]); };
+    for (let ms = 0; ms < 4_000; ms += 100) expect(bar(ms)).toBeGreaterThan(0);
+    expect(bar(4_000)).toBe(0);
+  });
+
+  it("bên không vỡ trận thì thanh máu vẫn tính theo mốc vỡ trận", () => {
+    const { flow, end } = battleAt(battle, 0, 1_500, 99_000);
+    expect(fightLeft(flow[0], 100, end[0])).toBeCloseTo(0.6);
   });
 
   it("con số bật to ra rồi trôi lên và mờ đi", () => {

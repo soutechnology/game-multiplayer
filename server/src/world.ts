@@ -520,13 +520,13 @@ export class World {
   }
 
   /** Chỉ tạo tài khoản. Người chơi chọn phe sau, lúc đó mới có trại. */
-  async signUp(name: string, passwordHash: string): Promise<string> {
+  async signUp(name: string, passwordHash: string, terms: string | null): Promise<string> {
     this.requireOpened();
-    return (await newAccount(this.db, name, passwordHash)).id;
+    return (await newAccount(this.db, name, passwordHash, terms)).id;
   }
 
-  register(name: string, passwordHash: string, faction: Faction, origin: Origin, leader: Leader): Promise<string> {
-    return this.foundCamp((tx) => newAccount(tx, name, passwordHash), faction, origin, leader);
+  register(name: string, passwordHash: string, faction: Faction, origin: Origin, leader: Leader, terms: string | null = null): Promise<string> {
+    return this.foundCamp((tx) => newAccount(tx, name, passwordHash, terms), faction, origin, leader);
   }
 
   /** Dựng trại cho tài khoản đã tạo mà chưa chọn phe. Bấm hai lần thì lần sau không làm gì. */

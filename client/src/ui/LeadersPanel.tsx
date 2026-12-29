@@ -264,17 +264,17 @@ export function LeadPicker({ camp, troops, busy, now, pace, lead, onChange, calm
   );
 }
 
-/** Bước đầu của chuyến khai thác: bấm vào chân dung để chọn tướng dẫn đạo, rồi mới tới danh sách lính. */
-export function ChiefStep({ camp, busy, now, pace, lead, onChange, calm, onNext }: { camp: CampState; busy: readonly General[]; now: number; pace: number; lead: Lead | null; onChange: (lead: Lead | null) => void; /** Việc không đánh nhau thì không hỏi lệnh. */ calm: boolean; onNext: () => void }) {
+/** Bước đầu của chuyến khai thác và của đạo mới khi đã có đạo ở ngoài: chọn tướng dẫn đạo, rồi mới tới danh sách lính. */
+export function ChiefStep({ freeOnly, camp, busy, now, pace, lead, onChange, calm, onNext }: { /** Chỉ liệt kê tướng đang rảnh. */ freeOnly?: boolean; camp: CampState; busy: readonly General[]; now: number; pace: number; lead: Lead | null; onChange: (lead: Lead | null) => void; /** Việc không đánh nhau thì không hỏi lệnh. */ calm: boolean; onNext: () => void }) {
   const owned = ownedLeaders(camp);
   const free = owned.filter((g) => !leaderBusy(camp, g, busy, now, pace));
   const chief = lead && free.includes(lead.chief) ? lead.chief : null;
   const deputies = free.filter((g) => g !== chief);
-  const { beats } = GENERAL[chief ?? free[0]!];
+  const beats = chief ? GENERAL[chief].beats : 0;
   return (
     <div className="chief-step">
       <div className="chiefs" role="group" aria-label="Tướng dẫn quân">
-        {owned.map((g) => {
+        {(freeOnly ? free : owned).map((g) => {
           const away = leaderBusy(camp, g, busy, now, pace);
           return (
             <button key={g} disabled={away !== null} aria-pressed={g === chief} title={away ?? undefined}
