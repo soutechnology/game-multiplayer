@@ -17,7 +17,7 @@ export function UpdateNotice() {
     >
       <div>
         <img className="notice-logo" src="/web/ten.webp" alt="Kỷ Nguyên Bá Chủ" width={1200} height={902} />
-        <p>Bạn cần tải lại để chơi tiếp. Trại và quân của bạn vẫn nguyên trên máy chủ.</p>
+        <p>Đã có bản mới. Bạn tải lại để chơi tiếp nhé.</p>
         <button className="primary" autoFocus disabled={loading} onClick={() => { setLoading(true); location.reload(); }}>{loading ? "Đang tải lại…" : "Tải lại game"}</button>
       </div>
     </dialog>
