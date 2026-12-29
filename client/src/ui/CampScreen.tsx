@@ -310,8 +310,10 @@ export function CampScreen({ camp, faction, origin, now, day, pace, run, placing
         </div>
       ) : (
         <div key="menu" className="camp-actions" onPointerDown={(e) => { e.stopPropagation(); pressed.current = null; }}>
-          {!arranging && unbuilt.length > 0 && <button className={buildable ? "primary" : ""} onClick={onBuildMenu}>Dựng nhà</button>}
-          <button className={arranging ? "primary" : ""} onClick={() => setArranging(!arranging)}>{arranging ? "Xong" : "Sắp xếp trại"}</button>
+          {!arranging && unbuilt.length > 0 && <button className="camp-tool" onClick={onBuildMenu} aria-label="Dựng nhà" title="Dựng nhà"><Icon name="xay_dung" size={40} />{buildable && <i className="dot" />}</button>}
+          {arranging
+            ? <button className="pick yes" onClick={() => setArranging(false)} aria-label="Xong" title="Xong"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></button>
+            : <button className="camp-tool" onClick={() => setArranging(true)} aria-label="Sắp xếp trại" title="Sắp xếp trại"><Icon name="sap_xep" size={44} /></button>}
         </div>
       )}
       {placing && <p className="arrange-hint">{placing === "tuong" ? "Cổng nằm sẵn ở mặt trước trại. Bấm ✓ để dựng." : `Kéo ${BUILDING[placing].name} tới chỗ bạn muốn, rồi bấm ✓.`}</p>}

@@ -1,4 +1,4 @@
-Lúc đầu chỉ có Lều Thủ Lĩnh. Mười bốn nhà còn lại bạn tự dựng và đặt đâu cũng được. Trại mới chỉ dựng được Bãi Hái Lượm, Bãi Đốn Gỗ và Bãi Tập Giáo, các nhà khác mở dần khi lên Bậc Trại. Vị trí không ảnh hưởng sức mạnh, dời nhà lúc nào cũng miễn phí bằng nút **Sắp xếp trại**.
+Lúc đầu chỉ có Lều Thủ Lĩnh. Mười bốn nhà còn lại bạn tự dựng và đặt đâu cũng được. Trại mới chỉ dựng được Bãi Hái Lượm, Bãi Đốn Gỗ và Bãi Tập Giáo, các nhà khác mở dần khi lên Bậc Trại. Vị trí không ảnh hưởng sức mạnh, dời nhà lúc nào cũng miễn phí bằng nút **Sắp xếp trại** (hình lều có bốn mũi tên).
 
 - Dựng nhà mới: 50 thức ăn, 150 gỗ, 10 giây.
 - Có 2 đội xây, nên làm được hai nhà cùng lúc.
