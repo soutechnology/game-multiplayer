@@ -62,6 +62,7 @@ export function BuildingPanel(props: Props) {
   return (
     <Sheet title={building === "nha_chinh" ? `${info.name} · Bậc Trại ${marksOf(camp)}` : info.single ? info.name : `${info.name} · cỡ ${SIZE_NAME[level as 1]}`} icon={<img className="sheet-icon" src={`/cong_trinh/icon_${building}.webp`} alt="" />} onClose={onClose}>
       {!isBarracks(building) && building !== "benh_xa" && !resource && <p className="muted">{info.use}</p>}
+      {building === "benh_xa" && <WardBeds camp={camp} outposts={props.outposts} />}
       {building === "nha_chinh" && <CraftPanel {...props}><People camp={camp} run={run} /></CraftPanel>}
       {isBarracks(building)
         ? <Training key={building} camp={camp} now={now} pace={props.pace} run={run} barracks={building} onStudy={() => props.onOpen("hoc_vien")}>{!info.single && <Expand {...props} now={now} />}</Training>
@@ -379,31 +380,42 @@ function WardRows({ troops, label }: { troops: Troops; label: string }) {
   );
 }
 
-function Ward({ camp, origin, now, pace, run, outposts }: Props) {
+function WardBeds({ camp, outposts }: Pick<Props, "camp" | "outposts">) {
   const extra = outposts * outpostBeds(camp);
+  const beds = wardCapacity(camp) + extra;
+  const treating = jobTroops(camp);
+  const hurt = countTroops(camp.wounded);
+  const used = hurt + treating;
+  return (
+    <section className="ward-overview" aria-label="Tình hình thương binh">
+      <img className="ward-scene" src={used > 0 ? "/web/leu_la_thuoc_dieu_tri.webp" : "/web/leu_la_thuoc.webp"} alt={used > 0 ? "Lính Sào Vót nằm nghỉ trên giường tre trong lều quân y" : ""} />
+      <div className="ward-heading">
+        <h2>Giường điều trị</h2>
+        <p><strong>{num(used)}</strong> / {num(beds)} giường</p>
+      </div>
+      <meter min={0} max={Math.max(beds, 1)} value={Math.min(used, beds)} aria-label="Giường đang dùng" />
+      <dl className="ward-stats">
+        <div><dt>Đang chữa</dt><dd>{num(treating)}</dd></div>
+        <div><dt>Chờ chữa</dt><dd>{num(hurt)}</dd></div>
+        <div><dt>Giường trống</dt><dd>{num(Math.max(0, beds - used))}</dd></div>
+      </dl>
+      <p className="ward-bed-note">{extra > 0 && <>{num(extra)} giường do doanh trại hỗ trợ. </>}Lính về khi hết giường sẽ không qua khỏi.</p>
+    </section>
+  );
+}
+
+function Ward({ camp, origin, now, pace, run }: Props) {
   const job = camp.jobs.find((j) => j.kind === "heal");
   const hurt = countTroops(camp.wounded);
   const price = healPrice(camp, camp.wounded, origin);
   const treating = job?.kind === "heal" ? countTroops(job.troops) : 0;
-  const beds = wardCapacity(camp) + extra;
-  const used = hurt + jobTroops(camp);
   return (
     <div className="block ward">
-      <section className="ward-overview" aria-label="Tình hình thương binh">
-        <div className="ward-heading"><h2>Giường điều trị</h2><b>{num(used)} / {num(beds)}</b></div>
-        <meter min={0} max={Math.max(beds, 1)} value={Math.min(used, beds)} aria-label="Giường đang dùng" />
-        <p>{extra > 0 && <>{num(extra)} giường do doanh trại hỗ trợ. </>}Lính về khi hết giường sẽ không qua khỏi.</p>
-        <dl className="ward-stats">
-          <div><dt>Đang chữa</dt><dd>{num(treating)}</dd></div>
-          <div><dt>Chờ chữa</dt><dd>{num(hurt)}</dd></div>
-          <div><dt>Giường trống</dt><dd>{num(Math.max(0, beds - used))}</dd></div>
-        </dl>
-      </section>
       {job && <JobLine job={job} title={`Đang chữa ${num(treating)} lính`} camp={camp} now={now} run={run} />}
       {job?.kind === "heal" && <WardRows troops={job.troops} label="Đang chữa" />}
       {hurt === 0 ? !job && <p className="muted">Không có ai bị thương. Sau mỗi trận, lính gục được đưa về đây.</p> : (
         <>
-          <p className="gain"><span>Đang chờ chữa</span><span>{num(hurt)} lính</span></p>
+          <h3 className="ward-roster-title">Thương binh chờ chữa</h3>
           <WardRows troops={camp.wounded} label="Đang chờ chữa" />
           <Cost cost={price.cost} camp={camp} seconds={price.seconds / pace} />
           <Lack camp={camp} cost={price.cost} />
