@@ -156,7 +156,7 @@ export function BossCard({ boss: b, spot, camp, units, now, run, nameOf, onFace,
 const odd = (share: number) => `${one.format(Math.max(0, share) * 100)}%`;
 const gearOf = (boss: Boss) => { const kind = BOSS_GEAR[boss]; return kind ? GEAR[kind].name.toLowerCase() : "trang bị tự chọn loại"; };
 /** Lịch trùm, luật của từng con, phần thưởng và điểm các phe. */
-export function BossPanel({ bosses, camp, player, now, onShow, onClose }: { bosses: BossesView; camp: CampState; player: PlayerInfo; now: number; onShow: (b: BossView) => void; onClose: () => void }) {
+export function BossPanel({ bosses, camp, player, now, day, onShow, onClose }: { bosses: BossesView; camp: CampState; player: PlayerInfo; now: number; day: number; onShow: (b: BossView) => void; onClose: () => void }) {
   const [selected, select] = useState<Boss | null>(null);
   const [next, ...later] = bosses.next;
   const shown = selected ?? bosses.list[0]?.boss ?? next?.boss ?? BOSSES[0]!;
@@ -203,7 +203,7 @@ export function BossPanel({ bosses, camp, player, now, onShow, onClose }: { boss
         </div>
         <aside className="boss-season-side">
           <section className="boss-season-schedule">
-            <h3>Lượt tiếp theo</h3>
+            <div className="boss-season-schedule-head"><h3>Lượt tiếp theo</h3><span>Máy chủ · Ngày {num(day)}</span></div>
             {next ? <>
               <strong>{bossName(next.boss, next.mini)}</strong>
               <time dateTime={new Date(next.at).toISOString()}>{clock.format(next.at)}</time>

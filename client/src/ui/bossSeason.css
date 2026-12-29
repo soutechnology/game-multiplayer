@@ -26,6 +26,8 @@
 .boss-encounter > header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 3px 8px; }
 .boss-encounter > header span, .boss-season-schedule > span { color: #ffd58b; font-weight: 700; }
 .boss-encounter > .primary { justify-self: start; }
+.boss-season-schedule-head { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px 8px; }
+.boss-season-schedule-head span { color: #ffd58b; font-size: 12px; font-weight: 700; }
 .boss-season-schedule time { color: #e3cda7; }
 .boss-season-roster { display: grid; gap: 4px; }
 .boss-season .boss-season-roster button {
