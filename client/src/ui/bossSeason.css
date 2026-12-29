@@ -1,0 +1,49 @@
+.sheet:has(.boss-season) { max-width: 900px; }
+.boss-season {
+  display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(220px, 1fr); gap: 12px;
+  padding: 9px; border: 1px solid #9a794f; border-radius: 8px; background: #201912; color: #fae8c3;
+}
+.boss-season-main, .boss-season-side { display: grid; min-width: 0; align-content: start; gap: 8px; }
+.boss-season-hero {
+  isolation: isolate; position: relative; display: grid; align-items: end; min-width: 0; overflow: hidden;
+  min-height: clamp(194px, 31vh, 285px); border: 1px solid #ab8654; border-radius: 7px;
+  background: radial-gradient(ellipse at 50% 22%, #52655c50, transparent 80%), url("/web/nen_day.webp") center / cover #253932;
+}
+.boss-season-hero::after { content: ""; position: absolute; inset: 35% 0 0; z-index: -1; background: linear-gradient(transparent, #120f0be8); }
+.boss-season-figures { position: absolute; z-index: -2; inset: 6px 3% 25px; display: flex; justify-content: center; align-items: end; }
+.boss-season-figures img { min-width: 0; width: auto; max-width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(3px 10px 7px #080806bb); }
+.boss-season-figures img:not(:only-child) { max-width: 48%; }
+.boss-season-title { padding: 9px 13px; text-shadow: 0 2px 4px #17120d; }
+.boss-season-title span { color: #ffda81; font-size: 12px; font-weight: 800; }
+.boss-season-title h3 { font: 400 clamp(23px, 3.3vw, 36px)/1.12 var(--ten); color: #fff0c7; }
+.boss-season :is(h3, h4, p, ul) { margin: 0; }
+.boss-season-title p { font-size: 13px; }
+.boss-encounter, .boss-season-schedule, .boss-season-fold {
+  display: grid; gap: 6px; padding: 9px 11px; border: 1px solid #b893614f; border-radius: 7px;
+  background: #2f2418;
+}
+.boss-season .muted { color: #dbc7aa; }
+.boss-encounter > header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 3px 8px; }
+.boss-encounter > header span, .boss-season-schedule > span { color: #ffd58b; font-weight: 700; }
+.boss-encounter > .primary { justify-self: start; }
+.boss-season-schedule time { color: #e3cda7; }
+.boss-season-roster { display: grid; gap: 4px; }
+.boss-season .boss-season-roster button {
+  display: grid; grid-template-columns: 47px minmax(0, 1fr); text-align: left; align-items: center; min-height: 43px;
+  gap: 8px; padding: 3px 8px; border: 1px solid #9a784b74; border-image: none; border-radius: 6px;
+  color: #fce6bf; text-shadow: none; background: #2d2319;
+}
+.boss-season .boss-season-roster button[aria-pressed="true"] { border-color: #f1c87b; background: #503820; }
+.boss-season-roster img { width: 47px; height: 38px; object-fit: contain; }
+.boss-season-roster span { display: grid; }
+.boss-season-roster small { color: #e8c990; }
+.boss-season details summary { cursor: pointer; color: #ffdfa5; font-weight: 700; }
+.boss-season details[open] > :not(summary) { margin-top: 7px; }
+.boss-season .boss-points .own { background: #765330; }
+@media (max-width: 650px) {
+  .boss-season { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 6px; }
+  .boss-season-side { display: contents; }
+  .boss-season-roster { order: -1; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .boss-season .boss-season-roster button { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; gap: 1px; padding: 3px; font-size: 11px; }
+  .boss-season-roster img { height: 29px; }
+}

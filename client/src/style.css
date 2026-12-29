@@ -116,6 +116,12 @@ legend { padding: 0; margin-bottom: 6px; font-weight: 600; }
 .who strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 800 17px/1.2 var(--title); }
 .who .about span { display: flex; align-items: center; gap: 4px; color: #ffd98a; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .kho-tren { flex: 1; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; min-width: 0; padding-top: 12px; }
+.server-day {
+  align-self: flex-end; display: flex; align-items: center; gap: 5px; margin: 0;
+  padding: 2px 8px; border: 1px solid #cd9e6080; border-radius: 6px;
+  background: #292017ef; color: #ffefd1; white-space: nowrap; font-size: 12px; line-height: 1.25;
+}
+.server-day strong { color: #ffce76; font-variant-numeric: tabular-nums; }
 .kho-tren > * { pointer-events: auto; }
 /* Máy rộng: thanh không lấn quá nửa màn hình, dài hơn thì rớt xuống hàng. */
 @media (min-width: 601px) { .kho-tren { max-width: 50vw; margin-left: auto; } }

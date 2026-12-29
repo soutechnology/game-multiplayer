@@ -713,6 +713,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
               {flames.bat && <li><button className="res" onClick={() => setPanel({ kind: "flames" })} aria-label="Thưởng quảng cáo"><Icon name="kho_do" size={32} /><small>thưởng</small></button></li>}
               <li><button className="res fold" onClick={() => setExtras(!extras)} aria-expanded={extras} aria-label={extras ? "Thu gọn" : "Xem thêm dân và lính"}><i /></button></li>
             </ul>
+            <p className="server-day"><Icon name="thoi_gian" size={16} /><span>Ngày máy chủ</span><strong>{num(day)}</strong></p>
             {extras && (
               <ul className="resources">
                 <li className="long"><button className="res" onClick={() => setPanel({ kind: "people" })} aria-label={`Dân ${num(camp.people)}, lính ${num(soldiersTotal(camp))}. Bấm để xem và chỉnh`}><Icon name="dan" size={32} /><b>{brief(camp.people)}</b><Icon name="tan_cong" size={28} /><b>{brief(soldiersTotal(camp))}</b></button></li>
