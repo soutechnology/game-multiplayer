@@ -489,7 +489,7 @@ Các bảng chi phí trong tài liệu dùng tên chung để dùng lại cho m�
 | Trại kỵ | Bãi Thuần Thú | Số lính mỗi mẻ luyện | 500 | 2.500 |
 | Nhà liên minh | Lửa Hội | Chỗ cho quân đồng minh tới giúp thủ | 4.000 lính | 20.000 lính |
 | Đài tướng | Đá Khắc Tên | Kinh nghiệm tướng nhận thêm | +5% | +12,5% |
-| Tường | Hàng Rào Cọc | Sức thủ | Theo tài liệu Binh chủng và chiến tranh | Theo tài liệu Binh chủng và chiến tranh |
+| Tường | Hàng Rào Trại | Sức thủ | Theo tài liệu Binh chủng và chiến tranh | Theo tài liệu Binh chủng và chiến tranh |
 
 - **Chữa bệnh:** cứ 5 cấp Lều Lá Thuốc có thêm một Thầy Lá, tối đa 5. Mỗi người giúp chữa nhanh hơn 4%.
 - **Giải trí:** mỗi tuần liên minh mở một Đêm Hội quanh Lửa Hội. Ai dự được thu thập +5% trong một ngày.

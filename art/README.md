@@ -45,6 +45,8 @@ python art/flux/dua_vao.py <thư mục đã tách> <assets cũ> assets [nha|canh
 
 `dua_vao.py` khớp tranh mới vào đúng chỗ hình cũ, nên cần bản `assets` trước khi đổi làm mốc: `git archive b701e9e assets | tar x -C <thư mục>`. Tranh vẽ ban ngày, lệnh này tự hạ về ánh trăng và tính lớp `_den`. Nơi có thanh treo cờ thì tranh phải để trống, game tự treo cờ phe; chỗ treo ghi ở `treo_co.json`. Các lệnh `goi_dem.py`, `goi_ban_do.py`, `goi_vat_lieu.py` sẽ ghi đè hình Blender cũ lên bộ này.
 
+Tường bao quanh trại (cổng, đoạn ngang, đoạn dọc, tháp góc, mỗi thứ ba cấp) đóng gói riêng, chạy sau `dua_vao.py`: `python art/flux/goi_rao.py <thư mục tranh rao_* đã tách> assets`.
+
 Trang bị của tướng là hình tĩnh, không có hình cũ để khớp: tách nền như trên rồi chạy `python art/flux/goi_trang_bi.py <thư mục đã tách> assets`.
 
 Hình người, lính, thuyền, quân bay và thú trong các bảng (`assets/hinh`) lấy từ tranh ở `assets/web/nv`: `python art/flux/hinh_nhan_vat.py`. Ba chiếc thuyền trên bản đồ đóng gói từ tranh năm hướng đã tách nền: `python art/flux/goi_thuyen.py <thư mục đã tách>`.
