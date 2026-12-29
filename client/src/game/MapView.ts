@@ -1555,7 +1555,10 @@ export class MapView {
     const k = Math.max(1, 0.5 / scale);
     const { sieges } = this.client.getSnapshot();
     if (!sieges.length) this.walls.clear();
-    for (const siege of sieges) {
+    for (const { x: atX, y: atY, ...rest } of sieges) {
+      // Trại còn mây che thì không vẽ rào.
+      if (atX === undefined || atY === undefined) continue;
+      const siege = { ...rest, x: atX, y: atY };
       siege.faces.forEach((face, i) => {
         const key = `${siege.id}:${siege.stage}:${i}`;
         const broken = face.left <= 0;

@@ -21,7 +21,7 @@ export function WorldMap({ client, onGo, onClose }: { client: GameClient; onGo: 
   useEffect(() => {
     const draw = () => {
       const g = canvas.current?.getContext("2d");
-      const { player, units, outposts, flags, passes, docks, bosses, rings } = client.getSnapshot();
+      const { player, ally, units, outposts, flags, passes, docks, bosses, rings } = client.getSnapshot();
       if (!g || !player) return;
       const now = client.now();
       const at = (x: number, y: number) => toPixel(x, y, SIZE);
@@ -51,7 +51,8 @@ export function WorldMap({ client, onGo, onClose }: { client: GameClient; onGo: 
         for (const radius of Object.values(PASS.radius)) { circle(0, 0, long(radius)); g.stroke(); }
       }
       for (const flag of flags.values()) {
-        if (flag.state !== "live" && flag.state !== "burning") continue;
+        // Không đánh dấu liên minh khác.
+        if (flag.ally.id !== ally?.id || (flag.state !== "live" && flag.state !== "burning")) continue;
         g.fillStyle = `${cssColor(flag.ally.color)}99`;
         circle(flag.x, flag.y, long(FLAG.radius));
         g.fill();

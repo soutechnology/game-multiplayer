@@ -72,6 +72,8 @@ describe("Khi đông người", () => {
   it("chia lượt tính tầm nhìn vẫn báo đủ, mỗi thứ một lần, và báo khi khuất", async () => {
     const world = await emptyWorld();
     const people = [0, 1, 2, 3, 4].map((i) => settle(world, "hai_dang", 500 + i * 5, 0));
+    // Chỉ thấy người khác ở chỗ đã mở mây.
+    for (const p of people) p.explored.reveal(500, 0, 100);
     const heard = people.map((p) => watch(world, p));
     world["sightParts"] = 4;
     for (let i = 0; i < 6; i++) world["updateSight"](Date.now());
@@ -86,6 +88,7 @@ describe("Khi đông người", () => {
   it("vật đang đi chỉ được gửi đủ một lần, sau đó chỉ gửi hướng đi mới", async () => {
     const world = await emptyWorld();
     const [seer, walker] = [settle(world, "hai_dang", 500, 0), settle(world, "hai_dang", 520, 0)];
+    seer.explored.reveal(500, 0, 100);
     const heard = watch(world, seer);
     const now = Date.now();
     const id = randomUUID();

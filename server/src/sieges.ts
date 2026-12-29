@@ -160,7 +160,6 @@ export class Sieges {
     }));
     this.all.set(siege.id, siege);
     target.version++;
-    for (const id of ally.members.keys()) this.world.reveal(players.get(id)!, x, y, 8);
     await this.tell(siege, `${ally.name} đã tuyên chiến với ${name(target)}.`, `[${ally.tag}] ${ally.name} đã tuyên chiến với trại của bạn. Bạn có ${SIEGE.leaveHours} giờ để dời về vùng nhà, hoặc gọi liên minh tới giữ trại.`);
   }
 
@@ -441,7 +440,7 @@ export class Sieges {
     for (const session of this.world.sessions.values()) {
       const views = sieges.flatMap(({ siege, faces }) => {
         const mine = this.side(session.player, siege);
-        return mine ? [this.view(siege, faces, mine)] : [];
+        return mine ? [this.view(siege, faces, mine, session.player)] : [];
       });
       const tributes = this.world.treaties.of(session.player.id);
       if (!views.length && !tributes.length && session.sieges === NO_SIEGES) continue;
@@ -458,12 +457,12 @@ export class Sieges {
     return siege.faces.map((face, i) => ({ ...face, attackers: count(i, holder === "owner" ? "by" : "owner"), defenders: count(i, holder) }));
   }
 
-  private view(siege: Siege, faces: FaceView[], mine: Side): SiegeView {
+  private view(siege: Siege, faces: FaceView[], mine: Side, viewer: Player): SiegeView {
     const { id, stage, leaveUntil, opensAt, closesAt, raze, plea, refused } = siege;
     const owner = this.owner(siege);
     const ally = this.world.alliances.byId(siege.ally)!;
     return {
-      id, ...owner.camp, stage, mine, leaveUntil, opensAt, closesAt, raze, plea, refused, faces, owner: { id: owner.id, name: owner.name },
+      id, ...(viewer.explored.hasTile(owner.camp.x, owner.camp.y) && owner.camp), stage, mine, leaveUntil, opensAt, closesAt, raze, plea, refused, faces, owner: { id: owner.id, name: owner.name },
       by: { id: ally.id, name: ally.name, tag: ally.tag, color: ally.color, faction: ally.faction, emblem: ally.emblem },
     };
   }

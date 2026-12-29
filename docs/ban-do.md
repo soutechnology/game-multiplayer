@@ -123,7 +123,7 @@ Cửa ải mở lúc 20:00 thứ Hai, ban đầu do quân rêu giữ. Liên minh
 
 ### Mây xám và khám phá
 
-> ✅ Đã có: thấy sẵn 60 ô, 2 đội trinh sát, 12 ô mỗi giây. Cột cờ mở mây quanh nó cho cả liên minh. Chưa có đánh chung và chia sẻ bản đồ.
+> ✅ Đã có: thấy sẵn 60 ô, 2 đội trinh sát, 12 ô mỗi giây. Chỗ còn mây thì không thấy cờ hay người nào; cờ liên minh không tự mở mây. Chưa có đánh chung và chia sẻ bản đồ.
 
 Mới vào game, người chơi chỉ thấy đất quanh trại mình. Mọi nơi khác bị mây xám che, kể cả 21 vùng ban đầu. Ai muốn thấy đất mới thì phải tự cử người đi tìm. Mọi con số trong phần này và phần sau là [Đoán].
 

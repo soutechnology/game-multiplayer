@@ -163,15 +163,15 @@ export interface FlagView {
 }
 
 export type AllyNews = { id: string; at: number } & (
-  | { kind: "alarm"; target: "co" | "quan" | "trai" | "doanh_trai"; victim: string; attacker: string; soldiers: number; /** Số quân chỉ là ước chừng. */ about?: true; /** Những loại quân địch mang theo, khi có người gác đêm. */ troops?: Troop[]; x: number; y: number; arriveAt: number }
-  | { kind: "burning"; attacker: string; x: number; y: number; until: number }
-  | { kind: "lost" | "taken"; other: string; x: number; y: number }
-  | { kind: "saved"; x: number; y: number }
+  | { kind: "alarm"; target: "co" | "quan" | "trai" | "doanh_trai"; victim: string; attacker: string; soldiers: number; /** Số quân chỉ là ước chừng. */ about?: true; /** Những loại quân địch mang theo, khi có người gác đêm. */ troops?: Troop[]; x?: number; y?: number; arriveAt: number }
+  | { kind: "burning"; attacker: string; x?: number; y?: number; until: number }
+  | { kind: "lost" | "taken"; other: string; x?: number; y?: number }
+  | { kind: "saved"; x?: number; y?: number }
   | { kind: "text"; text: string; x?: number; y?: number }
 );
 
 export interface AllyMember {
-  id: string; name: string; rank: AllyRank; marks: number; online: boolean; camp: { x: number; y: number }; inLand: boolean;
+  id: string; name: string; rank: AllyRank; marks: number; online: boolean; inLand: boolean;
   power: number;
   /** Lần cuối có mặt trong game. */
   seenAt: number;
@@ -204,6 +204,8 @@ export interface AllyState extends AllyBrief {
   flagCount: number;
   /** Số ô đất liên minh đang giữ, và phần liên minh được hưởng khi thành viên khai thác trên đó. */
   tiles: number; share: number;
+  /** Trại đồng minh, chỉ những trại nằm ở chỗ mình đã mở mây. */
+  camps: Record<string, { x: number; y: number }>;
   ruins: { x: number; y: number; until: number }[];
   news: AllyNews[];
 }

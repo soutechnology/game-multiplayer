@@ -444,10 +444,10 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
   // Bấm thẳng vào trại đang bị vây cũng đưa trại sang bên trái thẻ ở giữa.
   useEffect(() => {
     const siege = view === "map" && target?.otherId ? sieges.find((s) => `camp:${s.owner.id}` === target.otherId) : undefined;
-    if (siege) map.current?.focus(siege.x, siege.y, cardAside());
+    if (siege?.x !== undefined) map.current?.focus(siege.x, siege.y!, cardAside());
   }, [target?.otherId]);
   /** Lệch xuống dưới để thẻ cuộc vây không che mất trận đánh. */
-  const lookAtSiege = ({ id, x, y }: SiegeView) => { const aside = cardAside(); showOnMap(x, y + (aside ? 0 : 9), aside); setTarget({ x, y, siteId: null, siegeId: id }); };
+  const lookAtSiege = ({ id, x, y }: SiegeView) => { if (x === undefined || y === undefined) return setNotice("Trại này còn mây che. Hãy cử trinh sát tới đó trước."); const aside = cardAside(); showOnMap(x, y + (aside ? 0 : 9), aside); setTarget({ x, y, siteId: null, siegeId: id }); };
   /** Lệch xuống dưới để thẻ trùm không che mất trận đánh. */
   const lookAtBoss = (boss: BossView, spot = boss.spots.length > 1 ? units.flatMap(({ army }) => (army?.task.kind === "boss" && army.task.boss === boss.id ? [army.task.face] : []))[0] ?? 0 : 0) => {
     const at = tileOf(boss.spots[spot]!); const aside = cardAside(); showOnMap(at.x, at.y + (!aside && innerWidth < 900 ? 5 : -2), aside);
@@ -597,7 +597,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
   const besieged = sieges.find((s) => s.owner.id === player.id);
   const shield = safeUntil(camp.war);
   const mission = panel?.kind === "dispatch" ? panel.mission : null;
-  const [toX, toY] = mission?.siege ? facePoint(sieges.find((s) => s.id === mission.siege!.id) ?? player.camp, mission.siege.face) : panel?.kind === "dispatch" ? [panel.target.x, panel.target.y] : [0, 0];
+  const [toX, toY] = mission?.siege ? facePoint(sieges.flatMap(({ id, x, y }) => (id === mission.siege!.id && x !== undefined ? [{ x, y: y! }] : []))[0] ?? player.camp, mission.siege.face) : panel?.kind === "dispatch" ? [panel.target.x, panel.target.y] : [0, 0];
 
   const questReady = Boolean(quest && questDone(camp, quest)) || CRAFTS.some((id) => dailyReady(camp, id, pace)) || eventsFor(camp, Date.now()).some(eventReady);
   /** Các mục ít bấm hơn, mở từ nút Thêm. */

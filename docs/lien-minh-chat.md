@@ -50,7 +50,7 @@ Mỗi cột cờ là một thành lũy nhỏ. Đất của mỗi liên minh tô 
 - Cột đầu tiên phải cắm ở vùng nhà của phe mình. Không cắm được vào vùng nhà của phe khác.
 - Cắm được trên mặt nước thoáng (đủ 3×3 ô). Cờ trên biển chỉ thuyền giữ và hạ được. Đất quanh cờ gồm cả nước lẫn bờ.
 - Mất một cột thì phần đất phía sau bị đứt khỏi cột gốc cũng tắt theo.
-- Cột cờ mở mây quanh nó cho mọi thành viên.
+- Cờ không tự mở mây. Mây chỉ mở khi trại, quân hay doanh trại của chính bạn đi tới. Ở chỗ còn mây thì không thấy cờ, trại hay quân của bất kỳ ai, kể cả đồng minh. Bản đồ nhỏ và bản đồ thế giới không đánh dấu liên minh khác, để khỏi bị lần theo mà săn.
 - Trong đất liên minh, quân được tiếp tế thức ăn từ trại.
 
 ## ✅ Hạ cờ ở vùng giữa
