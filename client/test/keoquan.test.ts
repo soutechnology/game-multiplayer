@@ -9,7 +9,7 @@ const wood = { id: "20,20", x: 20, y: 20, kind: "node", resource: "go", level: 1
 const foe = { id: "dich", kind: "army", name: "An", faction: "sa_lu", x: 30.5, y: 30.5 } as unknown as OtherEntity;
 const ctx: DropContext = {
   camp: newCamp(NOW), faction: "moc_khe", now: NOW, pace: 1,
-  tile: () => undefined, site: (id) => [wolf(1), wolf(10), wood].find((s) => s.id === id), other: (id) => (id === "dich" ? foe : undefined), ownOutpost: () => false,
+  tile: () => undefined, site: (id) => [wolf(1), wolf(10), wood].find((s) => s.id === id), other: (id) => (id === "dich" ? foe : undefined), ownOutpost: () => false, friend: () => false,
 };
 const beast = (level: number): DropContext => ({ ...ctx, site: () => wolf(level) });
 const unit = (soldiers: number, task?: Army["task"]) => ({ id: "dao", army: army(soldiers, task) });

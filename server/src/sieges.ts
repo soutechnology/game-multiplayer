@@ -42,7 +42,9 @@ export interface Siege extends StoredSiege {
   front: (string | null)[];
 }
 
-const freshFaces = (): Face[] => FACES.map(() => ({ left: 1, since: null, until: null }));
+const freshFaces = (walls?: readonly number[]): Face[] => FACES.map((_, i) => ({ left: walls?.[i] ?? 1, since: null, until: null }));
+/** Mức hư ghi lại trên trại. Không để mặt nào vỡ hẳn, kẻo lần vây sau mất trại ngay từ đầu. */
+const scars = (siege: Siege, now: number): number[] => siege.faces.map((f) => Math.max(0.05, wallLeft(f, now)));
 const name = (player: Player) => `trại của ${player.name}`;
 
 /**
@@ -153,7 +155,7 @@ export class Sieges {
 
     const siege: Siege = {
       id: randomUUID(), owner: targetId, ally: ally.id, stage: "declared", leaveUntil: now + (SIEGE.leaveHours * HOUR) / pace, ...window,
-      raze: false, begun: false, guards: 0, fighters: [], faces: freshFaces(), plea: null, refused: [], front: FACES.map(() => null),
+      raze: false, begun: false, guards: 0, fighters: [], faces: freshFaces(war.walls), plea: null, refused: [], front: FACES.map(() => null),
     };
     await this.world.holding([player], () => this.world.changeMany([player], ([draft]) => dropShield(draft!.camp.war, draft!.now), {
       why: "siegeDeclare", commandId, write: (tx) => this.write(tx, siege),
@@ -235,7 +237,8 @@ export class Sieges {
 
   async step(now: number): Promise<void> {
     for (const siege of [...this.all.values()]) {
-      if (now >= siege.closesAt) await this.close(siege);
+      if (this.world.alliances.friendly(siege.ally, this.world.alliances.of(siege.owner)?.id)) await this.spare(siege, `Hai bên đã về một phía, cuộc vây ${name(this.owner(siege))} dừng lại.`, undefined, undefined, false);
+      else if (now >= siege.closesAt) await this.close(siege);
       else if (now >= siege.opensAt) await this.press(siege, now);
     }
   }
@@ -327,6 +330,7 @@ export class Sieges {
     await world.holding([owner], () => world.changeMany([owner], ([draft]) => {
       const { camp, now, reports } = draft!;
       camp.war.occupied = true;
+      camp.war.walls = scars(siege, now);
       const caught = captureLeader(camp, leadersOut(owner), now, world.pace);
       if (caught) reports.push(note(draft!, owner.camp, `${LEADER_NAME[caught]} bị bắt khi trại mất. Giải vây được hoặc dời trại đi thì tướng về ngay, muộn nhất là sau ${GENERAL_LEVEL.heldHours} giờ.`));
     }, { why: "mat_trai", write: (tx) => this.write(tx, next) }));
@@ -342,15 +346,16 @@ export class Sieges {
   }
 
   /** Trại được yên: có khiên, và liên minh vừa đánh phải chờ mấy ngày mới tuyên chiến lại được. */
-  private async spare(siege: Siege, text: string, write?: (tx: Transaction<Database>) => Promise<void>, written?: () => void): Promise<void> {
+  private async spare(siege: Siege, text: string, write?: (tx: Transaction<Database>) => Promise<void>, written?: () => void, guarded = true): Promise<void> {
     const { world } = this;
     const owner = this.owner(siege);
     await world.holding([owner], () => world.changeMany([owner], ([draft]) => {
       const { camp: { war }, now } = draft!;
       war.occupied = false;
+      if (siege.stage === "declared") war.walls = scars(siege, now);
       freeLeaders(draft!.camp);
-      war.shieldUntil = Math.max(war.shieldUntil, now + (SIEGE.shieldHours * HOUR) / world.pace);
-      war.truces = { ...Object.fromEntries(Object.entries(war.truces).filter(([, until]) => until > now)), [siege.ally]: now + (SIEGE.truceDays * DAY) / world.pace };
+      if (guarded) war.shieldUntil = Math.max(war.shieldUntil, now + (SIEGE.shieldHours * HOUR) / world.pace);
+      if (guarded) war.truces = { ...Object.fromEntries(Object.entries(war.truces).filter(([, until]) => until > now)), [siege.ally]: now + (SIEGE.truceDays * DAY) / world.pace };
     }, { why: "tin_bao", write: (tx) => this.erase(tx, siege, write) }));
     written?.();
     await this.finish(siege, text);
@@ -362,6 +367,7 @@ export class Sieges {
     await world.sendCampHome(this.owner(siege), [], ([draft]) => {
       const { camp: { war }, now } = draft!;
       war.occupied = false;
+      delete war.walls;
       freeLeaders(draft!.camp);
       war.exileUntil = now + exile / world.pace;
     }, (tx) => this.erase(tx, siege, write), { why: "relocate", detail: { ly_do: text } });

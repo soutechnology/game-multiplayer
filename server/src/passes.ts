@@ -1,6 +1,6 @@
 import { BARRIER, barrierAt,
-  BOSS_RULE, FACTIONS, PASS, PASS_NAME, PASS_STAGE_NAME, RINGS, addTroops, campForce, countTroops, gameDay, gearShare, isAirborne, isFleet, isHungry, parseTroop, passAim, passesBefore, pay, rewardBag, ringAt, warWindow,
-  type Command, type Faction, type PassOrder, type PassSide, type PassStage, type PassView, type Ring, type Task, tuning } from "@game/shared";
+  BOSS_RULE, FACTIONS, PASS, PASS_NAME, RINGS, addTroops, campForce, countTroops, gameDay, gearShare, isAirborne, isFleet, isHungry, parseTroop, passAim, passesBefore, pay, rewardBag, ringAt, warWindow,
+  type Command, type Faction, type PassOrder, type PassSide, type PassView, type Ring, type Task, tuning } from "@game/shared";
 import { randomUUID } from "node:crypto";
 import { CommandError } from "./errors.ts";
 import { logError, type Player, type StoredArmy, type Unit, type Viewer, type World } from "./world.ts";
@@ -14,8 +14,8 @@ export type PassTask = Extract<Task, { kind: "pass" }>;
 export type PassCommand = Extract<Command, { t: "pass" | "passAllow" }>;
 
 interface Assault {
-  by: PassSide; stage: PassStage;
-  /** Phần còn lại của đợt đang đánh. */
+  by: PassSide;
+  /** Máu thành còn lại, từ 1 về 0. */
   left: number;
   order: PassOrder | null; closesAt: number; volleyAt: number;
   /** Sức đạo đầy của người trung vị lúc phát lệnh, và số người đang công. */
@@ -47,7 +47,7 @@ const median = (list: number[]): number => list.sort((a, b) => a - b)[Math.floor
 const key = (gate: Faction, ring: Ring) => `${gate}:${ring}`;
 
 /**
- * Cửa ải vào vùng giữa. Tới ngày mở, một hội phải phát lệnh công, cùng nhau phá cổng, hạ quái thủ thành rồi giữ cờ. Chiếm được thì cả phe của hội đó
+ * Cửa ải vào vùng giữa. Tới ngày mở, một hội phải phát lệnh công rồi cùng đồng minh đánh hết máu thành. Chiếm được thì cả phe của hội đó
  * qua được, còn hội đứng tên trên ải cho tới khi hội khác giành mất. Ải Ngoài chỉ các hội cùng phe giành, hai ải trong cả năm phe giành.
  */
 export class Passes {
@@ -87,11 +87,14 @@ export class Passes {
   private lets(g: Gate, faction: Faction, allyId: string | undefined): boolean {
     const { holder } = g;
     if (!holder) return g.broke.includes(faction);
-    if (allyId === holder.id) return true;
+    if (this.world.alliances.friendly(allyId, holder.id)) return true;
     if (faction !== holder.faction) return allyId !== undefined && g.allow.includes(allyId);
     return allyId === undefined ? g.loners : !g.ban.includes(allyId);
   }
-  private opens = (g: Gate, player: Player) => this.reachable(g, player.faction) && this.lets(g, player.faction, this.world.alliances.of(player.id)?.id);
+  private opens = (g: Gate, player: Player) => {
+    const mine = this.world.alliances.of(player.id)?.id;
+    return (this.reachable(g, player.faction) || this.world.alliances.friendly(mine, g.holder?.id)) && this.lets(g, player.faction, mine);
+  };
   private passed(player: Player, ring: Ring): boolean {
     return FACTIONS.some((gate) => this.opens(this.gates.get(key(gate, ring))!, player));
   }
@@ -134,7 +137,11 @@ export class Passes {
     throw new CommandError(`Phe bạn chưa phá ${PASS_NAME[shut]}. Hội của phe phải công và chiếm được ải trước, ải được đánh dấu trên bản đồ.`);
   }
 
-  private holds = (g: Gate, playerId: string) => g.holder !== null && this.world.alliances.of(playerId)?.id === g.holder.id;
+  /** Người của hội đang giữ, hoặc đồng minh của họ: được vào đóng và thủ ải. */
+  private holds = (g: Gate, playerId: string) => {
+    const mine = this.world.alliances.of(playerId)?.id;
+    return g.holder !== null && (mine === g.holder.id || this.world.alliances.allied(mine, g.holder.id));
+  };
 
   /** Ải đã mất nằm giữa đạo quân ở trong và trại ở ngoài: muốn về phải phá vây qua ải của vành đó. */
   breakout(player: Player, [x, y]: readonly [number, number]): Ring | undefined {
@@ -153,7 +160,9 @@ export class Passes {
   private sideOf(g: Gate, playerId: string): "attack" | "defend" | "watch" {
     const ally = this.world.alliances.of(playerId);
     if (!ally || !g.assault) return "watch";
-    return ally.id === g.assault.by.id ? "attack" : ally.id === g.holder?.id ? "defend" : "watch";
+    const { alliances } = this.world;
+    if (ally.id === g.assault.by.id || alliances.allied(ally.id, g.assault.by.id)) return "attack";
+    return this.holds(g, playerId) ? "defend" : "watch";
   }
 
   /** Đích của một đạo vừa được lệnh tới ải. */
@@ -198,6 +207,7 @@ export class Passes {
       if (now >= this.world.seasonEndsAt) throw new CommandError("Mùa này đã kết thúc, không công ải được nữa.");
       if (g.assault) throw new CommandError(`Hội [${g.assault.by.tag}] đang công ải này.`);
       if (g.holder?.id === ally.id) throw new CommandError("Hội bạn đang giữ ải này.");
+      if (this.world.alliances.allied(ally.id, g.holder?.id)) throw new CommandError("Đồng minh đang giữ ải này, không công được.");
       const wait = Math.max(g.rest[ally.id] ?? 0, g.rest[player.id] ?? 0) - now;
       if (wait > 0) throw new CommandError(`Lệnh công trước ở ải này đã bị hủy. Đợi ${Math.ceil(wait / this.span(1))} phút nữa mới phát lại được.`);
       if ([...this.gates.values()].some((o) => o.assault?.by.id === ally.id)) throw new CommandError("Hội bạn đang công một ải khác. Mỗi lúc chỉ đánh một nơi.");
@@ -206,7 +216,7 @@ export class Passes {
       if (closesAt === null) throw new CommandError("Chỉ công ải được trong Khung Giờ Chiến: thứ Ba, thứ Năm, Chủ nhật, 19 giờ tới 22 giờ.");
       const people = this.world.bosses.active(ally.faction, now);
       g.assault = {
-        by: { id: ally.id, tag: ally.tag, name: ally.name, faction: ally.faction }, stage: "cong", left: g.wall, order: null, closesAt: Math.round(closesAt),
+        by: { id: ally.id, tag: ally.tag, name: ally.name, faction: ally.faction }, left: g.wall, order: null, closesAt: Math.round(closesAt),
         volleyAt: now + this.span(PASS.volley), reference: Math.max(1, median(people.map((p) => this.world.bosses.strongest(p)).filter((n) => n > 0))), crew: 0, people: {}, caller: player.id, idle: 0,
       };
       this.announce(g, [...ally.members.keys()], `Hội phát lệnh công ${PASS_NAME[ring]}. Đưa quân tới ải để cùng đánh. Quá ${PASS.muster} phút liền không đủ người thì lệnh công tự hủy.`);
@@ -242,6 +252,10 @@ export class Passes {
       if (g.holder && !this.world.alliances.byId(g.holder.id)) Object.assign(g, { holder: null, dirty: true });
       await this.tribute(g, now);
       if (g.assault && !this.world.alliances.byId(g.assault.by.id)) await this.abandon(g, now);
+      if (g.assault && this.world.alliances.allied(g.assault.by.id, g.holder?.id)) {
+        // Cổng giữ nguyên phần đã vỡ.
+        await this.patch(g, `Đã kết đồng minh nên lệnh công ${PASS_NAME[g.ring]} dừng lại.`, g.assault.left);
+      }
       const units = squads.get(key(g.gate, g.ring)) ?? [];
       const out = units.filter(([player]) => !this.holds(g, player.id) && (!g.assault || this.sideOf(g, player.id) === "watch"));
       for (const [player, unit] of out) await this.retreat(player, unit.id, "Trận ở ải đã xong. Quân đang quay về.");
@@ -290,29 +304,20 @@ export class Passes {
     const guard = this.force(defenders, a.reference);
     const enough = a.crew >= this.setting.nguoi;
     const push = Math.max(0, force - guard) * order.damage;
-    if (a.stage === "co") {
-      // Giữ cờ: đủ người và mạnh hơn bên thủ thì đồng hồ chạy, không thì lùi lại.
-      a.left = enough && force > guard ? Math.max(0, a.left - dt / PASS.hold) : Math.min(1, a.left + dt / PASS.hold);
-    } else if (enough) {
-      const target = this.setting.phut[g.ring] * (a.stage === "tuong" ? PASS.captain : 1);
-      a.left = Math.max(0, a.left - (push * dt) / target);
-    } else a.left = Math.min(1, a.left + PASS.regen * dt);
+    if (enough) a.left = Math.max(0, a.left - (push * dt) / (this.setting.phut[g.ring] * PASS.health));
+    else a.left = Math.min(1, a.left + PASS.regen * dt);
     g.dirty = true;
     // Đếm theo nhịp đường đi chứ không theo ngày của game: chơi thử nhanh thì đường đi cũng chỉ nhanh gấp đôi, người tới sau phải kịp.
     a.idle = enough ? 0 : (a.idle ?? 0) + (dt * Math.min(2, this.world.pace)) / this.world.pace;
     if (a.idle >= PASS.muster) return this.abandon(g, now);
 
-    if (a.left <= 1e-9) {
-      if (a.stage === "co") return this.capture(g, now);
-      a.stage = a.stage === "cong" ? "tuong" : "co";
-      a.left = 1;
-      this.announce(g, [...crew], `${PASS_NAME[g.ring]}: sang đợt ${PASS_STAGE_NAME[a.stage].toLowerCase()}.`);
-    }
+    // Hết máu thì thành về liên minh của đạo đang đánh mạnh nhất lúc đó.
+    if (a.left <= 1e-9) return this.capture(g, now, this.strongest(attackers, a.reference) ?? a.by);
     if (now >= a.closesAt) return this.fail(g);
     if (now < a.volleyAt) return;
     a.volleyAt = now + this.span(PASS.volley);
     // Đợt tên và quái thủ thành. Bên thủ đóng đông thì bên công đau hơn, hạ quái và giữ cờ thì quái xông ra.
-    const press = (1 + Math.min(1, guard / Math.max(force, 1e-9))) * PASS.beast[a.stage];
+    const press = (1 + Math.min(1, guard / Math.max(force, 1e-9))) * PASS.beast;
     for (const [player, unit] of attackers) await this.volley(player, unit.id, PASS.loss[g.ring] * order.loss * press);
     for (const [player, unit] of defenders) await this.volley(player, unit.id, PASS.loss[g.ring] / 2);
   }
@@ -357,25 +362,37 @@ export class Passes {
     return this.patch(g, `Hết giờ mà chưa chiếm được ${PASS_NAME[g.ring]}. Cổng được vá lại một phần, hẹn khung giờ sau.`);
   }
 
-  private async patch(g: Gate, text: string): Promise<void> {
+  private async patch(g: Gate, text: string, wall?: number): Promise<void> {
     const a = g.assault!;
-    const broken = a.stage === "cong" ? 1 - a.left : 1;
-    g.wall = 1 - broken * PASS.keep;
+    const broken = 1 - a.left;
+    g.wall = wall ?? 1 - broken * PASS.keep;
     g.assault = null;
     await this.save(g);
     this.announce(g, this.membersOf(a.by.id), text);
   }
 
-  private async capture(g: Gate, now: number): Promise<void> {
+  private strongest(units: readonly [Player, Unit][], reference: number): PassSide | undefined {
+    let best: PassSide | undefined, top = 0;
+    for (const unit of units) {
+      const force = this.force([unit], reference);
+      const ally = this.world.alliances.of(unit[0].id);
+      if (ally && force > top) [best, top] = [{ id: ally.id, tag: ally.tag, name: ally.name, faction: ally.faction }, force];
+    }
+    return best;
+  }
+
+  private async capture(g: Gate, now: number, winner: PassSide): Promise<void> {
     const a = g.assault!;
-    g.holder = a.by;
-    if (!g.broke.includes(a.by.faction)) g.broke.push(a.by.faction);
+    // Ải Ngoài luôn thuộc phe của cụm đó, dù hội đứng tên do người phe khác lập, để phe nhà không bị khóa cửa.
+    const holder = g.ring === "bien_vien" ? { ...winner, faction: g.gate } : winner;
+    g.holder = holder;
+    if (!g.broke.includes(holder.faction)) g.broke.push(holder.faction);
     Object.assign(g, { wall: 1, ban: [], allow: [], loners: true });
     g.assault = null;
     g.paidDay = gameDay(now, this.world.pace);
     // Ghi ải trước rồi mới phát thưởng, để máy chủ tắt giữa chừng cũng không ai nhận hai lần.
     await this.save(g);
-    const text = `Hội đã chiếm ${PASS_NAME[g.ring]} và đứng tên trên cổng. Cả phe đã vào được vùng trong, chủ hội có thể cấm hội khác qua. Quân đang ở ải ở lại đóng giữ, gọi về lúc nào cũng được.`;
+    const text = `Hội [${winner.tag}] đã chiếm ${PASS_NAME[g.ring]} và đứng tên trên cổng. Cả phe đã vào được vùng trong, chủ hội có thể cấm hội khác qua. Quân đang ở ải ở lại đóng giữ, gọi về lúc nào cũng được.`;
     for (const [id, minutes] of Object.entries(a.people)) {
       const player = this.world.players.get(id);
       if (!player || minutes < PASS.reward.fight - 1e-6) continue;
@@ -385,7 +402,7 @@ export class Passes {
         reports.push({ id: randomUUID(), at, x: g.x, y: g.y, kind: "note", text: `${text} Phần công của bạn đã về trại.` });
       }, { why: "thuong_ai" })).catch(logError);
     }
-    this.announce(g, this.membersOf(a.by.id).filter((id) => !(a.people[id]! >= PASS.reward.fight)), text);
+    this.announce(g, this.membersOf(winner.id).filter((id) => !(a.people[id]! >= PASS.reward.fight)), text);
   }
 
   /** Mỗi ngày người của hội đang giữ ải nhận một phần cống. */
@@ -429,7 +446,7 @@ export class Passes {
     else {
       const other = this.world.alliances.byId(target);
       if (!other || other.id === mine.id || !this.reachable(g, other.faction)) throw new CommandError("Không có hội này để duyệt.");
-      const [list, listed] = other.faction === mine.faction ? [g.ban, !allow] : [g.allow, allow];
+      const [list, listed] = other.faction === g.holder.faction ? [g.ban, !allow] : [g.allow, allow];
       const i = list.indexOf(target);
       if (listed && i < 0) list.push(target);
       else if (!listed && i >= 0) list.splice(i, 1);
@@ -448,7 +465,7 @@ export class Passes {
       garrison: this.holds(g, player.id) ? this.stationed.get(key(g.gate, g.ring))?.filter(([p]) => this.holds(g, p.id)).length ?? 0 : null,
       door: leads && g.holder?.id === ally!.id ? this.door(g) : null,
       assault: g.assault && (player.explored.hasTile(g.x, g.y) || g.assault.by.id === ally?.id) && {
-        by: g.assault.by, side: this.sideOf(g, player.id), stage: g.assault.stage, left: Math.ceil(g.assault.left * 100) / 100,
+        by: g.assault.by, side: this.sideOf(g, player.id), left: Math.ceil(g.assault.left * 100) / 100,
         crew: g.assault.crew, need: this.setting.nguoi, order: g.assault.order, closesAt: g.assault.closesAt,
       } || null,
     }));

@@ -40,13 +40,17 @@ async function plant(d: Device, near: { x: number; y: number }, from = FLAG.camp
 }
 
 describe("liên minh", () => {
-  it("lập, vào, duyệt, giao quyền; mỗi người chỉ ở một liên minh cùng phe", async () => {
+  it("lập, vào, duyệt, giao quyền; mỗi người chỉ ở một liên minh, phe nào cũng vào được", async () => {
     const [an, binh, chi] = await crowd(1, ["Anh", "sa_lu"], ["Binh", "sa_lu"], ["Chi", "lam_uoc"]) as [Device, Device, Device];
     const ally = await found(an);
     expect(state(an)).toMatchObject({ tag: "LUA", rank: "chu", open: true });
     expect(await an.command({ t: "allyCreate", name: "Khác", tag: "KH" })).toMatch(/đang ở trong/);
     expect(await binh.command({ t: "allyCreate", name: "người giữ lửa", tag: "KH" })).toMatch(/đã có người dùng/);
-    expect(await chi.command({ t: "allyJoin", ally })).toMatch(/cùng phe/);
+    // Người phe khác cũng vào được, rồi rời ra.
+    expect(await chi.command({ t: "allyJoin", ally })).toBeNull();
+    await an.until(() => state(an)!.members.length === 2);
+    expect(await chi.command({ t: "allyLeave" })).toBeNull();
+    await an.until(() => state(an)!.members.length === 1);
 
     expect(await an.command({ t: "allyOpen", open: false })).toBeNull();
     expect(await binh.command({ t: "allyJoin", ally })).toBeNull();

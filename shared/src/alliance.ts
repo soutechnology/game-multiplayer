@@ -10,6 +10,8 @@ export const ALLIANCE = {
   /** Góp kho không giới hạn, tùy lòng người góp. Giới hạn viện trợ nằm ở cấu hình vien_tro trong war.ts. */
   aidSpeed: 2,
   keepLog: 50,
+  /** Đồng minh: mỗi liên minh có tối đa chừng này đồng minh, không tính mình, và số giờ phải báo trước khi rời khối. */
+  pact: { max: 5, noticeHours: 24 },
 } as const;
 
 export const FLAG = {
@@ -179,6 +181,20 @@ export interface AllyMember {
   given: number; helped: number; weekGiven: number; weekHelped: number;
 }
 
+/** Đồng minh của liên minh mình. */
+export interface AllyPact {
+  /** Các liên minh khác trong khối, leaveAt: lúc họ rời khối nếu đã báo. */
+  allies: (AllyBrief & { leaveAt: number | null })[];
+  /** Lúc liên minh mình rời khối, null là chưa báo rời. */
+  leaveAt: number | null;
+  /** Lời mời đang chờ mình trả lời. */
+  offers: AllyBrief[];
+  /** Những liên minh mình đã mời mà chưa trả lời. */
+  sent: AllyBrief[];
+  /** Những liên minh còn mời được. */
+  others: AllyBrief[];
+}
+
 /** Toàn bộ chuyện trong liên minh, chỉ gửi cho thành viên. */
 export interface AllyState extends AllyBrief {
   open: boolean;
@@ -208,6 +224,7 @@ export interface AllyState extends AllyBrief {
   camps: Record<string, { x: number; y: number }>;
   ruins: { x: number; y: number; until: number }[];
   news: AllyNews[];
+  pact: AllyPact;
 }
 
 export interface AllyListing extends AllyBrief { members: number; open: boolean; asked: boolean; leader: string; power: number; intro: string; minMarks: number }

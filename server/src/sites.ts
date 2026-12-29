@@ -31,6 +31,8 @@ export interface SiteState {
   /** Những đạo đang làm việc ở đây, kèm số điểm mỗi đạo đã giữ phần. Chỗ thường chỉ nhận một đạo. */
   holders: Map<string, number>;
   mine: MineState | null;
+  /** Bầy thú bị bỏ đánh giữa chừng: phần còn lại lúc đó. Chỉ nhớ trong bộ nhớ vì vài phút là lành. */
+  hurt?: { left: number; at: number };
 }
 
 /** Số bãi ngoài nước ở mỗi khúc của vành nước và mỗi con lạch, trong đó bones bãi xương cá lớn, còn lại là bãi cá. */
