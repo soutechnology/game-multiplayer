@@ -4,6 +4,8 @@ import {
   bossEarned, bossTripCost, canPay, rewardBag,
   type Boss, type BossesView, type BossView, type CampState, type OwnUnit, type PlayerInfo, type Report,
 } from "@game/shared";
+import { bossFigures, figure, thumb } from "../site/pictures.ts";
+import "./bossSeason.css";
 import { GearImage } from "./Gear.tsx";
 import { CloseButton, Cost, Icon, Progress, Sheet, duration, Prize, num, type Run } from "./common.tsx";
 
@@ -155,46 +157,75 @@ const odd = (share: number) => `${one.format(Math.max(0, share) * 100)}%`;
 const gearOf = (boss: Boss) => { const kind = BOSS_GEAR[boss]; return kind ? GEAR[kind].name.toLowerCase() : "trang bị tự chọn loại"; };
 /** Lịch trùm, luật của từng con, phần thưởng và điểm các phe. */
 export function BossPanel({ bosses, camp, player, now, onShow, onClose }: { bosses: BossesView; camp: CampState; player: PlayerInfo; now: number; onShow: (b: BossView) => void; onClose: () => void }) {
-  const [shown, setShown] = useState<Boss | null>(null);
-  const [next] = bosses.next;
+  const [selected, select] = useState<Boss | null>(null);
+  const [next, ...later] = bosses.next;
+  const shown = selected ?? bosses.list[0]?.boss ?? next?.boss ?? BOSSES[0]!;
+  const info = BOSS[shown];
+  const live = bosses.list.filter((b) => b.boss === shown);
   const ranked = FACTIONS.toSorted((a, b) => bosses.points[b] - bosses.points[a]);
   return (
-    <Sheet title="Trùm mùa này" icon={<Icon name="trum" size={52} />} onClose={onClose} wide>
-      <div className="cols">
-      <div className="col">
-      {bosses.list.map((b) => (
-        <article key={b.id} className="report">
-          <header><strong>{bossName(b.boss, b.mini)}</strong><span>{now < b.openAt ? `tới sau ${left(b.openAt, now)}` : `còn ${percent(b.left)} máu`}</span></header>
-          <p>{advice(b, now).text}</p>
-          <button className="primary" onClick={() => onShow(b)}>Tới chỗ trùm</button>
-        </article>
-      ))}
-      {next ? <p><b>Lượt tới:</b> {bossName(next.boss, next.mini)}, {clock.format(next.at)}, còn {left(next.at, now)}.{bosses.next.length > 1 && ` Sau đó: ${bosses.next.slice(1).map((s) => clock.format(s.at)).join("; ")}.`}</p> : bosses.list.length === 0 && <p className="muted">Chưa có lượt trùm nào sắp tới.</p>}
-      <p className="muted">Trùm lớn vào thứ Bảy, hai tuần một lần. Ngày thường có tàn ảnh trùm dạo ở vòng ngoài, máu ít hơn. Mỗi lượt kéo dài tối đa {BOSS_RULE.lasts} phút. Quân đánh trùm không chết, chỉ bị thương nhẹ.</p>
-
-      <h3>Phần thưởng</h3>
-      <p>Hạ được trùm thì ai có quân đánh hoặc có chở tiếp tế đều được thưởng. Trùm rút đi mà chưa gục thì phải đánh đủ {BOSS_RULE.fight} phút hoặc chở đủ {BOSS_RULE.trips} chuyến. Phần thưởng gồm:</p>
-      <Prize bag={rewardBag(camp, BOSS_REWARD.trips)} minutes={BOSS_REWARD.minutes} moveOrders={MOVE_ORDER.boss} />
-      <p>Thêm {BOSS_REWARD.shards.su_thi} mảnh tướng sử thi và {BOSS_REWARD.shards.huyen_thoai} mảnh tướng huyền thoại. Ai cũng được như nhau, mỗi trùm một lần trong tuần. Máu trùm tính theo số người còn chơi và sức quân trung bình của cả máy chủ.</p>
-      <p><b>Trùm dạo</b> thưởng nhỏ hơn, mỗi lượt một lần: khoảng {Math.round((ROAM.trips / BOSS_REWARD.trips) * 100)}% tài nguyên của trùm lớn, {ROAM.minutes} phút rút ngắn, {ROAM.shards.su_thi} mảnh sử thi và {ROAM.shards.huyen_thoai} mảnh huyền thoại. Không có trang bị và Điểm Triều.</p>
-      <p>Kèm theo là một món trang bị cho tướng: {odd(1 - bosses.odds.tot - bosses.odds.quy)} bậc Thường, {odd(bosses.odds.tot)} bậc Tốt, {odd(bosses.odds.quy)} bậc Quý. Nhận {GEAR_RULE.luck} món liền mà chưa có Quý thì món sau chắc chắn Quý. Đeo ở mục Tướng.</p>
-
-      </div>
-      <div className="col">
-      <h3>Năm trùm</h3>
-      {BOSSES.map((id) => {
-        const { name, week, place, rule, points } = BOSS[id];
-        return (
-          <div key={id} className="boss-row">
-            <button className="line" aria-expanded={shown === id} onClick={() => setShown(shown === id ? null : id)}><strong>{name}</strong><small>tuần {week}, {place}</small></button>
-            {shown === id && <p>{rule} Rớt {gearOf(id)}. Phe được tối đa {num(points)} Điểm Triều.</p>}
+    <Sheet title="Trùm mùa này" icon={<Icon name="trum" size={48} />} onClose={onClose} wide>
+      <div className="boss-season">
+        <div className="boss-season-main">
+          <section className="boss-season-hero" aria-label={info.name}>
+            <div className="boss-season-figures">
+              {bossFigures(shown).map((id) => <img key={id} src={figure(id)} alt="" />)}
+            </div>
+            <div className="boss-season-title">
+              <span>Tuần {info.week}</span>
+              <h3>{info.name}</h3>
+              <p>{info.place}</p>
+            </div>
+          </section>
+          {live.map((b) => (
+            <article key={b.id} className="boss-encounter">
+              <header>
+                <strong>{bossName(b.boss, b.mini)}</strong>
+                <span>{now < b.openAt ? `Tới sau ${left(b.openAt, now)}` : `${percent(b.left)} máu`}</span>
+              </header>
+              {now >= b.openAt && <Progress share={b.left} />}
+              <p>{advice(b, now).text}</p>
+              <button className="primary" onClick={() => onShow(b)}>Tới chỗ trùm</button>
+            </article>
+          ))}
+          <details className="boss-season-fold">
+            <summary>Cách đánh và phần thưởng</summary>
+            <p>{info.rule} Rớt {gearOf(shown)}. Phe nhận tối đa {num(info.points)} Điểm Triều.</p>
+            <p>Trùm lớn xuất hiện thứ Bảy, hai tuần một lần. Tàn ảnh xuất hiện ngày thường ở vòng ngoài. Mỗi lượt tối đa {BOSS_RULE.lasts} phút. Lính chỉ bị thương nhẹ.</p>
+            <h4>Trùm lớn</h4>
+            <p>Hạ trùm thì ai đã đánh hoặc tiếp tế đều có thưởng. Nếu trùm rút, cần đánh đủ {BOSS_RULE.fight} phút hoặc chở đủ {BOSS_RULE.trips} chuyến. Mỗi trùm thưởng một lần mỗi tuần. Máu trùm dựa trên số người còn chơi và sức quân trung bình của máy chủ.</p>
+            <Prize bag={rewardBag(camp, BOSS_REWARD.trips)} minutes={BOSS_REWARD.minutes} moveOrders={MOVE_ORDER.boss} />
+            <p>{BOSS_REWARD.shards.su_thi} mảnh tướng sử thi và {BOSS_REWARD.shards.huyen_thoai} mảnh tướng huyền thoại.</p>
+            <p>Trang bị rơi theo tỷ lệ {odd(1 - bosses.odds.tot - bosses.odds.quy)} Thường, {odd(bosses.odds.tot)} Tốt và {odd(bosses.odds.quy)} Quý. Sau {GEAR_RULE.luck} món chưa có Quý, món kế tiếp chắc chắn Quý.</p>
+            <h4>Tàn ảnh</h4>
+            <p>Mỗi lượt thưởng một lần, khoảng {Math.round(ROAM.trips / BOSS_REWARD.trips * 100)}% tài nguyên của trùm lớn, {ROAM.minutes} phút rút ngắn, {ROAM.shards.su_thi} mảnh sử thi và {ROAM.shards.huyen_thoai} mảnh huyền thoại. Tàn ảnh không cho trang bị và Điểm Triều.</p>
+          </details>
+        </div>
+        <aside className="boss-season-side">
+          <section className="boss-season-schedule">
+            <h3>Lượt tiếp theo</h3>
+            {next ? <>
+              <strong>{bossName(next.boss, next.mini)}</strong>
+              <time dateTime={new Date(next.at).toISOString()}>{clock.format(next.at)}</time>
+              <span>Còn {left(next.at, now)}</span>
+              {later.length > 0 && <details><summary>Các lượt sau</summary>
+                <ul>{later.map((entry) => <li key={`${entry.at}-${entry.boss}`}>{bossName(entry.boss, entry.mini)} · {clock.format(entry.at)}</li>)}</ul>
+              </details>}
+            </> : <p className="muted">Chưa có lịch lượt tiếp theo.</p>}
+          </section>
+          <div className="boss-season-roster" role="group" aria-label="Chọn trùm">
+            {BOSSES.map((id) => (
+              <button type="button" className="line" key={id} aria-pressed={shown === id} onClick={() => select(id)}>
+                <img src={thumb(bossFigures(id)[0]!)} alt="" />
+                <span><strong>{BOSS[id].name}</strong><small>{bosses.list.some((b) => b.boss === id && now >= b.openAt) ? "Đang xuất hiện" : `Tuần ${BOSS[id].week}`}</small></span>
+              </button>
+            ))}
           </div>
-        );
-      })}
-
-      <h3>Điểm Triều từ trùm</h3>
-      <ol className="boss-points">{ranked.map((f) => <li key={f} className={f === player.faction ? "own" : ""}><span>{FACTION_NAME[f]}{f === player.faction && " (phe bạn)"}</span><b>{num(bosses.points[f])}</b></li>)}</ol>
-      </div>
+          <details className="boss-season-fold">
+            <summary>Điểm Triều theo phe</summary>
+            <ol className="boss-points">{ranked.map((f) => <li key={f} className={f === player.faction ? "own" : ""}><span>{FACTION_NAME[f]}{f === player.faction && " (phe bạn)"}</span><b>{num(bosses.points[f])}</b></li>)}</ol>
+          </details>
+        </aside>
       </div>
     </Sheet>
   );
