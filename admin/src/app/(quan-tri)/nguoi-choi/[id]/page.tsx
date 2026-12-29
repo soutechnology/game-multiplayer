@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
-import { Alert, Group, SimpleGrid, Text } from "@mantine/core";
+import { Group, SimpleGrid, Text } from "@mantine/core";
 import type { Metadata } from "next";
 import Image from "next/image";
-import { FACTION_NAME, ORIGIN, RESOURCES, RESOURCE_NAME, SUSPICIONS, type Dossier, type PlayerDetail } from "@game/shared";
+import { FACTION_NAME, ORIGIN, RESOURCES, RESOURCE_NAME, type PlayerDetail } from "@game/shared";
 import { Icon, type IconName } from "../../../../lib/Icon.tsx";
 import { load } from "../../../../lib/api.ts";
 import { ACT_NAME, ago, giftText, num, until, when } from "../../../../lib/format.ts";
@@ -15,8 +15,7 @@ export const metadata: Metadata = { title: "Người chơi" };
 export default async function Page({ params }: PageProps<"/nguoi-choi/[id]">) {
   const { id } = await params;
   const path = `/players/${encodeURIComponent(id)}`;
-  const [{ data: p, error }, { data: file }] = await Promise.all([load<PlayerDetail>(path), load<Dossier>(`${path}/dossier`)]);
-  const odd = file?.suspicions.filter((s) => s.closedAt === null && s.level > 1) ?? [];
+  const { data: p, error } = await load<PlayerDetail>(path);
   const back = <Back href="/nguoi-choi">Người chơi</Back>;
   if (!p) return <>{back}<Say tone="bad">{error}</Say></>;
   const history = [
@@ -32,13 +31,8 @@ export default async function Page({ params }: PageProps<"/nguoi-choi/[id]">) {
     <>
       {back}
       <PageHead title={p.name} lead={p.online ? <span className="dot">Đang chơi</span> : `Chơi lần cuối ${ago(p.seenAt)}`}>
-        <LinkButton href={`/nguoi-choi/${p.id}/so`} leftSection={<Icon name="dieu_tra" />}>Xem sổ của cải</LinkButton>
+        <LinkButton href={`/nguoi-choi/${p.id}/so`} leftSection={<Icon name="thong_ke" />}>Xem sổ của cải</LinkButton>
       </PageHead>
-      {odd.length > 0 && (
-        <Alert color="red" title={`${odd.length} chuyện bất thường chưa xem`}>
-          <Group justify="space-between" gap="sm"><Text>{odd.map((s) => SUSPICIONS[s.kind].name).join(". ")}.</Text><LinkButton href={`/nguoi-choi/${p.id}/so`} size="xs">Xem ngay</LinkButton></Group>
-        </Alert>
-      )}
       <Actions playerId={p.id} name={p.name} penalties={p.penalties} firstId={randomUUID()} />
       <SimpleGrid cols={{ base: 1, md: 2 }} spacing="md">
         <Panel title="Thông tin">

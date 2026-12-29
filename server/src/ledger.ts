@@ -255,7 +255,7 @@ export class Ledger {
 
   get waiting(): number { return this.open.size; }
 
-  /** Xem lại tất cả người chơi. Chạy mỗi 10 phút, và mỗi khi quản trị viên bấm dò lại. */
+  /** Xem lại tất cả người chơi. Chạy mỗi 10 phút. */
   async scan(now = Date.now()): Promise<void> {
     await this.scanFunnels(now);
     const today = dayOf(now);
@@ -389,18 +389,6 @@ export class Ledger {
       for (const s of open) s.dirty = true;
       throw error;
     }
-  }
-
-  /** Quản trị viên đã xem xong một dấu hiệu. Trả về false khi dấu hiệu này không còn chờ. */
-  async close(id: string, admin: string, note: string): Promise<boolean> {
-    await this.flush();
-    const entry = [...this.open].find(([, s]) => s.id === id);
-    if (!entry) return false;
-    const now = new Date();
-    await this.db.updateTable("suspicions").set({ closed_at: now, closed_by: admin, note }).where("id", "=", id).execute();
-    this.open.delete(entry[0]);
-    this.closed.set(entry[0], now.getTime());
-    return true;
   }
 
   private async prune(now = Date.now()): Promise<void> {

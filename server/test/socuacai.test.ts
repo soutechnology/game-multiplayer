@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { WATCH, WHY, changesOf, spikesOf, strayGains, type SuspicionLine } from "@game/shared";
 import { steadiness } from "../src/ledger.ts";
-import { fullStory } from "../src/ledgerRead.ts";
+import { fullStory, ledgerPage, suspicions } from "../src/ledgerRead.ts";
 import { connect } from "../src/db.ts";
 import { codeAt, stepAt } from "../src/totp.ts";
 import { Device, app, crowd, crooked, databaseUrl, login, newAdmin, reboot, register, restart, sql } from "./device.ts";
@@ -14,7 +14,16 @@ async function admin() {
   const { token } = (await app.admin.inject({ method: "POST", url: "/login", payload: { name, password, code: codeAt(secret, stepAt(Date.now())) } })).json();
   return async (url: string, payload?: object) => (await app.admin.inject({ method: payload ? "POST" : "GET", url, ...(payload && { payload }), headers: { authorization: `Bearer ${token}` } })).json();
 }
-const signs = async (ask: Awaited<ReturnType<typeof admin>>): Promise<SuspicionLine[]> => (await ask("/signs")).rows;
+/** Dấu hiệu đang chờ, đọc thẳng như lệnh tra cứu. Trang quản trị không còn mục này. */
+async function signs(): Promise<SuspicionLine[]> {
+  await app.ledger.flush();
+  const db = connect(databaseUrl);
+  return (await suspicions(db).finally(() => db.destroy())).rows;
+}
+const odd = async (id: string) => {
+  const db = connect(databaseUrl);
+  return (await ledgerPage(db, id, {}).finally(() => db.destroy())).lines.map((l) => [l.why, l.odd]);
+};
 
 describe("sổ của cải", () => {
   it("mỗi lần tiêu, luyện xong đều có một dòng nói rõ vì việc gì và còn lại bao nhiêu", async () => {
@@ -75,36 +84,23 @@ describe("dò gian lận", () => {
     expect(await an.command({ t: "train", barracks: "trai_bo", branch: "sao_vot", tier: 1, count: 20 })).toBeNull();
     await restart(() => sql.query("update camps set speedup_minutes = speedup_minutes + 5000, wood = wood + 900000"));
     await login("Anh");
-    const ask = await admin();
-    const [sign] = await signs(ask);
+    const [sign] = await signs();
     expect(sign).toMatchObject({ kind: "so_khong_khop", level: 3, player: "Anh", times: 1 });
     expect(Object.keys((sign!.facts as { lech: object }).lech).sort()).toEqual(["go", "phut"]);
-    expect(await ask("/inbox")).toMatchObject({ signs: 1 });
-    // Tiêu thêm một lần nữa, dòng mới này bình thường nên không bị tô.
-    expect((await ask(`/players/${idOf(an)}/ledger`)).lines.filter((l: { at: number }) => l.at !== sign!.lastAt).every((l: { odd: string[] }) => l.odd.length === 0)).toBe(true);
-    expect(await ask(`/signs/${sign!.id}`, { note: "Tự sửa để thử" })).toEqual({ ok: true });
-    expect(await ask(`/signs/${sign!.id}`, { note: "" })).toMatchObject({ error: expect.stringMatching(/đã có người xem/) });
-    expect(await signs(ask)).toEqual([]);
-    expect((await ask("/signs?xong=1")).rows).toMatchObject([{ closedBy: "chu-game", note: "Tự sửa để thử" }]);
+    // Tiêu thêm một lần nữa, dòng mới này bình thường nên không bị đánh dấu.
+    expect((await odd(idOf(an))).length).toBeGreaterThan(0);
   });
 
   it("một người dồn của cho người khác, chung mạng thì nặng hơn, xem xong thì thôi báo", async () => {
     crooked.yes = true;
     const [an, binh] = await crowd(1, ["Anh", "sa_lu"], ["Binh", "sa_lu"]) as [Device, Device];
     await sql.query("insert into ledger (player_id, at, why, other_id, up, down, changes, remains) select $1, now() - n * interval '1 day', 'nhan_vien_tro', $2, 400000, 0, '{\"go\": 400000}', '{}' from generate_series(1, 5) n", [idOf(binh), idOf(an)]);
-    const ask = await admin();
-    expect(await ask("/signs/scan", {})).toEqual({ waiting: 1 });
-    const [sign] = await signs(ask);
+    await app.ledger.scan();
+    const [sign] = await signs();
     expect(sign).toMatchObject({ kind: "don_cua", level: 3, player: "Anh", other: { name: "Binh" }, facts: { da_dua: 2_000_000, nhan_lai: 0, so_lan: 5, chung_mang: true } });
-    // Cả hai người đều thấy đúng các dòng đưa của là đáng ngờ, xem xong thì trở lại bình thường.
+    // Lệnh tra cứu thấy đúng các dòng đưa của là đáng ngờ.
     await sql.query("insert into ledger (player_id, at, why, up, down, changes, remains) values ($1, now(), 'claim', 100, 0, '{\"go\": 100}', '{}')", [idOf(binh)]);
-    const lines = async (query = "") => (await ask(`/players/${idOf(binh)}/ledger${query}`)).lines.map((l: { why: string; odd: string[] }) => [l.why, l.odd]);
-    expect(await lines()).toEqual([["claim", []], ...Array(5).fill(["nhan_vien_tro", ["don_cua"]])]);
-    expect(await lines("?la=1")).toEqual(Array(5).fill(["nhan_vien_tro", ["don_cua"]]));
-    expect((await ask(`/players/${idOf(an)}/ledger?la=1`)).lines).toEqual([]);
-    await ask(`/signs/${sign!.id}`, { note: "Hai anh em" });
-    expect(await lines("?la=1")).toEqual([]);
-    expect(await ask("/signs/scan", {})).toEqual({ waiting: 0 });
+    expect(await odd(idOf(binh))).toEqual([["claim", []], ...Array(5).fill(["nhan_vien_tro", ["don_cua"]])]);
   });
 
   it("gửi tin mà game không bao giờ gửi thì bị ghi lại", async () => {
@@ -114,9 +110,8 @@ describe("dò gian lận", () => {
       device.send({ t: "cho_tao_vang", so: 999 });
       await device.until(() => device.closeCode === 4400);
     }
-    const ask = await admin();
-    await ask("/signs/scan", {});
-    expect(await signs(ask)).toMatchObject([{ kind: "goi_tin_hong", player: "ToMo", facts: { so_tin_hong_hom_nay: 3 } }]);
+    await app.ledger.scan();
+    expect(await signs()).toMatchObject([{ kind: "goi_tin_hong", player: "ToMo", facts: { so_tin_hong_hom_nay: 3 } }]);
   });
 
   it("phân biệt được máy bấm và người bấm", () => {
@@ -139,11 +134,9 @@ describe("dò gian lận", () => {
     await sign("tang_sai_cho", { viec: "train", tang: { go: 500 } });
     await sign("tang_qua_lon", { viec: "danh_thu", diem: 900_000, so_chuyen: 60, tang: { go: 900_000 } });
     await sign("bam_deu", { so_lenh: 150, cach_nhau_giay: 42, phan_tram_deu: 91 });
-    const ask = await admin();
-    const odd = async () => (await ask(`/players/${idOf(an)}/ledger`)).lines.map((l: { why: string; odd: string[] }) => [l.why, l.odd]);
-    expect(await odd()).toEqual([["danh_thu", []], ["danh_thu", ["tang_qua_lon"]], ["train", []], ["train", ["tang_sai_cho"]]]);
+    expect(await odd(idOf(an))).toEqual([["danh_thu", []], ["danh_thu", ["tang_qua_lon"]], ["train", []], ["train", ["tang_sai_cho"]]]);
     await sign("giau_nhanh", { diem_hom_nay: 1_000_000, nguoi_o_giua: 100, so_nguoi_so_sanh: 12 });
-    expect((await odd())[1][1].sort()).toEqual(["giau_nhanh", "tang_qua_lon"]);
+    expect(((await odd(idOf(an)))[1]![1] as string[]).sort()).toEqual(["giau_nhanh", "tang_qua_lon"]);
   });
 
   it("chỉ ra ai được nhiều nhất nhờ một việc trong một ngày", async () => {

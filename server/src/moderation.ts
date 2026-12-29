@@ -108,7 +108,7 @@ export class Moderation {
 
   // ---------------------------------------------------------------- Báo cáo chat
 
-  async inbox(): Promise<Omit<Inbox, "signs">> {
+  async inbox(): Promise<Inbox> {
     const { db } = this.world;
     const [reports, feedback] = await Promise.all([
       db.selectFrom("chat_reports").select((eb) => eb.fn.count("line_id").distinct().as("n")).where("closed_at", "is", null).executeTakeFirstOrThrow(),
