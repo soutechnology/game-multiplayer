@@ -1,5 +1,7 @@
 import { Rectangle, Container, Graphics, Sprite, Text, Texture } from "pixi.js";
 import { isFlyer, isShip, type Faction, type General, type Troop } from "@game/shared";
+import { reducedMotion } from "../fx/motion.ts";
+import { formationFront } from "./formationFront.ts";
 import { quality } from "../fx/quality.ts";
 import { holdSheet, keepImage, type Hold } from "../fx/sheets.ts";
 import { fightLeft } from "./battleClock.ts";
@@ -198,6 +200,9 @@ export class Actor extends Container {
   private cardTexture: Texture | null = null;
   private readonly flat: Texture | undefined;
   private readonly chief = new Container();
+  private readonly marcher = new Container({ label: "Tướng đi đầu", visible: false });
+  private marchGeneral: General | undefined;
+  private marchPortrait: Sprite | undefined;
   private readonly wake: Graphics | null;
   private leadKey = "";
   /** Vòng dưới chân và cả đội, gom lại để cùng đi khuất vào chỗ làm. */
@@ -246,6 +251,7 @@ export class Actor extends Container {
     });
     this.members.push(...men);
     this.company.addChild(...[...men].sort((a, b) => a.baseY - b.baseY).map((m) => m.root));
+    this.company.addChild(this.marcher);
     this.addChild(this.company, this.bar, this.rage, this.vitals);
 
     this.text = label(look.label, 13, 0x26303d);
@@ -297,6 +303,7 @@ export class Actor extends Container {
     const key = `${chief ?? ""}:${deputy ?? ""}`;
     if (key === this.leadKey) return;
     this.leadKey = key;
+    this.prepareMarcher(chief);
     for (const old of this.chief.removeChildren()) old.destroy({ children: true });
     if (!chief) return;
     const color = this.look.faction ? FACTION_COLOR[this.look.faction] : 0xb5532a;
@@ -320,6 +327,45 @@ export class Actor extends Container {
     };
     if (deputy) badge(deputy, DEPUTY.radius, DEPUTY.x, DEPUTY.y, false);
     badge(chief, BADGE, 0, 0, true);
+  }
+
+  private prepareMarcher(general: General | undefined): void {
+    if (!this.squad || this.marchGeneral === general) return;
+    this.marchGeneral = general;
+    this.marcher.visible = false;
+    this.marchPortrait = undefined;
+    for (const item of this.marcher.removeChildren()) item.destroy({ children: true });
+    if (!general) return;
+    void keepImage(`/web/nv/${general}_nho.webp`).then((texture) => {
+      if (this.destroyed || this.marchGeneral !== general || this.marchPortrait) return;
+      const portrait = new Sprite(texture);
+      portrait.anchor.set(0.5, 1);
+      const outline = new Graphics().ellipse(0, 0, 13, 4).fill({ color: 0x130c07, alpha: 0.55 })
+        .ellipse(0, 0, 12, 3.5).stroke({ color: 0xeac981, alpha: 0.8, width: 1.1 });
+      outline.visible = !this.aloft && !isShip(this.look.code as Troop);
+      this.marcher.addChild(outline, portrait);
+      this.marchPortrait = portrait;
+    }, () => undefined);
+  }
+
+  private drawMarcher(seconds: number): void {
+    const portrait = this.marchPortrait;
+    this.marcher.visible = Boolean(portrait) && this.action === "di";
+    if (!portrait || !this.marcher.visible) return;
+    const heading = Math.atan2(Math.sin(this.heading) * TILE_H, Math.cos(this.heading) * TILE_W);
+    const aboard = this.aloft || isShip(this.look.code as Troop);
+    const front = formationFront(this.members.filter((m) => m.root.visible).map((m) => m.root), heading, aboard ? 5 : 24);
+    this.marcher.position.set(front.x, front.y);
+    // Người ở phía dưới màn hình vẽ sau, kể cả khi cả đạo quay mặt đi lên.
+    const after = this.company.children.findIndex((child) => child !== this.marcher && this.members.some((m) => m.root === child) && child.y > front.y);
+    const current = this.company.getChildIndex(this.marcher);
+    const index = after < 0 ? this.company.children.length - 1 : after - Number(current < after);
+    if (current !== index) this.company.setChildIndex(this.marcher, index);
+    const sway = reducedMotion() ? 0 : Math.sin(seconds * 7);
+    const size = (aboard ? 39 : 72) / portrait.texture.height;
+    portrait.scale.set((Math.cos(heading) < 0 ? -1 : 1) * size, size);
+    portrait.y = (this.aloft ? -LIFT : aboard ? -9 : 0) - Math.abs(sway) * (aboard ? 1 : 3);
+    portrait.rotation = sway * (aboard ? 0.02 : 0.045);
   }
 
   set selected(value: boolean) { this.ring.visible = value; }
@@ -418,6 +464,7 @@ export class Actor extends Container {
     this.bar.visible = this.rage.visible = this.cry.visible = false;
     this.trail = 1;
     this.draw(seconds);
+    this.drawMarcher(seconds);
   }
 
   /** Đang đánh: quay mặt vào nhau, thanh máu tụt, người trúng đòn khựng lại. Trả về số quân vừa mất đúng lúc trúng đòn, không thì 0. */
@@ -430,6 +477,7 @@ export class Actor extends Container {
     this.zIndex = this.y + TILE_H * 4;
     this.direction = offset < 0 ? FACE_RIGHT : FACE_LEFT;
     this.action = "danh";
+    this.marcher.visible = false;
     this.heading = offset < 0 ? TOWARD : Math.PI - TOWARD;
     const left = fightLeft(now.flow, now.start, now.end);
     this.setStrength(left);
