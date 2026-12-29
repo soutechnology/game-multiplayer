@@ -66,7 +66,7 @@ export interface PlayerDetail extends PlayerRow {
   acts: ActLine[];
 }
 /** Một thế giới trong ô chọn của trang quản trị. waiting: báo cáo chat và góp ý chưa xử lý. */
-export interface WorldRow { world: number; up: boolean; total: number; online: number; waiting: number }
+export interface WorldRow { world: number; up: boolean; /** Ngày thứ mấy của thế giới, 0 khi chưa mở hoặc đang ngừng. */ day: number; total: number; online: number; waiting: number }
 /** Cách lọc danh sách người chơi. */
 export const PLAYER_FILTERS = ["tat_ca", "dang_choi", "bi_phat"] as const;
 export type PlayerFilter = (typeof PLAYER_FILTERS)[number];

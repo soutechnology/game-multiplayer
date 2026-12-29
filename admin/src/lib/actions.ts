@@ -78,8 +78,8 @@ export async function openWorld(): Promise<{ error: string } | { world: number }
   return data;
 }
 
-export async function skipToDay(day: number): Promise<{ error: string } | undefined> {
-  const { status, error } = await call("/tua-ngay", { day });
+export async function skipToDay(world: number, day: number): Promise<{ error: string } | undefined> {
+  const { status, error } = await call("/tua-ngay", { day }, "POST", world);
   if (status === 401) redirect("/dang-nhap");
   if (error) return { error };
   revalidatePath("/", "layout");
