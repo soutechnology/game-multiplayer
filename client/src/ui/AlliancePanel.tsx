@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import {
   ALLIANCE, ALLY_RANKS, FACTION_NAME, GOODS, GOOD_NAME, ALLY_LINE, ALLY_LINES, ALLY_MAX_LEVEL, BRANCH, EMBLEM_COUNT, FLAG, HELP, POINTS, PROFILE, RANK_LEVEL, RANK_NAME, RANK_USE, RESOURCES, RESOURCE_NAME,
-  allyPrice, allyLevel, canKick, canPay, canPromote, canRecruit, cssColor, garrisonMax, helpsLeft, isOfficer, isWarLand, labelProblem, marksOf, maxFlags,
+  allyPrice, allyLevel, canKick, canPay, canPromote, canRecruit, cssColor, garrisonMax, helpsLeft, toHelp, isOfficer, isWarLand, labelProblem, marksOf, maxFlags,
   type AllyBrief, type AllyListing, type AllyMember, type AllyNews, type AllyState, type Bag, type Goods, type CampState, type FlagView, type PlayerInfo,
 } from "@game/shared";
 import { Cost, Icon, Progress, Sheet, Slider, duration, num, type Run } from "./common.tsx";
@@ -149,6 +149,7 @@ function Inside(props: Props & { ally: AllyState }) {
 type PageProps = Props & { ally: AllyState };
 
 function Overview({ ally, player, camp, pace, now, run, onShow, onChat }: PageProps) {
+  const waiting = toHelp(ally, now);
   const me = ally.members.find((m) => m.id === player.id);
   const boosts = ALLY_LINES.filter((l) => l !== "cam_co" && l !== "cap" && ally.levels[l]);
   const leader = ally.members.find((m) => m.rank === "chu");
@@ -175,12 +176,12 @@ function Overview({ ally, player, camp, pace, now, run, onShow, onChat }: PagePr
         <p>{ally.notice || <span className="muted">Chưa có thông báo nào. {isOfficer(ally.rank) && "Viết ở mục Quản lý."}</span>}</p>
       </div>
       <div className="row">
-        <button className="primary" disabled={ally.toHelp === 0} onClick={() => run({ t: "allyHelp" })}>
-          <Icon name="lien_minh" />{ally.toHelp ? `Giúp hết (${ally.toHelp})` : "Chưa có việc cần giúp"}
+        <button className="primary" disabled={waiting === 0} onClick={() => run({ t: "allyHelp" })}>
+          <Icon name="lien_minh" />{waiting ? `Giúp hết (${waiting})` : "Chưa có việc cần giúp"}
         </button>
         <button onClick={onChat}><Icon name="chat" />Chat liên minh</button>
       </div>
-      {ally.toHelp > 0 && <p className="muted">Mỗi việc nhanh thêm {percent(HELP.share)}. Còn được điểm nghề cho {Math.max(0, helpsLeft(camp, pace))} việc hôm nay.</p>}
+      {waiting > 0 && <p className="muted">Mỗi việc nhanh thêm {percent(HELP.share)}. Còn được điểm nghề cho {Math.max(0, helpsLeft(camp, pace))} việc hôm nay.</p>}
       <p className={`outlook ${me?.inLand ? "good" : "mid"}`}>
         {me?.inLand
           ? boosts.length ? `Trại bạn nằm trong đất liên minh: ${boosts.map((l) => `${{ khai_thac: "thu thập", nghien_cuu: "học", luyen_binh: "luyện lính" }[l as "khai_thac"]} nhanh hơn ${percent(ally.levels[l] * ALLY_LINE[l].step)}`).join(", ")}.` : "Trại bạn nằm trong đất liên minh. Minh chủ nâng nghiên cứu thì bạn được làm nhanh hơn."
