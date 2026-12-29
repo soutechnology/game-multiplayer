@@ -295,7 +295,7 @@ export type Report = { id: string; at: number; x: number; y: number } & (
   | { kind: "strike"; event: NatureEvent; level: number; blow: Blow; outside: number; exempt?: string }
   | { kind: "aftermath"; event: NatureEvent; after: Aftermath }
   /** Trận trùm vừa xong. share: phần máu đã đánh được. reward: null khi chưa đủ điều kiện hoặc đã nhận ở lượt trước. */
-  | { kind: "boss"; boss: Boss; won: boolean; share: number; heard: boolean; points: number; part: BossPart; paid: boolean; reward: { bag: Partial<Record<Resource, number>>; minutes: number; shards: Record<Rarity, number>; /** Báo cáo cũ chưa có trang bị. */ gear?: BossGear; moveOrders?: number } | null }
+  | { kind: "boss"; boss: Boss; /** Trùm dạo. */ mini?: boolean; won: boolean; share: number; heard: boolean; points: number; part: BossPart; paid: boolean; reward: { bag: Partial<Record<Resource, number>>; minutes: number; shards: Record<Rarity, number>; /** Báo cáo cũ chưa có trang bị. */ gear?: BossGear; moveOrders?: number } | null }
 );
 
 export interface PlayerInfo {
