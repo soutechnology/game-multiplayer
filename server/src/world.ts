@@ -40,6 +40,8 @@ const SAVE_EXPLORED_MS = 5_000;
 /** Vật của người khác chỉ được báo trước hướng đi trong khoảng này. */
 export const PREDICT_MS = 3_000;
 const MAX_MARCH_TILES = 600;
+/** Đích cách tâm trại chừng này ô trở lại thì tính là về trại. */
+const HOME_REACH = 4;
 /** Trại mới cách trại khác ít nhất chừng này ô. Vùng nhà hết chỗ rộng thì xếp sát dần, để một thế giới đủ chỗ như thiết kế. */
 const CAMP_SPACING = [14, 11, 9, 8] as const;
 const CAMP_TRIES = 3_000;
@@ -753,7 +755,9 @@ export class World {
           army.food += drawStock(draft.camp, "luong", need);
         }
       } else {
-        this.requireRange(at, x, y);
+        // Trinh sát về trại thì xa mấy cũng bay được, như đạo quân gọi về.
+        const home = Math.hypot(x - player.camp.x, y - player.camp.y) <= HOME_REACH;
+        if (!home) this.requireRange(at, x, y);
         unit.march = createMarch(this.scoutPath(player, at, [x + 0.5, y + 0.5]), UNIT_STATS.scout.speed * marchPace(this.pace), draft.now);
       }
     });
@@ -766,8 +770,8 @@ export class World {
       if (unit.army) throw new CommandError("Chỉ trinh sát mới đi dò mây được.");
       const at: Point = [unit.x, unit.y];
       const taken = [...player.units.values()].flatMap((u) => (u.id !== unitId && u.kind === "scout" && u.march ? [u.march.path.at(-1)!] : []));
-      const through = this.passes.crossing(player, at);
-      // Mây sau vực mà chưa qua ải thì coi như không dò được.
+      const through = this.passes.crossing(player, at, { leaving: true });
+      // Mây bị vực chắn đường thẳng thì để người chơi tự bấm chỗ dò.
       const shut = (cx: number, cy: number) => !clearLine(at, [(cx + 0.5) * FOG_CELL, (cy + 0.5) * FOG_CELL], through);
       const known = (cx: number, cy: number) => player.explored.hasCell(cx, cy) || shut(cx, cy) || taken.some(([x, y]) => Math.hypot((cx + 0.5) * FOG_CELL - x, (cy + 0.5) * FOG_CELL - y) < EXPLORE.apart);
       const near = nearestFog(at, START_RADIUS, known);
@@ -1128,11 +1132,11 @@ export class World {
     return (x: number, y: number) => this.terrain.passable(x, y) && through(x, y);
   }
 
-  /** Đường của trinh sát: bay thẳng, gặp vực thì phải vòng qua cửa ải. */
+  /** Đường của trinh sát: bay thẳng, gặp vực thì vòng qua cửa ải. Ải nào cũng bay qua được, kể cả chưa phá. */
   private scoutPath(player: Player, from: Point, to: Point): Point[] {
-    const through = this.passes.crossing(player, from);
+    const through = this.passes.crossing(player, from, { leaving: true });
     if (clearLine(from, to, through)) return [from, to];
-    const path = findPath(from, [Math.floor(to[0]), Math.floor(to[1])], through);
+    const path = findPath(from, [Math.floor(to[0]), Math.floor(to[1])], through, FAR_VISITED);
     if (!path) throw new CommandError("Vực Độc chắn lối. Chỉ vào được qua cửa ải mà bạn đã được qua.");
     return path;
   }
@@ -2763,6 +2767,17 @@ export class World {
       }
     }
     this.sendCells(session, cells);
+  }
+
+  /** Tìm bầy thú, hoặc bãi tài nguyên khi có good, gần trại chính nhất. Chỗ còn mây không tính. Chỗ tìm thấy được gửi xuống kèm phần đất của nó, nếu máy này chưa có. */
+  find(viewer: Viewer, level: number, good?: Good): void {
+    const session = this.sessions.get(viewer);
+    if (!session) return;
+    const { camp, explored } = session.player;
+    const now = Date.now();
+    const site = this.sites.nearest(camp.x, camp.y, level, good, (s) => explored.hasTile(s.x, s.y) && this.sites.opensAt(s, now) === null);
+    if (site) this.sendCells(session, [[Math.floor(site.x / FOG_CELL), Math.floor(site.y / FOG_CELL)]]);
+    viewer.send({ t: "found", level, ...(good && { good }), id: site?.id ?? null });
   }
 
   /** Địa hình chỉ rời máy chủ qua hàm này, và chỉ cho khối người chơi đã khám phá. */

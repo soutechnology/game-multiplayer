@@ -30,13 +30,11 @@ function proofOf(s: SuspicionLine, playerId: string): RawBuilder<SqlBool> | null
 /** Một dòng đem về từ chừng này phần của cả ngày thì đáng chỉ ra khi giàu nhanh bất thường. */
 const BIG_PART = 0.1;
 
-export async function ledgerPage(db: Db, playerId: string, { group, before, limit = 50, since, odd = false }: { group?: ItemGroup | undefined; before?: string | undefined; limit?: number; since?: number; /** Chỉ lấy dòng đáng ngờ. */ odd?: boolean }): Promise<LedgerPage> {
+export async function ledgerPage(db: Db, playerId: string, { group, before, limit = 50, since }: { group?: ItemGroup | undefined; before?: string | undefined; limit?: number; since?: number }): Promise<LedgerPage> {
   const proofs = (await suspicions(db, { playerId })).rows.filter((s) => s.closedAt === null && (s.playerId === playerId || s.kind === "don_cua"))
     .flatMap((s) => { const proof = proofOf(s, playerId); return proof ? [{ kind: s.kind, proof }] : []; });
-  if (odd && !proofs.length) return { lines: [], more: false };
   const kinds = proofs.length ? sql<SuspicionKind[]>`array_remove(array[${sql.join(proofs.map(({ kind, proof }) => sql`case when ${proof} then ${kind}::text end`))}], null)` : sql<SuspicionKind[]>`array[]::text[]`;
   let query = db.selectFrom("ledger as l").leftJoin("accounts as a", "a.id", "l.other_id").selectAll("l").select(["a.name as other_name", kinds.as("odd")]).where("l.player_id", "=", playerId);
-  if (odd) query = query.where(sql<SqlBool>`(${sql.join(proofs.map((p) => p.proof), sql` or `)})`);
   if (before) query = query.where("l.id", "<", before);
   if (since) query = query.where("l.at", ">=", new Date(since));
   if (group) {

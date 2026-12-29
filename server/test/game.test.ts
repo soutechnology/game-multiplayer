@@ -134,6 +134,23 @@ describe("tắt máy chủ giữa chừng", () => {
     }
   });
 
+  it("trinh sát ở xa hơn một chuyến đi vẫn gọi về trại được", async () => {
+    const token = await register("LacXa");
+    const before = await Device.join(token);
+    const { camp } = before.all("welcome")[0]!.player;
+    const { id } = before.unit("scout");
+    before.socket.terminate();
+    // Đẩy trinh sát về phía giữa bản đồ, xa trại hơn 600 ô.
+    const share = 1 - 700 / Math.hypot(camp.x, camp.y);
+    await reboot(() => sql.query("update units set x = $1, y = $2 where id = $3", [camp.x * share, camp.y * share, id]));
+    const after = await Device.join(token);
+    const scout = () => after.units.get(id)!;
+    expect(Math.hypot(scout().x - camp.x, scout().y - camp.y)).toBeGreaterThan(600);
+    expect(await after.command({ t: "march", unitId: id, x: camp.x + 30, y: camp.y })).toMatch(/quá xa/);
+    expect(await after.command({ t: "march", unitId: id, x: camp.x, y: camp.y + 2 })).toBeNull();
+    await after.until(() => scout().march !== null);
+  });
+
   it("không cho hai máy chủ chạy chung một thế giới", async () => {
     await expect(createApp({ databaseUrl })).rejects.toThrow(/máy chủ khác/);
   });

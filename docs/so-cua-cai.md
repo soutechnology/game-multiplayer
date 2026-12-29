@@ -2,7 +2,7 @@
 
 [Về mục lục](README.md)
 
-✅ Đã có trong game. Trang này viết cho người điều tra và cho AI: đọc xong là tra được dữ liệu mà không cần đọc mã game.
+✅ Đã có trong game. Trang này viết cho AI và người tra dữ liệu: đọc xong là tra được dữ liệu mà không cần đọc mã game.
 
 ## Sổ ghi gì
 
@@ -66,15 +66,13 @@ Sổ `ledger` giữ 14 ngày. Người đang có dấu hiệu chưa xem thì gi�
 - Ba dấu hiệu đầu được kiểm ở mỗi lần thay đổi. Các dấu hiệu khác dò 10 phút một lần.
 - Các ngưỡng nằm ở `WATCH` trong `shared/src/ledger.ts`. **[Đoán]** Chưa qua mùa chơi thật nào, nên cần xem lại sau vài tuần.
 - Máy không tự phạt ai. Chung mạng cũng chưa đủ để kết tội, vì gia đình, quán net và ký túc xá thường dùng chung. Mạng có hơn 12 người thì máy bỏ qua.
-- Dấu hiệu đã xem xong thì 7 ngày sau mới báo lại. Ba dấu hiệu nặng thì lần nào cũng báo.
+- Dấu hiệu đã ghi thì nằm lại trong bảng `suspicions`, không còn nút đóng. Sổ của người đang có dấu hiệu được giữ lại, không bị dọn.
 
 ## Tra cứu
 
-Trang quản trị đưa chuyện bất thường lên đầu, dòng bình thường để màu nhạt và gập lại:
+Trang quản trị không có mục điều tra gian lận. Máy chủ vẫn dò và ghi dấu hiệu, việc xét đoán dành cho AI hoặc người đọc qua hồ sơ tải về và lệnh tra cứu. Trang quản trị chỉ còn:
 
-- **Tổng quan** báo các dấu hiệu từ mức "Nên xem" trở lên.
-- **Điều tra gian lận** gom theo người, nặng nhất đứng đầu. Mỗi dấu hiệu nói nghiêng về lỗi game hay chơi gian, nên làm gì, và có hai thanh để so.
-- **Sổ của cải** của từng người tô màu đúng những dòng làm bằng chứng. Dấu hiệu về cách bấm lệnh thì không nằm ở dòng nào. Xem xong dấu hiệu thì dòng trở lại bình thường.
+- **Sổ của cải** của từng người: mọi lần tăng giảm và tổng từng ngày.
 - **Thống kê của cải** báo việc nào có ngày cao hơn 3 lần ngày thường, và ai được nhiều nhất hôm đó.
 
 Nút **Tải hồ sơ cho AI đọc** tải về một tệp JSON tự giải thích, đưa thẳng cho AI là đọc được.
