@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { beastSide, fight, fightGroup, type Report } from "@game/shared";
+import { NEARBY, beastSide, fight, fightGroup, type Report } from "@game/shared";
 import { Sites } from "../src/sites.ts";
 import { Device, clearFog, crowd, login, openGround, putArmy, reboot, sql, terrainNow } from "./device.ts";
 
@@ -12,7 +12,8 @@ describe("đánh hội đồng", () => {
     const [an] = await crowd(1, ["Anh", "sa_lu"]) as [Device];
     const { terrain, seed, radius } = await terrainNow();
     const { camp } = an.all("welcome")[0]!.player;
-    const beast = [...new Sites(terrain, seed, radius, 1).near(camp.x, camp.y, 200)].find((s) => s.content.kind === "beast" && s.level === 3 && terrain.onMainland(s.x + 2, s.y) && terrain.onMainland(s.x - 2, s.y))!;
+    const beast = [...new Sites(terrain, seed, radius, 1).near(camp.x, camp.y, 400)].find((s) => s.content.kind === "beast" && s.level === 3 && Math.hypot(s.x - camp.x, s.y - camp.y) > NEARBY.reach && terrain.onMainland(s.x + 2, s.y) && terrain.onMainland(s.x - 2, s.y))!;
+    // Chỉ lấy bầy ngoài tầm trại: bầy gần trại được máy chủ nâng cấp, không còn là cấp 3 như bài này tính.
     const content = beast.content as Extract<typeof beast.content, { kind: "beast" }>;
     const herd = beastSide(content.beast, beast.level);
     // Số lính mà một đạo đánh riêng thì thua, hai đạo cùng đánh thì thắng.
