@@ -12,6 +12,7 @@ import { duration, BoostContext, Cost, FactionContext, GatherContext, Icon, home
 import { CraftPanel, Tidy } from "./CraftPanel.tsx";
 import { JobLine } from "./JobLine.tsx";
 import { People, listTroops, troopName } from "./PeoplePanel.tsx";
+import { TroopPicture } from "./TroopPicture.tsx";
 
 export { listTroops, troopName };
 
@@ -192,7 +193,9 @@ export function Training({ barracks, camp, now, pace, run, onStudy, children }: 
   const [picked, setWay] = useState<Way | null>(null);
   // Vừa học xong bậc mới thì mở thẳng bậc đó.
   const [tier, setTier] = useState<Tier>(() => { const last = lastPick.get(barracks); return last && last.top === camp.tier ? last.tier : camp.tier; });
-  const pick = (b: Troop, t: Tier) => { setBranch(b); setTier(t); setWay(null); setCount(Infinity); lastPick.set(barracks, { branch: b, tier: t, top: camp.tier }); };
+  const pick = (b: Troop, t: Tier) => { setBranch(b); setTier(t); setWay(null); setCount(Infinity); if (t <= camp.tier) lastPick.set(barracks, { branch: b, tier: t, top: camp.tier }); };
+  /** Bậc chưa học vẫn bấm xem được hình và sức mạnh, chỉ chưa luyện được. */
+  const unlearned = tier > camp.tier;
   const jobs = camp.jobs.filter((j) => (j.kind === "train" || j.kind === "learn") && j.barracks === barracks).sort((a, b) => a.startAt - b.startAt);
   const regional = isRegional(branch) ? branch : null;
   const blocked = regional ? regionalBlocked(camp, regional, { ...lore, now, pace })
@@ -231,7 +234,6 @@ export function Training({ barracks, camp, now, pace, run, onStudy, children }: 
   const withMaterial = (cost: Goods, n: number): Goods => (costly ? { ...cost, [material!]: materialsNeeded(n) } : cost);
   const info = BRANCH[branch];
   const tiers = TIERS.filter((t) => t <= camp.tier);
-  const next = camp.tier < TIERS.length ? (camp.tier + 1) as Tier : null;
   const ratio = (tuning().tier[tier] / tuning().tier[1]).toLocaleString("vi-VN", { maximumFractionDigits: 1 });
   const faction = useContext(FactionContext);
   const tag = regional ? (REGIONAL[regional].faction ? "Lính riêng" : "Quân vùng") : roleName(info.role) && `Vai ${roleName(info.role)}`;
@@ -248,7 +250,7 @@ export function Training({ barracks, camp, now, pace, run, onStudy, children }: 
           const locked = !branchUnlocked(camp, b);
           return (
             <button key={b} className={`dk ${b === branch ? "on" : ""} ${locked ? "locked" : ""}`} aria-pressed={b === branch} disabled={!isRegional(b) && !isShip(b) && !isFlyer(b) && locked} onClick={() => pick(b, tier)}>
-              <img src={`/hinh/${b}_${faction}.webp`} alt="" /><span>{BRANCH[b].name}</span>{locked && <small aria-label={`Cần Bậc Trại ${marks}`}><Icon name="khoa" size={13} />{marks}</small>}
+              <TroopPicture troop={b} faction={faction} tier={tier} /><span>{BRANCH[b].name}</span>{locked && <small aria-label={`Cần Bậc Trại ${marks}`}><Icon name="khoa" size={13} />{marks}</small>}
             </button>
           );
         })}
@@ -256,7 +258,7 @@ export function Training({ barracks, camp, now, pace, run, onStudy, children }: 
 
       <section className="drill-stage">
         <header><h3>{info.name}</h3>{tag && <span>{tag}</span>}</header>
-        <div className={`drill-art ${branchUnlocked(camp, branch) ? "" : "locked"}`}><img key={branch} src={`/hinh/${branch}_${faction}.webp`} alt="" /></div>
+        <div className={`drill-art ${branchUnlocked(camp, branch) ? "" : "locked"}`}><TroopPicture key={branch} troop={branch} faction={faction} tier={tier} eager /></div>
         <dl className="drill-stats">
           {bars.map(([label, value, share, more]) => <div key={label}><dt>{label}</dt><dd className="bar" aria-hidden="true"><i style={{ width: `${share * 100}%` }} /></dd><dd>{more > 0.05 && <em>+{more.toLocaleString("vi-VN", { maximumFractionDigits: 1 })}</em>}{value.toLocaleString("vi-VN", { maximumFractionDigits: 1 })}</dd></div>)}
         </dl>
@@ -284,10 +286,9 @@ export function Training({ barracks, camp, now, pace, run, onStudy, children }: 
           <JobLine key={job.id} job={job} title={`${job.count} ${BRANCH[job.branch].name} bậc ${job.tier}${job.kind !== "learn" ? "" : isPromotion(job) ? " đang lên bậc" : " đang đổi"}`} camp={camp} now={now} run={run} />
         ))}
         <div className="drill-tiers">
-          {tiers.map((t) => <button key={t} className={`dk ${t === tier ? "on" : ""}`} aria-pressed={t === tier} onClick={() => pick(branch, t)}><b>Bậc {t}</b><small>có {num(camp.troops[troopKey(branch, t)] ?? 0)}</small></button>)}
-          {next && onStudy && <button className="dk" onClick={onStudy}><b className="with-icon"><Icon name="khoa" size={14} />Bậc {next}</b><small>bấm để học</small></button>}
+          {TIERS.map((t) => <button key={t} className={`dk ${t === tier ? "on" : ""}`} aria-pressed={t === tier} onClick={() => pick(branch, t)}><b>Bậc {t}</b>{t > camp.tier ? <small>chưa học</small> : <small>có {num(camp.troops[troopKey(branch, t)] ?? 0)}</small>}</button>)}
         </div>
-        {!blocked && ways.length > 1 && (
+        {!blocked && !unlearned && ways.length > 1 && (
           <div className="drill-ways">
             {ways.map((w) => (
               <button key={w} className={`dk ${w === way ? "on" : ""}`} aria-pressed={w === way} onClick={() => { setWay(w); setCount(Infinity); }}>
@@ -296,7 +297,12 @@ export function Training({ barracks, camp, now, pace, run, onStudy, children }: 
             ))}
           </div>
         )}
-        {blocked ? <p className="warn">{blocked}</p> : jobs.length >= TRAINING.queue ? <p className="warn">Đã có một mẻ đang luyện và một mẻ chờ.</p> : (
+        {blocked ? <p className="warn">{blocked}</p> : unlearned ? (
+          <>
+            <p className="muted">{tier > camp.tier + 1 ? `Học xong bậc ${tier - 1} rồi mới học được bậc ${tier}.` : `Học bậc ${tier} ở ${BUILDING.hoc_vien.name} là luyện được loại lính này.`}</p>
+            {onStudy && <button className="primary" onClick={onStudy}>Học bậc {camp.tier + 1}</button>}
+          </>
+        ) : jobs.length >= TRAINING.queue ? <p className="warn">Đã có một mẻ đang luyện và một mẻ chờ.</p> : (
           <>
             <Slider value={count} max={max} onChange={setCount} label="Số lính muốn luyện" />
             <Cost cost={withMaterial(price.cost, count)} camp={camp} seconds={price.seconds / pace / faster} />
@@ -340,10 +346,10 @@ function FoodAfter({ camp, more, quiet }: { camp: CampState; more: number; /** C
   return <p className="warn">Luyện xong, thức ăn sẽ giảm {num(Math.ceil(-net))} mỗi giờ, kho đủ {duration((stockWithYard(camp, "luong") / -net) * 3600)}. Nhớ cho quân đi lấy thêm.</p>;
 }
 
-export function BranchIcon({ branch }: { branch: Troop }) {
+export function BranchIcon({ branch, tier }: { branch: Troop; tier: Tier }) {
   return (
     <span className="branch">
-      <img src={`/hinh/${branch}_${useContext(FactionContext)}.webp`} alt="" height={68} />
+      <TroopPicture troop={branch} faction={useContext(FactionContext)} tier={tier} height={68} />
       {!isShip(branch) && !isFlyer(branch) && <Icon name={`vai_${BRANCH[branch].role}`} size={22} />}
     </span>
   );
@@ -354,7 +360,7 @@ function WardRows({ troops, label }: { troops: Troops; label: string }) {
   return (
     <ul className="ward-list" aria-label={label}>
       {Object.entries(troops).filter(([, n]) => n > 0).map(([key, n]) => (
-        <li key={key}><BranchIcon branch={parseTroop(key).branch} /><span>{troopName(key)}</span><b>{num(n)}</b></li>
+        <li key={key}><BranchIcon {...parseTroop(key)} /><span>{troopName(key)}</span><b>{num(n)}</b></li>
       ))}
     </ul>
   );

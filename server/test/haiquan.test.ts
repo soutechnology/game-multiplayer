@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { DEFAULT_SUPPLY, NAVY, REGIONAL_TRAINING, TIER, Tile, countTroops, ringAt, type Report } from "@game/shared";
+import { DEFAULT_SUPPLY, NAVY, REGIONAL_TRAINING, TIER, Tile, countTroops, inTraining, ringAt, type Report } from "@game/shared";
 import { Sites } from "../src/sites.ts";
 import type { Terrain } from "../src/terrain.ts";
 import { Terrain as Land } from "../src/terrain.ts";
@@ -323,7 +323,6 @@ describe("quân vùng", () => {
     const promote = { t: "promote", branch: "vach_da" } as const;
     expect(await device.command({ ...promote, tier: 4, count: 10 })).toMatch(/Vòng Kể Chuyện/);
     expect(await device.command({ ...promote, tier: 2, count: 101 })).toMatch(/không đủ lính bậc thấp|tối đa/);
-    const people = device.camp.people;
     expect(await device.command({ ...promote, tier: 3, count: 40 })).toBeNull();
     expect(device.camp.troops["vach_da:1"]).toBe(90);
     expect(device.camp.troops["vach_da:2"] ?? 0).toBe(0);
@@ -331,6 +330,8 @@ describe("quân vùng", () => {
     expect(job).toMatchObject({ kind: "learn", branch: "vach_da", tier: 3, count: 40, from: { "vach_da:2": 30, "vach_da:1": 10 } });
     expect(job!.paid.luong).toBe(30 * (TIER[3].food - TIER[2].food) + 10 * (TIER[3].food - TIER[1].food));
     expect(job!.paid.quang).toBe(40 * TIER[3].flint);
+    // Người cũ lên bậc, không lấy thêm ai từ dân.
+    expect(inTraining(device.camp)).toBe(0);
     const before = device.camp.resources.quang;
     expect(await device.command({ t: "cancel", jobId: job!.id })).toBeNull();
     expect(device.camp.troops).toMatchObject({ "vach_da:1": 100, "vach_da:2": 30 });
@@ -340,7 +341,6 @@ describe("quân vùng", () => {
     expect(await device.command({ ...promote, tier: 2, count: 10 })).toBeNull();
     await device.until(() => device.camp.troops["vach_da:2"] === 40);
     expect(device.camp.troops["vach_da:1"]).toBe(90);
-    expect(Math.abs(device.camp.people - people)).toBeLessThan(people * 0.05);
   });
 
   it("Leo Tán đứng yên trong rừng thì phe khác không thấy, cử trinh sát tới gần thì thấy", async () => {
