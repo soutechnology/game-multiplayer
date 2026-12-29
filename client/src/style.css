@@ -43,7 +43,7 @@ button, input { font: inherit; color: inherit; }
   --nut-phu: url("/ui/ui_nut_phu@2x.webp") 55 fill;
   --nut-khoa: url("/ui/ui_nut_khoa@2x.webp") 55 fill;
   --thanh: url("/ui/ui_thanh@2x.webp") 23 fill;
-  --bia: url("/web/bia_chinh.webp");
+  --bia: url("/web/xuat_quan.webp");
   --thanh-nen: url("/ui/ui_thanh_nen@2x.webp") 31 fill;
   --vien: url("/ui/ui_vien@2x.webp") 43 fill;
   --dau: url("/ui/ui_dau@2x.webp") 55 fill;
@@ -250,7 +250,7 @@ button.cell { transition: scale 0.16s, filter 0.16s, opacity 0.16s; } button.cel
 .gear-room > .close { position: absolute; z-index: 4; top: 1px; right: 1px; }
 .gear-room h2 { color: #fff0cc; font: 700 23px/1.1 var(--khac); text-shadow: 0 2px 5px #000, 0 0 3px #000; } .gear-room h3 { color: #ffedbd; font: 700 18px/1.2 var(--khac); }
 .gear-stage { position: relative; display: grid; justify-items: center; overflow: hidden; height: 252px; isolation: isolate; background: radial-gradient(ellipse 62% 74% at 50% 52%, #ffd9a0, #c98f55 48%, #5b3a22 78%, #20150e); mask: linear-gradient(#000 90%, transparent); }
-.gear-stage > .body { position: absolute; bottom: 0; width: auto; height: 87%; mix-blend-mode: multiply; mask: linear-gradient(90deg, transparent, #000 9% 91%, transparent), linear-gradient(transparent, #000 5% 95%, transparent); mask-composite: intersect; filter: brightness(1.27); }
+.gear-stage > .body { position: absolute; bottom: 0; width: auto; height: 84%; max-width: 82%; object-fit: contain; filter: drop-shadow(0 6px 5px #2a170b70); }
 .gear-stage::after { content: ""; position: absolute; z-index: 1; inset: 0; background: linear-gradient(rgb(23 15 10 / 0.72), transparent 24% 78%, rgb(23 15 10 / 0.8)); box-shadow: inset 0 0 26px 10px #20150e; pointer-events: none; }
 .gear-stage > h2 { position: absolute; z-index: 2; top: 10px; display: flex; align-items: baseline; gap: 9px; } .gear-stage small { color: #ffd27a; font: 600 16px/1.1 var(--khac); }
 .gear-stage.locked { filter: saturate(0.35) brightness(0.8); } .mate.locked img { filter: grayscale(0.9) brightness(0.5); }
@@ -284,8 +284,6 @@ button.stone.quiet { background-image: url("/web/form_phu.webp"); text-shadow: 0
 .craft.ready { box-shadow: inset 0 0 0 2px #f2b45c; }
 .craft > .icon { flex: none; } .craft > div { flex: 1 0 calc(100% - 46px); min-width: 0; display: grid; gap: 3px; } .craft .gain { flex-wrap: wrap; gap: 0 16px; } .craft .gain > * { flex: none; text-align: left; }
 .split { display: flex; align-items: center; gap: 8px; } .split > span { flex: 1; min-width: 0; display: grid; } .split > b { min-width: 26px; text-align: center; font-variant-numeric: tabular-nums; }
-.lead { display: flex; gap: 12px; padding: 10px 12px; border-radius: 10px; background: var(--card); }
-.lead > .portrait { flex: none; } .lead > div { flex: 1; min-width: 0; display: grid; gap: 8px; }
 .block + .block { border-top: 1px solid var(--line); padding-top: 14px; }
 .gain { display: flex; justify-content: space-between; gap: 16px; }
 .gain > :last-child { text-align: right; font-variant-numeric: tabular-nums; }
@@ -327,18 +325,15 @@ button.stone.quiet { background-image: url("/web/form_phu.webp"); text-shadow: 0
 /* Đi khai thác: bước chọn tướng bằng chân dung, rồi tướng đã chọn nằm trên danh sách lính. */
 .chief-step, .chief-chosen, .quick-fill { grid-column: 1 / -1; }
 .chief-step { display: grid; gap: 12px; }
-.chiefs { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 8px; }
-.sheet-body .chiefs button { display: grid; justify-items: center; align-content: start; gap: 2px; min-width: 0; padding: 8px 4px; line-height: 1.2; }
-.chiefs button[aria-pressed="true"] { outline: 3px solid #d98e1f; outline-offset: -3px; }
-.chiefs button:disabled .portrait { filter: grayscale(1); }
-.chiefs b { font-size: 14px; } .chiefs small { font-size: 12px; }
 .chief-chosen { display: flex; align-items: center; gap: 10px; }
-.chief-chosen p { flex: 1; min-width: 0; }
+.chief-chosen > :first-child { flex: 1; min-width: 0; }
+.chief-chosen p { display: flex; align-items: center; gap: 10px; padding-block: 5px; }
+.chief-chosen small { display: block; color: var(--muted); }
 /* Hai cột của bảng đưa quân. Màn dọc thì nối nhau thành một cột. */
 .march-troops, .march-side { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 12px; }
 .march-troops > *, .march-side > * { min-width: 0; }
 .quick-fill { display: flex; gap: 8px; } .quick-fill button { flex: 1; }
-.troop { display: grid; grid-template-columns: 48px 1fr; align-items: center; gap: 10px; }
+.troop { display: grid; grid-template-columns: 48px minmax(0, 1fr); align-items: center; gap: 10px; }
 .troop > img { width: 48px; object-fit: contain; } .troop .branch > img:first-child { max-width: 48px; }
 .outlook { padding: 10px 14px 12px; border-radius: 14px; box-shadow: inset 0 3px 2px rgb(255 255 255 / 0.65), inset 0 -4px 4px rgb(60 40 10 / 0.18), 0 2px 4px rgb(80 45 15 / 0.25); font-weight: 600; background: #f3d9a4; }
 .lead .good { color: #2f6b3a; font-weight: 700; }
@@ -745,7 +740,7 @@ li:has(> .gained) > .icon { animation: bump 0.5s cubic-bezier(0.34, 1.8, 0.64, 1
 .world-regions image { pointer-events: none; } .world-regions .me { fill: #fff; stroke: var(--ink); stroke-width: 8; pointer-events: none; }
 
 /* Các ô trong bảng đều là viên phồng, cùng một hình. */
-.quest, .skill, .craft, .lead, .job, .report, .nk, .line, .deal, .faces li { background: none; box-shadow: none; border-image: var(--the) / 18px stretch; padding: 12px 16px 17px; }
+.quest, .skill, .craft, .job, .report, .nk, .line, .deal, .faces li { background: none; box-shadow: none; border-image: var(--the) / 18px stretch; padding: 12px 16px 17px; }
 .faces li { padding: 9px 11px 14px; } .craft.ready, .rank.me { border-image: var(--the-chon) / 18px stretch; }
 /* Trùm */
 .boss-banner.danger { border-image-source: url("/ui/ui_nut_dong@2x.webp"); }
@@ -778,7 +773,7 @@ li:has(> .gained) > .icon { animation: bump 0.5s cubic-bezier(0.34, 1.8, 0.64, 1
 /* Màn hình phóng lẻ (125%, 150%) làm chín mảnh của khung hở đường chỉ. Lót một lớp màu ruột khung bên dưới, thụt vào trong viền. */
 .sheet, .target, .gift-notice > div, .season .speech { background: linear-gradient(#e9dec0, #e9dec0) center / calc(100% - 28px) calc(100% - 28px) no-repeat border-box; }
 .speech:not(.season .speech), .more { background: linear-gradient(#2f2116, #2f2116) center / calc(100% - 24px) calc(100% - 24px) no-repeat border-box; }
-.food-warning, .choices button, .disaster, .quest, .skill, .craft, .lead, .job, .report, .nk, .line, .deal, .faces li { background: linear-gradient(#e4d4b2, #e4d4b2) center / calc(100% - 18px) calc(100% - 18px) no-repeat border-box; }
+.food-warning, .choices button, .disaster, .quest, .skill, .craft, .job, .report, .nk, .line, .deal, .faces li { background: linear-gradient(#e4d4b2, #e4d4b2) center / calc(100% - 18px) calc(100% - 18px) no-repeat border-box; }
 .choices .on, .disaster.here, .craft.ready, .rank.me { background-image: linear-gradient(#f5c362, #f5c362); }
 
 .stars { margin: 0; text-align: center; font-size: 30px; line-height: 1; letter-spacing: 4px; color: #e29a12; text-shadow: 0 1px 2px rgb(60 30 0 / 0.55); } .stars span { opacity: 0.25; }

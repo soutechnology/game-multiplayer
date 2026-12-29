@@ -6,13 +6,17 @@ import { choosingFaction, savedToken } from "./net.ts";
 import { GatePage, useGate } from "./site/GatePage.tsx";
 import { isApp, phoneBlocked } from "./screen.ts";
 import { FactionPage } from "./site/FactionPage.tsx";
-import { Intro, introDue, thriftyLine } from "./site/Intro.tsx";
-import { KeyArt } from "./site/KeyArt.tsx";
 import { Landing } from "./site/Landing.tsx";
 import { Muster } from "./site/Muster.tsx";
 import { isSitePage, type SitePage } from "./site/pages/SiteNav.tsx";
 import { SoundToggle } from "./site/SoundToggle.tsx";
 import { FirstLoading } from "./ui/FirstLoading.tsx";
+
+/** Giữ nhạc nền tắt khi tiết kiệm dữ liệu hoặc mạng quá chậm. */
+function thriftyLine(): boolean {
+  const line = (navigator as { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+  return Boolean(line?.saveData) || /2g|3g/.test(line?.effectiveType ?? "");
+}
 
 /** Phần chơi nặng hơn trang giới thiệu nhiều lần, nên chỉ tải khi người ta bắt đầu đăng ký hoặc đã có tài khoản. */
 const loadGame = () => import("./GameScreen.tsx");
@@ -47,13 +51,6 @@ export function App() {
   const mark = useCallback((on: boolean) => { choosingFaction.set(on); setChoosing(on); }, []);
   const mustChoose = useCallback(() => mark(true), [mark]);
   const signedOut = useCallback((reason: string | null) => { savedToken.clear(); mark(false); setToken(null); setPage(pageNow()); setFarewell(reason); }, [mark]);
-  /** Máy chủ đã nhận, máy quay lao vào tranh trước khi vào game. */
-  const [charge, setCharge] = useState(false);
-  /** Phim mở màn: đang chiếu, đang tan ra trang, hoặc không có. */
-  const [intro, setIntro] = useState<"on" | "fading" | null>(() => (!isSitePage(location.hash) && introDue() ? "on" : null));
-  const [arriving, setArriving] = useState(false);
-  const reveal = useCallback(() => { setIntro("fading"); setArriving(true); }, []);
-  const closeIntro = useCallback(() => setIntro(null), []);
   useEffect(() => {
     const change = () => { setPage(pageNow()); scrollTo(0, 0); };
     addEventListener("hashchange", change);
@@ -62,9 +59,9 @@ export function App() {
   const started = !blocked && (token !== null || page === "join" || page === "login");
   useEffect(installAudio, []);
   useEffect(() => { if (started) prepareGame(); }, [started]);
-  /** Nhạc chủ đề từ trang mở đầu tới lúc chọn phe, sau khi phim mở màn hết tiếng. Vào game thì GameScreen tự đổi bài. */
+  /** Nhạc chủ đề từ trang mở đầu tới lúc chọn phe. Vào game thì GameScreen tự đổi bài. */
   const outside = !token || choosing;
-  useEffect(() => { if (outside) audio.scene(intro || thriftyLine() ? [] : ["nhac_mo_dau"]); }, [outside, intro]);
+  useEffect(() => { if (outside) audio.scene(thriftyLine() ? [] : ["nhac_mo_dau"]); }, [outside]);
 
   /** Chơi thử kín: chưa đăng nhập thì phải qua cổng mã mời mới thấy trang trong. */
   const gate = useGate(!token);
@@ -83,7 +80,6 @@ export function App() {
     history.replaceState(null, "", location.pathname);
     scrollTo(0, 0);
     setToken(result.token);
-    setCharge(false);
   };
   if (gate.state !== "open") {
     return (
@@ -101,13 +97,17 @@ export function App() {
       </>
     );
   }
-  const muster = <Muster returning={page === "login"} onSignedIn={signedIn} onCharge={() => setCharge(true)} onRefused={gate.refuse} />;
+  const muster = <Muster returning={page === "login"} onSignedIn={signedIn} onRefused={gate.refuse} />;
   return (
-    <div className={arriving ? "arriving" : undefined} onFocus={blocked ? undefined : prepareGame}>
-      <KeyArt charge={charge} still={intro === "on"} />
-      <div inert={intro === "on"}>{page === "landing" ? <Landing>{muster}</Landing> : muster}</div>
+    <div onFocus={blocked ? undefined : prepareGame}>
+      <div className="key-art" aria-hidden="true">
+        <picture>
+          <source media="(max-aspect-ratio: 1/1)" srcSet="/web/xuat_quan_doc.webp" />
+          <img src="/web/xuat_quan.webp" alt="" width={1885} height={1060} fetchPriority="high" />
+        </picture>
+      </div>
+      {page === "landing" ? <Landing>{muster}</Landing> : muster}
       <SoundToggle />
-      {intro && <Intro onReveal={reveal} onDone={closeIntro} />}
       {farewell && (
         <div className="gift-notice" role="alertdialog" aria-label="Bạn đã bị đăng xuất">
           <div>
