@@ -2,10 +2,9 @@ import { describe, expect, it } from "vitest";
 import { gateDrop, gateHealth, siegeSpot } from "../src/game/siege.ts";
 
 describe("Công ải trên bản đồ", () => {
-  it("máu thành mất dần thì gom đủ 0,1% mới nảy số, cổng hồi thì không nảy", () => {
-    const first = gateDrop(1, 0.9996);
-    expect(first).toEqual({ mark: 1, label: null });
-    expect(gateDrop(first.mark, 0.998)).toEqual({ mark: 0.998, label: "-0.2%" });
+  it("máu thành mất dần thì nảy số máu vừa mất, cổng hồi thì không nảy", () => {
+    expect(gateDrop(1, 1)).toEqual({ mark: 1, label: null });
+    expect(gateDrop(1, 0.98)).toEqual({ mark: 0.98, label: "-2.000" });
     expect(gateDrop(0.5, 0.6)).toEqual({ mark: 0.6, label: null });
   });
 

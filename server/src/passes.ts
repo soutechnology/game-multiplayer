@@ -292,17 +292,17 @@ export class Passes {
     return all;
   }
 
-  /** Sức của một nhóm người, tính theo số đạo đầy. Mỗi người chỉ tính tối đa một mức. */
+  /** Sức cộng dồn của mọi đạo, tính theo số đạo đầy. */
   private force(units: readonly [Player, Unit][], reference: number): number {
-    const mine = new Map<Player, number>();
+    let total = 0;
     for (const [player, { army }] of units) {
       const { leaders, troops } = army!;
       const might = Object.entries(troops).reduce((n, [k, count]) => n + tuning().power[parseTroop(k).tier] * count, 0);
       const lead = 1 + (leaders ? BOSS_RULE.chief + (leaders.deputy ? BOSS_RULE.deputy : 0) + gearShare(player.state.leaders.gear.worn[leaders.chief], "vu_khi") : 0);
       const strength = might * campForce(player.state).power * (isHungry(player.state) ? 0.9 : 1) * lead;
-      mine.set(player, (mine.get(player) ?? 0) + strength / reference);
+      total += strength / reference;
     }
-    return [...mine.values()].reduce((n, v) => n + Math.min(PASS.army, v), 0);
+    return total;
   }
 
   private async fight(g: Gate, units: readonly [Player, Unit][], now: number, dt: number): Promise<void> {
@@ -328,20 +328,26 @@ export class Passes {
     if (a.left <= 1e-9) return this.capture(g, now, this.strongest(attackers, a.reference) ?? a.by);
     if (now >= a.closesAt) return this.fail(g);
     if (now < a.volleyAt) return;
+    // Số phút của đợt này: máy bận hay chơi thử nhanh thì đợt tới muộn, trừ bù cho đủ theo phút.
+    const minutes = Math.min(1, PASS.volley + ((now - a.volleyAt) * this.world.pace) / MINUTE);
     a.volleyAt = now + this.span(PASS.volley);
     // Đợt tên và quái thủ thành. Bên thủ đóng đông thì bên công đau hơn, hạ quái và giữ cờ thì quái xông ra.
     const press = (1 + Math.min(1, guard / Math.max(force, 1e-9))) * PASS.beast;
-    for (const [player, unit] of attackers) await this.volley(player, unit.id, PASS.loss[g.ring] * order.loss * press);
-    for (const [player, unit] of defenders) await this.volley(player, unit.id, PASS.loss[g.ring] / 2);
+    for (const [player, unit] of attackers) await this.volley(player, unit.id, PASS.loss[g.ring] * order.loss * press * minutes);
+    for (const [player, unit] of defenders) await this.volley(player, unit.id, (PASS.loss[g.ring] / 2) * minutes);
   }
 
   private volley(player: Player, unitId: string, share: number): Promise<unknown> {
     return this.world.enqueue(player, async () => {
-      if (player.units.get(unitId)?.army?.task.kind !== "pass") return;
+      const current = player.units.get(unitId)?.army;
+      if (current?.task.kind !== "pass") return;
+      // Làm tròn ngẫu nhiên để đạo nhỏ cũng mất đúng tỷ lệ. Đợt không trúng ai thì khỏi ghi gì.
+      const hits = Object.entries(current.troops).map(([k, n]) => [k, Math.min(n, Math.floor(n * share + Math.random()))] as const).filter(([, n]) => n > 0);
+      if (!hits.length) return;
       await this.world.change(player, (draft) => {
         const unit = this.world.draftUnit(draft, player, unitId);
         const army = unit.army!;
-        const fallen = Object.fromEntries(Object.entries(army.troops).map(([k, n]) => [k, Math.ceil(n * share)] as const).filter(([, n]) => n > 0));
+        const fallen = Object.fromEntries(hits.map(([k, n]) => [k, Math.min(n, army.troops[k as keyof typeof army.troops] ?? 0)] as const));
         army.toll ??= { sent: countTroops(army.troops), fallen: 0, dead: 0 };
         army.toll.fallen += countTroops(fallen);
         addTroops(army.troops, fallen, -1);
