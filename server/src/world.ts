@@ -827,6 +827,16 @@ export class World {
     return this.command(playerId, commandId, { why: "recall", detail: { dao: unitId } }, (draft, player) => {
       const unit = this.draftUnit(draft, player, unitId);
       if (!unit.army) throw new CommandError("Chỉ đạo quân mới cần gọi về trại.");
+      if (unit.army.ferry) {
+        if (unit.army.ferry.readyAt > draft.now) throw new CommandError("Thuyền này chưa đóng xong.");
+        const at: Point = [unit.x, unit.y];
+        const wharf = this.ferries.of(player.id);
+        const berth = wharf ? this.ferries.berth(wharf.x, wharf.y) : this.nearestBerth(player, at);
+        if (!berth) throw new CommandError("Hiện không có ô nước để cập Bến Chở Quân.");
+        unit.march = this.ferryMarch(player, unit.army, at, berth, draft.now);
+        unit.army.task = { kind: "return" };
+        return;
+      }
       if (unit.army.garrison) this.requireFree(unit.army);
       const { task } = unit.army;
       if (task.kind === "duel") throw new CommandError("Trận đã bắt đầu, không rút được nữa.");
@@ -1344,7 +1354,11 @@ export class World {
     if (!this.terrain.onSea(x, y)) throw new CommandError("Thuyền chỉ đi được trên Biển Sâu và các con lạch.");
     this.requireOpen(x, y, now, undefined, true);
     army.task = { kind: "hold" };
-    const path = findPath(at, [x, y], this.walk(player, army, at), FAR_VISITED);
+    return this.ferryMarch(player, army, at, [x, y], now);
+  }
+
+  private ferryMarch(player: Player, army: StoredArmy, at: Point, berth: Point, now: number): March {
+    const path = findPath(at, berth, this.walk(player, army, at), FAR_VISITED);
     if (!path) throw new CommandError("Chưa tìm thấy đường đi trong phần nước bạn đã khám phá.");
     return createMarch(path, FERRY.speed * marchPace(this.pace), now);
   }
@@ -1508,6 +1522,7 @@ export class World {
   }
 
   private armySpeed(player: Player, army: StoredArmy, now: number, war: boolean): number {
+    if (army.ferry) return FERRY.speed * marchPace(this.pace);
     const { troops, wounded, task, load, leaders, slowUntil = 0 } = army;
     const gathering = task.kind === "gather" || load !== null;
     return squadSpeed({ ...troops, ...wounded }, leaders) * marchPace(this.pace) * (1 + (gathering ? (ORIGIN[player.origin].speed ?? 0) : 0)) * (slowUntil > now ? 1 - TRAIT.dart : 1) * (1 + marchBoost(player.state, war));
