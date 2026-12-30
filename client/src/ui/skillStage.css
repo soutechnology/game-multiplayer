@@ -1,5 +1,5 @@
 /* Cảnh kỹ năng: tranh vẽ phủ kín màn, vòng đá treo trên vách, thẻ đá ở bên cạnh. */
-.skill-stage { position: fixed; z-index: var(--z-hop-thoai); inset: 0; display: grid; grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr) minmax(280px, 350px); gap: 6px 14px; padding: max(10px, env(safe-area-inset-top)) 14px max(12px, env(safe-area-inset-bottom)); color: #fbedcb; background: #140d0a 50% 100% / cover no-repeat; animation: skill-in 0.35s ease-out; }
+.skill-stage { position: fixed; z-index: calc(var(--z-hop-thoai) + 1); inset: 0; display: grid; grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr) minmax(280px, 350px); gap: 6px 14px; padding: max(10px, env(safe-area-inset-top)) 14px max(12px, env(safe-area-inset-bottom)); color: #fbedcb; background: #140d0a 50% 100% / cover no-repeat; animation: skill-in 0.35s ease-out; }
 .skill-stage.hang { background-image: linear-gradient(rgb(8 4 2 / 0.15), rgb(8 4 2 / 0.15)), url("/web/ky_nang_hang.webp"); }
 .skill-stage.hoi { background-image: linear-gradient(rgb(4 6 20 / 0.15), rgb(4 6 20 / 0.15)), url("/web/ky_nang_hoi.webp"); }
 @keyframes skill-in { from { opacity: 0; scale: 1.04; } }
