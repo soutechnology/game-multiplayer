@@ -1,0 +1,90 @@
+/* Màn hình của mục lớn. Nhiệm vụ là bảng gỗ ghim thư, Bảng đua là đấu trường có bục, Nhật ký là sử ký có sợi dây thời gian. */
+.scene-stage { --ink: #fbedcb; --muted: #cdb98f; --gold: #c89a55; --line: rgb(255 220 170 / 0.18); --slab: rgb(30 19 12 / 0.9); position: fixed; z-index: var(--z-hop-thoai); inset: 0; display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); color: var(--ink); background: #140d0a 50% 50% / cover; animation: scene-in 0.3s ease-out; }
+.scene-stage.closing { pointer-events: none; animation: scene-in 0.16s ease-in reverse forwards; }
+@keyframes scene-in { from { opacity: 0; scale: 1.03; } }
+.scene-stage > header { display: flex; align-items: center; gap: 12px; padding: max(8px, env(safe-area-inset-top)) 14px 8px; background: rgb(20 12 7 / 0.92); box-shadow: 0 2px 0 var(--gold), 0 6px 18px rgb(0 0 0 / 0.5); }
+.scene-stage > header h2 { flex: 1; color: #ffe7ad; font: 400 clamp(18px, 3vw, 26px)/1.2 var(--ten); text-shadow: 0 3px 0 #3a1c08; }
+.scene-body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 14px clamp(10px, 2.5vw, 28px) max(20px, env(safe-area-inset-bottom)); }
+.scene-body > * { max-width: 1040px; margin-inline: auto; }
+.scene-stage h3 { color: #ffd98a; font: 400 19px/1.25 var(--ten); text-shadow: 0 2px 0 #000; }
+.scene-stage .muted { color: var(--muted); }
+.scene-stage .warn { color: #ff9d7d; }
+
+/* Bảng gỗ nhiệm vụ: mỗi việc là một tờ da ghim đinh đồng. */
+.scene-quest { background: radial-gradient(ellipse at 50% 30%, rgb(255 190 100 / 0.16), rgb(0 0 0 / 0.55)), repeating-linear-gradient(90deg, transparent 0 118px, rgb(0 0 0 / 0.55) 118px 121px, rgb(255 220 170 / 0.08) 121px 123px), repeating-linear-gradient(178deg, #4a2f1b 0 9px, #432a17 9px 17px, #503320 17px 31px); }
+.scene-quest .quest-book { grid-template-columns: clamp(150px, 20vw, 200px) minmax(0, 1fr); gap: 18px; }
+.scene-quest .quest-book-nav > button { min-height: 62px; border: 2px solid #7a5632; border-radius: 12px; background: var(--slab); font: 700 15px/1.2 var(--khac); }
+.scene-quest .quest-book-nav > button .icon { width: 40px; height: 40px; object-fit: contain; }
+.scene-quest .quest-book-nav > button[aria-pressed="true"] { border-color: #ffc857; background: linear-gradient(#7a4a1c, #3f2410); box-shadow: 0 0 14px rgb(255 170 50 / 0.45); }
+.scene-quest .quest-book-cover { min-height: 72px; background: linear-gradient(90deg, #6a3d18, var(--slab)); border: 2px solid var(--gold); border-radius: 14px; font-size: 20px; }
+.scene-quest .quest-book-page { gap: 12px; }
+.scene-quest .quest-book .chapter { gap: 16px 14px; }
+.scene-quest .quest-book .quest-entry { overflow: visible; padding: 18px 12px 12px; border: 0; border-radius: 4px 14px 4px 14px; background: linear-gradient(160deg, #f6e6bd, #dcc08a); box-shadow: inset 0 0 22px rgb(122 74 28 / 0.4), 0 8px 14px rgb(0 0 0 / 0.55); color: #3a2512; }
+.scene-quest .quest-entry::before { content: ""; position: absolute; top: -7px; left: 50%; width: 16px; height: 16px; translate: -50% 0; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffe7ad, #9a641f 70%); box-shadow: 0 3px 4px rgb(0 0 0 / 0.6); }
+.scene-quest .quest-entry h4 { color: #4a2407; font: 400 16px/1.3 var(--ten); }
+.scene-quest .quest-entry :where(.quest-entry-note, .quest-entry-timing, .quest-entry-tag, .quest-entry-tag > span:last-child, .quest-bar small, .muted) { color: #6b4a28; }
+.scene-quest .quest-book .quest-entry .quest-bar small { color: #4a2407; font-weight: 700; }
+.scene-quest .quest-book .quest-entry[data-state="ready"] { background: linear-gradient(160deg, #fff0c0, #f0c25e); box-shadow: 0 0 0 3px #d8602a, 0 0 20px rgb(255 150 40 / 0.6); }
+.scene-quest .quest-entry[data-state="ready"]::after { content: "Xong"; position: absolute; top: -10px; right: -6px; display: grid; place-items: center; width: 48px; height: 48px; rotate: 12deg; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #e8503a, #8f160c); box-shadow: 0 3px 6px rgb(0 0 0 / 0.5); color: #ffe7c4; font: 400 13px/1 var(--ten); }
+.scene-quest .quest-book .quest-entry[data-state="upcoming"] { opacity: 0.7; }
+.scene-quest .quest-book .quest-entry[data-state="claimed"] { opacity: 0.6; }
+
+/* Đấu trường: bục ba người dẫn đầu dưới ánh đuốc. */
+.scene-arena { background-image: radial-gradient(ellipse 60% 45% at 50% 30%, rgb(255 190 80 / 0.3), transparent), linear-gradient(rgb(20 8 30 / 0.6), rgb(10 6 4 / 0.88)), url("/web/sa_ban_dieu_binh.webp"); }
+.arena-boards { display: flex; justify-content: safe center; gap: 8px; overflow-x: auto; padding: 4px; }
+.scene-arena .arena-boards button { flex: 0 0 auto; flex-direction: column; gap: 2px; width: 108px; min-height: 72px; padding: 6px 4px; border-radius: 12px; background: var(--slab); box-shadow: 0 0 0 1.5px #7a5632; color: #cdb98f; font: 700 13px/1.15 var(--khac); }
+.scene-arena .arena-boards button[aria-selected="true"] { background: linear-gradient(#7a4a1c, #3f2410); box-shadow: 0 0 0 2.5px #ffc857, 0 0 16px rgb(255 170 50 / 0.5); color: #fff0c4; }
+.arena-boards .icon { width: 36px; height: 36px; object-fit: contain; }
+.arena-filters { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-block: 10px; }
+.scene-arena .tab-page { display: grid; gap: 10px; text-align: center; }
+.arena-podium { display: flex; justify-content: center; align-items: flex-end; gap: clamp(4px, 1.5vw, 16px); margin: 10px 0 4px; padding: 0; list-style: none; }
+.arena-podium li { flex: 0 1 220px; display: grid; justify-items: center; gap: 3px; min-width: 0; }
+.arena-podium strong { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.arena-face { display: grid; place-items: center; width: 62px; height: 70px; padding-bottom: 8px; clip-path: polygon(50% 0, 100% 14%, 100% 62%, 50% 100%, 0 62%, 0 14%); background: linear-gradient(160deg, #8a5a2a, #2a1a0e); font: 400 30px/1 var(--ten); color: #fff6de; }
+.arena-podium li > div { display: grid; justify-items: center; align-content: start; width: 100%; height: 100px; padding-top: 6px; border-radius: 12px 12px 0 0; color: #3a2512; box-shadow: inset 0 3px 0 rgb(255 255 255 / 0.5); }
+.arena-podium li > div b { font: 400 30px/1.1 var(--ten); } .arena-podium li > div span { font-weight: 800; }
+.arena-podium .p1 { order: 2; } .arena-podium .p1 > div { height: 130px; background: linear-gradient(#ffe08a, #b9801c); } .arena-podium .p1 .arena-face { width: 80px; height: 90px; font-size: 38px; background: linear-gradient(160deg, #ffd256, #8a5200); filter: drop-shadow(0 0 16px #ffc857); }
+.arena-podium .p2 { order: 1; } .arena-podium .p2 > div { background: linear-gradient(#eef3f6, #8797a3); }
+.arena-podium .p3 { order: 3; } .arena-podium .p3 > div { height: 82px; background: linear-gradient(#f0bd8e, #9a5a2e); }
+.arena-podium li.me strong { color: #ffc857; }
+.scene-arena .name { filter: brightness(1.9) saturate(0.8); }
+.scene-arena .ranks { display: grid; gap: 6px; max-width: 720px; width: 100%; margin-inline: auto; padding: 0; list-style: none; text-align: left; }
+.scene-arena .line { border-image: none; border-radius: 10px; padding: 8px 14px; background: var(--slab); box-shadow: inset 0 0 0 1px rgb(200 154 85 / 0.5); color: var(--ink); }
+.scene-arena .line small { color: var(--muted); }
+.scene-arena .line.me { box-shadow: inset 0 0 0 2.5px #ffc857; }
+.scene-arena .mine { max-width: 720px; width: 100%; margin-inline: auto; }
+
+/* Sử ký: sợi dây thời gian bên trái, mỗi việc một huy hiệu tròn. */
+.scene-chronicle { background-image: linear-gradient(rgb(12 8 6 / 0.62), rgb(10 6 4 / 0.86)), url("/web/dieu_binh.webp"); }
+.scene-chronicle .scene-body > * { max-width: 760px; }
+.scene-chronicle .tabs { justify-content: center; margin-bottom: 10px; }
+.scene-chronicle .nk-list { display: grid; gap: 16px; }
+.scene-chronicle .nk-day { position: relative; display: grid; gap: 10px; padding-left: 34px; }
+.scene-chronicle .nk-day::before { content: ""; position: absolute; left: 11px; top: 34px; bottom: 0; width: 3px; background: linear-gradient(var(--gold), rgb(200 154 85 / 0.15)); }
+.scene-chronicle .nk-day > h3 { justify-self: start; margin-left: -34px; padding: 3px 18px; border-radius: 20px; background: var(--slab); box-shadow: 0 0 0 1.5px var(--gold); font-size: 16px; }
+.scene-chronicle .nk { position: relative; padding: 4px 12px; border-image: none; border-radius: 12px; background: var(--slab); box-shadow: 0 0 0 1.5px rgb(200 154 85 / 0.55), 0 6px 12px rgb(0 0 0 / 0.45); color: var(--ink); --ink: #fbedcb; --muted: #cdb98f; }
+.scene-chronicle .nk::before { content: ""; position: absolute; left: -29px; top: 22px; width: 15px; height: 15px; rotate: 45deg; background: var(--gold); box-shadow: 0 0 8px var(--gold); }
+.scene-chronicle .nk.won { background: linear-gradient(90deg, rgb(58 110 40 / 0.75), var(--slab) 55%); } .scene-chronicle .nk.won::before { background: #7fe08a; }
+.scene-chronicle .nk.lost { background: linear-gradient(90deg, rgb(150 40 24 / 0.75), var(--slab) 55%); } .scene-chronicle .nk.lost::before { background: #ff6a4a; }
+.scene-chronicle .nk :where(.nk-sum, time, .muted) { color: var(--muted); }
+.scene-chronicle .nk-icon { border-radius: 50%; background: radial-gradient(circle, rgb(255 190 90 / 0.3), rgb(0 0 0 / 0.4)); box-shadow: 0 0 0 2px var(--gold); }
+.scene-chronicle .link { color: #7fd6cf; }
+.scene-chronicle .warn { color: #ff9d7d; }
+
+@media (max-width: 620px) {
+  .scene-quest .quest-book { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .scene-quest .quest-book-nav > button { min-height: 44px; font-size: 12px; }
+  .scene-quest .quest-book-nav { background: none; }
+  .scene-quest .quest-book-cover { min-height: 56px; }
+  .scene-arena .arena-boards button { width: 86px; }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .scene-stage > header { padding-block: 3px; } .scene-stage > header .icon { width: 32px; height: 32px; }
+  .scene-body { padding-top: 8px; }
+  .scene-quest .quest-book-nav > button { min-height: 40px; } .scene-quest .quest-book-nav > button .icon { width: 24px; height: 24px; }
+  .scene-quest .quest-book-cover { min-height: 48px; }
+  .scene-arena .arena-boards button { flex-direction: row; width: auto; min-height: 40px; padding: 4px 10px; } .arena-boards .icon { width: 24px; height: 24px; }
+  .arena-face { display: none; } .arena-podium li > div, .arena-podium .p1 > div, .arena-podium .p3 > div { height: auto; padding-bottom: 4px; }
+}
+@media (prefers-reduced-motion: reduce) { .scene-stage { animation: none !important; } }
+.scene-chronicle .nk-chips > span { background: rgb(0 0 0 / 0.45); color: #fbedcb; }

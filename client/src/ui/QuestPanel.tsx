@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { GOODS, CRAFT, CRAFTS, DAILY_GOAL, DAILY_REWARD, dailyClaimed, dailyReady, pointsToday, rewardBag, CHAPTERS, questDone, questProgress, questReward, openChapters, type CampState, type Goods, type Quest, EVENT_GOAL, eventBag, eventDay, eventReady, HOMESTEAD, homesteadReady, nextStep, eventsFor, type EventView, isHunt, INNER_TASKS, INNER_TASK_IDS, innerClaimed, innerDone, innerReady } from "@game/shared";
-import { Icon, Prize, Progress, Sheet, num, type Run } from "./common.tsx";
+import { Icon, Prize, Progress, num, type Run } from "./common.tsx";
+import { SceneStage } from "./SceneStage.tsx";
 import "./questBook.css";
 
 type Page = "chinh" | "khai_hoang" | "hom_nay" | "su_kien";
@@ -27,7 +28,7 @@ export function QuestPanel({ camp, pace, run, onGo, onClose }: { camp: CampState
   const active = pages.includes(page) ? page : "chinh";
   const current = BOOK_PAGES[active];
   return (
-    <Sheet title="Nhiệm vụ" icon={<Icon name="nhiem_vu" size={52} />} onClose={onClose} wide>
+    <SceneStage scene="quest" title="Nhiệm vụ" icon="nhiem_vu" onClose={onClose}>
       <div className="quest-book">
         <nav className="quest-book-nav" aria-label="Mục nhiệm vụ">
           {pages.map((id) => (
@@ -35,7 +36,7 @@ export function QuestPanel({ camp, pace, run, onGo, onClose }: { camp: CampState
               aria-label={waiting[id] ? `${BOOK_PAGES[id].title}, có thưởng chờ nhận` : undefined}
               onClick={(event) => {
                 setPage(id);
-                event.currentTarget.closest(".sheet-body")?.scrollTo({ top: 0 });
+                event.currentTarget.closest(".scene-body")?.scrollTo({ top: 0 });
               }}>
               <Icon name={BOOK_PAGES[id].icon} size={26} />
               <span>{BOOK_PAGES[id].title}</span>
@@ -54,7 +55,7 @@ export function QuestPanel({ camp, pace, run, onGo, onClose }: { camp: CampState
           {active === "su_kien" && <Events camp={camp} run={run} events={events} />}
         </div>
       </div>
-    </Sheet>
+    </SceneStage>
   );
 }
 
