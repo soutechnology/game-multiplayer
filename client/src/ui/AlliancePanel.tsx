@@ -6,6 +6,7 @@ import {
   type AllyBrief, type AllyListing, type AllyMember, type AllyNews, type AllyState, type Bag, type Goods, type CampState, type FlagView, type PlayerInfo,
 } from "@game/shared";
 import { CloseButton, Cost, Icon, Progress, SheetPhaseContext, Slider, duration, num, type Run } from "./common.tsx";
+import { StageWindow } from "./StageWindow.tsx";
 import { SkillHead, SkillStage } from "./SkillStage.tsx";
 import { Emblem, EmblemPicker } from "./Emblem.tsx";
 import { magnified } from "../show.ts";
@@ -57,14 +58,16 @@ export function AlliancePanel(props: Props) {
   }, [onClose]);
   const title = ally ? `[${ally.tag}] ${ally.name}` : "Liên minh";
   return createPortal(
-    <div className={`ally-hall ${phase} ${ally ? `at-${tab}` : "at-ngoai"}`} role="dialog" aria-label={title} style={ally ? { "--ally": cssColor(ally.color) } as CSSProperties : undefined}>
-      <header>
-        {ally ? <Emblem emblem={ally.emblem} color={ally.color} size={46} /> : <Icon name="lien_minh" size={46} />}
-        <h2>{title}</h2>
-        <CloseButton onClick={onClose} />
-      </header>
-      {ally ? <Inside {...props} ally={ally} tab={tab} setTab={setTab} /> : <div className="hall-page"><Outside {...props} /></div>}
-    </div>,
+    <StageWindow onClose={onClose}>
+      <div className={`ally-hall ${phase} ${ally ? `at-${tab}` : "at-ngoai"}`} role="dialog" aria-label={title} style={ally ? { "--ally": cssColor(ally.color) } as CSSProperties : undefined}>
+        <header>
+          {ally ? <Emblem emblem={ally.emblem} color={ally.color} size={46} /> : <Icon name="lien_minh" size={46} />}
+          <h2>{title}</h2>
+          <CloseButton onClick={onClose} />
+        </header>
+        {ally ? <Inside {...props} ally={ally} tab={tab} setTab={setTab} /> : <div className="hall-page"><Outside {...props} /></div>}
+      </div>
+    </StageWindow>,
     document.body,
   );
 }

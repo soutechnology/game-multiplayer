@@ -1,6 +1,7 @@
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { CloseButton, Icon } from "./common.tsx";
+import { StageWindow } from "./StageWindow.tsx";
 import "./skillStage.css";
 
 export interface SkillNode {
@@ -41,30 +42,32 @@ export function SkillStage<T extends SkillNode>({ title, scene, nodes, onClose, 
     </svg>
   );
   return createPortal(
-    <div className={`skill-stage ${scene}`} role="dialog" aria-label={title}>
-      <header><h2>{title}</h2><CloseButton onClick={onClose} /></header>
-      <div className="skill-bar">{bar}</div>
-      <div className="skill-wall">
-        {threads(WIDE[nodes.length]!, "wide")}
-        {threads(TALL[nodes.length]!, "tall")}
-        {nodes.map((n, i) => {
-          const [x, y] = WIDE[nodes.length]![i]!, [px, py] = TALL[nodes.length]![i]!;
-          return (
-            <button
-              key={n.id} className={`skill-node${n.locked ? " locked" : ""}${n.busy ? " busy" : ""}${n.ready ? " ready" : ""}`}
-              style={{ "--x": `${x}%`, "--y": `${y}%`, "--px": `${px}%`, "--py": `${py}%` } as CSSProperties}
-              aria-pressed={n === chosen} aria-label={`${n.name}, cấp ${n.level} trên ${n.max}`} onClick={() => setPicked(n.id)}
-            >
-              {/* Đổi key theo cấp để mỗi lần lên cấp lại loé sáng một lần. */}
-              <span className="medal" key={n.level}><Icon name={n.icon} size={64} /><img className="ring" src="/web/ky_nang_khung.webp" alt="" /></span>
-              <b>{n.level}/{n.max}</b>
-              <small>{n.name}</small>
-            </button>
-          );
-        })}
+    <StageWindow onClose={onClose}>
+      <div className={`skill-stage ${scene}`} role="dialog" aria-label={title}>
+        <header><h2>{title}</h2><CloseButton onClick={onClose} /></header>
+        <div className="skill-bar">{bar}</div>
+        <div className="skill-wall">
+          {threads(WIDE[nodes.length]!, "wide")}
+          {threads(TALL[nodes.length]!, "tall")}
+          {nodes.map((n, i) => {
+            const [x, y] = WIDE[nodes.length]![i]!, [px, py] = TALL[nodes.length]![i]!;
+            return (
+              <button
+                key={n.id} className={`skill-node${n.locked ? " locked" : ""}${n.busy ? " busy" : ""}${n.ready ? " ready" : ""}`}
+                style={{ "--x": `${x}%`, "--y": `${y}%`, "--px": `${px}%`, "--py": `${py}%` } as CSSProperties}
+                aria-pressed={n === chosen} aria-label={`${n.name}, cấp ${n.level} trên ${n.max}`} onClick={() => setPicked(n.id)}
+              >
+                {/* Đổi key theo cấp để mỗi lần lên cấp lại loé sáng một lần. */}
+                <span className="medal" key={n.level}><Icon name={n.icon} size={64} /><img className="ring" src="/web/ky_nang_khung.webp" alt="" /></span>
+                <b>{n.level}/{n.max}</b>
+                <small>{n.name}</small>
+              </button>
+            );
+          })}
+        </div>
+        <div className="skill-card">{detail(chosen)}</div>
       </div>
-      <div className="skill-card">{detail(chosen)}</div>
-    </div>,
+    </StageWindow>,
     document.body,
   );
 }

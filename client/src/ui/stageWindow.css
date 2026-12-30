@@ -1,0 +1,11 @@
+/* Điện thoại: màn hình riêng vẫn phủ kín. */
+.stage-back { display: contents; }
+
+/* Máy tính: màn rộng và dùng chuột thì màn hình riêng chỉ là cửa sổ giữa màn hình, bản đồ còn thấy mờ phía sau. */
+@media (min-width: 760px) and (min-height: 521px) and (pointer: fine) {
+  .stage-back { position: fixed; z-index: var(--z-hop-thoai); inset: 0; display: flex; align-items: center; justify-content: center; background: rgb(6 10 24 / 0.6); }
+  .stage-back:has(> .skill-stage) { z-index: calc(var(--z-hop-thoai) + 1); }
+  .stage-back:has(> .open) { animation: fade 0.18s ease-out; }
+  .stage-back:has(> .closing) { pointer-events: none; animation: fade 0.16s ease-in reverse forwards; }
+  .stage-back > :is(.house, .scene-stage, .ally-hall, .skill-stage) { position: relative; inset: auto; width: min(1080px, 100% - 64px); height: min(720px, 100% - 48px); overflow: hidden; border-radius: 16px; box-shadow: 0 0 0 2px #c89a55, 0 0 0 5px #3b2413, 0 18px 50px rgb(0 0 0 / 0.65); }
+}
