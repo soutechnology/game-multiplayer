@@ -28,7 +28,7 @@ export function FeedbackPanel({ items, unread, onRead, wait, run, onDone, onClos
   const [busy, setBusy] = useState(false);
   const short = text.trim().length < FEEDBACK.minLength;
   return (
-    <Sheet title="Góp ý, báo lỗi" icon={<Icon name="hiep_dinh" size={52} />} onClose={onClose}>
+    <Sheet title="Góp ý, báo lỗi" tone="letter" icon={<Icon name="hiep_dinh" size={52} />} onClose={onClose}>
       <Tabs value={inbox ? "inbox" : "write"} options={[["write", "Viết góp ý"], ["inbox", "Hộp thư", unread]]} onChange={(next) => setInbox(next === "inbox")} />
       {inbox ? (
         <>

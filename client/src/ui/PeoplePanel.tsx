@@ -27,7 +27,7 @@ export function PeoplePanel({ camp, run, onOpen, onBuild, onClose }: { camp: Cam
   const free = recruitLimit(camp);
   const home = countTroops(camp.troops);
   return (
-    <Sheet title="Dân và lính" onClose={onClose}>
+    <Sheet title="Dân và lính" tone="rollcall" onClose={onClose}>
       <div className="cols">
       <div className="col">
       <div className="block">
