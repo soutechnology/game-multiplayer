@@ -44,18 +44,11 @@ Trận với thú và trận ngoài đồng luôn diễn ít nhất 6 giây đ�
 
 ## Lính gục đi đâu
 
-| Nơi đánh | Chết hẳn | Bị thương |
-| --- | --- | --- |
-| Vùng rìa | 0% | 100% |
-| Biên viễn | 10% | 90% |
-| Đáy cạn | 20% | 80% |
-| Rốn Nước | 30% | 70% |
-
-Bảng này tính cho trận với người chơi. Đánh thú thì không ai chết. Người bị thương vào Lều Lá Thuốc, hết giường thì về làm dân.
+Mọi trận theo một luật: đánh thú, đánh người, vây trại, công ải và đánh trùm. Lính gục được đưa về Lều Lá Thuốc và các doanh trại, đánh xa hay gần đều vậy. Người đang chữa, đang nằm và đang theo đạo quân về đều giữ giường. Hết giường thì số dư chết hẳn, nên muốn giữ được nhiều lính hơn thì nâng Lều Lá Thuốc và dựng thêm doanh trại.
 
 ## Sức quân
 
-Mỗi đạo có sức quân từ 0 đến 100. Ở ngoài trại mỗi giờ mất 2, mỗi trận mất 20, nghỉ trong doanh trại mỗi giờ hồi 25. Dưới 50 là mỏi, đánh yếu đi 10%. Dưới 20 là kiệt sức, yếu đi 20%, và ở vùng giữa số lính chết hẳn nhân đôi. Còn mang người bị thương mà đánh tiếp ở vùng giữa thì mỗi trận mất hẳn một phần tư số đó.
+Mỗi đạo có sức quân từ 0 đến 100. Ở ngoài trại mỗi giờ mất 2, mỗi trận mất 20, nghỉ trong doanh trại mỗi giờ hồi 25. Dưới 50 là mỏi, đánh yếu đi 10%. Dưới 20 là kiệt sức, yếu đi 20%.
 
 ## Doanh trại dã chiến
 

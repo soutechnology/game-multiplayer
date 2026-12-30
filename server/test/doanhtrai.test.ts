@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { LEADER_HP, countTroops, inReach, meterAt, outpostBeds, outpostCost, ringAt, wardCapacity, type General, type Meter, VIGOR, marchAt } from "@game/shared";
+import { LEADER_HP, countTroops, meterAt, outpostBeds, outpostCost, ringAt, wardCapacity, type General, type Meter, VIGOR, marchAt } from "@game/shared";
 import { Sites } from "../src/sites.ts";
 import { Device, clearFog, crowd, login, openGround, putArmy, reboot, sql, terrainNow } from "./device.ts";
 
@@ -162,14 +162,13 @@ describe("doanh trại", () => {
     await me.until(() => outposts(me).length === 3, 20_000);
   }, 60_000);
 
-  it("đánh ngoài tầm cứu thì lính gục mất luôn, không có ai bị thương để chữa", async () => {
+  it("hết giường thì lính gục chết, không có ai bị thương để chữa", async () => {
     const [an, dich] = await crowd(1, ["Anh", "sa_lu"], ["Dich", "lam_uoc"]) as [Device, Device];
     const { x, y } = await openGround();
-    const { camp } = an.all("welcome")[0]!.player;
-    expect(inReach(x, y, [camp])).toBe(false);
     let [a, d] = ["", ""];
     await reboot(async () => {
       await clearFog();
+      await sql.query(`update camps set wounded = '{"vach_da:1": 1000000}' where player_id = $1`, [idOf(an)]);
       a = await putArmy(idOf(an), x, y, 100);
       d = await putArmy(idOf(dich), x + 3, y, 5_000);
     }, 100);

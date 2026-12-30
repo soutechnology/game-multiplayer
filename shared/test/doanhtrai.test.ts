@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-  LEADER_HP, OUTPOST, SOLO, VIGOR, addTroops, beastSide, campRow, countTroops, fight, fullMeter, healTime, hurtLeaders, isGrave, isSolo, leadAfter, leadSide, leaderBusy, leaderHp, meterAt, newCamp,
-  outpostCost, inReach, outpostRefund, squadSpeed, steer, tendWounded, unlockLeader, tireArmy, vigorPower, vigorRate, vigorRecovery, breatherFor, vigorState, ratesPerHour, settle, starvedFrom, type Army, type CampState, type General,
+  LEADER_HP, SOLO, VIGOR, addTroops, beastSide, campRow, countTroops, fight, fullMeter, healTime, hurtLeaders, isGrave, isSolo, leadAfter, leadSide, leaderBusy, leaderHp, meterAt, newCamp,
+  outpostCost, outpostRefund, squadSpeed, steer, tendWounded, unlockLeader, tireArmy, vigorPower, vigorRate, vigorRecovery, breatherFor, vigorState, ratesPerHour, settle, starvedFrom, type Army, type CampState, type General,
 } from "../src/index.ts";
 
 const T0 = 1_700_000_000_000;
@@ -54,13 +54,6 @@ describe("sức quân và máu tướng", () => {
     const army = resting({ task, vigor: { value: 100, at: T0, rate: vigorRate({ fighting: true }) } });
     tireArmy(army, T0 + 60_000, 1);
     expect(meterAt(army.vigor, T0 + 60_000, 1)).toBeCloseTo(93);
-  });
-
-  it("chỉ cứu được người gục ở gần trại hoặc doanh trại của mình", () => {
-    const home = { x: 0, y: 0 };
-    expect(inReach(OUTPOST.reach, 0, [home])).toBe(true);
-    expect(inReach(OUTPOST.reach + 1, 0, [home])).toBe(false);
-    expect(inReach(OUTPOST.reach + 1, 0, [home, { x: 100, y: 0 }])).toBe(true);
   });
 
   it("quân càng mỏi đánh càng yếu", () => {

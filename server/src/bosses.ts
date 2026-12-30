@@ -1,7 +1,7 @@
 import { randomInt, randomUUID } from "node:crypto";
 import {
   BOSS, BOSS_GEAR, BOSS_REWARD, MOVE_ORDER, BOSS_RULE, ROAM, FACTIONS, FLAG, GENERAL_LEVEL, RESOURCES, AIR_REFUSAL, averageStrength, bossBeat, bossDown, bossEarned, bossLeft, bossSlots, nextBosses, roamSlots, gameDay, bossSupplied, bossTripCost, campForce, campRow, campScale, createMarch, dropGear, gearShare, facesHit, facesNeeded, giveExp, heardAll, isAirborne, isFleet, isHungry, legsLeft, marchAt, newBossFight, openFace,
-  parseTroop, pathLength, pay, serverWeek, stillWaiting, tideOf, rewardBag, addTroops, canPay,
+  parseTroop, pathLength, pay, serverWeek, stillWaiting, tideOf, rewardBag, addTroops, countTroops, canPay,
   type Boss, type BossFight, type BossPart, type BossSquad, type BossView, type BossesView, type Command, type Faction, type March, type Point, type Task, type Troops, tuning } from "@game/shared";
 import { bossStops } from "./bossStops.ts";
 import { writeBossEvents, type BossEvent } from "./battleLog.ts";
@@ -153,8 +153,10 @@ export class Bosses {
       const fought = Math.max(0, now - Math.max(task.since, this.live.get(task.boss)?.openAt ?? 0));
       const share = Math.min(BOSS_RULE.hurtMost, (BOSS_RULE.hurt * fought * this.world.pace) / MINUTE);
       const fallen = Object.fromEntries(Object.entries(army.troops).map(([key, n]) => [key, Math.floor(n * share)] as const).filter(([, n]) => n > 0));
+      const sent = countTroops(army.troops);
       addTroops(army.troops, fallen, -1);
       addTroops(army.wounded, fallen);
+      army.toll = { sent, fallen: countTroops(fallen), dead: 0 };
     }
     return true;
   }
@@ -399,7 +401,7 @@ export class Bosses {
           giveExp(camp, leaders.chief, exp);
           if (leaders.deputy) giveExp(camp, leaders.deputy, exp * GENERAL_LEVEL.deputyShare);
         }
-        this.world.goHome(player, unit, now);
+        this.world.goHome(draft, player, unit);
       }
       if (!part) return;
       let reward = null;

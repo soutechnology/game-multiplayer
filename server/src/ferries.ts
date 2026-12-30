@@ -196,7 +196,7 @@ export class Ferries {
         await this.world.change(player, (draft) => {
           const change = this.world.draftUnit(draft, player, unit.id);
           draft.reports.push(this.world.note(draft, change, `${refusal} Quân đang quay về.`));
-          this.world.goHome(player, change, draft.now);
+          this.world.goHome(draft, player, change);
         }, { why: "tu_nhien" });
         return;
       }
@@ -213,7 +213,7 @@ export class Ferries {
         theirs!.wharf = null;
         theirs!.reports.push({ id: randomUUID(), at: now, x: wharf.x, y: wharf.y, kind: "note", text: `Bến Chở Quân của bạn đã bị ${player.name} phá sập. Thuyền còn ngoài kia vẫn dùng được. Dựng lại bến để đóng thêm.` });
         mine!.reports.push(this.world.note(mine!, change, `Đã phá sập Bến Chở Quân của ${owner.name}. Quân đang quay về.`));
-        this.world.goHome(player, change, now);
+        this.world.goHome(mine!, player, change);
       }, { why: "danh_nguoi", detail: { ben: wharf.id } });
     });
   }

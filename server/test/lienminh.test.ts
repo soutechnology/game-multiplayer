@@ -410,15 +410,15 @@ describe("cột cờ và đất liên minh", () => {
     await an2.until(() => an2.all("news").some(({ news }) => news.kind === "alarm" && news.target === "quan" && news.victim === "Tộc Anh"));
     await dich2.until(() => (dich2.units.get(d)?.army?.load?.amount ?? 0) === 388, 40_000);
     expect(dich2.units.get(d)!.army!.task.kind).toBe("return");
-    // Thua thì mất một nửa hàng, và một phần quân gục là chết hẳn.
+    // Thua thì mất một nửa hàng. Còn giường thì không ai chết, kể cả ở vùng giữa.
     await an2.until(() => an2.units.get(a)!.army!.load?.amount === 389);
     const report = an2.all("report").map(({ report }) => report).find((r) => r.kind === "duel");
     if (report?.kind !== "duel") throw new Error("Chưa có báo cáo trận");
     const fallen = Object.values(report.fallen)[0]!;
     expect(fallen).toBeGreaterThan(40);
-    expect(report.dead).toBeGreaterThan(0);
+    expect(report.dead).toBe(0);
     expect(Object.values(an2.units.get(a)!.army!.wounded)[0]).toBe(fallen - report.dead!);
-    expect(an2.camp.away).toBe(1000 - report.dead!);
+    expect(an2.camp.away).toBe(1000);
 
     // Sổ trận có đúng một dòng, đủ đội hình hai bên và bản chỉ số đang dùng.
     const logged = async () => (await sql.query("select * from battle_log")).rows;
