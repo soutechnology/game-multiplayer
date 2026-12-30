@@ -1328,6 +1328,17 @@ export class World {
   /** Đường của Thuyền Chở Quân: theo nước đã mở mây, tới ngày mở vành là đi được, không cần phá ải. */
   private sail(player: Player, army: StoredArmy, at: Point, x: number, y: number, now: number): March {
     if (army.ferry!.readyAt > now) throw new CommandError("Thuyền này chưa đóng xong.");
+    // Bấm vào nhà bến trên bờ thì thuyền đi tới ô nước dùng để cập bến.
+    const wharf = this.ferries.of(player.id);
+    if (wharf?.x === x && wharf.y === y) {
+      if (wharf.readyAt > now) throw new CommandError("Bến Chở Quân chưa dựng xong.");
+      const berth = this.ferries.berth(x, y);
+      if (!berth) throw new CommandError("Hiện không có ô nước để cập Bến Chở Quân.");
+      [x, y] = berth;
+    } else {
+      const dock = this.terrain.docks.find((d) => d.faction === player.faction && d.x === x && d.y === y);
+      if (dock) [x, y] = dock.berth;
+    }
     this.requireRange(at, x, y);
     if (!player.explored.hasTile(x, y)) throw new CommandError("Chỗ này còn mây che. Hãy cử trinh sát đi trước.");
     if (!this.terrain.onSea(x, y)) throw new CommandError("Thuyền chỉ đi được trên Biển Sâu và các con lạch.");
