@@ -5,7 +5,7 @@ import bpy, numpy as np
 from mathutils import Matrix, Vector
 
 MA = os.path.dirname(os.path.abspath(__file__)); GOC = os.path.join(MA, '../../../assets')
-THUYEN = 'thuyen_da be_cung be_doi thuyen_say be_lua be_moc tho_lan be_da thuyen_mai'.split()
+THUYEN = 'thuyen_da be_cung be_doi thuyen_say be_lua be_moc tho_lan be_da thuyen_mai thuyen_khoet be_lao be_huc'.split()
 DAI = 2.7    # mét, từ lái tới mũi
 GIU = .75    # giữ 75% số mặt Tripo, bản gốc còn nguyên ở assets/goc
 CHAM = .55   # giây đòn húc chạm đích
