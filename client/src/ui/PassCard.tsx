@@ -1,4 +1,4 @@
-import { FACTION_NAME, PASS, PASS_NAME, PASS_ORDERS, PASS_ORDER_NAME, RING, type Faction, type PassOrder, type PassView } from "@game/shared";
+import { FACTION_NAME, PASS_NAME, PASS_ORDERS, PASS_ORDER_NAME, RING, type Faction, type PassOrder, type PassView } from "@game/shared";
 import { CloseButton, Icon, duration } from "./common.tsx";
 import "./pass.css";
 
@@ -47,7 +47,7 @@ export function PassCard({ pass, faction, shut, ally, left, now, onOrder, onAllo
           <p className={fight.crew < fight.need ? "warn" : ""}>Đang có {fight.crew} người công, cần ít nhất {fight.need}.{fight.order ? ` Lệnh: ${PASS_ORDER_NAME[fight.order]}.` : ""}</p>
         </div> : <ul className="pass-rules">
           <li><Icon name="tan_cong" />Đánh hết máu thành là chiếm được ải.</li>
-          <li><Icon name="benh" />Cứ {PASS.volley} phút tên bắn và quái xông ra làm lính bị thương.</li>
+          <li><Icon name="benh" />Tên bắn và quái xông ra liên tục làm lính bị thương.</li>
           <li><Icon name="phong_thu" />Một mình không qua được.{holder ? " Ải đã có hội giữ thì đánh chiếm lại lúc nào cũng được." : ""}</li>
         </ul>}
         {pass.garrison !== null && <p>Trong ải đang có <b>{pass.garrison}</b> đạo hội bạn đóng giữ. Quân đóng sẵn vẫn thủ ải khi bạn vắng mặt.</p>}

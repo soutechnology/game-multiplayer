@@ -35,7 +35,7 @@ export class Escort {
     else loadRig(code, this.root).then((model) => { if (!this.root.destroyed) this.rig = new RigBody(model, color, 0); }, stand);
   }
 
-  /** x, y, scale: chỗ đứng và cỡ trong hệ tọa độ của bản đồ. lift: bay hay đứng trên thuyền thì nhấc lên. */
+  /** x, y, scale: chỗ đứng và cỡ trong hệ tọa độ của bản đồ. lift: đang bay thì nhấc lên. */
   show(wish: Wish, seconds: number, x: number, y: number, scale: number, size: number, lift: number): void {
     this.body.y = -lift;
     if (this.rig) {

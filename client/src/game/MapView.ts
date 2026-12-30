@@ -247,7 +247,7 @@ export class MapView {
   /** Ngón tay đang đè lên một đạo của mình. held: đã giữ đủ lâu, đang kéo đạo đó đi. */
   private press: { pointer: number; unit: OwnUnit; x: number; y: number; from: { x: number; y: number }; timer: number; held: boolean } | null = null;
   private readonly gates = new Map<string, GateSite>();
-  /** Đạo của mình đang đứng ở ải: số lính khỏe lần trước, để biết vừa trúng đợt tên. */
+  /** Đạo đang đứng ở ải: số lính lần trước, để biết vừa trúng đợt tên. */
   private readonly besiegers = new Map<string, { fit: number; strike: number; at: number }>();
   /** Nhịp ra đòn gần nhất của từng đạo đang công ải. */
   private readonly strikes = new Map<string, number>();
@@ -257,7 +257,7 @@ export class MapView {
   private readonly actors = new Map<string, Actor>();
   private readonly ferryTransfers = new Map<string, { transfer: FerryTransfer; start: number }>();
   private readonly camps = new Map<string, CampView>();
-  private readonly wharves = new Map<string, { root: Container; label: Text }>();
+  private readonly wharves = new Map<string, { root: Container; label: Text; livery: Livery }>();
   /** Các đạo đang nghỉ trong doanh trại: không vẽ ra ngoài, bấm vào chỗ đó là mở doanh trại. */
   private readonly sheltered = new Set<string>();
   /** Khoảng đất trống quanh từng trại. Giữ cả trại đã khuất tầm nhìn, để cây không mọc rồi biến mất liên tục. */
@@ -298,7 +298,7 @@ export class MapView {
     this.app.canvas.addEventListener("webglcontextlost", () => this.giveUp());
     openRigStage(this.app.renderer);
     const ground = (name: string) => keepImage(`/nen/${name}.webp`, true);
-    const [map, glows, piles, pileGlows, pileSpots, lairs, lairGlows, poles, poleGlows, tents, tentGlows, spots, poleSpots, tentSpots, gates, gateGlows, gateSpots, towns, chasm, chasmFloor, bits, thrown, grounds, wave, food, health, flagRaft, campRaft, fort, fortCloth] = await Promise.all([
+    const [map, glows, piles, pileGlows, pileSpots, lairs, lairGlows, poles, poleGlows, tents, tentGlows, spots, poleSpots, tentSpots, gates, gateGlows, gateSpots, towns, chasm, chasmFloor, bits, thrown, grounds, wave, food, health, flagRaft, campRaft, fort, fortCloth, wharfArt, wharfGlows, wharfSpots] = await Promise.all([
       keepSheet("/canh/ban_do@2x.json"),
       keepSheet("/canh/ban_do_den@2x.json"),
       keepSheet("/canh/vat_lieu@2x.json"),
@@ -330,15 +330,17 @@ export class MapView {
       keepImage("/canh/be_trai.webp"),
       keepImage("/canh/thanh_co.webp"),
       keepImage("/canh/thanh_co_mau.webp"),
-      keepImage("/canh/ben_cho_quan.webp"),
+      keepSheet("/canh/ben@2x.json"),
+      keepSheet("/canh/ben_den@2x.json"),
+      fetch("/canh/ben_diem.json").then((res) => res.json() as Promise<Record<string, Spots>>),
       document.fonts.load("800 13px 'Nunito'", "Đội quân"),
     ]);
     if (this.destroyed) return this.app.destroy(true);
     this.rafts = { flag: flagRaft, camp: campRaft };
     this.fort = { walls: fort, cloth: fortCloth };
     const specks = { ...bits.textures, ...thrown.textures };
-    this.textures = { ...map.textures, ...piles.textures, ...lairs.textures, ...poles.textures, ...tents.textures, ...gates.textures, ...towns.textures };
-    this.art = { textures: this.textures, glows: { ...glows.textures, ...pileGlows.textures, ...lairGlows.textures, ...poleGlows.textures, ...tentGlows.textures, ...gateGlows.textures }, spots: { ...spots, ...pileSpots, ...poleSpots, ...tentSpots, ...gateSpots }, bits: bits.textures };
+    this.textures = { ...map.textures, ...piles.textures, ...lairs.textures, ...poles.textures, ...tents.textures, ...gates.textures, ...towns.textures, ...wharfArt.textures };
+    this.art = { textures: this.textures, glows: { ...glows.textures, ...pileGlows.textures, ...lairGlows.textures, ...poleGlows.textures, ...tentGlows.textures, ...gateGlows.textures, ...wharfGlows.textures }, spots: { ...spots, ...pileSpots, ...poleSpots, ...tentSpots, ...gateSpots, ...wharfSpots }, bits: bits.textures };
     this.barrier.load(chasm.textures, chasmFloor);
     this.grounds = grounds;
     this.wave = wave;
@@ -865,6 +867,7 @@ export class MapView {
     }
     for (const { root, sprite, livery } of this.camps.values()) if (view.contains(root.x, root.y)) livery.smoke(motes, root.x, root.y, sprite.scale.x, seconds, dt);
     for (const { root, livery, size } of this.sites.values()) if (root.visible && view.contains(root.x, root.y)) livery.smoke(motes, root.x, root.y, size * root.scale.x, seconds, dt);
+    for (const { root, livery } of this.wharves.values()) if (view.contains(root.x, root.y)) livery.smoke(motes, root.x, root.y, 1, seconds, dt);
     for (const { root, livery } of this.gates.values()) if (view.contains(root.x, root.y)) livery.smoke(motes, root.x, root.y, 1, seconds, dt);
     // Sương đêm trôi ngang khung nhìn.
     if (often(0.9)) motes.emit("suong", view.x + (Math.random() * 1.2 - 0.3) * view.width, view.y + Math.random() * view.height, 130 / Math.max(scale, 0.5), seconds, 0xb8cdf0);
@@ -1346,7 +1349,7 @@ export class MapView {
         site.bar.set(1 - (left * pace) / (OUTPOST.minutes * 60), left);
       }
     };
-    if (wharf) this.showWharf(wharf.id, wharf.x + 0.5, wharf.y + 0.5, player!.faction, wharf.readyAt > now ? "Bến Chở Quân, đang dựng" : "Bến Chở Quân", present);
+    if (wharf) this.showWharf(wharf.id, wharf.x + 0.5, wharf.y + 0.5, player!.faction, wharf.readyAt > now ? "Bến Chở Quân, đang dựng" : "Bến Chở Quân", present, seconds);
     for (const { id, x, y, readyAt } of outposts) pitch(id, x + 0.5, y + 0.5, readyAt, player!.faction, "Doanh trại");
     for (const o of foreign) pitch(o.id, o.x, o.y, o.readyAt ?? 0, o.faction, `Doanh trại của ${titled(o.tag, o.name)}`);
     /** Ô có bãi tài nguyên. */
@@ -1446,7 +1449,7 @@ export class MapView {
         continue;
       }
       if (other.kind === "wharf") {
-        this.showWharf(other.id, other.x, other.y, other.faction, `Bến của ${titled(other.tag, other.name)} ${Math.round((other.hull ?? 1) * 100)}%`, present);
+        this.showWharf(other.id, other.x, other.y, other.faction, `Bến của ${titled(other.tag, other.name)} ${Math.round((other.hull ?? 1) * 100)}%`, present, seconds);
         continue;
       }
       if (other.kind === "outpost" || this.sheltered.has(other.id)) continue;
@@ -1483,8 +1486,14 @@ export class MapView {
       if (boss) strikeBoss(actor, at, boss, seconds);
       else if (gate) {
         const { dx, dy } = line(gate);
-        actor.fight(at.x, at.y + dy / TILE_H, dx, seconds, { flow: 1, start: 1, end: 0, lost: 0, sinceStrike: Infinity, strike: 0 });
-        actor.setVitals(other.vitals?.health ?? null, null);
+        const { health, hurt } = other.siege ?? { health: 1, hurt: 0 };
+        const last = this.besiegers.get(other.id) ?? { fit: hurt, strike: 0, at: -Infinity };
+        // fit ở đây giữ số lính bị thương lần trước của đạo người khác.
+        const lost = Math.max(0, hurt - last.fit);
+        const next = { fit: hurt, strike: last.strike + (lost ? 1 : 0), at: lost ? seconds : last.at };
+        this.besiegers.set(other.id, next);
+        actor.fight(at.x, at.y + dy / TILE_H, dx, seconds, { flow: health, start: 1, end: 0, lost, sinceStrike: seconds - next.at, strike: next.strike });
+        this.popLoss(other.id, actor, lost, hurt / Math.max(0.001, 1 - health), seconds);
         this.strikeGate(other.id, actor, gate, boost, seconds);
       } else actor.place(at.x, at.y, other.vx, other.vy, seconds);
       actor.caption = still && atGate(at) ? "" : other.cart ? `${other.cart.aid === "luong" ? "Lương" : "Thuốc"} của ${other.name}` : titled(other.tag, other.name);
@@ -1503,8 +1512,9 @@ export class MapView {
         this.bandPlay.delete(id);
       }
     }
-    for (const [id, { root }] of this.wharves) {
+    for (const [id, { root, livery }] of this.wharves) {
       if (present.has(id)) continue;
+      livery.destroy();
       root.destroy({ children: true });
       this.wharves.delete(id);
     }
@@ -1549,7 +1559,6 @@ export class MapView {
     launch(motes, "cung_bup", [(pass.x + 0.5) * TILE_W, (pass.y + 0.5) * TILE_H - 130], hit, boost, performance.now() / 1000, () => {
       if (this.destroyed || !this.active) return;
       land(motes, effects, "cung_bup", hit, spot && spot.dx > 0 ? 1 : -1, boost, performance.now() / 1000);
-      this.shake(4);
     });
   }
 
@@ -1690,8 +1699,8 @@ export class MapView {
     }
   }
 
-  /** Bến Chở Quân: một tấm hình đứng yên, tên ở dưới. */
-  private showWharf(id: string, x: number, y: number, faction: OtherEntity["faction"], name: string, present: Set<string>): void {
+  /** Bến Chở Quân: hình đứng yên có lửa đuốc như các mỏ, tên ở dưới. */
+  private showWharf(id: string, x: number, y: number, faction: OtherEntity["faction"], name: string, present: Set<string>, seconds: number): void {
     present.add(id);
     let wharf = this.wharves.get(id);
     if (!wharf) {
@@ -1700,22 +1709,18 @@ export class MapView {
       const label = new Text({ text: name, style: { fontFamily: "Nunito", fontWeight: "800", fontSize: 13, fill: 0xffffff, stroke: { color: FACTION_COLOR[faction], width: 5, join: "round" } }, resolution: 2 });
       label.anchor.set(0.5, 0);
       label.position.set(0, 34);
-      root.addChild(label);
-      void keepImage("/canh/ben_cho_quan.webp").then((texture) => {
-        if (root.destroyed) return;
-        const sprite = new Sprite({ texture, anchor: { x: 0.5, y: 0.6 } });
-        sprite.scale.set(0.45);
-        root.addChildAt(sprite, 0);
-      }, () => undefined);
+      const livery = new Livery("ben_cho_quan", this.art, this.lights, null, Math.floor(x * 7 + y * 13) % 31);
+      root.addChild(new Sprite(this.textures.ben_cho_quan), livery.root, label);
       this.objectLayer.addChild(root);
       this.captions.attach(label);
-      wharf = { root, label };
+      wharf = { root, label, livery };
       this.wharves.set(id, wharf);
     }
     wharf.root.position.set(x * TILE_W, y * TILE_H);
     // Bến nằm dưới thuyền và quân đứng cạnh, không che họ.
     wharf.root.zIndex = wharf.root.y - 2 * TILE_H;
     if (wharf.label.text !== name) wharf.label.text = name;
+    wharf.livery.update(wharf.root.x, wharf.root.y, 1, 1, seconds);
   }
 
   private showCamp(id: string, x: number, y: number, faction: OtherEntity["faction"], name: string, present: Set<string>, seconds: number, outpost?: "doanh_trai" | "doanh_trai_dung"): void {
