@@ -155,6 +155,7 @@ export const WHY: Partial<Record<Why, WhyInfo>> = {
   claim_event: { name: "Nhận thưởng sự kiện", gains: ["tai_nguyen", "phut", "manh", "trang_bi", "lenh_doi"] },
   coupon: { name: "Nhập mã quà", gains: ["tai_nguyen", "phut", "ngoc", "lua", "manh", "trang_bi", "lenh_doi"], free: true },
   claim_daily: { name: "Nhận thưởng việc hôm nay", gains: ["tai_nguyen", "phut"] },
+  claim_inner: { name: "Nhận thưởng việc vòng trong", gains: ["tai_nguyen", "phut"] },
   guard: { name: "Phòng thiên tai" }, repair: { name: "Sửa trại sau thiên tai" }, cure: { name: "Chữa dịch" }, meal: { name: "Đổi cách ăn" },
   aid: { name: "Cứu trợ vùng đất" }, band: { name: "Giúp đoàn chạy đói" },
   dispatch: { name: "Đưa quân ra khỏi trại" }, march: { name: "Điều quân" }, explore: { name: "Cho trinh sát dò mây" }, stop: { name: "Cho quân dừng" }, recall: { name: "Gọi quân về" }, skip: { name: "Bỏ qua phần xem trận" }, hurry: { name: "Xem trận nhanh gấp đôi" },

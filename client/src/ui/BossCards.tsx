@@ -191,7 +191,7 @@ export function BossPanel({ bosses, camp, player, now, onShow, onClose }: { boss
           <details className="boss-season-fold">
             <summary>Cách đánh và phần thưởng</summary>
             <p>{info.rule} Rớt {gearOf(shown)}. Phe nhận tối đa {num(info.points)} Điểm Triều.</p>
-            <p>Trùm lớn xuất hiện thứ Bảy, hai tuần một lần. Tàn ảnh xuất hiện ngày thường ở vòng ngoài. Mỗi lượt tối đa {BOSS_RULE.lasts} phút. Lính chỉ bị thương nhẹ.</p>
+            <p>Trùm lớn xuất hiện thứ Bảy, hai tuần một lần. Tàn ảnh xuất hiện ngày thường, mỗi giờ một con ở vòng ngoài và một con ở Đáy cạn hoặc Rốn Nước (khi vành đó đã mở). Mỗi lượt tối đa {BOSS_RULE.lasts} phút. Lính chỉ bị thương nhẹ.</p>
             <h4>Trùm lớn</h4>
             <p>Hạ trùm thì ai đã đánh hoặc tiếp tế đều có thưởng. Nếu trùm rút, cần đánh đủ {BOSS_RULE.fight} phút hoặc chở đủ {BOSS_RULE.trips} chuyến. Mỗi trùm thưởng một lần mỗi tuần. Máu trùm dựa trên số người còn chơi và sức quân trung bình của máy chủ.</p>
             <Prize bag={rewardBag(camp, BOSS_REWARD.trips)} minutes={BOSS_REWARD.minutes} moveOrders={MOVE_ORDER.boss} />

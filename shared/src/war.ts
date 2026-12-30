@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { BOND, BRANCH, BUILDINGS, PEOPLE, POINTS, RESOURCES, SITES, gameDay, levelRow, type Bag, type Building, type Resource, type Goods } from "./balance.ts";
+import { BOND, BRANCH, BUILDINGS, PEOPLE, POINTS, RESOURCES, SITES, gameDay, levelRow, type Bag, type Building, type Resource, type Goods, huntLimit, RING_BEASTS } from "./balance.ts";
 import { bagPoints } from "./trade.ts";
 import { DEFAULT_FLAME_RULES, FlameRules } from "./flame.ts";
 import { CRAFTS, CraftRules, DEFAULT_CRAFT_RULES, RANK_MAX, buildingShare, campRow, quirk } from "./craft.ts";
@@ -28,6 +28,14 @@ export const RING: Record<Ring, { name: string; outer: number; slots: number; tr
   bien_vien: { name: "Biên viễn", outer: SITES.homeRadius, slots: 3, trip: 1.25, gems: 0, backHours: 4, noticeMinutes: 30, regions: 10, mines: 400 },
   day_can: { name: "Đáy cạn", outer: 295, slots: 6, trip: 1.5, gems: 2, backHours: 8, noticeMinutes: 60, regions: 5, mines: 500 },
   ron_nuoc: { name: "Rốn Nước", outer: 120, slots: 10, trip: 2, gems: 4, backHours: 12, noticeMinutes: 120, regions: 1, mines: 300 },
+};
+/**
+ * Cấp bầy lớn nhất được đánh ở một chỗ. Đã vào được vành trong thì đánh được ngay bầy thấp nhất của vành đó,
+ * cao hơn thì vẫn phải hạ dần từng cấp.
+ */
+export const huntLimitAt = (scale: number, best: number, x: number, y: number): number => {
+  const ring = ringAt(x, y);
+  return Math.max(huntLimit(scale, best), ring ? RING_BEASTS[ring][0] : 0);
 };
 /** Vành chứa điểm này, null nếu ở vùng rìa an toàn. */
 export function ringAt(x: number, y: number): Ring | null {

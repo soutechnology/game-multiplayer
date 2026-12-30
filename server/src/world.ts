@@ -1,7 +1,7 @@
 import {
   BATTLE, BEAST_REWARD, beastReward, CAMP_VISION, CHUNK, FACTIONS, FOG_CELL, GATHER, GENERAL_LEVEL, MAX_LEVEL, NAVY, ORIGIN, PEOPLE, POINTS, SCOUTS, SITES, START_RADIUS, START_REVEAL, TRAIT, Tile, UNIT_STATS,
   type Toll, AIR, AIR_REFUSAL, SIEGE, drawStock, JOINT, flightRange, isAirborne, ExploredMap, addTroops, armyVision, bestLeader, cargoCount, cargoRoom, retreatPace, shorePower, shoreReach, shoreShooters, soloRole, groundAt, hasTrait, isFleet, leadSide, leaderBusy, nenOf, pathLength, regionAt, rewardWin, seenSoldiers, shareOf, shoreFleet, slowest, squadProblem, OUTPOST, BRANCH, GENERAL, LEADER_NAME, fighters, fullMeter, meterAt, hurtLeaders, isSolo, leadAfter, leaderHp, outpostCost, outpostRefund, squadSpeed, steer, tendWounded, tireArmy, vigorPower, vigorState, VIGOR, vigorRate, type Exertion, healDue, outpostBeds, LEADER_HP, REGIONAL_TRAINING, battleSeconds, cutBattle, BEAST_HEAL_SECONDS, beastSeconds, beastSide, beastTroops, carryPoints, cellKey, countTroops, breatherFor, vigorRecovery, createMarch, fight, fightGroup, gameDay, gatherBonus, homeFaction, isHungry, marchAt, marchPace, nearestFog, newCamp, parseTroop, pay, addMaterial, goodPoints, isMaterial, materialHaul, regionMaterial,
-  PASS, PASS_NAME, BARRIER, FERRY, barrierAt, RELOCATE, MOVE_ORDER, applyFlameRules, applySupply, supply, flameRules, grantView, FLAG, LOOT, MINE, RING, RINGS, DEED_LIMIT, applyCraftRules, campForce, campRow, campScale, craftRules, doneToday, earn, applyEvents, eventSetting, tally, findRegion, marchBoost, marksOf, quirk, worldDay, dropShield, FACES, facePoint, newbieDays, ringAt, safeUntil, takeGems, NEARBY, ALPHA, huntLimit, homeDepth, DEFAULT_TUNING, applyTuning, readTuning, tuning, canPay, isWarLand, settle, starvedFrom, tripMinutes, tripsToBag, rewardBag, wardCapacity, jobTroops,
+  PASS, PASS_NAME, BARRIER, FERRY, barrierAt, RELOCATE, MOVE_ORDER, applyFlameRules, applySupply, supply, flameRules, grantView, FLAG, LOOT, MINE, RING, RINGS, DEED_LIMIT, applyCraftRules, campForce, campRow, campScale, craftRules, doneToday, earn, applyEvents, eventSetting, tally, findRegion, marchBoost, marksOf, quirk, worldDay, dropShield, FACES, facePoint, newbieDays, ringAt, safeUntil, takeGems, NEARBY, ALPHA, huntLimitAt, countInner, homeDepth, DEFAULT_TUNING, applyTuning, readTuning, tuning, canPay, isWarLand, settle, starvedFrom, tripMinutes, tripsToBag, rewardBag, wardCapacity, jobTroops,
   Nickname, type Army, type Bag, battleEnd, type BattleResult, type BattleSide, type CampState, type Cell, type Faction, type FogBlock, type General, type Lead, type Leader, type March, type Motion, type Origin, type OtherEntity, type OwnUnit, type PlayerInfo, type Point,
   localEvent, natureDue, zoneOf,
   type FerryTransfer, type Ring, type Foe, type Ground, type Good, type Goods, type Haul, type Tuning, type Report, type Resource, type ServerMessage, type Troop, type Troops, type UnitKind, LOG_KEEP_DAYS, plunderBag, bagPoints, addBags, RESOURCES, RESOURCE_NAME,
@@ -1288,7 +1288,7 @@ export class World {
         if (site.alpha) {
           if (!this.alliances.of(player.id)) throw new CommandError("Bầy đầu đàn phải đánh cùng liên minh. Hãy vào một liên minh trước.");
         } else if (!site.content.band && !site.holders.size) {
-          const limit = huntLimit(campScale(camp), camp.stats.bestBeast);
+          const limit = huntLimitAt(campScale(camp), camp.stats.bestBeast, site.x, site.y);
           if (site.level > limit) throw new CommandError(`Bạn mới đánh được tới bầy cấp ${limit}. Hạ một bầy cấp ${limit} để mở cấp tiếp theo.`);
         }
         army.task = { kind: "fight", site: site.id, beast: site.content.beast, ...(site.content.band && { bandit: true as const }), ...(site.alpha && { alpha: true as const }), level: site.level, since: null, until: null, battle: null };
@@ -1775,6 +1775,7 @@ export class World {
       resource: task.resource, amount: total, round: harvest.round, ...(allGems && { gems: allGems }), ...(material && extra > 0 && { extra: { material, count: extra } }),
     } : null;
     if (!site) return;
+    if (site.mine && done >= 1) countInner(draft.camp, "mo", this.pace);
     // Một vòng là mọi đạo cùng đi một lượt, nên mỗi đạo được phần của mình. Đạo quá ít người thì điểm giảm theo.
     const { armies, capacity } = campRow(draft.camp);
     const crew = Math.min(1, countTroops(army.troops) / (capacity * DEED_LIMIT.crew));
@@ -1881,6 +1882,7 @@ export class World {
       // Vừa mở được cấp mới thì đất quanh trại cũng đổi theo.
       this.adaptedAt = 0;
       const site = this.sites.get(task.site);
+      if (first && site && ringAt(site.x, site.y)) countInner(camp, "san", this.pace);
       if (site) draft.sites.push({ site, taken: site.points, backAt: now + ((task.alpha ? ALPHA.backHours : SITES.beastBackHours) * HOUR) / this.pace });
     }
     draft.reports.push({

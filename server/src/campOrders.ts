@@ -1,14 +1,14 @@
 import { randomUUID } from "node:crypto";
 import {
   FLAME_NAME, aidLeader, flameRules, flamesToFinish, flamesToStudy, leaderAid, resetBlocked, resetQuirks,
-  DAILY_REWARD, claimEvent, tally, dailyClaimed, dailyReady, markDaily, rewardBag,
+  DAILY_REWARD, INNER_TASKS, innerClaimed, innerReady, markInner, claimEvent, tally, dailyClaimed, dailyReady, markDaily, rewardBag,
   BRANCH, FLYER, GENERAL, SHIP, REGIONAL_TRAINING, TIER, TRAINING, addTroops, batchLimit, breakGear, pickGear, tradeGear, wearGear, batchPart, branchUnlocked, canFinishFree, canPay, canPlace, carve, carveBlocked, chooseQuirk, countTroops, craftSpeed, isShort, thriftPace, cureBlocked, guardBlocked, guardPrice, prepareCamp, repairBlocked, startCure, startRepair, collectYards, doneToday, untidyYards, earn, freeBuilders, healPrice, isFlyer, isRegional, isShip, isStanding, isPromotion, learnPrice, promotable, promoteFrom, promotePrice, raiseSkill, pairsBlocked, regionalBlocked, skillBlocked, troopKey, unlockBlocked, unlockLeader, openQuest, pay, questDone, questReward, quirkBlocked, recruitLimit, resplitBlocked, studyPrice, trainPrice, upgradeBlocked, upgradePrice, PRODUCER, BUILDINGS, MATERIAL_NAME, returnMaterials, materialsHeld, materialsNeeded, takeMaterials, troopMaterial, moveOrderPrice, oathBlocked, perk, researchPrice, trainOath,
   type Barracks, type Branch, type CampState, type Command, type General, type Job, type LearnRules, type NatureEvent, type Zone, type Origin, type Price, type Regional, type Tier, type Troop, type Troops, type Yard, type Materials,
 } from "@game/shared";
 import { CommandError } from "./errors.ts";
 
 /** Lệnh chỉ đụng tới trại, không đụng tới bản đồ. */
-export type CampOrder = Extract<Command, { t: "build" | "upgrade" | "finish" | "place" | "train" | "cancel" | "speedup" | "dismiss" | "heal" | "meal" | "guard" | "repair" | "cure" | "study" | "research" | "oathTrain" | "flameJob" | "flameStudy" | "flameLeader" | "carve" | "quirk" | "quirkReset" | "tidy" | "resplit" | "claim" | "claim_daily" | "claim_event" | "learn" | "promote" | "leaderUnlock" | "leaderSkill" | "leaderGround" | "leaderPairs" | "gearWear" | "gearPick" | "gearBreak" | "gearTrade" | "moveOrderCraft" }>;
+export type CampOrder = Extract<Command, { t: "build" | "upgrade" | "finish" | "place" | "train" | "cancel" | "speedup" | "dismiss" | "heal" | "meal" | "guard" | "repair" | "cure" | "study" | "research" | "oathTrain" | "flameJob" | "flameStudy" | "flameLeader" | "carve" | "quirk" | "quirkReset" | "tidy" | "resplit" | "claim" | "claim_daily" | "claim_inner" | "claim_event" | "learn" | "promote" | "leaderUnlock" | "leaderSkill" | "leaderGround" | "leaderPairs" | "gearWear" | "gearPick" | "gearBreak" | "gearTrade" | "moveOrderCraft" }>;
 
 /** Phần nhanh thêm nhờ nghiên cứu liên minh, 0,1 nghĩa là nhanh hơn 10%. */
 export interface Boost { study: number; train: number }
@@ -322,6 +322,13 @@ export function applyOrder(camp: CampState, order: CampOrder, origin: Origin, bo
     case "claim_event": {
       const blocked = claimEvent(camp, order.event, now);
       if (blocked) throw new CommandError(blocked);
+      return;
+    }
+    case "claim_inner": {
+      if (!innerReady(camp, order.task, pace)) throw new CommandError(innerClaimed(camp, order.task, pace) ? "Hôm nay bạn đã nhận thưởng việc này rồi." : "Việc hôm nay chưa xong.");
+      pay(camp, rewardBag(camp, INNER_TASKS[order.task].trips), 1);
+      camp.speedupMinutes += INNER_TASKS[order.task].minutes;
+      markInner(camp, order.task);
       return;
     }
     case "claim_daily": {

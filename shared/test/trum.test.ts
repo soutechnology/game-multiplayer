@@ -130,12 +130,12 @@ describe("trùm dạo", () => {
   const opened = Date.UTC(2026, 0, 5, 3);
   const setting = SETTINGS.trum.parse(undefined);
 
-  it("ngày nào cũng ra hai lượt ở vòng ngoài, trừ ngày đã có trùm thứ Bảy", () => {
+  it("ngày nào cũng ra hai giờ, mỗi giờ một con vòng ngoài một con vành sâu, trừ ngày đã có trùm thứ Bảy", () => {
     const first = gameDay(opened, 1);
     const days = Array.from({ length: 70 }, (_, i) => roamSlots(first + i, opened, 1, setting.gio_dao));
     const busy = new Set(bossForecast(opened, opened, 1, [12], 99).map((s) => gameDay(s.at, 1)));
-    days.forEach((slots, i) => expect(slots.length).toBe(busy.has(first + i) ? 0 : 2));
-    expect(new Set(days.flat().map((s) => s.boss))).toEqual(new Set(ROAM.bosses));
+    days.forEach((slots, i) => expect(slots.length).toBe(busy.has(first + i) ? 0 : 4));
+    expect(new Set(days.flat().map((s) => s.boss))).toEqual(new Set([...ROAM.bosses, ...ROAM.inner]));
     expect(new Set(days.flat().map((s) => s.key)).size).toBe(days.flat().length);
     for (const s of days.flat()) expect(gameDay(s.at, 1)).toBe(Number(s.key.split(":")[1]));
   });
