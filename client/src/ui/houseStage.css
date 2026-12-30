@@ -1,0 +1,98 @@
+/* Vào nhà là vào một cảnh: hình nhà đứng trên bãi đất sáng lửa, việc của nhà bày bên cạnh. Mỗi nhà một màu trời và một cách bày. */
+.house { --ink: #fbedcb; --muted: #cdb98f; --gold: #c89a55; --line: rgb(255 220 170 / 0.18); --slab: rgb(30 19 12 / 0.9); --glow: 255 170 60; --sky: #2a1a10; position: fixed; z-index: var(--z-hop-thoai); inset: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); color: var(--ink); background: radial-gradient(ellipse 70% 55% at 22% 58%, rgb(var(--glow) / 0.3), transparent 70%), linear-gradient(rgb(0 0 0 / 0.25), rgb(0 0 0 / 0.7)), var(--sky); animation: house-in 0.3s ease-out; }
+.house.closing { pointer-events: none; animation: house-in 0.16s ease-in reverse forwards; }
+@keyframes house-in { from { opacity: 0; scale: 1.03; } }
+.house.at-nha_chinh, .house.at-dai_tuong, .house.at-nha_lien_minh { background: linear-gradient(rgb(8 6 18 / 0.55), rgb(10 6 4 / 0.85)), url("/web/ky_nang_hoi.webp") 50% 100% / cover; }
+.house.at-hoc_vien { background: linear-gradient(rgb(8 4 2 / 0.5), rgb(8 4 2 / 0.8)), url("/web/ky_nang_hang.webp") 50% 100% / cover; }
+.house.at-kho { --sky: #2b1b0e; background-image: linear-gradient(rgb(12 6 2 / 0.5), rgb(12 6 2 / 0.78)), url("/web/nen_ban.webp"); background-size: cover; }
+.house.at-trai_bo, .house.at-trai_cung, .house.at-trai_ky, .house.at-tuong, .house.at-vach_to { background: linear-gradient(rgb(10 6 6 / 0.6), rgb(10 6 4 / 0.86)), url("/web/xuat_quan.webp") 50% 50% / cover; }
+.house.at-ruong { --sky: #1f3a1c; --glow: 170 220 90; } .house.at-xuong_go { --sky: #3a2412; --glow: 235 150 70; } .house.at-mo_da { --sky: #1d2a3e; --glow: 140 180 235; } .house.at-mo_quang { --sky: #2c1a42; --glow: 200 120 255; } .house.at-benh_xa { --sky: #12281c; --glow: 110 220 150; }
+.house > header { display: flex; align-items: center; gap: 14px; padding: max(8px, env(safe-area-inset-top)) 14px 8px; background: rgb(20 12 7 / 0.9); box-shadow: 0 2px 0 var(--gold), 0 6px 18px rgb(0 0 0 / 0.5); }
+.house > header h2 { color: #ffe7ad; font: 400 clamp(18px, 3vw, 26px)/1.2 var(--ten); text-shadow: 0 3px 0 #3a1c08; }
+.house > header .close { margin-left: auto; }
+.house-stars { display: flex; gap: 7px; } .house-stars i { width: 13px; height: 13px; rotate: 45deg; background: #120c08; box-shadow: 0 0 0 1.5px #8a6a45; } .house-stars i.on { background: #ffc857; box-shadow: 0 0 9px #ffa928; }
+.house-body { display: grid; grid-template-columns: minmax(250px, 340px) minmax(0, 1fr); gap: 20px; width: 100%; max-width: 1180px; min-height: 0; margin-inline: auto; padding: 14px clamp(10px, 2vw, 24px) 0; }
+.house-body > aside, .house-body > main { display: grid; gap: 14px; align-content: start; min-height: 0; min-width: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding: 4px 4px max(20px, env(safe-area-inset-bottom)); }
+.house-art { display: grid; place-items: end center; background: radial-gradient(ellipse 48% 16% at 50% 88%, rgb(var(--glow) / 0.6), transparent 100%); }
+.house-art img { width: 100%; max-height: min(300px, 36vh); object-fit: contain; filter: drop-shadow(0 14px 10px rgb(0 0 0 / 0.6)); animation: house-rise 0.5s cubic-bezier(0.2, 1.4, 0.4, 1); }
+@keyframes house-rise { from { translate: 0 30px; scale: 0.85; opacity: 0; } }
+.house h3 { color: #ffd98a; font: 400 19px/1.25 var(--ten); text-shadow: 0 2px 0 #000; }
+.house .muted { color: var(--muted); } .house .warn, .house .cost .short { color: #ff9d7d; }
+.house-lore { color: var(--muted); font-size: 14px; text-align: center; text-shadow: 0 1px 3px #000; }
+.house-plank { display: grid; gap: 10px; padding: 14px 16px; border-radius: 14px; background: var(--slab); box-shadow: 0 0 0 2px var(--gold), inset 0 0 24px rgb(0 0 0 / 0.55), 0 8px 18px rgb(0 0 0 / 0.45); }
+.house-plank .block { border: 0; padding: 0; }
+.house-plank .cost { justify-content: center; }
+.house-plank:not(:has(*:not(div))) { display: none; }
+/* Thẻ giấy sẵn có vẫn chữ đậm trên nền sáng. */
+.house :where(.job, .study, .skill, .craft) { --ink: #33241a; --muted: #6d5a48; color: var(--ink); }
+.house :where(.job, .craft, .skill) h3, .house .study h3 { color: #5a3a1f; text-shadow: none; }
+.house .study { padding: 14px; border-radius: 14px; background: #f1dfb4; box-shadow: inset 0 0 0 3px #7a4a1c; }
+.house .study .warn, .house .craft .warn, .house .study .cost .short { color: #9a3412; }
+.house .tabs { justify-content: center; }
+.house .cols { align-items: start; }
+
+/* Lều Thủ Lĩnh: năm nghề là năm thẻ bài. */
+.house .craft-list { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; border: 0; padding: 0; }
+.house .craft-list > h3 { grid-column: 1 / -1; text-align: center; }
+.house.at-nha_chinh .cols { grid-template-columns: minmax(0, 1fr); }
+.house .craft-list .craft { flex-direction: column; align-items: center; justify-content: flex-start; text-align: center; }
+.house .craft-list .craft > .icon { width: 64px; height: 64px; object-fit: contain; }
+.house .craft-list .craft > div { flex: 0 0 auto; width: 100%; } .house .craft-list .gain { flex-direction: column; align-items: center; }
+.house details > summary { cursor: pointer; font-weight: 700; color: #ffd98a; }
+
+/* Hố trữ: chum và kệ. */
+.cellar { display: grid; gap: 14px; }
+.jars { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; padding: 0; list-style: none; }
+.jars li { --liquid: #e0793a; display: grid; justify-items: center; gap: 3px; text-align: center; font-size: 13px; }
+.jars li[data-resource="go"] { --liquid: #b0702e; } .jars li[data-resource="da"] { --liquid: #5f86c4; } .jars li[data-resource="quang"] { --liquid: #9a52d6; }
+.jar { display: grid; place-items: center; width: 104px; height: 128px; border: 3px solid var(--gold); border-top-width: 9px; border-radius: 18px 18px 46px 46px; background: linear-gradient(90deg, rgb(255 255 255 / 0.18), transparent 30% 75%, rgb(0 0 0 / 0.35)), linear-gradient(0deg, var(--liquid) var(--fill), rgb(20 12 7 / 0.88) var(--fill)); box-shadow: 0 10px 16px rgb(0 0 0 / 0.55); }
+.jar .icon { object-fit: contain; filter: drop-shadow(0 4px 3px rgb(0 0 0 / 0.75)); }
+.jars strong { font: 400 16px/1.4 var(--ten); color: #fff0c4; }
+.jars b { padding: 1px 10px; border-radius: 12px; background: #1f5a22; font-variant-numeric: tabular-nums; } .jars b.open { background: #8e2b1c; }
+.cellar h3 { text-align: center; }
+.shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 14px 8px; padding: 6px 10px 14px; border-bottom: 10px solid #6b4423; border-radius: 4px; box-shadow: 0 8px 14px rgb(0 0 0 / 0.5); }
+.house .shelf button { flex-direction: column; gap: 1px; padding: 8px 4px; border-radius: 12px; background: var(--slab); box-shadow: 0 0 0 1.5px var(--gold); color: var(--ink); line-height: 1.2; }
+.shelf .icon { object-fit: contain; } .shelf b { color: #ffc857; font: 400 17px/1.3 var(--ten); } .shelf strong { font-size: 13px; } .shelf small { color: var(--muted); }
+
+/* Bãi sản xuất: vầng tài nguyên. */
+.harvest, .rampart { display: grid; justify-items: center; gap: 14px; padding-top: 6px; text-align: center; }
+.harvest-orb { display: grid; place-content: center; justify-items: center; width: min(280px, 72vw); aspect-ratio: 1; border-radius: 50%; border: 6px double var(--gold); background: radial-gradient(circle, rgb(var(--glow) / 0.55), rgb(20 12 7 / 0.92) 70%); box-shadow: 0 0 50px rgb(var(--glow) / 0.45); }
+.harvest-orb .icon { object-fit: contain; filter: drop-shadow(0 6px 4px rgb(0 0 0 / 0.7)); }
+.harvest-orb strong { font: 400 clamp(30px, 6vw, 46px)/1.2 var(--ten); color: #fff0c4; text-shadow: 0 3px 0 #000; }
+.harvest-have b { color: #ffc857; font-size: 19px; }
+.house .yard-done { color: #b8f0b0; justify-content: center; }
+.harvest > .block { justify-items: center; border: 0; padding: 0; }
+
+/* Hàng rào và bia đá */
+.rampart-shield { display: grid; justify-items: center; align-content: center; width: 230px; height: 270px; background: linear-gradient(160deg, #8a5a2a, #2a1a0e); clip-path: polygon(50% 0, 100% 12%, 100% 60%, 50% 100%, 0 60%, 0 12%); text-shadow: 0 2px 3px #000; }
+.rampart-shield strong { font: 400 38px/1.3 var(--ten); color: #ffe7ad; }
+
+/* Lều Lá Thuốc: ảnh lều phủ rộng, bên dưới là hàng thương binh. */
+.house.at-benh_xa .ward-overview { border-radius: 14px; box-shadow: 0 0 0 2px var(--gold), 0 8px 18px rgb(0 0 0 / 0.5); min-height: 250px; }
+.house.at-benh_xa .ward { padding: 0; border: 0; }
+.house .ward-roster-title { color: #ffd98a; }
+.house .ward .ward-list li { background: var(--slab); border-color: var(--gold); }
+
+/* Trại luyện: sân tập tối, lính đứng giữa. */
+.house .drill .cost .short, .house .drill .warn { color: #ff9a80; }
+.house:has(.drill) .house-body { grid-template-columns: minmax(0, 1fr); }
+.house:has(.drill) aside { display: none; }
+.house .drill { --ember: #ffa537; align-content: start; padding: 14px; border-radius: 16px; background: rgb(24 16 11 / 0.9); box-shadow: 0 0 0 2px var(--gold), 0 10px 24px rgb(0 0 0 / 0.55); }
+.house .drill .job { --ink: #33241a; --muted: #6d5a48; }
+.house .drill .expand { grid-column: 1; }
+.house .expand .block { padding-top: 8px; border-top: 0; } .house .expand .block > h3 { display: none; }
+
+@media (max-width: 700px) {
+  .house-body { display: flex; flex-direction: column; overflow-y: auto; gap: 12px; }
+  .house-body > *, .house-body > aside > * { flex: none; }
+  .house-body > aside { display: contents; }
+  .house-body > main { flex: none; overflow: visible; order: 1; }
+  .house-art { order: 0; } .house-art img { max-height: 170px; }
+  .house-body > aside > .house-plank { order: 2; margin-bottom: 20px; }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .house > header { padding-block: 3px; } .house > header h2 { font-size: 17px; }
+  .house-body { grid-template-columns: minmax(230px, 280px) minmax(0, 1fr); padding-top: 8px; gap: 12px; }
+  .house-art img { max-height: 120px; }
+}
+@media (prefers-reduced-motion: reduce) { .house, .house-art img { animation: none !important; } }

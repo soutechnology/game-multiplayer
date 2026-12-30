@@ -1,4 +1,4 @@
-import { useEffect, useContext, useRef, useState, type ReactNode } from "react";
+import { useEffect, useContext, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { ratesPerHour, stockWithYard,
   BRANCH, BUILDING, BUILDINGS, FACTION_NAME, GROUND_NAME, NEW_BUILDING, PEOPLE, PRODUCER, POINTS, RESOURCES, RESOURCE_NAME, SIZE, SIZE_NAME, TIER, TIERS, TRAINING, safeStock, vaultHold,
   FLAME_NAME, flamesToStudy,
@@ -12,6 +12,7 @@ import { Tabs, duration, BoostContext, Cost, FactionContext, GatherContext, Icon
 import { SkillHead, SkillStage } from "./SkillStage.tsx";
 import { CraftPanel, Tidy } from "./CraftPanel.tsx";
 import { JobClock, JobLine } from "./JobLine.tsx";
+import { HouseStage } from "./HouseStage.tsx";
 import { People, listTroops, troopName } from "./PeoplePanel.tsx";
 import { TroopPicture } from "./TroopPicture.tsx";
 
@@ -42,36 +43,60 @@ export function BuildingPanel(props: Props) {
   const resource = PRODUCER[building];
   const { level } = camp.buildings[building];
   if (level === 0) return <NewBuilding {...props} />;
-  /** Việc chính làm ở nhà này. Có thêm phần nới nhà thì hai phần đứng cạnh nhau. */
-  const main = building === "benh_xa" ? <Ward {...props} />
+  /** Việc chính làm ở nhà này, mỗi nhà một kiểu. */
+  const main = building === "nha_chinh" ? <CraftPanel {...props}><People camp={camp} run={run} /></CraftPanel>
+    : isBarracks(building) ? <Training key={building} camp={camp} now={now} pace={props.pace} run={run} barracks={building} onStudy={() => { openTiers = true; props.onOpen("hoc_vien"); }}>{!info.single && <Expand {...props} now={now} />}</Training>
+    : building === "benh_xa" ? <><WardBeds camp={camp} outposts={props.outposts} /><Ward {...props} /></>
     : building === "hoc_vien" ? <Academy {...props} now={now} />
-    : building === "dai_tuong" ? <button className="primary" onClick={props.onLeaders}>Xem và rèn tướng</button>
+    : building === "dai_tuong" ? <Shrine use={info.use} onLeaders={props.onLeaders} />
     : building === "kho" ? <Store camp={camp} />
-    : resource ? (
-      <div className="block">
-        <section className="yard-overview" data-resource={resource}>
-          <div>
-            <span>{RESOURCE_NAME[resource]} mỗi giờ</span>
-            <strong><Icon name={resource} size={30} />{benefits(building, camp, level)[0]?.[1]}</strong>
-            <p>{info.use}</p>
-          </div>
-          <img src={`/web/nha/${building}.webp`} alt="" />
-        </section>
-        <Tidy camp={camp} pace={props.pace} run={run} />
-      </div>
-    )
-    : null;
+    : building === "tuong" ? <Rampart camp={camp} use={info.use} />
+    : resource ? <Harvest {...props} resource={resource} />
+    : <p className="house-lore">{info.use}</p>;
   return (
-    <Sheet title={building === "nha_chinh" ? `${info.name} · Bậc Trại ${marksOf(camp)}` : info.single ? info.name : `${info.name} · cỡ ${SIZE_NAME[level as 1]}`} icon={<img className="sheet-icon" src={`/cong_trinh/icon_${building}.webp`} alt="" />} onClose={onClose} wide={building === "hoc_vien"}>
-      {!isBarracks(building) && building !== "benh_xa" && building !== "hoc_vien" && !resource && <p className="muted">{info.use}</p>}
-      {building === "benh_xa" && <WardBeds camp={camp} outposts={props.outposts} />}
-      {building === "nha_chinh" && <CraftPanel {...props}><People camp={camp} run={run} /></CraftPanel>}
-      {isBarracks(building)
-        ? <Training key={building} camp={camp} now={now} pace={props.pace} run={run} barracks={building} onStudy={() => { openTiers = true; props.onOpen("hoc_vien"); }}>{!info.single && <Expand {...props} now={now} />}</Training>
-        : building === "hoc_vien" ? main
-        : main && !info.single ? <div className={building === "benh_xa" || resource ? "cols facility-layout" : "cols"}><div className="col">{main}</div><div className="col" ref={reveal}><Upgrade {...props} now={now} hideCurrent={Boolean(resource)} /></div></div>
-        : <>{main}{!info.single && <Upgrade {...props} now={now} />}</>}
-    </Sheet>
+    <HouseStage
+      building={building} onClose={onClose} size={info.single ? undefined : level}
+      title={building === "nha_chinh" ? `${info.name}, Bậc Trại ${marksOf(camp)}` : info.name}
+      plank={info.single || isBarracks(building) || building === "hoc_vien" ? null : <div ref={reveal}><Upgrade {...props} now={now} hideCurrent /></div>}
+    >
+      {main}
+    </HouseStage>
+  );
+}
+
+/** Lều thu hoạch: con số mỗi giờ thật to và một nút thu. */
+function Harvest({ building, camp, pace, run, resource }: Props & { resource: (typeof RESOURCES)[number] }) {
+  return (
+    <div className="harvest">
+      <p className="house-lore">{BUILDING[building].use}</p>
+      <div className="harvest-orb" data-resource={resource}>
+        <Icon name={resource} size={88} />
+        <strong>{benefits(building, camp, camp.buildings[building].level)[0]?.[1]}</strong>
+        <span>{RESOURCE_NAME[resource]} mỗi giờ</span>
+      </div>
+      <p className="harvest-have">Đang có <b>{num(Math.floor(stockWithYard(camp, resource)))}</b></p>
+      <Tidy camp={camp} pace={pace} run={run} />
+    </div>
+  );
+}
+
+/** Hàng rào: tấm khiên ghi độ bền. */
+function Rampart({ camp, use }: { camp: CampState; use: string }) {
+  return (
+    <div className="rampart">
+      <div className="rampart-shield"><Icon name="phong_thu" size={72} /><strong>{benefits("tuong", camp, camp.buildings.tuong.level)[0]?.[1]}</strong><span>Độ bền của rào</span></div>
+      <p className="house-lore">{use}</p>
+    </div>
+  );
+}
+
+/** Đá Khắc Tên: bia đá gọi các tướng. */
+function Shrine({ use, onLeaders }: { use: string; onLeaders: () => void }) {
+  return (
+    <div className="rampart">
+      <p className="house-lore">{use}</p>
+      <button className="stone" onClick={onLeaders}><Icon name="tuong" size={30} />Xem và rèn tướng</button>
+    </div>
   );
 }
 
@@ -82,34 +107,41 @@ function useReveal(on?: boolean) {
   return ref;
 }
 
-/** Của đang được giữ và đang hở, rồi tới vật liệu cùng nơi lấy từng thứ. */
+/** Hầm trữ: mỗi tài nguyên một chum, mực trong chum là phần đã được che, phần hở ghi trên thẻ đỏ. Vật liệu xếp trên kệ. */
 function Store({ camp }: { camp: CampState }) {
   const gather = useContext(GatherContext);
   return (
-    <div className="block">
-      <h3>Của được giữ</h3>
-      <p className="muted">Phần được giữ không bị cướp và không bị thiên tai làm hỏng. Phần hở thì có thể mất.</p>
-      {RESOURCES.map((r) => {
-        const [have, safe] = [Math.floor(stockWithYard(camp, r)), Math.floor(safeStock(camp, r))];
-        return <p key={r} className="gain"><span><Icon name={r} size={20} /> {RESOURCE_NAME[r]}: giữ {num(Math.min(have, safe))} / {num(safe)}</span><b>{have > safe ? `hở ${num(have - safe)}` : "an toàn"}</b></p>;
-      })}
-      <h3>Vật liệu</h3>
-      <p className="muted">Để luyện quân đặc biệt. Bấm vào một thứ để tìm mỏ gần nhất. Vật liệu trong trại không ai cướp được.</p>
-      <div className="choices goods">
-        {MATERIALS.map((m) => <button key={m} onClick={() => gather(m)}><Icon name={m} size={40} />{GOOD_NAME[m]}<b>{num(Math.floor(stockOf(camp, m)))}</b><small>{homeOf(m)}</small></button>)}
+    <div className="cellar">
+      <ul className="jars">
+        {RESOURCES.map((r) => {
+          const [have, safe] = [Math.floor(stockWithYard(camp, r)), Math.floor(safeStock(camp, r))];
+          return (
+            <li key={r} data-resource={r}>
+              <div className="jar" style={{ "--fill": `${Math.min(100, (have / Math.max(safe, 1)) * 100)}%` } as CSSProperties}><Icon name={r} size={54} /></div>
+              <strong>{RESOURCE_NAME[r]}</strong>
+              <span>Giữ {num(Math.min(have, safe))} / {num(safe)}</span>
+              <b className={have > safe ? "open" : ""}>{have > safe ? `Hở ${num(have - safe)}` : "An toàn"}</b>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="house-lore">Phần trong chum không bị cướp và không bị thiên tai làm hỏng. Phần hở thì có thể mất.</p>
+      <h3>Kệ vật liệu</h3>
+      <div className="shelf">
+        {MATERIALS.map((m) => <button key={m} className="dk" onClick={() => gather(m)}><Icon name={m} size={52} /><b>{num(Math.floor(stockOf(camp, m)))}</b><strong>{GOOD_NAME[m]}</strong><small>{homeOf(m)}</small></button>)}
       </div>
+      <p className="house-lore">Vật liệu dùng luyện quân đặc biệt, không ai cướp được. Bấm vào một thứ để tìm mỏ gần nhất.</p>
     </div>
   );
 }
 
-/** Nhà chưa có hoặc đang dựng. */
+/** Nhà chưa có hoặc đang dựng: bãi đất trống với bóng mờ của nhà sắp dựng. */
 function NewBuilding(props: Props) {
   const { name, use } = BUILDING[props.building];
   return (
-    <Sheet title={name} icon={<img className="sheet-icon" src={`/cong_trinh/icon_${props.building}.webp`} alt="" />} onClose={props.onClose}>
-      <p className="muted">{use}</p>
-      <BuildSteps {...props} />
-    </Sheet>
+    <HouseStage building={props.building} title={name} size={0} onClose={props.onClose}>
+      <div className="house-plank"><p>{use}</p><BuildSteps {...props} /></div>
+    </HouseStage>
   );
 }
 
