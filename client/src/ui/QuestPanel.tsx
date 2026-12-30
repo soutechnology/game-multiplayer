@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { GOODS, CRAFT, CRAFTS, DAILY_GOAL, DAILY_REWARD, dailyClaimed, dailyReady, pointsToday, rewardBag, CHAPTERS, questDone, questProgress, questReward, openChapters, type CampState, type Goods, type Quest, EVENT_GOAL, eventBag, eventDay, eventReady, HOMESTEAD, homesteadReady, nextStep, eventsFor, type EventView, isHunt } from "@game/shared";
+import { GOODS, CRAFT, CRAFTS, DAILY_GOAL, DAILY_REWARD, dailyClaimed, dailyReady, pointsToday, rewardBag, CHAPTERS, questDone, questProgress, questReward, openChapters, type CampState, type Goods, type Quest, EVENT_GOAL, eventBag, eventDay, eventReady, HOMESTEAD, homesteadReady, nextStep, eventsFor, type EventView, isHunt, INNER_TASKS, INNER_TASK_IDS, innerClaimed, innerDone, innerReady } from "@game/shared";
 import { Icon, Prize, Progress, Sheet, num, type Run } from "./common.tsx";
 import "./questBook.css";
 
@@ -17,7 +17,7 @@ export function QuestPanel({ camp, pace, run, onGo, onClose }: { camp: CampState
   const waiting: Record<Page, boolean> = {
     chinh: CHAPTERS.slice(0, open).some((c) => c.quests.some((q) => !camp.claimed.includes(q.id) && questDone(camp, q))),
     khai_hoang: homesteadReady(camp),
-    hom_nay: CRAFTS.some((id) => dailyReady(camp, id, pace)),
+    hom_nay: CRAFTS.some((id) => dailyReady(camp, id, pace)) || INNER_TASK_IDS.some((id) => innerReady(camp, id, pace)),
     su_kien: events.some(eventReady),
   };
   // Mở ở trang đang có thưởng chờ nhận, không có thì ở việc chính.
@@ -158,6 +158,20 @@ function Daily({ camp, pace, run }: { camp: CampState; pace: number; run: Run })
           action={dailyReady(camp, id, pace) && <Claim onClick={() => void run({ t: "claim_daily", craft: id })} />}
         />
       ))}
+      <h3>Việc vòng trong</h3>
+      <p className="muted">Cần vào được Biên viễn trở vào. Mỗi việc thưởng một lần một ngày.</p>
+      {INNER_TASK_IDS.map((id) => {
+        const { title, note, need, trips, minutes } = INNER_TASKS[id];
+        return (
+          <div key={id}>
+            <Task
+              title={title} note={note} have={innerDone(camp, id, pace)} need={need} claimed={innerClaimed(camp, id, pace)}
+              action={innerReady(camp, id, pace) && <Claim onClick={() => void run({ t: "claim_inner", task: id })} />}
+            />
+            <Prize bag={rewardBag(camp, trips)} minutes={minutes} />
+          </div>
+        );
+      })}
     </section>
   );
 }

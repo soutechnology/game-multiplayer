@@ -5,6 +5,7 @@ import { SEASON_WEEKS, seasonWeek, serverWeek } from "./nature.ts";
 import { tripsToBag, type CampState } from "./camp.ts";
 import type { GearKind, GearOdds, Grade } from "./gear.ts";
 import type { March, Point } from "./geometry.ts";
+import type { Ring } from "./war.ts";
 
 /** Năm trùm của mùa 1, theo docs/kich-ban-mua-1.md. Mã trùng với gói hình trum_<mã>. */
 export const BOSSES = ["tuong_canh_nut", "co_muoi", "cua_ganh_cho", "song_tuong_bun", "nguoi_giu_day"] as const;
@@ -82,11 +83,14 @@ export const BOSS_RULE = {
 export const BOSS_REWARD = { trips: 1.5, minutes: 60, shards: { su_thi: 10, huyen_thoai: 5 } as Record<Rarity, number> } as const;
 
 /**
- * Trùm dạo: tàn ảnh của hai trùm vòng ngoài, ra hằng ngày để lúc chờ trùm thứ Bảy vẫn có cái đánh.
+ * Trùm dạo: tàn ảnh của bốn trùm, ra hằng ngày để lúc chờ trùm thứ Bảy vẫn có cái đánh.
  * Máu chỉ bằng phần hp của trùm thật, thưởng nhỏ, mỗi lượt một lần, không có trang bị và Điểm Triều.
  */
-export const ROAM = { bosses: ["tuong_canh_nut", "co_muoi"] as readonly Boss[], hp: 0.4, trips: 0.5, minutes: 15, shards: { su_thi: 3, huyen_thoai: 1 } as Record<Rarity, number> } as const;
+export const ROAM = { bosses: ["tuong_canh_nut", "co_muoi"] as readonly Boss[], inner: ["cua_ganh_cho", "song_tuong_bun"] as readonly Boss[], hp: 0.4, trips: 0.5, minutes: 15, shards: { su_thi: 3, huyen_thoai: 1 } as Record<Rarity, number> } as const;
 export const bossName = (boss: Boss, mini?: boolean): string => (mini ? `Tàn ảnh ${BOSS[boss].name}` : BOSS[boss].name);
+
+/** Tàn ảnh ở vành sâu chỉ ra khi vành đó đã mở. */
+export const ROAM_NEEDS: Partial<Record<Boss, Ring>> = { cua_ganh_cho: "day_can", song_tuong_bun: "ron_nuoc" };
 
 /** Mỗi trùm rớt một loại trang bị, ai đủ điều kiện nhận thưởng cũng được một món. null: người chơi tự chọn loại. */
 export const BOSS_GEAR: Record<Boss, GearKind | null> = { tuong_canh_nut: "giap", co_muoi: "bua", cua_ganh_cho: null, song_tuong_bun: "vu_khi", nguoi_giu_day: null };
@@ -140,7 +144,10 @@ export function roamSlots(day: number, openedAt: number, pace: number, hours: re
   const week = Math.floor((day + 3) / 7) - Math.floor((gameDay(openedAt, pace) + 3) / 7) + 1;
   if (week < 1 || (day % 7 === 2 && bossSlots(week, openedAt, pace, [12]).length)) return [];
   // Đổi con theo giờ và theo ngày, để hôm sau cùng giờ gặp con khác.
-  return hours.map((hour, i) => ({ boss: ROAM.bosses[(day + i) % ROAM.bosses.length]!, week, key: `dao:${day}:${hour}`, at: slotAt(day, hour, pace), mini: true }));
+  // Mỗi giờ hai lượt: một con ở vòng ngoài và một con ở vành sâu.
+  return hours.flatMap((hour, i): BossSlot[] => [ROAM.bosses, ROAM.inner].map((list, deep) => (
+    { boss: list[(day + i) % list.length]!, week, key: `dao:${day}:${hour}${deep ? ":sau" : ""}`, at: slotAt(day, hour, pace), mini: true }
+  )));
 }
 /** Các lượt sắp mở của cả trùm thứ Bảy lẫn trùm dạo. */
 export function nextBosses(now: number, openedAt: number, pace: number, { gio, gio_dao }: Pick<BossSetting, "gio" | "gio_dao">, count = 3): BossSlot[] {

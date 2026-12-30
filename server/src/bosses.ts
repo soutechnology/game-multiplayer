@@ -1,6 +1,6 @@
 import { randomInt, randomUUID } from "node:crypto";
 import {
-  BOSS, BOSS_GEAR, BOSS_REWARD, MOVE_ORDER, BOSS_RULE, ROAM, FACTIONS, FLAG, GENERAL_LEVEL, RESOURCES, AIR_REFUSAL, averageStrength, bossBeat, bossDown, bossEarned, bossLeft, bossSlots, nextBosses, roamSlots, gameDay, bossSupplied, bossTripCost, campForce, campRow, campScale, createMarch, dropGear, gearShare, facesHit, facesNeeded, giveExp, heardAll, isAirborne, isFleet, isHungry, legsLeft, marchAt, newBossFight, openFace,
+  BOSS, BOSS_GEAR, BOSS_REWARD, MOVE_ORDER, BOSS_RULE, ROAM, ROAM_NEEDS, countInner, FACTIONS, FLAG, GENERAL_LEVEL, RESOURCES, AIR_REFUSAL, averageStrength, bossBeat, bossDown, bossEarned, bossLeft, bossSlots, nextBosses, roamSlots, gameDay, bossSupplied, bossTripCost, campForce, campRow, campScale, createMarch, dropGear, gearShare, facesHit, facesNeeded, giveExp, heardAll, isAirborne, isFleet, isHungry, legsLeft, marchAt, newBossFight, openFace,
   parseTroop, pathLength, pay, serverWeek, stillWaiting, tideOf, rewardBag, addTroops, countTroops, canPay,
   type Boss, type BossFight, type BossPart, type BossSquad, type BossView, type BossesView, type Command, type Faction, type March, type Point, type Task, type Troops, tuning } from "@game/shared";
 import { bossStops } from "./bossStops.ts";
@@ -266,12 +266,17 @@ export class Bosses {
     if (bat) {
       for (const s of [...bossSlots(Math.max(1, serverWeek(now, openedAt, pace)), openedAt, pace, gio), ...roamSlots(gameDay(now, pace), openedAt, pace, gio_dao)]) {
         // Máy chủ tắt qua giờ mở thì bỏ lượt đó, vì không ai được báo trước.
-        if (now >= s.at - this.span(BOSS_RULE.notice) && now < s.at && s.at > openedAt) list.push({ ...s, slot: `${s.key}:${s.at}` });
+        if (now >= s.at - this.span(BOSS_RULE.notice) && now < s.at && s.at > openedAt && this.roamOpen(s)) list.push({ ...s, slot: `${s.key}:${s.at}` });
       }
     }
     if (call && now - call.luc < STALE_CALL) list.push({ boss: call.trum, key: `thu:${call.luc}`, slot: `thu:${call.luc}`, at: now + this.span(BOSS_RULE.callNotice) });
     return list.flatMap((s) => (BOSS[s.boss].world ? [null] : [...FACTIONS]).map((faction) => ({ ...s, faction }))).filter((s) => !this.opened.has(`${s.slot}:${s.faction}`));
   }
+
+  private roamOpen = (s: { boss: Boss; at: number; mini?: true }): boolean => {
+    const ring = s.mini && ROAM_NEEDS[s.boss];
+    return !ring || this.world.sites.ringOpensAt[ring] <= s.at;
+  };
 
   /** Những người còn hay vào chơi, tính cho một phe hoặc cả thế giới. */
   active = (faction: Faction | null, now: number) => [...this.world.players.values()].filter((p) => (faction === null || p.faction === faction)
@@ -420,6 +425,8 @@ export class Bosses {
         reward = { bag: rewardBag(camp, trips), minutes, shards, gear, moveOrders };
         pay(camp, reward.bag, 1);
         camp.speedupMinutes += minutes;
+        // Tượng Canh Nứt đứng ở vùng nhà, bốn trùm kia ở vòng trong.
+        if (b.boss !== "tuong_canh_nut") countInner(camp, "trum", this.world.pace);
         camp.moveOrders += moveOrders;
         camp.leaders.shards.su_thi += shards.su_thi;
         camp.leaders.shards.huyen_thoai += shards.huyen_thoai;
@@ -555,7 +562,7 @@ export class Bosses {
     const fighters = this.squads();
     return {
       list: [...this.live.values()].filter((b) => !b.result).map((b) => ({ b, view: this.common(b, now, new Set(fighters.get(b.id)?.map(([p]) => p.id)).size) })),
-      next: this.setting.bat ? nextBosses(now, this.world.openedAt, this.world.pace, this.setting).map(({ boss, at, mini }) => ({ boss, at, mini })) : [],
+      next: this.setting.bat ? nextBosses(now, this.world.openedAt, this.world.pace, this.setting, 6).filter((s) => this.roamOpen(s)).slice(0, 3).map(({ boss, at, mini }) => ({ boss, at, mini })) : [],
       points: this.points(),
       odds: this.setting.ti_le,
     };

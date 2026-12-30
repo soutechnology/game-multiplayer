@@ -358,16 +358,25 @@ export const BEAST: Record<Beast, CombatStats & { name: string; like: Branch; sp
   cua_dat: { name: "Cua đất", like: "cuoi_mai", sprite: "o_cua_dat", attack: 44, rate: 0.5, armor: 10, pierce: 8, hp: 300 },
   thu_gio: { name: "Thú gió", like: "cuoi_gio", sprite: "o_thu_gio", attack: 17, rate: 2, armor: 0, pierce: 3, hp: 300 },
 };
-/** Số con và bậc của bầy thú cấp 1 đến 15. */
+/** Bầy ở vùng nhà và Đám Cướp Đói cao nhất tới cấp này. Các cấp trên chỉ có ở ba vành trong. */
+export const HOME_BEAST_MAX = 15;
+/** Số con và bậc của bầy thú cấp 1 đến 40. */
 export const BEAST_LEVELS: readonly (readonly [count: number, tier: Tier])[] = [
   [20, 1], [50, 1], [90, 1], [150, 1], [220, 1], [240, 2], [320, 2], [420, 2], [540, 2], [680, 2],
   [840, 2], [820, 3], [980, 3], [1160, 3], [1360, 3],
+  // Biên viễn: cấp 16 đến 25.
+  [1600, 3], [1900, 3], [2200, 3], [2500, 3], [2800, 3], [2600, 4], [2900, 4], [3200, 4], [3600, 4], [4000, 4],
+  // Đáy cạn: cấp 26 đến 35.
+  [4400, 4], [4800, 4], [5200, 4], [5600, 4], [6000, 4], [5500, 5], [6000, 5], [6500, 5], [7000, 5], [7500, 5],
+  // Rốn Nước: cấp 36 đến 40, thường phải đánh hội đồng.
+  [8500, 5], [9500, 5], [10500, 5], [11500, 5], [12500, 5],
 ];
 /** Thưởng thắng bầy cấp 1. Mỗi cấp thêm rich phần tài nguyên của cấp 1, điểm nghề và kinh nghiệm tăng thêm growth mỗi cấp. Lần đầu hạ một cấp mới được gấp đôi tài nguyên và thêm firstMinutes phút. */
-export const BEAST_REWARD = { trips: 0.12, minutes: 2, share: { luong: 0.6, go: 0.4 } as Partial<Bag>, rich: 0.9, growth: 0.25, firstMinutes: 5 } as const;
+export const BEAST_REWARD = { trips: 0.12, minutes: 2, share: { luong: 0.6, go: 0.4 } as Partial<Bag>, rich: 0.9, innerRich: 0.5, growth: 0.25, firstMinutes: 5 } as const;
 /** Phần thưởng của một bầy. scale: nhân vào điểm nghề và kinh nghiệm tướng. */
 export const beastReward = (level: number, first: boolean) => ({
-  trips: BEAST_REWARD.trips * (1 + (level - 1) * BEAST_REWARD.rich) * (first ? 2 : 1),
+  // Trên cấp vùng nhà, mỗi cấp thêm ít hơn để bầy vòng trong không làm lạm phát tài nguyên.
+  trips: BEAST_REWARD.trips * (1 + (Math.min(level, HOME_BEAST_MAX) - 1) * BEAST_REWARD.rich + Math.max(0, level - HOME_BEAST_MAX) * BEAST_REWARD.innerRich) * (first ? 2 : 1),
   minutes: BEAST_REWARD.minutes + Math.floor(level / 3) + (first ? BEAST_REWARD.firstMinutes : 0),
   scale: 1 + (level - 1) * BEAST_REWARD.growth,
 });
@@ -388,6 +397,11 @@ export const huntCentre = (scale: number, best: number) => Math.max(campCentre(s
 /** Cấp bầy lớn nhất được phép đánh: hơn bầy lớn nhất đã hạ một cấp. Trại lớn được mở sẵn tới mức vừa sức. */
 export const huntLimit = (scale: number, best: number) => Math.max(best + 1, campCentre(scale));
 
+/** Cấp bầy thấp nhất và cao nhất của từng vành trong, theo docs/ban-do.md. */
+export const RING_BEASTS = { bien_vien: [16, 25], day_can: [26, 35], ron_nuoc: [36, 40] } as const;
+/** Ô trung bình cho mỗi bầy ở từng vành trong. */
+export const RING_TILES_PER_BEAST = { bien_vien: 220, day_can: 220, ron_nuoc: 300 } as const;
+
 /** Cấp của một chỗ theo trại gần nhất. keep và roll là hai số ngẫu nhiên cố định của chỗ đó, từ 0 tới dưới 1. */
 export function nearbyLevel(kind: "beast" | "node", base: number, scale: number, best: number, keep: number, roll: number): number {
   if (kind === "node") {
@@ -396,7 +410,7 @@ export function nearbyLevel(kind: "beast" | "node", base: number, scale: number,
   }
   if (scale < NEARBY.from && best < NEARBY.proven) return base;
   const [from, count] = keep < NEARBY.weak ? [-3, 2] : keep >= 1 - NEARBY.strong ? [2, 2] : [-1, 3];
-  return Math.max(1, Math.min(BEAST_LEVELS.length, huntCentre(scale, best) + from + Math.floor(roll * count)));
+  return Math.max(1, Math.min(HOME_BEAST_MAX, huntCentre(scale, best) + from + Math.floor(roll * count)));
 }
 
 /**

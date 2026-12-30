@@ -1,10 +1,10 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { CRAFTS, dailyReady, yardReady, eventsFor, eventReady, beastStats, type Origin,
+import { CRAFTS, INNER_TASK_IDS, innerReady, dailyReady, yardReady, eventsFor, eventReady, beastStats, type Origin,
   BEAST, BEAST_LEVELS, BOSS, BRANCH, BRANCHES, FACTION_NAME, FLAME_NAME, HOME_LAND, PEOPLE, POINTS, RESOURCES, RESOURCE_NAME, GOOD_NAME, REGIONAL_TRAINING, goodPoints, isMaterial, REGION, regionsWith,
   NEW_BUILDING, TECH, BUILDINGS, atMaxSize, campPower, canPay, countTroops, currentQuest, homesteadReady, soldiersTotal, foodHoursLeft, freeBuilders, helpsLeft, homeFaction, isPassable, toHelp, marchAt, marksOf, isStanding, nextDemob, questDone, questProgress, ratesPerHour, statsOf, tuning, upgradeBlocked, walkableFrom, worldDay,
   exempt, foodCut, fullMealHours, isShort, isThrifty, regionCenter,
   NAVY, RING, SHIPS, isAirborne, isFlyer, isPromotion, Tile, cargoCount, cargoRoom, isFleet, isSolo, isShip, parseTroop, regionAt, campRow, facePoint, isWarLand, ringAt, safeUntil, shoreReach, shoreShooters,
-  beastSide, campScale, ALPHA, huntLimit, campForce, fight, groundAt, isHungry, leadSide, BUILDING, levelRow,
+  beastSide, campScale, ALPHA, huntLimitAt, campForce, fight, groundAt, isHungry, leadSide, BUILDING, levelRow,
   isOfficer,
   type Wharf, type AllyState, type Bag, type BandView, type Report, type BattleEnd, type BattleView, lossReason, type BossView, bossName, type Building, type CampState, type Channel, type FlagView, type General, type OtherEntity, type Outpost, type OwnUnit, type PlayerInfo, type PassView, type Quest, type Ring, RINGS, type Faction, PASS_NAME, passesBefore, type Region, type SiegeView, type Site, type SpiralView, type TributeView, type Troops, type Good, } from "@game/shared";
 import { audio, roarOf } from "./fx/audio.ts";
@@ -634,7 +634,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
   const mission = panel?.kind === "dispatch" ? panel.mission : null;
   const [toX, toY] = mission?.siege ? facePoint(sieges.flatMap(({ id, x, y }) => (id === mission.siege!.id && x !== undefined ? [{ x, y: y! }] : []))[0] ?? player.camp, mission.siege.face) : panel?.kind === "dispatch" ? [panel.target.x, panel.target.y] : [0, 0];
 
-  const questReady = Boolean(quest && questDone(camp, quest)) || homesteadReady(camp) || CRAFTS.some((id) => dailyReady(camp, id, pace)) || eventsFor(camp, Date.now()).some(eventReady);
+  const questReady = Boolean(quest && questDone(camp, quest)) || homesteadReady(camp) || CRAFTS.some((id) => dailyReady(camp, id, pace)) || INNER_TASK_IDS.some((id) => innerReady(camp, id, pace)) || eventsFor(camp, Date.now()).some(eventReady);
   /** Các mục ít bấm hơn, mở từ nút Thêm. */
   const others: { name: string; icon: Parameters<typeof Icon>[0]["name"]; dot?: boolean; open: () => void }[] = [
     { name: "Thùng đồ", icon: "kho_do", open: () => setPanel({ kind: "bag" }) },
@@ -1086,7 +1086,7 @@ function TargetCard({ spiral, passes, seasonEndsAt, rings, target, site, flag, c
   if (site?.kind === "beast") {
     const [herd, tier] = BEAST_LEVELS[site.level - 1]!;
     const count = site.alpha ? herd * ALPHA.troops : herd;
-    const limit = huntLimit(campScale(camp), camp.stats.bestBeast);
+    const limit = huntLimitAt(campScale(camp), camp.stats.bestBeast, site.x, site.y);
     const locked = !site.alpha && !site.bandit && !site.busy && site.level > limit;
     const { like } = BEAST[site.beast];
     return (

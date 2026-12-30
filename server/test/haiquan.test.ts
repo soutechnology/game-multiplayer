@@ -371,7 +371,7 @@ describe("tướng", () => {
   it("dẫn quân đi đánh thú: được kinh nghiệm, mảnh. Thua thì mất máu", async () => {
     const [first] = await crowd(1, ["ChuTuong", "lam_uoc"]) as [Device];
     const { terrain, seed, radius } = await terrainNow();
-    const [beast, other] = new Sites(terrain, seed, radius, 1).near(0, 520, 120).filter((s) => s.content.kind === "beast" && !s.alpha && terrain.onMainland(s.x, s.y));
+    const [beast, other] = new Sites(terrain, seed, radius, 1).near(0, 520, 120).filter((s) => s.content.kind === "beast" && !s.alpha && !ringAt(s.x, s.y) && terrain.onMainland(s.x, s.y));
     const leaders = { chief: "kieu_thanh_moc" };
     let [strong, weak] = ["", ""];
     await reboot(async () => {
