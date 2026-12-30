@@ -5,7 +5,8 @@ import {
   type Goods as GoodsBag, type CampState, type PlayerInfo, type Good, type TradeState, type TradeView, type Trader, type TributeView,
 } from "@game/shared";
 import { Confirm, listBag } from "./AlliancePanel.tsx";
-import { Cost, Icon, Sheet, Slider, duration, num, type Run } from "./common.tsx";
+import { SceneStage } from "./SceneStage.tsx";
+import { Cost, Icon, Slider, duration, num, type Run } from "./common.tsx";
 import { Select } from "./Select.tsx";
 
 /** Có việc cần người chơi quyết: hiệp định đang thiếu hàng. */
@@ -23,7 +24,7 @@ export function TradePanel(props: Props) {
   const { trade, camp, now, onClose } = props;
   const [tab, setTab] = useState<Tab>(tradeCalls(trade) ? "cua_toi" : "cho");
   return (
-    <Sheet title="Chợ rao vặt" icon={<Icon name="giao_thuong" size={52} />} onClose={onClose} wide>
+    <SceneStage scene="bazaar" title="Chợ rao vặt" icon="giao_thuong" onClose={onClose}>
       <div className="tabs" role="tablist">
         {(Object.keys(TABS) as Tab[]).map((t) => (
           <button key={t} role="tab" aria-selected={t === tab} className={t === tab ? "on" : ""} onClick={() => setTab(t)}>{TABS[t]}</button>
@@ -36,7 +37,7 @@ export function TradePanel(props: Props) {
         {tab === "dat" && <OfferForm {...props} onDone={() => setTab("cua_toi")} />}
         {tab === "cua_toi" && <Mine {...props} />}
       </div>
-    </Sheet>
+    </SceneStage>
   );
 }
 

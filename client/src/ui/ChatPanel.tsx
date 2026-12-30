@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { CHAT, marksOf, type AllyState, type CampState, type Channel, type ChatGroup, type ChatLine, type PlayerInfo } from "@game/shared";
 import { Confirm } from "./AlliancePanel.tsx";
-import { Icon, Sheet, type Run } from "./common.tsx";
+import { SceneStage } from "./SceneStage.tsx";
+import { Icon, type Run } from "./common.tsx";
 
 const time = new Intl.DateTimeFormat("vi-VN", { hour: "2-digit", minute: "2-digit" });
 
@@ -49,7 +50,7 @@ export function ChatPanel(props: Props) {
     </button>
   );
   return (
-    <Sheet title="Trò chuyện" icon={<Icon name="thu" size={52} />} onClose={onClose} wide>
+    <SceneStage scene="hearth" title="Trò chuyện" icon="thu" onClose={onClose}>
       <div className="tabs" role="tablist">
         {tab("the_gioi", "Thế giới")}{tab("lien_minh", "Liên minh")}{groups.map((g) => tab(g.id, g.name))}
         {groups.length < CHAT.maxGroups && <button className={creating ? "on" : ""} onClick={() => setCreating(true)}>+ Nhóm</button>}
@@ -61,7 +62,7 @@ export function ChatPanel(props: Props) {
           {blocked.map((b) => <div key={b.id} className="line"><div>{b.name}</div><button onClick={() => run({ t: "block", player: b.id, on: false })}>Bỏ chặn</button></div>)}
         </details>
       )}
-    </Sheet>
+    </SceneStage>
   );
 }
 
