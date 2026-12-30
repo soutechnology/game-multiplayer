@@ -375,6 +375,8 @@ export interface OtherEntity {
   until: number;
   /** Trận đang đánh, để người đứng xem cũng thấy hai bên và số quân. foeId: đạo bên kia. */
   duel?: { foeId: string; foe: Foe; since: number; until: number; battle: BattleView };
+  /** Đạo đang đứng ở cửa ải: phần quân còn đứng và số lính bị thương, để người xung quanh thấy đạo đó mất máu. */
+  siege?: { health: number; hurt: number };
   /** Máu (phần quân còn đứng) và thể lực của đạo, chỉ gửi cho người đang đánh đạo này. */
   vitals?: { health: number; vigor: Meter };
   /** Chỉ có ở trại: Bậc Trại, giờ hết được che chở, và trại có đang bị vây hay bị chiếm. */

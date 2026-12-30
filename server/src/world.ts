@@ -3247,7 +3247,7 @@ export class World {
   };
 
   private describe(unit: Unit, { id: owner, name, faction }: Player, now: number): OtherEntity {
-    const base = { id: unit.id, kind: unit.kind as UnitKind, name, faction, tag: this.alliances.of(owner)?.tag ?? null, at: now, ...(unit.army && !unit.army.ferry && { look: mainBranch(unit.army) }), ...(unit.army?.ferry && { hull: Math.round((unit.army.ferry.hp / unit.army.ferry.max) * 100) / 100 }), ...(unit.army?.leaders && { leader: unit.army.leaders.chief }), ...(unit.army && isSolo(unit.army) && { solo: true as const }), ...duelOf(unit.army) };
+    const base = { id: unit.id, kind: unit.kind as UnitKind, name, faction, tag: this.alliances.of(owner)?.tag ?? null, at: now, ...(unit.army && !unit.army.ferry && { look: mainBranch(unit.army) }), ...(unit.army?.ferry && { hull: Math.round((unit.army.ferry.hp / unit.army.ferry.max) * 100) / 100 }), ...(unit.army?.leaders && { leader: unit.army.leaders.chief }), ...(unit.army && isSolo(unit.army) && { solo: true as const }), ...duelOf(unit.army), ...(!unit.march && siegeOf(unit.army)) };
     if (!unit.march) return { ...base, x: unit.x, y: unit.y, vx: 0, vy: 0, until: now };
     const { x, y, vx, vy, segmentEndsAt, halted } = marchAt(unit.march, now);
     // Lẻ hơn một phần trăm ô thì mắt không thấy, mà số dài làm tin nặng thêm một phần tư.
@@ -3277,6 +3277,13 @@ export class World {
 /** Đạo đang làm gì, để biết thể lực lên hay xuống nhanh chừng nào. */
 const exertion = ({ task }: StoredArmy, march: Unit["march"], resting: boolean, now: number, recover: number): Exertion =>
   march ? (marchAt(march, now).halted ? { recover } : { march: march.speed }) : task.kind === "duel" || (task.kind === "fight" && task.until !== null) ? { fighting: true } : { resting, recover };
+
+function siegeOf(army: StoredArmy | null): Pick<OtherEntity, "siege"> {
+  if (army?.task.kind !== "pass" || army.task.since === null) return {};
+  const fit = countTroops(army.troops);
+  const hurt = countTroops(army.wounded);
+  return { siege: { health: fit / Math.max(1, fit + hurt), hurt } };
+}
 
 function vitalsOf(army: StoredArmy | null): Pick<OtherEntity, "vitals"> {
   if (!army) return {};

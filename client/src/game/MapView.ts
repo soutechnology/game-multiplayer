@@ -247,7 +247,7 @@ export class MapView {
   /** Ngón tay đang đè lên một đạo của mình. held: đã giữ đủ lâu, đang kéo đạo đó đi. */
   private press: { pointer: number; unit: OwnUnit; x: number; y: number; from: { x: number; y: number }; timer: number; held: boolean } | null = null;
   private readonly gates = new Map<string, GateSite>();
-  /** Đạo của mình đang đứng ở ải: số lính khỏe lần trước, để biết vừa trúng đợt tên. */
+  /** Đạo đang đứng ở ải: số lính lần trước, để biết vừa trúng đợt tên. */
   private readonly besiegers = new Map<string, { fit: number; strike: number; at: number }>();
   /** Nhịp ra đòn gần nhất của từng đạo đang công ải. */
   private readonly strikes = new Map<string, number>();
@@ -1483,8 +1483,14 @@ export class MapView {
       if (boss) strikeBoss(actor, at, boss, seconds);
       else if (gate) {
         const { dx, dy } = line(gate);
-        actor.fight(at.x, at.y + dy / TILE_H, dx, seconds, { flow: 1, start: 1, end: 0, lost: 0, sinceStrike: Infinity, strike: 0 });
-        actor.setVitals(other.vitals?.health ?? null, null);
+        const { health, hurt } = other.siege ?? { health: 1, hurt: 0 };
+        const last = this.besiegers.get(other.id) ?? { fit: hurt, strike: 0, at: -Infinity };
+        // fit ở đây giữ số lính bị thương lần trước của đạo người khác.
+        const lost = Math.max(0, hurt - last.fit);
+        const next = { fit: hurt, strike: last.strike + (lost ? 1 : 0), at: lost ? seconds : last.at };
+        this.besiegers.set(other.id, next);
+        actor.fight(at.x, at.y + dy / TILE_H, dx, seconds, { flow: health, start: 1, end: 0, lost, sinceStrike: seconds - next.at, strike: next.strike });
+        this.popLoss(other.id, actor, lost, hurt / Math.max(0.001, 1 - health), seconds);
         this.strikeGate(other.id, actor, gate, boost, seconds);
       } else actor.place(at.x, at.y, other.vx, other.vy, seconds);
       actor.caption = still && atGate(at) ? "" : other.cart ? `${other.cart.aid === "luong" ? "Lương" : "Thuốc"} của ${other.name}` : titled(other.tag, other.name);
@@ -1549,7 +1555,6 @@ export class MapView {
     launch(motes, "cung_bup", [(pass.x + 0.5) * TILE_W, (pass.y + 0.5) * TILE_H - 130], hit, boost, performance.now() / 1000, () => {
       if (this.destroyed || !this.active) return;
       land(motes, effects, "cung_bup", hit, spot && spot.dx > 0 ? 1 : -1, boost, performance.now() / 1000);
-      this.shake(4);
     });
   }
 
