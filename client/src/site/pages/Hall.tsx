@@ -11,7 +11,7 @@ export function Hall() {
   const [id, setId] = useState<General>("le_hai_trieu");
   const g = GENERAL[id];
   return (
-    <div className={`hall ${g.faction}`}>
+    <div className={`site-generals ${g.faction}`}>
       <div className="hall-stage">
         <img key={id} className="hall-figure" src={figure(id)} alt={g.name} />
         <div className="hall-card" key={`c${id}`}>

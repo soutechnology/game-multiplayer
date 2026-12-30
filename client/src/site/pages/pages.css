@@ -141,7 +141,7 @@
 @media (max-width: 700px) {
   .site-nav { height: 54px; gap: 4px; padding-right: 60px; } .site-nav .home { width: 58px; } .site-nav li a { padding: 15px 9px 13px; font-size: 15px; } .site-nav .forge { display: none; }
   .site.over-field .muster { --nav-gap: 62px; }
-  .hall-rail, .army-rail { display: flex; flex-wrap: nowrap; overflow-x: auto; padding-bottom: 8px; } .hall-rail { justify-content: flex-start; } .army-rail li { flex: 0 0 92px; }
+  .hall-rail, .army-rail { display: flex; flex-wrap: nowrap; overflow-x: auto; padding-bottom: 8px; } .hall-rail { justify-content: flex-start; } .hall-rail li, .army-rail li { flex: 0 0 92px; }
   .week { grid-template-columns: minmax(0, 1fr); gap: 2px; } .week dd { margin-bottom: 12px; }
 }
 @media (max-height: 520px) and (orientation: landscape) {
