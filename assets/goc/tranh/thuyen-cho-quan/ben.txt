@@ -1,3 +1,16 @@
-Image 1 shows the finished art direction: stylized 3D computer animation with chunky clean sculpted shapes, matte hand-painted textures, warm rich natural colours, soft light. Take only the style from image 1, do not include its building.
-Object: a troop ferry landing, a military embarkation wharf on a river bank: a wide sturdy log pier with a gentle loading ramp wide enough for a marching column, two empty boat berths side by side, a boat-building cradle with a half finished broad raft, a small thatched boatmaster hut with a lookout post, stacked logs and rope coils, a blue hide banner, two torches, a patch of water and reed bank under the pier.
-Stone age materials only: stone, bone, hide, wood, bamboo, straw, rope, leaves, clay. No metal, no wheels, no glass, no text, no border. Original design. Camera: strategy game view from above at about 38 degrees, no perspective distortion. Whole object inside the frame with empty space on every side. Plain flat light grey background, key light from the upper right.
+# Ảnh 1: assets/goc/tranh/nha/kho_2.png
+# Ảnh 2: assets/goc/tranh/ban-do/doanh_trai_lam_uoc.png
+# Cỡ: 1168x880
+
+Image 1 and image 2 are finished buildings from the same game. Match their art style exactly: stylized 3D cartoon, chunky oversized simple sculpted shapes, few large readable parts, very thick logs, plump layered thatch, smooth matte hand-painted textures, warm saturated colours, soft light, and the same small round base of trodden earth with a grass rim. Do not include their buildings or props.
+
+Object: a small troop ferry yard for a map object. One plump thatched boatman hut with a layered round or gabled thatch roof, a short chunky log landing deck with thick posts and rope bindings, two big rounded wooden dugout boats hauled up side by side on log rollers on the ground in front, one tall pole with a blue hide banner, a few large props only: a coil of thick rope, two paddles, a clay pot. Everything stands on the one compact round earth-and-grass base. Absolutely no water, no river, no reeds, no pond.
+
+Stone age materials only: wood, bamboo, rope, straw, hide, clay, stone. No metal, no wheels, no glass, no people, no text, no border. Original design. Camera: strategy game view, looking down from above at about 38 degrees, no perspective distortion. Whole object centered with empty space on every side. Plain flat light grey background, no cast shadow, key light from the upper right.
+
+# ---- lượt sửa tiếp theo ----
+# Ảnh 1: tranh của lượt trên
+# Ảnh 2: assets/goc/tranh/ban-do/mo_sung_thu.png
+# Cỡ: 1168x880
+
+Edit image 1. Keep the hut, deck, boats, pole, rope, pot, paddles, the round base, camera, framing, background and art style exactly the same. Add exactly two small lit fire braziers on short wooden tripods, identical in style to the brazier with the orange flame in image 2: one at the left edge of the base, one at the right edge of the base. Add a warm glowing light inside the hut doorway. Do not add anything else. Plain flat light grey background.
