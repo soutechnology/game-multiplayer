@@ -331,9 +331,9 @@ export class Actor extends Container {
     badge(chief, BADGE, 0, 0, true);
   }
 
-  /** Thuyền chở và trinh sát không có tướng đứng trên bản đồ. */
+  /** Trinh sát không có tướng đứng trên bản đồ. Quân trên biển cũng vậy, chỉ giữ huy hiệu mặt tướng. */
   private enlist(chief: General | undefined, deputy: General | undefined): void {
-    if (this.look.code === "thuyen_cho") return;
+    if (this.look.code === "thuyen_cho" || isShip(this.look.code as Troop)) return;
     const wanted = chief ? (deputy ? [chief, deputy] : [chief]) : [];
     const old = this.escorts;
     this.escorts = wanted.map((general) => old.find((e) => e.general === general) ?? new Escort(general, this.color));
@@ -348,14 +348,13 @@ export class Actor extends Container {
     // Tướng đi một mình thì chỉ vẽ tướng, không kèm người lính nào.
     if (solo) for (const { root } of this.members) root.visible = false;
     const heading = Math.atan2(Math.sin(this.heading) * TILE_H, Math.cos(this.heading) * TILE_W);
-    const aboard = this.aloft || isShip(this.look.code as Troop);
     const spots = escortSpots(solo ? [] : this.members.filter((m) => m.root.visible).map((m) => m.root), heading);
-    const lift = this.aloft ? LIFT : aboard ? 9 : 0;
+    const lift = this.aloft ? LIFT : 0;
     this.escorts.forEach((escort, i) => {
       const { x, y } = spots[i]!;
       escort.root.position.set(x, y);
       const clip = this.strength > 0 ? this.action : "guc";
-      escort.show({ clip, heading: this.heading, speed: this.speed / this.scale.y }, seconds, this.x + x * this.scale.x, this.y + y * this.scale.y, this.scale.y, (aboard ? 0.65 : HERO) * (i ? 0.9 : 1), lift);
+      escort.show({ clip, heading: this.heading, speed: this.speed / this.scale.y }, seconds, this.x + x * this.scale.x, this.y + y * this.scale.y, this.scale.y, (this.aloft ? 0.65 : HERO) * (i ? 0.9 : 1), lift);
     });
     // Ai đứng thấp hơn trên màn hình thì vẽ sau.
     const standing = [...this.members.map((m) => m.root), ...this.escorts.map((e) => e.root)].sort((a, b) => a.y - b.y);
