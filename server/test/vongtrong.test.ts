@@ -19,6 +19,13 @@ describe("bầy thú vòng trong", () => {
     expect(beasts.filter((s) => !ringAt(s.x, s.y)).every((s) => s.level <= HOME_BEAST_MAX)).toBe(true);
   });
 
+  it("bầy đủ dày và đủ cỡ, có bầy đầu đàn", () => {
+    const here = beasts.filter((s) => ringAt(s.x, s.y) === "bien_vien");
+    expect(here.length).toBeGreaterThan(3_000);
+    expect(new Set(here.map((s) => s.level)).size).toBe(10);
+    expect(here.some((s) => s.alpha)).toBe(true);
+  });
+
   it("chỉ hiện khi vành đã mở, báo một lần lúc vừa mở, và không đổi cấp theo trại", () => {
     const inner = beasts.find((s) => ringAt(s.x, s.y) === "day_can")!;
     const now = Date.now();

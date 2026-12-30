@@ -400,7 +400,9 @@ export const huntLimit = (scale: number, best: number) => Math.max(best + 1, cam
 /** Cấp bầy thấp nhất và cao nhất của từng vành trong, theo docs/ban-do.md. */
 export const RING_BEASTS = { bien_vien: [16, 25], day_can: [26, 35], ron_nuoc: [36, 40] } as const;
 /** Ô trung bình cho mỗi bầy ở từng vành trong. */
-export const RING_TILES_PER_BEAST = { bien_vien: 220, day_can: 220, ron_nuoc: 300 } as const;
+export const RING_TILES_PER_BEAST = { bien_vien: 80, day_can: 60, ron_nuoc: 90 } as const;
+/** Phần bầy vòng trong là bầy đầu đàn: đông gấp ba, phải đánh cùng liên minh, thưởng gấp ba. */
+export const RING_ALPHA_SHARE = 0.08;
 
 /** Cấp của một chỗ theo trại gần nhất. keep và roll là hai số ngẫu nhiên cố định của chỗ đó, từ 0 tới dưới 1. */
 export function nearbyLevel(kind: "beast" | "node", base: number, scale: number, best: number, keep: number, roll: number): number {

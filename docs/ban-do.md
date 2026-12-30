@@ -52,6 +52,7 @@ Mỗi vùng đáy cạn nằm giữa hai phe, nên phe nào cũng có hai láng 
 - **Bầy đầu đàn:** khoảng 3% số bầy, đông gấp ba. Phải ở trong liên minh và có ít nhất 2 người cùng đánh, một mình thắng thì bầy chạy thoát. Thưởng tài nguyên gấp ba cho mỗi người, trận đầu trong ngày thêm 6 mảnh sử thi và 2 mảnh huyền thoại. Mọc lại sau 8 giờ.
 - **Càng vào gần tâm càng giàu:** ở vùng nhà, bầy và bãi gần ranh giới PvP có cấp cao hơn, mỗi chuyến thu thập được thêm tới 25%. Vành trong có bầy cố định theo cấp của vành, không đổi theo trại.
 - **Bầy vòng trong:** đã vào được vành thì đánh được ngay bầy thấp nhất của vành đó, cao hơn phải hạ dần từng cấp. Trên cấp 15 mỗi cấp thêm 50% phần tài nguyên của cấp 1.
+- **Dày và đủ cỡ:** vòng trong có nhiều bầy xen giữa các mỏ, mọi cấp của vành ra đều nhau. Khoảng 8% là bầy đầu đàn, phải đánh cùng liên minh.
 - **Việc vòng trong:** mỗi ngày có ba việc, mỗi việc thưởng một lần: hạ 3 bầy vòng trong, khai thác trọn 2 chuyến ở mỏ vòng trong, đánh một trùm ở vòng trong.
 
 ### Vùng an toàn và vùng PvP
