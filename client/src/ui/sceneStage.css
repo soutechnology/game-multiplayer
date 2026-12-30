@@ -88,3 +88,37 @@
 }
 @media (prefers-reduced-motion: reduce) { .scene-stage { animation: none !important; } }
 .scene-chronicle .nk-chips > span { background: rgb(0 0 0 / 0.45); color: #fbedcb; }
+
+/* Chợ đêm: mỗi tin là một sạp có mái vải sọc. */
+.scene-bazaar { background: radial-gradient(circle, #ffd27a 0 5px, rgb(255 160 50 / 0.45) 7px, transparent 20px) 0 56px / 130px 56px repeat-x, radial-gradient(ellipse 70% 40% at 50% 0, rgb(255 180 70 / 0.35), transparent), linear-gradient(#1b1430, #2a1a12 55%, #160e09); }
+.scene-bazaar .tabs { justify-content: center; margin-bottom: 12px; }
+.scene-bazaar .cho-ds { grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr)); align-items: start; }
+.scene-bazaar .cho-ds > :is(.cho-loc, h3, p) { grid-column: 1 / -1; }
+.scene-bazaar :is(.cho-tin, .cho-phia, .cho-chot, .cho-coc, .deal) { --ink: #3a2512; --muted: #7a5c38; color: var(--ink); border: 0; background: linear-gradient(#f4e2b8, #e2c794); box-shadow: 0 0 0 2px #6b4320, 0 8px 14px rgb(0 0 0 / 0.5); }
+.scene-bazaar :is(.cho-tin, .cho-phia) .muted, .scene-bazaar :is(.cho-chot, .cho-coc, .deal) .muted { color: var(--muted); }
+.scene-bazaar :is(.cho-phia, .cho-chot, .deal) h3 { color: #4a2407; text-shadow: none; }
+.scene-bazaar .warn { color: #ff9d7d; } .scene-bazaar :is(.cho-tin, .cho-phia, .cho-chot, .cho-coc, .deal) .warn { color: #a3271c; }
+.scene-bazaar .cho-tin { position: relative; grid-template-columns: minmax(0, 1fr); padding-top: 30px; border-radius: 4px 4px 12px 12px; }
+.scene-bazaar .cho-tin::before { content: ""; position: absolute; inset: 0 -5px auto; height: 20px; background: repeating-linear-gradient(90deg, #b3342a 0 22px, #f3ddb0 22px 44px); mask: radial-gradient(11px at 50% 0, #000 98%, #0000) 0 100% / 22px 11px repeat-x, linear-gradient(#000 0 0) top / 100% 10px no-repeat; }
+.scene-bazaar .cho-ds > .cho-tin:nth-of-type(3n+2)::before { background: repeating-linear-gradient(90deg, #1f7a72 0 22px, #f3ddb0 22px 44px); }
+.scene-bazaar .cho-ds > .cho-tin:nth-of-type(3n)::before { background: repeating-linear-gradient(90deg, #b07a1c 0 22px, #f3ddb0 22px 44px); }
+.scene-bazaar .cho-loc { border-color: var(--line); }
+.scene-bazaar .block { border-image: none; background: none; box-shadow: none; padding: 0; margin-bottom: 14px; }
+
+/* Bếp lửa: người ngồi quanh đống lửa nói chuyện. */
+.scene-hearth { background: radial-gradient(circle, #ffc46a 0 1.5px, transparent 3px) 20px 30px / 137px 173px, radial-gradient(circle, #ff8a3a 0 1px, transparent 2.5px) 90px 110px / 191px 149px, radial-gradient(ellipse 80% 55% at 50% 108%, rgb(255 140 40 / 0.55), rgb(160 50 10 / 0.18) 50%, transparent 75%), linear-gradient(#0d1022, #1a1016 60%, #2a140a); }
+.scene-hearth .scene-body { display: flex; flex-direction: column; gap: 10px; }
+.scene-hearth .scene-body > * { width: 100%; max-width: 760px; flex: none; }
+.scene-hearth .tabs { justify-content: center; flex-wrap: nowrap; overflow-x: auto; }
+.scene-hearth .tabs button { flex: 0 0 auto; }
+.scene-hearth .scene-body > .tab-page { flex: 1 1 0; min-height: 240px; display: flex; flex-direction: column; }
+.scene-hearth .room { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.scene-hearth .room > .lines { flex: 1; height: 0; min-height: 120px; padding: 4px 2px; border-radius: 0; background: none; box-shadow: none; }
+.scene-hearth .said { --ink: #3a2512; --muted: #7a5c38; color: var(--ink); border-radius: 4px 18px 18px 18px; background: linear-gradient(#f6e6bd, #e3c995); box-shadow: 0 4px 10px rgb(0 0 0 / 0.55); }
+.scene-hearth .said.mine { border-radius: 18px 4px 18px 18px; background: linear-gradient(#cdeee2, #9fd3c4); }
+.scene-hearth .said.system { border-radius: 12px; background: linear-gradient(#ffe7a3, #ffc95c); }
+.scene-hearth details { --ink: #fbedcb; }
+.scene-hearth .block { border-image: none; background: var(--slab); box-shadow: 0 0 0 1.5px var(--gold); border-radius: 12px; padding: 14px; }
+.scene-hearth .line { border-image: none; border-radius: 10px; background: var(--slab); color: var(--ink); }
+.scene-hearth .warn { color: #ffb09c; text-align: center; }
+@media (max-height: 520px) and (orientation: landscape) { .scene-hearth .scene-body > .tab-page { min-height: 170px; } .scene-bazaar .tabs { margin-bottom: 6px; } }
