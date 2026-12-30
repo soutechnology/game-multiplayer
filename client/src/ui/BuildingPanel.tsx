@@ -1,4 +1,4 @@
-import { useEffect, useContext, useState, type ReactNode } from "react";
+import { useEffect, useContext, useRef, useState, type ReactNode } from "react";
 import { ratesPerHour, stockWithYard,
   BRANCH, BUILDING, BUILDINGS, FACTION_NAME, GROUND_NAME, NEW_BUILDING, PEOPLE, PRODUCER, POINTS, RESOURCES, RESOURCE_NAME, SIZE, SIZE_NAME, TIER, TIERS, TRAINING, safeStock, vaultHold,
   FLAME_NAME, flamesToStudy,
@@ -17,7 +17,7 @@ import { TroopPicture } from "./TroopPicture.tsx";
 
 export { listTroops, troopName };
 
-interface Props { building: Building; camp: CampState; origin: Origin; now: number; pace: number; day: number; run: Run; onOpen: (building: Building) => void; onPlace: (building: Building) => void; onLeaders: () => void; onClose: () => void; /** Số doanh trại ngoài đã dựng xong. */ outposts: number }
+interface Props { building: Building; camp: CampState; origin: Origin; now: number; pace: number; day: number; run: Run; onOpen: (building: Building) => void; onPlace: (building: Building) => void; onLeaders: () => void; onClose: () => void; /** Số doanh trại ngoài đã dựng xong. */ outposts: number; /** Mở từ nút nâng cấp trên bản đồ: bày sẵn phần nâng cấp. */ grow?: boolean }
 
 /** Con số một nhà mang lại ở một cỡ, tính theo Bậc Trại đang có. */
 function benefits(building: Building, camp: CampState, size: number): [string, string][] {
@@ -37,6 +37,7 @@ function benefits(building: Building, camp: CampState, size: number): [string, s
 
 export function BuildingPanel(props: Props) {
   const { building, camp, now, run, onClose } = props;
+  const reveal = useReveal(props.grow);
   const info = BUILDING[building];
   const resource = PRODUCER[building];
   const { level } = camp.buildings[building];
@@ -68,10 +69,17 @@ export function BuildingPanel(props: Props) {
       {isBarracks(building)
         ? <Training key={building} camp={camp} now={now} pace={props.pace} run={run} barracks={building} onStudy={() => { openTiers = true; props.onOpen("hoc_vien"); }}>{!info.single && <Expand {...props} now={now} />}</Training>
         : building === "hoc_vien" ? main
-        : main && !info.single ? <div className={building === "benh_xa" || resource ? "cols facility-layout" : "cols"}><div className="col">{main}</div><div className="col"><Upgrade {...props} now={now} hideCurrent={Boolean(resource)} /></div></div>
+        : main && !info.single ? <div className={building === "benh_xa" || resource ? "cols facility-layout" : "cols"}><div className="col">{main}</div><div className="col" ref={reveal}><Upgrade {...props} now={now} hideCurrent={Boolean(resource)} /></div></div>
         : <>{main}{!info.single && <Upgrade {...props} now={now} />}</>}
     </Sheet>
   );
+}
+
+/** Cuộn một lần tới phần nâng cấp khi người chơi bấm nút nâng cấp. */
+function useReveal(on?: boolean) {
+  const ref = useRef<HTMLDivElement & HTMLDetailsElement>(null);
+  useEffect(() => { if (on) ref.current?.scrollIntoView({ block: "nearest" }); }, []);
+  return ref;
 }
 
 /** Của đang được giữ và đang hở, rồi tới vật liệu cùng nơi lấy từng thứ. */
@@ -187,7 +195,7 @@ function Upgrade({ building, camp, origin, now, pace, run, onOpen, hideCurrent }
       ) : (
         <>
           {busy ? <p className="warn">Cả hai đội xây đều đang bận.</p> : <Lack camp={camp} cost={price.cost} />}
-          <button className="primary" disabled={busy || !canPay(camp, price.cost)} onClick={() => run({ t: "upgrade", building })}><Icon name="nang_cap" />Nới nhà</button>
+          <button className="primary" disabled={busy || !canPay(camp, price.cost)} onClick={() => run({ t: "upgrade", building })}><Icon name="nang_cap" />Nâng cấp nhà</button>
         </>
       )}
     </div>
@@ -343,13 +351,14 @@ function Expand(props: Props) {
   const { building, camp } = props;
   const { level } = camp.buildings[building];
   const busy = buildJobs(camp).some((j) => j.kind === "build" && j.building === building);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(Boolean(props.grow));
+  const reveal = useReveal(props.grow);
   const top = atMaxSize(camp, building);
   const [now] = benefits(building, camp, level);
   const next = top ? undefined : benefits(building, camp, level + 1)[0];
   return (
-    <details className="expand" open={open || busy} onToggle={(e) => setOpen(e.currentTarget.open)}>
-      <summary><span>{top ? "Trại đã ở cỡ lớn nhất" : `Nới trại lên cỡ ${SIZE_NAME[level + 1]}`}</span>{now && <small>{now[0]} <b>{now[1]}{next && ` → ${next[1]}`}</b></small>}</summary>
+    <details ref={reveal} className="expand" open={open || busy} onToggle={(e) => setOpen(e.currentTarget.open)}>
+      <summary>{!top && <Icon name="nang_cap" size={28} />}<span>{top ? "Trại đã ở cỡ lớn nhất" : `Nâng cấp trại lên cỡ ${SIZE_NAME[level + 1]}`}</span>{now && <small>{now[0]} <b>{now[1]}{next && ` → ${next[1]}`}</b></small>}</summary>
       <Upgrade {...props} />
     </details>
   );
