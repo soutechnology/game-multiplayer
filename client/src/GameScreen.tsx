@@ -63,7 +63,7 @@ import { magnified } from "./show.ts";
 interface Target { x: number; y: number; siteId: string | null; flagId?: string; outpostId?: string; otherId?: string; siegeId?: string; region?: Region; bossId?: string; /** Tướng vừa bấm vào ở trận Song Tướng Bùn. */ spot?: number; pass?: { gate: Faction; ring: Ring }; /** Trại của chính mình. */ home?: true }
 /** Nơi đạo quân sắp đi tới. fleet: đi bằng thuyền. raid: đánh đạo quân này của người khác. */
 interface Mission { title: string | null; /** Quân bay không làm được việc này. */ grounded?: boolean; /** Tới nơi thì dựng doanh trại. */ found?: boolean; fleet?: boolean; raid?: string; plunder?: string; siege?: { id: string; face: number }; boss?: { id: string; face: number }; attacking?: boolean; /** Các đạo đang ở ngoài cũng làm được việc này, chọn chung một chỗ với lập đạo mới. */ crew?: readonly string[]; /** Chỗ tới của đạo ở ngoài, khi không phải ô vừa bấm. */ at?: { x: number; y: number } }
-type Panel = { kind: "building"; building: Building } | { kind: "dispatch"; target: Target; mission: Mission } | { kind: "quests" } | { kind: "reports" } | { kind: "alliance" } | { kind: "chat" } | { kind: "buildMenu" } | { kind: "leaders" } | { kind: "flames" } | { kind: "dock" } | { kind: "ranks" } | { kind: "nature" } | { kind: "bosses" } | { kind: "settings" } | { kind: "feedback" } | { kind: "coupon" } | { kind: "bag" } | { kind: "people" } | { kind: "trade" };
+type Panel = { kind: "building"; building: Building; grow?: boolean } | { kind: "dispatch"; target: Target; mission: Mission } | { kind: "quests" } | { kind: "reports" } | { kind: "alliance" } | { kind: "chat" } | { kind: "buildMenu" } | { kind: "leaders" } | { kind: "flames" } | { kind: "dock" } | { kind: "ranks" } | { kind: "nature" } | { kind: "bosses" } | { kind: "settings" } | { kind: "feedback" } | { kind: "coupon" } | { kind: "bag" } | { kind: "people" } | { kind: "trade" };
 
 /** Dựng lại bản đồ quá chừng này lần trong một phút thì thôi, chờ người chơi bấm. */
 const REBUILD = { tries: 4, within: 60_000 } as const;
@@ -681,7 +681,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
     <div ref={screen} className={`game ${camp.claimed.length < 6 ? "tutorial" : ""}`}>
       <div ref={host} className="map" />
       {mapError && view === "map" && <div className="loading"><p>Máy này chưa vẽ được bản đồ.</p><button className="primary" onClick={() => { losses.current = []; setMapError(false); setLife((n) => n + 1); }}>Thử lại</button></div>}
-      {view === "camp" && <CampScreen camp={camp} faction={player.faction} origin={player.origin} now={now} day={day} pace={pace} run={run} placing={placing} onPlaced={() => setPlacing(null)} onBuildMenu={() => setPanel({ kind: "buildMenu" })} onOpen={(building) => setPanel({ kind: "building", building })} stage={stage} flat={mapError} />}
+      {view === "camp" && <CampScreen camp={camp} faction={player.faction} origin={player.origin} now={now} day={day} pace={pace} run={run} placing={placing} onPlaced={() => setPlacing(null)} onBuildMenu={() => setPanel({ kind: "buildMenu" })} onOpen={(building, grow) => setPanel({ kind: "building", building, grow })} stage={stage} flat={mapError} />}
 
       <Siren nature={nature} player={player} now={now} />
 
@@ -852,7 +852,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
 
       <SheetPhaseContext value={phase}>
       {panel?.kind === "building" && (
-        <BuildingPanel key={panel.building} building={panel.building} camp={camp} origin={player.origin} now={now} pace={pace} day={day} run={run} onOpen={(building) => setPanel({ kind: "building", building })} onPlace={place} onLeaders={() => setPanel({ kind: "leaders" })} onClose={closePanel} outposts={outposts.filter((o) => o.readyAt <= now).length} />
+        <BuildingPanel key={panel.building} grow={panel.grow} building={panel.building} camp={camp} origin={player.origin} now={now} pace={pace} day={day} run={run} onOpen={(building) => setPanel({ kind: "building", building })} onPlace={place} onLeaders={() => setPanel({ kind: "leaders" })} onClose={closePanel} outposts={outposts.filter((o) => o.readyAt <= now).length} />
       )}
       {panel?.kind === "people" && <PeoplePanel camp={camp} run={run} onOpen={(building) => setPanel({ kind: "building", building })} onBuild={() => setPanel({ kind: "buildMenu" })} onClose={closePanel} />}
       {panel?.kind === "leaders" && <LeadersPanel camp={camp} busy={leading} now={now} pace={pace} run={run} onBuild={() => setPanel({ kind: "building", building: "dai_tuong" })} onClose={closePanel} />}
