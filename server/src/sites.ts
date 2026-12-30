@@ -1,5 +1,5 @@
 import {
-  BEASTS, FACTIONS, FOG_CELL, MINE, RING, RINGS, ringAt, homeFaction, minePoints, RESOURCES, SITES, START_REVEAL, REGION, cellKey, regionAt, regionMaterial, walkableFrom, nearbyLevel, huntCentre, homeDepth, ALPHA, HOME_BEAST_MAX, RING_BEASTS, RING_TILES_PER_BEAST,
+  BEASTS, FACTIONS, FOG_CELL, MINE, RING, RINGS, ringAt, homeFaction, minePoints, RESOURCES, SITES, START_REVEAL, REGION, cellKey, regionAt, regionMaterial, walkableFrom, nearbyLevel, huntCentre, homeDepth, ALPHA, HOME_BEAST_MAX, RING_BEASTS, RING_TILES_PER_BEAST, RING_ALPHA_SHARE,
   type Beast, type Faction, type Good, type Ring, type Site, barrierAt, passAim, PASS
 } from "@game/shared";
 import { SEA, hash, type Terrain } from "./terrain.ts";
@@ -114,13 +114,16 @@ export class Sites {
       for (let x = -reach; x <= reach; x++) {
         const ring = ringAt(x, y);
         if (!ring || hash(x, y, this.seed + 301) >= 1 / RING_TILES_PER_BEAST[ring]) continue;
-        if (ringAt(x, y) !== ring || !roomy(this.terrain, x, y) || this.crowded(x, y)) continue;
+        // Ô gieo sát mỏ thì xích sang ô trống gần đó, để mỏ dày không nuốt mất bầy.
+        const at = NUDGES.map(([dx, dy]) => [x + dx, y + dy] as const)
+          .find(([px, py]) => ringAt(px, py) === ring && roomy(this.terrain, px, py) && !this.crowded(px, py));
+        if (!at) continue;
         const [low, high] = RING_BEASTS[ring];
-        // Nhân hai số ngẫu nhiên để bầy cấp thấp của vành nhiều hơn bầy cấp cao.
-        const rank = hash(x, y, this.seed + 302) * hash(x, y, this.seed + 303);
-        const level = low + Math.floor(rank * (high - low + 1));
+        // Mọi cấp của vành ra đều nhau, để đi một đoạn là gặp đủ cỡ.
+        const level = low + Math.floor(hash(x, y, this.seed + 302) * (high - low + 1));
+        const alpha = hash(x, y, this.seed + 303) < RING_ALPHA_SHARE;
         const beast = BEASTS[Math.floor(hash(x, y, this.seed + 304) * BEASTS.length)]!;
-        this.add({ id: siteId(x, y), x, y, seed: { x, y }, base: level, level, points: 1, max: 1, backAt: 0, holders: new Map(), mine: null, content: { kind: "beast", beast } });
+        this.add({ id: siteId(...at), x: at[0], y: at[1], seed: { x: at[0], y: at[1] }, base: level, level, ...(alpha && { alpha }), points: 1, max: 1, backAt: 0, holders: new Map(), mine: null, content: { kind: "beast", beast } });
       }
     }
   }
