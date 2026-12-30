@@ -8,7 +8,7 @@ import type { CampHouse } from "../game/campScene.ts";
 import type { MapView } from "../game/MapView.ts";
 import { Icon, buildingLook, duration, num, type Run } from "./common.tsx";
 
-interface Props { camp: CampState; faction: Faction; origin: Origin; now: number; /** Ngày thứ mấy của thế giới. */ day: number; /** Tốc độ chơi thử, để tính sang ngày mới. */ pace: number; run: Run; placing: Building | null; onPlaced: () => void; onBuildMenu: () => void; onOpen: (building: Building) => void; /** Nơi vẽ cảnh trại. */ stage: MapView | null; /** Máy không vẽ được cảnh thì hiện hình tĩnh. */ flat: boolean }
+interface Props { camp: CampState; faction: Faction; origin: Origin; now: number; /** Ngày thứ mấy của thế giới. */ day: number; /** Tốc độ chơi thử, để tính sang ngày mới. */ pace: number; run: Run; placing: Building | null; onPlaced: () => void; onBuildMenu: () => void; onOpen: (building: Building, grow?: boolean) => void; /** Nơi vẽ cảnh trại. */ stage: MapView | null; /** Máy không vẽ được cảnh thì hiện hình tĩnh. */ flat: boolean }
 interface Drag { building: Building; x: number; y: number; offsetX: number; offsetY: number }
 interface Aim { /** Tâm khung nhìn, tính bằng ô. */ x: number; y: number; tile: number; /** Người chơi đã tự kéo hay phóng, từ đó game thôi canh hộ. */ own?: boolean }
 
@@ -295,7 +295,7 @@ export function CampScreen({ camp, faction, origin, now, day, pace, run, placing
                 {!arranging && !placing && (house.broken ? <i className="bubble bad" title="Đang hư, chỉ làm được một nửa">Hư</i>
                   : !job && (yardReady(camp, id) || untidy.includes(id)) ? <button className="bubble tidy" onClick={tidy} aria-label="Thu tài nguyên" title={yardReady(camp, id) ? `Thu ${num(yardReady(camp, id))} ${GOOD_NAME[PRODUCER[id]!].toLowerCase()}` : "Dọn bãi"}>{yardReady(camp, id) ? <Icon name={PRODUCER[id]!} size={28} /> : <Icon name="nghe_hai_luom" size={28} />}</button>
                   : hurt ? <i className="bubble" title="Có lính cần chữa"><Icon name="benh" size={26} /></i>
-                  : ready && <i className="bubble up" title={id === "nha_chinh" ? "Lên Bậc Trại hoặc chọn nét riêng được" : "Nới nhà được"}><Icon name="nang_cap" size={26} /></i>)}
+                  : ready && <button className="bubble up" onClick={() => onOpen(id, id !== "nha_chinh")} aria-label={`${id === "nha_chinh" ? "Lên Bậc Trại hoặc chọn nét riêng" : "Nâng cấp"}: ${name}`} title={id === "nha_chinh" ? "Lên Bậc Trại hoặc chọn nét riêng được" : "Nâng cấp nhà được"}><Icon name="nang_cap" size={26} /></button>)}
                 {job && <span className="timer"><i style={{ width: `${Math.min(1, 1 - (job.endAt - now) / (job.endAt - job.startAt)) * 100}%` }} /><em>{duration((job.endAt - now) / 1000)}</em></span>}
               </div>
             </Fragment>
