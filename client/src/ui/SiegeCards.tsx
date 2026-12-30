@@ -144,5 +144,5 @@ export function middleWarning(camp: CampState, x: number, y: number, attacking: 
   const ring = ringAt(x, y);
   if (!ring) return null;
   const shield = attacking && safeUntil(camp.war) > now ? " Đi đánh người khác thì bạn mất bảo vệ ngay." : "";
-  return `${RING[ring].name} không an toàn: phe khác đánh được quân của bạn. Thua thì mất nửa hàng, ${Math.round(RING[ring].dead * 100)}% số lính gục là chết hẳn.${shield}`;
+  return `${RING[ring].name} không an toàn: phe khác đánh được quân của bạn. Thua thì mất nửa hàng, lính gục được đưa về chữa nếu còn giường.${shield}`;
 }

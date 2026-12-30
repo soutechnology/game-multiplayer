@@ -3,7 +3,7 @@ import { Viewport } from "pixi-viewport";
 import {
   type Faction, type FerryTransfer,
   type Ring,
-  PASS, PASS_NAME, type PassView, BEAST, CHUNK, FLAG, FOG_CELL, GENERAL, RING, RINGS, SIEGE, countTroops, facePoint, isSolo, leaderHp, marchAt, meterAt, supply, ringAt, wallLeft, type BattleView, type BossView, type Disaster, type General, type Building, type FlagView, type OtherEntity, type OwnUnit, type Site, barrierAt, OUTPOST, Tile, tuning, cargoCount } from "@game/shared";
+  PASS, PASS_NAME, type PassView, BEAST, CHUNK, FLAG, FOG_CELL, GENERAL, RING, RINGS, SIEGE, countTroops, facePoint, isSolo, leaderHp, marchAt, meterAt, ringAt, wallLeft, type BattleView, type BossView, type Disaster, type General, type Building, type FlagView, type OtherEntity, type OwnUnit, type Site, barrierAt, OUTPOST, Tile, tuning, cargoCount } from "@game/shared";
 import { audio, roarOf, type Sound } from "../fx/audio.ts";
 import { reducedMotion } from "../fx/motion.ts";
 import { Numbers } from "../fx/numbers.ts";
@@ -276,8 +276,6 @@ export class MapView {
   private wave!: Texture;
   private textures: Record<string, Texture> = {};
   private selectedId: string | null = null;
-  /** Chỗ đang vẽ vòng tầm cứu, để chỉ thu nhỏ một lần. */
-  private reachAt = "";
   private lastViewAt = 0;
   private destroyed = false;
   private readonly client: GameClient;
@@ -614,24 +612,9 @@ export class MapView {
   }
 
   /** land: vẽ thêm phần đất sẽ có nếu cắm cờ ở đây. */
-  /** reach: vẽ vòng tầm cứu quanh trại hoặc doanh trại của mình. */
-  showTarget(target: { x: number; y: number } | null, land = false, reach = false): void {
+  showTarget(target: { x: number; y: number } | null, land = false): void {
     this.marker.clear();
-    const framed = target && reach ? `${target.x},${target.y}` : "";
-    const fresh = framed !== "" && framed !== this.reachAt;
-    this.reachAt = framed;
     if (!target) return;
-    if (reach) {
-      const radius = OUTPOST.reach * supply().tam_cuu;
-      this.marker.ellipse((target.x + 0.5) * TILE_W, (target.y + 0.5) * TILE_H, radius * TILE_W, radius * TILE_H)
-        .fill({ color: 0x6fd08c, alpha: 0.1 }).stroke({ color: 0x6fd08c, width: 14, alpha: 0.9 });
-      // Vòng rộng hơn màn hình, nên lúc vừa bấm thì thu nhỏ cho thấy trọn. Người chơi phóng lại được.
-      if (fresh && this.viewport) {
-        const fit = Math.min(this.viewport.screenWidth / (2.2 * radius * TILE_W), this.viewport.screenHeight / (2.4 * radius * TILE_H));
-        this.viewport.setZoom(Math.max(MIN_ZOOM, Math.min(this.viewport.scale.x, fit)), true);
-        this.focus(target.x + 0.5, target.y + 0.5);
-      }
-    }
     if (land) {
       this.marker.ellipse((target.x + 0.5) * TILE_W, (target.y + 0.5) * TILE_H, FLAG.radius * TILE_W, FLAG.radius * TILE_H)
         .fill({ color: 0xffffff, alpha: 0.1 }).stroke({ color: 0xffffff, width: 3, alpha: 0.7 });

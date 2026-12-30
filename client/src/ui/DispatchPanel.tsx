@@ -1,7 +1,7 @@
 import { useContext, useState } from "react";
 import { tuning,
   BEAST, BOSS_RULE, BRANCH, GATHER, GENERAL, NAVY, Tile, tripMinutes, GROUND_NAME, POINTS, GOOD_NAME, isMaterial, materialHaul,
-  beastSide, homeDepth, SITES, carryPoints, countTroops, inReach, RING, campForce, campRow, campScale, fight, gameDay, gatherBonus, homeFaction, ringAt, isHungry, loadOf, loadPower, marchBoost, isWarLand, marchPace, matchup, parseTroop, UNIT_STATS,
+  beastSide, homeDepth, SITES, carryPoints, countTroops, RING, campForce, campRow, campScale, fight, gameDay, gatherBonus, homeFaction, ringAt, isHungry, loadOf, loadPower, marchBoost, isWarLand, marchPace, matchup, parseTroop, UNIT_STATS,
   flightRange, forceOfRole, fullestSquad, strongestSquad, leaderBusy, ownedLeaders, groundAt, leadSide, leaderFor, nenOf, shareOf, squadProblem, shoreReach, squadSpeed,
   type Army, type CampState, type General, type Ground, type Lead, type PlayerInfo, type Site, type Troops,
   isShooter,
@@ -13,7 +13,7 @@ import { beastForecast } from "../game/dragOrder.ts";
 import { ChiefChosen, ChiefStep, LeadPicker } from "./LeadersPanel.tsx";
 import { figure, thumb } from "../site/pictures.ts";
 import "./dispatchStage.css";
-import { OUT_OF_REACH, BoostContext, Icon, Sheet, Slider, duration, num, type Run } from "./common.tsx";
+import { BoostContext, Icon, Sheet, Slider, duration, num, type Run } from "./common.tsx";
 
 import { firstPair, readyLead } from "./officers.ts";
 import { SHORE_HINT } from "./shore.ts";
@@ -153,7 +153,6 @@ export function DispatchPanel({ camp, player, x, y, found, site, foodCut, title:
   return (
     <Sheet title={title} onClose={onClose} footer={footer}>
       {listing && <div className="field-crew">
-        {(raid || site?.kind === "beast") && !inReach(x, y, bases) && <p className="warn">{OUT_OF_REACH}</p>}
         <h3>Đạo đang ở ngoài</h3>
         {field.map((one) => (
           <div key={one.id} className="field-row">
@@ -169,7 +168,6 @@ export function DispatchPanel({ camp, player, x, y, found, site, foodCut, title:
       </div>}
       {fresh && field.length > 0 && <button className="fresh-back" onClick={() => setFresh(false)}>Quay lại đạo đang ở ngoài</button>}
       {!listing && (full ?? (choosing ? <ChiefStep run={run} freeOnly={fresh} company={company} lead={leaders} onChange={setLeaders} calm={calm} onNext={() => setChoosing(false)} /> : <>
-      {(raid || site?.kind === "beast") && !inReach(x, y, bases) && <p className="warn">{OUT_OF_REACH}</p>}
       {canFly && <div className="tabs">{[false, true].map((air) => (
         <button key={String(air)} className={air === flying ? "on" : ""} onClick={() => {
           if (air === flying) return;

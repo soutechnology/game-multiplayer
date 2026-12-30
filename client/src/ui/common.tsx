@@ -181,5 +181,3 @@ export function StatRow({ stats }: { stats: CombatStats }) {
   return <dl className="stats">{cells.map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{short.format(name === "Tốc độ đánh" ? value : value * SHOW)}</dd></div>)}</dl>;
 }
 
-export const OUT_OF_REACH = "Chỗ này ngoài tầm cứu của trại chính và doanh trại: lính gục là mất luôn. Dựng một doanh trại gần đó trước.";
-export const REACH_NOTE = "Vòng xanh là tầm cứu: lính gục trong vòng được đưa về bệnh viện, ra ngoài vòng mà gục là mất luôn.";

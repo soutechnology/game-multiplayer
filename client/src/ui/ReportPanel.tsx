@@ -145,7 +145,7 @@ function DuelReport({ report: r }: { report: Extract<Report, { kind: "duel" }> }
       {countTroops(r.fallen) > 0 && <p className="muted">Bị thương: {listTroops(r.fallen)}.</p>}
       <Revived count={r.revived} />
       <Losses lost={r.lost} grave={r.grave} />
-      {Boolean(r.dead) && <p className="muted">Trong số đó {num(r.dead!)} người chết hẳn, vì trận ở vùng giữa.</p>}
+      {Boolean(r.dead) && <p className="muted">Trong số đó {num(r.dead!)} người chết hẳn, vì Lều Lá Thuốc và doanh trại hết giường.</p>}
       {r.looted && <Loot name="Lấy được" items={haulChips(r.looted)} />}
       {r.robbed && <Loot name="Bị lấy mất" items={haulChips(r.robbed)} bad />}
       {r.seized && <p>Quân ở lại khai thác mỏ này.</p>}

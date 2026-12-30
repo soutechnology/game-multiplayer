@@ -4,7 +4,7 @@ import {
 import { friendly } from "./WarCards.tsx";
 import { Confirm } from "./AlliancePanel.tsx";
 import { NEARLY_FULL, gathered } from "../game/gather.ts";
-import { REACH_NOTE, CloseButton, Icon, duration, num, type Run } from "./common.tsx";
+import { CloseButton, Icon, duration, num, type Run } from "./common.tsx";
 
 const bagText = (bag: Partial<Bag>) => RESOURCES.filter((r) => bag[r]).map((r) => `${num(bag[r]!)} ${RESOURCE_NAME[r].toLowerCase()}`).join(", ");
 /** Đạo đang đứng nghỉ trong doanh trại này. */
@@ -65,7 +65,6 @@ export function OutpostCard({ outpost, units, camp, now, pace, run, nameOf, onDi
         );
       })}
       <button className="primary" onClick={() => onDispatch(coming.map((u) => u.id))}><Icon name="hanh_quan" />{outpost.sea ? "Chọn thuyền tới đây" : "Chọn quân tới đây"}</button>
-      {!building && <p className="muted">{REACH_NOTE}</p>}
       <p className="muted">{isWarLand(outpost.x, outpost.y) ? "Chỗ này ở vùng giữa: phe khác đánh thắng quân bên trong là đốt được doanh trại." : "Chỗ này ở vùng an toàn, không ai phá được."}</p>
       <Confirm text="Nhổ trại" onYes={async () => { if (await run({ t: "strike", outpost: outpost.id })) onClose(); }} />
       <p className="muted">Nhổ thì lấy lại {bagText(outpostRefund(camp))}.</p>

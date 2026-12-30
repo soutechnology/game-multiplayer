@@ -342,11 +342,14 @@ export class Passes {
         const unit = this.world.draftUnit(draft, player, unitId);
         const army = unit.army!;
         const fallen = Object.fromEntries(Object.entries(army.troops).map(([k, n]) => [k, Math.ceil(n * share)] as const).filter(([, n]) => n > 0));
+        army.toll ??= { sent: countTroops(army.troops), fallen: 0, dead: 0 };
+        army.toll.fallen += countTroops(fallen);
         addTroops(army.troops, fallen, -1);
         addTroops(army.wounded, fallen);
+        army.toll.dead += this.world.fitBeds(draft, player, army);
         if (countTroops(army.troops)) return;
         draft.reports.push(this.world.note(draft, unit, "Cả đạo đã bị thương dưới mưa tên. Quân đang rút về."));
-        this.world.goHome(player, unit, draft.now);
+        this.world.goHome(draft, player, unit);
       }, { why: "cong_ai" });
     }).catch(logError);
   }
@@ -357,7 +360,7 @@ export class Passes {
       await this.world.change(player, (draft) => {
         const unit = this.world.draftUnit(draft, player, unitId);
         draft.reports.push(this.world.note(draft, unit, text));
-        this.world.goHome(player, unit, draft.now);
+        this.world.goHome(draft, player, unit);
       }, { why: "cong_ai" });
     }).catch(logError);
   }

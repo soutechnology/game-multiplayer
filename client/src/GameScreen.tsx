@@ -27,7 +27,7 @@ import { BuildMenu, BuildingPanel, listTroops } from "./ui/BuildingPanel.tsx";
 import { PeoplePanel } from "./ui/PeoplePanel.tsx";
 import { CampScreen } from "./ui/CampScreen.tsx";
 import { ChatPanel, speaker, useRead } from "./ui/ChatPanel.tsx";
-import { REACH_NOTE, BoostContext, FactionContext, CloseButton, GatherContext, Icon, LoreContext, SheetPhaseContext, StatRow, brief, duration, num, useLinger, useNow, type Run } from "./ui/common.tsx";
+import { BoostContext, FactionContext, CloseButton, GatherContext, Icon, LoreContext, SheetPhaseContext, StatRow, brief, duration, num, useLinger, useNow, type Run } from "./ui/common.tsx";
 import { DispatchPanel } from "./ui/DispatchPanel.tsx";
 import { DockPanel } from "./ui/DockPanel.tsx";
 import { FirstLoading } from "./ui/FirstLoading.tsx";
@@ -332,7 +332,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
   useEffect(() => map.current?.select(selectedId), [selectedId, stage]);
   useEffect(() => {
     const free = target && !target.siteId && !target.flagId && !target.outpostId && !target.otherId && !target.siegeId && !target.bossId && !target.pass && !target.region && client.tile(target.x, target.y) !== undefined;
-    map.current?.showTarget(asking?.order ?? target, !asking && Boolean(free && ally && canPlant(target.x, target.y, flags.values(), ally, player)), !asking && Boolean(target?.home || target?.outpostId));
+    map.current?.showTarget(asking?.order ?? target, !asking && Boolean(free && ally && canPlant(target.x, target.y, flags.values(), ally, player)));
   }, [target, asking, ally, flags, client, player, stage]);
   // Đạo vướng vào trận khác thì câu hỏi không còn nghĩa.
   const askedUnit = asking && units.find((u) => u.id === asking.unit.id);
@@ -980,7 +980,6 @@ function TargetCard({ spiral, passes, seasonEndsAt, rings, target, site, flag, c
     return (
       <div className="target">
         <header><h2>Trại của bạn</h2><small>{target.x}, {target.y}</small><CloseButton onClick={onClose} /></header>
-        <p>{REACH_NOTE}</p>
         <button className="primary" onClick={onEnter}>Vào trại</button>
       </div>
     );

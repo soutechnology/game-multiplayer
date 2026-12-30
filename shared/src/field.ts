@@ -18,10 +18,8 @@ export const VIGOR = {
   perTile: 1, fightPerSecond: 1, idlePerSecond: 1, restPerSecond: 2,
   /** Đang đi mà cạn sức thì đứng lại tại ô đó, hồi lên mức này rồi mới đi tiếp. */
   resume: 20,
-  /** Dưới tired thì mỏi, dưới spent thì kiệt sức: đánh yếu đi, và kiệt sức thì số lính chết hẳn nhân lên. */
-  tired: 50, spent: 20, tiredPower: 0.9, spentPower: 0.8, spentDead: 2,
-  /** Đánh tiếp ở vùng giữa mà còn mang theo người bị thương thì mỗi trận chừng này phần của họ không qua khỏi. */
-  dragged: 0.25,
+  /** Dưới tired thì mỏi, dưới spent thì kiệt sức: đánh yếu đi. */
+  tired: 50, spent: 20, tiredPower: 0.9, spentPower: 0.8,
 } as const;
 export const LEADER_HP = {
   max: 100,
@@ -41,8 +39,6 @@ export const OUTPOST = {
   healPerHour: 0.1,
   /** Mỗi doanh trại đã dựng xong cộng thêm chừng này phần số giường của Lều Lá Thuốc cho người bị thương của đạo về trại chính. */
   beds: 0.5,
-  /** Lính gục xa hơn chừng này ô tính từ trại chính và mọi doanh trại của mình thì không ai cứu được. */
-  reach: 60,
   /** Cách doanh trại khác, trại và cờ ít nhất chừng này ô. */
   gap: 5,
   /** Và cách mỏ, bãi, bầy thú hơn chừng này ô. */
@@ -179,9 +175,6 @@ export function leadAfter(lead: Lead, dead: readonly General[]): Lead | undefine
 /** readyAt: dựng xong lúc nào. */
 /** sea: trại nổi dựng trên mặt nước, chỉ thuyền tới được. */
 export interface Outpost { id: string; x: number; y: number; readyAt: number; sea?: true }
-/** Chỗ này có đưa được người bị thương về không. bases: trại chính và các doanh trại đã dựng xong. */
-export const inReach = (x: number, y: number, bases: readonly { x: number; y: number }[]): boolean =>
-  bases.some((b) => Math.hypot(b.x - x, b.y - y) <= OUTPOST.reach * supply().tam_cuu);
 export const outpostCost = (camp: CampState): Partial<Bag> => tripsToBag(camp, OUTPOST.trips, OUTPOST.share);
 export const outpostRefund = (camp: CampState): Partial<Bag> =>
   Object.fromEntries(Object.entries(outpostCost(camp)).map(([r, n]) => [r, Math.floor(n * OUTPOST.refund)]));
