@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { FLAME_NAME, REGIONAL_TRAINING, canFinishFree, isPromotion, flameRules, flamesToFinish, type CampState, type Goods, type Job } from "@game/shared";
 import { Icon, Prize, Progress, duration, num, type Run } from "./common.tsx";
 
@@ -19,9 +20,7 @@ export function JobLine({ job, title, camp, now, run }: { job: Job; title: strin
       <div className="job-bar">
         <Progress share={waiting ? 0 : 1 - (job.endAt - now) / (job.endAt - job.startAt)} />
         {(free || !waiting) && (
-          <button className="job-act" onClick={() => setAsking("finish")} aria-label="Xong ngay" title="Xong ngay">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12M6 21h12M7.5 3c0 5 3 6.5 4.5 9-1.5 2.5-4.5 4-4.5 9M16.5 3c0 5-3 6.5-4.5 9 1.5 2.5 4.5 4 4.5 9" /><path d="M9.5 19.5h5L12 16.5z" /></svg>
-          </button>
+          <FinishButton onClick={() => setAsking("finish")} />
         )}
         {cancellable && (
           <button className="job-act no" onClick={() => setAsking("cancel")} aria-label="Hủy" title="Hủy">
@@ -35,19 +34,33 @@ export function JobLine({ job, title, camp, now, run }: { job: Job; title: strin
   );
 }
 
-/** Thẻ trống cao bằng thẻ việc đang chạy, giữ sẵn chỗ để lúc bấm làm thì màn hình không bị đẩy xuống. */
-export function IdleJob({ kind, title }: { kind: Job["kind"]; title: string }) {
+/** Đồng hồ đếm ngược đặt ngay chỗ nút vừa bấm, kèm đồng hồ cát để xong ngay. Cao bằng nút nên bảng không nhảy. */
+export function JobClock({ job, title, camp, now, run }: { job: Job; title: string; camp: CampState; now: number; run: Run }) {
+  const [asking, setAsking] = useState(false);
+  const waiting = job.startAt > now;
   return (
-    <div className="job idle">
-      <div className="job-head"><strong className="with-icon"><Icon name={JOB_ICON[kind]} size={24} />{title}</strong><span>&nbsp;</span></div>
-      <div className="job-bar"><Progress share={0} /><span className="job-act" /></div>
+    <div className="job-clock">
+      <div role="timer">
+        <span>{waiting ? "Đang chờ" : `Còn ${duration((job.endAt - now) / 1000)}`}{job.helpers && ` · ${job.helpers.length} đồng minh giúp`}</span>
+        <Progress share={waiting ? 0 : 1 - (job.endAt - now) / (job.endAt - job.startAt)} />
+      </div>
+      {(canFinishFree(camp, job, now) || !waiting) && <FinishButton onClick={() => setAsking(true)} />}
+      {asking && <FinishAsk job={job} title={title} camp={camp} now={now} run={run} onClose={() => setAsking(false)} />}
     </div>
+  );
+}
+
+function FinishButton({ onClick }: { onClick: () => void }) {
+  return (
+    <button className="job-act" onClick={onClick} aria-label="Xong ngay" title="Xong ngay">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12M6 21h12M7.5 3c0 5 3 6.5 4.5 9-1.5 2.5-4.5 4-4.5 9M16.5 3c0 5-3 6.5-4.5 9 1.5 2.5 4.5 4 4.5 9" /><path d="M9.5 19.5h5L12 16.5z" /></svg>
+    </button>
   );
 }
 
 /** Hộp hỏi lại, nằm trên mọi cửa sổ. */
 function Ask({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
-  return (
+  return createPortal(
     <dialog
       className="gift-notice ask" aria-label={title} ref={(box) => { if (box && !box.open) box.showModal(); }}
       // Esc chỉ đóng hộp hỏi, không đóng luôn cửa sổ phía sau.
@@ -58,7 +71,8 @@ function Ask({ title, onClose, children }: { title: string; onClose: () => void;
         {children}
         <button onClick={onClose}>Thôi</button>
       </div>
-    </dialog>
+    </dialog>,
+    document.body,
   );
 }
 
