@@ -35,6 +35,16 @@ export function JobLine({ job, title, camp, now, run }: { job: Job; title: strin
   );
 }
 
+/** Thẻ trống cao bằng thẻ việc đang chạy, giữ sẵn chỗ để lúc bấm làm thì màn hình không bị đẩy xuống. */
+export function IdleJob({ kind, title }: { kind: Job["kind"]; title: string }) {
+  return (
+    <div className="job idle">
+      <div className="job-head"><strong className="with-icon"><Icon name={JOB_ICON[kind]} size={24} />{title}</strong><span>&nbsp;</span></div>
+      <div className="job-bar"><Progress share={0} /><span className="job-act" /></div>
+    </div>
+  );
+}
+
 /** Hộp hỏi lại, nằm trên mọi cửa sổ. */
 function Ask({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   return (
