@@ -8,7 +8,8 @@ export function edgeAlpha(pixels: Uint8Array, width: number, height: number) {
     if (!a) continue;
     const r = pixels[i]!, g = pixels[i+1]!, b = pixels[i+2]!;
     const low = Math.min(r, g, b);
-    if (low < 105 || Math.max(r, g, b) - low > 67) continue;
+    const chroma = Math.max(r, g, b) - low;
+    if (low < 105 || chroma > 67) continue;
     const x = i / 4 % width, y = Math.floor(i / 4 / width);
     let edge = false, dark = 0, solid = 0;
     for (let v = Math.max(0, y-radius); v <= Math.min(height-1, y+radius); v++) {
@@ -21,9 +22,14 @@ export function edgeAlpha(pixels: Uint8Array, width: number, height: number) {
         }
       }
     }
-    if (!edge || dark < 3 || dark < solid * 0.48) continue;
+    if (!edge || dark < 3) continue;
+    // Ảnh đã tách nền vẫn có thể còn một lớp trắng bán trong suốt quanh tóc, lông và vũ khí.
+    if (a < 235 && low >= 155 && chroma <= 38) {
+      out[i + 3] = Math.round(a * (1 - Math.min(1, (low - 130) / 100)));
+    }
+    if (dark < solid * 0.48) continue;
     const white = Math.min(1, (low - 105) / 100);
-    out[i+3] = Math.round(a * (1 - white * (a < 225 ? 1 : 0.9)));
+    out[i + 3] = Math.min(out[i + 3]!, Math.round(a * (1 - white * (a < 225 ? 1 : 0.9))));
   }
   return out;
 }

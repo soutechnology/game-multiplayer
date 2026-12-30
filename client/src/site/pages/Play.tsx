@@ -102,7 +102,7 @@ export function Play() {
     <>
       <Campaign />
       <BattleChoice />
-      <section className="band alt">
+      <section className="band play-guide alt">
         <h2>Từ cửa ải đến chiến trường</h2>
         <ul className="rules">
           <li><b>Phá ải mở đường.</b> Khi máy chủ bật cửa ải, đến ngày mở vùng, liên minh phải phá cổng, hạ quái giữ thành rồi giữ cờ để cả phe có đường tiến vào.</li>
@@ -111,7 +111,7 @@ export function Play() {
           <li><b>Giải vây.</b> Nếu trại đã bị chiếm, hãy cùng đồng minh phá hai mặt trước khi Giờ Chiến kết thúc. Thất bại, bạn có thể bị đẩy về vùng nhà hoặc mất trại nếu đối phương ra lệnh hủy.</li>
         </ul>
       </section>
-      <section className="band">
+      <section className="band play-guide">
         <h2>Những bước đầu tiên</h2>
         <ul className="rules">
           <li><b>Ghi danh.</b> Nếu trang yêu cầu mã mời, hãy nhập mã được cấp để vào chơi thử. Tạo tài khoản rồi chọn phe để lập trại.</li>
@@ -130,7 +130,7 @@ export function Play() {
         </ol>
       </section>
 
-      <section className="band alt">
+      <section className="band play-guide alt">
         <h2>Quy tắc giao chiến</h2>
         <ul className="rules">
           <li><b>Chọn quân khắc.</b> Đánh loại mình khắc thì mạnh hơn 30%.</li>
@@ -145,7 +145,7 @@ export function Play() {
         </div>
       </section>
 
-      <section className="band">
+      <section className="band play-guide">
         <h2>Thế giới ba tầng</h2>
         <Depths />
         <div className="maps">
@@ -154,26 +154,26 @@ export function Play() {
         </div>
       </section>
 
-      <section className="band alt">
+      <section className="band play-guide alt">
         <h2>Nhà trong trại</h2>
         <ul className="houses">
           {BUILDINGS.map((b) => <li key={b}><img src={`/web/nha/${b}.webp`} alt="" loading="lazy" /><div><b>{BUILDING[b].name}</b><p>{BUILDING[b].use}</p></div></li>)}
         </ul>
       </section>
 
-      <section className="band">
+      <section className="band play-guide">
         <h2>Trời cũng là đối thủ</h2>
         <p className="band-lead">Năm loại thiên tai kéo qua lục địa theo mùa. Còi báo trước 10 giờ, đủ để gia cố nhà và cất của. Qua cơn dữ, vùng bị nạn lại hái được nhiều hơn.</p>
         <ul className="weather">{DISASTERS.map((d) => <li key={d}><img src={iconSrc(`tt_${d}`)} alt="" width={120} height={120} loading="lazy" /><b>{DISASTER[d].name}</b><p>{DISASTER[d].harm}</p></li>)}</ul>
       </section>
 
-      <section className="band alt">
+      <section className="band play-guide alt">
         <h2>Một tuần trên lục địa</h2>
         <dl className="week">
-          <dt>Thứ Hai</dt><dd>Xem lịch thiên tai và phòng trước.</dd>
-          <dt>Thứ Tư</dt><dd>Thiên tai ập tới, từ 6 giờ sáng tới 6 giờ chiều.</dd>
-          <dt>Thứ Bảy, hai tuần một lần</dt><dd>Trùm hiện lúc 12, 20 và 22 giờ.</dd>
-          <dt>Mỗi ngày</dt><dd>Nhận thưởng nhiệm vụ, giúp đồng minh, thắng một bầy thú, cử các đạo đi thu thập, luyện một mẻ lính.</dd>
+          <div><dt>Thứ Hai</dt><dd>Xem lịch thiên tai và phòng trước.</dd></div>
+          <div><dt>Thứ Tư</dt><dd>Thiên tai ập tới, từ 6 giờ sáng tới 6 giờ chiều.</dd></div>
+          <div><dt>Thứ Bảy, hai tuần một lần</dt><dd>Trùm hiện lúc 12, 20 và 22 giờ.</dd></div>
+          <div><dt>Mỗi ngày</dt><dd>Nhận thưởng nhiệm vụ, giúp đồng minh, thắng một bầy thú, cử các đạo đi thu thập, luyện một mẻ lính.</dd></div>
         </dl>
       </section>
     </>

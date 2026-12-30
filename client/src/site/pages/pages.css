@@ -141,7 +141,7 @@
 @media (max-width: 700px) {
   .site-nav { height: 54px; gap: 4px; padding-right: 60px; } .site-nav .home { width: 58px; } .site-nav li a { padding: 15px 9px 13px; font-size: 15px; } .site-nav .forge { display: none; }
   .site.over-field .muster { --nav-gap: 62px; }
-  .hall-rail, .army-rail { display: flex; flex-wrap: nowrap; overflow-x: auto; padding-bottom: 8px; } .hall-rail { justify-content: flex-start; } .army-rail li { flex: 0 0 92px; }
+  .hall-rail, .army-rail { display: flex; flex-wrap: nowrap; overflow-x: auto; padding-bottom: 8px; } .hall-rail { justify-content: flex-start; } .hall-rail li, .army-rail li { flex: 0 0 92px; }
   .week { grid-template-columns: minmax(0, 1fr); gap: 2px; } .week dd { margin-bottom: 12px; }
 }
 @media (max-height: 520px) and (orientation: landscape) {
@@ -192,4 +192,28 @@
   .season-road button span { font-size: 12px; }
   .season-road b { min-height: 2.4em; }
   .crossroads { grid-template-columns: minmax(0,1fr); }
+}
+
+.play-guide { padding-inline: max(16px, 6vw, calc((100% - 1500px) / 2)); }
+.play-guide :is(.rules, .loop, .week) { max-width: none; }
+.play-guide .rules, .play-guide .week { gap: 12px; }
+.play-guide .rules li, .play-guide .week > div {
+  padding: clamp(12px, 1.4vw, 22px);
+  border: 1px solid #564332;
+  border-radius: 8px;
+  background: rgb(172 123 65 / 0.08);
+}
+.play-guide .week { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.play-guide .week dt { margin-bottom: 6px; }
+.play-guide .triangle { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.play-guide .triangle figure { width: auto; }
+.play-guide .triangle img { height: clamp(95px, 16vw, 190px); }
+@media (min-width: 1100px) {
+  .play-guide .rules, .play-guide .week { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .play-guide .loop { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .play-guide .loop li { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+}
+@media (max-width: 580px) {
+  .play-guide .week, .play-guide .triangle { grid-template-columns: minmax(0, 1fr); }
+  .play-guide .week dd { margin-bottom: 0; }
 }
