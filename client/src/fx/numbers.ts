@@ -37,6 +37,11 @@ export class Numbers {
     if (sum > 0) this.pop(x, y, `-${magnified(sum)}`, big, unit, seconds, side);
   }
 
+  /** Một dòng số viết sẵn, như phần trăm thành ải vừa mất. */
+  note(x: number, y: number, label: string, unit: number, seconds: number): void {
+    this.pop(x, y, label, true, unit, seconds, 0);
+  }
+
   update(seconds: number): void {
     for (let i = this.live.length - 1; i >= 0; i--) {
       const pop = this.live[i]!;

@@ -77,6 +77,7 @@ const FISH = { frames: 12, fps: 9 };
 /** Gió chỉ thổi khi nhìn đủ gần để thấy, đỡ tốn máy. */
 const SWAY_ZOOM = 0.45;
 
+import { STRIKE_EVERY, drawGateBar, gateDrop, gateHealth, siegeSpot } from "./siege.ts";
 import { createBuildBar, type BuildBar } from "./buildBar.ts";
 interface SiteView { root: Container; label: Text; /** Nền của số cấp. */ badge: Graphics; /** Thú có hoạt cảnh đứng thở, cá quẫy. */ play?: (seconds: number) => void; livery: Livery; size: number }
 
@@ -245,7 +246,11 @@ export class MapView {
   private tag: { key: string; at: number; value: DragTag } | null = null;
   /** Ngón tay đang đè lên một đạo của mình. held: đã giữ đủ lâu, đang kéo đạo đó đi. */
   private press: { pointer: number; unit: OwnUnit; x: number; y: number; from: { x: number; y: number }; timer: number; held: boolean } | null = null;
-  private readonly gates = new Map<string, { root: Container; livery: Livery; parts: Container[]; text: string }>();
+  private readonly gates = new Map<string, GateSite>();
+  /** Đạo của mình đang đứng ở ải: số lính khỏe lần trước, để biết vừa trúng đợt tên. */
+  private readonly besiegers = new Map<string, { fit: number; strike: number; at: number }>();
+  /** Nhịp ra đòn gần nhất của từng đạo đang công ải. */
+  private readonly strikes = new Map<string, number>();
   private readonly uniforms = new UniformGroup({ uTime: { value: 0, type: "f32" }, uLod: { value: 0, type: "f32" } });
   private readonly geometry = createChunkGeometry();
   private readonly chunks = new Map<string, Chunk>();
@@ -1367,6 +1372,11 @@ export class MapView {
     const own = new Set(units.map((u) => u.id));
     const battles = new Set<string>();
     let fighters = 0;
+    /** Ải đang bị công, và số đạo đã xếp chỗ trước mỗi cổng. */
+    const sieged = passes.filter((p) => p.assault);
+    const lined = new Map<PassView, number>();
+    const besieged = (x: number, y: number) => sieged.find((p) => Math.hypot(p.x + 0.5 - x, p.y + 0.5 - y) < 2);
+    const line = (pass: PassView) => { const i = lined.get(pass) ?? 0; lined.set(pass, i + 1); return siegeSpot(i); };
     for (const unit of units) {
       // Quân trong thành cờ nằm sau tường, không vẽ ra ngoài.
       if (boarding.has(unit.id) || this.sheltered.has(unit.id) || this.inFort(unit)) continue;
@@ -1421,8 +1431,13 @@ export class MapView {
       const boss = task?.kind === "boss" && !unit.march ? this.bossNear(at.x, at.y, now) : null;
       const gathering = task?.kind === "gather" && task.until !== null && !unit.march;
       actor.work(gathering, seconds);
+      const gate = army && task?.kind === "pass" && task.since !== null && !unit.march ? besieged(at.x, at.y) : undefined;
       if (boss) strikeBoss(actor, at, boss, seconds);
-      else actor.place(at.x, at.y, at.vx, at.vy, seconds);
+      else if (gate) {
+        fighters++;
+        this.showSiege(unit.id, actor, gate, army!, gate.assault!.side === "defend" ? null : line(gate), at, boost, seconds);
+        continue;
+      } else actor.place(at.x, at.y, at.vx, at.vy, seconds);
       if (army?.ferry) {
         const hull = army.ferry.hp / army.ferry.max;
         actor.setStrength(1);
@@ -1481,12 +1496,19 @@ export class MapView {
       const boss = still ? this.bossNear(at.x, at.y, now) : null;
       // Máy chủ không cho biết người khác đang làm gì: đạo đứng yên ngay trên một bãi thì coi như đang làm ở đó.
       actor.work(still && !boss && nodes.has(`${Math.floor(at.x)},${Math.floor(at.y)}`), seconds);
+      const gate = still && other.kind === "army" ? besieged(at.x, at.y) : undefined;
       if (boss) strikeBoss(actor, at, boss, seconds);
-      else actor.place(at.x, at.y, other.vx, other.vy, seconds);
+      else if (gate) {
+        const { dx, dy } = line(gate);
+        actor.fight(at.x, at.y + dy / TILE_H, dx, seconds, { flow: 1, start: 1, end: 0, lost: 0, sinceStrike: Infinity, strike: 0 });
+        actor.setVitals(other.vitals?.health ?? null, null);
+        this.strikeGate(other.id, actor, gate, boost, seconds);
+      } else actor.place(at.x, at.y, other.vx, other.vy, seconds);
       actor.caption = still && atGate(at) ? "" : other.cart ? `${other.cart.aid === "luong" ? "Lương" : "Thuốc"} của ${other.name}` : titled(other.tag, other.name);
     }
     this.cues.keep(battles);
     this.numbers.keep(present);
+    for (const map of [this.besiegers, this.strikes]) for (const id of map.keys()) if (!present.has(id)) map.delete(id);
     this.fighters = fighters;
     for (const map of [this.actors, this.bands] as Map<string, Container>[]) {
       for (const [id, item] of map) {
@@ -1519,6 +1541,53 @@ export class MapView {
       glow.update(bearer.x, bearer.y, bearer.scale.x, bearer instanceof Actor && !bearer.squad ? 26 : 44, seconds);
     }
     this.drawPaths(units, scale);
+  }
+
+  /**
+   * Đạo của mình ở ải đang bị công: thanh máu là phần lính còn khỏe, trúng đợt tên thì tên đổ từ trên thành xuống và số lính bị thương nảy lên.
+   * spot: chỗ đứng đánh trước cổng, null là đang thủ trong ải.
+   */
+  private showSiege(id: string, actor: Actor, pass: PassView, army: NonNullable<OwnUnit["army"]>, spot: { dx: number; dy: number } | null, at: { x: number; y: number }, boost: number, seconds: number): void {
+    const fit = countTroops(army.troops);
+    const total = Math.max(1, fit + countTroops(army.wounded));
+    const last = this.besiegers.get(id) ?? { fit, strike: 0, at: -Infinity };
+    const lost = Math.max(0, last.fit - fit);
+    const next = { fit, strike: last.strike + (lost ? 1 : 0), at: lost ? seconds : last.at };
+    this.besiegers.set(id, next);
+    actor.fight(at.x, at.y + (spot?.dy ?? 0) / TILE_H, spot?.dx ?? -0.01, seconds, { flow: fit, start: total, end: 0, lost, sinceStrike: seconds - next.at, strike: next.strike });
+    actor.setVitals(null, meterAt(army.vigor, this.client.now(), this.client.getSnapshot().pace) / 100);
+    actor.caption = "";
+    if (spot) this.strikeGate(id, actor, pass, boost, seconds);
+    if (!lost) return;
+    this.popLoss(id, actor, lost, total, seconds);
+    const { motes, effects } = this;
+    if (!this.active || !motes || !effects || !this.viewport.getVisibleBounds().contains(actor.x, actor.y)) return;
+    const hit = [actor.x, actor.y - 24 * boost] as const;
+    launch(motes, "cung_bup", [(pass.x + 0.5) * TILE_W, (pass.y + 0.5) * TILE_H - 130], hit, boost, performance.now() / 1000, () => {
+      if (this.destroyed || !this.active) return;
+      land(motes, effects, "cung_bup", hit, spot && spot.dx > 0 ? 1 : -1, boost, performance.now() / 1000);
+      this.shake(4);
+    });
+  }
+
+  /** Một đòn của đạo đang công vào cổng, theo nhịp riêng của từng đạo. */
+  private strikeGate(id: string, actor: Actor, pass: PassView, boost: number, seconds: number): void {
+    const beat = Math.floor(seconds / STRIKE_EVERY + (id.charCodeAt(id.length - 1) % 7) / 7);
+    const last = this.strikes.get(id);
+    this.strikes.set(id, beat);
+    const { motes, effects } = this;
+    if (last === undefined || last === beat || !this.active || !motes || !effects || !this.viewport.getVisibleBounds().contains(actor.x, actor.y)) return;
+    const gx = (pass.x + 0.5) * TILE_W;
+    const toward = actor.x < gx ? 1 : -1;
+    const hit = [gx - toward * 30 + (Math.random() - 0.5) * 30, (pass.y + 0.5) * TILE_H - 20 + (Math.random() - 0.5) * 30] as const;
+    launch(motes, actor.code, [actor.x, actor.y - 30 * boost], hit, boost, performance.now() / 1000, () => {
+      if (this.destroyed || !this.active) return;
+      land(motes, effects, actor.code, hit, toward, boost, performance.now() / 1000);
+      audio.play("chem");
+      const gate = this.gates.get(`${pass.gate}:${pass.ring}`);
+      // Lớp vẽ chạy theo đồng hồ khung hình, không phải đồng hồ máy.
+      if (gate) gate.hitAt = gate.seen;
+    });
   }
 
   private showBand(other: OtherEntity, now: number, seconds: number, boost: number, present: Set<string>): void {
@@ -1571,13 +1640,16 @@ export class MapView {
       const held = pass.holder ? ` [${pass.holder.tag}]` : "";
       // Máu thành ải: đang công thì theo trận, không thì phần chưa hồi xong.
       const hp = fight ? fight.left : pass.wall;
-      const health = hp < 1 || fight ? `Thành: ${Math.ceil(hp * 100)}%` : "";
-      const text = `${PASS_NAME[pass.ring]}${held}${fight ? `: [${fight.by.tag}] đang công` : pass.passed ? ", đã mở" : ""}${health ? `\n${health}` : ""}`;
+      const health = hp < 1 || fight ? `Thành: ${gateHealth(hp)}` : "";
+      // Chưa đủ người thì thành không mất máu, ghi rõ để khỏi tưởng lỗi.
+      const short = fight && fight.crew < fight.need ? `\nThiếu người công: ${fight.crew}/${fight.need}` : "";
+      const text = `${PASS_NAME[pass.ring]}${held}${fight ? `: [${fight.by.tag}] đang công` : pass.passed ? ", đã mở" : ""}${health ? `\n${health}` : ""}${short}`;
+      const look = `ai_${pass.ring}${pass.passed && !fight ? "_mo" : ""}`;
+      const key = `${look}:${pass.holder?.faction ?? ""}:${fight ? 1 : 0}:${pass.passed ? 1 : 0}`;
       let gate = this.gates.get(id);
-      if (gate?.text !== text) {
+      if (gate?.key !== key) {
         gate?.livery.destroy();
         gate?.root.destroy({ children: true });
-        const look = `ai_${pass.ring}${pass.passed && !fight ? "_mo" : ""}`;
         const root = new Container();
         const sprite = new Sprite(this.textures[look]);
         // Chưa hội nào giữ thì không treo cờ.
@@ -1590,18 +1662,40 @@ export class MapView {
         label.anchor.set(0.5, 0);
         // Thanh máu và tên nằm ngay dưới chân pháo đài.
         const under = sprite.height * (1 - sprite.anchor.y);
-        label.position.set(0, under + 22);
-        root.addChild(sprite, livery.root);
-        if (health) root.addChild(new Graphics().roundRect(-120, under, 240, 18, 6).fill({ color: 0x2a2420 }).stroke({ color: 0xf0d9a8, width: 2 }).roundRect(-117, under + 3, Math.max(1, 234 * hp), 12, 4).fill({ color: 0xe0523a }));
-        root.addChild(label);
+        label.position.set(0, under + 15);
+        const bar = new Graphics();
+        root.addChild(sprite, livery.root, bar, label);
         this.captions.attach(label);
         root.position.set((pass.x + 0.5) * TILE_W, (pass.y + 0.5) * TILE_H);
         // Quân đứng ở ải vẽ đè lên pháo đài chứ không bị tường che.
         root.zIndex = root.y - 80;
         this.objectLayer.addChild(root);
         this.clearAround(`pass:${id}`, pass.x + 0.5, pass.y + 0.5, 9);
-        gate = { root, livery, parts: [sprite, label], text };
+        gate = { root, livery, sprite, label, bar, under, parts: [sprite, label], key, trail: hp, mark: hp, drawn: "", seen: seconds, hitAt: -Infinity, noted: seconds };
         this.gates.set(id, gate);
+      }
+      if (gate.label.text !== text) gate.label.text = text;
+      const dt = Math.min(0.1, Math.max(0, seconds - gate.seen));
+      gate.seen = seconds;
+      gate.trail = Math.max(hp, gate.trail - (0.02 + (gate.trail - hp) * 2.2) * dt);
+      const drawn = health ? `${Math.round(hp * 192)}:${Math.round(gate.trail * 192)}` : "";
+      if (drawn !== gate.drawn) {
+        gate.drawn = drawn;
+        if (drawn) drawGateBar(gate.bar, gate.under, hp, gate.trail);
+        else gate.bar.clear();
+      }
+      // Trúng đòn thì pháo đài rung và ửng đỏ một thoáng.
+      const jolt = Math.max(0, 1 - (seconds - gate.hitAt) / 0.25);
+      gate.sprite.x = gate.livery.root.x = reducedMotion() ? 0 : Math.sin(seconds * 90) * 3 * jolt;
+      gate.sprite.tint = jolt > 0 ? 0xffc9b8 : 0xffffff;
+      // Gom ít nhất một giây mới nảy số, kẻo số bay liên tục.
+      if (fight && seconds - gate.noted >= 1) {
+        const drop = gateDrop(gate.mark, hp);
+        gate.mark = drop.mark;
+        if (drop.label) {
+          gate.noted = seconds;
+          if (this.active) this.numbers.note(gate.root.x, gate.root.y - 120, drop.label, 1, seconds);
+        }
       }
       gate.livery.update(gate.root.x, gate.root.y, 1, 1, seconds);
     }
@@ -1739,6 +1833,15 @@ function bossSpots({ spots, move }: BossView, now: number): (readonly [number, n
   if (!move || now >= move.arriveAt) return spots;
   const { x, y } = marchAt(move, now);
   return [[x, y]];
+}
+
+interface GateSite {
+  root: Container; livery: Livery; sprite: Sprite; label: Text; bar: Graphics; under: number; parts: Container[];
+  /** Đổi thì phải dựng lại hình. */
+  key: string;
+  /** Vệt máu trắng tụt theo sau, mức máu đã nảy số, và hình thanh đang vẽ. */
+  trail: number; mark: number; drawn: string;
+  seen: number; hitAt: number; noted: number;
 }
 
 /** Đạo quân quay về phía trùm và đánh. Quân không chết trong trận này, nên đội hình luôn đủ. */
