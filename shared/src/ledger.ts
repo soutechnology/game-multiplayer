@@ -145,7 +145,7 @@ export interface WhyInfo {
 const HUNT = ["tai_nguyen", "ngoc", "phut", "tuong", "manh"] as const;
 export const WHY: Partial<Record<Why, WhyInfo>> = {
   // Lệnh người chơi bấm
-  build: { name: "Dựng nhà" }, upgrade: { name: "Nới nhà" }, finish: { name: "Bấm xong ngay" }, place: { name: "Dời nhà" },
+  build: { name: "Dựng nhà" }, upgrade: { name: "Nâng cấp nhà" }, finish: { name: "Bấm xong ngay" }, place: { name: "Dời nhà" },
   train: { name: "Luyện lính" }, learn: { name: "Cho lính học lên quân vùng" }, promote: { name: "Nâng bậc lính cũ" }, cancel: { name: "Hủy mẻ đang luyện", gains: ["tai_nguyen"], free: true },
   speedup: { name: "Dùng phút rút ngắn" }, dismiss: { name: "Cho lính về làm dân" }, heal: { name: "Chữa thương" }, study: { name: "Học bậc lính" }, research: { name: "Nghiên cứu ở Hang Bí Truyền" }, oathTrain: { name: "Luyện kỹ năng liên minh" },
   leaderUnlock: { name: "Chiêu mộ tướng", gains: ["tuong"] }, leaderSkill: { name: "Nâng kỹ năng tướng", gains: ["tuong"] }, leaderGround: { name: "Đổi đất quen của tướng" }, leaderPairs: { name: "Cài cặp tướng" },

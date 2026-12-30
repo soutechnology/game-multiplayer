@@ -188,7 +188,7 @@ export const LOOT = { share: 0.5, razeTrips: 3 } as const;
 export const VAULT = { trips: 2, price: 0.5, foodHours: 12 } as const;
 /**
  * Hố Trữ cỡ `share` giữ được bao nhiêu của một loại. Lấy số lớn hơn trong hai mức: vài chuyến chở,
- * hoặc nửa giá một mốc của Bậc Trại đang có, để trại lớn vẫn dành dụm được cho lần nới nhà sau.
+ * hoặc nửa giá một mốc của Bậc Trại đang có, để trại lớn vẫn dành dụm được cho lần nâng cấp nhà sau.
  */
 export function vaultHold(camp: CampState, resource: Resource, share: number): number {
   const { trip, food, stone } = campRow(camp);

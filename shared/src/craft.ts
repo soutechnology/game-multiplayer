@@ -14,7 +14,7 @@ export type Craft = (typeof CRAFTS)[number];
 export const CRAFT: Record<Craft, { name: string; step: number; gain: string; how: string }> = {
   hai_luom: { name: "Hái lượm", step: 0.015, gain: "Mang về nhiều hơn", how: "Cho quân đi thu thập và dọn bãi trong trại." },
   san_danh: { name: "Săn đánh", step: 0.005, gain: "Đánh mạnh hơn", how: "Thắng bầy thú, thắng người chơi ở vùng tranh chấp, giữ cờ liên minh." },
-  che_tac: { name: "Chế tác", step: 0.015, gain: "Xây, luyện, học nhanh hơn", how: "Luyện lính, dựng và nới nhà, học ở Hang Bí Truyền." },
+  che_tac: { name: "Chế tác", step: 0.015, gain: "Xây, luyện, học nhanh hơn", how: "Luyện lính, dựng và nâng cấp nhà, học ở Hang Bí Truyền." },
   do_duong: { name: "Dò đường", step: 0.01, gain: "Quân đi nhanh hơn", how: "Cử trinh sát mở mây, đưa quân tới vùng đất mới." },
   quay_quan: { name: "Quây quần", step: 0.01, gain: "Thêm chỗ ở cho dân và lính", how: "Giúp đồng minh và đổi hàng với người khác." },
 };
@@ -30,7 +30,7 @@ export const DEED: Record<Deed, { craft: Craft; name: string; points: number }> 
   thang_nguoi: { craft: "san_danh", name: "Thắng một người chơi ở vùng tranh chấp, mỗi người mỗi ngày một lần", points: 15 },
   giu_co: { craft: "san_danh", name: "Giữ cờ liên minh, mỗi ngày một lần", points: 10 },
   luyen_me: { craft: "che_tac", name: "Luyện xong một mẻ lính", points: 10 },
-  dung_nha: { craft: "che_tac", name: "Dựng hoặc nới xong một nhà", points: 20 },
+  dung_nha: { craft: "che_tac", name: "Dựng hoặc nâng cấp xong một nhà", points: 20 },
   hoc_xong: { craft: "che_tac", name: "Học xong một bài", points: 20 },
   mo_may: { craft: "do_duong", name: "Một lượt trinh sát mở được mây", points: 10 },
   vung_moi: { craft: "do_duong", name: "Lần đầu tới một vùng đất", points: 20 },
@@ -248,7 +248,7 @@ export type Quirk = (typeof QUIRKS)[number];
 export const QUIRK: Record<Quirk, { marks: (typeof QUIRK_MARKS)[number]; name: string; use: string; value: number }> = {
   bep_lua: { marks: 5, name: "Bếp lửa lớn", use: "Chỗ ở thêm 5%", value: 0.05 },
   ho_sau: { marks: 5, name: "Hố sâu", use: "Phần của cải Hố Trữ giữ được thêm 10%", value: 0.1 },
-  tay_kheo: { marks: 5, name: "Tay khéo", use: "Nới nhà rẻ hơn 10%", value: 0.1 },
+  tay_kheo: { marks: 5, name: "Tay khéo", use: "Nâng cấp nhà rẻ hơn 10%", value: 0.1 },
   chan_nhanh: { marks: 15, name: "Chân nhanh", use: "Quân đi nhanh hơn 5%", value: 0.05 },
   mat_cu: { marks: 15, name: "Mắt cú", use: "Quân và trinh sát nhìn xa hơn 15%", value: 0.15 },
   trong_suong: { marks: 15, name: "Trại trong sương", use: "Báo động của địch chỉ thấy số quân ước chừng", value: 1 },
@@ -294,7 +294,7 @@ export const campForce = (camp: Pick<CampState, "craft" | "nature"> & Learned) =
 
 export const SIZE_NAME = ["", "nhỏ", "vừa", "lớn"] as const;
 export const SIZE_MAX = 3;
-/** share: phần công suất. rank, marks: nghề liên quan tới bậc này, hoặc trại tới Bậc Trại này. row: giá nới lấy theo dòng này của bảng trại. */
+/** share: phần công suất. rank, marks: nghề liên quan tới bậc này, hoặc trại tới Bậc Trại này. row: giá nâng cấp lấy theo dòng này của bảng trại. */
 export const SIZE: Record<number, { share: number; rank: number; marks: number; row: number }> = {
   0: { share: 0, rank: 0, marks: 0, row: 1 }, 1: { share: 0.5, rank: 0, marks: 0, row: 1 },
   2: { share: 0.75, rank: 3, marks: 15, row: 8 }, 3: { share: 1, rank: 7, marks: 36, row: 13 },

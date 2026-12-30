@@ -1,18 +1,4 @@
-.sheet.wide:has(.quest-book) {
-  max-width: 930px;
-  color: #f3e3c7;
-  --muted: #c6ad8b;
-  border-image: var(--khung-toi) / 34px stretch;
-  background: #241b15;
-}
-
-.sheet:has(.quest-book) .sheet-body {
-  display: block;
-  margin: 0;
-  padding: 12px 15px 19px;
-  min-height: 0;
-  overscroll-behavior: contain;
-}
+.scene-quest { --muted: #c6ad8b; }
 
 .quest-book {
   display: grid;
@@ -97,7 +83,7 @@
 .quest-book-cover[data-page="khai_hoang"] { --quest-cover: url("/web/canh_bien_nho.webp"); }
 .quest-book-cover[data-page="su_kien"] { --quest-cover: url("/web/sa_ban_dieu_binh.webp"); }
 
-.sheet .quest-book-cover > h3 {
+.scene-quest .quest-book-cover > h3 {
   margin: 0;
   font-size: clamp(18px, 2.6vw, 23px);
 }
@@ -253,7 +239,7 @@
 }
 
 @media (max-width: 620px) {
-  .sheet:has(.quest-book) .sheet-body { padding: 6px 17px 14px; }
+  .scene-quest .scene-body { padding: 6px 17px 14px; }
   .quest-book { grid-template-columns: minmax(0, 1fr); gap: 7px; }
   .quest-book-nav {
     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -276,7 +262,7 @@
 }
 
 @media (max-height: 520px) and (orientation: landscape) {
-  .sheet:has(.quest-book) .sheet-body { padding-top: 7px; }
+  .scene-quest .scene-body { padding-top: 7px; }
   .quest-book-cover { min-height: 45px; }
   .quest-book-nav > button { min-height: 38px; }
 }

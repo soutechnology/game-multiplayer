@@ -7,7 +7,7 @@ export function CouponPanel({ run, onDone, onClose }: { run: Run; onDone: (text:
   const [busy, setBusy] = useState(false);
   const short = readCode(code).length < COUPON.minLength;
   return (
-    <Sheet title="Mã quà tặng" icon={<Icon name="kho_do" size={52} />} onClose={onClose}>
+    <Sheet title="Mã quà tặng" tone="gift" icon={<Icon name="kho_do" size={52} />} onClose={onClose}>
       <form className="block" onSubmit={async (e) => {
         e.preventDefault();
         if (busy || short) return;

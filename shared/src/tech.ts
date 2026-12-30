@@ -10,7 +10,7 @@ export type Tech = (typeof TECHS)[number];
 export const TECH: Record<Tech, { name: string; perk: Perk; step: number; use: string }> = {
   hai_gom: { name: "Dao đá hái gặt", perk: "yield", step: 0.03, use: "Bãi trong trại làm ra nhiều hơn" },
   gui_dan: { name: "Gùi đan chắc", perk: "gather", step: 0.02, use: "Đi thu thập mang về nhiều hơn mỗi giờ" },
-  buoc_leu: { name: "Buộc dây dựng lều", perk: "build", step: 0.02, use: "Dựng và nới nhà nhanh hơn" },
+  buoc_leu: { name: "Buộc dây dựng lều", perk: "build", step: 0.02, use: "Dựng và nâng cấp nhà nhanh hơn" },
   tap_tran: { name: "Tập trận", perk: "train", step: 0.02, use: "Luyện lính nhanh hơn" },
   mai_vu_khi: { name: "Mài vũ khí", perk: "attack", step: 0.01, use: "Quân đánh mạnh hơn" },
   dau_chan: { name: "Đọc dấu chân", perk: "march", step: 0.015, use: "Quân đi nhanh hơn" },

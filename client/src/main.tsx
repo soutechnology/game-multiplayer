@@ -13,6 +13,7 @@ import "./site/site.css";
 import "./site/muster.css";
 import "./site/gate.css";
 import "./site/faction.css";
+import "./ui/placeCards.css";
 import { createRoot } from "react-dom/client";
 import { App } from "./App.tsx";
 import { Rescue } from "./ui/Rescue.tsx";

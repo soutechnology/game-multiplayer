@@ -1,3 +1,4 @@
+import "./tones.css";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { MOVE_ORDER, BUILDING, GOODS, GOOD_NAME, GROUND_NAME, REGION, marksOf, regionsWith, stockOf, type AllyLine, type Bag, type Building, type CampState, type Faction, type Good, type Goods, type Material, type CombatStats, type LearnRules } from "@game/shared";
 import { reducedMotion } from "../fx/motion.ts";
@@ -142,7 +143,7 @@ export function Tabs<T extends string>({ value, options, onChange }: { value: T;
   );
 }
 
-export function Sheet({ title, icon, onClose, children, wide, footer }: { title: string; icon?: ReactNode; onClose: () => void; children: ReactNode; wide?: boolean; footer?: ReactNode }) {
+export function Sheet({ title, icon, onClose, children, wide, footer, tone }: { title: string; icon?: ReactNode; onClose: () => void; children: ReactNode; wide?: boolean; footer?: ReactNode; tone?: "gift" | "letter" | "stone" | "rollcall" | "ember" }) {
   const phase = useContext(SheetPhaseContext);
   useEffect(() => {
     const close = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
@@ -151,7 +152,7 @@ export function Sheet({ title, icon, onClose, children, wide, footer }: { title:
   }, [onClose]);
   return (
     <div className={`sheet-back ${phase}`} onPointerDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <section className={`sheet ${wide ? "wide" : ""}`} role="dialog" aria-label={title}>
+      <section className={`sheet ${wide ? "wide" : ""}${tone ? ` tone-${tone}` : ""}`} role="dialog" aria-label={title}>
         <header>{icon}<h2>{title}</h2><CloseButton onClick={onClose} /></header>
         <div className="sheet-body">{children}</div>
         {footer}
