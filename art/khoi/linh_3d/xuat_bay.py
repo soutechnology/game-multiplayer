@@ -3,11 +3,12 @@ python xuat_bay.py [mã ...]   (bỏ trống là xuất mọi quân bay có goc-
 import sys, math
 from xuat_thuyen import *
 
-BAY = 'cuoi_en quap_da cuoi_ken cuoi_cat rai_cat bo_nong cuoi_doi tha_chong canh_da cuoi_cu rai_ong'.split()
+BAY = 'cuoi_en quap_da cuoi_ken cuoi_cat rai_cat bo_nong cuoi_doi tha_chong canh_da cuoi_cu rai_ong dieu_lon'.split()
 SAI = 3.0    # mét, sải cánh
 CAO = 1.5    # mét, độ cao bay so với mặt đất
 GOC_CANH = .13 * SAI  # khớp vai, tính từ sống lưng
 MEM = .12    # bề rộng vùng da chuyển dần giữa thân và cánh
+VO = {'dieu_lon': .15}  # diều chỉ rung nhẹ, không vỗ như cánh chim
 
 # mỗi dáng trả về (tiến tới, độ cao thêm, chúi mũi, nghiêng mình, cánh giương); góc tính bằng độ.
 DONG_BAY = dict(
@@ -53,7 +54,7 @@ def xuat(ma, RA):
             M = Matrix.Translation((0, -toi, cao)) @ tam @ Matrix.Rotation(math.radians(chui), 4, 'X') @ Matrix.Rotation(math.radians(nghieng), 4, 'Y') @ tam.inverted()
             b = a.pose.bones['than']; b.matrix_basis = nghi['than'].inverted() @ M @ nghi['than']
             for ten, g in (('canh_t', 1), ('canh_p', -1)):
-                khop = Matrix.Translation((g * GOC_CANH, 0, CAO)); R = khop @ Matrix.Rotation(math.radians(-g * canh), 4, 'Y') @ khop.inverted()
+                khop = Matrix.Translation((g * GOC_CANH, 0, CAO)); R = khop @ Matrix.Rotation(math.radians(-g * canh * VO.get(ma, 1)), 4, 'Y') @ khop.inverted()
                 a.pose.bones[ten].matrix_basis = nghi[ten].inverted() @ R @ nghi[ten]
             for b in a.pose.bones: b.keyframe_insert('rotation_quaternion', frame=i); b.keyframe_insert('location', frame=i)
         tr = a.animation_data.nla_tracks.new(); tr.name = dt; tr.strips.new(dt, 0, ac); a.animation_data.action = None
