@@ -7,3 +7,10 @@ Image 1 and image 2 are finished buildings from the same game. Match their art s
 Object: a small troop ferry yard for a map object. One plump thatched boatman hut with a layered round or gabled thatch roof, a short chunky log landing deck with thick posts and rope bindings, two big rounded wooden dugout boats hauled up side by side on log rollers on the ground in front, one tall pole with a blue hide banner, a few large props only: a coil of thick rope, two paddles, a clay pot. Everything stands on the one compact round earth-and-grass base. Absolutely no water, no river, no reeds, no pond.
 
 Stone age materials only: wood, bamboo, rope, straw, hide, clay, stone. No metal, no wheels, no glass, no people, no text, no border. Original design. Camera: strategy game view, looking down from above at about 38 degrees, no perspective distortion. Whole object centered with empty space on every side. Plain flat light grey background, no cast shadow, key light from the upper right.
+
+# ---- lượt sửa tiếp theo ----
+# Ảnh 1: tranh của lượt trên
+# Ảnh 2: assets/goc/tranh/ban-do/mo_sung_thu.png
+# Cỡ: 1168x880
+
+Edit image 1. Keep the hut, deck, boats, pole, rope, pot, paddles, the round base, camera, framing, background and art style exactly the same. Add exactly two small lit fire braziers on short wooden tripods, identical in style to the brazier with the orange flame in image 2: one at the left edge of the base, one at the right edge of the base. Add a warm glowing light inside the hut doorway. Do not add anything else. Plain flat light grey background.
