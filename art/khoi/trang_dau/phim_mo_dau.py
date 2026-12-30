@@ -62,10 +62,11 @@ HIT={"e2":.62}
 cut=[0]
 G=ImageChops.invert(Image.radial_gradient("L")).resize((640,520)).crop((120,0,520,225)) # tâm ở viên ngọc, giữa phía dưới
 for _,b in S: cut.append(cut[-1]+b*B)
-N=round(12.62*60) # chớp sáng giữ trắng cho tiếng ngân tiếp trong lúc trang đã hiện
+N = round(12.62 * 60)
+# Giữ cảnh giao chiến trước khi vệt sáng che hình, để tiếng ngân hết trên khung cuối.
+KHUNG_HET = round(9.05 * 60)
 def fr(i):
-    t=i/60
-    if t>=cut[-1]: return Image.new("RGB",(W,H),TR).tobytes()
+    t = min(i, KHUNG_HET) / 60
     k=max(j for j in range(len(S)) if cut[j]<=t+1e-6);n,b=S[k];u=t-cut[k];L=b*B
     d="seg_"+n;m=len(os.listdir(d));im=Image.open(f"{d}/{min(m,int(u*60)+1):08d}."+("jpg" if n=="e2" else "png")).convert("RGB")
     p=u/L
@@ -89,7 +90,6 @@ def fr(i):
     if f>.01: im=Image.blend(im,Image.new("RGB",(W,H),TR),min(1,f))
     if n=="h" and p>.2:
         q=(p-.2)/.8;im=ImageChops.screen(im,Image.merge("RGB",[G.point([min(255,round((x/255)**(2.6-2.3*q)*510*q**1.5*c)) for x in range(256)]) for c in(1,.93,.78)]).resize((W,H),Image.BICUBIC))
-        if p>.72: im=Image.blend(im,Image.new("RGB",(W,H),TR),((p-.72)/.28)**1.6)
     if t<.3: im=Image.blend(Image.new("RGB",(W,H)),im,t/.3)
     return im.tobytes()
 
