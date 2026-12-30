@@ -11,7 +11,7 @@ import { ratesPerHour, stockWithYard,
 import { Tabs, duration, BoostContext, Cost, FactionContext, GatherContext, Icon, homeOf, Lack, LoreContext, Sheet, Slider, num, type Run } from "./common.tsx";
 import { SkillHead, SkillStage } from "./SkillStage.tsx";
 import { CraftPanel, Tidy } from "./CraftPanel.tsx";
-import { IdleJob, JobLine } from "./JobLine.tsx";
+import { JobClock, JobLine } from "./JobLine.tsx";
 import { People, listTroops, troopName } from "./PeoplePanel.tsx";
 import { TroopPicture } from "./TroopPicture.tsx";
 
@@ -458,9 +458,6 @@ function Research({ camp, now, pace, run, onClose, onTab }: Pick<Props, "camp" |
         bar={<>
           <button className="stone quiet" onClick={() => onTab("bac_linh")}>Bậc lính</button>
           <button className="stone quiet" onClick={() => onTab("noi")}>Nới hang</button>
-          {job?.kind === "research"
-            ? <JobLine job={job} title={`Đang nghiên cứu ${TECH[job.tech].name}`} camp={camp} now={now} run={run} />
-            : <IdleJob kind="research" title="Chưa nghiên cứu gì" />}
         </>}
         detail={(node) => {
           const { use, step } = TECH[node.id];
@@ -472,9 +469,11 @@ function Research({ camp, now, pace, run, onClose, onTab }: Pick<Props, "camp" |
                 <>
                   <Cost cost={price.cost} camp={camp} seconds={price.seconds / pace / faster} />
                   {price.blocked && <p className="warn">{price.blocked}</p>}
-                  <button className="stone" disabled={!node.ready} onClick={() => run({ t: "research", tech: node.id })}>
-                    {node.busy ? "Đang nghiên cứu" : job ? "Đang bận việc khác" : price.blocked ? "Chưa mở" : node.ready ? "Nghiên cứu" : "Thiếu tài nguyên"}
-                  </button>
+                  {node.busy && job ? <JobClock job={job} title={`nghiên cứu ${TECH[node.id].name}`} camp={camp} now={now} run={run} /> : (
+                    <button className="stone" disabled={!node.ready} onClick={() => run({ t: "research", tech: node.id })}>
+                      {job ? "Đang bận việc khác" : price.blocked ? "Chưa mở" : node.ready ? "Nghiên cứu" : "Thiếu tài nguyên"}
+                    </button>
+                  )}
                 </>
               )}
             </>

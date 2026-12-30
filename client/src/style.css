@@ -317,10 +317,10 @@ button.stone.quiet { background-image: url("/web/form_phu.webp"); text-shadow: 0
 .progress i { display: block; height: 100%; border-image: var(--thanh) / 5px stretch; transition: width 0.4s ease-out; }
 /* Thanh tiến độ của một việc, kèm đồng hồ cát và dấu X ở bên phải. */
 .job-bar { display: flex; align-items: center; gap: 8px; min-width: 0; } .job-bar > .progress { flex: 1; }
-.job-bar > .job-act { flex: none; display: grid; place-items: center; width: 40px; height: 40px; min-height: 0; padding: 0; border: 2px solid #3b2413; border-image-source: none; border-radius: 50%; background: radial-gradient(circle at 50% 28%, #ffe3a3, #d18f3c); box-shadow: 0 2px 4px rgb(36 20 8 / 0.45); }
+.job-bar > .job-act, .job-clock > .job-act { flex: none; display: grid; place-items: center; width: 40px; height: 40px; min-height: 0; padding: 0; border: 2px solid #3b2413; border-image-source: none; border-radius: 50%; background: radial-gradient(circle at 50% 28%, #ffe3a3, #d18f3c); box-shadow: 0 2px 4px rgb(36 20 8 / 0.45); }
+.job-clock { display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 0 6px; font-weight: 700; font-variant-numeric: tabular-nums; } .job-clock > [role="timer"] { flex: 1; display: grid; gap: 4px; min-width: 0; }
 .job-bar > .job-act.no { background: radial-gradient(circle at 50% 28%, #ff9a7a, #b93a24); }
 .job-act svg { width: 22px; height: 22px; fill: none; stroke: #3b2413; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; } .job-act.no svg { stroke: #fff; stroke-width: 3; }
-.job-bar > span.job-act { visibility: hidden; }
 .ask h1 { font-size: 20px; }
 .choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 8px; }
 .choices button { display: grid; justify-items: center; gap: 2px; padding: 12px 10px 14px; line-height: 1.2; font-size: 14px; border-image: var(--the) / 18px stretch; }
