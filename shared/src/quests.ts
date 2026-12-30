@@ -81,7 +81,7 @@ export const CHAPTERS: readonly Chapter[] = [
     build("dai_tuong", "Dựng Đá Khắc Tên", "Người giỏi cần chỗ để lại tên mình. Đây là nơi chiêu mộ và rèn tướng."),
     { id: "leaders_2", title: "Chiêu mộ tướng thứ hai", why: "Một tướng chỉ dẫn được một đạo. Gom mảnh từ các trận săn rồi chiêu mộ người dẫn đạo thứ hai ở Đá Khắc Tên.", goal: { kind: "leaders", count: 2 } },
     { id: "craft_5", title: "Đưa một nghề tự chọn lên cấp 5", why: "Không ai giỏi hết mọi thứ. Trại của bạn muốn được biết tới vì điều gì?", goal: { kind: "craft", rank: 5 } },
-    { id: "size_2", title: "Nới một nhà lên cỡ vừa", why: "Chọn một nhà có thể nới. Cần nghề liên quan cấp 3 hoặc Bậc Trại 15.", goal: { kind: "size", size: 2 } },
+    { id: "size_2", title: "Nâng cấp một nhà lên cỡ vừa", why: "Chọn một nhà có thể nâng cấp. Cần nghề liên quan cấp 3 hoặc Bậc Trại 15.", goal: { kind: "size", size: 2 } },
     build("trai_ky", "Dựng Bãi Thuần Thú", "Đi bộ mãi thì chậm. Thuần được thú là có người cưỡi."),
     { id: "quirks_2", title: "Chọn nét riêng thứ hai", why: "Đạt Bậc Trại 15 rồi về Lều Thủ Lĩnh. Chọn Chân nhanh, Mắt cú hoặc Trại trong sương để chuẩn bị tiến vào vùng giữa.", goal: { kind: "quirks", count: 2 } },
     marks(16, "Lên Bậc Trại 16", "Bậc Trại 16 cho bạn đạo quân thứ ba.", { luong: 10_500, go: 10_500, da: 5_100 }),

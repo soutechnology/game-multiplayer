@@ -566,7 +566,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
     if (goal.kind === "leaders") return setPanel({ kind: "leaders" });
     if (goal.kind === "size") {
       const next = BUILDINGS.find((b) => camp.buildings[b].level === 1 && !atMaxSize(camp, b) && upgradeBlocked(camp, b) === null);
-      if (!next) setNotice("Chưa nhà nào nới được. Nâng một nghề lên cấp 3 thì nhà liên quan nới được.");
+      if (!next) setNotice("Chưa nhà nào nâng cấp được. Nâng một nghề lên cấp 3 thì nhà liên quan nâng cấp được.");
       return setPanel({ kind: "building", building: next ?? "nha_chinh" });
     }
     if (goal.kind !== "stat") return setPanel({ kind: "building", building: "nha_chinh" });
@@ -978,7 +978,7 @@ function TargetCard({ spiral, passes, seasonEndsAt, rings, target, site, flag, c
   const nameOf = (u: OwnUnit) => u.army!.ferry ? "Thuyền chở quân" : `${squadName(u)} ${armies.indexOf(u) + 1}`;
   if (target.home) {
     return (
-      <div className="target">
+      <div className="target at-home">
         <header><h2>Trại của bạn</h2><small>{target.x}, {target.y}</small><CloseButton onClick={onClose} /></header>
         <button className="primary" onClick={onEnter}>Vào trại</button>
       </div>
@@ -1007,7 +1007,7 @@ function TargetCard({ spiral, passes, seasonEndsAt, rings, target, site, flag, c
     // Cột gốc chỉ tháo được khi là cột cuối. Cột còn trong mây thì máy chủ chặn.
     const rootHeld = flag.first && [...client.getSnapshot().flags.values()].some((f) => f.ally.id === flag.ally.id && f.id !== flag.id);
     return (
-      <div className="target">
+      <div className="target at-flag">
         <header><img src={`/hinh/co_${flag.ally.faction}.webp`} alt="" /><h2>{flag.first ? "Cột cờ gốc" : "Cột cờ liên minh"}</h2><small>{flag.x}, {flag.y}</small><CloseButton onClick={onClose} /></header>
         <FlagInfo flag={flag} now={now} why={why} onRemove={manage && !rootHeld && flag.state !== "burning" ? async () => { if (await run({ t: "flagRemove", flag: flag.id })) onClose(); } : undefined} />
         {manage && rootHeld && <p className="muted">Muốn tháo cột gốc thì tháo hết các cột khác trước.</p>}
@@ -1026,7 +1026,7 @@ function TargetCard({ spiral, passes, seasonEndsAt, rings, target, site, flag, c
   if (target.siegeId) {
     if (!siege) return null;
     return (
-      <div className="target war">
+      <div className="target war at-siege">
         <header><h2>{siege.owner.id !== player.id ? `Trại của ${siege.owner.name}` : siege.stage === "occupied" ? "Trại của bạn đang bị chiếm" : "Trại của bạn đang bị vây"}</h2><CloseButton onClick={onClose} /></header>
         {battle}
         {siege.owner.id === player.id && <LeaveButton siege={siege} now={now} pace={pace} run={run} />}
@@ -1057,7 +1057,7 @@ function TargetCard({ spiral, passes, seasonEndsAt, rings, target, site, flag, c
     const sail = afloat || (aloft && water);
     const name = other.tag ? `[${other.tag}] ${other.name}` : other.name;
     return (
-      <div className={`target ${siege ? "war" : ""}`}>
+      <div className={`target at-foe ${siege ? "war" : ""}`}>
         <header><h2>{other.kind === "camp" ? "Trại" : other.kind === "ferry" ? "Thuyền chở quân" : afloat ? "Thuyền" : aloft ? "Quân bay" : "Quân"} của {name}</h2><CloseButton onClick={onClose} /></header>
         <OtherInfo other={other} ally={ally} camp={camp} player={player} run={run} />
         {battle ?? <DeclareCard tribute={tributes.find((t) => `camp:${t.payer.id}` === other.id || (t.payer.id === player.id && t.to.tag === other.tag)) ?? null} other={other} ally={ally} camp={camp} player={player} now={now} pace={pace} run={run} />}
@@ -1090,7 +1090,7 @@ function TargetCard({ spiral, passes, seasonEndsAt, rings, target, site, flag, c
     const locked = !site.alpha && !site.bandit && !site.busy && site.level > limit;
     const { like } = BEAST[site.beast];
     return (
-      <div className="target">
+      <div className="target at-beast">
         <header>{!site.bandit && <img src={`/hinh/${site.beast}.webp`} alt="" />}<h2>{foeName(site)} cấp {site.level}</h2><CloseButton onClick={onClose} /></header>
         {site.alpha && <p className="warn">Bầy đầu đàn: phải ở trong liên minh và có ít nhất {ALPHA.players} người cùng đánh thì mới hạ được. Thắng được mảnh tướng.</p>}
         {locked && <p className="warn">Bạn mới đánh được tới bầy cấp {limit}. Hạ một bầy cấp {limit} để mở cấp tiếp theo.</p>}
@@ -1105,7 +1105,7 @@ function TargetCard({ spiral, passes, seasonEndsAt, rings, target, site, flag, c
   }
   if (site?.kind === "ruin") {
     return (
-      <div className="target">
+      <div className="target at-ruin">
         <header><h2>Phế tích trại của {site.name}</h2><small>{site.x}, {site.y}</small><CloseButton onClick={onClose} /></header>
         <p>Trại phe {FACTION_NAME[site.faction]}, bị {site.by} hủy ngày {new Date(site.at).toLocaleDateString("vi-VN")}.</p>
         <button onClick={() => onDispatch({ ...plain, crew: others })}>Chọn quân tới đóng ở đây</button>
@@ -1115,7 +1115,7 @@ function TargetCard({ spiral, passes, seasonEndsAt, rings, target, site, flag, c
   if (site?.kind === "dock") {
     const own = site.faction === player.faction;
     return (
-      <div className="target">
+      <div className="target at-dock">
         <header><img src={`/hinh/thuyen_khoet_${site.faction}.webp`} alt="" /><h2>{site.name}</h2><small>{site.x}, {site.y}</small><CloseButton onClick={onClose} /></header>
         <p>Bến Thuyền chung của phe {FACTION_NAME[site.faction]}. {own ? `Bạn đang có ${num(SHIPS.reduce((n, s) => n + [1, 2, 3, 4, 5].reduce((m, t) => m + (camp.troops[`${s}:${t}`] ?? 0), 0), 0))} thủy thủ ở bến.` : "Chỉ người phe đó đóng thuyền ở đây được."}</p>
         {own && <button className="primary" onClick={onDock}>Đóng thuyền</button>}
@@ -1130,7 +1130,7 @@ function TargetCard({ spiral, passes, seasonEndsAt, rings, target, site, flag, c
     const rivals = teams - armies.filter((u) => u.army!.task.kind === "gather" && u.army!.task.site === site.id && u.army!.task.until !== null).length;
     const recon = reports.find((r) => r.kind === "recon" && r.x === site.x && r.y === site.y);
     return (
-      <div className="target">
+      <div className="target at-mine">
         <header><img src={`/hinh/${fish ? "bai_ca" : `mo_${site.resource}`}.webp`} alt="" /><h2>{fish ? "Bãi cá" : site.mine.sea ? "Bãi xương cá lớn" : `Mỏ lớn ${GOOD_NAME[site.resource].toLowerCase()}`} cấp {site.level}</h2><CloseButton onClick={onClose} /></header>
         <p>{name}. {isMaterial(site.resource) ? `Vật liệu luyện quân đặc biệt, một chuyến đầy được ${REGIONAL_TRAINING.perMine} món` : `Mỗi chuyến được nhiều hơn mỏ thường ${num(trip * 100 - 100)}%`}{gems > 0 && ` và ${gems} Ngọc Triều`}.{site.mine.sea && " Chỉ thuyền tới được."}{fish && " Thuyền Khoét đánh được nhiều cá hơn."}</p>
         {opensAt && opensAt > now ? <p className="warn">Mỏ đang mọc, còn {duration((opensAt - now) / 1000)} nữa thì lấy được.</p> : (
@@ -1154,7 +1154,7 @@ function TargetCard({ spiral, passes, seasonEndsAt, rings, target, site, flag, c
     const land = homeFaction(site.x, site.y);
     const effect = site.resource === HOME_LAND[land].strong ? " Vùng này mạnh về loại đó, được +30%." : site.resource === HOME_LAND[land].weak ? " Vùng này yếu loại đó, chỉ được 80%." : "";
     return (
-      <div className="target">
+      <div className="target at-node">
         <header><img src={`/hinh/mo_${site.resource}.webp`} alt="" /><h2>{GOOD_NAME[site.resource]} cấp {site.level}</h2><CloseButton onClick={onClose} /></header>
         <p>{leftIn(site)}{isMaterial(site.resource) ? ` Vật liệu luyện quân đặc biệt, một chuyến đầy được ${REGIONAL_TRAINING.perMine} món.` : effect}</p>
         {site.busy ? <p className="warn">Đang có đạo quân thu thập ở đây.</p> : <button className="primary" onClick={() => onDispatch({ ...plain, crew: walkers })}><Icon name="hanh_quan" />Chọn quân đi lấy</button>}
@@ -1163,7 +1163,7 @@ function TargetCard({ spiral, passes, seasonEndsAt, rings, target, site, flag, c
     );
   }
   return (
-    <div className="target">
+    <div className="target at-land">
       <header><h2>{hidden ? "Vùng chưa khám phá" : water ? "Mặt nước" : tile === Tile.Bridge ? "Cầu qua lạch" : "Đất đã khám phá"}</h2><small>{target.x}, {target.y}</small><CloseButton onClick={onClose} /></header>
       {scout && <button className={hidden ? "primary" : ""} onClick={() => onMarch(scout.id)}><Icon name="do_tham" />Cử trinh sát</button>}
       {hidden ? <p className="muted">Đội quân chỉ đi được khi trinh sát đã mở mây.</p> : <button onClick={() => onDispatch({ ...plain, crew: others })}>{water ? "Chọn thuyền tới đây" : "Chọn quân tới đóng ở đây"}</button>}

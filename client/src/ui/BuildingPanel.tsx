@@ -206,7 +206,7 @@ export function BuildMenu(props: Pick<Props, "camp" | "origin" | "now" | "pace" 
 function Upgrade({ building, camp, origin, now, pace, run, onOpen, hideCurrent }: Props & { hideCurrent?: boolean }) {
   const { level } = camp.buildings[building];
   const job = buildJobs(camp).find((j) => j.kind === "build" && j.building === building);
-  if (job) return <JobLine job={job} title={`Đang nới lên cỡ ${SIZE_NAME[level + 1]}`} camp={camp} now={now} run={run} />;
+  if (job) return <JobLine job={job} title={`Đang nâng cấp lên cỡ ${SIZE_NAME[level + 1]}`} camp={camp} now={now} run={run} />;
   if (atMaxSize(camp, building)) return <>{!hideCurrent && <Now building={building} camp={camp} />}{hideCurrent && <h3>Đã đạt cỡ lớn nhất</h3>}<p className="muted">{!hideCurrent && "Nhà đã ở cỡ lớn nhất. "} Lên Bậc Trại thì các số này tăng theo.</p></>;
   const price = upgradePrice(camp, building, origin);
   const blocked = upgradeBlocked(camp, building);
@@ -214,7 +214,7 @@ function Upgrade({ building, camp, origin, now, pace, run, onOpen, hideCurrent }
   const busy = freeBuilders(camp) <= 0;
   return (
     <div className="block">
-      <h3>Nới lên cỡ {SIZE_NAME[level + 1]}</h3>
+      <h3>Nâng cấp lên cỡ {SIZE_NAME[level + 1]}</h3>
       {benefits(building, camp, level).map(([name, value], i) => (
         <p key={name} className="gain"><span>{name}</span><span>{value} → <b>{next[i]![1]}</b></span></p>
       ))}
@@ -378,7 +378,7 @@ export function Training({ barracks, camp, now, pace, run, onStudy, children }: 
   );
 }
 
-/** Phần nới trại gập lại dưới phần luyện, để không lẫn hai việc. Đang nới thì mở sẵn cho thấy đồng hồ. */
+/** Phần nâng cấp trại gập lại dưới phần luyện, để không lẫn hai việc. Đang nâng cấp thì mở sẵn cho thấy đồng hồ. */
 function Expand(props: Props) {
   const { building, camp } = props;
   const { level } = camp.buildings[building];
@@ -489,7 +489,7 @@ function Research({ camp, now, pace, run, onClose, onTab }: Pick<Props, "camp" |
         title={BUILDING.hoc_vien.name} scene="hang" nodes={nodes} onClose={onClose}
         bar={<>
           <button className="stone quiet" onClick={() => onTab("bac_linh")}>Bậc lính</button>
-          <button className="stone quiet" onClick={() => onTab("noi")}>Nới hang</button>
+          <button className="stone quiet" onClick={() => onTab("noi")}>Nâng cấp hang</button>
         </>}
         detail={(node) => {
           const { use, step } = TECH[node.id];
@@ -525,7 +525,7 @@ function Academy(props: Props) {
   useEffect(() => { openTiers = false; }, []);
   return (
     <>
-      <Tabs value={tab} onChange={setTab} options={[["ky_nang", "Kỹ năng"], ["bac_linh", "Bậc lính"], ["noi", "Nới hang"]]} />
+      <Tabs value={tab} onChange={setTab} options={[["ky_nang", "Kỹ năng"], ["bac_linh", "Bậc lính"], ["noi", "Nâng cấp hang"]]} />
       {tab === "ky_nang" ? <Research {...props} onTab={setTab} /> : tab === "bac_linh" ? <Tiers {...props} /> : <Upgrade {...props} />}
     </>
   );
