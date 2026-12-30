@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { FERRY, Tile, type Report } from "@game/shared";
+import { FERRY, Tile, marchPace, type Report } from "@game/shared";
 import type { Terrain } from "../src/terrain.ts";
 import { clearFog, crowd, login, reboot, sql, terrainNow, type Device } from "./device.ts";
 
@@ -79,12 +79,19 @@ describe("thuyền chở quân", () => {
     await reboot(async () => {
       await clearFog();
       await sql.query("insert into wharves (id, player_id, x, y, ready_at, hp, max_hp) values ($1, $2, $3, $4, now(), 300, 300)", [randomUUID(), idOf(owner), ...land]);
-      ferry = await put(idOf(owner), "ferry", ...start, {}, boat(2_000));
+      ferry = await put(idOf(owner), "ferry", ...start, {}, { ferry: { hp: 1400, max: 2000, readyAt: 0 } });
       atDock = await put(idOf(owner), "ferry", ...dock.berth, {}, boat(2_000));
     });
     const device = await login("ChuBen");
     const dry = terrain.nearest(...land, (x, y) => (x !== land[0] || y !== land[1]) && !terrain.onSea(x, y), 3)!;
     expect(await device.command({ t: "march", unitId: ferry, x: dry[0], y: dry[1] })).toMatch(/Biển Sâu/);
+    expect(await device.command({ t: "recall", unitId: ferry })).toBeNull();
+    const returning = device.units.get(ferry)!.march!;
+    expect(returning.speed).toBeCloseTo(FERRY.speed * marchPace(1));
+    expect(returning.path.at(-1)).toEqual([water[0] + 0.5, water[1] + 0.5]);
+    for (const [x, y] of returning.path) expect(terrain.onSea(Math.floor(x), Math.floor(y))).toBe(true);
+    await device.until(() => !device.units.get(ferry)?.march);
+    expect(device.units.get(ferry)?.army?.ferry?.hp).toBe(2000);
     for (const [id, [x, y], [bx, by]] of [
       [ferry, land, water], [atDock, [dock.x, dock.y], dock.berth],
     ] as const) {
