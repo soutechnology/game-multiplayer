@@ -5,7 +5,7 @@ import bpy, numpy as np
 from mathutils import Matrix, Vector
 
 MA = os.path.dirname(os.path.abspath(__file__)); GOC = os.path.join(MA, '../../../assets')
-THUYEN = 'thuyen_da be_cung be_doi thuyen_say be_lua be_moc tho_lan be_da thuyen_mai thuyen_khoet be_lao be_huc'.split()
+THUYEN = 'thuyen_da be_cung be_doi thuyen_say be_lua be_moc tho_lan be_da thuyen_mai thuyen_khoet be_lao be_huc thuyen_cho'.split()
 DAI = 2.7    # mét, từ lái tới mũi
 GIU = .75    # giữ 75% số mặt Tripo, bản gốc còn nguyên ở assets/goc
 CHAM = .55   # giây đòn húc chạm đích
@@ -53,6 +53,11 @@ def xuat(ma, RA):
     o.data.transform(Matrix.Scale(DAI / (hi[1] - lo[1]), 4) @ Matrix.Translation((-(lo[0] + hi[0]) / 2, -(lo[1] + hi[1]) / 2, -lo[2])))
     bpy.context.view_layer.objects.active = o; m = o.modifiers.new('g', 'DECIMATE'); m.ratio = GIU; bpy.ops.object.modifier_apply(modifier='g')
     mat = o.data.materials[0]; mat.name = 'than'
+    if ma == 'thuyen_cho':
+        # Bản Studio có thêm bản đồ PBR. Game chỉ lấy màu như các thuyền khác.
+        bsdf = mat.node_tree.nodes.get('Principled BSDF')
+        for socket in ('Normal', 'Metallic', 'Roughness'):
+            for link in list(bsdf.inputs[socket].links): mat.node_tree.links.remove(link)
     for q in bpy.data.images:
         if q.size[0] > 2048: q.scale(2048, 2048)
     d = giau(o)
