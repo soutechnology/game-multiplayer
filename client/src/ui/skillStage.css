@@ -6,7 +6,8 @@
 .skill-stage > header { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; }
 .skill-stage h2 { padding: 8px 34px 12px; border-image: var(--dau) / 28px stretch; color: #ffe7ad; font: 400 clamp(19px, 3vw, 28px)/1.2 var(--ten); text-shadow: 0 3px 0 #3a1c08; }
 .skill-bar { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; }
-.skill-bar > .job { min-width: min(420px, 100%); padding: 8px 12px; border-radius: 12px; background: rgb(24 14 8 / 0.9); box-shadow: inset 0 0 0 1.5px #8a6a45; }
+/* Thẻ việc đang chạy vẫn là giấy sáng, nên chữ trong thẻ và hộp hỏi lại phải quay về màu mực. */
+.skill-bar > .job { min-width: min(420px, 100%); color: var(--ink); padding: 8px 12px; border-radius: 12px; background: rgb(24 14 8 / 0.9); box-shadow: inset 0 0 0 1.5px #8a6a45; }
 .skill-purse { display: flex; align-items: center; gap: 8px; padding: 5px 18px; border-radius: 30px; background: rgb(24 14 8 / 0.88); box-shadow: 0 0 0 2px #c89a55; font: 700 16px/1.3 var(--khac); } .skill-purse b { color: #ffc857; font-size: 22px; }
 .skill-wall { position: relative; min-height: 0; }
 .skill-threads { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; } .skill-threads.tall { display: none; }
