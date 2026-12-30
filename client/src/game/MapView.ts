@@ -1100,6 +1100,8 @@ export class MapView {
         const still = reducedMotion();
         for (const { actor, x, y } of boats) {
           const time = still ? 0 : seconds;
+          // Thuyền nằm trong lớp của bến, nên phải báo chỗ bến thì mô hình 3D mới biết thuyền đang trên màn hình.
+          Object.assign(actor.base, { x: root.x, y: root.y, scale: root.scale.x });
           actor.place(x / root.scale.x, y / root.scale.y + Math.sin(time * 1.6 + x) * 0.065, 0, 0, time);
         }
       };

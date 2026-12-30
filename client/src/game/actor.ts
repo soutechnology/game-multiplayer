@@ -186,6 +186,8 @@ export class Actor extends Container {
   private direction = FACE_LEFT - 1;
   private action: Action = "dung";
   private model: Model | null = null;
+  /** Chỗ và cỡ của lớp bọc ngoài trên bản đồ, khi quân không nằm thẳng trên lớp bản đồ (thuyền đậu ở bến). */
+  readonly base = { x: 0, y: 0, scale: 1 };
   private rigged = false;
   /** Hướng đi trên mặt đất và tốc độ, tính bằng radian và điểm mỗi giây. */
   private heading = (3 * Math.PI) / 4;
@@ -538,7 +540,8 @@ export class Actor extends Container {
       const wish = falling ? { clip: "guc" as const, age: down } : this.action === "danh" && hurt < rig.lasts("trung") ? { clip: "trung" as const, age: hurt } : { clip: this.action };
       // Lúc đứng nghỉ mỗi người nhìn lệch nhau một chút, cho khỏi giống tượng xếp hàng.
       const heading = this.heading + (this.action === "di" ? 0 : (m.phase - 2.5) * 0.09);
-      rig.show(m.body, { ...wish, heading, speed: this.speed / this.scale.y }, seconds, this.x + m.root.x * this.scale.x, this.y + m.root.y * this.scale.y, size * this.scale.y);
+      const { x, y, scale } = this.base;
+      rig.show(m.body, { ...wish, heading, speed: this.speed / this.scale.y }, seconds, x + (this.x + m.root.x * this.scale.x) * scale, y + (this.y + m.root.y * this.scale.y) * scale, size * this.scale.y * scale);
     });
   }
 
