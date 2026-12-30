@@ -1,3 +1,4 @@
+import { BEAST_LEVELS } from "./balance.ts";
 import type { Supply } from "./supply.ts";
 import { OATHS, TECHS } from "./tech.ts";
 import type { EventSetting } from "./sukien.ts";
@@ -10,7 +11,7 @@ import { ALLY_LINES, ALLY_RANKS, CHAT, EMBLEM_COUNT, LABEL_PATTERN, PROFILE, typ
 import { RANKS, RANK_BOARDS, type RankBoard, type RankRow } from "./rank.ts";
 import { MAX_TRADE_AMOUNT, TRADE, type TradeState, type TradeView } from "./trade.ts";
 import { isTroopKey, type CampState, type Troops } from "./camp.ts";
-import { CRAFTS, QUIRKS, RANK_MAX, type Craft, type CraftRules } from "./craft.ts";
+import { CRAFTS, INNER_TASK_IDS, QUIRKS, RANK_MAX, type Craft, type CraftRules } from "./craft.ts";
 import { FACTIONS, type Faction, type UnitKind } from "./constants.ts";
 import type { BattleEnd, BattleOrder } from "./battle.ts";
 import type { Meter, Outpost } from "./field.ts";
@@ -139,6 +140,7 @@ export const ClientMessage = z.discriminatedUnion("t", [
   z.object({ t: z.literal("resplit"), id, ranks: z.object(Object.fromEntries(CRAFTS.map((c) => [c, z.number().int().min(0).max(RANK_MAX)])) as Record<Craft, z.ZodNumber>) }),
   z.object({ t: z.literal("claim"), id, quest: z.string().max(40) }),
   z.object({ t: z.literal("claim_daily"), id, craft: z.enum(CRAFTS) }),
+  z.object({ t: z.literal("claim_inner"), id, task: z.enum(INNER_TASK_IDS) }),
   z.object({ t: z.literal("claim_event"), id, event: z.string().max(40) }),
   z.object({ t: z.literal("rename"), id, nickname: z.string().max(80), previous: z.string().max(20) }),
   z.object({ t: z.literal("allyCreate"), id, name: label(...PROFILE.name), tag: label(...PROFILE.tag), emblem: emblem.optional() }),
@@ -193,7 +195,7 @@ export const ClientMessage = z.discriminatedUnion("t", [
   /** Xem danh sách liên minh của phe mình. */
   z.object({ t: z.literal("browse") }),
   /** Tìm chỗ cấp này gần trại chính nhất, trên phần đất đã mở. Có good thì tìm bãi tài nguyên loại đó, không thì tìm bầy thú. */
-  z.object({ t: z.literal("find"), level: z.number().int().min(1).max(15), good: z.enum(GOODS).optional() }),
+  z.object({ t: z.literal("find"), level: z.number().int().min(1).max(BEAST_LEVELS.length), good: z.enum(GOODS).optional() }),
   /** Xem chợ. */
   z.object({ t: z.literal("market") }),
   z.object({ t: z.literal("ranks"), board: z.enum(RANK_BOARDS), faction: z.enum(FACTIONS).nullable(), bracket: z.number().int().min(0).max(Math.max(RANKS.brackets.length, CRAFTS.length) - 1).nullable().default(null) }),

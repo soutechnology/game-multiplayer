@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { BATTLE, BEAST, BEASTS, BEAST_LEVELS, BRANCH, GENERAL, GENERALS, LAND_EDGE, LEAD, TIER, TIERS, TROOPS, type Beast, type CombatStats, type General, type Tier, type Troop } from "./balance.ts";
+import { BATTLE, BEAST, BEASTS, HOME_BEAST_MAX, BRANCH, GENERAL, GENERALS, LAND_EDGE, LEAD, TIER, TIERS, TROOPS, type Beast, type CombatStats, type General, type Tier, type Troop } from "./balance.ts";
 import { GEAR_KINDS, GRADES, type GearKind, type Grade } from "./gear.ts";
 
 export const STAT_KEYS = ["attack", "rate", "armor", "pierce", "hp"] as const;
@@ -107,7 +107,7 @@ export const tuning = (): Tuning => live;
 export function applyTuning(next: Tuning): void { live = next; }
 
 /** Trận đánh thú dài nhất bao nhiêu giây theo cấp. Mặc định cấp 1 là 2,5 giây, cấp 15 là 12 giây, rồi không ngắn hơn mức tối thiểu 8 giây. */
-export const beastSeconds = (level: number, t = live) => (t.time.beast.max * beastSpan(level)) / beastSpan(BEAST_LEVELS.length);
+export const beastSeconds = (level: number, t = live) => (t.time.beast.max * beastSpan(Math.min(level, HOME_BEAST_MAX))) / beastSpan(HOME_BEAST_MAX);
 /** Trận ít nhịp thì ngắn, nhưng luôn nằm giữa mức ngắn nhất và dài nhất. Chỉ đổi thời lượng, không đổi thắng thua. */
 export function battleSeconds(kind: "beast", beats: number, level: number, t?: Tuning): number;
 export function battleSeconds(kind: "field" | "siege", beats: number, level?: undefined, t?: Tuning): number;

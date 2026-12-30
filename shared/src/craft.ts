@@ -159,6 +159,24 @@ export const dailyClaimed = (camp: CampState, id: Craft, pace: number): boolean 
 export const dailyReady = (camp: CampState, id: Craft, pace: number): boolean => pointsToday(camp, id, pace) >= DAILY_GOAL[id] && !dailyClaimed(camp, id, pace);
 /** Ghi đã nhận. Chỉ gọi khi dailyReady. */
 export const markDaily = ({ craft }: CampState, id: Craft): void => { craft.once.push(dailyKey(id)); };
+
+/** Việc vòng trong: làm ở Biên viễn, Đáy cạn hoặc Rốn Nước, mỗi việc nhận thưởng một lần một ngày. */
+export const INNER_TASK_IDS = ["san", "mo", "trum"] as const;
+export type InnerTask = (typeof INNER_TASK_IDS)[number];
+export const INNER_TASKS: Record<InnerTask, { title: string; note: string; need: number; trips: number; minutes: number }> = {
+  san: { title: "Hạ 3 bầy thú ở vòng trong", note: "Bầy cấp 16 trở lên ở Biên viễn, Đáy cạn, Rốn Nước.", need: 3, trips: 0.8, minutes: 15 },
+  mo: { title: "Khai thác 2 chuyến ở mỏ vòng trong", note: "Mỏ lớn hoặc bãi cá bên trong ranh giới, đào xong không bị đánh bật.", need: 2, trips: 0.5, minutes: 10 },
+  trum: { title: "Đánh một trùm ở vòng trong", note: "Bầy Cò Muối, Cua Gánh Chợ, Song Tướng Bùn, Người Giữ Đáy hoặc tàn ảnh của chúng. Đủ phần nhận thưởng trùm thì tính.", need: 1, trips: 0.8, minutes: 20 },
+};
+const innerKey = (task: InnerTask) => `vt:${task}`;
+export const innerDone = ({ craft, at }: CampState, task: InnerTask, pace: number): number => (craft.day === gameDay(at, pace) ? craft.once.filter((k) => k === innerKey(task)).length : 0);
+export const innerClaimed = (camp: CampState, task: InnerTask, pace: number): boolean => doneToday(camp, `${innerKey(task)}:nhan`, pace);
+export const innerReady = (camp: CampState, task: InnerTask, pace: number): boolean => innerDone(camp, task, pace) >= INNER_TASKS[task].need && !innerClaimed(camp, task, pace);
+export function countInner(camp: CampState, task: InnerTask, pace: number): void {
+  newDay(camp, pace);
+  if (innerDone(camp, task, pace) < INNER_TASKS[task].need) camp.craft.once.push(innerKey(task));
+}
+export const markInner = ({ craft }: CampState, task: InnerTask): void => { craft.once.push(`${innerKey(task)}:nhan`); };
 /** Vùng này chưa tới bao giờ thì được điểm Dò đường. */
 export function findRegion(camp: CampState, region: Region, pace: number): boolean {
   if (camp.craft.found.includes(region)) return false;

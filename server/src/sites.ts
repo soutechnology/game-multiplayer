@@ -1,5 +1,5 @@
 import {
-  BEASTS, FACTIONS, FOG_CELL, MINE, RING, RINGS, ringAt, homeFaction, minePoints, RESOURCES, SITES, START_REVEAL, REGION, cellKey, regionAt, regionMaterial, walkableFrom, nearbyLevel, huntCentre, homeDepth, ALPHA, BEAST_LEVELS,
+  BEASTS, FACTIONS, FOG_CELL, MINE, RING, RINGS, ringAt, homeFaction, minePoints, RESOURCES, SITES, START_REVEAL, REGION, cellKey, regionAt, regionMaterial, walkableFrom, nearbyLevel, huntCentre, homeDepth, ALPHA, HOME_BEAST_MAX, RING_BEASTS, RING_TILES_PER_BEAST,
   type Beast, type Faction, type Good, type Ring, type Site, barrierAt, passAim, PASS
 } from "@game/shared";
 import { SEA, hash, type Terrain } from "./terrain.ts";
@@ -93,7 +93,7 @@ export class Sites {
         const alpha = !isNode && hash(x, y, seed + 109) < ALPHA.share;
         // Số mũ nhỏ dần về phía tâm đẩy cấp lên cao hơn.
         const rich = rank ** (1 - SITES.depthLevel * homeDepth(x, y));
-        const level = Math.max(alpha ? ALPHA.level : 1, 1 + Math.floor(rich * (isNode ? SITES.nodePoints.length : BEAST_LEVELS.length)));
+        const level = Math.max(alpha ? ALPHA.level : 1, 1 + Math.floor(rich * (isNode ? SITES.nodePoints.length : HOME_BEAST_MAX)));
         const max = isNode ? SITES.nodePoints[level - 1]! : 1;
         this.add({
           id: siteId(...at), x: at[0], y: at[1], seed: { x: at[0], y: at[1] }, base: level, level, ...(alpha && { alpha }), points: max, max, backAt: 0, holders: new Map(), mine: null,
@@ -103,7 +103,32 @@ export class Sites {
     }
     this.plantMines();
     this.plantFish();
+    // Gieo sau mỏ, để mỏ và bãi cá đã lưu giữ nguyên chỗ.
+    this.plantRingBeasts();
   }
+
+  /** Bầy thú ở ba vành trong: cấp theo vành, không đổi theo trại. */
+  private plantRingBeasts(): void {
+    const reach = SITES.homeRadius;
+    for (let y = -reach; y <= reach; y++) {
+      for (let x = -reach; x <= reach; x++) {
+        const ring = ringAt(x, y);
+        if (!ring || hash(x, y, this.seed + 301) >= 1 / RING_TILES_PER_BEAST[ring]) continue;
+        if (ringAt(x, y) !== ring || !roomy(this.terrain, x, y) || this.crowded(x, y)) continue;
+        const [low, high] = RING_BEASTS[ring];
+        // Nhân hai số ngẫu nhiên để bầy cấp thấp của vành nhiều hơn bầy cấp cao.
+        const rank = hash(x, y, this.seed + 302) * hash(x, y, this.seed + 303);
+        const level = low + Math.floor(rank * (high - low + 1));
+        const beast = BEASTS[Math.floor(hash(x, y, this.seed + 304) * BEASTS.length)]!;
+        this.add({ id: siteId(x, y), x, y, seed: { x, y }, base: level, level, points: 1, max: 1, backAt: 0, holders: new Map(), mine: null, content: { kind: "beast", beast } });
+      }
+    }
+  }
+
+  /** Vành của một bầy thú vòng trong, null với mọi chỗ khác. */
+  private beastRing = ({ content, mine, x, y }: SiteState): Ring | null => (content.kind === "beast" && !content.band && !mine ? ringAt(x, y) : null);
+  /** Những vành đã báo là có bầy thú. */
+  private readonly beastsShown = new Set<Ring>();
 
   /**
    * Đổi cấp các chỗ ở vùng nhà theo trại đứng gần nhất, trả về những chỗ vừa đổi.
@@ -113,9 +138,9 @@ export class Sites {
     const changed: SiteState[] = [];
     for (const site of only) {
       const { base, content, seed, alpha } = site;
-      if (base === undefined || (content.kind !== "beast" && content.kind !== "node") || site.holders.size || site.points < site.max) continue;
+      if (base === undefined || this.beastRing(site) || (content.kind !== "beast" && content.kind !== "node") || site.holders.size || site.points < site.max) continue;
       const { scale, best } = campAt(site.x, site.y);
-      const level = alpha ? Math.min(BEAST_LEVELS.length, Math.max(base, huntCentre(scale, best) + ALPHA.above))
+      const level = alpha ? Math.min(HOME_BEAST_MAX, Math.max(base, huntCentre(scale, best) + ALPHA.above))
         : nearbyLevel(content.kind, base, scale, best, hash(seed.x, seed.y, this.seed + 107), hash(seed.x, seed.y, this.seed + 108));
       if (level === site.level) continue;
       site.level = level;
@@ -221,14 +246,22 @@ export class Sites {
   }
 
   /** Người chơi được biết chỗ này: còn đồ để lấy, và mỏ lớn thì đã mọc hoặc sắp mọc. */
-  isShown = (site: SiteState, now: number) => (site.mine ? this.stage(site, now) !== "hidden" : site.points > 0);
+  isShown = (site: SiteState, now: number) => {
+    if (site.mine) return this.stage(site, now) !== "hidden";
+    const ring = this.beastRing(site);
+    return site.points > 0 && (!ring || this.ringOpensAt[ring] <= now);
+  };
 
   /** Những mỏ vừa hiện ra, vừa mọc hoặc vừa cạn mà chưa báo. */
   changedMines(now: number): SiteState[] {
-    return [...this.mines.values()].filter((site) => {
+    const mines = [...this.mines.values()].filter((site) => {
       const stage = this.stage(site, now);
       return stage !== site.mine!.told && ((site.mine!.told = stage), true);
     });
+    // Vành vừa mở hay vừa đóng lại thì báo cả bầy thú trong vành.
+    const flipped = new Set(RINGS.filter((ring) => (this.ringOpensAt[ring] <= now) !== this.beastsShown.has(ring)));
+    for (const ring of flipped) if (!this.beastsShown.delete(ring)) this.beastsShown.add(ring);
+    return flipped.size ? [...mines, ...[...this.all.values()].filter((s) => { const ring = this.beastRing(s); return ring !== null && flipped.has(ring); })] : mines;
   }
 
   /** Mỏ đã cạn, hoặc lấy dở rồi bỏ đó quá lâu. */
