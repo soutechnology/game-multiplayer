@@ -565,14 +565,7 @@ Trận đánh bầy thú rất ngắn, nên đạo thứ hai phải tới sát n
 
 ### Quân gục đi về đâu
 
-> 📝 Trong game lính gục trong tầm cứu được đưa về Lều Lá Thuốc. Đạo về tới trại mà hết giường (kể cả giường ở doanh trại) thì số dư không qua khỏi. Số là **[Đoán]**.
-
-| Nơi đánh | Chết hẳn | Vào Bệnh xá |
-| --- | --- | --- |
-| Vùng rìa, đánh quái | 0% | 100% |
-| Biên viễn | 10% | 90% |
-| Đáy cạn | 20% | 80% |
-| Rốn Nước | 30% | 70% |
+> 📝 Trong game mọi trận theo một luật: lính gục được đưa về Lều Lá Thuốc và doanh trại, không tính khoảng cách. Hết giường (kể cả giường ở doanh trại) thì số dư chết hẳn.
 
 ### Mô phỏng cho thấy gì
 
@@ -658,7 +651,7 @@ Vọng Triều, tướng của mùa 1, không chuyên binh chủng nào. Lệnh 
 
 > ✅ Đã có. Số ở mục này là **[Đoán]**.
 
-- **Sức quân** (thể lực) đi mỗi ô mất 1, đang đánh mỗi giây mất 1, đứng yên mỗi giây hồi 1, nghỉ trong doanh trại mỗi giây hồi 2. Dưới 50 là mỏi, đánh yếu đi 10%. Dưới 20 là kiệt sức: yếu đi 20%, số lính chết hẳn ở vùng giữa nhân đôi, nhưng vẫn ra lệnh đánh được. Đang đi mà cạn hẳn thì đạo đứng lại tại ô đó, hồi lên 20 rồi đi tiếp. Đường tới trùm và cửa ải thì không dừng. Đạo đang trên đường về vẫn cử đi đánh tiếp được, kể cả khi đang mang hàng.
+- **Sức quân** (thể lực) đi mỗi ô mất 1, đang đánh mỗi giây mất 1, đứng yên mỗi giây hồi 1, nghỉ trong doanh trại mỗi giây hồi 2. Dưới 50 là mỏi, đánh yếu đi 10%. Dưới 20 là kiệt sức: yếu đi 20%, nhưng vẫn ra lệnh đánh được. Đang đi mà cạn hẳn thì đạo đứng lại tại ô đó, hồi lên 20 rồi đi tiếp. Đường tới trùm và cửa ải thì không dừng. Đạo đang trên đường về vẫn cử đi đánh tiếp được, kể cả khi đang mang hàng.
 - Mang người bị thương mà còn đánh ở vùng giữa thì mỗi trận một phần tư số đó không qua khỏi.
 - **Doanh trại** dựng được trên đất trống ở vùng rìa phe mình và vùng giữa, tốn nửa chuyến tài nguyên, mất 10 phút. Không giới hạn số cái. Mỗi cái đã dựng xong cộng thêm số giường bằng nửa Lều Lá Thuốc. Lính bị thương về tới trại chính mà hết giường thì chết.
 - Quân nghỉ trong đó ăn lương từ kho trại, hồi 25 sức mỗi giờ, và mỗi giờ chữa lành số người bằng 10% sức chứa của đạo. Đánh xong thì đạo tự quay về doanh trại, trừ khi đang mang tài nguyên. Doanh trại bị đốt thì người bị thương nằm ở đó mất luôn.

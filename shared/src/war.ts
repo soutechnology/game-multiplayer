@@ -22,12 +22,12 @@ export type Ring = (typeof RINGS)[number];
 
 /**
  * outer: bán kính ngoài. Mỏ lớn: slots đội cùng lấy một lúc, trip là hệ số mỗi chuyến so với mỏ thường, gems là số Ngọc Triều mỗi chuyến đầy,
- * backHours mọc lại, noticeMinutes báo trước chỗ mới, regions số vùng của vành, mines số mỏ mỗi vùng. dead: phần quân gục chết hẳn.
+ * backHours mọc lại, noticeMinutes báo trước chỗ mới, regions số vùng của vành, mines số mỏ mỗi vùng.
  */
-export const RING: Record<Ring, { name: string; outer: number; slots: number; trip: number; gems: number; backHours: number; noticeMinutes: number; regions: number; mines: number; dead: number }> = {
-  bien_vien: { name: "Biên viễn", outer: SITES.homeRadius, slots: 3, trip: 1.25, gems: 0, backHours: 4, noticeMinutes: 30, regions: 10, mines: 400, dead: 0.1 },
-  day_can: { name: "Đáy cạn", outer: 295, slots: 6, trip: 1.5, gems: 2, backHours: 8, noticeMinutes: 60, regions: 5, mines: 500, dead: 0.2 },
-  ron_nuoc: { name: "Rốn Nước", outer: 120, slots: 10, trip: 2, gems: 4, backHours: 12, noticeMinutes: 120, regions: 1, mines: 300, dead: 0.3 },
+export const RING: Record<Ring, { name: string; outer: number; slots: number; trip: number; gems: number; backHours: number; noticeMinutes: number; regions: number; mines: number }> = {
+  bien_vien: { name: "Biên viễn", outer: SITES.homeRadius, slots: 3, trip: 1.25, gems: 0, backHours: 4, noticeMinutes: 30, regions: 10, mines: 400 },
+  day_can: { name: "Đáy cạn", outer: 295, slots: 6, trip: 1.5, gems: 2, backHours: 8, noticeMinutes: 60, regions: 5, mines: 500 },
+  ron_nuoc: { name: "Rốn Nước", outer: 120, slots: 10, trip: 2, gems: 4, backHours: 12, noticeMinutes: 120, regions: 1, mines: 300 },
 };
 /** Vành chứa điểm này, null nếu ở vùng rìa an toàn. */
 export function ringAt(x: number, y: number): Ring | null {

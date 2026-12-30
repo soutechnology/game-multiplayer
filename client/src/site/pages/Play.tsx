@@ -13,7 +13,7 @@ const LOOP = [
 
 const DEPTHS = [
   { id: "canh_trai", alt: "Trại ban đêm với lều thủ lĩnh, bãi tập và hang bí truyền quanh những đống lửa", title: "Vành ngoài là nhà", text: "Năm vùng nhà không ai đánh được. Quân và trại của bạn ở đây luôn an toàn." },
-  { id: "canh_tran", alt: "Hai đạo quân giáp chiến trên bản đồ, có thanh máu và quân gục dần", title: "Vùng giữa là chiến trường", text: "Mỏ lớn đủ chỗ cho nhiều đội cùng tranh. Phe khác đánh được quân bạn, và một phần lính gục sẽ chết hẳn." },
+  { id: "canh_tran", alt: "Hai đạo quân giáp chiến trên bản đồ, có thanh máu và quân gục dần", title: "Vùng giữa là chiến trường", text: "Mỏ lớn đủ chỗ cho nhiều đội cùng tranh. Phe khác đánh được quân bạn, và hết giường chữa thì lính gục chết hẳn." },
   { id: "canh_bien", alt: "Bờ biển đêm, bến thuyền và đáy biển vừa lộ ra", title: "Dưới đáy là thứ ai cũng muốn", text: "Đáy cạn và Rốn Nước nằm dưới biển tới ngày nước rút. Game báo trước 24 giờ, rồi đất lộ ra cùng những mỏ Ngọc Triều lớn nhất." },
 ];
 
@@ -87,7 +87,7 @@ function BattleChoice() {
           <button type="button" aria-pressed={!rescue} onClick={() => setRescue(false)}>Giữ mỏ</button>
           <button type="button" aria-pressed={rescue} onClick={() => setRescue(true)}>Về cứu trại</button>
         </div>
-        <p aria-live="polite">{rescue ? "Gọi đồng minh chia quân giữ ba mặt trại trước Giờ Chiến. Nếu trại đã bị chiếm, hãy tập trung phá hai mặt để giải vây trước khi hết giờ." : `Thêm một chuyến đầy là ${RING.ron_nuoc.gems} Ngọc Triều. Nhưng phe khác có thể đánh đội thu thập. Ở Rốn Nước, ${RING.ron_nuoc.dead * 100}% số lính gục chết hẳn.`}</p>
+        <p aria-live="polite">{rescue ? "Gọi đồng minh chia quân giữ ba mặt trại trước Giờ Chiến. Nếu trại đã bị chiếm, hãy tập trung phá hai mặt để giải vây trước khi hết giờ." : `Thêm một chuyến đầy là ${RING.ron_nuoc.gems} Ngọc Triều. Nhưng phe khác có thể đánh đội thu thập. Lính gục mà hết giường chữa thì chết hẳn.`}</p>
       </div>
       <figure>
         <img src={rescue ? "/web/canh_trai.webp" : "/web/anh/ban-do-dia-hinh.webp"} alt={rescue ? "Trại nhìn từ trên cao" : "Bản đồ năm vùng nhà bao quanh Rốn Nước"} />
@@ -106,7 +106,7 @@ export function Play() {
         <h2>Từ cửa ải đến chiến trường</h2>
         <ul className="rules">
           <li><b>Phá ải mở đường.</b> Khi máy chủ bật cửa ải, đến ngày mở vùng, liên minh phải phá cổng, hạ quái giữ thành rồi giữ cờ để cả phe có đường tiến vào.</li>
-          <li><b>Tranh mỏ.</b> Ra vùng giữa, quân phe khác có thể đánh đội đang thu thập. Càng vào sâu, cái giá càng lớn. Ở Rốn Nước, {RING.ron_nuoc.dead * 100}% số lính gục chết hẳn.</li>
+          <li><b>Tranh mỏ.</b> Ra vùng giữa, quân phe khác có thể đánh đội đang thu thập. Càng vào sâu, cái giá càng lớn. Lính gục mà hết giường chữa thì chết hẳn.</li>
           <li><b>Vây trại.</b> Sau lời tuyên chiến, hai bên có thời gian gọi viện binh trước Giờ Chiến. Trại có ba mặt. Lính trong trại tự ra giữ những mặt còn trống.</li>
           <li><b>Giải vây.</b> Nếu trại đã bị chiếm, hãy cùng đồng minh phá hai mặt trước khi Giờ Chiến kết thúc. Thất bại, bạn có thể bị đẩy về vùng nhà hoặc mất trại nếu đối phương ra lệnh hủy.</li>
         </ul>
@@ -136,7 +136,7 @@ export function Play() {
           <li><b>Chọn quân khắc.</b> Đánh loại mình khắc thì mạnh hơn 30%.</li>
           <li><b>Mất nửa quân là thua.</b> Mỗi trận tối đa mười nhịp.</li>
           <li><b>Người đi đánh phải phá được đối thủ.</b> Hết nhịp mà chưa ai vỡ thì bên giữ đất thắng.</li>
-          <li><b>Lính gục gần trại phần lớn chỉ bị thương.</b> Chữa ở Lều Lá Thuốc rẻ bằng một phần mười luyện mới. Đánh xa thì dựng doanh trại trước, ngoài tầm cứu là mất luôn.</li>
+          <li><b>Lính gục được đưa về chữa.</b> Chữa ở Lều Lá Thuốc rẻ bằng một phần mười luyện mới. Hết giường thì số dư chết, nên dựng thêm doanh trại để có thêm giường.</li>
         </ul>
         <div className="triangle">
           {[["vach_da", "Vách Da", "khắc Cung Búp, Cưỡi Gió, Sào Vót"], ["cung_bup", "Cung Búp", "khắc Sào Vót, Lội Bùn, Bẫy Hố"], ["cuoi_gio", "Cưỡi Gió", "khắc Quăng Lửa, Lao Dây, Kéo Lũy"]].map(([id, name, beats]) => (

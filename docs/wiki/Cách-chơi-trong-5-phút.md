@@ -48,7 +48,7 @@ Ba loại lính đầu tiên khắc nhau như sau:
 ## Chỗ nào an toàn, chỗ nào đánh nhau
 
 - **Vùng rìa** là năm vùng nhà. Không ai đánh được quân hay trại của bạn ở đây.
-- **Vùng giữa** bắt đầu từ đường tròn đỏ. Mỏ to hơn, có Ngọc Triều, nhưng phe khác đánh được quân bạn và có lính chết hẳn.
+- **Vùng giữa** bắt đầu từ đường tròn đỏ. Mỏ to hơn, có Ngọc Triều, nhưng phe khác đánh được quân bạn.
 - Quân bạn vào giữa thì trại ở rìa vẫn an toàn. Chỉ khi dời trại vào giữa thì trại mới bị vây.
 
 Xem hình ở [Bản đồ và các vùng](B%E1%BA%A3n-%C4%91%E1%BB%93-v%C3%A0-c%C3%A1c-v%C3%B9ng).

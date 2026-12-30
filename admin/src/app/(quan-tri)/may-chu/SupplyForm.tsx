@@ -17,7 +17,6 @@ const FIELD = [
   ["chua_trai", "Tốc độ lành, %", `100% là mỗi giờ lành ${OUTPOST.healPerHour * 100}% sức chứa của đạo`],
   ["met_di", "Mất sức khi đi, %", `100% là đi mỗi ô mất ${VIGOR.perTile} thể lực`],
   ["hoi_suc", "Tốc độ hồi sức, %", `100% là đứng yên hồi ${VIGOR.idlePerSecond}, ở doanh trại hồi ${VIGOR.restPerSecond} mỗi giây`],
-  ["tam_cuu", "Tầm cứu người gục, %", `100% là ${OUTPOST.reach} ô quanh trại chính và mỗi doanh trại`],
 ] as const;
 
 export function SupplyForm({ version, value }: { version: number; value: Setting<"tai_nguyen"> }) {
@@ -29,7 +28,7 @@ export function SupplyForm({ version, value }: { version: number; value: Setting
   const draft = {
     san_xuat: Object.fromEntries(RESOURCES.map((r) => [r, share(made[r]!)])) as Setting<"tai_nguyen">["san_xuat"],
     khai_thac: share(other.khai_thac!), thuong: share(other.thuong!), khoi_dau: share(other.khoi_dau!), di_duong: share(walk),
-    giuong_trai: share(field.giuong_trai!), chua_trai: share(field.chua_trai!), met_di: share(field.met_di!), hoi_suc: share(field.hoi_suc!), tam_cuu: share(field.tam_cuu!),
+    giuong_trai: share(field.giuong_trai!), chua_trai: share(field.chua_trai!), met_di: share(field.met_di!), hoi_suc: share(field.hoi_suc!),
   };
   const box = { type: "number", min: SUPPLY_RANGE[0] * 100, max: SUPPLY_RANGE[1] * 100, step: "any" } as const;
 
