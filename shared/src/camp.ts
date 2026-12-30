@@ -365,12 +365,12 @@ export function pay(camp: CampState, cost: Goods, sign: 1 | -1 = -1): void {
 export const isStanding = (camp: CampState, building: Building) =>
   camp.buildings[building].level > 0 || camp.jobs.some((j) => j.kind === "build" && j.building === building);
 
-/** Giá dựng một nhà, hoặc nới lên cỡ kế. */
+/** Giá dựng một nhà, hoặc nâng cấp lên cỡ kế. */
 export function upgradePrice(camp: CampState, building: Building, origin: Origin): Price {
   const next = camp.buildings[building].level + 1;
   if (next === 1) return { cost: { ...NEW_BUILDING.cost }, seconds: NEW_BUILDING.seconds };
   const { food, stone, seconds } = levelRow(SIZE[next]?.row ?? 1);
-  // Cỡ từng có trước khi trại bị hủy thì nới lại rẻ và nhanh hơn.
+  // Cỡ từng có trước khi trại bị hủy thì nâng cấp lại rẻ và nhanh hơn.
   const again = next <= (camp.war.best[building] ?? 0);
   const cost = BUILDING[building].cost * (again ? SIEGE.rebuildCost : 1) * (1 - quirk(camp, "tay_kheo"));
   const time = BUILDING[building].cost * (again ? SIEGE.rebuildTime : 1);
@@ -380,7 +380,7 @@ export function upgradePrice(camp: CampState, building: Building, origin: Origin
   };
 }
 
-/** Vì sao chưa dựng hay chưa nới được nhà này, null là được. Chưa xét tới tài nguyên và đội xây. */
+/** Vì sao chưa dựng hay chưa nâng cấp được nhà này, null là được. Chưa xét tới tài nguyên và đội xây. */
 export function upgradeBlocked(camp: CampState, building: Building): string | null {
   const next = camp.buildings[building].level + 1;
   // Loại nhà hay cỡ nhà nào từng có trước khi mất trại thì làm lại được ngay.

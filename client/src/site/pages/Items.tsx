@@ -9,7 +9,7 @@ interface Item { id: string; kind: Exclude<Kind, "het">; name: string; picture: 
 const RESOURCE_TEXT: Record<(typeof RESOURCES)[number], [string, string]> = {
   luong: ["Nuôi dân và lính, luyện quân, xây nhà.", "Bãi Hái Lượm, bãi trên bản đồ, đánh thú"],
   go: ["Luyện quân và xây nhà.", "Bãi Đốn Gỗ, bãi trên bản đồ, đánh thú"],
-  da: ["Lên Bậc Trại từ 7, nới nhà, cắm cờ.", "Bãi Đá, mỏ đá trên bản đồ"],
+  da: ["Lên Bậc Trại từ 7, nâng cấp nhà, cắm cờ.", "Bãi Đá, mỏ đá trên bản đồ"],
   quang: ["Luyện lính bậc 3 trở lên.", "Hố Đá Lửa, mỏ trên bản đồ"],
 };
 const GEAR_AMOUNT: Record<(typeof GEAR_KINDS)[number], [string, string, string]> = { vu_khi: ["1%", "2%", "3%"], giap: ["1%", "2%", "3%"], bua: ["5%", "10%", "15%"] };

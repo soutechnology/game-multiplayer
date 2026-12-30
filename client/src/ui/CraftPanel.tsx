@@ -20,7 +20,7 @@ const MILESTONES: [marks: number, text: string][] = (() => {
     ...TIERS.filter((t) => TIER[t].marks).map((t): [number, string] => [TIER[t].marks, `Học được ${TIER[t].name} để mở lính bậc ${t}`]),
     ...BRANCH_UNLOCK.filter((m) => m > 0).map((m): [number, string] => [m, `Luyện được ${BRANCHES.filter((b) => branchesOf(BRANCH[b].at).some((x) => x.branch === b && x.marks === m)).map((b) => BRANCH[b].name).join(", ")}`]),
     ...QUIRK_MARKS.map((m): [number, string] => [m, "Chọn thêm một nét riêng"]),
-    [SIZE[2]!.marks, "Mọi nhà nới được lên cỡ vừa"], [SIZE[3]!.marks, "Mọi nhà nới được lên cỡ lớn"],
+    [SIZE[2]!.marks, "Mọi nhà nâng cấp được lên cỡ vừa"], [SIZE[3]!.marks, "Mọi nhà nâng cấp được lên cỡ lớn"],
   ];
   return out.sort((a, b) => a[0] - b[0]);
 })();

@@ -202,7 +202,7 @@ export class CampScene {
     this.bursts.update();
   }
 
-  /** Bụi tung lên quanh chân nhà khi đặt xuống hoặc nới xong. */
+  /** Bụi tung lên quanh chân nhà khi đặt xuống hoặc nâng cấp xong. */
   puff(id: Building): void {
     const house = this.houses.get(id);
     if (!house) return;
@@ -345,7 +345,7 @@ export class CampScene {
     for (const { sprite } of [...house.flames, ...house.glows]) sprite.visible = burning;
     if (house.light) house.light.visible = burning;
     for (const { cloth } of house.banners) cloth.parent!.visible = view.raising === null;
-    // Đang dựng hay đang nới thì có giàn giáo quanh nhà: cả giàn đứng sau nhà, mấy trụ phía trước đè lên trên.
+    // Đang dựng hay đang nâng cấp thì có giàn giáo quanh nhà: cả giàn đứng sau nhà, mấy trụ phía trước đè lên trên.
     const busy = view.working && !view.held && Boolean(this.scaffold);
     if (busy && !house.scaffold) house.scaffold = this.frameUp(root, view.size);
     for (const part of house.scaffold ?? []) part.visible = busy;

@@ -73,8 +73,8 @@ export const BUILDINGS = [
 export type Building = (typeof BUILDINGS)[number];
 
 /**
- * craft: nghề liên quan, nghề lên cấp thì nới được nhà. marks: Bậc Trại để dựng được, bỏ trống là dựng được ngay từ đầu. Nhiệm vụ dựng nhà phải đứng sau nhiệm vụ lên tới bậc đó (có kiểm thử).
- * single: chỉ có một cỡ. cost: hệ số nhân giá và thời gian nới nhà. size: số ô chiếm mỗi chiều trong trại. at: chỗ gợi ý khi dựng.
+ * craft: nghề liên quan, nghề lên cấp thì nâng cấp được nhà. marks: Bậc Trại để dựng được, bỏ trống là dựng được ngay từ đầu. Nhiệm vụ dựng nhà phải đứng sau nhiệm vụ lên tới bậc đó (có kiểm thử).
+ * single: chỉ có một cỡ. cost: hệ số nhân giá và thời gian nâng cấp nhà. size: số ô chiếm mỗi chiều trong trại. at: chỗ gợi ý khi dựng.
  */
 export const BUILDING: Record<Building, { name: string; craft?: "hai_luom" | "san_danh" | "che_tac" | "do_duong" | "quay_quan"; marks?: number; single?: true; cost: number; size: number; at: readonly [number, number]; use: string }> = {
   nha_chinh: { name: "Lều Thủ Lĩnh", single: true, cost: 1, size: 4, at: [8, 7], use: "Nơi nâng Bậc Trại. Bậc càng cao thì trại càng to: thêm đạo quân, thêm lính mỗi đạo và thêm chỗ ở." },

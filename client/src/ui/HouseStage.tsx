@@ -4,7 +4,7 @@ import type { Building } from "@game/shared";
 import { CloseButton, SheetPhaseContext } from "./common.tsx";
 import "./houseStage.css";
 
-interface Props { building: Building; title: string; /** Cỡ nhà từ 1 đến 3, 0 là chưa dựng, bỏ trống nếu nhà chỉ có một cỡ. */ size?: number | undefined; onClose: () => void; /** Phần nới nhà, đứng dưới hình nhà. */ plank?: ReactNode; children: ReactNode }
+interface Props { building: Building; title: string; /** Cỡ nhà từ 1 đến 3, 0 là chưa dựng, bỏ trống nếu nhà chỉ có một cỡ. */ size?: number | undefined; onClose: () => void; /** Phần nâng cấp nhà, đứng dưới hình nhà. */ plank?: ReactNode; children: ReactNode }
 
 /** Bước vào một nhà: cả màn hình là cảnh của nhà đó, hình nhà đứng một bên, việc làm ở nhà đứng bên kia. */
 export function HouseStage({ building, title, size, onClose, plank, children }: Props) {

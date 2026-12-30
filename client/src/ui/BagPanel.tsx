@@ -21,7 +21,7 @@ interface Item {
 const RESOURCE_USE: Record<(typeof RESOURCES)[number], string> = {
   luong: "Nuôi dân và lính, luyện quân, xây nhà.",
   go: "Luyện quân và xây nhà.",
-  da: "Lên Bậc Trại cao, nới nhà, cắm cờ.",
+  da: "Lên Bậc Trại cao, nâng cấp nhà, cắm cờ.",
   quang: "Luyện lính bậc 3 trở lên.",
 };
 const percent = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 1 });
