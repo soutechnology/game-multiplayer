@@ -68,6 +68,34 @@ describe("thuyền chở quân", () => {
     expect(ferries(after)).toHaveLength(2);
   }, 60_000);
 
+  it("điều thuyền tới ô nhà bến thì cập đúng ô nước bên cạnh", async () => {
+    const [owner] = await crowd(1, ["ChuBen", "hai_dang"]) as [Device];
+    const { terrain } = await terrainNow();
+    const { land, water } = riverside(terrain);
+    const start = terrain.nearest(...water, (x, y) => Math.abs(x - water[0]) + Math.abs(y - water[1]) === 1 && terrain.onSea(x, y), 1)!;
+    const dock = terrain.docks.find((d) => d.faction === "hai_dang")!;
+    let ferry = "";
+    let atDock = "";
+    await reboot(async () => {
+      await clearFog();
+      await sql.query("insert into wharves (id, player_id, x, y, ready_at, hp, max_hp) values ($1, $2, $3, $4, now(), 300, 300)", [randomUUID(), idOf(owner), ...land]);
+      ferry = await put(idOf(owner), "ferry", ...start, {}, boat(2_000));
+      atDock = await put(idOf(owner), "ferry", ...dock.berth, {}, boat(2_000));
+    });
+    const device = await login("ChuBen");
+    const dry = terrain.nearest(...land, (x, y) => (x !== land[0] || y !== land[1]) && !terrain.onSea(x, y), 3)!;
+    expect(await device.command({ t: "march", unitId: ferry, x: dry[0], y: dry[1] })).toMatch(/Biển Sâu/);
+    for (const [id, [x, y], [bx, by]] of [
+      [ferry, land, water], [atDock, [dock.x, dock.y], dock.berth],
+    ] as const) {
+      expect(await device.command({ t: "march", unitId: id, x, y })).toBeNull();
+      await device.until(() => {
+        const boat = device.units.get(id);
+        return boat?.x === bx + 0.5 && boat.y === by + 0.5 && !boat.march;
+      });
+    }
+  });
+
   it("chiến thuyền địch bắt gặp thì đánh chìm, mất cả quân, tướng và trang bị", async () => {
     const [an, dich] = await crowd(1, ["Anh", "sa_lu"], ["Dich", "lam_uoc"]) as [Device, Device];
     const { terrain } = await terrainNow();

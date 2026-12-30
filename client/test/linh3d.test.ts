@@ -13,11 +13,11 @@ const rigs = new Map<string, Rig>(files.map((file) => {
 }));
 
 describe("lính 3D", () => {
-  it("đủ mọi binh chủng trên bộ, thú, trùm và dân, mỗi con có đủ năm động tác 60 dáng mỗi giây", () => {
+  it("đủ mọi binh chủng trên bộ, thú, trùm, dân và Thuyền Chở, mỗi mẫu có đủ năm động tác 60 dáng mỗi giây", () => {
     const units = TROOPS.filter((code) => !isShip(code) && !isFlyer(code));
     const beasts = Object.keys(BEAST);
     const bosses = Object.keys(BOSS).flatMap((boss) => (boss === "song_tuong_bun" ? [`trum_${boss}_0`, `trum_${boss}_1`] : [`trum_${boss}`]));
-    const others = ["trinh_sat", "nguoi_lam", "chay_doi_me", "chay_doi_ganh", "cuop", "cuop_duoc"];
+    const others = ["trinh_sat", "nguoi_lam", "chay_doi_me", "chay_doi_ganh", "cuop", "cuop_duoc", "thuyen_cho"];
     // Tướng chỉ có mô hình khi đã dựng bản Tripo, còn lại đứng bằng tranh.
     const heroes = [...rigs.keys()].filter((code) => code.startsWith("tuong_"));
     // Thuyền và quân bay cũng vậy: chiếc nào chưa dựng thì vẽ bằng hình.
@@ -29,7 +29,7 @@ describe("lính 3D", () => {
 
   it("người đứng thẳng trên mặt đất, cao cỡ người thật", () => {
     for (const [code, rig] of rigs) {
-      if (code in BEAST || code.startsWith("trum_") || isShip(code as Troop) || isFlyer(code as Troop) || MOUNTED.has(code)) continue;
+      if (code === "thuyen_cho" || code in BEAST || code.startsWith("trum_") || isShip(code as Troop) || isFlyer(code as Troop) || MOUNTED.has(code)) continue;
       const heights = Array.from(rig.part, (part, v) => (part ? NaN : skinned(rig, v, rig.clips.dung.start)[1])).filter((y) => !Number.isNaN(y));
       expect(Math.min(...heights), code).toBeCloseTo(0, 0);
       expect(Math.max(...heights), code).toBeGreaterThan(1.4);
