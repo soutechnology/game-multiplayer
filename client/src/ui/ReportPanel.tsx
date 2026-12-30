@@ -4,7 +4,8 @@ import { BossReport, bossHeadline } from "./BossCards.tsx";
 import { listTroops } from "./BuildingPanel.tsx";
 import { giftText } from "./GiftNotice.tsx";
 import { natureHeadline, natureIcon, natureText } from "./NaturePanel.tsx";
-import { Icon, Sheet, Tabs, num } from "./common.tsx";
+import { Icon, Tabs, num } from "./common.tsx";
+import { SceneStage } from "./SceneStage.tsx";
 
 const clock = new Intl.DateTimeFormat("vi-VN", { hour: "2-digit", minute: "2-digit" });
 const date = new Intl.DateTimeFormat("vi-VN", { weekday: "long", day: "2-digit", month: "2-digit" });
@@ -25,7 +26,7 @@ export function ReportPanel({ reports, onShow, onClose }: { reports: readonly Re
   const days = new Map<string, Report[]>();
   for (const r of shown) days.set(dayName(r.at), [...(days.get(dayName(r.at)) ?? []), r]);
   return (
-    <Sheet title="Nhật ký" icon={<Icon name="kham_pha" size={52} />} onClose={onClose} wide>
+    <SceneStage scene="chronicle" title="Nhật ký" icon="kham_pha" onClose={onClose}>
       <Tabs value={page} options={PAGES} onChange={setPage} />
       <div className="nk-list">
         {shown.length === 0 && <p className="muted">{reports.length ? "Chưa có gì ở mục này." : "Chưa có gì. Trận đánh và chuyến thu thập sẽ được ghi lại ở đây."}</p>}
@@ -36,7 +37,7 @@ export function ReportPanel({ reports, onShow, onClose }: { reports: readonly Re
           </section>
         ))}
       </div>
-    </Sheet>
+    </SceneStage>
   );
 }
 
