@@ -24,7 +24,7 @@ export function FlamePanel({ camp, adRef, now, pace, onClose }: { camp: CampStat
     setWatching(false);
   };
   return (
-    <Sheet title="Thưởng quảng cáo" icon={<Icon name="lua_thieng" size={52} />} onClose={onClose}>
+    <Sheet title="Thưởng quảng cáo" tone="ember" icon={<Icon name="lua_thieng" size={52} />} onClose={onClose}>
       <p className="muted">Mỗi lượt xem hợp lệ tặng 1 Thẻ đổi tên và thêm tài nguyên. Bạn có {camp.flames.renameCards} thẻ. Trại càng làm ra nhiều, mỗi lượt càng được nhiều.</p>
       {(rules.lua > 0 || camp.flames.held > 0) && <p className="muted">{FLAME_NAME} dùng để đặt lại toàn bộ nét riêng, ở Lều Thủ Lĩnh, trang Nét riêng. Đủ {num(rules.gia_dat_lai)} là đặt lại được, bạn đang có {num(camp.flames.held)}.</p>}
       {rules.bat && (

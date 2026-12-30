@@ -6,7 +6,8 @@ import {
 } from "@game/shared";
 import { RegionToday } from "./SpiralCards.tsx";
 import { hitsText } from "./regionText.ts";
-import { Cost, Icon, Lack, Progress, Sheet, Tabs, duration, num, type Run } from "./common.tsx";
+import { SceneStage } from "./SceneStage.tsx";
+import { Cost, Icon, Lack, Progress, Tabs, duration, num, type Run } from "./common.tsx";
 
 const clock = new Intl.DateTimeFormat("vi-VN", { weekday: "long", hour: "2-digit", minute: "2-digit" });
 const day = new Intl.DateTimeFormat("vi-VN", { weekday: "short", day: "2-digit", month: "2-digit" });
@@ -102,7 +103,7 @@ export function NaturePanel({ nature: whole, spiral, rings, camp, player, now, p
   const [page, setPage] = useState<"nay" | "vung" | "lich">("nay");
   const hurt = camp.nature.damaged.length > 0 || sickCount(camp) > 0;
   return (
-    <Sheet title={`Mùa Xuân, tuần ${nature.week}/${SEASON_WEEKS}`} icon={<Icon name="mua_xuan" size={52} />} onClose={onClose} wide>
+    <SceneStage scene="sky" title={`Mùa Xuân, tuần ${nature.week}/${SEASON_WEEKS}`} icon="mua_xuan" onClose={onClose}>
       <Tabs value={page} options={[["nay", "Đợt này", hurt], ["vung", "Vùng"], ["lich", "Lịch"]]} onChange={setPage} />
       {page === "nay" && <div className="cols">
       <div className="col">
@@ -151,7 +152,7 @@ export function NaturePanel({ nature: whole, spiral, rings, camp, player, now, p
       <p className="muted">Biển Sâu ở giữa bản đồ và năm con lạch không bao giờ cạn, nên thuyền luôn có đường đi.</p>
       </div>
       </div>}
-    </Sheet>
+    </SceneStage>
   );
 }
 

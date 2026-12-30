@@ -82,7 +82,7 @@ export function SettingsPanel({ client, name, rewards, recoverable, devices, onL
   const level = useSyncExternalStore(quality.subscribe, quality.getLevel);
   const percent = Math.round(volume * 100);
   return (
-    <Sheet title="Cài đặt" icon={<Icon name="cai_dat" size={52} />} onClose={onClose}>
+    <Sheet title="Cài đặt" tone="stone" icon={<Icon name="cai_dat" size={52} />} onClose={onClose}>
       <div className="cols">
       <div className="col">
       <NicknameForm client={client} name={name} rewards={rewards} />
