@@ -183,8 +183,11 @@ export function beyondStart(terrain: Terrain, camp: { x: number; y: number }, fa
 export async function openGround(): Promise<{ x: number; y: number }> {
   const { terrain, seed, radius } = await terrainNow();
   const sites = new Sites(terrain, seed, radius, 1);
-  // Chỉ tìm trong biên viễn. Hàng y = 20 có thể vướng lạch nước nên thử lần lượt các hàng khác.
-  for (const y of [20, 50, -50, 80, -80, 110, -110, 140, -140]) for (let x = 380; x > 300; x -= 7) {
+  // Chỉ tìm trong biên viễn. Bản đồ mỗi lần một hạt giống, có hạt giống mà vài hàng đầu không còn chỗ trống,
+  // nên hết lượt dò thưa thì dò dày mọi hàng trong cùng khoảng đó.
+  const coarse = [20, 50, -50, 80, -80, 110, -110, 140, -140].flatMap((y) => Array.from({ length: 12 }, (_, i) => ({ x: 380 - i * 7, y })));
+  const fine = Array.from({ length: 281 }, (_, j) => j - 140).flatMap((y) => Array.from({ length: 80 }, (_, i) => ({ x: 380 - i, y })));
+  for (const { x, y } of [...coarse, ...fine]) {
     let free = isWarLand(x, y) && sites.near(x, y, 5).length === 0;
     for (let dy = -7; dy <= 7 && free; dy++) for (let dx = -7; dx <= 9 && free; dx++) free = terrain.onMainland(x + dx, y + dy);
     if (free) return { x, y };

@@ -3,7 +3,7 @@ import { Viewport } from "pixi-viewport";
 import {
   type Faction, type FerryTransfer,
   type Ring,
-  PASS, PASS_NAME, type PassView, BEAST, CHUNK, FLAG, FOG_CELL, GENERAL, RING, RINGS, SIEGE, countTroops, facePoint, isSolo, leaderHp, marchAt, meterAt, ringAt, wallLeft, type BattleView, type BossView, type Disaster, type General, type Building, type FlagView, type OtherEntity, type OwnUnit, type Site, barrierAt, OUTPOST, Tile, tuning, cargoCount } from "@game/shared";
+  PASS, PASS_NAME, type PassView, BEAST, CHUNK, FLAG, FOG_CELL, GENERAL, RING, RINGS, SIEGE, bossHurt, countTroops, facePoint, isSolo, leaderHp, marchAt, meterAt, ringAt, wallLeft, type BattleView, type BossView, type Disaster, type General, type Building, type FlagView, type OtherEntity, type OwnUnit, type Site, barrierAt, OUTPOST, Tile, tuning, cargoCount } from "@game/shared";
 import { audio, roarOf, type Sound } from "../fx/audio.ts";
 import { reducedMotion } from "../fx/motion.ts";
 import { Numbers } from "../fx/numbers.ts";
@@ -77,7 +77,7 @@ const FISH = { frames: 12, fps: 9 };
 /** Gió chỉ thổi khi nhìn đủ gần để thấy, đỡ tốn máy. */
 const SWAY_ZOOM = 0.45;
 
-import { STRIKE_EVERY, drawGateBar, gateDrop, gateHealth, siegeSpot } from "./siege.ts";
+import { BOSS_POINTS, STRIKE_EVERY, drawGateBar, gateDrop, gateHealth, siegeSpot } from "./siege.ts";
 import { createBuildBar, type BuildBar } from "./buildBar.ts";
 interface SiteView { root: Container; label: Text; /** Nền của số cấp. */ badge: Graphics; /** Thú có hoạt cảnh đứng thở, cá quẫy. */ play?: (seconds: number) => void; livery: Livery; size: number }
 
@@ -251,6 +251,10 @@ export class MapView {
   private readonly besiegers = new Map<string, { fit: number; strike: number; at: number }>();
   /** Nhịp ra đòn gần nhất của từng đạo đang công ải. */
   private readonly strikes = new Map<string, number>();
+  /** Nhịp đánh trùm của từng đạo, và số lính bị thương đã nảy lên. */
+  private readonly raids = new Map<string, { beat: number; hurt: number }>();
+  /** Mức máu trùm đã báo và lúc báo, theo từng con trên bản đồ. */
+  private readonly bossMarks = new Map<string, { mark: number; noted: number }>();
   private readonly uniforms = new UniformGroup({ uTime: { value: 0, type: "f32" }, uLod: { value: 0, type: "f32" } });
   private readonly geometry = createChunkGeometry();
   private readonly chunks = new Map<string, Chunk>();
@@ -550,13 +554,13 @@ export class MapView {
   }
 
   /** Tướng cất tiếng: vòng hô loang ra theo màu phe, rồi tung đòn riêng của tướng. toward: hướng quân địch, 0 là không có. */
-  private callOrder(actor: Actor, order: string, boost: number, toward = 0): void {
+  private callOrder(actor: Actor, order: string, boost: number, toward = 0, reach = toward * 2 * FIGHT_GAP * boost): void {
     const { motes, effects } = this;
     if (!this.active || !motes || !effects) return;
     const seconds = performance.now() / 1000;
     const [x, y] = [actor.x, actor.y - 26 * boost];
     effects.play("lenh", x, y - 60 * boost, { size: 250 * boost });
-    castOrder(motes, effects, order, [x, y], toward * 2 * FIGHT_GAP * boost, boost, seconds);
+    castOrder(motes, effects, order, [x, y], reach, boost, seconds);
     motes.emit("loe", x, y - 40 * boost, 130 * boost, seconds, actor.color);
     for (let i = motes.many(22); i > 0; i--) motes.emit("tan", x, y - 50 * boost, 120 * boost, seconds, i % 2 ? actor.color : 0xffe9a8);
     this.shake(5);
@@ -1239,7 +1243,9 @@ export class MapView {
         // Dọn cây ở chỗ sắp đậu, không dọn dọc đường đang bay.
         const [cx, cy] = boss.spots[i]!;
         this.clearAround(id, cx, cy, BOSS_CLEARING);
-        const landed = view.update(x, y, bossLook(boss, i, now), seconds, this.bossBoost);
+        const look = bossLook(boss, i, now);
+        const landed = view.update(x, y, look, seconds, this.bossBoost);
+        this.popBossLoss(id, view, look.left, seconds);
         if (!landed || !this.active || reducedMotion()) return;
         this.slam(view.root.x, view.root.y + 28, this.bossBoost, seconds);
       });
@@ -1248,9 +1254,31 @@ export class MapView {
       if (present.has(id)) continue;
       root.destroy({ children: true });
       this.bosses.delete(id);
+      this.bossMarks.delete(id);
       const spot = this.campSpots.get(id);
       this.campSpots.delete(id);
       if (spot) this.markDirty([[Math.floor(spot.x / FOG_CELL), Math.floor(spot.y / FOG_CELL)]]);
+    }
+  }
+
+  /** Máu trùm vừa mất nảy lên giữa thân, cùng cách tính với thành ải. Vừa thấy trùm thì chỉ ghi mốc. */
+  private popBossLoss(id: string, view: BossSprite, left: number, seconds: number): void {
+    const last = this.bossMarks.get(id);
+    if (!last) {
+      this.bossMarks.set(id, { mark: left, noted: seconds });
+      return;
+    }
+    // Gom ít nhất một giây mới nảy số, kẻo số bay liên tục.
+    if (seconds - last.noted < 1) return;
+    const drop = gateDrop(last.mark, left, BOSS_POINTS);
+    last.mark = drop.mark;
+    if (!drop.label) return;
+    last.noted = seconds;
+    const boost = this.bossBoost;
+    if (this.active) {
+      // Số vàng to nảy giữa thân trùm, kèm một cú nổ.
+      this.numbers.note(view.root.x, view.root.y - (BOSS_HEIGHT / 2) * boost, drop.label, 1.6 * boost, seconds);
+      this.effects?.play("no", view.root.x + (Math.random() - 0.5) * 90 * boost, view.root.y - (BOSS_HEIGHT / 3) * boost, { size: 260 * boost });
     }
   }
 
@@ -1418,8 +1446,11 @@ export class MapView {
       const gathering = task?.kind === "gather" && task.until !== null && !unit.march;
       actor.work(gathering, seconds);
       const gate = army && task?.kind === "pass" && task.since !== null && !unit.march ? besieged(at.x, at.y) : undefined;
-      if (boss) strikeBoss(actor, at, boss, seconds);
-      else if (gate) {
+      if (boss) {
+        strikeBoss(actor, at, boss, seconds);
+        const hurt = task?.kind === "boss" && task.since !== null && army ? Math.floor(countTroops(army.troops) * bossHurt(now - task.since, pace)) : 0;
+        this.raidBoss(unit.id, actor, boss, boost, seconds, army?.leaders?.chief, hurt);
+      } else if (gate) {
         fighters++;
         this.showSiege(unit.id, actor, gate, army!, gate.assault!.side === "defend" ? null : line(gate), at, boost, seconds);
         continue;
@@ -1483,8 +1514,10 @@ export class MapView {
       // Máy chủ không cho biết người khác đang làm gì: đạo đứng yên ngay trên một bãi thì coi như đang làm ở đó.
       actor.work(still && !boss && nodes.has(`${Math.floor(at.x)},${Math.floor(at.y)}`), seconds);
       const gate = still && other.kind === "army" ? besieged(at.x, at.y) : undefined;
-      if (boss) strikeBoss(actor, at, boss, seconds);
-      else if (gate) {
+      if (boss) {
+        strikeBoss(actor, at, boss, seconds);
+        this.raidBoss(other.id, actor, boss, boost, seconds, other.leader);
+      } else if (gate) {
         const { dx, dy } = line(gate);
         const { health, hurt } = other.siege ?? { health: 1, hurt: 0 };
         const last = this.besiegers.get(other.id) ?? { fit: hurt, strike: 0, at: -Infinity };
@@ -1500,7 +1533,7 @@ export class MapView {
     }
     this.cues.keep(battles);
     this.numbers.keep(present);
-    for (const map of [this.besiegers, this.strikes]) for (const id of map.keys()) if (!present.has(id)) map.delete(id);
+    for (const map of [this.besiegers, this.strikes, this.raids]) for (const id of map.keys()) if (!present.has(id)) map.delete(id);
     this.fighters = fighters;
     for (const map of [this.actors, this.bands] as Map<string, Container>[]) {
       for (const [id, item] of map) {
@@ -1560,6 +1593,37 @@ export class MapView {
       if (this.destroyed || !this.active) return;
       land(motes, effects, "cung_bup", hit, spot && spot.dx > 0 ? 1 : -1, boost, performance.now() / 1000);
     });
+  }
+
+  /** Một đạo đang đánh trùm: cứ mỗi nhịp ra một đòn nổ trên thân trùm, ba nhịp thì ăn một đòn trả. hurt: lính bị thương tính tới lúc này, chỉ quân mình mới biết. */
+  private raidBoss(id: string, actor: Actor, [bx, by]: readonly [number, number], boost: number, seconds: number, chief: General | undefined, hurt = 0): void {
+    const beat = Math.floor(seconds / STRIKE_EVERY + (id.charCodeAt(id.length - 1) % 7) / 7);
+    // Cứ chín nhịp tướng hô lệnh một lần, chữ giữ trong hai nhịp.
+    const order = chief && beat % 9 < 2 ? GENERAL[chief].order : null;
+    if (actor.shout(order, seconds)) this.callOrder(actor, order!, boost, 0, bx * TILE_W - actor.x);
+    const last = this.raids.get(id);
+    // Vừa thấy đạo này thì chỉ ghi mốc, không nảy bù số cũ.
+    if (!last) {
+      this.raids.set(id, { beat, hurt });
+      return;
+    }
+    if (last.beat === beat) return;
+    last.beat = beat;
+    const { motes, effects } = this;
+    if (!this.active || !motes || !effects || !this.viewport.getVisibleBounds().contains(actor.x, actor.y)) return;
+    const gx = bx * TILE_W;
+    const toward = actor.x < gx ? 1 : -1;
+    const hit = [gx - toward * 40 + (Math.random() - 0.5) * 80, by * TILE_H - (BOSS_HEIGHT / 2) * this.bossBoost + (Math.random() - 0.5) * 80] as const;
+    launch(motes, actor.code, [actor.x, actor.y - 30 * boost], hit, boost, performance.now() / 1000, () => {
+      if (this.destroyed || !this.active) return;
+      land(motes, effects, actor.code, hit, toward, 1.4 * boost, performance.now() / 1000);
+      audio.play("chem");
+    });
+    if (beat % 3) return;
+    effects.play("no", actor.x, actor.y - 10 * boost, { size: 190 * boost });
+    motes.emit("loe", actor.x, actor.y - 20 * boost, 110 * boost, seconds, 0xff5a4a);
+    if (hurt > last.hurt) this.numbers.hit(id, actor.x, actor.y + (actor.top + 56) * actor.scale.y, hurt - last.hurt, false, 1.4 * actor.scale.y, this.fighters, seconds, actor.back);
+    last.hurt = hurt;
   }
 
   /** Một đòn của đạo đang công vào cổng, theo nhịp riêng của từng đạo. */

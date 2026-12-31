@@ -286,6 +286,8 @@ export const heardAll = (f: BossFight): boolean => f.heard >= BOSS_RULE.listen -
 export const bossTripCost = (camp: CampState): Partial<Bag> => tripsToBag(camp, BOSS_RULE.tripCost.trips, BOSS_RULE.tripCost.share);
 
 export interface BossPart { minutes: number; trips: number }
+/** Phần quân bị thương sau khi đánh trùm chừng này mili giây. Máy chủ tính lúc rút quân, bản đồ dùng để nảy số trong lúc đánh. */
+export const bossHurt = (fought: number, pace: number): number => Math.min(BOSS_RULE.hurtMost, (BOSS_RULE.hurt * Math.max(0, fought) * pace) / 60_000);
 /** Đủ điều kiện nhận thưởng. Hạ được trùm thì ai góp sức cũng có phần, dù trận xong nhanh tới đâu. */
 export const bossEarned = ({ minutes: fought, trips }: BossPart, won: boolean): boolean => (won ? fought > 0 || trips > 0 : fought >= BOSS_RULE.fight - 1e-6 || trips >= BOSS_RULE.trips);
 

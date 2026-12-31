@@ -12,7 +12,7 @@
 .house > header .close { margin-left: auto; }
 .house-stars { display: flex; gap: 7px; } .house-stars i { width: 13px; height: 13px; rotate: 45deg; background: #120c08; box-shadow: 0 0 0 1.5px #8a6a45; } .house-stars i.on { background: #ffc857; box-shadow: 0 0 9px #ffa928; }
 .house-body { display: grid; grid-template-columns: minmax(250px, 340px) minmax(0, 1fr); gap: 20px; width: 100%; max-width: 1180px; min-height: 0; margin-inline: auto; padding: 14px clamp(10px, 2vw, 24px) 0; }
-.house-body > aside, .house-body > main { display: grid; gap: 14px; align-content: start; min-height: 0; min-width: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding: 4px 4px max(20px, env(safe-area-inset-bottom)); }
+.house-body > aside, .house-body > main { display: grid; gap: 14px; align-content: start; min-height: 0; min-width: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px 4px max(20px, env(safe-area-inset-bottom)); }
 .house-art { display: grid; place-items: end center; background: radial-gradient(ellipse 48% 16% at 50% 88%, rgb(var(--glow) / 0.6), transparent 100%); }
 .house-art img { width: 100%; max-height: min(300px, 36vh); object-fit: contain; filter: drop-shadow(0 14px 10px rgb(0 0 0 / 0.6)); animation: house-rise 0.5s cubic-bezier(0.2, 1.4, 0.4, 1); }
 @keyframes house-rise { from { translate: 0 30px; scale: 0.85; opacity: 0; } }

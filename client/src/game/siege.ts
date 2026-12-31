@@ -21,13 +21,16 @@ export function siegeSpot(i: number): { dx: number; dy: number } {
 /** Máu thành theo phần trăm một số lẻ, làm tròn lên để còn chút máu thì không ghi 0. */
 export const gateHealth = (hp: number): string => `${Math.ceil(hp * 1000 - 1e-6) / 10}%`;
 
+/** Trùm tính ra nhiều máu hơn thành, để số nảy to như đánh một trận lớn. */
+export const BOSS_POINTS = 10_000_000;
+
 /** Thành ải tính ra chừng này máu để mỗi nhịp đánh đều nảy số, như đánh quái. */
 const GATE_POINTS = 100_000;
 
-/** Máu thành mới mất kể từ con số lần trước. mark là mức máu đã báo. */
-export function gateDrop(mark: number, hp: number): { mark: number; label: string | null } {
+/** Máu thành hay máu trùm mới mất kể từ con số lần trước. mark là mức máu đã báo. */
+export function gateDrop(mark: number, hp: number, points = GATE_POINTS): { mark: number; label: string | null } {
   // Cổng hồi lại thì dời mốc theo, không báo gì.
   if (hp >= mark) return { mark: hp, label: null };
-  const lost = Math.floor((mark - hp) * GATE_POINTS + 1e-6);
+  const lost = Math.floor((mark - hp) * points + 1e-6);
   return lost > 0 ? { mark: hp, label: `-${lost.toLocaleString("vi-VN")}` } : { mark, label: null };
 }

@@ -1,7 +1,7 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { BARRIER, FLAG, PASS, REGION, REGIONS, cssColor, regionCenter, type Ground } from "@game/shared";
 import { SECTOR, WORLD_RADIUS, isRegionOpen, outline } from "../game/regions.ts";
-import { toPixel, toTile } from "../game/worldMap.ts";
+import { parseTile, toPixel, toTile } from "../game/worldMap.ts";
 import type { GameClient } from "../net.ts";
 import { Sheet } from "./common.tsx";
 
@@ -14,9 +14,12 @@ const MARKS = [
   ["#ffffff", "Trại mình"], ["#ffe27a", "Quân mình"], ["#8fe3ff", "Doanh trại, bến"], ["#ff5a4a", "Vực Độc, trùm"], ["#f0b64a", "Cửa ải"],
 ] as const;
 
-/** Bản đồ toàn thế giới: các vùng, vực, cửa ải và chỗ của mình. Bấm vào đâu thì bản đồ lớn tới đó. */
+/** Bản đồ toàn thế giới: các vùng, vực, cửa ải và chỗ của mình. Bấm vào đâu hoặc gõ tọa độ thì bản đồ lớn tới đó. */
 export function WorldMap({ client, onGo, onClose }: { client: GameClient; onGo: (x: number, y: number) => void; onClose: () => void }) {
   const canvas = useRef<HTMLCanvasElement>(null);
+  const [x, setX] = useState("");
+  const [y, setY] = useState("");
+  const [error, setError] = useState("");
 
   useEffect(() => {
     const draw = () => {
@@ -102,6 +105,21 @@ export function WorldMap({ client, onGo, onClose }: { client: GameClient; onGo: 
 
   return (
     <Sheet title="Bản đồ thế giới" onClose={onClose} wide>
+      <form
+        className="world-go"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const tile = parseTile(x, y);
+          if ("error" in tile) setError(tile.error);
+          else onGo(tile.x, tile.y);
+        }}
+      >
+        {/* Không dùng bàn phím số: trên iPhone nó không có dấu trừ. */}
+        <label>X<input value={x} onChange={(e) => { setX(e.target.value); setError(""); }} autoComplete="off" enterKeyHint="go" /></label>
+        <label>Y<input value={y} onChange={(e) => { setY(e.target.value); setError(""); }} autoComplete="off" enterKeyHint="go" /></label>
+        <button className="primary">Bay tới</button>
+      </form>
+      {error && <p className="warn" role="alert">{error}</p>}
       <canvas
         ref={canvas} className="world-map" width={SIZE} height={SIZE} role="img" aria-label="Bản đồ toàn thế giới, bấm vào chỗ muốn tới"
         onClick={(e) => {
@@ -111,7 +129,7 @@ export function WorldMap({ client, onGo, onClose }: { client: GameClient; onGo: 
         }}
       />
       <ul className="world-marks">{MARKS.map(([colour, name]) => <li key={name}><i style={{ background: colour }} />{name}</li>)}</ul>
-      <p>Bấm vào một chỗ để bản đồ lớn tới đó.</p>
+      <p>Bấm vào một chỗ hoặc nhập tọa độ để bản đồ lớn tới đó.</p>
     </Sheet>
   );
 }
