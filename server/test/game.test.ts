@@ -134,7 +134,7 @@ describe("tắt máy chủ giữa chừng", () => {
     }
   });
 
-  it("trinh sát ở xa hơn một chuyến đi vẫn gọi về trại được", async () => {
+  it("trinh sát đi xa bao nhiêu cũng được", async () => {
     const token = await register("LacXa");
     const before = await Device.join(token);
     const { camp } = before.all("welcome")[0]!.player;
@@ -146,8 +146,7 @@ describe("tắt máy chủ giữa chừng", () => {
     const after = await Device.join(token);
     const scout = () => after.units.get(id)!;
     expect(Math.hypot(scout().x - camp.x, scout().y - camp.y)).toBeGreaterThan(600);
-    expect(await after.command({ t: "march", unitId: id, x: camp.x + 30, y: camp.y })).toMatch(/quá xa/);
-    expect(await after.command({ t: "march", unitId: id, x: camp.x, y: camp.y + 2 })).toBeNull();
+    expect(await after.command({ t: "march", unitId: id, x: camp.x + 30, y: camp.y })).toBeNull();
     await after.until(() => scout().march !== null);
   });
 
@@ -182,11 +181,11 @@ describe("mây xám", () => {
     expect(new Set(keys).size).toBe(keys.length);
   });
 
-  it("đội quân không đi vào mây, trinh sát thì được", async () => {
+  it("đội quân và trinh sát đều đi dò vào mây được", async () => {
     const device = await Device.join(await register("ThanTrong"));
     const { camp } = device.all("welcome")[0]!.player;
     const target = { x: camp.x, y: camp.y + 100 };
-    expect(await device.command({ t: "dispatch", troops: { "vach_da:1": 10 }, ...target })).toMatch(/mây che/);
+    expect(await device.command({ t: "dispatch", troops: { "vach_da:1": 10 }, ...target })).toBeNull();
     expect(await device.command({ t: "march", unitId: device.unit("scout").id, ...target })).toBeNull();
   });
 
