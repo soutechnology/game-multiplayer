@@ -30,6 +30,5 @@
     grid-auto-columns: minmax(62px, 1fr);
     overflow-x: auto;
     padding-bottom: 4px;
-    scrollbar-width: thin;
   }
 }
