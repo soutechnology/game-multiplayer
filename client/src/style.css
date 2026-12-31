@@ -35,6 +35,45 @@ button, input { font: inherit; color: inherit; }
 ::-webkit-scrollbar-corner { background: transparent; }
 /* Firefox không có ::-webkit-scrollbar thì dùng màu chuẩn. Không đặt chung, Chrome sẽ bỏ qua phần trên. */
 @supports not selector(::-webkit-scrollbar) { * { scrollbar-color: #b97f3d rgb(36 20 8 / 0.28); scrollbar-width: thin; } }
+/* Hộp thoại dùng chung rãnh gỗ sẫm và tay nắm đồng, kể cả các vùng cuộn lồng bên trong. */
+:is([role="dialog"], dialog) {
+  --dialog-scroll-track: #3a271b;
+  --dialog-scroll-edge: #57391f;
+  --dialog-scroll-thumb: #ddb273;
+  --dialog-scroll-size: 13px;
+}
+@media (pointer: coarse) {
+  :is([role="dialog"], dialog) { --dialog-scroll-size: 10px; }
+}
+@media (forced-colors: none) {
+  :is([role="dialog"], dialog, [role="dialog"] *, dialog *)::-webkit-scrollbar {
+    width: var(--dialog-scroll-size);
+    height: var(--dialog-scroll-size);
+  }
+  :is([role="dialog"], dialog, [role="dialog"] *, dialog *)::-webkit-scrollbar-track {
+    border: 1px solid var(--dialog-scroll-edge);
+    background: var(--dialog-scroll-track);
+  }
+  :is([role="dialog"], dialog, [role="dialog"] *, dialog *)::-webkit-scrollbar-thumb {
+    min-width: 34px;
+    border: 2px solid var(--dialog-scroll-track);
+    background: linear-gradient(90deg, #f4ce8f, var(--dialog-scroll-thumb) 50%, #a16c38);
+  }
+  :is([role="dialog"], dialog, [role="dialog"] *, dialog *)::-webkit-scrollbar-thumb:horizontal {
+    background: linear-gradient(180deg, #f4ce8f, var(--dialog-scroll-thumb) 50%, #a16c38);
+  }
+  :is([role="dialog"], dialog, [role="dialog"] *, dialog *)::-webkit-scrollbar-thumb:hover {
+    background: #f4ce8f;
+  }
+  :is([role="dialog"], dialog, [role="dialog"] *, dialog *)::-webkit-scrollbar-thumb:active {
+    background: #ffdda2;
+  }
+  @supports not selector(::-webkit-scrollbar) {
+    :is([role="dialog"], dialog, [role="dialog"] *, dialog *) {
+      scrollbar-color: var(--dialog-scroll-thumb) var(--dialog-scroll-track);
+    }
+  }
+}
 /* Khung và nút cắt 9 mảnh từ hình 2x trong assets/ui. Số trước dấu / là lề trên hình 2x, số sau là lề trên màn hình. */
 :root {
   --khung: url("/ui/ui_khung@2x.webp") 62 fill;
