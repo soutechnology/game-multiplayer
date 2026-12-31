@@ -860,10 +860,13 @@ li:has(> .gained) > .icon { animation: bump 0.5s cubic-bezier(0.34, 1.8, 0.64, 1
 /* Màn vừa: dải thẻ chừa mép phải cho hàng nút bản đồ, không thì nó đè lên và nuốt cú bấm. */
 /* Bản đồ toàn thế giới vuông, vừa cả bề ngang lẫn bề cao màn hình. */
 .sheet.wide:has(.world-map) { max-width: 760px; }
-.world-map { justify-self: center; width: min(100%, calc(100dvh - 230px)); min-width: min(100%, 280px); height: auto; aspect-ratio: 1; border-radius: 12px; cursor: pointer; }
+.world-map { justify-self: center; width: min(100%, calc(100dvh - 290px)); min-width: min(100%, 280px); height: auto; aspect-ratio: 1; border-radius: 12px; cursor: pointer; }
 .world-marks { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; margin: 0; padding: 0; list-style: none; font-size: 13px; }
 .world-marks li { display: flex; align-items: center; gap: 5px; }
 .world-marks i { width: 10px; height: 10px; border: 1px solid #10141f; border-radius: 50%; }
+.world-go { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 8px; }
+.world-go label { display: flex; align-items: center; gap: 6px; font-weight: 800; }
+.world-go input { width: 96px; }
 /* Khung nhiệm vụ: nhiệm vụ đang làm ở trên, việc đang chờ và lịch sắp tới xếp dọc bên dưới. */
 .hub { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; width: min(340px, 100%); padding: 10px 12px 12px; border-image: var(--khung-toi) / 26px stretch; color: #fff; pointer-events: auto; }
 .hub .quest-chip { max-width: none; min-height: 0; margin: 0; padding: 4px 4px 4px 6px; border: 0; border-image-source: none; background: none; filter: none; border-radius: 10px; }
