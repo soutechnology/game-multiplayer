@@ -1,11 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { gateDrop, gateHealth, siegeSpot } from "../src/game/siege.ts";
+import { BOSS_POINTS, gateDrop, gateHealth, siegeSpot } from "../src/game/siege.ts";
 
 describe("Công ải trên bản đồ", () => {
   it("máu thành mất dần thì nảy số máu vừa mất, cổng hồi thì không nảy", () => {
     expect(gateDrop(1, 1)).toEqual({ mark: 1, label: null });
     expect(gateDrop(1, 0.98)).toEqual({ mark: 0.98, label: "-2.000" });
     expect(gateDrop(0.5, 0.6)).toEqual({ mark: 0.6, label: null });
+  });
+
+  it("trùm tính nhiều máu hơn nên số nảy to hơn", () => {
+    expect(gateDrop(1, 0.998, BOSS_POINTS).label).toBe("-20.000");
   });
 
   it("còn chút máu thì không ghi 0%", () => {
