@@ -243,7 +243,7 @@ function HealAid({ general, camp, now, pace, run, adRef }: { general: General; c
       {blocked && <small>{blocked}</small>}
       {failed && <small>Quảng cáo chưa mở được. Bạn thử lại sau.</small>}
       {aid && (
-        <button className="stone" aria-label={`${aid.kind === "heal" ? "Chữa" : "Gọi lại ở cấp 1"} bằng ${aid.cost} ${FLAME_NAME}`} disabled={camp.flames.held < aid.cost} onClick={() => void run({ t: "flameLeader", general, count: aid.cost })}>
+        <button className="stone" aria-label={`Chữa bằng ${aid.cost} ${FLAME_NAME}`} disabled={camp.flames.held < aid.cost} onClick={() => void run({ t: "flameLeader", general, count: aid.cost })}>
           Chữa bằng {num(aid.cost)} <Icon name="lua_thieng" size={24} />
         </button>
       )}
@@ -257,7 +257,7 @@ function FlameAid({ general, camp, busy, now, pace, run }: { general: General; c
   if (aid?.kind !== "revive" || busy.includes(general) || (camp.leaders.owned[general]?.heldUntil ?? 0) > now) return null;
   if (camp.buildings.dai_tuong.level < 1) return null;
   return (
-    <button className="stone" aria-label={`${aid.kind === "heal" ? "Chữa" : "Gọi lại ở cấp 1"} bằng ${aid.cost} ${FLAME_NAME}`} disabled={camp.flames.held < aid.cost} onClick={() => void run({ t: "flameLeader", general, count: aid.cost })}>
+    <button className="stone" aria-label={`Gọi lại ở cấp 1 bằng ${aid.cost} ${FLAME_NAME}`} disabled={camp.flames.held < aid.cost} onClick={() => void run({ t: "flameLeader", general, count: aid.cost })}>
       Gọi lại ở cấp 1, {num(aid.cost)} <Icon name="lua_thieng" size={24} />
     </button>
   );
