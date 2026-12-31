@@ -88,12 +88,16 @@ export function BandCard({ other, spiral, camp, now, pace, run, onClose }: Commo
   );
 }
 
-export const CartCard = ({ other, onClose }: { other: OtherEntity; onClose: () => void }) => (
-  <div className="target">
-    <header><h2>{other.cart!.aid === "luong" ? "Xe lương" : "Xe thuốc"} của {other.name}</h2><CloseButton onClick={onClose} /></header>
-    <p>Người phe {FACTION_NAME[other.faction]} đang chở {other.cart!.aid === "luong" ? "lương" : "thuốc"} tới {REGION[other.cart!.region].name}.</p>
-  </div>
-);
+export function CartCard({ other, onClose }: { other: OtherEntity; onClose: () => void }) {
+  const cart = other.cart!;
+  const title = "to" in cart ? "Đoàn vận tiêu" : cart.aid === "luong" ? "Xe lương" : "Xe thuốc";
+  return (
+    <div className="target">
+      <header><h2>{title} của {other.name}</h2><CloseButton onClick={onClose} /></header>
+      <p>{"to" in cart ? `Đang chở tài nguyên tới ${cart.to}.` : `Người phe ${FACTION_NAME[other.faction]} đang chở ${cart.aid === "luong" ? "lương" : "thuốc"} tới ${REGION[cart.region].name}.`}</p>
+    </div>
+  );
+}
 
 /** Thức ăn còn dưới một ngày: hỏi một câu, ba cách. */
 export function MealQuestion({ camp, hours, onDone, run }: { camp: CampState; hours: number; onDone: (text: string) => void; run: Run }) {

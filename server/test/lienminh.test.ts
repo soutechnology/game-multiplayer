@@ -187,7 +187,7 @@ describe("liên minh", () => {
     expect(row).toMatchObject({ members: 2, levels: { luyen_binh: 1 } });
   });
 
-  it("gửi tài nguyên cho đồng minh: trừ ngay, tới sau, mất phí, có trần mỗi ngày", async () => {
+  it("gửi tài nguyên cho đồng minh: trừ ngay, tới sau, mất phí, không giới hạn, có đoàn vận tiêu", async () => {
     const [an, binh, chi] = await crowd(1, ["Anh", "sa_lu"], ["Binh", "sa_lu"], ["Chi", "sa_lu"]) as [Device, Device, Device];
     const ally = await found(an);
     expect(await binh.command({ t: "allyJoin", ally })).toBeNull();
@@ -197,12 +197,17 @@ describe("liên minh", () => {
     expect(an.camp.resources.go).toBeLessThan(before - 9_900);
     await binh.until(() => state(binh)?.incoming.length === 1);
     expect(state(binh)!.incoming[0]).toMatchObject({ from: "Tộc Anh", bag: { go: 9_500 } });
-    expect(await an.command({ t: "allyAid", player: idOf(binh), bag: { go: 10_000 } })).toMatch(/chỉ nhận thêm/);
+    // Cả hai thấy đoàn vận tiêu trên bản đồ, và gửi tiếp chuyến nữa trong ngày vẫn được.
+    const carts = (d: Device) => d.all("others").flatMap((m) => m.show).filter((e) => e.kind === "cart");
+    await an.until(() => carts(an).length > 0);
+    await binh.until(() => carts(binh).length > 0);
+    expect(carts(binh)[0]).toMatchObject({ name: "Tộc Anh", cart: { to: "Tộc Binh" } });
+    expect(await an.command({ t: "allyAid", player: idOf(binh), bag: { go: 10_000 } })).toBeNull();
 
     await reboot(() => sql.query("update aid set arrive_at = now()"));
     await login("Binh");
     await expect.poll(async () => (await sql.query("select body->>'text' as text from reports")).rows[0]?.text).toMatch(/của Tộc Anh đã tới/);
-    expect((await sql.query("select count(*)::int as n from aid where delivered")).rows[0].n).toBe(1);
+    expect((await sql.query("select count(*)::int as n from aid where delivered")).rows[0].n).toBe(2);
   });
 
   it("dưới Bậc Trại 18 chưa gửi được, còn nhận thì vẫn được", async () => {

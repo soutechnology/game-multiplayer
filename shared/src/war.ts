@@ -69,7 +69,6 @@ const crew = z.number(CREW_RULE).int(CREW_RULE).min(1, CREW_RULE).max(MAX_PASS_C
 const TOUGH_RULE = `Độ bền cổng phải từ 1 đến ${MAX_PASS_MINUTES} phút.`;
 const toughness = z.number(TOUGH_RULE).min(1, TOUGH_RULE).max(MAX_PASS_MINUTES, TOUGH_RULE);
 export const MAX_AID_FEE = 0.9;
-const AID_TRIPS_RULE = "Số chuyến viện trợ phải là số từ 0 trở lên.";
 const AID_FEE_RULE = `Phần hao dọc đường phải từ 0 đến ${MAX_AID_FEE * 100}%.`;
 export const MAX_TRADE_FEE = 0.5;
 const TRADE_FEE_RULE = `Phí chợ phải từ 0 đến ${MAX_TRADE_FEE * 100}%.`;
@@ -95,12 +94,12 @@ export const SETTINGS = {
    */
   cua_ai: z.object({ bat: z.boolean(), nguoi: crew, khung_gio: z.boolean(), phut: z.object({ bien_vien: toughness, day_can: toughness, ron_nuoc: toughness }) })
     .default({ bat: true, nguoi: 3, khung_gio: true, phut: { bien_vien: 12, day_can: 24, ron_nuoc: 40 } }),
-  /** Viện trợ đồng minh: mỗi ngày nhận tối đa trips chuyến (0 là tắt), hao fee dọc đường, trại từ Bậc Trại marks mới gửi được. */
+  /** Viện trợ đồng minh: không giới hạn số chuyến hay số lượng. bat: tắt thì không ai gửi được. Hao fee dọc đường, trại từ Bậc Trại marks mới gửi được. */
   vien_tro: z.object({
-    trips: z.number(AID_TRIPS_RULE).min(0, AID_TRIPS_RULE),
+    bat: z.boolean().default(true),
     fee: z.number(AID_FEE_RULE).min(0, AID_FEE_RULE).max(MAX_AID_FEE, AID_FEE_RULE),
     marks: z.number(AID_MARKS_RULE).int(AID_MARKS_RULE).min(0, AID_MARKS_RULE).max(MAX_MARKS, AID_MARKS_RULE),
-  }).default({ trips: 1, fee: 0.05, marks: 18 }),
+  }).default({ bat: true, fee: 0.05, marks: 18 }),
   /** Chợ rao vặt: mỗi bên mất phi phần hàng mình nhận. Người mang Dấu Bội Ước chịu gấp đôi. */
   cho: z.object({ phi: z.number(TRADE_FEE_RULE).min(0, TRADE_FEE_RULE).max(MAX_TRADE_FEE, TRADE_FEE_RULE) }).default({ phi: 0.2 }),
   /** Thành viên khai thác trên đất liên minh thì kho liên minh được thêm phần này, không trừ của người khai thác. */

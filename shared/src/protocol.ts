@@ -347,9 +347,10 @@ export interface PlayerInfo {
 export type Motion = [id: string, x: number, y: number, vx: number, vy: number, at: number, until: number];
 export interface OtherEntity {
   id: string;
-  /** cart: xe lương, xe thuốc. band: Đoàn Chạy Đói. outpost: doanh trại ngoài bản đồ. */
+  /** cart: xe lương, xe thuốc, đoàn vận tiêu. band: Đoàn Chạy Đói. outpost: doanh trại ngoài bản đồ. */
   kind: UnitKind | "camp" | "cart" | "band" | "outpost" | "wharf";
-  cart?: { aid: Aid; region: Region };
+  /** to: đoàn vận tiêu chở tài nguyên tới đồng minh này. */
+  cart?: { aid: Aid; region: Region } | { to: string };
   band?: { from: Region; sick: boolean };
   /** Doanh trại này dựng xong lúc nào. */
   readyAt?: number;

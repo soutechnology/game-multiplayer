@@ -21,7 +21,7 @@ const SAY: { [K in SettingKey]: (value: Setting<K>) => string } = {
     : `${number.format(s.share * 100)}% tuổi máy chủ, tối thiểu ${days(s.minDays)}, ${s.maxDays === null ? "không có trần" : `tối đa ${days(s.maxDays)}`}`,
   quang_cao: (s) => `${s.bat ? "Bật" : "Tắt"}, ${s.toi_da_ngay} lượt mỗi ngày, cách nhau ${s.cach_phut} phút. Đặt lại nét riêng tốn ${s.gia_dat_lai} Lửa Thiêng. Mỗi lượt: ${s.lua} Lửa Thiêng; ${RESOURCES.map((r) => `${RESOURCE_NAME[r].toLowerCase()} ${s.san_xuat[r]} phút sản lượng, ít nhất ${number.format(s.toi_thieu[r])}`).join("; ")}`,
   ngay_quan_vung: (s) => `Từ ngày ${s.ngay}`,
-  vien_tro: (s) => s.trips === 0 ? "Tắt" : `${number.format(s.trips)} chuyến mỗi ngày, hao ${number.format(s.fee * 100)}%, Bậc Trại ${s.marks} mới được gửi`,
+  vien_tro: (s) => !s.bat ? "Tắt" : `Bật, hao ${number.format(s.fee * 100)}%, Bậc Trại ${s.marks} mới được gửi`,
   cho: (s) => `Phí chợ ${percent(s.phi)}`,
   lien_minh: (s) => `Liên minh hưởng ${percent(s.phan)} tài nguyên khai thác trên đất mình`,
   tai_nguyen: (s) => `Sản xuất ${RESOURCES.map((r) => `${RESOURCE_NAME[r].toLowerCase()} ${percent(s.san_xuat[r])}`).join(", ")}; khai thác ${percent(s.khai_thac)}; phần thưởng ${percent(s.thuong)}; quà người mới ${percent(s.khoi_dau)}; tốc độ đi đường ${percent(s.di_duong)}; giường doanh trại ${percent(s.giuong_trai)}, lành ${percent(s.chua_trai)}; mất sức khi đi ${percent(s.met_di)}, hồi sức ${percent(s.hoi_suc)}`,
@@ -81,8 +81,8 @@ export const PAGE: Pages = {
     about: "Mỗi lượt nhận 1 Thẻ đổi tên, tài nguyên và Lửa Thiêng để đặt lại nét riêng của trại. Mặc định tắt: bật lên khi đã có tài khoản mạng quảng cáo, đã đặt AD_CALLBACK_SECRET cho máy chủ và đã gắn SDK vào web hay app.",
   },
   vien_tro: {
-    name: "Viện trợ đồng minh", group: "Người chơi", short: "Mỗi ngày nhận được bao nhiêu hàng từ đồng minh", on: (s) => s.trips > 0, brief: (s) => `${number.format(s.trips)} chuyến mỗi ngày`,
-    about: "Giới hạn này để chặn nick phụ nuôi nick chính. Một chuyến là số tài nguyên một đạo quân mang về được, tính theo Bậc Trại của người nhận.",
+    name: "Viện trợ đồng minh", group: "Người chơi", short: "Gửi hàng cho đồng minh hao bao nhiêu, ai được gửi", on: (s) => s.bat, brief: (s) => `Hao ${percent(s.fee)}`,
+    about: "Không giới hạn số chuyến hay số lượng. Phần hao và Bậc Trại của người gửi là thứ còn lại để chặn nick phụ nuôi nick chính.",
   },
   cho: {
     name: "Chợ rao vặt", group: "Người chơi", short: "Đổi hàng ở chợ thì mất bao nhiêu phí", brief: (s) => `Phí ${percent(s.phi)}`,

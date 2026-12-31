@@ -3153,7 +3153,7 @@ export class World {
   /** Chạy bốn lần mỗi giây, nên đây là chỗ tốn máy nhất khi đông người. */
   private updateSight(now: number): void {
     /** hides: đang nấp, chỉ người cùng bên với chủ hoặc trinh sát tới gần mới thấy. checked: người xem gần nhất đã xét xong vật này. */
-    interface Item { id: string; owner: string; version: number; x: number; y: number; hides: Player | undefined; entity: () => OtherEntity; vitals?: () => Pick<OtherEntity, "vitals">; checked: Session | null }
+    interface Item { id: string; owner: string; version: number; x: number; y: number; hides: Player | undefined; entity: () => OtherEntity; vitals?: () => Pick<OtherEntity, "vitals">; /** Thấy được cả khi chỗ đó còn mây với họ. */ friends?: string[]; checked: Session | null }
     const began = performance.now();
     const round = ++this.sightRound;
     const parts = this.sightParts;
@@ -3187,6 +3187,7 @@ export class World {
       place({ id: wharf.id, owner: owner.id, version: owner.version + Math.ceil((wharf.hp / wharf.max) * 100), x: wharf.x + 0.5, y: wharf.y + 0.5, hides: undefined, checked: null, entity: () => this.ferries.describe(wharf, owner, this.alliances.of(owner.id)?.tag ?? null, now) });
     }
     for (const { id, x, y, entity } of this.spiral.onRoad(now)) place({ id, owner: "", version: 0, x, y, hides: undefined, checked: null, entity });
+    for (const cart of this.alliances.onRoad(now)) place({ ...cart, owner: "", version: 0, hides: undefined, checked: null });
 
     const placed = performance.now();
     for (const session of this.sessions.values()) {
@@ -3199,7 +3200,7 @@ export class World {
       let visible = 0;
       // Chỗ đã mở mây thì ai đứng đó cũng hiện. Đạo đang nấp thì phải cùng bên, hoặc có trinh sát tới gần.
       const look = (item: Item, scout: boolean) => {
-        if (item.checked === session || item.owner === player.id || (item.hides && !scout && !this.sharesCover(player, item.hides, item.x, item.y)) || !player.explored.hasTile(Math.floor(item.x), Math.floor(item.y))) return;
+        if (item.checked === session || item.owner === player.id || (item.hides && !scout && !this.sharesCover(player, item.hides, item.x, item.y)) || (!item.friends?.includes(player.id) && !player.explored.hasTile(Math.floor(item.x), Math.floor(item.y)))) return;
         item.checked = session;
         visible++;
         const last = seen.get(item.id);

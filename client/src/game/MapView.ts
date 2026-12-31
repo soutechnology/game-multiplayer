@@ -1535,7 +1535,7 @@ export class MapView {
         this.popLoss(other.id, actor, lost, hurt / Math.max(0.001, 1 - health), seconds);
         this.strikeGate(other.id, actor, gate, boost, seconds);
       } else actor.place(at.x, at.y, other.vx, other.vy, seconds);
-      actor.caption = still && atGate(at) ? "" : other.cart ? `${other.cart.aid === "luong" ? "Lương" : "Thuốc"} của ${other.name}` : titled(other.tag, other.name);
+      actor.caption = still && atGate(at) ? "" : other.cart ? "to" in other.cart ? `${other.name} → ${other.cart.to}` : `${other.cart.aid === "luong" ? "Lương" : "Thuốc"} của ${other.name}` : titled(other.tag, other.name);
     }
     this.cues.keep(battles);
     this.numbers.keep(present);

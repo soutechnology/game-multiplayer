@@ -108,7 +108,7 @@ it("mọi cấp nhà cũ đổi sang mà không yếu đi, tài sản và quân 
   // Đã nhận hết chương 1 cũ thì chương 1 mới coi như xong, các chương sau chỉ giữ những việc còn trùng.
   expect([...(await load(learner)).claimed].sort()).toEqual(["benh_xa_1", "marks_1", "marks_2", "ruong_1", "trai_bo_1", "trained_20", "trips_1", "tuong_1", "wins_1", "xuong_go_1"]);
 
-  expect(SETTINGS.vien_tro.parse((await db.query("select value from server_settings where key = 'vien_tro'")).rows[0].value)).toEqual({ trips: 2, fee: 0.1, marks: 24 });
+  expect(SETTINGS.vien_tro.parse((await db.query("select value from server_settings where key = 'vien_tro'")).rows[0].value)).toEqual({ bat: true, fee: 0.1, marks: 24 });
   expect((await db.query("select before, after from setting_changes")).rows).toEqual([{ before: { trips: 1, fee: 0.05, marks: 18 }, after: { trips: 2, fee: 0.1, marks: 24 } }]);
 
   await db.query(down);
