@@ -2531,7 +2531,6 @@ export class World {
       if (!land) {
         this.requireOpen(x, y, now, player);
         if (ringAt(x, y) === "ron_nuoc") throw new CommandError("Không đặt trại trong Rốn Nước được.");
-        if (player.state.war.exileUntil > now) throw new CommandError("Bạn vừa rời vùng giữa, chưa quay lại đặt trại được.");
       }
       if (!item && !this.alliances.holdsLand(playerId, x, y)) throw new CommandError("Hãy chọn một chỗ trong đất liên minh của bạn.");
       this.passes.requireClear(x, y);

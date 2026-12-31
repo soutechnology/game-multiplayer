@@ -143,8 +143,6 @@ export interface WarState {
   newbieUntil: number;
   shieldUntil: number;
   razedAt: number | null;
-  /** Chưa được đặt trại lại ở vùng giữa trước lúc này. */
-  exileUntil: number;
   /** Liên minh nào chưa được tuyên chiến lại, và tới lúc nào. */
   truces: Record<string, number>;
   /** Đang bị chiếm đóng: bãi sản xuất một nửa, không xây, không luyện. */
@@ -156,7 +154,7 @@ export interface WarState {
   gemWeek: number; gemGot: number;
 }
 export const peacefulWar = (): WarState => ({
-  newbieUntil: 0, shieldUntil: 0, razedAt: null, exileUntil: 0, truces: {}, occupied: false, best: {}, gemWeek: 0, gemGot: 0,
+  newbieUntil: 0, shieldUntil: 0, razedAt: null, truces: {}, occupied: false, best: {}, gemWeek: 0, gemGot: 0,
 });
 
 /** Trại chưa bị đánh được tới lúc nào, 0 nếu không có gì che chở. */
@@ -217,7 +215,7 @@ export const SIEGE = {
   fightHours: 3, holdHours: 24, atOnce: 3,
   /** Không tuyên chiến được với trại kém mình quá chừng này Bậc Trại. */
   marksGap: 12,
-  shieldHours: 48, truceDays: 3, exileHours: 72, razeGapDays: 14, absentHours: 72,
+  shieldHours: 48, truceDays: 3, razeGapDays: 14, absentHours: 72,
   facesToBreak: 2, queue: 10,
   /** Hai bên luôn nhìn thấy trại đang bị vây và ba mặt rào trong bán kính này. */
   sight: 6,
@@ -248,7 +246,7 @@ export function wallLeft({ left, since, until }: Pick<FaceView, "left" | "since"
 }
 
 /** Đầu hàng. rut: dời về vùng nhà. o_lai: ở nguyên chỗ, nộp cống và hai bên không đánh nhau trong chừng này ngày. */
-export const SURRENDER = { days: 7, tributeTrips: 0.4, exileDays: 7 } as const;
+export const SURRENDER = { days: 7, tributeTrips: 0.4 } as const;
 export const PLEAS = ["rut", "o_lai"] as const;
 export type Plea = (typeof PLEAS)[number];
 
