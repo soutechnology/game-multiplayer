@@ -74,7 +74,7 @@ export function LandActions({ x, y, client, ally, player, camp, run, onDone }: {
           <p className="muted">{flags.length === 0 ? "Cột đầu tiên miễn phí và không ai hạ được." : `Kho chung trả ${RESOURCES.filter((r) => price[r]).map((r) => `${num(price[r]!)} ${RESOURCE_NAME[r].toLowerCase()}`).join(", ")}.`}</p>
         </>
       )}
-      {livable && isWarLand(x, y) && (relocate || camp.moveOrders > 0) && <p className="warn">Đây là vùng giữa: trại đặt ở đây có thể bị tuyên chiến, bị chiếm, thua nữa thì bị hủy.</p>}
+      {livable && isWarLand(x, y) && (relocate || camp.moveOrders > 0) && <p className="warn">Đây là vùng giữa: trại đặt ở đây có thể bị đánh, bị chiếm, thua nữa thì bị hủy.</p>}
       {relocate && (
         <>
           <Confirm text="Dời trại tới đây" onYes={async () => { if (await run({ t: "relocate", x, y })) onDone(); }} />

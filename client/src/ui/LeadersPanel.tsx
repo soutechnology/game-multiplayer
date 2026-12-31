@@ -1,7 +1,7 @@
 import { Fragment, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import {
   BOND, FACTION_NAME, GENERAL, GENERALS, GROUNDS, GROUND_NAME, REGION, REGIONS, RARITY_NAME, SHARDS, SKILLS, SKILL_MAX,
-  FLAME_NAME, leaderAid,
+  FLAME_NAME, leaderAid, viewBlocked,
   bondOf, countTroops, nenText, expToNext, favourName, isGrave, leaderBusy, leaderHp, leaderCap, levelForSkill, nextSkillText, orderText, ownedLeaders, skillBlocked, skillCost, skillText, unlockBlocked, unlockCost,
   tuning, FORCE_NAME, forceOf,
   type CampState, type General, type Ground, type Lead, type OwnedLeader, type Troops, flameRules
@@ -31,7 +31,7 @@ type Tab = keyof typeof TABS;
 const SKILL_ICON = ["tuong", "tan_cong", "ban_do", "lien_minh"] as const;
 
 /** Phòng tướng: tướng đứng trong khung đá cùng ba ô đồ, hàng chân dung để đổi tướng, và ba trang việc bên cạnh. */
-export function LeadersPanel({ camp, busy, now, pace, run, onBuild, onClose }: { camp: CampState; busy: readonly General[]; now: number; pace: number; run: Run; onBuild: () => void; onClose: () => void }) {
+export function LeadersPanel({ camp, busy, now, pace, run, adRef, onBuild, onClose }: { adRef: string; camp: CampState; busy: readonly General[]; now: number; pace: number; run: Run; onBuild: () => void; onClose: () => void }) {
   const phase = useContext(SheetPhaseContext);
   const [open, setOpen] = useState<General>(() => ownedLeaders(camp)[0] ?? "kieu_thanh_moc");
   const [tab, setTab] = useState<Tab>("tuong");
@@ -78,7 +78,7 @@ export function LeadersPanel({ camp, busy, now, pace, run, onBuild, onClose }: {
                 {(Object.keys(TABS) as Tab[]).map((t) => <button key={t} role="tab" className="stone quiet" aria-selected={t === tab} onClick={() => setTab(t)}>{TABS[t]}</button>)}
               </div>
               <div key={`${tab}${tab === "trang_bi" ? "" : open}`} className="room-page">
-                {tab === "tuong" && <><FlameAid general={open} camp={camp} busy={busy} now={now} pace={pace} run={run} /><Person general={open} own={own} camp={camp} busy={busy} now={now} pace={pace} onSkills={() => setTab("ky_nang")} /></>}
+                {tab === "tuong" && <Person adRef={adRef} run={run} general={open} own={own} camp={camp} busy={busy} now={now} pace={pace} onSkills={() => setTab("ky_nang")} />}
                 {tab === "ky_nang" && <Skills general={open} own={own} camp={camp} run={run} onBuild={onBuild} />}
                 {tab === "trang_bi" && <GearTab camp={camp} general={open} busy={busy} now={now} run={run} pick={pick} onPick={setPicked} />}
               </div>
@@ -130,7 +130,7 @@ function Bond({ general, level }: { general: General; level: number }) {
   );
 }
 
-function Person({ general, own, camp, busy, now, pace, onSkills }: { general: General; own: OwnedLeader; camp: CampState; busy: readonly General[]; now: number; pace: number; onSkills: () => void }) {
+function Person({ general, own, camp, busy, now, pace, run, adRef, onSkills }: { run: Run; adRef: string; general: General; own: OwnedLeader; camp: CampState; busy: readonly General[]; now: number; pace: number; onSkills: () => void }) {
   const away = leaderBusy(camp, general, busy, now, pace);
   const hp = leaderHp(camp, general, now, pace);
   /** Còn bao lâu nữa thì ra trận được. Đang ở ngoài thì không đoán, vì tùy nơi đạo quân đứng. */
@@ -142,6 +142,7 @@ function Person({ general, own, camp, busy, now, pace, onSkills }: { general: Ge
       <Greeting general={general} />
       {away && <p className="stop">{away}{wait > 0 && ` Còn ${duration(wait)}.`}</p>}
       <div className="stat hp"><p><strong>Máu</strong><span>{Math.round(hp)}%{isGrave(hp) && ", đang trọng thương"}</span></p><Progress share={hp / 100} /><small>Nghỉ ở trại hoặc trong doanh trại thì hồi. Đã trọng thương mà đánh tiếp ở vùng giữa thì có thể mất tướng.</small></div>
+      {isGrave(hp) && !busy.includes(general) && own.heldUntil <= now && <HealAid general={general} camp={camp} now={now} pace={pace} run={run} adRef={adRef} />}
       <div className="stat"><p><strong>Kinh nghiệm</strong><span>{num(own.exp)} / {num(expToNext(own.level))}</span></p><Progress share={own.exp / expToNext(own.level)} />
         <small>{own.level >= cap ? `Bậc Trại hiện cho tướng lên tới cấp ${cap}. ` : ""}Dẫn quân thắng thú thì lên cấp, phó tướng được một nửa.</small></div>
       <Bond general={general} level={own.skills[0]!} />
@@ -224,14 +225,40 @@ export function GroundPick({ ground, level, onPick }: { ground: Ground | null | 
 /** Kỹ năng Quen đất: người chơi chọn loại đất ngay trong thẻ của nó. */
 const GROUND_SKILL = 2;
 
-/** Nút dùng Lửa Thiêng cho tướng: hồi đầy máu, hoặc gọi lại sau khi tử trận. */
+/** Hai cách chữa ngay một tướng trọng thương, đặt sát thanh máu: xem quảng cáo, hoặc dùng Lửa Thiêng. */
+function HealAid({ general, camp, now, pace, run, adRef }: { general: General; camp: CampState; now: number; pace: number; run: Run; adRef: string }) {
+  const [watching, setWatching] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const blocked = window.gameAds ? viewBlocked(camp, now, pace) : "Bản này chưa nối mạng quảng cáo nên chưa xem được.";
+  const aid = leaderAid(camp, general, now, pace);
+  const watch = async () => {
+    setWatching(true);
+    setFailed(false);
+    try { await window.gameAds!.show(`${adRef}.${general}`); } catch { setFailed(true); }
+    setWatching(false);
+  };
+  return (
+    <div className="heal-aid">
+      <button className="stone" disabled={watching || blocked !== null} onClick={() => void watch()}>{watching ? "Đang mở quảng cáo" : "Xem quảng cáo để hồi đầy máu"}</button>
+      {blocked && <small>{blocked}</small>}
+      {failed && <small>Quảng cáo chưa mở được. Bạn thử lại sau.</small>}
+      {aid && (
+        <button className="stone" disabled={camp.flames.held < aid.cost} onClick={() => void run({ t: "flameLeader", general, count: aid.cost })}>
+          Chữa bằng {num(aid.cost)} {FLAME_NAME} (đang có {num(camp.flames.held)})
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** Nút dùng Lửa Thiêng gọi lại tướng đã tử trận. */
 function FlameAid({ general, camp, busy, now, pace, run }: { general: General; camp: CampState; busy: readonly General[]; now: number; pace: number; run: Run }) {
   const aid = flameRules().dung_khac && camp.flames.held > 0 ? leaderAid(camp, general, now, pace) : null;
-  if (!aid || busy.includes(general) || (camp.leaders.owned[general]?.heldUntil ?? 0) > now) return null;
-  if (aid.kind === "revive" && camp.buildings.dai_tuong.level < 1) return null;
+  if (aid?.kind !== "revive" || busy.includes(general) || (camp.leaders.owned[general]?.heldUntil ?? 0) > now) return null;
+  if (camp.buildings.dai_tuong.level < 1) return null;
   return (
     <button className="stone" disabled={camp.flames.held < aid.cost} onClick={() => void run({ t: "flameLeader", general, count: aid.cost })}>
-      {aid.kind === "heal" ? "Hồi đầy máu" : "Gọi lại ở cấp 1"}, {num(aid.cost)} {FLAME_NAME} (đang có {num(camp.flames.held)})
+      Gọi lại ở cấp 1, {num(aid.cost)} {FLAME_NAME} (đang có {num(camp.flames.held)})
     </button>
   );
 }

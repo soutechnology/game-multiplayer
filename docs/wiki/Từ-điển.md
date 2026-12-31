@@ -6,7 +6,7 @@
 | Dấu Bội Ước | Dấu của người phá hiệp định. Xem [Giao thương](Giao-th%C6%B0%C6%A1ng) |
 | Đạo | Một đội quân ra khỏi trại |
 | Đoàn Chạy Đói | Dân bỏ vùng đói mà đi. Xem [Đói dịch và cướp](%C4%90%C3%B3i-d%E1%BB%8Bch-v%C3%A0-c%C6%B0%E1%BB%9Bp) |
-| Giờ Chiến | Khung giờ vây trại. Xem [Vây trại](V%C3%A2y-tr%E1%BA%A1i) |
+| Giờ Chiến | Khung giờ công cửa ải. Xem [Vùng giữa và chiến tranh](V%C3%B9ng-gi%E1%BB%AFa-v%C3%A0-chi%E1%BA%BFn-tranh) |
 | Khối mây | Một ô vuông 10 × 10 ô trên bản đồ |
 | Lực chiến | Con số tổng để so sức mạnh. Xem [Bảng đua](B%E1%BA%A3ng-%C4%91ua) |
 | Mảnh tướng | Dùng để chiêu mộ và rèn [tướng](T%C6%B0%E1%BB%9Bng) |

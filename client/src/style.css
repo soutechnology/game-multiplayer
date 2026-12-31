@@ -471,7 +471,8 @@ button.nk-head:active:not(:disabled) { scale: none; translate: none; }
 .ward-list b { font-variant-numeric: tabular-nums; }
 .faces { list-style: none; display: grid; gap: 6px; }
 .faces li { display: grid; gap: 6px; padding: 6px 8px; border-radius: 10px; background: var(--card); }
-.face { display: flex; align-items: center; gap: 10px; } .face > div { flex: 1; min-width: 0; display: grid; gap: 3px; } .face > button { flex: none; }
+/* Khung hẹp thì nút xuống hàng dưới, chữ không bị ép thành cột. */
+.face { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; } .face > div { flex: 1 1 190px; min-width: 0; display: grid; gap: 3px; } .face > button { flex: 1 0 auto; }
 .faces small { color: var(--muted); font-size: 13px; }
 .faces .hot { box-shadow: 0 0 0 2px var(--accent); } .faces .broken { opacity: 0.65; }
 .last-line { display: flex; align-items: center; gap: 8px; width: 100%; max-width: 560px; justify-content: flex-start; min-height: 42px; padding: 4px 20px 8px; border-image: var(--vien) / 20px stretch; color: #fff; font-weight: 400; font-size: 14px; text-align: left; }
@@ -1060,3 +1061,6 @@ li:has(> .gained) > .icon { animation: bump 0.5s cubic-bezier(0.34, 1.8, 0.64, 1
 .yard-overview p { margin: 0; font-size: 13px; color: #f1e1c4; }
 .yard-done { display: flex; gap: 8px; align-items: center; margin: 0; padding: 10px 12px; border: 1px solid #76916e80; border-radius: 8px; color: #28492c; background: #69856321; }
 .yard-done span { font-weight: 800; }
+
+/* Hai cách chữa tướng trọng thương, nằm ngay dưới thanh máu. */
+.heal-aid { display: flex; flex-direction: column; gap: 6px; }

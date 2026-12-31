@@ -1,10 +1,10 @@
 import { Rectangle, Container, Graphics, Sprite, Text, Texture } from "pixi.js";
-import { isFlyer, isShip, type Faction, type General, type Troop } from "@game/shared";
+import { tuning, isFlyer, isShip, type Faction, type General, type Troop } from "@game/shared";
 import { Escort } from "./escort.ts";
 import { escortSpots } from "./formationFront.ts";
 import { quality } from "../fx/quality.ts";
 import { holdSheet, keepImage, type Hold } from "../fx/sheets.ts";
-import { fightLeft } from "./battleClock.ts";
+import { healthShare } from "./battleClock.ts";
 import { pictureOf } from "./picture.ts";
 import { NEARLY_FULL } from "./gather.ts";
 import { TILE_H, TILE_W } from "./ground.ts";
@@ -179,7 +179,7 @@ export class Actor extends Container {
   private readonly gaugeText = label("", 11, 0x26303d);
   private fill = -1;
   /** Thanh máu đang vẽ và phần vừa mất còn sáng trắng, chạy theo sau. */
-  private trail = 1;
+  private trail = 0;
   private barKey = "";
   private lastStrike = -1;
   private lastDraw = 0;
@@ -456,13 +456,15 @@ export class Actor extends Container {
     // Đang đi vào chỗ làm thì chân vẫn bước.
     this.action = moving || (this.working && this.tucked !== null && this.tucked < 1) ? "di" : "dung";
     this.bar.visible = this.rage.visible = this.cry.visible = false;
-    this.trail = 1;
+    // Trận sau đếm đòn lại từ đầu, và thanh máu không kéo theo vệt của trận trước.
+    this.trail = 0;
+    this.lastStrike = -1;
     this.draw(seconds);
     this.drawEscorts(seconds);
   }
 
   /** Đang đánh: quay mặt vào nhau, thanh máu tụt, người trúng đòn khựng lại. Trả về số quân vừa mất đúng lúc trúng đòn, không thì 0. */
-  fight(x: number, y: number, offset: number, seconds: number, now: { /** Quân còn lại, chảy liên tục. */ flow: number; start: number; end: number; lost: number; sinceStrike: number; strike: number }): number {
+  fight(x: number, y: number, offset: number, seconds: number, now: { /** Quân còn lại, chảy liên tục. */ flow: number; start: number; end: number; lost: number; sinceStrike: number; strike: number; /** Số quân ứng với thanh đầy, không có thì là start. */ full?: number; /** Trận này có mốc vỡ trận, vạch lên thanh máu. */ rout?: true }): number {
     this.position.set(x * TILE_W + offset, y * TILE_H);
     // Bị đánh lúc đang làm thì ra ngay.
     this.tucked = 0;
@@ -472,12 +474,13 @@ export class Actor extends Container {
     this.direction = offset < 0 ? FACE_RIGHT : FACE_LEFT;
     this.action = "danh";
     this.heading = offset < 0 ? TOWARD : Math.PI - TOWARD;
-    const left = fightLeft(now.flow, now.start, now.end);
+    const left = healthShare(now.flow, now.full ?? now.start);
     this.setStrength(left);
     if (now.lost > 0 && now.strike > this.lastStrike) this.stagger(seconds);
     this.draw(seconds, now.lost > 0 ? now.sinceStrike : Infinity);
     this.drawEscorts(seconds);
-    this.drawBar(left, seconds);
+    // Mốc tính theo quân lúc vào trận, còn thanh tính theo full.
+    this.drawBar(left, seconds, now.rout ? healthShare(now.start * tuning().rules.breakAt, now.full ?? now.start) : null);
     // Vừa thấy trận thì chỉ ghi nhận, không bật lại số của đòn cũ.
     const fresh = this.lastStrike >= 0 && now.strike > this.lastStrike;
     this.lastStrike = now.strike;
@@ -669,7 +672,7 @@ export class Actor extends Container {
 
   get top(): number { return !this.look.squad ? (this.escorts.length ? -90 : -52) : this.aloft ? (isRigged(this.picture) ? -146 : -112) : isRigged(this.picture) ? -98 : WIDE.has(this.look.code) ? -88 : -76; }
 
-  private drawBar(share: number, seconds: number): void {
+  private drawBar(share: number, seconds: number, mark: number | null): void {
     const dt = Math.min(0.1, Math.max(0, seconds - this.lastDraw));
     this.lastDraw = seconds;
     this.trail = Math.max(share, this.trail - (0.05 + (this.trail - share) * 2.2) * dt);
@@ -677,13 +680,15 @@ export class Actor extends Container {
     const width = BAR_WIDTH;
     const wide = (part: number) => Math.round(width * part * 2) / 2;
     // Chỉ vẽ lại khi thanh dài ngắn khác đi nửa điểm.
-    const key = `${wide(share)}:${wide(this.trail)}`;
+    const key = `${wide(share)}:${wide(this.trail)}:${mark === null ? "" : wide(mark)}`;
     if (key === this.barKey) return;
     this.barKey = key;
     const color = share > 0.5 ? 0x4fa35a : share > 0.2 ? 0xe0a01f : 0xc9402c;
     this.bar.clear().roundRect(-width / 2 - 2, this.top - 2, width + 4, 11, 5).fill({ color: 0x26303d, alpha: 0.9 });
     if (this.trail > share) this.bar.roundRect(-width / 2, this.top, Math.max(4, wide(this.trail)), 7, 3).fill(0xffe9d0);
     if (share > 0) this.bar.roundRect(-width / 2, this.top, Math.max(4, wide(share)), 7, 3).fill(color).roundRect(-width / 2 + 2, this.top + 1, Math.max(1, wide(share) - 4), 2, 1).fill({ color: 0xffffff, alpha: 0.35 });
+    // Máu tụt tới vạch này là vỡ trận.
+    if (mark !== null) this.bar.rect(-width / 2 + wide(mark) - 1, this.top - 1, 2, 9).fill(0xffffff);
   }
 }
 
