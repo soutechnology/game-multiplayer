@@ -1166,7 +1166,7 @@ function TargetCard({ spiral, passes, seasonEndsAt, rings, target, site, flag, c
     <div className="target at-land">
       <header><h2>{hidden ? "Vùng chưa khám phá" : water ? "Mặt nước" : tile === Tile.Bridge ? "Cầu qua lạch" : "Đất đã khám phá"}</h2><small>{target.x}, {target.y}</small><CloseButton onClick={onClose} /></header>
       {scout && <button className={hidden ? "primary" : ""} onClick={() => onMarch(scout.id)}><Icon name="do_tham" />Cử trinh sát</button>}
-      {hidden ? <p className="muted">Đội quân chỉ đi được khi trinh sát đã mở mây.</p> : <button onClick={() => onDispatch({ ...plain, crew: others })}>{water ? "Chọn thuyền tới đây" : "Chọn quân tới đóng ở đây"}</button>}
+      {hidden ? <button onClick={() => onDispatch({ ...plain, fleet: false, crew: ids(empty(idle)) })}><Icon name="hanh_quan" />Cử lính hoặc tướng đi dò</button> : <button onClick={() => onDispatch({ ...plain, crew: others })}>{water ? "Chọn thuyền tới đây" : "Chọn quân tới đóng ở đây"}</button>}
       {ashore}
       {riverside && <BuildWharf x={target.x} y={target.y} camp={camp} run={run} onClose={onClose} />}
       {!hidden && tile !== Tile.Bridge && <FoundActions x={target.x} y={target.y} water={water} camp={camp} player={player} sites={client.sites.values()} onDispatch={() => onDispatch({ title: water ? "Dựng trại nổi" : "Dựng doanh trại", found: true, fleet: water, crew: ids(empty(water ? boats : founders)) })} />}

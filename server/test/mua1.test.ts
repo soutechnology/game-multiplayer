@@ -174,7 +174,7 @@ describe("ra bản đồ", () => {
       expect(cells.has(`${Math.floor(s.x / 10)},${Math.floor(s.y / 10)}`)).toBe(true);
       expect(beyond(s.x, s.y)).toBeLessThan(0);
     }
-    expect(await device.command({ t: "dispatch", troops: { "vach_da:1": 50 }, x: home.x, y: home.y + 90 })).toMatch(/mây che/);
+    expect(await device.command({ t: "dispatch", troops: { "vach_da:1": 50 }, x: home.x, y: home.y + 90 })).toBeNull();
   });
 
   it("đánh thú: hai máy thấy cùng diễn biến, thắng thì có thưởng, người bị thương về lều rồi chữa khỏi", async () => {

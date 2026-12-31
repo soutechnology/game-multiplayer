@@ -40,7 +40,8 @@ export const TICK_MS = 250;
 const SAVE_EXPLORED_MS = 5_000;
 /** Vật của người khác chỉ được báo trước hướng đi trong khoảng này. */
 export const PREDICT_MS = 3_000;
-const MAX_MARCH_TILES = 600;
+/** Bấm vào mây mà trúng chỗ không đứng được thì tìm ô đứng được trong tầm này. */
+const FOG_SNAP = 12;
 /** Đích cách tâm trại chừng này ô trở lại thì tính là về trại. */
 const HOME_REACH = 4;
 /** Trại mới cách trại khác ít nhất chừng này ô. Vùng nhà hết chỗ rộng thì xếp sát dần, để một thế giới đủ chỗ như thiết kế. */
@@ -782,9 +783,6 @@ export class World {
         // Đang mang hàng về vẫn quay sang đánh được, còn việc khác thì phải về cất trước.
         if (army.load && !ATTACKS.has(army.task.kind) && !goal?.siege) throw new CommandError("Đạo này đang mang tài nguyên. Hãy cho về trại trước.");
       } else {
-        // Trinh sát về trại thì xa mấy cũng bay được, như đạo quân gọi về.
-        const home = Math.hypot(x - player.camp.x, y - player.camp.y) <= HOME_REACH;
-        if (!home) this.requireRange(at, x, y);
         unit.march = createMarch(this.scoutPath(player, at, [x + 0.5, y + 0.5]), UNIT_STATS.scout.speed * marchPace(this.pace), draft.now);
       }
     });
@@ -806,7 +804,6 @@ export class World {
       const share = 1 + EXPLORE.deeper / Math.max(1, Math.hypot(near[0] - at[0], near[1] - at[1]));
       const deep: Point = [at[0] + (near[0] - at[0]) * share, at[1] + (near[1] - at[1]) * share];
       const goal = Math.hypot(...deep) < START_RADIUS && !known(Math.floor(deep[0] / FOG_CELL), Math.floor(deep[1] / FOG_CELL)) ? deep : near;
-      this.requireRange(at, ...goal);
       unit.march = createMarch(this.scoutPath(player, at, goal), UNIT_STATS.scout.speed * marchPace(this.pace), draft.now);
     });
   }
@@ -1180,10 +1177,10 @@ export class World {
     const fleet = afloat(army);
     // Thuyền chở quân đi theo lạch, không xét ải.
     const through = army.ferry ? () => true : this.passes.crossing(player, from, { fleet, leaving });
-    // Đội bay qua được mọi địa hình, nhưng không qua được chỗ còn mây che và vực.
-    if (isAirborne(all)) return (x: number, y: number) => through(x, y) && player.explored.hasTile(x, y);
+    // Đội bay qua được mọi địa hình, chỉ không qua được vực. Mây không chặn đường ai: đi tới đâu mở tới đó.
+    if (isAirborne(all)) return through;
     const ok = fleet ? (x: number, y: number) => this.terrain.onSea(x, y) : (x: number, y: number) => this.terrain.passable(x, y);
-    return (x: number, y: number) => ok(x, y) && through(x, y) && player.explored.hasTile(x, y);
+    return (x: number, y: number) => ok(x, y) && through(x, y);
   };
 
   /** Đường bộ tới chỗ ai cũng biết (ải, trùm): không cần mở mây, nhưng vẫn phải qua cửa ải. */
@@ -1245,8 +1242,22 @@ export class World {
     if (joined) [x, y] = facePoint(this.players.get(joined.siege.owner)!.camp, siege!.face);
     const loot = plunder ? this.aimCamp(player, army, plunder, at, now) : undefined;
     if (loot) [x, y] = loot.spot;
-    this.requireRange(at, x, y);
-    if (!player.explored.hasTile(x, y)) throw new CommandError("Chỗ này còn mây che. Hãy cử trinh sát đi trước.");
+    // Bấm vào mây là đi dò: tới đó đóng quân, không tự đánh hay thu thập thứ mình chưa thấy.
+    const blind = !player.explored.hasTile(x, y);
+    if (blind && (raid || plunder || siege || found)) throw new CommandError("Chỗ này còn mây che. Hãy đi dò trước.");
+    if (blind && !air) {
+      const fits = (tx: number, ty: number) => (fleet ? this.terrain.onSea(tx, ty) : this.terrain.passable(tx, ty));
+      // Trúng biển hay núi rộng, hoặc ngoài rìa đất, thì lùi dần về phía quân đang đứng.
+      const span = Math.hypot(at[0] - x, at[1] - y);
+      for (let back = 0; back <= span; back += FOG_SNAP) {
+        const share = span ? back / span : 0;
+        const near = this.terrain.nearest(Math.round(x + (at[0] - x) * share), Math.round(y + (at[1] - y) * share), fits, FOG_SNAP);
+        if (near) {
+          [x, y] = near;
+          break;
+        }
+      }
+    }
     const aim = raid && this.aimAt(player, army, raid, x, y, now);
     if (fleet && aim && !this.terrain.onSea(x, y)) [x, y] = this.shoreSpot(player, Math.max(shoreReach(army.troops), isAirborne(this.ownerOf(raid!)!.unit.army!.troops) ? NAVY.reach : 0), x, y);
     if (!fleet && !air && aim && this.terrain.onSea(x, y) && !this.terrain.passable(x, y)) [x, y] = this.landSpot(player, x, y);
@@ -1256,10 +1267,10 @@ export class World {
     const inside = ring !== null && Math.hypot(at[0], at[1]) < PASS.radius[ring] - BARRIER.half;
     this.requireOpen(x, y, now, inside ? undefined : player, fleet);
     if (!fleet && !air && !this.terrain.passable(x, y)) throw new CommandError("Quân không đứng được ở đây.");
-    const site = this.sites.get(siteId(x, y));
-    const flag = this.alliances.flagAt(x, y);
-    const outpost = joined || aim || loot ? undefined : this.outposts.at(x, y);
-    const wharf = joined || aim || loot || outpost || fleet || air ? undefined : this.ferries.at(x, y);
+    const site = blind ? undefined : this.sites.get(siteId(x, y));
+    const flag = blind ? undefined : this.alliances.flagAt(x, y);
+    const outpost = blind || joined || aim || loot ? undefined : this.outposts.at(x, y);
+    const wharf = blind || joined || aim || loot || outpost || fleet || air ? undefined : this.ferries.at(x, y);
     const own = outpost?.owner === player.id;
     if (!solo && !countTroops(army.troops) && !own) throw new CommandError("Cả đạo đều bị thương. Hãy cho về trại hoặc doanh trại để chữa.");
     delete army.fled;
@@ -1308,8 +1319,8 @@ export class World {
         army.task = { kind: "gather", site: site.id, resource: site.content.resource, since: null, until: null };
       }
     }
-    const path = findPath(at, [x, y], this.walk(player, army, at));
-    if (!path) throw new CommandError(`Chưa tìm thấy đường đi trong phần ${fleet ? "nước" : "đất"} bạn đã khám phá.`);
+    const path = findPath(at, [x, y], this.walk(player, army, at), FAR_VISITED);
+    if (!path) throw new CommandError(`Chưa tìm thấy đường ${fleet ? "thủy" : "bộ"} tới đó.`);
     const speed = this.armySpeed(player, army, now, isWarLand(x, y));
     const march = this.armyMarch(camp, army, path, leaders ? this.rush(camp, leaders, army.troops, path, speed) : speed, now);
     const { task } = army;
@@ -1349,8 +1360,6 @@ export class World {
       const dock = this.terrain.docks.find((d) => d.faction === player.faction && d.x === x && d.y === y);
       if (dock) [x, y] = dock.berth;
     }
-    this.requireRange(at, x, y);
-    if (!player.explored.hasTile(x, y)) throw new CommandError("Chỗ này còn mây che. Hãy cử trinh sát đi trước.");
     if (!this.terrain.onSea(x, y)) throw new CommandError("Thuyền chỉ đi được trên Biển Sâu và các con lạch.");
     this.requireOpen(x, y, now, undefined, true);
     army.task = { kind: "hold" };
@@ -1359,7 +1368,7 @@ export class World {
 
   private ferryMarch(player: Player, army: StoredArmy, at: Point, berth: Point, now: number): March {
     const path = findPath(at, berth, this.walk(player, army, at), FAR_VISITED);
-    if (!path) throw new CommandError("Chưa tìm thấy đường đi trong phần nước bạn đã khám phá.");
+    if (!path) throw new CommandError("Chưa tìm thấy đường thủy tới đó.");
     return createMarch(path, FERRY.speed * marchPace(this.pace), now);
   }
 
@@ -1507,10 +1516,6 @@ export class World {
   private armyMarch(camp: CampState, army: StoredArmy, path: Point[], speed: number, now: number): March {
     const { kind } = army.task;
     return createMarch(path, speed, now, kind === "boss" || kind === "pass" ? undefined : breatherFor(meterAt(army.vigor, now, this.pace), vigorRecovery(camp)));
-  }
-
-  private requireRange(at: Point, x: number, y: number): void {
-    if (Math.hypot(x + 0.5 - at[0], y + 0.5 - at[1]) > MAX_MARCH_TILES) throw new CommandError(`Chỗ này quá xa. Mỗi chuyến đi tối đa ${MAX_MARCH_TILES} ô.`);
   }
 
   private requireFree({ task, garrison }: StoredArmy): void {
