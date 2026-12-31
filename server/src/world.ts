@@ -1231,7 +1231,7 @@ export class World {
       this.requireOpen(Math.floor(aimed.spot[0]), Math.floor(aimed.spot[1]), now, player);
       return this.sendToBoss(player, army, at, aimed, now);
     }
-    const gate = !raid && !plunder && !siege && !found ? this.passes.at(player.faction, x, y) : undefined;
+    const gate = !raid && !plunder && !siege && !found ? this.passes.at(player, x, y) : undefined;
     if (gate) {
       // Cả phe đều biết đường tới ải của mình, nên không cần mở mây trước.
       this.requireOpen(x, y, now, player);

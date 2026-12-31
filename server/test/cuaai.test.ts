@@ -156,6 +156,28 @@ describe("cửa ải", () => {
     expect(passes.breakout(player, within)).toBeUndefined();
   });
 
+  it("người phe khác vào hội đang giữ Ải Ngoài thì thấy ải và đưa quân tới được", () => {
+    const allies = new Map([["chu", "rong"]]);
+    const world = {
+      terrain: { nearest: () => null }, settings: { get: () => ({ bat: true }) },
+      alliances: {
+        of: (id: string) => (allies.has(id) ? { id: allies.get(id)!, members: new Map([[id, { rank: "thanh_vien" }]]) } : undefined),
+        friendly: (a?: string, b?: string) => a !== undefined && a === b, allied: () => false,
+      },
+    } as unknown as World;
+    const passes = new Passes(world);
+    const gates = (passes as unknown as { gates: Map<string, { gate: Faction; ring: Ring; x: number; y: number; holder: object | null; broke: Faction[] }> }).gates;
+    const held = gates.get("sa_lu:bien_vien")!;
+    Object.assign(held, { holder: { id: "rong", tag: "RONG", name: "Hội Rồng", faction: "sa_lu" }, broke: ["sa_lu"] });
+    const guest = { id: "khach", faction: "lam_uoc", explored: { hasTile: () => true } } as unknown as Player;
+    const seen = () => passes.view(guest).find((p) => p.gate === "sa_lu" && p.ring === "bien_vien");
+    expect(seen()).toBeUndefined();
+    expect(passes.at(guest, held.x, held.y)).toBeUndefined();
+    allies.set("khach", "rong");
+    expect(seen()).toMatchObject({ passed: true, holder: { tag: "RONG" } });
+    expect(passes.at(guest, held.x, held.y)).toMatchObject({ gate: "sa_lu", ring: "bien_vien" });
+  });
+
   it("mùa ngắn lại giữa chừng thì hết công ải, và ngày mở ải phải nằm trong mùa", async () => {
     const [an] = await ready(OPEN, EASY, ["Anh", "sa_lu"]) as [Device];
     await found(an);
