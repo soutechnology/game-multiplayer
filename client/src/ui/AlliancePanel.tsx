@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import {
   ALLIANCE, ALLY_RANKS, FACTION_NAME, GOODS, GOOD_NAME, ALLY_LINE, ALLY_LINES, ALLY_MAX_LEVEL, BRANCH, EMBLEM_COUNT, FLAG, HELP, PROFILE, RANK_LEVEL, RANK_NAME, RANK_USE, RESOURCES, RESOURCE_NAME, MERIT, OATH, OATHS, OATH_MAX, gameDay, oathBlocked, oathCap, oathPrice,
   allyPrice, allyLevel, canKick, canPay, canPromote, canRecruit, cssColor, helpsLeft, toHelp, isOfficer, isWarLand, labelProblem, marksOf, maxFlags,
-  type AllyBrief, type AllyListing, type AllyMember, type AllyNews, type AllyState, type Bag, type Goods, type CampState, type FlagView, type PlayerInfo,
+  type AllyBrief, type AllyListing, type AllyMember, type AllyNews, type AllyRank, type AllyState, type Bag, type Goods, type CampState, type FlagView, type PlayerInfo,
 } from "@game/shared";
 import { CloseButton, Cost, Icon, Progress, SheetPhaseContext, Slider, duration, num, type Run } from "./common.tsx";
 import { StageWindow } from "./StageWindow.tsx";
@@ -234,7 +234,7 @@ function Podium({ items }: { items: { id: string; name: string; note: string; su
     <ol className="podium">
       {items.map((m, i) => (
         <li key={m.id} className={`p${i + 1}`}>
-          <Face name={m.name} />
+          <Badge id={`top${i + 1 as 1 | 2 | 3}`} />
           <strong>{m.name}</strong>
           <div><b>{i + 1}</b><span>{m.note}</span><small>{m.sub}</small></div>
         </li>
@@ -242,6 +242,9 @@ function Podium({ items }: { items: { id: string; name: string; note: string; su
     </ol>
   );
 }
+
+/** Hình vẽ cho bậc trong liên minh và ba hạng đầu (assets/web/bac_lm_*). */
+const Badge = ({ id }: { id: AllyRank | "top1" | "top2" | "top3" }) => <img className="ah-badge" src={`/web/bac_lm_${id}.webp`} alt="" width={256} height={256} />;
 
 /** Chân dung tạm của một người: chữ đầu tên trong khiên. */
 const Face = ({ name }: { name: string }) => <span className="ah-face" aria-hidden="true">{[...name][0]?.toUpperCase()}</span>;
@@ -344,7 +347,7 @@ function Members({ ally, player, camp, now, run, onShow }: PageProps) {
             <div className="portraits">
               {group.map((m) => (
                 <button key={m.id} className={`dk portrait${m.online ? "" : " away"}`} aria-expanded={opened === m.id} onClick={() => setOpened(opened === m.id ? null : m.id)}>
-                  <Face name={m.name} />
+                  <Badge id={rank} />
                   <strong>{m.name}{m.id === player.id && " (bạn)"}</strong>
                   <b><Icon name="tan_cong" size={18} />{magnified(m.power)}</b>
                   <small>Bậc Trại {m.marks}, {seen(m, now)}</small>
