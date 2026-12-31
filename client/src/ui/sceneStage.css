@@ -62,14 +62,33 @@
 .scene-chronicle .nk-day { position: relative; display: grid; gap: 10px; padding-left: 34px; }
 .scene-chronicle .nk-day::before { content: ""; position: absolute; left: 11px; top: 34px; bottom: 0; width: 3px; background: linear-gradient(var(--gold), rgb(200 154 85 / 0.15)); }
 .scene-chronicle .nk-day > h3 { justify-self: start; margin-left: -34px; padding: 3px 18px; border-radius: 20px; background: var(--slab); box-shadow: 0 0 0 1.5px var(--gold); font-size: 16px; }
-.scene-chronicle .nk { position: relative; padding: 4px 12px; border-image: none; border-radius: 12px; background: var(--slab); box-shadow: 0 0 0 1.5px rgb(200 154 85 / 0.55), 0 6px 12px rgb(0 0 0 / 0.45); color: var(--ink); --ink: #fbedcb; --muted: #cdb98f; }
+/* Thẻ và phần chi tiết cùng dùng nền tối để màu chữ không phụ thuộc vào cảnh phía sau. */
+.scene-chronicle .nk {
+  --ink: #fff0d4;
+  --muted: #d6c6ae;
+  --tide: #8ee2d4;
+  --accent: #ff9d83;
+  --chronicle-card: #261b15;
+  position: relative;
+  padding: 5px 12px;
+  border-radius: 12px;
+  background: var(--chronicle-card);
+  box-shadow: 0 0 0 1.5px rgb(200 154 85 / 0.55), 0 6px 12px rgb(0 0 0 / 0.45);
+  color: var(--ink);
+}
 .scene-chronicle .nk::before { content: ""; position: absolute; left: -29px; top: 22px; width: 15px; height: 15px; rotate: 45deg; background: var(--gold); box-shadow: 0 0 8px var(--gold); }
-.scene-chronicle .nk.won { background: linear-gradient(90deg, rgb(58 110 40 / 0.75), var(--slab) 55%); } .scene-chronicle .nk.won::before { background: #7fe08a; }
-.scene-chronicle .nk.lost { background: linear-gradient(90deg, rgb(150 40 24 / 0.75), var(--slab) 55%); } .scene-chronicle .nk.lost::before { background: #ff6a4a; }
+.scene-chronicle .nk.won { background: linear-gradient(90deg, #263727, var(--chronicle-card) 55%); } .scene-chronicle .nk.won::before { background: #7fe08a; }
+.scene-chronicle .nk.lost { background: linear-gradient(90deg, #48241e, var(--chronicle-card) 55%); } .scene-chronicle .nk.lost::before { background: #ff6a4a; }
 .scene-chronicle .nk :where(.nk-sum, time, .muted) { color: var(--muted); }
 .scene-chronicle .nk-icon { border-radius: 50%; background: radial-gradient(circle, rgb(255 190 90 / 0.3), rgb(0 0 0 / 0.4)); box-shadow: 0 0 0 2px var(--gold); }
-.scene-chronicle .link { color: #7fd6cf; }
-.scene-chronicle .warn { color: #ff9d7d; }
+.scene-chronicle .nk-body .link { color: var(--tide); text-decoration: underline; text-underline-offset: 3px; }
+.scene-chronicle .nk-sides > div { background: #38291f; }
+.scene-chronicle .nk-tag { background: #63452c; }
+.scene-chronicle .nk.won .nk-tag { background: #27703f; }
+.scene-chronicle .nk.lost .nk-tag { background: #a3271c; }
+.scene-chronicle .nk-loot > b { color: #9ce3ab; }
+.scene-chronicle .nk-loot.bad > b { color: var(--accent); }
+.scene-chronicle .nk .warn { color: var(--accent); }
 
 @media (max-width: 620px) {
   .scene-quest .quest-book { grid-template-columns: minmax(0, 1fr); gap: 8px; }
