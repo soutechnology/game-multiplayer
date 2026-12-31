@@ -30,7 +30,7 @@ Bản đồ là một lục địa tròn, trũng dần vào giữa, chia bốn v
 | Kỵ Nguyên | Đồng cỏ Gió Ngựa | Thung Vó Đá | Đồi Cờ Rách | Vực Gió Mặn |
 | Sa Lữ | Sa mạc Gió Khô | Ốc Đảo Câm | Lũy Cát Lún | Phố Chìm |
 
-Mỗi vùng đáy cạn nằm giữa hai phe, nên phe nào cũng có hai láng giềng phải đối phó. Hai vùng nhà cạnh nhau bị núi chắn, không có cửa ải nối thẳng.
+Mỗi vùng đáy cạn nằm giữa hai phe, nên phe nào cũng có hai láng giềng phải đối phó. Hai vùng nhà cạnh nhau bị núi chắn, không có cửa ải nối thẳng. Dãy núi có nhiều đèo, và không mọc trong 16 ô ngay ngoài Vực Độc để hành lang dọc vực không bị bít.
 
 ### Bốn vành
 
