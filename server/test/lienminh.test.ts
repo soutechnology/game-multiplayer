@@ -199,6 +199,8 @@ describe("liên minh", () => {
     expect(state(binh)!.incoming[0]).toMatchObject({ from: "Tộc Anh", bag: { go: 9_500 } });
     // Cả hai thấy đoàn vận tiêu trên bản đồ, và gửi tiếp chuyến nữa trong ngày vẫn được.
     const carts = (d: Device) => d.all("others").flatMap((m) => m.show).filter((e) => e.kind === "cart");
+    // Trại đặt ngẫu nhiên, có khi cách xa nhau. Mở khung bản đồ rộng hết cỡ để khỏi phải chờ đoàn đi tới gần trại mới thấy.
+    for (const d of [an, binh]) d.send({ t: "view", x0: -26, y0: -26, x1: 26, y1: 26 });
     await an.until(() => carts(an).length > 0);
     await binh.until(() => carts(binh).length > 0);
     expect(carts(binh)[0]).toMatchObject({ name: "Tộc Anh", cart: { to: "Tộc Binh" } });
@@ -207,7 +209,8 @@ describe("liên minh", () => {
     await reboot(() => sql.query("update aid set arrive_at = now()"));
     await login("Binh");
     await expect.poll(async () => (await sql.query("select body->>'text' as text from reports")).rows[0]?.text).toMatch(/của Tộc Anh đã tới/);
-    expect((await sql.query("select count(*)::int as n from aid where delivered")).rows[0].n).toBe(2);
+    // Hai chuyến được giao lần lượt, báo cáo đầu tiên hiện ra chưa chắc chuyến sau đã xong.
+    await expect.poll(async () => (await sql.query("select count(*)::int as n from aid where delivered")).rows[0].n).toBe(2);
   });
 
   it("dưới Bậc Trại 18 chưa gửi được, còn nhận thì vẫn được", async () => {

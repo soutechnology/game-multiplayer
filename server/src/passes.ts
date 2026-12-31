@@ -93,20 +93,33 @@ export class Passes {
     if (faction !== holder.faction) return allyId !== undefined && g.allow.includes(allyId);
     return allyId === undefined ? g.loners : !g.ban.includes(allyId);
   }
+  /** Qua được theo phe của mình, hoặc theo phe của hội mình. */
   private opens = (g: Gate, player: Player) => {
-    const mine = this.world.alliances.of(player.id)?.id;
-    return (this.reachable(g, player.faction) || this.world.alliances.friendly(mine, g.holder?.id)) && this.lets(g, player.faction, mine);
+    if (!this.shows(g, player)) return false;
+    const ally = this.world.alliances.of(player.id);
+    return this.lets(g, player.faction, ally?.id) || (ally !== undefined && this.lets(g, ally.faction, ally.id));
   };
   private passed(player: Player, ring: Ring): boolean {
     return FACTIONS.some((gate) => this.opens(this.gates.get(key(gate, ring))!, player));
   }
   /** Ải Ngoài của phe nào thì chỉ phe đó đụng tới. */
   private reachable = (g: Gate, faction: Faction) => g.ring !== "bien_vien" || g.gate === faction;
+  /**
+   * Ải người này thấy và đưa quân tới được. Ngoài ải phe mình đụng tới còn có ải mà hội mình dính vào, kể cả khi người này khác phe:
+   * ải cùng phe với hội, và ải hội mình hay đồng minh đang giữ hoặc đang công.
+   */
+  private shows(g: Gate, player: Player): boolean {
+    if (this.reachable(g, player.faction)) return true;
+    const ally = this.world.alliances.of(player.id);
+    if (!ally) return false;
+    const { alliances } = this.world;
+    return this.reachable(g, ally.faction) || alliances.friendly(ally.id, g.holder?.id) || alliances.friendly(ally.id, g.assault?.by.id);
+  }
 
-  /** Cửa ải ở ô này mà phe này đụng tới được. */
-  at(faction: Faction, x: number, y: number): { gate: Faction; ring: Ring } | undefined {
+  /** Cửa ải ở ô này mà người này đưa quân tới được. */
+  at(player: Player, x: number, y: number): { gate: Faction; ring: Ring } | undefined {
     if (!this.setting.bat) return undefined;
-    return [...this.gates.values()].find((g) => g.x === x && g.y === y && this.reachable(g, faction));
+    return [...this.gates.values()].find((g) => g.x === x && g.y === y && this.shows(g, player));
   }
 
   /** Báo lỗi khi ô này nằm trên đất của một cửa ải, kể cả ải của phe khác mà người này không thấy. */
@@ -207,7 +220,7 @@ export class Passes {
   private async act(player: Player, { gate, ring, order }: Extract<Command, { t: "pass" }>): Promise<void> {
     const g = this.gates.get(key(gate, ring))!;
     const ally = this.world.alliances.of(player.id);
-    if (!this.setting.bat || !this.reachable(g, player.faction)) throw new CommandError("Không có ải này.");
+    if (!this.setting.bat || !(this.reachable(g, player.faction) || (ally && this.reachable(g, ally.faction)))) throw new CommandError("Không có ải này.");
     if (!ally) throw new CommandError("Chỉ người trong hội mới công ải được.");
     if (!["chu", "pho"].includes(ally.members.get(player.id)!.rank)) throw new CommandError("Chỉ Minh chủ hoặc Phó minh chủ mới ra lệnh công ải được.");
     const now = Date.now();
@@ -482,7 +495,7 @@ export class Passes {
     if (!this.setting.bat) return [];
     const ally = this.world.alliances.of(player.id);
     const leads = ally ? ["chu", "pho"].includes(ally.members.get(player.id)!.rank) : false;
-    return [...this.gates.values()].filter((g) => this.reachable(g, player.faction)).map((g) => ({
+    return [...this.gates.values()].filter((g) => this.shows(g, player)).map((g) => ({
       gate: g.gate, ring: g.ring, x: g.x, y: g.y, passed: this.opens(g, player), holder: player.explored.hasTile(g.x, g.y) ? g.holder : null, leads, wall: g.wall,
       garrison: this.holds(g, player.id) ? this.stationed.get(key(g.gate, g.ring))?.filter(([p]) => this.holds(g, p.id)).length ?? 0 : null,
       door: leads && g.holder?.id === ally!.id ? this.door(g) : null,
