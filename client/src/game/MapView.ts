@@ -251,6 +251,8 @@ export class MapView {
   private readonly besiegers = new Map<string, { fit: number; strike: number; at: number }>();
   /** Nhịp ra đòn gần nhất của từng đạo đang công ải. */
   private readonly strikes = new Map<string, number>();
+  /** Mức máu trùm đã báo và lúc báo, theo từng con trên bản đồ. */
+  private readonly bossMarks = new Map<string, { mark: number; noted: number }>();
   private readonly uniforms = new UniformGroup({ uTime: { value: 0, type: "f32" }, uLod: { value: 0, type: "f32" } });
   private readonly geometry = createChunkGeometry();
   private readonly chunks = new Map<string, Chunk>();
@@ -1239,7 +1241,9 @@ export class MapView {
         // Dọn cây ở chỗ sắp đậu, không dọn dọc đường đang bay.
         const [cx, cy] = boss.spots[i]!;
         this.clearAround(id, cx, cy, BOSS_CLEARING);
-        const landed = view.update(x, y, bossLook(boss, i, now), seconds, this.bossBoost);
+        const look = bossLook(boss, i, now);
+        const landed = view.update(x, y, look, seconds, this.bossBoost);
+        this.popBossLoss(id, view, look.left, seconds);
         if (!landed || !this.active || reducedMotion()) return;
         this.slam(view.root.x, view.root.y + 28, this.bossBoost, seconds);
       });
@@ -1248,10 +1252,28 @@ export class MapView {
       if (present.has(id)) continue;
       root.destroy({ children: true });
       this.bosses.delete(id);
+      this.bossMarks.delete(id);
       const spot = this.campSpots.get(id);
       this.campSpots.delete(id);
       if (spot) this.markDirty([[Math.floor(spot.x / FOG_CELL), Math.floor(spot.y / FOG_CELL)]]);
     }
+  }
+
+  /** Máu trùm vừa mất nảy lên giữa thân, cùng cách tính với thành ải. Vừa thấy trùm thì chỉ ghi mốc. */
+  private popBossLoss(id: string, view: BossSprite, left: number, seconds: number): void {
+    const last = this.bossMarks.get(id);
+    if (!last) {
+      this.bossMarks.set(id, { mark: left, noted: seconds });
+      return;
+    }
+    // Gom ít nhất một giây mới nảy số, kẻo số bay liên tục.
+    if (seconds - last.noted < 1) return;
+    const drop = gateDrop(last.mark, left);
+    last.mark = drop.mark;
+    if (!drop.label) return;
+    last.noted = seconds;
+    const boost = this.bossBoost;
+    if (this.active) this.numbers.note(view.root.x, view.root.y - (BOSS_HEIGHT / 2) * boost, drop.label, boost, seconds);
   }
 
   /** Trùm giáng đòn: sóng bụi loang, đá văng, đất rung nếu đang nhìn thấy. */

@@ -539,7 +539,8 @@ export class Bosses {
     return {
       id: b.id, boss: b.boss, faction: b.faction, trial: b.key.startsWith("thu:"), mini: isRoam(b), openAt: b.openAt, endAt: b.endAt,
       spots: pair ? b.stops : [b.stops[b.at]!], move: b.move, movesAt: b.movesAt,
-      hp: f.hp.map((n, i) => fraction(n / f.max[i]!)), left: fraction(bossLeft(f)), crew: f.crew, fighters, lootUntil: b.lootUntil,
+      // Năm số lẻ để mỗi giây bản đồ thấy được máu vừa mất mà nảy số.
+      hp: f.hp.map((n, i) => fraction(n / f.max[i]!, 5)), left: fraction(bossLeft(f), 5), crew: f.crew, fighters, lootUntil: b.lootUntil,
       ...(b.boss === "tuong_canh_nut" && { faces: { hit: facesHit(f, now, pace), need: facesNeeded(f) } }),
       ...(pair && { riseAt: f.downAt.map((at) => (at === null ? null : Math.round(at + this.span(BOSS_RULE.apart)))) }),
       ...(b.boss === "nguoi_giu_day" && {
