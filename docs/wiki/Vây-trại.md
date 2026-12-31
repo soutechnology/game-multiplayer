@@ -22,7 +22,7 @@ Trại bị chiếm được xin đầu hàng trong thời gian bị chiếm. B�
 
 | Cách | Kết quả |
 | --- | --- |
-| Rút về | Dời về vùng nhà nguyên vẹn, 7 ngày không đặt trại lại ở vùng giữa |
+| Rút về | Dời về vùng nhà nguyên vẹn |
 | Ở lại | Nộp cống 0,4 chuyến mỗi ngày trong 7 ngày, hai bên không đánh nhau |
 
 ## Bị hủy thì mất gì

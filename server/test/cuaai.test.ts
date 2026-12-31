@@ -156,6 +156,46 @@ describe("cửa ải", () => {
     expect(passes.breakout(player, within)).toBeUndefined();
   });
 
+  it("thấy và qua Ải Ngoài của phe khác tùy theo hội mình: vào, rời, đồng minh, đang công", () => {
+    type Hall = { faction: Faction; bloc?: string };
+    const halls: Record<string, Hall> = { rong: { faction: "sa_lu" }, ho: { faction: "lam_uoc", bloc: "khoi" }, bao: { faction: "lam_uoc" } };
+    const member = new Map<string, string>();
+    const allied = (a?: string, b?: string) => a !== undefined && b !== undefined && a !== b && halls[a]!.bloc !== undefined && halls[a]!.bloc === halls[b]!.bloc;
+    const passes = new Passes({
+      terrain: { nearest: () => null }, settings: { get: () => ({ bat: true }) },
+      alliances: {
+        of: (id: string) => (member.has(id) ? { id: member.get(id)!, faction: halls[member.get(id)!]!.faction, members: new Map([[id, { rank: "thanh_vien" }]]) } : undefined),
+        friendly: (a?: string, b?: string) => a !== undefined && (a === b || allied(a, b)), allied,
+      },
+    } as unknown as World);
+    interface Fake { x: number; y: number; holder: object | null; broke: Faction[]; assault: object | null }
+    const g = (passes as unknown as { gates: Map<string, Fake> }).gates.get("sa_lu:bien_vien")!;
+    const guest = { id: "khach", faction: "lam_uoc", explored: { hasTile: () => true } } as unknown as Player;
+    /** null là không thấy ải, còn lại là có qua được không. */
+    const look = (hall: string | null): boolean | null => {
+      if (hall) member.set("khach", hall);
+      else member.clear();
+      const seen = passes.view(guest).find((p) => p.gate === "sa_lu" && p.ring === "bien_vien");
+      expect(passes.at(guest, g.x, g.y) !== undefined).toBe(seen !== undefined);
+      return seen ? seen.passed : null;
+    };
+    // Chưa ai giữ: người trong hội của phe đó thấy ải để tới công, chưa qua được.
+    expect(look(null)).toBeNull();
+    expect(look("bao")).toBeNull();
+    expect(look("rong")).toBe(false);
+    // Đang giữ: người trong hội qua được, đồng minh cũng vậy, người ngoài và người vừa rời thì không thấy.
+    Object.assign(g, { holder: { id: "rong", tag: "RONG", name: "Hội Rồng", faction: "sa_lu" }, broke: ["sa_lu"] });
+    expect(look("rong")).toBe(true);
+    expect(look(null)).toBeNull();
+    expect(look("ho")).toBeNull();
+    halls["rong"]!.bloc = "khoi";
+    expect(look("ho")).toBe(true);
+    expect(look("bao")).toBeNull();
+    // Hội mình đang công ải phe khác thì thấy để đưa quân tới.
+    g.assault = { by: { id: "bao" }, left: 1 };
+    expect(look("bao")).toBe(false);
+  });
+
   it("mùa ngắn lại giữa chừng thì hết công ải, và ngày mở ải phải nằm trong mùa", async () => {
     const [an] = await ready(OPEN, EASY, ["Anh", "sa_lu"]) as [Device];
     await found(an);

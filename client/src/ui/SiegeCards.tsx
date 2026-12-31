@@ -50,7 +50,7 @@ function Surrender({ siege, leader, camp, now, run }: { siege: SiegeView; leader
       {leader && now < siege.closesAt && (
         <>
           <div className="row">{PLEAS.filter((p) => p !== plea && !refused.includes(p)).map((p) => <Confirm key={p} text={`Xin ${PLEA[p]}`} onYes={() => run({ t: "siegePlea", how: p })} />)}</div>
-          <p className="muted">Rút về thì trại còn nguyên, {SURRENDER.exileDays} ngày sau mới quay lại vùng giữa được. Ở lại thì trong {SURRENDER.days} ngày, mỗi ngày nộp {tributeText(camp)}, đổi lại {siege.by.name} không đánh bạn được.</p>
+          <p className="muted">Rút về thì trại còn nguyên. Ở lại thì trong {SURRENDER.days} ngày, mỗi ngày nộp {tributeText(camp)}, đổi lại {siege.by.name} không đánh bạn được.</p>
         </>
       )}
     </div>

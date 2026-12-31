@@ -1231,7 +1231,7 @@ export class World {
       this.requireOpen(Math.floor(aimed.spot[0]), Math.floor(aimed.spot[1]), now, player);
       return this.sendToBoss(player, army, at, aimed, now);
     }
-    const gate = !raid && !plunder && !siege && !found ? this.passes.at(player.faction, x, y) : undefined;
+    const gate = !raid && !plunder && !siege && !found ? this.passes.at(player, x, y) : undefined;
     if (gate) {
       // Cả phe đều biết đường tới ải của mình, nên không cần mở mây trước.
       this.requireOpen(x, y, now, player);
@@ -2531,7 +2531,6 @@ export class World {
       if (!land) {
         this.requireOpen(x, y, now, player);
         if (ringAt(x, y) === "ron_nuoc") throw new CommandError("Không đặt trại trong Rốn Nước được.");
-        if (player.state.war.exileUntil > now) throw new CommandError("Bạn vừa rời vùng giữa, chưa quay lại đặt trại được.");
       }
       if (!item && !this.alliances.holdsLand(playerId, x, y)) throw new CommandError("Hãy chọn một chỗ trong đất liên minh của bạn.");
       this.passes.requireClear(x, y);

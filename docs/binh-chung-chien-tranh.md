@@ -731,7 +731,7 @@ Thành thua cuộc bị xóa hẳn khỏi bản đồ, mọi công trình mất.
 ```mermaid
 flowchart TD
   A["1. Tuyên chiến: báo trước ít nhất 24 giờ"] --> B["2. Vây thành trong Khung Giờ Chiến 19:00–22:00, phải phá 2 trên 3 mặt"]
-  A -->|12 giờ đầu| R["Rút sớm: dời về đất nhà, 72 giờ không quay lại vùng đó"]
+  A -->|12 giờ đầu| R["Rút sớm: dời về đất nhà"]
   B -->|Bên công thua| G["Giữ được thành: khiên 48 giờ, 3 ngày không bị tuyên chiến lại"]
   B -->|Bên công thắng| C["3. Chiếm đóng tới 22:00 khung kế tiếp, khoảng 2 tới 3 ngày"]
   C -->|Đồng minh thắng 2 mặt| V["Giải vây: thành về lại chủ"]
@@ -816,7 +816,7 @@ Mọi hiệp định do hệ thống giữ và thi hành, người chơi không 
 
 | Hiệp định | Ai ký | Nội dung | Thời hạn [Đoán] |
 | --- | --- | --- | --- |
-| Đầu hàng, rút đi | Chủ thành và liên minh vây | Thành nguyên vẹn dời về đất nhà | 7 ngày không quay lại vùng đó |
+| Đầu hàng, rút đi | Chủ thành và liên minh vây | Thành nguyên vẹn dời về đất nhà | Không |
 | Đầu hàng, ở lại | Chủ thành và liên minh vây | Thành ở lại, cống 0,4 chuyến mỗi ngày, hai bên không đánh nhau | 7 ngày |
 | Đầu hàng cấp liên minh | Hai thủ lĩnh, bên thua cần quá nửa chỉ huy đồng ý | Nhường một tháp hoặc một cửa ải, đổi lấy ngừng chiến | 7 ngày, mỗi tuần một lần |
 | Đình chiến | Hai liên minh | Không đánh nhau, kèm danh sách vùng áp dụng | 1 đến 7 ngày |

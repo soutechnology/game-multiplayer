@@ -221,7 +221,7 @@ export class Sieges {
   private async surrender(siege: Siege, how: Plea, write?: (tx: Transaction<Database>) => Promise<void>): Promise<void> {
     const { treaties } = this.world;
     const owner = this.owner(siege);
-    if (how === "rut") return this.withdraw(siege, `${capital(name(owner))} đã đầu hàng và dời về vùng nhà.`, write, SURRENDER.exileDays * DAY);
+    if (how === "rut") return this.withdraw(siege, `${capital(name(owner))} đã đầu hàng và dời về vùng nhà.`, write);
     const tribute = treaties.draft(owner.id, siege.ally, siege.fighters);
     await this.spare(siege, `${capital(name(owner))} đã đầu hàng và được ở lại. Chủ trại nộp cống ${SURRENDER.days} ngày, trong lúc đó hai bên không đánh nhau.`, async (tx) => {
       await treaties.insert(tx, tribute);
@@ -357,14 +357,13 @@ export class Sieges {
   }
 
   /** Dời cả trại về vùng nhà. Nhà cửa, quân và của cải còn nguyên. */
-  private async withdraw(siege: Siege, text: string, write?: (tx: Transaction<Database>) => Promise<void>, exile = SIEGE.exileHours * HOUR): Promise<void> {
+  private async withdraw(siege: Siege, text: string, write?: (tx: Transaction<Database>) => Promise<void>): Promise<void> {
     const { world } = this;
     await world.sendCampHome(this.owner(siege), [], ([draft]) => {
-      const { camp: { war }, now } = draft!;
+      const { camp: { war } } = draft!;
       war.occupied = false;
       delete war.walls;
       freeLeaders(draft!.camp);
-      war.exileUntil = now + exile / world.pace;
     }, (tx) => this.erase(tx, siege, write), { why: "relocate", detail: { ly_do: text } });
     await this.finish(siege, text);
   }

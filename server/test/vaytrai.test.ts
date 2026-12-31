@@ -173,7 +173,7 @@ describe("vây trại", () => {
   }, 90_000);
 
   it("lời xin bị từ chối thì không xin lại được; xin rút mà không ai trả lời thì hết giờ được rút, dù đã có lệnh hủy", async () => {
-    const { anId, dichId } = await besieged(1, 0, []);
+    const { spot, anId, dichId } = await besieged(1, 0, []);
     const [an, dich] = await occupied(1, dichId, anId);
     const { id } = siegeOf(dich)!;
     expect(await dich.command({ t: "siegeRaze", siege: id, on: true })).toBeNull();
@@ -186,7 +186,10 @@ describe("vây trại", () => {
     const an2 = await login("Anh");
     await an2.until(() => Math.hypot(campOf(an2).x, campOf(an2).y) > 470, 15_000);
     expect(an2.camp.buildings.trai_bo.level).toBe(3);
-    expect(an2.camp.war.exileUntil - Date.now()).toBeGreaterThan(6.9 * 86_400_000);
+    // Rút xong thì đặt trại lại chỗ cũ ở vùng giữa được ngay.
+    await reboot(() => sql.query("update camps set move_orders = 1 where player_id = $1", [anId]));
+    const an3 = await login("Anh");
+    expect(await an3.command({ t: "relocate", x: spot.x, y: spot.y, item: true })).toBeNull();
     expect((await sql.query("select 1 from ruins union all select 1 from tributes")).rowCount).toBe(0);
   }, 90_000);
 });
