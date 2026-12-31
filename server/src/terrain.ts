@@ -1,4 +1,4 @@
-import { BARRIER, FACTIONS, RING, RINGS, homeFaction, passAim, isPassable, isSailable, ringAt, Tile, type Faction, type Ring } from "@game/shared";
+import { BARRIER, PASS, FACTIONS, RING, RINGS, homeFaction, passAim, isPassable, isSailable, ringAt, Tile, type Faction, type Ring } from "@game/shared";
 
 export interface Land {
   id: number;
@@ -42,6 +42,12 @@ const HOME_GROUND: Record<Faction, (wet: number) => number> = {
   sa_lu: (n) => (n > 0.66 ? Tile.Grass : n > 0.28 ? Tile.Sand : Tile.Stone),
 };
 
+/** Ngay ngoài Vực Độc chừng này ô không mọc núi: núi chạm vực là bít hẳn hành lang, quân phải vòng rất xa. */
+const BESIDE_CHASM = 16;
+/** Dãy núi chỉ chặn ở chỗ nhiễu vượt ngưỡng này, còn lại là đèo. Càng cao càng nhiều đèo. */
+const PEAKS = 0.55;
+const besideChasm = (radius: number) => RINGS.some((ring) => radius > PASS.radius[ring] && radius < PASS.radius[ring] + BESIDE_CHASM);
+
 function tileOf(x: number, y: number, land: Land): number {
   const radius = Math.hypot(x, y);
   // Bờ biển lấy từ nhiễu tự sinh, không dựa vào bản đồ có thật nào.
@@ -52,7 +58,7 @@ function tileOf(x: number, y: number, land: Land): number {
   if (lake < 0.215) return Tile.Water;
   if (lake < 0.24) return Tile.Shore;
   const ridge = Math.abs(fbm(x / 95, y / 95, land.seed + 40) - 0.5);
-  if (ridge < 0.018 && noise(x / 26, y / 26, land.seed + 50) > 0.42) return Tile.Mountain;
+  if (ridge < 0.018 && noise(x / 26, y / 26, land.seed + 50) > PEAKS && !besideChasm(radius)) return Tile.Mountain;
   if (ridge < 0.026) return Tile.Stone;
 
   const wobble = radius + 50 * (fbm(x / 40, y / 40, land.seed + 60) - 0.5);

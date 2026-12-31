@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { Tile } from "@game/shared";
+import { PASS, Tile } from "@game/shared";
 import { clearLine, findPath, FAR_VISITED } from "../src/pathfind.ts";
 import { Terrain } from "../src/terrain.ts";
 
@@ -43,7 +43,8 @@ describe("Terrain", () => {
     // Bản đồ này từng làm người ở rìa không gửi quân tới Người Giữ Đáy được.
     const map = new Terrain([{ ...start, seed: 747688136 }]);
     const walk = (x: number, y: number) => map.passable(x, y);
-    expect(findPath([622.5, 108.5], [-62, -48], walk)).toBeNull();
+    // Giới hạn dò ít ô thì báo nhầm là không có đường. Đặt giới hạn nhỏ hẳn, để bài này không phụ thuộc bản đồ ngoằn ngoèo tới đâu.
+    expect(findPath([622.5, 108.5], [-62, -48], walk, 1_000)).toBeNull();
     expect(findPath([622.5, 108.5], [-62, -48], walk, FAR_VISITED)).not.toBeNull();
   });
 
@@ -71,5 +72,26 @@ describe("Terrain", () => {
     }
     expect(before.tile(0, 700)).toBe(Tile.Water);
     expect(after.landTiles()).toBeGreaterThan(before.landTiles() + 200_000);
+  });
+});
+
+describe("núi", () => {
+  it("không mọc ngay ngoài Vực Độc, để hành lang dọc vực không bị bít", () => {
+    for (const seed of [12, 14, 21]) {
+      const terrain = new Terrain([{ id: 0, seed, innerRadius: 0, outerRadius: 680 }]);
+      let near = 0;
+      let all = 0;
+      for (let y = -680; y <= 680; y++) {
+        for (let x = -680; x <= 680; x++) {
+          if (terrain.tile(x, y) !== Tile.Mountain) continue;
+          all++;
+          const past = Math.hypot(x, y) - PASS.radius.bien_vien;
+          if (past > 0 && past < 16) near++;
+        }
+      }
+      expect(near).toBe(0);
+      // Núi vẫn còn để chia đường, không bị xóa sạch.
+      expect(all).toBeGreaterThan(1_000);
+    }
   });
 });
