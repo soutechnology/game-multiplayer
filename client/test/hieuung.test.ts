@@ -6,7 +6,7 @@ import { EFFECTS, FRAMES } from "../src/fx/effects.ts";
 import { popAt } from "../src/fx/numbers.ts";
 import { onArc } from "../src/fx/overlay.ts";
 import { FrameWatch, Quality, guessLevel, type Level } from "../src/fx/quality.ts";
-import { battleAt, fightLeft } from "../src/game/battleClock.ts";
+import { battleAt, healthShare, routed } from "../src/game/battleClock.ts";
 import { ORDER_FX } from "../src/game/battleFx.ts";
 
 const assets = new URL("../../assets/", import.meta.url);
@@ -130,16 +130,19 @@ describe("Số máu và thanh máu trong trận", () => {
     ["vỡ trận ngay trong một nhịp", [[95, 0]]],
     ["tụt quá nửa ở nhịp cuối", [[98, 60], [96, 45], [94, 5]]],
     ["còn bị giữ lại đánh thêm dù đã quá mốc vỡ trận", [[95, 38], [90, 20]]],
-  ] as const)("bên thua chỉ cạn thanh máu đúng lúc trận xong: %s", (_, history) => {
+  ] as const)("bên thua chỉ bị ghi vỡ trận đúng lúc trận xong, thanh máu khớp số quân: %s", (_, history) => {
     const fought = { start: [100, 80], history } as unknown as BattleView;
-    const bar = (ms: number) => { const m = battleAt(fought, 0, 4_000, ms); return fightLeft(m.flow[1], 80, m.end[1]); };
-    for (let ms = 0; ms < 4_000; ms += 100) expect(bar(ms)).toBeGreaterThan(0);
-    expect(bar(4_000)).toBe(0);
+    const at = (ms: number) => {
+      const m = battleAt(fought, 0, 4_000, ms);
+      return { bar: healthShare(m.flow[1], 80), fled: routed({ count: m.flow[1], start: 80, end: m.end[1] }, { count: m.flow[0], start: 100, end: m.end[0] }), left: m.flow[1] };
+    };
+    for (let ms = 0; ms < 4_000; ms += 100) expect(at(ms).fled).toBe(false);
+    expect(at(4_000).fled).toBe(true);
+    expect(at(4_000).bar).toBeCloseTo(at(4_000).left / 80);
   });
 
-  it("bên không vỡ trận thì thanh máu vẫn tính theo mốc vỡ trận", () => {
-    const { flow, end } = battleAt(battle, 0, 1_500, 99_000);
-    expect(fightLeft(flow[0], 100, end[0])).toBeCloseTo(0.6);
+  it("bên thắng xuống quá mốc vì giữ quân giỏi thì không bị ghi vỡ trận", () => {
+    expect(routed({ count: 47, start: 100, end: 47 }, { count: 20, start: 100, end: 20 })).toBe(false);
   });
 
   it("con số bật to ra rồi trôi lên và mờ đi", () => {

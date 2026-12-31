@@ -35,14 +35,19 @@ export function battleAt(battle: BattleView, since: number, until: number, now: 
   };
 }
 
+/** Độ dài thanh máu, từ 0 đến 1. full: số quân ứng với thanh đầy, nên thanh luôn khớp con số ghi trên đầu. */
+export const healthShare = (count: number, full: number): number => Math.max(0, Math.min(1, count / Math.max(1, full)));
+
+/** Quân lúc này, lúc vào trận và lúc trận xong của một bên. */
+export interface SideCount { count: number; start: number; end: number }
+
 /**
- * Sức còn lại để đánh tiếp, từ 1 về 0. Về 0 là mất đủ quân để vỡ trận và bỏ chạy, không phải chết hết.
- * end: số quân lúc trận xong. Đòn cuối thường đánh lố qua mốc vỡ trận, còn bên bị giữ chân thì quá mốc vẫn đánh tiếp,
- * nên bên thua lấy số này làm đáy, để thanh máu chỉ cạn đúng lúc trận xong.
+ * Bên này đã vỡ trận và bỏ chạy chưa. Vỡ trận là mất đủ quân chứ không phải chết hết.
+ * Bên thắng có tài giữ quân hay đang bị giữ chân cũng có thể xuống quá mốc, nên còn phải so với bên kia.
  */
-export function fightLeft(count: number, start: number, end: number): number {
-  const floor = Math.min(start * tuning().rules.breakAt, end);
-  return Math.max(0, (count - floor) / (start - floor));
+export function routed(side: SideCount, foe: SideCount): boolean {
+  const { count, start, end } = side;
+  return count <= Math.min(start * tuning().rules.breakAt, end) && end / Math.max(1, start) <= foe.end / Math.max(1, foe.start);
 }
 
 function standing({ start, history }: BattleView, progress: number, whole = true): [number, number] {
