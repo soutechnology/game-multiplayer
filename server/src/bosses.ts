@@ -1,6 +1,6 @@
 import { randomInt, randomUUID } from "node:crypto";
 import {
-  BOSS, BOSS_GEAR, BOSS_REWARD, MOVE_ORDER, BOSS_RULE, ROAM, ROAM_NEEDS, countInner, FACTIONS, FLAG, GENERAL_LEVEL, RESOURCES, AIR_REFUSAL, averageStrength, bossBeat, bossDown, bossEarned, bossLeft, bossSlots, nextBosses, roamSlots, gameDay, bossSupplied, bossTripCost, campForce, campRow, campScale, createMarch, dropGear, gearShare, facesHit, facesNeeded, giveExp, heardAll, isAirborne, isFleet, isHungry, legsLeft, marchAt, newBossFight, openFace,
+  BOSS, BOSS_GEAR, BOSS_REWARD, MOVE_ORDER, BOSS_RULE, ROAM, ROAM_NEEDS, countInner, FACTIONS, FLAG, GENERAL_LEVEL, RESOURCES, AIR_REFUSAL, averageStrength, bossBeat, bossDown, bossEarned, bossHurt, bossLeft, bossSlots, nextBosses, roamSlots, gameDay, bossSupplied, bossTripCost, campForce, campRow, campScale, createMarch, dropGear, gearShare, facesHit, facesNeeded, giveExp, heardAll, isAirborne, isFleet, isHungry, legsLeft, marchAt, newBossFight, openFace,
   parseTroop, pathLength, pay, serverWeek, stillWaiting, tideOf, rewardBag, addTroops, countTroops, canPay,
   type Boss, type BossFight, type BossPart, type BossSquad, type BossView, type BossesView, type Command, type Faction, type March, type Point, type Task, type Troops, tuning } from "@game/shared";
 import { bossStops } from "./bossStops.ts";
@@ -151,7 +151,7 @@ export class Bosses {
     if (task.kind !== "boss") return false;
     if (task.since !== null) {
       const fought = Math.max(0, now - Math.max(task.since, this.live.get(task.boss)?.openAt ?? 0));
-      const share = Math.min(BOSS_RULE.hurtMost, (BOSS_RULE.hurt * fought * this.world.pace) / MINUTE);
+      const share = bossHurt(fought, this.world.pace);
       const fallen = Object.fromEntries(Object.entries(army.troops).map(([key, n]) => [key, Math.floor(n * share)] as const).filter(([, n]) => n > 0));
       const sent = countTroops(army.troops);
       addTroops(army.troops, fallen, -1);
@@ -539,8 +539,8 @@ export class Bosses {
     return {
       id: b.id, boss: b.boss, faction: b.faction, trial: b.key.startsWith("thu:"), mini: isRoam(b), openAt: b.openAt, endAt: b.endAt,
       spots: pair ? b.stops : [b.stops[b.at]!], move: b.move, movesAt: b.movesAt,
-      // Năm số lẻ để mỗi giây bản đồ thấy được máu vừa mất mà nảy số.
-      hp: f.hp.map((n, i) => fraction(n / f.max[i]!, 5)), left: fraction(bossLeft(f), 5), crew: f.crew, fighters, lootUntil: b.lootUntil,
+      // Bảy số lẻ để mỗi giây bản đồ thấy được máu vừa mất mà nảy số.
+      hp: f.hp.map((n, i) => fraction(n / f.max[i]!, 7)), left: fraction(bossLeft(f), 7), crew: f.crew, fighters, lootUntil: b.lootUntil,
       ...(b.boss === "tuong_canh_nut" && { faces: { hit: facesHit(f, now, pace), need: facesNeeded(f) } }),
       ...(pair && { riseAt: f.downAt.map((at) => (at === null ? null : Math.round(at + this.span(BOSS_RULE.apart)))) }),
       ...(b.boss === "nguoi_giu_day" && {
