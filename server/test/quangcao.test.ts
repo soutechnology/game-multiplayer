@@ -137,4 +137,23 @@ describe("thưởng xem quảng cáo", () => {
     expect((await campOf(ref)).flames.held).toBe(19);
     expect(await open.command({ t: "flameJob", jobId: randomUUID(), count: 1 })).toContain("đã xong");
   });
+
+  it("chữa tướng trọng thương ngay: xem quảng cáo cho đúng tướng đó, hoặc trả Lửa Thiêng", async () => {
+    const { token, ref } = await setup();
+    const hurt = () => sql.query(`update camps set leaders = jsonb_set(leaders, '{owned,kieu_thanh_moc}', $1::jsonb), flames = jsonb_set(flames, '{held}', '20') where player_id = $2`,
+      [JSON.stringify({ level: 1, exp: 0, skills: [1, 1, 1, 1], ground: null, hp: { value: 10, at: Date.now(), rate: 25 }, heldUntil: 0 }), ref.split(".")[1]]);
+    const hp = async () => (await sql.query("select leaders from camps where player_id = $1", [ref.split(".")[1]])).rows[0].leaders.owned.kieu_thanh_moc.hp.value as number;
+    await app.close();
+    await hurt();
+    await boot(1, { ads: adVerifiers(SECRET) });
+    await callback(`${ref}.kieu_thanh_moc`, "h1");
+    expect(await hp()).toBe(100);
+    await app.close();
+    await hurt();
+    await boot();
+    const device = await Device.join(token);
+    expect(await device.command({ t: "flameLeader", general: "kieu_thanh_moc", count: 20 })).toBeNull();
+    expect(await hp()).toBe(100);
+    expect((await campOf(ref)).flames.held).toBe(11);
+  });
 });

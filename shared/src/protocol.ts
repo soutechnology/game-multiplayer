@@ -166,14 +166,12 @@ export const ClientMessage = z.discriminatedUnion("t", [
   /** item: dùng một Lệnh Dời Trại thay cho lượt dời trong đất liên minh. */
   z.object({ t: z.literal("relocate"), id, x: tile, y: tile, item: z.boolean().optional() }),
   z.object({ t: z.literal("moveOrderCraft"), id }),
-  /** Tuyên chiến với trại của một người ở vùng giữa. */
+  /** Đánh ngay trại của một người ở vùng giữa. */
   z.object({ t: z.literal("siegeDeclare"), id, player: id }),
-  /** Chủ trại bỏ chỗ, dời cả trại về vùng nhà trong những giờ đầu sau khi bị tuyên chiến. */
-  z.object({ t: z.literal("siegeLeave"), id }),
   /** Bên chiếm được trại: ra lệnh hủy hoặc bỏ lệnh hủy, và cho chủ trại rút về ngay. */
   z.object({ t: z.literal("siegeRaze"), id, siege: id, on: z.boolean() }),
   z.object({ t: z.literal("siegeRelease"), id, siege: id }),
-  /** Chủ trại bị chiếm xin đầu hàng, và bên chiếm trả lời. Không trả lời tới hết Giờ Chiến thì coi như đồng ý. */
+  /** Chủ trại bị chiếm xin đầu hàng, và bên chiếm trả lời. Không trả lời tới hết giờ chiếm thì coi như đồng ý. */
   z.object({ t: z.literal("siegePlea"), id, how: z.enum(PLEAS) }),
   z.object({ t: z.literal("siegeAnswer"), id, siege: id, yes: z.boolean() }),
   /** Rao đổi hàng ở chợ. Có người nhận là đổi ngay. days từ 2 trở lên là hiệp định, mỗi ngày đổi một lần. */

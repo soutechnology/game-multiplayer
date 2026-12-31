@@ -34,16 +34,13 @@ async function besieged(pace: number, guards: number, armies: [who: "an" | "dich
   await an3.until(() => siegeOf(an3) !== undefined);
   expect(siegeOf(an3)).toMatchObject({ mine: "owner", stage: "declared", owner: { name: "Tộc Anh" }, by: { tag: "RUNG" }, ...spot });
   await dich3.until(() => siegeOf(dich3)?.mine === "by");
-  const { opensAt, closesAt } = siegeOf(an3)!;
-  expect(opensAt - Date.now()).toBeGreaterThan(24 * 3_600_000 - 5_000);
-  expect(new Date(opensAt + 7 * 3_600_000).getUTCHours()).toBe(19);
-  expect((closesAt - opensAt) / 3_600_000).toBe(3);
+  expect(siegeOf(an3)!.closesAt - Date.now()).toBeGreaterThan(3 * 3_600_000 / pace - 10_000);
   await openWindow(pace);
   return { spot, ids, an: await login("Anh"), dich: await login("Dich"), anId: idOf(an), dichId: idOf(dich) };
 }
-/** Bật lại máy chủ ngay giữa Giờ Chiến. */
+/** Bật lại máy chủ giữa trận, đặt giờ kết thúc. */
 const openWindow = (pace: number, seconds = 600) => reboot(() => sql.query(
-  "update sieges set body = body || jsonb_build_object('opensAt', $1::float8, 'closesAt', $2::float8)", [Date.now(), Date.now() + seconds * 1_000]), pace);
+  "update sieges set body = body || jsonb_build_object('closesAt', $1::float8)", [Date.now() + seconds * 1_000]), pace);
 
 describe("vây trại", () => {
   it("bên đi vây chưa đưa quân tới vẫn thấy trại đang bị vây", async () => {
@@ -91,7 +88,7 @@ describe("vây trại", () => {
     await expect.poll(async () => (await sql.query("select count(*)::int as n from units where kind = 'army' and army->'task'->>'kind' = 'camp'")).rows[0].n, { timeout: 15_000 }).toBe(0);
   }, 150_000);
 
-  it("giữ được hết giờ thì có khiên và liên minh kia phải chờ; bỏ chỗ sớm thì dời về vùng nhà còn nguyên", async () => {
+  it("giữ được hết giờ thì có khiên và liên minh kia phải chờ; hết hạn chờ thì đánh lại được ngay", async () => {
     const { ids, an, dich, anId } = await besieged(300, 0, [["dich", 6, 0, 500], ["an", 5, 1, 4_000]]);
     await dich.until(() => siegeOf(dich) !== undefined);
     const { id } = siegeOf(dich)!;
@@ -110,18 +107,14 @@ describe("vây trại", () => {
     const dich3 = await login("Dich");
     expect(await dich3.command({ t: "siegeDeclare", player: anId })).toMatch(/phải chờ đủ/);
     await reboot(() => sql.query("update camps set war = war || '{\"truces\": {}}'"));
-    const [an4, dich4] = await Promise.all(["Anh", "Dich"].map(login)) as [Device, Device];
+    const [, dich4] = await Promise.all(["Anh", "Dich"].map(login)) as [Device, Device];
     expect(await dich4.command({ t: "siegeDeclare", player: anId })).toBeNull();
-    expect(await an4.command({ t: "siegeLeave" })).toBeNull();
-    await an4.until(() => siegeOf(an4) === undefined && Math.hypot(campOf(an4).x, campOf(an4).y) > 470);
-    expect(an4.camp.buildings.trai_bo.level).toBe(3);
-    expect(an4.camp.war.exileUntil).toBeGreaterThan(Date.now());
   }, 150_000);
 
-  it("bị chiếm rồi mà phá được hai mặt trong Giờ Chiến sau thì giải vây xong, trại ở nguyên chỗ", async () => {
+  it("bị chiếm rồi mà phá được hai mặt trước khi hết giờ chiếm thì giải vây xong, trại ở nguyên chỗ", async () => {
     const { spot, anId } = await besieged(300, 0, [["an", 6, 0, 4_000], ["an", 0, 6, 4_000]]);
     await reboot(async () => {
-      await sql.query("update sieges set body = body || jsonb_build_object('stage', 'occupied', 'opensAt', $1::float8, 'closesAt', $2::float8)", [Date.now(), Date.now() + 600_000]);
+      await sql.query("update sieges set body = body || jsonb_build_object('stage', 'occupied', 'closesAt', $1::float8)", [Date.now() + 600_000]);
       await sql.query("update camps set war = war || '{\"occupied\": true}' where player_id = $1", [anId]);
     }, 300);
     const an = await login("Anh");
@@ -134,11 +127,11 @@ describe("vây trại", () => {
     expect(an.camp.war.shieldUntil).toBeGreaterThan(Date.now());
   }, 120_000);
 
-  /** Trại của Anh đã bị chiếm, còn lâu mới tới Giờ Chiến sau. */
+  /** Trại của Anh đã bị chiếm, còn lâu mới hết giờ chiếm. */
   const occupied = async (pace: number, dichId: string, anId: string) => {
     await reboot(async () => {
-      await sql.query("update sieges set body = body || jsonb_build_object('stage', 'occupied', 'opensAt', $1::float8, 'closesAt', $2::float8, 'fighters', $3::jsonb)",
-        [Date.now() + 600_000, Date.now() + 900_000, JSON.stringify([dichId])]);
+      await sql.query("update sieges set body = body || jsonb_build_object('stage', 'occupied', 'closesAt', $1::float8, 'fighters', $2::jsonb)",
+        [Date.now() + 900_000, JSON.stringify([dichId])]);
       await sql.query("update camps set war = war || '{\"occupied\": true}' where player_id = $1", [anId]);
     }, pace);
     const both = await Promise.all(["Anh", "Dich"].map(login)) as [Device, Device];
@@ -191,7 +184,6 @@ describe("vây trại", () => {
     expect(await an.command({ t: "siegePlea", how: "rut" })).toBeNull();
     await openWindow(1, 4);
     const an2 = await login("Anh");
-    expect(await an2.command({ t: "siegePlea", how: "rut" })).toMatch(/Đã vào Giờ Chiến/);
     await an2.until(() => Math.hypot(campOf(an2).x, campOf(an2).y) > 470, 15_000);
     expect(an2.camp.buildings.trai_bo.level).toBe(3);
     expect(an2.camp.war.exileUntil - Date.now()).toBeGreaterThan(6.9 * 86_400_000);

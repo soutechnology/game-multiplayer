@@ -1,7 +1,7 @@
 import { useRef, useState, type KeyboardEvent } from "react";
 import { GENERAL, RARITY_NAME, leaderBusy, leaderHp, type CampState, type General, type Lead } from "@game/shared";
 import { CloseButton } from "./common.tsx";
-import { assignOfficer, chooseChief } from "./officers.ts";
+import { assignOfficer, busyNote, chooseChief } from "./officers.ts";
 import "./leaderCards.css";
 
 export interface Company {
@@ -69,7 +69,7 @@ export function OfficerRoster({ company, choices, current, onPick }: RosterProps
         return (
           <button key={g} type="button" className="officer" data-rarity={GENERAL[g].rarity}
             aria-pressed={g === current} title={reason ?? undefined} disabled={!!reason} onClick={() => onPick(g)}>
-            <Face company={company} general={g} reason={reason && (busy.includes(g) ? "Đang đi vắng" : "Chưa đi được")} />
+            <Face company={company} general={g} reason={reason && busyNote(camp, g, busy, now, pace)} />
             {current === g && <span className="officer-mark" aria-hidden="true">✓</span>}
           </button>
         );

@@ -1,4 +1,12 @@
-import type { General, Lead } from "@game/shared";
+import { GENERAL, leaderBusy, type CampState, type General, type Lead } from "@game/shared";
+
+/** Lý do ngắn gọn (không kèm tên) để ghi trên thẻ tướng, null là đi được. */
+export function busyNote(camp: CampState, general: General, busy: readonly General[], now: number, pace: number): string | null {
+  const reason = leaderBusy(camp, general, busy, now, pace);
+  if (!reason || !camp.leaders.owned[general]) return reason && "Chưa đi được";
+  const short = reason.replace(`${GENERAL[general].name} `, "").split(",")[0]!.replace(/\.$/, "");
+  return short.charAt(0).toUpperCase() + short.slice(1);
+}
 
 /** Bỏ tướng chính thì phó tướng cũng rời đạo. Không thể kiêm cả hai vị trí. */
 export function assignOfficer(lead: Lead | null, role: "chief" | "deputy", general: General | null): Lead | null {

@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { GENERAL, PAIR_SLOT_MARKS, leaderBusy, ownedLeaders, pairSlots, type General, type Lead } from "@game/shared";
+import { GENERAL, PAIR_SLOT_MARKS, ownedLeaders, pairSlots, type General, type Lead } from "@game/shared";
 import { CloseButton, type Run } from "./common.tsx";
 import { OfficerSlots, type Company } from "./LeaderCards.tsx";
-import { readyLead } from "./officers.ts";
+import { busyNote, readyLead } from "./officers.ts";
 import "./pairCards.css";
 
 const same = (a: Lead | null, b: Lead) => a?.chief === b.chief && a.deputy === b.deputy;
@@ -27,9 +27,11 @@ const PairNames = ({ pair, note }: { pair: Lead; note?: string | null }) => (
 /** Vì sao cặp này chưa đi đủ người được. */
 function pairNote(company: Company, { chief, deputy }: Lead): string | null {
   const { camp, busy, now, pace } = company;
-  const away = (g: General) => !camp.leaders.owned[g] || leaderBusy(camp, g, busy, now, pace) !== null;
-  if (away(chief)) return "Chưa đi được";
-  return deputy && away(deputy) ? "Phó tướng chưa đi được" : null;
+  const away = (g: General) => busyNote(camp, g, busy, now, pace);
+  const main = away(chief);
+  if (main) return main;
+  const second = deputy && away(deputy);
+  return second ? `Phó: ${second.toLowerCase()}` : null;
 }
 
 interface BarProps {

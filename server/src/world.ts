@@ -1,7 +1,7 @@
 import {
   BATTLE, BEAST_REWARD, beastReward, CAMP_VISION, CHUNK, FACTIONS, FOG_CELL, GATHER, GENERAL_LEVEL, MAX_LEVEL, NAVY, ORIGIN, PEOPLE, POINTS, SCOUTS, SITES, START_RADIUS, START_REVEAL, TRAIT, Tile, UNIT_STATS,
   type Toll, AIR, AIR_REFUSAL, SIEGE, drawStock, JOINT, flightRange, isAirborne, ExploredMap, addTroops, armyVision, bestLeader, cargoCount, cargoRoom, retreatPace, shorePower, shoreReach, shoreShooters, soloRole, groundAt, hasTrait, isFleet, leadSide, leaderBusy, nenOf, pathLength, regionAt, rewardWin, seenSoldiers, shareOf, shoreFleet, slowest, squadProblem, OUTPOST, BRANCH, GENERAL, LEADER_NAME, fighters, fullMeter, meterAt, hurtLeaders, isSolo, leadAfter, leaderHp, outpostCost, outpostRefund, squadSpeed, steer, tendWounded, tireArmy, vigorPower, vigorState, VIGOR, vigorRate, type Exertion, healDue, outpostBeds, LEADER_HP, REGIONAL_TRAINING, battleSeconds, cutBattle, BEAST_HEAL_SECONDS, beastSeconds, beastSide, beastTroops, carryPoints, cellKey, countTroops, breatherFor, vigorRecovery, createMarch, fight, fightGroup, gameDay, gatherBonus, homeFaction, isHungry, marchAt, marchPace, nearestFog, newCamp, parseTroop, pay, addMaterial, goodPoints, isMaterial, materialHaul, regionMaterial,
-  PASS, PASS_NAME, BARRIER, FERRY, barrierAt, RELOCATE, MOVE_ORDER, applyFlameRules, applySupply, supply, flameRules, grantView, FLAG, LOOT, MINE, RING, RINGS, DEED_LIMIT, applyCraftRules, campForce, campRow, campScale, craftRules, doneToday, earn, applyEvents, eventSetting, tally, findRegion, marchBoost, marksOf, quirk, worldDay, dropShield, FACES, facePoint, newbieDays, ringAt, safeUntil, takeGems, NEARBY, ALPHA, huntLimitAt, countInner, homeDepth, DEFAULT_TUNING, applyTuning, readTuning, tuning, canPay, isWarLand, settle, starvedFrom, tripMinutes, tripsToBag, rewardBag, wardCapacity, jobTroops,
+  PASS, PASS_NAME, BARRIER, FERRY, barrierAt, RELOCATE, MOVE_ORDER, applyFlameRules, applySupply, supply, flameRules, grantView, aidLeader, FLAG, LOOT, MINE, RING, RINGS, DEED_LIMIT, applyCraftRules, campForce, campRow, campScale, craftRules, doneToday, earn, applyEvents, eventSetting, tally, findRegion, marchBoost, marksOf, quirk, worldDay, dropShield, FACES, facePoint, newbieDays, ringAt, safeUntil, takeGems, NEARBY, ALPHA, huntLimitAt, countInner, homeDepth, DEFAULT_TUNING, applyTuning, readTuning, tuning, canPay, isWarLand, settle, starvedFrom, tripMinutes, tripsToBag, rewardBag, wardCapacity, jobTroops,
   Nickname, type Army, type Bag, battleEnd, type BattleResult, type BattleSide, type CampState, type Cell, type Faction, type FogBlock, type General, type Lead, type Leader, type March, type Motion, type Origin, type OtherEntity, type OwnUnit, type PlayerInfo, type Point,
   localEvent, natureDue, zoneOf,
   type FerryTransfer, type Ring, type Foe, type Ground, type Good, type Goods, type Haul, type Tuning, type Report, type Resource, type ServerMessage, type Troop, type Troops, type UnitKind, LOG_KEEP_DAYS, plunderBag, bagPoints, addBags, RESOURCES, RESOURCE_NAME,
@@ -669,12 +669,18 @@ export class World {
   // ---------------------------------------------------------------- Quảng cáo
 
   /** Mạng quảng cáo đã xác nhận một lượt xem. Mỗi lượt chỉ tính một lần, quá giới hạn ngày thì ghi lại nhưng không cộng. */
-  adViewed(playerId: string, network: string, tx: string): Promise<void> {
+  /** general: tướng người chơi muốn chữa bằng lượt xem này, rỗng là chỉ nhận thưởng. */
+  adViewed(playerId: string, network: string, tx: string, general = ""): Promise<void> {
     const player = this.players.get(playerId);
     if (!player) return Promise.resolve();
     return this.enqueue(player, async () => {
       if (await this.db.selectFrom("ad_views").select("tx").where("network", "=", network).where("tx", "=", tx).executeTakeFirst()) return;
-      await this.change(player, ({ camp, now }) => { grantView(camp, now, this.pace, this.settings.get("quang_cao")); }, {
+      await this.change(player, ({ camp, now }) => {
+        if (!grantView(camp, now, this.pace, this.settings.get("quang_cao"))) return;
+        // Tướng đang ở ngoài hoặc bị bắt thì chỉ nhận thưởng thường.
+        const hurt = (Object.keys(camp.leaders.owned) as General[]).find((g) => g === general);
+        if (hurt && !leadersOut(player).includes(hurt) && camp.leaders.owned[hurt]!.heldUntil <= now) aidLeader(camp, hurt, now);
+      }, {
         why: "quang_cao", detail: { mang: network, ma: tx },
         // Cột flames còn từ lúc quảng cáo tặng Lửa Thiêng, nay luôn là 0. Số tài nguyên được cộng nằm trong sổ của cải.
         write: async (trx) => { await trx.insertInto("ad_views").values({ network, tx, player_id: playerId, flames: 0, at: new Date() }).execute(); },
@@ -2927,7 +2933,7 @@ export class World {
   }
 
   private hasWar(): boolean {
-    if (this.alliances.burning().length || this.sieges.due(Date.now())) return true;
+    if (this.alliances.burning().length || this.sieges.due()) return true;
     for (const player of this.players.values()) {
       for (const { march, army } of player.units.values()) {
         if (march || !army) continue;

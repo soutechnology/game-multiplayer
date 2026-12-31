@@ -214,7 +214,8 @@ export function plunderBag(camp: CampState, room: number): Partial<Bag> {
 export const SIEGE = {
   /** Khung Giờ Chiến: thứ Ba, thứ Năm, Chủ nhật, 19 giờ tới 22 giờ, giờ Việt Nam. */
   weekdays: [0, 2, 4] as readonly number[], fromHour: 19, toHour: 22,
-  noticeHours: 24, leaveHours: 12, perWindow: 3,
+  /** Trận đánh trại mở ngay khi phát lệnh, kéo dài chừng này giờ. Mất trại thì bị chiếm chừng holdHours giờ. */
+  fightHours: 3, holdHours: 24, atOnce: 3,
   /** Không tuyên chiến được với trại kém mình quá chừng này Bậc Trại. */
   marksGap: 12,
   shieldHours: 48, truceDays: 3, exileHours: 72, razeGapDays: 14, absentHours: 72,
@@ -231,18 +232,6 @@ export const SIEGE = {
 
 export const FACES = [{ name: "Mặt tây", at: [-4, 0] }, { name: "Mặt nam", at: [0, 4] }, { name: "Mặt đông", at: [4, 0] }] as const;
 export const facePoint = (camp: { x: number; y: number }, face: number): [number, number] => [camp.x + FACES[face]!.at[0], camp.y + FACES[face]!.at[1]];
-
-/** Khung Giờ Chiến đầu tiên mở từ `after` trở đi. Chơi thử nhanh thì ngày của game ngắn lại, nên khung cũng tới sớm và ngắn theo. */
-export function nextWindow(after: number, pace = 1): { opensAt: number; closesAt: number } {
-  const real = (game: number) => Math.ceil(game / pace - 7 * HOUR);
-  const game = (after + 7 * HOUR) * pace;
-  for (let d = Math.floor(game / DAY); ; d++) {
-    // Ngày 0 của lịch máy tính là thứ Năm.
-    if (!SIEGE.weekdays.includes((d + 4) % 7)) continue;
-    const opensAt = real(d * DAY + SIEGE.fromHour * HOUR);
-    if (opensAt >= after) return { opensAt, closesAt: real(d * DAY + SIEGE.toHour * HOUR) };
-  }
-}
 
 const RAM: Partial<Record<string, number>> = { quang_lua: 3, bay_ho: 2 };
 /** Độ bền của rào, tính bằng số lính phá được nó trong một lượt. Chưa dựng Hàng Rào Trại thì vẫn còn bờ đất. */
@@ -293,7 +282,7 @@ export interface SiegeView {
   owner: { id: string; name: string }; by: AllyBrief;
   /** Mình đứng về phía nào. */
   mine: "owner" | "by";
-  leaveUntil: number; opensAt: number; closesAt: number;
+  closesAt: number;
   raze: boolean; faces: FaceView[];
   /** Lời xin đầu hàng đang chờ trả lời, và những lời đã bị từ chối. */
   plea: Plea | null; refused: Plea[];
