@@ -50,6 +50,7 @@
 @media (min-width: 900px) { .honor { grid-column: 1; grid-column: span 2; } .latest { grid-column: 1 / -1; } }
 
 .ah-face { flex: none; display: grid; place-items: center; width: 52px; height: 58px; padding-bottom: 6px; color: #fff6de; background: linear-gradient(160deg, var(--ally), #24170e); clip-path: polygon(50% 0, 100% 14%, 100% 62%, 50% 100%, 0 62%, 0 14%); font: 400 24px/1 var(--ten); text-shadow: 0 2px 2px #000; }
+.ah-badge { flex: none; width: 76px; height: 76px; object-fit: contain; filter: drop-shadow(0 5px 4px rgb(0 0 0 / 0.65)); }
 .podium { display: flex; justify-content: center; align-items: flex-end; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .podium li { flex: 0 1 180px; display: grid; justify-items: center; gap: 4px; min-width: 0; text-align: center; }
 .podium strong { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
@@ -58,7 +59,8 @@
 .podium .p1 { order: 2; } .podium .p1 > div { height: 96px; background: linear-gradient(#ffe08a, #c8902a); }
 .podium .p2 { order: 1; } .podium .p2 > div { background: linear-gradient(#eef3f6, #9aa8b2); }
 .podium .p3 { order: 3; } .podium .p3 > div { height: 66px; background: linear-gradient(#f0bd8e, #a8693a); }
-.podium .p1 .ah-face { scale: 1.15; margin-bottom: 4px; box-shadow: none; filter: drop-shadow(0 0 10px #ffc857); }
+.podium .ah-badge { width: min(100%, 84px); height: auto; aspect-ratio: 1; }
+.podium .p1 .ah-badge { width: min(100%, 112px); filter: drop-shadow(0 0 12px rgb(255 190 70 / 0.75)); }
 
 /* Thứ bậc */
 .ranks { display: grid; gap: 18px; }
@@ -69,12 +71,12 @@
 .portraits { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
 .ally-hall button.portrait { flex-direction: column; gap: 3px; width: 150px; padding: 12px 6px 10px; border-radius: 14px; color: var(--ink); background: var(--slab); box-shadow: 0 0 0 2px var(--gold), 0 8px 16px rgb(0 0 0 / 0.45); line-height: 1.25; }
 .portrait strong { max-width: 100%; overflow-wrap: anywhere; } .portrait b { display: flex; align-items: center; gap: 4px; color: #ffc857; } .portrait small { color: var(--muted); font-size: 12px; }
-.portrait .ah-face { position: relative; }
-.portrait.away .ah-face { filter: grayscale(0.85) brightness(0.75); }
+.portrait .ah-badge { width: 84px; height: 84px; }
+.portrait.away .ah-badge { filter: grayscale(0.85) brightness(0.75); }
 .portrait:not(.away)::after { content: "Đang chơi"; padding: 0 8px; border-radius: 10px; background: #1f5a22; font-size: 11px; }
 .ally-hall button.portrait[aria-expanded="true"] { box-shadow: 0 0 0 3px #ffe9a8, 0 0 20px #ff9a20; }
 .tier.chu button.portrait { width: 200px; background: linear-gradient(rgb(120 80 20 / 0.95), rgb(30 19 12 / 0.95)); box-shadow: 0 0 0 3px #ffc857, 0 0 24px rgb(255 180 60 / 0.5); }
-.tier.chu .ah-face { width: 70px; height: 78px; font-size: 34px; }
+.tier.chu button.portrait .ah-badge { width: 128px; height: 128px; }
 .drawer { position: sticky; bottom: -8px; z-index: 2; display: grid; gap: 8px; padding: 12px; border-radius: 14px; background: #24170e; box-shadow: 0 0 0 2px #ffc857, 0 -8px 24px rgb(0 0 0 / 0.6); text-align: center; }
 .applicant { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-top: 1px solid rgb(200 154 85 / 0.3); }
 .applicant > div { display: grid; flex: 1; min-width: 0; } .applicant small { color: var(--muted); font-size: 13px; } .applicant > .ah-figure { flex: none; text-align: right; }

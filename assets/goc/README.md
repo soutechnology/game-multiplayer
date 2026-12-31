@@ -31,6 +31,7 @@ Không dùng máy lệnh thì mở file trên trang GitHub rồi bấm nút tả
 | `tranh/vuc/` | Đá bờ, mặt nước và khí độc của Vực Độc. Gói bằng `art/flux/goi_vuc.py` | `assets/canh/vuc*` |
 | `tranh/chon-the-gioi/` | Năm hòn đảo làm thẻ thế giới và dải biển đầu bảng chọn, vẽ bằng `tranh/ve.py` kèm `assets/web/xuat_quan.webp` làm mẫu | `assets/web/the_gioi_*.webp` |
 | `tranh/vat-pham/` | 13 vật phẩm | `assets/hinh/`, `assets/bieu_tuong/` |
+| `tranh/bac-lien-minh/` | Hình năm bậc trong liên minh và ba hạng đầu, kèm câu lệnh vẽ. Gói bằng `art/flux/goi_bac_lm.py` | `assets/web/bac_lm_*.webp` |
 | `tranh/trang-bi/` | 9 món trang bị của tướng, hình tĩnh. Gói bằng `art/flux/goi_trang_bi.py` | `assets/trang_bi/` |
 | `tranh/xin-loi/` | Hai tướng cúi đầu tạ lỗi ở màn bảo trì, kèm câu lệnh vẽ. Tách nền bằng `art/flux/tach_nen.py` | `assets/web/xin_loi_*.webp` |
 | `tranh/chon-phe/` | Cảnh năm phe ở trang chọn phe, `*_trong` là cảnh không có người để đặt tướng 3D lên | `assets/web/phe_*` |
