@@ -37,13 +37,6 @@ export function Gallery() {
   const step = (by: number) => setOpen((o) => o && { set: o.set, at: (o.at + by + SETS[o.set]!.shots.length) % SETS[o.set]!.shots.length });
   return (
     <>
-      <section className="band">
-        <h2>Phim mở màn</h2>
-        <video className="film" controls preload="none" poster="/web/bia_chinh.webp" playsInline>
-          <source src="/web/intro_nho.mp4" media="(max-width: 900px)" type="video/mp4" />
-          <source src="/web/intro.mp4" type="video/mp4" />
-        </video>
-      </section>
       {SETS.map((set, s) => (
         <section key={set.name} className={`band ${s % 2 ? "" : "alt"}`}>
           <h2>{set.name}</h2>

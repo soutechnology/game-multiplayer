@@ -14,7 +14,7 @@ const PAGES: Record<SitePage, { title: string; lead: string; scene: string; body
   "#binh-linh": { title: "Binh lính", lead: "Bộ binh, thuyền chiến, quân bay, và những thứ bạn phải đối đầu.", scene: "/web/nen_song.webp", body: () => <section className="band"><Army /></section> },
   "#loi-choi": { title: "Lối chơi", lead: "Dẫn một trại nhỏ trên lục địa vừa nổi lên khỏi mặt nước, nuôi nó lớn rồi cùng liên minh đi tranh vùng giữa.", scene: "/web/phe_lam_uoc_trong.webp", body: () => <Play /> },
   "#vat-pham": { title: "Sổ vật phẩm", lead: "Tài nguyên, vật liệu, trang bị cho tướng và đồ quý.", scene: "/web/nen_ban.webp", body: () => <Items /> },
-  "#thu-vien": { title: "Thư viện", lead: "Phim, tranh và ảnh từ lục địa.", scene: "/web/nen_day.webp", body: () => <Gallery /> },
+  "#thu-vien": { title: "Thư viện", lead: "Tranh và ảnh từ lục địa.", scene: "/web/nen_day.webp", body: () => <Gallery /> },
 };
 
 /** Các trang đọc thêm. Tải riêng, chỉ khi người ta bấm vào. */
