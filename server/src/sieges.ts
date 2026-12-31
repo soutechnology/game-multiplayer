@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import {
   isOfficer,
-  FACES, GENERAL_LEVEL, LEADER_NAME, RESOURCES, RESOURCE_NAME, SIEGE, SURRENDER, addTroops, breachSeconds, captureLeader, campRow, freeLeaders, isFlyer, isRegional, isShip, leadSide, countTroops, dropShield, isWarLand, marksOf, nextWindow, parseTroop, pay, razeCamp, safeUntil, wallLeft, wallStrength,
+  FACES, GENERAL_LEVEL, LEADER_NAME, RESOURCES, RESOURCE_NAME, SIEGE, SURRENDER, addTroops, breachSeconds, captureLeader, campRow, freeLeaders, isFlyer, isRegional, isShip, leadSide, countTroops, dropShield, isWarLand, marksOf, parseTroop, pay, razeCamp, safeUntil, wallLeft, wallStrength,
   type Bag, type CampState, type Command, type FaceView, type Plea, type SiegeView, type Troop, type Troops,
 } from "@game/shared";
 import type { Transaction } from "kysely";
@@ -22,11 +22,11 @@ interface Face { left: number; since: number | null; until: number | null }
 export interface StoredSiege {
   /** occupied: trại đã bị chiếm, bên tuyên chiến giữ và bên chủ trại đánh để giải vây. */
   stage: SiegeView["stage"];
-  leaveUntil: number; opensAt: number; closesAt: number;
+  closesAt: number;
   raze: boolean;
-  /** Khung Giờ Chiến này đã được báo mở. */
+  /** Trận này đã qua nhịp đầu tiên. */
   begun: boolean;
-  /** Số đội trong trại đã tự ra giữ rào trong khung này. */
+  /** Số đội trong trại đã tự ra giữ rào trong trận này. */
   guards: number;
   /** Những người bên tuyên chiến đã góp quân, để chia của. */
   fighters: string[];
@@ -48,7 +48,7 @@ const scars = (siege: Siege, now: number): number[] => siege.faces.map((f) => Ma
 const name = (player: Player) => `trại của ${player.name}`;
 
 /**
- * Vây trại ở vùng giữa: tuyên chiến, đánh trong Giờ Chiến, chiếm đóng, giải vây và hủy trại.
+ * Vây trại ở vùng giữa: phát lệnh đánh là đánh ngay, chiếm đóng, giải vây và hủy trại.
  * Mọi thay đổi chạy lần lượt trong World.inCouncil: ghi vào cơ sở dữ liệu rồi mới đổi bộ nhớ.
  */
 export class Sieges {
@@ -61,9 +61,15 @@ export class Sieges {
 
   async load(): Promise<void> {
     for (const { id, owner_id, alliance_id, body } of await this.world.db.selectFrom("sieges").selectAll().execute()) {
+      // Cuộc vây lưu từ thời còn hẹn giờ mà chưa tới giờ thì đánh luôn.
+      const { opensAt } = body as { opensAt?: number };
+      const now = Date.now();
+      if (opensAt !== undefined && opensAt > now) body.closesAt = now + this.span(body.stage === "declared" ? SIEGE.fightHours : SIEGE.holdHours);
       this.all.set(id, { ...body, plea: body.plea ?? null, refused: body.refused ?? [], id, owner: owner_id, ally: alliance_id, front: FACES.map(() => null) });
     }
   }
+
+  private span = (hours: number): number => (hours * HOUR) / this.world.pace;
 
   // ---------------------------------------------------------------- Tra cứu
 
@@ -81,8 +87,8 @@ export class Sieges {
   private holder = (siege: Siege): Side => (siege.stage === "declared" ? "owner" : "by");
   private owner = (siege: Siege): Player => this.world.players.get(siege.owner)!;
 
-  /** Có cuộc vây nào đang trong Giờ Chiến hoặc tới hạn phải xử lý. */
-  due = (now: number) => [...this.all.values()].some((s) => s.opensAt <= now);
+  /** Còn cuộc vây nào phải xử lý. */
+  due = () => this.all.size > 0;
 
   /** Kiểm tra một đạo có được tới mặt này không, trả về phe của đạo đó. */
   join(player: Player, siegeId: string, face: number): { siege: Siege; side: Side } {
@@ -117,7 +123,6 @@ export class Sieges {
     return this.world.councilCommand(playerId, command.id, (player) => {
       switch (command.t) {
         case "siegeDeclare": return this.declare(player, command.player, command.id);
-        case "siegeLeave": return this.leave(player, command.id);
         case "siegeRaze": return this.order(player, command.siege, command.on, command.id);
         case "siegeRelease": return this.release(player, command.siege, command.id);
         case "siegePlea": return this.plead(player, command.how, command.id);
@@ -150,11 +155,10 @@ export class Sieges {
     if (this.of(targetId)) throw new CommandError("Trại này đang bị vây rồi.");
     if ((war.truces[ally.id] ?? 0) > now) throw new CommandError(`Liên minh bạn vừa đánh trại này, phải chờ đủ ${SIEGE.truceDays} ngày.`);
     if (marksOf(player.state) - marksOf(target.state) > SIEGE.marksGap) throw new CommandError(`Không tuyên chiến được với trại kém mình quá ${SIEGE.marksGap} Bậc Trại.`);
-    const window = nextWindow(now + (SIEGE.noticeHours * HOUR) / pace, pace);
-    if ([...this.all.values()].filter((s) => s.ally === ally.id && s.opensAt === window.opensAt).length >= SIEGE.perWindow) throw new CommandError(`Mỗi Giờ Chiến liên minh chỉ đánh được ${SIEGE.perWindow} trại.`);
+        if ([...this.all.values()].filter((s) => s.ally === ally.id && s.stage === "declared").length >= SIEGE.atOnce) throw new CommandError(`Liên minh chỉ đánh cùng lúc được ${SIEGE.atOnce} trại.`);
 
     const siege: Siege = {
-      id: randomUUID(), owner: targetId, ally: ally.id, stage: "declared", leaveUntil: now + (SIEGE.leaveHours * HOUR) / pace, ...window,
+      id: randomUUID(), owner: targetId, ally: ally.id, stage: "declared", closesAt: now + this.span(SIEGE.fightHours),
       raze: false, begun: false, guards: 0, fighters: [], faces: freshFaces(war.walls), plea: null, refused: [], front: FACES.map(() => null),
     };
     await this.world.holding([player], () => this.world.changeMany([player], ([draft]) => dropShield(draft!.camp.war, draft!.now), {
@@ -162,14 +166,7 @@ export class Sieges {
     }));
     this.all.set(siege.id, siege);
     target.version++;
-    await this.tell(siege, `${ally.name} đã tuyên chiến với ${name(target)}.`, `[${ally.tag}] ${ally.name} đã tuyên chiến với trại của bạn. Bạn có ${SIEGE.leaveHours} giờ để dời về vùng nhà, hoặc gọi liên minh tới giữ trại.`);
-  }
-
-  private async leave(player: Player, commandId: string): Promise<void> {
-    const siege = this.of(player.id);
-    if (!siege) throw new CommandError("Trại của bạn không bị vây.");
-    if (siege.stage !== "declared" || siege.leaveUntil <= Date.now()) throw new CommandError("Đã quá giờ rút. Bây giờ phải giữ trại.");
-    await this.withdraw(siege, `Chủ trại đã bỏ chỗ. ${capital(name(player))} dời về vùng nhà.`, (tx) => this.log(tx, player, commandId));
+    await this.tell(siege, `${ally.name} đang đánh ${name(target)}.`, `[${ally.tag}] ${ally.name} đang đánh trại của bạn. Đưa quân ra giữ hoặc gọi liên minh tới ngay.`);
   }
 
   private occupying(player: Player, siegeId: string): Siege {
@@ -184,7 +181,7 @@ export class Sieges {
     await this.record({ ...siege, raze: on }, player, commandId);
     if (siege.raze === on) return;
     siege.raze = on;
-    await this.tell(siege, on ? `${player.name} ra lệnh hủy ${name(this.owner(siege))}. Hết Giờ Chiến tới mà không ai giải vây thì trại bị hủy.` : `${player.name} đã bỏ lệnh hủy ${name(this.owner(siege))}.`);
+    await this.tell(siege, on ? `${player.name} ra lệnh hủy ${name(this.owner(siege))}. Hết giờ chiếm mà không ai giải vây thì trại bị hủy.` : `${player.name} đã bỏ lệnh hủy ${name(this.owner(siege))}.`);
   }
 
   private async release(player: Player, siegeId: string, commandId: string): Promise<void> {
@@ -192,16 +189,15 @@ export class Sieges {
     await this.withdraw(siege, `${player.name} đã thả ${name(this.owner(siege))} về vùng nhà.`, (tx) => this.log(tx, player, commandId));
   }
 
-  /** Xin trước Giờ Chiến để bên kia có đủ thời gian trả lời. Mỗi cách chỉ bị từ chối một lần. */
+  /** Xin được tới khi hết giờ chiếm. Mỗi cách chỉ bị từ chối một lần. */
   private async plead(player: Player, how: Plea, commandId: string): Promise<void> {
     const siege = this.of(player.id);
     if (!siege || siege.stage !== "occupied") throw new CommandError("Trại của bạn không bị chiếm.");
-    if (Date.now() >= siege.opensAt) throw new CommandError("Đã vào Giờ Chiến, không xin đầu hàng được nữa.");
     if (siege.refused.includes(how)) throw new CommandError("Bên kia đã từ chối lời xin này.");
     if (siege.plea === how) return this.record(siege, player, commandId);
     await this.record({ ...siege, plea: how }, player, commandId);
     siege.plea = how;
-    await this.tell(siege, `${player.name} xin đầu hàng, ${how === "rut" ? "dời về vùng nhà" : `ở lại và nộp cống ${SURRENDER.days} ngày`}. Minh chủ hoặc Phó minh chủ bên chiếm trại trả lời được. Hết Giờ Chiến mà không trả lời thì coi như đồng ý.`);
+    await this.tell(siege, `${player.name} xin đầu hàng, ${how === "rut" ? "dời về vùng nhà" : `ở lại và nộp cống ${SURRENDER.days} ngày`}. Minh chủ hoặc Phó minh chủ bên chiếm trại trả lời được. Hết giờ chiếm mà không trả lời thì coi như đồng ý.`);
   }
 
   private async answer(player: Player, siegeId: string, yes: boolean, commandId: string): Promise<void> {
@@ -239,19 +235,19 @@ export class Sieges {
     for (const siege of [...this.all.values()]) {
       if (this.world.alliances.friendly(siege.ally, this.world.alliances.of(siege.owner)?.id)) await this.spare(siege, `Hai bên đã về một phía, cuộc vây ${name(this.owner(siege))} dừng lại.`, undefined, undefined, false);
       else if (now >= siege.closesAt) await this.close(siege);
-      else if (now >= siege.opensAt) await this.press(siege, now);
+      else await this.press(siege, now);
     }
   }
 
   private async close(siege: Siege): Promise<void> {
     const owner = this.owner(siege);
-    if (siege.stage === "declared") return this.spare(siege, `Hết Giờ Chiến, ${name(owner)} vẫn đứng vững.`);
+    if (siege.stage === "declared") return this.spare(siege, `Hết giờ đánh, ${name(owner)} vẫn đứng vững.`);
     if (siege.plea) return this.surrender(siege, siege.plea);
     if (siege.raze) return this.raze(siege);
     return this.withdraw(siege, `Hết thời gian chiếm đóng, ${name(owner)} dời về vùng nhà.`);
   }
 
-  /** Một nhịp trong Giờ Chiến: ghép trận ở từng mặt, rồi phá mặt nào không còn ai giữ. */
+  /** Một nhịp của trận: ghép trận ở từng mặt, rồi phá mặt nào không còn ai giữ. */
   private async press(siege: Siege, now: number): Promise<void> {
     const owner = this.owner(siege);
     if (!siege.begun) {
@@ -261,7 +257,6 @@ export class Sieges {
       siege.begun = true;
       siege.guards = 0;
       await this.save(siege);
-      await this.tell(siege, `Giờ Chiến đã mở ở ${name(owner)}.`);
     }
     const holder = this.holder(siege);
     for (const [i, face] of siege.faces.entries()) {
@@ -326,7 +321,7 @@ export class Sieges {
     const { world } = this;
     const owner = this.owner(siege);
     if (siege.stage === "occupied") return this.spare(siege, `Đã giải vây được ${name(owner)}.`);
-    const next: Siege = { ...siege, ...nextWindow(siege.closesAt, world.pace), stage: "occupied", begun: false, guards: 0, faces: freshFaces(), front: FACES.map(() => null) };
+    const next: Siege = { ...siege, closesAt: Date.now() + this.span(SIEGE.holdHours), stage: "occupied", begun: false, guards: 0, faces: freshFaces(), front: FACES.map(() => null) };
     await world.holding([owner], () => world.changeMany([owner], ([draft]) => {
       const { camp, now, reports } = draft!;
       camp.war.occupied = true;
@@ -338,14 +333,14 @@ export class Sieges {
     owner.version++;
     for (const face of FACES.keys()) {
       for (const [player, unit] of this.at(siege, face, "owner")) {
-        if (unit.army!.task.kind === "camp" && !unit.march) await world.sendHome(player, unit, "Trại đã mất. Quân đang quay về, chờ Giờ Chiến tới để giải vây.");
+        if (unit.army!.task.kind === "camp" && !unit.march) await world.sendHome(player, unit, "Trại đã mất. Quân đang quay về, gửi lại để giải vây.");
       }
     }
-    await this.tell(siege, `${capital(name(owner))} đã bị chiếm. Hết Giờ Chiến tới mà chưa giải vây được thì phải bỏ chỗ này.`,
-      "Trại của bạn đã bị chiếm. Bãi sản xuất chỉ còn một nửa, không xây và luyện được. Phá hai mặt trong Giờ Chiến tới để giải vây.");
+    await this.tell(siege, `${capital(name(owner))} đã bị chiếm. Sau ${SIEGE.holdHours} giờ mà chưa giải vây được thì phải bỏ chỗ này.`,
+      "Trại của bạn đã bị chiếm. Bãi sản xuất chỉ còn một nửa, không xây và luyện được. Phá hai mặt trước khi hết giờ chiếm để giải vây.");
   }
 
-  /** Trại được yên: có khiên, và liên minh vừa đánh phải chờ mấy ngày mới tuyên chiến lại được. */
+  /** Trại được yên: có khiên, và liên minh vừa đánh phải chờ mấy ngày mới đánh lại được. */
   private async spare(siege: Siege, text: string, write?: (tx: Transaction<Database>) => Promise<void>, written?: () => void, guarded = true): Promise<void> {
     const { world } = this;
     const owner = this.owner(siege);
@@ -463,11 +458,11 @@ export class Sieges {
   }
 
   private view(siege: Siege, faces: FaceView[], mine: Side, viewer: Player): SiegeView {
-    const { id, stage, leaveUntil, opensAt, closesAt, raze, plea, refused } = siege;
+    const { id, stage, closesAt, raze, plea, refused } = siege;
     const owner = this.owner(siege);
     const ally = this.world.alliances.byId(siege.ally)!;
     return {
-      id, ...(viewer.explored.hasTile(owner.camp.x, owner.camp.y) && owner.camp), stage, mine, leaveUntil, opensAt, closesAt, raze, plea, refused, faces, owner: { id: owner.id, name: owner.name },
+      id, ...(viewer.explored.hasTile(owner.camp.x, owner.camp.y) && owner.camp), stage, mine, closesAt, raze, plea, refused, faces, owner: { id: owner.id, name: owner.name },
       by: { id: ally.id, name: ally.name, tag: ally.tag, color: ally.color, faction: ally.faction, emblem: ally.emblem },
     };
   }

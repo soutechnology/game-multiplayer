@@ -2927,7 +2927,7 @@ export class World {
   }
 
   private hasWar(): boolean {
-    if (this.alliances.burning().length || this.sieges.due(Date.now())) return true;
+    if (this.alliances.burning().length || this.sieges.due()) return true;
     for (const player of this.players.values()) {
       for (const { march, army } of player.units.values()) {
         if (march || !army) continue;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  BUILDINGS, GEMS, LOOT, SETTINGS, SIEGE, breachSeconds, campRow, dropShield, gatherBonus, levelRow, maxSize, minePoints, newCamp, newbieDays, nextWindow, bagPoints, ratesPerHour, razeCamp, ringAt, safeStock, safeUntil, takeGems, plunderBag, upgradeBlocked, upgradePrice, vaultHold, VAULT, POINTS,
+  BUILDINGS, GEMS, LOOT, SETTINGS, SIEGE, breachSeconds, campRow, dropShield, gatherBonus, levelRow, maxSize, minePoints, newCamp, newbieDays, bagPoints, ratesPerHour, razeCamp, ringAt, safeStock, safeUntil, takeGems, plunderBag, upgradeBlocked, upgradePrice, vaultHold, VAULT, POINTS,
 } from "../src/index.ts";
 
 const HOUR = 3_600_000;
@@ -53,24 +53,6 @@ describe("bảo vệ người mới", () => {
 });
 
 describe("vây trại", () => {
-  it("Giờ Chiến là 19 đến 22 giờ Việt Nam, thứ Ba, thứ Năm và Chủ nhật", () => {
-    let at = T0;
-    const days = [];
-    for (let i = 0; i < 3; i++) {
-      const { opensAt, closesAt } = nextWindow(at);
-      const local = new Date(opensAt + 7 * HOUR);
-      expect(local.getUTCHours()).toBe(19);
-      expect(closesAt - opensAt).toBe(3 * HOUR);
-      days.push(local.getUTCDay());
-      at = closesAt;
-    }
-    expect(days.sort()).toEqual([0, 2, 4]);
-    // Chơi thử nhanh thì khung tới sớm và ngắn theo cùng tỷ lệ.
-    const fast = nextWindow(T0, 60);
-    expect(fast.opensAt - T0).toBeLessThan((3 * DAY) / 60);
-    expect((fast.closesAt - fast.opensAt) / HOUR).toBeCloseTo(3 / 60, 3);
-  });
-
   it("một đạo đầy phá rào cùng cấp trong hai phút rưỡi, quân ít thì lâu hơn", () => {
     const { capacity } = levelRow(10);
     expect(breachSeconds({ "vach_da:1": capacity }, capacity, 1)).toBeCloseTo(SIEGE.wallBeats * SIEGE.beatSeconds);

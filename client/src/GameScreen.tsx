@@ -55,7 +55,7 @@ import { SearchIcon, SearchPanel, type Finding } from "./ui/SearchPanel.tsx";
 import { SettingsPanel } from "./ui/SettingsPanel.tsx";
 import { Speech } from "./ui/Speech.tsx";
 import { BandCard, CartCard, MealQuestion, RegionCard } from "./ui/SpiralCards.tsx";
-import { DeclareCard, LeaveButton, SiegeBanner, SiegePanel, holding, middleWarning } from "./ui/SiegeCards.tsx";
+import { DeclareCard, SiegeBanner, SiegePanel, holding, middleWarning } from "./ui/SiegeCards.tsx";
 import { SHORE_HINT } from "./ui/shore.ts";
 import { AlarmBanner, FlagInfo, LandActions, OtherInfo, activeAlarms, canPlant, flagStance, friendly } from "./ui/WarCards.tsx";
 import { magnified } from "./show.ts";
@@ -727,7 +727,7 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
         <div className="map-updates">
           <div className="cards" aria-label="Thông báo trên bản đồ">
             {besieged && <SiegeBanner siege={besieged} now={now} onShow={() => lookAtSiege(besieged)} />}
-            {sieges.filter((s) => s.mine === "by" && ((now >= s.opensAt && now < s.closesAt) || units.some((u) => u.army?.task.kind === "camp" && u.army.task.siege === s.id))).map((s) => <SiegeBanner key={s.id} siege={s} now={now} onShow={() => lookAtSiege(s)} />)}
+            {sieges.filter((s) => s.mine === "by" && (now < s.closesAt || units.some((u) => u.army?.task.kind === "camp" && u.army.task.siege === s.id))).map((s) => <SiegeBanner key={s.id} siege={s} now={now} onShow={() => lookAtSiege(s)} />)}
             {ally && isOfficer(ally.rank) && sieges.filter((s) => s.mine === "by" && s.plea).map((s) => (
               <div key={s.id} className="alarm" role="status"><span>{s.owner.name} xin đầu hàng, đang chờ bạn trả lời.</span><button onClick={() => lookAtSiege(s)}>Trả lời</button></div>
             ))}
@@ -1029,7 +1029,6 @@ function TargetCard({ spiral, passes, seasonEndsAt, rings, target, site, flag, c
       <div className="target war at-siege">
         <header><h2>{siege.owner.id !== player.id ? `Trại của ${siege.owner.name}` : siege.stage === "occupied" ? "Trại của bạn đang bị chiếm" : "Trại của bạn đang bị vây"}</h2><CloseButton onClick={onClose} /></header>
         {battle}
-        {siege.owner.id === player.id && <LeaveButton siege={siege} now={now} pace={pace} run={run} />}
       </div>
     );
   }
@@ -1060,7 +1059,7 @@ function TargetCard({ spiral, passes, seasonEndsAt, rings, target, site, flag, c
       <div className={`target at-foe ${siege ? "war" : ""}`}>
         <header><h2>{other.kind === "camp" ? "Trại" : other.kind === "ferry" ? "Thuyền chở quân" : afloat ? "Thuyền" : aloft ? "Quân bay" : "Quân"} của {name}</h2><CloseButton onClick={onClose} /></header>
         <OtherInfo other={other} ally={ally} camp={camp} player={player} run={run} />
-        {battle ?? <DeclareCard tribute={tributes.find((t) => `camp:${t.payer.id}` === other.id || (t.payer.id === player.id && t.to.tag === other.tag)) ?? null} other={other} ally={ally} camp={camp} player={player} now={now} pace={pace} run={run} />}
+        {battle ?? <DeclareCard tribute={tributes.find((t) => `camp:${t.payer.id}` === other.id || (t.payer.id === player.id && t.to.tag === other.tag)) ?? null} other={other} ally={ally} camp={camp} player={player} now={now} run={run} />}
         {other.kind === "camp" && !siege && !friendly(other.tag, ally) && isWarLand(other.x, other.y) && (other.camp?.safeUntil ?? 0) <= now && other.camp?.siege == null && <>
           <p className="muted">Cướp trại: thắng đội giữ trại thì lính khiêng về phần của cải nằm ngoài Hố Trữ, được bao nhiêu tùy sức chở. Đánh liên tiếp được. Đi cướp thì mất khiên và bảo vệ người mới.</p>
           <button className="primary" onClick={() => onDispatch({ title: `Cướp trại của ${name}`, plunder: other.id.slice("camp:".length), grounded: true, attacking: true, crew: ids(waiting) })}><Icon name="tan_cong" />Chọn quân đi cướp trại</button>
