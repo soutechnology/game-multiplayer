@@ -1,7 +1,7 @@
 import { useContext, useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import {
-  ALLIANCE, ALLY_RANKS, FACTION_NAME, GOODS, GOOD_NAME, ALLY_LINE, ALLY_LINES, ALLY_MAX_LEVEL, BRANCH, EMBLEM_COUNT, FLAG, HELP, POINTS, PROFILE, RANK_LEVEL, RANK_NAME, RANK_USE, RESOURCES, RESOURCE_NAME, MERIT, OATH, OATHS, OATH_MAX, gameDay, oathBlocked, oathCap, oathPrice,
+  ALLIANCE, ALLY_RANKS, FACTION_NAME, GOODS, GOOD_NAME, ALLY_LINE, ALLY_LINES, ALLY_MAX_LEVEL, BRANCH, EMBLEM_COUNT, FLAG, HELP, PROFILE, RANK_LEVEL, RANK_NAME, RANK_USE, RESOURCES, RESOURCE_NAME, MERIT, OATH, OATHS, OATH_MAX, gameDay, oathBlocked, oathCap, oathPrice,
   allyPrice, allyLevel, canKick, canPay, canPromote, canRecruit, cssColor, helpsLeft, toHelp, isOfficer, isWarLand, labelProblem, marksOf, maxFlags,
   type AllyBrief, type AllyListing, type AllyMember, type AllyNews, type AllyState, type Bag, type Goods, type CampState, type FlagView, type PlayerInfo,
 } from "@game/shared";
@@ -386,7 +386,7 @@ function Contribution({ ally, player, camp, run }: PageProps) {
       <p className="hint">Kho chung dùng để nghiên cứu và cắm cờ. Tài nguyên góp vào không rút ra được.</p>
       <div className="vault-cols">
         <div className="ah-slab">
-          <BagForm camp={camp} limit={Infinity} title="Góp vào kho" action="Góp" hint="Góp bao nhiêu tùy lòng hảo tâm, không giới hạn mỗi ngày." onSend={(bag) => run({ t: "allyGive", bag })} />
+          <BagForm camp={camp} title="Góp vào kho" action="Góp" hint="Góp bao nhiêu tùy lòng hảo tâm, không giới hạn mỗi ngày." onSend={(bag) => run({ t: "allyGive", bag })} />
         </div>
         <section className="ah-slab">
           <h3>Bảng cống hiến</h3>
@@ -593,31 +593,31 @@ export function Confirm({ text, onYes }: { text: ReactNode; onYes: () => void })
 }
 
 /** Gửi tài nguyên cho đồng minh, hoặc nói rõ vì sao chưa gửi được. */
-export function AidForm({ ally: { aidRules: { trips, fee, marks } }, camp, to, run, onBack }: { ally: AllyState; camp: CampState; to: AllyMember; run: Run; onBack: () => void }) {
-  const blocked = trips === 0 ? "Máy chủ này đang tắt viện trợ." : marksOf(camp) < marks ? `Từ Bậc Trại ${marks} mới gửi viện trợ được. Bạn đang ở Bậc Trại ${marksOf(camp)}.` : null;
+export function AidForm({ ally: { aidRules: { bat, fee, marks } }, camp, to, run, onBack }: { ally: AllyState; camp: CampState; to: AllyMember; run: Run; onBack: () => void }) {
+  const blocked = !bat ? "Máy chủ này đang tắt viện trợ." : marksOf(camp) < marks ? `Từ Bậc Trại ${marks} mới gửi viện trợ được. Bạn đang ở Bậc Trại ${marksOf(camp)}.` : null;
   if (blocked) return <div className="block"><p className="warn">{blocked}</p><button onClick={onBack}>Quay lại</button></div>;
   return (
     <BagForm
-      camp={camp} limit={Infinity} title={`Gửi tài nguyên cho ${to.name}`} action="Gửi đi"
-      hint={`Dọc đường hao ${(fee * 100).toLocaleString("vi-VN", { maximumFractionDigits: 1 })}%. Mỗi người nhận được tối đa ${trips.toLocaleString("vi-VN")} chuyến mỗi ngày.`}
+      camp={camp} title={`Gửi tài nguyên cho ${to.name}`} action="Gửi đi"
+      hint={`Gửi bao nhiêu cũng được. Dọc đường hao ${(fee * 100).toLocaleString("vi-VN", { maximumFractionDigits: 1 })}%.`}
+      note={(bag) => `${to.name} sẽ nhận: ${listBag(Object.fromEntries(RESOURCES.flatMap((r) => (bag[r] ? [[r, Math.floor(bag[r] * (1 - fee))]] : []))))}.`}
       onSend={(bag) => run({ t: "allyAid", player: to.id, bag })} onBack={onBack}
     />
   );
 }
 
-export function BagForm({ camp, limit, title, hint, action, onSend, onBack }: {
-  camp: CampState; limit: number; title: string; hint: string; action: string; onSend: (bag: Partial<Bag>) => Promise<boolean>; onBack?: () => void;
+export function BagForm({ camp, title, hint, note, action, onSend, onBack }: {
+  camp: CampState; title: string; hint: string; note?: (bag: Partial<Bag>) => string; action: string; onSend: (bag: Partial<Bag>) => Promise<boolean>; onBack?: () => void;
 }) {
   const [bag, setBag] = useState<Partial<Bag>>({});
   const [busy, setBusy] = useState(false);
-  const used = RESOURCES.reduce((n, r) => n + (bag[r] ?? 0) * POINTS[r], 0);
   const total = RESOURCES.reduce((n, r) => n + (bag[r] ?? 0), 0);
   return (
     <div className="block">
       <h3>{title}</h3>
       <p className="muted">{hint}</p>
       {RESOURCES.map((r) => {
-        const max = Math.max(0, Math.floor(Math.min(camp.resources[r], (bag[r] ?? 0) + (limit - used) / POINTS[r])));
+        const max = Math.max(0, Math.floor(camp.resources[r]));
         return (
           <div key={r} className="troop">
             <Icon name={r} size={40} />
@@ -625,6 +625,7 @@ export function BagForm({ camp, limit, title, hint, action, onSend, onBack }: {
           </div>
         );
       })}
+      {note && total > 0 && <p className="hint">{note(bag)}</p>}
       <div className="row">
         <button className="primary" disabled={total === 0 || busy} onClick={async () => {
           setBusy(true);

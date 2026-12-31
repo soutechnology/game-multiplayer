@@ -209,8 +209,6 @@ export interface AllyState extends AllyBrief {
   study: { line: AllyLine; startAt: number; endAt: number } | null;
   members: AllyMember[];
   requests: { id: string; name: string; marks: number }[];
-  /** Số điểm còn được nhận trong hôm nay. */
-  aidLeft: number;
   aidRules: Setting<"vien_tro">;
   /** Giờ xong của từng việc đồng minh mình còn giúp được. Việc nào tới giờ thì máy người chơi tự bỏ, khỏi chờ máy chủ báo. */
   helpEnds: number[];

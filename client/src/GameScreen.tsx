@@ -412,6 +412,14 @@ function Playing({ client, player, onLeave }: { client: GameClient; player: Play
     if (client.getSnapshot().status !== "online") setNotice("Đang mất kết nối. Lệnh này sẽ được gửi khi nối lại.");
     const error = await client.order(order);
     if (error) { audio.play("loi"); setRefused(error); setNotice(error); }
+    else if (order.t === "allyAid") {
+      // Đóng bảng, đưa bản đồ về trại để thấy đoàn vận tiêu lên đường.
+      const { player, ally } = client.getSnapshot();
+      audio.play("len_duong");
+      setTarget(null);
+      if (player) showOnMap(player.camp.x, player.camp.y);
+      setNotice(`Đoàn vận tiêu đã lên đường tới ${ally?.members.find((m) => m.id === order.player)?.name ?? "đồng minh"}.`);
+    }
     else if (order.t === "allyHelp") setNotice("Đã giúp xong, việc của đồng minh nhanh thêm một chút.");
     else if (order.t === "march") {
       const army = client.getSnapshot().units.find((u) => u.id === order.unitId)?.army;

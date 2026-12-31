@@ -783,13 +783,12 @@ Cách chính là làm cho bot và tài khoản phụ ít có lợi, sau đó m�
 | Luật | Con số | Chặn gì |
 | --- | --- | --- |
 | Đủ sức | Từ vòng 7 chỉ còn 20% | Bot thu thập suốt ngày |
-| Viện trợ có trần nhận | 1 chuyến mỗi ngày, tính từ mọi người gửi | Tài khoản phụ nuôi tài khoản chính |
 | Hao viện trợ dọc đường | 5% | Như trên |
 | Điều kiện gửi viện trợ | Bậc Trại 18 | Tạo hàng loạt tài khoản |
 | Mảnh, rút ngắn, sách khóa vào tài khoản | Không chuyển được | Mua bán vật phẩm |
 | Đánh cùng một người nhiều lần | Lần 3 trong ngày: không cướp được, không tính điểm | Dâng điểm cho tài khoản chính |
 
-Dù có 10 tài khoản phụ, tài khoản chính vẫn chỉ nhận thêm 2 chuyến mỗi ngày. Mức đó bằng 8% thu nhập của người chơi 1 giờ ở tuần 1 và 6% ở tuần 10.
+Viện trợ không có trần nhận, theo quyết định của chủ dự án. Tài khoản phụ từ Bậc Trại 18 có thể dồn tài nguyên cho tài khoản chính, chỉ mất 5% dọc đường. Sổ của cải vẫn ghi cả hai đầu để quản trị viên soát.
 
 Luật này không chặn được một bot thay người chơi 3 giờ. Phần đó cần phát hiện bằng hành vi.
 

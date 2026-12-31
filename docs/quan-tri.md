@@ -32,7 +32,7 @@ Ký hiệu: ✅ đã có trong game · 🟡 có một phần · 📝 mới là k
 | Sổ trận | Máy chủ ghi mọi trận để cân bằng quân và tra lỗi. `battle_log`: mỗi trận đánh người hoặc đánh thú một dòng, đủ hai bên lúc vào trận. `battle_ends`: đạo quân trước và sau khi trận kết thúc, kèm thưởng và mất mát. `boss_log`: từng việc trong trận trùm. Cả ba bảng và báo cáo trận của người chơi chỉ giữ 1 ngày. Nghĩa từng cột ghi ngay trong cơ sở dữ liệu. Báo cáo của người chơi mang mã trận |
 | Thống kê trận | Trong mục Chỉ số trận. Tỉ lệ thắng của từng loại quân, tướng và phe khi hai bên ngang sức, phần quân gục, và so với bản chỉ số trước, tính trên các trận trong 1 ngày qua. Chỗ mất cân bằng hiện lên đầu bằng lời, số liệu đầy đủ gập ở dưới. Chỉ báo khi có từ 30 lượt của ít nhất 5 người. Nút Gợi ý chỉnh đánh lại các trận thật với nhiều số mới, mỗi lần đổi một chỉ số nhiều nhất 15%, rồi điền sẵn số tốt nhất để bạn xem và áp dụng. Game không bao giờ tự đổi số |
 | Chọn thế giới | Có từ hai thế giới thì hiện ô chọn ở đầu trang, kèm số việc chờ của từng thế giới. Mọi trang là của thế giới đang chọn, kể cả chỉ số trận và cấu hình |
-| Cài đặt máy chủ | Mỗi mục một trang riêng: thời gian bảo vệ người mới và ngày mở từng vành của vùng giữa, ngày học quân vùng, giới hạn viện trợ, tỷ lệ tài nguyên theo từng nguồn và tốc độ đi đường, lịch và mức độ thiên tai, gọi thử một đợt, kèm nhật ký trước và sau |
+| Cài đặt máy chủ | Mỗi mục một trang riêng: thời gian bảo vệ người mới và ngày mở từng vành của vùng giữa, ngày học quân vùng, viện trợ, tỷ lệ tài nguyên theo từng nguồn và tốc độ đi đường, lịch và mức độ thiên tai, gọi thử một đợt, kèm nhật ký trước và sau |
 
 - Tặng tay và mã quà phát được mọi vật phẩm (tài nguyên, phút rút ngắn, Ngọc Triều, Lửa Thiêng, Thẻ đổi tên, vật liệu, trang bị, mảnh), số lượng tùy ý tới một nghìn tỷ. Quà không lấy lại được, nên xem kỹ số trước khi bấm.
 - Bấm hai lần hay mất mạng giữa chừng cũng chỉ cộng một lần.
@@ -87,13 +87,13 @@ Các mức gợi ý lấy từ [Tân thủ](tan-thu.md#bảo-vệ-người-mới
 
 Cùng chỗ đó có ô đặt ngày bắt đầu học được quân vùng, mặc định ngày 1, theo kịch bản là ngày 8.
 
-### Giới hạn viện trợ đồng minh
+### Viện trợ đồng minh
 
 > ✅ Đã có trong game, ở mục Cài đặt máy chủ.
 
 | Ô cấu hình | Mặc định | Ý nghĩa |
 | --- | --- | --- |
-| Mỗi ngày nhận tối đa | 1 chuyến | Tính theo Bậc Trại của người nhận, từ mọi người gửi cộng lại. Để 0 là tắt viện trợ |
+| Cho đồng minh gửi tài nguyên | Bật | Không giới hạn số chuyến hay số lượng |
 | Hao dọc đường | 5% | Phần mất đi khi hàng tới nơi |
 | Bậc Trại mấy mới được gửi | Bậc Trại 18 | Chặn lập nick phụ để nuôi nick chính |
 
