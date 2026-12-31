@@ -393,6 +393,7 @@ button.stone.quiet { background-image: url("/web/form_phu.webp"); text-shadow: 0
 .march-troops > *, .march-side > * { min-width: 0; }
 .quick-fill { display: flex; gap: 8px; } .quick-fill button { flex: 1; }
 .troop { display: grid; grid-template-columns: 48px minmax(0, 1fr); align-items: center; gap: 10px; }
+.troop .slider input[type="number"] { width: 112px; }
 .troop > img { width: 48px; object-fit: contain; } .troop .branch > img:first-child { max-width: 48px; }
 .outlook { padding: 10px 14px 12px; border-radius: 14px; box-shadow: inset 0 3px 2px rgb(255 255 255 / 0.65), inset 0 -4px 4px rgb(60 40 10 / 0.18), 0 2px 4px rgb(80 45 15 / 0.25); font-weight: 600; background: #f3d9a4; }
 .lead .good { color: #2f6b3a; font-weight: 700; }

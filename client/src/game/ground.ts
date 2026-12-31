@@ -10,7 +10,7 @@ const DATA = CHUNK + BORDER * 2;
 const CLOUD_BLUR = 3;
 const UNKNOWN = 255;
 
-/** Thứ tự khớp với mã ô trong Tile, trừ núi dùng nền đá. */
+/** Thứ tự khớp với mã ô trong Tile, trừ núi dùng nền đá tô sẫm trong shader. */
 export const GROUND_TEXTURES = [
   "nen_dem_nuoc", "nen_dem_ben", "nen_dem_co", "nen_dem_rung", "nen_dem_da", "nen_dem_cat", "nen_dem_bien_vien", "nen_dem_ron_nuoc", "nen_dem_day_can",
 ] as const;
@@ -86,6 +86,8 @@ vec3 ground(int type, vec2 uv) {
   if (type == 6) return textureLod(uGround6, uv, uLod).rgb;
   if (type == 7) return textureLod(uGround7, uv, uLod).rgb;
   if (type == 8) return textureLod(uGround8, uv, uLod).rgb;
+  // Núi chặn đường: đá sẫm hẳn, để không ai nhìn nhầm thành bãi đá đi được.
+  if (type == ${Tile.Mountain}) return textureLod(uGround4, uv, uLod).rgb * vec3(0.50, 0.44, 0.46);
   if (type == 10) {
     // Cầu ván: từng thanh gỗ với khe hở tối ở giữa.
     float plank = uv.x * 512.0 / 11.0;
@@ -217,7 +219,7 @@ export class GroundChunk {
         const di = i - CLOUD_BLUR;
         const dj = j - CLOUD_BLUR;
         if (di < 0 || dj < 0 || di >= DATA || dj >= DATA) continue;
-        this.bytes[(dj * DATA + di) * 4] = tile === undefined ? UNKNOWN : tile === Tile.Mountain ? Tile.Stone : tile;
+        this.bytes[(dj * DATA + di) * 4] = tile ?? UNKNOWN;
       }
     }
     const window = CLOUD_BLUR * 2 + 1;

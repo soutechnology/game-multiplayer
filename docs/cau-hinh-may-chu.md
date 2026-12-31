@@ -34,7 +34,7 @@ Lệnh `may-chu.sh mo-cua` đặt sẵn lịch mùa 1 cho máy chủ thật. Mư
 | `cua_ai` | `{"bat": true, "nguoi": 3, "khung_gio": true, "phut": {"bien_vien": 12, "day_can": 24, "ron_nuoc": 40}}` | Phải chiếm ải mới vào được vùng giữa. `nguoi` là số người tối thiểu cùng đánh, `khung_gio` là chỉ công trong Khung Giờ Chiến, `phut` là độ bền cổng từng ải |
 | `ngay_mo_vung` | `{"bien_vien": 11, "day_can": 21, "ron_nuoc": 31, "mua": 70}` | Ải vào từng vành mở vào ngày thứ mấy của máy chủ, và `mua` là số ngày của mùa. Đáy cạn và Rốn Nước nằm dưới biển cho tới ngày mở, trừ khi đã có trại hay cờ ở đó |
 | `ngay_quan_vung` | `{"ngay": 1}` | Ngày thứ mấy của máy chủ thì bắt đầu học được quân vùng. Theo thiết kế là ngày 8 |
-| `vien_tro` | `{"trips": 1, "fee": 0.05, "marks": 18}` | Mỗi ngày nhận viện trợ tối đa mấy chuyến, hao bao nhiêu dọc đường, từ Bậc Trại mấy mới gửi được. `trips` bằng 0 là tắt |
+| `vien_tro` | `{"bat": true, "fee": 0.05, "marks": 18}` | Có cho gửi viện trợ không, hao bao nhiêu dọc đường, từ Bậc Trại mấy mới gửi được. Không giới hạn số lượng |
 | `nghe` | `{"points": {…}, "daily": 100, "markPoints": 1, "markCost": 1}` | Điểm từng việc của năm nghề, số điểm mỗi nghề được tính đủ mỗi ngày, và hệ số nhân vào giá Bậc Trại |
 | `thien_tai` | bật, mức 100%, trần 15 chuyến và 5% lính mỗi tuần, miễn 9 ngày đầu, lịch 10 tuần mùa Xuân | Lịch, mức độ và trần thiệt hại của thiên tai. Mặc định đầy đủ là `SPRING` trong `shared/src/nature.ts` |
 | `vong_xoay` | bật, hồi 3 lương và 4 sức khỏe mỗi ngày, 2 đoàn chạy đói mỗi vùng đói mỗi ngày, 40% thành cướp, lịch thiên tai riêng của năm vùng nhà | Vòng xoáy đói, dịch, loạn. Mặc định đầy đủ là `SpiralSetting` trong `shared/src/spiral.ts`, luật ở [docs/vong-xoay.md](vong-xoay.md) |

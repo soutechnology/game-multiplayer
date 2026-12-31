@@ -64,11 +64,11 @@ export function createDecor(cx: number, cy: number, tileAt: TileAt, textures: Re
       if (tile === undefined || isBlocked(x, y)) continue;
       if (tile === Tile.Mountain) {
         // Hàng so le và lệch ngẫu nhiên, để dãy núi không thẳng hàng. Mỗi vùng rộng một loại núi.
-        const row = Math.floor(y / 4);
-        if (y % 4 === 0 && (x + (row % 2) * 3) % 6 === 0 && clearOfClouds(tileAt, x, y)) {
+        const row = Math.floor(y / 3);
+        if (y % 3 === 0 && (x + (row % 2) * 2) % 4 === 0 && clearOfClouds(tileAt, x, y)) {
           const inner = [[4, 0], [-4, 0], [0, 4], [0, -4]].every(([dx, dy]) => tileAt(x + dx!, y + dy!) === Tile.Mountain);
           const size = (inner ? 1.05 : 0.72) + random(x, y, 9) * 0.36;
-          add(`${random(Math.floor(x / 40), Math.floor(y / 40), 8) > 0.5 ? "nui_da" : "nui_dat"}${random(x, y, 10) > 0.5 ? "_2" : ""}`, x + random(x, y, 6) * 3, y + 0.5 + random(x, y, 7) * 2, size);
+          add(`${random(Math.floor(x / 40), Math.floor(y / 40), 8) > 0.5 ? "nui_da" : "nui_dat"}${random(x, y, 10) > 0.5 ? "_2" : ""}`, x + random(x, y, 6) * 2, y + 0.5 + random(x, y, 7) * 1.5, size);
         }
         continue;
       }

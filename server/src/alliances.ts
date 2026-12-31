@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { ExploredMap, cellKey, FOG_CELL, type Cell,
   ALLIANCE, ALLY_LINE, allyLevel, FACTIONS, FACTION_NAME, ALLY_MAX_LEVEL, FLAG, HELP, RESOURCES,
-  RANKS, RANK_LEVEL, RANK_NAME, allyPrice, canKick, canPay, canPromote, canRecruit, isOfficer, rankWeek, gameDay, inLand, claimAt, randomColor, noLevels, isWarLand, campRow, earn, liveFlags, marksOf, marchPace, quirk, roughly, maxFlags, pay, bagPoints,
+  RANKS, RANK_LEVEL, RANK_NAME, allyPrice, canKick, canPay, canPromote, canRecruit, isOfficer, rankWeek, gameDay, inLand, claimAt, randomColor, noLevels, isWarLand, campRow, earn, liveFlags, marksOf, marchPace, quirk, roughly, maxFlags, pay, bagPoints, createMarch, marchAt, pathLength, type OtherEntity, type Point,
   type AllyBrief, type AllyLevels, type AllyLine, type AllyNews, type AllyPact, type AllyRank, type AllyState, type Bag, type CampState, type Job, type Troop, type Command, type Faction, type FlagView,
   tally, MERIT, earnMerit, oathCap, oathOf,
 } from "@game/shared";
@@ -11,7 +11,7 @@ import type { Database } from "./db.ts";
 import { powerOf } from "./ranks.ts";
 import { CommandError } from "./errors.ts";
 import { landOwner } from "./sites.ts";
-import { logError, type Player, type Session, type Viewer, type World } from "./world.ts";
+import { PREDICT_MS, logError, type Player, type Session, type Viewer, type World } from "./world.ts";
 
 const HOUR = 3_600_000;
 const MAX_REQUESTS = 50;
@@ -48,7 +48,6 @@ export type Alarm = { by: Player; soldiers: number; troops: Troop[]; x: number; 
 
 type NewsBody = AllyNews extends infer N ? N extends AllyNews ? Omit<N, "id" | "at"> : never : never;
 
-const tripOf = (camp: CampState) => campRow(camp).trip;
 /** Những việc đang chạy của người khác mà người này còn giúp được. */
 const helpable = (camp: CampState, helper: string, now: number): Job[] =>
   camp.jobs.filter((j) => j.startAt <= now && j.endAt > now && !j.helpers?.includes(helper) && (j.helpers?.length ?? 0) < HELP.perJob);
@@ -569,23 +568,33 @@ export class Alliances {
       .slice(0, RANKS.allyTop).reduce((n, p) => n + p, 0);
   }
 
-  private receivedToday(playerId: string, today: number): number {
-    return this.aid.reduce((n, a) => n + (a.to === playerId && a.day === today ? a.points : 0), 0);
+  /** Đoàn vận tiêu đang đi, để vẽ lên bản đồ. Người gửi và người nhận (friends) thấy cả lúc nó đi qua chỗ còn mây. */
+  onRoad(now: number): { id: string; x: number; y: number; friends: string[]; entity: () => OtherEntity }[] {
+    const speed = ALLIANCE.aidSpeed * marchPace(this.world.pace);
+    return this.aid.flatMap((a) => {
+      const from = this.world.players.get(a.from);
+      const to = this.world.players.get(a.to);
+      if (a.delivered || a.arriveAt <= now || !from || !to) return [];
+      const path: Point[] = [[from.camp.x + 0.5, from.camp.y + 0.5], [to.camp.x + 0.5, to.camp.y + 0.5]];
+      // Chỉ lưu giờ tới, nên giờ lên đường tính ngược từ quãng đường.
+      const march = createMarch(path, speed, a.arriveAt - (pathLength(path) / speed) * 1_000);
+      const { x, y, vx, vy, segmentEndsAt } = marchAt(march, now);
+      const id = `aid:${a.id}`;
+      return [{ id, x, y, friends: [a.from, a.to], entity: (): OtherEntity => ({ id, kind: "cart", name: from.name, faction: from.faction, tag: null, x, y, vx, vy, at: now, until: Math.min(segmentEndsAt, now + PREDICT_MS), cart: { to: to.name } }) }];
+    });
   }
 
   private async sendAid(player: Player, targetId: string, bag: Partial<Bag>, commandId: string): Promise<void> {
     const ally = this.mine(player);
     const target = this.world.players.get(targetId);
     if (!target || targetId === player.id || !ally.members.has(targetId)) throw new CommandError("Chỉ gửi được cho người trong liên minh.");
-    const { trips, fee, marks } = this.world.settings.get("vien_tro");
-    if (trips === 0) throw new CommandError("Máy chủ này đang tắt viện trợ.");
+    const { bat, fee, marks } = this.world.settings.get("vien_tro");
+    if (!bat) throw new CommandError("Máy chủ này đang tắt viện trợ.");
     if (marksOf(player.state) < marks) throw new CommandError(`Cần Bậc Trại ${marks} để gửi viện trợ.`);
     const now = Date.now();
     const arriving = Object.fromEntries(Object.entries(bag).map(([r, n]) => [r, Math.floor(n * (1 - fee))])) as Partial<Bag>;
     const points = bagPoints(arriving);
     const today = gameDay(now);
-    const room = tripOf(target.state) * trips - this.receivedToday(targetId, today);
-    if (points > room) throw new CommandError(`Hôm nay ${target.name} chỉ nhận thêm được ${Math.max(0, Math.floor(room))} điểm tài nguyên.`);
     const distance = Math.hypot(target.camp.x - player.camp.x, target.camp.y - player.camp.y);
     const aid: Aid = { id: randomUUID(), from: player.id, to: targetId, bag: arriving, points, day: today, arriveAt: now + Math.ceil((distance / (ALLIANCE.aidSpeed * marchPace(this.world.pace))) * 1_000), delivered: false };
     await this.world.holding([player], () => this.world.changeMany([player], ([draft]) => {
@@ -1002,11 +1011,9 @@ export class Alliances {
     const today = gameDay(now);
     const me = ally.members.get(playerId)!;
     const { explored } = players.get(playerId)!;
-    const trip = tripOf(players.get(playerId)!.state);
     const own = JSON.stringify({
       rank: me.rank,
       requests: !canRecruit(me.rank) ? [] : [...ally.requests].map((id) => ({ id, name: players.get(id)!.name, marks: marksOf(players.get(id)!.state) })),
-      aidLeft: Math.max(0, trip * this.world.settings.get("vien_tro").trips - this.receivedToday(playerId, today)),
       helpEnds: [...ally.members.keys()].flatMap((id) => (id === playerId ? [] : helpable(players.get(id)!.state, playerId, now).map((j) => j.endAt))),
       incoming: this.aid.filter((a) => a.to === playerId && !a.delivered).map((a) => ({ id: a.id, from: players.get(a.from)?.name ?? "", bag: a.bag, arriveAt: a.arriveAt })),
       // Trại đồng minh ở chỗ còn mây vẫn kèm toạ độ để nút Xem trại dẫn tới; mây chỉ mở khi có người dò tới.
@@ -1068,7 +1075,7 @@ export class Alliances {
 }
 
 /** Phần khác nhau giữa các thành viên của cùng một liên minh. */
-type OwnPart = "rank" | "requests" | "aidLeft" | "helpEnds" | "incoming" | "camps" | "ruins" | "news" | "pact";
+type OwnPart = "rank" | "requests" | "helpEnds" | "incoming" | "camps" | "ruins" | "news" | "pact";
 /** Tin có toạ độ ở chỗ người đọc còn mây che thì bỏ toạ độ. */
 function veiled(news: AllyNews, explored: ExploredMap): AllyNews {
   if (!("x" in news) || news.x === undefined || explored.hasTile(news.x, news.y!)) return news;
