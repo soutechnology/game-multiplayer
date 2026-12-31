@@ -195,7 +195,8 @@ export function applyOrder(camp: CampState, order: CampOrder, origin: Origin, bo
       if ((camp.leaders.owned[general]?.heldUntil ?? 0) > now) throw new CommandError("Tướng đang bị bắt.");
       if (aid.kind === "revive" && camp.buildings.dai_tuong.level < 1) throw new CommandError("Cần dựng Đá Khắc Tên trước.");
       if (aid.cost > order.count) throw new CommandError("Giá vừa đổi. Hãy xem lại rồi bấm.");
-      spendFlames(camp, aid.cost);
+      // Hồi máu tướng thì luôn dùng được Lửa, gọi lại tướng đã mất vẫn theo `dung_khac`.
+      spendFlames(camp, aid.cost, aid.kind === "heal");
       aidLeader(camp, general, now);
       return;
     }
@@ -341,8 +342,8 @@ export function applyOrder(camp: CampState, order: CampOrder, origin: Origin, bo
   }
 }
 
-function spendFlames(camp: CampState, count: number): void {
-  requireFlameUses();
+function spendFlames(camp: CampState, count: number, always = false): void {
+  if (!always) requireFlameUses();
   if (camp.flames.held < count) throw new CommandError(`Bạn không đủ ${FLAME_NAME}.`);
   camp.flames.held -= count;
 }

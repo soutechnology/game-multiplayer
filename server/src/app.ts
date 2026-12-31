@@ -260,9 +260,10 @@ export async function createApp({ databaseUrl, appOrigins = [], logger = false, 
     if (!verify) return reply.code(404).send({ error: "Không có mạng quảng cáo này." });
     const proof = await verify(request.query as Record<string, string>);
     if (!proof) return reply.code(403).send({ error: "Chữ ký không đúng." });
-    const [home, playerId = ""] = proof.ref.split(".");
+    // Phần thứ ba, nếu có, là tướng cần chữa. Cả chuỗi nằm trong chữ ký của mạng.
+    const [home, playerId = "", general = ""] = proof.ref.split(".");
     if (worlds && Number(home) > 1 && worlds.has(Number(home))) return worlds.forward(Number(home), request, reply);
-    if (Number(home) === number) await world.adViewed(playerId, network, proof.tx);
+    if (Number(home) === number) await world.adViewed(playerId, network, proof.tx, general);
     return { ok: true };
   });
 

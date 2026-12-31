@@ -7,7 +7,7 @@ import { freshLeader } from "./leaders.ts";
 
 /**
  * Thưởng xem quảng cáo gồm Thẻ đổi tên, tài nguyên và Lửa Thiêng, dùng để đặt lại nét riêng của trại. Loại nào, bao nhiêu và mấy lượt một ngày đều chỉnh được trong quản trị, số ở đây là mặc định.
- * Công dụng cũ của Lửa (rút ngắn giờ, học lính, giúp tướng) đang tắt bằng `dung_khac`, giá vẫn nằm trong luật này.
+ * Lửa cũng hồi máu được cho tướng. Công dụng cũ còn lại (rút ngắn giờ, học lính, gọi lại tướng) đang tắt bằng `dung_khac`, giá vẫn nằm trong luật này.
  */
 export const FLAME_NAME = "Lửa Thiêng";
 

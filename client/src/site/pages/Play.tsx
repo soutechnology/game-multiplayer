@@ -82,12 +82,12 @@ function BattleChoice() {
       <div>
         <strong>PvP · Vùng giữa</strong>
         <h2>Giữ mỏ hay cứu trại?</h2>
-        <p>Đạo quân mạnh nhất của bạn đang lấy Ngọc Triều ở Rốn Nước thì đồng minh báo trại bị tuyên chiến. Bạn sẽ làm gì?</p>
+        <p>Đạo quân mạnh nhất của bạn đang lấy Ngọc Triều ở Rốn Nước thì đồng minh báo trại đang bị đánh. Bạn sẽ làm gì?</p>
         <div className="orders">
           <button type="button" aria-pressed={!rescue} onClick={() => setRescue(false)}>Giữ mỏ</button>
           <button type="button" aria-pressed={rescue} onClick={() => setRescue(true)}>Về cứu trại</button>
         </div>
-        <p aria-live="polite">{rescue ? "Gọi đồng minh chia quân giữ ba mặt trại trước Giờ Chiến. Nếu trại đã bị chiếm, hãy tập trung phá hai mặt để giải vây trước khi hết giờ." : `Thêm một chuyến đầy là ${RING.ron_nuoc.gems} Ngọc Triều. Nhưng phe khác có thể đánh đội thu thập. Lính gục mà hết giường chữa thì chết hẳn.`}</p>
+        <p aria-live="polite">{rescue ? "Gọi đồng minh chia quân giữ ba mặt trại. Nếu trại đã bị chiếm, hãy tập trung phá hai mặt để giải vây trước khi hết giờ." : `Thêm một chuyến đầy là ${RING.ron_nuoc.gems} Ngọc Triều. Nhưng phe khác có thể đánh đội thu thập. Lính gục mà hết giường chữa thì chết hẳn.`}</p>
       </div>
       <figure>
         <img src={rescue ? "/web/canh_trai.webp" : "/web/anh/ban-do-dia-hinh.webp"} alt={rescue ? "Trại nhìn từ trên cao" : "Bản đồ năm vùng nhà bao quanh Rốn Nước"} />
@@ -107,8 +107,8 @@ export function Play() {
         <ul className="rules">
           <li><b>Phá ải mở đường.</b> Khi máy chủ bật cửa ải, đến ngày mở vùng, liên minh phải phá cổng, hạ quái giữ thành rồi giữ cờ để cả phe có đường tiến vào.</li>
           <li><b>Tranh mỏ.</b> Ra vùng giữa, quân phe khác có thể đánh đội đang thu thập. Càng vào sâu, cái giá càng lớn. Lính gục mà hết giường chữa thì chết hẳn.</li>
-          <li><b>Vây trại.</b> Sau lời tuyên chiến, hai bên có thời gian gọi viện binh trước Giờ Chiến. Trại có ba mặt. Lính trong trại tự ra giữ những mặt còn trống.</li>
-          <li><b>Giải vây.</b> Nếu trại đã bị chiếm, hãy cùng đồng minh phá hai mặt trước khi Giờ Chiến kết thúc. Thất bại, bạn có thể bị đẩy về vùng nhà hoặc mất trại nếu đối phương ra lệnh hủy.</li>
+          <li><b>Vây trại.</b> Liên minh khác đánh được ngay, không báo trước. Trại có ba mặt. Lính trong trại tự ra giữ những mặt còn trống.</li>
+          <li><b>Giải vây.</b> Nếu trại đã bị chiếm, hãy cùng đồng minh phá hai mặt trước khi hết giờ chiếm. Thất bại, bạn có thể bị đẩy về vùng nhà hoặc mất trại nếu đối phương ra lệnh hủy.</li>
         </ul>
       </section>
       <section className="band play-guide">
