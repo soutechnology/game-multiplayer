@@ -17,7 +17,7 @@ import type { GameClient } from "../net.ts";
 import { LOW } from "../screen.ts";
 import { Barrier } from "./barrier.ts";
 import { Actor, FACTION_COLOR, frameOf, loadModel, type ActorLook, type Model } from "./actor.ts";
-import { battleAt, fightLeft } from "./battleClock.ts";
+import { battleAt, routed } from "./battleClock.ts";
 import { dockFleet, homeDock, moorings } from "./dockFleet.ts";
 import { onParts } from "./hit.ts";
 import { ferryTransferFrame } from "./ferryTransfer.ts";
@@ -213,6 +213,9 @@ export class MapView {
   private art: NightArt = { textures: {}, glows: {}, spots: {}, bits: {} };
   private swayTurn = 0;
   private readonly wallLayer = new Graphics();
+  /** Chữ dưới từng thanh rào, để người chơi biết đó là gì. */
+  private readonly wallNames = new Map<string, Text>();
+  private readonly wallTexts = new Container();
   private regions: RegionLayer | null = null;
   private effects: EffectPlayer | null = null;
   private readonly cues = new BattleCues();
@@ -353,7 +356,7 @@ export class MapView {
     this.viewport = new Viewport({ screenWidth: host.clientWidth, screenHeight: host.clientHeight, events: this.app.renderer.events });
     this.viewport.drag().pinch().wheel({ smooth: 4 }).decelerate({ friction: 0.93 }).clampZoom({ minScale: MIN_ZOOM, maxScale: MAX_ZOOM });
     this.regions = new RegionLayer({ food, health });
-    this.viewport.addChild(this.groundLayer, this.regions.tint, this.landLayer, this.barrier.root, this.pathLayer, this.marker, this.lights.pools, this.objectLayer, this.lights.lit, this.captions, this.wallLayer, this.regions.names);
+    this.viewport.addChild(this.groundLayer, this.regions.tint, this.landLayer, this.barrier.root, this.pathLayer, this.marker, this.lights.pools, this.objectLayer, this.lights.lit, this.captions, this.wallLayer, this.wallTexts, this.regions.names);
     this.effects = new EffectPlayer();
     this.motes = new Particles(specks);
     this.viewport.addChild(this.motes.layer, this.motes.glow);
@@ -1405,13 +1408,16 @@ export class MapView {
       const task = army?.task;
       const enemy = task?.kind === "fight" ? { code: task.bandit ? "cuop" : task.beast, faction: null, name: task.bandit ? "Cướp đói" : BEAST[task.beast].name } : task?.kind === "duel" ? { code: task.foe.look, faction: task.foe.faction, name: task.foe.tag ? `[${task.foe.tag}]` : task.foe.name } : null;
       if (army && enemy && (task?.kind === "fight" || task?.kind === "duel") && task.battle && task.since !== null && task.until !== null) {
-        const { counts, flow, end, lost, sinceStrike, strike } = battleAt(task.battle, task.since, task.until, now);
+        const moment = battleAt(task.battle, task.since, task.until, now);
+        const { counts, flow, end, lost, sinceStrike, strike } = moment;
         const [ours, theirs] = task.battle.start;
         const hpNow = alone ? leaderHp(camp!, army.leaders!.chief, now, pace) : 0;
+        // Người bị thương và máu tướng từ trước trận vẫn tính là đã mất, để vào trận thanh máu không tự đầy lại.
+        const full = alone ? (ours * 100) / Math.max(1, hpNow) : ours + countTroops(army.wounded);
         fighters++;
-        this.popLoss(unit.id, actor, actor.fight(at.x, at.y, -FIGHT_GAP * boost, seconds, { flow: flow[0], start: ours, end: end[0], lost: lost[0], sinceStrike, strike }), ours, seconds, alone ? hpNow : 0);
+        this.popLoss(unit.id, actor, actor.fight(at.x, at.y, -FIGHT_GAP * boost, seconds, { flow: flow[0], start: ours, end: end[0], lost: lost[0], sinceStrike, strike, full, rout: true }), ours, seconds, alone ? hpNow : 0);
         // Tướng đi một mình thì thanh máu là máu của chính tướng.
-        actor.caption = `${fled(counts[0], ours, end[0])}${alone ? `${magnified((counts[0] / Math.max(1, ours)) * hpNow)} máu` : `${magnified(counts[0])} máu`}`;
+        actor.caption = `${fled(task.battle, moment, 0)}${alone ? `${magnified((counts[0] / Math.max(1, ours)) * hpNow)} máu` : `${magnified(counts[0])} máu`}`;
         const shouts = shoutsAt(task.battle, task.since, task.until, now, [army.leaders?.chief, task.kind === "duel" ? task.foe.leader : undefined]);
         if (actor.shout(shouts[0], seconds)) this.callOrder(actor, shouts[0]!, boost, 1);
         actor.setVitals(null, meterAt(army.vigor, now, pace) / 100);
@@ -1423,9 +1429,9 @@ export class MapView {
         const enemyVitals = [...this.client.others.values()].find((o) => o.duel?.foeId === unit.id)?.vitals;
         foe.setVitals(null, enemyVitals ? meterAt(enemyVitals.vigor, now, pace) / 100 : null);
         fighters++;
-        this.popLoss(id, foe, foe.fight(at.x, at.y, FIGHT_GAP * boost, seconds, { flow: flow[1], start: theirs, end: end[1], lost: lost[1], sinceStrike, strike }), theirs, seconds, task.kind === "duel" && task.foe.solo ? 100 : 0);
+        this.popLoss(id, foe, foe.fight(at.x, at.y, FIGHT_GAP * boost, seconds, { flow: flow[1], start: theirs, end: end[1], lost: lost[1], sinceStrike, strike, rout: true }), theirs, seconds, task.kind === "duel" && task.foe.solo ? 100 : 0);
         foe.setRage(rageNow(task.battle, 1, task.kind === "duel" ? task.foe.leader : undefined, task.since, task.until, now));
-        foe.caption = `${fled(counts[1], theirs, end[1])}${task.kind === "duel" && task.foe.solo ? `${enemy.name} ${magnified((counts[1] / Math.max(1, theirs)) * 100)} máu` : `${enemy.name} ${magnified(counts[1])} máu`}`;
+        foe.caption = `${fled(task.battle, moment, 1)}${task.kind === "duel" && task.foe.solo ? `${enemy.name} ${magnified((counts[1] / Math.max(1, theirs)) * 100)} máu` : `${enemy.name} ${magnified(counts[1])} máu`}`;
         if (foe.shout(shouts[1], seconds)) this.callOrder(foe, shouts[1]!, boost, -1);
         const battle = `${unit.id}:${task.since}`;
         const chief = army.leaders?.chief;
@@ -1497,7 +1503,7 @@ export class MapView {
         const [near, far] = [other.id, foeId].sort();
         const spot = this.client.others.get(near!) ?? this.client.others.get(far!) ?? other;
         fighters++;
-        this.popLoss(other.id, actor, actor.fight(spot.x, spot.y, (other.id === near ? -1 : 1) * FIGHT_GAP * boost, seconds, { flow: flow[0], start: battle.start[0], end: end[0], lost: lost[0], sinceStrike, strike }), battle.start[0], seconds, other.solo ? 100 : 0);
+        this.popLoss(other.id, actor, actor.fight(spot.x, spot.y, (other.id === near ? -1 : 1) * FIGHT_GAP * boost, seconds, { flow: flow[0], start: battle.start[0], end: end[0], lost: lost[0], sinceStrike, strike, rout: true }), battle.start[0], seconds, other.solo ? 100 : 0);
         actor.setRage(rageNow(battle, 0, other.leader, since, until, now));
         actor.caption = `${other.tag ? `[${other.tag}]` : other.name} ${other.solo ? `${magnified((counts[0] / Math.max(1, battle.start[0])) * 100)} máu` : `${magnified(counts[0])} máu`}`;
         const order = shoutsAt(battle, since, until, now)[0];
@@ -1574,14 +1580,16 @@ export class MapView {
    * spot: chỗ đứng đánh trước cổng, null là đang thủ trong ải.
    */
   private showSiege(id: string, actor: Actor, pass: PassView, army: NonNullable<OwnUnit["army"]>, spot: { dx: number; dy: number } | null, at: { x: number; y: number }, boost: number, seconds: number): void {
-    const fit = countTroops(army.troops);
-    const total = Math.max(1, fit + countTroops(army.wounded));
+    const { camp, pace } = this.client.getSnapshot();
+    const alone = isSolo(army);
+    const fit = alone ? Math.round(leaderHp(camp!, army.leaders!.chief, this.client.now(), pace)) : countTroops(army.troops);
+    const total = alone ? 100 : Math.max(1, fit + countTroops(army.wounded));
     const last = this.besiegers.get(id) ?? { fit, strike: 0, at: -Infinity };
     const lost = Math.max(0, last.fit - fit);
     const next = { fit, strike: last.strike + (lost ? 1 : 0), at: lost ? seconds : last.at };
     this.besiegers.set(id, next);
     actor.fight(at.x, at.y + (spot?.dy ?? 0) / TILE_H, spot?.dx ?? -0.01, seconds, { flow: fit, start: total, end: 0, lost, sinceStrike: seconds - next.at, strike: next.strike });
-    actor.setVitals(null, meterAt(army.vigor, this.client.now(), this.client.getSnapshot().pace) / 100);
+    actor.setVitals(null, meterAt(army.vigor, this.client.now(), pace) / 100);
     actor.caption = "";
     if (spot) this.strikeGate(id, actor, pass, boost, seconds);
     if (!lost) return;
@@ -1832,6 +1840,7 @@ export class MapView {
   /** Phần rào còn lại ở ba mặt trại đang bị vây. */
   private drawWalls(scale: number): void {
     this.wallLayer.clear();
+    const drawn = new Set<string>();
     const now = this.client.now();
     const k = Math.max(1, 0.5 / scale);
     const { sieges } = this.client.getSnapshot();
@@ -1858,7 +1867,25 @@ export class MapView {
         const share = face.left <= 0 ? 0 : wallLeft(face, now);
         this.wallLayer.roundRect(px - 34 * k, py, 68 * k, 10 * k, 4 * k).fill({ color: 0x26303d, alpha: 0.9 });
         if (share > 0) this.wallLayer.roundRect(px - 32 * k, py + 2 * k, Math.max(3, 64 * k * share), 6 * k, 3 * k).fill(face.until ? 0xd9682c : 0xb98a4a);
+        const key = `${siege.id}:${i}`;
+        drawn.add(key);
+        let name = this.wallNames.get(key);
+        if (!name) {
+          name = new Text({ text: "", style: { fontFamily: "Nunito", fontWeight: "800", fontSize: 12, fill: 0xffffff, stroke: { color: 0x26303d, width: 4, join: "round" } }, resolution: 2 });
+          name.anchor.set(0.5, 0);
+          this.wallNames.set(key, name);
+          this.wallTexts.addChild(name);
+        }
+        const text = face.left <= 0 ? "Rào đã vỡ" : `${face.until ? "Đang phá rào" : "Rào trại"} ${Math.ceil(share * 100)}%`;
+        if (name.text !== text) name.text = text;
+        name.position.set(px, py + 11 * k);
+        name.scale.set(k);
       });
+    }
+    for (const [key, name] of this.wallNames) {
+      if (drawn.has(key)) continue;
+      name.destroy();
+      this.wallNames.delete(key);
     }
   }
 
@@ -1934,8 +1961,11 @@ function drawRings(g: Graphics, width: number, chasms: boolean): void {
   }
 }
 
-/** Thanh máu cạn là vỡ trận dù số lính còn nhiều, nên ghi rõ cạnh con số. */
-const fled = (count: number, start: number, end: number) => (fightLeft(count, start, end) === 0 ? "Vỡ trận! " : "");
+/** Vỡ trận thì số lính vẫn còn nhiều, nên ghi rõ cạnh con số. side 0 là mình. */
+const fled = ({ start }: BattleView, { counts, end }: { counts: [number, number]; end: [number, number] }, side: 0 | 1) => {
+  const of = (i: 0 | 1) => ({ count: counts[i], start: start[i], end: end[i] });
+  return routed(of(side), of(side ? 0 : 1)) ? "Vỡ trận! " : "";
+};
 
 /** Thanh nộ của một bên lúc này, chạy mượt giữa hai nhịp. null khi bên đó không có chủ tướng. side 0 là mình. */
 function rageNow(battle: BattleView, side: 0 | 1, chief: General | undefined, since: number, until: number, now: number): { fill: number } | null {

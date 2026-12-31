@@ -3169,7 +3169,7 @@ export class World {
       for (const unit of player.units.values()) {
         const [x, y] = this.position(unit, now);
         if (this.inFort(player, unit)) continue;
-        place({ id: unit.id, owner: player.id, version: unit.version, x, y, hides: this.isHidden(unit) ? player : undefined, checked: null, entity: () => this.describe(unit, player, now), vitals: () => vitalsOf(unit.army) });
+        place({ id: unit.id, owner: player.id, version: unit.version, x, y, hides: this.isHidden(unit) ? player : undefined, checked: null, entity: () => this.describe(unit, player, now), vitals: () => vitalsOf(unit.army, this.chiefShare(player, unit.army, now)) });
       }
     }
     for (const { id, owner, x, y, readyAt } of this.outposts.each()) {
@@ -3279,8 +3279,12 @@ export class World {
     return hasTrait(army.troops, "thuyen_say", TRAIT.hideShare) && this.terrain.nearest(tx, ty, (lx, ly) => this.terrain.passable(lx, ly), NAVY.hideShore) !== null;
   };
 
+  /** Máu của tướng đi một mình, từ 0 đến 1. null: đạo có lính. */
+  private chiefShare = ({ state }: Player, army: StoredArmy | null, now: number): number | null =>
+    army?.leaders && isSolo(army) ? leaderHp(state, army.leaders.chief, now, this.pace) / 100 : null;
+
   private describe(unit: Unit, { id: owner, name, faction }: Player, now: number): OtherEntity {
-    const base = { id: unit.id, kind: unit.kind as UnitKind, name, faction, tag: this.alliances.of(owner)?.tag ?? null, at: now, ...(unit.army && !unit.army.ferry && { look: mainBranch(unit.army) }), ...(unit.army?.ferry && { hull: Math.round((unit.army.ferry.hp / unit.army.ferry.max) * 100) / 100 }), ...(unit.army?.leaders && { leader: unit.army.leaders.chief }), ...(unit.army && isSolo(unit.army) && { solo: true as const }), ...duelOf(unit.army), ...(!unit.march && siegeOf(unit.army)) };
+    const base = { id: unit.id, kind: unit.kind as UnitKind, name, faction, tag: this.alliances.of(owner)?.tag ?? null, at: now, ...(unit.army && !unit.army.ferry && { look: mainBranch(unit.army) }), ...(unit.army?.ferry && { hull: Math.round((unit.army.ferry.hp / unit.army.ferry.max) * 100) / 100 }), ...(unit.army?.leaders && { leader: unit.army.leaders.chief }), ...(unit.army && isSolo(unit.army) && { solo: true as const }), ...duelOf(unit.army), ...(!unit.march && siegeOf(unit.army, this.chiefShare(this.players.get(owner)!, unit.army, now))) };
     if (!unit.march) return { ...base, x: unit.x, y: unit.y, vx: 0, vy: 0, until: now };
     const { x, y, vx, vy, segmentEndsAt, halted } = marchAt(unit.march, now);
     // Lẻ hơn một phần trăm ô thì mắt không thấy, mà số dài làm tin nặng thêm một phần tư.
@@ -3311,17 +3315,17 @@ export class World {
 const exertion = ({ task }: StoredArmy, march: Unit["march"], resting: boolean, now: number, recover: number): Exertion =>
   march ? (marchAt(march, now).halted ? { recover } : { march: march.speed }) : task.kind === "duel" || (task.kind === "fight" && task.until !== null) ? { fighting: true } : { resting, recover };
 
-function siegeOf(army: StoredArmy | null): Pick<OtherEntity, "siege"> {
+function siegeOf(army: StoredArmy | null, chief: number | null): Pick<OtherEntity, "siege"> {
   if (army?.task.kind !== "pass" || army.task.since === null) return {};
   const fit = countTroops(army.troops);
   const hurt = countTroops(army.wounded);
-  return { siege: { health: fit / Math.max(1, fit + hurt), hurt } };
+  return { siege: { health: chief ?? fit / Math.max(1, fit + hurt), hurt } };
 }
 
-function vitalsOf(army: StoredArmy | null): Pick<OtherEntity, "vitals"> {
+function vitalsOf(army: StoredArmy | null, chief: number | null): Pick<OtherEntity, "vitals"> {
   if (!army) return {};
   const fit = countTroops(army.troops);
-  return { vitals: { health: fit / Math.max(1, fit + countTroops(army.wounded)), vigor: army.vigor } };
+  return { vitals: { health: chief ?? fit / Math.max(1, fit + countTroops(army.wounded)), vigor: army.vigor } };
 }
 
 /** Đạo này vừa tới nơi, về nhà hay xong việc gì, để ghi vào sổ của cải. */

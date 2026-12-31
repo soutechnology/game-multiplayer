@@ -220,7 +220,8 @@ export function fightGroup(parties: readonly Party[], theirs: BattleSide, ground
     }
     beat++;
     for (const u of active) if (u.fled) u.fledAt = beat;
-    const there = attackers.filter((u) => u.join < beat && !u.fled);
+    // Viện binh chưa tới vẫn tính đủ quân, để bên thủ không thấy quân địch đột nhiên hụt rồi lại đầy.
+    const there = attackers.filter((u) => !u.fled);
     for (const u of [...attackers, defender]) u.gauge.push(Math.round(u.rage * 1_000) / 1_000);
     for (const u of attackers) u.history.push([standing(u.lines), standing(defender.lines)]);
     defender.history.push([standing(defender.lines), there.reduce((n, u) => n + standing(u.lines), 0)]);
